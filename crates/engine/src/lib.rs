@@ -32,7 +32,9 @@ pub use media_edit::{edited_asset_name, render_audio_edits};
 
 use std::collections::VecDeque;
 
-use coursecraft_course::{Course, PlayerSettings, SCHEMA_VERSION, Scene, Size, Slide, Theme};
+use coursecraft_course::{
+    CopyMarks, Course, PlayerSettings, SCHEMA_VERSION, Scene, Size, Slide, Theme,
+};
 use serde_json::Value as Json;
 
 use crate::delta::{
@@ -170,6 +172,13 @@ fn same_slide_batch_loc(course: &Course, steps: &[(String, Json)]) -> Option<Sli
 /// master, or the copies of a component.
 fn edits_other_slides(loc: SlideLoc) -> bool {
     matches!(loc, SlideLoc::Master(_) | SlideLoc::Component(_))
+}
+
+/// See [`Session::components_before`].
+struct ComponentsBefore {
+    valid: bool,
+    components: Vec<Slide>,
+    marks: std::collections::BTreeMap<String, CopyMarks>,
 }
 
 /// Forget the component copies an edit deleted or ungrouped.
@@ -652,6 +661,7 @@ impl Session {
                 }
                 if let Some(slide) = slide_at_mut(&mut self.course, loc) {
                     connectors::reroute_connectors_in_slide(slide);
+                    slide.follow_component_edit(&before_slide.component_marks());
                     slide.prune_component_copies();
                 }
                 let changed_id = slide_at(&self.course, loc).map(|s| s.id.clone());
@@ -727,15 +737,21 @@ impl Session {
         }
     }
 
-    /// Bring the copies of the components edited since `before` up to date.
-    fn sync_components(&mut self, before: &Course, command: &str) -> Result<()> {
+    /// Bring the copies of the components edited since `before` up to date. `was_valid`: whether
+    /// the course was playable before the edit.
+    fn sync_components(
+        &mut self,
+        before: &[Slide],
+        was_valid: impl FnOnce() -> bool,
+        command: &str,
+    ) -> Result<()> {
         // The slide size command scales the originals and every copy alike.
         let resized = command == "course.set_slide_size";
         let changed = self
             .course
-            .sync_components(&before.components, resized)
+            .sync_components(before, resized)
             .map_err(|e| EngineError::Invalid(e.to_string()))?;
-        if changed.is_empty() || self.course.is_playable() || !before.is_playable() {
+        if changed.is_empty() || self.course.is_playable() || !was_valid() {
             return Ok(());
         }
         let message = self
@@ -748,6 +764,32 @@ impl Session {
         Err(EngineError::Invalid(format!(
             "the copies of this component cannot follow the edit: {message}"
         )))
+    }
+
+    /// What bringing the copies up to date after one step of a batch needs from before it.
+    /// `None` when there is nothing to do.
+    fn components_before(&mut self, cmd: &Command) -> Option<ComponentsBefore> {
+        if !cmd.mutates || !self.course.has_component_data() {
+            return None;
+        }
+        Some(ComponentsBefore {
+            // Known already, or asked again by the command itself and then known.
+            valid: self.is_playable(),
+            components: self.course.components.clone(),
+            marks: self.course.component_marks(),
+        })
+    }
+
+    /// Keep the records of the copies on the one slide a batch edits right after a step.
+    fn follow_step(&mut self, loc: SlideLoc, marks: Option<&CopyMarks>) {
+        if let (Some(slide), Some(marks)) = (slide_at_mut(&mut self.course, loc), marks) {
+            slide.follow_component_edit(marks);
+        }
+    }
+
+    fn follow_components(&mut self, before: &ComponentsBefore, command: &str) -> Result<()> {
+        self.course.follow_component_edits(&before.marks);
+        self.sync_components(&before.components, || before.valid, command)
     }
 
     fn execute_full_course(&mut self, cmd: &Command, params: &Json) -> Result<Json> {
@@ -769,7 +811,11 @@ impl Session {
                 if !matches!(cmd.id, "theme.apply" | "theme.apply_pack") {
                     commands::propagate_master_placeholder_edits(&snapshot, &mut self.course);
                 }
-                if let Err(e) = self.sync_components(&snapshot, cmd.id) {
+                self.course
+                    .follow_component_edits(&snapshot.component_marks());
+                if let Err(e) =
+                    self.sync_components(&snapshot.components, || snapshot.is_playable(), cmd.id)
+                {
                     self.course = snapshot;
                     return Err(e);
                 }
@@ -871,11 +917,11 @@ impl Session {
             // commands run one by one.
             let identities = cmd.mutates.then(|| self.course.slide_identities());
             // Copies follow after each step: the next one may place or edit a copy.
-            let components =
-                (cmd.mutates && !self.course.components.is_empty()).then(|| self.course.clone());
+            let components = self.components_before(cmd);
             let mut outcome = (cmd.run)(self, params);
-            if let (Ok(_), Some(before)) = (&outcome, &components)
-                && let Err(e) = self.sync_components(before, cmd.id)
+            if outcome.is_ok()
+                && let Some(before) = &components
+                && let Err(e) = self.follow_components(before, cmd.id)
             {
                 outcome = Err(e);
             }
@@ -983,7 +1029,9 @@ impl Session {
                     (cmd.id == "trigger.add").then_some(loc)
                 }
             });
+            let marks = slide_at(&self.course, loc).map(Slide::component_marks);
             let outcome = (cmd.run)(self, params);
+            self.follow_step(loc, marks.as_ref());
             self.active_single_slide = None;
             let skip_undo = std::mem::take(&mut self.skip_undo);
             if cmd.mutates && !skip_undo {

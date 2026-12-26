@@ -20,7 +20,7 @@ mod web_url;
 
 pub(crate) use components::whole_group;
 pub use components::{
-    ComponentAspect, ComponentCopy, ComponentError, MAX_COMPONENT_COPY_OBJECTS,
+    ComponentAspect, ComponentCopy, ComponentError, CopyMarks, MAX_COMPONENT_COPY_OBJECTS,
     MAX_COMPONENT_OBJECTS, MAX_COMPONENTS,
 };
 pub use objects::{

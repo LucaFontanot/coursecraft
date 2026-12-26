@@ -4,7 +4,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use coursecraft_course::{
-    Action, Autofit, ClipMap, Color, ComponentCopy, Condition, CropRect, Cue, EditTimeMap,
+    Action, Autofit, ClipMap, Color, ComponentCopy, Condition, Course, CropRect, Cue, EditTimeMap,
     Effect3d, Event, FillStyle, Glow, Glue, Group, HotspotObjectShape, MAX_MEDIA_CUTS,
     MAX_MEDIA_SPLITS, MAX_TRIM_MS, MIN_MEDIA_CUT_MS, MIN_MEDIA_KEPT_MS, MediaCompression, MediaCut,
     MediaEdit, Object, ObjectKind, Outline, PATH_MAX_POINTS, PathPoint, PictureAdjust,
@@ -2156,6 +2156,7 @@ pub(super) fn object_duplicate(s: &mut Session, p: &Json) -> Result<Json> {
         .collect();
     slide.add_component_copies(&copies, &groups, &copy_map);
     super::spotlight::sync_frames(slide);
+    s.course.copy_component_triggers(&sid, &groups, &copy_map);
 
     keep_valid(s, was_valid)?;
     let first = new_ids.first().cloned().unwrap_or_default();
@@ -2208,12 +2209,7 @@ pub(super) fn object_paste(s: &mut Session, p: &Json) -> Result<Json> {
     if objects.is_empty() {
         return Err(bad(C, "`objects` is empty"));
     }
-    let copies_param: Option<Vec<ComponentCopy>> = opt(C, p, "component_copies")?;
-    if objects.len() > 500
-        || triggers.len() > 1000
-        || groups_param.len() > 500
-        || copies_param.as_ref().is_some_and(|c| c.len() > 500)
-    {
+    if objects.len() > 500 || triggers.len() > 1000 || groups_param.len() > 500 {
         return Err(bad(C, "clipboard payload is too large"));
     }
     let offset = offset.unwrap_or(20.0);
@@ -2318,23 +2314,13 @@ pub(super) fn object_paste(s: &mut Session, p: &Json) -> Result<Json> {
 
     let src_sid = source_slide.as_deref().unwrap_or(&sid);
     // A whole copy of a component pastes as one more copy of it.
-    let copies: Vec<ComponentCopy> = {
-        let chosen: BTreeSet<&str> = objects.iter().map(|o| o.id.as_str()).collect();
-        let all = copies_param.unwrap_or_else(|| {
-            s.course
-                .slide(src_sid)
-                .map(|source| source.whole_component_copies(&chosen))
-                .unwrap_or_default()
-        });
-        all.into_iter()
-            .filter(|c| s.course.component(&c.component).is_some())
-            .filter(|c| {
-                c.parts
-                    .values()
-                    .all(|id| id.is_empty() || chosen.contains(id.as_str()))
-            })
-            .collect()
-    };
+    let chosen: BTreeSet<&str> = objects.iter().map(|o| o.id.as_str()).collect();
+    let mut arrivals = super::component::Arrivals::read(C, p, &s.course, &objects, || {
+        s.course
+            .slide(src_sid)
+            .map(|source| source.component_copies_with(&chosen, &triggers))
+            .unwrap_or_default()
+    })?;
     let source_groups = collect_paste_source_groups(C, s.course.slide(src_sid), groups_param)?;
 
     let mut object_map: BTreeMap<String, String> = BTreeMap::new();
@@ -2395,7 +2381,7 @@ pub(super) fn object_paste(s: &mut Session, p: &Json) -> Result<Json> {
         object.former_group = None;
         if let Some(old_group) = object.group.clone() {
             if member_counts.get(&old_group).copied().unwrap_or(0) < 2
-                && !copies.iter().any(|c| c.group == old_group)
+                && !arrivals.copies.iter().any(|c| c.group == old_group)
             {
                 object.group = None;
                 continue;
@@ -2448,46 +2434,66 @@ pub(super) fn object_paste(s: &mut Session, p: &Json) -> Result<Json> {
         pasted_groups.push(g);
     }
 
-    let mut kept: Vec<Trigger> = Vec::with_capacity(triggers.len());
-    let mut skipped = 0usize;
-    for mut trigger in triggers {
-        let owner = if same_slide { layer.as_deref() } else { None };
-        if remap_trigger(
-            &mut trigger,
-            &trigger_targets,
-            &layers,
-            &s.course,
-            None,
-            owner,
-            false,
-        ) {
-            kept.push(trigger);
-        } else {
-            skipped += 1;
-        }
-    }
+    let owner = layer.as_deref().filter(|_| same_slide);
+    let (kept, places) = paste_triggers(triggers, &trigger_targets, &layers, &s.course, owner);
+    let skipped = places.iter().filter(|place| place.is_none()).count();
 
     let slide = slide_mut(s, &sid)?;
-    match &layer {
+    let base = match &layer {
         Some(lid) => {
             let target = layer_mut(slide, lid)?;
+            let base = target.triggers.len();
             target.objects.extend(pasted);
             target.groups.extend(pasted_groups);
             target.triggers.extend(kept);
+            base
         }
         None => {
+            let base = slide.triggers.len();
             slide.objects.extend(pasted);
             slide.groups.extend(pasted_groups);
             slide.triggers.extend(kept);
+            base
         }
-    }
+    };
+    arrivals.land(&places, base);
     let slide = slide_mut(s, &sid)?;
-    slide.add_component_copies(&copies, &group_map, &object_map);
+    slide.add_component_copies(&arrivals.copies, &group_map, &object_map);
+    arrivals.settle(&mut s.course, &sid, &group_map);
+    let slide = slide_mut(s, &sid)?;
+    // The component may have lost a part since the copy was made.
+    ids.retain(|id| slide.object(id).is_some());
     super::spotlight::sync_frames(slide);
 
     keep_valid(s, was_valid)?;
     let first = ids.first().cloned().unwrap_or_default();
-    Ok(json!({ "id": first, "ids": ids, "skipped": skipped }))
+    Ok(json!({
+        "id": first,
+        "ids": ids,
+        "skipped": skipped,
+        "detached": arrivals.detached,
+    }))
+}
+
+/// The pasted triggers with the ids they have here, and for each one given where it is among
+/// them; one that names something that did not come along is left out.
+fn paste_triggers(
+    triggers: Vec<Trigger>,
+    targets: &BTreeMap<String, String>,
+    layers: &BTreeMap<String, String>,
+    course: &Course,
+    owner: Option<&str>,
+) -> (Vec<Trigger>, Vec<Option<usize>>) {
+    let mut kept: Vec<Trigger> = Vec::with_capacity(triggers.len());
+    let mut places = Vec::with_capacity(triggers.len());
+    for mut trigger in triggers {
+        let came = remap_trigger(&mut trigger, targets, layers, course, None, owner, false);
+        places.push(came.then_some(kept.len()));
+        if came {
+            kept.push(trigger);
+        }
+    }
+    (kept, places)
 }
 
 pub(super) fn object_set_frame(s: &mut Session, p: &Json) -> Result<Json> {

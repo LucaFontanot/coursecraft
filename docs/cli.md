@@ -409,7 +409,7 @@ layer.update         -                        -          {"slide": id, "layer": 
 layer.delete         Edit/Delete layer        -          {"slide": id, "layer": id}
 layer.move           -                        -          {"slide": id, "layer": id, "to": usize}
 layer.duplicate      -                        -          {"slide": id, "layer": id}
-layer.paste          -                        -          {"slide": id, "layer": Layer, "source_slide"?: id, "component_copies"?: ComponentCopy[]}
+layer.paste          -                        -          {"slide": id, "layer": Layer, "source_slide"?: id, "component_copies"?: ComponentCopy[], "components"?: [Slide]}
 object.add           -                        -          {"id"?: id, "slide": id, "layer"?: id, "kind": ObjectKind, "frame": Rect (optional for a spotlight with targets: the union of the targets), "name"?: string, "timing"?: Timing, "placeholder"?: PlaceholderKind, "states"?: StateDef[], "opacity"?: f32, "shadow"?: Shadow, "glow"?: Glow}
 object.replace_with_picture -                 -          {"slide": id, "object": id, "src": str, "natural_w"?: f32, "natural_h"?: f32, "alt"?: str}
 object.update        -                        -          {"slide": id, "object": id, "name"?: string, "kind"?: ObjectKind, "timing"?: Timing, "initial_state"?: string, "focus_order"?: u32|null, "decorative"?: bool, "description"?: string|null, "button_set"?: string|null, "placeholder"?: PlaceholderKind|null, "file_duration_ms"?: u64}
@@ -425,7 +425,7 @@ object.regroup       Arrange/Regroup          -          {"slide": id, "object"?
 group.set_interactive -                        -          {"slide": id, "group": id, "interactive": bool, "name"?: string}
 group.update         -                        -          {"slide": id, "group": id, "name"?: string, "initial_state"?: string, "focus_order"?: u32|null, "description"?: string|null}
 object.duplicate     Edit/Duplicate           Ctrl+D     {"slide": id, "object"?: id, "objects"?: id[]}
-object.paste         -                        -          {"slide": id, "layer"?: id, "objects": Object[], "triggers"?: Trigger[], "offset"?: number, "source_slide"?: id, "clamp"?: bool, "component_copies"?: ComponentCopy[]}
+object.paste         -                        -          {"slide": id, "layer"?: id, "objects": Object[], "triggers"?: Trigger[], "offset"?: number, "source_slide"?: id, "clamp"?: bool, "component_copies"?: ComponentCopy[], "components"?: [Slide]}
 object.set_frame     -                        -          {"slide": id, "object": id, "frame": Rect}
 object.set_rotation  -                        -          {"slide": id, "object"?: id, "objects"?: id[], "degrees": number}
 object.flip          -                        -          {"slide": id, "object"?: id, "objects"?: id[], "axis": "horizontal"|"vertical"}

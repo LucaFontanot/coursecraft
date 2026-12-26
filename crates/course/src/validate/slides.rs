@@ -1358,6 +1358,7 @@ fn check_component_copies(course: &Course, cx: &mut Ctx<'_>, slide: &Slide) {
                     );
                 }
                 if copy.parts.len() > crate::MAX_COMPONENT_OBJECTS
+                    || copy.moved.len() > crate::MAX_COMPONENT_OBJECTS
                     || copy
                         .parts
                         .iter()

@@ -9,6 +9,8 @@
 //! String variables are deliberately not exported: triggers can compare them,
 //! so translating one would change play-time behaviour.
 
+use std::collections::BTreeSet;
+
 use coursecraft_course::{
     CHROME_STRINGS, Course, Object, ObjectKind, Paragraph, StateExtraKind, TextRun,
     align_paragraphs,
@@ -639,15 +641,17 @@ fn collect_units(course: &Course) -> Vec<ExportUnit<'_>> {
                 runs: None,
             });
         }
+        let following = parts_that_follow(course, master);
         for object in &master.objects {
-            if !follows_component(course, master, object) {
+            if !following.contains(&object.id) {
                 collect_object_units(&mut units, "master", &master.id, object);
             }
         }
     }
     for component in &course.components {
+        let following = parts_that_follow(course, component);
         for object in &component.objects {
-            if !follows_component(course, component, object) {
+            if !following.contains(&object.id) {
                 collect_object_units(&mut units, "component", &component.id, object);
             }
         }
@@ -690,22 +694,25 @@ fn collect_units(course: &Course) -> Vec<ExportUnit<'_>> {
     units
 }
 
-/// Whether `object` is part of a component's copy and reads the same as the component. Its
-/// text is translated once, with the component; importing brings the copies along.
-fn follows_component(course: &Course, slide: &coursecraft_course::Slide, object: &Object) -> bool {
+/// The objects of `slide` that are parts of a component's copy and read the same as the
+/// component. Their text is translated once, with the component; importing brings the copies
+/// along.
+fn parts_that_follow(course: &Course, slide: &coursecraft_course::Slide) -> BTreeSet<String> {
     use coursecraft_course::ComponentAspect;
     slide
-        .component_copy_of(&object.id)
-        .is_some_and(|copy| course.component(&copy.component).is_some())
-        && !course
-            .component_differences(slide, &object.id)
-            .iter()
-            .any(|aspect| {
+        .component_copies
+        .iter()
+        .flat_map(|copy| course.component_copy_differences(slide, copy))
+        .filter(|(_, own)| {
+            !own.iter().any(|aspect| {
                 matches!(
                     aspect,
                     ComponentAspect::Text | ComponentAspect::Picture | ComponentAspect::Other
                 )
             })
+        })
+        .map(|(id, _)| id)
+        .collect()
 }
 
 /// Export units for one playable slide (a scene slide or a bank slide).
@@ -728,12 +735,13 @@ fn collect_slide_units<'a>(
             runs: None,
         });
     }
+    let following = parts_that_follow(course, slide);
     for object in slide
         .objects
         .iter()
         .chain(slide.layers.iter().flat_map(|layer| layer.objects.iter()))
     {
-        if !follows_component(course, slide, object) {
+        if !following.contains(&object.id) {
             collect_object_units(units, "slide", &slide.id, object);
         }
     }

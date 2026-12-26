@@ -33,6 +33,8 @@ pub struct ComponentsUi {
     pub editing: Option<String>,
     /// The Component section's last comparison: the revision, slide and objects it is of.
     differences: Option<(u64, String, Vec<String>, Differences)>,
+    /// Whether the triggers of a copy differ, for the revision, slide and group it is of.
+    own_triggers: Option<(u64, String, String, bool)>,
 }
 
 /// What a click in the window or the Properties section asks for.
@@ -556,6 +558,26 @@ fn differences(editor: &mut Editor, slide_id: &str, ids: &[String]) -> Differenc
     found
 }
 
+/// Whether the triggers of copy `group` differ from the component's, compared again only when
+/// something changed.
+fn triggers_differ(editor: &mut Editor, slide_id: &str, group: &str) -> bool {
+    let revision = editor.session.revision;
+    if let Some((at, slide, of, known)) = &editor.ui.components.own_triggers
+        && *at == revision
+        && slide == slide_id
+        && of == group
+    {
+        return *known;
+    }
+    let course = &editor.session.course;
+    let differ = course
+        .slide(slide_id)
+        .is_some_and(|slide| course.component_triggers_differ(slide, group));
+    editor.ui.components.own_triggers =
+        Some((revision, slide_id.to_owned(), group.to_owned(), differ));
+    differ
+}
+
 /// Properties › Object › Component: what the selected copy follows, and what is its own.
 pub(crate) fn show_section(
     editor: &mut Editor,
@@ -568,6 +590,7 @@ pub(crate) fn show_section(
     let slide_id = editor.selection.slide.clone();
     let ids = editor.selection.ids();
     let differs = differences(editor, &slide_id, &ids);
+    let triggers_differ = triggers_differ(editor, &slide_id, &group);
     let course = &editor.session.course;
     let Some(slide) = course.slide(&slide_id) else {
         return;
@@ -577,6 +600,7 @@ pub(crate) fn show_section(
     };
     // Every selected object is in the group, so the same number means the whole copy.
     let whole = slide.group_members(&group).len() == ids.len();
+    let own_triggers = whole && triggers_differ;
     let missing = slide
         .component_copies
         .iter()
@@ -584,7 +608,7 @@ pub(crate) fn show_section(
         .is_some_and(|copy| copy.parts.values().any(String::is_empty));
 
     ui.label(RichText::new(&name).strong());
-    if differs.is_empty() && !(whole && missing) {
+    if differs.is_empty() && !own_triggers && !(whole && missing) {
         ui.label(
             RichText::new(tl!("The same as the component."))
                 .color(coursecraft_render::palette(ui.ctx()).text_secondary),
@@ -622,14 +646,19 @@ pub(crate) fn show_section(
             }
         });
     }
+    if own_triggers {
+        ui.label(tl!("Own triggers")).on_hover_text(tl!(
+            "Triggers of the component were changed or deleted in this copy"
+        ));
+    }
     let mut edit = false;
     ui.horizontal_wrapped(|ui| {
         if whole
-            && (missing || !differs.is_empty())
+            && (missing || own_triggers || !differs.is_empty())
             && ui
                 .button(tl!("Reset the whole copy"))
                 .on_hover_text(tl!(
-                    "Make everything the same as the component again, with the objects and triggers deleted from this copy"
+                    "Make everything the same as the component again: the objects deleted from this copy come back, and so do the component's triggers"
                 ))
                 .clicked()
         {

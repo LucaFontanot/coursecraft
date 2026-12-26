@@ -432,3 +432,244 @@ fn the_wrong_requests_are_refused() {
         assert_eq!(s.course, before);
     }
 }
+
+fn trigger_count(s: &Session, slide_id: &str) -> usize {
+    slide(s, slide_id).triggers.len()
+}
+
+/// Copy and paste parameters for the whole first copy on slide1, as the clipboard makes them.
+fn copied_objects(s: &Session) -> Json {
+    let source = slide(s, "slide1");
+    let chosen = source.objects.iter().map(|o| o.id.as_str()).collect();
+    json!({
+        "slide": "two",
+        "source_slide": "slide1",
+        "objects": source.objects,
+        "triggers": source.triggers,
+        "component_copies": source.component_copies_with(&chosen, &source.triggers),
+        "components": s.course.components,
+    })
+}
+
+#[test]
+fn a_copy_of_an_older_version_is_brought_to_the_one_here() {
+    let (mut s, _) = with_component();
+    add(
+        &mut s,
+        "component1",
+        "gone",
+        json!({ "type": "text", "text": "Old part" }),
+        120,
+    );
+    let gone = slide(&s, "slide1").objects.last().unwrap().id.clone();
+    say(&mut s, "slide1", "words", "Mine");
+    let objects = copied_objects(&s);
+    let whole_slide = json!({
+        "slide": slide(&s, "slide1"), "components": s.course.components,
+    });
+    // The original changes after the copy was taken.
+    ok(
+        &mut s,
+        "object.delete",
+        json!({ "slide": "component1", "object": "gone" }),
+    );
+    add(
+        &mut s,
+        "component1",
+        "late",
+        json!({ "type": "text", "text": "New part" }),
+        130,
+    );
+    assert!(slide(&s, "slide1").object(&gone).is_none());
+
+    let pasted = ok(&mut s, "object.paste", objects);
+    assert_eq!(pasted["detached"], 0);
+    let other = ok(&mut s, "slide.paste", whole_slide);
+    assert_eq!(other["detached"], 0);
+    for id in ["two", other["id"].as_str().unwrap()] {
+        let here = slide(&s, id);
+        assert_eq!(here.objects.len(), 3, "{id}");
+        assert_eq!(here.component_copies[0].parts.len(), 3, "{id}");
+        assert_eq!(here.triggers.len(), 1, "{id}");
+        let texts: Vec<String> = here
+            .objects
+            .iter()
+            .filter_map(|o| match &o.kind {
+                coursecraft_course::ObjectKind::Text { text, .. } => Some(text.clone()),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(texts, ["Mine", "New part"], "{id}");
+    }
+    // The next edit of the original leaves the parts and triggers alone.
+    say(&mut s, "component1", "late", "Later");
+    assert_eq!(slide(&s, "two").objects.len(), 3);
+    assert_eq!(trigger_count(&s, "two"), 1);
+}
+
+#[test]
+fn a_copy_that_does_not_fit_its_component_is_detached() {
+    let (mut s, _) = with_component();
+    let mut paste = copied_objects(&s);
+    paste["component_copies"][0]["parts"]["unknown"] = json!("");
+    let pasted = ok(&mut s, "object.paste", paste);
+    assert_eq!(pasted["detached"], 1);
+    assert!(slide(&s, "two").component_copies.is_empty());
+    assert_eq!(slide(&s, "two").objects.len(), 2);
+}
+
+#[test]
+fn an_id_alone_does_not_link_a_pasted_copy() {
+    let (source, _) = with_component();
+    // Another course, with another component of the same id.
+    let mut other = Session::blank("Other");
+    add(
+        &mut other,
+        "slide1",
+        "dot",
+        json!({ "type": "shape", "shape": "rectangle", "fill": "#778899" }),
+        10,
+    );
+    ok(
+        &mut other,
+        "component.create",
+        json!({ "slide": "slide1", "objects": ["dot"], "name": "Dot" }),
+    );
+    assert_eq!(other.course.components[0].id, "component1");
+    let pasted = ok(
+        &mut other,
+        "slide.paste",
+        json!({ "slide": slide(&source, "slide1") }),
+    );
+    assert_eq!(pasted["detached"], 1);
+    let id = pasted["id"].as_str().unwrap();
+    assert!(slide(&other, id).component_copies.is_empty());
+
+    let mut paste = copied_objects(&source);
+    paste["slide"] = json!("slide1");
+    paste.as_object_mut().unwrap().remove("components");
+    assert_eq!(ok(&mut other, "object.paste", paste)["detached"], 1);
+
+    let pasted = ok(
+        &mut other,
+        "layer.paste",
+        json!({
+            "slide": "slide1",
+            "layer": {
+                "id": "layer", "name": "Layer", "objects": slide(&source, "slide1").objects,
+            },
+            "component_copies": slide(&source, "slide1").component_copies,
+        }),
+    );
+    assert_eq!(pasted["detached"], 1);
+    assert_eq!(slide(&other, "slide1").component_copies.len(), 1);
+}
+
+#[test]
+fn a_duplicated_copy_has_the_triggers_of_the_copy() {
+    let (mut s, _) = with_component();
+    // One the author changed goes along as it is.
+    ok(
+        &mut s,
+        "trigger.update",
+        json!({ "slide": "slide1", "index": 0, "trigger": {
+            "when": { "event": "click", "object": "box" },
+            "action": { "action": "change_state", "object": "words", "state": "normal" },
+        }}),
+    );
+    let twin = ok(
+        &mut s,
+        "object.duplicate",
+        json!({ "slide": "slide1", "objects": ["box", "words"] }),
+    );
+    let first = slide(&s, "slide1");
+    assert_eq!(first.triggers.len(), 2);
+    let copied = serde_json::to_value(&first.triggers[1]).unwrap();
+    assert_eq!(copied["when"]["object"], twin["ids"][0]);
+    assert_eq!(copied["action"]["object"], twin["ids"][1]);
+    assert_eq!(copied["action"]["state"], "normal");
+    assert_eq!(first.component_copies[1].triggers, [Some(1)]);
+    let group = first.component_copies[1].group.clone();
+    assert!(s.course.component_triggers_differ(first, &group));
+    // Reset puts the component's in its place: one click runs one trigger.
+    ok(
+        &mut s,
+        "component.reset",
+        json!({ "slide": "slide1", "group": group }),
+    );
+    let first = slide(&s, "slide1");
+    assert_eq!(first.triggers.len(), 2);
+    assert!(!s.course.component_triggers_differ(first, &group));
+    let reset = serde_json::to_value(&first.triggers[1]).unwrap();
+    assert_eq!(reset["action"]["state"], "hidden");
+}
+
+#[test]
+fn links_follow_the_trigger_commands_alone_and_in_a_batch() {
+    let (mut s, _) = with_component();
+    let own = json!({ "slide": "slide1", "trigger": {
+        "when": { "event": "click", "object": "words" },
+        "action": { "action": "change_state", "object": "box", "state": "hidden" },
+    }});
+    ok(&mut s, "trigger.add", own.clone());
+    ok(
+        &mut s,
+        "trigger.move",
+        json!({ "slide": "slide1", "from": 0, "to": 1 }),
+    );
+    assert_eq!(slide(&s, "slide1").component_copies[0].triggers, [Some(1)]);
+    s.execute_batch(&[
+        (
+            "trigger.delete".to_owned(),
+            json!({ "slide": "slide1", "index": 0 }),
+        ),
+        (
+            "trigger.delete".to_owned(),
+            json!({ "slide": "slide1", "index": 0 }),
+        ),
+        ("trigger.add".to_owned(), own),
+    ])
+    .unwrap();
+    assert_eq!(slide(&s, "slide1").component_copies[0].triggers, [None]);
+    s.undo().unwrap();
+    assert_eq!(slide(&s, "slide1").component_copies[0].triggers, [Some(1)]);
+}
+
+#[test]
+fn a_crafted_paste_is_refused_or_cut_short() {
+    let (s, _) = with_component();
+    let original = s.course.components[0].clone();
+    let source = slide(&s, "slide1").clone();
+    // Each component holds a copy of the next one.
+    let chain = |n: usize| -> Vec<Slide> {
+        (0..n)
+            .map(|i| {
+                let mut c = original.clone();
+                c.id = format!("c{i}");
+                c.uid = format!("uid-{i}");
+                c.component_copies = vec![source.component_copies[0].clone()];
+                c.component_copies[0].component = format!("c{}", i + 1);
+                for o in &mut c.objects {
+                    o.group = Some(c.component_copies[0].group.clone());
+                }
+                c
+            })
+            .collect()
+    };
+    let mut first = source.clone();
+    first.component_copies[0].component = "c0".to_owned();
+    let mut other = Session::blank("Other");
+    let refused = other.execute(
+        "slide.paste",
+        &json!({ "slide": first, "components": chain(501) }),
+    );
+    assert!(refused.is_err());
+    assert!(other.course.components.is_empty());
+    let pasted = ok(
+        &mut other,
+        "slide.paste",
+        json!({ "slide": first, "components": chain(400) }),
+    );
+    assert!(pasted["id"].is_string());
+    assert_eq!(other.course.components.len(), 32);
+}

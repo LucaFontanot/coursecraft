@@ -254,6 +254,8 @@ fn a_component_never_contains_itself() {
         group: "x".to_owned(),
         component: "outer".to_owned(),
         parts: std::collections::BTreeMap::new(),
+        triggers: Vec::new(),
+        moved: BTreeSet::new(),
     };
     c.components[0].component_copies.push(record);
     assert!(
@@ -279,6 +281,8 @@ fn the_copies_together_are_bounded() {
             group: "big".to_owned(),
             component: "card".to_owned(),
             parts,
+            triggers: Vec::new(),
+            moved: BTreeSet::new(),
         });
     assert_eq!(
         c.place_component("card", "s1", None, "g2", (0.0, 0.0), &BTreeSet::new()),
@@ -319,4 +323,241 @@ fn removed_or_unknown_components_leave_the_copy_playable() {
     c.components.clear();
     assert!(errors(&c).is_empty());
     assert!(c.component_differences(slide(&c, "s1"), "box").is_empty());
+}
+
+/// Change an object of a slide through its JSON.
+fn edit(course: &mut Course, slide_id: &str, object: &str, change: impl Fn(&mut Json)) {
+    let slot = course
+        .slide_mut(slide_id)
+        .and_then(|s| s.objects.iter_mut().find(|o| o.id == object))
+        .expect("object");
+    let mut json = serde_json::to_value(&*slot).expect("json");
+    change(&mut json);
+    *slot = serde_json::from_value(json).expect("object");
+}
+
+fn json_of(course: &Course, slide_id: &str, object: &str) -> Json {
+    serde_json::to_value(slide(course, slide_id).object(object).expect("object").0).expect("json")
+}
+
+fn gradient(kind: &str, first: &str) -> Json {
+    let stops = json!([
+        {"color": first, "position": 0.0}, {"color": "#FFFFFF", "position": 1.0},
+    ]);
+    if kind == "linear" {
+        json!({"type": "linear", "angle": 90.0, "stops": stops})
+    } else {
+        json!({"type": kind, "stops": stops})
+    }
+}
+
+fn trigger(state: &str) -> crate::Trigger {
+    serde_json::from_value(json!({
+        "when": {"event": "click", "object": "box"},
+        "action": {"action": "change_state", "object": "words", "state": state},
+    }))
+    .expect("trigger")
+}
+
+#[test]
+fn a_fill_of_its_own_survives_a_gradient_in_the_original() {
+    let mut c = course();
+    place(&mut c, "s1", None, "g1", 0.0);
+    place(&mut c, "s2", None, "g2", 0.0);
+    set_kind(&mut c, "s1", "box", "fill", "#ABCDEF");
+    let before = c.components.clone();
+    edit(&mut c, "card", "box", |o| {
+        o["kind"]["fill_style"] = gradient("linear", "#101010");
+    });
+    c.sync_components(&before, false).expect("synced");
+    assert_eq!(fill(&c, "s1", "box"), "#ABCDEF");
+    assert!(json_of(&c, "s1", "box")["kind"]["fill_style"].is_null());
+    assert_eq!(
+        json_of(&c, "s2", "box")["kind"]["fill_style"]["type"],
+        "linear"
+    );
+
+    // A gradient of its own stays when the original's becomes another kind of gradient.
+    edit(&mut c, "s2", "box", |o| {
+        o["kind"]["fill_style"] = gradient("linear", "#202020");
+    });
+    let mine = json_of(&c, "s2", "box")["kind"]["fill_style"].clone();
+    let before = c.components.clone();
+    edit(&mut c, "card", "box", |o| {
+        o["kind"]["fill_style"] = gradient("radial", "#303030");
+    });
+    c.sync_components(&before, false).expect("synced");
+    assert_eq!(json_of(&c, "s2", "box")["kind"]["fill_style"], mine);
+}
+
+#[test]
+fn the_order_follows_only_when_the_original_changed_it_and_the_copy_did_not() {
+    let ids = |c: &Course, s: &str| -> Vec<String> {
+        slide(c, s).objects.iter().map(|o| o.id.clone()).collect()
+    };
+    let mut c = course();
+    place(&mut c, "s1", None, "g1", 0.0);
+    place(&mut c, "s2", None, "g2", 0.0);
+    c.slide_mut("s1").expect("slide").objects.swap(0, 1);
+    let before = c.components.clone();
+    set_kind(&mut c, "card", "box", "fill", "#445566");
+    c.sync_components(&before, false).expect("synced");
+    assert_eq!(ids(&c, "s1"), ["words", "box"]);
+
+    let mut extra: crate::Object =
+        serde_json::from_value(text("extra", 30.0, "New")).expect("object");
+    extra.group = None;
+    let before = c.components.clone();
+    c.components[0].objects.push(extra);
+    c.components[0].objects.swap(0, 1);
+    c.sync_components(&before, false).expect("synced");
+    assert_eq!(ids(&c, "s2"), ["words", "box", "extra"]);
+    let before = c.components.clone();
+    c.components[0].objects.swap(0, 1);
+    c.slide_mut("s1").expect("slide").objects.swap(0, 2);
+    let own = ids(&c, "s1");
+    c.sync_components(&before, false).expect("synced");
+    assert_eq!(ids(&c, "s1"), own);
+    assert_eq!(ids(&c, "s2"), ["box", "words", "extra"]);
+}
+
+#[test]
+fn a_whole_reset_replaces_an_edited_trigger() {
+    let mut c = course();
+    place(&mut c, "s1", None, "g1", 0.0);
+    let s = c.slide_mut("s1").expect("slide");
+    // The component's trigger edited, then an own one put in front of it.
+    let marks = s.component_marks();
+    s.triggers[0] = trigger("normal");
+    s.follow_component_edit(&marks);
+    let marks = s.component_marks();
+    s.triggers.insert(0, trigger("own"));
+    s.follow_component_edit(&marks);
+    assert_eq!(s.component_copies[0].triggers, [Some(1)]);
+    assert!(c.component_triggers_differ(slide(&c, "s1"), "g1"));
+
+    // The edited one is a difference: it stays when the original's changes.
+    let before = c.components.clone();
+    c.components[0].triggers[0] = trigger("disabled");
+    c.sync_components(&before, false).expect("synced");
+    assert_eq!(
+        slide(&c, "s1").triggers,
+        [trigger("own"), trigger("normal")]
+    );
+
+    assert!(c.reset_component_copy("s1", "g1", None, &ComponentAspect::ALL));
+    assert_eq!(
+        slide(&c, "s1").triggers,
+        [trigger("own"), trigger("disabled")]
+    );
+    assert!(!c.component_triggers_differ(slide(&c, "s1"), "g1"));
+}
+
+#[test]
+fn links_follow_triggers_that_other_copies_gain_and_lose() {
+    let mut c = course();
+    place(&mut c, "s1", None, "g1", 0.0);
+    place(&mut c, "s1", None, "g2", 200.0);
+    let before = c.components.clone();
+    c.components[0].triggers.push(trigger("disabled"));
+    c.sync_components(&before, false).expect("synced");
+    let s = slide(&c, "s1");
+    assert_eq!(s.triggers.len(), 4);
+    assert_eq!(s.component_copies[0].triggers, [Some(0), Some(1)]);
+    assert_eq!(s.component_copies[1].triggers, [Some(2), Some(3)]);
+    let before = c.components.clone();
+    c.components[0].triggers.remove(0);
+    c.sync_components(&before, false).expect("synced");
+    let s = slide(&c, "s1");
+    assert_eq!(s.triggers.len(), 2);
+    assert_eq!(s.component_copies[0].triggers, [Some(0)]);
+    assert_eq!(s.component_copies[1].triggers, [Some(1)]);
+}
+
+#[test]
+fn a_link_edited_by_hand_never_touches_another_trigger() {
+    let mut c = course();
+    place(&mut c, "s1", None, "g1", 0.0);
+    let other: crate::Trigger = serde_json::from_value(json!({
+        "when": {"event": "timeline_starts"}, "action": {"action": "jump_to_slide", "target": "next"},
+    }))
+    .expect("trigger");
+    let s = c.slide_mut("s1").expect("slide");
+    s.triggers = vec![other.clone()];
+    for link in [Some(0), Some(usize::MAX)] {
+        c.slide_mut("s1").expect("slide").component_copies[0].triggers = vec![link];
+        let before = c.components.clone();
+        c.components[0].triggers.clear();
+        c.sync_components(&before, false).expect("synced");
+        assert_eq!(slide(&c, "s1").triggers, std::slice::from_ref(&other));
+        c.components = before;
+    }
+}
+
+#[test]
+fn states_are_merged_by_name() {
+    let state = |name: &str, fill: &str| json!({"name": name, "fill": fill});
+    let states = |c: &Course, s: &str| -> Vec<(String, String)> {
+        json_of(c, s, "box")["states"]
+            .as_array()
+            .expect("states")
+            .iter()
+            .map(|s| {
+                let of = |v: &Json| v.as_str().unwrap_or_default().to_owned();
+                (of(&s["name"]), of(&s["fill"]))
+            })
+            .collect()
+    };
+    let mut c = course();
+    edit(&mut c, "card", "box", |o| {
+        o["states"] = json!([state("hover", "#111111"), state("down", "#222222")]);
+    });
+    place(&mut c, "s1", None, "g1", 0.0);
+    // The copy changes one state, and gets one of its own.
+    edit(&mut c, "s1", "box", |o| {
+        o["states"] = json!([
+            state("hover", "#AAAAAA"),
+            state("down", "#222222"),
+            state("mine", "#BBBBBB"),
+        ]);
+    });
+    let before = c.components.clone();
+    edit(&mut c, "card", "box", |o| {
+        o["states"] = json!([
+            state("hover", "#333333"),
+            state("visited", "#444444"),
+            state("down", "#555555"),
+        ]);
+    });
+    c.sync_components(&before, false).expect("synced");
+    let pair = |a: &str, b: &str| (a.to_owned(), b.to_owned());
+    assert_eq!(
+        states(&c, "s1"),
+        [
+            pair("hover", "#AAAAAA"),
+            pair("visited", "#444444"),
+            pair("down", "#555555"),
+            pair("mine", "#BBBBBB"),
+        ]
+    );
+}
+
+#[test]
+fn of_two_parts_the_one_left_in_place_says_where_the_copy_is() {
+    for moved in ["box", "words"] {
+        let mut c = course();
+        place(&mut c, "s1", None, "g1", 50.0);
+        let s = c.slide_mut("s1").expect("slide");
+        let marks = s.component_marks();
+        let at = s.objects.iter().position(|o| o.id == moved);
+        s.objects[at.expect("part")].frame.y += 90.0;
+        s.follow_component_edit(&marks);
+        for part in ["box", "words"] {
+            assert_eq!(
+                !c.component_differences(slide(&c, "s1"), part).is_empty(),
+                part == moved,
+                "{part} with {moved} moved"
+            );
+        }
+    }
 }

@@ -39,6 +39,15 @@ pub struct ComponentCopy {
     /// author deleted from this copy.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub parts: BTreeMap<String, String>,
+    /// For each trigger of the original, in its order, where the copy's own stands in the
+    /// trigger list of the slide or layer; `None` when the author deleted it. A list of
+    /// another length says nothing: the triggers are then found by comparing them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub triggers: Vec<Option<usize>>,
+    /// Ids, in the original, of the parts the author moved apart from the rest of the copy.
+    /// They do not say where the copy stands when the parts disagree.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub moved: BTreeSet<String>,
 }
 
 impl ComponentCopy {
@@ -343,11 +352,8 @@ fn merge(old: &Json, new: &Json, mine: &Json) -> Json {
                     map.get(tag).and_then(Json::as_str).map(str::to_owned)
                 };
                 let (o, n, m) = (tag_of(o), tag_of(n), tag_of(m));
-                if o != m {
+                if o != m || o != n {
                     return mine.clone();
-                }
-                if o != n {
-                    return new.clone();
                 }
             }
             let words = ["text", "body"].into_iter().find(|key| {
@@ -357,8 +363,27 @@ fn merge(old: &Json, new: &Json, mine: &Json) -> Json {
             });
             let keys: BTreeSet<&String> = o.keys().chain(n.keys()).chain(m.keys()).collect();
             let mut out = serde_json::Map::new();
+            // The colour and the gradient or picture over it are one value.
+            let own_fill = FILL_KEYS
+                .iter()
+                .any(|key| !same_slot(o.get(*key), m.get(*key)));
             for key in keys {
                 if words.is_some_and(|words| key == words || key == "runs") {
+                    continue;
+                }
+                if FILL_KEYS.contains(&key.as_str()) {
+                    let side = if own_fill { m } else { n };
+                    if let Some(value) = side.get(key) {
+                        out.insert(key.clone(), value.clone());
+                    }
+                    continue;
+                }
+                if key == "kind" && turned_into_another(o.get(key), n.get(key), m.get(key)) {
+                    // The original is another kind of object now: no field of the old one
+                    // stands for a field of the new one.
+                    if let Some(value) = n.get(key) {
+                        out.insert(key.clone(), value.clone());
+                    }
                     continue;
                 }
                 if let Some(value) = merge_slot(o.get(key), n.get(key), m.get(key)) {
@@ -370,19 +395,105 @@ fn merge(old: &Json, new: &Json, mine: &Json) -> Json {
             }
             Json::Object(out)
         }
-        (Json::Array(o), Json::Array(n), Json::Array(m))
-            if o.len() == n.len() && n.len() == m.len() =>
-        {
-            Json::Array(
-                o.iter()
-                    .zip(n)
-                    .zip(m)
-                    .map(|((o, n), m)| merge(o, n, m))
-                    .collect(),
-            )
+        (Json::Array(o), Json::Array(n), Json::Array(m)) => {
+            if let Some(merged) = ["id", "name"]
+                .into_iter()
+                .find_map(|key| merge_named(by_key(o, key)?, by_key(n, key)?, by_key(m, key)?))
+            {
+                Json::Array(merged)
+            } else if o.len() == n.len() && n.len() == m.len() {
+                Json::Array(
+                    o.iter()
+                        .zip(n)
+                        .zip(m)
+                        .map(|((o, n), m)| merge(o, n, m))
+                        .collect(),
+                )
+            } else {
+                mine.clone()
+            }
         }
         _ => mine.clone(),
     }
+}
+
+/// The fields that say together what fills a shape.
+const FILL_KEYS: [&str; 3] = ["fill", "fill_style", "clear_fill_style"];
+
+/// Whether the original's object changed its kind while the copy's kept it.
+fn turned_into_another(old: Option<&Json>, new: Option<&Json>, mine: Option<&Json>) -> bool {
+    let kind = |slot: Option<&Json>| {
+        slot.and_then(|v| v.get("type"))
+            .and_then(Json::as_str)
+            .map(str::to_owned)
+    };
+    let (old, new, mine) = (kind(old), kind(new), kind(mine));
+    old.is_some() && old == mine && new.is_some() && new != old
+}
+
+/// The entries of a list in order and by their name; `None` when one has no name of its own.
+type Named<'a> = (Vec<&'a str>, BTreeMap<&'a str, &'a Json>);
+
+fn by_key<'a>(list: &'a [Json], key: &str) -> Option<Named<'a>> {
+    let order = list
+        .iter()
+        .map(|entry| entry.get(key).and_then(Json::as_str))
+        .collect::<Option<Vec<&'a str>>>()?;
+    let entries: BTreeMap<&'a str, &'a Json> = order.iter().copied().zip(list).collect();
+    (entries.len() == order.len()).then_some((order, entries))
+}
+
+/// [`merge`] for lists whose entries have names, such as an object's states: each entry is
+/// merged with its namesakes. One the author added or changed stays, one the author deleted
+/// stays away.
+fn merge_named(
+    (old_order, old): Named<'_>,
+    (new_order, new): Named<'_>,
+    (my_order, mine): Named<'_>,
+) -> Option<Vec<Json>> {
+    let mut kept: BTreeMap<&str, Json> = BTreeMap::new();
+    for key in new_order.iter().chain(&my_order).copied() {
+        let entry = match (old.get(key), new.get(key), mine.get(key)) {
+            (Some(o), Some(n), Some(m)) => Some(merge(o, n, m)),
+            (None, Some(n), None) => Some((*n).clone()),
+            (Some(o), None, Some(m)) if same(o, m) => None,
+            (_, _, Some(m)) => Some((*m).clone()),
+            (_, _, None) => None,
+        };
+        if let Some(entry) = entry {
+            kept.insert(key, entry);
+        }
+    }
+    // The order is the copy's own, unless the original's changed.
+    let before: Vec<&str> = old_order
+        .iter()
+        .copied()
+        .filter(|key| new.contains_key(key))
+        .collect();
+    let after: Vec<&str> = new_order
+        .iter()
+        .copied()
+        .filter(|key| old.contains_key(key))
+        .collect();
+    let (first, second) = if before == after {
+        (my_order, new_order)
+    } else {
+        (new_order, my_order)
+    };
+    let mut order: Vec<&str> = first
+        .into_iter()
+        .filter(|key| kept.contains_key(key))
+        .collect();
+    let mut next = 0usize;
+    for key in second {
+        if let Some(at) = order.iter().position(|k| *k == key) {
+            next = at.saturating_add(1);
+        } else if kept.contains_key(key) {
+            order.insert(next.min(order.len()), key);
+            next = next.saturating_add(1);
+        }
+    }
+    order.into_iter().map(|key| kept.remove(key)).collect()
 }
 
 /// Merge a text and the runs that spell it, which must keep agreeing: the words come whole
@@ -483,6 +594,10 @@ impl Fit {
     }
 
     fn places(self, frame: Rect, here: Rect) -> bool {
+        self.places_within(frame, here, 0.5)
+    }
+
+    fn places_within(self, frame: Rect, here: Rect, slack: f32) -> bool {
         let put = self.apply(frame);
         [
             (put.x, here.x),
@@ -491,29 +606,57 @@ impl Fit {
             (put.h, here.h),
         ]
         .iter()
-        .all(|(a, b)| (a - b).abs() <= 0.5)
+        .all(|(a, b)| (a - b).abs() <= slack)
     }
 
     /// The placement most parts agree on, so a part the author moved inside the copy does not
-    /// speak for the rest.
+    /// speak for the rest. Among equals the one that fits most parts exactly wins, then the
+    /// first.
     fn of(pairs: &[(Rect, Rect)]) -> Option<Self> {
-        let mut best: Option<(usize, Self)> = None;
+        let mut best: Option<((usize, usize), Self)> = None;
         // Enough parts to outvote the moved ones, and still quick on a large component.
         for (home, here) in pairs.iter().take(32) {
             let fit = Self {
                 home: *home,
                 here: *here,
             };
-            let votes = pairs.iter().filter(|(a, b)| fit.places(*a, *b)).count();
-            if votes == pairs.len() {
+            let count = |slack: f32| {
+                pairs
+                    .iter()
+                    .filter(|(a, b)| fit.places_within(*a, *b, slack))
+                    .count()
+            };
+            let agree = count(0.5);
+            if agree == pairs.len() {
                 return Some(fit);
             }
+            let votes = (agree, count(0.01));
             if best.is_none_or(|(most, _)| votes > most) {
                 best = Some((votes, fit));
             }
         }
         best.map(|(_, fit)| fit)
     }
+}
+
+/// Where `copy` stands, from the parts it still has in `objects`. The parts the author moved
+/// on their own are asked last, so with two parts the one left in place decides.
+fn copy_fit(theirs: &[(String, Object)], objects: &[Object], copy: &ComponentCopy) -> Option<Fit> {
+    let here: BTreeMap<&str, Rect> = objects
+        .iter()
+        .filter(|o| o.group.as_deref() == Some(copy.group.as_str()))
+        .map(|o| (o.id.as_str(), o.frame))
+        .collect();
+    let (moved, still): (Vec<_>, Vec<_>) = theirs
+        .iter()
+        .filter_map(|(source, o)| Some((source, (o.frame, *here.get(o.id.as_str())?))))
+        .partition(|(source, _)| copy.moved.contains(*source));
+    let pairs: Vec<(Rect, Rect)> = still
+        .into_iter()
+        .chain(moved)
+        .map(|(_, pair)| pair)
+        .collect();
+    Fit::of(&pairs)
 }
 
 /// Bring one part from `old` to `new`. `keep_frame`: the command already moved the copies
@@ -544,6 +687,37 @@ type Owner<'a> = (
     &'a mut Vec<Trigger>,
 );
 
+/// What `mine` has of its own compared with `source`, the component's version of it.
+fn differences_of(source: &Object, fit: Option<Fit>, mine: &Object) -> Vec<ComponentAspect> {
+    let mut found = BTreeSet::new();
+    if fit.is_some_and(|fit| !fit.places(source.frame, mine.frame)) {
+        found.insert(ComponentAspect::Other);
+    }
+    if let (Some(theirs), Some(own)) = (frameless(source), at_home(mine, source.frame)) {
+        let (Some(theirs), Some(own)) = (theirs.as_object(), own.as_object()) else {
+            return Vec::new();
+        };
+        for key in theirs.keys().chain(own.keys()) {
+            if let Some(aspect) = ComponentAspect::of_field(key)
+                && !same_slot(theirs.get(key), own.get(key))
+            {
+                found.insert(aspect);
+            }
+        }
+        if let (Some(theirs), Some(own)) = (
+            theirs.get("kind").and_then(Json::as_object),
+            own.get("kind").and_then(Json::as_object),
+        ) {
+            for key in theirs.keys().chain(own.keys()) {
+                if !same_slot(theirs.get(key), own.get(key)) {
+                    found.insert(ComponentAspect::of_kind_field(key));
+                }
+            }
+        }
+    }
+    found.into_iter().collect()
+}
+
 /// The lists of the base layer, or of `layer`.
 fn owner_mut<'a>(slide: &'a mut Slide, layer: Option<&str>) -> Option<Owner<'a>> {
     match layer {
@@ -552,6 +726,16 @@ fn owner_mut<'a>(slide: &'a mut Slide, layer: Option<&str>) -> Option<Owner<'a>>
             let layer = slide.layers.iter_mut().find(|l| l.id == id)?;
             Some((&mut layer.objects, &mut layer.groups, &mut layer.triggers))
         }
+    }
+}
+
+/// The objects and triggers of the base layer, or of `layer`.
+fn owner_ref<'a>(slide: &'a Slide, layer: Option<&str>) -> Option<(&'a [Object], &'a [Trigger])> {
+    match layer {
+        None => Some((&slide.objects, &slide.triggers)),
+        Some(id) => slide
+            .layer(id)
+            .map(|l| (l.objects.as_slice(), l.triggers.as_slice())),
     }
 }
 
@@ -638,13 +822,23 @@ fn forget_objects(slide: &mut Slide, gone: &BTreeSet<String>) {
         collect_trigger_refs(t, &mut refs);
         !refs.iter().any(|r| gone.contains(*r))
     };
+    let kept: Vec<bool> = slide.triggers.iter().map(keeps).collect();
     slide.triggers.retain(keeps);
+    slide.keep_component_triggers(None, &kept);
+    let layers: Vec<(String, Vec<bool>)> = slide
+        .layers
+        .iter()
+        .map(|l| (l.id.clone(), l.triggers.iter().map(keeps).collect()))
+        .collect();
     for layer in &mut slide.layers {
         layer.triggers.retain(keeps);
         layer.hidden_base_objects.retain(|id| !gone.contains(id));
         for label in [&mut layer.dialog_label, &mut layer.dialog_description] {
             label.take_if(|id| gone.contains(&*id));
         }
+    }
+    for (layer, kept) in &layers {
+        slide.keep_component_triggers(Some(layer), kept);
     }
     for o in slide
         .objects
@@ -672,38 +866,82 @@ fn names_only(trigger: &Trigger, present: &BTreeSet<String>) -> bool {
     refs.iter().all(|r| present.contains(*r))
 }
 
-/// Bring a copy's triggers from `old` to `new`. One the author edited or deleted on the slide
-/// is a difference and stays as it is.
+/// Whether `mine` can be an edited `theirs`: it still has its event or its action, or names
+/// one of the same objects.
+fn resembles(mine: &Trigger, theirs: &Trigger) -> bool {
+    if mine.when == theirs.when || mine.action == theirs.action {
+        return true;
+    }
+    let (mut own, mut named) = (BTreeSet::new(), BTreeSet::new());
+    collect_trigger_refs(mine, &mut own);
+    collect_trigger_refs(theirs, &mut named);
+    !own.is_disjoint(&named)
+}
+
+/// Where each trigger of the original stands in `list`: the copy's links, checked against the
+/// list so that a file edited by hand cannot point one at an unrelated trigger. `theirs` are
+/// the original's triggers as the copy holds them; `also` a second version of them, in the
+/// same order, that counts as well.
+fn trigger_places(
+    copy: &ComponentCopy,
+    list: &[Trigger],
+    theirs: &[Trigger],
+    also: &[Trigger],
+) -> Vec<Option<usize>> {
+    let known = copy.triggers.len() == theirs.len();
+    let link = |i: usize| copy.triggers.get(i).copied().flatten().filter(|_| known);
+    let alike = |i: usize, t: &Trigger| theirs.get(i) == Some(t) || also.get(i) == Some(t);
+    let mut used: BTreeSet<usize> = BTreeSet::new();
+    let mut places: Vec<Option<usize>> = Vec::with_capacity(theirs.len());
+    for i in 0..theirs.len() {
+        places.push(
+            link(i)
+                .filter(|at| list.get(*at).is_some_and(|t| alike(i, t)))
+                .filter(|at| used.insert(*at)),
+        );
+    }
+    for (i, (place, wanted)) in places.iter_mut().zip(theirs).enumerate() {
+        if place.is_some() || (known && link(i).is_none()) {
+            continue;
+        }
+        *place = list
+            .iter()
+            .enumerate()
+            .position(|(at, t)| !used.contains(&at) && alike(i, t))
+            .or_else(|| {
+                link(i).filter(|at| {
+                    !used.contains(at) && list.get(*at).is_some_and(|t| resembles(t, wanted))
+                })
+            });
+        used.extend(*place);
+    }
+    places
+}
+
+/// What happened to a copy's trigger list.
+struct TriggerSync {
+    /// For each trigger of the new original, where the copy's stands now.
+    links: Vec<Option<usize>>,
+    /// For each trigger that was in the list, where it is now.
+    shifted: Vec<Option<usize>>,
+}
+
+/// Bring a copy's triggers from `old` to `new`. `places` says where those of `old` are. One the
+/// author edited or deleted on the slide is a difference and stays as it is.
 fn sync_triggers(
-    owner: &mut Vec<Trigger>,
+    list: &mut Vec<Trigger>,
+    places: Vec<Option<usize>>,
     old: &[Trigger],
     new: &[Trigger],
     present: &BTreeSet<String>,
-) {
+) -> TriggerSync {
     if old == new {
-        return;
+        return TriggerSync {
+            links: places,
+            shifted: (0..list.len()).map(Some).collect(),
+        };
     }
-    // A course-wide command (a renamed variable) already updated both sides.
-    let mut used = vec![false; owner.len()];
-    let mut claim = |wanted: &[&Trigger]| -> Option<usize> {
-        let at = owner
-            .iter()
-            .enumerate()
-            .position(|(i, t)| used.get(i) == Some(&false) && wanted.contains(&t))?;
-        if let Some(slot) = used.get_mut(at) {
-            *slot = true;
-        }
-        Some(at)
-    };
-    let same_len = old.len() == new.len();
-    let places: Vec<Option<usize>> = old
-        .iter()
-        .enumerate()
-        .map(|(i, t)| match new.get(i).filter(|_| same_len) {
-            Some(n) => claim(&[t, n]),
-            None => claim(&[t]),
-        })
-        .collect();
+    // Which trigger of `old` each one of `new` was: the same one, else the one in its place.
     let mut matched = vec![false; old.len()];
     let mut from: Vec<Option<usize>> = new
         .iter()
@@ -718,7 +956,7 @@ fn sync_triggers(
             Some(i)
         })
         .collect();
-    if same_len {
+    if old.len() == new.len() {
         for (i, slot) in from.iter_mut().enumerate() {
             if slot.is_none()
                 && let Some(free) = matched.get_mut(i)
@@ -729,59 +967,144 @@ fn sync_triggers(
             }
         }
     }
-    let mut out: Vec<Option<Trigger>> = owner.drain(..).map(Some).collect();
-    let mut inserts: BTreeMap<usize, Vec<Trigger>> = BTreeMap::new();
+    let mut slots: Vec<Option<Trigger>> = list.drain(..).map(Some).collect();
+    let mut inserts: BTreeMap<usize, Vec<(usize, Trigger)>> = BTreeMap::new();
+    let mut held: Vec<Option<usize>> = vec![None; new.len()];
     let mut after = places
         .iter()
         .flatten()
         .max()
-        .map_or(out.len(), |i| i.saturating_add(1));
-    for (n, source) in new.iter().zip(&from) {
-        match source.map(|i| places.get(i).copied().flatten()) {
-            Some(Some(at)) => {
-                if let Some(slot) = out.get_mut(at)
-                    && names_only(n, present)
+        .map_or(slots.len(), |i| i.saturating_add(1));
+    for (n, (trigger, source)) in new.iter().zip(&from).enumerate() {
+        match source.map(|i| (i, places.get(i).copied().flatten())) {
+            Some((i, Some(at))) => {
+                if let Some(slot) = slots.get_mut(at)
+                    && slot.as_ref() == old.get(i)
+                    && names_only(trigger, present)
                 {
-                    *slot = Some(n.clone());
+                    *slot = Some(trigger.clone());
+                }
+                if let Some(slot) = held.get_mut(n) {
+                    *slot = Some(at);
                 }
                 after = at.saturating_add(1);
             }
-            // The author changed or deleted this one on the slide.
-            Some(None) => {}
+            // The author deleted this one on the slide.
+            Some((_, None)) => {}
             None => {
-                if names_only(n, present) {
-                    inserts.entry(after).or_default().push(n.clone());
+                if names_only(trigger, present) {
+                    inserts.entry(after).or_default().push((n, trigger.clone()));
                 }
             }
         }
     }
     for (i, place) in places.iter().enumerate() {
         if matched.get(i) == Some(&false)
-            && let Some(slot) = place.and_then(|at| out.get_mut(at))
+            && let Some(slot) = place.and_then(|at| slots.get_mut(at))
+            && slot.as_ref() == old.get(i)
         {
             *slot = None;
         }
     }
-    let end = out.len();
-    for (i, slot) in out.into_iter().enumerate() {
-        owner.extend(inserts.remove(&i).into_iter().flatten());
-        owner.extend(slot);
+    let mut shifted: Vec<Option<usize>> = Vec::with_capacity(slots.len());
+    let mut links: Vec<Option<usize>> = vec![None; new.len()];
+    let end = slots.len();
+    for (i, slot) in slots.into_iter().chain([None]).enumerate() {
+        for (n, trigger) in inserts.remove(&i).into_iter().flatten() {
+            if let Some(link) = links.get_mut(n) {
+                *link = Some(list.len());
+            }
+            list.push(trigger);
+        }
+        if i < end {
+            shifted.push(slot.is_some().then_some(list.len()));
+        }
+        list.extend(slot);
     }
-    owner.extend(inserts.remove(&end).into_iter().flatten());
+    for (link, at) in links.iter_mut().zip(held) {
+        if let Some(at) = at {
+            *link = shifted.get(at).copied().flatten();
+        }
+    }
+    TriggerSync { links, shifted }
 }
 
-/// Put the copy's objects in the original's order, in the places they already take between
-/// the slide's other objects, and add the new ones beside their neighbours.
+/// Where each trigger of `old` is in `new`, after an edit of the list: added, deleted and moved
+/// triggers are told by comparing, and one that changed is the one still in its place.
+fn trigger_moves(old: &[Trigger], new: &[Trigger]) -> Vec<Option<usize>> {
+    let start = old.iter().zip(new).take_while(|(a, b)| a == b).count();
+    let end = old
+        .iter()
+        .rev()
+        .zip(new.iter().rev())
+        .take_while(|(a, b)| a == b)
+        .count()
+        .min(old.len().min(new.len()).saturating_sub(start));
+    let (old_end, new_end) = (old.len().saturating_sub(end), new.len().saturating_sub(end));
+    let mut used: BTreeSet<usize> = BTreeSet::new();
+    let mut moves: Vec<Option<usize>> = Vec::with_capacity(old.len());
+    for (i, trigger) in old.iter().enumerate() {
+        moves.push(if i < start {
+            Some(i)
+        } else if i >= old_end {
+            Some(new_end.saturating_add(i.saturating_sub(old_end)))
+        } else {
+            new.iter()
+                .enumerate()
+                .take(new_end)
+                .skip(start)
+                .find(|(at, t)| !used.contains(at) && *t == trigger)
+                .map(|(at, _)| at)
+                .filter(|at| used.insert(*at))
+        });
+    }
+    let mut next = start;
+    for (slot, trigger) in moves.iter_mut().zip(old).take(old_end).skip(start) {
+        if slot.is_none()
+            && next < new_end
+            && !used.contains(&next)
+            && new
+                .get(next)
+                .is_some_and(|t| old.len() == new.len() || resembles(t, trigger))
+        {
+            used.insert(next);
+            *slot = Some(next);
+        }
+        if let Some(at) = *slot {
+            next = at.saturating_add(1);
+        }
+    }
+    moves
+}
+
+fn shift_links(copy: &mut ComponentCopy, shifted: &[Option<usize>]) {
+    for link in &mut copy.triggers {
+        *link = link.and_then(|at| shifted.get(at).copied().flatten());
+    }
+}
+
+/// Add the new parts beside their neighbours. When the original's order changed, put the copy's
+/// objects in it, in the places they already take between the slide's other objects; `was` is
+/// the order before, and a copy that did not have it keeps its own. Without `was` the order is
+/// always the original's.
 fn order_and_insert(
     objects: &mut Vec<Object>,
     copy: &ComponentCopy,
     order: &[String],
+    was: Option<&[String]>,
     mut added: BTreeMap<String, Object>,
 ) {
+    let wanted: BTreeSet<&str> = order
+        .iter()
+        .map(String::as_str)
+        .filter(|id| !id.is_empty())
+        .collect();
     let slots: Vec<usize> = objects
         .iter()
         .enumerate()
-        .filter(|(_, o)| order.iter().any(|id| is_part(o, copy, id)))
+        .filter(|(_, o)| {
+            wanted.contains(o.id.as_str()) && o.group.as_deref() == Some(copy.group.as_str())
+        })
         .map(|(i, _)| i)
         .collect();
     let mut parts: BTreeMap<String, Object> = slots
@@ -789,10 +1112,27 @@ fn order_and_insert(
         .filter_map(|i| objects.get(*i))
         .map(|o| (o.id.clone(), o.clone()))
         .collect();
-    let sorted: Vec<Object> = order.iter().filter_map(|id| parts.remove(id)).collect();
-    for (slot, o) in slots.iter().zip(sorted) {
-        if let Some(place) = objects.get_mut(*slot) {
-            *place = o;
+    let reorder = was.is_none_or(|was| {
+        let here: Vec<&str> = slots
+            .iter()
+            .filter_map(|i| objects.get(*i))
+            .map(|o| o.id.as_str())
+            .collect();
+        let in_copy = |ids: &[String]| -> Vec<String> {
+            ids.iter()
+                .filter(|id| parts.contains_key(*id))
+                .cloned()
+                .collect()
+        };
+        let before = in_copy(was);
+        before != in_copy(order) && before == here
+    });
+    if reorder {
+        let sorted: Vec<Object> = order.iter().filter_map(|id| parts.remove(id)).collect();
+        for (slot, o) in slots.iter().zip(sorted) {
+            if let Some(place) = objects.get_mut(*slot) {
+                *place = o;
+            }
         }
     }
     let mut below: Option<String> = None;
@@ -828,6 +1168,7 @@ fn sync_copy(slide: &mut Slide, index: usize, old: &Slide, new: &Slide, keep_fra
     let added = name_new_parts(&mut copy, new, &mut taken);
     let after = expand(new, &copy, layer.as_deref());
     let order: Vec<String> = after.objects.iter().map(|(_, o)| o.id.clone()).collect();
+    let was: Vec<String> = before.objects.iter().map(|(_, o)| o.id.clone()).collect();
     let gone: BTreeSet<String> = copy
         .parts
         .keys()
@@ -837,15 +1178,7 @@ fn sync_copy(slide: &mut Slide, index: usize, old: &Slide, new: &Slide, keep_fra
     let Some((objects, groups, _)) = owner_mut(slide, layer.as_deref()) else {
         return;
     };
-    let pairs: Vec<(Rect, Rect)> = before
-        .objects
-        .iter()
-        .filter_map(|(_, o)| {
-            let mine = objects.iter().find(|m| is_part(m, &copy, &o.id))?;
-            Some((o.frame, mine.frame))
-        })
-        .collect();
-    let fit = Fit::of(&pairs);
+    let fit = copy_fit(&before.objects, objects, &copy);
     for (source, n) in &after.objects {
         let Some(mine) = objects.iter_mut().find(|m| is_part(m, &copy, &n.id)) else {
             continue;
@@ -874,7 +1207,7 @@ fn sync_copy(slide: &mut Slide, index: usize, old: &Slide, new: &Slide, keep_fra
             (o.id.clone(), o)
         })
         .collect();
-    order_and_insert(objects, &copy, &order, fresh);
+    order_and_insert(objects, &copy, &order, Some(&was), fresh);
     sync_group(
         groups,
         &copy.group,
@@ -882,6 +1215,7 @@ fn sync_copy(slide: &mut Slide, index: usize, old: &Slide, new: &Slide, keep_fra
         after.group.as_ref(),
     );
     let present = used_ids(slide);
+    let mut shifted = Vec::new();
     if let Some((objects, _, triggers)) = owner_mut(slide, layer.as_deref()) {
         for o in objects
             .iter_mut()
@@ -889,20 +1223,38 @@ fn sync_copy(slide: &mut Slide, index: usize, old: &Slide, new: &Slide, keep_fra
         {
             drop_missing_links(o, &present);
         }
-        sync_triggers(triggers, &before.triggers, &after.triggers, &present);
+        // A course-wide command (a renamed variable) already updated both sides.
+        let also: &[Trigger] = if before.triggers.len() == after.triggers.len() {
+            &after.triggers
+        } else {
+            &[]
+        };
+        let places = trigger_places(&copy, triggers, &before.triggers, also);
+        let synced = sync_triggers(
+            triggers,
+            places,
+            &before.triggers,
+            &after.triggers,
+            &present,
+        );
+        copy.triggers = synced.links;
+        shifted = synced.shifted;
     }
+    // The other copies on this layer count positions in the same list.
+    slide.shift_component_triggers(layer.as_deref(), &shifted);
     let left: BTreeSet<String> = gone
         .iter()
         .filter_map(|id| copy.parts.get(id))
         .filter(|id| !id.is_empty() && !present.contains(*id))
         .cloned()
         .collect();
-    if !left.is_empty() {
-        forget_objects(slide, &left);
-    }
     copy.parts.retain(|source, _| !gone.contains(source));
+    copy.moved.retain(|source| !gone.contains(source));
     if let Some(slot) = slide.component_copies.get_mut(index) {
         *slot = copy;
+    }
+    if !left.is_empty() {
+        forget_objects(slide, &left);
     }
 }
 
@@ -937,7 +1289,163 @@ fn sync_group(groups: &mut Vec<Group>, id: &str, old: Option<&Group>, new: Optio
     }
 }
 
+/// What the copies on a slide looked like before an edit: see
+/// [`Slide::follow_component_edit`].
+#[derive(Debug, Clone, Default)]
+pub struct CopyMarks {
+    /// The trigger lists the copies count positions in, by layer.
+    lists: BTreeMap<Option<String>, Vec<Trigger>>,
+    /// By group.
+    copies: BTreeMap<String, CopyMark>,
+}
+
+#[derive(Debug, Clone)]
+struct CopyMark {
+    layer: Option<String>,
+    triggers: Vec<Option<usize>>,
+    moved: BTreeSet<String>,
+    /// Object id → frame.
+    frames: BTreeMap<String, Rect>,
+}
+
 impl Slide {
+    /// Remember the copies as they are, before an edit of this slide.
+    #[must_use]
+    pub fn component_marks(&self) -> CopyMarks {
+        let mut marks = CopyMarks::default();
+        for copy in &self.component_copies {
+            let Some(layer) = self.component_copy_layer(copy) else {
+                continue;
+            };
+            let Some((objects, triggers)) = owner_ref(self, layer.as_deref()) else {
+                continue;
+            };
+            if !copy.triggers.is_empty() {
+                marks
+                    .lists
+                    .entry(layer.clone())
+                    .or_insert_with(|| triggers.to_vec());
+            }
+            marks.copies.insert(
+                copy.group.clone(),
+                CopyMark {
+                    layer,
+                    triggers: copy.triggers.clone(),
+                    moved: copy.moved.clone(),
+                    frames: objects
+                        .iter()
+                        .filter(|o| o.group.as_deref() == Some(copy.group.as_str()))
+                        .map(|o| (o.id.clone(), o.frame))
+                        .collect(),
+                },
+            );
+        }
+        marks
+    }
+
+    /// After an edit of this slide: keep the copies' links on the triggers they mean, and note
+    /// the parts that moved without the rest of their copy. What the edit itself already wrote
+    /// in a record stays.
+    pub fn follow_component_edit(&mut self, before: &CopyMarks) {
+        if before.copies.is_empty() || self.component_copies.is_empty() {
+            return;
+        }
+        let mut copies = std::mem::take(&mut self.component_copies);
+        for copy in &mut copies {
+            let Some(mark) = before.copies.get(&copy.group) else {
+                continue;
+            };
+            let Some(layer) = self.component_copy_layer(copy) else {
+                continue;
+            };
+            let Some((objects, triggers)) = owner_ref(self, layer.as_deref()) else {
+                continue;
+            };
+            if mark.triggers == copy.triggers
+                && let Some(was) = before.lists.get(&mark.layer)
+                && was.as_slice() != triggers
+            {
+                shift_links(copy, &trigger_moves(was, triggers));
+            }
+            if mark.moved == copy.moved {
+                let here: BTreeMap<&str, Rect> =
+                    objects.iter().map(|o| (o.id.as_str(), o.frame)).collect();
+                let (moved, still): (Vec<_>, Vec<_>) = copy
+                    .parts
+                    .iter()
+                    .filter_map(|(source, id)| {
+                        let was = mark.frames.get(id)?;
+                        Some((source.clone(), here.get(id.as_str())? != was))
+                    })
+                    .partition(|(_, moved)| *moved);
+                if !still.is_empty() && !moved.is_empty() {
+                    copy.moved
+                        .extend(moved.into_iter().map(|(source, _)| source));
+                    // Every part moved one after the other: the whole copy moved.
+                    if still.iter().all(|(source, _)| copy.moved.contains(source)) {
+                        copy.moved.clear();
+                    }
+                }
+            }
+        }
+        self.component_copies = copies;
+    }
+
+    /// Point the links of the copies on `layer` at the new places of its triggers.
+    fn shift_component_triggers(&mut self, layer: Option<&str>, shifted: &[Option<usize>]) {
+        let mut copies = std::mem::take(&mut self.component_copies);
+        for copy in copies.iter_mut().filter(|c| !c.triggers.is_empty()) {
+            if self
+                .component_copy_layer(copy)
+                .is_some_and(|l| l.as_deref() == layer)
+            {
+                shift_links(copy, shifted);
+            }
+        }
+        self.component_copies = copies;
+    }
+
+    /// Say which triggers of the base layer, or of `layer`, stayed when some were left out;
+    /// one entry for each there was before.
+    pub fn keep_component_triggers(&mut self, layer: Option<&str>, kept: &[bool]) {
+        if self.component_copies.is_empty() || kept.iter().all(|kept| *kept) {
+            return;
+        }
+        let mut next = 0usize;
+        let shifted: Vec<Option<usize>> = kept
+            .iter()
+            .map(|kept| {
+                kept.then(|| {
+                    let at = next;
+                    next = next.saturating_add(1);
+                    at
+                })
+            })
+            .collect();
+        self.shift_component_triggers(layer, &shifted);
+    }
+
+    /// Make the copy that is group `group` follow `new`, a version of the component it was made
+    /// from, instead of `old`, the version it has now: what it shares with `old` follows, its
+    /// differences stay. `false`, with nothing changed, when it is no copy of `old`.
+    pub fn move_component_copy(&mut self, group: &str, old: &Slide, new: &Slide) -> bool {
+        let Some(index) = self.component_copies.iter().position(|c| c.group == group) else {
+            return false;
+        };
+        let known: BTreeSet<&str> = old.objects.iter().map(|o| o.id.as_str()).collect();
+        let Some(copy) = self.component_copies.get_mut(index) else {
+            return false;
+        };
+        if copy.parts.is_empty() || !copy.parts.keys().all(|id| known.contains(id.as_str())) {
+            return false;
+        }
+        copy.component.clone_from(&new.id);
+        if old.objects != new.objects || old.triggers != new.triggers || old.groups != new.groups {
+            sync_copy(self, index, old, new, false);
+        }
+        true
+    }
+
     /// The layer that holds `copy`'s objects (`Some(None)` = the base layer), or `None` when
     /// the slide has none of them.
     #[must_use]
@@ -1007,8 +1515,35 @@ impl Slide {
             .collect()
     }
 
+    /// [`Slide::whole_component_copies`] for a clipboard that holds `triggers`, taken from this
+    /// slide: the records' links are positions in that list.
+    #[must_use]
+    pub fn component_copies_with(
+        &self,
+        chosen: &BTreeSet<&str>,
+        triggers: &[Trigger],
+    ) -> Vec<ComponentCopy> {
+        let mut copies = self.whole_component_copies(chosen);
+        let mut used: BTreeSet<usize> = BTreeSet::new();
+        for copy in &mut copies {
+            let layer = self.component_copy_layer(copy).flatten();
+            let list = owner_ref(self, layer.as_deref()).map_or(&[][..], |(_, list)| list);
+            for link in &mut copy.triggers {
+                *link = link.and_then(|at| list.get(at)).and_then(|wanted| {
+                    triggers
+                        .iter()
+                        .enumerate()
+                        .position(|(at, t)| !used.contains(&at) && t == wanted)
+                });
+                used.extend(*link);
+            }
+        }
+        copies
+    }
+
     /// Records for copies duplicated or pasted here, given what the new groups and objects
-    /// are called. A part that was not copied along counts as deleted from the new copy.
+    /// are called. A part that was not copied along counts as deleted from the new copy. The
+    /// links to triggers are taken as they are.
     /// Call it with the new objects already on the slide.
     pub fn add_component_copies(
         &mut self,
@@ -1046,6 +1581,8 @@ impl Slide {
                 group: group.clone(),
                 component: copy.component.clone(),
                 parts,
+                triggers: copy.triggers.clone(),
+                moved: copy.moved.clone(),
             });
         }
     }
@@ -1229,6 +1766,27 @@ impl Course {
         Ok(changed.into_iter().collect())
     }
 
+    /// [`Slide::component_marks`] of every slide that holds copies, by slide id.
+    #[must_use]
+    pub fn component_marks(&self) -> BTreeMap<String, CopyMarks> {
+        self.slides_with_copies()
+            .filter(|s| !s.component_copies.is_empty())
+            .map(|s| (s.id.clone(), s.component_marks()))
+            .collect()
+    }
+
+    /// [`Slide::follow_component_edit`] after a command that may have edited any slide.
+    pub fn follow_component_edits(&mut self, before: &BTreeMap<String, CopyMarks>) {
+        if before.is_empty() {
+            return;
+        }
+        for slide in self.slides_with_copies_mut() {
+            if let Some(marks) = before.get(&slide.id) {
+                slide.follow_component_edit(marks);
+            }
+        }
+    }
+
     /// Put a copy of `component` on a slide as group `group`, moved by `(dx, dy)` from where
     /// the original's objects are. `reserved` ids are not handed out. Returns the ids of the
     /// new objects, bottom to top.
@@ -1266,6 +1824,8 @@ impl Course {
             group: group.to_owned(),
             component: component.to_owned(),
             parts: BTreeMap::new(),
+            triggers: Vec::new(),
+            moved: BTreeSet::new(),
         };
         name_new_parts(&mut copy, &source, &mut taken);
         let content = expand(&source, &copy, layer);
@@ -1281,6 +1841,10 @@ impl Course {
             objects.push(o);
         }
         groups.extend(content.group);
+        copy.triggers = (triggers.len()..)
+            .take(content.triggers.len())
+            .map(Some)
+            .collect();
         triggers.extend(content.triggers);
         slide.component_copies.push(copy);
         Ok(ids)
@@ -1368,15 +1932,16 @@ impl Course {
             })
             .cloned()
             .collect();
-        let taken: Vec<Trigger> = triggers
+        let taken: Vec<(usize, Trigger)> = triggers
             .iter()
-            .filter(|t| {
+            .enumerate()
+            .filter(|(_, t)| {
                 let mut refs = BTreeSet::new();
                 collect_trigger_refs(t, &mut refs);
                 !refs.is_empty() && refs.iter().all(|r| present.contains(*r))
             })
-            .cloned()
-            .map(|mut t| {
+            .map(|(at, t)| {
+                let mut t = t.clone();
                 if let Event::TimelineStarts { layer: slot }
                 | Event::TimelineEnds { layer: slot }
                 | Event::TimelineReaches { layer: slot, .. } = &mut t.when
@@ -1384,14 +1949,23 @@ impl Course {
                 {
                     *slot = None;
                 }
-                t
+                (at, t)
             })
             .collect();
         // A trigger that needs the slide's layers, cue points or question stays on the slide.
-        out.triggers = taken
+        let (places, kept): (Vec<usize>, Vec<Trigger>) = taken
             .into_iter()
-            .filter(|t| self.validate_trigger_errors(&out, None, t, false).is_none())
-            .collect();
+            .filter(|(_, t)| self.validate_trigger_errors(&out, None, t, false).is_none())
+            .unzip();
+        // Copies inside the component count positions in its own list.
+        let mut shifted = vec![None; triggers.len()];
+        for (new, old) in places.into_iter().enumerate() {
+            if let Some(slot) = shifted.get_mut(old) {
+                *slot = Some(new);
+            }
+        }
+        out.shift_component_triggers(None, &shifted);
+        out.triggers = kept;
         Some(out)
     }
 
@@ -1404,7 +1978,7 @@ impl Course {
         let Some(slide) = self.slide_mut(slide_id) else {
             return false;
         };
-        let copy = ComponentCopy {
+        let mut copy = ComponentCopy {
             group: group.to_owned(),
             component: component.to_owned(),
             parts: source
@@ -1412,11 +1986,17 @@ impl Course {
                 .iter()
                 .map(|o| (o.id.clone(), o.id.clone()))
                 .collect(),
+            triggers: Vec::new(),
+            moved: BTreeSet::new(),
         };
         let Some(layer) = slide.component_copy_layer(&copy) else {
             return false;
         };
-        let sets: BTreeMap<String, Option<String>> = expand(&source, &copy, layer.as_deref())
+        let content = expand(&source, &copy, layer.as_deref());
+        if let Some((_, list)) = owner_ref(slide, layer.as_deref()) {
+            copy.triggers = trigger_places(&copy, list, &content.triggers, &[]);
+        }
+        let sets: BTreeMap<String, Option<String>> = content
             .objects
             .into_iter()
             .map(|(_, o)| (o.id, o.button_set))
@@ -1435,61 +2015,139 @@ impl Course {
         true
     }
 
-    /// The component's version of `object` and the placement of the copy it is part of.
-    fn component_part(&self, slide: &Slide, object: &str) -> Option<(Object, Option<Fit>)> {
-        let copy = slide.component_copy_of(object)?;
+    /// Give the copies in `groups` (group copied → group of the copy, on the same slide) the
+    /// triggers of the copies they were made from, on the objects of their own (`objects`:
+    /// object copied → its copy). A trigger the author edited comes as it is.
+    pub fn copy_component_triggers(
+        &mut self,
+        slide_id: &str,
+        groups: &BTreeMap<String, String>,
+        objects: &BTreeMap<String, String>,
+    ) {
+        for (from, to) in groups {
+            let Some(slide) = self.slide(slide_id) else {
+                return;
+            };
+            let Some(source) = slide.component_copies.iter().find(|c| c.group == *from) else {
+                continue;
+            };
+            let (Some(component), Some(layer)) = (
+                self.component(&source.component),
+                slide.component_copy_layer(source),
+            ) else {
+                continue;
+            };
+            let Some((_, list)) = owner_ref(slide, layer.as_deref()) else {
+                continue;
+            };
+            let theirs = expand(component, source, layer.as_deref()).triggers;
+            let places = trigger_places(source, list, &theirs, &[]);
+            let mut names = objects.clone();
+            names.insert(from.clone(), to.clone());
+            let mut next = list.len();
+            let mut links = Vec::with_capacity(places.len());
+            let mut copied = Vec::new();
+            for place in places {
+                links.push(place.and_then(|at| list.get(at)).map(|t| {
+                    let mut t = t.clone();
+                    rename_trigger_refs(&mut t, &names);
+                    copied.push(t);
+                    let at = next;
+                    next = next.saturating_add(1);
+                    at
+                }));
+            }
+            let Some(slide) = self.slide_mut(slide_id) else {
+                return;
+            };
+            let Some(index) = slide.component_copies.iter().position(|c| c.group == *to) else {
+                continue;
+            };
+            if let Some((_, _, triggers)) = owner_mut(slide, layer.as_deref()) {
+                triggers.extend(copied);
+            }
+            if let Some(copy) = slide.component_copies.get_mut(index) {
+                copy.triggers = links;
+            }
+        }
+    }
+
+    /// Whether the copy that is group `group` lacks a trigger of its component or has it
+    /// changed. Triggers the author added are not the component's and do not count.
+    #[must_use]
+    pub fn component_triggers_differ(&self, slide: &Slide, group: &str) -> bool {
+        let Some(copy) = slide.component_copies.iter().find(|c| c.group == group) else {
+            return false;
+        };
+        let (Some(component), Some(layer)) = (
+            self.component(&copy.component),
+            slide.component_copy_layer(copy),
+        ) else {
+            return false;
+        };
+        let Some((_, list)) = owner_ref(slide, layer.as_deref()) else {
+            return false;
+        };
+        let theirs = expand(component, copy, layer.as_deref()).triggers;
+        trigger_places(copy, list, &theirs, &[])
+            .into_iter()
+            .zip(&theirs)
+            .any(|(place, t)| place.and_then(|at| list.get(at)) != Some(t))
+    }
+
+    /// The component's version of every part of `copy`, and the placement of the copy.
+    fn component_parts(
+        &self,
+        slide: &Slide,
+        copy: &ComponentCopy,
+    ) -> Option<(Vec<(String, Object)>, Option<Fit>)> {
         let component = self.component(&copy.component)?;
         let layer = slide.component_copy_layer(copy)?;
         let content = expand(component, copy, layer.as_deref());
-        let pairs: Vec<(Rect, Rect)> = content
-            .objects
-            .iter()
-            .filter_map(|(_, o)| {
-                let (mine, _) = slide.object(&o.id)?;
-                is_part(mine, copy, &o.id).then_some((o.frame, mine.frame))
-            })
-            .collect();
-        let source = content.objects.into_iter().find(|(_, o)| o.id == object)?.1;
-        Some((source, Fit::of(&pairs)))
+        let (objects, _) = owner_ref(slide, layer.as_deref())?;
+        let fit = copy_fit(&content.objects, objects, copy);
+        Some((content.objects, fit))
     }
 
     /// What `object`, a part of a copy on `slide`, has of its own. Empty when it is the same
     /// as the component, or is no part of one.
     #[must_use]
     pub fn component_differences(&self, slide: &Slide, object: &str) -> Vec<ComponentAspect> {
-        let Some((source, fit)) = self.component_part(slide, object) else {
-            return Vec::new();
+        slide
+            .component_copy_of(object)
+            .and_then(|copy| {
+                let (parts, fit) = self.component_parts(slide, copy)?;
+                let (_, source) = parts.iter().find(|(_, o)| o.id == object)?;
+                Some(differences_of(source, fit, slide.object(object)?.0))
+            })
+            .unwrap_or_default()
+    }
+
+    /// [`Course::component_differences`] for every part of one copy at once, by object id.
+    /// Empty when the component does not exist.
+    #[must_use]
+    pub fn component_copy_differences(
+        &self,
+        slide: &Slide,
+        copy: &ComponentCopy,
+    ) -> BTreeMap<String, Vec<ComponentAspect>> {
+        let Some((parts, fit)) = self.component_parts(slide, copy) else {
+            return BTreeMap::new();
         };
-        let Some((mine, _)) = slide.object(object) else {
-            return Vec::new();
-        };
-        let mut found = BTreeSet::new();
-        if fit.is_some_and(|fit| !fit.places(source.frame, mine.frame)) {
-            found.insert(ComponentAspect::Other);
-        }
-        if let (Some(theirs), Some(own)) = (frameless(&source), at_home(mine, source.frame)) {
-            let (Some(theirs), Some(own)) = (theirs.as_object(), own.as_object()) else {
-                return Vec::new();
-            };
-            for key in theirs.keys().chain(own.keys()) {
-                if let Some(aspect) = ComponentAspect::of_field(key)
-                    && !same_slot(theirs.get(key), own.get(key))
-                {
-                    found.insert(aspect);
-                }
-            }
-            if let (Some(theirs), Some(own)) = (
-                theirs.get("kind").and_then(Json::as_object),
-                own.get("kind").and_then(Json::as_object),
-            ) {
-                for key in theirs.keys().chain(own.keys()) {
-                    if !same_slot(theirs.get(key), own.get(key)) {
-                        found.insert(ComponentAspect::of_kind_field(key));
-                    }
-                }
-            }
-        }
-        found.into_iter().collect()
+        let mine: BTreeMap<&str, &Object> = slide
+            .objects
+            .iter()
+            .chain(slide.layers.iter().flat_map(|l| l.objects.iter()))
+            .filter(|o| o.group.as_deref() == Some(copy.group.as_str()))
+            .map(|o| (o.id.as_str(), o))
+            .collect();
+        parts
+            .iter()
+            .filter_map(|(_, source)| {
+                let mine = mine.get(source.id.as_str())?;
+                Some((source.id.clone(), differences_of(source, fit, mine)))
+            })
+            .collect()
     }
 
     /// Make `object` the same as the component again in `aspects`.
@@ -1502,7 +2160,14 @@ impl Course {
         let Some(slide) = self.slide(slide_id) else {
             return false;
         };
-        let Some((source, fit)) = self.component_part(slide, object) else {
+        let Some(copy) = slide.component_copy_of(object) else {
+            return false;
+        };
+        let group = copy.group.clone();
+        let Some((parts, fit)) = self.component_parts(slide, copy) else {
+            return false;
+        };
+        let Some((part, source)) = parts.into_iter().find(|(_, o)| o.id == object) else {
             return false;
         };
         let Some((mine, _)) = slide.object(object) else {
@@ -1562,22 +2227,27 @@ impl Course {
         let Some(slide) = self.slide_mut(slide_id) else {
             return false;
         };
-        for o in slide
+        let Some(slot) = slide
             .objects
             .iter_mut()
             .chain(slide.layers.iter_mut().flat_map(|l| l.objects.iter_mut()))
+            .find(|o| o.id == object && **o != reset)
+        else {
+            return false;
+        };
+        *slot = reset;
+        if aspects.contains(&ComponentAspect::Other)
+            && let Some(copy) = slide.component_copies.iter_mut().find(|c| c.group == group)
         {
-            if o.id == object && *o != reset {
-                *o = reset;
-                return true;
-            }
+            copy.moved.remove(&part);
         }
-        false
+        true
     }
 
     /// Make a copy the same as its component again in `aspects`: `object` alone, or every
-    /// part of `group`. With every aspect and no object, parts and triggers deleted from the
-    /// copy come back too. Returns whether anything changed.
+    /// part of `group`. With every aspect and no object, the parts deleted from the copy come
+    /// back too, and so do the component's triggers, in place of the ones edited here. Returns
+    /// whether anything changed.
     pub fn reset_component_copy(
         &mut self,
         slide_id: &str,
@@ -1639,15 +2309,8 @@ impl Course {
         let Some((objects, groups, triggers)) = owner_mut(slide, layer.as_deref()) else {
             return false;
         };
-        let pairs: Vec<(Rect, Rect)> = content
-            .objects
-            .iter()
-            .filter_map(|(_, o)| {
-                let mine = objects.iter().find(|m| is_part(m, &copy, &o.id))?;
-                Some((o.frame, mine.frame))
-            })
-            .collect();
-        let fit = Fit::of(&pairs);
+        let fit = copy_fit(&content.objects, objects, &copy);
+        copy.triggers = trigger_places(&copy, triggers, &content.triggers, &[]);
         let fresh: BTreeMap<String, Object> = content
             .objects
             .into_iter()
@@ -1660,11 +2323,14 @@ impl Course {
                 (o.id.clone(), o)
             })
             .collect();
-        order_and_insert(objects, &copy, &order, fresh);
+        order_and_insert(objects, &copy, &order, None, fresh);
         groups.retain(|g| g.id != copy.group);
         groups.extend(content.group);
-        for trigger in content.triggers {
-            if !triggers.contains(&trigger) {
+        for (link, trigger) in copy.triggers.iter_mut().zip(content.triggers) {
+            if let Some(slot) = link.and_then(|at| triggers.get_mut(at)) {
+                *slot = trigger;
+            } else {
+                *link = Some(triggers.len());
                 triggers.push(trigger);
             }
         }

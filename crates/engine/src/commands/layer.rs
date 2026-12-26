@@ -385,7 +385,9 @@ pub(super) fn layer_duplicate(s: &mut Session, p: &Json) -> Result<Json> {
 
     remap_layer_object_refs(&mut copy.objects, &copied_map);
     let mut kept = Vec::with_capacity(copy.triggers.len());
+    let mut came = Vec::with_capacity(copy.triggers.len());
     for mut trigger in std::mem::take(&mut copy.triggers) {
+        let before = kept.len();
         if remap_trigger(
             &mut trigger,
             &object_map,
@@ -397,6 +399,7 @@ pub(super) fn layer_duplicate(s: &mut Session, p: &Json) -> Result<Json> {
         ) {
             kept.push(trigger);
         }
+        came.push(kept.len() > before);
     }
     copy.triggers = kept;
     copy.dialog_label = copy
@@ -416,6 +419,7 @@ pub(super) fn layer_duplicate(s: &mut Session, p: &Json) -> Result<Json> {
     let at = insert_at.min(slide.layers.len());
     slide.layers.insert(at, copy);
     slide.add_component_copies(&component_copies, &group_map, &copied_map);
+    slide.keep_component_triggers(Some(&new_id), &came);
     keep_valid(s, was_valid)?;
     Ok(json!({ "id": new_id }))
 }
@@ -556,16 +560,12 @@ pub(super) fn layer_paste(s: &mut Session, p: &Json) -> Result<Json> {
     };
 
     // Copies of components stay copies when the course has their component.
-    let component_copies: Vec<coursecraft_course::ComponentCopy> =
-        opt::<Vec<coursecraft_course::ComponentCopy>>(C, p, "component_copies")?
-            .or_else(|| {
-                let source = s.course.slide(source_slide.as_deref().unwrap_or(&sid))?;
-                Some(source.component_copies.clone())
-            })
+    let mut arrivals = super::component::Arrivals::read(C, p, &s.course, &copy.objects, || {
+        s.course
+            .slide(source_slide.as_deref().unwrap_or(&sid))
+            .map(|source| source.component_copies.clone())
             .unwrap_or_default()
-            .into_iter()
-            .filter(|c| s.course.component(&c.component).is_some())
-            .collect();
+    })?;
     remap_layer_object_refs(&mut copy.objects, &copied_map);
     let old_layer_id = copy.id.clone();
     for trigger in &mut copy.triggers {
@@ -583,15 +583,17 @@ pub(super) fn layer_paste(s: &mut Session, p: &Json) -> Result<Json> {
     let new_layer_index = {
         let slide = slide_mut(s, &sid)?;
         slide.layers.push(copy);
-        slide.add_component_copies(&component_copies, &group_map, &copied_map);
+        slide.add_component_copies(&arrivals.copies, &group_map, &copied_map);
         slide.layers.len().saturating_sub(1)
     };
+    arrivals.settle(&mut s.course, &sid, &group_map);
 
     let missing_triggers = validate_pasted_layer(s, &sid, new_layer_index, was_valid)?;
 
     Ok(json!({
         "id": new_layer_id,
         "missing_triggers": missing_triggers,
+        "detached": arrivals.detached,
     }))
 }
 

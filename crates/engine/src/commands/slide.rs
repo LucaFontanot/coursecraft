@@ -751,8 +751,7 @@ pub(super) fn slide_paste(s: &mut Session, p: &Json) -> Result<Json> {
             }
         }
     }
-    let components: Vec<Slide> = opt(C, p, "components")?.unwrap_or_default();
-    super::component::bring_components(&mut s.course, &mut source, &components);
+    let detached = super::component::bring_components(C, p, &mut s.course, &mut source)?;
     let source_followed = s.course.master(&old_id).is_none()
         && s.course.slide_has_title_source(&source)
         && s.course.slide_follows_title_box(&source);
@@ -763,7 +762,7 @@ pub(super) fn slide_paste(s: &mut Session, p: &Json) -> Result<Json> {
     let new_id = copy.slide.id.clone();
     insert_slide_after(s, copy.slide, scene.as_deref(), after.as_deref())?;
     keep_valid(s, was_valid)?;
-    Ok(json!({ "id": new_id, "skipped": copy.skipped }))
+    Ok(json!({ "id": new_id, "skipped": copy.skipped, "detached": detached }))
 }
 
 pub(super) fn slide_set_duration(s: &mut Session, p: &Json) -> Result<Json> {
@@ -4915,9 +4914,13 @@ fn copy_slide(
     let self_pair = (self_slide, new_slide_id.as_str());
     sanitize_copied_slide_links_and_player(&mut slide, course, self_pair, allow_missing_jump);
     let mut skipped = 0;
+    // Which triggers of each list came along, for the links of component copies.
+    let mut came: Vec<(Option<String>, Vec<bool>)> = Vec::new();
 
     let mut kept = Vec::with_capacity(slide.triggers.len());
+    let mut flags = Vec::with_capacity(slide.triggers.len());
     for mut trigger in std::mem::take(&mut slide.triggers) {
+        let before = kept.len();
         if remap_trigger(
             &mut trigger,
             &trigger_targets,
@@ -4931,13 +4934,17 @@ fn copy_slide(
         } else {
             skipped += 1;
         }
+        flags.push(kept.len() > before);
     }
     slide.triggers = kept;
+    came.push((None, flags));
 
     for layer in &mut slide.layers {
         let owner = layer.id.clone();
         let mut kept = Vec::with_capacity(layer.triggers.len());
+        let mut flags = Vec::with_capacity(layer.triggers.len());
         for mut trigger in std::mem::take(&mut layer.triggers) {
+            let before = kept.len();
             if remap_trigger(
                 &mut trigger,
                 &trigger_targets,
@@ -4951,8 +4958,10 @@ fn copy_slide(
             } else {
                 skipped += 1;
             }
+            flags.push(kept.len() > before);
         }
         layer.triggers = kept;
+        came.push((Some(owner), flags));
     }
 
     if let Some(question) = &mut slide.question {
@@ -5020,6 +5029,8 @@ fn copy_slide(
         })
         .collect();
     slide.add_component_copies(&copies, &copy_groups, &object_map);
+    came.iter()
+        .for_each(|(layer, kept)| slide.keep_component_triggers(layer.as_deref(), kept));
 
     slide.id = new_slide_id;
     slide.title = format!("{} copy", slide.title);

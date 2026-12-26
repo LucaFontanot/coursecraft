@@ -496,7 +496,7 @@ pub fn copy_objects(editor: &Editor) -> Option<(Clipboard, usize)> {
         }
     }
     let chosen: BTreeSet<&str> = objects.iter().map(|object| object.id.as_str()).collect();
-    let component_copies = slide.whole_component_copies(&chosen);
+    let component_copies = slide.component_copies_with(&chosen, &triggers);
     let components = components_used(&editor.session.course, &component_copies);
     let media = clipboard_media::for_objects(editor, &objects);
     Some((
@@ -574,29 +574,6 @@ fn components_used(course: &coursecraft_course::Course, copies: &[ComponentCopy]
         }
     }
     used
-}
-
-/// The copied copies as records of `course`: each names the component there that is the
-/// same one, and a copy of a component the course lacks is left out.
-fn copies_in(course: &coursecraft_course::Course, clipboard: &Clipboard) -> Vec<ComponentCopy> {
-    clipboard
-        .component_copies
-        .iter()
-        .filter_map(|copy| {
-            let uid = &clipboard
-                .components
-                .iter()
-                .find(|component| component.id == copy.component)?
-                .uid;
-            let here = course
-                .components
-                .iter()
-                .find(|component| !uid.is_empty() && component.uid == *uid)?;
-            let mut copy = copy.clone();
-            copy.component.clone_from(&here.id);
-            Some(copy)
-        })
-        .collect()
 }
 
 /// The layouts and slide masters `slides` draw under, each once.
@@ -1262,8 +1239,11 @@ fn paste_objects(
     }
     // Always given: without it the source slide of another course could be taken for a slide
     // of this one that has the same id.
+    let mut components = clipboard.components.clone();
+    clipboard_media::rename_in_slides(&mut components, &imported.renames);
     params["component_copies"] =
-        serde_json::to_value(copies_in(&editor.session.course, clipboard)).unwrap_or_default();
+        serde_json::to_value(&clipboard.component_copies).unwrap_or_default();
+    params["components"] = serde_json::to_value(&components).unwrap_or_default();
     let Some(result) = editor.run("object.paste", params) else {
         editor.media.truncate(imported.media_len_before);
         editor.clear_transcript_cache();
@@ -1299,7 +1279,27 @@ fn paste_objects(
             "Pasted; skipped {n} triggers",
         ));
     }
+    detached_note(editor, detached_copies(&result));
     missing_media_note(editor, &imported);
+}
+
+/// How many pasted copies of components became ordinary objects.
+fn detached_copies(result: &serde_json::Value) -> u64 {
+    result
+        .get("detached")
+        .and_then(serde_json::Value::as_u64)
+        .unwrap_or(0)
+}
+
+/// Say on the status line when pasted copies no longer follow their component.
+fn detached_note(editor: &mut Editor, detached: u64) {
+    if detached > 0 {
+        editor.set_status(crate::i18n::trn_count(
+            usize::try_from(detached).unwrap_or(usize::MAX),
+            "Pasted; {n} copy of a component became ordinary objects",
+            "Pasted; {n} copies of components became ordinary objects",
+        ));
+    }
 }
 
 /// Report on the status line when pasted media files could not be brought along.
@@ -1384,6 +1384,7 @@ fn paste_one_slide(editor: &mut Editor, clipboard: &Clipboard) -> bool {
             "Pasted 1 slide; skipped {n} triggers",
         ));
     }
+    detached_note(editor, detached_copies(&result));
     true
 }
 
@@ -1456,6 +1457,7 @@ fn paste_slides(editor: &mut Editor, clipboard: &Clipboard) -> bool {
         );
         editor.set_status(msg);
     }
+    detached_note(editor, results.iter().map(detached_copies).sum());
     true
 }
 
@@ -1720,7 +1722,21 @@ pub fn copy_layers(editor: &mut Editor, slide_id: &str, layer_ids: &[String]) {
         return;
     }
     let count = copied.len();
+    let copies: Vec<ComponentCopy> = slide
+        .component_copies
+        .iter()
+        .filter(|copy| {
+            slide
+                .component_copy_layer(copy)
+                .flatten()
+                .is_some_and(|id| copied.iter().any(|(_, layer)| layer.id == id))
+        })
+        .cloned()
+        .collect();
+    let components = components_used(&editor.session.course, &copies);
     editor.ui.layers.copied_layers = copied;
+    editor.ui.layers.copied_component_copies = copies;
+    editor.ui.layers.copied_components = components;
     if count == 1 {
         editor.set_status(tl!("Copied layer"));
     } else {
@@ -1746,12 +1762,27 @@ pub fn paste_layers(editor: &mut Editor, target_slide_id: &str) -> Vec<String> {
         .copied_layers
         .iter()
         .map(|(source_slide, layer)| {
+            let on_layer = |copy: &&ComponentCopy| {
+                layer
+                    .objects
+                    .iter()
+                    .any(|o| o.group.as_ref() == Some(&copy.group))
+            };
+            let copies: Vec<&ComponentCopy> = editor
+                .ui
+                .layers
+                .copied_component_copies
+                .iter()
+                .filter(on_layer)
+                .collect();
             (
                 "layer.paste".to_owned(),
                 serde_json::json!({
                     "slide": target_slide_id,
                     "layer": layer,
                     "source_slide": source_slide,
+                    "component_copies": copies,
+                    "components": editor.ui.layers.copied_components,
                 }),
             )
         })
@@ -1790,6 +1821,9 @@ pub fn paste_layers(editor: &mut Editor, target_slide_id: &str) -> Vec<String> {
             tl!("Pasted {n} layers"),
             &[("n", &pasted_ids.len().to_string())],
         ));
+    }
+    if missing_triggers == 0 {
+        detached_note(editor, results.iter().map(detached_copies).sum());
     }
     pasted_ids
 }

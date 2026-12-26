@@ -139,8 +139,8 @@ pub use model::{
     BuiltinCursor, BulletIcon, ButtonIcon, ButtonIconPosition, CHOICE_PICTURE_MAX_ALT,
     CHROME_STRINGS, CURSOR_MAX_DRAW_PX, CellBorders, Choice, ChoicePicture, ChromeMode, CmpOp,
     Color, Comment, CommentStatus, CompletionStatus, ComponentAspect, ComponentCopy,
-    ComponentError, Condition, ConnectorStyle, Course, CropRect, Cue, DEFAULT_COLUMN_GAP,
-    DEFAULT_MARKER_DOT_SIZE, DEFAULT_SLIDER_HANDLE_SIZE, DEFAULT_TAB_INTERVAL,
+    ComponentError, Condition, ConnectorStyle, CopyMarks, Course, CropRect, Cue,
+    DEFAULT_COLUMN_GAP, DEFAULT_MARKER_DOT_SIZE, DEFAULT_SLIDER_HANDLE_SIZE, DEFAULT_TAB_INTERVAL,
     DEFAULT_TIMER_DURATION_MS, DashStyle, DefaultShapeStyle, Direction, DragItem, DragSpec, Easing,
     EditorSettings, Effect3d, Emphasis, EmphasisEffect, Event, ExternalLrsSettings,
     FRAME_THICKNESS_RANGE, FeedbackMode, FillStyle, FontFace, FontStyle, FrameKind, GlossaryEntry,
@@ -357,11 +357,8 @@ pub fn media_references(course: &Course) -> Vec<MediaReference> {
                     SlideContainer::SceneSlide { number } => format!("Slide {number}"),
                     SlideContainer::Master => format!("Master \"{name}\""),
                     SlideContainer::Template => format!("Template \"{name}\""),
+                    SlideContainer::Component => format!("Component \"{name}\""),
                     SlideContainer::FeedbackLayouts => "Feedback layouts".to_owned(),
-                    SlideContainer::Component => {
-                        let name = slide.map_or("", |s| slide_place_name(&s.title, &s.id));
-                        format!("Component \"{name}\"")
-                    }
                     SlideContainer::Bank { bank } => {
                         let bank_name = slide_place_name(&bank.title, &bank.id);
                         format!("Bank \"{bank_name}\" › {name}")
@@ -380,6 +377,7 @@ pub fn media_references(course: &Course) -> Vec<MediaReference> {
                     SlideContainer::SceneSlide { number } => format!("Slide {number}"),
                     SlideContainer::Master => format!("Master \"{name}\""),
                     SlideContainer::Template => format!("Template \"{name}\""),
+                    SlideContainer::Component => format!("Component \"{name}\""),
                     SlideContainer::FeedbackLayouts => "Feedback layouts".to_owned(),
                     SlideContainer::Bank { bank } => {
                         let bank_name = slide_place_name(&bank.title, &bank.id);
@@ -401,6 +399,7 @@ pub fn media_references(course: &Course) -> Vec<MediaReference> {
                     SlideContainer::SceneSlide { number } => format!("Slide {number}"),
                     SlideContainer::Master => format!("Master \"{name}\""),
                     SlideContainer::Template => format!("Template \"{name}\""),
+                    SlideContainer::Component => format!("Component \"{name}\""),
                     SlideContainer::FeedbackLayouts => "Feedback layouts".to_owned(),
                     SlideContainer::Bank { bank } => {
                         let bank_name = slide_place_name(&bank.title, &bank.id);
@@ -430,6 +429,10 @@ pub fn media_references(course: &Course) -> Vec<MediaReference> {
                     SlideContainer::Template => {
                         let name = slide.map_or("", |s| slide_place_name(&s.title, &s.id));
                         format!("Template \"{name}\"")
+                    }
+                    SlideContainer::Component => {
+                        let name = slide.map_or("", |s| slide_place_name(&s.title, &s.id));
+                        format!("Component \"{name}\"")
                     }
                     SlideContainer::FeedbackLayouts => "Feedback layouts".to_owned(),
                     SlideContainer::Bank { bank } => {

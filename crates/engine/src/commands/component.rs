@@ -5,8 +5,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use coursecraft_course::{
-    ComponentAspect, ComponentCopy, ComponentError, Course, MAX_COMPONENTS, MAX_OBJECT_FRAME_SIZE,
-    Slide,
+    ComponentAspect, ComponentCopy, ComponentError, Course, MAX_COMPONENT_OBJECTS, MAX_COMPONENTS,
+    MAX_OBJECT_FRAME_SIZE, Object, Slide,
 };
 use serde_json::{Value as Json, json};
 
@@ -345,12 +345,149 @@ pub(super) fn component_reset(s: &mut Session, p: &Json) -> Result<Json> {
     Ok(json!({ "changed": changed }))
 }
 
+/// Most components inside one another that a pasted slide brings along; the copies in deeper
+/// ones become ordinary objects.
+const MAX_BROUGHT_DEPTH: usize = 32;
+/// Most copies one paste of objects or of a layer holds.
+const MAX_PASTED_COPIES: usize = 500;
+
+/// The `components` param: the originals the pasted copies follow, as they were where the
+/// copies come from.
+fn brought_components(cmd: &str, p: &Json) -> Result<Vec<Slide>> {
+    let brought: Vec<Slide> = opt(cmd, p, "components")?.unwrap_or_default();
+    if brought.len() > MAX_COMPONENTS
+        || brought
+            .iter()
+            .any(|c| c.objects.len() > MAX_COMPONENT_OBJECTS)
+    {
+        return Err(bad(cmd, "`components` is too large"));
+    }
+    Ok(brought)
+}
+
+/// The course's own version of `brought`: the component with the same `uid`. An id alone says
+/// nothing, as another course gives the same ids to other components.
+fn held_here<'a>(course: &'a Course, brought: &Slide) -> Option<&'a Slide> {
+    course
+        .components
+        .iter()
+        .find(|c| !brought.uid.is_empty() && c.uid == brought.uid)
+}
+
+/// Copies of components that come with pasted objects or a pasted layer.
+pub(super) struct Arrivals {
+    pub(super) copies: Vec<ComponentCopy>,
+    brought: Vec<Slide>,
+    /// Copies that become ordinary objects, as the course does not have their component.
+    pub(super) detached: usize,
+}
+
+impl Arrivals {
+    /// Read `component_copies` and `components`, for a payload of `objects`. Without
+    /// `component_copies` the objects come from a slide of this course, and `from_here` gives
+    /// its copies. A copy counts when the payload holds all of it.
+    pub(super) fn read(
+        cmd: &str,
+        p: &Json,
+        course: &Course,
+        objects: &[Object],
+        from_here: impl FnOnce() -> Vec<ComponentCopy>,
+    ) -> Result<Self> {
+        let given: Option<Vec<ComponentCopy>> = opt(cmd, p, "component_copies")?;
+        let groups: BTreeMap<&str, Option<&str>> = objects
+            .iter()
+            .map(|o| (o.id.as_str(), o.group.as_deref()))
+            .collect();
+        let whole = |copy: &ComponentCopy| {
+            copy.parts
+                .values()
+                .filter(|id| !id.is_empty())
+                .all(|id| groups.get(id.as_str()).copied().flatten() == Some(copy.group.as_str()))
+        };
+        let Some(mut copies) = given else {
+            let mut copies = from_here();
+            copies.retain(|c| whole(c) && course.component(&c.component).is_some());
+            return Ok(Self {
+                copies,
+                brought: Vec::new(),
+                detached: 0,
+            });
+        };
+        if copies.len() > MAX_PASTED_COPIES {
+            return Err(bad(cmd, "clipboard payload is too large"));
+        }
+        let brought = brought_components(cmd, p)?;
+        let all = copies.len();
+        copies.retain(|copy| {
+            let known = brought
+                .iter()
+                .find(|c| c.id == copy.component)
+                .is_some_and(|c| held_here(course, c).is_some());
+            known && whole(copy)
+        });
+        Ok(Self {
+            detached: all.saturating_sub(copies.len()),
+            copies,
+            brought,
+        })
+    }
+
+    /// Point the copies' links at where the pasted triggers went: `places` says which of them
+    /// each one of the payload is, `base` how many triggers stood there before.
+    pub(super) fn land(&mut self, places: &[Option<usize>], base: usize) {
+        for copy in &mut self.copies {
+            for link in &mut copy.triggers {
+                *link = link
+                    .and_then(|at| places.get(at).copied().flatten())
+                    .map(|at| at.saturating_add(base));
+            }
+        }
+    }
+
+    /// Bring the pasted copies, now groups `groups` on the slide, from the version of the
+    /// component they were made from to the one this course has. One that does not fit the
+    /// version it came with is detached.
+    pub(super) fn settle(
+        &mut self,
+        course: &mut Course,
+        slide: &str,
+        groups: &BTreeMap<String, String>,
+    ) {
+        if self.brought.is_empty() {
+            return;
+        }
+        for copy in &self.copies {
+            let Some(group) = groups.get(&copy.group) else {
+                continue;
+            };
+            let was = self.brought.iter().find(|c| c.id == copy.component);
+            let versions = was.and_then(|was| Some((was, held_here(course, was)?.clone())));
+            let Some(slide) = course.slide_mut(slide) else {
+                return;
+            };
+            let follows =
+                versions.is_some_and(|(was, now)| slide.move_component_copy(group, was, &now));
+            if !follows {
+                slide.component_copies.retain(|c| c.group != *group);
+                self.detached = self.detached.saturating_add(1);
+            }
+        }
+    }
+}
+
 /// Give a slide brought from elsewhere the components its copies follow: the course's own when
-/// it is the same component, else the ones in `brought`, with those they hold. A copy whose
-/// component is in neither becomes ordinary objects.
-pub(super) fn bring_components(course: &mut Course, slide: &mut Slide, brought: &[Slide]) {
+/// it is the same component, else the ones in the `components` param, with those they hold. A
+/// copy made from another version of the component is brought to the one the course has. A copy
+/// whose component is in neither becomes ordinary objects; the answer is how many did.
+pub(super) fn bring_components(
+    cmd: &str,
+    p: &Json,
+    course: &mut Course,
+    slide: &mut Slide,
+) -> Result<usize> {
+    let brought = brought_components(cmd, p)?;
     let mut held = BTreeMap::new();
-    relink(course, slide, brought, &mut held);
+    Ok(relink(course, slide, &brought, &mut held, 0))
 }
 
 fn relink(
@@ -358,40 +495,52 @@ fn relink(
     slide: &mut Slide,
     brought: &[Slide],
     held: &mut BTreeMap<String, Option<String>>,
-) {
-    let mut copies = std::mem::take(&mut slide.component_copies);
-    copies.retain_mut(|copy| match bring(course, &copy.component, brought, held) {
-        Some(id) => {
-            copy.component = id;
-            true
+    depth: usize,
+) -> usize {
+    let mut seen = BTreeSet::new();
+    slide
+        .component_copies
+        .retain(|copy| seen.insert(copy.group.clone()));
+    let mut detached = 0usize;
+    for copy in slide.component_copies.clone() {
+        let was = brought.iter().find(|c| c.id == copy.component);
+        let id = was.and_then(|was| bring(course, was, brought, held, depth));
+        let now = id.and_then(|id| course.component(&id));
+        let follows = was
+            .zip(now)
+            .is_some_and(|(was, now)| slide.move_component_copy(&copy.group, was, now));
+        if !follows {
+            slide.component_copies.retain(|c| c.group != copy.group);
+            detached = detached.saturating_add(1);
         }
-        None => false,
-    });
-    slide.component_copies = copies;
+    }
+    detached
 }
 
-/// The course's id for component `id`; `held` remembers the answers, and stops a loop.
+/// The course's id for the component `wanted`, brought along when the course lacks it; `held`
+/// remembers the answers, and stops a loop.
 fn bring(
     course: &mut Course,
-    id: &str,
+    wanted: &Slide,
     brought: &[Slide],
     held: &mut BTreeMap<String, Option<String>>,
+    depth: usize,
 ) -> Option<String> {
-    if let Some(known) = held.get(id) {
+    if let Some(known) = held.get(&wanted.id) {
         return known.clone();
     }
-    let Some(wanted) = brought.iter().find(|c| c.id == id) else {
-        return course.component(id).map(|c| c.id.clone());
-    };
-    if !wanted.uid.is_empty()
-        && let Some(here) = course.components.iter().find(|c| c.uid == wanted.uid)
-    {
+    if let Some(here) = held_here(course, wanted) {
         return Some(here.id.clone());
     }
-    held.insert(id.to_owned(), None);
+    if depth >= MAX_BROUGHT_DEPTH || course.components.len() >= MAX_COMPONENTS {
+        return None;
+    }
+    held.insert(wanted.id.clone(), None);
     let mut copy = as_held(course, wanted, true);
     copy.component_copies.clone_from(&wanted.component_copies);
-    relink(course, &mut copy, brought, held);
+    // The triggers that cannot come along are gone: the links count without them.
+    copy.follow_component_edit(&wanted.component_marks());
+    relink(course, &mut copy, brought, held, depth.saturating_add(1));
     if course.components.len() >= MAX_COMPONENTS {
         return None;
     }
@@ -399,6 +548,6 @@ fn bring(
     copy.uid.clone_from(&wanted.uid);
     let new = copy.id.clone();
     course.components.push(copy);
-    held.insert(id.to_owned(), Some(new.clone()));
+    held.insert(wanted.id.clone(), Some(new.clone()));
     Some(new)
 }

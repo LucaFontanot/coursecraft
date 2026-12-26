@@ -3254,7 +3254,14 @@ fn estimate_placeholder_ids(ids: &[String]) -> usize {
 fn estimate_component_copies(copies: &[ComponentCopy]) -> usize {
     copies.iter().fold(estimate_vec_plain(copies), |bytes, c| {
         c.parts.iter().fold(
-            bytes
+            c.moved
+                .iter()
+                .fold(bytes, |bytes, id| {
+                    bytes
+                        .saturating_add(size_of::<String>())
+                        .saturating_add(id.capacity())
+                })
+                .saturating_add(estimate_vec_plain(&c.triggers))
                 .saturating_add(c.group.capacity())
                 .saturating_add(c.component.capacity()),
             |bytes, (part, id)| {

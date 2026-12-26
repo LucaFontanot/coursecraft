@@ -260,3 +260,39 @@ fn a_slide_copied_to_another_course_brings_its_component_and_follows_it() {
     assert_eq!(text(&dest, &pasted, 1), "There");
     assert_eq!(text(&dest, "slide1", 1), "Hello");
 }
+
+#[test]
+fn own_triggers_are_named_and_the_whole_reset_is_offered() {
+    let mut h = harness();
+    h.editor
+        .run(
+            "trigger.add",
+            json!({ "slide": "slide1", "trigger": {
+                "when": { "event": "click", "object": "box" },
+                "action": { "action": "change_state", "object": "words", "state": "hidden" },
+            }}),
+        )
+        .expect("trigger");
+    with_component(&mut h);
+    h.editor.selection.set_many(["box", "words"]);
+    h.editor.ui.properties_tab = PropertiesTab::Object;
+    h.idle_frame();
+    h.collapse_sections_except(&[Section::ObjectComponent]);
+    h.idle_frame();
+    assert!(h.find_text("The same as the component.").is_some());
+    assert!(h.find_text("Own triggers").is_none());
+    h.editor
+        .run("trigger.delete", json!({ "slide": "slide1", "index": 0 }))
+        .expect("deleted");
+    h.idle_frame();
+    assert!(h.find_text("Own triggers").is_some());
+    assert!(h.find_text("The same as the component.").is_none());
+    let reset = h
+        .find_text("Reset the whole copy")
+        .expect("Reset the whole copy");
+    h.click_at(reset);
+    h.idle_frame();
+    let slide = h.editor.session.course.slide("slide1").unwrap();
+    assert_eq!(slide.triggers.len(), 1);
+    assert!(h.find_text("Own triggers").is_none());
+}
