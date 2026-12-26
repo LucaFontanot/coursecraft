@@ -996,6 +996,8 @@ Already done since the first comparison: local text to speech (Kokoro, `kokoro_v
   viewed, a quiz score and a variable (today `TrackingSettings` is "any" and has no variable
   rule); a `NextRequirement` that holds Next until each video on the slide has played its whole
   length. Runtime change: specify in `docs/spec/triggers.md` first.
+  **Built** except the share of slides viewed: `TrackingSettings.rule` and `.variable`, and
+  `NextRequirement::MediaEnds`.
 - **Rise 360 import**: rebuild a Rise SCORM package as an editable course (text, lists, media,
   quizzes, tabs and accordions as layers) instead of one `web` object. SCORMCraft's Rise reader is
   reusable.
@@ -1022,7 +1024,8 @@ Already done since the first comparison: local text to speech (Kokoro, `kokoro_v
 **Small gaps, each a few steps:**
 
 - Glossary terms marked in slide text, with a tooltip on point, press or Tab.
-- Learner caption colours and position; volume, speed and captions remembered across visits.
+- Learner caption colours and position. (**Built:** volume, mute, speed and the caption choices are
+  remembered across visits.)
 - Sequence questions dragged freely (today up/down buttons); matching as draggable tiles with
   pick-then-place from the keyboard.
 - Several questions on one slide; question look (header band, answer border, picked colour, Submit

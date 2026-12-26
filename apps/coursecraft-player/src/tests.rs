@@ -2835,9 +2835,10 @@ fn m100_s16c_speed_tracks_navigation_retry_and_start_over() {
     playing.handle_input(&Input::Start, None);
     assert_eq!(playing.player.speed(), 2.0);
     assert_eq!(playing.media.rate(), 2.0);
+    // Start over is a new run at the speed the learner chose.
     playing.finish_restart(coursecraft_logic::Player::new(course).unwrap(), None);
-    assert_eq!(playing.player.speed(), 1.0);
-    assert_eq!(playing.media.rate(), 1.0);
+    assert_eq!(playing.player.speed(), 2.0);
+    assert_eq!(playing.media.rate(), 2.0);
 }
 
 #[test]

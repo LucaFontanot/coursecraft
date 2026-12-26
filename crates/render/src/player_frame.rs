@@ -513,6 +513,18 @@ impl PlayerFrame {
         self.volume
     }
 
+    /// The volume when audible, else the level unmuting goes back to.
+    #[must_use]
+    pub fn audible_volume(&self) -> f32 {
+        if self.volume > 0.0 {
+            self.volume
+        } else if self.last_volume > 0.0 {
+            self.last_volume
+        } else {
+            1.0
+        }
+    }
+
     /// Set the player volume, clamped and guarded against hostile floats.
     pub fn set_volume(&mut self, volume: f32) {
         let volume = coursecraft_playback::sanitize_volume(volume);

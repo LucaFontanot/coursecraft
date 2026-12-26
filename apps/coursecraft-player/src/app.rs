@@ -193,6 +193,8 @@ pub struct Playing {
     last_prefetched_slide_id: Option<String>,
     /// The caption choice last saved, to save again only when it changes.
     caption_prefs_saved: coursecraft_course::CaptionPrefs,
+    /// The volume, mute and speed last saved, to save again only on a change.
+    player_prefs_saved: crate::player_prefs::PlayerPrefs,
     /// Reusable screen-space chrome cutout rectangles `[x, y, w, h]` for DOM overlays.
     chrome_cutouts: Vec<[f32; 4]>,
     /// Whether the review layer sent the course's pause for the open
@@ -204,6 +206,20 @@ pub struct Playing {
     /// slide jump) already undid the review pause. Cleared when the box
     /// closes, so the next box decides afresh.
     review_pause_declined: bool,
+}
+
+/// Give the learner back the volume, mute and speed of the last visit. Returns
+/// the choice now in effect.
+fn restore_player_prefs(
+    course: &Course,
+    frame: &mut PlayerFrame,
+    player: &mut Player<'_>,
+    media: &mut MediaDriver,
+) -> crate::player_prefs::PlayerPrefs {
+    crate::player_prefs::load(&course.id).apply(course, frame, player, media.supports_rate());
+    media.set_volume(frame.volume());
+    media.set_rate(player.speed());
+    crate::player_prefs::PlayerPrefs::current(frame, player)
 }
 
 impl Drop for Playing {
@@ -283,6 +299,8 @@ impl Playing {
         let caption_prefs = crate::caption_prefs::load(&course.id);
         let mut frame = PlayerFrame::new();
         frame.set_caption_prefs(caption_prefs);
+        let mut media = MediaDriver::new();
+        let player_prefs_saved = restore_player_prefs(course, &mut frame, &mut player, &mut media);
 
         Ok(Self {
             player,
@@ -293,13 +311,14 @@ impl Playing {
             last_frame_time: None,
             media_cache: coursecraft_render::MediaCache::new(),
             media_source,
-            media: MediaDriver::new(),
+            media,
             log: Vec::new(),
             show_log: false,
             review: None,
             ended: false,
             log_effects,
             caption_prefs_saved: caption_prefs,
+            player_prefs_saved,
             chrome_cutouts: Vec::new(),
             review_pause_owned: false,
             review_pause_declined: false,
@@ -337,7 +356,7 @@ impl Playing {
     fn assemble(
         course: &'static Course,
         ctx: egui::Context,
-        player: Player<'static>,
+        mut player: Player<'static>,
         lms: Option<crate::lms::LmsHandle>,
         xapi: Option<crate::lrs::XapiHandle>,
         lti: Option<crate::lti::LtiHandle>,
@@ -371,8 +390,8 @@ impl Playing {
         // The web player never reports a blocked or failed play as "ended": it keeps
         // the failure and shows a tap-to-play or Retry control (see `media_prompt`).
         let mut media = MediaDriver::new();
-        media.set_rate(player.speed());
         media.set_hold_failures(true);
+        let player_prefs_saved = restore_player_prefs(course, &mut frame, &mut player, &mut media);
         media.set_repaint_callback(std::sync::Arc::new(move || repaint_ctx.request_repaint()));
         Self {
             player,
@@ -402,6 +421,7 @@ impl Playing {
             last_slide_id: None,
             last_prefetched_slide_id: None,
             caption_prefs_saved: caption_prefs,
+            player_prefs_saved,
             chrome_cutouts: Vec::new(),
             review_pause_owned: false,
             review_pause_declined: false,
@@ -557,7 +577,13 @@ impl Playing {
     }
 
     #[cfg(any(test, target_arch = "wasm32"))]
-    pub(crate) fn finish_restart(&mut self, player: Player<'static>, ctx: Option<&egui::Context>) {
+    pub(crate) fn finish_restart(
+        &mut self,
+        mut player: Player<'static>,
+        ctx: Option<&egui::Context>,
+    ) {
+        // The speed is the learner's choice for the course, not progress.
+        player.set_speed(self.player.speed());
         self.player = player;
         self.ended = false;
         self.review_pause_owned = false;
@@ -3322,6 +3348,14 @@ impl Playing {
         if caption_prefs != playing.caption_prefs_saved {
             playing.caption_prefs_saved = caption_prefs;
             crate::caption_prefs::save(&playing.player.course().id, caption_prefs);
+        }
+        // Volume, mute and speed are kept the same way, once a drag is over.
+        let player_prefs =
+            crate::player_prefs::PlayerPrefs::current(&playing.frame, &playing.player);
+        if player_prefs != playing.player_prefs_saved && !ui.input(|input| input.pointer.any_down())
+        {
+            playing.player_prefs_saved = player_prefs;
+            crate::player_prefs::save(&playing.player.course().id, player_prefs);
         }
 
         #[cfg(target_arch = "wasm32")]
