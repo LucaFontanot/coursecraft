@@ -3447,6 +3447,12 @@ pub(super) fn keep_valid(s: &mut Session, was_valid: bool) -> Result<()> {
     let first_error = if let Some(loc) = s.active_single_slide
         && let Some(slide) = crate::delta::slide_at(&s.course, loc)
     {
+        // The copies are counted over the whole course: no slide can tell.
+        if !slide.component_copies.is_empty() && !s.course.component_copies_fit() {
+            return Err(EngineError::Invalid(
+                coursecraft_course::ComponentError::TooLarge.to_string(),
+            ));
+        }
         let prefix = slide_loc_path_prefix(loc);
         s.course
             .validate_slide_errors(slide, &prefix)

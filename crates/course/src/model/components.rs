@@ -16,8 +16,8 @@ use serde_json::Value as Json;
 
 use super::masters_play::{collect_trigger_refs, rename_object, rename_trigger_refs};
 use crate::{
-    BUTTON_SET_MAX_NAME, Course, Event, Group, Object, ObjectKind, Rect, Slide, Trigger,
-    timer_remaining_variable,
+    Action, BUTTON_SET_MAX_NAME, Condition, Course, Event, Group, Object, ObjectKind, Rect, Slide,
+    Trigger, timer_remaining_variable,
 };
 
 /// Most components one course holds.
@@ -396,10 +396,16 @@ fn merge(old: &Json, new: &Json, mine: &Json) -> Json {
             Json::Object(out)
         }
         (Json::Array(o), Json::Array(n), Json::Array(m)) => {
-            if let Some(merged) = ["id", "name"]
-                .into_iter()
-                .find_map(|key| merge_named(by_key(o, key)?, by_key(n, key)?, by_key(m, key)?))
-            {
+            let merged = ["id", "name"].into_iter().find_map(|key| {
+                let lists = [by_key(o, key)?, by_key(n, key)?, by_key(m, key)?];
+                // An id says which entry it is; a name may have been changed.
+                merge_named(if key == "name" {
+                    under_one_name(lists)
+                } else {
+                    lists
+                })
+            });
+            if let Some(merged) = merged {
                 Json::Array(merged)
             } else if o.len() == n.len() && n.len() == m.len() {
                 Json::Array(
@@ -443,13 +449,87 @@ fn by_key<'a>(list: &'a [Json], key: &str) -> Option<Named<'a>> {
     (entries.len() == order.len()).then_some((order, entries))
 }
 
+/// Entries whose name was replaced in place, old name → new name. Empty when the lists differ
+/// in any other way: nothing then says which entry was which.
+fn replaced<'a>(old: &[&'a str], new: &[&'a str]) -> BTreeMap<&'a str, &'a str> {
+    if old.len() != new.len() {
+        return BTreeMap::new();
+    }
+    let pairs = || old.iter().zip(new).filter(|(a, b)| a != b);
+    if pairs().any(|(a, b)| new.contains(a) || old.contains(b)) {
+        return BTreeMap::new();
+    }
+    pairs().map(|(a, b)| (*a, *b)).collect()
+}
+
+/// The entries of a named list that the original and the copy renamed, by their old name.
+struct Renames<'a> {
+    new: BTreeMap<&'a str, &'a str>,
+    mine: BTreeMap<&'a str, &'a str>,
+}
+
+impl<'a> Renames<'a> {
+    fn of(old: &[&'a str], new: &[&'a str], mine: &[&'a str]) -> Self {
+        let (theirs, own) = (replaced(old, new), replaced(old, mine));
+        // A name the other side gives to another entry is that entry's.
+        let pick = |renamed: &BTreeMap<&'a str, &'a str>,
+                    other: &BTreeMap<&'a str, &'a str>,
+                    names: &[&'a str]| {
+            renamed
+                .iter()
+                .filter(|(from, to)| !names.contains(*to) || other.get(*from) == Some(*to))
+                .map(|(from, to)| (*from, *to))
+                .collect()
+        };
+        Self {
+            new: pick(&theirs, &own, mine),
+            mine: pick(&own, &theirs, new),
+        }
+    }
+
+    /// The name an entry gets in the merged list: the copy's own, else the original's new one.
+    fn merged(&self, old: &'a str) -> &'a str {
+        self.mine
+            .get(old)
+            .or_else(|| self.new.get(old))
+            .copied()
+            .unwrap_or(old)
+    }
+}
+
+/// The old, the new and the copy's list with each renamed entry under the one name it gets in
+/// the merged list, so that it meets its other versions there.
+fn under_one_name<'a>([old, new, mine]: [Named<'a>; 3]) -> [Named<'a>; 3] {
+    let renames = Renames::of(&old.0, &new.0, &mine.0);
+    let was: BTreeMap<&'a str, &'a str> =
+        renames.new.iter().map(|(from, to)| (*to, *from)).collect();
+    let own: BTreeSet<&'a str> = renames.mine.values().copied().collect();
+    let relabel = |(order, entries): Named<'a>, name: &dyn Fn(&'a str) -> &'a str| -> Named<'a> {
+        (
+            order.into_iter().map(name).collect(),
+            entries.into_iter().map(|(k, v)| (name(k), v)).collect(),
+        )
+    };
+    [
+        relabel(old, &|key| renames.merged(key)),
+        relabel(new, &|key| {
+            renames.merged(was.get(key).copied().unwrap_or(key))
+        }),
+        relabel(mine, &|key| {
+            if own.contains(key) {
+                key
+            } else {
+                renames.merged(key)
+            }
+        }),
+    ]
+}
+
 /// [`merge`] for lists whose entries have names, such as an object's states: each entry is
 /// merged with its namesakes. One the author added or changed stays, one the author deleted
 /// stays away.
 fn merge_named(
-    (old_order, old): Named<'_>,
-    (new_order, new): Named<'_>,
-    (my_order, mine): Named<'_>,
+    [(old_order, old), (new_order, new), (my_order, mine)]: [Named<'_>; 3],
 ) -> Option<Vec<Json>> {
     let mut kept: BTreeMap<&str, Json> = BTreeMap::new();
     for key in new_order.iter().chain(&my_order).copied() {
@@ -815,8 +895,11 @@ fn drop_missing_links(o: &mut Object, present: &BTreeSet<String>) {
 }
 
 /// Drop everything on `slide` that names an object in `gone`: triggers, drop targets, glue,
-/// spotlight targets and the layers' own lists.
-fn forget_objects(slide: &mut Slide, gone: &BTreeSet<String>) {
+/// spotlight targets and the layers' own lists. Returns how many triggers went.
+fn forget_objects(slide: &mut Slide, gone: &BTreeSet<String>) -> usize {
+    if gone.is_empty() {
+        return 0;
+    }
     let keeps = |t: &Trigger| {
         let mut refs = BTreeSet::new();
         collect_trigger_refs(t, &mut refs);
@@ -830,6 +913,11 @@ fn forget_objects(slide: &mut Slide, gone: &BTreeSet<String>) {
         .iter()
         .map(|l| (l.id.clone(), l.triggers.iter().map(keeps).collect()))
         .collect();
+    let dropped = kept
+        .iter()
+        .chain(layers.iter().flat_map(|(_, kept)| kept))
+        .filter(|kept| !**kept)
+        .count();
     for layer in &mut slide.layers {
         layer.triggers.retain(keeps);
         layer.hidden_base_objects.retain(|id| !gone.contains(id));
@@ -857,6 +945,252 @@ fn forget_objects(slide: &mut Slide, gone: &BTreeSet<String>) {
             ObjectKind::Spotlight { targets, .. } => targets.retain(|t| !gone.contains(t)),
             _ => {}
         }
+    }
+    dropped
+}
+
+// ---------------------------------------------------------------- states in triggers
+
+/// An object or group of a slide and a name of one of its states → another name for it.
+type StateNames = BTreeMap<(String, String), String>;
+
+fn state_list(o: &Object) -> Vec<&str> {
+    o.states.iter().map(|s| s.name.as_str()).collect()
+}
+
+/// Call `f` with every object or group whose state a trigger names, and the name.
+fn each_state(t: &mut Trigger, f: &mut dyn FnMut(&str, &mut String)) {
+    if let Event::StateChanges {
+        object,
+        to: Some(state),
+    } = &mut t.when
+    {
+        f(object, state);
+    }
+    if let Action::ChangeState { object, state } = &mut t.action {
+        f(object, state);
+    }
+    if let Some(c) = &mut t.condition {
+        each_condition_state(c, f);
+    }
+}
+
+fn each_condition_state(c: &mut Condition, f: &mut dyn FnMut(&str, &mut String)) {
+    match c {
+        Condition::All(list) | Condition::Any(list) => {
+            for c in list {
+                each_condition_state(c, f);
+            }
+        }
+        Condition::Not(c) => each_condition_state(c, f),
+        Condition::ObjectState { object, state, .. } => f(object, state),
+        Condition::Compare { .. } => {}
+    }
+}
+
+fn rename_state(names: &StateNames, object: &str, state: &mut String) {
+    if let Some(name) = names.get(&(object.to_owned(), state.clone())) {
+        state.clone_from(name);
+    }
+}
+
+/// A group has the states of its members: its triggers follow a rename when every member that
+/// had the state renamed it alike.
+fn name_group_states(names: &mut StateNames, parts: &[(String, Object)], group: &str) {
+    if names.is_empty() {
+        return;
+    }
+    let mut all: BTreeMap<&str, BTreeSet<Option<String>>> = BTreeMap::new();
+    // A part deleted from the copy has no id.
+    for (_, o) in parts.iter().filter(|(_, o)| !o.id.is_empty()) {
+        for state in state_list(o) {
+            let name = names.get(&(o.id.clone(), state.to_owned())).cloned();
+            all.entry(state).or_default().insert(name);
+        }
+    }
+    for (state, mut found) in all {
+        if found.len() == 1
+            && let Some(Some(name)) = found.pop_first()
+        {
+            names.insert((group.to_owned(), state.to_owned()), name);
+        }
+    }
+}
+
+/// The component's triggers as `copy` holds them: with the names it gave to its states.
+fn own_triggers(content: Expansion, objects: &[Object], copy: &ComponentCopy) -> Vec<Trigger> {
+    let mut names = StateNames::new();
+    for (_, theirs) in &content.objects {
+        if let Some(mine) = objects.iter().find(|m| is_part(m, copy, &theirs.id)) {
+            for (from, to) in replaced(&state_list(theirs), &state_list(mine)) {
+                names.insert((theirs.id.clone(), from.to_owned()), to.to_owned());
+            }
+        }
+    }
+    name_group_states(&mut names, &content.objects, &copy.group);
+    let mut triggers = content.triggers;
+    for t in &mut triggers {
+        each_state(t, &mut |object, state| rename_state(&names, object, state));
+    }
+    triggers
+}
+
+/// The states renamed in the original or in a copy, for one step of the copy.
+#[derive(Default)]
+struct RenamedStates {
+    /// The copy's names, by those of the original before the step.
+    was: StateNames,
+    /// The copy's names, by those of the original after it.
+    now: StateNames,
+    /// New names the copy takes over from the original, by the old ones.
+    followed: StateNames,
+}
+
+impl RenamedStates {
+    fn of(before: &Expansion, after: &Expansion, objects: &[Object], copy: &ComponentCopy) -> Self {
+        let mut out = Self::default();
+        for (source, n) in &after.objects {
+            let (Some((_, o)), Some(mine)) = (
+                before.objects.iter().find(|(id, _)| id == source),
+                objects.iter().find(|m| is_part(m, copy, &n.id)),
+            ) else {
+                continue;
+            };
+            let renames = Renames::of(&state_list(o), &state_list(n), &state_list(mine));
+            let of = |name: &str| (n.id.clone(), name.to_owned());
+            for (from, to) in &renames.mine {
+                let new = renames.new.get(from).unwrap_or(from);
+                out.was.insert(of(from), (*to).to_owned());
+                out.now.insert(of(new), (*to).to_owned());
+            }
+            for (from, to) in &renames.new {
+                if !renames.mine.contains_key(from) {
+                    out.followed.insert(of(from), (*to).to_owned());
+                }
+            }
+        }
+        name_group_states(&mut out.was, &before.objects, &copy.group);
+        name_group_states(&mut out.now, &after.objects, &copy.group);
+        name_group_states(&mut out.followed, &before.objects, &copy.group);
+        out
+    }
+
+    /// Let what the author made on the slide follow the states renamed in the original:
+    /// triggers, the question's condition, and the state a part or the group starts in.
+    fn follow(&self, slide: &mut Slide) {
+        let gone: StateNames = self
+            .followed
+            .iter()
+            .filter(|((id, from), to)| match slide.object(id) {
+                Some((o, _)) => {
+                    let states = state_list(o);
+                    !states.contains(&from.as_str()) && states.contains(&to.as_str())
+                }
+                None => !slide.group_has_state(id, from) && slide.group_has_state(id, to),
+            })
+            .map(|(from, to)| (from.clone(), to.clone()))
+            .collect();
+        if gone.is_empty() {
+            return;
+        }
+        let mut rename = |object: &str, state: &mut String| rename_state(&gone, object, state);
+        for t in slide
+            .triggers
+            .iter_mut()
+            .chain(slide.layers.iter_mut().flat_map(|l| l.triggers.iter_mut()))
+        {
+            each_state(t, &mut rename);
+        }
+        if let Some(c) = slide
+            .question
+            .as_mut()
+            .and_then(|q| q.correct_when.as_mut())
+        {
+            each_condition_state(c, &mut rename);
+        }
+        for o in slide
+            .objects
+            .iter_mut()
+            .chain(slide.layers.iter_mut().flat_map(|l| l.objects.iter_mut()))
+        {
+            rename_state(&gone, &o.id, &mut o.initial_state);
+        }
+        for g in slide
+            .groups
+            .iter_mut()
+            .chain(slide.layers.iter_mut().flat_map(|l| l.groups.iter_mut()))
+        {
+            rename_state(&gone, &g.id, &mut g.initial_state);
+        }
+    }
+}
+
+impl Expansion {
+    /// Call the states by the names the copy gave them.
+    fn name_states(&mut self, names: &StateNames) {
+        if names.is_empty() {
+            return;
+        }
+        for t in &mut self.triggers {
+            each_state(t, &mut |object, state| rename_state(names, object, state));
+        }
+        for (_, o) in &mut self.objects {
+            rename_state(names, &o.id, &mut o.initial_state);
+        }
+        if let Some(g) = &mut self.group {
+            rename_state(names, &g.id, &mut g.initial_state);
+        }
+    }
+}
+
+/// Give a copy the states of the original that it deleted and now needs: for a trigger of
+/// `after` that is new or changed and that the copy holds as it is, and for the state a part
+/// starts in.
+fn give_states_back(
+    (objects, _, triggers): Owner<'_>,
+    copy: &ComponentCopy,
+    links: &[Option<usize>],
+    before: &Expansion,
+    after: &Expansion,
+) {
+    let mut needed: BTreeSet<(String, String)> = BTreeSet::new();
+    for (link, trigger) in links.iter().zip(&after.triggers) {
+        if link.and_then(|at| triggers.get(at)) == Some(trigger)
+            && !before.triggers.contains(trigger)
+        {
+            each_state(&mut trigger.clone(), &mut |object, state| {
+                needed.insert((object.to_owned(), state.clone()));
+            });
+        }
+    }
+    let here = |o: &Object| o.group.as_deref() == Some(copy.group.as_str());
+    let held: BTreeSet<String> = objects
+        .iter()
+        .filter(|o| here(o))
+        .flat_map(|o| o.states.iter().map(|s| s.name.clone()))
+        .collect();
+    for mine in objects.iter_mut().filter(|o| here(o)) {
+        let Some((_, theirs)) = after.objects.iter().find(|(_, o)| o.id == mine.id) else {
+            continue;
+        };
+        let wanted = |name: &String| {
+            !mine.has_state(name)
+                && (mine.initial_state == *name
+                    || needed.contains(&(mine.id.clone(), name.clone()))
+                    || (!held.contains(name)
+                        && needed.contains(&(copy.group.clone(), name.clone()))))
+        };
+        if !theirs.states.iter().any(|s| wanted(&s.name)) {
+            continue;
+        }
+        let mut placed = theirs.clone();
+        placed.set_frame_moving_states(mine.frame);
+        let back: Vec<_> = placed
+            .states
+            .into_iter()
+            .filter(|s| wanted(&s.name))
+            .collect();
+        mine.states.extend(back);
     }
 }
 
@@ -1155,18 +1489,25 @@ fn order_and_insert(
     }
 }
 
-/// Bring the copy at `index` from `old` to `new`.
-fn sync_copy(slide: &mut Slide, index: usize, old: &Slide, new: &Slide, keep_frames: bool) {
+/// Bring the copy at `index` from `old` to `new`. Returns how many triggers of the author's own
+/// went, because they named a part that is gone.
+fn sync_copy(
+    slide: &mut Slide,
+    index: usize,
+    old: &Slide,
+    new: &Slide,
+    keep_frames: bool,
+) -> usize {
     let Some(mut copy) = slide.component_copies.get(index).cloned() else {
-        return;
+        return 0;
     };
     let Some(layer) = slide.component_copy_layer(&copy) else {
-        return;
+        return 0;
     };
-    let before = expand(old, &copy, layer.as_deref());
+    let mut before = expand(old, &copy, layer.as_deref());
     let mut taken = used_ids(slide);
     let added = name_new_parts(&mut copy, new, &mut taken);
-    let after = expand(new, &copy, layer.as_deref());
+    let mut after = expand(new, &copy, layer.as_deref());
     let order: Vec<String> = after.objects.iter().map(|(_, o)| o.id.clone()).collect();
     let was: Vec<String> = before.objects.iter().map(|(_, o)| o.id.clone()).collect();
     let gone: BTreeSet<String> = copy
@@ -1176,8 +1517,11 @@ fn sync_copy(slide: &mut Slide, index: usize, old: &Slide, new: &Slide, keep_fra
         .cloned()
         .collect();
     let Some((objects, groups, _)) = owner_mut(slide, layer.as_deref()) else {
-        return;
+        return 0;
     };
+    let states = RenamedStates::of(&before, &after, objects, &copy);
+    before.name_states(&states.was);
+    after.name_states(&states.now);
     let fit = copy_fit(&before.objects, objects, &copy);
     for (source, n) in &after.objects {
         let Some(mine) = objects.iter_mut().find(|m| is_part(m, &copy, &n.id)) else {
@@ -1240,6 +1584,10 @@ fn sync_copy(slide: &mut Slide, index: usize, old: &Slide, new: &Slide, keep_fra
         copy.triggers = synced.links;
         shifted = synced.shifted;
     }
+    states.follow(slide);
+    if let Some(owner) = owner_mut(slide, layer.as_deref()) {
+        give_states_back(owner, &copy, &copy.triggers, &before, &after);
+    }
     // The other copies on this layer count positions in the same list.
     slide.shift_component_triggers(layer.as_deref(), &shifted);
     let left: BTreeSet<String> = gone
@@ -1253,9 +1601,7 @@ fn sync_copy(slide: &mut Slide, index: usize, old: &Slide, new: &Slide, keep_fra
     if let Some(slot) = slide.component_copies.get_mut(index) {
         *slot = copy;
     }
-    if !left.is_empty() {
-        forget_objects(slide, &left);
-    }
+    forget_objects(slide, &left)
 }
 
 fn sync_group(groups: &mut Vec<Group>, id: &str, old: Option<&Group>, new: Option<&Group>) {
@@ -1393,6 +1739,9 @@ impl Slide {
 
     /// Point the links of the copies on `layer` at the new places of its triggers.
     fn shift_component_triggers(&mut self, layer: Option<&str>, shifted: &[Option<usize>]) {
+        if shifted.iter().enumerate().all(|(i, at)| *at == Some(i)) {
+            return;
+        }
         let mut copies = std::mem::take(&mut self.component_copies);
         for copy in copies.iter_mut().filter(|c| !c.triggers.is_empty()) {
             if self
@@ -1427,23 +1776,25 @@ impl Slide {
 
     /// Make the copy that is group `group` follow `new`, a version of the component it was made
     /// from, instead of `old`, the version it has now: what it shares with `old` follows, its
-    /// differences stay. `false`, with nothing changed, when it is no copy of `old`.
-    pub fn move_component_copy(&mut self, group: &str, old: &Slide, new: &Slide) -> bool {
-        let Some(index) = self.component_copies.iter().position(|c| c.group == group) else {
-            return false;
-        };
+    /// differences stay. Returns how many triggers of the author's own went because they named a
+    /// part `new` does not have; `None`, with nothing changed, when it is no copy of `old`.
+    ///
+    /// The copy holds as many parts as `new` afterwards; the caller checks that there is room.
+    pub fn move_component_copy(&mut self, group: &str, old: &Slide, new: &Slide) -> Option<usize> {
+        let index = self
+            .component_copies
+            .iter()
+            .position(|c| c.group == group)?;
         let known: BTreeSet<&str> = old.objects.iter().map(|o| o.id.as_str()).collect();
-        let Some(copy) = self.component_copies.get_mut(index) else {
-            return false;
-        };
+        let copy = self.component_copies.get_mut(index)?;
         if copy.parts.is_empty() || !copy.parts.keys().all(|id| known.contains(id.as_str())) {
-            return false;
+            return None;
         }
         copy.component.clone_from(&new.id);
         if old.objects != new.objects || old.triggers != new.triggers || old.groups != new.groups {
-            sync_copy(self, index, old, new, false);
+            return Some(sync_copy(self, index, old, new, false));
         }
-        true
+        Some(0)
     }
 
     /// The layer that holds `copy`'s objects (`Some(None)` = the base layer), or `None` when
@@ -1706,11 +2057,21 @@ impl Course {
         out
     }
 
-    fn component_copy_objects(&self) -> usize {
+    /// How many parts all the copies in the course hold together, deleted ones included: what
+    /// [`MAX_COMPONENT_COPY_OBJECTS`] bounds.
+    #[must_use]
+    pub fn component_copy_objects(&self) -> usize {
         self.slides_with_copies()
             .flat_map(|s| s.component_copies.iter())
             .map(|c| c.parts.len())
             .fold(0, usize::saturating_add)
+    }
+
+    /// Whether the copies in the course hold no more objects than [`MAX_COMPONENT_COPY_OBJECTS`].
+    /// Records without a component mean nothing and do not count, as in [`Course::validate`].
+    #[must_use]
+    pub fn component_copies_fit(&self) -> bool {
+        self.components.is_empty() || self.component_copy_objects() <= MAX_COMPONENT_COPY_OBJECTS
     }
 
     /// Bring every copy up to date with the components edited since `before`. Inner
@@ -2037,10 +2398,10 @@ impl Course {
             ) else {
                 continue;
             };
-            let Some((_, list)) = owner_ref(slide, layer.as_deref()) else {
+            let Some((held, list)) = owner_ref(slide, layer.as_deref()) else {
                 continue;
             };
-            let theirs = expand(component, source, layer.as_deref()).triggers;
+            let theirs = own_triggers(expand(component, source, layer.as_deref()), held, source);
             let places = trigger_places(source, list, &theirs, &[]);
             let mut names = objects.clone();
             names.insert(from.clone(), to.clone());
@@ -2085,10 +2446,10 @@ impl Course {
         ) else {
             return false;
         };
-        let Some((_, list)) = owner_ref(slide, layer.as_deref()) else {
+        let Some((held, list)) = owner_ref(slide, layer.as_deref()) else {
             return false;
         };
-        let theirs = expand(component, copy, layer.as_deref()).triggers;
+        let theirs = own_triggers(expand(component, copy, layer.as_deref()), held, copy);
         trigger_places(copy, list, &theirs, &[])
             .into_iter()
             .zip(&theirs)

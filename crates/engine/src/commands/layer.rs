@@ -586,13 +586,14 @@ pub(super) fn layer_paste(s: &mut Session, p: &Json) -> Result<Json> {
         slide.add_component_copies(&arrivals.copies, &group_map, &copied_map);
         slide.layers.len().saturating_sub(1)
     };
-    arrivals.settle(&mut s.course, &sid, &group_map);
+    arrivals.settle(&mut s.course, &sid, &group_map)?;
 
     let missing_triggers = validate_pasted_layer(s, &sid, new_layer_index, was_valid)?;
 
     Ok(json!({
         "id": new_layer_id,
         "missing_triggers": missing_triggers,
+        "skipped": arrivals.skipped,
         "detached": arrivals.detached,
     }))
 }

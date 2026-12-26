@@ -2459,10 +2459,11 @@ pub(super) fn object_paste(s: &mut Session, p: &Json) -> Result<Json> {
     arrivals.land(&places, base);
     let slide = slide_mut(s, &sid)?;
     slide.add_component_copies(&arrivals.copies, &group_map, &object_map);
-    arrivals.settle(&mut s.course, &sid, &group_map);
+    arrivals.settle(&mut s.course, &sid, &group_map)?;
     let slide = slide_mut(s, &sid)?;
-    // The component may have lost a part since the copy was made.
+    // The component may have lost or gained a part since the copy was made.
     ids.retain(|id| slide.object(id).is_some());
+    super::component::add_new_parts(slide, &group_map, &mut ids);
     super::spotlight::sync_frames(slide);
 
     keep_valid(s, was_valid)?;
@@ -2470,7 +2471,7 @@ pub(super) fn object_paste(s: &mut Session, p: &Json) -> Result<Json> {
     Ok(json!({
         "id": first,
         "ids": ids,
-        "skipped": skipped,
+        "skipped": skipped.saturating_add(arrivals.skipped),
         "detached": arrivals.detached,
     }))
 }

@@ -673,3 +673,260 @@ fn a_crafted_paste_is_refused_or_cut_short() {
     assert!(pasted["id"].is_string());
     assert_eq!(other.course.components.len(), 32);
 }
+
+#[test]
+fn a_paste_says_which_own_triggers_went_and_selects_the_new_parts() {
+    let (mut s, _) = with_component();
+    add(
+        &mut s,
+        "component1",
+        "gone",
+        json!({ "type": "text", "text": "Old part" }),
+        120,
+    );
+    let gone = slide(&s, "slide1").objects.last().unwrap().id.clone();
+    ok(
+        &mut s,
+        "trigger.add",
+        json!({ "slide": "slide1", "trigger": {
+            "when": { "event": "click", "object": gone },
+            "action": { "action": "change_state", "object": "box", "state": "hidden" },
+        }}),
+    );
+    let objects = copied_objects(&s);
+    let whole_slide = json!({
+        "slide": slide(&s, "slide1"), "components": s.course.components,
+    });
+    ok(
+        &mut s,
+        "object.delete",
+        json!({ "slide": "component1", "object": "gone" }),
+    );
+    add(
+        &mut s,
+        "component1",
+        "late",
+        json!({ "type": "text", "text": "New part" }),
+        130,
+    );
+    let pasted = ok(&mut s, "object.paste", objects);
+    assert_eq!(pasted["skipped"], 1);
+    assert_eq!(pasted["detached"], 0);
+    let ids: Vec<&str> = slide(&s, "two")
+        .objects
+        .iter()
+        .map(|o| o.id.as_str())
+        .collect();
+    assert_eq!(ids.len(), 3);
+    assert_eq!(pasted["ids"], json!(ids));
+    assert_eq!(trigger_count(&s, "two"), 1);
+    let other = ok(&mut s, "slide.paste", whole_slide);
+    assert_eq!(other["skipped"], 1);
+    assert_eq!(trigger_count(&s, other["id"].as_str().unwrap()), 1);
+}
+
+/// A slide with `n` copies of `component` (`box` and `words`), as the clipboard holds it.
+fn many_copies(component: &Slide, n: usize) -> Slide {
+    let mut out = component.clone();
+    out.id = "many".to_owned();
+    out.uid = String::new();
+    out.groups.clear();
+    out.triggers.clear();
+    out.objects.clear();
+    out.component_copies.clear();
+    for i in 0..n {
+        let mut copy: ComponentCopy = serde_json::from_value(json!({
+            "group": format!("g{i}"), "component": component.id,
+        }))
+        .unwrap();
+        for part in &component.objects {
+            let mut o = part.clone();
+            o.id = format!("{}{i}", part.id);
+            o.group = Some(copy.group.clone());
+            copy.parts.insert(part.id.clone(), o.id.clone());
+            out.objects.push(o);
+        }
+        out.component_copies.push(copy);
+    }
+    out
+}
+
+/// `component` with `n` more objects.
+fn grown(component: &Slide, n: usize) -> Slide {
+    let mut out = component.clone();
+    for i in 0..n {
+        let mut o = component.objects[0].clone();
+        o.id = format!("more{i}");
+        out.objects.push(o);
+    }
+    out
+}
+
+fn refused(s: &mut Session, id: &str, p: &Json) -> String {
+    let before = s.course.clone();
+    let error = s.execute(id, p).unwrap_err().to_string();
+    assert_eq!(s.course, before, "{id}");
+    error
+}
+
+#[test]
+fn a_small_paste_cannot_grow_past_the_limits() {
+    let (source, _) = with_component();
+    let small = source.course.components[0].clone();
+    // The same component is much larger here, so every pasted copy grows.
+    let mut here = Session::blank("Here");
+    here.course.components.push(grown(&small, 400));
+    let many = many_copies(&small, 60);
+    let components = json!([small]);
+    for (id, p) in [
+        (
+            "slide.paste",
+            json!({ "slide": many, "components": components }),
+        ),
+        (
+            "object.paste",
+            json!({
+                "slide": "slide1", "objects": many.objects,
+                "component_copies": many.component_copies, "components": components,
+            }),
+        ),
+        (
+            "layer.paste",
+            json!({
+                "slide": "slide1",
+                "layer": { "id": "layer", "name": "Layer", "objects": many.objects },
+                "component_copies": many.component_copies, "components": components,
+            }),
+        ),
+    ] {
+        let error = refused(&mut here, id, &p);
+        assert!(error.contains("20000"), "{id}: {error}");
+    }
+    // A brought component whose own copies grow is too large for a component.
+    let mut outer = many_copies(&small, 2);
+    outer.id = "outer".to_owned();
+    outer.uid = "outer-uid".to_owned();
+    let mut one = outer.clone();
+    one.id = "one".to_owned();
+    one.uid = String::new();
+    let parts: std::collections::BTreeMap<String, String> = outer
+        .objects
+        .iter()
+        .map(|o| (o.id.clone(), o.id.clone()))
+        .collect();
+    one.component_copies = vec![
+        serde_json::from_value(json!({
+            "group": "all", "component": "outer", "parts": parts,
+        }))
+        .unwrap(),
+    ];
+    for o in &mut one.objects {
+        o.group = Some("all".to_owned());
+    }
+    let error = refused(
+        &mut here,
+        "slide.paste",
+        &json!({ "slide": one, "components": [small, outer] }),
+    );
+    assert!(error.contains("at most 500"), "{error}");
+}
+
+#[test]
+fn crafted_records_are_refused_before_anything_is_built() {
+    let (s, _) = with_component();
+    let small = s.course.components[0].clone();
+    let good = many_copies(&small, 1);
+    let mut twin = small.clone();
+    twin.id = "twin".to_owned();
+    let mut same_id = small.clone();
+    same_id.uid = "another".to_owned();
+    let mut long = small.clone();
+    long.triggers = vec![small.triggers[0].clone(); 1001];
+    let mut crowded = small.clone();
+    crowded.component_copies = vec![good.component_copies[0].clone(); 501];
+    let mut other = Session::blank("Other");
+    for components in [
+        json!([small, twin]),
+        json!([small, same_id]),
+        json!([long]),
+        json!([crowded]),
+    ] {
+        refused(
+            &mut other,
+            "slide.paste",
+            &json!({ "slide": good, "components": components }),
+        );
+    }
+    for change in 0..4 {
+        let mut slide = good.clone();
+        let copy = &mut slide.component_copies[0];
+        match change {
+            0 => copy
+                .parts
+                .extend((0..501).map(|i| (format!("p{i}"), String::new()))),
+            1 => copy.moved.extend((0..501).map(|i| format!("p{i}"))),
+            2 => copy.triggers = vec![None; 1001],
+            _ => slide.component_copies = vec![good.component_copies[0].clone(); 501],
+        }
+        refused(
+            &mut other,
+            "slide.paste",
+            &json!({ "slide": slide, "components": [small] }),
+        );
+    }
+}
+
+#[test]
+fn commands_on_one_slide_keep_the_limit_of_the_course() {
+    let (mut s, _) = with_component();
+    // 19,999 parts in all: there is no room for another copy of two.
+    for (i, parts) in (0..39).map(|i| (i, 500)).chain([(39, 497)]) {
+        let parts: std::collections::BTreeMap<String, String> = (0..parts)
+            .map(|p| (format!("p{p}"), String::new()))
+            .collect();
+        let copy = serde_json::from_value(json!({
+            "group": format!("g{i}"), "component": "component1", "parts": parts,
+        }))
+        .unwrap();
+        s.course
+            .slide_mut("two")
+            .unwrap()
+            .component_copies
+            .push(copy);
+    }
+    assert!(s.course.is_playable());
+    let source = slide(&s, "slide1").clone();
+    let twice = json!({ "slide": "slide1", "objects": ["box", "words"] });
+    let paste = json!({ "slide": "slide1", "objects": source.objects });
+    for (id, p) in [("object.duplicate", twice), ("object.paste", paste)] {
+        let error = refused(&mut s, id, &p);
+        assert!(error.contains("20000"), "{id}: {error}");
+    }
+}
+
+#[test]
+fn copies_whose_component_is_gone_are_counted() {
+    let (mut s, _) = with_component();
+    let small = s.course.components[0].clone();
+    // The component that comes along holds a copy of one that does not.
+    let mut outer = many_copies(&small, 1);
+    outer.id = "outer".to_owned();
+    outer.uid = "outer-uid".to_owned();
+    outer.component_copies[0].component = "missing".to_owned();
+    let mut first = many_copies(&outer, 1);
+    first.id = "first".to_owned();
+    let pasted = ok(
+        &mut s,
+        "slide.paste",
+        json!({ "slide": first, "components": [outer] }),
+    );
+    assert_eq!(pasted["detached"], 1);
+    let source = slide(&s, "slide1").clone();
+    s.course.components.clear();
+    let pasted = ok(
+        &mut s,
+        "object.paste",
+        json!({ "slide": "slide1", "objects": source.objects }),
+    );
+    assert_eq!(pasted["detached"], 1);
+}

@@ -751,7 +751,7 @@ pub(super) fn slide_paste(s: &mut Session, p: &Json) -> Result<Json> {
             }
         }
     }
-    let detached = super::component::bring_components(C, p, &mut s.course, &mut source)?;
+    let brought = super::component::bring_components(C, p, &mut s.course, &mut source)?;
     let source_followed = s.course.master(&old_id).is_none()
         && s.course.slide_has_title_source(&source)
         && s.course.slide_follows_title_box(&source);
@@ -762,7 +762,11 @@ pub(super) fn slide_paste(s: &mut Session, p: &Json) -> Result<Json> {
     let new_id = copy.slide.id.clone();
     insert_slide_after(s, copy.slide, scene.as_deref(), after.as_deref())?;
     keep_valid(s, was_valid)?;
-    Ok(json!({ "id": new_id, "skipped": copy.skipped, "detached": detached }))
+    Ok(json!({
+        "id": new_id,
+        "skipped": copy.skipped.saturating_add(brought.skipped),
+        "detached": brought.detached,
+    }))
 }
 
 pub(super) fn slide_set_duration(s: &mut Session, p: &Json) -> Result<Json> {

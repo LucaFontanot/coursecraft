@@ -561,3 +561,100 @@ fn of_two_parts_the_one_left_in_place_says_where_the_copy_is() {
         }
     }
 }
+
+fn set_states(c: &mut Course, slide_id: &str, states: &[(&str, &str)]) {
+    let states: Vec<Json> = states
+        .iter()
+        .map(|(name, fill)| json!({"name": name, "fill": fill}))
+        .collect();
+    edit(c, slide_id, "box", |o| o["states"] = json!(states));
+}
+
+fn states(c: &Course, slide_id: &str) -> Vec<(String, String)> {
+    json_of(c, slide_id, "box")["states"]
+        .as_array()
+        .expect("states")
+        .iter()
+        .map(|s| {
+            let of = |v: &Json| v.as_str().unwrap_or_default().to_owned();
+            (of(&s["name"]), of(&s["fill"]))
+        })
+        .collect()
+}
+
+/// Click `words`: `box` goes to `state`.
+fn to_state(state: &str) -> crate::Trigger {
+    serde_json::from_value(json!({
+        "when": {"event": "click", "object": "words"},
+        "action": {"action": "change_state", "object": "box", "state": state},
+    }))
+    .expect("trigger")
+}
+
+#[test]
+fn a_renamed_state_keeps_the_look_of_the_copy() {
+    let pair = |a: &str, b: &str| (a.to_owned(), b.to_owned());
+    let mut c = course();
+    set_states(&mut c, "card", &[("one", "#111111"), ("glow", "#222222")]);
+    place(&mut c, "s1", None, "g1", 0.0);
+    place(&mut c, "s2", None, "g2", 0.0);
+    // One copy changes the look, the other the name.
+    set_states(&mut c, "s1", &[("one", "#111111"), ("glow", "#AAAAAA")]);
+    set_states(&mut c, "s2", &[("one", "#111111"), ("mine", "#222222")]);
+    let own = to_state("glow");
+    c.slide_mut("s1").expect("slide").triggers.push(own);
+    let before = c.components.clone();
+    set_states(&mut c, "card", &[("one", "#111111"), ("lit", "#333333")]);
+    c.sync_components(&before, false).expect("synced");
+    assert_eq!(
+        states(&c, "s1"),
+        [pair("one", "#111111"), pair("lit", "#AAAAAA")]
+    );
+    assert_eq!(
+        states(&c, "s2"),
+        [pair("one", "#111111"), pair("mine", "#333333")]
+    );
+    // The author's own trigger follows the new name.
+    assert_eq!(slide(&c, "s1").triggers.last(), Some(&to_state("lit")));
+    assert_eq!(errors(&c), Vec::<String>::new());
+}
+
+#[test]
+fn a_trigger_brings_back_the_state_it_needs_or_takes_the_name_the_copy_gave_it() {
+    let mut c = course();
+    set_states(&mut c, "card", &[("one", "#111111"), ("glow", "#222222")]);
+    place(&mut c, "s1", None, "g1", 0.0);
+    place(&mut c, "s2", None, "g2", 0.0);
+    set_states(&mut c, "s1", &[("one", "#111111")]);
+    set_states(&mut c, "s2", &[("one", "#111111"), ("mine", "#222222")]);
+    let before = c.components.clone();
+    c.slide_mut("card")
+        .expect("card")
+        .triggers
+        .push(to_state("glow"));
+    c.sync_components(&before, false).expect("synced");
+    assert_eq!(states(&c, "s1").len(), 2);
+    assert_eq!(states(&c, "s1")[1].0, "glow");
+    assert_eq!(slide(&c, "s1").triggers.last(), Some(&to_state("glow")));
+    assert_eq!(states(&c, "s2").len(), 2);
+    assert_eq!(slide(&c, "s2").triggers.last(), Some(&to_state("mine")));
+    assert_eq!(errors(&c), Vec::<String>::new());
+    // The other name is no difference of the trigger, which goes on following.
+    assert!(!c.component_triggers_differ(slide(&c, "s2"), "g2"));
+    let before = c.components.clone();
+    let mut disabled = to_state("glow");
+    disabled.disabled = true;
+    if let Some(t) = c.slide_mut("card").expect("card").triggers.last_mut() {
+        *t = disabled;
+    }
+    c.sync_components(&before, false).expect("synced");
+    let last = slide(&c, "s2").triggers.last().expect("trigger");
+    assert!(last.disabled);
+    assert_eq!(slide(&c, "s2").triggers.len(), 2);
+    // A state deleted on the slide stays away when no new trigger names it.
+    set_states(&mut c, "s1", &[("glow", "#222222")]);
+    let before = c.components.clone();
+    set_kind(&mut c, "card", "words", "text", "Changed");
+    c.sync_components(&before, false).expect("synced");
+    assert_eq!(states(&c, "s1").len(), 1);
+}

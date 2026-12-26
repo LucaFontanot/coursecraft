@@ -1279,7 +1279,7 @@ fn paste_objects(
             "Pasted; skipped {n} triggers",
         ));
     }
-    detached_note(editor, detached_copies(&result));
+    detached_note(editor, detached_copies(&result), skipped > 0);
     missing_media_note(editor, &imported);
 }
 
@@ -1291,15 +1291,31 @@ fn detached_copies(result: &serde_json::Value) -> u64 {
         .unwrap_or(0)
 }
 
-/// Say on the status line when pasted copies no longer follow their component.
-fn detached_note(editor: &mut Editor, detached: u64) {
-    if detached > 0 {
-        editor.set_status(crate::i18n::trn_count(
-            usize::try_from(detached).unwrap_or(usize::MAX),
+/// Say on the status line when pasted copies no longer follow their component. `skipped`: the
+/// line already says that triggers were left out or point nowhere, and goes on saying it.
+fn detached_note(editor: &mut Editor, detached: u64, skipped: bool) {
+    if detached == 0 {
+        return;
+    }
+    let count = usize::try_from(detached).unwrap_or(usize::MAX);
+    let said = editor.ui.status_message.as_ref().filter(|_| skipped);
+    let message = if let Some((said, _)) = said {
+        craft_i18n::fmt(
+            &crate::i18n::trn_count(
+                count,
+                "{status}; {n} copy of a component became ordinary objects",
+                "{status}; {n} copies of components became ordinary objects",
+            ),
+            &[("status", said)],
+        )
+    } else {
+        crate::i18n::trn_count(
+            count,
             "Pasted; {n} copy of a component became ordinary objects",
             "Pasted; {n} copies of components became ordinary objects",
-        ));
-    }
+        )
+    };
+    editor.set_status(message);
 }
 
 /// Report on the status line when pasted media files could not be brought along.
@@ -1384,7 +1400,7 @@ fn paste_one_slide(editor: &mut Editor, clipboard: &Clipboard) -> bool {
             "Pasted 1 slide; skipped {n} triggers",
         ));
     }
-    detached_note(editor, detached_copies(&result));
+    detached_note(editor, detached_copies(&result), skipped > 0);
     true
 }
 
@@ -1457,7 +1473,8 @@ fn paste_slides(editor: &mut Editor, clipboard: &Clipboard) -> bool {
         );
         editor.set_status(msg);
     }
-    detached_note(editor, results.iter().map(detached_copies).sum());
+    let detached = results.iter().map(detached_copies).sum();
+    detached_note(editor, detached, skipped > 0);
     true
 }
 
@@ -1802,6 +1819,10 @@ pub fn paste_layers(editor: &mut Editor, target_slide_id: &str) -> Vec<String> {
                 .and_then(serde_json::Value::as_u64)
         })
         .sum();
+    let skipped: u64 = results
+        .iter()
+        .filter_map(|res| res.get("skipped").and_then(serde_json::Value::as_u64))
+        .sum();
     if let Some(last_id) = pasted_ids.last() {
         editor.selection.layer = Some(last_id.clone());
         editor.selection.clear_objects();
@@ -1814,6 +1835,12 @@ pub fn paste_layers(editor: &mut Editor, target_slide_id: &str) -> Vec<String> {
             tl!("{n} triggers point at objects not on this slide"),
             &[("n", &missing_triggers.to_string())],
         ));
+    } else if skipped > 0 {
+        editor.set_status(crate::i18n::trn_count(
+            usize::try_from(skipped).unwrap_or(usize::MAX),
+            "Pasted; skipped {n} trigger",
+            "Pasted; skipped {n} triggers",
+        ));
     } else if pasted_ids.len() == 1 {
         editor.set_status(tl!("Pasted layer"));
     } else if !pasted_ids.is_empty() {
@@ -1822,8 +1849,7 @@ pub fn paste_layers(editor: &mut Editor, target_slide_id: &str) -> Vec<String> {
             &[("n", &pasted_ids.len().to_string())],
         ));
     }
-    if missing_triggers == 0 {
-        detached_note(editor, results.iter().map(detached_copies).sum());
-    }
+    let detached = results.iter().map(detached_copies).sum();
+    detached_note(editor, detached, missing_triggers > 0 || skipped > 0);
     pasted_ids
 }
