@@ -282,6 +282,52 @@ fn a_value_the_lms_never_takes_is_given_up_and_not_called_saved() {
 }
 
 #[test]
+fn a_refused_answer_does_not_hold_up_the_score_and_the_status() {
+    let answer = "cmi.interactions.0.id";
+    let mut api = wrap(Lms {
+        refuses: Some((answer, "101: General Exception")),
+        ..Lms::default()
+    });
+    for key in [
+        answer,
+        "cmi.interactions.0.result",
+        "cmi.interactions.1.id",
+        "cmi.core.score.raw",
+        "cmi.core.lesson_status",
+    ] {
+        assert!(api.set_value(key, "x"));
+    }
+    assert!(!api.commit(), "the answers are still missing");
+    let core = ["cmi.core.score.raw", "cmi.core.lesson_status"];
+    assert_eq!(keys(&api.inner().saved), core);
+    assert_eq!(api.inner().count("set cmi.interactions.1.id"), 0);
+
+    // In the end the answers are given up together, not one after the other.
+    let mut now = 0;
+    for _ in 0..=WRITE_TRIES {
+        api.poll(now);
+        now += LONGEST_WAIT_MS;
+    }
+    assert!(!api.is_unsent());
+    assert_eq!(keys(&api.inner().saved), core);
+}
+
+#[test]
+fn an_lms_that_takes_nothing_is_not_asked_for_every_value() {
+    let mut api = wrap(Lms {
+        down: true,
+        refuses_while_down: Some("101: General Exception"),
+        ..Lms::default()
+    });
+    for key in ["a", "b", "c", "d", "e"] {
+        assert!(api.set_value(key, "1"));
+    }
+    assert!(!api.commit());
+    assert_eq!(api.inner().count("set c"), 1);
+    assert_eq!(api.inner().count("set d"), 0);
+}
+
+#[test]
 fn what_is_kept_has_a_limit() {
     let mut api = down();
     assert!(!api.commit());

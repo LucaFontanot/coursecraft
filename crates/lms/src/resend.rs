@@ -21,6 +21,9 @@ const WRITE_TRIES: u32 = 10;
 /// Failed commits, with a connection, before an ended course calls Finish all the same, and
 /// failed calls of that Finish before it is left to the closing page.
 const FINISH_TRIES: u32 = 3;
+/// Values refused one after the other before the LMS is taken not to answer at all, and the
+/// rest waits for the next try. A closing page has no next try and offers them all.
+const REFUSED_IN_A_ROW: u32 = 3;
 /// The most values kept. A longer list takes no more answers; the few other elements, of
 /// which only the last value is kept, always fit.
 const MAX_KEPT: usize = 2_000;
@@ -246,7 +249,7 @@ impl<A: CmiApi> Resend<A> {
             tries: 0,
         };
         // The parts of an interaction must stay behind its id.
-        if key.contains(".interactions.") {
+        if is_interaction(key) {
             if let Some(old) = self.writes.iter_mut().find(|w| w.key == key) {
                 *old = write;
                 return true;
@@ -283,43 +286,68 @@ impl<A: CmiApi> Resend<A> {
         }
     }
 
-    /// Send every value the LMS does not have, in order. Stops at one it cannot take now,
-    /// because the ones after it may need it. `true` when it has them all.
+    /// Send every value the LMS does not have, in order. One it cannot take now does not hold
+    /// up the others, or a single answer could keep the score and the status from the LMS.
+    /// Only the interactions after it wait, because they are numbered. `true` when the LMS has
+    /// them all.
     fn replay(&mut self) -> bool {
         let mut at = 0;
+        let mut first_error = None;
+        let mut interactions_wait = false;
+        let mut refused_in_a_row = 0;
         while let Some(write) = self.writes.get(at) {
-            if write.sent {
+            let interaction = is_interaction(&write.key);
+            if write.sent || (interaction && interactions_wait) {
                 at += 1;
                 continue;
             }
             let (key, value) = (write.key.clone(), write.value.clone());
-            let refused = match self.send(&key, &value) {
+            match self.send(&key, &value) {
                 Taken::Yes => {
                     if let Some(write) = self.writes.get_mut(at) {
                         write.sent = true;
                     }
+                    refused_in_a_row = 0;
                     at += 1;
-                    continue;
                 }
-                Taken::Refused(error) => error,
+                Taken::Refused(error) => {
+                    self.writes.remove(at);
+                    self.give_up(&key, &error);
+                }
                 Taken::NotNow(error) => {
                     let tries = self.writes.get_mut(at).map_or(0, |write| {
                         write.tries = write.tries.saturating_add(u32::from(self.timed));
                         write.tries
                     });
-                    if tries < WRITE_TRIES {
-                        self.error = Some(error);
-                        return false;
+                    if tries >= WRITE_TRIES {
+                        if interaction {
+                            // The LMS takes other values but no interactions.
+                            self.writes.retain(|w| w.sent || !is_interaction(&w.key));
+                        } else {
+                            self.writes.remove(at);
+                        }
+                        self.give_up(&key, &error);
+                        continue;
                     }
-                    error
+                    interactions_wait |= interaction;
+                    refused_in_a_row += 1;
+                    first_error.get_or_insert(error);
+                    at += 1;
+                    if refused_in_a_row >= REFUSED_IN_A_ROW && !self.closing {
+                        break;
+                    }
                 }
-            };
-            self.writes.remove(at);
-            self.gave_up = true;
-            self.warnings
-                .push(format!("set_value {key} failed: {refused}"));
+            }
         }
-        true
+        let complete = first_error.is_none();
+        self.error = first_error;
+        complete
+    }
+
+    fn give_up(&mut self, key: &str, error: &str) {
+        self.gave_up = true;
+        self.warnings
+            .push(format!("set_value {key} failed: {error}"));
     }
 
     /// What a commit or a finish that answered `ok` came to.
@@ -357,6 +385,10 @@ fn error_code(error: &str) -> Option<u32> {
         .find(|c: char| !c.is_ascii_digit())
         .unwrap_or(error.len());
     error.get(..end)?.parse().ok()
+}
+
+fn is_interaction(key: &str) -> bool {
+    key.contains(".interactions.")
 }
 
 /// Whether an error is about the element or its value, not about the LMS or the connection.
