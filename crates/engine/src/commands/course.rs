@@ -240,6 +240,9 @@ pub(super) fn course_set_player(s: &mut Session, p: &Json) -> Result<Json> {
     if let Some(v) = opt::<coursecraft_course::SeekbarBehaviour>(C, p, "seekbar")? {
         s.course.player.seekbar = v;
     }
+    if let Some(v) = opt::<coursecraft_course::ResumeMode>(C, p, "resume")? {
+        s.course.player.resume = v;
+    }
     match obj(C, p)?.get("caption_style") {
         None => {}
         Some(Json::Null) => {

@@ -3756,3 +3756,84 @@ fn m89_checkpoint_commits_without_finishing_and_finish_still_runs_once() {
         assert_eq!(api.calls.len(), before);
     }
 }
+
+/// Play two slides into an LMS, then set what it reports as the held result.
+fn scorm12_with_progress(status: &str, score: &str) -> FakeApi {
+    let course = hello_course();
+    let mut api = FakeApi::new();
+    let mut bridge = LmsBridge::new();
+    let _ = bridge.start(&mut api, &course);
+    let mut player = Player::new(&course).expect("player");
+    for input in [Input::Start, Input::Next] {
+        let effects = player.handle(&input);
+        let _ = bridge.after_input(&mut api, &course, player.state(), &effects, 10);
+    }
+    assert!(!api.store["cmi.suspend_data"].is_empty());
+    api.store
+        .insert("cmi.core.lesson_status".into(), status.into());
+    api.store.insert("cmi.core.score.raw".into(), score.into());
+    api
+}
+
+fn failed_with(percent: u8) -> [Effect; 1] {
+    [Effect::Score {
+        raw: u32::from(percent),
+        max: 100,
+        percent,
+        status: CompletionStatus::Failed,
+    }]
+}
+
+#[test]
+fn a_course_that_never_resumes_starts_fresh_and_keeps_the_held_result() {
+    let mut course = hello_course();
+    course.player.resume = coursecraft_course::ResumeMode::Never;
+    for held in ["passed", "failed"] {
+        let mut api = scorm12_with_progress(held, "60");
+        let mut bridge = LmsBridge::new();
+        let (plan, warnings) = bridge.start(&mut api, &course);
+        assert!(plan.resume.is_none());
+        assert!(warnings.is_empty(), "{warnings:?}");
+        let state = PlayerState::default();
+        let _ = bridge.after_input(&mut api, &course, &state, &failed_with(20), 10);
+        assert_eq!(api.store["cmi.core.lesson_status"], held);
+        assert_eq!(api.store["cmi.core.score.raw"], "60");
+    }
+    // A better score still counts.
+    let mut api = scorm12_with_progress("failed", "60");
+    let mut bridge = LmsBridge::new();
+    let _ = bridge.start(&mut api, &course);
+    let better = [Effect::Score {
+        raw: 90,
+        max: 100,
+        percent: 90,
+        status: CompletionStatus::Passed,
+    }];
+    let _ = bridge.after_input(&mut api, &course, &PlayerState::default(), &better, 10);
+    assert_eq!(api.store["cmi.core.lesson_status"], "passed");
+    assert_eq!(api.store["cmi.core.score.raw"], "90");
+}
+
+#[test]
+fn asking_hands_the_saved_progress_over_and_starting_over_keeps_the_held_score() {
+    let mut course = hello_course();
+    course.player.resume = coursecraft_course::ResumeMode::Ask;
+    let mut api = scorm12_with_progress("failed", "60");
+    let mut bridge = LmsBridge::new();
+    let (plan, _) = bridge.start(&mut api, &course);
+    assert!(plan.resume.is_some(), "the player asks about this progress");
+    let saved = api.store["cmi.suspend_data"].clone();
+
+    bridge.start_over(&mut api);
+    assert_eq!(
+        api.store["cmi.suspend_data"], saved,
+        "nothing is lost before the fresh player starts"
+    );
+    let mut player = Player::new(&course).expect("player");
+    let effects = player.handle(&Input::Start);
+    let _ = bridge.after_input(&mut api, &course, player.state(), &effects, 10);
+    assert_ne!(api.store["cmi.suspend_data"], saved);
+    let _ = bridge.after_input(&mut api, &course, player.state(), &failed_with(20), 20);
+    assert_eq!(api.store["cmi.core.score.raw"], "60");
+    assert_eq!(api.store["cmi.core.lesson_status"], "failed");
+}

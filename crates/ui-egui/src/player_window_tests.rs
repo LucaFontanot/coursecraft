@@ -661,3 +661,24 @@ fn the_caption_sample_moves_with_its_position() {
     let top = h.find_text("Sample closed caption text").expect("caption");
     assert!(top.y < bottom.y, "{top:?} above {bottom:?}");
 }
+
+#[test]
+fn the_resume_choice_sets_the_mode_and_the_question() {
+    use coursecraft_course::ResumeMode;
+    let mut h = open(PlayerCategory::Features);
+    let current = row(&mut h, "Resume where they left off");
+    h.click_at(current);
+    frames(&mut h, 1);
+    let ask = h
+        .find_text_last("Ask the learner")
+        .expect("Ask the learner");
+    h.click_at(ask);
+    frames(&mut h, 2);
+    assert_eq!(window(&h).course().player.resume, ResumeMode::Ask);
+    row(&mut h, "Question");
+    assert!(
+        h.find_text("Do you want to go on where you left off?")
+            .is_some(),
+        "the default question shows as the hint"
+    );
+}

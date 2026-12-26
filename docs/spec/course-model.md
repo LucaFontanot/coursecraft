@@ -33,6 +33,7 @@ Course
 │                    navigation=free (free|restricted|locked),
 │                    next_requires={"kind":"nothing"} (nothing|timeline_ends|media_ends|variable{name}),
 │                    seekbar=free (free|locked|until_timeline_ends; omitted when free),
+│                    resume=always (always|never|ask; what a returning learner finds; omitted when always),
 │                    swipe_prev, swipe_next (default true; touch swipe to previous/next, omitted when true),
 │                    caption_style? {font?, size_permille=38 (15..=150, thousandths of the displayed slide height),
 │                            text_color="#FFFFFF", background_color="#000000", background_opacity=78 (0..=100),

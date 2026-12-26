@@ -525,6 +525,37 @@ impl Playing {
         }
     }
 
+    /// Wait for the learner to start the course, and ask whether to resume when
+    /// the course says so and there is progress to resume.
+    #[cfg(any(test, target_arch = "wasm32"))]
+    pub(crate) fn show_start_gate(&mut self) {
+        self.frame.awaiting_start = true;
+        self.frame.ask_resume = crate::web_resume::asks_to_resume(&self.player);
+    }
+
+    /// The learner turned the saved progress down on the start gate: start a
+    /// fresh player in its place, on the same reporting session.
+    #[cfg(target_arch = "wasm32")]
+    pub fn start_fresh(&mut self, ctx: Option<&egui::Context>) {
+        let mut player = match crate::lms::fresh_player(self.course) {
+            Ok(player) => player,
+            Err(err) => {
+                // The course played a moment ago; go on with the saved progress.
+                crate::lms::log_warn(&err);
+                self.handle_input(&Input::Start, ctx);
+                return;
+            }
+        };
+        player.set_host_info(self.player.host_info().clone());
+        if let Some(lms) = &self.lms {
+            crate::lms::start_over(lms);
+        }
+        if let Some(web_resume) = &self.web_resume {
+            crate::web_resume::clear(web_resume);
+        }
+        self.finish_restart(player, ctx);
+    }
+
     #[cfg(any(test, target_arch = "wasm32"))]
     pub(crate) fn finish_restart(&mut self, player: Player<'static>, ctx: Option<&egui::Context>) {
         self.player = player;
@@ -1307,7 +1338,7 @@ impl PlayerApp {
         ) {
             Ok(mut playing) => {
                 playing.frame.reduced_motion = prefers_reduced_motion();
-                playing.frame.awaiting_start = true;
+                playing.show_start_gate();
                 // A SCORM package that found no LMS API plays on, but says so.
                 if playing.lms.is_none() {
                     playing.post_tracking_off();
@@ -1327,7 +1358,7 @@ impl PlayerApp {
         match Playing::web(course, self.ctx.clone(), self.log_effects) {
             Ok(mut playing) => {
                 playing.frame.reduced_motion = prefers_reduced_motion();
-                playing.frame.awaiting_start = true;
+                playing.show_start_gate();
                 maybe_start_external_lrs(&mut playing, &self.ctx);
                 self.state = State::Playing(Box::new(playing));
             }
@@ -1503,7 +1534,7 @@ impl PlayerApp {
             self.log_effects,
         );
         playing.frame.reduced_motion = reduced_motion;
-        playing.frame.awaiting_start = true;
+        playing.show_start_gate();
         self.state = State::Playing(Box::new(playing));
     }
 }
@@ -3351,6 +3382,15 @@ impl Playing {
             .is_some_and(crate::a11y::AccessLayer::take_start_request);
         #[cfg(not(target_arch = "wasm32"))]
         let start_from_dom = false;
+        #[cfg(target_arch = "wasm32")]
+        let start_fresh = playing
+            .a11y
+            .as_ref()
+            .is_some_and(crate::a11y::AccessLayer::take_start_fresh_request)
+            || frame_output.start_fresh;
+        // Only the web player has saved progress to turn down.
+        #[cfg(not(target_arch = "wasm32"))]
+        let start_fresh = false;
         let mut post_paint_dispatched = false;
         // The name prompt is modal over the start gate: Enter there saves
         // the name, it never starts the course behind the prompt.
@@ -3361,11 +3401,19 @@ impl Playing {
         if playing.frame.awaiting_start
             && !name_prompt_was_open
             && !name_prompt_open
-            && (frame_output.start || start_from_dom)
+            && (frame_output.start || start_from_dom || start_fresh)
         {
             // Start inside the learner's gesture, so the browser lets the
             // first slide's audio play.
             playing.frame.awaiting_start = false;
+            playing.frame.ask_resume = false;
+            #[cfg(target_arch = "wasm32")]
+            if start_fresh {
+                playing.start_fresh(Some(ui.ctx()));
+            } else {
+                playing.handle_input(&Input::Start, Some(ui.ctx()));
+            }
+            #[cfg(not(target_arch = "wasm32"))]
             playing.handle_input(&Input::Start, Some(ui.ctx()));
             post_paint_dispatched = true;
         }

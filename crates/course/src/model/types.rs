@@ -149,6 +149,8 @@ pub const CHROME_STRINGS: &[(&str, &str)] = &[
     ("printBlocked", "Allow pop-ups to print this page."),
     ("printTitle", "Certificate"),
     ("startOver", "Start over"),
+    ("resumePrompt", "Do you want to go on where you left off?"),
+    ("resumeCourse", "Resume"),
     ("video", "Video"),
     ("audio", "Audio"),
     ("image", "Image"),
@@ -1405,6 +1407,9 @@ pub struct PlayerSettings {
     /// Whether the learner may move the seekbar.
     #[serde(default, skip_serializing_if = "is_default_seekbar")]
     pub seekbar: SeekbarBehaviour,
+    /// What a learner who comes back to the course finds. Omitted when `always`.
+    #[serde(default, skip_serializing_if = "ResumeMode::is_default")]
+    pub resume: ResumeMode,
     /// Swipe right (touch) to go to the previous slide. The course-wide
     /// "Swipe to navigate" switch sets this and `swipe_next` together; a
     /// slide's `swipe_prev` override replaces it on that slide. A swipe still
@@ -1442,6 +1447,7 @@ impl Default for PlayerSettings {
             navigation: NavMode::Free,
             next_requires: NextRequirement::Nothing,
             seekbar: SeekbarBehaviour::Free,
+            resume: ResumeMode::Always,
             swipe_prev: true,
             swipe_next: true,
             caption_style: crate::CaptionStyle::default(),
@@ -1481,6 +1487,27 @@ pub enum SeekbarBehaviour {
     Locked,
     /// Seeking unlocks once the slide's base timeline has reached its end.
     UntilTimelineEnds,
+}
+
+/// Whether a new launch goes on from the learner's saved progress.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ResumeMode {
+    /// Go on where the learner left off.
+    #[default]
+    Always,
+    /// Every launch starts from the beginning.
+    Never,
+    /// Ask on the start screen: resume or start over.
+    Ask,
+}
+
+impl ResumeMode {
+    /// Returns `true` for the default mode (`Always`).
+    #[must_use]
+    pub fn is_default(&self) -> bool {
+        *self == Self::Always
+    }
 }
 
 /// How the slide menu lets the learner move around the course.

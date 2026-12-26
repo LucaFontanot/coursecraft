@@ -23331,3 +23331,20 @@ fn m110_s10_the_built_in_packs_are_listed_without_changing_the_course() {
     }));
     assert_eq!(session.course, before);
 }
+
+#[test]
+fn course_set_player_sets_the_resume_choice_and_undoes() {
+    use coursecraft_course::ResumeMode;
+    let mut s = Session::blank("Title");
+    ok(&mut s, "course.set_player", json!({ "resume": "ask" }));
+    assert_eq!(s.course.player.resume, ResumeMode::Ask);
+    ok(&mut s, "course.set_player", json!({ "resume": "never" }));
+    assert_eq!(s.course.player.resume, ResumeMode::Never);
+    assert!(
+        s.execute("course.set_player", &json!({ "resume": "sometimes" }))
+            .is_err()
+    );
+    assert_eq!(s.course.player.resume, ResumeMode::Never);
+    s.undo().unwrap();
+    assert_eq!(s.course.player.resume, ResumeMode::Ask);
+}

@@ -1151,7 +1151,8 @@ the whole player and navigation model so it can hold what those settings say, an
   "player button pressed" event (M57), so a slide can replace or extend the default action, and
   custom player buttons (a tab or a bar button) can run triggers or open a lightbox slide.
 - **Resume**: always, never or ask the learner, per course; a resume prompt the author can
-  word; resume works the same on Web, SCORM, cmi5 and xAPI.
+  word; resume works the same on Web, SCORM, cmi5 and xAPI. **Built:** `player.resume` (Player ›
+  Features › When a learner comes back).
 - **Browser and size**: scale to fit, keep at size, fill the window, and the backdrop colour or
   picture around the slide; behaviour inside an LMS frame.
 - **Text labels**: every player string editable and translatable (M43's text labels), saved and

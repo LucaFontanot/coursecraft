@@ -2456,6 +2456,13 @@ impl<'c> Player<'c> {
         };
     }
 
+    /// The learner name and date the host supplied, for a host that replaces the
+    /// player and must hand them on.
+    #[must_use]
+    pub fn host_info(&self) -> &HostInfo {
+        &self.st.host
+    }
+
     /// Current fill-in text. Empty when the slide is not a fill-in question.
     #[must_use]
     pub fn text_entry(&self) -> &str {

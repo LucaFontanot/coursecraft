@@ -13797,3 +13797,21 @@ fn a_text_box_fill_saves_only_when_set_and_must_be_a_colour() {
         errors(&bad)
     );
 }
+
+#[test]
+fn the_resume_choice_reads_writes_and_is_left_out_when_always() {
+    let mut course = Course::from_json(HELLO).expect("hello");
+    assert_eq!(course.player.resume, crate::ResumeMode::Always);
+    assert!(!course.to_json().expect("json").contains("\"resume\""));
+    for (mode, word) in [
+        (crate::ResumeMode::Never, "never"),
+        (crate::ResumeMode::Ask, "ask"),
+    ] {
+        course.player.resume = mode;
+        let text = course.to_json().expect("json");
+        assert!(text.contains(&format!("\"resume\": \"{word}\"")), "{text}");
+        let back = Course::from_json(&text).expect("read back");
+        assert_eq!(back.player.resume, mode);
+    }
+    assert!(!course.chrome_string("resumePrompt").is_empty());
+}

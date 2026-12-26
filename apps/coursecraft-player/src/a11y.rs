@@ -79,6 +79,10 @@ pub struct AccessLayer {
     start_button: Option<HtmlElement>,
     /// Set by the Play button's click handler, read by the app each frame.
     start_requested: Rc<Cell<bool>>,
+    /// The gate's Start over button, while the gate asks whether to resume.
+    start_fresh_button: Option<HtmlElement>,
+    /// Set by the Start over button's click handler, read by the app each frame.
+    start_fresh_requested: Rc<Cell<bool>>,
     /// Remember that `take_start_request()` fired this frame so
     /// `sync_start_gate(None)` still knows the gate was closed via the DOM.
     started_from_dom: Cell<bool>,
@@ -222,6 +226,8 @@ impl AccessLayer {
             listeners: Vec::new(),
             start_button: None,
             start_requested: Rc::new(Cell::new(false)),
+            start_fresh_button: None,
+            start_fresh_requested: Rc::new(Cell::new(false)),
             started_from_dom: Cell::new(false),
             focus_heading_after_gate: false,
         };
@@ -256,6 +262,57 @@ impl AccessLayer {
         requested
     }
 
+    /// True once since the learner activated the gate's Start over button
+    /// through the DOM.
+    pub fn take_start_fresh_request(&self) -> bool {
+        let requested = self.start_fresh_requested.replace(false);
+        if requested {
+            self.started_from_dom.set(true);
+        }
+        requested
+    }
+
+    /// Add one of the gate's real buttons to the layer; a click sets `requested`.
+    fn add_gate_button(&mut self, requested: &Rc<Cell<bool>>) -> Option<HtmlElement> {
+        let button = self
+            .document
+            .create_element("button")
+            .ok()
+            .and_then(|element| element.dyn_into::<HtmlElement>().ok())?;
+        let _ = button.set_attribute("type", "button");
+        let requested = Rc::clone(requested);
+        let ctx = self.ctx.clone();
+        let click = Closure::<dyn FnMut(Event)>::new(move |_event: Event| {
+            requested.set(true);
+            ctx.request_repaint();
+        });
+        add(
+            button.unchecked_ref::<web_sys::EventTarget>(),
+            "click",
+            click,
+            &mut self.listeners,
+        );
+        self.root.append_child(&button).ok()?;
+        Some(button)
+    }
+
+    /// Show the gate's Start over button after the Resume button, or remove it.
+    fn sync_start_fresh(&mut self, gate: Option<(egui::Rect, &str)>) {
+        let Some((rect, label)) = gate else {
+            if let Some(button) = self.start_fresh_button.take() {
+                button.remove();
+            }
+            return;
+        };
+        if self.start_fresh_button.is_none() {
+            let requested = Rc::clone(&self.start_fresh_requested);
+            self.start_fresh_button = self.add_gate_button(&requested);
+        }
+        if let Some(button) = &self.start_fresh_button {
+            place_gate_button(button, rect, label);
+        }
+    }
+
     /// Show the start gate's Play button as a real, focused `<button>` over
     /// `rect` while `gate` is set, and hide the slide's items behind it, so a
     /// keyboard or screen-reader learner lands on it first. Remove it after.
@@ -263,10 +320,13 @@ impl AccessLayer {
         let Some((rect, label)) = gate else {
             let started_from_dom = self.started_from_dom.replace(false);
             if let Some(button) = self.start_button.take() {
-                let gate_focused = self
-                    .document
-                    .active_element()
-                    .is_some_and(|el| el.is_same_node(Some(button.as_ref())));
+                let gate_focused = self.document.active_element().is_some_and(|el| {
+                    el.is_same_node(Some(button.as_ref()))
+                        || self
+                            .start_fresh_button
+                            .as_ref()
+                            .is_some_and(|fresh| el.is_same_node(Some(fresh.as_ref())))
+                });
                 if gate_focused || started_from_dom || self.start_requested.get() {
                     self.focus_heading_after_gate = true;
                 }
@@ -276,45 +336,15 @@ impl AccessLayer {
         };
         if self.start_button.is_none() {
             self.started_from_dom.set(false);
-            let Some(button) = self
-                .document
-                .create_element("button")
-                .ok()
-                .and_then(|element| element.dyn_into::<HtmlElement>().ok())
-            else {
+            let requested = Rc::clone(&self.start_requested);
+            let Some(button) = self.add_gate_button(&requested) else {
                 return;
             };
-            let _ = button.set_attribute("type", "button");
-            let requested = Rc::clone(&self.start_requested);
-            let ctx = self.ctx.clone();
-            let click = Closure::<dyn FnMut(Event)>::new(move |_event: Event| {
-                requested.set(true);
-                ctx.request_repaint();
-            });
-            add(
-                button.unchecked_ref::<web_sys::EventTarget>(),
-                "click",
-                click,
-                &mut self.listeners,
-            );
-            if self.root.append_child(&button).is_err() {
-                return;
-            }
             focus_without_scroll(&button);
             self.start_button = Some(button);
         }
         if let Some(button) = &self.start_button {
-            if button.text_content().as_deref() != Some(label) {
-                button.set_text_content(Some(label));
-            }
-            if let Some(style) = element_style(button) {
-                let _ = style.set_property("position", "absolute");
-                let _ = style.set_property("margin", "0");
-                let _ = style.set_property("left", &format!("{}px", rect.min.x));
-                let _ = style.set_property("top", &format!("{}px", rect.min.y));
-                let _ = style.set_property("width", &format!("{}px", rect.width()));
-                let _ = style.set_property("height", &format!("{}px", rect.height()));
-            }
+            place_gate_button(button, rect, label);
         }
     }
 
@@ -336,11 +366,27 @@ impl AccessLayer {
         show_menu: bool,
     ) -> bool {
         self.keep_eframe_text_agent_out();
+        let course = player.course();
+        // The Resume button takes focus first, so its label carries the question.
+        let start_label = if frame.ask_resume {
+            format!(
+                "{} {}",
+                course.chrome_string("resumePrompt"),
+                course.chrome_string("resumeCourse")
+            )
+        } else {
+            course.chrome_string("startCourse").to_owned()
+        };
         let gate = frame
             .start_button_rect()
             .filter(|_| frame.awaiting_start)
-            .map(|rect| (rect, player.course().chrome_string("startCourse")));
+            .map(|rect| (rect, start_label.as_str()));
         self.sync_start_gate(gate);
+        let fresh = frame
+            .start_fresh_button_rect()
+            .filter(|_| frame.awaiting_start && frame.ask_resume)
+            .map(|rect| (rect, course.chrome_string("startOver")));
+        self.sync_start_fresh(fresh);
         if let Some(html) = self.document.document_element() {
             let (lang, dir) = crate::page_language(player.course().language.as_deref());
             let lang = lang.as_str();
@@ -1629,6 +1675,21 @@ fn add(
         .is_ok()
     {
         listeners.push(closure);
+    }
+}
+
+/// Keep a start gate button over the one the canvas draws at `rect`.
+fn place_gate_button(button: &HtmlElement, rect: egui::Rect, label: &str) {
+    if button.text_content().as_deref() != Some(label) {
+        button.set_text_content(Some(label));
+    }
+    if let Some(style) = element_style(button) {
+        let _ = style.set_property("position", "absolute");
+        let _ = style.set_property("margin", "0");
+        let _ = style.set_property("left", &format!("{}px", rect.min.x));
+        let _ = style.set_property("top", &format!("{}px", rect.min.y));
+        let _ = style.set_property("width", &format!("{}px", rect.width()));
+        let _ = style.set_property("height", &format!("{}px", rect.height()));
     }
 }
 

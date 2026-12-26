@@ -522,6 +522,9 @@ pub struct LmsBridge {
     scorm12_rank: u8,
     passed: bool,
     best_passed_score: Option<f64>,
+    /// The score the LMS held when the course was started from the beginning
+    /// although there was saved progress. A lower one is not written over it.
+    held_score: Option<f64>,
     /// Next `cmi.interactions.n` index, or `None` when reporting is unavailable.
     interaction_index: Option<u64>,
     /// Interaction IDs already emitted in this session, to prevent collisions.
@@ -681,7 +684,11 @@ impl LmsBridge {
         }
 
         let suspend_data = api.get_value(self.mapping.suspend_key);
-        if suspend_data.is_empty() {
+        let never = course.player.resume == coursecraft_course::ResumeMode::Never;
+        if never && !suspend_data.is_empty() {
+            self.start_over(api);
+        }
+        if never || suspend_data.is_empty() {
             self.last_suspend = None;
             (
                 StartPlan {
@@ -718,6 +725,23 @@ impl LmsBridge {
                 }
             }
         }
+    }
+
+    /// The course starts from the beginning although the LMS has saved progress:
+    /// the course never resumes, or the learner turned it down (call this before
+    /// the fresh player's first input). The new attempt replaces the progress,
+    /// but the result the LMS holds is not lowered: `start` has read the status,
+    /// and this reads the score.
+    pub fn start_over(&mut self, api: &mut impl CmiApi) {
+        if !self.active || self.finished {
+            return;
+        }
+        self.held_score = api
+            .get_value(self.mapping.score.raw)
+            .trim()
+            .parse::<f64>()
+            .ok()
+            .filter(|percent| percent.is_finite() && (0.0..=100.0).contains(percent));
     }
 
     /// Update LMS state after an input is handled by the player.
@@ -915,7 +939,9 @@ impl LmsBridge {
         {
             return;
         }
-        self.mapping.write_score(api, percent, warnings);
+        if self.held_score.is_none_or(|held| percent_f >= held) {
+            self.mapping.write_score(api, percent, warnings);
+        }
         let allow_status_write = match self.mapping.standard {
             Standard::Scorm12 => {
                 scorm12_rank(map_status(status, self.lms_status), self.lms_status)
