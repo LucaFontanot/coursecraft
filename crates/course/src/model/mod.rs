@@ -1,5 +1,6 @@
 //! Serde types for `course.json`. See `docs/spec/course-model.md`.
 
+mod background;
 #[cfg(test)]
 mod comments_tests;
 #[cfg(test)]
@@ -15,6 +16,7 @@ mod triggers;
 mod types;
 mod web_url;
 
+pub use background::{BackgroundLayer, MAX_BACKGROUND_LAYERS};
 pub use objects::{
     Align, AnimEffect, Animation, Autofit, BULLET_MAX_BYTES, BULLET_SCALE_MAX, BULLET_SCALE_MIN,
     BUTTON_SET_MAX_NAME, Bevel, BevelProfile, BulletIcon, ButtonIcon, ButtonIconPosition,

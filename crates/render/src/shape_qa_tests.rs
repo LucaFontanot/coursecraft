@@ -865,6 +865,7 @@ fn render_sheet_group(spec: &SheetSpec<'_>) {
             duration_ms: 1000,
             background: Some(Color("#FFFFFF".to_owned())),
             background_fill: None,
+            background_layers: Vec::new(),
             objects,
             layers: Vec::new(),
             triggers: Vec::new(),

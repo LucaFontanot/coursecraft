@@ -946,10 +946,10 @@ impl Audit<'_> {
             &[],
         );
         let fallback_bg = || {
-            if self.course.slide_background_fill(slide).is_some() {
-                Background::Unknown
-            } else {
+            if self.course.slide_background_is_plain(slide) {
                 Background::Known(background)
+            } else {
+                Background::Unknown
             }
         };
         if !question.prompt.trim().is_empty() {
@@ -1731,7 +1731,7 @@ pub(crate) fn measure_background(
     {
         return composite_above(color, text, below.get(idx + 1..).unwrap_or(&[]));
     }
-    if course.slide_background_fill(slide).is_some() {
+    if !course.slide_background_is_plain(slide) {
         return Background::Unknown;
     }
     let background = parse_color(course.slide_background(slide))

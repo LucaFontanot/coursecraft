@@ -320,7 +320,7 @@ pub fn clamp_opacity(value: f32) -> f32 {
     }
 }
 
-fn deserialize_opacity<'de, D>(deserializer: D) -> Result<f32, D::Error>
+pub(super) fn deserialize_opacity<'de, D>(deserializer: D) -> Result<f32, D::Error>
 where
     D: serde::Deserializer<'de>,
 {

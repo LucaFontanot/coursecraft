@@ -5834,8 +5834,13 @@ fn compose_inner(
             .any(|layer| requested.iter().any(|id| id == &layer.id) && layer.hide_base_objects),
     };
 
-    // 0. The slide's gradient or picture background, under everything.
+    // 0. The slide's gradient or picture background, then its layers, under everything.
     items.extend(background_item(player.course(), slide));
+    items.extend(background_layer_items(
+        player.course(),
+        slide,
+        slide.master.as_deref(),
+    ));
 
     // 1. Master objects, under everything. They animate on the slide's base
     // timeline, are hidden when they start hidden (`start_state`) or after exit,
@@ -6548,6 +6553,40 @@ fn background_item_with_master(
 ) -> Option<DrawItem> {
     let fill = course.slide_background_fill_with_master(slide, master)?;
     let fill_style = resolve_fill_style(fill)?;
+    full_slide_item(course, egui::Color32::TRANSPARENT, Some(fill_style))
+}
+
+/// The slide's background layers, bottom to top, drawn right after [`background_item`] and
+/// like it: rectangles over the slide that take no press and have no accessibility node. A
+/// layer that cannot draw is left out.
+#[must_use]
+pub fn background_layer_items(
+    course: &Course,
+    slide: &Slide,
+    master: Option<&str>,
+) -> Vec<DrawItem> {
+    course
+        .slide_background_layers_with_master(slide, master)
+        .iter()
+        .filter(|layer| layer.is_visible())
+        .filter_map(|layer| {
+            let (color, fill_style) = match &layer.fill_style {
+                Some(fill) => (egui::Color32::TRANSPARENT, Some(resolve_fill_style(fill)?)),
+                None => (crate::color::parse_color(&layer.color)?, None),
+            };
+            let mut item = full_slide_item(course, color, fill_style)?;
+            item.opacity = layer.opacity.clamp(0.0, 1.0);
+            Some(item)
+        })
+        .collect()
+}
+
+/// A rectangle over the whole slide that takes no press.
+fn full_slide_item(
+    course: &Course,
+    fill: egui::Color32,
+    fill_style: Option<ResolvedFill>,
+) -> Option<DrawItem> {
     let (slide_w, slide_h) = finite_slide(course.slide_size.w as f32, course.slide_size.h as f32);
     let mut items = Vec::with_capacity(1);
     push_item(
@@ -6558,8 +6597,8 @@ fn background_item_with_master(
             fx: Default::default(),
             shape: coursecraft_course::ShapeKind::Rectangle,
             adjust: Vec::new(),
-            fill: egui::Color32::TRANSPARENT,
-            fill_style: Some(fill_style),
+            fill,
+            fill_style,
             outline: None,
             text: None,
             hover_fill: None,
@@ -6678,8 +6717,10 @@ pub fn compose_authoring_layers_with_override(
     // everything. They dim with the base objects when a layer is focused and never
     // take a press.
     if show_base {
-        if let Some(mut item) =
-            background_item_with_master(course, slide, ov.master.unwrap_or(slide.master.as_deref()))
+        let master = ov.master.unwrap_or(slide.master.as_deref());
+        for mut item in background_item_with_master(course, slide, master)
+            .into_iter()
+            .chain(background_layer_items(course, slide, master))
         {
             item.dimmed = dim_base;
             items.push(item);

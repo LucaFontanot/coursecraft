@@ -74,3 +74,43 @@ fn several_shadows_are_set_in_one_step_and_undone_in_one() {
     s.undo().expect("undo");
     assert!(object(&s).shadow.is_none());
 }
+
+#[test]
+fn background_layers_are_set_reordered_and_undone_with_the_background_kept() {
+    let mut s = with_shape();
+    let set = |layers: Json| json!({ "slide": "slide1", "layers": layers });
+    let colours = |s: &Session| -> Vec<String> {
+        s.course
+            .slide("slide1")
+            .expect("slide")
+            .background_layers
+            .iter()
+            .map(|layer| layer.color.0.clone())
+            .collect()
+    };
+    let (red, blue) = (
+        json!({ "color": "#FF0000", "opacity": 0.5 }),
+        json!({ "color": "#0000FF" }),
+    );
+    ok(&mut s, "slide.set_background", set(json!([red, blue])));
+    ok(&mut s, "slide.set_background", set(json!([blue, red])));
+    assert_eq!(colours(&s), ["#0000FF", "#FF0000"]);
+    s.undo().expect("undo");
+    assert_eq!(colours(&s), ["#FF0000", "#0000FF"]);
+
+    // A colour goes under the layers, and leaves them.
+    ok(
+        &mut s,
+        "slide.set_background",
+        json!({ "slide": "slide1", "background": "#00FF00" }),
+    );
+    assert_eq!(colours(&s).len(), 2);
+
+    let too_many = vec![blue; coursecraft_course::MAX_BACKGROUND_LAYERS + 1];
+    assert!(
+        s.execute("slide.set_background", &set(json!(too_many)))
+            .is_err()
+    );
+    ok(&mut s, "slide.set_background", set(Json::Null));
+    assert!(colours(&s).is_empty());
+}

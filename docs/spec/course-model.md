@@ -54,7 +54,7 @@ Course
 ├─ build_id?        identity of the build being played (omitted when unset; authoring files do not carry it).
 │                   The player sets it from a hash of the package's course.json text; a value in the file pins it.
 ├─ scenes[] {id, title, start_slide?}
-   └─ slides[] {id, uid?, title, title_from_slide?, duration_ms=5000, background?, background_fill?, transition?, notes?, master?, hidden_placeholders?, hide_master_graphics?, preserve? (masters only), cursor?, revisit=auto, draw?, player?}
+   └─ slides[] {id, uid?, title, title_from_slide?, duration_ms=5000, background?, background_fill?, background_layers[]?, transition?, notes?, master?, hidden_placeholders?, hide_master_graphics?, preserve? (masters only), cursor?, revisit=auto, draw?, player?}
       ├─ objects[]      base layer, bottom → top (timing, states, entrance?, exit?, motion_paths[])
       ├─ groups[]?      {id, name?, interactive?, initial_state?="normal", focus_order?, description?} (omitted when empty)
       ├─ layers[] {id, name, duration_ms, hide_other_layers=true,   (back → front)
@@ -804,9 +804,18 @@ New question feedback layers copy the layout of their kind (fresh object and gro
   fill, so the colour chosen for one slide always shows.
 - A picture fill is a media reference (`MediaRole::PictureFill`, owner
   `MediaOwner::SlideBackground`), so save, copy between courses and publish keep the file.
-- `slide.set_background` takes `{slide, background?: color|null, fill_style?: FillStyle|null}`,
-  at least one of the two. Setting `background` without `fill_style` clears the fill; setting
-  only `fill_style` keeps the colour.
+- `background_layers` stacks up to 6 (`MAX_BACKGROUND_LAYERS`) further rectangles over the
+  background, bottom to top and under every object: `{color, fill_style?, opacity=1}`. A layer
+  draws its `fill_style` in place of its `color`. The list is omitted when empty; entries past the
+  limit are dropped on load. A layer's picture is a media reference like the fill's.
+- `Course::slide_background_layers(slide)` is the list a slide draws: its own; else, when the
+  slide has neither a `background` nor a `background_fill`, its master's. A slide's own layers
+  draw over whatever background it has, its master's included. Contrast checks treat a
+  background with a layer that shows as unknown, like one with a fill.
+- `slide.set_background` takes `{slide, background?: color|null, fill_style?: FillStyle|null,
+  layers?: [BackgroundLayer]|null}`, at least one of the three. Setting `background` without
+  `fill_style` clears the fill; setting only `fill_style` keeps the colour. `layers` replaces the
+  whole list, so a new order is the same list in that order; the other two leave it alone.
 
 ### Mouse cursor
 

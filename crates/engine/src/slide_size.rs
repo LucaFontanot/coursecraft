@@ -526,6 +526,9 @@ fn scale_object(o: &mut Object, m: Map) {
 
 fn scale_slide(slide: &mut Slide, m: Map) {
     scale_fill_style(slide.background_fill.as_mut(), m);
+    for layer in &mut slide.background_layers {
+        scale_fill_style(layer.fill_style.as_mut(), m);
+    }
     for object in &mut slide.objects {
         scale_object(object, m);
     }

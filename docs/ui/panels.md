@@ -102,6 +102,9 @@ Player on this slide, Draw, Question (its kind and **Edit question**, which open
 the one place a question is edited in), Notes (only while the Notes panel is closed, as today) and
 Accessibility (focus order, contrast check). Slide Properties' extras are More…: General › More…
 holds Use the title on the slide (for a slide whose title box or question can name it),
+Background also lists the slide's background layers, topmost first: Add Layer (up to 6), and for
+each layer Move up, Move down, Remove, Fill type (Solid, Linear gradient, Radial gradient, Picture)
+with its rows, and Opacity (`properties/background_layers.rs`). Use theme removes them.
 Background › More… holds Hide background graphics. Player on this slide has no More…: Swipe
 Previous and Swipe Next are common rows there. Slides › Slide ↘ opens General; Design › Background ↘ and Slide Master ›
 Background ↘ open Background. The Slide tab's own ↘ to the Slide Properties panel is gone.

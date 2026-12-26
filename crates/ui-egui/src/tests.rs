@@ -2942,6 +2942,7 @@ fn describe_covers_all_action_and_event_variants() {
         duration_ms: 5000,
         background: None,
         background_fill: None,
+        background_layers: Vec::new(),
         transition: None,
         master: None,
         objects: vec![

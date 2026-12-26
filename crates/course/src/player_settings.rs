@@ -361,6 +361,7 @@ mod tests {
             duration_ms: 5000,
             background: None,
             background_fill: None,
+            background_layers: Vec::new(),
             objects: Vec::new(),
             layers: Vec::new(),
             groups: Vec::new(),

@@ -2,6 +2,7 @@
 //! tabs (Object, Animations, Slide), each a stack of collapsible sections.
 
 mod a11y;
+mod background_layers;
 mod colour_picker;
 mod inputs;
 pub(crate) mod layer;
@@ -538,6 +539,7 @@ pub struct PropertiesState {
     pub slide_title: String,
     pub slide_duration_ms: u32,
     pub slide_background: String,
+    pub slide_background_layers: Vec<coursecraft_course::BackgroundLayer>,
     pub slide_notes: String,
     pub slide_revisit: RevisitMode,
     /// Draw count field rect for headless tests.
@@ -812,6 +814,7 @@ impl Default for PropertiesState {
             slide_title: String::new(),
             slide_duration_ms: 5000,
             slide_background: "#FFFFFF".into(),
+            slide_background_layers: Vec::new(),
             slide_notes: String::new(),
             slide_revisit: RevisitMode::Auto,
             draw_count_rect: None,
@@ -1020,6 +1023,7 @@ impl PropertiesState {
         self.slide_title = slide.title.clone();
         self.slide_duration_ms = slide.duration_ms;
         self.slide_background = course.slide_background(slide).0.clone();
+        self.slide_background_layers = slide.background_layers.clone();
         self.slide_notes = slide.notes.clone();
         self.slide_revisit = slide.revisit;
 

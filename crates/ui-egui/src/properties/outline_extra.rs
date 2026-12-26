@@ -134,7 +134,7 @@ fn gradient_of(kind: usize, before: Option<FillStyle>, solid: &str) -> Option<Fi
 
 /// One dragged number, shown as `value * shown_per_unit`.
 #[allow(clippy::too_many_arguments)]
-fn drag_row(
+pub(super) fn drag_row(
     ui: &mut Ui,
     label: &str,
     value: &mut f32,

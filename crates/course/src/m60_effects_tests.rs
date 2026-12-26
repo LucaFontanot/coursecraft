@@ -123,3 +123,89 @@ fn an_outline_takes_no_picture() {
         errors(&course)
     );
 }
+
+/// A course whose slide holds `slide` and whose master holds `master`.
+fn with_backgrounds(slide: Value, master: Value) -> Course {
+    let mut own = json!({ "id": "slide1", "title": "Slide", "master": "m", "duration_ms": 3000 });
+    let mut below = json!({ "id": "m", "title": "Master", "duration_ms": 3000 });
+    for (target, extra) in [(&mut own, slide), (&mut below, master)] {
+        if let Some(map) = extra.as_object() {
+            for (key, value) in map {
+                target[key] = value.clone();
+            }
+        }
+    }
+    let text = json!({
+        "schema_version": 1, "id": "c-m60", "title": "M60",
+        "slide_size": { "w": 1280, "h": 720 },
+        "masters": [below],
+        "scenes": [{ "id": "s1", "title": "Scene", "slides": [own] }]
+    });
+    Course::from_json(&text.to_string()).expect("loads")
+}
+
+fn layer_colours(course: &Course) -> Vec<String> {
+    course
+        .slide_background_layers(&course.scenes[0].slides[0])
+        .iter()
+        .map(|layer| layer.color.0.clone())
+        .collect()
+}
+
+#[test]
+fn background_layers_keep_their_order_and_a_plain_slide_saves_without_them() {
+    let plain = course_with(json!({}));
+    let saved = plain.to_json().expect("saves");
+    assert!(!saved.contains("background_layers"));
+
+    let many: Vec<Value> = (0..20)
+        .map(|i| json!({ "color": format!("#0000{i:02}"), "opacity": 7.5 }))
+        .collect();
+    let course = with_backgrounds(json!({ "background_layers": many }), json!({}));
+    let layers = &course.scenes[0].slides[0].background_layers;
+    assert_eq!(
+        layers.len(),
+        crate::MAX_BACKGROUND_LAYERS,
+        "the rest are dropped"
+    );
+    assert_eq!(layers[1].color.0, "#000001");
+    assert!((layers[0].opacity - 1.0).abs() < f32::EPSILON, "clamped");
+    assert!(errors(&course).is_empty(), "{:?}", errors(&course));
+    let again = Course::from_json(&course.to_json().expect("saves")).expect("reloads");
+    assert_eq!(again, course);
+}
+
+#[test]
+fn a_slide_draws_its_masters_layers_until_it_has_a_background_of_its_own() {
+    let master = json!({ "background_layers": [{ "color": "#AA0000" }] });
+    assert_eq!(
+        layer_colours(&with_backgrounds(json!({}), master.clone())),
+        ["#AA0000"]
+    );
+    let coloured = with_backgrounds(json!({ "background": "#FFFFFF" }), master.clone());
+    assert!(layer_colours(&coloured).is_empty());
+    assert!(coloured.slide_background_is_plain(&coloured.scenes[0].slides[0]));
+    let own = with_backgrounds(
+        json!({ "background": "#FFFFFF", "background_layers": [{ "color": "#00BB00" }] }),
+        master,
+    );
+    assert_eq!(layer_colours(&own), ["#00BB00"]);
+    assert!(!own.slide_background_is_plain(&own.scenes[0].slides[0]));
+}
+
+#[test]
+fn a_layer_picture_is_a_media_reference_and_a_bad_layer_is_reported() {
+    let course = with_backgrounds(
+        json!({ "background_layers": [
+            { "color": "#FFFFFF", "fill_style": { "type": "picture", "src": "sky.png" } },
+            { "color": "nope" }
+        ] }),
+        json!({}),
+    );
+    let mut seen = Vec::new();
+    crate::visit_slide_media(&course.scenes[0].slides[0], &mut |r| {
+        seen.push(r.src.to_owned())
+    });
+    assert_eq!(seen, ["sky.png"]);
+    assert!(errors(&course).iter().any(|m| m.contains("nope")));
+}

@@ -13841,6 +13841,7 @@ fn gb_03_course() -> Course {
         duration_ms: 5000,
         background: None,
         background_fill: None,
+        background_layers: Vec::new(),
         objects: vec![
             make_obj(
                 "m-bg",
@@ -14316,6 +14317,7 @@ fn gb_04_interactive_group_keyboard_objects_and_focus() {
         duration_ms: 5000,
         background: None,
         background_fill: None,
+        background_layers: Vec::new(),
         objects: vec![
             btn_before,
             member_btn,
@@ -14712,6 +14714,7 @@ fn gb_05_suspend_data_interactive_groups_and_golden_compat() {
         duration_ms: 5000,
         background: None,
         background_fill: None,
+        background_layers: Vec::new(),
         objects: vec![
             make_obj("a1", Some("g-sel"), vec![st("selected"), st("custom_gold")]),
             make_obj("a2", Some("g-sel"), vec![st("hover")]),

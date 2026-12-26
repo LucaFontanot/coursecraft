@@ -45,7 +45,9 @@ Question-bank slides take a master like scene slides, and a drawn bank slide dra
 **Draw order.** The renderer draws a slide bottom to top: the background colour; the
 `background_fill` (`Course::slide_background_fill`: the slide's own, else its master's when the
 slide sets no colour of its own) as one rectangle over the whole slide that takes no press, joins
-no focus order and has no accessibility node; the master's objects (unless the slide hides its
+no focus order and has no accessibility node; the background layers
+(`Course::slide_background_layers`), bottom to top, each such a rectangle with its own opacity,
+in every performance mode; the master's objects (unless the slide hides its
 master's graphics, above); the base objects; question
 chrome; then the visible layers. The same items draw in the player, the editor canvas, thumbnails,
 a lightboxed slide and both sides of a slide transition. After resolution masters are drawing only: `coursecraft-logic` never reaches one, jump targets naming a master are invalid, and a saved suspend state never resumes on one.

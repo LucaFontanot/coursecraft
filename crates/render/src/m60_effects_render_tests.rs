@@ -184,3 +184,25 @@ fn a_gradient_outline_runs_across_the_frame() {
         assert!(px(&img, 200, y)[1] < 10, "the plain colour is not drawn");
     }
 }
+
+#[test]
+fn background_layers_draw_in_order_under_the_objects() {
+    let mut c = course(yellow("rectangle"), json!({}));
+    let layer = |color: &str, opacity: f32| coursecraft_course::BackgroundLayer {
+        color: coursecraft_course::Color(color.into()),
+        fill_style: None,
+        opacity,
+    };
+    c.scenes[0].slides[0].background_layers = vec![
+        layer("#FF0000", 1.0),
+        layer("#0000FF", 1.0),
+        layer("#00FF00", 0.0),
+    ];
+    let img = render(&c);
+    assert_eq!(px(&img, 600, 400), [0, 0, 255], "the top layer that shows");
+    assert_eq!(px(&img, 200, 150), [255, 255, 0], "objects stay above");
+
+    c.scenes[0].slides[0].background_layers[1].opacity = 0.5;
+    let [r, g, b] = px(&render(&c), 600, 400);
+    assert!(r > 90 && b > 90 && g < 20, "both show: {r} {g} {b}");
+}

@@ -381,6 +381,7 @@ fn slide_add_with_master(s: &mut Session, p: &Json, master: Option<&str>) -> Res
         duration_ms: 5000,
         background: None,
         background_fill: None,
+        background_layers: Vec::new(),
         objects: Vec::new(),
         layers: Vec::new(),
         groups: Vec::new(),
@@ -799,8 +800,27 @@ pub(super) fn slide_set_background(s: &mut Session, p: &Json) -> Result<Json> {
                 .map_err(|e| bad(C, format!("`fill_style`: {e}")))?,
         ),
     };
-    if bg.is_none() && fill.is_none() {
-        return Err(bad(C, "give `background`, `fill_style` or both"));
+    let layers: Option<Vec<coursecraft_course::BackgroundLayer>> = match map.get("layers") {
+        None => None,
+        Some(Json::Null) => Some(Vec::new()),
+        Some(Json::Array(list)) if list.len() > coursecraft_course::MAX_BACKGROUND_LAYERS => {
+            return Err(bad(
+                C,
+                format!(
+                    "a slide can have at most {} background layers",
+                    coursecraft_course::MAX_BACKGROUND_LAYERS
+                ),
+            ));
+        }
+        Some(value) => Some(
+            serde_json::from_value(value.clone()).map_err(|e| bad(C, format!("`layers`: {e}")))?,
+        ),
+    };
+    if bg.is_none() && fill.is_none() && layers.is_none() {
+        return Err(bad(
+            C,
+            "give at least one of `background`, `fill_style` and `layers`",
+        ));
     }
     let sl = slide_mut(s, &sid)?;
     if let Some(bg) = bg {
@@ -813,6 +833,9 @@ pub(super) fn slide_set_background(s: &mut Session, p: &Json) -> Result<Json> {
     }
     if let Some(fill) = fill {
         sl.background_fill = fill;
+    }
+    if let Some(layers) = layers {
+        sl.background_layers = layers;
     }
     keep_valid(s, was_valid)?;
     Ok(Json::Null)
@@ -961,6 +984,7 @@ pub(crate) fn blank_master(id: String, title: String, parent: Option<String>) ->
         duration_ms: 5000,
         background: None,
         background_fill: None,
+        background_layers: Vec::new(),
         objects: Vec::new(),
         layers: Vec::new(),
         groups: Vec::new(),
@@ -3125,6 +3149,7 @@ pub(super) fn slide_reset_to_master(s: &mut Session, p: &Json) -> Result<Json> {
     let slide = slide_mut(s, &sid)?;
     slide.background = None;
     slide.background_fill = None;
+    slide.background_layers.clear();
     // Reset means "back to the layout": master graphics show again.
     // (`keep_valid` re-runs the master media cue check for this slide, so
     // unhiding past a cue limit is refused like any other invalid edit.)
@@ -3448,6 +3473,7 @@ pub(super) fn draw_insert(s: &mut Session, p: &Json) -> Result<Json> {
         duration_ms: 5000,
         background: None,
         background_fill: None,
+        background_layers: Vec::new(),
         objects: Vec::new(),
         layers: Vec::new(),
         groups: Vec::new(),
@@ -4066,6 +4092,7 @@ fn outline_slide(
         duration_ms: 5000,
         background: None,
         background_fill: None,
+        background_layers: Vec::new(),
         objects: Vec::new(),
         layers: Vec::new(),
         groups: Vec::new(),
@@ -5234,6 +5261,7 @@ fn build_results_slide(id: &str, theme: &Theme, size: Size) -> Slide {
         duration_ms: 5000,
         background: None,
         background_fill: None,
+        background_layers: Vec::new(),
         objects: Vec::new(),
         layers: Vec::new(),
         groups: Vec::new(),
@@ -5494,6 +5522,7 @@ fn build_certificate_slide(id: &str, theme: &Theme, size: Size) -> Slide {
         duration_ms: 5000,
         background: Some(theme.background.clone()),
         background_fill: None,
+        background_layers: Vec::new(),
         objects: Vec::new(),
         layers: Vec::new(),
         groups: Vec::new(),
