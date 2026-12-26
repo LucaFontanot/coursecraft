@@ -1,6 +1,8 @@
 //! Slide view widget and pointer input handling.
 
-use coursecraft_course::{Color, Orientation, Question, QuestionKind, Transition, Value};
+use std::sync::Arc;
+
+use coursecraft_course::{Color, Orientation, Question, QuestionKind, Size, Transition, Value};
 use coursecraft_logic::{Input, Player};
 use egui::{Color32, CornerRadius, Event, PointerButton, Pos2, Rect, Stroke, StrokeKind, Ui};
 
@@ -397,7 +399,7 @@ pub struct PointerState {
     /// objects, start a drag, or pick up a word bank word.
     pub pointer_blocked: bool,
     /// The column a phone shows the slide in. Positions here are places in it.
-    pub(crate) phone: Option<PhoneStage>,
+    pub(crate) phone: Option<Arc<PhoneStage>>,
 }
 
 impl PointerState {
@@ -451,6 +453,20 @@ impl PointerState {
         self.right_pressed = None;
         self.hovered = None;
         self.double_click.reset();
+    }
+
+    /// End what the pointer is doing on the slide, because the slide moves under it. What the
+    /// learner chose with a click that is over, such as a picked word, stays.
+    fn end_gesture(&mut self, out: &mut Vec<Input>) {
+        self.cancel_drag(out);
+        if let Some(Hit::Object(object)) = self.hovered.take()
+            && self.keyboard_hover.as_deref() != Some(object.as_str())
+        {
+            out.push(Input::HoverEnd { object });
+        }
+        let pick = self.word_bank_pick;
+        self.cancel_pointer_gesture();
+        self.word_bank_pick = pick;
     }
 
     /// Whether the primary press that ends now was a long press on a touch
@@ -1963,9 +1979,9 @@ pub struct SlideView {
     pointer_blocked: bool,
     /// The slide as a column on a phone.
     phone: PhoneColumn,
-    /// Where the base slide stood when the lightbox opened over its column, and the rect of
-    /// the view then.
-    lightbox_base_transform: Option<(SlideTransform, Rect)>,
+    /// Where the base slide stands under a lightbox that opened over its column, the rect of
+    /// the view for that, and the window the column was laid out in.
+    lightbox_base_transform: Option<(SlideTransform, Rect, Size)>,
 }
 
 impl SlideView {
@@ -1977,7 +1993,12 @@ impl SlideView {
     /// The column of the most recent frame, when the slide showed as one.
     #[must_use]
     pub fn phone_stage(&self) -> Option<&PhoneStage> {
-        self.phone.stage()
+        self.phone.stage().map(Arc::as_ref)
+    }
+
+    /// The same, to keep.
+    pub(crate) fn shared_phone_stage(&self) -> Option<Arc<PhoneStage>> {
+        self.phone.stage().cloned()
     }
 
     /// Scroll the column so that `rect`, a place of the most recent frame in slide units,
@@ -2232,19 +2253,18 @@ impl SlideView {
                 self.lightbox_base_items = self.last_items.clone();
                 self.lightbox_base_transform = self
                     .last_transform
-                    .filter(|_| self.phone.stage().is_some())
-                    .map(|transform| (transform, rect));
+                    .zip(self.phone.stage())
+                    .map(|(transform, stage)| (transform, rect, stage.size()));
                 self.lightbox_base_bg = self.last_bg.clone();
                 self.lightbox_base_slide_id = self.current_slide_id.clone();
                 self.lightbox_opened_at = Some(now);
             }
-            if self
-                .lightbox_base_transform
-                .is_some_and(|(_, was)| was != rect)
+            if let Some((_, was, size)) = self.lightbox_base_transform
+                && was != rect
+                && let Some(fitted) = SlideTransform::fit(rect, size)
             {
-                // The phone was turned: the column under the box fits it no longer.
-                self.lightbox_base_items.clear();
-                self.lightbox_base_transform = None;
+                // The phone was turned: the column stays as it stood, all of it in view.
+                self.lightbox_base_transform = Some((fitted, rect, size));
             }
         } else if self.lightbox_opened_at.take().is_some() {
             self.lightbox_base_items.clear();
@@ -2313,9 +2333,10 @@ impl SlideView {
                     .is_some_and(|(object, _)| object.drag.is_some())
             },
         );
+        let mut prune_inputs = Vec::new();
         if scrolling {
             // The finger scrolls: what it first touched is not pressed.
-            self.pointer.cancel_pointer_gesture();
+            self.pointer.end_gesture(&mut prune_inputs);
             self.pointer.pressed_on_slide = false;
             events.retain(|event| !is_press_event(event));
             self.pointer.touch_active = ui.input(|i| i.any_touches());
@@ -2333,10 +2354,12 @@ impl SlideView {
         if (was_column || stage.is_some()) && self.last_transform != Some(t) {
             // The slide before was drawn for another window or layout.
             self.active_transition = None;
+            // What is being dragged was picked up in that layout.
+            self.pointer.end_gesture(&mut prune_inputs);
         }
         self.last_transform = Some(t);
         // What the slide is laid out in: itself, or the window of a column.
-        let stage_size = stage.as_ref().map_or(slide_size, PhoneStage::size);
+        let stage_size = stage.as_ref().map_or(slide_size, |stage| stage.size());
 
         // A lightbox maps slide coordinates into the box instead of the whole
         // slide rect. The base underneath takes no hits.
@@ -2383,9 +2406,8 @@ impl SlideView {
                 }
             }
         }
-        settle_items(ui.ctx(), player, stage.as_ref(), &mut items);
+        settle_items(ui.ctx(), player, stage.as_deref(), &mut items);
 
-        let mut prune_inputs = Vec::new();
         self.pointer
             .prune_uncomposed_with_inputs(&items, &mut prune_inputs);
 
@@ -2570,7 +2592,7 @@ impl SlideView {
                     }
                 }
             }
-            settle_items(ui.ctx(), player, stage.as_ref(), &mut items);
+            settle_items(ui.ctx(), player, stage.as_deref(), &mut items);
         }
         if zoom.is_none() && video_window.is_none() {
             self.pointer
@@ -2809,9 +2831,13 @@ impl SlideView {
         } else if let Some(box_rect) = box_transform.as_ref().map(SlideTransform::slide_rect) {
             // Base slide, frozen, then the dim backdrop and the boxed slide. A column under
             // the box keeps the window it was laid out in.
-            let base_t = self.lightbox_base_transform.map_or(t, |(base, _)| base);
-            let base_painter =
-                painter.with_clip_rect(base_t.slide_rect().union(painter.clip_rect()));
+            let (base_t, base_painter) = match self.lightbox_base_transform {
+                Some((base, ..)) => {
+                    let clip = base.slide_rect().union(painter.clip_rect());
+                    (base, painter.with_clip_rect(clip))
+                }
+                None => (t, painter.clone()),
+            };
             paint::paint_background(
                 &base_painter,
                 &base_t,

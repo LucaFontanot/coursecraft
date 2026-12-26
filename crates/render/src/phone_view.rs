@@ -2,16 +2,24 @@
 //! in [`crate::phone`]. Nothing of this is saved: it is about how the learner looks at the
 //! slide, not about the course.
 
-use coursecraft_course::{PhoneMetrics, Size};
+use std::sync::Arc;
+
+use coursecraft_course::{Layer, PhoneMetrics, Size};
 use coursecraft_logic::Player;
 use egui::{Event, Key, Modifiers, Pos2, Rect, TouchPhase, Ui, vec2};
 
 use crate::compose::{DrawItem, Hit, Visual, item_hit_test};
 use crate::layout::SlideTransform;
 use crate::phone::{PhoneScroll, PhoneStage};
+use crate::phone_order::Plans;
 
 /// How far a finger moves before the gesture is a scroll or a swipe and no longer a press.
 const TOUCH_SLOP: f32 = 8.0;
+/// A movement that goes up or down by less than this share of its way sideways is level, as
+/// for the swipe to another slide.
+const LEVEL: f32 = 0.5;
+/// How much farther a level movement goes before it is surely a swipe.
+const SURELY_LEVEL: f32 = 6.0;
 /// A step of an arrow key, in points.
 const ARROW_STEP: f32 = 40.0;
 /// How much of the window Page Up and Page Down move.
@@ -43,7 +51,8 @@ struct Finger {
 #[derive(Debug, Clone, Default, PartialEq)]
 pub(crate) struct PhoneColumn {
     window: Option<PhoneWindow>,
-    stage: Option<PhoneStage>,
+    stage: Option<Arc<PhoneStage>>,
+    plans: Plans,
     scroll: PhoneScroll,
     /// The slide entry this belongs to. Every entry starts at the top.
     entry: Option<u64>,
@@ -51,6 +60,8 @@ pub(crate) struct PhoneColumn {
     /// The answers given and the layers open in the last frame.
     attempts: u32,
     layers: Vec<String>,
+    /// Where the slide's own column stood when a layer took its place.
+    under: Option<f32>,
 }
 
 impl PhoneColumn {
@@ -58,7 +69,7 @@ impl PhoneColumn {
         self.window = window;
     }
 
-    pub(crate) const fn stage(&self) -> Option<&PhoneStage> {
+    pub(crate) const fn stage(&self) -> Option<&Arc<PhoneStage>> {
         self.stage.as_ref()
     }
 
@@ -176,10 +187,33 @@ impl PhoneColumn {
             self.entry = entry;
             self.scroll = PhoneScroll::default();
             self.finger = None;
+            self.under = None;
         }
-        let place = |scroll| PhoneStage::lay_out(ctx, player, size, metrics, scroll);
+        let open: Vec<&Layer> = slide
+            .layers
+            .iter()
+            .filter(|layer| player.state().visible_layers.contains(&layer.id))
+            .collect();
+        // A layer that takes the place of the slide starts at its top, and the slide comes back
+        // as it was left.
+        if open.iter().any(|layer| layer.hide_base_objects) {
+            let before = self.scroll.column;
+            if open
+                .iter()
+                .any(|layer| layer.hide_base_objects && !self.layers.contains(&layer.id))
+            {
+                self.scroll.column = 0.0;
+            }
+            if self.under.is_none() {
+                self.under = Some(before);
+            }
+        } else if let Some(before) = self.under.take() {
+            self.scroll.column = before;
+        }
+        let plans = &mut self.plans;
+        let mut place = |scroll| PhoneStage::lay_out(ctx, player, plans, size, metrics, scroll);
         let mut stage = place(self.scroll)?;
-        if stage.sheet() != self.stage.as_ref().and_then(PhoneStage::sheet)
+        if stage.sheet() != self.stage.as_deref().and_then(PhoneStage::sheet)
             && self.scroll.sheet > 0.0
         {
             // Another sheet starts at its top.
@@ -188,14 +222,14 @@ impl PhoneColumn {
                 ..self.scroll
             })?;
         }
-        // The answer's feedback comes to the learner. No other layer scrolls the column.
-        if !entered && attempts > self.attempts {
-            let objects = slide
-                .layers
+        // The answer's feedback comes to the learner, and so does a layer that blocks the
+        // slide. No other layer scrolls the column.
+        if !entered {
+            let answered = attempts > self.attempts;
+            let objects = open
                 .iter()
                 .filter(|layer| {
-                    player.state().visible_layers.contains(&layer.id)
-                        && !self.layers.contains(&layer.id)
+                    !self.layers.contains(&layer.id) && (answered || layer.prevents_base_clicks())
                 })
                 .flat_map(|layer| layer.objects.iter())
                 .map(|object| object.id.as_str());
@@ -206,7 +240,7 @@ impl PhoneColumn {
         self.attempts = attempts;
         self.layers.clone_from(&player.state().visible_layers);
         self.scroll = stage.scroll();
-        self.stage = Some(stage);
+        self.stage = Some(Arc::new(stage));
         Some(SlideTransform::from_parts(scale, rect, shown))
     }
 }
@@ -236,12 +270,13 @@ fn follow(
             };
             let moved = pos - held.start;
             if !held.scrolling && moved.length() > slop {
-                if moved.y.abs() <= moved.x.abs() {
-                    // Level: a swipe to the next or the previous slide.
+                if moved.y.abs() > moved.x.abs() * LEVEL {
+                    held.scrolling = true;
+                } else if moved.length() > slop * SURELY_LEVEL {
+                    // A swipe to the next or the previous slide.
                     *finger = None;
                     return 0.0;
                 }
-                held.scrolling = true;
             }
             if !held.scrolling {
                 return 0.0;

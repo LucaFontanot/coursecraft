@@ -11,16 +11,17 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use coursecraft_course::{
-    Autofit, Color, PhoneBlock, PhoneBlockKind, PhoneLayout, PhoneMetrics, PhonePlaced, Size,
-    TextStyle, Theme, VAlign, is_phone_window, phone_fallback, phone_plan, place_blocks,
+    Autofit, Color, PhoneBlock, PhoneBlockKind, PhoneMetrics, PhonePlaced, Size, TextStyle, Theme,
+    VAlign, place_blocks,
 };
 use coursecraft_logic::{Input, Player};
 use egui::{Context, Pos2, Rect, Vec2, pos2, vec2};
 
 use crate::compose::{
     AnimLook, DrawItem, GroupAnim, Hit, ItemOwner, Visual, WHOLE_SOURCE, resting_item,
-    resting_question_items, sequence_button_rects, takes_room,
+    resting_question_items, sequence_button_rects,
 };
+use crate::phone_order::Plans;
 use crate::text_layout::text_box_layout;
 
 /// The size of answers and of a prompt without a size of their own.
@@ -33,17 +34,6 @@ const ROW_PAD: f32 = 8.0;
 /// The lines of a word bank, as they are composed for the slide.
 const WORD_LINE: f32 = 48.0;
 const WORD_SPACE: f32 = 8.0;
-
-/// Whether the slide the player is on becomes a column in a window of `window` points.
-#[must_use]
-pub fn shows_column(player: &Player<'_>, window: Vec2) -> bool {
-    is_phone_window(window.x, window.y)
-        && !player.lightbox_open()
-        && player.effective_player().phone_layout == PhoneLayout::Column
-        && player
-            .current_slide()
-            .is_some_and(|slide| phone_fallback(player.course(), slide).is_none())
-}
 
 /// How far the column and the topmost sheet are scrolled, in slide units.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
@@ -123,12 +113,17 @@ pub struct PhoneStage {
     limit: PhoneScroll,
     /// The layer whose sheet is on top.
     sheet: Option<String>,
+    /// Whether the column keeps still because of a sheet.
+    modal: bool,
     places: HashMap<String, Place>,
     question: Option<(Rect, Vec<Row>)>,
     background: HashSet<String>,
+    /// Those of the background that the learner can use.
+    usable: HashSet<String>,
     master_background: HashSet<String>,
     /// Master objects drawn behind blocks.
     grounds: Vec<(String, Rect)>,
+    plans: Plans,
 }
 
 fn to_egui(r: coursecraft_course::Rect) -> Rect {
@@ -138,23 +133,17 @@ fn to_egui(r: coursecraft_course::Rect) -> Rect {
 impl PhoneStage {
     /// Lay out the slide the player is on in a window of `size` slide units.
     #[must_use]
-    pub fn lay_out(
+    pub(crate) fn lay_out(
         ctx: &Context,
         player: &Player<'_>,
+        plans: &mut Plans,
         size: Size,
         metrics: PhoneMetrics,
         scroll: PhoneScroll,
     ) -> Option<Self> {
         let slide = player.current_slide()?;
-        let layers: Vec<&str> = player
-            .state()
-            .visible_layers
-            .iter()
-            .map(String::as_str)
-            .collect();
-        let plan = phone_plan(player.course(), slide, &layers, &|object| {
-            takes_room(player, object)
-        });
+        let planned = plans.get(player)?;
+        let plan = &planned.plan;
         let theme = &player.course().theme;
         let mut rows: Vec<Row> = Vec::new();
         let mut measure = |block: &PhoneBlock, width: f32| match block.kind {
@@ -186,11 +175,14 @@ impl PhoneStage {
             scroll: PhoneScroll::default(),
             limit: PhoneScroll::default(),
             sheet: plan.sheets.last().map(|sheet| sheet.layer.clone()),
+            modal: plan.sheets.iter().any(|sheet| sheet.modal),
             places: HashMap::new(),
             question: None,
             background: plan.background.iter().cloned().collect(),
+            usable: plan.usable.iter().cloned().collect(),
             master_background: plan.master_background.iter().cloned().collect(),
             grounds: Vec::new(),
+            plans: plans.clone(),
         };
         let at = |y: f32| (metrics.margin, y, metrics.column());
         let limit = |end: f32| (end + metrics.margin - window.y).max(0.0);
@@ -241,7 +233,15 @@ impl PhoneStage {
     /// The same window and scrolling with what the slide shows now.
     #[must_use]
     pub fn again(&self, ctx: &Context, player: &Player<'_>) -> Option<Self> {
-        Self::lay_out(ctx, player, self.size, self.metrics, self.scroll)
+        let mut plans = self.plans.clone();
+        Self::lay_out(
+            ctx,
+            player,
+            &mut plans,
+            self.size,
+            self.metrics,
+            self.scroll,
+        )
     }
 
     fn put(&mut self, placed: &PhonePlaced<'_>, down: f32, sheet: bool) {
@@ -290,14 +290,16 @@ impl PhoneStage {
         self.scroll
     }
 
-    /// The scrolling after moving on by `by` slide units: the sheet when one is open, else the
-    /// column.
+    /// The scrolling after moving on by `by` slide units: the sheet as long as it can, else the
+    /// column, unless the sheet keeps it still.
     #[must_use]
     pub fn scrolled(&self, by: f32) -> PhoneScroll {
         let mut scroll = self.scroll;
         if self.sheet.is_some() {
             scroll.sheet = clamped(scroll.sheet + by, self.limit.sheet);
-        } else {
+        }
+        let sheet_moved = (scroll.sheet - self.scroll.sheet).abs() > 0.0;
+        if !self.modal && !sheet_moved {
             scroll.column = clamped(scroll.column + by, self.limit.column);
         }
         scroll
@@ -308,7 +310,7 @@ impl PhoneStage {
     #[must_use]
     pub fn showing(&self, rect: Rect, object: Option<&str>) -> PhoneScroll {
         let mut scroll = self.scroll;
-        if !rect.is_finite() {
+        if !rect.is_finite() || object.is_some_and(|id| self.background.contains(id)) {
             return scroll;
         }
         let pad = self.metrics.gap;
@@ -379,6 +381,18 @@ impl PhoneStage {
         self.places.get(object).map(|place| place.to)
     }
 
+    /// Where the master's object stands whose node in the access tree has `key`.
+    pub(crate) fn master_rect(&self, key: &str) -> Option<Rect> {
+        let is = |id: &str| key.strip_suffix(id).is_some_and(|rest| rest.ends_with(':'));
+        if self.master_background.iter().any(|id| is(id)) {
+            return Some(crate::phone_view::window_rect(self.size));
+        }
+        self.grounds
+            .iter()
+            .find(|(id, _)| is(id))
+            .map(|(_, band)| *band)
+    }
+
     /// Put the positions of `input`, which the pointer took from the column, back on the slide.
     pub fn to_slide(&self, player: &Player<'_>, input: &mut Input) {
         let image = hotspot_image(player);
@@ -420,7 +434,14 @@ impl PhoneStage {
                 }
                 ItemOwner::Object(id) if self.background.contains(id) => {
                     if !item.is_state_extra {
+                        // One that can be used is used anywhere beside the blocks.
+                        let hit = if self.usable.contains(id) {
+                            item.hit.clone()
+                        } else {
+                            Hit::None
+                        };
                         cover(&mut item, window);
+                        item.hit = hit;
                         over.push(item);
                     }
                 }

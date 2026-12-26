@@ -37,6 +37,7 @@ pub mod offscreen;
 pub mod paint;
 pub mod path_geometry;
 pub mod phone;
+mod phone_order;
 mod phone_view;
 pub mod picture_adjust;
 pub mod player_frame;

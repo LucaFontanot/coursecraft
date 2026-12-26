@@ -499,7 +499,9 @@ pub fn build_access_tree(
     let mut tree = build_tree_on_slide(player, frame, items, show_nav, show_menu);
     if let Some(column) = frame.focus().column()
         && let Some(slide) = player.current_slide()
+        && let Some(planned) = frame.focus().planned(player)
     {
+        planned.order.arrange_nodes(player, &mut tree.nodes);
         place_in_column(column, slide, items, &mut tree.nodes);
     }
     tree
@@ -539,7 +541,7 @@ fn place_in_column(
         if node.key.starts_with("dialog:layer:") {
             node.rect = crate::phone_view::window_rect(column.size());
         } else if node.key.starts_with("master:") {
-            node.rect = Rect::NOTHING;
+            node.rect = column.master_rect(&node.key).unwrap_or(Rect::NOTHING);
         } else if let Some(id) = objects.get(&node.key) {
             let drawn = items.iter().find(|item| {
                 !item.is_state_extra

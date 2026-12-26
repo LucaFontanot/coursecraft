@@ -8,6 +8,8 @@ use egui::{
 use serde_json::{Value, json};
 
 use crate::compose::{DrawItem, Hit, ItemOwner, Visual, compose};
+use crate::focus::FocusTarget;
+use crate::phone_order::ColumnChoice;
 use crate::player_frame::{PlayerFrame, tests::with_releases};
 use crate::view::SlideView;
 
@@ -268,7 +270,7 @@ fn a_finger_scrolls_without_pressing_and_a_level_one_does_not_scroll() {
     let mut slide = long_slide();
     slide["triggers"] = json!([{
         "when": { "event": "click", "object": "p1" },
-        "action": { "action": "next_slide" }
+        "action": { "action": "jump_to_slide", "target": "next" }
     }]);
     let course = course(slide);
     let mut player = started(&course);
@@ -297,8 +299,8 @@ fn a_finger_scrolls_without_pressing_and_a_level_one_does_not_scroll() {
 fn the_focus_brings_what_it_moves_to_into_view() {
     let mut slide = long_slide();
     slide["triggers"] = json!([
-        { "when": { "event": "click", "object": "p0" }, "action": { "action": "next_slide" } },
-        { "when": { "event": "click", "object": "last" }, "action": { "action": "next_slide" } }
+        { "when": { "event": "click", "object": "p0" }, "action": { "action": "jump_to_slide", "target": "next" } },
+        { "when": { "event": "click", "object": "last" }, "action": { "action": "jump_to_slide", "target": "next" } }
     ]);
     let course = course(slide);
     let mut player = started(&course);
@@ -439,4 +441,376 @@ fn an_object_hidden_on_a_phone_is_not_drawn_and_a_reviewer_sees_the_whole_slide(
     phone.frame.whole_slides = true;
     phone.run(&mut player, vec![]);
     assert!(phone.view.last_items().iter().any(|i| i.owner == left));
+}
+
+fn on_click(object: &str, action: Value) -> Value {
+    json!({ "when": { "event": "click", "object": object }, "action": action })
+}
+
+fn full_rectangle(id: &str) -> Value {
+    object(
+        id,
+        json!({ "type": "shape", "shape": "rectangle", "fill": "#224466" }),
+        [0.0, 0.0, 1280.0, 720.0],
+    )
+}
+
+fn clicked(inputs: &[Input]) -> Vec<&str> {
+    inputs
+        .iter()
+        .filter_map(|input| match input {
+            Input::Click { object } => Some(object.as_str()),
+            _ => None,
+        })
+        .collect()
+}
+
+/// The slide's own targets, without the player's buttons.
+fn focus_order(phone: &Phone) -> Vec<String> {
+    phone
+        .frame
+        .focus()
+        .list()
+        .iter()
+        .filter_map(|target| match target {
+            FocusTarget::Object(id) => Some(id.clone()),
+            _ => None,
+        })
+        .collect()
+}
+
+fn tree(phone: &Phone, player: &Player<'_>) -> crate::access::AccessTree {
+    crate::access::build_access_tree(player, &phone.frame, phone.view.last_items(), true, true)
+}
+
+#[test]
+fn a_full_background_with_a_trigger_is_clicked_beside_the_blocks_but_not_through_them() {
+    let mut slide = json!({ "objects": [
+        full_rectangle("back"),
+        push_button("go", [100.0, 100.0, 300.0, 60.0]),
+        words("note", [100.0, 300.0, 600.0, 60.0]),
+    ]});
+    let on = json!({ "action": "jump_to_slide", "target": "next" });
+    slide["triggers"] = json!([on_click("back", on.clone()), on_click("go", on)]);
+    let course = course(slide);
+    let mut player = started(&course);
+    let mut phone = Phone::new();
+    phone.run(&mut player, vec![]);
+    let window = phone.view.last_transform().unwrap().slide_rect();
+    let back = phone.at("back");
+    assert!((back.max - window.max).length() < 3.0, "{back} {window}");
+    let beside = pos2(window.center().x, window.bottom() - 20.0);
+    assert!(beside.y > phone.at("note").bottom());
+    let inputs = phone.click(&mut player, beside);
+    assert_eq!(clicked(&inputs), ["back"]);
+    let go = phone.at("go").center();
+    let inputs = phone.click(&mut player, go);
+    assert_eq!(clicked(&inputs), ["go"]);
+}
+
+#[test]
+fn a_dialog_whose_full_rectangle_closes_it_can_be_left() {
+    let mut slide = two_texts();
+    slide["layers"] = json!([{
+        "id": "more", "name": "More", "presentation": "dialog",
+        "objects": [full_rectangle("shade"), words("told", [400.0, 200.0, 400.0, 100.0])],
+        "triggers": [on_click("shade", json!({ "action": "hide_layer", "layer": "more" }))]
+    }]);
+    slide["triggers"] = json!([on_click(
+        "left",
+        json!({ "action": "show_layer", "layer": "more" })
+    )]);
+    let course = course(slide);
+    let mut player = started(&course);
+    let mut phone = Phone::new();
+    phone.run(&mut player, vec![]);
+    let left = phone.at("left").center();
+    phone.click(&mut player, left);
+    phone.run(&mut player, vec![]);
+    assert_eq!(player.state().visible_layers, ["more"]);
+    let window = phone.view.last_transform().unwrap().slide_rect();
+    phone.click(&mut player, pos2(window.center().x, window.bottom() - 10.0));
+    assert!(player.state().visible_layers.is_empty());
+}
+
+/// [`long_slide`] with a card over it, `height` tall, opened by the first shape.
+fn with_card(height: f32, texts: u8) -> Course {
+    let mut slide = long_slide();
+    let shape = json!({ "type": "shape", "shape": "rectangle", "fill": "#ffffff" });
+    let mut objects = vec![object("card", shape, [100.0, 50.0, 1000.0, height])];
+    for i in 0..texts {
+        let y = 60.0 + f32::from(i) * (height / f32::from(texts) - 1.0);
+        objects.push(words(&format!("t{i}"), [120.0, y, 500.0, 30.0]));
+    }
+    slide["layers"] = json!([{ "id": "info", "name": "Info", "objects": objects }]);
+    slide["triggers"] = json!([on_click(
+        "p0",
+        json!({ "action": "show_layer", "layer": "info" })
+    )]);
+    course(slide)
+}
+
+#[test]
+fn a_sheet_that_blocks_nothing_stays_while_the_column_scrolls() {
+    let course = with_card(300.0, 2);
+    let mut player = started(&course);
+    let mut phone = Phone::new();
+    phone.run(&mut player, vec![]);
+    let first = phone.at("p0").center();
+    phone.click(&mut player, first);
+    phone.run(&mut player, vec![]);
+    assert_eq!(phone.view.phone_stage().unwrap().sheet(), Some("info"));
+    let (card, last) = (phone.at("card"), phone.at("last"));
+    phone.run(&mut player, vec![key(Key::End)]);
+    phone.run(&mut player, vec![]);
+    assert!((phone.at("card").top() - card.top()).abs() < 0.5);
+    assert!(phone.at("last").top() < last.top() - 50.0);
+}
+
+#[test]
+fn a_sheet_taller_than_the_window_scrolls_before_the_column() {
+    let course = with_card(600.0, 16);
+    let mut player = started(&course);
+    let mut phone = Phone::new();
+    phone.run(&mut player, vec![]);
+    let first = phone.at("p0").center();
+    phone.click(&mut player, first);
+    phone.run(&mut player, vec![]);
+    let (card, under) = (phone.at("card"), phone.at("p0"));
+    phone.run(&mut player, vec![key(Key::End)]);
+    phone.run(&mut player, vec![]);
+    assert!(phone.at("card").top() < card.top() - 20.0);
+    assert!((phone.at("p0").top() - under.top()).abs() < 0.5);
+    phone.run(&mut player, vec![key(Key::End)]);
+    phone.run(&mut player, vec![]);
+    assert!(phone.at("p0").top() < under.top() - 20.0);
+}
+
+#[test]
+fn a_layer_that_blocks_the_slide_comes_into_view_with_the_focus() {
+    let mut slide = long_slide();
+    slide["layers"] = json!([{
+        "id": "ask", "name": "Ask", "prevent_base_clicks": true,
+        "objects": [push_button("ok", [900.0, 665.0, 200.0, 50.0])],
+        "triggers": [on_click("ok", json!({ "action": "hide_layer", "layer": "ask" }))]
+    }]);
+    slide["triggers"] = json!([on_click(
+        "p0",
+        json!({ "action": "show_layer", "layer": "ask" })
+    )]);
+    let course = course(slide);
+    let mut player = started(&course);
+    let mut phone = Phone::new();
+    phone.run(&mut player, vec![]);
+    let first = phone.at("p0").center();
+    phone.click(&mut player, first);
+    phone.run(&mut player, vec![]);
+    let window = phone.view.last_transform().unwrap().slide_rect();
+    assert_eq!(phone.view.phone_stage().unwrap().sheet(), None);
+    assert!(window.contains_rect(phone.at("ok")), "{}", phone.at("ok"));
+    let ok = FocusTarget::Object("ok".to_owned());
+    assert_eq!(phone.frame.focus().focused(), Some(&ok));
+}
+
+#[test]
+fn the_focus_and_a_screen_reader_follow_the_column_and_leave_out_what_it_does() {
+    let mut slide = json!({ "objects": [
+        push_button("low", [100.0, 500.0, 300.0, 60.0]),
+        push_button("high", [100.0, 100.0, 300.0, 60.0]),
+        push_button("gone", [100.0, 200.0, 300.0, 60.0]),
+        push_button("moved", [100.0, 300.0, 300.0, 60.0]),
+    ]});
+    slide["objects"][2]["phone"] = json!({ "hide": true });
+    slide["objects"][3]["phone"] = json!({ "order": 1 });
+    let on = json!({ "action": "jump_to_slide", "target": "next" });
+    let triggers: Vec<Value> = ["low", "high", "gone", "moved"]
+        .into_iter()
+        .map(|id| on_click(id, on.clone()))
+        .collect();
+    slide["triggers"] = json!(triggers);
+    let course = course(slide);
+    let mut player = started(&course);
+    let mut phone = Phone::new();
+    phone.run(&mut player, vec![]);
+    phone.run(&mut player, vec![]);
+    let order = ["moved", "high", "low"];
+    assert_eq!(focus_order(&phone), order);
+    let read: Vec<String> = tree(&phone, &player)
+        .nodes
+        .into_iter()
+        .filter_map(|node| match node.target {
+            Some(FocusTarget::Object(id)) => Some(id),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(read, order);
+    let tops: Vec<f32> = order.iter().map(|id| phone.at(id).top()).collect();
+    assert!(tops.is_sorted(), "{tops:?}");
+
+    // On the whole slide everything is there, in its own order.
+    phone.size = vec2(PHONE.y, PHONE.x);
+    phone.run(&mut player, vec![]);
+    phone.run(&mut player, vec![]);
+    assert_eq!(focus_order(&phone), ["low", "high", "gone", "moved"]);
+}
+
+#[test]
+fn a_screen_reader_does_not_read_a_text_hidden_on_a_phone() {
+    let mut slide = two_texts();
+    slide["objects"][0]["phone"] = json!({ "hide": true });
+    let course = course(slide);
+    let mut player = started(&course);
+    let mut phone = Phone::new();
+    phone.run(&mut player, vec![]);
+    let nodes = tree(&phone, &player).nodes;
+    assert!(nodes.iter().any(|node| node.key == "object:s:right"));
+    assert!(nodes.iter().all(|node| node.key != "object:s:left"));
+}
+
+#[test]
+fn scrolling_keeps_the_word_picked_for_a_blank() {
+    let mut slide = long_slide();
+    slide["question"] = json!({
+        "kind": "word_bank", "prompt": "Fill in", "choices": [],
+        "word_bank_text": "The cat {sat} here.", "word_bank_distractors": ["ran"]
+    });
+    let course = course(slide);
+    let mut player = started(&course);
+    let mut phone = Phone::new();
+    phone.run(&mut player, vec![]);
+    let find = |phone: &Phone, blank: bool| {
+        phone
+            .view
+            .last_items()
+            .iter()
+            .find(|item| match item.visual {
+                Visual::WordBankBlank { .. } => blank,
+                Visual::WordBankWord { .. } => !blank,
+                _ => false,
+            })
+            .unwrap()
+            .rect
+    };
+    let word = find(&phone, false);
+    phone.view.reveal_in_column(word, None);
+    phone.run(&mut player, vec![]);
+    let word = phone.screen(find(&phone, false)).center();
+    phone.click(&mut player, word);
+
+    // A finger in the margin, where nothing is pressed.
+    let start = pos2(4.0, 300.0);
+    let up = start - vec2(0.0, 30.0);
+    let top = phone.at("p0").top();
+    phone.run(&mut player, finger(TouchPhase::Start, start));
+    phone.run(&mut player, finger(TouchPhase::Move, up));
+    phone.run(&mut player, finger(TouchPhase::End, up));
+    assert!((phone.at("p0").top() - top).abs() > 10.0, "it scrolled");
+
+    let blank = find(&phone, true);
+    phone.view.reveal_in_column(blank, None);
+    phone.run(&mut player, vec![]);
+    let blank = phone.screen(find(&phone, true)).center();
+    phone.click(&mut player, blank);
+    assert!(player.word_bank_fills().iter().any(Option::is_some));
+}
+
+#[test]
+fn a_finger_that_starts_level_still_scrolls_when_it_goes_on_upright() {
+    let course = course(long_slide());
+    let mut player = started(&course);
+    let mut phone = Phone::new();
+    phone.run(&mut player, vec![]);
+    let start = phone.at("p1").center();
+    let top = phone.at("p0").top();
+    phone.run(&mut player, finger(TouchPhase::Start, start));
+    phone.run(
+        &mut player,
+        finger(TouchPhase::Move, start + vec2(12.0, 2.0)),
+    );
+    let up = start + vec2(14.0, -40.0);
+    phone.run(&mut player, finger(TouchPhase::Move, up));
+    phone.run(&mut player, finger(TouchPhase::End, up));
+    assert!((phone.at("p0").top() - (top - 40.0)).abs() < 1.0);
+}
+
+#[test]
+fn a_dragged_item_is_dropped_where_its_target_is_on_the_slide() {
+    let shape = json!({ "type": "shape", "shape": "ellipse", "fill": "#336699" });
+    let course = course(json!({
+        "objects": [
+            words("note", [100.0, 20.0, 600.0, 50.0]),
+            object("item", shape.clone(), [100.0, 300.0, 200.0, 100.0]),
+            object("target", shape, [600.0, 300.0, 200.0, 100.0]),
+        ],
+        "question": {
+            "kind": "drag_drop", "prompt": "", "choices": [],
+            "drag_items": [{ "item": "item", "target": "target" }], "drop_targets": ["target"]
+        }
+    }));
+    let mut player = started(&course);
+    let mut phone = Phone::new();
+    phone.run(&mut player, vec![]);
+    assert!(phone.view.phone_stage().is_some());
+    let (from, to) = (phone.at("item").center(), phone.at("target").center());
+    let press = vec![Event::PointerMoved(from), button(from, true)];
+    phone.run(&mut player, press);
+    phone.run(&mut player, vec![Event::PointerMoved(from.lerp(to, 0.5))]);
+    phone.run(&mut player, vec![Event::PointerMoved(to)]);
+    let inputs = phone.run(&mut player, vec![button(to, false)]);
+    let dropped = inputs.iter().find_map(|input| match input {
+        Input::DragDropped { target, x, y, .. } => Some((target.clone(), *x, *y)),
+        _ => None,
+    });
+    let (target, x, y) = dropped.expect("a drop");
+    assert_eq!(target.as_deref(), Some("target"));
+    assert!(
+        (x - 600.0).abs() < 5.0 && (y - 300.0).abs() < 5.0,
+        "{x} {y}"
+    );
+}
+
+#[test]
+fn the_layout_stays_while_the_learner_types() {
+    let course = course(two_texts());
+    let player = started(&course);
+    let mut choice = ColumnChoice::default();
+    let short = vec2(PHONE.x, 300.0);
+    assert!(choice.decide(&player, PHONE, false));
+    assert!(choice.decide(&player, short, true), "the keyboard is open");
+    assert!(!choice.decide(&player, short, false));
+    assert!(!choice.decide(&player, PHONE, true));
+
+    let plain = course_with(json!({}), two_texts());
+    let player = started(&plain);
+    assert!(!ColumnChoice::default().decide(&player, PHONE, true));
+}
+
+#[test]
+fn a_layer_in_place_of_the_slide_starts_at_its_top_and_the_slide_comes_back_as_it_was() {
+    let mut slide = long_slide();
+    let mut own = long_slide()["objects"].take();
+    for object in own.as_array_mut().unwrap() {
+        let id = format!("q-{}", object["id"].as_str().unwrap());
+        object["id"] = json!(id);
+    }
+    slide["layers"] = json!([{
+        "id": "page", "name": "Page", "hide_base_objects": true, "objects": own,
+        "triggers": [on_click("q-p0", json!({ "action": "hide_layer", "layer": "page" }))]
+    }]);
+    let show = json!({ "action": "show_layer", "layer": "page" });
+    slide["triggers"] = json!([on_click("last", show)]);
+    let course = course(slide);
+    let mut player = started(&course);
+    let mut phone = Phone::new();
+    phone.run(&mut player, vec![]);
+    let top = phone.at("p0").top();
+    phone.run(&mut player, vec![key(Key::End)]);
+    let last = phone.at("last");
+    phone.click(&mut player, last.center());
+    phone.run(&mut player, vec![]);
+    let first = phone.at("q-p0");
+    assert!((first.top() - top).abs() < 0.5);
+    phone.click(&mut player, first.center());
+    phone.run(&mut player, vec![]);
+    assert!((phone.at("last").top() - last.top()).abs() < 0.5);
 }
