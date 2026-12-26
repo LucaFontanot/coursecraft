@@ -35,7 +35,13 @@
 //!     slides-viewed option reported, bit 1 the variable option, bit 2 the `all` rule,
 //!     bit 3 a quiz result waits). With bit 3: `raw`, `max` and `percent` (varints) and
 //!     the status byte (0 passed, 1 failed, 2 completed). Data without this section
-//!     has its reports worked out from the rest of the progress on resume.
+//!     has its reports worked out from the rest of the progress on resume. Bit 4 of the
+//!     flags is set when this part is there only for one after it, because the course has
+//!     handled no input.
+//! 14. `visited_objects`: a varint count, 0 when nothing is saved and section 15 follows.
+//! 15. `language`, only when the learner picked another than the main language: varint
+//!     length and the language tag. The sections 11 to 14 are then always there. A tag the
+//!     course does not offer is dropped.
 //!
 //! # Reading
 //!
@@ -68,6 +74,8 @@ const SLIDES_REPORTED: u8 = 1;
 const VARIABLE_REPORTED: u8 = 1 << 1;
 const ALL_REPORTED: u8 = 1 << 2;
 const QUIZ_WAITS: u8 = 1 << 3;
+/// The section is there only for the one after it.
+const NOT_SETTLED: u8 = 1 << 4;
 
 /// What importing progress saved by another build kept and dropped.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -410,7 +418,9 @@ pub(super) fn encode(course: &Course, st: &PlayerState) -> String {
         })
         .collect();
     // A session that has not started has nothing to say about its reports.
-    let reports = st.tracking_reports.settled;
+    let settled = st.tracking_reports.settled;
+    let language = saved_language(course, st);
+    let reports = settled || language.is_some();
     let more = reports || !videos.is_empty();
     if more || !st.quiz_clocks.is_empty() {
         encode_varint(st.quiz_clocks.len() as u64, &mut buf);
@@ -434,8 +444,44 @@ pub(super) fn encode(course: &Course, st: &PlayerState) -> String {
     if reports {
         push_reports(&mut buf, st);
     }
+    push_language(language, &mut buf);
 
     format!("{SUSPEND_PREFIX}{}", encode_base64url(&buf))
+}
+
+/// The language to save: one the course offers besides its main one.
+fn saved_language<'a>(course: &'a Course, st: &PlayerState) -> Option<&'a str> {
+    let tag = st.language.as_deref()?;
+    course
+        .course_language(tag)
+        .map(|language| language.tag.as_str())
+        .filter(|tag| tag.len() <= coursecraft_course::MAX_LANGUAGE_TAG_BYTES)
+}
+
+/// The last section, left out for the main language.
+fn push_language(language: Option<&str>, buf: &mut Vec<u8>) {
+    if let Some(tag) = language {
+        // Section 14, with nothing in it.
+        encode_varint(0, buf);
+        encode_varint(tag.len() as u64, buf);
+        buf.extend_from_slice(tag.as_bytes());
+    }
+}
+
+/// Reads what [`push_language`] wrote. Called only when bytes remain.
+fn read_language(c: &mut Cursor<'_>) -> Result<String, SuspendError> {
+    if c.read_varint()? != 0 {
+        return Err(SuspendError::CorruptData);
+    }
+    let len = c.read_bounded_count()?;
+    if len == 0 || len > coursecraft_course::MAX_LANGUAGE_TAG_BYTES {
+        return Err(SuspendError::CorruptData);
+    }
+    std::str::from_utf8(c.read_exact(len)?)
+        .ok()
+        .filter(|tag| coursecraft_course::is_language_tag_valid(tag))
+        .map(str::to_owned)
+        .ok_or(SuspendError::CorruptData)
 }
 
 /// What the completion options reported, and the quiz result that waits.
@@ -454,6 +500,7 @@ fn push_reports(buf: &mut Vec<u8>, st: &PlayerState) {
         (reports.variable, VARIABLE_REPORTED),
         (reports.all, ALL_REPORTED),
         (held.is_some(), QUIZ_WAITS),
+        (!reports.settled, NOT_SETTLED),
     ] {
         if set {
             flags |= bit;
@@ -486,6 +533,7 @@ struct Saved {
     videos: Vec<(usize, Vec<u16>)>,
     /// Whether the slides-viewed option reported, and the other reports.
     reports: Option<(bool, TrackingReports)>,
+    language: Option<String>,
 }
 
 impl Cursor<'_> {
@@ -661,6 +709,11 @@ fn read_saved(raw: &[u8]) -> Result<Saved, SuspendError> {
     } else {
         Some(read_reports(&mut c)?)
     };
+    let language = if c.is_empty() {
+        None
+    } else {
+        Some(read_language(&mut c)?)
+    };
     if !c.is_empty() {
         return Err(SuspendError::TrailingBytes);
     }
@@ -677,12 +730,14 @@ fn read_saved(raw: &[u8]) -> Result<Saved, SuspendError> {
         quiz_clocks,
         videos,
         reports,
+        language,
     })
 }
 
 fn read_reports(c: &mut Cursor<'_>) -> Result<(bool, TrackingReports), SuspendError> {
     let flags = c.read_byte()?;
-    if flags & !(SLIDES_REPORTED | VARIABLE_REPORTED | ALL_REPORTED | QUIZ_WAITS) != 0 {
+    let known = SLIDES_REPORTED | VARIABLE_REPORTED | ALL_REPORTED | QUIZ_WAITS | NOT_SETTLED;
+    if flags & !known != 0 {
         return Err(SuspendError::CorruptData);
     }
     let quiz = if flags & QUIZ_WAITS == 0 {
@@ -711,7 +766,7 @@ fn read_reports(c: &mut Cursor<'_>) -> Result<(bool, TrackingReports), SuspendEr
         variable: flags & VARIABLE_REPORTED != 0,
         all: flags & ALL_REPORTED != 0,
         quiz,
-        settled: true,
+        settled: flags & NOT_SETTLED == 0,
     };
     Ok((flags & SLIDES_REPORTED != 0, reports))
 }
@@ -833,6 +888,12 @@ pub(super) fn decode(
             }
         }
     }
+
+    st.language = saved
+        .language
+        .as_deref()
+        .and_then(|tag| course.course_language(tag))
+        .map(|language| language.tag.clone());
 
     super::normalize_button_sets(&slides, &mut st);
 

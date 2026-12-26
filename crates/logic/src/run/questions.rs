@@ -533,11 +533,13 @@ impl<'c> Player<'c> {
         }
         // Capture the submitted answer before any shuffle or reset. The effect
         // stream is unchanged; hosts read it from the player state.
+        let reported = self.reported_question(&slide.id, question);
+        let entry = self.reported_entry(question, reported);
         self.st.last_response = Some(learner_response(
-            question,
+            reported,
             correct,
             &self.st.selected,
-            &self.st.text_entry,
+            &entry,
             &self.st.sequence,
             &self.st.matches,
             &self.st.word_bank,
@@ -1154,7 +1156,7 @@ enum GradeCheck {
     Graded(bool),
 }
 
-fn answers_equal(entry: &str, accepted: &str, case_sensitive: bool) -> bool {
+pub(super) fn answers_equal(entry: &str, accepted: &str, case_sensitive: bool) -> bool {
     if case_sensitive {
         entry == accepted
     } else {

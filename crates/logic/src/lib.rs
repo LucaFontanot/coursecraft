@@ -1625,6 +1625,9 @@ pub struct PlayerState {
     /// styling. Never written to suspend data; cleared by a course restart.
     #[serde(skip)]
     pub visited_links: std::collections::HashSet<Link>,
+    /// The language shown, when it is not the main one. In suspend data.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub language: Option<String>,
     /// Whether automatic `slides_viewed` tracking has already reported completion.
     /// In suspend data; worked out again for data that does not hold it.
     #[serde(default, skip_serializing)]
@@ -1729,6 +1732,9 @@ pub(crate) struct HoverRestore {
 /// A running course.
 pub struct Player<'c> {
     course: &'c Course,
+    /// The course in its main language: `course` unless the learner picked
+    /// another one.
+    report: &'c Course,
     slides: Vec<&'c Slide>,
     /// Which draw slide drew each drawn question, for `st.draw_seed`.
     drawn: draw::Drawn,
@@ -1919,6 +1925,7 @@ impl<'c> Player<'c> {
         };
         let mut p = Self {
             course,
+            report: course,
             slides,
             drawn: draw::drawn_by(course, seed),
             st,
@@ -1956,6 +1963,7 @@ impl<'c> Player<'c> {
         };
         let mut p = Self {
             course,
+            report: course,
             slides,
             drawn: draw::drawn_by(course, 0),
             st,
@@ -2124,6 +2132,7 @@ impl<'c> Player<'c> {
         let entered = state.started;
         let mut p = Self {
             course,
+            report: course,
             slides,
             drawn,
             st: state,
@@ -4408,6 +4417,8 @@ mod completion_rule_tests;
 mod f23_media_timeline_tests;
 #[cfg(test)]
 mod hunt0191_d_tests;
+#[cfg(test)]
+mod language_tests;
 #[cfg(test)]
 mod m100_52_visited_link_tests;
 #[cfg(test)]

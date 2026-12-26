@@ -1,6 +1,7 @@
 //! Event processing. See `docs/spec/triggers.md` for the rules implemented here.
 
 mod intersections_drag;
+mod language;
 mod layers_states;
 mod navigation;
 mod questions;
@@ -1722,7 +1723,7 @@ impl<'c> Player<'c> {
                     let sym = cmp_op_symbol(*op);
                     let rhs = self.format_value_source(value);
                     let actual = self
-                        .value(variable)
+                        .condition_value(variable)
                         .map_or_else(|| "unset".to_string(), |v| crate::format_display_value(&v));
                     format!("not ({variable} {sym} {rhs}) ({variable} is {actual})")
                 }
@@ -1744,7 +1745,7 @@ impl<'c> Player<'c> {
                 let sym = cmp_op_symbol(*op);
                 let rhs = self.format_value_source(value);
                 let actual = self
-                    .value(variable)
+                    .condition_value(variable)
                     .map_or_else(|| "unset".to_string(), |v| crate::format_display_value(&v));
                 format!("{variable} {sym} {rhs} ({variable} is {actual})")
             }
@@ -1762,7 +1763,7 @@ impl<'c> Player<'c> {
     fn format_value_source(&self, value: &ValueSource) -> String {
         match value {
             ValueSource::Constant(v) => crate::format_display_value(v),
-            ValueSource::Variable { variable } => self.value(variable).map_or_else(
+            ValueSource::Variable { variable } => self.condition_value(variable).map_or_else(
                 || format!("{variable} (unset)"),
                 |v| format!("{variable} ({})", crate::format_display_value(&v)),
             ),
@@ -1783,12 +1784,12 @@ impl<'c> Player<'c> {
                 op,
                 value,
             } => {
-                let Some(cur) = self.value(variable) else {
+                let Some(cur) = self.condition_value(variable) else {
                     return false;
                 };
                 let rhs = match value {
                     ValueSource::Constant(v) => Some(v.clone()),
-                    ValueSource::Variable { variable: rhs_var } => self.value(rhs_var),
+                    ValueSource::Variable { variable: rhs_var } => self.condition_value(rhs_var),
                     ValueSource::Random { .. } => None,
                 };
                 rhs.is_some_and(|r| compare(&cur, *op, &r))
