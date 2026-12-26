@@ -13,7 +13,6 @@ use serde_json::{Value as Json, json};
 use crate::Editor;
 use crate::dialog_form::{Form, section};
 use crate::grid_panel::committed_drag;
-use crate::tl;
 
 /// The time a new limit starts with: ten minutes.
 const NEW_TIME_LIMIT_S: u32 = 600;

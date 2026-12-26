@@ -4792,6 +4792,9 @@ fn a_quiz_result_that_waits_needs_a_pass_and_declares_no_scorm_mastery_score() {
     let no_media = |_src: &str| -> Option<Arc<[u8]>> { None };
     let mut course = minimal_course("All Tracking");
     course.quiz = Some(QuizSettings {
+        time_limit_s: None,
+        review_hide_correct: false,
+        review_only_wrong: false,
         passing_percent: 80,
     });
     course.tracking = TrackingSettings {

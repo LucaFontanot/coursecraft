@@ -682,6 +682,49 @@ impl<'c> Player<'c> {
         self.submit_quiz(self.results_quiz(), out);
     }
 
+    /// Put the variables behind the fill-in questions of `scope` back to their start values.
+    fn reset_fill_in_variables(&mut self, scope: &super::quiz::QuizScope, out: &mut Vec<Effect>) {
+        let mut fill_in_resets: Vec<(String, Value)> = Vec::new();
+        for slide in self.slides.iter().filter(|s| scope.has(s)) {
+            let Some(question) = slide.question.as_ref() else {
+                continue;
+            };
+            if question.kind != QuestionKind::FillIn {
+                continue;
+            }
+            let Some(input_id) = question.input_object.as_deref() else {
+                continue;
+            };
+            let Some((object, _)) = slide.object(input_id) else {
+                continue;
+            };
+            let ObjectKind::TextEntry { variable, .. } = &object.kind else {
+                continue;
+            };
+            if fill_in_resets.iter().any(|(name, _)| name == variable) {
+                continue;
+            }
+            if let Some(definition) = self.course.variables.iter().find(|v| &v.name == variable) {
+                fill_in_resets.push((variable.clone(), definition.value.clone()));
+            }
+        }
+        for (name, initial) in fill_in_resets {
+            if self
+                .st
+                .variables
+                .get(&name)
+                .is_some_and(|current| *current == initial)
+            {
+                continue;
+            }
+            self.st.variables.insert(name.clone(), initial.clone());
+            out.push(Effect::VariableChanged {
+                variable: name,
+                value: initial,
+            });
+        }
+    }
+
     pub(super) fn retry_quiz(&mut self, q: &mut Queue, out: &mut Vec<Effect>) {
         // Check first: with no question anywhere, warn and do nothing (or hit preview boundary).
         if !self.slides.iter().any(|s| s.question.is_some()) {
@@ -738,45 +781,7 @@ impl<'c> Player<'c> {
         // would carry into the retry. Collected from the pre-rebuild play
         // order, for quiz questions only (practice answers are kept), and
         // de-duplicated when questions share a variable.
-        let mut fill_in_resets: Vec<(String, Value)> = Vec::new();
-        for slide in self.slides.iter().filter(|s| scope.has(s)) {
-            let Some(question) = slide.question.as_ref() else {
-                continue;
-            };
-            if question.kind != QuestionKind::FillIn {
-                continue;
-            }
-            let Some(input_id) = question.input_object.as_deref() else {
-                continue;
-            };
-            let Some((object, _)) = slide.object(input_id) else {
-                continue;
-            };
-            let ObjectKind::TextEntry { variable, .. } = &object.kind else {
-                continue;
-            };
-            if fill_in_resets.iter().any(|(name, _)| name == variable) {
-                continue;
-            }
-            if let Some(definition) = course.variables.iter().find(|v| &v.name == variable) {
-                fill_in_resets.push((variable.clone(), definition.value.clone()));
-            }
-        }
-        for (name, initial) in fill_in_resets {
-            if self
-                .st
-                .variables
-                .get(&name)
-                .is_some_and(|current| *current == initial)
-            {
-                continue;
-            }
-            self.st.variables.insert(name.clone(), initial.clone());
-            out.push(Effect::VariableChanged {
-                variable: name,
-                value: initial,
-            });
-        }
+        self.reset_fill_in_variables(&scope, out);
         // Run leave steps before clearing `saved_slides` or replacing `self.slides`
         // so `self.st.slide` still indexes the current play order and the current slide's
         // state is saved before question slides are forgotten.

@@ -443,13 +443,176 @@ pub fn marked_title(name: &str, dirty: bool) -> String {
     }
 }
 
+/// The pill that says how many things there are to check; a click opens Check course.
+fn validation_chip(editor: &mut Editor, ui: &mut Ui) {
+    let p = coursecraft_render::palette(ui.ctx());
+    let rtl = crate::i18n::is_rtl();
+    let to_check = things_to_check(editor);
+    let summary_text = check_summary(to_check);
+    let dot_color = if editor.ui.validation_errors > 0 {
+        p.danger
+    } else if to_check > 0 {
+        p.warning
+    } else {
+        p.success
+    };
+
+    let font_id = egui::TextStyle::Small.resolve(ui.style());
+    let galley = ui
+        .painter()
+        .layout_no_wrap(summary_text.clone(), font_id, p.text);
+    let desired_width = (8.0 + 6.0 + 6.0 + galley.size().x + 8.0).max(24.0);
+    let desired_height = 24.0;
+    let (rect, resp) = ui.allocate_exact_size(
+        egui::vec2(desired_width, desired_height),
+        egui::Sense::click(),
+    );
+    let validation_label = summary_text.clone();
+    resp.widget_info(|| {
+        egui::WidgetInfo::labeled(egui::Role::Button, true, validation_label.clone())
+    });
+    let open = editor.ui.show_validation_window;
+    let bg = if resp.is_pointer_button_down_on() {
+        p.pressed
+    } else if open {
+        if resp.hovered() {
+            crate::widgets::selected_hover_fill(&p)
+        } else {
+            p.accent_subtle
+        }
+    } else if resp.hovered() {
+        p.hover
+    } else {
+        p.input
+    };
+    // A 1px border marks the pill as a control at rest; it strengthens under the pointer.
+    let pill_border = if open {
+        p.accent
+    } else if resp.hovered() {
+        p.border_strong
+    } else {
+        p.border
+    };
+    ui.painter().rect(
+        rect,
+        egui::CornerRadius::same(12),
+        bg,
+        egui::Stroke::new(1.0, pill_border),
+        egui::StrokeKind::Inside,
+    );
+    crate::widgets::paint_focus_ring(ui, rect, 12, &resp);
+    let resp = crate::widgets::with_pointer(resp, true);
+    let (dot_center, text_pos) = if rtl {
+        (
+            egui::pos2(rect.max.x - 8.0 - 3.0, rect.center().y),
+            egui::pos2(rect.min.x + 8.0, rect.center().y - galley.size().y / 2.0),
+        )
+    } else {
+        (
+            egui::pos2(rect.min.x + 8.0 + 3.0, rect.center().y),
+            egui::pos2(
+                rect.min.x + 8.0 + 6.0 + 6.0,
+                rect.center().y - galley.size().y / 2.0,
+            ),
+        )
+    };
+    ui.painter().circle_filled(dot_center, 3.0, dot_color);
+    ui.painter().galley(text_pos, galley, p.text);
+
+    if resp
+        .on_hover_text(tl!("Check course: what to look at before you publish"))
+        .clicked()
+    {
+        editor.ui.show_validation_window = !editor.ui.show_validation_window;
+    }
+}
+
+/// What happened last, for a few seconds.
+fn toasts(editor: &mut Editor, ui: &mut Ui) {
+    const TOAST_SECONDS: f64 = 5.0;
+    let p = coursecraft_render::palette(ui.ctx());
+    // Toasts: the last error (red) and a neutral status message, each for
+    // TOAST_SECONDS. Long text is cut with an ellipsis so the size pill
+    // keeps its place; the full text is in the hover tooltip.
+    let now = editor.ui.current_time;
+    let error_left = editor
+        .ui
+        .last_error
+        .as_ref()
+        .map(|(_, at)| TOAST_SECONDS - (now - at))
+        .filter(|left| *left >= 0.0);
+    let status_left = editor
+        .ui
+        .status_message
+        .as_ref()
+        .map(|(_, at)| TOAST_SECONDS - (now - at))
+        .filter(|left| *left >= 0.0);
+    let toasts = usize::from(error_left.is_some()) + usize::from(status_left.is_some());
+    let toast_max_w = if toasts == 0 {
+        0.0
+    } else {
+        ((ui.available_width() - 240.0) / toasts as f32).clamp(80.0, 360.0)
+    };
+    if error_left.is_some()
+        && let Some((ref err_msg, _)) = editor.ui.last_error
+    {
+        ui.separator();
+        let err_loc = crate::i18n::t_msg(err_msg);
+        let clicked = ui
+            .scope(|ui| {
+                ui.set_max_width(toast_max_w);
+                ui.add(
+                    egui::Button::new(coursecraft_render::small(&err_loc).color(p.danger))
+                        .truncate(),
+                )
+                .on_hover_ui(|ui| {
+                    ui.label(&err_loc);
+                    ui.label(
+                        coursecraft_render::small(tl!("Click to view error history"))
+                            .color(p.text_secondary),
+                    );
+                })
+                .clicked()
+            })
+            .inner;
+        if clicked {
+            editor.ui.show_error_history_window = !editor.ui.show_error_history_window;
+        }
+    }
+    // Neutral status message (paste results, skipped triggers)
+    if status_left.is_some()
+        && let Some((ref message, _)) = editor.ui.status_message
+    {
+        ui.separator();
+        ui.scope(|ui| {
+            ui.set_max_width(toast_max_w);
+            ui.add(
+                egui::Label::new(coursecraft_render::small(message).color(p.text_secondary))
+                    .truncate(),
+            )
+            .on_hover_text(message);
+        });
+    }
+    // Wake up when the next toast expires, so it does not stay on screen
+    // until the pointer moves.
+    if let Some(left) = [error_left, status_left]
+        .into_iter()
+        .flatten()
+        .reduce(f64::min)
+    {
+        ui.ctx()
+            .request_repaint_after(std::time::Duration::from_secs_f64(
+                left.clamp(0.0, TOAST_SECONDS) + 0.05,
+            ));
+    }
+}
+
 pub fn show_status_bar(
     editor: &mut Editor,
     ui: &mut Ui,
     _requests: &mut Vec<crate::EditorRequest>,
 ) {
     let p = coursecraft_render::palette(ui.ctx());
-    let rtl = crate::i18n::is_rtl();
     ui.with_layout(crate::i18n::row_layout(), |ui| {
         // Placement mode prompt
         if let Some(ref tool) = editor.ui.placement_tool {
@@ -478,161 +641,9 @@ pub fn show_status_bar(
         });
         ui.separator();
 
-        // Validation summary chip
-        let to_check = things_to_check(editor);
-        let summary_text = check_summary(to_check);
-        let dot_color = if editor.ui.validation_errors > 0 {
-            p.danger
-        } else if to_check > 0 {
-            p.warning
-        } else {
-            p.success
-        };
+        validation_chip(editor, ui);
 
-        let font_id = egui::TextStyle::Small.resolve(ui.style());
-        let galley = ui
-            .painter()
-            .layout_no_wrap(summary_text.clone(), font_id, p.text);
-        let desired_width = (8.0 + 6.0 + 6.0 + galley.size().x + 8.0).max(24.0);
-        let desired_height = 24.0;
-        let (rect, resp) = ui.allocate_exact_size(
-            egui::vec2(desired_width, desired_height),
-            egui::Sense::click(),
-        );
-        let validation_label = summary_text.clone();
-        resp.widget_info(|| {
-            egui::WidgetInfo::labeled(egui::Role::Button, true, validation_label.clone())
-        });
-        let open = editor.ui.show_validation_window;
-        let bg = if resp.is_pointer_button_down_on() {
-            p.pressed
-        } else if open {
-            if resp.hovered() {
-                crate::widgets::selected_hover_fill(&p)
-            } else {
-                p.accent_subtle
-            }
-        } else if resp.hovered() {
-            p.hover
-        } else {
-            p.input
-        };
-        // A 1px border marks the pill as a control at rest; it strengthens under the pointer.
-        let pill_border = if open {
-            p.accent
-        } else if resp.hovered() {
-            p.border_strong
-        } else {
-            p.border
-        };
-        ui.painter().rect(
-            rect,
-            egui::CornerRadius::same(12),
-            bg,
-            egui::Stroke::new(1.0, pill_border),
-            egui::StrokeKind::Inside,
-        );
-        crate::widgets::paint_focus_ring(ui, rect, 12, &resp);
-        let resp = crate::widgets::with_pointer(resp, true);
-        let (dot_center, text_pos) = if rtl {
-            (
-                egui::pos2(rect.max.x - 8.0 - 3.0, rect.center().y),
-                egui::pos2(rect.min.x + 8.0, rect.center().y - galley.size().y / 2.0),
-            )
-        } else {
-            (
-                egui::pos2(rect.min.x + 8.0 + 3.0, rect.center().y),
-                egui::pos2(
-                    rect.min.x + 8.0 + 6.0 + 6.0,
-                    rect.center().y - galley.size().y / 2.0,
-                ),
-            )
-        };
-        ui.painter().circle_filled(dot_center, 3.0, dot_color);
-        ui.painter().galley(text_pos, galley, p.text);
-
-        if resp
-            .on_hover_text(tl!("Check course: what to look at before you publish"))
-            .clicked()
-        {
-            editor.ui.show_validation_window = !editor.ui.show_validation_window;
-        }
-
-        // Toasts: the last error (red) and a neutral status message, each for
-        // TOAST_SECONDS. Long text is cut with an ellipsis so the size pill
-        // keeps its place; the full text is in the hover tooltip.
-        const TOAST_SECONDS: f64 = 5.0;
-        let now = editor.ui.current_time;
-        let error_left = editor
-            .ui
-            .last_error
-            .as_ref()
-            .map(|(_, at)| TOAST_SECONDS - (now - at))
-            .filter(|left| *left >= 0.0);
-        let status_left = editor
-            .ui
-            .status_message
-            .as_ref()
-            .map(|(_, at)| TOAST_SECONDS - (now - at))
-            .filter(|left| *left >= 0.0);
-        let toasts = usize::from(error_left.is_some()) + usize::from(status_left.is_some());
-        let toast_max_w = if toasts == 0 {
-            0.0
-        } else {
-            ((ui.available_width() - 240.0) / toasts as f32).clamp(80.0, 360.0)
-        };
-        if error_left.is_some()
-            && let Some((ref err_msg, _)) = editor.ui.last_error
-        {
-            ui.separator();
-            let err_loc = crate::i18n::t_msg(err_msg);
-            let clicked = ui
-                .scope(|ui| {
-                    ui.set_max_width(toast_max_w);
-                    ui.add(
-                        egui::Button::new(coursecraft_render::small(&err_loc).color(p.danger))
-                            .truncate(),
-                    )
-                    .on_hover_ui(|ui| {
-                        ui.label(&err_loc);
-                        ui.label(
-                            coursecraft_render::small(tl!("Click to view error history"))
-                                .color(p.text_secondary),
-                        );
-                    })
-                    .clicked()
-                })
-                .inner;
-            if clicked {
-                editor.ui.show_error_history_window = !editor.ui.show_error_history_window;
-            }
-        }
-        // Neutral status message (paste results, skipped triggers)
-        if status_left.is_some()
-            && let Some((ref message, _)) = editor.ui.status_message
-        {
-            ui.separator();
-            ui.scope(|ui| {
-                ui.set_max_width(toast_max_w);
-                ui.add(
-                    egui::Label::new(coursecraft_render::small(message).color(p.text_secondary))
-                        .truncate(),
-                )
-                .on_hover_text(message);
-            });
-        }
-        // Wake up when the next toast expires, so it does not stay on screen
-        // until the pointer moves.
-        if let Some(left) = [error_left, status_left]
-            .into_iter()
-            .flatten()
-            .reduce(f64::min)
-        {
-            ui.ctx()
-                .request_repaint_after(std::time::Duration::from_secs_f64(
-                    left.clamp(0.0, TOAST_SECONDS) + 0.05,
-                ));
-        }
+        toasts(editor, ui);
         if let Some(painter) = editor.ui.format_painter.as_ref() {
             ui.separator();
             let hint = tl!(painter_hint(painter.kind, painter.sticky));
@@ -648,7 +659,12 @@ pub fn show_status_bar(
         });
     });
 
-    // Validation issues popup window
+    check_window(editor, ui);
+}
+
+/// The Check course window, while it is open.
+fn check_window(editor: &mut Editor, ui: &mut Ui) {
+    let p = coursecraft_render::palette(ui.ctx());
     if !editor.ui.show_validation_window {
         editor.ui.check_shown = false;
     }

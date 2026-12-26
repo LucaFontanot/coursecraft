@@ -1097,80 +1097,86 @@ fn object_mut<'a>(slide: &'a mut Slide, layer: Option<&str>, id: &str) -> Option
     }
 }
 
+/// A text of one of the object's states; `rest` is the field after `state/`.
+fn state_target<'a>(object: &'a mut Object, rest: &str) -> Option<StringTarget<'a>> {
+    if let Some(before_text) = rest.strip_suffix("/text") {
+        if let Some((state_name, extra_id)) = before_text.rsplit_once("/extra/")
+            && let Some((si, ei)) = object.states.iter().enumerate().find_map(|(si, s)| {
+                (s.name == state_name)
+                    .then(|| {
+                        s.extras
+                            .iter()
+                            .position(|e| e.id == extra_id)
+                            .map(|ei| (si, ei))
+                    })
+                    .flatten()
+            })
+        {
+            let extra = object.states.get_mut(si)?.extras.get_mut(ei)?;
+            return match &mut extra.kind {
+                StateExtraKind::Text { text, runs, .. } => {
+                    if runs.is_empty() {
+                        Some(StringTarget::Plain(text))
+                    } else {
+                        Some(StringTarget::Runs { text, runs })
+                    }
+                }
+                StateExtraKind::Shape {
+                    text: Some(shape_text),
+                    ..
+                } => {
+                    if shape_text.runs.is_empty() {
+                        Some(StringTarget::Plain(&mut shape_text.text))
+                    } else {
+                        Some(StringTarget::Runs {
+                            text: &mut shape_text.text,
+                            runs: &mut shape_text.runs,
+                        })
+                    }
+                }
+                _ => None,
+            };
+        }
+        let state = object
+            .states
+            .iter_mut()
+            .find(|state| state.name == before_text)?;
+        if let Some(runs) = &mut state.runs
+            && !runs.is_empty()
+        {
+            let text = state
+                .text
+                .get_or_insert_with(|| runs.iter().map(|r| r.text.as_str()).collect());
+            return Some(StringTarget::Runs { text, runs });
+        }
+        return Some(StringTarget::Optional(&mut state.text));
+    }
+    if let Some(state_name) = rest.strip_suffix("/description") {
+        let state = object
+            .states
+            .iter_mut()
+            .find(|state| state.name == state_name)?;
+        return Some(StringTarget::Optional(&mut state.description));
+    }
+    if let Some(before_alt) = rest.strip_suffix("/alt")
+        && let Some((state_name, extra_id)) = before_alt.rsplit_once("/extra/")
+    {
+        let state = object
+            .states
+            .iter_mut()
+            .find(|state| state.name == state_name)?;
+        let extra = state.extras.iter_mut().find(|e| e.id == extra_id)?;
+        if let StateExtraKind::Image { alt, .. } = &mut extra.kind {
+            return Some(StringTarget::Plain(alt));
+        }
+        return None;
+    }
+    None
+}
+
 fn object_target<'a>(object: &'a mut Object, field: &str) -> Option<StringTarget<'a>> {
     if let Some(rest) = field.strip_prefix("state/") {
-        if let Some(before_text) = rest.strip_suffix("/text") {
-            if let Some((state_name, extra_id)) = before_text.rsplit_once("/extra/")
-                && let Some((si, ei)) = object.states.iter().enumerate().find_map(|(si, s)| {
-                    (s.name == state_name)
-                        .then(|| {
-                            s.extras
-                                .iter()
-                                .position(|e| e.id == extra_id)
-                                .map(|ei| (si, ei))
-                        })
-                        .flatten()
-                })
-            {
-                let extra = object.states.get_mut(si)?.extras.get_mut(ei)?;
-                return match &mut extra.kind {
-                    StateExtraKind::Text { text, runs, .. } => {
-                        if runs.is_empty() {
-                            Some(StringTarget::Plain(text))
-                        } else {
-                            Some(StringTarget::Runs { text, runs })
-                        }
-                    }
-                    StateExtraKind::Shape {
-                        text: Some(shape_text),
-                        ..
-                    } => {
-                        if shape_text.runs.is_empty() {
-                            Some(StringTarget::Plain(&mut shape_text.text))
-                        } else {
-                            Some(StringTarget::Runs {
-                                text: &mut shape_text.text,
-                                runs: &mut shape_text.runs,
-                            })
-                        }
-                    }
-                    _ => None,
-                };
-            }
-            let state = object
-                .states
-                .iter_mut()
-                .find(|state| state.name == before_text)?;
-            if let Some(runs) = &mut state.runs
-                && !runs.is_empty()
-            {
-                let text = state
-                    .text
-                    .get_or_insert_with(|| runs.iter().map(|r| r.text.as_str()).collect());
-                return Some(StringTarget::Runs { text, runs });
-            }
-            return Some(StringTarget::Optional(&mut state.text));
-        }
-        if let Some(state_name) = rest.strip_suffix("/description") {
-            let state = object
-                .states
-                .iter_mut()
-                .find(|state| state.name == state_name)?;
-            return Some(StringTarget::Optional(&mut state.description));
-        }
-        if let Some(before_alt) = rest.strip_suffix("/alt")
-            && let Some((state_name, extra_id)) = before_alt.rsplit_once("/extra/")
-        {
-            let state = object
-                .states
-                .iter_mut()
-                .find(|state| state.name == state_name)?;
-            let extra = state.extras.iter_mut().find(|e| e.id == extra_id)?;
-            if let StateExtraKind::Image { alt, .. } = &mut extra.kind {
-                return Some(StringTarget::Plain(alt));
-            }
-            return None;
-        }
+        return state_target(object, rest);
     }
     if let Some(rest) = field
         .strip_prefix("table/")

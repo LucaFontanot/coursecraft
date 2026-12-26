@@ -311,11 +311,10 @@ fn window_body(editor: &mut Editor, ui: &mut Ui) -> Option<Request> {
     let p = palette(ui.ctx());
     let mut request = None;
     // Taken out while the rows are drawn, so the state can change beside it.
-    let Some(list) = editor.ui.all_triggers.list.take() else {
-        return None;
-    };
-    let issues = &editor.ui.trigger_issues_by_path;
-    let state = &mut editor.ui.all_triggers;
+    let list = editor.ui.all_triggers.list.take()?;
+    let view = &mut *editor.ui;
+    let issues = &view.trigger_issues_by_path;
+    let state = &mut view.all_triggers;
 
     filter_row(state, &list.rows, ui);
 

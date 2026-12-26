@@ -6,10 +6,10 @@ use std::collections::{BTreeMap, HashSet};
 use coursecraft_course::{
     ALL_THEME_COLOR_SLOTS, Autofit, BackgroundAudio, Color, Course, FontFace, FontStyle, Guide,
     Location, MAX_FONT_FACES, MAX_FONT_FAMILY_CHARS, MAX_PLAYER_PRESET_BYTES, Object, ObjectKind,
-    PLAYER_LABEL_PREFIX, PLAYER_PRESET_VERSION, Paragraph, PlayerPreset, QuizSettings,
-    QuizTracking, Rect, Slide, SlidesViewedTracking, StateExtraKind, StringTarget, TextRun,
-    TextStyle, Theme, Value, VariableDef, course_string_locations, find_in_course, normalize_hex,
-    replace_in_target, string_mut,
+    PLAYER_LABEL_PREFIX, PLAYER_PRESET_VERSION, Paragraph, PlayerPreset, QuizTracking, Rect, Slide,
+    SlidesViewedTracking, StateExtraKind, StringTarget, TextRun, TextStyle, Theme, Value,
+    VariableDef, course_string_locations, find_in_course, normalize_hex, replace_in_target,
+    string_mut,
 };
 use serde_json::{Value as Json, json};
 
