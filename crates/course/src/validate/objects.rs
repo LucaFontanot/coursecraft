@@ -1630,7 +1630,12 @@ fn check_narration(cx: &mut Ctx<'_>, narration: Option<&crate::Narration>, objec
     }
 }
 
-fn check_caption_tracks(cx: &mut Ctx<'_>, tracks: &[crate::CaptionTrack], object_id: &str) {
+fn check_caption_tracks(
+    cx: &mut Ctx<'_>,
+    main_language: &str,
+    tracks: &[crate::CaptionTrack],
+    object_id: &str,
+) {
     const FIELD: &str = "kind/caption_tracks";
     if tracks.len() > crate::MAX_CAPTION_TRACKS {
         cx.err_at(
@@ -1659,6 +1664,15 @@ fn check_caption_tracks(cx: &mut Ctx<'_>, tracks: &[crate::CaptionTrack], object
                 FIELD,
                 format!(
                     "caption track language {:?} for object {object_id:?} is not a language tag such as fr or pt-BR",
+                    track.language
+                ),
+            );
+        }
+        if crate::same_language_tag(&track.language, main_language) {
+            cx.warn_at(
+                FIELD,
+                format!(
+                    "object {object_id:?} has a caption track in {:?}, the language of the course: its first captions are in that language already",
                     track.language
                 ),
             );
@@ -2392,7 +2406,7 @@ fn check_object_kind(course: &Course, cx: &mut Ctx<'_>, o: &Object, timeline_ms:
             }
             if !cx.should_stop() {
                 check_captions(cx, captions.as_deref(), &o.id);
-                check_caption_tracks(cx, caption_tracks, &o.id);
+                check_caption_tracks(cx, course.main_language(), caption_tracks, &o.id);
             }
             if !cx.should_stop() {
                 check_media_options(cx, *volume, trim.as_ref(), *fade_in_ms, *fade_out_ms, *rate);
@@ -2545,7 +2559,7 @@ fn check_object_kind(course: &Course, cx: &mut Ctx<'_>, o: &Object, timeline_ms:
             check_media_src(cx, src);
             if !cx.should_stop() {
                 check_captions(cx, captions.as_deref(), &o.id);
-                check_caption_tracks(cx, caption_tracks, &o.id);
+                check_caption_tracks(cx, course.main_language(), caption_tracks, &o.id);
                 check_narration(cx, narration.as_deref(), &o.id);
             }
             if !cx.should_stop() {

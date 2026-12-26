@@ -7528,8 +7528,8 @@ fn show_object_properties(
                     caption_tracks::show_caption_track_rows(
                         ui,
                         props,
-                        &slide.id,
-                        obj,
+                        (&slide.id, obj),
+                        editor.session.course.main_language(),
                         actions_to_run,
                     );
                 }
@@ -7664,8 +7664,8 @@ fn show_object_properties(
                     caption_tracks::show_caption_track_rows(
                         ui,
                         props,
-                        &slide.id,
-                        obj,
+                        (&slide.id, obj),
+                        editor.session.course.main_language(),
                         actions_to_run,
                     );
                 }

@@ -592,6 +592,7 @@ pub(super) fn object_update(s: &mut Session, p: &Json) -> Result<Json> {
     if let Some(k) = &kind {
         validate_kind_text(C, k)?;
         refuse_spotlight_on_master(C, s, &sid, k)?;
+        refuse_main_language_track(C, &s.course, (&sid, &oid), k)?;
     }
     let placeholder_update = placeholder_update_for(C, s, &sid, &oid, &kind, map)?;
 
@@ -4735,6 +4736,8 @@ pub(super) fn object_set_captions(s: &mut Session, p: &Json) -> Result<Json> {
         return Err(bad(C, "`name` belongs to captions in another `language`"));
     }
 
+    let main_language = s.course.main_language().to_owned();
+
     // Find and replace reaches the captions of templates too.
     let slide = if s.course.slide(&sid).is_none()
         && let Some(template) = s.course.templates.iter_mut().find(|t| t.id == sid)
@@ -4755,7 +4758,9 @@ pub(super) fn object_set_captions(s: &mut Session, p: &Json) -> Result<Json> {
             caption_tracks,
             ..
         } => match language {
-            Some(language) => set_caption_track(caption_tracks, language, captions, name)?,
+            Some(language) => {
+                set_caption_track(caption_tracks, &main_language, language, captions, name)?;
+            }
             None => *current = captions,
         },
         _ => {
@@ -4766,9 +4771,46 @@ pub(super) fn object_set_captions(s: &mut Session, p: &Json) -> Result<Json> {
     Ok(Json::Null)
 }
 
+fn main_language_track(cmd: &str, language: &str) -> EngineError {
+    bad(
+        cmd,
+        format!("{language} is the language of the course: the clip's first captions are in it"),
+    )
+}
+
+/// Refuse a new kind that adds a caption track in the language of the course. One the object
+/// has already, from a file, stays.
+fn refuse_main_language_track(
+    cmd: &str,
+    course: &coursecraft_course::Course,
+    (slide, object): (&str, &str),
+    kind: &ObjectKind,
+) -> Result<()> {
+    let main = course.main_language();
+    let found = |kind: &ObjectKind| {
+        let mut tracks = kind.caption_tracks().iter();
+        tracks
+            .find(|track| coursecraft_course::same_language_tag(&track.language, main))
+            .map(|track| track.language.clone())
+    };
+    let Some(language) = found(kind) else {
+        return Ok(());
+    };
+    let had = course
+        .slide(slide)
+        .and_then(|slide| slide.object(object))
+        .is_some_and(|(object, _)| found(&object.kind).is_some());
+    if had {
+        Ok(())
+    } else {
+        Err(main_language_track(cmd, &language))
+    }
+}
+
 /// Set, replace or (without a file) take away the captions of a clip in one more language.
 fn set_caption_track(
     tracks: &mut Vec<CaptionTrack>,
+    main_language: &str,
     language: String,
     src: Option<String>,
     name: Option<String>,
@@ -4795,6 +4837,9 @@ fn set_caption_track(
             track.name = name.trim().to_owned();
         }
         return Ok(());
+    }
+    if coursecraft_course::same_language_tag(&language, main_language) {
+        return Err(main_language_track(C, &language));
     }
     if tracks.len() >= MAX_CAPTION_TRACKS {
         return Err(bad(

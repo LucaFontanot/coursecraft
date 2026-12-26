@@ -1792,6 +1792,23 @@ fn captions_in_more_languages_are_set_renamed_and_taken_away() {
         (src.to_owned(), language.to_owned(), name.to_owned())
     };
     let c = "object.set_captions";
+    // The first captions are in the language of the course.
+    for main in ["en", "EN"] {
+        let refused = s.execute(c, &set(json!("more.vtt"), main, None));
+        assert!(
+            refused
+                .unwrap_err()
+                .to_string()
+                .contains("language of the course")
+        );
+    }
+    let refused = s.execute(
+        "object.update",
+        &json!({ "slide": "slide1", "object": audio, "kind": {
+            "type": "audio", "src": "sound.wav", "captions": "sound.vtt",
+            "caption_tracks": [{ "src": "more.vtt", "language": "en" }] } }),
+    );
+    assert!(refused.is_err() && tracks(&s).is_empty());
     ok(&mut s, c, set(json!("it.vtt"), "it", None));
     ok(
         &mut s,

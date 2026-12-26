@@ -2,7 +2,7 @@
 
 use coursecraft_course::{
     CaptionTrack, MAX_CAPTION_TRACK_NAME_CHARS, MAX_CAPTION_TRACKS, Object, is_language_tag_valid,
-    language_own_name,
+    language_own_name, same_language_tag,
 };
 use egui::{TextEdit, Ui};
 use serde_json::Value as Json;
@@ -32,8 +32,8 @@ enum Ask {
 pub(super) fn show_caption_track_rows(
     ui: &mut Ui,
     props: &mut PropertiesState,
-    slide_id: &str,
-    obj: &Object,
+    (slide_id, obj): (&str, &Object),
+    main_language: &str,
     actions: &mut Vec<(&'static str, Json)>,
 ) {
     let tracks = obj.kind.caption_tracks();
@@ -73,12 +73,15 @@ pub(super) fn show_caption_track_rows(
             let taken = tracks
                 .iter()
                 .any(|track| track.language.eq_ignore_ascii_case(&language));
-            let why = if taken {
+            let main = same_language_tag(&language, main_language);
+            let why = if main {
+                crate::tl!("The clip's first captions are in this language, the course's own.")
+            } else if taken {
                 crate::tl!("This clip already has captions in that language.")
             } else {
                 crate::tl!("Use a tag such as fr, en-GB or pt-BR.")
             };
-            let ready = !taken && is_language_tag_valid(&language);
+            let ready = !main && !taken && is_language_tag_valid(&language);
             for (label, ask) in [
                 (crate::tl!("Choose…"), Ask::Pick),
                 (crate::tl!("Edit…"), Ask::Edit),

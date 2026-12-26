@@ -337,6 +337,24 @@ mod tests {
     }
 
     #[test]
+    fn a_track_in_the_language_of_the_course_is_a_warning() {
+        let warnings = |tracks: &str| {
+            let issues = course(tracks).validate();
+            assert!(
+                !issues
+                    .iter()
+                    .any(|issue| issue.severity == crate::Severity::Error)
+            );
+            let about =
+                |issue: &&crate::Issue| issue.message.contains("the language of the course");
+            issues.iter().filter(about).count()
+        };
+        assert_eq!(warnings(TWO), 0);
+        let english = r#", "caption_tracks": [{ "src": "en.vtt", "language": "EN" }]"#;
+        assert_eq!(warnings(english), 1);
+    }
+
+    #[test]
     fn a_stored_choice_that_is_no_language_is_no_choice() {
         for text in [r#"{"language":"%%"}"#, r#"{"language":5}"#, "{}"] {
             assert_eq!(crate::CaptionPrefs::from_storage(text).language, None);
