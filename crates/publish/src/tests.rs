@@ -26,6 +26,7 @@ pub(crate) fn minimal_course(title: &str) -> Course {
                 hidden_placeholders: Vec::new(),
                 component_copies: Vec::new(),
                 preserve: false,
+                text_levels: Vec::new(),
                 cursor: None,
                 title_from_slide: None,
                 id: "slide1".into(),

@@ -64,6 +64,7 @@ use slide::{
 mod styles;
 mod table;
 mod text;
+mod text_levels;
 mod transcript;
 mod trigger;
 mod video_cues;
@@ -869,6 +870,17 @@ static REGISTRY: &[Command] = &[
         scope: UndoScope::FullCourse,
         slide_validation: false,
         run: slide::master_update,
+    },
+    Command {
+        id: "master.set_text_levels",
+        label: "Set text by list level",
+        menu: "",
+        shortcut: None,
+        params: r#"{"master": id, "levels": [{"font"?: str, "size"?: px, "color"?: hex, "list"?: "bullet"|"number"|"none", "bullet"?: char, "bullet_color"?: hex, "margin_left"?: px, "indent"?: px}]}"#,
+        mutates: true,
+        scope: UndoScope::FullCourse,
+        slide_validation: false,
+        run: text_levels::master_set_text_levels,
     },
     Command {
         id: "master.delete_unused",

@@ -419,6 +419,7 @@ master.add_standard_layouts -                 -          {"master": id}
 master.duplicate_layout -                        -          {"layout": id, "title"?: string}
 master.delete        -                        -          {"master": id}
 master.update        -                        -          {"master": id, "preserve"?: bool, "hide_master_graphics"?: bool}
+master.set_text_levels -                      -          {"master": id, "levels": [{"font"?: str, "size"?: px, "color"?: hex, "list"?: "bullet"|"number"|"none", "bullet"?: char, "bullet_color"?: hex, "margin_left"?: px, "indent"?: px}]}
 master.delete_unused -                        -          {}
 master.add_placeholder -                        -          {"master": id, "kind": "text"|"picture"|"media"|"content"|"title", "frame"?: Rect, "id"?: id}
 master.set_title_placeholder -                        -          {"master": id, "enabled": bool}

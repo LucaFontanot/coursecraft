@@ -376,6 +376,7 @@ fn slide_add_with_master(s: &mut Session, p: &Json, master: Option<&str>) -> Res
         hidden_placeholders: Vec::new(),
         component_copies: Vec::new(),
         preserve: false,
+        text_levels: Vec::new(),
         cursor: None,
         title_from_slide: None,
         id: id.clone(),
@@ -998,6 +999,7 @@ pub(crate) fn blank_master(id: String, title: String, parent: Option<String>) ->
         hidden_placeholders: Vec::new(),
         component_copies: Vec::new(),
         preserve: false,
+        text_levels: Vec::new(),
         cursor: None,
         title_from_slide: None,
         id,
@@ -2549,6 +2551,14 @@ pub(crate) fn propagate_master_placeholder_edits(before: &Course, after: &mut Co
             }
         }
     }
+    // With text by list level a part of a text that has the size of its box has it by its own
+    // level, so it does not go with the box.
+    let leveled: Vec<String> = after
+        .masters
+        .iter()
+        .filter(|master| !after.text_levels(master).is_empty())
+        .map(|master| master.id.clone())
+        .collect();
     let banks = after
         .banks
         .iter_mut()
@@ -2560,6 +2570,7 @@ pub(crate) fn propagate_master_placeholder_edits(before: &Course, after: &mut Co
         .chain(banks)
         .chain(after.templates.iter_mut())
     {
+        let keep_runs = slide.master.as_ref().is_some_and(|id| leveled.contains(id));
         let Some(indices) = slide_updates.get(&slide.id) else {
             continue;
         };
@@ -2576,7 +2587,14 @@ pub(crate) fn propagate_master_placeholder_edits(before: &Course, after: &mut Co
                 .iter_mut()
                 .find(|obj| Some(&obj.id) == filler.as_ref())
             {
+                let runs = match &obj.kind {
+                    ObjectKind::Text { runs, .. } if keep_runs => Some(runs.clone()),
+                    _ => None,
+                };
                 sync_filled_placeholder_from_master(obj, before_ph, after_ph);
+                if let (Some(kept), ObjectKind::Text { runs, .. }) = (runs, &mut obj.kind) {
+                    *runs = kept;
+                }
             }
         }
     }
@@ -3508,6 +3526,7 @@ pub(super) fn draw_insert(s: &mut Session, p: &Json) -> Result<Json> {
         hidden_placeholders: Vec::new(),
         component_copies: Vec::new(),
         preserve: false,
+        text_levels: Vec::new(),
         cursor: None,
         title_from_slide: None,
         id: id.clone(),
@@ -4145,6 +4164,7 @@ fn outline_slide(
         hidden_placeholders: Vec::new(),
         component_copies: Vec::new(),
         preserve: false,
+        text_levels: Vec::new(),
         cursor: None,
         title_from_slide: None,
         id: id.to_owned(),
@@ -5356,6 +5376,7 @@ fn build_results_slide(id: &str, theme: &Theme, size: Size) -> Slide {
         hidden_placeholders: Vec::new(),
         component_copies: Vec::new(),
         preserve: false,
+        text_levels: Vec::new(),
         cursor: None,
         title_from_slide: None,
         id: id.to_owned(),
@@ -5631,6 +5652,7 @@ fn build_certificate_slide(id: &str, theme: &Theme, size: Size) -> Slide {
         hidden_placeholders: Vec::new(),
         component_copies: Vec::new(),
         preserve: false,
+        text_levels: Vec::new(),
         cursor: None,
         title_from_slide: None,
         id: id.to_owned(),

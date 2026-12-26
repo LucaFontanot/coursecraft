@@ -1399,6 +1399,7 @@ pub(super) fn text_set_paragraphs(s: &mut Session, p: &Json) -> Result<Json> {
         }
     }
 
+    super::text_levels::follow_level(s, (&sid, &oid), (start, end), level)?;
     let sl = slide_mut(s, &sid)?;
     let obj = find_object_mut(sl, &oid)?;
     if matches!(obj.kind, ObjectKind::Button { .. }) {

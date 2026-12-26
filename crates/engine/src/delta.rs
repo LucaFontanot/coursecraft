@@ -16,7 +16,8 @@ use coursecraft_course::{
     EditorSettings, Event, FillStyle, FontFace, GlossaryEntry, Group, Layer, MotionPath,
     NamedTextStyle, Object, ObjectKind, PlayerSettings, Question, QuestionBank, QuestionDefaults,
     QuizSet, QuizSettings, Resource, RevisitMode, Scene, Size, Slide, SlideCue, SlideCursor,
-    SlidePlayerOverrides, StateDef, Theme, TrackingSettings, Transition, Trigger, VariableDef,
+    SlidePlayerOverrides, StateDef, TextLevel, Theme, TrackingSettings, Transition, Trigger,
+    VariableDef,
 };
 
 use crate::{EngineError, Result};
@@ -204,6 +205,7 @@ pub(crate) struct SlideFieldPatch {
     pub(crate) hidden_placeholders: Option<Vec<String>>,
     pub(crate) component_copies: Option<Vec<ComponentCopy>>,
     pub(crate) preserve: Option<bool>,
+    pub(crate) text_levels: Option<Vec<TextLevel>>,
     pub(crate) cursor: Option<Option<SlideCursor>>,
     pub(crate) title_from_slide: Option<Option<bool>>,
     pub(crate) pack: Option<String>,
@@ -234,6 +236,7 @@ impl SlideFieldPatch {
             hidden_placeholders,
             component_copies,
             preserve,
+            text_levels,
             cursor,
             title_from_slide,
             pack,
@@ -261,6 +264,7 @@ impl SlideFieldPatch {
             && hidden_placeholders.is_none()
             && component_copies.is_none()
             && preserve.is_none()
+            && text_levels.is_none()
             && cursor.is_none()
             && title_from_slide.is_none()
             && pack.is_none()
@@ -296,6 +300,7 @@ impl SlideFieldPatch {
             hidden_placeholders: p_hidden_placeholders,
             component_copies: p_component_copies,
             preserve: p_preserve,
+            text_levels: p_text_levels,
             cursor: p_cursor,
             title_from_slide: p_title_from_slide,
             pack: p_pack,
@@ -325,6 +330,7 @@ impl SlideFieldPatch {
             hidden_placeholders,
             component_copies,
             preserve,
+            text_levels,
             cursor,
             title_from_slide,
             pack,
@@ -351,6 +357,7 @@ impl SlideFieldPatch {
         swap_if_some(p_hidden_placeholders, hidden_placeholders);
         swap_if_some(p_component_copies, component_copies);
         swap_if_some(p_preserve, preserve);
+        swap_if_some(p_text_levels, text_levels);
         swap_if_some(p_cursor, cursor);
         swap_if_some(p_title_from_slide, title_from_slide);
         swap_if_some(p_pack, pack);
@@ -382,6 +389,9 @@ impl SlideFieldPatch {
         }
         if let Some(layers) = &self.background_layers {
             total = total.saturating_add(estimate_vec_plain(layers));
+        }
+        if let Some(levels) = &self.text_levels {
+            total = total.saturating_add(estimate_vec_plain(levels));
         }
         if let Some(groups) = &self.groups {
             total = total.saturating_add(estimate_groups(groups));
@@ -492,6 +502,7 @@ impl SlideDelta {
             hidden_placeholders: b_hidden_placeholders,
             component_copies: b_component_copies,
             preserve: b_preserve,
+            text_levels: b_text_levels,
             cursor: b_cursor,
             title_from_slide: b_title_from_slide,
             pack: b_pack,
@@ -521,6 +532,7 @@ impl SlideDelta {
             hidden_placeholders: a_hidden_placeholders,
             component_copies: a_component_copies,
             preserve: a_preserve,
+            text_levels: a_text_levels,
             cursor: a_cursor,
             title_from_slide: a_title_from_slide,
             pack: a_pack,
@@ -548,6 +560,7 @@ impl SlideDelta {
             || b_hidden_placeholders != *a_hidden_placeholders
             || b_component_copies != *a_component_copies
             || b_preserve != *a_preserve
+            || b_text_levels != *a_text_levels
             || b_cursor != *a_cursor
             || b_title_from_slide != *a_title_from_slide
             || b_pack != *a_pack;
@@ -591,6 +604,7 @@ impl SlideDelta {
                     &mut any,
                 ),
                 preserve: diff_field(b_preserve, a_preserve, &mut any),
+                text_levels: diff_field(b_text_levels, a_text_levels, &mut any),
                 cursor: diff_field(b_cursor, a_cursor, &mut any),
                 title_from_slide: diff_field(b_title_from_slide, a_title_from_slide, &mut any),
                 pack: diff_field(b_pack, a_pack, &mut any),
@@ -623,6 +637,7 @@ impl SlideDelta {
             hidden_placeholders: b_hidden_placeholders,
             component_copies: b_component_copies,
             preserve: b_preserve,
+            text_levels: b_text_levels,
             cursor: b_cursor,
             title_from_slide: b_title_from_slide,
             pack: b_pack,
@@ -782,6 +797,7 @@ fn slide_cue_changes_only(before: &Slide, after: &Slide) -> bool {
         hidden_placeholders,
         component_copies,
         preserve,
+        text_levels,
         cursor,
         title_from_slide,
         pack,
@@ -810,6 +826,7 @@ fn slide_cue_changes_only(before: &Slide, after: &Slide) -> bool {
         || hidden_placeholders != &after.hidden_placeholders
         || component_copies != &after.component_copies
         || preserve != &after.preserve
+        || text_levels != &after.text_levels
         || cursor != &after.cursor
         || title_from_slide != &after.title_from_slide
         || pack != &after.pack
@@ -3772,6 +3789,7 @@ mod tests {
             hidden_placeholders: Vec::new(),
             component_copies: Vec::new(),
             preserve: false,
+            text_levels: Vec::new(),
             cursor: None,
             title_from_slide: None,
             id: "slide1".to_owned(),
@@ -4782,6 +4800,7 @@ mod tests {
             hidden_placeholders: None,
             component_copies: None,
             preserve: None,
+            text_levels: None,
             cursor: None,
             title_from_slide: None,
             id: None,

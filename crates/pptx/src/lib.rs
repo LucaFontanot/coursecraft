@@ -944,6 +944,7 @@ pub fn import_pptx_with_limits(
             hidden_placeholders: Vec::new(),
             component_copies: Vec::new(),
             preserve: false,
+            text_levels: Vec::new(),
             cursor: None,
             title_from_slide: None,
             id: format!("slide{slide_idx}"),

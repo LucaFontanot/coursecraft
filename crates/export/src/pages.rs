@@ -290,8 +290,11 @@ fn slide_texts(slide: &Slide, comma: bool) -> Vec<String> {
 /// when the slide's text is left out.
 fn scrolling_texts(slide: &Slide, layer: Option<&str>) -> Vec<String> {
     let objects = match layer {
-        Some(id) => slide.layer(id).map_or(&[][..], |layer| &layer.objects),
-        None => &slide.objects,
+        Some(id) => slide
+            .layer(id)
+            .map(|layer| layer.objects.as_slice())
+            .unwrap_or_default(),
+        None => slide.objects.as_slice(),
     };
     objects
         .iter()

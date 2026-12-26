@@ -2935,6 +2935,7 @@ fn describe_covers_all_action_and_event_variants() {
         hidden_placeholders: Vec::new(),
         component_copies: Vec::new(),
         preserve: false,
+        text_levels: Vec::new(),
         cursor: None,
         title_from_slide: None,
         id: "s1".to_owned(),

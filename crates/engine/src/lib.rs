@@ -353,6 +353,7 @@ impl Session {
                     hidden_placeholders: Vec::new(),
                     component_copies: Vec::new(),
                     preserve: false,
+                    text_levels: Vec::new(),
                     cursor: None,
                     title_from_slide: None,
                     id: "slide1".into(),
@@ -1450,6 +1451,8 @@ mod stacked_text_tests;
 mod styles_tests;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod text_levels_tests;
 #[cfg(test)]
 mod translation_format_tests;
 #[cfg(test)]

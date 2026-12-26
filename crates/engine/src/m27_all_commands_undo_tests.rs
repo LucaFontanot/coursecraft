@@ -137,6 +137,7 @@ fn make_empty_slide(id: &str, title: &str) -> Slide {
         hidden_placeholders: Vec::new(),
         component_copies: Vec::new(),
         preserve: false,
+        text_levels: Vec::new(),
         cursor: None,
         title_from_slide: None,
         id: id.into(),
@@ -1617,6 +1618,10 @@ fn command_cases() -> Vec<(&'static str, Json)> {
         (
             "master.update",
             json!({ "master": "master1", "preserve": true }),
+        ),
+        (
+            "master.set_text_levels",
+            json!({ "master": "master1", "levels": [{ "size": 28.0 }] }),
         ),
         ("master.delete_unused", json!({})),
         (

@@ -60,7 +60,7 @@ Course
 ├─ build_id?        identity of the build being played (omitted when unset; authoring files do not carry it).
 │                   The player sets it from a hash of the package's course.json text; a value in the file pins it.
 ├─ scenes[] {id, title, start_slide?}
-   └─ slides[] {id, uid?, title, title_from_slide?, duration_ms=5000, background?, background_fill?, background_layers[]?, transition?, notes?, master?, hidden_placeholders?, component_copies?, hide_master_graphics?, preserve? (masters only), cursor?, revisit=auto, draw?, player?}
+   └─ slides[] {id, uid?, title, title_from_slide?, duration_ms=5000, background?, background_fill?, background_layers[]?, transition?, notes?, master?, hidden_placeholders?, component_copies?, hide_master_graphics?, preserve? (masters only), text_levels[]? (masters only), cursor?, revisit=auto, draw?, player?}
       ├─ objects[]      base layer, bottom → top (timing, states, entrance?, exit?, motion_paths[])
       ├─ groups[]?      {id, name?, interactive?, initial_state?="normal", focus_order?, description?} (omitted when empty)
       ├─ layers[] {id, name, duration_ms, hide_other_layers=true,   (back → front)
@@ -1108,6 +1108,16 @@ The contrast audit checks the secondary pair (`text_2` on `background_2`, using 
 Applying a style copies it into the object's base style and sets the link; per-range overrides in `runs` are kept unless `clear_overrides` is set. Changing a linked object by hand keeps the link, and the editor marks it "modified". `text_style.update` rewrites every linked object in the course, hand-changed ones included, and keeps per-range overrides. `text_style.delete` unlinks objects and leaves their look unchanged. A link to a style that does not exist is a validation warning, not an error, and the object keeps its own look.
 
 Every course also offers five built-in styles with reserved ids: `normal` (Normal Text), `h1`, `h2`, `h3` and `h4` (Heading 1 to 4). A course holds one in `text_styles` only once it is changed (or imported); until then its default look comes from the theme: Normal Text is `theme.font` at 20 px, and the headings use the heading font (`theme.heading_font`, else `theme.font`) at 48, 40, 32 and 28 px with space before and after of 32/16, 24/12, 16/8 and 8/8 px, all in `theme.text`. A link to a built-in is never missing. A built-in sets the type only (font, size, colour, weight, italic, underline, strikethrough, baseline, letter spacing, and its paragraph spacing): applying one keeps the box's alignment, wrap and insets, and "modified" compares only those parts. `text_style.apply` with a built-in id applies its current look without storing it; `text_style.update` stores it first. `text_style.delete` on a built-in drops the course's version, so it returns to its default look, and its boxes stay linked (the result says `"reset": true`); it cannot be removed, and deleting one the course does not hold fails.
+
+### Text by list level
+
+`text_levels[]?` on a master or a layout (omitted when empty; at most 5, for the paragraph levels 0 to 4) gives the look of its text by list level: `{font?, size?, color?, list?, bullet?, bullet_color?, margin_left?, indent?}`, with the meaning and limits these fields have on a run or a paragraph. A field left out is as on the first level, and on the first level as the text place has it. `bullet` is read only with `list`. A layout without its own takes those of its master. Anywhere but on a master the field is a validation error.
+
+Like named text styles, the levels are for the author: each text carries its own look, and neither the renderer nor the player reads them. They reach the text and content places of the master and its layouts, and the text boxes that fill those places on slides, bank slides and templates; not titles, not text boxes that fill no place, and not slides that hide the master's graphics.
+
+- `master.set_text_levels {master, levels}` replaces the levels and, in the same undo step, moves that text to the new look. It goes field by field and level by level: a value that is still the one the old levels gave moves, and one the author changed stays. The result counts the texts (`{master, texts}`).
+- `text.set_paragraphs` with a `level` gives the paragraphs the look of the new level in the same way.
+- A level taken away again leaves the first level's text as it is, because its place has that look by then.
 
 ## States
 

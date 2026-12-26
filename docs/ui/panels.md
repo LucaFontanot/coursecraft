@@ -104,6 +104,10 @@ Player on this slide, Draw, Question (its kind and **Edit question**, which open
 the one place a question is edited in), Notes (only while the Notes panel is closed, as today) and
 Accessibility (focus order, contrast check). Slide Properties' extras are More…: General › More…
 holds Use the title on the slide (for a slide whose title box or question can name it),
+In Master View, General › More… holds Text by list level: the level, then its font, size, colour,
+bullet, bullet colour, where the text starts and where the marker stands, each with Automatic to
+take it off the level (`properties/text_levels.rs`).
+
 Background also lists the slide's background layers, topmost first: Add Layer (up to 6), and for
 each layer Move up, Move down, Remove, Fill type (Solid, Linear gradient, Radial gradient, Picture)
 with its rows, and Opacity (`properties/background_layers.rs`). Use theme removes them.

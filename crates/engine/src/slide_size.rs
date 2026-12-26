@@ -546,6 +546,17 @@ fn scale_slide(slide: &mut Slide, m: Map) {
     for layer in &mut slide.background_layers {
         scale_fill_style(layer.fill_style.as_mut(), m);
     }
+    for level in &mut slide.text_levels {
+        level.size = level
+            .size
+            .map(|size| clamp_len(m.len(size), 1.0, MAX_TEXT_SIZE));
+        level.margin_left = level
+            .margin_left
+            .map(|margin| clamp_len(m.len(margin), 0.0, PARAGRAPH_MARGIN_MAX));
+        level.indent = level
+            .indent
+            .map(|indent| clamp_len(m.len(indent), -PARAGRAPH_MARGIN_MAX, PARAGRAPH_MARGIN_MAX));
+    }
     for object in &mut slide.objects {
         scale_object(object, m);
     }

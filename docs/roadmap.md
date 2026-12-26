@@ -1261,8 +1261,8 @@ and several kinds and quiz options have no place in the model yet.
 
 - ✅ Built: a text box with its own scrollbar when the text is too long, for wheel, touch,
   keyboard and screen reader (Autofit › Scroll text on overflow).
-- Master text styles by list level (`textStyles`, `bStyle`), tab stops, columns, caps and
-  underline styles (M39's "left for later").
+- ✅ Built: a master's text by list level (font, size, colour, bullet and indent), which slide text
+  follows until it is changed; tab stops, columns, caps and underline styles.
 - **Several languages in one course** (`localizedText`, `langText`, `languages`): one course
   with translated text, media and captions per language, a language picker in the player, and
   XLIFF per language; publish one package per language or one with all.

@@ -17,6 +17,7 @@ use outline_extra::{OutlineEdit, outline_edit_commands};
 mod sections;
 mod shadows;
 pub(crate) mod size;
+mod text_levels;
 pub use sections::{SectionPrefs, SectionRows, show_section};
 pub(crate) use sections::{begin_section, more_link};
 mod shape_text;

@@ -50,6 +50,7 @@ pub mod question_layout;
 pub mod recolor;
 mod retheme;
 pub mod scaffold;
+mod text_levels;
 mod text_scroll;
 pub use scaffold::feedback_body_object_id;
 mod object_words;
@@ -103,6 +104,9 @@ pub use effects::{
 };
 pub use narration::{
     MAX_NARRATION_CHARS, MAX_NARRATION_VOICE_CHARS, Narration, SpeechEngine, outdated_narrations,
+};
+pub use text_levels::{
+    LevelLook, LevelLooks, TEXT_LEVELS, TextLevel, has_levels, level_looks, move_looks,
 };
 pub use text_scroll::MAX_TEXT_SCROLL_HEIGHT;
 pub use variable_refs::{

@@ -2002,6 +2002,10 @@ pub struct Slide {
     /// Meaningless on other slides. Omitted when false.
     #[serde(default, skip_serializing_if = "is_false")]
     pub preserve: bool,
+    /// On a master: the look of its text by list level, for the text places of the master and
+    /// its layouts. A layout's own replace its master's. Authoring only. Omitted when empty.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub text_levels: Vec<crate::TextLevel>,
     /// The mouse cursor over this slide, when the author set one. `None` is
     /// the normal arrow (and the hand over clickable objects). Omitted when
     /// unset, so existing courses stay byte-identical.
