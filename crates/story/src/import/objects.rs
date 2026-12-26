@@ -2470,8 +2470,9 @@ fn play_by_paragraph(obj: &mut Map<String, Value>, el: &Item, by_paragraph: bool
 mod tests {
     #![allow(clippy::unwrap_used)]
 
-    use super::{draw_order, frame, looks_like_path, no_wrap, text_insets};
+    use super::{draw_order, frame, looks_like_path, no_wrap, scroll_text, text_insets};
     use crate::model::parse_document as parse;
+    use serde_json::{Value, json};
 
     #[test]
     fn unknown_shapes_are_read_by_name_and_mirrored_text_keeps_its_margins() {

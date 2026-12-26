@@ -58,6 +58,7 @@ pub(crate) fn header_css(view: &CaptionMenuView) -> String {
 
 /// Where `rect` of the menu goes inside the container. Only a menu with languages places its
 /// parts itself, since the languages can stand beside the other rows; else they flow.
+#[cfg(target_arch = "wasm32")]
 #[must_use]
 pub(crate) fn place_css(view: &CaptionMenuView, rect: egui::Rect) -> String {
     if view.languages.is_empty() {

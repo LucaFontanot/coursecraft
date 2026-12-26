@@ -3,7 +3,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::{Course, Object, ObjectKind, Slide};
+use crate::{ComponentAspect, Course, Object, ObjectKind, Slide};
 
 /// The longest text a narration keeps, in characters.
 pub const MAX_NARRATION_CHARS: usize = 100_000;
@@ -98,6 +98,16 @@ impl ObjectKind {
     }
 }
 
+/// Whether `object` is a part of a component's copy and its sound is still the component's. It
+/// says what the component says, whatever the notes of the slide it stands on.
+#[must_use]
+pub fn narration_follows_component(course: &Course, slide: &Slide, object: &str) -> bool {
+    slide.component_copy_of(object).is_some()
+        && !course
+            .component_differences(slide, object)
+            .contains(&ComponentAspect::Picture)
+}
+
 /// The slide and the object of every narration whose words changed since it was made.
 #[must_use]
 pub fn outdated_narrations(course: &Course) -> Vec<(String, String)> {
@@ -114,6 +124,7 @@ pub fn outdated_narrations(course: &Course) -> Vec<(String, String)> {
                         .kind
                         .narration()
                         .is_some_and(|narration| narration.is_outdated(&slide.notes))
+                        && !narration_follows_component(course, slide, &object.id)
                 })
                 .map(|object| (slide.id.clone(), object.id.clone()))
         })
@@ -192,6 +203,28 @@ mod tests {
         }
         let typed = r#", "narration": { "text": "Good morning.", "engine": "eleven_labs" }"#;
         assert!(outdated_narrations(&course("Good evening.", typed)).is_empty());
+    }
+
+    #[test]
+    fn a_copy_says_what_its_component_says_on_every_slide() {
+        let mut course = course("Good evening.", FROM_NOTES);
+        let mut component = course.scenes[0].slides[0].clone();
+        component.id = "component1".to_owned();
+        course.components.push(component);
+        let slide = &mut course.scenes[0].slides[0];
+        slide.objects[0].group = Some("g".to_owned());
+        slide.component_copies.push(
+            serde_json::from_str(
+                r#"{ "group": "g", "component": "component1", "parts": { "voice": "voice" } }"#,
+            )
+            .expect("copy"),
+        );
+        assert!(outdated_narrations(&course).is_empty());
+        // Its own recording follows the notes of its slide.
+        if let ObjectKind::Audio { src, .. } = &mut course.scenes[0].slides[0].objects[0].kind {
+            *src = "narration-2.mp3".to_owned();
+        }
+        assert_eq!(outdated_narrations(&course).len(), 1);
     }
 
     #[test]

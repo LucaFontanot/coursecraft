@@ -16,7 +16,7 @@ use serde_json::{Value as Json, json};
 
 use crate::dialog::{Action, Actions, Dialog};
 use crate::elevenlabs::SpeechSource;
-use crate::{AiPurpose, Editor, EditorRequest, tl};
+use crate::{AiPurpose, Editor, EditorRequest};
 
 /// The most narrations made in one go.
 const MAX_JOBS: usize = 1_000;
@@ -498,14 +498,16 @@ fn request_for(editor: &mut Editor, job: &Job) -> Result<EditorRequest, String> 
 }
 
 fn choose_elevenlabs_voice(editor: &mut Editor, job: &Job) {
+    let saved = &editor.ui.elevenlabs.saved;
+    let (saved_id, saved_name) = (saved.voice_id.clone(), saved.voice_name.clone());
+    let config = &editor.ui.elevenlabs.config;
+    let before = (config.voice_id.clone(), config.voice_name.clone());
+    // What the window shows comes back at the end.
+    editor.ui.narration_again.own_voice.get_or_insert(before);
     let config = &mut editor.ui.elevenlabs.config;
-    let own = editor
-        .ui
-        .narration_again
-        .own_voice
-        .get_or_insert_with(|| (config.voice_id.clone(), config.voice_name.clone()));
     let (id, name) = if job.narration.voice.is_empty() {
-        (&own.0, &own.1)
+        // Not the voice of a narration that was opened before.
+        (&saved_id, &saved_name)
     } else {
         (&job.narration.voice, &job.narration.voice_name)
     };
@@ -743,14 +745,15 @@ pub(crate) fn handle_ask(editor: &mut Editor) {
 /// Audio: what the sound was made with, whether its words changed since, and Make again….
 pub(crate) fn show_narration_row(
     ui: &mut Ui,
+    (course, slide): (&coursecraft_course::Course, &coursecraft_course::Slide),
     object: &Object,
-    notes: &str,
     ask: &mut Option<NarrationAsk>,
 ) {
     let Some(narration) = object.kind.narration() else {
         return;
     };
-    let outdated = narration.is_outdated(notes);
+    let outdated = narration.is_outdated(&slide.notes)
+        && !coursecraft_course::narration_follows_component(course, slide, &object.id);
     crate::properties::inspector_row(ui, "Narration", |ui| {
         ui.horizontal_wrapped(|ui| {
             ui.label(made_with(narration));

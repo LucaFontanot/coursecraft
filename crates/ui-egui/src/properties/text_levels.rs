@@ -6,8 +6,8 @@ use egui::{DragValue, RichText, Ui};
 use serde_json::{Value as Json, json};
 
 use super::{color_swatch_picker, inspector_row};
+use crate::Editor;
 use crate::text_units::TextUnit;
-use crate::{Editor, tl};
 
 /// The bullets offered here; Bullets and Numbering has every other one for a text.
 const BULLETS: [&str; 7] = ["•", "◦", "▪", "–", "✓", "➤", "★"];

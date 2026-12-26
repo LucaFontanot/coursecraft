@@ -107,7 +107,8 @@ pub use effects::{
     transition_def,
 };
 pub use narration::{
-    MAX_NARRATION_CHARS, MAX_NARRATION_VOICE_CHARS, Narration, SpeechEngine, outdated_narrations,
+    MAX_NARRATION_CHARS, MAX_NARRATION_VOICE_CHARS, Narration, SpeechEngine,
+    narration_follows_component, outdated_narrations,
 };
 pub use text_levels::{
     LevelLook, LevelLooks, TEXT_LEVELS, TextLevel, has_levels, level_looks, move_looks,

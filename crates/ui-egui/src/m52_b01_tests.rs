@@ -123,7 +123,7 @@ fn m52_b01_video_autoplay_and_src_preserve_cues_captions_trim_volume_poster() {
         controls: _,
         rate: _,
         loop_playback: _,
-        ..
+        caption_tracks: _,
     } = &obj.kind
     else {
         panic!("expected Video");
@@ -434,7 +434,7 @@ fn m52_b01_replace_image_media_and_ai_alt_preserve_fields() {
         controls: _,
         rate: _,
         loop_playback: _,
-        ..
+        caption_tracks: _,
     } = &vid_obj.kind
     else {
         panic!("expected Video");

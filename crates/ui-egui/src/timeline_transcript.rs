@@ -178,7 +178,7 @@ fn word_strip_items(
                             first.2,
                             clip_start_ms,
                             clip_end_ms,
-                            &map,
+                            map,
                         ),
                         word_index: first.0,
                     })

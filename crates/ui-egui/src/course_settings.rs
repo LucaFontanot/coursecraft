@@ -926,7 +926,7 @@ fn show_cover_and_media_rows(
         {
             outcome.update_background_loop = true;
         }
-        outcome.update_background_duck |= show_duck_rows(editor, ui, &form);
+        outcome.update_background_duck |= show_duck_rows(editor, ui, form);
     } else {
         if crate::quiet_primary_button(ui, crate::tl!("Choose…")).clicked() {
             outcome.pick_background_audio = true;

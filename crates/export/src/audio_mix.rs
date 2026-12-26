@@ -587,6 +587,14 @@ pub(crate) fn sat_add(base: i16, add: i32) -> i16 {
     sum.clamp(i32::from(i16::MIN), i32::from(i16::MAX)) as i16
 }
 
+/// Saturating add of one buffer into another, for the pure mixing test.
+#[cfg(test)]
+pub(crate) fn mix_add(dst: &mut [i16], src: &[i16]) {
+    for (dst, add) in dst.iter_mut().zip(src.iter()) {
+        *dst = sat_add(*dst, i32::from(*add));
+    }
+}
+
 #[cfg(test)]
 #[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod shaped_tests {
@@ -622,7 +630,7 @@ mod shaped_tests {
         // Frames of 33 ms: at 1.25 they end between two milliseconds of the file.
         while t < 330 {
             mixer.mix_step(t, t + 33);
-            heard.extend(mixer.samples().chunks_exact(2).map(|pair| pair[0]));
+            heard.extend(mixer.samples().iter().step_by(2).copied());
             t += 33;
         }
         for (i, sample) in heard.iter().enumerate() {
@@ -645,13 +653,5 @@ mod shaped_tests {
         mixer.mix_step(20, 40);
         assert_eq!(mixer.samples().first().copied(), Some(250), "then it moves");
         assert!(mixer.samples().last().is_some_and(|last| *last > 990));
-    }
-}
-
-/// Saturating add of one buffer into another, for the pure mixing test.
-#[cfg(test)]
-pub(crate) fn mix_add(dst: &mut [i16], src: &[i16]) {
-    for (dst, add) in dst.iter_mut().zip(src.iter()) {
-        *dst = sat_add(*dst, i32::from(*add));
     }
 }

@@ -4774,7 +4774,10 @@ pub(super) fn object_set_captions(s: &mut Session, p: &Json) -> Result<Json> {
 fn main_language_track(cmd: &str, language: &str) -> EngineError {
     bad(
         cmd,
-        format!("{language} is the language of the course: the clip's first captions are in it"),
+        format!(
+            "{language} is the language of the course (English when none is set): the clip's \
+             first captions are in it. Set the course language if it is another one"
+        ),
     )
 }
 

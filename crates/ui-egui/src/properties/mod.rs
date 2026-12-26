@@ -7594,8 +7594,8 @@ fn show_object_properties(
 
                 crate::narration_again::show_narration_row(
                     ui,
+                    (&editor.session.course, slide),
                     obj,
-                    &slide.notes,
                     &mut props.narration_ask,
                 );
                 show_media_volume_row(ui, props, &slide.id, &obj.id, *volume, actions_to_run);

@@ -46,6 +46,7 @@ captionBackground	자막 배경
 captionBackgroundAuthor	코스 기본값
 captionBackgroundSolid	단색
 captionBackgroundNone	없음
+captionLanguage	자막 언어
 courseLanguage	언어
 courseOutline	코스 목차
 previousSlide	이전 슬라이드

@@ -1816,7 +1816,6 @@ fn build_package_entries(
                 | coursecraft_course::ObjectKind::Video { trim, cuts, .. } => (*trim, cuts.clone()),
                 _ => (None, Vec::new()),
             };
-            let captions = object.kind.caption_files().map(str::to_owned).collect();
             clip_uses_raw.push(ClipUseRaw {
                 key: key.clone(),
                 src: r.src,
@@ -1824,8 +1823,10 @@ fn build_package_entries(
                 owner: r.owner,
                 trim,
                 cuts,
-                captions: captions
-                    .into_iter()
+                captions: object
+                    .kind
+                    .caption_files()
+                    .map(str::to_owned)
                     .chain(language_captions.files(key).iter().cloned())
                     .collect(),
                 label: transcode::slide_label_for(*container, *slide, object),
