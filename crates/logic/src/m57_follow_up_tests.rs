@@ -83,6 +83,21 @@ fn a_clip_that_starts_part_way_has_passed_the_times_before() {
 }
 
 #[test]
+fn a_time_in_the_frame_that_starts_the_clip_fires() {
+    for object in ["sound", "film"] {
+        let event = json!({ "event": "media_reaches", "object": object, "ms": 0 });
+        let mut c = course(&[(event, 1)], &[]);
+        autoplay(&mut c, 100);
+        let mut p = started(&c);
+        p.handle(&Input::Tick { ms: 116 });
+        time(&mut p, object, 20.0);
+        assert_eq!(n(&p), 1.0, "{object}");
+        time(&mut p, object, 40.0);
+        assert_eq!(n(&p), 1.0, "{object}: once");
+    }
+}
+
+#[test]
 fn media_that_does_not_change_fires_nothing() {
     let c = course(
         &[

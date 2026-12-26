@@ -477,6 +477,10 @@ fn audio_loops(obj: &coursecraft_course::Object) -> bool {
     )
 }
 
+/// A clip that starts later than this into itself, in ms, started part-way: a long tick or a
+/// resumed clock, not the frame that crossed its start.
+const LATE_START_MS: u64 = 250;
+
 impl<'c> Player<'c> {
     fn current_slide_id(&self) -> &str {
         self.slide().map_or("", |s| s.id.as_str())
@@ -5829,7 +5833,13 @@ impl<'c> Player<'c> {
             && self.media_cues(object).is_some_and(|cues| !cues.is_empty())
             && let Some(ms) = self.media_start_position(object, elapsed_ms)
         {
-            let skipped = self.media_times_before(object, ms as f64);
+            // The tick that crosses the start lands a frame or so past it: the times in that
+            // gap were not skipped, and the first reported position fires them.
+            let skipped = if self.st.video_runs.seeking || elapsed_ms > LATE_START_MS {
+                self.media_times_before(object, ms as f64)
+            } else {
+                Vec::new()
+            };
             let progress = self.st.cue_progress.entry(object.to_owned()).or_default();
             progress.started_at_ms = Some(ms as f64);
             // Playback never crosses the watched times before its start.
