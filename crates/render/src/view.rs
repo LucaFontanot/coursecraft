@@ -1394,12 +1394,12 @@ impl PointerState {
     }
 }
 
-/// The topmost scrolling panel or scrolling text under `slide_pos`, with its state.
 /// Whether a scrolling panel or text box is at `slide_pos`.
 pub(crate) fn panel_under(items: &[DrawItem], slide_pos: Pos2) -> bool {
     panel_at(items, slide_pos).is_some()
 }
 
+/// The topmost scrolling panel or scrolling text under `slide_pos`, with its state.
 fn panel_at(items: &[DrawItem], slide_pos: Pos2) -> Option<(String, f32, f32, f32, Option<Rect>)> {
     if !slide_pos.x.is_finite() || !slide_pos.y.is_finite() {
         return None;

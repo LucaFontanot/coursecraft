@@ -5916,7 +5916,7 @@ fn set_question_owners(question: &Question, items: &mut [DrawItem]) {
                     .find(|choice| *object_backed && &choice.id == id)
                     .map_or(ItemOwner::Question, |choice| on(&choice.object));
             }
-            (Visual::CorrectAnswer { .. }, _) if question.kind == QuestionKind::FillIn => {
+            (Visual::CorrectAnswer { .. }, _) if question.input_object.is_some() => {
                 row = on(&question.input_object);
             }
             (Visual::RegionOutline { .. }, _) => row = on(&question.hotspot_image),
