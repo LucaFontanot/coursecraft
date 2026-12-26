@@ -3,6 +3,7 @@
 mod backdrop;
 #[cfg(test)]
 pub(crate) use backdrop::backdrop_work;
+mod chart;
 mod charts_tables;
 mod controls;
 pub(crate) use controls::question_row_colors;
@@ -2310,6 +2311,9 @@ fn paint_single_item(
             crate::vector_icon::paint_icon(&item_painter, screen_rect, scale, icon, |color| {
                 apply_dim(color, item.dimmed, op)
             });
+        }
+        Visual::Chart(chart) => {
+            chart::paint_chart(&item_painter, screen_rect, scale, chart, item.dimmed, op)
         }
         Visual::Table(table) => {
             for shadow in outer_shadows(item_painter.ctx(), item.shadow.as_ref()) {

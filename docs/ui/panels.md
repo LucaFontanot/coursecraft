@@ -68,6 +68,7 @@ does not apply is disabled with its reason.
 | Size and Position | Position X/Y, Size W/H, rotation | Scale width and height, aspect lock, flips, position from, lock | Format, Size and Position panel (retired, step 3) |
 | Picture / Video / Audio (one per kind) | the rows Format shows today; Video and Audio add a **Transcript** row under Captions: `None` or `{n} words`, **Transcribe…** / **Re-transcribe…** (opens the Transcribe dialog, desktop only), `Part {done} of {total}` progress with **Cancel** while that clip is transcribed, and **Sync…** and **Captions…** once a transcript exists (M101), and the **Trim start** and **Trim end** rows (M108: always in view, as in the old Format inspector) with a **Removed parts** list under them (M109): one row per removed part with exact start/end fields committed like the Trim rows, **Restore** per row, **Restore all**, the clip's new length, and, with no removed parts, a hint to use Split at playhead on the timeline | Picture: numeric Crop, Compression. Video: Fade in and out, Compression. Audio: Fade in and out, Loop, Compression | Format, Media (retired, step 4) |
 | Table | rows, columns, cell | Style, Layout and Borders (Borders: pen colour, width and dash with samples; a clickable border diagram of the selected cell, or of the whole table as a 2×2 grid with inside edges, each edge showing its stored line or a faint guide, a tooltip naming the line and where it comes from, a click clearing a stored line or drawing the pen as one `table.format_cells`; All / Outside / Inside / None with icons; Outer and Inner) | Format, Table panel (retired, step 5) |
+| Chart | type, title, legend, labels, text size and colour, the data grid, one row per series | none | Insert › Chart |
 | Kind-specific (Slider, Marker, Draggable, Input, Timer, Meter, Scroll panel, Button…) | as Format today | none | Format |
 | Question | the question's kind and **Edit question**, which opens the Question panel | none | Format |
 | States | compact states list | none | Format |
@@ -164,6 +165,7 @@ it.
 | Contextual: Size and Position (Drawing, Button, Picture tools) | Object › Size and Position |
 | Contextual: Picture Adjust, Video Options, Audio Options | Object › Picture, Video or Audio |
 | Contextual: Table Tools groups | Object › Table |
+| Contextual: Chart Tools › Data | Object › Chart |
 | Contextual: Question settings | Question panel |
 | Contextual: Background | Slide › Background |
 

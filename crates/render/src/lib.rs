@@ -16,6 +16,7 @@
 
 pub mod access;
 pub mod button_icon;
+pub mod chart_layout;
 pub mod chrome;
 pub mod color;
 pub mod compose;
@@ -57,6 +58,8 @@ mod bh1212_a_tests;
 mod bh1212_b_tests;
 #[cfg(test)]
 mod bughunt_m26_render;
+#[cfg(test)]
+mod chart_tests;
 #[cfg(test)]
 mod github_38_tests;
 #[cfg(test)]
@@ -236,10 +239,10 @@ pub use color::parse_color;
 pub use compose::{
     AnimLook, AuthoringPreviewOverride, DEFAULT_BUTTON_COLOR, DEFAULT_TEXT_COLOR, DrawItem,
     GroupAnim, Hit, ObjectFx, OverlayGeometry, PlacedMask, ResolvedButtonTextStyle,
-    ResolvedCellText, ResolvedLinkRect, ResolvedOutline, ResolvedPath, ResolvedShapeText,
-    ResolvedTable, ResolvedTableCell, ResolvedTableRow, ResolvedTextRun, ReviewMark, Visual,
-    adjust_question_prompt_layout, apply_sample_to_items, compose, compose_authoring,
-    compose_authoring_layers, compose_authoring_layers_opts,
+    ResolvedCellText, ResolvedChart, ResolvedLinkRect, ResolvedOutline, ResolvedPath,
+    ResolvedShapeText, ResolvedTable, ResolvedTableCell, ResolvedTableRow, ResolvedTextRun,
+    ReviewMark, Visual, adjust_question_prompt_layout, apply_sample_to_items, compose,
+    compose_authoring, compose_authoring_layers, compose_authoring_layers_opts,
     compose_authoring_layers_with_override, compose_object, compose_object_items,
     compose_object_with_theme, compose_object_with_value, compose_with_pointer, flip_point,
     item_bounds, item_corners, item_hit_test, item_hit_test_scaled, item_link_at, item_local_point,

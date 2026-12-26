@@ -3249,6 +3249,11 @@ pub enum ObjectKind {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         style: Option<TableStyle>,
     },
+    /// A column, bar, line or pie chart drawn from its own numbers.
+    Chart {
+        #[serde(flatten)]
+        chart: crate::Chart,
+    },
     /// A veil over the slide with holes cut where its targets are (see the Spotlight section
     /// of `docs/spec/course-model.md`). Targets are object or group ids on the same layer.
     /// With no targets the spotlight is standalone and its hole is `shape` inside the

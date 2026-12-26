@@ -879,6 +879,29 @@ fn collect_object_units<'a>(
                 }
             }
         }
+        ObjectKind::Chart { chart } => {
+            let categories = chart
+                .categories
+                .iter()
+                .enumerate()
+                .map(|(index, text)| (format!("{prefix}/chart/category/{index}"), text));
+            let series =
+                chart.series.iter().enumerate().map(|(index, series)| {
+                    (format!("{prefix}/chart/series/{index}"), &series.name)
+                });
+            for (id, text) in std::iter::once((format!("{prefix}/title"), &chart.title))
+                .chain(categories)
+                .chain(series)
+            {
+                if !text.is_empty() {
+                    units.push(ExportUnit {
+                        id,
+                        text,
+                        runs: None,
+                    });
+                }
+            }
+        }
         ObjectKind::TextEntry { placeholder, .. } => {
             if !placeholder.is_empty() {
                 units.push(ExportUnit {
@@ -1766,6 +1789,7 @@ fn object_text(object: &Object, field: &str) -> Option<String> {
     if field == "title" {
         return match &object.kind {
             ObjectKind::Marker { title, .. } => Some(title.clone()),
+            ObjectKind::Chart { chart } => Some(chart.title.clone()),
             _ => None,
         };
     }
@@ -1825,6 +1849,18 @@ fn object_text(object: &Object, field: &str) -> Option<String> {
             return None;
         };
         return options.get(index).map(|option| option.label.clone());
+    }
+    if let Some(rest) = field.strip_prefix("chart/") {
+        let ObjectKind::Chart { chart } = &object.kind else {
+            return None;
+        };
+        let (list, index) = rest.split_once('/')?;
+        let index: usize = index.parse().ok()?;
+        return match list {
+            "category" => chart.categories.get(index).cloned(),
+            "series" => chart.series.get(index).map(|series| series.name.clone()),
+            _ => None,
+        };
     }
     if field == "alt" {
         return match &object.kind {
@@ -2144,11 +2180,13 @@ fn set_object_text(object: &mut Object, field: &str, target: &ParsedText) -> boo
         return true;
     }
     if field == "title" {
-        if let ObjectKind::Marker { title, .. } = &mut object.kind {
-            *title = target.text();
-            return true;
-        }
-        return false;
+        let title = match &mut object.kind {
+            ObjectKind::Marker { title, .. } => title,
+            ObjectKind::Chart { chart } => &mut chart.title,
+            _ => return false,
+        };
+        *title = target.text();
+        return true;
     }
     if field == "body" {
         let ObjectKind::Marker {
@@ -2194,6 +2232,27 @@ fn set_object_text(object: &mut Object, field: &str, target: &ParsedText) -> boo
             return false;
         };
         option.label = target.text();
+        return true;
+    }
+    if let Some(rest) = field.strip_prefix("chart/") {
+        let ObjectKind::Chart { chart } = &mut object.kind else {
+            return false;
+        };
+        let Some((list, index)) = rest.split_once('/') else {
+            return false;
+        };
+        let Ok(index) = index.parse::<usize>() else {
+            return false;
+        };
+        let slot = match list {
+            "category" => chart.categories.get_mut(index),
+            "series" => chart.series.get_mut(index).map(|series| &mut series.name),
+            _ => None,
+        };
+        let Some(slot) = slot else {
+            return false;
+        };
+        *slot = target.text();
         return true;
     }
     if field == "alt" {

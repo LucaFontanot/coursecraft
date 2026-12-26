@@ -479,6 +479,8 @@ mod bugfix_motion_transition_tests;
 #[cfg(test)]
 mod bugfix_multi_text_tests;
 #[cfg(test)]
+mod chart_ui_tests;
+#[cfg(test)]
 mod m101_a11y_tests;
 #[cfg(test)]
 mod m101_anim_slide_tests;

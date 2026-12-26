@@ -3112,6 +3112,12 @@ fn reset_object_to_master(object: &mut Object, master: &Object) -> bool {
             *banded_columns = *m_banded_cols;
             style.clone_from(m_style);
         }
+        (ObjectKind::Chart { chart }, ObjectKind::Chart { chart: m }) => {
+            chart.chart = m.chart;
+            chart.legend = m.legend;
+            chart.labels = m.labels;
+            chart.style.clone_from(&m.style);
+        }
         (ObjectKind::Path { path }, ObjectKind::Path { path: m }) => {
             path.style.clone_from(&m.style);
             path.closed = m.closed;
@@ -4339,6 +4345,7 @@ pub(super) fn kind_prefix(kind: &ObjectKind) -> &'static str {
         ObjectKind::Path { .. } => "path",
         ObjectKind::Icon { .. } => "icon",
         ObjectKind::Table { .. } => "table",
+        ObjectKind::Chart { .. } => "chart",
         ObjectKind::Spotlight { .. } => "spotlight",
         ObjectKind::Hotspot { .. } => "hotspot",
     }

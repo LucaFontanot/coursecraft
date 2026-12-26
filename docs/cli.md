@@ -562,6 +562,10 @@ table.set_header_row -                        -          {"slide": id, "object":
 table.set_options    -                        -          {"slide": id, "object": id, "header_row"?: bool, "plain_header"?: bool, "total_row"?: bool, "first_column"?: bool, "last_column"?: bool, "banded_rows"?: bool, "banded_columns"?: bool}
 table.set_style      -                        -          {"slide": id, "object": id, "style": {"preset": "grid"|"light1"|"light2"|"light3"|"medium1"|"medium2"|"medium3"|"dark1"|"dark2", "color": Color}|null, "keep_cells"?: bool}
 table.format_cells   -                        -          {"slide": id, "object": id, "row": usize, "column": usize, "rows"?: usize, "columns"?: usize, "fill"?: Color|null, "margins"?: {"left": number, "top": number, "right": number, "bottom": number}|null, "valign"?: "top"|"middle"|"bottom", "border"?: "all"|"outside"|"inside"|"top"|"bottom"|"left"|"right"|"inside_horizontal"|"inside_vertical", "line"?: Outline|null}
+chart.set_data       -                        -          {"slide": id, "object": id, "categories": string[], "series": {"name": string, "values": (number|null)[], "color"?: Color}[]}
+chart.paste          -                        -          {"slide": id, "object": id, "text": string}
+chart.set_options    -                        -          {"slide": id, "object": id, "chart"?: "column"|"bar"|"line"|"pie", "title"?: string, "legend"?: "none"|"top"|"bottom"|"right", "labels"?: "none"|"value"|"percent", "font"?: string, "size"?: number, "color"?: Color, "bold"?: bool, "italic"?: bool}
+chart.set_series     -                        -          {"slide": id, "object": id, "index": usize, "name"?: string, "color"?: Color|null}
 trigger.add          Insert/Trigger           -          {"slide": id, "layer"?: id, "trigger": Trigger, "index"?: usize}
 trigger.update       -                        -          {"slide": id, "layer"?: id, "index": usize, "trigger": Trigger}
 trigger.move         -                        -          {"slide": id, "layer"?: id, "from": usize, "to": usize}

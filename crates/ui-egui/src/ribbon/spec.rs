@@ -316,6 +316,8 @@ pub enum UiAction {
     /// Insert ▸ Reference: open the variable reference picker.
     InsertReference,
     Table,
+    /// Insert ▸ Chart: a chart of this type with sample numbers.
+    Chart(coursecraft_course::ChartType),
     Button,
     HotspotRect,
     HotspotOval,
@@ -524,6 +526,7 @@ pub enum Context {
     Video,
     Audio,
     Table,
+    Chart,
     Icon,
     Spotlight,
     Question,
@@ -540,6 +543,7 @@ impl Context {
             Context::Video => "Video Tools",
             Context::Audio => "Audio Tools",
             Context::Table => "Table Tools",
+            Context::Chart => "Chart Tools",
             Context::Icon => "Icon Tools",
             Context::Spotlight => "Spotlight Tools",
             Context::Question => "Question Tools",
@@ -631,6 +635,8 @@ pub enum ContextOp {
     /// Merge the selected range of cells into one.
     TableMerge,
     TableSplit,
+    /// Draw the selected chart's numbers as this type.
+    ChartType(coursecraft_course::ChartType),
     /// Open the icon picker to swap the selected icon's glyph.
     IconChange,
     /// Open the icon picker to put an icon in the selected button.
@@ -1780,6 +1786,37 @@ const INPUT_MENU: &[Item] = &[
     ),
 ];
 
+const CHART_MENU: &[Item] = &[
+    item(
+        "chart.column",
+        "Column",
+        Icon::TextColumns,
+        Small,
+        Ui(UiAction::Chart(coursecraft_course::ChartType::Column)),
+    ),
+    item(
+        "chart.bar",
+        "Bar",
+        Icon::TextAlignLeft,
+        Small,
+        Ui(UiAction::Chart(coursecraft_course::ChartType::Bar)),
+    ),
+    item(
+        "chart.line",
+        "Line",
+        Icon::Path,
+        Small,
+        Ui(UiAction::Chart(coursecraft_course::ChartType::Line)),
+    ),
+    item(
+        "chart.pie",
+        "Pie",
+        Icon::Circle,
+        Small,
+        Ui(UiAction::Chart(coursecraft_course::ChartType::Pie)),
+    ),
+];
+
 // The everyday controls are in view; the rest are in a named menu of their group.
 const INSERT: &[Group] = &[
     Group {
@@ -1807,6 +1844,17 @@ const INSERT: &[Group] = &[
                     Menu::Ui(UiMenu::Own(RibbonMenu::TableGrid)),
                 ),
                 "Pick how many rows and columns the table has.",
+            ),
+            helped(
+                split(
+                    "insert.chart",
+                    "Chart",
+                    Icon::Presentation,
+                    LargeSplit,
+                    Ui(UiAction::Chart(coursecraft_course::ChartType::Column)),
+                    Menu::Items(CHART_MENU),
+                ),
+                "Add a column, bar, line or pie chart. Its numbers are in Properties.",
             ),
             more(
                 "insert.more_text",
@@ -4089,6 +4137,77 @@ const AUDIO_OPTIONS: &[Group] = &[
     },
 ];
 
+const CHART_DESIGN: &[Group] = &[
+    Group {
+        id: "chart_type",
+        label: "Chart Type",
+        launcher: None,
+        items: &[
+            helped(
+                item(
+                    "chart_design.column",
+                    "Column",
+                    Icon::TextColumns,
+                    Large,
+                    ctx(ContextOp::ChartType(coursecraft_course::ChartType::Column)),
+                ),
+                "Upright bars, to compare amounts.",
+            ),
+            helped(
+                item(
+                    "chart_design.bar",
+                    "Bar",
+                    Icon::TextAlignLeft,
+                    Large,
+                    ctx(ContextOp::ChartType(coursecraft_course::ChartType::Bar)),
+                ),
+                "Bars from left to right, with room for long names.",
+            ),
+            helped(
+                item(
+                    "chart_design.line",
+                    "Line",
+                    Icon::Path,
+                    Large,
+                    ctx(ContextOp::ChartType(coursecraft_course::ChartType::Line)),
+                ),
+                "Lines, to show change over time.",
+            ),
+            helped(
+                item(
+                    "chart_design.pie",
+                    "Pie",
+                    Icon::Circle,
+                    Large,
+                    ctx(ContextOp::ChartType(coursecraft_course::ChartType::Pie)),
+                ),
+                "Slices of the first series, to show parts of a whole.",
+            ),
+        ],
+    },
+    Group {
+        id: "chart_data",
+        label: "Data",
+        launcher: Some(Ui(UiAction::PanelAt(
+            crate::dock::Panel::Properties,
+            Some(crate::panels::Section::ObjectChart),
+        ))),
+        items: &[helped(
+            item(
+                "chart_design.edit_data",
+                "Edit Data",
+                Icon::Rows,
+                Large,
+                Ui(UiAction::PanelAt(
+                    crate::dock::Panel::Properties,
+                    Some(crate::panels::Section::ObjectChart),
+                )),
+            ),
+            "Type or paste the chart's names and numbers in Properties.",
+        )],
+    },
+];
+
 const TABLE_DESIGN: &[Group] = &[
     Group {
         id: "table_style_options",
@@ -4754,6 +4873,7 @@ pub const CONTEXT_TABS: &[ContextTab] = &[
     context_tab(Context::Audio, "audio_options", "Options", AUDIO_OPTIONS),
     context_tab(Context::Table, "table_design", "Design", TABLE_DESIGN),
     context_tab(Context::Table, "table_layout", "Layout", TABLE_LAYOUT),
+    context_tab(Context::Chart, "chart_design", "Design", CHART_DESIGN),
     context_tab(Context::Icon, "icon_format", "Format", ICON_FORMAT),
     context_tab(
         Context::Spotlight,

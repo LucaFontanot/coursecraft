@@ -4,6 +4,7 @@
 mod a11y;
 mod backdrop;
 mod background_layers;
+mod chart;
 mod colour_picker;
 mod inputs;
 pub(crate) mod layer;
@@ -483,6 +484,9 @@ pub struct PropertiesState {
     pub panel_target: String,
     pub panel_target_rect: Option<Rect>,
 
+    /// The Chart section's buffers.
+    pub chart: chart::ChartDraft,
+
     // Table buffers
     pub table_outer_enabled: bool,
     pub table_outer_color: String,
@@ -778,6 +782,7 @@ impl Default for PropertiesState {
             table_inner_width: 1.0,
             table_cell: None,
             table_cell_owner: None,
+            chart: chart::ChartDraft::default(),
             table_cell_fill: "#FFFFFF".into(),
             description: String::new(),
             decorative: false,
@@ -1434,6 +1439,7 @@ impl PropertiesState {
                     self.scroll_content_height = *content_height;
                     self.scroll_bar_visible = *bar == coursecraft_course::ScrollBar::Visible;
                 }
+                ObjectKind::Chart { chart } => self.chart.load(chart, decimal_comma(course)),
                 ObjectKind::Table { borders, .. } => {
                     self.table_outer_enabled = borders.outer.is_some();
                     self.table_inner_enabled = borders.inner.is_some();
@@ -3726,6 +3732,7 @@ fn collect_interactive_kind_edits(
                 ));
             }
         }
+        ObjectKind::Chart { chart } => props.chart.pending(&slide.id, &obj.id, chart, actions),
         ObjectKind::Timer { .. } | ObjectKind::ScrollPanel { .. } | ObjectKind::Table { .. } => {}
         _ => {}
     }
@@ -4162,6 +4169,11 @@ pub(crate) fn launcher_hint_shown(editor: &Editor, tab: PropertiesTab) -> bool {
         .is_some_and(|section| section.tab() == Some(tab) && !section_applies(editor, section))
 }
 
+/// Whether numbers in the course's language take a decimal comma.
+fn decimal_comma(course: &Course) -> bool {
+    coursecraft_course::language_uses_decimal_comma(course.language.as_deref())
+}
+
 /// Whether an object section that depends only on the object's kind applies to `kind`.
 fn section_applies_to(section: crate::panels::Section, kind: &ObjectKind) -> bool {
     use crate::panels::Section;
@@ -4175,6 +4187,7 @@ fn section_applies_to(section: crate::panels::Section, kind: &ObjectKind) -> boo
         Section::ObjectVideo => matches!(kind, ObjectKind::Video { .. }),
         Section::ObjectAudio => matches!(kind, ObjectKind::Audio { .. }),
         Section::ObjectTable => matches!(kind, ObjectKind::Table { .. }),
+        Section::ObjectChart => matches!(kind, ObjectKind::Chart { .. }),
         _ => true,
     }
 }
@@ -4232,7 +4245,8 @@ pub(crate) fn section_applies(editor: &Editor, section: crate::panels::Section) 
         Section::ObjectPicture
         | Section::ObjectVideo
         | Section::ObjectAudio
-        | Section::ObjectTable => {
+        | Section::ObjectTable
+        | Section::ObjectChart => {
             !extra_selected && kind.is_some_and(|kind| section_applies_to(section, kind))
         }
         Section::ObjectQuestion => {
@@ -7627,6 +7641,23 @@ fn show_object_properties(
                 inline_cell: table_inline_cell,
                 cell_range: table_cell_range,
             },
+        );
+    }
+
+    if let ObjectKind::Chart { chart } = &obj.kind
+        && begin_section(&mut editor.ui.panels, ui, Section::ObjectChart)
+    {
+        chart::show_chart_controls(
+            ui,
+            &mut props.chart,
+            &slide.id,
+            &obj.id,
+            chart,
+            decimal_comma(&editor.session.course),
+            &editor.session.course.theme,
+            editor.session.course.plain_slide_background(slide),
+            state_edit_locked,
+            actions_to_run,
         );
     }
 

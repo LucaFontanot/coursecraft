@@ -902,6 +902,21 @@ fn fixture_session() -> Session {
     );
 
     let obj_table = make_table_obj("obj_table");
+    let obj_chart = base_object(
+        "obj_chart",
+        serde_json::from_value(json!({
+            "type": "chart", "chart": "column",
+            "categories": ["A", "B"],
+            "series": [{ "name": "S", "values": [1, 2] }]
+        }))
+        .expect("chart"),
+        Rect {
+            x: 400.0,
+            y: 300.0,
+            w: 200.0,
+            h: 120.0,
+        },
+    );
     let mut obj_spot = base_object(
         "obj_spot",
         ObjectKind::Spotlight {
@@ -983,6 +998,7 @@ fn fixture_session() -> Session {
         obj_meter,
         obj_path,
         obj_table,
+        obj_chart,
         obj_spot,
         obj_hotspot,
         obj_ig1,
@@ -2150,6 +2166,22 @@ fn command_cases() -> Vec<(&'static str, Json)> {
         (
             "table.format_cells",
             json!({ "slide": "slide1", "object": "obj_table", "row": 0, "column": 0, "rows": 2, "columns": 2, "fill": "#00FF00", "border": "outside", "line": { "color": "#FF0000", "width": 2 } }),
+        ),
+        (
+            "chart.set_data",
+            json!({ "slide": "slide1", "object": "obj_chart", "categories": ["X"], "series": [{ "name": "N", "values": [3] }] }),
+        ),
+        (
+            "chart.paste",
+            json!({ "slide": "slide1", "object": "obj_chart", "text": "A\t5\nB\t6" }),
+        ),
+        (
+            "chart.set_options",
+            json!({ "slide": "slide1", "object": "obj_chart", "chart": "line", "title": "Edited" }),
+        ),
+        (
+            "chart.set_series",
+            json!({ "slide": "slide1", "object": "obj_chart", "index": 0, "color": "#0B7F72" }),
         ),
         (
             "trigger.add",

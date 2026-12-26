@@ -742,6 +742,46 @@ fn walk_object<S: StringSink>(
                 );
             }
         }
+        ObjectKind::Chart { chart } => {
+            out.styled(
+                at("title".to_owned()),
+                || format!("{object_place} › Chart title"),
+                &chart.title,
+                &[],
+                Some(&chart.style),
+            );
+            for (index, category) in chart.categories.iter().enumerate() {
+                out.styled(
+                    at(format!("chart/category/{index}")),
+                    || {
+                        format!(
+                            "{object_place} › Chart category {}",
+                            index.saturating_add(1)
+                        )
+                    },
+                    category,
+                    &[],
+                    Some(&chart.style),
+                );
+            }
+            for (index, series) in chart.series.iter().enumerate() {
+                out.styled(
+                    at(format!("chart/series/{index}")),
+                    || format!("{object_place} › Chart series {}", index.saturating_add(1)),
+                    &series.name,
+                    &[],
+                    Some(&chart.style),
+                );
+            }
+            // The numbers the chart writes on its axis and labels.
+            out.visit_extra_styled(
+                at("chart/numbers".to_owned()),
+                "0123456789-.,%",
+                &[],
+                Some(&chart.style),
+                false,
+            );
+        }
         ObjectKind::Timer { style, .. } => {
             out.visit_extra_styled(
                 at("timer".to_owned()),
@@ -1198,6 +1238,19 @@ fn object_target<'a>(object: &'a mut Object, field: &str) -> Option<StringTarget
             })
         };
     }
+    if let Some(rest) = field.strip_prefix("chart/") {
+        let ObjectKind::Chart { chart } = &mut object.kind else {
+            return None;
+        };
+        let (list, index) = rest.split_once('/')?;
+        let index: usize = index.parse().ok()?;
+        return match list {
+            "category" => chart.categories.get_mut(index),
+            "series" => chart.series.get_mut(index).map(|series| &mut series.name),
+            _ => None,
+        }
+        .map(StringTarget::Plain);
+    }
     if let Some(rest) = field
         .strip_prefix("options/")
         .and_then(|rest| rest.strip_suffix("/label"))
@@ -1212,6 +1265,7 @@ fn object_target<'a>(object: &'a mut Object, field: &str) -> Option<StringTarget
         "description" => Some(StringTarget::Optional(&mut object.description)),
         "title" => match &mut object.kind {
             ObjectKind::Marker { title, .. } => Some(StringTarget::Plain(title)),
+            ObjectKind::Chart { chart } => Some(StringTarget::Plain(&mut chart.title)),
             _ => None,
         },
         "body" => match &mut object.kind {

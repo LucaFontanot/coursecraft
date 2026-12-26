@@ -1127,7 +1127,7 @@ impl AccessLayer {
             AccessRole::Table => "table",
             AccessRole::Row => "tr",
             AccessRole::Cell => "td",
-            AccessRole::ColumnHeader => "th",
+            AccessRole::ColumnHeader | AccessRole::RowHeader => "th",
             AccessRole::Dialog
             | AccessRole::ListItem
             | AccessRole::Group
@@ -1209,6 +1209,9 @@ impl AccessLayer {
             }
             AccessRole::ColumnHeader => {
                 let _ = element.set_attribute("scope", "col");
+            }
+            AccessRole::RowHeader => {
+                let _ = element.set_attribute("scope", "row");
             }
             AccessRole::Heading => {
                 let _ = element.set_attribute("tabindex", "-1");
@@ -1324,7 +1327,7 @@ impl AccessLayer {
                 let _ = element.set_attribute("aria-label", &node.label);
                 self.update_select(element, node);
             }
-            AccessRole::Cell | AccessRole::ColumnHeader => {
+            AccessRole::Cell | AccessRole::ColumnHeader | AccessRole::RowHeader => {
                 element.set_text_content(Some(&node.label));
             }
             AccessRole::Dialog => {

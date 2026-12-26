@@ -2707,6 +2707,18 @@ fn render_extra_category_items(
             ui.close();
         }
         if ui
+            .add_enabled(!state_locked && !master, egui::Button::new(tl!("Chart")))
+            .on_disabled_hover_text(if master {
+                tl!("Not available in Master View")
+            } else {
+                state_tip
+            })
+            .clicked()
+        {
+            crate::toolbar::insert_chart(editor, coursecraft_course::ChartType::Column);
+            ui.close();
+        }
+        if ui
             .add_enabled(!state_locked, egui::Button::new(tl!("Button")))
             .on_disabled_hover_text(state_tip)
             .clicked()

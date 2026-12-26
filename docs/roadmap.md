@@ -990,9 +990,6 @@ Already done since the first comparison: local text to speech (Kokoro, `kokoro_v
 
 - **Components**: reusable object groups with instances, per-instance overrides (text, picture,
   fill, visibility) with "same as the component", and editing the original once for every copy.
-- **Charts**: column, bar, line and pie objects with editable data, a colour-blind-safe palette
-  and a data table for screen readers; PowerPoint charts imported as charts (today
-  `SkipKind::Chart`).
 - **Combined completion rules and video guard**: all or any of slides finished, a share of slides
   viewed, a quiz score and a variable (today `TrackingSettings` is "any" and has no variable
   rule); a `NextRequirement` that holds Next until each video on the slide has played its whole

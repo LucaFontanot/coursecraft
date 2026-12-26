@@ -918,6 +918,7 @@ pub(crate) fn ui_available(editor: &Editor, action: UiAction) -> Result<(), &'st
             }
         }
         UiAction::Table
+        | UiAction::Chart(_)
         | UiAction::Button
         | UiAction::HotspotRect
         | UiAction::HotspotOval
@@ -1268,6 +1269,7 @@ fn run_ui(
         UiAction::InsertSymbol => crate::insert_text::open_symbol_picker(editor),
         UiAction::InsertReference => crate::insert_text::open_reference_picker(editor),
         UiAction::Table => crate::toolbar::insert_table(editor),
+        UiAction::Chart(kind) => crate::toolbar::insert_chart(editor, kind),
         UiAction::Hyperlink => text_link::open(editor),
         UiAction::Open(menu) => style_menus::run(editor, menu),
         UiAction::Button => crate::toolbar::insert_button(editor),

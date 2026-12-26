@@ -61,6 +61,7 @@ fn context_of(object: &Object) -> Option<Context> {
         ObjectKind::Video { .. } => Context::Video,
         ObjectKind::Audio { .. } => Context::Audio,
         ObjectKind::Table { .. } => Context::Table,
+        ObjectKind::Chart { .. } => Context::Chart,
         ObjectKind::Icon { .. } => Context::Icon,
         ObjectKind::Spotlight { .. } => Context::Spotlight,
         ObjectKind::Hotspot { .. } => return None,
@@ -292,6 +293,7 @@ pub fn available(editor: &Editor, op: ContextOp) -> Result<(), &'static str> {
         | ContextOp::TableInsertBelow
         | ContextOp::TableInsertLeft
         | ContextOp::TableInsertRight => table(editor).map(|_| ()).ok_or("Select one table"),
+        ContextOp::ChartType(_) => need(chart_type(editor).is_some(), "Select one chart"),
         ContextOp::TableDeleteRow | ContextOp::TableDeleteColumn | ContextOp::TableMerge => {
             table_range_op_available(editor, op)
         }
@@ -391,6 +393,14 @@ fn spotlight_op_available(editor: &Editor, op: ContextOp) -> Result<(), &'static
     }
 }
 
+/// The type of the one selected chart.
+fn chart_type(editor: &Editor) -> Option<coursecraft_course::ChartType> {
+    match &one(editor)?.1.kind {
+        ObjectKind::Chart { chart } => Some(chart.chart),
+        _ => None,
+    }
+}
+
 /// Delete Row, Delete Column and Merge Cells, which act on the selected range.
 fn table_range_op_available(editor: &Editor, op: ContextOp) -> Result<(), &'static str> {
     let t = table(editor).ok_or("Select one table")?;
@@ -414,6 +424,7 @@ pub fn selected(editor: &Editor, op: ContextOp) -> bool {
     match op {
         ContextOp::TableHeaderRow => table(editor).is_some_and(|t| t.header_row),
         ContextOp::TableBandedRows => table(editor).is_some_and(|t| t.banded_rows),
+        ContextOp::ChartType(want) => chart_type(editor) == Some(want),
         ContextOp::TableValign(v) => table(editor).is_some_and(|t| t.valign == Some(v)),
         ContextOp::IconStyle(want) => {
             let icons = selected_icons(editor);
@@ -1370,6 +1381,17 @@ pub fn run(editor: &mut Editor, op: ContextOp, _requests: &mut Vec<EditorRequest
                 );
             }
         }
+        ContextOp::ChartType(kind) => {
+            if chart_type(editor).is_some_and(|now| now != kind)
+                && let Some((slide, object)) =
+                    one(editor).map(|(s, o)| (s.id.clone(), o.id.clone()))
+            {
+                editor.run(
+                    "chart.set_options",
+                    json!({ "slide": slide, "object": object, "chart": kind }),
+                );
+            }
+        }
         ContextOp::TableHeaderRow => {
             if let Some(t) = table(editor) {
                 editor.run(
@@ -1736,6 +1758,7 @@ pub fn caption_color(context: Context, mode: coursecraft_render::ThemeMode) -> e
             Context::Picture => rgb(0xBF_9B_F5),
             Context::Video | Context::Audio => rgb(0xF5_89_B0),
             Context::Table => rgb(0x6F_A6_F5),
+            Context::Chart => rgb(0x9F_C9_4E),
             Context::Icon => rgb(0x45_C4_D2),
             Context::Spotlight => rgb(0xE6_C8_4C),
             Context::Question => rgb(0xEE_8A_5E),
@@ -1746,6 +1769,7 @@ pub fn caption_color(context: Context, mode: coursecraft_render::ThemeMode) -> e
             Context::Picture => rgb(0x6E_3D_B3),
             Context::Video | Context::Audio => rgb(0xA3_2D_5C),
             Context::Table => rgb(0x24_59_A8),
+            Context::Chart => rgb(0x47_61_0B),
             Context::Icon => rgb(0x13_6A_76),
             Context::Spotlight => rgb(0x6B_55_00),
             Context::Question => rgb(0x9C_40_15),

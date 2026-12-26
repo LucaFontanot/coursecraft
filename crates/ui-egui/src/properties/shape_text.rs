@@ -4712,6 +4712,8 @@ pub(super) enum EffectsHiddenReason {
     Visible,
     NoFillOrOutline,
     NoFill,
+    /// A chart, which draws neither.
+    Chart,
 }
 
 fn effective_fill_style<'a>(
@@ -4813,6 +4815,7 @@ pub(super) fn effects_hidden_reason(
                 EffectsHiddenReason::Visible
             }
         }
+        ObjectKind::Chart { .. } => EffectsHiddenReason::Chart,
         _ => EffectsHiddenReason::Visible,
     }
 }
@@ -4991,11 +4994,16 @@ pub(super) fn show_effect_controls(
             Some(tl!("Add a fill or outline to see the shadow."))
         }
         EffectsHiddenReason::NoFill => Some(tl!("Add a fill to see the shadow.")),
+        EffectsHiddenReason::Chart => Some(tl!("A chart draws no shadow.")),
         EffectsHiddenReason::Visible => None,
     };
     if let Some(note) = shadow_note {
         ui.scope(|ui| {
-            ui.multiply_opacity(0.6);
+            if hidden_reason == EffectsHiddenReason::Chart {
+                ui.disable();
+            } else {
+                ui.multiply_opacity(0.6);
+            }
             draw_shadow(ui);
         });
         let p = coursecraft_render::palette(ui.ctx());
@@ -5106,11 +5114,16 @@ pub(super) fn show_effect_controls(
     let glow_note = match hidden_reason {
         EffectsHiddenReason::NoFillOrOutline => Some(tl!("Add a fill or outline to see the glow.")),
         EffectsHiddenReason::NoFill => Some(tl!("Add a fill to see the glow.")),
+        EffectsHiddenReason::Chart => Some(tl!("A chart draws no glow.")),
         EffectsHiddenReason::Visible => None,
     };
     if let Some(note) = glow_note {
         ui.scope(|ui| {
-            ui.multiply_opacity(0.6);
+            if hidden_reason == EffectsHiddenReason::Chart {
+                ui.disable();
+            } else {
+                ui.multiply_opacity(0.6);
+            }
             draw_glow(ui);
         });
         let p = coursecraft_render::palette(ui.ctx());

@@ -323,6 +323,18 @@ pub struct ResolvedShapeText {
     pub column_gap: f32,
 }
 
+/// A chart ready to draw.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ResolvedChart {
+    pub chart: coursecraft_course::Chart,
+    /// One colour per series, or per category of a pie.
+    pub colors: Vec<egui::Color32>,
+    pub text: ResolvedButtonTextStyle,
+    /// The slide's plain background colour, else the theme's, drawn between slices and
+    /// around line points.
+    pub surface: egui::Color32,
+}
+
 /// Resolved whole-label text style carried by a button.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ResolvedButtonTextStyle {
@@ -805,6 +817,8 @@ pub enum Visual {
     Icon(ResolvedIcon),
     /// A grid of rich-text cells with fills and borders.
     Table(ResolvedTable),
+    /// A chart with its colours worked out.
+    Chart(ResolvedChart),
     /// A spotlight's veil over the whole slide (`slide`, in slide coordinates)
     /// with its holes. Never hit: clicks pass through to what is below.
     Spotlight {
@@ -2513,6 +2527,79 @@ fn resolve_button_text_style(
     }
 }
 
+/// The chart's colours and font as the theme gives them.
+fn resolve_chart(
+    chart: &coursecraft_course::Chart,
+    theme: Option<&coursecraft_course::Theme>,
+    default_txt_color: egui::Color32,
+) -> ResolvedChart {
+    let fallback;
+    let palette_theme = match theme {
+        Some(theme) => theme,
+        None => {
+            fallback = coursecraft_course::Theme::default();
+            &fallback
+        }
+    };
+    ResolvedChart {
+        chart: chart.clone(),
+        colors: chart_palette(chart, palette_theme, None),
+        text: resolve_button_text_style(&chart.style, theme, default_txt_color),
+        surface: parse_color(&palette_theme.background).unwrap_or(egui::Color32::WHITE),
+    }
+}
+
+/// One colour per series or slice, on `ground` or on the theme's background.
+fn chart_palette(
+    chart: &coursecraft_course::Chart,
+    theme: &coursecraft_course::Theme,
+    ground: Option<&coursecraft_course::Color>,
+) -> Vec<egui::Color32> {
+    let own: Vec<Option<coursecraft_course::Color>> = (0..chart.color_count())
+        .map(|index| {
+            if chart.chart == coursecraft_course::ChartType::Pie {
+                None
+            } else {
+                chart.series.get(index).and_then(|s| s.color.clone())
+            }
+        })
+        .collect();
+    coursecraft_course::chart_colors_on(theme, &own, ground)
+        .iter()
+        .map(|color| parse_color(color).unwrap_or(FALLBACK_GREY))
+        .collect()
+}
+
+/// Give the charts among `items` colours that stand out from the slide's own plain
+/// background. A gradient, picture or pattern has no one colour to measure against:
+/// there the theme's background stays the measure.
+fn ground_charts(
+    course: &Course,
+    slide: &Slide,
+    ov: &AuthoringPreviewOverride<'_>,
+    items: &mut [DrawItem],
+) {
+    let theme = ov.theme.unwrap_or(&course.theme);
+    let ground = slide_background_with_override(course, slide, ov);
+    let master = ov.master.unwrap_or(slide.master.as_deref());
+    if *ground == theme.background
+        || course
+            .slide_background_fill_with_master(slide, master)
+            .is_some()
+    {
+        return;
+    }
+    let Some(surface) = parse_color(ground) else {
+        return;
+    };
+    for item in items {
+        if let Visual::Chart(resolved) = &mut item.visual {
+            resolved.colors = chart_palette(&resolved.chart, theme, Some(ground));
+            resolved.surface = surface;
+        }
+    }
+}
+
 /// The button label text and the rich runs a state gives it. Runs are empty
 /// unless the state sets non-empty `runs`; then the label is the runs joined.
 fn resolve_button_label_runs(
@@ -3253,6 +3340,9 @@ fn compose_object_opts(
             theme,
             opts.visited_links,
         )),
+        ObjectKind::Chart { chart } => {
+            Visual::Chart(resolve_chart(chart, theme, default_txt_color))
+        }
         ObjectKind::Icon { .. } => resolve_icon(&object.kind, &state_overrides),
         ObjectKind::Image {
             src,
@@ -6070,6 +6160,12 @@ fn compose_inner(
     raise_dropped_drag_items(player, slide, base_hidden, layers_start, &mut items);
     apply_panels(player, slide, &mut items, layers_start);
     remap_interactive_group_hits(player, &mut items);
+    ground_charts(
+        player.course(),
+        slide,
+        &AuthoringPreviewOverride::default(),
+        &mut items,
+    );
     items
 }
 
@@ -6939,6 +7035,7 @@ pub fn compose_authoring_layers_with_override(
         }
     }
 
+    ground_charts(course, slide, ov, &mut items);
     items
 }
 
