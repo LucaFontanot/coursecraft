@@ -106,7 +106,7 @@ fn the_first_menu_says_what_the_scenes_say() {
         [
             ("First", None, false, 0),
             ("", Some("s1"), false, 1),
-            ("", Some("s2"), true, 1),
+            ("", Some("s2"), false, 1),
             ("", Some("s3"), false, 0),
         ],
         "a scene without a title has no heading"
@@ -265,4 +265,59 @@ fn a_slide_with_no_way_out_but_a_locked_menu_is_warned_about() {
     assert!(!warned("free"));
     assert!(warned("locked"));
     assert!(warned("restricted"));
+}
+
+#[test]
+fn a_heading_goes_with_the_last_slide_under_it() {
+    let mut course = course(
+        &json!({}),
+        Some(json!({ "entries": [
+            { "id": "h1", "title": "Part" },
+            { "id": "h2", "title": "Chapter", "level": 1 },
+            { "id": "m1", "slide": "s1", "level": 2 },
+            { "id": "h3", "title": "With a link" },
+            { "id": "m2", "slide": "s1", "level": 1 },
+            { "id": "m3", "title": "Help", "url": "https://example.com", "level": 1 },
+            { "id": "h4", "title": "Empty already" },
+            { "id": "h5", "title": "Last" },
+            { "id": "m4", "slide": "s3", "level": 1 }
+        ] })),
+    );
+    course.drop_menu_references(|slide| slide == "s1");
+    assert_eq!(
+        course.menu.as_ref().map(levels),
+        Some(vec![("h3", 0), ("m3", 1), ("h4", 0), ("h5", 0), ("m4", 1)])
+    );
+    let scoped = course
+        .scoped_for_publish(&crate::PublishScope::Scene("sc1".to_owned()))
+        .expect("scope");
+    assert_eq!(
+        scoped.menu.as_ref().map(levels),
+        Some(vec![("h3", 0), ("m3", 1), ("h4", 0)])
+    );
+}
+
+#[test]
+fn the_checker_says_which_slides_the_menu_does_not_show() {
+    let warnings = |entries: Json| -> Vec<String> {
+        course(&json!({}), Some(json!({ "entries": entries })))
+            .validate()
+            .into_iter()
+            .filter(|issue| issue.severity == Severity::Warning && issue.path.contains("menu"))
+            .map(|issue| issue.message)
+            .collect()
+    };
+    let all = json!([{ "id": "m1", "slide": "s1" }, { "id": "m3", "slide": "s3" }]);
+    assert!(warnings(all).is_empty(), "s2 is hidden from navigation");
+    let one = warnings(json!([{ "id": "m1", "slide": "s1" }]));
+    assert!(
+        one.iter()
+            .any(|message| message.contains("1 of its slides")),
+        "{one:?}"
+    );
+    let hidden = warnings(json!([{ "id": "m2", "slide": "s2" }]));
+    assert!(
+        hidden.iter().any(|message| message.contains("is empty")),
+        "{hidden:?}"
+    );
 }

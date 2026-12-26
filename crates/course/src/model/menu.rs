@@ -1,6 +1,8 @@
 //! The author's own player menu: an outline of slides, section headings and links that
 //! does not follow the scene order. See `docs/spec/course-model.md`, "Menu tree".
 
+use std::collections::HashSet;
+
 use serde::{Deserialize, Serialize};
 
 use super::types::{Course, NavMode, PlayerSettings, is_false};
@@ -120,6 +122,35 @@ impl PlayerMenu {
         });
     }
 
+    /// The ids of the headings that have slides under them, all of them `gone`, and no
+    /// link.
+    fn headings_emptied_by(&self, gone: &impl Fn(&str) -> bool) -> HashSet<String> {
+        let mut emptied = HashSet::new();
+        // From the last entry up: the level of each entry not yet under another, and
+        // whether it or what is under it loses a slide and keeps something to open.
+        let mut below: Vec<(u8, bool, bool)> = Vec::new();
+        for entry in self.entries.iter().rev() {
+            let (mut loses, mut keeps) = match &entry.slide {
+                Some(slide) if gone(slide) => (true, false),
+                Some(_) => (false, true),
+                None => (false, entry.url.is_some()),
+            };
+            while let Some((level, lost, kept)) = below.pop() {
+                if level <= entry.level {
+                    below.push((level, lost, kept));
+                    break;
+                }
+                loses |= lost;
+                keeps |= kept;
+            }
+            if entry.is_heading() && loses && !keeps {
+                emptied.insert(entry.id.clone());
+            }
+            below.push((entry.level, loses, keeps));
+        }
+        emptied
+    }
+
     /// Lower each level that is more than one under the entry above it.
     pub fn close_gaps(&mut self) {
         let mut most = 0;
@@ -139,22 +170,21 @@ impl Course {
     }
 
     /// A menu that says what the list of scenes and slides says: each scene with a title
-    /// is a heading over its slides, and slides hidden from the menu are hidden entries.
+    /// is a heading over its slides. A slide hidden from navigation has an entry that
+    /// shows once the slide is no longer hidden.
     #[must_use]
     pub fn menu_from_scenes(&self) -> PlayerMenu {
         let mut entries: Vec<MenuEntry> = Vec::new();
         for scene in &self.scenes {
-            let title = scene.title.trim();
-            let headed = !title.is_empty();
+            let headed = !scene.title.trim().is_empty();
             if headed {
                 entries.push(MenuEntry {
-                    title: title.to_owned(),
+                    title: scene.title.clone(),
                     ..MenuEntry::default()
                 });
             }
             entries.extend(scene.slides.iter().map(|slide| MenuEntry {
                 slide: Some(slide.id.clone()),
-                hidden: slide.hide_from_menu,
                 level: u8::from(headed),
                 ..MenuEntry::default()
             }));
@@ -169,6 +199,17 @@ impl Course {
         }
     }
 
+    /// The scene and bank slides that say they are hidden from navigation. No menu shows
+    /// them, whatever its entries say; hiding a draw slide hides what it draws.
+    #[must_use]
+    pub fn slides_hidden_from_navigation(&self) -> HashSet<&str> {
+        self.slides()
+            .chain(self.banks.iter().flat_map(|bank| &bank.slides))
+            .filter(|slide| slide.hide_from_menu)
+            .map(|slide| slide.id.as_str())
+            .collect()
+    }
+
     /// The scene slides no entry of the menu tree names, in course order. Empty without
     /// a tree.
     #[must_use]
@@ -176,7 +217,7 @@ impl Course {
         let Some(menu) = self.menu_tree() else {
             return Vec::new();
         };
-        let listed: std::collections::HashSet<&str> = menu
+        let listed: HashSet<&str> = menu
             .entries
             .iter()
             .filter_map(|entry| entry.slide.as_deref())
@@ -188,13 +229,18 @@ impl Course {
     }
 
     /// Forget slides that are gone: their menu entries go, and what was under them moves
-    /// up. A menu left without entries goes too.
+    /// up. A heading goes when it had such slides under it and nothing else to open. A
+    /// menu left without entries goes too.
     pub fn drop_menu_references(&mut self, gone: impl Fn(&str) -> bool) {
         let Some(menu) = &mut self.menu else {
             return;
         };
         let before = menu.entries.len();
-        menu.remove_entries(|entry| entry.slide.as_deref().is_some_and(&gone));
+        let emptied = menu.headings_emptied_by(&gone);
+        menu.remove_entries(|entry| match &entry.slide {
+            Some(slide) => gone(slide),
+            None => entry.is_heading() && emptied.contains(&entry.id),
+        });
         if menu.entries.len() == before {
             return;
         }

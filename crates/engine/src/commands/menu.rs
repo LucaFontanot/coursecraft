@@ -44,7 +44,23 @@ pub(super) fn menu_create(s: &mut Session, _p: &Json) -> Result<Json> {
     }
     let menu = s.course.menu_from_scenes();
     let entries = menu.entries.len();
+    // The headings are the scenes that have a title, in order: they keep its translations.
+    let scenes = s
+        .course
+        .scenes
+        .iter()
+        .filter(|scene| !scene.title.trim().is_empty());
+    let same: Vec<(String, String)> = scenes
+        .zip(menu.entries.iter().filter(|entry| entry.is_heading()))
+        .map(|(scene, entry)| {
+            (
+                format!("scene/{}/title", scene.id),
+                format!("menu/{}/title", entry.id),
+            )
+        })
+        .collect();
     s.course.menu = Some(menu);
+    coursecraft_format::languages::copy_translations(&mut s.course, &same);
     keep_valid(s, was_valid)?;
     Ok(json!({ "entries": entries }))
 }

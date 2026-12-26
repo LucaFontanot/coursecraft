@@ -95,7 +95,8 @@ pub(super) fn dead_end(course: &Course, slide: &Slide) -> Option<(&'static str, 
 }
 
 /// Whether the learner can open any other slide from the menu on `slide`. A menu tree
-/// must show an entry for another slide that is open to all.
+/// must show an entry for another slide that is open to all and not hidden from
+/// navigation.
 pub(crate) fn menu_leads_on(course: &Course, slide: &Slide) -> bool {
     let settings = course.player_for(slide);
     if !settings.menu_available() {
@@ -104,8 +105,12 @@ pub(crate) fn menu_leads_on(course: &Course, slide: &Slide) -> bool {
     let Some(menu) = course.menu_tree() else {
         return settings.navigation == NavMode::Free;
     };
+    let hidden = course.slides_hidden_from_navigation();
     menu.visible().any(|entry| {
-        entry.slide.as_deref().is_some_and(|id| id != slide.id)
+        entry
+            .slide
+            .as_deref()
+            .is_some_and(|id| id != slide.id && !hidden.contains(id))
             && entry.access_in(&settings) == NavMode::Free
     })
 }

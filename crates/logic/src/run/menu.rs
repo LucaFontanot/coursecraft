@@ -41,8 +41,8 @@ pub struct MenuRow<'c> {
 }
 
 impl<'c> Player<'c> {
-    /// The rows of the author's own menu, top to bottom: hidden entries and slides that
-    /// are not in play left out, a draw slide's entry once for each question drawn.
+    /// The rows of the author's own menu, top to bottom: hidden entries, slides hidden
+    /// from navigation and slides that are not in play left out, a draw slide's entry once for each question drawn.
     /// `None` when the menu lists the scenes and slides.
     #[must_use]
     pub fn menu_rows(&self) -> Option<Vec<MenuRow<'c>>> {
@@ -112,12 +112,16 @@ impl<'c> Player<'c> {
         Some(rows)
     }
 
-    /// The slides in play by the id a menu entry gives: their own, or that of the draw
-    /// slide that drew them.
+    /// The slides in play that a menu may show, by the id a menu entry gives: their own,
+    /// or that of the draw slide that drew them.
     fn menu_slides_by_name(&self) -> HashMap<&str, Vec<usize>> {
         let mut by_name: HashMap<&str, Vec<usize>> = HashMap::new();
+        let hidden = self.course.slides_hidden_from_navigation();
         for (index, slide) in self.slides.iter().enumerate() {
             let name = self.drawn.get(&slide.id).unwrap_or(&slide.id);
+            if hidden.contains(slide.id.as_str()) || hidden.contains(name.as_str()) {
+                continue;
+            }
             by_name.entry(name.as_str()).or_default().push(index);
         }
         by_name
@@ -136,11 +140,14 @@ impl<'c> Player<'c> {
             .visible()
             .filter_map(|entry| entry.slide.as_deref())
             .collect();
+        let hidden = self.course.slides_hidden_from_navigation();
         self.slides
             .iter()
             .map(|slide| {
                 let name = self.drawn.get(&slide.id).unwrap_or(&slide.id);
                 listed.contains(name.as_str())
+                    && !hidden.contains(slide.id.as_str())
+                    && !hidden.contains(name.as_str())
             })
             .collect()
     }
@@ -153,6 +160,10 @@ impl<'c> Player<'c> {
             return vec![course];
         };
         let name = self.drawn.get(slide).map_or(slide, String::as_str);
+        let hidden = self.course.slides_hidden_from_navigation();
+        if hidden.contains(slide) || hidden.contains(name) {
+            return vec![course];
+        }
         let modes: Vec<NavMode> = menu
             .visible()
             .filter(|entry| entry.slide.as_deref() == Some(name))

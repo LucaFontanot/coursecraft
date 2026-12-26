@@ -4331,6 +4331,7 @@ fn assert_seek_slider_dom_keys(seek_node: &coursecraft_render::AccessNode) {
                 seek_target,
                 key,
                 false,
+                false,
                 false
             ),
             DomKeyAction::Forward,
@@ -4344,7 +4345,8 @@ fn assert_seek_slider_dom_keys(seek_node: &coursecraft_render::AccessNode) {
             seek_target,
             Key::ArrowRight,
             false,
-            true
+            true,
+            false
         ),
         DomKeyAction::Ignore
     );

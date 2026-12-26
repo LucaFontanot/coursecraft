@@ -758,3 +758,53 @@ fn the_player_takes_the_colours_and_the_font_of_the_theme() {
     let theme = &window(&h).course().theme;
     assert_eq!(theme.player_font(), Some(theme.font.as_str()));
 }
+
+#[test]
+fn an_edited_menu_entry_is_the_same_one_after_a_rebase() {
+    let mut h = open(PlayerCategory::Menu);
+    let window_run = |h: &mut TestHarness, id: &str, params: serde_json::Value| {
+        let window = h.editor.player_window.as_mut().expect("window");
+        window.run(id, params);
+    };
+    window_run(&mut h, "menu.create", json!({}));
+    let menu = window(&h).course().menu.clone().expect("a menu");
+    let last = menu.entries.last().expect("an entry").clone();
+    let slide = last.slide.clone().expect("a slide");
+    window_run(
+        &mut h,
+        "menu.entry_update",
+        json!({ "id": last.id, "title": "The end" }),
+    );
+    // The course gets a slide before it meanwhile, so the entries are numbered anew.
+    let first = h.editor.session.course.scenes[0].slides[0].id.clone();
+    h.editor.run("slide.duplicate", json!({ "slide": first }));
+    frames(&mut h, 2);
+    footer(&mut h, "Apply");
+    let course = &h.editor.session.course;
+    let menu = course.menu.as_ref().expect("a menu");
+    let named: Vec<Option<&str>> = menu
+        .entries
+        .iter()
+        .filter(|entry| entry.title == "The end")
+        .map(|entry| entry.slide.as_deref())
+        .collect();
+    assert_eq!(named, [Some(slide.as_str())]);
+}
+
+#[test]
+fn the_menu_editor_says_why_a_hidden_slide_does_not_show() {
+    let mut course = hello();
+    course.scenes[0].slides[0].hide_from_menu = true;
+    course.menu = Some(course.menu_from_scenes());
+    let mut h = harness(course, (1366.0, 768.0));
+    h.editor.open_player_window_at(PlayerCategory::Menu, false);
+    frames(&mut h, 3);
+    let said = |h: &TestHarness| {
+        h.last_widgets.iter().any(|node| {
+            node.label
+                .as_deref()
+                .is_some_and(|label| label.starts_with("The learner does not see this entry"))
+        })
+    };
+    assert!(said(&h));
+}

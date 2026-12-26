@@ -202,3 +202,28 @@ fn a_slide_that_is_not_counted_has_no_number() {
         [Some("1".into()), None, Some("1.1".into()), Some("2".into())]
     );
 }
+
+#[test]
+fn a_slide_hidden_from_navigation_is_not_in_the_menu_of_ones_own() {
+    let mut c = course(
+        json!({}),
+        json!({ "entries": [
+            { "id": "m1", "slide": "s1" },
+            { "id": "m2", "slide": "s2", "access": "locked" },
+            { "id": "m3", "slide": "s3", "level": 1 },
+            { "id": "m4", "slide": "draw" }
+        ] }),
+    );
+    let keys = |c: &Course| -> Vec<String> {
+        let rows = started(c).menu_rows().expect("rows");
+        rows.into_iter().map(|row| row.entry.id.clone()).collect()
+    };
+    assert_eq!(keys(&c), ["m1", "m2", "m3", "m4", "m4"]);
+    for hidden in ["s2", "draw"] {
+        c.slide_mut(hidden).expect("slide").hide_from_menu = true;
+    }
+    assert_eq!(keys(&c), ["m1", "m3"], "what is under it stays");
+    let p = started(&c);
+    assert_eq!(p.display_text("%Menu.TotalSlides%"), "2");
+    assert!(p.can_go_to("s2"), "as a slide that no shown entry names");
+}

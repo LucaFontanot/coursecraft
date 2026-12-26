@@ -105,6 +105,39 @@ struct Step {
     params: Json,
     /// The id of the resource or term the command made, which later steps may name.
     created: Option<String>,
+    /// The menu entries after a command that made many of them, as [`menu_ids`] gives.
+    menu: Vec<(MenuPlace, String)>,
+}
+
+/// What tells a menu entry apart without its id: its slide or its title, and the slide
+/// that comes next.
+type MenuPlace = (String, Option<String>);
+
+/// The ids of the menu's entries, after the commands that number many at once.
+fn menu_ids(command: &str, course: &Course) -> Vec<(MenuPlace, String)> {
+    let Some(menu) = course
+        .menu
+        .as_ref()
+        .filter(|_| matches!(command, "menu.create" | "menu.add_missing"))
+    else {
+        return Vec::new();
+    };
+    let mut next: Option<&String> = None;
+    let mut ids: Vec<(MenuPlace, String)> = menu
+        .entries
+        .iter()
+        .rev()
+        .map(|entry| {
+            let place = match &entry.slide {
+                Some(slide) => (slide.clone(), None),
+                None => (entry.title.clone(), next.cloned()),
+            };
+            next = entry.slide.as_ref().or(next);
+            (place, entry.id.clone())
+        })
+        .collect();
+    ids.reverse();
+    ids
 }
 
 /// The open Player window (`Editor::player_window`).
@@ -186,6 +219,7 @@ impl PlayerWindow {
                         id: id.to_owned(),
                         params,
                         created: result.get("id").and_then(Json::as_str).map(str::to_owned),
+                        menu: menu_ids(id, &self.draft.course),
                     });
                     self.sync();
                 }
@@ -230,7 +264,8 @@ impl PlayerWindow {
         self.base_revision = editor.session.revision;
         self.draft = Session::new(editor.session.course.clone());
         let steps = std::mem::take(&mut self.steps);
-        // A resource or term made again may get another id: later steps follow it.
+        // A resource, term or menu entry made again may get another id: later steps
+        // follow it. One that is not made again has no id, so its steps are left out.
         let mut renamed = std::collections::BTreeMap::new();
         let mut dropped = 0_usize;
         for mut step in steps {
@@ -246,6 +281,14 @@ impl PlayerWindow {
                         renamed.insert(old.clone(), new.clone());
                     }
                     step.created = created;
+                    let menu = menu_ids(&step.id, &self.draft.course);
+                    let now: std::collections::HashMap<_, _> =
+                        menu.iter().map(|(place, id)| (place, id)).collect();
+                    for (place, old) in &step.menu {
+                        let new = now.get(place).map_or("", |id| id.as_str());
+                        renamed.insert(old.clone(), new.to_owned());
+                    }
+                    step.menu = menu;
                     self.steps.push(step);
                 }
                 Err(_) => dropped += 1,
@@ -447,19 +490,28 @@ fn apply(editor: &mut Editor, window: &mut PlayerWindow) -> bool {
             return false;
         }
     }
-    let font = &editor.session.course.player.caption_style.font;
-    if let Some(family) = window
-        .fonts
-        .iter()
-        .find(|f| font.as_deref() == Some(f.as_str()))
-    {
-        let request = EditorRequest::AddSystemFont {
-            family: family.clone(),
+    for family in fonts_to_add(&editor.session.course, &window.fonts) {
+        editor.pending_requests.push(EditorRequest::AddSystemFont {
+            family,
             apply: None,
-        };
-        editor.pending_requests.push(request);
+        });
     }
     true
+}
+
+/// The installed fonts `picked` in the window that the captions or the player use, once
+/// each.
+fn fonts_to_add(course: &Course, picked: &[String]) -> Vec<String> {
+    let caption = course.player.caption_style.font.as_deref();
+    let player = course.theme.player_font();
+    let mut fonts: Vec<String> = Vec::new();
+    for family in picked {
+        let used = Some(family.as_str());
+        if (used == caption || used == player) && !fonts.contains(family) {
+            fonts.push(family.clone());
+        }
+    }
+    fonts
 }
 
 fn show_options(editor: &mut Editor, ui: &mut Ui, window: &mut PlayerWindow) {
@@ -1307,5 +1359,38 @@ fn preset_slug(title: &str) -> String {
         "player".to_owned()
     } else {
         slug.to_owned()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_picked_font_is_added_when_the_captions_or_the_player_use_it() {
+        let mut course = Session::blank("Fonts").course;
+        let picked =
+            ["Tried Only", "Player Sans", "Caption Sans", "Player Sans"].map(str::to_owned);
+        assert!(fonts_to_add(&course, &picked).is_empty());
+        course.theme.player.font = Some("Player Sans".to_owned());
+        course.player.caption_style.font = Some("Caption Sans".to_owned());
+        assert_eq!(
+            fonts_to_add(&course, &picked),
+            ["Player Sans", "Caption Sans"]
+        );
+    }
+
+    #[test]
+    fn apply_asks_for_the_players_font() {
+        let mut editor = Editor::new(Session::blank("Fonts").course);
+        editor.open_player_window();
+        let mut window = editor.player_window.take().expect("window");
+        window.run("course.set_theme", json!({ "player_font": "Player Sans" }));
+        window.fonts.push("Player Sans".to_owned());
+        assert!(apply(&mut editor, &mut window));
+        assert!(editor.pending_requests.iter().any(|request| matches!(
+            request,
+            EditorRequest::AddSystemFont { family, .. } if family == "Player Sans"
+        )));
     }
 }

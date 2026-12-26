@@ -81,11 +81,7 @@ impl Player<'_> {
                 .skip(from)
                 .any(|effect| matches!(effect, Effect::AnswerRequired))
         };
-        let graded = self.press_has_graded();
-        if !graded {
-            self.graded_press = None;
-        }
-        if !graded && asked(out, start) {
+        if !self.press_has_graded() && asked(out, start) {
             return; // no answer yet: not a submit
         }
         let from = out.len();

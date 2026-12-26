@@ -253,9 +253,9 @@ pub enum ExternalFocus {
     /// [`ExternalFocus::Activated`], which steps to the next option, this picks
     /// the exact option the learner chose.
     RadioSelect { object: String, value: String },
-    /// A key pressed on one of our elements.
-    Key { key: Key, shift: bool },
-    /// Typed text for the fill-in field.
+    /// A key pressed on one of our elements. `repeat`: the key was already down.
+    Key { key: Key, shift: bool, repeat: bool },
+    /// The text of the focused field: an answer, a text input or a search of the menu.
     Text(String),
     /// A matching row was chosen.
     Match { left: String, right: Option<String> },
@@ -1247,8 +1247,8 @@ impl FocusManager {
     pub fn flush_external_keys(&mut self, ui: &Ui) {
         let mut keys = Vec::new();
         self.external.retain(|event| match event {
-            ExternalFocus::Key { key, shift } => {
-                keys.push((*key, *shift));
+            ExternalFocus::Key { key, shift, repeat } => {
+                keys.push((*key, *shift, *repeat));
                 false
             }
             _ => true,
@@ -1258,13 +1258,13 @@ impl FocusManager {
         }
         let mut any_shift = false;
         ui.input_mut(|input| {
-            for (key, shift) in keys {
+            for (key, shift, repeat) in keys {
                 any_shift |= shift;
                 input.events.push(Event::Key {
                     key,
                     physical_key: None,
                     pressed: true,
-                    repeat: false,
+                    repeat,
                     modifiers: if shift {
                         Modifiers::SHIFT
                     } else {
@@ -1326,15 +1326,7 @@ impl FocusManager {
                 }
                 // Keys were turned into ordinary egui events by `flush_external_keys`.
                 ExternalFocus::Key { .. } => {}
-                ExternalFocus::Text(text) => {
-                    if let Some(FocusTarget::Object(id)) = self.focused.clone()
-                        && focused_is_text_entry(player, &id)
-                    {
-                        self.text_buffers.insert(id, text);
-                    } else {
-                        inputs.push(Input::TextEntered { text });
-                    }
-                }
+                ExternalFocus::Text(text) => self.take_external_text(player, text, inputs),
                 ExternalFocus::Match { left, right } => {
                     inputs.push(Input::MatchSelected { left, right });
                 }
@@ -1350,6 +1342,20 @@ impl FocusManager {
                     self.keyboard_mode = false;
                 }
             }
+        }
+    }
+
+    /// Put a text typed outside the canvas where the focus is. Only the question's own
+    /// field answers the question.
+    fn take_external_text(&mut self, player: &Player<'_>, text: String, inputs: &mut Vec<Input>) {
+        match &self.focused {
+            Some(FocusTarget::Object(id)) if focused_is_text_entry(player, id) => {
+                self.text_buffers.insert(id.clone(), text);
+            }
+            Some(FocusTarget::Chrome(ChromeButton::MenuSearch)) => self.drawer.menu_query = text,
+            Some(FocusTarget::Chrome(ChromeButton::GlossarySearch)) => self.drawer.query = text,
+            Some(FocusTarget::FillIn) => inputs.push(Input::TextEntered { text }),
+            _ => {}
         }
     }
 
@@ -1607,6 +1613,8 @@ impl FocusManager {
         // reveal nothing, so they stay free for the slide's own key triggers.
         let ring_key = ring_key && !self.list.is_empty();
 
+        let searches = |view: &DrawerView| (view.query.clone(), view.menu_query.clone());
+        let searched = searches(&self.drawer);
         self.process_external_with_captions(
             player,
             drawer_open,
@@ -1614,6 +1622,10 @@ impl FocusManager {
             captions_on,
             notice_dismissed,
         );
+        if searches(&self.drawer) != searched {
+            // The rows to focus and to read follow the search in the next frame.
+            ui.ctx().request_repaint();
+        }
 
         self.follow_focus_request(player, &mut inputs);
 
@@ -2459,17 +2471,8 @@ impl FocusManager {
         // that field instead: activating here would steal the keystroke
         // from the learner's typing.
         // A key held down presses a button of the player once.
-        let held = matches!(
-            self.focused,
-            Some(FocusTarget::Chrome(
-                ChromeButton::Previous
-                    | ChromeButton::Next
-                    | ChromeButton::Submit
-                    | ChromeButton::Outline
-                    | ChromeButton::BarTab(_)
-            ))
-        ) && ui
-            .input(|i| !newly_pressed(i, Key::Enter) && !newly_pressed(i, Key::Space));
+        let held = self.focused.as_ref().is_some_and(presses_once)
+            && ui.input(|i| !newly_pressed(i, Key::Enter) && !newly_pressed(i, Key::Space));
         if self.focused.is_some()
             && !(!self.keyboard_mode && ui.ctx().text_edit_focused())
             && (consume(ui, Key::Enter) || consume(ui, Key::Space))
@@ -3340,7 +3343,8 @@ impl FocusManager {
         let Some(transform) = transform else {
             return;
         };
-        let accent = parse_color(&player.course().theme.accent).unwrap_or(FALLBACK_ACCENT);
+        let accent =
+            parse_color(player.course().theme.player_colors().accent).unwrap_or(FALLBACK_ACCENT);
         let contrast = ring_contrast(player);
         let slide_rect = transform.slide_rect();
         let painter = ui.painter().with_clip_rect(slide_rect);
@@ -3951,6 +3955,21 @@ fn consume_reveal_keys(ui: &Ui) {
 
 fn consume(ui: &Ui, key: Key) -> bool {
     ui.input_mut(|i| i.consume_key(Modifiers::NONE, key))
+}
+
+/// Whether a key held down on `target` presses it only once: the buttons that leave the
+/// slide, answer the question or open the menu.
+pub(crate) fn presses_once(target: &FocusTarget) -> bool {
+    matches!(
+        target,
+        FocusTarget::Chrome(
+            ChromeButton::Previous
+                | ChromeButton::Next
+                | ChromeButton::Submit
+                | ChromeButton::Outline
+                | ChromeButton::BarTab(_)
+        )
+    )
 }
 
 /// Whether `key` went down on this frame. A key held down repeats: `key_pressed` is

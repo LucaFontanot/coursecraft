@@ -17,7 +17,7 @@ use coursecraft_logic::Player;
 use egui::{Pos2, Rect, vec2};
 
 use crate::compose::{DrawItem, Hit, ReviewMark, Visual, validate_frame};
-use crate::drawer::visible_menu_rows;
+use crate::drawer::{DrawerTab, visible_menu_rows};
 use crate::focus::{ChromeButton, FocusTarget, build_list_with_notice};
 use crate::player_frame::{PlayerFrame, review_banner_text};
 use crate::video_controls::VideoControlKind;
@@ -278,6 +278,8 @@ pub enum DomKeyAction {
     /// Cancel the browser default and activate the element's target, for
     /// roles with no native activation (a link without `href`, a list item).
     Activate,
+    /// Cancel the browser default and do nothing.
+    Swallow,
 }
 
 const LETTER_KEYS: [egui::Key; 36] = [
@@ -354,6 +356,8 @@ pub fn map_dom_key(key: &str) -> Option<egui::Key> {
 /// Decide what a `keydown` does on the element for node `node_key` with
 /// `role` and `target`. `drag_held` is [`drag_is_held`]; `command` is true when
 /// Ctrl, Alt or Meta is down (browser and assistive shortcuts, never forwarded).
+/// A held Enter is swallowed on a player button: the browser would click it again
+/// and again.
 #[must_use]
 pub fn dom_key_action(
     role: AccessRole,
@@ -362,10 +366,14 @@ pub fn dom_key_action(
     key: egui::Key,
     drag_held: bool,
     command: bool,
+    repeat: bool,
 ) -> DomKeyAction {
     use egui::Key;
     if command {
         return DomKeyAction::Ignore;
+    }
+    if repeat && key == Key::Enter && crate::focus::presses_once(target) {
+        return DomKeyAction::Swallow;
     }
     let arrow = matches!(
         key,
@@ -932,13 +940,17 @@ fn push_chrome_nodes(
     nodes: &mut Vec<AccessNode>,
 ) {
     let mut emitted_tablist = false;
-    // The rows of the author's own menu, once for the whole list.
-    let menu_rows = list
-        .iter()
-        .any(|target| matches!(target, FocusTarget::Chrome(ChromeButton::MenuRow(_))))
-        .then(|| visible_menu_rows(player, &frame.focus().drawer_view().menu_query))
-        .flatten()
-        .unwrap_or_default();
+    // The rows of the author's own menu, once for the whole list. Headings are no focus
+    // targets, so a menu on screen is read also when it holds nothing else.
+    let menu_on_screen = frame.drawer_rect().is_some()
+        && frame.focus().drawer_view().effective_tab(player.course()) == DrawerTab::Menu;
+    let menu_rows = (menu_on_screen
+        || list
+            .iter()
+            .any(|target| matches!(target, FocusTarget::Chrome(ChromeButton::MenuRow(_)))))
+    .then(|| visible_menu_rows(player, &frame.focus().drawer_view().menu_query))
+    .flatten()
+    .unwrap_or_default();
     let mut menu_rows = menu_rows.iter();
     for target in list {
         if let FocusTarget::Chrome(ChromeButton::MenuRow(key)) = target {
@@ -3686,6 +3698,10 @@ fn target_node(
                 expanded: match button {
                     ChromeButton::CaptionStyle => Some(frame.caption_menu_open()),
                     ChromeButton::Language => Some(frame.languages.is_open()),
+                    ChromeButton::BarTab(tab) => Some(
+                        frame.drawer_open()
+                            && frame.focus().drawer_view().effective_tab(course) == *tab,
+                    ),
                     _ => None,
                 },
                 hint,

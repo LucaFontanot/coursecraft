@@ -43,8 +43,21 @@ pub(super) fn check_menu(course: &Course, cx: &mut Ctx<'_>) {
             }
             deepest = entry.level.saturating_add(1).min(MAX_MENU_LEVEL);
         }
-        if menu.visible().next().is_none() {
+        let hidden = course.slides_hidden_from_navigation();
+        let shows = |entry: &MenuEntry| {
+            entry
+                .slide
+                .as_deref()
+                .is_none_or(|slide| !hidden.contains(slide))
+        };
+        if !menu.visible().any(shows) {
             cx.warn("every entry of the menu is hidden: the player's menu is empty");
+        }
+        let missing = course.slides_missing_from_menu().len();
+        if missing > 0 {
+            cx.warn(format!(
+                "the course has its own menu, and {missing} of its slides are not in it: add them, or hide them from navigation"
+            ));
         }
     });
 }

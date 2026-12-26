@@ -1126,14 +1126,25 @@ impl AccessLayer {
                 return;
             }
             let command = keyboard.ctrl_key() || keyboard.alt_key() || keyboard.meta_key();
-            match dom_key_action(role, &key, &target, mapped, drag_held.get(), command) {
+            let repeat = keyboard.repeat();
+            match dom_key_action(
+                role,
+                &key,
+                &target,
+                mapped,
+                drag_held.get(),
+                command,
+                repeat,
+            ) {
                 DomKeyAction::Ignore => {}
+                DomKeyAction::Swallow => keyboard.prevent_default(),
                 DomKeyAction::Forward => {
                     keyboard.prevent_default();
                     if let Ok(mut queue) = events.try_borrow_mut() {
                         queue.push(ExternalFocus::Key {
                             key: mapped,
                             shift: keyboard.shift_key(),
+                            repeat,
                         });
                         ctx.request_repaint();
                     }

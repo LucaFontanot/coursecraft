@@ -1213,7 +1213,8 @@ impl<'c> Player<'c> {
         self.set_speed(rate);
     }
 
-    /// Submit from player chrome; refused while a dialog layer is open. Where the
+    /// Submit from player chrome; refused while a dialog layer is open, unless the press
+    /// itself graded the question and its feedback opened that layer. Where the
     /// player bar's Submit button is available it grades the question itself,
     /// before any `submit` trigger, unless such a trigger grades it. Pressed with
     /// no answer it only asks for one: that is not a submit, so no trigger runs.
@@ -1221,11 +1222,12 @@ impl<'c> Player<'c> {
     /// can grade after the triggers when every one of them was skipped by its
     /// condition.
     fn submit_input(&mut self, q: &mut Queue, out: &mut Vec<Effect>) -> bool {
-        if self.dialog_layer_open() {
+        let graded = self.press_has_graded();
+        if self.dialog_layer_open() && !graded {
             warn(out, "submit is disabled while a dialog layer is open");
             return false;
         }
-        let grades = self.can_submit() && !self.press_has_graded();
+        let grades = self.can_submit() && !graded;
         let delegated = grades && self.submit_trigger_grades();
         if grades && !delegated {
             let before = out.len();

@@ -1075,7 +1075,7 @@ When importing presentations from PowerPoint (.pptx), speaker notes defined on t
 
 ## Menu tree
 
-`menu` is the author's own player menu: an outline that does not follow the scenes. Without it, or with no entries, the menu lists the scenes and their slides and `hide_from_menu` says which are left out; with it, only the tree counts.
+`menu` is the author's own player menu: an outline that does not follow the scenes. Without it, or with no entries, the menu lists the scenes and their slides and `hide_from_menu` says which are left out; with it, the tree counts, and `hide_from_menu` still leaves a slide out of it.
 
 - `numbered` puts outline numbers (1, 1.1, 1.2, 2) before the titles; `search` shows a search field over the menu.
 - `entries` run top to bottom, at most 5,000. An entry belongs to the closest one above it with a lower `level`. A level is at most one more than that of the entry above, and at most 5; the first entry is at level 0.
@@ -1083,7 +1083,9 @@ When importing presentations from PowerPoint (.pptx), speaker notes defined on t
 - `title` is at most 2,000 bytes. A heading and a link need one; a slide's entry without one shows the slide's title, and follows it when it changes. Titles are texts of the course: they are translated (`menu/<id>/title` in XLIFF) and may hold variables.
 - `access` says who can open the slide from the menu; unset, it follows `player.navigation`. Only an entry with a slide has it.
 - `hidden` leaves the entry out of the player with all that is under it.
-- Deleting a slide takes its entries out; what was under them moves up a level, and a menu left empty goes. A slide added to the course is not added to the tree: `menu.add_missing` and the Player window say which are missing and add them.
+- Deleting a slide takes its entries out; what was under them moves up a level. A heading goes when every slide under it went and it has no link under it; a menu left empty goes. A publish of one scene or slide does the same with the slides it leaves out.
+- `menu.create` starts from the scenes; its headings keep the translations of the scene titles.
+- A slide added to the course is not added to the tree: `menu.add_missing` and the Player window say which are missing and add them.
 - Player presets and theme packs do not carry the menu: it names this course's slides.
 
 ## Theme

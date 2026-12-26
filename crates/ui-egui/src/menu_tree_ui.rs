@@ -4,7 +4,9 @@
 //! Rows hold local text buffers that resync from the course whenever it changes. Edits
 //! commit through the `menu.*` commands.
 
-use coursecraft_course::{Course, MAX_MENU_LEVEL, MenuEntry, NavMode, PlayerMenu};
+use std::collections::HashMap;
+
+use coursecraft_course::{Course, MAX_MENU_LEVEL, MenuEntry, NavMode, PlayerMenu, Slide};
 use coursecraft_render::{Icon, SPACE_SM, SPACE_XS};
 use egui::{Response, TextEdit, Ui};
 use serde_json::{Value as Json, json};
@@ -137,8 +139,13 @@ impl MenuBuffers {
             ),
         );
         ui.add_space(SPACE_SM);
+        let slides: HashMap<&str, &Slide> = course
+            .slides()
+            .map(|slide| (slide.id.as_str(), slide))
+            .collect();
         for (index, (row, entry)) in self.rows.iter_mut().zip(&menu.entries).enumerate() {
-            show_row(ui, course, menu, index, row, entry, &mut runs);
+            let slide = entry.slide.as_deref().and_then(|id| slides.get(id));
+            show_row(ui, slide.copied(), menu, index, row, entry, &mut runs);
         }
         show_add(ui, course, &mut runs);
         runs
@@ -181,14 +188,9 @@ fn show_options(ui: &mut Ui, menu: &PlayerMenu, runs: &mut Vec<Run>) {
     }
 }
 
-fn slide_name(course: &Course, id: &str) -> String {
-    course
-        .slides()
-        .find(|slide| slide.id == id)
-        .map(|slide| slide.title.trim())
-        .filter(|title| !title.is_empty())
-        .unwrap_or(id)
-        .to_owned()
+fn slide_name(slide: &Slide) -> &str {
+    let title = slide.title.trim();
+    if title.is_empty() { &slide.id } else { title }
 }
 
 fn show_add(ui: &mut Ui, course: &Course, runs: &mut Vec<Run>) {
@@ -197,10 +199,7 @@ fn show_add(ui: &mut Ui, course: &Course, runs: &mut Vec<Run>) {
             .selected_text(crate::tl!("Add a slide"))
             .show_ui(ui, |ui| {
                 for slide in course.slides() {
-                    if ui
-                        .selectable_label(false, slide_name(course, &slide.id))
-                        .clicked()
-                    {
+                    if ui.selectable_label(false, slide_name(slide)).clicked() {
                         runs.push(("menu.entry_add", json!({ "slide": slide.id })));
                     }
                 }
@@ -235,6 +234,8 @@ fn show_add(ui: &mut Ui, course: &Course, runs: &mut Vec<Run>) {
     }
 }
 
+/// Why the entry of a slide with "Hide from navigation" does not show.
+const SLIDE_HIDDEN: &str = "The learner does not see this entry: its slide has Hide from navigation on (Properties, Slide).";
 /// How far each level is set in.
 const INDENT: f32 = 12.0;
 /// Room the five order buttons take at the end of an entry's first line.
@@ -242,7 +243,7 @@ const ORDER_BUTTONS_WIDTH: f32 = 5.0 * 30.0;
 
 fn show_row(
     ui: &mut Ui,
-    course: &Course,
+    slide: Option<&Slide>,
     menu: &PlayerMenu,
     index: usize,
     row: &mut Row,
@@ -253,10 +254,9 @@ fn show_row(
     ui.push_id(("menu_entry", entry.id.as_str()), |ui| {
         ui.horizontal(|ui| {
             ui.add_space(inset);
-            let hint = match &entry.slide {
-                Some(slide) => slide_name(course, slide),
-                None => crate::tl!("Title").to_owned(),
-            };
+            let hint = slide
+                .map_or_else(|| crate::tl!("Title"), slide_name)
+                .to_owned();
             let width = (ui.available_width() - ORDER_BUTTONS_WIDTH).max(80.0);
             let title = crate::widgets::text_field(
                 ui,
@@ -273,8 +273,16 @@ fn show_row(
         });
         ui.horizontal_wrapped(|ui| {
             ui.add_space(inset);
-            let mut shown = !entry.hidden;
-            if crate::widgets::checkbox(ui, &mut shown, crate::tl!("Show")).changed() {
+            let slide_hidden = slide.is_some_and(|slide| slide.hide_from_menu);
+            let mut shown = !entry.hidden && !slide_hidden;
+            let show = crate::widgets::checkbox_enabled(
+                ui,
+                !slide_hidden,
+                &mut shown,
+                crate::tl!("Show"),
+                crate::tl!(SLIDE_HIDDEN),
+            );
+            if show.changed() {
                 runs.push((
                     "menu.entry_update",
                     json!({ "id": entry.id, "hidden": !shown }),
@@ -298,6 +306,12 @@ fn show_row(
                 ui.label(coursecraft_render::small(crate::tl!("Heading")));
             }
         });
+        if slide.is_some_and(|slide| slide.hide_from_menu) {
+            ui.horizontal_wrapped(|ui| {
+                ui.add_space(inset);
+                ui.label(coursecraft_render::small(crate::tl!(SLIDE_HIDDEN)));
+            });
+        }
     });
     ui.add_space(SPACE_SM);
 }

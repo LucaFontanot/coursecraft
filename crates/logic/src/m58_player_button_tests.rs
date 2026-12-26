@@ -291,3 +291,57 @@ fn one_press_of_submit_grades_once() {
         );
     }
 }
+
+#[test]
+fn two_submit_triggers_that_grade_use_one_attempt() {
+    let grade = json!({ "when": { "event": "submit" }, "action": { "action": "submit_question" } });
+    let question = |attempts: u32, more: Json| {
+        let mut question = json!({
+            "kind": "multiple_choice", "prompt": "Q?", "points": 10, "attempts": attempts,
+            "choices": [
+                { "id": "a", "text": "A", "correct": true },
+                { "id": "b", "text": "B" }
+            ]
+        });
+        for (key, value) in more.as_object().expect("an object") {
+            question[key.as_str()] = value.clone();
+        }
+        question
+    };
+    let c = course(
+        json!({ "show_submit": true }),
+        json!({ "question": question(0, json!({})), "triggers": [grade.clone(), grade] }),
+    );
+    let mut p = at_second(&c);
+    for press in 1..=2 {
+        p.handle(&Input::SelectChoice { choice: "b".into() });
+        p.handle(&Input::Submit);
+        assert_eq!(attempts(&p), press);
+    }
+
+    // Feedback in a dialog does not hold back the event of the press that opened it.
+    let c = course(
+        json!({ "show_submit": true }),
+        json!({
+            "question": question(1, json!({ "correct_layer": "yes" })),
+            "layers": [{
+                "id": "yes", "name": "Yes", "duration_ms": 5000, "presentation": "dialog"
+            }],
+            "triggers": [
+                on("submit", false, json!({ "action": "submit_question" })),
+                { "when": { "event": "submit" }, "action": add() }
+            ]
+        }),
+    );
+    let mut p = at_second(&c);
+    p.handle(&Input::SelectChoice { choice: "a".into() });
+    p.handle(&Input::Submit);
+    assert!(p.dialog_layer_open());
+    assert_eq!((attempts(&p), n(&p)), (1, 1.0));
+    p.handle(&Input::Submit);
+    assert_eq!(
+        (attempts(&p), n(&p)),
+        (1, 1.0),
+        "the dialog holds the next press"
+    );
+}
