@@ -79,12 +79,12 @@ claims more than the code can do, not every mistake.
 | [package.md](package.md) | 42 | 259 | 0 | 8 | 0 | 251 | 0 | 31 | 201 | 27 | 27 |
 | [player.md](player.md) | 91 | 318 | 8 | 2 | 0 | 308 | 0 | 0 | 118 | 200 | 200 |
 | [project.md](project.md) | 100 | 348 | 27 | 15 | 0 | 306 | 0 | 64 | 196 | 88 | 88 |
-| [questions.md](questions.md) | 33 | 546 | 65 | 18 | 6 | 436 | 21 | 77 | 332 | 137 | 129 |
+| [questions.md](questions.md) | 33 | 546 | 67 | 18 | 6 | 434 | 21 | 77 | 334 | 135 | 127 |
 | [slides.md](slides.md) | 18 | 164 | 59 | 7 | 0 | 98 | 0 | 40 | 80 | 44 | 13 |
 | [states.md](states.md) | 7 | 81 | 4 | 2 | 0 | 75 | 0 | 8 | 60 | 13 | 2 |
 | [text.md](text.md) | 24 | 128 | 59 | 3 | 0 | 66 | 0 | 49 | 24 | 55 | 55 |
 | [timeline.md](timeline.md) | 34 | 438 | 170 | 10 | 10 | 209 | 39 | 146 | 228 | 64 | 62 |
 | [triggers.md](triggers.md) | 30 | 295 | 105 | 29 | 15 | 133 | 13 | 129 | 131 | 35 | 25 |
 | [unsorted.md](unsorted.md) | 44 | 287 | 2 | 0 | 1 | 275 | 9 | 1 | 79 | 207 | 207 |
-| **Total** | 615 | 5150 | 1046 | 205 | 70 | 3560 | 269 | 1114 | 2612 | 1424 | 1313 |
+| **Total** | 615 | 5150 | 1048 | 205 | 70 | 3558 | 269 | 1114 | 2614 | 1422 | 1311 |
 <!-- /summary -->
