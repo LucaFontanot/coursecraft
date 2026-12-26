@@ -1,0 +1,166 @@
+# Polish (pl) player labels. Columns, separated by a TAB: key, text.
+# Keys and {name} placeholders are those of CHROME_STRINGS. The translations are AI-made:
+# to correct one, edit its text here (docs/ui/localization.md, Player labels).
+play	Odtwórz
+pause	Wstrzymaj
+replaySlide	Odtwórz slajd ponownie
+mute	Wycisz
+unmute	Wyłącz wyciszenie
+slidePosition	Pozycja na slajdzie
+volume	Głośność
+playTooltip	Odtwórz (Spacja)
+pauseTooltip	Wstrzymaj (Spacja)
+captionsTooltip	Włącz/wyłącz napisy (C)
+outlineTooltip	Spis treści (M)
+previousTooltip	Wstecz (←)
+nextTooltip	Dalej (→)
+nextLockedTooltip	Ukończ ten slajd, aby kontynuować
+submit	Wyślij
+submitTooltip	Wyślij swoją odpowiedź
+locked	zablokowane
+playbackSpeed	Prędkość odtwarzania
+speedValue	{n}-krotnie
+fullScreen	Pełny ekran
+exitFullScreen	Zamknij pełny ekran
+tabMenu	Menu
+tabResources	Zasoby
+tabGlossary	Słowniczek
+tabTranscript	Transkrypcja
+glossarySearch	Szukaj w słowniczku
+transcriptEmpty	Ten slajd nie ma transkrypcji.
+closeOutlineTooltip	Zamknij spis treści (Esc)
+courseComplete	Kurs ukończony
+closeWindow	Możesz zamknąć to okno.
+loading	Wczytywanie
+startCourse	Rozpocznij
+fillInPlaceholder	Wpisz odpowiedź
+choosePlaceholder	Wybierz…
+captions	Włącz/wyłącz napisy
+captionStyle	Rozmiar tekstu napisów
+captionSize	Rozmiar napisów
+captionSizeSmall	Mały
+captionSizeMedium	Średni
+captionSizeLarge	Duży
+captionSizeExtraLarge	Bardzo duży
+captionBackground	Tło napisów
+captionBackgroundAuthor	Domyślne kursu
+captionBackgroundSolid	Jednolite
+captionBackgroundNone	Brak
+courseOutline	Spis treści kursu
+previousSlide	Poprzedni slajd
+nextSlide	Następny slajd
+closeOutline	Zamknij spis treści
+closeLightbox	Zamknij okno nakładkowe
+lightbox	Okno nakładkowe
+closeZoom	Zamknij obraz
+zoomedPicture	Powiększony obraz
+closeVideoWindow	Zamknij wideo
+videoWindow	Okno wideo
+videoControls	Sterowanie wideo
+videoPlay	Odtwórz wideo
+videoPause	Wstrzymaj wideo
+videoPosition	Pozycja wideo
+videoMute	Wycisz wideo
+videoUnmute	Wyłącz wyciszenie wideo
+placeMarker	Umieść znacznik na obrazie
+placeMarkerHint	Użyj klawiszy strzałek, a potem naciśnij Enter.
+markersPlaced	Umieszczono: {n}
+markerLimit	Liczba obszarów, które możesz zaznaczyć: {n}. Najpierw odznacz jeden.
+dragHint	Naciśnij Spację, aby podnieść, strzałki, aby wybrać cel, i Spację, aby upuścić.
+sequenceMove	Przenieś „{text}” {direction}, pozycja {n} z {m}
+directionUp	w górę
+directionDown	w dół
+dragOnTarget	{label}, na: {target}
+pickedUp	Podniesiono: {item}
+wordBankBlankEmpty	Luka {n}, pusta
+wordBankBlankContains	Luka {n}, zawiera: {word}
+itemOver	{item} nad: {target}
+itemDropped	{item} – upuszczono na: {target}
+itemReturned	{item} – z powrotem na miejscu
+slideAnnouncement	Slajd {n} z {m}: {title}
+answerRequired	Odpowiedz na pytanie
+answerCorrect	Poprawnie
+answerIncorrect	Niepoprawnie
+answerTryAgain	Niepoprawnie. Spróbuj ponownie.
+reportingLost	Twoje postępy nie są zapisywane. Aby zachować wyniki, zamknij to okno i otwórz kurs ponownie z systemu LMS.
+trackingOff	Postępy nie są rejestrowane. Możesz kontynuować, ale wyniki nie zostaną zapisane.
+reloadToRecord	Ta strona została przywrócona po zakończeniu sesji, więc postępy nie są rejestrowane. Odśwież stronę, aby kontynuować.
+playerError	W tym kursie wystąpił błąd. Odśwież stronę, aby spróbować ponownie.
+reloadPage	Odśwież
+mediaBlocked	Przeglądarka zablokowała automatyczne odtwarzanie.
+mediaTapToPlay	Dotknij, aby odtworzyć
+mediaLoadFailed	Nie udało się wczytać tego dźwięku lub wideo.
+mediaRetry	Ponów
+dismissNotice	Odrzuć
+reviewing	Przegląd odpowiedzi
+reviewQuestion	Pytanie {n} z {total}
+reviewCorrect	Poprawnie
+reviewIncorrect	Niepoprawnie
+reviewPoints	Punkty: {points} z {max}
+correctAnswer	Prawidłowa odpowiedź: {answer}
+exitReview	Zakończ przegląd
+markCorrect	Poprawnie
+markIncorrect	Niepoprawnie
+markMissed	Prawidłowa odpowiedź
+printBlocked	Zezwól na wyskakujące okienka, aby wydrukować tę stronę.
+printTitle	Certyfikat
+startOver	Zacznij od nowa
+video	Wideo
+audio	Dźwięk
+image	Obraz
+shape	Kształt
+button	Przycisk
+table	Tabela
+textField	Pole tekstowe
+slider	Suwak
+checkbox	Pole wyboru
+radioGroup	Grupa opcji
+timer	Minutnik
+progressMeter	Wskaźnik postępu
+input	Pole
+marker	Znacznik
+link	Link
+slide	Slajd
+commentSaveFailed	Nie udało się zapisać tego komentarza. Wersja robocza nadal tu jest.
+commentTooLong	Skróć komentarz do 32 KiB lub mniej.
+reviewOffline	Ta treść jest niedostępna offline.
+item	Element
+webObject	Obiekt internetowy
+animation	Animacja
+scrollPanel	Panel przewijany
+videoFileNotice	To wideo odtwarza się, gdy kurs działa z systemu LMS, serwera WWW lub podglądu w przeglądarce.
+watchOnYouTube	Obejrzyj w YouTube
+watchOnVimeo	Obejrzyj w Vimeo
+dialogUnnamed	Okno dialogowe
+reviewNameLabel	Twoje imię i nazwisko
+reviewNamePrompt	Podaj swoje imię i nazwisko, aby autor wiedział, kto napisał poszczególne komentarze.
+commentsTitle	Komentarze
+addComment	Dodaj komentarz
+addCommentOnSlide	Dodaj komentarz do całego slajdu
+exportComments	Eksportuj komentarze (CSV)
+chooseCourseFolder	Wybierz folder kursu
+commentTextLabel	Komentarz
+wholeSlide	Cały slajd
+thisSlide	Ten slajd
+allSlides	Wszystkie slajdy
+replyComment	Odpowiedz
+editComment	Edytuj
+deleteComment	Usuń
+saveComment	Zapisz
+cancelText	Anuluj
+commentStatusOpen	Otwarty
+commentStatusFixed	Poprawiony
+commentStatusWontFix	Bez zmian
+slideDeleted	Slajd usunięty
+reviewStorageUnavailable	Pamięć przeglądarki jest niedostępna. Komentarze zostaną zachowane tylko do zamknięcia tej strony. Wyeksportuj je, zanim ją zamkniesz.
+reviewPickHint	Kliknij miejsce na slajdzie, aby przypiąć tam komentarz.
+commentExportFailed	Nie udało się zapisać komentarzy w pliku CSV.
+commentPinLabel	Komentarz {n}, {reviewer}: {text}
+commentGroupLabel	Komentarze: {n}
+commentSaved	Zapisano komentarz
+commentDeleted	Usunięto komentarz
+commentExported	Wyeksportowano komentarze
+reviewPinKeysHint	Przesuwaj pinezkę klawiszami strzałek. Naciśnij Enter, aby ją umieścić, lub Escape, aby anulować.
+reviewDraftPrompt	Masz niezapisany komentarz. Odrzucić go i zacząć od nowa?
+keepDraft	Edytuj dalej
+discardDraft	Odrzuć

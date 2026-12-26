@@ -376,7 +376,9 @@ pub(super) fn course_set_strings(s: &mut Session, p: &Json) -> Result<Json> {
     }
     let mut updates = Vec::with_capacity(map.len());
     for (key, val) in &map {
-        let default = coursecraft_course::chrome_string_default(key)
+        let default = s
+            .course
+            .chrome_default(key)
             .ok_or_else(|| bad(C, format!("unknown player string key {key:?}")))?;
         let next = match val {
             Json::Null => None,
@@ -481,7 +483,9 @@ pub(super) fn course_import_player(s: &mut Session, p: &Json) -> Result<Json> {
 
     let mut cleaned_strings = BTreeMap::new();
     for (key, val) in &preset.strings {
-        let default = coursecraft_course::chrome_string_default(key)
+        let default = s
+            .course
+            .chrome_default(key)
             .ok_or_else(|| bad(C, format!("unknown player string key {key:?}")))?;
         if val.len() > MAX_STRING_BYTES {
             return Err(bad(

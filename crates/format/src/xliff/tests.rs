@@ -519,6 +519,49 @@ fn chrome_defaults_round_trip_without_adding_overrides() {
     assert!(translated.strings.is_empty());
 }
 
+#[test]
+fn the_chrome_default_is_the_label_in_the_course_language() {
+    let mut course = showcase();
+    course.strings.clear();
+    course.language = Some("it-IT".into());
+    // English typed by the author is an override in an Italian course.
+    course.strings.insert("pause".into(), "Pause".into());
+    let doc = export_doc(&course, "fr");
+    let source = |key: &str| {
+        let id = format!("chrome/{key}");
+        doc.units
+            .iter()
+            .find(|unit| unit.id == id)
+            .map(|unit| unit.source.text())
+    };
+    assert_eq!(source("submit").as_deref(), Some("Invia"));
+    assert_eq!(source("pause").as_deref(), Some("Pause"));
+
+    let mut filled = copy_targets(&doc);
+    for unit in &mut filled.units {
+        let text = match unit.id.as_str() {
+            "chrome/play" => "Lecture",
+            "chrome/volume" => "Volume",
+            _ => continue,
+        };
+        unit.target = Some(ParsedText {
+            segments: vec![TextSegment {
+                text: text.to_owned(),
+                run: None,
+            }],
+        });
+    }
+    let (translated, report) = apply_xliff(&course, &filled);
+    assert!(report.source_changed.is_empty(), "{report:?}");
+    // Only the texts that differ from the shown default are stored.
+    let stored: Vec<(&str, &str)> = translated
+        .strings
+        .iter()
+        .map(|(key, text)| (key.as_str(), text.as_str()))
+        .collect();
+    assert_eq!(stored, [("pause", "Pause"), ("play", "Lecture")]);
+}
+
 fn document_with(body: &str) -> String {
     format!(
         r#"<?xml version="1.0" encoding="UTF-8"?>

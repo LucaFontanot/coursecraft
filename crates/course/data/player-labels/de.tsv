@@ -1,0 +1,166 @@
+# German (de) player labels. Columns, separated by a TAB: key, text.
+# Keys and {name} placeholders are those of CHROME_STRINGS. The translations are AI-made:
+# to correct one, edit its text here (docs/ui/localization.md, Player labels).
+play	Wiedergabe
+pause	Pause
+replaySlide	Folie wiederholen
+mute	Stummschalten
+unmute	Stummschaltung aufheben
+slidePosition	Folienposition
+volume	Lautstärke
+playTooltip	Wiedergabe (Leertaste)
+pauseTooltip	Pause (Leertaste)
+captionsTooltip	Untertitel ein/aus (C)
+outlineTooltip	Übersicht (M)
+previousTooltip	Zurück (←)
+nextTooltip	Weiter (→)
+nextLockedTooltip	Schließen Sie diese Folie ab, um fortzufahren
+submit	Senden
+submitTooltip	Antwort senden
+locked	gesperrt
+playbackSpeed	Wiedergabegeschwindigkeit
+speedValue	{n}-fach
+fullScreen	Vollbild
+exitFullScreen	Vollbild beenden
+tabMenu	Menü
+tabResources	Ressourcen
+tabGlossary	Glossar
+tabTranscript	Transkript
+glossarySearch	Glossar durchsuchen
+transcriptEmpty	Diese Folie hat kein Transkript.
+closeOutlineTooltip	Übersicht schließen (Esc)
+courseComplete	Kurs abgeschlossen
+closeWindow	Sie können dieses Fenster schließen.
+loading	Wird geladen
+startCourse	Starten
+fillInPlaceholder	Antwort eingeben
+choosePlaceholder	Wählen…
+captions	Untertitel ein/aus
+captionStyle	Textgröße der Untertitel
+captionSize	Untertitelgröße
+captionSizeSmall	Klein
+captionSizeMedium	Mittel
+captionSizeLarge	Groß
+captionSizeExtraLarge	Sehr groß
+captionBackground	Untertitelhintergrund
+captionBackgroundAuthor	Kursstandard
+captionBackgroundSolid	Deckend
+captionBackgroundNone	Ohne
+courseOutline	Kursübersicht
+previousSlide	Vorherige Folie
+nextSlide	Nächste Folie
+closeOutline	Übersicht schließen
+closeLightbox	Lightbox schließen
+lightbox	Lightbox
+closeZoom	Bild schließen
+zoomedPicture	Vergrößertes Bild
+closeVideoWindow	Video schließen
+videoWindow	Videofenster
+videoControls	Videosteuerung
+videoPlay	Video abspielen
+videoPause	Video anhalten
+videoPosition	Videoposition
+videoMute	Video stummschalten
+videoUnmute	Stummschaltung des Videos aufheben
+placeMarker	Eine Markierung auf dem Bild setzen
+placeMarkerHint	Bewegen Sie sich mit den Pfeiltasten und drücken Sie dann die Eingabetaste.
+markersPlaced	{n} gesetzt
+markerLimit	Sie können {n} Bereiche markieren. Heben Sie zuerst eine Markierung auf.
+dragHint	Leertaste zum Aufnehmen, Pfeiltasten zur Auswahl des Ziels, Leertaste zum Ablegen.
+sequenceMove	„{text}“ nach {direction} verschieben, Position {n} von {m}
+directionUp	oben
+directionDown	unten
+dragOnTarget	{label}, auf {target}
+pickedUp	{item} aufgenommen
+wordBankBlankEmpty	Lücke {n}, leer
+wordBankBlankContains	Lücke {n}, enthält {word}
+itemOver	{item} über {target}
+itemDropped	{item} auf {target} abgelegt
+itemReturned	{item} liegt wieder am Ausgangsort
+slideAnnouncement	Folie {n} von {m}: {title}
+answerRequired	Bitte beantworten Sie die Frage
+answerCorrect	Richtig
+answerIncorrect	Falsch
+answerTryAgain	Falsch. Versuchen Sie es noch einmal.
+reportingLost	Ihr Fortschritt wird nicht gespeichert. Um Ihre Ergebnisse zu behalten, schließen Sie dieses Fenster und öffnen Sie den Kurs erneut über Ihr LMS.
+trackingOff	Der Fortschritt wird nicht aufgezeichnet. Sie können weitermachen, aber Ihre Ergebnisse werden nicht gespeichert.
+reloadToRecord	Diese Seite wurde nach dem Ende ihrer Sitzung wiederhergestellt, daher wird der Fortschritt nicht aufgezeichnet. Laden Sie die Seite neu, um weiterzumachen.
+playerError	In diesem Kurs ist ein Fehler aufgetreten. Laden Sie die Seite neu, um es noch einmal zu versuchen.
+reloadPage	Neu laden
+mediaBlocked	Ihr Browser hat die automatische Wiedergabe blockiert.
+mediaTapToPlay	Zum Abspielen tippen
+mediaLoadFailed	Diese Audio- oder Videodatei konnte nicht geladen werden.
+mediaRetry	Erneut versuchen
+dismissNotice	Ausblenden
+reviewing	Antworten ansehen
+reviewQuestion	Frage {n} von {total}
+reviewCorrect	Richtig
+reviewIncorrect	Falsch
+reviewPoints	{points} von {max} Punkten
+correctAnswer	Richtige Antwort: {answer}
+exitReview	Ansicht beenden
+markCorrect	Richtig
+markIncorrect	Falsch
+markMissed	Richtige Antwort
+printBlocked	Erlauben Sie Pop-ups, um diese Seite zu drucken.
+printTitle	Zertifikat
+startOver	Von vorn beginnen
+video	Video
+audio	Audio
+image	Bild
+shape	Form
+button	Schaltfläche
+table	Tabelle
+textField	Textfeld
+slider	Schieberegler
+checkbox	Kontrollkästchen
+radioGroup	Optionsgruppe
+timer	Timer
+progressMeter	Fortschrittsanzeige
+input	Eingabe
+marker	Markierung
+link	Link
+slide	Folie
+commentSaveFailed	Dieser Kommentar konnte nicht gespeichert werden. Ihr Entwurf ist noch da.
+commentTooLong	Kürzen Sie den Kommentar auf höchstens 32 KiB.
+reviewOffline	Dieser Inhalt ist offline nicht verfügbar.
+item	Element
+webObject	Webobjekt
+animation	Animation
+scrollPanel	Bildlaufbereich
+videoFileNotice	Dieses Video wird abgespielt, wenn der Kurs über ein LMS, einen Webserver oder die Browservorschau läuft.
+watchOnYouTube	Auf YouTube ansehen
+watchOnVimeo	Auf Vimeo ansehen
+dialogUnnamed	Dialog
+reviewNameLabel	Ihr Name
+reviewNamePrompt	Geben Sie Ihren Namen an, damit der Autor weiß, von wem die Kommentare stammen.
+commentsTitle	Kommentare
+addComment	Kommentar hinzufügen
+addCommentOnSlide	Kommentar zur ganzen Folie hinzufügen
+exportComments	Kommentare exportieren (CSV)
+chooseCourseFolder	Kursordner auswählen
+commentTextLabel	Kommentar
+wholeSlide	Ganze Folie
+thisSlide	Diese Folie
+allSlides	Alle Folien
+replyComment	Antworten
+editComment	Bearbeiten
+deleteComment	Löschen
+saveComment	Speichern
+cancelText	Abbrechen
+commentStatusOpen	Offen
+commentStatusFixed	Behoben
+commentStatusWontFix	Wird nicht geändert
+slideDeleted	Folie gelöscht
+reviewStorageUnavailable	Der Browserspeicher ist nicht verfügbar. Kommentare bleiben nur erhalten, bis diese Seite geschlossen wird. Exportieren Sie sie vorher.
+reviewPickHint	Klicken Sie auf eine Stelle der Folie, um Ihren Kommentar dort anzuheften.
+commentExportFailed	Die Kommentare konnten nicht als CSV-Datei gespeichert werden.
+commentPinLabel	Kommentar {n} von {reviewer}: {text}
+commentGroupLabel	{n} Kommentare
+commentSaved	Kommentar gespeichert
+commentDeleted	Kommentar gelöscht
+commentExported	Kommentare exportiert
+reviewPinKeysHint	Verschieben Sie die Markierung mit den Pfeiltasten. Drücken Sie die Eingabetaste zum Setzen, Esc zum Abbrechen.
+reviewDraftPrompt	Sie haben einen nicht gespeicherten Kommentar. Verwerfen und neu beginnen?
+keepDraft	Weiter bearbeiten
+discardDraft	Verwerfen

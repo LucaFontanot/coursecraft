@@ -19819,6 +19819,34 @@ fn m43_s2_set_strings_round_trip_and_clears_default_or_empty() {
 }
 
 #[test]
+fn set_strings_takes_the_label_in_the_course_language_as_the_default() {
+    let mut s = Session::blank("Test");
+    s.execute("course.update", &json!({ "language": "it" }))
+        .unwrap();
+    s.execute(
+        "course.set_strings",
+        &json!({ "strings": { "submit": "Invia", "pause": "Pause" } }),
+    )
+    .unwrap();
+    assert_eq!(s.course.strings.get("submit"), None);
+    // The author wants the English word: it is kept.
+    assert_eq!(s.course.chrome_string("pause"), "Pause");
+    s.execute(
+        "course.set_strings",
+        &json!({ "strings": { "pause": "Pausa" } }),
+    )
+    .unwrap();
+    assert!(s.course.strings.is_empty());
+
+    let mut preset = s.execute("course.export_player", &json!({})).unwrap();
+    preset["strings"] = json!({ "submit": "Submit", "pause": "Pausa" });
+    s.execute("course.import_player", &json!({ "json": preset }))
+        .unwrap();
+    assert_eq!(s.course.chrome_string("submit"), "Submit");
+    assert_eq!(s.course.strings.len(), 1);
+}
+
+#[test]
 fn m43_s2_set_strings_rejects_unknown_key_atomically() {
     let mut s = Session::blank("Test");
     s.execute(

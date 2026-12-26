@@ -1854,11 +1854,11 @@ fn set_text(course: &mut Course, id: &str, target: &ParsedText) -> bool {
         return true;
     }
     if let Some(key) = id.strip_prefix("chrome/") {
-        let Some((_, default)) = CHROME_STRINGS.iter().find(|(k, _)| *k == key) else {
+        let Some(default) = course.chrome_default(key) else {
             return false;
         };
         let text = target.text();
-        if text == *default {
+        if text == default {
             course.strings.remove(key);
         } else {
             course.strings.insert(key.to_owned(), text);

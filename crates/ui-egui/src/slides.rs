@@ -77,6 +77,7 @@ fn course_visual_fingerprint(course: &Course) -> u64 {
     fnv_hash_json!(h, 3, &course.text_styles);
     fnv_hash_json!(h, 4, &course.variables);
     fnv_hash_json!(h, 5, &course.strings);
+    fnv_hash_json!(h, 6, &course.language);
     h.finish()
 }
 

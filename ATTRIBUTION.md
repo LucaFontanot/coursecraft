@@ -39,6 +39,12 @@ CourseCraft reuses open-source libraries, forks and widget code from the ArtCraf
 | Ribbon widget patterns (`crates/ui-egui/src/ribbon/widgets.rs`) | ArtCraft Team (DeckCraft, commit `7fbdc085`) | https://github.com/storytold/deckcraft | MIT OR Apache-2.0 |
 | Video decoder wrappers and Y'CbCr conversion (`crates/video/src/decode.rs`, `crates/video/src/yuv.rs`), adapted from `deckcraft-media` | ArtCraft Team (DeckCraft) | https://github.com/storytold/deckcraft | MIT OR Apache-2.0 |
 
+## Player label translations
+
+| Path | Title | Author | Source | License |
+|---|---|---|---|---|
+| `crates/course/data/player-labels/*.tsv` | Player labels in 14 languages; the labels whose English text is the same in both projects (about 20 per language, such as Play, Submit and Next slide) are adapted from SCORMCraft's player catalogs (`crates/i18n/catalogs/player`). The rest were written for CourseCraft | Jason Sutter and SCORMCraft contributors | https://github.com/jasonsutter87/scormcraft | MIT, in `crates/course/data/player-labels/LICENSE-scormcraft` |
+
 ## Kokoro offline voice (desktop only)
 
 | Component | Author | Source | License |
@@ -83,7 +89,8 @@ CourseCraft credits **Midline** (https://github.com/natestoker/midline, MPL-2.0)
 - the `.story` writing notes (`docs/formats/story/writing.md`).
 
 CourseCraft credits **SCORMCraft** (https://github.com/jasonsutter87/scormcraft, MIT, Copyright (c)
-2026 Jason Sutter and SCORMCraft contributors) for **ideas, no code copied**:
+2026 Jason Sutter and SCORMCraft contributors) for **ideas, no code copied** (some
+player label translations are reused, see above):
 
 - importing SCORM packages (M80, `crates/scorm-import`);
 - the `.story` import gaps and the open-licence stand-in fonts (M82, `crates/open-fonts`);

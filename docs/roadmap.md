@@ -968,10 +968,10 @@ Already done since the first comparison: local text to speech (Kokoro, `kokoro_v
 
 **Suggested first (small, code or data largely reusable):**
 
-- **Player labels in the course's language.** Next, Submit, Correct, results, menus and
-  screen-reader labels built in for about 15 languages, chosen by the course language; author
-  overrides still win. Today `CHROME_STRINGS` has English defaults only. SCORMCraft's player
-  catalogs (`crates/i18n/catalogs`) are data we can reuse.
+- **Player labels in the course's language: built (2026-12-26).** Next, Submit, Correct, results,
+  menus and screen-reader labels in 14 languages, chosen by the course language; author overrides
+  still win (`crates/course/src/player_labels.rs`). Open: a native speaker's review of each
+  catalog, and Traditional Chinese.
 - **All triggers in the course in one list**: search, show only those with a problem or of one
   kind, open one to fix it, enable, disable or delete many as one undo step. Today the Triggers
   panel works slide by slide.

@@ -13,7 +13,7 @@
 | Engine command labels shown in the UI, the palette and tooltips | **craft-i18n**, keyed by command id (`tid`) |
 | Numbers in the interface (X, Y, sizes, durations, file sizes, counts) | **craft-i18n** `Format` via `craft-ui::localized` |
 | The author's course content (slide text, questions, feedback) | XLIFF export/import and Translate with AI, as today. Not craft-i18n |
-| The learner player's built-in labels (Next, Prev, Submit, Menu…) | the course's text labels, chosen by course language. Not craft-i18n for now |
+| The learner player's built-in labels (Next, Prev, Submit, Menu…) | the player label catalogs, chosen by the course language, and the course's own text labels. Not craft-i18n: see [Player labels](#player-labels) |
 | CLI and MCP output, logs, error codes | English (machine-facing) |
 
 ## How it works
@@ -180,6 +180,21 @@ Dialog windows keep an id made from the English title, so they keep their place 
   and `m111_s6_web_catalog_fetch_failure_keeps_previous_and_never_saves` checks failed and hostile
   catalog responses.
 - Hand checks: release checklist § 9 › Localization.
+
+## Player labels
+
+What learners read in the player follows the **course** language, not the editor's. The texts are
+`crates/course/data/player-labels/<code>.tsv`, one `key<TAB>text` row per key of `CHROME_STRINGS`
+(`crates/course/src/model/types.rs`), in the same order. They are built into the player;
+`docs/spec/course-model.md` › Localisation says which catalog a language tag gets.
+
+- **The translations are AI-made**, apart from the rows reused from SCORMCraft (`ATTRIBUTION.md`);
+  no native speaker has reviewed them yet.
+- **To correct one**, edit its text in the catalog and send the change. Keep the key and every
+  `{name}` placeholder. For one course only, type the text in Player › Text labels instead.
+- **A new key** in `CHROME_STRINGS` needs a row in every catalog, and **a new language** a file
+  with every key and its tag in `CATALOGS` (`crates/course/src/player_labels.rs`). A test there
+  compares keys and placeholders.
 
 ## Getting translations
 

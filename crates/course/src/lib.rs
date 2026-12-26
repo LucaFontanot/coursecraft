@@ -36,6 +36,7 @@ mod model;
 mod named_styles;
 mod off_slide;
 pub mod outline;
+mod player_labels;
 mod player_settings;
 pub mod question_layout;
 pub mod recolor;
@@ -202,6 +203,7 @@ pub use outline::{
     CourseOutline, MAX_BODY_LINES, MAX_CHOICES, MAX_LINE_BYTES, MAX_OUTLINE_SLIDES, OutlineChoice,
     OutlineProblem, OutlineQuestion, OutlineScene, OutlineSlide, outline_from_markdown,
 };
+pub use player_labels::{player_label, player_label_language};
 pub use player_settings::{
     MAX_PLAYER_PRESET_BYTES, PLAYER_PRESET_VERSION, PlayerOverrideField, PlayerOverrideUse,
     PlayerPreset,
@@ -1197,15 +1199,23 @@ impl Course {
         families
     }
 
-    /// The player's own text for `key`: the course override, else the English
-    /// default from [`CHROME_STRINGS`]. An unknown key is the empty string.
+    /// The player's own text for `key`: the course override, else
+    /// [`Self::chrome_default`]. An unknown key is the empty string.
     #[must_use]
     pub fn chrome_string(&self, key: &str) -> &str {
         self.strings
             .get(key)
             .map(String::as_str)
-            .or_else(|| chrome_string_default(key))
+            .or_else(|| self.chrome_default(key))
             .unwrap_or_default()
+    }
+
+    /// The text the player shows for `key` when the course does not override
+    /// it: the built-in label in the course's language, else the English one
+    /// from [`CHROME_STRINGS`]. `None` for an unknown key.
+    #[must_use]
+    pub fn chrome_default(&self, key: &str) -> Option<&'static str> {
+        player_label(self.language.as_deref(), key)
     }
 
     /// Total number of slides in play order, expanding bank-draw placeholders.

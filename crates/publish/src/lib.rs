@@ -49,6 +49,8 @@ mod m110_s6_tests;
 #[cfg(test)]
 mod m85_compression_tests;
 #[cfg(test)]
+mod player_label_tests;
+#[cfg(test)]
 mod tests;
 #[cfg(test)]
 mod transcode_tests;
@@ -2714,6 +2716,11 @@ pub enum FontWarning {
         "no bundled font can draw U+{code:04X} ({ch}); it shows as an empty box unless the font is embedded"
     )]
     Uncovered { code: u32, ch: char },
+    /// Built-in player labels, by the tag of the language they are in.
+    #[error(
+        "no font on this computer can draw the player's own labels in {0}; they show as empty boxes. Install a font for that language, or type the labels in Player > Text labels"
+    )]
+    UncoveredLabels(String),
     #[error("Font licences are your responsibility.")]
     Licences,
 }
@@ -3019,23 +3026,17 @@ impl EmbedState {
             .iter()
             .map(|c| c.slide_id.as_str())
             .collect();
-        let needed = fallback_groups_needed(
-            &self.course.without_unused_masters(&commented),
-            media,
-            &self.embedded_files,
-        );
+        let course = self.course.without_unused_masters(&commented).into_owned();
+        let needed = fallback_groups_needed(&course, media, &self.embedded_files);
         let Some(provider) = provider else {
             let mut seen: HashSet<char> = HashSet::new();
-            for group in &needed {
-                for ch in &group.chars {
-                    if seen.insert(*ch) {
-                        self.fallback_warnings.push(FontWarning::Uncovered {
-                            ch: *ch,
-                            code: u32::from(*ch),
-                        });
-                    }
-                }
-            }
+            let uncovered: Vec<char> = needed
+                .iter()
+                .flat_map(|group| &group.chars)
+                .copied()
+                .filter(|ch| seen.insert(*ch))
+                .collect();
+            self.warn_uncovered(&course, media, &uncovered);
             return;
         };
         if needed.is_empty() {
@@ -3096,6 +3097,7 @@ impl EmbedState {
         };
         let mut groups: Vec<Group> = Vec::new();
         let mut warned: HashSet<char> = HashSet::new();
+        let mut uncovered: Vec<char> = Vec::new();
         // Each run group is covered at its own weight and slant,
         // preferring the run's own family, so bold text embeds the bold
         // covering face and regular text the regular one.
@@ -3139,17 +3141,45 @@ impl EmbedState {
                     // the glyph silently (M106 s6, M13).
                     PublishCoveringLookup::Missing => {
                         if warned.insert(ch) {
-                            self.fallback_warnings.push(FontWarning::Uncovered {
-                                code: u32::from(ch),
-                                ch,
-                            });
+                            uncovered.push(ch);
                         }
                     }
                 }
             }
         }
+        self.warn_uncovered(&course, media, &uncovered);
         for group in groups {
             self.embed_fallback_group(group.face, &group.chars);
+        }
+    }
+
+    /// One warning per character of the course's own text, and a single one
+    /// for the characters only the player's built-in labels need: the author
+    /// did not type those, so a list of them would say nothing.
+    fn warn_uncovered(
+        &mut self,
+        course: &Course,
+        media: &[(String, Arc<[u8]>)],
+        uncovered: &[char],
+    ) {
+        if uncovered.is_empty() {
+            return;
+        }
+        let texts = fallback_texts(course, media);
+        let own: HashSet<char> = missing_chars(course, media, &self.embedded_files, &texts)
+            .into_iter()
+            .collect();
+        self.fallback_warnings
+            .extend(uncovered.iter().filter(|ch| own.contains(*ch)).map(|&ch| {
+                FontWarning::Uncovered {
+                    code: u32::from(ch),
+                    ch,
+                }
+            }));
+        if uncovered.iter().any(|ch| !own.contains(ch)) {
+            let language = coursecraft_course::player_label_language(course.language.as_deref());
+            self.fallback_warnings
+                .push(FontWarning::UncoveredLabels(language.to_owned()));
         }
     }
 
@@ -3316,8 +3346,8 @@ impl EmbedState {
 
 /// Every character of learner-visible course text that no bundled font and
 /// no course font (embedded, auto-embedded, or already-registered fallback)
-/// in `media` / `embedded` draws, in first-use order. Includes the strings
-/// the course sets for player chrome and the text of caption (`.vtt`)
+/// in `media` / `embedded` draws, in first-use order. Includes the player's
+/// labels, built in or set by the course, and the text of caption (`.vtt`)
 /// media. Whitespace and controls need no glyph.
 #[must_use]
 pub fn course_needs_fallback_fonts(course: &Course, media: &[(String, Arc<[u8]>)]) -> bool {
@@ -3426,11 +3456,9 @@ fn collect_marker_and_variable_text(course: &Course, texts: &mut Vec<String>) {
     }
 }
 
-fn fallback_chars_needed(
-    course: &Course,
-    media: &[(String, Arc<[u8]>)],
-    embedded: &[(FontFace, Vec<u8>)],
-) -> Vec<char> {
+/// The learner-visible text outside the runs [`visit_missing_styled`] walks:
+/// list markers, text variables and captions.
+fn fallback_texts(course: &Course, media: &[(String, Arc<[u8]>)]) -> Vec<String> {
     let mut texts = Vec::new();
     collect_marker_and_variable_text(course, &mut texts);
     for (name, bytes) in media {
@@ -3444,9 +3472,42 @@ fn fallback_chars_needed(
             texts.push(String::from_utf8_lossy(bytes).into_owned());
         }
     }
+    texts
+}
+
+/// The built-in player labels the course shows. The English ones need no
+/// entry: the bundled fonts draw them.
+fn built_in_labels(course: &Course) -> Vec<String> {
+    if coursecraft_course::player_label_language(course.language.as_deref()) == "en" {
+        return Vec::new();
+    }
+    coursecraft_course::CHROME_STRINGS
+        .iter()
+        .filter(|(key, _)| !course.strings.contains_key(*key))
+        .filter_map(|(key, _)| course.chrome_default(key))
+        .map(ToOwned::to_owned)
+        .collect()
+}
+
+fn fallback_chars_needed(
+    course: &Course,
+    media: &[(String, Arc<[u8]>)],
+    embedded: &[(FontFace, Vec<u8>)],
+) -> Vec<char> {
+    let mut texts = fallback_texts(course, media);
+    texts.extend(built_in_labels(course));
+    missing_chars(course, media, embedded, &texts)
+}
+
+fn missing_chars(
+    course: &Course,
+    media: &[(String, Arc<[u8]>)],
+    embedded: &[(FontFace, Vec<u8>)],
+    texts: &[String],
+) -> Vec<char> {
     let mut seen = HashSet::new();
     let mut chars = Vec::new();
-    visit_missing(course, media, embedded, &texts, |_, ch| {
+    visit_missing(course, media, embedded, texts, |_, ch| {
         if seen.insert(ch) {
             chars.push(ch);
         }
@@ -3470,19 +3531,8 @@ fn fallback_groups_needed(
     media: &[(String, Arc<[u8]>)],
     embedded: &[(FontFace, Vec<u8>)],
 ) -> Vec<FallbackGroupNeeded> {
-    let mut texts = Vec::new();
-    collect_marker_and_variable_text(course, &mut texts);
-    for (name, bytes) in media {
-        if name.trim().eq_ignore_ascii_case("vtt")
-            || name
-                .trim()
-                .rsplit('.')
-                .next()
-                .is_some_and(|ext| ext.eq_ignore_ascii_case("vtt"))
-        {
-            texts.push(String::from_utf8_lossy(bytes).into_owned());
-        }
-    }
+    let mut texts = fallback_texts(course, media);
+    texts.extend(built_in_labels(course));
     let mut groups: Vec<FallbackGroupNeeded> = Vec::new();
     visit_missing_styled(
         course,
@@ -3825,7 +3875,9 @@ fn author_face_chars(
                         seen.extend(course.chrome_string("fillInPlaceholder").chars());
                     }
                     QuestionKind::Sequence => seen.extend("0123456789.".chars()),
-                    QuestionKind::Matching => seen.extend("Choose…".chars()),
+                    QuestionKind::Matching => {
+                        seen.extend(course.chrome_string("choosePlaceholder").chars());
+                    }
                     QuestionKind::WordBank => {
                         seen.insert('_');
                     }
