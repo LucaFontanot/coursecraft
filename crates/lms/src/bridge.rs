@@ -75,6 +75,7 @@ struct CmiMapping {
     suspend_key: &'static str,
     suspend_limit: usize,
     learner_name_key: &'static str,
+    learner_language_key: &'static str,
     exit_key: &'static str,
     session_time_key: &'static str,
     score: ScoreKeys,
@@ -92,6 +93,7 @@ impl CmiMapping {
                 suspend_key: "cmi.suspend_data",
                 suspend_limit: SUSPEND_LIMIT,
                 learner_name_key: "cmi.core.student_name",
+                learner_language_key: "cmi.student_preference.language",
                 exit_key: "cmi.core.exit",
                 session_time_key: "cmi.core.session_time",
                 score: ScoreKeys {
@@ -129,6 +131,7 @@ impl CmiMapping {
                 suspend_key: "cmi.suspend_data",
                 suspend_limit: SUSPEND_LIMIT_2004,
                 learner_name_key: "cmi.learner_name",
+                learner_language_key: "cmi.learner_preference.language",
                 exit_key: "cmi.exit",
                 session_time_key: "cmi.session_time",
                 score: ScoreKeys {
@@ -730,6 +733,17 @@ impl LmsBridge {
         }
     }
 
+    /// The language the LMS holds for the learner, when it has one. Asked only
+    /// for a course in several languages: an LMS need not know the element.
+    pub fn learner_language(&mut self, api: &mut impl CmiApi) -> Option<String> {
+        if !self.active || self.finished {
+            return None;
+        }
+        let tag = api.get_value(self.mapping.learner_language_key);
+        let tag = tag.trim();
+        (!tag.is_empty() && tag.len() <= 64).then(|| tag.to_owned())
+    }
+
     /// The course starts from the beginning although the LMS has saved progress:
     /// the course never resumes, or the learner turned it down (call this before
     /// the fresh player's first input). The new attempt replaces the progress,
@@ -826,8 +840,8 @@ impl LmsBridge {
                     durable_changed = true;
                     needs_commit = true;
                 }
-                // Next opens for good on this slide.
-                Effect::VideoWatched { .. } => {
+                // Next opens for good on this slide; the language is remembered.
+                Effect::VideoWatched { .. } | Effect::LanguageChanged { .. } => {
                     durable_changed = true;
                     needs_commit = true;
                 }

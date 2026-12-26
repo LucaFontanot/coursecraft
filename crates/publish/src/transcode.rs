@@ -407,6 +407,9 @@ impl Usage {
                                     },
                                     _ => {}
                                 }
+                            } else {
+                                // A language's own clip has no setting of its own.
+                                self.has_course_default = true;
                             }
                         } else if role == MediaRole::BackgroundAudio {
                             self.has_course_default = true;

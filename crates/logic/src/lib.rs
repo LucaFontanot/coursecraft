@@ -1057,6 +1057,10 @@ pub enum Effect {
     /// The course restarted from its start slide with fresh progress (`restart_course`).
     /// Emitted after the stops and before the start slide's `SlideEntered`.
     Restarted,
+    /// The course is shown in another of its languages ([`Player::change_language`]).
+    LanguageChanged {
+        language: String,
+    },
     /// Answer review started (`true`) or ended (`false`).
     ReviewChanged {
         reviewing: bool,

@@ -29,6 +29,7 @@ use coursecraft_xapi::{Flavor, MoveOn, PackageSpec, cmi5_xml, tincan_xml};
 #[cfg(not(target_arch = "wasm32"))]
 mod cache;
 mod cartridge;
+mod languages;
 mod loading_labels;
 mod offline;
 mod progress;
@@ -39,6 +40,7 @@ mod transcode;
 pub use cache::{CachedTranscoder, default_cache_dir};
 pub use cartridge::{CartridgeLoss, CartridgeNote, cartridge_notes};
 pub use coursecraft_codecs::{Encoded, OutputQuality};
+pub use languages::{LanguagePackage, language_packages};
 pub use progress::{PublishPhase, PublishProgress};
 pub use review::{DEFAULT_REVIEW_INLINE_CAP_BYTES, ReviewBuild, ReviewOptions, build_review_files};
 pub use transcode::{
@@ -48,6 +50,8 @@ pub use transcode::{
 
 use progress::{Tracker, ZIP_WEIGHT};
 
+#[cfg(test)]
+mod language_tests;
 #[cfg(test)]
 mod m110_s6_tests;
 #[cfg(test)]
@@ -855,7 +859,8 @@ struct ClipUseRaw<'c> {
     owner: MediaOwner<'c>,
     trim: Option<coursecraft_course::Trim>,
     cuts: Vec<coursecraft_course::MediaCut>,
-    captions: Option<String>,
+    /// Its caption file and those further languages give it.
+    captions: Vec<String>,
     label: String,
 }
 
@@ -874,7 +879,8 @@ struct ClipUse {
     strip_cuts: bool,
     quality: OutputQuality,
     map: coursecraft_course::ClipMap,
-    captions: Option<String>,
+    /// Its caption file and those further languages give it.
+    captions: Vec<String>,
     label: String,
 }
 
@@ -1026,6 +1032,7 @@ fn rewrite_published_clips(
             retain_live_cue_triggers(&mut layer.triggers, &slide_id, &removed_cues);
         }
     }
+    languages::rename_captions(&mut published, uses, caption_names);
     published
         .to_json_compact()
         .map_err(|e| PublishError::CourseJson(e.to_string()))
@@ -1319,7 +1326,7 @@ fn resolve_clip_uses(
         if !u.has_cuts {
             continue;
         }
-        if let Some(cap) = &u.captions {
+        for cap in &u.captions {
             let list = caption_variants_by_src.entry(cap.clone()).or_default();
             if !list.iter().any(|v| v.kept == u.kept) {
                 list.push(CaptionVariant {
@@ -1338,7 +1345,7 @@ fn resolve_clip_uses(
         let cut_keys: HashSet<&ClipKey> = if caption_variants_by_src.contains_key(src) {
             clip_uses
                 .iter()
-                .filter(|u| u.has_cuts && u.captions.as_deref() == Some(src))
+                .filter(|u| u.has_cuts && u.captions.iter().any(|cap| cap == src))
                 .map(|u| &u.key)
                 .collect()
         } else {
@@ -1680,7 +1687,7 @@ fn build_package_entries(
     let media = input.media;
     // Everything below (course.json, media, fonts, subsets, video work) comes from
     // the course as it is played: without the masters and layouts nothing uses.
-    let view = published_view(input.course, for_review, media);
+    let view = languages::shown_only(published_view(input.course, for_review, media));
     let course: &Course = &view;
     tracker.check()?;
     tracker.report(PublishPhase::Collecting, 0, 0, None, 0.0);
@@ -1719,6 +1726,7 @@ fn build_package_entries(
     // while a path something else still needs keeps its original file.
     let mut clip_uses_raw: Vec<ClipUseRaw<'_>> = Vec::new();
     let mut ref_clips: HashMap<&str, Vec<Option<ClipKey>>> = HashMap::new();
+    let language_captions = languages::LanguageCaptions::new(course);
 
     visit_course_media(course, MediaScope::Publishable, &mut |r| {
         if matches!(
@@ -1777,6 +1785,9 @@ fn build_package_entries(
                     object_id: object.id.clone(),
                 })
             }
+            (MediaOwner::Language { language, slot }, MediaRole::Caption) => {
+                language_captions.clip(language, slot).cloned()
+            }
             _ => None,
         };
         ref_clips.entry(r.src).or_default().push(clip_key.clone());
@@ -1814,7 +1825,10 @@ fn build_package_entries(
                 owner: r.owner,
                 trim,
                 cuts,
-                captions,
+                captions: captions
+                    .into_iter()
+                    .chain(language_captions.files(key).iter().cloned())
+                    .collect(),
                 label: transcode::slide_label_for(*container, *slide, object),
             });
             is_clip_use = true;
@@ -1991,6 +2005,11 @@ fn build_package_entries(
         })
         .map(|e| (e.src.to_owned(), e.bytes.clone()))
         .collect();
+    let all_texts = if course.fonts.is_empty() {
+        Cow::Borrowed(course)
+    } else {
+        languages::all_texts(course)
+    };
     for entry in &mut entries {
         let mut faces = course.fonts.iter().filter(|face| face.src == entry.src);
         if let Some(face) = faces.next()
@@ -1999,7 +2018,7 @@ fn build_package_entries(
             && !in_web_folder(entry.src)
             && !non_fonts.contains(entry.src)
             && let Ok(Some(subset)) = author_subset(
-                course,
+                &all_texts,
                 &face.family,
                 &entry.bytes,
                 &svg_fonts,
@@ -2312,8 +2331,9 @@ fn prepare_published_course_json(
     standard: PackageStandard,
     for_review: bool,
 ) -> String {
-    // Unused masters were left out, so the course as written is stale.
-    let pruned = course.masters.len() < authored.masters.len();
+    // Unused masters, and translations no learner sees, were left out, so the
+    // course as written is stale.
+    let pruned = course.masters.len() < authored.masters.len() || !course.languages.is_empty();
     // A review copy keeps its comments (earlier rounds show) but still loses
     // any external LRS settings: reviewers must never receive an endpoint key.
     let keep_lrs = !for_review && supports_external_lrs(standard);
@@ -2949,6 +2969,8 @@ enum EmbedAttempt {
 
 struct EmbedState {
     course: Course,
+    /// The course with the texts of all its languages, when it has several.
+    all_texts: Option<Course>,
     used_paths: HashSet<String>,
     embedded_files: Vec<(FontFace, Vec<u8>)>,
     embedded_families: Vec<String>,
@@ -2969,7 +2991,14 @@ impl EmbedState {
                 let mut course = course.clone();
                 // Worked out again for the fonts of this publish.
                 course.player.english_labels = false;
+                for language in &mut course.languages {
+                    language.english_labels = false;
+                }
                 course
+            },
+            all_texts: match languages::all_texts(course) {
+                Cow::Borrowed(_) => None,
+                Cow::Owned(all) => Some(all),
             },
             used_paths,
             embedded_files: Vec::new(),
@@ -3030,8 +3059,12 @@ impl EmbedState {
                 if self.course.fonts.len() >= coursecraft_course::MAX_FONT_FACES {
                     return EmbedAttempt::NotEmbeddable;
                 }
+                if let Some(all) = &mut self.all_texts {
+                    all.fonts.clone_from(&self.course.fonts);
+                }
+                let texts = self.all_texts.as_ref().unwrap_or(&self.course);
                 let (bytes, extension) =
-                    match author_subset(&self.course, family, &bytes, svg_fonts, media) {
+                    match author_subset(texts, family, &bytes, svg_fonts, media) {
                         Ok(Some(subset)) => {
                             let ext = if subset.starts_with(b"OTTO") {
                                 "otf"
@@ -3083,7 +3116,8 @@ impl EmbedState {
     /// Embed the fallback faces, with the player's built-in labels in the
     /// course's language when the fonts draw every one of them. A player in two
     /// languages reads worse than one in English, so a single label that is not
-    /// covered gives them all in English, and no face is shipped for them.
+    /// covered gives them all in English, and no face is shipped for them. Each
+    /// language of the course is judged for itself.
     fn embed_fallback_faces_and_labels(
         &mut self,
         media: &[(String, Arc<[u8]>)],
@@ -3094,20 +3128,55 @@ impl EmbedState {
         let warnings = self.fallback_warnings.len();
         let families = self.unembedded_families.len();
         let used_paths = self.used_paths.clone();
+        let mut english: Vec<String> = Vec::new();
         self.embed_fallback_faces(media, provider);
-        if self.missing_label_chars(media).is_empty() {
-            return;
+        // Each round gives at least one more language English labels, which
+        // need no font.
+        for _ in 0..=self.course.languages.len() {
+            let uncovered = self.put_uncovered_labels_in_english(media);
+            if uncovered.is_empty() {
+                break;
+            }
+            english.extend(uncovered);
+            self.course.fonts.truncate(fonts);
+            self.fallback_files.truncate(files);
+            self.fallback_warnings.truncate(warnings);
+            self.unembedded_families.truncate(families);
+            self.used_paths.clone_from(&used_paths);
+            self.embed_fallback_faces(media, provider);
         }
-        self.course.fonts.truncate(fonts);
-        self.fallback_files.truncate(files);
-        self.fallback_warnings.truncate(warnings);
-        self.unembedded_families.truncate(families);
-        self.used_paths = used_paths;
-        self.course.player.english_labels = true;
-        self.embed_fallback_faces(media, provider);
-        let language = coursecraft_course::player_label_language(self.course.language.as_deref());
         self.fallback_warnings
-            .push(FontWarning::UncoveredLabels(language.to_owned()));
+            .extend(english.into_iter().map(FontWarning::UncoveredLabels));
+    }
+
+    /// Give every language with a built-in label the fonts do not draw its
+    /// labels in English. Returns those languages.
+    fn put_uncovered_labels_in_english(&mut self, media: &[(String, Arc<[u8]>)]) -> Vec<String> {
+        let missing = self.missing_label_chars(media);
+        if missing.is_empty() {
+            return Vec::new();
+        }
+        let uncovered = |labels: &[String]| {
+            labels
+                .iter()
+                .any(|label| label.chars().any(|ch| missing.contains(&ch)))
+        };
+        let mut english = Vec::new();
+        let shown = languages::shown_labels(&self.course);
+        if uncovered(&main_labels(&self.course)) {
+            self.course.player.english_labels = true;
+            let language =
+                coursecraft_course::player_label_language(self.course.language.as_deref());
+            english.push(language.to_owned());
+        }
+        for (language, shown) in self.course.languages.iter_mut().zip(&shown) {
+            if uncovered(&main_labels(shown)) {
+                language.english_labels = true;
+                let language = coursecraft_course::player_label_language(Some(&language.tag));
+                english.push(language.to_owned());
+            }
+        }
+        english
     }
 
     /// Embed covering faces for characters no bundled or course font draws,
@@ -3124,7 +3193,10 @@ impl EmbedState {
             .iter()
             .map(|c| c.slide_id.as_str())
             .collect();
-        let course = self.course.without_unused_masters(&commented).into_owned();
+        let course = {
+            let played = self.course.without_unused_masters(&commented);
+            languages::all_texts(&played).into_owned()
+        };
         let mut needed = fallback_groups_needed(&course, media, &self.embedded_files);
         let own = self.embed_course_faces_for_labels(media, &needed, provider);
         for group in &mut needed {
@@ -3590,7 +3662,9 @@ impl EmbedState {
 /// published in English needs the font step again: a font may cover them now.
 #[must_use]
 pub fn course_needs_fallback_fonts(course: &Course, media: &[(String, Arc<[u8]>)]) -> bool {
-    course.player.english_labels || !fallback_chars_needed(course, media, &[]).is_empty()
+    course.player.english_labels
+        || course.languages.iter().any(|l| l.english_labels)
+        || !fallback_chars_needed(&languages::all_texts(course), media, &[]).is_empty()
 }
 
 fn collect_marker_and_variable_text(course: &Course, texts: &mut Vec<String>) {
@@ -3696,9 +3770,9 @@ fn collect_marker_and_variable_text(course: &Course, texts: &mut Vec<String>) {
 }
 
 /// The learner-visible text outside the runs [`visit_missing_styled`] walks:
-/// list markers, text variables and captions.
+/// list markers, text variables, captions and the names of its languages.
 fn fallback_texts(course: &Course, media: &[(String, Arc<[u8]>)]) -> Vec<String> {
-    let mut texts = Vec::new();
+    let mut texts: Vec<String> = languages::names(course).collect();
     collect_marker_and_variable_text(course, &mut texts);
     for (name, bytes) in media {
         if name.trim().eq_ignore_ascii_case("vtt")
@@ -3714,9 +3788,18 @@ fn fallback_texts(course: &Course, media: &[(String, Arc<[u8]>)]) -> Vec<String>
     texts
 }
 
-/// The built-in player labels the course shows. The English ones need no
-/// entry: the bundled fonts draw them.
+/// The built-in player labels the course shows in any of its languages.
 fn built_in_labels(course: &Course) -> Vec<String> {
+    let mut labels = main_labels(course);
+    for shown in languages::shown_labels(course) {
+        labels.extend(main_labels(&shown));
+    }
+    labels
+}
+
+/// The built-in player labels of the course's main language. The English ones
+/// need no entry: the bundled fonts draw them.
+fn main_labels(course: &Course) -> Vec<String> {
     if course.player.english_labels
         || coursecraft_course::player_label_language(course.language.as_deref()) == "en"
     {
@@ -3736,7 +3819,7 @@ fn built_in_labels(course: &Course) -> Vec<String> {
 #[must_use]
 pub fn labels_need_english(course: &Course, media: &[(String, Arc<[u8]>)]) -> bool {
     let mut seen = HashSet::new();
-    let mut missing: Vec<char> = built_in_labels(course)
+    let mut missing: Vec<char> = main_labels(course)
         .iter()
         .flat_map(|label| label.chars())
         .filter(|&ch| {
@@ -4068,6 +4151,8 @@ fn author_face_chars(
     use coursecraft_course::{
         ObjectKind, QuestionKind, ValueKind, builtin_variable_kind, variable_reference_spans,
     };
+    let labels = languages::shown_labels(course);
+    let label = |key: &str| languages::label_in_all(course, &labels, key);
     let mut seen = std::collections::BTreeSet::new();
     let mut unbounded = false;
     let mut push_text = |text: &str| {
@@ -4174,11 +4259,11 @@ fn author_face_chars(
                     }
                     QuestionKind::Numeric => {
                         seen.extend("-0123456789.,+eE ".chars());
-                        seen.extend(course.chrome_string("fillInPlaceholder").chars());
+                        seen.extend(label("fillInPlaceholder").chars());
                     }
                     QuestionKind::Sequence => seen.extend("0123456789.".chars()),
                     QuestionKind::Matching => {
-                        seen.extend(course.chrome_string("choosePlaceholder").chars());
+                        seen.extend(label("choosePlaceholder").chars());
                     }
                     QuestionKind::WordBank => {
                         seen.insert('_');
@@ -4195,7 +4280,7 @@ fn author_face_chars(
                         | QuestionKind::WordBank
                 )
             {
-                seen.extend(course.chrome_string("correctAnswer").chars());
+                seen.extend(label("correctAnswer").chars());
                 if q.kind == QuestionKind::Numeric {
                     for ans in &q.numeric_answers {
                         seen.extend(ans.shown().chars());

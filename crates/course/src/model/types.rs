@@ -69,6 +69,7 @@ pub const CHROME_STRINGS: &[(&str, &str)] = &[
     ("captionBackgroundAuthor", "Course default"),
     ("captionBackgroundSolid", "Solid"),
     ("captionBackgroundNone", "None"),
+    ("courseLanguage", "Language"),
     ("courseOutline", "Course outline"),
     ("previousSlide", "Previous slide"),
     ("nextSlide", "Next slide"),

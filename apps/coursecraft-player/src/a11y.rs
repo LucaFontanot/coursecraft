@@ -15,8 +15,9 @@ use crate::a11y_radio::{radio_children, radio_children_need_rebuild, radio_key_s
 use coursecraft_logic::Player;
 use coursecraft_render::{
     AccessNode, AccessRole, AccessTree, DrawItem, ExternalFocus, FocusManager, FocusTarget,
-    PlayerFrame, SlideTransform, access_aria_description, access_aria_pressed, announcement,
-    build_access_tree, dom_description_id, dom_element_id, dom_parent_key, is_range_slider,
+    LanguagePicker, PlayerFrame, SlideTransform, access_aria_description, access_aria_pressed,
+    announcement, build_access_tree, dom_description_id, dom_element_id, dom_parent_key,
+    is_range_slider,
 };
 use coursecraft_render::{DomKeyAction, dom_key_action, drag_is_held, map_dom_key};
 use eframe::wasm_bindgen::{JsCast as _, JsValue, closure::Closure};
@@ -83,6 +84,10 @@ pub struct AccessLayer {
     start_fresh_button: Option<HtmlElement>,
     /// Set by the Start over button's click handler, read by the app each frame.
     start_fresh_requested: Rc<Cell<bool>>,
+    /// The gate's language list, for a course in several languages.
+    gate_language: Option<HtmlSelectElement>,
+    /// The tag picked in the gate's list, read by the app each frame.
+    gate_language_picked: Rc<RefCell<Option<String>>>,
     /// Remember that `take_start_request()` fired this frame so
     /// `sync_start_gate(None)` still knows the gate was closed via the DOM.
     started_from_dom: Cell<bool>,
@@ -228,6 +233,8 @@ impl AccessLayer {
             start_requested: Rc::new(Cell::new(false)),
             start_fresh_button: None,
             start_fresh_requested: Rc::new(Cell::new(false)),
+            gate_language: None,
+            gate_language_picked: Rc::default(),
             started_from_dom: Cell::new(false),
             focus_heading_after_gate: false,
         };
@@ -270,6 +277,99 @@ impl AccessLayer {
             self.started_from_dom.set(true);
         }
         requested
+    }
+
+    /// Name the page and the course for a screen reader.
+    pub fn set_title(&self, title: &str) {
+        let _ = self.root.set_attribute("aria-label", title);
+        self.document.set_title(title);
+    }
+
+    /// The language picked in the gate's list since the last call.
+    pub fn take_gate_language(&self) -> Option<String> {
+        self.gate_language_picked.try_borrow_mut().ok()?.take()
+    }
+
+    /// Whether the gate's language list has keyboard focus.
+    pub fn gate_language_focused(&self) -> bool {
+        self.gate_language.as_ref().is_some_and(|list| {
+            self.document
+                .active_element()
+                .is_some_and(|el| el.is_same_node(Some(list.as_ref())))
+        })
+    }
+
+    /// Show the gate's languages as a real list over the painted button, each
+    /// marked with its own language, or remove it.
+    fn sync_gate_language(&mut self, gate: Option<(egui::Rect, &str)>, picker: &LanguagePicker) {
+        let Some((rect, label)) = gate else {
+            if let Some(list) = self.gate_language.take() {
+                let _ = self.root.remove_child(&list);
+            }
+            return;
+        };
+        if self.gate_language.is_none() {
+            self.gate_language = self.add_gate_language(picker);
+        }
+        let Some(list) = &self.gate_language else {
+            return;
+        };
+        if list.get_attribute("aria-label").as_deref() != Some(label) {
+            let _ = list.set_attribute("aria-label", label);
+        }
+        if let Some(choice) = picker.choices.get(picker.current)
+            && list.value() != choice.tag
+        {
+            list.set_value(&choice.tag);
+        }
+        place_over(list, rect);
+    }
+
+    fn add_gate_language(&mut self, picker: &LanguagePicker) -> Option<HtmlSelectElement> {
+        let list = self
+            .document
+            .create_element("select")
+            .ok()?
+            .dyn_into::<HtmlSelectElement>()
+            .ok()?;
+        for choice in &picker.choices {
+            let option = self.document.create_element("option").ok()?;
+            let _ = option.set_attribute("value", &choice.tag);
+            let _ = option.set_attribute("lang", &choice.tag);
+            option.set_text_content(Some(&choice.name));
+            let _ = list.append_child(&option);
+        }
+        let picked = Rc::clone(&self.gate_language_picked);
+        let ctx = self.ctx.clone();
+        let source = list.clone();
+        let change = Closure::<dyn FnMut(Event)>::new(move |event: Event| {
+            event.stop_propagation();
+            if let Ok(mut picked) = picked.try_borrow_mut() {
+                *picked = Some(source.value());
+            }
+            ctx.request_repaint();
+        });
+        add(
+            list.unchecked_ref::<web_sys::EventTarget>(),
+            "change",
+            change,
+            &mut self.listeners,
+        );
+        // The painted button shows the focus ring, so it must be painted again.
+        for name in ["focus", "blur"] {
+            let ctx = self.ctx.clone();
+            let repaint = Closure::<dyn FnMut(Event)>::new(move |_event: Event| {
+                ctx.request_repaint();
+            });
+            add(
+                list.unchecked_ref::<web_sys::EventTarget>(),
+                name,
+                repaint,
+                &mut self.listeners,
+            );
+        }
+        self.root.append_child(&list).ok()?;
+        Some(list)
     }
 
     /// Add one of the gate's real buttons to the layer; a click sets `requested`.
@@ -387,6 +487,12 @@ impl AccessLayer {
             .filter(|_| frame.awaiting_start && frame.ask_resume)
             .map(|rect| (rect, course.chrome_string("startOver")));
         self.sync_start_fresh(fresh);
+        let language = frame
+            .languages
+            .gate_button_rect()
+            .filter(|_| frame.awaiting_start)
+            .map(|rect| (rect, course.chrome_string("courseLanguage")));
+        self.sync_gate_language(language, &frame.languages);
         if let Some(html) = self.document.document_element() {
             let (lang, dir) = crate::page_language(player.course().language.as_deref());
             let lang = lang.as_str();
@@ -1686,7 +1792,12 @@ fn place_gate_button(button: &HtmlElement, rect: egui::Rect, label: &str) {
     if button.text_content().as_deref() != Some(label) {
         button.set_text_content(Some(label));
     }
-    if let Some(style) = element_style(button) {
+    place_over(button, rect);
+}
+
+/// Lay `element` over `rect` of the canvas.
+fn place_over(element: &Element, rect: egui::Rect) {
+    if let Some(style) = element_style(element) {
         let _ = style.set_property("position", "absolute");
         let _ = style.set_property("margin", "0");
         let _ = style.set_property("left", &format!("{}px", rect.min.x));

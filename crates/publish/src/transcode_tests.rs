@@ -18,7 +18,7 @@ use super::*;
 use crate::tests::{fake_player, minimal_course, noisy_jpeg};
 
 /// A noisy, opaque 64×64 PNG (large as PNG, small as JPEG).
-fn noisy_png() -> Vec<u8> {
+pub(super) fn noisy_png() -> Vec<u8> {
     let mut seed: u32 = 0x9e37_79b9;
     let mut rgba = Vec::with_capacity(64 * 64 * 4);
     for y in 0..64u8 {
@@ -79,7 +79,7 @@ fn audio(id: &str, src: &str) -> Object {
     }))
 }
 
-fn audio_with(id: &str, src: &str, extra: serde_json::Value) -> Object {
+pub(super) fn audio_with(id: &str, src: &str, extra: serde_json::Value) -> Object {
     let mut kind = serde_json::json!({ "type": "audio", "src": src });
     kind.as_object_mut()
         .expect("object")
@@ -104,7 +104,7 @@ fn video_with(id: &str, src: &str, extra: serde_json::Value) -> Object {
 }
 
 /// Three seconds of 16-bit 44.1 kHz stereo WAV: 300, 500, 700 Hz.
-fn ladder_wav() -> Vec<u8> {
+pub(super) fn ladder_wav() -> Vec<u8> {
     let rate = 44_100u32;
     let mut data = Vec::new();
     for (sec, freq) in [(0u32, 300.0f32), (1, 500.0), (2, 700.0)] {
@@ -160,23 +160,23 @@ fn resource(id: &str, src: &str) -> coursecraft_course::Resource {
     .expect("resource")
 }
 
-fn with_output(course: &mut Course, q: Option<OutputQuality>) {
+pub(super) fn with_output(course: &mut Course, q: Option<OutputQuality>) {
     course.editor.last_publish = Some(PublishSettings {
         output: q,
         ..PublishSettings::default()
     });
 }
 
-type Media = HashMap<String, Arc<[u8]>>;
+pub(super) type Media = HashMap<String, Arc<[u8]>>;
 
-fn media_of(files: &[(&str, Vec<u8>)]) -> Media {
+pub(super) fn media_of(files: &[(&str, Vec<u8>)]) -> Media {
     files
         .iter()
         .map(|(name, bytes)| ((*name).to_owned(), Arc::from(bytes.clone())))
         .collect()
 }
 
-fn build_with(
+pub(super) fn build_with(
     course: &Course,
     media: &Media,
     transcoder: Option<&dyn MediaTranscoder>,
@@ -196,11 +196,11 @@ fn build_with(
     build_package(&input)
 }
 
-fn file<'f>(files: &'f [PackageFile], path: &str) -> Option<&'f PackageFile> {
+pub(super) fn file<'f>(files: &'f [PackageFile], path: &str) -> Option<&'f PackageFile> {
     files.iter().find(|f| f.path == path)
 }
 
-fn packaged_course(files: &[PackageFile]) -> Course {
+pub(super) fn packaged_course(files: &[PackageFile]) -> Course {
     let json = file(files, "course.json").expect("course.json");
     Course::from_json(std::str::from_utf8(&json.bytes).expect("utf8")).expect("course parses")
 }
@@ -1127,7 +1127,7 @@ fn m109_s5_failed_cut_publish_leaves_the_previous_package_untouched() {
 
 /// A fake transcoder whose output names the kept parts it was asked for,
 /// so each rendered file can be told apart by its contents.
-struct KeptBytes;
+pub(super) struct KeptBytes;
 
 impl MediaTranscoder for KeptBytes {
     fn transcode(&self, job: &TranscodeJob<'_>) -> Result<Option<Encoded>, PublishError> {

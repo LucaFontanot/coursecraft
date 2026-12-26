@@ -46,6 +46,7 @@ captionBackground	พื้นหลังคำบรรยาย
 captionBackgroundAuthor	ค่าเริ่มต้นของหลักสูตร
 captionBackgroundSolid	ทึบ
 captionBackgroundNone	ไม่มี
+courseLanguage	ภาษา
 courseOutline	โครงร่างหลักสูตร
 previousSlide	สไลด์ก่อนหน้า
 nextSlide	สไลด์ถัดไป

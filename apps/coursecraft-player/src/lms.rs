@@ -390,6 +390,13 @@ pub fn start_over(lms: &LmsHandle) {
     }
 }
 
+/// The language the LMS holds for the learner.
+pub fn learner_language(lms: &LmsHandle) -> Option<String> {
+    let mut guard = lms.try_borrow_mut().ok()?;
+    let (bridge, api) = &mut *guard;
+    bridge.learner_language(api)
+}
+
 /// Forward effects and state to the LMS bridge after an input is handled.
 pub fn after_input(
     lms: &LmsHandle,

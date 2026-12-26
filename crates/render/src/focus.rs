@@ -50,6 +50,8 @@ pub enum ChromeButton {
     Captions,
     /// Open the learner's caption size and background menu.
     CaptionStyle,
+    /// Open the menu of the languages the course is in.
+    Language,
     /// Change the playback speed.
     Speed,
     Previous,
@@ -100,6 +102,9 @@ pub enum ChromeRequest {
     /// Activate the caption button: open the caption size and background menu, or,
     /// when it is already open, pick the highlighted row and close it.
     ToggleCaptionMenu,
+    /// Activate the language button: open its menu, or, when it is already open,
+    /// pick the highlighted language and close it.
+    ToggleLanguageMenu,
 }
 
 /// Which transport controls the strip laid out this frame.
@@ -116,6 +121,8 @@ pub struct ChromeVisibility {
     pub captions: bool,
     /// The caption style button beside the captions button.
     pub caption_style: bool,
+    /// The language button of a course in several languages.
+    pub language: bool,
     pub outline: bool,
     pub previous: bool,
     pub next: bool,
@@ -141,6 +148,7 @@ impl ChromeVisibility {
             volume_slider: false,
             captions: false,
             caption_style: false,
+            language: false,
             outline: false,
             previous: false,
             next: false,
@@ -164,6 +172,7 @@ impl Default for ChromeVisibility {
             captions: true,
             // Opt-in like speed: only a layout that placed it turns this on.
             caption_style: false,
+            language: false,
             outline: true,
             previous: true,
             next: true,
@@ -478,6 +487,9 @@ fn push_strip_targets(
             list.push(FocusTarget::Chrome(ChromeButton::CaptionStyle));
         }
         list.push(FocusTarget::Chrome(ChromeButton::Captions));
+    }
+    if visibility.language {
+        list.push(FocusTarget::Chrome(ChromeButton::Language));
     }
     if started && visibility.speed && player.course().player.show_speed {
         list.push(FocusTarget::Chrome(ChromeButton::Speed));
@@ -2881,6 +2893,9 @@ impl FocusManager {
             }
             Some(FocusTarget::Chrome(ChromeButton::CaptionStyle)) => {
                 self.chrome_request = Some(ChromeRequest::ToggleCaptionMenu);
+            }
+            Some(FocusTarget::Chrome(ChromeButton::Language)) => {
+                self.chrome_request = Some(ChromeRequest::ToggleLanguageMenu);
             }
             Some(FocusTarget::Chrome(ChromeButton::Speed)) => {
                 inputs.push(Input::SetSpeed {

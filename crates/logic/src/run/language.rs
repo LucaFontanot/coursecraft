@@ -116,6 +116,9 @@ impl<'c> Player<'c> {
         for object in playing {
             self.play_media(&object, &mut out);
         }
+        out.push(Effect::LanguageChanged {
+            language: course.main_language().to_owned(),
+        });
         Ok(out)
     }
 

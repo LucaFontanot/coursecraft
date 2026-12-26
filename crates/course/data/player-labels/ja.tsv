@@ -46,6 +46,7 @@ captionBackground	字幕の背景
 captionBackgroundAuthor	コースの既定
 captionBackgroundSolid	塗りつぶし
 captionBackgroundNone	なし
+courseLanguage	言語
 courseOutline	コースのアウトライン
 previousSlide	前のスライド
 nextSlide	次のスライド

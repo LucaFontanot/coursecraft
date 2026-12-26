@@ -92,6 +92,9 @@ fn changing_the_language_keeps_everything_else() {
                 object: "clip".into(),
                 op: MediaOp::Play
             },
+            Effect::LanguageChanged {
+                language: "it".into()
+            },
         ]
     );
     assert_eq!(player.state().slide, before.slide);

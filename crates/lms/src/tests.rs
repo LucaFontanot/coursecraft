@@ -174,6 +174,44 @@ fn start_reads_the_scorm12_learner_name() {
 }
 
 #[test]
+fn the_learner_language_is_the_one_the_lms_holds() {
+    let course = hello_course();
+    let mut api = FakeApi::new();
+    let mut bridge = LmsBridge::new();
+    assert_eq!(bridge.learner_language(&mut api), None);
+    let _ = bridge.start(&mut api, &course);
+    assert_eq!(bridge.learner_language(&mut api), None);
+    api.store
+        .insert("cmi.student_preference.language".into(), " it ".into());
+    assert_eq!(bridge.learner_language(&mut api).as_deref(), Some("it"));
+
+    let mut api = Fake2004Api::new();
+    let mut bridge = LmsBridge::for_standard(Standard::Scorm2004);
+    let _ = bridge.start(&mut api, &course);
+    api.store
+        .insert("cmi.learner_preference.language".into(), "de".into());
+    assert_eq!(bridge.learner_language(&mut api).as_deref(), Some("de"));
+}
+
+#[test]
+fn a_change_of_language_is_saved_at_once() {
+    let course = hello_course();
+    let mut player = Player::new(&course).expect("player new");
+    let mut api = FakeApi::new();
+    let mut bridge = LmsBridge::new();
+    let _ = bridge.start(&mut api, &course);
+    let effects = player.handle(&Input::Start);
+    let _ = bridge.after_input(&mut api, &course, player.state(), &effects, 0);
+    api.store.remove("cmi.suspend_data");
+    player.handle(&Input::Next);
+    let changed = [Effect::LanguageChanged {
+        language: "it".into(),
+    }];
+    let _ = bridge.after_input(&mut api, &course, player.state(), &changed, 0);
+    assert!(api.store.contains_key("cmi.suspend_data"));
+}
+
+#[test]
 fn start_reads_the_scorm2004_learner_name() {
     let course = hello_course();
     let mut api = Fake2004Api::new();
