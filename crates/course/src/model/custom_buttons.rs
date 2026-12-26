@@ -70,7 +70,7 @@ impl Action {
                 | Self::PrintSlide
                 | Self::CompleteCourse { .. }
                 | Self::ExitCourse
-                | Self::RestartCourse
+                | Self::RestartCourse { .. }
                 | Self::OpenUrl { .. }
                 | Self::RunJavaScript { .. }
         )
@@ -137,7 +137,7 @@ impl CustomButton {
                 SlideTarget::Id(slide) => slide != from,
                 SlideTarget::Previous | SlideTarget::LastVisited => false,
             },
-            Action::ExitCourse | Action::RestartCourse => true,
+            Action::ExitCourse | Action::RestartCourse { .. } => true,
             _ => false,
         })
     }

@@ -109,7 +109,7 @@ fn press(id: &str) -> Input {
 /// Draw the buttons of the bar, or the More button and its list.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn draw(
-    ui: &Ui,
+    ui: &mut Ui,
     player: &Player<'_>,
     full: Rect,
     layout: &StripLayout,

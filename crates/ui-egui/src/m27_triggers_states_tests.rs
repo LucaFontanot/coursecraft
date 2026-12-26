@@ -376,7 +376,12 @@ fn d1_1_trigger_full_lifecycle_default_object_and_undo_redo() {
 
 #[test]
 fn d1_2_all_action_and_event_tags_switch_and_commit_cleanly() {
-    let mut harness = TestHarness::new(make_base_course());
+    let mut course = make_base_course();
+    course.resources = serde_json::from_value(serde_json::json!([
+        { "id": "handbook", "title": "Handbook", "target": { "kind": "file", "src": "handbook.pdf" } }
+    ]))
+    .expect("a file of the course");
+    let mut harness = TestHarness::new(course);
     harness.editor.selection.slide = "s1".to_owned();
     open_triggers_tab(&mut harness);
 
@@ -456,6 +461,7 @@ fn d1_2_all_action_and_event_tags_switch_and_commit_cleanly() {
                 form.lightbox_slide_id = "s2".to_owned();
                 form.timer_object = "t1".to_owned();
                 form.emph_object = "shape-1".to_owned();
+                form.file_resource = "handbook".to_owned();
             }
             harness.idle_frame();
             let report = harness.layout_report(1);
