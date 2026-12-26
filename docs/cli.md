@@ -523,6 +523,7 @@ trigger.add          Insert/Trigger           -          {"slide": id, "layer"?:
 trigger.update       -                        -          {"slide": id, "layer"?: id, "index": usize, "trigger": Trigger}
 trigger.move         -                        -          {"slide": id, "layer"?: id, "from": usize, "to": usize}
 trigger.delete       -                        -          {"slide": id, "layer"?: id, "index": usize}
+trigger.edit_many    -                        -          {"triggers": [{"slide": id, "layer"?: id, "index": usize}], "edit": "enable"|"disable"|"delete"}  (one undo step; every index counts in the list as it was before the command)
 resource.add         -                        -          {"title": string, "target": {"kind": "url", "url": string}|{"kind": "file", "src": string}}
 resource.update      -                        -          {"id": id, "title"?: string, "target"?: {"kind": "url", "url": string}|{"kind": "file", "src": string}}
 resource.remove      -                        -          {"id": id}

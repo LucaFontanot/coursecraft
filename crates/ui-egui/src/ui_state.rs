@@ -538,6 +538,7 @@ pub struct CourseUiState {
     pub document: DocumentDialogState,
     /// Find and Replace window.
     pub find: find::FindState,
+    pub all_triggers: crate::all_triggers::AllTriggersState,
     /// Check Spelling window and its current misspelling.
     pub spell_check: spell_check::SpellingState,
     /// Words ignored for this session only.
@@ -825,6 +826,7 @@ impl Default for CourseUiState {
             ai_write: AiWriteState::default(),
             ai_assess: AiAssessState::default(),
             find: find::FindState::default(),
+            all_triggers: crate::all_triggers::AllTriggersState::default(),
             spell_check: spell_check::SpellingState::default(),
             spell_ignored: Vec::new(),
             spell_ignored_at: Vec::new(),

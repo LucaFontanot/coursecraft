@@ -2417,6 +2417,17 @@ static REGISTRY: &[Command] = &[
         run: trigger::trigger_delete,
     },
     Command {
+        id: "trigger.edit_many",
+        label: "Edit triggers",
+        menu: "",
+        shortcut: None,
+        params: r#"{"triggers": [{"slide": id, "layer"?: id, "index": usize}], "edit": "enable"|"disable"|"delete"}"#,
+        mutates: true,
+        scope: UndoScope::FullCourse,
+        slide_validation: false,
+        run: trigger::trigger_edit_many,
+    },
+    Command {
         id: "resource.add",
         label: "Add resource",
         menu: "",

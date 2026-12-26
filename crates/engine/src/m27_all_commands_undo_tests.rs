@@ -2128,6 +2128,10 @@ fn command_cases() -> Vec<(&'static str, Json)> {
         ),
         ("trigger.delete", json!({ "slide": "slide1", "index": 0 })),
         (
+            "trigger.edit_many",
+            json!({ "triggers": [{ "slide": "slide1", "index": 0 }], "edit": "delete" }),
+        ),
+        (
             "resource.add",
             json!({ "title": "Doc", "target": { "kind": "url", "url": "https://example.com/doc" } }),
         ),

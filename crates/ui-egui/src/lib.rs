@@ -24,6 +24,9 @@ pub mod ai_assess;
 pub mod ai_panel;
 pub mod ai_settings;
 pub mod ai_write;
+pub mod all_triggers;
+#[cfg(test)]
+mod all_triggers_tests;
 pub mod alt_text;
 pub mod anim_panel;
 pub mod anim_preview;
@@ -6454,6 +6457,9 @@ impl Editor {
 
         // Find and Replace window
         find::show_find_window(self, ui.ctx());
+
+        // Every trigger of the course
+        all_triggers::show_all_triggers_window(self, ui.ctx());
 
         // Check Spelling window
         spell_check::show_spelling_window(self, ui.ctx());

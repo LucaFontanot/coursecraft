@@ -1311,6 +1311,8 @@ mod styles_tests;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
+mod trigger_many_tests;
+#[cfg(test)]
 mod u21_publish_settings_tests;
 #[cfg(test)]
 mod undo_perf_tests;

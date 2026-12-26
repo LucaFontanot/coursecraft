@@ -1,9 +1,12 @@
 //! Trigger commands.
 
+use std::collections::{BTreeMap, BTreeSet};
+
 use coursecraft_course::{Slide, Trigger};
+use serde::Deserialize;
 use serde_json::{Value as Json, json};
 
-use super::{keep_valid, layer_mut, opt, req, slide_mut};
+use super::{bad, keep_valid, layer_mut, opt, req, slide_mut};
 use crate::{EngineError, Result, Session};
 
 fn triggers_mut<'a>(slide: &'a mut Slide, layer: Option<&str>) -> Result<&'a mut Vec<Trigger>> {
@@ -100,4 +103,76 @@ pub(super) fn trigger_delete(s: &mut Session, p: &Json) -> Result<Json> {
     }
     list.remove(index);
     Ok(Json::Null)
+}
+
+/// One trigger, by the list that holds it and its place there.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct TriggerRef {
+    slide: String,
+    #[serde(default)]
+    layer: Option<String>,
+    index: usize,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum ManyEdit {
+    Enable,
+    Disable,
+    Delete,
+}
+
+/// `trigger.edit_many {triggers, edit}`: turn many triggers on or off, or delete them, on any
+/// slides, layers, masters and bank slides, as one undo step. Every index counts in the list
+/// as it was before the command. A trigger that does not exist fails the whole command.
+pub(super) fn trigger_edit_many(s: &mut Session, p: &Json) -> Result<Json> {
+    const C: &str = "trigger.edit_many";
+    let was_valid = s.is_playable();
+    let refs: Vec<TriggerRef> = req(C, p, "triggers")?;
+    let edit: ManyEdit = req(C, p, "edit")?;
+    if refs.is_empty() {
+        return Err(bad(C, "`triggers` is empty"));
+    }
+    let mut by_list: BTreeMap<(String, Option<String>), BTreeSet<usize>> = BTreeMap::new();
+    for r in refs {
+        by_list
+            .entry((r.slide, r.layer))
+            .or_default()
+            .insert(r.index);
+    }
+    let mut changed = 0usize;
+    for ((slide, layer), indices) in &by_list {
+        let list = triggers_mut(slide_mut(s, slide)?, layer.as_deref())?;
+        if let Some(missing) = indices.iter().find(|&&i| i >= list.len()) {
+            return Err(EngineError::NotFound(format!(
+                "no trigger at index {missing}"
+            )));
+        }
+        if edit == ManyEdit::Delete {
+            changed = changed.saturating_add(indices.len());
+            let mut at = 0usize;
+            list.retain(|_| {
+                let keep = !indices.contains(&at);
+                at = at.saturating_add(1);
+                keep
+            });
+            continue;
+        }
+        let disabled = edit == ManyEdit::Disable;
+        for &i in indices {
+            if let Some(trigger) = list.get_mut(i)
+                && trigger.disabled != disabled
+            {
+                trigger.disabled = disabled;
+                changed = changed.saturating_add(1);
+            }
+        }
+    }
+    if changed == 0 {
+        s.skip_undo = true;
+    } else if edit != ManyEdit::Delete {
+        keep_valid(s, was_valid)?;
+    }
+    Ok(json!({ "changed": changed }))
 }

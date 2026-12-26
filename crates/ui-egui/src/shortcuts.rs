@@ -785,6 +785,7 @@ impl Editor {
     fn insert_keys_blocked_by_tool_window(&self) -> bool {
         let ui = &self.ui;
         ui.find.open
+            || ui.all_triggers.open
             || ui.spell_check.open
             || ui.show_history
             || ui.show_validation_window
@@ -1255,6 +1256,8 @@ impl Editor {
         spell_check::consume_escape(self, ui.ctx());
         // Escape closes Find and Replace before the canvas can act on it.
         find::consume_escape(self, ui.ctx());
+        // Escape closes All triggers, but not while a trigger is edited above it.
+        crate::all_triggers::consume_escape(self, ui.ctx());
         // Escape closes Slides from Outline before the canvas can act on it.
         outline::consume_escape(self, ui.ctx());
         // Escape closes Course from Document too.

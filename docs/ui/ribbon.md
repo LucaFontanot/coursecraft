@@ -325,6 +325,7 @@ For an entrance with **By paragraph** selected, expand the object's row in the [
 | | ↘ Show | — | `UiAction::PanelAt(GridGuides, Grid)` | ✅ (opens the Grid and Guides panel, a Tools panel: grid spacing, snapping, the guide list, rulers; [panels.md](panels.md)) |
 | Panels | Timeline, States, Notes, Triggers, Layers, Scenes | K | `ui:panel.toggle` | 🟡 (Slides, Timeline, States, Triggers, Variables, Question, Notes, Slide Layers, Properties, Grid and Guides, AI and Comments, each its own panel; View › Panels lists them all, the ribbon has buttons for some, and its More panels ▾ lists every panel by family with a check on the open ones) |
 | | Comments | K | `UiAction::Panel(Panel::Comments)` | ✅ (`comments_panel.rs`: the dockable Comments panel, grouped by slide in course order with deleted slides last; status, reviewer and round filters and search; click or Enter jumps to the slide, layer and timeline time and highlights the pin; set status, reply (your name from Preferences), delete, and Export comments (CSV)) |
+| | All triggers | S | `UiAction::AllTriggers` | ✅ (`all_triggers.rs`: every trigger of the course in one window) |
 | | More panels ▾ | S | `UiAction::MorePanels` (menu `UiMenu::Panels`) | ✅ (every panel, grouped Workspace, Properties, Tools; ticking one opens or closes it; docked panels are disabled while Docked Panels is off) |
 | | Reset Panels | S | `ui:panel.reset` | ✅ |
 | Theme | Light / Dark | T | `ui:theme` | ✅ (Light, Dark, Match System) |
