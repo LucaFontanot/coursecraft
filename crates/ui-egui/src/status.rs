@@ -147,6 +147,19 @@ pub fn navigate_to_issue_path(
         return true;
     }
 
+    // Pattern 2b: components/{ci}/...
+    if segments.first() == Some(&"components") {
+        let Some(component) = segments
+            .get(1)
+            .and_then(|ci| ci.parse::<usize>().ok())
+            .and_then(|ci| course.components.get(ci))
+        else {
+            return false;
+        };
+        select_slide_subpath(component, selection, segments.get(2..).unwrap_or_default());
+        return true;
+    }
+
     // Pattern 3: start_slide
     if segments.first() == Some(&"start_slide")
         && let Some(ref start) = course.start_slide
@@ -227,11 +240,19 @@ fn finish_slide_navigation(editor: &mut Editor, previous: String) {
     // Navigating away from the layouts slide ends Feedback Layouts mode.
     editor.ui.feedback_layouts_view = false;
     editor.ui.pending_apply_feedback = None;
+    // The original of a component is edited as a master is.
+    let on_component = editor
+        .session
+        .course
+        .component(&editor.selection.slide)
+        .is_some();
+    editor.ui.components.editing = on_component.then(|| editor.selection.slide.clone());
     if editor
         .session
         .course
         .master(&editor.selection.slide)
         .is_some()
+        || on_component
     {
         if !editor.ui.master_view {
             editor.ui.master_view_return_slide = Some(previous);
@@ -1147,6 +1168,9 @@ fn slide_position_label(editor: &Editor) -> Option<String> {
             .is_feedback_layouts(&editor.selection.slide)
     {
         return Some(tl!("Feedback layouts").to_owned());
+    }
+    if editor.is_component_view() {
+        return Some(tl!("Component").to_owned());
     }
     if editor.ui.master_view {
         return Some(tl!("Master view").to_owned());

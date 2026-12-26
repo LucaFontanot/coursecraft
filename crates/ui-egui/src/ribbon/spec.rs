@@ -325,6 +325,8 @@ pub enum UiAction {
     /// Insert › Spotlight: link the selected objects, or pick a shape to draw.
     Spotlight,
     ScrollPanel,
+    /// Insert › Components: save, place and manage reusable groups of objects.
+    Components,
     /// Insert ▸ Mouse: the per-slide cursor dialog.
     MouseCursor,
     /// Insert › Slide › Convert to Custom Question.
@@ -1955,6 +1957,17 @@ const INSERT: &[Group] = &[
                     Ui(UiAction::Interaction),
                 ),
                 "Tabs, accordions, flip cards and more, built from layers and triggers.",
+            ),
+            helped(
+                item(
+                    "insert.components",
+                    "Components",
+                    Icon::Shapes,
+                    Large,
+                    Ui(UiAction::Components),
+                ),
+                "Save the selected objects to use again, and place copies that follow the \
+                 original.",
             ),
             helped(
                 item(

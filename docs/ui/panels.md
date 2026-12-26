@@ -71,6 +71,7 @@ does not apply is disabled with its reason.
 | Kind-specific (Slider, Marker, Draggable, Input, Timer, Meter, Scroll panel, Button…) | as Format today | none | Format |
 | Question | the question's kind and **Edit question**, which opens the Question panel | none | Format |
 | States | compact states list | none | Format |
+| Component (a copy of a component, or part of one) | the component's name; for each aspect the selection has of its own (text, picture, fill, visibility, look or place) **Same as the component**, one undo step; **Reset the whole copy** with the whole copy selected, **Edit original**, **Detach** | none | new |
 | Accessibility | Description, Decorative (hidden from screen readers); alt text and a hotspot's accessible name stay with their Picture and Behaviour rows | the object's Focus order, Bulk alt text… | Format, Accessibility panel (retired, step 9) |
 | Advanced | ID | none | Format |
 

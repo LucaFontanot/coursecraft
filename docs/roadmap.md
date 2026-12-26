@@ -987,8 +987,10 @@ Already done since the first comparison: local text to speech (Kokoro, `kokoro_v
 
 **Larger, each a milestone:**
 
-- **Components**: reusable object groups with instances, per-instance overrides (text, picture,
+- ✅ **Components**: reusable object groups with instances, per-instance overrides (text, picture,
   fill, visibility) with "same as the component", and editing the original once for every copy.
+  Built: `docs/spec/course-model.md` › Components. Still open: components in saved slide templates
+  and theme packs.
 - **Charts**: column, bar, line and pie objects with editable data, a colour-blind-safe palette
   and a data table for screen readers; PowerPoint charts imported as charts (today
   `SkipKind::Chart`).

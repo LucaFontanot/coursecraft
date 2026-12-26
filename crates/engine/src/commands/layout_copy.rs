@@ -155,6 +155,8 @@ pub(super) fn as_held(course: &Course, master: &Slide, unlink: bool) -> Slide {
         }
     }
     if unlink {
+        // Another course's components are not this one's: the copies become ordinary groups.
+        out.component_copies.clear();
         if let Some(overrides) = &mut out.player
             && let Some(NextRequirement::Variable { name }) = &overrides.next_requires
             && builtin_variable_kind(name).is_none()

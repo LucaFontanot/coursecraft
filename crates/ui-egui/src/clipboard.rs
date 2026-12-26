@@ -9,7 +9,7 @@ use std::collections::BTreeSet;
 use crate::Editor;
 use crate::clipboard_media::{self, ClipMedia};
 use crate::tl;
-use coursecraft_course::{Action, Condition, Event, Group, Object, Slide, Trigger};
+use coursecraft_course::{Action, ComponentCopy, Condition, Event, Group, Object, Slide, Trigger};
 
 /// Marker key and version for our clipboard JSON.
 pub const CLIPBOARD_KEY: &str = "coursecraft_clipboard";
@@ -137,6 +137,11 @@ pub struct Clipboard {
     /// The layouts (and their slide masters) the copied slides use, so a paste into
     /// another course brings them. Empty for older payloads.
     pub layouts: Vec<Slide>,
+    /// Which of the copied groups are whole copies of a component.
+    pub component_copies: Vec<ComponentCopy>,
+    /// The components the copied objects or slides follow, with those they hold, so a
+    /// paste into another course brings or finds them. Empty for older payloads.
+    pub components: Vec<Slide>,
     /// The theme of the course the objects came from. `None` for payloads written
     /// by older builds.
     pub theme: Option<SourceTheme>,
@@ -161,6 +166,8 @@ impl Clipboard {
             groups: Vec::new(),
             slides: Vec::new(),
             layouts: Vec::new(),
+            component_copies: Vec::new(),
+            components: Vec::new(),
             theme: None,
             media: Vec::new(),
         }
@@ -224,6 +231,16 @@ impl Clipboard {
         {
             map.insert("layouts".to_owned(), value);
         }
+        if !self.component_copies.is_empty()
+            && let Ok(value) = serde_json::to_value(&self.component_copies)
+        {
+            map.insert("component_copies".to_owned(), value);
+        }
+        if !self.components.is_empty()
+            && let Ok(value) = serde_json::to_value(&self.components)
+        {
+            map.insert("components".to_owned(), value);
+        }
         serde_json::to_string(&serde_json::Value::Object(map)).unwrap_or_default()
     }
 
@@ -274,6 +291,15 @@ impl Clipboard {
             .get("layouts")
             .and_then(|value| serde_json::from_value(value.clone()).ok())
             .unwrap_or_default();
+        // Without readable components the copies paste as ordinary groups.
+        let component_copies: Vec<ComponentCopy> = map
+            .get("component_copies")
+            .and_then(|value| serde_json::from_value(value.clone()).ok())
+            .unwrap_or_default();
+        let components: Vec<Slide> = map
+            .get("components")
+            .and_then(|value| serde_json::from_value(value.clone()).ok())
+            .unwrap_or_default();
         // An unreadable theme only means "no theme": the objects still paste.
         let theme: Option<SourceTheme> = map
             .get("theme")
@@ -297,6 +323,8 @@ impl Clipboard {
             groups,
             slides,
             layouts,
+            component_copies,
+            components,
             theme,
             media,
         })
@@ -467,6 +495,9 @@ pub fn copy_objects(editor: &Editor) -> Option<(Clipboard, usize)> {
             }
         }
     }
+    let chosen: BTreeSet<&str> = objects.iter().map(|object| object.id.as_str()).collect();
+    let component_copies = slide.whole_component_copies(&chosen);
+    let components = components_used(&editor.session.course, &component_copies);
     let media = clipboard_media::for_objects(editor, &objects);
     Some((
         Clipboard {
@@ -478,6 +509,8 @@ pub fn copy_objects(editor: &Editor) -> Option<(Clipboard, usize)> {
             groups,
             slides: Vec::new(),
             layouts: Vec::new(),
+            component_copies,
+            components,
             theme: Some(SourceTheme::of(&editor.session.course)),
             media,
         },
@@ -496,8 +529,14 @@ pub fn copy_slide(editor: &Editor) -> Option<Clipboard> {
         .collect();
     let first = slides.first()?.id.clone();
     let layouts = layouts_used(&editor.session.course, &slides);
+    let copies: Vec<ComponentCopy> = slides
+        .iter()
+        .flat_map(|slide| slide.component_copies.iter().cloned())
+        .collect();
+    let components = components_used(&editor.session.course, &copies);
     let mut all = slides.clone();
     all.extend(layouts.iter().cloned());
+    all.extend(components.iter().cloned());
     let media = clipboard_media::for_slides(editor, &all);
     Some(Clipboard {
         kind: ClipboardKind::Slides,
@@ -508,9 +547,56 @@ pub fn copy_slide(editor: &Editor) -> Option<Clipboard> {
         groups: Vec::new(),
         slides,
         layouts,
+        component_copies: Vec::new(),
+        components,
         theme: None,
         media,
     })
+}
+
+/// The components `copies` follow, and the components those hold, each once.
+fn components_used(course: &coursecraft_course::Course, copies: &[ComponentCopy]) -> Vec<Slide> {
+    let mut seen = BTreeSet::new();
+    let mut pending: Vec<&str> = copies.iter().map(|copy| copy.component.as_str()).collect();
+    let mut used = Vec::new();
+    while let Some(id) = pending.pop() {
+        if !seen.insert(id) {
+            continue;
+        }
+        if let Some(component) = course.component(id) {
+            pending.extend(
+                component
+                    .component_copies
+                    .iter()
+                    .map(|c| c.component.as_str()),
+            );
+            used.push(component.clone());
+        }
+    }
+    used
+}
+
+/// The copied copies as records of `course`: each names the component there that is the
+/// same one, and a copy of a component the course lacks is left out.
+fn copies_in(course: &coursecraft_course::Course, clipboard: &Clipboard) -> Vec<ComponentCopy> {
+    clipboard
+        .component_copies
+        .iter()
+        .filter_map(|copy| {
+            let uid = &clipboard
+                .components
+                .iter()
+                .find(|component| component.id == copy.component)?
+                .uid;
+            let here = course
+                .components
+                .iter()
+                .find(|component| !uid.is_empty() && component.uid == *uid)?;
+            let mut copy = copy.clone();
+            copy.component.clone_from(&here.id);
+            Some(copy)
+        })
+        .collect()
 }
 
 /// The layouts and slide masters `slides` draw under, each once.
@@ -531,7 +617,7 @@ pub(crate) fn layouts_used(course: &coursecraft_course::Course, slides: &[Slide]
         .collect()
 }
 
-/// The parameters that paste `slide`. Its layout goes along unless it was copied from
+/// The parameters that paste `slide`, with the components its copies follow. Its layout goes along unless it was copied from
 /// this course, which still has the layout (perhaps edited since).
 fn slide_paste_params(
     course: &coursecraft_course::Course,
@@ -539,6 +625,9 @@ fn slide_paste_params(
     slide: &Slide,
 ) -> Option<serde_json::Value> {
     let mut params = serde_json::json!({ "slide": serde_json::to_value(slide).ok()? });
+    if !clipboard.components.is_empty() {
+        params["components"] = serde_json::to_value(&clipboard.components).ok()?;
+    }
     let Some(master) = slide.master.as_deref() else {
         return Some(params);
     };
@@ -1171,6 +1260,10 @@ fn paste_objects(
     {
         params["groups"] = groups;
     }
+    // Always given: without it the source slide of another course could be taken for a slide
+    // of this one that has the same id.
+    params["component_copies"] =
+        serde_json::to_value(copies_in(&editor.session.course, clipboard)).unwrap_or_default();
     let Some(result) = editor.run("object.paste", params) else {
         editor.media.truncate(imported.media_len_before);
         editor.clear_transcript_cache();
@@ -1224,10 +1317,12 @@ fn missing_media_note(editor: &mut Editor, imported: &clipboard_media::Imported)
 fn paste_slide(editor: &mut Editor, clipboard: &Clipboard) {
     let mut all = clipboard.slides.clone();
     all.extend(clipboard.layouts.iter().cloned());
+    all.extend(clipboard.components.iter().cloned());
     let imported = clipboard_media::bring_in_for_slides(editor, &clipboard.media, &all);
     let mut clipboard = clipboard.clone();
     clipboard_media::rename_in_slides(&mut clipboard.slides, &imported.renames);
     clipboard_media::rename_in_slides(&mut clipboard.layouts, &imported.renames);
+    clipboard_media::rename_in_slides(&mut clipboard.components, &imported.renames);
     let pasted = if clipboard.slides.len() > 1 {
         paste_slides(editor, &clipboard)
     } else {

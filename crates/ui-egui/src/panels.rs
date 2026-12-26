@@ -69,6 +69,7 @@ pub enum Section {
     ObjectKind,
     ObjectQuestion,
     ObjectStates,
+    ObjectComponent,
     ObjectA11y,
     ObjectAdvanced,
     AnimEntrance,
@@ -104,6 +105,7 @@ impl Section {
             Section::ObjectKind => "Behaviour",
             Section::ObjectQuestion => "Question",
             Section::ObjectStates => "States",
+            Section::ObjectComponent => "Component",
             Section::ObjectA11y => "Accessibility",
             Section::ObjectAdvanced => "Advanced",
             Section::AnimEntrance => "Entrance animation",
@@ -139,6 +141,7 @@ impl Section {
             Section::ObjectKind => "object_kind",
             Section::ObjectQuestion => "object_question",
             Section::ObjectStates => "object_states",
+            Section::ObjectComponent => "object_component",
             Section::ObjectA11y => "object_a11y",
             Section::ObjectAdvanced => "object_advanced",
             Section::AnimEntrance => "anim_entrance",
@@ -168,6 +171,7 @@ impl Section {
             | Section::ObjectKind
             | Section::ObjectQuestion
             | Section::ObjectStates
+            | Section::ObjectComponent
             | Section::ObjectA11y
             | Section::ObjectAdvanced => Some(PropertiesTab::Object),
             Section::AnimEntrance
@@ -200,6 +204,7 @@ impl Section {
             Section::ObjectTable => "Select a table to change its settings",
             Section::ObjectQuestion => "Select a question's object to change the question",
             Section::ObjectStates => "Select an object to change its states",
+            Section::ObjectComponent => "Select a copy of a component to see what it follows",
             Section::ObjectA11y => "Select an object to change its accessibility",
             Section::AnimEntrance
             | Section::AnimEmphasis
@@ -223,7 +228,7 @@ impl Section {
     }
 
     /// The Properties panel's own sections, tab by tab, top to bottom.
-    pub const PROPERTIES: [Section; 24] = [
+    pub const PROPERTIES: [Section; 25] = [
         Section::ObjectStyle,
         Section::ObjectText,
         Section::ObjectSize,
@@ -234,6 +239,7 @@ impl Section {
         Section::ObjectKind,
         Section::ObjectQuestion,
         Section::ObjectStates,
+        Section::ObjectComponent,
         Section::ObjectA11y,
         Section::ObjectAdvanced,
         Section::AnimEntrance,
@@ -266,6 +272,7 @@ impl Section {
             | Section::ObjectKind
             | Section::ObjectQuestion
             | Section::ObjectStates
+            | Section::ObjectComponent
             | Section::ObjectA11y
             | Section::ObjectAdvanced
             | Section::AnimEntrance

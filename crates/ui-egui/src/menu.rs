@@ -2789,6 +2789,14 @@ fn render_extra_category_items(
             ui.close();
         }
         if ui
+            .add_enabled(!state_locked, egui::Button::new(tl!("Components…")))
+            .on_disabled_hover_text(state_tip)
+            .clicked()
+        {
+            editor.ui.components.open = true;
+            ui.close();
+        }
+        if ui
             .add_enabled(!state_locked, egui::Button::new(tl!("Web object…")))
             .on_disabled_hover_text(state_tip)
             .clicked()

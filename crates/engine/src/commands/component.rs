@@ -390,6 +390,7 @@ fn bring(
     }
     held.insert(id.to_owned(), None);
     let mut copy = as_held(course, wanted, true);
+    copy.component_copies.clone_from(&wanted.component_copies);
     relink(course, &mut copy, brought, held);
     if course.components.len() >= MAX_COMPONENTS {
         return None;
