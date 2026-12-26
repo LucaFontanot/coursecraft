@@ -133,6 +133,7 @@ pub use audit::{
 };
 
 pub use logic_guard::{LogicFix, suggest_logic_fix};
+pub use model::MAX_LANGUAGE_TAG_BYTES;
 pub use model::{
     ALL_THEME_COLOR_SLOTS, AUTO_BUILTIN_STATES, Action, Align, AnimEffect, Animation, Autofit,
     BACKGROUND_AUDIO_ID, BUILTIN_STATES, BULLET_MAX_BYTES, BULLET_SCALE_MAX, BULLET_SCALE_MIN,
@@ -1199,14 +1200,22 @@ impl Course {
         families
     }
 
-    /// The player's own text for `key`: the course override, else
-    /// [`Self::chrome_default`]. An unknown key is the empty string.
+    /// The player's own text for `key`: the course override, else the English
+    /// text for a label the package has no font for
+    /// ([`PlayerSettings::english_labels`]), else [`Self::chrome_default`]. An
+    /// unknown key is the empty string.
     #[must_use]
     pub fn chrome_string(&self, key: &str) -> &str {
         self.strings
             .get(key)
             .map(String::as_str)
-            .or_else(|| self.chrome_default(key))
+            .or_else(|| {
+                if self.player.english_labels.iter().any(|k| k == key) {
+                    chrome_string_default(key)
+                } else {
+                    self.chrome_default(key)
+                }
+            })
             .unwrap_or_default()
     }
 

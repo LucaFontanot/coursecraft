@@ -91,14 +91,14 @@ mediaBlocked	Votre navigateur a bloqué la lecture automatique.
 mediaTapToPlay	Toucher pour lire
 mediaLoadFailed	Impossible de charger ce fichier audio ou vidéo.
 mediaRetry	Réessayer
-dismissNotice	Ignorer
-reviewing	Revue des réponses
+dismissNotice	Fermer
+reviewing	Consultation des réponses
 reviewQuestion	Question {n} sur {total}
 reviewCorrect	Correct
 reviewIncorrect	Incorrect
 reviewPoints	{points} points sur {max}
 correctAnswer	Bonne réponse : {answer}
-exitReview	Quitter la revue
+exitReview	Quitter la consultation
 markCorrect	Correct
 markIncorrect	Incorrect
 markMissed	Bonne réponse

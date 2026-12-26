@@ -1826,7 +1826,7 @@ fn show_success_details(editor: &mut Editor, ui: &mut egui::Ui) {
                 }
                 FontWarning::UncoveredLabels(language) => craft_i18n::fmt(
                     tl!(
-                        "No font on this computer can draw the player's own labels in this course's language ({language}). They show as empty boxes: install a font for that language, or type the labels in Player › Text labels."
+                        "No available font can draw all of the player's own labels in this course's language ({language}). Those labels are published in English: add a font for that language to the course, or type the labels in Player › Text labels."
                     ),
                     &[("language", language)],
                 ),

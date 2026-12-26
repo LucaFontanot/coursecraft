@@ -6,7 +6,7 @@ pause	일시 중지
 replaySlide	슬라이드 다시 재생
 mute	음소거
 unmute	음소거 해제
-slidePosition	슬라이드 위치
+slidePosition	슬라이드 내 위치
 volume	볼륨
 playTooltip	재생(스페이스바)
 pauseTooltip	일시 중지(스페이스바)

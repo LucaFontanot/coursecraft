@@ -2050,11 +2050,9 @@ fn run_publish(
                 &publish_media,
                 Some(&CliFontProvider(font_index)),
             );
-            let has_embeds = !auto.embedded_files.is_empty() || !auto.fallback_files.is_empty();
-            let published = if has_embeds { auto.course } else { c };
             let mut files = auto.embedded_files;
             files.extend(auto.fallback_files);
-            (published, files, auto.embedded_families, auto.warnings)
+            (auto.course, files, auto.embedded_families, auto.warnings)
         } else {
             (c, Vec::new(), Vec::new(), Vec::new())
         };

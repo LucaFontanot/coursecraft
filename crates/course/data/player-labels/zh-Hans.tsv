@@ -6,7 +6,7 @@ pause	暂停
 replaySlide	重播幻灯片
 mute	静音
 unmute	取消静音
-slidePosition	幻灯片位置
+slidePosition	幻灯片内的位置
 volume	音量
 playTooltip	播放（空格键）
 pauseTooltip	暂停（空格键）

@@ -28,6 +28,7 @@ use coursecraft_xapi::{Flavor, MoveOn, PackageSpec, cmi5_xml, tincan_xml};
 
 #[cfg(not(target_arch = "wasm32"))]
 mod cache;
+mod loading_labels;
 mod progress;
 mod review;
 mod transcode;
@@ -360,16 +361,18 @@ fn inject_language_dir(html: &[u8], language: Option<&str>) -> Option<Vec<u8>> {
 }
 
 /// The bytes a player file is packaged as: `index.html` gains the standard meta
-/// tag and the course language/direction on its `<html>` tag, every other file
-/// is shared unchanged.
-fn launch_page_bytes(
-    file: &PackageFile,
-    standard: PackageStandard,
-    language: Option<&str>,
-) -> Arc<[u8]> {
-    if file.path == "index.html" {
+/// tag and the course language/direction on its `<html>` tag, it and
+/// `loading_guard.js` the course's labels ([`loading_labels`]), and every other
+/// file is shared unchanged.
+fn launch_page_bytes(file: &PackageFile, standard: PackageStandard, course: &Course) -> Arc<[u8]> {
+    if file.path == "loading_guard.js" {
+        loading_labels::in_script(&file.bytes, course)
+            .map_or_else(|| Arc::clone(&file.bytes), Arc::from)
+    } else if file.path == "index.html" {
+        let with_labels =
+            loading_labels::in_page(&file.bytes, course).unwrap_or_else(|| file.bytes.to_vec());
         let with_language =
-            inject_language_dir(&file.bytes, language).unwrap_or_else(|| file.bytes.to_vec());
+            inject_language_dir(&with_labels, course.language.as_deref()).unwrap_or(with_labels);
         inject_standard_meta(&with_language, standard_id(standard))
             .map_or_else(|| Arc::from(with_language), Arc::from)
     } else {
@@ -1632,7 +1635,7 @@ fn build_package_entries(
         }
         // The launch page states the package standard itself, so a failed fetch of
         // the marker file can never turn tracking into SCORM 1.2 by accident.
-        let bytes = launch_page_bytes(player_file, standard, course.language.as_deref());
+        let bytes = launch_page_bytes(player_file, standard, course);
         files.push(PackageFile {
             path: player_file.path.clone(),
             bytes,
@@ -2716,9 +2719,10 @@ pub enum FontWarning {
         "no bundled font can draw U+{code:04X} ({ch}); it shows as an empty box unless the font is embedded"
     )]
     Uncovered { code: u32, ch: char },
-    /// Built-in player labels, by the tag of the language they are in.
+    /// Built-in player labels published in English, by the tag of the
+    /// language they would be in.
     #[error(
-        "no font on this computer can draw the player's own labels in {0}; they show as empty boxes. Install a font for that language, or type the labels in Player > Text labels"
+        "no available font can draw all of the player's own labels in {0}; those labels are published in English. Add a font for that language to the course, or type the labels in Player > Text labels"
     )]
     UncoveredLabels(String),
     #[error("Font licences are your responsibility.")]
@@ -3027,7 +3031,16 @@ impl EmbedState {
             .map(|c| c.slide_id.as_str())
             .collect();
         let course = self.course.without_unused_masters(&commented).into_owned();
-        let needed = fallback_groups_needed(&course, media, &self.embedded_files);
+        let mut needed = fallback_groups_needed(&course, media, &self.embedded_files);
+        let own = self.embed_course_faces_for_labels(media);
+        for group in &mut needed {
+            // An installed font can still give bold or slanted text its own
+            // face; without one, the course's face is what draws it.
+            if provider.is_none() || group.is_label_group() {
+                group.chars.retain(|ch| !own.contains(ch));
+            }
+        }
+        needed.retain(|group| !group.chars.is_empty());
         let Some(provider) = provider else {
             let mut seen: HashSet<char> = HashSet::new();
             let uncovered: Vec<char> = needed
@@ -3153,9 +3166,9 @@ impl EmbedState {
         }
     }
 
-    /// One warning per character of the course's own text, and a single one
-    /// for the characters only the player's built-in labels need: the author
-    /// did not type those, so a list of them would say nothing.
+    /// One warning per character of the course's own text. Characters only the
+    /// player's built-in labels need are left to [`Self::publish_uncovered_labels_in_english`]:
+    /// the author did not type those, so a list of them would say nothing.
     fn warn_uncovered(
         &mut self,
         course: &Course,
@@ -3176,11 +3189,126 @@ impl EmbedState {
                     ch,
                 }
             }));
-        if uncovered.iter().any(|ch| !own.contains(ch)) {
-            let language = coursecraft_course::player_label_language(course.language.as_deref());
-            self.fallback_warnings
-                .push(FontWarning::UncoveredLabels(language.to_owned()));
+    }
+
+    /// The player draws its labels with the bundled fonts and the fallback
+    /// faces only, so a font the author embedded for the course's text would
+    /// leave them uncovered. Register it as a fallback face as well, cut to the
+    /// label characters. Returns the characters covered that way.
+    fn embed_course_faces_for_labels(&mut self, media: &[(String, Arc<[u8]>)]) -> HashSet<char> {
+        let mut covered = HashSet::new();
+        let mut wanted = self.missing_label_chars(media);
+        if wanted.is_empty() {
+            return covered;
         }
+        let mut faces: Vec<(FontFace, Arc<[u8]>)> = self
+            .course
+            .fonts
+            .iter()
+            .filter(|face| !face.fallback)
+            .filter_map(|face| {
+                let (_, bytes) = media.iter().find(|(name, _)| *name == face.src)?;
+                Some((face.clone(), Arc::clone(bytes)))
+            })
+            .collect();
+        // The labels are upright regular text.
+        faces.sort_by_key(|(face, _)| (face.style.is_italic(), face.weight_value().abs_diff(400)));
+        for (face, bytes) in faces {
+            if wanted.is_empty() || self.course.fonts.len() >= coursecraft_course::MAX_FONT_FACES {
+                break;
+            }
+            let Some(index) = matching_face_index(&bytes, &face) else {
+                continue;
+            };
+            let flags = coursecraft_media::font_covers_chars(&bytes, index, &wanted);
+            let drawn: Vec<char> = wanted
+                .iter()
+                .zip(flags)
+                .filter_map(|(&ch, ok)| ok.then_some(ch))
+                .collect();
+            if drawn.is_empty() {
+                continue;
+            }
+            let subset = (may_subset(&bytes, index) && !needs_whole_font(&bytes, index))
+                .then(|| subset_face(&bytes, index, &drawn))
+                .flatten();
+            let src = match &subset {
+                Some(subset) => {
+                    let extension = if subset.starts_with(b"OTTO") {
+                        "otf"
+                    } else if subset.starts_with(b"ttcf") {
+                        "ttc"
+                    } else {
+                        "ttf"
+                    };
+                    self.new_fallback_src(&face.family, extension)
+                }
+                // The course ships this file whole already: use it again.
+                None => face.src.clone(),
+            };
+            let entry = FontFace {
+                src,
+                fallback: true,
+                ..face
+            };
+            self.course.fonts.push(entry.clone());
+            if let Some(subset) = subset {
+                self.fallback_files.push((entry, subset));
+            }
+            wanted.retain(|ch| !drawn.contains(ch));
+            covered.extend(drawn);
+        }
+        covered
+    }
+
+    /// The characters of the built-in labels that neither a bundled font nor a
+    /// fallback face registered so far draws.
+    fn missing_label_chars(&mut self, media: &[(String, Arc<[u8]>)]) -> Vec<char> {
+        let labels: Vec<String> = built_in_labels(&self.course)
+            .into_iter()
+            .map(|(_, text)| text.to_owned())
+            .collect();
+        if labels.is_empty() {
+            return Vec::new();
+        }
+        let split = self.embedded_files.len();
+        self.embedded_files.append(&mut self.fallback_files);
+        let mut missing = missing_chars(&self.course, media, &self.embedded_files, &labels);
+        self.fallback_files = self.embedded_files.split_off(split);
+        // The scan reports the course's own text as well.
+        missing.retain(|ch| labels.iter().any(|label| label.contains(*ch)));
+        missing
+    }
+
+    /// A label with a character no font in the package draws would show an
+    /// empty box: the published course shows its English text instead.
+    fn publish_uncovered_labels_in_english(&mut self, media: &[(String, Arc<[u8]>)]) {
+        self.course.player.english_labels.clear();
+        let missing = self.missing_label_chars(media);
+        if missing.is_empty() {
+            return;
+        }
+        self.course.player.english_labels = built_in_labels(&self.course)
+            .into_iter()
+            .filter(|(_, text)| text.chars().any(|ch| missing.contains(&ch)))
+            .map(|(key, _)| key.to_owned())
+            .collect();
+        let language = coursecraft_course::player_label_language(self.course.language.as_deref());
+        self.fallback_warnings
+            .push(FontWarning::UncoveredLabels(language.to_owned()));
+    }
+
+    /// A free path for a fallback face of `family`, marked as used.
+    fn new_fallback_src(&mut self, family: &str, extension: &str) -> String {
+        let slug = sanitize_font_slug(family);
+        let mut candidate = format!("fonts/{slug}-fallback.{extension}");
+        let mut n = 2usize;
+        while self.used_paths.contains(&candidate.to_ascii_lowercase()) {
+            candidate = format!("fonts/{slug}-fallback-{n}.{extension}");
+            n += 1;
+        }
+        self.used_paths.insert(candidate.to_ascii_lowercase());
+        candidate
     }
 
     /// True when the fallback faces added earlier in this run at the
@@ -3324,14 +3452,7 @@ impl EmbedState {
         if let Some(warning) = warning {
             self.fallback_warnings.push(warning);
         }
-        let slug = sanitize_font_slug(&family);
-        let mut candidate = format!("fonts/{slug}-fallback.{extension}");
-        let mut n = 2usize;
-        while self.used_paths.contains(&candidate.to_ascii_lowercase()) {
-            candidate = format!("fonts/{slug}-fallback-{n}.{extension}");
-            n += 1;
-        }
-        self.used_paths.insert(candidate.to_ascii_lowercase());
+        let candidate = self.new_fallback_src(&family, extension);
         let entry = FontFace {
             family: family.clone(),
             style: face.style,
@@ -3475,17 +3596,16 @@ fn fallback_texts(course: &Course, media: &[(String, Arc<[u8]>)]) -> Vec<String>
     texts
 }
 
-/// The built-in player labels the course shows. The English ones need no
-/// entry: the bundled fonts draw them.
-fn built_in_labels(course: &Course) -> Vec<String> {
+/// The built-in player labels the course shows, by key. The English ones need
+/// no entry: the bundled fonts draw them.
+fn built_in_labels(course: &Course) -> Vec<(&'static str, &'static str)> {
     if coursecraft_course::player_label_language(course.language.as_deref()) == "en" {
         return Vec::new();
     }
     coursecraft_course::CHROME_STRINGS
         .iter()
         .filter(|(key, _)| !course.strings.contains_key(*key))
-        .filter_map(|(key, _)| course.chrome_default(key))
-        .map(ToOwned::to_owned)
+        .filter_map(|&(key, _)| Some((key, course.chrome_default(key)?)))
         .collect()
 }
 
@@ -3495,7 +3615,11 @@ fn fallback_chars_needed(
     embedded: &[(FontFace, Vec<u8>)],
 ) -> Vec<char> {
     let mut texts = fallback_texts(course, media);
-    texts.extend(built_in_labels(course));
+    texts.extend(
+        built_in_labels(course)
+            .into_iter()
+            .map(|(_, text)| text.to_owned()),
+    );
     missing_chars(course, media, embedded, &texts)
 }
 
@@ -3515,6 +3639,13 @@ fn missing_chars(
     chars
 }
 
+/// Whether the licence bits of the face let a subset of it be embedded.
+fn may_subset(bytes: &[u8], face_index: u32) -> bool {
+    use skrifa::raw::TableProvider as _;
+    skrifa::FontRef::from_index(bytes, face_index)
+        .is_ok_and(|font| font.os2().map_or(0, |os2| os2.fs_type()) & 0x0100 == 0)
+}
+
 /// The missing characters grouped by the family, weight and slant of the
 /// runs that need them, in first-use order, so each group embeds a
 /// covering face at its own weight (regular text embeds the regular
@@ -3526,13 +3657,25 @@ struct FallbackGroupNeeded {
     chars: Vec<char>,
 }
 
+impl FallbackGroupNeeded {
+    /// Whether this is the group the player's labels fall in: upright regular
+    /// Inter, as [`visit_missing_styled`] scans them.
+    fn is_label_group(&self) -> bool {
+        self.family.eq_ignore_ascii_case("Inter") && self.weight == 400 && !self.italic
+    }
+}
+
 fn fallback_groups_needed(
     course: &Course,
     media: &[(String, Arc<[u8]>)],
     embedded: &[(FontFace, Vec<u8>)],
 ) -> Vec<FallbackGroupNeeded> {
     let mut texts = fallback_texts(course, media);
-    texts.extend(built_in_labels(course));
+    texts.extend(
+        built_in_labels(course)
+            .into_iter()
+            .map(|(_, text)| text.to_owned()),
+    );
     let mut groups: Vec<FallbackGroupNeeded> = Vec::new();
     visit_missing_styled(
         course,
@@ -4271,6 +4414,7 @@ pub fn auto_embed_fonts_with_media(
     }
 
     state.embed_fallback_faces(media, provider);
+    state.publish_uncovered_labels_in_english(media);
 
     let mut warnings: Vec<_> = state
         .unembedded_families

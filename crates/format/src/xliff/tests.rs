@@ -562,6 +562,69 @@ fn the_chrome_default_is_the_label_in_the_course_language() {
     assert_eq!(stored, [("pause", "Pause"), ("play", "Lecture")]);
 }
 
+/// The labels of `doc` only, with `submit` and `pause` translated.
+fn label_file(doc: &XliffDocument, submit: &str, pause: &str) -> XliffDocument {
+    let mut doc = doc.clone();
+    doc.units
+        .retain(|unit| matches!(unit.id.as_str(), "chrome/submit" | "chrome/pause"));
+    assert_eq!(doc.units.len(), 2);
+    for unit in &mut doc.units {
+        let text = if unit.id == "chrome/submit" {
+            submit
+        } else {
+            pause
+        };
+        unit.target = Some(ParsedText {
+            segments: vec![TextSegment {
+                text: text.to_owned(),
+                run: None,
+            }],
+        });
+    }
+    doc
+}
+
+#[test]
+fn a_file_with_the_english_labels_applies_to_a_course_in_another_language() {
+    let mut english = showcase();
+    english.strings.clear();
+    english.language = None;
+    let mut doc = label_file(&export_doc(&english, "fr"), "Valider", "Arrêter");
+    // Exported from an Italian course when its labels were still English.
+    doc.source_language = "it".into();
+    let mut italian = english.clone();
+    italian.language = Some("it".into());
+    let (translated, report) = apply_xliff(&italian, &doc);
+    assert!(report.source_changed.is_empty(), "{report:?}");
+    assert_eq!(translated.chrome_string("submit"), "Valider");
+    assert_eq!(translated.chrome_string("pause"), "Arrêter");
+
+    // A label the author typed since is a changed source.
+    italian.strings.insert("pause".into(), "Ferma".into());
+    let (translated, report) = apply_xliff(&italian, &doc);
+    assert_eq!(report.source_changed, ["chrome/pause"]);
+    assert_eq!(translated.chrome_string("pause"), "Ferma");
+}
+
+#[test]
+fn a_file_applies_to_a_copy_already_set_to_the_target_language() {
+    for source_language in [None, Some("it")] {
+        let mut course = showcase();
+        course.strings.clear();
+        course.language = source_language.map(str::to_owned);
+        let mut copy = course.clone();
+        copy.language = Some("fr".into());
+        let default = copy.chrome_string("submit").to_owned();
+        let doc = label_file(&export_doc(&course, "fr"), &default, "Arrêter");
+        let (translated, report) = apply_xliff(&copy, &doc);
+        assert!(report.source_changed.is_empty(), "{report:?}");
+        assert_eq!(report.applied, 2);
+        // The French default needs no override.
+        assert!(!translated.strings.contains_key("submit"));
+        assert_eq!(translated.chrome_string("pause"), "Arrêter");
+    }
+}
+
 fn document_with(body: &str) -> String {
     format!(
         r#"<?xml version="1.0" encoding="UTF-8"?>

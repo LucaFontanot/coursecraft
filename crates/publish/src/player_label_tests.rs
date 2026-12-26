@@ -152,4 +152,100 @@ fn labels_no_font_draws_give_one_warning() {
         .filter(|w| **w == FontWarning::UncoveredLabels("ja".into()))
         .count();
     assert_eq!(labels, 1);
+    // No empty boxes: every label is readable, and the author's are untouched.
+    for (key, english) in coursecraft_course::CHROME_STRINGS {
+        assert_eq!(result.course.chrome_string(key), *english);
+    }
+    assert!(result.course.strings.is_empty());
+    assert!(course.player.english_labels.is_empty());
+}
+
+fn lato() -> Vec<u8> {
+    include_bytes!("../../open-fonts/fonts/lato/regular.ttf").to_vec()
+}
+
+/// `course` with a font of its own for its text, and the media that holds it.
+fn with_own_font(course: &mut Course, bytes: Vec<u8>) -> Vec<(String, Arc<[u8]>)> {
+    course.fonts.push(FontFace {
+        family: "Lato".into(),
+        style: FontStyle::Regular,
+        weight: None,
+        src: "fonts/lato.ttf".into(),
+        fallback: false,
+    });
+    vec![("fonts/lato.ttf".into(), Arc::from(bytes))]
+}
+
+fn warns_about_labels(result: &AutoEmbedResult) -> bool {
+    result
+        .warning_details
+        .iter()
+        .any(|w| matches!(w, FontWarning::UncoveredLabels(_)))
+}
+
+#[test]
+fn vietnamese_labels_the_bundled_fonts_cannot_draw_are_in_english() {
+    let mut course = crate::tests::minimal_course("Course");
+    course.language = Some("vi".into());
+    let result = auto_embed_fonts(&course, None);
+    assert!(warns_about_labels(&result));
+    let (mut local, mut english) = (0, 0);
+    for &(key, default) in coursecraft_course::CHROME_STRINGS {
+        let own = course.chrome_string(key);
+        let shown = result.course.chrome_string(key);
+        if own
+            .chars()
+            .all(coursecraft_media::text_metrics::bundled_fonts_can_draw)
+        {
+            assert_eq!(shown, own, "{key}");
+            local += 1;
+        } else {
+            assert_eq!(shown, default, "{key}");
+            english += 1;
+        }
+    }
+    assert!(local > 0 && english > 0, "{local} {english}");
+}
+
+#[test]
+fn a_font_the_course_embeds_draws_its_labels() {
+    for (language, bytes) in [
+        ("vi", lato()),
+        ("ja", font_covering(&label_chars(&japanese_course()))),
+    ] {
+        let mut course = crate::tests::minimal_course("Course");
+        course.language = Some(language.into());
+        let media = with_own_font(&mut course, bytes);
+        let result = auto_embed_fonts_with_media(&course, &media, None);
+        assert!(!warns_about_labels(&result), "{:?}", result.warnings);
+        assert!(result.course.player.english_labels.is_empty());
+        // The author's face stays as it was, with a fallback beside it that
+        // the labels can use.
+        assert_eq!(result.course.fonts[0], course.fonts[0]);
+        assert_eq!(result.course.fonts.len(), 2);
+        let face = &result.course.fonts[1];
+        assert!(face.fallback);
+        let file = result
+            .fallback_files
+            .iter()
+            .find(|(f, _)| f.src == face.src)
+            .map_or(media[0].1.to_vec(), |(_, bytes)| bytes.clone());
+        let wanted: Vec<char> = label_chars(&course).into_iter().collect();
+        assert!(
+            coursecraft_media::font_covers_chars(&file, 0, &wanted)
+                .into_iter()
+                .all(|ok| ok),
+            "{language}"
+        );
+        assert_ne!(result.course.chrome_string("submit"), "Submit");
+    }
+}
+
+#[test]
+fn publishing_again_with_a_font_drops_the_english_labels() {
+    let published = auto_embed_fonts(&japanese_course(), None).course;
+    assert!(!published.player.english_labels.is_empty());
+    let provider = OneFont(Arc::from(font_covering(&label_chars(&japanese_course()))));
+    let again = auto_embed_fonts(&published, Some(&provider)).course;
+    assert!(again.player.english_labels.is_empty());
 }

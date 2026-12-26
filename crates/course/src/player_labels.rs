@@ -52,23 +52,28 @@ static CATALOGS: [Catalog; 14] = catalogs![
 ];
 
 /// The catalog for a language tag: the exact tag, else its script or base
-/// language. `None` means English.
+/// language. `None` means English. The player asks for each label in every
+/// frame, so nothing is allocated here.
 fn catalog(language: &str) -> Option<&'static Catalog> {
-    let parts: Vec<&str> = language.trim().split(['-', '_']).collect();
+    let language = language.trim();
+    if language.len() > crate::MAX_LANGUAGE_TAG_BYTES {
+        return None;
+    }
+    let parts = language.split(['-', '_']);
     let exact = CATALOGS.iter().find(|catalog| {
         let mut tag = catalog.tag.split('-');
         parts
-            .iter()
+            .clone()
             .all(|part| tag.next().is_some_and(|t| t.eq_ignore_ascii_case(part)))
             && tag.next().is_none()
     });
     if exact.is_some() {
         return exact;
     }
-    let base = *parts.first()?;
+    let base = parts.clone().next()?;
     let has = |names: &[&str]| {
         parts
-            .iter()
+            .clone()
             .skip(1)
             .any(|part| names.iter().any(|name| part.eq_ignore_ascii_case(name)))
     };
@@ -163,6 +168,11 @@ mod tests {
             assert_eq!(player_label_language(Some(tag)), expected, "{tag:?}");
         }
         assert_eq!(player_label_language(None), "en");
+        // Longer than any tag the validator accepts.
+        let long = format!("it{}", "-aa".repeat(21));
+        assert_eq!(long.len(), 65);
+        assert_eq!(player_label_language(Some(&long)), "en");
+        assert_eq!(player_label_language(Some(&long[..62])), "it");
         assert_eq!(player_label(Some("it-IT"), "submit"), Some("Invia"));
         assert_eq!(player_label(Some("ZH-hans"), "submit"), Some("提交"));
         assert_eq!(player_label(Some("xx"), "submit"), Some("Submit"));
@@ -181,6 +191,20 @@ mod tests {
         let saved = Course::from_json(&course.to_json().unwrap()).unwrap();
         assert_eq!(saved.chrome_string("submit"), "Submit");
         assert_eq!(saved.chrome_string("pause"), "Pausa");
+    }
+
+    #[test]
+    fn a_published_label_without_a_font_shows_english_and_a_typed_one_wins() {
+        let mut course = course(Some("it"));
+        assert!(!course.to_json().unwrap().contains("english_labels"));
+        course.player.english_labels = vec!["submit".into(), "pause".into()];
+        course.strings.insert("pause".into(), "Ferma".into());
+        assert_eq!(course.chrome_string("submit"), "Submit");
+        assert_eq!(course.chrome_string("pause"), "Ferma");
+        assert_eq!(course.chrome_string("play"), "Riproduci");
+        assert_eq!(course.chrome_default("submit"), Some("Invia"));
+        let read = Course::from_json(&course.to_json().unwrap()).unwrap();
+        assert_eq!(read.chrome_string("submit"), "Submit");
     }
 
     #[test]

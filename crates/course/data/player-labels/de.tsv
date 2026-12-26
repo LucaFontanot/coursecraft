@@ -6,7 +6,7 @@ pause	Pause
 replaySlide	Folie wiederholen
 mute	Stummschalten
 unmute	Stummschaltung aufheben
-slidePosition	Folienposition
+slidePosition	Position in der Folie
 volume	Lautstärke
 playTooltip	Wiedergabe (Leertaste)
 pauseTooltip	Pause (Leertaste)
@@ -91,14 +91,14 @@ mediaBlocked	Ihr Browser hat die automatische Wiedergabe blockiert.
 mediaTapToPlay	Zum Abspielen tippen
 mediaLoadFailed	Diese Audio- oder Videodatei konnte nicht geladen werden.
 mediaRetry	Erneut versuchen
-dismissNotice	Ausblenden
+dismissNotice	Schließen
 reviewing	Antworten ansehen
 reviewQuestion	Frage {n} von {total}
 reviewCorrect	Richtig
 reviewIncorrect	Falsch
 reviewPoints	{points} von {max} Punkten
 correctAnswer	Richtige Antwort: {answer}
-exitReview	Ansicht beenden
+exitReview	Antwortansicht beenden
 markCorrect	Richtig
 markIncorrect	Falsch
 markMissed	Richtige Antwort

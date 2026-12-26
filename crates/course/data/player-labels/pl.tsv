@@ -91,7 +91,7 @@ mediaBlocked	Przeglądarka zablokowała automatyczne odtwarzanie.
 mediaTapToPlay	Dotknij, aby odtworzyć
 mediaLoadFailed	Nie udało się wczytać tego dźwięku lub wideo.
 mediaRetry	Ponów
-dismissNotice	Odrzuć
+dismissNotice	Zamknij
 reviewing	Przegląd odpowiedzi
 reviewQuestion	Pytanie {n} z {total}
 reviewCorrect	Poprawnie

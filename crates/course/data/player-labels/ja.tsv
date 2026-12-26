@@ -6,7 +6,7 @@ pause	一時停止
 replaySlide	スライドを再生し直す
 mute	ミュート
 unmute	ミュート解除
-slidePosition	スライドの位置
+slidePosition	スライド内の位置
 volume	音量
 playTooltip	再生（スペース）
 pauseTooltip	一時停止（スペース）

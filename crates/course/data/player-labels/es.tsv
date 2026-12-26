@@ -63,20 +63,20 @@ videoPosition	Posición del video
 videoMute	Silenciar video
 videoUnmute	Activar sonido del video
 placeMarker	Coloca un marcador en la imagen
-placeMarkerHint	Usa las teclas de flecha y luego pulsa Intro.
+placeMarkerHint	Usa las teclas de flecha y luego presiona Enter.
 markersPlaced	{n} colocados
 markerLimit	Puedes marcar {n} zonas. Desmarca una primero.
-dragHint	Pulsa Espacio para coger, las flechas para elegir un destino y Espacio para soltar.
+dragHint	Presiona Espacio para recoger, las flechas para elegir un destino y Espacio para soltar.
 sequenceMove	Mover «{text}» hacia {direction}, posición {n} de {m}
 directionUp	arriba
 directionDown	abajo
 dragOnTarget	{label}, en {target}
-pickedUp	{item}: elemento cogido
+pickedUp	{item}: elemento recogido
 wordBankBlankEmpty	Hueco {n}, vacío
 wordBankBlankContains	Hueco {n}, contiene {word}
 itemOver	{item} sobre {target}
 itemDropped	{item} colocado en {target}
-itemReturned	{item} ha vuelto a su sitio
+itemReturned	{item} volvió a su sitio
 slideAnnouncement	Diapositiva {n} de {m}: {title}
 answerRequired	Responde a la pregunta
 answerCorrect	Correcto
@@ -84,14 +84,14 @@ answerIncorrect	Incorrecto
 answerTryAgain	Incorrecto. Inténtalo de nuevo.
 reportingLost	Tu progreso no se está guardando. Para conservar tus resultados, cierra esta ventana y vuelve a abrir el curso desde tu LMS.
 trackingOff	El progreso no se está registrando. Puedes seguir, pero tus resultados no se guardarán.
-reloadToRecord	Esta página se ha restaurado después de terminar su sesión, así que el progreso no se está registrando. Vuelve a cargar la página para continuar.
-playerError	Algo ha fallado en este curso. Vuelve a cargar la página para intentarlo de nuevo.
+reloadToRecord	Esta página se restauró después de terminar su sesión, así que el progreso no se está registrando. Vuelve a cargar la página para continuar.
+playerError	Se produjo un error en este curso. Vuelve a cargar la página para intentarlo de nuevo.
 reloadPage	Volver a cargar
-mediaBlocked	Tu navegador ha bloqueado la reproducción automática.
+mediaBlocked	Tu navegador bloqueó la reproducción automática.
 mediaTapToPlay	Toca para reproducir
-mediaLoadFailed	No se ha podido cargar este audio o video.
+mediaLoadFailed	No se pudo cargar este audio o video.
 mediaRetry	Reintentar
-dismissNotice	Descartar
+dismissNotice	Cerrar
 reviewing	Revisión de respuestas
 reviewQuestion	Pregunta {n} de {total}
 reviewCorrect	Correcto
@@ -121,7 +121,7 @@ input	Entrada
 marker	Marcador
 link	Enlace
 slide	Diapositiva
-commentSaveFailed	No se ha podido guardar este comentario. Tu borrador sigue aquí.
+commentSaveFailed	No se pudo guardar este comentario. Tu borrador sigue aquí.
 commentTooLong	Acorta el comentario a 32 KiB o menos.
 reviewOffline	Este contenido no está disponible sin conexión.
 item	Elemento
@@ -154,13 +154,13 @@ commentStatusWontFix	No se corregirá
 slideDeleted	Diapositiva eliminada
 reviewStorageUnavailable	El almacenamiento del navegador no está disponible. Los comentarios solo durarán hasta que se cierre esta página. Expórtalos antes de cerrarla.
 reviewPickHint	Haz clic en un punto de la diapositiva para fijar allí tu comentario.
-commentExportFailed	No se han podido guardar los comentarios en un archivo CSV.
+commentExportFailed	No se pudieron guardar los comentarios en un archivo CSV.
 commentPinLabel	Comentario {n} de {reviewer}: {text}
 commentGroupLabel	{n} comentarios
 commentSaved	Comentario guardado
 commentDeleted	Comentario eliminado
 commentExported	Comentarios exportados
-reviewPinKeysHint	Usa las teclas de flecha para mover la marca. Pulsa Intro para colocarla o Escape para cancelar.
+reviewPinKeysHint	Usa las teclas de flecha para mover la marca. Presiona Enter para colocarla o Esc para cancelar.
 reviewDraftPrompt	Tienes un comentario sin guardar. ¿Quieres descartarlo y empezar de nuevo?
 keepDraft	Seguir editando
 discardDraft	Descartar

@@ -11,7 +11,7 @@
 
 use coursecraft_course::{
     CHROME_STRINGS, Course, Object, ObjectKind, Paragraph, StateExtraKind, TextRun,
-    align_paragraphs,
+    align_paragraphs, player_label,
 };
 use quick_xml::events::attributes::Attribute;
 use quick_xml::events::{BytesDecl, BytesStart, BytesText, Event};
@@ -1460,7 +1460,7 @@ pub fn apply_xliff(course: &Course, doc: &XliffDocument) -> (Course, ImportRepor
     let mut out = course.clone();
     let mut report = ImportReport::default();
     for unit in &doc.units {
-        apply_unit(&mut out, unit, &mut report);
+        apply_unit(&mut out, unit, &doc.source_language, &mut report);
     }
     // target_language stays document metadata. Import has no language opt-in.
     (out, report)
@@ -1551,13 +1551,39 @@ fn word_bank_distractor_unit(slide_id: &str, index: &str) -> Option<String> {
     ))
 }
 
-fn apply_unit(course: &mut Course, unit: &XliffUnit, report: &mut ImportReport) {
+/// Whether `source` is what the untouched built-in label `id` read when the
+/// file was exported: the English text, or the label in the file's source
+/// language. The course may show another one now, because its language was
+/// changed or the label was translated since.
+fn is_earlier_label_default(
+    course: &Course,
+    id: &str,
+    source: &str,
+    source_language: &str,
+) -> bool {
+    let Some(key) = id.strip_prefix("chrome/") else {
+        return false;
+    };
+    !course.strings.contains_key(key)
+        && [None, Some(source_language)].into_iter().any(|language| {
+            player_label(language, key).is_some_and(|label| source == xml_safe_text(label))
+        })
+}
+
+fn apply_unit(
+    course: &mut Course,
+    unit: &XliffUnit,
+    source_language: &str,
+    report: &mut ImportReport,
+) {
     let Some(current) = current_text(course, &unit.id) else {
         report.unknown_ids.push(unit.id.clone());
         return;
     };
     let source = unit.source.text();
-    if source != xml_safe_text(&current) {
+    if source != xml_safe_text(&current)
+        && !is_earlier_label_default(course, &unit.id, &source, source_language)
+    {
         report.source_changed.push(unit.id.clone());
         return;
     }
