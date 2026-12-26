@@ -2998,6 +2998,19 @@ pub(crate) fn pointer_state_fills(
     (hover, down, down_has_fill_style)
 }
 
+/// The state `object` is drawn in: its own, or disabled for a retry button that would be
+/// refused now.
+fn drawn_state<'a>(player: &'a Player<'_>, object: &'a Object) -> &'a str {
+    let state = player
+        .object_state(&object.id)
+        .unwrap_or(object.start_state());
+    if state != "hidden" && player.retry_unavailable(&object.id) {
+        "disabled"
+    } else {
+        state
+    }
+}
+
 fn compose_object_opts(
     object: &Object,
     current_state: &str,
@@ -5323,7 +5336,7 @@ fn push_base_items(
             items.extend(spotlight_item(player, obj));
             continue;
         }
-        let current_state = player.object_state(&obj.id).unwrap_or(obj.start_state());
+        let current_state = drawn_state(player, obj);
         if current_state == "hidden" {
             continue;
         }
@@ -5468,7 +5481,7 @@ fn push_layer_items(
                 items.extend(spotlight_item(player, obj));
                 continue;
             }
-            let current_state = player.object_state(&obj.id).unwrap_or(obj.start_state());
+            let current_state = drawn_state(player, obj);
             if current_state == "hidden" || !is_visible_at(&obj.timing, layer_clock_ms) {
                 continue;
             }

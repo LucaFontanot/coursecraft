@@ -3756,3 +3756,63 @@ fn m89_checkpoint_commits_without_finishing_and_finish_still_runs_once() {
         assert_eq!(api.calls.len(), before);
     }
 }
+
+/// A course-wide quiz that reports, and quiz "one" with a limit and its own results slide.
+fn two_quiz_course() -> Course {
+    let text = serde_json::json!({
+        "schema_version": 1, "id": "two-quizzes", "title": "Two quizzes",
+        "quiz": { "passing_percent": 50 },
+        "quizzes": [{ "id": "one", "title": "One", "slide": "results", "questions": ["q"],
+            "settings": { "passing_percent": 50, "time_limit_s": 60 } }],
+        "tracking": { "quiz": {} },
+        "scenes": [{ "id": "sc", "title": "Scene", "slides": [
+            { "id": "q", "title": "Question",
+              "objects": [{ "id": "send", "kind": { "type": "button", "label": "Send" },
+                  "frame": { "x": 0, "y": 0, "w": 100, "h": 40 } }],
+              "question": { "kind": "multiple_choice", "prompt": "Pick", "points": 10,
+                  "choices": [{ "id": "a", "text": "A", "correct": true },
+                              { "id": "b", "text": "B" }] },
+              "triggers": [
+                  { "when": { "event": "click", "object": "send" },
+                    "action": { "action": "submit_question" } },
+                  { "when": { "event": "click", "object": "send" },
+                    "action": { "action": "jump_to_slide", "target": { "id": "results" } } }] },
+            { "id": "results", "title": "Results", "objects": [],
+              "triggers": [{ "when": { "event": "timeline_starts" },
+                  "action": { "action": "submit_results" } }] }
+        ] }]
+    })
+    .to_string();
+    Course::from_json(&text).expect("course")
+}
+
+fn status_and_score(inputs: &[Input]) -> (Option<String>, Option<String>) {
+    let course = two_quiz_course();
+    let mut api = FakeApi::new();
+    let mut bridge = LmsBridge::new();
+    bridge.start(&mut api, &course);
+    let mut player = Player::new(&course).expect("player");
+    for input in inputs {
+        let effects = player.handle(input);
+        bridge.after_input(&mut api, &course, player.state(), &effects, 0);
+    }
+    (
+        api.store.get("cmi.core.lesson_status").cloned(),
+        api.store.get("cmi.core.score.raw").cloned(),
+    )
+}
+
+#[test]
+fn a_quiz_with_its_own_results_slide_does_not_keep_the_course_result_from_the_lms() {
+    let pick = Input::SelectChoice { choice: "a".into() };
+    let (status, score) = status_and_score(&[Input::Start, pick, click("send")]);
+    assert_eq!(status.as_deref(), Some("passed"));
+    assert_eq!(score.as_deref(), Some("100"));
+}
+
+#[test]
+fn a_time_limit_that_closes_the_last_question_reports_the_course_result() {
+    let (status, score) = status_and_score(&[Input::Start, Input::Tick { ms: 60_000 }]);
+    assert_eq!(status.as_deref(), Some("failed"));
+    assert_eq!(score.as_deref(), Some("0"));
+}

@@ -11,6 +11,7 @@ pub use questions::parse_numeric_entry;
 #[cfg(test)]
 pub(crate) use questions::sequence_order;
 pub(crate) use questions::{seed_for, shuffled_ids};
+use quiz::acts_on_slide;
 
 use std::collections::{BTreeMap, VecDeque};
 
@@ -505,11 +506,11 @@ impl<'c> Player<'c> {
         }
         let out_start = out.len();
         self.refill_action_budget();
-        let attempts_before = self.st.quiz_attempts;
+        self.time_closed_question = false;
         let mut sink = trace.map(|trace| TraceSink { input, trace });
         self.handle_into_inner(input, out, sink.as_mut());
         self.submit_ended_quizzes(out);
-        self.evaluate_tracking(out_start, attempts_before, out);
+        self.evaluate_tracking(out_start, out);
         // Both hosts may rebuild focus after several inputs. Associate the
         // opener with the dispatch that actually showed this dialog.
         let mut slide_switched = false;
@@ -567,10 +568,10 @@ impl<'c> Player<'c> {
         let mut q = Queue::new();
         let mut out = Vec::new();
         self.refill_action_budget();
-        let attempts_before = self.st.quiz_attempts;
+        self.time_closed_question = false;
         self.jump(&SlideTarget::Next, &mut q, &mut out);
         self.process(&mut q, &mut out, None);
-        self.evaluate_tracking(0, attempts_before, &mut out);
+        self.evaluate_tracking(0, &mut out);
         out
     }
 
@@ -589,6 +590,11 @@ impl<'c> Player<'c> {
         let suppressed_dc = self.suppress_next_double_click.take();
         let mut q = Queue::new();
         let mut budget = MAX_EVENTS_PER_INPUT;
+        if self.quiz_question_covered() && acts_on_slide(input) {
+            warn(out, "the quiz is paused");
+            self.trace_block(&mut trace, None, crate::BlockReason::QuizPaused);
+            return;
+        }
         match input {
             Input::Start => {
                 self.suppress_next_double_click = None;
@@ -601,6 +607,7 @@ impl<'c> Player<'c> {
                 self.tick(scaled, &mut q, out, trace.as_deref_mut(), &mut budget);
                 self.tick_quiz_clocks(*ms, &mut q, out);
             }
+            Input::TimeAway { ms } => self.tick_quiz_clocks(*ms, &mut q, out),
             Input::OpenResource { resource } => {
                 self.open_resource_input(resource, out);
                 return;
@@ -1052,18 +1059,18 @@ impl<'c> Player<'c> {
         self.jump(&SlideTarget::Id(slide.to_owned()), q, out);
     }
 
-    fn evaluate_tracking(&mut self, out_start: usize, attempts_before: u32, out: &mut Vec<Effect>) {
+    fn evaluate_tracking(&mut self, out_start: usize, out: &mut Vec<Effect>) {
         if !self.st.started || self.st.reviewing_from.is_some() {
             return;
         }
 
         // Option 2 — Quiz result (on submit, never duplicating SubmitResults).
-        let already_submitted = self.st.quiz_attempts != attempts_before
-            || out
-                .get(out_start..)
-                .unwrap_or(&[])
-                .iter()
-                .any(|e| matches!(e, Effect::Score { .. }));
+        // Only a sent score counts: another quiz may have submitted on this input.
+        let already_submitted = out
+            .get(out_start..)
+            .unwrap_or(&[])
+            .iter()
+            .any(|e| matches!(e, Effect::Score { .. }));
         if let Some(qt) = self.course.tracking.quiz.clone()
             && !already_submitted
         {
@@ -1107,7 +1114,9 @@ impl<'c> Player<'c> {
                             })
                     )
                 });
-                if graded_answered && !self.preview_subset_omits_graded_question() {
+                if (graded_answered || self.time_closed_question)
+                    && !self.preview_subset_omits_graded_question()
+                {
                     let mut has_graded = false;
                     let mut all_locked = true;
                     for s in &self.slides {

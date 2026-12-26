@@ -2,13 +2,15 @@
 //! corner, the node screen readers find it at, and when it is spoken.
 
 use coursecraft_logic::Player;
-use egui::{CornerRadius, FontFamily, FontId, Pos2, Rect, Ui, Vec2, vec2};
+use egui::{Color32, CornerRadius, FontFamily, FontId, Pos2, Rect, Ui, Vec2, vec2};
 
 use crate::access::{AccessNode, AccessRole, AccessTree};
 use crate::design::SIZE_BODY;
 
 /// Key of the node in the access tree.
 const NODE_KEY: &str = "quiz-time";
+/// Key of the node that stands for a covered slide.
+const PAUSED_KEY: &str = "quiz-paused";
 const MARGIN: f32 = 8.0;
 const PADDING: Vec2 = vec2(10.0, 5.0);
 
@@ -100,6 +102,54 @@ pub(crate) fn node(player: &Player<'_>, rect: Option<Rect>) -> Option<AccessNode
         rect: rect.unwrap_or(Rect::NOTHING),
         screen: true,
     })
+}
+
+/// Paint an opaque card over `area` while a quiz with a time limit is paused, so its
+/// question cannot be read while the clock stands still.
+pub(crate) fn cover(ui: &Ui, player: &Player<'_>, area: Rect) {
+    if !area.is_finite() || !area.is_positive() {
+        return;
+    }
+    let (bar, text_color, _) = crate::player_frame::bar_colors(player);
+    let [r, g, b, _] = bar.to_srgba_unmultiplied();
+    let painter = ui.painter_at(area);
+    painter.rect_filled(area, CornerRadius::ZERO, Color32::from_rgb(r, g, b));
+    let galley = crate::text_layout::layout_with_text_language(
+        ui.painter(),
+        player.course().chrome_string("quizPaused").to_owned(),
+        FontId::new(SIZE_BODY, FontFamily::Name("inter".into())),
+        text_color,
+        (area.width() - 2.0 * MARGIN).max(1.0),
+    );
+    painter.galley(area.center() - 0.5 * galley.size(), galley, text_color);
+}
+
+/// The access node that stands for the covered slide.
+pub(crate) fn paused_node(player: &Player<'_>, rect: Option<Rect>) -> AccessNode {
+    AccessNode {
+        key: PAUSED_KEY.to_owned(),
+        role: AccessRole::Text,
+        label: player.course().chrome_string("quizPaused").to_owned(),
+        value: None,
+        options: Vec::new(),
+        checked: None,
+        pressed: None,
+        expanded: None,
+        hint: None,
+        parent: None,
+        labelled_by: None,
+        described_by: None,
+        radio_group: None,
+        disabled: false,
+        current: false,
+        target: None,
+        rect: rect.unwrap_or(Rect::NOTHING),
+        screen: true,
+    }
+}
+
+pub(crate) fn is_paused(node: &AccessNode) -> bool {
+    node.key == PAUSED_KEY
 }
 
 pub(crate) fn is_node(node: &AccessNode) -> bool {

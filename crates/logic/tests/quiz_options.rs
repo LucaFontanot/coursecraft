@@ -515,3 +515,230 @@ fn an_update_that_drops_the_limit_drops_the_clock() {
     let state = decode_suspend(&after, &text).expect("decode");
     assert!(state.quiz_clocks.is_empty());
 }
+
+/// Quiz "first" on q1 and q2 has a limit of 60 s; the course-wide quiz reports.
+fn first_quiz_timed(value: &mut Json) {
+    two_quizzes(value);
+    value["quizzes"][0]["settings"]["time_limit_s"] = json!(60);
+    value["tracking"] = json!({ "quiz": {} });
+}
+
+#[test]
+fn another_quiz_submitting_does_not_hold_back_the_course_wide_one() {
+    let course = course(|value| {
+        two_quizzes(value);
+        value["tracking"] = json!({ "quiz": {} });
+        // Submit and go on with one button.
+        value["scenes"][0]["slides"][4]["triggers"]
+            .as_array_mut()
+            .expect("triggers")
+            .push(on_click(
+                "send",
+                json!({ "action": "jump_to_slide", "target": { "id": "r2" } }),
+            ));
+    });
+    let mut player = started(&course);
+    answer(&mut player, "q1", "right");
+    answer(&mut player, "q2", "right");
+    go(&mut player, "q3");
+    pick(&mut player, "right");
+    let effects = click(&mut player, "send");
+    assert_eq!(current(&player), "r2");
+    assert_eq!(quiz_results(&effects).len(), 2);
+    assert_eq!(scores(&effects), [(30, 30, 100, CompletionStatus::Passed)]);
+}
+
+#[test]
+fn a_clock_that_closes_the_last_open_question_submits_the_course_wide_quiz_once() {
+    let course = course(first_quiz_timed);
+    let mut player = started(&course);
+    answer(&mut player, "q3", "right");
+    answer(&mut player, "q1", "right");
+    go(&mut player, "q2");
+    let effects = tick(&mut player, 60_000);
+    assert_eq!(scores(&effects), [(20, 30, 66, CompletionStatus::Passed)]);
+
+    // With every question answered before the time ends, the end closes nothing.
+    let mut player = started(&course);
+    for slide in ["q3", "q1", "q2"] {
+        answer(&mut player, slide, "right");
+    }
+    assert!(scores(&tick(&mut player, 60_000)).is_empty());
+}
+
+#[test]
+fn a_retry_that_would_stay_closed_is_refused_and_keeps_the_answers() {
+    let course = course(|value| {
+        two_quizzes(value);
+        value["quiz"]["time_limit_s"] = json!(60);
+        value["scenes"][0]["slides"][0] = plain("intro", true);
+    });
+    let mut player = started(&course);
+    answer(&mut player, "q1", "right");
+    go(&mut player, "r1");
+    assert!(!player.retry_unavailable("retry_quiz"));
+    tick(&mut player, 60_000);
+    go(&mut player, "r1");
+    assert!(player.retry_unavailable("retry_quiz"));
+    assert!(!player.retry_unavailable("review_quiz"));
+    click(&mut player, "retry_quiz");
+    assert_eq!(current(&player), "r1");
+    assert!(player.retry_refused());
+    assert!(player.state().answers.contains_key("q1"));
+
+    // The course-wide retry gives the time back, so it is not refused.
+    go(&mut player, "intro");
+    assert!(!player.retry_refused());
+    assert!(!player.retry_unavailable("retry_quiz"));
+    click(&mut player, "retry_quiz");
+    assert_eq!(current(&player), "q1");
+    assert!(player.state().answers.is_empty());
+}
+
+#[test]
+fn time_away_counts_for_the_limit_only_and_ends_the_quiz_once() {
+    let course = timed(60);
+    let mut player = started(&course);
+    go(&mut player, "q1");
+    let elapsed = player.slide_elapsed_ms();
+    player.handle(&Input::TimeAway { ms: 20_000 });
+    assert_eq!(player.slide_elapsed_ms(), elapsed);
+    assert_eq!(number(&player, "Quiz.TimeRemaining"), 40.0);
+    pick(&mut player, "right");
+    let effects = player.handle(&Input::TimeAway { ms: 600_000 });
+    assert_eq!(current(&player), "r1");
+    assert_eq!(scores(&effects), [(10, 30, 33, CompletionStatus::Failed)]);
+    assert!(scores(&player.handle(&Input::TimeAway { ms: 600_000 })).is_empty());
+}
+
+#[test]
+fn a_paused_question_of_a_timed_quiz_is_covered_and_takes_no_answer() {
+    let course = timed(60);
+    let mut player = started(&course);
+    player.handle(&Input::PlayerPause);
+    assert!(!player.quiz_question_covered());
+    player.handle(&Input::PlayerResume);
+    go(&mut player, "q1");
+    player.handle(&Input::PlayerPause);
+    assert!(player.quiz_question_covered());
+    pick(&mut player, "right");
+    click(&mut player, "send");
+    player.handle(&Input::Submit);
+    assert!(player.state().selected.is_empty());
+    assert!(player.state().answers.is_empty());
+    player.handle(&Input::TimeAway { ms: 600_000 });
+    player.handle(&Input::PlayerResume);
+    assert!(!player.quiz_question_covered());
+    assert_eq!(number(&player, "Quiz.TimeRemaining"), 60.0);
+    pick(&mut player, "right");
+    click(&mut player, "send");
+    assert!(player.state().answers.contains_key("q1"));
+}
+
+#[test]
+fn a_paused_question_without_a_limit_stays_as_it_was() {
+    let course = course(|_| {});
+    let mut player = started(&course);
+    go(&mut player, "q1");
+    player.handle(&Input::PlayerPause);
+    assert!(!player.quiz_question_covered());
+    pick(&mut player, "right");
+    assert!(player.state().selected.contains("right"));
+}
+
+#[test]
+fn the_answer_under_a_lightbox_counts_when_the_time_ends() {
+    let course = course(|value| {
+        value["quiz"]["time_limit_s"] = json!(60);
+        let slide = &mut value["scenes"][0]["slides"][1];
+        slide["objects"]
+            .as_array_mut()
+            .expect("objects")
+            .push(button("help"));
+        slide["triggers"]
+            .as_array_mut()
+            .expect("triggers")
+            .push(on_click(
+                "help",
+                json!({ "action": "lightbox_slide", "slide": "intro" }),
+            ));
+    });
+    let mut player = started(&course);
+    go(&mut player, "q1");
+    pick(&mut player, "right");
+    click(&mut player, "help");
+    assert!(player.lightbox_open());
+    let effects = tick(&mut player, 60_000);
+    assert!(!player.lightbox_open());
+    assert_eq!(current(&player), "r1");
+    assert_eq!(scores(&effects), [(10, 30, 33, CompletionStatus::Failed)]);
+}
+
+#[test]
+fn a_wrong_answer_already_submitted_is_not_graded_again_at_the_end() {
+    let course = course(|value| {
+        value["quiz"]["time_limit_s"] = json!(60);
+        value["scenes"][0]["slides"][1]["question"]["attempts"] = json!(0);
+    });
+    for change in [false, true] {
+        let mut player = started(&course);
+        answer(&mut player, "q1", "wrong");
+        // Pick the same answer again, or the other one.
+        pick(&mut player, if change { "right" } else { "wrong" });
+        let effects = tick(&mut player, 60_000);
+        let graded = effects
+            .iter()
+            .filter(|effect| matches!(effect, Effect::QuestionAnswered { .. }))
+            .count();
+        assert_eq!(graded, usize::from(change));
+        let answer = player.state().answers["q1"];
+        assert_eq!(
+            (answer.attempts, answer.correct),
+            (1 + u32::from(change), change)
+        );
+    }
+}
+
+#[test]
+fn a_later_submit_on_the_results_slide_does_not_submit_an_ended_quiz_again() {
+    let course = course(|value| {
+        value["quiz"]["time_limit_s"] = json!(60);
+        value["tracking"] = json!({ "quiz": { "slide": "r1" } });
+        let slide = &mut value["scenes"][0]["slides"][3];
+        slide["objects"]
+            .as_array_mut()
+            .expect("objects")
+            .push(button("finish"));
+        slide["triggers"][SLIDES.len()] = on_click("finish", json!({ "action": "submit_results" }));
+    });
+    let mut player = started(&course);
+    go(&mut player, "q1");
+    let effects = tick(&mut player, 60_000);
+    assert_eq!(current(&player), "r1");
+    assert_eq!(scores(&effects).len(), 1);
+    assert!(scores(&click(&mut player, "finish")).is_empty());
+    assert_eq!(player.state().quiz_attempts, 1);
+
+    // After a retry the author's submit counts again.
+    click(&mut player, "retry_quiz");
+    answer(&mut player, "q1", "right");
+    go(&mut player, "r1");
+    assert_eq!(scores(&click(&mut player, "finish")).len(), 1);
+    assert_eq!(player.state().quiz_attempts, 2);
+}
+
+#[test]
+fn the_end_of_the_time_never_leads_to_a_question() {
+    let course = course(|value| {
+        value["quiz"]["time_limit_s"] = json!(60);
+        // A question that submits the results itself, before the results slide.
+        value["scenes"][0]["slides"][2]["triggers"]
+            .as_array_mut()
+            .expect("triggers")
+            .push(on_click("send", json!({ "action": "submit_results" })));
+    });
+    let mut player = started(&course);
+    go(&mut player, "q1");
+    tick(&mut player, 60_000);
+    assert_eq!(current(&player), "r1");
+}

@@ -649,6 +649,11 @@ pub enum Input {
     Tick {
         ms: u32,
     },
+    /// Real time that passed and that no [`Input::Tick`] carries, because the host gave
+    /// it no frames (a hidden tab). Only the clocks of time limits run by it.
+    TimeAway {
+        ms: u32,
+    },
     /// The learner opened a resource from the player's Resources tab.
     OpenResource {
         resource: String,
@@ -1127,6 +1132,9 @@ pub struct AnswerSnapshot {
     /// reset` restores the objects' start states) can show the same layer.
     #[serde(default)]
     pub object_feedback_layer: Option<String>,
+    /// Freeform: the states of the objects the answer reads, when it was graded.
+    #[serde(default)]
+    pub object_states: BTreeMap<String, String>,
 }
 
 /// What the learner submitted for the last graded question.
@@ -1397,6 +1405,10 @@ pub struct PlayerState {
     /// current slide. Never serialized into suspend data.
     #[serde(skip)]
     pub answer_required: bool,
+    /// Runtime-only: whether `retry_quiz` was refused on the current slide, because
+    /// another time limit that ran out keeps the questions closed.
+    #[serde(skip)]
+    pub retry_refused: bool,
     /// Bumped on every slide entry; queued events from an older slide are dropped.
     pub epoch: u64,
     /// Bumped on every base slide entry (restored when a lightbox closes).
@@ -1723,6 +1735,8 @@ pub struct Player<'c> {
     /// when its preceding `Input::Click` in the same frame triggered a slide jump,
     /// lightbox transition, or course exit.
     suppress_next_double_click: Option<String>,
+    /// Whether the end of a time limit closed an open graded question on this input.
+    time_closed_question: bool,
 }
 
 impl<'c> Player<'c> {
@@ -1738,6 +1752,13 @@ impl<'c> Player<'c> {
     #[must_use]
     pub fn answer_required(&self) -> bool {
         self.st.answer_required
+    }
+
+    /// Whether a retry was refused on the current slide (see "Time limit" in
+    /// `docs/spec/triggers.md`), until the learner leaves it.
+    #[must_use]
+    pub fn retry_refused(&self) -> bool {
+        self.st.retry_refused
     }
 
     /// Whether reduced motion is on.
@@ -1881,6 +1902,7 @@ impl<'c> Player<'c> {
             actions_warned: false,
             hover_restores: BTreeMap::new(),
             suppress_next_double_click: None,
+            time_closed_question: false,
         };
         p.refresh_slide_cache();
         Ok(p)
@@ -1915,6 +1937,7 @@ impl<'c> Player<'c> {
             actions_warned: false,
             hover_restores: BTreeMap::new(),
             suppress_next_double_click: None,
+            time_closed_question: false,
         };
         p.refresh_slide_cache();
         p
@@ -2069,6 +2092,7 @@ impl<'c> Player<'c> {
             actions_warned: false,
             hover_restores: BTreeMap::new(),
             suppress_next_double_click: None,
+            time_closed_question: false,
         };
         // Saved states can list visible layers in a different order. Put them back
         // into `slide.layers` order (back to front), dropping nothing.

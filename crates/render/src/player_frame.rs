@@ -1033,7 +1033,7 @@ impl PlayerFrame {
         let video_window_close =
             crate::view::video_window_layout(player, slide_rect).map(|layout| layout.close);
 
-        let (covered, _) = collect_press_covered_rects(
+        let (mut covered, _) = collect_press_covered_rects(
             full,
             dock,
             docked,
@@ -1051,6 +1051,9 @@ impl PlayerFrame {
             zoom_close,
             video_window_close,
         );
+        if player.quiz_question_covered() {
+            covered.push(slide_area);
+        }
         view.set_reduced_motion(self.reduced_motion);
         let slide_inputs = show_slide(ui, player, view, media, slide_rect, &covered);
         self.focus.set_video_bars(view.last_video_bars().to_vec());
@@ -1115,9 +1118,18 @@ impl PlayerFrame {
                 .paint(ui, player, view.last_items(), focus_transform.as_ref());
         }
         let caption_rect = self.show_captions(ui, player, layout.as_ref(), slide_rect);
-        if !self.ended && !gated && player.answer_required() && !player.dialog_layer_open() {
+        let quiz_covered = !self.ended && !gated && player.quiz_question_covered();
+        if quiz_covered {
+            crate::quiz_time::cover(ui, player, slide_area);
+        }
+        if !self.ended
+            && !gated
+            && !quiz_covered
+            && let Some(text_key) = crate::access::slide_notice(player)
+        {
             self.show_answer_required(
                 ui,
+                text_key,
                 player,
                 view,
                 slide_rect,
@@ -1364,7 +1376,10 @@ impl PlayerFrame {
                 }
             });
         }
-        self.last_overlays = FrameOverlays { hide_all, cutouts };
+        self.last_overlays = FrameOverlays {
+            hide_all: hide_all || quiz_covered,
+            cutouts,
+        };
 
         let drawer_target = if self.drawer_open { 1.0 } else { 0.0 };
         let drawer_animating = (self.drawer_progress - drawer_target).abs() > 0.001;
@@ -1453,6 +1468,7 @@ impl PlayerFrame {
     fn show_answer_required(
         &mut self,
         ui: &mut Ui,
+        text_key: &str,
         player: &Player<'_>,
         view: &SlideView,
         slide_rect: Rect,
@@ -1460,7 +1476,7 @@ impl PlayerFrame {
         notice_banner: Option<&NoticeLayout>,
         review_banner: Option<&NoticeLayout>,
     ) {
-        let text = player.course().chrome_string("answerRequired");
+        let text = player.course().chrome_string(text_key);
         if text.is_empty() || !valid_rect(slide_rect) || !valid_rect(slide_area) {
             self.last_answer_required_rect = None;
             return;

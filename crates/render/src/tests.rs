@@ -718,6 +718,22 @@ fn ticker_accumulates_and_advances() {
 }
 
 #[test]
+fn ticker_reports_the_time_above_its_cap() {
+    assert_eq!(Ticker::new().advance(600.0), Some(Input::Tick { ms: 1000 }));
+    assert_eq!(
+        Ticker::time_away(600.0),
+        Some(Input::TimeAway { ms: 599_000 })
+    );
+    for short in [0.016, 1.0, 0.0, -5.0, f64::NAN, f64::INFINITY] {
+        assert_eq!(Ticker::time_away(short), None);
+    }
+    assert_eq!(
+        Ticker::time_away(1e300),
+        Some(Input::TimeAway { ms: u32::MAX })
+    );
+}
+
+#[test]
 fn ticker_sub_millisecond_steps() {
     let mut ticker = Ticker::new();
 

@@ -3181,6 +3181,9 @@ impl Playing {
         if !was_awaiting_start && let Some(tick) = playing.ticker.advance(dt) {
             playing.handle_input(&tick, Some(ui.ctx()));
         }
+        if !was_awaiting_start && let Some(away) = Ticker::time_away(f64::from(dt)) {
+            playing.handle_input(&away, Some(ui.ctx()));
+        }
 
         // Right panel for effect log if active
         if playing.show_log {

@@ -5,15 +5,16 @@
 //! A quiz is written `Option<&QuizSet>`: `None` is the course-wide quiz, which covers
 //! every question in the play order.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use coursecraft_course::{
-    CompletionStatus, QuestionKind, QuizSet, QuizSettings, Slide, SlideTarget,
+    Action, CompletionStatus, Event, ObjectKind, Question, QuestionKind, QuizSet, QuizSettings,
+    Slide, SlideTarget, Value,
 };
 
 use super::Queue;
-use super::questions::{freeform_answer_objects, seed_for, sequence_order};
-use crate::{Effect, Player, QuizClock, QuizTimeLeft};
+use super::questions::{TEXT_CAP, cap_chars, freeform_answer_objects, seed_for, sequence_order};
+use crate::{Effect, Input, Player, QuizClock, QuizTimeLeft};
 
 /// The questions a quiz covers.
 pub(super) struct QuizScope {
@@ -133,8 +134,17 @@ impl<'c> Player<'c> {
     }
 
     /// Submit `quiz`: count the attempt, stop its clock and send its result. Only the
-    /// quiz that reports to the LMS sends `Score` and `Completion`.
+    /// quiz that reports to the LMS sends `Score` and `Completion`. The end of its time
+    /// submits a quiz for good: a later submission does nothing until a retry.
     pub(super) fn submit_quiz(&mut self, quiz: Option<&'c QuizSet>, out: &mut Vec<Effect>) {
+        if self
+            .st
+            .quiz_clocks
+            .get(clock_key(quiz))
+            .is_some_and(|clock| clock.expired && !clock.pending_submit)
+        {
+            return;
+        }
         self.st.quiz_attempts = self.st.quiz_attempts.saturating_add(1);
         if let Some(clock) = self.st.quiz_clocks.get_mut(clock_key(quiz)) {
             clock.running = false;
@@ -304,13 +314,27 @@ impl<'c> Player<'c> {
         out: &mut Vec<Effect>,
     ) {
         let scope = self.quiz_scope(quiz);
-        if let Some(slide) = self.current_slide()
-            && scope.has(slide)
-            && self.has_unsent_answer(slide)
-        {
-            self.grade_at_time_limit(q, out);
-        }
         let results = self.results_slide_of(quiz);
+        self.grade_unsent_answer(&scope, q, out);
+        // A lightbox over a question of the quiz holds that question's answer: close it.
+        let under_box = self
+            .st
+            .lightbox
+            .as_ref()
+            .and_then(|lightbox| self.slides.get(lightbox.base_slide))
+            .is_some_and(|slide| scope.has(slide));
+        if under_box {
+            self.close_lightbox(results.is_none(), out);
+            self.grade_unsent_answer(&scope, q, out);
+        }
+        self.time_closed_question |= self.slides.iter().any(|slide| {
+            scope.has(slide)
+                && slide
+                    .question
+                    .as_ref()
+                    .is_some_and(coursecraft_course::Question::counts_toward_score)
+                && !self.question_locked_on(slide)
+        });
         if let Some(clock) = self.st.quiz_clocks.get_mut(clock_key(quiz)) {
             clock.expired = true;
             clock.pending_submit = true;
@@ -322,6 +346,15 @@ impl<'c> Player<'c> {
         {
             *jumped = true;
             self.jump(&SlideTarget::Id(slide), q, out);
+        }
+    }
+
+    fn grade_unsent_answer(&mut self, scope: &QuizScope, q: &mut Queue, out: &mut Vec<Effect>) {
+        if let Some(slide) = self.current_slide()
+            && scope.has(slide)
+            && self.has_unsent_answer(slide)
+        {
+            self.grade_at_time_limit(q, out);
         }
     }
 
@@ -348,9 +381,13 @@ impl<'c> Player<'c> {
         }
     }
 
-    /// The results slide of `quiz` in the play order.
+    /// The results slide of `quiz` in the play order. A slide with a question is not one.
     fn results_slide_of(&self, quiz: Option<&QuizSet>) -> Option<String> {
-        let in_play = |id: &str| self.slides.iter().any(|slide| slide.id == id);
+        let in_play = |id: &str| {
+            self.slides
+                .iter()
+                .any(|slide| slide.id == id && slide.question.is_none())
+        };
         if let Some(quiz) = quiz {
             return in_play(&quiz.slide).then(|| quiz.slide.clone());
         }
@@ -366,15 +403,18 @@ impl<'c> Player<'c> {
             .filter(|slide| slide.question.is_none() && course_wide(slide));
         tracked
             .or_else(|| {
-                self.slides
-                    .iter()
-                    .find(|slide| course_wide(slide) && self.course.slide_submits_results(slide))
+                self.slides.iter().find(|slide| {
+                    slide.question.is_none()
+                        && course_wide(slide)
+                        && self.course.slide_submits_results(slide)
+                })
             })
             .map(|slide| slide.id.clone())
     }
 
     /// Whether the question on screen holds an answer the learner gave and did not
-    /// submit. An answer Submit would refuse as incomplete is not one.
+    /// submit. An answer Submit would refuse as incomplete is not one, nor is a wrong
+    /// answer that was submitted and not changed since.
     fn has_unsent_answer(&self, slide: &Slide) -> bool {
         let Some(question) = &slide.question else {
             return false;
@@ -382,6 +422,11 @@ impl<'c> Player<'c> {
         if self.question_locked_on(slide) {
             return false;
         }
+        let submitted = self
+            .st
+            .answers
+            .get(&slide.id)
+            .and_then(|_| self.st.review_answers.get(&slide.id));
         match question.kind {
             // These always grade, so look for a sign of the learner's hand.
             QuestionKind::Sequence => {
@@ -400,15 +445,138 @@ impl<'c> Player<'c> {
                         .and_then(|states| states.get(object))
                         .is_some_and(|state| state != start)
                 });
-                touched
+                let given = touched
                     || question
                         .correct_when
                         .as_ref()
-                        .is_some_and(|condition| self.eval(condition, 0))
+                        .is_some_and(|condition| self.eval(condition, 0));
+                given
+                    && submitted.is_none_or(|sent| {
+                        sent.object_states != self.freeform_states(slide, question)
+                    })
             }
             // The others say themselves when the answer is missing.
-            _ => true,
+            QuestionKind::FillIn => {
+                let bound = question
+                    .input_object
+                    .as_deref()
+                    .and_then(|id| slide.object(id))
+                    .and_then(|(object, _)| match &object.kind {
+                        ObjectKind::TextEntry { variable, .. } => self.st.variables.get(variable),
+                        _ => None,
+                    });
+                let text = match bound {
+                    Some(Value::Text(text)) => cap_chars(text, TEXT_CAP),
+                    _ => self.st.text_entry.clone(),
+                };
+                submitted.is_none_or(|sent| sent.text_entry != text)
+            }
+            _ => submitted.is_none_or(|sent| {
+                sent.selected != self.st.selected
+                    || sent.matches != self.st.matches
+                    || sent.word_bank != self.st.word_bank
+                    || sent.hotspot_markers != self.st.hotspot_markers
+                    || sent.drops != self.st.drops
+            }),
         }
+    }
+
+    /// The states of the objects a freeform answer reads.
+    pub(super) fn freeform_states(
+        &self,
+        slide: &Slide,
+        question: &Question,
+    ) -> BTreeMap<String, String> {
+        let states = self.st.object_states.get(&slide.id);
+        freeform_answer_objects(question)
+            .into_iter()
+            .filter_map(|object| {
+                let state = states?.get(&object)?.clone();
+                Some((object, state))
+            })
+            .collect()
+    }
+
+    /// Whether a retry of `quiz` would leave some of its questions closed, because the
+    /// time of another quiz that covers them ran out. A retry of the course-wide quiz
+    /// gives every quiz its time back.
+    pub(super) fn retry_stays_closed(&self, quiz: Option<&QuizSet>) -> bool {
+        let Some(quiz) = quiz else { return false };
+        if !self
+            .st
+            .quiz_clocks
+            .iter()
+            .any(|(id, clock)| clock.expired && *id != quiz.id)
+        {
+            return false;
+        }
+        let scope = self.quiz_scope(Some(quiz));
+        self.timed_quizzes()
+            .into_iter()
+            .filter(|(other, _)| clock_key(*other) != quiz.id)
+            .filter(|(other, _)| {
+                self.st
+                    .quiz_clocks
+                    .get(clock_key(*other))
+                    .is_some_and(|clock| clock.expired)
+            })
+            .any(|(other, _)| {
+                let closed = self.quiz_scope(other);
+                self.slides
+                    .iter()
+                    .any(|slide| scope.has(slide) && closed.has(slide))
+            })
+    }
+
+    /// Whether `object` is a button that takes the quiz again and that would be refused
+    /// now. Hosts show it as unavailable.
+    #[must_use]
+    pub fn retry_unavailable(&self, object: &str) -> bool {
+        self.st.quiz_clocks.values().any(|clock| clock.expired)
+            && self.retry_stays_closed(self.results_quiz())
+            && self.current_slide().is_some_and(|slide| {
+                slide
+                    .triggers
+                    .iter()
+                    .chain(slide.layers.iter().flat_map(|layer| layer.triggers.iter()))
+                    .any(|trigger| {
+                        !trigger.disabled
+                            && trigger.action == Action::RetryQuiz
+                            && matches!(&trigger.when, Event::Click { object: id } if id == object)
+                    })
+            })
+    }
+
+    /// Whether the player is paused over a question of a quiz whose clock would run, on
+    /// the slide or under the lightbox. Hosts cover it, and it takes no input.
+    #[must_use]
+    pub fn quiz_question_covered(&self) -> bool {
+        if !self.st.player_paused
+            || self.dialog_layer_open()
+            || self.st.reviewing_from.is_some()
+            || !self.st.quiz_clocks.values().any(|clock| clock.running)
+        {
+            return false;
+        }
+        let under = self
+            .st
+            .lightbox
+            .as_ref()
+            .and_then(|lightbox| self.slides.get(lightbox.base_slide))
+            .copied();
+        self.timed_quizzes().into_iter().any(|(quiz, _)| {
+            self.st
+                .quiz_clocks
+                .get(clock_key(quiz))
+                .is_some_and(|clock| clock.running)
+                && {
+                    let scope = self.quiz_scope(quiz);
+                    [self.current_slide(), under]
+                        .into_iter()
+                        .flatten()
+                        .any(|slide| scope.has(slide))
+                }
+        })
     }
 
     /// Whether `slide` holds a question of a quiz whose time is up.
@@ -500,6 +668,36 @@ impl<'c> Player<'c> {
             }
         }
     }
+}
+
+/// Whether `input` acts on what the slide shows. Leaving the slide, the player's own
+/// controls and the passing of time do not.
+pub(super) fn acts_on_slide(input: &Input) -> bool {
+    matches!(
+        input,
+        Input::Click { .. }
+            | Input::DoubleClick { .. }
+            | Input::SlideBackgroundClick
+            | Input::LinkClicked { .. }
+            | Input::HoverStart { .. }
+            | Input::VideoPlayPause { .. }
+            | Input::VideoSeek { .. }
+            | Input::Key { .. }
+            | Input::KeyPressed { .. }
+            | Input::SelectChoice { .. }
+            | Input::Submit
+            | Input::TextEntered { .. }
+            | Input::SequenceMoved { .. }
+            | Input::MatchSelected { .. }
+            | Input::WordBankPlaced { .. }
+            | Input::HotspotClicked { .. }
+            | Input::HotspotMarkerRemoved { .. }
+            | Input::SetInputValue { .. }
+            | Input::MarkerToggled { .. }
+            | Input::PanelScrolled { .. }
+            | Input::DragDropped { .. }
+            | Input::ObjectDropped { .. }
+    )
 }
 
 fn quiz_time(quiz: Option<&QuizSet>, clock: &QuizClock) -> Effect {

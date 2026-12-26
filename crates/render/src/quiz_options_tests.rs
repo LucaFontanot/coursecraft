@@ -60,8 +60,7 @@ fn time_node(tree: &AccessTree) -> Option<&AccessNode> {
     tree.nodes.iter().find(|node| node.key == "quiz-time")
 }
 
-/// The time shown in one painted frame.
-fn time_rect(player: &Player<'_>) -> Option<Rect> {
+fn painted(player: &Player<'_>) -> PlayerFrame {
     let ctx = egui::Context::default();
     let mut frame = PlayerFrame::new();
     let mut view = SlideView::new();
@@ -75,7 +74,12 @@ fn time_rect(player: &Player<'_>) -> Option<Rect> {
         },
     );
     output.drop_without_applying_deltas();
-    frame.quiz_time_rect()
+    frame
+}
+
+/// The time shown in one painted frame.
+fn time_rect(player: &Player<'_>) -> Option<Rect> {
+    painted(player).quiz_time_rect()
 }
 
 #[test]
@@ -166,4 +170,72 @@ fn a_review_can_keep_the_missed_answers_to_itself() {
             ("Right C".to_owned(), None),
         ]
     );
+}
+
+#[test]
+fn a_paused_timed_question_is_covered_for_the_eye_and_for_screen_readers() {
+    let course = course(&json!({ "passing_percent": 50, "time_limit_s": 600 }));
+    let mut player = started(&course);
+    let open = tree(&player);
+    player.handle(&Input::PlayerPause);
+    let paused = tree(&player);
+    assert!(
+        !paused
+            .nodes
+            .iter()
+            .any(|node| node.label.contains("Right A"))
+    );
+    assert!(
+        paused
+            .nodes
+            .iter()
+            .filter_map(|node| node.target.as_ref())
+            .all(|target| matches!(target, crate::focus::FocusTarget::Chrome(_)))
+    );
+    assert_eq!(
+        announcement(Some(&open), &paused, &player).as_deref(),
+        Some("The quiz is paused. Press Play to go on.")
+    );
+    assert_eq!(announcement(Some(&paused), &paused, &player), None);
+    assert!(painted(&player).overlays().hide_all);
+
+    player.handle(&Input::PlayerResume);
+    let back = tree(&player);
+    assert!(back.nodes.iter().any(|node| node.label.contains("Right A")));
+    assert!(!painted(&player).overlays().hide_all);
+}
+
+#[test]
+fn a_retry_that_would_be_refused_says_why() {
+    let mut value = serde_json::to_value(course(
+        &json!({ "passing_percent": 50, "time_limit_s": 60 }),
+    ))
+    .expect("json");
+    value["quizzes"] = json!([{ "id": "own", "title": "Own", "slide": "results",
+        "questions": ["q1"], "settings": { "passing_percent": 50 } }]);
+    value["scenes"][0]["slides"][1]["triggers"][1]["action"] = json!({ "action": "retry_quiz" });
+    let course = Course::from_json(&value.to_string()).expect("valid course");
+    let mut player = started(&course);
+    player.handle(&Input::Tick { ms: 60_000 });
+    click(&mut player, "on");
+    let before = tree(&player);
+    let retry = before
+        .nodes
+        .iter()
+        .find(|node| node.key == "object:results:review")
+        .expect("retry button");
+    assert!(retry.disabled);
+    assert!(
+        retry
+            .hint
+            .as_deref()
+            .is_some_and(|hint| hint.starts_with("You cannot take"))
+    );
+    click(&mut player, "review");
+    let after = tree(&player);
+    assert!(
+        announcement(Some(&before), &after, &player)
+            .is_some_and(|text| text.starts_with("You cannot take this quiz again"))
+    );
+    assert!(painted(&player).answer_required_rect().is_some());
 }

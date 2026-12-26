@@ -553,6 +553,7 @@ impl<'c> Player<'c> {
                 points,
             },
         );
+        let object_states = self.freeform_states(slide, question);
         // Snapshot the submitted answer state for answer review, before any
         // sequence reshuffle below. Re-grading replaces the snapshot.
         self.st.review_answers.insert(
@@ -584,6 +585,7 @@ impl<'c> Player<'c> {
                 } else {
                     None
                 },
+                object_states,
             },
         );
         let attempts_left = (limit != 0).then(|| limit.saturating_sub(attempts));
@@ -667,6 +669,14 @@ impl<'c> Player<'c> {
         // On the results slide of a quiz, only that quiz is taken again. In a lightbox
         // the slide inside decides, so ask before it closes.
         let quiz = self.results_quiz();
+        if self.retry_stays_closed(quiz) {
+            self.st.retry_refused = true;
+            warn(
+                out,
+                "retry_quiz: another time limit that ran out keeps the questions closed",
+            );
+            return;
+        }
         self.close_lightbox(false, out);
         let scope = self.quiz_scope(quiz);
         self.reset_quiz_clocks(quiz);
@@ -967,7 +977,7 @@ fn collect_condition_objects(condition: &coursecraft_course::Condition, out: &mu
     }
 }
 
-const TEXT_CAP: usize = 2000;
+pub(super) const TEXT_CAP: usize = 2000;
 const SHORT_ANSWER_CAP: usize = 250;
 
 /// The layer the one selected choice shows when submitted (feedback by choice),
@@ -1001,7 +1011,7 @@ fn is_choice_kind(kind: QuestionKind) -> bool {
     )
 }
 
-fn cap_chars(text: &str, max_chars: usize) -> String {
+pub(super) fn cap_chars(text: &str, max_chars: usize) -> String {
     let mut out = String::new();
     for (i, ch) in text.chars().enumerate() {
         if i >= max_chars {
