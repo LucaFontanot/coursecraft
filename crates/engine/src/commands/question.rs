@@ -932,6 +932,46 @@ pub(super) fn question_set_word_bank_reuse(s: &mut Session, p: &Json) -> Result<
     Ok(Json::Null)
 }
 
+/// Refuses to give the answers of `slide` their marks back while some of them are objects
+/// that only an answer picked on the slide can be, and names those answers.
+fn refuse_picked_objects(command: &str, slide: &Slide) -> Result<()> {
+    let Some(question) = &slide.question else {
+        return Ok(());
+    };
+    let with_marks =
+        |kind: &ObjectKind| matches!(kind, ObjectKind::Text { .. } | ObjectKind::Button { .. });
+    let answers: Vec<String> = question
+        .choices
+        .iter()
+        .filter(|choice| {
+            choice
+                .object
+                .as_deref()
+                .and_then(|id| base_object(slide, id))
+                .is_some_and(|object| !with_marks(&object.kind))
+        })
+        .map(|choice| {
+            let text = choice.text.trim();
+            let shown = if text.is_empty() {
+                choice.id.as_str()
+            } else {
+                text
+            };
+            format!("{shown:?}")
+        })
+        .collect();
+    if answers.is_empty() {
+        return Ok(());
+    }
+    Err(bad(
+        command,
+        format!(
+            "first give a text, a button or no object to the answers {}: their objects can only be answers when the learner picks them on the slide",
+            answers.join(", ")
+        ),
+    ))
+}
+
 /// Options of one kind of question. What is left out stays as it is.
 pub(super) fn question_set_options(s: &mut Session, p: &Json) -> Result<Json> {
     const C: &str = "question.set_options";
@@ -941,6 +981,9 @@ pub(super) fn question_set_options(s: &mut Session, p: &Json) -> Result<Json> {
     let pick_on_slide: Option<bool> = opt(C, p, "pick_on_slide")?;
     let how_many: Option<bool> = opt(C, p, "how_many")?;
     let time_limit = super::quiz::time_limit(C, super::obj(C, p)?)?;
+    if pick_on_slide == Some(false) {
+        refuse_picked_objects(C, slide_mut(s, &sid)?)?;
+    }
     {
         let q = question_of(s, &sid)?;
         if let Some(on) = drop_downs {
@@ -1212,9 +1255,13 @@ pub(super) fn question_set_choice_object(s: &mut Session, p: &Json) -> Result<Js
             match slide.object(object) {
                 Some((o, None)) if takes(&o.kind) => {}
                 Some(_) => {
+                    let kinds = slide
+                        .question
+                        .as_ref()
+                        .map_or("text or button", Question::answer_object_kinds);
                     return Err(bad(
                         C,
-                        format!("object {object:?} must be a base-layer text or button object"),
+                        format!("object {object:?} must be a base-layer {kinds} object"),
                     ));
                 }
                 None => {

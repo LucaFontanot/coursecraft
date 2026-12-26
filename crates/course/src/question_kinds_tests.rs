@@ -48,6 +48,27 @@ fn a_tolerance_takes_both_of_its_ends() {
 }
 
 #[test]
+fn a_tolerance_on_a_long_number_takes_nothing_outside_it() {
+    let answer = near(123_456_789_012_345.0, 1.0);
+    for right in [123_456_789_012_344.0, 123_456_789_012_346.0] {
+        assert!(answer.matches(right), "{right}");
+    }
+    for wrong in [
+        123_456_789_012_343.0,
+        123_456_789_012_347.0,
+        123_456_789_012_000.0,
+    ] {
+        assert!(!answer.matches(wrong), "{wrong}");
+    }
+    assert_eq!(
+        answer.pattern().as_deref(),
+        Some("123456789012344[:]123456789012346")
+    );
+    // Decimals near the twelfth digit still end where they are written.
+    assert!(near(1_234_567_890.5, 0.1).matches(1_234_567_890.6));
+}
+
+#[test]
 fn a_tolerance_from_a_file_is_checked() {
     let asked = |answer: Json| {
         errors(json!({ "kind": "numeric", "prompt": "P", "choices": [],

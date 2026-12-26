@@ -1643,9 +1643,11 @@ fn show_pick_on_slide(
         return;
     }
     ui.add_space(4.0);
+    // The course says whether it is on: turning it off can be refused.
+    let mut on = editor.ui.question.pick_on_slide;
     if crate::widgets::checkbox(
         ui,
-        &mut editor.ui.question.pick_on_slide,
+        &mut on,
         crate::tl!("The learner picks objects on the slide"),
     )
     .on_hover_text(crate::tl!(
@@ -1657,7 +1659,7 @@ fn show_pick_on_slide(
             "question.set_options",
             serde_json::json!({
                 "slide": slide.id,
-                "pick_on_slide": editor.ui.question.pick_on_slide,
+                "pick_on_slide": on,
             }),
         ));
     }

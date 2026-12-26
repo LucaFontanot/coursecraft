@@ -324,13 +324,9 @@ fn pick_answers(slide: &Slide, m: &Mapping, roles: &mut Roles, q: &mut Question)
         let object = pick(slide, id, "answer")?;
         roles.claim(id, "an answer")?;
         if !q.takes_answer_object(&object.kind) {
-            let kinds = if q.pick_on_slide {
-                "a text, button, picture, icon, shape or animation"
-            } else {
-                "a text or button"
-            };
             return Err(EngineError::Invalid(format!(
-                "answer {id:?} must be {kinds} object"
+                "answer {id:?} must be a {} object",
+                q.answer_object_kinds()
             )));
         }
         if object.drag.is_some() {

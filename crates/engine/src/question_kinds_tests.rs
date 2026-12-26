@@ -196,14 +196,51 @@ fn a_shape_is_an_answer_only_of_a_question_picked_on_the_slide() {
     };
     let give = json!({ "slide": "q", "choice": "a", "object": "one" });
     refused(&mut s, "question.set_choice_object", give.clone());
+    let kinds = |s: &mut Session| {
+        let missing = json!({ "slide": "q", "choice": "a", "object": "field" });
+        s.execute("question.set_choice_object", &missing)
+            .expect_err("a text field is no answer")
+            .to_string()
+    };
+    ok(
+        &mut s,
+        "variable.add",
+        json!({ "name": "typed", "value": "" }),
+    );
+    ok(
+        &mut s,
+        "object.add",
+        json!({ "slide": "q", "id": "field", "name": "field",
+            "kind": { "type": "text_entry", "variable": "typed" },
+            "frame": { "x": 100, "y": 500, "w": 200, "h": 40 } }),
+    );
+    assert!(kinds(&mut s).contains("base-layer text or button object"));
     ok(
         &mut s,
         "question.set_options",
         json!({ "slide": "q", "pick_on_slide": true }),
     );
+    assert!(kinds(&mut s).contains("picture, icon, shape or animation object"));
     ok(&mut s, "question.set_choice_object", give);
-    // Not back to marks while a shape is an answer.
-    refused(
+    // Not back to marks while a shape is an answer; the message names that answer only.
+    let message = s
+        .execute(
+            "question.set_options",
+            &json!({ "slide": "q", "pick_on_slide": false }),
+        )
+        .expect_err("a shape is an answer")
+        .to_string();
+    assert!(
+        message.contains("answers \"A\": their objects"),
+        "{message}"
+    );
+    assert!(question(&s).pick_on_slide);
+    ok(
+        &mut s,
+        "question.set_choice_object",
+        json!({ "slide": "q", "choice": "a", "object": null }),
+    );
+    ok(
         &mut s,
         "question.set_options",
         json!({ "slide": "q", "pick_on_slide": false }),

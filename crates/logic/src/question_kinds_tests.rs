@@ -183,14 +183,18 @@ fn a_picked_object_shows_its_selected_state_and_grades_like_a_choice() {
 }
 
 #[test]
-fn a_count_keeps_digits_only_and_is_graded_as_a_number() {
+fn a_count_keeps_the_digits_it_starts_with_and_is_graded_as_a_number() {
     let c = course(
         json!({ "kind": "numeric", "prompt": "P", "choices": [], "how_many": true,
         "attempts": 0, "numeric_answers": [{ "condition": "equal_to", "value": 7 }] }),
     );
     let mut player = started(&c);
     for (typed, kept) in [
-        ("-7.5", "75"),
+        ("-7", ""),
+        ("7.5", "7"),
+        (" 12 boxes 3", "12"),
+        ("1234567", "123456"),
+        ("999999", "999999"),
         ("007", "7"),
         ("0", "0"),
         ("many", ""),

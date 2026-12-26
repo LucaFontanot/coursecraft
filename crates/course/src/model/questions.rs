@@ -273,17 +273,17 @@ pub struct NumericAnswer {
 
 impl NumericAnswer {
     /// The lowest and highest number an `equal_to` answer with a tolerance
-    /// takes, rounded to twelve digits so `5 ± 0.1` ends at `5.1`. `None`
-    /// for every other answer and for a tolerance that is not a finite
-    /// number above 0.
+    /// takes, rounded to twelve digits so `5 ± 0.1` ends at `5.1`; a bound with
+    /// more digits than that stays as it is. `None` for every other answer and
+    /// for a tolerance that is not a finite number above 0.
     #[must_use]
     pub fn tolerance_range(&self) -> Option<(f64, f64)> {
         let tolerance = self.tolerance.filter(|t| t.is_finite() && *t > 0.0)?;
         if self.condition != NumericCondition::EqualTo || !self.value.is_finite() {
             return None;
         }
-        let low = round_to_twelve_digits(self.value - tolerance);
-        let high = round_to_twelve_digits(self.value + tolerance);
+        let low = settle(self.value - tolerance, tolerance);
+        let high = settle(self.value + tolerance, tolerance);
         (low.is_finite() && high.is_finite()).then_some((low, high))
     }
 
@@ -298,7 +298,7 @@ impl NumericAnswer {
             NumericCondition::EqualTo => {
                 value == self.value
                     || self.tolerance_range().is_some_and(|(low, high)| {
-                        let value = round_to_twelve_digits(value);
+                        let value = settle(value, self.tolerance.unwrap_or_default());
                         value >= low && value <= high
                     })
             }
@@ -473,6 +473,17 @@ pub fn format_numeric_value(value: f64) -> String {
 /// `0.1 + 0.2` compare as they are written.
 fn round_to_twelve_digits(value: f64) -> f64 {
     format!("{value:.11e}").parse().unwrap_or(value)
+}
+
+/// [`round_to_twelve_digits`] unless that moves `value` by more than a thousandth of
+/// `tolerance`: a long number would then take answers outside the tolerance.
+fn settle(value: f64, tolerance: f64) -> f64 {
+    let rounded = round_to_twelve_digits(value);
+    if (rounded - value).abs() <= tolerance * 1e-3 {
+        rounded
+    } else {
+        value
+    }
 }
 
 /// Whether courses in `language` (a BCP-47 tag such as `de-DE`, or `None`)
@@ -673,6 +684,16 @@ impl Question {
     pub fn takes_answer_object(&self, kind: &ObjectKind) -> bool {
         matches!(kind, ObjectKind::Text { .. } | ObjectKind::Button { .. })
             || (self.pick_on_slide && kind.can_be_picked())
+    }
+
+    /// The kinds [`Question::takes_answer_object`] allows, for messages.
+    #[must_use]
+    pub fn answer_object_kinds(&self) -> &'static str {
+        if self.pick_on_slide {
+            "text, button, picture, icon, shape or animation"
+        } else {
+            "text or button"
+        }
     }
 
     /// The answer drawn by the object `id`.

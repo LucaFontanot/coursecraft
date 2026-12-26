@@ -1331,16 +1331,18 @@ pub(super) enum Submission {
     QuestionTime,
 }
 
-/// What is kept of an entry in a "how many" question: its digits, without leading zeros
-/// and never above [`coursecraft_course::MAX_COUNT`].
+/// What is kept of an entry in a "how many" question: the digits it starts with, without
+/// leading zeros and without a digit that would pass [`coursecraft_course::MAX_COUNT`].
 fn count_entry(text: &str) -> String {
-    let digits: String = text.chars().filter(char::is_ascii_digit).take(12).collect();
-    match digits.parse::<u64>() {
-        Ok(count) => count
-            .min(u64::from(coursecraft_course::MAX_COUNT))
-            .to_string(),
-        Err(_) => String::new(),
+    let mut count: Option<u32> = None;
+    for digit in text.trim_start().chars().map_while(|c| c.to_digit(10)) {
+        let next = count.unwrap_or(0).saturating_mul(10).saturating_add(digit);
+        if next > coursecraft_course::MAX_COUNT {
+            break;
+        }
+        count = Some(next);
     }
+    count.map_or_else(String::new, |count| count.to_string())
 }
 
 /// Snapshot what the learner submitted, in the course's authored order where

@@ -681,7 +681,6 @@ fn check_choice_pictures(cx: &mut Ctx<'_>, q: &crate::Question, placeable: bool)
     }
 }
 
-/// Placed prompt, answer frames and answer objects (`docs/spec/course-model.md` › Question layout).
 /// The object of an answer is of a kind that can be one.
 fn check_answer_object(
     cx: &mut Ctx<'_>,
@@ -692,14 +691,11 @@ fn check_answer_object(
     if q.takes_answer_object(&object.kind) {
         return;
     }
-    let kinds = if q.pick_on_slide {
-        "a text, button, picture, icon, shape or animation"
-    } else {
-        "a text or button"
-    };
     cx.err(format!(
-        "choice {:?} object {:?} must be {kinds} object",
-        choice.id, object.id
+        "choice {:?} object {:?} must be a {} object",
+        choice.id,
+        object.id,
+        q.answer_object_kinds()
     ));
 }
 
@@ -713,6 +709,7 @@ fn check_missing_pick(cx: &mut Ctx<'_>, q: &crate::Question, choice: &crate::Cho
     }
 }
 
+/// Placed prompt, answer frames and answer objects (`docs/spec/course-model.md` › Question layout).
 fn check_question_layout(course: &Course, cx: &mut Ctx<'_>, slide: &Slide, q: &crate::Question) {
     use crate::Rect;
     use crate::question_layout::{kind_has_placeable_choices, question_layout};
