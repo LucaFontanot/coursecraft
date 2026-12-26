@@ -920,7 +920,7 @@ fn language_may_lack_glyphs(tag: &str) -> bool {
     )
 }
 
-fn unit_location(course: &Course, id: &str) -> String {
+pub(crate) fn unit_location(course: &Course, id: &str) -> String {
     if id == "course/title" {
         return "Course title".to_string();
     }
@@ -955,6 +955,19 @@ fn unit_location(course: &Course, id: &str) -> String {
             "Master".to_string()
         } else {
             format!("Master › {title}")
+        };
+        return format!("{place} › {}", field_label(field));
+    }
+    if let Some(rest) = id.strip_prefix("component/")
+        && let Some((component_id, field)) = rest.split_once('/')
+    {
+        let title = course
+            .component(component_id)
+            .map_or("", |component| component.title.trim());
+        let place = if title.is_empty() {
+            "Component".to_string()
+        } else {
+            format!("Component › {title}")
         };
         return format!("{place} › {}", field_label(field));
     }

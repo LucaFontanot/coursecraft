@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 
 /// Lato with its character map replaced: every character in `chars` draws
 /// one of its letters. Stands in for an installed font of another script.
-fn font_covering(chars: &BTreeSet<char>) -> Vec<u8> {
+pub(super) fn font_covering(chars: &BTreeSet<char>) -> Vec<u8> {
     let lato = std::fs::read(
         std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../open-fonts/fonts/lato/regular.ttf"),
@@ -57,7 +57,7 @@ fn font_covering(chars: &BTreeSet<char>) -> Vec<u8> {
     header
 }
 
-struct OneFont(Arc<[u8]>);
+pub(super) struct OneFont(pub(super) Arc<[u8]>);
 
 impl PublishFontProvider for OneFont {
     fn lookup_font(&self, _family: &str, _style: FontStyle) -> PublishFontLookup {
@@ -83,6 +83,7 @@ impl PublishFontProvider for OneFont {
 fn label_chars(course: &Course) -> BTreeSet<char> {
     coursecraft_course::CHROME_STRINGS
         .iter()
+        .filter(|(key, _)| *key != "courseLanguage" || !course.languages.is_empty())
         .flat_map(|(key, _)| course.chrome_string(key).chars())
         .filter(|&ch| !coursecraft_media::text_metrics::bundled_fonts_can_draw(ch))
         .collect()

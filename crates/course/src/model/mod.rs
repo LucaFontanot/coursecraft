@@ -7,6 +7,7 @@ mod comments_tests;
 mod components;
 #[cfg(test)]
 mod components_tests;
+mod languages;
 #[cfg(test)]
 mod masters_layout_tests;
 mod masters_play;
@@ -27,6 +28,11 @@ pub(crate) use components::whole_group;
 pub use components::{
     ComponentAspect, ComponentCopy, ComponentError, CopyMarks, CopyTotals,
     MAX_COMPONENT_COPY_OBJECTS, MAX_COMPONENT_COPY_TRIGGERS, MAX_COMPONENT_OBJECTS, MAX_COMPONENTS,
+};
+pub use languages::{
+    CourseLanguage, LanguageFile, MAX_COURSE_ID_CHARS, MAX_COURSE_LANGUAGES, MAX_LANGUAGE_MEDIA,
+    MAX_LANGUAGE_NAME_CHARS, MAX_LANGUAGE_TEXTS, MAX_LANGUAGES_BYTES, MAX_TRANSLATION_BYTES,
+    MAX_UNIT_ID_BYTES, Translation, match_language, same_language_tag,
 };
 pub use objects::{
     Align, AnimEffect, Animation, Autofit, BULLET_MAX_BYTES, BULLET_SCALE_MAX, BULLET_SCALE_MIN,

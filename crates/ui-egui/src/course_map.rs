@@ -1841,6 +1841,7 @@ fn has_open_modal_or_preview(editor: &Editor) -> bool {
         || ui.show_validation_window
         || ui.show_error_history_window
         || ui.show_export_translation
+        || ui.languages.open
         || ui.show_outline_dialog
         || ui.show_export_video
         || ui.show_export_review

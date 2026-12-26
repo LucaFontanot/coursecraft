@@ -2,6 +2,7 @@
 
 mod follow_ups;
 mod intersections_drag;
+mod language;
 mod layers_states;
 mod navigation;
 mod questions;
@@ -1784,7 +1785,7 @@ impl<'c> Player<'c> {
                 } => {
                     let test = self.compare_words(*op, value);
                     let actual = self
-                        .value(variable)
+                        .condition_value(variable)
                         .map_or_else(|| "unset".to_string(), |v| crate::format_display_value(&v));
                     format!("not ({variable} {test}) ({variable} is {actual})")
                 }
@@ -1808,7 +1809,7 @@ impl<'c> Player<'c> {
             } => {
                 let test = self.compare_words(*op, value);
                 let actual = self
-                    .value(variable)
+                    .condition_value(variable)
                     .map_or_else(|| "unset".to_string(), |v| crate::format_display_value(&v));
                 format!("{variable} {test} ({variable} is {actual})")
             }
@@ -1837,7 +1838,7 @@ impl<'c> Player<'c> {
     fn format_value_source(&self, value: &ValueSource) -> String {
         match value {
             ValueSource::Constant(v) => crate::format_display_value(v),
-            ValueSource::Variable { variable } => self.value(variable).map_or_else(
+            ValueSource::Variable { variable } => self.condition_value(variable).map_or_else(
                 || format!("{variable} (unset)"),
                 |v| format!("{variable} ({})", crate::format_display_value(&v)),
             ),
@@ -1858,7 +1859,7 @@ impl<'c> Player<'c> {
                 op,
                 value,
             } => {
-                let Some(cur) = self.value(variable) else {
+                let Some(cur) = self.condition_value(variable) else {
                     return false;
                 };
                 if *op == CmpOp::IsEmpty {
@@ -1866,7 +1867,7 @@ impl<'c> Player<'c> {
                 }
                 let rhs = match value {
                     ValueSource::Constant(v) => Some(v.clone()),
-                    ValueSource::Variable { variable: rhs_var } => self.value(rhs_var),
+                    ValueSource::Variable { variable: rhs_var } => self.condition_value(rhs_var),
                     ValueSource::Random { .. } => None,
                 };
                 rhs.is_some_and(|r| compare(&cur, *op, &r))
@@ -2131,7 +2132,7 @@ impl<'c> Player<'c> {
     /// The points the runtime watches while `object` plays: a video's cues and
     /// the times of the slide's `media_reaches` triggers, in time order. `None`
     /// for an object with no cues of its own and no such trigger.
-    fn media_cues(&self, object: &str) -> Option<Vec<Cue>> {
+    pub(super) fn media_cues(&self, object: &str) -> Option<Vec<Cue>> {
         let slide = self.slide()?;
         let (obj, _) = slide.object(object)?;
         let own: &[Cue] = match &obj.kind {
@@ -3031,9 +3032,10 @@ impl<'c> Player<'c> {
                         .media_playback
                         .insert(id.clone(), MediaPlaybackState::Playing);
                     out.push(Effect::Media {
-                        object: id,
+                        object: id.clone(),
                         op: MediaOp::Play,
                     });
+                    self.release_pending_seek(&id, out);
                 }
             }
         }

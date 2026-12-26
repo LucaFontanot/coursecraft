@@ -28,6 +28,9 @@ pub use pack::{
     write_theme_pack,
 };
 pub use pack_svg::{check_pack_svg_entry, is_safe_pack_svg_entry};
+pub mod languages;
+#[cfg(test)]
+mod languages_tests;
 pub mod review_csv;
 pub mod translation;
 pub mod translation_csv;

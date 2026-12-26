@@ -35,12 +35,16 @@
 //!     slides-viewed option reported, bit 1 the variable option, bit 2 the `all` rule,
 //!     bit 3 a quiz result waits). With bit 3: `raw`, `max` and `percent` (varints) and
 //!     the status byte (0 passed, 1 failed, 2 completed). Data without this section
-//!     has its reports worked out from the rest of the progress on resume.
-//! 14. `visited_objects`, only when there are any: varint count of slides (never 0), then
-//!     for each: slide index (varint), [`layout_key`] (u16 LE), varint count, then the
-//!     object indices (varints, numbered as in part 8). The sections 11 to 13 are then
-//!     always there. Bit 4 of the flags of part 13 is set when that part is there only
-//!     for this one, because the course has handled no input.
+//!     has its reports worked out from the rest of the progress on resume. Bit 4 of the
+//!     flags is set when this part is there only for one after it, because the course has
+//!     handled no input.
+//! 14. `visited_objects`, only when there are any or section 15 follows: varint count of
+//!     slides (0 only when section 15 follows), then for each: slide index (varint),
+//!     [`layout_key`] (u16 LE), varint count, then the object indices (varints, numbered
+//!     as in part 8). The sections 11 to 13 are then always there.
+//! 15. `language`, only when the learner picked another than the main language: varint
+//!     length and the language tag. The sections 11 to 14 are then always there. A tag the
+//!     course does not offer is dropped.
 //!
 //! # Reading
 //!
@@ -418,9 +422,10 @@ pub(super) fn encode(course: &Course, st: &PlayerState) -> String {
         .collect();
     // A session that has not started has nothing to say about its reports.
     let settled = st.tracking_reports.settled;
+    let language = saved_language(course, st);
     let visited = visited_objects(&slides, st);
-    // Section 14 can only be told from section 13 when that is there too.
-    let reports = settled || !visited.is_empty();
+    // The sections 14 and 15 can only be told from section 13 when that is there too.
+    let reports = settled || !visited.is_empty() || language.is_some();
     let more = reports || !videos.is_empty();
     if more || !st.quiz_clocks.is_empty() {
         encode_varint(st.quiz_clocks.len() as u64, &mut buf);
@@ -444,9 +449,40 @@ pub(super) fn encode(course: &Course, st: &PlayerState) -> String {
     if reports {
         push_reports(&mut buf, st);
     }
-    push_visited_objects(&visited, &mut buf);
+    push_visited_objects(&visited, language.is_some(), &mut buf);
+    push_language(language, &mut buf);
 
     format!("{SUSPEND_PREFIX}{}", encode_base64url(&buf))
+}
+
+/// The language to save: one the course offers besides its main one.
+fn saved_language<'a>(course: &'a Course, st: &PlayerState) -> Option<&'a str> {
+    let tag = st.language.as_deref()?;
+    course
+        .course_language(tag)
+        .map(|language| language.tag.as_str())
+        .filter(|tag| tag.len() <= coursecraft_course::MAX_LANGUAGE_TAG_BYTES)
+}
+
+/// The last section, left out for the main language.
+fn push_language(language: Option<&str>, buf: &mut Vec<u8>) {
+    if let Some(tag) = language {
+        encode_varint(tag.len() as u64, buf);
+        buf.extend_from_slice(tag.as_bytes());
+    }
+}
+
+/// Reads what [`push_language`] wrote. Called only when bytes remain.
+fn read_language(c: &mut Cursor<'_>) -> Result<String, SuspendError> {
+    let len = c.read_bounded_count()?;
+    if len == 0 || len > coursecraft_course::MAX_LANGUAGE_TAG_BYTES {
+        return Err(SuspendError::CorruptData);
+    }
+    std::str::from_utf8(c.read_exact(len)?)
+        .ok()
+        .filter(|tag| coursecraft_course::is_language_tag_valid(tag))
+        .map(str::to_owned)
+        .ok_or(SuspendError::CorruptData)
 }
 
 /// One slide's visited objects: slide index, layout key, object indices.
@@ -471,9 +507,9 @@ fn visited_objects(slides: &[&Slide], st: &PlayerState) -> Vec<SavedVisited> {
     saved
 }
 
-/// The last section, left out when nothing was visited.
-fn push_visited_objects(saved: &[SavedVisited], buf: &mut Vec<u8>) {
-    if saved.is_empty() {
+/// Left out when nothing was visited and `more` says that no section follows.
+fn push_visited_objects(saved: &[SavedVisited], more: bool, buf: &mut Vec<u8>) {
+    if saved.is_empty() && !more {
         return;
     }
     encode_varint(saved.len() as u64, buf);
@@ -488,10 +524,11 @@ fn push_visited_objects(saved: &[SavedVisited], buf: &mut Vec<u8>) {
 }
 
 /// Reads what [`push_visited_objects`] wrote, for a play order of `n` slides. Called only
-/// when bytes remain: the section is never written empty, so a count of 0 is not valid.
+/// when bytes remain: the section is empty only before another one, so a count of 0 at the end
+/// is not valid.
 fn read_visited_objects(c: &mut Cursor<'_>, n: usize) -> Result<Vec<SavedVisited>, SuspendError> {
     let count = c.read_bounded_count()?;
-    if count == 0 {
+    if count == 0 && c.is_empty() {
         return Err(SuspendError::TrailingBytes);
     }
     let mut out = Vec::with_capacity(count);
@@ -603,6 +640,7 @@ struct Saved {
     videos: Vec<(usize, Vec<u16>)>,
     /// Whether the slides-viewed option reported, and the other reports.
     reports: Option<(bool, TrackingReports)>,
+    language: Option<String>,
     visited_objects: Vec<SavedVisited>,
 }
 
@@ -784,6 +822,11 @@ fn read_saved(raw: &[u8]) -> Result<Saved, SuspendError> {
     } else {
         read_visited_objects(&mut c, n)?
     };
+    let language = if c.is_empty() {
+        None
+    } else {
+        Some(read_language(&mut c)?)
+    };
     if !c.is_empty() {
         return Err(SuspendError::TrailingBytes);
     }
@@ -800,6 +843,7 @@ fn read_saved(raw: &[u8]) -> Result<Saved, SuspendError> {
         quiz_clocks,
         videos,
         reports,
+        language,
         visited_objects,
     })
 }
@@ -959,6 +1003,11 @@ pub(super) fn decode(
         }
     }
 
+    st.language = saved
+        .language
+        .as_deref()
+        .and_then(|tag| course.course_language(tag))
+        .map(|language| language.tag.clone());
     apply_visited_objects(&slides, mapped, &saved.visited_objects, strict, &mut st)?;
 
     super::normalize_button_sets(&slides, &mut st);

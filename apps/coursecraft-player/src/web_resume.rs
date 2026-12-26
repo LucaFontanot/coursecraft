@@ -166,7 +166,9 @@ impl<S: SuspendStorage> WebResume<S> {
         if effects.iter().any(|effect| {
             matches!(
                 effect,
-                Effect::SlideEntered { .. } | Effect::QuizTime { .. }
+                Effect::SlideEntered { .. }
+                    | Effect::QuizTime { .. }
+                    | Effect::LanguageChanged { .. }
             )
         }) {
             self.save(course, state);

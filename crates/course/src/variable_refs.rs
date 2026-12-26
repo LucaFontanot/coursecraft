@@ -204,7 +204,28 @@ pub fn rename_variable(course: &mut Course, old: &str, new: &str) -> usize {
             }
         });
     }
+    rename_in_translations(course, old, new);
     changed
+}
+
+/// The further languages hold copies of the texts, in marker form. Without
+/// this a rename would put every translation that shows the variable out of
+/// date.
+fn rename_in_translations(course: &mut Course, old: &str, new: &str) {
+    let marked = |name: &str| {
+        name.replace('&', "&amp;")
+            .replace('<', "&lt;")
+            .replace('>', "&gt;")
+    };
+    let (old, new) = (marked(old), marked(new));
+    for translation in course
+        .languages
+        .iter_mut()
+        .flat_map(|language| language.texts.values_mut())
+    {
+        rename_in_text(&mut translation.source, &old, &new);
+        rename_in_text(&mut translation.text, &old, &new);
+    }
 }
 
 /// Replace each `%old%` reference in `text` with `%new%`, keeping its number format;

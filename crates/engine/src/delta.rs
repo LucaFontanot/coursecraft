@@ -13,10 +13,11 @@ use std::mem::size_of;
 
 use coursecraft_course::{
     BackgroundAudio, BackgroundLayer, BankDraw, Color, Comment, ComponentCopy, Course,
-    EditorSettings, Event, FillStyle, FontFace, GlossaryEntry, Group, Layer, MotionPath,
-    NamedTextStyle, Object, ObjectKind, PlayerSettings, Question, QuestionBank, QuestionDefaults,
-    QuizSet, QuizSettings, Resource, RevisitMode, Scene, Size, Slide, SlideCue, SlideCursor,
-    SlidePlayerOverrides, StateDef, Theme, TrackingSettings, Transition, Trigger, VariableDef,
+    CourseLanguage, EditorSettings, Event, FillStyle, FontFace, GlossaryEntry, Group, Layer,
+    MotionPath, NamedTextStyle, Object, ObjectKind, PlayerSettings, Question, QuestionBank,
+    QuestionDefaults, QuizSet, QuizSettings, Resource, RevisitMode, Scene, Size, Slide, SlideCue,
+    SlideCursor, SlidePlayerOverrides, StateDef, Theme, TrackingSettings, Transition, Trigger,
+    VariableDef,
 };
 
 use crate::{EngineError, Result};
@@ -1117,6 +1118,7 @@ pub(crate) struct CourseHeaderSnapshot {
     pub(crate) editor: EditorSettings,
     pub(crate) build_id: Option<String>,
     pub(crate) comments: Vec<Comment>,
+    pub(crate) languages: Vec<CourseLanguage>,
 }
 
 impl CourseHeaderSnapshot {
@@ -1152,6 +1154,7 @@ impl CourseHeaderSnapshot {
             editor,
             build_id,
             comments,
+            languages,
         } = course;
         Self {
             schema_version: *schema_version,
@@ -1176,6 +1179,7 @@ impl CourseHeaderSnapshot {
             editor: editor.clone(),
             build_id: build_id.clone(),
             comments: comments.clone(),
+            languages: languages.clone(),
         }
     }
 
@@ -1204,6 +1208,7 @@ impl CourseHeaderSnapshot {
             editor: s_editor,
             build_id: s_build_id,
             comments: s_comments,
+            languages: s_languages,
         } = self;
         let Course {
             schema_version,
@@ -1234,6 +1239,7 @@ impl CourseHeaderSnapshot {
             editor,
             build_id,
             comments,
+            languages,
         } = course;
         *schema_version = s_schema_version;
         *id = s_id;
@@ -1257,6 +1263,7 @@ impl CourseHeaderSnapshot {
         *editor = s_editor;
         *build_id = s_build_id;
         *comments = s_comments;
+        *languages = s_languages;
     }
 }
 
@@ -1285,6 +1292,7 @@ pub(crate) struct CourseHeaderPatch {
     pub(crate) editor: Option<EditorSettings>,
     pub(crate) build_id: Option<Option<String>>,
     pub(crate) comments: Option<Vec<Comment>>,
+    pub(crate) languages: Option<Vec<CourseLanguage>>,
 }
 
 impl CourseHeaderPatch {
@@ -1315,6 +1323,7 @@ impl CourseHeaderPatch {
             editor: b_editor,
             build_id: b_build_id,
             comments: b_comments,
+            languages: b_languages,
         } = before;
         let Course {
             schema_version: a_schema_version,
@@ -1345,6 +1354,7 @@ impl CourseHeaderPatch {
             editor: a_editor,
             build_id: a_build_id,
             comments: a_comments,
+            languages: a_languages,
         } = after;
 
         let mut changed = false;
@@ -1371,6 +1381,7 @@ impl CourseHeaderPatch {
             editor: diff_field(b_editor, a_editor, &mut changed),
             build_id: diff_field(b_build_id, a_build_id, &mut changed),
             comments: diff_field(b_comments, a_comments, &mut changed),
+            languages: diff_field(b_languages, a_languages, &mut changed),
         };
         changed.then_some(patch)
     }
@@ -1400,6 +1411,7 @@ impl CourseHeaderPatch {
             editor: p_editor,
             build_id: p_build_id,
             comments: p_comments,
+            languages: p_languages,
         } = self;
         let Course {
             schema_version,
@@ -1430,6 +1442,7 @@ impl CourseHeaderPatch {
             editor,
             build_id,
             comments,
+            languages,
         } = course;
         swap_if_some(p_schema_version, schema_version);
         swap_if_some(p_id, id);
@@ -1453,6 +1466,7 @@ impl CourseHeaderPatch {
         swap_if_some(p_editor, editor);
         swap_if_some(p_build_id, build_id);
         swap_if_some(p_comments, comments);
+        swap_if_some(p_languages, languages);
     }
 
     /// Rough heap + stack footprint in bytes for memory-budget diagnostics.
@@ -1553,6 +1567,11 @@ impl CourseHeaderPatch {
                     total = total.saturating_add(field.capacity());
                 }
             }
+        }
+        for language in self.languages.iter().flatten() {
+            total = total
+                .saturating_add(size_of::<CourseLanguage>())
+                .saturating_add(language.content_bytes());
         }
         total
     }
@@ -2297,6 +2316,7 @@ impl CourseDelta {
             editor: b_editor,
             build_id: b_build_id,
             comments: b_comments,
+            languages: b_languages,
         } = before;
 
         let header_snap = CourseHeaderSnapshot {
@@ -2322,6 +2342,7 @@ impl CourseDelta {
             editor: b_editor,
             build_id: b_build_id,
             comments: b_comments,
+            languages: b_languages,
         };
         let header_patch = CourseHeaderPatch::diff(header_snap, after);
 
@@ -4746,6 +4767,7 @@ mod tests {
             glossary: None,
             editor: None,
             comments: None,
+            languages: None,
         }));
         let valid_slide_delta = SlideDelta::Fields(Box::new(SlideFieldPatch {
             hide_from_menu: None,
@@ -4920,6 +4942,7 @@ mod tests {
                     glossary: None,
                     editor: None,
                     comments: None,
+                    languages: None,
                 }),
                 slides: vec![
                     (

@@ -7,7 +7,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::Editor;
-use crate::clipboard_media::{self, ClipMedia};
+use crate::clipboard_media::{self, ClipMedia, SlideLanguages};
 use crate::tl;
 use coursecraft_course::{
     Action, ComponentCopy, Condition, Event, Group, Guide, Object, Slide, Trigger,
@@ -146,6 +146,9 @@ pub struct Clipboard {
     pub components: Vec<Slide>,
     /// The guides of single copied slides, by slide id. Empty for older payloads.
     pub guides: BTreeMap<String, Vec<Guide>>,
+    /// The translations and files of copied slides, by slide id. Empty for
+    /// older payloads and for a course in one language.
+    pub languages: SlideLanguages,
     /// The theme of the course the objects came from. `None` for payloads written
     /// by older builds.
     pub theme: Option<SourceTheme>,
@@ -173,6 +176,7 @@ impl Clipboard {
             component_copies: Vec::new(),
             components: Vec::new(),
             guides: BTreeMap::new(),
+            languages: SlideLanguages::new(),
             theme: None,
             media: Vec::new(),
         }
@@ -251,6 +255,11 @@ impl Clipboard {
         {
             map.insert("guides".to_owned(), value);
         }
+        if !self.languages.is_empty()
+            && let Ok(value) = serde_json::to_value(&self.languages)
+        {
+            map.insert("languages".to_owned(), value);
+        }
         serde_json::to_string(&serde_json::Value::Object(map)).unwrap_or_default()
     }
 
@@ -315,6 +324,11 @@ impl Clipboard {
             .get("guides")
             .and_then(|value| serde_json::from_value(value.clone()).ok())
             .unwrap_or_default();
+        // Nor do unreadable translations.
+        let languages: SlideLanguages = map
+            .get("languages")
+            .and_then(|value| serde_json::from_value(value.clone()).ok())
+            .unwrap_or_default();
         // An unreadable theme only means "no theme": the objects still paste.
         let theme: Option<SourceTheme> = map
             .get("theme")
@@ -341,6 +355,7 @@ impl Clipboard {
             component_copies,
             components,
             guides,
+            languages,
             theme,
             media,
         })
@@ -544,6 +559,7 @@ pub fn copy_objects(editor: &Editor) -> Option<(Clipboard, usize)> {
             component_copies,
             components,
             guides: BTreeMap::new(),
+            languages: SlideLanguages::new(),
             theme: Some(SourceTheme::of(&editor.session.course)),
             media,
         },
@@ -570,7 +586,16 @@ pub fn copy_slide(editor: &Editor) -> Option<Clipboard> {
     let mut all = slides.clone();
     all.extend(layouts.iter().cloned());
     all.extend(components.iter().cloned());
-    let media = clipboard_media::for_slides(editor, &all);
+    let languages: SlideLanguages = slides
+        .iter()
+        .map(|slide| {
+            let held =
+                coursecraft_format::languages::languages_of_slide(&editor.session.course, slide);
+            (slide.id.clone(), held)
+        })
+        .filter(|(_, held)| !held.is_empty())
+        .collect();
+    let media = clipboard_media::for_slides(editor, &all, &languages);
     let own_guides = &editor.session.course.editor.slide_guides;
     let guides = slides
         .iter()
@@ -588,6 +613,7 @@ pub fn copy_slide(editor: &Editor) -> Option<Clipboard> {
         component_copies: Vec::new(),
         components,
         guides,
+        languages,
         theme: None,
         media,
     })
@@ -646,6 +672,9 @@ fn slide_paste_params(
     }
     if let Some(guides) = clipboard.guides.get(&slide.id) {
         params["guides"] = serde_json::to_value(guides).ok()?;
+    }
+    if let Some(languages) = clipboard.languages.get(&slide.id) {
+        params["languages"] = serde_json::to_value(languages).ok()?;
     }
     let Some(master) = slide.master.as_deref() else {
         return Some(params);
@@ -1376,8 +1405,20 @@ fn paste_slide(editor: &mut Editor, clipboard: &Clipboard) {
     let mut all = clipboard.slides.clone();
     all.extend(clipboard.layouts.iter().cloned());
     all.extend(clipboard.components.iter().cloned());
-    let imported = clipboard_media::bring_in_for_slides(editor, &clipboard.media, &all);
     let mut clipboard = clipboard.clone();
+    // Only the languages both courses have come along.
+    for languages in clipboard.languages.values_mut() {
+        languages.retain(|language| {
+            editor
+                .session
+                .course
+                .course_language(&language.tag)
+                .is_some()
+        });
+    }
+    let imported =
+        clipboard_media::bring_in_for_slides(editor, &clipboard.media, &all, &clipboard.languages);
+    clipboard_media::rename_in_languages(&mut clipboard.languages, &imported.renames);
     clipboard_media::rename_in_slides(&mut clipboard.slides, &imported.renames);
     clipboard_media::rename_in_slides(&mut clipboard.layouts, &imported.renames);
     clipboard_media::rename_in_slides(&mut clipboard.components, &imported.renames);

@@ -331,6 +331,7 @@ pub(super) fn preview_for_fit(
         resources: Vec::new(),
         text_styles: course.text_styles.clone(),
         comments,
+        languages: Vec::new(),
     };
     (shell, id, copied_masters)
 }
@@ -820,6 +821,7 @@ pub fn builtin_design_probe(
         editor: course.editor.clone(),
         build_id: None,
         comments: Vec::new(),
+        languages: Vec::new(),
     };
     let ids = DESIGNS
         .iter()

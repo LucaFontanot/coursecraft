@@ -46,6 +46,7 @@ captionBackground	字幕背景
 captionBackgroundAuthor	课程默认
 captionBackgroundSolid	纯色
 captionBackgroundNone	无
+courseLanguage	语言
 courseOutline	课程大纲
 previousSlide	上一张幻灯片
 nextSlide	下一张幻灯片

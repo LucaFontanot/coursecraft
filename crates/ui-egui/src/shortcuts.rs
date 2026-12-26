@@ -688,6 +688,7 @@ impl Editor {
             || ui.show_export_video
             || ui.show_export_review
             || ui.show_export_translation
+            || ui.languages.open
             || ui.show_web_window
             || ui.components.open
             || ui.components.delete.is_some()

@@ -1,0 +1,129 @@
+//! The Languages window and the canvas in another language of the course.
+
+use crate::languages::LanguagesList;
+use crate::test_harness::TestHarness;
+use coursecraft_course::Course;
+use serde_json::json;
+
+const HELLO_COURSE: &str = include_str!("../../../examples/hello-course/course.json");
+
+/// The hello course with one more text object, in English and Italian, and the
+/// object's id.
+fn harness() -> (TestHarness, String) {
+    let course = Course::from_json(HELLO_COURSE).expect("hello course parses");
+    let mut h = TestHarness::new_with_size(course, (1600.0, 900.0));
+    let slide = h.editor.selection.slide.clone();
+    let added = h
+        .editor
+        .run(
+            "object.add",
+            json!({
+                "slide": slide,
+                "kind": { "type": "text", "text": "Good morning" },
+                "frame": { "x": 300, "y": 300, "w": 400, "h": 80 }
+            }),
+        )
+        .expect("adds a text");
+    let words = added["id"].as_str().expect("id").to_owned();
+    h.editor
+        .run("language.add", json!({ "language": "it" }))
+        .expect("adds");
+    h.idle_frame();
+    (h, words)
+}
+
+fn text_id(h: &TestHarness, words: &str) -> String {
+    format!("slide/{}/object/{words}/text", h.editor.selection.slide)
+}
+
+fn stored(h: &TestHarness, words: &str) -> Option<String> {
+    h.editor.session.course.languages[0]
+        .texts
+        .get(&text_id(h, words))
+        .map(|text| text.text.clone())
+}
+
+#[test]
+fn the_window_adds_a_language_and_lists_its_texts() {
+    let course = Course::from_json(HELLO_COURSE).expect("hello course parses");
+    let mut h = TestHarness::new_with_size(course, (1600.0, 900.0));
+    h.editor.open_languages();
+    h.idle_frame();
+    h.idle_frame();
+    let field = h.find_text("fr-CA").expect("the tag field");
+    h.set_field(field, "it");
+    let add = h.find_text("Add").expect("Add");
+    h.click_at(add);
+    h.idle_frame();
+    assert_eq!(h.editor.session.course.languages[0].tag, "it");
+    assert_eq!(h.editor.ui.languages.chosen.as_deref(), Some("it"));
+    assert_eq!(h.editor.ui.languages.list, LanguagesList::ToTranslate);
+    assert!(h.find_text("Not translated").is_some());
+}
+
+#[test]
+fn the_canvas_shows_the_language_and_the_course_stays_as_it_is() {
+    let (mut h, words) = harness();
+    let id = text_id(&h, &words);
+    h.editor
+        .run(
+            "language.set_text",
+            json!({ "language": "it", "id": id, "text": "Buongiorno" }),
+        )
+        .expect("stores");
+    h.idle_frame();
+    assert!(h.find_text("Good morning").is_some());
+    h.editor.show_canvas_language(Some("it"));
+    h.idle_frame();
+    assert!(h.find_text("Buongiorno").is_some());
+    let preview = h.editor.shown_course();
+    assert_eq!(preview.language.as_deref(), Some("it"));
+    h.editor.show_canvas_language(None);
+    h.idle_frame();
+    assert!(h.find_text("Good morning").is_some());
+    assert!(h.editor.shown_course().languages.len() == 1);
+}
+
+#[test]
+fn a_text_edited_on_the_canvas_is_translated_with_one_undo_step() {
+    let (mut h, words) = harness();
+    h.editor.show_canvas_language(Some("it"));
+    h.idle_frame();
+    crate::canvas::start_inline_edit(&mut h.editor, &words);
+    assert!(
+        h.editor.ui.inline_edit.is_none(),
+        "the main text is not open"
+    );
+    assert!(h.editor.ui.languages.translating.is_some());
+    h.idle_frame();
+    h.idle_frame();
+    let field = h.find_text("Translation").expect("the empty field");
+    h.click_at(field);
+    h.type_text("Buongiorno");
+    h.click_at(egui::pos2(field.x, 880.0));
+    h.idle_frame();
+    assert_eq!(stored(&h, &words).as_deref(), Some("Buongiorno"));
+    let slide = h.editor.selection.slide.clone();
+    let main = |h: &TestHarness| {
+        let course = &h.editor.session.course;
+        let (object, _) = course.slide(&slide).unwrap().object(&words).unwrap();
+        serde_json::to_value(&object.kind).unwrap()["text"].clone()
+    };
+    assert_eq!(main(&h), "Good morning");
+    h.editor.run("edit.undo", json!({})).expect("undo");
+    assert_eq!(stored(&h, &words), None);
+}
+
+#[test]
+fn removing_the_language_brings_the_main_one_back_to_the_canvas() {
+    let (mut h, words) = harness();
+    h.editor.show_canvas_language(Some("it"));
+    h.idle_frame();
+    h.editor
+        .run("language.remove", json!({ "language": "it" }))
+        .expect("removes");
+    h.idle_frame();
+    assert!(h.find_text("Good morning").is_some());
+    crate::canvas::start_inline_edit(&mut h.editor, &words);
+    assert!(h.editor.ui.inline_edit.is_some());
+}

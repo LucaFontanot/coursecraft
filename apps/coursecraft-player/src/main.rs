@@ -72,6 +72,7 @@ mod errors;
 mod js_bridge;
 #[cfg(not(target_arch = "wasm32"))]
 mod js_native;
+mod languages;
 #[cfg(any(target_arch = "wasm32", test))]
 mod lifecycle;
 #[cfg(target_arch = "wasm32")]

@@ -1678,8 +1678,8 @@ impl EditorApp {
             EditorRequest::ClearDictionaryFolder => {
                 self.set_dictionary_folder(String::new());
             }
-            EditorRequest::ImportTranslation => {
-                self.import_translation();
+            EditorRequest::ImportTranslation { language } => {
+                self.import_translation(language.as_deref());
             }
             EditorRequest::ImportQuestionsCsv => {
                 self.import_questions_csv();
@@ -2414,7 +2414,7 @@ impl EditorApp {
         }
     }
 
-    fn import_translation(&mut self) {
+    fn import_translation(&mut self, language: Option<&str>) {
         let Some(path) = files::pick_xliff_file() else {
             return;
         };
@@ -2439,10 +2439,10 @@ impl EditorApp {
                 return;
             }
         };
-        if let Some(report) = self
-            .editor
-            .run("course.import_xliff", serde_json::json!({ "xliff": xliff }))
-        {
+        if let Some(report) = self.editor.run(
+            "course.import_xliff",
+            serde_json::json!({ "xliff": xliff, "language": language }),
+        ) {
             self.editor.set_translation_report(
                 coursecraft_ui_egui::translation::import_report_text(&report),
             );
@@ -2627,14 +2627,14 @@ impl EditorApp {
         if self.publish_worker.is_some() {
             return;
         }
-        let course = match self.editor.session.course.scoped_for_publish(&scope) {
+        let course = match self.editor.course_to_publish(&scope) {
             Ok(course) => course,
             Err(err) => {
                 self.editor.set_publish_failure(err);
                 return;
             }
         };
-        let title = course.title.clone();
+        let title = self.editor.publish_file_title(&course);
         let extension = publish::package_standard(standard).extension();
         let Some(path) = files::pick_publish_save_file(&title, standard.file_stem(), extension)
         else {
@@ -3031,7 +3031,7 @@ impl EditorApp {
         if self.export_rx.is_some() || self.pending_caption_replace.is_some() {
             return;
         }
-        let course = match self.editor.session.course.scoped_for_publish(&scope) {
+        let course = match self.editor.course_to_export(&scope) {
             Ok(course) => course,
             Err(err) => {
                 self.editor.ui.export_status = Some(err);
@@ -3151,7 +3151,7 @@ impl EditorApp {
         if self.export_review_rx.is_some() {
             return;
         }
-        let course = match self.editor.session.course.scoped_for_publish(&scope) {
+        let course = match self.editor.course_to_export(&scope) {
             Ok(course) => course,
             Err(err) => {
                 self.editor.ui.export_status = Some(err);

@@ -47,7 +47,9 @@ fn inline_edit_target_locked(editor: &Editor, slide_id: &str, object_id: &str) -
 /// Enter in-place editing for a text object, button or shape on the current slide.
 pub(crate) fn start_inline_edit(editor: &mut Editor, object_id: &str) {
     let slide_id = editor.selection.slide.clone();
-    if inline_edit_target_locked(editor, &slide_id, object_id) {
+    if inline_edit_target_locked(editor, &slide_id, object_id)
+        || crate::languages::translate_in_place(editor, object_id, None)
+    {
         return;
     }
     if let Some(session) = editor.editing_custom_state().cloned()
@@ -172,6 +174,11 @@ pub(super) fn start_extra_inline_edit(
     state_name: &str,
     extra_id: &str,
 ) {
+    if !inline_edit_target_locked(editor, slide_id, object_id)
+        && crate::languages::translate_in_place(editor, object_id, None)
+    {
+        return;
+    }
     let Some(slide) = editor.session.course.slide(slide_id) else {
         return;
     };
@@ -262,6 +269,11 @@ pub(super) fn start_table_cell_edit(
     column: usize,
 ) {
     let slide_id = editor.selection.slide.clone();
+    if !inline_edit_target_locked(editor, &slide_id, object_id)
+        && crate::languages::translate_in_place(editor, object_id, Some((row, column)))
+    {
+        return;
+    }
     let Some(slide) = editor.session.course.slide(&slide_id) else {
         return;
     };

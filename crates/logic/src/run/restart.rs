@@ -58,6 +58,7 @@ impl Player<'_> {
             speed_quarters: old.speed_quarters,
             speed_carry: old.speed_carry,
             host: old.host,
+            language: old.language,
             time_spent: old.time_spent,
             slides_tracking_reported: old.slides_tracking_reported,
             tracking_reports: old.tracking_reports.after_restart(),
