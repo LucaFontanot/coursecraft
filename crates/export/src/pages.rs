@@ -298,8 +298,32 @@ fn object_texts(object: &Object) -> Vec<String> {
             .flat_map(|row| row.cells.iter())
             .flat_map(|cell| non_empty(&runs_or_plain(&cell.text, &cell.runs)))
             .collect(),
+        ObjectKind::Chart { chart } => chart_lines(chart),
         _ => Vec::new(),
     }
+}
+
+/// A chart's title, then one line per category: `North: 12 (2025), 15 (2026)`.
+fn chart_lines(chart: &coursecraft_course::Chart) -> Vec<String> {
+    let mut lines = non_empty(&chart.title);
+    for (category, name) in chart.categories.iter().enumerate() {
+        let values: Vec<String> = chart
+            .series
+            .iter()
+            .enumerate()
+            .filter_map(|(index, series)| {
+                let value =
+                    coursecraft_course::format_chart_number(chart.value(index, category)?, false);
+                Some(if series.name.trim().is_empty() {
+                    value
+                } else {
+                    format!("{value} ({})", series.name.trim())
+                })
+            })
+            .collect();
+        lines.extend(non_empty(&format!("{name}: {}", values.join(", "))));
+    }
+    lines
 }
 
 fn non_empty(text: &str) -> Vec<String> {

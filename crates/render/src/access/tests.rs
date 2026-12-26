@@ -1339,6 +1339,55 @@ fn table_content_is_a_table_with_rows_and_header_cells() {
 }
 
 #[test]
+fn a_chart_is_a_table_of_its_data() {
+    let chart = |kind: &str| {
+        json!({
+            "id": "c1",
+            "name": "Chart 1",
+            "description": "Sales grew",
+            "kind": {
+                "type": "chart",
+                "chart": kind,
+                "title": "Sales",
+                "categories": ["North", "South"],
+                "series": [
+                    { "name": "Then", "values": [1.5, null] },
+                    { "name": "Now", "values": [2, -3] }
+                ]
+            },
+            "frame": { "x": 0.0, "y": 0.0, "w": 400.0, "h": 200.0 }
+        })
+    };
+    let labels = |kind: &str, role: AccessRole| -> Vec<String> {
+        let mut course =
+            course(json!([{ "id": "s1", "title": "Slide", "objects": [chart(kind)] }]));
+        course.language = Some("it".to_owned());
+        let player = player(&course);
+        tree_for(&player, false, false)
+            .nodes
+            .iter()
+            .filter(|node| node.role == role)
+            .map(|node| node.label.clone())
+            .collect()
+    };
+    assert_eq!(labels("column", AccessRole::Table), ["Sales, Sales grew"]);
+    assert_eq!(labels("column", AccessRole::Row).len(), 3);
+    assert_eq!(
+        labels("column", AccessRole::ColumnHeader),
+        ["", "Then", "Now"]
+    );
+    assert_eq!(
+        labels("column", AccessRole::Cell),
+        ["North", "1,5", "2", "South", "", "-3"]
+    );
+    assert_eq!(
+        labels("pie", AccessRole::ColumnHeader),
+        ["", "Then"],
+        "a pie shows its first series"
+    );
+}
+
+#[test]
 fn a_plain_header_row_is_not_bold_or_washed_but_is_still_a_header() {
     let mut table = table_object("scores");
     table["kind"]["plain_header"] = json!(true);

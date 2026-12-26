@@ -5,6 +5,8 @@
 //! headings, text, images and controls. It makes no play-time decisions and is
 //! pure so the reading order and announcements can be tested without a browser.
 
+mod chart;
+
 use std::collections::BTreeSet;
 
 use coursecraft_course::{
@@ -1242,6 +1244,8 @@ fn push_layer_object_nodes(
             let key = format!("layer:{}:{}:{}", slide.id, layer_id, object.id);
             if matches!(object.kind, ObjectKind::Table { .. }) {
                 push_table_nodes(player, slide, items, object, &key, nodes);
+            } else if let ObjectKind::Chart { chart } = &object.kind {
+                chart::push_chart_nodes(player, items, object, chart, &key, nodes);
             } else if let Some(node) = content_node(player, slide, items, object, key.clone()) {
                 nodes.push(node);
             }
@@ -1388,6 +1392,8 @@ fn push_base_nodes(
             let key = format!("object:{}:{}", slide.id, object.id);
             if matches!(object.kind, ObjectKind::Table { .. }) {
                 push_table_nodes(player, slide, items, object, &key, nodes);
+            } else if let ObjectKind::Chart { chart } = &object.kind {
+                chart::push_chart_nodes(player, items, object, chart, &key, nodes);
             } else if let Some(node) = content_node(player, slide, items, object, key.clone()) {
                 nodes.push(node);
             }
@@ -2045,6 +2051,9 @@ fn content_node(
                 .or_else(|| (!object.name.trim().is_empty()).then(|| object.name.clone()))
                 .unwrap_or_else(|| player.course().chrome_string("table").to_owned());
             (AccessRole::Table, label)
+        }
+        ObjectKind::Chart { chart } => {
+            (AccessRole::Table, chart::chart_label(player, object, chart))
         }
         ObjectKind::TextEntry { .. } => {
             let label =
@@ -3743,6 +3752,10 @@ fn item_text(item: &DrawItem) -> Option<String> {
             }
             (!lines.is_empty()).then(|| lines.join("\n"))
         }
+        Visual::Chart(chart) => {
+            let text = chart.chart.plain_text();
+            (!text.is_empty()).then_some(text)
+        }
         Visual::WordBankText { text, .. } => Some(text.clone()),
         Visual::WordBankWord { word, .. } => Some(word.clone()),
         Visual::WordBankBlank { word, .. } => word.clone(),
@@ -4216,6 +4229,12 @@ fn member_text_or_alt(player: &Player<'_>, member: &Object, state_name: &str) ->
             }
             (!cells.is_empty()).then(|| cells.join(" "))
         }
+        ObjectKind::Chart { chart } => member
+            .description
+            .as_deref()
+            .filter(|s| !s.trim().is_empty())
+            .map(str::to_owned)
+            .or_else(|| (!chart.title.trim().is_empty()).then(|| chart.title.clone())),
         ObjectKind::Checkbox { label, .. } => (!label.trim().is_empty()).then(|| label.clone()),
         ObjectKind::Marker { title, .. } => (!title.trim().is_empty()).then(|| title.clone()),
         ObjectKind::TextEntry { placeholder, .. } => {
@@ -4293,6 +4312,10 @@ fn object_label(player: &Player<'_>, slide: &Slide, id: &str) -> Option<String> 
             }
             (!lines.is_empty()).then(|| lines.join("\n"))
         }
+        ObjectKind::Chart { chart } => {
+            let text = chart.plain_text();
+            (!text.is_empty()).then_some(text)
+        }
         ObjectKind::TextEntry { placeholder, .. } => {
             (!placeholder.is_empty()).then(|| player.display_text(placeholder))
         }
@@ -4328,7 +4351,7 @@ fn object_role_word<'a>(course: &'a Course, kind: &ObjectKind) -> &'a str {
         ObjectKind::Image { .. } => "image",
         ObjectKind::Shape { .. } | ObjectKind::Path { .. } | ObjectKind::Icon { .. } => "shape",
         ObjectKind::Button { .. } | ObjectKind::Hotspot { .. } => "button",
-        ObjectKind::Table { .. } => "table",
+        ObjectKind::Table { .. } | ObjectKind::Chart { .. } => "table",
         ObjectKind::TextEntry { .. } => "textField",
         ObjectKind::Slider { .. } | ObjectKind::Dial { .. } => "slider",
         ObjectKind::Checkbox { .. } => "checkbox",
