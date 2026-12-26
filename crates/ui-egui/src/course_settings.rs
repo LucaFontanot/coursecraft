@@ -1478,6 +1478,16 @@ impl crate::Editor {
                 &[("items", &crate::i18n::join_list_str(&skipped))],
             )
         };
+        let replaced = result["replaced_buttons"].as_u64().unwrap_or(0);
+        let summary = if replaced > 0 {
+            let line = craft_i18n::fmt(
+                crate::tl!("Your {count} player buttons were replaced"),
+                &[("count", &replaced.to_string())],
+            );
+            format!("{summary}. {line}")
+        } else {
+            summary
+        };
         self.set_status(summary.clone());
         Ok(summary)
     }

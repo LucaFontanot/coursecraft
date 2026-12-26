@@ -1102,6 +1102,7 @@ When importing presentations from PowerPoint (.pptx), speaker notes defined on t
 - `menu.create` starts from the scenes; its headings keep the translations of the scene titles.
 - A slide added to the course is not added to the tree: `menu.add_missing` and the Player window say which are missing and add them.
 - A player preset (`course.export_player`) carries how the menu looks, `menu {numbered, search}`, and not its entries: they name this course's slides. Importing it into a course without a menu of its own skips that part and says so. A theme pack carries neither.
+- An exported player preset holds every part of `player` and `theme.player`, also those at their default. A part an older preset does not know (your own buttons with their translations, the backdrop, the size, the learner's settings, the caption look, the own colours and so on) stays as the course has it; only a preset with a list of `buttons`, even an empty one, replaces them, and the result says how many went. The parts the first presets already had (`logo`, `cover`, `layout`, `mode` and the like) were left out at their default, so a missing one still means the default.
 
 ## Theme
 
@@ -1375,7 +1376,7 @@ Unset `output` (and no legacy `image_quality`) means Original, so a course saved
 
 `player.size` is how large the slide is drawn (`fit`, `actual`, `fill`) and `player.backdrop` the picture around it, both set with `course.set_player`; see `docs/spec/triggers.md`, Size and backdrop. `backdrop` must be a safe relative path to an image, and the checker warns when `fill` hides it.
 
-`player.buttons` are the author's own buttons, edited with `player.button_add`, `player.button_update`, `player.button_move` and `player.button_remove`. What a press does is in `docs/spec/triggers.md`, Your own player buttons. A label is required, at most 200 bytes, and is a text to translate with the id `player_button/<id>/label`. A button has at most 20 steps, and the scripts of all the buttons together at most 64 KiB. Deleting a slide or a scene removes the steps that name it, and a button that is left with none; a variable that a step uses cannot be deleted. Importing a player preset leaves out the steps that name a slide, scene or variable the course does not have, and says so.
+`player.buttons` are the author's own buttons, edited with `player.button_add`, `player.button_update`, `player.button_move` and `player.button_remove`. What a press does is in `docs/spec/triggers.md`, Your own player buttons. A label is required, at most 200 bytes, and is a text to translate with the id `player_button/<id>/label`. A button has at most 20 steps, and the scripts of all the buttons together at most 64 KiB. Deleting a slide or a scene removes the steps that name it, and a button that is left with none; a variable that a step uses cannot be deleted. Importing a player preset leaves out each step that names a slide, scene or variable the course does not have, or that does not fit the variable's type here, and names it.
 
 `theme.player` is what the player is drawn with. Every field but `bar` and `bar_text` is omitted at its default, so a course that sets none saves as before.
 

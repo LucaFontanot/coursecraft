@@ -10,6 +10,7 @@
 use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value as Json, json};
 
 use crate::{Course, PlayerSettings, PlayerTheme, Slide, SlidePlayerOverrides};
 
@@ -31,7 +32,8 @@ pub struct PresetMenu {
 
 /// A portable player preset (`.ccplayer.json`) capturing player layout,
 /// chrome theme colours/mode, and chrome text overrides. Cover and logo
-/// are stored by project-relative path reference only.
+/// are stored by project-relative path reference only. Write it with
+/// [`PlayerPreset::to_json`].
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PlayerPreset {
@@ -67,6 +69,173 @@ impl PlayerPreset {
             }),
         }
     }
+
+    /// The preset as it is written to a file: with every part, also those at their default,
+    /// which a course file leaves out. A part that is not there is one the preset does not
+    /// know, and importing it leaves that part of the course alone.
+    ///
+    /// # Errors
+    /// When a value cannot be written as JSON.
+    pub fn to_json(&self) -> serde_json::Result<Json> {
+        let mut preset = serde_json::to_value(self)?;
+        if let Some(map) = preset.as_object_mut() {
+            map.insert("player".to_owned(), every_player_part(&self.player));
+            map.insert("theme".to_owned(), every_theme_part(&self.theme));
+        }
+        Ok(preset)
+    }
+
+    /// Give the parts that presets did not have from the start, and that `json` says nothing
+    /// about, the value they have in `course`. `json` is what this preset was read from. The
+    /// parts of the first presets were left out at their default, so there a missing one
+    /// means the default.
+    pub fn keep_unknown_parts(&mut self, json: &Json, course: &Course) {
+        let known = |part: &str, key: &str| json.get(part).is_some_and(|p| p.get(key).is_some());
+        let (to, from) = (&mut self.player, &course.player);
+        let player = |key: &str| known("player", key);
+        keep(
+            player("show_submit"),
+            &mut to.show_submit,
+            &from.show_submit,
+        );
+        keep(
+            player("learner_settings"),
+            &mut to.learner_settings,
+            &from.learner_settings,
+        );
+        keep(player("backdrop"), &mut to.backdrop, &from.backdrop);
+        keep(player("size"), &mut to.size, &from.size);
+        keep(player("resume"), &mut to.resume, &from.resume);
+        keep(player("swipe_prev"), &mut to.swipe_prev, &from.swipe_prev);
+        keep(player("swipe_next"), &mut to.swipe_next, &from.swipe_next);
+        keep(
+            player("keyboard_shortcuts"),
+            &mut to.keyboard_shortcuts,
+            &from.keyboard_shortcuts,
+        );
+        keep(
+            player("caption_style"),
+            &mut to.caption_style,
+            &from.caption_style,
+        );
+        keep(player("buttons"), &mut to.buttons, &from.buttons);
+        let (to, from) = (&mut self.theme, &course.theme.player);
+        let theme = |key: &str| known("theme", key);
+        keep(theme("colors"), &mut to.colors, &from.colors);
+        keep(theme("ground"), &mut to.ground, &from.ground);
+        keep(theme("panel"), &mut to.panel, &from.panel);
+        keep(theme("panel_text"), &mut to.panel_text, &from.panel_text);
+        keep(theme("accent"), &mut to.accent, &from.accent);
+        keep(theme("radius"), &mut to.radius, &from.radius);
+        keep(theme("font"), &mut to.font, &from.font);
+        keep(theme("theme_font"), &mut to.theme_font, &from.theme_font);
+    }
+}
+
+fn keep<T: Clone>(known: bool, to: &mut T, from: &T) {
+    if !known {
+        to.clone_from(from);
+    }
+}
+
+fn object<const N: usize>(parts: [(&str, Json); N]) -> Json {
+    let parts = parts
+        .into_iter()
+        .map(|(key, value)| (key.to_owned(), value));
+    Json::Object(parts.collect::<Map<String, Json>>())
+}
+
+/// Every setting but [`PlayerSettings::english_labels`]. A new field does not compile here
+/// until it is written, or left out on purpose; one that is written also belongs in
+/// [`PlayerPreset::keep_unknown_parts`].
+fn every_player_part(player: &PlayerSettings) -> Json {
+    let PlayerSettings {
+        show_bar,
+        show_nav,
+        show_submit,
+        show_menu,
+        show_seekbar,
+        show_speed,
+        show_fullscreen,
+        learner_settings,
+        logo,
+        cover,
+        backdrop,
+        size,
+        layout,
+        show_title,
+        show_volume,
+        show_captions,
+        show_transcript,
+        navigation,
+        next_requires,
+        seekbar,
+        resume,
+        swipe_prev,
+        swipe_next,
+        keyboard_shortcuts,
+        caption_style,
+        buttons,
+        english_labels: _,
+    } = player;
+    object([
+        ("show_bar", json!(show_bar)),
+        ("show_nav", json!(show_nav)),
+        ("show_submit", json!(show_submit)),
+        ("show_menu", json!(show_menu)),
+        ("show_seekbar", json!(show_seekbar)),
+        ("show_speed", json!(show_speed)),
+        ("show_fullscreen", json!(show_fullscreen)),
+        ("learner_settings", json!(learner_settings)),
+        ("logo", json!(logo)),
+        ("cover", json!(cover)),
+        ("backdrop", json!(backdrop)),
+        ("size", json!(size)),
+        ("layout", json!(layout)),
+        ("show_title", json!(show_title)),
+        ("show_volume", json!(show_volume)),
+        ("show_captions", json!(show_captions)),
+        ("show_transcript", json!(show_transcript)),
+        ("navigation", json!(navigation)),
+        ("next_requires", json!(next_requires)),
+        ("seekbar", json!(seekbar)),
+        ("resume", json!(resume)),
+        ("swipe_prev", json!(swipe_prev)),
+        ("swipe_next", json!(swipe_next)),
+        ("keyboard_shortcuts", json!(keyboard_shortcuts)),
+        ("caption_style", json!(caption_style)),
+        ("buttons", json!(buttons)),
+    ])
+}
+
+/// Every part of the player's look, as [`every_player_part`].
+fn every_theme_part(theme: &PlayerTheme) -> Json {
+    let PlayerTheme {
+        bar,
+        bar_text,
+        mode,
+        colors,
+        ground,
+        panel,
+        panel_text,
+        accent,
+        radius,
+        font,
+        theme_font,
+    } = theme;
+    object([
+        ("bar", json!(bar)),
+        ("bar_text", json!(bar_text)),
+        ("mode", json!(mode)),
+        ("colors", json!(colors)),
+        ("ground", json!(ground)),
+        ("panel", json!(panel)),
+        ("panel_text", json!(panel_text)),
+        ("accent", json!(accent)),
+        ("radius", json!(radius)),
+        ("font", json!(font)),
+        ("theme_font", json!(theme_font)),
+    ])
 }
 
 /// One per-slide player override, as named in `Slide.player`.

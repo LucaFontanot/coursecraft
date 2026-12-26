@@ -66,6 +66,19 @@ pub(super) fn check_custom_buttons(course: &Course, cx: &mut Ctx<'_>) {
     });
 }
 
+impl Course {
+    /// Why a step of an own player button cannot be used in this course: it names what the
+    /// course lacks, or compares or sets a variable of another type. `None` when it can, and
+    /// in a course without slides.
+    #[must_use]
+    pub fn custom_button_step_error(&self, step: &CustomButtonStep) -> Option<String> {
+        let slide = self.slides().next()?;
+        let mut cx = Ctx::new("", true, true);
+        check_step(self, &mut cx, slide, step);
+        cx.issues.into_iter().next().map(|issue| issue.message)
+    }
+}
+
 fn check_button(course: &Course, cx: &mut Ctx<'_>, button: &CustomButton) {
     if button.label.trim().is_empty() {
         cx.err_at("label", "a player button needs a label");
