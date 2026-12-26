@@ -2540,12 +2540,13 @@ impl<'c> Player<'c> {
             }
             ObjectKind::Audio {
                 captions,
+                caption_tracks,
                 fade_in_ms,
                 fade_out_ms,
                 ..
             } => {
                 let has_fade = *fade_in_ms > 0 || *fade_out_ms > 0;
-                if captions.is_some() {
+                if captions.is_some() || !caption_tracks.is_empty() {
                     if !opts.captions_on {
                         Some(0)
                     } else if has_fade {

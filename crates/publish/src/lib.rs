@@ -855,7 +855,7 @@ struct ClipUseRaw<'c> {
     owner: MediaOwner<'c>,
     trim: Option<coursecraft_course::Trim>,
     cuts: Vec<coursecraft_course::MediaCut>,
-    captions: Option<String>,
+    captions: Vec<String>,
     label: String,
 }
 
@@ -874,7 +874,7 @@ struct ClipUse {
     strip_cuts: bool,
     quality: OutputQuality,
     map: coursecraft_course::ClipMap,
-    captions: Option<String>,
+    captions: Vec<String>,
     label: String,
 }
 
@@ -1071,6 +1071,7 @@ fn rewrite_clip_object(
             cuts,
             splits,
             captions,
+            caption_tracks,
             ..
         } => {
             splits.clear();
@@ -1079,6 +1080,7 @@ fn rewrite_clip_object(
                 trim,
                 cuts,
                 captions,
+                caption_tracks,
                 key,
                 uses,
                 variant_names,
@@ -1092,6 +1094,7 @@ fn rewrite_clip_object(
             cuts,
             splits,
             captions,
+            caption_tracks,
             cues,
             ..
         } => {
@@ -1101,6 +1104,7 @@ fn rewrite_clip_object(
                 trim,
                 cuts,
                 captions,
+                caption_tracks,
                 key,
                 uses,
                 variant_names,
@@ -1170,6 +1174,7 @@ fn rewrite_clip_fields(
     trim: &mut Option<coursecraft_course::Trim>,
     cuts: &mut Vec<coursecraft_course::MediaCut>,
     captions: &mut Option<String>,
+    caption_tracks: &mut [coursecraft_course::CaptionTrack],
     key: &ClipKey,
     uses: &HashMap<ClipKey, ClipUse>,
     variant_names: &HashMap<ClipKey, String>,
@@ -1185,10 +1190,13 @@ fn rewrite_clip_fields(
         }
         *trim = None;
         cuts.clear();
-        if let Some(cap) = captions
-            && let Some(name) = caption_names.get(&(cap.clone(), u.kept.clone()))
-        {
-            cap.clone_from(name);
+        let files = captions
+            .iter_mut()
+            .chain(caption_tracks.iter_mut().map(|track| &mut track.src));
+        for cap in files {
+            if let Some(name) = caption_names.get(&(cap.clone(), u.kept.clone())) {
+                cap.clone_from(name);
+            }
         }
     } else {
         if u.strip_cuts {
@@ -1319,7 +1327,7 @@ fn resolve_clip_uses(
         if !u.has_cuts {
             continue;
         }
-        if let Some(cap) = &u.captions {
+        for cap in &u.captions {
             let list = caption_variants_by_src.entry(cap.clone()).or_default();
             if !list.iter().any(|v| v.kept == u.kept) {
                 list.push(CaptionVariant {
@@ -1338,7 +1346,7 @@ fn resolve_clip_uses(
         let cut_keys: HashSet<&ClipKey> = if caption_variants_by_src.contains_key(src) {
             clip_uses
                 .iter()
-                .filter(|u| u.has_cuts && u.captions.as_deref() == Some(src))
+                .filter(|u| u.has_cuts && u.captions.iter().any(|cap| cap == src))
                 .map(|u| &u.key)
                 .collect()
         } else {
@@ -1792,21 +1800,12 @@ fn build_package_entries(
                 },
             ) = (&clip_key, &r.owner)
         {
-            let (trim, cuts, captions) = match &object.kind {
-                coursecraft_course::ObjectKind::Audio {
-                    trim,
-                    cuts,
-                    captions,
-                    ..
-                }
-                | coursecraft_course::ObjectKind::Video {
-                    trim,
-                    cuts,
-                    captions,
-                    ..
-                } => (*trim, cuts.clone(), captions.clone()),
-                _ => (None, Vec::new(), None),
+            let (trim, cuts) = match &object.kind {
+                coursecraft_course::ObjectKind::Audio { trim, cuts, .. }
+                | coursecraft_course::ObjectKind::Video { trim, cuts, .. } => (*trim, cuts.clone()),
+                _ => (None, Vec::new()),
             };
+            let captions = object.kind.caption_files().map(str::to_owned).collect();
             clip_uses_raw.push(ClipUseRaw {
                 key: key.clone(),
                 src: r.src,

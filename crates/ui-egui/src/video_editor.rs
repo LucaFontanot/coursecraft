@@ -1173,7 +1173,7 @@ fn finish_video_save(editor: &mut Editor, job: VideoSaveJob, mp4_bytes: Vec<u8>)
         &job.edits,
         duration_ms,
     );
-    let pushed: Vec<String> = [&caption_asset, &sidecar_asset]
+    let mut pushed: Vec<String> = [&caption_asset, &sidecar_asset]
         .into_iter()
         .flatten()
         .map(|(name, bytes)| {
@@ -1202,6 +1202,18 @@ fn finish_video_save(editor: &mut Editor, job: VideoSaveJob, mp4_bytes: Vec<u8>)
         && let Some(obj) = params.as_object_mut()
     {
         obj.insert("captions".to_owned(), serde_json::json!(cap_name));
+    }
+
+    if let Some(tracks) = crate::audio_editor::add_retimed_tracks(
+        editor,
+        &job.target_slide,
+        &job.target_object,
+        &job.edits,
+        duration_ms,
+    ) && let Some(obj) = params.as_object_mut()
+    {
+        obj.insert("caption_tracks".to_owned(), serde_json::json!(tracks));
+        pushed.extend(tracks);
     }
 
     let result = editor.run("media.apply_edits", params);

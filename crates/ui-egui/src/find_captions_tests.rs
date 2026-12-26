@@ -191,3 +191,35 @@ fn replace_all_in_the_window_is_one_undo_step() {
     h.editor.session.undo().expect("undo");
     assert_eq!(h.editor.session.course, before);
 }
+
+#[test]
+fn captions_in_another_language_are_searched_and_replaced_in_their_own_file() {
+    let mut h = harness();
+    let vtt = "WEBVTT\n\n00:00.000 --> 00:01.000\nUn cat dorme\n";
+    h.editor
+        .media
+        .push("it.vtt".to_owned(), Arc::from(vtt.as_bytes()));
+    let slide = h.editor.selection.slide.clone();
+    let params =
+        crate::captions_editor::set_captions_params(&slide, "first", Some("it.vtt"), Some("it"));
+    h.editor.run("object.set_captions", params).expect("set");
+    let before = file(&h, "first");
+    let (hits, _) = find(&h.editor, cat());
+    let hit = hits
+        .iter()
+        .find(|hit| hit.field == "captions/0@it")
+        .expect("listed with its language");
+    let changes = plan(&mut h.editor, cat(), "dog", Some(hit));
+    assert_eq!((changes.replaced, changes.steps.len()), (1, 1));
+    h.editor.run_batch(&changes.steps).expect("replaced");
+    assert_eq!(file(&h, "first"), before);
+    let course = &h.editor.session.course;
+    let (object, _) = course
+        .slide(&slide)
+        .expect("slide")
+        .object("first")
+        .expect("clip");
+    let src = &object.kind.caption_tracks()[0].src;
+    let bytes = h.editor.media.get(src).expect("file");
+    assert_eq!(parse_webvtt(bytes).expect("cues")[0].text, "Un dog dorme");
+}

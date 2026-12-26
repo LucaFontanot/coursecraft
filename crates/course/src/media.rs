@@ -451,14 +451,14 @@ fn visit_object_with_owner<'a>(
                 web_entry: None,
             });
         }
-        ObjectKind::Audio { src, captions, .. } => {
+        ObjectKind::Audio { src, .. } => {
             visit(MediaRef {
                 src,
                 role: MediaRole::Audio,
                 owner: base_owner,
                 web_entry: None,
             });
-            if let Some(captions) = captions {
+            for captions in object.kind.caption_files() {
                 visit(MediaRef {
                     src: captions,
                     role: MediaRole::Caption,
@@ -467,19 +467,14 @@ fn visit_object_with_owner<'a>(
                 });
             }
         }
-        ObjectKind::Video {
-            src,
-            captions,
-            poster,
-            ..
-        } => {
+        ObjectKind::Video { src, poster, .. } => {
             visit(MediaRef {
                 src,
                 role: MediaRole::Video,
                 owner: base_owner,
                 web_entry: None,
             });
-            if let Some(captions) = captions {
+            for captions in object.kind.caption_files() {
                 visit(MediaRef {
                     src: captions,
                     role: MediaRole::Caption,

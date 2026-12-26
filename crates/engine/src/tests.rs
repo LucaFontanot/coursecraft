@@ -1721,6 +1721,88 @@ fn object_set_captions_changes_audio_and_video_and_undoes() {
 }
 
 #[test]
+fn captions_in_more_languages_are_set_renamed_and_taken_away() {
+    let mut s = Session::blank("Title");
+    let audio = ok(
+        &mut s,
+        "object.add",
+        json!({
+            "slide": "slide1",
+            "kind": { "type": "audio", "src": "sound.wav", "autoplay": false,
+                      "captions": "sound.vtt" },
+            "frame": { "x": 0, "y": 0, "w": 10, "h": 10 }
+        }),
+    )["id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let set = |captions: serde_json::Value, language: &str, name: Option<&str>| {
+        let mut params = json!({
+            "slide": "slide1", "object": audio, "captions": captions, "language": language,
+        });
+        if let Some(name) = name {
+            params["name"] = json!(name);
+        }
+        params
+    };
+    let tracks = |s: &Session| {
+        let (object, _) = s.course.slide("slide1").unwrap().object(&audio).unwrap();
+        object
+            .kind
+            .caption_tracks()
+            .iter()
+            .map(|t| (t.src.clone(), t.language.clone(), t.name.clone()))
+            .collect::<Vec<_>>()
+    };
+    let row = |src: &str, language: &str, name: &str| {
+        (src.to_owned(), language.to_owned(), name.to_owned())
+    };
+    let c = "object.set_captions";
+    ok(&mut s, c, set(json!("it.vtt"), "it", None));
+    ok(
+        &mut s,
+        c,
+        set(json!("fr.vtt"), "fr", Some("Français (Canada)")),
+    );
+    ok(&mut s, c, set(json!("it2.vtt"), "IT", Some("Italiano")));
+    assert_eq!(
+        tracks(&s),
+        [
+            row("it2.vtt", "it", "Italiano"),
+            row("fr.vtt", "fr", "Français (Canada)")
+        ]
+    );
+    let (files, _) = coursecraft_course::referenced_media_keys(&s.course);
+    assert!(files.contains("it2.vtt") && files.contains("sound.vtt"));
+    for (captions, language) in [(json!("x.vtt"), "?"), (json!("x.txt"), "de")] {
+        assert!(s.execute(c, &set(captions, language, None)).is_err());
+    }
+    ok(&mut s, c, set(json!(null), "it", None));
+    assert_eq!(tracks(&s).len(), 1);
+    ok(&mut s, "edit.undo", json!({}));
+    assert_eq!(tracks(&s).len(), 2);
+
+    let edits = |tracks: serde_json::Value| {
+        json!({
+            "slide": "slide1", "object": audio, "src": "sound-edited.wav", "duration_ms": 5000,
+            "edits": [{ "op": "cut_range", "start_ms": 0, "end_ms": 1000 }],
+            "captions": "sound-edited.vtt", "caption_tracks": tracks,
+        })
+    };
+    assert!(
+        s.execute("media.apply_edits", &edits(json!(["one.vtt"])))
+            .is_err()
+    );
+    let result = ok(
+        &mut s,
+        "media.apply_edits",
+        edits(json!(["it-edited.vtt", "fr-edited.vtt"])),
+    );
+    assert!(result.get("warning").is_none());
+    assert_eq!(tracks(&s)[1].0, "fr-edited.vtt");
+}
+
+#[test]
 fn object_set_media_sets_volume_and_trim_refuses_non_media_and_undoes() {
     let mut s = Session::blank("Media");
     let audio = ok(

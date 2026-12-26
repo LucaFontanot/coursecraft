@@ -523,6 +523,8 @@ pub enum EditorRequest {
 pub enum PendingImagePick {
     /// Replace the source file of an existing object (image, audio, video, or captions).
     ReplaceObject(String),
+    /// Captions of an audio or video object in one more language.
+    CaptionTrack { object: String, language: String },
     /// Replace a shape, icon, or text box with a picture (`object.replace_with_picture`).
     ReplaceWithPicture(String),
     /// Insert a picked picture centred at a slide-space point.

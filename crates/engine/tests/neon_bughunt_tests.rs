@@ -481,6 +481,7 @@ fn object_apply_style_fails_on_line_shape_target() {
             fade_out_ms: 0,
             loop_playback: false,
             rate: 1.0,
+            caption_tracks: Vec::new(),
         },
         ShapeKind::Rectangle,
     );

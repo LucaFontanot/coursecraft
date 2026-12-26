@@ -309,12 +309,7 @@ pub fn slide_has_captions(slide: &Slide) -> bool {
         .objects
         .iter()
         .chain(slide.layers.iter().flat_map(|l| l.objects.iter()))
-        .any(|object| match &object.kind {
-            ObjectKind::Audio { captions, .. } | ObjectKind::Video { captions, .. } => {
-                captions.is_some()
-            }
-            _ => false,
-        })
+        .any(|object| object.kind.caption_files().next().is_some())
 }
 
 /// A queued report belongs to one play, even across reentrant navigation.
@@ -1590,16 +1585,13 @@ impl MediaDriver {
             if video_window.is_some_and(|open| object.id != open) {
                 continue;
             }
-            let (path, kind) = match &object.kind {
-                ObjectKind::Audio {
-                    captions: Some(path),
-                    ..
-                } => (path, MediaKind::Audio),
-                ObjectKind::Video {
-                    captions: Some(path),
-                    ..
-                } => (path, MediaKind::Video),
+            let kind = match &object.kind {
+                ObjectKind::Audio { .. } => MediaKind::Audio,
+                ObjectKind::Video { .. } => MediaKind::Video,
                 _ => continue,
+            };
+            let Some(path) = object.kind.captions_in(self.caption_prefs.language) else {
+                continue;
             };
             if !(player.is_media_playing(&object.id) || player.is_media_paused(&object.id)) {
                 continue;
@@ -1668,16 +1660,8 @@ impl MediaDriver {
             if video_window.is_some_and(|open| object.id != open) {
                 continue;
             }
-            let path = match &object.kind {
-                ObjectKind::Audio {
-                    captions: Some(path),
-                    ..
-                }
-                | ObjectKind::Video {
-                    captions: Some(path),
-                    ..
-                } => path,
-                _ => continue,
+            let Some(path) = object.kind.captions_in(self.caption_prefs.language) else {
+                continue;
             };
             if !player.is_media_playing(&object.id) {
                 continue;
@@ -1693,7 +1677,7 @@ impl MediaDriver {
             let Some(position) = self.backend.position_ms(&object.id) else {
                 continue;
             };
-            let Some(CaptionEntry::Ready(cues)) = self.captions.entries.get(path.as_str()) else {
+            let Some(CaptionEntry::Ready(cues)) = self.captions.entries.get(path) else {
                 continue;
             };
             let Some(next_ms) = coursecraft_media::next_cue_change_ms(cues, position) else {
@@ -1950,6 +1934,7 @@ mod tests {
         driver.set_caption_prefs(CaptionPrefs {
             size: CaptionSize::Large,
             background: CaptionBackground::Solid,
+            language: None,
         });
         driver.layout_videos_with_visibility(&player, &view, false);
         let calls = backend.recorded_calls();
@@ -1990,7 +1975,10 @@ mod tests {
                       "type": "audio",
                       "src": "media/narration.mp3",
                       "autoplay": true,
-                      "captions": "media/narration.vtt"
+                      "captions": "media/narration.vtt",
+                      "caption_tracks": [
+                        { "src": "media/narration-it.vtt", "language": "it" }
+                      ]
                     },
                     "frame": { "x": 0.0, "y": 0.0, "w": 40.0, "h": 40.0 }
                   }]
@@ -2003,6 +1991,10 @@ mod tests {
         files.insert(
             "media/narration.vtt".to_owned(),
             b"WEBVTT\n\n00:00.000 --> 00:04.000\nHello while paused\n".to_vec(),
+        );
+        files.insert(
+            "media/narration-it.vtt".to_owned(),
+            b"WEBVTT\n\n00:00.000 --> 00:04.000\nCiao in pausa\n".to_vec(),
         );
         files.insert("media/narration.mp3".to_owned(), vec![1, 2, 3]);
         let source = MapSource(files);
@@ -2019,6 +2011,18 @@ mod tests {
             playing.as_ref().map(|c| c.text.as_str()),
             Some("Hello while paused")
         );
+
+        driver.set_caption_prefs(coursecraft_course::CaptionPrefs {
+            language: coursecraft_course::CaptionLanguage::new("it"),
+            ..Default::default()
+        });
+        let translated = driver.caption_frame(&player, Some(&source), &view);
+        assert_eq!(
+            translated.as_ref().map(|c| c.text.as_str()),
+            Some("Ciao in pausa"),
+            "the learner's language picks the file"
+        );
+        driver.set_caption_prefs(coursecraft_course::CaptionPrefs::default());
 
         let pause_effects = player.handle(&Input::PlayerPause);
         driver.apply(&player, &pause_effects, Some(&source));

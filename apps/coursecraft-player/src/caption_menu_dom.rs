@@ -6,7 +6,7 @@
 //! `z-index: 20` keeps the video visible underneath while keeping the popup
 //! clickable and screen-reader friendly.
 
-use coursecraft_render::{CaptionMenuView, is_choice_index_selected};
+use coursecraft_render::CaptionMenuView;
 
 /// Z-index for the DOM caption menu: strictly above `<video>` (`10`) and
 /// DOM captions (`11`).
@@ -56,10 +56,23 @@ pub(crate) fn header_css(view: &CaptionMenuView) -> String {
     )
 }
 
-/// Inline CSS for one row button (`0..7`).
+/// Where `rect` of the menu goes inside the container. Only a menu with languages places its
+/// parts itself, since the languages can stand beside the other rows; else they flow.
+#[must_use]
+pub(crate) fn place_css(view: &CaptionMenuView, rect: egui::Rect) -> String {
+    if view.languages.is_empty() {
+        return String::new();
+    }
+    let left = finite_or(rect.left() - view.rect.left(), 0.0);
+    let top = finite_or(rect.top() - view.rect.top(), 0.0);
+    let width = finite_or(rect.width(), 1.0).max(1.0);
+    format!("position:absolute;left:{left:.1}px;top:{top:.1}px;width:{width:.1}px;")
+}
+
+/// Inline CSS for one row button.
 #[must_use]
 pub(crate) fn row_button_css(view: &CaptionMenuView, index: usize) -> String {
-    let selected = is_choice_index_selected(view.prefs, index);
+    let selected = view.is_selected(index);
     let focused = view.keyboard && view.cursor == index;
     let [tr, tg, tb] = view.text;
     let [ar, ag, ab] = view.accent;
@@ -96,6 +109,7 @@ struct RenderedSnapshot {
     width: i32,
     height: i32,
     prefs: coursecraft_course::CaptionPrefs,
+    languages: Vec<coursecraft_course::CaptionLanguageOption>,
     cursor: usize,
     keyboard: bool,
     bar: [u8; 4],
@@ -114,6 +128,7 @@ impl RenderedSnapshot {
             width: (width * 10.0).round() as i32,
             height: (height * 10.0).round() as i32,
             prefs: view.prefs,
+            languages: view.languages.clone(),
             cursor: view.cursor,
             keyboard: view.keyboard,
             bar: view.bar,
@@ -218,29 +233,44 @@ fn show(view: &CaptionMenuView, course: &coursecraft_course::Course, ctx: &egui:
     let choice_keys = coursecraft_render::caption_menu_choice_keys();
     let header_style = header_css(view);
 
-    let append_header = |key: &str| {
+    let append_header = |key: &str, index: usize| {
         if let Ok(header) = document.create_element("div") {
             header.set_text_content(Some(course.chrome_string(key)));
             let _ = header.set_attribute("role", "presentation");
-            let _ = header.set_attribute("style", &header_style);
+            let _ = header.set_attribute(
+                "style",
+                &format!("{header_style}{}", place_css(view, view.header_rect(index))),
+            );
             let _ = menu.append_child(&header);
         }
     };
 
-    append_header(size_header);
-    for (index, key) in choice_keys.iter().enumerate() {
+    append_header(size_header, 0);
+    let fixed = choice_keys.iter().map(|key| course.chrome_string(key));
+    let languages = view.languages.iter().map(|option| option.name.as_str());
+    for (index, label) in fixed.chain(languages).enumerate() {
         if index == 4 {
-            append_header(bg_header);
+            append_header(bg_header, 1);
+        }
+        if index == choice_keys.len() {
+            append_header(coursecraft_render::CAPTION_LANGUAGE_HEADER_KEY, 2);
         }
         let Ok(button) = document.create_element("button") else {
             continue;
         };
-        let selected = is_choice_index_selected(view.prefs, index);
-        button.set_text_content(Some(course.chrome_string(key)));
+        let selected = view.is_selected(index);
+        button.set_text_content(Some(label));
         let _ = button.set_attribute("type", "button");
         let _ = button.set_attribute("role", "menuitemradio");
         let _ = button.set_attribute("aria-checked", if selected { "true" } else { "false" });
-        let _ = button.set_attribute("style", &row_button_css(view, index));
+        let _ = button.set_attribute(
+            "style",
+            &format!(
+                "{}{}",
+                row_button_css(view, index),
+                place_css(view, view.row_rect(index))
+            ),
+        );
         stop_propagation_listener(&button, "pointerdown");
         stop_propagation_listener(&button, "mousedown");
 

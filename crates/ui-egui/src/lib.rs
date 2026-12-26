@@ -4072,27 +4072,21 @@ impl Editor {
         let path = sanitize_media_src(&stored_name, &self.media);
         self.media.push(path.clone(), arc_bytes);
 
-        let Some(PendingImagePick::ReplaceObject(object_id)) = (if matches!(
-            self.pending_image_pick,
-            Some(PendingImagePick::ReplaceObject(_))
-        ) {
-            self.pending_image_pick.take()
-        } else {
-            None
-        }) else {
-            return Some(path);
+        let (object_id, language) = match self.pending_image_pick.take() {
+            Some(PendingImagePick::ReplaceObject(object)) => (object, None),
+            Some(PendingImagePick::CaptionTrack { object, language }) => (object, Some(language)),
+            other => {
+                self.pending_image_pick = other;
+                return Some(path);
+            }
         };
-        if self
-            .run(
-                "object.set_captions",
-                serde_json::json!({
-                    "slide": self.selection.slide,
-                    "object": object_id,
-                    "captions": path.clone(),
-                }),
-            )
-            .is_none()
-        {
+        let params = captions_editor::set_captions_params(
+            &self.selection.slide,
+            &object_id,
+            Some(&path),
+            language.as_deref(),
+        );
+        if self.run("object.set_captions", params).is_none() {
             self.media.retain(|(name, _)| name != &path);
             return None;
         }
@@ -6918,21 +6912,33 @@ pub(crate) fn rewrite_object_media_srcs(
     match &mut obj.kind {
         coursecraft_course::ObjectKind::Image { src, .. }
         | coursecraft_course::ObjectKind::Lottie { src, .. } => remap(src),
-        coursecraft_course::ObjectKind::Audio { src, captions, .. } => {
+        coursecraft_course::ObjectKind::Audio {
+            src,
+            captions,
+            caption_tracks,
+            ..
+        } => {
             remap(src);
             if let Some(captions) = captions {
                 remap(captions);
+            }
+            for track in caption_tracks {
+                remap(&mut track.src);
             }
         }
         coursecraft_course::ObjectKind::Video {
             src,
             captions,
+            caption_tracks,
             poster,
             ..
         } => {
             remap(src);
             if let Some(captions) = captions {
                 remap(captions);
+            }
+            for track in caption_tracks {
+                remap(&mut track.src);
             }
             if let Some(poster) = poster {
                 remap(poster);

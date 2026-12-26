@@ -3303,6 +3303,17 @@ fn estimate_vec_plain<T>(vec: &[T]) -> usize {
     vec.len().saturating_mul(size_of::<T>())
 }
 
+fn estimate_caption_tracks(tracks: &[coursecraft_course::CaptionTrack]) -> usize {
+    tracks
+        .iter()
+        .fold(estimate_vec_plain(tracks), |bytes, track| {
+            bytes
+                .saturating_add(track.src.capacity())
+                .saturating_add(track.language.capacity())
+                .saturating_add(track.name.capacity())
+        })
+}
+
 fn estimate_placeholder_ids(ids: &[String]) -> usize {
     ids.iter().fold(estimate_vec_plain(ids), |bytes, id| {
         bytes.saturating_add(id.capacity())
@@ -3387,18 +3398,26 @@ fn estimate_object_kind_heap(kind: &ObjectKind) -> usize {
             text_bytes.saturating_add(estimate_vec_plain(adjust))
         }
         ObjectKind::Image { src, alt, .. } => src.capacity().saturating_add(alt.capacity()),
-        ObjectKind::Audio { src, captions, .. } => {
-            src.capacity().saturating_add(estimate_opt_string(captions))
-        }
+        ObjectKind::Audio {
+            src,
+            captions,
+            caption_tracks,
+            ..
+        } => src
+            .capacity()
+            .saturating_add(estimate_opt_string(captions))
+            .saturating_add(estimate_caption_tracks(caption_tracks)),
         ObjectKind::Video {
             src,
             captions,
+            caption_tracks,
             cues,
             poster,
             ..
         } => src
             .capacity()
             .saturating_add(estimate_opt_string(captions))
+            .saturating_add(estimate_caption_tracks(caption_tracks))
             .saturating_add(estimate_vec_plain(cues))
             .saturating_add(estimate_opt_string(poster)),
         ObjectKind::Table { columns, rows, .. } => {

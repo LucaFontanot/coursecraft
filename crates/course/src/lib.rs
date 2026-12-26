@@ -20,6 +20,7 @@ mod builtins;
 pub mod button_states;
 pub mod caption_style;
 pub mod caption_time;
+mod caption_tracks;
 mod chart;
 pub mod clip_map;
 mod connector_route;
@@ -72,6 +73,10 @@ pub use button_states::{default_button_states, default_selected_state};
 pub use caption_style::{
     CaptionBackground, CaptionPosition, CaptionPrefs, CaptionSize, CaptionStyle, ResolvedCaption,
     resolve_caption_style,
+};
+pub use caption_tracks::{
+    CaptionLanguage, CaptionLanguageOption, CaptionTrack, MAX_CAPTION_TRACK_NAME_CHARS,
+    MAX_CAPTION_TRACKS, caption_language_index, caption_languages, language_own_name,
 };
 pub use chart::{
     CHART_DEFAULT_TEXT_SIZE, CHART_LEGEND_COLUMNS, CHART_LEGEND_SHARE, CHART_LEGEND_SIZES,

@@ -3391,16 +3391,32 @@ fn target_node(
                         .or_else(|| frame.strip_rect())
                         .unwrap_or(Rect::NOTHING),
                     AccessRole::Button,
-                    Some(match frame.caption_menu_highlight_key() {
-                        // Open: announce the row the cursor is on, so a screen-reader
-                        // learner knows what Enter will pick.
-                        Some(key) => course.chrome_string(key).to_owned(),
-                        None => format!(
-                            "{}, {}",
-                            course.chrome_string(frame.caption_prefs().size.label_key()),
-                            course.chrome_string(frame.caption_prefs().background.label_key()),
-                        ),
-                    }),
+                    Some(
+                        match (
+                            frame.caption_menu_open(),
+                            frame.caption_menu_highlight_key(),
+                        ) {
+                            // Open: announce the row the cursor is on, so a screen-reader
+                            // learner knows what Enter will pick.
+                            (true, Some(key)) => course.chrome_string(key).to_owned(),
+                            (true, None) => {
+                                frame.caption_language_name().unwrap_or_default().to_owned()
+                            }
+                            (false, _) => {
+                                let prefs = frame.caption_prefs();
+                                let mut chosen = format!(
+                                    "{}, {}",
+                                    course.chrome_string(prefs.size.label_key()),
+                                    course.chrome_string(prefs.background.label_key()),
+                                );
+                                if let Some(language) = frame.caption_language_name() {
+                                    chosen.push_str(", ");
+                                    chosen.push_str(language);
+                                }
+                                chosen
+                            }
+                        },
+                    ),
                     None,
                     None,
                 ),

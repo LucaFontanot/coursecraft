@@ -712,16 +712,9 @@ impl<'a> Exporter<'a> {
             .iter()
             .chain(slide.layers.iter().flat_map(|layer| layer.objects.iter()))
         {
-            let (path, is_video) = match &object.kind {
-                ObjectKind::Audio {
-                    captions: Some(path),
-                    ..
-                } => (path, false),
-                ObjectKind::Video {
-                    captions: Some(path),
-                    ..
-                } => (path, true),
-                _ => continue,
+            let is_video = matches!(object.kind, ObjectKind::Video { .. });
+            let Some(path) = object.kind.captions_in(None) else {
+                continue;
             };
             let id = object.id.as_str();
             if window.is_some_and(|open| open != id)

@@ -30,6 +30,7 @@ fn m85_s5_compression_serde_roundtrip_and_omitted_when_none() {
             fade_out_ms: 0,
             loop_playback: false,
             rate: 1.0,
+            caption_tracks: Vec::new(),
         },
         frame: crate::Rect {
             x: 0.0,
@@ -86,6 +87,7 @@ fn m85_s5_compression_serde_roundtrip_and_omitted_when_none() {
             controls: crate::VideoControls::None,
             rate: 1.0,
             loop_playback: false,
+            caption_tracks: Vec::new(),
         },
         frame: crate::Rect {
             x: 60.0,

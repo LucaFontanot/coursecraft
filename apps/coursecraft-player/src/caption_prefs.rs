@@ -155,10 +155,12 @@ mod tests {
         let big = CaptionPrefs {
             size: CaptionSize::ExtraLarge,
             background: CaptionBackground::Solid,
+            language: None,
         };
         let other = CaptionPrefs {
             size: CaptionSize::Small,
             background: CaptionBackground::None,
+            language: None,
         };
         assert_eq!(load_from(&path, "a"), CaptionPrefs::default());
         save_to(&path, "a", big);
@@ -188,6 +190,7 @@ mod tests {
         let prefs = CaptionPrefs {
             size: CaptionSize::ExtraLarge,
             background: CaptionBackground::Solid,
+            language: None,
         };
         let text = prefs.to_storage().unwrap_or_default();
         assert_eq!(CaptionPrefs::from_storage(&text), prefs);

@@ -2920,6 +2920,9 @@ pub enum ObjectKind {
         autoplay: bool,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         captions: Option<String>,
+        /// Captions in other languages than the first ones; omitted when none.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        caption_tracks: Vec<crate::CaptionTrack>,
         /// Playback volume in `0..=1`; omitted when 1.
         #[serde(default = "full_volume", skip_serializing_if = "is_full_volume")]
         volume: f32,
@@ -2978,6 +2981,9 @@ pub enum ObjectKind {
         autoplay: bool,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         captions: Option<String>,
+        /// Captions in other languages than the first ones; omitted when none.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        caption_tracks: Vec<crate::CaptionTrack>,
         /// Playback volume in `0..=1`; omitted when 1.
         #[serde(default = "full_volume", skip_serializing_if = "is_full_volume")]
         volume: f32,

@@ -4358,6 +4358,7 @@ fn the_caption_style_button_is_a_labelled_button_with_its_current_choice() {
     frame.set_caption_prefs(CaptionPrefs {
         size: CaptionSize::Large,
         background: CaptionBackground::Solid,
+        language: None,
     });
     frame.focus_mut().set_chrome_visibility(ChromeVisibility {
         caption_style: true,

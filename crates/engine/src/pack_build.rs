@@ -228,7 +228,12 @@ fn clean_object(
                 return false;
             }
         }
-        ObjectKind::Audio { src, captions, .. } => {
+        ObjectKind::Audio {
+            src,
+            captions,
+            caption_tracks,
+            ..
+        } => {
             let check = pool.check(src, require_present);
             if check != MediaCheck::Ok {
                 found.record_media(check);
@@ -241,10 +246,18 @@ fn clean_object(
                     found.record_media(c);
                 }
             }
+            caption_tracks.retain(|track| {
+                let c = pool.check(&track.src, require_present);
+                if c != MediaCheck::Ok {
+                    found.record_media(c);
+                }
+                c == MediaCheck::Ok
+            });
         }
         ObjectKind::Video {
             src,
             captions,
+            caption_tracks,
             poster,
             ..
         } => {
@@ -260,6 +273,13 @@ fn clean_object(
                     found.record_media(c);
                 }
             }
+            caption_tracks.retain(|track| {
+                let c = pool.check(&track.src, require_present);
+                if c != MediaCheck::Ok {
+                    found.record_media(c);
+                }
+                c == MediaCheck::Ok
+            });
             if let Some(pos) = poster.as_deref() {
                 let c = pool.check(pos, require_present);
                 if c != MediaCheck::Ok {
@@ -742,21 +762,33 @@ fn rewrite_object_media(obj: &mut Object, renames: &HashMap<String, String>) {
         ObjectKind::Image { src, .. } | ObjectKind::Lottie { src, .. } => {
             rewrite_src(src, renames);
         }
-        ObjectKind::Audio { src, captions, .. } => {
+        ObjectKind::Audio {
+            src,
+            captions,
+            caption_tracks,
+            ..
+        } => {
             rewrite_src(src, renames);
             if let Some(cap) = captions.as_mut() {
                 rewrite_src(cap, renames);
+            }
+            for track in caption_tracks {
+                rewrite_src(&mut track.src, renames);
             }
         }
         ObjectKind::Video {
             src,
             captions,
+            caption_tracks,
             poster,
             ..
         } => {
             rewrite_src(src, renames);
             if let Some(cap) = captions.as_mut() {
                 rewrite_src(cap, renames);
+            }
+            for track in caption_tracks {
+                rewrite_src(&mut track.src, renames);
             }
             if let Some(pos) = poster.as_mut() {
                 rewrite_src(pos, renames);

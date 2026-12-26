@@ -707,6 +707,7 @@ fn fixture_session() -> Session {
             controls: coursecraft_course::VideoControls::None,
             rate: 1.0,
             loop_playback: false,
+            caption_tracks: Vec::new(),
         },
         Rect {
             x: 200.0,

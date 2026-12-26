@@ -485,6 +485,7 @@ pub(crate) fn process_picture(
                     controls: coursecraft_course::VideoControls::None,
                     rate: 1.0,
                     loop_playback: false,
+                    caption_tracks: Vec::new(),
                 },
                 frame,
                 timing: Timing::default(),

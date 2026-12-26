@@ -3858,10 +3858,12 @@ fn m90b_2_caption_menu_dom_layout_sits_above_video_and_tracks_selection() {
     let prefs = CaptionPrefs {
         size: CaptionSize::Large,
         background: CaptionBackground::Solid,
+        language: None,
     };
     let view = CaptionMenuView {
         rect: egui::Rect::from_min_size(egui::pos2(420.0, 380.0), egui::vec2(176.0, 270.0)),
         prefs,
+        languages: Vec::new(),
         cursor: 2,
         keyboard: true,
         bar: [32, 32, 36, 240],

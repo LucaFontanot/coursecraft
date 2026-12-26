@@ -1206,6 +1206,7 @@ fn skips_remote_http_and_https_sources() {
             fade_out_ms: 0,
             loop_playback: false,
             rate: 1.0,
+            caption_tracks: Vec::new(),
         },
         frame: Rect {
             x: 0.0,
@@ -1262,6 +1263,7 @@ fn skips_remote_http_and_https_sources() {
             controls: VideoControls::None,
             rate: 1.0,
             loop_playback: false,
+            caption_tracks: Vec::new(),
         },
         frame: Rect {
             x: 0.0,
@@ -1540,6 +1542,7 @@ fn course_with_audio_and_video_packaged_under_media() {
             fade_out_ms: 0,
             loop_playback: false,
             rate: 1.0,
+            caption_tracks: Vec::new(),
         },
         frame: Rect {
             x: 0.0,
@@ -1596,6 +1599,7 @@ fn course_with_audio_and_video_packaged_under_media() {
             controls: VideoControls::None,
             rate: 1.0,
             loop_playback: false,
+            caption_tracks: Vec::new(),
         },
         frame: Rect {
             x: 10.0,
@@ -1876,6 +1880,7 @@ fn lti_package_has_the_marker_no_manifest_and_the_same_media_as_scorm12() {
             fade_out_ms: 0,
             loop_playback: false,
             rate: 1.0,
+            caption_tracks: Vec::new(),
         },
     ));
     let media = |src: &str| -> Option<Arc<[u8]>> {
@@ -1943,6 +1948,7 @@ fn web_package_has_marker_index_and_no_manifest() {
             fade_out_ms: 0,
             loop_playback: false,
             rate: 1.0,
+            caption_tracks: Vec::new(),
         },
     ));
     let media = |src: &str| -> Option<Arc<[u8]>> {
@@ -2105,6 +2111,7 @@ fn missing_caption_file_fails_publish_for_audio_and_video() {
             fade_out_ms: 0,
             loop_playback: false,
             rate: 1.0,
+            caption_tracks: Vec::new(),
         },
         ObjectKind::Video {
             src: "clip.mp4".into(),
@@ -2123,6 +2130,7 @@ fn missing_caption_file_fails_publish_for_audio_and_video() {
             controls: VideoControls::None,
             rate: 1.0,
             loop_playback: false,
+            caption_tracks: Vec::new(),
         },
     ] {
         let mut course = minimal_course("Missing captions");
@@ -2170,6 +2178,7 @@ fn caption_files_are_packaged_under_media_for_audio_and_video() {
                 fade_out_ms: 0,
                 loop_playback: false,
                 rate: 1.0,
+                caption_tracks: Vec::new(),
             },
             "sound.vtt",
         ),
@@ -2191,6 +2200,7 @@ fn caption_files_are_packaged_under_media_for_audio_and_video() {
                 controls: VideoControls::None,
                 rate: 1.0,
                 loop_playback: false,
+                caption_tracks: Vec::new(),
             },
             "clip.vtt",
         ),
@@ -4136,6 +4146,7 @@ fn r1_02_publish_media_walker_golden_and_errors() {
                 fade_out_ms: 0,
                 loop_playback: false,
                 rate: 1.0,
+                caption_tracks: Vec::new(),
             },
         ));
         run_expect_unsafe(&c, "aud-empty");
@@ -4157,6 +4168,7 @@ fn r1_02_publish_media_walker_golden_and_errors() {
                 fade_out_ms: 0,
                 loop_playback: false,
                 rate: 1.0,
+                caption_tracks: Vec::new(),
             },
         ));
         run_expect_unsafe(&c, "aud-cap-empty");
@@ -4182,6 +4194,7 @@ fn r1_02_publish_media_walker_golden_and_errors() {
                 controls: VideoControls::None,
                 rate: 1.0,
                 loop_playback: false,
+                caption_tracks: Vec::new(),
             },
         ));
         run_expect_unsafe(&c, "vid-empty");
@@ -4207,6 +4220,7 @@ fn r1_02_publish_media_walker_golden_and_errors() {
                 controls: VideoControls::None,
                 rate: 1.0,
                 loop_playback: false,
+                caption_tracks: Vec::new(),
             },
         ));
         run_expect_unsafe(&c, "vid-cap-empty");

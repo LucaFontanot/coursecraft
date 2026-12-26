@@ -43,6 +43,8 @@ pub struct CaptionsEditorState {
     pub media_src: String,
     pub media_kind: MediaKind,
     pub existing_captions_src: Option<String>,
+    /// The further language these captions are in; `None` edits the clip's first captions.
+    pub language: Option<String>,
     /// Trim and removed parts of the clip, in file time. Caption times
     /// stay in file time; rows in a removed part are marked, and
     /// preview playback follows the cuts.
@@ -73,6 +75,7 @@ impl Default for CaptionsEditorState {
             media_src: String::new(),
             media_kind: MediaKind::Audio,
             existing_captions_src: None,
+            language: None,
             trim: None,
             cuts: Vec::new(),
             file_duration_ms: None,
@@ -327,32 +330,60 @@ struct CaptionsMediaInfo {
     cuts: Vec<MediaCut>,
 }
 
-fn media_info(editor: &Editor, slide_id: &str, object_id: &str) -> Option<CaptionsMediaInfo> {
+/// The parameters of `object.set_captions` for the first captions of a clip, or for those in
+/// one more `language`.
+pub(crate) fn set_captions_params(
+    slide: &str,
+    object: &str,
+    captions: Option<&str>,
+    language: Option<&str>,
+) -> serde_json::Value {
+    let mut params = serde_json::json!({
+        "slide": slide,
+        "object": object,
+        "captions": captions,
+    });
+    if let Some(language) = language
+        && let Some(map) = params.as_object_mut()
+    {
+        map.insert("language".to_owned(), serde_json::json!(language));
+    }
+    params
+}
+
+fn media_info(
+    editor: &Editor,
+    slide_id: &str,
+    object_id: &str,
+    language: Option<&str>,
+) -> Option<CaptionsMediaInfo> {
     let (obj, _) = editor.session.course.slide(slide_id)?.object(object_id)?;
+    let captions = match language {
+        None => obj.kind.captions(),
+        Some(language) => obj
+            .kind
+            .caption_tracks()
+            .iter()
+            .find(|track| track.language.eq_ignore_ascii_case(language))
+            .map(|track| track.src.as_str()),
+    }
+    .map(str::to_owned);
     match &obj.kind {
         ObjectKind::Audio {
-            src,
-            captions,
-            trim,
-            cuts,
-            ..
+            src, trim, cuts, ..
         } => Some(CaptionsMediaInfo {
             src: src.clone(),
             kind: MediaKind::Audio,
-            captions: captions.clone(),
+            captions,
             trim: *trim,
             cuts: cuts.clone(),
         }),
         ObjectKind::Video {
-            src,
-            captions,
-            trim,
-            cuts,
-            ..
+            src, trim, cuts, ..
         } => Some(CaptionsMediaInfo {
             src: src.clone(),
             kind: MediaKind::Video,
-            captions: captions.clone(),
+            captions,
             trim: *trim,
             cuts: cuts.clone(),
         }),
@@ -367,13 +398,23 @@ impl Editor {
     /// is missing or unreadable, opens with an error message and leaves the
     /// course unchanged.
     pub fn open_captions_editor(&mut self, slide_id: &str, object_id: &str) {
+        self.open_captions_editor_in(slide_id, object_id, None);
+    }
+
+    /// [`Editor::open_captions_editor`] for the captions in one more `language`.
+    pub fn open_captions_editor_in(
+        &mut self,
+        slide_id: &str,
+        object_id: &str,
+        language: Option<&str>,
+    ) {
         let Some(CaptionsMediaInfo {
             src: media_src,
             kind: media_kind,
             captions: captions_src,
             trim,
             cuts,
-        }) = media_info(self, slide_id, object_id)
+        }) = media_info(self, slide_id, object_id, language)
         else {
             return;
         };
@@ -399,6 +440,7 @@ impl Editor {
             media_src,
             media_kind,
             existing_captions_src: captions_src.clone(),
+            language: language.map(str::to_owned),
             trim,
             cuts,
             file_duration_ms,
@@ -633,6 +675,7 @@ pub fn save_captions_editor(editor: &mut Editor) -> bool {
     let object_id = editor.ui.captions_editor.object_id.clone();
     let media_src = editor.ui.captions_editor.media_src.clone();
     let existing_captions_src = editor.ui.captions_editor.existing_captions_src.clone();
+    let language = editor.ui.captions_editor.language.clone();
 
     let cues = match editor.ui.captions_editor.build_cues() {
         Ok(cues) => cues,
@@ -647,11 +690,7 @@ pub fn save_captions_editor(editor: &mut Editor) -> bool {
             && editor
                 .run(
                     "object.set_captions",
-                    serde_json::json!({
-                        "slide": slide_id,
-                        "object": object_id,
-                        "captions": null,
-                    }),
+                    set_captions_params(&slide_id, &object_id, None, language.as_deref()),
                 )
                 .is_none()
         {
@@ -696,11 +735,7 @@ pub fn save_captions_editor(editor: &mut Editor) -> bool {
         .push(vtt_src.clone(), Arc::from(vtt.into_bytes()));
     let result = editor.run(
         "object.set_captions",
-        serde_json::json!({
-            "slide": slide_id,
-            "object": object_id,
-            "captions": vtt_src,
-        }),
+        set_captions_params(&slide_id, &object_id, Some(&vtt_src), language.as_deref()),
     );
     if result.is_none() {
         editor.media.retain(|(name, _)| name != &vtt_src);
@@ -731,7 +766,7 @@ pub fn export_captions(editor: &mut Editor, slide_id: &str, object_id: &str, srt
         src: media_src,
         captions: Some(cap_src),
         ..
-    }) = media_info(editor, slide_id, object_id)
+    }) = media_info(editor, slide_id, object_id, None)
     else {
         record_status_error(editor, tl!("No captions attached to this clip.").to_owned());
         return;
@@ -825,6 +860,9 @@ pub fn show_captions_editor_window(editor: &mut Editor, ctx: &egui::Context) {
         dialog.body(|ui| {
             let state = &mut editor.ui.captions_editor;
 
+            if let Some(language) = &state.language {
+                ui.label(coursecraft_course::language_own_name(language));
+            }
             ui.horizontal_wrapped(|ui| {
                 if state.playing {
                     if ui.button(tl!("Stop")).clicked() {

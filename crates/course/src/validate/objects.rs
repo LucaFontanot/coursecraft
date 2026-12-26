@@ -1610,6 +1610,66 @@ fn check_web_source(cx: &mut Ctx<'_>, source: &crate::WebSource) {
     }
 }
 
+fn check_caption_tracks(cx: &mut Ctx<'_>, tracks: &[crate::CaptionTrack], object_id: &str) {
+    const FIELD: &str = "kind/caption_tracks";
+    if tracks.len() > crate::MAX_CAPTION_TRACKS {
+        cx.err_at(
+            FIELD,
+            format!(
+                "object {object_id:?} has more than {} caption tracks beside its first",
+                crate::MAX_CAPTION_TRACKS
+            ),
+        );
+    }
+    for (index, track) in tracks.iter().take(crate::MAX_CAPTION_TRACKS).enumerate() {
+        if track.src.trim().is_empty()
+            || !is_safe_relative_path(&track.src)
+            || !ends_with_ignore_ascii_case(&track.src, ".vtt")
+        {
+            cx.err_at(
+                FIELD,
+                format!(
+                    "caption track path {:?} for object {object_id:?} must be a safe relative .vtt path under media/",
+                    track.src
+                ),
+            );
+        }
+        if !crate::is_language_tag_valid(&track.language) {
+            cx.err_at(
+                FIELD,
+                format!(
+                    "caption track language {:?} for object {object_id:?} is not a language tag such as fr or pt-BR",
+                    track.language
+                ),
+            );
+        }
+        if tracks
+            .iter()
+            .take(index)
+            .any(|other| other.language.eq_ignore_ascii_case(&track.language))
+        {
+            cx.err_at(
+                FIELD,
+                format!(
+                    "object {object_id:?} has two caption tracks in {:?}",
+                    track.language
+                ),
+            );
+        }
+        if track.name.chars().count() > crate::MAX_CAPTION_TRACK_NAME_CHARS
+            || track.name.chars().any(char::is_control)
+        {
+            cx.err_at(
+                FIELD,
+                format!(
+                    "a caption track name of object {object_id:?} must be one line of at most {} characters",
+                    crate::MAX_CAPTION_TRACK_NAME_CHARS
+                ),
+            );
+        }
+    }
+}
+
 fn check_captions(cx: &mut Ctx<'_>, captions: Option<&str>, object_id: &str) {
     let Some(path) = captions else {
         return;
@@ -2281,6 +2341,7 @@ fn check_object_kind(course: &Course, cx: &mut Ctx<'_>, o: &Object, timeline_ms:
             poster,
             cues,
             captions,
+            caption_tracks,
             volume,
             trim,
             cuts,
@@ -2311,6 +2372,7 @@ fn check_object_kind(course: &Course, cx: &mut Ctx<'_>, o: &Object, timeline_ms:
             }
             if !cx.should_stop() {
                 check_captions(cx, captions.as_deref(), &o.id);
+                check_caption_tracks(cx, caption_tracks, &o.id);
             }
             if !cx.should_stop() {
                 check_media_options(cx, *volume, trim.as_ref(), *fade_in_ms, *fade_out_ms, *rate);
@@ -2446,6 +2508,7 @@ fn check_object_kind(course: &Course, cx: &mut Ctx<'_>, o: &Object, timeline_ms:
         ObjectKind::Audio {
             src,
             captions,
+            caption_tracks,
             volume,
             trim,
             cuts,
@@ -2461,6 +2524,7 @@ fn check_object_kind(course: &Course, cx: &mut Ctx<'_>, o: &Object, timeline_ms:
             check_media_src(cx, src);
             if !cx.should_stop() {
                 check_captions(cx, captions.as_deref(), &o.id);
+                check_caption_tracks(cx, caption_tracks, &o.id);
             }
             if !cx.should_stop() {
                 check_media_options(cx, *volume, trim.as_ref(), *fade_in_ms, *fade_out_ms, *rate);

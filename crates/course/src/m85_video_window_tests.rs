@@ -26,6 +26,7 @@ fn video_object(id: &str, new_window: bool, decorative: bool, group: Option<&str
             controls: crate::VideoControls::None,
             rate: 1.0,
             loop_playback: false,
+            caption_tracks: Vec::new(),
         },
         frame: Rect {
             x: 20.0,

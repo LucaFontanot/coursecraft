@@ -8,12 +8,11 @@ use std::ops::Range;
 use std::sync::Arc;
 
 use coursecraft_course::{
-    Course, Hit, MAX_HITS, Object, ObjectKind, Slide, find_matches, snippet,
-    variable_reference_spans,
+    Course, Hit, MAX_HITS, Object, Slide, find_matches, snippet, variable_reference_spans,
 };
 use coursecraft_media::webvtt::{MAX_CUE_CHARS, MAX_INPUT_BYTES};
 use coursecraft_media::{Cue, locate_cues, parse_webvtt};
-use serde_json::{Value as Json, json};
+use serde_json::Value as Json;
 
 use crate::Editor;
 
@@ -51,8 +50,29 @@ struct Clip<'a> {
     layer: Option<&'a str>,
     object: &'a Object,
     file: &'a str,
+    /// The further language of these captions; `None` for the clip's first ones.
+    language: Option<&'a str>,
     /// Where it is, for the result list.
     place: String,
+}
+
+/// The field of a hit in cue `index`, naming the language when the captions are not the
+/// clip's first ones.
+fn caption_field(index: usize, language: Option<&str>) -> String {
+    match language {
+        Some(language) => format!("{CAPTION_PREFIX}{index}@{language}"),
+        None => format!("{CAPTION_PREFIX}{index}"),
+    }
+}
+
+/// The cue and the language [`caption_field`] wrote.
+fn caption_of_field(field: &str) -> Option<(usize, Option<&str>)> {
+    let rest = field.strip_prefix(CAPTION_PREFIX)?;
+    let (index, language) = match rest.split_once('@') {
+        Some((index, language)) => (index, Some(language)),
+        None => (rest, None),
+    };
+    Some((index.parse().ok()?, language))
 }
 
 /// Whether a hit is a caption, which `course.replace` does not know.
@@ -88,7 +108,7 @@ pub(crate) fn find(editor: &Editor, query: Query<'_>) -> (Vec<Hit>, bool) {
                     slide: Some(clip.slide.id.clone()),
                     object: Some(clip.object.id.clone()),
                     layer: clip.layer.map(str::to_owned),
-                    field: format!("{CAPTION_PREFIX}{index}"),
+                    field: caption_field(index, clip.language),
                     label: crate::i18n::translate_with(
                         "{place} › Captions at {time}",
                         &[
@@ -124,24 +144,26 @@ pub(crate) fn plan(
     if query.text.is_empty() {
         return changes;
     }
-    let only_cue = only.and_then(|hit| hit.field.strip_prefix(CAPTION_PREFIX)?.parse().ok());
+    let only_cue = only.and_then(|hit| caption_of_field(&hit.field).map(|(index, _)| index));
     if only.is_some() && only_cue.is_none() {
         return changes;
     }
     let all = clips(&editor.session.course);
     let only_file = only.and_then(|hit| {
+        let (_, language) = caption_of_field(&hit.field)?;
         all.iter()
             .find(|clip| {
                 hit.slide.as_deref() == Some(clip.slide.id.as_str())
                     && hit.object.as_deref() == Some(clip.object.id.as_str())
                     && hit.layer.as_deref() == clip.layer
+                    && language == clip.language
             })
             .map(|clip| clip.file)
     });
     if only.is_some() && only_file.is_none() {
         return changes;
     }
-    let targets: Vec<(String, String, String)> = all
+    let targets: Vec<(String, String, String, Option<String>)> = all
         .iter()
         .filter(|clip| only_file.is_none_or(|file| file == clip.file))
         .map(|clip| {
@@ -149,12 +171,13 @@ pub(crate) fn plan(
                 clip.slide.id.clone(),
                 clip.object.id.clone(),
                 clip.file.to_owned(),
+                clip.language.map(str::to_owned),
             )
         })
         .collect();
     // The new file of each old one, or `None` when nothing in it changes.
     let mut renamed: BTreeMap<String, Option<String>> = BTreeMap::new();
-    for (slide, object, file) in targets {
+    for (slide, object, file, language) in targets {
         let new_file = match renamed.get(&file) {
             Some(known) => known.clone(),
             None => {
@@ -167,7 +190,12 @@ pub(crate) fn plan(
         if let Some(new_file) = new_file {
             changes.steps.push((
                 "object.set_captions".to_owned(),
-                json!({ "slide": slide, "object": object, "captions": new_file }),
+                crate::captions_editor::set_captions_params(
+                    &slide,
+                    &object,
+                    Some(&new_file),
+                    language.as_deref(),
+                ),
             ));
         }
     }
@@ -315,28 +343,26 @@ fn clips_on<'a>(slide: &'a Slide, place: &str, out: &mut Vec<Clip<'a>>) {
             .map(move |object| (Some(layer.id.as_str()), object))
     });
     for (layer, object) in base.chain(layers) {
-        let (ObjectKind::Audio {
-            captions: Some(file),
-            ..
-        }
-        | ObjectKind::Video {
-            captions: Some(file),
-            ..
-        }) = &object.kind
-        else {
-            continue;
-        };
         let name = if object.name.is_empty() {
             &object.id
         } else {
             &object.name
         };
-        out.push(Clip {
-            slide,
-            layer,
-            object,
-            file,
-            place: format!("{place} › {name}"),
-        });
+        let first = object.kind.captions().map(|file| (file, None));
+        let further = object
+            .kind
+            .caption_tracks()
+            .iter()
+            .map(|track| (track.src.as_str(), Some(track.language.as_str())));
+        for (file, language) in first.into_iter().chain(further) {
+            out.push(Clip {
+                slide,
+                layer,
+                object,
+                file,
+                language,
+                place: format!("{place} › {name}"),
+            });
+        }
     }
 }

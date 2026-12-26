@@ -752,15 +752,11 @@ impl Audit<'_> {
                 self.check_shape_text(slide, object, below);
             }
             ObjectKind::Button { .. } => self.check_button(slide, object, below),
-            ObjectKind::Audio {
-                autoplay, captions, ..
-            } => {
-                self.check_audio(slide, object, *autoplay, captions.as_deref());
+            ObjectKind::Audio { autoplay, .. } => {
+                self.check_audio(slide, object, *autoplay, object.kind.caption_files().next());
             }
-            ObjectKind::Video {
-                autoplay, captions, ..
-            } => {
-                self.check_video(slide, object, *autoplay, captions.as_deref());
+            ObjectKind::Video { autoplay, .. } => {
+                self.check_video(slide, object, *autoplay, object.kind.caption_files().next());
             }
             // A path has no text of its own. Its `description` is its only name,
             // and an unnamed path is decorative by default, so there is nothing
