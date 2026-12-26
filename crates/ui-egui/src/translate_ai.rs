@@ -958,6 +958,19 @@ pub(crate) fn unit_location(course: &Course, id: &str) -> String {
         };
         return format!("{place} › {}", field_label(field));
     }
+    if let Some(rest) = id.strip_prefix("component/")
+        && let Some((component_id, field)) = rest.split_once('/')
+    {
+        let title = course
+            .component(component_id)
+            .map_or("", |component| component.title.trim());
+        let place = if title.is_empty() {
+            "Component".to_string()
+        } else {
+            format!("Component › {title}")
+        };
+        return format!("{place} › {}", field_label(field));
+    }
     if let Some(rest) = id.strip_prefix("slide/")
         && let Some((slide_id, field)) = rest.split_once('/')
     {

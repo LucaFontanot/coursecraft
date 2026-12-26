@@ -9,8 +9,9 @@ use coursecraft_course::{
     language_own_name, same_language_tag,
 };
 use coursecraft_format::languages::{
-    LanguageText, TextState, course_in_language, editable_text, from_editable, language_media,
-    language_texts,
+    LanguageText, TextState, component_text_prefix, course_for_language_package,
+    course_in_language, editable_text, first_language_problem, from_editable, language_media,
+    language_problem, language_texts, plain_text,
 };
 use coursecraft_render::{CONTROL_COMPACT, SlideTransform};
 use egui::{Button, Label, Rect, RichText, ScrollArea, TextEdit, Ui, pos2, vec2};
@@ -172,6 +173,8 @@ enum Edit {
         slot: String,
         src: Option<String>,
     },
+    /// Show another language in the window, once what is typed is stored.
+    Choose(String),
     Add(String),
     Rename(String),
     Remove,
@@ -214,18 +217,29 @@ impl Editor {
 
 impl Editor {
     /// The part of the course to publish, in the language chosen in the
-    /// Publish dialog, or in all of them.
+    /// Publish dialog, or in all of them. A further language by itself has a
+    /// course id of its own.
     ///
     /// # Errors
-    /// When the scene or slide is gone.
+    /// When the scene or slide is gone, or the course would not play in a
+    /// language that goes into the package.
     pub fn course_to_publish(
         &self,
         scope: &coursecraft_course::PublishScope,
     ) -> Result<Course, String> {
         let course = self.session.course.scoped_for_publish(scope)?;
-        let one = self
-            .publish_language()
-            .and_then(|tag| course_in_language(&course, tag));
+        let one = self.publish_language();
+        // What is wrong in the main language is said by the publisher itself.
+        if course.first_error().is_none() {
+            let problem = match one {
+                Some(tag) => language_problem(&course, tag),
+                None => first_language_problem(&course),
+            };
+            if let Some(problem) = problem {
+                return Err(problem.to_string());
+            }
+        }
+        let one = one.and_then(|tag| course_for_language_package(&course, tag));
         Ok(one.unwrap_or(course))
     }
 
@@ -316,15 +330,24 @@ fn apply(editor: &mut Editor, tag: &str, edit: Edit) {
                 json!({ "language": tag, "slot": slot, "src": src }),
             );
         }
-        Edit::Add(tag) => {
+        Edit::Choose(other) => {
+            if may_close(editor, tag) {
+                choose(&mut editor.ui.languages, Some(other));
+            }
+        }
+        Edit::Add(added) => {
+            // A text that is refused stays in its field, with its language.
+            let stay = !may_close(editor, tag);
             if editor
-                .run("language.add", json!({ "language": tag }))
+                .run("language.add", json!({ "language": added }))
                 .is_some()
             {
                 let state = &mut editor.ui.languages;
                 state.adding = false;
                 state.new_tag.clear();
-                choose(state, Some(tag));
+                if !stay {
+                    choose(state, Some(added));
+                }
             }
         }
         Edit::Rename(name) => {
@@ -354,6 +377,41 @@ fn choose(state: &mut LanguagesUi, tag: Option<String>) {
     state.problems.clear();
 }
 
+/// The slide's title and its new translation, when the text is that of a title
+/// box that reads like it. A title translated in other words keeps them.
+fn title_too(
+    course: &Course,
+    texts: &[LanguageText],
+    text: &LanguageText,
+    typed: Option<&str>,
+) -> Option<(String, Option<String>)> {
+    let (slide_id, field) = text.id.strip_prefix("slide/")?.split_once('/')?;
+    let object = field.strip_prefix("object/")?.strip_suffix("/text")?;
+    let box_of_title = course.slide_title_object(course.play_slide(slide_id)?)?;
+    if box_of_title.id != object {
+        return None;
+    }
+    let id = format!("slide/{slide_id}/title");
+    let title = texts.iter().find(|text| text.id == id)?;
+    // A title has no line breaks; its box may.
+    let words = |marked: &str| {
+        let plain = plain_text(marked);
+        plain.split_whitespace().collect::<Vec<_>>().join(" ")
+    };
+    let now = title
+        .text
+        .as_deref()
+        .filter(|_| title.state == TextState::Translated)
+        .map(words);
+    let follows = now.is_none() || now == text.text.as_deref().map(words);
+    let new = typed.map(words);
+    if words(&text.source) != words(&title.source) || !follows || new == now {
+        return None;
+    }
+    let new = new.map(|new| from_editable(&title.source, &new));
+    Some((id, new))
+}
+
 /// Store one typed text. A refused one stays in its field with the reason.
 fn store_text(editor: &mut Editor, tag: &str, id: &str, typed: &str) {
     let revision = editor.session.revision;
@@ -372,11 +430,20 @@ fn store_text(editor: &mut Editor, tag: &str, id: &str, typed: &str) {
         editor.ui.languages.problems.remove(id);
         return;
     }
-    let stored = editor.run(
-        "language.set_text",
-        json!({ "language": tag, "id": id, "text": typed }),
-    );
-    if stored.is_some() {
+    let title = title_too(&editor.session.course, &texts, text, typed.as_deref());
+    const SET: &str = "language.set_text";
+    let own = json!({ "language": tag, "id": id, "text": typed });
+    let stored = match title {
+        None => editor.run(SET, own).is_some(),
+        Some((title, text)) => {
+            let title = json!({ "language": tag, "id": title, "text": text });
+            let steps = [(SET.to_owned(), own), (SET.to_owned(), title)];
+            editor
+                .run_batch_named(Some("Translate text"), &steps)
+                .is_some()
+        }
+    };
+    if stored {
         editor.ui.languages.drafts.remove(id);
         editor.ui.languages.problems.remove(id);
     } else {
@@ -549,6 +616,8 @@ pub(crate) fn show_languages_window(
         }
         closed = export || action.is_some();
     });
+    // The typed texts and the name are of the language shown until now.
+    edits.sort_by_key(|edit| matches!(edit, Edit::Choose(_)));
     for edit in edits {
         apply(editor, &tag, edit);
     }
@@ -586,14 +655,7 @@ fn languages_row(editor: &mut Editor, ui: &mut Ui, tag: &str, edits: &mut Vec<Ed
                 .clicked()
                 && !selected
             {
-                for (id, typed) in std::mem::take(&mut state.drafts) {
-                    edits.push(Edit::Text { id, typed });
-                }
-                // The edits above belong to the language shown until now.
-                state.chosen = Some(language.tag.clone());
-                state.name = None;
-                state.confirm_remove = false;
-                state.problems.clear();
+                edits.push(Edit::Choose(language.tag.clone()));
             }
         }
         let full = course.languages.len() >= coursecraft_course::MAX_COURSE_LANGUAGES;
@@ -759,7 +821,11 @@ fn fits(role: MediaRole, name: &str) -> bool {
         .map(|(_, extension)| extension.to_ascii_lowercase())
         .unwrap_or_default();
     match role {
-        MediaRole::Image | MediaRole::ChoicePicture | MediaRole::VideoPoster => matches!(
+        MediaRole::Image
+        | MediaRole::StateImage
+        | MediaRole::PictureFill
+        | MediaRole::ChoicePicture
+        | MediaRole::VideoPoster => matches!(
             extension.as_str(),
             "png" | "jpg" | "jpeg" | "webp" | "gif" | "svg"
         ),
@@ -877,6 +943,8 @@ pub(crate) fn translate_in_place(
     }
     let owner = if course.master(&slide).is_some() {
         "master"
+    } else if course.component(&slide).is_some() {
+        "component"
     } else {
         "slide"
     };
@@ -890,8 +958,13 @@ pub(crate) fn translate_in_place(
         .course
         .languages
         .texts(&editor.session.course, revision, &tag);
-    if !texts.iter().any(|text| text.id.starts_with(&prefix)) {
-        return false;
+    let listed = |prefix: &str| texts.iter().any(|text| text.id.starts_with(prefix));
+    if !listed(&prefix) {
+        // A copy that reads as its component shows the component's translation.
+        match component_text_prefix(&editor.session.course, &prefix) {
+            Some(component) if listed(&component) => prefix = component,
+            _ => return false,
+        }
     }
     editor.selection.set_many([object.to_owned()]);
     close_translation(editor);
@@ -934,7 +1007,7 @@ fn mark_untranslated(editor: &mut Editor, ui: &Ui, t: &SlideTransform, tag: &str
         None => &slide.objects,
     };
     let is_open = |id: &str| {
-        ["slide", "master"].iter().any(|owner| {
+        ["slide", "master", "component"].iter().any(|owner| {
             id.strip_prefix(owner)
                 .and_then(|rest| rest.strip_prefix('/'))
                 .and_then(|rest| rest.strip_prefix(slide_id))
