@@ -7,7 +7,7 @@
 
 use std::collections::{BTreeMap, HashSet};
 
-use coursecraft_course::Course;
+use coursecraft_course::{Course, Object, kind_name};
 use coursecraft_format::review_csv::{ReviewCommentRow, random_comment_id, write_review_csv};
 use coursecraft_render::{SPACE_MD, SPACE_SM};
 use egui::{RichText, TextEdit, Ui};
@@ -123,13 +123,27 @@ pub struct ImportReportState {
     pub(crate) filter: String,
     /// Start of the comment ids of this report, so that keeping its rows twice adds them once.
     note_prefix: String,
+    /// The kind and the name of each row's object when the report came. An id is given again
+    /// after its object is deleted.
+    objects: Vec<Option<(&'static str, String)>>,
 }
 
 impl ImportReportState {
-    fn new(intro: String, rows: Vec<ImportRow>) -> Self {
+    fn new(course: &Course, intro: String, rows: Vec<ImportRow>) -> Self {
+        let rows = capped(rows);
+        let objects = rows
+            .iter()
+            .map(|row| {
+                let (object, _) = course
+                    .slide(row.slide.as_deref()?)?
+                    .object(row.object.as_deref()?)?;
+                Some((kind_name(&object.kind), object.name.clone()))
+            })
+            .collect();
         Self {
             intro,
-            rows: capped(rows),
+            rows,
+            objects,
             filter: String::new(),
             note_prefix: random_comment_id().unwrap_or_else(|| "c-import".to_owned()),
         }
@@ -139,6 +153,20 @@ impl ImportReportState {
     #[must_use]
     pub fn available(&self) -> bool {
         !self.intro.is_empty() || !self.rows.is_empty()
+    }
+
+    /// The object of the row at `at` and the layer it is on, while the course still has it.
+    fn object_of<'a>(
+        &self,
+        course: &'a Course,
+        at: usize,
+    ) -> Option<(&'a Object, Option<&'a str>)> {
+        let row = self.rows.get(at)?;
+        let (kind, name) = self.objects.get(at)?.as_ref()?;
+        course
+            .slide(row.slide.as_deref()?)?
+            .object(row.object.as_deref()?)
+            .filter(|(object, _)| kind_name(&object.kind) == *kind && object.name == *name)
     }
 
     /// The rows the filter leaves, with their place in the report.
@@ -223,7 +251,7 @@ impl Editor {
         intro: impl Into<String>,
         rows: Vec<ImportRow>,
     ) {
-        self.ui.import_report = ImportReportState::new(intro.into(), rows);
+        self.ui.import_report = ImportReportState::new(&self.session.course, intro.into(), rows);
         self.ui.pptx_import_report = Some(full.into());
     }
 
@@ -278,14 +306,14 @@ fn note_rows(editor: &Editor) -> Vec<ReviewCommentRow> {
     if reviewer.is_empty() {
         reviewer = tl!("Import report").to_owned();
     }
-    let date = note_date();
+    let date = crate::comments_panel::now_iso8601();
     state
         .matching()
         .into_iter()
-        .map(|(at, row)| (format!("{}-{at}", state.note_prefix), row))
-        .filter(|(id, _)| !kept.contains(id.as_str()))
-        .map(|(id, row)| {
-            let place = place_of(course, row);
+        .map(|(at, row)| (format!("{}-{at}", state.note_prefix), at, row))
+        .filter(|(id, ..)| !kept.contains(id.as_str()))
+        .map(|(id, at, row)| {
+            let place = place_of(course, row, state.object_of(course, at));
             ReviewCommentRow {
                 id,
                 slide_id: place.slide.unwrap_or_else(|| first.clone()),
@@ -310,7 +338,7 @@ struct Place {
     at: Option<(f64, f64)>,
 }
 
-fn place_of(course: &Course, row: &ImportRow) -> Place {
+fn place_of(course: &Course, row: &ImportRow, object: Option<(&Object, Option<&str>)>) -> Place {
     let Some(slide) = row.slide.as_deref().and_then(|id| course.slide(id)) else {
         return Place::default();
     };
@@ -318,7 +346,7 @@ fn place_of(course: &Course, row: &ImportRow) -> Place {
         slide: Some(slide.id.clone()),
         ..Place::default()
     };
-    if let Some((object, layer)) = row.object.as_deref().and_then(|id| slide.object(id)) {
+    if let Some((object, layer)) = object {
         let frame = &object.frame;
         let x = f64::from(frame.x) + f64::from(frame.w) / 2.0;
         let y = f64::from(frame.y) + f64::from(frame.h) / 2.0;
@@ -343,16 +371,6 @@ fn note_text(row: &ImportRow) -> String {
     text
 }
 
-/// The time a note is written. The browser build has no system clock here, and a comment may
-/// go without a date.
-fn note_date() -> String {
-    if cfg!(target_arch = "wasm32") {
-        String::new()
-    } else {
-        crate::comments_panel::now_iso8601()
-    }
-}
-
 /// The window, while `pptx_import_report` holds the text it was opened with.
 pub fn show(editor: &mut Editor, ctx: &egui::Context) {
     let Some(opened_with) = editor.ui.pptx_import_report.clone() else {
@@ -372,10 +390,11 @@ pub fn show(editor: &mut Editor, ctx: &egui::Context) {
             opened_with
         }
     });
-    let target = picks
-        .row
-        .and_then(|at| state.rows.get(at))
-        .and_then(|row| Some((row.slide.clone()?, row.object.clone())));
+    let target = picks.row.and_then(|at| {
+        let object = state.object_of(&editor.session.course, at);
+        let slide = state.rows.get(at)?.slide.clone()?;
+        Some((slide, object.map(|(object, _)| object.id.clone())))
+    });
     editor.ui.import_report = state;
 
     if let Some(text) = copied {
@@ -388,7 +407,8 @@ pub fn show(editor: &mut Editor, ctx: &egui::Context) {
     if let Some((slide, object)) = target {
         crate::status::go_to_finding(editor, &slide, object.as_deref());
     }
-    if picks.close || picks.fix_contrast {
+    // A row leads to the slide behind the window, so the window makes way for it.
+    if picks.close || picks.fix_contrast || picks.row.is_some() {
         editor.ui.pptx_import_report = None;
     }
     if picks.fix_contrast {

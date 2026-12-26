@@ -123,6 +123,35 @@ pub(crate) fn leave_for_another_page() {
     }
 }
 
+/// Whether `input` shows that the learner still works in this page. Hovering, held keys and
+/// a second press may come while another page is on its way, so they say nothing.
+#[cfg_attr(not(any(target_arch = "wasm32", test)), allow(dead_code))]
+#[must_use]
+fn still_here(input: &coursecraft_logic::Input) -> bool {
+    use coursecraft_logic::Input;
+    matches!(
+        input,
+        Input::Click { .. }
+            | Input::LinkClicked { .. }
+            | Input::SelectChoice { .. }
+            | Input::Submit
+            | Input::Next
+            | Input::Previous
+            | Input::SwipeNext
+            | Input::SwipePrevious
+            | Input::GoTo { .. }
+    )
+}
+
+/// The learner goes on in the course: the address opened in its place only downloaded
+/// something, so the page is not being left any more.
+#[cfg(target_arch = "wasm32")]
+pub(crate) fn learner_input(input: &coursecraft_logic::Input) {
+    if still_here(input) {
+        LEAVING.with(|leaving| leaving.set(false));
+    }
+}
+
 /// Raise the reload notice and wake the UI so it is drawn without any input.
 #[cfg(any(target_arch = "wasm32", test))]
 fn raise_reload_needed(flag: &std::cell::Cell<bool>, wake: impl FnOnce()) {
@@ -234,7 +263,21 @@ pub(crate) fn register(commit: impl Fn() + 'static, terminate: impl Fn() + 'stat
 
 #[cfg(test)]
 mod tests {
-    use super::{PageAction, PageEvent, page_event_action as act, raise_reload_needed};
+    use super::{PageAction, PageEvent, page_event_action as act, raise_reload_needed, still_here};
+
+    #[test]
+    fn a_press_after_an_address_that_only_downloaded_means_the_learner_stays() {
+        use coursecraft_logic::Input;
+        assert!(still_here(&Input::Next));
+        assert!(still_here(&Input::Click {
+            object: "go".to_owned()
+        }));
+        // These come by themselves while the other page is on its way.
+        assert!(!still_here(&Input::Tick { ms: 100 }));
+        assert!(!still_here(&Input::HoverStart {
+            object: "go".to_owned()
+        }));
+    }
 
     #[test]
     fn m89_fix_a_reload_notice_wakes_the_idle_ui() {

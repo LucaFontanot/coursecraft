@@ -715,6 +715,8 @@ pub(super) fn slide_duplicate(s: &mut Session, p: &Json) -> Result<Json> {
 pub(super) fn slide_paste(s: &mut Session, p: &Json) -> Result<Json> {
     const C: &str = "slide.paste";
     let was_valid = s.is_playable();
+    let p = super::resource_copy::with_files_here(C, p, &mut s.course, true)?;
+    let p: &Json = &p;
     let scene: Option<String> = opt(C, p, "scene")?;
     let after: Option<String> = opt(C, p, "after")?;
     let mut source: Slide = req(C, p, "slide")?;
@@ -4661,7 +4663,8 @@ fn remap_action(action: &mut Action, r: &Remap<'_>) -> bool {
         | Action::OpenUrl { .. }
         | Action::RunJavaScript { .. }
         | Action::CloseLightbox => true,
-        // Pasted into a course without the file, the action would open nothing.
+        // Pasted into a course without the file, the action would open nothing. A paste from
+        // another course has this course's ids by now (`resource_copy`).
         Action::OpenFile { resource, .. } => {
             r.allow_missing_jump || r.course.file_resource(resource).is_some()
         }

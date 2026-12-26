@@ -69,12 +69,25 @@ pub(crate) fn render_seek(
     }
 }
 
+/// Drop the chosen cue when the form names another timeline than `before`: a cue there with
+/// the same id is another cue. The time stays.
+pub(crate) fn keep_cue_on_its_timeline(
+    form: &mut TriggerFormState,
+    before: Option<&TimelineTarget>,
+) {
+    let owner = form.owner_layer.as_deref();
+    let now = TimelineTarget::layer_of(form.timeline_target.as_ref(), owner);
+    if now != TimelineTarget::layer_of(before, owner) {
+        form.seek_cue = None;
+    }
+}
+
 /// Where a seek goes on the timeline the form names: a time, a cue point or the end.
 pub(crate) fn seek_fields(form: &mut TriggerFormState, ui: &mut Ui, slide: &Slide) {
     let layer =
         TimelineTarget::layer_of(form.timeline_target.as_ref(), form.owner_layer.as_deref());
     let cues = slide.timeline_cues(layer);
-    // A cue belongs to one timeline: another timeline goes back to the time.
+    // A cue that is gone goes back to the time.
     if let Some(id) = &form.seek_cue
         && !cues.iter().any(|c| c.id == *id)
         && !opened_with_this_cue(form)

@@ -100,8 +100,8 @@ pub use theme::{
 pub use triggers::{
     Action, CmpOp, CompletionStatus, Condition, Event, MAX_APPENDED_TEXT_BYTES,
     MAX_JAVASCRIPT_BYTES, MAX_ROUND_DECIMALS, OtherLayers, RANDOM_BOUND_LIMIT, RandomBound,
-    RandomRange, SlideTarget, TimelineTarget, Trigger, URL_WINDOW_RANGE, UrlWindow, ValueSource,
-    VarOp, objects_asked_visited, round_decimals,
+    RandomRange, SlideTarget, TimelineTarget, Trigger, TriggerOrigin, URL_WINDOW_RANGE, UrlWindow,
+    ValueSource, VarOp, objects_asked_visited, round_decimals,
 };
 pub use types::{
     AUTO_BUILTIN_STATES, BACKGROUND_AUDIO_ID, BUILTIN_STATES, BackgroundAudio, BankDraw,

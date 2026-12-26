@@ -5675,7 +5675,13 @@ pub(crate) fn trigger_params(
 /// A trigger that would make the course invalid there is skipped and counted.
 pub(crate) fn paste_triggers(editor: &mut crate::Editor, slide_id: &str, layer: Option<&str>) {
     let copied = editor.ui.copied_triggers.clone();
-    paste_triggers_from(editor, slide_id, layer, &copied);
+    let clip = editor
+        .ui
+        .copied_triggers_clip
+        .clone()
+        .filter(|clip| clip.triggers == copied)
+        .unwrap_or_else(|| crate::clipboard_files::of_triggers(editor, copied));
+    crate::clipboard_files::paste_triggers(editor, slide_id, layer, &clip);
 }
 
 fn event_fits_target(slide: &Slide, event: &Event) -> bool {
@@ -5779,19 +5785,33 @@ fn paste_status_message(pasted: usize, obj_count: usize, skipped: usize) -> Opti
 /// Paste `copied` triggers at the end of the current owner's list, as one undo step.
 /// When canvas objects are selected, triggers with a subject object are rebound
 /// once per selected object; triggers that would make the course invalid are skipped.
+#[cfg(test)]
 pub(crate) fn paste_triggers_from(
     editor: &mut crate::Editor,
     slide_id: &str,
     layer: Option<&str>,
     copied: &[Trigger],
 ) {
-    let is_master = editor.session.course.master(slide_id).is_some();
-    let Some(slide) = editor
-        .session
-        .course
-        .slide(slide_id)
-        .or_else(|| editor.session.course.master(slide_id))
-    else {
+    paste_triggers_with(editor, slide_id, layer, copied, &[]);
+}
+
+/// Paste `copied` triggers at the end of the current owner's list, as one undo step.
+/// When canvas objects are selected, triggers with a subject object are rebound
+/// once per selected object; triggers that would make the course invalid are skipped.
+/// `files` are resources to add first, in this order, when anything is pasted.
+pub(crate) fn paste_triggers_with(
+    editor: &mut crate::Editor,
+    slide_id: &str,
+    layer: Option<&str>,
+    copied: &[Trigger],
+    files: &[coursecraft_course::Resource],
+) {
+    let mut course = std::borrow::Cow::Borrowed(&editor.session.course);
+    if !files.is_empty() {
+        course.to_mut().resources.extend_from_slice(files);
+    }
+    let is_master = course.master(slide_id).is_some();
+    let Some(slide) = course.slide(slide_id).or_else(|| course.master(slide_id)) else {
         return;
     };
 
@@ -5819,9 +5839,7 @@ pub(crate) fn paste_triggers_from(
                 let fits = event_fits_target(slide, &candidate.when);
                 let valid = fits
                     && (!was_playable
-                        || editor
-                            .session
-                            .course
+                        || course
                             .validate_trigger_errors(slide, layer, &candidate, is_master)
                             .is_none());
                 if valid {
@@ -5836,9 +5854,7 @@ pub(crate) fn paste_triggers_from(
             }
         } else {
             let valid = !was_playable
-                || editor
-                    .session
-                    .course
+                || course
                     .validate_trigger_errors(slide, layer, trigger, is_master)
                     .is_none();
             if valid {
@@ -5853,6 +5869,9 @@ pub(crate) fn paste_triggers_from(
     }
 
     let pasted = steps.len();
+    if pasted > 0 {
+        steps.splice(0..0, crate::clipboard_files::add_steps(files));
+    }
     if !steps.is_empty() && editor.run_batch(&steps).is_none() {
         return;
     }
@@ -7096,12 +7115,14 @@ pub(crate) fn render_action_fields(
             );
         }
         ActionTag::SeekTimeline => {
+            let before = form.timeline_target.clone();
             timeline_target_picker(
                 &mut form.timeline_target,
                 form.owner_layer.is_some(),
                 ui,
                 slide,
             );
+            crate::trigger_actions::keep_cue_on_its_timeline(form, before.as_ref());
             crate::trigger_actions::seek_fields(form, ui, slide);
         }
         ActionTag::SetFocus => {

@@ -200,3 +200,51 @@ fn a_restart_that_asks_waits_for_the_answer() {
     let fx = p.handle(&Input::AnswerRestart { restart: true });
     assert!(!fx.contains(&Effect::Restarted), "nothing was asked");
 }
+
+#[test]
+fn letting_go_of_a_slider_counts_behind_the_restart_question() {
+    let mut c = course(&[
+        on_click(json!({ "action": "restart_course", "confirm": true })),
+        json!({
+            "when": { "event": "slider_released", "object": "dial" },
+            "action": { "action": "show_layer", "layer": "l1" }
+        }),
+    ]);
+    c.variables
+        .push(serde_json::from_value(json!({ "name": "level", "value": 0 })).unwrap());
+    let dial = json!({
+        "id": "dial",
+        "kind": { "type": "slider", "variable": "level", "min": 0, "max": 10 },
+        "frame": { "x": 10.0, "y": 90.0, "w": 200.0, "h": 40.0 }
+    });
+    c.scenes[0].slides[0]
+        .objects
+        .push(serde_json::from_value(dial).unwrap());
+    let mut p = started(&c);
+    click(&mut p);
+    assert!(p.restart_asked());
+    p.handle(&Input::InputReleased {
+        object: "dial".into(),
+    });
+    assert_eq!(p.state().visible_layers, ["l1"]);
+    assert!(p.restart_asked());
+}
+
+#[test]
+fn an_address_that_is_no_link_is_not_opened() {
+    for (url, opens) in [
+        ("https://example.com", true),
+        ("mailto:someone@example.com", true),
+        ("page.html", false),
+        ("file:///etc/hosts", false),
+        ("javascript:alert(1)", false),
+    ] {
+        let mut fx = Vec::new();
+        crate::run::open_address(url, None, &mut fx);
+        assert_eq!(
+            fx.iter().any(|fx| matches!(fx, Effect::OpenUrl { .. })),
+            opens,
+            "{url}"
+        );
+    }
+}

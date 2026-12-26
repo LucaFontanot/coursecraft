@@ -653,8 +653,14 @@ impl Playing {
 
     /// Handle a runtime input, emitting and logging each resulting effect.
     pub fn handle_input(&mut self, input: &Input, ctx: Option<&egui::Context>) {
+        #[cfg(target_arch = "wasm32")]
+        crate::lifecycle::learner_input(input);
         let media = &mut self.media;
         let media_source = &self.media_source;
+        #[cfg(not(target_arch = "wasm32"))]
+        let files = Some(media_source.media_dir());
+        #[cfg(target_arch = "wasm32")]
+        let files = None;
         let log = &mut self.log;
         let log_effects = self.log_effects;
         // Serialising effects costs time, so build log lines only when a log is shown.
@@ -748,12 +754,12 @@ impl Playing {
                     match effect {
                         Effect::OpenUrl { url, window } => {
                             if let Some(ctx) = ctx {
-                                crate::open::open_url(ctx, url, *window);
+                                crate::open::open_url(ctx, url, *window, files);
                             }
                         }
                         Effect::DownloadFile { url, name } => {
                             if let Some(ctx) = ctx {
-                                crate::open::download_file(ctx, url, name);
+                                crate::open::download_file(ctx, url, name, files);
                             }
                         }
                         Effect::Exit => {

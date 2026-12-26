@@ -9,9 +9,9 @@ use coursecraft_course::{
     MAX_CAPTION_TRACKS, MAX_MEDIA_CUTS, MAX_MEDIA_SPLITS, MAX_TRIM_MS, MIN_MEDIA_CUT_MS,
     MIN_MEDIA_KEPT_MS, MediaCompression, MediaCut, MediaEdit, Object, ObjectKind, Outline,
     PATH_MAX_POINTS, PathPoint, PictureAdjust, PictureFrame, PlaceholderKind, RadioOption, Rect,
-    Reflection, Shadow, ShapeKind, Slide, StateDef, TextRun, TextStyle, Timing, Trigger, Trim,
-    VideoControls, WebSource, is_language_tag_valid, is_safe_media_path, shape_allows_text,
-    validate_media_edits,
+    Reflection, Shadow, ShapeKind, Slide, StateDef, TextRun, TextStyle, Timing, Trigger,
+    TriggerOrigin, Trim, VideoControls, WebSource, is_language_tag_valid, is_safe_media_path,
+    shape_allows_text, validate_media_edits,
 };
 use serde_json::{Value as Json, json};
 
@@ -2217,13 +2217,22 @@ fn collect_paste_source_groups(
 pub(super) fn object_paste(s: &mut Session, p: &Json) -> Result<Json> {
     const C: &str = "object.paste";
     let was_valid = s.is_playable();
+    let p = super::resource_copy::with_files_here(C, p, &mut s.course, false)?;
+    let p: &Json = &p;
     let sid: String = req(C, p, "slide")?;
     let layer: Option<String> = opt(C, p, "layer")?;
     let objects: Vec<Object> = req(C, p, "objects")?;
-    let triggers: Vec<Trigger> = opt(C, p, "triggers")?.unwrap_or_default();
+    let mut triggers: Vec<Trigger> = opt(C, p, "triggers")?.unwrap_or_default();
     let groups_param: Vec<Group> = opt(C, p, "groups")?.unwrap_or_default();
     let offset: Option<f32> = opt(C, p, "offset")?;
     let source_slide: Option<String> = opt(C, p, "source_slide")?;
+    let source_uid: Option<String> = opt(C, p, "source_uid")?;
+    let source_layer: Option<String> = opt(C, p, "source_layer")?;
+    let origin = TriggerOrigin {
+        slide: source_slide.as_deref(),
+        uid: source_uid.as_deref(),
+        layer: source_layer.as_deref(),
+    };
     let clamp = opt::<bool>(C, p, "clamp")?.unwrap_or(true);
 
     if objects.is_empty() {
@@ -2301,7 +2310,15 @@ pub(super) fn object_paste(s: &mut Session, p: &Json) -> Result<Json> {
     } else if objects.iter().any(|object| object.placeholder.is_some()) {
         return Err(bad(C, "placeholders can only be pasted onto a master"));
     }
-    let same_slide = source_slide.as_deref().is_none_or(|source| source == sid);
+    if let Some(slide) = s.course.slide(&sid) {
+        for trigger in &mut triggers {
+            slide.settle_pasted_seek(&mut trigger.action, origin, layer.as_deref());
+        }
+    }
+    let same_slide = s
+        .course
+        .slide(&sid)
+        .is_some_and(|slide| origin.is_slide(slide));
     let (mut taken, layers): (BTreeSet<String>, BTreeMap<String, String>) = {
         let slide = s
             .course

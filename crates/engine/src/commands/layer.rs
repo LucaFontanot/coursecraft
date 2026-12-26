@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use coursecraft_course::{
     Action, Condition, Course, Event, Layer, LayerPresentation, MAX_HIDDEN_BASE_OBJECTS, Object,
-    ObjectKind, RevisitMode, SeekMode, Slide, TimelineTarget, Trigger, ValueSource,
+    ObjectKind, RevisitMode, SeekMode, Slide, TimelineTarget, Trigger, TriggerOrigin, ValueSource,
 };
 use serde_json::{Value as Json, json};
 
@@ -429,9 +429,12 @@ pub(super) fn layer_duplicate(s: &mut Session, p: &Json) -> Result<Json> {
 pub(super) fn layer_paste(s: &mut Session, p: &Json) -> Result<Json> {
     const C: &str = "layer.paste";
     let was_valid = s.is_playable();
+    let p = super::resource_copy::with_files_here(C, p, &mut s.course, false)?;
+    let p: &Json = &p;
     let sid: String = req(C, p, "slide")?;
     let mut copy: Layer = req(C, p, "layer")?;
     let source_slide: Option<String> = opt(C, p, "source_slide")?;
+    let source_uid: Option<String> = opt(C, p, "source_uid")?;
 
     if s.course.master(&sid).is_some() {
         return Err(bad(C, "a master has no layers"));
@@ -569,6 +572,36 @@ pub(super) fn layer_paste(s: &mut Session, p: &Json) -> Result<Json> {
 
     remap_layer_object_refs(&mut copy.objects, &copied_map);
     let old_layer_id = copy.id.clone();
+    if let Some(slide) = s.course.slide(&sid) {
+        let from = TriggerOrigin {
+            slide: source_slide.as_deref(),
+            uid: source_uid.as_deref(),
+            layer: Some(&old_layer_id),
+        };
+        for trigger in &mut copy.triggers {
+            // The layer brings its own cue points along; only another timeline's can be missing.
+            let own = matches!(
+                trigger.action.seek_cue(Some(&old_layer_id)),
+                Some((Some(on), _)) if on == old_layer_id
+            );
+            if !own {
+                slide.settle_pasted_seek(&mut trigger.action, from, Some(&old_layer_id));
+            }
+        }
+    }
+    // A file that is not in this course is no slip on this slide that the author can mend
+    // from the list of problems, so such a trigger does not come along.
+    let came: Vec<bool> = copy
+        .triggers
+        .iter()
+        .map(|trigger| match &trigger.action {
+            Action::OpenFile { resource, .. } => s.course.file_resource(resource).is_some(),
+            _ => true,
+        })
+        .collect();
+    let left_out = came.iter().filter(|came| !**came).count();
+    let mut flags = came.iter().copied();
+    copy.triggers.retain(|_| flags.next().unwrap_or(true));
     for trigger in &mut copy.triggers {
         remap_pasted_layer_trigger(trigger, &internal_objects, &old_layer_id, &new_layer_id);
     }
@@ -586,6 +619,7 @@ pub(super) fn layer_paste(s: &mut Session, p: &Json) -> Result<Json> {
         slide.layers.push(copy);
         slide.settle_seek_cues(Some(&new_layer_id), 0);
         slide.add_component_copies(&arrivals.copies, &group_map, &copied_map);
+        slide.keep_component_triggers(Some(&new_layer_id), &came);
         slide.layers.len().saturating_sub(1)
     };
     arrivals.settle(&mut s.course, &sid, &group_map)?;
@@ -595,7 +629,7 @@ pub(super) fn layer_paste(s: &mut Session, p: &Json) -> Result<Json> {
     Ok(json!({
         "id": new_layer_id,
         "missing_triggers": missing_triggers,
-        "skipped": arrivals.skipped,
+        "skipped": arrivals.skipped.saturating_add(left_out),
         "detached": arrivals.detached,
     }))
 }

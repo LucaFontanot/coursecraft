@@ -241,21 +241,54 @@ pub fn write_course_json_atomic<B: AsRef<[u8]>>(
     Ok(())
 }
 
-/// Read `media_dir/src` when `src` is a safe relative path, resolves to a
-/// regular file inside `media_dir` (refusing symlinks that escape), and is
-/// at most `max_bytes` bytes.
+/// Where `media_dir/src` really is, when `src` is a safe relative path and resolves to a
+/// regular file inside `media_dir` (refusing symlinks that escape).
 #[must_use]
-pub fn read_contained_media(media_dir: &Path, src: &str, max_bytes: u64) -> Option<Vec<u8>> {
+pub fn contained_media_path(media_dir: &Path, src: &str) -> Option<PathBuf> {
     if !is_safe_relative_path(src) {
         return None;
     }
     let root = std::fs::canonicalize(media_dir).ok()?;
     let file = std::fs::canonicalize(media_dir.join(src)).ok()?;
-    if !file.starts_with(&root) {
-        return None;
+    (file.starts_with(&root) && file.is_file()).then_some(file)
+}
+
+/// The `file://` address of the packaged file that `url` (`media/…`, percent-encoded) names
+/// beside a course opened from disk. `None` when it is not there or leads outside
+/// `media_dir`.
+#[must_use]
+pub fn media_file_url(media_dir: &Path, url: &str) -> Option<String> {
+    let src = coursecraft_course::media_url_src(url)?;
+    let file = contained_media_path(media_dir, &src)?;
+    Some(file_url(file.to_str()?))
+}
+
+/// The `file://` address of an absolute path. Windows paths may have a drive or a server,
+/// and the prefix that resolving a path gives them.
+fn file_url(path: &str) -> String {
+    let encoded =
+        |path: &str| coursecraft_course::percent_encode_url_path(&path.replace('\\', "/"));
+    if let Some(share) = path.strip_prefix(r"\\?\UNC\") {
+        return format!("file://{}", encoded(share));
     }
+    let path = path.strip_prefix(r"\\?\").unwrap_or(path);
+    match path.split_once(':') {
+        Some((drive, rest)) if drive.len() == 1 => format!("file:///{drive}:{}", encoded(rest)),
+        _ => format!(
+            "file://{}",
+            coursecraft_course::percent_encode_url_path(path)
+        ),
+    }
+}
+
+/// Read `media_dir/src` when `src` is a safe relative path, resolves to a
+/// regular file inside `media_dir` (refusing symlinks that escape), and is
+/// at most `max_bytes` bytes.
+#[must_use]
+pub fn read_contained_media(media_dir: &Path, src: &str, max_bytes: u64) -> Option<Vec<u8>> {
+    let file = contained_media_path(media_dir, src)?;
     let meta = std::fs::metadata(&file).ok()?;
-    if !meta.is_file() || meta.len() > max_bytes {
+    if meta.len() > max_bytes {
         return None;
     }
     std::fs::read(&file).ok()
@@ -528,6 +561,53 @@ mod tests {
         }
 
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_packaged_file_opens_from_the_folder_of_the_course_and_from_nowhere_else() {
+        let dir = temp_dir("file_url");
+        let media_dir = dir.join("media");
+        std::fs::create_dir_all(media_dir.join("docs")).expect("create media_dir");
+        std::fs::write(media_dir.join("docs/my guide.pdf"), b"guide").expect("write inside");
+        std::fs::write(dir.join("secret.txt"), b"SECRET").expect("write outside");
+
+        let url = media_file_url(&media_dir, "media/docs/my%20guide.pdf").expect("the file");
+        assert!(url.starts_with("file:///"), "{url}");
+        assert!(url.ends_with("/media/docs/my%20guide.pdf"), "{url}");
+        for refused in [
+            "media/missing.pdf",
+            "media/docs",
+            "media/../secret.txt",
+            "media/%2E%2E/secret.txt",
+            "secret.txt",
+            "https://example.com",
+        ] {
+            assert_eq!(media_file_url(&media_dir, refused), None, "{refused}");
+        }
+        #[cfg(unix)]
+        if std::os::unix::fs::symlink(dir.join("secret.txt"), media_dir.join("way-out.txt")).is_ok()
+        {
+            assert_eq!(media_file_url(&media_dir, "media/way-out.txt"), None);
+        }
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_file_address_holds_a_drive_or_a_server() {
+        assert_eq!(
+            file_url("/home/me/a b#.pdf"),
+            "file:///home/me/a%20b%23.pdf"
+        );
+        assert_eq!(file_url("/home/me/a:b.pdf"), "file:///home/me/a%3Ab.pdf");
+        assert_eq!(
+            file_url(r"\\?\C:\my docs\a.pdf"),
+            "file:///C:/my%20docs/a.pdf"
+        );
+        assert_eq!(
+            file_url(r"\\?\UNC\host\share\a.pdf"),
+            "file://host/share/a.pdf"
+        );
     }
 
     #[test]

@@ -113,7 +113,7 @@ impl ClipMedia {
     }
 
     /// Whether `bytes` are this file.
-    fn matches(&self, bytes: &[u8]) -> bool {
+    pub(crate) fn matches(&self, bytes: &[u8]) -> bool {
         bytes.len() as u64 == self.len && content_hash(bytes) == self.hash
     }
 }
@@ -183,6 +183,16 @@ pub fn for_slides(editor: &Editor, slides: &[Slide], languages: &SlideLanguages)
             coursecraft_course::visit_language_media(language, visit);
         }
     })
+}
+
+/// The media files `keys` name, with their bytes.
+pub(crate) fn for_keys(editor: &Editor, keys: &BTreeSet<String>) -> Vec<ClipMedia> {
+    editor
+        .media
+        .iter()
+        .filter(|(src, _)| keys.contains(src))
+        .map(|(src, bytes)| ClipMedia::from_bytes(src, bytes))
+        .collect()
 }
 
 /// Put every file that has its bytes in `stash`, marking the ones kept.
@@ -438,6 +448,15 @@ pub fn bring_in_for_slides(
         }
     });
     bring_in_used(editor, media, &used_keys, &used_folders, &recordings)
+}
+
+/// Add the media files `keys` name that this project lacks.
+pub(crate) fn bring_in_keys(
+    editor: &mut Editor,
+    media: &[ClipMedia],
+    keys: &BTreeSet<String>,
+) -> Imported {
+    bring_in_used(editor, media, keys, &BTreeSet::new(), &BTreeSet::new())
 }
 
 /// Add a recording and its optional transcript as a pair. Only append media:

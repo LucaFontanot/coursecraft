@@ -11,6 +11,8 @@ impl Player<'_> {
     pub(super) fn ask_restart(&mut self, out: &mut Vec<Effect>) {
         if !self.st.restart_asked {
             self.st.restart_asked = true;
+            // What is being dragged does not land behind the question.
+            self.clear_drag_over_silently();
             out.push(Effect::RestartAsked);
         }
     }
@@ -23,7 +25,8 @@ impl Player<'_> {
     }
 
     /// Whether the open question takes `input`: everything the learner does but answer. What
-    /// the host reports (time, media) goes on.
+    /// the host reports (time, media) goes on, and so does letting go of a slider that was
+    /// being moved when the question came.
     pub(super) fn held_by_restart_question(&mut self, input: &Input) -> bool {
         if !self.restart_asked() {
             return false;
@@ -43,6 +46,7 @@ impl Player<'_> {
             | Input::MediaFailed { .. }
             | Input::MediaTime { .. }
             | Input::HoverEnd { .. }
+            | Input::InputReleased { .. }
             | Input::FocusChanged { .. }
             | Input::SetVariable { .. }
             | Input::Jump { .. }

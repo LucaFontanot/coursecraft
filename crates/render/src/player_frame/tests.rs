@@ -4772,3 +4772,53 @@ fn the_restart_question_takes_every_press_and_gives_the_answer() {
         assert_eq!(inputs, [Input::AnswerRestart { restart: false }]);
     }
 }
+
+#[test]
+fn text_being_typed_waits_behind_the_restart_question() {
+    let course = neon_course(
+        serde_json::json!([{ "id": "s1", "title": "S", "duration_ms": 5000, "objects": [
+            { "id": "entry", "kind": { "type": "text_entry", "variable": "name" },
+              "frame": { "x": 100.0, "y": 100.0, "w": 300.0, "h": 40.0 } },
+            { "id": "other", "kind": { "type": "button", "label": "Other" },
+              "frame": { "x": 100.0, "y": 300.0, "w": 100.0, "h": 40.0 } }
+        ], "triggers": [{
+            "when": { "event": "timeline_reaches", "ms": 1000 },
+            "action": { "action": "restart_course", "confirm": true }
+        }] }]),
+        serde_json::json!([{ "name": "name", "value": "" }]),
+    );
+    let typed = |inputs: &[Input]| {
+        inputs.iter().any(|input| {
+            matches!(input, Input::SetInputValue { object, value }
+                if object == "entry" && *value == coursecraft_course::Value::Text("Alice".into()))
+        })
+    };
+    for restart in [false, true] {
+        let mut player = neon_player(course);
+        let mut harness = Harness::new(1280.0, 720.0);
+        harness.run(&player, Vec::new());
+        harness.run(&player, Vec::new());
+        let t = harness.view.last_transform().expect("transform");
+        harness.run(&player, click(t.to_screen_pos(pos2(250.0, 120.0))));
+        harness.run(&player, vec![Event::Text("Alice".to_owned())]);
+        harness.run(&player, Vec::new());
+
+        player.handle(&Input::Tick { ms: 1000 });
+        assert!(player.restart_asked());
+        for _ in 0..3 {
+            let inputs = harness.run(&player, Vec::new()).inputs;
+            assert!(
+                inputs.is_empty(),
+                "nothing goes past the question: {inputs:?}"
+            );
+        }
+
+        player.handle(&Input::AnswerRestart { restart });
+        let mut seen = Vec::new();
+        for _ in 0..3 {
+            seen.extend(harness.run(&player, Vec::new()).inputs);
+            seen.extend(harness.run(&player, vec![key(egui::Key::Tab)]).inputs);
+        }
+        assert_eq!(typed(&seen), !restart, "restart {restart}: {seen:?}");
+    }
+}

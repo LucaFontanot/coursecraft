@@ -90,6 +90,23 @@ pub(crate) fn random_whole(seed: u64, lo: i64, hi: i64) -> f64 {
     n.clamp(lo as f64, hi as f64)
 }
 
+/// The `open_url` action. The checker refuses other addresses too, but this one can replace
+/// the player's own page.
+pub(super) fn open_address(
+    url: &str,
+    window: Option<coursecraft_course::UrlWindow>,
+    out: &mut Vec<Effect>,
+) {
+    if is_valid_link_url(url) {
+        out.push(Effect::OpenUrl {
+            url: url.to_owned(),
+            window,
+        });
+    } else {
+        warn(out, format!("address {url:?} is not a safe external URL"));
+    }
+}
+
 pub(super) fn warn(out: &mut Vec<Effect>, message: impl Into<String>) {
     out.push(Effect::Warning {
         message: message.into(),
@@ -2065,10 +2082,7 @@ impl<'c> Player<'c> {
                     self.restart_course(q, out);
                 }
             }
-            Action::OpenUrl { url, window } => out.push(Effect::OpenUrl {
-                url: url.clone(),
-                window: *window,
-            }),
+            Action::OpenUrl { url, window } => open_address(url, *window, out),
             Action::OpenFile { resource, download } => self.open_file(resource, *download, out),
             Action::RunJavaScript { code } => {
                 out.push(Effect::RunJavaScript { code: code.clone() })

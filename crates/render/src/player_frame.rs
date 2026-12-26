@@ -1588,7 +1588,12 @@ impl PlayerFrame {
     ) {
         use crate::focus::ChromeButton;
 
-        inputs.retain(|input| matches!(input, Input::AnswerRestart { .. }));
+        inputs.retain(|input| {
+            matches!(
+                input,
+                Input::AnswerRestart { .. } | Input::InputReleased { .. }
+            )
+        });
         // Takes the presses beside the card, before the buttons.
         ui.interact(
             full,

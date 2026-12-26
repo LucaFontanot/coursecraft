@@ -1780,6 +1780,7 @@ dependencies = [
  "craft-metafile",
  "craft-ui",
  "egui",
+ "js-sys",
  "kurbo",
  "log",
  "serde",

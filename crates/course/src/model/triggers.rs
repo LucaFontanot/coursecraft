@@ -92,7 +92,76 @@ impl Action {
     }
 }
 
+/// Where triggers that are pasted came from. Cue points are numbered on each timeline, so the
+/// id of a cue says nothing on another one.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct TriggerOrigin<'a> {
+    /// The slide they were copied from; `None` = the one they are pasted on.
+    pub slide: Option<&'a str>,
+    /// That slide's stored `uid`, when it has one.
+    pub uid: Option<&'a str>,
+    /// The layer that held them; `None` = the base slide.
+    pub layer: Option<&'a str>,
+}
+
+impl TriggerOrigin<'_> {
+    /// Whether `slide` can be the slide the triggers came from.
+    #[must_use]
+    pub fn is_slide(&self, slide: &Slide) -> bool {
+        self.slide.is_none_or(|id| id == slide.id) && self.uid.is_none_or(|uid| uid == slide.uid)
+    }
+}
+
+impl Action {
+    /// Write out which timeline a seek to a cue is for, when it was left to `owner`, the layer
+    /// that holds the trigger. The action then goes to the same cue from any other list.
+    pub fn name_cue_timeline(&mut self, owner: Option<&str>) {
+        if let Self::SeekTimeline {
+            timeline: timeline @ None,
+            cue: Some(_),
+            ..
+        } = self
+        {
+            *timeline = Some(owner.map_or(TimelineTarget::Slide, |id| {
+                TimelineTarget::Layer(id.to_owned())
+            }));
+        }
+    }
+}
+
 impl Slide {
+    /// Make a seek that is about to be pasted on this slide, on layer `to`, keep its cue only
+    /// when the cue it meant is here; otherwise it goes to the time the cue had. A slide
+    /// without a stored `uid` can have a namesake in another course, so there the cue must
+    /// also still be at the time the action carries.
+    pub fn settle_pasted_seek(
+        &self,
+        action: &mut Action,
+        from: TriggerOrigin<'_>,
+        to: Option<&str>,
+    ) {
+        let Some((on, id)) = action.seek_cue(from.layer) else {
+            return;
+        };
+        let certain = from.uid.is_some_and(|uid| !uid.is_empty());
+        let at = match &*action {
+            Action::SeekTimeline { ms, .. } => *ms,
+            _ => return,
+        };
+        let same = from.is_slide(self)
+            && self
+                .timeline_cues(on)
+                .iter()
+                .any(|cue| cue.id == id && (certain || cue.at_ms == at));
+        if !same {
+            if let Action::SeekTimeline { cue, .. } = action {
+                *cue = None;
+            }
+        } else if from.layer != to {
+            action.name_cue_timeline(from.layer);
+        }
+    }
+
     /// The cue points of the base timeline, or of the timeline of `layer`; none when the
     /// slide has no such layer.
     #[must_use]

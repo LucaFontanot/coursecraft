@@ -718,6 +718,8 @@ pub struct CourseUiState {
     pub copied_triggers: Vec<coursecraft_course::Trigger>,
     /// Last `copied_triggers` snapshot synced to the clipboard payload.
     pub copied_triggers_synced: Vec<coursecraft_course::Trigger>,
+    /// Those triggers with where they came from and the files they open.
+    pub copied_triggers_clip: Option<clipboard::Clipboard>,
     /// File > Version History window.
     pub versions: version_history::VersionHistoryState,
     pub slide_size_dialog: slide_size_dialog::SlideSizeState,
@@ -935,6 +937,7 @@ impl Default for CourseUiState {
             start_notice: None,
             copied_triggers: Vec::new(),
             copied_triggers_synced: Vec::new(),
+            copied_triggers_clip: None,
             versions: version_history::VersionHistoryState::default(),
             slide_size_dialog: slide_size_dialog::SlideSizeState::default(),
             snap_guides: Vec::new(),

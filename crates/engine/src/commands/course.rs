@@ -1799,7 +1799,7 @@ pub(super) fn resource_add(s: &mut Session, p: &Json) -> Result<Json> {
     let was_valid = s.is_playable();
     let title = text(C, req(C, p, "title")?, "title")?;
     let target: coursecraft_course::ResourceTarget = req(C, p, "target")?;
-    let id = fresh_id("resource", s.course.resources.iter().map(|r| r.id.as_str()));
+    let id = super::resource_copy::fresh_resource_id(&s.course.resources);
     s.course.resources.push(coursecraft_course::Resource {
         id: id.clone(),
         title,
@@ -1838,6 +1838,7 @@ fn resource_uses(course: &coursecraft_course::Course, id: &str) -> usize {
         .chain(&course.masters)
         .chain(&course.templates)
         .chain(&course.components)
+        .chain(&course.feedback_layouts)
         .flat_map(|slide| {
             slide
                 .triggers
@@ -1855,6 +1856,7 @@ fn resource_uses(course: &coursecraft_course::Course, id: &str) -> usize {
 
 pub(super) fn resource_remove(s: &mut Session, p: &Json) -> Result<Json> {
     const C: &str = "resource.remove";
+    let was_valid = s.is_playable();
     let id: String = req(C, p, "id")?;
     let index = resource_index(s, C, &id)?;
     let uses = resource_uses(&s.course, &id);
@@ -1864,6 +1866,7 @@ pub(super) fn resource_remove(s: &mut Session, p: &Json) -> Result<Json> {
         )));
     }
     s.course.resources.remove(index);
+    keep_valid(s, was_valid)?;
     Ok(Json::Null)
 }
 

@@ -1185,6 +1185,7 @@ impl EditorApp {
             self.editor.set_title_info(name, is_dirty);
             self.editor
                 .set_project_has_file(self.project.path.is_some());
+            coursecraft_ui_egui::preview::set_project_path(ui.ctx(), self.project.path.as_deref());
             self.editor.set_project_is_folder(self.project.is_folder());
 
             // 5. Sync coach marks preference if changed in editor

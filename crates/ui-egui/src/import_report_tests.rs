@@ -73,6 +73,32 @@ fn a_row_leads_to_its_slide_and_object() {
     h.idle_frame();
     assert_eq!(h.editor.selection.slide, "slide2");
     assert_eq!(h.editor.selection.object.as_deref(), Some("obj1"));
+    assert!(
+        h.editor.ui.pptx_import_report.is_none(),
+        "the window makes way for the slide"
+    );
+    h.editor.open_import_report();
+    assert!(h.editor.ui.pptx_import_report.is_some());
+}
+
+#[test]
+fn a_new_object_with_an_old_id_is_not_the_one_the_row_is_about() {
+    let mut h = harness();
+    h.editor
+        .run(
+            "object.update",
+            serde_json::json!({ "slide": "slide2", "object": "obj1", "name": "New" }),
+        )
+        .expect("renamed");
+    h.editor.keep_import_rows_as_notes();
+    let comments = &h.editor.session.course.comments;
+    assert_eq!(comments[1].slide_id, "slide2");
+    assert_eq!((comments[1].x, comments[1].y), (None, None));
+    let at = h.find_text("Slide 2: event left out").expect("the row");
+    h.click_at(at);
+    h.idle_frame();
+    assert_eq!(h.editor.selection.slide, "slide2");
+    assert_eq!(h.editor.selection.object, None);
 }
 
 #[test]

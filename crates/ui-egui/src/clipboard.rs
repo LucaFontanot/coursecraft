@@ -7,10 +7,11 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::Editor;
+use crate::clipboard_files;
 use crate::clipboard_media::{self, ClipMedia, SlideLanguages};
 use crate::tl;
 use coursecraft_course::{
-    Action, ComponentCopy, Condition, Event, Group, Guide, Object, Slide, Trigger,
+    Action, ComponentCopy, Condition, Event, Group, Guide, Object, Resource, Slide, Trigger,
 };
 
 /// Marker key and version for our clipboard JSON.
@@ -129,6 +130,9 @@ pub struct Clipboard {
     pub kind: ClipboardKind,
     pub source_slide: Option<String>,
     pub source_layer: Option<String>,
+    /// The stored `uid` of the source slide, which tells it from a slide with the same id in
+    /// another course. `None` when it has none.
+    pub source_uid: Option<String>,
     pub objects: Vec<Object>,
     pub triggers: Vec<Trigger>,
     /// The Group records of the groups copied whole, so a paste keeps interactive groups
@@ -155,6 +159,8 @@ pub struct Clipboard {
     /// The media files the copied objects or slides use, so a paste into
     /// another project brings them along. Empty for older payloads.
     pub media: Vec<ClipMedia>,
+    /// The entries of the course's resources whose files the copied triggers open.
+    pub resources: Vec<Resource>,
 }
 
 impl Clipboard {
@@ -168,6 +174,7 @@ impl Clipboard {
             kind: ClipboardKind::Triggers,
             source_slide,
             source_layer,
+            source_uid: None,
             objects: Vec::new(),
             triggers,
             groups: Vec::new(),
@@ -179,6 +186,7 @@ impl Clipboard {
             languages: SlideLanguages::new(),
             theme: None,
             media: Vec::new(),
+            resources: Vec::new(),
         }
     }
 
@@ -200,6 +208,9 @@ impl Clipboard {
         }
         if let Some(ref layer) = self.source_layer {
             map.insert("source_layer".to_owned(), serde_json::json!(layer));
+        }
+        if let Some(ref uid) = self.source_uid {
+            map.insert("source_uid".to_owned(), serde_json::json!(uid));
         }
         if !self.objects.is_empty()
             && let Ok(value) = serde_json::to_value(&self.objects)
@@ -223,6 +234,11 @@ impl Clipboard {
         }
         if !self.media.is_empty() {
             map.insert("media".to_owned(), clipboard_media::to_json(&self.media));
+        }
+        if !self.resources.is_empty()
+            && let Ok(value) = serde_json::to_value(&self.resources)
+        {
+            map.insert("resources".to_owned(), value);
         }
         // `slide` is the first slide, as older builds wrote it; `slides` holds all.
         if let Some(slide) = self.slides.first()
@@ -288,6 +304,10 @@ impl Clipboard {
             .get("source_layer")
             .and_then(serde_json::Value::as_str)
             .map(str::to_owned);
+        let source_uid = map
+            .get("source_uid")
+            .and_then(serde_json::Value::as_str)
+            .map(str::to_owned);
         let objects: Vec<Object> = match map.get("objects") {
             Some(value) => serde_json::from_value(value.clone()).ok()?,
             None => Vec::new(),
@@ -334,6 +354,11 @@ impl Clipboard {
             .get("theme")
             .and_then(|value| serde_json::from_value(value.clone()).ok());
         let media = clipboard_media::from_json(map.get("media"));
+        // Without readable resources the triggers that open a file do not come along.
+        let resources: Vec<Resource> = map
+            .get("resources")
+            .and_then(|value| serde_json::from_value(value.clone()).ok())
+            .unwrap_or_default();
         if kind == ClipboardKind::Objects && objects.is_empty() {
             return None;
         }
@@ -347,6 +372,7 @@ impl Clipboard {
             kind,
             source_slide,
             source_layer,
+            source_uid,
             objects,
             triggers,
             groups,
@@ -358,6 +384,7 @@ impl Clipboard {
             languages,
             theme,
             media,
+            resources,
         })
     }
 }
@@ -471,11 +498,17 @@ fn trigger_refs_only_copied(trigger: &Trigger, copied: &BTreeSet<String>) -> boo
             .is_none_or(|condition| condition_refs_only_copied(condition, copied))
 }
 
-fn all_triggers(slide: &Slide) -> Vec<&Trigger> {
+/// Every trigger of the slide with the layer that holds it.
+fn all_triggers(slide: &Slide) -> Vec<(Option<&str>, &Trigger)> {
+    let on_layers = slide
+        .layers
+        .iter()
+        .flat_map(|layer| layer.triggers.iter().map(|t| (Some(layer.id.as_str()), t)));
     slide
         .triggers
         .iter()
-        .chain(slide.layers.iter().flat_map(|layer| layer.triggers.iter()))
+        .map(|t| (None, t))
+        .chain(on_layers)
         .collect()
 }
 
@@ -534,10 +567,15 @@ pub fn copy_objects(editor: &Editor) -> Option<(Clipboard, usize)> {
     }
     let mut triggers = Vec::new();
     let mut skipped = 0usize;
-    for trigger in all_triggers(slide) {
+    for (owner, trigger) in all_triggers(slide) {
         if event_object_ref(&trigger.when).is_some_and(|id| copied.contains(id)) {
             if trigger_refs_only_copied(trigger, &copied) {
-                triggers.push(trigger.clone());
+                let mut trigger = trigger.clone();
+                // The payload names one layer as the source of all of them.
+                if owner != editor.selection.layer.as_deref() {
+                    trigger.action.name_cue_timeline(owner);
+                }
+                triggers.push(trigger);
             } else {
                 skipped += 1;
             }
@@ -546,12 +584,15 @@ pub fn copy_objects(editor: &Editor) -> Option<(Clipboard, usize)> {
     let chosen: BTreeSet<&str> = objects.iter().map(|object| object.id.as_str()).collect();
     let component_copies = slide.component_copies_with(&chosen, &triggers);
     let components = components_used(&editor.session.course, &component_copies);
-    let media = clipboard_media::for_objects(editor, &objects);
+    let mut media = clipboard_media::for_objects(editor, &objects);
+    let resources = clipboard_files::opened_by(&editor.session.course, &triggers);
+    clipboard_files::carry(editor, &resources, &mut media);
     Some((
         Clipboard {
             kind: ClipboardKind::Objects,
             source_slide: Some(slide.id.clone()),
             source_layer: editor.selection.layer.clone(),
+            source_uid: clipboard_files::uid_of(&editor.session.course, &slide.id),
             objects,
             triggers,
             groups,
@@ -563,6 +604,7 @@ pub fn copy_objects(editor: &Editor) -> Option<(Clipboard, usize)> {
             languages: SlideLanguages::new(),
             theme: Some(SourceTheme::of(&editor.session.course)),
             media,
+            resources,
         },
         skipped,
     ))
@@ -596,7 +638,9 @@ pub fn copy_slide(editor: &Editor) -> Option<Clipboard> {
         })
         .filter(|(_, held)| !held.is_empty())
         .collect();
-    let media = clipboard_media::for_slides(editor, &all, &languages);
+    let mut media = clipboard_media::for_slides(editor, &all, &languages);
+    let resources = clipboard_files::opened_by_slides(&editor.session.course, &all);
+    clipboard_files::carry(editor, &resources, &mut media);
     let own_guides = &editor.session.course.editor.slide_guides;
     let guides = slides
         .iter()
@@ -606,6 +650,7 @@ pub fn copy_slide(editor: &Editor) -> Option<Clipboard> {
         kind: ClipboardKind::Slides,
         source_slide: Some(first),
         source_layer: None,
+        source_uid: None,
         objects: Vec::new(),
         triggers: Vec::new(),
         groups: Vec::new(),
@@ -617,6 +662,7 @@ pub fn copy_slide(editor: &Editor) -> Option<Clipboard> {
         languages,
         theme: None,
         media,
+        resources,
     })
 }
 
@@ -667,7 +713,10 @@ fn slide_paste_params(
     clipboard: &Clipboard,
     slide: &Slide,
 ) -> Option<serde_json::Value> {
-    let mut params = serde_json::json!({ "slide": serde_json::to_value(slide).ok()? });
+    let mut params = serde_json::json!({
+        "slide": serde_json::to_value(slide).ok()?,
+        "resources": serde_json::to_value(&clipboard.resources).ok()?,
+    });
     if !clipboard.components.is_empty() {
         params["components"] = serde_json::to_value(&clipboard.components).ok()?;
     }
@@ -716,16 +765,19 @@ pub fn copy_triggers(editor: &mut Editor, triggers: Vec<Trigger>) {
             &[("count", &count.to_string())],
         )
     };
-    let clip = Clipboard::for_triggers(
-        Some(editor.selection.slide.clone()),
-        editor.selection.layer.clone(),
-        triggers,
-    );
+    let clip = clipboard_files::of_triggers(editor, triggers);
+    editor.ui.copied_triggers_clip = Some(clip.clone());
     write(editor, clip, message);
 }
 
 /// Put a payload in the OS clipboard and keep a private copy for the menu.
-pub fn write(editor: &mut Editor, mut clipboard: Clipboard, message: String) {
+pub fn write(editor: &mut Editor, clipboard: Clipboard, message: String) {
+    keep(editor, clipboard);
+    editor.set_status(message);
+}
+
+/// [`write`] without a word on the status line.
+pub(crate) fn keep(editor: &mut Editor, mut clipboard: Clipboard) {
     if let Some(stash) = editor.clipboard_stash.clone() {
         clipboard_media::stash_all(&mut clipboard.media, stash.as_ref());
     }
@@ -734,7 +786,6 @@ pub fn write(editor: &mut Editor, mut clipboard: Clipboard, message: String) {
     editor.ui.clipboard = Some(clipboard);
     editor.ui.clipboard_text = Some(text);
     editor.ui.clipboard_paste_count = 0;
-    editor.set_status(message);
 }
 
 /// Copy the current object selection (or the slide when the navigator is active).
@@ -985,12 +1036,7 @@ fn paste_at(
             } else {
                 editor.selection.layer.clone()
             };
-            crate::triggers::paste_triggers_from(
-                editor,
-                &slide,
-                layer.as_deref(),
-                &clipboard.triggers,
-            );
+            clipboard_files::paste_triggers(editor, &slide, layer.as_deref(), &clipboard);
         }
     }
 }
@@ -1279,7 +1325,8 @@ fn paste_objects(
         offset = 0.0;
         clamp = !off_slide;
     }
-    let imported = clipboard_media::bring_in_for_objects(editor, &clipboard.media, &objects);
+    let mut imported = clipboard_media::bring_in_for_objects(editor, &clipboard.media, &objects);
+    let resources = bring_in_files(editor, clipboard, &mut imported);
     clipboard_media::rename_in_objects(&mut objects, &imported.renames);
     let Ok(objects) = serde_json::to_value(&objects) else {
         editor.media.truncate(imported.media_len_before);
@@ -1296,6 +1343,13 @@ fn paste_objects(
     if let Some(ref source) = clipboard.source_slide {
         params["source_slide"] = serde_json::json!(source);
     }
+    if let Some(ref uid) = clipboard.source_uid {
+        params["source_uid"] = serde_json::json!(uid);
+    }
+    if let Some(ref layer) = clipboard.source_layer {
+        params["source_layer"] = serde_json::json!(layer);
+    }
+    params["resources"] = serde_json::to_value(&resources).unwrap_or_default();
     if let Some(ref layer) = editor.selection.layer {
         params["layer"] = serde_json::json!(layer);
     }
@@ -1316,7 +1370,16 @@ fn paste_objects(
     params["component_copies"] =
         serde_json::to_value(&clipboard.component_copies).unwrap_or_default();
     params["components"] = serde_json::to_value(&components).unwrap_or_default();
-    let Some(result) = editor.run("object.paste", params) else {
+    let mut steps = clipboard_files::missing_steps(&editor.session.course, &resources);
+    let pasted = if steps.is_empty() {
+        editor.run("object.paste", params)
+    } else {
+        steps.push(("object.paste".to_owned(), params));
+        editor
+            .run_batch(&steps)
+            .and_then(|mut results| results.pop())
+    };
+    let Some(result) = pasted else {
         editor.media.truncate(imported.media_len_before);
         editor.clear_transcript_cache();
         return;
@@ -1353,6 +1416,19 @@ fn paste_objects(
     }
     detached_note(editor, detached_copies(&result), skipped > 0);
     missing_media_note(editor, &imported);
+}
+
+/// Bring the files the copied triggers open, after `imported`, the files of the objects. Returns
+/// the resources that can be matched by their file here.
+fn bring_in_files(
+    editor: &mut Editor,
+    clipboard: &Clipboard,
+    imported: &mut clipboard_media::Imported,
+) -> Vec<Resource> {
+    let (here, files) = clipboard_files::bring_in(editor, &clipboard.media, &clipboard.resources);
+    imported.missing = imported.missing.saturating_add(files.missing);
+    imported.added |= files.added;
+    here
 }
 
 /// How many pasted copies of components became ordinary objects.
@@ -1417,8 +1493,9 @@ fn paste_slide(editor: &mut Editor, clipboard: &Clipboard) {
                 .is_some()
         });
     }
-    let imported =
+    let mut imported =
         clipboard_media::bring_in_for_slides(editor, &clipboard.media, &all, &clipboard.languages);
+    clipboard.resources = bring_in_files(editor, &clipboard, &mut imported);
     clipboard_media::rename_in_languages(&mut clipboard.languages, &imported.renames);
     clipboard_media::rename_in_slides(&mut clipboard.slides, &imported.renames);
     clipboard_media::rename_in_slides(&mut clipboard.layouts, &imported.renames);
@@ -1835,6 +1912,13 @@ pub fn copy_layers(editor: &mut Editor, slide_id: &str, layer_ids: &[String]) {
         .cloned()
         .collect();
     let components = components_used(&editor.session.course, &copies);
+    let course = &editor.session.course;
+    let opened =
+        clipboard_files::opened_by(course, copied.iter().flat_map(|(_, layer)| &layer.triggers));
+    let resources = clipboard_files::with_hashes(editor, opened);
+    let uid = clipboard_files::uid_of(course, slide_id);
+    editor.ui.layers.copied_resources = resources;
+    editor.ui.layers.copied_uid = uid;
     editor.ui.layers.copied_layers = copied;
     editor.ui.layers.copied_component_copies = copies;
     editor.ui.layers.copied_components = components;
@@ -1857,6 +1941,7 @@ pub fn paste_layers(editor: &mut Editor, target_slide_id: &str) -> Vec<String> {
     {
         return Vec::new();
     }
+    let resources = clipboard_files::still_here(editor, &editor.ui.layers.copied_resources);
     let steps: Vec<(String, serde_json::Value)> = editor
         .ui
         .layers
@@ -1882,6 +1967,8 @@ pub fn paste_layers(editor: &mut Editor, target_slide_id: &str) -> Vec<String> {
                     "slide": target_slide_id,
                     "layer": layer,
                     "source_slide": source_slide,
+                    "source_uid": editor.ui.layers.copied_uid,
+                    "resources": resources,
                     "component_copies": copies,
                     "components": editor.ui.layers.copied_components,
                 }),

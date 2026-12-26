@@ -1406,15 +1406,16 @@ fn render_action_layer_picker(
         Action::PauseTimeline { timeline }
         | Action::ResumeTimeline { timeline }
         | Action::SeekTimeline { timeline, .. } => {
+            let was = TimelineTarget::layer_of(timeline.as_ref(), selected_layer);
             let on = |timeline: Option<TimelineTarget>| match &trig.action {
                 Action::PauseTimeline { .. } => Action::PauseTimeline { timeline },
                 Action::SeekTimeline { ms, cue, end, .. } => {
                     let on = TimelineTarget::layer_of(timeline.as_ref(), selected_layer);
-                    let cues = slide.timeline_cues(on);
                     Action::SeekTimeline {
                         ms: *ms,
-                        // A cue stays on its own timeline; the time it had is kept.
-                        cue: cue.clone().filter(|id| cues.iter().any(|c| c.id == *id)),
+                        // A cue stays on its own timeline, whatever ids the other one has;
+                        // the time it had is kept.
+                        cue: cue.clone().filter(|_| on == was),
                         end: *end,
                         timeline,
                     }

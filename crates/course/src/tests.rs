@@ -11809,6 +11809,29 @@ fn a_timeline_target_round_trips_and_must_name_a_layer_of_the_slide() {
 }
 
 #[test]
+fn a_media_address_names_its_file_and_never_one_outside_the_folder() {
+    let src = "docs/my guide é#1.pdf";
+    assert_eq!(
+        crate::media_url_src(&crate::media_url(src)).as_deref(),
+        Some(src)
+    );
+    for bad in [
+        "https://example.com/a.pdf",
+        "media/",
+        "media/../a.pdf",
+        "media/%2e%2E/a.pdf",
+        "media/%2Fetc/a.pdf",
+        "media/C%3A/a.pdf",
+        "media/a%5Cb.pdf",
+        "media/a%2",
+        "media/a%zz",
+        "media/%FF",
+    ] {
+        assert_eq!(crate::media_url_src(bad), None, "{bad}");
+    }
+}
+
+#[test]
 fn m55c_p1_percent_encode_url_path_keeps_unreserved_and_slashes() {
     let raw = "web/demo-1_a.b~c/AZaz09/index.html";
     assert_eq!(crate::percent_encode_url_path(raw), raw);

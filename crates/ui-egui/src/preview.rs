@@ -26,23 +26,14 @@ use egui::{Align, Id, Layout, Rect, ScrollArea, Ui};
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 /// A draw seed from the system clock, so Restart can draw different questions.
-/// This crate is desktop-only (L6), so the system clock does not affect wasm.
 fn clock_seed() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |elapsed| {
-            let secs = elapsed.as_secs() % (u64::from(u32::MAX).saturating_add(1));
-            u32::try_from(secs).unwrap_or(0)
-        })
+    let secs = crate::clock::unix_seconds() % (u64::from(u32::MAX).saturating_add(1));
+    u32::try_from(secs).unwrap_or(0)
 }
 
 /// The host info preview supplies: no learner name, today's date.
 fn preview_host_info() -> HostInfo {
-    let secs = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |elapsed| {
-            i64::try_from(elapsed.as_secs()).unwrap_or(i64::MAX)
-        });
+    let secs = i64::try_from(crate::clock::unix_seconds()).unwrap_or(i64::MAX);
     HostInfo {
         learner_name: None,
         date: Some(coursecraft_logic::civil_date(secs)),
@@ -483,6 +474,48 @@ pub fn next_preview_focus(prev: bool, pressed: bool, pointer_inside: bool) -> bo
     }
 }
 
+fn project_path_id() -> Id {
+    Id::unique("coursecraft_preview_project_path")
+}
+
+/// Tell the preview where the open project is on disk, so that it finds the course's files.
+pub fn set_project_path(ctx: &egui::Context, path: Option<&std::path::Path>) {
+    ctx.data_mut(|data| match path {
+        Some(path) => {
+            data.insert_temp(project_path_id(), path.to_path_buf());
+        }
+        None => data.remove::<std::path::PathBuf>(project_path_id()),
+    });
+}
+
+/// The address of a packaged file in the folder of the open project. A project in one file,
+/// or not saved yet, has no such folder.
+#[cfg(not(target_arch = "wasm32"))]
+fn project_file_url(ctx: &egui::Context, url: &str) -> Option<String> {
+    let path: std::path::PathBuf = ctx.data(|data| data.get_temp(project_path_id()))?;
+    let media = coursecraft_format::media_dir_of(&path)?;
+    coursecraft_format::media_file_url(&media, url)
+}
+
+#[cfg(target_arch = "wasm32")]
+fn project_file_url(_ctx: &egui::Context, _url: &str) -> Option<String> {
+    None
+}
+
+/// Open a link, or a file of the course from the project's folder. Nothing outside that
+/// folder opens.
+fn open_address(ctx: &egui::Context, url: &str, log: &mut Vec<String>) {
+    let address = if coursecraft_course::is_valid_link_url(url) {
+        Some(url.to_owned())
+    } else {
+        project_file_url(ctx, url)
+    };
+    match address {
+        Some(address) => ctx.open_url(egui::OpenUrl::new_tab(address)),
+        None => log.push("The file opens in the published course".to_owned()),
+    }
+}
+
 pub(crate) fn record_effects(
     effects: &[Effect],
     log: &mut Vec<String>,
@@ -503,7 +536,7 @@ pub(crate) fn record_effects(
         match effect {
             Effect::OpenUrl { url, .. } => {
                 if let Some(ctx) = ctx {
-                    ctx.open_url(egui::OpenUrl::new_tab(url));
+                    open_address(ctx, url, log);
                 }
             }
             Effect::Exit => {

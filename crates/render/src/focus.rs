@@ -1083,6 +1083,8 @@ pub struct FocusManager {
     restart_asked: bool,
     /// What had the focus before the question.
     restart_return: Option<FocusTarget>,
+    /// The slide entry the question showed on.
+    restart_entry: u64,
     /// Whether a picture was enlarged on the last rebuild.
     zoom_open: bool,
     /// The picture focus returns to when the enlarged view closes.
@@ -1315,16 +1317,18 @@ impl FocusManager {
         captions_on: &mut bool,
         notice_dismissed: &mut bool,
     ) {
+        // Text typed before the question about a restart stays until the learner goes on.
+        let hold_text = player.restart_asked();
         for event in std::mem::take(&mut self.external) {
             match event {
                 ExternalFocus::Focused(target) => {
-                    if self.focused.as_ref() != Some(&target) {
+                    if !hold_text && self.focused.as_ref() != Some(&target) {
                         self.commit_text_buffer(inputs);
                     }
                     self.focus_external(target, player);
                 }
                 ExternalFocus::Activated(target) => {
-                    if self.focused.as_ref() != Some(&target) {
+                    if !hold_text && self.focused.as_ref() != Some(&target) {
                         self.commit_text_buffer(inputs);
                     }
                     if self.focus_external(target, player) {
@@ -1349,13 +1353,8 @@ impl FocusManager {
                     inputs.push(Input::MatchSelected { left, right });
                 }
                 ExternalFocus::Blurred => {
-                    if let Some(FocusTarget::Object(id)) = self.focused.clone()
-                        && let Some(text) = self.text_buffers.remove(&id)
-                    {
-                        inputs.push(Input::SetInputValue {
-                            object: id,
-                            value: Value::Text(text),
-                        });
+                    if !hold_text {
+                        self.commit_text_buffer(inputs);
                     }
                     self.keyboard_mode = false;
                 }
@@ -1863,11 +1862,16 @@ impl FocusManager {
         if asked {
             if !was_asked {
                 self.restart_return = self.focused.clone();
+                self.restart_entry = player.slide_entry_seq();
                 self.focused = list.first().cloned();
             }
             return true;
         }
         let back = self.restart_return.take();
+        if was_asked && self.restart_entry != player.slide_entry_seq() {
+            // The course started again: what was typed belongs to the run before.
+            self.text_buffers.clear();
+        }
         if !was_asked || slide_changed {
             return false;
         }
