@@ -21,6 +21,8 @@ use serde::{Deserialize, Serialize};
 
 const FORMAT_VERSION: u32 = 1;
 const MAX_STATE_BYTES: u64 = 32 * 1024 * 1024;
+/// Most learners whose last posted result is remembered.
+const MAX_POSTED: usize = 10_000;
 const MAX_WAITING: usize = 10_000;
 /// Grades that were given up and are still remembered; the oldest goes first.
 const MAX_FAILED: usize = 1_000;
@@ -132,6 +134,9 @@ struct Grades {
     waiting: BTreeMap<GradeKey, WaitingGrade>,
     failed: BTreeMap<GradeKey, WaitingGrade>,
     sending: BTreeMap<GradeKey, Instant>,
+    /// The time of the last result this server posted for a learner. Not kept
+    /// over a restart.
+    posted: BTreeMap<GradeKey, i64>,
 }
 
 impl Grades {
@@ -139,6 +144,27 @@ impl Grades {
         self.sending
             .get(key)
             .is_some_and(|started| started.elapsed() < SEND_LIMIT)
+    }
+
+    /// The LMS has `grade`, or may have it.
+    fn note_posted(&mut self, grade: &WaitingGrade) {
+        self.posted.insert(grade.key(), grade.earned_ms);
+        if self.posted.len() > MAX_POSTED {
+            let oldest = self.posted.iter().min_by_key(|(_, ms)| **ms);
+            if let Some(key) = oldest.map(|(key, _)| key.clone()) {
+                self.posted.remove(&key);
+            }
+        }
+    }
+
+    /// A time for `grade` just after our own last result, when that result is
+    /// what it conflicts with: some platforms compare whole seconds. `None`
+    /// when the LMS has a newer result from elsewhere, such as a grade the
+    /// teacher typed, which must not be overwritten.
+    fn time_after_our_own(&self, grade: &WaitingGrade) -> Option<i64> {
+        let posted = *self.posted.get(&grade.key())?;
+        (posted.div_euclid(1000) >= grade.earned_ms.div_euclid(1000))
+            .then(|| posted.saturating_add(1000))
     }
 
     fn give_up(&mut self, grade: WaitingGrade) {
@@ -322,6 +348,7 @@ impl StateStore {
         let mut grades = lock(&self.grades);
         let key = grade.key();
         grades.sending.remove(&key);
+        grades.note_posted(grade);
         let was_failed = grades.failed.remove(&key).is_some();
         let Some(waiting) = grades.waiting.get_mut(&key) else {
             if was_failed {
@@ -361,6 +388,9 @@ impl StateStore {
         let mut grades = lock(&self.grades);
         let key = grade.key();
         grades.sending.remove(&key);
+        if why == NotTaken::Unanswered {
+            grades.note_posted(grade);
+        }
         let mut waiting = match grades.waiting.get(&key) {
             Some(waiting) => waiting.clone(),
             // It was just handed in and there was no room for it.
@@ -372,10 +402,13 @@ impl StateStore {
             match why {
                 NotTaken::Unanswered => waiting.unanswered = true,
                 NotTaken::Conflict => {
-                    // At least a second later: some platforms compare whole seconds.
-                    let later = waiting.earned_ms.saturating_add(1000);
-                    waiting.earned_ms = self.stamp(now.saturating_mul(1000).max(later));
                     waiting.unanswered = false;
+                    let Some(later) = grades.time_after_our_own(&waiting) else {
+                        grades.give_up(waiting);
+                        self.save_or_warn(&grades);
+                        return Postponed::GivenUp;
+                    };
+                    waiting.earned_ms = later;
                 }
                 NotTaken::Later | NotTaken::Refused => {}
             }

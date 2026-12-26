@@ -1014,36 +1014,51 @@ fn only_the_exact_unanswered_result_may_be_taken() {
     let better = store.take_due(0).expect("due");
     assert!(better.report == report(90));
     assert!(!better.may_be_taken());
-    // A conflict gives it a time at least a second later.
-    store.postpone(&better, 0, NotTaken::Conflict);
-    let better = store.take_due(MAX_PAUSE_SECS).expect("due");
-    assert_eq!(better.earned_ms, 1_005);
 }
 
 #[test]
-fn a_better_grade_that_seems_too_old_arrives_in_the_end() {
+fn a_conflict_is_overcome_only_when_our_own_result_caused_it() {
+    let store = StateStore::memory();
+    let first = sending(&store, grade(60, 0));
+    store.sent(&first, 0);
+    // The same second as our 60: the LMS cannot tell which is newer.
+    let better = sending(&store, grade(90, 5));
+    assert!(matches!(
+        store.postpone(&better, 0, NotTaken::Conflict),
+        Postponed::Later { .. }
+    ));
+    let better = store.take_due(MAX_PAUSE_SECS).expect("due");
+    assert_eq!(better.earned_ms, 1_000, "just after ours, not now");
+    // Still a conflict: something newer came from elsewhere, such as the teacher.
+    assert_eq!(
+        store.postpone(&better, 0, NotTaken::Conflict),
+        Postponed::GivenUp
+    );
+    assert!(store.take_due(i64::MAX).is_none());
+}
+
+#[test]
+fn a_newer_result_in_the_lms_is_never_overwritten() {
     let platform = start_platform();
     let before = start(&platform, StateStore::memory());
     let session = launch_learner(&before, &platform, "u1");
-    // The clock was ahead when the first result was sent.
     before.shared.state.stamp((unix_now() + 600) * 1000);
-    let low = r#"{"percent":60,"status":"passed"}"#;
-    assert_eq!(post_score(&before, &session, None, low), 204);
+    let there = r#"{"percent":60,"status":"passed"}"#;
+    assert_eq!(post_score(&before, &session, None, there), 204);
 
+    // To another server that result came from elsewhere.
     let dir = temp_course_dir().join("state");
     let after = start(&platform, StateStore::open(&dir).expect("state"));
     let session = launch_learner(&after, &platform, "u1");
     let high = r#"{"percent":90,"status":"passed"}"#;
-    assert_eq!(post_score(&after, &session, None, high), 204);
+    assert_eq!(post_score(&after, &session, None, high), 502);
+    send_due(&after.shared, unix_now() + 7200);
     assert_eq!(platform.score_conflicts_count(), 1);
     assert_eq!(platform.scores().len(), 1);
-    send_due(&after.shared, unix_now() + 3600);
-    assert_eq!(platform.score_conflicts_count(), 2);
-    send_due(&after.shared, unix_now() + 7200);
-    let scores = platform.scores();
-    assert_eq!(scores.len(), 2);
-    assert_eq!(scores[1].payload["scoreGiven"], 90);
-    assert_eq!(waiting_file(&dir)["waiting"], json!([]));
+    // The class list shows it as not in the gradebook.
+    let file = waiting_file(&dir);
+    assert_eq!(file["waiting"], json!([]));
+    assert_eq!(file["failed"].as_array().map(Vec::len), Some(1));
 }
 
 #[test]
@@ -1081,12 +1096,11 @@ fn a_taken_score_whose_answer_was_lost_counts_as_sent() {
     assert_eq!(platform.scores().len(), 1);
 
     // A conflict on a result that never arrived does not count as sent.
-    // Without a state folder the player hears of it, and it is sent again.
+    let session = launch_learner(&server, &platform, "u2");
     platform.inject_score_status(409);
-    let better = r#"{"percent":95,"status":"passed"}"#;
-    assert_eq!(post_score(&server, &session, None, better), 502);
-    send_due(&server.shared, unix_now() + 3600);
-    assert_eq!(platform.scores().len(), 2);
+    let other = r#"{"percent":95,"status":"passed"}"#;
+    assert_eq!(post_score(&server, &session, None, other), 502);
+    assert_eq!(platform.scores().len(), 1);
 }
 
 #[test]
