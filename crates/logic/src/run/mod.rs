@@ -1,11 +1,13 @@
 //! Event processing. See `docs/spec/triggers.md` for the rules implemented here.
 
+mod follow_ups;
 mod intersections_drag;
 mod layers_states;
 mod navigation;
 mod questions;
 mod restart;
 
+pub use follow_ups::watches_media_time;
 pub use questions::parse_numeric_entry;
 #[cfg(test)]
 pub(crate) use questions::sequence_order;
@@ -281,6 +283,7 @@ impl<'c> Player<'c> {
                     }
                 }
                 Event::Click { object }
+                | Event::RightClick { object }
                 | Event::HoverStart { object, .. }
                 | Event::HoverEnd { object } => {
                     pointer_trigger_objects.insert(object.as_str());
@@ -512,6 +515,7 @@ impl<'c> Player<'c> {
         let attempts_before = self.st.quiz_attempts;
         let mut sink = trace.map(|trace| TraceSink { input, trace });
         self.handle_into_inner(input, out, sink.as_mut());
+        self.run_follow_ups(out_start, Some(input), out, sink.as_mut());
         self.evaluate_tracking(out_start, attempts_before, out);
         // Both hosts may rebuild focus after several inputs. Associate the
         // opener with the dispatch that actually showed this dialog.
@@ -522,6 +526,7 @@ impl<'c> Player<'c> {
                     self.st.dialog_click = match input {
                         Input::Click { object }
                         | Input::DoubleClick { object }
+                        | Input::RightClick { object }
                         | Input::MarkerToggled { object }
                             if !slide_switched
                                 && self.current_slide().is_some_and(|s| {
@@ -573,6 +578,7 @@ impl<'c> Player<'c> {
         let attempts_before = self.st.quiz_attempts;
         self.jump(&SlideTarget::Next, &mut q, &mut out);
         self.process(&mut q, &mut out, None);
+        self.run_follow_ups(0, None, &mut out, None);
         self.evaluate_tracking(0, attempts_before, &mut out);
         out
     }
@@ -625,9 +631,17 @@ impl<'c> Player<'c> {
                 {
                     return;
                 }
-                self.double_click(object, out, trace);
+                self.pointer_event(object, |object| Event::DoubleClick { object }, out, trace);
                 return;
             }
+            Input::RightClick { object } => {
+                if self.zoomed_object().is_some() || self.video_window_object().is_some() {
+                    return;
+                }
+                self.pointer_event(object, |object| Event::RightClick { object }, out, trace);
+                return;
+            }
+            Input::InputReleased { object } => self.input_released(object, &mut q),
             Input::SlideBackgroundClick => {
                 self.fire_click_outside(None, None, out, trace);
                 return;
@@ -707,6 +721,8 @@ impl<'c> Player<'c> {
                 {
                     let restart_ms = clip_map_of(obj, None).effective_start_ms();
                     self.st.media_cut_seek.remove(object);
+                    // The next round reaches the watched times again.
+                    self.seek_cue_position(object, restart_ms as f64);
                     out.push(Effect::Media {
                         object: object.clone(),
                         op: MediaOp::Play,
@@ -788,12 +804,14 @@ impl<'c> Player<'c> {
                 }
             }
             Input::FocusChanged { object } => {
-                self.st.focused_object = object.clone().filter(|id| {
+                let focused = object.clone().filter(|id| {
                     self.current_slide().is_some_and(|slide| {
                         slide.object(id).is_some() || slide.interactive_group(id).is_some()
                     })
                 });
-                return;
+                if !self.focus_moved(focused, &mut q) {
+                    return;
+                }
             }
             Input::SelectChoice { choice } => {
                 let start_epoch = self.st.epoch;
@@ -1525,6 +1543,13 @@ impl<'c> Player<'c> {
                 owners.push((Some(l.id.as_str()), l.triggers.as_slice()));
             }
         }
+        // The layer that was just hidden hears its own `layer_hidden`.
+        if let Event::LayerHidden { layer } = &fired.event
+            && !self.st.visible_layers.contains(layer)
+            && let Some(l) = slide.layer(layer)
+        {
+            owners.push((Some(l.id.as_str()), l.triggers.as_slice()));
+        }
         let mut trigger_traces = trace.is_some().then(Vec::new);
         let mut stopped_by: Option<(Option<String>, usize)> = None;
         for (owner, triggers) in owners {
@@ -1839,6 +1864,13 @@ impl<'c> Player<'c> {
         q: &mut Queue,
         out: &mut Vec<Effect>,
     ) {
+        if self.leaving && follow_ups::leaves_slide(a) {
+            warn(
+                out,
+                "a slide_left trigger cannot leave the slide again; action ignored",
+            );
+            return;
+        }
         match a {
             Action::JumpToSlide { target } => self.jump(target, q, out),
             Action::ShowLayer { layer } => self.show_layer(layer, q, out),
@@ -2044,13 +2076,27 @@ impl<'c> Player<'c> {
         Some(obj)
     }
 
-    fn video_cues(&self, object: &str) -> Option<&'c [Cue]> {
+    /// The points the runtime watches while `object` plays: a video's cues and
+    /// the times of the slide's `media_reaches` triggers, in time order. `None`
+    /// for an object with no cues of its own and no such trigger.
+    fn media_cues(&self, object: &str) -> Option<Vec<Cue>> {
         let slide = self.slide()?;
         let (obj, _) = slide.object(object)?;
-        match &obj.kind {
-            ObjectKind::Video { cues, .. } => Some(cues.as_slice()),
-            _ => None,
+        let own: &[Cue] = match &obj.kind {
+            ObjectKind::Video { cues, .. } => cues.as_slice(),
+            ObjectKind::Audio { .. } => &[],
+            _ => return None,
+        };
+        let times = follow_ups::watched_media_times(slide, object);
+        if own.is_empty() && times.is_empty() && !matches!(obj.kind, ObjectKind::Video { .. }) {
+            return None;
         }
+        let mut cues = own.to_vec();
+        if !times.is_empty() {
+            cues.extend(times.into_iter().map(follow_ups::time_cue));
+            cues.sort_by(|a, b| a.at_ms.total_cmp(&b.at_ms));
+        }
+        Some(cues)
     }
 
     /// Mark `object` stopped and queue `MediaEnds`, the way a natural end does.
@@ -2093,7 +2139,8 @@ impl<'c> Player<'c> {
         out: &mut Vec<Effect>,
     ) {
         const FINAL_CUE_WINDOW_MS: f64 = 1000.0;
-        let (cues, map): (&'c [Cue], ClipMap) = {
+        let cues = self.media_cues(object).unwrap_or_default();
+        let map: ClipMap = {
             let Some(slide) = self.slide() else {
                 return;
             };
@@ -2101,7 +2148,7 @@ impl<'c> Player<'c> {
                 return;
             };
             match &obj.kind {
-                ObjectKind::Video { cues, .. } => (cues.as_slice(), clip_map_of(obj, None)),
+                ObjectKind::Video { .. } | ObjectKind::Audio { .. } => clip_map_of(obj, None),
                 _ => return,
             }
         };
@@ -2153,7 +2200,7 @@ impl<'c> Player<'c> {
                         };
                         stored.last_ms = start_ms;
                         stored.reported = true;
-                        for cue in cues {
+                        for cue in &cues {
                             if cue.at_ms <= start_ms && map.removed_at_f64(cue.at_ms).is_none() {
                                 stored.fired.insert(cue.id.clone());
                             }
@@ -2167,7 +2214,9 @@ impl<'c> Player<'c> {
         // The clip is ending now: a pausing cue in this stretch fires and
         // stops later cues from firing, without seeking/pausing or opening
         // cue_layers on an already-ending video.
-        let _ = self.scan_cues(object, cues, scan_at, &map, false, q, out).1;
+        let _ = self
+            .scan_cues(object, &cues, scan_at, &map, false, q, out)
+            .1;
     }
 
     /// Process a host-reported media position. Returns whether events were
@@ -2185,7 +2234,8 @@ impl<'c> Player<'c> {
         q: &mut Queue,
         out: &mut Vec<Effect>,
     ) -> bool {
-        let (cues, loops, map): (&'c [Cue], bool, ClipMap) = {
+        let cues = self.media_cues(object).unwrap_or_default();
+        let (loops, map): (bool, ClipMap) = {
             let Some(slide) = self.slide() else {
                 return false;
             };
@@ -2194,10 +2244,8 @@ impl<'c> Player<'c> {
                 return false;
             };
             match &obj.kind {
-                ObjectKind::Video { cues, .. } => (cues.as_slice(), false, clip_map_of(obj, None)),
-                ObjectKind::Audio { loop_playback, .. } => {
-                    (&[], *loop_playback, clip_map_of(obj, None))
-                }
+                ObjectKind::Video { .. } => (false, clip_map_of(obj, None)),
+                ObjectKind::Audio { loop_playback, .. } => (*loop_playback, clip_map_of(obj, None)),
                 _ => {
                     warn(out, format!("object {object:?} is not audio or video"));
                     return false;
@@ -2227,7 +2275,7 @@ impl<'c> Player<'c> {
         let (queued, held) = if cues.is_empty() {
             (false, false)
         } else {
-            self.scan_cues(object, cues, scan_at, &map, true, q, out)
+            self.scan_cues(object, &cues, scan_at, &map, true, q, out)
         };
         if ended && !held {
             if loops {
@@ -2355,6 +2403,17 @@ impl<'c> Player<'c> {
             }
             progress.fired.insert(cue.id.clone());
             progress.last_ms = cue.at_ms;
+            if let Some(ms) = follow_ups::time_of_cue(cue) {
+                self.push(
+                    q,
+                    Event::MediaReaches {
+                        object: object.to_owned(),
+                        ms,
+                    },
+                );
+                queued = true;
+                continue;
+            }
             out.push(Effect::CueReached {
                 object: object.to_owned(),
                 cue: cue.id.clone(),
@@ -2419,7 +2478,7 @@ impl<'c> Player<'c> {
     /// seek marks the cues behind it as fired without firing them; a backward
     /// seek re-arms the cues at or after the new position.
     fn seek_cue_position(&mut self, object: &str, at_ms: f64) {
-        let Some(cues) = self.video_cues(object) else {
+        let Some(cues) = self.media_cues(object) else {
             return;
         };
         // A seek clears the removed-part seek record: the next report
@@ -2445,7 +2504,7 @@ impl<'c> Player<'c> {
                     .any(|cue| cue.id == *id && cue.at_ms < at_ms && !in_removed(cue))
             });
         } else {
-            for cue in cues {
+            for cue in &cues {
                 // A cue inside a removed part is left unmarked, so seeking
                 // back and replaying cannot lose it when the part returns.
                 if cue.at_ms <= at_ms && !in_removed(cue) {
@@ -2617,8 +2676,8 @@ impl<'c> Player<'c> {
         let held_cue = self.st.cue_held.remove(object);
         if let Some(cue_id) = &held_cue
             && let Some(cue) = self
-                .video_cues(object)
-                .and_then(|cues| cues.iter().find(|cue| cue.id == *cue_id))
+                .media_cues(object)
+                .and_then(|cues| cues.into_iter().find(|cue| cue.id == *cue_id))
         {
             let mut progress = self.st.cue_progress.remove(object).unwrap_or_default();
             progress.last_ms = cue.at_ms;
@@ -2634,7 +2693,7 @@ impl<'c> Player<'c> {
         // A fresh play after a stop or end re-arms the cues from the start.
         if held_cue.is_none()
             && !self.st.media_playback.contains_key(object)
-            && self.video_cues(object).is_some()
+            && self.media_cues(object).is_some()
         {
             self.st.cue_progress.entry(object.to_owned()).or_default();
         }
@@ -4302,7 +4361,7 @@ impl<'c> Player<'c> {
             object: id.to_owned(),
         });
         self.clear_cue_state(id);
-        if self.video_cues(id).is_some() {
+        if self.media_cues(id).is_some() {
             self.st
                 .cue_progress
                 .insert(id.to_owned(), CueProgress::default());
@@ -4697,9 +4756,12 @@ impl<'c> Player<'c> {
         }
     }
 
-    fn double_click(
+    /// A double-click or a right click on `id`: `event` builds the event for
+    /// the object (and for its interactive group) the click reaches.
+    fn pointer_event(
         &mut self,
         id: &str,
+        event: impl Fn(String) -> Event,
         out: &mut Vec<Effect>,
         mut trace: Option<&mut TraceSink<'_>>,
     ) {
@@ -4719,56 +4781,27 @@ impl<'c> Player<'c> {
             ClickCheck::ReachesGroup { group } => {
                 let group_id = group.id.clone();
                 let mut q = Queue::new();
-                self.push(
-                    &mut q,
-                    Event::DoubleClick {
-                        object: group_id.clone(),
-                    },
-                );
+                self.push(&mut q, event(group_id.clone()));
                 if let Some(slide) = self.slide() {
-                    let has_double_click_trigger = |target_id: &str| {
-                        slide
-                            .triggers
-                            .iter()
-                            .chain(slide.layers.iter().flat_map(|l| l.triggers.iter()))
-                            .any(|t| {
-                                !t.disabled
-                                    && matches!(
-                                        &t.when,
-                                        Event::DoubleClick { object } if object == target_id
-                                    )
-                            })
-                    };
                     if id == group_id {
                         for member in slide.group_members(&group_id) {
-                            if has_double_click_trigger(&member.id) {
-                                self.push(
-                                    &mut q,
-                                    Event::DoubleClick {
-                                        object: member.id.clone(),
-                                    },
-                                );
+                            let fired = event(member.id.clone());
+                            if self.slide_watches(&fired) {
+                                self.push(&mut q, fired);
                             }
                         }
-                    } else if has_double_click_trigger(id) {
-                        self.push(
-                            &mut q,
-                            Event::DoubleClick {
-                                object: id.to_owned(),
-                            },
-                        );
+                    } else {
+                        let fired = event(id.to_owned());
+                        if self.slide_watches(&fired) {
+                            self.push(&mut q, fired);
+                        }
                     }
                 }
                 self.process(&mut q, out, trace);
             }
             ClickCheck::Reaches { .. } => {
                 let mut q = Queue::new();
-                self.push(
-                    &mut q,
-                    Event::DoubleClick {
-                        object: id.to_owned(),
-                    },
-                );
+                self.push(&mut q, event(id.to_owned()));
                 self.process(&mut q, out, trace);
             }
         }
@@ -5737,7 +5770,7 @@ impl<'c> Player<'c> {
         // at the clip's beginning records nothing, so an end for a clip
         // that never started (a missing file) fires no cues.
         if elapsed_ms > 0
-            && self.video_cues(object).is_some_and(|cues| !cues.is_empty())
+            && self.media_cues(object).is_some_and(|cues| !cues.is_empty())
             && let Some(ms) = self.media_start_position(object, elapsed_ms)
         {
             self.st

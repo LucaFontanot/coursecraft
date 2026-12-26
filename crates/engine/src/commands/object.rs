@@ -1323,6 +1323,13 @@ fn event_references_target(event: &Event, target_id: &str) -> bool {
         | Event::CueReached { object, .. }
         | Event::AnimationCompletes { object, .. }
         | Event::MarkerOpened { object }
+        | Event::FocusGained { object }
+        | Event::FocusLost { object }
+        | Event::MediaStarts { object }
+        | Event::MediaPauses { object }
+        | Event::MediaReaches { object, .. }
+        | Event::RightClick { object }
+        | Event::SliderReleased { object }
         | Event::MarkerClosed { object } => object == target_id,
         Event::KeyPressed { object, .. } => object.as_deref() == Some(target_id),
         Event::DroppedOn { object, target } => object == target_id || target == target_id,
@@ -1337,6 +1344,9 @@ fn event_references_target(event: &Event, target_id: &str) -> bool {
         | Event::TimelineEnds { .. }
         | Event::TimelineReaches { .. }
         | Event::Submit
+        | Event::SlideLeft
+        | Event::LayerShown { .. }
+        | Event::LayerHidden { .. }
         | Event::ChoiceSelected { .. } => false,
     }
 }

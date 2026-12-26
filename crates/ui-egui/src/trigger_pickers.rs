@@ -75,11 +75,15 @@ pub(crate) const EVENT_GROUPS: &[Group<EventKindTag>] = &[
         &[
             EventKindTag::Click,
             EventKindTag::DoubleClick,
+            EventKindTag::RightClick,
             EventKindTag::HoverStart,
             EventKindTag::HoverEnd,
             EventKindTag::ClickOutside,
             EventKindTag::KeyPress,
             EventKindTag::DroppedOn,
+            EventKindTag::SliderReleased,
+            EventKindTag::FocusGained,
+            EventKindTag::FocusLost,
         ],
     ),
     (
@@ -89,9 +93,20 @@ pub(crate) const EVENT_GROUPS: &[Group<EventKindTag>] = &[
             EventKindTag::TimelineEnds,
             EventKindTag::TimelineReaches,
             EventKindTag::AnimationCompletes,
+            EventKindTag::MediaStarts,
+            EventKindTag::MediaPauses,
+            EventKindTag::MediaReaches,
             EventKindTag::MediaEnds,
             EventKindTag::CueReached,
             EventKindTag::TimerEnds,
+        ],
+    ),
+    (
+        "Slide and layers",
+        &[
+            EventKindTag::SlideLeft,
+            EventKindTag::LayerShown,
+            EventKindTag::LayerHidden,
         ],
     ),
     (

@@ -64,6 +64,13 @@ pub fn event_object_id(event: &Event) -> Option<String> {
         | Event::DroppedOn { object, .. }
         | Event::AnimationCompletes { object, .. }
         | Event::MarkerOpened { object }
+        | Event::FocusGained { object }
+        | Event::FocusLost { object }
+        | Event::MediaStarts { object }
+        | Event::MediaPauses { object }
+        | Event::MediaReaches { object, .. }
+        | Event::RightClick { object }
+        | Event::SliderReleased { object }
         | Event::MarkerClosed { object } => Some(object.clone()),
         Event::KeyPressed { object, .. } => object.clone(),
         Event::ObjectsIntersect { a, .. } | Event::ObjectsStopIntersecting { a, .. } => {
@@ -75,6 +82,9 @@ pub fn event_object_id(event: &Event) -> Option<String> {
         | Event::TimelineReaches { .. }
         | Event::VariableChanges { .. }
         | Event::ChoiceSelected { .. }
+        | Event::SlideLeft
+        | Event::LayerShown { .. }
+        | Event::LayerHidden { .. }
         | Event::Submit => None,
     }
 }
@@ -148,6 +158,7 @@ fn blocked_object_lead(input: &Input, name: &str) -> String {
     match input {
         Input::Click { .. } => translate_with("You clicked {name}", &[("name", name)]),
         Input::DoubleClick { .. } => translate_with("You double-clicked {name}", &[("name", name)]),
+        Input::RightClick { .. } => translate_with("You right-clicked {name}", &[("name", name)]),
         Input::HoverStart { .. } => translate_with("You hovered over {name}", &[("name", name)]),
         Input::HoverEnd { .. } => {
             translate_with("You stopped hovering over {name}", &[("name", name)])
@@ -260,6 +271,10 @@ fn format_input_heading(
         Event::DoubleClick { object } => {
             let name = display_object_name(slide, object);
             translate_with("You double-clicked {name}.", &[("name", &name)])
+        }
+        Event::RightClick { object } => {
+            let name = display_object_name(slide, object);
+            translate_with("You right-clicked {name}.", &[("name", &name)])
         }
         Event::ClickOutside { object } => {
             let name = display_object_name(slide, object);

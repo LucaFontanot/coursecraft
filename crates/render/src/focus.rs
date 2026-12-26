@@ -256,6 +256,22 @@ pub fn input_text_id(object: &str) -> Id {
     Id::unique(("coursecraft-input-text", object))
 }
 
+/// The text entry on the current slide that takes typing now, when a focus
+/// trigger listens for it.
+pub(crate) fn typing_in_watched_entry(ui: &Ui, player: &Player<'_>) -> Option<String> {
+    let slide = player.current_slide()?;
+    slide
+        .objects
+        .iter()
+        .chain(slide.layers.iter().flat_map(|layer| layer.objects.iter()))
+        .filter(|object| matches!(object.kind, ObjectKind::TextEntry { .. }))
+        .find(|object| {
+            ui.memory(|m| m.has_focus(input_text_id(&object.id)))
+                && player.listens_for_focus(&object.id)
+        })
+        .map(|object| object.id.clone())
+}
+
 /// How the keyboard drag gesture should be painted by the slide view.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct KeyboardDragVisual {
@@ -335,6 +351,7 @@ pub fn focus_order_candidates(slide: &Slide) -> Vec<FocusCandidate> {
         match &trigger.when {
             coursecraft_course::Event::Click { object }
             | coursecraft_course::Event::DoubleClick { object }
+            | coursecraft_course::Event::RightClick { object }
             | coursecraft_course::Event::HoverStart { object, .. }
             | coursecraft_course::Event::HoverEnd { object } => {
                 pointer.insert(object.as_str());
@@ -2082,6 +2099,16 @@ impl FocusManager {
             return;
         }
 
+        // Shift+F10 is the keyboard's right click.
+        if self.keyboard_mode
+            && let Some(FocusTarget::Object(id)) = self.focused.clone()
+            && player.listens_for_right_click(&id)
+            && ui.input_mut(|i| i.consume_key(Modifiers::SHIFT, Key::F10))
+        {
+            inputs.push(Input::RightClick { object: id });
+            return;
+        }
+
         // The fill-in field (fill-in, numeric and short answer; an essay is
         // a text area) owns Enter while it holds egui focus — including a
         // pointer click into it, which leaves keyboard focus on whatever
@@ -2576,6 +2603,11 @@ impl FocusManager {
                 object: object.to_owned(),
                 value: Value::Number(value),
             });
+            if player.listens_for_release(object) {
+                inputs.push(Input::InputReleased {
+                    object: object.to_owned(),
+                });
+            }
         }
     }
 

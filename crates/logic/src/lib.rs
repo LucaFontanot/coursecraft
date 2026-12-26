@@ -38,6 +38,7 @@ pub use animation::{
 };
 pub use builtins::TimeSpent;
 pub use run::parse_numeric_entry;
+pub use run::watches_media_time;
 pub use spotlight::{
     AT_REST as SPOTLIGHT_AT_REST, HoleOutline, SpotlightEffectSample, SpotlightHoleSample,
     SpotlightPhase, SpotlightSample, TargetedHole, hole_scale_to_cover, sample_spotlight_effect,
@@ -662,6 +663,15 @@ pub enum Input {
         object: String,
     },
     DoubleClick {
+        object: String,
+    },
+    /// The right mouse button, a long press, or Shift+F10 on the focused object.
+    RightClick {
+        object: String,
+    },
+    /// The learner let go of a slider or a dial. Sent after the last
+    /// [`Input::SetInputValue`] of the drag or key press.
+    InputReleased {
         object: String,
     },
     /// A primary click on empty slide space (or a dialog scrim), not on any object.
@@ -1682,6 +1692,9 @@ pub struct Player<'c> {
     /// when its preceding `Input::Click` in the same frame triggered a slide jump,
     /// lightbox transition, or course exit.
     suppress_next_double_click: Option<String>,
+    /// Set while the `slide_left` triggers run: the learner is already on the
+    /// way to another slide, so no action may leave the slide again.
+    leaving: bool,
 }
 
 impl<'c> Player<'c> {
@@ -1840,6 +1853,7 @@ impl<'c> Player<'c> {
             actions_warned: false,
             hover_restores: BTreeMap::new(),
             suppress_next_double_click: None,
+            leaving: false,
         };
         p.refresh_slide_cache();
         Ok(p)
@@ -1874,6 +1888,7 @@ impl<'c> Player<'c> {
             actions_warned: false,
             hover_restores: BTreeMap::new(),
             suppress_next_double_click: None,
+            leaving: false,
         };
         p.refresh_slide_cache();
         p
@@ -2028,6 +2043,7 @@ impl<'c> Player<'c> {
             actions_warned: false,
             hover_restores: BTreeMap::new(),
             suppress_next_double_click: None,
+            leaving: false,
         };
         // Saved states can list visible layers in a different order. Put them back
         // into `slide.layers` order (back to front), dropping nothing.
@@ -4267,6 +4283,8 @@ mod m109_s3_tests;
 mod m41_swipe_tests;
 #[cfg(test)]
 mod m51_trace_tests;
+#[cfg(test)]
+mod m57_event_tests;
 #[cfg(test)]
 mod m57_variable_tests;
 #[cfg(test)]

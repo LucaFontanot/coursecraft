@@ -640,6 +640,11 @@ pub(crate) fn tracked_media_ids(slide: &Slide) -> Vec<String> {
         .iter()
         .chain(slide.layers.iter().flat_map(|layer| layer.objects.iter()))
         .filter(|object| match &object.kind {
+            ObjectKind::Audio { .. } | ObjectKind::Video { .. }
+                if coursecraft_logic::watches_media_time(slide, &object.id) =>
+            {
+                true
+            }
             ObjectKind::Video {
                 cues, trim, cuts, ..
             } => {

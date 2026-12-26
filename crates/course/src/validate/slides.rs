@@ -504,6 +504,7 @@ fn check_decorative_triggers(cx: &mut Ctx<'_>, slide: &Slide) {
         let target = match &trigger.when {
             Event::Click { object }
             | Event::DoubleClick { object }
+            | Event::RightClick { object }
             | Event::HoverStart { object, .. }
             | Event::HoverEnd { object }
             | Event::KeyPressed {
@@ -732,6 +733,9 @@ fn slide_changes_states_from_timeline_or_media(slide: &Slide) -> bool {
                         | Event::TimelineReaches { .. }
                         | Event::CueReached { .. }
                         | Event::MediaEnds { .. }
+                        | Event::MediaStarts { .. }
+                        | Event::MediaPauses { .. }
+                        | Event::MediaReaches { .. }
                 )
                 && matches!(t.action, Action::ChangeState { .. })
         })
@@ -747,6 +751,9 @@ fn check_master_only_events(cx: &mut Ctx<'_>, master: &Slide) {
             }
             Event::ChoiceSelected { .. } | Event::Submit => {
                 "question events (choice_selected, submit) are not allowed on a master: a master has no question"
+            }
+            Event::LayerShown { .. } | Event::LayerHidden { .. } => {
+                "layer events (layer_shown, layer_hidden) are not allowed on a master: a master has no layers"
             }
             _ => continue,
         };

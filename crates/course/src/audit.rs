@@ -1783,6 +1783,7 @@ fn has_pointer_trigger(slide: &Slide, id: &str) -> bool {
     all_triggers(slide).any(|trigger| match &trigger.when {
         Event::Click { object }
         | Event::DoubleClick { object }
+        | Event::RightClick { object }
         | Event::HoverStart { object, .. }
         | Event::HoverEnd { object } => object.as_str() == id,
         _ => false,

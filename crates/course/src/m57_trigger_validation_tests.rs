@@ -152,3 +152,90 @@ fn formatted_references_and_random_ends_follow_a_rename() {
     assert!(json.contains("%count:0.00%"), "{json}");
     assert!(!json.contains("\"variable\":\"n\""), "{json}");
 }
+
+fn warnings(course: &Course) -> Vec<String> {
+    course
+        .validate()
+        .into_iter()
+        .filter(|issue| issue.severity == Severity::Warning)
+        .map(|issue| issue.message)
+        .collect()
+}
+
+#[test]
+fn the_new_events_check_what_they_name() {
+    let toggle = || set("b", "toggle", None);
+    for (when, silent) in [
+        (json!({ "event": "slide_left" }), true),
+        (json!({ "event": "focus_gained", "object": "entry" }), true),
+        (json!({ "event": "focus_lost", "object": "sound" }), false),
+        (json!({ "event": "right_click", "object": "go" }), true),
+        (
+            json!({ "event": "slider_released", "object": "slide-n" }),
+            true,
+        ),
+        (json!({ "event": "slider_released", "object": "go" }), false),
+        (json!({ "event": "media_starts", "object": "sound" }), true),
+        (json!({ "event": "media_pauses", "object": "go" }), false),
+        (
+            json!({ "event": "media_reaches", "object": "sound", "ms": 1500 }),
+            true,
+        ),
+        (
+            json!({ "event": "media_reaches", "object": "go", "ms": 1500 }),
+            false,
+        ),
+        (json!({ "event": "layer_shown", "layer": "l1" }), true),
+    ] {
+        let course = course_with(when.clone(), toggle(), None);
+        assert!(errors(&course).is_empty(), "{when}: {:?}", errors(&course));
+        let never = warnings(&course).iter().any(|m| m.contains("never fires"));
+        assert_eq!(never, !silent, "{when}: {:?}", warnings(&course));
+    }
+    for when in [
+        json!({ "event": "layer_hidden", "layer": "gone" }),
+        json!({ "event": "focus_gained", "object": "gone" }),
+        json!({ "event": "media_starts", "object": "gone" }),
+        json!({ "event": "media_reaches", "object": "gone", "ms": 0 }),
+    ] {
+        let course = course_with(when.clone(), toggle(), None);
+        assert!(!errors(&course).is_empty(), "{when}");
+    }
+}
+
+#[test]
+fn a_slide_left_trigger_that_leaves_again_is_reported() {
+    let course = course_with(
+        json!({ "event": "slide_left" }),
+        json!({ "action": "exit_course" }),
+        None,
+    );
+    assert!(
+        warnings(&course)
+            .iter()
+            .any(|m| m.contains("the action is ignored"))
+    );
+}
+
+#[test]
+fn layers_that_open_and_close_each_other_are_reported() {
+    let mut course = course_with(
+        json!({ "event": "layer_shown", "layer": "l1" }),
+        json!({ "action": "hide_layer", "layer": "l1" }),
+        None,
+    );
+    let looped = |course: &Course| {
+        warnings(course)
+            .iter()
+            .any(|m| m.contains("show and hide layers"))
+    };
+    assert!(!looped(&course), "hiding it again is one step");
+    let back = json!({
+        "when": { "event": "layer_hidden", "layer": "l1" },
+        "action": { "action": "show_layer", "layer": "l1" }
+    });
+    course.scenes[0].slides[0]
+        .triggers
+        .push(serde_json::from_value(back).expect("trigger"));
+    assert!(looped(&course));
+}

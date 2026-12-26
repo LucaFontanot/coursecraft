@@ -113,6 +113,12 @@ impl<'c> Player<'c> {
             warn(out, "slide index out of range");
             return;
         };
+        if self.leaving {
+            return; // a `slide_left` trigger graded or jumped: the way out is already set
+        }
+        if self.st.slide != idx {
+            self.fire_slide_left(out);
+        }
         if record_history
             && (self.entered || self.st.started)
             && self.st.slide != idx

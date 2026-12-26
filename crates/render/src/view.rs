@@ -328,6 +328,17 @@ pub struct PanelDrag {
     pub moved: bool,
 }
 
+/// How long a finger rests on an object for a right click.
+const LONG_PRESS_S: f64 = 0.8;
+
+/// The object a right click on `hit` belongs to.
+fn right_click_object(hit: Hit) -> Option<String> {
+    match hit {
+        Hit::Object(object) | Hit::TextLink { object, .. } => Some(object),
+        _ => None,
+    }
+}
+
 /// Presentational pointer state machine for the slide view.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct PointerState {
@@ -373,6 +384,10 @@ pub struct PointerState {
     pub(crate) current_time_s: f64,
     /// Whether the active slide has any enabled `DoubleClick` trigger.
     pub(crate) has_double_click_triggers: bool,
+    /// Object under the pointer when the right button went down.
+    pub(crate) right_pressed: Option<String>,
+    /// When the current primary press started, in seconds, for the long press.
+    pub(crate) pressed_at_s: f64,
     /// Whether the active slide has any enabled `ClickOutside` trigger.
     pub(crate) has_click_outside_triggers: bool,
     /// Whether host chrome owns the slide pointer (review pin placement):
@@ -429,8 +444,15 @@ impl PointerState {
         self.panel_drag = None;
         self.word_bank_pick = None;
         self.pressed = None;
+        self.right_pressed = None;
         self.hovered = None;
         self.double_click.reset();
+    }
+
+    /// Whether the primary press that ends now was a long press on a touch
+    /// screen, the touch form of a right click.
+    fn was_long_press(&self) -> bool {
+        self.last_pointer_was_touch && self.current_time_s - self.pressed_at_s >= LONG_PRESS_S
     }
 
     /// Cancel any active pointer drag and clear its `drag_over` state if needed.
@@ -718,6 +740,26 @@ impl PointerState {
             }
             Event::PointerButton {
                 pos,
+                button: PointerButton::Secondary,
+                pressed,
+                ..
+            } => {
+                let object = if t.slide_rect().contains(*pos) && !covered(*pos) {
+                    hit_test(items, t.to_slide_pos(*pos)).and_then(right_click_object)
+                } else {
+                    None
+                };
+                if *pressed {
+                    self.right_pressed = object;
+                } else if let Some(pressed_on) = self.right_pressed.take()
+                    && object.as_ref() == Some(&pressed_on)
+                    && player.is_some_and(|p| p.listens_for_right_click(&pressed_on))
+                {
+                    out.push(Input::RightClick { object: pressed_on });
+                }
+            }
+            Event::PointerButton {
+                pos,
                 button: PointerButton::Primary,
                 pressed,
                 ..
@@ -732,6 +774,7 @@ impl PointerState {
                 if *pressed {
                     let slide_pos = t.to_slide_pos(*pos);
                     self.pressed = hit.clone();
+                    self.pressed_at_s = self.current_time_s;
                     self.pressed_on_slide = t.slide_rect().contains(*pos) && !covered(*pos);
                     self.cancel_drag(out);
                     self.value_drag = None;
@@ -923,6 +966,13 @@ impl PointerState {
                                     target: None,
                                 });
                             }
+                            if self.was_long_press()
+                                && player.is_some_and(|p| p.listens_for_right_click(&drag.item))
+                            {
+                                self.double_click.reset();
+                                out.push(Input::RightClick { object: drag.item });
+                                return;
+                            }
                             let slide_pos = t.to_slide_pos(*pos);
                             let is_double = self.has_double_click_triggers
                                 && self.double_click.record_click_secs(
@@ -1065,9 +1115,14 @@ impl PointerState {
                             self.double_click.reset();
                             emit_drag_drop(drag, *pos, t, items, &self.drop_targets, covered, out);
                         }
-                    } else if self.value_drag.take().is_some() {
+                    } else if let Some(value_drag) = self.value_drag.take() {
                         self.double_click.reset();
                         // A slider or dial owns the gesture; no click follows.
+                        if player.is_some_and(|p| p.listens_for_release(&value_drag.object)) {
+                            out.push(Input::InputReleased {
+                                object: value_drag.object,
+                            });
+                        }
                     } else if panel_moved {
                         self.double_click.reset();
                         // A panel drag owns the gesture; no click follows.
@@ -1100,6 +1155,14 @@ impl PointerState {
                                     {
                                         self.double_click.reset();
                                         out.push(Input::MarkerToggled { object });
+                                    }
+                                    None if self.was_long_press()
+                                        && player.is_some_and(|p| {
+                                            p.listens_for_right_click(&object)
+                                        }) =>
+                                    {
+                                        self.double_click.reset();
+                                        out.push(Input::RightClick { object });
                                     }
                                     None => {
                                         let slide_pos = t.to_slide_pos(*pos);

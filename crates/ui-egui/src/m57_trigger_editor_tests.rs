@@ -108,3 +108,52 @@ fn text_conditions_round_trip_and_read_well() {
         assert!(text.contains(expected), "{text}");
     }
 }
+
+#[test]
+fn the_new_events_round_trip_and_read_well() {
+    for (when, expected) in [
+        (
+            json!({ "event": "right_click", "object": "go" }),
+            "the user right-clicks Go",
+        ),
+        (
+            json!({ "event": "focus_gained", "object": "go" }),
+            "the focus arrives on Go",
+        ),
+        (
+            json!({ "event": "focus_lost", "object": "go" }),
+            "the focus leaves Go",
+        ),
+        (
+            json!({ "event": "slider_released", "object": "level" }),
+            "the user lets go of Level",
+        ),
+        (
+            json!({ "event": "media_starts", "object": "sound" }),
+            "media starts on Sound",
+        ),
+        (
+            json!({ "event": "media_pauses", "object": "sound" }),
+            "media pauses on Sound",
+        ),
+        (
+            json!({ "event": "media_reaches", "object": "sound", "ms": 1500 }),
+            "Sound reaches 1500ms",
+        ),
+        (json!({ "event": "layer_shown", "layer": "l1" }), "is shown"),
+        (
+            json!({ "event": "layer_hidden", "layer": "l1" }),
+            "is hidden",
+        ),
+        (
+            json!({ "event": "slide_left" }),
+            "the learner leaves the slide",
+        ),
+    ] {
+        let text = round_trip(json!({
+            "when": when,
+            "action": { "action": "submit_results" }
+        }));
+        assert!(text.contains(expected), "{text}");
+    }
+}

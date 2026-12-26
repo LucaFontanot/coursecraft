@@ -475,6 +475,9 @@ fn d1_2_all_action_and_event_tags_switch_and_commit_cleanly() {
 
     // Cycle through all 19 EventKindTags
     for &event_tag in &EventKindTag::ALL {
+        if event_tag == EventKindTag::SliderReleased {
+            continue; // this course has no slider; see m57_trigger_editor_tests
+        }
         let new_pos = harness
             .find_text("+ Add trigger")
             .expect("+ Add trigger button");
@@ -484,12 +487,21 @@ fn d1_2_all_action_and_event_tags_switch_and_commit_cleanly() {
             form.action_tag = ActionTag::ExitCourse;
             form.event_tag = event_tag;
             form.event_object = match event_tag {
-                EventKindTag::MediaEnds => "aud-1".to_owned(),
+                EventKindTag::MediaEnds
+                | EventKindTag::MediaStarts
+                | EventKindTag::MediaPauses
+                | EventKindTag::MediaReaches => "aud-1".to_owned(),
                 EventKindTag::CueReached => "vid-1".to_owned(),
                 EventKindTag::MarkerOpened | EventKindTag::MarkerClosed => "mk-1".to_owned(),
                 EventKindTag::AnimationCompletes => "shape-1".to_owned(),
                 _ => "btn-start".to_owned(),
             };
+            if matches!(
+                event_tag,
+                EventKindTag::LayerShown | EventKindTag::LayerHidden
+            ) {
+                form.event_layer = Some("l1".to_owned());
+            }
             form.event_drop_target = "shape-1".to_owned();
             form.event_intersect_other = "shape-1".to_owned();
             form.anim_complete_object = "shape-1".to_owned();

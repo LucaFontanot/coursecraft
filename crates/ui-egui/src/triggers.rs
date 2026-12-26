@@ -227,6 +227,8 @@ const CHOOSE_MEDIA: &str = "Choose an audio or video";
 const CHOOSE_TIMER: &str = "Choose a timer";
 const CHOOSE_VIDEO: &str = "Choose a video with cues";
 const CHOOSE_MARKER: &str = "Choose a marker";
+const CHOOSE_SLIDER: &str = "Choose a slider or a dial";
+const CHOOSE_LAYER: &str = "Choose a layer";
 const CHOOSE_TARGET: &str = "Choose a drop target";
 
 /// Stands in a sentence for what has still to be chosen.
@@ -1112,8 +1114,9 @@ pub fn describe_action_with_course(action: &Action, slide: &Slide, course: &Cour
 
 pub(crate) fn render_event(event: &Event, slide: &Slide, course: Option<&Course>) -> RenderedText {
     use crate::triggers_inline::{
-        InlineSlotKind, is_valid_marker_target, is_valid_media_target, is_valid_object_or_group,
-        is_valid_timer_target, is_valid_video_with_cues,
+        InlineSlotKind, is_valid_clip_target, is_valid_marker_target, is_valid_media_target,
+        is_valid_object_or_group, is_valid_slider_target, is_valid_timer_target,
+        is_valid_video_with_cues,
     };
 
     match event {
@@ -1276,6 +1279,136 @@ pub(crate) fn render_event(event: &Event, slide: &Slide, course: Option<&Course>
                 )],
             )
         }
+        Event::RightClick { object } => {
+            let name = target_display_name(slide, object);
+            fmt_rendered(
+                "the user right-clicks {object}",
+                &[(
+                    "object",
+                    RenderedArg::Slot {
+                        text: &name,
+                        kind: InlineSlotKind::EventObject,
+                        missing: !is_valid_object_or_group(slide, object),
+                    },
+                )],
+            )
+        }
+        Event::FocusGained { object } => {
+            let name = target_display_name(slide, object);
+            fmt_rendered(
+                "the focus arrives on {object}",
+                &[(
+                    "object",
+                    RenderedArg::Slot {
+                        text: &name,
+                        kind: InlineSlotKind::EventObject,
+                        missing: !is_valid_object_or_group(slide, object),
+                    },
+                )],
+            )
+        }
+        Event::FocusLost { object } => {
+            let name = target_display_name(slide, object);
+            fmt_rendered(
+                "the focus leaves {object}",
+                &[(
+                    "object",
+                    RenderedArg::Slot {
+                        text: &name,
+                        kind: InlineSlotKind::EventObject,
+                        missing: !is_valid_object_or_group(slide, object),
+                    },
+                )],
+            )
+        }
+        Event::SliderReleased { object } => {
+            let name = object_name(slide, object);
+            fmt_rendered(
+                "the user lets go of {object}",
+                &[(
+                    "object",
+                    RenderedArg::Slot {
+                        text: &name,
+                        kind: InlineSlotKind::EventObject,
+                        missing: !is_valid_slider_target(slide, object),
+                    },
+                )],
+            )
+        }
+        Event::MediaStarts { object } => {
+            let name = media_object_name(slide, object);
+            fmt_rendered(
+                "media starts on {media}",
+                &[(
+                    "media",
+                    RenderedArg::Slot {
+                        text: &name,
+                        kind: InlineSlotKind::EventObject,
+                        missing: !is_valid_media_target(slide, course, object),
+                    },
+                )],
+            )
+        }
+        Event::MediaPauses { object } => {
+            let name = media_object_name(slide, object);
+            fmt_rendered(
+                "media pauses on {media}",
+                &[(
+                    "media",
+                    RenderedArg::Slot {
+                        text: &name,
+                        kind: InlineSlotKind::EventObject,
+                        missing: !is_valid_media_target(slide, course, object),
+                    },
+                )],
+            )
+        }
+        Event::MediaReaches { object, ms } => {
+            let name = object_name(slide, object);
+            fmt_rendered(
+                "{media} reaches {ms}ms",
+                &[
+                    (
+                        "media",
+                        RenderedArg::Slot {
+                            text: &name,
+                            kind: InlineSlotKind::EventObject,
+                            missing: !is_valid_clip_target(slide, object),
+                        },
+                    ),
+                    ("ms", RenderedArg::Text(&ms.to_string())),
+                ],
+            )
+        }
+        Event::LayerShown { layer } => {
+            let name = layer_name(slide, layer);
+            fmt_rendered(
+                "layer {layer} is shown",
+                &[(
+                    "layer",
+                    RenderedArg::Slot {
+                        text: &name,
+                        kind: InlineSlotKind::EventLayer,
+                        missing: slide.layer(layer).is_none(),
+                    },
+                )],
+            )
+        }
+        Event::LayerHidden { layer } => {
+            let name = layer_name(slide, layer);
+            fmt_rendered(
+                "layer {layer} is hidden",
+                &[(
+                    "layer",
+                    RenderedArg::Slot {
+                        text: &name,
+                        kind: InlineSlotKind::EventLayer,
+                        missing: slide.layer(layer).is_none(),
+                    },
+                )],
+            )
+        }
+        Event::SlideLeft => rendered_plain("the learner leaves the slide"),
         Event::ClickOutside { object } => {
             let name = target_display_name(slide, object);
             fmt_rendered(
@@ -2318,6 +2451,16 @@ pub enum EventKindTag {
     MarkerOpened,
     MarkerClosed,
     TimerEnds,
+    RightClick,
+    FocusGained,
+    FocusLost,
+    SliderReleased,
+    SlideLeft,
+    LayerShown,
+    LayerHidden,
+    MediaStarts,
+    MediaPauses,
+    MediaReaches,
 }
 
 impl EventKindTag {
@@ -2346,10 +2489,20 @@ impl EventKindTag {
             Self::MarkerOpened => "Marker opens",
             Self::MarkerClosed => "Marker closes",
             Self::TimerEnds => "Timer ends",
+            Self::RightClick => "User right-clicks",
+            Self::FocusGained => "Focus arrives on",
+            Self::FocusLost => "Focus leaves",
+            Self::SliderReleased => "Slider is released",
+            Self::SlideLeft => "Slide is left",
+            Self::LayerShown => "Layer is shown",
+            Self::LayerHidden => "Layer is hidden",
+            Self::MediaStarts => "Media starts",
+            Self::MediaPauses => "Media pauses",
+            Self::MediaReaches => "Media reaches",
         }
     }
 
-    pub const ALL: [Self; 22] = [
+    pub const ALL: [Self; 32] = [
         Self::Click,
         Self::DoubleClick,
         Self::ClickOutside,
@@ -2372,6 +2525,16 @@ impl EventKindTag {
         Self::MarkerOpened,
         Self::MarkerClosed,
         Self::TimerEnds,
+        Self::RightClick,
+        Self::FocusGained,
+        Self::FocusLost,
+        Self::SliderReleased,
+        Self::SlideLeft,
+        Self::LayerShown,
+        Self::LayerHidden,
+        Self::MediaStarts,
+        Self::MediaPauses,
+        Self::MediaReaches,
     ];
 }
 
@@ -2808,6 +2971,44 @@ impl TriggerFormState {
                 s.event_tag = EventKindTag::DoubleClick;
                 s.event_object = object.clone();
             }
+            Event::RightClick { object } => {
+                s.event_tag = EventKindTag::RightClick;
+                s.event_object = object.clone();
+            }
+            Event::FocusGained { object } => {
+                s.event_tag = EventKindTag::FocusGained;
+                s.event_object = object.clone();
+            }
+            Event::FocusLost { object } => {
+                s.event_tag = EventKindTag::FocusLost;
+                s.event_object = object.clone();
+            }
+            Event::SliderReleased { object } => {
+                s.event_tag = EventKindTag::SliderReleased;
+                s.event_object = object.clone();
+            }
+            Event::MediaStarts { object } => {
+                s.event_tag = EventKindTag::MediaStarts;
+                s.event_object = object.clone();
+            }
+            Event::MediaPauses { object } => {
+                s.event_tag = EventKindTag::MediaPauses;
+                s.event_object = object.clone();
+            }
+            Event::MediaReaches { object, ms } => {
+                s.event_tag = EventKindTag::MediaReaches;
+                s.event_object = object.clone();
+                s.event_ms = *ms;
+            }
+            Event::LayerShown { layer } => {
+                s.event_tag = EventKindTag::LayerShown;
+                s.event_layer = Some(layer.clone());
+            }
+            Event::LayerHidden { layer } => {
+                s.event_tag = EventKindTag::LayerHidden;
+                s.event_layer = Some(layer.clone());
+            }
+            Event::SlideLeft => s.event_tag = EventKindTag::SlideLeft,
             Event::ClickOutside { object } => {
                 s.event_tag = EventKindTag::ClickOutside;
                 s.event_object = object.clone();
@@ -3127,6 +3328,41 @@ impl TriggerFormState {
             EventKindTag::DoubleClick => Event::DoubleClick {
                 object: chosen(&self.event_object, CHOOSE_OBJECT)?,
             },
+            EventKindTag::RightClick => Event::RightClick {
+                object: chosen(&self.event_object, CHOOSE_OBJECT)?,
+            },
+            EventKindTag::FocusGained => Event::FocusGained {
+                object: chosen(&self.event_object, CHOOSE_OBJECT)?,
+            },
+            EventKindTag::FocusLost => Event::FocusLost {
+                object: chosen(&self.event_object, CHOOSE_OBJECT)?,
+            },
+            EventKindTag::SliderReleased => Event::SliderReleased {
+                object: chosen(&self.event_object, CHOOSE_SLIDER)?,
+            },
+            EventKindTag::MediaStarts => Event::MediaStarts {
+                object: chosen(&self.event_object, CHOOSE_MEDIA)?,
+            },
+            EventKindTag::MediaPauses => Event::MediaPauses {
+                object: chosen(&self.event_object, CHOOSE_MEDIA)?,
+            },
+            EventKindTag::MediaReaches => Event::MediaReaches {
+                object: chosen(&self.event_object, CHOOSE_MEDIA)?,
+                ms: self.event_ms,
+            },
+            EventKindTag::LayerShown => Event::LayerShown {
+                layer: chosen(
+                    self.event_layer.as_deref().unwrap_or_default(),
+                    CHOOSE_LAYER,
+                )?,
+            },
+            EventKindTag::LayerHidden => Event::LayerHidden {
+                layer: chosen(
+                    self.event_layer.as_deref().unwrap_or_default(),
+                    CHOOSE_LAYER,
+                )?,
+            },
+            EventKindTag::SlideLeft => Event::SlideLeft,
             EventKindTag::ClickOutside => Event::ClickOutside {
                 object: chosen(&self.event_object, CHOOSE_OBJECT)?,
             },
@@ -3259,6 +3495,12 @@ impl TriggerFormState {
         // An empty answer means any answer.
         if form.event_tag != EventKindTag::ChoiceSelected {
             fill_gap(&mut form.event_object);
+        }
+        if matches!(
+            form.event_tag,
+            EventKindTag::LayerShown | EventKindTag::LayerHidden
+        ) {
+            fill_gap(form.event_layer.get_or_insert_default());
         }
         form.condition_root.fill_gaps();
         form
@@ -5249,7 +5491,15 @@ fn event_fits_target(slide: &Slide, event: &Event) -> bool {
         Event::MarkerOpened { object } | Event::MarkerClosed { object } => slide
             .object(object)
             .is_some_and(|(o, _)| matches!(o.kind, coursecraft_course::ObjectKind::Marker { .. })),
-        Event::MediaEnds { object } => {
+        Event::SliderReleased { object } => slide
+            .object(object)
+            .is_some_and(|(o, _)| crate::triggers_inline::is_slider_object(o)),
+        Event::MediaReaches { object, .. } => slide
+            .object(object)
+            .is_some_and(|(o, _)| crate::triggers_inline::is_clip_object(o)),
+        Event::MediaEnds { object }
+        | Event::MediaStarts { object }
+        | Event::MediaPauses { object } => {
             object == BACKGROUND_AUDIO_ID
                 || slide
                     .object(object)
@@ -6696,6 +6946,9 @@ fn render_event_fields(form: &mut TriggerFormState, ui: &mut Ui, slide: &Slide, 
     match form.event_tag {
         EventKindTag::Click
         | EventKindTag::DoubleClick
+        | EventKindTag::RightClick
+        | EventKindTag::FocusGained
+        | EventKindTag::FocusLost
         | EventKindTag::ClickOutside
         | EventKindTag::HoverStart
         | EventKindTag::HoverEnd => {
@@ -6935,7 +7188,81 @@ fn render_event_fields(form: &mut TriggerFormState, ui: &mut Ui, slide: &Slide, 
                     });
             });
         }
-        EventKindTag::MediaEnds => {
+        EventKindTag::MediaReaches => {
+            form.event_object = keep_or_only(
+                &form.event_object,
+                all_objects(slide)
+                    .into_iter()
+                    .filter(|object| crate::triggers_inline::is_clip_object(object))
+                    .map(|object| object.id.as_str()),
+            );
+            trigger_row(ui, "Media object", |ui| {
+                let combo = field_combo(ui, "event_media_reaches_obj_combo");
+                object_choice(
+                    combo,
+                    ui,
+                    &mut form.event_object,
+                    slide,
+                    course,
+                    ObjectFilter::ClipsOnly,
+                    CHOOSE_MEDIA,
+                );
+            });
+            trigger_row(ui, "Time (ms)", |ui| {
+                ui.add(
+                    DragValue::new(&mut form.event_ms)
+                        .speed(50.0)
+                        .range(0..=86_400_000)
+                        .suffix(" ms"),
+                );
+            });
+        }
+        EventKindTag::SliderReleased => {
+            form.event_object = keep_or_only(
+                &form.event_object,
+                all_objects(slide)
+                    .into_iter()
+                    .filter(|object| crate::triggers_inline::is_slider_object(object))
+                    .map(|object| object.id.as_str()),
+            );
+            trigger_row(ui, "Object", |ui| {
+                let combo = field_combo(ui, "event_slider_obj_combo");
+                object_choice(
+                    combo,
+                    ui,
+                    &mut form.event_object,
+                    slide,
+                    course,
+                    ObjectFilter::SliderOnly,
+                    CHOOSE_SLIDER,
+                );
+            });
+        }
+        EventKindTag::LayerShown | EventKindTag::LayerHidden => {
+            let layer = keep_or_only(
+                form.event_layer.as_deref().unwrap_or_default(),
+                slide.layers.iter().map(|layer| layer.id.as_str()),
+            );
+            form.event_layer = Some(layer).filter(|layer| !layer.is_empty());
+            trigger_row(ui, "Layer", |ui| {
+                let display = match form.event_layer.as_deref() {
+                    Some(id) => layer_name(slide, id),
+                    None => tl!(CHOOSE_LAYER).to_string(),
+                };
+                field_combo(ui, "event_shown_layer_combo")
+                    .selected_text(display)
+                    .show_ui(ui, |ui| {
+                        for layer in &slide.layers {
+                            ui.selectable_value(
+                                &mut form.event_layer,
+                                Some(layer.id.clone()),
+                                layer_name(slide, &layer.id),
+                            );
+                        }
+                    });
+            });
+        }
+        EventKindTag::MediaEnds | EventKindTag::MediaStarts | EventKindTag::MediaPauses => {
             if !is_valid_media_target(slide, course, &form.event_object) {
                 form.event_object = only_media_object_id(slide, course);
             }

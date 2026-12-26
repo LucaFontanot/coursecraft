@@ -760,6 +760,13 @@ fn remap_pasted_layer_trigger(
         | Event::HoverEnd { object }
         | Event::MarkerOpened { object }
         | Event::MarkerClosed { object }
+        | Event::FocusGained { object }
+        | Event::FocusLost { object }
+        | Event::MediaStarts { object }
+        | Event::MediaPauses { object }
+        | Event::MediaReaches { object, .. }
+        | Event::RightClick { object }
+        | Event::SliderReleased { object }
         | Event::MediaEnds { object }
         | Event::CueReached { object, .. }
         | Event::StateChanges { object, .. }
@@ -782,7 +789,13 @@ fn remap_pasted_layer_trigger(
             remap_id_in_place(b, internal_objects);
         }
         Event::TimerEnds { timer } => remap_id_in_place(timer, internal_objects),
-        Event::KeyPressed { object: None, .. } | Event::Submit | Event::ChoiceSelected { .. } => {}
+        Event::LayerShown { layer } | Event::LayerHidden { layer } => {
+            remap_layer_id_in_place(layer, old_layer_id, new_layer_id);
+        }
+        Event::KeyPressed { object: None, .. }
+        | Event::Submit
+        | Event::SlideLeft
+        | Event::ChoiceSelected { .. } => {}
     }
 
     match &mut trigger.action {

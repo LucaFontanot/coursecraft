@@ -1105,7 +1105,7 @@ Map what CourseCraft already has; each row comes out of the import report.
 The importer reports events and actions CourseCraft has no word for. Add them, and round out
 the trigger language so it covers what other tools do and more.
 
-- New events: **focus lost** and **focus gained** on any focusable object (text entry, slider,
+- New events, **built (2026-12-26)** except player button pressed: **focus lost** and **focus gained** on any focusable object (text entry, slider,
   button; also for keyboard-only learners); **leaves slide** (fires before the next slide's
   entry, can still change variables and report); **layer shown** and **layer hidden**; **media
   starts**, **media paused** and **media reaches a time** (cue on audio, not only video);

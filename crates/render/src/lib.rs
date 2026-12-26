@@ -128,6 +128,8 @@ mod m49_group_anim_tests;
 #[cfg(test)]
 mod m49_master_anim_tests;
 #[cfg(test)]
+mod m57_right_click_tests;
+#[cfg(test)]
 mod m69_marker_tests;
 #[cfg(test)]
 mod m76_master_click_tests;

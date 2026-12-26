@@ -4430,8 +4430,16 @@ fn remap_event(event: &mut Event, r: &Remap<'_>) -> bool {
         | Event::HoverStart { object, .. }
         | Event::HoverEnd { object }
         | Event::MarkerOpened { object }
+        | Event::FocusGained { object }
+        | Event::FocusLost { object }
+        | Event::MediaReaches { object, .. }
+        | Event::RightClick { object }
+        | Event::SliderReleased { object }
         | Event::MarkerClosed { object } => remap_object(object, r),
-        Event::MediaEnds { object } => remap_media_object(object, r),
+        Event::MediaEnds { object }
+        | Event::MediaStarts { object }
+        | Event::MediaPauses { object } => remap_media_object(object, r),
+        Event::LayerShown { layer } | Event::LayerHidden { layer } => remap_layer(layer, r),
         Event::CueReached { object, .. } => remap_object(object, r),
         Event::StateChanges { object, .. } | Event::AnimationCompletes { object, .. } => {
             remap_object(object, r)
@@ -4446,7 +4454,7 @@ fn remap_event(event: &mut Event, r: &Remap<'_>) -> bool {
             remap_object(a, r) && remap_object(b, r)
         }
         Event::TimerEnds { timer } => remap_object(timer, r),
-        Event::Submit | Event::ChoiceSelected { .. } => true,
+        Event::Submit | Event::SlideLeft | Event::ChoiceSelected { .. } => true,
     }
 }
 

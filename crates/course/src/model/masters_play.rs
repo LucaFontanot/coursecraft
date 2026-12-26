@@ -68,6 +68,13 @@ fn collect_trigger_refs<'a>(t: &'a Trigger, out: &mut BTreeSet<&'a str>) {
         | Event::AnimationCompletes { object, .. }
         | Event::MarkerOpened { object }
         | Event::MarkerClosed { object }
+        | Event::FocusGained { object }
+        | Event::FocusLost { object }
+        | Event::MediaStarts { object }
+        | Event::MediaPauses { object }
+        | Event::MediaReaches { object, .. }
+        | Event::RightClick { object }
+        | Event::SliderReleased { object }
         | Event::TimerEnds { timer: object } => {
             out.insert(object);
         }
@@ -167,6 +174,13 @@ pub(crate) fn rename_trigger_refs(t: &mut Trigger, map: &BTreeMap<String, String
         | Event::AnimationCompletes { object, .. }
         | Event::MarkerOpened { object }
         | Event::MarkerClosed { object }
+        | Event::FocusGained { object }
+        | Event::FocusLost { object }
+        | Event::MediaStarts { object }
+        | Event::MediaPauses { object }
+        | Event::MediaReaches { object, .. }
+        | Event::RightClick { object }
+        | Event::SliderReleased { object }
         | Event::TimerEnds { timer: object } => rename(object, map),
         Event::KeyPressed {
             object: Some(o), ..

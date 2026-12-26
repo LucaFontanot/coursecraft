@@ -1637,6 +1637,13 @@ fn event_object(event: &Event) -> Option<&str> {
         | Event::HoverStart { object, .. }
         | Event::HoverEnd { object }
         | Event::MediaEnds { object }
+        | Event::FocusGained { object }
+        | Event::FocusLost { object }
+        | Event::MediaStarts { object }
+        | Event::MediaPauses { object }
+        | Event::MediaReaches { object, .. }
+        | Event::RightClick { object }
+        | Event::SliderReleased { object }
         | Event::StateChanges { object, .. }
         | Event::AnimationCompletes { object, .. } => Some(object),
         _ => None,

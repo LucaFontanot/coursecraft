@@ -1024,7 +1024,15 @@ impl GoneRefs {
             | Event::CueReached { object, .. }
             | Event::AnimationCompletes { object, .. }
             | Event::MarkerOpened { object }
+            | Event::FocusGained { object }
+            | Event::FocusLost { object }
+            | Event::MediaStarts { object }
+            | Event::MediaPauses { object }
+            | Event::MediaReaches { object, .. }
+            | Event::RightClick { object }
+            | Event::SliderReleased { object }
             | Event::MarkerClosed { object } => self.id(object),
+            Event::LayerShown { layer } | Event::LayerHidden { layer } => self.id(layer),
             Event::VariableChanges { variable } => self.variable(variable),
             Event::KeyPressed { object, .. } => layer(object),
             Event::DroppedOn { object, target } => self.id(object) || self.id(target),
@@ -1032,7 +1040,7 @@ impl GoneRefs {
                 self.id(a) || self.id(b)
             }
             Event::TimerEnds { timer } => self.id(timer),
-            Event::Submit | Event::ChoiceSelected { .. } => false,
+            Event::Submit | Event::SlideLeft | Event::ChoiceSelected { .. } => false,
         }
     }
 

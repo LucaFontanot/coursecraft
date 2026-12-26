@@ -313,6 +313,13 @@ fn event_object_ref(event: &Event) -> Option<&str> {
         | Event::MediaEnds { object }
         | Event::MarkerOpened { object }
         | Event::MarkerClosed { object }
+        | Event::FocusGained { object }
+        | Event::FocusLost { object }
+        | Event::MediaStarts { object }
+        | Event::MediaPauses { object }
+        | Event::MediaReaches { object, .. }
+        | Event::RightClick { object }
+        | Event::SliderReleased { object }
         | Event::TimerEnds { timer: object } => Some(object),
         Event::StateChanges { object, .. } | Event::AnimationCompletes { object, .. } => {
             Some(object)
@@ -326,6 +333,9 @@ fn event_object_ref(event: &Event) -> Option<&str> {
         | Event::TimelineReaches { .. }
         | Event::VariableChanges { .. }
         | Event::Submit
+        | Event::SlideLeft
+        | Event::LayerShown { .. }
+        | Event::LayerHidden { .. }
         | Event::ChoiceSelected { .. } => None,
     }
 }

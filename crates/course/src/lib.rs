@@ -29,6 +29,7 @@ pub mod effects;
 mod feedback_layouts;
 mod fonts_used;
 pub mod issue_path;
+mod layer_loops;
 pub mod logic_guard;
 mod media;
 mod media_edit;

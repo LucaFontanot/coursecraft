@@ -140,6 +140,47 @@ pub enum Event {
     TimerEnds {
         timer: String,
     },
+    /// The keyboard focus arrives on an object.
+    FocusGained {
+        object: String,
+    },
+    /// The keyboard focus leaves an object.
+    FocusLost {
+        object: String,
+    },
+    /// The learner leaves the slide for another one. The triggers run on the
+    /// slide being left, before the next slide starts.
+    SlideLeft,
+    /// A layer of the slide is shown.
+    LayerShown {
+        layer: String,
+    },
+    /// A layer of the slide is hidden.
+    LayerHidden {
+        layer: String,
+    },
+    /// An audio, video or animation object starts to play, or goes on after a pause.
+    MediaStarts {
+        object: String,
+    },
+    /// An audio, video or animation object pauses, by the learner or by a trigger.
+    MediaPauses {
+        object: String,
+    },
+    /// Playback of an audio or video object goes past a time in the file.
+    MediaReaches {
+        object: String,
+        ms: u32,
+    },
+    /// The right mouse button, a long press on a touch screen, or Shift+F10 on
+    /// the focused object.
+    RightClick {
+        object: String,
+    },
+    /// The learner lets go of a slider or a dial.
+    SliderReleased {
+        object: String,
+    },
 }
 
 impl Event {
@@ -161,6 +202,13 @@ impl Event {
             | Self::AnimationCompletes { object, .. }
             | Self::MarkerOpened { object }
             | Self::MarkerClosed { object }
+            | Self::FocusGained { object }
+            | Self::FocusLost { object }
+            | Self::MediaStarts { object }
+            | Self::MediaPauses { object }
+            | Self::MediaReaches { object, .. }
+            | Self::RightClick { object }
+            | Self::SliderReleased { object }
             | Self::TimerEnds { timer: object } => Some(object.as_str()),
             Self::KeyPressed { object, .. } => object.as_deref(),
             Self::TimelineStarts { .. }
@@ -168,6 +216,9 @@ impl Event {
             | Self::TimelineReaches { .. }
             | Self::VariableChanges { .. }
             | Self::Submit
+            | Self::SlideLeft
+            | Self::LayerShown { .. }
+            | Self::LayerHidden { .. }
             | Self::ChoiceSelected { .. } => None,
         }
     }
