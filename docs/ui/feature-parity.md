@@ -123,6 +123,7 @@ Counted from the tables below; recount when a row changes.
 | Smart guides, grid, guides, rulers | `snap.rs`, `rulers.rs`; the Grid and Guides panel (`grid_panel.rs`) sets the grid spacing and lists the guides | ✅ | — |
 | Lock and hide in editor (hidden objects also start hidden in the player; hidden media stay silent) | `object.lock`, `object.hide_in_editor` | ✅ | — |
 | Pictures: insert, replace, crop | a picture, sound, video or animation you insert from a file or drop on the window goes straight onto the slide, selected, centred or where you dropped it, files of one drop cascading 20 px (`Editor::place_imported_media`, GitHub #39); `object.set_crop`, `crop.rs`; a live cropped `W × H` pixel readout pill updates while dragging crop handles and disappears on release; a picture over the decode limits (8192 px a side, 64 MiB decoded) is scaled down on import (`coursecraft_media::shrink_to_limits`), a tiny one is placed at least 48 px; replacing with a picture of another shape offers Crop to fit or Keep picture's shape (`replace_crop.rs`) | ✅ | M102 |
+| Screenshot of a screen, window or area | Insert › Picture ▾ Screenshot (`ScreenshotSupport`, `Editor::insert_screenshot`): one still picture from the system's own picker, placed like a picture from a file; the desktop portal on Linux (Wayland and X11; the system keeps its own copy of the picture, usually in the Pictures folder, which CourseCraft leaves there; disabled where there is no portal or one too old to let you choose), `screencapture` on macOS; on Windows and the web the control says what to do instead | ✅ | — |
 | EMF and WMF clip art, kept as vectors | `coursecraft_media::metafile` converts to SVG on insert, media library import and PowerPoint import | ✅ | — |
 | Picture border | `object.update` | ✅ | — |
 | States (built-in and custom, items inside states) | M29, M96; **+ Add state** beside the state cards offers the missing built-in states and New state…; automatic built-in states (`hover`, `down`, `visited`, `selected`, `disabled`, `drop_correct`, `drop_incorrect`, `drag_over`) show an `Auto` badge and confirm before renaming away (renaming to a built-in name shows a non-blocking notice); hovering a state card outside Edit-State Mode previews that state on the canvas without changing selection or undo history; Edit-State Mode banner includes a session-remembered **Dim other objects** toggle (eyedropper always samples undimmed colours); **Add states from pictures…** imports multiple pictures onto an image object as states in one undo step | ✅ | — |
@@ -294,6 +295,7 @@ All question types with answer rows have built-in, theme-derived states for hove
 | Preview: Replay slide / scene / course | `preview.rs` (Replay ▾: Slide, Scene, Course) | ✅ | M43 |
 | Save player / import player | `course.export_player`, `course.import_player` (`course_settings.rs`) | ✅ | M43 |
 | Preview device sizes (desktop, tablet, phone; both orientations) | `preview.rs`, `player_frame.rs` (`PreviewDevice`, Rotate, responsive sidebar/classic fallback) | ✅ | M43 |
+| Preview settings: open in full screen, start with the sound off, open the side panels used last time | Preview toolbar ⚙ (`preview_settings.rs`), saved per computer | ✅ | — |
 | Preview: Edit Slide | `preview.rs` (Edit Slide) | ✅ | M43 |
 | Preview: Inspect (variables, trigger log) | `preview.rs`, `preview_why.rs` (Variables `F3`, Effect log `F2`, "Why?" `F4`) | ✅ | M51 |
 | Preview: LMS test panel (SCORM 1.2, SCORM 2004, cmi5, xAPI, Close and reopen) | `preview_lms.rs` (`F6`) | ✅ | M51 |
@@ -351,7 +353,7 @@ All question types with answer rows have built-in, theme-derived states for hove
 | Narration from text | `audio_ai.rs`, `system_voice.rs`, `kokoro_voice.rs` | ✅ | Third source "This computer" (macOS `say`, Windows System.Speech, Linux `espeak-ng`) and fourth source "Kokoro (offline)" (a download of about 330 MB the author starts, with progress, Cancel, resume and Remove; natural-sounding, Apache 2.0, commercial use allowed; its preview starts playing after the first chunk while the rest is made, with a Stop preview button); neither is offered in the web editor; each source shows a "Commercial use" line |
 | Alt text suggestions | `alt_text.rs` | ✅ | — |
 | Translate course | `translate_ai.rs` | ✅ | — |
-| Course from document | File › Import | 🟡 outline, not a quiz | M43 |
+| Course from document | File › Import: slides through an outline, or a quiz (the text goes on to the Generate quiz window; a long document is read in parts with the questions spread over them) | ✅ | M43 |
 | Generate quiz from content | `ai_assess.rs` | ✅ | M43 |
 | Generate one question | `ai_assess.rs` | ✅ | M43 |
 | Summary slide | `ai_write.rs` | ✅ | M43 |

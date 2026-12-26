@@ -451,6 +451,12 @@ pub struct Preview {
     pub device_changed: bool,
     /// Slide ID requested to open in the editor when "Edit Slide" is clicked.
     pub pending_edit_slide: Option<String>,
+    /// How the preview opens (the ⚙ menu), saved per computer.
+    pub settings: crate::PreviewSettings,
+    /// Set to `true` when `settings` changed and must be saved.
+    pub settings_changed: bool,
+    /// Enter full screen on the next frame, as the settings ask.
+    start_full_screen: bool,
 }
 
 impl Drop for Preview {
@@ -1058,6 +1064,9 @@ impl Preview {
                     device: PreviewDevice::Desktop,
                     device_changed: false,
                     pending_edit_slide: None,
+                    settings: crate::PreviewSettings::default(),
+                    settings_changed: false,
+                    start_full_screen: false,
                 };
                 preview.enter_from_previous_slide();
                 preview
@@ -1107,6 +1116,9 @@ impl Preview {
                 device: PreviewDevice::Desktop,
                 device_changed: false,
                 pending_edit_slide: None,
+                settings: crate::PreviewSettings::default(),
+                settings_changed: false,
+                start_full_screen: false,
             },
         }
     }
@@ -1213,6 +1225,23 @@ impl Preview {
     /// Set the preview device viewport.
     pub fn set_device(&mut self, device: PreviewDevice) {
         self.device = device;
+    }
+
+    /// Open the way the ⚙ menu says: full screen, sound, side panels.
+    pub fn apply_settings(&mut self, settings: crate::PreviewSettings) {
+        self.settings = settings;
+        self.start_full_screen = settings.full_screen;
+        if settings.muted {
+            self.frame.set_volume(0.0);
+            // Sound that starts with the first slide is silent too.
+            self.media.set_volume(0.0);
+        }
+        if settings.keep_panels {
+            self.show_log = settings.panels.log;
+            self.show_variables = settings.panels.variables;
+            self.show_why = settings.panels.why;
+            self.show_lms = settings.panels.lms;
+        }
     }
 
     /// Current preview device viewport.
@@ -1466,6 +1495,9 @@ impl Preview {
         }
 
         let prev_fullscreen = self.fullscreen;
+        if std::mem::take(&mut self.start_full_screen) {
+            self.fullscreen = true;
+        }
         #[cfg(not(target_arch = "wasm32"))]
         {
             self.last_ctx = Some(ctx.clone());
@@ -1646,6 +1678,9 @@ impl Preview {
                                 let device = &mut self.device;
                                 let device_changed = &mut self.device_changed;
                                 let pending_edit_slide = &mut self.pending_edit_slide;
+                                let settings = &mut self.settings;
+                                let settings_changed = &mut self.settings_changed;
+                                let settings_before = *settings;
 
                                 let mut player = match resume_with_plan(
                                     course,
@@ -1884,6 +1919,18 @@ impl Preview {
                                         {
                                             *fullscreen = !*fullscreen;
                                         }
+                                        let gear = crate::widgets::icon_button(
+                                            ui,
+                                            coursecraft_render::Icon::Gear,
+                                            crate::tl!("Preview settings"),
+                                        );
+                                        egui::Popup::menu(&gear)
+                                            .close_behavior(
+                                                egui::PopupCloseBehavior::CloseOnClickOutside,
+                                            )
+                                            .show(|ui| {
+                                                crate::preview_settings::show_menu(ui, settings);
+                                            });
                                     });
                                 });
                                 if narrow_bar {
@@ -1892,6 +1939,24 @@ impl Preview {
                                     });
                                 }
                                 ui.separator();
+
+                                settings.remember(crate::PreviewPanels {
+                                    log: *show_log,
+                                    variables: *show_variables,
+                                    why: *show_why,
+                                    lms: *show_lms,
+                                });
+                                if *settings != settings_before {
+                                    *settings_changed = true;
+                                    // The course may show no volume button to undo it with.
+                                    if settings_before.muted
+                                        && !settings.muted
+                                        && frame.volume() <= 0.0
+                                    {
+                                        frame.set_volume(1.0);
+                                        media_driver.set_volume(1.0);
+                                    }
+                                }
 
                                 if do_restart {
                                     drop(player);

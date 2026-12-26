@@ -120,6 +120,9 @@ pub enum EditorRequest {
     },
     Quit,
     PickImage,
+    /// Ask the system's own picker for one still picture of a screen, window or area;
+    /// answer with [`crate::Editor::insert_screenshot`] (desktop only).
+    TakeScreenshot,
     /// Choose one or more picture files to add as states on an image object.
     PickStatePictures {
         slide: String,
@@ -252,6 +255,9 @@ pub enum EditorRequest {
         /// Editor performance mode (`Auto` / `Standard` / `Lite`).
         performance_mode: coursecraft_render::PerformanceMode,
     },
+    /// Preferences › Saving and versions: delete the courses autosaved in this browser
+    /// (web only). The host asks first.
+    DeleteBrowserAutosaves,
     /// Preferences › Writing › Your name: the display name used on comment
     /// replies, to save.
     SetAuthorName(String),
@@ -469,6 +475,8 @@ pub enum EditorRequest {
     SetRecentCommands(Vec<String>),
     /// Persist the selected preview device viewport.
     SetPreviewDevice(crate::PreviewDevice),
+    /// Save how the preview opens (its ⚙ menu).
+    SetPreviewSettings(crate::PreviewSettings),
     /// Ask the desktop host to check which offline transcription models are installed.
     TranscribeCheckModels,
     /// Download an offline transcription model (desktop only). `include_aligner`

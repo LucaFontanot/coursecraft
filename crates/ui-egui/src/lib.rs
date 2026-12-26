@@ -150,6 +150,7 @@ pub mod outline;
 pub mod preferences;
 pub mod preview;
 pub mod preview_lms;
+pub mod preview_settings;
 pub mod preview_why;
 pub mod project_links;
 pub mod properties;
@@ -169,7 +170,9 @@ pub use requests::{AiPurpose, EditorRequest, PendingImagePick, PlayerImage};
 pub mod resources_ui;
 pub mod rulers;
 mod saving_modal;
+mod screenshot;
 pub use saving_modal::{drop_editing_input, show_saving_modal};
+pub use screenshot::ScreenshotSupport;
 pub mod selection;
 pub mod shape_gallery;
 pub mod shortcuts;
@@ -780,6 +783,7 @@ pub use outline::show_outline_dialog;
 pub use player_preview::PreviewPane;
 pub use player_window::{PlayerCategory, PlayerWindow, show_player_window};
 pub use preview::{Preview, PreviewDevice, ReplayScope, fit_device_frame, replay_start_slide};
+pub use preview_settings::{PreviewPanels, PreviewSettings};
 pub use properties::{
     PROPERTIES_PANEL_WIDTH, PropertiesState, PropertiesTab, show_properties_panel,
 };
@@ -807,7 +811,7 @@ pub use spell_check::{
     underline_rects,
 };
 pub use states::{SUGGESTED_STATE_NAMES, StateEditBuffer, StatesState};
-pub use status::{STATUS_BAR_HEIGHT, navigate_to_issue_path, show_status_bar};
+pub use status::{STATUS_BAR_HEIGHT, marked_title, navigate_to_issue_path, show_status_bar};
 pub use system_voice::{SystemVoice, SystemVoicesState, VoicePlatform};
 pub use theme_dialog::{ThemeDialogState, show_theme_dialog_window};
 pub use timeline::{
@@ -955,6 +959,10 @@ pub struct Editor {
     pub system_font_provider: Option<std::sync::Arc<dyn coursecraft_render::SystemFontProvider>>,
     /// Where copied media waits for a paste in another window (desktop only).
     pub clipboard_stash: Option<std::sync::Arc<dyn clipboard_media::ClipboardMediaStash>>,
+    /// What the host offers for Insert › Picture › Screenshot.
+    pub(crate) screenshot_support: ScreenshotSupport,
+    /// The host autosaves in the browser's storage (the web editor).
+    pub(crate) browser_autosave: bool,
     /// True when the host can transcribe offline (desktop app; false on wasm).
     pub transcription_available: bool,
     /// Offline transcription models and jobs, as the desktop host reports them.
@@ -1136,6 +1144,8 @@ impl Editor {
             spell_version: 0,
             system_font_provider: None,
             clipboard_stash: None,
+            screenshot_support: ScreenshotSupport::default(),
+            browser_autosave: false,
             transcription_available: false,
             transcription: transcription::TranscriptionUiState::default(),
             transcript_cache: std::collections::HashMap::new(),
@@ -4680,6 +4690,11 @@ impl Editor {
         }
     }
 
+    /// How Preview opens: full screen, sound, side panels.
+    pub fn set_preview_settings(&mut self, settings: PreviewSettings) {
+        self.ui.preview_settings = settings;
+    }
+
     /// Open the in-editor course preview window starting at the selected slide.
     pub fn open_preview(&mut self) {
         let slide = if self.selection.slide.is_empty() {
@@ -4702,6 +4717,7 @@ impl Editor {
         preview.frame.reduced_motion = self.reduced_motion;
         preview.set_initial_size(self.ui.preview_size);
         preview.set_device(self.ui.preview_device);
+        preview.apply_settings(self.ui.preview_settings);
         self.ui.hover_preview.clear();
         self.preview = Some(preview);
     }
@@ -4724,6 +4740,7 @@ impl Editor {
         preview.frame.reduced_motion = self.reduced_motion;
         preview.set_initial_size(self.ui.preview_size);
         preview.set_device(self.ui.preview_device);
+        preview.apply_settings(self.ui.preview_settings);
         self.ui.hover_preview.clear();
         self.preview = Some(preview);
     }
@@ -4754,6 +4771,7 @@ impl Editor {
         preview.frame.reduced_motion = self.reduced_motion;
         preview.set_initial_size(self.ui.preview_size);
         preview.set_device(self.ui.preview_device);
+        preview.apply_settings(self.ui.preview_settings);
         self.ui.hover_preview.clear();
         self.preview = Some(preview);
     }
@@ -6158,6 +6176,10 @@ impl Editor {
                     preview.device_changed = false;
                     self.ui.preview_device = preview.device;
                     requests.push(EditorRequest::SetPreviewDevice(preview.device));
+                }
+                if std::mem::take(&mut preview.settings_changed) {
+                    self.ui.preview_settings = preview.settings;
+                    requests.push(EditorRequest::SetPreviewSettings(preview.settings));
                 }
                 if let Some(slide_id) = preview.pending_edit_slide.take() {
                     edit_slide = Some(slide_id);

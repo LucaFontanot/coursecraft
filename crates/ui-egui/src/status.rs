@@ -433,6 +433,16 @@ pub(crate) fn check_summary(count: usize) -> String {
     }
 }
 
+/// The project's name with `*` after it while it has unsaved changes.
+#[must_use]
+pub fn marked_title(name: &str, dirty: bool) -> String {
+    if dirty {
+        format!("{name}*")
+    } else {
+        name.to_owned()
+    }
+}
+
 pub fn show_status_bar(
     editor: &mut Editor,
     ui: &mut Ui,
@@ -453,8 +463,7 @@ pub fn show_status_bar(
 
         // Course / file title info (truncate long filenames so validation & error chips stay visible)
         let title_text = if let Some((ref name, dirty)) = editor.title_info {
-            let dirty_marker = if dirty { " •" } else { "" };
-            format!("{name}{dirty_marker}")
+            marked_title(name, dirty)
         } else {
             editor.session.course.title.clone()
         };

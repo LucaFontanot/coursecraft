@@ -61,9 +61,13 @@ const WEB_SAVE_NOTICE_STORAGE_KEY: &str = "coursecraft:web_save_notice_seen";
 #[cfg(target_arch = "wasm32")]
 const WEB_PREVIEW_DEVICE_STORAGE_KEY: &str = "coursecraft:preview_device";
 #[cfg(target_arch = "wasm32")]
+const WEB_PREVIEW_SETTINGS_STORAGE_KEY: &str = "coursecraft:preview_settings";
+#[cfg(target_arch = "wasm32")]
 const OFF_SLIDE_STORAGE_KEY: &str = "coursecraft:show_off_slide_objects";
 #[cfg(target_arch = "wasm32")]
 const WEB_LANGUAGE_STORAGE_KEY: &str = "coursecraft:language";
+#[cfg(target_arch = "wasm32")]
+const WEB_AUTOSAVE_MINUTES_STORAGE_KEY: &str = "coursecraft:autosave_minutes";
 
 #[cfg(target_arch = "wasm32")]
 pub(crate) fn web_language() -> Option<String> {
@@ -118,6 +122,50 @@ pub(crate) fn persist_web_preview_device(device: coursecraft_ui_egui::PreviewDev
         && let Ok(raw) = serde_json::to_string(&device)
     {
         let _ = storage.set_item(WEB_PREVIEW_DEVICE_STORAGE_KEY, &raw);
+    }
+}
+
+/// Name the browser tab, touching the page only when the name changed.
+#[cfg(target_arch = "wasm32")]
+pub(crate) fn set_tab_title(title: &str) {
+    if let Some(document) = web_sys::window().and_then(|w| w.document())
+        && document.title() != title
+    {
+        document.set_title(title);
+    }
+}
+
+#[cfg(target_arch = "wasm32")]
+pub(crate) fn web_preview_settings() -> coursecraft_ui_egui::PreviewSettings {
+    web_sys::window()
+        .and_then(|w| w.local_storage().ok().flatten())
+        .and_then(|s| s.get_item(WEB_PREVIEW_SETTINGS_STORAGE_KEY).ok().flatten())
+        .and_then(|raw| serde_json::from_str(&raw).ok())
+        .unwrap_or_default()
+}
+
+#[cfg(target_arch = "wasm32")]
+pub(crate) fn persist_web_preview_settings(settings: coursecraft_ui_egui::PreviewSettings) {
+    if let Some(storage) = web_sys::window().and_then(|w| w.local_storage().ok().flatten())
+        && let Ok(raw) = serde_json::to_string(&settings)
+    {
+        let _ = storage.set_item(WEB_PREVIEW_SETTINGS_STORAGE_KEY, &raw);
+    }
+}
+
+/// The autosave interval the author chose in this browser, if any.
+#[cfg(target_arch = "wasm32")]
+pub(crate) fn web_autosave_minutes() -> Option<u32> {
+    let raw = web_sys::window()
+        .and_then(|w| w.local_storage().ok().flatten())
+        .and_then(|s| s.get_item(WEB_AUTOSAVE_MINUTES_STORAGE_KEY).ok().flatten());
+    crate::web_autosave::saved_minutes(raw.as_deref())
+}
+
+#[cfg(target_arch = "wasm32")]
+pub(crate) fn persist_web_autosave_minutes(minutes: u32) {
+    if let Some(storage) = web_sys::window().and_then(|w| w.local_storage().ok().flatten()) {
+        let _ = storage.set_item(WEB_AUTOSAVE_MINUTES_STORAGE_KEY, &minutes.to_string());
     }
 }
 
@@ -555,6 +603,12 @@ pub(crate) fn run_main() {
         // Pack files can be opened and downloaded; there is no library folder.
         editor.set_theme_pack_support(false);
         editor.set_preview_device(web_preview_device());
+        editor.set_preview_settings(web_preview_settings());
+        editor.set_browser_autosave(true);
+        if let Some(minutes) = web_autosave_minutes() {
+            let slide = editor.ui.prefs.default_slide;
+            editor.set_preferences(minutes, slide);
+        }
         editor.ui.prefs.show_off_slide_objects = web_sys::window()
             .and_then(|window| window.local_storage().ok().flatten())
             .and_then(|storage| storage.get_item(OFF_SLIDE_STORAGE_KEY).ok().flatten())
@@ -575,6 +629,9 @@ pub(crate) fn run_main() {
         let (pptx_import_tx, pptx_import_rx) = std::sync::mpsc::channel();
         let (scorm_import_tx, scorm_import_rx) = std::sync::mpsc::channel();
         let (catalog_tx, catalog_rx) = std::sync::mpsc::channel();
+        let (autosave_tx, autosave_rx) = std::sync::mpsc::channel();
+        let web_autosave =
+            crate::web_autosave::WebAutosave::new(crate::web_autosave::store::new_id());
         let mut web_unsaved = web_state::WebUnsavedState::new(editor.session.revision);
         if web_save_notice_seen() {
             web_unsaved.dismiss_download_notice();
@@ -608,6 +665,12 @@ pub(crate) fn run_main() {
                         &cc.egui_ctx,
                         resolve_web_theme(&cc.egui_ctx),
                     );
+                    crate::web_autosave::store::hold(web_autosave.id.clone());
+                    crate::web_autosave::store::find(
+                        web_autosave.id.clone(),
+                        autosave_tx.clone(),
+                        cc.egui_ctx.clone(),
+                    );
                     Ok(Box::new(EditorApp {
                         editor,
                         ai: ai::AiClient::new(),
@@ -633,6 +696,9 @@ pub(crate) fn run_main() {
                         lang_state,
                         web_unsaved,
                         web_dirty,
+                        web_autosave,
+                        autosave_tx,
+                        autosave_rx,
                         web_publish: None,
                     }))
                 }),

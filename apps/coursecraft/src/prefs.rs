@@ -347,6 +347,9 @@ pub struct Prefs {
     /// Selected device viewport for in-editor preview.
     #[serde(default)]
     pub preview_device: coursecraft_ui_egui::PreviewDevice,
+    /// How the in-editor preview opens.
+    #[serde(default)]
+    pub preview_settings: coursecraft_ui_egui::PreviewSettings,
     /// The unit font sizes are shown in: points (default) or pixels.
     #[serde(default)]
     pub text_unit: coursecraft_ui_egui::text_units::TextUnit,
@@ -578,6 +581,7 @@ impl Default for Prefs {
             flow_arrows: true,
             show_off_slide_objects: true,
             preview_device: coursecraft_ui_egui::PreviewDevice::default(),
+            preview_settings: coursecraft_ui_egui::PreviewSettings::default(),
             text_unit: coursecraft_ui_egui::text_units::TextUnit::default(),
             renderer: coursecraft_ui_egui::renderer::RendererPref::default(),
         }
@@ -1064,6 +1068,10 @@ mod tests {
 
         let populated = Prefs {
             preview_device: PreviewDevice::PhonePortrait,
+            preview_settings: coursecraft_ui_egui::PreviewSettings {
+                muted: true,
+                ..Default::default()
+            },
             ..Prefs::default()
         };
         save_prefs(&dir, &populated).expect("save prefs");
@@ -1071,6 +1079,7 @@ mod tests {
             load_prefs(&dir).preview_device,
             PreviewDevice::PhonePortrait
         );
+        assert!(load_prefs(&dir).preview_settings.muted);
 
         let _ = std::fs::remove_dir_all(&dir);
     }

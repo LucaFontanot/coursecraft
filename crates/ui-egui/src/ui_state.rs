@@ -1018,6 +1018,8 @@ pub struct UiState {
     pub preview_size: Option<egui::Vec2>,
     /// Selected device viewport size/orientation for in-editor preview.
     pub preview_device: crate::PreviewDevice,
+    /// How the preview opens (the ⚙ menu in its toolbar).
+    pub preview_settings: crate::PreviewSettings,
     pub bottom_tab: crate::BottomTab,
     /// Video width picked in the export dialog (1280 or 1920).
     pub export_width: u32,
@@ -1137,6 +1139,7 @@ impl Default for UiState {
             current_coach_mark: None,
             preview_size: None,
             preview_device: crate::PreviewDevice::Desktop,
+            preview_settings: crate::PreviewSettings::default(),
             bottom_tab: crate::BottomTab::Timeline,
             export_width: 1280,
             export_fps: 30,

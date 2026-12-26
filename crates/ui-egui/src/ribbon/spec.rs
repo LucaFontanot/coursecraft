@@ -292,6 +292,8 @@ pub enum UiAction {
     SlideLayer,
     Picture,
     MediaLibrary,
+    /// Insert ▸ Picture ▾ Screenshot: a picture from the system's screen picker.
+    Screenshot,
     Shape,
     Caption,
     Video,
@@ -1468,7 +1470,7 @@ const PICTURE_MENU: &[Item] = &[
         "Screenshot",
         Icon::Monitor,
         Small,
-        NotYet("screenshots"),
+        Ui(UiAction::Screenshot),
     ),
 ];
 

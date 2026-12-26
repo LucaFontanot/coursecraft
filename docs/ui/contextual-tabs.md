@@ -342,11 +342,11 @@ step). Slide Master, in this view, switches to the masters.
 |---|---|---|---|---|
 | Close | Close Preview | L | `ui:preview.close` | ✅ |
 | Preview | Select | LS | `ui:preview.scope` | ✅ This Slide / This Scene / Entire Course |
-| | Replay | LS | `ui:preview.replay` | 🟡 ▾ Replay Slide, Replay Scene, Replay Course |
-| | Edit Slide | L | `ui:preview.edit` | ⛔ close preview on the current slide |
+| | Replay | LS | `ui:preview.replay` | ✅ ▾ Replay Slide, Replay Scene, Replay Course |
+| | Edit Slide | L | `ui:preview.edit` | ✅ closes the preview and opens its current slide in the editor |
 | | Inspect | L | keys F2, F3, F4 in `preview.rs` | ✅ effect log (F2), variables (F3) and "Why?" (F4) side panels; no ribbon action id |
-| (right) | Desktop / Tablet landscape / Tablet portrait / Phone landscape / Phone portrait | T×5 | `ui:preview.device` | ⛔ |
-| | Settings ⚙ | S | `ui:preview.settings` | ⛔ |
+| | Device | combo + S | `ui:preview.device` | ✅ Desktop, Tablet or Phone, and Rotate for landscape or portrait; remembered on this computer |
+| (right) | Settings ⚙ | S | `ui:preview.settings` | ✅ `preview_settings.rs`: when the preview opens, Open in full screen, Start with the sound off, Open the side panels used last time; saved with the author's preferences, never in the course |
 
 ## 360° image editor
 

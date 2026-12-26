@@ -896,6 +896,7 @@ pub(crate) fn ui_available(editor: &Editor, action: UiAction) -> Result<(), &'st
         | UiAction::SyncToNarration
         | UiAction::SpeechModels => speech_available(editor, action),
         UiAction::RecordWebcam => record_webcam_available(editor),
+        UiAction::Screenshot => editor.screenshot_support.available(),
         UiAction::FindReplace
         | UiAction::AltText
         | UiAction::Spelling
@@ -1232,6 +1233,7 @@ fn run_ui(
         UiAction::SlideLayer => crate::toolbar::add_new_layer(editor),
         UiAction::Picture => crate::toolbar::insert_image(editor, requests),
         UiAction::MediaLibrary => editor.ui.show_media_library = true,
+        UiAction::Screenshot => requests.push(EditorRequest::TakeScreenshot),
         UiAction::Shape => {
             editor.ui.shape_gallery_category = None;
             editor.ui.shape_gallery_spotlight = false;

@@ -59,6 +59,8 @@ pub mod recent_previews;
 #[cfg(not(target_arch = "wasm32"))]
 mod save_job;
 #[cfg(not(target_arch = "wasm32"))]
+pub(crate) mod screenshot;
+#[cfg(not(target_arch = "wasm32"))]
 pub mod system_info;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod template_library;
@@ -71,6 +73,8 @@ pub mod versions;
 #[cfg(any(target_arch = "wasm32", test))]
 mod wasm_app;
 #[cfg(any(target_arch = "wasm32", test))]
+pub mod web_autosave;
+#[cfg(any(target_arch = "wasm32", test))]
 pub mod web_state;
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -80,7 +84,7 @@ pub(crate) use control_adapter::{SaveKind, control_save_is_folder, save_kind};
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) use desktop_app::{
     AutosaveOutcome, ConflictPrompt, PendingAction, RestorePrompt, should_intercept_close,
-    title_changed, window_title,
+    title_changed,
 };
 #[cfg(all(test, not(target_arch = "wasm32")))]
 pub(crate) use desktop_app::{
@@ -229,6 +233,13 @@ pub(crate) struct EditorApp {
     pub(crate) scorm_import_job_rx: Option<
         std::sync::mpsc::Receiver<Result<coursecraft_scorm_import::Imported, ScormImportJobError>>,
     >,
+    /// The system's screenshot picker, while it is open.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) screenshot_rx: Option<screenshot::Job>,
+    /// Whether the system really has a picker, while a worker finds out.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) screenshot_probe_rx:
+        Option<std::sync::mpsc::Receiver<coursecraft_ui_egui::ScreenshotSupport>>,
     /// A background scan of the computer's installed fonts, while one is running.
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) system_fonts_rx: Option<
@@ -356,9 +367,25 @@ pub(crate) struct EditorApp {
     /// Whether the web editor currently has unsaved changes (read by the `beforeunload` listener).
     #[cfg(target_arch = "wasm32")]
     pub(crate) web_dirty: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    /// Autosave of this tab in the browser's storage.
+    #[cfg(target_arch = "wasm32")]
+    pub(crate) web_autosave: web_autosave::WebAutosave,
+    #[cfg(target_arch = "wasm32")]
+    pub(crate) autosave_tx: std::sync::mpsc::Sender<web_autosave::Msg>,
+    #[cfg(target_arch = "wasm32")]
+    pub(crate) autosave_rx: std::sync::mpsc::Receiver<web_autosave::Msg>,
     /// Active frame-chunked web publish job.
     #[cfg(target_arch = "wasm32")]
     pub(crate) web_publish: Option<WebPublishJob>,
+}
+
+/// Title of the window (or browser tab): the project's name, `*` while it has unsaved
+/// changes, then the app's name.
+pub(crate) fn window_title(name: &str, dirty: bool) -> String {
+    format!(
+        "{} - CourseCraft",
+        coursecraft_ui_egui::marked_title(name, dirty)
+    )
 }
 
 /// Turn a chosen document file's bytes into text for Course from Document.
@@ -1138,6 +1165,7 @@ impl EditorApp {
             self.poll_export(ui.ctx());
             self.poll_export_review(ui.ctx());
             self.poll_scorm_import(ui.ctx());
+            self.poll_screenshot();
             #[cfg(not(target_arch = "wasm32"))]
             self.poll_theme_packs(ui.ctx());
             self.poll_system_fonts(ui.ctx());
@@ -1218,6 +1246,7 @@ impl EditorApp {
             self.step_web_publish(ui.ctx());
             let is_dirty = self.web_unsaved.is_dirty(self.editor.session.revision);
             let name = self.web_unsaved.file_name_display().to_owned();
+            wasm_app::set_tab_title(&window_title(&name, is_dirty));
             self.editor.set_title_info(name, is_dirty);
             (self.web_unsaved.pending.is_some() || self.web_unsaved.show_download_notice)
                 && ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape))
@@ -1684,6 +1713,17 @@ impl EditorApp {
                         self.editor.set_preview_device(device);
                         wasm_app::persist_web_preview_device(device);
                     }
+                    EditorRequest::SetPreviewSettings(settings) => {
+                        wasm_app::persist_web_preview_settings(settings);
+                    }
+                    EditorRequest::SetPreferences {
+                        autosave_minutes, ..
+                    } => {
+                        wasm_app::persist_web_autosave_minutes(autosave_minutes);
+                    }
+                    EditorRequest::DeleteBrowserAutosaves => {
+                        self.web_autosave.confirm_clear = true;
+                    }
                     EditorRequest::SetShowOffSlideObjects(show) => {
                         wasm_app::persist_show_off_slide_objects(show);
                     }
@@ -1750,6 +1790,9 @@ impl EditorApp {
                     wasm_app::persist_web_save_notice_seen();
                 }
             }
+
+            self.ask_web_restore(ui.ctx());
+            self.step_web_autosave(ui.ctx());
 
             // Sync after `editor.show`, imports, requests, and modal actions so
             // `beforeunload` sees the post-frame dirty state even when idle.

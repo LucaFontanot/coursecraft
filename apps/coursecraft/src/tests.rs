@@ -712,7 +712,8 @@ fn close_interception_and_title_dedupe() {
 
     let mut last = None;
     let t = window_title("a.ccraft", true);
-    assert!(t.ends_with('•'));
+    assert_eq!(t, "a.ccraft* - CourseCraft");
+    assert_eq!(window_title("a.ccraft", false), "a.ccraft - CourseCraft");
     assert!(title_changed(&mut last, &t));
     assert!(!title_changed(&mut last, &t));
     assert!(title_changed(&mut last, &window_title("a.ccraft", false)));
