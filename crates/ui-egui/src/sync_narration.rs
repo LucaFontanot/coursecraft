@@ -52,12 +52,8 @@ fn clip_src(obj: &Object) -> Option<&str> {
 }
 
 fn clip_map_of(obj: &Object) -> ClipMap {
-    match &obj.kind {
-        ObjectKind::Audio { trim, cuts, .. } | ObjectKind::Video { trim, cuts, .. } => {
-            ClipMap::new(*trim, cuts, None)
-        }
-        _ => ClipMap::new(None, &[], None),
-    }
+    obj.clip_map(None)
+        .unwrap_or_else(|| ClipMap::new(None, &[], None))
 }
 
 /// The words of `transcript` the learner actually hears from `clip`, one

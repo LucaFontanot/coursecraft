@@ -41,6 +41,7 @@ impl From<&Object> for CachedTimelineObject {
                 }
                 _ => Vec::new(),
             },
+            media_map: object.clip_map(None),
             has_transcript: false,
             ..Self::default()
         };

@@ -152,6 +152,12 @@ impl<'c> Player<'c> {
         }
     }
 
+    /// A looping video played to its end and starts its next round.
+    pub(super) fn video_round_ended(&mut self, object: &str) {
+        self.video_run_ended(object);
+        self.video_run_started(object);
+    }
+
     /// Report the videos that became watched during this input.
     pub(super) fn flush_videos_watched(&mut self, out: &mut Vec<Effect>) {
         for (slide, object) in self.st.video_runs.watched.drain(..) {

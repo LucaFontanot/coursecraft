@@ -4769,6 +4769,39 @@ fn parse_fade_ms(cmd: &str, p: &Json, field: &str) -> Result<Option<u64>> {
     Ok(val)
 }
 
+fn parse_media_rate(cmd: &str, p: &Json) -> Result<Option<f32>> {
+    use coursecraft_course::{MAX_MEDIA_RATE, MIN_MEDIA_RATE};
+    let rate: Option<f32> = opt(cmd, p, "rate")?;
+    if rate.is_some_and(|rate| !(MIN_MEDIA_RATE..=MAX_MEDIA_RATE).contains(&rate)) {
+        return Err(bad(
+            cmd,
+            format!("`rate` must be within {MIN_MEDIA_RATE}..={MAX_MEDIA_RATE}"),
+        ));
+    }
+    Ok(rate)
+}
+
+/// Give a sound or video the playback rate `next`. A bar that ended with the clip still
+/// does, when the length of the file (`file_ms`) or of the clip is known. Returns whether
+/// the rate changed.
+fn set_media_rate(object: &mut Object, next: f32, file_ms: Option<u64>) -> bool {
+    let before = object.clip_map(file_ms);
+    let (ObjectKind::Audio { rate, .. } | ObjectKind::Video { rate, .. }) = &mut object.kind else {
+        return false;
+    };
+    if (*rate - next).abs() <= f32::EPSILON {
+        return false;
+    }
+    *rate = next;
+    let after = object.clip_map(file_ms);
+    object.timing.end_ms = followed_bar_end(
+        object.timing,
+        before.and_then(|map| map.clip_length_ms()),
+        after.and_then(|map| map.clip_length_ms()),
+    );
+    true
+}
+
 fn parse_trim_opt(cmd: &str, p: &Json) -> Result<Option<Option<Trim>>> {
     match obj(cmd, p)?.get("trim") {
         None => Ok(None),
@@ -4908,6 +4941,7 @@ pub(super) fn object_set_media(s: &mut Session, p: &Json) -> Result<Json> {
     let fade_out_ms = parse_fade_ms(C, p, "fade_out_ms")?;
     let loop_playback: Option<bool> = opt(C, p, "loop")?;
     let has_loop = obj(C, p)?.contains_key("loop");
+    let rate = parse_media_rate(C, p)?;
     let autoplay: Option<bool> = opt(C, p, "autoplay")?;
     let new_src: Option<String> = opt(C, p, "src")?;
     let new_src = match new_src {
@@ -4960,6 +4994,9 @@ pub(super) fn object_set_media(s: &mut Session, p: &Json) -> Result<Json> {
             }
             if has_loop {
                 return Err(bad(C, "`loop` is not supported on image objects"));
+            }
+            if rate.is_some() {
+                return Err(bad(C, "`rate` is not supported on image objects"));
             }
             if autoplay.is_some() {
                 return Err(bad(C, "`autoplay` is not supported on image objects"));
@@ -5036,28 +5073,24 @@ pub(super) fn object_set_media(s: &mut Session, p: &Json) -> Result<Json> {
                     controls,
                     fade_in_ms,
                     fade_out_ms,
+                    loop_playback,
                     autoplay,
                     ..
-                } => {
-                    if has_loop {
-                        return Err(bad(C, "`loop` is only supported on audio objects"));
-                    }
-                    (
-                        volume,
-                        trim,
-                        compression,
-                        Some(new_window),
-                        Some(controls),
-                        fade_in_ms,
-                        fade_out_ms,
-                        None,
-                        autoplay,
-                        src,
-                        cuts,
-                        splits,
-                        Some(cues),
-                    )
-                }
+                } => (
+                    volume,
+                    trim,
+                    compression,
+                    Some(new_window),
+                    Some(controls),
+                    fade_in_ms,
+                    fade_out_ms,
+                    Some(loop_playback),
+                    autoplay,
+                    src,
+                    cuts,
+                    splits,
+                    Some(cues),
+                ),
                 _ => {
                     return Err(EngineError::Invalid(format!(
                         "object {oid:?} is not image, audio or video"
@@ -5147,6 +5180,11 @@ pub(super) fn object_set_media(s: &mut Session, p: &Json) -> Result<Json> {
                 *current_autoplay = next;
                 changed += 1;
             }
+            if let Some(rate) = rate
+                && set_media_rate(object, rate, file_duration_ms)
+            {
+                changed += 1;
+            }
         }
     }
     if changed == 0 {
@@ -5219,6 +5257,7 @@ pub(super) fn media_apply_edits(s: &mut Session, p: &Json) -> Result<Json> {
         let slide = slide_mut(s, &sid)?;
         let object = find_object_mut(slide, &oid)?;
         let timing = object.timing;
+        let rate = media_clip_state(object).map_or(1.0, |clip| clip.rate);
         let (is_video, cur_src, cur_trim, cur_cuts, cur_splits, cur_captions, cur_cues) =
             match &mut object.kind {
                 ObjectKind::Audio {
@@ -5263,8 +5302,14 @@ pub(super) fn media_apply_edits(s: &mut Session, p: &Json) -> Result<Json> {
         // naming it go with it in this same undo step, exactly as
         // when an author deletes that cue.
         let map = EditTimeMap::new(&edits, duration_ms);
-        let before_len = ClipMap::new(*cur_trim, cur_cuts, duration_ms).clip_length_ms();
-        let after_len = map.output_length_ms();
+        let before_len = ClipMap::new(*cur_trim, cur_cuts, duration_ms)
+            .at_rate(rate)
+            .clip_length_ms();
+        let after_len = map.output_length_ms().and_then(|len| {
+            ClipMap::new(None, &[], Some(len))
+                .at_rate(rate)
+                .clip_length_ms()
+        });
         let structural = EditTimeMap::has_structural_edits(&edits);
         let mut removed_cue_ids: Vec<String> = Vec::new();
         if structural && let Some(cues) = cur_cues {
@@ -5619,9 +5664,11 @@ fn media_src_is_remote(src: &str) -> bool {
 
 /// The trim, cuts and split points of one audio or video object, cloned so
 /// a command can compute its edit before touching the course.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 struct MediaClipState {
     src: String,
+    /// The author's playback rate: the clip's bar is as long as the clip sounds.
+    rate: f32,
     trim: Option<Trim>,
     cuts: Vec<MediaCut>,
     splits: Vec<u64>,
@@ -5634,6 +5681,7 @@ fn media_clip_state(object: &Object) -> Option<MediaClipState> {
             trim,
             cuts,
             splits,
+            rate,
             ..
         }
         | ObjectKind::Video {
@@ -5641,9 +5689,11 @@ fn media_clip_state(object: &Object) -> Option<MediaClipState> {
             trim,
             cuts,
             splits,
+            rate,
             ..
         } => Some(MediaClipState {
             src: src.clone(),
+            rate: *rate,
             trim: *trim,
             cuts: cuts.clone(),
             splits: splits.clone(),
@@ -5842,14 +5892,19 @@ where
         return Err(bad(cmd, "Add the file to the course to cut it."));
     }
 
-    let before_len = ClipMap::new(state.trim, &state.cuts, file_ms).clip_length_ms();
+    let clip_len = |trim, cuts: &[MediaCut]| {
+        ClipMap::new(trim, cuts, file_ms)
+            .at_rate(state.rate)
+            .clip_length_ms()
+    };
+    let before_len = clip_len(state.trim, &state.cuts);
     let mut proposal = edit(&state)?;
     proposal.cuts.sort();
     proposal.splits.sort_unstable();
     let changed = proposal.trim != state.trim
         || proposal.cuts != state.cuts
         || proposal.splits != state.splits;
-    let after_len = ClipMap::new(proposal.trim, &proposal.cuts, file_ms).clip_length_ms();
+    let after_len = clip_len(proposal.trim, &proposal.cuts);
 
     if changed {
         let slide = slide_mut(s, &sid)?;

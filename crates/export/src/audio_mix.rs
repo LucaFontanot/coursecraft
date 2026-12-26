@@ -9,16 +9,17 @@ use std::collections::HashMap;
 use std::io::Write;
 use std::sync::Arc;
 
-use coursecraft_course::{ClipMap, MediaCut, Trim};
+use coursecraft_course::{ClipMap, Trim};
 use coursecraft_playback::sanitize_volume;
 use coursecraft_video::VideoFile;
 
+use crate::audio_gain::{ClipPlay, ShapedVoice, mix_shaped};
 use crate::mp4::ExportMedia;
 
 /// Output sample rate of the mixed track.
 pub(crate) const SAMPLE_RATE: u32 = 48_000;
 /// Stereo samples per millisecond at [`SAMPLE_RATE`].
-const SAMPLES_PER_MS: u64 = 48;
+pub(crate) const SAMPLES_PER_MS: u64 = 48;
 
 /// One playing audio source as the runtime described it.
 struct Voice {
@@ -39,6 +40,25 @@ struct Voice {
     /// reaches, so the runtime's own `ClipMap` governs ending (and
     /// looping) via `Input::MediaTime`.
     trim_end_managed: bool,
+    /// The clip's rate and fades (its trim and cuts are in `map`).
+    clip: ClipPlay,
+}
+
+impl Voice {
+    /// The voice for the sample by sample mix, when its level or speed is not the
+    /// file's own.
+    fn shaped(&self) -> Option<ShapedVoice<'_>> {
+        let plain =
+            self.map.is_normal_rate() && self.clip.fade_in_ms == 0 && self.clip.fade_out_ms == 0;
+        (!plain).then_some(ShapedVoice {
+            samples: &self.samples,
+            map: &self.map,
+            rate: self.clip.rate,
+            fade_in_ms: self.clip.fade_in_ms,
+            fade_out_ms: self.clip.fade_out_ms,
+            volume: self.volume,
+        })
+    }
 }
 
 /// Whether the runtime governs a clip's end through its own clock: only
@@ -139,10 +159,11 @@ impl AudioMixer {
             done: false,
             map,
             trim_end_managed: false,
+            clip: ClipPlay::default(),
         });
     }
 
-    /// Start `object` from the beginning of `src` using `trim` and `cuts`,
+    /// Start `object` from the beginning of `src` the way `clip` says,
     /// building its [`ClipMap`] with the decoded PCM duration so trailing cuts
     /// on untrimmed clips produce a finite effective end.
     #[allow(clippy::too_many_arguments)]
@@ -154,8 +175,7 @@ impl AudioMixer {
         t: u64,
         media: &dyn ExportMedia,
         warnings: &mut Vec<String>,
-        trim: Option<Trim>,
-        cuts: &[MediaCut],
+        clip: ClipPlay,
     ) {
         if let Some(voice) = self
             .voices
@@ -166,8 +186,9 @@ impl AudioMixer {
             voice.paused = false;
             voice.start_t = t;
             voice.volume = sanitize_volume(volume);
-            voice.map = ClipMap::new(trim, cuts, (pcm_ms > 0).then_some(pcm_ms));
-            voice.trim_end_managed = trim_end_is_managed(trim, pcm_ms);
+            voice.map = clip.map(pcm_ms);
+            voice.trim_end_managed = trim_end_is_managed(clip.trim, pcm_ms);
+            voice.clip = clip;
             return;
         }
         self.voices.retain(|voice| voice.object != object);
@@ -175,8 +196,8 @@ impl AudioMixer {
             return;
         };
         let pcm_ms = ((samples.len() / 2) as u64).div_ceil(SAMPLES_PER_MS);
-        let trim_end_managed = trim_end_is_managed(trim, pcm_ms);
-        let map = ClipMap::new(trim, cuts, (pcm_ms > 0).then_some(pcm_ms));
+        let trim_end_managed = trim_end_is_managed(clip.trim, pcm_ms);
+        let map = clip.map(pcm_ms);
         self.voices.push(Voice {
             object: object.to_owned(),
             src: src.to_owned(),
@@ -188,6 +209,7 @@ impl AudioMixer {
             done: false,
             map,
             trim_end_managed,
+            clip,
         });
     }
 
@@ -273,6 +295,10 @@ impl AudioMixer {
             let mut file_ms = voice_file_ms_at(voice, t);
             let mut out = 0usize;
             let mut exhausted = false;
+            if let Some(shaped) = voice.shaped() {
+                (file_ms, exhausted) = mix_shaped(&shaped, file_ms, frames, &mut self.master);
+                out = frames;
+            }
             while out < frames {
                 if file_ms < voice.map.effective_start_ms() {
                     file_ms = voice.map.effective_start_ms();
@@ -509,7 +535,7 @@ fn to_i16(value: f64) -> i16 {
     }
 }
 
-fn sat_add(base: i16, add: i32) -> i16 {
+pub(crate) fn sat_add(base: i16, add: i32) -> i16 {
     let sum = i32::from(base).saturating_add(add);
     sum.clamp(i32::from(i16::MIN), i32::from(i16::MAX)) as i16
 }

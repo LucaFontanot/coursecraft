@@ -1640,7 +1640,18 @@ fn check_media_options(
     trim: Option<&crate::Trim>,
     fade_in_ms: u64,
     fade_out_ms: u64,
+    rate: f32,
 ) {
+    if !(crate::MIN_MEDIA_RATE..=crate::MAX_MEDIA_RATE).contains(&rate) {
+        cx.err_at(
+            "kind/rate",
+            format!(
+                "rate must be within {}..={}",
+                crate::MIN_MEDIA_RATE,
+                crate::MAX_MEDIA_RATE
+            ),
+        );
+    }
     if !volume.is_finite() || !(0.0..=1.0).contains(&volume) {
         cx.err_at("kind/volume", "volume must be finite and within 0.0..=1.0");
     }
@@ -2276,6 +2287,7 @@ fn check_object_kind(course: &Course, cx: &mut Ctx<'_>, o: &Object, timeline_ms:
             splits,
             fade_in_ms,
             fade_out_ms,
+            rate,
             ..
         } => {
             // A media placeholder's empty src is the point: the slide that
@@ -2293,15 +2305,15 @@ fn check_object_kind(course: &Course, cx: &mut Ctx<'_>, o: &Object, timeline_ms:
                 );
             }
             if !cx.should_stop() {
-                let legacy_file_time = trim.is_none() && cuts.is_empty();
-                let map = crate::ClipMap::new(*trim, cuts, None);
+                let map = crate::ClipMap::new(*trim, cuts, None).at_rate(*rate);
+                let legacy_file_time = trim.is_none() && cuts.is_empty() && map.is_normal_rate();
                 check_cues(cx, cues, timeline_ms, &map, legacy_file_time);
             }
             if !cx.should_stop() {
                 check_captions(cx, captions.as_deref(), &o.id);
             }
             if !cx.should_stop() {
-                check_media_options(cx, *volume, trim.as_ref(), *fade_in_ms, *fade_out_ms);
+                check_media_options(cx, *volume, trim.as_ref(), *fade_in_ms, *fade_out_ms, *rate);
             }
             if !cx.should_stop() {
                 check_media_cuts(cx, trim.as_ref(), cuts, splits, cues);
@@ -2440,6 +2452,7 @@ fn check_object_kind(course: &Course, cx: &mut Ctx<'_>, o: &Object, timeline_ms:
             splits,
             fade_in_ms,
             fade_out_ms,
+            rate,
             ..
         } => {
             if src.trim().is_empty() && o.placeholder.is_none() {
@@ -2450,7 +2463,7 @@ fn check_object_kind(course: &Course, cx: &mut Ctx<'_>, o: &Object, timeline_ms:
                 check_captions(cx, captions.as_deref(), &o.id);
             }
             if !cx.should_stop() {
-                check_media_options(cx, *volume, trim.as_ref(), *fade_in_ms, *fade_out_ms);
+                check_media_options(cx, *volume, trim.as_ref(), *fade_in_ms, *fade_out_ms, *rate);
             }
             if !cx.should_stop() {
                 check_media_cuts(cx, trim.as_ref(), cuts, splits, &[]);

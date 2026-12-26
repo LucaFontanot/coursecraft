@@ -483,6 +483,8 @@ pub(crate) fn process_picture(
                     fade_in_ms: 0,
                     fade_out_ms: 0,
                     controls: coursecraft_course::VideoControls::None,
+                    rate: 1.0,
+                    loop_playback: false,
                 },
                 frame,
                 timing: Timing::default(),

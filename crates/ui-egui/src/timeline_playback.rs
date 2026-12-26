@@ -48,6 +48,8 @@ pub trait TimelineMedia {
     }
     /// Set one track's own volume (`0.0`-`1.0`). Default is a no-op.
     fn set_object_volume(&mut self, _object: &str, _volume: f32) {}
+    /// Set one track's own playback rate, the author's. Default is a no-op.
+    fn set_object_rate(&mut self, _object: &str, _rate: f32) {}
     /// Objects that finished since the last call.
     fn take_ended(&mut self) -> Vec<String>;
     /// Stop every track and drop workers.
@@ -103,6 +105,10 @@ impl TimelineMedia for Box<dyn MediaBackend> {
         (**self).set_object_volume(object, volume);
     }
 
+    fn set_object_rate(&mut self, object: &str, rate: f32) {
+        (**self).set_object_rate(object, rate);
+    }
+
     fn take_ended(&mut self) -> Vec<String> {
         (**self).take_ended()
     }
@@ -117,7 +123,7 @@ impl TimelineMedia for Box<dyn MediaBackend> {
 }
 
 /// One audio or video object on the slide being played.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct TimelineTrack {
     /// Object id on the slide.
     pub object_id: String,
@@ -133,6 +139,8 @@ pub struct TimelineTrack {
     pub trim: Option<coursecraft_course::Trim>,
     /// Removed parts of the clip, in file time.
     pub cuts: Vec<MediaCut>,
+    /// The author's playback rate.
+    pub rate: f32,
     /// Media bytes, resolved from the editor's store at sync time.
     pub bytes: Arc<[u8]>,
     /// The backend has a live (paused or playing) track for this object.
@@ -153,7 +161,7 @@ pub struct TimelineTrack {
 }
 
 /// Tracks a timing row needs to build one [`TimelineTrack`].
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct TrackSpec {
     /// Object id on the slide.
     pub object_id: String,
@@ -167,6 +175,8 @@ pub struct TrackSpec {
     pub trim: Option<coursecraft_course::Trim>,
     /// Removed parts of the clip, in file time.
     pub cuts: Vec<MediaCut>,
+    /// The author's playback rate.
+    pub rate: f32,
 }
 
 /// Every audio and video object on `slide_id`, base and layers in order.
@@ -181,13 +191,21 @@ pub fn timeline_track_specs(course: &Course, slide_id: &str) -> Vec<TrackSpec> {
         if object.editor_hidden {
             return;
         }
-        let (src, kind, trim, cuts) = match &object.kind {
+        let (src, kind, trim, cuts, rate) = match &object.kind {
             ObjectKind::Audio {
-                src, trim, cuts, ..
-            } => (src.clone(), MediaKind::Audio, *trim, cuts.clone()),
+                src,
+                trim,
+                cuts,
+                rate,
+                ..
+            } => (src.clone(), MediaKind::Audio, *trim, cuts.clone(), *rate),
             ObjectKind::Video {
-                src, trim, cuts, ..
-            } => (src.clone(), MediaKind::Video, *trim, cuts.clone()),
+                src,
+                trim,
+                cuts,
+                rate,
+                ..
+            } => (src.clone(), MediaKind::Video, *trim, cuts.clone(), *rate),
             _ => return,
         };
         specs.push(TrackSpec {
@@ -197,6 +215,7 @@ pub fn timeline_track_specs(course: &Course, slide_id: &str) -> Vec<TrackSpec> {
             timing: object.timing,
             trim,
             cuts,
+            rate,
         });
     };
     for object in &slide.objects {
@@ -227,7 +246,7 @@ fn playback_includes(start_ms: u32, end_ms: u32, playhead_ms: u32) -> bool {
 /// Slide time since the track's start is clip time (the track's bar start
 /// is where the kept clip begins), so every offset goes through this map.
 fn track_clip_map(track: &TimelineTrack) -> ClipMap {
-    ClipMap::new(track.trim, &track.cuts, track.media_duration_ms)
+    ClipMap::new(track.trim, &track.cuts, track.media_duration_ms).at_rate(track.rate)
 }
 
 /// File-time offset in ms for `track` at `playhead_ms`: the slide-time
@@ -481,6 +500,7 @@ impl TimelinePlayback {
                     end_ms,
                     trim: spec.trim,
                     cuts: spec.cuts.clone(),
+                    rate: spec.rate,
                     bytes,
                     started: false,
                     ended: false,
@@ -518,6 +538,7 @@ impl TimelinePlayback {
                     && old.end_ms == new.end_ms
                     && old.trim == new.trim
                     && old.cuts == new.cuts
+                    && (old.rate - new.rate).abs() <= f32::EPSILON
             });
         if same {
             self.duration_ms = duration_ms;
@@ -707,12 +728,7 @@ impl TimelinePlayback {
             }
             let raw_offset = track_file_offset_ms(&track, playhead_ms);
             let offset = clamped_track_offset_ms(&track, raw_offset);
-            self.backend.play(
-                &track.object_id,
-                &track.src,
-                track.kind,
-                Arc::clone(&track.bytes),
-            );
+            self.play_track(&track);
             self.backend.pause(&track.object_id);
             self.backend.seek(&track.object_id, offset);
             if let Some(track) = self.tracks.get_mut(index) {
@@ -750,6 +766,17 @@ impl TimelinePlayback {
         effective
     }
 
+    /// Play or resume one track at the author's rate.
+    fn play_track(&mut self, track: &TimelineTrack) {
+        self.backend.set_object_rate(&track.object_id, track.rate);
+        self.backend.play(
+            &track.object_id,
+            &track.src,
+            track.kind,
+            Arc::clone(&track.bytes),
+        );
+    }
+
     /// Play one clip by itself from the start of its kept part, on its own track
     /// list and ignoring where it sits on the slide timeline.
     pub(crate) fn start_clip(
@@ -770,6 +797,7 @@ impl TimelinePlayback {
             end_ms: u32::MAX,
             trim: spec.trim,
             cuts: spec.cuts.clone(),
+            rate: spec.rate,
             bytes,
             started: false,
             ended: false,
@@ -891,13 +919,8 @@ impl TimelinePlayback {
                 let Some(track) = self.tracks.get(index).cloned() else {
                     continue;
                 };
-                let (object_id, src, kind, bytes, started) = (
-                    track.object_id.clone(),
-                    track.src.clone(),
-                    track.kind,
-                    Arc::clone(&track.bytes),
-                    track.started,
-                );
+                let (object_id, kind, started) =
+                    (track.object_id.clone(), track.kind, track.started);
                 let raw_offset = track_file_offset_ms(&track, playhead_ms);
                 let eff_end = effective_media_end_ms(&track);
                 let offset = clamped_track_offset_ms(&track, raw_offset);
@@ -917,14 +940,12 @@ impl TimelinePlayback {
                             }
                         } else if kind == MediaKind::Video && track.failed.is_none() {
                             // Seek a newly-reached video to its last frame so it holds on screen.
-                            self.backend
-                                .play(&object_id, &src, kind, Arc::clone(&bytes));
+                            self.play_track(&track);
                             self.backend.pause(&object_id);
                             self.backend.seek(&object_id, offset);
                         }
                     } else if !started {
-                        self.backend
-                            .play(&object_id, &src, kind, Arc::clone(&bytes));
+                        self.play_track(&track);
                         self.backend.seek(&object_id, offset);
                         if let Some(track) = self.tracks.get_mut(index) {
                             track.started = true;
@@ -937,8 +958,7 @@ impl TimelinePlayback {
                         continue;
                     }
                     if !started {
-                        self.backend
-                            .play(&object_id, &src, kind, Arc::clone(&bytes));
+                        self.play_track(&track);
                         self.backend.pause(&object_id);
                         if let Some(track) = self.tracks.get_mut(index) {
                             track.started = true;
@@ -1122,12 +1142,7 @@ impl TimelinePlayback {
                     }
                     continue;
                 }
-                self.backend.play(
-                    &track.object_id,
-                    &track.src,
-                    track.kind,
-                    Arc::clone(&track.bytes),
-                );
+                self.play_track(&track);
                 self.backend.seek(&track.object_id, offset);
                 if let Some(track) = self.tracks.get_mut(index) {
                     track.started = true;
@@ -1266,12 +1281,7 @@ impl TimelinePlayback {
                 }
                 continue;
             }
-            self.backend.play(
-                &track.object_id,
-                &track.src,
-                track.kind,
-                Arc::clone(&track.bytes),
-            );
+            self.play_track(&track);
             self.backend.seek(&track.object_id, offset);
             if let Some(track) = self.tracks.get_mut(index) {
                 track.started = true;
@@ -1383,6 +1393,12 @@ pub(crate) mod tests {
             self.playing.clear();
             self.positions.clear();
             self.calls.push("stop_all".to_owned());
+        }
+
+        fn set_object_rate(&mut self, object: &str, rate: f32) {
+            if (rate - 1.0).abs() > f32::EPSILON {
+                self.calls.push(format!("rate:{object}:{rate}"));
+            }
         }
 
         fn calls_for_test(&self) -> Vec<String> {

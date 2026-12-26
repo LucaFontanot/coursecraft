@@ -79,6 +79,18 @@ fn next_waits_until_every_video_has_ended() {
 }
 
 #[test]
+fn a_looping_video_counts_after_its_first_round() {
+    let mut looping = video("a", true);
+    looping["kind"]["loop"] = json!(true);
+    let c = course(json!([looping]));
+    let mut p = started(&c);
+    assert!(!p.can_next());
+    end(&mut p, "a");
+    assert!(p.is_media_playing("a"), "the next round plays");
+    assert!(p.can_next());
+}
+
+#[test]
 fn a_slide_without_a_video_is_not_held() {
     let c = course(json!([{
         "id": "sound",

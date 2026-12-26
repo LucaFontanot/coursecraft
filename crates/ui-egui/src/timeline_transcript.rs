@@ -117,10 +117,21 @@ pub fn build_word_strip_items_with_cuts(
     cuts: &[MediaCut],
     pps: f32,
 ) -> Vec<WordStripItem> {
+    let map = ClipMap::new(trim, cuts, None);
+    word_strip_items(transcript, clip_start_ms, clip_end_ms, &map, pps)
+}
+
+/// The strip items of one clip through its time map.
+fn word_strip_items(
+    transcript: &Transcript,
+    clip_start_ms: u32,
+    clip_end_ms: u32,
+    map: &ClipMap,
+    pps: f32,
+) -> Vec<WordStripItem> {
     if clip_end_ms < clip_start_ms {
         return Vec::new();
     }
-    let map = ClipMap::new(trim, cuts, None);
 
     // Visible words (borrowed), keeping their index in the full transcript.
     let visible: Vec<(usize, &TranscriptWord, u32)> = transcript
@@ -128,7 +139,7 @@ pub fn build_word_strip_items_with_cuts(
         .iter()
         .enumerate()
         .filter_map(|(index, word)| {
-            let start_ms = map_word_start_ms(word.start_ms, clip_start_ms, clip_end_ms, &map)?;
+            let start_ms = map_word_start_ms(word.start_ms, clip_start_ms, clip_end_ms, map)?;
             Some((index, word, start_ms))
         })
         .collect();
@@ -141,7 +152,7 @@ pub fn build_word_strip_items_with_cuts(
                 label: word.text.clone(),
                 full_text: word.text.clone(),
                 start_ms: *start_ms,
-                end_ms: map_word_end_ms(word.end_ms, *start_ms, clip_start_ms, clip_end_ms, &map),
+                end_ms: map_word_end_ms(word.end_ms, *start_ms, clip_start_ms, clip_end_ms, map),
                 word_index: *index,
             })
             .collect(),
@@ -201,7 +212,9 @@ pub fn collect_word_snap_ms(
         if clip_end < object.timing.start_ms {
             continue;
         }
-        let map = ClipMap::new(object.media_trim, &object.media_cuts, None);
+        let Some(map) = object.media_map.clone() else {
+            continue;
+        };
         for word in &transcript.words {
             if let Some(start_ms) =
                 map_word_start_ms(word.start_ms, object.timing.start_ms, clip_end, &map)
@@ -414,7 +427,9 @@ pub(crate) fn render_word_strip_row(
     if zoom_mode(pps) == WordStripZoom::Words {
         // Cull words against the visible horizontal range before allocating
         // per-chip strings so zoomed-in huge transcripts stay fast.
-        let map = ClipMap::new(object.media_trim, &object.media_cuts, None);
+        let Some(map) = object.media_map.clone() else {
+            return;
+        };
         for (word_index, word) in transcript.words.iter().enumerate() {
             let Some(start_ms) =
                 map_word_start_ms(word.start_ms, object.timing.start_ms, clip_end, &map)
@@ -454,14 +469,9 @@ pub(crate) fn render_word_strip_row(
             );
         }
     } else {
-        let items = build_word_strip_items_with_cuts(
-            &transcript,
-            object.timing.start_ms,
-            clip_end,
-            object.media_trim,
-            &object.media_cuts,
-            pps,
-        );
+        let items = object.media_map.as_ref().map_or_else(Vec::new, |map| {
+            word_strip_items(&transcript, object.timing.start_ms, clip_end, map, pps)
+        });
         for item in &items {
             let chip_x1 = ms_to_x(item.start_ms);
             let chip_x2 = ms_to_x(item.end_ms).max(chip_x1 + 2.0);

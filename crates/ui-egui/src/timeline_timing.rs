@@ -638,17 +638,27 @@ fn media_file_ms(editor: &Editor, kind: MediaKind, src: &str) -> Option<u64> {
 
 /// Length a media object plays on the timeline, after its trim and cuts.
 fn media_play_ms(editor: &Editor, kind: &ObjectKind) -> Option<u32> {
-    let (media, src, trim, cuts) = match kind {
+    let (media, src, trim, cuts, rate) = match kind {
         ObjectKind::Audio {
-            src, trim, cuts, ..
-        } => (MediaKind::Audio, src, *trim, cuts),
+            src,
+            trim,
+            cuts,
+            rate,
+            ..
+        } => (MediaKind::Audio, src, *trim, cuts, *rate),
         ObjectKind::Video {
-            src, trim, cuts, ..
-        } => (MediaKind::Video, src, *trim, cuts),
+            src,
+            trim,
+            cuts,
+            rate,
+            ..
+        } => (MediaKind::Video, src, *trim, cuts, *rate),
         _ => return None,
     };
     let file = media_file_ms(editor, media, src)?;
-    let len = ClipMap::new(trim, cuts, Some(file)).clip_length_ms()?;
+    let len = ClipMap::new(trim, cuts, Some(file))
+        .at_rate(rate)
+        .clip_length_ms()?;
     u32::try_from(len).ok()
 }
 

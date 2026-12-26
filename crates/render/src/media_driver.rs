@@ -22,16 +22,65 @@ use crate::view::SlideView;
 
 /// Fade, trim and cut options for a media object. Times are file time;
 /// conversions to clip time go through [`ClipMap`] only.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 struct MediaOptions {
     trim_start_ms: u64,
     trim_end_ms: Option<u64>,
     cuts: Vec<MediaCut>,
     fade_in_ms: u64,
     fade_out_ms: u64,
+    /// The author's playback rate.
+    rate: f32,
+}
+
+impl Default for MediaOptions {
+    fn default() -> Self {
+        Self {
+            trim_start_ms: 0,
+            trim_end_ms: None,
+            cuts: Vec::new(),
+            fade_in_ms: 0,
+            fade_out_ms: 0,
+            rate: 1.0,
+        }
+    }
 }
 
 impl MediaOptions {
+    /// The options of a sound or video; `None` for any other object.
+    fn of(kind: &ObjectKind) -> Option<Self> {
+        match kind {
+            ObjectKind::Audio {
+                trim,
+                cuts,
+                fade_in_ms,
+                fade_out_ms,
+                rate,
+                ..
+            }
+            | ObjectKind::Video {
+                trim,
+                cuts,
+                fade_in_ms,
+                fade_out_ms,
+                rate,
+                ..
+            } => Some(Self {
+                trim_start_ms: trim.as_ref().map_or(0, |t| t.start_ms),
+                trim_end_ms: trim.as_ref().and_then(|t| t.end_ms),
+                cuts: cuts.clone(),
+                fade_in_ms: *fade_in_ms,
+                fade_out_ms: *fade_out_ms,
+                rate: *rate,
+            }),
+            _ => None,
+        }
+    }
+
+    fn has_fade(&self) -> bool {
+        self.fade_in_ms > 0 || self.fade_out_ms > 0
+    }
+
     /// The one time map of this clip over a file of `file_ms` milliseconds.
     fn clip_map(&self, file_ms: Option<u64>) -> ClipMap {
         ClipMap::new(
@@ -42,6 +91,7 @@ impl MediaOptions {
             &self.cuts,
             file_ms,
         )
+        .at_rate(self.rate)
     }
 
     /// First kept position in file time.
@@ -198,29 +248,7 @@ fn find_media_options(player: &Player<'_>, object_id: &str) -> MediaOptions {
     let Some((obj, _)) = player.current_slide().and_then(|s| s.object(object_id)) else {
         return MediaOptions::default();
     };
-    match &obj.kind {
-        ObjectKind::Audio {
-            trim,
-            cuts,
-            fade_in_ms,
-            fade_out_ms,
-            ..
-        }
-        | ObjectKind::Video {
-            trim,
-            cuts,
-            fade_in_ms,
-            fade_out_ms,
-            ..
-        } => MediaOptions {
-            trim_start_ms: trim.as_ref().map_or(0, |t| t.start_ms),
-            trim_end_ms: trim.as_ref().and_then(|t| t.end_ms),
-            cuts: cuts.clone(),
-            fade_in_ms: *fade_in_ms,
-            fade_out_ms: *fade_out_ms,
-        },
-        _ => MediaOptions::default(),
-    }
+    MediaOptions::of(&obj.kind).unwrap_or_default()
 }
 
 /// The object a media effect or seek targets.
@@ -772,7 +800,7 @@ impl MediaDriver {
                     if self.live.contains(object) {
                         self.backend.seek(object, *ms);
                         let opts = find_media_options(player, object);
-                        if opts.fade_in_ms > 0 || opts.fade_out_ms > 0 {
+                        if opts.has_fade() {
                             let gain = opts.fade_gain(*ms, self.backend.duration_ms(object));
                             self.backend.set_object_fade_gain(object, gain);
                         }
@@ -1024,10 +1052,11 @@ impl MediaDriver {
     fn configure_fade_before_start(&mut self, object: &str, options: MediaOptions) {
         let map = options.clip_map(self.backend.duration_ms(object));
         // A plain clip's fade envelope is baked into the backend's sound
-        // samples. A cut clip's fades run in clip time, which that
-        // envelope (file time only) cannot express, so it is configured
-        // flat and the driver supplies the gain each frame instead.
-        let (env_in_ms, env_out_ms) = if map.is_plain() {
+        // samples. The fades of a cut clip, or of one with a rate of its
+        // own, run in clip time, which that envelope (file time only)
+        // cannot express, so it is configured flat and the driver
+        // supplies the gain each frame instead.
+        let (env_in_ms, env_out_ms) = if map.is_plain() && map.is_normal_rate() {
             (options.fade_in_ms, options.fade_out_ms)
         } else {
             (0, 0)
@@ -1040,6 +1069,7 @@ impl MediaDriver {
             env_out_ms,
         );
         self.configure_clip(object, &map);
+        self.backend.set_object_rate(object, options.rate);
         let initial_pos = self
             .pending_seeks
             .get(object)
@@ -1168,51 +1198,15 @@ impl MediaDriver {
             .objects
             .iter()
             .chain(slide.layers.iter().flat_map(|l| l.objects.iter()))
-            .filter_map(|object| match &object.kind {
-                ObjectKind::Video {
-                    cues,
-                    trim,
-                    cuts,
-                    fade_in_ms,
-                    fade_out_ms,
-                    ..
-                } => {
-                    let options = MediaOptions {
-                        trim_start_ms: trim.as_ref().map_or(0, |t| t.start_ms),
-                        trim_end_ms: trim.as_ref().and_then(|t| t.end_ms),
-                        cuts: cuts.clone(),
-                        fade_in_ms: *fade_in_ms,
-                        fade_out_ms: *fade_out_ms,
-                    };
-                    let needs_time = watching
-                        || !cues.is_empty()
-                        || options.trim_end_ms.is_some()
-                        || options.has_cuts()
-                        || coursecraft_logic::watches_media_time(slide, &object.id);
-                    let has_fade = *fade_in_ms > 0 || *fade_out_ms > 0;
-                    (needs_time || has_fade).then(|| (object.id.clone(), options, needs_time))
-                }
-                ObjectKind::Audio {
-                    trim,
-                    cuts,
-                    fade_in_ms,
-                    fade_out_ms,
-                    ..
-                } => {
-                    let options = MediaOptions {
-                        trim_start_ms: trim.as_ref().map_or(0, |t| t.start_ms),
-                        trim_end_ms: trim.as_ref().and_then(|t| t.end_ms),
-                        cuts: cuts.clone(),
-                        fade_in_ms: *fade_in_ms,
-                        fade_out_ms: *fade_out_ms,
-                    };
-                    let needs_time = options.trim_end_ms.is_some()
-                        || options.has_cuts()
-                        || coursecraft_logic::watches_media_time(slide, &object.id);
-                    let has_fade = *fade_in_ms > 0 || *fade_out_ms > 0;
-                    (needs_time || has_fade).then(|| (object.id.clone(), options, needs_time))
-                }
-                _ => None,
+            .filter_map(|object| {
+                let options = MediaOptions::of(&object.kind)?;
+                let video_time = matches!(&object.kind, ObjectKind::Video { cues, .. }
+                    if watching || !cues.is_empty());
+                let needs_time = video_time
+                    || options.trim_end_ms.is_some()
+                    || options.has_cuts()
+                    || coursecraft_logic::watches_media_time(slide, &object.id);
+                (needs_time || options.has_fade()).then(|| (object.id.clone(), options, needs_time))
             })
             .collect();
         let mut inputs = Vec::new();
@@ -1258,7 +1252,7 @@ impl MediaDriver {
                     None
                 };
                 let report_pos = trailing_end.unwrap_or(position);
-                if opts.fade_in_ms > 0 || opts.fade_out_ms > 0 {
+                if opts.has_fade() {
                     let gain = opts.fade_gain(report_pos, file_dur);
                     self.backend.set_object_fade_gain(&object, gain);
                 }
@@ -2264,6 +2258,7 @@ mod tests {
             }],
             fade_in_ms: 2000,
             fade_out_ms: 2000,
+            rate: 1.0,
         };
         // Kept clip: file 1000..11000 minus 3000..5000 = 8000 ms of clip time.
         let file_len = Some(20_000);
@@ -2488,5 +2483,37 @@ mod tests {
             "must never seek backend into/past trailing cut: {:?}",
             inner.recorded_calls()
         );
+    }
+
+    #[test]
+    fn the_driver_sends_the_authors_rate_and_fades_in_clip_time() {
+        let course = Course::from_json(
+            r#"{ "schema_version": 1, "id": "rate", "title": "Rate", "scenes": [{
+                "id": "sc", "title": "Scene", "slides": [{
+                    "id": "s1", "title": "One", "duration_ms": 10000,
+                    "objects": [{
+                        "id": "aud",
+                        "kind": { "type": "audio", "src": "voice.mp3", "autoplay": true,
+                                  "rate": 1.5, "fade_in_ms": 1000 },
+                        "frame": { "x": 0, "y": 0, "w": 40, "h": 40 }
+                    }]
+                }]
+            }] }"#,
+        )
+        .expect("course");
+        struct Ready;
+        impl MediaSource for Ready {
+            fn get(&self, _src: &str) -> MediaFetch {
+                MediaFetch::Ready(Arc::from(&[1u8][..]))
+            }
+        }
+
+        let mut player = Player::new(&course).expect("player");
+        let backend = NullBackend::new();
+        let mut driver = MediaDriver::new().with_backend(Box::new(backend.clone()));
+        let fx = player.handle(&Input::Start);
+        driver.apply(&player, &fx, Some(&Ready));
+        assert_eq!(backend.object_rate("aud"), Some(1.5));
+        assert_eq!(backend.fade_gain("aud"), Some(0.0));
     }
 }

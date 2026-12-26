@@ -9,7 +9,7 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use coursecraft_course::{Action, ClipMap, Course, MediaCut, ObjectKind, Slide, SlideTarget, Trim};
+use coursecraft_course::{Action, ClipMap, Course, ObjectKind, Slide, SlideTarget};
 use coursecraft_logic::{Effect, Input, MediaOp, Player};
 use coursecraft_media::{Cue, to_srt};
 use coursecraft_playback::{MediaKind, VideoFrame};
@@ -20,6 +20,7 @@ use coursecraft_render::{
 use coursecraft_video::VideoFile;
 use coursecraft_video::mp4::{AudioSettings, Mp4Settings, Mp4Writer};
 
+use crate::audio_gain::ClipPlay;
 use crate::audio_mix::{AudioMixer, SAMPLE_RATE};
 use crate::caption_track::{CaptionTrack, cap_shown};
 
@@ -566,17 +567,12 @@ impl<'a> Exporter<'a> {
         let Some((src, kind, volume)) = find_media_target(&self.player, object) else {
             return;
         };
-        let (trim, cuts) = self
+        let clip = self
             .player
             .current_slide()
             .and_then(|slide| slide.object(object))
-            .map(|(obj, _)| match &obj.kind {
-                ObjectKind::Audio { trim, cuts, .. } | ObjectKind::Video { trim, cuts, .. } => {
-                    (*trim, cuts.clone())
-                }
-                _ => (None, Vec::new()),
-            })
-            .unwrap_or((None, Vec::new()));
+            .map(|(obj, _)| ClipPlay::of(&obj.kind))
+            .unwrap_or_default();
         self.mixer.play_clip(
             object,
             &src,
@@ -584,12 +580,11 @@ impl<'a> Exporter<'a> {
             t,
             media,
             &mut self.warnings,
-            trim,
-            &cuts,
+            clip.clone(),
         );
         if kind == MediaKind::Video {
             self.video
-                .play(object, &src, media, t, &mut self.warnings, trim, &cuts);
+                .play(object, &src, media, t, &mut self.warnings, &clip);
         }
     }
 
@@ -895,6 +890,8 @@ struct VideoState {
     offset_ms: u64,
     paused_ms: u64,
     playing: bool,
+    /// The clip ran out: playing it again starts from its beginning.
+    finished: bool,
     last: Option<Arc<VideoFrame>>,
     warned: bool,
     /// The clip's time map: the export clock advances in clip time, so the
@@ -979,8 +976,7 @@ impl VideoPlayback {
         media: &dyn ExportMedia,
         t: u64,
         warnings: &mut Vec<String>,
-        trim: Option<Trim>,
-        cuts: &[MediaCut],
+        clip: &ClipPlay,
     ) {
         if let Some(state) = self.states.get_mut(object)
             && state.src == src
@@ -989,13 +985,15 @@ impl VideoPlayback {
                 state.offset_ms = 0;
                 state.paused_ms = 0;
             } else {
-                state.offset_ms = state.paused_ms;
+                // A clip that ran out starts again; a paused one goes on.
+                state.offset_ms = if state.finished { 0 } else { state.paused_ms };
             }
+            state.finished = false;
             state.start_t = t;
             state.playing = true;
             let dur = state.file.duration_ms();
-            state.map = ClipMap::new(trim, cuts, (dur > 0).then_some(dur));
-            state.trim_end_managed = crate::audio_mix::trim_end_is_managed(trim, dur);
+            state.map = clip.map(dur);
+            state.trim_end_managed = crate::audio_mix::trim_end_is_managed(clip.trim, dur);
             return;
         }
         self.stop(object);
@@ -1022,8 +1020,8 @@ impl VideoPlayback {
         };
         file.set_max_width(self.width);
         let dur = file.duration_ms();
-        let trim_end_managed = crate::audio_mix::trim_end_is_managed(trim, dur);
-        let map = ClipMap::new(trim, cuts, (dur > 0).then_some(dur));
+        let trim_end_managed = crate::audio_mix::trim_end_is_managed(clip.trim, dur);
+        let map = clip.map(dur);
         self.states.insert(
             object.to_owned(),
             VideoState {
@@ -1034,6 +1032,7 @@ impl VideoPlayback {
                 offset_ms: 0,
                 paused_ms: 0,
                 playing: true,
+                finished: false,
                 last: None,
                 warned: false,
                 map,
@@ -1060,6 +1059,7 @@ impl VideoPlayback {
         if let Some(state) = self.states.get_mut(object) {
             state.offset_ms = ms;
             state.paused_ms = ms;
+            state.finished = false;
             state.start_t = t;
         }
     }
@@ -1074,6 +1074,7 @@ impl VideoPlayback {
             if !state.trim_end_managed && state.reached_end_at(t) {
                 state.paused_ms = state.current_ms(t);
                 state.playing = false;
+                state.finished = true;
                 ended.push(object.clone());
             }
         }

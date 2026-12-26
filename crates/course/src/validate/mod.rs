@@ -1594,10 +1594,10 @@ fn master_cue_past_timeline(o: &crate::Object, cue: &crate::Cue, timeline_ms: u3
     let crate::ObjectKind::Video { trim, cuts, .. } = &o.kind else {
         return None;
     };
-    if trim.is_none() && cuts.is_empty() {
+    let map = o.clip_map(None)?;
+    if trim.is_none() && cuts.is_empty() && map.is_normal_rate() {
         return (cue.at_ms.is_finite() && cue.at_ms > f64::from(timeline_ms)).then_some(cue.at_ms);
     }
-    let map = crate::ClipMap::new(*trim, cuts, None);
     map.file_to_clip_f64(cue.at_ms)
         .filter(|clip_ms| *clip_ms > f64::from(timeline_ms))
 }
@@ -1611,7 +1611,9 @@ fn master_cue_message(
     slide_id: &str,
 ) -> String {
     let legacy = match &o.kind {
-        crate::ObjectKind::Video { trim, cuts, .. } => trim.is_none() && cuts.is_empty(),
+        crate::ObjectKind::Video {
+            trim, cuts, rate, ..
+        } => trim.is_none() && cuts.is_empty() && crate::is_normal_media_rate(rate),
         _ => true,
     };
     if legacy {

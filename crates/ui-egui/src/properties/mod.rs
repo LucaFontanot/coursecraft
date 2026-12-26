@@ -7237,6 +7237,7 @@ fn show_object_properties(
             controls,
             trim,
             cuts,
+            rate,
             ..
         } => {
             if begin_section(&mut editor.ui.panels, ui, Section::ObjectVideo) {
@@ -7339,6 +7340,7 @@ fn show_object_properties(
                         object_id: &obj.id,
                         trim: *trim,
                         cuts,
+                        rate: *rate,
                         file_ms: media_file_ms,
                     },
                     actions_to_run,
@@ -7349,9 +7351,9 @@ fn show_object_properties(
                 // Cue times are file time, so their editor bound is the
                 // file position at the timeline end through the clip
                 // map, not the timeline length itself. A clip with no
-                // trim and no cuts keeps the old bound.
-                let cue_map = ClipMap::new(*trim, cuts, media_file_ms);
-                let cue_legacy = trim.is_none() && cuts.is_empty();
+                // trim, no cuts and no rate keeps the old bound.
+                let cue_map = ClipMap::new(*trim, cuts, media_file_ms).at_rate(*rate);
+                let cue_legacy = trim.is_none() && cuts.is_empty() && cue_map.is_normal_rate();
                 #[allow(clippy::cast_precision_loss)]
                 let max_ms = if cue_legacy {
                     f64::from(cue_duration_ms.max(1))
@@ -7514,7 +7516,7 @@ fn show_object_properties(
                     ui.colored_label(p.danger, err);
                 }
                 if more_link(&mut editor.ui.panels, ui, Section::ObjectVideo) {
-                    show_video_more_rows(ui, &slide.id, obj, actions_to_run);
+                    show_video_more_rows(ui, &slide.id, obj, media_file_ms, actions_to_run);
                 }
             }
         }
@@ -7525,6 +7527,7 @@ fn show_object_properties(
             volume,
             trim,
             cuts,
+            rate,
             ..
         } => {
             let audio_open = begin_section(&mut editor.ui.panels, ui, Section::ObjectAudio);
@@ -7611,6 +7614,7 @@ fn show_object_properties(
                         object_id: &obj.id,
                         trim: *trim,
                         cuts,
+                        rate: *rate,
                         file_ms: media_file_ms,
                     },
                     actions_to_run,
@@ -7634,7 +7638,7 @@ fn show_object_properties(
                     });
                 });
                 if more_link(&mut editor.ui.panels, ui, Section::ObjectAudio) {
-                    show_audio_more_rows(ui, &slide.id, obj, actions_to_run);
+                    show_audio_more_rows(ui, &slide.id, obj, media_file_ms, actions_to_run);
                 }
             }
         }

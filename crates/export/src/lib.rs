@@ -17,6 +17,8 @@
 )]
 
 #[cfg(not(target_arch = "wasm32"))]
+mod audio_gain;
+#[cfg(not(target_arch = "wasm32"))]
 pub mod audio_mix;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 mod caption_export_tests;

@@ -466,11 +466,14 @@ fn fresh_start_file_ms(obj: &coursecraft_course::Object) -> Option<u64> {
     }
 }
 
-/// Whether an object is a looping audio clip.
-fn audio_loops(obj: &coursecraft_course::Object) -> bool {
+/// Whether an object is a looping sound or video.
+fn clip_loops(obj: &coursecraft_course::Object) -> bool {
     matches!(
         obj.kind,
         ObjectKind::Audio {
+            loop_playback: true,
+            ..
+        } | ObjectKind::Video {
             loop_playback: true,
             ..
         }
@@ -762,12 +765,13 @@ impl<'c> Player<'c> {
                     return;
                 }
                 if let Some((obj, _)) = self.slide().and_then(|s| s.object(object))
-                    && audio_loops(obj)
+                    && clip_loops(obj)
                 {
                     // A time after the last report was still played in this round.
                     self.fire_final_cues_on_media_ended(object, &mut q, out);
                     let restart_ms = clip_map_of(obj, None).effective_start_ms();
                     self.st.media_cut_seek.remove(object);
+                    self.video_round_ended(object);
                     // The next round reaches the watched times again.
                     self.seek_cue_position(object, restart_ms as f64);
                     out.push(Effect::Media {
@@ -2298,8 +2302,10 @@ impl<'c> Player<'c> {
                 return false;
             };
             match &obj.kind {
-                ObjectKind::Video { .. } => (false, clip_map_of(obj, None)),
-                ObjectKind::Audio { loop_playback, .. } => (*loop_playback, clip_map_of(obj, None)),
+                ObjectKind::Video { loop_playback, .. }
+                | ObjectKind::Audio { loop_playback, .. } => {
+                    (*loop_playback, clip_map_of(obj, None))
+                }
                 _ => {
                     warn(out, format!("object {object:?} is not audio or video"));
                     return false;
@@ -2335,6 +2341,7 @@ impl<'c> Player<'c> {
         if ended && !held {
             if loops {
                 self.st.media_cut_seek.remove(object);
+                self.video_round_ended(object);
                 out.push(Effect::MediaSeek {
                     object: object.to_owned(),
                     ms: map.effective_start_ms(),
@@ -2641,17 +2648,18 @@ impl<'c> Player<'c> {
     }
 
     /// Apply an end kept while `object` was held, instead of playing it:
-    /// a looping audio starts its next round, anything else finishes and
+    /// a looping clip starts its next round, anything else finishes and
     /// fires `media_ends` once. Returns whether a kept end was applied.
     fn materialize_held_end(&mut self, object: &str, out: &mut Vec<Effect>) -> bool {
         if !self.st.held_media_ends.remove(object) {
             return false;
         }
         if let Some((obj, _)) = self.slide().and_then(|s| s.object(object))
-            && audio_loops(obj)
+            && clip_loops(obj)
         {
             let restart_ms = clip_map_of(obj, None).effective_start_ms();
             self.st.media_cut_seek.remove(object);
+            self.video_round_ended(object);
             self.st.media_pending_seek.remove(object);
             self.st
                 .media_playback
@@ -2879,6 +2887,13 @@ impl<'c> Player<'c> {
                 .clip_to_file_ms(clip_ms)
                 .unwrap_or_else(|| map.effective_end_ms().unwrap_or(clamped)),
             None => clamped,
+        };
+        // A looping video has no end to stop at: its last moment is its first.
+        let snapped = if clip_loops(obj) && map.effective_end_ms().is_some_and(|end| snapped >= end)
+        {
+            map.effective_start_ms()
+        } else {
+            snapped
         };
         self.st.media_cut_seek.remove(object);
         self.video_run_sought(object, snapped);
@@ -5914,7 +5929,7 @@ impl<'c> Player<'c> {
             return None;
         }
         let map = clip_map_of(obj, None);
-        if map.is_plain() {
+        if map.is_plain() && map.is_normal_rate() {
             match media_trim(obj) {
                 Some(trim) => {
                     let mut ms = trim.start_ms.saturating_add(elapsed_ms);

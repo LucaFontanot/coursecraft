@@ -1240,6 +1240,10 @@ and several kinds and quiz options have no place in the model yet.
 
 ### M62 Media in depth
 
+- ✅ Built: fades, loop, start offset (trim), volume and the author's playback speed for sounds
+  and videos, in the player, the preview and the MP4 export; a video's poster frame, its player
+  controls (none, on hover, always) and its own window; the course's caption style with the
+  learner's own choice over it; captions burned into the MP4 export.
 - Audio: fade in and out, loop, start offset, ducking under narration, volume per slide.
 - Video: player controls under the video (show, hide, on hover), loop, start offset, poster
   frame, playback rate, video from a web address (embed), "show in a new window" (M40).
@@ -1273,7 +1277,7 @@ and several kinds and quiz options have no place in the model yet.
 - M41's start section, reset to layout, placeholders (Preserve, Title, Insert Placeholder), hide
   background graphics and feedback layouts, read from `.story` masters and layouts.
 - Layout scaling (`szCalc`) when a master and the slide size differ.
-- **Button sets**: buttons where selecting one deselects the others, as one object setting.
+- ✅ **Button sets** (`object.set_button_set`): buttons where selecting one deselects the others, as one object setting.
 - **Characters** stay pictures (not planned as posable characters), and their states import as
   picture states.
 - Object kinds with no CourseCraft match found by new samples (360° images, zoom regions, others)

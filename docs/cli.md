@@ -509,7 +509,7 @@ object.set_effects   -                        -          {"slide": id, "object"?
 button.set_outline    -                        -          {"slide": id, "object"?: id, "objects"?: id[], "outline": Outline|null}
 object.set_button_set -                       -          {"slide": id, "object"?: id, "objects"?: id[], "button_set": string|null}
 object.set_captions  -                        -          {"slide": id, "object": id, "captions": string|null}
-object.set_media     -                        -          {"slide": id, "object": id, "src"?: string, "file_duration_ms"?: u64, "volume"?: number, "trim"?: {"start_ms", "end_ms"?} | null, "compression"?: "course"|"original"|"high"|"standard"|"light"|null, "new_window"?: bool, "controls"?: "none"|"on_hover"|"always", "fade_in_ms"?: u64, "fade_out_ms"?: u64, "loop"?: bool, "autoplay"?: bool}
+object.set_media     -                        -          {"slide": id, "object": id, "src"?: string, "file_duration_ms"?: u64, "volume"?: number, "trim"?: {"start_ms", "end_ms"?} | null, "compression"?: "course"|"original"|"high"|"standard"|"light"|null, "new_window"?: bool, "controls"?: "none"|"on_hover"|"always", "fade_in_ms"?: u64, "fade_out_ms"?: u64, "loop"?: bool, "rate"?: number (0.5 to 2), "autoplay"?: bool}
 media.apply_edits    -                        -          {"slide": id, "object": id, "src": string, "edits": MediaEdit[], "duration_ms"?: number, "include_cuts"?: bool, "captions"?: string|null}
 media.fit_to_file    -                        -          {"src": string, "file_duration_ms": u64}
 media.split          -                        -          {"slide": id, "object": id, "at_ms": u64 (file time), "file_duration_ms"?: u64}

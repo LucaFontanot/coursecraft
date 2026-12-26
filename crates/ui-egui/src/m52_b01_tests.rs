@@ -121,6 +121,9 @@ fn m52_b01_video_autoplay_and_src_preserve_cues_captions_trim_volume_poster() {
         fade_in_ms,
         fade_out_ms,
         controls: _,
+        rate: _,
+        loop_playback: _,
+        ..
     } = &obj.kind
     else {
         panic!("expected Video");
@@ -199,6 +202,7 @@ fn m52_b01_audio_autoplay_and_src_preserve_captions_trim_volume() {
         fade_in_ms,
         fade_out_ms,
         loop_playback,
+        ..
     } = &obj.kind
     else {
         panic!("expected Audio");
@@ -428,6 +432,9 @@ fn m52_b01_replace_image_media_and_ai_alt_preserve_fields() {
         fade_in_ms,
         fade_out_ms,
         controls: _,
+        rate: _,
+        loop_playback: _,
+        ..
     } = &vid_obj.kind
     else {
         panic!("expected Video");

@@ -69,6 +69,7 @@ pub use objects::{
     table_fraction_offsets, timer_id_for_remaining_variable, timer_remaining_seconds,
     timer_remaining_variable, web_folder_within_caps,
 };
+pub use objects::{MAX_MEDIA_RATE, MIN_MEDIA_RATE, is_normal_media_rate, sane_media_rate};
 pub use objects::{MAX_MOTION_REPEAT, MOTION_SPEED_RANGE};
 pub use questions::{
     CHOICE_PICTURE_MAX_ALT, Choice, ChoicePicture, DragItem, FeedbackMode, HotspotRegion,

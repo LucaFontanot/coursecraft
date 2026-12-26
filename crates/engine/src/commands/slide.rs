@@ -1674,6 +1674,8 @@ fn placeholder_underlying_kind(course: &Course, kind: PlaceholderKind) -> Object
             fade_in_ms: 0,
             fade_out_ms: 0,
             controls: coursecraft_course::VideoControls::None,
+            rate: 1.0,
+            loop_playback: false,
         },
     }
 }
