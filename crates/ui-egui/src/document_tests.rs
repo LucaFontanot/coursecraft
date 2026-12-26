@@ -543,3 +543,29 @@ fn a_quiz_from_a_document_goes_to_the_quiz_window_and_sends_nothing_before_gener
         MessageContent::Text(text) if text.contains("A document about safety.")
     ));
 }
+
+#[test]
+fn the_text_of_a_quiz_is_kept_until_its_questions_are_inserted() {
+    let mut h = harness();
+    h.editor.open_document_dialog();
+    h.editor
+        .set_document_text_for_test("A document about safety.");
+    h.editor.ui.document.make_quiz = true;
+    h.idle_frame();
+    let next = h.find_text_last("Continue").expect("Continue button");
+    h.click_at(next);
+    h.idle_frame();
+    h.editor.ui.ai_assess.quiz.open = false;
+
+    h.editor.open_document_dialog();
+    assert!(h.editor.document_dialog_open_for_test());
+    assert_eq!(h.editor.ui.document.text, "A document about safety.");
+    assert!(h.editor.ui.document.make_quiz);
+
+    // Once inserted, the window starts empty again.
+    h.editor.ui.document.open = false;
+    h.editor.ui.document.kept = true;
+    crate::document::forget_kept_text(&mut h.editor);
+    h.editor.open_document_dialog();
+    assert!(h.editor.ui.document.text.is_empty());
+}

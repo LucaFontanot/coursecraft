@@ -240,6 +240,9 @@ pub enum EditorRequest {
         /// Editor performance mode (`Auto` / `Standard` / `Lite`).
         performance_mode: coursecraft_render::PerformanceMode,
     },
+    /// Preferences › Saving and versions: delete the courses autosaved in this browser
+    /// (web only). The host asks first.
+    DeleteBrowserAutosaves,
     /// Preferences › Writing › Your name: the display name used on comment
     /// replies, to save.
     SetAuthorName(String),

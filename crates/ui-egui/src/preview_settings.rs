@@ -11,7 +11,8 @@ use egui::Ui;
 pub struct PreviewSettings {
     /// Open the preview in full screen.
     pub full_screen: bool,
-    /// Start with the player's sound off; the volume button turns it on again.
+    /// Start with the player's sound off; the volume button turns it on again,
+    /// and so does turning this off in an open preview.
     pub muted: bool,
     /// Open the side panels that were open last time.
     pub keep_panels: bool,
@@ -109,6 +110,22 @@ mod tests {
         h.editor.open_preview();
         let preview = h.editor.preview.as_ref().expect("preview");
         assert!(preview.frame.volume().abs() < f32::EPSILON);
+
+        // Turned off again, the open preview has its sound back.
+        h.idle_frame();
+        // The menu may still be open from before.
+        if h.find_text("Start with the sound off").is_none() {
+            let gear = h.find_icon_last(Icon::Gear).expect("settings button");
+            h.click_at(gear);
+        }
+        let row = h
+            .find_text("Start with the sound off")
+            .expect("the sound row");
+        h.click_at(row);
+        h.idle_frame();
+        let preview = h.editor.preview.as_ref().expect("preview");
+        assert!(!h.editor.ui.preview_settings.muted);
+        assert!((preview.frame.volume() - 1.0).abs() < f32::EPSILON);
     }
 
     #[test]

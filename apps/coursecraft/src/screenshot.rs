@@ -11,11 +11,18 @@ use coursecraft_ui_egui::ScreenshotSupport;
 /// PNG bytes, `None` when the author cancelled, or why it failed (for the author).
 pub(crate) type Outcome = Result<Option<Vec<u8>>, String>;
 
+/// The picker while it is open: the course it was opened for ([`Editor::course_epoch`]) and
+/// where the answer comes.
+///
+/// [`Editor::course_epoch`]: coursecraft_ui_egui::Editor::course_epoch
+pub(crate) type Job = (u64, std::sync::mpsc::Receiver<Outcome>);
+
 /// Largest screenshot file read from disk.
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 const MAX_FILE_BYTES: u64 = 256 * 1024 * 1024;
 
-/// Whether this computer has a picker to ask.
+/// Whether this computer seems to have a picker to ask, without asking anyone.
+/// [`probe`] says for certain.
 #[must_use]
 pub(crate) fn support() -> ScreenshotSupport {
     if cfg!(target_os = "macos") {
@@ -27,6 +34,17 @@ pub(crate) fn support() -> ScreenshotSupport {
     } else {
         ScreenshotSupport::NoPicker
     }
+}
+
+/// Whether this computer has a picker to ask. Runs on a worker thread: on Linux it asks the
+/// desktop portal, which may have to start first.
+#[must_use]
+pub(crate) fn probe() -> ScreenshotSupport {
+    #[cfg(target_os = "linux")]
+    if support() == ScreenshotSupport::Ready {
+        return portal::support_for(portal::version().ok());
+    }
+    support()
 }
 
 /// The portal is reached over the session bus.
@@ -101,7 +119,13 @@ mod portal {
     use zbus::blocking::{Connection, Proxy};
     use zbus::zvariant::{OwnedObjectPath, OwnedValue, Value};
 
+    use coursecraft_ui_egui::ScreenshotSupport;
+
     use super::{Outcome, read_capped};
+
+    /// The first version that lets the author choose what to take. An older one would take
+    /// the whole screen at once.
+    const FIRST_WITH_PICKER: u32 = 2;
 
     const BUS: &str = "org.freedesktop.portal.Desktop";
     const DESKTOP: &str = "/org/freedesktop/portal/desktop";
@@ -119,12 +143,42 @@ mod portal {
         }
     }
 
+    /// The version of the portal's screenshot service; an error when there is none.
+    pub(super) fn version() -> zbus::Result<u32> {
+        let conn = Connection::session()?;
+        Proxy::new(&conn, BUS, DESKTOP, SCREENSHOT)?.get_property("version")
+    }
+
+    pub(super) fn support_for(version: Option<u32>) -> ScreenshotSupport {
+        if version.is_some_and(|v| v >= FIRST_WITH_PICKER) {
+            ScreenshotSupport::Ready
+        } else {
+            ScreenshotSupport::NoPicker
+        }
+    }
+
+    /// What the portal's answer means: the address of the picture, or `None` when the
+    /// author cancelled (code 1).
+    pub(super) fn picked(code: u32, uri: Option<String>) -> Result<Option<String>, String> {
+        match (code, uri) {
+            (0, Some(uri)) => Ok(Some(uri)),
+            (0, None) => Err("no picture in the answer".to_owned()),
+            (1, _) => Ok(None),
+            _ => Err(format!("the system's picker ended with code {code}")),
+        }
+    }
+
     /// The address of the picture file, or `None` when the author cancelled.
     fn ask() -> zbus::Result<Option<String>> {
         let conn = Connection::session()?;
         let desktop = Proxy::new(&conn, BUS, DESKTOP, SCREENSHOT)?;
         // Starts the portal when it is not running, and fails here when it takes no pictures.
-        let _version: u32 = desktop.get_property("version")?;
+        let version: u32 = desktop.get_property("version")?;
+        if support_for(Some(version)) != ScreenshotSupport::Ready {
+            return Err(zbus::Error::Failure(
+                "this system's screenshot service is too old".to_owned(),
+            ));
+        }
 
         let nanos = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
@@ -151,18 +205,17 @@ mod portal {
             answers = request.receive_signal("Response")?;
         }
         let Some(message) = answers.next() else {
-            return Ok(None);
+            return Err(zbus::Error::Failure(
+                "the system's picker stopped".to_owned(),
+            ));
         };
         let body = message.body();
         let (code, results): (u32, HashMap<String, OwnedValue>) = body.deserialize()?;
-        match code {
-            0 => match results.get("uri") {
-                Some(uri) => Ok(Some(<&str>::try_from(uri)?.to_owned())),
-                None => Err(zbus::Error::Failure("no picture in the answer".to_owned())),
-            },
-            // 1: the author cancelled. Anything else: the window ended some other way.
-            _ => Ok(None),
-        }
+        let uri = match results.get("uri") {
+            Some(uri) => Some(<&str>::try_from(uri)?.to_owned()),
+            None => None,
+        };
+        picked(code, uri).map_err(zbus::Error::Failure)
     }
 
     /// Where the portal says it will answer a request with this token.
@@ -200,7 +253,8 @@ mod portal {
 
 #[cfg(all(test, target_os = "linux"))]
 mod tests {
-    use super::portal::{file_path, request_path};
+    use super::portal::{file_path, picked, request_path, support_for};
+    use coursecraft_ui_egui::ScreenshotSupport;
     use std::path::PathBuf;
 
     #[test]
@@ -209,6 +263,23 @@ mod tests {
             request_path(":1.42", "abc"),
             "/org/freedesktop/portal/desktop/request/1_42/abc"
         );
+    }
+
+    #[test]
+    fn only_a_cancel_is_silent() {
+        let uri = Some("file:///a.png".to_owned());
+        assert_eq!(picked(0, uri.clone()), Ok(uri.clone()));
+        assert_eq!(picked(1, None), Ok(None));
+        assert!(picked(0, None).is_err());
+        assert!(picked(2, None).is_err());
+        assert!(picked(7, uri).is_err());
+    }
+
+    #[test]
+    fn no_portal_or_one_without_a_picker_disables_the_control() {
+        assert_eq!(support_for(None), ScreenshotSupport::NoPicker);
+        assert_eq!(support_for(Some(1)), ScreenshotSupport::NoPicker);
+        assert_eq!(support_for(Some(2)), ScreenshotSupport::Ready);
     }
 
     #[test]

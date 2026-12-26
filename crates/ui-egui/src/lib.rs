@@ -948,6 +948,8 @@ pub struct Editor {
     pub clipboard_stash: Option<std::sync::Arc<dyn clipboard_media::ClipboardMediaStash>>,
     /// What the host offers for Insert › Picture › Screenshot.
     pub(crate) screenshot_support: ScreenshotSupport,
+    /// The host autosaves in the browser's storage (the web editor).
+    pub(crate) browser_autosave: bool,
     /// True when the host can transcribe offline (desktop app; false on wasm).
     pub transcription_available: bool,
     /// Offline transcription models and jobs, as the desktop host reports them.
@@ -1127,6 +1129,7 @@ impl Editor {
             system_font_provider: None,
             clipboard_stash: None,
             screenshot_support: ScreenshotSupport::default(),
+            browser_autosave: false,
             transcription_available: false,
             transcription: transcription::TranscriptionUiState::default(),
             transcript_cache: std::collections::HashMap::new(),

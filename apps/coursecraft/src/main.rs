@@ -229,7 +229,11 @@ pub(crate) struct EditorApp {
     >,
     /// The system's screenshot picker, while it is open.
     #[cfg(not(target_arch = "wasm32"))]
-    pub(crate) screenshot_rx: Option<std::sync::mpsc::Receiver<screenshot::Outcome>>,
+    pub(crate) screenshot_rx: Option<screenshot::Job>,
+    /// Whether the system really has a picker, while a worker finds out.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) screenshot_probe_rx:
+        Option<std::sync::mpsc::Receiver<coursecraft_ui_egui::ScreenshotSupport>>,
     /// A background scan of the computer's installed fonts, while one is running.
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) system_fonts_rx: Option<
@@ -1698,6 +1702,14 @@ impl EditorApp {
                     }
                     EditorRequest::SetPreviewSettings(settings) => {
                         wasm_app::persist_web_preview_settings(settings);
+                    }
+                    EditorRequest::SetPreferences {
+                        autosave_minutes, ..
+                    } => {
+                        wasm_app::persist_web_autosave_minutes(autosave_minutes);
+                    }
+                    EditorRequest::DeleteBrowserAutosaves => {
+                        self.web_autosave.confirm_clear = true;
                     }
                     EditorRequest::SetShowOffSlideObjects(show) => {
                         wasm_app::persist_show_off_slide_objects(show);

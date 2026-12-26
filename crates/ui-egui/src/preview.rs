@@ -1944,6 +1944,14 @@ impl Preview {
                                 });
                                 if *settings != settings_before {
                                     *settings_changed = true;
+                                    // The course may show no volume button to undo it with.
+                                    if settings_before.muted
+                                        && !settings.muted
+                                        && frame.volume() <= 0.0
+                                    {
+                                        frame.set_volume(1.0);
+                                        media_driver.set_volume(1.0);
+                                    }
                                 }
 
                                 if do_restart {

@@ -73,13 +73,62 @@ pub enum Problem {
     Refused,
 }
 
-/// What an autosave held: the course revision and the stamp of text still being typed.
+/// What is on the author's desk: which course, its revision and the stamp of text still
+/// being typed. Two imported courses can have the same revision, so the course counts too.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Content {
+    /// `Editor::course_epoch`.
+    pub epoch: u64,
     /// `Session::revision`.
     pub revision: u64,
     /// `Editor::pending_inline_stamp`.
     pub typing: Option<u64>,
+}
+
+/// The autosave interval kept in the browser, in minutes; `None` when there is none to read.
+#[must_use]
+pub fn saved_minutes(raw: Option<&str>) -> Option<u32> {
+    raw?.trim().parse().ok()
+}
+
+/// What came of asking for a stored course.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Loaded {
+    /// Its `.ccraft` bytes.
+    Course(Vec<u8>),
+    /// Another tab took it in the meantime.
+    InUse,
+    /// It was removed in the meantime.
+    Gone,
+    /// The browser refused.
+    Failed(String),
+}
+
+/// What to do with a stored course that was asked for.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Restore {
+    /// Open these bytes in this tab.
+    Open(Vec<u8>),
+    /// The author went on working while it was read: keep both and ask again later.
+    AskAgain,
+    /// Nothing to open; say why.
+    InUse,
+    /// See [`Loaded::Gone`].
+    Gone,
+    /// See [`Loaded::Failed`].
+    Failed(String),
+}
+
+/// Decide what to do with `loaded`, asked for when the desk held `asked`.
+#[must_use]
+pub fn restore(loaded: Loaded, asked: Content, now: Content) -> Restore {
+    match loaded {
+        Loaded::Course(_) if asked != now => Restore::AskAgain,
+        Loaded::Course(bytes) => Restore::Open(bytes),
+        Loaded::InUse => Restore::InUse,
+        Loaded::Gone => Restore::Gone,
+        Loaded::Failed(error) => Restore::Failed(error),
+    }
 }
 
 /// When this tab writes and removes its record.
@@ -89,6 +138,10 @@ pub struct WebAutosave {
     pub id: String,
     /// The stored course the author is being asked about.
     pub offer: Option<AutosaveMeta>,
+    /// The author is being asked whether to delete every stored course.
+    pub confirm_clear: bool,
+    /// The answer was yes: delete them once no write is running.
+    clear: bool,
     /// A record of this tab may exist.
     stored: bool,
     /// The store is working: nothing else is asked of it until it answers.
@@ -105,6 +158,8 @@ impl WebAutosave {
         Self {
             id,
             offer: None,
+            confirm_clear: false,
+            clear: false,
             stored: false,
             busy: false,
             last: None,
@@ -147,6 +202,34 @@ impl WebAutosave {
         true
     }
 
+    /// The stored course to ask about now. Work begun in this tab is never replaced by an
+    /// old question: it waits until that work is saved. `asking` is another open question.
+    #[must_use]
+    pub fn may_offer(&self, asking: bool, dirty: bool, typing: bool) -> Option<&AutosaveMeta> {
+        if asking || self.confirm_clear || self.clear || dirty || typing || self.busy {
+            return None;
+        }
+        self.offer.as_ref()
+    }
+
+    /// Delete every stored course, now or when the running write has ended.
+    pub fn clear_all(&mut self) {
+        self.clear = true;
+        self.offer = None;
+    }
+
+    /// Whether to delete every stored course now. This tab stores again only after its
+    /// course changes.
+    pub fn take_clear(&mut self) -> bool {
+        if !self.clear || self.busy {
+            return false;
+        }
+        self.clear = false;
+        self.stored = false;
+        self.due_at = None;
+        true
+    }
+
     /// The course is being written.
     pub fn writing(&mut self) {
         self.busy = true;
@@ -183,24 +266,51 @@ impl WebAutosave {
 pub(crate) enum Msg {
     /// A course a closed tab left behind.
     Found(AutosaveMeta),
-    /// The bytes of a course the author wants back.
-    Loaded(AutosaveMeta, Result<Vec<u8>, String>),
+    /// A course the author wants back, asked for when the desk held the content. The lock
+    /// keeps other tabs away from it until it is dropped.
+    Loaded(AutosaveMeta, Content, Loaded, Option<store::Lock>),
+    /// The course the author gave up is open in another tab, so it was left alone.
+    NotDiscarded,
+    /// Every stored course was deleted, or not.
+    Cleared(Result<(), String>),
     /// A write ended.
     Written(Content, Result<(), String>),
 }
 
 #[cfg(target_arch = "wasm32")]
 impl crate::EditorApp {
+    fn web_content(&self) -> Content {
+        Content {
+            epoch: self.editor.course_epoch(),
+            revision: self.editor.session.revision,
+            typing: self.editor.pending_inline_stamp(),
+        }
+    }
+
+    /// Whether the open course has changes that are not downloaded.
+    fn web_course_dirty(&self) -> bool {
+        self.editor.ui.has_loaded_course && self.web_unsaved.is_dirty(self.editor.session.revision)
+    }
+
     /// Write or remove this tab's record when it is time, and take the store's answers.
     pub(crate) fn step_web_autosave(&mut self, ctx: &egui::Context) {
         use coursecraft_ui_egui::i18n::{ltr, translate_with};
+        use coursecraft_ui_egui::tl;
 
         while let Ok(msg) = self.autosave_rx.try_recv() {
             match msg {
                 Msg::Found(meta) => self.web_autosave.offer = Some(meta),
-                Msg::Loaded(meta, Ok(bytes)) => self.restore_web_autosave(meta, &bytes),
-                Msg::Loaded(_, Err(error)) => self.editor.set_status(translate_with(
-                    "Couldn't restore the unsaved changes: {error}",
+                Msg::Loaded(meta, asked, loaded, lock) => {
+                    self.finish_web_restore(meta, asked, loaded, lock);
+                }
+                Msg::NotDiscarded => self.editor.set_status(tl!(
+                    "Those unsaved changes are open in another tab, so they were left there."
+                )),
+                Msg::Cleared(Ok(())) => self
+                    .editor
+                    .set_status(tl!("Deleted the copies kept in this browser")),
+                Msg::Cleared(Err(error)) => self.editor.set_status(translate_with(
+                    "Couldn't delete the copies: {error}",
                     &[("error", &ltr(&error))],
                 )),
                 Msg::Written(content, Ok(())) => self.web_autosave.written(content),
@@ -215,11 +325,11 @@ impl crate::EditorApp {
             }
         }
 
-        let content = Content {
-            revision: self.editor.session.revision,
-            typing: self.editor.pending_inline_stamp(),
-        };
-        let dirty = self.editor.ui.has_loaded_course && self.web_unsaved.is_dirty(content.revision);
+        if self.web_autosave.take_clear() {
+            store::clear(self.autosave_tx.clone(), ctx.clone());
+        }
+        let content = self.web_content();
+        let dirty = self.web_course_dirty();
         if self
             .web_autosave
             .take_removal(dirty, content.typing.is_some())
@@ -277,65 +387,121 @@ impl crate::EditorApp {
         }
     }
 
-    fn restore_web_autosave(&mut self, meta: AutosaveMeta, bytes: &[u8]) {
-        match coursecraft_format::open_project(bytes) {
+    fn finish_web_restore(
+        &mut self,
+        meta: AutosaveMeta,
+        asked: Content,
+        loaded: Loaded,
+        lock: Option<store::Lock>,
+    ) {
+        use coursecraft_ui_egui::i18n::{ltr, translate_with};
+        use coursecraft_ui_egui::tl;
+
+        let failed = |error: &str| {
+            translate_with(
+                "Couldn't restore the unsaved changes: {error}",
+                &[("error", &ltr(error))],
+            )
+        };
+        let bytes = match restore(loaded, asked, self.web_content()) {
+            Restore::Open(bytes) => bytes,
+            Restore::AskAgain => {
+                self.web_autosave.offer = Some(meta);
+                self.editor.set_status(tl!(
+                    "Not restored, because you went on working. You will be asked again once this course is saved."
+                ));
+                return;
+            }
+            Restore::InUse => {
+                self.editor.set_status(tl!(
+                    "Those unsaved changes are open in another tab, so they were left there."
+                ));
+                return;
+            }
+            Restore::Gone => {
+                self.editor.set_status(tl!(
+                    "Those unsaved changes are no longer kept in this browser."
+                ));
+                return;
+            }
+            Restore::Failed(error) => {
+                self.editor.set_status(failed(&error));
+                return;
+            }
+        };
+        match coursecraft_format::open_project(&bytes) {
             Ok(project) => {
                 self.editor.replace_course(project.course);
                 self.editor.set_media(crate::into_arc_media(project.media));
                 self.web_unsaved.mark_dirty_after_import();
                 self.web_unsaved.file_name = meta.file_name;
-                store::hold(&meta.id);
+                if let Some(lock) = lock {
+                    lock.keep();
+                }
                 self.web_autosave.adopt(meta.id);
-                self.editor
-                    .set_status(coursecraft_ui_egui::tl!("Restored from autosave"));
+                self.editor.set_status(tl!("Restored from autosave"));
             }
-            Err(error) => self
-                .editor
-                .set_status(coursecraft_ui_egui::i18n::translate_with(
-                    "Couldn't restore the unsaved changes: {error}",
-                    &[("error", &error.to_string())],
-                )),
+            Err(error) => self.editor.set_status(failed(&error.to_string())),
         }
     }
 
-    /// Offer the course a closed tab left behind. Escape asks again at the next start.
+    /// Ask what the web autosave needs to know: whether to delete the stored courses, and
+    /// whether to restore the one a closed tab left behind. Escape asks about that one
+    /// again at the next start.
     pub(crate) fn ask_web_restore(&mut self, ctx: &egui::Context) {
-        // Work already begun in this tab is never replaced by an old question.
-        if self.web_unsaved.pending.is_some()
-            || self.web_unsaved.show_download_notice
-            || (self.editor.ui.has_loaded_course
-                && self.web_unsaved.is_dirty(self.editor.session.revision))
-        {
+        use coursecraft_ui_egui::dialog::{Action, Actions, confirm_blocking};
+        use coursecraft_ui_egui::i18n::{ltr, translate_with};
+        use coursecraft_ui_egui::tl;
+
+        let asking = self.web_unsaved.pending.is_some() || self.web_unsaved.show_download_notice;
+        if self.web_autosave.confirm_clear && !asking {
+            let answer = confirm_blocking(
+                ctx,
+                egui::Id::unique("web_clear_autosaves_modal"),
+                tl!("Delete the autosaved copies?"),
+                tl!(
+                    "This deletes every unsaved course kept in this browser, also those of other tabs. It can't be undone."
+                ),
+                Actions::cancel_and(tl!("Delete")),
+            );
+            if let Some(answer) = answer {
+                self.web_autosave.confirm_clear = false;
+                if matches!(answer, Action::Primary) {
+                    self.web_autosave.clear_all();
+                }
+            }
             return;
         }
-        let Some(meta) = self.web_autosave.offer.clone() else {
+        let content = self.web_content();
+        let Some(meta) = self
+            .web_autosave
+            .may_offer(asking, self.web_course_dirty(), content.typing.is_some())
+            .cloned()
+        else {
             return;
         };
-        let message = coursecraft_ui_egui::i18n::translate_with(
+        let message = translate_with(
             "“{name}” has unsaved changes from {time}, kept in this browser.",
             &[
-                ("name", &coursecraft_ui_egui::i18n::ltr(&meta.title)),
-                (
-                    "time",
-                    &coursecraft_ui_egui::i18n::ltr(&store::time_text(meta.saved_at_ms)),
-                ),
+                ("name", &ltr(&meta.title)),
+                ("time", &ltr(&store::time_text(meta.saved_at_ms))),
             ],
         );
-        let answer = coursecraft_ui_egui::dialog::confirm_blocking(
+        let answer = confirm_blocking(
             ctx,
             egui::Id::unique("web_restore_autosave_modal"),
-            coursecraft_ui_egui::tl!("Restore unsaved changes?"),
+            tl!("Restore unsaved changes?"),
             &message,
-            coursecraft_ui_egui::dialog::Actions::new()
-                .other(coursecraft_ui_egui::tl!("Discard"))
-                .primary(coursecraft_ui_egui::tl!("Restore")),
+            Actions::new().other(tl!("Discard")).primary(tl!("Restore")),
         );
         match answer {
-            Some(coursecraft_ui_egui::dialog::Action::Primary) => {
-                store::load(meta, self.autosave_tx.clone(), ctx.clone());
+            Some(Action::Primary) => {
+                store::load(meta, content, self.autosave_tx.clone(), ctx.clone());
             }
-            Some(coursecraft_ui_egui::dialog::Action::Other(_)) => store::remove(meta.id),
-            Some(coursecraft_ui_egui::dialog::Action::Cancel) => {}
+            Some(Action::Other(_)) => {
+                store::discard(meta.id, self.autosave_tx.clone(), ctx.clone());
+            }
+            Some(Action::Cancel) => {}
             None => return,
         }
         self.web_autosave.offer = None;
@@ -351,7 +517,7 @@ pub(crate) mod store {
     use wasm_bindgen_futures::{JsFuture, spawn_local};
     use web_sys::{IdbDatabase, IdbRequest, IdbTransaction, IdbTransactionMode};
 
-    use super::{AutosaveMeta, Content, Msg, newest_first, to_prune};
+    use super::{AutosaveMeta, Content, Loaded, Msg, newest_first, to_prune};
 
     const DATABASE: &str = "coursecraft-autosave";
     /// Descriptions ([`AutosaveMeta`] as JSON), so listing never reads a whole course.
@@ -381,15 +547,32 @@ pub(crate) mod store {
         )
     }
 
-    /// Hold this record's lock until the tab closes, so other tabs know it is in use.
-    pub(crate) fn hold(id: &str) {
-        let keep = Closure::<dyn FnMut(JsValue) -> JsValue>::once_into_js(
-            move |_lock: JsValue| -> JsValue {
-                // A promise that never ends keeps the lock.
-                js_sys::Promise::new(&mut |_resolve, _reject| {}).into()
-            },
-        );
-        let _ = request_lock(id, &js_sys::Object::new().into(), &keep);
+    /// The lock of one record, held until it is dropped or, when kept, until the tab closes.
+    /// It holds nothing in a browser without locks.
+    pub(crate) struct Lock(Option<js_sys::Function>);
+
+    impl Lock {
+        /// Hold the lock for as long as the tab is open.
+        pub(crate) fn keep(self) {
+            std::mem::forget(self);
+        }
+    }
+
+    impl Drop for Lock {
+        fn drop(&mut self) {
+            if let Some(release) = &self.0 {
+                let _ = release.call0(&JsValue::UNDEFINED);
+            }
+        }
+    }
+
+    /// Hold this tab's own lock, so other tabs know its record is in use.
+    pub(crate) fn hold(id: String) {
+        spawn_local(async move {
+            if let Some(lock) = try_lock(&id).await {
+                lock.keep();
+            }
+        });
     }
 
     /// Look for a course left by a tab that is gone, newest first.
@@ -399,7 +582,7 @@ pub(crate) mod store {
                 return;
             };
             for meta in metas {
-                if meta.id != own && is_free(&meta.id).await {
+                if meta.id != own && try_lock(&meta.id).await.is_some() {
                     let _ = tx.send(Msg::Found(meta));
                     ctx.request_repaint();
                     return;
@@ -408,11 +591,41 @@ pub(crate) mod store {
         });
     }
 
-    /// Read one stored course.
-    pub(crate) fn load(meta: AutosaveMeta, tx: Sender<Msg>, ctx: egui::Context) {
+    /// Take one stored course for this tab and read it.
+    pub(crate) fn load(meta: AutosaveMeta, asked: Content, tx: Sender<Msg>, ctx: egui::Context) {
         spawn_local(async move {
-            let bytes = read(&meta.id).await.map_err(|e| text_of(&e));
-            let _ = tx.send(Msg::Loaded(meta, bytes));
+            let lock = try_lock(&meta.id).await;
+            let loaded = if lock.is_none() {
+                Loaded::InUse
+            } else {
+                match read(&meta.id).await {
+                    Ok(Some(bytes)) => Loaded::Course(bytes),
+                    Ok(None) => Loaded::Gone,
+                    Err(error) => Loaded::Failed(text_of(&error)),
+                }
+            };
+            let _ = tx.send(Msg::Loaded(meta, asked, loaded, lock));
+            ctx.request_repaint();
+        });
+    }
+
+    /// Remove a course the author gave up, unless another tab took it in the meantime.
+    pub(crate) fn discard(id: String, tx: Sender<Msg>, ctx: egui::Context) {
+        spawn_local(async move {
+            if let Some(_lock) = try_lock(&id).await {
+                let _ = delete(&id).await;
+            } else {
+                let _ = tx.send(Msg::NotDiscarded);
+                ctx.request_repaint();
+            }
+        });
+    }
+
+    /// Delete every stored course, those of other tabs too.
+    pub(crate) fn clear(tx: Sender<Msg>, ctx: egui::Context) {
+        spawn_local(async move {
+            let result = delete_all().await.map_err(|e| text_of(&e));
+            let _ = tx.send(Msg::Cleared(result));
             ctx.request_repaint();
         });
     }
@@ -431,7 +644,7 @@ pub(crate) mod store {
                 && let Ok(metas) = list().await
             {
                 for id in to_prune(&metas, &meta.id) {
-                    if is_free(&id).await {
+                    if let Some(_lock) = try_lock(&id).await {
                         let _ = delete(&id).await;
                     }
                 }
@@ -540,7 +753,18 @@ pub(crate) mod store {
         result
     }
 
-    async fn read(id: &str) -> Result<Vec<u8>, JsValue> {
+    async fn delete_all() -> Result<(), JsValue> {
+        let database = open().await?;
+        let transaction = both(&database)?;
+        transaction.object_store(DATA)?.clear()?;
+        transaction.object_store(META)?.clear()?;
+        let result = committed(&transaction).await;
+        database.close();
+        result
+    }
+
+    /// The bytes of one record, or `None` when there is no such record.
+    async fn read(id: &str) -> Result<Option<Vec<u8>>, JsValue> {
         let database = open().await?;
         let request = database
             .transaction_with_str(DATA)?
@@ -548,7 +772,10 @@ pub(crate) mod store {
             .get(&JsValue::from_str(id))?;
         let value = done(&request).await?;
         database.close();
-        Ok(value.dyn_into::<js_sys::Uint8Array>()?.to_vec())
+        if value.is_undefined() {
+            return Ok(None);
+        }
+        Ok(Some(value.dyn_into::<js_sys::Uint8Array>()?.to_vec()))
     }
 
     async fn list() -> Result<Vec<AutosaveMeta>, JsValue> {
@@ -587,30 +814,55 @@ pub(crate) mod store {
             .ok()
     }
 
-    /// Whether no open tab uses this record. A browser without locks cannot tell: then the
-    /// record counts as free, and at worst a tab still open writes it again.
-    async fn is_free(id: &str) -> bool {
+    /// Take the lock of a record if no open tab has it. A browser without locks cannot
+    /// tell: then the record counts as free.
+    async fn try_lock(id: &str) -> Option<Lock> {
+        // The lock is held until this promise ends, which `release` makes it do.
+        let mut release = None;
+        let held = js_sys::Promise::new(&mut |resolve, _reject| release = Some(resolve));
+        let mut tell = None;
+        let answered = js_sys::Promise::new(&mut |resolve, _reject| tell = Some(resolve));
+        let Some(tell) = tell else {
+            return Some(Lock(None));
+        };
+
         let options = js_sys::Object::new();
         let _ = js_sys::Reflect::set(&options, &JsValue::from_str("ifAvailable"), &JsValue::TRUE);
-        let answer =
-            Closure::<dyn FnMut(JsValue) -> JsValue>::once_into_js(|lock: JsValue| -> JsValue {
-                JsValue::from_bool(!lock.is_null())
-            });
-        let Some(promise) = request_lock(id, &options.into(), &answer) else {
-            return true;
+        let tell_lock = tell.clone();
+        let callback = Closure::<dyn FnMut(JsValue) -> JsValue>::once_into_js(
+            move |lock: JsValue| -> JsValue {
+                let free = !lock.is_null();
+                let _ = tell_lock.call1(&JsValue::UNDEFINED, &JsValue::from_bool(free));
+                if free {
+                    held.into()
+                } else {
+                    JsValue::UNDEFINED
+                }
+            },
+        );
+        let Some(request) = request_lock(id, &options.into(), &callback) else {
+            return Some(Lock(None));
         };
-        match JsFuture::from(promise).await {
-            Ok(free) => free.as_bool().unwrap_or(true),
-            Err(_) => true,
-        }
+        // A refused request never calls back: go on as in a browser without locks.
+        spawn_local(async move {
+            if JsFuture::from(request).await.is_err() {
+                let _ = tell.call1(&JsValue::UNDEFINED, &JsValue::TRUE);
+            }
+        });
+        let free = JsFuture::from(answered)
+            .await
+            .ok()
+            .and_then(|free| free.as_bool())
+            .unwrap_or(true);
+        free.then(|| Lock(release))
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::{
-        AutosaveMeta, Content, MAX_RECORD_BYTES, MAX_RECORDS, Problem, WebAutosave, fits,
-        newest_first, to_prune,
+        AutosaveMeta, Content, Loaded, MAX_RECORD_BYTES, MAX_RECORDS, Problem, Restore,
+        WebAutosave, fits, newest_first, restore, saved_minutes, to_prune,
     };
 
     fn meta(id: &str, saved_at_ms: u64) -> AutosaveMeta {
@@ -624,6 +876,7 @@ mod tests {
 
     fn at(revision: u64) -> Content {
         Content {
+            epoch: 1,
             revision,
             typing: None,
         }
@@ -645,11 +898,91 @@ mod tests {
         assert_eq!(tab.wait(500.0), None);
         // Text being typed counts as a change, with the same revision.
         let typing = Content {
+            epoch: 1,
             revision: 4,
             typing: Some(7),
         };
         assert!(!tab.take_due(500.0, 1, true, typing));
         assert!(tab.take_due(560.0, 1, true, typing));
+    }
+
+    #[test]
+    fn another_course_with_the_same_revision_is_stored_too() {
+        let mut tab = WebAutosave::new("tab".to_owned());
+        tab.writing();
+        tab.written(at(0));
+        let second = Content { epoch: 2, ..at(0) };
+        assert!(!tab.take_due(0.0, 1, true, second));
+        assert!(tab.take_due(60.0, 1, true, second));
+    }
+
+    #[test]
+    fn a_stored_course_is_opened_only_on_an_untouched_desk() {
+        let course = || Loaded::Course(vec![1]);
+        assert_eq!(restore(course(), at(3), at(3)), Restore::Open(vec![1]));
+        assert_eq!(restore(course(), at(3), at(4)), Restore::AskAgain);
+        let typing = Content {
+            typing: Some(1),
+            ..at(3)
+        };
+        assert_eq!(restore(course(), at(3), typing), Restore::AskAgain);
+        let other = Content { epoch: 2, ..at(3) };
+        assert_eq!(restore(course(), at(3), other), Restore::AskAgain);
+        // Without a course there is nothing to ask again about.
+        assert_eq!(restore(Loaded::InUse, at(3), at(4)), Restore::InUse);
+        assert_eq!(restore(Loaded::Gone, at(3), at(4)), Restore::Gone);
+        assert_eq!(
+            restore(Loaded::Failed("disk".to_owned()), at(3), at(3)),
+            Restore::Failed("disk".to_owned())
+        );
+    }
+
+    #[test]
+    fn the_question_waits_for_a_free_moment() {
+        let mut tab = WebAutosave::new("tab".to_owned());
+        assert_eq!(tab.may_offer(false, false, false), None);
+        tab.offer = Some(meta("old", 1));
+        assert_eq!(tab.may_offer(false, false, false), Some(&meta("old", 1)));
+        assert_eq!(tab.may_offer(true, false, false), None, "another question");
+        assert_eq!(tab.may_offer(false, true, false), None, "unsaved work");
+        assert_eq!(tab.may_offer(false, false, true), None, "typing");
+        tab.writing();
+        assert_eq!(tab.may_offer(false, false, false), None, "a write runs");
+        tab.written(at(1));
+        tab.confirm_clear = true;
+        assert_eq!(tab.may_offer(false, false, false), None, "about to delete");
+    }
+
+    #[test]
+    fn deleting_the_copies_waits_for_a_write_and_forgets_the_offer() {
+        let mut tab = WebAutosave::new("tab".to_owned());
+        assert!(!tab.take_clear());
+        tab.offer = Some(meta("old", 1));
+        tab.writing();
+        tab.clear_all();
+        assert!(tab.offer.is_none());
+        assert!(!tab.take_clear(), "the write would bring one back");
+        tab.written(at(1));
+        assert!(tab.take_clear());
+        assert!(!tab.take_clear(), "once");
+        assert!(!tab.take_removal(false, false), "nothing is stored");
+        assert!(!tab.take_due(0.0, 1, true, at(1)), "until the next change");
+        assert_eq!(tab.wait(0.0), None);
+    }
+
+    #[test]
+    fn the_kept_interval_is_read_back_and_off_stays_off() {
+        assert_eq!(saved_minutes(Some("0")), Some(0));
+        assert_eq!(saved_minutes(Some(" 5 ")), Some(5));
+        for bad in [
+            None,
+            Some(""),
+            Some("-1"),
+            Some("soon"),
+            Some("99999999999"),
+        ] {
+            assert_eq!(saved_minutes(bad), None);
+        }
     }
 
     #[test]

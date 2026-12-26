@@ -39,6 +39,12 @@ impl Editor {
         self.screenshot_support = support;
     }
 
+    /// What this computer offers for screenshots, as far as the host knows.
+    #[must_use]
+    pub fn screenshot_support(&self) -> ScreenshotSupport {
+        self.screenshot_support
+    }
+
     /// Place a screenshot as Insert › Picture places a file: on the open slide, or in the
     /// state being edited. A file picker still waiting for its answer keeps its target.
     pub fn insert_screenshot(&mut self, png: &[u8]) -> Option<String> {

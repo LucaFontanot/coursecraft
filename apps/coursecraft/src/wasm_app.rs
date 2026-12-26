@@ -65,6 +65,8 @@ const WEB_PREVIEW_SETTINGS_STORAGE_KEY: &str = "coursecraft:preview_settings";
 const OFF_SLIDE_STORAGE_KEY: &str = "coursecraft:show_off_slide_objects";
 #[cfg(target_arch = "wasm32")]
 const WEB_LANGUAGE_STORAGE_KEY: &str = "coursecraft:language";
+#[cfg(target_arch = "wasm32")]
+const WEB_AUTOSAVE_MINUTES_STORAGE_KEY: &str = "coursecraft:autosave_minutes";
 
 #[cfg(target_arch = "wasm32")]
 pub(crate) fn web_language() -> Option<String> {
@@ -147,6 +149,22 @@ pub(crate) fn persist_web_preview_settings(settings: coursecraft_ui_egui::Previe
         && let Ok(raw) = serde_json::to_string(&settings)
     {
         let _ = storage.set_item(WEB_PREVIEW_SETTINGS_STORAGE_KEY, &raw);
+    }
+}
+
+/// The autosave interval the author chose in this browser, if any.
+#[cfg(target_arch = "wasm32")]
+pub(crate) fn web_autosave_minutes() -> Option<u32> {
+    let raw = web_sys::window()
+        .and_then(|w| w.local_storage().ok().flatten())
+        .and_then(|s| s.get_item(WEB_AUTOSAVE_MINUTES_STORAGE_KEY).ok().flatten());
+    crate::web_autosave::saved_minutes(raw.as_deref())
+}
+
+#[cfg(target_arch = "wasm32")]
+pub(crate) fn persist_web_autosave_minutes(minutes: u32) {
+    if let Some(storage) = web_sys::window().and_then(|w| w.local_storage().ok().flatten()) {
+        let _ = storage.set_item(WEB_AUTOSAVE_MINUTES_STORAGE_KEY, &minutes.to_string());
     }
 }
 
@@ -585,6 +603,11 @@ pub(crate) fn run_main() {
         editor.set_theme_pack_support(false);
         editor.set_preview_device(web_preview_device());
         editor.set_preview_settings(web_preview_settings());
+        editor.set_browser_autosave(true);
+        if let Some(minutes) = web_autosave_minutes() {
+            let slide = editor.ui.prefs.default_slide;
+            editor.set_preferences(minutes, slide);
+        }
         editor.ui.prefs.show_off_slide_objects = web_sys::window()
             .and_then(|window| window.local_storage().ok().flatten())
             .and_then(|storage| storage.get_item(OFF_SLIDE_STORAGE_KEY).ok().flatten())
@@ -641,7 +664,7 @@ pub(crate) fn run_main() {
                         &cc.egui_ctx,
                         resolve_web_theme(&cc.egui_ctx),
                     );
-                    crate::web_autosave::store::hold(&web_autosave.id);
+                    crate::web_autosave::store::hold(web_autosave.id.clone());
                     crate::web_autosave::store::find(
                         web_autosave.id.clone(),
                         autosave_tx.clone(),

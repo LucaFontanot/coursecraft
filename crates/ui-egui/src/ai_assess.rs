@@ -95,6 +95,20 @@ impl QuizRun {
                 dropped,
             }) => {
                 if several {
+                    // Parts that say the same thing bring the same question.
+                    let mut seen: BTreeSet<_> = self.questions.iter().map(question_key).collect();
+                    questions.retain(|question| {
+                        let new = seen.insert(question_key(question));
+                        if !new {
+                            self.dropped.push(named(
+                                crate::tl!(
+                                    "A question repeated from an earlier part was left out."
+                                )
+                                .to_string(),
+                            ));
+                        }
+                        new
+                    });
                     // One talkative answer must not crowd out the other parts.
                     questions.truncate(self.asked);
                 }
@@ -109,6 +123,26 @@ impl QuizRun {
             Err(message) => Err(message),
         }
     }
+}
+
+/// What makes two questions the same: the stem and the correct answers, whatever their case
+/// and spacing. A general stem ("Which is true?") may come back with other answers.
+fn question_key(question: &DraftQuestion) -> (String, BTreeSet<String>) {
+    let plain = |text: &str| {
+        text.split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+            .to_lowercase()
+    };
+    (
+        plain(&question.stem),
+        question
+            .choices
+            .iter()
+            .filter(|choice| choice.correct)
+            .map(|choice| plain(&choice.text))
+            .collect(),
+    )
 }
 
 /// State for the AI › Assess › Quiz… dialog.
@@ -154,6 +188,30 @@ impl Default for QuizDialogState {
             error: None,
             course_epoch: 0,
         }
+    }
+}
+
+impl QuizDialogState {
+    /// The run is over: finished, failed or cancelled. What was drafted until then is kept
+    /// for review, with a failure shown beside it.
+    fn end_run(&mut self, failed: Option<String>, unreadable: Option<String>) {
+        self.running = false;
+        let run = std::mem::take(&mut self.run);
+        if run.questions.is_empty() {
+            self.error = failed.or(unreadable);
+            return;
+        }
+        self.error = failed;
+        self.questions = run
+            .questions
+            .into_iter()
+            .map(|draft| ReviewQuestion {
+                include: true,
+                draft,
+            })
+            .collect();
+        self.dropped = run.dropped;
+        self.has_reply = true;
     }
 }
 
@@ -285,24 +343,7 @@ pub fn set_result(editor: &mut Editor, purpose: AiPurpose, result: Result<ChatRe
                 }
                 Err(message) => (None, Some(message)),
             };
-            state.running = false;
-            let run = std::mem::take(&mut state.run);
-            if run.questions.is_empty() {
-                state.error = failed.or(unreadable);
-                return;
-            }
-            // What was drafted before a failure is kept, with the failure shown beside it.
-            state.error = failed;
-            state.questions = run
-                .questions
-                .into_iter()
-                .map(|draft| ReviewQuestion {
-                    include: true,
-                    draft,
-                })
-                .collect();
-            state.dropped = run.dropped;
-            state.has_reply = true;
+            state.end_run(failed, unreadable);
         }
         AiPurpose::AssessQuestion => {
             let state = &mut editor.ui.ai_assess.question;
@@ -340,8 +381,10 @@ pub fn set_result(editor: &mut Editor, purpose: AiPurpose, result: Result<ChatRe
 pub fn set_cancelled(editor: &mut Editor, purpose: AiPurpose) {
     match purpose {
         AiPurpose::AssessQuiz => {
-            editor.ui.ai_assess.quiz.running = false;
-            editor.ui.ai_assess.quiz.run = QuizRun::default();
+            // The window may have ended the run already; that must not clear its message.
+            if editor.ui.ai_assess.quiz.running {
+                editor.ui.ai_assess.quiz.end_run(None, None);
+            }
         }
         AiPurpose::AssessQuestion => {
             editor.ui.ai_assess.question.running = false;
@@ -653,6 +696,11 @@ pub fn apply_quiz(
             editor.selection.object = None;
             editor.selection.also.clear();
         }
+        // Made from the Start or File page: the quiz is the course now, so leave that page,
+        // as slides from an outline do.
+        editor.ui.show_welcome = false;
+        editor.ui.file_page.open = false;
+        editor.ui.has_loaded_course = true;
         Ok(())
     } else {
         Err(crate::tl!("Could not insert the quiz.").to_string())
@@ -1026,8 +1074,7 @@ fn show_quiz_window(editor: &mut Editor, ctx: &egui::Context, requests: &mut Vec
     }
 
     if cancel_request {
-        editor.ui.ai_assess.quiz.running = false;
-        editor.ui.ai_assess.quiz.run = QuizRun::default();
+        editor.ui.ai_assess.quiz.end_run(None, None);
         requests.push(EditorRequest::CancelAi(AiPurpose::AssessQuiz));
     }
     if generate {
@@ -1040,6 +1087,9 @@ fn show_quiz_window(editor: &mut Editor, ctx: &egui::Context, requests: &mut Vec
             Ok(()) => {
                 editor.ui.ai_assess.quiz.open = false;
                 editor.ui.ai_assess.quiz.error = None;
+                if editor.ui.ai_assess.quiz.document.take().is_some() {
+                    crate::document::forget_kept_text(editor);
+                }
             }
             Err(msg) => {
                 editor.ui.ai_assess.quiz.error = Some(msg);
@@ -1441,6 +1491,65 @@ mod m43_s9_ai_assess_tests {
             .to_string(),
             truncated: false,
         })
+    }
+
+    /// Like an outline imported from the Start page (`N87`).
+    #[test]
+    fn a_quiz_made_from_the_start_page_leaves_the_start_page() {
+        let mut h = TestHarness::new(Course::from_json(HELLO_COURSE).expect("hello course"));
+        h.editor.ui.show_welcome = true;
+        h.editor.ui.has_loaded_course = false;
+        h.editor.ui.file_page.open = true;
+        h.editor.ui.ai_assess.quiz.running = true;
+        h.editor.ui.ai_assess.quiz.course_epoch = h.editor.course_epoch;
+        h.editor.set_ai_result(AiPurpose::AssessQuiz, reply("One"));
+        let questions = h.editor.ui.ai_assess.quiz.questions.clone();
+        apply_quiz(&mut h.editor, &questions, 80).expect("inserted");
+        assert!(!h.editor.ui.show_welcome, "the Start page must close");
+        assert!(!h.editor.ui.file_page.open);
+        assert!(h.editor.ui.has_loaded_course);
+    }
+
+    #[test]
+    fn a_question_repeated_by_another_part_is_left_out() {
+        let mut h = long_document_run();
+        h.editor
+            .set_ai_result(AiPurpose::AssessQuiz, reply("Exits stay clear."));
+        h.editor
+            .set_ai_result(AiPurpose::AssessQuiz, reply("exits  stay CLEAR."));
+        h.editor
+            .set_ai_result(AiPurpose::AssessQuiz, reply("Another"));
+        let state = &h.editor.ui.ai_assess.quiz;
+        assert_eq!(state.questions.len(), 2);
+        assert_eq!(state.dropped.len(), 1);
+
+        // The same general stem with another correct answer is another question.
+        let question = |answer: &str| DraftQuestion {
+            kind: DraftQuestionKind::MultipleChoice,
+            stem: "Which is true?".to_owned(),
+            choices: vec![coursecraft_ai::DraftChoice {
+                text: answer.to_owned(),
+                correct: true,
+            }],
+            correct_feedback: None,
+            incorrect_feedback: None,
+        };
+        assert_ne!(question_key(&question("a")), question_key(&question("b")));
+    }
+
+    #[test]
+    fn cancelling_keeps_the_questions_already_drafted() {
+        let mut h = long_document_run();
+        h.editor
+            .set_ai_result(AiPurpose::AssessQuiz, reply("First"));
+        // The window ends the run, then the host confirms the cancel.
+        for _ in 0..2 {
+            h.editor.set_ai_cancelled(AiPurpose::AssessQuiz);
+            let state = &h.editor.ui.ai_assess.quiz;
+            assert!(!state.running && state.has_reply);
+            assert_eq!(state.questions.len(), 1);
+            assert_eq!(state.error, None);
+        }
     }
 
     fn quiz_requests(h: &mut TestHarness) -> usize {

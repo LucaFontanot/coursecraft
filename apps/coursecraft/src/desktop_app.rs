@@ -332,6 +332,7 @@ impl EditorApp {
             export_review_rx: None,
             scorm_import_job_rx: None,
             screenshot_rx: None,
+            screenshot_probe_rx: None,
             system_fonts_rx: Some(fonts_rx),
             system_font_index: None,
             system_voices_rx: None,
@@ -1744,6 +1745,8 @@ impl EditorApp {
                     let _ = prefs::save_prefs(dir, &self.prefs);
                 }
             }
+            // Only the web editor autosaves in a browser and shows the button.
+            EditorRequest::DeleteBrowserAutosaves => {}
             EditorRequest::SetAuthorName(name) => {
                 // Stored trimmed, like `Editor::set_author_name`; the editor
                 // keeps the text as typed while the window is open.
@@ -3162,6 +3165,29 @@ impl EditorApp {
         }
     }
 
+    /// Find out on a worker thread whether the system has a picker: asking the desktop may
+    /// start one of its services. Until then the control goes by what is known at once.
+    pub(crate) fn probe_screenshots<F>(&mut self, probe: F)
+    where
+        F: FnOnce() -> coursecraft_ui_egui::ScreenshotSupport + Send + 'static,
+    {
+        let (tx, rx) = std::sync::mpsc::channel();
+        let repaint = std::sync::Arc::clone(&self.repaint_ctx);
+        let spawned = std::thread::Builder::new()
+            .name("coursecraft-screenshot-probe".to_string())
+            .spawn(move || {
+                let _ = tx.send(probe());
+                if let Ok(guard) = repaint.lock()
+                    && let Some(ctx) = guard.as_ref()
+                {
+                    ctx.request_repaint();
+                }
+            });
+        if spawned.is_ok() {
+            self.screenshot_probe_rx = Some(rx);
+        }
+    }
+
     /// Open the system's screenshot picker on a worker thread. Asking again replaces a
     /// picker that never answered: only the newest answer is used.
     pub(crate) fn take_screenshot<F>(&mut self, take: F)
@@ -3181,20 +3207,34 @@ impl EditorApp {
                 }
             });
         match spawned {
-            Ok(_) => self.screenshot_rx = Some(rx),
+            Ok(_) => self.screenshot_rx = Some((self.editor.course_epoch(), rx)),
             Err(e) => self.report_screenshot_error(&e.to_string()),
         }
     }
 
     /// Insert the picture the system's picker gave back. Cancelling changes nothing.
     pub(crate) fn poll_screenshot(&mut self) {
+        if let Some(rx) = self.screenshot_probe_rx.as_ref() {
+            match rx.try_recv() {
+                Ok(support) => {
+                    self.editor.set_screenshot_support(support);
+                    self.screenshot_probe_rx = None;
+                }
+                Err(std::sync::mpsc::TryRecvError::Empty) => {}
+                Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                    self.screenshot_probe_rx = None;
+                }
+            }
+        }
         // The answer waits while a save runs: nothing may change the course then.
         if self.is_saving() {
             return;
         }
-        let Some(rx) = self.screenshot_rx.as_ref() else {
+        let Some((asked_for, rx)) = self.screenshot_rx.as_ref() else {
             return;
         };
+        let same_course =
+            *asked_for == self.editor.course_epoch() && self.editor.ui.has_loaded_course;
         let outcome = match rx.try_recv() {
             Ok(outcome) => outcome,
             Err(std::sync::mpsc::TryRecvError::Empty) => return,
@@ -3204,11 +3244,14 @@ impl EditorApp {
         };
         self.screenshot_rx = None;
         match outcome {
-            // The course may have been closed while the picker was open.
-            Ok(Some(png)) if self.editor.ui.has_loaded_course => {
+            Ok(Some(png)) if same_course => {
                 self.editor.insert_screenshot(&png);
             }
-            Ok(_) => {}
+            // Another course was opened, or this one closed, while the picker was open.
+            Ok(Some(_)) => self.editor.set_status(coursecraft_ui_egui::tl!(
+                "The screenshot wasn't added: the course it was for is no longer open."
+            )),
+            Ok(None) => {}
             Err(error) => self.report_screenshot_error(&error),
         }
     }
@@ -3857,6 +3900,7 @@ fn launch_editor(
             if let Ok(mut slot) = app.repaint_ctx.lock() {
                 *slot = Some(cc.egui_ctx.clone());
             }
+            app.probe_screenshots(crate::screenshot::probe);
             app.startup(initial_path, blank);
             if !notices.is_empty() {
                 app.editor.set_status(notices.join(" "));

@@ -53,6 +53,8 @@ pub struct DocumentDialogState {
     pub questions: bool,
     /// Make a quiz from the document instead of slides.
     pub make_quiz: bool,
+    /// The text went to the quiz window and stays here until its questions are inserted.
+    pub kept: bool,
     /// Request status.
     pub state: DocumentRequestState,
     /// Put the caret in the text field on the next frame.
@@ -79,6 +81,7 @@ impl Default for DocumentDialogState {
             slides: String::new(),
             questions: true,
             make_quiz: false,
+            kept: false,
             state: DocumentRequestState::Idle,
             focus: false,
             file_available: true,
@@ -109,7 +112,10 @@ impl DocumentDialogState {
 impl Editor {
     /// Open the Course from Document window.
     pub fn open_document_dialog(&mut self) {
-        if !self.ui.document.open {
+        if self.ui.document.kept {
+            self.ui.document.kept = false;
+            self.ui.document.open = true;
+        } else if !self.ui.document.open {
             self.ui.document = DocumentDialogState {
                 open: true,
                 ..DocumentDialogState::default()
@@ -127,6 +133,13 @@ impl Editor {
     /// Show a file-reading error in the window, keeping the text as it was.
     pub fn set_document_error(&mut self, message: impl Into<String>) {
         self.ui.document.state = DocumentRequestState::Failed(message.into());
+    }
+}
+
+/// The questions made from the kept text are in the course: the text is no longer needed.
+pub(crate) fn forget_kept_text(editor: &mut Editor) {
+    if editor.ui.document.kept {
+        editor.ui.document = DocumentDialogState::default();
     }
 }
 
@@ -535,8 +548,9 @@ pub fn show_document_dialog(
         return;
     }
     if to_quiz {
-        let text = std::mem::take(&mut editor.ui.document.text);
+        let text = editor.ui.document.text.clone();
         close(editor, requests);
+        editor.ui.document.kept = true;
         crate::ai_assess::open_quiz_from_document(editor, text);
         return;
     }
