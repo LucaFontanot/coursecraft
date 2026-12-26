@@ -1,0 +1,175 @@
+# Italian (it) player labels. Columns, separated by a TAB: key, text.
+# Keys and {name} placeholders are those of CHROME_STRINGS. The translations are AI-made:
+# to correct one, edit its text here (docs/ui/localization.md, Player labels).
+play	Riproduci
+pause	Pausa
+replaySlide	Riproduci di nuovo la diapositiva
+mute	Disattiva audio
+unmute	Riattiva audio
+slidePosition	Posizione nella diapositiva
+volume	Volume
+playTooltip	Riproduci (Spazio)
+pauseTooltip	Pausa (Spazio)
+captionsTooltip	Attiva/disattiva sottotitoli (C)
+outlineTooltip	Struttura (M)
+previousTooltip	Indietro (←)
+nextTooltip	Avanti (→)
+nextLockedTooltip	Completa questa diapositiva per continuare
+submit	Invia
+submitTooltip	Invia la tua risposta
+locked	bloccato
+playbackSpeed	Velocità di riproduzione
+speedValue	{n} volte
+fullScreen	Schermo intero
+exitFullScreen	Esci da schermo intero
+tabMenu	Menu
+tabResources	Risorse
+tabGlossary	Glossario
+tabTranscript	Trascrizione
+glossarySearch	Cerca nel glossario
+transcriptEmpty	Questa diapositiva non ha una trascrizione.
+closeOutlineTooltip	Chiudi struttura (Esc)
+courseComplete	Corso completato
+closeWindow	Puoi chiudere questa finestra.
+loading	Caricamento
+startCourse	Inizia
+fillInPlaceholder	Scrivi la tua risposta
+choosePlaceholder	Scegli…
+captions	Attiva/disattiva sottotitoli
+captionStyle	Dimensione del testo dei sottotitoli
+captionSize	Dimensione dei sottotitoli
+captionSizeSmall	Piccola
+captionSizeMedium	Media
+captionSizeLarge	Grande
+captionSizeExtraLarge	Molto grande
+captionBackground	Sfondo dei sottotitoli
+captionBackgroundAuthor	Predefinito del corso
+captionBackgroundSolid	Pieno
+captionBackgroundNone	Nessuno
+courseOutline	Struttura del corso
+previousSlide	Diapositiva precedente
+nextSlide	Diapositiva successiva
+closeOutline	Chiudi struttura
+closeLightbox	Chiudi lightbox
+lightbox	Lightbox
+closeZoom	Chiudi immagine
+zoomedPicture	Immagine ingrandita
+closeVideoWindow	Chiudi video
+videoWindow	Finestra video
+videoControls	Controlli video
+videoPlay	Riproduci video
+videoPause	Metti in pausa il video
+videoPosition	Posizione nel video
+videoMute	Disattiva audio del video
+videoUnmute	Riattiva audio del video
+placeMarker	Posiziona un marcatore sull'immagine
+placeMarkerHint	Usa i tasti freccia, poi premi Invio.
+markersPlaced	{n} posizionati
+markerLimit	Puoi segnare {n} aree. Prima deselezionane una.
+dragHint	Premi Spazio per prendere, le frecce per scegliere la destinazione, Spazio per rilasciare.
+sequenceMove	Sposta "{text}" {direction}, posizione {n} di {m}
+directionUp	in su
+directionDown	in giù
+dragOnTarget	{label}, su {target}
+pickedUp	{item}: elemento preso
+wordBankBlankEmpty	Spazio {n}, vuoto
+wordBankBlankContains	Spazio {n}, contiene {word}
+itemOver	{item} sopra {target}
+itemDropped	{item} rilasciato su {target}
+itemReturned	{item} è tornato al suo posto
+slideAnnouncement	Diapositiva {n} di {m}: {title}
+answerRequired	Rispondi alla domanda
+answerCorrect	Corretto
+answerIncorrect	Sbagliato
+answerTryAgain	Sbagliato. Riprova.
+reportingLost	I tuoi progressi non vengono salvati. Per conservare i risultati, chiudi questa finestra e riapri il corso dal tuo LMS.
+trackingOff	I progressi non vengono registrati. Puoi continuare, ma i tuoi risultati non saranno salvati.
+reloadToRecord	Questa pagina è stata ripristinata dopo la fine della sessione, quindi i progressi non vengono registrati. Ricarica la pagina per continuare.
+progressNotSaved	I tuoi progressi non sono ancora salvati. Tieni aperta questa pagina: verranno inviati di nuovo.
+progressOffline	La connessione si è interrotta, quindi i tuoi progressi non sono ancora salvati. Tieni aperta questa pagina: verranno inviati di nuovo quando torna la connessione.
+progressSaved	I tuoi progressi sono salvati.
+playerError	Si è verificato un problema in questo corso. Ricarica la pagina per riprovare.
+reloadPage	Ricarica
+mediaBlocked	Il browser ha bloccato la riproduzione automatica.
+mediaTapToPlay	Tocca per riprodurre
+mediaLoadFailed	Impossibile caricare questo audio o video.
+mediaRetry	Riprova
+dismissNotice	Chiudi
+reviewing	Revisione delle risposte
+reviewQuestion	Domanda {n} di {total}
+reviewCorrect	Corretto
+reviewIncorrect	Sbagliato
+reviewPoints	{points} punti su {max}
+correctAnswer	Risposta corretta: {answer}
+exitReview	Esci dalla revisione
+markCorrect	Corretto
+markIncorrect	Sbagliato
+markMissed	Risposta corretta
+printBlocked	Consenti i pop-up per stampare questa pagina.
+printTitle	Certificato
+startOver	Ricomincia
+resumePrompt	Vuoi continuare da dove eri rimasto?
+resumeCourse	Riprendi
+video	Video
+audio	Audio
+image	Immagine
+shape	Forma
+button	Pulsante
+table	Tabella
+textField	Campo di testo
+slider	Cursore
+checkbox	Casella di controllo
+radioGroup	Gruppo di opzioni
+timer	Timer
+quizTime	Tempo rimasto
+quizTimeUp	Tempo scaduto. Le tue risposte sono state inviate.
+quizPaused	Il quiz è in pausa. Premi Riproduci per continuare.
+retryRefused	Non puoi rifare questo quiz: il tempo per le domande è scaduto. Le tue risposte restano salvate.
+progressMeter	Indicatore di avanzamento
+input	Input
+marker	Marcatore
+link	Link
+slide	Diapositiva
+commentSaveFailed	Impossibile salvare questo commento. La bozza è ancora qui.
+commentTooLong	Accorcia il commento a 32 KiB o meno.
+reviewOffline	Questo contenuto non è disponibile offline.
+item	Elemento
+webObject	Oggetto web
+animation	Animazione
+scrollPanel	Pannello scorrevole
+videoFileNotice	Questo video si riproduce quando il corso è avviato da un LMS, da un server web o dall'anteprima nel browser.
+watchOnYouTube	Guarda su YouTube
+watchOnVimeo	Guarda su Vimeo
+dialogUnnamed	Finestra di dialogo
+reviewNameLabel	Il tuo nome
+reviewNamePrompt	Aggiungi il tuo nome così l'autore sa chi ha scritto ogni commento.
+commentsTitle	Commenti
+addComment	Aggiungi commento
+addCommentOnSlide	Aggiungi commento sull'intera diapositiva
+exportComments	Esporta commenti (CSV)
+chooseCourseFolder	Scegli la cartella del corso
+commentTextLabel	Commento
+wholeSlide	Intera diapositiva
+thisSlide	Questa diapositiva
+allSlides	Tutte le diapositive
+replyComment	Rispondi
+editComment	Modifica
+deleteComment	Elimina
+saveComment	Salva
+cancelText	Annulla
+commentStatusOpen	Aperto
+commentStatusFixed	Risolto
+commentStatusWontFix	Non verrà risolto
+slideDeleted	Diapositiva eliminata
+reviewStorageUnavailable	La memoria del browser non è disponibile. I commenti dureranno solo fino alla chiusura di questa pagina. Esportali prima di chiuderla.
+reviewPickHint	Fai clic su un punto della diapositiva per fissarvi il commento.
+commentExportFailed	Impossibile salvare i commenti in un file CSV.
+commentPinLabel	Commento {n} di {reviewer}: {text}
+commentGroupLabel	{n} commenti
+commentSaved	Commento salvato
+commentDeleted	Commento eliminato
+commentExported	Commenti esportati
+reviewPinKeysHint	Usa i tasti freccia per spostare il segnaposto. Premi Invio per posizionarlo, Esc per annullare.
+reviewDraftPrompt	Hai un commento non salvato. Vuoi scartarlo e ricominciare?
+keepDraft	Continua a modificare
+discardDraft	Scarta

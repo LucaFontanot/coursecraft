@@ -72,9 +72,12 @@ The fastest way to learn a field is to change one thing and diff:
 1. In the authoring tool, create a new project and save it as `base.story`.
 2. Change **one** thing (add a variable, move a shape by 10 px, set a trigger condition) and save as
    `step.story`.
-3. Unzip both into separate, empty folders, pretty-print every XML part (and the escaped XML inside
-   text and property fields, see `slides.md`), then `diff -r`.
-4. Ignore the churn: every save regenerates `verG` version GUIDs and timestamps (see `package.md`).
+3. List what changed: `cargo xtask story-inspect base.story step.story`. Each line names the part
+   and the path of elements to the change, inside escaped XML too (`escaped`, see `slides.md`).
+   What every save changes by itself (`verG`, the save dates) is left out, and people, accounts,
+   publish settings and file paths read `(hidden)`.
+4. To read a whole project, unpack it: `cargo xtask story-inspect step.story -o /tmp/step` writes
+   every XML part indented, the same way. The folder has to be empty and outside any repository.
 5. Write what changed into the right page here and update the roadmap row.
 
 Keep the sample set small and named after the feature it proves (`var-number.story`,

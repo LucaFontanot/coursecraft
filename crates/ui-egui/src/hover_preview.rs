@@ -198,6 +198,8 @@ fn only_slide(course: &Course, slide_id: &str) -> Course {
         text_styles: course.text_styles.clone(),
         resources: Vec::new(),
         glossary: course.glossary.clone(),
+        quizzes: Vec::new(),
+        question_defaults: coursecraft_course::QuestionDefaults::default(),
         editor: course.editor.clone(),
         build_id: None,
         comments: Vec::new(),

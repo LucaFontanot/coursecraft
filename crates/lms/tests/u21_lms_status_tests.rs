@@ -16,6 +16,7 @@ fn hello_course_with_lms_status(lms_status: LmsStatus) -> Course {
         image_quality: None,
         output: None,
         external_lrs: None,
+        offline: false,
     });
     course
 }

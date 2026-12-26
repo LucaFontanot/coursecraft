@@ -360,7 +360,7 @@ fn paint_draw_tool(painter: &egui::Painter, rect: Rect, tool: DrawTool, color: e
                 stroke,
             ));
         }
-        DrawTool::Scribble => {
+        DrawTool::Scribble | DrawTool::MotionPath => {
             let points: Vec<egui::Pos2> = (0..=12)
                 .map(|i| {
                     #[allow(clippy::cast_precision_loss)]

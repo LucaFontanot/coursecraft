@@ -594,6 +594,8 @@ fn big_slide_reroutes_quickly() {
         dash_pattern: None,
         join: Default::default(),
         miter_limit: None,
+        cap: Default::default(),
+        gradient: None,
     };
     let build_course = |targets: usize| {
         let mut s = Session::blank("Big");
@@ -651,6 +653,7 @@ fn big_slide_reroutes_quickly() {
                 flip_v: false,
                 opacity: 1.0,
                 shadow: None,
+                backdrop: None,
                 glow: None,
                 drag: None,
                 locked: false,
@@ -705,6 +708,7 @@ fn big_slide_reroutes_quickly() {
                 flip_v: false,
                 opacity: 1.0,
                 shadow: None,
+                backdrop: None,
                 glow: None,
                 drag: None,
                 locked: false,
@@ -765,6 +769,7 @@ fn big_slide_reroutes_quickly() {
                 flip_v: false,
                 opacity: 1.0,
                 shadow: None,
+                backdrop: None,
                 glow: None,
                 drag: None,
                 locked: false,

@@ -42,6 +42,7 @@ impl<'c> Player<'c> {
         };
         let slide = self.slide()?;
         if !asked(slide, object)
+            || self.quiz_question_covered()
             || self.zoomed_object().is_some()
             || self.video_window_object().is_some()
             || !matches!(

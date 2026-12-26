@@ -13,7 +13,7 @@
 
 use coursecraft_course::{
     CaptionPosition, ChromeMode, Course, LIGHT_BAR_COLOR, LIGHT_BAR_TEXT_COLOR, NavMode,
-    PlayerLayout, PlayerOverrideField, SeekbarBehaviour, ThemeColorSlot,
+    PlayerLayout, PlayerOverrideField, ResumeMode, SeekbarBehaviour, ThemeColorSlot,
 };
 use coursecraft_engine::Session;
 use coursecraft_render::{DrawerTab, SIZE_SMALL, SPACE_SM, SPACE_XS, palette};
@@ -22,8 +22,9 @@ use serde_json::{Value as Json, json};
 
 use crate::course_settings::{
     CourseSettingsState, ImageChoice, bool_variable_names, caption_hex, image_picker,
-    layout_picker, nav_mode_label, next_rule_editor, pending_player_edits, seekbar_hint,
-    seekbar_label, show_labels_grid, slide_override_note,
+    layout_picker, nav_mode_label, next_rule_editor, pending_player_edits, resume_hint,
+    resume_label, resume_prompt_field, seekbar_hint, seekbar_label, show_labels_grid,
+    slide_override_note,
 };
 use crate::dialog::{Action, Actions, Category, Dialog, Form, check_help, help, intro, section};
 use crate::font_picker::{FontPickerAction, show_font_picker};
@@ -689,6 +690,35 @@ fn show_features(editor: &mut Editor, ui: &mut Ui, window: &mut PlayerWindow) {
     .response
     .on_disabled_hover_text(crate::tl!("Turn on Show the player bar first"));
 
+    // Not a part of the player bar, so it works while the bar is off.
+    section(ui, crate::tl!("When a learner comes back"));
+    let mut resume = state.resume;
+    crate::widgets::styled_combo(ui, "course_resume_mode", 260.0)
+        .selected_text(resume_label(resume))
+        .show_ui(ui, |ui| {
+            for choice in [ResumeMode::Always, ResumeMode::Never, ResumeMode::Ask] {
+                ui.selectable_value(&mut resume, choice, resume_label(choice))
+                    .on_hover_text(resume_hint(choice));
+            }
+        });
+    help(ui, resume_hint(resume));
+    let mut prompt: Option<String> = None;
+    if resume == ResumeMode::Ask {
+        let form = Form::new(ui, &[crate::tl!("Question")]);
+        form.row(ui, crate::tl!("Question"), |ui, _| {
+            prompt = resume_prompt_field(ui, course, state);
+        });
+    }
+    if resume != state.resume {
+        run = Some(json!({ "resume": resume }));
+    }
+
+    if let Some(text) = prompt {
+        window.run(
+            "course.set_strings",
+            json!({ "strings": { "resumePrompt": text } }),
+        );
+    }
     if let Some(params) = run {
         window.run("course.set_player", params);
     }

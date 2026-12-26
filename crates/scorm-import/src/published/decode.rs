@@ -28,6 +28,11 @@ pub(crate) fn provide_captions(text: &str) -> Option<(String, Value)> {
     value.is_object().then_some((path, value))
 }
 
+/// `__jsonp("<file>", "<text>")`: the text.
+pub(crate) fn jsonp(text: &str) -> Option<String> {
+    call(text, "__jsonp")?.1.literal()
+}
+
 /// What follows the first argument of a call, up to the closing `)` and the optional `;`.
 struct Body<'a>(&'a str);
 

@@ -9,6 +9,7 @@ pub mod contextual;
 pub mod effect_art;
 pub mod gallery;
 pub mod help;
+pub mod motion_presets;
 pub mod path_options;
 pub mod spec;
 pub mod strip;
@@ -687,7 +688,7 @@ fn start_section_available(editor: &Editor) -> Result<(), &'static str> {
 }
 
 /// Help › Copy System Info needs the desktop host, which reads the graphics adapter.
-fn system_info_available(editor: &Editor) -> Result<(), &'static str> {
+pub(crate) fn system_info_available(editor: &Editor) -> Result<(), &'static str> {
     if editor.automation_available && !cfg!(target_arch = "wasm32") {
         Ok(())
     } else {
@@ -895,7 +896,9 @@ pub(crate) fn ui_available(editor: &Editor, action: UiAction) -> Result<(), &'st
         | UiAction::SyncToNarration
         | UiAction::SpeechModels => speech_available(editor, action),
         UiAction::RecordWebcam => record_webcam_available(editor),
+        UiAction::Screenshot => editor.screenshot_support.available(),
         UiAction::FindReplace
+        | UiAction::AllTriggers
         | UiAction::AltText
         | UiAction::Spelling
         | UiAction::FormatInspector
@@ -915,6 +918,7 @@ pub(crate) fn ui_available(editor: &Editor, action: UiAction) -> Result<(), &'st
             }
         }
         UiAction::Table
+        | UiAction::Chart(_)
         | UiAction::Button
         | UiAction::HotspotRect
         | UiAction::HotspotOval
@@ -1001,6 +1005,8 @@ pub(crate) fn ui_available(editor: &Editor, action: UiAction) -> Result<(), &'st
         UiAction::SlideSize
         | UiAction::Themes
         | UiAction::CourseInfo
+        | UiAction::CourseAudio
+        | UiAction::About
         | UiAction::ThemeFonts
         | UiAction::SlideInspector
         | UiAction::AnimateInspector
@@ -1013,6 +1019,7 @@ pub(crate) fn ui_available(editor: &Editor, action: UiAction) -> Result<(), &'st
         | UiAction::CheckUpdates
         | UiAction::AiSettings => Ok(()),
         UiAction::CopySystemInfo => system_info_available(editor),
+        UiAction::PlayClip => editor.clip_play_available(),
         UiAction::ConnectAgent => {
             if editor.automation_available {
                 Ok(())
@@ -1192,6 +1199,7 @@ fn run_ui(
         }
         UiAction::NarrationFromText => editor.open_speech_dialog(),
         UiAction::FindReplace => crate::find::open(editor),
+        UiAction::AllTriggers => crate::all_triggers::open(editor),
         UiAction::SelectAll => editor.select_all_objects(),
         UiAction::AltText => editor.open_alt_text_dialog(),
         UiAction::AiInsertText => crate::ai_write::open_insert_text(editor),
@@ -1228,6 +1236,7 @@ fn run_ui(
         UiAction::SlideLayer => crate::toolbar::add_new_layer(editor),
         UiAction::Picture => crate::toolbar::insert_image(editor, requests),
         UiAction::MediaLibrary => editor.ui.show_media_library = true,
+        UiAction::Screenshot => requests.push(EditorRequest::TakeScreenshot),
         UiAction::Shape => {
             editor.ui.shape_gallery_category = None;
             editor.ui.shape_gallery_spotlight = false;
@@ -1260,6 +1269,7 @@ fn run_ui(
         UiAction::InsertSymbol => crate::insert_text::open_symbol_picker(editor),
         UiAction::InsertReference => crate::insert_text::open_reference_picker(editor),
         UiAction::Table => crate::toolbar::insert_table(editor),
+        UiAction::Chart(kind) => crate::toolbar::insert_chart(editor, kind),
         UiAction::Hyperlink => text_link::open(editor),
         UiAction::Open(menu) => style_menus::run(editor, menu),
         UiAction::Button => crate::toolbar::insert_button(editor),
@@ -1396,35 +1406,7 @@ fn run_ui(
         UiAction::AnimateInspector => {
             crate::dock::request_properties_tab(editor, PropertiesTab::Animations)
         }
-        UiAction::AddMotionPath => {
-            if let Some(object) = editor.selection.object.clone() {
-                let slide = editor.selection.slide.clone();
-                // The path plays by itself on the timeline, at the playhead (or when the
-                // object appears).
-                let playhead = editor.ui.timeline.playhead_ms;
-                let start_ms = editor
-                    .session
-                    .course
-                    .slide(&slide)
-                    .and_then(|s| {
-                        let (o, layer) = s.object(&object)?;
-                        let duration_ms = layer
-                            .and_then(|id| s.layer(id))
-                            .map_or(s.duration_ms, |layer| layer.duration_ms);
-                        Some(crate::properties::path_start_at(
-                            playhead,
-                            &o.timing,
-                            duration_ms,
-                        ))
-                    })
-                    .unwrap_or(0);
-                editor.run(
-                    "object.add_motion_path",
-                    json!({ "slide": slide, "object": object, "start_ms": start_ms }),
-                );
-                crate::dock::request_properties_tab(editor, PropertiesTab::Animations);
-            }
-        }
+        UiAction::AddMotionPath => motion_presets::add(editor, json!({})),
         UiAction::Guide => crate::report::open_link(ctx, GUIDE_URL),
         UiAction::Shortcuts => editor.ui.show_shortcuts_dialog = true,
         UiAction::Welcome => {
@@ -1442,6 +1424,11 @@ fn run_ui(
             crate::report::open_link(ctx, &crate::project_links::releases_url());
         }
         UiAction::CopySystemInfo => requests.push(EditorRequest::CopySystemInfo),
+        UiAction::About => editor.ui.show_about = true,
+        UiAction::CourseAudio => {
+            editor.open_course_info(crate::course_settings::CourseSettingsTab::Media)
+        }
+        UiAction::PlayClip => editor.toggle_clip_play(),
         UiAction::ConnectAgent => editor.open_agent_settings(),
         UiAction::AiSettings => editor.open_ai_settings(),
         UiAction::Automation => {
@@ -1616,6 +1603,9 @@ fn ui_selected(editor: &Editor, action: UiAction) -> bool {
                 })
             }),
         UiAction::CourseMap => editor.ui.story_view,
+        UiAction::PlayClip => editor
+            .playing_clip()
+            .is_some_and(|clip| editor.selection.object.as_deref() == Some(clip)),
         UiAction::SlideView => !editor.ui.story_view && !editor.ui.master_view,
         UiAction::SlideMaster => editor.ui.master_view && !editor.ui.feedback_layouts_view,
         UiAction::FeedbackLayouts => editor.ui.feedback_layouts_view,
@@ -4173,6 +4163,7 @@ fn text_menu(editor: &mut Editor, ui: &mut Ui, op: spec::TextOp) {
                 ("Horizontal", TextDirection::Horizontal),
                 ("Rotate all text 90°", TextDirection::Vertical),
                 ("Rotate all text 270°", TextDirection::Vertical270),
+                ("Stacked", TextDirection::Stacked),
             ] {
                 item(
                     ui,
@@ -4707,6 +4698,7 @@ fn menu(
         Menu::Ui(UiMenu::EffectOptions(motion)) => {
             gallery::effect_options_menu(editor, ui, motion);
         }
+        Menu::Ui(UiMenu::MotionPresets) => motion_presets::menu(editor, ui),
         Menu::Ui(UiMenu::PathOptions) => path_options::menu(editor, ui),
         Menu::Ui(UiMenu::TableShading) => contextual::shading_menu(editor, ui),
         Menu::Ui(UiMenu::TableBorders) => contextual::borders_menu(editor, ui),

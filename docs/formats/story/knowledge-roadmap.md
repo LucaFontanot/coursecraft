@@ -14,10 +14,10 @@ media, motion, variables, sliders, dials, several question kinds and many trigge
 | Phase | Goal | Needs | Status |
 |---|---|---|---|
 | **K0 Container** | Open the ZIP/OPC package safely, list parts, follow relationships, read id lists | package rows | ✅ enough to start |
-| **K1 Inspector** | A developer tool that unpacks, pretty-prints (including escaped inner XML), strips `verG` churn and diffs two saves; makes differential samples cheap | K0 | not started |
-| **K2 Import: structure** | Scenes, slide order, slide size, titles, notes, text boxes with rich text, basic shapes with fills, buttons, pictures, layers, states, variables, triggers | K0, rows marked K2 | ✅ **built** (`coursecraft-story`): all 29 corpus samples import and validate; open: opacity, gradient outlines (first stop only) |
+| **K1 Inspector** | A developer tool that unpacks, pretty-prints (including escaped inner XML), strips `verG` churn and diffs two saves; makes differential samples cheap | K0 | ✅ `cargo xtask story-inspect` (`coursecraft_story::inspect`) |
+| **K2 Import: structure** | Scenes, slide order, slide size, titles, notes, text boxes with rich text, basic shapes with fills, buttons, pictures, layers, states, variables, triggers | K0, rows marked K2 | ✅ **built** (`coursecraft-story`): all 29 corpus samples import and validate; open: opacity; gradient outlines import with every stop, drawn linear |
 | **K3 Import: quizzes** | All question kinds, feedback layers, banks and draws, results slide, pass mark, LMS reporting | rows marked K3 | 🟡 multiple choice and multiple response, banks, draws, results slides, pass mark and tracking import; freeform pick and drag-and-drop questions import; word bank, matching, sequence, fill-in, numeric, short answer, how many, hotspot, freeform fill-in and hotspot, and the survey kinds import from public notes, to verify (`import/forms.rs`) |
-| **K4 Import: media and motion** | Audio, video, animations, motion paths, transitions, timeline cue points, player settings | rows marked K4 | 🟡 audio, video, entrance/exit animations, transitions and straight, curved, turning, freeform and circle motion paths import; arc paths, captions, cue points and player settings open |
+| **K4 Import: media and motion** | Audio, video, animations, motion paths, transitions, timeline cue points, player settings | rows marked K4 | 🟡 audio, video, entrance/exit animations, transitions and straight, curved, turning, freeform and circle motion paths import; slide and layer cue points and the player settings with a field import; arc paths open |
 | **K5 Round-trip write** | Re-save an imported `.story` with edits, keeping every part and field we do not understand | K2–K4 plus write-side rows | design only |
 | **K6 Write from scratch** | Save a CourseCraft course as a `.story` the application opens without repair | K5 plus "what does the application require" rows | 🟡 first load requirements in [writing.md](writing.md), from another tool's writer |
 
@@ -65,11 +65,11 @@ a complete map, and they come before new import features:
 | User variables (`type`, text/number/bool) | ✅ | K2 | — |
 | Random-number variables | 🟡 | K2 | — |
 | Scenes and slide order | ✅ | K2 | — |
-| Start scene/slide (`pG`, summary start path) | 🟡 | K2 | sample: change the starting scene |
+| Start scene/slide (`pG`, summary start path) | 🟡 | K2 | `pG` → `start_slide`; sample: change the starting scene |
 | Menu tree (renames, nesting, hidden entries) | 🟡 | K4 | sample: rename, indent and hide menu entries |
 | Slide size (prop 15) | ✅ | K2 | — |
 | Other numbered props | ❓ | K5 | one sample per project setting changed |
-| Publish/LMS state (prop 3) | 🟡 | K3 | samples: SCORM 1.2, SCORM 2004 editions, xAPI, cmi5, each reporting option |
+| Publish/LMS state (prop 3) | 🟡 | K3 | SCORM 1.2 and 2004 and the two statuses seen import; samples: SCORM 1.2, SCORM 2004 editions, xAPI, cmi5, each reporting option |
 | Question banks and draw slides | 🟡 | K3 | sample: draw 2 of 4, with one always-include and one exclude |
 | Quiz manager and results slide | 🟡 | K3 | sample: two results slides with different question sets |
 | `mediaLst`, `recLst`, `curCtx`, `linkedReviewItemLst` | ❓ | K5 | appear with project-level audio, recordings, review |
@@ -89,7 +89,7 @@ a complete map, and they come before new import features:
 | Rich text: units of spacing and margins, `%var%` references | 🟡 | K2 | compare against rendered output; sample with a variable reference |
 | Line spacing: `LineSpacing` counts twentieths of a line for `Multiple` (`Single` rows carry 20) and points for `Exactly`; the published player skips the space before a text's first paragraph; a drawn shape's Normal Text keeps single spacing but takes its paragraph spaces, and a break ending a shape paragraph draws an empty line where a text box's does not, unless the paragraph names a text style or a line rule (one sample, by pixel measure at the player's size). Not understood: in that sample an empty line inside a `Multiple` paragraph of a shape draws about three lines tall | 🟡 | K2 | sample: one paragraph at 1.0, 1.5 and 2.0 lines and at exactly 20 pt, and empty lines in shapes and text boxes at each, to confirm |
 | Shadows are cast in slide space: a rotated object's shadow keeps its direction | 🟡 | K2 | sample: the same shadowed shape at 0°, 90° and 180° |
-| Fills, lines, DrawingML colours | 🟡 | K2 | gradient fills import with every stop; the angle when unset (read as 90) and the radial `@type` need a sample; gradient outlines (first stop only) |
+| Fills, lines, DrawingML colours | 🟡 | K2 | gradient fills import with every stop; the angle when unset (read as 90) and the radial `@type` need a sample; gradient outlines import with every stop, drawn linear |
 | Preset shape geometry names | 🟡 | K2 | sample: one of each common shape, with adjustments |
 | Imported vector geometry: `points/point@x,y` plus base64 `types` bytes (0 start, 1 line, 3 Bézier, 0x80 close), like a GDI+ path | ✅ | K2 | — |
 | Freeform shape geometry: `pts › pt@x,y`, fractions of `loc`, straight segments | 🟡 | K2 | sample: a freeform with curves |
@@ -106,7 +106,7 @@ a complete map, and they come before new import features:
 | Groups | 🟡 | K2 | sample: nested group |
 | Pictures (alt text, crop, picture fill) | ✅ | K2 | — |
 | Timeline start/duration | ✅ | K2 | — |
-| Cue points, show until end, always show | 🟡 | K4 | sample: cue points and timeline options |
+| Cue points, show until end, always show | 🟡 | K4 | cue points import; sample: cue points and timeline options |
 | States (built-in, custom, drag-drop states) | ✅ | K2 | — |
 | Layers and layer properties | 🟡 | K2 | sample: one layer per property toggled |
 | Triggers: events list (16 events) | ✅ | K2 | keep collecting rare events |

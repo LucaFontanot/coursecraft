@@ -24,6 +24,9 @@ pub mod ai_assess;
 pub mod ai_panel;
 pub mod ai_settings;
 pub mod ai_write;
+pub mod all_triggers;
+#[cfg(test)]
+mod all_triggers_tests;
 pub mod alt_text;
 pub mod anim_panel;
 pub mod anim_preview;
@@ -38,6 +41,9 @@ pub(crate) mod command_search;
 pub mod comments_panel;
 pub mod connect_agent;
 mod content_region;
+pub mod contrast_fix;
+#[cfg(test)]
+mod contrast_fix_tests;
 pub mod convert_question;
 pub mod course_map;
 pub mod course_map_lines;
@@ -56,6 +62,7 @@ pub(crate) mod eyedropper;
 pub mod feedback_import;
 pub mod feedback_layouts;
 pub mod find;
+mod find_captions;
 pub mod fonts;
 #[cfg(test)]
 mod import_resize_tests;
@@ -93,10 +100,14 @@ pub use ui_state::{
 };
 #[allow(unused_imports)]
 pub(crate) use ui_state::{CanvasComposeCache, InlineEditTargetRef, NudgeBurst};
+mod about;
 pub mod bullets_dialog;
+pub mod clip_play;
 pub(crate) mod drag_preview;
 pub mod font_picker;
 pub mod format_painter;
+#[cfg(test)]
+mod hidden_controls_tests;
 pub mod history;
 pub(crate) mod hover_preview;
 pub mod icon_ui;
@@ -146,6 +157,7 @@ pub mod outline;
 pub mod preferences;
 pub mod preview;
 pub mod preview_lms;
+pub mod preview_settings;
 pub mod preview_why;
 pub mod project_links;
 pub mod properties;
@@ -153,6 +165,7 @@ pub mod publish;
 pub mod question;
 pub mod question_form;
 pub mod question_media;
+mod quiz_ui;
 pub mod record_narration;
 pub mod record_webcam;
 pub mod replace_crop;
@@ -165,7 +178,9 @@ pub use requests::{AiPurpose, EditorRequest, PendingImagePick, PlayerImage};
 pub mod resources_ui;
 pub mod rulers;
 mod saving_modal;
+mod screenshot;
 pub use saving_modal::{drop_editing_input, show_saving_modal};
+pub use screenshot::ScreenshotSupport;
 pub mod selection;
 pub mod shape_gallery;
 pub mod shortcuts;
@@ -292,6 +307,8 @@ mod f24_exit_animation_labels_tests;
 mod file_page_tests;
 #[cfg(test)]
 mod fill_style_tests;
+#[cfg(test)]
+mod find_captions_tests;
 #[cfg(test)]
 mod find_tests;
 #[cfg(test)]
@@ -451,6 +468,8 @@ mod m89_t2_tests;
 #[cfg(test)]
 mod m91_hotspot_tests;
 #[cfg(test)]
+mod object_layer_tests;
+#[cfg(test)]
 mod rel0190_f4_tests;
 #[cfg(test)]
 mod rel0190_f5_tests;
@@ -461,6 +480,8 @@ mod rel0190_f6_tests;
 mod bugfix_motion_transition_tests;
 #[cfg(test)]
 mod bugfix_multi_text_tests;
+#[cfg(test)]
+mod chart_ui_tests;
 #[cfg(test)]
 mod m101_a11y_tests;
 #[cfg(test)]
@@ -608,6 +629,8 @@ mod m98_triggers_panel_tests;
 #[cfg(test)]
 mod metafile_import_tests;
 #[cfg(test)]
+mod motion_path_editor_tests;
+#[cfg(test)]
 mod motion_timeline_tests;
 #[cfg(test)]
 mod neon_editor_fix_tests;
@@ -751,8 +774,8 @@ pub use elevenlabs::{
     request_voices as request_elevenlabs_voices,
 };
 pub use export_dialog::{
-    ExportJobView, ReviewFormat, ReviewOptionsView, show_export_dialog, show_export_review_dialog,
-    show_export_status,
+    ExportJobView, ReviewFormat, ReviewOptionsView, VideoCaptions, show_export_dialog,
+    show_export_review_dialog, show_export_status,
 };
 pub use input_insert::{
     insert_checkbox, insert_dial, insert_radio_group, insert_slider, insert_text_entry,
@@ -776,6 +799,7 @@ pub use outline::show_outline_dialog;
 pub use player_preview::PreviewPane;
 pub use player_window::{PlayerCategory, PlayerWindow, show_player_window};
 pub use preview::{Preview, PreviewDevice, ReplayScope, fit_device_frame, replay_start_slide};
+pub use preview_settings::{PreviewPanels, PreviewSettings};
 pub use properties::{
     PROPERTIES_PANEL_WIDTH, PropertiesState, PropertiesTab, show_properties_panel,
 };
@@ -803,7 +827,7 @@ pub use spell_check::{
     underline_rects,
 };
 pub use states::{SUGGESTED_STATE_NAMES, StateEditBuffer, StatesState};
-pub use status::{STATUS_BAR_HEIGHT, navigate_to_issue_path, show_status_bar};
+pub use status::{STATUS_BAR_HEIGHT, marked_title, navigate_to_issue_path, show_status_bar};
 pub use system_voice::{SystemVoice, SystemVoicesState, VoicePlatform};
 pub use theme_dialog::{ThemeDialogState, show_theme_dialog_window};
 pub use timeline::{
@@ -928,14 +952,21 @@ pub struct Editor {
     pub(crate) field_had_keyboard: bool,
     /// Timeline playback (authoring-only: no runtime, no document writes).
     pub timeline_playback: timeline_playback::TimelinePlayback,
+    /// Video Tools / Audio Tools › Play.
+    pub clip_play: clip_play::ClipPlay,
     /// Playback revision the timeline last saw. A change stops Play.
     pub timeline_last_revision: u64,
     /// Monotonic timeline clock in milliseconds, from frame deltas.
     pub timeline_mono_ms: u64,
-    /// The one speller, built the first time something needs it.
+    /// The speller of the course language, built the first time something
+    /// needs it.
     pub spell: Option<coursecraft_spell::Speller>,
-    /// Set once an attempt to build the speller has been made.
-    pub spell_tried: bool,
+    /// The course language `spell` and `spell_state` were worked out for.
+    pub(crate) spell_language: Option<String>,
+    /// Whether there is a dictionary for that language.
+    pub(crate) spell_state: spell_check::DictionaryState,
+    /// Set when the application answers dictionary requests.
+    pub(crate) dictionary_files: bool,
     /// Misspellings cached on the hash of the text they came from.
     pub spell_cache: spell_check::SpellCache,
     /// Bumped whenever the dictionary or ignored words change.
@@ -944,6 +975,10 @@ pub struct Editor {
     pub system_font_provider: Option<std::sync::Arc<dyn coursecraft_render::SystemFontProvider>>,
     /// Where copied media waits for a paste in another window (desktop only).
     pub clipboard_stash: Option<std::sync::Arc<dyn clipboard_media::ClipboardMediaStash>>,
+    /// What the host offers for Insert › Picture › Screenshot.
+    pub(crate) screenshot_support: ScreenshotSupport,
+    /// The host autosaves in the browser's storage (the web editor).
+    pub(crate) browser_autosave: bool,
     /// True when the host can transcribe offline (desktop app; false on wasm).
     pub transcription_available: bool,
     /// Offline transcription models and jobs, as the desktop host reports them.
@@ -1114,14 +1149,19 @@ impl Editor {
             reduced_motion: false,
             field_had_keyboard: false,
             timeline_playback: timeline_playback::TimelinePlayback::create_default(),
+            clip_play: clip_play::ClipPlay::default(),
             timeline_last_revision: initial_playback_revision,
             timeline_mono_ms: 0,
             spell: None,
-            spell_tried: false,
+            spell_language: None,
+            spell_state: spell_check::DictionaryState::default(),
+            dictionary_files: false,
             spell_cache: spell_check::SpellCache::default(),
             spell_version: 0,
             system_font_provider: None,
             clipboard_stash: None,
+            screenshot_support: ScreenshotSupport::default(),
+            browser_autosave: false,
             transcription_available: false,
             transcription: transcription::TranscriptionUiState::default(),
             transcript_cache: std::collections::HashMap::new(),
@@ -1552,6 +1592,7 @@ impl Editor {
         if self.timeline_playback.needs_repaint(playhead_ms) {
             ui.ctx().request_repaint();
         }
+        self.update_clip_play(ui.ctx());
     }
 
     /// Replace the current course with a new one, resetting the session, selection,
@@ -1613,6 +1654,7 @@ impl Editor {
         self.spell_version = self.spell_version.wrapping_add(1);
         self.preview = None;
 
+        self.stop_clip_play();
         self.timeline_playback.reset();
         self.timeline_last_revision = self.session.playback_revision;
         self.timeline_mono_ms = 0;
@@ -1624,6 +1666,10 @@ impl Editor {
         self.sync_perf_profile(None);
         self.pending_image_pick = None;
         self.pending_requests.clear();
+        // A dictionary request just dropped is made again.
+        if self.spell_state == spell_check::DictionaryState::Loading {
+            self.spell_language = None;
+        }
 
         self.check_revision();
     }
@@ -4650,6 +4696,21 @@ impl Editor {
         }
     }
 
+    /// Without installed fonts (the web editor) the preview draws with the same
+    /// fonts as the package, so it shows the built-in labels in English where
+    /// the package would.
+    fn match_published_labels(&self, preview: &mut Preview) {
+        if self.system_font_provider.is_none() {
+            preview.course.player.english_labels =
+                coursecraft_publish::labels_need_english(&self.session.course, &self.media);
+        }
+    }
+
+    /// How Preview opens: full screen, sound, side panels.
+    pub fn set_preview_settings(&mut self, settings: PreviewSettings) {
+        self.ui.preview_settings = settings;
+    }
+
     /// Open the in-editor course preview window starting at the selected slide.
     pub fn open_preview(&mut self) {
         let slide = if self.selection.slide.is_empty() {
@@ -4668,9 +4729,11 @@ impl Editor {
         self.exit_edit_state();
         let slide = slide.filter(|id| self.session.course.bank_slide(id).is_none());
         let mut preview = Preview::new(&self.session.course, slide);
+        self.match_published_labels(&mut preview);
         preview.frame.reduced_motion = self.reduced_motion;
         preview.set_initial_size(self.ui.preview_size);
         preview.set_device(self.ui.preview_device);
+        preview.apply_settings(self.ui.preview_settings);
         self.ui.hover_preview.clear();
         self.preview = Some(preview);
     }
@@ -4689,9 +4752,11 @@ impl Editor {
         } else {
             Preview::new(&self.session.course, None)
         };
+        self.match_published_labels(&mut preview);
         preview.frame.reduced_motion = self.reduced_motion;
         preview.set_initial_size(self.ui.preview_size);
         preview.set_device(self.ui.preview_device);
+        preview.apply_settings(self.ui.preview_settings);
         self.ui.hover_preview.clear();
         self.preview = Some(preview);
     }
@@ -4718,9 +4783,11 @@ impl Editor {
         } else {
             Preview::new_subset_from(&self.session.course, Some(&filtered), start_slide)
         };
+        self.match_published_labels(&mut preview);
         preview.frame.reduced_motion = self.reduced_motion;
         preview.set_initial_size(self.ui.preview_size);
         preview.set_device(self.ui.preview_device);
+        preview.apply_settings(self.ui.preview_settings);
         self.ui.hover_preview.clear();
         self.preview = Some(preview);
     }
@@ -6126,6 +6193,10 @@ impl Editor {
                     self.ui.preview_device = preview.device;
                     requests.push(EditorRequest::SetPreviewDevice(preview.device));
                 }
+                if std::mem::take(&mut preview.settings_changed) {
+                    self.ui.preview_settings = preview.settings;
+                    requests.push(EditorRequest::SetPreviewSettings(preview.settings));
+                }
                 if let Some(slide_id) = preview.pending_edit_slide.take() {
                     edit_slide = Some(slide_id);
                     open = false;
@@ -6457,6 +6528,12 @@ impl Editor {
         // Find and Replace window
         find::show_find_window(self, ui.ctx());
 
+        // Every trigger of the course
+        all_triggers::show_all_triggers_window(self, ui.ctx());
+
+        // Text colours that are hard to read
+        contrast_fix::show_contrast_fix_window(self, ui.ctx());
+
         // Check Spelling window
         spell_check::show_spelling_window(self, ui.ctx());
 
@@ -6509,6 +6586,9 @@ impl Editor {
 
         // Keyboard shortcuts dialog
         shortcuts::show_shortcuts_dialog(self, ui.ctx());
+
+        // Help › About CourseCraft
+        about::show_about_window(self, ui.ctx(), &mut requests);
 
         // Command Search overlay
         command_search::show_command_search(self, ui.ctx(), &mut requests);
@@ -6719,6 +6799,8 @@ pub struct TimelineMediaSource<'a> {
     pub playback: &'a timeline_playback::TimelinePlayback,
     /// The playhead the author sees.
     pub playhead_ms: u32,
+    /// The clip played on its own: its object, player and playhead.
+    pub clip: Option<(&'a str, &'a timeline_playback::TimelinePlayback, u32)>,
 }
 
 impl coursecraft_render::MediaSource for TimelineMediaSource<'_> {
@@ -6727,7 +6809,10 @@ impl coursecraft_render::MediaSource for TimelineMediaSource<'_> {
     }
 
     fn video_frame(&self, object: &str) -> Option<std::sync::Arc<VideoFrame>> {
-        self.playback.video_frame_for(object, self.playhead_ms)
+        match self.clip {
+            Some((clip, player, at_ms)) if clip == object => player.video_frame_for(object, at_ms),
+            _ => self.playback.video_frame_for(object, self.playhead_ms),
+        }
     }
 
     fn video_error(&self, object: &str) -> Option<&str> {
@@ -6779,6 +6864,13 @@ pub(crate) fn rewrite_slide_media_srcs(
         && let Some(next) = renames.get(src.as_str())
     {
         next.clone_into(src);
+    }
+    for layer in &mut slide.background_layers {
+        if let Some(coursecraft_course::FillStyle::Picture { src, .. }) = &mut layer.fill_style
+            && let Some(next) = renames.get(src.as_str())
+        {
+            next.clone_into(src);
+        }
     }
     if let Some(coursecraft_course::SlideCursor::Picture { src, .. }) = &mut slide.cursor
         && let Some(next) = renames.get(src.as_str())

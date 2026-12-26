@@ -4504,7 +4504,9 @@ fn show_triggers(editor: &mut crate::Editor, ui: &mut Ui, actions: &mut Vec<(&'s
             let btn_extra = 2.0 * coursecraft_render::SPACE_MD + ui.spacing().item_spacing.x;
             let mut needed_w = text_w(&header, cap_font).min(120.0)
                 + text_w(tl!("Variables"), btn_font.clone())
-                + btn_extra;
+                + btn_extra
+                + coursecraft_render::CONTROL_COMPACT
+                + ui.spacing().item_spacing.x;
             if can_paste {
                 needed_w += text_w(tl!("Paste"), btn_font.clone()) + btn_extra;
             }
@@ -4545,6 +4547,15 @@ fn show_triggers(editor: &mut crate::Editor, ui: &mut Ui, actions: &mut Vec<(&'s
                 };
                 if variables.clicked() {
                     open_variables = true;
+                }
+                if crate::widgets::icon_button(
+                    ui,
+                    coursecraft_render::Icon::ListChecks,
+                    tl!("All triggers in the course"),
+                )
+                .clicked()
+                {
+                    editor_ui.all_triggers.open = true;
                 }
                 ui.with_layout(crate::i18n::row_layout(), |ui| {
                     ui.add(

@@ -135,6 +135,8 @@ pub enum UnderlineStyle {
     Wavy,
 }
 
+/// Letters of stacked text ([`TextDirection::Stacked`]) that are drawn; the rest is left out.
+pub const MAX_STACKED_LETTERS: usize = 4000;
 /// Maximum number of columns in a text box.
 pub const MAX_TEXT_COLUMNS: u8 = 3;
 /// Maximum gap between text columns in slide px.
@@ -189,6 +191,8 @@ pub enum TextDirection {
     Vertical,
     /// Rotated 270 degrees clockwise (90 degrees counter-clockwise).
     Vertical270,
+    /// Upright letters one under the other, each paragraph in its own column, left to right.
+    Stacked,
 }
 
 fn is_default_text_direction(dir: &TextDirection) -> bool {

@@ -334,6 +334,7 @@ impl Session {
                     duration_ms: 5000,
                     background: None,
                     background_fill: None,
+                    background_layers: Vec::new(),
                     objects: Vec::new(),
                     layers: Vec::new(),
                     groups: Vec::new(),
@@ -362,6 +363,8 @@ impl Session {
             fonts: Vec::new(),
             background_audio: None,
             glossary: Vec::new(),
+            quizzes: Vec::new(),
+            question_defaults: coursecraft_course::QuestionDefaults::default(),
             editor: Default::default(),
             resources: Vec::new(),
             text_styles: Vec::new(),
@@ -1187,7 +1190,11 @@ mod bughunt_m25_engine;
 #[cfg(test)]
 mod bughunt_undo_tests;
 #[cfg(test)]
+mod chart_command_tests;
+#[cfg(test)]
 mod connector_tests;
+#[cfg(test)]
+mod contrast_fix_tests;
 #[cfg(test)]
 mod course_report_tests;
 #[cfg(test)]
@@ -1249,6 +1256,8 @@ mod m51_autopilot_tests;
 #[cfg(test)]
 mod m51_pretend_lms_tests;
 #[cfg(test)]
+mod m60_effects_tests;
+#[cfg(test)]
 mod m66_button_text_tests;
 #[cfg(test)]
 mod m76_master_commands_tests;
@@ -1301,15 +1310,29 @@ mod m98_layers_paste_tests;
 #[cfg(test)]
 mod m98_triggers_batch_tests;
 #[cfg(test)]
+mod motion_path_tests;
+#[cfg(test)]
+mod object_layer_tests;
+#[cfg(test)]
 mod outline_tests;
+#[cfg(test)]
+mod quiz_options_tests;
+#[cfg(test)]
+mod slide_guides_tests;
 #[cfg(test)]
 mod slide_uid_tests;
 #[cfg(test)]
 mod spotlight_tests;
 #[cfg(test)]
+mod stacked_text_tests;
+#[cfg(test)]
 mod styles_tests;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod translation_format_tests;
+#[cfg(test)]
+mod trigger_many_tests;
 #[cfg(test)]
 mod u21_publish_settings_tests;
 #[cfg(test)]

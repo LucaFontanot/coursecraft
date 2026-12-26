@@ -92,7 +92,7 @@ fn test_mcp_tools_list_contains_every_tool_with_schema() {
     let tools = responses[0]["result"]["tools"]
         .as_array()
         .expect("tools array");
-    assert_eq!(tools.len(), 20);
+    assert_eq!(tools.len(), 22);
 
     let expected_names = [
         "command_list",
@@ -114,6 +114,8 @@ fn test_mcp_tools_list_contains_every_tool_with_schema() {
         "comments_export",
         "import_feedback",
         "render_preview",
+        "package_check",
+        "contact_sheet",
     ];
 
     for name in expected_names {
@@ -570,6 +572,7 @@ fn tr_14_mcp_command_list_and_run_course_set_tracking() {
         coursecraft_course::TrackingSettings {
             slides_viewed: Some(coursecraft_course::SlidesViewedTracking::AtLeast { count: 2 }),
             quiz: Some(coursecraft_course::QuizTracking { slide: None }),
+            ..Default::default()
         }
     );
 }
@@ -1311,4 +1314,85 @@ fn m110_s10_the_mcp_tools_apply_save_and_list_theme_packs() {
     let pack = coursecraft_control::read_pack(look.to_str().expect("utf8")).expect("opens");
     assert_eq!(pack.description.name, "Tidy benches");
     assert!(!pack.media.is_empty());
+}
+
+/// One `tools/call` on the hello course, and its result.
+fn call_on_hello(name: &str, arguments: Json) -> Json {
+    let course = Course::from_json(include_str!("../../../examples/hello-course/course.json"))
+        .expect("hello-course");
+    let mut host = HeadlessHost::new(Session::new(course), None);
+    let messages = vec![json!({
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": { "name": name, "arguments": arguments }
+    })];
+    run_mcp_exchange(&messages, &mut host)[0]["result"].clone()
+}
+
+/// Width and height from a PNG in an MCP image block.
+fn png_size(block: &Json) -> (u32, u32) {
+    use base64::Engine as _;
+    assert_eq!(block["type"], "image");
+    let bytes = base64::engine::general_purpose::STANDARD
+        .decode(block["data"].as_str().expect("data"))
+        .expect("base64");
+    let be = |at: usize| u32::from_be_bytes(bytes[at..at + 4].try_into().expect("ihdr"));
+    (be(16), be(20))
+}
+
+#[test]
+fn package_check_reports_findings_for_a_path() {
+    let path = std::env::temp_dir().join(format!("cc-mcp-check-{}.zip", std::process::id()));
+    std::fs::write(&path, b"not a zip").expect("write");
+    let res = call_on_hello("package_check", json!({ "path": path.to_string_lossy() }));
+    std::fs::remove_file(&path).expect("remove");
+    let text = res["content"][0]["text"].as_str().expect("text");
+    let report: Json = serde_json::from_str(text).expect("json");
+    assert_eq!(report["ready"], false);
+    assert_eq!(report["findings"][0]["rule"], "PKG-NOT-ZIP");
+
+    let res = call_on_hello("package_check", json!({}));
+    assert_eq!(res["isError"], true);
+}
+
+#[test]
+fn contact_sheet_returns_one_picture_and_the_slide_list() {
+    let res = call_on_hello("contact_sheet", json!({}));
+    let content = res["content"].as_array().expect("content");
+    let (width, height) = png_size(&content[0]);
+    assert!(width > 240 && height > 100);
+    let text = content[1]["text"].as_str().expect("text");
+    assert!(text.contains("s-intro"), "{text}");
+}
+
+#[test]
+fn render_preview_draws_the_player_on_a_phone() {
+    let res = call_on_hello(
+        "render_preview",
+        json!({ "slide": "s-intro", "device": "phone" }),
+    );
+    assert_eq!(png_size(&res["content"][0]), (390, 844), "{res}");
+
+    let res = call_on_hello(
+        "render_preview",
+        json!({ "slide": "s-intro", "device": "phone", "width": 780 }),
+    );
+    assert_eq!(png_size(&res["content"][0]), (780, 1688));
+
+    for arguments in [
+        json!({ "device": "phone", "mode": "authoring" }),
+        json!({ "device": "phone", "at_ms": 100 }),
+        json!({ "device": "phone", "width": 4000 }),
+        json!({ "device": "watch" }),
+    ] {
+        let res = call_on_hello("render_preview", arguments.clone());
+        assert_eq!(res["isError"], true, "{arguments}");
+    }
+
+    let res = call_on_hello(
+        "render_preview",
+        json!({ "slide": "s-intro", "device": "desktop" }),
+    );
+    assert_eq!(png_size(&res["content"][0]).0, 960);
 }

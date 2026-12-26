@@ -3,13 +3,36 @@
 use coursecraft_course::{Align, ShapeKind, VAlign};
 use egui::{Color32, CornerRadius, Painter, Rect, pos2, vec2};
 
-use crate::compose::{ResolvedOutline, ResolvedTextRun};
+use crate::compose::{ResolvedOutline, ResolvedShadow, ResolvedTextRun};
 
 use super::shapes::{paint_outline, paint_shape};
 use super::{apply_dim, transform_painted_shapes};
 
 pub(super) fn active_max_effect_layers(ctx: &egui::Context) -> usize {
     crate::design::paint_quality(ctx).max_effect_layers.max(1)
+}
+
+/// The drop shadows to paint behind an object, in painting order (the first listed is on top,
+/// so it comes last). Lite performance mode keeps only the first.
+pub(super) fn outer_shadows<'a>(
+    ctx: &egui::Context,
+    shadow: Option<&'a ResolvedShadow>,
+) -> Vec<&'a ResolvedShadow> {
+    let Some(shadow) = shadow else {
+        return Vec::new();
+    };
+    let limit = if crate::design::paint_quality(ctx).layered_effects {
+        coursecraft_course::MAX_SHADOWS_PER_OBJECT
+    } else {
+        1
+    };
+    let mut outer: Vec<&ResolvedShadow> = shadow
+        .layers()
+        .filter(|layer| !layer.inner)
+        .take(limit)
+        .collect();
+    outer.reverse();
+    outer
 }
 
 /// The offset/expansion/alpha copies used to fake a blur.
@@ -390,6 +413,8 @@ pub(super) fn paint_shape_outline_effect(
             dash_pattern: outline.dash_pattern.clone(),
             join: outline.join,
             miter_limit: outline.miter_limit,
+            cap: outline.cap,
+            gradient: None,
         };
         paint_outline(painter, layer_rect, kind, adjust, &layer_outline, scale);
     }
@@ -449,7 +474,7 @@ pub(super) fn paint_text_effect(
             ..run.clone()
         })
         .collect();
-    let laid = crate::text_layout::layout_text_with_columns(
+    let laid = crate::stacked_text::layout_directed(
         painter.ctx(),
         layout_rect,
         scale,
@@ -459,8 +484,8 @@ pub(super) fn paint_text_effect(
         *valign,
         autofit,
         wrap,
-        columns,
-        column_gap,
+        (columns, column_gap),
+        direction,
     );
     let dir_marker = (rot_deg != 0.0).then(|| painter.add(egui::Shape::Noop));
     let max_layers = active_max_effect_layers(painter.ctx());

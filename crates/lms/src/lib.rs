@@ -21,6 +21,7 @@ pub mod interaction;
 pub mod lrs;
 pub mod lti;
 pub mod marker;
+pub mod resend;
 #[cfg(any(feature = "strict-adapters", test))]
 pub mod strict_adapters;
 pub mod time;
@@ -32,9 +33,11 @@ mod lti_tests;
 #[cfg(test)]
 mod marker_tests;
 #[cfg(test)]
+mod progress_tests;
+#[cfg(test)]
 mod tests;
 
-pub use api::CmiApi;
+pub use api::{CallAnswer, CmiApi};
 pub use bridge::{LOCATION_LIMIT_2004, LmsBridge, SUSPEND_LIMIT, SUSPEND_LIMIT_2004, StartPlan};
 pub use coursecraft_scorm::Standard;
 pub use coursecraft_xapi::{Flavor, LaunchError, LaunchParams};
@@ -50,4 +53,5 @@ pub use marker::{
     ReportingStandard, STANDARD_META_NAME, reporting_from_id, reporting_from_marker,
     reporting_from_meta, resolve_reporting,
 };
+pub use resend::{Resend, ResendNews};
 pub use time::{WallClock, format_scaled_score, format_session_time, format_session_time_iso};

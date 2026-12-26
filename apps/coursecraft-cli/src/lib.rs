@@ -16,6 +16,7 @@ use std::process::ExitCode;
 use clap::{Parser, Subcommand, ValueEnum};
 use coursecraft_course::{AuditReport, AuditSeverity, Course, Issue, ObjectKind, Severity};
 use coursecraft_engine::{Session, registry};
+use coursecraft_format::translation::{TranslationFormat, export_translation, parse_translation};
 use coursecraft_logic::{Effect, Input, Player};
 use coursecraft_publish::{
     CachedTranscoder, MediaTranscoder, PackageFile, PackageInput, PackageStandard, PublishPhase,
@@ -62,6 +63,8 @@ enum StandardArg {
     Web,
     /// A self-contained review copy (`review.html`), not an LMS package.
     Review,
+    /// A Common Cartridge (`.imscc`): pages and quizzes the LMS holds itself.
+    Cartridge,
 }
 
 impl StandardArg {
@@ -76,6 +79,7 @@ impl StandardArg {
             StandardArg::Lti => Some(PackageStandard::Lti),
             StandardArg::Web => Some(PackageStandard::Web),
             StandardArg::Review => None,
+            StandardArg::Cartridge => Some(PackageStandard::Cartridge),
         }
     }
 
@@ -89,6 +93,7 @@ impl StandardArg {
             StandardArg::Lti => "lti",
             StandardArg::Web => "web",
             StandardArg::Review => "review",
+            StandardArg::Cartridge => "cartridge",
         }
     }
 
@@ -125,6 +130,14 @@ enum Cmd {
     Validate {
         course: PathBuf,
         /// Print the problems as one JSON object.
+        #[arg(long)]
+        json: bool,
+    },
+    /// Check that a published zip is ready for an LMS: the standard is found by
+    /// itself, then the manifest, launch page, files and paths; exits 1 when not.
+    CheckPackage {
+        zip: PathBuf,
+        /// Print the report as one JSON object.
         #[arg(long)]
         json: bool,
     },
@@ -424,6 +437,12 @@ enum Cmd {
         /// Frames per second (default 30).
         #[arg(long, default_value_t = 30)]
         fps: u32,
+        /// Captions: none, an .srt file beside the video, or in the picture.
+        #[arg(long, value_enum, default_value_t = CaptionArg::None)]
+        captions: CaptionArg,
+        /// With `--captions file`: replace an .srt file that is already there.
+        #[arg(long)]
+        replace_captions: bool,
     },
     /// Export a PDF for review: one page per slide, with notes and text.
     #[command(name = "export-pdf")]
@@ -445,6 +464,8 @@ enum Cmd {
         /// Picture width in pixels (default 1600, clamp 320..=2400).
         #[arg(long, default_value_t = 1600)]
         width: u32,
+        #[command(flatten)]
+        extras: ReviewExtras,
     },
     /// Export a Word document for review: one page per slide, with notes and text.
     #[command(name = "export-docx")]
@@ -466,8 +487,10 @@ enum Cmd {
         /// Picture width in pixels (default 1600, clamp 320..=2400).
         #[arg(long, default_value_t = 1600)]
         width: u32,
+        #[command(flatten)]
+        extras: ReviewExtras,
     },
-    /// Export every learner-visible string to XLIFF 1.2.
+    /// Export every learner-visible string for translation.
     #[command(name = "export-xliff")]
     ExportXliff {
         /// Path to course.json or .ccraft archive.
@@ -475,16 +498,19 @@ enum Cmd {
         /// BCP 47 language tag to translate into.
         #[arg(long)]
         target_language: String,
-        /// Output .xlf path.
+        /// File format: XLIFF 1.2, XLIFF 2.0 or CSV.
+        #[arg(long, default_value = "xliff", value_parser = ["xliff", "xliff2", "csv"])]
+        format: String,
+        /// Output file path.
         #[arg(short, long)]
         out: PathBuf,
     },
-    /// Apply an XLIFF 1.2 translation, writing a translated copy.
+    /// Apply an XLIFF 1.2, XLIFF 2.0 or CSV translation, writing a translated copy.
     #[command(name = "import-xliff")]
     ImportXliff {
         /// Path to course.json or .ccraft archive.
         course: PathBuf,
-        /// Input .xlf path.
+        /// Input translation file.
         xliff: PathBuf,
         /// Output course.json, .ccraft or directory (never the input).
         #[arg(short, long)]
@@ -1955,10 +1981,12 @@ fn build_manifest_xml(course: &Path) -> Res<String> {
     files.sort();
     files.dedup();
 
-    let mastery_score = if c.tracking.slides_viewed.is_some() && c.tracking.quiz.is_none() {
+    let mastery_score = if c.tracking.completes_without_score()
+        && (c.tracking.quiz.is_none() || c.tracking.holds_quiz_result())
+    {
         None
     } else {
-        c.quiz.map(|q| q.passing_percent)
+        c.reporting_quiz().map(|q| q.passing_percent)
     };
 
     let spec = coursecraft_scorm::ManifestSpec {
@@ -2050,17 +2078,20 @@ fn run_publish(
                 &publish_media,
                 Some(&CliFontProvider(font_index)),
             );
-            let has_embeds = !auto.embedded_files.is_empty() || !auto.fallback_files.is_empty();
-            let published = if has_embeds { auto.course } else { c };
             let mut files = auto.embedded_files;
             files.extend(auto.fallback_files);
-            (published, files, auto.embedded_families, auto.warnings)
+            (auto.course, files, auto.embedded_families, auto.warnings)
         } else {
             (c, Vec::new(), Vec::new(), Vec::new())
         };
     let published_course_text = published_course
         .to_json_compact()
         .map_err(|e| e.to_string())?;
+    if standard == StandardArg::Cartridge {
+        for note in coursecraft_publish::cartridge_notes(&published_course) {
+            eprintln!("warning: {note}");
+        }
+    }
 
     // `src` is relative to the project's `media/` folder (docs/spec/course-model.md);
     // `build_package_standard_with_folders` checks it is a safe relative path before asking for it.
@@ -2255,6 +2286,18 @@ impl coursecraft_export::ExportMedia for CliExportMedia {
     }
 }
 
+/// The `--captions` choice of `export-mp4`.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, clap::ValueEnum)]
+pub enum CaptionArg {
+    /// No captions.
+    #[default]
+    None,
+    /// A .srt file beside the video.
+    File,
+    /// Drawn into the picture.
+    Burned,
+}
+
 /// Run `export-mp4` and return its exit code and, on success, the report JSON.
 #[cfg(not(target_arch = "wasm32"))]
 fn run_export_mp4(
@@ -2262,8 +2305,20 @@ fn run_export_mp4(
     out: PathBuf,
     width: u32,
     fps: u32,
+    captions: CaptionArg,
+    replace_captions: bool,
 ) -> Res<(ExitCode, Option<String>)> {
     refuse_input_as_output(&course, &out)?;
+    if captions == CaptionArg::File {
+        refuse_input_as_output(&course, &out.with_extension("srt"))?;
+        // Before rendering: a video can take a long time.
+        if !replace_captions && let Some(path) = coursecraft_export::existing_caption_file(&out) {
+            return Err(format!(
+                "{}: the caption file already exists; move it, or pass --replace-captions",
+                path.display()
+            ));
+        }
+    }
     let loaded = load_project_any(&course)?;
     if let Some(parent) = out.parent()
         && !parent.as_os_str().is_empty()
@@ -2281,6 +2336,12 @@ fn run_export_mp4(
     let options = coursecraft_export::Mp4Options {
         width,
         fps,
+        captions: match captions {
+            CaptionArg::None => coursecraft_export::CaptionMode::None,
+            CaptionArg::File => coursecraft_export::CaptionMode::File,
+            CaptionArg::Burned => coursecraft_export::CaptionMode::Burned,
+        },
+        replace_captions,
         ..Default::default()
     };
     let mut shown = None;
@@ -2302,6 +2363,7 @@ fn run_export_mp4(
                 "skipped_questions": report.skipped_questions,
                 "branch_slides": report.branch_slides,
                 "warnings": report.warnings,
+                "caption_file": report.caption_file.as_deref().map(|p| p.display().to_string()),
             });
             let json = serde_json::to_string(&json).map_err(|e| e.to_string())?;
             Ok((ExitCode::SUCCESS, Some(json)))
@@ -2320,19 +2382,55 @@ fn run_export_mp4(
     _out: PathBuf,
     _width: u32,
     _fps: u32,
+    _captions: CaptionArg,
+    _replace_captions: bool,
 ) -> Res<(ExitCode, Option<String>)> {
     eprintln!("MP4 export needs the desktop app or CLI; the browser has no encoder.");
     Ok((ExitCode::FAILURE, None))
+}
+
+/// The optional blocks of the review documents, off unless asked for.
+#[derive(Debug, Clone, Copy, Default, clap::Args)]
+pub struct ReviewExtras {
+    /// List each slide's triggers as sentences.
+    #[arg(long)]
+    triggers: bool,
+    /// List question answers, which are right, and the feedback.
+    #[arg(long)]
+    answers: bool,
+    /// List alternative texts.
+    #[arg(long)]
+    alt_text: bool,
+    /// List what audio and video say, from captions or transcript.
+    #[arg(long)]
+    narration: bool,
+}
+
+fn review_options(
+    layers: bool,
+    no_notes: bool,
+    no_text: bool,
+    width: u32,
+    extras: ReviewExtras,
+) -> coursecraft_export::ReviewOptions {
+    coursecraft_export::ReviewOptions {
+        include_notes: !no_notes,
+        include_text: !no_text,
+        include_layers: layers,
+        include_banks: true,
+        image_width: width,
+        include_triggers: extras.triggers,
+        include_answers: extras.answers,
+        include_alt_text: extras.alt_text,
+        include_narration: extras.narration,
+    }
 }
 
 /// Run `export-pdf` and return its exit code.
 fn run_export_pdf(
     course: PathBuf,
     out: PathBuf,
-    layers: bool,
-    no_notes: bool,
-    no_text: bool,
-    width: u32,
+    options: coursecraft_export::ReviewOptions,
 ) -> Res<ExitCode> {
     refuse_input_as_output(&course, &out)?;
     let loaded = load_project_any(&course)?;
@@ -2349,14 +2447,6 @@ fn run_export_pdf(
             .map(|(name, bytes)| (name, std::sync::Arc::from(bytes)))
             .collect(),
     );
-    let options = coursecraft_export::ReviewOptions {
-        include_notes: !no_notes,
-        include_text: !no_text,
-        include_layers: layers,
-        include_banks: true,
-        image_width: width,
-    };
-
     match coursecraft_export::export_pdf(&loaded.course, &media, &options) {
         Ok(bytes) => {
             std::fs::write(&out, &bytes).map_err(|e| format!("{}: {e}", out.display()))?;
@@ -2374,10 +2464,7 @@ fn run_export_pdf(
 fn run_export_docx(
     course: PathBuf,
     out: PathBuf,
-    layers: bool,
-    no_notes: bool,
-    no_text: bool,
-    width: u32,
+    options: coursecraft_export::ReviewOptions,
 ) -> Res<ExitCode> {
     refuse_input_as_output(&course, &out)?;
     let loaded = load_project_any(&course)?;
@@ -2394,14 +2481,6 @@ fn run_export_docx(
             .map(|(name, bytes)| (name, std::sync::Arc::from(bytes)))
             .collect(),
     );
-    let options = coursecraft_export::ReviewOptions {
-        include_notes: !no_notes,
-        include_text: !no_text,
-        include_layers: layers,
-        include_banks: true,
-        image_width: width,
-    };
-
     match coursecraft_export::export_docx(&loaded.course, &media, &options) {
         Ok(bytes) => {
             std::fs::write(&out, &bytes).map_err(|e| format!("{}: {e}", out.display()))?;
@@ -2968,11 +3047,17 @@ fn write_course_output<B: AsRef<[u8]> + Sync>(
     Ok(())
 }
 
-fn run_export_xliff(course: PathBuf, target_language: String, out: PathBuf) -> Res<ExitCode> {
+fn run_export_xliff(
+    course: PathBuf,
+    target_language: String,
+    format: &str,
+    out: PathBuf,
+) -> Res<ExitCode> {
+    let format = TranslationFormat::from_id(format).unwrap_or_default();
     refuse_input_as_output(&course, &out)?;
     let loaded = load_project_any(&course)?;
-    let text = coursecraft_format::xliff::export_xliff(&loaded.course, &target_language)
-        .map_err(|e| format!("export xliff error: {e}"))?;
+    let text = export_translation(&loaded.course, &target_language, format)
+        .map_err(|e| format!("export translation error: {e}"))?;
     if let Some(parent) = out.parent()
         && !parent.as_os_str().is_empty()
     {
@@ -3002,8 +3087,7 @@ fn run_import_xliff(course: PathBuf, xliff: PathBuf, out: PathBuf) -> Res<ExitCo
     refuse_input_as_output(&course, &out)?;
     let loaded = load_project_any(&course)?;
     let bytes = std::fs::read(&xliff).map_err(|e| format!("{}: {e}", xliff.display()))?;
-    let doc = coursecraft_format::xliff::parse_xliff(&bytes)
-        .map_err(|e| format!("{}: {e}", xliff.display()))?;
+    let doc = parse_translation(&bytes).map_err(|e| format!("{}: {e}", xliff.display()))?;
     let (translated, report) = coursecraft_format::xliff::apply_xliff(&loaded.course, &doc);
     if let Some(issue) = translated
         .validate()
@@ -3956,7 +4040,9 @@ fn test_standard(
         Some(StandardArg::Scorm2004) => LmsTestStandard::Scorm2004,
         Some(StandardArg::Cmi5) => LmsTestStandard::Cmi5,
         Some(StandardArg::Xapi) => LmsTestStandard::Xapi,
-        Some(StandardArg::Lti | StandardArg::Web | StandardArg::Review) => LmsTestStandard::Scorm12,
+        Some(
+            StandardArg::Lti | StandardArg::Web | StandardArg::Review | StandardArg::Cartridge,
+        ) => LmsTestStandard::Scorm12,
         None => course
             .editor
             .last_publish
@@ -4167,6 +4253,21 @@ fn exit_for(issues: &[Issue]) -> ExitCode {
     } else {
         ExitCode::SUCCESS
     }
+}
+
+fn run_check_package(zip: &Path, json: bool, out: &mut impl std::io::Write) -> Res<ExitCode> {
+    let report = coursecraft_control::check_package_file(zip);
+    if json {
+        let text = serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?;
+        let _ = writeln!(out, "{text}");
+    } else {
+        let _ = write!(out, "{}", report.to_text());
+    }
+    Ok(if report.ready {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::FAILURE
+    })
 }
 
 fn run_validate(course: &Path, out: &mut impl std::io::Write) -> Res<ExitCode> {
@@ -4871,6 +4972,9 @@ fn run(cli: Cli) -> Res<ExitCode> {
             }
             Ok(ExitCode::SUCCESS)
         }
+        Cmd::CheckPackage { zip, json } => {
+            run_check_package(&zip, json, &mut std::io::stdout().lock())
+        }
         Cmd::Validate { course, json } => {
             let mut out = std::io::stdout().lock();
             if json {
@@ -5099,8 +5203,11 @@ fn run(cli: Cli) -> Res<ExitCode> {
             out,
             width,
             fps,
+            captions,
+            replace_captions,
         } => {
-            let (code, report) = run_export_mp4(course, out, width, fps)?;
+            let (code, report) =
+                run_export_mp4(course, out, width, fps, captions, replace_captions)?;
             if let Some(report) = report {
                 println!("{report}");
             }
@@ -5113,7 +5220,12 @@ fn run(cli: Cli) -> Res<ExitCode> {
             no_notes,
             no_text,
             width,
-        } => run_export_pdf(course, out, layers, no_notes, no_text, width),
+            extras,
+        } => run_export_pdf(
+            course,
+            out,
+            review_options(layers, no_notes, no_text, width, extras),
+        ),
         Cmd::ExportDocx {
             course,
             out,
@@ -5121,12 +5233,18 @@ fn run(cli: Cli) -> Res<ExitCode> {
             no_notes,
             no_text,
             width,
-        } => run_export_docx(course, out, layers, no_notes, no_text, width),
+            extras,
+        } => run_export_docx(
+            course,
+            out,
+            review_options(layers, no_notes, no_text, width, extras),
+        ),
         Cmd::ExportXliff {
             course,
             target_language,
+            format,
             out,
-        } => run_export_xliff(course, target_language, out),
+        } => run_export_xliff(course, target_language, &format, out),
         Cmd::ImportXliff { course, xliff, out } => run_import_xliff(course, xliff, out),
         Cmd::Render {
             course,

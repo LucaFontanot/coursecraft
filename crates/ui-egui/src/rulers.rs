@@ -31,6 +31,37 @@ pub struct GuideDrag {
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct RulerState {
     pub drag: Option<GuideDrag>,
+    /// A guide pulled off a ruler goes on this slide only, not on every slide.
+    pub this_slide_only: bool,
+}
+
+/// The settings with the guides of the slide on screen: those of every slide, then its own.
+#[must_use]
+pub fn settings_here(editor: &Editor) -> EditorSettings {
+    editor
+        .session
+        .course
+        .editor
+        .on_slide(&editor.selection.slide)
+}
+
+/// The parameters that name guide `index` of [`settings_here`] in a `view.guides.*` command.
+pub(crate) fn guide_params(editor: &Editor, index: usize) -> serde_json::Value {
+    match index.checked_sub(editor.session.course.editor.guides.len()) {
+        Some(index) => {
+            serde_json::json!({ "index": index, "slide": editor.selection.slide.clone() })
+        }
+        None => serde_json::json!({ "index": index }),
+    }
+}
+
+/// Add a guide, on this slide only when the author chose that.
+pub(crate) fn add_guide_params(editor: &Editor, vertical: bool, at: f32) -> serde_json::Value {
+    let mut params = serde_json::json!({ "vertical": vertical, "at": at });
+    if editor.ui.rulers.this_slide_only {
+        params["slide"] = serde_json::json!(editor.selection.slide.clone());
+    }
+    params
 }
 
 /// The horizontal ruler along the top of the canvas.
@@ -173,10 +204,8 @@ pub fn draw_grid(editor: &Editor, painter: &Painter, t: &SlideTransform) {
 
 /// Handle the pointer for rulers and guides, then paint them.
 pub fn show(editor: &mut Editor, ui: &Ui, painter: &Painter, t: &SlideTransform, canvas: Rect) {
-    if !editor.session.course.editor.show_rulers
-        && editor.session.course.editor.guides.is_empty()
-        && editor.ui.rulers.drag.is_none()
-    {
+    let settings = settings_here(editor);
+    if !settings.show_rulers && settings.guides.is_empty() && editor.ui.rulers.drag.is_none() {
         return;
     }
     let pos = ui.input(|i| i.pointer.interact_pos());
@@ -189,9 +218,8 @@ pub fn show(editor: &mut Editor, ui: &Ui, painter: &Painter, t: &SlideTransform,
         && pressed
         && let Some(pos) = pos
     {
-        let settings = &editor.session.course.editor;
         let existing = if settings.show_guides {
-            guide_at(settings, canvas, t, pos)
+            guide_at(&settings, canvas, t, pos)
         } else {
             None
         };
@@ -240,18 +268,16 @@ pub fn show(editor: &mut Editor, ui: &Ui, painter: &Painter, t: &SlideTransform,
             editor.ui.rulers.drag = None;
             if on_ruler && drag.left_ruler {
                 if let Some(index) = drag.existing {
-                    editor.run("view.guides.remove", serde_json::json!({ "index": index }));
+                    let params = guide_params(editor, index);
+                    editor.run("view.guides.remove", params);
                 }
             } else if let Some(index) = drag.existing {
-                editor.run(
-                    "view.guides.move",
-                    serde_json::json!({ "index": index, "at": drag.at.round() }),
-                );
+                let mut params = guide_params(editor, index);
+                params["at"] = serde_json::json!(drag.at.round());
+                editor.run("view.guides.move", params);
             } else if new_guide_wanted(editor, &drag) {
-                editor.run(
-                    "view.guides.add",
-                    serde_json::json!({ "vertical": drag.vertical, "at": drag.at.round() }),
-                );
+                let params = add_guide_params(editor, drag.vertical, drag.at.round());
+                editor.run("view.guides.add", params);
             }
         }
     }
@@ -286,9 +312,10 @@ fn guide_cursor_axis(
         return Some(drag.vertical);
     }
     let pos = pos.filter(|pos| crate::widgets::pointer_reaches(ui, *pos))?;
-    let settings = &editor.session.course.editor;
+    let settings = settings_here(editor);
     if settings.show_guides
-        && let Some(guide) = guide_at(settings, canvas, t, pos).and_then(|i| settings.guides.get(i))
+        && let Some(guide) =
+            guide_at(&settings, canvas, t, pos).and_then(|i| settings.guides.get(i))
     {
         return Some(guide.vertical);
     }
@@ -313,7 +340,7 @@ fn new_guide_wanted(editor: &Editor, drag: &GuideDrag) -> bool {
 
 fn paint(editor: &Editor, painter: &Painter, t: &SlideTransform, canvas: Rect) {
     let p = palette(painter.ctx());
-    let settings = &editor.session.course.editor;
+    let settings = settings_here(editor);
     let drag = editor.ui.rulers.drag;
     let clip = painter.with_clip_rect(painter.clip_rect().intersect(canvas));
     let draw_guide = |guide: Guide| {

@@ -57,6 +57,7 @@ fn object(id: &str, kind: ObjectKind, (x, y, w, h): (f32, f32, f32, f32)) -> Obj
         flip_v: false,
         opacity: 1.0,
         shadow: None,
+        backdrop: None,
         glow: None,
         drag: None,
         locked: false,
@@ -248,6 +249,8 @@ fn question(kind: QuestionKind, prompt: &str, choices: Vec<Choice>) -> Question 
         return_if_wrong: false,
         one_per_target: true,
         drop_states_on_submit: false,
+        penalty: 0,
+        draw_group: String::new(),
         object_feedback: Vec::new(),
         correct_when: None,
         frame: None,
@@ -993,7 +996,10 @@ fn crowded_course() -> Course {
     let objects = slide(&mut course);
     objects.title = String::new();
     objects.objects.push(image("img", ""));
-    objects.objects.push(button("empty-button", "", "#2563EB"));
+    let mut empty_button = button("empty-button", "", "#2563EB");
+    // Clear of the texts: text over a button has no measured background.
+    empty_button.frame.y = 400.0;
+    objects.objects.push(empty_button);
     objects
         .objects
         .push(text("small", "Tiny faint", 10.0, "#DDDDDD"));
@@ -2797,4 +2803,129 @@ fn m92_t3_table_contrast_follows_total_first_last_and_banded_columns() {
     assert_ne!(band_col_on.background, Some(WHITE));
     assert_ne!(band_col_on.background, band_col_off.background);
     assert!(band_col_on.ratio < band_col_off.ratio);
+}
+
+#[test]
+fn text_over_a_control_and_on_a_faded_button_has_an_unknown_background() {
+    let mut course = empty_course();
+    slide(&mut course).objects = vec![
+        button("under", "Go", "#101820"),
+        text("t", "Dark", 20.0, "#1F1F1F"),
+    ];
+    assert!(has(&course, "contrast-unknown") && !has(&course, "contrast"));
+
+    let mut faded = button("faded", "Go", "#FFFFFF");
+    faded.opacity = 0.5;
+    if let ObjectKind::Button { style, .. } = &mut faded.kind {
+        *style = Some(TextStyle {
+            color: Color("#EEEEEE".to_owned()),
+            ..TextStyle::default()
+        });
+    }
+    slide(&mut course).objects = vec![faded];
+    assert!(has(&course, "contrast-unknown") && !has(&course, "contrast"));
+}
+
+#[test]
+fn a_layer_is_measured_without_the_base_objects_it_hides() {
+    let mut course = empty_course();
+    let layer: crate::Layer = serde_json::from_value(serde_json::json!({
+        "id": "layer",
+        "name": "Layer",
+        "duration_ms": 5000,
+        "hidden_base_objects": ["dark"],
+        "objects": [],
+    }))
+    .expect("layer");
+    let s = slide(&mut course);
+    s.objects = vec![shape("dark", "#000000", (0.0, 0.0, 400.0, 100.0))];
+    s.layers = vec![layer];
+    s.layers[0].objects = vec![text("t", "White", 20.0, "#FFFFFF")];
+    assert!(has(&course, "contrast"));
+    slide(&mut course).layers[0].hidden_base_objects.clear();
+    assert!(!has(&course, "contrast"));
+}
+
+#[test]
+fn a_control_under_text_does_not_excuse_text_that_fails_without_it() {
+    let icon: Object = serde_json::from_value(serde_json::json!({
+        "id": "under",
+        "kind": { "type": "icon", "name": "home", "path": "M0 0h24v24H0z" },
+        "frame": { "x": 390.0, "y": 0.0, "w": 40.0, "h": 40.0 },
+        "description": "Home",
+    }))
+    .expect("icon");
+    for under in [icon, button("under", "Go", "#101820")] {
+        let mut course = empty_course();
+        slide(&mut course).objects = vec![under, text("t", "White", 20.0, "#FFFFFF")];
+        assert!(has(&course, "contrast") && !has(&course, "contrast-unknown"));
+        // Reported, but never offered for a new colour.
+        assert!(course.contrast_pairs().is_empty());
+        assert_eq!(course.contrast_unknown().len(), 1);
+        let check = check_selection_contrast(&course, &course.scenes[0].slides[0], "t");
+        assert_eq!(check.status, ContrastStatus::Fail);
+    }
+    // A picture stays a note: what it shows is not known.
+    let mut course = empty_course();
+    let mut photo = image("photo", "A photo");
+    photo.frame.x = 390.0;
+    slide(&mut course).objects = vec![photo, text("t", "White", 20.0, "#FFFFFF")];
+    assert!(!has(&course, "contrast") && has(&course, "contrast-unknown"));
+}
+
+#[test]
+fn text_in_the_hole_of_a_ring_has_an_unknown_background() {
+    for (kind, known) in [
+        (ShapeKind::Donut, false),
+        (ShapeKind::Frame, false),
+        (ShapeKind::Rectangle, true),
+        (ShapeKind::Ellipse, true),
+    ] {
+        let mut course = empty_course();
+        let mut ring = shape_with_text("ring", "#101820", "#1F1F1F", "Words");
+        if let ObjectKind::Shape { shape, .. } = &mut ring.kind {
+            *shape = kind;
+        }
+        slide(&mut course).objects = vec![ring];
+        assert_eq!(has(&course, "contrast"), known, "{kind:?}");
+        assert_eq!(has(&course, "contrast-unknown"), !known, "{kind:?}");
+        assert_eq!(
+            course.contrast_pairs().len(),
+            usize::from(known),
+            "{kind:?}"
+        );
+        let check = check_selection_contrast(&course, &course.scenes[0].slides[0], "ring");
+        assert_eq!(check.status == ContrastStatus::Fail, known, "{kind:?}");
+    }
+}
+
+#[test]
+fn a_group_that_starts_hidden_is_not_behind_the_text_yet() {
+    let mut course = empty_course();
+    let group = |state: &str| -> crate::Group {
+        serde_json::from_value(serde_json::json!({
+            "id": "pop", "name": "Pop-up", "interactive": true, "initial_state": state,
+        }))
+        .expect("group")
+    };
+    let mut panel = shape("panel", "#101820", (0.0, 0.0, 400.0, 100.0));
+    panel.group = Some("pop".to_owned());
+    let s = slide(&mut course);
+    s.objects = vec![panel, text("t", "White", 20.0, "#FFFFFF")];
+    s.groups = vec![group("normal")];
+    assert!(!has(&course, "contrast"));
+    // Hidden with the group, the dark panel does not make white text readable, and as it can
+    // show later the text is not changed either.
+    slide(&mut course).groups = vec![group("hidden")];
+    assert!(has(&course, "contrast"));
+    assert!(course.contrast_pairs().is_empty());
+    assert_eq!(course.contrast_unknown().len(), 1);
+    let check = check_selection_contrast(&course, &course.scenes[0].slides[0], "t");
+    assert_eq!(check.status, ContrastStatus::Fail);
+    // Text of the group, whose panel is not in it.
+    let s = slide(&mut course);
+    s.objects.remove(0);
+    s.objects[0].group = Some("pop".to_owned());
+    assert!(course.contrast_pairs().is_empty());
+    assert_eq!(course.contrast_unknown().len(), 1);
 }

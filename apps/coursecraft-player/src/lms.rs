@@ -16,12 +16,12 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use coursecraft_course::Course;
-use coursecraft_lms::{CmiApi, LmsBridge, Standard, StartPlan};
+use coursecraft_lms::{CallAnswer, CmiApi, LmsBridge, Resend, ResendNews, Standard, StartPlan};
 use coursecraft_logic::{Effect, HostInfo, Player, PlayerState};
 use eframe::wasm_bindgen::{JsCast as _, JsValue};
 
 /// Reference-counted, mutable handle to an active LMS bridge and its API connection.
-pub type LmsHandle = Rc<RefCell<(LmsBridge, JsCmiApi)>>;
+pub type LmsHandle = Rc<RefCell<(LmsBridge, Resend<JsCmiApi>)>>;
 
 #[derive(Debug, Clone, Copy)]
 struct CallNames {
@@ -62,6 +62,8 @@ pub struct JsCmiApi {
     /// Underlying JavaScript `API` object.
     pub api: js_sys::Object,
     names: CallNames,
+    /// What the last call that answers true or false came to.
+    answer: CallAnswer,
 }
 
 impl std::fmt::Debug for JsCmiApi {
@@ -77,7 +79,18 @@ impl JsCmiApi {
         Self {
             api,
             names: call_names(standard),
+            answer: CallAnswer::False,
         }
+    }
+
+    /// Call a function that answers true or false.
+    fn call(&mut self, name: &str, args: &[&str]) -> bool {
+        let args: js_sys::Array = args.iter().map(|arg| JsValue::from_str(arg)).collect();
+        self.answer = match self.get_fn(name).map(|f| f.apply(&self.api, &args)) {
+            Some(Ok(value)) => answer_of(&value),
+            Some(Err(_)) | None => CallAnswer::Threw,
+        };
+        self.answer == CallAnswer::True
     }
 
     fn get_fn(&self, name: &str) -> Option<js_sys::Function> {
@@ -89,25 +102,30 @@ impl JsCmiApi {
     }
 }
 
-fn is_success(js: &JsValue) -> bool {
-    if js.as_bool() == Some(true) {
-        return true;
+/// What the LMS said. `1` and `"1"` are how some systems write true.
+fn answer_of(js: &JsValue) -> CallAnswer {
+    if let Some(value) = js.as_bool() {
+        return if value {
+            CallAnswer::True
+        } else {
+            CallAnswer::False
+        };
     }
-    match js.as_string() {
-        Some(s) => s.eq_ignore_ascii_case("true"),
-        None => false,
+    let text = match (js.as_string(), js.as_f64()) {
+        (Some(text), _) => text,
+        (None, Some(number)) => format!("{number:.0}"),
+        (None, None) => return CallAnswer::Other,
+    };
+    match text.trim().to_ascii_lowercase().as_str() {
+        "true" | "1" => CallAnswer::True,
+        "false" | "0" => CallAnswer::False,
+        _ => CallAnswer::Other,
     }
 }
 
 impl CmiApi for JsCmiApi {
     fn initialize(&mut self) -> bool {
-        let Some(func) = self.get_fn(self.names.initialize) else {
-            return false;
-        };
-        match func.call1(&self.api, &JsValue::from_str("")) {
-            Ok(val) => is_success(&val),
-            Err(_) => false,
-        }
+        self.call(self.names.initialize, &[""])
     }
 
     fn get_value(&mut self, key: &str) -> String {
@@ -121,37 +139,15 @@ impl CmiApi for JsCmiApi {
     }
 
     fn set_value(&mut self, key: &str, value: &str) -> bool {
-        let Some(func) = self.get_fn(self.names.set_value) else {
-            return false;
-        };
-        match func.call2(
-            &self.api,
-            &JsValue::from_str(key),
-            &JsValue::from_str(value),
-        ) {
-            Ok(val) => is_success(&val),
-            Err(_) => false,
-        }
+        self.call(self.names.set_value, &[key, value])
     }
 
     fn commit(&mut self) -> bool {
-        let Some(func) = self.get_fn(self.names.commit) else {
-            return false;
-        };
-        match func.call1(&self.api, &JsValue::from_str("")) {
-            Ok(val) => is_success(&val),
-            Err(_) => false,
-        }
+        self.call(self.names.commit, &[""])
     }
 
     fn finish(&mut self) -> bool {
-        let Some(func) = self.get_fn(self.names.finish) else {
-            return false;
-        };
-        match func.call1(&self.api, &JsValue::from_str("")) {
-            Ok(val) => is_success(&val),
-            Err(_) => false,
-        }
+        self.call(self.names.finish, &[""])
     }
 
     fn last_error(&mut self) -> String {
@@ -183,6 +179,10 @@ impl CmiApi for JsCmiApi {
             (true, false) => desc,
             (true, true) => "unknown error".to_string(),
         }
+    }
+
+    fn last_answer(&self) -> CallAnswer {
+        self.answer
     }
 }
 
@@ -342,7 +342,8 @@ pub fn init_player(
     };
 
     let mut bridge = LmsBridge::for_standard(standard);
-    let mut api = JsCmiApi::for_standard(api_obj, standard);
+    let mut api = Resend::new(JsCmiApi::for_standard(api_obj, standard), standard);
+    api.set_online(online());
     let (plan, warnings) = bridge.start(&mut api, course);
     for w in warnings {
         log_warn(&w);
@@ -381,6 +382,14 @@ pub fn init_player(
     Ok((player, Some(lms), start_ms))
 }
 
+/// The learner starts from the beginning although the LMS has saved progress.
+pub fn start_over(lms: &LmsHandle) {
+    if let Ok(mut guard) = lms.try_borrow_mut() {
+        let (bridge, api) = &mut *guard;
+        bridge.start_over(api);
+    }
+}
+
 /// Forward effects and state to the LMS bridge after an input is handled.
 pub fn after_input(
     lms: &LmsHandle,
@@ -392,6 +401,7 @@ pub fn after_input(
     if let Ok(mut guard) = lms.try_borrow_mut() {
         let (bridge, api) = &mut *guard;
         let session_ms = crate::app::compute_session_ms(start_ms, now_ms());
+        api.set_online(online());
         if let Some(clock) = wall_clock() {
             bridge.set_clock(clock);
         }
@@ -402,6 +412,38 @@ pub fn after_input(
     }
 }
 
+/// Send again what the LMS missed, when it is time to. Returns what the learner should be
+/// told now, and whether to call this again soon.
+pub fn poll_unsent(lms: &LmsHandle, start_ms: f64) -> (Option<ResendNews>, bool) {
+    let Ok(mut guard) = lms.try_borrow_mut() else {
+        return (None, false);
+    };
+    let (_, api) = &mut *guard;
+    api.set_online(online());
+    let news = api.poll(crate::app::compute_session_ms(start_ms, now_ms()));
+    for warning in api.take_warnings() {
+        log_warn(&warning);
+    }
+    (news, api.needs_poll())
+}
+
+/// Whether the browser has a connection, as far as it knows. An LMS on this computer needs
+/// none.
+fn online() -> bool {
+    let Some(window) = web_sys::window() else {
+        return true;
+    };
+    let host = window.location().hostname().unwrap_or_default();
+    if matches!(host.as_str(), "" | "localhost" | "127.0.0.1" | "[::1]") {
+        return true;
+    }
+    js_sys::Reflect::get(&window, &JsValue::from_str("navigator"))
+        .and_then(|navigator| js_sys::Reflect::get(&navigator, &JsValue::from_str("onLine")))
+        .ok()
+        .and_then(|value| value.as_bool())
+        .unwrap_or(true)
+}
+
 fn register_page_close(lms: &LmsHandle, start_ms: f64) {
     let commit_handle = Rc::clone(lms);
     let terminate_handle = Rc::clone(lms);
@@ -410,6 +452,7 @@ fn register_page_close(lms: &LmsHandle, start_ms: f64) {
             if let Ok(mut guard) = commit_handle.try_borrow_mut() {
                 let (bridge, api) = &mut *guard;
                 let session_ms = crate::app::compute_session_ms(start_ms, now_ms());
+                api.set_online(online());
                 for w in bridge.checkpoint(api, session_ms) {
                     log_warn(&w);
                 }
@@ -419,7 +462,11 @@ fn register_page_close(lms: &LmsHandle, start_ms: f64) {
             if let Ok(mut guard) = terminate_handle.try_borrow_mut() {
                 let (bridge, api) = &mut *guard;
                 let session_ms = crate::app::compute_session_ms(start_ms, now_ms());
+                api.page_closing();
                 for w in bridge.finish_session(api, session_ms) {
+                    log_warn(&w);
+                }
+                for w in api.take_warnings() {
                     log_warn(&w);
                 }
             }

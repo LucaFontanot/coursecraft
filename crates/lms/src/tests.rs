@@ -526,7 +526,7 @@ fn finish_sets_exit_and_session_time_once() {
     assert!(warnings.is_empty());
     assert_eq!(
         api2.store.get("cmi.core.exit").map(String::as_str),
-        Some("")
+        Some("suspend")
     );
     assert_eq!(
         api2.store.get("cmi.core.session_time").map(String::as_str),
@@ -1148,7 +1148,7 @@ fn scorm2004_completion_without_quiz_leaves_success_untouched() {
 }
 
 #[test]
-fn scorm2004_finish_uses_normal_after_completion_and_iso_time() {
+fn scorm2004_finish_suspends_after_completion_and_uses_iso_time() {
     let course = hello_course();
     let player = Player::new(&course).expect("player new");
     let mut api = Fake2004Api::new();
@@ -1181,14 +1181,14 @@ fn scorm2004_finish_uses_normal_after_completion_and_iso_time() {
     assert!(warnings.is_empty());
     assert_eq!(
         api.store.get("cmi.exit").map(String::as_str),
-        Some("normal")
+        Some("suspend")
     );
     assert_eq!(
         api.store.get("cmi.session_time").map(String::as_str),
         Some("PT1H2M3.45S")
     );
 
-    // An unfinished session suspends instead.
+    // An unfinished session suspends too.
     let mut api2 = Fake2004Api::new();
     let mut bridge2 = LmsBridge::for_standard(Standard::Scorm2004);
     let _ = bridge2.start(&mut api2, &course);
@@ -2662,6 +2662,7 @@ fn course_with_lms_status(lms_status: coursecraft_course::LmsStatus) -> Course {
         image_quality: None,
         output: None,
         external_lrs: None,
+        offline: false,
     });
     course
 }
@@ -3799,4 +3800,145 @@ fn a_visit_alone_is_saved() {
     resumed.handle(&Input::Start);
     assert!(resumed.object_visited("a"));
     assert!(!resumed.object_visited("b"));
+}
+
+/// A course-wide quiz that reports, and quiz "one" with a limit and its own results slide.
+fn two_quiz_course() -> Course {
+    let text = serde_json::json!({
+        "schema_version": 1, "id": "two-quizzes", "title": "Two quizzes",
+        "quiz": { "passing_percent": 50 },
+        "quizzes": [{ "id": "one", "title": "One", "slide": "results", "questions": ["q"],
+            "settings": { "passing_percent": 50, "time_limit_s": 60 } }],
+        "tracking": { "quiz": {} },
+        "scenes": [{ "id": "sc", "title": "Scene", "slides": [
+            { "id": "q", "title": "Question",
+              "objects": [{ "id": "send", "kind": { "type": "button", "label": "Send" },
+                  "frame": { "x": 0, "y": 0, "w": 100, "h": 40 } }],
+              "question": { "kind": "multiple_choice", "prompt": "Pick", "points": 10,
+                  "choices": [{ "id": "a", "text": "A", "correct": true },
+                              { "id": "b", "text": "B" }] },
+              "triggers": [
+                  { "when": { "event": "click", "object": "send" },
+                    "action": { "action": "submit_question" } },
+                  { "when": { "event": "click", "object": "send" },
+                    "action": { "action": "jump_to_slide", "target": { "id": "results" } } }] },
+            { "id": "results", "title": "Results", "objects": [],
+              "triggers": [{ "when": { "event": "timeline_starts" },
+                  "action": { "action": "submit_results" } }] }
+        ] }]
+    })
+    .to_string();
+    Course::from_json(&text).expect("course")
+}
+
+fn status_and_score(inputs: &[Input]) -> (Option<String>, Option<String>) {
+    let course = two_quiz_course();
+    let mut api = FakeApi::new();
+    let mut bridge = LmsBridge::new();
+    bridge.start(&mut api, &course);
+    let mut player = Player::new(&course).expect("player");
+    for input in inputs {
+        let effects = player.handle(input);
+        bridge.after_input(&mut api, &course, player.state(), &effects, 0);
+    }
+    (
+        api.store.get("cmi.core.lesson_status").cloned(),
+        api.store.get("cmi.core.score.raw").cloned(),
+    )
+}
+
+#[test]
+fn a_quiz_with_its_own_results_slide_does_not_keep_the_course_result_from_the_lms() {
+    let pick = Input::SelectChoice { choice: "a".into() };
+    let (status, score) = status_and_score(&[Input::Start, pick, click("send")]);
+    assert_eq!(status.as_deref(), Some("passed"));
+    assert_eq!(score.as_deref(), Some("100"));
+}
+
+#[test]
+fn a_time_limit_that_closes_the_last_question_reports_the_course_result() {
+    let (status, score) = status_and_score(&[Input::Start, Input::Tick { ms: 60_000 }]);
+    assert_eq!(status.as_deref(), Some("failed"));
+    assert_eq!(score.as_deref(), Some("0"));
+}
+
+/// Play two slides into an LMS, then set what it reports as the held result.
+fn scorm12_with_progress(status: &str, score: &str) -> FakeApi {
+    let course = hello_course();
+    let mut api = FakeApi::new();
+    let mut bridge = LmsBridge::new();
+    let _ = bridge.start(&mut api, &course);
+    let mut player = Player::new(&course).expect("player");
+    for input in [Input::Start, Input::Next] {
+        let effects = player.handle(&input);
+        let _ = bridge.after_input(&mut api, &course, player.state(), &effects, 10);
+    }
+    assert!(!api.store["cmi.suspend_data"].is_empty());
+    api.store
+        .insert("cmi.core.lesson_status".into(), status.into());
+    api.store.insert("cmi.core.score.raw".into(), score.into());
+    api
+}
+
+fn failed_with(percent: u8) -> [Effect; 1] {
+    [Effect::Score {
+        raw: u32::from(percent),
+        max: 100,
+        percent,
+        status: CompletionStatus::Failed,
+    }]
+}
+
+#[test]
+fn a_course_that_never_resumes_starts_fresh_and_keeps_the_held_result() {
+    let mut course = hello_course();
+    course.player.resume = coursecraft_course::ResumeMode::Never;
+    for held in ["passed", "failed"] {
+        let mut api = scorm12_with_progress(held, "60");
+        let mut bridge = LmsBridge::new();
+        let (plan, warnings) = bridge.start(&mut api, &course);
+        assert!(plan.resume.is_none());
+        assert!(warnings.is_empty(), "{warnings:?}");
+        let state = PlayerState::default();
+        let _ = bridge.after_input(&mut api, &course, &state, &failed_with(20), 10);
+        assert_eq!(api.store["cmi.core.lesson_status"], held);
+        assert_eq!(api.store["cmi.core.score.raw"], "60");
+    }
+    // A better score still counts.
+    let mut api = scorm12_with_progress("failed", "60");
+    let mut bridge = LmsBridge::new();
+    let _ = bridge.start(&mut api, &course);
+    let better = [Effect::Score {
+        raw: 90,
+        max: 100,
+        percent: 90,
+        status: CompletionStatus::Passed,
+    }];
+    let _ = bridge.after_input(&mut api, &course, &PlayerState::default(), &better, 10);
+    assert_eq!(api.store["cmi.core.lesson_status"], "passed");
+    assert_eq!(api.store["cmi.core.score.raw"], "90");
+}
+
+#[test]
+fn asking_hands_the_saved_progress_over_and_starting_over_keeps_the_held_score() {
+    let mut course = hello_course();
+    course.player.resume = coursecraft_course::ResumeMode::Ask;
+    let mut api = scorm12_with_progress("failed", "60");
+    let mut bridge = LmsBridge::new();
+    let (plan, _) = bridge.start(&mut api, &course);
+    assert!(plan.resume.is_some(), "the player asks about this progress");
+    let saved = api.store["cmi.suspend_data"].clone();
+
+    bridge.start_over(&mut api);
+    assert_eq!(
+        api.store["cmi.suspend_data"], saved,
+        "nothing is lost before the fresh player starts"
+    );
+    let mut player = Player::new(&course).expect("player");
+    let effects = player.handle(&Input::Start);
+    let _ = bridge.after_input(&mut api, &course, player.state(), &effects, 10);
+    assert_ne!(api.store["cmi.suspend_data"], saved);
+    let _ = bridge.after_input(&mut api, &course, player.state(), &failed_with(20), 20);
+    assert_eq!(api.store["cmi.core.score.raw"], "60");
+    assert_eq!(api.store["cmi.core.lesson_status"], "failed");
 }

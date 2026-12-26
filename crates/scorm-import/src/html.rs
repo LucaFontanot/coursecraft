@@ -309,6 +309,25 @@ pub(crate) fn read_page(bytes: &[u8]) -> Page {
     Page::Static(reader.finish())
 }
 
+/// Read a piece of HTML held as data (not a page) into pieces. Scripts and styles give nothing,
+/// and controls or event attributes in it are ignored: only the text, pictures and media stay.
+pub(crate) fn read_fragment(html: &str) -> Vec<Piece> {
+    let text = decode(html.as_bytes());
+    let opts = Options {
+        drop: &["script", "style", "noscript", "template", "title"],
+        ..Options::default()
+    };
+    let mut reader = Reader::default();
+    for token in Lexer::with(&text, opts) {
+        match token {
+            Token::Text(t) => reader.text(&unescape(t)),
+            Token::End(name) => reader.end(&name),
+            Token::Start(tag) => reader.start(&tag),
+        }
+    }
+    reader.finish()
+}
+
 /// What an open element does while it is open.
 #[derive(Default)]
 struct Frame {
@@ -626,14 +645,14 @@ fn max_lines(size: Size) -> usize {
     ((FULL_HEIGHT * f64::from(size.h) / 540.0 / LINE_HEIGHT).floor() as usize).max(1)
 }
 
-fn runs_of(piece: &Piece) -> &[Run] {
+pub(crate) fn runs_of(piece: &Piece) -> &[Run] {
     match piece {
         Piece::Heading { runs, .. } | Piece::Paragraph { runs, .. } => runs,
         _ => &[],
     }
 }
 
-fn run_chars(runs: &[Run]) -> usize {
+pub(crate) fn run_chars(runs: &[Run]) -> usize {
     runs.iter().map(|r| r.text.chars().count()).sum()
 }
 
@@ -655,48 +674,77 @@ pub(crate) fn text_height(pieces: &[Piece], size: Size) -> f64 {
 
 /// Cut `runs` into chunks of at most `limit` characters, at spaces where there are any.
 fn split_runs(runs: &[Run], limit: usize) -> Vec<Vec<Run>> {
-    let mut chunks: Vec<Vec<Run>> = Vec::new();
-    let mut current: Vec<Run> = Vec::new();
-    let mut count = 0usize;
-    for run in runs {
-        let mut rest: &str = &run.text;
-        while !rest.is_empty() {
-            if count >= limit {
-                chunks.push(std::mem::take(&mut current));
-                count = 0;
+    chunks(runs, limit, usize::MAX).collect()
+}
+
+/// `runs` cut into chunks of at most `limit` characters and `max_runs` runs, at spaces where
+/// there are any. Each chunk is made when it is asked for, so a caller with no more room can stop.
+pub(crate) fn chunks(runs: &[Run], limit: usize, max_runs: usize) -> Chunks<'_> {
+    Chunks {
+        runs: runs.iter(),
+        rest: None,
+        limit: limit.max(1),
+        max_runs: max_runs.max(1),
+    }
+}
+
+/// The iterator of [`chunks`].
+pub(crate) struct Chunks<'r> {
+    runs: std::slice::Iter<'r, Run>,
+    /// The run cut by the last chunk, and its text still to give.
+    rest: Option<(&'r Run, &'r str)>,
+    limit: usize,
+    max_runs: usize,
+}
+
+impl Iterator for Chunks<'_> {
+    type Item = Vec<Run>;
+
+    fn next(&mut self) -> Option<Vec<Run>> {
+        let mut chunk: Vec<Run> = Vec::new();
+        let mut count = 0usize;
+        while let Some((run, text)) = self
+            .rest
+            .take()
+            .or_else(|| self.runs.next().map(|r| (r, r.text.as_str())))
+        {
+            if text.is_empty() {
+                continue;
             }
-            let room = limit - count;
-            let (head, tail) = match rest.char_indices().nth(room).map(|(i, _)| i) {
-                None => (rest, ""),
+            if count >= self.limit || chunk.len() >= self.max_runs {
+                self.rest = Some((run, text));
+                break;
+            }
+            let room = self.limit - count;
+            let (head, tail) = match text.char_indices().nth(room).map(|(i, _)| i) {
+                None => (text, ""),
                 Some(cut) => {
-                    let at = rest
+                    let at = text
                         .get(..cut)
                         .and_then(|s| s.rfind(' '))
                         .filter(|&i| i > 0)
                         .unwrap_or(cut);
-                    (rest.get(..at).unwrap_or(rest), rest.get(at..).unwrap_or(""))
+                    (text.get(..at).unwrap_or(text), text.get(at..).unwrap_or(""))
                 }
             };
-            let used = head.chars().count();
-            if !head.is_empty() {
-                current.push(Run {
-                    text: head.to_owned(),
-                    ..run.clone()
-                });
-            }
+            count += head.chars().count();
+            // Only the look is copied: the run's whole text may be many megabytes.
+            chunk.push(Run {
+                text: head.to_owned(),
+                bold: run.bold,
+                italic: run.italic,
+                underline: run.underline,
+                link: run.link.clone(),
+            });
             // A cut at a space starts the next chunk after it.
-            rest = tail.trim_start_matches(' ');
-            count += used;
-            if !rest.is_empty() {
-                // This chunk is full: no more room for the rest.
-                count = limit;
+            let tail = tail.trim_start_matches(' ');
+            if !tail.is_empty() {
+                self.rest = Some((run, tail));
+                break;
             }
         }
+        (!chunk.is_empty()).then_some(chunk)
     }
-    if !current.is_empty() {
-        chunks.push(current);
-    }
-    chunks
 }
 
 fn heading_style(level: u8) -> &'static str {
@@ -718,7 +766,7 @@ fn plain(runs: &[Run]) -> String {
     }
 }
 
-fn numbered(base: &str, n: usize) -> String {
+pub(crate) fn numbered(base: &str, n: usize) -> String {
     if n <= 1 {
         base.to_owned()
     } else {
@@ -863,7 +911,7 @@ pub(crate) fn layout_with(
 }
 
 /// A piece of the same kind as `like`, holding `runs`.
-fn as_like(like: &Piece, runs: Vec<Run>) -> Piece {
+pub(crate) fn as_like(like: &Piece, runs: Vec<Run>) -> Piece {
     match like {
         Piece::Heading { level, .. } => Piece::Heading {
             level: *level,
@@ -1068,7 +1116,7 @@ impl Ctx<'_> {
 
     /// Keep the file a page's picture or media piece names; `what` is the piece's kind. The
     /// bytes decide: a file whose bytes are another kind of file is left out.
-    fn package_media(
+    pub(crate) fn package_media(
         &mut self,
         launch: &str,
         src: &str,
@@ -1116,7 +1164,7 @@ impl Ctx<'_> {
     }
 }
 
-fn shorten(src: &str, max: usize) -> String {
+pub(crate) fn shorten(src: &str, max: usize) -> String {
     let src: String = src.chars().filter(|c| !c.is_control()).collect();
     if src.chars().count() > max {
         format!("{}…", src.chars().take(max).collect::<String>())

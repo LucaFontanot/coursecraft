@@ -156,3 +156,19 @@ fn suspend_data_keeps_it_and_does_not_grow_without_it() {
     let cut: String = saved.chars().take(saved.len() - 2).collect();
     assert!(crate::decode_suspend(&c, &cut).is_err());
 }
+
+#[test]
+fn suspend_data_keeps_the_reports_and_the_visited_objects_apart() {
+    let c = course("a", true, on_b(), "resume");
+    let mut p = started(&c);
+    click(&mut p, "a");
+    let mut state = p.state().clone();
+    for settled in [true, false] {
+        state.tracking_reports.settled = settled;
+        state.tracking_reports.variable = true;
+        let saved = crate::encode_suspend(&c, &state);
+        let read = crate::decode_suspend(&c, &saved).expect("state");
+        assert_eq!(read.visited_objects, state.visited_objects);
+        assert_eq!(read.tracking_reports, state.tracking_reports);
+    }
+}

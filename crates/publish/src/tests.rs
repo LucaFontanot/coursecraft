@@ -33,6 +33,7 @@ pub(crate) fn minimal_course(title: &str) -> Course {
                 duration_ms: 5000,
                 background: None,
                 background_fill: None,
+                background_layers: Vec::new(),
                 objects: Vec::new(),
                 layers: Vec::new(),
                 triggers: Vec::new(),
@@ -61,6 +62,8 @@ pub(crate) fn minimal_course(title: &str) -> Course {
         fonts: Vec::new(),
         background_audio: None,
         glossary: Vec::new(),
+        quizzes: Vec::new(),
+        question_defaults: coursecraft_course::QuestionDefaults::default(),
         editor: Default::default(),
         resources: Vec::new(),
         text_styles: Vec::new(),
@@ -128,6 +131,7 @@ fn web_object(id: &str, path: &str, entry: &str) -> Object {
         flip_v: false,
         opacity: 1.0,
         shadow: None,
+        backdrop: None,
         glow: None,
         drag: None,
         locked: false,
@@ -560,6 +564,7 @@ fn course_with_image_packaged_under_media() {
         flip_v: false,
         opacity: 1.0,
         shadow: None,
+        backdrop: None,
         glow: None,
         drag: None,
         locked: false,
@@ -650,6 +655,7 @@ fn course_with_svg_image_packaged_under_media() {
         flip_v: false,
         opacity: 1.0,
         shadow: None,
+        backdrop: None,
         glow: None,
         drag: None,
         locked: false,
@@ -783,6 +789,7 @@ fn missing_media_errors() {
         flip_v: false,
         opacity: 1.0,
         shadow: None,
+        backdrop: None,
         glow: None,
         drag: None,
         locked: false,
@@ -878,6 +885,7 @@ fn each_unsafe_path_case_errors() {
             flip_v: false,
             opacity: 1.0,
             shadow: None,
+            backdrop: None,
             glow: None,
             drag: None,
             locked: false,
@@ -1076,6 +1084,7 @@ fn dedupes_identical_media_sources() {
         flip_v: false,
         opacity: 1.0,
         shadow: None,
+        backdrop: None,
         glow: None,
         drag: None,
         locked: false,
@@ -1127,6 +1136,7 @@ fn dedupes_identical_media_sources() {
         flip_v: false,
         opacity: 1.0,
         shadow: None,
+        backdrop: None,
         glow: None,
         drag: None,
         locked: false,
@@ -1216,6 +1226,7 @@ fn skips_remote_http_and_https_sources() {
         flip_v: false,
         opacity: 1.0,
         shadow: None,
+        backdrop: None,
         glow: None,
         drag: None,
         locked: false,
@@ -1269,6 +1280,7 @@ fn skips_remote_http_and_https_sources() {
         flip_v: false,
         opacity: 1.0,
         shadow: None,
+        backdrop: None,
         glow: None,
         drag: None,
         locked: false,
@@ -1376,6 +1388,7 @@ fn distinct_sources_never_collide_in_package() {
             flip_v: false,
             opacity: 1.0,
             shadow: None,
+            backdrop: None,
             glow: None,
             drag: None,
             locked: false,
@@ -1454,6 +1467,7 @@ fn editor_saved_project_roundtrips_to_publish_package() {
         flip_v: false,
         opacity: 1.0,
         shadow: None,
+        backdrop: None,
         glow: None,
         drag: None,
         locked: false,
@@ -1543,6 +1557,7 @@ fn course_with_audio_and_video_packaged_under_media() {
         flip_v: false,
         opacity: 1.0,
         shadow: None,
+        backdrop: None,
         glow: None,
         drag: None,
         locked: false,
@@ -1596,6 +1611,7 @@ fn course_with_audio_and_video_packaged_under_media() {
         flip_v: false,
         opacity: 1.0,
         shadow: None,
+        backdrop: None,
         glow: None,
         drag: None,
         locked: false,
@@ -1688,6 +1704,7 @@ fn course_with_a_lottie_animation_packages_its_file() {
         flip_v: false,
         opacity: 1.0,
         shadow: None,
+        backdrop: None,
         glow: None,
         drag: None,
         locked: false,
@@ -2050,6 +2067,7 @@ fn media_object(id: &str, kind: ObjectKind) -> Object {
         flip_v: false,
         opacity: 1.0,
         shadow: None,
+        backdrop: None,
         glow: None,
         drag: None,
         locked: false,
@@ -2231,6 +2249,7 @@ fn master_media_is_packaged_templates_are_stripped_and_their_media_is_not() {
         flip_v: false,
         opacity: 1.0,
         shadow: None,
+        backdrop: None,
         glow: None,
         drag: None,
         locked: false,
@@ -2338,6 +2357,7 @@ fn feedback_layouts_are_stripped_from_the_published_course_and_their_media_is_no
             flip_v: false,
             opacity: 1.0,
             shadow: None,
+            backdrop: None,
             glow: None,
             drag: None,
             locked: false,
@@ -2455,6 +2475,7 @@ fn a_picture_shape_fill_is_packaged_as_media() {
         flip_v: false,
         opacity: 1.0,
         shadow: None,
+        backdrop: None,
         glow: None,
         drag: None,
         locked: false,
@@ -2564,6 +2585,7 @@ fn media_used_only_on_a_bank_slide_is_packaged() {
         flip_v: false,
         opacity: 1.0,
         shadow: None,
+        backdrop: None,
         glow: None,
         drag: None,
         locked: false,
@@ -3323,6 +3345,7 @@ fn m31_12_empty_state_src_builds_and_zips_with_base_image() {
         flip_v: false,
         opacity: 1.0,
         shadow: None,
+        backdrop: None,
         glow: None,
         drag: None,
         locked: false,
@@ -3485,6 +3508,7 @@ fn r2_03_zero_copy_publish_shares_media_web_and_player_arcs() {
         flip_v: false,
         opacity: 1.0,
         shadow: None,
+        backdrop: None,
         glow: None,
         drag: None,
         locked: false,
@@ -4034,6 +4058,7 @@ fn r1_02_publish_media_walker_golden_and_errors() {
         flip_v: false,
         opacity: 1.0,
         shadow: None,
+        backdrop: None,
         glow: None,
         drag: None,
         locked: false,
@@ -4316,6 +4341,7 @@ fn r2_01_shared_package_zipper_matches_zip_package_across_chunk_sizes() {
         flip_v: false,
         opacity: 1.0,
         shadow: None,
+        backdrop: None,
         glow: None,
         drag: None,
         locked: false,
@@ -4613,10 +4639,12 @@ fn tr_12_slides_viewed_only_omits_mastery_and_preserves_tracking() {
     let mut slides_only = minimal_course("Slides Only With Quiz");
     slides_only.quiz = Some(QuizSettings {
         passing_percent: 80,
+        ..QuizSettings::default()
     });
     slides_only.tracking = TrackingSettings {
         slides_viewed: Some(SlidesViewedTracking::All),
         quiz: None,
+        ..Default::default()
     };
     let slides_only_json = slides_only.to_json_compact().expect("compact slides_only");
     let slides_only_input = PackageInput {
@@ -4692,10 +4720,12 @@ fn tr_12_slides_viewed_and_quiz_uses_completed_or_passed() {
     let mut both = minimal_course("Both Tracking");
     both.quiz = Some(QuizSettings {
         passing_percent: 80,
+        ..QuizSettings::default()
     });
     both.tracking = TrackingSettings {
         slides_viewed: Some(SlidesViewedTracking::AtLeast { count: 1 }),
         quiz: Some(QuizTracking { slide: None }),
+        ..Default::default()
     };
     let both_json = both.to_json_compact().expect("compact both");
     let both_input = PackageInput {
@@ -4753,6 +4783,46 @@ fn tr_12_slides_viewed_and_quiz_uses_completed_or_passed() {
 }
 
 #[test]
+fn a_quiz_result_that_waits_needs_a_pass_and_declares_no_scorm_mastery_score() {
+    use coursecraft_course::{
+        QuizSettings, QuizTracking, SlidesViewedTracking, TrackingRule, TrackingSettings,
+    };
+
+    let player_files = fake_player();
+    let no_media = |_src: &str| -> Option<Arc<[u8]>> { None };
+    let mut course = minimal_course("All Tracking");
+    course.quiz = Some(QuizSettings {
+        time_limit_s: None,
+        review_hide_correct: false,
+        review_only_wrong: false,
+        passing_percent: 80,
+    });
+    course.tracking = TrackingSettings {
+        slides_viewed: Some(SlidesViewedTracking::All),
+        quiz: Some(QuizTracking { slide: None }),
+        rule: TrackingRule::All,
+        ..Default::default()
+    };
+    let json = course.to_json_compact().expect("compact");
+    let input = PackageInput {
+        course: &course,
+        course_json: &json,
+        player_files: &player_files,
+        media: &no_media,
+        transcoder: None,
+        progress: None,
+        cancel: None,
+    };
+    let cmi5 = build_package_standard(&input, PackageStandard::Xapi(Flavor::Cmi5)).expect("cmi5");
+    let xml = tr_12_find_text(&cmi5, "cmi5.xml");
+    assert!(xml.contains("moveOn=\"Passed\""), "{xml}");
+    assert!(xml.contains("masteryScore=\"0.8\""), "{xml}");
+    let scorm =
+        build_package_standard(&input, PackageStandard::Scorm(Standard::Scorm12)).expect("scorm12");
+    assert!(!tr_12_find_text(&scorm, "imsmanifest.xml").contains("masteryscore"));
+}
+
+#[test]
 fn tr_12_quiz_only_and_no_quiz_settings_tracking_manifests() {
     use coursecraft_course::{QuizSettings, QuizTracking, SlidesViewedTracking, TrackingSettings};
     use coursecraft_strict_lms::{PackageStandardKind, validate_cmi5_xml, validate_package};
@@ -4764,10 +4834,12 @@ fn tr_12_quiz_only_and_no_quiz_settings_tracking_manifests() {
     let mut quiz_with_pass = minimal_course("Quiz Only With Pass");
     quiz_with_pass.quiz = Some(QuizSettings {
         passing_percent: 75,
+        ..QuizSettings::default()
     });
     quiz_with_pass.tracking = TrackingSettings {
         slides_viewed: None,
         quiz: Some(QuizTracking { slide: None }),
+        ..Default::default()
     };
     let quiz_with_pass_json = quiz_with_pass.to_json_compact().expect("compact");
     let quiz_with_pass_input = PackageInput {
@@ -4814,6 +4886,7 @@ fn tr_12_quiz_only_and_no_quiz_settings_tracking_manifests() {
     quiz_no_pass.tracking = TrackingSettings {
         slides_viewed: None,
         quiz: Some(QuizTracking { slide: None }),
+        ..Default::default()
     };
     let quiz_no_pass_json = quiz_no_pass.to_json_compact().expect("compact");
     let quiz_no_pass_input = PackageInput {
@@ -4856,6 +4929,7 @@ fn tr_12_quiz_only_and_no_quiz_settings_tracking_manifests() {
     both_no_pass.tracking = TrackingSettings {
         slides_viewed: Some(SlidesViewedTracking::All),
         quiz: Some(QuizTracking { slide: None }),
+        ..Default::default()
     };
     let both_no_pass_json = both_no_pass.to_json_compact().expect("compact");
     let both_no_pass_input = PackageInput {
@@ -5408,6 +5482,7 @@ fn publish_reencodes_slide_jpegs_at_the_chosen_quality_but_not_resource_files() 
         image_quality: Some(30),
         output: None,
         external_lrs: None,
+        offline: false,
     });
     let files = package(&course);
     assert!(size_of(&files, "media/pic.jpg") < bytes.len());
@@ -5476,6 +5551,7 @@ fn m66_publish_collects_button_only_font_face() {
             flip_v: false,
             opacity: 1.0,
             shadow: None,
+            backdrop: None,
             glow: None,
             drag: None,
             locked: false,
@@ -6047,6 +6123,7 @@ fn m89_scorm12_mastery_score_follows_status_mode() {
         let mut course = minimal_course("Status Mode");
         course.quiz = Some(QuizSettings {
             passing_percent: 80,
+            ..QuizSettings::default()
         });
         course.editor.last_publish = Some(PublishSettings {
             standard: "scorm12".into(),
@@ -6257,14 +6334,17 @@ fn m104_s1_launch_page_carries_language_dir_and_standard_meta() {
                 .as_slice(),
         ),
     };
-    let bytes = launch_page_bytes(&file, PackageStandard::Web, Some("ar"));
+    let mut course = minimal_course("t");
+    course.language = Some("ar".into());
+    let bytes = launch_page_bytes(&file, PackageStandard::Web, &course);
     let text = String::from_utf8(bytes.to_vec()).expect("utf8");
     assert!(text.contains("<html lang=\"ar\" dir=\"rtl\">"), "{text}");
     assert!(
         text.contains("<meta name=\"coursecraft-standard\" content=\"web\">"),
         "{text}"
     );
-    let bytes = launch_page_bytes(&file, PackageStandard::Web, None);
+    course.language = None;
+    let bytes = launch_page_bytes(&file, PackageStandard::Web, &course);
     let text = String::from_utf8(bytes.to_vec()).expect("utf8");
     assert!(text.contains("<html lang=\"en\" dir=\"ltr\">"), "{text}");
 }
@@ -6602,6 +6682,7 @@ fn m100_s17c_publish_auto_embeds_svg_fonts_respects_licence_and_warns_missing() 
             flip_v: false,
             opacity: 1.0,
             shadow: None,
+            backdrop: None,
             glow: None,
             drag: None,
             locked: false,

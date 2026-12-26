@@ -63,15 +63,16 @@ does not apply is disabled with its reason.
 | Section | Common rows | More… adds | Was in |
 |---|---|---|---|
 | Header (no title) | kind icon, name (rename), opacity | none | Format |
-| Style | shape kind, fill (a text box's fill behind its text), outline (a picture's border) | gradient and picture fill, outline dashes and corners, a picture's frame and shape, effects (shadow, glow, reflection, soft edge, 3D); a picture's adjustments stay in Picture | Format, Shape Style (retired, step 7) |
+| Style | shape kind, fill (a text box's fill behind its text), outline (a picture's border) | gradient and picture fill, outline dashes, line ends, line gradient and corners, a picture's frame and shape, effects (shadow, glow, reflection, soft edge, 3D, blend mode, backdrop blur); a picture's adjustments stay in Picture; a blend mode or a backdrop blur that draws plain says why under its rows, and a shadow's Inside box is disabled with its reason where nothing would show | Format, Shape Style (retired, step 7) |
 | Text | font, weight, size, style, colour, align, the text, named text style | Character (character spacing, shadow and highlight, caps, underline), Paragraph (lists, indents, spacing, space before and after, link, tab stops) and Text Box (autofit, margins, wrap, columns) sub-headings | Format, Text (retired, step 7) |
 | Size and Position | Position X/Y, Size W/H, rotation | Scale width and height, aspect lock, flips, position from, lock | Format, Size and Position panel (retired, step 3) |
 | Picture / Video / Audio (one per kind) | the rows Format shows today; Video and Audio add a **Transcript** row under Captions: `None` or `{n} words`, **Transcribe…** / **Re-transcribe…** (opens the Transcribe dialog, desktop only), `Part {done} of {total}` progress with **Cancel** while that clip is transcribed, and **Sync…** and **Captions…** once a transcript exists (M101), and the **Trim start** and **Trim end** rows (M108: always in view, as in the old Format inspector) with a **Removed parts** list under them (M109): one row per removed part with exact start/end fields committed like the Trim rows, **Restore** per row, **Restore all**, the clip's new length, and, with no removed parts, a hint to use Split at playhead on the timeline | Picture: numeric Crop, Compression. Video: Fade in and out, Compression. Audio: Fade in and out, Loop, Compression | Format, Media (retired, step 4) |
 | Table | rows, columns, cell | Style, Layout and Borders (Borders: pen colour, width and dash with samples; a clickable border diagram of the selected cell, or of the whole table as a 2×2 grid with inside edges, each edge showing its stored line or a faint guide, a tooltip naming the line and where it comes from, a click clearing a stored line or drawing the pen as one `table.format_cells`; All / Outside / Inside / None with icons; Outer and Inner) | Format, Table panel (retired, step 5) |
+| Chart | type, title, legend, labels, text size and colour, the data grid, one row per series | none | Insert › Chart |
 | Kind-specific (Slider, Marker, Draggable, Input, Timer, Meter, Scroll panel, Button…) | as Format today | none | Format |
 | Question | the question's kind and **Edit question**, which opens the Question panel | none | Format |
 | States | compact states list | none | Format |
-| Accessibility | Description, Decorative (hidden from screen readers); alt text and a hotspot's accessible name stay with their Picture and Behaviour rows | the object's Focus order, Bulk alt text… | Format, Accessibility panel (retired, step 9) |
+| Accessibility | Description (while a state is edited, that state's own text, with the object's as the hint; off for hover and pressed, which are never read), Decorative (hidden from screen readers); alt text and a hotspot's accessible name stay with their Picture and Behaviour rows | the object's Focus order, Bulk alt text… | Format, Accessibility panel (retired, step 9) |
 | Advanced | ID | none | Format |
 
 The object's name and kind icon head the panel. The technical ID moves to **Advanced**, at the end.
@@ -102,6 +103,9 @@ Player on this slide, Draw, Question (its kind and **Edit question**, which open
 the one place a question is edited in), Notes (only while the Notes panel is closed, as today) and
 Accessibility (focus order, contrast check). Slide Properties' extras are More…: General › More…
 holds Use the title on the slide (for a slide whose title box or question can name it),
+Background also lists the slide's background layers, topmost first: Add Layer (up to 6), and for
+each layer Move up, Move down, Remove, Fill type (Solid, Linear gradient, Radial gradient, Picture)
+with its rows, and Opacity (`properties/background_layers.rs`). Use theme removes them.
 Background › More… holds Hide background graphics. Player on this slide has no More…: Swipe
 Previous and Swipe Next are common rows there. Slides › Slide ↘ opens General; Design › Background ↘ and Slide Master ›
 Background ↘ open Background. The Slide tab's own ↘ to the Slide Properties panel is gone.
@@ -161,6 +165,7 @@ it.
 | Contextual: Size and Position (Drawing, Button, Picture tools) | Object › Size and Position |
 | Contextual: Picture Adjust, Video Options, Audio Options | Object › Picture, Video or Audio |
 | Contextual: Table Tools groups | Object › Table |
+| Contextual: Chart Tools › Data | Object › Chart |
 | Contextual: Question settings | Question panel |
 | Contextual: Background | Slide › Background |
 

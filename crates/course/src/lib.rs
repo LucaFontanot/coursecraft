@@ -20,8 +20,10 @@ mod builtins;
 pub mod button_states;
 pub mod caption_style;
 pub mod caption_time;
+mod chart;
 pub mod clip_map;
 mod connector_route;
+mod contrast_fix;
 mod course_map;
 mod design;
 mod diff;
@@ -34,15 +36,20 @@ pub mod logic_guard;
 mod media;
 mod media_edit;
 mod model;
+mod motion_shapes;
+#[cfg(test)]
+mod motion_timing_tests;
 mod named_styles;
 mod off_slide;
 pub mod outline;
+mod player_labels;
 mod player_settings;
 pub mod question_layout;
 pub mod recolor;
 mod retheme;
 pub mod scaffold;
 pub use scaffold::feedback_body_object_id;
+mod object_words;
 mod shapes;
 pub mod strings;
 mod symbol_table;
@@ -52,6 +59,7 @@ pub mod text;
 mod theme_pack;
 pub mod transcript;
 pub mod transcript_sync;
+mod trigger_words;
 mod uid;
 mod validate;
 mod variable_refs;
@@ -64,6 +72,13 @@ pub use button_states::{default_button_states, default_selected_state};
 pub use caption_style::{
     CaptionBackground, CaptionPosition, CaptionPrefs, CaptionSize, CaptionStyle, ResolvedCaption,
     resolve_caption_style,
+};
+pub use chart::{
+    CHART_DEFAULT_TEXT_SIZE, CHART_LEGEND_COLUMNS, CHART_LEGEND_SHARE, CHART_LEGEND_SIZES,
+    CHART_MAX_CATEGORIES, CHART_MAX_LABEL_CHARS, CHART_MAX_SERIES, CHART_MAX_VALUE,
+    CHART_MIN_COLOR_DISTANCE, Chart, ChartData, ChartLabels, ChartLegend, ChartSeries, ChartType,
+    chart_color_distance, chart_colors, chart_colors_on, chart_data_to_tsv, format_chart_number,
+    format_chart_share, format_with_decimals, parse_chart_cells, parse_chart_number,
 };
 pub use clip_map::{ClipMap, MediaRange};
 pub use connector_route::{
@@ -123,6 +138,7 @@ pub use transcript::{
 pub use transcript_sync::{
     SyncProposal, SyncTarget, clip_transcript_segments, plan_sync, plan_sync_segmented,
 };
+pub use trigger_words::{condition_sentence, trigger_sentence};
 
 pub use audit::{
     AuditFinding, AuditReport, AuditSeverity, BUTTON_DARK_INK, ContrastCheck, ContrastStatus,
@@ -132,78 +148,93 @@ pub use audit::{
     relative_luminance,
 };
 
+pub use contrast_fix::{
+    ContrastChange, ContrastFix, ContrastPair, ContrastPlace, fix_contrast, nearest_readable,
+};
+
 pub use logic_guard::{LogicFix, suggest_logic_fix};
+pub use model::MAX_LANGUAGE_TAG_BYTES;
 pub use model::{
     ALL_THEME_COLOR_SLOTS, AUTO_BUILTIN_STATES, Action, Align, AnimEffect, Animation, Autofit,
     BACKGROUND_AUDIO_ID, BUILTIN_STATES, BULLET_MAX_BYTES, BULLET_SCALE_MAX, BULLET_SCALE_MIN,
-    BUTTON_SET_MAX_NAME, BackgroundAudio, BankDraw, BaseSlideView, Baseline, Bevel, BevelProfile,
-    BuiltinCursor, BulletIcon, ButtonIcon, ButtonIconPosition, CHOICE_PICTURE_MAX_ALT,
-    CHROME_STRINGS, CURSOR_MAX_DRAW_PX, CellBorders, Choice, ChoicePicture, ChromeMode, CmpOp,
-    Color, Comment, CommentStatus, CompletionStatus, Condition, ConnectorStyle, Course, CropRect,
-    Cue, DEFAULT_COLUMN_GAP, DEFAULT_MARKER_DOT_SIZE, DEFAULT_SLIDER_HANDLE_SIZE,
-    DEFAULT_TAB_INTERVAL, DEFAULT_TIMER_DURATION_MS, DashStyle, DefaultShapeStyle, Direction,
-    DragItem, DragSpec, Easing, EditorSettings, Effect3d, Emphasis, EmphasisEffect, Event,
-    ExternalLrsSettings, FRAME_THICKNESS_RANGE, FeedbackMode, FillStyle, FontFace, FontStyle,
-    FrameKind, GlossaryEntry, Glow, Glue, GradientStop, Group, Guide, HotspotObjectShape,
-    HotspotRegion, HotspotShape, ICON_MAX_NAME, ICON_MAX_PADDING, ICON_MAX_PATH, ICON_VIEW_BOX,
-    IconBackground, IconBackgroundShape, IconStyle, InOut, InputKind, LIGHT_BAR_COLOR,
-    LIGHT_BAR_TEXT_COLOR, LOTTIE_MAX_SPEED, LOTTIE_MIN_SPEED, Layer, LayerPresentation, LineEnd,
-    LineHeight, LineJoin, Link, ListKind, LmsStatus, MAX_3D_DEPTH, MAX_3D_PERSPECTIVE, MAX_3D_TILT,
-    MAX_APPENDED_TEXT_BYTES, MAX_BEVEL_SIZE, MAX_CELL_MARGIN, MAX_COLUMN_GAP,
-    MAX_COMMENT_DATE_CHARS, MAX_COMMENT_ID_CHARS, MAX_COMMENT_REVIEWER_BYTES,
+    BUTTON_SET_MAX_NAME, Backdrop, BackgroundAudio, BackgroundLayer, BankDraw, BaseSlideView,
+    Baseline, Bevel, BevelProfile, BlendMode, BuiltinCursor, BulletIcon, ButtonIcon,
+    ButtonIconPosition, CHOICE_PICTURE_MAX_ALT, CHROME_STRINGS, CURSOR_MAX_DRAW_PX, CellBorders,
+    Choice, ChoicePicture, ChromeMode, CmpOp, Color, Comment, CommentStatus, CompletionStatus,
+    Condition, ConnectorStyle, Course, CropRect, Cue, DEFAULT_COLUMN_GAP, DEFAULT_MARKER_DOT_SIZE,
+    DEFAULT_SLIDER_HANDLE_SIZE, DEFAULT_TAB_INTERVAL, DEFAULT_TIMER_DURATION_MS, DashStyle,
+    DefaultShapeStyle, Direction, DragItem, DragSpec, Easing, EditorSettings, Effect3d, Emphasis,
+    EmphasisEffect, Event, ExternalLrsSettings, FRAME_THICKNESS_RANGE, FeedbackMode, FillStyle,
+    FontFace, FontStyle, FrameKind, GlossaryEntry, Glow, Glue, GradientStop, Group, Guide,
+    HotspotObjectShape, HotspotRegion, HotspotShape, ICON_MAX_NAME, ICON_MAX_PADDING,
+    ICON_MAX_PATH, ICON_VIEW_BOX, IconBackground, IconBackgroundShape, IconStyle, InOut, InputKind,
+    LIGHT_BAR_COLOR, LIGHT_BAR_TEXT_COLOR, LOTTIE_MAX_SPEED, LOTTIE_MIN_SPEED, Layer,
+    LayerPresentation, LineCap, LineEnd, LineHeight, LineJoin, Link, ListKind, LmsStatus,
+    MAX_3D_DEPTH, MAX_3D_PERSPECTIVE, MAX_3D_TILT, MAX_APPENDED_TEXT_BYTES, MAX_BACKDROP_BLUR,
+    MAX_BACKDROPS_PER_SLIDE, MAX_BACKGROUND_LAYERS, MAX_BEVEL_SIZE, MAX_CELL_MARGIN,
+    MAX_COLUMN_GAP, MAX_COMMENT_DATE_CHARS, MAX_COMMENT_ID_CHARS, MAX_COMMENT_REVIEWER_BYTES,
     MAX_COMMENT_TEXT_BYTES, MAX_COMMENTS, MAX_CUES, MAX_EMPHASIS_PER_OBJECT, MAX_EMPHASIS_REPEAT,
     MAX_FONT_FACES, MAX_FONT_FAMILY_CHARS, MAX_GLOW_SIZE, MAX_GRADIENT_STOPS,
     MAX_HIDDEN_BASE_OBJECT_ID_BYTES, MAX_HIDDEN_BASE_OBJECTS, MAX_INPUT_CHARS,
     MAX_JAVASCRIPT_BYTES, MAX_LETTER_SPACING, MAX_MARKER_LABEL_WIDTH, MAX_MEDIA_CUTS,
     MAX_MEDIA_SPLITS, MAX_OBJECT_FRAME_SIZE, MAX_OUTLINE_WIDTH, MAX_PALETTE_COLORS,
-    MAX_PARAGRAPH_SPACING, MAX_RADIO_OPTIONS, MAX_REFLECTION_BLUR, MAX_REFLECTION_GAP,
-    MAX_ROUND_DECIMALS, MAX_SCROLL_CONTENT_HEIGHT, MAX_SHADOW_BLUR, MAX_SHADOW_OFFSET,
-    MAX_SLIDER_HANDLE_SIZE, MAX_SOFT_EDGE, MAX_STATE_EXTRAS, MAX_STATE_NAME_CHARS, MAX_STATE_SCALE,
-    MAX_STATE_TRANSITION_MS, MAX_STATES_PER_OBJECT, MAX_TAB_INTERVAL, MAX_TAB_POS, MAX_TAB_STOPS,
-    MAX_TEXT_COLUMNS, MAX_TEXT_SIZE, MAX_TEXT_STYLES, MAX_TIMELINE_DURATION_MS,
-    MAX_TIMER_DURATION_MS, MAX_TRIM_MS, MIN_IMAGE_QUALITY, MIN_LETTER_SPACING,
-    MIN_MARKER_LABEL_WIDTH, MIN_MEDIA_CUT_MS, MIN_MEDIA_KEPT_MS, MIN_RADIO_OPTIONS,
-    MIN_SLIDER_HANDLE_SIZE, MIN_STATE_FRAME_SIZE, MIN_STATE_SCALE, MIN_TAB_INTERVAL,
-    MOTION_CURVE_STEPS, MarkerIcon, MarkerLabelSide, MatchPair, MediaCompression, MediaCut,
-    MeterStyle, MotionPath, MotionPathRestart, NamedTextStyle, NavMode, NextRequirement,
-    NumberScheme, NumericAnswer, NumericCondition, OPTIONAL_THEME_COLOR_SLOTS, Object,
-    ObjectFeedback, ObjectKind, Orientation, Outline, PARAGRAPH_MARGIN_MAX, PATH_MAX_POINTS,
-    PATH_MIN_POINTS, PICTURE_ADJUST_LIMIT, PaletteColor, Paragraph, ParagraphDirection, Path,
-    PathPoint, PathStyle, PathSubpath, PictureAdjust, PictureFillMode, PictureFrame,
-    PlaceholderKind, PlayerLayout, PlayerSettings, PlayerTheme, Point, PublishScope,
-    PublishSettings, Question, QuestionBank, QuestionKind, QuizSettings, QuizTracking,
-    RANDOM_BOUND_LIMIT, REFLECTION_SIZE_RANGE, RadioOption, RandomBound, RandomRange, RandomStart,
-    Recolor, Rect, Reflection, Resource, ResourceTarget, RevealShape, RevisitMode, SCHEMA_VERSION,
-    SPOTLIGHT_DEFAULT_OPACITY, SPOTLIGHT_DEFAULT_PADDING, SPOTLIGHT_MAX_PADDING, Scene, Scoring,
-    ScrollBar, SeekMode, SeekbarBehaviour, Sequence, Shadow, ShapeKind, ShapeText, Size, Slide,
-    SlideCue, SlideCursor, SlidePlayerOverrides, SlideTarget, SlidesViewedTracking, SpotlightHole,
-    StateDef, StateExtra, StateExtraKind, TABLE_CELL_MARGIN, TABLE_MAX_AXIS, TABLE_MAX_CELLS,
-    TABLE_MIN_FRACTION, TabStop, TabStopKind, TableBorders, TableCell, TablePreset, TableRow,
-    TableStyle, TextCaps, TextDirection, TextInsets, TextRun, TextStyle, Theme, ThemeColorSlot,
-    TimelineTarget, TimerFormat, Timing, TrackingSettings, Transition, TransitionEffect, Trigger,
-    Trim, UnderlineStyle, VALID_TRIGGER_KEYS, VAlign, Value, ValueKind, ValueSource, VarOp,
-    VariableDef, VideoControls, VideoHost, WEB_DEFAULT_ENTRY, WEB_MAX_BYTES, WEB_MAX_FILES,
-    WebSource, WordBankSegment, chrome_string_default, clamp_frame_thickness, clamp_letter_spacing,
+    MAX_PARAGRAPH_SPACING, MAX_QUESTION_PENALTY, MAX_QUIZ_SETS, MAX_QUIZ_TIME_LIMIT_S,
+    MAX_RADIO_OPTIONS, MAX_REFLECTION_BLUR, MAX_REFLECTION_GAP, MAX_ROUND_DECIMALS,
+    MAX_SCROLL_CONTENT_HEIGHT, MAX_SHADOW_BLUR, MAX_SHADOW_OFFSET, MAX_SHADOWS_PER_OBJECT,
+    MAX_SLIDER_HANDLE_SIZE, MAX_SOFT_EDGE, MAX_STACKED_LETTERS, MAX_STATE_EXTRAS,
+    MAX_STATE_NAME_CHARS, MAX_STATE_SCALE, MAX_STATE_TRANSITION_MS, MAX_STATES_PER_OBJECT,
+    MAX_TAB_INTERVAL, MAX_TAB_POS, MAX_TAB_STOPS, MAX_TEXT_COLUMNS, MAX_TEXT_SIZE, MAX_TEXT_STYLES,
+    MAX_TIMELINE_DURATION_MS, MAX_TIMER_DURATION_MS, MAX_TRIM_MS, MIN_IMAGE_QUALITY,
+    MIN_LETTER_SPACING, MIN_MARKER_LABEL_WIDTH, MIN_MEDIA_CUT_MS, MIN_MEDIA_KEPT_MS,
+    MIN_QUIZ_TIME_LIMIT_S, MIN_RADIO_OPTIONS, MIN_SLIDER_HANDLE_SIZE, MIN_STATE_FRAME_SIZE,
+    MIN_STATE_SCALE, MIN_TAB_INTERVAL, MOTION_CURVE_STEPS, MarkerIcon, MarkerLabelSide, MatchPair,
+    MediaCompression, MediaCut, MeterStyle, MotionPath, MotionPathRestart, NamedTextStyle, NavMode,
+    NextRequirement, NumberScheme, NumericAnswer, NumericCondition, OPTIONAL_THEME_COLOR_SLOTS,
+    Object, ObjectFeedback, ObjectKind, Orientation, Outline, PARAGRAPH_MARGIN_MAX,
+    PATH_MAX_POINTS, PATH_MIN_POINTS, PICTURE_ADJUST_LIMIT, PaletteColor, Paragraph,
+    ParagraphDirection, Path, PathPoint, PathStyle, PathSubpath, PictureAdjust, PictureFillMode,
+    PictureFrame, PlaceholderKind, PlayerLayout, PlayerSettings, PlayerTheme, Point, PublishScope,
+    PublishSettings, Question, QuestionBank, QuestionDefaults, QuestionKind, QuizSet, QuizSettings,
+    QuizTracking, RANDOM_BOUND_LIMIT, REFLECTION_SIZE_RANGE, RadioOption, RandomBound, RandomRange,
+    RandomStart, Recolor, Rect, Reflection, Resource, ResourceTarget, ResumeMode, RevealShape,
+    RevisitMode, SCHEMA_VERSION, SPOTLIGHT_DEFAULT_OPACITY, SPOTLIGHT_DEFAULT_PADDING,
+    SPOTLIGHT_MAX_PADDING, Scene, Scoring, ScrollBar, SeekMode, SeekbarBehaviour, Sequence, Shadow,
+    ShadowLayer, ShapeKind, ShapeText, Size, Slide, SlideCue, SlideCursor, SlidePlayerOverrides,
+    SlideTarget, SlidesViewedTracking, SpotlightHole, StateDef, StateExtra, StateExtraKind,
+    TABLE_CELL_MARGIN, TABLE_MAX_AXIS, TABLE_MAX_CELLS, TABLE_MIN_FRACTION, TabStop, TabStopKind,
+    TableBorders, TableCell, TablePreset, TableRow, TableStyle, TextCaps, TextDirection,
+    TextInsets, TextRun, TextStyle, Theme, ThemeColorSlot, TimelineTarget, TimerFormat, Timing,
+    TrackingRule, TrackingSettings, Transition, TransitionEffect, Trigger, Trim, UnderlineStyle,
+    VALID_TRIGGER_KEYS, VAlign, Value, ValueKind, ValueSource, VarOp, VariableDef, VideoControls,
+    VideoHost, WEB_DEFAULT_ENTRY, WEB_MAX_BYTES, WEB_MAX_FILES, WebSource, WordBankSegment,
+    best_draw_total, chrome_string_default, clamp_frame_thickness, clamp_letter_spacing,
     clamp_lottie_speed, clamp_opacity, clamp_panel_offset, clamp_slider_handle_size,
     clamp_soft_edge, clamp_state_frame, clamp_state_scale, clamp_state_transition_ms, d500, d1000,
     default_accent_color, default_background_color, default_bar_color, default_bar_text_color,
-    default_theme_font, default_theme_text_color, effective_slider_handle_size, effective_weight,
-    embed_referrer_policy, fill, format_numeric_value, format_timer_text, icon_fill, icon_padding,
-    is_auto_builtin_state, is_image_src, is_language_tag_valid, is_safe_media_path,
-    is_timer_remaining_variable_on, is_valid_link_url, is_valid_trigger_key, is_valid_web_entry,
-    is_valid_web_folder_path, is_valid_web_url, language_uses_decimal_comma, nearest_weight,
-    normalize_rotation, normalize_table_fractions, normalize_web_url, normalize_weight,
-    objects_asked_visited, path_frame_and_points, placeholders, round_decimals, run_weight,
-    safe_clamp, safe_clamp_ord, snap_to_step, sort_and_repair_cues, table_cell_is_visible,
-    table_cell_owners, table_fraction_offsets, timer_id_for_remaining_variable,
-    timer_remaining_seconds, timer_remaining_variable, video_host, video_watch_url,
-    web_folder_within_caps, word_bank_blanks_of, word_bank_segments, youtube_embed_id,
+    default_theme_font, default_theme_text_color, draw_units, effective_slider_handle_size,
+    effective_weight, embed_referrer_policy, fill, format_numeric_value, format_timer_text,
+    icon_fill, icon_padding, is_auto_builtin_state, is_image_src, is_language_tag_valid,
+    is_safe_media_path, is_timer_remaining_variable_on, is_valid_link_url, is_valid_trigger_key,
+    is_valid_web_entry, is_valid_web_folder_path, is_valid_web_url, language_uses_decimal_comma,
+    nearest_weight, normalize_rotation, normalize_table_fractions, normalize_web_url,
+    normalize_weight, objects_asked_visited, path_frame_and_points, placeholders, round_decimals,
+    run_weight, safe_clamp, safe_clamp_ord, snap_to_step, sort_and_repair_cues,
+    table_cell_is_visible, table_cell_owners, table_fraction_offsets,
+    timer_id_for_remaining_variable, timer_remaining_seconds, timer_remaining_variable, video_host,
+    video_watch_url, web_folder_within_caps, word_bank_blanks_of, word_bank_segments,
+    youtube_embed_id,
+};
+pub use model::{MAX_MOTION_REPEAT, MOTION_SPEED_RANGE};
+pub use motion_shapes::{
+    BendHandle, MOTION_MAX_POINTS, MOTION_PRESET_SIZE, MOTION_PRESET_SIZE_RANGE, MotionControls,
+    MotionPreset, MotionShape, simplify_to_curves,
 };
 pub use off_slide::{OffSlideObject, off_slide_summary, off_slide_unreachable_objects};
 pub use outline::{
     CourseOutline, MAX_BODY_LINES, MAX_CHOICES, MAX_LINE_BYTES, MAX_OUTLINE_SLIDES, OutlineChoice,
     OutlineProblem, OutlineQuestion, OutlineScene, OutlineSlide, outline_from_markdown,
 };
+pub use player_labels::{player_label, player_label_language};
 pub use player_settings::{
     MAX_PLAYER_PRESET_BYTES, PLAYER_PRESET_VERSION, PlayerOverrideField, PlayerOverrideUse,
     PlayerPreset,
@@ -211,13 +242,14 @@ pub use player_settings::{
 pub use shapes::{
     AdjustSpec, SHAPE_CATALOG, ShapeCategory, ShapeInfo, adjust_defaults, adjust_spec,
     clamp_adjust, shape_allows_text, shape_info, shape_is_adjustable, shape_kind_for_ooxml,
-    shape_label,
+    shape_label, shape_text_on_fill,
 };
 pub use strings::{
-    Hit, Location, MAX_HITS, ReplaceOutcome, StringItem, StringTarget, course_string_locations,
-    course_strings, find_in_course, find_matches, parse_formatted_reference_at,
-    parse_variable_reference_at, replace_in_target, snippet, string_mut, variable_reference_name,
-    variable_reference_spans, visit_text_runs,
+    Hit, Location, MAX_HITS, PLAYER_LABEL_PREFIX, ReplaceOutcome, StringItem, StringTarget,
+    course_string_locations, course_strings, find_in_course, find_matches,
+    parse_formatted_reference_at, parse_variable_reference_at, player_label_strings,
+    replace_in_target, snippet, string_mut, variable_reference_name, variable_reference_spans,
+    visit_text_runs,
 };
 pub use table_style::{CellLook, CellPlace, TABLE_PRESETS, TableStyleOptions, cell_look};
 pub use text::{
@@ -1048,6 +1080,7 @@ impl Course {
 
     /// Remember that slide or scene `id` was deleted, so it is never handed out again.
     pub fn retire_id(&mut self, id: &str) {
+        self.editor.slide_guides.remove(id);
         self.editor.retired_ids.insert(id.to_owned());
     }
 
@@ -1109,6 +1142,15 @@ impl Course {
             .unwrap_or(&self.theme.background)
     }
 
+    /// The colour under a slide's objects when that is one plain colour, and `None`
+    /// when a gradient, picture or pattern covers it.
+    #[must_use]
+    pub fn plain_slide_background<'a>(&'a self, slide: &'a Slide) -> Option<&'a Color> {
+        self.slide_background_fill(slide)
+            .is_none()
+            .then(|| self.slide_background(slide))
+    }
+
     /// The gradient or picture fill a slide draws over its background colour: its own;
     /// else, when the slide sets no `background` colour either, its master's. A slide
     /// colour hides the master's fill, so a colour picked for one slide always shows.
@@ -1145,6 +1187,50 @@ impl Course {
             }
         }
         None
+    }
+
+    /// The layers a slide draws over its background, bottom to top: its own; else, when the
+    /// slide sets neither a `background` colour nor a fill, its master's, found like
+    /// [`Course::slide_background_fill`]: a level with a background of its own hides the
+    /// layers below it.
+    #[must_use]
+    pub fn slide_background_layers<'a>(&'a self, slide: &'a Slide) -> &'a [BackgroundLayer] {
+        self.slide_background_layers_with_master(slide, slide.master.as_deref())
+    }
+
+    /// [`Course::slide_background_layers`] with `master` standing in for the slide's own.
+    #[must_use]
+    pub fn slide_background_layers_with_master<'a>(
+        &'a self,
+        slide: &'a Slide,
+        master: Option<&str>,
+    ) -> &'a [BackgroundLayer] {
+        let levels = std::iter::once(slide).chain(
+            master
+                .map_or_else(Vec::new, |id| self.master_chain(id))
+                .into_iter()
+                .rev(),
+        );
+        for level in levels {
+            if !level.background_layers.is_empty() {
+                let count = level.background_layers.len().min(MAX_BACKGROUND_LAYERS);
+                return level.background_layers.get(..count).unwrap_or(&[]);
+            }
+            if level.background.is_some() || level.background_fill.is_some() {
+                return &[];
+            }
+        }
+        &[]
+    }
+
+    /// Whether the slide's background is its one colour, with no fill and no layer over it.
+    #[must_use]
+    pub fn slide_background_is_plain(&self, slide: &Slide) -> bool {
+        self.slide_background_fill(slide).is_none()
+            && !self
+                .slide_background_layers(slide)
+                .iter()
+                .any(BackgroundLayer::is_visible)
     }
 
     #[must_use]
@@ -1201,14 +1287,30 @@ impl Course {
     }
 
     /// The player's own text for `key`: the course override, else the English
-    /// default from [`CHROME_STRINGS`]. An unknown key is the empty string.
+    /// text in a package whose fonts do not draw the course's language
+    /// ([`PlayerSettings::english_labels`]), else [`Self::chrome_default`]. An
+    /// unknown key is the empty string.
     #[must_use]
     pub fn chrome_string(&self, key: &str) -> &str {
         self.strings
             .get(key)
             .map(String::as_str)
-            .or_else(|| chrome_string_default(key))
+            .or_else(|| {
+                if self.player.english_labels {
+                    chrome_string_default(key)
+                } else {
+                    self.chrome_default(key)
+                }
+            })
             .unwrap_or_default()
+    }
+
+    /// The text the player shows for `key` when the course does not override
+    /// it: the built-in label in the course's language, else the English one
+    /// from [`CHROME_STRINGS`]. `None` for an unknown key.
+    #[must_use]
+    pub fn chrome_default(&self, key: &str) -> Option<&'static str> {
+        player_label(self.language.as_deref(), key)
     }
 
     /// Total number of slides in play order, expanding bank-draw placeholders.
@@ -1294,7 +1396,41 @@ impl Course {
     /// configured [`TrackingSettings`].
     #[must_use]
     pub fn reports_result(&self) -> bool {
-        let has_trigger = self.slides().any(|slide| {
+        // A submitted quiz result that waits for other options is one of the
+        // conditions below, not a report of its own.
+        let held = self.tracking.holds_quiz_result();
+        if self.has_enabled_trigger(|action| match action {
+            Action::CompleteCourse { .. } => true,
+            Action::SubmitResults => !held,
+            _ => false,
+        }) {
+            return true;
+        }
+        let slides = self
+            .tracking
+            .slides_viewed
+            .map(|_| self.play_slide_count() > 0);
+        let quiz = self.tracking.quiz.as_ref().map(|qt| {
+            let own = match &qt.slide {
+                Some(id) => self.slide_index(id).is_some(),
+                None => self.has_graded_questions(),
+            };
+            own || self.has_enabled_trigger(|action| matches!(action, Action::SubmitResults))
+        });
+        let variable = self.tracking.variable.as_ref().map(|name| {
+            crate::builtin_variable_kind(name).is_some() || self.variable(name).is_some()
+        });
+        let mut options = [slides, quiz, variable].into_iter().flatten().peekable();
+        match self.tracking.rule {
+            TrackingRule::Any => options.any(|reachable| reachable),
+            TrackingRule::All => options.peek().is_some() && options.all(|reachable| reachable),
+        }
+    }
+
+    /// Whether a trigger that can fire on a slide in play order runs an action
+    /// `wanted` accepts.
+    fn has_enabled_trigger(&self, wanted: impl Fn(&Action) -> bool) -> bool {
+        self.slides().any(|slide| {
             slide
                 .triggers
                 .iter()
@@ -1302,26 +1438,9 @@ impl Course {
                 .chain(self.kept_master_triggers(slide))
                 .any(|trigger| {
                     // A disabled trigger never fires.
-                    !trigger.disabled
-                        && matches!(
-                            trigger.action,
-                            Action::SubmitResults | Action::CompleteCourse { .. }
-                        )
+                    !trigger.disabled && wanted(&trigger.action)
                 })
-        });
-        if has_trigger {
-            return true;
-        }
-        if self.tracking.slides_viewed.is_some() && self.play_slide_count() > 0 {
-            return true;
-        }
-        self.tracking
-            .quiz
-            .as_ref()
-            .is_some_and(|qt| match &qt.slide {
-                Some(id) => self.slide_index(id).is_some(),
-                None => self.has_graded_questions(),
-            })
+        })
     }
 
     /// The slide the player opens on: `start_slide`, else the first
@@ -1612,7 +1731,7 @@ impl Slide {
 }
 
 /// Whether `obj` is disallowed as a member of an interactive group (inputs,
-/// scrolling panels, web objects, audio/video media, markers, tables, draggable
+/// scrolling panels, web objects, audio/video media, markers, tables, charts, draggable
 /// objects, or question hotspot images / drag items).
 #[must_use]
 pub fn is_disallowed_interactive_group_member(obj: &Object, question: Option<&Question>) -> bool {
@@ -1625,6 +1744,7 @@ pub fn is_disallowed_interactive_group_member(obj: &Object, question: Option<&Qu
                 | ObjectKind::Video { .. }
                 | ObjectKind::Marker { .. }
                 | ObjectKind::Table { .. }
+                | ObjectKind::Chart { .. }
         )
         || obj.drag.is_some()
     {
@@ -1703,6 +1823,8 @@ mod m51_logic_guard_tests;
 #[cfg(test)]
 mod m57_trigger_validation_tests;
 #[cfg(test)]
+mod m60_effects_tests;
+#[cfg(test)]
 mod m69_media_keys_tests;
 #[cfg(test)]
 mod m69_s8_decorative_tests;
@@ -1753,6 +1875,8 @@ mod m98_validation_tests;
 #[cfg(test)]
 mod outline_tests;
 #[cfg(test)]
+mod quiz_options_tests;
+#[cfg(test)]
 mod spotlight_tests;
 #[cfg(test)]
 mod tests;
@@ -1760,3 +1884,5 @@ mod tests;
 mod u19_state_src_tests;
 #[cfg(test)]
 mod u21_lms_status_tests;
+#[cfg(test)]
+mod watched_videos_tests;

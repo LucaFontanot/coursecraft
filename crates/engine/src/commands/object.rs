@@ -4,8 +4,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use coursecraft_course::{
-    Action, Autofit, ClipMap, Color, Condition, CropRect, Cue, EditTimeMap, Effect3d, Event,
-    FillStyle, Glow, Glue, Group, HotspotObjectShape, MAX_MEDIA_CUTS, MAX_MEDIA_SPLITS,
+    Action, Autofit, Backdrop, ClipMap, Color, Condition, CropRect, Cue, EditTimeMap, Effect3d,
+    Event, FillStyle, Glow, Glue, Group, HotspotObjectShape, MAX_MEDIA_CUTS, MAX_MEDIA_SPLITS,
     MAX_TRIM_MS, MIN_MEDIA_CUT_MS, MIN_MEDIA_KEPT_MS, MediaCompression, MediaCut, MediaEdit,
     Object, ObjectKind, Outline, PATH_MAX_POINTS, PathPoint, PictureAdjust, PictureFrame,
     PlaceholderKind, RadioOption, Rect, Reflection, Shadow, ShapeKind, Slide, StateDef, TextRun,
@@ -288,6 +288,7 @@ pub(super) fn object_add(s: &mut Session, p: &Json) -> Result<Json> {
         flip_v: false,
         opacity,
         shadow,
+        backdrop: None,
         glow,
         drag: None,
         locked: false,
@@ -2634,6 +2635,7 @@ struct Look {
     opacity: f32,
     shadow: Option<Shadow>,
     glow: Option<Glow>,
+    backdrop: Option<Backdrop>,
     fill: Option<Color>,
     fill_style: Option<Option<FillStyle>>,
     outline: Option<Option<Outline>>,
@@ -2700,6 +2702,7 @@ fn look_of(object: &Object) -> Look {
         opacity: object.opacity,
         shadow: object.shadow.clone(),
         glow: object.glow.clone(),
+        backdrop: object.backdrop,
         fill: None,
         fill_style: None,
         outline: None,
@@ -2792,6 +2795,9 @@ fn apply_look(object: &mut Object, look: &Look) -> bool {
     object.opacity = look.opacity;
     object.shadow = look.shadow.clone();
     object.glow = look.glow.clone();
+    if Backdrop::blends(&object.kind) {
+        object.backdrop = look.backdrop;
+    }
     match &mut object.kind {
         ObjectKind::Text {
             text,
@@ -3161,6 +3167,45 @@ pub(super) fn object_set_glow(s: &mut Session, p: &Json) -> Result<Json> {
             let object = find_object_mut(slide, id)?;
             if object.glow != glow {
                 object.glow = glow.clone();
+                changed += 1;
+            }
+        }
+    }
+    if changed == 0 {
+        s.skip_undo = true;
+    }
+    keep_valid(s, was_valid)?;
+    Ok(json!({ "changed": changed }))
+}
+
+/// `object.set_backdrop`: the blend mode and backdrop blur, replaced together.
+pub(super) fn object_set_backdrop(s: &mut Session, p: &Json) -> Result<Json> {
+    const C: &str = "object.set_backdrop";
+    let was_valid = s.is_playable();
+    let sid: String = req(C, p, "slide")?;
+    let ids = object_or_objects_param(C, p)?;
+    let backdrop = opt::<Backdrop>(C, p, "backdrop")?.filter(|b| !b.is_none());
+    let mut changed = 0;
+    {
+        let slide = slide_mut(s, &sid)?;
+        for id in &ids {
+            let object = find_object_mut(slide, id)?;
+            if let Some(b) = &backdrop {
+                if !Backdrop::blends(&object.kind) {
+                    return Err(bad(
+                        C,
+                        format!("object {id:?} is not a shape, button, text box, picture or icon"),
+                    ));
+                }
+                if b.blur > 0.0 && !Backdrop::blurs(&object.kind) {
+                    return Err(bad(
+                        C,
+                        format!("object {id:?} takes a blend mode but no backdrop blur"),
+                    ));
+                }
+            }
+            if object.backdrop != backdrop {
+                object.backdrop = backdrop;
                 changed += 1;
             }
         }
@@ -4457,7 +4502,7 @@ pub(super) fn object_set_effects(s: &mut Session, p: &Json) -> Result<Json> {
 }
 
 /// `button.set_outline {slide, object|objects, outline}`: the button's border (the shape outline
-/// type: `{color, width, dash?, dash_pattern?, join?, miter_limit?}`), or `null` for none. Every
+/// type: `{color, width, dash?, dash_pattern?, join?, miter_limit?, cap?, gradient?}`), or `null` for none. Every
 /// object must be a button or nothing changes. A per-state border goes through
 /// `object.patch_state` (`outline` / `clear_outline`). One undo step; the same value is no step.
 pub(super) fn button_set_outline(s: &mut Session, p: &Json) -> Result<Json> {
@@ -4629,7 +4674,14 @@ pub(super) fn object_set_captions(s: &mut Session, p: &Json) -> Result<Json> {
         _ => return Err(bad(C, "`captions`: expected string or null")),
     };
 
-    let slide = slide_mut(s, &sid)?;
+    // Find and replace reaches the captions of templates too.
+    let slide = if s.course.slide(&sid).is_none()
+        && let Some(template) = s.course.templates.iter_mut().find(|t| t.id == sid)
+    {
+        template
+    } else {
+        slide_mut(s, &sid)?
+    };
     let object = find_object_mut(slide, &oid)?;
     match &mut object.kind {
         ObjectKind::Audio {

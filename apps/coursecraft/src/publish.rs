@@ -11,11 +11,12 @@ use coursecraft_course::{FontFace, FontStyle};
 #[cfg(not(target_arch = "wasm32"))]
 use coursecraft_publish::{
     CachedTranscoder, PublishCoveringFont, PublishCoveringLookup, PublishFontLookup,
-    PublishFontProvider, auto_embed_fonts_with_media, default_cache_dir, write_package_file,
+    PublishFontProvider, default_cache_dir, write_package_file,
 };
 use coursecraft_publish::{
-    MediaTranscoder, PackageFile, PackageInput, PackageStandard, PublishError, PublishProgress,
-    WebFolderFiles, build_package_standard_with_folders, zip_package,
+    FontWarning, MediaTranscoder, PackageFile, PackageInput, PackageStandard, PublishError,
+    PublishProgress, WebFolderFiles, auto_embed_fonts_with_media,
+    build_package_standard_with_folders, zip_package,
 };
 use coursecraft_scorm::Standard;
 use coursecraft_ui_egui::PublishStandard;
@@ -59,11 +60,14 @@ pub fn package_standard(standard: PublishStandard) -> PackageStandard {
         PublishStandard::Lti => PackageStandard::Lti,
         PublishStandard::Review => PackageStandard::Review,
         PublishStandard::Web => PackageStandard::Web,
+        PublishStandard::Cartridge => PackageStandard::Cartridge,
     }
 }
 
 /// Build the package files using shared `Arc<[u8]>` media buffers without
-/// copying media bytes, and compact published `course.json`.
+/// copying media bytes, and compact published `course.json`. The font step runs
+/// with the course's own fonts only: a browser gives no access to installed
+/// ones. What it could not cover is returned beside the files.
 ///
 /// # Errors
 /// Returns a plain sentence naming the object and file when media is missing,
@@ -73,11 +77,25 @@ pub(crate) fn package_files_from(
     media: &[(String, Arc<[u8]>)],
     standard: PackageStandard,
     player: &[PackageFile],
-) -> Result<Vec<PackageFile>, String> {
-    with_package_input(course, media, player, None, None, None, |input, folder| {
-        build_package_standard_with_folders(input, standard, folder)
-    })?
-    .map_err(readable_error)
+) -> Result<(Vec<PackageFile>, Vec<FontWarning>), String> {
+    let auto = auto_embed_fonts_with_media(course, media, None);
+    let mut media = media.to_vec();
+    media.extend(
+        auto.fallback_files
+            .into_iter()
+            .map(|(face, bytes)| (face.src, Arc::from(bytes))),
+    );
+    let files = with_package_input(
+        &auto.course,
+        &media,
+        player,
+        None,
+        None,
+        None,
+        |input, folder| build_package_standard_with_folders(input, standard, folder),
+    )?
+    .map_err(readable_error)?;
+    Ok((files, auto.warning_details))
 }
 
 /// Hand `f` the package input for `course` and its media, with an optional transcoder,
@@ -124,7 +142,7 @@ fn with_package_input<R>(
 
 #[cfg(all(test, not(target_arch = "wasm32")))]
 pub(crate) fn package_files(job: &PublishJob) -> Result<Vec<PackageFile>, String> {
-    package_files_from(&job.course, &job.media, job.standard, &job.player)
+    package_files_from(&job.course, &job.media, job.standard, &job.player).map(|(files, _)| files)
 }
 
 /// Build a published package zip in memory (used by the web editor).
@@ -137,7 +155,7 @@ pub fn run_publish_bytes(
     standard: PackageStandard,
     player: &[PackageFile],
 ) -> Result<Vec<u8>, String> {
-    let files = package_files_from(course, media, standard, player)?;
+    let (files, _) = package_files_from(course, media, standard, player)?;
     zip_package(&files).map_err(|e| format!("Couldn't create the zip file: {e}"))
 }
 
@@ -331,9 +349,7 @@ pub fn run_publish_job_with_progress(
         provider.as_ref().map(|p| p as &dyn PublishFontProvider),
     );
     let mut pending_save_fonts = Vec::with_capacity(auto.embedded_files.len());
-    if !auto.embedded_files.is_empty() || !auto.fallback_files.is_empty() {
-        job.course = auto.course;
-    }
+    job.course = auto.course;
     for (face, bytes) in auto.embedded_files {
         let arc: Arc<[u8]> = Arc::from(bytes);
         if !job.media.iter().any(|(name, _)| name == &face.src) {
@@ -584,7 +600,7 @@ mod tests {
             path: "index.html".to_string(),
             bytes: Arc::from(b"<!doctype html><html></html>".as_slice()),
         }];
-        let files = package_files_from(
+        let (files, font_warnings) = package_files_from(
             &course,
             &[],
             PackageStandard::Scorm(Standard::Scorm12),
@@ -595,6 +611,12 @@ mod tests {
         assert!(names.contains(&"imsmanifest.xml"));
         assert!(names.contains(&"course.json"));
         assert!(names.contains(&"index.html"));
+        assert!(
+            !font_warnings
+                .iter()
+                .any(|w| matches!(w, FontWarning::UncoveredLabels(_))),
+            "{font_warnings:?}"
+        );
 
         let zip_bytes = run_publish_bytes(
             &course,
@@ -605,6 +627,35 @@ mod tests {
         .expect("in-memory publish succeeds");
         assert!(zip_bytes.starts_with(b"PK\x03\x04"));
         assert!(!zip_bytes.is_empty());
+    }
+
+    #[test]
+    fn the_web_path_publishes_labels_no_font_draws_in_english() {
+        let mut course = Session::blank("Web labels").course;
+        course.language = Some("ja".into());
+        let player = vec![PackageFile {
+            path: "index.html".to_string(),
+            bytes: Arc::from(b"<!doctype html><html></html>".as_slice()),
+        }];
+        let (files, warnings) =
+            package_files_from(&course, &[], PackageStandard::Web, &player).expect("package files");
+        assert!(
+            warnings.contains(&FontWarning::UncoveredLabels("ja".into())),
+            "{warnings:?}"
+        );
+        let json = files
+            .iter()
+            .find(|f| f.path == "course.json")
+            .expect("json");
+        let published = Course::from_json(std::str::from_utf8(&json.bytes).expect("utf-8"))
+            .expect("published course");
+        assert_eq!(published.chrome_string("submit"), "Submit");
+        assert!(published.strings.is_empty());
+        assert_ne!(
+            course.chrome_string("submit"),
+            "Submit",
+            "saved course unchanged"
+        );
     }
 
     fn worker_job(name: &str) -> PublishJob {

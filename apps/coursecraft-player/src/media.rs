@@ -262,14 +262,21 @@ fn collect_slide_media_srcs(
     }
     // The picture background that actually draws (slide, layout or parent), even when
     // master graphics are hidden.
-    if include_role(coursecraft_course::MediaRole::PictureFill)
-        && let Some(src) = course
+    if include_role(coursecraft_course::MediaRole::PictureFill) {
+        let layers = course
+            .slide_background_layers(slide)
+            .iter()
+            .filter_map(|layer| layer.fill_style.as_ref());
+        for src in course
             .slide_background_fill(slide)
-            .and_then(coursecraft_course::FillStyle::picture_src)
-        && !src.is_empty()
-        && !out.iter().any(|o| o == src)
-    {
-        out.push(src.to_owned());
+            .into_iter()
+            .chain(layers)
+            .filter_map(coursecraft_course::FillStyle::picture_src)
+        {
+            if !src.is_empty() && !out.iter().any(|o| o == src) {
+                out.push(src.to_owned());
+            }
+        }
     }
     out
 }

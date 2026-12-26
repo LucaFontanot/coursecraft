@@ -1,0 +1,175 @@
+# Thai (th) player labels. Columns, separated by a TAB: key, text.
+# Keys and {name} placeholders are those of CHROME_STRINGS. The translations are AI-made:
+# to correct one, edit its text here (docs/ui/localization.md, Player labels).
+play	เล่น
+pause	หยุดชั่วคราว
+replaySlide	เล่นสไลด์ซ้ำ
+mute	ปิดเสียง
+unmute	เปิดเสียง
+slidePosition	ตำแหน่งในสไลด์
+volume	ระดับเสียง
+playTooltip	เล่น (Space)
+pauseTooltip	หยุดชั่วคราว (Space)
+captionsTooltip	เปิด/ปิดคำบรรยาย (C)
+outlineTooltip	โครงร่าง (M)
+previousTooltip	ก่อนหน้า (←)
+nextTooltip	ถัดไป (→)
+nextLockedTooltip	ทำสไลด์นี้ให้เสร็จเพื่อไปต่อ
+submit	ส่ง
+submitTooltip	ส่งคำตอบของคุณ
+locked	ล็อกอยู่
+playbackSpeed	ความเร็วในการเล่น
+speedValue	{n} เท่า
+fullScreen	เต็มหน้าจอ
+exitFullScreen	ออกจากโหมดเต็มหน้าจอ
+tabMenu	เมนู
+tabResources	แหล่งข้อมูล
+tabGlossary	อภิธานศัพท์
+tabTranscript	ข้อความถอดเสียง
+glossarySearch	ค้นหาในอภิธานศัพท์
+transcriptEmpty	สไลด์นี้ไม่มีข้อความถอดเสียง
+closeOutlineTooltip	ปิดโครงร่าง (Esc)
+courseComplete	เรียนจบหลักสูตรแล้ว
+closeWindow	คุณปิดหน้าต่างนี้ได้
+loading	กำลังโหลด
+startCourse	เริ่ม
+fillInPlaceholder	พิมพ์คำตอบของคุณ
+choosePlaceholder	เลือก…
+captions	เปิด/ปิดคำบรรยาย
+captionStyle	ขนาดตัวอักษรของคำบรรยาย
+captionSize	ขนาดคำบรรยาย
+captionSizeSmall	เล็ก
+captionSizeMedium	กลาง
+captionSizeLarge	ใหญ่
+captionSizeExtraLarge	ใหญ่มาก
+captionBackground	พื้นหลังคำบรรยาย
+captionBackgroundAuthor	ค่าเริ่มต้นของหลักสูตร
+captionBackgroundSolid	ทึบ
+captionBackgroundNone	ไม่มี
+courseOutline	โครงร่างหลักสูตร
+previousSlide	สไลด์ก่อนหน้า
+nextSlide	สไลด์ถัดไป
+closeOutline	ปิดโครงร่าง
+closeLightbox	ปิดไลต์บ็อกซ์
+lightbox	ไลต์บ็อกซ์
+closeZoom	ปิดรูปภาพ
+zoomedPicture	รูปภาพขยาย
+closeVideoWindow	ปิดวิดีโอ
+videoWindow	หน้าต่างวิดีโอ
+videoControls	ตัวควบคุมวิดีโอ
+videoPlay	เล่นวิดีโอ
+videoPause	หยุดวิดีโอชั่วคราว
+videoPosition	ตำแหน่งในวิดีโอ
+videoMute	ปิดเสียงวิดีโอ
+videoUnmute	เปิดเสียงวิดีโอ
+placeMarker	วางเครื่องหมายบนรูปภาพ
+placeMarkerHint	ใช้ปุ่มลูกศร แล้วกด Enter
+markersPlaced	วางแล้ว {n} จุด
+markerLimit	คุณทำเครื่องหมายได้ {n} จุด ยกเลิกหนึ่งจุดก่อน
+dragHint	กด Space เพื่อหยิบ กดลูกศรเพื่อเลือกเป้าหมาย กด Space เพื่อวาง
+sequenceMove	ย้าย "{text}" {direction} ตำแหน่ง {n} จาก {m}
+directionUp	ขึ้น
+directionDown	ลง
+dragOnTarget	{label} อยู่บน {target}
+pickedUp	หยิบ {item} แล้ว
+wordBankBlankEmpty	ช่องว่าง {n} ยังว่างอยู่
+wordBankBlankContains	ช่องว่าง {n} มีคำว่า {word}
+itemOver	{item} อยู่เหนือ {target}
+itemDropped	วาง {item} บน {target} แล้ว
+itemReturned	{item} กลับไปที่เดิมแล้ว
+slideAnnouncement	สไลด์ {n} จาก {m}: {title}
+answerRequired	โปรดตอบคำถาม
+answerCorrect	ถูกต้อง
+answerIncorrect	ไม่ถูกต้อง
+answerTryAgain	ไม่ถูกต้อง ลองอีกครั้ง
+reportingLost	ระบบไม่ได้บันทึกความคืบหน้าของคุณ หากต้องการเก็บผลลัพธ์ไว้ ให้ปิดหน้าต่างนี้แล้วเปิดหลักสูตรจาก LMS ของคุณอีกครั้ง
+trackingOff	ระบบไม่ได้บันทึกความคืบหน้า คุณเรียนต่อได้ แต่ผลลัพธ์จะไม่ถูกบันทึก
+reloadToRecord	หน้านี้ถูกเรียกคืนหลังจากเซสชันสิ้นสุดแล้ว ระบบจึงไม่ได้บันทึกความคืบหน้า โหลดหน้านี้ใหม่เพื่อเรียนต่อ
+progressNotSaved	ความคืบหน้าของคุณยังไม่ได้บันทึก โปรดเปิดหน้านี้ไว้ ระบบจะส่งอีกครั้ง
+progressOffline	การเชื่อมต่อขาดหาย ความคืบหน้าของคุณจึงยังไม่ได้บันทึก โปรดเปิดหน้านี้ไว้ ระบบจะส่งอีกครั้งเมื่อการเชื่อมต่อกลับมา
+progressSaved	บันทึกความคืบหน้าของคุณแล้ว
+playerError	เกิดข้อผิดพลาดในหลักสูตรนี้ โหลดหน้านี้ใหม่เพื่อลองอีกครั้ง
+reloadPage	โหลดใหม่
+mediaBlocked	เบราว์เซอร์ของคุณบล็อกการเล่นอัตโนมัติ
+mediaTapToPlay	แตะเพื่อเล่น
+mediaLoadFailed	โหลดเสียงหรือวิดีโอนี้ไม่ได้
+mediaRetry	ลองอีกครั้ง
+dismissNotice	ปิด
+reviewing	กำลังทบทวนคำตอบ
+reviewQuestion	คำถาม {n} จาก {total}
+reviewCorrect	ถูกต้อง
+reviewIncorrect	ไม่ถูกต้อง
+reviewPoints	{points} จาก {max} คะแนน
+correctAnswer	คำตอบที่ถูกต้อง: {answer}
+exitReview	ออกจากการทบทวน
+markCorrect	ถูกต้อง
+markIncorrect	ไม่ถูกต้อง
+markMissed	คำตอบที่ถูกต้อง
+printBlocked	อนุญาตป๊อปอัปเพื่อพิมพ์หน้านี้
+printTitle	ใบรับรอง
+startOver	เริ่มใหม่ตั้งแต่ต้น
+resumePrompt	ต้องการเรียนต่อจากจุดที่ค้างไว้หรือไม่
+resumeCourse	เรียนต่อ
+video	วิดีโอ
+audio	เสียง
+image	รูปภาพ
+shape	รูปร่าง
+button	ปุ่ม
+table	ตาราง
+textField	ช่องข้อความ
+slider	แถบเลื่อน
+checkbox	ช่องทำเครื่องหมาย
+radioGroup	กลุ่มตัวเลือก
+timer	ตัวจับเวลา
+quizTime	เวลาที่เหลือ
+quizTimeUp	หมดเวลาแล้ว ส่งคำตอบของคุณเรียบร้อยแล้ว
+quizPaused	แบบทดสอบหยุดชั่วคราว กดเล่นเพื่อทำต่อ
+retryRefused	คุณทำแบบทดสอบนี้อีกครั้งไม่ได้ เพราะหมดเวลาทำคำถามแล้ว คำตอบของคุณยังคงอยู่
+progressMeter	มาตรวัดความคืบหน้า
+input	ช่องป้อนข้อมูล
+marker	เครื่องหมาย
+link	ลิงก์
+slide	สไลด์
+commentSaveFailed	บันทึกความคิดเห็นนี้ไม่ได้ ฉบับร่างของคุณยังอยู่ที่นี่
+commentTooLong	ย่อความคิดเห็นให้เหลือไม่เกิน 32 KiB
+reviewOffline	เนื้อหานี้ใช้งานแบบออฟไลน์ไม่ได้
+item	รายการ
+webObject	ออบเจ็กต์เว็บ
+animation	ภาพเคลื่อนไหว
+scrollPanel	แผงเลื่อน
+videoFileNotice	วิดีโอนี้จะเล่นเมื่อเปิดหลักสูตรจาก LMS เว็บเซิร์ฟเวอร์ หรือการแสดงตัวอย่างในเบราว์เซอร์
+watchOnYouTube	ดูบน YouTube
+watchOnVimeo	ดูบน Vimeo
+dialogUnnamed	กล่องโต้ตอบ
+reviewNameLabel	ชื่อของคุณ
+reviewNamePrompt	ใส่ชื่อของคุณเพื่อให้ผู้เขียนรู้ว่าใครเขียนความคิดเห็นแต่ละรายการ
+commentsTitle	ความคิดเห็น
+addComment	เพิ่มความคิดเห็น
+addCommentOnSlide	เพิ่มความคิดเห็นสำหรับทั้งสไลด์
+exportComments	ส่งออกความคิดเห็น (CSV)
+chooseCourseFolder	เลือกโฟลเดอร์หลักสูตร
+commentTextLabel	ความคิดเห็น
+wholeSlide	ทั้งสไลด์
+thisSlide	สไลด์นี้
+allSlides	สไลด์ทั้งหมด
+replyComment	ตอบกลับ
+editComment	แก้ไข
+deleteComment	ลบ
+saveComment	บันทึก
+cancelText	ยกเลิก
+commentStatusOpen	เปิดอยู่
+commentStatusFixed	แก้ไขแล้ว
+commentStatusWontFix	จะไม่แก้ไข
+slideDeleted	ลบสไลด์แล้ว
+reviewStorageUnavailable	พื้นที่จัดเก็บของเบราว์เซอร์ใช้งานไม่ได้ ความคิดเห็นจะอยู่จนกว่าจะปิดหน้านี้เท่านั้น ส่งออกก่อนปิดหน้านี้
+reviewPickHint	คลิกจุดบนสไลด์เพื่อปักหมุดความคิดเห็นไว้ตรงนั้น
+commentExportFailed	บันทึกความคิดเห็นเป็นไฟล์ CSV ไม่ได้
+commentPinLabel	ความคิดเห็น {n} โดย {reviewer}: {text}
+commentGroupLabel	ความคิดเห็น {n} รายการ
+commentSaved	บันทึกความคิดเห็นแล้ว
+commentDeleted	ลบความคิดเห็นแล้ว
+commentExported	ส่งออกความคิดเห็นแล้ว
+reviewPinKeysHint	ใช้ปุ่มลูกศรเพื่อย้ายหมุด กด Enter เพื่อวาง กด Escape เพื่อยกเลิก
+reviewDraftPrompt	คุณมีความคิดเห็นที่ยังไม่ได้บันทึก ต้องการทิ้งแล้วเริ่มใหม่หรือไม่
+keepDraft	แก้ไขต่อ
+discardDraft	ทิ้ง

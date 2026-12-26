@@ -97,7 +97,7 @@ fn notes_name_few_problems_and_group_digits() {
 }
 
 /// `e` for a note: a validation failure names its first few problems and counts the rest.
-fn brief(e: &ScormImportError) -> String {
+pub(crate) fn brief(e: &ScormImportError) -> String {
     match e {
         ScormImportError::Invalid(problems) if problems.len() > MAX_PROBLEMS_SHOWN => {
             let shown = problems.get(..MAX_PROBLEMS_SHOWN).unwrap_or_default();

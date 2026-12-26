@@ -10,7 +10,7 @@ use coursecraft_course::{
 };
 use coursecraft_media::text_metrics::{
     MeasuredCaps, MeasuredRun, POINT_TEXT_MAX_DIM, POINT_TEXT_MIN_W, ParagraphMetrics,
-    TextBoxInsets, grow_text_box_height, measure_unwrapped_text,
+    TextBoxInsets, grow_text_box_height, measure_stacked_text, measure_unwrapped_text,
     measure_wrapped_text_height_columns, point_text_box_size,
 };
 use serde_json::Value as Json;
@@ -151,9 +151,16 @@ pub(super) fn fit_point_text_frame(
             let measured_runs = build_measured_runs(text, runs, style);
             let para_metrics = build_paragraph_metrics(paragraphs);
             let insets = box_insets(style);
-            let vertical = !matches!(style.direction, TextDirection::Horizontal);
-            let (content_w, content_h) =
-                measure_unwrapped_text(&measured_runs, &para_metrics, style.size);
+            let vertical = matches!(
+                style.direction,
+                TextDirection::Vertical | TextDirection::Vertical270
+            );
+            let measure = if style.direction == TextDirection::Stacked {
+                measure_stacked_text
+            } else {
+                measure_unwrapped_text
+            };
+            let (content_w, content_h) = measure(&measured_runs, &para_metrics, style.size);
             point_text_box_size(content_w, content_h, insets, vertical)
         }
     };
@@ -205,7 +212,8 @@ pub(super) fn fit_point_text_frame(
 /// content for `Autofit::Grow`, using `measured_override` when supplied and
 /// valid or `coursecraft-media`'s headless `skrifa` metrics otherwise.
 /// Keeps `frame.y` fixed when `anchor_top_left` is true and preserves
-/// `style.valign` anchoring on subsequent edits.
+/// `style.valign` anchoring on subsequent edits. Stacked text fills the height it has and
+/// goes on in more columns, so its box stays as the author made it.
 pub(super) fn fit_grow_text_frame(
     frame: &mut Rect,
     text: &str,
@@ -215,6 +223,9 @@ pub(super) fn fit_grow_text_frame(
     measured_override: Option<(f32, f32)>,
     anchor_top_left: bool,
 ) {
+    if style.direction == TextDirection::Stacked {
+        return;
+    }
     let new_h = match measured_override {
         Some((_, h)) if h.is_finite() && h > 0.0 => h.ceil().clamp(1.0, POINT_TEXT_MAX_DIM),
         _ => {
@@ -1032,6 +1043,7 @@ pub(super) fn text_set_paragraph(s: &mut Session, p: &Json) -> Result<Json> {
         Some("horizontal") => Some(coursecraft_course::TextDirection::Horizontal),
         Some("vertical") => Some(coursecraft_course::TextDirection::Vertical),
         Some("vertical270") => Some(coursecraft_course::TextDirection::Vertical270),
+        Some("stacked") => Some(coursecraft_course::TextDirection::Stacked),
         Some(other) => return Err(bad(C, format!("unknown direction {other:?}"))),
     };
 

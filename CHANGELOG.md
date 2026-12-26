@@ -4,6 +4,19 @@ What changed in each release, newest first. Versions follow [semantic versioning
 
 ## Unreleased
 
+- **Finished SCORM courses stay finished:** a learner who completed a course and opens it again keeps the result, also on an LMS that starts a new attempt after a normal exit.
+- **Bend motion paths:** drag the dot on any segment of a motion path to curve it, and the small squares to fine-tune the curve.
+- **Motion path shapes:** Add Motion Path has a menu with Arc, Turn, Circle, Square, Triangle, Star, Figure eight, Wave and Spiral, and **Draw Path** to draw your own on the slide.
+- **Motion path timing:** a path can **Repeat** up to 1000 times, run at a **Speed** in pixels per second instead of a duration, and, when started again, **Move on from there** instead of starting over. PowerPoint motion paths keep their repeats.
+- **Spotlight:** hovering a Reveal or Hide tile loops the effect on the slide, both galleries have a **None** tile, and the hole of a mirrored shape turns the right way when its group turns.
+- **Import from Rise:** a SCORM package published from Rise opens as an editable course: text, lists, pictures, media, questions, and tabs and accordions as layers, with a report of what changed.
+- **LTI: pick a course inside the LMS.** `coursecraft-lti` can serve several courses (`courses` in `lti.json`), and an instructor picks one when adding the tool. Configuration files with one course work unchanged.
+- **LTI: class list.** An instructor can see who has not started, who finished and the score, when the LMS shares its class list: through a link of its own from the picker, or first on every course link with `class_list_first` in `lti.json`.
+- **LTI: grades survive an outage.** A score the LMS cannot take is kept in a folder beside `lti.json` and sent again, also after a restart. A better score replaces the one that waits, and a grade that could not be delivered is marked in the class list.
+- **Common Cartridge:** Publish › LMS can write an `.imscc` file, which an LMS turns into its own modules, pages and quizzes. The Publish window lists what a cartridge cannot hold before you publish.
+- **Works offline:** a new choice in Publish for Web and LMS packages, off by default. The learner's browser downloads and keeps the whole package, so a dropped connection no longer stops the course. A Web course can also be opened without a connection; a course in an LMS cannot. A course you publish again is never shown from an old copy.
+- **SCORM and a dropped connection:** progress the LMS missed is kept and sent again, in order, when the connection is back. The learner is told that it is not saved yet, and when it is.
+
 ## 0.21.0
 
 CourseCraft now speaks your language, 26 besides English, and the whole editor has a calmer, redesigned interface: what authors use every day is in view, the rest is one clear step away, and every setting has one place. Thanks to Luca for the redesign.

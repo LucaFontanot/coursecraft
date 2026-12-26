@@ -37,6 +37,7 @@ harfrust = "0.12"
 coursecraft-render.workspace = true
 egui.workspace = true
 coursecraft-strict-lms.workspace = true
+roxmltree.workspace = true
 
 [lints]
 workspace = true

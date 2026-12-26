@@ -1386,6 +1386,8 @@ pub(super) fn show_state_extra_properties(
                                 dash_pattern: None,
                                 join: coursecraft_course::LineJoin::Miter,
                                 miter_limit: None,
+                                cap: Default::default(),
+                                gradient: None,
                             })
                         } else {
                             None
@@ -1686,6 +1688,7 @@ fn show_text_box_rows(
 
     inspector_row(ui, "Direction", |ui| {
         let cur_dir = style.direction;
+        ui.horizontal_wrapped(|ui| {
         for (dir, name, label) in [
             (
                 coursecraft_course::TextDirection::Horizontal,
@@ -1702,6 +1705,11 @@ fn show_text_box_rows(
                 "vertical270",
                 tl!("Vert 270"),
             ),
+            (
+                coursecraft_course::TextDirection::Stacked,
+                "stacked",
+                tl!("Stacked"),
+            ),
         ] {
             if ui.selectable_label(cur_dir == dir, label).clicked() && cur_dir != dir {
                 action_to_run = Some((
@@ -1709,7 +1717,7 @@ fn show_text_box_rows(
                     serde_json::json!({ "slide": slide_id, "object": obj_id, "direction": name }),
                 ));
             }
-        }
+        }});
     });
 
     inspector_row(ui, "Insets", |ui| {
@@ -4527,7 +4535,7 @@ fn gradient_stop_row<R>(ui: &mut Ui, label: &str, add_contents: impl FnOnce(&mut
     .inner
 }
 
-fn show_gradient_stops(
+pub(super) fn show_gradient_stops(
     ui: &mut Ui,
     stops: &mut Vec<coursecraft_course::GradientStop>,
     changed: &mut bool,
@@ -4679,11 +4687,11 @@ fn show_gradient_stops(
     }
 }
 
-fn alpha_to_percent(alpha: u8) -> f32 {
+pub(super) fn alpha_to_percent(alpha: u8) -> f32 {
     (f32::from(alpha) / 255.0 * 100.0).round()
 }
 
-fn set_color_alpha_percent(color: &mut Color, percent: f32) -> u8 {
+pub(super) fn set_color_alpha_percent(color: &mut Color, percent: f32) -> u8 {
     let [r, g, b, _] = parse_color(color)
         .unwrap_or(Color32::BLACK)
         .to_srgba_unmultiplied();
@@ -4692,7 +4700,7 @@ fn set_color_alpha_percent(color: &mut Color, percent: f32) -> u8 {
     a
 }
 
-fn apply_color_alpha(color: &mut Color, alpha: u8) {
+pub(super) fn apply_color_alpha(color: &mut Color, alpha: u8) {
     if let Some(c) = parse_color(color) {
         let [r, g, b, _] = c.to_srgba_unmultiplied();
         color.0 = color_to_hex(Color32::from_rgba_unmultiplied(r, g, b, alpha));
@@ -4704,6 +4712,8 @@ pub(super) enum EffectsHiddenReason {
     Visible,
     NoFillOrOutline,
     NoFill,
+    /// A chart, which draws neither.
+    Chart,
 }
 
 fn effective_fill_style<'a>(
@@ -4805,7 +4815,59 @@ pub(super) fn effects_hidden_reason(
                 EffectsHiddenReason::Visible
             }
         }
+        ObjectKind::Chart { .. } => EffectsHiddenReason::Chart,
         _ => EffectsHiddenReason::Visible,
+    }
+}
+
+/// Why a shadow inside `obj` would not be drawn, or `None` when it is. It falls over a fill,
+/// so it needs one that shows, on the object's plain outline.
+pub(crate) fn no_inner_shadow_reason(
+    obj: &coursecraft_course::Object,
+    state: Option<&coursecraft_course::StateDef>,
+) -> Option<&'static str> {
+    let colour_shows = |fill: Option<&Color>| {
+        state
+            .and_then(|s| s.fill.as_ref())
+            .or(fill)
+            .is_some_and(|f| parse_color(f).is_some_and(|c| c.a() > 0))
+    };
+    let filled = |fill: Option<&Color>, style: Option<&coursecraft_course::FillStyle>| {
+        effective_fill_style(style, state).is_some_and(fill_style_visible) || colour_shows(fill)
+    };
+    let (filled, tilted) = match &obj.kind {
+        ObjectKind::Shape {
+            fill,
+            fill_style,
+            effect_3d,
+            ..
+        }
+        | ObjectKind::Button {
+            fill,
+            fill_style,
+            effect_3d,
+            ..
+        } => (filled(Some(fill), fill_style.as_ref()), effect_3d.is_some()),
+        ObjectKind::Path { path } if path.closed => {
+            (filled(path.fill.as_ref(), path.fill_style.as_ref()), false)
+        }
+        ObjectKind::Image { frame: Some(_), .. } => {
+            return Some(tl!("A picture with a frame has no shadow inside"));
+        }
+        ObjectKind::Image { effect_3d, .. } => (true, effect_3d.is_some()),
+        ObjectKind::Table { .. } => (true, false),
+        _ => {
+            return Some(tl!(
+                "Only shapes, buttons, pictures, tables and closed drawings have a shadow inside"
+            ));
+        }
+    };
+    if tilted {
+        Some(tl!("An object with a 3-D look has no shadow inside"))
+    } else if !filled {
+        Some(tl!("Add a fill to see a shadow inside"))
+    } else {
+        None
     }
 }
 
@@ -4820,6 +4882,7 @@ pub(super) fn show_effect_controls(
     base_shadow_some: bool,
     base_glow_some: bool,
     hidden_reason: EffectsHiddenReason,
+    no_inner: Option<&'static str>,
     actions: &mut Vec<(&'static str, Json)>,
 ) {
     let mut shadow_changed = false;
@@ -4847,6 +4910,10 @@ pub(super) fn show_effect_controls(
             },
         );
         if props.shadow_enabled {
+            inspector_row(ui, "Inside", |ui| {
+                shadow_changed |=
+                    super::shadows::inside_checkbox(ui, &mut props.shadow.inner, no_inner);
+            });
             inspector_row(ui, "Colour", |ui| {
                 let (response, valid) =
                     show_color_field(ui, "", &mut props.shadow.color.0, "prop_shadow_color");
@@ -4917,6 +4984,9 @@ pub(super) fn show_effect_controls(
                     }
                 });
             }
+            let more = super::shadows::show_more_shadows(ui, &mut props.shadow, no_inner);
+            shadow_changed |= more.changed;
+            shadow_preview_id = more.preview.or(shadow_preview_id);
         }
     };
     let shadow_note = match hidden_reason {
@@ -4924,11 +4994,16 @@ pub(super) fn show_effect_controls(
             Some(tl!("Add a fill or outline to see the shadow."))
         }
         EffectsHiddenReason::NoFill => Some(tl!("Add a fill to see the shadow.")),
+        EffectsHiddenReason::Chart => Some(tl!("A chart draws no shadow.")),
         EffectsHiddenReason::Visible => None,
     };
     if let Some(note) = shadow_note {
         ui.scope(|ui| {
-            ui.multiply_opacity(0.6);
+            if hidden_reason == EffectsHiddenReason::Chart {
+                ui.disable();
+            } else {
+                ui.multiply_opacity(0.6);
+            }
             draw_shadow(ui);
         });
         let p = coursecraft_render::palette(ui.ctx());
@@ -5039,11 +5114,16 @@ pub(super) fn show_effect_controls(
     let glow_note = match hidden_reason {
         EffectsHiddenReason::NoFillOrOutline => Some(tl!("Add a fill or outline to see the glow.")),
         EffectsHiddenReason::NoFill => Some(tl!("Add a fill to see the glow.")),
+        EffectsHiddenReason::Chart => Some(tl!("A chart draws no glow.")),
         EffectsHiddenReason::Visible => None,
     };
     if let Some(note) = glow_note {
         ui.scope(|ui| {
-            ui.multiply_opacity(0.6);
+            if hidden_reason == EffectsHiddenReason::Chart {
+                ui.disable();
+            } else {
+                ui.multiply_opacity(0.6);
+            }
             draw_glow(ui);
         });
         let p = coursecraft_render::palette(ui.ctx());
@@ -5315,9 +5395,14 @@ pub(super) fn show_style_more_rows(
         obj.shadow.is_some(),
         obj.glow.is_some(),
         effects_hidden_reason(obj, state_ctx_ref),
+        no_inner_shadow_reason(obj, state_ctx_ref.map(|ctx| ctx.state)),
         actions_to_run,
     );
     style_extra_effects(ui, &slide.id, obj, state_ctx_ref, actions_to_run);
+    // Not part of a state either.
+    if state_ctx_ref.is_none() {
+        super::backdrop::show_backdrop_rows(ui, slide, obj, actions_to_run);
+    }
 }
 
 /// A shape's Fill rows: `Common` the fill on or off and its colour, `More` the fill
@@ -5523,6 +5608,7 @@ pub(super) fn shape_outline_rows(
             props.shape_outline_dash,
             &props.shape_outline_dash_pattern,
             props.shape_outline_join,
+            &props.shape_outline_extra,
         )
     };
     let common = rows == super::SectionRows::Common;
@@ -5584,6 +5670,12 @@ pub(super) fn shape_outline_rows(
                 );
                 props.color_rect = Some(cr.rect);
                 if is_committed(&cr, ui) && valid_color {
+                    let before = state_ctx_ref
+                        .and_then(|ctx| ctx.state.outline.as_ref())
+                        .or(outline.as_ref());
+                    props.shape_outline_extra = props
+                        .shape_outline_extra
+                        .with_colour(&props.shape_outline_color, before.map(|o| &o.color));
                     if let Some(ctx) = state_ctx_ref {
                         actions_to_run.push(patch_state_action(
                             ctx,
@@ -5686,6 +5778,22 @@ pub(super) fn shape_outline_rows(
                     vec![build_outline_cmd(props)],
                 );
             }
+            let extra = super::outline_extra::show_outline_extra(
+                ui,
+                "prop_shape_outline",
+                &props.shape_outline_color,
+                &mut props.shape_outline_extra,
+            );
+            if extra.changed {
+                actions_to_run.push(build_outline_cmd(props));
+            } else if let Some(wid) = extra.preview {
+                crate::drag_preview::submit_preview(
+                    ui.ctx(),
+                    wid,
+                    &slide.id,
+                    vec![build_outline_cmd(props)],
+                );
+            }
             // `object.set_outline_join` only knows shapes and freeforms; a button's rounded
             // corners are fixed, so the control is for shapes.
             if is_shape
@@ -5732,6 +5840,7 @@ pub(super) fn outline_json(
     dash: coursecraft_course::DashStyle,
     dash_pattern: &Option<Vec<f32>>,
     join: coursecraft_course::LineJoin,
+    extra: &super::OutlineExtra,
 ) -> Json {
     let mut obj = match dash_pattern {
         Some(pattern) => serde_json::json!({
@@ -5748,6 +5857,12 @@ pub(super) fn outline_json(
     };
     if !join.is_default() {
         obj["join"] = serde_json::json!(join);
+    }
+    if !extra.cap.is_default() {
+        obj["cap"] = serde_json::json!(extra.cap);
+    }
+    if let Some(gradient) = &extra.gradient {
+        obj["gradient"] = serde_json::json!(gradient);
     }
     obj
 }

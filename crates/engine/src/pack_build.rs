@@ -364,6 +364,12 @@ fn cleaned(
     }
 
     clean_fill(&mut out.background_fill, pool, true, found);
+    out.background_layers.retain_mut(|layer| {
+        let filled = layer.fill_style.is_some();
+        clean_fill(&mut layer.fill_style, pool, true, found);
+        // A layer whose picture is left out goes with it.
+        !filled || layer.fill_style.is_some()
+    });
     if let Some(SlideCursor::Picture { src, .. }) = out.cursor.as_ref() {
         let check = pool.check(src, true);
         if check != MediaCheck::Ok {
@@ -789,6 +795,9 @@ fn rewrite_course_media(course: &mut Course, renames: &HashMap<String, String>) 
     }
     for slide in course.masters.iter_mut().chain(&mut course.templates) {
         rewrite_fill(&mut slide.background_fill, renames);
+        for layer in &mut slide.background_layers {
+            rewrite_fill(&mut layer.fill_style, renames);
+        }
         if let Some(SlideCursor::Picture { src, .. }) = slide.cursor.as_mut() {
             rewrite_src(src, renames);
         }
@@ -1052,6 +1061,8 @@ pub fn build_theme_pack<'a>(
         comments: Vec::new(),
         resources: Vec::new(),
         glossary: Vec::new(),
+        quizzes: Vec::new(),
+        question_defaults: coursecraft_course::QuestionDefaults::default(),
         editor: Default::default(),
     };
     filter_styles_and_fonts(&mut out, &pool, &mut left_out);

@@ -3,7 +3,7 @@
 use coursecraft_course::{CompletionStatus, Course, QuestionKind, Value, VariableDef};
 use coursecraft_lms::LmsBridge;
 use coursecraft_lms::strict_adapters::StrictScorm2004Adapter;
-use coursecraft_logic::{Answer, Effect, LearnerResponse, Player, PlayerState};
+use coursecraft_logic::{Answer, Effect, Input, LearnerResponse, Player, PlayerState};
 use coursecraft_scorm::Standard;
 use coursecraft_strict_lms::{Scorm2004Config, Scorm2004Edition, StrictScorm2004};
 
@@ -458,7 +458,7 @@ fn a2_9_exit_vocabulary() {
         ],
         200,
     );
-    assert_eq!(api2.borrow().snapshot()["exit"], "normal");
+    assert_eq!(api2.borrow().snapshot()["exit"], "suspend");
     assert!(
         api.borrow().violations().is_empty(),
         "{:?}",
@@ -690,4 +690,76 @@ fn a2_12_word_bank_duplicates_and_phrases_report_verbatim() {
         "{:?}",
         api.borrow().violations()
     );
+}
+
+/// Play `hello-course` to a pass, as a learner does.
+fn play_to_pass(course: &Course, api: &mut StrictScorm2004Adapter) -> LmsBridge {
+    let inputs: Vec<Input> = serde_json::from_str(include_str!(
+        "../../../examples/hello-course/pass.inputs.json"
+    ))
+    .expect("pass inputs parse");
+    let mut player = Player::new(course).expect("player");
+    let mut bridge = LmsBridge::for_standard(Standard::Scorm2004);
+    let _ = bridge.start(api, course);
+    for input in &inputs {
+        let effects = player.handle(input);
+        let w = bridge.after_input(api, course, player.state(), &effects, 1000);
+        assert!(w.is_empty(), "{w:?}");
+    }
+    assert!(bridge.is_completed());
+    bridge
+}
+
+/// Everything the LMS reports about the result.
+fn stored_result(api: &StrictScorm2004Adapter) -> Vec<String> {
+    [
+        "cmi.completion_status",
+        "cmi.success_status",
+        "cmi.score.raw",
+        "cmi.score.scaled",
+        "cmi.interactions._count",
+    ]
+    .into_iter()
+    .map(|key| api.borrow_mut().get_value(key))
+    .collect()
+}
+
+#[test]
+fn a_finished_course_reopened_keeps_its_result() {
+    let course = hello_course();
+    // The page either closes the session or, when it is only checkpointed,
+    // goes away without finishing it.
+    for closes in [true, false] {
+        let mut api = StrictScorm2004Adapter::from_strict(StrictScorm2004::new());
+        let mut bridge = play_to_pass(&course, &mut api);
+        let before = stored_result(&api);
+        assert!(before.iter().any(|v| v == "passed"), "{before:?}");
+        let w = if closes {
+            bridge.finish_session(&mut api, 5000)
+        } else {
+            bridge.checkpoint(&mut api, 5000)
+        };
+        assert!(w.is_empty(), "{w:?}");
+
+        api.borrow_mut().relaunch();
+        let mut reopened = LmsBridge::for_standard(Standard::Scorm2004);
+        let (plan, w) = reopened.start(&mut api, &course);
+        assert!(w.is_empty(), "closes={closes} {w:?}");
+        assert_eq!(stored_result(&api), before, "closes={closes}");
+        let state = plan.resume.expect("a finished course resumes");
+
+        // Entering the saved slide again reports nothing new and lowers nothing.
+        let mut player = Player::resume(&course, state).expect("resume");
+        let effects = player.handle(&Input::Start);
+        let w = reopened.after_input(&mut api, &course, player.state(), &effects, 100);
+        assert!(w.is_empty(), "closes={closes} {w:?}");
+        assert_eq!(stored_result(&api), before, "closes={closes}");
+        let _ = reopened.finish_session(&mut api, 200);
+        assert_eq!(api.borrow().snapshot()["exit"], "suspend");
+        assert!(
+            api.borrow().violations().is_empty(),
+            "{:?}",
+            api.borrow().violations()
+        );
+    }
 }

@@ -1007,7 +1007,6 @@
 	Conditional	مشروط
 	Configure AI in Settings first	پہلے سیٹنگز میں AI سیٹ اپ کریں
 	Configure an AI provider or local agent connection.	AI پرووائیڈر یا لوکل ایجنٹ کنکشن سیٹ اپ کریں۔
-	Configure playback and volume settings for the selected audio.	منتخب آڈیو کے لیے پلے بیک اور والیوم سیٹنگز سیٹ کریں۔
 	Confirm	تصدیق کریں
 	Connect	کنیکٹ کریں
 	Connect an AI Agent…	AI ایجنٹ کنیکٹ کریں…
@@ -1077,6 +1076,7 @@
 	Could not clear captions.	کیپشنز کلیئر نہیں ہو سکے۔
 	Could not create temporary video file: {reason}	عارضی ویڈیو فائل نہیں بن سکی: {reason}
 	Could not decode audio: {reason}	آڈیو ڈیکوڈ نہیں ہو سکا: {reason}
+	Could not decode video	ویڈیو ڈی کوڈ نہیں ہو سکی
 	Could not encode the recording.	ریکارڈنگ انکوڈ نہیں ہو سکی۔
 	Could not export captions: {reason}	کیپشنز ایکسپورٹ نہیں ہو سکے: {reason}
 	Could not insert summary slide.	خلاصہ سلائیڈ انسرٹ نہیں ہو سکی۔
@@ -1084,6 +1084,7 @@
 	Could not insert the question slide.	سوال کی سلائیڈ انسرٹ نہیں ہو سکی۔
 	Could not insert the quiz.	کوئز انسرٹ نہیں ہو سکا۔
 	Could not open video: {reason}	ویڈیو نہیں کھل سکی: {reason}
+	Could not play this clip	یہ کلپ نہیں چل سکا
 	Could not prepare preview audio.	پری ویو آڈیو تیار نہیں ہو سکا۔
 	Could not prepare video: {reason}	ویڈیو تیار نہیں ہو سکی: {reason}
 	Could not read captions: {reason}	کیپشنز پڑھے نہیں جا سکے: {reason}
@@ -1186,6 +1187,7 @@
 	Create new	نیا بنائیں
 	Create scenes and slides from a structured outline.	منظم آؤٹ لائن سے سینز اور سلائیڈز بنائیں۔
 	Credits	کریڈٹس
+	Credits and source code	کریڈٹس اور سورس کوڈ
 	Credits, one on each line	کریڈٹس، ہر لائن پر ایک
 	Crop	کراپ کریں
 	Crop area preview	کراپ حصے کا پری ویو
@@ -2682,6 +2684,7 @@
 	No answers reported yet.	ابھی کوئی جوابات رپورٹ نہیں ہوئے۔
 	No audio loaded	کوئی آڈیو لوڈ نہیں ہے
 	No audio loaded.	کوئی آڈیو لوڈ نہیں ہے۔
+	No audio output device	کوئی آڈیو آؤٹ پٹ ڈیوائس نہیں
 	No automated accessibility findings.	کوئی خودکار ایکسیسبیلٹی نتیجہ نہیں۔
 	No built-in variable matches the search.	تلاش سے کوئی بلٹ ان ویری ایبل نہیں ملا۔
 	No bullets to align	الائن کرنے کے لیے کوئی بلٹس نہیں
@@ -3180,6 +3183,7 @@
 	Player settings	پلیئر سیٹنگز
 	Player settings…	پلیئر سیٹنگز…
 	Player text labels	پلیئر ٹیکسٹ لیبلز
+	Playing in the editor is desktop-only	ایڈیٹر میں چلانا صرف ڈیسک ٹاپ پر ہے
 	Plays under every slide.	ہر سلائیڈ کے دوران بیک گراؤنڈ میں چلتا ہے۔
 	Plum	پلم
 	Plus	جمع
@@ -3927,6 +3931,7 @@
 	Set table style options	ٹیبل اسٹائل آپشنز سیٹ کریں
 	Set text	ٹیکسٹ سیٹ کریں
 	Set text box fill	ٹیکسٹ باکس فل سیٹ کریں
+	Set the background audio that plays across the course.	پورے کورس میں چلنے والی پس منظر آڈیو سیٹ کریں۔
 	Set the background fill colour of the selected button.	منتخب بٹن کے بیک گراؤنڈ فل کا رنگ سیٹ کریں۔
 	Set the background highlight colour behind the selected text.	منتخب ٹیکسٹ کے پیچھے بیک گراؤنڈ ہائی لائٹ کا رنگ سیٹ کریں۔
 	Set the border colour and style of the selected shape.	منتخب شکل کے بارڈر کا رنگ اور اسٹائل سیٹ کریں۔
@@ -4971,6 +4976,7 @@
 	Version History…	ورژن ہسٹری…
 	Version history	ورژن ہسٹری
 	Version history…	ورژن ہسٹری…
+	Version {version}	ورژن {version}
 	Versions to keep	کتنے ورژنز رکھیں
 	Vert 270	عمودی 270
 	Vert 90	عمودی 90
@@ -5191,7 +5197,6 @@
 	a. b. c.	a. b. c.
 	accepted_{idx}	accepted_{idx}
 	all()	all()
-	an About window	اباؤٹ ونڈو
 	and	اور
 	and {n} more	اور مزید {n}
 	anim_sequence_{which}	anim_sequence_{which}
@@ -5269,7 +5274,6 @@
 	option{n}	option{n}
 	pair_left_{pair_id}	pair_left_{pair_id}
 	pair_right_{pair_id}	pair_right_{pair_id}
-	playing one media object in the editor	ایڈیٹر میں ایک میڈیا آبجیکٹ چلانا
 	previous slide	پچھلی سلائیڈ
 	progress body	پروگریس باڈی
 	question bank	کوئسچن بینک
@@ -5297,7 +5301,6 @@
 	text box	ٹیکسٹ باکس
 	text boxes	ٹیکسٹ باکسز
 	text is hard to read on the background	بیک گراؤنڈ پر ٹیکسٹ پڑھنا مشکل ہے
-	the course audio options	کورس کے آڈیو آپشنز
 	the following	نیچے دیے گئے
 	the pack has no design with the same name or places	پیک میں اس نام یا جگہوں والا کوئی ڈیزائن نہیں ہے
 	the user clicks outside of {object}	یوزر {object} کے باہر کلک کرے

@@ -1336,6 +1336,7 @@ fn tr_18_tracking_surfaces_zero_must_violations() {
     course.tracking = TrackingSettings {
         slides_viewed: Some(SlidesViewedTracking::AtLeast { count: 2 }),
         quiz: Some(QuizTracking { slide: None }),
+        ..Default::default()
     };
 
     let target_labels = ["window-publish"];

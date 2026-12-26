@@ -365,3 +365,24 @@ fn s9_theme_dialog_draws_through_tl_without_double_wrap() {
         "Theme colours window",
     );
 }
+
+#[test]
+fn a_copied_slide_keeps_its_own_guides_through_the_clipboard() {
+    let mut h = blank_harness();
+    let source = h.editor.selection.slide.clone();
+    h.editor
+        .run(
+            "view.guides.add",
+            serde_json::json!({ "vertical": true, "at": 90.0, "slide": source }),
+        )
+        .expect("guide");
+    let payload = clipboard::copy_slide(&h.editor).expect("copy");
+    let payload = clipboard::Clipboard::from_text(&payload.to_text()).expect("payload");
+    clipboard::write(&mut h.editor, payload, String::new());
+    clipboard::paste_private_with(&mut h.editor, PasteMode::KeepSource);
+    let pasted = h.editor.selection.slide.clone();
+    assert_ne!(pasted, source);
+    let guides = &h.editor.session.course.editor.slide_guides;
+    assert_eq!(guides.get(&pasted), guides.get(&source));
+    assert!(guides.contains_key(&pasted));
+}

@@ -1413,6 +1413,8 @@ fn animation_and_transition_serialization_and_validation() {
         reverse: false,
         auto_reverse: false,
         restart: Default::default(),
+        repeat: 1,
+        speed_px_s: None,
     }];
 
     // Add triggers using move_on_path and animation_completes
@@ -1482,6 +1484,7 @@ fn animation_and_transition_serialization_and_validation() {
         flip_v: false,
         opacity: 1.0,
         shadow: None,
+        backdrop: None,
         glow: None,
         drag: None,
         locked: false,
@@ -2746,6 +2749,7 @@ fn course_with_media(kind: crate::ObjectKind) -> Course {
         flip_v: false,
         opacity: 1.0,
         shadow: None,
+        backdrop: None,
         glow: None,
         drag: None,
         locked: false,
@@ -4013,6 +4017,7 @@ fn master_with_layers_question_or_draw_is_still_an_error() {
     with_master(&mut c, "m1").draw = Some(crate::BankDraw {
         bank: "b".into(),
         count: 1,
+        ..crate::BankDraw::default()
     });
     assert!(errors(&c).iter().any(|e| e.contains("must not have draw")));
 }
@@ -4413,6 +4418,8 @@ fn shape_with_outline_and_text() -> crate::ObjectKind {
             dash_pattern: None,
             join: crate::LineJoin::Miter,
             miter_limit: None,
+            cap: Default::default(),
+            gradient: None,
         }),
         text: Some(crate::ShapeText {
             text: "Hello".to_owned(),
@@ -4477,6 +4484,7 @@ fn shape_outline_and_text_round_trip() {
         flip_v: false,
         opacity: 1.0,
         shadow: None,
+        backdrop: None,
         glow: None,
         drag: None,
         locked: false,
@@ -4579,6 +4587,7 @@ fn invalid_outline_and_shape_text_are_rejected() {
         flip_v: false,
         opacity: 1.0,
         shadow: None,
+        backdrop: None,
         glow: None,
         drag: None,
         locked: false,
@@ -4630,6 +4639,8 @@ fn default_path() -> crate::Path {
             dash_pattern: None,
             join: crate::LineJoin::Miter,
             miter_limit: None,
+            cap: Default::default(),
+            gradient: None,
         },
         start_end: crate::LineEnd::None,
         end_end: crate::LineEnd::None,
@@ -4850,6 +4861,8 @@ fn opacity_and_effects_round_trip_and_old_files_omit_them() {
             offset_x: 8.0,
             offset_y: 6.0,
             blur: 12.0,
+            inner: false,
+            more: Vec::new(),
         });
         object.glow = Some(crate::Glow {
             color: crate::Color("#2F6FEBCC".into()),
@@ -4901,6 +4914,8 @@ fn opacity_effects_and_gradient_stops_are_repaired_on_load() {
             offset_x: 999.0,
             offset_y: -999.0,
             blur: 500.0,
+            inner: false,
+            more: Vec::new(),
         });
         object.glow = Some(crate::Glow {
             color: crate::Color("#FFFFFF".into()),
@@ -5760,6 +5775,7 @@ fn panel_membership_and_nesting_are_validated() {
             flip_v: false,
             opacity: 1.0,
             shadow: None,
+            backdrop: None,
             glow: None,
             drag: None,
             locked: false,
@@ -6634,6 +6650,7 @@ fn banks_and_draw_round_trip_and_are_omitted_when_unused() {
     draw_slide.draw = Some(crate::BankDraw {
         bank: "bank1".into(),
         count: 1,
+        ..crate::BankDraw::default()
     });
     assert_eq!(errors(&course), Vec::<String>::new());
     let saved = course.to_json().unwrap();
@@ -6793,6 +6810,7 @@ fn bank_slides_must_have_a_question_and_no_draw() {
     course.banks[0].slides[0].draw = Some(crate::BankDraw {
         bank: "bank1".into(),
         count: 1,
+        ..crate::BankDraw::default()
     });
     assert!(
         errors(&course)
@@ -6821,6 +6839,7 @@ fn draw_needs_an_existing_bank_a_sane_count_and_no_question() {
         crate::BankDraw {
             bank: "bank1".into(),
             count: 2,
+            ..crate::BankDraw::default()
         },
     );
     assert_eq!(errors(&course), Vec::<String>::new());
@@ -6830,6 +6849,7 @@ fn draw_needs_an_existing_bank_a_sane_count_and_no_question() {
         crate::BankDraw {
             bank: "ghost".into(),
             count: 1,
+            ..crate::BankDraw::default()
         },
     );
     assert!(
@@ -6845,6 +6865,7 @@ fn draw_needs_an_existing_bank_a_sane_count_and_no_question() {
         crate::BankDraw {
             bank: "bank1".into(),
             count: 0,
+            ..crate::BankDraw::default()
         },
     );
     assert!(
@@ -6858,6 +6879,7 @@ fn draw_needs_an_existing_bank_a_sane_count_and_no_question() {
         crate::BankDraw {
             bank: "bank1".into(),
             count: 3,
+            ..crate::BankDraw::default()
         },
     );
     assert!(
@@ -6871,6 +6893,7 @@ fn draw_needs_an_existing_bank_a_sane_count_and_no_question() {
         crate::BankDraw {
             bank: "bank1".into(),
             count: 1,
+            ..crate::BankDraw::default()
         },
     );
     course
@@ -6904,6 +6927,7 @@ fn draw_counts_from_one_bank_may_not_add_up_past_its_size() {
         slide.draw = Some(crate::BankDraw {
             bank: "bank1".into(),
             count: 1,
+            ..crate::BankDraw::default()
         });
     }
     assert_eq!(errors(&course), Vec::<String>::new());
@@ -6918,6 +6942,7 @@ fn draw_counts_from_one_bank_may_not_add_up_past_its_size() {
     slide.draw = Some(crate::BankDraw {
         bank: "bank1".into(),
         count: 1,
+        ..crate::BankDraw::default()
     });
     assert!(
         errors(&course).iter().any(|e| e.contains("add up to")),
@@ -6932,6 +6957,7 @@ fn masters_and_templates_must_not_carry_draw() {
     with_master(&mut course, "m1").draw = Some(crate::BankDraw {
         bank: "bank1".into(),
         count: 1,
+        ..crate::BankDraw::default()
     });
     assert!(
         errors(&course)
@@ -6946,6 +6972,7 @@ fn masters_and_templates_must_not_carry_draw() {
     template.draw = Some(crate::BankDraw {
         bank: "bank1".into(),
         count: 1,
+        ..crate::BankDraw::default()
     });
     course.templates.push(template);
     assert!(
@@ -8067,6 +8094,7 @@ fn u04_first_error_matches_validate_across_valid_and_invalid_courses() {
             c.scenes[0].slides[0].draw = Some(crate::BankDraw {
                 bank: "no-bank".into(),
                 count: 1,
+                ..crate::BankDraw::default()
             });
         }),
         ("bad_bank_draw_count_exceeds", |c| {
@@ -8080,11 +8108,13 @@ fn u04_first_error_matches_validate_across_valid_and_invalid_courses() {
             c.scenes[0].slides[0].draw = Some(crate::BankDraw {
                 bank: "bank-1".into(),
                 count: 2,
+                ..crate::BankDraw::default()
             });
         }),
         ("bad_quiz_passing_percent", |c| {
             c.quiz = Some(crate::QuizSettings {
                 passing_percent: 120,
+                ..crate::QuizSettings::default()
             });
         }),
         ("bad_quiz_question_choices", |c| {
@@ -8159,6 +8189,7 @@ fn u04_validate_slide_errors_matches_full_validate_for_slide_mutations() {
             c.scenes[0].slides[0].draw = Some(crate::BankDraw {
                 bank: "missing-bank".into(),
                 count: 1,
+                ..crate::BankDraw::default()
             });
         }),
     ];
@@ -8221,6 +8252,7 @@ fn u04_validate_slide_errors_matches_full_validate_for_slide_mutations() {
         tmpl.draw = Some(crate::BankDraw {
             bank: "any".into(),
             count: 1,
+            ..crate::BankDraw::default()
         });
         c.templates.push(tmpl);
         let expected = c.first_error();
@@ -8948,6 +8980,7 @@ fn pt_01_point_text_true_roundtrips() {
         name: "hover".into(),
         fill: None,
         text: None,
+        description: None,
         src: None,
         fill_style: None,
         clear_fill_style: false,
@@ -9324,6 +9357,7 @@ fn make_state_def(name: &str) -> crate::StateDef {
         name: name.into(),
         fill: None,
         text: None,
+        description: None,
         src: None,
         fill_style: None,
         clear_fill_style: false,
@@ -9943,6 +9977,8 @@ fn gb_02_validation_accepts_valid_interactive_group_and_triggers() {
                     dash_pattern: None,
                     join: crate::LineJoin::Miter,
                     miter_limit: None,
+                    cap: Default::default(),
+                    gradient: None,
                 },
                 start_end: crate::LineEnd::None,
                 end_end: crate::LineEnd::Arrow,
@@ -10272,26 +10308,31 @@ fn tr_01_existing_courses_round_trip_byte_identically_and_tracking_serde() {
         crate::TrackingSettings {
             slides_viewed: Some(crate::SlidesViewedTracking::All),
             quiz: None,
+            ..Default::default()
         },
         crate::TrackingSettings {
             slides_viewed: Some(crate::SlidesViewedTracking::AtLeast { count: 2 }),
             quiz: None,
+            ..Default::default()
         },
         crate::TrackingSettings {
             slides_viewed: None,
             quiz: Some(crate::QuizTracking {
                 slide: Some("s-results".into()),
             }),
+            ..Default::default()
         },
         crate::TrackingSettings {
             slides_viewed: None,
             quiz: Some(crate::QuizTracking { slide: None }),
+            ..Default::default()
         },
         crate::TrackingSettings {
             slides_viewed: Some(crate::SlidesViewedTracking::AtLeast { count: 3 }),
             quiz: Some(crate::QuizTracking {
                 slide: Some("s-results".into()),
             }),
+            ..Default::default()
         },
     ];
     for tracking in variants {
@@ -10315,6 +10356,34 @@ fn tr_01_existing_courses_round_trip_byte_identically_and_tracking_serde() {
             "expected unknown field error for {bad}: {err}"
         );
     }
+}
+
+#[test]
+fn tracking_rule_and_variable_round_trip_and_are_checked() {
+    use crate::{TrackingRule, TrackingSettings};
+
+    let mut c = Course::from_json(HELLO).expect("parse hello");
+    c.tracking = TrackingSettings::default();
+    assert!(!c.to_json().expect("json").contains("\"tracking\""));
+
+    c.tracking.variable = Some("no-such-variable".into());
+    c.tracking.rule = TrackingRule::All;
+    let json = c.to_json().expect("json");
+    assert!(json.contains("\"rule\": \"all\""), "{json}");
+    let issue = c.first_error().expect("a missing variable is an error");
+    assert_eq!(issue.path, "/tracking/variable");
+
+    c.variables.push(crate::VariableDef {
+        name: "finished".into(),
+        value: crate::Value::Bool(false),
+        random_start: None,
+        empty_when_zero: false,
+    });
+    c.tracking.variable = Some("finished".into());
+    assert!(c.first_error().is_none());
+    let uses = crate::rename_variable(&mut c, "finished", "all-done");
+    assert_eq!(uses, 1);
+    assert_eq!(c.tracking.variable.as_deref(), Some("all-done"));
 }
 
 #[test]
@@ -10355,6 +10424,7 @@ fn tr_02_tracking_validation_reports_result_and_diff() {
     draw_slide.draw = Some(crate::BankDraw {
         bank: "bank1".into(),
         count: 2,
+        ..crate::BankDraw::default()
     });
     let total = bank_course.play_slide_count();
     assert_eq!(
@@ -10397,6 +10467,7 @@ fn tr_02_tracking_validation_reports_result_and_diff() {
         with_master(&mut c, "m-master");
         c.quiz = Some(crate::QuizSettings {
             passing_percent: 80,
+            ..crate::QuizSettings::default()
         });
         c.tracking.quiz = Some(crate::QuizTracking {
             slide: Some(bad_id.into()),
@@ -10417,6 +10488,7 @@ fn tr_02_tracking_validation_reports_result_and_diff() {
     no_trigger.scenes[0].slides[0].triggers.clear();
     no_trigger.quiz = Some(crate::QuizSettings {
         passing_percent: 80,
+        ..crate::QuizSettings::default()
     });
     no_trigger.tracking.quiz = Some(crate::QuizTracking {
         slide: Some(first_id),
@@ -10445,6 +10517,7 @@ fn tr_02_tracking_validation_reports_result_and_diff() {
     }
     no_quiz_content.quiz = Some(crate::QuizSettings {
         passing_percent: 80,
+        ..crate::QuizSettings::default()
     });
     no_quiz_content.tracking.quiz = Some(crate::QuizTracking { slide: None });
     assert!(
@@ -10572,6 +10645,7 @@ fn tr_02_reports_result_quiz_tracking_and_helpers() {
     quiz_course.scenes[0].slides[0].draw = Some(crate::BankDraw {
         bank: "bank1".into(),
         count: 1,
+        ..crate::BankDraw::default()
     });
     assert!(quiz_course.has_graded_questions());
     assert!(quiz_course.reports_result());
@@ -12346,6 +12420,8 @@ fn m76_path(points: &[(f32, f32)]) -> crate::MotionPath {
         reverse: false,
         auto_reverse: false,
         restart: Default::default(),
+        repeat: 1,
+        speed_px_s: None,
     }
 }
 
@@ -13639,6 +13715,8 @@ fn m100_s13a_default_shape_serde_omitted_validation_and_media_ref() {
             dash_pattern: None,
             join: crate::LineJoin::Miter,
             miter_limit: Some(4.0),
+            cap: Default::default(),
+            gradient: None,
         }),
         shadow: None,
         glow: None,
@@ -13794,4 +13872,22 @@ fn a_text_box_fill_saves_only_when_set_and_must_be_a_colour() {
         "{:?}",
         errors(&bad)
     );
+}
+
+#[test]
+fn the_resume_choice_reads_writes_and_is_left_out_when_always() {
+    let mut course = Course::from_json(HELLO).expect("hello");
+    assert_eq!(course.player.resume, crate::ResumeMode::Always);
+    assert!(!course.to_json().expect("json").contains("\"resume\""));
+    for (mode, word) in [
+        (crate::ResumeMode::Never, "never"),
+        (crate::ResumeMode::Ask, "ask"),
+    ] {
+        course.player.resume = mode;
+        let text = course.to_json().expect("json");
+        assert!(text.contains(&format!("\"resume\": \"{word}\"")), "{text}");
+        let back = Course::from_json(&text).expect("read back");
+        assert_eq!(back.player.resume, mode);
+    }
+    assert!(!course.chrome_string("resumePrompt").is_empty());
 }

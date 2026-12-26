@@ -132,11 +132,13 @@ pub enum PublishStandard {
     Review,
     /// Standalone web hosting with no LMS.
     Web,
+    /// Common Cartridge: pages and quizzes the LMS holds itself, without the player.
+    Cartridge,
 }
 
 impl PublishStandard {
     /// Every standard, in the order shown in the dialog.
-    pub const ALL: [Self; 7] = [
+    pub const ALL: [Self; 8] = [
         Self::Review,
         Self::Scorm12,
         Self::Scorm2004,
@@ -144,15 +146,17 @@ impl PublishStandard {
         Self::Xapi,
         Self::Lti,
         Self::Web,
+        Self::Cartridge,
     ];
 
     /// LMS standards shown inside the LMS destination tab.
-    pub const LMS: [Self; 5] = [
+    pub const LMS: [Self; 6] = [
         Self::Scorm12,
         Self::Scorm2004,
         Self::Cmi5,
         Self::Xapi,
         Self::Lti,
+        Self::Cartridge,
     ];
 
     /// Learner-facing name for the standard picker.
@@ -166,6 +170,7 @@ impl PublishStandard {
             Self::Lti => tl!("LTI 1.3 (for the CourseCraft LTI server)"),
             Self::Review => tl!("For review"),
             Self::Web => tl!("Web (any website, no LMS)"),
+            Self::Cartridge => tl!("Common Cartridge (pages and quizzes)"),
         }
     }
 
@@ -186,6 +191,9 @@ impl PublishStandard {
             Self::Web => {
                 tl!("Upload the folder to any web server. Results are not reported to an LMS.")
             }
+            Self::Cartridge => tl!(
+                "The LMS turns scenes into modules, slides into pages and questions into its own quizzes. The course isn't played as slides."
+            ),
         }
     }
 
@@ -200,6 +208,7 @@ impl PublishStandard {
             Self::Lti => "lti",
             Self::Review => "review",
             Self::Web => "web",
+            Self::Cartridge => "cartridge",
         }
     }
 
@@ -214,6 +223,7 @@ impl PublishStandard {
             "lti" => Some(Self::Lti),
             "review" => Some(Self::Review),
             "web" => Some(Self::Web),
+            "cartridge" => Some(Self::Cartridge),
             _ => None,
         }
     }
@@ -233,6 +243,9 @@ impl PublishStandard {
             }
             Self::Web => {
                 "Unzip and upload the folder to any web server. Results are not reported to an LMS."
+            }
+            Self::Cartridge => {
+                tl!("Import this file into a course in your LMS, as a Common Cartridge.")
             }
             Self::Scorm12 | Self::Scorm2004 | Self::Cmi5 => {
                 "Upload this zip to your LMS as a new course."
@@ -695,7 +708,7 @@ pub fn show_publish_dialog(
                             available,
                         );
                     }
-                    if tests_course(editor.ui.publish.destination) {
+                    if tests_course(editor) {
                         show_autopilot_result(editor, ui);
                     }
 
@@ -703,14 +716,19 @@ pub fn show_publish_dialog(
                         PublishDestination::Lms => {
                             section(ui, PublishDestination::Lms.label());
                             show_lms_standards(editor, ui, &form, busy);
-                            section(ui, tl!("Tracking and reporting"));
-                            crate::course_settings::show_tracking(
-                                editor,
-                                ui,
-                                !busy,
-                                "publish_tracking",
-                            );
-                            show_external_lrs_section(editor, ui, busy);
+                            if editor.ui.publish.standard == PublishStandard::Cartridge {
+                                show_cartridge_notes(editor, ui);
+                            } else {
+                                show_offline_choice(editor, ui, busy);
+                                section(ui, tl!("Tracking and reporting"));
+                                crate::course_settings::show_tracking(
+                                    editor,
+                                    ui,
+                                    !busy,
+                                    "publish_tracking",
+                                );
+                                show_external_lrs_section(editor, ui, busy);
+                            }
                         }
                         PublishDestination::Review => {
                             section(ui, PublishDestination::Review.label());
@@ -723,6 +741,7 @@ pub fn show_publish_dialog(
                                 small(tl!("Web packages do not report completion to an LMS."))
                                     .color(p.text_secondary),
                             );
+                            show_offline_choice(editor, ui, busy);
                             show_external_lrs_section(editor, ui, busy);
                         }
                         PublishDestination::Video => {
@@ -1011,7 +1030,7 @@ fn show_course_rows(editor: &mut Editor, ui: &mut egui::Ui, form: &Form, busy: b
         editor.open_output_quality();
     }
     if editor.ui.publish.destination == PublishDestination::Lms {
-        let score = editor.session.course.quiz.map_or_else(
+        let score = editor.session.course.reporting_quiz().map_or_else(
             || tl!("Not graded").to_owned(),
             |quiz| {
                 crate::i18n::translate_with(
@@ -1223,7 +1242,7 @@ fn show_idle_footer(
         blocked.as_deref().unwrap_or_default(),
     );
     let ((), clicked) = dialog.actions_with(actions, |ui| {
-        if tests_course(destination) {
+        if tests_course(editor) {
             show_test_course_button(editor, ui, validation_errors);
         }
     });
@@ -1267,6 +1286,7 @@ fn start_publish(editor: &mut Editor, requests: &mut Vec<EditorRequest>, close_a
             requests.push(EditorRequest::ExportMp4 {
                 width: editor.ui.export_width,
                 fps: editor.ui.export_fps,
+                captions: editor.ui.export_captions,
                 scope,
             });
             *close_after = true;
@@ -1465,6 +1485,24 @@ fn show_lms_standards(editor: &mut Editor, ui: &mut egui::Ui, form: &Form, busy:
     }
 }
 
+/// What a Common Cartridge of the course leaves out or changes.
+fn show_cartridge_notes(editor: &Editor, ui: &mut egui::Ui) {
+    let p = palette(ui.ctx());
+    section(ui, tl!("What changes in a cartridge"));
+    let notes = coursecraft_publish::cartridge_notes(&editor.session.course);
+    if notes.is_empty() {
+        ui.label(small(tl!(
+            "Everything on the slides can be kept. Colours, fonts, positions and the player are up to the LMS."
+        )).color(p.text_secondary));
+    }
+    for note in notes {
+        ui.label(small(crate::i18n::t(note.loss.message())));
+        if !note.slides.is_empty() {
+            ui.label(small(note.slide_list()).color(p.text_secondary));
+        }
+    }
+}
+
 /// The engine's text limit (`course.update`'s `MAX_TEXT`): a course title
 /// longer than this cannot be saved.
 const MAX_PUBLISH_TITLE_BYTES: usize = 4096;
@@ -1605,6 +1643,48 @@ fn commit_external_lrs_if_changed(editor: &mut Editor, enabled: bool) {
             editor.ui.publish.lrs_synced_value = (!next.is_default()).then_some(next);
             editor.ui.publish.lrs_synced_rev = Some(editor.session.revision);
         }
+    }
+}
+
+/// The "Works offline" choice of a Web or LMS package.
+fn show_offline_choice(editor: &mut Editor, ui: &mut egui::Ui, busy: bool) {
+    let mut offline = editor
+        .session
+        .course
+        .editor
+        .last_publish
+        .as_ref()
+        .is_some_and(|lp| lp.offline);
+    ui.add_space(SPACE_SM);
+    let toggle = crate::widgets::checkbox_enabled(
+        ui,
+        !busy,
+        &mut offline,
+        tl!("Works offline"),
+        tl!("Wait for publishing to finish"),
+    );
+    if toggle.changed() {
+        editor.run(
+            "course.set_publish_settings",
+            serde_json::json!({ "offline": offline }),
+        );
+    }
+    if offline {
+        let color = palette(ui.ctx()).text_secondary;
+        ui.label(
+            small(tl!(
+                "The learner's browser downloads the whole package, media included, and keeps it. The course must be on an https address."
+            ))
+            .color(color),
+        );
+        ui.label(
+            small(if editor.ui.publish.standard == PublishStandard::Web {
+                tl!("After the first visit, the course can also be opened without a connection.")
+            } else {
+                tl!("Once open, the course plays on without a connection. It cannot be opened from the LMS without one.")
+            })
+            .color(color),
+        );
     }
 }
 
@@ -1824,6 +1904,12 @@ fn show_success_details(editor: &mut Editor, ui: &mut egui::Ui) {
                         &[("code", &code_text), ("ch", &ch_text)],
                     )
                 }
+                FontWarning::UncoveredLabels(language) => craft_i18n::fmt(
+                    tl!(
+                        "No available font can draw all of the player's own labels in this course's language ({language}), so the player's labels are published in English. Add a font for that language to the course, or type the labels in Player › Text labels."
+                    ),
+                    &[("language", language)],
+                ),
                 FontWarning::Licences => tl!("Font licences are your responsibility.").to_owned(),
             };
             ui.label(small(message).color(color));
@@ -1871,7 +1957,10 @@ fn show_success_buttons(
     if !cfg!(target_arch = "wasm32") {
         actions = actions.other(tl!("Show in folder"));
         others.push(EditorRequest::ShowPublished);
-        if standard != PublishStandard::Review {
+        if !matches!(
+            standard,
+            PublishStandard::Review | PublishStandard::Cartridge
+        ) {
             actions = actions.other(if standard == PublishStandard::Web {
                 tl!("Open in browser")
             } else {
@@ -1938,11 +2027,13 @@ fn sync_autopilot(editor: &mut Editor, ctx: &egui::Context) {
 }
 
 /// Whether Test course applies to what is being published.
-fn tests_course(destination: PublishDestination) -> bool {
-    matches!(
-        destination,
-        PublishDestination::Lms | PublishDestination::Web
-    )
+fn tests_course(editor: &Editor) -> bool {
+    match editor.ui.publish.destination {
+        // A cartridge has no player to test.
+        PublishDestination::Lms => editor.ui.publish.standard != PublishStandard::Cartridge,
+        PublishDestination::Web => true,
+        _ => false,
+    }
 }
 
 /// The footer's Test course button.

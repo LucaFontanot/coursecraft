@@ -16,6 +16,14 @@ pub struct Question {
     pub choices: Vec<Choice>,
     #[serde(default = "default_points")]
     pub points: u32,
+    /// Points a wrong answer takes off the quiz score, never below zero in all.
+    /// Omitted when 0.
+    #[serde(default, skip_serializing_if = "is_zero_u32")]
+    pub penalty: u32,
+    /// In a question bank: questions with the same group name are drawn together or
+    /// not at all, in the bank's order. Omitted when empty.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub draw_group: String,
     #[serde(default, skip_serializing_if = "is_all_or_nothing")]
     pub scoring: Scoring,
     /// Attempts allowed; 0 = unlimited.
@@ -151,6 +159,9 @@ fn one() -> u32 {
 }
 fn is_one(n: &u32) -> bool {
     *n == 1
+}
+fn is_zero_u32(n: &u32) -> bool {
+    *n == 0
 }
 fn is_zero_i32(n: &i32) -> bool {
     *n == 0
@@ -565,6 +576,15 @@ impl Question {
         matches!(
             self.kind,
             QuestionKind::Likert | QuestionKind::ShortAnswer | QuestionKind::Essay
+        )
+    }
+
+    /// Whether `shuffle` does anything for this kind.
+    #[must_use]
+    pub fn takes_shuffle(&self) -> bool {
+        matches!(
+            self.kind,
+            QuestionKind::MultipleChoice | QuestionKind::MultipleResponse | QuestionKind::TrueFalse
         )
     }
 

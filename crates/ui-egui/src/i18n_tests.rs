@@ -1481,6 +1481,8 @@ fn is_exempt_unmarked_token(tok: &str) -> bool {
             | "MP4"
             | "CSV"
             | "XLIFF"
+            | "XLIFF 1.2"
+            | "XLIFF 2.0"
             | "JSON"
             | "HTML"
             | "CSS"

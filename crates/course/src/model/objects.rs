@@ -92,6 +92,10 @@ pub struct Object {
     /// Outer glow drawn behind the object. Omitted when unset.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub glow: Option<Glow>,
+    /// Blend mode and backdrop blur: how the object mixes with what is beneath it. Omitted
+    /// when unset.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub backdrop: Option<super::backdrop::Backdrop>,
     /// Drag-and-drop specification for freeform draggable objects. Omitted when unset.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub drag: Option<DragSpec>,
@@ -204,6 +208,24 @@ impl PlaceholderKind {
 }
 
 impl Object {
+    /// The text alternative written for `state` itself, when it has one.
+    #[must_use]
+    pub fn state_description(&self, state: &str) -> Option<&str> {
+        self.states
+            .iter()
+            .find(|def| def.name == state)
+            .and_then(|def| def.description.as_deref())
+            .filter(|text| !text.trim().is_empty())
+    }
+
+    /// The text alternative while the object is in `state`: the state's own, else the
+    /// object's `description`.
+    #[must_use]
+    pub fn description_in(&self, state: &str) -> Option<&str> {
+        self.state_description(state)
+            .or(self.description.as_deref())
+    }
+
     /// Whether this object is a master placeholder: drawn only as an authoring
     /// hint (dashed, in Master View and on slides that have not filled it), and
     /// never drawn, hit-tested or played on a slide.
@@ -302,7 +324,7 @@ pub fn clamp_opacity(value: f32) -> f32 {
     }
 }
 
-fn deserialize_opacity<'de, D>(deserializer: D) -> Result<f32, D::Error>
+pub(super) fn deserialize_opacity<'de, D>(deserializer: D) -> Result<f32, D::Error>
 where
     D: serde::Deserializer<'de>,
 {
@@ -492,7 +514,8 @@ where
     Ok(stops)
 }
 
-/// A drop shadow behind an object.
+/// An object's shadow: a drop shadow behind it, or an inner shadow inside its silhouette,
+/// with any further shadows in `more`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Shadow {
@@ -507,6 +530,64 @@ pub struct Shadow {
     /// Blur radius in slide pixels, clamped to `0..=100`.
     #[serde(default, deserialize_with = "deserialize_effect_radius")]
     pub blur: f32,
+    /// Fall inside the silhouette, from its edges, instead of behind it.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub inner: bool,
+    /// Further shadows, each drawn under the one before it. At most
+    /// [`MAX_SHADOWS_PER_OBJECT`] shadows count, this one included; the rest are dropped on load.
+    #[serde(
+        default,
+        skip_serializing_if = "Vec::is_empty",
+        deserialize_with = "deserialize_more_shadows"
+    )]
+    pub more: Vec<ShadowLayer>,
+}
+
+/// One further shadow of an object (see [`Shadow::more`]).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ShadowLayer {
+    /// Shadow colour; its alpha is used.
+    pub color: Color,
+    /// Horizontal offset in slide pixels, clamped to `-200..=200`.
+    #[serde(default, deserialize_with = "deserialize_shadow_offset")]
+    pub offset_x: f32,
+    /// Vertical offset in slide pixels, clamped to `-200..=200`.
+    #[serde(default, deserialize_with = "deserialize_shadow_offset")]
+    pub offset_y: f32,
+    /// Blur radius in slide pixels, clamped to `0..=100`.
+    #[serde(default, deserialize_with = "deserialize_effect_radius")]
+    pub blur: f32,
+    /// Fall inside the silhouette, from its edges, instead of behind it.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub inner: bool,
+}
+
+impl Shadow {
+    /// Every shadow of the object, topmost first, never more than [`MAX_SHADOWS_PER_OBJECT`].
+    #[must_use]
+    pub fn layers(&self) -> Vec<ShadowLayer> {
+        let first = ShadowLayer {
+            color: self.color.clone(),
+            offset_x: self.offset_x,
+            offset_y: self.offset_y,
+            blur: self.blur,
+            inner: self.inner,
+        };
+        std::iter::once(first)
+            .chain(self.more.iter().cloned())
+            .take(MAX_SHADOWS_PER_OBJECT)
+            .collect()
+    }
+}
+
+fn deserialize_more_shadows<'de, D>(deserializer: D) -> Result<Vec<ShadowLayer>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let mut more = Vec::<ShadowLayer>::deserialize(deserializer)?;
+    more.truncate(MAX_SHADOWS_PER_OBJECT - 1);
+    Ok(more)
 }
 
 /// An outer glow behind an object.
@@ -1546,7 +1627,7 @@ pub enum MotionPathRestart {
     Stay,
     /// Start from the path's home every time, even mid-trip or after the end.
     StartOver,
-    /// Legacy behaviour: start from the object's current offset and rotation.
+    /// Start from the object's current offset and rotation: move on from where it stopped.
     Continue,
 }
 
@@ -1589,6 +1670,27 @@ pub struct MotionPath {
     /// What happens when this path is started again on the same object.
     #[serde(default, skip_serializing_if = "MotionPathRestart::is_default")]
     pub restart: MotionPathRestart,
+    /// How many times one start travels the path (1–[`MAX_MOTION_REPEAT`]), each from the start
+    /// of travel; with `auto_reverse` each is a round trip.
+    #[serde(default = "one_pass", skip_serializing_if = "is_one_pass")]
+    pub repeat: u32,
+    /// Travel at this many slide pixels per second instead of over `duration_ms`
+    /// ([`MOTION_SPEED_RANGE`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub speed_px_s: Option<f32>,
+}
+
+/// Most times one start of a motion path may travel it.
+pub const MAX_MOTION_REPEAT: u32 = 1_000;
+/// Slowest and fastest `speed_px_s` of a motion path, in slide pixels per second.
+pub const MOTION_SPEED_RANGE: (f32, f32) = (1.0, 10_000.0);
+
+fn one_pass() -> u32 {
+    1
+}
+
+fn is_one_pass(repeat: &u32) -> bool {
+    *repeat == 1
 }
 
 /// Steps each curved segment of a motion path is split into by [`MotionPath::flattened`].
@@ -1671,15 +1773,47 @@ impl MotionPath {
             .collect()
     }
 
-    /// How long a run of the path lasts: `duration_ms`, doubled (saturating) for
-    /// `auto_reverse`.
+    /// The path's length in slide pixels, along [`MotionPath::flattened`].
     #[must_use]
-    pub fn run_ms(&self) -> u32 {
-        if self.auto_reverse {
-            self.duration_ms.saturating_mul(2)
+    pub fn length(&self) -> f32 {
+        self.flattened()
+            .windows(2)
+            .map(|w| (w[1].x - w[0].x).hypot(w[1].y - w[0].y))
+            .sum()
+    }
+
+    /// How long travelling the path once in one direction lasts: `duration_ms`, or its length
+    /// at `speed_px_s` (at least 1 ms, at most [`MAX_TIMELINE_DURATION_MS`]). A speed that is
+    /// not a positive number is ignored.
+    #[must_use]
+    pub fn leg_ms(&self) -> u32 {
+        let Some(speed) = self.speed_px_s.filter(|s| s.is_finite() && *s > 0.0) else {
+            return self.duration_ms;
+        };
+        let ms = (f64::from(self.length()) / f64::from(speed) * 1000.0).round();
+        if ms.is_finite() {
+            #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+            let ms = ms.clamp(1.0, f64::from(MAX_TIMELINE_DURATION_MS)) as u32;
+            ms
         } else {
             self.duration_ms
         }
+    }
+
+    /// How long one pass lasts: a leg, or two (saturating) with `auto_reverse`.
+    #[must_use]
+    pub fn pass_ms(&self) -> u32 {
+        if self.auto_reverse {
+            self.leg_ms().saturating_mul(2)
+        } else {
+            self.leg_ms()
+        }
+    }
+
+    /// How long a run of the path lasts: `repeat` passes (saturating).
+    #[must_use]
+    pub fn run_ms(&self) -> u32 {
+        self.pass_ms().saturating_mul(self.repeat.max(1))
     }
 }
 
@@ -2305,6 +2439,9 @@ pub const MAX_SHADOW_OFFSET: f32 = 200.0;
 
 /// Largest shadow blur a file may hold, in slide pixels.
 pub const MAX_SHADOW_BLUR: f32 = 100.0;
+
+/// The most shadows one object can have, inner and outer together.
+pub const MAX_SHADOWS_PER_OBJECT: usize = 4;
 
 /// Largest glow size a file may hold, in slide pixels.
 pub const MAX_GLOW_SIZE: f32 = 100.0;
@@ -3111,6 +3248,11 @@ pub enum ObjectKind {
         /// A built-in look for cells that set no fill or border of their own.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         style: Option<TableStyle>,
+    },
+    /// A column, bar, line or pie chart drawn from its own numbers.
+    Chart {
+        #[serde(flatten)]
+        chart: crate::Chart,
     },
     /// A veil over the slide with holes cut where its targets are (see the Spotlight section
     /// of `docs/spec/course-model.md`). Targets are object or group ids on the same layer.
@@ -4069,6 +4211,34 @@ pub struct Outline {
     /// Optional miter limit as a multiple of half-stroke-width (defaults to 4.0 when `None`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub miter_limit: Option<f32>,
+    /// How open ends are finished: the ends of an open line and of every dash.
+    #[serde(default, skip_serializing_if = "LineCap::is_default")]
+    pub cap: LineCap,
+    /// A linear or radial gradient along the line, laid over the whole frame like a gradient
+    /// fill. `color` stays the plain colour where a gradient cannot be drawn.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gradient: Option<FillStyle>,
+}
+
+/// How the open ends of an outline are finished.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LineCap {
+    /// Cut square at the end point.
+    #[default]
+    Flat,
+    /// A half circle past the end point.
+    Round,
+    /// Half the width further than the end point.
+    Square,
+}
+
+impl LineCap {
+    /// Whether this cap is the default (`Flat`).
+    #[must_use]
+    pub const fn is_default(&self) -> bool {
+        matches!(self, Self::Flat)
+    }
 }
 
 /// How two segments of an outline meet at a corner.
@@ -4880,6 +5050,10 @@ pub struct StateDef {
     pub fill: Option<Color>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub text: Option<String>,
+    /// Text alternative while this is the runtime state; the object's own
+    /// `description` or `alt` is used when it is unset or blank.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub src: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

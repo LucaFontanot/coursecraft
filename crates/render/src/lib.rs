@@ -16,6 +16,7 @@
 
 pub mod access;
 pub mod button_icon;
+pub mod chart_layout;
 pub mod chrome;
 pub mod color;
 pub mod compose;
@@ -37,12 +38,14 @@ pub mod paint;
 pub mod path_geometry;
 pub mod picture_adjust;
 pub mod player_frame;
+mod quiz_time;
 pub mod sample_picture;
 pub mod sequence;
 pub mod shape_fill;
 pub mod shape_geometry;
 pub mod snapshot;
 pub mod spotlight;
+mod stacked_text;
 pub mod text_layout;
 pub mod ticker;
 pub mod vector_icon;
@@ -55,6 +58,8 @@ mod bh1212_a_tests;
 mod bh1212_b_tests;
 #[cfg(test)]
 mod bughunt_m26_render;
+#[cfg(test)]
+mod chart_tests;
 #[cfg(test)]
 mod github_38_tests;
 #[cfg(test)]
@@ -130,6 +135,10 @@ mod m49_master_anim_tests;
 #[cfg(test)]
 mod m57_right_click_tests;
 #[cfg(test)]
+mod m60_backdrop_cache_tests;
+#[cfg(test)]
+mod m60_effects_render_tests;
+#[cfg(test)]
 mod m69_marker_tests;
 #[cfg(test)]
 mod m76_master_click_tests;
@@ -198,6 +207,8 @@ mod outline_tests;
 #[cfg(test)]
 mod question_frame_tests;
 #[cfg(test)]
+mod quiz_options_tests;
+#[cfg(test)]
 mod review_tests;
 #[cfg(test)]
 mod shape_qa_tests;
@@ -230,10 +241,10 @@ pub use color::parse_color;
 pub use compose::{
     AnimLook, AuthoringPreviewOverride, DEFAULT_BUTTON_COLOR, DEFAULT_TEXT_COLOR, DrawItem,
     GroupAnim, Hit, ObjectFx, OverlayGeometry, PlacedMask, ResolvedButtonTextStyle,
-    ResolvedCellText, ResolvedLinkRect, ResolvedOutline, ResolvedPath, ResolvedShapeText,
-    ResolvedTable, ResolvedTableCell, ResolvedTableRow, ResolvedTextRun, ReviewMark, Visual,
-    adjust_question_prompt_layout, apply_sample_to_items, compose, compose_authoring,
-    compose_authoring_layers, compose_authoring_layers_opts,
+    ResolvedCellText, ResolvedChart, ResolvedLinkRect, ResolvedOutline, ResolvedPath,
+    ResolvedShapeText, ResolvedTable, ResolvedTableCell, ResolvedTableRow, ResolvedTextRun,
+    ReviewMark, Visual, adjust_question_prompt_layout, apply_sample_to_items, compose,
+    compose_authoring, compose_authoring_layers, compose_authoring_layers_opts,
     compose_authoring_layers_with_override, compose_object, compose_object_items,
     compose_object_with_theme, compose_object_with_value, compose_with_pointer, flip_point,
     item_bounds, item_corners, item_hit_test, item_hit_test_scaled, item_link_at, item_local_point,
@@ -328,7 +339,10 @@ pub use shape_geometry::{
     regular_polygon, rounded_polygon, scale, shape_contours, shape_contours_adjusted,
     shape_contours_with_detail, shape_text_rect, star, stroke_polyline, translate,
 };
-pub use snapshot::{PlayerSnapshotSelect, snapshot_player, snapshot_player_with_provider};
+pub use snapshot::{
+    PHONE_VIEWPORT, PlayerSnapshotSelect, snapshot_player, snapshot_player_with_provider,
+};
+pub use stacked_text::layout_stacked_text;
 pub use text_layout::{
     AUTOFIT_MIN_SCALE, DEFAULT_TEXT_LAYOUT_CACHE_MAX, INDENT_STEP, IconMarker, LaidLink,
     LaidMarker, LaidParagraph, LaidText, UnderlinePrimitive, UnderlineSpec, caret_screen_rect,

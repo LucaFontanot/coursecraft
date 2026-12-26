@@ -363,7 +363,7 @@ fn b1_1_scorm12_full_pass() {
     assert_eq!(snap["score"]["min"], "0");
     assert_eq!(snap["score"]["max"], "100");
     assert_eq!(snap["interactions"].as_array().map(Vec::len), Some(15));
-    assert_eq!(snap["exit"], "");
+    assert_eq!(snap["exit"], "suspend");
     assert!(
         api.borrow()
             .calls()
@@ -412,7 +412,7 @@ fn b1_2_scorm12_full_fail() {
         .parse()
         .expect("numeric score.raw");
     assert!(raw < 70.0, "expected failing score < 70, got {raw}");
-    assert_eq!(snap["exit"], "");
+    assert_eq!(snap["exit"], "suspend");
     let interactions = snap["interactions"].as_array().expect("interactions array");
     assert!(!interactions.is_empty());
     // Graded wrong answers use "wrong" in SCORM 1.2, surveys use "neutral".
@@ -679,7 +679,7 @@ fn b1_6_scorm12_completion_only() {
     let snap = api.borrow().snapshot();
     assert_eq!(snap["lesson_status"], "completed");
     assert_eq!(snap["score"]["raw"], "");
-    assert_eq!(snap["exit"], "");
+    assert_eq!(snap["exit"], "suspend");
     assert!(
         api.borrow().violations().is_empty(),
         "{:?}",
@@ -851,7 +851,7 @@ fn b2_1_scorm2004_full_pass_4th_ed() {
         res_end.bridge_warnings
     );
     assert!(api.borrow_mut().assert_clean_terminate());
-    assert_eq!(api.borrow().snapshot()["exit"], "normal");
+    assert_eq!(api.borrow().snapshot()["exit"], "suspend");
     assert!(
         api.borrow().calls().iter().any(|c| c.method == "SetValue"
             && c.args.first().map(String::as_str) == Some("cmi.session_time")
@@ -891,7 +891,7 @@ fn b2_2_scorm2004_full_fail_4th_ed() {
         is_plain_decimal(scaled),
         "expected plain decimal scaled score, got {scaled}"
     );
-    assert_eq!(snap["exit"], "normal");
+    assert_eq!(snap["exit"], "suspend");
     let interactions = snap["interactions"].as_array().expect("interactions");
     assert!(interactions.iter().any(|i| i["result"] == "incorrect"));
     assert_eq!(
@@ -1043,7 +1043,7 @@ fn b2_5_scorm2004_completion_only_leaves_success_unknown() {
             && c.args.first().map(String::as_str) == Some("cmi.success_status")),
         "cmi.success_status must never be written on completion-only course"
     );
-    assert_eq!(snap["exit"], "normal");
+    assert_eq!(snap["exit"], "suspend");
     assert!(
         api.borrow().violations().is_empty(),
         "{:?}",

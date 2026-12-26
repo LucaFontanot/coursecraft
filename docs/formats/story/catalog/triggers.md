@@ -16,7 +16,8 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | Event: media ends, state changes, animation completes | `OnMediaComplete`, `OnStateChange`, `OnAnimationComplete` + `other@animationG` | ✅ | |
 | Event: player Next button | `OnNextButtonClick` | 🟡 | A plain jump to the next slide is dropped (the player does it); other actions are reported |
 | Event: loses focus, leaves slide | `OnLostFocus`, `OnLeavesSlide` | ✅ | → `focus_lost`, `slide_left` |
-| Event: drop, intersect, key press | `OnDrop`, `OnIntersect`, `keyPress` | 📝 | |
+| Event: drop, intersect | `OnDrop` + `shape/dropLst`, `OnIntersect` + `shape/intersectLst` | ✅ | → `dropped_on`, `objects_intersect`: one trigger per listed object |
+| Event: key press | `keyPress` | 📝 | |
 | Action: jump to slide | `jumpToSlide` + `slide@jumpG` / `@actSubType` | ✅ | Next / previous when no target |
 | Action: jump to scene, restart course | `jumpToScene`, `restartProject` | ✅ | Scene jump → `jump_to_slide` to the scene's first slide; restart → `restart_course` |
 | Action: show / hide layer | `showSubSlide` + `sldLayer@showG`, `hideSubSlide` + `@hideG` | ✅ | Hide with no target hides the owner's layer |
@@ -34,7 +35,8 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | Conditions: AND / OR groups | `condLst/trigCond@andOr` | ✅ | An `or` starts a new AND group |
 | Conditions: variable with value or variable | `trigCond@dataType` `value`/`var`, `@op`, `@varG`, `@varG2`, literals | ✅ | Equal, not equal, less, greater, between, ignore case |
 | Conditions: object state | `trigCond@dataType=state` + `shapeState` | ✅ | Is / is not in a state |
-| Generated triggers (questions, results, text links, text entries) | `*QuizTrig`, `hlinkTrig`, `textEntryTrig`, `@type=internal…` | — | Their `data` is the trigger that plays |
+| Generated triggers (results, text links) | `*QuizTrig`, `hlinkTrig` | ✅ | Their `data` is the trigger that plays; a text link's becomes the run's `link` (text.md) |
+| Generated triggers (text entries, the editor's own) | `textEntryTrig`, `@type=internal…` | — | |
 
 ## Fields
 
@@ -193,7 +195,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@event` = `OnMediaComplete` | 93 (6) | with `<audio>@playG`, `<video>@playG` | Owner media ends → `media_ends` | ✅ | mapped |
 | `@event` = `OnAnimationComplete` | 72 (6) | with `<other>@animationG`, `<sldLayer>@showG` | Owner's animation `other@animationG` completes → `animation_completes` | ✅ | mapped |
 | `@event` = `OnMouseHover` | 55 (3) | with `<shape>@setStateG`, `<shape>@setStateName` | Pointer enters the owner → `hover_start` | ✅ | mapped |
-| `@event` = `OnIntersect` | 28 (2) | with `<sldLayer>@showG` | Object starts to overlap another (`intersectLst`) | 🟡 | reported |
+| `@event` = `OnIntersect` | 28 (2) | with `<sldLayer>@showG` | Object starts to overlap another (`intersectLst`) → `objects_intersect` | 🟡 | mapped |
 | `@event` = `OnDialTurns` | 13 (2) | with `<shape>@setStateG`, `<shape>@setStateName` | Dial turns → `variable_changes` on the dial's variable | ✅ | mapped |
 | `@event` = `OnHover` | 4 (2) | with `<shape>@setStateG`, `<shape>@setStateName`, `<shape>@setstateop` | Older spelling of `OnMouseHover` → `hover_start` | 🟡 | mapped |
 | `@event` = `OnLostFocus` | 4 (4) | with `<other>@cuePoint`, `<other>@varG` | Text entry loses focus → `focus_lost` | ✅ | mapped |
@@ -262,10 +264,10 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 5 (1) |  | Trigger of a text hyperlink; same attributes as `trig` | 🟡 | ignored |
+| (element) | 5 (1) |  | Trigger of a text hyperlink; a jump to a slide or scene, or a web address, becomes the run's `link` | 🟡 | mapped |
 | `@copiedG` | 5 (1) | guid | Trigger of a text hyperlink; same attributes as `trig` | 🟡 | ignored |
 | `@edit` | 5 (1) | token | Trigger of a text hyperlink; same attributes as `trig` | 🟡 | ignored |
-| `@g` | 5 (1) | guid | Trigger of a text hyperlink; same attributes as `trig` | 🟡 | ignored |
+| `@g` | 5 (1) | guid | Its id, named by `txtHlink@trigG` | 🟡 | parsed |
 | `@group` | 5 (1) | token | Trigger of a text hyperlink; same attributes as `trig` | 🟡 | ignored |
 | `@name` | 5 (1) | empty | Trigger of a text hyperlink; same attributes as `trig` | 🟡 | ignored |
 | `@type` | 5 (1) | token | Trigger of a text hyperlink; same attributes as `trig` | 🟡 | ignored |
@@ -294,7 +296,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 10666 (33) |  | Objects for `OnIntersect` | 🟡 | ignored |
+| (element) | 10666 (33) |  | Objects for `OnIntersect` → one trigger each | 🟡 | mapped |
 
 ### `keyPress`
 

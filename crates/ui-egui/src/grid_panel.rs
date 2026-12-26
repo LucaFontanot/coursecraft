@@ -29,7 +29,8 @@ pub fn show(editor: &mut Editor, ui: &mut Ui) {
 }
 
 fn sections(editor: &mut Editor, ui: &mut Ui, actions: &mut Vec<(&'static str, Json)>) {
-    let view = editor.session.course.editor.clone();
+    let view = crate::rulers::settings_here(editor);
+    let everywhere = editor.session.course.editor.guides.len();
     let size = editor.session.course.slide_size;
 
     section_header(&mut editor.ui.panels, ui, Section::Grid);
@@ -78,6 +79,15 @@ fn sections(editor: &mut Editor, ui: &mut Ui, actions: &mut Vec<(&'static str, J
     }
     let (w, h) = (size.w as f32, size.h as f32);
     for (index, guide) in view.guides.iter().enumerate() {
+        if index == everywhere {
+            ui.label(
+                egui::RichText::new(tl!("This slide only"))
+                    .color(coursecraft_render::palette(ui.ctx()).text_secondary),
+            );
+        }
+        let params = crate::rulers::guide_params(editor, index);
+        // The guides after the first ones belong to the slide, so a half-typed value does too.
+        let own = (index >= everywhere).then(|| editor.selection.slide.clone());
         let label = if guide.vertical {
             tl!("Vertical")
         } else {
@@ -87,11 +97,13 @@ fn sections(editor: &mut Editor, ui: &mut Ui, actions: &mut Vec<(&'static str, J
             let span = if guide.vertical { w } else { h };
             if let Some(at) = committed_value(
                 ui,
-                egui::Id::unique(("grid_panel_guide", index)),
+                egui::Id::unique(("grid_panel_guide", own, index)),
                 guide.at,
                 -span..=span * 2.0,
             ) {
-                actions.push(("view.guides.move", json!({ "index": index, "at": at })));
+                let mut params = params.clone();
+                params["at"] = json!(at);
+                actions.push(("view.guides.move", params));
             }
             if crate::widgets::icon_button_danger(
                 ui,
@@ -101,21 +113,29 @@ fn sections(editor: &mut Editor, ui: &mut Ui, actions: &mut Vec<(&'static str, J
             )
             .clicked()
             {
-                actions.push(("view.guides.remove", json!({ "index": index })));
+                actions.push(("view.guides.remove", params));
             }
         });
     }
+    crate::widgets::checkbox(
+        ui,
+        &mut editor.ui.rulers.this_slide_only,
+        tl!("New guides on this slide only"),
+    )
+    .on_hover_text(tl!(
+        "Off: a guide you add here or drag out of a ruler shows on every slide."
+    ));
     ui.horizontal_wrapped(|ui| {
         if ui.button(tl!("Add vertical guide")).clicked() {
             actions.push((
                 "view.guides.add",
-                json!({ "vertical": true, "at": w / 2.0 }),
+                crate::rulers::add_guide_params(editor, true, w / 2.0),
             ));
         }
         if ui.button(tl!("Add horizontal guide")).clicked() {
             actions.push((
                 "view.guides.add",
-                json!({ "vertical": false, "at": h / 2.0 }),
+                crate::rulers::add_guide_params(editor, false, h / 2.0),
             ));
         }
     });

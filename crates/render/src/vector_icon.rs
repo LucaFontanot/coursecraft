@@ -213,6 +213,8 @@ pub fn paint_icon_silhouette(
             dash_pattern: None,
             join: coursecraft_course::LineJoin::Round,
             miter_limit: None,
+            cap: Default::default(),
+            gradient: None,
         };
         stroke_contours(
             painter,

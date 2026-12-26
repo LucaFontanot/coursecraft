@@ -11,12 +11,14 @@ use serde_json::{Map, Value, json};
 use super::colors::Palette;
 use super::context::Ctx;
 use super::forms;
+use super::links;
 use super::objects::{self, PendingTrigger, SlideCx, TrigEl};
+use super::options;
 use super::questions;
 use super::text::{self, Fonts};
 use super::timeline;
 use super::triggers::{self, SlideInfo};
-use super::values::{elements, guid};
+use super::values::{elements, flag, guid};
 use crate::model::{Element, Item, Note, Ph, ShapeLst, TmProps, Trans};
 
 /// `trans`: the transition into the slide.
@@ -197,6 +199,26 @@ fn placeholders_by_kind(master: &Item) -> HashMap<&str, &Item> {
     out
 }
 
+/// The published player wraps a question's title box whatever its `wrap` says; a long
+/// prompt kept on one line would run off the slide.
+fn wrap_prompt(question: Option<&Value>, base: &mut [Value]) {
+    if let Some(prompt_id) = question
+        .and_then(|q| q.get("prompt_object"))
+        .and_then(Value::as_str)
+        && let Some(kind) = base
+            .iter_mut()
+            .find(|o| o.get("id").and_then(Value::as_str) == Some(prompt_id))
+            .and_then(|o| o.get_mut("kind"))
+    {
+        // A text box, or a filled one imported as a shape carrying the text.
+        for path in ["/style", "/text/style"] {
+            if let Some(style) = kind.pointer_mut(path).and_then(Value::as_object_mut) {
+                style.remove("wrap");
+            }
+        }
+    }
+}
+
 /// `layout_of` finds a master and layout part by the GUID a slide or layer names
 /// the layout by.
 #[allow(clippy::too_many_arguments)]
@@ -212,6 +234,7 @@ pub(crate) fn convert<'a>(
 ) -> Value {
     let mut scx = SlideCx::new(slide_no, palette, fonts);
     scx.present = guids_in(root);
+    scx.links = links::of_slide(cx, slide_no, root);
     if let Some((_, layout)) = parts {
         scx.placeholders = placeholders_of(layout);
     }
@@ -306,24 +329,7 @@ pub(crate) fn convert<'a>(
     if question.is_none() {
         choices.clear();
     }
-    // The published player wraps a question's title box whatever its `wrap`
-    // says; a long prompt kept on one line would run off the slide.
-    if let Some(prompt_id) = question
-        .as_ref()
-        .and_then(|q| q.get("prompt_object"))
-        .and_then(Value::as_str)
-        && let Some(kind) = base
-            .iter_mut()
-            .find(|o| o.get("id").and_then(Value::as_str) == Some(prompt_id))
-            .and_then(|o| o.get_mut("kind"))
-    {
-        // A text box, or a filled one imported as a shape carrying the text.
-        for path in ["/style", "/text/style"] {
-            if let Some(style) = kind.pointer_mut(path).and_then(Value::as_object_mut) {
-                style.remove("wrap");
-            }
-        }
-    }
+    wrap_prompt(question.as_ref(), &mut base);
     let info = SlideInfo {
         layer_ids: &layer_ids,
         slide_g: guid(root, "g"),
@@ -358,6 +364,11 @@ pub(crate) fn convert<'a>(
     };
     s.insert("title".into(), json!(title));
     s.insert("duration_ms".into(), json!(duration(root)));
+    options::revisit(root, &mut s);
+    options::cue_points(cx, slide_no, root, &mut s);
+    if flag(root, "hideToc") == Some(true) {
+        s.insert("hide_from_menu".into(), json!(true));
+    }
     let (background, note) = super::masters::Background::of(root, palette);
     background.apply(&mut s);
     if let Some(note) = note {
@@ -372,9 +383,10 @@ pub(crate) fn convert<'a>(
         .iter()
         .zip(layer_ids.iter())
         .zip(layer_objects.into_iter().zip(layer_triggers))
-        .map(|((l, lid), (objs, trigs))| {
+        .enumerate()
+        .map(|(i, ((l, lid), (objs, trigs)))| {
             let groups = take_used_groups(&mut records, &objs);
-            layer_json(l, lid, objs, trigs, groups)
+            layer_json(cx, &scx, (i, *l), lid, objs, trigs, groups)
         })
         .collect();
     if !layers.is_empty() {
@@ -419,7 +431,9 @@ fn take_used_groups(records: &mut Vec<Value>, objects: &[Value]) -> Vec<Value> {
 }
 
 fn layer_json(
-    l: &Item,
+    cx: &mut Ctx<'_>,
+    scx: &SlideCx<'_>,
+    (index, l): (usize, &Item),
     id: &str,
     objects: Vec<Value>,
     triggers: Vec<Value>,
@@ -449,6 +463,10 @@ fn layer_json(
     m.insert("id".into(), json!(id));
     m.insert("name".into(), json!(name));
     m.insert("duration_ms".into(), json!(duration(l)));
+    options::revisit(l, &mut m);
+    options::seek(l, &mut m);
+    options::cue_points(cx, scx.slide_no, l, &mut m);
+    options::dialog(scx, l, index, &objects, &mut m);
     if !objects.is_empty() {
         m.insert("objects".into(), Value::Array(objects));
     }

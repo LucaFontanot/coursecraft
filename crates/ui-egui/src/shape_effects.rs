@@ -12,7 +12,7 @@ use egui::Ui;
 use serde_json::json;
 
 use crate::Editor;
-use crate::picture_style::{GLOWS, REFLECTIONS, SHADOWS, SOFT_EDGES};
+use crate::picture_style::{GLOWS, REFLECTIONS, SOFT_EDGES, shadow_presets};
 
 /// What the menu acts on: the selection and the look of its first member.
 struct Targets {
@@ -22,6 +22,8 @@ struct Targets {
     /// The selected shapes and buttons, which take a reflection and a soft edge.
     with_fx: Vec<String>,
     shadow: Option<Shadow>,
+    /// Why none of them would draw a shadow inside.
+    no_inner: Option<&'static str>,
     glow: Option<Glow>,
     reflection: Option<Reflection>,
     soft_edge: Option<f32>,
@@ -35,15 +37,25 @@ fn targets(editor: &Editor) -> Option<Targets> {
         all: Vec::new(),
         with_fx: Vec::new(),
         shadow: None,
+        no_inner: None,
         glow: None,
         reflection: None,
         soft_edge: None,
         effect_3d: None,
     };
+    let mut any_inner = false;
     for id in editor.selection.ids() {
         let Some((object, _)) = slide.object(&id) else {
             continue;
         };
+        // A chart draws no shadow and no glow.
+        if matches!(object.kind, ObjectKind::Chart { .. }) {
+            continue;
+        }
+        match crate::properties::no_inner_shadow_reason(object, None) {
+            Some(reason) => out.no_inner = out.no_inner.or(Some(reason)),
+            None => any_inner = true,
+        }
         if out.all.is_empty() {
             out.shadow = object.shadow.clone();
             out.glow = object.glow.clone();
@@ -70,14 +82,33 @@ fn targets(editor: &Editor) -> Option<Targets> {
             out.with_fx.push(id);
         }
     }
+    if any_inner {
+        out.no_inner = None;
+    }
     (!out.all.is_empty()).then_some(out)
 }
 
 /// Whether the selection has a shape or a button the menu can change.
 pub(crate) fn available(editor: &Editor) -> Result<(), &'static str> {
-    targets(editor)
-        .map(|_| ())
-        .ok_or("Select a shape or a button")
+    if targets(editor).is_some() {
+        return Ok(());
+    }
+    let chart = editor
+        .session
+        .course
+        .slide(&editor.selection.slide)
+        .is_some_and(|slide| {
+            editor.selection.ids().iter().any(|id| {
+                slide
+                    .object(id)
+                    .is_some_and(|(object, _)| matches!(object.kind, ObjectKind::Chart { .. }))
+            })
+        });
+    Err(if chart {
+        "A chart draws no shadow or glow"
+    } else {
+        "Select a shape or a button"
+    })
 }
 
 /// Shape Effects ▾: shadow, glow, reflection and soft edge presets.
@@ -93,20 +124,31 @@ pub(crate) fn effects_menu(editor: &mut Editor, ui: &mut Ui) {
             run(editor, "object.set_shadow", &t, &t.all, json!({ "shadow": null }));
             ui.close();
         }
-        for (name, color, x, y, blur) in SHADOWS {
+        for ((name, color, x, y, blur), inner) in shadow_presets() {
             let on = t.shadow.as_ref().is_some_and(|s| {
                 s.color.0.eq_ignore_ascii_case(color)
                     && (s.offset_x - x).abs() < 0.01
                     && (s.offset_y - y).abs() < 0.01
                     && (s.blur - blur).abs() < 0.01
+                    && s.inner == inner
+                    && s.more.is_empty()
             });
-            if crate::widgets::radio(ui, on, tl!(name)).clicked() {
+            let reason = t.no_inner.filter(|_| inner);
+            if crate::widgets::radio_enabled(
+                ui,
+                reason.is_none(),
+                on,
+                tl!(name),
+                reason.unwrap_or_default(),
+            )
+            .clicked()
+            {
                 run(
                     editor,
                     "object.set_shadow",
                     &t,
                     &t.all,
-                    json!({ "shadow": { "color": color, "offset_x": x, "offset_y": y, "blur": blur } }),
+                    json!({ "shadow": { "color": color, "offset_x": x, "offset_y": y, "blur": blur, "inner": inner } }),
                 );
                 ui.close();
             }

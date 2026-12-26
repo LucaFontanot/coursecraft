@@ -101,7 +101,11 @@ impl<'c> Player<'c> {
                         let Some(slide) = self.slides.get(self.st.slide).copied() else {
                             return true;
                         };
+                        // Parts of a video it passes over are skipped, as when the
+                        // learner seeks.
+                        self.st.video_runs.seeking = true;
                         self.seek_base(ms, slide, &mut q, out, trace.as_deref_mut(), budget);
+                        self.st.video_runs.seeking = false;
                     }
                 }
             }

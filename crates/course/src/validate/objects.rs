@@ -481,6 +481,16 @@ pub(super) fn check_outline(cx: &mut Ctx<'_>, outline: &crate::Outline) {
     }
     check_dash_pattern(cx, outline.dash_pattern.as_deref());
     check_miter_limit(cx, outline.miter_limit);
+    match &outline.gradient {
+        None => {}
+        Some(gradient @ (crate::FillStyle::Linear { .. } | crate::FillStyle::Radial { .. })) => {
+            check_fill_style_at(cx, "gradient", gradient);
+        }
+        Some(_) => cx.err_at(
+            "gradient",
+            "an outline takes a linear or radial gradient only",
+        ),
+    }
 }
 
 fn check_shape_outline_and_text(
@@ -537,6 +547,7 @@ fn check_shape_text(course: &Course, cx: &mut Ctx<'_>, text: &crate::ShapeText) 
     check_font_name(course, cx, &text.style.font, "style/font");
     check_insets(cx, text.style.insets.as_ref());
     check_text_style_extras(cx, "style", &text.style);
+    check_stacked_length(cx, "text", &text.style, &text.text);
     if !cx.should_stop() {
         check_text_runs(course, cx, Some(&text.text), &text.runs);
     }
@@ -569,6 +580,22 @@ pub(super) fn check_text_style_extras(cx: &mut Ctx<'_>, prefix: &str, style: &cr
             format!(
                 "column_gap must be finite and within 0..={}",
                 crate::MAX_COLUMN_GAP
+            ),
+        );
+    }
+}
+
+/// Warn about stacked text that is not drawn to its end.
+fn check_stacked_length(cx: &mut Ctx<'_>, at: &str, style: &crate::TextStyle, text: &str) {
+    if style.direction == crate::TextDirection::Stacked
+        && text.len() > crate::MAX_STACKED_LETTERS
+        && text.chars().filter(|ch| *ch != '\n').count() > crate::MAX_STACKED_LETTERS
+    {
+        cx.warn_at(
+            at,
+            format!(
+                "stacked text shows its first {} letters only; split it or use another direction",
+                crate::MAX_STACKED_LETTERS
             ),
         );
     }
@@ -804,6 +831,107 @@ fn check_table_cell(
     }
 }
 
+/// A chart's data and look. Numbers too large to draw are errors; what the
+/// learner would not see (extra pie series, negative slices, a legend without room)
+/// is a warning.
+fn check_chart(
+    course: &Course,
+    cx: &mut Ctx<'_>,
+    id: &str,
+    chart: &crate::Chart,
+    frame: &crate::Rect,
+) {
+    if chart.categories.is_empty() || chart.categories.len() > crate::CHART_MAX_CATEGORIES {
+        cx.err_at(
+            "categories",
+            format!(
+                "a chart needs 1..={} categories",
+                crate::CHART_MAX_CATEGORIES
+            ),
+        );
+    }
+    if chart.series.is_empty() || chart.series.len() > crate::CHART_MAX_SERIES {
+        cx.err_at(
+            "series",
+            format!("a chart needs 1..={} series", crate::CHART_MAX_SERIES),
+        );
+    }
+    let too_long = |text: &str| text.chars().nth(crate::CHART_MAX_LABEL_CHARS).is_some();
+    let length = format!(
+        "chart text may have at most {} characters",
+        crate::CHART_MAX_LABEL_CHARS
+    );
+    if too_long(&chart.title) {
+        cx.err_at("title", length.clone());
+    }
+    if chart.categories.iter().any(|text| too_long(text)) {
+        cx.err_at("categories", length.clone());
+    }
+    for (index, series) in chart.series.iter().enumerate() {
+        if cx.should_stop() {
+            return;
+        }
+        cx.with_field_index("series", index, |cx| {
+            if too_long(&series.name) {
+                cx.err_at("name", length.clone());
+            }
+            if series.values.len() > chart.categories.len() {
+                cx.err_at(
+                    "values",
+                    "a series has more values than the chart has categories",
+                );
+            }
+            if series
+                .values
+                .iter()
+                .flatten()
+                .any(|v| !v.is_finite() || v.abs() > crate::CHART_MAX_VALUE)
+            {
+                cx.err_at(
+                    "values",
+                    "chart values must be finite and within a million billion of zero",
+                );
+            }
+            if let Some(color) = &series.color
+                && !color.is_valid()
+            {
+                cx.err_at(
+                    "color",
+                    format!("color {:?} is not #RRGGBB or #RRGGBBAA", color.0),
+                );
+            }
+        });
+    }
+    if !chart.style.color.is_valid() {
+        cx.err_at(
+            "style/color",
+            format!(
+                "color {:?} is not #RRGGBB or #RRGGBBAA",
+                chart.style.color.0
+            ),
+        );
+    }
+    check_font_size(cx, "style/size", chart.style.size);
+    check_font_name(course, cx, &chart.style.font, "style/font");
+    check_insets(cx, chart.style.insets.as_ref());
+    check_text_style_extras(cx, "style", &chart.style);
+    if chart.legend_may_overflow(frame.w, frame.h) {
+        cx.warn(format!(
+            "Chart {id:?} may have no room for its whole legend. Make the chart larger, its text smaller or its names shorter."
+        ));
+    }
+    if chart.pie_ignores_negatives() {
+        cx.warn(format!(
+            "Pie chart {id:?} leaves out its negative numbers. Use a column or bar chart to show them."
+        ));
+    }
+    if chart.chart == crate::ChartType::Pie && chart.series.len() > 1 {
+        cx.warn(format!(
+            "Pie chart {id:?} shows only its first series. Use a column, bar or line chart to show the others."
+        ));
+    }
+}
+
 /// One table line: a valid colour and a width within `0..=50`.
 fn check_table_line(cx: &mut Ctx<'_>, outline: &crate::Outline) {
     if !outline.color.is_valid() {
@@ -994,6 +1122,21 @@ fn row_heights_sum(rows: &[crate::TableRow]) -> bool {
 }
 
 pub(super) fn check_shadow(cx: &mut Ctx<'_>, shadow: &crate::Shadow) {
+    if shadow.more.len() >= crate::MAX_SHADOWS_PER_OBJECT {
+        cx.err_at(
+            "more",
+            format!(
+                "an object can have at most {} shadows",
+                crate::MAX_SHADOWS_PER_OBJECT
+            ),
+        );
+    }
+    for layer in shadow.layers() {
+        check_shadow_layer(cx, &layer);
+    }
+}
+
+fn check_shadow_layer(cx: &mut Ctx<'_>, shadow: &crate::ShadowLayer) {
     if !shadow.color.is_valid() {
         cx.err_at(
             "color",
@@ -1169,6 +1312,11 @@ fn check_object_effects(cx: &mut Ctx<'_>, o: &Object) {
     }
     if let Some(glow) = &o.glow {
         cx.with_field("glow", |cx| check_glow(cx, glow));
+    }
+    if let Some(backdrop) = &o.backdrop
+        && !(0.0..=crate::MAX_BACKDROP_BLUR).contains(&backdrop.blur)
+    {
+        cx.err_at("backdrop", "backdrop blur must be finite and within 0..=50");
     }
 }
 
@@ -2007,6 +2155,7 @@ fn check_text_kind(course: &Course, cx: &mut Ctx<'_>, kind: &ObjectKind) {
     cx.with_field("kind", |cx| {
         check_insets(cx, style.insets.as_ref());
         check_text_style_extras(cx, "style", style);
+        check_stacked_length(cx, "text", style, text);
     });
     if !cx.skip_warnings
         && let Some(id) = text_style
@@ -2232,6 +2381,9 @@ fn check_object_kind(course: &Course, cx: &mut Ctx<'_>, o: &Object, timeline_ms:
                     format!("color {:?} is not #RRGGBB or #RRGGBBAA", style.color.0),
                 );
             }
+        }
+        ObjectKind::Chart { chart } => {
+            cx.with_field("kind", |cx| check_chart(course, cx, &o.id, chart, &o.frame));
         }
         ObjectKind::Spotlight { .. } => check_spotlight_kind(cx, &o.kind),
         ObjectKind::Hotspot { shape, points, .. } => {
@@ -3225,6 +3377,24 @@ fn check_object_motion_paths(cx: &mut Ctx<'_>, o: &Object) {
                 }
                 if path.duration_ms == 0 || path.duration_ms > 60000 {
                     cx.err_at("duration_ms", "motion path duration_ms must be 1..=60000");
+                }
+                if !(1..=crate::MAX_MOTION_REPEAT).contains(&path.repeat) {
+                    cx.err_at(
+                        "repeat",
+                        format!("motion path repeat must be 1..={}", crate::MAX_MOTION_REPEAT),
+                    );
+                }
+                if path.speed_px_s.is_some_and(|s| {
+                    !(crate::MOTION_SPEED_RANGE.0..=crate::MOTION_SPEED_RANGE.1).contains(&s)
+                }) {
+                    cx.err_at(
+                        "speed_px_s",
+                        format!(
+                            "motion path speed_px_s must be {}..={}",
+                            crate::MOTION_SPEED_RANGE.0,
+                            crate::MOTION_SPEED_RANGE.1
+                        ),
+                    );
                 }
                 if path
                     .start_ms

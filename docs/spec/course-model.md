@@ -21,9 +21,11 @@ Course
 │                   (the last two for number variables only; see triggers.md › Variables)
 │                   (User variables use [A-Za-z0-9_-]; read-only built-in variables
 │                    like Course.Progress and Slide.ElapsedMs are computed by logic)
-├─ quiz?            {passing_percent}
+├─ quiz?            {passing_percent, time_limit_s?, review_hide_correct?, review_only_wrong?}
+├─ quizzes?         [{id, title, slide, questions[], settings}] (see Quiz options)
+├─ question_defaults? {points?, penalty?, attempts?, shuffle?} (see Quiz options)
 ├─ tracking?        {slides_viewed?: {mode:"all"} | {mode:"at_least", count},
-│                    quiz?: {slide?}} (omitted when default / triggers-only)
+│                    quiz?: {slide?}, variable?, rule?: "any"|"all"} (omitted when default / triggers-only)
 ├─ player           {show_bar, show_nav, show_submit=false (omitted when false), show_menu, show_seekbar, show_speed, show_fullscreen (default true),
 │                    show_transcript=false (notes shown as a transcript tab),
 │                    show_title, show_volume, show_captions (default true),
@@ -32,13 +34,16 @@ Course
 │                            player's Play button; omitted when unset),
 │                    layout=classic (classic|sidebar; omitted when classic),
 │                    navigation=free (free|restricted|locked),
-│                    next_requires={"kind":"nothing"} (nothing|timeline_ends|variable{name}),
+│                    next_requires={"kind":"nothing"} (nothing|timeline_ends|media_ends|variable{name}),
 │                    seekbar=free (free|locked|until_timeline_ends; omitted when free),
+│                    resume=always (always|never|ask; what a returning learner finds; omitted when always),
 │                    swipe_prev, swipe_next (default true; touch swipe to previous/next, omitted when true),
 │                    caption_style? {font?, size_permille=38 (15..=150, thousandths of the displayed slide height),
 │                            text_color="#FFFFFF", background_color="#000000", background_opacity=78 (0..=100),
 │                            position=bottom (bottom|top)} (each field and the whole object omitted at its default;
-│                            hostile values clamp or fall back to the default on load)}
+│                            hostile values clamp or fall back to the default on load),
+│                    english_labels=false (published packages only: the built-in labels show in
+│                            English, see Localisation; omitted when false)}
 ├─ resources[]?     {id, title, target: {kind:"url", url (http|https|mailto)} | {kind:"file", src}}
 │                   (omitted when empty; a file is a project-relative path packaged under media/)
 ├─ glossary[]?      {id, term, definition} (omitted when empty; shown A to Z, stored in author order)
@@ -51,11 +56,11 @@ Course
 ├─ fonts[]?         {family, style: regular|bold|italic|bold_italic, src} (omitted when empty)
 ├─ background_audio? {src, volume=0.5, loop=true} (omitted when unset)
 ├─ start_slide?     slide id (default: first slide)
-├─ editor?          {last_publish?: {standard, lms_status?="auto", output?, image_quality? (legacy)}, retired_ids?: [id…], default_shape?: DefaultShapeStyle, pack_fonts?: [src…]} (omitted when default)
+├─ editor?          {last_publish?: {standard, lms_status?="auto", output?, image_quality? (legacy)}, retired_ids?: [id…], default_shape?: DefaultShapeStyle, pack_fonts?: [src…], guides?: [{vertical?, at}], slide_guides?: {slide id: [{vertical?, at}]}} (omitted when default; guides are for the author only: `guides` show on every slide, `slide_guides` on their own slide, and go when it is deleted)
 ├─ build_id?        identity of the build being played (omitted when unset; authoring files do not carry it).
 │                   The player sets it from a hash of the package's course.json text; a value in the file pins it.
 ├─ scenes[] {id, title, start_slide?}
-   └─ slides[] {id, uid?, title, title_from_slide?, duration_ms=5000, background?, background_fill?, transition?, notes?, master?, hidden_placeholders?, hide_master_graphics?, preserve? (masters only), cursor?, revisit=auto, draw?, player?}
+   └─ slides[] {id, uid?, title, title_from_slide?, duration_ms=5000, background?, background_fill?, background_layers[]?, transition?, notes?, master?, hidden_placeholders?, hide_master_graphics?, preserve? (masters only), cursor?, revisit=auto, draw?, player?}
       ├─ objects[]      base layer, bottom → top (timing, states, entrance?, exit?, motion_paths[])
       ├─ groups[]?      {id, name?, interactive?, initial_state?="normal", focus_order?, description?} (omitted when empty)
       ├─ layers[] {id, name, duration_ms, hide_other_layers=true,   (back → front)
@@ -143,8 +148,11 @@ For freeform dragging, validation warns at each `drag.targets` entry that names 
 | `button` | `label`, `fill`, `fill_style?`, `style?`, `icon?`, `outline?` (see "Button border"), `reflection?`, `soft_edge?` (see "Reflection and soft edge"), `effect_3d?` (see "3-D effects") |
 | `path` | `points [{x,y}]`, `style?`, `closed?`, `fill?`, `outline {color, width, dash?}`, `start_end?`, `end_end?`, `connector?` |
 | `icon` | `name`, `style?` (`filled` default, `outlined`, `round`, `sharp`), `path`, `even_odd?`, `fill?` (default `#1F1F1F`), `outline? {color, width, dash?}`, `background? {shape?, fill, outline?, padding?}` (see [Icons](#icons)) |
+| `chart` | `chart` (`column`, `bar`, `line` or `pie`), `title?`, `categories [string]`, `series [{name, values [number\|null], color?}]`, `legend?`, `labels?`, `style?` |
 | `table` | `columns [number]`, `rows [{height, cells [{text, style?, runs?, paragraphs?, fill?, row_span?, col_span?, valign?, borders?, margins?}]}]`, `borders?`, `header_row?`, `plain_header?`, `total_row?`, `first_column?`, `last_column?`, `banded_rows?`, `banded_columns?`, `style?` |
 | `hotspot` | `shape?` (`rect` default, `oval`, `freeform`), `points? [{x,y}]` (`0..=1` fractions, `freeform` only), `label?` (accessible name) (see [Hotspots](#hotspots)) |
+
+`style.direction` is `horizontal` (the default, omitted), `vertical` (all text turned 90° clockwise), `vertical270` or `stacked`: upright letters one under the other, each paragraph in its own column, columns from left to right. With `wrap`, a column higher than the box goes on in the next one. As for turned text, `align` places the letters along their own direction (`left` at the top, `right` at the bottom) and `valign` across it (`top` at the left edge, `bottom` at the right). Bullets, indents, tab stops and `columns` do not apply to stacked text, and a box with `autofit: grow` keeps its size. Stacked text shows its first 4,000 letters; validation warns about more.
 
 Colours are `#RRGGBB` or `#RRGGBBAA`. `style.font`, a run's `font` and `theme.font` name `Inter` (the legacy `Open Sans` also means Inter) or any family in `course.fonts`; an unknown name falls back to Inter and validation reports a warning. Bold or heavier text in an installed core family (Arial and Helvetica, Times New Roman, Courier New; not one of `course.fonts`) that has only lighter faces on the machine draws with an installed metric-compatible family's bold (Liberation Sans or Arimo, Liberation Serif or Tinos, Liberation Mono or Cousine); any other family with one face draws its bold text with that face. A family the machine lacks entirely draws with an installed family that has the same letter widths when there is one (`Go Noto Current`, `Go Noto Kurrent` and `Go Noto Universal` → Noto Sans), at any weight, so its lines break as authored; otherwise Inter. `style.weight` is the font weight, `100..=900` in steps of 100 (`300` Light, `400` Regular, `700` Bold, `900` Black); other numbers are rounded to the nearest step when read, and it is omitted when unset. Unset, text draws at `700` when `style.bold`, else `400`. A run's `weight` overrides the style's; a run that sets `bold` without a `weight` keeps the style's weight only when it agrees (a Light style made bold draws Bold). `text.style_range {weight}` also sets `bold` (true from 600) unless `bold` is given, and Bold in the editor clears a chosen weight. `style.italic`, `style.underline` and `style.strikethrough` default to false and are omitted when false. `style.underline_style` (`single`, `double`, `dotted`, `dashed`, `thick`, `wavy`; `None` means `single` when `underline` is true) and `style.underline_color` (`#RRGGBB`/`#RRGGBBAA`; `None` uses the text colour) are omitted when unset. `style.caps` (`none` default omitted, `all_caps`, `small_caps`) applies display-only capitalization without changing the stored text. `style.columns` (`1..=3`, default `1` omitted) flows text into multiple columns separated by `style.column_gap` (`0..=500` slide px; `None` defaults to `24` px when `columns > 1`). Italic text in a family with no italic face draws the upright face slanted. `style.baseline` is `normal` (default, omitted), `superscript` or `subscript`; those draw at 65% size, raised or lowered. `style.letter_spacing` is extra space after each letter in slide px (not points), default 0 (omitted), repaired to 0 when not finite and clamped to -5..=50. A run may override each of the three; omitted overrides inherit the style. A run may also set `highlight` (a colour drawn as a filled box behind its letters, one box per line) and `shadow` (`true` draws the letters again behind them, moved by 1.5% of the font size and at least 1 px, in black at 45% of the run's opacity). Both are omitted when unset; there is no style-level default, so `shadow: false` and no highlight collapse back to the plain run. An invalid `highlight` colour is a validation error. `style.align` defaults to `left` (`left`, `center`, `right`) and `style.valign` defaults to `top` (`top`, `middle`, `bottom`), omitted when default. Text taller than its box (after insets) spills past the bottom when `top`, evenly above and below when `middle`, and past the bottom when `bottom`. Media `src` (such as `Image.src`) is a relative path under the project's `media/` folder, and the editor stores imported files there. Files inside `.ccraft` projects and published packages keep their unencoded names; when the published web player builds a relative URL for an asset or file resource, each `/`-separated path segment is percent-encoded per RFC 3986 (`A–Z a–z 0–9 - . _ ~` and `/` kept, other UTF-8 bytes encoded as uppercase `%XX`).
 
@@ -256,7 +264,7 @@ An `icon` object is a vector glyph from CourseCraft's bundled icon library: Goog
 
 ### Button border
 
-A `button` may carry `outline` (omitted when unset, so existing courses save unchanged): the same `{color, width, dash?, dash_pattern?, join?, miter_limit?}` as a shape outline, with the same checks (a `#RRGGBB` or `#RRGGBBAA` colour, `width` finite within `0..=50`). It is drawn along the button's rounded edge, over the fill and under the label and icon, and is clipped, rotated and faded with the button. A state may set its own `outline`, or `clear_outline: true` to hide the base one, exactly as for a shape (see "Outline" in `docs/spec/triggers.md`); `hover` and `down` do the same while the pointer is over or pressing the button, and a `disabled` or `hidden` button ignores them. A zero width draws nothing. The published web player, the desktop player and the editor share one painter, so all three draw it the same way. Commands: `button.set_outline {slide, object | objects, outline: Outline|null}` for the base border (every object must be a button; a repeat that changes nothing leaves no undo step) and `object.patch_state {outline, clear_outline}` for a state's.
+A `button` may carry `outline` (omitted when unset, so existing courses save unchanged): the same `{color, width, dash?, dash_pattern?, join?, miter_limit?, cap?, gradient?}` as a shape outline, with the same checks (a `#RRGGBB` or `#RRGGBBAA` colour, `width` finite within `0..=50`). It is drawn along the button's rounded edge, over the fill and under the label and icon, and is clipped, rotated and faded with the button. A state may set its own `outline`, or `clear_outline: true` to hide the base one, exactly as for a shape (see "Outline" in `docs/spec/triggers.md`); `hover` and `down` do the same while the pointer is over or pressing the button, and a `disabled` or `hidden` button ignores them. A zero width draws nothing. The published web player, the desktop player and the editor share one painter, so all three draw it the same way. Commands: `button.set_outline {slide, object | objects, outline: Outline|null}` for the base border (every object must be a button; a repeat that changes nothing leaves no undo step) and `object.patch_state {outline, clear_outline}` for a state's.
 
 ### Button icons
 
@@ -438,6 +446,12 @@ Shapes and buttons keep `fill` as their solid colour. That colour is the fallbac
 
 `shadow` draws the object's silhouette behind it, offset by `offset_x`/`offset_y` slide pixels, in `color` (its alpha is used), with `blur` slide pixels. `glow` draws the same silhouette without an offset, expanded by `size`. On shapes, buttons, and paths, shadow and glow follow what is visible: when fill is on they cast from the filled silhouette; when fill is off and an outline is visible they follow the outline stroke only; when both fill and outline are off nothing is drawn, while the saved `shadow` and `glow` settings stay intact. Both are omitted when unset and rotate and flip with the object. Offsets are bounded to `-200..=200`; blur and size to `0..=100`. Non-finite values are repaired and out-of-range values clamped on load. A shadow's `blur` softens its edge over about `blur` px (0 is a hard shadow): rectangles and convex shapes (large enough for the blur) draw one feathered fill; concave shapes, paths, icons, small shapes and text draw layered, increasingly transparent copies, bounded by the performance profile (text blur spreads the copies over a disc, and the Lite profile keeps a single sharp copy). Text boxes get their shadow and glow on the glyphs.
 
+Every outline may carry `cap` and `gradient` (both omitted when unset). `cap` finishes open ends, that is the ends of an open line and of every dash: `flat` (default) stops at the end point, `round` adds a half circle and `square` half the line's width. Round dots keep their own shape, and arrowheads cover the end they sit on. `gradient` is a `linear` or `radial` fill style with 2 to 10 stops, laid over the object's whole frame like a gradient fill; any other kind is a validation error. `color` is the plain colour under it: it must still be a visible colour, and it is what the Lite profile, icons, table borders, and shadows that follow the outline draw. Text boxes, shapes, buttons, pictures, and paths draw the gradient.
+
+`shadow.inner` (omitted when `false`) makes the shadow fall inside the silhouette, over the fill or picture and under the outline: it starts at the edges, `offset_x`/`offset_y` move it and `blur` softens it. Shapes, buttons, pictures without a frame, filled paths and tables draw it; text and icons do not, nor does an object with a 3-D look or with no fill. `shadow.more` (omitted when empty) lists further shadows as `{color, offset_x, offset_y, blur, inner}` with the same limits; each is drawn under the one before it. An object has at most 4 shadows in all; the rest are dropped on load. The Lite profile draws the first drop shadow alone, without inner shadows; the published player always draws them all.
+
+`backdrop` (an object field, omitted when unset) is `{blend, blur}`: how the object mixes with everything drawn before it on the slide. `blend` is `normal` (default, omitted), `multiply`, `screen`, `overlay`, `darken`, `lighten`, `soft_light` or `difference`, worked out per sRGB channel over the whole object, its shadow and text included. `blur` (`0..=50` slide pixels, omitted when 0) blurs what shows through the object's body, so a translucent or empty fill reads as frosted glass. Shapes, buttons, text boxes, icons and pictures take a blend mode; shapes, buttons, text boxes and closed paths take the blur. The first 4 such objects of a slide, from the bottom, draw their backdrop, each worked out in an image of at most 2048 pixels a side; further ones draw plain, and an object that is hidden for now by its opacity keeps its place among the 4. Validation warns when a slide, or a layer with the slide under it, has more. Text that animates in parts counts as one object: its first part blurs what the box lies on, and each part blends, up to 8 parts; text in more parts blends only while it is whole. An object also draws plain in the Lite profile, while it is dimmed on the canvas, while its group animates, and over anything the image cannot show: a web object, a video that plays or has played in its place, and an animated picture. It sees the objects beneath it without their own backdrops, and beside the slide it has nothing to blend with. On screen, while something in the image changes from frame to frame, the image is a small one of at most 256 pixels a side; the full one follows when it rests. Pictures and videos made from a slide are always worked out in full. Contrast checks treat a blended object as an unknown background. `object.set_backdrop {"backdrop": {blend?, blur?}|null}` replaces both; it is not part of a state.
+
 The engine commands are `object.set_opacity {"opacity": number}`, `object.set_fill_style {"fill_style": FillStyle|null}`, `object.set_shadow {"shadow": Shadow|null}` and `object.set_glow {"glow": Glow|null}`. Each takes `object` or `objects`, works on a multi-selection, and is one undo step. Clearing `fill_style`, `shadow` or `glow` is `null`.
 
 ### Custom fonts
@@ -573,6 +587,44 @@ A `table` is a grid of rich-text cells with fills and borders.
 **Table styles.** `preset` is one of `grid`, `light1`, `light2`, `light3`, `medium1`, `medium2`, `medium3`, `dark1`, `dark2` (gallery order, light to dark). A style gives each cell a fill, a text colour, bold for the header and four edges, from tints and shades of `color` (`grid` uses the theme text colour). The cell's own `fill` and `borders` edges win over the style. The style's edges are used only when the table sets no `borders` and `borders.hide_style_edges` is not set. Without a style, a header row is bold and its unfilled cells get a 15 % theme-accent wash, unless `plain_header` is set (imports whose cells already store their exact look use it).
 
 Non-finite or negative fractions are repaired to 0 and then normalised; an all-zero or empty list becomes equal fractions. Spans must stay inside the grid. Covered cells are kept in the JSON so every row still has one entry per column, but they are empty and are not drawn. Table borders honour the outline `dash` and `dash_pattern`. Text wraps inside the cell with 6 slide pixels of padding; a row keeps its fraction and overflowing text is clipped in the player and marked on the editor canvas. Rotation, flips, opacity, shadow and glow apply to the whole table. On the web the access layer emits a real table, with header-row cells as column headers, and keyboard focus treats the table as one stop. XLIFF and find/replace cover each cell's text.
+
+### Charts
+
+A `chart` draws its own numbers as columns, bars, lines or a pie.
+
+```json
+{
+  "type": "chart",
+  "chart": "column",
+  "title": "Visits by region",
+  "categories": ["North", "South"],
+  "series": [
+    { "name": "2025", "values": [12, 8.5] },
+    { "name": "2026", "values": [15, null], "color": "#0B7F72" }
+  ],
+  "legend": "right",
+  "labels": "value",
+  "style": { "font": "Inter", "size": 16, "color": "#1D1D1F" }
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `chart` | `column` (upright), `bar` (left to right), `line` or `pie` |
+| `title` | text above the chart, bold and a quarter larger than the rest; omitted when empty |
+| `categories` | one name per place on the axis, or per slice; 1 to 100 |
+| `series` | 1 to 12 rows of numbers |
+| `series.values` | one number per category; `null`, or a missing value at the end, is a gap and never a zero |
+| `series.color` | the author's colour; omitted when the chart picks one from the theme. Slices of a pie always take automatic colours |
+| `legend` | `none`, `top`, `bottom` (default, omitted) or `right`; a chart with one series that is not a pie draws none |
+| `labels` | `none` (default, omitted), `value`, or `percent` (a slice's share; other charts write the value) |
+| `style` | font, size, weight, italic and colour of all the text; the axis and grid lines are tints of its colour |
+
+The title and every name hold at most 200 characters. Values must be finite and within ±1e15; drawing clamps or skips anything else. A pie shows the first series only and leaves out values that are zero or below; validation warns when a pie drops negative numbers or further series. Chart text is literal: `%name%` is not replaced.
+
+**Automatic colours** start from the theme's six accents and are worked out when the chart is drawn, so they follow a theme change. A colour is made lighter or darker, or replaced by another shade of the theme, until it has 3:1 contrast with the slide's background (the theme's, when a gradient, picture or pattern covers the slide) and stays apart from every other colour in the chart in normal sight and in simulated red, green and blue blindness. A theme with too few hues (a grey one) is filled up from a fixed set of safe hues. Past twelve slices the colours repeat. Lines also differ by the shape of their points, and slices are separated by a gap, so colour is never the only difference.
+
+**Scale.** Column and bar charts always include zero. A line chart leaves zero out when all its values are close together. Axis steps are 1, 2, 2.5 or 5 times a power of ten. Numbers use a decimal comma when the course language does. Names that do not fit wrap to two lines, then end in `…`; when places are too narrow, only every second, third, … name is written, and a value label that would cover another is left out. A pie label shortens its name only; a number that does not fit is left out whole. A value nearer to zero than 1e-9 is written with an exponent. A legend that does not fit first shrinks its text to 70 % in one column, then uses up to three columns on the right, and then ends in `+3`, the number of entries left out; validation warns when that is likely. Nothing is lost: assistive technology gets the whole data as a table, with the series as column headers and the category names as row headers, named by the title and the object's description. A chart the learner can click or drag is a button followed by that table. A chart draws no `shadow` and no `glow`: both stay in the file, and the editor shows them disabled. XLIFF, find and replace cover the title, categories and series names.
 
 ### Spotlight
 
@@ -714,7 +766,7 @@ Validation rules for `Group` records and interactive groups:
 - Every `Group` record must have at least one member object on its owning layer (`Slide.objects` for `Slide.groups`, `Layer.objects` for `Layer.groups`); zero members is a validation error.
 - Group `entrance`, `exit`, and `emphasis` follow the same effect, duration (`1..=60000`), repeat (`1..=10`), count (`<= 8`), and timing-window checks as object animations.
 - Interactive groups (`interactive: true`) are allowed on master slides (see Slide masters and templates). Non-interactive animated groups are allowed there too.
-- Interactive group members must be visual objects (`shape`, `text`, `image`, `path`, `button`, `lottie`, `timer`, `progress_meter`). Input widgets (`text_entry`, `slider`, `dial`, `checkbox`, `radio_group`), `scroll_panel`, `web`, `audio`, `video`, `marker`, `table`, draggable objects (`drag`), and question hotspot images or drag items are rejected.
+- Interactive group members must be visual objects (`shape`, `text`, `image`, `path`, `button`, `lottie`, `timer`, `progress_meter`). Input widgets (`text_entry`, `slider`, `dial`, `checkbox`, `radio_group`), `scroll_panel`, `web`, `audio`, `video`, `marker`, `table`, `chart`, draggable objects (`drag`), and question hotspot images or drag items are rejected.
 - Triggers may target an interactive group ID in `Event::Click`, `Event::HoverStart`, `Event::HoverEnd`, `Event::KeyPressed { object: Some(..) }`, `Event::StateChanges`, `Action::ChangeState`, and `Condition::ObjectState`. Plain (non-interactive) group IDs are rejected by trigger validation.
 - For interactive group targets, `initial_state`, `Action::ChangeState`, and `Condition::ObjectState` accept `"normal"`, `"hidden"`, `"disabled"`, or any state defined on at least one member; `Event::StateChanges` also accepts any built-in state name.
 
@@ -740,7 +792,7 @@ Validation rules for `Group` records and interactive groups:
 - Scene slides and question-bank slides take a master. `slide.set_master` sets it on either, and clears it when `master` is omitted or null; `bank.move_slide` keeps the moved slide's master; `master.delete` clears the master on scene slides, bank slides and templates (undo restores it), and clearing a slide's master — by delete or by `slide.set_master` with a null master — also clears its `hide_master_graphics`, so no stale hide flag survives onto the next master. A bank slide naming a master that does not exist gets the same warning as a scene slide.
 - `slide.reset_to_master {slide}` resets a scene or bank slide to its master in one undo step: it clears the slide's `background` and `background_fill` (so the master's, else the theme's, shows) and its `hide_master_graphics` (reset means back to the layout: master graphics show again) and, for each base-layer object whose id matches a master object of the same kind — or matches a master placeholder the object validly fills (`PlaceholderKind::matches_kind`, so a content placeholder filled with a picture resets too) — restores the master's frame, rotation, flips, opacity, shadow, glow and kind-specific formatting, keeping the slide object's own content (text, labels, sources, choices, table cells, path points). A filled placeholder (below) is such an id match, so reset works on filled placeholders: their frame and formatting go back to the placeholder's; on text objects the per-run formatting overrides are cleared while the text and any links stay. State frames follow the restored frame. Objects on slide layers, timing, other state properties and triggers are untouched, and a slide with no master (or one naming a missing master) is an error. It returns `{master, reset}` (the master id and how many objects were restored).
 - `pack` (string, omitted when empty) on a master or layout a theme pack brought: `<pack id>|<its id in the pack>|<print of what was brought>` (M110, `theme.apply_pack`, `docs/spec/theme-pack.md`). The same pack applied again updates that master only while it still matches the print. Copying a master or slide clears it. As with any new slide field, a CourseCraft older than this refuses a course that carries it.
-- **Bringing a layout (M110).** `slide.paste {slide, layouts?}` takes the layout the slide used and that layout's slide master. A layout is treated as a built-in design only when it is still the unedited built-in drawing and the destination course draws that design the same way; otherwise (edited built-in designs, different theme packs, different themes or sizes) it travels with the slide like any other layout: reused when the course already has an equal one under an equal slide master, else copied once (links to text styles the course lacks are dropped, the text keeps its look). Without `layouts`, a missing built-in design id is created in the destination theme and any other missing master is cleared from the slide. Saved templates keep their layout in the file's `masters`; files saved without it still open.
+- **Bringing a layout (M110).** `slide.paste {slide, layouts?, guides?}` takes the layout the slide used and that layout's slide master, and the guides that were on that slide alone. A layout is treated as a built-in design only when it is still the unedited built-in drawing and the destination course draws that design the same way; otherwise (edited built-in designs, different theme packs, different themes or sizes) it travels with the slide like any other layout: reused when the course already has an equal one under an equal slide master, else copied once (links to text styles the course lacks are dropped, the text keeps its look). Without `layouts`, a missing built-in design id is created in the destination theme and any other missing master is cleared from the slide. Saved templates keep their layout in the file's `masters`; files saved without it still open.
 - `preserve` (bool, default false, omitted when false) on a master keeps it when unused masters are deleted; it is an error on a slide or template. `master.update {master, preserve}` sets it in one undo step (`preserve` is optional when `hide_master_graphics` is given). `master.delete_unused {}` removes, in one undo step, every master nothing keeps — unpreserved, and not reached from a preserved master, a scene slide, a bank slide or a template, following each kept master's own `master` link to a fixed point (`Course::unused_master_ids`, so a chain or cycle of unused masters all go in one run) — except preserved ones, and returns `{removed: [ids]}`; nothing to remove returns an empty list. The editor's Preserve toggle is on the Slide Master ribbon, preserved masters carry a lock mark in the masters panel, and the panel's **Delete unused masters** action asks first, listing how many.
 - **Placeholders.** An object on a master may carry `placeholder` — `"text"`, `"picture"`, `"media"`, `"content"` or `"title"` — omitted when unset. A placeholder is master-only: it is a validation error anywhere else (a scene or bank slide, a template, or a layer), `object.add {placeholder}`, `object.update {placeholder}` (a kind string sets it, `null` clears it) and `object.paste` refuse it off a master, its object kind must match its declared kind (text and title hold text boxes, picture holds a picture, media holds a video, content holds a text box or a picture — an empty `src` on a picture or media placeholder is valid, because the slide that fills it supplies the file), a master holds at most one title placeholder, and no master trigger may name a placeholder. `master.add_placeholder {master, kind, frame?, id?}` adds one (a sensible default frame centred on the slide when `frame` is omitted) and returns `{id}`; `master.set_title_placeholder {master, enabled}` adds or removes the master's title placeholder in one undo step and returns `{id}` (the placeholder's id, or `null` when there is none). `slide.fill_placeholder {slide, placeholder, kind?}` fills one on a scene or bank slide using the master, in one undo step: it creates a base-layer object with the placeholder's id and frame, copying a text placeholder's formatting (style, autofit, outline, named-style link) for a text fill, prefilling a title placeholder's text box with `""` when the slide has an automatic name (`""`, `"Untitled"`, `"Untitled slide"`, or `"Slide <digits>"`) or with the slide's custom title otherwise when no `kind` is given (a supplied text `kind` keeps its own text, even empty: the editor fills a clicked placeholder empty), and taking the caller's `kind` for a picture (`image`), a media video (`video`) or a content choice (text box or picture; omitted means a text box). A slide counts a placeholder as filled when it has an object with that id, and filling refuses cleanly when it already has one. A placeholder itself is never drawn, hit-tested or played on a slide — in the player, in publish, in thumbnails and offscreen renders alike — and resolution (`Course::for_play`) never copies it or a trigger naming it onto a slide; in the editor it draws only as a dashed hint (its kind label in Master View, a click hint on a slide that has not filled it). A text or title placeholder's hint sits where its text will go: inside its insets, at its horizontal and vertical alignment; other kinds centre it.
 - **Places (M110).** A layout's (or master's) placeholders are the **places** a slide's content sits in. A base-layer object of a scene, bank or template slide may carry `place`, the id of the place it fills when that differs from its own id; without it an object fills the place with its own id, so courses that never changed design save byte-identically. An empty string (`place: ""`) marks a design leftover that stayed when a smaller design had no room (`leftovers: "keep"`): it claims no place on the current layout and waits to enter a fitting free place on a later design, while objects added by hand (no `place`) on a slide with linked or waiting content stay out. Every reader of that rule (placeholder hints, title lookups, fill, hide, reset, placeholder edit propagation, question layout) asks `Slide::place_claimants` / `place_filler` / `place_is_filled`. When two objects claim one place, one with an explicit `place` wins over an id match, and among explicit claimants the first in z order. `place` on a master, a slide layer or a feedback layout is a validation error; a non-empty `place` the slide's design does not have, a `place` whose placeholder expects a different kind of content (`PlaceholderKind::matches_kind`), `place: ""` on a slide with no master, and a second claim on a place (including an id-matched object shadowed by an explicit `place`) are warnings. It has no effect at play time and publish keeps it. Setting the master to none, deleting the master, switching to a master without a matching place (`slide.set_master`), or changing an object's kind (`object.update`, `object.replace_with_picture`) so it no longer matches its placeholder clears it. Duplicating a slide, templates and bank moves keep it; `object.duplicate` and layer paste drop it, and `object.paste` keeps it only when the place exists, is free and matches the object's kind (`PlaceholderKind::matches_kind`). `slide.fill_placeholder` returns `{id}`; when the place's id is already an object filling another place, the new object takes a fresh id and carries `place`.
@@ -801,9 +853,18 @@ New question feedback layers copy the layout of their kind (fresh object and gro
   fill, so the colour chosen for one slide always shows.
 - A picture fill is a media reference (`MediaRole::PictureFill`, owner
   `MediaOwner::SlideBackground`), so save, copy between courses and publish keep the file.
-- `slide.set_background` takes `{slide, background?: color|null, fill_style?: FillStyle|null}`,
-  at least one of the two. Setting `background` without `fill_style` clears the fill; setting
-  only `fill_style` keeps the colour.
+- `background_layers` stacks up to 6 (`MAX_BACKGROUND_LAYERS`) further rectangles over the
+  background, bottom to top and under every object: `{color, fill_style?, opacity=1}`. A layer
+  draws its `fill_style` in place of its `color`. The list is omitted when empty; entries past the
+  limit are dropped on load. A layer's picture is a media reference like the fill's.
+- `Course::slide_background_layers(slide)` is the list a slide draws: its own; else, when the
+  slide has neither a `background` nor a `background_fill`, its master's. A slide's own layers
+  draw over whatever background it has, its master's included. Contrast checks treat a
+  background with a layer that shows as unknown, like one with a fill.
+- `slide.set_background` takes `{slide, background?: color|null, fill_style?: FillStyle|null,
+  layers?: [BackgroundLayer]|null}`, at least one of the three. Setting `background` without
+  `fill_style` clears the fill; setting only `fill_style` keeps the colour. `layers` replaces the
+  whole list, so a new order is the same list in that order; the other two leave it alone.
 
 ### Mouse cursor
 
@@ -828,12 +889,17 @@ A slide may set the mouse cursor shown over it (`cursor`, omitted when unset, so
 |---|---|
 | `draw.bank` | The id of the question bank to draw from. It must exist. |
 | `draw.count` | How many questions to draw. At least 1 and at most the size of the bank. |
+| `draw.always` | Bank questions (slide ids) every draw includes, as part of `count`. Omitted when empty. |
+| `draw.never` | Bank questions (slide ids) this draw never picks. Omitted when empty. |
+| `question.draw_group` | A name. Questions of one bank with the same name are drawn together or not at all. Omitted when empty; at most 128 characters. |
 
 - Bank ids are valid names (1-128 chars of `[A-Za-z0-9_-]`) and unique among banks. Bank titles follow the same rule scenes use: they must not be empty.
 - Every bank slide goes through the same checks as a scene slide, at path `/banks/{i}/slides/{j}`, including its `player.next_requires` rule (a variable that does not exist or is not true/false is an error). Slide ids are unique across scenes, masters, templates and banks.
 - Every bank slide must have a question, and must not itself carry `draw`.
 - A slide with `draw` must not have a question. Its `bank` must exist, and its `count` must be at least 1 and at most the size of that bank.
 - Across the whole course, the `count`s drawn from one bank add up to at most that bank's size, so two draws from one bank never need the same question.
+- `always` and `never` name questions of the draw's own bank, and no question or group is in both. The questions always included, whole groups counted, are at most `count`; two draws never always include the same question; and enough questions stay to fill `count`. Each of these is an error under `draw`. A `count` that groups kept together cannot make exactly is a warning that says how many the draw picks.
+- Taking a question out of its bank takes it out of `always` and `never`; giving a draw another bank empties both.
 - A masters or template slide must not carry `draw`.
 - `Course::bank` finds a bank by id and `Course::bank_slide` finds a bank slide by id. `Course::play_slide` also finds bank slides after scene slides; `slides()` and `slide_index()` stay scene slides only. `slide` finds bank slides through `play_slide`, `slide_mut` also finds bank slides, and `all_slide_ids` includes bank slides.
 
@@ -848,7 +914,7 @@ A slide may set the mouse cursor shown over it (`cursor`, omitted when unset, so
 | `alt-text` | error | WCAG 1.1.1 | an image that isn't decorative has no `alt` and no `description` |
 | `control-name` | error / warning | WCAG 4.1.2 | error when a pointer target or button has no label text and no `description`; warning when a bare non-decorative video has no `description` or an interactive group has no label |
 | `contrast` | error | WCAG 1.4.3 | text is below 4.5:1, or below 3:1 when large, against its measured background |
-| `contrast-unknown` | note | WCAG 1.4.3 | the text sits over an image or video, or over a partly covering shape, so a tool cannot measure it |
+| `contrast-unknown` | note | WCAG 1.4.3 | the text sits over an image, a video, a gradient, a control, a table or an icon, or over a partly covering shape, or on a faded or gradient button, so a tool cannot measure it. Text over a control, a table, a marker or an icon that also fails on what is behind that object is a `contrast` error instead. Text over the base layer is measured without the objects its layer hides |
 | `text-size` | warning | Best practice | text is under 16 slide px (12 pt) |
 | `target-size` | warning | WCAG 2.5.8 (WCAG 2.2) | an interactive object is smaller than 24 by 24 slide px |
 | `video-captions` | error | WCAG 1.2.2 | a video has no `captions` |
@@ -858,9 +924,9 @@ A slide may set the mouse cursor shown over it (`cursor`, omitted when unset, so
 | `decorative-interactive` | error | WCAG 4.1.2 | a `decorative` object is a pointer target or button, a control or video, has a drag, is a question target, has an enabled `click`, hover or object `key_pressed` trigger, or carries a text link |
 | `hotspot-alternative` | warning | WCAG 1.1.1 / 2.1.1 | a hotspot question has no labelled areas, only labelled correct areas, a labelled area whose centre is outside the hotspot image, or a labelled incorrect area whose centre lies inside a correct area |
 | `timed-advance` | warning | WCAG 2.2.1 | a slide's base timeline or a timer automatically jumps, exits, or submits without a pause or reset control |
-| `off-slide-objects` | note | WCAG 2.4.3 | one finding per slide when objects rest completely off the slide and no motion path, trigger or state can bring them onto it; `objects` lists every id |
+| `off-slide-objects` | note | WCAG 2.4.3 | one finding per slide when objects rest completely off the slide and no motion path, trigger or state can bring them onto it (a triggered relative path with `restart: continue` counts with its displacement added at every start); `objects` lists every id |
 
-Large text is at least 24 slide px, or at least 18.66 slide px and bold (WCAG's 18 pt and 14 pt bold). Slide pixels are treated as CSS pixels; the player may scale text, so the measured size is a floor. Backgrounds are measured from the slide background and from shapes that fully cover the text frame, with sRGB alpha compositing. Images, videos and partly covering shapes make contrast unknown rather than guessed.
+Large text is at least 24 slide px, or at least 18.66 slide px and bold (WCAG's 18 pt and 14 pt bold). Slide pixels are treated as CSS pixels; the player may scale text, so the measured size is a floor. Backgrounds are measured from the slide background and from shapes that fully cover the text frame, with sRGB alpha compositing. Images, videos and partly covering shapes make contrast unknown rather than guessed. So does a shape's own fill when its text can lie off the filled body, as in a ring, a frame or a star. Objects in an interactive group that starts hidden are not counted as background.
 
 The manual list always accompanies the findings: whether the reading order makes sense aloud, whether alt text and descriptions say what matters, whether captions are accurate and include important sounds, whether anything relies on colour or on shape and position alone, whether timed content can be paused, and whether a real screen reader and keyboard pass has been done.
 
@@ -954,9 +1020,11 @@ A curved path, turning to follow its direction, there and back:
 - **Duration (`duration_ms`):** default 500 ms for animations, 1000 ms for motion paths (allowed 1–60000 ms).
 - **Motion paths:** anchor points (`Point {x, y}`). `relative: true` (default) means points are offsets from the object's current position; the first point should be `{0, 0}`, or the last one for a path that brings the object in from elsewhere to where it sits (the object is drawn at the first point while the path runs). `relative: false` means absolute slide coordinates. Limit: 2–100 points per path, at most 20 paths per object.
   - `controls` (omitted when empty): one entry per segment (`points.len() − 1`). `null` is a straight segment; a pair is the cubic Bézier's two control points, in the same space as `points` (offsets when `relative`, slide coordinates otherwise). Every control must be finite and within ±100 000, like the points; any other length than empty or one per segment is a validation error.
+  - Presets: `object.add_motion_path` and `object.update_motion_path` take `preset` instead of `points` and `controls`: `line`, `arc`, `turn`, `circle`, `square`, `triangle`, `star`, `figure_eight`, `wave` or `spiral`, `size` pixels across (default 200, 1–10000). Only the resulting points and controls are stored, as offsets starting at `{0, 0}` (`relative` becomes `true`).
   - `start_ms` (omitted when absent): when the path starts by itself on the object's timeline (slide or layer), in ms, at most `MAX_TIMELINE_DURATION_MS`. Absent, only a `move_on_path` trigger starts it. `object.add_motion_path` takes it; `object.update_motion_path` sets it, and `null` removes it.
-  - `orient` (turn the object to follow the path), `reverse` (travel from the last point to the first) and `auto_reverse` (travel there and back, `duration_ms` each way, so a run lasts up to 120 000 ms) default to `false` and are omitted then. `restart` (`stay` default and omitted, `start_over`, or legacy `continue` hidden from the UI) controls what happens when the same path starts again on the same object; unknown values are rejected on load. A file without these keys loads and saves byte-identical.
-  - `MotionPath::flattened()` turns a path into the polyline the runtime samples and the editor draws: the anchors, with each curved segment split into `MOTION_CURVE_STEPS` (24) straight steps, so at most 2 377 points. `MotionPath::run_ms()` is `duration_ms`, doubled with `auto_reverse`. Runtime semantics are in `triggers.md` (Animations › Motion paths).
+  - `orient` (turn the object to follow the path), `reverse` (travel from the last point to the first) and `auto_reverse` (travel there and back, `duration_ms` each way) default to `false` and are omitted then. `restart` (`stay` default and omitted, `start_over`, or `continue`, from where the object is) controls what happens when the same path starts again on the same object; unknown values are rejected on load. A file without these keys loads and saves byte-identical.
+  - `repeat` (1–1000, default 1 and omitted then) travels the path that many times per start. `speed_px_s` (1–10000, omitted when absent) times the path by speed in slide pixels per second instead of `duration_ms`, which is kept but not used. In `object.update_motion_path`, `speed_px_s: null` or a `duration_ms` without a speed goes back to the duration. Changing the slide size with its content scales the speed too.
+  - `MotionPath::flattened()` turns a path into the polyline the runtime samples and the editor draws: the anchors, with each curved segment split into `MOTION_CURVE_STEPS` (24) straight steps, so at most 2 377 points. `MotionPath::run_ms()` is the whole run: `duration_ms` (or the length at `speed_px_s`), doubled with `auto_reverse`, times `repeat`. Runtime semantics are in `triggers.md` (Animations › Motion paths).
 
 ## Slide Transitions
 
@@ -1019,7 +1087,7 @@ Every course also offers five built-in styles with reserved ids: `normal` (Norma
 
 `normal` is the object itself; never redefine it. Every other state is a `StateDef` of property overrides:
 
-- `name` (required), `fill?`, `text?`, `src?` (for `image` / `video`; empty or absent keeps the base picture, base `alt` is kept).
+- `name` (required), `fill?`, `text?`, `src?` (for `image` / `video`; empty or absent keeps the base picture, base `alt` is kept), `description?` (the text alternative while the state is the runtime state; unset or blank keeps the object's own `description` or `alt`; translated as `state/<name>/description`).
 - Widened visual overrides (omitted when `null` / inherit): `fill_style?`, `outline?`, `text_style?`, `runs?`, `paragraphs?`, `autofit?`, `opacity?` (clamped `0..=1` on load), `shadow?`, `glow?`, `crop?`, `image_shape?`, `rotation?` (normalised `0..360` on load), `flip_h?`, `flip_v?`, `scale?` (a size factor about the object's centre, 1 = unchanged; clamped to `0.1..=5` on load, omitted when unset; validation rejects a value outside that range), `frame?` (`Rect {x, y, w, h}` in slide coordinates, omitted when unset; width and height clamped to `1..=100000` and coordinates to `±100000` on load. Overflow saturates at the corresponding bound. Validation warns about load adjustments and rejects invalid values constructed in memory. State creation and patch commands reject overflow and clamp finite values).
 - When the editor moves or copies an object, its state frames move by the same distance. Resizing Normal scales each state frame’s offset from Normal’s top-left and its dimensions along each axis, within the frame limits (Normal dimensions below `1 px` are floored at `1 px` when computing the per-axis scale ratio so sub-pixel resizes stay bounded and reversible). If either frame has a zero or non-finite dimension, the editor only translates the state frames.
 - Tri-state clear flags for nullable properties (`clear_fill_style`, `clear_outline`, `clear_shadow`, `clear_glow`, `clear_crop`, `clear_image_shape`, omitted when `false`): `None` + `false` inherits from lower layers; `Some(v)` + `false` overrides; `None` + `true` explicitly clears Normal's property. Setting both a field and its `clear_*` flag is a validation error. All new fields have `#[serde(default)]` and `skip_serializing_if` so pre-M29 files round-trip unchanged, while 0.3.x refuses unknown M29 fields loudly (`deny_unknown_fields`).
@@ -1151,9 +1219,15 @@ Deleting things cleans up what pointed at them, in the same undo step. `object.d
 
 `language` is an optional BCP 47 tag with a deliberately simple syntax check: hyphen-separated ASCII alphanumeric subtags, the first 2–8 letters long. The web player copies it to `<html lang>`; a missing tag means `en`. Course Settings edits it, and `course.update {"language": string|null}` writes or clears it; an invalid tag is refused.
 
-`strings` overrides the player's own text, keyed by `CHROME_STRINGS` in `coursecraft-course`. Every learner-facing string the player paints itself lives in that table (navigation and drawer tooltips, the completion card, loading, fill-in and matching placeholders, screen-reader labels and hints, and live-region announcements). Unknown keys are a validation warning, and an override that drops a `{name}` placeholder present in the English default also emits a validation warning at `/strings/{key}`. `course.set_strings` sets or clears overrides atomically (clearing keys set to `null`, empty/whitespace, or the English default). `Course::chrome_string(key)` returns the override or the English default, and `fill(template, args)` substitutes `{name}` placeholders.
+`strings` overrides the player's own text, keyed by `CHROME_STRINGS` in `coursecraft-course`. Every learner-facing string the player paints itself lives in that table (navigation and drawer tooltips, the completion card, loading, fill-in and matching placeholders, screen-reader labels and hints, and live-region announcements). Unknown keys are a validation warning, and an override that drops a `{name}` placeholder present in the English default also emits a validation warning at `/strings/{key}`. `course.set_strings` sets or clears overrides atomically (clearing keys set to `null`, empty/whitespace, or the default the course shows). `Course::chrome_string(key)` returns the override or that default, and `fill(template, args)` substitutes `{name}` placeholders.
 
-XLIFF 1.2 export walks every learner-visible field: course, scene and slide titles, slide notes, object text (runs as `<g>` groups), table cell text, button labels, image alt text, descriptions, state text, question prompts, choices, accepted answers and matching pairs, plus every chrome string. **String variables are not exported**, because triggers can compare them; translating one would change play-time behaviour. Import refuses units whose `%var%` references or chrome `{name}` placeholders changed, and refuses a result that fails validation. Export writes the course language as the XLIFF `source-language`; import preserves `Course.language` and keeps target text byte for byte, in any script (Arabic, Hebrew, Hindi, Japanese, Chinese, Korean and Thai included). Plain validation no longer warns about a script: characters no available font can draw are reported only where fonts are known (the provider-aware undrawable-character check on the CLI and in the editor).
+**Labels in the course's language.** Without an override the player shows its built-in label in the course's `language`. `player_label(language, key)` picks it: the exact tag, else the script or base language, else English; upper and lower case and `_` for `-` make no difference. There are catalogs for `de`, `es`, `fr`, `id`, `it`, `ja`, `ko`, `nl`, `pl`, `pt-BR`, `th`, `tr`, `vi` and `zh-Hans` (`crates/course/data/player-labels/`, built into the player). `it-IT` gives Italian, `pt` and `pt-PT` Brazilian Portuguese, `zh` and `zh-CN` Simplified Chinese; Traditional Chinese (`zh-Hant`, `zh-TW`, `zh-HK`, `zh-MO`) has no catalog and gives English. An override always wins, also when its text is the English one, so a stored override is never dropped on open; only `course.set_strings`, `course.import_player` and an XLIFF import that write the shown default clear it. Publish counts the characters of these labels when it picks and subsets fallback fonts, and a font the course embeds for its own text also becomes a fallback face for them.
+
+**Labels no font draws.** When the fonts in the package do not draw every built-in label the course shows, all built-in labels are published in English, so a learner sees neither empty boxes nor two languages, and publish gives one warning. The author's own labels in `strings` stay as written and do not count for this. The published `course.json` then has `player.english_labels: true`; `Course::chrome_string` reads the override first, then that switch. The author's course does not change, importing the package clears the switch, and the next publish works it out again. An editor or other tool never sets it. Player presets leave it out. A font the course embeds is cut to all the text it can draw as a fallback, not to the labels alone, and is used only when no single installed face draws more of that text, so captions and labels do not change font between characters. The preview in the web editor, which has no installed fonts either, makes the same decision; the desktop preview draws with the installed fonts and always shows the course's language, also where the package will show English because no installed font covers it or its licence forbids embedding. The Player window shows the course's language in every editor.
+
+**Before the course loads**, the launch page shows `loading` and `reloadPage`, and the loading scripts `playerError`, as publish wrote them into the player files. They follow the same rules, so they are in English when the player's labels are.
+
+XLIFF 1.2 export walks every learner-visible field: course, scene and slide titles, slide notes, object text (runs as `<g>` groups), table cell text, button labels, image alt text, descriptions, state text, question prompts, choices, accepted answers and matching pairs, plus every chrome string as the course shows it (the override, else the label in the course's language). **String variables are not exported**, because triggers can compare them; translating one would change play-time behaviour. A built-in label without an override also accepts, as its source, the English text or the label in the file's `source-language`, so a file exported before the course's language changed still applies. Import refuses units whose `%var%` references or chrome `{name}` placeholders changed, and refuses a result that fails validation. Export writes the course language as the XLIFF `source-language`; import preserves `Course.language` and keeps target text byte for byte, in any script (Arabic, Hebrew, Hindi, Japanese, Chinese, Korean and Thai included). Plain validation no longer warns about a script: characters no available font can draw are reported only where fonts are known (the provider-aware undrawable-character check on the CLI and in the editor).
 
 ## Versioning
 
@@ -1161,15 +1235,16 @@ Any breaking change bumps `SCHEMA_VERSION` and ships a migration in `coursecraft
 
 ## Editor publish settings
 
-`editor.last_publish` is optional and omitted when unset. It stores `{standard, lms_status?, output?, image_quality?, external_lrs?}`:
+`editor.last_publish` is optional and omitted when unset. It stores `{standard, lms_status?, output?, image_quality?, external_lrs?, offline?}`:
 
-- `standard`: last chosen publish target (`"scorm12"`, `"scorm2004"`, `"cmi5"`, `"xapi"`, `"lti"`, `"web"`).
+- `standard`: last chosen publish target (`"scorm12"`, `"scorm2004"`, `"cmi5"`, `"xapi"`, `"lti"`, `"web"`, `"cartridge"`).
 - `lms_status` (optional, default `"auto"`, omitted when default): how SCORM 1.2 maps runtime completion (`Passed`, `Failed`, `Completed`, `Incomplete`) to `cmi.core.lesson_status` (`"auto"`, `"auto_keep_completed"`, `"passed_incomplete"`, `"passed_failed"`, `"completed_incomplete"`, `"completed_failed"`). `"auto"` lets a failed quiz show as `failed` even after `completed`; `"auto_keep_completed"` reports the same values but keeps a reported `completed` (see `docs/spec/triggers.md`). Ignored by SCORM 2004, cmi5, xAPI, LTI, and Web.
 - `output` (optional, omitted when unset): the output quality publish writes pictures, video and audio at. Described below.
 - `image_quality` (legacy: read, never written; `10..=100`): the JPEG quality older files re-encoded pictures at. When `output` is unset, it loads as a Custom `output` with `pictures` `{"codec": "jpeg", "quality": <image_quality>, "max_side": "original"}` and video and audio `original`. Setting `output` (with `course.set_publish_settings`) drops it.
 - `external_lrs` (optional, omitted when unset or default): `{enabled, endpoint?, key?, secret?, activity_id_base?}` for sending xAPI statements to an external LRS alongside SCORM 1.2, SCORM 2004, or Web packages. Ignored and stripped at publish for cmi5, xAPI, and LTI packages, and stripped if disabled or invalid. When `activity_id_base` is empty, publish fills it from the course id.
+- `offline` (optional, default `false`, omitted when false): Web and LMS packages carry `coursecraft-offline.js`, a service worker that keeps the package's files in the learner's browser, so the course plays on without a connection. Ignored for a review copy and a Common Cartridge. See "Works offline" in `docs/spec/triggers.md`.
 
-`view.set` with `last_publish` (what the Publish button sends) only takes `standard` and `lms_status`; a key left out keeps its stored value, and the stored output quality is never touched. Any other key (`output`, `image_quality`) is refused: set the output quality with `course.set_publish_settings`, which validates it and can be undone.
+`view.set` with `last_publish` (what the Publish button sends) only takes `standard` and `lms_status`; a key left out keeps its stored value, and the stored output quality is never touched. Any other key (`output`, `image_quality`, `offline`) is refused: set the output quality with `course.set_publish_settings`, which validates it and can be undone.
 
 ### Output quality
 
@@ -1202,11 +1277,47 @@ Unset `output` (and no legacy `image_quality`) means Original, so a course saved
 
 `player.layout` picks how the player arranges its parts: `classic` (default) lets the slide fill the frame and opens the menu as a drawer over it; `sidebar` keeps the menu open in a column at the left, with the slide and the control strip beside it and no menu button on the strip. The column needs the player bar and the slide menu (`show_bar`, `show_menu`, including their per-slide values); without them, and in a frame narrower than 720 or shorter than 480 points (phones, either way up), the player uses the classic layout. `player.cover` is a picture the published web player shows behind its Play button before the course starts (see `docs/spec/triggers.md`, Start gate). Both are set with `course.set_player`; `cover`, like `logo`, must be a safe relative path to an image.
 
+## Quiz options
+
+`course.quiz` holds the settings of the course-wide quiz, which covers every question. All but the pass mark are optional and omitted at their default:
+
+- `passing_percent` (0..=100): the pass mark.
+- `time_limit_s` (10..=86400, omitted without a limit): seconds the learner has, from the first question.
+- `review_hide_correct` (default false): answer review marks the learner's answers but does not show the correct ones.
+- `review_only_wrong` (default false): answer review visits only the questions answered wrong.
+
+`course.quizzes` (omitted when empty, at most 100) lists quizzes with their own results slide:
+
+```json
+{
+  "quizzes": [
+    {
+      "id": "quiz1",
+      "title": "First half",
+      "slide": "results-1",
+      "questions": ["q1", "q2", "draw1"],
+      "settings": { "passing_percent": 60, "time_limit_s": 300 }
+    }
+  ]
+}
+```
+
+`slide` is the results slide, in a scene and without a question; a slide is the results slide of at most one quiz. `questions` lists question slides and draw slides in scenes; a draw slide stands for every question it draws. `settings` has the fields of `course.quiz`. What each quiz scores and which one reports to the LMS is in [triggers.md](triggers.md#quizzes-with-their-own-results-slide). A quiz whose results slide does not submit results is a **Warning**; the other rules are **Errors**.
+
+`question_defaults` (omitted when empty) is what a new question starts with: `points`, `penalty`, `attempts` (0 = unlimited) and `shuffle`, each optional. An unset field keeps the built-in value. It covers questions made by any command, including `question.convert_slide` and `course.import_outline`, whose sources carry none of these values. Changing it does not touch questions that exist. Points, penalty and attempts do not apply to survey questions, nor `shuffle` to kinds without a choice order.
+
+A question has two more optional fields:
+
+- `penalty` (0..=1000, omitted when 0): points a wrong answer takes off the quiz score, never below zero in all.
+- `draw_group` (text, omitted when empty): in a bank, questions with the same group name are drawn together or not at all.
+
+Commands: `course.set_quiz`, `course.set_question_defaults`, `quiz.insert`, `quiz.update`, `quiz.delete`, and `results.insert` with `questions`.
+
 ## Slide size
 
 `slide_size` stores `{w, h}` in slide pixels, defaulting to `1280×720`. `Course::validate()` accepts `1..=8192` on each side, so every project an older version saved still opens. `course.set_slide_size` is stricter on purpose: it accepts only `100..=7680` wide by `100..=4320` high, so a command never makes a slide smaller or larger than the editor offers. A course already outside the command range keeps its size until `course.set_slide_size` sets one inside it. Commands that lay content out (such as `interaction.insert`) keep their margins inside very small slides. `course.set_slide_size` accepts `{"w", "h", "mode"}` with three resize modes:
 
-- `"scale"`: scales all slides, masters, templates, banks, guides, and text styles by `min(w / old_w, h / old_h)` centred in the new frame (adds letterbox/pillarbox margins when aspect ratio changes).
+- `"scale"`: scales all slides, masters, templates, banks, guides (also those of one slide), and text styles by `min(w / old_w, h / old_h)` centred in the new frame (adds letterbox/pillarbox margins when aspect ratio changes).
 - `"fill"`: scales by `max(w / old_w, h / old_h)` centred in the new frame so the old canvas fills the new slide edge-to-edge (edges along the longer axis extend past the slide).
 - `"keep"`: updates `slide_size` only, leaving all objects, guides, and styles at their existing positions and sizes.
 
@@ -1214,7 +1325,7 @@ Scaling does not round. Positions and sizes are computed in `f64` and stored as 
 
 ## Tracking
 
-`tracking` is optional and omitted from `course.json` when default (`slides_viewed: null`, `quiz: null`), so existing courses stay byte-identical and continue using author triggers (`complete_course` and `submit_results`). When enabled, completion reports to the LMS when **any** enabled option is met; author triggers always remain active.
+`tracking` is optional and omitted from `course.json` when default (no option enabled, `rule: "any"`), so existing courses stay byte-identical and continue using author triggers (`complete_course` and `submit_results`). When enabled, completion reports to the LMS when **any** enabled option is met, or with `"rule": "all"` when **every** enabled option is; author triggers always remain active.
 
 ```json
 {
@@ -1231,8 +1342,11 @@ Scaling does not round. Positions and sizes are computed in `f64` and stored as 
   - **Slide counting:** Every slide in `scenes[].slides[]` counts toward the total; a bank-draw placeholder (`draw: { bank, count }`) counts as `count` slides (matching runtime play order). Masters, templates, and undrawn bank slides are never in play order and never count.
 - `quiz` (optional, omitted when `null`):
   - `{ "slide": id }` or `{}` (`slide` omitted when `null`): report quiz pass/fail and score on submit from the named results/question slide, or when all graded questions in play order are locked when `slide` is omitted.
+- `variable` (optional, omitted when `null`): the name of a true/false variable (project or built-in); met once it is true. Renaming the variable updates it.
+- `rule` (optional, omitted when `"any"`): `"any"` or `"all"`. See Tracking in [triggers.md](triggers.md).
 - **Validation (`Course::validate`):**
+  - `variable` naming a missing variable, or one that is not true/false, is an **Error** at `/tracking/variable`; one no trigger ever changes is a **Warning**.
   - `slides_viewed.count == 0` is an **Error** at `/tracking/slides_viewed/count`.
   - `slides_viewed.count > play_slide_count()` is a **Warning** (clamped to `play_slide_count()` at runtime).
   - `quiz.slide` pointing outside play order, or to a slide with neither a `submit_results` trigger nor a `question`, is a **Warning**.
-  - `quiz` with `slide: null` when the course has no graded questions or results slide, or any `quiz` tracking when `course.quiz` is unset, is a **Warning**.
+  - `quiz` with `slide: null` when the course has no graded questions or results slide, or any `quiz` tracking when the quiz that reports to the LMS has no settings (`course.quiz` unset), is a **Warning**.

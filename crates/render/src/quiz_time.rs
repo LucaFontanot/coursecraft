@@ -1,0 +1,262 @@
+//! The time left in a quiz with a time limit: a small label over the slide's top
+//! corner, the node screen readers find it at, and when it is spoken.
+
+use coursecraft_logic::Player;
+use egui::{Color32, CornerRadius, FontFamily, FontId, Pos2, Rect, Ui, Vec2, vec2};
+
+use crate::access::{AccessNode, AccessRole, AccessTree};
+use crate::design::SIZE_BODY;
+
+/// Key of the node in the access tree.
+const NODE_KEY: &str = "quiz-time";
+/// Key of the node that stands for a covered slide.
+const PAUSED_KEY: &str = "quiz-paused";
+const MARGIN: f32 = 8.0;
+const PADDING: Vec2 = vec2(10.0, 5.0);
+
+fn clock_text(remaining_s: u64) -> String {
+    let hours = remaining_s / 3600;
+    let minutes = remaining_s / 60 % 60;
+    let seconds = remaining_s % 60;
+    if hours > 0 {
+        format!("{hours}:{minutes:02}:{seconds:02}")
+    } else {
+        format!("{minutes}:{seconds:02}")
+    }
+}
+
+/// Paint the time under `top` in `area`, at the side a line ends. Returns its rect. It
+/// takes no clicks.
+pub(crate) fn draw(ui: &Ui, player: &Player<'_>, area: Rect, top: f32) -> Option<Rect> {
+    let time = player.quiz_time_left()?;
+    let course = player.course();
+    let text = if time.up {
+        course.chrome_string("quizTimeUp").to_owned()
+    } else {
+        format!(
+            "{}: {}",
+            course.chrome_string("quizTime"),
+            clock_text(time.remaining_s)
+        )
+    };
+    let (bar, text_color, _) = crate::player_frame::bar_colors(player);
+    let width = area.width() - 2.0 * (MARGIN + PADDING.x);
+    if !area.is_finite() || !top.is_finite() || width < 1.0 {
+        return None;
+    }
+    let galley = crate::text_layout::layout_with_text_language(
+        ui.painter(),
+        text,
+        FontId::new(SIZE_BODY, FontFamily::Name("inter".into())),
+        text_color,
+        width,
+    );
+    let size = galley.size() + 2.0 * PADDING;
+    let x = if crate::chrome::player_is_rtl(player) {
+        area.left() + MARGIN
+    } else {
+        area.right() - MARGIN - size.x
+    };
+    let rect = Rect::from_min_size(Pos2::new(x, top.max(area.top()) + MARGIN), size);
+    if !rect.is_finite() {
+        return None;
+    }
+    let painter = ui.painter_at(area);
+    painter.rect_filled(rect, CornerRadius::same(6), bar);
+    painter.galley(rect.min + PADDING, galley, text_color);
+    Some(rect)
+}
+
+/// The access node for the time: a timer while the clock runs, a text once it is up.
+pub(crate) fn node(player: &Player<'_>, rect: Option<Rect>) -> Option<AccessNode> {
+    let time = player.quiz_time_left()?;
+    let course = player.course();
+    let label = course.chrome_string(if time.up { "quizTimeUp" } else { "quizTime" });
+    if label.is_empty() {
+        return None;
+    }
+    Some(AccessNode {
+        key: NODE_KEY.to_owned(),
+        role: if time.up {
+            AccessRole::Text
+        } else {
+            AccessRole::Timer
+        },
+        label: label.to_owned(),
+        value: (!time.up).then(|| clock_text(time.remaining_s)),
+        options: vec![
+            ("seconds".to_owned(), time.remaining_s.to_string()),
+            ("limit".to_owned(), time.limit_s.to_string()),
+        ],
+        checked: None,
+        pressed: None,
+        expanded: None,
+        hint: None,
+        parent: None,
+        labelled_by: None,
+        described_by: None,
+        radio_group: None,
+        disabled: false,
+        current: false,
+        target: None,
+        rect: rect.unwrap_or(Rect::NOTHING),
+        screen: true,
+    })
+}
+
+/// Paint an opaque card over `area` while a quiz with a time limit is paused, so its
+/// question cannot be read while the clock stands still.
+pub(crate) fn cover(ui: &Ui, player: &Player<'_>, area: Rect) {
+    if !area.is_finite() || !area.is_positive() {
+        return;
+    }
+    let (bar, text_color, _) = crate::player_frame::bar_colors(player);
+    let [r, g, b, _] = bar.to_srgba_unmultiplied();
+    let painter = ui.painter_at(area);
+    painter.rect_filled(area, CornerRadius::ZERO, Color32::from_rgb(r, g, b));
+    let galley = crate::text_layout::layout_with_text_language(
+        ui.painter(),
+        player.course().chrome_string("quizPaused").to_owned(),
+        FontId::new(SIZE_BODY, FontFamily::Name("inter".into())),
+        text_color,
+        (area.width() - 2.0 * MARGIN).max(1.0),
+    );
+    painter.galley(area.center() - 0.5 * galley.size(), galley, text_color);
+}
+
+/// The access node that stands for the covered slide.
+pub(crate) fn paused_node(player: &Player<'_>, rect: Option<Rect>) -> AccessNode {
+    AccessNode {
+        key: PAUSED_KEY.to_owned(),
+        role: AccessRole::Text,
+        label: player.course().chrome_string("quizPaused").to_owned(),
+        value: None,
+        options: Vec::new(),
+        checked: None,
+        pressed: None,
+        expanded: None,
+        hint: None,
+        parent: None,
+        labelled_by: None,
+        described_by: None,
+        radio_group: None,
+        disabled: false,
+        current: false,
+        target: None,
+        rect: rect.unwrap_or(Rect::NOTHING),
+        screen: true,
+    }
+}
+
+pub(crate) fn is_paused(node: &AccessNode) -> bool {
+    node.key == PAUSED_KEY
+}
+
+pub(crate) fn is_node(node: &AccessNode) -> bool {
+    node.key == NODE_KEY
+}
+
+fn find(tree: &AccessTree) -> Option<&AccessNode> {
+    tree.nodes.iter().find(|node| is_node(node))
+}
+
+fn number(node: &AccessNode, name: &str) -> u64 {
+    node.options
+        .iter()
+        .find(|(key, _)| key == name)
+        .and_then(|(_, text)| text.parse().ok())
+        .unwrap_or(0)
+}
+
+/// Seconds left at which the time is spoken: half of a limit of two minutes or more,
+/// five minutes, one minute and ten seconds.
+fn passed_a_point(before: u64, now: u64, limit: u64) -> bool {
+    let half = if limit >= 120 { limit / 2 } else { 0 };
+    [half, 300, 60, 10]
+        .into_iter()
+        .any(|point| point > 0 && point < limit && before > point && now <= point)
+}
+
+/// What to say about the time: when it first shows, at the points of
+/// [`passed_a_point`], and when it is up.
+pub(crate) fn announcement(previous: Option<&AccessTree>, current: &AccessTree) -> Option<String> {
+    let now = find(current)?;
+    let before = previous.and_then(find);
+    let up = now.role == AccessRole::Text;
+    let speak = match before {
+        None => true,
+        Some(before) if up => before.role != AccessRole::Text,
+        Some(before) => {
+            before.role == AccessRole::Text
+                || passed_a_point(
+                    number(before, "seconds"),
+                    number(now, "seconds"),
+                    number(now, "limit"),
+                )
+        }
+    };
+    if !speak {
+        return None;
+    }
+    Some(match &now.value {
+        Some(value) => format!("{}: {value}", now.label),
+        None => now.label.clone(),
+    })
+}
+
+/// `first` and `second` as two sentences.
+pub(crate) fn sentences(first: &str, second: &str) -> String {
+    let first = first.trim_end();
+    if first.ends_with(['.', '!', '?']) {
+        format!("{first} {}", second.trim_start())
+    } else {
+        format!("{first}. {}", second.trim_start())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_clock_reads_as_minutes_and_hours() {
+        assert_eq!(clock_text(0), "0:00");
+        assert_eq!(clock_text(65), "1:05");
+        assert_eq!(clock_text(3600), "1:00:00");
+        assert_eq!(clock_text(3725), "1:02:05");
+    }
+
+    #[test]
+    fn the_time_is_spoken_at_few_points() {
+        // Ten minutes: at half time (which is also five minutes), one minute, ten seconds.
+        let spoken: Vec<u64> = (0..600)
+            .rev()
+            .filter(|now| passed_a_point(now + 1, *now, 600))
+            .collect();
+        assert_eq!(spoken, [300, 60, 10]);
+        // Twenty minutes: half time and five minutes are apart.
+        let spoken: Vec<u64> = (0..1200)
+            .rev()
+            .filter(|now| passed_a_point(now + 1, *now, 1200))
+            .collect();
+        assert_eq!(spoken, [600, 300, 60, 10]);
+        // One minute: only the last ten seconds.
+        let spoken: Vec<u64> = (0..60)
+            .rev()
+            .filter(|now| passed_a_point(now + 1, *now, 60))
+            .collect();
+        assert_eq!(spoken, [10]);
+        // A slow frame that jumps over a point still speaks once.
+        assert!(passed_a_point(70, 45, 600));
+        assert!(!passed_a_point(45, 44, 600));
+    }
+
+    #[test]
+    fn two_sentences_get_one_full_stop() {
+        assert_eq!(
+            sentences("Time left: 5:00", "Slide 2"),
+            "Time left: 5:00. Slide 2"
+        );
+        assert_eq!(sentences("Time is up.", "Slide 2"), "Time is up. Slide 2");
+    }
+}

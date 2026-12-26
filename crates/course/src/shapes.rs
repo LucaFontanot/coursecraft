@@ -1777,6 +1777,44 @@ pub fn shape_allows_text(kind: ShapeKind) -> bool {
     shape_info(kind).is_some_and(|info| info.category != ShapeCategory::Lines)
 }
 
+/// Whether the whole area a shape's text is laid out in lies on its filled body, so its fill
+/// is what is behind the text. False for shapes with a hole or a cut there (a ring or a
+/// frame), for those whose area reaches over a slanted edge, and for a shape whose
+/// adjustment could move the body away. The renderer's tests check the list against the
+/// drawn outlines.
+#[must_use]
+pub fn shape_text_on_fill(kind: ShapeKind, adjust: &[f32]) -> bool {
+    match kind {
+        // The text area follows the corner adjustments.
+        ShapeKind::Rectangle
+        | ShapeKind::RoundedRectangle
+        | ShapeKind::SnipSingleCorner
+        | ShapeKind::SnipSameSide
+        | ShapeKind::SnipDiagonal
+        | ShapeKind::SnipRound
+        | ShapeKind::RoundSingleCorner
+        | ShapeKind::RoundSameSide
+        | ShapeKind::RoundDiagonal
+        | ShapeKind::Ellipse
+        | ShapeKind::Diamond
+        | ShapeKind::FlowProcess
+        | ShapeKind::FlowDecision
+        | ShapeKind::FlowConnector
+        | ShapeKind::FlowPreparation
+        | ShapeKind::FlowOffpageConnector
+        | ShapeKind::FlowCard
+        | ShapeKind::ActionBlank => true,
+        ShapeKind::Hexagon
+        | ShapeKind::CalloutRectangle
+        | ShapeKind::CalloutRounded
+        | ShapeKind::CalloutOval
+        | ShapeKind::CalloutLine
+        | ShapeKind::CalloutLineBent
+        | ShapeKind::CalloutLineDoubleBent => adjust.is_empty(),
+        _ => false,
+    }
+}
+
 /// Map a DrawingML `prstGeom/@prst` name to a kind through the catalog.
 #[must_use]
 pub fn shape_kind_for_ooxml(name: &str) -> Option<ShapeKind> {

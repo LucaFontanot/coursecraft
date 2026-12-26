@@ -1,5 +1,6 @@
 //! Desktop shell types, startup/CLI entry points, and desktop-only `EditorApp` methods.
 
+use coursecraft_format::translation::{TranslationFormat, decode_translation_text};
 use std::path::{Path, PathBuf};
 
 use coursecraft_course::Course;
@@ -74,12 +75,6 @@ pub(crate) fn should_intercept_close(
     allow_close: bool,
 ) -> bool {
     close_requested && dirty && !allow_close
-}
-
-/// Window title for the given project name and dirty state.
-pub(crate) fn window_title(name: &str, dirty: bool) -> String {
-    let marker = if dirty { " •" } else { "" };
-    format!("CourseCraft — {name}{marker}")
 }
 
 /// Record `title` as the last sent title; returns true if it changed and must be sent.
@@ -229,6 +224,7 @@ impl EditorApp {
         editor.set_flow_arrows(prefs.flow_arrows);
         editor.ui.prefs.show_off_slide_objects = prefs.show_off_slide_objects;
         editor.set_preview_device(prefs.preview_device);
+        editor.set_preview_settings(prefs.preview_settings);
         editor.set_text_unit(prefs.text_unit);
         editor.set_renderer(prefs.renderer);
         editor.set_agent_exe_path(
@@ -245,6 +241,8 @@ impl EditorApp {
         editor.set_author_name(&prefs.author_name);
         editor.set_versions_to_keep(prefs.versions_to_keep_clamped());
         editor.set_spell_preferences(prefs.spell_check_as_you_type, prefs.spell_words.clone());
+        editor.enable_dictionary_files();
+        editor.set_dictionary_folder(prefs.dictionary_folder.clone());
         editor.set_performance_mode(prefs.performance_mode.into());
         editor.set_ai_config(prefs.ai.as_ref().map(prefs::AiPrefs::to_config));
         editor.set_ai_source(
@@ -269,6 +267,7 @@ impl EditorApp {
                 1.0
             },
         );
+        editor.set_screenshot_support(crate::screenshot::support());
         editor.set_transcription_available(true);
         editor.set_default_transcribe_model(&prefs.default_transcribe_model);
         editor.set_transcribe_models(transcribe.model_infos());
@@ -333,11 +332,15 @@ impl EditorApp {
             control_server,
             publish_worker: None,
             export_rx: None,
+            pending_caption_replace: None,
             export_review_rx: None,
             scorm_import_job_rx: None,
+            screenshot_rx: None,
+            screenshot_probe_rx: None,
             system_fonts_rx: Some(fonts_rx),
             system_font_index: None,
             system_voices_rx: None,
+            dictionary_rx: None,
             kokoro,
             transcribe,
             published_path: None,
@@ -1296,6 +1299,7 @@ impl EditorApp {
         let modal_open = self.pending_action.is_some()
             || self.conflict_prompt.is_some()
             || self.restore_prompt.is_some()
+            || self.pending_caption_replace.is_some()
             || self.error_modal.is_some();
         modal_open
             && matches!(
@@ -1391,6 +1395,20 @@ impl EditorApp {
         }
     }
 
+    /// Open a recent file; a theme pack leaves the open course as it is, so nothing is asked.
+    fn request_open_recent(&mut self, idx: usize, ctx: &egui::Context) {
+        let pack = self
+            .prefs
+            .recent
+            .get(idx)
+            .is_some_and(|p| theme_library::is_pack_file(Path::new(p)));
+        if pack {
+            self.perform_open_recent(idx);
+        } else {
+            self.guard_unsaved(PendingAction::OpenRecent(idx), ctx);
+        }
+    }
+
     pub(crate) fn handle_request(&mut self, req: EditorRequest, ctx: &egui::Context) {
         // A manual save has the whole window; nothing else runs until it ends.
         if self.is_saving() || self.is_blocked_file_request(&req) {
@@ -1417,18 +1435,7 @@ impl EditorApp {
             EditorRequest::SaveAsFolder => {
                 self.begin_save_as_folder(None);
             }
-            EditorRequest::OpenRecent(idx) => {
-                let pack = self
-                    .prefs
-                    .recent
-                    .get(idx)
-                    .is_some_and(|p| theme_library::is_pack_file(Path::new(p)));
-                if pack {
-                    self.perform_open_recent(idx);
-                } else {
-                    self.guard_unsaved(PendingAction::OpenRecent(idx), ctx);
-                }
-            }
+            EditorRequest::OpenRecent(idx) => self.request_open_recent(idx, ctx),
             EditorRequest::OpenExample(id) => {
                 self.guard_unsaved(PendingAction::OpenExample(id), ctx);
             }
@@ -1562,6 +1569,7 @@ impl EditorApp {
                     }
                 }
             }
+            EditorRequest::TakeScreenshot => self.take_screenshot(crate::screenshot::take),
             EditorRequest::PickStatePictures { slide, object } => {
                 self.pick_state_pictures(&slide, &object);
             }
@@ -1649,8 +1657,26 @@ impl EditorApp {
                     }
                 }
             }
-            EditorRequest::ExportTranslation { target_language } => {
-                self.export_translation(&target_language);
+            EditorRequest::ExportTranslation {
+                target_language,
+                format,
+            } => {
+                self.export_translation(&target_language, format);
+            }
+            EditorRequest::LoadDictionary { language } => {
+                self.dictionary_rx = Some(crate::dictionaries::load_in_background(
+                    language,
+                    self.prefs.dictionary_folder.clone(),
+                    ctx.clone(),
+                ));
+            }
+            EditorRequest::PickDictionaryFolder => {
+                if let Some(folder) = files::pick_dictionary_folder() {
+                    self.set_dictionary_folder(folder.to_string_lossy().into_owned());
+                }
+            }
+            EditorRequest::ClearDictionaryFolder => {
+                self.set_dictionary_folder(String::new());
             }
             EditorRequest::ImportTranslation => {
                 self.import_translation();
@@ -1679,8 +1705,13 @@ impl EditorApp {
             EditorRequest::Publish { standard, scope } => {
                 self.start_publish(standard, scope, ctx);
             }
-            EditorRequest::ExportMp4 { width, fps, scope } => {
-                self.start_export_mp4(width, fps, scope);
+            EditorRequest::ExportMp4 {
+                width,
+                fps,
+                captions,
+                scope,
+            } => {
+                self.start_export_mp4(width, fps, captions, scope);
             }
             EditorRequest::ExportReview {
                 format,
@@ -1746,6 +1777,8 @@ impl EditorApp {
                     let _ = prefs::save_prefs(dir, &self.prefs);
                 }
             }
+            // Only the web editor autosaves in a browser and shows the button.
+            EditorRequest::DeleteBrowserAutosaves => {}
             EditorRequest::SetAuthorName(name) => {
                 // Stored trimmed, like `Editor::set_author_name`; the editor
                 // keeps the text as typed while the window is open.
@@ -1932,6 +1965,10 @@ impl EditorApp {
             EditorRequest::SetPreviewDevice(device) => {
                 self.prefs.preview_device = device;
                 self.editor.set_preview_device(device);
+                self.save_prefs();
+            }
+            EditorRequest::SetPreviewSettings(settings) => {
+                self.prefs.preview_settings = settings;
                 self.save_prefs();
             }
             EditorRequest::SetTextUnit(unit) => self.set_text_unit(unit),
@@ -2187,9 +2224,29 @@ impl EditorApp {
         self.editor.end_media_drop();
     }
 
-    fn export_translation(&mut self, target_language: &str) {
+    fn set_dictionary_folder(&mut self, folder: String) {
+        self.prefs.dictionary_folder.clone_from(&folder);
+        if let Some(ref dir) = self.config_dir {
+            let _ = prefs::save_prefs(dir, &self.prefs);
+        }
+        self.editor.set_dictionary_folder(folder);
+    }
+
+    /// Hand a dictionary that has been read to the editor.
+    pub(crate) fn poll_dictionary(&mut self) {
+        let Some(rx) = self.dictionary_rx.take() else {
+            return;
+        };
+        match rx.try_recv() {
+            Ok((language, loaded)) => self.editor.set_dictionary(&language, loaded),
+            Err(std::sync::mpsc::TryRecvError::Empty) => self.dictionary_rx = Some(rx),
+            Err(std::sync::mpsc::TryRecvError::Disconnected) => {}
+        }
+    }
+
+    fn export_translation(&mut self, target_language: &str, format: TranslationFormat) {
         let title = self.editor.session.course.title.clone();
-        let Some(path) = files::pick_xliff_save_file(&title) else {
+        let Some(path) = files::pick_xliff_save_file(&title, format) else {
             return;
         };
         if let Some(message) = self.course_output_conflict(&path) {
@@ -2198,7 +2255,7 @@ impl EditorApp {
         }
         let result = self.editor.run(
             "course.export_xliff",
-            serde_json::json!({ "target_language": target_language }),
+            serde_json::json!({ "target_language": target_language, "format": format.id() }),
         );
         if let Some(serde_json::Value::String(text)) = result {
             self.write_translation(&path, &text);
@@ -2207,7 +2264,7 @@ impl EditorApp {
 
     fn save_translation(&mut self, xliff: &str) {
         let title = self.editor.session.course.title.clone();
-        let Some(path) = files::pick_xliff_save_file(&title) else {
+        let Some(path) = files::pick_xliff_save_file(&title, TranslationFormat::Xliff12) else {
             return;
         };
         self.write_translation(&path, xliff);
@@ -2371,11 +2428,12 @@ impl EditorApp {
                 return;
             }
         };
-        let xliff = match String::from_utf8(bytes) {
+        // UTF-8, or the UTF-16 a spreadsheet may save a CSV as.
+        let xliff = match decode_translation_text(&bytes) {
             Ok(text) => text,
             Err(e) => {
                 self.error_modal = Some(coursecraft_ui_egui::i18n::translate_with(
-                    "Translation is not valid UTF-8: {error}",
+                    "Failed to read translation: {error}",
                     &[("error", &e.to_string())],
                 ));
                 return;
@@ -2577,7 +2635,9 @@ impl EditorApp {
             }
         };
         let title = course.title.clone();
-        let Some(path) = files::pick_publish_save_file(&title, standard.file_stem()) else {
+        let extension = publish::package_standard(standard).extension();
+        let Some(path) = files::pick_publish_save_file(&title, standard.file_stem(), extension)
+        else {
             return;
         };
         if let Some(message) = self.course_output_conflict(&path) {
@@ -2961,8 +3021,14 @@ impl EditorApp {
     }
 
     /// Ask for a destination and start a background MP4 export. Never changes the session.
-    fn start_export_mp4(&mut self, width: u32, fps: u32, scope: coursecraft_course::PublishScope) {
-        if self.export_rx.is_some() {
+    fn start_export_mp4(
+        &mut self,
+        width: u32,
+        fps: u32,
+        captions: coursecraft_ui_egui::VideoCaptions,
+        scope: coursecraft_course::PublishScope,
+    ) {
+        if self.export_rx.is_some() || self.pending_caption_replace.is_some() {
             return;
         }
         let course = match self.editor.session.course.scoped_for_publish(&scope) {
@@ -2981,6 +3047,8 @@ impl EditorApp {
             return;
         }
         let media = self.editor.media().to_vec();
+        let replaces_captions = captions == coursecraft_ui_egui::VideoCaptions::File
+            && coursecraft_export::existing_caption_file(&path).is_some();
         let cancel = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
         let job = export::ExportMp4Job {
             course,
@@ -2988,8 +3056,64 @@ impl EditorApp {
             out: path,
             width,
             fps,
-            cancel: std::sync::Arc::clone(&cancel),
+            captions,
+            replace_captions: false,
+            cancel,
         };
+        if replaces_captions {
+            self.pending_caption_replace = Some(job);
+        } else {
+            self.run_export_mp4_job(job);
+        }
+    }
+
+    /// Ask before a video export replaces the caption file beside the video.
+    pub(crate) fn ask_replace_captions(&mut self, ctx: &egui::Context, esc: bool) {
+        let Some(job) = &self.pending_caption_replace else {
+            return;
+        };
+        let name = job
+            .out
+            .with_extension("srt")
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        let title = coursecraft_ui_egui::i18n::translate_with(
+            "Replace {name}?",
+            &[("name", &coursecraft_ui_egui::i18n::ltr(&name))],
+        );
+        let answer = coursecraft_ui_egui::dialog::confirm_blocking(
+            ctx,
+            egui::Id::unique("replace_caption_file_modal"),
+            &title,
+            coursecraft_ui_egui::tl!(
+                "A caption file with this name is already beside the video. Exporting replaces it."
+            ),
+            coursecraft_ui_egui::dialog::Actions::cancel_and(coursecraft_ui_egui::tl!("Replace")),
+        );
+        match answer {
+            Some(coursecraft_ui_egui::dialog::Action::Primary) => {
+                self.answer_replace_captions(true);
+            }
+            Some(_) => self.answer_replace_captions(false),
+            None if esc => self.answer_replace_captions(false),
+            None => {}
+        }
+    }
+
+    /// Start the waiting video export, or drop it and write nothing.
+    pub(crate) fn answer_replace_captions(&mut self, replace: bool) {
+        if let Some(mut job) = self.pending_caption_replace.take()
+            && replace
+        {
+            job.replace_captions = true;
+            self.run_export_mp4_job(job);
+        }
+    }
+
+    /// Run a video export in the background.
+    fn run_export_mp4_job(&mut self, job: export::ExportMp4Job) {
+        let cancel = std::sync::Arc::clone(&job.cancel);
         let (tx, rx) = std::sync::mpsc::channel();
         self.export_rx = Some(rx);
         self.editor.ui.export_status = None;
@@ -3125,11 +3249,23 @@ impl EditorApp {
                 } else {
                     "questions"
                 };
-                let message = format!(
+                let mut message = format!(
                     "Exported {name} ({}:{:02}, {skipped} {questions} skipped)",
                     seconds / 60,
                     seconds % 60
                 );
+                if let Some(file) = outcome
+                    .report
+                    .caption_file
+                    .as_deref()
+                    .and_then(Path::file_name)
+                    .and_then(|n| n.to_str())
+                {
+                    message.push_str(&format!(", captions in {file}"));
+                }
+                for warning in &outcome.report.warnings {
+                    message.push_str(&format!(". {warning}"));
+                }
                 self.exported_path = Some(outcome.path);
                 self.editor.set_export_report(message);
             }
@@ -3158,6 +3294,104 @@ impl EditorApp {
                 ));
             }
         }
+    }
+
+    /// Find out on a worker thread whether the system has a picker: asking the desktop may
+    /// start one of its services. Until then the control goes by what is known at once.
+    pub(crate) fn probe_screenshots<F>(&mut self, probe: F)
+    where
+        F: FnOnce() -> coursecraft_ui_egui::ScreenshotSupport + Send + 'static,
+    {
+        let (tx, rx) = std::sync::mpsc::channel();
+        let repaint = std::sync::Arc::clone(&self.repaint_ctx);
+        let spawned = std::thread::Builder::new()
+            .name("coursecraft-screenshot-probe".to_string())
+            .spawn(move || {
+                let _ = tx.send(probe());
+                if let Ok(guard) = repaint.lock()
+                    && let Some(ctx) = guard.as_ref()
+                {
+                    ctx.request_repaint();
+                }
+            });
+        if spawned.is_ok() {
+            self.screenshot_probe_rx = Some(rx);
+        }
+    }
+
+    /// Open the system's screenshot picker on a worker thread. Asking again replaces a
+    /// picker that never answered: only the newest answer is used.
+    pub(crate) fn take_screenshot<F>(&mut self, take: F)
+    where
+        F: FnOnce() -> crate::screenshot::Outcome + Send + 'static,
+    {
+        let (tx, rx) = std::sync::mpsc::channel();
+        let repaint = std::sync::Arc::clone(&self.repaint_ctx);
+        let spawned = std::thread::Builder::new()
+            .name("coursecraft-screenshot".to_string())
+            .spawn(move || {
+                let _ = tx.send(take());
+                if let Ok(guard) = repaint.lock()
+                    && let Some(ctx) = guard.as_ref()
+                {
+                    ctx.request_repaint();
+                }
+            });
+        match spawned {
+            Ok(_) => self.screenshot_rx = Some((self.editor.course_epoch(), rx)),
+            Err(e) => self.report_screenshot_error(&e.to_string()),
+        }
+    }
+
+    /// Insert the picture the system's picker gave back. Cancelling changes nothing.
+    pub(crate) fn poll_screenshot(&mut self) {
+        if let Some(rx) = self.screenshot_probe_rx.as_ref() {
+            match rx.try_recv() {
+                Ok(support) => {
+                    self.editor.set_screenshot_support(support);
+                    self.screenshot_probe_rx = None;
+                }
+                Err(std::sync::mpsc::TryRecvError::Empty) => {}
+                Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                    self.screenshot_probe_rx = None;
+                }
+            }
+        }
+        // The answer waits while a save runs: nothing may change the course then.
+        if self.is_saving() {
+            return;
+        }
+        let Some((asked_for, rx)) = self.screenshot_rx.as_ref() else {
+            return;
+        };
+        let same_course =
+            *asked_for == self.editor.course_epoch() && self.editor.ui.has_loaded_course;
+        let outcome = match rx.try_recv() {
+            Ok(outcome) => outcome,
+            Err(std::sync::mpsc::TryRecvError::Empty) => return,
+            Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                Err("the picker stopped".to_string())
+            }
+        };
+        self.screenshot_rx = None;
+        match outcome {
+            Ok(Some(png)) if same_course => {
+                self.editor.insert_screenshot(&png);
+            }
+            // Another course was opened, or this one closed, while the picker was open.
+            Ok(Some(_)) => self.editor.set_status(coursecraft_ui_egui::tl!(
+                "The screenshot wasn't added: the course it was for is no longer open."
+            )),
+            Ok(None) => {}
+            Err(error) => self.report_screenshot_error(&error),
+        }
+    }
+
+    fn report_screenshot_error(&mut self, error: &str) {
+        self.set_error(coursecraft_ui_egui::i18n::translate_with(
+            "Couldn't take a screenshot: {error}",
+            &[("error", &coursecraft_ui_egui::i18n::ltr(error))],
+        ));
     }
 
     /// Poll a background SCORM import, requesting repaints until it finishes.
@@ -3797,6 +4031,7 @@ fn launch_editor(
             if let Ok(mut slot) = app.repaint_ctx.lock() {
                 *slot = Some(cc.egui_ctx.clone());
             }
+            app.probe_screenshots(crate::screenshot::probe);
             app.startup(initial_path, blank);
             if !notices.is_empty() {
                 app.editor.set_status(notices.join(" "));

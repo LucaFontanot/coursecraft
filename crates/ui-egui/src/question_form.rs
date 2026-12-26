@@ -1565,7 +1565,9 @@ fn settings(
             score_combo(editor, ui, committed);
             ui.add_space(12.0);
             question::practice_ui(editor, ui, committed);
+            ui.add_space(12.0);
         }
+        crate::quiz_ui::question_options_ui(editor, ui, &slide, committed);
     });
 }
 

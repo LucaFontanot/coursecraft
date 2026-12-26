@@ -10,7 +10,7 @@ use coursecraft_course::{Action, Condition, Direction, Event, ObjectKind, SlideT
 use crate::hash::md5_hex;
 use crate::{NoteKind, StoryError, import_story};
 
-const PNG_1X1: &[u8] = &[
+pub(crate) const PNG_1X1: &[u8] = &[
     0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52,
     0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x06, 0x00, 0x00, 0x00, 0x1F, 0x15, 0xC4,
     0x89, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9C, 0x63, 0xF8, 0xCF, 0xC0, 0xF0,
@@ -18,7 +18,7 @@ const PNG_1X1: &[u8] = &[
     0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82,
 ];
 
-fn zip(parts: &[(&str, Vec<u8>)]) -> Vec<u8> {
+pub(crate) fn zip(parts: &[(&str, Vec<u8>)]) -> Vec<u8> {
     let mut out = std::io::Cursor::new(Vec::new());
     {
         let mut w = zip::ZipWriter::new(&mut out);
@@ -33,7 +33,7 @@ fn zip(parts: &[(&str, Vec<u8>)]) -> Vec<u8> {
 }
 
 /// XML-escape a document so it can sit as text content, as rich text does.
-fn esc(s: &str) -> String {
+pub(crate) fn esc(s: &str) -> String {
     s.replace('&', "&amp;")
         .replace('<', "&lt;")
         .replace('>', "&gt;")
@@ -48,8 +48,8 @@ pub(crate) fn doc(text: &str, size: u32) -> String {
 
 const VAR_SCORE: &str = "11111111-0000-0000-0000-000000000001";
 pub(crate) const VAR_NAME: &str = "11111111-0000-0000-0000-000000000002";
-const SLIDE_A: &str = "22222222-0000-0000-0000-000000000001";
-const SLIDE_B: &str = "22222222-0000-0000-0000-000000000002";
+pub(crate) const SLIDE_A: &str = "22222222-0000-0000-0000-000000000001";
+pub(crate) const SLIDE_B: &str = "22222222-0000-0000-0000-000000000002";
 const BUTTON: &str = "33333333-0000-0000-0000-000000000001";
 const LAYER: &str = "44444444-0000-0000-0000-000000000001";
 pub(crate) const ASSET: &str = "55555555-0000-0000-0000-000000000001";
@@ -974,6 +974,11 @@ fn vectors_keep_their_curves_and_colours_keep_their_alpha() {
         panic!("a path")
     };
     assert_eq!(path.style, coursecraft_course::PathStyle::Bezier);
+    assert_eq!(path.outline.color.0, "#FFEA00", "the first stop");
+    let Some(coursecraft_course::FillStyle::Linear { stops, .. }) = &path.outline.gradient else {
+        panic!("a gradient outline: {:?}", path.outline)
+    };
+    assert_eq!(stops.len(), 2);
     let pts: Vec<(f32, f32)> = path.points.iter().map(|p| (p.x, p.y)).collect();
     assert_eq!(
         pts,
@@ -999,6 +1004,24 @@ fn vectors_keep_their_curves_and_colours_keep_their_alpha() {
     };
     let outline = outline.as_ref().expect("a gradient line");
     assert_eq!(outline.color.0, "#FFEA00", "its first stop");
+}
+
+#[test]
+fn a_gradient_line_of_another_kind_is_drawn_linear_and_noted_once() {
+    let notes = |attrs: &str| {
+        let shapes = format!(
+            r#"<oval g="o" name="Ring"><loc l="0" t="0" r="10" b="10" /><bG><solidFill><clr><srgbClr val="FFFFFF" /></clr></solidFill><gradLine {attrs}><stops><stop pos="0"><clr><srgbClr val="FFEA00" /></clr></stop><stop pos="100"><clr><srgbClr val="FBB544" /></clr></stop></stops></gradLine><lineStyle w="10" /></bG></oval>"#
+        );
+        import_story(&themed_package_with("", "", ["", "", &shapes]), "T")
+            .unwrap()
+            .report
+            .notes
+            .iter()
+            .filter(|n| format!("{n:?}").contains("outline gradient of type"))
+            .count()
+    };
+    assert_eq!(notes(r#"type="path""#), 1);
+    assert_eq!(notes(r#"type="lin""#), 0);
 }
 
 #[test]

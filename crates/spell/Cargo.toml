@@ -1,12 +1,13 @@
 [package]
 name = "coursecraft-spell"
-description = "Spell checking with a bundled English (US) Hunspell dictionary. Standalone: no workspace dependencies."
+description = "Spell checking with Hunspell dictionaries, English (US and UK) bundled. Standalone: no workspace dependencies."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
 
 [dependencies]
+encoding_rs.workspace = true
 spellbook.workspace = true
 
 [lints]

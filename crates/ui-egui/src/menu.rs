@@ -7,6 +7,8 @@ use egui::{Button, Key, KeyboardShortcut, MenuBar, Modifiers, Ui};
 use serde_json::Value as Json;
 
 mod object_menu;
+#[cfg(test)]
+pub(crate) use object_menu::move_selection_to_layer;
 pub(crate) use object_menu::{show_object_menu_after_timing, show_object_row_menu};
 
 /// Check if the proportional font has the given glyph.
@@ -2702,6 +2704,18 @@ fn render_extra_category_items(
             .clicked()
         {
             crate::toolbar::insert_table(editor);
+            ui.close();
+        }
+        if ui
+            .add_enabled(!state_locked && !master, egui::Button::new(tl!("Chart")))
+            .on_disabled_hover_text(if master {
+                tl!("Not available in Master View")
+            } else {
+                state_tip
+            })
+            .clicked()
+        {
+            crate::toolbar::insert_chart(editor, coursecraft_course::ChartType::Column);
             ui.close();
         }
         if ui

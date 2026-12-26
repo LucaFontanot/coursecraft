@@ -363,7 +363,7 @@ fn effect_picker(
         .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
         .show(|ui| {
             picked = if spotlight {
-                spotlight_gallery(ui, exit, effect)
+                spotlight_gallery(ui, exit, effect, preview)
             } else {
                 effect_gallery(ui, exit, effect, fx, pv, preview)
             };
@@ -393,8 +393,14 @@ fn tile(
 }
 
 /// A spotlight's gallery: None and its own effects, then every other effect drawn disabled
-/// (a spotlight cannot play them). Returns the picked id.
-fn spotlight_gallery(ui: &mut Ui, exit: bool, current: &str) -> Option<String> {
+/// (a spotlight cannot play them). Returns the picked id; a hovered tile asks for a looping
+/// preview.
+fn spotlight_gallery(
+    ui: &mut Ui,
+    exit: bool,
+    current: &str,
+    preview: &mut Option<PanelPreview>,
+) -> Option<String> {
     let p = coursecraft_render::palette(ui.ctx());
     let mut picked = None;
     ui.set_width(crate::ribbon::gallery::tiles_width(6));
@@ -424,6 +430,9 @@ fn spotlight_gallery(ui: &mut Ui, exit: bool, current: &str) -> Option<String> {
                     );
                     if r.clicked() {
                         picked = Some(def.id.to_owned());
+                    }
+                    if r.hovered() {
+                        *preview = Some(PanelPreview::Hover(AnimEffect::new(def.id)));
                     }
                 }
             });

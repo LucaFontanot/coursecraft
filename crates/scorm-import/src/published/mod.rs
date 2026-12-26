@@ -39,7 +39,7 @@ mod text;
 mod timeline;
 mod triggers;
 
-pub(crate) use course::import;
+pub(crate) use course::{brief, import};
 use limits::Caps;
 
 const DATA_DIR: &str = "html5/data/js/";

@@ -137,6 +137,9 @@ builtins! {
     QuizPassingPercent => "Quiz.PassingPercent", Number, Quiz, "The passing score as a percentage.";
     QuizPassingPoints => "Quiz.PassingPoints", Number, Quiz, "The fewest points that pass.";
     QuizMaxPoints => "Quiz.MaxPoints", Number, Quiz, "The most points the quiz can award.";
+    QuizScorePoints => "Quiz.ScorePoints", Number, Quiz, "The points earned in the quiz so far.";
+    QuizScorePercent => "Quiz.ScorePercent", Number, Quiz, "The learner's score in the quiz as a percentage (0 to 100).";
+    QuizTimeRemaining => "Quiz.TimeRemaining", Number, Quiz, "Whole seconds left in the quiz (0 without a time limit).";
     QuizAttempts => "Quiz.Attempts", Number, Quiz, "How many times the learner has submitted the quiz this session.";
     QuizReviewing => "Quiz.Reviewing", Bool, Quiz, "True while the learner is reviewing the quiz answers.";
     LearnerName => "Learner.Name", Text, Learner, "The learner's name from the LMS (empty when unknown).";
@@ -181,7 +184,7 @@ pub fn builtin_variable_kind(name: &str) -> Option<ValueKind> {
 #[must_use]
 pub fn normalize_language_tag(tag: &str) -> Option<String> {
     let trimmed = tag.trim();
-    if trimmed.is_empty() || trimmed.len() > 64 {
+    if trimmed.is_empty() || trimmed.len() > crate::MAX_LANGUAGE_TAG_BYTES {
         return None;
     }
     if trimmed

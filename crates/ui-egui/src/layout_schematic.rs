@@ -58,11 +58,12 @@ pub(crate) fn blocks(course: &Course, layout: &str) -> Vec<Block> {
         master: Some(layout.to_owned()),
         background: None,
         background_fill: None,
+        background_layers: Vec::new(),
         ..master.clone()
     };
     let paper = parse_color(course.slide_background(&probe)).unwrap_or(Color32::WHITE);
     // Over a picture or a gradient the plain colour says nothing: the layout's colour stays.
-    let plain = course.slide_background_fill(&probe).is_none();
+    let plain = course.slide_background_is_plain(&probe);
     let accent = readable(parse_color(&course.theme.accent), paper);
     course
         .design_places(layout)

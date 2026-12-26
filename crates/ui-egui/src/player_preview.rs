@@ -290,6 +290,8 @@ impl PlayerPreview {
         self.frame.can_fullscreen = true;
         self.frame.can_restart = true;
         self.frame.awaiting_start = pane == PreviewPane::StartScreen;
+        // The start screen as a returning learner sees it, so the question can be read.
+        self.frame.ask_resume = course.player.resume == coursecraft_course::ResumeMode::Ask;
         self.frame.captions_on = pane == PreviewPane::Captions;
         self.frame
             .set_caption_frame(self.frame.captions_on.then(|| CaptionFrame {

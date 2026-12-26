@@ -327,6 +327,29 @@ fn m105_s4_review_html_is_self_contained_and_keeps_comments() {
 }
 
 #[test]
+fn a_review_copy_starts_in_the_course_language() {
+    let mut course = minimal_course("Corso");
+    course.language = Some("it".to_owned());
+    let json = course.to_json_compact().expect("compact json");
+    let player = review_player();
+    let media = |_: &str| -> Option<Arc<[u8]>> { None };
+    let input = review_input(&course, &player, &json, &media);
+    let build =
+        build_review_files(&input, &|_| None, &ReviewOptions::default()).expect("review build");
+    let page = build
+        .files
+        .iter()
+        .find(|f| f.path == "review.html")
+        .expect("review.html");
+    let html = std::str::from_utf8(&page.bytes).expect("utf-8");
+    let loading = html_escape(course.chrome_string("loading"));
+    assert!(html.contains(&format!("<p id=\"coursecraft_loading_text\">{loading}</p>")));
+    let failure = format!("fail({})", js_string(course.chrome_string("playerError")));
+    assert_eq!(html.matches(&failure).count(), 2);
+    assert!(!html.contains("Something went wrong while loading"));
+}
+
+#[test]
 fn m105_s4_review_cap_leaves_large_media_beside_the_html() {
     let mut course = course_with_comment_and_audio("Cap test", "a.mp3");
     course.background_audio = Some(BackgroundAudio {

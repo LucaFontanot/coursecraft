@@ -112,6 +112,7 @@ impl Course {
             }
         }
 
+        scoped.drop_quiz_references(|id| !kept_slide_ids.contains(id));
         adjust_tracking_for_scope(&mut scoped, &kept_slide_ids);
 
         for scene in &mut scoped.scenes {
@@ -166,7 +167,7 @@ fn adjust_tracking_for_scope(course: &mut Course, kept_slide_ids: &HashSet<Strin
         }
         if !course.has_graded_questions() && course.results_slides().next().is_none() {
             course.tracking.quiz = None;
-            if course.tracking.slides_viewed.is_none() {
+            if !course.tracking.completes_without_score() {
                 course.tracking.slides_viewed = Some(SlidesViewedTracking::All);
             }
         }
@@ -398,6 +399,7 @@ mod tests {
             TrackingSettings {
                 slides_viewed: Some(SlidesViewedTracking::All),
                 quiz: None,
+                ..Default::default()
             }
         );
         let s1 = &scene_scoped.scenes[0].slides[0];

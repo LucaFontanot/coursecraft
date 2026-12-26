@@ -10,6 +10,7 @@ use serde_json::{Map, Value, json};
 
 use super::colors::{Palette, resolve, to_hex};
 use super::context::Ctx;
+use super::links;
 use super::objects::SlideCx;
 use super::text;
 use super::values::{flag, num_f32};
@@ -124,7 +125,11 @@ fn table_cell(scx: &SlideCx<'_>, cell: &Item) -> Value {
     let rich = (!covered)
         .then(|| cell.attr("text"))
         .flatten()
-        .and_then(|t| text::read(t, scx.palette, scx.fonts));
+        .and_then(|t| text::read(t, scx.palette, scx.fonts))
+        .map(|mut t| {
+            links::apply(&scx.links, &mut t);
+            t
+        });
     match rich {
         Some(t) => {
             m.insert("text".into(), json!(t.text));

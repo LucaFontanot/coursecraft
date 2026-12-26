@@ -3495,6 +3495,8 @@ fn move_on_path_and_animation_completes_suite() {
             reverse: false,
             auto_reverse: false,
             restart: Default::default(),
+            repeat: 1,
+            speed_px_s: None,
         },
         MotionPath {
             start_ms: None,
@@ -3508,6 +3510,8 @@ fn move_on_path_and_animation_completes_suite() {
             reverse: false,
             auto_reverse: false,
             restart: Default::default(),
+            repeat: 1,
+            speed_px_s: None,
         },
     ];
 
@@ -3610,6 +3614,8 @@ fn motion_path_pausing_and_timeline_end_and_reset() {
         reverse: false,
         auto_reverse: false,
         restart: Default::default(),
+        repeat: 1,
+        speed_px_s: None,
     }];
     s.triggers.push(Trigger {
         action: Action::MoveOnPath {
@@ -3813,6 +3819,8 @@ fn entrance_trigger_ignores_path_and_exit_completions() {
         reverse: false,
         auto_reverse: false,
         restart: Default::default(),
+        repeat: 1,
+        speed_px_s: None,
     });
     s.triggers.push(Trigger {
         action: Action::MoveOnPath {
@@ -3865,6 +3873,8 @@ fn motion_path_runtime_state_not_in_suspend_data() {
         reverse: false,
         auto_reverse: false,
         restart: Default::default(),
+        repeat: 1,
+        speed_px_s: None,
     }];
     s.triggers.push(Trigger {
         action: Action::MoveOnPath {
@@ -3997,6 +4007,7 @@ fn feedback_layers_show_after_a_correct_and_a_wrong_answer() {
                     flip_v: false,
                     opacity: 1.0,
                     shadow: None,
+                    backdrop: None,
                     glow: None,
                     drag: None,
                     locked: false,
@@ -7096,6 +7107,7 @@ fn input_course(kind: coursecraft_course::ObjectKind) -> Course {
         flip_v: false,
         opacity: 1.0,
         shadow: None,
+        backdrop: None,
         glow: None,
         drag: None,
         locked: false,
@@ -7794,6 +7806,7 @@ fn opening_a_lightbox_on_the_current_slide_is_a_warning() {
             flip_v: false,
             opacity: 1.0,
             shadow: None,
+            backdrop: None,
             glow: None,
             drag: None,
             locked: false,
@@ -9523,6 +9536,7 @@ fn course_with_draw(bank_size: usize, draw_count: u32, draw_id: &str) -> Course 
     draw.draw = Some(BankDraw {
         bank: "bank1".into(),
         count: draw_count,
+        ..BankDraw::default()
     });
     draw.triggers.clear();
     c
@@ -9576,6 +9590,7 @@ fn two_draws_from_one_bank_never_overlap_over_50_seeds() {
         second.draw = Some(BankDraw {
             bank: "bank1".into(),
             count: 2,
+            ..BankDraw::default()
         });
         second.triggers.clear();
     }
@@ -11594,6 +11609,7 @@ fn hello_with_try_again() -> Course {
             flip_v: false,
             opacity: 1.0,
             shadow: None,
+            backdrop: None,
             glow: None,
             drag: None,
             locked: false,
@@ -13475,6 +13491,8 @@ fn w01_next_wake_ms_immediate_during_entrance_exit_and_motion_path() {
         reverse: false,
         auto_reverse: false,
         restart: Default::default(),
+        repeat: 1,
+        speed_px_s: None,
     }];
 
     let mut p = Player::new(&c).expect("player");
@@ -13851,6 +13869,7 @@ fn gb_03_course() -> Course {
         flip_v: false,
         opacity: 1.0,
         shadow: None,
+        backdrop: None,
         glow: None,
         drag: None,
         locked: false,
@@ -13890,6 +13909,7 @@ fn gb_03_course() -> Course {
         duration_ms: 5000,
         background: None,
         background_fill: None,
+        background_layers: Vec::new(),
         objects: vec![
             make_obj(
                 "m-bg",
@@ -14140,6 +14160,8 @@ fn gb_03_course() -> Course {
         comments: Vec::new(),
         resources: Vec::new(),
         glossary: Vec::new(),
+        quizzes: Vec::new(),
+        question_defaults: coursecraft_course::QuestionDefaults::default(),
         editor: coursecraft_course::EditorSettings::default(),
     }
 }
@@ -14319,6 +14341,7 @@ fn gb_04_interactive_group_keyboard_objects_and_focus() {
         flip_v: false,
         opacity: 1.0,
         shadow: None,
+        backdrop: None,
         glow: None,
         drag: None,
         locked: false,
@@ -14379,6 +14402,7 @@ fn gb_04_interactive_group_keyboard_objects_and_focus() {
         duration_ms: 5000,
         background: None,
         background_fill: None,
+        background_layers: Vec::new(),
         objects: vec![
             btn_before,
             member_btn,
@@ -14619,6 +14643,8 @@ fn gb_04_interactive_group_keyboard_objects_and_focus() {
         comments: Vec::new(),
         resources: Vec::new(),
         glossary: Vec::new(),
+        quizzes: Vec::new(),
+        question_defaults: coursecraft_course::QuestionDefaults::default(),
         editor: coursecraft_course::EditorSettings::default(),
     };
 
@@ -14754,6 +14780,7 @@ fn gb_05_suspend_data_interactive_groups_and_golden_compat() {
         flip_v: false,
         opacity: 1.0,
         shadow: None,
+        backdrop: None,
         glow: None,
         drag: None,
         locked: false,
@@ -14779,6 +14806,7 @@ fn gb_05_suspend_data_interactive_groups_and_golden_compat() {
         duration_ms: 5000,
         background: None,
         background_fill: None,
+        background_layers: Vec::new(),
         objects: vec![
             make_obj("a1", Some("g-sel"), vec![st("selected"), st("custom_gold")]),
             make_obj("a2", Some("g-sel"), vec![st("hover")]),
@@ -14941,6 +14969,8 @@ fn gb_05_suspend_data_interactive_groups_and_golden_compat() {
         comments: Vec::new(),
         resources: Vec::new(),
         glossary: Vec::new(),
+        quizzes: Vec::new(),
+        question_defaults: coursecraft_course::QuestionDefaults::default(),
         editor: coursecraft_course::EditorSettings::default(),
     };
 
@@ -14998,6 +15028,7 @@ fn tr_03_suspend_data_goldens_decode_and_reencode_byte_identically() {
         quiz: Some(QuizTracking {
             slide: Some("s-results".into()),
         }),
+        ..Default::default()
     };
 
     for c in [&hello_default, &hello_tracked] {
@@ -15030,6 +15061,7 @@ fn tr_03_suspend_data_goldens_decode_and_reencode_byte_identically() {
     plain_tracked.tracking = TrackingSettings {
         slides_viewed: Some(SlidesViewedTracking::All),
         quiz: Some(QuizTracking { slide: None }),
+        ..Default::default()
     };
 
     for c in [&plain_default, &plain_tracked] {
@@ -15184,6 +15216,7 @@ fn tr_04_default_tracking_preserves_triggers_and_example_traces() {
     c.tracking = TrackingSettings {
         slides_viewed: Some(SlidesViewedTracking::All),
         quiz: None,
+        ..Default::default()
     };
     c.scenes[0].slides[0]
         .objects
@@ -15374,6 +15407,7 @@ fn tr_05_slides_viewed_runtime_rules() {
     c_bank.tracking = TrackingSettings {
         slides_viewed: Some(SlidesViewedTracking::All),
         quiz: None,
+        ..Default::default()
     };
     let mut p_bank = Player::new(&c_bank).expect("bank player");
     assert_eq!(p_bank.play_order().len(), 2);
@@ -15549,6 +15583,7 @@ fn tr_06_quiz_result_runtime_rules() {
         quiz: Some(QuizTracking {
             slide: Some("s2".into()),
         }),
+        ..Default::default()
     };
     let mut p_e = Player::new_unvalidated(&c_survey);
     p_e.handle(&Input::Start);
@@ -15723,6 +15758,7 @@ fn tr_07_combined_options_and_resume() {
     c.tracking = TrackingSettings {
         slides_viewed: Some(SlidesViewedTracking::All),
         quiz: Some(QuizTracking { slide: None }),
+        ..Default::default()
     };
     let mut p_a = Player::new(&c).expect("player");
     p_a.handle(&Input::Start);
@@ -15825,6 +15861,7 @@ fn tr_07_combined_options_and_resume() {
         quiz: Some(QuizTracking {
             slide: Some("results".into()),
         }),
+        ..Default::default()
     };
     let mut p_d = Player::new(&c_d).expect("player");
     p_d.handle(&Input::Start);
@@ -16832,6 +16869,7 @@ fn m50_s4_quiz_passing_percent_tracks_course_quiz_setting() {
 
     course.quiz = Some(coursecraft_course::QuizSettings {
         passing_percent: 85,
+        ..coursecraft_course::QuizSettings::default()
     });
     let player_with_quiz = Player::new(&course).expect("player");
     assert_eq!(

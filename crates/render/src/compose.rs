@@ -281,6 +281,9 @@ pub struct ResolvedOutline {
     pub dash_pattern: Option<Vec<f32>>,
     pub join: coursecraft_course::LineJoin,
     pub miter_limit: Option<f32>,
+    pub cap: coursecraft_course::LineCap,
+    /// A linear or radial gradient drawn instead of `color`.
+    pub gradient: Option<ResolvedFill>,
 }
 
 /// Resolved drawn path. Points stay as fractions of the item's frame.
@@ -318,6 +321,18 @@ pub struct ResolvedShapeText {
     pub direction: coursecraft_course::TextDirection,
     pub columns: u8,
     pub column_gap: f32,
+}
+
+/// A chart ready to draw.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ResolvedChart {
+    pub chart: coursecraft_course::Chart,
+    /// One colour per series, or per category of a pie.
+    pub colors: Vec<egui::Color32>,
+    pub text: ResolvedButtonTextStyle,
+    /// The slide's plain background colour, else the theme's, drawn between slices and
+    /// around line points.
+    pub surface: egui::Color32,
 }
 
 /// Resolved whole-label text style carried by a button.
@@ -419,13 +434,24 @@ pub enum ResolvedFill {
     },
 }
 
-/// A resolved drop shadow.
+/// A resolved shadow, with the object's further shadows in `more`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ResolvedShadow {
     pub color: egui::Color32,
     pub offset_x: f32,
     pub offset_y: f32,
     pub blur: f32,
+    /// Fall inside the silhouette instead of behind it.
+    pub inner: bool,
+    /// Further shadows, topmost first. Their own `more` is always empty.
+    pub more: Vec<ResolvedShadow>,
+}
+
+impl ResolvedShadow {
+    /// Every shadow, topmost first.
+    pub fn layers(&self) -> impl DoubleEndedIterator<Item = &Self> {
+        std::iter::once(self).chain(self.more.iter())
+    }
 }
 
 /// A resolved outer glow.
@@ -791,6 +817,8 @@ pub enum Visual {
     Icon(ResolvedIcon),
     /// A grid of rich-text cells with fills and borders.
     Table(ResolvedTable),
+    /// A chart with its colours worked out.
+    Chart(ResolvedChart),
     /// A spotlight's veil over the whole slide (`slide`, in slide coordinates)
     /// with its holes. Never hit: clicks pass through to what is below.
     Spotlight {
@@ -833,6 +861,8 @@ pub struct DrawItem {
     pub shadow: Option<ResolvedShadow>,
     /// Outer glow drawn behind the item, before its own content.
     pub glow: Option<ResolvedGlow>,
+    /// Blend mode and backdrop blur against the items drawn before this one.
+    pub backdrop: Option<coursecraft_course::Backdrop>,
     /// Lottie playback position from the runtime's media clock. `None` keeps
     /// the animation on frame 0 (canvas, thumbnails and static renders).
     pub media_time_ms: Option<u64>,
@@ -1264,6 +1294,15 @@ fn resolve_outline(outline: &coursecraft_course::Outline) -> Option<ResolvedOutl
         dash_pattern: outline.dash_pattern.clone(),
         join: outline.join,
         miter_limit: outline.miter_limit,
+        cap: outline.cap,
+        gradient: outline.gradient.as_ref().and_then(|gradient| {
+            resolve_fill_style(gradient).filter(|fill| {
+                matches!(
+                    fill,
+                    ResolvedFill::Linear { .. } | ResolvedFill::Radial { .. }
+                )
+            })
+        }),
     })
 }
 
@@ -1345,28 +1384,22 @@ fn resolve_fill_style(style: &FillStyle) -> Option<ResolvedFill> {
 }
 
 fn resolve_shadow(shadow: &coursecraft_course::Shadow) -> Option<ResolvedShadow> {
-    let color = parse_color(&shadow.color)?;
-    if color.a() == 0 {
-        return None;
-    }
-    Some(ResolvedShadow {
-        color,
-        offset_x: if shadow.offset_x.is_finite() {
-            shadow.offset_x.clamp(-200.0, 200.0)
-        } else {
-            0.0
-        },
-        offset_y: if shadow.offset_y.is_finite() {
-            shadow.offset_y.clamp(-200.0, 200.0)
-        } else {
-            0.0
-        },
-        blur: if shadow.blur.is_finite() {
-            shadow.blur.clamp(0.0, 100.0)
-        } else {
-            0.0
-        },
-    })
+    let bounded = |v: f32, lo: f32, hi: f32| if v.is_finite() { v.clamp(lo, hi) } else { 0.0 };
+    // A shadow that shows nothing is left out, and the next one takes its place.
+    let mut layers = shadow.layers().into_iter().filter_map(|layer| {
+        let color = parse_color(&layer.color).filter(|c| c.a() > 0)?;
+        Some(ResolvedShadow {
+            color,
+            offset_x: bounded(layer.offset_x, -200.0, 200.0),
+            offset_y: bounded(layer.offset_y, -200.0, 200.0),
+            blur: bounded(layer.blur, 0.0, 100.0),
+            inner: layer.inner,
+            more: Vec::new(),
+        })
+    });
+    let mut first = layers.next()?;
+    first.more = layers.collect();
+    Some(first)
 }
 
 fn resolve_glow(glow: &coursecraft_course::Glow) -> Option<ResolvedGlow> {
@@ -2494,6 +2527,79 @@ fn resolve_button_text_style(
     }
 }
 
+/// The chart's colours and font as the theme gives them.
+fn resolve_chart(
+    chart: &coursecraft_course::Chart,
+    theme: Option<&coursecraft_course::Theme>,
+    default_txt_color: egui::Color32,
+) -> ResolvedChart {
+    let fallback;
+    let palette_theme = match theme {
+        Some(theme) => theme,
+        None => {
+            fallback = coursecraft_course::Theme::default();
+            &fallback
+        }
+    };
+    ResolvedChart {
+        chart: chart.clone(),
+        colors: chart_palette(chart, palette_theme, None),
+        text: resolve_button_text_style(&chart.style, theme, default_txt_color),
+        surface: parse_color(&palette_theme.background).unwrap_or(egui::Color32::WHITE),
+    }
+}
+
+/// One colour per series or slice, on `ground` or on the theme's background.
+fn chart_palette(
+    chart: &coursecraft_course::Chart,
+    theme: &coursecraft_course::Theme,
+    ground: Option<&coursecraft_course::Color>,
+) -> Vec<egui::Color32> {
+    let own: Vec<Option<coursecraft_course::Color>> = (0..chart.color_count())
+        .map(|index| {
+            if chart.chart == coursecraft_course::ChartType::Pie {
+                None
+            } else {
+                chart.series.get(index).and_then(|s| s.color.clone())
+            }
+        })
+        .collect();
+    coursecraft_course::chart_colors_on(theme, &own, ground)
+        .iter()
+        .map(|color| parse_color(color).unwrap_or(FALLBACK_GREY))
+        .collect()
+}
+
+/// Give the charts among `items` colours that stand out from the slide's own plain
+/// background. A gradient, picture or pattern has no one colour to measure against:
+/// there the theme's background stays the measure.
+fn ground_charts(
+    course: &Course,
+    slide: &Slide,
+    ov: &AuthoringPreviewOverride<'_>,
+    items: &mut [DrawItem],
+) {
+    let theme = ov.theme.unwrap_or(&course.theme);
+    let ground = slide_background_with_override(course, slide, ov);
+    let master = ov.master.unwrap_or(slide.master.as_deref());
+    if *ground == theme.background
+        || course
+            .slide_background_fill_with_master(slide, master)
+            .is_some()
+    {
+        return;
+    }
+    let Some(surface) = parse_color(ground) else {
+        return;
+    };
+    for item in items {
+        if let Visual::Chart(resolved) = &mut item.visual {
+            resolved.colors = chart_palette(&resolved.chart, theme, Some(ground));
+            resolved.surface = surface;
+        }
+    }
+}
+
 /// The button label text and the rich runs a state gives it. Runs are empty
 /// unless the state sets non-empty `runs`; then the label is the runs joined.
 fn resolve_button_label_runs(
@@ -2998,6 +3104,19 @@ pub(crate) fn pointer_state_fills(
     (hover, down, down_has_fill_style)
 }
 
+/// The state `object` is drawn in: its own, or disabled for a retry button that would be
+/// refused now.
+fn drawn_state<'a>(player: &'a Player<'_>, object: &'a Object) -> &'a str {
+    let state = player
+        .object_state(&object.id)
+        .unwrap_or(object.start_state());
+    if state != "hidden" && player.retry_unavailable(&object.id) {
+        "disabled"
+    } else {
+        state
+    }
+}
+
 fn compose_object_opts(
     object: &Object,
     current_state: &str,
@@ -3221,6 +3340,9 @@ fn compose_object_opts(
             theme,
             opts.visited_links,
         )),
+        ObjectKind::Chart { chart } => {
+            Visual::Chart(resolve_chart(chart, theme, default_txt_color))
+        }
         ObjectKind::Icon { .. } => resolve_icon(&object.kind, &state_overrides),
         ObjectKind::Image {
             src,
@@ -3512,6 +3634,7 @@ fn compose_object_opts(
         } else {
             None
         },
+        backdrop: object.backdrop.filter(|b| visible && !b.is_none()),
         glow: if visible {
             match state_overrides.glow {
                 NullableOverride::Set(g) => resolve_glow(g),
@@ -3875,6 +3998,7 @@ fn compose_state_extra(
         flip_h,
         flip_v,
         shadow: extra.shadow.as_ref().and_then(resolve_shadow),
+        backdrop: None,
         glow: extra.glow.as_ref().and_then(resolve_glow),
         media_time_ms: None,
         links: Vec::new(),
@@ -3974,6 +4098,7 @@ fn push_item(items: &mut Vec<DrawItem>, hit: Hit, rect: egui::Rect, visual: Visu
         flip_h: false,
         flip_v: false,
         shadow: None,
+        backdrop: None,
         glow: None,
         media_time_ms: None,
         links: Vec::new(),
@@ -5323,7 +5448,7 @@ fn push_base_items(
             items.extend(spotlight_item(player, obj));
             continue;
         }
-        let current_state = player.object_state(&obj.id).unwrap_or(obj.start_state());
+        let current_state = drawn_state(player, obj);
         if current_state == "hidden" {
             continue;
         }
@@ -5468,7 +5593,7 @@ fn push_layer_items(
                 items.extend(spotlight_item(player, obj));
                 continue;
             }
-            let current_state = player.object_state(&obj.id).unwrap_or(obj.start_state());
+            let current_state = drawn_state(player, obj);
             if current_state == "hidden" || !is_visible_at(&obj.timing, layer_clock_ms) {
                 continue;
             }
@@ -5594,6 +5719,32 @@ pub fn apply_sample_to_items(items: &mut [DrawItem], sample: &coursecraft_logic:
     }
 }
 
+/// Take out of a reviewed question what gives the correct answer away: the answer
+/// written under a row, outlined regions and the marks on choices the learner missed.
+fn hide_correct_answers(items: &mut Vec<DrawItem>) {
+    items.retain(|item| {
+        !matches!(
+            item.visual,
+            Visual::CorrectAnswer { .. } | Visual::RegionOutline { .. }
+        )
+    });
+    for item in items {
+        let row = match &mut item.visual {
+            Visual::ChoiceRow { mark, .. }
+            | Visual::FillIn { mark, .. }
+            | Visual::SequenceRow { mark, .. }
+            | Visual::WordBankBlank { mark, .. }
+            | Visual::MatchRow { mark, .. } => Some(mark),
+            _ => None,
+        };
+        for mark in row.into_iter().chain(std::iter::once(&mut item.mark)) {
+            if *mark == Some(ReviewMark::MissedCorrect) {
+                *mark = None;
+            }
+        }
+    }
+}
+
 /// Compose the question prompt and response rows. A question belongs to the
 /// base layer, so a visible `hide_base_objects` layer hides it too.
 fn push_question_items(
@@ -5638,6 +5789,9 @@ fn push_question_items(
         },
         items,
     );
+    if reviewing && !player.review_shows_correct() {
+        hide_correct_answers(items);
+    }
     // The rows appear as one block over the question's frame.
     if sample != coursecraft_logic::ObjectSample::IDENTITY {
         let size = &player.course().slide_size;
@@ -5743,6 +5897,7 @@ fn spotlight_item(player: &Player<'_>, obj: &Object) -> Option<DrawItem> {
         flip_h: false,
         flip_v: false,
         shadow: None,
+        backdrop: None,
         glow: None,
         media_time_ms: None,
         links: Vec::new(),
@@ -5780,6 +5935,7 @@ fn authoring_spotlight_item(course: &Course, slide: &Slide, obj: &Object) -> Opt
         flip_h: false,
         flip_v: false,
         shadow: None,
+        backdrop: None,
         glow: None,
         media_time_ms: None,
         links: Vec::new(),
@@ -5817,8 +5973,13 @@ fn compose_inner(
             .any(|layer| requested.iter().any(|id| id == &layer.id) && layer.hide_base_objects),
     };
 
-    // 0. The slide's gradient or picture background, under everything.
+    // 0. The slide's gradient or picture background, then its layers, under everything.
     items.extend(background_item(player.course(), slide));
+    items.extend(background_layer_items(
+        player.course(),
+        slide,
+        slide.master.as_deref(),
+    ));
 
     // 1. Master objects, under everything. They animate on the slide's base
     // timeline, are hidden when they start hidden (`start_state`) or after exit,
@@ -5945,6 +6106,7 @@ fn compose_inner(
                 flip_h: false,
                 flip_v: false,
                 shadow: None,
+                backdrop: None,
                 glow: None,
                 media_time_ms: None,
                 links: Vec::new(),
@@ -5998,6 +6160,12 @@ fn compose_inner(
     raise_dropped_drag_items(player, slide, base_hidden, layers_start, &mut items);
     apply_panels(player, slide, &mut items, layers_start);
     remap_interactive_group_hits(player, &mut items);
+    ground_charts(
+        player.course(),
+        slide,
+        &AuthoringPreviewOverride::default(),
+        &mut items,
+    );
     items
 }
 
@@ -6332,9 +6500,10 @@ fn moved_label_rect(
 }
 
 fn question_response_locked(player: &Player<'_>, slide: &Slide, question: &Question) -> bool {
-    player.state().answers.get(&slide.id).is_some_and(|answer| {
-        answer.correct || (question.attempts != 0 && answer.attempts >= question.attempts)
-    })
+    player.quiz_time_over()
+        || player.state().answers.get(&slide.id).is_some_and(|answer| {
+            answer.correct || (question.attempts != 0 && answer.attempts >= question.attempts)
+        })
 }
 
 /// While an unlocked hotspot or drag-and-drop question is showing, retarget the
@@ -6531,6 +6700,40 @@ fn background_item_with_master(
 ) -> Option<DrawItem> {
     let fill = course.slide_background_fill_with_master(slide, master)?;
     let fill_style = resolve_fill_style(fill)?;
+    full_slide_item(course, egui::Color32::TRANSPARENT, Some(fill_style))
+}
+
+/// The slide's background layers, bottom to top, drawn right after [`background_item`] and
+/// like it: rectangles over the slide that take no press and have no accessibility node. A
+/// layer that cannot draw is left out.
+#[must_use]
+pub fn background_layer_items(
+    course: &Course,
+    slide: &Slide,
+    master: Option<&str>,
+) -> Vec<DrawItem> {
+    course
+        .slide_background_layers_with_master(slide, master)
+        .iter()
+        .filter(|layer| layer.is_visible())
+        .filter_map(|layer| {
+            let (color, fill_style) = match &layer.fill_style {
+                Some(fill) => (egui::Color32::TRANSPARENT, Some(resolve_fill_style(fill)?)),
+                None => (crate::color::parse_color(&layer.color)?, None),
+            };
+            let mut item = full_slide_item(course, color, fill_style)?;
+            item.opacity = layer.opacity.clamp(0.0, 1.0);
+            Some(item)
+        })
+        .collect()
+}
+
+/// A rectangle over the whole slide that takes no press.
+fn full_slide_item(
+    course: &Course,
+    fill: egui::Color32,
+    fill_style: Option<ResolvedFill>,
+) -> Option<DrawItem> {
     let (slide_w, slide_h) = finite_slide(course.slide_size.w as f32, course.slide_size.h as f32);
     let mut items = Vec::with_capacity(1);
     push_item(
@@ -6541,8 +6744,8 @@ fn background_item_with_master(
             fx: Default::default(),
             shape: coursecraft_course::ShapeKind::Rectangle,
             adjust: Vec::new(),
-            fill: egui::Color32::TRANSPARENT,
-            fill_style: Some(fill_style),
+            fill,
+            fill_style,
             outline: None,
             text: None,
             hover_fill: None,
@@ -6661,8 +6864,10 @@ pub fn compose_authoring_layers_with_override(
     // everything. They dim with the base objects when a layer is focused and never
     // take a press.
     if show_base {
-        if let Some(mut item) =
-            background_item_with_master(course, slide, ov.master.unwrap_or(slide.master.as_deref()))
+        let master = ov.master.unwrap_or(slide.master.as_deref());
+        for mut item in background_item_with_master(course, slide, master)
+            .into_iter()
+            .chain(background_layer_items(course, slide, master))
         {
             item.dimmed = dim_base;
             items.push(item);
@@ -6830,6 +7035,7 @@ pub fn compose_authoring_layers_with_override(
         }
     }
 
+    ground_charts(course, slide, ov, &mut items);
     items
 }
 

@@ -1007,7 +1007,6 @@
 	Conditional	শর্তসাপেক্ষ
 	Configure AI in Settings first	আগে সেটিংসে গিয়ে AI সেট আপ করুন
 	Configure an AI provider or local agent connection.	AI প্রোভাইডার বা লোকাল এজেন্টের কানেকশন সেট আপ করুন।
-	Configure playback and volume settings for the selected audio.	সিলেক্ট করা অডিওর প্লেব্যাক ও ভলিউম সেটিংস ঠিক করুন।
 	Confirm	নিশ্চিত করুন
 	Connect	কানেক্ট করুন
 	Connect an AI Agent…	AI এজেন্ট কানেক্ট করুন…
@@ -1077,6 +1076,7 @@
 	Could not clear captions.	ক্যাপশন সাফ করা যায়নি।
 	Could not create temporary video file: {reason}	অস্থায়ী ভিডিও ফাইল তৈরি করা যায়নি: {reason}
 	Could not decode audio: {reason}	অডিও ডিকোড করা যায়নি: {reason}
+	Could not decode video	ভিডিও ডিকোড করা যায়নি
 	Could not encode the recording.	রেকর্ডিং এনকোড করা যায়নি।
 	Could not export captions: {reason}	ক্যাপশন এক্সপোর্ট করা যায়নি: {reason}
 	Could not insert summary slide.	সারাংশ স্লাইড ঢোকানো যায়নি।
@@ -1084,6 +1084,7 @@
 	Could not insert the question slide.	প্রশ্নের স্লাইড ঢোকানো যায়নি।
 	Could not insert the quiz.	কুইজটি ঢোকানো যায়নি।
 	Could not open video: {reason}	ভিডিও খোলা যায়নি: {reason}
+	Could not play this clip	এই ক্লিপ চালানো যায়নি
 	Could not prepare preview audio.	প্রিভিউ অডিও তৈরি করা যায়নি।
 	Could not prepare video: {reason}	ভিডিও তৈরি করা যায়নি: {reason}
 	Could not read captions: {reason}	ক্যাপশন পড়া যায়নি: {reason}
@@ -1186,6 +1187,7 @@
 	Create new	নতুন তৈরি করুন
 	Create scenes and slides from a structured outline.	সাজানো আউটলাইন থেকে সিন আর স্লাইড তৈরি করুন।
 	Credits	কৃতজ্ঞতা
+	Credits and source code	অবদানকারী ও সোর্স কোড
 	Credits, one on each line	কৃতজ্ঞতা, প্রতি লাইনে একটি
 	Crop	ক্রপ
 	Crop area preview	ক্রপ অংশের প্রিভিউ
@@ -2682,6 +2684,7 @@
 	No answers reported yet.	এখনও কোনো উত্তর পাঠানো হয়নি।
 	No audio loaded	কোনো অডিও লোড হয়নি
 	No audio loaded.	কোনো অডিও লোড হয়নি।
+	No audio output device	কোনো অডিও আউটপুট ডিভাইস নেই
 	No automated accessibility findings.	অটোমেটিক চেকে কোনো অ্যাক্সেসিবিলিটি সমস্যা পাওয়া যায়নি।
 	No built-in variable matches the search.	খোঁজার সাথে কোনো আগে থেকে থাকা ভেরিয়েবল মেলেনি।
 	No bullets to align	অ্যালাইন করার মতো কোনো বুলেট নেই
@@ -3180,6 +3183,7 @@
 	Player settings	প্লেয়ার সেটিংস
 	Player settings…	প্লেয়ার সেটিংস…
 	Player text labels	প্লেয়ারের টেক্সট লেবেল
+	Playing in the editor is desktop-only	সম্পাদকে চালানো শুধু ডেস্কটপে সম্ভব
 	Plays under every slide.	প্রতিটি স্লাইডের ব্যাকগ্রাউন্ডে বাজে।
 	Plum	প্লাম
 	Plus	প্লাস
@@ -3927,6 +3931,7 @@
 	Set table style options	টেবিল স্টাইল অপশন সেট করুন
 	Set text	টেক্সট সেট করুন
 	Set text box fill	টেক্সট বক্সের ফিল সেট করুন
+	Set the background audio that plays across the course.	পুরো কোর্সে বাজে এমন ব্যাকগ্রাউন্ড অডিও সেট করুন।
 	Set the background fill colour of the selected button.	সিলেক্ট করা বাটনের ব্যাকগ্রাউন্ডের ফিল রং ঠিক করুন।
 	Set the background highlight colour behind the selected text.	সিলেক্ট করা টেক্সটের পিছনের হাইলাইট রং ঠিক করুন।
 	Set the border colour and style of the selected shape.	সিলেক্ট করা শেপের বর্ডারের রং আর স্টাইল ঠিক করুন।
@@ -4971,6 +4976,7 @@
 	Version History…	ভার্সন হিস্ট্রি…
 	Version history	ভার্সন হিস্ট্রি
 	Version history…	ভার্সন হিস্ট্রি…
+	Version {version}	সংস্করণ {version}
 	Versions to keep	কতগুলো ভার্সন রাখা হবে
 	Vert 270	খাড়া 270
 	Vert 90	খাড়া 90
@@ -5191,7 +5197,6 @@
 	a. b. c.	a. b. c.
 	accepted_{idx}	accepted_{idx}
 	all()	সবগুলো()
-	an About window	পরিচিতি উইন্ডো
 	and	এবং
 	and {n} more	এবং আরও {n}টি
 	anim_sequence_{which}	anim_sequence_{which}
@@ -5269,7 +5274,6 @@
 	option{n}	option{n}
 	pair_left_{pair_id}	pair_left_{pair_id}
 	pair_right_{pair_id}	pair_right_{pair_id}
-	playing one media object in the editor	এডিটরে একটি মিডিয়া অবজেক্ট চালানো
 	previous slide	আগের স্লাইডে
 	progress body	প্রোগ্রেস বডি
 	question bank	প্রশ্ন ব্যাঙ্ক
@@ -5297,7 +5301,6 @@
 	text box	টেক্সট বক্স
 	text boxes	টেক্সট বক্স
 	text is hard to read on the background	ব্যাকগ্রাউন্ডের উপর টেক্সট পড়া কঠিন
-	the course audio options	কোর্সের অডিও অপশন
 	the following	নিচেরগুলো
 	the pack has no design with the same name or places	প্যাকে একই নাম বা জায়গার কোনো ডিজাইন নেই
 	the user clicks outside of {object}	ব্যবহারকারী {object}-এর বাইরে ক্লিক করলে

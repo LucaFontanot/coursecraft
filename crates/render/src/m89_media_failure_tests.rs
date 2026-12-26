@@ -62,6 +62,16 @@ fn ended(inputs: &[Input]) -> usize {
         .count()
 }
 
+/// Whether the next poll reports one failed load and no end.
+fn only_a_failed_load(driver: &mut MediaDriver, source: &dyn MediaSource) -> bool {
+    let signals = driver.poll(Some(source));
+    let inputs: Vec<Input> = signals
+        .into_iter()
+        .filter_map(|signal| driver.current_input(signal))
+        .collect();
+    matches!(inputs.as_slice(), [Input::MediaFailed { .. }])
+}
+
 fn plays(backend: &NullBackend) -> usize {
     backend
         .recorded_calls()
@@ -170,7 +180,7 @@ fn m89_load_failure_from_the_backend_is_kept_apart_and_stop_clears_it() {
     let _ = driver.apply(&player, &effects, Some(&source));
 
     backend.mark_failed("aud1", MediaFailure::LoadFailed);
-    assert!(driver.poll(Some(&source)).is_empty());
+    assert!(only_a_failed_load(&mut driver, &source));
     assert_eq!(driver.issue(), Some(("aud1", MediaFailure::LoadFailed)));
 
     // Retry drops the broken track and plays again.
@@ -488,7 +498,7 @@ fn m90_t2_media_driver_streams_via_play_url_and_keeps_m89_states() {
         .borrow_mut()
         .failures
         .push(("aud1".to_owned(), MediaFailure::LoadFailed));
-    assert!(driver.poll(Some(&source)).is_empty());
+    assert!(only_a_failed_load(&mut driver, &source));
     assert_eq!(driver.issue(), Some(("aud1", MediaFailure::LoadFailed)));
     assert_eq!(ended(&driver.retry(&player, "aud1", Some(&source))), 0);
     assert!(driver.issue().is_none());
@@ -549,7 +559,7 @@ fn m90_t2_fresh_play_after_load_failed_stops_errored_track_but_not_autoplay_bloc
         .borrow_mut()
         .failures
         .push(("aud1".to_owned(), MediaFailure::LoadFailed));
-    assert!(driver.poll(Some(&source)).is_empty());
+    assert!(only_a_failed_load(&mut driver, &source));
     assert_eq!(driver.issue(), Some(("aud1", MediaFailure::LoadFailed)));
     let replayed = driver.apply(&player, std::slice::from_ref(&fresh_play), Some(&source));
     assert_eq!(ended(&replayed), 0);
@@ -614,4 +624,62 @@ fn picked_video_restarts_failed_stream_only_when_available() {
     driver.retry_sources(&player, &["media/clip.mp4".into()], &source);
     assert!(driver.issue().is_none());
     assert_eq!(backend.inner.borrow().stopped, ["vid1"]);
+}
+
+/// Two required videos: one the host cannot load, one the browser blocks.
+#[test]
+fn a_held_failed_load_stops_holding_next_and_a_blocked_play_does_not() {
+    let course = |src: &str| {
+        Course::from_json(&format!(
+            r#"{{
+  "schema_version": 1, "id": "held", "title": "Held",
+  "player": {{ "next_requires": {{ "kind": "media_ends" }} }},
+  "variables": [{{ "name": "ended", "value": false }}],
+  "scenes": [{{ "id": "sc", "title": "Scene", "slides": [
+    {{ "id": "s1", "title": "One", "duration_ms": 5000,
+      "objects": [{{ "id": "vid1",
+        "kind": {{ "type": "video", "src": "{src}", "autoplay": true, "controls": "always" }},
+        "frame": {{ "x": 0, "y": 0, "w": 320, "h": 180 }} }}],
+      "triggers": [{{ "when": {{ "event": "media_ends", "object": "vid1" }},
+        "action": {{ "action": "set_variable", "variable": "ended", "op": "assign", "value": true }} }}] }},
+    {{ "id": "s2", "title": "Two", "duration_ms": 5000 }}
+  ] }}]
+}}"#
+        ))
+        .expect("course")
+    };
+    let ended_value = |player: &Player<'_>| player.state().variables.get("ended").cloned();
+
+    // Missing at once, and an error the backend reports later.
+    let missing = course("media/none.mp4");
+    let present = course("media/clip.mp4");
+    for (course, failure) in [
+        (&missing, None),
+        (&present, Some(MediaFailure::LoadFailed)),
+        (&present, Some(MediaFailure::AutoplayBlocked)),
+    ] {
+        let source = LateSource::new(HashMap::from([("media/clip.mp4".to_owned(), vec![1])]));
+        let backend = NullBackend::new();
+        let mut driver = MediaDriver::new().with_backend(Box::new(backend.clone()));
+        driver.set_hold_failures(true);
+        let mut player = Player::new(course).expect("player");
+        let effects = player.handle(&Input::Start);
+        let before = ended_value(&player);
+        for input in driver.apply(&player, &effects, Some(&source)) {
+            player.handle(&input);
+        }
+        if let Some(failure) = failure {
+            assert!(!player.can_next());
+            backend.mark_failed("vid1", failure);
+            for signal in driver.poll(Some(&source)) {
+                if let Some(input) = driver.current_input(signal) {
+                    player.handle(&input);
+                }
+            }
+        }
+        let blocked = failure == Some(MediaFailure::AutoplayBlocked);
+        assert_eq!(player.can_next(), !blocked, "{failure:?}");
+        assert_eq!(ended_value(&player), before, "media_ends did not fire");
+        assert!(driver.issue().is_some(), "the learner can still retry");
+    }
 }

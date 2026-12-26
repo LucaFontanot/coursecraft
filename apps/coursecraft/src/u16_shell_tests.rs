@@ -364,3 +364,70 @@ fn m31_03_desktop_file_shortcuts_route_dirty_prompts_and_block_during_modals() {
         false, false, false, "s"
     ));
 }
+
+fn wait_for_screenshot(app: &mut crate::EditorApp) {
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(20);
+    while app.screenshot_rx.is_some() && std::time::Instant::now() < deadline {
+        app.poll_screenshot();
+        std::thread::sleep(std::time::Duration::from_millis(2));
+    }
+    assert!(app.screenshot_rx.is_none(), "the picker answered");
+}
+
+#[test]
+fn a_screenshot_is_inserted_a_cancel_changes_nothing_and_a_failure_is_told() {
+    let mut app = crate::EditorApp::new_desktop(crate::initial_course(false), None);
+    app.editor.ui.has_loaded_course = true;
+    let revision = app.editor.session.revision;
+
+    app.take_screenshot(|| Ok(None));
+    wait_for_screenshot(&mut app);
+    assert_eq!(app.editor.session.revision, revision);
+    assert!(app.editor.ui.last_error.is_none());
+
+    app.take_screenshot(|| Err("no answer".to_owned()));
+    wait_for_screenshot(&mut app);
+    assert_eq!(app.editor.session.revision, revision);
+    let (message, _) = app.editor.ui.last_error.clone().expect("an error");
+    assert!(message.contains("no answer"), "{message}");
+
+    let png = coursecraft_ui_egui::coursecraft_media::encode_png_rgba(1, 1, &[9, 9, 9, 255])
+        .expect("png");
+    app.take_screenshot(move || Ok(Some(png)));
+    wait_for_screenshot(&mut app);
+    assert!(app.editor.session.revision > revision);
+    assert!(
+        app.editor
+            .media()
+            .iter()
+            .any(|(name, _)| name == "screenshot.png")
+    );
+}
+
+#[test]
+fn a_screenshot_never_lands_in_another_course() {
+    let mut app = crate::EditorApp::new_desktop(crate::initial_course(false), None);
+    app.editor.ui.has_loaded_course = true;
+    let png = coursecraft_ui_egui::coursecraft_media::encode_png_rgba(1, 1, &[9, 9, 9, 255])
+        .expect("png");
+    app.take_screenshot(move || Ok(Some(png)));
+    app.editor.replace_course(crate::initial_course(false));
+    let revision = app.editor.session.revision;
+    wait_for_screenshot(&mut app);
+    assert_eq!(app.editor.session.revision, revision);
+    assert!(app.editor.media().is_empty());
+}
+
+#[test]
+fn the_probe_decides_whether_the_screenshot_control_works() {
+    use coursecraft_ui_egui::ScreenshotSupport;
+    let mut app = crate::EditorApp::new_desktop(crate::initial_course(false), None);
+    app.editor.set_screenshot_support(ScreenshotSupport::Ready);
+    app.probe_screenshots(|| ScreenshotSupport::NoPicker);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(20);
+    while app.screenshot_probe_rx.is_some() && std::time::Instant::now() < deadline {
+        app.poll_screenshot();
+        std::thread::sleep(std::time::Duration::from_millis(2));
+    }
+    assert_eq!(app.editor.screenshot_support(), ScreenshotSupport::NoPicker);
+}

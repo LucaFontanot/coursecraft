@@ -1,0 +1,175 @@
+# Vietnamese (vi) player labels. Columns, separated by a TAB: key, text.
+# Keys and {name} placeholders are those of CHROME_STRINGS. The translations are AI-made:
+# to correct one, edit its text here (docs/ui/localization.md, Player labels).
+play	Phát
+pause	Tạm dừng
+replaySlide	Phát lại slide
+mute	Tắt tiếng
+unmute	Bật tiếng
+slidePosition	Vị trí trong slide
+volume	Âm lượng
+playTooltip	Phát (Phím cách)
+pauseTooltip	Tạm dừng (Phím cách)
+captionsTooltip	Bật/tắt phụ đề (C)
+outlineTooltip	Dàn bài (M)
+previousTooltip	Trước (←)
+nextTooltip	Tiếp theo (→)
+nextLockedTooltip	Hãy hoàn thành slide này để tiếp tục
+submit	Gửi
+submitTooltip	Gửi câu trả lời của bạn
+locked	đã khóa
+playbackSpeed	Tốc độ phát
+speedValue	{n} lần
+fullScreen	Toàn màn hình
+exitFullScreen	Thoát toàn màn hình
+tabMenu	Menu
+tabResources	Tài nguyên
+tabGlossary	Bảng thuật ngữ
+tabTranscript	Bản ghi lời thoại
+glossarySearch	Tìm trong bảng thuật ngữ
+transcriptEmpty	Slide này không có bản ghi lời thoại.
+closeOutlineTooltip	Đóng dàn bài (Esc)
+courseComplete	Đã hoàn thành khóa học
+closeWindow	Bạn có thể đóng cửa sổ này.
+loading	Đang tải
+startCourse	Bắt đầu
+fillInPlaceholder	Nhập câu trả lời của bạn
+choosePlaceholder	Chọn…
+captions	Bật/tắt phụ đề
+captionStyle	Cỡ chữ phụ đề
+captionSize	Kích thước phụ đề
+captionSizeSmall	Nhỏ
+captionSizeMedium	Vừa
+captionSizeLarge	Lớn
+captionSizeExtraLarge	Rất lớn
+captionBackground	Nền phụ đề
+captionBackgroundAuthor	Mặc định của khóa học
+captionBackgroundSolid	Đặc
+captionBackgroundNone	Không có
+courseOutline	Dàn bài khóa học
+previousSlide	Slide trước
+nextSlide	Slide tiếp theo
+closeOutline	Đóng dàn bài
+closeLightbox	Đóng hộp xem nổi
+lightbox	Hộp xem nổi
+closeZoom	Đóng hình
+zoomedPicture	Hình phóng to
+closeVideoWindow	Đóng video
+videoWindow	Cửa sổ video
+videoControls	Điều khiển video
+videoPlay	Phát video
+videoPause	Tạm dừng video
+videoPosition	Vị trí trong video
+videoMute	Tắt tiếng video
+videoUnmute	Bật tiếng video
+placeMarker	Đặt một điểm đánh dấu lên hình
+placeMarkerHint	Dùng các phím mũi tên, rồi nhấn Enter.
+markersPlaced	Đã đặt {n}
+markerLimit	Bạn có thể đánh dấu {n} vùng. Hãy bỏ chọn một vùng trước.
+dragHint	Nhấn phím cách để nhấc lên, phím mũi tên để chọn đích, phím cách để thả.
+sequenceMove	Di chuyển "{text}" {direction}, vị trí {n}/{m}
+directionUp	lên
+directionDown	xuống
+dragOnTarget	{label}, trên {target}
+pickedUp	Đã nhấc {item}
+wordBankBlankEmpty	Chỗ trống {n}, chưa điền
+wordBankBlankContains	Chỗ trống {n}, có từ {word}
+itemOver	{item} ở trên {target}
+itemDropped	Đã thả {item} vào {target}
+itemReturned	{item} đã về chỗ cũ
+slideAnnouncement	Slide {n}/{m}: {title}
+answerRequired	Vui lòng trả lời câu hỏi
+answerCorrect	Chính xác
+answerIncorrect	Không chính xác
+answerTryAgain	Không chính xác. Hãy thử lại.
+reportingLost	Tiến độ của bạn không được lưu. Để giữ kết quả, hãy đóng cửa sổ này và mở lại khóa học từ LMS của bạn.
+trackingOff	Tiến độ không được ghi lại. Bạn có thể tiếp tục, nhưng kết quả sẽ không được lưu.
+reloadToRecord	Trang này được khôi phục sau khi phiên đã kết thúc, nên tiến độ không được ghi lại. Hãy tải lại trang để tiếp tục.
+progressNotSaved	Tiến độ của bạn chưa được lưu. Hãy giữ trang này mở: tiến độ sẽ được gửi lại.
+progressOffline	Mất kết nối nên tiến độ của bạn chưa được lưu. Hãy giữ trang này mở: tiến độ sẽ được gửi lại khi có kết nối.
+progressSaved	Tiến độ của bạn đã được lưu.
+playerError	Đã xảy ra lỗi với khóa học này. Hãy tải lại trang để thử lại.
+reloadPage	Tải lại
+mediaBlocked	Trình duyệt của bạn đã chặn tự động phát.
+mediaTapToPlay	Chạm để phát
+mediaLoadFailed	Không thể tải âm thanh hoặc video này.
+mediaRetry	Thử lại
+dismissNotice	Đóng
+reviewing	Đang xem lại câu trả lời
+reviewQuestion	Câu hỏi {n}/{total}
+reviewCorrect	Chính xác
+reviewIncorrect	Không chính xác
+reviewPoints	{points}/{max} điểm
+correctAnswer	Đáp án đúng: {answer}
+exitReview	Thoát xem lại
+markCorrect	Chính xác
+markIncorrect	Không chính xác
+markMissed	Đáp án đúng
+printBlocked	Hãy cho phép cửa sổ bật lên để in trang này.
+printTitle	Chứng chỉ
+startOver	Bắt đầu lại
+resumePrompt	Bạn có muốn tiếp tục từ chỗ đã dừng không?
+resumeCourse	Tiếp tục
+video	Video
+audio	Âm thanh
+image	Hình ảnh
+shape	Hình khối
+button	Nút
+table	Bảng
+textField	Ô văn bản
+slider	Thanh trượt
+checkbox	Hộp kiểm
+radioGroup	Nhóm lựa chọn
+timer	Đồng hồ đếm giờ
+quizTime	Thời gian còn lại
+quizTimeUp	Đã hết giờ. Câu trả lời của bạn đã được nộp.
+quizPaused	Bài kiểm tra đang tạm dừng. Nhấn Phát để tiếp tục.
+retryRefused	Bạn không thể làm lại bài kiểm tra này: đã hết thời gian cho các câu hỏi. Câu trả lời của bạn được giữ lại.
+progressMeter	Thước đo tiến độ
+input	Ô nhập
+marker	Điểm đánh dấu
+link	Liên kết
+slide	Slide
+commentSaveFailed	Không thể lưu nhận xét này. Bản nháp của bạn vẫn còn ở đây.
+commentTooLong	Hãy rút ngắn nhận xét xuống còn tối đa 32 KiB.
+reviewOffline	Nội dung này không khả dụng khi ngoại tuyến.
+item	Mục
+webObject	Đối tượng web
+animation	Hoạt ảnh
+scrollPanel	Khung cuộn
+videoFileNotice	Video này phát khi khóa học chạy từ LMS, máy chủ web hoặc bản xem trước trong trình duyệt.
+watchOnYouTube	Xem trên YouTube
+watchOnVimeo	Xem trên Vimeo
+dialogUnnamed	Hộp thoại
+reviewNameLabel	Tên của bạn
+reviewNamePrompt	Hãy thêm tên của bạn để tác giả biết ai đã viết từng nhận xét.
+commentsTitle	Nhận xét
+addComment	Thêm nhận xét
+addCommentOnSlide	Thêm nhận xét cho toàn bộ slide
+exportComments	Xuất nhận xét (CSV)
+chooseCourseFolder	Chọn thư mục khóa học
+commentTextLabel	Nhận xét
+wholeSlide	Toàn bộ slide
+thisSlide	Slide này
+allSlides	Tất cả slide
+replyComment	Trả lời
+editComment	Chỉnh sửa
+deleteComment	Xóa
+saveComment	Lưu
+cancelText	Hủy
+commentStatusOpen	Đang mở
+commentStatusFixed	Đã sửa
+commentStatusWontFix	Sẽ không sửa
+slideDeleted	Slide đã xóa
+reviewStorageUnavailable	Bộ nhớ của trình duyệt không khả dụng. Nhận xét chỉ được giữ đến khi đóng trang này. Hãy xuất nhận xét trước khi đóng trang.
+reviewPickHint	Nhấp vào một điểm trên slide để ghim nhận xét của bạn tại đó.
+commentExportFailed	Không thể lưu nhận xét thành tệp CSV.
+commentPinLabel	Nhận xét {n} của {reviewer}: {text}
+commentGroupLabel	{n} nhận xét
+commentSaved	Đã lưu nhận xét
+commentDeleted	Đã xóa nhận xét
+commentExported	Đã xuất nhận xét
+reviewPinKeysHint	Dùng các phím mũi tên để di chuyển ghim. Nhấn Enter để đặt, Escape để hủy.
+reviewDraftPrompt	Bạn có một nhận xét chưa lưu. Bỏ nhận xét đó và bắt đầu lại?
+keepDraft	Tiếp tục chỉnh sửa
+discardDraft	Bỏ

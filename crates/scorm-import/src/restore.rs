@@ -32,7 +32,7 @@ pub(crate) fn restore(pkg: &mut Package, limits: &Limits) -> Restore {
             "course.json is not valid text, so the package was converted.".into(),
         );
     };
-    let course = match Course::from_json(text) {
+    let mut course = match Course::from_json(text) {
         Ok(c) => c,
         Err(e) => {
             return Restore::Unusable(format!(
@@ -49,6 +49,10 @@ pub(crate) fn restore(pkg: &mut Package, limits: &Limits) -> Restore {
             "course.json is not a valid course, so the package was converted.".into(),
         );
     }
+
+    // Written by publish for that package's fonts only: the author's labels
+    // are the ones in `strings`.
+    course.player.english_labels = false;
 
     let mut media: Vec<(String, Vec<u8>)> = Vec::new();
     let mut notes = Vec::new();

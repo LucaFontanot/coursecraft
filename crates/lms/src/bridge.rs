@@ -25,6 +25,11 @@ pub const LOCATION_LIMIT_12: usize = 255;
 /// Maximum number of characters allowed for SCORM 2004 `cmi.location`.
 pub const LOCATION_LIMIT_2004: usize = 1000;
 
+/// The exit value of every session, finished or not. Any other value ends the
+/// attempt: the LMS may clear it, and the next launch starts a new one whose
+/// `incomplete` replaces the result.
+const EXIT_SUSPEND: &str = "suspend";
+
 #[derive(Debug, Clone, Copy)]
 struct ScoreKeys {
     min: &'static str,
@@ -71,8 +76,6 @@ struct CmiMapping {
     suspend_limit: usize,
     learner_name_key: &'static str,
     exit_key: &'static str,
-    exit_suspend: &'static str,
-    exit_finished: &'static str,
     session_time_key: &'static str,
     score: ScoreKeys,
     interaction: InteractionMapping,
@@ -90,8 +93,6 @@ impl CmiMapping {
                 suspend_limit: SUSPEND_LIMIT,
                 learner_name_key: "cmi.core.student_name",
                 exit_key: "cmi.core.exit",
-                exit_suspend: "suspend",
-                exit_finished: "",
                 session_time_key: "cmi.core.session_time",
                 score: ScoreKeys {
                     min: "cmi.core.score.min",
@@ -129,8 +130,6 @@ impl CmiMapping {
                 suspend_limit: SUSPEND_LIMIT_2004,
                 learner_name_key: "cmi.learner_name",
                 exit_key: "cmi.exit",
-                exit_suspend: "suspend",
-                exit_finished: "normal",
                 session_time_key: "cmi.session_time",
                 score: ScoreKeys {
                     min: "cmi.score.min",
@@ -522,6 +521,12 @@ pub struct LmsBridge {
     scorm12_rank: u8,
     passed: bool,
     best_passed_score: Option<f64>,
+    /// The score the LMS held when the course was started from the beginning
+    /// although there was saved progress. A lower one is not written over it.
+    held_score: Option<f64>,
+    /// The LMS held a completion when the course was started from the beginning.
+    /// A failed or incomplete result of the new run is not written over it.
+    held_completion: bool,
     /// Next `cmi.interactions.n` index, or `None` when reporting is unavailable.
     interaction_index: Option<u64>,
     /// Interaction IDs already emitted in this session, to prevent collisions.
@@ -681,7 +686,12 @@ impl LmsBridge {
         }
 
         let suspend_data = api.get_value(self.mapping.suspend_key);
-        if suspend_data.is_empty() {
+        let never = course.player.resume == coursecraft_course::ResumeMode::Never;
+        if never {
+            // Also without saved progress: a result can outlive it.
+            self.start_over(api);
+        }
+        if never || suspend_data.is_empty() {
             self.last_suspend = None;
             (
                 StartPlan {
@@ -720,6 +730,25 @@ impl LmsBridge {
         }
     }
 
+    /// The course starts from the beginning although the LMS has saved progress:
+    /// the course never resumes, or the learner turned it down (call this before
+    /// the fresh player's first input). The new attempt replaces the progress,
+    /// but the result the LMS holds is not lowered: `start` has read the status,
+    /// and this reads the score. A failed quiz then does not replace a completion,
+    /// which it may do on a launch that resumes.
+    pub fn start_over(&mut self, api: &mut impl CmiApi) {
+        if !self.active || self.finished {
+            return;
+        }
+        self.held_completion = self.ever_completed;
+        self.held_score = api
+            .get_value(self.mapping.score.raw)
+            .trim()
+            .parse::<f64>()
+            .ok()
+            .filter(|percent| percent.is_finite() && (0.0..=100.0).contains(percent));
+    }
+
     /// Update LMS state after an input is handled by the player.
     ///
     /// Effects are handled in order. Suspend data is written once at the end if
@@ -749,10 +778,12 @@ impl LmsBridge {
                     percent, status, ..
                 } => {
                     self.handle_score(api, *percent, *status, &mut last_status, &mut warnings);
+                    durable_changed |= course.tracking.reports_are_progress();
                     needs_commit = true;
                 }
                 Effect::Completion { status } => {
                     self.handle_completion(api, *status, &mut last_status, &mut warnings);
+                    durable_changed |= course.tracking.reports_are_progress();
                     needs_commit = true;
                 }
                 Effect::SlideEntered { slide } => {
@@ -765,6 +796,12 @@ impl LmsBridge {
                 | Effect::ObjectVisited { .. }
                 | Effect::VariableChanged { .. } => {
                     durable_changed = true;
+                }
+                // The time left is saved each minute, so a page that closes without
+                // notice gives back a minute at most.
+                Effect::QuizTime { .. } | Effect::QuizResult { .. } => {
+                    durable_changed = true;
+                    needs_commit = true;
                 }
                 // The lightboxed slide becomes visited, so progress is durable,
                 // but `cmi.location` stays on the base slide.
@@ -788,6 +825,11 @@ impl LmsBridge {
                 // The fresh progress replaces the saved one at once. A status or score
                 // already reported stays: SCORM cannot take a completion back.
                 Effect::Restarted => {
+                    durable_changed = true;
+                    needs_commit = true;
+                }
+                // Next opens for good on this slide.
+                Effect::VideoWatched { .. } => {
                     durable_changed = true;
                     needs_commit = true;
                 }
@@ -850,12 +892,7 @@ impl LmsBridge {
             return Vec::new();
         }
         let mut warnings = Vec::new();
-        let exit_value = if self.completed {
-            self.mapping.exit_finished
-        } else {
-            self.mapping.exit_suspend
-        };
-        set_cmi(api, self.mapping.exit_key, exit_value, &mut warnings);
+        set_cmi(api, self.mapping.exit_key, EXIT_SUSPEND, &mut warnings);
         self.mapping
             .write_session_time(api, session_ms, &mut warnings);
         if !api.commit() {
@@ -866,9 +903,9 @@ impl LmsBridge {
 
     /// Finish the LMS session.
     ///
-    /// Sets the standard's exit value to `"suspend"` while not completed, or
-    /// `""` (1.2) / `"normal"` (2004) once passed, failed, or completed. Sets
-    /// the session time, commits, and finishes. Subsequent calls do nothing.
+    /// Sets the exit value to `"suspend"`, also once passed, failed, or
+    /// completed, so a reopened course keeps its result. Sets the session time,
+    /// commits, and finishes. Subsequent calls do nothing.
     pub fn finish_session(&mut self, api: &mut impl CmiApi, session_ms: u64) -> Vec<String> {
         if !self.active || self.finished {
             return Vec::new();
@@ -877,12 +914,7 @@ impl LmsBridge {
 
         let mut warnings = Vec::new();
 
-        let exit_value = if self.completed {
-            self.mapping.exit_finished
-        } else {
-            self.mapping.exit_suspend
-        };
-        set_cmi(api, self.mapping.exit_key, exit_value, &mut warnings);
+        set_cmi(api, self.mapping.exit_key, EXIT_SUSPEND, &mut warnings);
 
         self.mapping
             .write_session_time(api, session_ms, &mut warnings);
@@ -918,7 +950,9 @@ impl LmsBridge {
         {
             return;
         }
-        self.mapping.write_score(api, percent, warnings);
+        if self.held_score.is_none_or(|held| percent_f >= held) {
+            self.mapping.write_score(api, percent, warnings);
+        }
         let allow_status_write = match self.mapping.standard {
             Standard::Scorm12 => {
                 scorm12_rank(map_status(status, self.lms_status), self.lms_status)
@@ -926,7 +960,7 @@ impl LmsBridge {
             }
             Standard::Scorm2004 => !(self.ever_completed && status == CompletionStatus::Incomplete),
         };
-        if allow_status_write {
+        if allow_status_write && !self.lowers_held_completion(status) {
             self.mapping
                 .write_status(api, status, last_status, warnings, self.lms_status);
             self.raise_scorm12_rank(status);
@@ -968,6 +1002,22 @@ impl LmsBridge {
         }
     }
 
+    /// Whether `status` would take back the completion held when the course was
+    /// started from the beginning.
+    fn lowers_held_completion(&self, status: CompletionStatus) -> bool {
+        self.held_completion
+            && match self.mapping.standard {
+                Standard::Scorm12 => matches!(
+                    map_status(status, self.lms_status),
+                    LessonStatus::Failed | LessonStatus::Incomplete
+                ),
+                Standard::Scorm2004 => matches!(
+                    status,
+                    CompletionStatus::Failed | CompletionStatus::Incomplete
+                ),
+            }
+    }
+
     fn raise_scorm12_rank(&mut self, status: CompletionStatus) {
         if self.mapping.standard == Standard::Scorm12 {
             let rank = scorm12_rank(map_status(status, self.lms_status), self.lms_status);
@@ -1003,7 +1053,7 @@ impl LmsBridge {
             }
             Standard::Scorm2004 => self.ever_completed && status == CompletionStatus::Incomplete,
         };
-        if downgrade {
+        if downgrade || self.lowers_held_completion(status) {
             return;
         }
         self.mapping

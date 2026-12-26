@@ -1007,7 +1007,6 @@
 	Conditional	條件式
 	Configure AI in Settings first	請先在「設定」中設定 AI
 	Configure an AI provider or local agent connection.	設定 AI 提供者或本機代理程式連線。
-	Configure playback and volume settings for the selected audio.	設定選取音訊的播放與音量選項。
 	Confirm	確認
 	Connect	連接
 	Connect an AI Agent…	連接 AI 代理程式…
@@ -1077,6 +1076,7 @@
 	Could not clear captions.	無法清除字幕。
 	Could not create temporary video file: {reason}	無法建立暫存影片檔案：{reason}
 	Could not decode audio: {reason}	無法解碼音訊：{reason}
+	Could not decode video	無法解碼影片
 	Could not encode the recording.	無法編碼錄音檔案。
 	Could not export captions: {reason}	無法匯出字幕：{reason}
 	Could not insert summary slide.	無法插入摘要投影片。
@@ -1084,6 +1084,7 @@
 	Could not insert the question slide.	無法插入題目投影片。
 	Could not insert the quiz.	無法插入測驗。
 	Could not open video: {reason}	無法開啟影片：{reason}
+	Could not play this clip	無法播放此片段
 	Could not prepare preview audio.	無法準備預覽音訊。
 	Could not prepare video: {reason}	無法準備影片：{reason}
 	Could not read captions: {reason}	無法讀取字幕：{reason}
@@ -1186,6 +1187,7 @@
 	Create new	建立新群組
 	Create scenes and slides from a structured outline.	從結構化大綱建立場景與投影片。
 	Credits	致謝名單
+	Credits and source code	致謝與原始碼
 	Credits, one on each line	致謝名單（每行一項）
 	Crop	裁切
 	Crop area preview	裁切區域預覽
@@ -2682,6 +2684,7 @@
 	No answers reported yet.	尚未回報任何作答。
 	No audio loaded	尚未載入音訊
 	No audio loaded.	尚未載入音訊。
+	No audio output device	沒有音訊輸出裝置
 	No automated accessibility findings.	未發現自動無障礙檢查問題。
 	No built-in variable matches the search.	沒有符合搜尋條件的內建變數。
 	No bullets to align	沒有可對齊的項目符號
@@ -3180,6 +3183,7 @@
 	Player settings	播放器設定
 	Player settings…	播放器設定…
 	Player text labels	播放器介面文字標籤
+	Playing in the editor is desktop-only	僅桌面版支援在編輯器中播放
 	Plays under every slide.	在每張投影片播放時於背景持續播放。
 	Plum	李紫
 	Plus	加號
@@ -3927,6 +3931,7 @@
 	Set table style options	設定表格樣式選項
 	Set text	設定文字
 	Set text box fill	設定文字方塊填滿
+	Set the background audio that plays across the course.	設定貫穿整個課程播放的背景音訊。
 	Set the background fill colour of the selected button.	設定選取按鈕的背景填滿色彩。
 	Set the background highlight colour behind the selected text.	設定選取文字背後的醒目提示色彩。
 	Set the border colour and style of the selected shape.	設定選取圖案的框線色彩與樣式。
@@ -4971,6 +4976,7 @@
 	Version History…	版本歷史記錄…
 	Version history	版本歷史記錄
 	Version history…	版本歷史記錄…
+	Version {version}	版本 {version}
 	Versions to keep	保留版本數
 	Vert 270	垂直 270°
 	Vert 90	垂直 90°
@@ -5191,7 +5197,6 @@
 	a. b. c.	a. b. c.
 	accepted_{idx}	accepted_{idx}
 	all()	全部符合()
-	an About window	「關於」視窗
 	and	與
 	and {n} more	以及另外 {n} 項
 	anim_sequence_{which}	anim_sequence_{which}
@@ -5269,7 +5274,6 @@
 	option{n}	option{n}
 	pair_left_{pair_id}	pair_left_{pair_id}
 	pair_right_{pair_id}	pair_right_{pair_id}
-	playing one media object in the editor	在編輯器中播放單一媒體物件
 	previous slide	上一張投影片
 	progress body	progress body
 	question bank	題庫
@@ -5297,7 +5301,6 @@
 	text box	文字方塊
 	text boxes	文字方塊
 	text is hard to read on the background	文字在此背景上難以閱讀
-	the course audio options	課程音訊選項
 	the following	下列項目
 	the pack has no design with the same name or places	主題包中沒有相同名稱或對應位置的設計
 	the user clicks outside of {object}	使用者點擊 {object} 外部

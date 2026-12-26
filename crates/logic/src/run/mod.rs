@@ -5,8 +5,11 @@ mod intersections_drag;
 mod layers_states;
 mod navigation;
 mod questions;
+mod quiz;
 mod restart;
 mod slide_actions;
+mod tracking;
+mod video_watch;
 mod visited_objects;
 
 pub use follow_ups::watches_media_time;
@@ -14,14 +17,17 @@ pub use questions::parse_numeric_entry;
 #[cfg(test)]
 pub(crate) use questions::sequence_order;
 pub(crate) use questions::{seed_for, shuffled_ids};
+use quiz::acts_on_slide;
 pub(crate) use slide_actions::PendingSeek;
+pub use tracking::{QuizResult, TrackingReports};
+pub use video_watch::VideoRuns;
 
 use std::collections::{BTreeMap, VecDeque};
 
 use coursecraft_course::{
-    Action, BACKGROUND_AUDIO_ID, ClipMap, CmpOp, CompletionStatus, Condition, Cue, Event, Layer,
-    Link, MAX_CONDITION_DEPTH, ObjectKind, SeekMode, Slide, SlideTarget, TimelineTarget, Trigger,
-    Value, ValueSource, VarOp, clamp_panel_offset, is_valid_link_url,
+    Action, BACKGROUND_AUDIO_ID, ClipMap, CmpOp, Condition, Cue, Event, Layer, Link,
+    MAX_CONDITION_DEPTH, ObjectKind, SeekMode, Slide, SlideTarget, TimelineTarget, Trigger, Value,
+    ValueSource, VarOp, clamp_panel_offset, is_valid_link_url,
 };
 
 use crate::{
@@ -531,14 +537,17 @@ impl<'c> Player<'c> {
         }
         let out_start = out.len();
         self.refill_action_budget();
-        let attempts_before = self.st.quiz_attempts;
+        self.time_closed_question = false;
+        self.reporting_quiz_submitted = false;
         let mut sink = trace.map(|trace| TraceSink { input, trace });
         let used = self.object_used_by(input);
         self.follow_running_media();
         self.handle_into_inner(input, out, sink.as_mut());
         self.note_object_used(used, out_start, out);
         self.run_follow_ups(out_start, out, sink.as_mut());
-        self.evaluate_tracking(out_start, attempts_before, out);
+        self.submit_ended_quizzes(out);
+        self.flush_videos_watched(out);
+        self.evaluate_tracking(out_start, out);
         // Both hosts may rebuild focus after several inputs. Associate the
         // opener with the dispatch that actually showed this dialog.
         let mut slide_switched = false;
@@ -597,12 +606,13 @@ impl<'c> Player<'c> {
         let mut q = Queue::new();
         let mut out = Vec::new();
         self.refill_action_budget();
-        let attempts_before = self.st.quiz_attempts;
+        self.time_closed_question = false;
+        self.reporting_quiz_submitted = false;
         self.follow_running_media();
         self.jump(&SlideTarget::Next, &mut q, &mut out);
         self.process(&mut q, &mut out, None);
         self.run_follow_ups(0, &mut out, None);
-        self.evaluate_tracking(0, attempts_before, &mut out);
+        self.evaluate_tracking(0, &mut out);
         out
     }
 
@@ -622,6 +632,11 @@ impl<'c> Player<'c> {
         let suppressed_dc = self.suppress_next_double_click.take();
         let mut q = Queue::new();
         let mut budget = MAX_EVENTS_PER_INPUT;
+        if self.quiz_question_covered() && acts_on_slide(input) {
+            warn(out, "the quiz is paused");
+            self.trace_block(&mut trace, None, crate::BlockReason::QuizPaused);
+            return;
+        }
         match input {
             Input::Start => {
                 self.suppress_next_double_click = None;
@@ -632,7 +647,9 @@ impl<'c> Player<'c> {
             Input::Tick { ms } => {
                 let scaled = self.scale_tick(*ms);
                 self.tick(scaled, &mut q, out, trace.as_deref_mut(), &mut budget);
+                self.tick_quiz_clocks(*ms, &mut q, out);
             }
+            Input::TimeAway { ms } => self.tick_quiz_clocks(*ms, &mut q, out),
             Input::OpenResource { resource } => {
                 self.open_resource_input(resource, out);
                 return;
@@ -766,6 +783,10 @@ impl<'c> Player<'c> {
                     self.fire_final_cues_on_media_ended(object, &mut q, out);
                     self.finish_media(object, &mut q);
                 }
+            }
+            Input::MediaFailed { object } => {
+                self.video_failed(object);
+                return;
             }
             Input::MediaTime { object, at_ms } => {
                 if !self.media_time(object, *at_ms, &mut q, out) {
@@ -1101,22 +1122,23 @@ impl<'c> Player<'c> {
         self.jump(&SlideTarget::Id(slide.to_owned()), q, out);
     }
 
-    fn evaluate_tracking(&mut self, out_start: usize, attempts_before: u32, out: &mut Vec<Effect>) {
+    fn evaluate_tracking(&mut self, out_start: usize, out: &mut Vec<Effect>) {
         if !self.st.started || self.st.reviewing_from.is_some() {
             return;
         }
+        self.st.tracking_reports.settled = true;
 
         // Option 2 — Quiz result (on submit, never duplicating SubmitResults).
-        let already_submitted = self.st.quiz_attempts != attempts_before
-            || out
-                .get(out_start..)
-                .unwrap_or(&[])
-                .iter()
-                .any(|e| matches!(e, Effect::Score { .. }));
+        // Only the quiz that reports counts: another one may have submitted on this input.
+        let already_submitted = self.reporting_quiz_submitted;
         if let Some(qt) = self.course.tracking.quiz.clone()
             && !already_submitted
         {
             let slice = out.get(out_start..).unwrap_or(&[]);
+            let quiz = qt
+                .slide
+                .as_deref()
+                .and_then(|id| self.course.quiz_set_of_results_slide(id));
             if let Some(target_id) = qt.slide.as_deref() {
                 if let Some(target_slide) = self.slides.iter().find(|s| s.id == target_id) {
                     if target_slide.has_submit_results_trigger() {
@@ -1126,7 +1148,7 @@ impl<'c> Player<'c> {
                             matches!(e, Effect::QuestionAnswered { slide, .. } if slide == target_id)
                         });
                         if answered && self.question_locked_on_slide(target_slide) {
-                            self.results(out);
+                            self.submit_quiz(quiz, out);
                         }
                     } else {
                         let entered = slice.iter().any(|e| {
@@ -1137,7 +1159,7 @@ impl<'c> Player<'c> {
                             )
                         });
                         if entered {
-                            self.results(out);
+                            self.submit_quiz(quiz, out);
                         }
                     }
                 }
@@ -1152,7 +1174,9 @@ impl<'c> Player<'c> {
                             })
                     )
                 });
-                if graded_answered && !self.preview_subset_omits_graded_question() {
+                if (graded_answered || self.time_closed_question)
+                    && !self.preview_subset_omits_graded_question()
+                {
                     let mut has_graded = false;
                     let mut all_locked = true;
                     for s in &self.slides {
@@ -1168,32 +1192,16 @@ impl<'c> Player<'c> {
                         }
                     }
                     if has_graded && all_locked {
-                        self.results(out);
+                        self.submit_quiz(None, out);
                     }
                 }
             }
         }
 
-        // Option 1 — Slides viewed.
-        if !self.st.slides_tracking_reported
-            && let Some(threshold) = self.slides_viewed_threshold()
-            && self.visited_play_slides() >= threshold
-        {
-            self.st.slides_tracking_reported = true;
-            let slice = out.get(out_start..).unwrap_or(&[]);
-            let already_completed = slice.iter().any(|e| {
-                matches!(
-                    e,
-                    Effect::Completion {
-                        status: CompletionStatus::Passed | CompletionStatus::Completed
-                    }
-                )
-            });
-            if !already_completed {
-                out.push(Effect::Completion {
-                    status: CompletionStatus::Completed,
-                });
-            }
+        if self.course.tracking.rule == coursecraft_course::TrackingRule::All {
+            self.report_when_all_met(out_start, out);
+        } else {
+            self.report_when_any_met(out_start, out);
         }
     }
 
@@ -2141,6 +2149,7 @@ impl<'c> Player<'c> {
 
     /// Mark `object` stopped and queue `MediaEnds`, the way a natural end does.
     fn finish_media(&mut self, object: &str, q: &mut Queue) {
+        self.video_run_ended(object);
         self.st.held_media_ends.remove(object);
         self.st.media_cut_seek.remove(object);
         self.st.media_playback.remove(object);
@@ -2303,6 +2312,7 @@ impl<'c> Player<'c> {
         if self.st.media_playback.get(object) != Some(&MediaPlaybackState::Playing) {
             return false;
         }
+        self.video_run_reported(object, at_ms);
         // The effective end ends the clip exactly like a natural end, but
         // cues up to it fire first, even when this one report steps over
         // both. A removed part touching that end moves it back, so a
@@ -2712,6 +2722,9 @@ impl<'c> Player<'c> {
         // play no longer describes this one's position.
         self.st.media_cut_seek.remove(object);
         let fresh = !self.st.media_playback.contains_key(object);
+        if fresh {
+            self.video_run_started(object);
+        }
         self.st.video_ended_once.remove(object);
         // A video held at a pausing cue resumes from that cue, and the cue does
         // not fire again.
@@ -2864,6 +2877,7 @@ impl<'c> Player<'c> {
             None => clamped,
         };
         self.st.media_cut_seek.remove(object);
+        self.video_run_sought(object, snapped);
         self.seek_cue_position(object, snapped as f64);
         if self.st.media_playback.get(object) == Some(&MediaPlaybackState::PausedAtCue) {
             self.st
@@ -5510,6 +5524,8 @@ impl<'c> Player<'c> {
                 self.st.media_pending_seek.remove(&o.id);
                 self.st.video_ended_once.remove(&o.id);
                 self.clear_cue_state(&o.id);
+                // The slide shows no more of the clip than this.
+                self.video_run_ended(&o.id);
                 out.push(Effect::Media {
                     object: o.id.clone(),
                     op: MediaOp::Stop,
@@ -5797,6 +5813,13 @@ impl<'c> Player<'c> {
         }
         self.st.media_cut_seek.remove(object);
         self.st.video_ended_once.remove(object);
+        self.video_run_started(object);
+        if self.st.video_runs.seeking
+            && elapsed_ms > 0
+            && let Some(ms) = self.media_start_position(object, elapsed_ms)
+        {
+            self.video_run_sought(object, ms);
+        }
         // A start part-way through the clip (a long tick, a seek, or a
         // resumed clock) is a position the runtime knows even before the
         // host reports one; a natural end right after it uses it. A start
@@ -5999,7 +6022,9 @@ impl<'c> Player<'c> {
                     warn(out, "the slide timeline is held by a layer; seek refused");
                     return;
                 }
+                self.st.video_runs.seeking = true;
                 self.seek_base(ms, slide, q, out, trace, &mut budget);
+                self.st.video_runs.seeking = false;
             }
         }
     }
@@ -6019,6 +6044,7 @@ impl<'c> Player<'c> {
         let paused = self.st.base.paused;
         let epoch = self.st.epoch;
         if target > old {
+            self.videos_passed_over(slide, old, target);
             let tl = Timeline {
                 duration,
                 layer: None,
@@ -6250,6 +6276,9 @@ impl<'c> Player<'c> {
             // audio/video starting past file time 0); untrimmed clips starting
             // at 0 and Lottie animations keep their seek here.
             let autoplay_seeks = !is_lottie && (trim.is_some() || media_ms > 0);
+            if self.st.video_runs.seeking && (state.is_some() || player_paused) {
+                self.video_run_sought(&obj.id, media_ms);
+            }
             match state {
                 Some(_) => {
                     // The seek repositions the element, so a kept end (from

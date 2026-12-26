@@ -20,6 +20,8 @@ fn path(id: &str, points: Vec<Point>, restart: MotionPathRestart) -> MotionPath 
         reverse: false,
         auto_reverse: false,
         restart,
+        repeat: 1,
+        speed_px_s: None,
     }
 }
 

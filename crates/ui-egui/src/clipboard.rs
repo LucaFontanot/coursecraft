@@ -4,12 +4,12 @@
 //! in the browser and on the desktop. A private copy is kept in [`crate::UiState`]
 //! for the menu, which cannot read the system clipboard on the web.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::Editor;
 use crate::clipboard_media::{self, ClipMedia};
 use crate::tl;
-use coursecraft_course::{Action, Condition, Event, Group, Object, Slide, Trigger};
+use coursecraft_course::{Action, Condition, Event, Group, Guide, Object, Slide, Trigger};
 
 /// Marker key and version for our clipboard JSON.
 pub const CLIPBOARD_KEY: &str = "coursecraft_clipboard";
@@ -137,6 +137,8 @@ pub struct Clipboard {
     /// The layouts (and their slide masters) the copied slides use, so a paste into
     /// another course brings them. Empty for older payloads.
     pub layouts: Vec<Slide>,
+    /// The guides of single copied slides, by slide id. Empty for older payloads.
+    pub guides: BTreeMap<String, Vec<Guide>>,
     /// The theme of the course the objects came from. `None` for payloads written
     /// by older builds.
     pub theme: Option<SourceTheme>,
@@ -161,6 +163,7 @@ impl Clipboard {
             groups: Vec::new(),
             slides: Vec::new(),
             layouts: Vec::new(),
+            guides: BTreeMap::new(),
             theme: None,
             media: Vec::new(),
         }
@@ -224,6 +227,11 @@ impl Clipboard {
         {
             map.insert("layouts".to_owned(), value);
         }
+        if !self.guides.is_empty()
+            && let Ok(value) = serde_json::to_value(&self.guides)
+        {
+            map.insert("guides".to_owned(), value);
+        }
         serde_json::to_string(&serde_json::Value::Object(map)).unwrap_or_default()
     }
 
@@ -274,6 +282,11 @@ impl Clipboard {
             .get("layouts")
             .and_then(|value| serde_json::from_value(value.clone()).ok())
             .unwrap_or_default();
+        // Nor do unreadable guides stop a paste.
+        let guides: BTreeMap<String, Vec<Guide>> = map
+            .get("guides")
+            .and_then(|value| serde_json::from_value(value.clone()).ok())
+            .unwrap_or_default();
         // An unreadable theme only means "no theme": the objects still paste.
         let theme: Option<SourceTheme> = map
             .get("theme")
@@ -297,6 +310,7 @@ impl Clipboard {
             groups,
             slides,
             layouts,
+            guides,
             theme,
             media,
         })
@@ -494,6 +508,7 @@ pub fn copy_objects(editor: &Editor) -> Option<(Clipboard, usize)> {
             groups,
             slides: Vec::new(),
             layouts: Vec::new(),
+            guides: BTreeMap::new(),
             theme: Some(SourceTheme::of(&editor.session.course)),
             media,
         },
@@ -515,6 +530,11 @@ pub fn copy_slide(editor: &Editor) -> Option<Clipboard> {
     let mut all = slides.clone();
     all.extend(layouts.iter().cloned());
     let media = clipboard_media::for_slides(editor, &all);
+    let own_guides = &editor.session.course.editor.slide_guides;
+    let guides = slides
+        .iter()
+        .filter_map(|slide| Some((slide.id.clone(), own_guides.get(&slide.id)?.clone())))
+        .collect();
     Some(Clipboard {
         kind: ClipboardKind::Slides,
         source_slide: Some(first),
@@ -524,6 +544,7 @@ pub fn copy_slide(editor: &Editor) -> Option<Clipboard> {
         groups: Vec::new(),
         slides,
         layouts,
+        guides,
         theme: None,
         media,
     })
@@ -555,6 +576,9 @@ fn slide_paste_params(
     slide: &Slide,
 ) -> Option<serde_json::Value> {
     let mut params = serde_json::json!({ "slide": serde_json::to_value(slide).ok()? });
+    if let Some(guides) = clipboard.guides.get(&slide.id) {
+        params["guides"] = serde_json::to_value(guides).ok()?;
+    }
     let Some(master) = slide.master.as_deref() else {
         return Some(params);
     };

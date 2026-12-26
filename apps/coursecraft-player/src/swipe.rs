@@ -554,6 +554,7 @@ mod tests {
             flip_h: false,
             flip_v: false,
             shadow: None,
+            backdrop: None,
             glow: None,
             media_time_ms: None,
             links: Vec::new(),

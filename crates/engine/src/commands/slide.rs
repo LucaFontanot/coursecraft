@@ -161,6 +161,7 @@ fn clean_after_slides_removed(
         // No slide means the course's graded quiz is evaluated on submit.
         quiz.slide = None;
     }
+    s.course.drop_quiz_references(|id| gone.contains(id));
     clear_links_to_slides(&mut s.course, &gone);
     // Triggers that jump to or open a deleted slide or scene go too, found by
     // walking every slide's triggers, not by validation messages.
@@ -381,6 +382,7 @@ fn slide_add_with_master(s: &mut Session, p: &Json, master: Option<&str>) -> Res
         duration_ms: 5000,
         background: None,
         background_fill: None,
+        background_layers: Vec::new(),
         objects: Vec::new(),
         layers: Vec::new(),
         groups: Vec::new(),
@@ -693,6 +695,9 @@ pub(super) fn slide_duplicate(s: &mut Session, p: &Json) -> Result<Json> {
     let new_id = copy.slide.id.clone();
     let after = after.as_deref().or(Some(sid.as_str()));
     insert_slide_after(s, copy.slide, None, after)?;
+    if let Some(guides) = s.course.editor.slide_guides.get(&sid).cloned() {
+        s.course.editor.slide_guides.insert(new_id.clone(), guides);
+    }
     keep_valid(s, was_valid)?;
     Ok(json!({ "id": new_id, "skipped": copy.skipped }))
 }
@@ -706,6 +711,11 @@ pub(super) fn slide_paste(s: &mut Session, p: &Json) -> Result<Json> {
     let old_id = source.id.clone();
     // The layout the slide used where it came from, and that layout's slide master.
     let layouts: Vec<Slide> = opt(C, p, "layouts")?.unwrap_or_default();
+    // The guides that were on this slide alone.
+    let mut guides: Vec<coursecraft_course::Guide> = opt(C, p, "guides")?.unwrap_or_default();
+    for guide in &guides {
+        super::course::check_guide_pos(C, guide.at)?;
+    }
     if let Some(mid) = source.master.clone() {
         let same_builtin = super::builtin_designs::design_of(&mid).filter(|design| {
             layouts.iter().find(|m| m.id == mid).is_some_and(|wanted| {
@@ -758,6 +768,11 @@ pub(super) fn slide_paste(s: &mut Session, p: &Json) -> Result<Json> {
     }
     let new_id = copy.slide.id.clone();
     insert_slide_after(s, copy.slide, scene.as_deref(), after.as_deref())?;
+    let room = super::course::MAX_GUIDES.saturating_sub(s.course.editor.guides.len());
+    guides.truncate(room);
+    if !guides.is_empty() {
+        s.course.editor.slide_guides.insert(new_id.clone(), guides);
+    }
     keep_valid(s, was_valid)?;
     Ok(json!({ "id": new_id, "skipped": copy.skipped }))
 }
@@ -799,8 +814,27 @@ pub(super) fn slide_set_background(s: &mut Session, p: &Json) -> Result<Json> {
                 .map_err(|e| bad(C, format!("`fill_style`: {e}")))?,
         ),
     };
-    if bg.is_none() && fill.is_none() {
-        return Err(bad(C, "give `background`, `fill_style` or both"));
+    let layers: Option<Vec<coursecraft_course::BackgroundLayer>> = match map.get("layers") {
+        None => None,
+        Some(Json::Null) => Some(Vec::new()),
+        Some(Json::Array(list)) if list.len() > coursecraft_course::MAX_BACKGROUND_LAYERS => {
+            return Err(bad(
+                C,
+                format!(
+                    "a slide can have at most {} background layers",
+                    coursecraft_course::MAX_BACKGROUND_LAYERS
+                ),
+            ));
+        }
+        Some(value) => Some(
+            serde_json::from_value(value.clone()).map_err(|e| bad(C, format!("`layers`: {e}")))?,
+        ),
+    };
+    if bg.is_none() && fill.is_none() && layers.is_none() {
+        return Err(bad(
+            C,
+            "give at least one of `background`, `fill_style` and `layers`",
+        ));
     }
     let sl = slide_mut(s, &sid)?;
     if let Some(bg) = bg {
@@ -813,6 +847,9 @@ pub(super) fn slide_set_background(s: &mut Session, p: &Json) -> Result<Json> {
     }
     if let Some(fill) = fill {
         sl.background_fill = fill;
+    }
+    if let Some(layers) = layers {
+        sl.background_layers = layers;
     }
     keep_valid(s, was_valid)?;
     Ok(Json::Null)
@@ -961,6 +998,7 @@ pub(crate) fn blank_master(id: String, title: String, parent: Option<String>) ->
         duration_ms: 5000,
         background: None,
         background_fill: None,
+        background_layers: Vec::new(),
         objects: Vec::new(),
         layers: Vec::new(),
         groups: Vec::new(),
@@ -1665,6 +1703,7 @@ pub(super) fn placeholder_object(
         flip_v: false,
         opacity: 1.0,
         shadow: None,
+        backdrop: None,
         glow: None,
         drag: None,
         locked: false,
@@ -2192,6 +2231,7 @@ pub(super) fn slide_fill_placeholder(s: &mut Session, p: &Json) -> Result<Json> 
         flip_v: placeholder.flip_v,
         opacity: placeholder.opacity,
         shadow: placeholder.shadow.clone(),
+        backdrop: placeholder.backdrop,
         glow: placeholder.glow.clone(),
         drag: None,
         locked: false,
@@ -2699,6 +2739,9 @@ fn sync_shared_from_master(obj: &mut Object, before: &Object, after: &Object) {
     if obj.glow == before.glow {
         obj.glow.clone_from(&after.glow);
     }
+    if obj.backdrop == before.backdrop {
+        obj.backdrop = after.backdrop;
+    }
 }
 
 fn sync_text_style_from_master(
@@ -2825,6 +2868,7 @@ fn reset_object_to_master(object: &mut Object, master: &Object) -> bool {
     object.opacity = master.opacity;
     object.shadow.clone_from(&master.shadow);
     object.glow.clone_from(&master.glow);
+    object.backdrop = master.backdrop;
     match (&mut object.kind, &master.kind) {
         (
             ObjectKind::Text {
@@ -3068,6 +3112,12 @@ fn reset_object_to_master(object: &mut Object, master: &Object) -> bool {
             *banded_columns = *m_banded_cols;
             style.clone_from(m_style);
         }
+        (ObjectKind::Chart { chart }, ObjectKind::Chart { chart: m }) => {
+            chart.chart = m.chart;
+            chart.legend = m.legend;
+            chart.labels = m.labels;
+            chart.style.clone_from(&m.style);
+        }
         (ObjectKind::Path { path }, ObjectKind::Path { path: m }) => {
             path.style.clone_from(&m.style);
             path.closed = m.closed;
@@ -3125,6 +3175,7 @@ pub(super) fn slide_reset_to_master(s: &mut Session, p: &Json) -> Result<Json> {
     let slide = slide_mut(s, &sid)?;
     slide.background = None;
     slide.background_fill = None;
+    slide.background_layers.clear();
     // Reset means "back to the layout": master graphics show again.
     // (`keep_valid` re-runs the master media cue check for this slide, so
     // unhiding past a cue limit is refused like any other invalid edit.)
@@ -3283,13 +3334,17 @@ pub(super) fn new_bank_slide_with_id(
     title: String,
     customise: &dyn Fn(&mut Question),
 ) -> Result<Slide> {
+    let defaults = course.question_defaults;
     let mut slide = coursecraft_course::scaffold::question_slide(
         &course.theme,
         course.slide_size,
         id,
         kind,
         title,
-        customise,
+        &|question| {
+            defaults.apply(question);
+            customise(question);
+        },
     )
     .map_err(EngineError::Invalid)?;
     super::feedback_layouts::fill_detached(
@@ -3414,6 +3469,7 @@ pub(super) fn bank_remove_slide(s: &mut Session, p: &Json) -> Result<Json> {
     }
     let bank = bank_mut(s, &bank_id)?;
     bank.slides.retain(|slide| slide.id != sid);
+    s.course.drop_quiz_references(|id| id == sid);
     s.course.retire_id(&sid);
     keep_valid(s, was_valid)?;
     Ok(Json::Null)
@@ -3448,6 +3504,7 @@ pub(super) fn draw_insert(s: &mut Session, p: &Json) -> Result<Json> {
         duration_ms: 5000,
         background: None,
         background_fill: None,
+        background_layers: Vec::new(),
         objects: Vec::new(),
         layers: Vec::new(),
         groups: Vec::new(),
@@ -3458,6 +3515,8 @@ pub(super) fn draw_insert(s: &mut Session, p: &Json) -> Result<Json> {
         draw: Some(BankDraw {
             bank: bank_id.clone(),
             count,
+            always: opt(C, p, "always")?.unwrap_or_default(),
+            never: opt(C, p, "never")?.unwrap_or_default(),
         }),
         notes: String::new(),
         master: None,
@@ -3496,6 +3555,8 @@ pub(super) fn draw_update(s: &mut Session, p: &Json) -> Result<Json> {
     let sid: String = req(C, p, "slide")?;
     let bank_id: Option<String> = opt(C, p, "bank")?;
     let count: Option<u32> = opt(C, p, "count")?;
+    let always: Option<Vec<String>> = opt(C, p, "always")?;
+    let never: Option<Vec<String>> = opt(C, p, "never")?;
     if let Some(bank) = &bank_id
         && s.course.bank(bank).is_none()
     {
@@ -3513,11 +3574,22 @@ pub(super) fn draw_update(s: &mut Session, p: &Json) -> Result<Json> {
         .draw
         .as_mut()
         .ok_or_else(|| EngineError::NotFound(format!("slide {sid:?} is not a draw slide")))?;
-    if let Some(bank) = bank_id {
+    if let Some(bank) = bank_id
+        && bank != draw.bank
+    {
+        // The lists name questions of the bank the draw leaves.
         draw.bank = bank;
+        draw.always.clear();
+        draw.never.clear();
     }
     if let Some(count) = count {
         draw.count = count;
+    }
+    if let Some(always) = always {
+        draw.always = always;
+    }
+    if let Some(never) = never {
+        draw.never = never;
     }
     keep_valid(s, was_valid)?;
     Ok(Json::Null)
@@ -3609,6 +3681,7 @@ fn layout_text(
         flip_v: false,
         opacity: 1.0,
         shadow: None,
+        backdrop: None,
         glow: None,
         drag: None,
         locked: false,
@@ -3767,6 +3840,7 @@ fn layout_objects(layout: &str, slide: &Slide, size: Size, theme: &Theme) -> Vec
                 flip_v: false,
                 opacity: 1.0,
                 shadow: None,
+                backdrop: None,
                 glow: None,
                 drag: None,
                 locked: false,
@@ -4066,6 +4140,7 @@ fn outline_slide(
         duration_ms: 5000,
         background: None,
         background_fill: None,
+        background_layers: Vec::new(),
         objects: Vec::new(),
         layers: Vec::new(),
         groups: Vec::new(),
@@ -4124,7 +4199,9 @@ fn outline_slide(
         }
     }
     if let Some(q) = &os.question {
-        slide.question = Some(outline_question(q));
+        let mut question = outline_question(q);
+        course.question_defaults.apply(&mut question);
+        slide.question = Some(question);
         add_feedback_layers(&mut slide, theme, size);
         super::feedback_layouts::fill_detached(
             course,
@@ -4268,6 +4345,7 @@ pub(super) fn kind_prefix(kind: &ObjectKind) -> &'static str {
         ObjectKind::Path { .. } => "path",
         ObjectKind::Icon { .. } => "icon",
         ObjectKind::Table { .. } => "table",
+        ObjectKind::Chart { .. } => "chart",
         ObjectKind::Spotlight { .. } => "spotlight",
         ObjectKind::Hotspot { .. } => "hotspot",
     }
@@ -5147,6 +5225,7 @@ pub(super) fn results_button(id: String, label: &str, fill: Color, frame: Rect) 
         flip_v: false,
         opacity: 1.0,
         shadow: None,
+        backdrop: None,
         glow: None,
         drag: None,
         locked: false,
@@ -5245,6 +5324,7 @@ fn build_results_slide(id: &str, theme: &Theme, size: Size) -> Slide {
         duration_ms: 5000,
         background: None,
         background_fill: None,
+        background_layers: Vec::new(),
         objects: Vec::new(),
         layers: Vec::new(),
         groups: Vec::new(),
@@ -5400,19 +5480,31 @@ pub(super) fn results_insert(s: &mut Session, p: &Json) -> Result<Json> {
             "the course has no question to report".into(),
         ));
     }
-    if s.course.quiz.is_none() {
-        s.course.quiz = Some(QuizSettings {
-            passing_percent: 80,
-        });
+    let questions: Option<Vec<String>> = opt(C, p, "questions")?;
+    if questions.is_none() && s.course.quiz.is_none() {
+        s.course.quiz = Some(QuizSettings::default());
     }
     let theme = s.course.theme.clone();
     let slide_size = s.course.slide_size;
     let id = fresh_id("results", s.course.taken_slide_ids());
-    let slide = build_results_slide(&id, &theme, slide_size);
+    let mut slide = build_results_slide(&id, &theme, slide_size);
+    if questions.is_some() {
+        // The slide shows its own quiz, not the course's total.
+        for object in &mut slide.objects {
+            if let ObjectKind::Text { text, .. } = &mut object.kind {
+                *text = text.replace("%Course.Score", "%Quiz.Score");
+            }
+        }
+    }
     insert_slide_after(s, slide, None, after.as_deref())?;
+    let quiz = match questions {
+        Some(questions) => Some(super::quiz::add_quiz(s, C, p, id.clone(), questions)?),
+        None => None,
+    };
     keep_valid(s, was_valid)?;
     Ok(json!({
         "slide": id,
+        "quiz": quiz,
         "passed_layer": "passed",
         "failed_layer": "failed",
     }))
@@ -5472,6 +5564,7 @@ fn certificate_text(
         flip_v: false,
         opacity: 1.0,
         shadow: None,
+        backdrop: None,
         glow: None,
         drag: None,
         locked: false,
@@ -5505,6 +5598,7 @@ fn build_certificate_slide(id: &str, theme: &Theme, size: Size) -> Slide {
         duration_ms: 5000,
         background: Some(theme.background.clone()),
         background_fill: None,
+        background_layers: Vec::new(),
         objects: Vec::new(),
         layers: Vec::new(),
         groups: Vec::new(),
@@ -5541,6 +5635,8 @@ fn build_certificate_slide(id: &str, theme: &Theme, size: Size) -> Slide {
                 dash_pattern: None,
                 join: Default::default(),
                 miter_limit: None,
+                cap: Default::default(),
+                gradient: None,
             }),
             text: None,
             adjust: Vec::new(),
@@ -5564,6 +5660,7 @@ fn build_certificate_slide(id: &str, theme: &Theme, size: Size) -> Slide {
         flip_v: false,
         opacity: 1.0,
         shadow: None,
+        backdrop: None,
         glow: None,
         drag: None,
         locked: false,

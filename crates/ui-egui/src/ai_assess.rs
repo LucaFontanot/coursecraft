@@ -9,7 +9,8 @@ use crate::{AiPurpose, Editor, EditorRequest};
 use coursecraft_ai::{
     ChatReply, DraftQuestion, DraftQuestionKind, MAX_CHOICE_CHARS, MAX_FEEDBACK_CHARS,
     MAX_QUIZ_QUESTIONS, MAX_QUIZ_SOURCE_CHARS, MAX_STEM_CHARS, ParsedQuiz, QuizRequestOptions,
-    parse_quiz_json, quiz_request, single_question_request,
+    endpoint_host, endpoint_is_local, parse_quiz_json, quiz_parts, quiz_request,
+    single_question_request,
 };
 use coursecraft_course::{Course, ObjectKind, Slide};
 use coursecraft_render::{SPACE_SM, palette};
@@ -35,10 +36,128 @@ pub struct SceneChoice {
     pub include: bool,
 }
 
+/// A quiz being drafted: one request after another for a document in several parts, one
+/// request in every other case.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct QuizRun {
+    /// The parts still to ask about after the running request, last one first.
+    waiting: Vec<(String, usize)>,
+    /// How many requests the run has; 0 and 1 are the same.
+    total: usize,
+    /// How many questions the running request asks for.
+    asked: usize,
+    language: Option<String>,
+    kinds: Vec<DraftQuestionKind>,
+    questions: Vec<DraftQuestion>,
+    dropped: Vec<String>,
+    /// `QuizDialogState::note` of the reply shown before this run.
+    earlier_note: Option<String>,
+}
+
+impl QuizRun {
+    /// Number of the running request, from 1.
+    fn part(&self) -> usize {
+        self.total.saturating_sub(self.waiting.len()).max(1)
+    }
+
+    /// The next request, or `None` when every part was asked about.
+    fn next_request(&mut self) -> Option<coursecraft_ai::ChatRequest> {
+        let (text, count) = self.waiting.pop()?;
+        self.asked = count;
+        Some(quiz_request(
+            &text,
+            &QuizRequestOptions {
+                count,
+                kinds: self.kinds.clone(),
+                language: self.language.clone(),
+            },
+        ))
+    }
+
+    /// Take one answer. An answer that cannot be read loses its own part only.
+    fn take(&mut self, reply: &str) -> Result<(), String> {
+        let part = self.part();
+        let several = self.total > 1;
+        let named = |note: String| {
+            if several {
+                crate::i18n::translate_with(
+                    "Part {part}: {note}",
+                    &[
+                        ("part", &crate::i18n::format_integer(part)),
+                        ("note", &note),
+                    ],
+                )
+            } else {
+                note
+            }
+        };
+        match parse_quiz_json(reply) {
+            Ok(ParsedQuiz {
+                mut questions,
+                dropped,
+            }) => {
+                if several {
+                    // Parts that say the same thing bring the same question.
+                    let mut seen: BTreeSet<_> = self.questions.iter().map(question_key).collect();
+                    questions.retain(|question| {
+                        let new = seen.insert(question_key(question));
+                        if !new {
+                            self.dropped.push(named(crate::i18n::translate_with(
+                                "Left out, because the same question came back: {stem}",
+                                &[("stem", &question.stem)],
+                            )));
+                        }
+                        new
+                    });
+                    // One talkative answer must not crowd out the other parts.
+                    let extra = questions.len().saturating_sub(self.asked);
+                    if extra > 0 {
+                        self.dropped.push(named(crate::i18n::trn_count(
+                            extra,
+                            "{n} question more than asked for was left out.",
+                            "{n} questions more than asked for were left out.",
+                        )));
+                    }
+                    questions.truncate(self.asked);
+                }
+                self.questions.append(&mut questions);
+                self.dropped.extend(dropped.into_iter().map(named));
+                Ok(())
+            }
+            Err(message) if several => {
+                self.dropped.push(named(message.clone()));
+                Err(message)
+            }
+            Err(message) => Err(message),
+        }
+    }
+}
+
+/// What makes two questions the same: the kind, the stem and every choice with its mark,
+/// whatever the order of the choices and the case and spacing of the text. The stem alone is
+/// not enough ("Which of these is correct?"), nor are the correct answers ("All of the above").
+fn question_key(question: &DraftQuestion) -> (&'static str, String, Vec<(String, bool)>) {
+    let plain = |text: &str| {
+        text.split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+            .to_lowercase()
+    };
+    let mut choices: Vec<(String, bool)> = question
+        .choices
+        .iter()
+        .map(|choice| (plain(&choice.text), choice.correct))
+        .collect();
+    choices.sort();
+    (question.kind.as_str(), plain(&question.stem), choices)
+}
+
 /// State for the AI › Assess › Quiz… dialog.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct QuizDialogState {
     pub open: bool,
+    /// The text of a document to draft from, instead of the course's scenes.
+    pub document: Option<String>,
     pub scenes: Vec<SceneChoice>,
     pub count: usize,
     pub allow_mc: bool,
@@ -49,6 +168,9 @@ pub struct QuizDialogState {
     pub dropped: Vec<String>,
     pub has_reply: bool,
     pub running: bool,
+    pub run: QuizRun,
+    /// What the author should know about a long document.
+    pub note: Option<String>,
     pub error: Option<String>,
     pub course_epoch: u64,
 }
@@ -57,6 +179,7 @@ impl Default for QuizDialogState {
     fn default() -> Self {
         Self {
             open: false,
+            document: None,
             scenes: Vec::new(),
             count: 5,
             allow_mc: true,
@@ -67,9 +190,37 @@ impl Default for QuizDialogState {
             dropped: Vec::new(),
             has_reply: false,
             running: false,
+            run: QuizRun::default(),
+            note: None,
             error: None,
             course_epoch: 0,
         }
+    }
+}
+
+impl QuizDialogState {
+    /// The run is over. What was drafted by a run that failed or was cancelled is kept for
+    /// review, with a failure shown beside it, but it never replaces an earlier reply: the
+    /// author may have edited that one. Only a `finished` run does.
+    fn end_run(&mut self, finished: bool, failed: Option<String>, unreadable: Option<String>) {
+        self.running = false;
+        let run = std::mem::take(&mut self.run);
+        if run.questions.is_empty() || (!finished && self.has_reply) {
+            self.error = failed.or(unreadable);
+            self.note = run.earlier_note;
+            return;
+        }
+        self.error = failed;
+        self.questions = run
+            .questions
+            .into_iter()
+            .map(|draft| ReviewQuestion {
+                include: true,
+                draft,
+            })
+            .collect();
+        self.dropped = run.dropped;
+        self.has_reply = true;
     }
 }
 
@@ -135,18 +286,19 @@ pub fn open_quiz(editor: &mut Editor) {
     editor.ui.ai_assess.quiz = QuizDialogState {
         open: true,
         scenes,
-        count: 5,
-        allow_mc: true,
-        allow_mr: false,
-        allow_tf: false,
         passing_percent,
-        questions: Vec::new(),
-        dropped: Vec::new(),
-        has_reply: false,
-        running: false,
-        error: None,
         course_epoch: editor.course_epoch,
+        ..QuizDialogState::default()
     };
+}
+
+/// Open the quiz dialog on the text of a document instead of the course's scenes.
+pub fn open_quiz_from_document(editor: &mut Editor, text: String) {
+    open_quiz(editor);
+    let state = &mut editor.ui.ai_assess.quiz;
+    if state.open {
+        state.document = Some(text);
+    }
 }
 
 /// Open the AI › Assess › Question… dialog, or AI Settings if AI is not configured.
@@ -186,29 +338,21 @@ pub fn set_result(editor: &mut Editor, purpose: AiPurpose, result: Result<ChatRe
             if !state.running || state.course_epoch != editor.course_epoch {
                 return;
             }
-            state.running = false;
-            match result {
-                Ok(chat) => match parse_quiz_json(&chat.text) {
-                    Ok(ParsedQuiz { questions, dropped }) => {
-                        state.questions = questions
-                            .into_iter()
-                            .map(|draft| ReviewQuestion {
-                                include: true,
-                                draft,
-                            })
-                            .collect();
-                        state.dropped = dropped;
-                        state.has_reply = true;
-                        state.error = None;
+            let (unreadable, failed) = match result {
+                Ok(chat) => {
+                    let unreadable = state.run.take(&chat.text).err();
+                    if let Some(request) = state.run.next_request() {
+                        editor.pending_requests.push(EditorRequest::AiChat {
+                            purpose: AiPurpose::AssessQuiz,
+                            request,
+                        });
+                        return;
                     }
-                    Err(msg) => {
-                        state.error = Some(msg);
-                    }
-                },
-                Err(msg) => {
-                    state.error = Some(msg);
+                    (unreadable, None)
                 }
-            }
+                Err(message) => (None, Some(message)),
+            };
+            state.end_run(failed.is_none(), failed, unreadable);
         }
         AiPurpose::AssessQuestion => {
             let state = &mut editor.ui.ai_assess.question;
@@ -246,7 +390,10 @@ pub fn set_result(editor: &mut Editor, purpose: AiPurpose, result: Result<ChatRe
 pub fn set_cancelled(editor: &mut Editor, purpose: AiPurpose) {
     match purpose {
         AiPurpose::AssessQuiz => {
-            editor.ui.ai_assess.quiz.running = false;
+            // The window may have ended the run already; that must not clear its message.
+            if editor.ui.ai_assess.quiz.running {
+                editor.ui.ai_assess.quiz.end_run(false, None, None);
+            }
         }
         AiPurpose::AssessQuestion => {
             editor.ui.ai_assess.question.running = false;
@@ -558,6 +705,11 @@ pub fn apply_quiz(
             editor.selection.object = None;
             editor.selection.also.clear();
         }
+        // Made from the Start or File page: the quiz is the course now, so leave that page,
+        // as slides from an outline do.
+        editor.ui.show_welcome = false;
+        editor.ui.file_page.open = false;
+        editor.ui.has_loaded_course = true;
         Ok(())
     } else {
         Err(crate::tl!("Could not insert the quiz.").to_string())
@@ -748,9 +900,20 @@ fn show_quiz_window(editor: &mut Editor, ctx: &egui::Context, requests: &mut Vec
     .open(&mut open)
     .show_with_footer(ctx, |dialog| {
         dialog.body(|ui| {
+            let consent = document_consent(editor);
             let state = &mut editor.ui.ai_assess.quiz;
 
-            section(ui, crate::tl!("Source scenes"));
+            if let Some(document) = &state.document {
+                section(ui, crate::tl!("Source document"));
+                ui.label(crate::i18n::trn_count(
+                    document.chars().count(),
+                    "{n} character",
+                    "{n} characters",
+                ));
+                ui.label(RichText::new(consent).color(p.text_secondary));
+            } else {
+                section(ui, crate::tl!("Source scenes"));
+            }
             for scene in &mut state.scenes {
                 crate::widgets::checkbox_enabled(
                     ui,
@@ -821,7 +984,7 @@ fn show_quiz_window(editor: &mut Editor, ctx: &egui::Context, requests: &mut Vec
 
             ui.add_space(SPACE_SM);
             ui.horizontal(|ui| {
-                let any_scene = state.scenes.iter().any(|s| s.include);
+                let any_scene = state.document.is_some() || state.scenes.iter().any(|s| s.include);
                 let any_kind = state.allow_mc || state.allow_mr || state.allow_tf;
                 let can_generate = !state.running && any_scene && any_kind;
                 let label = if state.has_reply {
@@ -838,7 +1001,17 @@ fn show_quiz_window(editor: &mut Editor, ctx: &egui::Context, requests: &mut Vec
                 }
                 if state.running {
                     crate::widgets::spinner(ui);
-                    ui.label(crate::tl!("Drafting quiz…"));
+                    if state.run.total > 1 {
+                        ui.label(crate::i18n::translate_with(
+                            "Reading part {part} of {total}",
+                            &[
+                                ("part", &crate::i18n::format_integer(state.run.part())),
+                                ("total", &crate::i18n::format_integer(state.run.total)),
+                            ],
+                        ));
+                    } else {
+                        ui.label(crate::tl!("Drafting quiz…"));
+                    }
                     if ui.button(crate::tl!("Cancel")).clicked() {
                         cancel_request = true;
                     }
@@ -848,6 +1021,11 @@ fn show_quiz_window(editor: &mut Editor, ctx: &egui::Context, requests: &mut Vec
             if let Some(err) = &state.error {
                 ui.add_space(SPACE_SM);
                 ui.label(RichText::new(err).color(p.danger));
+            }
+
+            if let Some(note) = &state.note {
+                ui.add_space(SPACE_SM);
+                ui.label(RichText::new(note).color(p.text_secondary));
             }
 
             if state.has_reply {
@@ -905,51 +1083,11 @@ fn show_quiz_window(editor: &mut Editor, ctx: &egui::Context, requests: &mut Vec
     }
 
     if cancel_request {
-        editor.ui.ai_assess.quiz.running = false;
+        editor.ui.ai_assess.quiz.end_run(false, None, None);
         requests.push(EditorRequest::CancelAi(AiPurpose::AssessQuiz));
     }
     if generate {
-        let scene_ids: Vec<String> = editor
-            .ui
-            .ai_assess
-            .quiz
-            .scenes
-            .iter()
-            .filter(|s| s.include)
-            .map(|s| s.id.clone())
-            .collect();
-        let source =
-            collect_scenes_source(&editor.session.course, &scene_ids, MAX_QUIZ_SOURCE_CHARS);
-        if source.trim().is_empty() {
-            editor.ui.ai_assess.quiz.error = Some(
-                crate::tl!("Selected scenes have no text to generate questions from.").to_string(),
-            );
-        } else {
-            let mut kinds = Vec::new();
-            if editor.ui.ai_assess.quiz.allow_mc {
-                kinds.push(DraftQuestionKind::MultipleChoice);
-            }
-            if editor.ui.ai_assess.quiz.allow_mr {
-                kinds.push(DraftQuestionKind::MultipleResponse);
-            }
-            if editor.ui.ai_assess.quiz.allow_tf {
-                kinds.push(DraftQuestionKind::TrueFalse);
-            }
-            let opts = QuizRequestOptions {
-                count: editor.ui.ai_assess.quiz.count,
-                kinds,
-                language: course_language(editor),
-            };
-            let request = quiz_request(&source, &opts);
-            let state = &mut editor.ui.ai_assess.quiz;
-            state.running = true;
-            state.error = None;
-            state.course_epoch = editor.course_epoch;
-            requests.push(EditorRequest::AiChat {
-                purpose: AiPurpose::AssessQuiz,
-                request,
-            });
-        }
+        start_quiz(editor, requests);
     }
     if insert {
         let questions = editor.ui.ai_assess.quiz.questions.clone();
@@ -958,6 +1096,9 @@ fn show_quiz_window(editor: &mut Editor, ctx: &egui::Context, requests: &mut Vec
             Ok(()) => {
                 editor.ui.ai_assess.quiz.open = false;
                 editor.ui.ai_assess.quiz.error = None;
+                if editor.ui.ai_assess.quiz.document.take().is_some() {
+                    crate::document::forget_kept_text(editor);
+                }
             }
             Err(msg) => {
                 editor.ui.ai_assess.quiz.error = Some(msg);
@@ -970,6 +1111,92 @@ fn show_quiz_window(editor: &mut Editor, ctx: &egui::Context, requests: &mut Vec
         editor.ui.ai_assess.quiz.running = false;
         editor.ui.ai_assess.quiz.open = false;
     }
+}
+
+/// Where the document will be sent, said before anything is.
+fn document_consent(editor: &Editor) -> String {
+    let destination = crate::ai_settings::agent_destination(editor.ui.ai.source).map(str::to_owned);
+    let local = destination.is_none() && endpoint_is_local(&editor.ui.ai.config);
+    match destination.or_else(|| endpoint_host(&editor.ui.ai.config)) {
+        Some(host) if local => crate::i18n::translate_with(
+            "Generate sends the document to {host}, on this computer.",
+            &[("host", &crate::i18n::ltr(&host))],
+        ),
+        Some(host) => crate::i18n::translate_with(
+            "Generate sends the document to {host}.",
+            &[("host", &crate::i18n::ltr(&host))],
+        ),
+        None => crate::tl!("Generate sends the document to the AI endpoint.").to_string(),
+    }
+}
+
+/// Ask for the questions, from the document or the ticked scenes.
+fn start_quiz(editor: &mut Editor, requests: &mut Vec<EditorRequest>) {
+    let language = course_language(editor);
+    let state = &mut editor.ui.ai_assess.quiz;
+    let earlier_note = state.note.take();
+    let parts = match &state.document {
+        Some(document) => {
+            let (parts, total) = quiz_parts(document, state.count);
+            if parts.len() < total {
+                state.note = Some(crate::i18n::translate_with(
+                    "The document is long: the questions come from {read} of its {total} parts. Ask for more questions to cover more of it.",
+                    &[
+                        ("read", &crate::i18n::format_integer(parts.len())),
+                        ("total", &crate::i18n::format_integer(total)),
+                    ],
+                ));
+            }
+            parts
+        }
+        None => {
+            let scene_ids: Vec<String> = state
+                .scenes
+                .iter()
+                .filter(|s| s.include)
+                .map(|s| s.id.clone())
+                .collect();
+            let source =
+                collect_scenes_source(&editor.session.course, &scene_ids, MAX_QUIZ_SOURCE_CHARS);
+            if source.trim().is_empty() {
+                Vec::new()
+            } else {
+                vec![(source, state.count)]
+            }
+        }
+    };
+    let mut kinds = Vec::new();
+    if state.allow_mc {
+        kinds.push(DraftQuestionKind::MultipleChoice);
+    }
+    if state.allow_mr {
+        kinds.push(DraftQuestionKind::MultipleResponse);
+    }
+    if state.allow_tf {
+        kinds.push(DraftQuestionKind::TrueFalse);
+    }
+    let mut run = QuizRun {
+        total: parts.len(),
+        waiting: parts.into_iter().rev().collect(),
+        language,
+        kinds,
+        earlier_note,
+        ..QuizRun::default()
+    };
+    let Some(request) = run.next_request() else {
+        state.error = Some(
+            crate::tl!("Selected scenes have no text to generate questions from.").to_string(),
+        );
+        return;
+    };
+    state.run = run;
+    state.running = true;
+    state.error = None;
+    state.course_epoch = editor.course_epoch;
+    requests.push(EditorRequest::AiChat {
+        purpose: AiPurpose::AssessQuiz,
+        request,
+    });
 }
 
 fn show_question_window(
@@ -1259,6 +1486,261 @@ mod m43_s9_ai_assess_tests {
         assert!(h.editor.session.undo().is_ok());
         assert_eq!(h.editor.session.course.scenes.len(), initial_scenes);
         assert_eq!(h.editor.session.course.quiz, initial_quiz);
+    }
+
+    fn reply(stem: &str) -> Result<ChatReply, String> {
+        Ok(ChatReply {
+            text: serde_json::json!({ "questions": [{
+                "kind": "true_false",
+                "stem": stem,
+                "choices": [
+                    { "text": "True", "correct": true },
+                    { "text": "False", "correct": false }
+                ]
+            }]})
+            .to_string(),
+            truncated: false,
+        })
+    }
+
+    /// Like an outline imported from the Start page (`N87`).
+    #[test]
+    fn a_quiz_made_from_the_start_page_leaves_the_start_page() {
+        let mut h = TestHarness::new(Course::from_json(HELLO_COURSE).expect("hello course"));
+        h.editor.ui.show_welcome = true;
+        h.editor.ui.has_loaded_course = false;
+        h.editor.ui.file_page.open = true;
+        h.editor.ui.ai_assess.quiz.running = true;
+        h.editor.ui.ai_assess.quiz.course_epoch = h.editor.course_epoch;
+        h.editor.set_ai_result(AiPurpose::AssessQuiz, reply("One"));
+        let questions = h.editor.ui.ai_assess.quiz.questions.clone();
+        apply_quiz(&mut h.editor, &questions, 80).expect("inserted");
+        assert!(!h.editor.ui.show_welcome, "the Start page must close");
+        assert!(!h.editor.ui.file_page.open);
+        assert!(h.editor.ui.has_loaded_course);
+    }
+
+    #[test]
+    fn a_question_repeated_by_another_part_is_left_out() {
+        let mut h = long_document_run();
+        h.editor
+            .set_ai_result(AiPurpose::AssessQuiz, reply("Exits stay clear."));
+        h.editor
+            .set_ai_result(AiPurpose::AssessQuiz, reply("exits  stay CLEAR."));
+        h.editor
+            .set_ai_result(AiPurpose::AssessQuiz, reply("Another"));
+        let state = &h.editor.ui.ai_assess.quiz;
+        assert_eq!(state.questions.len(), 2);
+        assert_eq!(state.dropped.len(), 1);
+
+        assert!(
+            state.dropped[0].contains("exits  stay CLEAR."),
+            "{:?}",
+            state.dropped
+        );
+
+        // General wording is shared by different questions: only the whole question counts.
+        let question = |kind, choices: &[(&str, bool)]| DraftQuestion {
+            kind,
+            stem: "Which of these is correct?".to_owned(),
+            choices: choices
+                .iter()
+                .map(|(text, correct)| coursecraft_ai::DraftChoice {
+                    text: (*text).to_owned(),
+                    correct: *correct,
+                })
+                .collect(),
+            correct_feedback: None,
+            incorrect_feedback: None,
+        };
+        let one = DraftQuestionKind::MultipleChoice;
+        let first = question(one, &[("Lock it", false), ("All of the above", true)]);
+        let key = question_key(&first);
+        let reordered = question(one, &[("all of  the above", true), ("lock it", false)]);
+        assert_eq!(key, question_key(&reordered));
+        for other in [
+            question(one, &[("Tag it", false), ("All of the above", true)]),
+            question(one, &[("Lock it", true), ("All of the above", false)]),
+            question(
+                DraftQuestionKind::MultipleResponse,
+                &[("Lock it", false), ("All of the above", true)],
+            ),
+        ] {
+            assert_ne!(key, question_key(&other));
+        }
+    }
+
+    #[test]
+    fn questions_beyond_the_number_asked_for_are_left_out_with_a_note() {
+        let mut h = long_document_run();
+        let one = |stem: &str| {
+            serde_json::json!({
+                "kind": "true_false",
+                "stem": stem,
+                "choices": [
+                    { "text": "True", "correct": true },
+                    { "text": "False", "correct": false }
+                ]
+            })
+        };
+        h.editor.set_ai_result(
+            AiPurpose::AssessQuiz,
+            Ok(ChatReply {
+                text: serde_json::json!({ "questions": [one("A"), one("B"), one("C")] })
+                    .to_string(),
+                truncated: false,
+            }),
+        );
+        let run = &h.editor.ui.ai_assess.quiz.run;
+        assert_eq!(run.questions.len(), 1, "one was asked for");
+        assert_eq!(run.dropped.len(), 1);
+        assert!(run.dropped[0].contains("2 questions"), "{:?}", run.dropped);
+    }
+
+    #[test]
+    fn an_unfinished_second_try_does_not_replace_the_reviewed_questions() {
+        let mut h = long_document_run();
+        for stem in ["First", "Second", "Third"] {
+            h.editor.set_ai_result(AiPurpose::AssessQuiz, reply(stem));
+        }
+        h.editor.ui.ai_assess.quiz.questions[0].draft.stem = "Edited".to_owned();
+        let reviewed = h.editor.ui.ai_assess.quiz.questions.clone();
+        assert_eq!(reviewed.len(), 3);
+
+        start_quiz(&mut h.editor, &mut Vec::new());
+        h.editor.set_ai_result(AiPurpose::AssessQuiz, reply("New"));
+        h.editor.set_ai_cancelled(AiPurpose::AssessQuiz);
+        assert_eq!(h.editor.ui.ai_assess.quiz.questions, reviewed);
+
+        start_quiz(&mut h.editor, &mut Vec::new());
+        h.editor.set_ai_result(AiPurpose::AssessQuiz, reply("New"));
+        h.editor
+            .set_ai_result(AiPurpose::AssessQuiz, Err("no answer".to_owned()));
+        let state = &h.editor.ui.ai_assess.quiz;
+        assert_eq!(state.questions, reviewed);
+        assert_eq!(state.error.as_deref(), Some("no answer"));
+
+        // A second try that finishes replaces them.
+        start_quiz(&mut h.editor, &mut Vec::new());
+        for stem in ["One", "Two", "Three"] {
+            h.editor.set_ai_result(AiPurpose::AssessQuiz, reply(stem));
+        }
+        let state = &h.editor.ui.ai_assess.quiz;
+        assert_eq!(state.questions[0].draft.stem, "One");
+    }
+
+    #[test]
+    fn cancelling_keeps_the_questions_already_drafted() {
+        let mut h = long_document_run();
+        h.editor
+            .set_ai_result(AiPurpose::AssessQuiz, reply("First"));
+        // The window ends the run, then the host confirms the cancel.
+        for _ in 0..2 {
+            h.editor.set_ai_cancelled(AiPurpose::AssessQuiz);
+            let state = &h.editor.ui.ai_assess.quiz;
+            assert!(!state.running && state.has_reply);
+            assert_eq!(state.questions.len(), 1);
+            assert_eq!(state.error, None);
+        }
+    }
+
+    fn quiz_requests(h: &mut TestHarness) -> usize {
+        std::mem::take(&mut h.editor.pending_requests)
+            .iter()
+            .filter(|r| {
+                matches!(
+                    r,
+                    EditorRequest::AiChat {
+                        purpose: AiPurpose::AssessQuiz,
+                        ..
+                    }
+                )
+            })
+            .count()
+    }
+
+    /// The quiz window on a document of three parts, with its first request made.
+    fn long_document_run() -> TestHarness {
+        let mut h = TestHarness::new(Course::from_json(HELLO_COURSE).expect("hello course"));
+        let text = ["a", "b", "c"]
+            .map(|letter| letter.repeat(MAX_QUIZ_SOURCE_CHARS - 10))
+            .join("\n\n");
+        h.editor.ui.ai_assess.quiz = QuizDialogState {
+            open: true,
+            document: Some(text),
+            count: 3,
+            ..QuizDialogState::default()
+        };
+        let mut requests = Vec::new();
+        start_quiz(&mut h.editor, &mut requests);
+        assert_eq!(requests.len(), 1);
+        assert!(h.editor.ui.ai_assess.quiz.running);
+        h
+    }
+
+    #[test]
+    fn a_long_document_is_asked_about_part_by_part() {
+        let mut h = long_document_run();
+        for (part, stem) in ["First", "Second"].into_iter().enumerate() {
+            assert_eq!(h.editor.ui.ai_assess.quiz.run.part(), part + 1);
+            h.editor.set_ai_result(AiPurpose::AssessQuiz, reply(stem));
+            assert_eq!(quiz_requests(&mut h), 1, "the next part is asked for");
+            assert!(h.editor.ui.ai_assess.quiz.running);
+            assert!(!h.editor.ui.ai_assess.quiz.has_reply);
+        }
+        h.editor
+            .set_ai_result(AiPurpose::AssessQuiz, reply("Third"));
+        assert_eq!(quiz_requests(&mut h), 0);
+        let state = &h.editor.ui.ai_assess.quiz;
+        assert!(!state.running && state.has_reply);
+        assert_eq!(state.error, None);
+        let stems: Vec<&str> = state
+            .questions
+            .iter()
+            .map(|q| q.draft.stem.as_str())
+            .collect();
+        assert_eq!(stems, ["First", "Second", "Third"]);
+    }
+
+    #[test]
+    fn a_long_document_keeps_what_was_drafted_when_a_part_fails() {
+        // An answer that cannot be read loses its part only.
+        let mut h = long_document_run();
+        h.editor.set_ai_result(
+            AiPurpose::AssessQuiz,
+            Ok(ChatReply {
+                text: "not JSON".to_owned(),
+                truncated: false,
+            }),
+        );
+        assert_eq!(quiz_requests(&mut h), 1);
+        h.editor
+            .set_ai_result(AiPurpose::AssessQuiz, reply("Second"));
+        // A failed request ends the run and says so.
+        h.editor
+            .set_ai_result(AiPurpose::AssessQuiz, Err("no answer".to_owned()));
+        let state = &h.editor.ui.ai_assess.quiz;
+        assert!(!state.running && state.has_reply);
+        assert_eq!(state.questions.len(), 1);
+        assert_eq!(state.dropped.len(), 1);
+        assert_eq!(state.error.as_deref(), Some("no answer"));
+
+        // Cancelled, nothing is left of the run and a late answer changes nothing.
+        let mut h = long_document_run();
+        h.editor.set_ai_cancelled(AiPurpose::AssessQuiz);
+        h.editor.set_ai_result(AiPurpose::AssessQuiz, reply("Late"));
+        assert_eq!(quiz_requests(&mut h), 0);
+        assert!(!h.editor.ui.ai_assess.quiz.has_reply);
+    }
+
+    #[test]
+    fn fewer_questions_than_parts_says_what_is_read() {
+        let mut h = long_document_run();
+        assert_eq!(h.editor.ui.ai_assess.quiz.note, None);
+        h.editor.ui.ai_assess.quiz.count = 2;
+        start_quiz(&mut h.editor, &mut Vec::new());
+        let note = h.editor.ui.ai_assess.quiz.note.clone().expect("a note");
+        assert!(note.contains("2 of its 3 parts"), "{note}");
     }
 
     #[test]

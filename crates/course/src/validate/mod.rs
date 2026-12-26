@@ -13,8 +13,10 @@ use crate::{
 
 mod objects;
 mod questions;
+mod quiz;
 mod slides;
 mod triggers;
+mod watched_videos;
 
 pub(crate) use objects::frame_dimensions_allowed;
 use objects::{check_paragraphs, is_safe_relative_path};
@@ -2032,9 +2034,11 @@ fn check_draw_totals(course: &Course, cx: &mut Ctx<'_>, totals: &BTreeMap<&str, 
             }
         }
     }
+    quiz::check_draw_rules(course, cx);
 }
 
 fn check_tracking(course: &Course, cx: &mut Ctx<'_>) {
+    quiz::check_quizzes(course, cx);
     if let Some(sv) = course.tracking.slides_viewed {
         match sv {
             SlidesViewedTracking::AtLeast { count: 0 } => {
@@ -2087,11 +2091,27 @@ fn check_tracking(course: &Course, cx: &mut Ctx<'_>) {
                 }
             }
         }
-        if course.quiz.is_none() {
+        if course.reporting_quiz().is_none() {
             cx.warn_at(
                 "tracking/quiz",
                 "quiz result tracking is enabled, but no passing score is set in Course Info, Quiz",
             );
+        }
+    }
+
+    if let Some(name) = &course.tracking.variable {
+        match crate::builtin_variable_kind(name)
+            .or_else(|| course.variable(name).map(|def| def.value.kind()))
+        {
+            None => cx.err_at(
+                "tracking/variable",
+                format!("variable {name:?} does not exist"),
+            ),
+            Some(ValueKind::Bool) => {}
+            Some(other) => cx.err_at(
+                "tracking/variable",
+                format!("variable {name:?} is {other:?}, not true/false"),
+            ),
         }
     }
 }
@@ -2375,6 +2395,7 @@ fn check_unknown_variable_refs(course: &Course, cx: &mut Ctx<'_>) {
                             cx.set_phase(Phase::UnknownVarSceneSlide(si, li));
                             cx.with_index(li, |cx| {
                                 check_slide_unknown_variable_refs(course, cx, slide);
+                                watched_videos::check_unplayable_videos(course, cx, slide);
                             });
                         }
                     });
@@ -2391,6 +2412,7 @@ fn check_unknown_variable_refs(course: &Course, cx: &mut Ctx<'_>) {
                             cx.set_phase(Phase::UnknownVarBankSlide(bi, si));
                             cx.with_index(si, |cx| {
                                 check_slide_unknown_variable_refs(course, cx, slide);
+                                watched_videos::check_unplayable_videos(course, cx, slide);
                             });
                         }
                     });
@@ -2933,6 +2955,7 @@ fn collect_scene_slide_issues(course: &Course, cx: &mut Ctx<'_>, si: usize, li: 
     cx.with_field_index("scenes", si, |cx| {
         cx.with_field_index("slides", li, |cx| {
             check_slide_unknown_variable_refs(course, cx, slide);
+            watched_videos::check_unplayable_videos(course, cx, slide);
         });
     });
 
@@ -3032,6 +3055,7 @@ fn collect_bank_slide_issues(course: &Course, cx: &mut Ctx<'_>, bi: usize, li: u
     cx.with_field_index("banks", bi, |cx| {
         cx.with_field_index("slides", li, |cx| {
             check_slide_unknown_variable_refs(course, cx, slide);
+            watched_videos::check_unplayable_videos(course, cx, slide);
         });
     });
 

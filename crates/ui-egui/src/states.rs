@@ -1145,6 +1145,7 @@ fn start_inline_rename(editor: &mut Editor, state_name: &str) {
 pub(crate) fn state_has_overrides(state: &StateDef) -> bool {
     state.fill.is_some()
         || state.text.is_some()
+        || state.description.is_some()
         || state.src.is_some()
         || state.fill_style.is_some()
         || state.clear_fill_style

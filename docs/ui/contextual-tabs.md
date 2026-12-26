@@ -27,6 +27,7 @@ inserted in a row.
 | Video Tools | **Options** | a video |
 | Audio Tools | **Options** | an audio object |
 | Table Tools | **Design**, **Layout** | a table or a table cell |
+| Chart Tools | **Design** | a chart |
 | Icon Tools | **Format** | a library icon |
 | Spotlight Tools | **Format** | a spotlight (also with other objects selected, to link them) |
 | Question Tools | **Design** | the slide is a question slide (any selection) |
@@ -59,7 +60,7 @@ The text controls use the shared font picker described in [Panels](panels.md).
 | Shape Styles ↘ | Quick Styles | LS | as Home | ✅ | ▾ styles in the theme's colours, as on Home; ↘ opens Properties › Object › Style with More… open, which sets fill, outline and effects |
 | | Shape Fill | SS | `object.set_fill_style` | ✅ | palette below the button, as on Home; More options… opens Properties › Object › Style |
 | | Shape Outline | SS | `object.update` `{outline}` | ✅ | palette, weight and dashes, as on Home |
-| | Shape Effect | SS | `object.set_shadow`, `object.set_glow`, `object.set_effects` `{reflection, soft_edge, effect_3d}` | ✅ | drawn disabled while a state is being edited (Edit-State Mode: these effects belong to the base object); the whole control opens Shape Effects ▾: Shadow (four presets) and Glow (three sizes) for every selected object; Reflection (five presets), Soft Edges (five widths) and the 3-D Rotation, Bevel and Depth submenus (same presets as pictures) for the selected shapes and buttons, drawn disabled when none is selected; "No …" in each submenu is the reset; Options… (`UiAction::EffectOptions`) opens Properties › Object › Style with More… open, where the Effects rows have the exact values |
+| | Shape Effect | SS | `object.set_shadow`, `object.set_glow`, `object.set_effects` `{reflection, soft_edge, effect_3d}` | ✅ | drawn disabled while a state is being edited (Edit-State Mode: these effects belong to the base object); the whole control opens Shape Effects ▾: Shadow (four drop and two inner presets) and Glow (three sizes) for every selected object; Reflection (five presets), Soft Edges (five widths) and the 3-D Rotation, Bevel and Depth submenus (same presets as pictures) for the selected shapes and buttons, drawn disabled when none is selected; "No …" in each submenu is the reset; Options… (`UiAction::EffectOptions`) opens Properties › Object › Style with More… open, where the Effects rows have the exact values |
 | Arrange and Align | Arrange | SS | `object.reorder`, `group.set_interactive` | ✅ | Bring to Front/Forward, Send Backward/to Back, Group/Ungroup/Regroup, Make button from group / Remove button behaviour |
 | | Group | SS | `object.group`, `object.ungroup`, `object.regroup` | ✅ | |
 | | Make button from group / Remove button behaviour | S | `group.set_interactive` | ✅ | CourseCraft extra; shares button states and triggers across the selected group |
@@ -122,7 +123,7 @@ Mirrors Audio Tools plus video specifics.
 
 | Group | Control | Kind | Action | Status |
 |---|---|---|---|---|
-| Play | Preview | L | `ui:media.preview` | ⛔ not drawn ("playing one media object in the editor") |
+| Play | Preview | L | `ui:video_opt.play` | ✅ desktop: play or stop the selected video from the start of its kept clip, with trim, removed parts and volume; stops on deselect, another slide, an edit, Preview or timeline Play; drawn disabled on the web (`clip_play.rs`) |
 | Video Options ↘ | Volume | LS | `object.set_media` `{volume}` | ✅ wired (main click toggles mute/restore; ▾ picks 0%/25%/50%/75%/100% or opens Properties › Object › Video; dynamic speaker icon) |
 | | Video Editor | L | `ui:videoEditor` | ✅ desktop (`video_editor.rs`); disabled on web ("Video editing needs the desktop app") |
 | | Replace Video | SS | `object.update` `{src}` | ✅ wired |
@@ -138,7 +139,7 @@ Mirrors Audio Tools plus video specifics.
 
 | Group | Control | Kind | Action | Status |
 |---|---|---|---|---|
-| Play | Preview | L | `ui:media.preview` | ⛔ not drawn ("playing one media object in the editor") |
+| Play | Preview | L | `ui:audio_opt.play` | ✅ desktop: play or stop the selected audio from the start of its kept clip, with trim, removed parts and volume; stops on deselect, another slide, an edit, Preview or timeline Play; drawn disabled on the web (`clip_play.rs`) |
 | Audio Options ↘ | Audio Volume | LS | `object.set_media` `{volume}` | ✅ wired (main click toggles mute/restore; ▾ picks 0%/25%/50%/75%/100% or opens Properties › Object › Audio; dynamic speaker icon) |
 | | Audio Editor | L | `ui:audioEditor` | ✅ wired |
 | | Replace Audio | SS | `object.update` `{src}` | ✅ wired, from a file (▾ Record Mic, Text-to-Speech ⛔ here) |
@@ -170,6 +171,21 @@ whole table.
 | | Alignment ↘ | Align Top, Center Vertically, Align Bottom; Cell Margins ▾ (Normal 6, None 0, Narrow 3, Wide 12 px); ↘ opens Properties › Object › Table (More… open) | `table.format_cells` `{valign, margins}` | ✅ wired, on the selected cells or the whole table |
 
 A new table starts with the Medium 2 style in the theme accent, a header row and banded rows.
+
+## Chart Tools › Design
+
+Shown for a chart (course-model.md › Charts). Properties › Object has the matching **Chart** section
+(`properties/chart.rs`): Type, Title, Legend, Labels, Text size and Text colour, then **Data**, a grid
+with the series names on top and the category names at the left, and **Series**, each with its colour
+or Automatic. Cells copied from a spreadsheet fill the grid from the field they are pasted into; in
+the empty corner they replace all the data. A typed field that holds no number is outlined and goes back to
+its value; a pasted cell that holds none becomes a gap, and the grid says how many there were. Shadow
+and glow are disabled for a chart, with the reason.
+
+| Group | Controls | Action | Status |
+|---|---|---|---|
+| Chart Type | Column, Bar, Line, Pie (L×4, the current one shows as on) | `chart.set_options` `{chart}` | ✅ wired |
+| Data ↘ | Edit Data (L); it and ↘ open Properties › Object › Chart | `chart.set_data`, `chart.paste`, `chart.set_series` | ✅ wired |
 
 ## Icon Tools › Format
 
@@ -207,7 +223,7 @@ them.
 | | Padding | N | `spotlight.set_style` `{padding}` | ✅ | 0–200 px |
 | Hole | Match Object, Rectangle, Rounded, Ellipse | S | `spotlight.set_style` `{hole}` | ✅ | drawn only for a linked spotlight; on for the current outline |
 | | Change Shape ▾ | SS | `object.update` `{kind}` | ✅ | drawn only for a standalone spotlight: Rectangle, Rounded Rectangle, Oval, Triangle, Diamond, Hexagon, Octagon, Heart |
-| Reveal | Reveal Effects gallery | G | `object.set_animation` `{which: entrance}` | ✅ | the four `SPOTLIGHT_EFFECTS` (Appear, Fade in, Grow, Close in); each tile is drawn by `sample_spotlight_effect` and plays on hover; a pick keeps the duration and easing and plays it once on the canvas |
+| Reveal | Reveal Effects gallery | G | `object.set_animation` `{which: entrance}` | ✅ | None (removes the effect) and the four `SPOTLIGHT_EFFECTS` (Appear, Fade in, Grow, Close in); each tile is drawn by `sample_spotlight_effect` and plays on hover, looping on the canvas too; a pick keeps the duration and easing and plays it once on the canvas |
 | | Duration, Easing ▾, Preview | N, SS, S | `object.set_animation` | ✅ | Duration in seconds; Preview plays it once on the canvas: the veil and holes at the effect's sample, targets at rest (`spotlight_preview_sample`), the veil hidden again after it |
 | Hide | Hide Effects gallery | G | `object.set_animation` `{which: exit}` | ✅ | Disappear, Fade out, Open, Close |
 | | Duration, Easing ▾, Preview | N, SS, S | `object.set_animation` | ✅ | as Reveal |
@@ -342,11 +358,11 @@ step). Slide Master, in this view, switches to the masters.
 |---|---|---|---|---|
 | Close | Close Preview | L | `ui:preview.close` | ✅ |
 | Preview | Select | LS | `ui:preview.scope` | ✅ This Slide / This Scene / Entire Course |
-| | Replay | LS | `ui:preview.replay` | 🟡 ▾ Replay Slide, Replay Scene, Replay Course |
-| | Edit Slide | L | `ui:preview.edit` | ⛔ close preview on the current slide |
+| | Replay | LS | `ui:preview.replay` | ✅ ▾ Replay Slide, Replay Scene, Replay Course |
+| | Edit Slide | L | `ui:preview.edit` | ✅ closes the preview and opens its current slide in the editor |
 | | Inspect | L | keys F2, F3, F4 in `preview.rs` | ✅ effect log (F2), variables (F3) and "Why?" (F4) side panels; no ribbon action id |
-| (right) | Desktop / Tablet landscape / Tablet portrait / Phone landscape / Phone portrait | T×5 | `ui:preview.device` | ⛔ |
-| | Settings ⚙ | S | `ui:preview.settings` | ⛔ |
+| | Device | combo + S | `ui:preview.device` | ✅ Desktop, Tablet or Phone, and Rotate for landscape or portrait; remembered on this computer |
+| (right) | Settings ⚙ | S | `ui:preview.settings` | ✅ `preview_settings.rs`: when the preview opens, Open in full screen, Start with the sound off, Open the side panels used last time; saved with the author's preferences, never in the course |
 
 ## 360° image editor
 

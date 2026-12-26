@@ -666,6 +666,14 @@ pub(super) fn feather_mesh(mesh: &Mesh, contours: &[Vec<Pt>], width: f32) -> Mes
     if !(width.is_finite() && width >= MIN_FEATHER) || mesh.is_empty() {
         return mesh.clone();
     }
+    let Some(edges) = outline_edges(contours) else {
+        return mesh.clone();
+    };
+    fade_mesh(mesh, width, |p| distance_to_edges(p, &edges))
+}
+
+/// The edges of an outline, or `None` when there are none or too many to measure against.
+pub(super) fn outline_edges(contours: &[Vec<Pt>]) -> Option<Vec<(Pt, Pt)>> {
     let mut edges: Vec<(Pt, Pt)> = Vec::new();
     for contour in contours {
         let n = contour.len();
@@ -679,15 +687,25 @@ pub(super) fn feather_mesh(mesh: &Mesh, contours: &[Vec<Pt>], width: f32) -> Mes
             }
         }
     }
-    if edges.is_empty() || edges.len() > MAX_OUTLINE_EDGES {
+    (!edges.is_empty() && edges.len() <= MAX_OUTLINE_EDGES).then_some(edges)
+}
+
+/// The distance from `p` to the nearest edge.
+pub(super) fn distance_to_edges(p: Pos2, edges: &[(Pt, Pt)]) -> f32 {
+    edges
+        .iter()
+        .map(|(a, b)| distance_to_segment((p.x, p.y), *a, *b))
+        .fold(f32::INFINITY, f32::min)
+}
+
+/// Multiply a mesh's opacity by a smooth ramp of `distance`: 0 where it is 0, 1 from `width` on.
+///
+/// Triangles are split where the ramp needs it, within [`MAX_SHADED_FILL_VERTICES`], and those
+/// that end up fully clear are left out. `distance` must change by at most one point per point.
+pub(super) fn fade_mesh(mesh: &Mesh, width: f32, distance: impl Fn(Pos2) -> f32) -> Mesh {
+    if !(width.is_finite() && width > 0.0) || mesh.is_empty() {
         return mesh.clone();
     }
-    let distance = |p: Pos2| -> f32 {
-        edges
-            .iter()
-            .map(|(a, b)| distance_to_segment((p.x, p.y), *a, *b))
-            .fold(f32::INFINITY, f32::min)
-    };
     let min_edge = (width * 0.15).max(1.0);
     // Reserve a slice of the vertex cap so the conforming pass can still close T-junctions
     // even if a huge or hostile shape reaches the subdivision cap.

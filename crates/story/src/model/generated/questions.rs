@@ -94,9 +94,9 @@ element! {
         ///
         /// ✅ Import: parsed. Seen as: guid.
         g: Guid = "g",
-        /// `@hideToc`: ❓ Not studied yet.
+        /// `@hideToc`: Hidden from the menu → `hide_from_menu`.
         ///
-        /// ❓ Import: ignored. Seen as: bool.
+        /// 🟡 Import: mapped. Seen as: bool.
         hide_toc: Flag = "hideToc",
         /// `@id`: Small index within the parent.
         ///
@@ -138,9 +138,9 @@ element! {
         ///
         /// ✅ Import: mapped. Seen as: text.
         name: String = "name",
-        /// `@resetMode`: Revisit behaviour: `auto` resumes saved state, `y` resets, `n` keeps.
+        /// `@resetMode`: Revisit behaviour → `revisit`: `auto` resumes saved state, `y` resets, `n` keeps.
         ///
-        /// 🟡 Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         reset_mode: String = "resetMode",
         /// `@rnd`: ❓ Not studied yet.
         ///
@@ -546,9 +546,9 @@ token_enum! {
     FeedBackBtnAutoFit {
         /// `none`: Do not autofit.
         ///
-        /// 🟡 Import: unreviewed.
+        /// 🟡 Import: ignored.
         None = "none",
-        /// `def`: Unset: the style's default applies.
+        /// `def`: Unset: the layout placeholder's applies.
         ///
         /// 🟡 Import: ignored.
         Def = "def",
@@ -702,9 +702,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         acc: Flag = "acc",
-        /// `@autoFit`: What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the shape, `def` unset (the style's default)
+        /// `@autoFit`: What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies). A text box that resizes wraps its lines; the rest is reported, since how the saved sizes relate to it depends on project flags not yet known (`UseNewAutofitDefaults`, `autofitUpgraded`)
         ///
-        /// 🟡 Import: ignored. Seen as: token.
+        /// 🟡 Import: reported. Seen as: token.
         auto_fit: FeedBackBtnAutoFit = "autoFit",
         /// `@defHorzAlign`: The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes.
         ///
@@ -774,9 +774,9 @@ element! {
         ///
         /// ❓ Import: ignored. Seen as: token.
         style: String = "style",
-        /// `@textDir`: Text direction: `horz` horizontal, `rot270` turned a quarter turn, `not` unset (the style's default)
+        /// `@textDir`: Text direction: `horz` horizontal, `rot270` turned a quarter turn → `direction` `vertical270`, `not` unset (the layout placeholder's applies)
         ///
-        /// 🟡 Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         text_dir: String = "textDir",
         /// `@timeManagerVisibilityLocked`: Editor timeline panel lock.
         ///
@@ -816,7 +816,7 @@ element! {
 token_enum! {
     /// The values of `<feedbackTextBox>`'s `@autoFit`.
     FeedbackTextBoxAutoFit {
-        /// `def`: Unset: the style's default applies.
+        /// `def`: Unset: the layout placeholder's applies.
         ///
         /// 🟡 Import: ignored.
         Def = "def",
@@ -928,9 +928,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         acc: Flag = "acc",
-        /// `@autoFit`: What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the shape, `def` unset (the style's default)
+        /// `@autoFit`: What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies). A text box that resizes wraps its lines; the rest is reported, since how the saved sizes relate to it depends on project flags not yet known (`UseNewAutofitDefaults`, `autofitUpgraded`)
         ///
-        /// 🟡 Import: ignored. Seen as: token.
+        /// 🟡 Import: reported. Seen as: token.
         auto_fit: FeedbackTextBoxAutoFit = "autoFit",
         /// `@defHorzAlign`: The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes.
         ///
@@ -996,9 +996,9 @@ element! {
         ///
         /// 🟡 Import: mapped. Seen as: int [98311.0 … 107271.0].
         state: Num = "state",
-        /// `@textDir`: Text direction: `horz` horizontal, `rot270` turned a quarter turn, `not` unset (the style's default)
+        /// `@textDir`: Text direction: `horz` horizontal, `rot270` turned a quarter turn → `direction` `vertical270`, `not` unset (the layout placeholder's applies)
         ///
-        /// 🟡 Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         text_dir: String = "textDir",
         /// `@textSet`: ❓ Not studied yet.
         ///
@@ -2250,13 +2250,13 @@ element! {
 token_enum! {
     /// The values of `<rsltBtn>`'s `@autoFit`.
     RsltBtnAutoFit {
-        /// `def`: Unset: the style's default applies.
+        /// `def`: Unset: the layout placeholder's applies.
         ///
         /// 🟡 Import: ignored.
         Def = "def",
         /// `resize`: Resize the shape to fit its text.
         ///
-        /// 🟡 Import: unreviewed.
+        /// 🟡 Import: reported.
         Resize = "resize",
     }
 }
@@ -2302,9 +2302,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         acc: Flag = "acc",
-        /// `@autoFit`: What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the shape, `def` unset (the style's default)
+        /// `@autoFit`: What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies). A text box that resizes wraps its lines; the rest is reported, since how the saved sizes relate to it depends on project flags not yet known (`UseNewAutofitDefaults`, `autofitUpgraded`)
         ///
-        /// 🟡 Import: ignored. Seen as: token.
+        /// 🟡 Import: reported. Seen as: token.
         auto_fit: RsltBtnAutoFit = "autoFit",
         /// `@btnType`: ❓ Not studied yet.
         ///
@@ -2374,9 +2374,9 @@ element! {
         ///
         /// ❓ Import: ignored. Seen as: token.
         style: String = "style",
-        /// `@textDir`: Text direction: `horz` horizontal, `rot270` turned a quarter turn, `not` unset (the style's default)
+        /// `@textDir`: Text direction: `horz` horizontal, `rot270` turned a quarter turn → `direction` `vertical270`, `not` unset (the layout placeholder's applies)
         ///
-        /// 🟡 Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         text_dir: String = "textDir",
         /// `@timeManagerVisibilityLocked`: Editor timeline panel lock.
         ///

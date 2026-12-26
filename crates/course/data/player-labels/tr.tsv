@@ -1,0 +1,175 @@
+# Turkish (tr) player labels. Columns, separated by a TAB: key, text.
+# Keys and {name} placeholders are those of CHROME_STRINGS. The translations are AI-made:
+# to correct one, edit its text here (docs/ui/localization.md, Player labels).
+play	Oynat
+pause	Duraklat
+replaySlide	Slaytı yeniden oynat
+mute	Sesi kapat
+unmute	Sesi aç
+slidePosition	Slayttaki konum
+volume	Ses düzeyi
+playTooltip	Oynat (Boşluk)
+pauseTooltip	Duraklat (Boşluk)
+captionsTooltip	Altyazıları aç/kapat (C)
+outlineTooltip	Ana hat (M)
+previousTooltip	Önceki (←)
+nextTooltip	Sonraki (→)
+nextLockedTooltip	Devam etmek için bu slaytı tamamlayın
+submit	Gönder
+submitTooltip	Yanıtınızı gönderin
+locked	kilitli
+playbackSpeed	Oynatma hızı
+speedValue	{n} kat
+fullScreen	Tam ekran
+exitFullScreen	Tam ekrandan çık
+tabMenu	Menü
+tabResources	Kaynaklar
+tabGlossary	Sözlük
+tabTranscript	Transkript
+glossarySearch	Sözlükte ara
+transcriptEmpty	Bu slaytın transkripti yok.
+closeOutlineTooltip	Ana hattı kapat (Esc)
+courseComplete	Ders tamamlandı
+closeWindow	Bu pencereyi kapatabilirsiniz.
+loading	Yükleniyor
+startCourse	Başlat
+fillInPlaceholder	Yanıtınızı yazın
+choosePlaceholder	Seç…
+captions	Altyazıları aç/kapat
+captionStyle	Altyazı metin boyutu
+captionSize	Altyazı boyutu
+captionSizeSmall	Küçük
+captionSizeMedium	Orta
+captionSizeLarge	Büyük
+captionSizeExtraLarge	Çok büyük
+captionBackground	Altyazı arka planı
+captionBackgroundAuthor	Ders varsayılanı
+captionBackgroundSolid	Düz renk
+captionBackgroundNone	Yok
+courseOutline	Ders ana hattı
+previousSlide	Önceki slayt
+nextSlide	Sonraki slayt
+closeOutline	Ana hattı kapat
+closeLightbox	Açılır pencereyi kapat
+lightbox	Açılır pencere
+closeZoom	Resmi kapat
+zoomedPicture	Büyütülmüş resim
+closeVideoWindow	Videoyu kapat
+videoWindow	Video penceresi
+videoControls	Video denetimleri
+videoPlay	Videoyu oynat
+videoPause	Videoyu duraklat
+videoPosition	Videodaki konum
+videoMute	Videonun sesini kapat
+videoUnmute	Videonun sesini aç
+placeMarker	Resme bir işaret yerleştirin
+placeMarkerHint	Ok tuşlarını kullanın, ardından Enter tuşuna basın.
+markersPlaced	{n} yerleştirildi
+markerLimit	{n} alan işaretleyebilirsiniz. Önce birinin işaretini kaldırın.
+dragHint	Almak için Boşluk, hedef seçmek için ok tuşları, bırakmak için Boşluk tuşuna basın.
+sequenceMove	"{text}" öğesini {direction} taşı, konum {n} / {m}
+directionUp	yukarı
+directionDown	aşağı
+dragOnTarget	{label}, yeri: {target}
+pickedUp	Alındı: {item}
+wordBankBlankEmpty	Boşluk {n}, boş
+wordBankBlankContains	Boşluk {n}, içeriği: {word}
+itemOver	{item}, üzerinde olduğu hedef: {target}
+itemDropped	{item}, bırakıldığı hedef: {target}
+itemReturned	{item} yerine döndü
+slideAnnouncement	Slayt {n} / {m}: {title}
+answerRequired	Lütfen soruyu yanıtlayın
+answerCorrect	Doğru
+answerIncorrect	Yanlış
+answerTryAgain	Yanlış. Tekrar deneyin.
+reportingLost	İlerlemeniz kaydedilmiyor. Sonuçlarınızı korumak için bu pencereyi kapatın ve dersi LMS'nizden yeniden açın.
+trackingOff	İlerleme kaydedilmiyor. Devam edebilirsiniz ancak sonuçlarınız kaydedilmeyecek.
+reloadToRecord	Bu sayfa, oturumu sona erdikten sonra geri yüklendi; bu nedenle ilerleme kaydedilmiyor. Devam etmek için sayfayı yeniden yükleyin.
+progressNotSaved	İlerlemeniz henüz kaydedilmedi. Bu sayfayı açık tutun: yeniden gönderilecek.
+progressOffline	Bağlantı kesildiği için ilerlemeniz henüz kaydedilmedi. Bu sayfayı açık tutun: bağlantı geri geldiğinde yeniden gönderilecek.
+progressSaved	İlerlemeniz kaydedildi.
+playerError	Bu derste bir sorun oluştu. Tekrar denemek için sayfayı yeniden yükleyin.
+reloadPage	Yeniden yükle
+mediaBlocked	Tarayıcınız otomatik oynatmayı engelledi.
+mediaTapToPlay	Oynatmak için dokunun
+mediaLoadFailed	Bu ses veya video yüklenemedi.
+mediaRetry	Tekrar dene
+dismissNotice	Kapat
+reviewing	Yanıtlar inceleniyor
+reviewQuestion	Soru {n} / {total}
+reviewCorrect	Doğru
+reviewIncorrect	Yanlış
+reviewPoints	{points} / {max} puan
+correctAnswer	Doğru cevap: {answer}
+exitReview	İncelemeden çık
+markCorrect	Doğru
+markIncorrect	Yanlış
+markMissed	Doğru cevap
+printBlocked	Bu sayfayı yazdırmak için açılır pencerelere izin verin.
+printTitle	Sertifika
+startOver	Baştan başla
+resumePrompt	Kaldığınız yerden devam etmek istiyor musunuz?
+resumeCourse	Devam et
+video	Video
+audio	Ses
+image	Resim
+shape	Şekil
+button	Düğme
+table	Tablo
+textField	Metin alanı
+slider	Kaydırıcı
+checkbox	Onay kutusu
+radioGroup	Seçenek grubu
+timer	Zamanlayıcı
+quizTime	Kalan süre
+quizTimeUp	Süre doldu. Yanıtlarınız gönderildi.
+quizPaused	Sınav duraklatıldı. Devam etmek için Oynat düğmesine basın.
+retryRefused	Bu sınavı yeniden yapamazsınız: soruların süresi doldu. Yanıtlarınız korunuyor.
+progressMeter	İlerleme göstergesi
+input	Giriş
+marker	İşaret
+link	Bağlantı
+slide	Slayt
+commentSaveFailed	Bu yorum kaydedilemedi. Taslağınız hâlâ burada.
+commentTooLong	Yorumu 32 KiB veya daha azına kısaltın.
+reviewOffline	Bu içerik çevrimdışıyken kullanılamaz.
+item	Öğe
+webObject	Web nesnesi
+animation	Animasyon
+scrollPanel	Kaydırma paneli
+videoFileNotice	Bu video, ders bir LMS'den, bir web sunucusundan veya tarayıcıdaki önizlemeden çalıştığında oynar.
+watchOnYouTube	YouTube'da izle
+watchOnVimeo	Vimeo'da izle
+dialogUnnamed	İletişim penceresi
+reviewNameLabel	Adınız
+reviewNamePrompt	Yazarın her yorumu kimin yazdığını bilmesi için adınızı ekleyin.
+commentsTitle	Yorumlar
+addComment	Yorum ekle
+addCommentOnSlide	Slaytın tamamına yorum ekle
+exportComments	Yorumları dışa aktar (CSV)
+chooseCourseFolder	Ders klasörünü seçin
+commentTextLabel	Yorum
+wholeSlide	Slaytın tamamı
+thisSlide	Bu slayt
+allSlides	Tüm slaytlar
+replyComment	Yanıtla
+editComment	Düzenle
+deleteComment	Sil
+saveComment	Kaydet
+cancelText	İptal
+commentStatusOpen	Açık
+commentStatusFixed	Düzeltildi
+commentStatusWontFix	Düzeltilmeyecek
+slideDeleted	Slayt silindi
+reviewStorageUnavailable	Tarayıcı depolama alanı kullanılamıyor. Yorumlar yalnızca bu sayfa kapanana kadar kalır. Kapatmadan önce dışa aktarın.
+reviewPickHint	Yorumunuzu sabitlemek için slaytta bir noktaya tıklayın.
+commentExportFailed	Yorumlar CSV dosyası olarak kaydedilemedi.
+commentPinLabel	Yorum {n}, {reviewer}: {text}
+commentGroupLabel	{n} yorum
+commentSaved	Yorum kaydedildi
+commentDeleted	Yorum silindi
+commentExported	Yorumlar dışa aktarıldı
+reviewPinKeysHint	İğneyi taşımak için ok tuşlarını kullanın. Yerleştirmek için Enter, iptal etmek için Escape tuşuna basın.
+reviewDraftPrompt	Kaydedilmemiş bir yorumunuz var. Silip yeniden başlansın mı?
+keepDraft	Düzenlemeye devam et
+discardDraft	Sil

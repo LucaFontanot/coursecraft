@@ -901,6 +901,7 @@ fn direction_name(direction: TextDirection) -> &'static str {
         TextDirection::Horizontal => "horizontal",
         TextDirection::Vertical => "vertical",
         TextDirection::Vertical270 => "vertical270",
+        TextDirection::Stacked => "stacked",
     }
 }
 

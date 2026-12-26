@@ -438,9 +438,9 @@ token_enum! {
         ///
         /// ✅ Import: mapped.
         OnMouseHover = "OnMouseHover",
-        /// `OnIntersect`: Object starts to overlap another (`intersectLst`)
+        /// `OnIntersect`: Object starts to overlap another (`intersectLst`) → `objects_intersect`.
         ///
-        /// 🟡 Import: reported.
+        /// 🟡 Import: mapped.
         OnIntersect = "OnIntersect",
         /// `OnDialTurns`: Dial turns → `variable_changes` on the dial's variable.
         ///
@@ -666,9 +666,9 @@ element! {
 }
 
 element! {
-    /// `<hlinkTrig>`: Trigger of a text hyperlink; same attributes as `trig`.
+    /// `<hlinkTrig>`: Trigger of a text hyperlink; a jump to a slide or scene, or a web address, becomes the run's `link`.
     ///
-    /// 🟡 Import: ignored.
+    /// 🟡 Import: mapped.
     ///
     /// Inside: `trigLst`.
     ///
@@ -682,9 +682,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: token.
         edit: String = "edit",
-        /// `@g`: Trigger of a text hyperlink; same attributes as `trig`.
+        /// `@g`: Its id, named by `txtHlink@trigG`.
         ///
-        /// 🟡 Import: ignored. Seen as: guid.
+        /// 🟡 Import: parsed. Seen as: guid.
         g: Guid = "g",
         /// `@group`: Trigger of a text hyperlink; same attributes as `trig`.
         ///
@@ -732,9 +732,9 @@ element! {
 }
 
 element! {
-    /// `<intersectLst>`: Objects for `OnIntersect`.
+    /// `<intersectLst>`: Objects for `OnIntersect` → one trigger each.
     ///
-    /// 🟡 Import: ignored.
+    /// 🟡 Import: mapped.
     ///
     /// Inside: `shape`.
     ///

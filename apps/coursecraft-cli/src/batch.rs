@@ -661,7 +661,13 @@ fn build_publish(
         build_package_standard_with_folders(&input, package_standard, &web)
             .map_err(|e| format!("publish error: {e}"))?
     };
-    Ok(Some((dir.join(format!("{}.zip", stem(name))), files)))
+    let extension = standard
+        .as_package_standard()
+        .map_or("zip", coursecraft_publish::PackageStandard::extension);
+    Ok(Some((
+        dir.join(format!("{}.{extension}", stem(name))),
+        files,
+    )))
 }
 
 #[test]

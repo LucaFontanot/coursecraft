@@ -1699,10 +1699,10 @@ fn open_drop_targets(player: &Player<'_>) -> Vec<String> {
     if question.kind != QuestionKind::DragDrop {
         return Vec::new();
     }
-    let locked = player.state().answers.get(&slide.id).is_some_and(|answer| {
+    let answered = player.state().answers.get(&slide.id).is_some_and(|answer| {
         answer.correct || (question.attempts != 0 && answer.attempts >= question.attempts)
     });
-    if locked {
+    if answered || player.quiz_time_over() {
         Vec::new()
     } else {
         question
@@ -2829,6 +2829,7 @@ impl SlideView {
                 big.clip_rect = None;
                 big.shadow = None;
                 big.glow = None;
+                big.backdrop = None;
                 big.group_anim = None;
                 big.anim = crate::compose::AnimLook {
                     scale: (1.0, 1.0),
@@ -3401,10 +3402,11 @@ fn paint_items_with_inline_bars(
             })
             .collect();
         if !matching_bars.is_empty() {
-            paint::paint_items_with_clip_opts(
+            paint::paint_items_from(
                 painter,
                 t,
-                &items[start..group_end],
+                &items[..group_end],
+                start,
                 highlight.clone(),
                 media.as_mut().map(|(c, s)| (&mut **c, *s)),
                 theme,
@@ -3421,10 +3423,11 @@ fn paint_items_with_inline_bars(
         i = group_end;
     }
     if start < items.len() {
-        paint::paint_items_with_clip_opts(
+        paint::paint_items_from(
             painter,
             t,
-            &items[start..],
+            items,
+            start,
             highlight,
             media,
             theme,

@@ -54,7 +54,7 @@ fn uses_are_counted_from_fields_and_text() {
 fn built_in_view_lists_groups_and_search_filters_both_views() {
     let mut h = harness();
     assert!(h.find_text("Course (2)").is_some());
-    let builtin_tab = h.find_text("Built-in (41)").expect("Built-in tab");
+    let builtin_tab = h.find_text("Built-in (44)").expect("Built-in tab");
     h.click_at(builtin_tab);
     h.idle_frame();
     assert_eq!(h.editor.ui.variables.view, VariablesView::Builtin);

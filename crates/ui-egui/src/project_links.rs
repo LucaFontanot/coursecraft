@@ -6,6 +6,9 @@
 /// The project's home on GitHub.
 pub const REPO_URL: &str = "https://github.com/ad1-kamath/coursecraft";
 
+/// Who made CourseCraft, on the project's GitHub page.
+pub const CREDITS_URL: &str = "https://github.com/ad1-kamath/coursecraft#contributors";
+
 /// GitHub Releases API endpoint used by the desktop update checker.
 pub const RELEASES_API_URL: &str =
     "https://api.github.com/repos/ad1-kamath/coursecraft/releases?per_page=20";

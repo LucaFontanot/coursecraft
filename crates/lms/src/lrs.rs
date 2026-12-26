@@ -342,8 +342,10 @@ impl XapiBridge {
                     percent, status, ..
                 } => {
                     self.handle_score(api, *percent, *status, &duration);
+                    durable_changed |= course.tracking.reports_are_progress();
                 }
                 Effect::Completion { status } => {
+                    durable_changed |= course.tracking.reports_are_progress();
                     if !matches!(status, CompletionStatus::Incomplete) {
                         self.ensure_completed(api, &duration);
                     }
@@ -354,6 +356,9 @@ impl XapiBridge {
                 | Effect::VariableChanged { .. }
                 | Effect::LightboxOpened { .. }
                 | Effect::LightboxClosed { .. }
+                | Effect::QuizTime { .. }
+                | Effect::QuizResult { .. }
+                | Effect::VideoWatched { .. }
                 | Effect::Restarted => {
                     durable_changed = true;
                 }
@@ -639,8 +644,11 @@ impl XapiBridge {
                     if let Some(passed) = document.get("passed").and_then(Value::as_bool) {
                         self.passed_saved = passed;
                     }
+                    // The saved flags above stay, so a course that never resumes
+                    // cannot report less than it already did.
+                    let never = course.player.resume == coursecraft_course::ResumeMode::Never;
                     match document.get("suspend").and_then(Value::as_str) {
-                        Some(suspend) if !suspend.is_empty() => {
+                        Some(suspend) if !never && !suspend.is_empty() => {
                             match decode_suspend_report(course, suspend) {
                                 Ok((state, imported)) => {
                                     if let Some(report) = imported {

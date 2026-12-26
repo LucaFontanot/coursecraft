@@ -250,6 +250,9 @@ fn format_block_reason(slide: Option<&Slide>, input: &Input, reason: &BlockReaso
             tl!("Navigation is blocked while a lightbox is open.").to_owned()
         }
         BlockReason::SwipeDisabled => tl!("Swipe navigation is turned off.").to_owned(),
+        BlockReason::QuizPaused => {
+            tl!("The quiz is paused, so its question takes no input.").to_owned()
+        }
         BlockReason::CourseExited => tl!("The course has ended.").to_owned(),
         BlockReason::NotStarted => tl!("The course has not started yet.").to_owned(),
         BlockReason::AlreadyStarted => tl!("The course has already started.").to_owned(),

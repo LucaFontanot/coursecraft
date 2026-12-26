@@ -634,6 +634,17 @@ pub(crate) fn check_unchanged_variables(course: &Course, issues: &mut Vec<Issue>
         );
     }
 
+    if let Some(name) = &course.tracking.variable
+        && user_vars.contains(name.as_str())
+        && !modified.contains(name.as_str())
+    {
+        push_warning(
+            issues,
+            "/tracking/variable".to_owned(),
+            unchanged_var_message(name, has_js),
+        );
+    }
+
     for (si, scene) in course.scenes.iter().enumerate() {
         for (li, slide) in scene.slides.iter().enumerate() {
             let prefix = format!("/scenes/{si}/slides/{li}");

@@ -131,7 +131,7 @@ fn behind(course: &Course, slide: &Slide, frame: Frame, below: &[&Object]) -> Op
     let rest = match cover {
         Some((i, _)) => below.get(i + 1..).unwrap_or(&[]),
         None => {
-            if course.slide_background_fill(slide).is_some() {
+            if !course.slide_background_is_plain(slide) {
                 return None;
             }
             below
@@ -332,6 +332,7 @@ pub(crate) fn contrast_text_kind(kind: &ObjectKind) -> ContrastTextKind {
         | ObjectKind::Shape { .. }
         | ObjectKind::Path { .. }
         | ObjectKind::Timer { .. }
+        | ObjectKind::Chart { .. }
         | ObjectKind::Button { .. } => ContrastTextKind::Styled,
         ObjectKind::Table { .. } => ContrastTextKind::Table,
         ObjectKind::Image { .. }
@@ -359,6 +360,7 @@ fn shown_text(object: &Object) -> Option<(&TextStyle, &[TextRun])> {
         ObjectKind::Shape { text: Some(t), .. } => Some((&t.style, &t.runs)),
         ObjectKind::Path { path } => path.text.as_ref().map(|t| (&t.style, t.runs.as_slice())),
         ObjectKind::Timer { style, .. } => Some((style, &[])),
+        ObjectKind::Chart { chart } => Some((&chart.style, &[])),
         // A button without its own style picks its label colour by itself.
         ObjectKind::Button { style: Some(s), .. } => Some((s, &[])),
         ObjectKind::Shape { text: None, .. }
@@ -392,6 +394,7 @@ fn shown_text_mut(object: &mut Object) -> Option<(&mut TextStyle, &mut [TextRun]
             .as_mut()
             .map(|t| (&mut t.style, t.runs.as_mut_slice())),
         ObjectKind::Timer { style, .. } => Some((style, &mut [])),
+        ObjectKind::Chart { chart } => Some((&mut chart.style, &mut [])),
         ObjectKind::Button { style: Some(s), .. } => Some((s, &mut [])),
         ObjectKind::Shape { text: None, .. }
         | ObjectKind::Button { style: None, .. }
@@ -420,7 +423,7 @@ fn shown_text_mut(object: &mut Object) -> Option<(&mut TextStyle, &mut [TextRun]
 fn own_fill(object: &Object) -> Option<Option<&Color>> {
     match &object.kind {
         ObjectKind::Text { fill, .. } => Some(fill.as_ref()),
-        ObjectKind::Timer { .. } => Some(None),
+        ObjectKind::Timer { .. } | ObjectKind::Chart { .. } => Some(None),
         ObjectKind::Shape {
             fill, fill_style, ..
         }
@@ -1243,7 +1246,7 @@ fn question_prompt_backdrop(course: &Course, slide: &Slide, masters: &[&Object])
         .and_then(|ql| Frame::from_rect(&ql.prompt))
     {
         behind(course, slide, frame, masters)
-    } else if course.slide_background_fill(slide).is_none() {
+    } else if course.slide_background_is_plain(slide) {
         parse_color(course.slide_background(slide)).map(|c| c.over(WHITE))
     } else {
         None
@@ -1290,7 +1293,7 @@ fn question_answer_backdrops(
                     .and_then(Frame::from_rect)
                     .map_or_else(
                         || {
-                            if course.slide_background_fill(slide).is_none() {
+                            if course.slide_background_is_plain(slide) {
                                 parse_color(course.slide_background(slide)).map(|c| c.over(WHITE))
                             } else {
                                 None
@@ -1387,6 +1390,8 @@ fn slide_shell(course: &Course, slide: &Slide) -> Course {
         text_styles: Vec::new(),
         resources: Vec::new(),
         glossary: Vec::new(),
+        quizzes: Vec::new(),
+        question_defaults: crate::QuestionDefaults::default(),
         editor: Default::default(),
         comments: Vec::new(),
     }
@@ -1811,6 +1816,13 @@ mod contrast_coverage_tests {
                 ContrastTextKind::None,
             ),
             (
+                "chart",
+                ObjectKind::Chart {
+                    chart: crate::Chart::default(),
+                },
+                ContrastTextKind::Styled,
+            ),
+            (
                 "hotspot",
                 ObjectKind::Hotspot {
                     shape: Default::default(),
@@ -1847,6 +1859,7 @@ mod contrast_coverage_tests {
                 ObjectKind::Icon { .. } => "icon",
                 ObjectKind::Spotlight { .. } => "spotlight",
                 ObjectKind::Hotspot { .. } => "hotspot",
+                ObjectKind::Chart { .. } => "chart",
             };
             assert_eq!(tag, name);
             assert!(seen.insert(tag));
@@ -1878,6 +1891,6 @@ mod contrast_coverage_tests {
                 );
             }
         }
-        assert_eq!(seen.len(), 22);
+        assert_eq!(seen.len(), 23);
     }
 }

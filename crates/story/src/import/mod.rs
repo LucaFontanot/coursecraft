@@ -12,11 +12,14 @@
 //! | [`project`] | `project.md` | Slide size, variables, media library, scenes, question banks |
 //! | [`masters`] | `masters.md` | Master palettes, fonts, backgrounds and objects |
 //! | [`slides`] | `slides.md` | Slides, layers, transitions, notes |
+//! | [`options`] | `slides.md`, `timeline.md` | Revisit, seek, cue points, dialog layers |
 //! | [`objects`] | `objects.md` | Slide objects of every kind, frames, fills, outlines, media, inputs, vectors |
 //! | [`states`] | `states.md` | Object states |
 //! | [`timeline`] | `timeline.md` | Object timing, entrance and exit effects, motion paths |
 //! | [`text`] | `text.md` | Rich text documents and notes |
+//! | [`links`] | `text.md` | Text hyperlinks |
 //! | [`triggers`] | `triggers.md` | Triggers, events, actions, conditions |
+//! | [`settings`] | `project.md`, `player.md` | Publish standard, LMS status, start slide, logo, resources, language |
 //! | [`questions`] | `questions.md` | Multiple choice and multiple response questions |
 //!
 //! [`colors`] resolves the colour model all of them use, [`context`] holds the
@@ -27,12 +30,15 @@ pub(crate) mod checkbox;
 pub(crate) mod colors;
 pub(crate) mod context;
 pub(crate) mod forms;
+mod links;
 pub(crate) mod masters;
 pub(crate) mod objects;
+mod options;
 pub(crate) mod package;
 mod player;
 pub(crate) mod project;
 pub(crate) mod questions;
+mod settings;
 pub(crate) mod slides;
 pub(crate) mod states;
 pub(crate) mod tables;
@@ -52,6 +58,78 @@ use self::text::Fonts;
 use self::values::guid;
 use crate::model::{Item, Story};
 use crate::{Imported, Limits, NoteKind, StoryError, repair};
+
+/// What the project says about a slide outside its objects: hidden from the menu, its own
+/// player settings, and a `practice` question that does not count for the results.
+fn slide_settings(slide: &mut Value, root: &Item, hidden: &HashSet<&str>, practice: bool) {
+    let player = slide_player(root, slide);
+    let Value::Object(s) = slide else {
+        return;
+    };
+    if guid(root, "g").is_some_and(|g| hidden.contains(g)) {
+        s.insert("hide_from_menu".into(), json!(true));
+    }
+    if let Some(player) = player {
+        s.insert("player".into(), player);
+    }
+    if practice && let Some(Value::Object(q)) = s.get_mut("question") {
+        q.insert("practice".into(), json!(true));
+    }
+}
+
+/// Give each slide of `draws` (scene, position in it, bank GUID, how many it draws) its bank
+/// and count.
+fn fill_draws(
+    cx: &mut Ctx<'_>,
+    bank_defs: &[project::BankDef],
+    bank_slides: &[Vec<Value>],
+    draws: &[(usize, usize, String, Option<u32>)],
+    scene_slides: &mut [Vec<Value>],
+) {
+    let bank_ids: HashMap<&str, (String, usize)> = bank_defs
+        .iter()
+        .zip(bank_slides)
+        .enumerate()
+        .filter(|(_, (_, slides))| !slides.is_empty())
+        .filter_map(|(i, (b, slides))| {
+            let id = format!("bank{}", i.saturating_add(1));
+            b.g.as_deref().map(|g| (g, (id, slides.len())))
+        })
+        .collect();
+    // Each draw takes its count (all of the bank when unset) from what is left.
+    let mut left: HashMap<&str, usize> = bank_ids.iter().map(|(g, (_, n))| (*g, *n)).collect();
+    for (si, pos, bank, count) in draws {
+        let slide_no = scene_slides
+            .iter()
+            .take(*si)
+            .map(Vec::len)
+            .sum::<usize>()
+            .saturating_add(pos.saturating_add(1));
+        let room = left.get_mut(bank.as_str());
+        let target = bank_ids.get(bank.as_str());
+        let (Some(room), Some((id, _))) = (room, target) else {
+            cx.report.note(
+                Some(slide_no),
+                NoteKind::Bank,
+                "slide that draws from an empty or missing question bank",
+            );
+            continue;
+        };
+        let want = count.map_or(*room, |c| (c as usize).min(*room));
+        if want == 0 {
+            cx.report.note(
+                Some(slide_no),
+                NoteKind::Bank,
+                "slide that draws from a question bank already drawn in full",
+            );
+            continue;
+        }
+        *room = room.saturating_sub(want);
+        if let Some(Value::Object(s)) = scene_slides.get_mut(*si).and_then(|l| l.get_mut(*pos)) {
+            s.insert("draw".into(), json!({ "bank": id, "count": want }));
+        }
+    }
+}
 
 pub(crate) fn run(
     bytes: &[u8],
@@ -176,22 +254,9 @@ pub(crate) fn run(
             &fonts,
         );
         let mut slide = with_background(slide, background);
-        if guid(root, "g").is_some_and(|g| hidden.contains(g))
-            && let Value::Object(s) = &mut slide
-        {
-            s.insert("hide_from_menu".into(), json!(true));
-        }
-        if let Some(player) = slide_player(root, &slide)
-            && let Value::Object(s) = &mut slide
-        {
-            s.insert("player".into(), player);
-        }
-        if let Place::Scene(si) = place
-            && results_scene.is_some_and(|rs| rs != *si)
-            && let Some(Value::Object(q)) = slide.get_mut("question")
-        {
-            q.insert("practice".into(), json!(true));
-        }
+        let practice =
+            matches!(place, Place::Scene(si) if results_scene.is_some_and(|rs| rs != *si));
+        slide_settings(&mut slide, root, &hidden, practice);
         if let Some((li, master, layout_el)) = masters.parts(layout) {
             let (mid, parts) = master_for.entry(li).or_insert_with(|| {
                 let mid = format!("master{}", master_list.len().saturating_add(1));
@@ -249,49 +314,7 @@ pub(crate) fn run(
             }
         }
     }
-    let bank_ids: HashMap<&str, (String, usize)> = bank_defs
-        .iter()
-        .zip(&bank_slides)
-        .enumerate()
-        .filter(|(_, (_, slides))| !slides.is_empty())
-        .filter_map(|(i, (b, slides))| {
-            let id = format!("bank{}", i.saturating_add(1));
-            b.g.as_deref().map(|g| (g, (id, slides.len())))
-        })
-        .collect();
-    // Each draw takes its count (all of the bank when unset) from what is left.
-    let mut left: HashMap<&str, usize> = bank_ids.iter().map(|(g, (_, n))| (*g, *n)).collect();
-    for (si, pos, bank, count) in &draws {
-        let slide_no = scene_slides
-            .iter()
-            .take(*si)
-            .map(Vec::len)
-            .sum::<usize>()
-            .saturating_add(pos.saturating_add(1));
-        let room = left.get_mut(bank.as_str());
-        let target = bank_ids.get(bank.as_str());
-        let (Some(room), Some((id, _))) = (room, target) else {
-            cx.report.note(
-                Some(slide_no),
-                NoteKind::Bank,
-                "slide that draws from an empty or missing question bank",
-            );
-            continue;
-        };
-        let want = count.map_or(*room, |c| (c as usize).min(*room));
-        if want == 0 {
-            cx.report.note(
-                Some(slide_no),
-                NoteKind::Bank,
-                "slide that draws from a question bank already drawn in full",
-            );
-            continue;
-        }
-        *room = room.saturating_sub(want);
-        if let Some(Value::Object(s)) = scene_slides.get_mut(*si).and_then(|l| l.get_mut(*pos)) {
-            s.insert("draw".into(), json!({ "bank": id, "count": want }));
-        }
-    }
+    fill_draws(&mut cx, &bank_defs, &bank_slides, &draws, &mut scene_slides);
 
     let scenes_json: Vec<Value> = scene_defs
         .into_iter()
@@ -321,6 +344,14 @@ pub(crate) fn run(
         .collect();
     cx.report.scenes = scenes_json.len();
     cx.report.slides = planned.len();
+    let props = context::soft_part(cx.pkg, "story/playerProps.xml");
+    let logo = props.as_ref().and_then(|p| settings::logo(&mut cx, p));
+    let last_publish = settings::last_publish(&mut cx, &root);
+    let start_slide = settings::start_slide(&mut cx, &root);
+    let resources = props
+        .as_ref()
+        .map_or_else(Vec::new, |p| settings::resources(&mut cx, p));
+    settings::text_fit(&mut cx, planned.iter().map(|(_, slide)| slide));
     cx.report.media = cx.media.len();
 
     let mut course = json!({
@@ -342,8 +373,20 @@ pub(crate) fn run(
         if !banks_json.is_empty() {
             c.insert("banks".into(), Value::Array(banks_json));
         }
-        insert_theme_and_player(c, cx.pkg, &masters, &master_use);
+        insert_theme_and_player(c, props.as_ref(), logo, &masters, &master_use);
         insert_submit_label(c, &cx);
+        if let Some(language) = props.as_ref().and_then(settings::language) {
+            c.insert("language".into(), json!(language));
+        }
+        if !resources.is_empty() {
+            c.insert("resources".into(), Value::Array(resources));
+        }
+        if let Some(start) = start_slide {
+            c.insert("start_slide".into(), start);
+        }
+        if let Some(publish) = last_publish {
+            c.insert("editor".into(), json!({ "last_publish": publish }));
+        }
         if let Some((quiz, tracking)) = quiz_settings(&cx, &root) {
             c.insert("quiz".into(), quiz);
             if let Some(t) = tracking {
@@ -578,6 +621,12 @@ fn slide_player(root: &Item, slide: &Value) -> Option<Value> {
     if off("menu") {
         player.insert("show_menu".into(), json!(false));
     }
+    // The swipes have a switch each, unlike the buttons.
+    for (gesture, field) in [("prevGesture", "swipe_prev"), ("nextGesture", "swipe_next")] {
+        if off(gesture) {
+            player.insert(field.into(), json!(false));
+        }
+    }
     (!player.is_empty()).then_some(Value::Object(player))
 }
 
@@ -654,10 +703,12 @@ fn insert_submit_label(course: &mut serde_json::Map<String, Value>, cx: &Ctx<'_>
 }
 
 /// The course `theme` (from the master most slides use, plus the light or dark
-/// player preset) and `player` settings (from `playerProps.xml`).
+/// player preset) and `player` settings (from `playerProps.xml`, with `logo` as the path
+/// of its picture).
 fn insert_theme_and_player(
     course: &mut serde_json::Map<String, Value>,
-    pkg: &craft_opc::Package,
+    props: Option<&Item>,
+    logo: Option<String>,
     masters: &Masters,
     master_use: &HashMap<usize, usize>,
 ) {
@@ -668,10 +719,17 @@ fn insert_theme_and_player(
     let mut theme = most_used.map_or_else(serde_json::Map::new, |(palette, fonts)| {
         theme_from_master(palette, fonts)
     });
-    if let Some(props) = context::soft_part(pkg, "story/playerProps.xml") {
-        let imported = player::convert(&props);
-        if let Some(settings) = imported.player {
-            course.insert("player".into(), settings);
+    if let Some(props) = props {
+        let imported = player::convert(props);
+        let mut settings = match imported.player {
+            Some(Value::Object(m)) => m,
+            _ => serde_json::Map::new(),
+        };
+        if let Some(logo) = logo {
+            settings.insert("logo".into(), json!(logo));
+        }
+        if !settings.is_empty() {
+            course.insert("player".into(), Value::Object(settings));
         }
         if let Some(chrome) = imported.chrome {
             theme.insert("player".into(), chrome);

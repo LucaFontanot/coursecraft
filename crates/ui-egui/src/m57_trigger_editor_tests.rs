@@ -35,14 +35,20 @@ pub(crate) fn course() -> Course {
     Course::from_json(&raw.to_string()).expect("course")
 }
 
-/// The sentence of `trigger`, after checking that opening and saving it changes nothing.
+/// The sentence of `trigger`, after checking that opening and saving it changes nothing,
+/// and that the review exports say the same words.
 pub(crate) fn round_trip(trigger: Json) -> String {
     let course = course();
     let slide = course.slide("s1").expect("slide");
     let trigger: Trigger = serde_json::from_value(trigger).expect("trigger");
     let form = TriggerFormState::from_existing(0, &trigger, slide, None, &course);
     assert_eq!(form.build_trigger(&course).as_ref(), Ok(&trigger));
-    describe_with_course(&trigger, slide, &course)
+    let text = describe_with_course(&trigger, slide, &course);
+    assert_eq!(
+        coursecraft_course::trigger_sentence(&course, slide, &trigger),
+        text
+    );
+    text
 }
 
 #[test]

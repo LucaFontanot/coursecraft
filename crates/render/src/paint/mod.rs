@@ -1,10 +1,15 @@
 //! Slide painting using [`egui::Painter`].
 
+mod backdrop;
+#[cfg(test)]
+pub(crate) use backdrop::backdrop_work;
+mod chart;
 mod charts_tables;
 mod controls;
 pub(crate) use controls::question_row_colors;
 mod effects;
 mod frames;
+mod inner_shadow;
 mod picture_fx;
 mod shapes;
 mod three_d;
@@ -30,7 +35,7 @@ use egui::{Color32, CornerRadius, Painter, Pos2, Rect, Stroke, StrokeKind, pos2,
 
 use crate::compose::{DrawItem, Hit, ResolvedFill, ResolvedOutline, ResolvedTextRun, Visual};
 use crate::layout::SlideTransform;
-use crate::media::{MediaCache, MediaSource, MediaView};
+use crate::media::{MediaCache, MediaFetch, MediaSource, MediaView};
 use crate::shape_geometry::shape_text_rect;
 
 use charts_tables::{draw_draw_card, draw_image_placeholder, draw_web_placeholder, paint_table};
@@ -39,9 +44,10 @@ use controls::{
     paint_progress_meter, paint_review_mark, paint_review_outline, paint_scroll_panel, paint_timer,
 };
 use effects::{
-    active_max_effect_layers, effect_copies, expand_clamped, paint_shape_effect,
+    active_max_effect_layers, effect_copies, expand_clamped, outer_shadows, paint_shape_effect,
     paint_shape_outline_effect, paint_text_effect,
 };
+use inner_shadow::{InnerShadows, paint_inner_shadows};
 pub(crate) use shapes::image_target_px;
 use shapes::{
     paint_gradient_fill, paint_path, paint_path_silhouette, paint_picture_fill, paint_shape_fx,
@@ -70,6 +76,20 @@ pub(super) fn apply_dim(color: Color32, dimmed: bool, opacity: f32) -> Color32 {
         c = c.gamma_multiply(opacity.clamp(0.0, 1.0));
     }
     c
+}
+
+/// An outline faded with its object: its colour, and every stop of its gradient.
+fn dimmed_outline(outline: &ResolvedOutline, dimmed: bool, opacity: f32) -> ResolvedOutline {
+    let mut out = outline.clone();
+    out.color = apply_dim(outline.color, dimmed, opacity);
+    if let Some(ResolvedFill::Linear { stops, .. } | ResolvedFill::Radial { stops, .. }) =
+        &mut out.gradient
+    {
+        for stop in stops {
+            stop.color = apply_dim(stop.color, dimmed, opacity);
+        }
+    }
+    out
 }
 
 /// Button fill geometry: a rounded rectangle matching the old 6 px radius.
@@ -193,7 +213,7 @@ fn paint_text_with_options(
         None
     };
     let effective_runs = dimmed_runs.as_deref().unwrap_or(runs);
-    let laid = crate::text_layout::layout_text_with_columns(
+    let laid = crate::stacked_text::layout_directed(
         slide_painter.ctx(),
         layout_rect,
         scale,
@@ -203,8 +223,8 @@ fn paint_text_with_options(
         *valign,
         autofit,
         wrap,
-        columns,
-        column_gap,
+        (columns, column_gap),
+        direction,
     );
     let fallback_color = apply_dim(theme_text_color, dimmed, opacity);
     for paragraph in &laid.paragraphs {
@@ -392,8 +412,12 @@ pub(crate) fn transform_painted_shapes(
 /// Screen-space margin a shadow or glow can paint beyond the item frame.
 fn effect_margin(item: &DrawItem, scale: f32) -> f32 {
     let shadow = item.shadow.as_ref().map_or(0.0, |shadow| {
-        let reach = shadow.offset_x.abs().max(shadow.offset_y.abs()) + shadow.blur;
-        reach * scale
+        shadow
+            .layers()
+            .filter(|layer| !layer.inner)
+            .map(|layer| layer.offset_x.abs().max(layer.offset_y.abs()) + layer.blur)
+            .fold(0.0_f32, f32::max)
+            * scale
     });
     let glow = item
         .glow
@@ -528,6 +552,37 @@ pub fn paint_items_with_clip_opts(
     t: &SlideTransform,
     items: &[DrawItem],
     highlight: Highlight,
+    media: Option<(&mut MediaCache, &dyn MediaSource)>,
+    theme: Option<&Theme>,
+    slide_bg: Option<&Color>,
+    offset: (f32, f32),
+    clip: PaintClip,
+    web_dom_overlays: bool,
+) {
+    paint_items_from(
+        painter,
+        t,
+        items,
+        0,
+        highlight,
+        media,
+        theme,
+        slide_bg,
+        offset,
+        clip,
+        web_dom_overlays,
+    );
+}
+
+/// Paint `items[from..]`. The ones before are already painted; they are what a blend mode or a
+/// backdrop blur in the rest mixes with.
+#[allow(clippy::cognitive_complexity, clippy::too_many_arguments)]
+pub(crate) fn paint_items_from(
+    painter: &Painter,
+    t: &SlideTransform,
+    items: &[DrawItem],
+    from: usize,
+    highlight: Highlight,
     mut media: Option<(&mut MediaCache, &dyn MediaSource)>,
     theme: Option<&Theme>,
     slide_bg: Option<&Color>,
@@ -553,25 +608,44 @@ pub fn paint_items_with_clip_opts(
         .unwrap_or_else(|| Color32::from_rgb(0x2F, 0x6F, 0xEB));
 
     let mut used_fade_cache = false;
-    let mut i = 0;
+    let mixing = backdrop::mixing(items);
+    let mut i = from;
     while i < items.len() {
         let Some(ga) = items[i].group_anim.as_ref() else {
-            paint_single_item(
-                painter,
-                &slide_painter,
-                slide_rect,
-                t,
-                scale,
-                &items[i],
-                &highlight,
-                media.as_mut().map(|(c, s)| (&mut **c, *s)),
-                slide_bg_rgba,
-                theme,
-                theme_text_color,
-                theme_accent_color,
-                offset,
-                web_dom_overlays,
-            );
+            let mut painted = backdrop::Painted::Nothing;
+            if let Some(mixing) = mixing.iter().find(|m| m.index == i) {
+                let scene = backdrop::Scene {
+                    painter: &slide_painter,
+                    t,
+                    highlight: &highlight,
+                    media: media.as_ref().map(|(cache, src)| (&**cache, *src)),
+                    theme,
+                    slide_bg,
+                    slide_bg_rgba,
+                    text_color: theme_text_color,
+                    accent_color: theme_accent_color,
+                    offset,
+                };
+                painted = backdrop::paint_backdrop(&scene, items, *mixing);
+            }
+            if painted != backdrop::Painted::Object {
+                paint_single_item(
+                    painter,
+                    &slide_painter,
+                    slide_rect,
+                    t,
+                    scale,
+                    &items[i],
+                    &highlight,
+                    media.as_mut().map(|(c, s)| (&mut **c, *s)),
+                    slide_bg_rgba,
+                    theme,
+                    theme_text_color,
+                    theme_accent_color,
+                    offset,
+                    web_dom_overlays,
+                );
+            }
             paint_marker_card(&slide_painter, t, &items[i], theme_text_color, offset);
             i += 1;
             continue;
@@ -614,6 +688,7 @@ pub fn paint_items_with_clip_opts(
     }
 
     evict_stale_group_textures(painter.ctx(), used_fade_cache);
+    backdrop::evict_stale_backdrops(painter.ctx());
 }
 
 const GROUP_FADE_CACHE_ID: &str = "coursecraft-group-fade-cache";
@@ -673,7 +748,7 @@ impl std::fmt::Write for FnvWriter {
 #[allow(clippy::too_many_arguments)]
 fn group_run_fingerprint(
     language: Option<String>,
-    ga: &crate::compose::GroupAnim,
+    id: &str,
     run: &[DrawItem],
     bounds: Rect,
     highlight: &Highlight,
@@ -690,7 +765,7 @@ fn group_run_fingerprint(
         h = fnv1a_u64(h, tag.as_bytes());
         h = fnv1a_u64(h, &[0]);
     }
-    h = fnv1a_u64(h, ga.id.as_bytes());
+    h = fnv1a_u64(h, id.as_bytes());
     h = fnv1a_u64(h, &(run.len() as u64).to_le_bytes());
     h = fnv1a_u64(h, &scale.to_bits().to_le_bytes());
     h = fnv1a_u64(h, &offset.0.to_bits().to_le_bytes());
@@ -768,26 +843,40 @@ fn group_run_fingerprint(
     h
 }
 
+/// The picture or animation the visual loads by itself, or a video's poster.
+fn visual_media(visual: &Visual) -> Option<&str> {
+    match visual {
+        Visual::Image { src, .. } | Visual::Lottie { src, .. } => Some(src),
+        Visual::Video { poster, .. } => poster.as_deref(),
+        Visual::Shape { fill_style, .. } | Visual::Button { fill_style, .. } => {
+            fill_picture(fill_style.as_ref())
+        }
+        Visual::Path(path) => fill_picture(path.fill_style.as_ref()),
+        _ => None,
+    }
+}
+
+fn fill_picture(style: Option<&ResolvedFill>) -> Option<&str> {
+    match style {
+        Some(ResolvedFill::Picture { src, .. }) => Some(src),
+        _ => None,
+    }
+}
+
 fn run_has_volatile_media(run: &[DrawItem], media_source: Option<&dyn MediaSource>) -> bool {
     let Some(src_provider) = media_source else {
         return false;
     };
-    run.iter().any(|item| match &item.visual {
-        Visual::Image { src, .. } | Visual::Lottie { src, .. } => {
-            matches!(src_provider.get(src), crate::media::MediaFetch::Pending)
-        }
-        Visual::Video {
-            poster,
-            playing,
-            new_window,
-            ..
-        } => {
-            (*playing && !*new_window)
-                || poster.as_deref().is_some_and(|p| {
-                    matches!(src_provider.get(p), crate::media::MediaFetch::Pending)
-                })
-        }
-        _ => false,
+    run.iter().any(|item| {
+        matches!(
+            item.visual,
+            Visual::Video {
+                playing: true,
+                new_window: false,
+                ..
+            }
+        ) || visual_media(&item.visual)
+            .is_some_and(|src| matches!(src_provider.get(src), MediaFetch::Pending))
     })
 }
 
@@ -1207,7 +1296,7 @@ fn paint_group_run(
     let volatile_media = run_has_volatile_media(run, media_source);
     let fingerprint = group_run_fingerprint(
         crate::text_layout::text_language(painter.ctx()),
-        ga,
+        &ga.id,
         run,
         bounds,
         highlight,
@@ -1216,6 +1305,11 @@ fn paint_group_run(
         slide_bg_rgba,
         theme_text_color,
         theme_accent_color,
+    );
+    // Text drawn before a font arrived must not stay.
+    let fingerprint = fnv1a_u64(
+        fingerprint,
+        &crate::font::font_epoch(painter.ctx()).to_le_bytes(),
     );
     let key = GroupTextureKey {
         id: ga.id.clone(),
@@ -1515,14 +1609,7 @@ fn paint_single_item(
                 );
             }
             if let Some(outline) = outline {
-                let resolved = ResolvedOutline {
-                    color: apply_dim(outline.color, item.dimmed, op),
-                    width: outline.width,
-                    dash: outline.dash,
-                    dash_pattern: outline.dash_pattern.clone(),
-                    join: outline.join,
-                    miter_limit: outline.miter_limit,
-                };
+                let resolved = dimmed_outline(outline, item.dimmed, op);
                 paint_outline(
                     &item_painter,
                     screen_rect,
@@ -1543,7 +1630,7 @@ fn paint_single_item(
             } else {
                 None
             };
-            if let Some(shadow) = &item.shadow {
+            for shadow in outer_shadows(item_painter.ctx(), item.shadow.as_ref()) {
                 paint_text_effect(
                     &item_painter,
                     screen_rect,
@@ -1650,7 +1737,7 @@ fn paint_single_item(
             let fill_fx = fill_fx.is_active().then_some(fill_fx);
             let has_fill = (!solid_override && fill_style.is_some()) || effective_fill.a() > 0;
             if has_fill {
-                if let Some(shadow) = &item.shadow {
+                for shadow in outer_shadows(item_painter.ctx(), item.shadow.as_ref()) {
                     paint_shape_effect(
                         &item_painter,
                         screen_rect,
@@ -1739,15 +1826,18 @@ fn paint_single_item(
                     item_painter.rect_filled(screen_rect, CornerRadius::same(radius), fill_color);
                 }
             }
+            if has_fill {
+                paint_inner_shadows(
+                    &item_painter,
+                    screen_rect,
+                    button_kind,
+                    &button_adjust,
+                    &InnerShadows::new(item.shadow.as_ref(), scale, item.dimmed, op),
+                    fill_fx.as_ref(),
+                );
+            }
             if let Some(outline) = button_outline {
-                let resolved = ResolvedOutline {
-                    color: apply_dim(outline.color, item.dimmed, op),
-                    width: outline.width,
-                    dash: outline.dash,
-                    dash_pattern: outline.dash_pattern.clone(),
-                    join: outline.join,
-                    miter_limit: outline.miter_limit,
-                };
+                let resolved = dimmed_outline(outline, item.dimmed, op);
                 paint_outline(
                     &item_painter,
                     screen_rect,
@@ -1898,7 +1988,7 @@ fn paint_single_item(
             let visible_outline = outline
                 .as_ref()
                 .filter(|o| o.color.a() > 0 && o.width.is_finite() && o.width > 0.0);
-            if let Some(shadow) = &item.shadow {
+            for shadow in outer_shadows(item_painter.ctx(), item.shadow.as_ref()) {
                 if has_fill {
                     paint_shape_effect(
                         &item_painter,
@@ -2015,15 +2105,18 @@ fn paint_single_item(
                     fill_fx.as_ref(),
                 );
             }
+            if has_fill {
+                paint_inner_shadows(
+                    &item_painter,
+                    screen_rect,
+                    *shape,
+                    adjust,
+                    &InnerShadows::new(item.shadow.as_ref(), scale, item.dimmed, op),
+                    fill_fx.as_ref(),
+                );
+            }
             if let Some(outline) = outline {
-                let resolved = ResolvedOutline {
-                    color: apply_dim(outline.color, item.dimmed, op),
-                    width: outline.width,
-                    dash: outline.dash,
-                    dash_pattern: outline.dash_pattern.clone(),
-                    join: outline.join,
-                    miter_limit: outline.miter_limit,
-                };
+                let resolved = dimmed_outline(outline, item.dimmed, op);
                 paint_outline(&item_painter, screen_rect, *shape, adjust, &resolved, scale);
             }
             if let Some(text) = text
@@ -2084,7 +2177,7 @@ fn paint_single_item(
                 .is_some_and(|o| o.color.a() > 0 && o.width.is_finite() && o.width > 0.0);
             if has_fill || has_outline {
                 let max_layers = active_max_effect_layers(item_painter.ctx());
-                if let Some(shadow) = &item.shadow {
+                for shadow in outer_shadows(item_painter.ctx(), item.shadow.as_ref()) {
                     for (dx, dy, expansion, alpha) in effect_copies(
                         (shadow.offset_x * scale, shadow.offset_y * scale),
                         shadow.blur * scale,
@@ -2142,6 +2235,7 @@ fn paint_single_item(
                 item.dimmed,
                 op,
                 &mut media,
+                &InnerShadows::new(item.shadow.as_ref(), scale, item.dimmed, op),
             );
             if let Some(text) = &path.text
                 && !text.runs.is_empty()
@@ -2178,7 +2272,7 @@ fn paint_single_item(
         }
         Visual::Icon(icon) => {
             let max_layers = active_max_effect_layers(item_painter.ctx());
-            if let Some(shadow) = &item.shadow {
+            for shadow in outer_shadows(item_painter.ctx(), item.shadow.as_ref()) {
                 for (dx, dy, expansion, alpha) in effect_copies(
                     (shadow.offset_x * scale, shadow.offset_y * scale),
                     shadow.blur * scale,
@@ -2218,8 +2312,11 @@ fn paint_single_item(
                 apply_dim(color, item.dimmed, op)
             });
         }
+        Visual::Chart(chart) => {
+            chart::paint_chart(&item_painter, screen_rect, scale, chart, item.dimmed, op)
+        }
         Visual::Table(table) => {
-            if let Some(shadow) = &item.shadow {
+            for shadow in outer_shadows(item_painter.ctx(), item.shadow.as_ref()) {
                 paint_shape_effect(
                     &item_painter,
                     screen_rect,
@@ -2257,6 +2354,14 @@ fn paint_single_item(
                 theme_text_color,
                 item.show_table_overflow,
             );
+            paint_inner_shadows(
+                &item_painter,
+                screen_rect,
+                ShapeKind::Rectangle,
+                &[],
+                &InnerShadows::new(item.shadow.as_ref(), scale, item.dimmed, op),
+                None,
+            );
         }
         Visual::Image {
             src,
@@ -2288,7 +2393,7 @@ fn paint_single_item(
                     scale,
                     crate::design::paint_quality(painter.ctx()).projected_3d,
                 );
-            if let Some(shadow) = &item.shadow {
+            for shadow in outer_shadows(item_painter.ctx(), item.shadow.as_ref()) {
                 paint_shape_effect(
                     &item_painter,
                     effect_rect,
@@ -2417,15 +2522,16 @@ fn paint_single_item(
 
                 draw_image_placeholder(&item_painter, screen_rect, scale, &label, item.dimmed, op);
             }
+            paint_inner_shadows(
+                &item_painter,
+                effect_rect,
+                shape_kind,
+                &[],
+                &InnerShadows::new(item.shadow.as_ref(), scale, item.dimmed, op),
+                Some(&fx),
+            );
             if let Some(outline) = outline {
-                let resolved = ResolvedOutline {
-                    color: apply_dim(outline.color, item.dimmed, op),
-                    width: outline.width,
-                    dash: outline.dash,
-                    dash_pattern: outline.dash_pattern.clone(),
-                    join: outline.join,
-                    miter_limit: outline.miter_limit,
-                };
+                let resolved = dimmed_outline(outline, item.dimmed, op);
                 paint_outline(
                     &item_painter,
                     screen_rect,
@@ -3490,14 +3596,7 @@ fn paint_framed_image(
     }
     framer.front(&mask);
     if let Some(outline) = img.outline {
-        let resolved = ResolvedOutline {
-            color: apply_dim(outline.color, img.dimmed, img.opacity),
-            width: outline.width,
-            dash: outline.dash,
-            dash_pattern: outline.dash_pattern.clone(),
-            join: outline.join,
-            miter_limit: outline.miter_limit,
-        };
+        let resolved = dimmed_outline(outline, img.dimmed, img.opacity);
         paint_outline(
             painter,
             content,

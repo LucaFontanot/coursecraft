@@ -14,7 +14,6 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
-use coursecraft_lti_server::server::Server;
 use coursecraft_lti_server::{Config, check_text};
 
 #[derive(Parser)]
@@ -57,15 +56,16 @@ fn run() -> Result<(), String> {
         Command::Check { config } => {
             let config = Config::load(&config).map_err(|error| error.to_string())?;
             let tool = config.tool_config().map_err(|error| error.to_string())?;
+            let courses = config.served_courses().map_err(|error| error.to_string())?;
             print!("{}", check_text(&tool));
+            for course in &courses {
+                println!("course {} {}", course.url(&tool.tool_url), course.title());
+            }
             Ok(())
         }
         Command::Serve { config } => {
             let config = Config::load(&config).map_err(|error| error.to_string())?;
-            let tool = config.tool_config().map_err(|error| error.to_string())?;
-            let course_dir = config.course_dir();
-            let server = Server::bind(tool, course_dir, &config.listen)
-                .map_err(|error| error.to_string())?;
+            let server = config.server().map_err(|error| error.to_string())?;
             match server.local_addr() {
                 Ok(address) => println!("coursecraft-lti listening on http://{address}"),
                 Err(error) => return Err(error.to_string()),

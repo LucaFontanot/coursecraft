@@ -589,6 +589,7 @@ pub(crate) fn sample(
     slide.master = Some(layout.to_owned());
     slide.background = None;
     slide.background_fill = None;
+    slide.background_layers.clear();
     slide.hide_master_graphics = false;
     slide.objects = objects;
     Some((slide, pictures))

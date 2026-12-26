@@ -4650,3 +4650,80 @@ fn m90b_3_aa_button_precedes_captions_visually_and_in_focus_order() {
         "expected CC to stay focusable on narrow strip"
     );
 }
+
+#[test]
+fn the_resume_gate_offers_both_buttons_and_reports_the_one_pressed() {
+    for (width, height) in [(1280.0, 720.0), (320.0, 568.0)] {
+        let player = unstarted();
+        let mut harness = Harness::new(width, height);
+        harness.frame.awaiting_start = true;
+        harness.frame.ask_resume = true;
+        let output = harness.run(&player, Vec::new());
+        assert!(!output.start && !output.start_fresh);
+        assert!(harness.frame.strip_rect().is_none());
+        let resume = harness.frame.start_button_rect().expect("resume");
+        let fresh = harness.frame.start_fresh_button_rect().expect("start over");
+        assert!(!resume.intersects(fresh), "{resume:?} {fresh:?}");
+
+        let output = harness.run(&player, click(fresh.center()));
+        assert!(output.start_fresh && !output.start);
+        assert!(output.inputs.is_empty());
+        let output = harness.run(&player, click(resume.center()));
+        assert!(output.start && !output.start_fresh);
+        assert!(output.inputs.is_empty());
+    }
+}
+
+#[test]
+fn a_long_resume_question_leaves_both_buttons_on_a_phone() {
+    let mut course = Course::from_json(HELLO_JSON).expect("valid course");
+    let long = "Do you want to go on from the place where you stopped last time? ".repeat(40);
+    course.strings.insert("resumePrompt".to_owned(), long);
+    for key in ["resumeCourse", "startOver"] {
+        course.strings.insert(
+            key.to_owned(),
+            "A button with a very long label ".repeat(12),
+        );
+    }
+    let player = Player::new(&course).expect("player");
+    for (width, height) in [(320.0, 568.0), (568.0, 320.0)] {
+        let mut harness = Harness::new(width, height);
+        harness.frame.awaiting_start = true;
+        harness.frame.ask_resume = true;
+        harness.run(&player, Vec::new());
+        let window = Rect::from_min_size(Pos2::ZERO, vec2(width, height));
+        let resume = harness.frame.start_button_rect().expect("resume");
+        let fresh = harness.frame.start_fresh_button_rect().expect("start over");
+        for button in [resume, fresh] {
+            assert!(window.contains_rect(button), "{button:?} in {window:?}");
+            assert!(button.height() >= 24.0, "{button:?}");
+        }
+        assert!(!resume.intersects(fresh), "{resume:?} {fresh:?}");
+        assert!(harness.run(&player, click(fresh.center())).start_fresh);
+        assert!(harness.run(&player, click(resume.center())).start);
+    }
+}
+
+#[test]
+fn enter_resumes_unless_a_dom_layer_owns_the_focus() {
+    let player = unstarted();
+    let mut harness = Harness::new(1280.0, 720.0);
+    harness.frame.awaiting_start = true;
+    harness.frame.ask_resume = true;
+    harness.run(&player, Vec::new());
+    assert!(harness.run(&player, vec![key(egui::Key::Enter)]).start);
+    harness.frame.focus_mut().set_dom_focus_owner(true);
+    let output = harness.run(&player, vec![key(egui::Key::Enter)]);
+    assert!(!output.start, "the focused button decides");
+    assert!(output.inputs.is_empty());
+}
+
+#[test]
+fn without_the_question_the_gate_has_one_button() {
+    let player = unstarted();
+    let mut harness = Harness::new(1280.0, 720.0);
+    harness.frame.awaiting_start = true;
+    harness.run(&player, Vec::new());
+    assert!(harness.frame.start_button_rect().is_some());
+    assert!(harness.frame.start_fresh_button_rect().is_none());
+}

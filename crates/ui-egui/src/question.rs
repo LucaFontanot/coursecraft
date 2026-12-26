@@ -93,6 +93,10 @@ pub struct QuestionState {
     pub shuffle: bool,
     /// Practice (self-check): answered as usual, adds nothing to the quiz score.
     pub practice: bool,
+    /// Points a wrong answer takes off.
+    pub penalty: u32,
+    /// Bank questions with the same name are drawn together.
+    pub draw_group: String,
     /// Feedback by choice: each choice names its own layer instead of correct/incorrect.
     pub by_choice: bool,
     pub correct_layer: Option<String>,
@@ -172,6 +176,8 @@ impl Default for QuestionState {
             attempts: 1,
             shuffle: false,
             practice: false,
+            penalty: 0,
+            draw_group: String::new(),
             by_choice: false,
             correct_layer: None,
             incorrect_layer: None,
@@ -253,6 +259,8 @@ impl QuestionState {
             self.attempts = q.attempts;
             self.shuffle = q.shuffle;
             self.practice = q.practice;
+            self.penalty = q.penalty;
+            self.draw_group = q.draw_group.clone();
             self.by_choice = q.choices.iter().any(|c| c.feedback_layer.is_some());
             self.correct_layer = q.correct_layer.clone();
             self.incorrect_layer = q.incorrect_layer.clone();
@@ -307,6 +315,8 @@ impl QuestionState {
             self.attempts = 1;
             self.shuffle = false;
             self.practice = false;
+            self.penalty = 0;
+            self.draw_group = String::new();
             self.by_choice = false;
             self.correct_layer = None;
             self.incorrect_layer = None;
@@ -357,6 +367,8 @@ impl QuestionState {
             attempts: self.attempts,
             shuffle: self.shuffle,
             practice: self.practice,
+            penalty: self.penalty,
+            draw_group: self.draw_group.clone(),
             correct_layer: self.correct_layer.clone(),
             incorrect_layer: self.incorrect_layer.clone(),
             try_again_layer: self.try_again_layer.clone(),
@@ -3660,6 +3672,9 @@ fn show_settings(
         if !is_survey {
             ui.horizontal(|ui| practice_ui(editor, ui, committed));
         }
+        ui.horizontal_wrapped(|ui| {
+            crate::quiz_ui::question_options_ui(editor, ui, slide, committed);
+        });
         return;
     }
     ui.horizontal(|ui| {
@@ -3680,6 +3695,9 @@ fn show_settings(
     if !is_survey {
         ui.horizontal(|ui| practice_ui(editor, ui, committed));
     }
+    ui.horizontal_wrapped(|ui| {
+        crate::quiz_ui::question_options_ui(editor, ui, slide, committed);
+    });
     if editor.ui.question.attempts != 1 || editor.ui.question.try_again_layer.is_some() {
         ui.horizontal(|ui| {
             let q = &mut editor.ui.question;

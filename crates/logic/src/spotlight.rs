@@ -677,10 +677,16 @@ fn object_hole(
     // turned the other way. A shape outline carries the flips and is
     // mirrored the same way; a symmetric outline is not, so it takes the
     // opposite angle (before any group turn, which comes after the mirror).
-    if obj.flip_h != obj.flip_v && !matches!(outline, HoleOutline::Shape { .. }) {
+    let one_flip = obj.flip_h != obj.flip_v;
+    if one_flip {
         placed.rotation_deg = -placed.rotation_deg;
     }
-    let placed = in_group(pose, slide, obj, placed)?;
+    let mut placed = in_group(pose, slide, obj, placed)?;
+    // The shape outline is still to be mirrored, which turns the angle seen
+    // on screen back to front once more, the group's turn included.
+    if one_flip && matches!(outline, HoleOutline::Shape { .. }) {
+        placed.rotation_deg = -placed.rotation_deg;
+    }
     Some((
         outline,
         Placed {

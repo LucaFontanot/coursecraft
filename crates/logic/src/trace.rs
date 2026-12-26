@@ -117,6 +117,8 @@ pub enum BlockReason {
     MenuDisabled,
     LightboxBlocksNav,
     SwipeDisabled,
+    /// The player is paused over a question of a quiz with a running time limit.
+    QuizPaused,
 }
 
 /// Execution record for a single trigger that matched an event.

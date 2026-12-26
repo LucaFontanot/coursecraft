@@ -129,6 +129,35 @@ fn xliff_exports_and_imports_every_table_cell() {
 }
 
 #[test]
+fn xliff_exports_and_imports_chart_words() {
+    let mut course = table_course();
+    course.scenes[0].slides[0].objects[0].kind = serde_json::from_value(serde_json::json!({
+        "type": "chart",
+        "chart": "column",
+        "title": "Visits",
+        "categories": ["North", ""],
+        "series": [{ "name": "Now", "values": [1, 2] }]
+    }))
+    .expect("chart");
+    let doc = export_doc(&course, "fr");
+    let ids: Vec<&str> = doc
+        .units
+        .iter()
+        .filter_map(|unit| unit.id.strip_prefix("slide/s1/object/table1/"))
+        .collect();
+    assert_eq!(ids, ["title", "chart/category/0", "chart/series/0"]);
+
+    let (translated, report) = apply_xliff(&course, &pseudo_doc(&doc));
+    assert_eq!(report.applied, doc.units.len());
+    let ObjectKind::Chart { chart } = &translated.scenes[0].slides[0].objects[0].kind else {
+        panic!("chart");
+    };
+    assert_eq!(chart.title, "[xx]Visits[/xx]");
+    assert_eq!(chart.categories, ["[xx]North[/xx]", ""]);
+    assert_eq!(chart.series[0].name, "[xx]Now[/xx]");
+}
+
+#[test]
 fn choice_picture_alt_text_exports_and_imports() {
     let json = serde_json::json!({
         "schema_version": 1,
@@ -517,6 +546,112 @@ fn chrome_defaults_round_trip_without_adding_overrides() {
     let doc = copy_targets(&export_doc(&course, "fr"));
     let (translated, _) = apply_xliff(&course, &doc);
     assert!(translated.strings.is_empty());
+}
+
+#[test]
+fn the_chrome_default_is_the_label_in_the_course_language() {
+    let mut course = showcase();
+    course.strings.clear();
+    course.language = Some("it-IT".into());
+    // English typed by the author is an override in an Italian course.
+    course.strings.insert("pause".into(), "Pause".into());
+    let doc = export_doc(&course, "fr");
+    let source = |key: &str| {
+        let id = format!("chrome/{key}");
+        doc.units
+            .iter()
+            .find(|unit| unit.id == id)
+            .map(|unit| unit.source.text())
+    };
+    assert_eq!(source("submit").as_deref(), Some("Invia"));
+    assert_eq!(source("pause").as_deref(), Some("Pause"));
+
+    let mut filled = copy_targets(&doc);
+    for unit in &mut filled.units {
+        let text = match unit.id.as_str() {
+            "chrome/play" => "Lecture",
+            "chrome/volume" => "Volume",
+            _ => continue,
+        };
+        unit.target = Some(ParsedText {
+            segments: vec![TextSegment {
+                text: text.to_owned(),
+                run: None,
+            }],
+        });
+    }
+    let (translated, report) = apply_xliff(&course, &filled);
+    assert!(report.source_changed.is_empty(), "{report:?}");
+    // Only the texts that differ from the shown default are stored.
+    let stored: Vec<(&str, &str)> = translated
+        .strings
+        .iter()
+        .map(|(key, text)| (key.as_str(), text.as_str()))
+        .collect();
+    assert_eq!(stored, [("pause", "Pause"), ("play", "Lecture")]);
+}
+
+/// The labels of `doc` only, with `submit` and `pause` translated.
+fn label_file(doc: &XliffDocument, submit: &str, pause: &str) -> XliffDocument {
+    let mut doc = doc.clone();
+    doc.units
+        .retain(|unit| matches!(unit.id.as_str(), "chrome/submit" | "chrome/pause"));
+    assert_eq!(doc.units.len(), 2);
+    for unit in &mut doc.units {
+        let text = if unit.id == "chrome/submit" {
+            submit
+        } else {
+            pause
+        };
+        unit.target = Some(ParsedText {
+            segments: vec![TextSegment {
+                text: text.to_owned(),
+                run: None,
+            }],
+        });
+    }
+    doc
+}
+
+#[test]
+fn a_file_with_the_english_labels_applies_to_a_course_in_another_language() {
+    let mut english = showcase();
+    english.strings.clear();
+    english.language = None;
+    let mut doc = label_file(&export_doc(&english, "fr"), "Valider", "Arrêter");
+    // Exported from an Italian course when its labels were still English.
+    doc.source_language = "it".into();
+    let mut italian = english.clone();
+    italian.language = Some("it".into());
+    let (translated, report) = apply_xliff(&italian, &doc);
+    assert!(report.source_changed.is_empty(), "{report:?}");
+    assert_eq!(translated.chrome_string("submit"), "Valider");
+    assert_eq!(translated.chrome_string("pause"), "Arrêter");
+
+    // A label the author typed since is a changed source.
+    italian.strings.insert("pause".into(), "Ferma".into());
+    let (translated, report) = apply_xliff(&italian, &doc);
+    assert_eq!(report.source_changed, ["chrome/pause"]);
+    assert_eq!(translated.chrome_string("pause"), "Ferma");
+}
+
+#[test]
+fn a_file_applies_to_a_copy_already_set_to_the_target_language() {
+    for source_language in [None, Some("it")] {
+        let mut course = showcase();
+        course.strings.clear();
+        course.language = source_language.map(str::to_owned);
+        let mut copy = course.clone();
+        copy.language = Some("fr".into());
+        let default = copy.chrome_string("submit").to_owned();
+        let doc = label_file(&export_doc(&course, "fr"), &default, "Arrêter");
+        let (translated, report) = apply_xliff(&copy, &doc);
+        assert!(report.source_changed.is_empty(), "{report:?}");
+        assert_eq!(report.applied, 2);
+        // The French default needs no override.
+        assert!(!translated.strings.contains_key("submit"));
+        assert_eq!(translated.chrome_string("pause"), "Arrêter");
+    }
 }
 
 fn document_with(body: &str) -> String {

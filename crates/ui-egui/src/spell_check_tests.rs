@@ -1,8 +1,9 @@
 //! Tests for the spell check UI: underline geometry, as-you-type recording and
 //! the course-wide check window's actions.
 
+use crate::spell_check::{DictionaryState, LoadedDictionary, Speller};
 use crate::test_harness::TestHarness;
-use crate::{Editor, canvas::InlineEdit, spell_check};
+use crate::{Editor, EditorRequest, canvas::InlineEdit, spell_check};
 use coursecraft_course::Course;
 use coursecraft_spell::Misspelling;
 use egui::{
@@ -395,30 +396,6 @@ fn spell_check_flags_misspelled_words_in_glossary_definitions() {
 }
 
 #[test]
-fn unsupported_course_language_accepts_none_and_english_tags() {
-    assert_eq!(spell_check::unsupported_course_language(None), None);
-    assert_eq!(spell_check::unsupported_course_language(Some("")), None);
-    assert_eq!(spell_check::unsupported_course_language(Some("   ")), None);
-    assert_eq!(spell_check::unsupported_course_language(Some("en")), None);
-    assert_eq!(
-        spell_check::unsupported_course_language(Some("en-GB")),
-        None
-    );
-    assert_eq!(
-        spell_check::unsupported_course_language(Some("EN-us")),
-        None
-    );
-    assert_eq!(
-        spell_check::unsupported_course_language(Some("fr-CA")),
-        Some("fr-CA")
-    );
-    assert_eq!(
-        spell_check::unsupported_course_language(Some("de")),
-        Some("de")
-    );
-}
-
-#[test]
 fn spell_check_checks_when_course_has_no_language_or_en_gb() {
     let mut editor = Editor::new(course_with_typos());
     assert!(editor.session.course.language.is_none());
@@ -432,11 +409,7 @@ fn spell_check_checks_when_course_has_no_language_or_en_gb() {
     assert!(!spell_check::collect_issues(&mut harness.editor).is_empty());
     spell_check::open(&mut harness.editor);
     harness.idle_frame();
-    assert!(
-        harness
-            .find_text("Spelling is checked in English only.")
-            .is_none()
-    );
+    assert!(!harness.editor.ui.spell_check.issues.is_empty());
 }
 
 #[test]
@@ -467,14 +440,14 @@ fn spell_check_skips_squiggles_and_shows_note_for_fr_ca() {
     harness.idle_frame();
     assert!(
         harness.editor.ui.spell_inline_debug.is_empty(),
-        "no squiggles should be drawn for non-English courses"
+        "no squiggles should be drawn without a dictionary"
     );
 
     spell_check::open(&mut harness.editor);
     harness.idle_frame();
     assert!(
         harness
-            .find_text("Spelling is checked in English only. This course's language is fr-CA.")
+            .find_text("No spelling dictionary was found for fr-CA, so nothing is marked.")
             .is_some()
     );
     assert!(harness.find_text("Spelling check complete.").is_none());
@@ -483,7 +456,52 @@ fn spell_check_skips_squiggles_and_shows_note_for_fr_ca() {
     harness.idle_frame();
     assert!(
         harness
-            .find_text("⟦Spelling is checked in English only. This course's language is fr-CA.⟧")
+            .find_text("⟦No spelling dictionary was found for fr-CA, so nothing is marked.⟧")
             .is_some()
     );
+}
+
+#[test]
+fn another_language_asks_the_application_for_its_dictionary() {
+    let mut course = course_with_typos();
+    course.language = Some("fr-CA".to_owned());
+    let mut editor = Editor::new(course);
+    editor.enable_dictionary_files();
+
+    assert!(editor.spell_words("Teh cat").is_empty());
+    assert_eq!(editor.dictionary_state(), DictionaryState::Loading);
+    let asked = |editor: &Editor| {
+        editor
+            .pending_requests
+            .iter()
+            .filter(|request| matches!(request, EditorRequest::LoadDictionary { .. }))
+            .count()
+    };
+    assert_eq!(asked(&editor), 1, "asked once, not on every check");
+
+    // An answer for another language is dropped.
+    editor.set_dictionary("de", LoadedDictionary::Missing);
+    assert_eq!(editor.dictionary_state(), DictionaryState::Loading);
+
+    let speller = Speller::from_bytes(b"SET UTF-8\n", b"1\nchat\n").expect("speller");
+    editor.set_dictionary("fr-CA", LoadedDictionary::Ready(Box::new(speller)));
+    assert_eq!(editor.dictionary_state(), DictionaryState::Ready);
+    let words = editor.spell_words("chat chta");
+    assert_eq!(words.len(), 1);
+    assert_eq!(words[0].misspelling.word, "chta");
+}
+
+#[test]
+fn a_damaged_or_absent_dictionary_marks_nothing() {
+    let mut course = course_with_typos();
+    course.language = Some("it".to_owned());
+    let mut editor = Editor::new(course);
+    editor.enable_dictionary_files();
+    assert!(editor.spell_words("Teh cat").is_empty());
+    editor.set_dictionary("it", LoadedDictionary::Failed("damaged".to_owned()));
+    assert_eq!(
+        editor.dictionary_state(),
+        DictionaryState::Failed("damaged".to_owned())
+    );
+    assert!(spell_check::collect_issues(&mut editor).is_empty());
 }
