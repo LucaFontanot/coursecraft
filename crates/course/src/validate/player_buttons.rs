@@ -55,7 +55,7 @@ pub(super) fn check_lock_conditions(course: &Course, cx: &mut Ctx<'_>, slide: &S
 
 /// Why the learner cannot go on from `slide`, with the field to look at. The last
 /// slide is not judged here.
-pub(super) fn dead_end(course: &Course, slide: &Slide) -> Option<(&'static str, String)> {
+pub(crate) fn dead_end(course: &Course, slide: &Slide) -> Option<(&'static str, String)> {
     if slide.goes_on_by_itself() || slide_has_forward_trigger(course, slide) {
         return None;
     }

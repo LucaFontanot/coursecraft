@@ -2391,18 +2391,21 @@ pub(crate) fn slide_has_forward_trigger(course: &Course, slide: &Slide) -> bool 
         .iter()
         .chain(slide.layers.iter().flat_map(|l| l.triggers.iter()))
         .chain(course.kept_master_triggers(slide))
-        .any(|t| {
-            !t.disabled
-                && matches!(
-                    &t.action,
-                    crate::Action::JumpToSlide {
-                        target: crate::SlideTarget::Next
-                            | crate::SlideTarget::Id(_)
-                            | crate::SlideTarget::Scene(_),
-                    } | crate::Action::ExitCourse
-                        | crate::Action::RestartCourse { .. }
-                )
-        })
+        .any(leads_forward)
+}
+
+/// Whether `trigger` takes the learner to another slide, out of the course or to its start.
+pub(crate) fn leads_forward(trigger: &crate::Trigger) -> bool {
+    !trigger.disabled
+        && matches!(
+            &trigger.action,
+            crate::Action::JumpToSlide {
+                target: crate::SlideTarget::Next
+                    | crate::SlideTarget::Id(_)
+                    | crate::SlideTarget::Scene(_),
+            } | crate::Action::ExitCourse
+                | crate::Action::RestartCourse { .. }
+        )
 }
 
 /// Every "Next unlocks" rule, course-wide and per slide.

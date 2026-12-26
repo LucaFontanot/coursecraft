@@ -5,7 +5,13 @@
 //! [`place_blocks`] gives them their frames in a column of some width. Neither draws, measures
 //! text or knows the runtime: the caller says which objects show and how tall a text is.
 
+mod check;
+mod uses;
+
 use std::collections::{HashMap, HashSet};
+
+pub use check::{phone_bad_orders, phone_hidden_way_on, phone_tight_labels};
+use uses::Uses;
 
 use crate::design::frames_in_reading_order;
 use crate::question_layout::{
@@ -156,6 +162,8 @@ pub struct PhoneBlock {
 #[derive(Debug, Clone, PartialEq)]
 pub struct PhoneSheet {
     pub layer: String,
+    /// Whether the column under it keeps still while the sheet is open.
+    pub modal: bool,
     /// Objects of the layer that fill the window behind the sheet.
     pub background: Vec<String>,
     pub blocks: Vec<PhoneBlock>,
@@ -169,6 +177,8 @@ pub struct PhonePlan {
     pub background: Vec<String>,
     /// Objects of the masters that do the same.
     pub master_background: Vec<String>,
+    /// The objects of the backgrounds, those of the sheets too, that the learner can use.
+    pub usable: Vec<String>,
     /// The open layers that stand over the column, back to front.
     pub sheets: Vec<PhoneSheet>,
 }
@@ -184,6 +194,8 @@ pub enum PhoneFallback {
     Empty,
     /// All that shows belongs together and is about as wide as the slide.
     OneBlock,
+    /// What stands on a picture that covers the slide would be too small to touch.
+    SmallTargets,
 }
 
 impl PhoneFallback {
@@ -193,8 +205,9 @@ impl PhoneFallback {
         match self {
             Self::Spotlight => "it has a spotlight",
             Self::FreeDrag => "an object can be dragged anywhere on it",
-            Self::Empty => "nothing shows on its base layer",
+            Self::Empty => "nothing but a background shows on its base layer",
             Self::OneBlock => "everything on it overlaps or belongs together",
+            Self::SmallTargets => "what stands on its picture would be too small to touch",
         }
     }
 }
@@ -310,7 +323,8 @@ struct Maker<'a> {
     nodes: Vec<Node<'a>>,
     /// Nodes that stay together whatever their frames, and why.
     links: Vec<(usize, usize, PhoneWhy)>,
-    linked: HashSet<usize>,
+    /// The nodes with a link, and the strongest reason of their links.
+    linked: HashMap<usize, PhoneWhy>,
 }
 
 /// The plain text sizes of an object, the smallest of them.
@@ -474,7 +488,7 @@ impl<'a> Maker<'a> {
                 .is_some_and(language_is_right_to_left),
             nodes: Vec::new(),
             links: Vec::new(),
-            linked: HashSet::new(),
+            linked: HashMap::new(),
         }
     }
 
@@ -592,7 +606,12 @@ impl<'a> Maker<'a> {
                 links.push((a, b, PhoneWhy::Compared));
             }
         }
-        self.linked = links.iter().flat_map(|(a, b, _)| [*a, *b]).collect();
+        for (a, b, why) in &links {
+            for node in [a, b] {
+                let known = self.linked.entry(*node).or_insert(*why);
+                *known = (*known).max(*why);
+            }
+        }
         self.links = links;
     }
 
@@ -644,7 +663,7 @@ impl<'a> Maker<'a> {
         if depth < MAX_CARD_DEPTH {
             let mut cards: Vec<(usize, Area)> = nodes
                 .iter()
-                .filter(|i| !self.linked.contains(i))
+                .filter(|i| !self.linked.contains_key(*i))
                 .filter_map(|&i| {
                     let node = self.nodes.get(i)?;
                     let object = node.object.filter(|o| is_plain_rectangle(o))?;
@@ -698,7 +717,7 @@ impl<'a> Maker<'a> {
 
     /// Whether a node of `held` belongs with one of `all` that is not held.
     fn tied_outside(&self, held: &[usize], all: &[usize]) -> bool {
-        if held.iter().all(|i| !self.linked.contains(i)) {
+        if held.iter().all(|i| !self.linked.contains_key(i)) {
             return false;
         }
         let held: HashSet<usize> = held.iter().copied().collect();
@@ -740,12 +759,11 @@ impl<'a> Maker<'a> {
                 }
             }
             _ => {
-                let mut why = PhoneWhy::Together;
-                for (a, b, because) in &self.links {
-                    if cluster.contains(a) && cluster.contains(b) {
-                        why = why.max(*because);
-                    }
-                }
+                let mut why = cluster
+                    .iter()
+                    .filter_map(|node| self.linked.get(node).copied())
+                    .max()
+                    .unwrap_or(PhoneWhy::Together);
                 if objects.iter().any(|o| !o.motion_paths.is_empty()) {
                     why = why.max(PhoneWhy::MotionPath);
                 }
@@ -879,6 +897,18 @@ impl PhoneBlock {
     }
 }
 
+impl PhoneBlock {
+    /// How much larger the text of a block is drawn that keeps its author's sizes.
+    fn text_scale(&self, width: f32, metrics: &PhoneMetrics) -> Option<f32> {
+        match self.kind {
+            // A control that is made narrower keeps the size of its text.
+            PhoneBlockKind::Control if self.frame.w > width => Some(1.0),
+            PhoneBlockKind::Control | PhoneBlockKind::Whole(_) => Some(self.scale(width, metrics)),
+            PhoneBlockKind::Text | PhoneBlockKind::Card | PhoneBlockKind::Question => None,
+        }
+    }
+}
+
 /// The part of the slide the question's own prompt and answers take, if it draws any.
 fn question_area(slide: &Slide, size: (f32, f32)) -> Option<Area> {
     let question = slide.question.as_ref()?;
@@ -948,15 +978,33 @@ fn is_sheet(layer: &Layer, objects: &[&Object], under: &[Area], slide: (f32, f32
     })
 }
 
-/// The bottom objects that fill the slide, taken off `objects`.
-fn take_background(objects: &mut Vec<&Object>, slide: (f32, f32)) -> Vec<String> {
+/// The bottom objects that fill the slide, taken off `objects`, which are those of `all` that
+/// show. What stands on a picture of the slide itself can also be on one of its `layers`.
+fn take_background(
+    objects: &mut Vec<&Object>,
+    (all, layers): (&[Object], &[Layer]),
+    slide: (f32, f32),
+    uses: &Uses<'_>,
+    usable: &mut Vec<String>,
+) -> Vec<String> {
     let count = objects
         .iter()
         .take_while(|o| {
-            is_background(o, slide) && o.drag.is_none() && o.group.is_none() && o.panel.is_none()
+            is_background(o, slide)
+                && o.group.is_none()
+                && o.panel.is_none()
+                && !uses.needs_place(o)
+                && !(is_picture(o) && uses.has_things_on(o, all, layers, slide))
         })
         .count();
-    objects.drain(..count).map(|o| o.id.clone()).collect()
+    let taken: Vec<&Object> = objects.drain(..count).collect();
+    usable.extend(
+        taken
+            .iter()
+            .filter(|o| uses.can_use(o))
+            .map(|o| o.id.clone()),
+    );
+    taken.into_iter().map(|o| o.id.clone()).collect()
 }
 
 /// Sort what shows of `slide` into blocks.
@@ -976,10 +1024,16 @@ pub fn phone_plan(
     let shows =
         |o: &&Object| !o.is_placeholder() && !o.phone.is_some_and(|phone| phone.hide) && shown(o);
     let mut flow: Vec<&Object> = slide.objects.iter().filter(shows).collect();
-    let mut plan = PhonePlan {
-        background: take_background(&mut flow, size),
-        ..PhonePlan::default()
-    };
+    let uses = Uses::of(slide);
+    let mut plan = PhonePlan::default();
+    let mut usable: Vec<String> = Vec::new();
+    plan.background = take_background(
+        &mut flow,
+        (&slide.objects, &slide.layers),
+        size,
+        &uses,
+        &mut usable,
+    );
     let open: Vec<&Layer> = layers.iter().filter_map(|id| slide.layer(id)).collect();
     let question =
         question_area(slide, size).filter(|_| !open.iter().any(|layer| layer.hide_base_objects));
@@ -992,12 +1046,14 @@ pub fn phone_plan(
     for layer in open {
         let mut objects: Vec<&Object> = layer.objects.iter().filter(shows).collect();
         if is_sheet(layer, &objects, &under, size) {
-            let background = take_background(&mut objects, size);
+            let all: (&[Object], &[Layer]) = (&layer.objects, &[]);
+            let background = take_background(&mut objects, all, size, &uses, &mut usable);
             sheets.push((layer, background, objects));
             continue;
         }
         if flow.is_empty() && plan.background.is_empty() {
-            plan.background = take_background(&mut objects, size);
+            let all: (&[Object], &[Layer]) = (&layer.objects, &[]);
+            plan.background = take_background(&mut objects, all, size, &uses, &mut usable);
         }
         under.extend(objects.iter().filter_map(|o| Area::of(o.frame, o.rotation)));
         flow.extend(objects);
@@ -1012,18 +1068,18 @@ pub fn phone_plan(
             focus: None,
         });
     }
-    let over: Vec<(String, Vec<String>, Vec<usize>)> = sheets
+    plan.usable = usable;
+    let over: Vec<(&Layer, Vec<String>, Vec<usize>)> = sheets
         .into_iter()
-        .map(|(layer, background, objects)| {
-            (layer.id.clone(), background, maker.take(slide, &objects))
-        })
+        .map(|(layer, background, objects)| (layer, background, maker.take(slide, &objects)))
         .collect();
     maker.link(slide);
     plan.blocks = maker.blocks(&base, 0);
     plan.sheets = over
         .into_iter()
         .map(|(layer, background, nodes)| PhoneSheet {
-            layer,
+            layer: layer.id.clone(),
+            modal: layer.prevents_base_clicks(),
             background,
             blocks: maker.blocks(&nodes, 0),
         })
@@ -1097,6 +1153,7 @@ pub fn phone_fallback(course: &Course, slide: &Slide) -> Option<PhoneFallback> {
         {
             Some(PhoneFallback::OneBlock)
         }
+        _ if check::touch_gets_too_small(course, slide) => Some(PhoneFallback::SmallTargets),
         _ => None,
     }
 }
@@ -1126,9 +1183,9 @@ pub fn phone_small_text(course: &Course, slide: &Slide, window_points: f32) -> V
                     metrics,
                     out,
                 );
-            } else if matches!(block.kind, PhoneBlockKind::Whole(_))
-                && let Some(size) = block.smallest_text
-                && size * block.scale(width, metrics) < metrics.min_text - 0.01
+            } else if let Some(size) = block.smallest_text
+                && let Some(scale) = block.text_scale(width, metrics)
+                && size * scale < metrics.min_text - 0.01
             {
                 out.extend(block.objects.iter().cloned());
             }

@@ -388,6 +388,8 @@ fn a_layer_joins_the_column_or_stands_over_it() {
     let layers: Vec<&str> = plan.sheets.iter().map(|s| s.layer.as_str()).collect();
     assert_eq!(layers, ["card", "ask"]);
     assert_eq!(ids(&plan.sheets[0].blocks[0].inner), [["t"]]);
+    let modal: Vec<bool> = plan.sheets.iter().map(|s| s.modal).collect();
+    assert_eq!(modal, [false, true], "a dialog keeps the column still");
 
     // A layer that hides the base objects is the column.
     let slide = c.slide("s").unwrap();
@@ -550,4 +552,145 @@ fn the_checker_names_slides_that_show_whole_and_text_that_stays_small() {
     assert_eq!(findings.len(), 1);
     assert_eq!(findings[0].0, "phone-text-size");
     assert!(findings[0].1.contains(&"t".to_owned()));
+}
+
+#[test]
+fn a_full_object_that_can_be_used_stays_behind_the_column_and_says_so() {
+    let click = |object: &str| json!({ "action": { "action": "resume_timeline" }, "when": { "event": "click", "object": object } });
+    let slide = |back: Value, triggers: Value| {
+        course(json!({
+            "objects": [back, words("one", (120.0, 120.0, 300.0, 100.0))],
+            "triggers": triggers,
+        }))
+    };
+    let full = (0.0, 0.0, 1280.0, 720.0);
+
+    let plain = plan_of(&slide(picture("back", full), json!([])), &[]);
+    assert!(plain.usable.is_empty());
+    let clicked = plan_of(&slide(picture("back", full), json!([click("back")])), &[]);
+    assert_eq!(
+        (clicked.background, clicked.usable),
+        (vec!["back".to_owned()], vec!["back".to_owned()])
+    );
+    let elsewhere = plan_of(&slide(picture("back", full), json!([click("one")])), &[]);
+    assert!(elsewhere.usable.is_empty());
+
+    let zoom = object(
+        "back",
+        json!({ "type": "image", "src": "a.png", "zoomable": true }),
+        full,
+    );
+    assert_eq!(plan_of(&slide(zoom, json!([])), &[]).usable, ["back"]);
+    let mut hover = rectangle("back", full);
+    hover["states"] = json!([{ "name": "hover", "fill": "#000000" }]);
+    assert_eq!(plan_of(&slide(hover, json!([])), &[]).usable, ["back"]);
+}
+
+#[test]
+fn a_full_picture_with_things_on_it_is_no_background() {
+    let full = (0.0, 0.0, 1280.0, 720.0);
+    let why = |objects: Value| {
+        let c = course(json!({ "objects": objects }));
+        let slide = c.slide("s").unwrap();
+        (plan_of(&c, &[]).background, phone_fallback(&c, slide))
+    };
+    let hotspot = object(
+        "spot",
+        json!({ "type": "hotspot" }),
+        (300.0, 300.0, 200.0, 100.0),
+    );
+    let marker = object(
+        "mark",
+        json!({ "type": "marker" }),
+        (300.0, 300.0, 40.0, 40.0),
+    );
+    let field = object(
+        "field",
+        json!({ "type": "text_entry", "variable": "v" }),
+        (300.0, 300.0, 300.0, 50.0),
+    );
+    for thing in [hotspot, marker, field.clone()] {
+        assert_eq!(
+            why(json!([picture("back", full), thing])),
+            (vec![], Some(PhoneFallback::OneBlock))
+        );
+    }
+    // On a card of its own a field does not mean the picture.
+    let (background, fallback) = why(json!([
+        picture("back", full),
+        rectangle("card", (200.0, 200.0, 700.0, 300.0)),
+        field,
+        words("title", (220.0, 220.0, 400.0, 50.0)),
+    ]));
+    assert_eq!((background, fallback), (vec!["back".to_owned()], None));
+}
+
+#[test]
+fn a_hotspot_question_on_a_full_picture_is_a_block_unless_its_places_get_too_small() {
+    let why = |side: f32| {
+        let mut c = course(json!({
+            "objects": [picture("map", (0.0, 0.0, 1280.0, 700.0))],
+            "question": {
+                "kind": "hotspot", "prompt": "Where?", "choices": [], "hotspot_image": "map",
+                "regions": [{ "id": "r", "shape": "rect", "x": 100.0, "y": 100.0, "w": side, "h": side, "correct": true }],
+            },
+        }));
+        c.player.phone_layout = crate::PhoneLayout::Column;
+        let plan = plan_of(&c, &[]);
+        assert!(plan.background.is_empty());
+        assert!(plan.blocks.iter().any(|b| b.objects == ["map"]));
+        phone_fallback(&c, c.slide("s").unwrap())
+    };
+    assert_eq!(why(200.0), None);
+    assert_eq!(why(40.0), Some(PhoneFallback::SmallTargets));
+}
+
+#[test]
+fn the_checker_warns_when_the_only_way_on_is_hidden_on_phones() {
+    let found = |hide: bool, nav: bool, order: u16| -> Vec<&'static str> {
+        let mut c = course(json!({
+            "objects": [
+                words("a", (100.0, 100.0, 400.0, 60.0)),
+                object("go", json!({ "type": "button", "label": "On", "style": { "size": 30.0 } }), (100.0, 300.0, 200.0, 60.0)),
+            ],
+            "triggers": [{ "action": { "action": "jump_to_slide", "target": "next" }, "when": { "event": "click", "object": "go" } }],
+        }));
+        c.player.phone_layout = crate::PhoneLayout::Column;
+        c.player.show_nav = nav;
+        c.player.show_menu = false;
+        c.scenes[0].slides[0].objects[1].phone = Some(crate::PhoneObject {
+            hide,
+            order: Some(order),
+            ..crate::PhoneObject::default()
+        });
+        c.audit()
+            .findings
+            .iter()
+            .filter(|f| f.check.starts_with("phone-"))
+            .map(|f| f.check)
+            .collect()
+    };
+    assert!(found(false, false, 1).is_empty());
+    assert_eq!(found(true, false, 1), ["phone-hidden-way-on"]);
+    assert!(found(true, true, 1).is_empty(), "Next leads on");
+    assert_eq!(found(false, true, 0), ["phone-order"]);
+    assert_eq!(found(false, true, 1000), ["phone-order"]);
+}
+
+#[test]
+fn a_control_made_narrower_reports_small_text_and_a_label_without_room() {
+    let wide = |label: &str, size: f32| {
+        let c = course(json!({ "objects": [
+            words("a", (100.0, 100.0, 400.0, 60.0)),
+            object("go", json!({ "type": "button", "label": label, "style": { "size": size } }), (100.0, 300.0, 1000.0, 50.0)),
+        ]}));
+        let slide = c.slide("s").unwrap();
+        (
+            phone_small_text(&c, slide, PHONE),
+            phone_tight_labels(&c, slide, PHONE),
+        )
+    };
+    assert_eq!(wide("On", 24.0), (vec![], vec![]));
+    assert_eq!(wide("On", 16.0).0, ["go"]);
+    assert_eq!(wide(&"a long label ".repeat(8), 24.0).1, ["go"]);
 }

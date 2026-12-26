@@ -532,6 +532,16 @@ impl Audit<'_> {
         {
             return;
         }
+        let orders = crate::phone_bad_orders(slide);
+        if !orders.is_empty() {
+            self.push_phone_finding(
+                (AuditSeverity::Note, "phone-order"),
+                slide,
+                orders,
+                "The place of an object in the phone's column is not between 1 and 999.",
+                "Give it a place from 1 on, or none.",
+            );
+        }
         if let Some(why) = crate::phone_fallback(self.course, slide) {
             self.push_finding(
                 AuditSeverity::Note,
@@ -545,23 +555,59 @@ impl Audit<'_> {
             );
             return;
         }
-        let small = crate::phone_small_text(self.course, slide, CHECKED_PHONE);
-        if small.is_empty() {
-            return;
+        let way_on = crate::phone_hidden_way_on(self.course, slide);
+        if !way_on.is_empty() {
+            self.push_phone_finding(
+                (AuditSeverity::Warning, "phone-hidden-way-on"),
+                slide,
+                way_on,
+                "On a phone nothing on this slide leads on, because what does is hidden on phones.",
+                "Show the object on phones, or show Previous and Next on this slide.",
+            );
         }
-        let object = match small.as_slice() {
+        let small = crate::phone_small_text(self.course, slide, CHECKED_PHONE);
+        if !small.is_empty() {
+            self.push_phone_finding(
+                (AuditSeverity::Note, "phone-text-size"),
+                slide,
+                small,
+                "On a phone some text on this slide is smaller than 14 points, because it is part of a control or drawn as one block with what is around it.",
+                "Move the text apart from what it overlaps, make it larger, or hide the block on phones.",
+            );
+        }
+        let tight = crate::phone_tight_labels(self.course, slide, CHECKED_PHONE);
+        if !tight.is_empty() {
+            self.push_phone_finding(
+                (AuditSeverity::Note, "phone-label-room"),
+                slide,
+                tight,
+                "On a phone a control on this slide gets narrower, and its label may need more lines than it has room for.",
+                "Make the control higher or its label shorter.",
+            );
+        }
+    }
+
+    fn push_phone_finding(
+        &mut self,
+        (severity, check): (AuditSeverity, &'static str),
+        slide: &Slide,
+        objects: Vec<String>,
+        message: &str,
+        fix: &str,
+    ) {
+        let object = match objects.as_slice() {
             [only] => Some(only.clone()),
             _ => None,
         };
         self.push_finding(
-            AuditSeverity::Note,
-            "phone-text-size",
+            severity,
+            check,
             PHONE_LAYOUT,
             Some(slide),
             object,
-            small,
-            "On a phone some text on this slide is smaller than 14 points, because it is drawn as one block with what is around it.",
-            "Move the text apart from what it overlaps, make it larger, or hide the block on phones.",
+            objects,
+            message,
+            fix,
         );
     }
 
