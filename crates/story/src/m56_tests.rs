@@ -800,15 +800,59 @@ fn a_nested_or_numbered_menu_becomes_the_courses_own() {
 }
 
 #[test]
-fn a_menu_that_forgets_a_slide_or_nests_without_end_is_safe() {
+fn a_menu_without_one_of_the_slides_comes_in_as_it_is() {
     let forgets = toc(&toc_scene(SCENE_A, &toc_slide(SLIDE_A, "", "")));
     let imported = Project {
         menu: &forgets,
         ..Project::default()
     }
     .import();
-    assert!(imported.course.menu.is_none());
+    let own = imported.course.menu.as_ref().unwrap();
+    let slides: Vec<Option<&str>> = own.entries.iter().map(|e| e.slide.as_deref()).collect();
+    assert_eq!(slides, [None, Some("slide1")]);
+    assert_eq!(imported.course.slides_missing_from_menu(), ["slide2"]);
+    assert!(noted(&imported, "menu of your own"));
+}
 
+#[test]
+fn a_menu_that_cannot_come_in_whole_says_why() {
+    let gone = toc(&format!(
+        "{}{}",
+        toc_slide(SLIDE_B, "", ""),
+        toc_slide(NIL, r#" name="Gone""#, &toc_slide(SLIDE_A, "", ""))
+    ));
+    let imported = Project {
+        menu: &gone,
+        ..Project::default()
+    }
+    .import();
+    let own = imported.course.menu.as_ref().unwrap();
+    let rows: Vec<(Option<&str>, u8)> = own
+        .entries
+        .iter()
+        .map(|e| (e.slide.as_deref(), e.level))
+        .collect();
+    assert_eq!(rows, [(Some("slide2"), 0), (Some("slide1"), 0)]);
+    assert!(noted(&imported, "did not come in: 1"));
+
+    let many = toc(&toc_slide(SLIDE_A, "", "").repeat(coursecraft_course::MAX_MENU_ENTRIES + 1));
+    let player = menu_player(true, false);
+    for player in [None, Some(player.as_str())] {
+        let imported = Project {
+            menu: &many,
+            player,
+            ..Project::default()
+        }
+        .import();
+        assert!(noted(&imported, "too many entries"));
+        let menu = imported.course.menu.as_ref();
+        assert_eq!(menu.map(|m| m.entries.len()), player.map(|_| 4));
+        assert!(!noted(&imported, "The player's menu came in"));
+    }
+}
+
+#[test]
+fn a_menu_that_nests_without_end_stops_at_the_last_level() {
     let mut deep = toc_slide(SLIDE_B, "", "");
     for _ in 0..12 {
         deep = toc_slide(SLIDE_A, "", &deep);
@@ -825,4 +869,5 @@ fn a_menu_that_forgets_a_slide_or_nests_without_end_is_safe() {
             .iter()
             .all(|e| e.level <= coursecraft_course::MAX_MENU_LEVEL)
     );
+    assert!(noted(&imported, "deeper than"));
 }
