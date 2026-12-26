@@ -4,8 +4,11 @@
 //! Files hold user ids and results, never names. They are readable by the
 //! server's own user only and are replaced in one step, so a crash leaves the
 //! old file or the new one. A file that cannot be read is set aside, not lost.
+//! One server at a time holds the folder, through a lock the system drops when
+//! the server ends in any way.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
+use std::fs::{File, TryLockError};
 use std::io::{ErrorKind, Read as _, Write as _};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -19,6 +22,12 @@ use serde::{Deserialize, Serialize};
 const FORMAT_VERSION: u32 = 1;
 const MAX_STATE_BYTES: u64 = 32 * 1024 * 1024;
 const MAX_WAITING: usize = 10_000;
+/// Grades that were given up and are still remembered; the oldest goes first.
+const MAX_FAILED: usize = 1_000;
+const WAITING_FILE: &str = "waiting-grades.json";
+const CLASSES_DIR: &str = "classes";
+const LOCK_FILE: &str = "in-use.lock";
+const TMP_MARK: &str = ".tmp-";
 const MAX_LEARNERS: usize = 20_000;
 /// Classes kept when there is no folder to store them in.
 const MAX_CLASSES_IN_MEMORY: usize = 1_000;
@@ -34,22 +43,40 @@ pub(crate) struct WaitingGrade {
     pub(crate) lineitem: String,
     pub(crate) user_id: String,
     pub(crate) report: GradeReport,
-    /// When the learner reached the result, in Unix seconds.
-    pub(crate) earned: i64,
+    /// When the learner reached the result, in Unix milliseconds.
+    pub(crate) earned_ms: i64,
+    /// The class and course it counts for, to mark it on the class page.
+    #[serde(default)]
+    class: Option<String>,
+    #[serde(default)]
+    course: String,
     tries: u32,
     next_try: i64,
 }
 
 impl WaitingGrade {
-    pub(crate) fn new(lineitem: &str, user_id: &str, report: GradeReport, now: i64) -> Self {
+    pub(crate) fn new(lineitem: &str, user_id: &str, report: GradeReport, earned_ms: i64) -> Self {
         Self {
             lineitem: lineitem.into(),
             user_id: user_id.into(),
             report,
-            earned: now,
+            earned_ms,
+            class: None,
+            course: String::new(),
             tries: 0,
-            next_try: now,
+            next_try: 0,
         }
+    }
+
+    pub(crate) fn of_class(mut self, class: Option<String>, course: &str) -> Self {
+        self.class = class;
+        self.course = course.into();
+        self
+    }
+
+    /// Whether this same result was sent before without a clear answer.
+    pub(crate) fn was_tried(&self) -> bool {
+        self.tries > 0
     }
 
     fn key(&self) -> GradeKey {
@@ -80,6 +107,9 @@ impl WaitingGrade {
 struct WaitingFile {
     version: u32,
     waiting: Vec<WaitingGrade>,
+    /// Grades that were given up.
+    #[serde(default)]
+    failed: Vec<WaitingGrade>,
 }
 
 /// Results of one class: course segment, then user id.
@@ -92,6 +122,7 @@ struct ClassProgress {
 #[derive(Default)]
 struct Grades {
     waiting: BTreeMap<GradeKey, WaitingGrade>,
+    failed: BTreeMap<GradeKey, WaitingGrade>,
     sending: BTreeMap<GradeKey, Instant>,
 }
 
@@ -100,6 +131,24 @@ impl Grades {
         self.sending
             .get(key)
             .is_some_and(|started| started.elapsed() < SEND_LIMIT)
+    }
+
+    fn give_up(&mut self, key: &GradeKey) {
+        let Some(grade) = self.waiting.remove(key) else {
+            return;
+        };
+        self.failed.insert(key.clone(), grade);
+        while self.failed.len() > MAX_FAILED {
+            let Some(oldest) = self
+                .failed
+                .iter()
+                .min_by_key(|(_, grade)| grade.earned_ms)
+                .map(|(key, _)| key.clone())
+            else {
+                break;
+            };
+            self.failed.remove(&oldest);
+        }
     }
 }
 
@@ -119,8 +168,21 @@ pub(crate) enum Postponed {
     GivenUp,
 }
 
+/// Why a state folder cannot be used.
+#[derive(Debug, thiserror::Error)]
+pub(crate) enum OpenError {
+    /// Another server holds the folder, or the system cannot lock it.
+    #[error("{0}")]
+    Lock(String),
+    #[error("{0}")]
+    Folder(#[from] std::io::Error),
+}
+
 pub(crate) struct StateStore {
     dir: Option<PathBuf>,
+    /// Open, and so locked, for as long as the store lives.
+    _lock: Option<File>,
+    last_stamp: Mutex<i64>,
     grades: Mutex<Grades>,
     classes: Mutex<BTreeMap<String, ClassProgress>>,
 }
@@ -130,38 +192,64 @@ impl StateStore {
     pub(crate) fn memory() -> Self {
         Self {
             dir: None,
+            _lock: None,
+            last_stamp: Mutex::new(0),
             grades: Mutex::new(Grades::default()),
             classes: Mutex::new(BTreeMap::new()),
         }
     }
 
     /// Open the state folder, making it if needed, and read the waiting grades.
-    pub(crate) fn open(dir: &Path) -> std::io::Result<Self> {
-        make_private_dir(&dir.join("classes"))?;
+    pub(crate) fn open(dir: &Path) -> Result<Self, OpenError> {
+        make_private_dir(&dir.join(CLASSES_DIR))?;
+        let lock = lock_folder(dir)?;
+        remove_leftovers(dir);
+        remove_leftovers(&dir.join(CLASSES_DIR));
         let file: Option<WaitingFile> =
-            read_state(&dir.join("waiting-grades.json"), |file: &WaitingFile| {
+            read_state(&dir.join(WAITING_FILE), |file: &WaitingFile| {
                 file.version == FORMAT_VERSION
             })?;
         let mut waiting = BTreeMap::new();
-        for grade in file.map(|file| file.waiting).unwrap_or_default() {
-            waiting.insert(grade.key(), grade);
+        let mut failed = BTreeMap::new();
+        if let Some(file) = file {
+            for mut grade in file.waiting {
+                // A restart often follows a repair, so nothing waits out its old pause.
+                grade.next_try = 0;
+                waiting.insert(grade.key(), grade);
+            }
+            for grade in file.failed {
+                failed.insert(grade.key(), grade);
+            }
         }
         Ok(Self {
             dir: Some(dir.to_path_buf()),
+            _lock: Some(lock),
+            last_stamp: Mutex::new(0),
             grades: Mutex::new(Grades {
                 waiting,
+                failed,
                 sending: BTreeMap::new(),
             }),
             classes: Mutex::new(BTreeMap::new()),
         })
     }
 
-    /// Hand in a new grade. A better one replaces the one that waits.
+    /// The time to give a new result. Each is later than the one before, also
+    /// within a millisecond: an LMS refuses a score that is not newer.
+    pub(crate) fn stamp(&self, now_ms: i64) -> i64 {
+        let mut last = lock(&self.last_stamp);
+        *last = now_ms.max(last.saturating_add(1));
+        *last
+    }
+
+    /// Hand in a new grade. A better one replaces the one that waits, and one
+    /// that was given up gets another chance with it.
     pub(crate) fn hand_in(&self, new: WaitingGrade) -> HandIn {
         let mut grades = lock(&self.grades);
         let key = new.key();
-        let best = match grades.waiting.get(&key) {
-            Some(waiting) => waiting.clone().improved_by(new),
+        let known = grades.waiting.get(&key).or(grades.failed.get(&key));
+        let best = match known {
+            Some(known) => known.clone().improved_by(new),
             None => new,
         };
         if grades.is_sending(&key) {
@@ -191,7 +279,11 @@ impl StateStore {
         let mut grades = lock(&self.grades);
         let key = grade.key();
         grades.sending.remove(&key);
+        let was_failed = grades.failed.remove(&key).is_some();
         let Some(waiting) = grades.waiting.get_mut(&key) else {
+            if was_failed {
+                self.save_or_warn(&grades);
+            }
             return;
         };
         if grade.report.best(waiting.report) == grade.report {
@@ -242,7 +334,7 @@ impl StateStore {
                 Postponed::Later
             }
             None => {
-                grades.waiting.remove(&key);
+                grades.give_up(&key);
                 Postponed::GivenUp
             }
         };
@@ -250,13 +342,24 @@ impl StateStore {
         result
     }
 
-    /// Forget a waiting grade that must not be sent.
-    pub(crate) fn discard(&self, grade: &WaitingGrade) {
+    /// Leave a waiting grade alone for the longest pause, without counting a try.
+    pub(crate) fn skip(&self, grade: &WaitingGrade, now: i64) {
         let mut grades = lock(&self.grades);
         let key = grade.key();
         grades.sending.remove(&key);
-        grades.waiting.remove(&key);
-        self.save_or_warn(&grades);
+        if let Some(waiting) = grades.waiting.get_mut(&key) {
+            waiting.next_try = now.saturating_add(MAX_PAUSE_SECS);
+        }
+    }
+
+    /// The learners whose grade for this course was given up.
+    pub(crate) fn not_in_gradebook(&self, class: &str, course: &str) -> BTreeSet<String> {
+        lock(&self.grades)
+            .failed
+            .values()
+            .filter(|grade| grade.class.as_deref() == Some(class) && grade.course == course)
+            .map(|grade| grade.user_id.clone())
+            .collect()
     }
 
     fn store(&self, grades: &mut Grades, grade: WaitingGrade) -> bool {
@@ -275,8 +378,9 @@ impl StateStore {
         let file = WaitingFile {
             version: FORMAT_VERSION,
             waiting: grades.waiting.values().cloned().collect(),
+            failed: grades.failed.values().cloned().collect(),
         };
-        match write_state(&dir.join("waiting-grades.json"), &file) {
+        match write_state(&dir.join(WAITING_FILE), &file) {
             Ok(()) => true,
             Err(error) => {
                 eprintln!("coursecraft-lti: waiting grades could not be saved: {error}");
@@ -329,7 +433,7 @@ impl StateStore {
 
     fn class_file(&self, class: &str) -> Option<PathBuf> {
         let dir = self.dir.as_ref()?;
-        Some(dir.join("classes").join(format!("{class}.json")))
+        Some(dir.join(CLASSES_DIR).join(format!("{class}.json")))
     }
 
     fn load_class(
@@ -358,6 +462,58 @@ pub(crate) fn class_key(issuer: &str, deployment_id: &str, context_id: &str) -> 
         .iter()
         .map(|byte| format!("{byte:02x}"))
         .collect()
+}
+
+/// Take the folder for this server. The system frees the lock when the file is
+/// closed, so a crash never leaves the folder locked.
+fn lock_folder(dir: &Path) -> Result<File, OpenError> {
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create(true).truncate(false);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt as _;
+        options.mode(0o600);
+    }
+    let file = options.open(dir.join(LOCK_FILE))?;
+    match file.try_lock() {
+        Ok(()) => Ok(file),
+        Err(TryLockError::WouldBlock) => Err(OpenError::Lock(format!(
+            "another server is using {}; stop it, or give this one its own state_dir",
+            dir.display()
+        ))),
+        Err(TryLockError::Error(error)) => Err(OpenError::Lock(format!(
+            "{} cannot be locked ({error}); put state_dir on a disk that can",
+            dir.display()
+        ))),
+    }
+}
+
+/// Remove files that a crash left half written. Only the lock holder may do it.
+fn remove_leftovers(dir: &Path) {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let is_file = entry.file_type().is_ok_and(|kind| kind.is_file());
+        if is_file && entry.file_name().to_str().is_some_and(is_leftover) {
+            let _ = std::fs::remove_file(entry.path());
+        }
+    }
+}
+
+/// Whether `name` is `<state file>.tmp-<process>-<number>`, as `write_state` makes it.
+fn is_leftover(name: &str) -> bool {
+    let Some((base, rest)) = name.split_once(TMP_MARK) else {
+        return false;
+    };
+    let is_class = base
+        .strip_suffix(".json")
+        .is_some_and(|hash| hash.len() == 64 && hash.bytes().all(|b| b.is_ascii_hexdigit()));
+    let is_number = |text: &str| !text.is_empty() && text.bytes().all(|b| b.is_ascii_digit());
+    (base == WAITING_FILE || is_class)
+        && rest
+            .split_once('-')
+            .is_some_and(|(process, number)| is_number(process) && is_number(number))
 }
 
 fn make_private_dir(dir: &Path) -> std::io::Result<()> {
@@ -394,7 +550,11 @@ fn read_state<T: DeserializeOwned>(
         let mut aside = path.as_os_str().to_owned();
         aside.push(format!(".unreadable-{}", crate::server::unix_now()));
         std::fs::rename(path, &aside)?;
-        eprintln!("coursecraft-lti: a state file could not be read and was set aside");
+        eprintln!(
+            "coursecraft-lti: the state file {} could not be read; it may hold grades and is kept as {}",
+            path.display(),
+            Path::new(&aside).display()
+        );
     }
     Ok(value)
 }
@@ -408,7 +568,7 @@ fn write_state<T: Serialize>(path: &Path, value: &T) -> std::io::Result<()> {
     }
     let mut tmp = path.as_os_str().to_owned();
     tmp.push(format!(
-        ".tmp-{}-{}",
+        "{TMP_MARK}{}-{}",
         std::process::id(),
         COUNTER.fetch_add(1, Ordering::Relaxed)
     ));

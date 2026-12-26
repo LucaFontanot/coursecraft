@@ -39,8 +39,9 @@ pub struct CourseLink {
     pub title: String,
     /// The course's address in the tool; the platform sends it back as the target of a launch.
     pub url: String,
-    /// The tool's own name for the course, kept with the gradebook column.
-    pub resource_id: String,
+    /// The tool's own name for the course in its gradebook column, or `None`
+    /// for a link that gives no grade.
+    pub graded_as: Option<String>,
 }
 
 pub(crate) fn read_request(claims: &Value) -> Result<DeepLinkRequest, LtiError> {
@@ -97,11 +98,13 @@ pub fn deep_link_response(
         "title": link.title.as_str(),
         "url": link.url.as_str(),
     });
-    if request.accepts_line_item {
+    if request.accepts_line_item
+        && let Some(resource_id) = link.graded_as.as_deref()
+    {
         item["lineItem"] = json!({
             "scoreMaximum": 100,
             "label": link.title.as_str(),
-            "resourceId": link.resource_id.as_str(),
+            "resourceId": resource_id,
         });
     }
     let header = json!({"alg": "RS256", "typ": "JWT", "kid": cfg.key_id.as_str()});

@@ -308,17 +308,24 @@ Add `courses` to let one server serve several courses. An instructor who adds th
 ]
 ```
 
-`id` is 1 to 64 lowercase letters, digits or hyphens, and is part of every link made for the course, so do not change it later. `title` is what instructors see; without it the course's own title is used. Relative folders resolve against `lti.json`. When `course_dir` is written too, it stays the first course, so older links and launches that name no course open it; otherwise they open the first entry. A file without `courses` works as before, and the picker offers its one course. A launch of a course that is no longer listed is refused.
+`id` is 1 to 64 lowercase letters, digits or hyphens, and is part of every link made for the course, so do not change it later. `title` is what instructors see; without it the course's own title is used. Relative folders resolve against `lti.json`. A file without `courses` works as before, and the picker offers its one course.
+
+When you add `courses` to a file that already served a course, **keep its `course_dir`**: links made before lead to `/course/`, and `course_dir` says which course that is. Without it those links are refused, because another course would put its score in their gradebook column. A launch that names no course opens `course_dir`, or the first entry when there is none. A launch of a course that is no longer listed is refused.
 
 ### Class list
 
-When the platform shares the class list (Names and Role Provisioning Services 2.0), an instructor who opens a link sees the learners of that class, who has not started, who finished and the score, with a link to open the course. Learners go straight to the course and cannot open this page. Only the role `membership#Instructor` of the launch's own context counts. The list is read from the LMS each time and is not stored. Its address must use `https` and be on an address in `lti.json` (issuer, login, token or JWKS), as for a line item. Progress counts from this version on: earlier attempts show as not started.
+When the platform shares the class list (Names and Role Provisioning Services 2.0), an instructor can see the learners of that class, who has not started, who finished and the score, with a link to open the course. There are two ways to it:
+
+- **A link of its own:** the picker offers "Class list" for every course. The link has no gradebook column, and learners who open it are refused.
+- **First page for instructors:** `"class_list_first": true` in `lti.json` opens the class list when an instructor opens a course link. It is off by default, and learners always go to the course.
+
+When the list cannot be read, the instructor gets the course and the server says why on its error output. Only the role `membership#Instructor` of the launch's own context counts. The list is read from the LMS each time and is not stored. Its address must use `https` and be on an address in `lti.json` (issuer, login, token or JWKS), as for a line item. Progress counts from this version on: earlier attempts show as not started.
 
 ### When the LMS cannot be reached
 
-A score is kept and sent again when the LMS does not answer, answers with 408, 429 or a 5xx, or no longer takes the access token. The pauses grow from 30 seconds to 6 hours; after 40 tries, a little over a week, the grade is given up and the server says so on its error output. A better result of the same learner replaces the one that waits. Any other refusal is reported to the player at once.
+A score is kept and sent again when the LMS does not answer, answers with 408, 429 or a 5xx, or gives or takes no access token, as after a key was changed. The pauses grow from 30 seconds to 6 hours. After 40 tries, a little over a week, the grade is given up: the server names the line item and the user id on its error output, and the class list shows "not in the gradebook" beside the score. The next score of that learner sends it again. When a second try is answered with 409, the LMS already has a result that is not older, and the grade counts as sent. Grades for an address that is no longer in `lti.json` are kept until it is there again. A better result of the same learner replaces the one that waits. Any other refusal of a new score is reported to the player at once.
 
-Waiting grades and progress are kept in `state_dir` (`./lti-state` beside `lti.json` when left out). The files hold user ids and results, no names, and only the server's own user can read them. The folder must be outside every course folder, and each running server needs its own. If the default folder cannot be used, the server runs without one: it says so at the start, waiting grades last until it stops, and the player is told when a score did not arrive.
+Waiting grades and progress are kept in `state_dir` (`./lti-state` beside `lti.json` when left out). The files hold user ids and results, no names, and only the server's own user can read them. The folder must be outside every course folder. Each running server needs its own: a second server on the same folder does not start. A state file that cannot be read is renamed, not deleted, and named on the error output. If the default folder cannot be used, the server runs without one: it says so at the start, waiting grades last until it stops, and the player is told when a score did not arrive.
 
 ## Engine commands
 

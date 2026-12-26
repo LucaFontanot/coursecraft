@@ -71,6 +71,13 @@ struct State {
     class_requests: usize,
     queued_score_statuses: VecDeque<u16>,
     scores: Vec<AgsScoreRecord>,
+    /// The time of the last score of each line item and learner.
+    score_times: BTreeMap<(String, String), String>,
+    score_conflicts: usize,
+    /// Take the next score but drop the connection instead of answering.
+    lose_answer: bool,
+    dead_lineitem: Option<String>,
+    refuse_tokens: bool,
     violations: Vec<Violation>,
 }
 
@@ -116,6 +123,11 @@ impl StrictLtiPlatform {
             class_requests: 0,
             queued_score_statuses: VecDeque::new(),
             scores: Vec::new(),
+            score_times: BTreeMap::new(),
+            score_conflicts: 0,
+            lose_answer: false,
+            dead_lineitem: None,
+            refuse_tokens: false,
             violations: Vec::new(),
         }));
         let shutdown = Arc::new(AtomicBool::new(false));
@@ -136,6 +148,11 @@ impl StrictLtiPlatform {
                                 return;
                             };
                             let response = handle_request(&st, addr, &request);
+                            if request.path.starts_with("/ags/")
+                                && std::mem::take(&mut lock(&st).lose_answer)
+                            {
+                                return;
+                            }
                             let _ = response.write(&mut stream);
                         });
                     }
@@ -172,6 +189,27 @@ impl StrictLtiPlatform {
     /// Drop every connection without an answer, or answer again.
     pub fn set_offline(&self, offline: bool) {
         lock(&self.state).offline = offline;
+    }
+
+    /// Answer 404 for every score of this line item, as for a deleted column.
+    pub fn kill_lineitem(&self, id: &str) {
+        lock(&self.state).dead_lineitem = Some(format!("/ags/lineitems/{id}/"));
+    }
+
+    /// Refuse or grant access tokens, as after a key was changed.
+    pub fn refuse_tokens(&self, refuse: bool) {
+        lock(&self.state).refuse_tokens = refuse;
+    }
+
+    /// Take the next score, but lose the answer on its way to the tool.
+    pub fn lose_next_score_answer(&self) {
+        lock(&self.state).lose_answer = true;
+    }
+
+    /// How many scores were refused with 409 for a time that is not newer.
+    #[must_use]
+    pub fn score_conflicts_count(&self) -> usize {
+        lock(&self.state).score_conflicts
     }
 
     /// The class list served at `/nrps/<context>/memberships`, two people a page.
@@ -539,6 +577,9 @@ fn handle_oauth_token(
         guard.token_requests += 1;
         (guard.client_id.clone(), guard.tool_jwks_url.clone())
     };
+    if lock(state).refuse_tokens {
+        return Response::json(401, &json!({"error": "invalid_client"}));
+    }
     let Some(body) = request.body_text() else {
         record_violation(
             state,
@@ -774,6 +815,19 @@ fn verify_client_assertion(
     Ok(())
 }
 
+/// The status a test asked for: of this line item for good, or of the next score.
+fn take_injected_status(state: &Arc<Mutex<State>>, path: &str) -> Option<u16> {
+    let mut state = lock(state);
+    if state
+        .dead_lineitem
+        .as_deref()
+        .is_some_and(|dead| path.starts_with(dead))
+    {
+        return Some(404);
+    }
+    state.queued_score_statuses.pop_front()
+}
+
 /// Whether the request carries a token issued for `scope`.
 fn has_token(state: &Arc<Mutex<State>>, request: &Request, scope: &str) -> bool {
     request
@@ -847,7 +901,7 @@ fn handle_class_list(state: &Arc<Mutex<State>>, call_index: usize, request: &Req
 }
 
 fn handle_ags_score(state: &Arc<Mutex<State>>, call_index: usize, request: &Request) -> Response {
-    if let Some(status) = lock(state).queued_score_statuses.pop_front() {
+    if let Some(status) = take_injected_status(state, &request.path) {
         return Response::text(status, format!("injected status {status}"));
     }
     if request.path.contains("//") {
@@ -915,7 +969,23 @@ fn handle_ags_score(state: &Arc<Mutex<State>>, call_index: usize, request: &Requ
         return Response::text(400, "invalid AGS score payload");
     }
 
-    lock(state).scores.push(AgsScoreRecord {
+    let mut state = lock(state);
+    let text = |name: &str| {
+        let value = payload.get(name).and_then(Value::as_str);
+        value.unwrap_or_default().to_string()
+    };
+    let key = (request.path.clone(), text("userId"));
+    let time = text("timestamp");
+    if state
+        .score_times
+        .get(&key)
+        .is_some_and(|last| *last >= time)
+    {
+        state.score_conflicts += 1;
+        return Response::text(409, "a result that is not older is already here");
+    }
+    state.score_times.insert(key, time);
+    state.scores.push(AgsScoreRecord {
         path: request.path.clone(),
         query: request.query.clone(),
         payload,

@@ -8,10 +8,14 @@ use std::path::{Path, PathBuf};
 
 use serde::Deserialize;
 
+use crate::http::parse_form;
+
 /// The path segment of the course an older configuration serves.
 const FIRST_SEGMENT: &str = "course";
 /// What stands before the id of a listed course in its path segment.
 const LISTED_PREFIX: &str = "course-";
+/// The page with the class list, below the tool's address.
+const CLASS_LIST_PATH: &str = "lti/class";
 const MAX_COURSE_JSON_BYTES: u64 = 256 * 1024 * 1024;
 const MAX_ID_LEN: usize = 64;
 
@@ -81,6 +85,12 @@ impl ServedCourse {
         )
     }
 
+    /// The path of the course's class list, below the tool's address.
+    #[must_use]
+    pub fn class_list_path(&self) -> String {
+        format!("{CLASS_LIST_PATH}?course={}", self.segment)
+    }
+
     /// The session cookie of this course. Each course has its own, so two
     /// courses open in one browser keep their own launches.
     #[must_use]
@@ -91,10 +101,10 @@ impl ServedCourse {
 }
 
 /// Split `/course-x/file` into its course and the path inside it.
-pub(crate) fn course_for_path<'a>(
-    courses: &'a [ServedCourse],
-    path: &'a str,
-) -> Option<(&'a ServedCourse, &'a str)> {
+pub(crate) fn course_for_path<'c, 'p>(
+    courses: &'c [ServedCourse],
+    path: &'p str,
+) -> Option<(&'c ServedCourse, &'p str)> {
     let path = path.strip_prefix('/')?;
     let (segment, file) = path.split_once('/').unwrap_or((path, ""));
     Some((by_segment(courses, segment)?, file))
@@ -107,25 +117,47 @@ pub(crate) fn by_segment<'a>(
     courses.iter().find(|course| course.segment == segment)
 }
 
+/// What a signed launch asks for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct Target<'c> {
+    pub(crate) course: &'c ServedCourse,
+    /// The link leads to the class list of the course, not to the course.
+    pub(crate) class_list: bool,
+}
+
 /// The course a signed launch asks for.
 ///
 /// An address that names no course opens the first one, as a server with one
-/// course always did. An address of a course that is not served gives `None`.
-pub(crate) fn course_for_target<'a>(
-    courses: &'a [ServedCourse],
+/// course always did. An address of a course that is not served gives `None`:
+/// opening another one would put the score in the wrong gradebook column.
+pub(crate) fn course_for_target<'c>(
+    courses: &'c [ServedCourse],
     tool_url: &str,
     target: &str,
-) -> Option<&'a ServedCourse> {
-    let segment = target
+) -> Option<Target<'c>> {
+    let rest = target
         .strip_prefix(tool_url.trim_end_matches('/'))
         .and_then(|rest| rest.strip_prefix('/'))
-        .and_then(|rest| rest.split(['/', '?', '#']).next())
         .unwrap_or_default();
-    match by_segment(courses, segment) {
-        Some(course) => Some(course),
-        None if segment.starts_with(LISTED_PREFIX) => None,
-        None => courses.first(),
+    let rest = rest.split('#').next().unwrap_or_default();
+    let (path, query) = rest.split_once('?').unwrap_or((rest, ""));
+    if path == CLASS_LIST_PATH {
+        let segment = parse_form(query).remove("course")?;
+        return by_segment(courses, &segment).map(|course| Target {
+            course,
+            class_list: true,
+        });
     }
+    let segment = path.split('/').next().unwrap_or_default();
+    let course = match by_segment(courses, segment) {
+        Some(course) => course,
+        None if segment == FIRST_SEGMENT || segment.starts_with(LISTED_PREFIX) => return None,
+        None => courses.first()?,
+    };
+    Some(Target {
+        course,
+        class_list: false,
+    })
 }
 
 /// The title inside a published package.

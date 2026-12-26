@@ -37,8 +37,8 @@ use coursecraft_lti::ToolConfig;
 use serde::Deserialize;
 
 use crate::courses::ServedCourse;
-use crate::server::Server;
-use crate::state::StateStore;
+use crate::server::{Server, Serving};
+use crate::state::{OpenError, StateStore};
 
 /// A configuration file larger than this is refused without parsing.
 const MAX_CONFIG_BYTES: u64 = 1024 * 1024;
@@ -77,6 +77,9 @@ pub struct Config {
     /// out. It must be outside every course folder. One server per folder.
     #[serde(default)]
     pub state_dir: Option<PathBuf>,
+    /// An instructor who opens a course link sees the class list first.
+    #[serde(default)]
+    pub class_list_first: bool,
     #[serde(skip)]
     base_dir: PathBuf,
 }
@@ -208,19 +211,28 @@ impl Config {
     pub fn server(&self) -> Result<Server, ConfigError> {
         let courses = self.served_courses()?;
         let state = self.open_state(&courses)?;
-        Server::bind_with(self.tool_config()?, courses, state, &self.listen)
+        let serving = Serving {
+            courses,
+            state,
+            class_list_first: self.class_list_first,
+        };
+        Server::bind_with(self.tool_config()?, serving, &self.listen)
             .map_err(|error| ConfigError::Listen(error.to_string()))
     }
 
     /// Open the state folder. An older file names none: when the default
-    /// cannot be used, the server still runs and says what it lacks.
+    /// cannot be used, the server still runs and says what it lacks. A folder
+    /// that another server holds always stops the start.
     fn open_state(&self, courses: &[ServedCourse]) -> Result<StateStore, ConfigError> {
         let named = self.state_dir.as_deref();
         let dir = resolve(&self.base_dir, named.unwrap_or(Path::new("./lti-state")));
         let opened = if is_in_a_course(&dir, courses) {
             Err("it is inside a course folder, where anyone could read it".to_string())
         } else {
-            StateStore::open(&dir).map_err(|error| error.to_string())
+            match StateStore::open(&dir) {
+                Err(OpenError::Lock(message)) => return Err(ConfigError::State(message)),
+                opened => opened.map_err(|error| error.to_string()),
+            }
         };
         match opened {
             Ok(state) => Ok(state),

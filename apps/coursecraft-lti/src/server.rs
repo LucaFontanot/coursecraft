@@ -19,9 +19,10 @@ use coursecraft_lti::{
 use ring::rand::{SecureRandom, SystemRandom};
 use serde_json::{Value, json};
 
-use crate::class_page::{class_page, has_class_page};
-use crate::courses::{ServedCourse, course_for_path, course_for_target};
+use crate::class_page::{can_read_class, class_page};
+use crate::courses::{ServedCourse, Target, course_for_path, course_for_target};
 use crate::http::{Request, Response, content_type_for, parse_form, percent_decode, read_request};
+use crate::pages::page;
 use crate::pick::{PendingPick, offer, picked};
 use crate::sending::{score, start_sender};
 use crate::state::{StateStore, class_key};
@@ -87,8 +88,8 @@ pub(crate) struct Session {
 
 /// Why the platform did not take a request.
 pub(crate) enum SendError {
-    /// No usable answer: worth another try later.
-    Unreachable(String),
+    /// The platform cannot be reached or gives no access: worth another try later.
+    Later(String),
     /// The platform answered no.
     Refused(String),
 }
@@ -96,15 +97,9 @@ pub(crate) enum SendError {
 impl SendError {
     pub(crate) fn from_status(status: u16, message: String) -> Self {
         if matches!(status, 408 | 429 | 500..=599) {
-            Self::Unreachable(message)
+            Self::Later(message)
         } else {
             Self::Refused(message)
-        }
-    }
-
-    pub(crate) fn into_message(self) -> String {
-        match self {
-            Self::Unreachable(message) | Self::Refused(message) => message,
         }
     }
 }
@@ -123,6 +118,8 @@ pub struct Shared {
     /// Never empty; the first one opens for a launch that names no course.
     pub(crate) courses: Vec<ServedCourse>,
     pub(crate) state: StateStore,
+    /// An instructor's launch opens the class list, not the course.
+    class_list_first: bool,
     pub(crate) picks: Mutex<BTreeMap<String, PendingPick>>,
     logins: Mutex<BTreeMap<String, PendingLogin>>,
     sessions: Mutex<BTreeMap<String, Session>>,
@@ -154,7 +151,7 @@ impl Shared {
     }
 
     /// The session behind a cookie, unless it is unknown or too old.
-    pub(crate) fn live_session(&self, cookie: &str) -> Option<Session> {
+    fn live_session(&self, cookie: &str) -> Option<Session> {
         let mut sessions = lock(&self.sessions);
         let session = sessions.get(cookie)?;
         if session.created + SESSION_TTL <= Instant::now() {
@@ -164,20 +161,24 @@ impl Shared {
         Some(session.clone())
     }
 
+    /// The live session of `course` in this browser.
+    pub(crate) fn session_of(&self, course: &ServedCourse, request: &Request) -> Option<Session> {
+        self.live_session(request.cookie(&course.cookie_name())?)
+            .filter(|session| session.course == course.segment())
+    }
+
     /// The session a score belongs to.
     ///
     /// The `Referer` tells which course sent it. Without one, a browser with
     /// several courses open gives no answer rather than a wrong one.
     pub(crate) fn score_session(&self, request: &Request) -> Option<Session> {
-        let session_of = |course: &ServedCourse| {
-            request
-                .cookie(&course.cookie_name())
-                .and_then(|cookie| self.live_session(cookie))
-        };
         if let Some(course) = self.referring_course(request) {
-            return session_of(course);
+            return self.session_of(course, request);
         }
-        let mut found = self.courses.iter().filter_map(session_of);
+        let mut found = self
+            .courses
+            .iter()
+            .filter_map(|course| self.session_of(course, request));
         let session = found.next()?;
         found.next().is_none().then_some(session)
     }
@@ -227,6 +228,13 @@ impl Shared {
     }
 }
 
+/// What a server offers and where it remembers results.
+pub(crate) struct Serving {
+    pub(crate) courses: Vec<ServedCourse>,
+    pub(crate) state: StateStore,
+    pub(crate) class_list_first: bool,
+}
+
 /// A bound LTI server. Call [`Server::run`] to accept connections.
 pub struct Server {
     listener: TcpListener,
@@ -240,18 +248,21 @@ impl Server {
     /// Returns the bind error, such as an address already in use, or an invalid
     /// signing key.
     pub fn bind(cfg: ToolConfig, course_dir: PathBuf, listen: &str) -> std::io::Result<Self> {
-        let courses = vec![ServedCourse::single(course_dir)];
-        Self::bind_with(cfg, courses, StateStore::memory(), listen)
+        let serving = Serving {
+            courses: vec![ServedCourse::single(course_dir)],
+            state: StateStore::memory(),
+            class_list_first: false,
+        };
+        Self::bind_with(cfg, serving, listen)
     }
 
-    /// Bind `listen` and serve `courses`, remembering results in `state`.
+    /// Bind `listen` and serve what `serving` holds.
     pub(crate) fn bind_with(
         cfg: ToolConfig,
-        courses: Vec<ServedCourse>,
-        state: StateStore,
+        serving: Serving,
         listen: &str,
     ) -> std::io::Result<Self> {
-        if courses.is_empty() {
+        if serving.courses.is_empty() {
             return Err(std::io::Error::new(
                 std::io::ErrorKind::InvalidInput,
                 "no course to serve",
@@ -268,8 +279,9 @@ impl Server {
                 cfg,
                 signing_key,
                 jwks_json,
-                courses,
-                state,
+                courses: serving.courses,
+                state: serving.state,
+                class_list_first: serving.class_list_first,
                 picks: Mutex::new(BTreeMap::new()),
                 logins: Mutex::new(BTreeMap::new()),
                 sessions: Mutex::new(BTreeMap::new()),
@@ -511,16 +523,26 @@ fn read_message(shared: &Shared, id_token: &str, nonce: &str) -> Result<Message,
     result.map_err(|error| Response::text(400, error.to_string()))
 }
 
-/// Start a session for a launched link and send the browser to its course,
-/// or an instructor to the class list when the platform offers one.
+/// Start a session for a launched link and send the browser to its course.
+///
+/// An instructor goes to the class list instead when the link or the
+/// configuration asks for it and the list can be read.
 fn open_link(shared: &Shared, resource: ResourceLaunch) -> Response {
-    let Some(course) = course_for_target(
+    let Some(Target { course, class_list }) = course_for_target(
         &shared.courses,
         &shared.cfg.tool_url,
         &resource.target_link_uri,
     ) else {
         return Response::text(404, "this course is no longer offered here");
     };
+    let instructor = is_instructor(&resource.launch.roles);
+    if class_list && !instructor {
+        return page(
+            403,
+            "Not allowed",
+            "<p>This link is for instructors only.</p>",
+        );
+    }
     let id = match random_token() {
         Ok(id) => id,
         Err(error) => return Response::text(500, error.to_string()),
@@ -531,12 +553,13 @@ fn open_link(shared: &Shared, resource: ResourceLaunch) -> Response {
         course: course.segment().to_string(),
         class_list_url: resource.class_list_url,
     };
-    let location = if has_class_page(&session) {
-        shared.tool_path(&format!("lti/class?course={}", course.segment()))
+    let wants_class = instructor && (class_list || shared.class_list_first);
+    let location = if wants_class && can_read_class(shared, &session) {
+        shared.tool_path(&course.class_list_path())
     } else {
         shared.course_location(course, session.launch.name.as_deref())
     };
-    if !is_instructor(&session.launch.roles) {
+    if !instructor {
         shared.record_result(
             &session,
             GradeReport {
@@ -935,6 +958,9 @@ pub(crate) fn check_origin(shared: &Shared, request: &Request) -> Result<(), Res
 }
 
 /// An access token of the platform for `scopes`, from the cache when it still lives.
+///
+/// Every failure is worth another try: a refusal here says that the
+/// registration or the key is wrong, not the grade, and it can be put right.
 pub(crate) fn platform_token(
     shared: &Shared,
     scopes: &[String],
@@ -949,9 +975,9 @@ pub(crate) fn platform_token(
             return Ok(entry.token.clone());
         }
     }
-    let jti = random_token().map_err(|error| SendError::Refused(error.to_string()))?;
+    let jti = random_token().map_err(|error| SendError::Later(error.to_string()))?;
     let assertion = client_assertion_with_key(&shared.cfg, &shared.signing_key, unix_now(), &jti)
-        .map_err(|error| SendError::Refused(error.to_string()))?;
+        .map_err(|error| SendError::Later(error.to_string()))?;
     let body = token_request_body(&shared.cfg, &assertion, &cache_key.scopes);
     let (status, bytes) = http_post(
         &shared.cfg.auth_token_url,
@@ -959,18 +985,22 @@ pub(crate) fn platform_token(
         body.as_bytes(),
         None,
     )
-    .map_err(SendError::Unreachable)?;
+    .map_err(SendError::Later)?;
     if !(200..300).contains(&status) {
-        return Err(SendError::from_status(
-            status,
-            format!("token endpoint returned {status}: {}", body_text(&bytes)),
-        ));
+        eprintln!(
+            "coursecraft-lti: the LMS gave no access token (status {status}); check the key and the registration"
+        );
+        return Err(SendError::Later(format!(
+            "token endpoint returned {status}: {}",
+            body_text(&bytes)
+        )));
     }
     // A page instead of a token is how a platform under maintenance often answers.
     let value: Value = serde_json::from_slice(&bytes)
-        .map_err(|_| SendError::Unreachable("token endpoint did not return JSON".into()))?;
+        .map_err(|_| SendError::Later("token endpoint did not return JSON".into()))?;
     let Some(token) = value.get("access_token").and_then(Value::as_str) else {
-        return Err(SendError::Refused(
+        eprintln!("coursecraft-lti: the LMS answered a token request without an access token");
+        return Err(SendError::Later(
             "token endpoint returned no access_token".into(),
         ));
     };
@@ -1116,7 +1146,24 @@ pub(crate) fn unix_now() -> i64 {
     }
 }
 
-pub(crate) fn iso_from_unix(seconds: i64) -> String {
+pub(crate) fn unix_now_ms() -> i64 {
+    match SystemTime::now().duration_since(UNIX_EPOCH) {
+        Ok(duration) => i64::try_from(duration.as_millis()).unwrap_or(i64::MAX),
+        Err(_) => 0,
+    }
+}
+
+/// An RFC 3339 time with milliseconds, so two results of one second keep their order.
+pub(crate) fn iso_from_unix_ms(milliseconds: i64) -> String {
+    let seconds = iso_from_unix(milliseconds.div_euclid(1000));
+    format!(
+        "{}.{:03}Z",
+        seconds.trim_end_matches('Z'),
+        milliseconds.rem_euclid(1000)
+    )
+}
+
+fn iso_from_unix(seconds: i64) -> String {
     let days = seconds.div_euclid(86_400);
     let remainder = seconds.rem_euclid(86_400);
     let (year, month, day) = civil_from_days(days);

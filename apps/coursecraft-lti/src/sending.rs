@@ -9,7 +9,8 @@ use serde::Deserialize;
 use crate::http::{Request, Response};
 use crate::server::{
     SCORE_SCOPE, SendError, Session, Shared, body_text, check_origin, forget_token, http_post,
-    is_json_content_type, iso_from_unix, platform_token, unix_now, validate_lineitem_url,
+    is_json_content_type, iso_from_unix_ms, platform_token, unix_now, unix_now_ms,
+    validate_lineitem_url,
 };
 use crate::state::{HandIn, Postponed, WaitingGrade};
 
@@ -51,7 +52,13 @@ pub(crate) fn score(shared: &Shared, request: &Request) -> Response {
     };
     deliver(
         shared,
-        WaitingGrade::new(lineitem, &session.launch.subject, report, unix_now()),
+        WaitingGrade::new(
+            lineitem,
+            &session.launch.subject,
+            report,
+            shared.state.stamp(unix_now_ms()),
+        )
+        .of_class(shared.class_of(&session.launch), &session.course),
     )
 }
 
@@ -107,7 +114,7 @@ fn deliver(shared: &Shared, grade: WaitingGrade) -> Response {
             shared.state.release(&grade);
             Response::text(502, message)
         }
-        Err(SendError::Unreachable(message)) => {
+        Err(SendError::Later(message)) => {
             if shared.state.keep(grade, unix_now()) {
                 Response::status(204)
             } else {
@@ -118,8 +125,12 @@ fn deliver(shared: &Shared, grade: WaitingGrade) -> Response {
 }
 
 fn send(shared: &Shared, grade: &WaitingGrade) -> Result<(), SendError> {
-    let body = grade_payload(&grade.user_id, grade.report, &iso_from_unix(grade.earned))
-        .map_err(|error| SendError::Refused(error.to_string()))?;
+    let body = grade_payload(
+        &grade.user_id,
+        grade.report,
+        &iso_from_unix_ms(grade.earned_ms),
+    )
+    .map_err(|error| SendError::Refused(error.to_string()))?;
     let scopes = [SCORE_SCOPE.to_string()];
     let token = platform_token(shared, &scopes, Instant::now())?;
     let (status, answer) = http_post(
@@ -128,8 +139,13 @@ fn send(shared: &Shared, grade: &WaitingGrade) -> Result<(), SendError> {
         body.as_bytes(),
         Some(&token),
     )
-    .map_err(SendError::Unreachable)?;
+    .map_err(SendError::Later)?;
     if (200..300).contains(&status) {
+        return Ok(());
+    }
+    if status == 409 && grade.was_tried() {
+        // The LMS already has a result that is not older: it took this one
+        // before and only its answer was lost, or someone graded since.
         return Ok(());
     }
     if status == 401 {
@@ -138,33 +154,51 @@ fn send(shared: &Shared, grade: &WaitingGrade) -> Result<(), SendError> {
     }
     let message = format!("platform returned {status}: {}", body_text(&answer));
     if status == 401 {
-        Err(SendError::Unreachable(message))
+        Err(SendError::Later(message))
     } else {
         Err(SendError::from_status(status, message))
     }
 }
 
-/// Send the waiting grades whose pause is over. The first failure ends the
-/// round: the LMS is probably still away, and the other grades stay due.
+/// Send the waiting grades whose pause is over.
+///
+/// The round ends when the LMS cannot be reached; the other grades stay due.
+/// A grade the LMS refuses waits longer and does not hold up the next one.
 pub(crate) fn send_due(shared: &Shared, now: i64) {
+    let mut skipped = 0_usize;
     for _ in 0..MAX_PER_LOOK {
         let Some(grade) = shared.state.take_due(now) else {
-            return;
+            break;
         };
-        // The file may be older than the configuration, so the address is checked again.
+        // The file may be older than the configuration, so the address is checked
+        // again. A grade for another address waits until the configuration is right.
         if validate_lineitem_url(&grade.lineitem, &shared.cfg).is_err() {
-            shared.state.discard(&grade);
-            eprintln!("coursecraft-lti: a waiting grade for another platform was dropped");
+            shared.state.skip(&grade, now);
+            skipped = skipped.saturating_add(1);
             continue;
         }
-        if send(shared, &grade).is_ok() {
-            shared.state.sent(&grade, now);
-            continue;
-        }
+        let failure = match send(shared, &grade) {
+            Ok(()) => {
+                shared.state.sent(&grade, now);
+                continue;
+            }
+            Err(failure) => failure,
+        };
         if shared.state.postpone(&grade, now) == Postponed::GivenUp {
-            eprintln!("coursecraft-lti: a grade was given up: the LMS took none of the tries");
+            // The ids come from the platform: quoted, so they stay on one line.
+            eprintln!(
+                "coursecraft-lti: a grade was given up after its last try: line item {:?}, user {:?}",
+                grade.lineitem, grade.user_id
+            );
         }
-        return;
+        if matches!(failure, SendError::Later(_)) {
+            break;
+        }
+    }
+    if skipped > 0 {
+        eprintln!(
+            "coursecraft-lti: {skipped} waiting grades belong to an address that is not in the configuration; they are kept"
+        );
     }
 }
 

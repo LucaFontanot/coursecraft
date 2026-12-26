@@ -13,6 +13,9 @@ use crate::server::{LOGIN_TTL, Shared, check_origin, lock, random_token, unix_no
 /// Course choices that may be open at once; the oldest goes first.
 const MAX_PICKS: usize = 1_000;
 
+/// What stands before the course in the choice of a class list link.
+const CLASS_LIST_CHOICE: &str = "class-list:";
+
 /// A validated request that waits for the instructor's choice.
 pub(crate) struct PendingPick {
     request: DeepLinkRequest,
@@ -62,12 +65,15 @@ pub(crate) fn offer(shared: &Shared, request: DeepLinkRequest) -> Response {
         );
     }
     let mut choices = String::new();
+    let mut lists = String::new();
     for (index, course) in shared.courses.iter().enumerate() {
         let checked = if index == 0 { " checked" } else { "" };
+        let (segment, title) = (escape(course.segment()), escape(course.title()));
         choices.push_str(&format!(
-            "<label><input type=\"radio\" name=\"course\" value=\"{}\" required{checked}> {}</label>",
-            escape(course.segment()),
-            escape(course.title()),
+            "<label><input type=\"radio\" name=\"course\" value=\"{segment}\" required{checked}> {title}</label>"
+        ));
+        lists.push_str(&format!(
+            "<label><input type=\"radio\" name=\"course\" value=\"{CLASS_LIST_CHOICE}{segment}\"> Class list: {title}</label>"
         ));
     }
     page(
@@ -75,7 +81,8 @@ pub(crate) fn offer(shared: &Shared, request: DeepLinkRequest) -> Response {
         "Pick a course",
         &format!(
             "<form method=\"post\" action=\"{}\"><input type=\"hidden\" name=\"pick\" value=\"{}\">\
-<fieldset><legend>Courses</legend>{choices}</fieldset><button>Add course</button></form>",
+<fieldset><legend>Courses</legend>{choices}</fieldset>\
+<fieldset><legend>For instructors only</legend>{lists}</fieldset><button>Add</button></form>",
             escape(&shared.tool_path("lti/pick")),
             escape(&token),
         ),
@@ -91,6 +98,10 @@ pub(crate) fn picked(shared: &Shared, request: &Request) -> Response {
     let (Some(token), Some(segment)) = (form.get("pick"), form.get("course")) else {
         return Response::text(400, "pick and course are required");
     };
+    let (class_list, segment) = match segment.strip_prefix(CLASS_LIST_CHOICE) {
+        Some(segment) => (true, segment),
+        None => (false, segment.as_str()),
+    };
     let Some(course) = by_segment(&shared.courses, segment) else {
         return Response::text(400, "this course is not offered here");
     };
@@ -102,10 +113,19 @@ pub(crate) fn picked(shared: &Shared, request: &Request) -> Response {
             "<p>Open the course picker again from the LMS.</p>",
         );
     };
-    let link = CourseLink {
-        title: course.title().to_string(),
-        url: course.url(&shared.cfg.tool_url),
-        resource_id: course.segment().to_string(),
+    let tool_url = shared.cfg.tool_url.trim_end_matches('/');
+    let link = if class_list {
+        CourseLink {
+            title: format!("Class list: {}", course.title()),
+            url: format!("{tool_url}/{}", course.class_list_path()),
+            graded_as: None,
+        }
+    } else {
+        CourseLink {
+            title: course.title().to_string(),
+            url: course.url(tool_url),
+            graded_as: Some(course.segment().to_string()),
+        }
     };
     let answer = random_token().and_then(|nonce| {
         deep_link_response(

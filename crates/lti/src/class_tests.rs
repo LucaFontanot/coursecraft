@@ -195,7 +195,7 @@ fn the_answer_names_one_course_and_returns_the_data() {
     let link = CourseLink {
         title: "Fire safety".into(),
         url: "https://tool.example/course-fire/index.html".into(),
-        resource_id: "course-fire".into(),
+        graded_as: Some("course-fire".into()),
     };
     let mut request = deep_link_request();
     let read = |request: &DeepLinkRequest| -> Value {

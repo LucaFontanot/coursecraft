@@ -5,8 +5,8 @@ What changed in each release, newest first. Versions follow [semantic versioning
 ## Unreleased
 
 - **LTI: pick a course inside the LMS.** `coursecraft-lti` can serve several courses (`courses` in `lti.json`), and an instructor picks one when adding the tool. Configuration files with one course work unchanged.
-- **LTI: class list.** An instructor who opens a link sees who has not started, who finished and the score, when the LMS shares its class list. This page now opens before the course, which is one click further.
-- **LTI: grades survive an outage.** A score the LMS cannot take is kept in a folder beside `lti.json` and sent again, also after a restart. A better score replaces the one that waits.
+- **LTI: class list.** An instructor can see who has not started, who finished and the score, when the LMS shares its class list: through a link of its own from the picker, or first on every course link with `class_list_first` in `lti.json`.
+- **LTI: grades survive an outage.** A score the LMS cannot take is kept in a folder beside `lti.json` and sent again, also after a restart. A better score replaces the one that waits, and a grade that could not be delivered is marked in the class list.
 
 ## 0.21.0
 
