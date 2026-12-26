@@ -660,6 +660,8 @@ pub struct CourseSettingsState {
     pub show_speed: bool,
     pub show_fullscreen: bool,
     pub learner_settings: bool,
+    /// Slides become a scrolling column on a phone held upright.
+    pub phone_column: bool,
     pub show_transcript: bool,
     pub show_title: bool,
     pub show_volume: bool,
@@ -729,6 +731,7 @@ impl CourseSettingsState {
         self.show_speed = course.player.show_speed;
         self.show_fullscreen = course.player.show_fullscreen;
         self.learner_settings = course.player.learner_settings;
+        self.phone_column = course.player.phone_layout == coursecraft_course::PhoneLayout::Column;
         self.show_transcript = course.player.show_transcript;
         self.show_title = course.player.show_title;
         self.show_volume = course.player.show_volume;

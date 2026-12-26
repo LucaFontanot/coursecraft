@@ -73,7 +73,7 @@ does not apply is disabled with its reason.
 | Question | the question's kind and **Edit question**, which opens the Question panel | none | Format |
 | States | compact states list | none | Format |
 | Component (a copy of a component, or part of one) | the component's name; for each aspect the selection has of its own (text, picture, fill, visibility, look or place) **Same as the component**, one undo step; with the whole copy selected, **Own triggers** when triggers of the component were changed or deleted there, and **Reset the whole copy**, **Edit original**, **Detach** | none | new |
-| Accessibility | Description (while a state is edited, that state's own text, with the object's as the hint; off for hover and pressed, which are never read), Decorative (hidden from screen readers); alt text and a hotspot's accessible name stay with their Picture and Behaviour rows | the object's Focus order, Bulk alt text… | Format, Accessibility panel (retired, step 9) |
+| Accessibility | Description (while a state is edited, that state's own text, with the object's as the hint; off for hover and pressed, which are never read), Decorative (hidden from screen readers); alt text and a hotspot's accessible name stay with their Picture and Behaviour rows | the object's Focus order, Bulk alt text…, and on phones Hide on phones, Keep with the next and Place on phones (off while the slide has no phone layout) | Format, Accessibility panel (retired, step 9) |
 | Advanced | ID | none | Format |
 
 The object's name and kind icon head the panel. The technical ID moves to **Advanced**, at the end.
@@ -111,7 +111,8 @@ take it off the level (`properties/text_levels.rs`).
 Background also lists the slide's background layers, topmost first: Add Layer (up to 6), and for
 each layer Move up, Move down, Remove, Fill type (Solid, Linear gradient, Radial gradient, Picture)
 with its rows, and Opacity (`properties/background_layers.rs`). Use theme removes them.
-Background › More… holds Hide background graphics. Player on this slide has no More…: Swipe
+Background › More… holds Hide background graphics. Player on this slide has no More…: Phone layout
+(Course default, One column, Whole slide), Swipe
 Previous and Swipe Next are common rows there, followed by the navigation rules
 (`properties/slide_navigation.rs`): Go on when the timeline ends, Count in slide numbers, Show in
 answer review (question and draw slides), and Lock Next / Lock Previous until a condition is true,
@@ -125,7 +126,7 @@ a tab of it: each has one window, opened from the command that names it.
 
 | Settings | Window |
 |---|---|
-| Layout, slide size, picture around the slide, player bar, controls, navigation, swipe, keyboard shortcuts, accessibility settings for the learner, Next unlocks, seekbar, logo, menu, menu access, slides in the menu, your own menu (order, levels, headings, links, numbers, search), transcript, resources, glossary, your own buttons and what they do, player colours, captions, text labels, Save Player…, Import Player… | **Player** (Home › Player; the Player link in Publish) |
+| Layout, slide size, picture around the slide, player bar, controls, navigation, swipe, keyboard shortcuts, accessibility settings for the learner, phone layout, Next unlocks, seekbar, logo, menu, menu access, slides in the menu, your own menu (order, levels, headings, links, numbers, search), transcript, resources, glossary, your own buttons and what they do, player colours, captions, text labels, Save Player…, Import Player… | **Player** (Home › Player; the Player link in Publish) |
 | Theme colour slots, recolouring, free palette, Reset to defaults | **Theme colours** (Design › Colours; the status bar theme pill): Text and background, Accents, Links, Palette |
 | Theme fonts and weights | **Create New Theme Fonts** (Design › Fonts) |
 | Title, course ID, language, slide count, slide size | **Course Info** › General (File › Course Info…; Design › Setup ↘) |

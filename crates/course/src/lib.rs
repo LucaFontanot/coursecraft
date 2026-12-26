@@ -287,8 +287,8 @@ pub use outline::{
 };
 pub use phone_layout::{
     PHONE_WINDOW_POINTS, PhoneBlock, PhoneBlockKind, PhoneFallback, PhoneMetrics, PhonePlaced,
-    PhonePlan, PhoneSheet, PhoneWhy, is_phone_window, phone_fallback, phone_plan, phone_small_text,
-    place_blocks,
+    PhonePlan, PhoneSheet, PhoneWhy, is_phone_window, phone_column_wanted, phone_fallback,
+    phone_plan, phone_small_text, place_blocks,
 };
 pub use player_labels::{player_label, player_label_language};
 pub use player_settings::{

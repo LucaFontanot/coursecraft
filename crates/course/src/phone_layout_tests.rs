@@ -519,3 +519,35 @@ fn hundreds_of_objects_take_no_time() {
     // Generous: a debug build on a busy machine still ends well before this.
     assert!(begin.elapsed().as_secs_f32() < 2.0, "{:?}", begin.elapsed());
 }
+
+#[test]
+fn the_checker_names_slides_that_show_whole_and_text_that_stays_small() {
+    let found = |course: &Course| -> Vec<(&'static str, Vec<String>)> {
+        course
+            .audit()
+            .findings
+            .into_iter()
+            .filter(|f| f.check.starts_with("phone-"))
+            .map(|f| (f.check, f.objects))
+            .collect()
+    };
+    let mut spot = course(json!({ "objects": [
+        object("s", json!({ "type": "spotlight", "targets": ["w"] }), (100.0, 100.0, 200.0, 200.0)),
+        words("w", (100.0, 500.0, 400.0, 60.0)),
+    ]}));
+    assert!(found(&spot).is_empty(), "the phone layout is off");
+    spot.player.phone_layout = crate::PhoneLayout::Column;
+    assert_eq!(found(&spot), [("phone-layout", vec![])]);
+
+    // A tiny text on a picture keeps to it, and the pair cannot grow any more.
+    let mut small = course(json!({ "objects": [
+        picture("p", (40.0, 40.0, 1100.0, 300.0)),
+        sized("t", 10.0, (60.0, 60.0, 200.0, 30.0)),
+        words("w", (100.0, 500.0, 400.0, 60.0)),
+    ]}));
+    small.player.phone_layout = crate::PhoneLayout::Column;
+    let findings = found(&small);
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0].0, "phone-text-size");
+    assert!(findings[0].1.contains(&"t".to_owned()));
+}

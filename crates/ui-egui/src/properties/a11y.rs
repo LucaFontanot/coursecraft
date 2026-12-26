@@ -161,11 +161,62 @@ pub(super) fn show_object_a11y(
                     bulk_alt = true;
                 }
             });
+            let wanted = coursecraft_course::phone_column_wanted(&editor.session.course, slide);
+            show_phone_rows(ui, &slide.id, obj, wanted, actions_to_run);
         }
     }
 
     if bulk_alt {
         editor.open_alt_text_dialog();
+    }
+}
+
+/// What the object does where the slide becomes a column on a phone.
+fn show_phone_rows(
+    ui: &mut Ui,
+    slide: &str,
+    object: &coursecraft_course::Object,
+    wanted: bool,
+    actions_to_run: &mut Vec<(&'static str, Json)>,
+) {
+    let current = object.phone.unwrap_or_default();
+    let mut phone = current;
+    ui.add_enabled_ui(wanted, |ui| {
+        inspector_row(ui, "Hide on phones", |ui| {
+            crate::widgets::checkbox(ui, &mut phone.hide, "");
+        });
+        inspector_row(ui, "Keep with the next", |ui| {
+            crate::widgets::checkbox(ui, &mut phone.keep_with_next, "").on_hover_text(tl!(
+                "On a phone this object and the one after it stay together."
+            ));
+        });
+        inspector_row(ui, "Place on phones", |ui| {
+            let id = ui.make_persistent_id(("prop_phone_order", object.id.as_str()));
+            let place = u32::from(phone.order.unwrap_or(0));
+            let (_, committed) = crate::grid_panel::committed_drag(ui, id, place, |drag| {
+                drag.speed(1.0)
+                    .range(0..=u32::from(coursecraft_course::MAX_PHONE_ORDER))
+            });
+            if let Some(place) = committed {
+                // 0 leaves the place to the reading order.
+                phone.order = u16::try_from(place).ok().filter(|place| *place > 0);
+            }
+            if ui
+                .add_enabled(phone.order.is_some(), egui::Button::new(tl!("Clear")))
+                .on_disabled_hover_text(tl!("The object follows the reading order"))
+                .clicked()
+            {
+                phone.order = None;
+            }
+        });
+    })
+    .response
+    .on_disabled_hover_text(tl!("Turn on Phone layout in the Player window first"));
+    if phone != current {
+        actions_to_run.push((
+            "object.update",
+            json!({ "slide": slide, "object": object.id, "phone": phone }),
+        ));
     }
 }
 

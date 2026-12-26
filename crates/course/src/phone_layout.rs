@@ -1101,6 +1101,18 @@ pub fn phone_fallback(course: &Course, slide: &Slide) -> Option<PhoneFallback> {
     }
 }
 
+/// Whether `slide` is asked to show as a column on a phone: by its own setting, else by the
+/// course's. [`phone_fallback`] says whether it can.
+#[must_use]
+pub fn phone_column_wanted(course: &Course, slide: &Slide) -> bool {
+    slide
+        .player
+        .as_ref()
+        .and_then(|own| own.phone_layout)
+        .unwrap_or(course.player.phone_layout)
+        == crate::PhoneLayout::Column
+}
+
 /// The objects of the blocks whose text stays smaller than it should be, in a window of
 /// `window_points`.
 #[must_use]

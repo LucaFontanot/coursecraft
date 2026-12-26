@@ -1279,6 +1279,26 @@ fn show_slide_player_chrome_controls(
             &mut action_to_run,
         );
     }
+    inspector_row(ui, "Phone layout", |ui| {
+        let own = overrides
+            .phone_layout
+            .map(|layout| layout == coursecraft_course::PhoneLayout::Column);
+        if let Some(choice) = tri_state_combo(
+            ui,
+            ("prop_slide_player", "phone_layout"),
+            own,
+            "One column",
+            "Whole slide",
+        ) {
+            action_to_run = Some((
+                "slide.set_player_overrides",
+                serde_json::json!({
+                    "slide": slide.id,
+                    "phone_layout": choice.map(crate::player_window::phone_layout_name),
+                }),
+            ));
+        }
+    });
     if let Some(act) = action_to_run {
         actions_to_run.push(act);
     }
