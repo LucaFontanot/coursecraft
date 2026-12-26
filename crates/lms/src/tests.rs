@@ -1814,7 +1814,8 @@ fn numeric_showcase_course() -> Course {
             { "condition": "between", "value": 10, "upper": 20 },
             { "condition": "greater_than", "value": 5 },
             { "condition": "not_equal_to", "value": 7 },
-            { "condition": "equal_to", "value": 42.5 }
+            { "condition": "equal_to", "value": 42.5 },
+            { "condition": "equal_to", "value": 5, "tolerance": 0.1 }
         ]
     }))
     .expect("numeric question");
@@ -1835,6 +1836,7 @@ fn numeric_interaction_record_uses_numeric_patterns() {
             Response::Text("10[:]20".into()),
             Response::Text("5[:]".into()),
             Response::Text("42.5[:]42.5".into()),
+            Response::Text("4.9[:]5.1".into()),
         ],
         "not_equal_to has no single range pattern; an exact answer is a collapsed range"
     );

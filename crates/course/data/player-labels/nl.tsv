@@ -28,6 +28,16 @@ tabGlossary	Woordenlijst
 tabTranscript	Transcript
 glossarySearch	Zoeken in de woordenlijst
 menuSearch	Zoeken in het menu
+nothingFound	Niets gevonden
+moreButtons	Meer
+learnerSettings	Toegankelijkheidsinstellingen
+textSize	Tekstgrootte
+highContrast	Hoog contrast
+lessMotion	Minder beweging
+keyboardShortcuts	Sneltoetsen
+shortcutMove	Volgend onderdeel (Tab)
+shortcutUse	Onderdeel gebruiken (Enter)
+shortcutClose	Sluiten (Esc)
 transcriptEmpty	Deze dia heeft geen transcript.
 closeOutlineTooltip	Overzicht sluiten (Esc)
 courseComplete	Cursus voltooid
@@ -35,6 +45,7 @@ closeWindow	Je kunt dit venster sluiten.
 loading	Laden
 startCourse	Starten
 fillInPlaceholder	Typ je antwoord
+countHint	Heel getal. De pijltoetsen omhoog en omlaag veranderen het.
 choosePlaceholder	Kies…
 captions	Ondertiteling aan/uit
 captionStyle	Tekstgrootte van ondertiteling
@@ -128,8 +139,19 @@ radioGroup	Groep keuzerondjes
 timer	Timer
 quizTime	Resterende tijd
 quizTimeUp	De tijd is om. Je antwoorden zijn ingediend.
+questionTime	Tijd voor deze vraag
+questionTimeUp	De tijd voor deze vraag is om.
 quizPaused	De quiz is gepauzeerd. Druk op Afspelen om verder te gaan.
+questionPaused	Gepauzeerd. Druk op Afspelen om verder te gaan.
+countMore	Eén meer
+countFewer	Eén minder
 retryRefused	Je kunt deze quiz niet opnieuw doen: de tijd voor de vragen is om. Je antwoorden blijven bewaard.
+noQuizAttempts	Je hebt deze quiz zo vaak gedaan als is toegestaan. Je antwoorden blijven bewaard.
+resultsScore	Score: {percent}% ({points} van {max} punten)
+resultsPassed	Geslaagd
+resultsFailed	Niet geslaagd
+notAnswered	Niet beantwoord
+yourAnswer	Je antwoord: {answer}
 progressMeter	Voortgangsmeter
 input	Invoer
 marker	Markering

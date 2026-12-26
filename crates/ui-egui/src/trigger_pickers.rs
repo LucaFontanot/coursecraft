@@ -56,6 +56,7 @@ pub(crate) const ACTION_GROUPS: &[Group<ActionTag>] = &[
             ActionTag::SubmitResults,
             ActionTag::RetryQuiz,
             ActionTag::ReviewQuiz,
+            ActionTag::PrintResults,
             ActionTag::ExitReview,
         ],
     ),

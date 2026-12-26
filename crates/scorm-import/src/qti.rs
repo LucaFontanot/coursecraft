@@ -412,6 +412,7 @@ fn item_2x(item: &El, items: &mut Vec<QtiItem>, notes: &mut Vec<String>) {
         "choiceInteraction",
         "matchInteraction",
         "associateInteraction",
+        "orderInteraction",
     ];
     let blank: &[&str] = &["textEntryInteraction", "inlineChoiceInteraction"];
     let prompt = text_of(body, FEEDBACK, blank, prompt_only);
@@ -429,6 +430,18 @@ fn item_2x(item: &El, items: &mut Vec<QtiItem>, notes: &mut Vec<String>) {
                 .collect();
             let single = inter.attr("maxChoices").is_none_or(|m| m.trim() == "1");
             choice_question(&label, &correct, choices, single)
+        }
+        "orderInteraction" => {
+            let choices = inter
+                .children(Local("simpleChoice"))
+                .map(|c| {
+                    (
+                        c.attr("identifier").unwrap_or("").to_owned(),
+                        text_of(c, FEEDBACK, &[], &[]),
+                    )
+                })
+                .collect();
+            ordering(&label, &correct, choices)
         }
         "inlineChoiceInteraction" => {
             let choices: Vec<(String, String)> = inter
@@ -628,6 +641,54 @@ pub(crate) fn choice_item(
     })
 }
 
+/// An ordering question from `(identifier, text)` choices and the identifiers in their
+/// right order, which has to name every choice once.
+fn ordering(
+    label: &str,
+    correct: &[String],
+    choices: Vec<(String, String)>,
+) -> Result<Made, String> {
+    if choices.len() < 2 || choices.len() > MAX_CHOICES || choices.iter().any(|(_, t)| t.is_empty())
+    {
+        return Err(format!(
+            "{label} needs 2 to {MAX_CHOICES} choices with text, so it was left out."
+        ));
+    }
+    let mut left = choices;
+    let mut ordered = Vec::with_capacity(left.len());
+    for id in correct.iter().take(MAX_CHOICES + 1) {
+        let Some(at) = left.iter().position(|(choice, _)| choice == id) else {
+            ordered.clear();
+            break;
+        };
+        ordered.push((left.remove(at).1, false));
+    }
+    if ordered.is_empty() || !left.is_empty() {
+        return Err(format!(
+            "{label} has no recoverable correct order, so it was left out."
+        ));
+    }
+    Ok(Made {
+        kind: QuestionKind::Sequence,
+        choices: ordered,
+        accepted: Vec::new(),
+        pairs: Vec::new(),
+    })
+}
+
+/// Whether the values an item compares stand in the order of their `index`, where they
+/// have one.
+fn in_index_order(item: &El) -> bool {
+    let mut last = 0;
+    item.find_all(Local("varequal"))
+        .filter_map(|value| value.attr("index")?.trim().parse::<u32>().ok())
+        .all(|index| {
+            let follows = index > last;
+            last = index;
+            follows
+        })
+}
+
 fn fill_in(label: &str, answers: Vec<String>) -> Result<Made, String> {
     let mut accepted: Vec<String> = Vec::new();
     for a in answers {
@@ -694,27 +755,25 @@ fn item_12(item: &El, items: &mut Vec<QtiItem>, notes: &mut Vec<String>) {
     );
     let made = match resp.local() {
         "response_lid" => {
-            if resp
-                .attr("rcardinality")
-                .is_some_and(|c| c.eq_ignore_ascii_case("ordered"))
-            {
-                Err(format!(
-                    "{label} is an ordering question, which CourseCraft cannot import, so it was left out."
-                ))
+            let cardinality = |name: &str| {
+                resp.attr("rcardinality")
+                    .is_some_and(|c| c.eq_ignore_ascii_case(name))
+            };
+            let choices: Vec<(String, String)> = resp
+                .find_all(Local("response_label"))
+                .map(|l| {
+                    (
+                        l.attr("ident").unwrap_or("").to_owned(),
+                        text_of(l, FEEDBACK, &[], &[]),
+                    )
+                })
+                .collect();
+            if !cardinality("ordered") {
+                choice_question(&label, &correct, choices, !cardinality("multiple"))
+            } else if in_index_order(item) {
+                ordering(&label, &correct, choices)
             } else {
-                let single = !resp
-                    .attr("rcardinality")
-                    .is_some_and(|c| c.eq_ignore_ascii_case("multiple"));
-                let choices: Vec<(String, String)> = resp
-                    .find_all(Local("response_label"))
-                    .map(|l| {
-                        (
-                            l.attr("ident").unwrap_or("").to_owned(),
-                            text_of(l, FEEDBACK, &[], &[]),
-                        )
-                    })
-                    .collect();
-                choice_question(&label, &correct, choices, single)
+                ordering(&label, &[], choices)
             }
         }
         "response_str" => fill_in(&label, correct),
@@ -919,14 +978,38 @@ mod tests {
     }
 
     #[test]
-    fn ordering_is_left_out_with_a_note() {
-        let xml = r#"<assessmentItem title="Order"><itemBody><orderInteraction responseIdentifier="R"><simpleChoice identifier="a">1</simpleChoice></orderInteraction></itemBody></assessmentItem>"#;
-        let (items, notes) = one(xml);
-        assert!(items.is_empty());
-        assert!(
-            notes.iter().any(|n| n.contains("orderInteraction")),
-            "{notes:?}"
-        );
+    fn ordering_becomes_a_sequence_in_its_right_order() {
+        let item = |values: &str| {
+            format!(
+                r#"<assessmentItem title="Order"><responseDeclaration identifier="R" cardinality="ordered"><correctResponse>{values}</correctResponse></responseDeclaration><itemBody><orderInteraction responseIdentifier="R"><prompt>Put them in order</prompt><simpleChoice identifier="a">Last</simpleChoice><simpleChoice identifier="b">First</simpleChoice></orderInteraction></itemBody></assessmentItem>"#
+            )
+        };
+        let (items, notes) = one(&item("<value>b</value><value>a</value>"));
+        assert!(notes.is_empty(), "{notes:?}");
+        assert_eq!(items[0].kind, QuestionKind::Sequence);
+        assert_eq!(items[0].prompt, "Put them in order");
+        let texts: Vec<&str> = items[0].choices.iter().map(|(t, _)| t.as_str()).collect();
+        assert_eq!(texts, ["First", "Last"]);
+        // An order that leaves a choice out, or names one twice, is not guessed.
+        for values in ["", "<value>b</value>", "<value>b</value><value>b</value>"] {
+            let (items, notes) = one(&item(values));
+            assert!(items.is_empty());
+            assert!(notes.iter().any(|n| n.contains("order")), "{notes:?}");
+        }
+    }
+
+    #[test]
+    fn an_ordered_response_becomes_a_sequence_unless_its_indexes_disagree() {
+        let item = |first: u32, second: u32| {
+            format!(
+                r#"<questestinterop><item ident="i" title="t"><presentation><material><mattext>Order</mattext></material><response_lid ident="R" rcardinality="Ordered"><render_choice><response_label ident="a"><material><mattext>Last</mattext></material></response_label><response_label ident="b"><material><mattext>First</mattext></material></response_label></render_choice></response_lid></presentation><resprocessing><respcondition><conditionvar><varequal respident="R" index="{first}">b</varequal><varequal respident="R" index="{second}">a</varequal></conditionvar><setvar>1</setvar></respcondition></resprocessing></item></questestinterop>"#
+            )
+        };
+        let (items, _) = one(&item(1, 2));
+        let texts: Vec<&str> = items[0].choices.iter().map(|(t, _)| t.as_str()).collect();
+        assert_eq!(texts, ["First", "Last"]);
+        let (items, notes) = one(&item(2, 1));
+        assert!(items.is_empty() && notes.len() == 1, "{notes:?}");
     }
 
     #[test]

@@ -28,6 +28,16 @@ tabGlossary	Glossario
 tabTranscript	Trascrizione
 glossarySearch	Cerca nel glossario
 menuSearch	Cerca nel menu
+nothingFound	Nessun risultato
+moreButtons	Altro
+learnerSettings	Impostazioni di accessibilità
+textSize	Dimensione del testo
+highContrast	Contrasto elevato
+lessMotion	Meno movimento
+keyboardShortcuts	Scorciatoie da tastiera
+shortcutMove	Controllo successivo (Tab)
+shortcutUse	Usa il controllo (Invio)
+shortcutClose	Chiudi (Esc)
 transcriptEmpty	Questa diapositiva non ha una trascrizione.
 closeOutlineTooltip	Chiudi struttura (Esc)
 courseComplete	Corso completato
@@ -35,6 +45,7 @@ closeWindow	Puoi chiudere questa finestra.
 loading	Caricamento
 startCourse	Inizia
 fillInPlaceholder	Scrivi la tua risposta
+countHint	Numero intero. Le frecce su e giù lo cambiano.
 choosePlaceholder	Scegli…
 captions	Attiva/disattiva sottotitoli
 captionStyle	Dimensione del testo dei sottotitoli
@@ -128,8 +139,19 @@ radioGroup	Gruppo di opzioni
 timer	Timer
 quizTime	Tempo rimasto
 quizTimeUp	Tempo scaduto. Le tue risposte sono state inviate.
+questionTime	Tempo per questa domanda
+questionTimeUp	Il tempo per questa domanda è scaduto.
 quizPaused	Il quiz è in pausa. Premi Riproduci per continuare.
+questionPaused	In pausa. Premi Riproduci per continuare.
+countMore	Uno in più
+countFewer	Uno in meno
 retryRefused	Non puoi rifare questo quiz: il tempo per le domande è scaduto. Le tue risposte restano salvate.
+noQuizAttempts	Hai già fatto questo quiz tutte le volte consentite. Le tue risposte restano salvate.
+resultsScore	Punteggio: {percent}% ({points} punti su {max})
+resultsPassed	Superato
+resultsFailed	Non superato
+notAnswered	Senza risposta
+yourAnswer	La tua risposta: {answer}
 progressMeter	Indicatore di avanzamento
 input	Input
 marker	Marcatore

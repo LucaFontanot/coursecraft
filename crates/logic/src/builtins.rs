@@ -278,17 +278,32 @@ impl Player<'_> {
             Builtin::QuizPassed => {
                 let quiz = self.active_quiz();
                 Value::Bool(self.quiz_settings(quiz).is_some_and(|qz| {
-                    self.percent_of(&self.quiz_slides(quiz)) >= u64::from(qz.passing_percent)
+                    let slides = self.quiz_slides(quiz);
+                    qz.passes(self.points_and_max(&slides).0, self.percent_of(&slides))
                 }))
             }
             Builtin::QuizPassingPercent => number(
+                // A mark in points reads as its share of the points, rounded down.
                 self.quiz_settings(self.active_quiz())
-                    .map_or(0.0, |qz| f64::from(qz.passing_percent)),
+                    .map_or(0, |qz| match qz.passing_points {
+                        Some(mark) => {
+                            let (_, max) =
+                                self.points_and_max(&self.quiz_slides(self.active_quiz()));
+                            (u64::from(mark) * 100)
+                                .checked_div(max)
+                                .unwrap_or(100)
+                                .min(100)
+                        }
+                        None => u64::from(qz.passing_percent),
+                    }) as f64,
             ),
             Builtin::QuizPassingPoints => {
                 // The fewest points that pass: ceil(max * passing / 100).
                 let quiz = self.active_quiz();
                 let points = self.quiz_settings(quiz).map_or(0, |qz| {
+                    if let Some(mark) = qz.passing_points {
+                        return u64::from(mark);
+                    }
                     let (_, max) = self.points_and_max(&self.quiz_slides(quiz));
                     max.saturating_mul(u64::from(qz.passing_percent))
                         .saturating_add(99)

@@ -282,6 +282,9 @@ pub enum DomKeyAction {
     Swallow,
 }
 
+/// How the key of a "how many" field starts; Up and Down change its number.
+const COUNT_KEY: &str = "count:";
+
 const LETTER_KEYS: [egui::Key; 36] = [
     egui::Key::A,
     egui::Key::B,
@@ -422,7 +425,8 @@ pub fn dom_key_action(
                 | ChromeButton::Setting(LearnerSetting::Shortcuts)
         )
     ) && matches!(key, Key::ArrowUp | Key::ArrowDown);
-    let text_key = role == AccessRole::TextBox && key == Key::Enter;
+    let text_key = role == AccessRole::TextBox && key == Key::Enter
+        || (node_key.starts_with(COUNT_KEY) && matches!(key, Key::ArrowUp | Key::ArrowDown));
     let input_key = matches!(
         role,
         AccessRole::Slider | AccessRole::Checkbox | AccessRole::RadioGroup
@@ -1707,9 +1711,7 @@ fn notice_nodes(
             });
         }
     }
-    if let Some(node) = crate::quiz_time::node(player, frame.quiz_time_rect()) {
-        nodes.push(node);
-    }
+    nodes.extend(crate::quiz_time::nodes(player, frame.quiz_time_rect()));
     if let Some(text) = review_banner_text(player) {
         nodes.push(AccessNode {
             key: "review".to_owned(),
@@ -1741,6 +1743,15 @@ fn notice_nodes(
     }
 }
 
+/// Which text says why the quiz can not be taken again.
+fn refused_retry(player: &Player<'_>) -> &'static str {
+    if player.no_quiz_attempts_left() {
+        "noQuizAttempts"
+    } else {
+        "retryRefused"
+    }
+}
+
 /// The text shown over the slide for what the learner just tried in vain: Submit without an
 /// answer, or a retry that would leave the questions closed.
 pub(crate) fn slide_notice(player: &Player<'_>) -> Option<&'static str> {
@@ -1749,7 +1760,7 @@ pub(crate) fn slide_notice(player: &Player<'_>) -> Option<&'static str> {
     } else if player.answer_required() {
         Some("answerRequired")
     } else if player.retry_refused() {
-        Some("retryRefused")
+        Some(refused_retry(player))
     } else {
         None
     }
@@ -2118,6 +2129,7 @@ fn is_question_control(target: &FocusTarget) -> bool {
         FocusTarget::Choice(_)
             | FocusTarget::SequenceMove { .. }
             | FocusTarget::FillIn
+            | FocusTarget::CountStep { .. }
             | FocusTarget::MatchRow(_)
             | FocusTarget::WordBankBlank(_)
             | FocusTarget::WordBankWord(_)
@@ -2899,7 +2911,12 @@ fn target_node(
             let hint = if object.drag.is_some() {
                 Some(player.course().chrome_string("dragHint").to_owned())
             } else if retry_unavailable {
-                Some(player.course().chrome_string("retryRefused").to_owned())
+                Some(
+                    player
+                        .course()
+                        .chrome_string(refused_retry(player))
+                        .to_owned(),
+                )
             } else {
                 None
             };
@@ -3051,7 +3068,11 @@ fn target_node(
                 _ => None,
             });
             Some(AccessNode {
-                key: format!("fill-in:{}", slide.id),
+                key: if question.asks_how_many() {
+                    format!("{COUNT_KEY}{}", slide.id)
+                } else {
+                    format!("fill-in:{}", slide.id)
+                },
                 role: if question.kind == QuestionKind::Essay {
                     AccessRole::TextArea
                 } else {
@@ -3064,7 +3085,11 @@ fn target_node(
                 checked: None,
                 pressed: None,
                 expanded: None,
-                hint: mark_value(player, mark),
+                hint: mark_value(player, mark).or_else(|| {
+                    question
+                        .asks_how_many()
+                        .then(|| player.course().chrome_string("countHint").to_owned())
+                }),
                 parent: None,
                 labelled_by: None,
                 described_by: None,
@@ -3076,9 +3101,42 @@ fn target_node(
                 screen: false,
             })
         }
+        FocusTarget::CountStep { up } => {
+            let field = crate::focus::fill_in_rect(items)?;
+            let rect = crate::count_field::button_rect(field, *up)?;
+            let end = crate::count_field::step(player.text_entry(), *up).is_none();
+            Some(AccessNode {
+                key: format!(
+                    "count-step:{}:{}",
+                    slide.id,
+                    if *up { "more" } else { "fewer" }
+                ),
+                role: AccessRole::Button,
+                label: player
+                    .course()
+                    .chrome_string(if *up { "countMore" } else { "countFewer" })
+                    .to_owned(),
+                value: None,
+                options: Vec::new(),
+                checked: None,
+                pressed: None,
+                expanded: None,
+                hint: None,
+                parent: None,
+                labelled_by: None,
+                described_by: None,
+                radio_group: None,
+                disabled: player.question_locked() || end,
+                current: false,
+                target: Some(target.clone()),
+                rect,
+                screen: false,
+            })
+        }
         FocusTarget::MatchRow(left) => {
             let question = slide.question.as_ref()?;
-            let pair = question.pairs.iter().find(|p| &p.id == left)?;
+            let rows = question.list_rows();
+            let pair = rows.iter().find(|p| &p.id == left)?;
             let mut options = vec![(
                 String::new(),
                 player
@@ -3087,8 +3145,7 @@ fn target_node(
                     .to_owned(),
             )];
             for option in player.matching_options() {
-                let label = question
-                    .pairs
+                let label = rows
                     .iter()
                     .find(|p| p.id == option)
                     .map(|p| player.display_text(&p.right))
@@ -3117,7 +3174,7 @@ fn target_node(
                 labelled_by: None,
                 described_by: None,
                 radio_group: None,
-                disabled: false,
+                disabled: player.question_locked() && !player.is_reviewing(),
                 current: false,
                 target: Some(target.clone()),
                 rect: item.map_or(Rect::NOTHING, |i| i.rect),

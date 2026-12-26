@@ -422,10 +422,11 @@ fn can_ask(question: &Question) -> bool {
         QuestionKind::FillIn => question.accepted.iter().any(|a| !a.trim().is_empty()),
         QuestionKind::Numeric => {
             !question.numeric_answers.is_empty()
-                && question
-                    .numeric_answers
-                    .iter()
-                    .all(|a| a.condition == NumericCondition::EqualTo && a.value.is_finite())
+                && question.numeric_answers.iter().all(|a| {
+                    a.condition == NumericCondition::EqualTo
+                        && a.tolerance.is_none()
+                        && a.value.is_finite()
+                })
         }
         QuestionKind::WordBank => !question.word_bank_blanks().is_empty(),
         QuestionKind::Sequence => question.choices.len() > 1,

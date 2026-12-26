@@ -620,8 +620,8 @@ pub(super) fn course_import_player(s: &mut Session, p: &Json) -> Result<Json> {
     }))
 }
 
-/// Leave out the steps of a preset's `button` that this course cannot use, each with its
-/// reason in `skipped`: an import never fails for one step.
+/// Leave out the steps of a preset's `button` that this course cannot use or that run
+/// JavaScript, each with its reason in `skipped`: an import never fails for one step.
 fn drop_steps_that_do_not_fit(
     cmd: &str,
     course: &Course,
@@ -638,10 +638,18 @@ fn drop_steps_that_do_not_fit(
     let mut place = 0_usize;
     button.steps.retain(|step| {
         place = place.saturating_add(1);
-        let reason = course.custom_button_step_error(step).or_else(|| {
-            let has = course.has_what_step_names(step);
-            (!has).then(|| "it names what is not in this course".to_owned())
-        });
+        // As in a theme pack: a look from someone else brings no code into the course.
+        let script = matches!(
+            step.action,
+            coursecraft_course::Action::RunJavaScript { .. }
+        );
+        let reason = script
+            .then(|| "a preset brings no JavaScript; add the step yourself".to_owned())
+            .or_else(|| course.custom_button_step_error(step))
+            .or_else(|| {
+                let has = course.has_what_step_names(step);
+                (!has).then(|| "it names what is not in this course".to_owned())
+            });
         if let Some(reason) = &reason {
             skipped.push(format!("button {label:?}, step {place}: {reason}"));
         }

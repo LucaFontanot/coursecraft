@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::objects::{Animation, Timing};
+use super::objects::{Animation, ObjectKind, Timing};
 use super::triggers::Condition;
 use super::types::{Rect, is_false, is_true, yes};
 
@@ -68,6 +68,23 @@ pub struct Question {
     /// false (each bank word can be used only once).
     #[serde(default, skip_serializing_if = "is_false")]
     pub word_bank_reuse: bool,
+    /// Sequence: the learner picks each item's place from a list beside it,
+    /// instead of moving the items. Omitted when false.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub drop_downs: bool,
+    /// Multiple choice and multiple response: the answers are objects on the slide, picked
+    /// where they stand, with no radio button or check mark. Omitted when false.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub pick_on_slide: bool,
+    /// Numeric: the learner gives a whole number of things, from 0 to [`MAX_COUNT`], typed
+    /// or stepped with buttons. Omitted when false.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub how_many: bool,
+    /// Seconds the learner has to answer, counted while the question is on screen. When
+    /// they end, the answer is submitted as it stands and the question takes no more.
+    /// Omitted without a limit.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub time_limit_s: Option<u32>,
     /// Left/right pairs for a matching question. Omitted when empty.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub pairs: Vec<MatchPair>,
@@ -248,9 +265,28 @@ pub struct NumericAnswer {
         skip_serializing_if = "Option::is_none"
     )]
     pub upper: Option<f64>,
+    /// How far from `value` an `equal_to` answer may be and still count.
+    /// Omitted when absent: the number must then equal `value`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tolerance: Option<f64>,
 }
 
 impl NumericAnswer {
+    /// The lowest and highest number an `equal_to` answer with a tolerance
+    /// takes, rounded to twelve digits so `5 ± 0.1` ends at `5.1`; a bound with
+    /// more digits than that stays as it is. `None` for every other answer and
+    /// for a tolerance that is not a finite number above 0.
+    #[must_use]
+    pub fn tolerance_range(&self) -> Option<(f64, f64)> {
+        let tolerance = self.tolerance.filter(|t| t.is_finite() && *t > 0.0)?;
+        if self.condition != NumericCondition::EqualTo || !self.value.is_finite() {
+            return None;
+        }
+        let low = settle(self.value - tolerance, tolerance);
+        let high = settle(self.value + tolerance, tolerance);
+        (low.is_finite() && high.is_finite()).then_some((low, high))
+    }
+
     /// Whether the finite number `value` satisfies this accepted answer.
     /// A non-finite number or bound never matches.
     #[must_use]
@@ -259,7 +295,13 @@ impl NumericAnswer {
             return false;
         }
         match self.condition {
-            NumericCondition::EqualTo => value == self.value,
+            NumericCondition::EqualTo => {
+                value == self.value
+                    || self.tolerance_range().is_some_and(|(low, high)| {
+                        let value = settle(value, self.tolerance.unwrap_or_default());
+                        value >= low && value <= high
+                    })
+            }
             NumericCondition::Between => self
                 .upper
                 .is_some_and(|upper| upper.is_finite() && value >= self.value && value <= upper),
@@ -282,6 +324,13 @@ impl NumericAnswer {
     pub fn pattern(&self) -> Option<String> {
         if !self.value.is_finite() {
             return None;
+        }
+        if let Some((low, high)) = self.tolerance_range() {
+            return Some(format!(
+                "{}[:]{}",
+                format_numeric_value(low),
+                format_numeric_value(high)
+            ));
         }
         let value = format_numeric_value(self.value);
         match self.condition {
@@ -306,14 +355,32 @@ impl NumericAnswer {
     }
 
     /// How this answer reads in answer review (for example `= 42`, `10–20`,
-    /// `> 5`). Numbers use plain decimal notation.
+    /// `> 5`, `= 5 ± 0.1`). Numbers use plain decimal notation with a point.
     #[must_use]
     pub fn shown(&self) -> String {
-        let value = format_numeric_value(self.value);
+        self.shown_in(false)
+    }
+
+    /// [`Self::shown`] with a decimal comma when the course's language writes
+    /// numbers with one ([`language_uses_decimal_comma`]).
+    #[must_use]
+    pub fn shown_in(&self, decimal_comma: bool) -> String {
+        let number = |value: f64| {
+            let text = format_numeric_value(value);
+            if decimal_comma {
+                text.replace('.', ",")
+            } else {
+                text
+            }
+        };
+        let value = number(self.value);
         match self.condition {
-            NumericCondition::EqualTo => format!("= {value}"),
+            NumericCondition::EqualTo => match self.tolerance.filter(|t| *t > 0.0) {
+                Some(tolerance) => format!("= {value} \u{b1} {}", number(tolerance)),
+                None => format!("= {value}"),
+            },
             NumericCondition::Between => match self.upper {
-                Some(upper) => format!("{value}\u{2013}{}", format_numeric_value(upper)),
+                Some(upper) => format!("{value}\u{2013}{}", number(upper)),
                 None => value,
             },
             NumericCondition::GreaterThan => format!("> {value}"),
@@ -400,6 +467,23 @@ pub fn format_numeric_value(value: f64) -> String {
         return "0".to_owned();
     }
     format!("{value}")
+}
+
+/// `value` kept to twelve significant digits, so sums of decimals such as
+/// `0.1 + 0.2` compare as they are written.
+fn round_to_twelve_digits(value: f64) -> f64 {
+    format!("{value:.11e}").parse().unwrap_or(value)
+}
+
+/// [`round_to_twelve_digits`] unless that moves `value` by more than a thousandth of
+/// `tolerance`: a long number would then take answers outside the tolerance.
+fn settle(value: f64, tolerance: f64) -> f64 {
+    let rounded = round_to_twelve_digits(value);
+    if (rounded - value).abs() <= tolerance * 1e-3 {
+        rounded
+    } else {
+        value
+    }
 }
 
 /// Whether courses in `language` (a BCP-47 tag such as `de-DE`, or `None`)
@@ -588,6 +672,66 @@ impl Question {
         )
     }
 
+    /// Whether the learner answers with a count of things.
+    #[must_use]
+    pub fn asks_how_many(&self) -> bool {
+        self.kind == QuestionKind::Numeric && self.how_many
+    }
+
+    /// Whether an answer of this question can be drawn by an object of `kind`: text and
+    /// buttons, and when the answers are picked on the slide also pictures and shapes.
+    #[must_use]
+    pub fn takes_answer_object(&self, kind: &ObjectKind) -> bool {
+        matches!(kind, ObjectKind::Text { .. } | ObjectKind::Button { .. })
+            || (self.pick_on_slide && kind.can_be_picked())
+    }
+
+    /// The kinds [`Question::takes_answer_object`] allows, for messages.
+    #[must_use]
+    pub fn answer_object_kinds(&self) -> &'static str {
+        if self.pick_on_slide {
+            "text, button, picture, icon, shape or animation"
+        } else {
+            "text or button"
+        }
+    }
+
+    /// The answer drawn by the object `id`.
+    #[must_use]
+    pub fn choice_of_object(&self, id: &str) -> Option<&Choice> {
+        self.choices
+            .iter()
+            .find(|choice| choice.object.as_deref() == Some(id))
+    }
+
+    /// Whether the learner answers a sequence by picking each item's place from a list.
+    #[must_use]
+    pub fn ranks_with_lists(&self) -> bool {
+        self.kind == QuestionKind::Sequence && self.drop_downs
+    }
+
+    /// The rows answered from a list, each with the entry that is right for it: the pairs
+    /// of a matching question; for a sequence with drop-downs its items, whose entries are
+    /// the places from 1. Empty for every other question.
+    #[must_use]
+    pub fn list_rows(&self) -> std::borrow::Cow<'_, [MatchPair]> {
+        if self.kind == QuestionKind::Matching {
+            return std::borrow::Cow::Borrowed(&self.pairs);
+        }
+        if !self.ranks_with_lists() {
+            return std::borrow::Cow::Borrowed(&[]);
+        }
+        let rows = self.choices.iter().enumerate().map(|(index, choice)| {
+            let place = index.saturating_add(1);
+            MatchPair {
+                id: choice.id.clone(),
+                left: choice.text.clone(),
+                right: place.to_string(),
+            }
+        });
+        std::borrow::Cow::Owned(rows.collect())
+    }
+
     /// Whether the question counts toward the quiz score: graded and not practice.
     #[must_use]
     pub fn counts_toward_score(&self) -> bool {
@@ -698,8 +842,8 @@ pub struct Choice {
     /// unset.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub frame: Option<Rect>,
-    /// Id of a base-layer text or button object that draws this answer's text in its
-    /// own style. The player draws only the radio or check mark, at the left inside the
+    /// Id of a base-layer text or button object (any drawn object with
+    /// [`Question::pick_on_slide`]) that draws this answer's text in its own style. The player draws only the radio or check mark, at the left inside the
     /// object's frame, and a click on the object picks the answer. Same kinds as
     /// `frame`; wins over `frame`. Omitted when unset.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -715,6 +859,26 @@ pub struct Choice {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub picture: Option<ChoicePicture>,
 }
+
+impl ObjectKind {
+    /// Whether an object of this kind can be an answer picked on the slide.
+    #[must_use]
+    pub fn can_be_picked(&self) -> bool {
+        matches!(
+            self,
+            Self::Text { .. }
+                | Self::Button { .. }
+                | Self::Shape { .. }
+                | Self::Image { .. }
+                | Self::Path { .. }
+                | Self::Icon { .. }
+                | Self::Lottie { .. }
+        )
+    }
+}
+
+/// The largest count a "how many" question takes.
+pub const MAX_COUNT: u32 = 999_999;
 
 /// Longest `alt` text of a [`ChoicePicture`], in bytes.
 pub const CHOICE_PICTURE_MAX_ALT: usize = 500;

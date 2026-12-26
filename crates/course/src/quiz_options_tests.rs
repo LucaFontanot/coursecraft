@@ -214,3 +214,63 @@ fn groups_and_totals() {
     assert_eq!(best_draw_total(&[], 3), 0);
     assert_eq!(best_draw_total(&[1, 1], usize::MAX), 2);
 }
+
+#[test]
+fn the_most_points_of_a_quiz_count_the_best_draw() {
+    let mut json = base();
+    // The bank gives 3, 5 and 7 points; two are drawn.
+    for (i, points) in [3, 5, 7].into_iter().enumerate() {
+        json["banks"][0]["slides"][i]["question"]["points"] = json!(points);
+    }
+    let most = |json: &Json, quiz: Option<usize>| {
+        let course = load(json);
+        course.quiz_most_points(quiz.map(|at| &course.quizzes[at]))
+    };
+    assert_eq!(most(&json, Some(0)), 20);
+    assert_eq!(most(&json, Some(1)), 12, "5 and 7");
+    assert_eq!(most(&json, None), 32, "every question");
+
+    let draw = "/scenes/0/slides/3/draw";
+    let with = |field: &str, id: &str| {
+        let mut json = json.clone();
+        json.pointer_mut(draw).expect("draw")[field] = json!([id]);
+        json
+    };
+    assert_eq!(most(&with("always", "q1"), Some(1)), 10, "3 and 7");
+    assert_eq!(most(&with("never", "q3"), Some(1)), 8, "3 and 5");
+
+    // Questions of a group come together: 3 and 7, or 5 alone.
+    let mut grouped = json.clone();
+    for i in [0, 2] {
+        grouped["banks"][0]["slides"][i]["question"]["draw_group"] = json!("g");
+    }
+    assert_eq!(most(&grouped, Some(1)), 10);
+
+    // Practice gives no points.
+    json["scenes"][0]["slides"][0]["question"]["practice"] = json!(true);
+    assert_eq!(most(&json, Some(0)), 10);
+}
+
+#[test]
+fn a_pass_mark_out_of_reach_is_a_warning() {
+    for (quiz, mark, reach) in [(0, 20, true), (0, 21, false), (1, 20, true), (1, 21, false)] {
+        let mut json = base();
+        json["quizzes"][quiz]["settings"]["passing_points"] = json!(mark);
+        assert!(problems(&json, Severity::Error).is_empty());
+        let path = format!("/quizzes/{quiz}/settings/passing_points");
+        let warned = problems(&json, Severity::Warning)
+            .iter()
+            .any(|problem| problem.starts_with(&path));
+        assert_eq!(warned, !reach, "quiz {quiz}, {mark} points");
+    }
+    let mut json = base();
+    json["quiz"] = json!({ "passing_percent": 50, "passing_points": 41 });
+    let warned = |json: &Json| {
+        problems(json, Severity::Warning)
+            .iter()
+            .any(|problem| problem.starts_with("/quiz/passing_points"))
+    };
+    assert!(warned(&json));
+    json["quiz"]["passing_points"] = json!(40);
+    assert!(!warned(&json));
+}

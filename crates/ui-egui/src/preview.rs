@@ -551,6 +551,9 @@ pub(crate) fn record_effects(
             Effect::DownloadFile { .. } => {
                 log.push("Downloading a file works in the published course".to_owned());
             }
+            Effect::PrintResults { .. } => {
+                log.push("Printing the results works in the published course".to_owned());
+            }
             Effect::Print { .. } => {
                 log.push("Printing works in the published course or the editor preview".to_owned());
             }

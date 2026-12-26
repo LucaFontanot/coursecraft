@@ -12,7 +12,8 @@ fn course(buttons: Json) -> Course {
         "variables": [{ "name": "n", "value": 0 }],
         "scenes": [{ "id": "sc", "title": "Scene", "slides": [
             { "id": "s1", "title": "One", "duration_ms": 5000, "objects": [
-                { "id": "box", "x": 0, "y": 0, "w": 10, "h": 10, "kind": "shape", "shape": "rect" }
+                { "id": "box", "frame": { "x": 0, "y": 0, "w": 10, "h": 10 },
+                  "kind": { "type": "shape", "shape": "rectangle", "fill": "#336699" } }
             ] },
             { "id": "s2", "title": "Two", "duration_ms": 5000 }
         ] }]

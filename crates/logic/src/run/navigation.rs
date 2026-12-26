@@ -326,6 +326,7 @@ impl<'c> Player<'c> {
         }
         self.show_locked_question_outcome_layer(slide, q, out);
         self.start_quiz_clocks(slide, out);
+        self.start_question_clock(out);
         self.check_intersections(q);
         // Record the built-ins this slide watches; entering fires no change.
         self.queue_builtin_changes(q);
@@ -619,6 +620,7 @@ impl<'c> Player<'c> {
         self.push_timeline_starts(q, None);
         self.show_locked_question_outcome_layer(slide, q, out);
         self.start_quiz_clocks(slide, out);
+        self.start_question_clock(out);
         self.check_intersections(q);
     }
 

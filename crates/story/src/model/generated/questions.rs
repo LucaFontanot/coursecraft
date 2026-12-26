@@ -1902,13 +1902,13 @@ element! {
         ///
         /// ❓ Import: ignored. Seen as: bool.
         showcorrectincorrectinreview: Flag = "showcorrectincorrectinreview",
-        /// `@timeLimit`: ❓ Not studied yet.
+        /// `@timeLimit`: Time to answer the quiz, when `@timed` is on → `quiz.time_limit_s`.
         ///
-        /// ❓ Import: ignored. Seen as: duration.
+        /// 🟡 Import: mapped. Seen as: duration.
         time_limit: Duration = "timeLimit",
-        /// `@timed`: ❓ Not studied yet.
+        /// `@timed`: The quiz has a time limit → `quiz.time_limit_s`.
         ///
-        /// ❓ Import: ignored. Seen as: bool.
+        /// 🟡 Import: mapped. Seen as: bool.
         timed: Flag = "timed",
         /// `@timerMode`: ❓ Not studied yet.
         ///

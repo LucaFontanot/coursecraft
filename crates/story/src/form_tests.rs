@@ -224,6 +224,7 @@ fn a_drop_down_sequence_finds_lists_without_a_parent() {
     let i = import(&shapes);
     clean(&i);
     assert_eq!(texts(question(&i)), ["Sooner", "Later"]);
+    assert!(question(&i).drop_downs, "its places are picked from lists");
     assert_eq!(object_names(&i), ["Title"]);
 }
 
@@ -274,16 +275,19 @@ fn a_numeric_question_keeps_its_equal_and_between_answers() {
                 condition: coursecraft_course::NumericCondition::EqualTo,
                 value: 42.0,
                 upper: None,
+                tolerance: None,
             },
             coursecraft_course::NumericAnswer {
                 condition: coursecraft_course::NumericCondition::EqualTo,
                 value: 2.5,
                 upper: None,
+                tolerance: None,
             },
             coursecraft_course::NumericAnswer {
                 condition: coursecraft_course::NumericCondition::Between,
                 value: 1.0,
                 upper: Some(3.0),
+                tolerance: None,
             },
         ]
     );

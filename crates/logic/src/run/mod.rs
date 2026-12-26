@@ -9,9 +9,11 @@ mod layers_states;
 mod menu;
 mod navigation;
 mod player_buttons;
+mod question_time;
 mod questions;
 mod quiz;
 mod restart;
+mod results_report;
 mod slide_actions;
 mod slide_rules;
 mod tracking;
@@ -26,6 +28,7 @@ pub use questions::parse_numeric_entry;
 pub(crate) use questions::sequence_order;
 pub(crate) use questions::{seed_for, shuffled_ids};
 use quiz::acts_on_slide;
+pub use results_report::{ReportedQuestion, ResultsReport};
 pub(crate) use slide_actions::PendingSeek;
 pub use tracking::{QuizResult, TrackingReports};
 pub use video_watch::VideoRuns;
@@ -584,7 +587,7 @@ impl<'c> Player<'c> {
         }
         let out_start = out.len();
         self.refill_action_budget();
-        self.time_closed_question = false;
+        self.rule_closed_question = false;
         self.reporting_quiz_submitted = false;
         let mut sink = trace.map(|trace| TraceSink { input, trace });
         let used = self.object_used_by(input);
@@ -657,7 +660,7 @@ impl<'c> Player<'c> {
         let mut q = Queue::new();
         let mut out = Vec::new();
         self.refill_action_budget();
-        self.time_closed_question = false;
+        self.rule_closed_question = false;
         self.reporting_quiz_submitted = false;
         self.follow_running_media();
         self.jump(&SlideTarget::Next, &mut q, &mut out);
@@ -702,9 +705,13 @@ impl<'c> Player<'c> {
                 let scaled = self.scale_tick(*ms);
                 self.tick(scaled, &mut q, out, trace.as_deref_mut(), &mut budget);
                 self.tick_quiz_clocks(*ms, &mut q, out);
+                self.tick_question_clocks(*ms, &mut q, out);
                 self.move_background_level(*ms);
             }
-            Input::TimeAway { ms } => self.tick_quiz_clocks(*ms, &mut q, out),
+            Input::TimeAway { ms } => {
+                self.tick_quiz_clocks(*ms, &mut q, out);
+                self.tick_question_clocks(*ms, &mut q, out);
+            }
             Input::OpenResource { resource } => {
                 self.open_resource_input(resource, out);
                 return;
@@ -1163,7 +1170,7 @@ impl<'c> Player<'c> {
                             })
                     )
                 });
-                if (graded_answered || self.time_closed_question)
+                if (graded_answered || self.rule_closed_question)
                     && !self.preview_subset_omits_graded_question()
                 {
                     let mut has_graded = false;
@@ -2008,6 +2015,9 @@ impl<'c> Player<'c> {
                     exclude,
                 });
             }
+            Action::PrintResults => out.push(Effect::PrintResults {
+                quiz: self.results_quiz().map(|quiz| quiz.id.clone()),
+            }),
             Action::CompleteCourse { status } => {
                 out.push(Effect::Completion { status: *status });
                 if self.preview_subset.is_some() {

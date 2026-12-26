@@ -120,7 +120,7 @@ pub(crate) fn shortcut_lines<'p>(player: &'p Player<'_>, menu_key: bool) -> Vec<
 /// The strip's button and, while it is open, its list.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn draw(
-    ui: &Ui,
+    ui: &mut Ui,
     player: &Player<'_>,
     full: Rect,
     rect: Option<Rect>,

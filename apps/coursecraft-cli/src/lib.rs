@@ -2013,7 +2013,7 @@ fn build_manifest_xml(course: &Path) -> Res<String> {
     {
         None
     } else {
-        c.reporting_quiz().map(|q| q.passing_percent)
+        c.reporting_quiz().and_then(|q| q.package_percent())
     };
 
     let spec = coursecraft_scorm::ManifestSpec {

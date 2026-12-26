@@ -28,6 +28,16 @@ tabGlossary	Sözlük
 tabTranscript	Transkript
 glossarySearch	Sözlükte ara
 menuSearch	Menüde ara
+nothingFound	Hiçbir şey bulunamadı
+moreButtons	Diğer
+learnerSettings	Erişilebilirlik ayarları
+textSize	Metin boyutu
+highContrast	Yüksek karşıtlık
+lessMotion	Daha az hareket
+keyboardShortcuts	Klavye kısayolları
+shortcutMove	Sonraki denetim (Tab)
+shortcutUse	Denetimi kullan (Enter)
+shortcutClose	Kapat (Esc)
 transcriptEmpty	Bu slaytın transkripti yok.
 closeOutlineTooltip	Ana hattı kapat (Esc)
 courseComplete	Ders tamamlandı
@@ -35,6 +45,7 @@ closeWindow	Bu pencereyi kapatabilirsiniz.
 loading	Yükleniyor
 startCourse	Başlat
 fillInPlaceholder	Yanıtınızı yazın
+countHint	Tam sayı. Yukarı ve aşağı ok tuşları sayıyı değiştirir.
 choosePlaceholder	Seç…
 captions	Altyazıları aç/kapat
 captionStyle	Altyazı metin boyutu
@@ -128,8 +139,19 @@ radioGroup	Seçenek grubu
 timer	Zamanlayıcı
 quizTime	Kalan süre
 quizTimeUp	Süre doldu. Yanıtlarınız gönderildi.
+questionTime	Bu sorunun süresi
+questionTimeUp	Bu sorunun süresi doldu.
 quizPaused	Sınav duraklatıldı. Devam etmek için Oynat düğmesine basın.
+questionPaused	Duraklatıldı. Devam etmek için Oynat düğmesine basın.
+countMore	Bir artır
+countFewer	Bir azalt
 retryRefused	Bu sınavı yeniden yapamazsınız: soruların süresi doldu. Yanıtlarınız korunuyor.
+noQuizAttempts	Bu sınavı izin verilen sayıda yaptınız. Yanıtlarınız korunuyor.
+resultsScore	Puan: %{percent} ({max} puan üzerinden {points})
+resultsPassed	Başarılı
+resultsFailed	Başarısız
+notAnswered	Yanıtlanmadı
+yourAnswer	Yanıtınız: {answer}
 progressMeter	İlerleme göstergesi
 input	Giriş
 marker	İşaret

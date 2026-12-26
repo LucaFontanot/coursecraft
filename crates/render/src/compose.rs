@@ -733,6 +733,10 @@ pub enum Visual {
         picture_inset: f32,
         /// Answer review mark, or `None` when not reviewing.
         mark: Option<ReviewMark>,
+        /// The answer is an object picked on the slide: no radio or check mark is drawn,
+        /// and `Some(true)` rings the object while it is picked (it does not show a
+        /// `selected` state of its own). `None` for a row.
+        ring: Option<bool>,
     },
     Prompt {
         style: Option<coursecraft_course::TextStyle>,
@@ -4071,6 +4075,15 @@ fn row_rect(grid: &QuestionGrid, index: usize, row_h: f32, stride: f32) -> egui:
     ))
 }
 
+/// The field of a single-line typed answer on `slide`, where [`compose`] puts it.
+pub(crate) fn typed_field_rect(player: &Player<'_>, slide: &Slide) -> Option<egui::Rect> {
+    let size = player.course().slide_size;
+    let (slide_w, slide_h) = finite_slide(size.w as f32, size.h as f32);
+    let grid = question_layout(slide, slide_w, slide_h, &[])?.grid;
+    let (row_h, stride) = row_metrics(&grid, 1);
+    Some(row_rect(&grid, 0, row_h, stride))
+}
+
 /// The rect the question prompt occupies, honouring the question's own frame.
 ///
 /// Like [`question_prompt_rect`], this is the one layout function for the prompt. A question
@@ -4108,6 +4121,9 @@ struct QuestionCompose<'a> {
     slide_h: f32,
     question: &'a Question,
     selected: &'a BTreeSet<String>,
+    /// Objects of answers that need no ring while picked: they show their `selected` state,
+    /// or are hidden.
+    no_ring: &'a BTreeSet<String>,
     /// Display order of the choice rows (see `Player::choice_order`).
     choice_order: &'a [String],
     sequence: &'a [String],
@@ -4118,6 +4134,8 @@ struct QuestionCompose<'a> {
     /// Word bank: the bank indices in display order.
     word_bank_order: &'a [usize],
     fill_placeholder: &'a str,
+    /// The shown language writes numbers with a decimal comma.
+    decimal_comma: bool,
     match_placeholder: &'a str,
     /// Whether the answer review marks apply to this question.
     reviewing: bool,
@@ -4233,12 +4251,16 @@ fn compose_question(view: &QuestionCompose<'_>, items: &mut Vec<DrawItem>) {
         | QuestionKind::Likert => {
             let multiple = question.kind == QuestionKind::MultipleResponse;
             let likert = question.kind == QuestionKind::Likert;
-            for slot in &layout.choices {
+            for slot in choice_slots(view, &layout) {
                 let Some(choice) = question.choices.iter().find(|c| c.id == slot.id) else {
                     continue;
                 };
+                let ring = pick_ring(view, slot);
                 let selected = view.selected.contains(&choice.id);
-                let row_rect = to_egui_rect(slot.rect);
+                let (row_rect, rotation) = ring
+                    .and(slot.object.as_deref())
+                    .and_then(|id| drawn_place(items, id))
+                    .unwrap_or((to_egui_rect(slot.rect), 0.0));
                 let picture = choice
                     .picture
                     .as_ref()
@@ -4277,7 +4299,7 @@ fn compose_question(view: &QuestionCompose<'_>, items: &mut Vec<DrawItem>) {
                     } else {
                         Hit::Choice(choice.id.clone())
                     },
-                    to_egui_rect(slot.rect),
+                    row_rect,
                     Visual::ChoiceRow {
                         state: RowState {
                             locked: view.locked,
@@ -4296,9 +4318,13 @@ fn compose_question(view: &QuestionCompose<'_>, items: &mut Vec<DrawItem>) {
                         selected,
                         picture_inset,
                         mark,
+                        ring,
                     },
                     view.dimmed,
                 );
+                if let Some(item) = items.last_mut() {
+                    item.rotation = rotation;
+                }
                 if let Some((picture, rect)) = picture {
                     // `Hit::None`: a click on the picture falls through to the row.
                     push_item(
@@ -4375,7 +4401,10 @@ fn compose_question(view: &QuestionCompose<'_>, items: &mut Vec<DrawItem>) {
                 );
             }
             let shown_answer = if question.kind == QuestionKind::Numeric {
-                question.numeric_answers.first().map(|a| a.shown())
+                question
+                    .numeric_answers
+                    .first()
+                    .map(|a| a.shown_in(view.decimal_comma))
             } else {
                 question.accepted.first().cloned()
             };
@@ -4393,7 +4422,7 @@ fn compose_question(view: &QuestionCompose<'_>, items: &mut Vec<DrawItem>) {
                 );
             }
         }
-        QuestionKind::Sequence => {
+        QuestionKind::Sequence if !question.drop_downs => {
             let authored: Vec<String> = question.choices.iter().map(|c| c.id.clone()).collect();
             let order: Vec<String> = if is_permutation(view.sequence, &authored) {
                 view.sequence.to_vec()
@@ -4488,61 +4517,110 @@ fn compose_question(view: &QuestionCompose<'_>, items: &mut Vec<DrawItem>) {
                 );
             }
         }
-        QuestionKind::Matching => {
-            let (row_h, stride) = row_metrics(&grid, question.pairs.len());
-            for (i, pair) in question.pairs.iter().enumerate() {
-                let value = view
-                    .matches
-                    .get(&pair.id)
-                    .and_then(|right| question.pairs.iter().find(|p| p.id == *right))
-                    .map(|p| p.right.clone())
-                    .unwrap_or_else(|| view.match_placeholder.to_owned());
-                let mark = view.reviewing.then(|| {
-                    if view.matches.get(&pair.id) == Some(&pair.id) {
-                        ReviewMark::Correct
-                    } else {
-                        ReviewMark::Incorrect
-                    }
-                });
-                let rect = row_rect(&grid, i, row_h, stride);
-                push_item(
-                    items,
-                    Hit::QuestionChrome(pair.id.clone()),
-                    rect,
-                    Visual::MatchRow {
-                        state: RowState {
-                            locked: view.locked,
-                            selected: view.matches.contains_key(&pair.id) && !value.is_empty(),
-                            ..RowState::default()
-                        },
-                        answer_style: question.answer_style.clone(),
-                        id: pair.id.clone(),
-                        left: pair.left.clone(),
-                        value,
-                        mark,
-                    },
-                    view.dimmed,
-                );
-                if mark == Some(ReviewMark::Incorrect) {
-                    let text = coursecraft_course::fill(
-                        view.correct_answer,
-                        &[("answer", pair.right.as_str())],
-                    );
-                    push_item(
-                        items,
-                        Hit::None,
-                        correct_answer_rect(rect, row_h),
-                        Visual::CorrectAnswer { text },
-                        view.dimmed,
-                    );
-                }
-            }
-        }
+        QuestionKind::Matching | QuestionKind::Sequence => push_list_rows(view, items, &grid),
         QuestionKind::WordBank => push_word_bank(view, items, &grid),
         QuestionKind::Hotspot => push_hotspot_outlines(view, items),
         QuestionKind::DragDrop => mark_drag_items(view, items),
         QuestionKind::Freeform => {}
     }
+}
+
+/// The rows answered from a list: the pairs of a matching question, or the items of a
+/// sequence with drop-downs.
+fn push_list_rows(
+    view: &QuestionCompose<'_>,
+    items: &mut Vec<DrawItem>,
+    grid: &coursecraft_course::question_layout::QuestionGrid,
+) {
+    let question = view.question;
+    let rows = question.list_rows();
+    let mut shown: Vec<&coursecraft_course::MatchPair> = rows.iter().collect();
+    if question.drop_downs && view.sequence.len() == shown.len() {
+        // The items stand in the player's order, never the right one.
+        shown.sort_by_key(|row| view.sequence.iter().position(|id| *id == row.id));
+    }
+    let (row_h, stride) = row_metrics(grid, shown.len());
+    for (i, pair) in shown.into_iter().enumerate() {
+        let value = view
+            .matches
+            .get(&pair.id)
+            .and_then(|right| rows.iter().find(|p| p.id == *right))
+            .map(|p| p.right.clone())
+            .unwrap_or_else(|| view.match_placeholder.to_owned());
+        let mark = view.reviewing.then(|| {
+            if view.matches.get(&pair.id) == Some(&pair.id) {
+                ReviewMark::Correct
+            } else {
+                ReviewMark::Incorrect
+            }
+        });
+        let rect = row_rect(grid, i, row_h, stride);
+        push_item(
+            items,
+            Hit::QuestionChrome(pair.id.clone()),
+            rect,
+            Visual::MatchRow {
+                state: RowState {
+                    locked: view.locked,
+                    selected: view.matches.contains_key(&pair.id) && !value.is_empty(),
+                    ..RowState::default()
+                },
+                answer_style: question.answer_style.clone(),
+                id: pair.id.clone(),
+                left: pair.left.clone(),
+                value,
+                mark,
+            },
+            view.dimmed,
+        );
+        if mark == Some(ReviewMark::Incorrect) {
+            let text =
+                coursecraft_course::fill(view.correct_answer, &[("answer", pair.right.as_str())]);
+            push_item(
+                items,
+                Hit::None,
+                correct_answer_rect(rect, row_h),
+                Visual::CorrectAnswer { text },
+                view.dimmed,
+            );
+        }
+    }
+}
+
+/// The answers in the order they are drawn: the display order, except that objects picked
+/// on the slide keep their own, so where two overlap a click picks the one on top.
+fn choice_slots<'a>(
+    view: &QuestionCompose<'_>,
+    layout: &'a coursecraft_course::question_layout::QuestionLayout,
+) -> Vec<&'a coursecraft_course::question_layout::ChoiceSlot> {
+    let mut slots: Vec<_> = layout.choices.iter().collect();
+    if view.question.pick_on_slide {
+        slots.sort_by_key(|slot| {
+            let object = slot.object.as_deref()?;
+            view.slide.objects.iter().position(|o| o.id == object)
+        });
+    }
+    slots
+}
+
+/// [`Visual::ChoiceRow::ring`] of one answer.
+fn pick_ring(
+    view: &QuestionCompose<'_>,
+    slot: &coursecraft_course::question_layout::ChoiceSlot,
+) -> Option<bool> {
+    let id = slot.object.as_deref()?;
+    view.question
+        .pick_on_slide
+        .then(|| !view.no_ring.contains(id))
+}
+
+/// Where the object `id` is drawn, with its rotation: a motion path or a drag may have moved
+/// it away from its frame. `None` when it is not among `items`.
+fn drawn_place(items: &[DrawItem], id: &str) -> Option<(egui::Rect, f32)> {
+    items
+        .iter()
+        .find(|item| !item.is_state_extra && matches!(&item.hit, Hit::Object(hit) if hit == id))
+        .map(|item| (item.rect, item.rotation))
 }
 
 /// One flow token of a word bank sentence: a word of plain text, a break, or
@@ -5863,6 +5941,13 @@ fn push_resting_question_items(
     let first = items.len();
     let reviewing = player.is_reviewing() && player.state().answers.contains_key(&slide.id);
     let choice_order = player.choice_order();
+    let no_ring: BTreeSet<String> = question
+        .choices
+        .iter()
+        .filter_map(|choice| choice.object.as_ref())
+        .filter(|id| matches!(player.object_state(id), Some("selected" | "hidden")))
+        .cloned()
+        .collect();
     compose_question(
         &QuestionCompose {
             slide,
@@ -5870,6 +5955,7 @@ fn push_resting_question_items(
             slide_h: player.course().slide_size.h as f32,
             question,
             selected: &player.state().selected,
+            no_ring: &no_ring,
             choice_order: &choice_order,
             sequence: player.sequence_order(),
             text_entry: player.text_entry(),
@@ -5877,6 +5963,9 @@ fn push_resting_question_items(
             word_bank_fills: &player.state().word_bank,
             word_bank_order: player.word_bank_order(),
             fill_placeholder: player.course().chrome_string("fillInPlaceholder"),
+            decimal_comma: coursecraft_course::language_uses_decimal_comma(
+                player.course().language.as_deref(),
+            ),
             match_placeholder: player.course().chrome_string("choosePlaceholder"),
             reviewing,
             locked: player.question_locked(),
@@ -6644,7 +6733,7 @@ fn moved_label_rect(
 }
 
 fn question_response_locked(player: &Player<'_>, slide: &Slide, question: &Question) -> bool {
-    player.quiz_time_over()
+    player.question_closed()
         || player.state().answers.get(&slide.id).is_some_and(|answer| {
             answer.correct || (question.attempts != 0 && answer.attempts >= question.attempts)
         })
@@ -7071,6 +7160,7 @@ pub fn compose_authoring_layers_with_override(
                 slide_h: course.slide_size.h as f32,
                 question: q,
                 selected: &no_selection,
+                no_ring: &no_selection,
                 choice_order: &authored,
                 sequence: &authored,
                 text_entry: "",
@@ -7078,6 +7168,9 @@ pub fn compose_authoring_layers_with_override(
                 word_bank_fills: &no_word_bank,
                 word_bank_order: &no_word_bank_order,
                 fill_placeholder: course.chrome_string("fillInPlaceholder"),
+                decimal_comma: coursecraft_course::language_uses_decimal_comma(
+                    course.language.as_deref(),
+                ),
                 match_placeholder: course.chrome_string("choosePlaceholder"),
                 reviewing: false,
                 locked: false,

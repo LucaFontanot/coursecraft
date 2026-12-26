@@ -1245,7 +1245,7 @@ fn a_bank_its_draw_and_the_results_slide_import_as_a_scored_quiz() {
     let story = r#"<story id="p"><varLst><var g="vpp" name="Quiz1.PassPoints" dataType="num" val="0" type="prop" /><var g="vsp" name="Quiz1.ScorePoints" dataType="num" val="0" type="prop" /><var g="vpc" name="Quiz1.PassPercent" dataType="num" val="0" type="prop" /></varLst>
 <sceneLst><scene g="s1" name="Menu"><sldIdLst><sldId>R1</sldId></sldIdLst></scene><scene g="s2" name="Final"><sldIdLst><sldId>R2</sldId><sldId>R3</sldId></sldIdLst></scene></sceneLst>
 <quizMgr trackMode="Slides, Results" slidesViewedNumber="100" slidesViewedUnit="Percentage"><bankLst><scene g="b1" name="" desc="Default Question Bank"><sldIdLst><sldId>R4</sldId><sldId>R5</sldId><sldId>R6</sldId></sldIdLst><bankProps rand="false" include="-1" /></scene></bankLst>
-<quizLst><quiz g="qz" name="Quiz1" passScore="60" resultSldG="r"><questionIdLst /><dataLst /></quiz></quizLst></quizMgr></story>"#;
+<quizLst><quiz g="qz" name="Quiz1" passScore="60" timed="true" timeLimit="PT10M" resultSldG="r"><questionIdLst /><dataLst /></quiz></quizLst></quizMgr></story>"#;
     let menu = r#"<sld g="m" name="Menu"><shapeLst><btn g="go" name="Go"><loc l="0" t="0" r="10" b="10" /><trigLst><trig type="user"><data event="OnClick" action="jumpToScene" actSubType="next"><slide /><scene jumpG="s2" /></data></trig></trigLst></btn></shapeLst>
 <trigLst><trig type="user"><data event="OnNextButtonClick" action="jumpToScene" actSubType="next"><slide /><scene /></data></trig></trigLst></sld>"#;
     let draw = r#"<bankSld g="d" name="Draw from Question Bank 1" bankG="b1" incCnt="-1" rnd="true"><shapeLst /></bankSld>"#;
@@ -1309,6 +1309,7 @@ fn a_bank_its_draw_and_the_results_slide_import_as_a_scored_quiz() {
     );
     let results_id = final_scene[1]["id"].as_str().unwrap();
     assert_eq!(c["quiz"]["passing_percent"], 60);
+    assert_eq!(c["quiz"]["time_limit_s"], 600);
     assert_eq!(c["tracking"]["quiz"]["slide"], results_id);
     assert_eq!(c["tracking"]["slides_viewed"]["mode"], "all");
     let menu = &c["scenes"][0]["slides"][0];

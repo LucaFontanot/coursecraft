@@ -294,6 +294,15 @@ pub(crate) fn fresh_player(course: &'static Course) -> Result<Player<'static>, S
     Player::with_draw_seed(course, fresh_seed()).map_err(crate::app::format_issues)
 }
 
+/// The player of a learner who starts over the course they played in `before`: a quiz with
+/// no attempts left stays as it is there.
+pub(crate) fn player_started_over(
+    course: &'static Course,
+    before: &Player<'_>,
+) -> Result<Player<'static>, String> {
+    Player::start_over_from(course, fresh_seed(), before).map_err(crate::app::format_issues)
+}
+
 /// The browser's wall clock and local UTC offset, for the time of each answer.
 fn wall_clock() -> Option<coursecraft_lms::WallClock> {
     let now = js_sys::Date::new_0();

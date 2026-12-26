@@ -2942,6 +2942,19 @@ fn paint_single_item(
             item_painter.galley(pos, galley, text_color);
         }
         Visual::ChoiceRow {
+            ring: Some(ring),
+            selected,
+            mark,
+            ..
+        } => {
+            if *ring && *selected {
+                let color = apply_dim(theme_accent_color, item.dimmed, op);
+                controls::paint_pick_ring(&item_painter, screen_rect, scale, color);
+            }
+            paint_review_outline(&item_painter, screen_rect, scale, *mark, item.dimmed, op);
+            paint_review_mark(&item_painter, screen_rect, scale, *mark, item.dimmed, op);
+        }
+        Visual::ChoiceRow {
             state,
             object_backed,
             answer_style,
@@ -2950,6 +2963,7 @@ fn paint_single_item(
             selected,
             picture_inset,
             mark,
+            ring: None,
         } => {
             let active = !*object_backed && *state != crate::compose::RowState::default();
             let row = question_row_colors(theme, *state, item.dimmed, op);

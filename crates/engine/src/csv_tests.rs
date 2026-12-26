@@ -79,6 +79,7 @@ fn numeric_rows_import_their_conditions() {
             condition: NumericCondition::EqualTo,
             value: 8.0,
             upper: None,
+            tolerance: None,
         }]
     );
     assert_eq!(
@@ -88,21 +89,25 @@ fn numeric_rows_import_their_conditions() {
                 condition: NumericCondition::GreaterThan,
                 value: 5.0,
                 upper: None,
+                tolerance: None,
             },
             NumericAnswer {
                 condition: NumericCondition::LessThanOrEqual,
                 value: 100.0,
                 upper: None,
+                tolerance: None,
             },
             NumericAnswer {
                 condition: NumericCondition::Between,
                 value: 10.0,
                 upper: Some(20.0),
+                tolerance: None,
             },
             NumericAnswer {
                 condition: NumericCondition::NotEqualTo,
                 value: 7.0,
                 upper: None,
+                tolerance: None,
             },
         ]
     );

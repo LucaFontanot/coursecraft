@@ -239,3 +239,44 @@ fn a_retry_that_would_be_refused_says_why() {
     );
     assert!(painted(&player).answer_required_rect().is_some());
 }
+
+#[test]
+fn the_page_of_a_printed_result_escapes_what_the_course_says() {
+    let mut course = course(&json!({ "passing_percent": 50 }));
+    course.title = "A <b>bold</b> & title".into();
+    let mut player = started(&course);
+    for choice in ["a", "c"] {
+        player.handle(&Input::SelectChoice {
+            choice: choice.into(),
+        });
+    }
+    click(&mut player, "send");
+    let page = crate::results_page(&player, None, "1 May");
+    assert!(page.contains("<h1>A &lt;b&gt;bold&lt;/b&gt; &amp; title</h1>"));
+    for text in [
+        "Score: 100% (10 of 10 points)",
+        "Passed",
+        "1 May",
+        "Your answer: Right A, Right C",
+    ] {
+        assert!(page.contains(text), "{text}: {page}");
+    }
+    assert!(!page.contains("Correct answer:"), "the answer was right");
+}
+
+#[test]
+fn a_question_of_a_used_up_quiz_says_why_it_takes_no_answer() {
+    let used_up = course(&json!({ "passing_percent": 50, "attempts": 1 }));
+    let mut player = started(&used_up);
+    let open = tree(&player);
+    click(&mut player, "on");
+    player.handle(&Input::Jump { slide: "q1".into() });
+    let closed = tree(&player);
+    let text = used_up.chrome_string("noQuizAttempts");
+    let says = |tree: &AccessTree| tree.nodes.iter().any(|node| node.label == text);
+    assert!(!says(&open));
+    assert!(says(&closed));
+    let spoken = announcement(Some(&open), &closed, &player).expect("announcement");
+    assert!(spoken.contains(text), "{spoken}");
+    assert!(time_rect(&player).is_some_and(|rect| rect.is_positive()));
+}

@@ -4719,6 +4719,7 @@ fn remap_action(action: &mut Action, r: &Remap<'_>) -> bool {
         | Action::ReviewQuiz
         | Action::ExitReview
         | Action::PrintSlide
+        | Action::PrintResults
         | Action::CompleteCourse { .. }
         | Action::ExitCourse
         | Action::RestartCourse { .. }

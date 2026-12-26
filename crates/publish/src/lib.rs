@@ -430,7 +430,17 @@ fn scorm_mastery_score(course: &Course, standard: Standard) -> Option<u8> {
     if unscored || completion_status_mode {
         None
     } else {
-        course.reporting_quiz().map(|q| q.passing_percent)
+        course.reporting_quiz().and_then(|q| q.package_percent())
+    }
+}
+
+/// What satisfies the activity of a course whose settings leave it open: passing its quiz,
+/// else completing it. A pass mark in points is in no package file, so the quiz decides.
+fn pass_or_complete(course: &Course) -> MoveOn {
+    if course.reporting_quiz().is_some() {
+        MoveOn::Passed
+    } else {
+        MoveOn::Completed
     }
 }
 
@@ -2135,8 +2145,8 @@ fn build_package_entries(
             });
             let (move_on, mastery_score) = if course.tracking.is_default() {
                 (
-                    MoveOn::Auto,
-                    course.reporting_quiz().map(|q| q.passing_percent),
+                    pass_or_complete(course),
+                    course.reporting_quiz().and_then(|q| q.package_percent()),
                 )
             } else {
                 // A result that waits for the other conditions is only sent once
@@ -2146,16 +2156,16 @@ fn build_package_entries(
                 match (either, &course.tracking.quiz) {
                     (true, None) => (MoveOn::Completed, None),
                     (false, Some(_)) => match course.reporting_quiz() {
-                        Some(q) => (MoveOn::Passed, Some(q.passing_percent)),
+                        Some(q) => (MoveOn::Passed, q.package_percent()),
                         None => (MoveOn::Completed, None),
                     },
                     (true, Some(_)) => (
                         MoveOn::CompletedOrPassed,
-                        course.reporting_quiz().map(|q| q.passing_percent),
+                        course.reporting_quiz().and_then(|q| q.package_percent()),
                     ),
                     (false, None) => (
-                        MoveOn::Auto,
-                        course.reporting_quiz().map(|q| q.passing_percent),
+                        pass_or_complete(course),
+                        course.reporting_quiz().and_then(|q| q.package_percent()),
                     ),
                 }
             };
@@ -4281,7 +4291,10 @@ fn author_face_chars(
                         seen.extend("-0123456789.,+eE ".chars());
                         seen.extend(label("fillInPlaceholder").chars());
                     }
-                    QuestionKind::Sequence => seen.extend("0123456789.".chars()),
+                    QuestionKind::Sequence => {
+                        seen.extend("0123456789.".chars());
+                        seen.extend(list_words(q, &label("choosePlaceholder")));
+                    }
                     QuestionKind::Matching => {
                         seen.extend(label("choosePlaceholder").chars());
                     }
@@ -4291,19 +4304,13 @@ fn author_face_chars(
                     _ => {}
                 }
             }
-            if is_target(theme_body)
-                && matches!(
-                    q.kind,
-                    QuestionKind::FillIn
-                        | QuestionKind::Numeric
-                        | QuestionKind::Matching
-                        | QuestionKind::WordBank
-                )
-            {
+            if is_target(theme_body) && names_the_right_answer(q) {
                 seen.extend(label("correctAnswer").chars());
+                seen.extend(list_words(q, "0123456789"));
                 if q.kind == QuestionKind::Numeric {
                     for ans in &q.numeric_answers {
                         seen.extend(ans.shown().chars());
+                        seen.extend(ans.shown_in(true).chars());
                     }
                 }
             }
@@ -4323,6 +4330,27 @@ fn author_face_chars(
         }
     }
     Some(seen.into_iter().collect())
+}
+
+/// The characters of `words` when `q` is a sequence whose places are picked from lists.
+fn list_words(q: &coursecraft_course::Question, words: &str) -> Vec<char> {
+    if q.ranks_with_lists() {
+        words.chars().collect()
+    } else {
+        Vec::new()
+    }
+}
+
+/// Whether answer review writes the right answer of `q` beside a wrong one.
+fn names_the_right_answer(q: &coursecraft_course::Question) -> bool {
+    q.ranks_with_lists()
+        || matches!(
+            q.kind,
+            coursecraft_course::QuestionKind::FillIn
+                | coursecraft_course::QuestionKind::Numeric
+                | coursecraft_course::QuestionKind::Matching
+                | coursecraft_course::QuestionKind::WordBank
+        )
 }
 
 fn be_u16(bytes: &[u8], offset: usize) -> Option<u16> {

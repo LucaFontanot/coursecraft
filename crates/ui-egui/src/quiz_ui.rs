@@ -4,8 +4,8 @@
 //! Slide of a draw slide).
 
 use coursecraft_course::{
-    BankDraw, Course, MAX_QUESTION_PENALTY, MAX_QUIZ_TIME_LIMIT_S, MIN_QUIZ_TIME_LIMIT_S, QuizSet,
-    QuizSettings, Slide,
+    BankDraw, Course, MAX_PASSING_POINTS, MAX_QUESTION_PENALTY, MAX_QUIZ_ATTEMPTS,
+    MAX_QUIZ_TIME_LIMIT_S, MIN_QUIZ_TIME_LIMIT_S, QuizSet, QuizSettings, Slide,
 };
 use egui::{Id, TextEdit, Ui};
 use serde_json::{Value as Json, json};
@@ -16,6 +16,8 @@ use crate::grid_panel::committed_drag;
 
 /// The time a new limit starts with: ten minutes.
 const NEW_TIME_LIMIT_S: u32 = 600;
+/// The limit a question starts with.
+const NEW_QUESTION_LIMIT_S: u32 = 60;
 
 /// A text field whose draft is kept while it is typed in. Returns the text once, when the
 /// field is left and it changed.
@@ -39,13 +41,101 @@ fn committed_text(ui: &mut Ui, id: Id, current: &str, width: f32) -> Option<Stri
 }
 
 /// The labels of the rows of [`settings_rows`], for a [`Form`].
-fn settings_labels() -> [&'static str; 3] {
-    [tl!("Passing score"), tl!("Time limit"), tl!("Review")]
+fn settings_labels() -> [&'static str; 5] {
+    [
+        tl!("Passing score"),
+        tl!("Pass mark"),
+        tl!("Attempts"),
+        tl!("Time limit"),
+        tl!("Review"),
+    ]
 }
 
-/// The time limit and review rows of a quiz. Returns the parameters to change.
-fn settings_rows(ui: &mut Ui, form: &Form, id: Id, settings: QuizSettings) -> Option<Json> {
+/// Minutes and seconds of a time limit. Returns the new limit once it is set.
+fn limit_fields(ui: &mut Ui, id: Id, limit: u32) -> Option<u32> {
+    let (_, minutes) = committed_drag(ui, id.with("minutes"), limit / 60, |d| {
+        d.speed(0.1)
+            .range(0..=MAX_QUIZ_TIME_LIMIT_S / 60)
+            .suffix(tl!(" min"))
+    });
+    let (_, seconds) = committed_drag(ui, id.with("seconds"), limit % 60, |d| {
+        d.speed(0.2).range(0..=59).suffix(tl!(" s"))
+    });
+    if minutes.is_none() && seconds.is_none() {
+        return None;
+    }
+    let total = minutes
+        .unwrap_or(limit / 60)
+        .saturating_mul(60)
+        .saturating_add(seconds.unwrap_or(limit % 60))
+        .clamp(MIN_QUIZ_TIME_LIMIT_S, MAX_QUIZ_TIME_LIMIT_S);
+    (total != limit).then_some(total)
+}
+
+/// The pass mark in points a quiz starts with: what its passing score in percent asks for,
+/// of the most points it can give.
+fn new_passing_points(course: &Course, quiz: Option<&QuizSet>, settings: QuizSettings) -> u32 {
+    let points = course
+        .quiz_most_points(quiz)
+        .saturating_mul(u64::from(settings.passing_percent.min(100)))
+        .div_ceil(100);
+    u32::try_from(points)
+        .unwrap_or(MAX_PASSING_POINTS)
+        .clamp(1, MAX_PASSING_POINTS)
+}
+
+/// The pass mark in points and the attempts of a quiz. Returns the parameters to change.
+fn mark_rows(
+    ui: &mut Ui,
+    form: &Form,
+    id: Id,
+    course: &Course,
+    quiz: Option<&QuizSet>,
+    settings: QuizSettings,
+) -> Option<Json> {
     let mut patch = None;
+    form.row(ui, tl!("Pass mark"), |ui, _| {
+        let mut in_points = settings.passing_points.is_some();
+        if crate::widgets::checkbox(ui, &mut in_points, tl!("Pass by points"))
+            .on_hover_text(tl!(
+                "The learner passes with this many points. The passing score in percent is then not used."
+            ))
+            .changed()
+        {
+            let mark = in_points.then(|| new_passing_points(course, quiz, settings));
+            patch = Some(json!({ "passing_points": mark }));
+        }
+        if let Some(points) = settings.passing_points {
+            let (_, set) = committed_drag(ui, id.with("points"), points, |d| {
+                d.speed(1.0).range(1..=MAX_PASSING_POINTS)
+            });
+            if let Some(set) = set {
+                patch = Some(json!({ "passing_points": set }));
+            }
+        }
+    });
+    form.row(ui, tl!("Attempts"), |ui, _| {
+        let (response, set) = committed_drag(ui, id.with("attempts"), settings.attempts, |d| {
+            d.speed(0.1).range(0..=MAX_QUIZ_ATTEMPTS)
+        });
+        response.on_hover_text(tl!("How many times the quiz can be taken. 0 = unlimited."));
+        if let Some(set) = set {
+            patch = Some(json!({ "attempts": set }));
+        }
+    });
+    patch
+}
+
+/// The pass mark, attempts, time limit and review rows of a quiz. Returns the parameters to change.
+fn settings_rows(
+    ui: &mut Ui,
+    form: &Form,
+    id: Id,
+    course: &Course,
+    quiz: Option<&QuizSet>,
+    settings: QuizSettings,
+) -> Option<Json> {
+    let mut patch = mark_rows(ui, form, id, course, quiz, settings);
     form.row(ui, tl!("Time limit"), |ui, _| {
         let mut limited = settings.time_limit_s.is_some();
         if crate::widgets::checkbox(ui, &mut limited, tl!("Limit the time to answer"))
@@ -56,26 +146,10 @@ fn settings_rows(ui: &mut Ui, form: &Form, id: Id, settings: QuizSettings) -> Op
         {
             patch = Some(json!({ "time_limit_s": limited.then_some(NEW_TIME_LIMIT_S) }));
         }
-        let Some(limit) = settings.time_limit_s else {
-            return;
-        };
-        let (_, minutes) = committed_drag(ui, id.with("minutes"), limit / 60, |d| {
-            d.speed(0.1)
-                .range(0..=MAX_QUIZ_TIME_LIMIT_S / 60)
-                .suffix(tl!(" min"))
-        });
-        let (_, seconds) = committed_drag(ui, id.with("seconds"), limit % 60, |d| {
-            d.speed(0.2).range(0..=59).suffix(tl!(" s"))
-        });
-        if minutes.is_some() || seconds.is_some() {
-            let total = minutes
-                .unwrap_or(limit / 60)
-                .saturating_mul(60)
-                .saturating_add(seconds.unwrap_or(limit % 60))
-                .clamp(MIN_QUIZ_TIME_LIMIT_S, MAX_QUIZ_TIME_LIMIT_S);
-            if total != limit {
-                patch = Some(json!({ "time_limit_s": total }));
-            }
+        if let Some(limit) = settings.time_limit_s
+            && let Some(total) = limit_fields(ui, id, limit)
+        {
+            patch = Some(json!({ "time_limit_s": total }));
         }
     });
     form.row_top(ui, tl!("Review"), |ui, _| {
@@ -102,7 +176,7 @@ pub(crate) fn show_course_quiz_options(editor: &mut Editor, ui: &mut Ui) {
     };
     let form = Form::new(ui, &settings_labels());
     let id = ui.make_persistent_id("course_quiz_options");
-    if let Some(patch) = settings_rows(ui, &form, id, settings) {
+    if let Some(patch) = settings_rows(ui, &form, id, &editor.session.course, None, settings) {
         editor.run("course.set_quiz", patch);
     }
 }
@@ -211,13 +285,15 @@ fn show_quiz_set(
     quiz: &QuizSet,
 ) -> Option<(&'static str, Json)> {
     let mut patch: Option<Json> = None;
-    let [passing, time, review] = settings_labels();
+    let [passing, mark, attempts, time, review] = settings_labels();
     let form = Form::new(
         ui,
         &[
             tl!("Name"),
             tl!("Results slide"),
             passing,
+            mark,
+            attempts,
             time,
             review,
             tl!("Questions"),
@@ -259,7 +335,7 @@ fn show_quiz_set(
             patch = Some(json!({ "passing_percent": percent }));
         }
     });
-    if let Some(found) = settings_rows(ui, &form, id, quiz.settings) {
+    if let Some(found) = settings_rows(ui, &form, id, course, Some(quiz), quiz.settings) {
         patch = Some(found);
     }
     form.row_top(ui, tl!("Questions"), |ui, _| {
@@ -384,6 +460,23 @@ pub(crate) fn question_options_ui(
         {
             *committed = true;
         }
+    }
+    let mut limited = editor.ui.question.time_limit_s.is_some();
+    if crate::widgets::checkbox(ui, &mut limited, tl!("Limit the time for this question"))
+        .on_hover_text(tl!(
+            "The clock runs while the question is on screen. When it ends, the answer is submitted as it stands and the question closes."
+        ))
+        .changed()
+    {
+        editor.ui.question.time_limit_s = limited.then_some(NEW_QUESTION_LIMIT_S);
+        *committed = true;
+    }
+    let limit_id = ui.scope_id().with(("question-limit", &slide.id));
+    if let Some(limit) = editor.ui.question.time_limit_s
+        && let Some(total) = limit_fields(ui, limit_id, limit)
+    {
+        editor.ui.question.time_limit_s = Some(total);
+        *committed = true;
     }
     if editor.session.course.bank_slide(&slide.id).is_some() {
         ui.label(tl!("Draw group"));
@@ -519,6 +612,25 @@ mod tests {
         assert_eq!(questions_before(&course, "r2"), ["q3"]);
         // Nothing before the first one: every question.
         assert_eq!(questions_before(&course, "r0"), ["q1", "q2", "q3"]);
+    }
+
+    #[test]
+    fn a_pass_mark_in_points_starts_where_the_percentage_is() {
+        let mut course = course();
+        let most = u32::try_from(course.quiz_most_points(None)).expect("points");
+        assert!(most > 0);
+        let mark = |course: &Course, percent: u8| {
+            let settings = QuizSettings {
+                passing_percent: percent,
+                ..QuizSettings::default()
+            };
+            new_passing_points(course, None, settings)
+        };
+        assert_eq!(mark(&course, 100), most);
+        assert_eq!(mark(&course, 50), most.div_ceil(2));
+        assert_eq!(mark(&course, 0), 1);
+        course.scenes[0].slides.clear();
+        assert_eq!(mark(&course, 80), 1, "no question yet");
     }
 
     #[test]

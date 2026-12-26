@@ -64,6 +64,10 @@ pub fn default_multiple_choice_question() -> Question {
         word_bank_text: String::new(),
         word_bank_distractors: Vec::new(),
         word_bank_reuse: false,
+        drop_downs: false,
+        pick_on_slide: false,
+        how_many: false,
+        time_limit_s: None,
         pairs: Vec::new(),
         hotspot_image: None,
         regions: Vec::new(),
@@ -1028,6 +1032,9 @@ fn clear_kind_payload(q: &mut Question) {
     q.word_bank_text.clear();
     q.word_bank_distractors.clear();
     q.word_bank_reuse = false;
+    q.drop_downs = false;
+    q.pick_on_slide = false;
+    q.how_many = false;
     q.pairs.clear();
     q.case_sensitive = false;
     q.hotspot_image = None;
@@ -1077,6 +1084,19 @@ pub fn apply_question_kind(
     if q.kind == kind {
         return Ok(());
     }
+    let picks = |kind| {
+        matches!(
+            kind,
+            QuestionKind::MultipleChoice | QuestionKind::MultipleResponse
+        )
+    };
+    let pick_on_slide = q.pick_on_slide && picks(kind);
+    if q.pick_on_slide && !pick_on_slide {
+        // Another kind cannot be answered by a picture or a shape on the slide.
+        for choice in &mut q.choices {
+            choice.object = None;
+        }
+    }
     match kind {
         QuestionKind::TrueFalse => {
             q.choices = vec![
@@ -1116,6 +1136,7 @@ pub fn apply_question_kind(
                 condition: NumericCondition::EqualTo,
                 value: 0.0,
                 upper: None,
+                tolerance: None,
             }];
             q.shuffle = false;
         }
@@ -1315,6 +1336,7 @@ pub fn apply_question_kind(
         }
     }
     q.kind = kind;
+    q.pick_on_slide = pick_on_slide;
     // Answer pictures are drawn only in the generated rows of the four answer-row kinds.
     if !crate::question_layout::kind_has_placeable_choices(kind) {
         for choice in &mut q.choices {

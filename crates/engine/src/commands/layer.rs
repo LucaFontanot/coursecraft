@@ -921,6 +921,7 @@ fn remap_pasted_layer_trigger(
         | Action::ReviewQuiz
         | Action::ExitReview
         | Action::PrintSlide
+        | Action::PrintResults
         | Action::CompleteCourse { .. }
         | Action::ExitCourse
         | Action::RestartCourse { .. }

@@ -68,6 +68,10 @@ pub const CHROME_STRINGS: &[(&str, &str)] = &[
     ("loading", "Loading"),
     ("startCourse", "Play"),
     ("fillInPlaceholder", "Type your answer"),
+    (
+        "countHint",
+        "Whole number. The up and down arrow keys change it.",
+    ),
     ("choosePlaceholder", "Choose…"),
     ("captions", "Captions on/off"),
     ("captionStyle", "Caption text size"),
@@ -191,11 +195,28 @@ pub const CHROME_STRINGS: &[(&str, &str)] = &[
     ("timer", "Timer"),
     ("quizTime", "Time left"),
     ("quizTimeUp", "Time is up. Your answers were submitted."),
+    ("questionTime", "Time for this question"),
+    ("questionTimeUp", "Time is up for this question."),
     ("quizPaused", "The quiz is paused. Press Play to go on."),
+    ("questionPaused", "Paused. Press Play to go on."),
+    ("countMore", "One more"),
+    ("countFewer", "One fewer"),
     (
         "retryRefused",
         "You cannot take this quiz again: the time for its questions is up. Your answers are kept.",
     ),
+    (
+        "noQuizAttempts",
+        "You have taken this quiz as many times as allowed. Your answers are kept.",
+    ),
+    (
+        "resultsScore",
+        "Score: {percent}% ({points} of {max} points)",
+    ),
+    ("resultsPassed", "Passed"),
+    ("resultsFailed", "Not passed"),
+    ("notAnswered", "Not answered"),
+    ("yourAnswer", "Your answer: {answer}"),
     ("progressMeter", "Progress meter"),
     ("input", "Input"),
     ("marker", "Marker"),
@@ -1796,6 +1817,12 @@ where
 pub struct QuizSettings {
     /// Pass mark as a percentage of available points.
     pub passing_percent: u8,
+    /// Pass mark in points. When set, `passing_percent` is not used. Omitted when unset.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub passing_points: Option<u32>,
+    /// How many times the quiz can be taken; 0, the default, is no limit. Omitted when 0.
+    #[serde(default, skip_serializing_if = "is_zero_u32")]
+    pub attempts: u32,
     /// Seconds the learner has to answer the quiz, from its first question. Omitted
     /// when there is no limit.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1809,10 +1836,32 @@ pub struct QuizSettings {
     pub review_only_wrong: bool,
 }
 
+impl QuizSettings {
+    /// Whether `points`, which are `percent` of the quiz, pass it.
+    #[must_use]
+    pub fn passes(&self, points: u64, percent: u64) -> bool {
+        match self.passing_points {
+            Some(mark) => points >= u64::from(mark),
+            None => percent >= u64::from(self.passing_percent),
+        }
+    }
+
+    /// The pass mark to write in a package, where it is a share of the score. A mark in
+    /// points has none: the course itself says whether the learner passed.
+    #[must_use]
+    pub fn package_percent(&self) -> Option<u8> {
+        self.passing_points
+            .is_none()
+            .then_some(self.passing_percent)
+    }
+}
+
 impl Default for QuizSettings {
     fn default() -> Self {
         Self {
             passing_percent: 80,
+            passing_points: None,
+            attempts: 0,
             time_limit_s: None,
             review_hide_correct: false,
             review_only_wrong: false,

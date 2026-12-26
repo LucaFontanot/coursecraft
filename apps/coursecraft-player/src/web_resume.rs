@@ -168,6 +168,7 @@ impl<S: SuspendStorage> WebResume<S> {
                 effect,
                 Effect::SlideEntered { .. }
                     | Effect::QuizTime { .. }
+                    | Effect::QuestionTime { .. }
                     | Effect::LanguageChanged { .. }
             )
         }) {

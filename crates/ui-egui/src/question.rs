@@ -108,6 +108,14 @@ pub struct QuestionState {
     pub word_bank_text: String,
     pub word_bank_distractors: Vec<String>,
     pub word_bank_reuse: bool,
+    /// Sequence: places picked from a list beside each item.
+    pub drop_downs: bool,
+    /// Pick one or many: the answers are objects on the slide, without marks.
+    pub pick_on_slide: bool,
+    /// Numeric: the answer is a count.
+    pub how_many: bool,
+    /// Seconds to answer the question in.
+    pub time_limit_s: Option<u32>,
     pub pairs: Vec<MatchPair>,
     pub hotspot_image: Option<String>,
     pub regions: Vec<HotspotRegion>,
@@ -188,6 +196,10 @@ impl Default for QuestionState {
             word_bank_text: String::new(),
             word_bank_distractors: Vec::new(),
             word_bank_reuse: false,
+            drop_downs: false,
+            pick_on_slide: false,
+            how_many: false,
+            time_limit_s: None,
             pairs: Vec::new(),
             hotspot_image: None,
             regions: Vec::new(),
@@ -271,6 +283,10 @@ impl QuestionState {
             self.word_bank_text = q.word_bank_text.clone();
             self.word_bank_distractors = q.word_bank_distractors.clone();
             self.word_bank_reuse = q.word_bank_reuse;
+            self.drop_downs = q.drop_downs;
+            self.pick_on_slide = q.pick_on_slide;
+            self.how_many = q.how_many;
+            self.time_limit_s = q.time_limit_s;
             self.pairs = q.pairs.clone();
             self.hotspot_image = q.hotspot_image.clone();
             self.regions = q.regions.clone();
@@ -327,6 +343,10 @@ impl QuestionState {
             self.word_bank_text.clear();
             self.word_bank_distractors.clear();
             self.word_bank_reuse = false;
+            self.drop_downs = false;
+            self.pick_on_slide = false;
+            self.how_many = false;
+            self.time_limit_s = None;
             self.pairs.clear();
             self.hotspot_image = None;
             self.regions.clear();
@@ -378,6 +398,10 @@ impl QuestionState {
             word_bank_text: self.word_bank_text.clone(),
             word_bank_distractors: self.word_bank_distractors.clone(),
             word_bank_reuse: self.word_bank_reuse,
+            drop_downs: self.drop_downs,
+            pick_on_slide: self.pick_on_slide,
+            how_many: self.how_many,
+            time_limit_s: self.time_limit_s,
             pairs: self.pairs.clone(),
             hotspot_image: self.hotspot_image.clone(),
             regions: self.regions.clone(),
@@ -1563,6 +1587,7 @@ fn show_choice_rows(
     if narrow_panel {
         show_choice_text_boxes(editor, ui, slide, structural);
     }
+    show_pick_on_slide(editor, ui, slide, structural, marks && list_edit);
     // With nothing to offer, one disabled line says the feature exists and what it needs.
     if let Some(first) = editor.ui.question.choices.first()
         && editor
@@ -1601,6 +1626,42 @@ fn show_choice_rows(
             first.correct = true;
         }
         *committed = true;
+    }
+}
+
+/// "Answers are objects on the slide" for pick one and pick many, when the slide holds an
+/// object that can be one.
+fn show_pick_on_slide(
+    editor: &mut crate::Editor,
+    ui: &mut Ui,
+    slide: &Slide,
+    structural: &mut Vec<(&'static str, Json)>,
+    picks: bool,
+) {
+    let offered = picks && slide.objects.iter().any(|o| o.kind.can_be_picked());
+    if !offered && !editor.ui.question.pick_on_slide {
+        return;
+    }
+    ui.add_space(4.0);
+    // The course says whether it is on: turning it off can be refused.
+    let mut on = editor.ui.question.pick_on_slide;
+    if crate::widgets::checkbox(
+        ui,
+        &mut on,
+        crate::tl!("The learner picks objects on the slide"),
+    )
+    .on_hover_text(crate::tl!(
+        "Choose the object of each answer below. It is picked where it stands, with no radio button or check mark"
+    ))
+    .changed()
+    {
+        structural.push((
+            "question.set_options",
+            serde_json::json!({
+                "slide": slide.id,
+                "pick_on_slide": on,
+            }),
+        ));
     }
 }
 
@@ -1666,11 +1727,8 @@ pub(crate) fn choice_object_candidates(slide: &Slide, choice: &str) -> Vec<(Stri
         .objects
         .iter()
         .filter(|o| {
-            matches!(
-                o.kind,
-                coursecraft_course::ObjectKind::Text { .. }
-                    | coursecraft_course::ObjectKind::Button { .. }
-            ) && o.drag.is_none()
+            question.takes_answer_object(&o.kind)
+                && o.drag.is_none()
                 && question.prompt_object.as_deref() != Some(o.id.as_str())
                 && !clicked(&o.id)
                 && !question
@@ -1844,6 +1902,26 @@ pub(crate) fn show_fill_in(
     }
 }
 
+/// The tolerance of an exact numeric answer; 0 is none. True when it is to be saved.
+fn tolerance_field(ui: &mut Ui, answer: &mut NumericAnswer) -> bool {
+    ui.label(crate::tl!("give or take"));
+    let mut tolerance = answer.tolerance.unwrap_or(0.0);
+    let response = ui
+        .add(
+            DragValue::new(&mut tolerance)
+                .speed(0.01)
+                .range(0.0..=1_000_000_000.0),
+        )
+        .on_hover_text(crate::tl!(
+            "How far from the number an answer may be and still be right. 0 takes only the number itself."
+        ));
+    if response.changed() {
+        answer.tolerance = (tolerance > 0.0).then_some(tolerance);
+    }
+    let enter = response.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+    response.drag_stopped() || response.lost_focus() || enter
+}
+
 pub(crate) fn show_numeric(
     editor: &mut crate::Editor,
     ui: &mut Ui,
@@ -1918,6 +1996,9 @@ pub(crate) fn show_numeric(
                         } else {
                             answer.upper = None;
                         }
+                        if condition != NumericCondition::EqualTo {
+                            answer.tolerance = None;
+                        }
                         changed = true;
                     }
                 }
@@ -1957,6 +2038,9 @@ pub(crate) fn show_numeric(
                     changed = true;
                 }
             }
+            if answer.condition == NumericCondition::EqualTo {
+                changed |= tolerance_field(ui, answer);
+            }
             let remove_response = icon_button_danger_reason(
                 ui,
                 Icon::Trash,
@@ -1989,6 +2073,21 @@ pub(crate) fn show_numeric(
         structural.push((
             "question.remove_numeric_answer",
             serde_json::json!({ "slide": sid, "index": index }),
+        ));
+    }
+    if crate::widgets::checkbox(
+        ui,
+        &mut editor.ui.question.how_many,
+        crate::tl!("How many: the answer is a count"),
+    )
+    .on_hover_text(crate::tl!(
+        "The learner gives a whole number from 0, typed or changed with plus and minus buttons"
+    ))
+    .changed()
+    {
+        structural.push((
+            "question.set_options",
+            serde_json::json!({ "slide": sid, "how_many": editor.ui.question.how_many }),
         ));
     }
 }
@@ -2295,6 +2394,24 @@ pub(crate) fn show_sequence(
             });
             ui.add_space(4.0);
         }
+    }
+    if crate::widgets::checkbox(
+        ui,
+        &mut editor.ui.question.drop_downs,
+        crate::tl!("Choose each place from a list"),
+    )
+    .on_hover_text(crate::tl!(
+        "The learner picks the place of each item from a list beside it, instead of moving the items"
+    ))
+    .changed()
+    {
+        structural.push((
+            "question.set_options",
+            serde_json::json!({
+                "slide": sid,
+                "drop_downs": editor.ui.question.drop_downs,
+            }),
+        ));
     }
     if let Some((id, to)) = reorder {
         structural.push((
