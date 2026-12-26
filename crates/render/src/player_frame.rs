@@ -2044,14 +2044,29 @@ pub(crate) fn review_banner_text(player: &Player<'_>) -> Option<String> {
     let slide = player.current_slide()?;
     let question = slide.question.as_ref()?;
     let answer = player.state().answers.get(&slide.id)?;
-    let reviewed = player.reviewed_slides();
+    let course = player.course();
+    let plain =
+        course.quizzes.is_empty() && !course.quiz.is_some_and(|quiz| quiz.review_only_wrong);
+    let reviewed: Vec<usize> = if plain {
+        // One quiz reviewed whole: the place among all answered questions, practice too.
+        player
+            .play_order()
+            .iter()
+            .enumerate()
+            .filter(|(_, slide)| {
+                slide.question.is_some() && player.state().answers.contains_key(&slide.id)
+            })
+            .map(|(i, _)| i)
+            .collect()
+    } else {
+        player.reviewed_slides()
+    };
     let current = player.state().slide;
     let position = reviewed
         .iter()
         .position(|index| *index == current)?
         .saturating_add(1);
     let total = reviewed.len();
-    let course = player.course();
     let place = fill(
         course.chrome_string("reviewQuestion"),
         &[("n", &position.to_string()), ("total", &total.to_string())],

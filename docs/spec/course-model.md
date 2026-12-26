@@ -1234,7 +1234,7 @@ Unset `output` (and no legacy `image_quality`) means Original, so a course saved
 
 `slide` is the results slide, in a scene and without a question; a slide is the results slide of at most one quiz. `questions` lists question slides and draw slides in scenes; a draw slide stands for every question it draws. `settings` has the fields of `course.quiz`. What each quiz scores and which one reports to the LMS is in [triggers.md](triggers.md#quizzes-with-their-own-results-slide). A quiz whose results slide does not submit results is a **Warning**; the other rules are **Errors**.
 
-`question_defaults` (omitted when empty) is what a new question starts with: `points`, `penalty`, `attempts` (0 = unlimited) and `shuffle`, each optional. An unset field keeps the built-in value. Changing it does not touch questions that exist. Points, penalty and attempts do not apply to survey questions, nor `shuffle` to kinds without a choice order.
+`question_defaults` (omitted when empty) is what a new question starts with: `points`, `penalty`, `attempts` (0 = unlimited) and `shuffle`, each optional. An unset field keeps the built-in value. It covers questions made by any command, including `question.convert_slide` and `course.import_outline`, whose sources carry none of these values. Changing it does not touch questions that exist. Points, penalty and attempts do not apply to survey questions, nor `shuffle` to kinds without a choice order.
 
 A question has two more optional fields:
 

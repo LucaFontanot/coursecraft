@@ -203,3 +203,46 @@ fn new_questions_start_with_the_course_defaults() {
         json!({ "penalty": 1001 }),
     );
 }
+
+#[test]
+fn converted_and_outlined_questions_take_the_course_defaults() {
+    let mut s = Session::blank("C");
+    ok(
+        &mut s,
+        "course.set_question_defaults",
+        json!({ "points": 4, "penalty": 1, "attempts": 3, "shuffle": true }),
+    );
+    ok(
+        &mut s,
+        "question.convert_slide",
+        json!({ "slide": "slide1", "type": "custom" }),
+    );
+    let q = s
+        .course
+        .slide("slide1")
+        .and_then(|sl| sl.question.clone())
+        .expect("question");
+    // A custom question has no choices to shuffle.
+    assert_eq!(
+        (q.points, q.penalty, q.attempts, q.shuffle),
+        (4, 1, 3, false)
+    );
+
+    ok(
+        &mut s,
+        "course.import_outline",
+        json!({ "outline": { "scenes": [{ "title": "S", "slides": [{ "title": "Quiz",
+            "question": { "prompt": "P", "choices": [
+                { "text": "A", "correct": true }, { "text": "B" }] } }] }] } }),
+    );
+    let q = s
+        .course
+        .slides()
+        .filter_map(|sl| sl.question.as_ref())
+        .find(|q| q.prompt == "P")
+        .expect("question");
+    assert_eq!(
+        (q.points, q.penalty, q.attempts, q.shuffle),
+        (4, 1, 3, true)
+    );
+}

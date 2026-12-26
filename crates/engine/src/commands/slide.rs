@@ -4145,7 +4145,9 @@ fn outline_slide(
         }
     }
     if let Some(q) = &os.question {
-        slide.question = Some(outline_question(q));
+        let mut question = outline_question(q);
+        course.question_defaults.apply(&mut question);
+        slide.question = Some(question);
         add_feedback_layers(&mut slide, theme, size);
         super::feedback_layouts::fill_detached(
             course,

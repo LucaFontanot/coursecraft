@@ -806,6 +806,7 @@ impl<'c> Player<'c> {
         if quiz.is_none() && !self.course.banks.is_empty() {
             let new_seed = seed_for(&self.st.draw_seed.to_string(), self.st.quiz_attempts) as u32;
             self.st.draw_seed = new_seed;
+            self.drawn = crate::draw::drawn_by(self.course, new_seed);
             let new_slides = if let Some(ref subset) = self.preview_subset {
                 crate::draw::filter_subset(self.course, new_seed, subset)
                     .into_iter()

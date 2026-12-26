@@ -2,7 +2,9 @@
 //! picks follow from the shuffle of the bank: with seed 0 the bank below comes out as
 //! q2 q4 q5 q6 q3 q1, with seed 3 as q6 q5 q2 q1 q4 q3.
 
-use coursecraft_course::Course;
+use std::collections::BTreeSet;
+
+use coursecraft_course::{BankDraw, Course, Slide, best_draw_total};
 use serde_json::{Value as Json, json};
 
 use crate::Player;
@@ -169,4 +171,94 @@ fn a_rule_on_one_question_holds_for_its_whole_group() {
         &groups,
     );
     assert_eq!(drawn(&c, 0), ["q2", "q4", "q5", "q3"]);
+}
+
+/// The same picks as `pick_units` makes, without always, never or reserved questions,
+/// looking ahead anew for each part.
+fn simple_picks(sizes: &[usize], count: usize) -> Vec<bool> {
+    let mut goal = best_draw_total(sizes, count);
+    sizes
+        .iter()
+        .enumerate()
+        .map(|(i, size)| {
+            let take =
+                *size <= goal && best_draw_total(&sizes[i + 1..], goal - size) == goal - size;
+            if take {
+                goal -= size;
+            }
+            take
+        })
+        .collect()
+}
+
+fn picks(sizes: &[usize], count: usize) -> Vec<bool> {
+    let total: usize = sizes.iter().sum();
+    let slides: Vec<Slide> = (0..total)
+        .map(|i| serde_json::from_value(question(&format!("q{i}"), "")).expect("slide"))
+        .collect();
+    let mut rest = slides.iter();
+    let units: Vec<Vec<&Slide>> = sizes
+        .iter()
+        .map(|size| rest.by_ref().take(*size).collect())
+        .collect();
+    let draw: BankDraw =
+        serde_json::from_value(json!({ "bank": "bank", "count": count })).expect("draw");
+    crate::draw::pick_units(&units, &draw, &BTreeSet::new())
+}
+
+#[test]
+fn one_table_picks_what_looking_ahead_each_time_picks() {
+    // Every mix of five parts of 1 to 3 questions, and every count.
+    for mix in 0..3usize.pow(5) {
+        let sizes: Vec<usize> = (0..5u32).map(|i| mix / 3usize.pow(i) % 3 + 1).collect();
+        let total: usize = sizes.iter().sum();
+        for count in 0..=total {
+            assert_eq!(
+                picks(&sizes, count),
+                simple_picks(&sizes, count),
+                "{sizes:?} {count}"
+            );
+        }
+    }
+}
+
+#[test]
+fn a_large_bank_with_groups_draws_quickly() {
+    let sizes: Vec<usize> = (0..1000).map(|i| i % 4 + 1).collect();
+    let start = std::time::Instant::now();
+    let picked = picks(&sizes, 1201);
+    // Looking ahead anew for each of the 1000 parts takes minutes in a test build.
+    assert!(start.elapsed() < std::time::Duration::from_secs(5));
+    let total: usize = sizes
+        .iter()
+        .zip(&picked)
+        .filter(|(_, take)| **take)
+        .map(|(size, _)| size)
+        .sum();
+    assert_eq!(total, 1201);
+}
+
+#[test]
+fn the_kept_draws_follow_a_retry() {
+    let mut c = course(&[json!({ "bank": "bank", "count": 3 })], &[]);
+    c.scenes[0].slides[0].triggers.push(
+        serde_json::from_value(json!({ "when": { "event": "timeline_starts" },
+            "action": { "action": "retry_quiz" } }))
+        .expect("trigger"),
+    );
+    let mut player = Player::with_draw_seed(&c, 0).expect("player");
+    let before = player.drawn.clone();
+    player.handle(&crate::Input::Start);
+    assert_ne!(player.st.draw_seed, 0);
+    assert_eq!(
+        *player.drawn,
+        *crate::draw::drawn_by(&c, player.st.draw_seed)
+    );
+    assert_eq!(player.drawn.len(), before.len());
+    assert_eq!(player.slide_position("draw0"), Some(1));
+    // A host that rebuilds the player keeps the list.
+    let plan = player.play_plan();
+    let state = player.state().clone();
+    let again = Player::resume_trusted(&c, state, &plan).expect("resume");
+    assert_eq!(*again.drawn, *player.drawn);
 }

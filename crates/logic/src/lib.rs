@@ -1682,6 +1682,7 @@ pub(crate) struct SlideCache<'c> {
 #[derive(Clone, Debug)]
 pub struct PlayPlan {
     draw_seed: u32,
+    drawn: draw::Drawn,
     slides: Vec<SlideLoc>,
     preview_subset: Option<Vec<String>>,
     preview_start_slide: Option<String>,
@@ -1704,6 +1705,8 @@ pub(crate) struct HoverRestore {
 pub struct Player<'c> {
     course: &'c Course,
     slides: Vec<&'c Slide>,
+    /// Which draw slide drew each drawn question, for `st.draw_seed`.
+    drawn: draw::Drawn,
     st: PlayerState,
     /// Whether `st` currently belongs to an entered slide. Not serialised; used
     /// to avoid saving a slide state that was never played.
@@ -1890,6 +1893,7 @@ impl<'c> Player<'c> {
         let mut p = Self {
             course,
             slides,
+            drawn: draw::drawn_by(course, seed),
             st,
             entered: false,
             slide_cache: SlideCache::default(),
@@ -1925,6 +1929,7 @@ impl<'c> Player<'c> {
         let mut p = Self {
             course,
             slides,
+            drawn: draw::drawn_by(course, 0),
             st,
             entered: false,
             slide_cache: SlideCache::default(),
@@ -1965,6 +1970,7 @@ impl<'c> Player<'c> {
             .collect();
         PlayPlan {
             draw_seed: self.st.draw_seed,
+            drawn: self.drawn.clone(),
             slides,
             preview_subset: self.preview_subset.clone(),
             preview_start_slide: self.preview_start_slide.clone(),
@@ -2008,7 +2014,15 @@ impl<'c> Player<'c> {
         } else {
             (None, None)
         };
-        Self::finish_resume(course, slides, state, preview_subset, preview_start_slide)
+        let drawn = draw::drawn_by(course, state.draw_seed);
+        Self::finish_resume(
+            course,
+            slides,
+            drawn,
+            state,
+            preview_subset,
+            preview_start_slide,
+        )
     }
 
     /// Restore a player from a state produced by this same validated course
@@ -2051,6 +2065,7 @@ impl<'c> Player<'c> {
         Self::finish_resume(
             course,
             slides,
+            plan.drawn.clone(),
             state,
             plan.preview_subset.clone(),
             plan.preview_start_slide.clone(),
@@ -2060,6 +2075,7 @@ impl<'c> Player<'c> {
     fn finish_resume(
         course: &'c Course,
         slides: Vec<&'c Slide>,
+        drawn: draw::Drawn,
         state: PlayerState,
         preview_subset: Option<Vec<String>>,
         preview_start_slide: Option<String>,
@@ -2080,6 +2096,7 @@ impl<'c> Player<'c> {
         let mut p = Self {
             course,
             slides,
+            drawn,
             st: state,
             entered,
             slide_cache: SlideCache::default(),
@@ -2699,7 +2716,11 @@ impl<'c> Player<'c> {
     /// drawn, or any unknown id, has no position.
     #[must_use]
     pub fn slide_position(&self, id: &str) -> Option<usize> {
-        draw::position_in_expanded(self.course, &self.slides, self.st.draw_seed, id)
+        self.slides.iter().position(|s| s.id == id).or_else(|| {
+            self.slides
+                .iter()
+                .position(|s| self.drawn.get(&s.id).is_some_and(|draw| draw == id))
+        })
     }
 
     /// Current slide. Valid after construction even before [`Input::Start`].
@@ -2725,7 +2746,8 @@ impl<'c> Player<'c> {
         // A drawn question takes its draw slide's overrides first, then its own.
         let origin = slide
             .filter(|s| self.course.bank_slide(&s.id).is_some())
-            .and_then(|s| draw::draw_origin(self.course, self.st.draw_seed, &s.id));
+            .and_then(|s| self.drawn.get(&s.id))
+            .and_then(|draw| self.course.slides().find(|s| s.id == *draw));
         let mut settings = match origin {
             Some(draw) => self.course.player.for_slide(Some(draw)).for_slide(slide),
             None => self.course.player.for_slide(slide),

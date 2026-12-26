@@ -52,19 +52,12 @@ impl<'c> Player<'c> {
     /// Ids of the play-order slides `quiz` names, drawn questions included.
     fn quiz_slide_ids(&self, quiz: &QuizSet) -> BTreeSet<String> {
         let mut ids: BTreeSet<String> = quiz.questions.iter().cloned().collect();
-        let draws = self
-            .course
-            .slides()
-            .any(|slide| slide.draw.is_some() && quiz.questions.contains(&slide.id));
-        if draws {
-            for (slide, origin) in
-                crate::draw::play_order_with_origin(self.course, self.st.draw_seed)
-            {
-                if origin.is_some_and(|draw| quiz.questions.contains(&draw.id)) {
-                    ids.insert(slide.id.clone());
-                }
-            }
-        }
+        ids.extend(
+            self.drawn
+                .iter()
+                .filter(|(_, draw)| quiz.questions.contains(draw))
+                .map(|(slide, _)| slide.clone()),
+        );
         ids
     }
 

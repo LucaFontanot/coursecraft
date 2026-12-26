@@ -144,7 +144,8 @@ impl<S: SuspendStorage> WebResume<S> {
         Player::with_draw_seed(course, seed)
     }
 
-    /// Update cached state and persist to storage when the slide changes.
+    /// Update cached state and persist to storage when the slide changes, or when the time
+    /// left in a quiz starts, passes a whole minute or ends.
     pub fn after_input(&mut self, course: &Course, state: &PlayerState, effects: &[Effect]) {
         // Most inputs leave the state alone; copy it only when it changed, and
         // into the old copy so its buffers are reused.
@@ -153,10 +154,12 @@ impl<S: SuspendStorage> WebResume<S> {
             Some(last) => last.clone_from(state),
             None => self.last_state = Some(state.clone()),
         }
-        if effects
-            .iter()
-            .any(|effect| matches!(effect, Effect::SlideEntered { .. }))
-        {
+        if effects.iter().any(|effect| {
+            matches!(
+                effect,
+                Effect::SlideEntered { .. } | Effect::QuizTime { .. }
+            )
+        }) {
             self.save(course, state);
         }
     }
@@ -307,6 +310,33 @@ mod tests {
         assert_eq!(
             resumed.current_slide().map(|s| s.id.as_str()),
             Some(course.scenes[0].slides[1].id.as_str())
+        );
+    }
+
+    #[test]
+    fn web_resume_saves_the_time_left_in_a_quiz_every_minute() {
+        let course = Course::from_json(
+            r#"{ "schema_version": 1, "id": "timed", "title": "Timed",
+                "quiz": { "passing_percent": 50, "time_limit_s": 600 },
+                "scenes": [{ "id": "sc", "title": "Scene", "slides": [
+                    { "id": "q", "title": "Question", "objects": [],
+                      "question": { "kind": "multiple_choice", "prompt": "Pick", "points": 10,
+                        "choices": [{ "id": "a", "text": "A", "correct": true },
+                                    { "id": "b", "text": "B" }] } }] }] }"#,
+        )
+        .expect("course");
+        let mut resume = WebResume::new(MemoryStorage::default(), &course);
+        let mut player = resume.load_player(&course, 1).expect("load");
+        for input in [Input::Start, Input::Tick { ms: 60_000 }] {
+            let fx = player.handle(&input);
+            resume.after_input(&course, player.state(), &fx);
+        }
+        // The page closes without a last save.
+        let resume = WebResume::new(resume.storage, &course);
+        let resumed = resume.load_player(&course, 1).expect("resume");
+        assert_eq!(
+            resumed.value("Quiz.TimeRemaining"),
+            Some(Value::Number(540.0))
         );
     }
 

@@ -58,17 +58,12 @@ impl Player<'_> {
                 .position(|sc| sc.slides.iter().any(|s| s.id == id))
         };
         // A drawn bank slide takes the scene of the draw slide that drew it.
-        let origins: std::collections::BTreeMap<&str, &str> =
-            crate::draw::play_order_with_origin(self.course, self.st.draw_seed)
-                .into_iter()
-                .filter_map(|(slide, origin)| Some((slide.id.as_str(), origin?.id.as_str())))
-                .collect();
         let mut current = None;
         self.slides
             .iter()
             .map(|slide| {
                 let own = scene_of(&slide.id)
-                    .or_else(|| origins.get(slide.id.as_str()).and_then(|o| scene_of(o)));
+                    .or_else(|| self.drawn.get(&slide.id).and_then(|o| scene_of(o)));
                 if own.is_some() {
                     current = own;
                 }
