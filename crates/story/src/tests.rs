@@ -970,6 +970,11 @@ fn vectors_keep_their_curves_and_colours_keep_their_alpha() {
         panic!("a path")
     };
     assert_eq!(path.style, coursecraft_course::PathStyle::Bezier);
+    assert_eq!(path.outline.color.0, "#FFEA00", "the first stop");
+    let Some(coursecraft_course::FillStyle::Linear { stops, .. }) = &path.outline.gradient else {
+        panic!("a gradient outline: {:?}", path.outline)
+    };
+    assert_eq!(stops.len(), 2);
     let pts: Vec<(f32, f32)> = path.points.iter().map(|p| (p.x, p.y)).collect();
     assert_eq!(
         pts,
@@ -995,6 +1000,24 @@ fn vectors_keep_their_curves_and_colours_keep_their_alpha() {
     };
     let outline = outline.as_ref().expect("a gradient line");
     assert_eq!(outline.color.0, "#FFEA00", "its first stop");
+}
+
+#[test]
+fn a_gradient_line_of_another_kind_is_drawn_linear_and_noted_once() {
+    let notes = |attrs: &str| {
+        let shapes = format!(
+            r#"<oval g="o" name="Ring"><loc l="0" t="0" r="10" b="10" /><bG><solidFill><clr><srgbClr val="FFFFFF" /></clr></solidFill><gradLine {attrs}><stops><stop pos="0"><clr><srgbClr val="FFEA00" /></clr></stop><stop pos="100"><clr><srgbClr val="FBB544" /></clr></stop></stops></gradLine><lineStyle w="10" /></bG></oval>"#
+        );
+        import_story(&themed_package_with("", "", ["", "", &shapes]), "T")
+            .unwrap()
+            .report
+            .notes
+            .iter()
+            .filter(|n| format!("{n:?}").contains("outline gradient of type"))
+            .count()
+    };
+    assert_eq!(notes(r#"type="path""#), 1);
+    assert_eq!(notes(r#"type="lin""#), 0);
 }
 
 #[test]

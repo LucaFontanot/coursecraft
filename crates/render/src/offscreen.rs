@@ -3,6 +3,10 @@
 //! Produces RGBA images from slides without opening a window or needing a GPU.
 //! Works in both authoring (static/editor) and player (runtime simulation) modes.
 
+mod items;
+
+pub(crate) use items::{ItemRasterizer, ItemsView};
+
 use std::collections::HashMap;
 
 use coursecraft_course::{Course, Slide};
@@ -139,6 +143,20 @@ impl From<MediaError> for RenderError {
     fn from(err: MediaError) -> Self {
         Self::Media(err)
     }
+}
+
+const STILL_ID: &str = "coursecraft-still-pictures";
+
+/// Note that `ctx` draws still pictures: each is looked at by itself, so nothing in it may be
+/// left at a passing low quality.
+fn mark_still(ctx: &egui::Context) {
+    ctx.data_mut(|d| d.insert_temp(egui::Id::unique(STILL_ID), true));
+}
+
+/// Whether [`mark_still`] was called for `ctx`.
+pub(crate) fn draws_stills(ctx: &egui::Context) -> bool {
+    ctx.data(|d| d.get_temp(egui::Id::unique(STILL_ID)))
+        .unwrap_or(false)
 }
 
 struct StoredTexture {
@@ -473,6 +491,7 @@ fn render_ui_at_bounded(
 
     let ctx = egui::Context::default();
     ctx.set_pixels_per_point(ppp);
+    mark_still(&ctx);
     install_fonts(&ctx);
 
     setup(&ctx);
@@ -1172,6 +1191,7 @@ impl OffscreenRenderer {
     pub fn new() -> Self {
         let ctx = egui::Context::default();
         ctx.set_pixels_per_point(1.0);
+        mark_still(&ctx);
         install_fonts(&ctx);
         let mut media_cache = MediaCache::new();
         media_cache.set_svg_debounce(false);
@@ -1702,6 +1722,20 @@ pub(crate) fn render_group_to_rgba(
     slide_bg: Option<&coursecraft_course::Color>,
     offset: (f32, f32),
 ) -> Option<RgbaImage> {
+    let local_items: Vec<crate::compose::DrawItem> = items
+        .iter()
+        .map(|it| {
+            let mut c = it.clone();
+            c.group_anim = None;
+            // The image holds the group alone, without the slide a backdrop would mix with.
+            c.backdrop = None;
+            // The outer painter draws the card upright after compositing the group.
+            if let crate::compose::Visual::Marker { open, .. } = &mut c.visual {
+                *open = false;
+            }
+            c
+        })
+        .collect();
     let pixel_w = pixel_w.clamp(1, 2048);
     let pixel_h = pixel_h.clamp(1, 2048);
     let buf_w = pixel_w.max(MIN_RENDER_WIDTH);
@@ -1716,18 +1750,6 @@ pub(crate) fn render_group_to_rgba(
     let off_t = SlideTransform::from_parts(t.scale() * zoom, off_slide_rect, t.slide_size());
     let font_defs = crate::font::active_font_defs(outer_ctx);
     let outer_language = crate::text_layout::text_language(outer_ctx);
-    let local_items: Vec<crate::compose::DrawItem> = items
-        .iter()
-        .map(|it| {
-            let mut c = it.clone();
-            c.group_anim = None;
-            // The outer painter draws the card upright after compositing the group.
-            if let crate::compose::Visual::Marker { open, .. } = &mut c.visual {
-                *open = false;
-            }
-            c
-        })
-        .collect();
     let mut local_cache = MediaCache::new();
     let img = render_ui_at(
         buf_w,

@@ -182,6 +182,8 @@ impl TileStyle {
                         dash_pattern: o.dash_pattern.clone(),
                         join: o.join,
                         miter_limit: o.miter_limit,
+                        cap: o.cap,
+                        gradient: None,
                     })
                 }),
                 shape: self.shape,
@@ -209,8 +211,11 @@ impl TileStyle {
                     offset_x: s.offset_x,
                     offset_y: s.offset_y,
                     blur: s.blur,
+                    inner: s.inner,
+                    more: Vec::new(),
                 })
             }),
+            backdrop: None,
             glow: self.glow.as_ref().and_then(|g| {
                 Some(ResolvedGlow {
                     color: parse(&g.color)?,

@@ -557,6 +557,8 @@ pub(super) fn draw_placement_preview(
             dash_pattern: None,
             join: coursecraft_course::LineJoin::Miter,
             miter_limit: None,
+            cap: Default::default(),
+            gradient: None,
         };
         coursecraft_render::paint_outline(painter, screen_rect, kind, &[], &outline, 1.0);
     } else if let Some(PlacementTool::Hotspot(shape)) = editor.ui.placement_tool {

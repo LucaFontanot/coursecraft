@@ -57,6 +57,7 @@ fn base_object(id: &str, kind: ObjectKind, frame: Rect) -> Object {
         flip_v: false,
         opacity: 1.0,
         shadow: None,
+        backdrop: None,
         glow: None,
         drag: None,
         locked: false,
@@ -143,6 +144,7 @@ fn make_empty_slide(id: &str, title: &str) -> Slide {
         duration_ms: 5000,
         background: None,
         background_fill: None,
+        background_layers: Vec::new(),
         objects: Vec::new(),
         layers: Vec::new(),
         groups: Vec::new(),
@@ -864,6 +866,8 @@ fn fixture_session() -> Session {
                     dash_pattern: None,
                     join: Default::default(),
                     miter_limit: None,
+                    cap: Default::default(),
+                    gradient: None,
                 },
                 start_end: Default::default(),
                 end_end: Default::default(),
@@ -1758,6 +1762,10 @@ fn command_cases() -> Vec<(&'static str, Json)> {
         (
             "object.set_glow",
             json!({ "slide": "slide1", "object": "obj_shape", "glow": { "size": 6.0, "color": "#FFFF0080" } }),
+        ),
+        (
+            "object.set_backdrop",
+            json!({ "slide": "slide1", "object": "obj_shape", "backdrop": { "blend": "multiply", "blur": 8.0 } }),
         ),
         (
             "object.apply_style",

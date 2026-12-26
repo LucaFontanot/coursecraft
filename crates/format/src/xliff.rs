@@ -965,6 +965,15 @@ fn push_state_units<'a>(
             runs: None,
         });
     }
+    if let Some(description) = &state.description
+        && !description.is_empty()
+    {
+        units.push(ExportUnit {
+            id: format!("{prefix}/state/{}/description", state.name),
+            text: description,
+            runs: None,
+        });
+    }
     for extra in &state.extras {
         match &extra.kind {
             StateExtraKind::Text { text, runs, .. } => push_runs_or_plain_unit(
@@ -1856,6 +1865,13 @@ fn object_text(object: &Object, field: &str) -> Option<String> {
                     _ => state.text.clone(),
                 });
         }
+        if let Some(state_name) = rest.strip_suffix("/description") {
+            return object
+                .states
+                .iter()
+                .find(|state| state.name == state_name)
+                .and_then(|state| state.description.clone());
+        }
         if let Some(before_alt) = rest.strip_suffix("/alt")
             && let Some((state_name, extra_id)) = before_alt.rsplit_once("/extra/")
         {
@@ -2253,6 +2269,18 @@ fn set_object_text(object: &mut Object, field: &str, target: &ParsedText) -> boo
                 }
                 return true;
             }
+        }
+        if let Some(state_name) = rest.strip_suffix("/description") {
+            let Some(description) = object
+                .states
+                .iter_mut()
+                .find(|state| state.name == state_name)
+                .and_then(|state| state.description.as_mut())
+            else {
+                return false;
+            };
+            *description = target.text();
+            return true;
         }
         if let Some(before_alt) = rest.strip_suffix("/alt")
             && let Some((state_name, extra_id)) = before_alt.rsplit_once("/extra/")

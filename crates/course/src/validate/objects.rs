@@ -481,6 +481,16 @@ pub(super) fn check_outline(cx: &mut Ctx<'_>, outline: &crate::Outline) {
     }
     check_dash_pattern(cx, outline.dash_pattern.as_deref());
     check_miter_limit(cx, outline.miter_limit);
+    match &outline.gradient {
+        None => {}
+        Some(gradient @ (crate::FillStyle::Linear { .. } | crate::FillStyle::Radial { .. })) => {
+            check_fill_style_at(cx, "gradient", gradient);
+        }
+        Some(_) => cx.err_at(
+            "gradient",
+            "an outline takes a linear or radial gradient only",
+        ),
+    }
 }
 
 fn check_shape_outline_and_text(
@@ -994,6 +1004,21 @@ fn row_heights_sum(rows: &[crate::TableRow]) -> bool {
 }
 
 pub(super) fn check_shadow(cx: &mut Ctx<'_>, shadow: &crate::Shadow) {
+    if shadow.more.len() >= crate::MAX_SHADOWS_PER_OBJECT {
+        cx.err_at(
+            "more",
+            format!(
+                "an object can have at most {} shadows",
+                crate::MAX_SHADOWS_PER_OBJECT
+            ),
+        );
+    }
+    for layer in shadow.layers() {
+        check_shadow_layer(cx, &layer);
+    }
+}
+
+fn check_shadow_layer(cx: &mut Ctx<'_>, shadow: &crate::ShadowLayer) {
     if !shadow.color.is_valid() {
         cx.err_at(
             "color",
@@ -1169,6 +1194,11 @@ fn check_object_effects(cx: &mut Ctx<'_>, o: &Object) {
     }
     if let Some(glow) = &o.glow {
         cx.with_field("glow", |cx| check_glow(cx, glow));
+    }
+    if let Some(backdrop) = &o.backdrop
+        && !(0.0..=crate::MAX_BACKDROP_BLUR).contains(&backdrop.blur)
+    {
+        cx.err_at("backdrop", "backdrop blur must be finite and within 0..=50");
     }
 }
 

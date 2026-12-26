@@ -552,7 +552,7 @@ pub(super) fn redraw_designs(old: &Course, mapped: &mut Course) {
         let Some(before) = old.master(&layout.id) else {
             continue;
         };
-        if before.background_fill.is_some() {
+        if before.background_fill.is_some() || !before.background_layers.is_empty() {
             continue;
         }
         // The course language may have changed since the design was added.

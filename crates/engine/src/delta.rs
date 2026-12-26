@@ -12,11 +12,11 @@ use std::collections::BTreeMap;
 use std::mem::size_of;
 
 use coursecraft_course::{
-    BackgroundAudio, BankDraw, Color, Comment, Course, EditorSettings, Event, FillStyle, FontFace,
-    GlossaryEntry, Group, Layer, MotionPath, NamedTextStyle, Object, ObjectKind, PlayerSettings,
-    Question, QuestionBank, QuestionDefaults, QuizSet, QuizSettings, Resource, RevisitMode, Scene,
-    Size, Slide, SlideCue, SlideCursor, SlidePlayerOverrides, StateDef, Theme, TrackingSettings,
-    Transition, Trigger, VariableDef,
+    BackgroundAudio, BackgroundLayer, BankDraw, Color, Comment, Course, EditorSettings, Event,
+    FillStyle, FontFace, GlossaryEntry, Group, Layer, MotionPath, NamedTextStyle, Object,
+    ObjectKind, PlayerSettings, Question, QuestionBank, QuestionDefaults, QuizSet, QuizSettings,
+    Resource, RevisitMode, Scene, Size, Slide, SlideCue, SlideCursor, SlidePlayerOverrides,
+    StateDef, Theme, TrackingSettings, Transition, Trigger, VariableDef,
 };
 
 use crate::{EngineError, Result};
@@ -177,6 +177,7 @@ pub(crate) struct SlideFieldPatch {
     pub(crate) duration_ms: Option<u32>,
     pub(crate) background: Option<Option<Color>>,
     pub(crate) background_fill: Option<Option<FillStyle>>,
+    pub(crate) background_layers: Option<Vec<BackgroundLayer>>,
     pub(crate) groups: Option<Vec<Group>>,
     pub(crate) triggers: Option<Vec<Trigger>>,
     pub(crate) cue_points: Option<Vec<SlideCue>>,
@@ -205,6 +206,7 @@ impl SlideFieldPatch {
             duration_ms,
             background,
             background_fill,
+            background_layers,
             groups,
             triggers,
             cue_points,
@@ -232,6 +234,7 @@ impl SlideFieldPatch {
             && duration_ms.is_none()
             && background.is_none()
             && background_fill.is_none()
+            && background_layers.is_none()
             && groups.is_none()
             && question.is_none()
             && draw.is_none()
@@ -263,6 +266,7 @@ impl SlideFieldPatch {
             duration_ms: p_duration_ms,
             background: p_background,
             background_fill: p_background_fill,
+            background_layers: p_background_layers,
             groups: p_groups,
             triggers: p_triggers,
             cue_points: p_cue_points,
@@ -288,6 +292,7 @@ impl SlideFieldPatch {
             duration_ms,
             background,
             background_fill,
+            background_layers,
             objects: _,
             layers: _,
             groups,
@@ -314,6 +319,7 @@ impl SlideFieldPatch {
         swap_if_some(p_duration_ms, duration_ms);
         swap_if_some(p_background, background);
         swap_if_some(p_background_fill, background_fill);
+        swap_if_some(p_background_layers, background_layers);
         swap_if_some(p_groups, groups);
         swap_if_some(p_triggers, triggers);
         swap_if_some(p_cue_points, cue_points);
@@ -356,6 +362,9 @@ impl SlideFieldPatch {
             if let Some(src) = fill.picture_src() {
                 total = total.saturating_add(src.len());
             }
+        }
+        if let Some(layers) = &self.background_layers {
+            total = total.saturating_add(estimate_vec_plain(layers));
         }
         if let Some(groups) = &self.groups {
             total = total.saturating_add(estimate_groups(groups));
@@ -445,6 +454,7 @@ impl SlideDelta {
             duration_ms: b_duration_ms,
             background: b_background,
             background_fill: b_background_fill,
+            background_layers: b_background_layers,
             objects: b_objects,
             layers: mut b_layers,
             groups: b_groups,
@@ -472,6 +482,7 @@ impl SlideDelta {
             duration_ms: a_duration_ms,
             background: a_background,
             background_fill: a_background_fill,
+            background_layers: a_background_layers,
             objects: a_objects,
             layers: a_layers,
             groups: a_groups,
@@ -499,6 +510,7 @@ impl SlideDelta {
             || b_duration_ms != *a_duration_ms
             || b_background != *a_background
             || b_background_fill != *a_background_fill
+            || b_background_layers != *a_background_layers
             || b_groups != *a_groups
             || b_triggers != *a_triggers
             || b_cue_points != *a_cue_points
@@ -532,6 +544,7 @@ impl SlideDelta {
                 duration_ms: diff_field(b_duration_ms, a_duration_ms, &mut any),
                 background: diff_field(b_background, a_background, &mut any),
                 background_fill: diff_field(b_background_fill, a_background_fill, &mut any),
+                background_layers: diff_field(b_background_layers, a_background_layers, &mut any),
                 groups: diff_field(b_groups, a_groups, &mut any),
                 triggers: diff_field(b_triggers, a_triggers, &mut any),
                 cue_points: diff_field(b_cue_points, a_cue_points, &mut any),
@@ -580,6 +593,7 @@ impl SlideDelta {
 
         Some(Self::FullSlide(Box::new(Slide {
             background_fill: b_background_fill,
+            background_layers: b_background_layers,
             hide_from_menu: b_hide_from_menu,
             hide_master_graphics: b_hide_master_graphics,
             hidden_placeholders: b_hidden_placeholders,
@@ -728,6 +742,7 @@ fn slide_cue_changes_only(before: &Slide, after: &Slide) -> bool {
         duration_ms,
         background,
         background_fill,
+        background_layers,
         objects,
         groups,
         question,
@@ -754,6 +769,7 @@ fn slide_cue_changes_only(before: &Slide, after: &Slide) -> bool {
         || duration_ms != &after.duration_ms
         || background != &after.background
         || background_fill != &after.background_fill
+        || background_layers != &after.background_layers
         || objects != &after.objects
         || groups != &after.groups
         || question != &after.question
@@ -3393,6 +3409,7 @@ pub(crate) fn estimate_object(obj: &Object) -> usize {
         |acc, s| {
             acc.saturating_add(s.name.capacity())
                 .saturating_add(estimate_opt_string(&s.text))
+                .saturating_add(estimate_opt_string(&s.description))
                 .saturating_add(estimate_opt_string(&s.src))
                 .saturating_add(estimate_vec_plain(&s.extras))
         },
@@ -3603,6 +3620,7 @@ mod tests {
             flip_v: false,
             opacity: 1.0,
             shadow: None,
+            backdrop: None,
             glow: None,
             drag: None,
             locked: false,
@@ -3649,6 +3667,7 @@ mod tests {
             duration_ms: 5000,
             background: None,
             background_fill: None,
+            background_layers: Vec::new(),
             objects: vec![
                 sample_object("o1", 10.0),
                 sample_object("o2", 120.0),
@@ -4654,6 +4673,7 @@ mod tests {
             duration_ms: None,
             background: None,
             background_fill: None,
+            background_layers: None,
             groups: None,
             triggers: None,
             cue_points: None,

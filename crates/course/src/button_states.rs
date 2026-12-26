@@ -133,6 +133,8 @@ pub fn default_selected_state(theme: &Theme, obj_kind: &ObjectKind) -> StateDef 
                 dash_pattern: None,
                 join: LineJoin::Round,
                 miter_limit: None,
+                cap: Default::default(),
+                gradient: None,
             }),
             ..StateDef::default()
         }
@@ -146,6 +148,8 @@ pub fn default_selected_state(theme: &Theme, obj_kind: &ObjectKind) -> StateDef 
                 dash_pattern: None,
                 join: LineJoin::Round,
                 miter_limit: None,
+                cap: Default::default(),
+                gradient: None,
             }),
             ..StateDef::default()
         }
@@ -289,6 +293,8 @@ mod tests {
                     dash_pattern: None,
                     join: LineJoin::Miter,
                     miter_limit: None,
+                    cap: Default::default(),
+                    gradient: None,
                 },
                 start_end: crate::LineEnd::None,
                 end_end: crate::LineEnd::None,

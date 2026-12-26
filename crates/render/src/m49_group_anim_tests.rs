@@ -370,6 +370,7 @@ fn m49_s2_group_fade_cache_updates_when_child_visual_changes() {
             flip_h: false,
             flip_v: false,
             shadow: None,
+            backdrop: None,
             glow: None,
             media_time_ms: None,
             links: Vec::new(),

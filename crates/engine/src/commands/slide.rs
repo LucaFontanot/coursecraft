@@ -382,6 +382,7 @@ fn slide_add_with_master(s: &mut Session, p: &Json, master: Option<&str>) -> Res
         duration_ms: 5000,
         background: None,
         background_fill: None,
+        background_layers: Vec::new(),
         objects: Vec::new(),
         layers: Vec::new(),
         groups: Vec::new(),
@@ -800,8 +801,27 @@ pub(super) fn slide_set_background(s: &mut Session, p: &Json) -> Result<Json> {
                 .map_err(|e| bad(C, format!("`fill_style`: {e}")))?,
         ),
     };
-    if bg.is_none() && fill.is_none() {
-        return Err(bad(C, "give `background`, `fill_style` or both"));
+    let layers: Option<Vec<coursecraft_course::BackgroundLayer>> = match map.get("layers") {
+        None => None,
+        Some(Json::Null) => Some(Vec::new()),
+        Some(Json::Array(list)) if list.len() > coursecraft_course::MAX_BACKGROUND_LAYERS => {
+            return Err(bad(
+                C,
+                format!(
+                    "a slide can have at most {} background layers",
+                    coursecraft_course::MAX_BACKGROUND_LAYERS
+                ),
+            ));
+        }
+        Some(value) => Some(
+            serde_json::from_value(value.clone()).map_err(|e| bad(C, format!("`layers`: {e}")))?,
+        ),
+    };
+    if bg.is_none() && fill.is_none() && layers.is_none() {
+        return Err(bad(
+            C,
+            "give at least one of `background`, `fill_style` and `layers`",
+        ));
     }
     let sl = slide_mut(s, &sid)?;
     if let Some(bg) = bg {
@@ -814,6 +834,9 @@ pub(super) fn slide_set_background(s: &mut Session, p: &Json) -> Result<Json> {
     }
     if let Some(fill) = fill {
         sl.background_fill = fill;
+    }
+    if let Some(layers) = layers {
+        sl.background_layers = layers;
     }
     keep_valid(s, was_valid)?;
     Ok(Json::Null)
@@ -962,6 +985,7 @@ pub(crate) fn blank_master(id: String, title: String, parent: Option<String>) ->
         duration_ms: 5000,
         background: None,
         background_fill: None,
+        background_layers: Vec::new(),
         objects: Vec::new(),
         layers: Vec::new(),
         groups: Vec::new(),
@@ -1666,6 +1690,7 @@ pub(super) fn placeholder_object(
         flip_v: false,
         opacity: 1.0,
         shadow: None,
+        backdrop: None,
         glow: None,
         drag: None,
         locked: false,
@@ -2193,6 +2218,7 @@ pub(super) fn slide_fill_placeholder(s: &mut Session, p: &Json) -> Result<Json> 
         flip_v: placeholder.flip_v,
         opacity: placeholder.opacity,
         shadow: placeholder.shadow.clone(),
+        backdrop: placeholder.backdrop,
         glow: placeholder.glow.clone(),
         drag: None,
         locked: false,
@@ -2700,6 +2726,9 @@ fn sync_shared_from_master(obj: &mut Object, before: &Object, after: &Object) {
     if obj.glow == before.glow {
         obj.glow.clone_from(&after.glow);
     }
+    if obj.backdrop == before.backdrop {
+        obj.backdrop = after.backdrop;
+    }
 }
 
 fn sync_text_style_from_master(
@@ -2826,6 +2855,7 @@ fn reset_object_to_master(object: &mut Object, master: &Object) -> bool {
     object.opacity = master.opacity;
     object.shadow.clone_from(&master.shadow);
     object.glow.clone_from(&master.glow);
+    object.backdrop = master.backdrop;
     match (&mut object.kind, &master.kind) {
         (
             ObjectKind::Text {
@@ -3126,6 +3156,7 @@ pub(super) fn slide_reset_to_master(s: &mut Session, p: &Json) -> Result<Json> {
     let slide = slide_mut(s, &sid)?;
     slide.background = None;
     slide.background_fill = None;
+    slide.background_layers.clear();
     // Reset means "back to the layout": master graphics show again.
     // (`keep_valid` re-runs the master media cue check for this slide, so
     // unhiding past a cue limit is refused like any other invalid edit.)
@@ -3454,6 +3485,7 @@ pub(super) fn draw_insert(s: &mut Session, p: &Json) -> Result<Json> {
         duration_ms: 5000,
         background: None,
         background_fill: None,
+        background_layers: Vec::new(),
         objects: Vec::new(),
         layers: Vec::new(),
         groups: Vec::new(),
@@ -3630,6 +3662,7 @@ fn layout_text(
         flip_v: false,
         opacity: 1.0,
         shadow: None,
+        backdrop: None,
         glow: None,
         drag: None,
         locked: false,
@@ -3788,6 +3821,7 @@ fn layout_objects(layout: &str, slide: &Slide, size: Size, theme: &Theme) -> Vec
                 flip_v: false,
                 opacity: 1.0,
                 shadow: None,
+                backdrop: None,
                 glow: None,
                 drag: None,
                 locked: false,
@@ -4087,6 +4121,7 @@ fn outline_slide(
         duration_ms: 5000,
         background: None,
         background_fill: None,
+        background_layers: Vec::new(),
         objects: Vec::new(),
         layers: Vec::new(),
         groups: Vec::new(),
@@ -5159,6 +5194,7 @@ pub(super) fn results_button(id: String, label: &str, fill: Color, frame: Rect) 
         flip_v: false,
         opacity: 1.0,
         shadow: None,
+        backdrop: None,
         glow: None,
         drag: None,
         locked: false,
@@ -5257,6 +5293,7 @@ fn build_results_slide(id: &str, theme: &Theme, size: Size) -> Slide {
         duration_ms: 5000,
         background: None,
         background_fill: None,
+        background_layers: Vec::new(),
         objects: Vec::new(),
         layers: Vec::new(),
         groups: Vec::new(),
@@ -5496,6 +5533,7 @@ fn certificate_text(
         flip_v: false,
         opacity: 1.0,
         shadow: None,
+        backdrop: None,
         glow: None,
         drag: None,
         locked: false,
@@ -5529,6 +5567,7 @@ fn build_certificate_slide(id: &str, theme: &Theme, size: Size) -> Slide {
         duration_ms: 5000,
         background: Some(theme.background.clone()),
         background_fill: None,
+        background_layers: Vec::new(),
         objects: Vec::new(),
         layers: Vec::new(),
         groups: Vec::new(),
@@ -5565,6 +5604,8 @@ fn build_certificate_slide(id: &str, theme: &Theme, size: Size) -> Slide {
                 dash_pattern: None,
                 join: Default::default(),
                 miter_limit: None,
+                cap: Default::default(),
+                gradient: None,
             }),
             text: None,
             adjust: Vec::new(),
@@ -5588,6 +5629,7 @@ fn build_certificate_slide(id: &str, theme: &Theme, size: Size) -> Slide {
         flip_v: false,
         opacity: 1.0,
         shadow: None,
+        backdrop: None,
         glow: None,
         drag: None,
         locked: false,

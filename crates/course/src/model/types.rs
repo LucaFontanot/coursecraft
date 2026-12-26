@@ -1878,6 +1878,15 @@ pub struct Slide {
     /// [`crate::Course::slide_background_fill`] for how a master's fill is inherited.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub background_fill: Option<crate::FillStyle>,
+    /// Further layers over the background, bottom to top, under every object. At most
+    /// [`crate::MAX_BACKGROUND_LAYERS`]. Omitted when empty. See
+    /// [`crate::Course::slide_background_layers`] for how a master's are inherited.
+    #[serde(
+        default,
+        skip_serializing_if = "Vec::is_empty",
+        deserialize_with = "super::background::deserialize_background_layers"
+    )]
+    pub background_layers: Vec<crate::BackgroundLayer>,
     /// Objects on the base layer, bottom to top.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub objects: Vec<Object>,

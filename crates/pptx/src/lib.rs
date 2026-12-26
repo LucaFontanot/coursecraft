@@ -922,6 +922,7 @@ pub fn import_pptx_with_limits(
             duration_ms: slide_duration_ms,
             background: slide_background,
             background_fill: slide_background_fill,
+            background_layers: Vec::new(),
             objects,
             layers: Vec::new(),
             groups,

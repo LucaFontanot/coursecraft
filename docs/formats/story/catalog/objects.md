@@ -17,7 +17,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | Hotspots | `clkAreaRect`, `clkAreaOval` | ✅ | Transparent rectangle or ellipse that takes clicks |
 | Lines | `line` | 🟡 | Horizontal, vertical or diagonal; arrow ends → `start_end`, `end_end` (their size is not kept) |
 | Solid, no, gradient and picture fill | `bG/solidFill`, `noFill`, `gradFill`, `picFill` | ✅ | A gradient keeps every stop and its angle |
-| Outline | `bG/solidLine`, `gradLine`, `noLine`, `lineStyle@w`, `lineStyle@dash` | 🟡 | A gradient outline keeps its first stop; `sqDot` and `rndDot` dash as dots, `dash` as dashes, other values draw solid |
+| Outline | `bG/solidLine`, `gradLine`, `noLine`, `lineStyle@w`, `lineStyle@dash` | 🟡 | A gradient outline keeps its stops (`outline.gradient`, drawn linear), with the first as its plain colour; `sqDot` and `rndDot` dash as dots, `dash` as dashes, other values draw solid |
 | Rounded corners | `rndC` | ✅ | |
 | Effects: shadow, glow, soft edge | `bG/shdw`, `glow`, `softEdge` | ✅ | Outer shadows; glow on any object; soft edges on drawn shapes |
 | Effects: reflection, 3D | `reflection`, `frmt3d`, `rot3d` | — | No sample turns one on |

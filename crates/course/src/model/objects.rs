@@ -92,6 +92,10 @@ pub struct Object {
     /// Outer glow drawn behind the object. Omitted when unset.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub glow: Option<Glow>,
+    /// Blend mode and backdrop blur: how the object mixes with what is beneath it. Omitted
+    /// when unset.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub backdrop: Option<super::backdrop::Backdrop>,
     /// Drag-and-drop specification for freeform draggable objects. Omitted when unset.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub drag: Option<DragSpec>,
@@ -204,6 +208,24 @@ impl PlaceholderKind {
 }
 
 impl Object {
+    /// The text alternative written for `state` itself, when it has one.
+    #[must_use]
+    pub fn state_description(&self, state: &str) -> Option<&str> {
+        self.states
+            .iter()
+            .find(|def| def.name == state)
+            .and_then(|def| def.description.as_deref())
+            .filter(|text| !text.trim().is_empty())
+    }
+
+    /// The text alternative while the object is in `state`: the state's own, else the
+    /// object's `description`.
+    #[must_use]
+    pub fn description_in(&self, state: &str) -> Option<&str> {
+        self.state_description(state)
+            .or(self.description.as_deref())
+    }
+
     /// Whether this object is a master placeholder: drawn only as an authoring
     /// hint (dashed, in Master View and on slides that have not filled it), and
     /// never drawn, hit-tested or played on a slide.
@@ -302,7 +324,7 @@ pub fn clamp_opacity(value: f32) -> f32 {
     }
 }
 
-fn deserialize_opacity<'de, D>(deserializer: D) -> Result<f32, D::Error>
+pub(super) fn deserialize_opacity<'de, D>(deserializer: D) -> Result<f32, D::Error>
 where
     D: serde::Deserializer<'de>,
 {
@@ -492,7 +514,8 @@ where
     Ok(stops)
 }
 
-/// A drop shadow behind an object.
+/// An object's shadow: a drop shadow behind it, or an inner shadow inside its silhouette,
+/// with any further shadows in `more`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Shadow {
@@ -507,6 +530,64 @@ pub struct Shadow {
     /// Blur radius in slide pixels, clamped to `0..=100`.
     #[serde(default, deserialize_with = "deserialize_effect_radius")]
     pub blur: f32,
+    /// Fall inside the silhouette, from its edges, instead of behind it.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub inner: bool,
+    /// Further shadows, each drawn under the one before it. At most
+    /// [`MAX_SHADOWS_PER_OBJECT`] shadows count, this one included; the rest are dropped on load.
+    #[serde(
+        default,
+        skip_serializing_if = "Vec::is_empty",
+        deserialize_with = "deserialize_more_shadows"
+    )]
+    pub more: Vec<ShadowLayer>,
+}
+
+/// One further shadow of an object (see [`Shadow::more`]).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ShadowLayer {
+    /// Shadow colour; its alpha is used.
+    pub color: Color,
+    /// Horizontal offset in slide pixels, clamped to `-200..=200`.
+    #[serde(default, deserialize_with = "deserialize_shadow_offset")]
+    pub offset_x: f32,
+    /// Vertical offset in slide pixels, clamped to `-200..=200`.
+    #[serde(default, deserialize_with = "deserialize_shadow_offset")]
+    pub offset_y: f32,
+    /// Blur radius in slide pixels, clamped to `0..=100`.
+    #[serde(default, deserialize_with = "deserialize_effect_radius")]
+    pub blur: f32,
+    /// Fall inside the silhouette, from its edges, instead of behind it.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub inner: bool,
+}
+
+impl Shadow {
+    /// Every shadow of the object, topmost first, never more than [`MAX_SHADOWS_PER_OBJECT`].
+    #[must_use]
+    pub fn layers(&self) -> Vec<ShadowLayer> {
+        let first = ShadowLayer {
+            color: self.color.clone(),
+            offset_x: self.offset_x,
+            offset_y: self.offset_y,
+            blur: self.blur,
+            inner: self.inner,
+        };
+        std::iter::once(first)
+            .chain(self.more.iter().cloned())
+            .take(MAX_SHADOWS_PER_OBJECT)
+            .collect()
+    }
+}
+
+fn deserialize_more_shadows<'de, D>(deserializer: D) -> Result<Vec<ShadowLayer>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let mut more = Vec::<ShadowLayer>::deserialize(deserializer)?;
+    more.truncate(MAX_SHADOWS_PER_OBJECT - 1);
+    Ok(more)
 }
 
 /// An outer glow behind an object.
@@ -2359,6 +2440,9 @@ pub const MAX_SHADOW_OFFSET: f32 = 200.0;
 /// Largest shadow blur a file may hold, in slide pixels.
 pub const MAX_SHADOW_BLUR: f32 = 100.0;
 
+/// The most shadows one object can have, inner and outer together.
+pub const MAX_SHADOWS_PER_OBJECT: usize = 4;
+
 /// Largest glow size a file may hold, in slide pixels.
 pub const MAX_GLOW_SIZE: f32 = 100.0;
 
@@ -4122,6 +4206,34 @@ pub struct Outline {
     /// Optional miter limit as a multiple of half-stroke-width (defaults to 4.0 when `None`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub miter_limit: Option<f32>,
+    /// How open ends are finished: the ends of an open line and of every dash.
+    #[serde(default, skip_serializing_if = "LineCap::is_default")]
+    pub cap: LineCap,
+    /// A linear or radial gradient along the line, laid over the whole frame like a gradient
+    /// fill. `color` stays the plain colour where a gradient cannot be drawn.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gradient: Option<FillStyle>,
+}
+
+/// How the open ends of an outline are finished.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LineCap {
+    /// Cut square at the end point.
+    #[default]
+    Flat,
+    /// A half circle past the end point.
+    Round,
+    /// Half the width further than the end point.
+    Square,
+}
+
+impl LineCap {
+    /// Whether this cap is the default (`Flat`).
+    #[must_use]
+    pub const fn is_default(&self) -> bool {
+        matches!(self, Self::Flat)
+    }
 }
 
 /// How two segments of an outline meet at a corner.
@@ -4933,6 +5045,10 @@ pub struct StateDef {
     pub fill: Option<Color>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub text: Option<String>,
+    /// Text alternative while this is the runtime state; the object's own
+    /// `description` or `alt` is used when it is unset or blank.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub src: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

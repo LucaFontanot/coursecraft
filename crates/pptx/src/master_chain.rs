@@ -219,6 +219,7 @@ fn blank_master(id: &str, title: String, parent: Option<String>, objects: Vec<Ob
         duration_ms: 5000,
         background: None,
         background_fill: None,
+        background_layers: Vec::new(),
         objects,
         layers: Vec::new(),
         groups: Vec::new(),

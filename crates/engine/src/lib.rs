@@ -334,6 +334,7 @@ impl Session {
                     duration_ms: 5000,
                     background: None,
                     background_fill: None,
+                    background_layers: Vec::new(),
                     objects: Vec::new(),
                     layers: Vec::new(),
                     groups: Vec::new(),
@@ -1250,6 +1251,8 @@ mod m41_placeholder_tests;
 mod m51_autopilot_tests;
 #[cfg(test)]
 mod m51_pretend_lms_tests;
+#[cfg(test)]
+mod m60_effects_tests;
 #[cfg(test)]
 mod m66_button_text_tests;
 #[cfg(test)]

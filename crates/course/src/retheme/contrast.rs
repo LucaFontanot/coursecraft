@@ -131,7 +131,7 @@ fn behind(course: &Course, slide: &Slide, frame: Frame, below: &[&Object]) -> Op
     let rest = match cover {
         Some((i, _)) => below.get(i + 1..).unwrap_or(&[]),
         None => {
-            if course.slide_background_fill(slide).is_some() {
+            if !course.slide_background_is_plain(slide) {
                 return None;
             }
             below
@@ -1243,7 +1243,7 @@ fn question_prompt_backdrop(course: &Course, slide: &Slide, masters: &[&Object])
         .and_then(|ql| Frame::from_rect(&ql.prompt))
     {
         behind(course, slide, frame, masters)
-    } else if course.slide_background_fill(slide).is_none() {
+    } else if course.slide_background_is_plain(slide) {
         parse_color(course.slide_background(slide)).map(|c| c.over(WHITE))
     } else {
         None
@@ -1290,7 +1290,7 @@ fn question_answer_backdrops(
                     .and_then(Frame::from_rect)
                     .map_or_else(
                         || {
-                            if course.slide_background_fill(slide).is_none() {
+                            if course.slide_background_is_plain(slide) {
                                 parse_color(course.slide_background(slide)).map(|c| c.over(WHITE))
                             } else {
                                 None

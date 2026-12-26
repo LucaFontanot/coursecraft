@@ -2034,6 +2034,15 @@ impl MediaCache {
         self.retain_by(|key| !srcs.iter().any(|src| src == key));
     }
 
+    /// Whether `src` is drawn as an animation that moves with the clock.
+    pub(crate) fn plays_animation(&self, src: &str) -> bool {
+        self.animation_time_ms.is_some()
+            && self
+                .animations
+                .get(src)
+                .is_some_and(|entry| entry.frames.len() > 1)
+    }
+
     /// Retain only textures whose keys are in `srcs`, dropping all others.
     pub fn retain<S: std::borrow::Borrow<str> + std::hash::Hash + Eq>(
         &mut self,

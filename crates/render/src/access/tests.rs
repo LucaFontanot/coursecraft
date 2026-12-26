@@ -4469,3 +4469,61 @@ fn hunt0191_b_merged_header_cell_access_rect_covers_span() {
         header.rect
     );
 }
+
+/// A picture named by its alt text, with a state that has its own and one that has none.
+fn lamp_course(initial: &str) -> Course {
+    course(json!([{
+        "id": "s1",
+        "title": "Lamp",
+        "objects": [{
+            "id": "lamp",
+            "kind": { "type": "image", "src": "off.png", "alt": "A lamp, off" },
+            "frame": { "x": 0.0, "y": 0.0, "w": 100.0, "h": 100.0 },
+            "initial_state": initial,
+            "states": [
+                { "name": "lit", "src": "on.png", "description": "A lamp, on" },
+                { "name": "dim", "description": "  " }
+            ]
+        }]
+    }]))
+}
+
+#[test]
+fn a_state_with_its_own_alt_text_is_read_in_that_state() {
+    for (initial, expected) in [
+        ("normal", "A lamp, off"),
+        ("lit", "A lamp, on"),
+        ("dim", "A lamp, off"),
+    ] {
+        let course = lamp_course(initial);
+        let player = player(&course);
+        let tree = tree_for(&player, false, false);
+        let node = find(&tree, |n| n.role == AccessRole::Image).expect("image");
+        assert_eq!(node.label, expected, "state {initial}");
+    }
+}
+
+#[test]
+fn a_clickable_picture_reads_the_shown_states_alt_text() {
+    let mut json = serde_json::to_value(lamp_course("normal")).expect("json");
+    json["scenes"][0]["slides"][0]["triggers"] = json!([{
+        "when": { "event": "click", "object": "lamp" },
+        "action": { "action": "change_state", "object": "lamp", "state": "lit" }
+    }]);
+    let course = Course::from_json(&json.to_string()).expect("course");
+    let mut player = player(&course);
+    let label = |player: &Player<'_>| {
+        let tree = tree_for(player, false, false);
+        find(&tree, |n| {
+            n.target == Some(FocusTarget::Object("lamp".to_owned()))
+        })
+        .expect("lamp")
+        .label
+        .clone()
+    };
+    assert_eq!(label(&player), "A lamp, off");
+    player.handle(&Input::Click {
+        object: "lamp".to_owned(),
+    });
+    assert_eq!(label(&player), "A lamp, on");
+}

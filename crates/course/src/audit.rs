@@ -946,10 +946,10 @@ impl Audit<'_> {
             &[],
         );
         let fallback_bg = || {
-            if self.course.slide_background_fill(slide).is_some() {
-                Background::Unknown
-            } else {
+            if self.course.slide_background_is_plain(slide) {
                 Background::Known(background)
+            } else {
+                Background::Unknown
             }
         };
         if !question.prompt.trim().is_empty() {
@@ -1613,6 +1613,13 @@ fn shape_covers_frame(candidate: Frame, shape: ShapeKind, adjust: &[f32], text: 
     }
 }
 
+/// Whether a blend mode decides the colours the object shows.
+fn blends_with_backdrop(object: &Object) -> bool {
+    object.backdrop.is_some_and(|b| {
+        b.blend != crate::BlendMode::Normal && crate::Backdrop::blends(&object.kind)
+    })
+}
+
 /// If `object` is an opaque solid unrotated rectangle (or rounded rectangle whose interior
 /// holds `text`) or filled text box that completely covers `text`, returns its solid colour;
 /// anything beneath it cannot affect `text`'s backdrop.
@@ -1622,6 +1629,7 @@ pub(crate) fn opaque_cover(object: &Object, text: Frame) -> Option<Rgba> {
         || !object.opacity.is_finite()
         || object.opacity < 1.0
         || !is_unrotated(object.rotation)
+        || blends_with_backdrop(object)
     {
         return None;
     }
@@ -1657,6 +1665,9 @@ pub(crate) fn composite_above(mut background: Rgba, text: Frame, above: &[&Objec
         };
         if !bounds.overlaps(text) {
             continue;
+        }
+        if blends_with_backdrop(object) {
+            return Background::Unknown;
         }
         match &object.kind {
             ObjectKind::Image { .. } | ObjectKind::Video { .. } => return Background::Unknown,
@@ -1731,7 +1742,7 @@ pub(crate) fn measure_background(
     {
         return composite_above(color, text, below.get(idx + 1..).unwrap_or(&[]));
     }
-    if course.slide_background_fill(slide).is_some() {
+    if !course.slide_background_is_plain(slide) {
         return Background::Unknown;
     }
     let background = parse_color(course.slide_background(slide))

@@ -396,7 +396,7 @@ slide.move           -                        -          {"slide": id, "scene"?:
 slide.duplicate      -                        -          {"slide": id, "after"?: slide id}
 slide.paste          -                        -          {"scene"?: id, "after"?: slide id, "slide": Slide, "layouts"?: [Slide]}  (the layout the slide used and its slide master, brought along when the course lacks them)
 slide.set_duration   -                        -          {"slide": id, "ms": u32}
-slide.set_background -                        -          {"slide": id, "background"?: color|null, "fill_style"?: FillStyle|null}
+slide.set_background -                        -          {"slide": id, "background"?: color|null, "fill_style"?: FillStyle|null, "layers"?: [BackgroundLayer]|null}
 slide.set_transition -                        -          {"slide": id, "transition": Transition|null}
 slide.set_transition_all -                    -          {"transition": Transition|null}
 slide.set_player_overrides -                  -          {"slide": id, "next_requires"?: {"kind": "nothing"|"timeline_ends"|"media_ends"|"variable", "name"?: string}|null, "show_bar"?: bool|null, "show_nav"?: bool|null, "show_submit"?: bool|null, "show_seekbar"?: bool|null, "show_menu"?: bool|null, "swipe_prev"?: bool|null, "swipe_next"?: bool|null}
@@ -475,6 +475,7 @@ object.set_outline_join -                       -          {"slide": id, "object
 object.set_fill_style -                       -          {"slide": id, "object"?: id, "objects"?: id[], "fill_style": FillStyle|null}
 object.set_shadow    -                        -          {"slide": id, "object"?: id, "objects"?: id[], "shadow": Shadow|null}
 object.set_glow      -                        -          {"slide": id, "object"?: id, "objects"?: id[], "glow": Glow|null}
+object.set_backdrop  -                        -          {"slide": id, "object"?: id, "objects"?: id[], "backdrop": {blend?, blur?}|null}
 object.apply_style    -                        -          {"slide": id, "source_slide": id, "source": id, "objects": id[]}
 course.set_slide_size  -                       -          {"w": number, "h": number, "mode": "scale"|"fill"|"keep"}
 object.set_drag      -                        -          {"slide": id, "object"?: id, "objects"?: id[], "drag": DragSpec|null}
@@ -703,7 +704,7 @@ A shape or button may add `fill_style` instead of drawing its solid `fill`:
 { "type": "picture", "src": "texture.png", "mode": "stretch" }
 ```
 
-Every object may also set `opacity` (`0..=1`, omitted when 1), `shadow` (`color`, `offset_x`, `offset_y`, `blur`) and `glow` (`color`, `size`). Use the `object.set_*` commands rather than writing them inside `kind`. See [course-model.md](spec/course-model.md#opacity-fills-and-effects).
+Every object may also set `opacity` (`0..=1`, omitted when 1), `shadow` (`color`, `offset_x`, `offset_y`, `blur`, `inner`, `more`) and `glow` (`color`, `size`). Use the `object.set_*` commands rather than writing them inside `kind`. See [course-model.md](spec/course-model.md#opacity-fills-and-effects).
 
 ### Spotlights
 

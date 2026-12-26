@@ -2286,6 +2286,9 @@ fn gradient_picture_fill_shadow_and_glow_import() {
                             <a:outerShdw blurRad="127000" dist="254000" dir="2700000" algn="tl" rotWithShape="0">
                                 <a:srgbClr val="000000"><a:alpha val="40000"/></a:srgbClr>
                             </a:outerShdw>
+                            <a:innerShdw blurRad="63500" dist="0" dir="0">
+                                <a:srgbClr val="FFFFFF"/>
+                            </a:innerShdw>
                             <a:glow rad="63500">
                                 <a:srgbClr val="00FF00"><a:alpha val="60000"/></a:srgbClr>
                             </a:glow>
@@ -2342,6 +2345,9 @@ fn gradient_picture_fill_shadow_and_glow_import() {
     let shadow = gradient.shadow.as_ref().expect("outer shadow");
     assert!(shadow.offset_x > 0.0 && shadow.offset_y > 0.0, "{shadow:?}");
     assert!(shadow.blur > 0.0, "{shadow:?}");
+    assert!(!shadow.inner, "the outer shadow comes first");
+    assert_eq!(shadow.more.len(), 1);
+    assert!(shadow.more[0].inner && shadow.more[0].blur > 0.0);
     let glow = gradient.glow.as_ref().expect("glow");
     assert!(glow.size > 0.0, "{glow:?}");
 

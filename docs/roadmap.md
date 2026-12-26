@@ -1205,10 +1205,12 @@ Effects the importer reports, and the M40 picture list, as one effect stack.
 - Reflection and soft edges (M40), and **3-D**: bevel, depth, extrusion colour, perspective
   rotation (`frmt3d`, `rot3d`), drawn by the renderer's mesh pass with a flat fallback in Lite
   performance mode.
-- **Gradient outlines** and pattern outlines (today an outline is one colour), line caps, compound
+- **Gradient outlines** and line caps (built), pattern outlines, compound
   lines, arrowheads with size and style on every line and path.
-- Shadow kinds: inner and perspective shadows beside the outer one; glow and shadow in states.
+- Shadow kinds: inner shadows and several shadows on one object (built), and perspective shadows; glow and shadow in states.
 - Pictures: brightness, contrast, recolour, transparency, picture styles (M40).
+- Several background layers, blend modes and backdrop blur (built: `slide.set_background`
+  `{layers}`, `object.set_backdrop`), and alt text per state (built).
 - Import: `reflection`, `softEdge`, `frmt3d`, `rot3d`, `gradLine`, inner shadows.
 
 ### M61 Questions and quizzes, complete

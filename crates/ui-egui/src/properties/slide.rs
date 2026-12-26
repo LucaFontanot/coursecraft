@@ -727,12 +727,21 @@ pub(super) fn show_slide_tab(
                 };
                 let effective_bg = editor.session.course.slide_background(slide).0.clone();
                 let acts = match rows {
-                    SectionRows::Common => show_slide_background_controls(
-                        &mut editor.ui.properties,
-                        slide,
-                        &effective_bg,
-                        ui,
-                    ),
+                    SectionRows::Common => {
+                        let mut acts = show_slide_background_controls(
+                            &mut editor.ui.properties,
+                            slide,
+                            &effective_bg,
+                            ui,
+                        );
+                        acts.extend(super::background_layers::show_background_layers(
+                            ui,
+                            &mut editor.ui.properties.slide_background_layers,
+                            &slide.id,
+                            &editor.ui.properties_lists.media_names,
+                        ));
+                        acts
+                    }
                     SectionRows::More => {
                         let has_master = slide
                             .master
@@ -1144,7 +1153,10 @@ fn show_slide_background_controls(
     // On its own row: beside the colour field it overflows the panel.
     // A gradient/picture `background_fill` counts too, or a gradient-only slide
     // could never be reset to the theme from here (BH-A15).
-    if slide.background.is_some() || slide.background_fill.is_some() {
+    if slide.background.is_some()
+        || slide.background_fill.is_some()
+        || !slide.background_layers.is_empty()
+    {
         inspector_row(ui, "", |ui| {
             if ui.button(crate::tl!("Use theme")).clicked() {
                 actions_to_run.push((
@@ -1153,6 +1165,7 @@ fn show_slide_background_controls(
                         "slide": slide.id,
                         "background": serde_json::Value::Null,
                         "fill_style": serde_json::Value::Null,
+                        "layers": serde_json::Value::Null,
                     }),
                 ));
             }

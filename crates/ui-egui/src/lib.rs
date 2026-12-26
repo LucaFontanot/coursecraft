@@ -6844,6 +6844,13 @@ pub(crate) fn rewrite_slide_media_srcs(
     {
         next.clone_into(src);
     }
+    for layer in &mut slide.background_layers {
+        if let Some(coursecraft_course::FillStyle::Picture { src, .. }) = &mut layer.fill_style
+            && let Some(next) = renames.get(src.as_str())
+        {
+            next.clone_into(src);
+        }
+    }
     if let Some(coursecraft_course::SlideCursor::Picture { src, .. }) = &mut slide.cursor
         && let Some(next) = renames.get(src.as_str())
     {

@@ -143,56 +143,58 @@ pub use model::MAX_LANGUAGE_TAG_BYTES;
 pub use model::{
     ALL_THEME_COLOR_SLOTS, AUTO_BUILTIN_STATES, Action, Align, AnimEffect, Animation, Autofit,
     BACKGROUND_AUDIO_ID, BUILTIN_STATES, BULLET_MAX_BYTES, BULLET_SCALE_MAX, BULLET_SCALE_MIN,
-    BUTTON_SET_MAX_NAME, BackgroundAudio, BankDraw, BaseSlideView, Baseline, Bevel, BevelProfile,
-    BuiltinCursor, BulletIcon, ButtonIcon, ButtonIconPosition, CHOICE_PICTURE_MAX_ALT,
-    CHROME_STRINGS, CURSOR_MAX_DRAW_PX, CellBorders, Choice, ChoicePicture, ChromeMode, CmpOp,
-    Color, Comment, CommentStatus, CompletionStatus, Condition, ConnectorStyle, Course, CropRect,
-    Cue, DEFAULT_COLUMN_GAP, DEFAULT_MARKER_DOT_SIZE, DEFAULT_SLIDER_HANDLE_SIZE,
-    DEFAULT_TAB_INTERVAL, DEFAULT_TIMER_DURATION_MS, DashStyle, DefaultShapeStyle, Direction,
-    DragItem, DragSpec, Easing, EditorSettings, Effect3d, Emphasis, EmphasisEffect, Event,
-    ExternalLrsSettings, FRAME_THICKNESS_RANGE, FeedbackMode, FillStyle, FontFace, FontStyle,
-    FrameKind, GlossaryEntry, Glow, Glue, GradientStop, Group, Guide, HotspotObjectShape,
-    HotspotRegion, HotspotShape, ICON_MAX_NAME, ICON_MAX_PADDING, ICON_MAX_PATH, ICON_VIEW_BOX,
-    IconBackground, IconBackgroundShape, IconStyle, InOut, InputKind, LIGHT_BAR_COLOR,
-    LIGHT_BAR_TEXT_COLOR, LOTTIE_MAX_SPEED, LOTTIE_MIN_SPEED, Layer, LayerPresentation, LineEnd,
-    LineHeight, LineJoin, Link, ListKind, LmsStatus, MAX_3D_DEPTH, MAX_3D_PERSPECTIVE, MAX_3D_TILT,
-    MAX_BEVEL_SIZE, MAX_CELL_MARGIN, MAX_COLUMN_GAP, MAX_COMMENT_DATE_CHARS, MAX_COMMENT_ID_CHARS,
-    MAX_COMMENT_REVIEWER_BYTES, MAX_COMMENT_TEXT_BYTES, MAX_COMMENTS, MAX_CUES,
-    MAX_EMPHASIS_PER_OBJECT, MAX_EMPHASIS_REPEAT, MAX_FONT_FACES, MAX_FONT_FAMILY_CHARS,
+    BUTTON_SET_MAX_NAME, Backdrop, BackgroundAudio, BackgroundLayer, BankDraw, BaseSlideView,
+    Baseline, Bevel, BevelProfile, BlendMode, BuiltinCursor, BulletIcon, ButtonIcon,
+    ButtonIconPosition, CHOICE_PICTURE_MAX_ALT, CHROME_STRINGS, CURSOR_MAX_DRAW_PX, CellBorders,
+    Choice, ChoicePicture, ChromeMode, CmpOp, Color, Comment, CommentStatus, CompletionStatus,
+    Condition, ConnectorStyle, Course, CropRect, Cue, DEFAULT_COLUMN_GAP, DEFAULT_MARKER_DOT_SIZE,
+    DEFAULT_SLIDER_HANDLE_SIZE, DEFAULT_TAB_INTERVAL, DEFAULT_TIMER_DURATION_MS, DashStyle,
+    DefaultShapeStyle, Direction, DragItem, DragSpec, Easing, EditorSettings, Effect3d, Emphasis,
+    EmphasisEffect, Event, ExternalLrsSettings, FRAME_THICKNESS_RANGE, FeedbackMode, FillStyle,
+    FontFace, FontStyle, FrameKind, GlossaryEntry, Glow, Glue, GradientStop, Group, Guide,
+    HotspotObjectShape, HotspotRegion, HotspotShape, ICON_MAX_NAME, ICON_MAX_PADDING,
+    ICON_MAX_PATH, ICON_VIEW_BOX, IconBackground, IconBackgroundShape, IconStyle, InOut, InputKind,
+    LIGHT_BAR_COLOR, LIGHT_BAR_TEXT_COLOR, LOTTIE_MAX_SPEED, LOTTIE_MIN_SPEED, Layer,
+    LayerPresentation, LineCap, LineEnd, LineHeight, LineJoin, Link, ListKind, LmsStatus,
+    MAX_3D_DEPTH, MAX_3D_PERSPECTIVE, MAX_3D_TILT, MAX_BACKDROP_BLUR, MAX_BACKDROPS_PER_SLIDE,
+    MAX_BACKGROUND_LAYERS, MAX_BEVEL_SIZE, MAX_CELL_MARGIN, MAX_COLUMN_GAP, MAX_COMMENT_DATE_CHARS,
+    MAX_COMMENT_ID_CHARS, MAX_COMMENT_REVIEWER_BYTES, MAX_COMMENT_TEXT_BYTES, MAX_COMMENTS,
+    MAX_CUES, MAX_EMPHASIS_PER_OBJECT, MAX_EMPHASIS_REPEAT, MAX_FONT_FACES, MAX_FONT_FAMILY_CHARS,
     MAX_GLOW_SIZE, MAX_GRADIENT_STOPS, MAX_HIDDEN_BASE_OBJECT_ID_BYTES, MAX_HIDDEN_BASE_OBJECTS,
     MAX_INPUT_CHARS, MAX_JAVASCRIPT_BYTES, MAX_LETTER_SPACING, MAX_MARKER_LABEL_WIDTH,
     MAX_MEDIA_CUTS, MAX_MEDIA_SPLITS, MAX_OBJECT_FRAME_SIZE, MAX_OUTLINE_WIDTH, MAX_PALETTE_COLORS,
     MAX_PARAGRAPH_SPACING, MAX_QUESTION_PENALTY, MAX_QUIZ_SETS, MAX_QUIZ_TIME_LIMIT_S,
     MAX_RADIO_OPTIONS, MAX_REFLECTION_BLUR, MAX_REFLECTION_GAP, MAX_SCROLL_CONTENT_HEIGHT,
-    MAX_SHADOW_BLUR, MAX_SHADOW_OFFSET, MAX_SLIDER_HANDLE_SIZE, MAX_SOFT_EDGE, MAX_STATE_EXTRAS,
-    MAX_STATE_NAME_CHARS, MAX_STATE_SCALE, MAX_STATE_TRANSITION_MS, MAX_STATES_PER_OBJECT,
-    MAX_TAB_INTERVAL, MAX_TAB_POS, MAX_TAB_STOPS, MAX_TEXT_COLUMNS, MAX_TEXT_SIZE, MAX_TEXT_STYLES,
-    MAX_TIMELINE_DURATION_MS, MAX_TIMER_DURATION_MS, MAX_TRIM_MS, MIN_IMAGE_QUALITY,
-    MIN_LETTER_SPACING, MIN_MARKER_LABEL_WIDTH, MIN_MEDIA_CUT_MS, MIN_MEDIA_KEPT_MS,
-    MIN_QUIZ_TIME_LIMIT_S, MIN_RADIO_OPTIONS, MIN_SLIDER_HANDLE_SIZE, MIN_STATE_FRAME_SIZE,
-    MIN_STATE_SCALE, MIN_TAB_INTERVAL, MOTION_CURVE_STEPS, MarkerIcon, MarkerLabelSide, MatchPair,
-    MediaCompression, MediaCut, MeterStyle, MotionPath, MotionPathRestart, NamedTextStyle, NavMode,
-    NextRequirement, NumberScheme, NumericAnswer, NumericCondition, OPTIONAL_THEME_COLOR_SLOTS,
-    Object, ObjectFeedback, ObjectKind, Orientation, Outline, PARAGRAPH_MARGIN_MAX,
-    PATH_MAX_POINTS, PATH_MIN_POINTS, PICTURE_ADJUST_LIMIT, PaletteColor, Paragraph,
-    ParagraphDirection, Path, PathPoint, PathStyle, PathSubpath, PictureAdjust, PictureFillMode,
-    PictureFrame, PlaceholderKind, PlayerLayout, PlayerSettings, PlayerTheme, Point, PublishScope,
+    MAX_SHADOW_BLUR, MAX_SHADOW_OFFSET, MAX_SHADOWS_PER_OBJECT, MAX_SLIDER_HANDLE_SIZE,
+    MAX_SOFT_EDGE, MAX_STATE_EXTRAS, MAX_STATE_NAME_CHARS, MAX_STATE_SCALE,
+    MAX_STATE_TRANSITION_MS, MAX_STATES_PER_OBJECT, MAX_TAB_INTERVAL, MAX_TAB_POS, MAX_TAB_STOPS,
+    MAX_TEXT_COLUMNS, MAX_TEXT_SIZE, MAX_TEXT_STYLES, MAX_TIMELINE_DURATION_MS,
+    MAX_TIMER_DURATION_MS, MAX_TRIM_MS, MIN_IMAGE_QUALITY, MIN_LETTER_SPACING,
+    MIN_MARKER_LABEL_WIDTH, MIN_MEDIA_CUT_MS, MIN_MEDIA_KEPT_MS, MIN_QUIZ_TIME_LIMIT_S,
+    MIN_RADIO_OPTIONS, MIN_SLIDER_HANDLE_SIZE, MIN_STATE_FRAME_SIZE, MIN_STATE_SCALE,
+    MIN_TAB_INTERVAL, MOTION_CURVE_STEPS, MarkerIcon, MarkerLabelSide, MatchPair, MediaCompression,
+    MediaCut, MeterStyle, MotionPath, MotionPathRestart, NamedTextStyle, NavMode, NextRequirement,
+    NumberScheme, NumericAnswer, NumericCondition, OPTIONAL_THEME_COLOR_SLOTS, Object,
+    ObjectFeedback, ObjectKind, Orientation, Outline, PARAGRAPH_MARGIN_MAX, PATH_MAX_POINTS,
+    PATH_MIN_POINTS, PICTURE_ADJUST_LIMIT, PaletteColor, Paragraph, ParagraphDirection, Path,
+    PathPoint, PathStyle, PathSubpath, PictureAdjust, PictureFillMode, PictureFrame,
+    PlaceholderKind, PlayerLayout, PlayerSettings, PlayerTheme, Point, PublishScope,
     PublishSettings, Question, QuestionBank, QuestionDefaults, QuestionKind, QuizSet, QuizSettings,
     QuizTracking, RANDOM_BOUND_LIMIT, REFLECTION_SIZE_RANGE, RadioOption, RandomRange, Recolor,
     Rect, Reflection, Resource, ResourceTarget, ResumeMode, RevealShape, RevisitMode,
     SCHEMA_VERSION, SPOTLIGHT_DEFAULT_OPACITY, SPOTLIGHT_DEFAULT_PADDING, SPOTLIGHT_MAX_PADDING,
-    Scene, Scoring, ScrollBar, SeekMode, SeekbarBehaviour, Sequence, Shadow, ShapeKind, ShapeText,
-    Size, Slide, SlideCue, SlideCursor, SlidePlayerOverrides, SlideTarget, SlidesViewedTracking,
-    SpotlightHole, StateDef, StateExtra, StateExtraKind, TABLE_CELL_MARGIN, TABLE_MAX_AXIS,
-    TABLE_MAX_CELLS, TABLE_MIN_FRACTION, TabStop, TabStopKind, TableBorders, TableCell,
-    TablePreset, TableRow, TableStyle, TextCaps, TextDirection, TextInsets, TextRun, TextStyle,
-    Theme, ThemeColorSlot, TimelineTarget, TimerFormat, Timing, TrackingRule, TrackingSettings,
-    Transition, TransitionEffect, Trigger, Trim, UnderlineStyle, VALID_TRIGGER_KEYS, VAlign, Value,
-    ValueKind, ValueSource, VarOp, VariableDef, VideoControls, VideoHost, WEB_DEFAULT_ENTRY,
-    WEB_MAX_BYTES, WEB_MAX_FILES, WebSource, WordBankSegment, best_draw_total,
-    chrome_string_default, clamp_frame_thickness, clamp_letter_spacing, clamp_lottie_speed,
-    clamp_opacity, clamp_panel_offset, clamp_slider_handle_size, clamp_soft_edge,
-    clamp_state_frame, clamp_state_scale, clamp_state_transition_ms, d500, d1000,
+    Scene, Scoring, ScrollBar, SeekMode, SeekbarBehaviour, Sequence, Shadow, ShadowLayer,
+    ShapeKind, ShapeText, Size, Slide, SlideCue, SlideCursor, SlidePlayerOverrides, SlideTarget,
+    SlidesViewedTracking, SpotlightHole, StateDef, StateExtra, StateExtraKind, TABLE_CELL_MARGIN,
+    TABLE_MAX_AXIS, TABLE_MAX_CELLS, TABLE_MIN_FRACTION, TabStop, TabStopKind, TableBorders,
+    TableCell, TablePreset, TableRow, TableStyle, TextCaps, TextDirection, TextInsets, TextRun,
+    TextStyle, Theme, ThemeColorSlot, TimelineTarget, TimerFormat, Timing, TrackingRule,
+    TrackingSettings, Transition, TransitionEffect, Trigger, Trim, UnderlineStyle,
+    VALID_TRIGGER_KEYS, VAlign, Value, ValueKind, ValueSource, VarOp, VariableDef, VideoControls,
+    VideoHost, WEB_DEFAULT_ENTRY, WEB_MAX_BYTES, WEB_MAX_FILES, WebSource, WordBankSegment,
+    best_draw_total, chrome_string_default, clamp_frame_thickness, clamp_letter_spacing,
+    clamp_lottie_speed, clamp_opacity, clamp_panel_offset, clamp_slider_handle_size,
+    clamp_soft_edge, clamp_state_frame, clamp_state_scale, clamp_state_transition_ms, d500, d1000,
     default_accent_color, default_background_color, default_bar_color, default_bar_text_color,
     default_theme_font, default_theme_text_color, draw_units, effective_slider_handle_size,
     effective_weight, embed_referrer_policy, fill, format_numeric_value, format_timer_text,
@@ -1159,6 +1161,50 @@ impl Course {
         None
     }
 
+    /// The layers a slide draws over its background, bottom to top: its own; else, when the
+    /// slide sets neither a `background` colour nor a fill, its master's, found like
+    /// [`Course::slide_background_fill`]: a level with a background of its own hides the
+    /// layers below it.
+    #[must_use]
+    pub fn slide_background_layers<'a>(&'a self, slide: &'a Slide) -> &'a [BackgroundLayer] {
+        self.slide_background_layers_with_master(slide, slide.master.as_deref())
+    }
+
+    /// [`Course::slide_background_layers`] with `master` standing in for the slide's own.
+    #[must_use]
+    pub fn slide_background_layers_with_master<'a>(
+        &'a self,
+        slide: &'a Slide,
+        master: Option<&str>,
+    ) -> &'a [BackgroundLayer] {
+        let levels = std::iter::once(slide).chain(
+            master
+                .map_or_else(Vec::new, |id| self.master_chain(id))
+                .into_iter()
+                .rev(),
+        );
+        for level in levels {
+            if !level.background_layers.is_empty() {
+                let count = level.background_layers.len().min(MAX_BACKGROUND_LAYERS);
+                return level.background_layers.get(..count).unwrap_or(&[]);
+            }
+            if level.background.is_some() || level.background_fill.is_some() {
+                return &[];
+            }
+        }
+        &[]
+    }
+
+    /// Whether the slide's background is its one colour, with no fill and no layer over it.
+    #[must_use]
+    pub fn slide_background_is_plain(&self, slide: &Slide) -> bool {
+        self.slide_background_fill(slide).is_none()
+            && !self
+                .slide_background_layers(slide)
+                .iter()
+                .any(BackgroundLayer::is_visible)
+    }
+
     #[must_use]
     pub fn variable(&self, name: &str) -> Option<&VariableDef> {
         self.variables.iter().find(|v| v.name == name)
@@ -1745,6 +1791,8 @@ mod m41_choice_picture_tests;
 mod m41_cursor_tests;
 #[cfg(test)]
 mod m51_logic_guard_tests;
+#[cfg(test)]
+mod m60_effects_tests;
 #[cfg(test)]
 mod m69_media_keys_tests;
 #[cfg(test)]

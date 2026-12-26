@@ -263,6 +263,8 @@ fn tri_state_overrides_and_clear_flags_round_trip_json() {
             dash_pattern: None,
             join: crate::LineJoin::Round,
             miter_limit: None,
+            cap: Default::default(),
+            gradient: None,
         }),
         text_style: Some(crate::TextStyle::default()),
         runs: Some(vec![crate::TextRun {
@@ -292,6 +294,8 @@ fn tri_state_overrides_and_clear_flags_round_trip_json() {
             offset_x: 2.0,
             offset_y: 4.0,
             blur: 8.0,
+            inner: false,
+            more: Vec::new(),
         }),
         glow: Some(crate::Glow {
             color: crate::Color("#2F6FEB".into()),

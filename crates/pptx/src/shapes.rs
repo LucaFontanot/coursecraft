@@ -3,9 +3,9 @@
 use std::collections::HashMap;
 
 use coursecraft_course::{
-    Align, Autofit, Color, ConnectorStyle, DashStyle, FillStyle, Glow, Glue, GradientStop, LineEnd,
-    LineJoin, Object, ObjectKind, Outline, Path, PathPoint, PathStyle, Point, Rect, Shadow,
-    ShapeKind, ShapeText, TextStyle, Timing, path_frame_and_points,
+    Align, Autofit, Color, ConnectorStyle, DashStyle, FillStyle, Glow, Glue, GradientStop, LineCap,
+    LineEnd, LineJoin, Object, ObjectKind, Outline, Path, PathPoint, PathStyle, Point, Rect,
+    Shadow, ShadowLayer, ShapeKind, ShapeText, TextStyle, Timing, path_frame_and_points,
 };
 
 use crate::master_layout::{GroupTransform, SlideLayout, clamp_object_frame, sp_frame};
@@ -257,6 +257,8 @@ fn path_outline(sp_pr: &XmlNode, layout: SlideLayout, theme: &ThemePalette) -> O
             dash_pattern: None,
             join: LineJoin::Miter,
             miter_limit: None,
+            cap: Default::default(),
+            gradient: None,
         }
     } else {
         Outline {
@@ -266,6 +268,8 @@ fn path_outline(sp_pr: &XmlNode, layout: SlideLayout, theme: &ThemePalette) -> O
             dash_pattern: None,
             join: LineJoin::Miter,
             miter_limit: None,
+            cap: Default::default(),
+            gradient: None,
         }
     }
 }
@@ -323,7 +327,7 @@ pub(crate) fn extract_gradient_fill(grad: &XmlNode, theme: &ThemePalette) -> Opt
     Some(FillStyle::Linear { angle: 0.0, stops })
 }
 
-/// `a:effectLst`'s outer shadow and glow, converted to slide pixels.
+/// `a:effectLst`'s outer and inner shadow and its glow, converted to slide pixels.
 pub(crate) fn extract_effects(
     sp_pr: &XmlNode,
     layout: SlideLayout,
@@ -332,19 +336,31 @@ pub(crate) fn extract_effects(
     let Some(effects) = sp_pr.child("effectLst") else {
         return (None, None);
     };
-    let shadow = effects.child("outerShdw").map(|shadow| {
+    let layer = |shadow: &XmlNode, inner: bool| {
         let distance = attr_f64(shadow, "dist").unwrap_or(0.0) * layout.scale;
         let direction = (attr_f64(shadow, "dir").unwrap_or(0.0) / 60_000.0).to_radians();
-        let offset_x = (distance * direction.cos()).clamp(-200.0, 200.0) as f32;
-        let offset_y = (distance * direction.sin()).clamp(-200.0, 200.0) as f32;
-        let blur =
-            (attr_f64(shadow, "blurRad").unwrap_or(0.0) * layout.scale).clamp(0.0, 100.0) as f32;
-        Shadow {
+        ShadowLayer {
             color: node_color(shadow, theme),
-            offset_x,
-            offset_y,
-            blur,
+            offset_x: (distance * direction.cos()).clamp(-200.0, 200.0) as f32,
+            offset_y: (distance * direction.sin()).clamp(-200.0, 200.0) as f32,
+            blur: (attr_f64(shadow, "blurRad").unwrap_or(0.0) * layout.scale).clamp(0.0, 100.0)
+                as f32,
+            inner,
         }
+    };
+    // A shape can have an outer and an inner shadow at once.
+    let mut layers = effects
+        .child("outerShdw")
+        .map(|node| layer(node, false))
+        .into_iter()
+        .chain(effects.child("innerShdw").map(|node| layer(node, true)));
+    let shadow = layers.next().map(|first| Shadow {
+        color: first.color,
+        offset_x: first.offset_x,
+        offset_y: first.offset_y,
+        blur: first.blur,
+        inner: first.inner,
+        more: layers.collect(),
     });
     let glow = effects.child("glow").map(|glow| Glow {
         color: node_color(glow, theme),
@@ -399,6 +415,7 @@ fn push_path_object(
         flip_v,
         opacity: 1.0,
         shadow: None,
+        backdrop: None,
         glow: None,
         drag: None,
         locked: false,
@@ -768,6 +785,8 @@ fn custom_geometry_paths(
                 dash_pattern: outline.dash_pattern.clone(),
                 join: outline.join,
                 miter_limit: outline.miter_limit,
+                cap: outline.cap,
+                gradient: outline.gradient.clone(),
             }
         } else {
             outline.clone()
@@ -1131,6 +1150,7 @@ pub(crate) fn process_shape(
                 flip_v: object_flip_v,
                 opacity: 1.0,
                 shadow: shape_info.shadow,
+                backdrop: None,
                 glow: shape_info.glow,
                 drag: None,
                 locked: false,
@@ -1200,6 +1220,7 @@ pub(crate) fn process_shape(
                 flip_v: object_flip_v,
                 opacity: 1.0,
                 shadow: shape_info.shadow.clone(),
+                backdrop: None,
                 glow: shape_info.glow.clone(),
                 drag: None,
                 locked: false,
@@ -1257,6 +1278,7 @@ pub(crate) fn process_shape(
                     flip_v: object_flip_v,
                     opacity: 1.0,
                     shadow: None,
+                    backdrop: None,
                     glow: None,
                     drag: None,
                     locked: false,
@@ -1324,6 +1346,7 @@ pub(crate) fn process_shape(
                     flip_v: object_flip_v,
                     opacity: 1.0,
                     shadow: shape_info.shadow.clone(),
+                    backdrop: None,
                     glow: shape_info.glow.clone(),
                     drag: None,
                     locked: false,
@@ -1381,6 +1404,7 @@ pub(crate) fn process_shape(
                     flip_v: object_flip_v,
                     opacity: 1.0,
                     shadow: None,
+                    backdrop: None,
                     glow: None,
                     drag: None,
                     locked: false,
@@ -1434,6 +1458,8 @@ fn default_outline(color: Color) -> Outline {
         dash_pattern: None,
         join: LineJoin::Miter,
         miter_limit: None,
+        cap: Default::default(),
+        gradient: None,
     }
 }
 
@@ -1773,10 +1799,20 @@ pub(crate) fn extract_outline(
     if ln.child("noFill").is_some() {
         return None;
     }
-    if ln.child("solidFill").is_none() && ln.attr("w").is_none() {
+    if ln.child("solidFill").is_none() && ln.child("gradFill").is_none() && ln.attr("w").is_none() {
         return None;
     }
-    let color = resolve_solid_fill(ln, theme).unwrap_or_else(|| Color("#000000".to_string()));
+    let gradient = ln
+        .child("gradFill")
+        .and_then(|grad| extract_gradient_fill(grad, theme));
+    let color = resolve_solid_fill(ln, theme)
+        .or_else(|| match &gradient {
+            Some(FillStyle::Linear { stops, .. } | FillStyle::Radial { stops, .. }) => {
+                stops.first().map(|stop| stop.color.clone())
+            }
+            _ => None,
+        })
+        .unwrap_or_else(|| Color("#000000".to_string()));
     // PowerPoint stores line width in EMU; `layout.scale` converts EMU to the
     // 1280x720 slide pixels every other frame measurement uses.
     let width = ln
@@ -1794,6 +1830,12 @@ pub(crate) fn extract_outline(
         dash_pattern,
         join,
         miter_limit,
+        cap: match ln.attr("cap") {
+            Some("rnd") => LineCap::Round,
+            Some("sq") => LineCap::Square,
+            _ => LineCap::Flat,
+        },
+        gradient,
     })
 }
 

@@ -4,13 +4,39 @@
 //! focus and tab order, with the contrast check of the selected object under More….
 //! Image alt text and a hotspot's accessible name stay with their Picture and kind rows.
 
-use coursecraft_course::{ContrastStatus, Rgba, check_selection_contrast};
+use coursecraft_course::{ContrastStatus, ObjectKind, Rgba, check_selection_contrast};
 use coursecraft_render::focus_order_candidates;
 use egui::{Color32, CornerRadius, RichText, Stroke, TextEdit, Ui};
 use serde_json::{Value as Json, json};
 
 use super::{SectionRows, inspector_row, is_committed};
 use crate::Editor;
+
+/// Trimmed text, or null (which clears the field) when nothing is left.
+fn text_or_null(text: &str) -> Json {
+    match text.trim() {
+        "" => Json::Null,
+        text => Json::String(text.to_owned()),
+    }
+}
+
+/// The command that sets (or clears) the text alternative of one state.
+pub(super) fn state_description_action(
+    slide: &str,
+    object: &str,
+    state: &str,
+    text: &str,
+) -> (&'static str, Json) {
+    (
+        "object.patch_state",
+        json!({
+            "slide": slide,
+            "object": object,
+            "name": state,
+            "patch": { "description": text_or_null(text) },
+        }),
+    )
+}
 
 /// The Object › Accessibility section: Description and Decorative are common rows; the
 /// object's focus order and Bulk alt text… are More… rows.
@@ -29,6 +55,13 @@ pub(super) fn show_object_a11y(
     let Some((obj, _)) = slide.object(obj_id) else {
         return;
     };
+    // While a state is edited the Description row holds that state's own text.
+    let edit_state = editor
+        .ui
+        .editing_state
+        .as_ref()
+        .filter(|s| s.is_custom() && s.slide_id == slide.id && s.object_id == obj.id)
+        .and_then(|s| obj.states.iter().find(|state| state.name == s.state_name));
     let props = &mut editor.ui.properties;
     let mut bulk_alt = false;
 
@@ -36,24 +69,57 @@ pub(super) fn show_object_a11y(
         SectionRows::Common => {
             inspector_row(ui, "Description", |ui| {
                 let rem_w = ui.available_width().max(30.0);
-                let r = crate::widgets::text_field_sized(
-                    ui,
-                    [rem_w, coursecraft_render::CONTROL_COMPACT],
-                    TextEdit::singleline(&mut props.description)
-                        .align(egui::Align2::LEFT_CENTER)
-                        .id_salt("prop_description"),
-                );
-                let current = obj.description.as_deref().unwrap_or("");
-                if is_committed(&r, ui) && props.description.trim() != current {
-                    let value = if props.description.trim().is_empty() {
-                        Json::Null
-                    } else {
-                        Json::String(props.description.trim().to_owned())
-                    };
-                    actions_to_run.push((
-                        "object.update",
-                        json!({ "slide": slide.id, "object": obj.id, "description": value }),
+                let never_read =
+                    edit_state.is_some_and(|state| matches!(state.name.as_str(), "hover" | "down"));
+                let mut field = TextEdit::singleline(&mut props.description)
+                    .align(egui::Align2::LEFT_CENTER)
+                    .id_salt("prop_description");
+                if edit_state.is_some() {
+                    // An empty state keeps the object's own text: show it as the hint.
+                    let own = obj
+                        .description
+                        .as_deref()
+                        .filter(|text| !text.trim().is_empty())
+                        .or(match &obj.kind {
+                            ObjectKind::Image { alt, .. } => Some(alt.as_str()),
+                            _ => None,
+                        })
+                        .unwrap_or_default();
+                    field = field.hint_text(own.to_owned());
+                }
+                let r = ui
+                    .add_enabled_ui(!never_read, |ui| {
+                        crate::widgets::text_field_sized(
+                            ui,
+                            [rem_w, coursecraft_render::CONTROL_COMPACT],
+                            field,
+                        )
+                    })
+                    .inner
+                    .on_disabled_hover_text(tl!(
+                        "Screen readers do not read hover and pressed looks."
                     ));
+                let current = match edit_state {
+                    Some(state) => state.description.as_deref().unwrap_or(""),
+                    None => obj.description.as_deref().unwrap_or(""),
+                };
+                if is_committed(&r, ui) && props.description.trim() != current {
+                    actions_to_run.push(match edit_state {
+                        Some(state) => state_description_action(
+                            &slide.id,
+                            &obj.id,
+                            &state.name,
+                            &props.description,
+                        ),
+                        None => (
+                            "object.update",
+                            json!({
+                                "slide": slide.id,
+                                "object": obj.id,
+                                "description": text_or_null(&props.description),
+                            }),
+                        ),
+                    });
                 }
             });
             inspector_row(ui, "Decorative", |ui| {

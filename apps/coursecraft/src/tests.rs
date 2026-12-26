@@ -1198,6 +1198,7 @@ fn course_with_image() -> Course {
             flip_v: false,
             opacity: 1.0,
             shadow: None,
+            backdrop: None,
             glow: None,
             drag: None,
             locked: false,

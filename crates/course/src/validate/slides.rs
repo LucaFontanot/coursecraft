@@ -7,6 +7,63 @@ use super::questions::check_question;
 use super::triggers::check_trigger;
 use super::{Ctx, valid_name};
 
+/// The background layers of a slide or master: their count, colours, opacity and fills.
+fn check_background_layers(cx: &mut Ctx<'_>, slide: &Slide) {
+    let layers = &slide.background_layers;
+    if layers.len() > crate::MAX_BACKGROUND_LAYERS {
+        cx.err_at(
+            "background_layers",
+            format!(
+                "a slide can have at most {} background layers",
+                crate::MAX_BACKGROUND_LAYERS
+            ),
+        );
+    }
+    for layer in layers.iter().take(crate::MAX_BACKGROUND_LAYERS) {
+        if cx.should_stop() {
+            return;
+        }
+        if !layer.color.is_valid() {
+            cx.err_at(
+                "background_layers",
+                format!("color {:?} is not #RRGGBB or #RRGGBBAA", layer.color.0),
+            );
+        }
+        if !layer.opacity.is_finite() || !(0.0..=1.0).contains(&layer.opacity) {
+            cx.err_at("background_layers", "opacity must be within 0..=1");
+        }
+        if let Some(fill) = &layer.fill_style {
+            check_fill_style_at(cx, "background_layers", fill);
+        }
+    }
+}
+
+/// Only the first objects with a blend mode or a backdrop blur draw it. A layer shows with the
+/// slide under it, so its objects come after the slide's.
+fn check_backdrop_count(cx: &mut Ctx<'_>, slide: &Slide) {
+    let count = |objects: &[crate::Object]| {
+        objects
+            .iter()
+            .filter(|object| crate::Backdrop::mixes(object))
+            .count()
+    };
+    let base = count(&slide.objects);
+    let most = slide
+        .layers
+        .iter()
+        .map(|layer| base + count(&layer.objects))
+        .fold(base, usize::max);
+    if most > crate::MAX_BACKDROPS_PER_SLIDE {
+        cx.warn_at(
+            "objects",
+            format!(
+                "{most} objects have a blend mode or a backdrop blur; only the first {} draw it",
+                crate::MAX_BACKDROPS_PER_SLIDE
+            ),
+        );
+    }
+}
+
 /// A picture cursor names a safe PNG or SVG under `media/`; a built-in
 /// cursor needs no check (serde rejects unknown kinds). The hotspot is in
 /// picture pixels and is clamped inside the picture by the hosts that draw
@@ -198,6 +255,8 @@ pub(super) fn check_slide(course: &Course, cx: &mut Ctx<'_>, slide: &Slide) {
     if let Some(ref fill) = slide.background_fill {
         check_fill_style_at(cx, "background_fill", fill);
     }
+    check_background_layers(cx, slide);
+    check_backdrop_count(cx, slide);
     check_cursor(cx, slide);
     if let Some(ref tr) = slide.transition {
         if tr.duration_ms == 0 || tr.duration_ms > 60000 {
@@ -901,6 +960,8 @@ pub(super) fn check_master(course: &Course, cx: &mut Ctx<'_>, master: &Slide) {
     if let Some(ref fill) = master.background_fill {
         check_fill_style_at(cx, "background_fill", fill);
     }
+    check_background_layers(cx, master);
+    check_backdrop_count(cx, master);
     check_cursor(cx, master);
     if cx.should_stop() {
         return;
