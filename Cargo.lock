@@ -1320,6 +1320,7 @@ dependencies = [
  "wasm-bindgen-futures",
  "web-sys",
  "winresource",
+ "zbus",
 ]
 
 [[package]]

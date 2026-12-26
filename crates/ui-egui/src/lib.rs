@@ -165,7 +165,9 @@ pub use requests::{AiPurpose, EditorRequest, PendingImagePick, PlayerImage};
 pub mod resources_ui;
 pub mod rulers;
 mod saving_modal;
+mod screenshot;
 pub use saving_modal::{drop_editing_input, show_saving_modal};
+pub use screenshot::ScreenshotSupport;
 pub mod selection;
 pub mod shape_gallery;
 pub mod shortcuts;
@@ -942,6 +944,8 @@ pub struct Editor {
     pub system_font_provider: Option<std::sync::Arc<dyn coursecraft_render::SystemFontProvider>>,
     /// Where copied media waits for a paste in another window (desktop only).
     pub clipboard_stash: Option<std::sync::Arc<dyn clipboard_media::ClipboardMediaStash>>,
+    /// What the host offers for Insert › Picture › Screenshot.
+    pub(crate) screenshot_support: ScreenshotSupport,
     /// True when the host can transcribe offline (desktop app; false on wasm).
     pub transcription_available: bool,
     /// Offline transcription models and jobs, as the desktop host reports them.
@@ -1120,6 +1124,7 @@ impl Editor {
             spell_version: 0,
             system_font_provider: None,
             clipboard_stash: None,
+            screenshot_support: ScreenshotSupport::default(),
             transcription_available: false,
             transcription: transcription::TranscriptionUiState::default(),
             transcript_cache: std::collections::HashMap::new(),

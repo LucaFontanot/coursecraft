@@ -269,6 +269,7 @@ impl EditorApp {
                 1.0
             },
         );
+        editor.set_screenshot_support(crate::screenshot::support());
         editor.set_transcription_available(true);
         editor.set_default_transcribe_model(&prefs.default_transcribe_model);
         editor.set_transcribe_models(transcribe.model_infos());
@@ -335,6 +336,7 @@ impl EditorApp {
             export_rx: None,
             export_review_rx: None,
             scorm_import_job_rx: None,
+            screenshot_rx: None,
             system_fonts_rx: Some(fonts_rx),
             system_font_index: None,
             system_voices_rx: None,
@@ -1562,6 +1564,7 @@ impl EditorApp {
                     }
                 }
             }
+            EditorRequest::TakeScreenshot => self.take_screenshot(crate::screenshot::take),
             EditorRequest::PickStatePictures { slide, object } => {
                 self.pick_state_pictures(&slide, &object);
             }
@@ -3158,6 +3161,64 @@ impl EditorApp {
                 ));
             }
         }
+    }
+
+    /// Open the system's screenshot picker on a worker thread. Asking again replaces a
+    /// picker that never answered: only the newest answer is used.
+    pub(crate) fn take_screenshot<F>(&mut self, take: F)
+    where
+        F: FnOnce() -> crate::screenshot::Outcome + Send + 'static,
+    {
+        let (tx, rx) = std::sync::mpsc::channel();
+        let repaint = std::sync::Arc::clone(&self.repaint_ctx);
+        let spawned = std::thread::Builder::new()
+            .name("coursecraft-screenshot".to_string())
+            .spawn(move || {
+                let _ = tx.send(take());
+                if let Ok(guard) = repaint.lock()
+                    && let Some(ctx) = guard.as_ref()
+                {
+                    ctx.request_repaint();
+                }
+            });
+        match spawned {
+            Ok(_) => self.screenshot_rx = Some(rx),
+            Err(e) => self.report_screenshot_error(&e.to_string()),
+        }
+    }
+
+    /// Insert the picture the system's picker gave back. Cancelling changes nothing.
+    pub(crate) fn poll_screenshot(&mut self) {
+        // The answer waits while a save runs: nothing may change the course then.
+        if self.is_saving() {
+            return;
+        }
+        let Some(rx) = self.screenshot_rx.as_ref() else {
+            return;
+        };
+        let outcome = match rx.try_recv() {
+            Ok(outcome) => outcome,
+            Err(std::sync::mpsc::TryRecvError::Empty) => return,
+            Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                Err("the picker stopped".to_string())
+            }
+        };
+        self.screenshot_rx = None;
+        match outcome {
+            // The course may have been closed while the picker was open.
+            Ok(Some(png)) if self.editor.ui.has_loaded_course => {
+                self.editor.insert_screenshot(&png);
+            }
+            Ok(_) => {}
+            Err(error) => self.report_screenshot_error(&error),
+        }
+    }
+
+    fn report_screenshot_error(&mut self, error: &str) {
+        self.set_error(coursecraft_ui_egui::i18n::translate_with(
+            "Couldn't take a screenshot: {error}",
+            &[("error", &coursecraft_ui_egui::i18n::ltr(error))],
+        ));
     }
 
     /// Poll a background SCORM import, requesting repaints until it finishes.

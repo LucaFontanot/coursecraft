@@ -57,6 +57,8 @@ pub mod recent_previews;
 #[cfg(not(target_arch = "wasm32"))]
 mod save_job;
 #[cfg(not(target_arch = "wasm32"))]
+pub(crate) mod screenshot;
+#[cfg(not(target_arch = "wasm32"))]
 pub mod system_info;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod template_library;
@@ -223,6 +225,9 @@ pub(crate) struct EditorApp {
     pub(crate) scorm_import_job_rx: Option<
         std::sync::mpsc::Receiver<Result<coursecraft_scorm_import::Imported, ScormImportJobError>>,
     >,
+    /// The system's screenshot picker, while it is open.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) screenshot_rx: Option<std::sync::mpsc::Receiver<screenshot::Outcome>>,
     /// A background scan of the computer's installed fonts, while one is running.
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) system_fonts_rx: Option<
@@ -1129,6 +1134,7 @@ impl EditorApp {
             self.poll_export(ui.ctx());
             self.poll_export_review(ui.ctx());
             self.poll_scorm_import(ui.ctx());
+            self.poll_screenshot();
             #[cfg(not(target_arch = "wasm32"))]
             self.poll_theme_packs(ui.ctx());
             self.poll_system_fonts(ui.ctx());

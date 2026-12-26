@@ -56,6 +56,11 @@ arboard = { version = "3.6", default-features = false, features = ["image-data"]
 craft-update.workspace = true
 ring.workspace = true
 
+# Insert > Picture > Screenshot asks the desktop portal over the session bus. The same crate
+# accesskit already brings in for screen readers.
+[target.'cfg(target_os = "linux")'.dependencies]
+zbus = { version = "5.19", default-features = false, features = ["async-io", "blocking-api"] }
+
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 js-sys.workspace = true
 wasm-bindgen-futures.workspace = true

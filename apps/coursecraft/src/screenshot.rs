@@ -1,0 +1,241 @@
+//! One still picture of a screen, window or area, chosen in the system's own picker.
+//!
+//! The app never reads the screen itself. On Linux it asks the desktop portal
+//! (`org.freedesktop.portal.Screenshot`), which works the same on Wayland and X11 and
+//! shows its own window to choose and to refuse. On macOS it runs the system's
+//! `screencapture` in its interactive mode. Windows hands a picture back only through the
+//! clipboard, so there the control is disabled and points at the shortcut.
+
+use coursecraft_ui_egui::ScreenshotSupport;
+
+/// PNG bytes, `None` when the author cancelled, or why it failed (for the author).
+pub(crate) type Outcome = Result<Option<Vec<u8>>, String>;
+
+/// Largest screenshot file read from disk.
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+const MAX_FILE_BYTES: u64 = 256 * 1024 * 1024;
+
+/// Whether this computer has a picker to ask.
+#[must_use]
+pub(crate) fn support() -> ScreenshotSupport {
+    if cfg!(target_os = "macos") {
+        ScreenshotSupport::Ready
+    } else if cfg!(windows) {
+        ScreenshotSupport::PasteOnWindows
+    } else if cfg!(target_os = "linux") && has_session_bus() {
+        ScreenshotSupport::Ready
+    } else {
+        ScreenshotSupport::NoPicker
+    }
+}
+
+/// The portal is reached over the session bus.
+fn has_session_bus() -> bool {
+    std::env::var_os("DBUS_SESSION_BUS_ADDRESS").is_some_and(|v| !v.is_empty())
+        || std::env::var_os("XDG_RUNTIME_DIR")
+            .is_some_and(|dir| std::path::Path::new(&dir).join("bus").exists())
+}
+
+/// Ask the system for one picture, waiting until the author chose or cancelled.
+/// Runs on a worker thread.
+#[cfg(target_os = "linux")]
+pub(crate) fn take() -> Outcome {
+    portal::take()
+}
+
+/// Ask the system for one picture, waiting until the author chose or cancelled.
+/// Runs on a worker thread.
+#[cfg(target_os = "macos")]
+pub(crate) fn take() -> Outcome {
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_nanos());
+    let path = std::env::temp_dir().join(format!(
+        "coursecraft-screenshot-{}-{nanos}.png",
+        std::process::id()
+    ));
+    // -i: choose an area or, with the space bar, a window. -x: no camera sound.
+    let status = std::process::Command::new("/usr/sbin/screencapture")
+        .args(["-i", "-x", "-t", "png"])
+        .arg(&path)
+        .status()
+        .map_err(|e| e.to_string())?;
+    // Cancelling writes no file.
+    if !path.exists() {
+        return if status.success() || status.code() == Some(1) {
+            Ok(None)
+        } else {
+            Err(status.to_string())
+        };
+    }
+    let bytes = read_capped(&path);
+    let _ = std::fs::remove_file(&path);
+    bytes.map(Some)
+}
+
+/// No picker here: the control is disabled, so this only answers a stray request.
+#[cfg(not(any(target_os = "linux", target_os = "macos")))]
+pub(crate) fn take() -> Outcome {
+    Err("no system picker".to_owned())
+}
+
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+fn read_capped(path: &std::path::Path) -> Result<Vec<u8>, String> {
+    use std::io::Read as _;
+    let file = std::fs::File::open(path).map_err(|e| e.to_string())?;
+    let mut bytes = Vec::new();
+    file.take(MAX_FILE_BYTES.saturating_add(1))
+        .read_to_end(&mut bytes)
+        .map_err(|e| e.to_string())?;
+    if bytes.len() as u64 > MAX_FILE_BYTES {
+        return Err("the picture is too large".to_owned());
+    }
+    Ok(bytes)
+}
+
+#[cfg(target_os = "linux")]
+mod portal {
+    use std::collections::HashMap;
+    use std::path::PathBuf;
+
+    use zbus::blocking::{Connection, Proxy};
+    use zbus::zvariant::{OwnedObjectPath, OwnedValue, Value};
+
+    use super::{Outcome, read_capped};
+
+    const BUS: &str = "org.freedesktop.portal.Desktop";
+    const DESKTOP: &str = "/org/freedesktop/portal/desktop";
+    const SCREENSHOT: &str = "org.freedesktop.portal.Screenshot";
+    const REQUEST: &str = "org.freedesktop.portal.Request";
+
+    pub(super) fn take() -> Outcome {
+        match ask() {
+            Ok(Some(uri)) => {
+                let path = file_path(&uri).ok_or_else(|| "no picture file".to_owned())?;
+                read_capped(&path).map(Some)
+            }
+            Ok(None) => Ok(None),
+            Err(error) => Err(error.to_string()),
+        }
+    }
+
+    /// The address of the picture file, or `None` when the author cancelled.
+    fn ask() -> zbus::Result<Option<String>> {
+        let conn = Connection::session()?;
+        let desktop = Proxy::new(&conn, BUS, DESKTOP, SCREENSHOT)?;
+        // Starts the portal when it is not running, and fails here when it takes no pictures.
+        let _version: u32 = desktop.get_property("version")?;
+
+        let nanos = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| d.as_nanos());
+        let token = format!("coursecraft_{}_{nanos}", std::process::id());
+        let sender = conn
+            .unique_name()
+            .map(|name| name.as_str().to_owned())
+            .unwrap_or_default();
+        // Listen before asking, so a quick answer is not missed.
+        let expected = request_path(&sender, &token);
+        let request = Proxy::new(&conn, BUS, expected.as_str(), REQUEST)?;
+        let mut answers = request.receive_signal("Response")?;
+
+        let options: HashMap<&str, Value<'_>> = HashMap::from([
+            ("handle_token", Value::from(token.as_str())),
+            ("interactive", Value::from(true)),
+            ("modal", Value::from(true)),
+        ]);
+        let handle: OwnedObjectPath = desktop.call("Screenshot", &("", options))?;
+        if handle.as_str() != expected {
+            // Portals from before handle tokens choose the path themselves.
+            let request = Proxy::new(&conn, BUS, handle.as_str(), REQUEST)?;
+            answers = request.receive_signal("Response")?;
+        }
+        let Some(message) = answers.next() else {
+            return Ok(None);
+        };
+        let body = message.body();
+        let (code, results): (u32, HashMap<String, OwnedValue>) = body.deserialize()?;
+        match code {
+            0 => match results.get("uri") {
+                Some(uri) => Ok(Some(<&str>::try_from(uri)?.to_owned())),
+                None => Err(zbus::Error::Failure("no picture in the answer".to_owned())),
+            },
+            // 1: the author cancelled. Anything else: the window ended some other way.
+            _ => Ok(None),
+        }
+    }
+
+    /// Where the portal says it will answer a request with this token.
+    pub(super) fn request_path(sender: &str, token: &str) -> String {
+        let sender = sender.trim_start_matches(':').replace('.', "_");
+        format!("/org/freedesktop/portal/desktop/request/{sender}/{token}")
+    }
+
+    /// The local file behind a `file://` address; `None` for any other address.
+    pub(super) fn file_path(uri: &str) -> Option<PathBuf> {
+        use std::os::unix::ffi::OsStringExt as _;
+        let rest = uri.strip_prefix("file://")?;
+        let rest = rest.strip_prefix("localhost").unwrap_or(rest);
+        if !rest.starts_with('/') {
+            return None;
+        }
+        let mut out = Vec::with_capacity(rest.len());
+        let mut bytes = rest.bytes();
+        while let Some(byte) = bytes.next() {
+            if byte == b'%' {
+                let high = char::from(bytes.next()?).to_digit(16)?;
+                let low = char::from(bytes.next()?).to_digit(16)?;
+                let value = u8::try_from(high * 16 + low).ok()?;
+                if value == 0 {
+                    return None;
+                }
+                out.push(value);
+            } else {
+                out.push(byte);
+            }
+        }
+        Some(PathBuf::from(std::ffi::OsString::from_vec(out)))
+    }
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod tests {
+    use super::portal::{file_path, request_path};
+    use std::path::PathBuf;
+
+    #[test]
+    fn the_answer_is_expected_at_the_portal_s_path() {
+        assert_eq!(
+            request_path(":1.42", "abc"),
+            "/org/freedesktop/portal/desktop/request/1_42/abc"
+        );
+    }
+
+    #[test]
+    fn a_file_address_becomes_a_path_and_nothing_else_does() {
+        assert_eq!(
+            file_path("file:///home/a/My%20Shot%C3%A9.png"),
+            Some(PathBuf::from("/home/a/My Shoté.png"))
+        );
+        assert_eq!(
+            file_path("file://localhost/tmp/a.png"),
+            Some(PathBuf::from("/tmp/a.png"))
+        );
+        for bad in [
+            "https://example.com/a.png",
+            "file://server/a.png",
+            "file:///a%",
+            "file:///a%2",
+            "file:///a%zz",
+            "file:///a%00.png",
+            "",
+        ] {
+            assert_eq!(file_path(bad), None, "{bad}");
+        }
+    }
+
+    #[test]
+    fn a_missing_picture_file_is_an_error_not_a_crash() {
+        assert!(super::read_capped(std::path::Path::new("/nonexistent/shot.png")).is_err());
+    }
+}

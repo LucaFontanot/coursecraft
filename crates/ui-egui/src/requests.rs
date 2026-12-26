@@ -118,6 +118,9 @@ pub enum EditorRequest {
     },
     Quit,
     PickImage,
+    /// Ask the system's own picker for one still picture of a screen, window or area;
+    /// answer with [`crate::Editor::insert_screenshot`] (desktop only).
+    TakeScreenshot,
     /// Choose one or more picture files to add as states on an image object.
     PickStatePictures {
         slide: String,

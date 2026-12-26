@@ -1290,7 +1290,6 @@ build. Remove a row when its control is built.
 
 | Control | Id | What is missing |
 |---|---|---|
-| Insert › Picture › Screenshot | `picture.screenshot` | take a picture of the screen and insert it |
 | Video Options › Play | `video_opt.play` | play one video on the slide while editing |
 | Audio Options › Play | `audio_opt.play` | play one sound while editing |
 | Insert › Audio › Options… | `audio.options` | the course audio options |
