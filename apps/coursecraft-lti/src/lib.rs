@@ -14,10 +14,18 @@
     clippy::unreachable
 )]
 
+mod class_page;
+pub mod courses;
 pub mod http;
+mod pages;
+mod pick;
+mod sending;
 pub mod server;
+mod state;
 pub mod strict_platform;
 
+#[cfg(test)]
+mod class_tests;
 #[cfg(test)]
 mod tests;
 
@@ -27,6 +35,10 @@ use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
 use coursecraft_lti::ToolConfig;
 use serde::Deserialize;
+
+use crate::courses::ServedCourse;
+use crate::server::Server;
+use crate::state::StateStore;
 
 /// A configuration file larger than this is refused without parsing.
 const MAX_CONFIG_BYTES: u64 = 1024 * 1024;
@@ -53,10 +65,34 @@ pub struct Config {
     /// A folder produced by `coursecraft-cli publish --standard lti -o <dir>`,
     /// or any folder with a published course. Relative paths resolve against
     /// the configuration file.
-    #[serde(default = "default_course_dir")]
-    pub course_dir: PathBuf,
+    ///
+    /// Without `courses` this is the only course, `./published` when left out.
+    /// With `courses` it stays the first one, so links made before still work.
+    #[serde(default)]
+    pub course_dir: Option<PathBuf>,
+    /// More courses, for an instructor to pick from inside the LMS.
+    #[serde(default)]
+    pub courses: Vec<CourseConfig>,
+    /// Where waiting grades and progress are kept, `./lti-state` when left
+    /// out. It must be outside every course folder. One server per folder.
+    #[serde(default)]
+    pub state_dir: Option<PathBuf>,
     #[serde(skip)]
     base_dir: PathBuf,
+}
+
+/// One entry of `courses`.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CourseConfig {
+    /// Lowercase letters, digits and hyphens. It is part of every link made
+    /// for this course, so it must not change later.
+    pub id: String,
+    /// The name instructors see; the course's own title when left out.
+    #[serde(default)]
+    pub title: Option<String>,
+    /// The published folder, resolved against the configuration file.
+    pub dir: PathBuf,
 }
 
 /// Configuration failures, never a panic.
@@ -68,6 +104,12 @@ pub enum ConfigError {
     Json(String),
     #[error("private key: {0}")]
     Key(String),
+    #[error("courses: {0}")]
+    Courses(String),
+    #[error("state folder: {0}")]
+    State(String),
+    #[error("listen: {0}")]
+    Listen(String),
 }
 
 fn default_listen() -> String {
@@ -121,18 +163,103 @@ impl Config {
     /// The course folder, resolved against the configuration file.
     #[must_use]
     pub fn course_dir(&self) -> PathBuf {
-        resolve(&self.base_dir, &self.course_dir)
+        match &self.course_dir {
+            Some(dir) => resolve(&self.base_dir, dir),
+            None => resolve(&self.base_dir, &default_course_dir()),
+        }
+    }
+
+    /// Every course this server serves, the one for unnamed launches first.
+    ///
+    /// # Errors
+    /// Returns [`ConfigError::Courses`] for an invalid or repeated id.
+    pub fn served_courses(&self) -> Result<Vec<ServedCourse>, ConfigError> {
+        let mut served = Vec::new();
+        if self.course_dir.is_some() || self.courses.is_empty() {
+            served.push(ServedCourse::single(self.course_dir()));
+        }
+        for course in &self.courses {
+            let dir = resolve(&self.base_dir, &course.dir);
+            let Some(listed) = ServedCourse::listed(&course.id, course.title.as_deref(), dir)
+            else {
+                return Err(ConfigError::Courses(format!(
+                    "id {:?} must be 1 to 64 lowercase letters, digits or hyphens",
+                    course.id
+                )));
+            };
+            if served
+                .iter()
+                .any(|other: &ServedCourse| other.segment() == listed.segment())
+            {
+                return Err(ConfigError::Courses(format!(
+                    "id {:?} is there twice",
+                    course.id
+                )));
+            }
+            served.push(listed);
+        }
+        Ok(served)
+    }
+
+    /// Bind a server for this configuration, with its state folder open.
+    ///
+    /// # Errors
+    /// Returns [`ConfigError`] when a part of the configuration cannot be used.
+    pub fn server(&self) -> Result<Server, ConfigError> {
+        let courses = self.served_courses()?;
+        let state = self.open_state(&courses)?;
+        Server::bind_with(self.tool_config()?, courses, state, &self.listen)
+            .map_err(|error| ConfigError::Listen(error.to_string()))
+    }
+
+    /// Open the state folder. An older file names none: when the default
+    /// cannot be used, the server still runs and says what it lacks.
+    fn open_state(&self, courses: &[ServedCourse]) -> Result<StateStore, ConfigError> {
+        let named = self.state_dir.as_deref();
+        let dir = resolve(&self.base_dir, named.unwrap_or(Path::new("./lti-state")));
+        let opened = if is_in_a_course(&dir, courses) {
+            Err("it is inside a course folder, where anyone could read it".to_string())
+        } else {
+            StateStore::open(&dir).map_err(|error| error.to_string())
+        };
+        match opened {
+            Ok(state) => Ok(state),
+            Err(message) if named.is_some() => Err(ConfigError::State(message)),
+            Err(message) => {
+                eprintln!(
+                    "coursecraft-lti: no state folder ({message}); waiting grades and progress are lost when the server stops"
+                );
+                Ok(StateStore::memory())
+            }
+        }
     }
 }
 
-/// The three URLs and key id to paste into the platform registration.
+/// The URLs and key id to paste into the platform registration.
 #[must_use]
 pub fn check_text(cfg: &ToolConfig) -> String {
     let base = cfg.tool_url.trim_end_matches('/');
     format!(
-        "login  {base}/lti/login\nlaunch {base}/lti/launch\nJWKS   {base}/.well-known/jwks.json\nkey id {}\n",
+        "login  {base}/lti/login\nlaunch {base}/lti/launch\npick   {base}/lti/launch (Deep Linking)\nJWKS   {base}/.well-known/jwks.json\nkey id {}\n",
         cfg.key_id
     )
+}
+
+/// Whether `dir`, or the nearest folder above it that exists, is inside a course folder.
+fn is_in_a_course(dir: &Path, courses: &[ServedCourse]) -> bool {
+    let existing = dir.ancestors().find_map(|folder| {
+        let folder = if folder.as_os_str().is_empty() {
+            Path::new(".")
+        } else {
+            folder
+        };
+        std::fs::canonicalize(folder).ok()
+    });
+    existing.is_some_and(|existing| {
+        courses.iter().any(|course| {
+            std::fs::canonicalize(course.dir()).is_ok_and(|course| existing.starts_with(course))
+        })
+    })
 }
 
 fn resolve(base: &Path, path: &Path) -> PathBuf {

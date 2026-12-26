@@ -4,6 +4,10 @@ What changed in each release, newest first. Versions follow [semantic versioning
 
 ## Unreleased
 
+- **LTI: pick a course inside the LMS.** `coursecraft-lti` can serve several courses (`courses` in `lti.json`), and an instructor picks one when adding the tool. Configuration files with one course work unchanged.
+- **LTI: class list.** An instructor who opens a link sees who has not started, who finished and the score, when the LMS shares its class list. This page now opens before the course, which is one click further.
+- **LTI: grades survive an outage.** A score the LMS cannot take is kept in a folder beside `lti.json` and sent again, also after a restart. A better score replaces the one that waits.
+
 ## 0.21.0
 
 CourseCraft now speaks your language, 26 besides English, and the whole editor has a calmer, redesigned interface: what authors use every day is in view, the rest is one clear step away, and every setting has one place. Thanks to Luca for the redesign.

@@ -12,30 +12,33 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use base64::Engine as _;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use coursecraft_lti::{
-    Launch, LtiError, ToolConfig, ToolSigningKey, client_assertion_with_key, lineitem_score_url,
-    login_redirect, score_payload, token_request_body, tool_jwks_with_key, validate_id_token,
+    GradeReport, GradeStatus, Launch, LtiError, Message, ResourceLaunch, ToolConfig,
+    ToolSigningKey, client_assertion_with_key, is_instructor, login_redirect, token_request_body,
+    tool_jwks_with_key, validate_message,
 };
 use ring::rand::{SecureRandom, SystemRandom};
-use serde::Deserialize;
 use serde_json::{Value, json};
 
+use crate::class_page::{class_page, has_class_page};
+use crate::courses::{ServedCourse, course_for_path, course_for_target};
 use crate::http::{Request, Response, content_type_for, parse_form, percent_decode, read_request};
+use crate::pick::{PendingPick, offer, picked};
+use crate::sending::{score, start_sender};
+use crate::state::{StateStore, class_key};
 
 const MAX_CONNECTIONS: usize = 64;
 const READ_TIMEOUT: Duration = Duration::from_secs(5);
 const WRITE_TIMEOUT: Duration = Duration::from_secs(30);
 const NETWORK_TIMEOUT: Duration = Duration::from_secs(5);
-const LOGIN_TTL: Duration = Duration::from_secs(10 * 60);
+pub(crate) const LOGIN_TTL: Duration = Duration::from_secs(10 * 60);
 const MAX_LOGINS: usize = 10_000;
 const SESSION_TTL: Duration = Duration::from_secs(24 * 60 * 60);
 const MAX_SESSIONS: usize = 10_000;
 const JWKS_TTL: Duration = Duration::from_secs(60 * 60);
 const JWKS_REFRESH_COOLDOWN: Duration = Duration::from_secs(60);
 const TOKEN_REFRESH_MARGIN: Duration = Duration::from_secs(60);
-const SESSION_COOKIE: &str = "cc_lti";
 const STATE_COOKIE: &str = "cc_lti_state";
-const SCORE_SCOPE: &str = "https://purl.imsglobal.org/spec/lti-ags/scope/score";
-const SCORE_CONTENT_TYPE: &str = "application/vnd.ims.lis.v1.score+json";
+pub(crate) const SCORE_SCOPE: &str = "https://purl.imsglobal.org/spec/lti-ags/scope/score";
 const MAX_PLATFORM_BODY: u64 = 2 * 1024 * 1024;
 
 struct PendingLogin {
@@ -72,9 +75,38 @@ struct CachedToken {
     expires: Instant,
 }
 
+#[derive(Clone)]
 pub(crate) struct Session {
     pub(crate) launch: Launch,
     pub(crate) created: Instant,
+    /// The path segment of the launched course.
+    pub(crate) course: String,
+    /// The `https` class list address of the signed launch.
+    pub(crate) class_list_url: Option<String>,
+}
+
+/// Why the platform did not take a request.
+pub(crate) enum SendError {
+    /// No usable answer: worth another try later.
+    Unreachable(String),
+    /// The platform answered no.
+    Refused(String),
+}
+
+impl SendError {
+    pub(crate) fn from_status(status: u16, message: String) -> Self {
+        if matches!(status, 408 | 429 | 500..=599) {
+            Self::Unreachable(message)
+        } else {
+            Self::Refused(message)
+        }
+    }
+
+    pub(crate) fn into_message(self) -> String {
+        match self {
+            Self::Unreachable(message) | Self::Refused(message) => message,
+        }
+    }
 }
 
 struct JwksCache {
@@ -85,14 +117,114 @@ struct JwksCache {
 
 /// State shared by every connection thread.
 pub struct Shared {
-    cfg: ToolConfig,
-    signing_key: ToolSigningKey,
+    pub(crate) cfg: ToolConfig,
+    pub(crate) signing_key: ToolSigningKey,
     jwks_json: String,
-    course_dir: PathBuf,
+    /// Never empty; the first one opens for a launch that names no course.
+    pub(crate) courses: Vec<ServedCourse>,
+    pub(crate) state: StateStore,
+    pub(crate) picks: Mutex<BTreeMap<String, PendingPick>>,
     logins: Mutex<BTreeMap<String, PendingLogin>>,
     sessions: Mutex<BTreeMap<String, Session>>,
     tokens: Mutex<BTreeMap<TokenCacheKey, CachedToken>>,
     jwks: Mutex<Option<JwksCache>>,
+    /// Test only: an `https` origin and the local address that plays it.
+    #[cfg(test)]
+    platform_alias: Mutex<Option<(String, String)>>,
+}
+
+impl Shared {
+    /// The path the browser uses for `relative`, below the tool's own prefix.
+    pub(crate) fn tool_path(&self, relative: &str) -> String {
+        let prefix = tool_path_prefix(&self.cfg.tool_url);
+        if prefix.is_empty() {
+            format!("/{relative}")
+        } else {
+            format!("/{prefix}/{relative}")
+        }
+    }
+
+    /// The path of a course's first page, with the learner's name for the player.
+    pub(crate) fn course_location(&self, course: &ServedCourse, name: Option<&str>) -> String {
+        let base = self.tool_path(&format!("{}/index.html", course.segment()));
+        match name.filter(|name| !name.trim().is_empty()) {
+            Some(name) => format!("{base}?name={}", encode_query(name)),
+            None => base,
+        }
+    }
+
+    /// The session behind a cookie, unless it is unknown or too old.
+    pub(crate) fn live_session(&self, cookie: &str) -> Option<Session> {
+        let mut sessions = lock(&self.sessions);
+        let session = sessions.get(cookie)?;
+        if session.created + SESSION_TTL <= Instant::now() {
+            sessions.remove(cookie);
+            return None;
+        }
+        Some(session.clone())
+    }
+
+    /// The session a score belongs to.
+    ///
+    /// The `Referer` tells which course sent it. Without one, a browser with
+    /// several courses open gives no answer rather than a wrong one.
+    pub(crate) fn score_session(&self, request: &Request) -> Option<Session> {
+        let session_of = |course: &ServedCourse| {
+            request
+                .cookie(&course.cookie_name())
+                .and_then(|cookie| self.live_session(cookie))
+        };
+        if let Some(course) = self.referring_course(request) {
+            return session_of(course);
+        }
+        let mut found = self.courses.iter().filter_map(session_of);
+        let session = found.next()?;
+        found.next().is_none().then_some(session)
+    }
+
+    fn referring_course(&self, request: &Request) -> Option<&ServedCourse> {
+        let (_, rest) = request.headers.get("referer")?.split_once("://")?;
+        let path = rest.get(rest.find('/')?..)?;
+        let prefix = tool_path_prefix(&self.cfg.tool_url);
+        let path = if prefix.is_empty() {
+            path
+        } else {
+            path.strip_prefix('/')?.strip_prefix(prefix)?
+        };
+        course_for_path(&self.courses, path).map(|(course, _)| course)
+    }
+
+    /// The stored name of the class a launch belongs to, if it has a context.
+    pub(crate) fn class_of(&self, launch: &Launch) -> Option<String> {
+        let context = launch.context_id.as_deref()?;
+        Some(class_key(&self.cfg.issuer, &launch.deployment_id, context))
+    }
+
+    /// Remember how far a learner got, for the class list.
+    pub(crate) fn record_result(&self, session: &Session, report: GradeReport) {
+        let Some(class) = self.class_of(&session.launch) else {
+            return;
+        };
+        let saved = self
+            .state
+            .record(&class, &session.course, &session.launch.subject, report);
+        if let Err(error) = saved {
+            eprintln!("coursecraft-lti: class progress could not be saved: {error}");
+        }
+    }
+
+    #[cfg(not(test))]
+    pub(crate) fn platform_address(&self, url: &str) -> String {
+        url.to_string()
+    }
+
+    #[cfg(test)]
+    pub(crate) fn platform_address(&self, url: &str) -> String {
+        match lock(&self.platform_alias).as_ref() {
+            Some((origin, local)) => url.replacen(origin.as_str(), local, 1),
+            None => url.to_string(),
+        }
+    }
 }
 
 /// A bound LTI server. Call [`Server::run`] to accept connections.
@@ -102,12 +234,29 @@ pub struct Server {
 }
 
 impl Server {
-    /// Bind `listen` and prepare the shared state.
+    /// Bind `listen` and serve one course, remembering nothing after the run.
     ///
     /// # Errors
     /// Returns the bind error, such as an address already in use, or an invalid
     /// signing key.
     pub fn bind(cfg: ToolConfig, course_dir: PathBuf, listen: &str) -> std::io::Result<Self> {
+        let courses = vec![ServedCourse::single(course_dir)];
+        Self::bind_with(cfg, courses, StateStore::memory(), listen)
+    }
+
+    /// Bind `listen` and serve `courses`, remembering results in `state`.
+    pub(crate) fn bind_with(
+        cfg: ToolConfig,
+        courses: Vec<ServedCourse>,
+        state: StateStore,
+        listen: &str,
+    ) -> std::io::Result<Self> {
+        if courses.is_empty() {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidInput,
+                "no course to serve",
+            ));
+        }
         let signing_key = ToolSigningKey::from_pkcs8(&cfg.private_key_pkcs8)
             .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidInput, e.to_string()))?;
         let jwks_json = tool_jwks_with_key(&signing_key, &cfg.key_id)
@@ -119,11 +268,15 @@ impl Server {
                 cfg,
                 signing_key,
                 jwks_json,
-                course_dir,
+                courses,
+                state,
+                picks: Mutex::new(BTreeMap::new()),
                 logins: Mutex::new(BTreeMap::new()),
                 sessions: Mutex::new(BTreeMap::new()),
                 tokens: Mutex::new(BTreeMap::new()),
                 jwks: Mutex::new(None),
+                #[cfg(test)]
+                platform_alias: Mutex::new(None),
             }),
         })
     }
@@ -145,9 +298,10 @@ impl Server {
     /// Accept connections forever, one thread per connection.
     ///
     /// # Errors
-    /// Returns only an unrecoverable listener error; individual connection
-    /// errors are ignored.
+    /// Returns only an unrecoverable listener error, or a failure to start the
+    /// thread that sends waiting grades; individual connection errors are ignored.
     pub fn run(self) -> std::io::Result<()> {
+        start_sender(Arc::downgrade(&self.shared))?;
         let active = Arc::new(AtomicUsize::new(0));
         for connection in self.listener.incoming() {
             let mut stream = match connection {
@@ -218,20 +372,24 @@ fn handle(shared: &Shared, request: &Request) -> Response {
         ("POST", "/lti/launch") => launch(shared, request),
         ("POST", "/lti/score") => score(shared, request),
         ("GET", "/lti/health") => Response::text(200, "ok"),
-        ("GET", path) if is_course_path(path) => course(shared, request, path),
-        (_, path) if path == "/course" || path.starts_with("/course/") => {
-            Response::text(405, "method not allowed")
-        }
+        ("POST", "/lti/pick") => picked(shared, request),
+        ("GET", "/lti/class") => class_page(shared, request),
         (
             _,
-            "/.well-known/jwks.json" | "/lti/login" | "/lti/launch" | "/lti/score" | "/lti/health",
+            "/.well-known/jwks.json"
+            | "/lti/login"
+            | "/lti/launch"
+            | "/lti/score"
+            | "/lti/health"
+            | "/lti/pick"
+            | "/lti/class",
         ) => Response::text(405, "method not allowed"),
-        _ => Response::text(404, "not found"),
+        (method, path) => match course_for_path(&shared.courses, path) {
+            Some((served, file)) if method == "GET" => course(served, request, file),
+            Some(_) => Response::text(405, "method not allowed"),
+            None => Response::text(404, "not found"),
+        },
     }
-}
-
-fn is_course_path(path: &str) -> bool {
-    path == "/course" || path.starts_with("/course/")
 }
 
 fn jwks_response(shared: &Shared) -> Response {
@@ -326,61 +484,83 @@ fn launch(shared: &Shared, request: &Request) -> Response {
     if pending.expires <= now {
         return Response::text(400, "unknown or expired state");
     }
-    let platform_jwks = match platform_jwks(shared) {
-        Ok(jwks) => jwks,
-        Err(message) => return Response::text(502, message),
+    let mut response = match read_message(shared, id_token, &pending.nonce) {
+        Ok(Message::ResourceLink(resource)) => open_link(shared, resource),
+        Ok(Message::DeepLinking(request)) => offer(shared, request),
+        Err(response) => return response,
     };
+    // The login state is single use: drop the binding cookie once the token was accepted.
+    response.clear_state_cookie(&cookie_path(&shared.cfg.tool_url));
+    response
+}
+
+/// Validate the platform's token, fetching its keys again once for an unknown key id.
+fn read_message(shared: &Shared, id_token: &str, nonce: &str) -> Result<Message, Response> {
     let now_unix = unix_now();
-    let launch = match validate_id_token(
-        &shared.cfg,
-        id_token,
-        &platform_jwks,
-        &pending.nonce,
-        now_unix,
-    ) {
-        Ok(launch) => launch,
-        Err(LtiError::UnknownKeyId(kid)) => match refresh_platform_jwks(shared) {
-            Ok(Some(fresh_jwks)) => match validate_id_token(
-                &shared.cfg,
-                id_token,
-                &fresh_jwks,
-                &pending.nonce,
-                now_unix,
-            ) {
-                Ok(launch) => launch,
-                Err(error) => return Response::text(400, error.to_string()),
-            },
-            Ok(None) => return Response::text(400, LtiError::UnknownKeyId(kid).to_string()),
-            Err(message) => return Response::text(502, message),
-        },
-        Err(error) => return Response::text(400, error.to_string()),
+    let validate = |jwks: &str| validate_message(&shared.cfg, id_token, jwks, nonce, now_unix);
+    let jwks = platform_jwks(shared).map_err(|message| Response::text(502, message))?;
+    let result = match validate(&jwks) {
+        Err(LtiError::UnknownKeyId(kid)) => {
+            match refresh_platform_jwks(shared).map_err(|message| Response::text(502, message))? {
+                Some(fresh) => validate(&fresh),
+                None => Err(LtiError::UnknownKeyId(kid)),
+            }
+        }
+        result => result,
+    };
+    result.map_err(|error| Response::text(400, error.to_string()))
+}
+
+/// Start a session for a launched link and send the browser to its course,
+/// or an instructor to the class list when the platform offers one.
+fn open_link(shared: &Shared, resource: ResourceLaunch) -> Response {
+    let Some(course) = course_for_target(
+        &shared.courses,
+        &shared.cfg.tool_url,
+        &resource.target_link_uri,
+    ) else {
+        return Response::text(404, "this course is no longer offered here");
     };
     let id = match random_token() {
         Ok(id) => id,
         Err(error) => return Response::text(500, error.to_string()),
     };
-    let learner_name = launch.name.clone();
-    {
-        let mut sessions = lock(&shared.sessions);
-        insert_session(&mut sessions, id.clone(), launch, now);
+    let session = Session {
+        launch: resource.launch,
+        created: Instant::now(),
+        course: course.segment().to_string(),
+        class_list_url: resource.class_list_url,
+    };
+    let location = if has_class_page(&session) {
+        shared.tool_path(&format!("lti/class?course={}", course.segment()))
+    } else {
+        shared.course_location(course, session.launch.name.as_deref())
+    };
+    if !is_instructor(&session.launch.roles) {
+        shared.record_result(
+            &session,
+            GradeReport {
+                percent: None,
+                status: GradeStatus::Started,
+            },
+        );
     }
-    let mut response = Response::redirect(&launch_location(
-        &shared.cfg.tool_url,
-        learner_name.as_deref(),
-    ));
-    let path = cookie_path(&shared.cfg.tool_url);
-    response.set_session_cookie(&id, &path);
-    // The login state is single use: drop the binding cookie once the launch succeeded.
-    response.clear_state_cookie(&path);
+    insert_session(&mut lock(&shared.sessions), id.clone(), session);
+    let mut response = Response::redirect(&location);
+    response.set_session_cookie(
+        &course.cookie_name(),
+        &id,
+        &cookie_path(&shared.cfg.tool_url),
+    );
     response
 }
 
 pub(crate) fn insert_session(
     sessions: &mut BTreeMap<String, Session>,
     id: String,
-    launch: Launch,
-    now: Instant,
+    session: Session,
 ) {
+    let now = session.created;
     sessions.retain(|_, session| session.created + SESSION_TTL > now);
     while sessions.len() >= MAX_SESSIONS {
         let Some(oldest) = sessions
@@ -392,13 +572,7 @@ pub(crate) fn insert_session(
         };
         sessions.remove(&oldest);
     }
-    sessions.insert(
-        id,
-        Session {
-            launch,
-            created: now,
-        },
-    );
+    sessions.insert(id, session);
 }
 
 fn state_cookie_value(state: &str) -> String {
@@ -425,19 +599,6 @@ fn cookie_path(tool_url: &str) -> String {
         "/".to_string()
     } else {
         format!("/{prefix}")
-    }
-}
-
-fn launch_location(tool_url: &str, name: Option<&str>) -> String {
-    let prefix = tool_path_prefix(tool_url);
-    let base = if prefix.is_empty() {
-        "/course/index.html".to_string()
-    } else {
-        format!("/{prefix}/course/index.html")
-    };
-    match name.filter(|name| !name.trim().is_empty()) {
-        Some(name) => format!("{base}?name={}", encode_query(name)),
-        None => base,
     }
 }
 
@@ -500,8 +661,7 @@ fn refresh_platform_jwks(shared: &Shared) -> Result<Option<String>, String> {
 
 const COURSE_CACHE_CONTROL: &str = "public, max-age=3600";
 
-fn course(shared: &Shared, request: &Request, path: &str) -> Response {
-    let relative = path.strip_prefix("/course/").unwrap_or_default();
+fn course(served: &ServedCourse, request: &Request, relative: &str) -> Response {
     let relative = if relative.is_empty() {
         "index.html"
     } else {
@@ -513,10 +673,10 @@ fn course(shared: &Shared, request: &Request, path: &str) -> Response {
     if !is_safe_relative_path(&relative) {
         return Response::text(404, "not found");
     }
-    let Ok(canonical_course_dir) = std::fs::canonicalize(&shared.course_dir) else {
+    let Ok(canonical_course_dir) = std::fs::canonicalize(served.dir()) else {
         return Response::text(404, "not found");
     };
-    let file = shared.course_dir.join(&relative);
+    let file = served.dir().join(&relative);
     let Ok(canonical_file) = std::fs::canonicalize(&file) else {
         return Response::text(404, "not found");
     };
@@ -649,7 +809,7 @@ fn parse_byte_range(header: &str, size: u64) -> Option<Result<(u64, u64), ()>> {
     Some(Ok((start, end)))
 }
 
-fn is_json_content_type(request: &Request) -> bool {
+pub(crate) fn is_json_content_type(request: &Request) -> bool {
     let Some(raw) = request.headers.get("content-type") else {
         return false;
     };
@@ -728,7 +888,7 @@ fn is_loopback_host(host: &str) -> bool {
     matches!(host, "127.0.0.1" | "localhost" | "::1" | "[::1]")
 }
 
-fn validate_lineitem_url(lineitem: &str, cfg: &ToolConfig) -> Result<(), Response> {
+pub(crate) fn validate_lineitem_url(lineitem: &str, cfg: &ToolConfig) -> Result<(), Response> {
     let Some((scheme, host, port)) = parse_origin(lineitem) else {
         return Err(Response::json(
             400,
@@ -760,114 +920,26 @@ fn validate_lineitem_url(lineitem: &str, cfg: &ToolConfig) -> Result<(), Respons
     Ok(())
 }
 
-fn score(shared: &Shared, request: &Request) -> Response {
-    if !is_json_content_type(request) {
-        return Response::text(403, "forbidden: content-type must be application/json");
-    }
+/// Refuse a cookie-authenticated or form request that another site makes the browser send.
+pub(crate) fn check_origin(shared: &Shared, request: &Request) -> Result<(), Response> {
     let Some(expected_origin) = parse_origin(&shared.cfg.tool_url) else {
-        return Response::text(403, "forbidden: invalid tool origin");
+        return Err(Response::text(403, "forbidden: invalid tool origin"));
     };
-    // `/lti/score` is a cookie-authenticated (`SameSite=None`) JSON POST made by the
-    // browser player, not the platform-to-tool launch. A matching `Origin` is the CSRF
-    // defense, so a missing or `null` `Origin` is refused.
-    let Some(origin) = request.headers.get("origin").map(String::as_str) else {
-        return Response::text(403, "forbidden: origin required");
+    let Some(origin) = request.headers.get("origin") else {
+        return Err(Response::text(403, "forbidden: origin required"));
     };
     if parse_origin_header(origin).as_ref() != Some(&expected_origin) {
-        return Response::text(403, "forbidden: cross-site origin");
+        return Err(Response::text(403, "forbidden: cross-site origin"));
     }
-    let Some(cookie) = request.cookie(SESSION_COOKIE) else {
-        return Response::text(401, "no launch session");
-    };
-    let now = Instant::now();
-    let launch = {
-        let mut sessions = lock(&shared.sessions);
-        let Some(session) = sessions.get(cookie) else {
-            return Response::text(401, "no launch session");
-        };
-        if session.created + SESSION_TTL <= now {
-            sessions.remove(cookie);
-            return Response::text(401, "no launch session");
-        }
-        session.launch.clone()
-    };
-    let Some(ags) = launch.ags.as_ref() else {
-        return Response::text(403, "this launch has no line item");
-    };
-    let Some(lineitem) = ags.lineitem.as_ref() else {
-        return Response::text(403, "this launch has no line item");
-    };
-    if !ags.scope.iter().any(|scope| scope == SCORE_SCOPE) {
-        return Response::text(403, "this launch does not have AGS score scope");
-    }
-    if let Err(response) = validate_lineitem_url(lineitem, &shared.cfg) {
-        return response;
-    }
-    let Some(text) = request.body_text() else {
-        return Response::text(400, "score must be JSON");
-    };
-    let score_request: ScoreRequest = match serde_json::from_str(text) {
-        Ok(score) => score,
-        Err(error) => return Response::text(400, format!("score: {error}")),
-    };
-    let score_body = match score_body(&launch, score_request.percent, &score_request.status) {
-        Ok(body) => body,
-        Err(error) => return Response::text(400, error.to_string()),
-    };
-    let scopes = [SCORE_SCOPE.to_string()];
-    let token = match ags_token(shared, &scopes, now) {
-        Ok(token) => token,
-        Err(response) => return response,
-    };
-    let url = lineitem_score_url(lineitem);
-    let sent = http_post(
-        &url,
-        SCORE_CONTENT_TYPE,
-        score_body.as_bytes(),
-        Some(&token),
-    );
-    let (status, body) = match sent {
-        Ok(response) => response,
-        Err(error) => return Response::text(502, error),
-    };
-    if (200..300).contains(&status) {
-        Response::status(204)
-    } else {
-        Response::text(
-            502,
-            format!("platform returned {status}: {}", body_text(&body)),
-        )
-    }
+    Ok(())
 }
 
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct ScoreRequest {
-    #[serde(default)]
-    percent: Option<u8>,
-    status: String,
-}
-
-fn score_body(launch: &Launch, percent: Option<u8>, status: &str) -> Result<String, LtiError> {
-    let timestamp = iso_timestamp();
-    match status {
-        "passed" | "failed" | "completed" => score_payload(launch, percent, status, &timestamp),
-        "incomplete" => {
-            let base = score_payload(launch, percent, "completed", &timestamp)?;
-            let mut value: Value =
-                serde_json::from_str(&base).map_err(|error| LtiError::Json(error.to_string()))?;
-            value["activityProgress"] = json!("InProgress");
-            value["gradingProgress"] = json!("Pending");
-            value["comment"] = json!("incomplete");
-            serde_json::to_string(&value).map_err(|error| LtiError::Json(error.to_string()))
-        }
-        _ => Err(LtiError::BadRequest(format!(
-            "unsupported status {status:?}"
-        ))),
-    }
-}
-
-fn ags_token(shared: &Shared, scopes: &[String], now: Instant) -> Result<String, Response> {
+/// An access token of the platform for `scopes`, from the cache when it still lives.
+pub(crate) fn platform_token(
+    shared: &Shared,
+    scopes: &[String],
+    now: Instant,
+) -> Result<String, SendError> {
     let cache_key = TokenCacheKey::new(&shared.cfg, scopes);
     {
         let tokens = lock(&shared.tokens);
@@ -877,9 +949,9 @@ fn ags_token(shared: &Shared, scopes: &[String], now: Instant) -> Result<String,
             return Ok(entry.token.clone());
         }
     }
-    let jti = random_token().map_err(|error| Response::text(500, error.to_string()))?;
+    let jti = random_token().map_err(|error| SendError::Refused(error.to_string()))?;
     let assertion = client_assertion_with_key(&shared.cfg, &shared.signing_key, unix_now(), &jti)
-        .map_err(|error| Response::text(500, error.to_string()))?;
+        .map_err(|error| SendError::Refused(error.to_string()))?;
     let body = token_request_body(&shared.cfg, &assertion, &cache_key.scopes);
     let (status, bytes) = http_post(
         &shared.cfg.auth_token_url,
@@ -887,19 +959,19 @@ fn ags_token(shared: &Shared, scopes: &[String], now: Instant) -> Result<String,
         body.as_bytes(),
         None,
     )
-    .map_err(|error| Response::text(502, error))?;
+    .map_err(SendError::Unreachable)?;
     if !(200..300).contains(&status) {
-        return Err(Response::text(
-            502,
+        return Err(SendError::from_status(
+            status,
             format!("token endpoint returned {status}: {}", body_text(&bytes)),
         ));
     }
+    // A page instead of a token is how a platform under maintenance often answers.
     let value: Value = serde_json::from_slice(&bytes)
-        .map_err(|_| Response::text(502, "token endpoint did not return JSON".to_string()))?;
+        .map_err(|_| SendError::Unreachable("token endpoint did not return JSON".into()))?;
     let Some(token) = value.get("access_token").and_then(Value::as_str) else {
-        return Err(Response::text(
-            502,
-            "token endpoint returned no access_token",
+        return Err(SendError::Refused(
+            "token endpoint returned no access_token".into(),
         ));
     };
     let token = token.to_string();
@@ -919,6 +991,11 @@ fn ags_token(shared: &Shared, scopes: &[String], now: Instant) -> Result<String,
         );
     }
     Ok(token)
+}
+
+/// Drop a cached token the platform no longer takes.
+pub(crate) fn forget_token(shared: &Shared, scopes: &[String]) {
+    lock(&shared.tokens).remove(&TokenCacheKey::new(&shared.cfg, scopes));
 }
 
 /// Longest a cached platform token is trusted, whatever `expires_in` says.
@@ -950,7 +1027,44 @@ fn http_get(url: &str) -> Result<String, String> {
     String::from_utf8(bytes).map_err(|_| "platform response is not UTF-8".to_string())
 }
 
-fn http_post(
+/// A platform's answer to a request with an access token.
+pub(crate) struct PlatformAnswer {
+    pub(crate) status: u16,
+    /// The `Link` headers, which name further pages.
+    pub(crate) links: Vec<String>,
+    pub(crate) body: Vec<u8>,
+}
+
+pub(crate) fn http_get_with_token(
+    url: &str,
+    accept: &str,
+    token: &str,
+) -> Result<PlatformAnswer, String> {
+    let mut response = ureq::get(url)
+        .header("Accept", accept)
+        .header("Authorization", &format!("Bearer {token}"))
+        .config()
+        .timeout_global(Some(NETWORK_TIMEOUT))
+        .http_status_as_error(false)
+        .max_redirects(0)
+        .build()
+        .call()
+        .map_err(|error| error.to_string())?;
+    let links = response
+        .headers()
+        .get_all("link")
+        .iter()
+        .filter_map(|value| value.to_str().ok())
+        .map(str::to_string)
+        .collect();
+    Ok(PlatformAnswer {
+        status: response.status().as_u16(),
+        links,
+        body: read_platform_body(&mut response)?,
+    })
+}
+
+pub(crate) fn http_post(
     url: &str,
     content_type: &str,
     body: &[u8],
@@ -982,12 +1096,12 @@ fn read_platform_body(response: &mut ureq::http::Response<ureq::Body>) -> Result
     Ok(bytes)
 }
 
-fn body_text(bytes: &[u8]) -> String {
+pub(crate) fn body_text(bytes: &[u8]) -> String {
     let text = String::from_utf8_lossy(bytes);
     text.chars().take(500).collect()
 }
 
-fn random_token() -> Result<String, LtiError> {
+pub(crate) fn random_token() -> Result<String, LtiError> {
     let mut bytes = [0u8; 32];
     SystemRandom::new()
         .fill(&mut bytes)
@@ -995,18 +1109,14 @@ fn random_token() -> Result<String, LtiError> {
     Ok(URL_SAFE_NO_PAD.encode(bytes))
 }
 
-fn unix_now() -> i64 {
+pub(crate) fn unix_now() -> i64 {
     match SystemTime::now().duration_since(UNIX_EPOCH) {
         Ok(duration) => i64::try_from(duration.as_secs()).unwrap_or(i64::MAX),
         Err(_) => 0,
     }
 }
 
-fn iso_timestamp() -> String {
-    iso_from_unix(unix_now())
-}
-
-fn iso_from_unix(seconds: i64) -> String {
+pub(crate) fn iso_from_unix(seconds: i64) -> String {
     let days = seconds.div_euclid(86_400);
     let remainder = seconds.rem_euclid(86_400);
     let (year, month, day) = civil_from_days(days);
@@ -1071,7 +1181,7 @@ fn is_safe_relative_path(path: &str) -> bool {
     true
 }
 
-fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+pub(crate) fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex
         .lock()
         .unwrap_or_else(|poisoned| poisoned.into_inner())
@@ -1099,14 +1209,19 @@ impl Shared {
 
     pub(crate) fn insert_session(&self, launch: Launch) -> String {
         let id = random_token().unwrap_or_default();
-        let now = Instant::now();
         lock(&self.sessions).insert(
             id.clone(),
             Session {
                 launch,
-                created: now,
+                created: Instant::now(),
+                course: "course".into(),
+                class_list_url: None,
             },
         );
         id
+    }
+
+    pub(crate) fn set_platform_alias(&self, origin: &str, local: &str) {
+        *lock(&self.platform_alias) = Some((origin.into(), local.into()));
     }
 }

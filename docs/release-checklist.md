@@ -49,6 +49,9 @@ Time: about 1.5 hours. Needs: a Moodle (or Canvas, Blackboard) where you can reg
 - [ ] Follow `docs/cli.md`: make a key, write `lti.json`, run `coursecraft-lti check lti.json`, paste the three URLs and the key id into the LMS tool registration. Pass: `check` prints them without error and the LMS accepts the registration.
 - [ ] Serve `target/showcase-lti/` with `coursecraft-lti serve lti.json`. Add the tool to a course and launch as a student. Pass: the showcase opens inside the LMS and shows the learner's name.
 - [ ] Finish with all answers right. Pass: the LMS gradebook shows 100. Finish with all wrong: it shows 0.
+- [ ] List two courses under `courses` in `lti.json`, turn on Deep Linking in the tool registration and add the tool to a course as the teacher. Pass: the picker shows both titles, the chosen one becomes the link, and a student's launch opens it.
+- [ ] Let the tool read names and roles, then open the link as the teacher. Pass: the class list shows who has not started, who finished and the score. The student never sees it.
+- [ ] Make the LMS unreachable from the server, finish the course as the student, then bring it back. Pass: no lost-reporting notice, and the grade arrives within a few minutes.
 - [ ] Open `http://<your host>/lti/health`. Pass: it answers.
 - [ ] Launch with a wrong or expired key. Pass: a plain error, no crash, no course shown.
 

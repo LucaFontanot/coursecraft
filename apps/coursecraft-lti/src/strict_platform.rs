@@ -1,8 +1,10 @@
 //! Local strict LTI 1.3 platform for automated conformance testing.
 //!
 //! Speaks real HTTP on `127.0.0.1:0` and validates every OIDC login redirect,
-//! OAuth `client_credentials` token assertion, and AGS score POST against the
-//! LTI 1.3 Core & Assignment and Grade Services specifications.
+//! OAuth `client_credentials` token assertion, AGS score POST, class list
+//! request and Deep Linking answer against the LTI 1.3 Core, Assignment and
+//! Grade Services, Names and Role Provisioning Services and Deep Linking 2.0
+//! specifications.
 
 use std::collections::{BTreeMap, HashSet, VecDeque};
 use std::net::{SocketAddr, TcpListener};
@@ -19,6 +21,12 @@ use crate::http::{Request, Response, parse_form, read_request};
 
 const TEST_KEY: &[u8] = include_bytes!("../tests/fixtures/test_key.pk8");
 const SCORE_CONTENT_TYPE: &str = "application/vnd.ims.lis.v1.score+json";
+const SCORE_SCOPE: &str = "https://purl.imsglobal.org/spec/lti-ags/scope/score";
+const CLASS_SCOPE: &str =
+    "https://purl.imsglobal.org/spec/lti-nrps/scope/contextmembership.readonly";
+const CLASS_CONTENT_TYPE: &str = "application/vnd.ims.lti-nrps.v2.membershipcontainer+json";
+const LTI_CLAIM: &str = "https://purl.imsglobal.org/spec/lti/claim";
+const DEEP_LINK_CLAIM: &str = "https://purl.imsglobal.org/spec/lti-dl/claim";
 const ASSERTION_TYPE: &str = "urn:ietf:params:oauth:client-assertion-type:jwt-bearer";
 
 /// A structured LTI 1.3 specification violation recorded by [`StrictLtiPlatform`].
@@ -50,7 +58,17 @@ struct State {
     token_requests: usize,
     last_oidc_params: Option<BTreeMap<String, String>>,
     seen_jtis: HashSet<String>,
-    issued_tokens: HashSet<String>,
+    /// Access tokens and the scopes each was issued for.
+    issued_tokens: BTreeMap<String, String>,
+    /// The issuer in tokens, when it is not the local address.
+    issuer: Option<String>,
+    /// While set, connections are dropped without an answer.
+    offline: bool,
+    class_context: String,
+    class_members: Vec<Value>,
+    class_page_size: usize,
+    class_next: Option<String>,
+    class_requests: usize,
     queued_score_statuses: VecDeque<u16>,
     scores: Vec<AgsScoreRecord>,
     violations: Vec<Violation>,
@@ -88,7 +106,14 @@ impl StrictLtiPlatform {
             token_requests: 0,
             last_oidc_params: None,
             seen_jtis: HashSet::new(),
-            issued_tokens: HashSet::new(),
+            issued_tokens: BTreeMap::new(),
+            issuer: None,
+            offline: false,
+            class_context: "context-1".into(),
+            class_members: Vec::new(),
+            class_page_size: 2,
+            class_next: None,
+            class_requests: 0,
             queued_score_statuses: VecDeque::new(),
             scores: Vec::new(),
             violations: Vec::new(),
@@ -100,6 +125,9 @@ impl StrictLtiPlatform {
             while !thread_shutdown.load(Ordering::SeqCst) {
                 match listener.accept() {
                     Ok((mut stream, _)) => {
+                        if lock(&thread_state).offline {
+                            continue;
+                        }
                         let st = Arc::clone(&thread_state);
                         std::thread::spawn(move || {
                             let _ = stream.set_nonblocking(false);
@@ -132,7 +160,109 @@ impl StrictLtiPlatform {
 
     #[must_use]
     pub fn issuer(&self) -> String {
-        format!("http://{}", self.addr)
+        let issuer = lock(&self.state).issuer.clone();
+        issuer.unwrap_or_else(|| format!("http://{}", self.addr))
+    }
+
+    /// Sign tokens as this issuer, such as an `https` one a real platform has.
+    pub fn set_issuer(&self, issuer: impl Into<String>) {
+        lock(&self.state).issuer = Some(issuer.into());
+    }
+
+    /// Drop every connection without an answer, or answer again.
+    pub fn set_offline(&self, offline: bool) {
+        lock(&self.state).offline = offline;
+    }
+
+    /// The class list served at `/nrps/<context>/memberships`, two people a page.
+    pub fn set_class(&self, context_id: impl Into<String>, members: Vec<Value>) {
+        let mut state = lock(&self.state);
+        state.class_context = context_id.into();
+        state.class_members = members;
+    }
+
+    /// Name this address as the next class list page, whatever it is.
+    pub fn set_next_class_page(&self, url: impl Into<String>) {
+        lock(&self.state).class_next = Some(url.into());
+    }
+
+    #[must_use]
+    pub fn class_requests_count(&self) -> usize {
+        lock(&self.state).class_requests
+    }
+
+    /// Build a valid `LtiDeepLinkingRequest` claims payload.
+    #[must_use]
+    pub fn deep_link_claims(&self, nonce: &str, now_unix: i64, return_url: &str) -> Value {
+        let mut claims = self.default_claims(nonce, now_unix, "https://tool.example", None, &[]);
+        if let Some(map) = claims.as_object_mut() {
+            map.remove(&format!("{LTI_CLAIM}/resource_link"));
+            map.remove(&format!("{LTI_CLAIM}/target_link_uri"));
+        }
+        claims[format!("{LTI_CLAIM}/message_type")] = json!("LtiDeepLinkingRequest");
+        claims[format!("{LTI_CLAIM}/roles")] =
+            json!(["http://purl.imsglobal.org/vocab/lis/v2/membership#Instructor"]);
+        claims[format!("{DEEP_LINK_CLAIM}/deep_linking_settings")] = json!({
+            "deep_link_return_url": return_url,
+            "accept_types": ["ltiResourceLink"],
+            "accept_presentation_document_targets": ["iframe", "window"],
+            "accept_multiple": false,
+            "data": "platform \"data\" <1>",
+        });
+        claims
+    }
+
+    /// Check a Deep Linking answer as a platform does and return its content items.
+    ///
+    /// # Errors
+    /// Returns the first rule the answer breaks.
+    pub fn accept_deep_link_answer(&self, answer: &str) -> Result<Vec<Value>, String> {
+        let (jwks_url, client_id) = {
+            let state = lock(&self.state);
+            (state.tool_jwks_url.clone(), state.client_id.clone())
+        };
+        let jwks = fetch_text(&jwks_url.ok_or("tool_jwks_url not configured")?)?;
+        let claims = verify_tool_jwt(answer, &jwks)
+            .map_err(|(rule, element, message)| format!("{rule} {element}: {message}"))?;
+        let expected = [
+            ("iss".to_string(), json!(client_id)),
+            ("aud".to_string(), json!(self.issuer())),
+            (
+                format!("{LTI_CLAIM}/message_type"),
+                json!("LtiDeepLinkingResponse"),
+            ),
+            (format!("{LTI_CLAIM}/version"), json!("1.3.0")),
+            (format!("{LTI_CLAIM}/deployment_id"), json!("deployment-1")),
+            (
+                format!("{DEEP_LINK_CLAIM}/data"),
+                json!("platform \"data\" <1>"),
+            ),
+        ];
+        for (name, value) in expected {
+            if claims.get(&name) != Some(&value) {
+                return Err(format!("{name}: got {:?}", claims.get(&name)));
+            }
+        }
+        let time = |name: &str| claims.get(name).and_then(Value::as_i64).unwrap_or(0);
+        let now = unix_now();
+        if time("exp") <= now || time("iat") > now || time("exp") - time("iat") > 3600 {
+            return Err("invalid lifetime".into());
+        }
+        let nonce = claims.get("nonce").and_then(Value::as_str).unwrap_or("");
+        if nonce.is_empty() || !lock(&self.state).seen_jtis.insert(nonce.to_string()) {
+            return Err("nonce is missing or was used before".into());
+        }
+        let items = claims
+            .get(format!("{DEEP_LINK_CLAIM}/content_items"))
+            .and_then(Value::as_array)
+            .ok_or("content_items is missing")?;
+        if items.iter().any(|item| {
+            item.get("type").and_then(Value::as_str) != Some("ltiResourceLink")
+                || item.get("url").and_then(Value::as_str).is_none()
+        }) {
+            return Err("a content item is not a link that launches the tool".into());
+        }
+        Ok(items.clone())
     }
 
     #[must_use]
@@ -309,6 +439,9 @@ fn handle_request(state: &Arc<Mutex<State>>, addr: SocketAddr, request: &Request
     }
     if request.method == "POST" && request.path.starts_with("/ags/lineitems/") {
         return handle_ags_score(state, call_index, request);
+    }
+    if request.method == "GET" && request.path.starts_with("/nrps/") {
+        return handle_class_list(state, call_index, request);
     }
     Response::text(404, "not found")
 }
@@ -501,7 +634,9 @@ fn handle_oauth_token(
 
     static TOKEN_SEQ: AtomicUsize = AtomicUsize::new(1);
     let token = format!("lti-tok-{}", TOKEN_SEQ.fetch_add(1, Ordering::SeqCst));
-    lock(state).issued_tokens.insert(token.clone());
+    lock(state)
+        .issued_tokens
+        .insert(token.clone(), scope.clone());
     Response::json(
         200,
         &json!({
@@ -513,15 +648,13 @@ fn handle_oauth_token(
     )
 }
 
-fn verify_client_assertion(
-    state: &Arc<Mutex<State>>,
-    assertion: &str,
+/// The claims of a token signed with one of the tool's published keys.
+fn verify_tool_jwt(
+    token: &str,
     tool_jwks: &str,
-    expected_client_id: &str,
-    expected_aud: &str,
-) -> Result<(), (&'static str, &'static str, String)> {
-    let (header_b64, payload_b64, sig_b64) = jwt::split_jwt(assertion)
-        .map_err(|e| ("LTI13-JWT-FORMAT", "client_assertion", e.to_string()))?;
+) -> Result<Value, (&'static str, &'static str, String)> {
+    let (header_b64, payload_b64, sig_b64) =
+        jwt::split_jwt(token).map_err(|e| ("LTI13-JWT-FORMAT", "token", e.to_string()))?;
     let header_bytes = jwt::base64url_decode(header_b64)
         .map_err(|e| ("LTI13-JWT-HEADER", "header", e.to_string()))?;
     let header: Value = serde_json::from_slice(&header_bytes)
@@ -571,8 +704,18 @@ fn verify_client_assertion(
 
     let payload_bytes = jwt::base64url_decode(payload_b64)
         .map_err(|err| ("LTI13-JWT-PAYLOAD", "payload", err.to_string()))?;
-    let claims: Value = serde_json::from_slice(&payload_bytes)
-        .map_err(|err| ("LTI13-JWT-PAYLOAD", "payload", err.to_string()))?;
+    serde_json::from_slice(&payload_bytes)
+        .map_err(|err| ("LTI13-JWT-PAYLOAD", "payload", err.to_string()))
+}
+
+fn verify_client_assertion(
+    state: &Arc<Mutex<State>>,
+    assertion: &str,
+    tool_jwks: &str,
+    expected_client_id: &str,
+    expected_aud: &str,
+) -> Result<(), (&'static str, &'static str, String)> {
+    let claims = verify_tool_jwt(assertion, tool_jwks)?;
 
     if claims.get("iss").and_then(Value::as_str) != Some(expected_client_id) {
         return Err((
@@ -631,6 +774,78 @@ fn verify_client_assertion(
     Ok(())
 }
 
+/// Whether the request carries a token issued for `scope`.
+fn has_token(state: &Arc<Mutex<State>>, request: &Request, scope: &str) -> bool {
+    request
+        .headers
+        .get("authorization")
+        .and_then(|value| value.strip_prefix("Bearer "))
+        .is_some_and(|token| {
+            lock(state)
+                .issued_tokens
+                .get(token)
+                .is_some_and(|scopes| scopes.split(' ').any(|issued| issued == scope))
+        })
+}
+
+fn handle_class_list(state: &Arc<Mutex<State>>, call_index: usize, request: &Request) -> Response {
+    lock(state).class_requests += 1;
+    if !has_token(state, request, CLASS_SCOPE) {
+        record_violation(
+            state,
+            call_index,
+            "LTI13-NRPS-AUTH",
+            "authorization",
+            "missing Bearer token with the class list scope",
+            Some("401"),
+        );
+        return Response::text(401, "unauthorized");
+    }
+    if request.headers.get("accept").map(String::as_str) != Some(CLASS_CONTENT_TYPE) {
+        record_violation(
+            state,
+            call_index,
+            "LTI13-NRPS-ACCEPT",
+            "accept",
+            format!("expected {CLASS_CONTENT_TYPE}"),
+            Some("406"),
+        );
+        return Response::text(406, "not acceptable");
+    }
+    let state = lock(state);
+    let base = state.issuer.clone().unwrap_or_default();
+    let page: usize = request
+        .query
+        .get("page")
+        .and_then(|page| page.parse().ok())
+        .unwrap_or(0);
+    let start = page.saturating_mul(state.class_page_size);
+    let members: Vec<&Value> = state
+        .class_members
+        .iter()
+        .skip(start)
+        .take(state.class_page_size)
+        .collect();
+    let mut response = Response::json(
+        200,
+        &json!({
+            "id": format!("{base}{}", request.path),
+            "context": {"id": state.class_context},
+            "members": members,
+        }),
+    );
+    let more = start.saturating_add(state.class_page_size) < state.class_members.len();
+    let next = state.class_next.clone().or_else(|| {
+        more.then(|| format!("{base}{}?page={}", request.path, page.saturating_add(1)))
+    });
+    if let Some(next) = next {
+        response
+            .headers
+            .push(("Link".into(), format!("<{next}>; rel=\"next\"")));
+    }
+    response
+}
+
 fn handle_ags_score(state: &Arc<Mutex<State>>, call_index: usize, request: &Request) -> Response {
     if let Some(status) = lock(state).queued_score_statuses.pop_front() {
         return Response::text(status, format!("injected status {status}"));
@@ -650,10 +865,7 @@ fn handle_ags_score(state: &Arc<Mutex<State>>, call_index: usize, request: &Requ
         return Response::text(404, "not found");
     }
 
-    let auth = request.headers.get("authorization").map(String::as_str);
-    let token = auth.and_then(|v| v.strip_prefix("Bearer "));
-    let token_ok = token.is_some_and(|t| lock(state).issued_tokens.contains(t));
-    if !token_ok {
+    if !has_token(state, request, SCORE_SCOPE) {
         record_violation(
             state,
             call_index,

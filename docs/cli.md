@@ -295,7 +295,30 @@ coursecraft-lti check lti.json
 coursecraft-lti serve lti.json
 ```
 
-`check` prints the login, launch and JWKS URLs and the key id to paste into the platform. The server answers `GET /lti/health`, `GET /.well-known/jwks.json`, `GET|POST /lti/login`, `POST /lti/launch`, `GET /course/…` and `POST /lti/score`. Scores are posted to the launch's Assignment and Grade Services line item: `{"percent": 0..100, "status": "passed" | "failed" | "completed" | "incomplete"}`. A completion with no score sends `{"percent": null, ...}`; the server then omits `scoreGiven` and sends only the progress fields. The launch redirect carries the learner's name as `?name=…` when the platform supplied it.
+`check` prints the login, launch, Deep Linking and JWKS URLs, the key id to paste into the platform, and the address of every course. The server answers `GET /lti/health`, `GET /.well-known/jwks.json`, `GET|POST /lti/login`, `POST /lti/launch`, `POST /lti/pick`, `GET /lti/class`, `GET /course/…`, `GET /course-<id>/…` and `POST /lti/score`. Scores are posted to the launch's Assignment and Grade Services line item: `{"percent": 0..100, "status": "passed" | "failed" | "completed" | "incomplete"}`. A completion with no score sends `{"percent": null, ...}`; the server then omits `scoreGiven` and sends only the progress fields. The launch redirect carries the learner's name as `?name=…` when the platform supplied it.
+
+### Several courses and Deep Linking
+
+Add `courses` to let one server serve several courses. An instructor who adds the tool in the LMS then picks one of them (LTI Deep Linking 2.0), and the link and its gradebook column are made with the course's title. Turn on Deep Linking (also called content selection) in the platform's tool registration, with the launch URL as its address.
+
+```json
+"courses": [
+  { "id": "fire-safety", "dir": "./fire-safety" },
+  { "id": "first-aid", "title": "First aid", "dir": "./first-aid" }
+]
+```
+
+`id` is 1 to 64 lowercase letters, digits or hyphens, and is part of every link made for the course, so do not change it later. `title` is what instructors see; without it the course's own title is used. Relative folders resolve against `lti.json`. When `course_dir` is written too, it stays the first course, so older links and launches that name no course open it; otherwise they open the first entry. A file without `courses` works as before, and the picker offers its one course. A launch of a course that is no longer listed is refused.
+
+### Class list
+
+When the platform shares the class list (Names and Role Provisioning Services 2.0), an instructor who opens a link sees the learners of that class, who has not started, who finished and the score, with a link to open the course. Learners go straight to the course and cannot open this page. Only the role `membership#Instructor` of the launch's own context counts. The list is read from the LMS each time and is not stored. Its address must use `https` and be on an address in `lti.json` (issuer, login, token or JWKS), as for a line item. Progress counts from this version on: earlier attempts show as not started.
+
+### When the LMS cannot be reached
+
+A score is kept and sent again when the LMS does not answer, answers with 408, 429 or a 5xx, or no longer takes the access token. The pauses grow from 30 seconds to 6 hours; after 40 tries, a little over a week, the grade is given up and the server says so on its error output. A better result of the same learner replaces the one that waits. Any other refusal is reported to the player at once.
+
+Waiting grades and progress are kept in `state_dir` (`./lti-state` beside `lti.json` when left out). The files hold user ids and results, no names, and only the server's own user can read them. The folder must be outside every course folder, and each running server needs its own. If the default folder cannot be used, the server runs without one: it says so at the start, waiting grades last until it stops, and the player is told when a score did not arrive.
 
 ## Engine commands
 

@@ -1,0 +1,759 @@
+//! Picking a course, the class list, and grades that survive an outage,
+//! against the strict platform.
+
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+
+use coursecraft_lti::{GradeReport, GradeStatus, MAX_PAUSE_SECS, MAX_TRIES};
+use serde_json::{Value, json};
+
+use crate::Config;
+use crate::courses::{ServedCourse, course_for_target};
+use crate::pages::escape;
+use crate::sending::send_due;
+use crate::server::Server;
+use crate::state::{HandIn, Postponed, StateStore, WaitingGrade, class_key};
+use crate::strict_platform::StrictLtiPlatform;
+use crate::tests::{
+    SCORE_SCOPE_URI, TestServer, do_launch, encode, oidc_login, request, set_cookie_starting_with,
+    strict_tool_config, temp_course_dir, unix_now,
+};
+
+const TOOL: &str = "https://tool.example";
+const LMS: &str = "https://lms.example";
+const LEARNER: &str = "http://purl.imsglobal.org/vocab/lis/v2/membership#Learner";
+const INSTRUCTOR: &str = "http://purl.imsglobal.org/vocab/lis/v2/membership#Instructor";
+const ROLES: &str = "https://purl.imsglobal.org/spec/lti/claim/roles";
+const CONTEXT: &str = "https://purl.imsglobal.org/spec/lti/claim/context";
+const SERVICE: &str = "https://purl.imsglobal.org/spec/lti-nrps/claim/namesroleservice";
+
+type Headers = BTreeMap<String, String>;
+
+fn courses() -> Vec<ServedCourse> {
+    let course = |id: &str, title: &str| {
+        let dir = temp_course_dir();
+        std::fs::write(dir.join("index.html"), format!("<html>{id}</html>")).expect("index");
+        ServedCourse::listed(id, Some(title), dir).expect("course")
+    };
+    vec![
+        course("fire", "Fire <safety>"),
+        course("first-aid", "First aid"),
+    ]
+}
+
+fn start(platform: &StrictLtiPlatform, state: StateStore) -> TestServer {
+    let server = Server::bind_with(
+        strict_tool_config(platform, TOOL),
+        courses(),
+        state,
+        "127.0.0.1:0",
+    )
+    .expect("bind");
+    let addr = server.local_addr().expect("addr");
+    let shared = server.shared();
+    shared.set_platform_alias(LMS, &format!("http://{}", platform.addr()));
+    std::thread::spawn(move || {
+        let _ = server.run();
+    });
+    platform.set_tool_jwks_url(format!("http://{addr}/.well-known/jwks.json"));
+    TestServer { addr, shared }
+}
+
+fn start_platform() -> StrictLtiPlatform {
+    let platform = StrictLtiPlatform::start("client-1").expect("platform");
+    platform.set_issuer(LMS);
+    platform
+}
+
+/// Launch `target` with claims changed by `change`.
+fn launch(
+    server: &TestServer,
+    platform: &StrictLtiPlatform,
+    target: &str,
+    change: impl Fn(&mut Value),
+) -> (u16, Headers, String) {
+    let (state, nonce, cookie) = oidc_login(server, platform, target);
+    let lineitem = platform.lineitem_url("1");
+    let mut claims = platform.default_claims(
+        &nonce,
+        unix_now(),
+        target,
+        Some(&lineitem),
+        &[SCORE_SCOPE_URI],
+    );
+    change(&mut claims);
+    let token = platform.sign_id_token(&claims).expect("sign");
+    let (status, headers, body) = do_launch(server, &state, &cookie, &token);
+    (status, headers, String::from_utf8_lossy(&body).to_string())
+}
+
+fn launch_teacher(server: &TestServer, platform: &StrictLtiPlatform, context: &str) -> String {
+    let (status, headers, body) = launch(
+        server,
+        platform,
+        "https://tool.example/course-fire/index.html",
+        |claims| {
+            claims["sub"] = json!("teacher-1");
+            claims["name"] = json!("Tess Teacher");
+            claims[ROLES] = json!([INSTRUCTOR]);
+            claims[CONTEXT] = json!({"id": context});
+            claims[SERVICE] = json!({
+                "context_memberships_url": format!("{LMS}/nrps/{context}/memberships"),
+                "service_versions": ["2.0"],
+            });
+        },
+    );
+    assert_eq!(status, 302, "{body}");
+    assert_eq!(
+        headers.get("location").map(String::as_str),
+        Some("/lti/class?course=course-fire")
+    );
+    cookie(&headers, "cc_lti-fire=")
+}
+
+fn cookie(headers: &Headers, prefix: &str) -> String {
+    set_cookie_starting_with(headers, prefix)
+        .and_then(|line| line.split(';').next().map(str::to_string))
+        .expect("session cookie")
+}
+
+fn launch_learner(server: &TestServer, platform: &StrictLtiPlatform, user: &str) -> String {
+    let (status, headers, body) = launch(
+        server,
+        platform,
+        "https://tool.example/course-fire/index.html",
+        |claims| claims["sub"] = json!(user),
+    );
+    assert_eq!(status, 302, "{body}");
+    cookie(&headers, "cc_lti-fire=")
+}
+
+fn post_score(server: &TestServer, cookie: &str, referer: Option<&str>, body: &str) -> u16 {
+    let mut headers = vec![
+        ("Cookie", cookie),
+        ("Content-Type", "application/json"),
+        ("Origin", TOOL),
+    ];
+    if let Some(referer) = referer {
+        headers.push(("Referer", referer));
+    }
+    request(server.addr, "POST", "/lti/score", &headers, body).0
+}
+
+fn class_html(server: &TestServer, cookie: &str) -> (u16, String) {
+    let (status, _, body) = request(
+        server.addr,
+        "GET",
+        "/lti/class?course=course-fire",
+        &[("Cookie", cookie)],
+        "",
+    );
+    (status, String::from_utf8_lossy(&body).to_string())
+}
+
+fn learner(id: &str, name: &str) -> Value {
+    json!({"user_id": id, "name": name, "roles": [LEARNER], "status": "Active"})
+}
+
+fn start_deep_link(
+    server: &TestServer,
+    platform: &StrictLtiPlatform,
+    change: impl Fn(&mut Value),
+) -> (u16, String) {
+    let (state, nonce, cookie) = oidc_login(server, platform, TOOL);
+    let mut claims =
+        platform.deep_link_claims(&nonce, unix_now(), "https://lms.example/back?a=1&b=2");
+    change(&mut claims);
+    let token = platform.sign_id_token(&claims).expect("sign");
+    let (status, _, body) = do_launch(server, &state, &cookie, &token);
+    (status, String::from_utf8_lossy(&body).to_string())
+}
+
+/// The value of the hidden field `name` in a page.
+fn field(html: &str, name: &str) -> String {
+    html.split_once(&format!("name=\"{name}\" value=\""))
+        .and_then(|(_, rest)| rest.split_once('"'))
+        .map(|(value, _)| value.to_string())
+        .unwrap_or_else(|| panic!("no field {name}"))
+}
+
+fn pick(server: &TestServer, origin: &str, pick: &str, course: &str) -> (u16, String) {
+    let body = format!("pick={}&course={}", encode(pick), encode(course));
+    let (status, _, page) = request(
+        server.addr,
+        "POST",
+        "/lti/pick",
+        &[
+            ("Content-Type", "application/x-www-form-urlencoded"),
+            ("Origin", origin),
+        ],
+        &body,
+    );
+    (status, String::from_utf8_lossy(&page).to_string())
+}
+
+#[test]
+fn an_instructor_picks_a_course_and_the_platform_takes_the_answer() {
+    let platform = start_platform();
+    let server = start(&platform, StateStore::memory());
+    let (status, html) = start_deep_link(&server, &platform, |_| {});
+    assert_eq!(status, 200, "{html}");
+    assert!(html.contains("Fire &lt;safety&gt;"), "{html}");
+    assert!(!html.contains("Fire <safety>"));
+    assert!(html.contains("First aid"));
+
+    let token = field(&html, "pick");
+    assert_eq!(
+        pick(&server, "https://evil.example", &token, "course-fire").0,
+        403
+    );
+    assert_eq!(pick(&server, TOOL, &token, "course-other").0, 400);
+    let (status, page) = pick(&server, TOOL, &token, "course-fire");
+    assert_eq!(status, 200, "{page}");
+    assert!(page.contains("action=\"https://lms.example/back?a=1&amp;b=2\""));
+    let items = platform
+        .accept_deep_link_answer(&field(&page, "JWT"))
+        .expect("the platform takes the answer");
+    assert_eq!(items.len(), 1);
+    assert_eq!(items[0]["title"], "Fire <safety>");
+    assert_eq!(
+        items[0]["url"],
+        "https://tool.example/course-fire/index.html"
+    );
+
+    // The choice is single use.
+    assert_eq!(pick(&server, TOOL, &token, "course-fire").0, 400);
+}
+
+#[test]
+fn only_a_checked_instructor_request_opens_the_picker() {
+    let platform = start_platform();
+    let server = start(&platform, StateStore::memory());
+    let settings = "https://purl.imsglobal.org/spec/lti-dl/claim/deep_linking_settings";
+    let (status, html) = start_deep_link(&server, &platform, |claims| {
+        claims[ROLES] = json!([LEARNER]);
+    });
+    assert_eq!(status, 403);
+    assert!(!html.contains("First aid"));
+    let changes: [(&str, Value); 5] = [
+        ("iss", json!("https://evil.example")),
+        ("aud", json!("other")),
+        ("nonce", json!("other")),
+        ("exp", json!(1)),
+        (
+            "https://purl.imsglobal.org/spec/lti/claim/deployment_id",
+            json!("other"),
+        ),
+    ];
+    for (claim, value) in changes {
+        let (status, _) = start_deep_link(&server, &platform, |claims| {
+            claims[claim] = value.clone();
+        });
+        assert_eq!(status, 400, "{claim}");
+    }
+    let (status, _) = start_deep_link(&server, &platform, |claims| {
+        claims[settings]["deep_link_return_url"] = json!("http://lms.example/back");
+    });
+    assert_eq!(status, 400, "http return address");
+    let (status, _) = start_deep_link(&server, &platform, |claims| {
+        claims[settings]["accept_types"] = json!(["file"]);
+    });
+    assert_eq!(status, 400, "no course links");
+}
+
+#[test]
+fn a_launch_opens_the_course_in_its_signed_target() {
+    let platform = start_platform();
+    let server = start(&platform, StateStore::memory());
+    for (target, place) in [
+        (
+            "https://tool.example/course-first-aid/index.html",
+            "/course-first-aid/index.html?name=Ada%20Lovelace",
+        ),
+        (
+            "https://tool.example",
+            "/course-fire/index.html?name=Ada%20Lovelace",
+        ),
+    ] {
+        let (status, headers, _) = launch(&server, &platform, target, |_| {});
+        assert_eq!(status, 302);
+        assert_eq!(headers.get("location").map(String::as_str), Some(place));
+    }
+    let (status, headers, _) = launch(
+        &server,
+        &platform,
+        "https://tool.example/course-gone/index.html",
+        |_| {},
+    );
+    assert_eq!(status, 404);
+    assert!(set_cookie_starting_with(&headers, "cc_lti-").is_none());
+
+    let get = |path: &str| {
+        let (status, _, body) = request(server.addr, "GET", path, &[], "");
+        (status, String::from_utf8_lossy(&body).to_string())
+    };
+    assert_eq!(
+        get("/course-fire/index.html"),
+        (200, "<html>fire</html>".to_string())
+    );
+    assert_eq!(get("/course-gone/index.html").0, 404);
+    assert_eq!(get("/course-fire/../course-first-aid/index.html").0, 404);
+}
+
+#[test]
+fn two_open_courses_keep_their_own_launches() {
+    let platform = start_platform();
+    let server = start(&platform, StateStore::memory());
+    let fire = launch_learner(&server, &platform, "user-fire");
+    let (_, headers, _) = launch(
+        &server,
+        &platform,
+        "https://tool.example/course-first-aid/index.html",
+        |claims| claims["sub"] = json!("user-aid"),
+    );
+    let both = format!("{fire}; {}", cookie(&headers, "cc_lti-first-aid="));
+    let passed = r#"{"percent":80,"status":"passed"}"#;
+    let from = |course: &str| format!("https://tool.example/{course}/index.html?name=Ada");
+    assert_eq!(
+        post_score(&server, &both, Some(&from("course-first-aid")), passed),
+        204
+    );
+    assert_eq!(
+        post_score(&server, &both, Some(&from("course-fire")), passed),
+        204
+    );
+    // With no referrer the server does not guess between the two.
+    assert_eq!(post_score(&server, &both, None, passed), 401);
+    assert_eq!(post_score(&server, &fire, None, passed), 204);
+    let users: Vec<Value> = platform
+        .scores()
+        .iter()
+        .map(|score| score.payload["userId"].clone())
+        .collect();
+    assert_eq!(
+        users,
+        [json!("user-aid"), json!("user-fire"), json!("user-fire")]
+    );
+}
+
+#[test]
+fn an_instructor_sees_who_started_finished_and_the_score() {
+    let platform = start_platform();
+    let server = start(&platform, StateStore::memory());
+    platform.set_class(
+        "context-1",
+        vec![
+            learner("u-done", "Ada <Ace>"),
+            learner("u-open", "Bo"),
+            learner("u-none", "Cy"),
+            json!({"user_id": "u-left", "name": "Gone", "roles": [LEARNER], "status": "Inactive"}),
+            json!({"user_id": "teacher-1", "name": "Tess", "roles": [INSTRUCTOR]}),
+        ],
+    );
+    let done = launch_learner(&server, &platform, "u-done");
+    launch_learner(&server, &platform, "u-open");
+    let body = r#"{"percent":85,"status":"passed"}"#;
+    assert_eq!(post_score(&server, &done, None, body), 204);
+
+    let teacher = launch_teacher(&server, &platform, "context-1");
+    let (status, html) = class_html(&server, &teacher);
+    assert_eq!(status, 200, "{html}");
+    assert!(html.contains("<td>Ada &lt;Ace&gt;</td><td>Finished, passed</td><td>85%</td>"));
+    assert!(html.contains("<td>Bo</td><td>In progress</td><td>-</td>"));
+    assert!(html.contains("<td>Cy</td><td>Not started</td><td>-</td>"));
+    assert!(html.contains("Learners: 3. Finished: 1. Not started: 1."));
+    assert!(!html.contains("Gone"));
+    assert!(html.contains("/course-fire/index.html?name=Tess%20Teacher"));
+    assert_eq!(platform.class_requests_count(), 3);
+    assert!(
+        platform.violations().is_empty(),
+        "{:?}",
+        platform.violations()
+    );
+}
+
+#[test]
+fn a_learner_never_sees_the_class_list() {
+    let platform = start_platform();
+    let server = start(&platform, StateStore::memory());
+    platform.set_class("context-1", vec![learner("u1", "Secret Name")]);
+    let (status, headers, _) = launch(
+        &server,
+        &platform,
+        "https://tool.example/course-fire/index.html",
+        |claims| {
+            claims[ROLES] = json!([
+                LEARNER,
+                "http://purl.imsglobal.org/vocab/lis/v2/institution/person#Instructor"
+            ]);
+            claims[SERVICE] = json!({
+                "context_memberships_url": format!("{LMS}/nrps/context-1/memberships"),
+            });
+        },
+    );
+    assert_eq!(status, 302);
+    assert!(headers["location"].starts_with("/course-fire/"));
+    let (status, html) = class_html(&server, &cookie(&headers, "cc_lti-fire="));
+    assert_eq!(status, 403);
+    assert!(!html.contains("Secret"));
+    assert_eq!(class_html(&server, "cc_lti-fire=unknown").0, 401);
+    assert_eq!(platform.class_requests_count(), 0);
+}
+
+#[test]
+fn a_class_list_never_crosses_contexts() {
+    let platform = start_platform();
+    let server = start(&platform, StateStore::memory());
+    let done = launch_learner(&server, &platform, "u1");
+    let body = r#"{"percent":85,"status":"passed"}"#;
+    assert_eq!(post_score(&server, &done, None, body), 204);
+
+    // The same person in another class: the result of the first class stays there.
+    platform.set_class("context-2", vec![learner("u1", "Ada")]);
+    let teacher = launch_teacher(&server, &platform, "context-2");
+    let (status, html) = class_html(&server, &teacher);
+    assert_eq!(status, 200, "{html}");
+    assert!(html.contains("<td>Ada</td><td>Not started</td><td>-</td>"));
+
+    // A list of another class than the launch is refused.
+    platform.set_class("context-3", vec![learner("u9", "Other Person")]);
+    let (status, html) = class_html(&server, &teacher);
+    assert_eq!(status, 502);
+    assert!(!html.contains("Other Person"));
+}
+
+#[test]
+fn a_next_page_elsewhere_gets_no_token() {
+    let platform = start_platform();
+    let server = start(&platform, StateStore::memory());
+    platform.set_class("context-1", vec![learner("u1", "Ada")]);
+    let teacher = launch_teacher(&server, &platform, "context-1");
+    for next in [
+        "https://evil.example/nrps/context-1/memberships",
+        "https://lms.example/nrps/context-9/memberships",
+    ] {
+        platform.set_next_class_page(next);
+        let before = platform.class_requests_count();
+        assert_eq!(class_html(&server, &teacher).0, 502, "{next}");
+        assert_eq!(platform.class_requests_count(), before + 1);
+    }
+}
+
+#[test]
+fn a_class_list_outside_the_platform_is_not_asked_for() {
+    let platform = start_platform();
+    let server = start(&platform, StateStore::memory());
+    let (_, headers, _) = launch(
+        &server,
+        &platform,
+        "https://tool.example/course-fire/index.html",
+        |claims| {
+            claims[ROLES] = json!([INSTRUCTOR]);
+            claims[SERVICE] = json!({"context_memberships_url": "https://other.example/class"});
+        },
+    );
+    let (status, _) = class_html(&server, &cookie(&headers, "cc_lti-fire="));
+    assert_eq!(status, 502);
+    assert_eq!(platform.token_requests_count(), 0);
+}
+
+fn waiting_file(dir: &Path) -> Value {
+    let bytes = std::fs::read(dir.join("waiting-grades.json")).expect("waiting grades");
+    serde_json::from_slice(&bytes).expect("json")
+}
+
+#[test]
+fn a_grade_survives_an_outage_and_a_restart() {
+    let platform = start_platform();
+    let dir = temp_course_dir().join("state");
+    let server = start(&platform, StateStore::open(&dir).expect("state"));
+    let session = launch_learner(&server, &platform, "u1");
+
+    platform.set_offline(true);
+    let failed = r#"{"percent":40,"status":"failed"}"#;
+    assert_eq!(post_score(&server, &session, None, failed), 204);
+    let passed = r#"{"percent":90,"status":"passed"}"#;
+    assert_eq!(post_score(&server, &session, None, passed), 204);
+    // A worse result does not replace the better one that waits.
+    let worse = r#"{"percent":60,"status":"passed"}"#;
+    assert_eq!(post_score(&server, &session, None, worse), 204);
+
+    let file = waiting_file(&dir);
+    assert_eq!(file["waiting"].as_array().map(Vec::len), Some(1));
+    assert_eq!(file["waiting"][0]["report"]["percent"], 90);
+    assert_eq!(file["waiting"][0]["report"]["status"], "passed");
+    assert!(!file.to_string().contains("Ada"), "names are not stored");
+
+    let again = start(&platform, StateStore::open(&dir).expect("state"));
+    send_due(&again.shared, unix_now());
+    assert_eq!(
+        waiting_file(&dir)["waiting"].as_array().map(Vec::len),
+        Some(1)
+    );
+    platform.set_offline(false);
+    send_due(&again.shared, unix_now() + 3600);
+    let scores = platform.scores();
+    assert_eq!(scores.len(), 1);
+    assert_eq!(scores[0].payload["userId"], "u1");
+    assert_eq!(scores[0].payload["scoreGiven"], 90);
+    assert_eq!(waiting_file(&dir)["waiting"], json!([]));
+    assert!(
+        platform.violations().is_empty(),
+        "{:?}",
+        platform.violations()
+    );
+
+    send_due(&again.shared, unix_now() + 7200);
+    assert_eq!(platform.scores().len(), 1, "sent once");
+}
+
+#[test]
+fn a_busy_platform_is_asked_again_and_a_refusal_is_not() {
+    let platform = start_platform();
+    let dir = temp_course_dir().join("state");
+    let server = start(&platform, StateStore::open(&dir).expect("state"));
+    let session = launch_learner(&server, &platform, "u1");
+    let body = r#"{"percent":90,"status":"passed"}"#;
+
+    platform.inject_score_status(403);
+    assert_eq!(post_score(&server, &session, None, body), 502);
+    assert!(!dir.join("waiting-grades.json").exists());
+
+    platform.inject_score_status(503);
+    assert_eq!(post_score(&server, &session, None, body), 204);
+    assert_eq!(
+        waiting_file(&dir)["waiting"].as_array().map(Vec::len),
+        Some(1)
+    );
+
+    // A new report tries at once, and its success empties the queue.
+    assert_eq!(post_score(&server, &session, None, body), 204);
+    assert_eq!(waiting_file(&dir)["waiting"], json!([]));
+    assert_eq!(platform.scores().len(), 1);
+}
+
+#[test]
+fn without_a_state_folder_the_player_hears_of_the_failure() {
+    let platform = start_platform();
+    let server = start(&platform, StateStore::memory());
+    let session = launch_learner(&server, &platform, "u1");
+    platform.set_offline(true);
+    let body = r#"{"percent":90,"status":"passed"}"#;
+    assert_eq!(post_score(&server, &session, None, body), 502);
+    platform.set_offline(false);
+    send_due(&server.shared, unix_now() + 3600);
+    assert_eq!(
+        platform.scores().len(),
+        1,
+        "still sent while the server runs"
+    );
+}
+
+fn grade(percent: u8, now: i64) -> WaitingGrade {
+    WaitingGrade::new("https://lms.example/items/1", "u1", report(percent), now)
+}
+
+fn report(percent: u8) -> GradeReport {
+    GradeReport {
+        percent: Some(percent),
+        status: GradeStatus::Passed,
+    }
+}
+
+#[test]
+fn a_waiting_grade_is_given_up_after_the_last_try() {
+    let store = StateStore::memory();
+    assert!(matches!(store.hand_in(grade(80, 0)), HandIn::Send(_)));
+    store.keep(grade(80, 0), 0);
+    assert!(store.take_due(29).is_none());
+    let mut now = 30;
+    let mut last = Postponed::Later;
+    for _ in 1..MAX_TRIES {
+        let due = store
+            .take_due(now)
+            .unwrap_or_else(|| panic!("due at {now}"));
+        assert!(store.take_due(now).is_none(), "one send at a time");
+        last = store.postpone(&due, now);
+        now += MAX_PAUSE_SECS;
+    }
+    assert_eq!(last, Postponed::GivenUp);
+    assert!(store.take_due(now).is_none());
+}
+
+#[test]
+fn a_better_grade_during_a_send_goes_next() {
+    let store = StateStore::memory();
+    let HandIn::Send(first) = store.hand_in(grade(60, 0)) else {
+        panic!("send the first");
+    };
+    assert!(matches!(
+        store.hand_in(grade(90, 5)),
+        HandIn::Waits { stored: false }
+    ));
+    store.sent(&first, 10);
+    let next = store
+        .take_due(10)
+        .unwrap_or_else(|| panic!("the better one"));
+    assert!(next.report == report(90));
+    assert_eq!(next.earned, 5);
+    store.sent(&next, 11);
+    assert!(store.take_due(i64::MAX).is_none());
+}
+
+#[test]
+fn state_files_are_private_and_damaged_ones_are_set_aside() {
+    let dir = temp_course_dir().join("state");
+    let store = StateStore::open(&dir).expect("state");
+    let class = class_key(LMS, "d", "context/../1");
+    assert!(class.len() == 64 && class.bytes().all(|b| b.is_ascii_hexdigit()));
+    store
+        .record(&class, "course", "u1", report(70))
+        .expect("record");
+    store
+        .record(&class, "course", "u1", report(50))
+        .expect("record");
+    assert!(store.keep(grade(80, 0), 0));
+    let results = store.results(&class, "course").expect("results");
+    assert!(results.get("u1") == Some(&report(70)));
+    assert!(
+        store
+            .results(&class, "course-x")
+            .expect("results")
+            .is_empty()
+    );
+
+    let class_file = dir.join("classes").join(format!("{class}.json"));
+    #[cfg(unix)]
+    for file in [&class_file, &dir.join("waiting-grades.json")] {
+        use std::os::unix::fs::PermissionsExt as _;
+        let mode = std::fs::metadata(file).expect("file").permissions().mode();
+        assert_eq!(mode & 0o777, 0o600);
+    }
+
+    std::fs::write(&class_file, "{broken").expect("damage");
+    std::fs::write(dir.join("waiting-grades.json"), "{broken").expect("damage");
+    let store = StateStore::open(&dir).expect("opens");
+    assert!(store.results(&class, "course").expect("empty").is_empty());
+    let aside = std::fs::read_dir(&dir)
+        .expect("dir")
+        .filter_map(Result::ok)
+        .filter(|entry| {
+            entry
+                .file_name()
+                .to_string_lossy()
+                .starts_with("waiting-grades.json.unreadable-")
+        })
+        .count();
+    assert_eq!(aside, 1);
+}
+
+fn config(dir: &Path, extra: Value) -> Config {
+    let mut value = json!({
+        "issuer": LMS,
+        "client_id": "client-1",
+        "deployment_id": "deployment-1",
+        "auth_login_url": "https://lms.example/auth",
+        "auth_token_url": "https://lms.example/token",
+        "jwks_url": "https://lms.example/jwks",
+        "tool_url": TOOL,
+        "private_key_file": "key.pk8",
+        "key_id": "tool-key",
+        "listen": "127.0.0.1:0"
+    });
+    for (name, setting) in extra.as_object().into_iter().flatten() {
+        value[name.as_str()] = setting.clone();
+    }
+    std::fs::write(
+        dir.join("key.pk8"),
+        include_bytes!("../tests/fixtures/test_key.pk8"),
+    )
+    .expect("key");
+    let path = dir.join("lti.json");
+    std::fs::write(&path, value.to_string()).expect("config");
+    Config::load(&path).expect("load")
+}
+
+fn segments(config: &Config) -> Vec<String> {
+    config
+        .served_courses()
+        .expect("courses")
+        .iter()
+        .map(|course| course.segment().to_string())
+        .collect()
+}
+
+#[test]
+fn an_old_configuration_serves_its_one_course() {
+    let dir = temp_course_dir();
+    let old = config(&dir, json!({"course_dir": "./published"}));
+    std::fs::create_dir_all(dir.join("published")).expect("published");
+    std::fs::write(
+        dir.join("published/course.json"),
+        r#"{"title": "From the package", "scenes": []}"#,
+    )
+    .expect("course");
+    assert_eq!(segments(&old), ["course"]);
+    assert_eq!(
+        old.served_courses().expect("courses")[0].title(),
+        "From the package"
+    );
+    assert_eq!(segments(&config(&dir, json!({}))), ["course"]);
+    assert!(old.server().is_ok());
+    assert!(dir.join("lti-state").is_dir());
+}
+
+#[test]
+fn listed_courses_are_checked() {
+    let dir = temp_course_dir();
+    let listed = json!([{"id": "a", "dir": "a"}, {"id": "b-2", "title": "B", "dir": "b"}]);
+    let only = config(&dir, json!({"courses": listed.clone()}));
+    assert_eq!(segments(&only), ["course-a", "course-b-2"]);
+    let both = config(&dir, json!({"course_dir": "one", "courses": listed}));
+    assert_eq!(segments(&both), ["course", "course-a", "course-b-2"]);
+    for bad in ["", "A", "a/b", "..", "a b", "a;x"] {
+        let config = config(&dir, json!({"courses": [{"id": bad, "dir": "a"}]}));
+        assert!(config.served_courses().is_err(), "{bad:?}");
+    }
+    let twice = json!({"courses": [{"id": "a", "dir": "a"}, {"id": "a", "dir": "b"}]});
+    assert!(config(&dir, twice).served_courses().is_err());
+}
+
+#[test]
+fn a_state_folder_inside_a_course_is_refused() {
+    let dir = temp_course_dir();
+    std::fs::create_dir_all(dir.join("published")).expect("published");
+    let named = config(&dir, json!({"state_dir": "published/state"}));
+    assert!(named.server().is_err());
+    assert!(!dir.join("published/state").exists());
+    // An older file named no folder, so the server runs without one.
+    let old = config(&dir, json!({"course_dir": "."}));
+    assert!(old.server().is_ok());
+    assert!(!dir.join("lti-state").exists());
+}
+
+#[test]
+fn targets_outside_the_tool_open_the_first_course() {
+    let courses = [
+        ServedCourse::single(PathBuf::from("none")),
+        ServedCourse::listed("a", None, PathBuf::from("none")).expect("course"),
+    ];
+    let find = |target: &str| {
+        course_for_target(&courses, "https://tool.example/lti/", target)
+            .map(|course| course.segment().to_string())
+    };
+    assert_eq!(
+        find("https://tool.example/lti/course-a?x").as_deref(),
+        Some("course-a")
+    );
+    assert_eq!(find("https://tool.example/lti").as_deref(), Some("course"));
+    assert_eq!(
+        find("https://evil.example/course-a/index.html").as_deref(),
+        Some("course")
+    );
+    assert_eq!(find("https://tool.example/lti/course-b/index.html"), None);
+}
+
+#[test]
+fn html_text_is_escaped() {
+    assert_eq!(escape("<a b='c\">&"), "&lt;a b=&#39;c&quot;&gt;&amp;");
+}
