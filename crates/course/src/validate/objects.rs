@@ -805,6 +805,95 @@ fn check_table_cell(
 }
 
 /// One table line: a valid colour and a width within `0..=50`.
+/// A chart's data and look. Numbers too large to draw are errors; what the
+/// learner would not see (extra pie series, negative slices) is a warning.
+fn check_chart(course: &Course, cx: &mut Ctx<'_>, id: &str, chart: &crate::Chart) {
+    if chart.categories.is_empty() || chart.categories.len() > crate::CHART_MAX_CATEGORIES {
+        cx.err_at(
+            "categories",
+            format!(
+                "a chart needs 1..={} categories",
+                crate::CHART_MAX_CATEGORIES
+            ),
+        );
+    }
+    if chart.series.is_empty() || chart.series.len() > crate::CHART_MAX_SERIES {
+        cx.err_at(
+            "series",
+            format!("a chart needs 1..={} series", crate::CHART_MAX_SERIES),
+        );
+    }
+    let too_long = |text: &str| text.chars().nth(crate::CHART_MAX_LABEL_CHARS).is_some();
+    let length = format!(
+        "chart text may have at most {} characters",
+        crate::CHART_MAX_LABEL_CHARS
+    );
+    if too_long(&chart.title) {
+        cx.err_at("title", length.clone());
+    }
+    if chart.categories.iter().any(|text| too_long(text)) {
+        cx.err_at("categories", length.clone());
+    }
+    for (index, series) in chart.series.iter().enumerate() {
+        if cx.should_stop() {
+            return;
+        }
+        cx.with_field_index("series", index, |cx| {
+            if too_long(&series.name) {
+                cx.err_at("name", length.clone());
+            }
+            if series.values.len() > chart.categories.len() {
+                cx.err_at(
+                    "values",
+                    "a series has more values than the chart has categories",
+                );
+            }
+            if series
+                .values
+                .iter()
+                .flatten()
+                .any(|v| !v.is_finite() || v.abs() > crate::CHART_MAX_VALUE)
+            {
+                cx.err_at(
+                    "values",
+                    "chart values must be finite and within a million billion of zero",
+                );
+            }
+            if let Some(color) = &series.color
+                && !color.is_valid()
+            {
+                cx.err_at(
+                    "color",
+                    format!("color {:?} is not #RRGGBB or #RRGGBBAA", color.0),
+                );
+            }
+        });
+    }
+    if !chart.style.color.is_valid() {
+        cx.err_at(
+            "style/color",
+            format!(
+                "color {:?} is not #RRGGBB or #RRGGBBAA",
+                chart.style.color.0
+            ),
+        );
+    }
+    check_font_size(cx, "style/size", chart.style.size);
+    check_font_name(course, cx, &chart.style.font, "style/font");
+    check_insets(cx, chart.style.insets.as_ref());
+    check_text_style_extras(cx, "style", &chart.style);
+    if chart.pie_ignores_negatives() {
+        cx.warn(format!(
+            "Pie chart {id:?} leaves out its negative numbers. Use a column or bar chart to show them."
+        ));
+    }
+    if chart.chart == crate::ChartType::Pie && chart.series.len() > 1 {
+        cx.warn(format!(
+            "Pie chart {id:?} shows only its first series. Use a column, bar or line chart to show the others."
+        ));
+    }
+}
+
 fn check_table_line(cx: &mut Ctx<'_>, outline: &crate::Outline) {
     if !outline.color.is_valid() {
         cx.err_at(
@@ -2232,6 +2321,9 @@ fn check_object_kind(course: &Course, cx: &mut Ctx<'_>, o: &Object, timeline_ms:
                     format!("color {:?} is not #RRGGBB or #RRGGBBAA", style.color.0),
                 );
             }
+        }
+        ObjectKind::Chart { chart } => {
+            cx.with_field("kind", |cx| check_chart(course, cx, &o.id, chart));
         }
         ObjectKind::Spotlight { .. } => check_spotlight_kind(cx, &o.kind),
         ObjectKind::Hotspot { shape, points, .. } => {

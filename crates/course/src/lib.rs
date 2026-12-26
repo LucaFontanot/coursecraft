@@ -20,6 +20,7 @@ mod builtins;
 pub mod button_states;
 pub mod caption_style;
 pub mod caption_time;
+mod chart;
 pub mod clip_map;
 mod connector_route;
 mod course_map;
@@ -63,6 +64,13 @@ pub use button_states::{default_button_states, default_selected_state};
 pub use caption_style::{
     CaptionBackground, CaptionPosition, CaptionPrefs, CaptionSize, CaptionStyle, ResolvedCaption,
     resolve_caption_style,
+};
+pub use chart::{
+    CHART_DEFAULT_TEXT_SIZE, CHART_MAX_CATEGORIES, CHART_MAX_LABEL_CHARS, CHART_MAX_SERIES,
+    CHART_MAX_VALUE, CHART_MIN_COLOR_DISTANCE, Chart, ChartData, ChartLabels, ChartLegend,
+    ChartSeries, ChartType, chart_color_distance, chart_colors, chart_data_to_tsv,
+    format_chart_number, format_chart_share, format_with_decimals, parse_chart_cells,
+    parse_chart_number,
 };
 pub use clip_map::{ClipMap, MediaRange};
 pub use connector_route::{
@@ -1609,7 +1617,7 @@ impl Slide {
 }
 
 /// Whether `obj` is disallowed as a member of an interactive group (inputs,
-/// scrolling panels, web objects, audio/video media, markers, tables, draggable
+/// scrolling panels, web objects, audio/video media, markers, tables, charts, draggable
 /// objects, or question hotspot images / drag items).
 #[must_use]
 pub fn is_disallowed_interactive_group_member(obj: &Object, question: Option<&Question>) -> bool {
@@ -1622,6 +1630,7 @@ pub fn is_disallowed_interactive_group_member(obj: &Object, question: Option<&Qu
                 | ObjectKind::Video { .. }
                 | ObjectKind::Marker { .. }
                 | ObjectKind::Table { .. }
+                | ObjectKind::Chart { .. }
         )
         || obj.drag.is_some()
     {

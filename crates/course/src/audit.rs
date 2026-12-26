@@ -2310,6 +2310,21 @@ pub fn check_selection_contrast(course: &Course, slide: &Slide, object_id: &str)
                 .unwrap_or_else(|| unknown_contrast("Marker has no text to check."))
         }
         ObjectKind::Table { .. } => check_table_contrast(course, slide, object, frame, &below),
+        ObjectKind::Chart { chart } => {
+            match measure_selection_backdrop(course, slide, frame, &below) {
+                Background::Known(background) => evaluate_contrast_samples(&[ContrastSample {
+                    foreground: parse_color(&chart.style.color)
+                        .unwrap_or_else(|| resolve_theme_text(&course.theme)),
+                    background,
+                    size: chart.style.size,
+                    bold: chart.style.bold,
+                }])
+                .unwrap_or_else(|| unknown_contrast("Chart has no text to check.")),
+                Background::Unknown => unknown_contrast(
+                    "Chart sits over a picture, video, gradient, or partly covering shape.",
+                ),
+            }
+        }
         _ => unknown_contrast("Object has no text to check."),
     }
 }

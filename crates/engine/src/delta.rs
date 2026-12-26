@@ -3291,6 +3291,22 @@ fn estimate_object_kind_heap(kind: &ObjectKind) -> usize {
             });
             estimate_vec_plain(columns).saturating_add(row_bytes)
         }
+        ObjectKind::Chart { chart } => chart
+            .series
+            .iter()
+            .fold(estimate_vec_plain(&chart.series), |acc, series| {
+                acc.saturating_add(series.name.capacity())
+                    .saturating_add(estimate_vec_plain(&series.values))
+            })
+            .saturating_add(chart.title.capacity())
+            .saturating_add(
+                chart
+                    .categories
+                    .iter()
+                    .fold(estimate_vec_plain(&chart.categories), |acc, text| {
+                        acc.saturating_add(text.capacity())
+                    }),
+            ),
         ObjectKind::Path { path } => {
             estimate_vec_plain(&path.points).saturating_add(estimate_vec_plain(&path.subpaths))
         }

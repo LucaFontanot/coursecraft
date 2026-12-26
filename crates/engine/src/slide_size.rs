@@ -450,6 +450,9 @@ fn scale_object(o: &mut Object, m: Map) {
         ObjectKind::Timer { style, .. } => {
             scale_text_style(style, m);
         }
+        ObjectKind::Chart { chart } => {
+            scale_text_style(&mut chart.style, m);
+        }
         ObjectKind::Marker {
             runs,
             paragraphs,

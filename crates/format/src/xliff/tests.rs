@@ -129,6 +129,35 @@ fn xliff_exports_and_imports_every_table_cell() {
 }
 
 #[test]
+fn xliff_exports_and_imports_chart_words() {
+    let mut course = table_course();
+    course.scenes[0].slides[0].objects[0].kind = serde_json::from_value(serde_json::json!({
+        "type": "chart",
+        "chart": "column",
+        "title": "Visits",
+        "categories": ["North", ""],
+        "series": [{ "name": "Now", "values": [1, 2] }]
+    }))
+    .expect("chart");
+    let doc = export_doc(&course, "fr");
+    let ids: Vec<&str> = doc
+        .units
+        .iter()
+        .filter_map(|unit| unit.id.strip_prefix("slide/s1/object/table1/"))
+        .collect();
+    assert_eq!(ids, ["title", "chart/category/0", "chart/series/0"]);
+
+    let (translated, report) = apply_xliff(&course, &pseudo_doc(&doc));
+    assert_eq!(report.applied, doc.units.len());
+    let ObjectKind::Chart { chart } = &translated.scenes[0].slides[0].objects[0].kind else {
+        panic!("chart");
+    };
+    assert_eq!(chart.title, "[xx]Visits[/xx]");
+    assert_eq!(chart.categories, ["[xx]North[/xx]", ""]);
+    assert_eq!(chart.series[0].name, "[xx]Now[/xx]");
+}
+
+#[test]
 fn choice_picture_alt_text_exports_and_imports() {
     let json = serde_json::json!({
         "schema_version": 1,

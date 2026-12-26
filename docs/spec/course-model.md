@@ -142,6 +142,7 @@ For freeform dragging, validation warns at each `drag.targets` entry that names 
 | `button` | `label`, `fill`, `fill_style?`, `style?`, `icon?`, `outline?` (see "Button border"), `reflection?`, `soft_edge?` (see "Reflection and soft edge"), `effect_3d?` (see "3-D effects") |
 | `path` | `points [{x,y}]`, `style?`, `closed?`, `fill?`, `outline {color, width, dash?}`, `start_end?`, `end_end?`, `connector?` |
 | `icon` | `name`, `style?` (`filled` default, `outlined`, `round`, `sharp`), `path`, `even_odd?`, `fill?` (default `#1F1F1F`), `outline? {color, width, dash?}`, `background? {shape?, fill, outline?, padding?}` (see [Icons](#icons)) |
+| `chart` | `chart` (`column`, `bar`, `line` or `pie`), `title?`, `categories [string]`, `series [{name, values [number\|null], color?}]`, `legend?`, `labels?`, `style?` |
 | `table` | `columns [number]`, `rows [{height, cells [{text, style?, runs?, paragraphs?, fill?, row_span?, col_span?, valign?, borders?, margins?}]}]`, `borders?`, `header_row?`, `plain_header?`, `total_row?`, `first_column?`, `last_column?`, `banded_rows?`, `banded_columns?`, `style?` |
 | `hotspot` | `shape?` (`rect` default, `oval`, `freeform`), `points? [{x,y}]` (`0..=1` fractions, `freeform` only), `label?` (accessible name) (see [Hotspots](#hotspots)) |
 
@@ -573,6 +574,44 @@ A `table` is a grid of rich-text cells with fills and borders.
 
 Non-finite or negative fractions are repaired to 0 and then normalised; an all-zero or empty list becomes equal fractions. Spans must stay inside the grid. Covered cells are kept in the JSON so every row still has one entry per column, but they are empty and are not drawn. Table borders honour the outline `dash` and `dash_pattern`. Text wraps inside the cell with 6 slide pixels of padding; a row keeps its fraction and overflowing text is clipped in the player and marked on the editor canvas. Rotation, flips, opacity, shadow and glow apply to the whole table. On the web the access layer emits a real table, with header-row cells as column headers, and keyboard focus treats the table as one stop. XLIFF and find/replace cover each cell's text.
 
+### Charts
+
+A `chart` draws its own numbers as columns, bars, lines or a pie.
+
+```json
+{
+  "type": "chart",
+  "chart": "column",
+  "title": "Visits by region",
+  "categories": ["North", "South"],
+  "series": [
+    { "name": "2025", "values": [12, 8.5] },
+    { "name": "2026", "values": [15, null], "color": "#0B7F72" }
+  ],
+  "legend": "right",
+  "labels": "value",
+  "style": { "font": "Inter", "size": 16, "color": "#1D1D1F" }
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `chart` | `column` (upright), `bar` (left to right), `line` or `pie` |
+| `title` | text above the chart, bold and a quarter larger than the rest; omitted when empty |
+| `categories` | one name per place on the axis, or per slice; 1 to 100 |
+| `series` | 1 to 12 rows of numbers |
+| `series.values` | one number per category; `null`, or a missing value at the end, is a gap and never a zero |
+| `series.color` | the author's colour; omitted when the chart picks one from the theme. Slices of a pie always take automatic colours |
+| `legend` | `none`, `top`, `bottom` (default, omitted) or `right`; a chart with one series that is not a pie draws none |
+| `labels` | `none` (default, omitted), `value`, or `percent` (a slice's share; other charts write the value) |
+| `style` | font, size, weight, italic and colour of all the text; the axis and grid lines are tints of its colour |
+
+The title and every name hold at most 200 characters. Values must be finite and within ±1e15; drawing clamps or skips anything else. A pie shows the first series only and leaves out values that are zero or below; validation warns when a pie drops negative numbers or further series. Chart text is literal: `%name%` is not replaced.
+
+**Automatic colours** start from the theme's six accents and are worked out when the chart is drawn, so they follow a theme change. A colour is made lighter or darker, or replaced by another shade of the theme, until it has 3:1 contrast with the theme background and stays apart from every other colour in the chart in normal sight and in simulated red, green and blue blindness. A theme with too few hues (a grey one) is filled up from a fixed set of safe hues. Past twelve slices the colours repeat. Lines also differ by the shape of their points, and slices are separated by a gap, so colour is never the only difference.
+
+**Scale.** Column and bar charts always include zero. A line chart leaves zero out when all its values are close together. Axis steps are 1, 2, 2.5 or 5 times a power of ten. Numbers use a decimal comma when the course language does. Names that do not fit wrap to two lines, then end in `…`; when places are too narrow, only every second, third, … name is written, and a value label that would cover another is left out. Nothing is lost: assistive technology gets the whole data as a table, with the series as column headers and one row per category, named by the title and the object's description. XLIFF, find and replace cover the title, categories and series names.
+
 ### Spotlight
 
 A `spotlight` object (`"kind": {"type": "spotlight", …}`) draws a veil over the whole slide with holes cut where its targets are. Its own `frame` is only the editor handle; the veil always covers the slide. It is decorative by default (commands set `decorative` when they create it).
@@ -713,7 +752,7 @@ Validation rules for `Group` records and interactive groups:
 - Every `Group` record must have at least one member object on its owning layer (`Slide.objects` for `Slide.groups`, `Layer.objects` for `Layer.groups`); zero members is a validation error.
 - Group `entrance`, `exit`, and `emphasis` follow the same effect, duration (`1..=60000`), repeat (`1..=10`), count (`<= 8`), and timing-window checks as object animations.
 - Interactive groups (`interactive: true`) are allowed on master slides (see Slide masters and templates). Non-interactive animated groups are allowed there too.
-- Interactive group members must be visual objects (`shape`, `text`, `image`, `path`, `button`, `lottie`, `timer`, `progress_meter`). Input widgets (`text_entry`, `slider`, `dial`, `checkbox`, `radio_group`), `scroll_panel`, `web`, `audio`, `video`, `marker`, `table`, draggable objects (`drag`), and question hotspot images or drag items are rejected.
+- Interactive group members must be visual objects (`shape`, `text`, `image`, `path`, `button`, `lottie`, `timer`, `progress_meter`). Input widgets (`text_entry`, `slider`, `dial`, `checkbox`, `radio_group`), `scroll_panel`, `web`, `audio`, `video`, `marker`, `table`, `chart`, draggable objects (`drag`), and question hotspot images or drag items are rejected.
 - Triggers may target an interactive group ID in `Event::Click`, `Event::HoverStart`, `Event::HoverEnd`, `Event::KeyPressed { object: Some(..) }`, `Event::StateChanges`, `Action::ChangeState`, and `Condition::ObjectState`. Plain (non-interactive) group IDs are rejected by trigger validation.
 - For interactive group targets, `initial_state`, `Action::ChangeState`, and `Condition::ObjectState` accept `"normal"`, `"hidden"`, `"disabled"`, or any state defined on at least one member; `Event::StateChanges` also accepts any built-in state name.
 
