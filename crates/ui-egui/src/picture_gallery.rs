@@ -228,6 +228,7 @@ impl TileStyle {
             clip_rect: None,
             mark: None,
             is_state_extra: false,
+            owner: Default::default(),
             anim: AnimLook {
                 scale: (1.0, 1.0),
                 tint: None,

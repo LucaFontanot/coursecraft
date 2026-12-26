@@ -10,6 +10,8 @@ use crate::compose::{
 use crate::layout::SlideTransform;
 use crate::media::{MediaCache, MediaSource, MediaView};
 use crate::paint::{self, Highlight};
+use crate::phone::PhoneStage;
+use crate::phone_view::{PhoneColumn, PhoneWindow, is_press_event, window_rect};
 
 /// The lightbox slide is scaled to this fraction of the slide rect.
 pub const LIGHTBOX_SCALE: f32 = 0.85;
@@ -394,6 +396,8 @@ pub struct PointerState {
     /// pointer events are tracked for position only and never reach slide
     /// objects, start a drag, or pick up a word bank word.
     pub pointer_blocked: bool,
+    /// The column a phone shows the slide in. Positions here are places in it.
+    pub(crate) phone: Option<PhoneStage>,
 }
 
 impl PointerState {
@@ -567,12 +571,19 @@ impl PointerState {
         }
         // Pointer looks and in-progress state blends affect picking, but the
         // runtime applies the release coordinates to its own frame.
+        let phone = self.phone.clone();
         let drag_origin = |id: &str, item: &DrawItem| {
             player
                 .and_then(|p| p.object_current_bounds(id))
                 .and_then(|frame| crate::compose::validate_frame(&frame))
+                .and_then(|frame| match &phone {
+                    Some(phone) => phone.drawn_rect(id, frame),
+                    None => Some(frame),
+                })
                 .unwrap_or(item.rect)
         };
+        // A block of the column can be drawn larger or smaller than on the slide.
+        let drawn_scale = |id: &str| phone.as_ref().map_or(1.0, |phone| phone.scale_of(id));
         match event {
             Event::MouseWheel { unit, delta, .. } => {
                 let Some(pos) = self.last_pointer else {
@@ -586,12 +597,14 @@ impl PointerState {
                 else {
                     return;
                 };
+                let drawn = drawn_scale(&object);
+                let viewport = viewport / drawn;
                 let unit = match unit {
                     egui::MouseWheelUnit::Point => 1.0,
                     egui::MouseWheelUnit::Line => 30.0,
                     egui::MouseWheelUnit::Page => viewport.max(40.0),
                 };
-                let scale = t.scale().max(1e-6);
+                let scale = (t.scale() * drawn).max(1e-6);
                 let delta_slide = delta.y * unit / scale;
                 if !delta_slide.is_finite() {
                     return;
@@ -673,8 +686,10 @@ impl PointerState {
                 if t.slide_rect().contains(*pos) && !covered(*pos) {
                     let slide_pos = t.to_slide_pos(*pos);
                     let mut hit = hit_test(items, slide_pos);
+                    // The frame an object rests in is a place on the slide, not in the column.
+                    let resting = player.filter(|_| phone.is_none());
                     if let Some(held) =
-                        hover_held_object(player, self.hovered.as_ref(), items, slide_pos, &hit)
+                        hover_held_object(resting, self.hovered.as_ref(), items, slide_pos, &hit)
                     {
                         hit = Some(Hit::Object(held));
                     }
@@ -864,7 +879,9 @@ impl PointerState {
                         let scaled_pad = player
                             .and_then(|p| p.object_scaled_bounds(id))
                             .and_then(|sb| crate::compose::validate_frame(&sb))
-                            .map_or(egui::Vec2::ZERO, |sb| (sb.size() - origin.size()) * 0.5);
+                            .map_or(egui::Vec2::ZERO, |sb| {
+                                (sb.size() * drawn_scale(id) - origin.size()) * 0.5
+                            });
                         self.drag = Some(ItemDrag {
                             item: id.clone(),
                             origin,
@@ -872,7 +889,10 @@ impl PointerState {
                             current: slide_pos,
                             is_draggable_object: true,
                             targets: targets.clone(),
-                            bounds: self.slide_bounds,
+                            bounds: phone
+                                .as_ref()
+                                .and_then(|phone| phone.block_of(id))
+                                .or(self.slide_bounds),
                             over_target: None,
                             scaled_pad,
                         });
@@ -928,14 +948,16 @@ impl PointerState {
                             panel_at(items, slide_pos)
                     {
                         let on_thumb = thumb.is_some_and(|thumb| thumb.contains(slide_pos));
+                        let drawn = drawn_scale(&panel);
+                        let viewport = viewport / drawn;
                         let max_offset = (content - viewport).max(0.0);
                         let thumb_travel = thumb.map_or(viewport.max(1.0), |thumb| {
-                            (viewport - thumb.height()).max(1.0)
+                            (viewport - thumb.height() / drawn).max(1.0)
                         });
                         let ratio = if on_thumb {
-                            (max_offset / thumb_travel).max(0.0)
+                            (max_offset / thumb_travel).max(0.0) / drawn
                         } else {
-                            1.0
+                            1.0 / drawn
                         };
                         self.panel_drag = Some(PanelDrag {
                             object: panel.to_owned(),
@@ -1373,6 +1395,11 @@ impl PointerState {
 }
 
 /// The topmost scrolling panel or scrolling text under `slide_pos`, with its state.
+/// Whether a scrolling panel or text box is at `slide_pos`.
+pub(crate) fn panel_under(items: &[DrawItem], slide_pos: Pos2) -> bool {
+    panel_at(items, slide_pos).is_some()
+}
+
 fn panel_at(items: &[DrawItem], slide_pos: Pos2) -> Option<(String, f32, f32, f32, Option<Rect>)> {
     if !slide_pos.x.is_finite() || !slide_pos.y.is_finite() {
         return None;
@@ -1934,9 +1961,31 @@ pub struct SlideView {
     last_overlay_occlusion: std::collections::BTreeMap<String, SlideOverlayOcclusion>,
     /// Whether host chrome owns the slide pointer (placing a review pin).
     pointer_blocked: bool,
+    /// The slide as a column on a phone.
+    phone: PhoneColumn,
+    /// Where the base slide stood when the lightbox opened over its column, and the rect of
+    /// the view then.
+    lightbox_base_transform: Option<(SlideTransform, Rect)>,
 }
 
 impl SlideView {
+    /// Show the slide as a scrolling column that fills the view, or whole (`None`).
+    pub fn set_phone_window(&mut self, window: Option<PhoneWindow>) {
+        self.phone.set_window(window);
+    }
+
+    /// The column of the most recent frame, when the slide showed as one.
+    #[must_use]
+    pub fn phone_stage(&self) -> Option<&PhoneStage> {
+        self.phone.stage()
+    }
+
+    /// Scroll the column so that `rect`, a place of the most recent frame in slide units,
+    /// can be seen. `object` is what stands there, if it is an object.
+    pub fn reveal_in_column(&mut self, rect: Rect, object: Option<&str>) {
+        self.phone.reveal(rect, object);
+    }
+
     /// Create a new [`SlideView`] with no initial hovered or pressed items.
     #[must_use]
     pub fn new() -> Self {
@@ -2181,12 +2230,25 @@ impl SlideView {
         if lightbox_open {
             if self.lightbox_opened_at.is_none() {
                 self.lightbox_base_items = self.last_items.clone();
+                self.lightbox_base_transform = self
+                    .last_transform
+                    .filter(|_| self.phone.stage().is_some())
+                    .map(|transform| (transform, rect));
                 self.lightbox_base_bg = self.last_bg.clone();
                 self.lightbox_base_slide_id = self.current_slide_id.clone();
                 self.lightbox_opened_at = Some(now);
             }
+            if self
+                .lightbox_base_transform
+                .is_some_and(|(_, was)| was != rect)
+            {
+                // The phone was turned: the column under the box fits it no longer.
+                self.lightbox_base_items.clear();
+                self.lightbox_base_transform = None;
+            }
         } else if self.lightbox_opened_at.take().is_some() {
             self.lightbox_base_items.clear();
+            self.lightbox_base_transform = None;
             self.lightbox_base_bg = None;
             self.lightbox_box = None;
             self.lightbox_transform = None;
@@ -2219,13 +2281,62 @@ impl SlideView {
         self.current_slide_id = current_id;
         self.last_bg = current_bg;
 
-        let Some(t) = SlideTransform::fit(rect, slide_size) else {
+        let mut events = ui.input(|i| i.events.clone());
+        let ctx = ui.ctx().clone();
+        let layer = ui.layer_id();
+        let covered = |pos: Pos2| {
+            covered_rects.iter().any(|rect| rect.contains(pos))
+                || ctx.layer_id_at(pos) != Some(layer)
+        };
+        let was_column = self.phone.stage().is_some();
+        let video_bar_rects: Vec<Rect> = self
+            .last_video_bars
+            .iter()
+            .map(|bar| bar.layout.bar_rect)
+            .collect();
+        let modal = player.zoomed_object().is_some() || player.video_window_object().is_some();
+        let scrolling = self.phone.read_input(
+            ui,
+            &events,
+            self.last_transform.as_ref(),
+            &self.last_items,
+            &|pos| {
+                modal
+                    || self.pointer_blocked
+                    || covered(pos)
+                    || video_bar_rects.iter().any(|bar| bar.contains(pos))
+            },
+            &|id| {
+                player
+                    .current_slide()
+                    .and_then(|slide| slide.object(id))
+                    .is_some_and(|(object, _)| object.drag.is_some())
+            },
+        );
+        if scrolling {
+            // The finger scrolls: what it first touched is not pressed.
+            self.pointer.cancel_pointer_gesture();
+            self.pointer.pressed_on_slide = false;
+            events.retain(|event| !is_press_event(event));
+            self.pointer.touch_active = ui.input(|i| i.any_touches());
+        }
+        let column = self.phone.lay_out(ui.ctx(), player, rect);
+        let stage = self.phone.stage().cloned();
+        self.pointer.phone.clone_from(&stage);
+
+        let Some(t) = column.or_else(|| SlideTransform::fit(rect, slide_size)) else {
             self.last_items.clear();
             self.last_video_bars.clear();
             self.last_overlay_occlusion.clear();
             return Vec::new();
         };
+        if (was_column || stage.is_some()) && self.last_transform != Some(t) {
+            // The slide before was drawn for another window or layout.
+            self.active_transition = None;
+        }
         self.last_transform = Some(t);
+        // What the slide is laid out in: itself, or the window of a column.
+        let stage_size = stage.as_ref().map_or(slide_size, PhoneStage::size);
 
         // A lightbox maps slide coordinates into the box instead of the whole
         // slide rect. The base underneath takes no hits.
@@ -2272,29 +2383,12 @@ impl SlideView {
                 }
             }
         }
-        crate::text_layout::fill_item_links(ui.ctx(), &mut items);
-        crate::fill_marker_card_rects(ui.ctx(), &mut items, slide_size);
-        if let Some(slide) = player.current_slide() {
-            crate::adjust_question_prompt_layout(
-                ui.ctx(),
-                &mut items,
-                slide,
-                Some(&player.course().theme),
-                slide_size,
-            );
-        }
+        settle_items(ui.ctx(), player, stage.as_ref(), &mut items);
 
         let mut prune_inputs = Vec::new();
         self.pointer
             .prune_uncomposed_with_inputs(&items, &mut prune_inputs);
 
-        let events = ui.input(|i| i.events.clone());
-        let ctx = ui.ctx().clone();
-        let layer = ui.layer_id();
-        let covered = |pos: Pos2| {
-            covered_rects.iter().any(|rect| rect.contains(pos))
-                || ctx.layer_id_at(pos) != Some(layer)
-        };
         self.pointer.drop_targets = open_drop_targets(player);
         self.pointer.pointer_blocked = self.pointer_blocked;
         self.pointer.base_clicks_prevented = player.base_clicks_prevented();
@@ -2313,13 +2407,7 @@ impl SlideView {
                 .unwrap_or_default(),
         );
         self.pointer.draggable_specs = open_draggable_specs(player);
-        self.pointer.slide_bounds = Some(egui::Rect::from_min_size(
-            Pos2::ZERO,
-            egui::vec2(
-                player.course().slide_size.w as f32,
-                player.course().slide_size.h as f32,
-            ),
-        ));
+        self.pointer.slide_bounds = Some(window_rect(stage_size));
         self.pointer.markers_open = player.marker_open().is_some();
         self.pointer.keyboard_hover = self.keyboard_hover.clone();
         self.pointer.has_double_click_triggers = player.has_double_click_triggers();
@@ -2445,6 +2533,11 @@ impl SlideView {
                 );
             }
         }
+        if let Some(stage) = &stage {
+            for input in &mut inputs {
+                stage.to_slide(player, input);
+            }
+        }
         inputs.extend(bar_inputs);
         if let Some((_, layout)) = &zoom
             && let Some(pos) = ui.input(|i| i.pointer.interact_pos())
@@ -2477,17 +2570,7 @@ impl SlideView {
                     }
                 }
             }
-            crate::text_layout::fill_item_links(ui.ctx(), &mut items);
-            crate::fill_marker_card_rects(ui.ctx(), &mut items, slide_size);
-            if let Some(slide) = player.current_slide() {
-                crate::adjust_question_prompt_layout(
-                    ui.ctx(),
-                    &mut items,
-                    slide,
-                    Some(&player.course().theme),
-                    slide_size,
-                );
-            }
+            settle_items(ui.ctx(), player, stage.as_ref(), &mut items);
         }
         if zoom.is_none() && video_window.is_none() {
             self.pointer
@@ -2698,7 +2781,7 @@ impl SlideView {
                 let sample = coursecraft_logic::animation::sample_transition(
                     &trans.transition,
                     p,
-                    slide_size,
+                    stage_size,
                 );
                 transition_info = Some((
                     trans.transition.effect.clone(),
@@ -2724,10 +2807,14 @@ impl SlideView {
                 media.as_mut().map(|(c, s)| (&mut **c, *s)),
             );
         } else if let Some(box_rect) = box_transform.as_ref().map(SlideTransform::slide_rect) {
-            // Base slide, frozen, then the dim backdrop and the boxed slide.
+            // Base slide, frozen, then the dim backdrop and the boxed slide. A column under
+            // the box keeps the window it was laid out in.
+            let base_t = self.lightbox_base_transform.map_or(t, |(base, _)| base);
+            let base_painter =
+                painter.with_clip_rect(base_t.slide_rect().union(painter.clip_rect()));
             paint::paint_background(
-                &painter,
-                &t,
+                &base_painter,
+                &base_t,
                 theme,
                 self.lightbox_base_bg.as_ref(),
                 (0.0, 0.0),
@@ -2737,8 +2824,8 @@ impl SlideView {
                 item.hit = Hit::None;
             }
             paint::paint_items(
-                &painter,
-                &t,
+                &base_painter,
+                &base_t,
                 &base_items,
                 Highlight::default(),
                 media.as_mut().map(|(c, s)| (&mut **c, *s)),
@@ -2760,8 +2847,8 @@ impl SlideView {
             let alpha = (LIGHTBOX_BACKDROP * 255.0 * progress)
                 .round()
                 .clamp(0.0, 255.0) as u8;
-            painter.rect_filled(
-                t.slide_rect(),
+            base_painter.rect_filled(
+                base_t.slide_rect(),
                 CornerRadius::ZERO,
                 Color32::from_black_alpha(alpha),
             );
@@ -2987,6 +3074,46 @@ impl SlideView {
 
         inputs
     }
+}
+
+/// Bring composed items to where they are drawn: their places on the slide with the prompt's
+/// text making room, or their places in the column of a phone.
+fn settle_items(
+    ctx: &egui::Context,
+    player: &Player<'_>,
+    stage: Option<&PhoneStage>,
+    items: &mut Vec<DrawItem>,
+) {
+    crate::text_layout::fill_item_links(ctx, items);
+    if let Some(stage) = stage {
+        stage.reflow(ctx, items);
+        crate::fill_marker_card_rects(ctx, items, stage.size());
+        return;
+    }
+    let slide_size = player.course().slide_size;
+    crate::fill_marker_card_rects(ctx, items, slide_size);
+    if let Some(slide) = player.current_slide() {
+        crate::adjust_question_prompt_layout(
+            ctx,
+            items,
+            slide,
+            Some(&player.course().theme),
+            slide_size,
+        );
+    }
+}
+
+/// The items of the slide composed again outside a frame, as the view draws them.
+#[must_use]
+pub fn compose_as_drawn(
+    ctx: &egui::Context,
+    player: &Player<'_>,
+    stage: Option<&PhoneStage>,
+) -> Vec<DrawItem> {
+    let stage = stage.and_then(|stage| stage.again(ctx, player));
+    let mut items = crate::compose::compose(player);
+    settle_items(ctx, player, stage.as_ref(), &mut items);
+    items
 }
 
 fn is_object_disabled_or_hidden(player: &Player<'_>, id: &str) -> bool {
@@ -3781,17 +3908,17 @@ fn show_question_widgets(
     let accent = theme
         .and_then(|th| crate::color::parse_color(&th.accent))
         .unwrap_or_else(|| Color32::from_rgb(0x2F, 0x6F, 0xEB));
+    // The style as drawn: a phone's column may make the text larger.
+    let drawn = items.iter().find_map(|item| match &item.visual {
+        Visual::FillIn { answer_style, .. } | Visual::MatchRow { answer_style, .. } => {
+            Some(answer_style.as_ref())
+        }
+        _ => None,
+    });
+    let answer_style = drawn.unwrap_or(question.answer_style.as_ref());
     let style = WidgetStyle {
-        font: crate::font::question_label_font(
-            ui.ctx(),
-            theme,
-            question.answer_style.as_ref(),
-            false,
-            t.scale(),
-        ),
-        text: question
-            .answer_style
-            .as_ref()
+        font: crate::font::question_label_font(ui.ctx(), theme, answer_style, false, t.scale()),
+        text: answer_style
             .and_then(|s| crate::color::parse_color(&s.color))
             .unwrap_or(text),
         accent,

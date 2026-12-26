@@ -268,6 +268,9 @@ pub struct PlayerFrame {
     /// (for example, device preview frames where the rendered rect may be scaled).
     /// When `None`, the actual available frame size is used.
     pub layout_size: Option<Vec2>,
+    /// Show every slide whole, also on a phone where it would become a column. The host sets
+    /// it while a reviewer places comments, which stand at a place of the slide.
+    pub whole_slides: bool,
     /// The platform's reduced-motion preference: no fades, always shown. A learner who chose
     /// in the player's settings overrides it ([`PlayerFrame::less_motion`]).
     pub reduced_motion: bool,
@@ -386,6 +389,7 @@ impl Default for PlayerFrame {
     fn default() -> Self {
         Self {
             layout_size: None,
+            whole_slides: false,
             reduced_motion: false,
             overlay_strip: false,
             ended: false,
@@ -1303,7 +1307,28 @@ impl PlayerFrame {
         };
         // One point of the layout in points of this frame, which a preview may shrink.
         let point = full.width() / logical.x;
-        let slide_rect = if valid_rect(slide_area) {
+        let column = !self.whole_slides
+            && valid_rect(slide_area)
+            && crate::phone::shows_column(player, logical);
+        view.set_phone_window(column.then(|| crate::phone_view::PhoneWindow {
+            point,
+            keys: !gated
+                && !self.ended
+                && !self.speed_open
+                && !self.caption_menu_open
+                && !self.drawer_open
+                && !player.restart_asked()
+                && !player.quiz_question_covered()
+                && player.zoomed_object().is_none()
+                && player.video_window_object().is_none(),
+            arrows: self.focus.focused().is_none() || !self.focus.keyboard_mode(),
+        }));
+        if let Some((rect, object)) = self.focus.take_reveal(player, view.last_items()) {
+            view.reveal_in_column(rect, object.as_deref());
+        }
+        let slide_rect = if column {
+            slide_area
+        } else if valid_rect(slide_area) {
             slide_rect(slide_area, player, point)
         } else {
             Rect::NOTHING
@@ -1353,6 +1378,7 @@ impl PlayerFrame {
         view.set_reduced_motion(self.less_motion());
         let slide_inputs = show_slide(ui, player, view, media, slide_rect, &covered);
         self.focus.set_video_bars(view.last_video_bars().to_vec());
+        self.focus.set_column(view.phone_stage().cloned());
         // The end card covers the slide, so nothing under it may act.
         if !self.ended {
             inputs.extend(slide_inputs);

@@ -16,6 +16,7 @@ use crate::compose::{DrawItem, Hit, Visual, validate_frame};
 use crate::design::relative_luminance;
 use crate::drawer::{DrawerTab, DrawerView, available_tabs, visible_glossary, visible_menu_rows};
 use crate::layout::SlideTransform;
+use crate::phone::PhoneStage;
 pub use crate::video_controls::VideoControlKind;
 
 /// Distance the hotspot keyboard cursor moves per arrow press, in slide pixels.
@@ -1144,6 +1145,10 @@ pub struct FocusManager {
     prev_slide: Option<String>,
     prev_layers: Vec<String>,
     prev_drawer: bool,
+    /// The column the slide was last drawn as on a phone. Items are already in it.
+    column: Option<PhoneStage>,
+    /// What was last brought into view in the column.
+    revealed: Option<FocusTarget>,
     /// The learner hasn't moved focus on this slide yet, so it tracks the first
     /// item: an earlier object can appear later through its timing window.
     auto_first: bool,
@@ -3605,7 +3610,12 @@ impl FocusManager {
         if matches!(self.focused, Some(FocusTarget::Hotspot))
             && let Some((x, y)) = self.hotspot_cursor
         {
-            let center = transform.to_screen_pos(pos2(x, y));
+            let at = pos2(x, y);
+            let drawn = self
+                .column
+                .as_ref()
+                .and_then(|column| column.hotspot_rect(player, Rect::from_min_max(at, at)));
+            let center = transform.to_screen_pos(drawn.map_or(at, |rect| rect.min));
             let radius = (12.0 * scale).max(6.0);
             painter.circle_stroke(center, radius + 1.0, Stroke::new(1.0, contrast));
             painter.circle_stroke(center, radius, Stroke::new(2.0, accent));
@@ -3733,7 +3743,7 @@ impl FocusManager {
             }
             return;
         }
-        let Some(rect) = target_rect(player, target, items) else {
+        let Some(rect) = self.drawn_target(player, target, items) else {
             return;
         };
         let screen = transform.to_screen_rect(rect);
@@ -3820,6 +3830,62 @@ impl FocusManager {
         }
         let contrast = contrast_for(background);
         draw_ring(ui.painter(), rect.shrink(1.0), accent, contrast, 1.0);
+    }
+
+    /// Say how the slide was drawn: as a column, or whole (`None`).
+    pub(crate) fn set_column(&mut self, column: Option<PhoneStage>) {
+        if column.is_none() {
+            self.revealed = None;
+        }
+        self.column = column;
+    }
+
+    /// The column the slide was last drawn as.
+    pub(crate) const fn column(&self) -> Option<&PhoneStage> {
+        self.column.as_ref()
+    }
+
+    /// Where `target` stands in the items as drawn.
+    fn drawn_target(
+        &self,
+        player: &Player<'_>,
+        target: &FocusTarget,
+        items: &[DrawItem],
+    ) -> Option<Rect> {
+        let rect = target_rect(player, target, items)?;
+        match (target, &self.column) {
+            (FocusTarget::Hotspot | FocusTarget::HotspotChoice(_), Some(column)) => {
+                column.hotspot_rect(player, rect)
+            }
+            _ => Some(rect),
+        }
+    }
+
+    /// The place to bring into view because the keyboard focus moved there, once for each
+    /// move, with the object that stands there.
+    pub(crate) fn take_reveal(
+        &mut self,
+        player: &Player<'_>,
+        items: &[DrawItem],
+    ) -> Option<(Rect, Option<String>)> {
+        self.column.as_ref()?;
+        // A slide starts at its top until the learner moves the focus.
+        if !self.keyboard_mode || self.auto_first {
+            self.revealed = None;
+            return None;
+        }
+        let target = self.focused.clone()?;
+        if self.revealed.as_ref() == Some(&target) {
+            return None;
+        }
+        let rect = self.drawn_target(player, &target, items)?;
+        let object = match &target {
+            FocusTarget::Object(id) | FocusTarget::DragItem(id) => Some(id.clone()),
+            FocusTarget::Link { object, .. } => Some(object.clone()),
+            _ => None,
+        };
+        self.revealed = Some(target);
+        Some((rect, object))
     }
 
     /// The chrome button that currently owns focus.

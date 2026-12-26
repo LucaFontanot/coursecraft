@@ -1767,7 +1767,10 @@ impl Playing {
                 show_nav,
                 show_menu,
             );
-            let recomposed = recompose_for_a11y(ctx, &self.player);
+            let recomposed = match self.view.phone_stage() {
+                Some(stage) => coursecraft_render::compose_as_drawn(ctx, &self.player, Some(stage)),
+                None => recompose_for_a11y(ctx, &self.player),
+            };
             layer.after_frame(
                 &self.player,
                 &self.frame,
@@ -3397,6 +3400,8 @@ impl Playing {
                     playing.review.as_ref().is_some_and(|review| review.placing)
                         || playing.pointer_over_review_pin(ui);
                 playing.view.set_pointer_blocked(review_blocks_pointer);
+                // Comments stand at a place of the slide, so a reviewer sees it whole.
+                playing.frame.whole_slides = playing.review.is_some();
                 frame_output = playing.frame.show(
                     ui,
                     &playing.player,

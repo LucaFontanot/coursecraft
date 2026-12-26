@@ -36,6 +36,8 @@ mod mesh_post;
 pub mod offscreen;
 pub mod paint;
 pub mod path_geometry;
+pub mod phone;
+mod phone_view;
 pub mod picture_adjust;
 pub mod player_frame;
 mod quiz_time;
@@ -243,7 +245,7 @@ pub use chrome::{
 pub use color::parse_color;
 pub use compose::{
     AnimLook, AuthoringPreviewOverride, DEFAULT_BUTTON_COLOR, DEFAULT_TEXT_COLOR, DrawItem,
-    GroupAnim, Hit, ObjectFx, OverlayGeometry, PlacedMask, ResolvedButtonTextStyle,
+    GroupAnim, Hit, ItemOwner, ObjectFx, OverlayGeometry, PlacedMask, ResolvedButtonTextStyle,
     ResolvedCellText, ResolvedChart, ResolvedLinkRect, ResolvedOutline, ResolvedPath,
     ResolvedShapeText, ResolvedTable, ResolvedTableCell, ResolvedTableRow, ResolvedTextRun,
     ReviewMark, Visual, adjust_question_prompt_layout, apply_sample_to_items, compose,
@@ -330,6 +332,7 @@ pub use path_geometry::{
     flatten as flatten_path, line_end_size, path_closest, path_contains, path_distance, path_mesh,
     route_connector,
 };
+pub use phone_view::PhoneWindow;
 pub use player_frame::{
     CAPTION_LANGUAGE_HEADER_KEY, CaptionMenuView, ChromePalette, FrameOutput, FrameOverlays,
     LanguageChoice, LanguagePicker, PlayerFrame, caption_menu_choice_keys,
@@ -368,7 +371,7 @@ pub use video_controls::{
 };
 pub use view::{
     LIGHTBOX_BACKDROP, LIGHTBOX_FADE_SECONDS, LIGHTBOX_SCALE, PointerState, SlideOverlayOcclusion,
-    SlideView, ValueDrag, VideoWindowLayout, ZOOM_BACKDROP, ZOOM_FIT, ZoomLayout,
+    SlideView, ValueDrag, VideoWindowLayout, ZOOM_BACKDROP, ZOOM_FIT, ZoomLayout, compose_as_drawn,
     compute_slide_overlay_occlusions, hit_test, lightbox_box_rect, lightbox_close_rect,
     paint_transition, video_window_layout, zoom_layout, zoom_picture_rect,
 };
