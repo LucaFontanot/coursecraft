@@ -805,7 +805,7 @@ pub use spell_check::{
     underline_rects,
 };
 pub use states::{SUGGESTED_STATE_NAMES, StateEditBuffer, StatesState};
-pub use status::{STATUS_BAR_HEIGHT, navigate_to_issue_path, show_status_bar};
+pub use status::{STATUS_BAR_HEIGHT, marked_title, navigate_to_issue_path, show_status_bar};
 pub use system_voice::{SystemVoice, SystemVoicesState, VoicePlatform};
 pub use theme_dialog::{ThemeDialogState, show_theme_dialog_window};
 pub use timeline::{

@@ -122,6 +122,16 @@ pub(crate) fn persist_web_preview_device(device: coursecraft_ui_egui::PreviewDev
     }
 }
 
+/// Name the browser tab, touching the page only when the name changed.
+#[cfg(target_arch = "wasm32")]
+pub(crate) fn set_tab_title(title: &str) {
+    if let Some(document) = web_sys::window().and_then(|w| w.document())
+        && document.title() != title
+    {
+        document.set_title(title);
+    }
+}
+
 #[cfg(target_arch = "wasm32")]
 pub(crate) fn web_preview_settings() -> coursecraft_ui_egui::PreviewSettings {
     web_sys::window()

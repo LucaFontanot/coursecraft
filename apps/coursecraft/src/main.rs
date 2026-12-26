@@ -80,7 +80,7 @@ pub(crate) use control_adapter::{SaveKind, control_save_is_folder, save_kind};
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) use desktop_app::{
     AutosaveOutcome, ConflictPrompt, PendingAction, RestorePrompt, should_intercept_close,
-    title_changed, window_title,
+    title_changed,
 };
 #[cfg(all(test, not(target_arch = "wasm32")))]
 pub(crate) use desktop_app::{
@@ -355,6 +355,15 @@ pub(crate) struct EditorApp {
     /// Active frame-chunked web publish job.
     #[cfg(target_arch = "wasm32")]
     pub(crate) web_publish: Option<WebPublishJob>,
+}
+
+/// Title of the window (or browser tab): the project's name, `*` while it has unsaved
+/// changes, then the app's name.
+pub(crate) fn window_title(name: &str, dirty: bool) -> String {
+    format!(
+        "{} - CourseCraft",
+        coursecraft_ui_egui::marked_title(name, dirty)
+    )
 }
 
 /// Turn a chosen document file's bytes into text for Course from Document.
@@ -1212,6 +1221,7 @@ impl EditorApp {
             self.step_web_publish(ui.ctx());
             let is_dirty = self.web_unsaved.is_dirty(self.editor.session.revision);
             let name = self.web_unsaved.file_name_display().to_owned();
+            wasm_app::set_tab_title(&window_title(&name, is_dirty));
             self.editor.set_title_info(name, is_dirty);
             (self.web_unsaved.pending.is_some() || self.web_unsaved.show_download_notice)
                 && ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape))

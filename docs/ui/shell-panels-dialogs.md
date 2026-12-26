@@ -19,7 +19,7 @@ Top to bottom:
 | Element | CourseCraft today | Status | Work |
 |---|---|---|---|
 | QAT: Save, Undo, Redo, Customize ▾ | Save, Undo, Redo, Undo History, pinned ribbon buttons, and Customize ▾ left of the ribbon tab strip (`ribbon/mod.rs`): right-click ribbon buttons to Add/Remove, right-click QAT buttons to Remove, Customize ▾ menu with Reset, persisted in prefs | ✅ | |
-| Title `name* - App` | window title | 🟡 | add the `*` |
+| Title `name* - CourseCraft` | window title (the browser tab on the web) and the status bar | ✅ | `*` marks unsaved changes (`marked_title`) |
 | Menu bar | drawn only when Preferences › Appearance › Ribbon is off; with the ribbon, File is the File page and every other item has a ribbon home (ribbon.md › Where the menu bar went) | — | delete the code with the flat toolbar (step 4) |
 | Flat toolbar | `toolbar.rs`, drawn only when Preferences › Appearance › Ribbon is off | — | its buttons are on Home, Insert, Slides and View; its Object, Animations, Slide and Course toggles pick the tab of the Properties panel (which draws its own tab row whenever the ribbon is on or docking is on); delete the code with the menu bar (step 4) |
 | Collapse ribbon (Ctrl+F1, double-click a tab) | double-click the open tab, Ctrl+F1 (not while a dialog or text field has focus); a click opens a tab and never collapses | ✅ | |

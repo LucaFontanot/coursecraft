@@ -76,12 +76,6 @@ pub(crate) fn should_intercept_close(
     close_requested && dirty && !allow_close
 }
 
-/// Window title for the given project name and dirty state.
-pub(crate) fn window_title(name: &str, dirty: bool) -> String {
-    let marker = if dirty { " •" } else { "" };
-    format!("CourseCraft — {name}{marker}")
-}
-
 /// Record `title` as the last sent title; returns true if it changed and must be sent.
 pub(crate) fn title_changed(last: &mut Option<String>, title: &str) -> bool {
     if last.as_deref() == Some(title) {
