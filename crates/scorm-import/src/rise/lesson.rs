@@ -41,10 +41,9 @@ impl Part {
     }
 }
 
-/// What became of the blocks of one kind that has no counterpart.
+/// The blocks of one kind that has no counterpart and met the same end.
 struct Unmatched {
     count: usize,
-    kept: bool,
     slide: usize,
 }
 
@@ -78,9 +77,10 @@ pub(super) struct Lesson<'c, 'a> {
     /// `section` is a heading that no slide shows yet.
     fresh: bool,
     text: Vec<Para>,
-    unmatched: BTreeMap<String, Unmatched>,
-    /// Questions kept as text, by kind and reason.
-    not_asked: BTreeMap<(String, String), Unmatched>,
+    /// By kind, and whether their content was kept.
+    unmatched: BTreeMap<(String, bool), Unmatched>,
+    /// Questions not asked, by kind, reason, and whether they were kept as text.
+    not_asked: BTreeMap<(String, String, bool), Unmatched>,
     lost: Vec<String>,
     lost_count: usize,
     tabs: usize,
@@ -88,6 +88,8 @@ pub(super) struct Lesson<'c, 'a> {
     pub(super) scored: usize,
     /// Comments for the author: the number of the slide, and the text.
     pub(super) comments: Vec<(usize, String)>,
+    /// Questions whose solution was too long for the comments of one question.
+    pub(super) solutions_cut: usize,
     /// Feedback texts that were cut.
     pub(super) feedback_cut: usize,
     /// Parts nested too deep to be read.
@@ -127,6 +129,7 @@ impl<'c, 'a> Lesson<'c, 'a> {
             practice: 0,
             scored: 0,
             comments: Vec::new(),
+            solutions_cut: 0,
             feedback_cut: 0,
             deep: 0,
             cut: false,
@@ -167,7 +170,7 @@ impl<'c, 'a> Lesson<'c, 'a> {
             } else if !list_of(item, "answers").is_empty() {
                 self.question(item, false);
             } else {
-                let kept = self.harvest(item, 0);
+                let kept = self.harvest(item, 0, false);
                 self.no_match(&format!("{kind} lesson item"), kept);
             }
         }
@@ -177,8 +180,8 @@ impl<'c, 'a> Lesson<'c, 'a> {
     pub(super) fn finish(mut self) -> Outcome {
         self.flush();
         let name = shorten(&self.title, 80);
-        for (kind, u) in std::mem::take(&mut self.unmatched) {
-            let Unmatched { count, kept, slide } = u;
+        for ((kind, kept), u) in std::mem::take(&mut self.unmatched) {
+            let Unmatched { count, slide } = u;
             let detail = if kept {
                 format!(
                     "\"{name}\": {count} blocks of the kind \"{kind}\" have no counterpart; their text and media were kept as plain content."
@@ -190,8 +193,8 @@ impl<'c, 'a> Lesson<'c, 'a> {
             };
             self.cx.note(kept.then_some(slide), detail);
         }
-        for ((kind, why), u) in std::mem::take(&mut self.not_asked) {
-            let Unmatched { count, kept, slide } = u;
+        for ((kind, why, kept), u) in std::mem::take(&mut self.not_asked) {
+            let Unmatched { count, slide } = u;
             let name = shorten(&name, 40);
             let detail = if kept {
                 format!(
@@ -203,6 +206,13 @@ impl<'c, 'a> Lesson<'c, 'a> {
                 )
             };
             self.cx.note(kept.then_some(slide), detail);
+        }
+        if self.solutions_cut > 0 {
+            let detail = format!(
+                "\"{name}\": the answers and feedback of {} questions kept as text were too long for their comments and were cut.",
+                self.solutions_cut
+            );
+            self.cx.note(None, detail);
         }
         if self.feedback_cut > 0 {
             let detail = format!(
@@ -304,7 +314,7 @@ impl<'c, 'a> Lesson<'c, 'a> {
                     if self.full() {
                         break;
                     }
-                    kept |= self.harvest(item, 0);
+                    kept |= self.harvest(item, 0, true);
                 }
                 self.no_match(&format!("{kind}/{variant}"), kept);
                 return;
@@ -318,37 +328,32 @@ impl<'c, 'a> Lesson<'c, 'a> {
         let slide = self
             .next_slide()
             .saturating_sub(usize::from(self.text.is_empty() && !self.slides.is_empty()));
-        let kind = shorten(kind, 60);
-        let key = if self.unmatched.len() < MAX_KINDS || self.unmatched.contains_key(&kind) {
-            kind
+        let key = (shorten(kind, 60), kept);
+        let key = if self.unmatched.len() < MAX_KINDS || self.unmatched.contains_key(&key) {
+            key
         } else {
-            "other".to_owned()
+            ("other".to_owned(), kept)
         };
-        let entry = self.unmatched.entry(key).or_insert(Unmatched {
-            count: 0,
-            kept: false,
-            slide,
-        });
-        entry.count += 1;
-        entry.kept |= kept;
+        self.unmatched
+            .entry(key)
+            .or_insert(Unmatched { count: 0, slide })
+            .count += 1;
     }
 
-    /// Count a question of `kind` that cannot be asked, and `why`, for the report.
+    /// Count a question of `kind` that cannot be asked, and `why`, for the report. `kept`: it is
+    /// on a slide as text.
     pub(super) fn not_asked(&mut self, kind: &str, why: String, kept: bool) {
         let slide = self.next_slide();
-        let key = (shorten(kind, 40), why);
+        let key = (shorten(kind, 40), why, kept);
         let key = if self.not_asked.len() < MAX_KINDS || self.not_asked.contains_key(&key) {
             key
         } else {
-            ("other".to_owned(), "of several reasons".to_owned())
+            ("other".to_owned(), "of several reasons".to_owned(), kept)
         };
-        let entry = self.not_asked.entry(key).or_insert(Unmatched {
-            count: 0,
-            kept: false,
-            slide,
-        });
-        entry.count += 1;
-        entry.kept |= kept;
+        self.not_asked
+            .entry(key)
+            .or_insert(Unmatched { count: 0, slide })
+            .count += 1;
     }
 
     /// Start a section named by `heading`. Gives the heading back when it stays in the text: it
@@ -398,8 +403,9 @@ impl<'c, 'a> Lesson<'c, 'a> {
     }
 
     /// Keep the text and media anywhere inside `v`, a value of a block whose layout is not
-    /// known: the same fields a known block has are read at every level.
-    fn harvest(&mut self, v: &Value, depth: usize) -> bool {
+    /// known: the same fields a known block has are read at every level. `practice`: questions in
+    /// it are not scored.
+    fn harvest(&mut self, v: &Value, depth: usize, practice: bool) -> bool {
         if depth > MAX_DEPTH {
             let holds = v.as_object().is_some_and(|o| !o.is_empty())
                 || v.as_array().is_some_and(|a| !a.is_empty());
@@ -413,17 +419,12 @@ impl<'c, 'a> Lesson<'c, 'a> {
         match v {
             Value::Array(list) => {
                 for x in list {
-                    got |= self.harvest(x, depth + 1);
+                    got |= self.harvest(x, depth + 1, practice);
                 }
             }
             // A question: read as plain text, its answers could show the solution.
-            Value::Object(_)
-                if list_of(v, "answers")
-                    .iter()
-                    .any(|a| a.get("correct").is_some()) =>
-            {
-                self.question(v, true);
-                got = true;
+            Value::Object(_) if !list_of(v, "answers").is_empty() => {
+                got = self.question(v, practice);
             }
             Value::Object(map) => {
                 let part = self.item(v);
@@ -432,7 +433,7 @@ impl<'c, 'a> Lesson<'c, 'a> {
                 self.content(text, media);
                 for (key, x) in map {
                     if key != "media" && (x.is_object() || x.is_array()) {
-                        got |= self.harvest(x, depth + 1);
+                        got |= self.harvest(x, depth + 1, practice);
                     }
                 }
             }
@@ -575,20 +576,32 @@ impl<'c, 'a> Lesson<'c, 'a> {
                 out.extend(self.asset(key, what));
             }
         }
+        if media.as_str().is_some_and(|m| !m.is_empty())
+            || media.as_array().is_some_and(|m| !m.is_empty())
+        {
+            self.lose("Media written in a form that is not known was left out.".to_owned());
+        }
         for (kind, other) in media.as_object().into_iter().flatten() {
-            if matches!(kind.as_str(), "image" | "video" | "audio")
-                || other.as_object().is_none_or(|o| o.is_empty())
-            {
+            let text = other.as_str().unwrap_or("");
+            let holds = match other {
+                Value::String(_) => !text.is_empty(),
+                Value::Array(list) => !list.is_empty(),
+                // The records of these kinds are read above; one that names no file is empty.
+                Value::Object(_) => !matches!(kind.as_str(), "image" | "video" | "audio"),
+                _ => false,
+            };
+            if !holds {
                 continue;
             }
             let called = ["title", "key", "src"]
                 .into_iter()
                 .map(|k| text_of(other, k))
+                .chain([text])
                 .find(|t| !t.is_empty())
                 .map(|t| format!(" ({})", shorten(t, 80)))
                 .unwrap_or_default();
             self.lose(format!(
-                "Media of the kind \"{}\"{called} was left out: only pictures, videos and sounds are imported.",
+                "Media of the kind \"{}\"{called} was left out: only the files of picture, video and sound records are imported.",
                 shorten(kind, 40)
             ));
         }

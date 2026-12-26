@@ -38,6 +38,8 @@ const DATA_FILE: &str = "runtime-data.js";
 const CONTENT_FOLDER: &str = "scormcontent";
 /// Largest data file read, in bytes (it holds the course JSON as base64).
 const MAX_DATA_BYTES: usize = 32 * 1024 * 1024;
+/// Most comments for the author written in one import.
+const MAX_COMMENTS: usize = 500;
 /// Most lessons, blocks and block items looked at in one import.
 const MAX_WORK: usize = 200_000;
 
@@ -242,6 +244,7 @@ fn rebuild(
     let mut scenes: Vec<Value> = Vec::new();
     let (mut tabs, mut practice, mut scored) = (0, 0, 0);
     let mut comments: Vec<Value> = Vec::new();
+    let mut comments_left_out = 0usize;
     for lesson in list_of(course, "lessons") {
         if cx.slides_made + lead.len() >= limits.max_slides
             || scenes.len() >= limits.max_scenes
@@ -277,6 +280,10 @@ fn rebuild(
         practice += done.practice;
         scored += done.scored;
         for (slide, text) in done.comments {
+            if comments.len() >= MAX_COMMENTS {
+                comments_left_out += 1;
+                continue;
+            }
             comments.push(json!({
                 "id": format!("import-{}", comments.len() + 1),
                 "slide_id": format!("slide-{slide}"),
@@ -367,6 +374,12 @@ fn rebuild(
     if bare > 0 {
         summary.push(format!(
             "{bare} pictures have no text alternative: add one to each."
+        ));
+    }
+    if comments_left_out > 0 {
+        summary.push(format!(
+            "An import writes at most {MAX_COMMENTS} comments, so {comments_left_out} more with the answers and feedback \
+             of questions kept as text were left out."
         ));
     }
     let summary = summary.into_iter().map(|detail| Note {

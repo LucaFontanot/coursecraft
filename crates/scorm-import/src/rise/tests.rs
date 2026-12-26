@@ -895,30 +895,166 @@ fn a_question_is_asked_with_as_many_answers_as_the_slide_holds() {
 }
 
 #[test]
-fn the_solution_of_a_question_kept_as_text_is_only_in_a_comment() {
-    let ask = || {
-        question(
-            "FILL_IN",
-            json!([{ "title": "Quartz", "correct": true, "feedback": "Quartz it is" }]),
+fn a_solution_never_reaches_the_learner() {
+    // The only answer with text is the right one, or the package does not say which is right.
+    let shapes = [
+        json!([{ "title": "Quartz", "correct": true, "feedback": "Quartz it is" }]),
+        json!([{ "title": "Quartz", "correct": true }, { "title": "", "correct": false }]),
+        json!([{ "title": "<p> </p>" }, { "title": "<b>Quartz</b>", "correct": true }]),
+        json!([{ "title": "Quartz", "correct": true }, { "title": "Quartz two", "correct": true }]),
+        json!([{ "title": "Quartz" }]),
+        json!([{ "title": "Quartz" }, { "title": "Quartz two" }]),
+        json!([{ "paragraph": "<p>Quartz</p>" }]),
+        json!(["Quartz"]),
+    ];
+    for kind in [
+        "MULTIPLE_CHOICE",
+        "MULTIPLE_RESPONSE",
+        "FILL_IN",
+        "MATCHING",
+        "SOMETHING",
+        "",
+    ] {
+        for (n, answers) in shapes.iter().enumerate() {
+            // Two right answers with text are a question that can be asked.
+            if n == 3 && kind.starts_with("MULTIPLE") {
+                continue;
+            }
+            let ask = question(kind, answers.clone());
+            let lessons = [
+                json!({ "type": "blocks", "title": "L",
+                    "items": [block("knowledgeCheck", "x", json!([ask]))] }),
+                json!({ "type": "blocks", "title": "L",
+                    "items": [block("cards", "x", json!([{ "inner": ask }]))] }),
+                json!({ "type": "blocks", "title": "L", "items": [block("cards", "x", json!([ask]))] }),
+                json!({ "type": "quiz", "title": "L", "items": [ask] }),
+                json!({ "type": "quiz", "title": "L", "items": [{ "inner": [ask] }] }),
+            ];
+            for lesson in lessons {
+                let got = import_of(
+                    &json!({ "course": { "title": "C", "lessons": [lesson] } }),
+                    &[],
+                );
+                let all = slides(&got);
+                assert_eq!(all.len(), 1, "{kind} {n}");
+                assert!(all[0].question.is_none(), "{kind} {n}");
+                assert!(text_in(all[0]).contains("Which?"));
+                assert!(!learner_sees(&got, "Quartz"), "{kind} {n}");
+                assert!(!notes(&got).contains("Quartz"), "{kind} {n}");
+                assert!(
+                    comments_on(&got, all[0])[0].contains("Quartz"),
+                    "{kind} {n}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn a_question_with_an_answer_too_long_for_its_row_stays_text() {
+    let of = |words: usize, others: usize| {
+        let mut answers = vec![json!({ "title": "word ".repeat(words), "correct": true })];
+        answers.extend((0..others).map(|i| json!({ "title": format!("Other {i}") })));
+        import_of(
+            &one_lesson(vec![block(
+                "knowledgeCheck",
+                "x",
+                json!([question("MULTIPLE_CHOICE", json!(answers))]),
+            )]),
+            &[],
         )
     };
-    let lessons = [
-        json!({ "type": "blocks", "title": "L", "items": [block("knowledgeCheck", "x", json!([ask()]))] }),
-        json!({ "type": "blocks", "title": "L", "items": [block("cards", "x", json!([{ "inner": ask() }]))] }),
-        json!({ "type": "quiz", "title": "L", "items": [ask()] }),
-    ];
-    for lesson in lessons {
-        let got = import_of(
-            &json!({ "course": { "title": "C", "lessons": [lesson] } }),
-            &[],
-        );
-        let all = slides(&got);
-        assert_eq!(all.len(), 1);
-        assert!(text_in(all[0]).contains("Which?"));
-        assert!(!learner_sees(&got, "Quartz"));
-        assert!(!notes(&got).contains("Quartz"));
-        assert!(comments_on(&got, all[0])[0].contains("1. Quartz (right)\nFeedback: Quartz it is"));
+    let asked = |got: &Imported| slides(got)[0].question.is_some();
+    // Two lines fit the usual row, and only one the lowest.
+    assert!(asked(&of(5, 1)) && asked(&of(20, 1)) && asked(&of(5, 11)));
+    for got in [of(80, 1), of(20, 11)] {
+        assert!(!asked(&got));
+        assert!(notes(&got).contains("too long for its row"));
+        assert!(!learner_sees(&got, "(right)"));
+        assert_eq!(got.course.comments.len(), 1);
     }
+}
+
+#[test]
+fn a_question_nested_in_a_quiz_lesson_is_scored() {
+    let ok = json!([{ "title": "A", "correct": true }, { "title": "B" }]);
+    let got = import_of(
+        &json!({ "course": { "title": "C", "lessons": [
+            { "type": "quiz", "title": "Test",
+                "items": [{ "inner": [question("MULTIPLE_CHOICE", ok)] }] }] } }),
+        &[],
+    );
+    assert!(!slides(&got)[0].question.as_ref().unwrap().practice);
+    assert!(notes(&got).contains("1 in quiz lessons are scored"));
+}
+
+#[test]
+fn a_dropped_question_is_not_reported_as_kept() {
+    let answers = json!([{ "title": "Quartz", "correct": true }]);
+    let got = import_of(
+        &one_lesson(vec![block(
+            "knowledgeCheck",
+            "x",
+            json!([question("FILL_IN", answers.clone()), { "type": "FILL_IN", "answers": answers }]),
+        )]),
+        &[],
+    );
+    assert_eq!(slides(&got).len(), 1);
+    let notes = notes(&got);
+    assert!(notes.contains("1 of the kind \"question FILL_IN\" were kept as text"));
+    assert!(notes.contains("1 of the kind \"question FILL_IN\" had no text"));
+}
+
+#[test]
+fn comments_are_limited_for_a_question_and_for_an_import() {
+    let long: String = (0..60_000).map(|i| format!("w{i} ")).collect();
+    let got = import_of(
+        &one_lesson(vec![block(
+            "knowledgeCheck",
+            "x",
+            json!([question(
+                "FILL_IN",
+                json!([{ "title": "No", "feedback": long }, { "title": "Yes", "correct": true }])
+            )]),
+        )]),
+        &[],
+    );
+    assert_eq!(got.course.comments.len(), 10);
+    // The right answer comes first, so a cut does not lose it.
+    assert!(got.course.comments[0].text.contains("2. Yes (right)"));
+    assert!(notes(&got).contains("1 questions kept as text were too long for their comments"));
+
+    let one = question("FILL_IN", json!([{ "title": "Yes", "correct": true }]));
+    let got = import_of(
+        &one_lesson(vec![block("knowledgeCheck", "x", json!(vec![one; 503]))]),
+        &[],
+    );
+    assert_eq!(slides(&got).len(), 503);
+    assert_eq!(got.course.comments.len(), 500);
+    assert!(notes(&got).contains("at most 500 comments, so 3 more"));
+}
+
+#[test]
+fn media_of_other_kinds_is_reported_whatever_its_value() {
+    let item = |media: Value| json!({ "caption": "<p>x</p>", "media": media });
+    let got = import_of(
+        &one_lesson(vec![block(
+            "multimedia",
+            "embed",
+            json!([
+                item(json!({ "embed": "https://example.com/m" })),
+                item(json!({ "attachment": {} })),
+                item(json!({ "video": "clip.mp4" })),
+                item(json!({ "embed": null, "poster": "" }))
+            ]),
+        )]),
+        &[],
+    );
+    let notes = notes(&got);
+    assert!(notes.contains("\"embed\" (https://example.com/m) was left out"));
+    assert!(notes.contains("\"attachment\" was left out"));
+    assert!(notes.contains("\"video\" (clip.mp4) was left out"));
+    assert_eq!(notes.matches("Media of the kind").count(), 3);
 }
 
 #[test]

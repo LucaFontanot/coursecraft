@@ -4,14 +4,17 @@
 
 use coursecraft_course::question_layout::question_layout;
 use coursecraft_course::{
-    FeedbackKind, ListKind, ObjectKind, QuestionKind, Size, Slide, feedback_body_object_id,
+    FeedbackKind, ListKind, ObjectKind, QuestionKind, Rect, Size, Slide, feedback_body_object_id,
     scaffold,
+};
+use coursecraft_media::text_metrics::{
+    MeasuredRun, bundled_fonts_can_draw, measure_wrapped_text_height,
 };
 use serde_json::Value;
 
 use super::layout::{Para, paras};
 use super::lesson::{Lesson, line_of};
-use super::{list_of, text_of};
+use super::{list_of, plain, text_of};
 use crate::html::{Piece, Run, shorten};
 use crate::qti;
 
@@ -19,6 +22,14 @@ use crate::qti;
 const MAX_FEEDBACK: usize = 2_000;
 /// Longest comment written, in bytes, under what the course takes (32 KiB).
 const MAX_COMMENT: usize = 30_000;
+/// Most comments written for one question.
+const MAX_QUESTION_COMMENTS: usize = 10;
+/// Text size of an answer row without a style of its own, as the player draws it.
+const ROW_TEXT: f32 = 22.0;
+/// Where the text of an answer row starts, from the row's left edge.
+const ROW_TEXT_X: f32 = 44.0;
+/// Part of a row's text width counted on, because the font drawn can be wider than the measured one.
+const ROW_TEXT_SHARE: f32 = 0.92;
 /// Longest prompt used whole as a slide's name, in characters.
 const MAX_NAME: usize = 80;
 
@@ -31,7 +42,8 @@ struct Answer {
 
 impl Lesson<'_, '_> {
     /// Ask the question `item`. `practice`: it is a check inside a lesson, which is not scored.
-    pub(super) fn question(&mut self, item: &Value, practice: bool) {
+    /// `false` when nothing of it was kept.
+    pub(super) fn question(&mut self, item: &Value, practice: bool) -> bool {
         let kind = text_of(item, "type");
         let prompt = line_of(item, "title");
         let mut answers: Vec<Answer> = Vec::new();
@@ -42,7 +54,7 @@ impl Lesson<'_, '_> {
                 break;
             }
             answers.push(Answer {
-                text: line_of(a, "title"),
+                text: answer_text(a),
                 correct: a.get("correct").and_then(Value::as_bool) == Some(true),
                 feedback: line_of(a, "feedback"),
             });
@@ -66,17 +78,20 @@ impl Lesson<'_, '_> {
         let made = asked.and_then(|q| {
             qti::question_slide_with(&q, &shorten(&prompt, MAX_NAME), size, self.theme).ok()
         });
-        let crowded =
-            answers.len() > qti::MAX_CHOICES || made.as_ref().is_some_and(|s| !rows_fit(s, size));
-        let Some(mut slide) = made.filter(|_| !crowded) else {
+        let misfit = if answers.len() > qti::MAX_CHOICES {
+            Some(TOO_MANY)
+        } else {
+            made.as_ref().and_then(|s| misfit(s, size))
+        };
+        let Some(mut slide) = made.filter(|_| misfit.is_none()) else {
             let choice = matches!(kind, "MULTIPLE_CHOICE" | "MULTIPLE_RESPONSE");
             let why = if !choice {
                 "this kind cannot be imported as a question, and what it holds besides its prompt and answers was left out"
                     .to_owned()
             } else if !whole {
                 "the import reached its limit inside it".to_owned()
-            } else if crowded {
-                "it has more answers than fit on a slide".to_owned()
+            } else if let Some(misfit) = misfit {
+                misfit.to_owned()
             } else {
                 format!(
                     "a question needs a prompt, two answers with text and a right one, none over {} characters",
@@ -86,31 +101,35 @@ impl Lesson<'_, '_> {
             // The question gets slides of its own, so that the comment is on its first one.
             self.write_out();
             if self.full() {
-                return;
+                return false;
             }
-            // The answers of a question to fill in are the solution itself, so the learner sees
-            // answers only where there are wrong ones among them to choose from.
-            let options =
-                choice || (answers.iter().any(|a| a.correct) && answers.iter().any(|a| !a.correct));
+            // Answers shown without a wrong one among them are the solution. When none is marked
+            // right, any of them may be.
+            let options = answers.iter().any(|a| a.correct)
+                && answers.iter().any(|a| !a.correct && !a.text.is_empty());
             let shown = answers.iter().filter(|_| options).map(|a| a.text.as_str());
             let text = as_text(&prompt, shown);
             let kept = !text.is_empty();
             if kept {
                 let slide = self.next_slide();
-                let comments = for_the_author(&why, &answers);
+                let mut comments = for_the_author(&why, &answers);
+                if comments.len() > MAX_QUESTION_COMMENTS {
+                    comments.truncate(MAX_QUESTION_COMMENTS);
+                    self.solutions_cut += 1;
+                }
                 self.comments
                     .extend(comments.into_iter().map(|text| (slide, text)));
             }
             self.not_asked(kind, why, kept);
             self.content(text, Vec::new());
             self.write_out();
-            return;
+            return kept;
         };
         if let Some(name) = self.take_heading() {
             slide.title = name;
         }
         if self.full() {
-            return;
+            return false;
         }
         self.feedback(&mut slide, &answers);
         if let Some(q) = slide.question.as_mut() {
@@ -125,8 +144,12 @@ impl Lesson<'_, '_> {
                 } else {
                     self.scored += 1;
                 }
+                true
             }
-            Err(e) => self.lose(format!("A question was left out: {e}.")),
+            Err(e) => {
+                self.lose(format!("A question was left out: {e}."));
+                false
+            }
         }
     }
 
@@ -231,12 +254,19 @@ fn as_text<'t>(prompt: &str, answers: impl Iterator<Item = &'t str>) -> Vec<Para
 }
 
 /// What only the author reads about a question kept as text: `why` it was, and every answer with
-/// its feedback and whether it is right. Cut into comments of at most [`MAX_COMMENT`] bytes.
+/// its feedback and whether it is right, the right ones first. Cut into comments of at most [`MAX_COMMENT`] bytes.
 fn for_the_author(why: &str, answers: &[Answer]) -> Vec<String> {
     let mut text = format!(
         "This question was kept as text, because {why}. Its answers, which are right, and their feedback:"
     );
-    for (i, a) in answers.iter().enumerate() {
+    if !answers.iter().any(|a| a.correct) {
+        text.push_str("\n(The package marks none as right.)");
+    }
+    let numbered = || answers.iter().enumerate();
+    let right_first = numbered()
+        .filter(|(_, a)| a.correct)
+        .chain(numbered().filter(|(_, a)| !a.correct));
+    for (i, a) in right_first {
         text.push_str(&format!("\n{}. {}", i + 1, a.text));
         if a.correct {
             text.push_str(" (right)");
@@ -271,15 +301,72 @@ fn for_the_author(why: &str, answers: &[Answer]) -> Vec<String> {
     parts
 }
 
-/// Whether every answer row of the question on `slide` stays inside the place the question layout
-/// gives the rows, which already makes them lower when there are many.
-fn rows_fit(slide: &Slide, size: Size) -> bool {
-    question_layout(slide, size.w as f32, size.h as f32, &[]).is_some_and(|layout| {
-        layout
+const TOO_MANY: &str = "it has more answers than fit on a slide";
+const TOO_LONG: &str = "an answer is too long for its row on the slide";
+
+/// Why the answers of the question on `slide` cannot be asked there: a row leaves the place the
+/// question layout gives the rows, which already makes them lower when there are many, or a text
+/// is taller than its row.
+fn misfit(slide: &Slide, size: Size) -> Option<&'static str> {
+    let question = slide.question.as_ref()?;
+    let Some(layout) = question_layout(slide, size.w as f32, size.h as f32, &[]) else {
+        return Some(TOO_MANY);
+    };
+    if layout
+        .choices
+        .iter()
+        .any(|row| row.rect.y + row.rect.h > layout.grid.bottom + 0.5)
+    {
+        return Some(TOO_MANY);
+    }
+    let holds = |id: &str, row: &Rect| {
+        question
             .choices
             .iter()
-            .all(|row| row.rect.y + row.rect.h <= layout.grid.bottom + 0.5)
-    })
+            .find(|c| c.id == id)
+            .is_none_or(|c| row_holds(&c.text, row))
+    };
+    (!layout.choices.iter().all(|row| holds(&row.id, &row.rect))).then_some(TOO_LONG)
+}
+
+/// Whether `text`, wrapped as the player does, is no taller than the answer row `row`. The
+/// estimate is on the tall side.
+fn row_holds(text: &str, row: &Rect) -> bool {
+    let mut known = true;
+    let text: String = text
+        .chars()
+        .map(|c| {
+            if c.is_ascii() || bundled_fonts_can_draw(c) {
+                c
+            } else {
+                // Drawn by a font that is not measured here: count a wide letter.
+                known = false;
+                'W'
+            }
+        })
+        .collect();
+    let run = MeasuredRun {
+        text: &text,
+        size: ROW_TEXT,
+        ..MeasuredRun::default()
+    };
+    let width = (row.w - ROW_TEXT_X).max(1.0) * ROW_TEXT_SHARE;
+    let height = measure_wrapped_text_height(&[run], &[], ROW_TEXT, width);
+    // Other fonts can have taller lines.
+    let height = if known { height } else { height * 1.25 };
+    height <= row.h + 0.5
+}
+
+/// The text of an answer: a record with a title, or with another text field, or the text alone.
+fn answer_text(answer: &Value) -> String {
+    if let Some(text) = answer.as_str() {
+        return plain(text);
+    }
+    ["title", "heading", "paragraph", "description", "caption"]
+        .into_iter()
+        .map(|key| line_of(answer, key))
+        .find(|text| !text.is_empty())
+        .unwrap_or_default()
 }
 
 /// Make `message` the text of the feedback layer `layer`.
