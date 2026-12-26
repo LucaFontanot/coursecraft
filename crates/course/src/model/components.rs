@@ -16,8 +16,8 @@ use serde_json::Value as Json;
 
 use super::masters_play::{collect_trigger_refs, rename_object, rename_trigger_refs};
 use crate::{
-    Action, BUTTON_SET_MAX_NAME, Condition, Course, Event, Group, Object, ObjectKind, Rect, Slide,
-    Trigger, timer_remaining_variable,
+    Action, BUILTIN_STATES, BUTTON_SET_MAX_NAME, Condition, Course, Event, Group, Object,
+    ObjectKind, Rect, Slide, Trigger, is_auto_builtin_state, timer_remaining_variable,
 };
 
 /// Most components one course holds.
@@ -26,6 +26,64 @@ pub const MAX_COMPONENTS: usize = 500;
 pub const MAX_COMPONENT_OBJECTS: usize = 500;
 /// Most objects all the copies in one course hold together.
 pub const MAX_COMPONENT_COPY_OBJECTS: usize = 20_000;
+/// Most triggers of components all the copies in one course hold together.
+pub const MAX_COMPONENT_COPY_TRIGGERS: usize = 20_000;
+
+/// What copies hold: their parts, deleted ones included, and their links to the triggers of
+/// their components.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct CopyTotals {
+    /// Bounded by [`MAX_COMPONENT_COPY_OBJECTS`].
+    pub objects: usize,
+    /// Bounded by [`MAX_COMPONENT_COPY_TRIGGERS`].
+    pub triggers: usize,
+}
+
+impl CopyTotals {
+    /// What one copy holds.
+    #[must_use]
+    pub fn of_copy(copy: &ComponentCopy) -> Self {
+        Self {
+            objects: copy.parts.len(),
+            triggers: copy.triggers.len(),
+        }
+    }
+
+    /// What a copy holds once it is up to date with `component`.
+    #[must_use]
+    pub fn of_component(component: &Slide) -> Self {
+        Self {
+            objects: component.objects.len(),
+            triggers: component.triggers.len(),
+        }
+    }
+
+    /// This and `other` together.
+    #[must_use]
+    pub fn plus(self, other: Self) -> Self {
+        Self {
+            objects: self.objects.saturating_add(other.objects),
+            triggers: self.triggers.saturating_add(other.triggers),
+        }
+    }
+
+    /// This without `other`, which it includes.
+    #[must_use]
+    pub fn minus(self, other: Self) -> Self {
+        Self {
+            objects: self.objects.saturating_sub(other.objects),
+            triggers: self.triggers.saturating_sub(other.triggers),
+        }
+    }
+
+    /// Whether this is over a limit and higher than `before`. A course that is over already
+    /// can still be edited, only not made larger.
+    #[must_use]
+    pub fn too_large(self, before: Self) -> bool {
+        (self.objects > MAX_COMPONENT_COPY_OBJECTS && self.objects > before.objects)
+            || (self.triggers > MAX_COMPONENT_COPY_TRIGGERS && self.triggers > before.triggers)
+    }
+}
 
 /// A group of objects on a slide that follows a component.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -118,7 +176,8 @@ pub enum ComponentError {
     NotFound,
     /// The component would end up inside itself.
     Loop,
-    /// The copies would hold more than [`MAX_COMPONENT_COPY_OBJECTS`] objects.
+    /// The copies would hold more than [`MAX_COMPONENT_COPY_OBJECTS`] objects or
+    /// [`MAX_COMPONENT_COPY_TRIGGERS`] triggers.
     TooLarge,
 }
 
@@ -130,7 +189,7 @@ impl std::fmt::Display for ComponentError {
             Self::TooLarge => write!(
                 f,
                 "the copies of this course's components would hold more than \
-                 {MAX_COMPONENT_COPY_OBJECTS} objects"
+                 {MAX_COMPONENT_COPY_OBJECTS} objects or {MAX_COMPONENT_COPY_TRIGGERS} triggers"
             ),
         }
     }
@@ -399,11 +458,12 @@ fn merge(old: &Json, new: &Json, mine: &Json) -> Json {
             let merged = ["id", "name"].into_iter().find_map(|key| {
                 let lists = [by_key(o, key)?, by_key(n, key)?, by_key(m, key)?];
                 // An id says which entry it is; a name may have been changed.
-                merge_named(if key == "name" {
+                let lists = if key == "name" {
                     under_one_name(lists)
                 } else {
                     lists
-                })
+                };
+                merge_named(key, lists)
             });
             if let Some(merged) = merged {
                 Json::Array(merged)
@@ -472,19 +532,27 @@ impl<'a> Renames<'a> {
     fn of(old: &[&'a str], new: &[&'a str], mine: &[&'a str]) -> Self {
         let (theirs, own) = (replaced(old, new), replaced(old, mine));
         // A name the other side gives to another entry is that entry's.
-        let pick = |renamed: &BTreeMap<&'a str, &'a str>,
-                    other: &BTreeMap<&'a str, &'a str>,
-                    names: &[&'a str]| {
-            renamed
+        let mut out = Self {
+            new: BTreeMap::new(),
+            mine: own
                 .iter()
-                .filter(|(from, to)| !names.contains(*to) || other.get(*from) == Some(*to))
+                .filter(|(from, to)| !new.contains(*to) || theirs.get(*from) == Some(*to))
                 .map(|(from, to)| (*from, *to))
-                .collect()
+                .collect(),
         };
-        Self {
-            new: pick(&theirs, &own, mine),
-            mine: pick(&own, &theirs, new),
+        for (from, to) in theirs {
+            if mine.contains(&to) && out.mine.get(from) != Some(&to) {
+                // The copy has another entry of that name: its own version of this one keeps
+                // the name it has there, which is free.
+                if mine.contains(&from) {
+                    out.mine.insert(from, from);
+                } else if !out.mine.contains_key(from) {
+                    continue;
+                }
+            }
+            out.new.insert(from, to);
         }
+        out
     }
 
     /// The name an entry gets in the merged list: the copy's own, else the original's new one.
@@ -529,6 +597,7 @@ fn under_one_name<'a>([old, new, mine]: [Named<'a>; 3]) -> [Named<'a>; 3] {
 /// merged with its namesakes. One the author added or changed stays, one the author deleted
 /// stays away.
 fn merge_named(
+    field: &str,
     [(old_order, old), (new_order, new), (my_order, mine)]: [Named<'_>; 3],
 ) -> Option<Vec<Json>> {
     let mut kept: BTreeMap<&str, Json> = BTreeMap::new();
@@ -540,7 +609,11 @@ fn merge_named(
             (_, _, Some(m)) => Some((*m).clone()),
             (_, _, None) => None,
         };
-        if let Some(entry) = entry {
+        if let Some(mut entry) = entry {
+            // An entry renamed in the original can have another name in the copy.
+            if let Some(name) = entry.get_mut(field) {
+                *name = Json::from(key);
+            }
             kept.insert(key, entry);
         }
     }
@@ -967,6 +1040,11 @@ fn each_state(t: &mut Trigger, f: &mut dyn FnMut(&str, &mut String)) {
     {
         f(object, state);
     }
+    each_set_state(t, f);
+}
+
+/// [`each_state`] without the event: the names here must be states the object has.
+fn each_set_state(t: &mut Trigger, f: &mut dyn FnMut(&str, &mut String)) {
     if let Action::ChangeState { object, state } = &mut t.action {
         f(object, state);
     }
@@ -1094,11 +1172,7 @@ impl RenamedStates {
             return;
         }
         let mut rename = |object: &str, state: &mut String| rename_state(&gone, object, state);
-        for t in slide
-            .triggers
-            .iter_mut()
-            .chain(slide.layers.iter_mut().flat_map(|l| l.triggers.iter_mut()))
-        {
+        for t in all_triggers_mut(slide) {
             each_state(t, &mut rename);
         }
         if let Some(c) = slide
@@ -1121,6 +1195,97 @@ impl RenamedStates {
             .chain(slide.layers.iter_mut().flat_map(|l| l.groups.iter_mut()))
         {
             rename_state(&gone, &g.id, &mut g.initial_state);
+        }
+    }
+}
+
+fn all_triggers_mut(slide: &mut Slide) -> impl Iterator<Item = &mut Trigger> {
+    slide
+        .triggers
+        .iter_mut()
+        .chain(slide.layers.iter_mut().flat_map(|l| l.triggers.iter_mut()))
+}
+
+/// The parts of a copy that have states, as they are before a step.
+fn parts_with_states(slide: &Slide, group: &str) -> Vec<Object> {
+    slide
+        .objects
+        .iter()
+        .chain(slide.layers.iter().flat_map(|l| l.objects.iter()))
+        .filter(|o| o.group.as_deref() == Some(group) && !o.states.is_empty())
+        .cloned()
+        .collect()
+}
+
+/// After a step that took states away from the parts `was` of group `group`: put back the ones
+/// that something on the slide still names, so that the author's own triggers go on working.
+fn keep_used_states(slide: &mut Slide, group: &str, was: &[Object]) {
+    let mut lost: BTreeSet<(String, String)> = BTreeSet::new();
+    for old in was {
+        if let Some((now, _)) = slide.object(&old.id) {
+            lost.extend(
+                old.states
+                    .iter()
+                    .filter(|s| !now.has_state(&s.name))
+                    .map(|s| (old.id.clone(), s.name.clone())),
+            );
+        }
+    }
+    if lost.is_empty() {
+        return;
+    }
+    let mut used: BTreeSet<(String, String)> = BTreeSet::new();
+    let mut note = |object: &str, state: &mut String| {
+        used.insert((object.to_owned(), state.clone()));
+    };
+    for t in all_triggers_mut(slide) {
+        // An event may name a built-in state that the object does not have.
+        if matches!(&t.when, Event::StateChanges { to: Some(to), .. }
+            if BUILTIN_STATES.contains(&to.as_str()) || is_auto_builtin_state(to))
+        {
+            each_set_state(t, &mut note);
+        } else {
+            each_state(t, &mut note);
+        }
+    }
+    if let Some(c) = slide
+        .question
+        .as_mut()
+        .and_then(|q| q.correct_when.as_mut())
+    {
+        each_condition_state(c, &mut note);
+    }
+    for g in slide
+        .groups
+        .iter_mut()
+        .chain(slide.layers.iter_mut().flat_map(|l| l.groups.iter_mut()))
+    {
+        note(&g.id, &mut g.initial_state);
+    }
+    let of_group: BTreeSet<String> = used
+        .iter()
+        .filter(|(id, state)| id == group && !slide.group_has_state(group, state))
+        .map(|(_, state)| state.clone())
+        .collect();
+    for o in slide
+        .objects
+        .iter_mut()
+        .chain(slide.layers.iter_mut().flat_map(|l| l.objects.iter_mut()))
+    {
+        let Some(old) = was.iter().find(|old| old.id == o.id) else {
+            continue;
+        };
+        let mut placed = old.clone();
+        placed.set_frame_moving_states(o.frame);
+        for state in placed.states {
+            let key = (o.id.clone(), state.name.clone());
+            if lost.contains(&key)
+                && (o.initial_state == state.name
+                    || used.contains(&key)
+                    || of_group.contains(&state.name))
+            {
+                o.states.push(state);
+            }
         }
     }
 }
@@ -1504,6 +1669,7 @@ fn sync_copy(
     let Some(layer) = slide.component_copy_layer(&copy) else {
         return 0;
     };
+    let had = parts_with_states(slide, &copy.group);
     let mut before = expand(old, &copy, layer.as_deref());
     let mut taken = used_ids(slide);
     let added = name_new_parts(&mut copy, new, &mut taken);
@@ -1588,6 +1754,7 @@ fn sync_copy(
     if let Some(owner) = owner_mut(slide, layer.as_deref()) {
         give_states_back(owner, &copy, &copy.triggers, &before, &after);
     }
+    keep_used_states(slide, &copy.group, &had);
     // The other copies on this layer count positions in the same list.
     slide.shift_component_triggers(layer.as_deref(), &shifted);
     let left: BTreeSet<String> = gone
@@ -2057,21 +2224,13 @@ impl Course {
         out
     }
 
-    /// How many parts all the copies in the course hold together, deleted ones included: what
-    /// [`MAX_COMPONENT_COPY_OBJECTS`] bounds.
+    /// What all the copies in the course hold together.
     #[must_use]
-    pub fn component_copy_objects(&self) -> usize {
+    pub fn component_copy_totals(&self) -> CopyTotals {
         self.slides_with_copies()
             .flat_map(|s| s.component_copies.iter())
-            .map(|c| c.parts.len())
-            .fold(0, usize::saturating_add)
-    }
-
-    /// Whether the copies in the course hold no more objects than [`MAX_COMPONENT_COPY_OBJECTS`].
-    /// Records without a component mean nothing and do not count, as in [`Course::validate`].
-    #[must_use]
-    pub fn component_copies_fit(&self) -> bool {
-        self.components.is_empty() || self.component_copy_objects() <= MAX_COMPONENT_COPY_OBJECTS
+            .map(CopyTotals::of_copy)
+            .fold(CopyTotals::default(), CopyTotals::plus)
     }
 
     /// Bring every copy up to date with the components edited since `before`. Inner
@@ -2090,6 +2249,8 @@ impl Course {
             return Ok(Vec::new());
         }
         let mut changed: BTreeSet<String> = BTreeSet::new();
+        let at_first = self.component_copy_totals();
+        let mut total = at_first;
         for id in self.components_inner_first() {
             let Some(old) = before.iter().find(|c| c.id == id) else {
                 continue;
@@ -2105,18 +2266,27 @@ impl Course {
             }
             for slide in self.slides_with_copies_mut().filter(|s| s.id != id) {
                 for index in 0..slide.component_copies.len() {
-                    if slide
+                    let Some(held) = slide
                         .component_copies
                         .get(index)
-                        .is_some_and(|c| c.component == id)
+                        .filter(|c| c.component == id)
+                        .map(CopyTotals::of_copy)
+                    else {
+                        continue;
+                    };
+                    // Asked before the copy grows, as it can hold much more than it did.
+                    let rest = total.minus(held);
+                    if rest
+                        .plus(CopyTotals::of_component(&new))
+                        .too_large(at_first)
                     {
-                        sync_copy(slide, index, old, &new, keep_frames);
-                        changed.insert(slide.id.clone());
+                        return Err(ComponentError::TooLarge);
                     }
+                    sync_copy(slide, index, old, &new, keep_frames);
+                    changed.insert(slide.id.clone());
+                    let now = slide.component_copies.get(index).map(CopyTotals::of_copy);
+                    total = rest.plus(now.unwrap_or_default());
                 }
-            }
-            if self.component_copy_objects() > MAX_COMPONENT_COPY_OBJECTS {
-                return Err(ComponentError::TooLarge);
             }
         }
         for slide in self.slides_with_copies_mut() {
@@ -2170,11 +2340,8 @@ impl Course {
         if self.component(slide_id).is_some() && self.component_contains(component, slide_id) {
             return Err(ComponentError::Loop);
         }
-        if self
-            .component_copy_objects()
-            .saturating_add(source.objects.len())
-            > MAX_COMPONENT_COPY_OBJECTS
-        {
+        let held = self.component_copy_totals();
+        if held.plus(CopyTotals::of_component(&source)).too_large(held) {
             return Err(ComponentError::TooLarge);
         }
         let slide = self.slide_mut(slide_id).ok_or(ComponentError::NotFound)?;
@@ -2583,6 +2750,22 @@ impl Course {
         let Some(mut reset) = settle(own, source.frame, target) else {
             return false;
         };
+        if !reset.has_state(&reset.initial_state) {
+            // The copy calls this state by another name, or does not have it.
+            let name = replaced(&state_list(&source), &state_list(&reset))
+                .get(reset.initial_state.as_str())
+                .map_or_else(|| mine.initial_state.clone(), |name| (*name).to_owned());
+            reset.initial_state = name;
+        }
+        let had = parts_with_states(slide, &group);
+        let mut renamed = RenamedStates::default();
+        for (from, to) in replaced(&state_list(mine), &state_list(&reset)) {
+            renamed
+                .followed
+                .insert((object.to_owned(), from.to_owned()), to.to_owned());
+        }
+        let parts: Vec<(String, Object)> = had.iter().map(|o| (String::new(), o.clone())).collect();
+        name_group_states(&mut renamed.followed, &parts, &group);
         let present = used_ids(slide);
         drop_missing_links(&mut reset, &present);
         let Some(slide) = self.slide_mut(slide_id) else {
@@ -2597,6 +2780,9 @@ impl Course {
             return false;
         };
         *slot = reset;
+        // What names a state here goes on naming one that exists.
+        renamed.follow(slide);
+        keep_used_states(slide, &group, &had);
         if aspects.contains(&ComponentAspect::Other)
             && let Some(copy) = slide.component_copies.iter_mut().find(|c| c.group == group)
         {

@@ -930,3 +930,165 @@ fn copies_whose_component_is_gone_are_counted() {
     );
     assert_eq!(pasted["detached"], 1);
 }
+
+/// Paste the slide `many` in the three ways copies can arrive, with the original `small`.
+fn pastes(many: &Slide, copies: &[ComponentCopy], small: &Slide) -> [(&'static str, Json); 3] {
+    let mut source = many.clone();
+    source.component_copies = copies.to_vec();
+    let components = json!([small]);
+    [
+        (
+            "slide.paste",
+            json!({ "slide": source, "components": components }),
+        ),
+        (
+            "object.paste",
+            json!({
+                "slide": "slide1", "objects": many.objects,
+                "component_copies": copies, "components": components,
+            }),
+        ),
+        (
+            "layer.paste",
+            json!({
+                "slide": "slide1",
+                "layer": { "id": "layer", "name": "Layer", "objects": many.objects },
+                "component_copies": copies, "components": components,
+            }),
+        ),
+    ]
+}
+
+#[test]
+fn triggers_and_text_cannot_grow_past_the_limits() {
+    let (source, _) = with_component();
+    let small = source.course.components[0].clone();
+    // Many triggers.
+    let mut here = Session::blank("Here");
+    let mut busy = small.clone();
+    busy.triggers = vec![small.triggers[0].clone(); 1000];
+    here.course.components.push(busy);
+    let many = many_copies(&small, 30);
+    for (id, p) in pastes(&many, &many.component_copies, &small) {
+        let error = refused(&mut here, id, &p);
+        assert!(error.contains("20000 triggers"), "{id}: {error}");
+    }
+    // Long text.
+    let mut here = Session::blank("Here");
+    let mut wordy = small.clone();
+    for o in &mut wordy.objects {
+        if let coursecraft_course::ObjectKind::Text { text, .. } = &mut o.kind {
+            *text = "long ".repeat(200_000);
+        }
+    }
+    here.course.components.push(wordy);
+    for (id, p) in pastes(&many, &many.component_copies, &small) {
+        let error = refused(&mut here, id, &p);
+        assert!(error.contains("too large"), "{id}: {error}");
+    }
+}
+
+#[test]
+fn a_chain_of_components_cannot_double_a_trigger_at_every_level() {
+    let (source, _) = with_component();
+    let mut inner = source.course.components[0].clone();
+    inner.objects.truncate(1);
+    inner.triggers.clear();
+    // The course has the innermost component with a trigger that names no object.
+    let mut newer = inner.clone();
+    newer.triggers = vec![
+        serde_json::from_value(json!({
+            "when": { "event": "timeline_starts" },
+            "action": { "action": "jump_to_slide", "target": "next" },
+        }))
+        .unwrap(),
+    ];
+    let mut here = Session::blank("Here");
+    here.course.components.push(newer);
+    let mut components = vec![inner.clone()];
+    for level in 0..31 {
+        let below = components.last().unwrap().clone();
+        let mut next = many_copies(&below, 2);
+        next.id = format!("level{level}");
+        next.uid = format!("uid-{level}");
+        // One part of each copy, the others deleted.
+        let mut kept = Vec::new();
+        for copy in &mut next.component_copies {
+            for id in copy.parts.values_mut().skip(1) {
+                id.clear();
+            }
+            kept.extend(copy.parts.values().next().cloned());
+        }
+        next.objects.retain(|o| kept.contains(&o.id));
+        components.push(next);
+    }
+    let first = many_copies(components.last().unwrap(), 1);
+    let error = refused(
+        &mut here,
+        "slide.paste",
+        &json!({ "slide": first, "components": components }),
+    );
+    assert!(error.contains("at most 1000 triggers"), "{error}");
+}
+
+#[test]
+fn records_without_an_object_free_no_room() {
+    let (source, _) = with_component();
+    let small = source.course.components[0].clone();
+    let mut here = Session::blank("Here");
+    here.course.components.push(grown(&small, 400));
+    let many = many_copies(&small, 60);
+    let empty = |i: usize| {
+        let mut copy = many.component_copies[i].clone();
+        for id in copy.parts.values_mut() {
+            id.clear();
+        }
+        copy.parts
+            .extend((0..400).map(|p| (format!("more{p}"), String::new())));
+        copy
+    };
+    // Empty records and repeated ones, before each real one.
+    let mut copies = Vec::new();
+    for i in 0..60 {
+        copies.extend([empty(i), empty(i), many.component_copies[i].clone()]);
+        copies.push(many.component_copies[i].clone());
+    }
+    for (id, p) in pastes(&many, &copies, &small) {
+        let error = refused(&mut here, id, &p);
+        assert!(error.contains("20000"), "{id}: {error}");
+    }
+    // They are no copies that were lost either.
+    let one = many_copies(&small, 1);
+    let copies = [empty(0), one.component_copies[0].clone(), empty(0)];
+    let (id, p) = &pastes(&one, &copies, &small)[1];
+    assert_eq!(ok(&mut here, id, p.clone())["detached"], 0);
+}
+
+#[test]
+fn a_course_over_the_limit_can_be_edited_but_gets_no_more_copies() {
+    let (mut s, _) = with_component();
+    let parts: std::collections::BTreeMap<String, String> = (0..20_001)
+        .map(|p| (format!("p{p}"), String::new()))
+        .collect();
+    let copy = serde_json::from_value(json!({
+        "group": "big", "component": "component1", "parts": parts,
+    }))
+    .unwrap();
+    s.course
+        .slide_mut("two")
+        .unwrap()
+        .component_copies
+        .push(copy);
+    assert!(!s.course.is_playable());
+    // The session has not seen this change made behind its back.
+    s.revision += 1;
+    say(&mut s, "slide1", "words", "Still editable");
+    let twice = json!({ "slide": "slide1", "objects": ["box", "words"] });
+    let error = refused(&mut s, "object.duplicate", &twice);
+    assert!(error.contains("20000"), "{error}");
+    let again = json!({ "slide": "slide1" });
+    let error = refused(&mut s, "slide.duplicate", &again);
+    assert!(error.contains("20000"), "{error}");
+    let batch = s.execute_batch(&[("object.duplicate".to_owned(), twice)]);
+    assert!(batch.is_err());
+}

@@ -646,7 +646,7 @@ impl Session {
         self.skip_undo = false;
         self.validated_in_cmd = false;
         self.active_single_slide = Self::scoped_slide_for(cmd, loc);
-        let outcome = (cmd.run)(self, params);
+        let outcome = self.run_within_limits(cmd, params);
         self.active_single_slide = None;
         let skip_undo = std::mem::take(&mut self.skip_undo);
         match outcome {
@@ -737,6 +737,19 @@ impl Session {
         }
     }
 
+    /// Run `cmd`, and refuse it when the course's component copies are over their limit and
+    /// more than before, whatever else is wrong with the course. The caller rolls back.
+    fn run_within_limits(&mut self, cmd: &Command, params: &Json) -> Result<Json> {
+        let before = self.course.component_copy_totals();
+        let done = (cmd.run)(self, params)?;
+        if self.course.component_copy_totals().too_large(before) {
+            return Err(EngineError::Invalid(
+                coursecraft_course::ComponentError::TooLarge.to_string(),
+            ));
+        }
+        Ok(done)
+    }
+
     /// Bring the copies of the components edited since `before` up to date. `was_valid`: whether
     /// the course was playable before the edit.
     fn sync_components(
@@ -797,7 +810,7 @@ impl Session {
         let identities = self.course.slide_identities();
         self.skip_undo = false;
         self.validated_in_cmd = false;
-        let outcome = (cmd.run)(self, params);
+        let outcome = self.run_within_limits(cmd, params);
         // A command that leaves the course exactly as it was (an inspector
         // re-sending the value it already has) records no undo step and no
         // new revision, so Undo never "does nothing".
@@ -918,7 +931,7 @@ impl Session {
             let identities = cmd.mutates.then(|| self.course.slide_identities());
             // Copies follow after each step: the next one may place or edit a copy.
             let components = self.components_before(cmd);
-            let mut outcome = (cmd.run)(self, params);
+            let mut outcome = self.run_within_limits(cmd, params);
             if outcome.is_ok()
                 && let Some(before) = &components
                 && let Err(e) = self.follow_components(before, cmd.id)
@@ -1030,7 +1043,7 @@ impl Session {
                 }
             });
             let marks = slide_at(&self.course, loc).map(Slide::component_marks);
-            let outcome = (cmd.run)(self, params);
+            let outcome = self.run_within_limits(cmd, params);
             self.follow_step(loc, marks.as_ref());
             self.active_single_slide = None;
             let skip_undo = std::mem::take(&mut self.skip_undo);

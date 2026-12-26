@@ -5,8 +5,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use coursecraft_course::{
-    ComponentAspect, ComponentCopy, ComponentError, Course, MAX_COMPONENT_COPY_OBJECTS,
-    MAX_COMPONENT_OBJECTS, MAX_COMPONENTS, MAX_OBJECT_FRAME_SIZE, Object, Slide,
+    ComponentAspect, ComponentCopy, ComponentError, CopyTotals, Course, MAX_COMPONENT_OBJECTS,
+    MAX_COMPONENTS, MAX_OBJECT_FRAME_SIZE, Object, Slide,
 };
 use serde_json::{Value as Json, json};
 
@@ -353,12 +353,22 @@ const MAX_PASTED_COPIES: usize = 500;
 /// Most triggers of a component that comes with a paste, and most links a copy has to them.
 const MAX_PASTED_TRIGGERS: usize = 1000;
 
+/// Longest id of a group, a component or an object.
+const MAX_ID_BYTES: usize = 128;
+/// Most a paste may add by bringing copies to another version of their component, measured as
+/// the `course.json` text of that version for each copy.
+const MAX_PASTED_BYTES: usize = 16 * 1024 * 1024;
+
 /// Refuse the records of a paste when there are more of them, or longer ones, than copies made
 /// here have. The clipboard may come from anywhere.
 fn check_copies(cmd: &str, copies: &[ComponentCopy]) -> Result<()> {
     if copies.len() > MAX_PASTED_COPIES
         || copies.iter().any(|c| {
-            c.parts.len() > MAX_COMPONENT_OBJECTS
+            let long = |id: &String| id.len() > MAX_ID_BYTES;
+            long(&c.group)
+                || long(&c.component)
+                || c.parts.iter().any(|(part, id)| long(part) || long(id))
+                || c.parts.len() > MAX_COMPONENT_OBJECTS
                 || c.moved.len() > MAX_COMPONENT_OBJECTS
                 || c.triggers.len() > MAX_PASTED_TRIGGERS
         })
@@ -389,23 +399,58 @@ fn brought_components(cmd: &str, p: &Json) -> Result<Vec<Slide>> {
     Ok(brought)
 }
 
-/// How many parts the course's copies hold, those of a slide or component still being brought
-/// in included. Asked before a copy grows, so that a small paste cannot fill the memory first.
-struct Room(usize);
+/// What the course's copies hold, those of a slide or component still being brought in
+/// included. Asked before a copy grows, so that a small paste cannot fill the memory first.
+struct Room {
+    total: CopyTotals,
+    /// Bytes of the versions copies were brought to.
+    built: usize,
+}
 
 impl Room {
     fn new(course: &Course) -> Self {
-        Self(course.component_copy_objects())
+        Self {
+            total: course.component_copy_totals(),
+            built: 0,
+        }
     }
 
-    /// `old` parts become `new`: a copy that moves to another version of its component.
-    fn swap(&mut self, old: usize, new: usize) -> Result<()> {
-        let held = self.0.saturating_sub(old).saturating_add(new);
-        if held > MAX_COMPONENT_COPY_OBJECTS {
+    /// Count a copy that is not in the course yet.
+    fn count(&mut self, copy: &ComponentCopy) -> Result<()> {
+        self.set(self.total.plus(CopyTotals::of_copy(copy)))
+    }
+
+    fn set(&mut self, total: CopyTotals) -> Result<()> {
+        if total.too_large(self.total) {
             return Err(placing(ComponentError::TooLarge));
         }
-        self.0 = held;
+        self.total = total;
         Ok(())
+    }
+
+    /// Before `copy`, which is counted already, moves from `was` to `now`.
+    fn grow(&mut self, copy: &ComponentCopy, was: &Slide, now: &Slide) -> Result<()> {
+        self.set(
+            self.total
+                .minus(CopyTotals::of_copy(copy))
+                .plus(CopyTotals::of_component(now)),
+        )?;
+        if was.objects != now.objects || was.triggers != now.triggers || was.groups != now.groups {
+            let bytes = serde_json::to_string(&(&now.objects, &now.triggers, &now.groups))
+                .map_or(usize::MAX, |text| text.len());
+            self.built = self.built.saturating_add(bytes);
+        }
+        if self.built > MAX_PASTED_BYTES {
+            return Err(EngineError::Invalid(
+                "the pasted copies are too large with the components of this course".to_owned(),
+            ));
+        }
+        Ok(())
+    }
+
+    /// Forget a copy that was counted as `held` and is an ordinary group now.
+    fn forget(&mut self, held: CopyTotals) {
+        self.total = self.total.minus(held);
     }
 }
 
@@ -463,6 +508,11 @@ impl Arrivals {
             .iter()
             .map(|o| (o.id.as_str(), o.group.as_deref()))
             .collect();
+        let mut seen = BTreeSet::new();
+        // A record without an object says nothing, and a group is a copy only once.
+        let mut live = |copy: &ComponentCopy| {
+            copy.parts.values().any(|id| !id.is_empty()) && seen.insert(copy.group.clone())
+        };
         let whole = |copy: &ComponentCopy| {
             copy.parts
                 .values()
@@ -471,7 +521,7 @@ impl Arrivals {
         };
         let Some(mut copies) = given else {
             let mut copies = from_here();
-            copies.retain(whole);
+            copies.retain(|copy| whole(copy) && live(copy));
             let all = copies.len();
             copies.retain(|c| course.component(&c.component).is_some());
             return Ok(Self {
@@ -483,6 +533,7 @@ impl Arrivals {
         };
         check_copies(cmd, &copies)?;
         let brought = brought_components(cmd, p)?;
+        copies.retain(live);
         let all = copies.len();
         copies.retain(|copy| {
             let known = brought
@@ -537,13 +588,20 @@ impl Arrivals {
             let Some(slide) = course.slide_mut(slide) else {
                 return Ok(());
             };
-            let size = versions.as_ref().map_or(0, |(_, now)| now.objects.len());
-            room.swap(copy.parts.len(), size)?;
+            // Only what is on the slide was counted.
+            let Some(held) = slide.component_copies.iter().find(|c| c.group == *group) else {
+                continue;
+            };
+            let mut size = CopyTotals::of_copy(held);
+            if let Some((was, now)) = &versions {
+                room.grow(held, was, now)?;
+                size = CopyTotals::of_component(now);
+            }
             let moved = versions.and_then(|(was, now)| slide.move_component_copy(group, was, &now));
             if let Some(dropped) = moved {
                 self.skipped = self.skipped.saturating_add(dropped);
             } else {
-                room.swap(size, 0)?;
+                room.forget(size);
                 slide.component_copies.retain(|c| c.group != *group);
                 self.detached = self.detached.saturating_add(1);
             }
@@ -596,11 +654,15 @@ struct Bringing<'a> {
 impl Bringing<'_> {
     fn relink(&mut self, slide: &mut Slide, depth: usize) -> Result<()> {
         let mut seen = BTreeSet::new();
-        slide
-            .component_copies
-            .retain(|copy| seen.insert(copy.group.clone()));
-        let parts = slide.component_copies.iter().map(|c| c.parts.len());
-        self.room.swap(0, parts.fold(0, usize::saturating_add))?;
+        let mut copies = std::mem::take(&mut slide.component_copies);
+        // A record without an object says nothing, and a group is a copy only once.
+        copies.retain(|copy| {
+            slide.component_copy_layer(copy).is_some() && seen.insert(copy.group.clone())
+        });
+        slide.component_copies = copies;
+        for copy in &slide.component_copies {
+            self.room.count(copy)?;
+        }
         let brought = self.brought;
         for copy in slide.component_copies.clone() {
             let was = brought.iter().find(|c| c.id == copy.component);
@@ -609,15 +671,18 @@ impl Bringing<'_> {
                 None => None,
             };
             let now = id.and_then(|id| self.course.component(&id));
-            let size = now.map_or(0, |now| now.objects.len());
-            self.room.swap(copy.parts.len(), size)?;
-            let moved = was
-                .zip(now)
-                .and_then(|(was, now)| slide.move_component_copy(&copy.group, was, now));
+            let versions = was.zip(now);
+            let mut size = CopyTotals::of_copy(&copy);
+            if let Some((was, now)) = versions {
+                self.room.grow(&copy, was, now)?;
+                size = CopyTotals::of_component(now);
+            }
+            let moved =
+                versions.and_then(|(was, now)| slide.move_component_copy(&copy.group, was, now));
             if let Some(dropped) = moved {
                 self.done.skipped = self.done.skipped.saturating_add(dropped);
             } else {
-                self.room.swap(size, 0)?;
+                self.room.forget(size);
                 slide.component_copies.retain(|c| c.group != copy.group);
                 self.done.detached = self.done.detached.saturating_add(1);
             }
@@ -645,6 +710,11 @@ impl Bringing<'_> {
         if copy.objects.len() > MAX_COMPONENT_OBJECTS {
             return Err(EngineError::Invalid(format!(
                 "a component holds at most {MAX_COMPONENT_OBJECTS} objects"
+            )));
+        }
+        if copy.triggers.len() > MAX_PASTED_TRIGGERS {
+            return Err(EngineError::Invalid(format!(
+                "a pasted component holds at most {MAX_PASTED_TRIGGERS} triggers"
             )));
         }
         if self.course.components.len() >= MAX_COMPONENTS {

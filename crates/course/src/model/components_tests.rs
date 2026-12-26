@@ -658,3 +658,63 @@ fn a_trigger_brings_back_the_state_it_needs_or_takes_the_name_the_copy_gave_it()
     c.sync_components(&before, false).expect("synced");
     assert_eq!(states(&c, "s1").len(), 1);
 }
+
+#[test]
+fn a_rename_to_a_name_the_copy_uses_keeps_both_states() {
+    let pair = |a: &str, b: &str| (a.to_owned(), b.to_owned());
+    let mut c = course();
+    set_states(&mut c, "card", &[("a", "#111111")]);
+    c.components[0].triggers.push(to_state("a"));
+    place(&mut c, "s1", None, "g1", 0.0);
+    set_states(&mut c, "s1", &[("a", "#111111"), ("x", "#AAAAAA")]);
+    c.slide_mut("s1")
+        .expect("slide")
+        .triggers
+        .push(to_state("x"));
+    let before = c.components.clone();
+    set_states(&mut c, "card", &[("x", "#333333")]);
+    c.components[0].triggers[1] = to_state("x");
+    c.sync_components(&before, false).expect("synced");
+    assert_eq!(
+        states(&c, "s1"),
+        [pair("a", "#333333"), pair("x", "#AAAAAA")]
+    );
+    assert_eq!(
+        slide(&c, "s1").triggers[1..],
+        [to_state("a"), to_state("x")]
+    );
+    assert_eq!(errors(&c), Vec::<String>::new());
+}
+
+#[test]
+fn a_state_deleted_in_the_original_stays_while_an_own_trigger_names_it() {
+    let mut c = course();
+    set_states(&mut c, "card", &[("one", "#111111"), ("glow", "#222222")]);
+    place(&mut c, "s1", None, "g1", 0.0);
+    place(&mut c, "s2", None, "g2", 0.0);
+    c.slide_mut("s1")
+        .expect("slide")
+        .triggers
+        .push(to_state("glow"));
+    let before = c.components.clone();
+    set_states(&mut c, "card", &[("one", "#111111")]);
+    c.sync_components(&before, false).expect("synced");
+    assert_eq!(states(&c, "s1").len(), 2);
+    assert_eq!(states(&c, "s2").len(), 1);
+    assert_eq!(errors(&c), Vec::<String>::new());
+}
+
+#[test]
+fn resetting_the_look_gives_the_triggers_the_name_that_comes_back() {
+    let mut c = course();
+    set_states(&mut c, "card", &[("one", "#111111"), ("glow", "#222222")]);
+    c.components[0].triggers.push(to_state("glow"));
+    place(&mut c, "s2", None, "g2", 0.0);
+    set_states(&mut c, "s2", &[("one", "#111111"), ("mine", "#AAAAAA")]);
+    c.slide_mut("s2").expect("slide").triggers[1] = to_state("mine");
+    assert!(c.reset_component_copy("s2", "g2", Some("box"), &[ComponentAspect::Other]));
+    assert_eq!(states(&c, "s2")[1], ("glow".into(), "#222222".into()));
+    assert_eq!(slide(&c, "s2").triggers[1], to_state("glow"));
+    assert!(!c.component_triggers_differ(slide(&c, "s2"), "g2"));
+    assert_eq!(errors(&c), Vec::<String>::new());
+}

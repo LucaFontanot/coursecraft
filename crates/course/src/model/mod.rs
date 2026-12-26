@@ -20,8 +20,8 @@ mod web_url;
 
 pub(crate) use components::whole_group;
 pub use components::{
-    ComponentAspect, ComponentCopy, ComponentError, CopyMarks, MAX_COMPONENT_COPY_OBJECTS,
-    MAX_COMPONENT_OBJECTS, MAX_COMPONENTS,
+    ComponentAspect, ComponentCopy, ComponentError, CopyMarks, CopyTotals,
+    MAX_COMPONENT_COPY_OBJECTS, MAX_COMPONENT_COPY_TRIGGERS, MAX_COMPONENT_OBJECTS, MAX_COMPONENTS,
 };
 pub use objects::{
     Align, AnimEffect, Animation, Autofit, BULLET_MAX_BYTES, BULLET_SCALE_MAX, BULLET_SCALE_MIN,
