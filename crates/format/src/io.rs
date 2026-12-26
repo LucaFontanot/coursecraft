@@ -253,61 +253,34 @@ pub fn contained_media_path(media_dir: &Path, src: &str) -> Option<PathBuf> {
     (file.starts_with(&root) && file.is_file()).then_some(file)
 }
 
-/// The kinds of file a course may hand to the computer's own programs: documents, pictures,
-/// sounds, videos and archives. Not what a double click would run: programs, scripts, web
-/// pages and drawings with scripts. The older Office formats and OpenDocument are left out
-/// because their files can hold macros under the usual name.
-const OPENED_BY_THE_COMPUTER: [&str; 35] = [
-    "pdf", "txt", "md", "csv", "epub", "vtt", "srt", "docx", "xlsx", "pptx", "pages", "numbers",
-    "key", "png", "jpg", "jpeg", "gif", "webp", "bmp", "tif", "tiff", "avif", "heic", "mp3", "wav",
-    "ogg", "m4a", "aac", "flac", "mp4", "m4v", "webm", "mov", "mkv", "zip",
+/// The kinds of file a course may hand to the computer's own programs: what a reader, a
+/// picture viewer, a media player or a text editor opens. Nothing an office program opens, by
+/// name or by content, since those can hold macros, and nothing that runs.
+const OPENED_BY_THE_COMPUTER: [&str; 26] = [
+    "pdf", "txt", "md", "vtt", "srt", "png", "jpg", "jpeg", "gif", "webp", "bmp", "tif", "tiff",
+    "avif", "heic", "mp3", "wav", "ogg", "m4a", "aac", "flac", "mp4", "m4v", "webm", "mov", "mkv",
 ];
 
-/// Whether the content of a file of an allowed `kind` is what the name says. Office goes by
-/// the content, so a document with macros must not come in as `letter.docx` or `table.csv`.
-/// Only the kinds an office program opens are looked into; a file that cannot be read fails.
-fn content_fits_its_name(file: &Path, kind: &str) -> bool {
-    use std::io::Read as _;
-    const OLDER_OFFICE: [u8; 8] = [0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1];
-    const ZIP: &[u8] = b"PK\x03\x04";
-    let mut start = Vec::new();
-    let read = std::fs::File::open(file).and_then(|open| open.take(1024).read_to_end(&mut start));
-    if read.is_err() || start.starts_with(&OLDER_OFFICE) {
-        return false;
-    }
-    match kind {
-        "docx" | "xlsx" | "pptx" => start.starts_with(ZIP),
-        "txt" | "md" | "csv" | "vtt" | "srt" => {
-            let text = start.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(&start);
-            let text = text.trim_ascii_start();
-            let wide = [&b"\xFF\xFE"[..], b"\xFE\xFF"]
-                .iter()
-                .any(|mark| start.starts_with(mark));
-            // Rich text, a package, or a web page or web archive saved by Office.
-            let other = [&b"{\\rt"[..], b"PK", b"<", b"MIME-Version"]
-                .iter()
-                .any(|sign| {
-                    text.get(..sign.len())
-                        .is_some_and(|t| t.eq_ignore_ascii_case(sign))
-                });
-            !wide && !other
-        }
-        _ => true,
-    }
-}
-
-/// The `file://` address of the packaged file that `url` (`media/…`, percent-encoded) names
-/// beside a course opened from disk. `None` when it is not there, leads outside `media_dir`
-/// or is of a kind that could run something (see [`OPENED_BY_THE_COMPUTER`]).
+/// The `file://` address to open for the packaged file that `url` (`media/…`,
+/// percent-encoded) names beside a course opened from disk: the file itself when it is of a
+/// kind in [`OPENED_BY_THE_COMPUTER`], otherwise the media folder that holds it, where a person
+/// can see what it is before opening it. `None` when the file is not there or leads outside
+/// `media_dir`.
 #[must_use]
 pub fn media_file_url(media_dir: &Path, url: &str) -> Option<String> {
     let src = coursecraft_course::media_url_src(url)?;
     let file = contained_media_path(media_dir, &src)?;
-    let kind = file.extension()?.to_str()?.to_ascii_lowercase();
-    if !OPENED_BY_THE_COMPUTER.contains(&kind.as_str()) || !content_fits_its_name(&file, &kind) {
+    let kind = file.extension().and_then(|kind| kind.to_str());
+    let kind = kind.unwrap_or_default().to_ascii_lowercase();
+    if OPENED_BY_THE_COMPUTER.contains(&kind.as_str()) {
+        return Some(file_url(file.to_str()?));
+    }
+    let folder = std::fs::canonicalize(media_dir).ok()?;
+    // On some systems a folder with an extension is a program.
+    if folder.extension().is_some() {
         return None;
     }
-    Some(file_url(file.to_str()?))
+    Some(file_url(folder.to_str()?))
 }
 
 /// The `file://` address of an absolute path. Windows paths may have a drive or a server,
@@ -631,49 +604,31 @@ mod tests {
         ] {
             assert_eq!(media_file_url(&media_dir, refused), None, "{refused}");
         }
-        // Nothing the computer would run, whatever the course calls it.
+        // Anything a program could run or a macro could sit in only shows its folder.
+        let folder = media_file_url(&media_dir, "media/docs/my%20guide.pdf").expect("the file");
+        let folder = folder.trim_end_matches("/docs/my%20guide.pdf").to_owned();
         for name in [
             "run.desktop",
             "run.EXE",
             "page.html",
             "drawing.svg",
-            "macro.docm",
+            "letter.docx",
             "run",
         ] {
             std::fs::write(media_dir.join(name), b"run").expect("write inside");
             let url = format!("media/{name}");
-            assert_eq!(media_file_url(&media_dir, &url), None, "{name}");
+            assert_eq!(
+                media_file_url(&media_dir, &url).as_ref(),
+                Some(&folder),
+                "{name}"
+            );
         }
-        // The content decides too: an older Office document under another name.
-        for name in ["letter.docx", "table.csv", "text.rtf"] {
-            let inside = b"\xD0\xCF\x11\xE0\xA1\xB1\x1A\xE1 and the rest";
-            std::fs::write(media_dir.join(name), inside).expect("write inside");
-            let url = format!("media/{name}");
-            assert_eq!(media_file_url(&media_dir, &url), None, "{name}");
-        }
-        for (name, inside) in [
-            ("rich.docx", &b"{\\rtf1 words}"[..]),
-            ("empty.xlsx", b""),
-            ("rich.txt", b"\xEF\xBB\xBF \n{\\RTF1 words}"),
-            (
-                "page.csv",
-                b"<html xmlns:o=\"urn:schemas-microsoft-com:office:office\">",
-            ),
-            ("archive.csv", b"mime-version: 1.0"),
-        ] {
-            std::fs::write(media_dir.join(name), inside).expect("write inside");
-            let url = format!("media/{name}");
-            assert_eq!(media_file_url(&media_dir, &url), None, "{name}");
-        }
-        std::fs::write(media_dir.join("names.csv"), "Name;Città\n").expect("write inside");
-        assert!(media_file_url(&media_dir, "media/names.csv").is_some());
-        std::fs::write(media_dir.join("SHEET.XLSX"), b"PK\x03\x04 sheet").expect("write inside");
-        assert!(media_file_url(&media_dir, "media/SHEET.XLSX").is_some());
         #[cfg(unix)]
         if std::os::unix::fs::symlink(media_dir.join("run.desktop"), media_dir.join("guide.pdf"))
             .is_ok()
         {
-            assert_eq!(media_file_url(&media_dir, "media/guide.pdf"), None);
+            let url = media_file_url(&media_dir, "media/guide.pdf");
+            assert_eq!(url, Some(folder), "the kind is that of the file itself");
         }
         #[cfg(unix)]
         if std::os::unix::fs::symlink(dir.join("secret.txt"), media_dir.join("way-out.txt")).is_ok()
