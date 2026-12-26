@@ -253,13 +253,27 @@ pub fn contained_media_path(media_dir: &Path, src: &str) -> Option<PathBuf> {
     (file.starts_with(&root) && file.is_file()).then_some(file)
 }
 
+/// The kinds of file a course may hand to the computer's own programs: documents, pictures,
+/// sounds, videos and archives. Not what a double click would run: programs, scripts, web
+/// pages, drawings with scripts and documents with macros.
+const OPENED_BY_THE_COMPUTER: [&str; 42] = [
+    "pdf", "txt", "md", "csv", "rtf", "epub", "vtt", "srt", "doc", "docx", "xls", "xlsx", "ppt",
+    "pptx", "odt", "ods", "odp", "pages", "numbers", "key", "png", "jpg", "jpeg", "gif", "webp",
+    "bmp", "tif", "tiff", "avif", "heic", "mp3", "wav", "ogg", "m4a", "aac", "flac", "mp4", "m4v",
+    "webm", "mov", "mkv", "zip",
+];
+
 /// The `file://` address of the packaged file that `url` (`media/…`, percent-encoded) names
-/// beside a course opened from disk. `None` when it is not there or leads outside
-/// `media_dir`.
+/// beside a course opened from disk. `None` when it is not there, leads outside `media_dir`
+/// or is of a kind that could run something (see [`OPENED_BY_THE_COMPUTER`]).
 #[must_use]
 pub fn media_file_url(media_dir: &Path, url: &str) -> Option<String> {
     let src = coursecraft_course::media_url_src(url)?;
     let file = contained_media_path(media_dir, &src)?;
+    let kind = file.extension()?.to_str()?.to_ascii_lowercase();
+    if !OPENED_BY_THE_COMPUTER.contains(&kind.as_str()) {
+        return None;
+    }
     Some(file_url(file.to_str()?))
 }
 
@@ -583,6 +597,27 @@ mod tests {
             "https://example.com",
         ] {
             assert_eq!(media_file_url(&media_dir, refused), None, "{refused}");
+        }
+        // Nothing the computer would run, whatever the course calls it.
+        for name in [
+            "run.desktop",
+            "run.EXE",
+            "page.html",
+            "drawing.svg",
+            "macro.docm",
+            "run",
+        ] {
+            std::fs::write(media_dir.join(name), b"run").expect("write inside");
+            let url = format!("media/{name}");
+            assert_eq!(media_file_url(&media_dir, &url), None, "{name}");
+        }
+        std::fs::write(media_dir.join("SHEET.XLSX"), b"sheet").expect("write inside");
+        assert!(media_file_url(&media_dir, "media/SHEET.XLSX").is_some());
+        #[cfg(unix)]
+        if std::os::unix::fs::symlink(media_dir.join("run.desktop"), media_dir.join("guide.pdf"))
+            .is_ok()
+        {
+            assert_eq!(media_file_url(&media_dir, "media/guide.pdf"), None);
         }
         #[cfg(unix)]
         if std::os::unix::fs::symlink(dir.join("secret.txt"), media_dir.join("way-out.txt")).is_ok()
