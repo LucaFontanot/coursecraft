@@ -1192,7 +1192,9 @@ player language, the caption style, start slides of scenes, and player preset fi
   `player.backdrop` (Player › Features), with `theme.player.ground` for the colour. The project
   import does not read them.
 - **Text labels**: every player string editable and translatable (M43's text labels), saved and
-  loaded as a player preset with the colours and layout.
+  loaded as a player preset with the colours and layout. **Built (2026-12-26):** Save Player… and
+  Import Player… also carry the own buttons, the size and backdrop, the learner's settings switch
+  and the look of the own menu. A theme pack stays look only: its player colours, corners and font.
 - **Player accessibility**: learner text size, high-contrast player, reduce motion, captions
   style, keyboard shortcut list in the player, focus-visible settings. **Built (2026-12-26):**
   `player.learner_settings` (Player › Features › Accessibility settings): text size, high contrast,

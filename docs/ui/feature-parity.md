@@ -318,7 +318,7 @@ All question types with answer rows have built-in, theme-derived states for hove
 | Accessibility settings for the learner | Player › Features › Accessibility settings (`player.learner_settings`): a button on the player bar with text size, high contrast, less motion and the list of keys; kept on the learner's device | ✅ | — |
 | Publish dialog: list on the left, property links, editable course title | `publish.rs`: the course **Title** field is editable (commits on blur, Enter, and before Publish/Export via `course.update` in one undo step; an empty title is rejected inline and blocks publishing) | ✅ | M102 |
 | Preview: Replay slide / scene / course | `preview.rs` (Replay ▾: Slide, Scene, Course) | ✅ | M43 |
-| Save player / import player | `course.export_player`, `course.import_player` (`course_settings.rs`) | ✅ | M43 |
+| Save player / import player | `course.export_player`, `course.import_player` (`course_settings.rs`): settings, layout, size, colours, labels, own buttons and the look of the own menu | ✅ | M43 |
 | Preview device sizes (desktop, tablet, phone; both orientations) | `preview.rs`, `player_frame.rs` (`PreviewDevice`, Rotate, responsive sidebar/classic fallback) | ✅ | M43 |
 | Preview settings: open in full screen, start with the sound off, open the side panels used last time | Preview toolbar ⚙ (`preview_settings.rs`), saved per computer | ✅ | — |
 | Preview: Edit Slide | `preview.rs` (Edit Slide) | ✅ | M43 |

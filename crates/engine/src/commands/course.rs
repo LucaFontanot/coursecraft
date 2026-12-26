@@ -9,8 +9,8 @@ use coursecraft_course::{
     ALL_THEME_COLOR_SLOTS, Autofit, BackgroundAudio, Color, Course, FontFace, FontStyle, Guide,
     Location, MAX_FONT_FACES, MAX_FONT_FAMILY_CHARS, MAX_PLAYER_PRESET_BYTES, MAX_PLAYER_RADIUS,
     Object, ObjectKind, PLAYER_LABEL_PREFIX, PLAYER_PRESET_VERSION, Paragraph, PlayerPreset,
-    PlayerTheme, QuizTracking, RandomStart, Rect, Slide, SlidesViewedTracking, StateExtraKind,
-    StringTarget, TextRun, TextStyle, Theme, Value, ValueKind, VariableDef,
+    PlayerTheme, PresetMenu, QuizTracking, RandomStart, Rect, Slide, SlidesViewedTracking,
+    StateExtraKind, StringTarget, TextRun, TextStyle, Theme, Value, ValueKind, VariableDef,
     course_string_locations, find_in_course, normalize_hex, replace_in_target, string_mut,
 };
 use serde_json::{Value as Json, json};
@@ -597,6 +597,16 @@ pub(super) fn course_import_player(s: &mut Session, p: &Json) -> Result<Json> {
     super::custom_buttons::forget_old_labels(&mut s.course, &old_buttons);
     s.course.theme.player = preset.theme;
     s.course.strings = cleaned_strings;
+    match (preset.menu, s.course.menu.as_mut()) {
+        (Some(look), Some(menu)) => {
+            menu.numbered = look.numbered;
+            menu.search = look.search;
+        }
+        (Some(look), None) if look != PresetMenu::default() => {
+            skipped.push("menu (numbers, search): this course has no menu of its own".to_owned());
+        }
+        _ => {}
+    }
 
     let applied = vec![
         "player".to_owned(),

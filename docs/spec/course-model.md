@@ -1101,7 +1101,7 @@ When importing presentations from PowerPoint (.pptx), speaker notes defined on t
 - Deleting a slide takes its entries out; what was under them moves up a level. A heading goes when every slide under it went and it has no link under it; a menu left empty goes. A publish of one scene or slide does the same with the slides it leaves out.
 - `menu.create` starts from the scenes; its headings keep the translations of the scene titles.
 - A slide added to the course is not added to the tree: `menu.add_missing` and the Player window say which are missing and add them.
-- Player presets and theme packs do not carry the menu: it names this course's slides.
+- A player preset (`course.export_player`) carries how the menu looks, `menu {numbered, search}`, and not its entries: they name this course's slides. Importing it into a course without a menu of its own skips that part and says so. A theme pack carries neither.
 
 ## Theme
 

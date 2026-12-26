@@ -281,7 +281,7 @@ pub use outline::{
 pub use player_labels::{player_label, player_label_language};
 pub use player_settings::{
     MAX_PLAYER_PRESET_BYTES, PLAYER_PRESET_VERSION, PlayerOverrideField, PlayerOverrideUse,
-    PlayerPreset,
+    PlayerPreset, PresetMenu,
 };
 pub use shapes::{
     AdjustSpec, SHAPE_CATALOG, ShapeCategory, ShapeInfo, adjust_defaults, adjust_spec,

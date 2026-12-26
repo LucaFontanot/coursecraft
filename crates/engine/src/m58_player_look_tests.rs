@@ -115,3 +115,58 @@ fn the_size_and_the_backdrop_are_set_and_a_bad_path_is_refused() {
         .unwrap();
     assert_eq!(s.course.player.backdrop, None);
 }
+
+#[test]
+fn a_preset_carries_the_menus_look_and_not_its_entries() {
+    let mut from = Session::blank("From");
+    from.execute("menu.create", &json!({})).unwrap();
+    from.execute("menu.set", &json!({ "numbered": true, "search": true }))
+        .unwrap();
+    from.execute(
+        "course.set_player",
+        &json!({ "size": "fill", "learner_settings": true }),
+    )
+    .unwrap();
+    from.execute(
+        "player.button_add",
+        &json!({ "label": "Stop the sound", "steps": [{ "action": { "action": "stop_all_media" } }] }),
+    )
+    .unwrap();
+    let preset = from.execute("course.export_player", &json!({})).unwrap();
+    assert_eq!(preset["menu"], json!({ "numbered": true, "search": true }));
+
+    // Without a menu of its own the course keeps none, and the author is told.
+    let mut to = Session::blank("To");
+    let done = to
+        .execute("course.import_player", &json!({ "json": preset.clone() }))
+        .unwrap();
+    assert!(to.course.menu.is_none());
+    assert!(done["skipped"].to_string().contains("no menu of its own"));
+    assert_eq!(to.course.player.buttons, from.course.player.buttons);
+    assert!(to.course.player.learner_settings);
+
+    let mut with_menu = Session::blank("Menu");
+    with_menu.execute("menu.create", &json!({})).unwrap();
+    let entries = with_menu.course.menu.as_ref().unwrap().entries.clone();
+    let before = with_menu.course.clone();
+    with_menu
+        .execute("course.import_player", &json!({ "json": preset }))
+        .unwrap();
+    let menu = with_menu.course.menu.as_ref().unwrap();
+    assert!(menu.numbered && menu.search);
+    assert_eq!(menu.entries, entries, "the entries are the course's own");
+    with_menu.execute("edit.undo", &json!({})).unwrap();
+    assert_eq!(with_menu.course, before);
+}
+
+#[test]
+fn a_preset_written_before_the_menu_had_a_look_still_loads() {
+    let mut s = Session::blank("Old");
+    s.execute("menu.create", &json!({})).unwrap();
+    s.execute("menu.set", &json!({ "numbered": true })).unwrap();
+    let mut preset = s.execute("course.export_player", &json!({})).unwrap();
+    preset.as_object_mut().unwrap().remove("menu");
+    s.execute("course.import_player", &json!({ "json": preset }))
+        .unwrap();
+    assert!(s.course.menu.as_ref().unwrap().numbered);
+}

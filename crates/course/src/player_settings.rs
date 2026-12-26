@@ -19,6 +19,16 @@ pub const PLAYER_PRESET_VERSION: u32 = 1;
 /// Maximum accepted byte size for a `.ccplayer.json` player preset file.
 pub const MAX_PLAYER_PRESET_BYTES: usize = 512 * 1024;
 
+/// How the author's own menu looks, without its entries: they name slides of one course.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct PresetMenu {
+    /// The entries are numbered by their place.
+    pub numbered: bool,
+    /// A search field stands over the menu.
+    pub search: bool,
+}
+
 /// A portable player preset (`.ccplayer.json`) capturing player layout,
 /// chrome theme colours/mode, and chrome text overrides. Cover and logo
 /// are stored by project-relative path reference only.
@@ -30,6 +40,9 @@ pub struct PlayerPreset {
     pub theme: PlayerTheme,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub strings: BTreeMap<String, String>,
+    /// Omitted where the course has no menu of its own.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub menu: Option<PresetMenu>,
 }
 
 impl PlayerPreset {
@@ -48,6 +61,10 @@ impl PlayerPreset {
             },
             theme: course.theme.player.clone(),
             strings: course.strings.clone(),
+            menu: course.menu.as_ref().map(|menu| PresetMenu {
+                numbered: menu.numbered,
+                search: menu.search,
+            }),
         }
     }
 }
