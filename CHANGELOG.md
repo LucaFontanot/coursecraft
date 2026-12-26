@@ -9,6 +9,7 @@ What changed in each release, newest first. Versions follow [semantic versioning
 - **Motion path shapes:** Add Motion Path has a menu with Arc, Turn, Circle, Square, Triangle, Star, Figure eight, Wave and Spiral, and **Draw Path** to draw your own on the slide.
 - **Motion path timing:** a path can **Repeat** up to 1000 times, run at a **Speed** in pixels per second instead of a duration, and, when started again, **Move on from there** instead of starting over. PowerPoint motion paths keep their repeats.
 - **Spotlight:** hovering a Reveal or Hide tile loops the effect on the slide, both galleries have a **None** tile, and the hole of a mirrored shape turns the right way when its group turns.
+- **Import from Rise:** a SCORM package published from Rise opens as an editable course: text, lists, pictures, media, questions, and tabs and accordions as layers, with a report of what changed.
 
 ## 0.21.0
 

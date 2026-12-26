@@ -32,6 +32,7 @@ Where it is used:
 | Launch file that is a picture, audio or video | One slide with that object |
 | Anything else (Flash, PDF, unknown) | The file kept as media, and a slide that says it can't be shown |
 | A package published from Storyline | Its slides rebuilt from the course data the package keeps: scenes, slides, layers, objects, text, states, animations, triggers, questions and question banks ([below](#packages-published-from-storyline)). When the data cannot be read, its pictures, audio and video are kept as media (at most 300) with one slide that says to import the `.story` project |
+| A package published from Rise | Its lessons rebuilt as slides: text, lists, pictures, media, questions, and tabs and accordions as layers ([below](#packages-published-from-rise)). When the data cannot be used, the package is converted like any other and a note says why |
 
 How a published Storyline package is laid out and what its data fields mean is in [`../storyline-published/`](../storyline-published/README.md).
 
@@ -192,6 +193,55 @@ Limits (anything past one is left out with one note):
 | Shape paths per shape; points per path | 200; 2 000 |
 | SVG drawings | a work budget of 256 MiB per import; SVG is written through an allow-list, so no script, outside reference or unsafe CSS survives |
 | Choices, answers | 64 choices and 100 answers per question; 20 choices per pick-one set get radio triggers |
+
+## Packages published from Rise
+
+The pages of such a package hold nothing to convert, because its player draws them. The content is
+in one data file, `runtime-data.js`: `__jsonp("runtime-data.js","<base64 of JSON>")`. The importer
+(module `rise`) reads that file and the media in the `assets/` folder next to it, never the player.
+What is known of the layout comes from SCORMCraft's MIT-licensed reader and its made-up tests; see
+`ATTRIBUTION.md`.
+
+**When.** The package has exactly one `runtime-data.js`, in the folder of the launch page or in
+`scormcontent/` at the package's root; it is at most 32 MiB and decodes to course data with lessons;
+and the outline launches at most one resource. A package of another tool can carry a Rise export in a
+subfolder: that export does not replace the package's own course. When any of this fails, when no
+lesson gives a slide, or when the built course does not validate, the package is converted as if the
+file were not there, and the report's first note says that the Rise content was not used and why.
+
+| In the package | In the course |
+|---|---|
+| Course title, main colour | Course title, theme accent |
+| Course description | A first slide with the description |
+| Cover picture and logo (unless the cover page is hidden) | The player's course image and logo |
+| The manifest's language, else the language of the package's labels | Course language |
+| A lesson | A scene |
+| A section title between lessons | A title slide before the next lesson's slides |
+| A text block with a heading | A new slide with the heading as its title; a heading over 120 characters, or one right after another heading, stays in the text |
+| Text, quote and list blocks | One text object per slide, cut into slides titled "(2)", "(3)" when it does not fit; a numbered list goes on counting on the next slide |
+| A "continue" divider | A new slide |
+| Pictures and videos | Beside their text when both fit a slide, else on a slide of their own. A sound goes under its text |
+| Tabs and accordion blocks | A slide with a button and a layer for each item, the first shown at the start. Tabs go across the top, accordion items (and labels too long for a row) down the left side. At most 8 items a slide; more go on a next slide. Text taller than its place scrolls in a scroll panel |
+| `MULTIPLE_CHOICE` and `MULTIPLE_RESPONSE` questions (at least 2 answers with text, at least one correct, no more than the question layout holds on the slide, 16 at 720 px tall, and none too long for its row) | Question slides. Checks inside a lesson are practice questions; those of a quiz lesson are scored. Feedback goes on the correct and incorrect layers, and different feedback on the wrong answers of a pick-one question gives each its own layer. Each question has one attempt; a note counts the practice and the scored ones and says where to change this |
+| Any other question, one whose answers do not fit the slide, and any record in an unknown block that has a list of answers | Its prompt as text on slides of its own, with the answers only when the package marks a right one and a wrong one with text is among them. Nothing on the slides says which are right. That, and the feedback, are in a review comment on the question's first slide: publishing leaves comments out of every package, and only a review copy shows them. At most 10 comments a question and 500 an import, with a note when more is left out. A note gives the reason and says where to look |
+| Any other block | The text and media found in it as plain content, noted by kind; a block with neither is noted as left out |
+
+A text object takes at most 1 000 runs, line ends included; text with more is cut into more slides.
+Text on a feedback layer is cut at 2 000 characters, with a note.
+
+A tab whose text is over 30 000 bytes, 1 000 runs or 19 000 pixels tall, or that has more than three pictures and
+videos or more than one sound, makes the whole block plain content under its items' titles.
+
+Left out: fonts, block colours and backgrounds, animations, and the rules for continuing and
+completing; the report's first note says so. The known layout has no text alternative for a block's
+picture; one written in a text's HTML is kept. A note counts the pictures without one. Media records
+other than picture, video and sound are left out with a note.
+
+Limits: `runtime-data.js` 32 MiB; JSON nesting 128; 200 000 lessons, blocks and items looked at;
+unknown blocks followed 8 levels deep, with a note when more is nested; the importer's slide and scene limits. HTML in the data is read
+by the static page reader into text runs: scripts, styles and event attributes give nothing. A media
+file must resolve inside `assets/` (or, for a picture written in the text, inside the package), have
+the file extension of its kind, and pass the byte check below.
 
 ## Hostile input
 

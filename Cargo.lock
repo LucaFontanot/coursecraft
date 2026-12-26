@@ -1678,7 +1678,9 @@ dependencies = [
 name = "coursecraft-scorm-import"
 version = "0.21.0"
 dependencies = [
+ "base64 0.23.1",
  "coursecraft-course",
+ "coursecraft-media",
  "craft-html",
  "craft-sniff",
  "craft-xml",
