@@ -1062,6 +1062,7 @@ fn m54_i15_preview_run_inputs_respects_seed() {
         .draw = Some(BankDraw {
         bank: "bank1".into(),
         count: 1,
+        ..BankDraw::default()
     });
     let mut host = HeadlessHost::new(session, None);
 

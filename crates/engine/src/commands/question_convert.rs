@@ -283,6 +283,7 @@ fn build(course: &Course, slide: &Slide, m: &Mapping) -> Result<Question> {
             );
         }
     }
+    course.question_defaults.apply(&mut q);
     Ok(q)
 }
 

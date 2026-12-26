@@ -244,7 +244,9 @@ impl PretendLmsSession {
         let backend = match standard {
             LmsTestStandard::Scorm12 => {
                 let config = Scorm12Config {
-                    mastery_score: course.quiz.map(|q| f64::from(q.passing_percent.min(100))),
+                    mastery_score: course
+                        .reporting_quiz()
+                        .map(|q| f64::from(q.passing_percent.min(100))),
                     clear_on_normal_exit: false,
                     ..Scorm12Config::default()
                 };
@@ -258,7 +260,7 @@ impl PretendLmsSession {
             LmsTestStandard::Scorm2004 => {
                 let config = Scorm2004Config {
                     scaled_passing_score: course
-                        .quiz
+                        .reporting_quiz()
                         .map(|q| f64::from(q.passing_percent.min(100)) / 100.0),
                     clear_on_normal_exit: false,
                     ..Scorm2004Config::default()
@@ -750,7 +752,7 @@ fn default_actor() -> Value {
 fn cmi5_move_on_and_mastery(course: &Course) -> (&'static str, Option<f64>) {
     let quiz_mastery = || {
         course
-            .quiz
+            .reporting_quiz()
             .map(|q| f64::from(q.passing_percent.min(100)) / 100.0)
     };
     if course.tracking.is_default() {

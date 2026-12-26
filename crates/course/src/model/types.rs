@@ -169,6 +169,13 @@ pub const CHROME_STRINGS: &[(&str, &str)] = &[
     ("checkbox", "Checkbox"),
     ("radioGroup", "Radio group"),
     ("timer", "Timer"),
+    ("quizTime", "Time left"),
+    ("quizTimeUp", "Time is up. Your answers were submitted."),
+    ("quizPaused", "The quiz is paused. Press Play to go on."),
+    (
+        "retryRefused",
+        "You cannot take this quiz again: the time for its questions is up. Your answers are kept.",
+    ),
     ("progressMeter", "Progress meter"),
     ("input", "Input"),
     ("marker", "Marker"),
@@ -475,6 +482,16 @@ pub struct Course {
     pub start_slide: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub quiz: Option<QuizSettings>,
+    /// Quizzes with their own results slide, questions and pass mark. Omitted when
+    /// empty: the course then has the one course-wide quiz.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub quizzes: Vec<super::quiz::QuizSet>,
+    /// What new questions start with. Omitted when unset.
+    #[serde(
+        default,
+        skip_serializing_if = "super::quiz::QuestionDefaults::is_default"
+    )]
+    pub question_defaults: super::quiz::QuestionDefaults,
     /// Course-level LMS completion tracking options.
     /// Omitted when default (triggers only) so existing courses stay byte-identical.
     #[serde(default, skip_serializing_if = "TrackingSettings::is_default")]
@@ -1568,6 +1585,28 @@ where
 pub struct QuizSettings {
     /// Pass mark as a percentage of available points.
     pub passing_percent: u8,
+    /// Seconds the learner has to answer the quiz, from its first question. Omitted
+    /// when there is no limit.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub time_limit_s: Option<u32>,
+    /// Answer review marks the learner's answers but does not show the correct ones.
+    /// Omitted when false.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub review_hide_correct: bool,
+    /// Answer review visits only the questions answered wrong. Omitted when false.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub review_only_wrong: bool,
+}
+
+impl Default for QuizSettings {
+    fn default() -> Self {
+        Self {
+            passing_percent: 80,
+            time_limit_s: None,
+            review_hide_correct: false,
+            review_only_wrong: false,
+        }
+    }
 }
 
 // ---------------------------------------------------------------- variables
@@ -1656,11 +1695,17 @@ pub struct QuestionBank {
 
 /// A draw from a question bank: at play time the carrying slide is replaced
 /// by `count` questions picked at random from the bank named `bank`.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct BankDraw {
     pub bank: String,
     pub count: u32,
+    /// Bank questions every draw includes, as part of `count`. Omitted when empty.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub always: Vec<String>,
+    /// Bank questions this draw never picks. Omitted when empty.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub never: Vec<String>,
 }
 
 /// A named cue point on a slide or layer timeline, at `at_ms` milliseconds.

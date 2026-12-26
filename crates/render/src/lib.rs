@@ -37,6 +37,7 @@ pub mod paint;
 pub mod path_geometry;
 pub mod picture_adjust;
 pub mod player_frame;
+mod quiz_time;
 pub mod sample_picture;
 pub mod sequence;
 pub mod shape_fill;
@@ -195,6 +196,8 @@ mod neon_render_tests;
 mod outline_tests;
 #[cfg(test)]
 mod question_frame_tests;
+#[cfg(test)]
+mod quiz_options_tests;
 #[cfg(test)]
 mod review_tests;
 #[cfg(test)]

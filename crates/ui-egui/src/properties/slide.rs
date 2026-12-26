@@ -873,6 +873,7 @@ fn show_draw_rows(
     if let Some(rect) = count_rect {
         editor.ui.properties.draw_count_rect = Some(rect);
     }
+    crate::quiz_ui::show_draw_rules(&editor.session.course, ui, slide_id, draw, actions_to_run);
 }
 
 fn show_slide_options_controls(

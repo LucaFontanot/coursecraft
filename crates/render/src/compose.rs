@@ -2998,6 +2998,19 @@ pub(crate) fn pointer_state_fills(
     (hover, down, down_has_fill_style)
 }
 
+/// The state `object` is drawn in: its own, or disabled for a retry button that would be
+/// refused now.
+fn drawn_state<'a>(player: &'a Player<'_>, object: &'a Object) -> &'a str {
+    let state = player
+        .object_state(&object.id)
+        .unwrap_or(object.start_state());
+    if state != "hidden" && player.retry_unavailable(&object.id) {
+        "disabled"
+    } else {
+        state
+    }
+}
+
 fn compose_object_opts(
     object: &Object,
     current_state: &str,
@@ -5323,7 +5336,7 @@ fn push_base_items(
             items.extend(spotlight_item(player, obj));
             continue;
         }
-        let current_state = player.object_state(&obj.id).unwrap_or(obj.start_state());
+        let current_state = drawn_state(player, obj);
         if current_state == "hidden" {
             continue;
         }
@@ -5468,7 +5481,7 @@ fn push_layer_items(
                 items.extend(spotlight_item(player, obj));
                 continue;
             }
-            let current_state = player.object_state(&obj.id).unwrap_or(obj.start_state());
+            let current_state = drawn_state(player, obj);
             if current_state == "hidden" || !is_visible_at(&obj.timing, layer_clock_ms) {
                 continue;
             }
@@ -5594,6 +5607,32 @@ pub fn apply_sample_to_items(items: &mut [DrawItem], sample: &coursecraft_logic:
     }
 }
 
+/// Take out of a reviewed question what gives the correct answer away: the answer
+/// written under a row, outlined regions and the marks on choices the learner missed.
+fn hide_correct_answers(items: &mut Vec<DrawItem>) {
+    items.retain(|item| {
+        !matches!(
+            item.visual,
+            Visual::CorrectAnswer { .. } | Visual::RegionOutline { .. }
+        )
+    });
+    for item in items {
+        let row = match &mut item.visual {
+            Visual::ChoiceRow { mark, .. }
+            | Visual::FillIn { mark, .. }
+            | Visual::SequenceRow { mark, .. }
+            | Visual::WordBankBlank { mark, .. }
+            | Visual::MatchRow { mark, .. } => Some(mark),
+            _ => None,
+        };
+        for mark in row.into_iter().chain(std::iter::once(&mut item.mark)) {
+            if *mark == Some(ReviewMark::MissedCorrect) {
+                *mark = None;
+            }
+        }
+    }
+}
+
 /// Compose the question prompt and response rows. A question belongs to the
 /// base layer, so a visible `hide_base_objects` layer hides it too.
 fn push_question_items(
@@ -5638,6 +5677,9 @@ fn push_question_items(
         },
         items,
     );
+    if reviewing && !player.review_shows_correct() {
+        hide_correct_answers(items);
+    }
     // The rows appear as one block over the question's frame.
     if sample != coursecraft_logic::ObjectSample::IDENTITY {
         let size = &player.course().slide_size;
@@ -6332,9 +6374,10 @@ fn moved_label_rect(
 }
 
 fn question_response_locked(player: &Player<'_>, slide: &Slide, question: &Question) -> bool {
-    player.state().answers.get(&slide.id).is_some_and(|answer| {
-        answer.correct || (question.attempts != 0 && answer.attempts >= question.attempts)
-    })
+    player.quiz_time_over()
+        || player.state().answers.get(&slide.id).is_some_and(|answer| {
+            answer.correct || (question.attempts != 0 && answer.attempts >= question.attempts)
+        })
 }
 
 /// While an unlocked hotspot or drag-and-drop question is showing, retarget the

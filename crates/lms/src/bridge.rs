@@ -763,6 +763,12 @@ impl LmsBridge {
                 Effect::StateChanged { .. } | Effect::VariableChanged { .. } => {
                     durable_changed = true;
                 }
+                // The time left is saved each minute, so a page that closes without
+                // notice gives back a minute at most.
+                Effect::QuizTime { .. } | Effect::QuizResult { .. } => {
+                    durable_changed = true;
+                    needs_commit = true;
+                }
                 // The lightboxed slide becomes visited, so progress is durable,
                 // but `cmi.location` stays on the base slide.
                 Effect::LightboxOpened { .. } | Effect::LightboxClosed { .. } => {

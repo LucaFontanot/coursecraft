@@ -13,6 +13,7 @@ use crate::{
 
 mod objects;
 mod questions;
+mod quiz;
 mod slides;
 mod triggers;
 
@@ -2021,9 +2022,11 @@ fn check_draw_totals(course: &Course, cx: &mut Ctx<'_>, totals: &BTreeMap<&str, 
             }
         }
     }
+    quiz::check_draw_rules(course, cx);
 }
 
 fn check_tracking(course: &Course, cx: &mut Ctx<'_>) {
+    quiz::check_quizzes(course, cx);
     if let Some(sv) = course.tracking.slides_viewed {
         match sv {
             SlidesViewedTracking::AtLeast { count: 0 } => {
@@ -2076,7 +2079,7 @@ fn check_tracking(course: &Course, cx: &mut Ctx<'_>) {
                 }
             }
         }
-        if course.quiz.is_none() {
+        if course.reporting_quiz().is_none() {
             cx.warn_at(
                 "tracking/quiz",
                 "quiz result tracking is enabled, but no passing score is set in Course Info, Quiz",

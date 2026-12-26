@@ -184,7 +184,7 @@ Counted from the tables below; recount when a row changes.
 | Triggers: actions (including Restart course), events (`double_click` within 500 ms and 8 px with a keyboard-equivalent accessibility warning, `click_outside` on visible objects ignoring player chrome and working on dialog scrims without reaching underneath, `hover_start` with `restore_on_end` "Restore when the mouse leaves", and the learner picking a question choice), conditions | `trigger.*` | ✅ | — |
 | Object / slide / layer / player trigger sections | `triggers.rs` | ✅ | — |
 | Variables panel: Course and Built-in views, search, add, rename everywhere (triggers, conditions, inputs, `%Name%` text), change type, initial value, duplicate, delete (refused with the reason while used), use counts, copy `%Name%`, Open in window; two-line rows in a narrow panel; slide masters list course and built-in variables too | `variable.*`, `variables.rs` | ✅ | — |
-| Built-in variables: course, scene, slide, menu, question, quiz, learner and player values (41, one registry `coursecraft_course::BUILTINS`), "variable changes" triggers on built-ins, time spent per course, scene and slide; imported from `.story` | `Builtin` | ✅ | — |
+| Built-in variables: course, scene, slide, menu, question, quiz, learner and player values (44, one registry `coursecraft_course::BUILTINS`), "variable changes" triggers on built-ins, time spent per course, scene and slide; imported from `.story` | `Builtin` | ✅ | — |
 | Set variable to a random whole number between two values | `ValueSource::Random`; trigger editor › Set variable › Source › A random number (number variables); imported from `.story` (`useRandom`) | ✅ | M57 |
 | Buttons, hotspots, markers | `object.add`, `object.set_marker`, `object.set_hotspot`; standalone `Hotspot` objects (rectangle, oval, freeform) with real-shape hit-testing, focus ring and accessible name; Marker Format edits Label width and Label position with Auto, mixed values, and canvas preview | ✅ | M91, M100 |
 | Sliders, dials | `Slider`, `Dial`; configurable slider handle size (`Handle size` in the slider's Properties › Object rows, `handle_size` in slide px, 8–96 px, default 20 px, omitted when default, one undo step), drawn and hit-tested within the slider frame in the editor, preview and players while the track and stops keep their layout | ✅ | M97 |
@@ -256,10 +256,10 @@ All question types with answer rows have built-in, theme-derived states for hove
 | Survey questions | `question.insert` | ✅ | — |
 | Custom questions | `question.set_kind` | ✅ | — |
 | Feedback layers (correct, incorrect, try again) | Editable centred dialog with a themed panel, icon, heading and wrapped message. Continue closes and advances when possible. Try again closes. Both use editable triggers. | ✅ | M100 |
-| Shuffle, attempts | `question.set` | ✅ | — |
-| Points | `question.set` | ✅ | — |
-| Question banks, draw from bank | `bank.*` | ✅ | — |
-| Results slide | `results.insert` | ✅ | — |
+| Shuffle, attempts | `question.set`; what new questions start with (points, points off, attempts, shuffle) is set per course with `course.set_question_defaults` (Course Info › Quiz) | ✅ | M61 |
+| Points | `question.set`, with `penalty` for the points a wrong answer takes off (Points off when wrong in the Question panel and Form View); the quiz score never goes below zero | ✅ | M61 |
+| Question banks, draw from bank | `bank.*`, `draw.*`; Always or never include, per question of the bank (Properties › Slide › the draw's rows), and questions with the same Draw group drawn together (Question panel of a bank question) | ✅ | M61 |
+| Results slide | `results.insert`; several results slides with their own questions, passing score, time limit and review (`quiz.insert`, `quiz.update`, `quiz.delete`, Course Info › Quiz); time limit per quiz (none by default, the same for every learner, pausing allowed with the question covered) with the time left shown and announced; answer review with or without the correct answers, or of the wrong ones only (`course.set_quiz`) | ✅ | M61 |
 | Certificate slide | `certificate.insert` | ✅ (CourseCraft extra) | — |
 | Feedback by choice | Choose a layer per answer in Form View (`Choice.feedback_layer`). New layers use the same dialog cards. Supports playback and `.story` import. | ✅ | M41 |
 | Practice question (not scored) | `question.set` with `practice`: question form checkbox; left out of score and results; imported from `.story` | ✅ | — |

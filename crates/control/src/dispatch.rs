@@ -1013,6 +1013,14 @@ fn course_pointer_value(course: &Course, ptr: &str) -> Result<Option<Json>, serd
             Some(q) => serialize_pointer_tail(q, tail),
             None => Ok(None),
         },
+        "quizzes" => slice_pointer(&course.quizzes, tail, true),
+        "question_defaults" => {
+            if course.question_defaults.is_default() {
+                Ok(None)
+            } else {
+                serialize_pointer_tail(&course.question_defaults, tail)
+            }
+        }
         "tracking" => {
             if course.tracking.is_default() {
                 Ok(None)

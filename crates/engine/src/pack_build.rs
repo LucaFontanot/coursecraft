@@ -1052,6 +1052,8 @@ pub fn build_theme_pack<'a>(
         comments: Vec::new(),
         resources: Vec::new(),
         glossary: Vec::new(),
+        quizzes: Vec::new(),
+        question_defaults: coursecraft_course::QuestionDefaults::default(),
         editor: Default::default(),
     };
     filter_styles_and_fonts(&mut out, &pool, &mut left_out);

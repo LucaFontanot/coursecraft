@@ -1387,6 +1387,8 @@ fn slide_shell(course: &Course, slide: &Slide) -> Course {
         text_styles: Vec::new(),
         resources: Vec::new(),
         glossary: Vec::new(),
+        quizzes: Vec::new(),
+        question_defaults: crate::QuestionDefaults::default(),
         editor: Default::default(),
         comments: Vec::new(),
     }

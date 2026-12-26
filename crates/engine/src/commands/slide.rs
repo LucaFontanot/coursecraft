@@ -161,6 +161,7 @@ fn clean_after_slides_removed(
         // No slide means the course's graded quiz is evaluated on submit.
         quiz.slide = None;
     }
+    s.course.drop_quiz_references(|id| gone.contains(id));
     clear_links_to_slides(&mut s.course, &gone);
     // Triggers that jump to or open a deleted slide or scene go too, found by
     // walking every slide's triggers, not by validation messages.
@@ -3283,13 +3284,17 @@ pub(super) fn new_bank_slide_with_id(
     title: String,
     customise: &dyn Fn(&mut Question),
 ) -> Result<Slide> {
+    let defaults = course.question_defaults;
     let mut slide = coursecraft_course::scaffold::question_slide(
         &course.theme,
         course.slide_size,
         id,
         kind,
         title,
-        customise,
+        &|question| {
+            defaults.apply(question);
+            customise(question);
+        },
     )
     .map_err(EngineError::Invalid)?;
     super::feedback_layouts::fill_detached(
@@ -3414,6 +3419,7 @@ pub(super) fn bank_remove_slide(s: &mut Session, p: &Json) -> Result<Json> {
     }
     let bank = bank_mut(s, &bank_id)?;
     bank.slides.retain(|slide| slide.id != sid);
+    s.course.drop_quiz_references(|id| id == sid);
     s.course.retire_id(&sid);
     keep_valid(s, was_valid)?;
     Ok(Json::Null)
@@ -3458,6 +3464,8 @@ pub(super) fn draw_insert(s: &mut Session, p: &Json) -> Result<Json> {
         draw: Some(BankDraw {
             bank: bank_id.clone(),
             count,
+            always: opt(C, p, "always")?.unwrap_or_default(),
+            never: opt(C, p, "never")?.unwrap_or_default(),
         }),
         notes: String::new(),
         master: None,
@@ -3496,6 +3504,8 @@ pub(super) fn draw_update(s: &mut Session, p: &Json) -> Result<Json> {
     let sid: String = req(C, p, "slide")?;
     let bank_id: Option<String> = opt(C, p, "bank")?;
     let count: Option<u32> = opt(C, p, "count")?;
+    let always: Option<Vec<String>> = opt(C, p, "always")?;
+    let never: Option<Vec<String>> = opt(C, p, "never")?;
     if let Some(bank) = &bank_id
         && s.course.bank(bank).is_none()
     {
@@ -3513,11 +3523,22 @@ pub(super) fn draw_update(s: &mut Session, p: &Json) -> Result<Json> {
         .draw
         .as_mut()
         .ok_or_else(|| EngineError::NotFound(format!("slide {sid:?} is not a draw slide")))?;
-    if let Some(bank) = bank_id {
+    if let Some(bank) = bank_id
+        && bank != draw.bank
+    {
+        // The lists name questions of the bank the draw leaves.
         draw.bank = bank;
+        draw.always.clear();
+        draw.never.clear();
     }
     if let Some(count) = count {
         draw.count = count;
+    }
+    if let Some(always) = always {
+        draw.always = always;
+    }
+    if let Some(never) = never {
+        draw.never = never;
     }
     keep_valid(s, was_valid)?;
     Ok(Json::Null)
@@ -4124,7 +4145,9 @@ fn outline_slide(
         }
     }
     if let Some(q) = &os.question {
-        slide.question = Some(outline_question(q));
+        let mut question = outline_question(q);
+        course.question_defaults.apply(&mut question);
+        slide.question = Some(question);
         add_feedback_layers(&mut slide, theme, size);
         super::feedback_layouts::fill_detached(
             course,
@@ -5389,19 +5412,31 @@ pub(super) fn results_insert(s: &mut Session, p: &Json) -> Result<Json> {
             "the course has no question to report".into(),
         ));
     }
-    if s.course.quiz.is_none() {
-        s.course.quiz = Some(QuizSettings {
-            passing_percent: 80,
-        });
+    let questions: Option<Vec<String>> = opt(C, p, "questions")?;
+    if questions.is_none() && s.course.quiz.is_none() {
+        s.course.quiz = Some(QuizSettings::default());
     }
     let theme = s.course.theme.clone();
     let slide_size = s.course.slide_size;
     let id = fresh_id("results", s.course.taken_slide_ids());
-    let slide = build_results_slide(&id, &theme, slide_size);
+    let mut slide = build_results_slide(&id, &theme, slide_size);
+    if questions.is_some() {
+        // The slide shows its own quiz, not the course's total.
+        for object in &mut slide.objects {
+            if let ObjectKind::Text { text, .. } = &mut object.kind {
+                *text = text.replace("%Course.Score", "%Quiz.Score");
+            }
+        }
+    }
     insert_slide_after(s, slide, None, after.as_deref())?;
+    let quiz = match questions {
+        Some(questions) => Some(super::quiz::add_quiz(s, C, p, id.clone(), questions)?),
+        None => None,
+    };
     keep_valid(s, was_valid)?;
     Ok(json!({
         "slide": id,
+        "quiz": quiz,
         "passed_layer": "passed",
         "failed_layer": "failed",
     }))

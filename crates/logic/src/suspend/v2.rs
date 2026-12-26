@@ -23,6 +23,10 @@
 //!    name (u32 LE), a type tag (0 Bool, 1 Number, 2 Text) and the value as in `cc1:`.
 //! 10. `answers`: varint count, then per answer: slide index (varint),
 //!     [`question_key`] (u16 LE), `correct` (1 byte), `attempts` and `points` (varints).
+//! 11. `quiz_clocks`, only when a quiz with a time limit was started: varint count, then
+//!     per clock: [`name_key`] of the quiz id (u32 LE, of the empty name for the
+//!     course-wide quiz), the milliseconds left (varint) and a byte of flags (1 running,
+//!     2 time is up). Data without it ends after the answers.
 //!
 //! # Reading
 //!
@@ -47,7 +51,7 @@ use super::{
     index_to_group_state, index_to_state, rebuild_initial_states, slide_interactive_groups,
     slide_objects, state_to_index,
 };
-use crate::{Answer, PlayerState};
+use crate::{Answer, PlayerState, QuizClock};
 
 /// What importing progress saved by another build kept and dropped.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -371,6 +375,15 @@ pub(super) fn encode(course: &Course, st: &PlayerState) -> String {
         encode_varint(u64::from(answer.points), &mut buf);
     }
 
+    if !st.quiz_clocks.is_empty() {
+        encode_varint(st.quiz_clocks.len() as u64, &mut buf);
+        for (quiz, clock) in &st.quiz_clocks {
+            buf.extend_from_slice(&name_key(quiz).to_le_bytes());
+            encode_varint(clock.remaining_ms, &mut buf);
+            buf.push(u8::from(clock.running) | (u8::from(clock.expired) << 1));
+        }
+    }
+
     format!("{SUSPEND_PREFIX}{}", encode_base64url(&buf))
 }
 
@@ -388,6 +401,7 @@ struct Saved {
     objects: Vec<SavedObjects>,
     variables: Vec<(u32, Value)>,
     answers: Vec<(usize, u16, Answer)>,
+    quiz_clocks: Vec<(u32, QuizClock)>,
 }
 
 impl Cursor<'_> {
@@ -516,6 +530,31 @@ fn read_saved(raw: &[u8]) -> Result<Saved, SuspendError> {
         ));
     }
 
+    let mut quiz_clocks = Vec::new();
+    if !c.is_empty() {
+        let count = c.read_bounded_count()?;
+        // An empty section is never written.
+        if count == 0 {
+            return Err(SuspendError::TrailingBytes);
+        }
+        for _ in 0..count {
+            let key = c.read_u32()?;
+            let remaining_ms = c.read_varint()?;
+            let flags = c.read_byte()?;
+            if flags > 3 {
+                return Err(SuspendError::CorruptData);
+            }
+            quiz_clocks.push((
+                key,
+                QuizClock {
+                    remaining_ms,
+                    running: flags & 1 != 0,
+                    expired: flags & 2 != 0,
+                    pending_submit: false,
+                },
+            ));
+        }
+    }
     if !c.is_empty() {
         return Err(SuspendError::TrailingBytes);
     }
@@ -529,6 +568,7 @@ fn read_saved(raw: &[u8]) -> Result<Saved, SuspendError> {
         objects,
         variables,
         answers,
+        quiz_clocks,
     })
 }
 
@@ -675,6 +715,30 @@ pub(super) fn decode(
             }
             _ if strict => return Err(SuspendError::CorruptData),
             _ => report.answers_dropped = report.answers_dropped.saturating_add(1),
+        }
+    }
+
+    // A clock whose quiz or limit is gone is dropped; a limit made shorter caps the rest.
+    for (key, mut clock) in saved.quiz_clocks {
+        let timed = std::iter::once(("", course.quiz))
+            .chain(
+                course
+                    .quizzes
+                    .iter()
+                    .map(|quiz| (quiz.id.as_str(), Some(quiz.settings))),
+            )
+            .find_map(|(id, settings)| {
+                let limit_s = settings?.time_limit_s?;
+                (name_key(id) == key).then_some((id, limit_s))
+            });
+        match timed {
+            Some((id, limit_s)) => {
+                let limit_ms = u64::from(limit_s).saturating_mul(1000);
+                clock.remaining_ms = clock.remaining_ms.min(limit_ms);
+                st.quiz_clocks.insert(id.to_owned(), clock);
+            }
+            None if strict => return Err(SuspendError::CorruptData),
+            None => {}
         }
     }
 

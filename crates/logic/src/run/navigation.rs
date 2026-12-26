@@ -125,6 +125,7 @@ impl<'c> Player<'c> {
         }
         let already_visited = self.st.visited.contains(&slide.id);
         self.st.answer_required = false;
+        self.st.retry_refused = false;
         self.clear_drag_over_silently();
         if self.entered {
             self.note_timeline_completed();
@@ -304,6 +305,7 @@ impl<'c> Player<'c> {
             }
         }
         self.show_locked_question_outcome_layer(slide, q, out);
+        self.start_quiz_clocks(slide, out);
         self.check_intersections(q);
         // Record the built-ins this slide watches; entering fires no change.
         self.queue_builtin_changes(q);
@@ -536,6 +538,7 @@ impl<'c> Player<'c> {
         self.st.layer_clocks.clear();
         self.st.selected.clear();
         self.st.answer_required = false;
+        self.st.retry_refused = false;
         self.st.text_entry.clear();
         self.st.focused_object = None;
         self.st.sequence.clear();
@@ -594,6 +597,7 @@ impl<'c> Player<'c> {
         });
         self.push_timeline_starts(q, None);
         self.show_locked_question_outcome_layer(slide, q, out);
+        self.start_quiz_clocks(slide, out);
         self.check_intersections(q);
     }
 
@@ -642,6 +646,7 @@ impl<'c> Player<'c> {
         self.st.finished_paths = lb.base_finished_paths;
         self.st.selected = lb.base_selected;
         self.st.answer_required = false;
+        self.st.retry_refused = false;
         self.st.text_entry = lb.base_text_entry;
         self.st.focused_object = None;
         self.st.sequence = lb.base_sequence;

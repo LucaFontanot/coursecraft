@@ -1734,7 +1734,10 @@ fn build_question_inputs(
 
 fn evaluate_finished_learner(course: &Course, active: &ActiveLearner) -> LearnerOutcome {
     let snap = active.lms.snapshot(course);
-    if active.kind != LearnerKind::Fail && course.quiz.is_some() && snap.outcome == "failed" {
+    if active.kind != LearnerKind::Fail
+        && course.reporting_quiz().is_some()
+        && snap.outcome == "failed"
+    {
         if !active.manual_note_slides.is_empty() {
             return LearnerOutcome::NeedsManualTest(
                 "Quiz includes a freeform or variable/state-graded question.".to_owned(),

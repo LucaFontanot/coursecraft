@@ -673,6 +673,8 @@ fn t8_5_drag_drop_combos_fit_long_names_and_twelve_item_popup() {
         return_if_wrong: false,
         one_per_target: false,
         drop_states_on_submit: false,
+        penalty: 0,
+        draw_group: String::new(),
         object_feedback: Vec::new(),
         correct_when: None,
         frame: None,

@@ -1698,8 +1698,10 @@ impl Preview {
                                     }
                                 };
 
-                                // Advance clock ticker
-                                if let Some(tick) = ticker.advance(dt) {
+                                // Advance clock ticker. The time away first: a quiz this
+                                // tick opens must not pay for it.
+                                let away = Ticker::time_away(f64::from(dt));
+                                for tick in away.into_iter().chain(ticker.advance(dt)) {
                                     if *show_lms && let Input::Tick { ms } = &tick {
                                         *lms_elapsed_ms =
                                             lms_elapsed_ms.saturating_add(u64::from(*ms));

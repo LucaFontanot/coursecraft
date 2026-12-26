@@ -892,6 +892,7 @@ fn show_quiz_tab(editor: &mut crate::Editor, ui: &mut egui::Ui) {
             serde_json::json!({ "passing_percent": percent }),
         );
     }
+    crate::quiz_ui::show_course_quiz_options(editor, ui);
     section(ui, crate::tl!("Reporting to an LMS"));
     ui.label(crate::tl!(
         "When the course counts as complete is set where you publish it."
@@ -907,6 +908,8 @@ fn show_quiz_tab(editor: &mut crate::Editor, ui: &mut egui::Ui) {
         editor.ui.show_course_settings_window = false;
         editor.open_publish_dialog();
     }
+    crate::quiz_ui::show_quiz_list(editor, ui);
+    crate::quiz_ui::show_question_defaults(editor, ui);
 }
 
 /// The warning for a course nothing can mark complete, with a fix in one click.

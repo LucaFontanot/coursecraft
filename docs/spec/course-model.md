@@ -20,7 +20,9 @@ Course
 ├─ variables[]      {name, value: bool|number|text}
 │                   (User variables use [A-Za-z0-9_-]; read-only built-in variables
 │                    like Course.Progress and Slide.ElapsedMs are computed by logic)
-├─ quiz?            {passing_percent}
+├─ quiz?            {passing_percent, time_limit_s?, review_hide_correct?, review_only_wrong?}
+├─ quizzes?         [{id, title, slide, questions[], settings}] (see Quiz options)
+├─ question_defaults? {points?, penalty?, attempts?, shuffle?} (see Quiz options)
 ├─ tracking?        {slides_viewed?: {mode:"all"} | {mode:"at_least", count},
 │                    quiz?: {slide?}} (omitted when default / triggers-only)
 ├─ player           {show_bar, show_nav, show_submit=false (omitted when false), show_menu, show_seekbar, show_speed, show_fullscreen (default true),
@@ -829,12 +831,17 @@ A slide may set the mouse cursor shown over it (`cursor`, omitted when unset, so
 |---|---|
 | `draw.bank` | The id of the question bank to draw from. It must exist. |
 | `draw.count` | How many questions to draw. At least 1 and at most the size of the bank. |
+| `draw.always` | Bank questions (slide ids) every draw includes, as part of `count`. Omitted when empty. |
+| `draw.never` | Bank questions (slide ids) this draw never picks. Omitted when empty. |
+| `question.draw_group` | A name. Questions of one bank with the same name are drawn together or not at all. Omitted when empty; at most 128 characters. |
 
 - Bank ids are valid names (1-128 chars of `[A-Za-z0-9_-]`) and unique among banks. Bank titles follow the same rule scenes use: they must not be empty.
 - Every bank slide goes through the same checks as a scene slide, at path `/banks/{i}/slides/{j}`, including its `player.next_requires` rule (a variable that does not exist or is not true/false is an error). Slide ids are unique across scenes, masters, templates and banks.
 - Every bank slide must have a question, and must not itself carry `draw`.
 - A slide with `draw` must not have a question. Its `bank` must exist, and its `count` must be at least 1 and at most the size of that bank.
 - Across the whole course, the `count`s drawn from one bank add up to at most that bank's size, so two draws from one bank never need the same question.
+- `always` and `never` name questions of the draw's own bank, and no question or group is in both. The questions always included, whole groups counted, are at most `count`; two draws never always include the same question; and enough questions stay to fill `count`. Each of these is an error under `draw`. A `count` that groups kept together cannot make exactly is a warning that says how many the draw picks.
+- Taking a question out of its bank takes it out of `always` and `never`; giving a draw another bank empties both.
 - A masters or template slide must not carry `draw`.
 - `Course::bank` finds a bank by id and `Course::bank_slide` finds a bank slide by id. `Course::play_slide` also finds bank slides after scene slides; `slides()` and `slide_index()` stay scene slides only. `slide` finds bank slides through `play_slide`, `slide_mut` also finds bank slides, and `all_slide_ids` includes bank slides.
 
@@ -1211,6 +1218,42 @@ Unset `output` (and no legacy `image_quality`) means Original, so a course saved
 
 `player.layout` picks how the player arranges its parts: `classic` (default) lets the slide fill the frame and opens the menu as a drawer over it; `sidebar` keeps the menu open in a column at the left, with the slide and the control strip beside it and no menu button on the strip. The column needs the player bar and the slide menu (`show_bar`, `show_menu`, including their per-slide values); without them, and in a frame narrower than 720 or shorter than 480 points (phones, either way up), the player uses the classic layout. `player.cover` is a picture the published web player shows behind its Play button before the course starts (see `docs/spec/triggers.md`, Start gate). Both are set with `course.set_player`; `cover`, like `logo`, must be a safe relative path to an image.
 
+## Quiz options
+
+`course.quiz` holds the settings of the course-wide quiz, which covers every question. All but the pass mark are optional and omitted at their default:
+
+- `passing_percent` (0..=100): the pass mark.
+- `time_limit_s` (10..=86400, omitted without a limit): seconds the learner has, from the first question.
+- `review_hide_correct` (default false): answer review marks the learner's answers but does not show the correct ones.
+- `review_only_wrong` (default false): answer review visits only the questions answered wrong.
+
+`course.quizzes` (omitted when empty, at most 100) lists quizzes with their own results slide:
+
+```json
+{
+  "quizzes": [
+    {
+      "id": "quiz1",
+      "title": "First half",
+      "slide": "results-1",
+      "questions": ["q1", "q2", "draw1"],
+      "settings": { "passing_percent": 60, "time_limit_s": 300 }
+    }
+  ]
+}
+```
+
+`slide` is the results slide, in a scene and without a question; a slide is the results slide of at most one quiz. `questions` lists question slides and draw slides in scenes; a draw slide stands for every question it draws. `settings` has the fields of `course.quiz`. What each quiz scores and which one reports to the LMS is in [triggers.md](triggers.md#quizzes-with-their-own-results-slide). A quiz whose results slide does not submit results is a **Warning**; the other rules are **Errors**.
+
+`question_defaults` (omitted when empty) is what a new question starts with: `points`, `penalty`, `attempts` (0 = unlimited) and `shuffle`, each optional. An unset field keeps the built-in value. It covers questions made by any command, including `question.convert_slide` and `course.import_outline`, whose sources carry none of these values. Changing it does not touch questions that exist. Points, penalty and attempts do not apply to survey questions, nor `shuffle` to kinds without a choice order.
+
+A question has two more optional fields:
+
+- `penalty` (0..=1000, omitted when 0): points a wrong answer takes off the quiz score, never below zero in all.
+- `draw_group` (text, omitted when empty): in a bank, questions with the same group name are drawn together or not at all.
+
+Commands: `course.set_quiz`, `course.set_question_defaults`, `quiz.insert`, `quiz.update`, `quiz.delete`, and `results.insert` with `questions`.
+
 ## Slide size
 
 `slide_size` stores `{w, h}` in slide pixels, defaulting to `1280×720`. `Course::validate()` accepts `1..=8192` on each side, so every project an older version saved still opens. `course.set_slide_size` is stricter on purpose: it accepts only `100..=7680` wide by `100..=4320` high, so a command never makes a slide smaller or larger than the editor offers. A course already outside the command range keeps its size until `course.set_slide_size` sets one inside it. Commands that lay content out (such as `interaction.insert`) keep their margins inside very small slides. `course.set_slide_size` accepts `{"w", "h", "mode"}` with three resize modes:
@@ -1244,4 +1287,4 @@ Scaling does not round. Positions and sizes are computed in `f64` and stored as 
   - `slides_viewed.count == 0` is an **Error** at `/tracking/slides_viewed/count`.
   - `slides_viewed.count > play_slide_count()` is a **Warning** (clamped to `play_slide_count()` at runtime).
   - `quiz.slide` pointing outside play order, or to a slide with neither a `submit_results` trigger nor a `question`, is a **Warning**.
-  - `quiz` with `slide: null` when the course has no graded questions or results slide, or any `quiz` tracking when `course.quiz` is unset, is a **Warning**.
+  - `quiz` with `slide: null` when the course has no graded questions or results slide, or any `quiz` tracking when the quiz that reports to the LMS has no settings (`course.quiz` unset), is a **Warning**.

@@ -290,6 +290,7 @@ pub struct PlayerFrame {
     last_notice_rect: Option<Rect>,
     last_answer_required_rect: Option<Rect>,
     last_review_rect: Option<Rect>,
+    last_quiz_time_rect: Option<Rect>,
     last_slide_rect: Option<Rect>,
     /// The learner dismissed the notice, so it stays hidden for the session.
     notice_dismissed: bool,
@@ -353,6 +354,7 @@ impl Default for PlayerFrame {
             last_notice_rect: None,
             last_answer_required_rect: None,
             last_review_rect: None,
+            last_quiz_time_rect: None,
             last_slide_rect: None,
             notice_dismissed: false,
             focus: crate::focus::FocusManager::new(),
@@ -563,6 +565,12 @@ impl PlayerFrame {
         self.last_review_rect
     }
 
+    /// Screen rect of the time left in the quiz, while it is showing.
+    #[must_use]
+    pub fn quiz_time_rect(&self) -> Option<Rect> {
+        self.last_quiz_time_rect
+    }
+
     /// Set the caption to present on the next frame.
     ///
     /// The app passes the current [`crate::media_driver::CaptionFrame`]; the
@@ -666,6 +674,7 @@ impl PlayerFrame {
         self.last_notice_rect = None;
         self.last_answer_required_rect = None;
         self.last_review_rect = None;
+        self.last_quiz_time_rect = None;
         self.drawer_view = DrawerView::default();
         // The host's DOM layer still owns typing after a restart.
         let dom_owner = self.focus.dom_focus_owner();
@@ -1025,7 +1034,7 @@ impl PlayerFrame {
         let video_window_close =
             crate::view::video_window_layout(player, slide_rect).map(|layout| layout.close);
 
-        let (covered, _) = collect_press_covered_rects(
+        let (mut covered, _) = collect_press_covered_rects(
             full,
             dock,
             docked,
@@ -1043,6 +1052,9 @@ impl PlayerFrame {
             zoom_close,
             video_window_close,
         );
+        if player.quiz_question_covered() {
+            covered.push(slide_area);
+        }
         view.set_reduced_motion(self.reduced_motion);
         let slide_inputs = show_slide(ui, player, view, media, slide_rect, &covered);
         self.focus.set_video_bars(view.last_video_bars().to_vec());
@@ -1107,9 +1119,18 @@ impl PlayerFrame {
                 .paint(ui, player, view.last_items(), focus_transform.as_ref());
         }
         let caption_rect = self.show_captions(ui, player, layout.as_ref(), slide_rect);
-        if !self.ended && !gated && player.answer_required() && !player.dialog_layer_open() {
+        let quiz_covered = !self.ended && !gated && player.quiz_question_covered();
+        if quiz_covered {
+            crate::quiz_time::cover(ui, player, slide_area);
+        }
+        if !self.ended
+            && !gated
+            && !quiz_covered
+            && let Some(text_key) = crate::access::slide_notice(player)
+        {
             self.show_answer_required(
                 ui,
+                text_key,
                 player,
                 view,
                 slide_rect,
@@ -1285,6 +1306,22 @@ impl PlayerFrame {
 
         self.show_review(ui, player, review_text, review_banner, &mut inputs);
         self.show_notice(ui, player, notice_text, notice_banner);
+        // Under the banners and the close button of a lightbox, a picture or a video.
+        let quiz_time_top = [
+            notice_banner_rect,
+            review_banner_rect,
+            close_rect,
+            zoom_close,
+            video_window_close,
+        ]
+        .into_iter()
+        .flatten()
+        .fold(stage.top(), |top, rect| top.max(rect.bottom()));
+        self.last_quiz_time_rect = if self.ended || gated {
+            None
+        } else {
+            crate::quiz_time::draw(ui, player, stage, quiz_time_top)
+        };
 
         let (mut cutouts, hide_all) = collect_press_covered_rects(
             full,
@@ -1313,6 +1350,9 @@ impl PlayerFrame {
             if let Some(rect) = self.last_answer_required_rect {
                 cutouts.push(rect);
             }
+            if let Some(rect) = self.last_quiz_time_rect {
+                cutouts.push(rect);
+            }
             if !self.ended && !gated {
                 cutouts.extend_from_slice(self.focus.ring_cutout_rects());
             }
@@ -1337,7 +1377,10 @@ impl PlayerFrame {
                 }
             });
         }
-        self.last_overlays = FrameOverlays { hide_all, cutouts };
+        self.last_overlays = FrameOverlays {
+            hide_all: hide_all || quiz_covered,
+            cutouts,
+        };
 
         let drawer_target = if self.drawer_open { 1.0 } else { 0.0 };
         let drawer_animating = (self.drawer_progress - drawer_target).abs() > 0.001;
@@ -1426,6 +1469,7 @@ impl PlayerFrame {
     fn show_answer_required(
         &mut self,
         ui: &mut Ui,
+        text_key: &str,
         player: &Player<'_>,
         view: &SlideView,
         slide_rect: Rect,
@@ -1433,7 +1477,7 @@ impl PlayerFrame {
         notice_banner: Option<&NoticeLayout>,
         review_banner: Option<&NoticeLayout>,
     ) {
-        let text = player.course().chrome_string("answerRequired");
+        let text = player.course().chrome_string(text_key);
         if text.is_empty() || !valid_rect(slide_rect) || !valid_rect(slide_area) {
             self.last_answer_required_rect = None;
             return;
@@ -1992,8 +2036,8 @@ fn valid_rect(rect: Rect) -> bool {
     rect.is_positive() && rect.is_finite()
 }
 
-/// The review banner's text: the current question's place among the answered
-/// questions, its result and its points. `None` when not reviewing.
+/// The review banner's text: the current question's place among the questions the review
+/// visits, its result and its points. `None` when not reviewing.
 pub(crate) fn review_banner_text(player: &Player<'_>) -> Option<String> {
     if !player.is_reviewing() {
         return None;
@@ -2001,18 +2045,29 @@ pub(crate) fn review_banner_text(player: &Player<'_>) -> Option<String> {
     let slide = player.current_slide()?;
     let question = slide.question.as_ref()?;
     let answer = player.state().answers.get(&slide.id)?;
-    let answered: Vec<&coursecraft_course::Slide> = player
-        .play_order()
-        .iter()
-        .copied()
-        .filter(|slide| slide.question.is_some() && player.state().answers.contains_key(&slide.id))
-        .collect();
-    let position = answered
-        .iter()
-        .position(|candidate| candidate.id == slide.id)?
-        .saturating_add(1);
-    let total = answered.len();
     let course = player.course();
+    let plain =
+        course.quizzes.is_empty() && !course.quiz.is_some_and(|quiz| quiz.review_only_wrong);
+    let reviewed: Vec<usize> = if plain {
+        // One quiz reviewed whole: the place among all answered questions, practice too.
+        player
+            .play_order()
+            .iter()
+            .enumerate()
+            .filter(|(_, slide)| {
+                slide.question.is_some() && player.state().answers.contains_key(&slide.id)
+            })
+            .map(|(i, _)| i)
+            .collect()
+    } else {
+        player.reviewed_slides()
+    };
+    let current = player.state().slide;
+    let position = reviewed
+        .iter()
+        .position(|index| *index == current)?
+        .saturating_add(1);
+    let total = reviewed.len();
     let place = fill(
         course.chrome_string("reviewQuestion"),
         &[("n", &position.to_string()), ("total", &total.to_string())],

@@ -61,6 +61,8 @@ pub(crate) fn minimal_course(title: &str) -> Course {
         fonts: Vec::new(),
         background_audio: None,
         glossary: Vec::new(),
+        quizzes: Vec::new(),
+        question_defaults: coursecraft_course::QuestionDefaults::default(),
         editor: Default::default(),
         resources: Vec::new(),
         text_styles: Vec::new(),
@@ -4613,6 +4615,7 @@ fn tr_12_slides_viewed_only_omits_mastery_and_preserves_tracking() {
     let mut slides_only = minimal_course("Slides Only With Quiz");
     slides_only.quiz = Some(QuizSettings {
         passing_percent: 80,
+        ..QuizSettings::default()
     });
     slides_only.tracking = TrackingSettings {
         slides_viewed: Some(SlidesViewedTracking::All),
@@ -4692,6 +4695,7 @@ fn tr_12_slides_viewed_and_quiz_uses_completed_or_passed() {
     let mut both = minimal_course("Both Tracking");
     both.quiz = Some(QuizSettings {
         passing_percent: 80,
+        ..QuizSettings::default()
     });
     both.tracking = TrackingSettings {
         slides_viewed: Some(SlidesViewedTracking::AtLeast { count: 1 }),
@@ -4764,6 +4768,7 @@ fn tr_12_quiz_only_and_no_quiz_settings_tracking_manifests() {
     let mut quiz_with_pass = minimal_course("Quiz Only With Pass");
     quiz_with_pass.quiz = Some(QuizSettings {
         passing_percent: 75,
+        ..QuizSettings::default()
     });
     quiz_with_pass.tracking = TrackingSettings {
         slides_viewed: None,
@@ -6048,6 +6053,7 @@ fn m89_scorm12_mastery_score_follows_status_mode() {
         let mut course = minimal_course("Status Mode");
         course.quiz = Some(QuizSettings {
             passing_percent: 80,
+            ..QuizSettings::default()
         });
         course.editor.last_publish = Some(PublishSettings {
             standard: "scorm12".into(),

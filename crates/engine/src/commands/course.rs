@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, HashSet};
 use coursecraft_course::{
     ALL_THEME_COLOR_SLOTS, Autofit, BackgroundAudio, Color, Course, FontFace, FontStyle, Guide,
     Location, MAX_FONT_FACES, MAX_FONT_FAMILY_CHARS, MAX_PLAYER_PRESET_BYTES, Object, ObjectKind,
-    PLAYER_PRESET_VERSION, Paragraph, PlayerPreset, QuizSettings, QuizTracking, Rect, Slide,
+    PLAYER_PRESET_VERSION, Paragraph, PlayerPreset, QuizTracking, Rect, Slide,
     SlidesViewedTracking, StateExtraKind, StringTarget, TextRun, TextStyle, Theme, Value,
     VariableDef, course_string_locations, find_in_course, normalize_hex, replace_in_target,
     string_mut,
@@ -560,32 +560,6 @@ pub(super) fn check_next_requirement(
         Some(coursecraft_course::ValueKind::Bool) => Ok(()),
         Some(_) => Err(bad(cmd, format!("variable {name:?} is not true/false"))),
     }
-}
-
-pub(super) fn course_set_quiz(s: &mut Session, p: &Json) -> Result<Json> {
-    const C: &str = "course.set_quiz";
-    let was_valid = s.is_playable();
-    let map = obj(C, p)?;
-    match map.get("passing_percent") {
-        None => return Err(bad(C, "missing `passing_percent`")),
-        Some(Json::Null) => {
-            s.course.quiz = None;
-        }
-        Some(Json::Number(n)) => {
-            let Some(val) = n.as_u64() else {
-                return Err(bad(C, "`passing_percent` must be an integer 0..=100"));
-            };
-            if val > 100 {
-                return Err(bad(C, "`passing_percent` must be 0..=100"));
-            }
-            #[allow(clippy::cast_possible_truncation)]
-            let passing_percent = val as u8;
-            s.course.quiz = Some(QuizSettings { passing_percent });
-        }
-        _ => return Err(bad(C, "`passing_percent`: expected integer or null")),
-    }
-    keep_valid(s, was_valid)?;
-    Ok(Json::Null)
 }
 
 pub(super) fn course_set_publish_settings(s: &mut Session, p: &Json) -> Result<Json> {

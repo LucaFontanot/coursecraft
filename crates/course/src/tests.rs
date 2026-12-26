@@ -4008,6 +4008,7 @@ fn master_with_layers_question_or_draw_is_still_an_error() {
     with_master(&mut c, "m1").draw = Some(crate::BankDraw {
         bank: "b".into(),
         count: 1,
+        ..crate::BankDraw::default()
     });
     assert!(errors(&c).iter().any(|e| e.contains("must not have draw")));
 }
@@ -6617,6 +6618,7 @@ fn banks_and_draw_round_trip_and_are_omitted_when_unused() {
     draw_slide.draw = Some(crate::BankDraw {
         bank: "bank1".into(),
         count: 1,
+        ..crate::BankDraw::default()
     });
     assert_eq!(errors(&course), Vec::<String>::new());
     let saved = course.to_json().unwrap();
@@ -6776,6 +6778,7 @@ fn bank_slides_must_have_a_question_and_no_draw() {
     course.banks[0].slides[0].draw = Some(crate::BankDraw {
         bank: "bank1".into(),
         count: 1,
+        ..crate::BankDraw::default()
     });
     assert!(
         errors(&course)
@@ -6804,6 +6807,7 @@ fn draw_needs_an_existing_bank_a_sane_count_and_no_question() {
         crate::BankDraw {
             bank: "bank1".into(),
             count: 2,
+            ..crate::BankDraw::default()
         },
     );
     assert_eq!(errors(&course), Vec::<String>::new());
@@ -6813,6 +6817,7 @@ fn draw_needs_an_existing_bank_a_sane_count_and_no_question() {
         crate::BankDraw {
             bank: "ghost".into(),
             count: 1,
+            ..crate::BankDraw::default()
         },
     );
     assert!(
@@ -6828,6 +6833,7 @@ fn draw_needs_an_existing_bank_a_sane_count_and_no_question() {
         crate::BankDraw {
             bank: "bank1".into(),
             count: 0,
+            ..crate::BankDraw::default()
         },
     );
     assert!(
@@ -6841,6 +6847,7 @@ fn draw_needs_an_existing_bank_a_sane_count_and_no_question() {
         crate::BankDraw {
             bank: "bank1".into(),
             count: 3,
+            ..crate::BankDraw::default()
         },
     );
     assert!(
@@ -6854,6 +6861,7 @@ fn draw_needs_an_existing_bank_a_sane_count_and_no_question() {
         crate::BankDraw {
             bank: "bank1".into(),
             count: 1,
+            ..crate::BankDraw::default()
         },
     );
     course
@@ -6887,6 +6895,7 @@ fn draw_counts_from_one_bank_may_not_add_up_past_its_size() {
         slide.draw = Some(crate::BankDraw {
             bank: "bank1".into(),
             count: 1,
+            ..crate::BankDraw::default()
         });
     }
     assert_eq!(errors(&course), Vec::<String>::new());
@@ -6901,6 +6910,7 @@ fn draw_counts_from_one_bank_may_not_add_up_past_its_size() {
     slide.draw = Some(crate::BankDraw {
         bank: "bank1".into(),
         count: 1,
+        ..crate::BankDraw::default()
     });
     assert!(
         errors(&course).iter().any(|e| e.contains("add up to")),
@@ -6915,6 +6925,7 @@ fn masters_and_templates_must_not_carry_draw() {
     with_master(&mut course, "m1").draw = Some(crate::BankDraw {
         bank: "bank1".into(),
         count: 1,
+        ..crate::BankDraw::default()
     });
     assert!(
         errors(&course)
@@ -6929,6 +6940,7 @@ fn masters_and_templates_must_not_carry_draw() {
     template.draw = Some(crate::BankDraw {
         bank: "bank1".into(),
         count: 1,
+        ..crate::BankDraw::default()
     });
     course.templates.push(template);
     assert!(
@@ -8046,6 +8058,7 @@ fn u04_first_error_matches_validate_across_valid_and_invalid_courses() {
             c.scenes[0].slides[0].draw = Some(crate::BankDraw {
                 bank: "no-bank".into(),
                 count: 1,
+                ..crate::BankDraw::default()
             });
         }),
         ("bad_bank_draw_count_exceeds", |c| {
@@ -8059,11 +8072,13 @@ fn u04_first_error_matches_validate_across_valid_and_invalid_courses() {
             c.scenes[0].slides[0].draw = Some(crate::BankDraw {
                 bank: "bank-1".into(),
                 count: 2,
+                ..crate::BankDraw::default()
             });
         }),
         ("bad_quiz_passing_percent", |c| {
             c.quiz = Some(crate::QuizSettings {
                 passing_percent: 120,
+                ..crate::QuizSettings::default()
             });
         }),
         ("bad_quiz_question_choices", |c| {
@@ -8138,6 +8153,7 @@ fn u04_validate_slide_errors_matches_full_validate_for_slide_mutations() {
             c.scenes[0].slides[0].draw = Some(crate::BankDraw {
                 bank: "missing-bank".into(),
                 count: 1,
+                ..crate::BankDraw::default()
             });
         }),
     ];
@@ -8200,6 +8216,7 @@ fn u04_validate_slide_errors_matches_full_validate_for_slide_mutations() {
         tmpl.draw = Some(crate::BankDraw {
             bank: "any".into(),
             count: 1,
+            ..crate::BankDraw::default()
         });
         c.templates.push(tmpl);
         let expected = c.first_error();
@@ -10328,6 +10345,7 @@ fn tr_02_tracking_validation_reports_result_and_diff() {
     draw_slide.draw = Some(crate::BankDraw {
         bank: "bank1".into(),
         count: 2,
+        ..crate::BankDraw::default()
     });
     let total = bank_course.play_slide_count();
     assert_eq!(
@@ -10370,6 +10388,7 @@ fn tr_02_tracking_validation_reports_result_and_diff() {
         with_master(&mut c, "m-master");
         c.quiz = Some(crate::QuizSettings {
             passing_percent: 80,
+            ..crate::QuizSettings::default()
         });
         c.tracking.quiz = Some(crate::QuizTracking {
             slide: Some(bad_id.into()),
@@ -10390,6 +10409,7 @@ fn tr_02_tracking_validation_reports_result_and_diff() {
     no_trigger.scenes[0].slides[0].triggers.clear();
     no_trigger.quiz = Some(crate::QuizSettings {
         passing_percent: 80,
+        ..crate::QuizSettings::default()
     });
     no_trigger.tracking.quiz = Some(crate::QuizTracking {
         slide: Some(first_id),
@@ -10418,6 +10438,7 @@ fn tr_02_tracking_validation_reports_result_and_diff() {
     }
     no_quiz_content.quiz = Some(crate::QuizSettings {
         passing_percent: 80,
+        ..crate::QuizSettings::default()
     });
     no_quiz_content.tracking.quiz = Some(crate::QuizTracking { slide: None });
     assert!(
@@ -10545,6 +10566,7 @@ fn tr_02_reports_result_quiz_tracking_and_helpers() {
     quiz_course.scenes[0].slides[0].draw = Some(crate::BankDraw {
         bank: "bank1".into(),
         count: 1,
+        ..crate::BankDraw::default()
     });
     assert!(quiz_course.has_graded_questions());
     assert!(quiz_course.reports_result());

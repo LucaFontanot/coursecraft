@@ -732,6 +732,11 @@ pub(crate) fn build_list_with_notice(
 ) -> Vec<FocusTarget> {
     let mut list =
         build_list_with_visibility(player, show_nav, show_menu, drawer_open, visibility, drawer);
+    // A paused quiz with a time limit covers its question, so only the player's own
+    // controls are left.
+    if player.quiz_question_covered() {
+        list.retain(|target| matches!(target, FocusTarget::Chrome(_)));
+    }
     if player.dialog_layer_open() {
         return list;
     }

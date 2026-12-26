@@ -1623,10 +1623,10 @@ fn open_drop_targets(player: &Player<'_>) -> Vec<String> {
     if question.kind != QuestionKind::DragDrop {
         return Vec::new();
     }
-    let locked = player.state().answers.get(&slide.id).is_some_and(|answer| {
+    let answered = player.state().answers.get(&slide.id).is_some_and(|answer| {
         answer.correct || (question.attempts != 0 && answer.attempts >= question.attempts)
     });
-    if locked {
+    if answered || player.quiz_time_over() {
         Vec::new()
     } else {
         question

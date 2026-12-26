@@ -566,6 +566,24 @@ pub fn build_access_tree(
         };
     }
 
+    // A paused quiz with a time limit keeps its question to itself: the notice and the
+    // player's own controls are all there is.
+    if player.quiz_question_covered() {
+        nodes.push(crate::quiz_time::paused_node(player, frame.slide_rect()));
+        for target in &list {
+            if let Some(node) = target_node(player, frame, items, slide, target)
+                && !nodes.iter().any(|other| other.key == node.key)
+            {
+                nodes.push(node);
+            }
+        }
+        return AccessTree {
+            title,
+            nodes,
+            question_answer: None,
+        };
+    }
+
     // A lightbox is a modal dialog named by its slide's title. Everything that
     // follows belongs to it in the reading order.
     if player.lightbox_open() {
@@ -1494,11 +1512,15 @@ fn notice_nodes(
             nodes.push(node);
         }
     }
-    if player.answer_required() && !player.dialog_layer_open() {
-        let label = player.course().chrome_string("answerRequired").to_owned();
+    if let Some(text_key) = slide_notice(player) {
+        let label = player.course().chrome_string(text_key).to_owned();
         if !label.is_empty() {
             nodes.push(AccessNode {
-                key: "answer-required".to_owned(),
+                key: if text_key == "answerRequired" {
+                    "answer-required".to_owned()
+                } else {
+                    "retry-refused".to_owned()
+                },
                 role: AccessRole::Text,
                 label,
                 value: None,
@@ -1518,6 +1540,9 @@ fn notice_nodes(
                 screen: true,
             });
         }
+    }
+    if let Some(node) = crate::quiz_time::node(player, frame.quiz_time_rect()) {
+        nodes.push(node);
     }
     if let Some(text) = review_banner_text(player) {
         nodes.push(AccessNode {
@@ -1550,6 +1575,20 @@ fn notice_nodes(
     }
 }
 
+/// The text shown over the slide for what the learner just tried in vain: Submit without an
+/// answer, or a retry that would leave the questions closed.
+pub(crate) fn slide_notice(player: &Player<'_>) -> Option<&'static str> {
+    if player.dialog_layer_open() {
+        None
+    } else if player.answer_required() {
+        Some("answerRequired")
+    } else if player.retry_refused() {
+        Some("retryRefused")
+    } else {
+        None
+    }
+}
+
 /// The live-region text for a tree change, if anything should be announced.
 #[must_use]
 pub fn announcement(
@@ -1557,6 +1596,28 @@ pub fn announcement(
     current: &AccessTree,
     player: &Player<'_>,
 ) -> Option<String> {
+    let time = crate::quiz_time::announcement(previous, current);
+    let event = event_announcement(previous, current, player);
+    match (time, event) {
+        (Some(time), Some(event)) => Some(crate::quiz_time::sentences(&time, &event)),
+        (time, event) => time.or(event),
+    }
+}
+
+/// What to announce for the change itself, apart from the time left in a quiz.
+fn event_announcement(
+    previous: Option<&AccessTree>,
+    current: &AccessTree,
+    player: &Player<'_>,
+) -> Option<String> {
+    if let Some(node) = current
+        .nodes
+        .iter()
+        .find(|n| crate::quiz_time::is_paused(n))
+    {
+        let known = previous.is_some_and(|tree| tree.nodes.iter().any(crate::quiz_time::is_paused));
+        return (!known && !node.label.is_empty()).then(|| node.label.clone());
+    }
     if let Some(text) = review_announcement(previous, current, player) {
         return Some(text);
     }
@@ -1701,7 +1762,7 @@ pub fn returned_item_announcement(
 /// seconds, not on every tick.
 fn timer_announcement(previous: &AccessTree, current: &AccessTree) -> Option<String> {
     for node in &current.nodes {
-        if node.role != AccessRole::Timer {
+        if node.role != AccessRole::Timer || crate::quiz_time::is_node(node) {
             continue;
         }
         let before = previous.nodes.iter().find(|n| n.key == node.key);
@@ -1746,7 +1807,7 @@ fn review_announcement(
 /// The notice text the first time it appears in the tree, so the learner hears
 /// it once when the banner or `answerRequired` notice appears and not again on later frames.
 fn notice_announcement(previous: Option<&AccessTree>, current: &AccessTree) -> Option<String> {
-    for key in ["notice", "answer-required"] {
+    for key in ["notice", "answer-required", "retry-refused"] {
         if let Some(node) = current.nodes.iter().find(|n| n.key == key)
             && !previous.is_some_and(|prev| prev.nodes.iter().any(|n| n.key == key))
             && !node.label.is_empty()
@@ -2681,8 +2742,11 @@ fn target_node(
                     &[("label", &label), ("target", &target_label)],
                 );
             }
+            let retry_unavailable = player.retry_unavailable(id);
             let hint = if object.drag.is_some() {
                 Some(player.course().chrome_string("dragHint").to_owned())
+            } else if retry_unavailable {
+                Some(player.course().chrome_string("retryRefused").to_owned())
             } else {
                 None
             };
@@ -2710,7 +2774,7 @@ fn target_node(
                 labelled_by: None,
                 described_by: None,
                 radio_group: None,
-                disabled: false,
+                disabled: retry_unavailable,
                 current: false,
                 target: Some(target.clone()),
                 rect: item.map_or_else(|| object_rect(player, object), |i| i.rect),
@@ -3118,7 +3182,7 @@ fn target_node(
                     Some(ReviewMark::Correct)
                 } else if !region.correct && marked {
                     Some(ReviewMark::Incorrect)
-                } else if region.correct && !marked {
+                } else if region.correct && !marked && player.review_shows_correct() {
                     Some(ReviewMark::MissedCorrect)
                 } else {
                     None

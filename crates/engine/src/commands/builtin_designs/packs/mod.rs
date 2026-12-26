@@ -567,6 +567,8 @@ impl Pack {
             fonts: Vec::new(),
             background_audio: None,
             glossary: Vec::new(),
+            quizzes: Vec::new(),
+            question_defaults: coursecraft_course::QuestionDefaults::default(),
             editor: Default::default(),
             resources: Vec::new(),
             text_styles: Vec::new(),
