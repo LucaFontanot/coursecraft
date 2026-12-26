@@ -110,6 +110,8 @@ markMissed	Bonne réponse
 printBlocked	Autorisez les fenêtres pop-up pour imprimer cette page.
 printTitle	Certificat
 startOver	Recommencer
+restartPrompt	Recommencer le cours ? Votre progression et vos réponses seront effacées.
+restartKeepGoing	Continuer
 resumePrompt	Voulez-vous reprendre là où vous vous êtes arrêté ?
 resumeCourse	Reprendre
 video	Vidéo

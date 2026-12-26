@@ -110,6 +110,8 @@ markMissed	Jawaban benar
 printBlocked	Izinkan pop-up untuk mencetak halaman ini.
 printTitle	Sertifikat
 startOver	Mulai dari awal
+restartPrompt	Mulai kursus dari awal? Progres dan jawaban Anda akan dihapus.
+restartKeepGoing	Lanjutkan
 resumePrompt	Ingin melanjutkan dari bagian terakhir?
 resumeCourse	Lanjutkan
 video	Video

@@ -110,6 +110,8 @@ markMissed	Resposta certa
 printBlocked	Permita pop-ups para imprimir esta página.
 printTitle	Certificado
 startOver	Começar de novo
+restartPrompt	Recomeçar o curso? Seu progresso e suas respostas serão apagados.
+restartKeepGoing	Continuar
 resumePrompt	Quer continuar de onde parou?
 resumeCourse	Continuar
 video	Vídeo

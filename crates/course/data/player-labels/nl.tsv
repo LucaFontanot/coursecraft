@@ -110,6 +110,8 @@ markMissed	Juiste antwoord
 printBlocked	Sta pop-ups toe om deze pagina af te drukken.
 printTitle	Certificaat
 startOver	Opnieuw beginnen
+restartPrompt	De cursus opnieuw beginnen? Je voortgang en antwoorden worden gewist.
+restartKeepGoing	Doorgaan
 resumePrompt	Wil je verdergaan waar je gebleven was?
 resumeCourse	Verdergaan
 video	Video
