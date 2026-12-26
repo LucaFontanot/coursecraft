@@ -78,6 +78,8 @@ const TITLE_MAX: f32 = 280.0;
 /// The Submit button's label is cut past this width, and padded on each side.
 const SUBMIT_TEXT_MAX: f32 = 160.0;
 const SUBMIT_PAD: f32 = 14.0;
+/// The narrowest Submit, with a tick for its label.
+const SUBMIT_TIGHT: f32 = 40.0;
 const SEEK_MIN: f32 = 32.0;
 const SEEK_TRACK: f32 = 4.0;
 const SEEK_HANDLE: f32 = 6.0;
@@ -2373,6 +2375,7 @@ impl PlayerFrame {
             || self.drawer_open
             || self.speed_open
             || self.caption_menu_open
+            || self.more_menu.open
             || over_strip
             || focused
             || paused
@@ -2956,6 +2959,19 @@ struct StripOptions {
     logo_size: Option<Vec2>,
 }
 
+/// Make room for the More button and the learner's settings: the logo goes, then Submit's
+/// label is cut. `false` when neither can give more.
+fn make_room(logo: &mut Option<Vec2>, submit_width: &mut f32, missing: f32) -> bool {
+    if logo.take().is_some() {
+        return true;
+    }
+    if *submit_width <= SUBMIT_TIGHT {
+        return false;
+    }
+    *submit_width = (*submit_width - missing - 0.5).max(SUBMIT_TIGHT);
+    true
+}
+
 fn strip_layout(
     ui: &Ui,
     player: &Player<'_>,
@@ -3011,12 +3027,14 @@ fn strip_layout(
     // Submit keeps its place while anything else can go: without it the
     // learner could not answer.
     let submit_text = course_submit_label(player);
-    let submit_width = if settings.submit_available() && started {
+    let submit_full = if settings.submit_available() && started {
         (measure(ui, submit_text, &title_font).min(SUBMIT_TEXT_MAX) + 2.0 * SUBMIT_PAD)
             .max(STRIP_BUTTON)
     } else {
         0.0
     };
+
+    let mut submit_width = submit_full;
 
     let mut show_title = settings.show_title;
     let mut show_counter = true;
@@ -3088,6 +3106,8 @@ fn strip_layout(
         if needed <= max_width {
             break;
         }
+        // The author's own buttons and the learner's settings are nowhere else.
+        let only_here = show_more || show_learner;
         let dropped = [
             &mut show_title,
             &mut show_counter,
@@ -3103,15 +3123,32 @@ fn strip_layout(
             &mut show_volume,
             &mut show_seekbox,
             &mut show_language,
-            &mut show_more,
-            &mut show_learner,
-            &mut show_menu,
-            &mut show_nav,
         ]
         .into_iter()
         .find(|flag| **flag);
+        if dropped.is_none()
+            && only_here
+            && make_room(&mut logo_size, &mut submit_width, needed - max_width)
+        {
+            continue;
+        }
+        let dropped = dropped.or_else(|| {
+            [
+                &mut show_more,
+                &mut show_learner,
+                &mut show_menu,
+                &mut show_nav,
+            ]
+            .into_iter()
+            .find(|flag| **flag)
+        });
         if let Some(flag) = dropped {
             *flag = false;
+            if only_here && !show_more && !show_learner {
+                // Both are gone after all: what made room for them comes back.
+                logo_size = options.logo_size;
+                submit_width = submit_full;
+            }
         } else if logo_size.is_some() {
             logo_size = None;
         } else {
@@ -3223,16 +3260,15 @@ fn strip_layout(
     // left of Previous, and the seek bar's start edge is its right edge.
     // Keyboard meanings do not change (see draw_secondary_controls).
     let rtl = player_is_rtl(player);
-    let language = language.map(|item| if rtl { mirror_rect_x(item, rect) } else { item });
-    let learner = learner.map(|item| if rtl { mirror_rect_x(item, rect) } else { item });
-    let more = more.map(|item| if rtl { mirror_rect_x(item, rect) } else { item });
+    let sided = |item: Rect| if rtl { mirror_rect_x(item, rect) } else { item };
+    let language = language.map(sided);
+    let learner = learner.map(sided);
+    let more = more.map(sided);
     let custom = own_area.map_or_else(Vec::new, |area| {
-        let area = if rtl { mirror_rect_x(area, rect) } else { area };
-        custom_buttons::place(area, &own_buttons, rtl)
+        custom_buttons::place(sided(area), &own_buttons, rtl)
     });
     let tabs = tabs_area.map_or_else(Vec::new, |area| {
-        let area = if rtl { mirror_rect_x(area, rect) } else { area };
-        bar_tabs::place(area, &bar_tabs, rtl)
+        bar_tabs::place(sided(area), &bar_tabs, rtl)
     });
     let (
         logo,
@@ -3399,17 +3435,29 @@ fn draw_submit(
         .rect_filled(pill, look::corner(ui.ctx(), 8), fill);
     let fg = contrasting_fg(accent);
     let fg = if enabled { fg } else { fg.gamma_multiply(0.6) };
-    paint_truncated_text(
-        ui.painter(),
-        pill.center(),
-        Align2::CENTER_CENTER,
-        rtl,
-        course_submit_label(player),
-        look::font(ui.ctx(), SIZE_BODY, false),
-        fg,
-        (rect.width() - 2.0 * SUBMIT_PAD).max(0.0) + 1.0,
-        None,
-    );
+    let label = course_submit_label(player);
+    let font = look::font(ui.ctx(), SIZE_BODY, false);
+    let room = (rect.width() - 2.0 * SUBMIT_PAD).max(0.0) + 1.0;
+    if rect.width() < 2.0 * SUBMIT_TIGHT && measure(ui, label, &font) > room {
+        // No letter or two would say it. Its name for screen readers stays.
+        let at = |x: f32, y: f32| pill.center() + vec2(x, y);
+        ui.painter().line(
+            vec![at(-6.0, 0.0), at(-2.0, 4.0), at(6.0, -5.0)],
+            Stroke::new(2.0, fg),
+        );
+    } else {
+        paint_truncated_text(
+            ui.painter(),
+            pill.center(),
+            Align2::CENTER_CENTER,
+            rtl,
+            label,
+            font,
+            fg,
+            room,
+            None,
+        );
+    }
     if resp.clicked() && enabled {
         resp.request_focus();
         inputs.push(Input::Submit);

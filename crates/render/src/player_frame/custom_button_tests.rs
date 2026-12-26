@@ -196,3 +196,66 @@ fn a_course_that_reads_from_the_right_mirrors_the_buttons() {
     let second = screen.rect(&own(2)).expect("the second");
     assert!(first.left() > second.right());
 }
+
+/// The course with a question under Submit, the learner's settings and a long label.
+fn crowded() -> Course {
+    let mut course = course("bar");
+    course.player.show_submit = true;
+    course.player.learner_settings = true;
+    course.strings.insert(
+        "submit".to_owned(),
+        "Send my answer to the course".to_owned(),
+    );
+    course.scenes[0].slides[0].question = serde_json::from_value(json!({
+        "kind": "multiple_choice", "prompt": "Which?",
+        "choices": [{ "id": "a", "text": "A", "correct": true }, { "id": "b", "text": "B" }]
+    }))
+    .expect("question");
+    course
+}
+
+#[test]
+fn the_narrowest_bar_cuts_submit_and_keeps_more_and_the_settings() {
+    let course = crowded();
+    for width in [320.0, 360.0] {
+        let screen = Screen::new(&course, vec2(width, 568.0));
+        let window = Rect::from_min_size(pos2(0.0, 0.0), vec2(width, 568.0));
+        for button in [
+            ChromeButton::Outline,
+            ChromeButton::MoreButtons,
+            ChromeButton::Settings,
+            ChromeButton::Submit,
+        ] {
+            let rect = screen.rect(&button);
+            assert!(
+                rect.is_some_and(|rect| window.contains_rect(rect)),
+                "{button:?} at {rect:?} in {width}"
+            );
+        }
+    }
+    let mut plain = crowded();
+    plain.player.buttons.clear();
+    plain.player.learner_settings = false;
+    let whole = Screen::new(&plain, vec2(320.0, 568.0));
+    let cut = Screen::new(&course, vec2(320.0, 568.0));
+    let width = |screen: &Screen<'_>| screen.rect(&ChromeButton::Submit).expect("Submit").width();
+    assert!(width(&cut) < width(&whole), "only a crowded bar cuts it");
+}
+
+#[test]
+fn a_bar_that_hides_itself_stays_while_more_is_open() {
+    let course = course("bar");
+    let mut screen = Screen::new(&course, PHONE);
+    screen.frame.overlay_strip = true;
+    screen.pressed(Vec::new());
+    let more = screen.rect(&ChromeButton::MoreButtons).expect("More");
+    screen.click(more.center());
+    assert!(screen.frame.more_buttons_open());
+    // Away from the bar for longer than it takes to hide.
+    screen.pressed(vec![Event::PointerMoved(pos2(180.0, 200.0))]);
+    for _ in 0..60 {
+        screen.run(Vec::new());
+    }
+    assert!(screen.frame.more_buttons_open());
+    assert!(screen.frame.strip_rect().is_some());
+}
