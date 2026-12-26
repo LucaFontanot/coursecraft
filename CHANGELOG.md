@@ -4,6 +4,8 @@ What changed in each release, newest first. Versions follow [semantic versioning
 
 ## Unreleased
 
+- **Finished SCORM courses stay finished:** a learner who completed a course and opens it again keeps the result, also on an LMS that starts a new attempt after a normal exit.
+
 ## 0.21.0
 
 CourseCraft now speaks your language, 26 besides English, and the whole editor has a calmer, redesigned interface: what authors use every day is in view, the rest is one clear step away, and every setting has one place. Thanks to Luca for the redesign.

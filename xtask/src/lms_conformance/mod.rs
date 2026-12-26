@@ -117,6 +117,15 @@ const SCENARIOS: &[(&str, &str, &str, &[&str])] = &[
         &["examples/hello-course/pass.inputs.json"],
     ),
     (
+        "hello-reopen",
+        "hello",
+        "examples/hello-course/course.json",
+        &[
+            "examples/hello-course/pass.inputs.json",
+            "examples/hello-course/reopen.inputs.json",
+        ],
+    ),
+    (
         "showcase-pass",
         "showcase",
         "examples/showcase/course.json",
@@ -601,5 +610,41 @@ fn report(out: &Path, outcomes: &[Outcome]) -> Result<(), String> {
         Ok(())
     } else {
         Err(format!("{failed} of {} runs failed", outcomes.len()))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::load_scenarios;
+    use std::path::Path;
+
+    /// The oracle keeps the last value of each element over every launch, so a
+    /// reopened course that lost its result would show here as `incomplete`.
+    #[test]
+    fn reopening_a_finished_course_keeps_the_expected_result() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .parent()
+            .expect("workspace root");
+        let only = ["hello-pass".to_owned(), "hello-reopen".to_owned()];
+        let scenarios = load_scenarios(root, &only).expect("scenarios load");
+        let [pass, reopen] = scenarios.as_slice() else {
+            panic!("expected two scenarios");
+        };
+        assert_eq!(reopen.launches.len(), 2);
+        for (standard, status, exit) in [
+            ("scorm12", "cmi.core.lesson_status", "cmi.core.exit"),
+            ("scorm2004", "cmi.success_status", "cmi.exit"),
+        ] {
+            let once = pass.expected(standard);
+            let again = reopen.expected(standard);
+            assert!(again.violations.is_empty(), "{:?}", again.violations);
+            assert_eq!(again.writes[status], "passed", "{standard}");
+            assert_eq!(again.writes[exit], "suspend", "{standard}");
+            for (key, value) in &once.writes {
+                if !super::oracle::timing_dependent(key) {
+                    assert_eq!(again.writes.get(key), Some(value), "{standard} {key}");
+                }
+            }
+        }
     }
 }
