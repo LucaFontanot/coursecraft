@@ -5,14 +5,19 @@ mod follow_ups;
 mod intersections_drag;
 mod language;
 mod layers_states;
+mod menu;
 mod navigation;
+mod player_buttons;
 mod questions;
 mod quiz;
 mod restart;
 mod slide_actions;
+mod slide_rules;
 mod tracking;
 mod video_watch;
 mod visited_objects;
+
+pub use menu::{MenuRow, MenuTarget};
 
 pub use follow_ups::watches_media_time;
 pub use questions::parse_numeric_entry;
@@ -383,6 +388,10 @@ fn matches(pattern: &Event, fired: &Event) -> bool {
         ) => a == b,
         (Event::ChoiceSelected { choice: None }, Event::ChoiceSelected { .. }) => true,
         (
+            Event::PlayerButtonPressed { button: a, .. },
+            Event::PlayerButtonPressed { button: b, .. },
+        ) => a == b,
+        (
             Event::KeyPressed {
                 key: pat_key,
                 object: pat_obj,
@@ -571,6 +580,10 @@ impl<'c> Player<'c> {
         self.handle_into_inner(input, out, sink.as_mut());
         self.note_object_used(used, out_start, out);
         self.run_follow_ups(out_start, out, sink.as_mut());
+        let moved_from = out.len();
+        if self.auto_advance(out, sink.as_mut()) {
+            self.run_follow_ups(moved_from, out, sink.as_mut());
+        }
         self.submit_ended_quizzes(out);
         self.flush_videos_watched(out);
         self.evaluate_tracking(out_start, out);
@@ -682,6 +695,10 @@ impl<'c> Player<'c> {
             Input::TimeAway { ms } => self.tick_quiz_clocks(*ms, &mut q, out),
             Input::OpenResource { resource } => {
                 self.open_resource_input(resource, out);
+                return;
+            }
+            Input::OpenMenuLink { entry } => {
+                self.open_menu_link(entry, out);
                 return;
             }
             Input::SetSpeed { rate } => {
@@ -905,92 +922,17 @@ impl<'c> Player<'c> {
                 return;
             }
             Input::Submit => {
-                let epoch = self.st.epoch;
-                let out_start = out.len();
-                let attempts_before = self
-                    .st
-                    .answers
-                    .get(self.current_slide_id())
-                    .map_or(0, |a| a.attempts);
-                let delegated = self.submit_input(&mut q, out);
-                self.process_with_budget(&mut q, out, trace.as_deref_mut(), &mut budget);
-                // The bar left grading to a `submit` trigger, but every such
-                // trigger was skipped by its condition: no trigger graded the
-                // question, so the bar grades it itself now that the triggers
-                // have run. A trigger that graded (attempts moved), asked for
-                // an answer, or left the slide leaves nothing to do.
-                let asked = out[out_start..]
-                    .iter()
-                    .any(|effect| matches!(effect, Effect::AnswerRequired));
-                let still_open = self.st.epoch == epoch
-                    && !self.st.exited
-                    && self.slide().is_some_and(|slide| {
-                        !self.question_locked_on_slide(slide)
-                            && self.st.answers.get(&slide.id).map_or(0, |a| a.attempts)
-                                == attempts_before
-                    });
-                if delegated && still_open && !asked {
-                    self.grade(&mut q, out);
-                    self.process_with_budget(&mut q, out, trace.as_deref_mut(), &mut budget);
-                }
+                self.submit_button(&mut q, out, trace, &mut budget);
+                return;
+            }
+            Input::Menu => {
+                self.menu_button(&mut q, out, trace, &mut budget);
                 return;
             }
             Input::Next | Input::Previous | Input::SwipeNext | Input::SwipePrevious => {
-                // A swipe is the same input as the button it stands in for,
-                // plus its own on/off switch: every gate below (lightbox,
-                // review, bar/nav availability, the Next rule, the jump and
-                // the slide-entry triggers it fires) is the button's.
-                let forward = matches!(input, Input::Next | Input::SwipeNext);
-                let via_swipe = matches!(input, Input::SwipeNext | Input::SwipePrevious);
-                if self.dialog_layer_open() {
-                    warn(
-                        out,
-                        "player navigation is disabled while a dialog layer is open",
-                    );
+                if !self.nav_input(input, &mut q, out, trace.as_deref_mut(), &mut budget) {
                     return;
                 }
-                if self.st.lightbox.is_some() {
-                    self.trace_block(&mut trace, None, crate::BlockReason::LightboxBlocksNav);
-                    warn(
-                        out,
-                        "player navigation is disabled while a lightbox is open",
-                    );
-                    return;
-                }
-                if via_swipe {
-                    let settings = self.effective_player();
-                    let swipe_on = if forward {
-                        settings.swipe_next
-                    } else {
-                        settings.swipe_prev
-                    };
-                    if !swipe_on {
-                        self.trace_block(&mut trace, None, crate::BlockReason::SwipeDisabled);
-                        warn(out, "swipe navigation is turned off on this slide");
-                        return;
-                    }
-                }
-                if self.st.reviewing_from.is_some() {
-                    self.review_nav(forward, &mut q, out);
-                    self.process(&mut q, out, trace);
-                    return;
-                }
-                if !self.effective_player().nav_available() {
-                    self.trace_block(&mut trace, None, crate::BlockReason::NavDisabled);
-                    warn(out, "player navigation is turned off on this slide");
-                    return;
-                }
-                if forward && !self.can_next() {
-                    self.trace_block(&mut trace, None, crate::BlockReason::NextLocked);
-                    warn(out, "Next is locked until this slide is complete");
-                    return;
-                }
-                let target = if forward {
-                    SlideTarget::Next
-                } else {
-                    SlideTarget::Previous
-                };
-                self.jump(&target, &mut q, out);
             }
             Input::GoTo { slide } => {
                 self.go_to_from_menu(slide, &mut q, out, &mut trace);
@@ -1298,7 +1240,8 @@ impl<'c> Player<'c> {
         self.set_speed(rate);
     }
 
-    /// Submit from player chrome; refused while a dialog layer is open. Where the
+    /// Submit from player chrome; refused while a dialog layer is open, unless the press
+    /// itself graded the question and its feedback opened that layer. Where the
     /// player bar's Submit button is available it grades the question itself,
     /// before any `submit` trigger, unless such a trigger grades it. Pressed with
     /// no answer it only asks for one: that is not a submit, so no trigger runs.
@@ -1306,12 +1249,14 @@ impl<'c> Player<'c> {
     /// can grade after the triggers when every one of them was skipped by its
     /// condition.
     fn submit_input(&mut self, q: &mut Queue, out: &mut Vec<Effect>) -> bool {
-        if self.dialog_layer_open() {
+        let graded = self.press_has_graded();
+        if self.dialog_layer_open() && !graded {
             warn(out, "submit is disabled while a dialog layer is open");
             return false;
         }
-        let delegated = self.can_submit() && self.submit_trigger_grades();
-        if self.can_submit() && !delegated {
+        let grades = self.can_submit() && !graded;
+        let delegated = grades && self.submit_trigger_grades();
+        if grades && !delegated {
             let before = out.len();
             self.grade(q, out);
             if out
@@ -1716,6 +1661,7 @@ impl<'c> Player<'c> {
                     return;
                 }
                 self.actions_left -= 1;
+                self.note_player_button(&t.when);
                 let before_effects = out.len();
                 let hover_restore_ctx = match (&fired.event, &t.when, &t.action) {
                     (
@@ -2023,6 +1969,8 @@ impl<'c> Player<'c> {
             Action::StopAllMedia => self.stop_all_media(out),
             Action::SetFocus { object } => self.set_focus(object, out),
             Action::ResetObjectStates => self.reset_object_states(q, out),
+            // One press of Submit grades once.
+            Action::SubmitQuestion if self.press_has_graded() => {}
             Action::SubmitQuestion => self.grade(q, out),
             Action::SubmitResults => self.results(out),
             Action::RetryQuiz => self.retry_quiz(q, out),

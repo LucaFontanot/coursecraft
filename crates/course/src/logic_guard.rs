@@ -617,10 +617,6 @@ pub(crate) fn check_unchanged_variables(course: &Course, issues: &mut Vec<Issue>
         .map(|v| v.name.as_str())
         .filter(|name| builtin_variable_kind(name).is_none())
         .collect();
-    if user_vars.is_empty() {
-        return;
-    }
-
     let mut modified: HashSet<&str> = HashSet::new();
     let mut has_js = false;
 
@@ -630,6 +626,27 @@ pub(crate) fn check_unchanged_variables(course: &Course, issues: &mut Vec<Issue>
         .chain(course.masters.iter())
     {
         collect_slide_var_writers(slide, &mut modified, &mut has_js);
+    }
+
+    let total_play = course.slides().count();
+    let mut play_index = 0usize;
+    for (si, scene) in course.scenes.iter().enumerate() {
+        for (li, slide) in scene.slides.iter().enumerate() {
+            let prefix = format!("/scenes/{si}/slides/{li}");
+            check_lock_states(course, slide, &prefix, issues);
+            play_index = play_index.saturating_add(1);
+            if !has_js && play_index < total_play {
+                check_next_never_opens(course, slide, &prefix, &modified, issues);
+            }
+        }
+    }
+    for (bi, bank) in course.banks.iter().enumerate() {
+        for (si, slide) in bank.slides.iter().enumerate() {
+            check_lock_states(course, slide, &format!("/banks/{bi}/slides/{si}"), issues);
+        }
+    }
+    if user_vars.is_empty() {
+        return;
     }
 
     if let NextRequirement::Variable { name } = &course.player.next_requires
@@ -665,6 +682,111 @@ pub(crate) fn check_unchanged_variables(course: &Course, issues: &mut Vec<Issue>
             let prefix = format!("/banks/{bi}/slides/{si}");
             check_slide_unchanged_var_reads(slide, &prefix, &user_vars, &modified, has_js, issues);
         }
+    }
+}
+
+/// Warn about a lock on Next or Previous that waits for an object state nothing sets.
+fn check_lock_states(course: &Course, slide: &Slide, prefix: &str, issues: &mut Vec<Issue>) {
+    let Some(player) = &slide.player else {
+        return;
+    };
+    for (field, condition) in [
+        ("next_when", &player.next_when),
+        ("previous_when", &player.previous_when),
+    ] {
+        let states = condition
+            .as_ref()
+            .map(Condition::awaited_states)
+            .unwrap_or_default();
+        for (object, state) in states {
+            if course.state_is_never_set(slide, object, state) {
+                push_warning(
+                    issues,
+                    format!("{prefix}/player/{field}"),
+                    format!(
+                        "The lock waits for the state \u{201C}{state}\u{201D} of \u{201C}{object}\u{201D}, but no trigger on this slide sets it."
+                    ),
+                );
+            }
+        }
+    }
+}
+
+/// Warn about a slide the learner cannot leave because the condition that locks its
+/// Next never holds, and neither a trigger nor the menu leads on.
+fn check_next_never_opens(
+    course: &Course,
+    slide: &Slide,
+    prefix: &str,
+    modified: &HashSet<&str>,
+    issues: &mut Vec<Issue>,
+) {
+    let stays_locked = slide
+        .player
+        .as_ref()
+        .and_then(|player| player.next_when.as_ref())
+        .is_some_and(|condition| never_holds(course, slide, condition, modified, 0));
+    if !stays_locked
+        || crate::validate::slide_has_forward_trigger(course, slide)
+        || crate::validate::player_buttons::menu_leads_on(course, slide)
+    {
+        return;
+    }
+    let name = if slide.title.is_empty() {
+        slide.id.as_str()
+    } else {
+        slide.title.as_str()
+    };
+    push_warning(
+        issues,
+        format!("{prefix}/player/next_when"),
+        format!(
+            "Slide \u{201C}{name}\u{201D} keeps Next locked: nothing in the course makes its condition true, and nothing else on the slide leads on."
+        ),
+    );
+}
+
+/// Whether `condition` is certain to stay false: it compares variables that nothing
+/// changes, or waits for an object state that nothing sets. Anything the course can
+/// change may hold.
+fn never_holds(
+    course: &Course,
+    slide: &Slide,
+    condition: &Condition,
+    modified: &HashSet<&str>,
+    depth: usize,
+) -> bool {
+    if depth > MAX_CONDITION_DEPTH {
+        return false;
+    }
+    let inner = |c: &Condition| never_holds(course, slide, c, modified, depth.saturating_add(1));
+    match condition {
+        Condition::All(list) => list.iter().any(inner),
+        Condition::Any(list) => list.iter().all(inner),
+        Condition::ObjectState {
+            object,
+            state,
+            is: true,
+        } => course.state_is_never_set(slide, object, state),
+        Condition::Compare {
+            variable,
+            op,
+            value: ValueSource::Constant(value),
+        } if builtin_variable_kind(variable).is_none() && !modified.contains(variable.as_str()) => {
+            let Some(start) = course
+                .variable(variable)
+                .filter(|def| def.random_start.is_none())
+                .map(|def| &def.value)
+            else {
+                return false;
+            };
+            match op {
+                crate::CmpOp::Eq => start != value,
+                crate::CmpOp::Ne => start == value,
+                _ => false,
+            }
+        }
+        _ => false,
     }
 }
 
@@ -730,6 +852,23 @@ fn check_slide_unchanged_var_reads(
         );
     }
 
+    for (field, cond) in slide.player.iter().flat_map(|player| {
+        [
+            ("next_when", &player.next_when),
+            ("previous_when", &player.previous_when),
+        ]
+    }) {
+        if let Some(cond) = cond {
+            check_condition_unchanged_vars(
+                cond,
+                &format!("{prefix}/player/{field}"),
+                user_vars,
+                modified,
+                has_js,
+                issues,
+            );
+        }
+    }
     for (ti, trigger) in slide.triggers.iter().enumerate() {
         if !trigger.disabled
             && let Some(cond) = &trigger.condition
@@ -1025,6 +1164,7 @@ impl Hash for EventKey<'_> {
                 second.hash(state);
             }
             Event::Submit | Event::SlideLeft => {}
+            Event::PlayerButtonPressed { button, .. } => button.hash(state),
             Event::AnimationCompletes { object, path } => {
                 object.hash(state);
                 path.hash(state);

@@ -199,6 +199,7 @@ impl<'c> Player<'c> {
     /// a wrong one when the quiz shows only those.
     pub(super) fn review_visits(&self, scope: &QuizScope, only_wrong: bool, slide: &Slide) -> bool {
         scope.has(slide)
+            && self.shown_in_review(slide)
             && self.st.answers.get(&slide.id).is_some_and(|answer| {
                 !only_wrong
                     || (!answer.correct && slide.question.as_ref().is_some_and(|q| !q.is_survey()))

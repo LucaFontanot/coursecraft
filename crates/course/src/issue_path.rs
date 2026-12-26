@@ -131,6 +131,16 @@ pub fn format_issue_path_with(course: &Course, path: &str, name: ObjectNamer) ->
                 |quiz| format!("Quiz ({})", quiz.title.trim()),
             ));
         }
+        Some("menu") => {
+            parts.push("Player menu".to_owned());
+            if let Some(entry) = segments
+                .get(2)
+                .and_then(|s| s.parse::<usize>().ok())
+                .and_then(|i| course.menu.as_ref()?.entries.get(i))
+            {
+                parts.push(course.menu_entry_title(entry).trim().to_owned());
+            }
+        }
         Some("question_defaults") => parts.push("Defaults for new questions".to_owned()),
         Some("tracking") => parts.push("Tracking".to_owned()),
         Some("variables") => {

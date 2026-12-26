@@ -3815,7 +3815,7 @@ fn only_a_text_box_can_scroll_its_text() {
         ),
         (
             "shape",
-            json!({ "type": "shape", "shape": "rect", "fill": "#FFFFFF",
+            json!({ "type": "shape", "shape": "rectangle", "fill": "#FFFFFF",
                 "text": { "text": "Words" } }),
         ),
     ] {
@@ -12751,7 +12751,7 @@ fn registry_labels_and_menu_leaves_use_sentence_case() {
     };
 
     let cmds = crate::registry();
-    assert_eq!(cmds.len(), 314, "unexpected registry command count");
+    assert_eq!(cmds.len(), 323, "unexpected registry command count");
 
     for cmd in cmds {
         check_phrase(cmd.label, &format!("label for {}", cmd.id));
@@ -14275,7 +14275,7 @@ fn r5_01_registry_golden_lock() {
     use crate::delta::UndoScope;
 
     let reg = registry();
-    assert_eq!(reg.len(), 314);
+    assert_eq!(reg.len(), 323);
 
     const EXPECTED: &[(&str, bool, UndoScope, bool)] = &[
         ("course.info", false, UndoScope::FullCourse, false),
@@ -14517,6 +14517,15 @@ fn r5_01_registry_golden_lock() {
         ("trigger.move", true, UndoScope::SingleSlide, false),
         ("trigger.delete", true, UndoScope::SingleSlide, false),
         ("trigger.edit_many", true, UndoScope::FullCourse, false),
+        ("menu.create", true, UndoScope::CourseHeader, false),
+        ("menu.remove", true, UndoScope::CourseHeader, false),
+        ("menu.set", true, UndoScope::CourseHeader, false),
+        ("menu.add_missing", true, UndoScope::CourseHeader, false),
+        ("menu.entry_add", true, UndoScope::CourseHeader, false),
+        ("menu.entry_update", true, UndoScope::CourseHeader, false),
+        ("menu.entry_move", true, UndoScope::CourseHeader, false),
+        ("menu.entry_indent", true, UndoScope::CourseHeader, false),
+        ("menu.entry_remove", true, UndoScope::CourseHeader, false),
         ("resource.add", true, UndoScope::CourseHeader, false),
         ("resource.update", true, UndoScope::CourseHeader, false),
         ("resource.remove", true, UndoScope::CourseHeader, false),
@@ -14622,10 +14631,10 @@ fn r5_01_registry_golden_lock() {
             slide_val
         ));
     }
-    assert_eq!(table.len(), 48_824, "registry golden table byte length");
+    assert_eq!(table.len(), 50_476, "registry golden table byte length");
     assert_eq!(
         fnv1a_64(table.as_bytes()),
-        1983047863344365053,
+        13164347928695252935,
         "registry golden table FNV-1a hash"
     );
 }

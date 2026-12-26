@@ -2,7 +2,7 @@
 //! returning learner whether to resume (`player.resume: ask`), and the confirmation of a
 //! restart.
 
-use egui::{Color32, CornerRadius, FontFamily, FontId, Id, Pos2, Rect, Sense, TextureHandle, Ui};
+use egui::{Color32, CornerRadius, Id, Pos2, Rect, Sense, TextureHandle, Ui};
 use egui::{ScrollArea, UiBuilder, Vec2, vec2};
 
 use super::{ChromePalette, contrasting_fg, cover_uv, popover_shadow, valid_rect};
@@ -99,7 +99,7 @@ pub(super) fn draw_question(
         crate::text_layout::layout_with_text_language_rtl(
             &painter,
             course.chrome_string(key).to_owned(),
-            FontId::new(size, FontFamily::Name("inter-bold".into())),
+            super::look::font(painter.ctx(), size, true),
             color,
             width,
             rtl,
@@ -133,7 +133,7 @@ pub(super) fn draw_question(
         rect.center(),
         vec2(card_w, pad * 2.0 + question_h + GAP * 1.5 + buttons_h),
     );
-    let radius = CornerRadius::same(RADIUS_XL as u8);
+    let radius = super::look::corner(ui.ctx(), RADIUS_XL as u8);
     painter.add(popover_shadow(ThemeMode::Dark).as_shape(card, radius));
     painter.rect_filled(card, radius, pal.ended_card);
     let question_rect = Rect::from_min_size(
@@ -187,7 +187,7 @@ pub(super) fn draw_question(
         let response = ui
             .interact(area.intersect(rect), Id::unique(id), Sense::click())
             .on_hover_cursor(egui::CursorIcon::PointingHand);
-        let corner = CornerRadius::same(8);
+        let corner = super::look::corner(ui.ctx(), 8);
         match fill {
             Some(fill) => {
                 painter.rect_filled(area, corner, fill);

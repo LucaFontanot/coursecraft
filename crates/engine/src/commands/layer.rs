@@ -860,6 +860,7 @@ fn remap_pasted_layer_trigger(
         Event::KeyPressed { object: None, .. }
         | Event::Submit
         | Event::SlideLeft
+        | Event::PlayerButtonPressed { .. }
         | Event::ChoiceSelected { .. } => {}
     }
 

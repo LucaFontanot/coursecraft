@@ -13145,7 +13145,7 @@ fn m91_t2_audio_video_fade_and_loop_round_trip_and_defaults() {
     assert_eq!(*fade_in_ms, crate::MAX_TRIM_MS);
     assert_eq!(*fade_out_ms, crate::MAX_TRIM_MS);
 
-    // Video round-trips fades and rejects `loop`.
+    // Video round-trips fades and `loop`.
     let mut vid_course = course_with_media(crate::ObjectKind::Video {
         src: "clip.mp4".into(),
         autoplay: false,
@@ -13171,8 +13171,15 @@ fn m91_t2_audio_video_fade_and_loop_round_trip_and_defaults() {
     assert!(!vjson.contains("\"loop\""));
     assert_eq!(Course::from_json(&vjson).unwrap(), vid_course);
 
-    let bad_vid = vjson.replace("\"fade_in_ms\": 400", "\"fade_in_ms\": 400, \"loop\": true");
-    assert!(Course::from_json(&bad_vid).is_err());
+    let loop_json = vjson.replace("\"fade_in_ms\": 400", "\"fade_in_ms\": 400, \"loop\": true");
+    let looping = Course::from_json(&loop_json).unwrap();
+    let crate::ObjectKind::Video { loop_playback, .. } =
+        &looping.scenes[0].slides[0].objects.last().unwrap().kind
+    else {
+        panic!("expected video");
+    };
+    assert!(*loop_playback);
+    assert!(looping.to_json().unwrap().contains("\"loop\": true"));
 
     // Default video omits fade fields.
     if let crate::ObjectKind::Video {

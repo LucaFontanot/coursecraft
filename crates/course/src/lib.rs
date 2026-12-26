@@ -54,6 +54,7 @@ pub mod question_layout;
 pub mod recolor;
 mod retheme;
 pub mod scaffold;
+mod slide_navigation;
 mod text_levels;
 mod text_scroll;
 pub use scaffold::feedback_body_object_id;
@@ -162,7 +163,7 @@ pub use transcript::{
 pub use transcript_sync::{
     SyncProposal, SyncTarget, clip_transcript_segments, plan_sync, plan_sync_segmented,
 };
-pub use trigger_words::{condition_sentence, trigger_sentence};
+pub use trigger_words::{condition_sentence, navigation_sentences, trigger_sentence};
 
 pub use audit::{
     AuditFinding, AuditReport, AuditSeverity, BUTTON_DARK_INK, ContrastCheck, ContrastStatus,
@@ -192,24 +193,25 @@ pub use model::{
     Choice, ChoicePicture, ChromeMode, CmpOp, Color, Comment, CommentStatus, CompletionStatus,
     ComponentAspect, ComponentCopy, ComponentError, Condition, ConnectorStyle, CopyMarks,
     CopyTotals, Course, CropRect, Cue, DEFAULT_COLUMN_GAP, DEFAULT_MARKER_DOT_SIZE,
-    DEFAULT_SLIDER_HANDLE_SIZE, DEFAULT_TAB_INTERVAL, DEFAULT_TIMER_DURATION_MS, DashStyle,
-    DefaultShapeStyle, Direction, DragItem, DragSpec, Easing, EditorSettings, Effect3d, Emphasis,
-    EmphasisEffect, Event, ExternalLrsSettings, FRAME_THICKNESS_RANGE, FeedbackMode, FillStyle,
-    FontFace, FontStyle, FrameKind, GlossaryEntry, Glow, Glue, GradientStop, Group, Guide,
-    HotspotObjectShape, HotspotRegion, HotspotShape, ICON_MAX_NAME, ICON_MAX_PADDING,
-    ICON_MAX_PATH, ICON_VIEW_BOX, IconBackground, IconBackgroundShape, IconStyle, InOut, InputKind,
-    LIGHT_BAR_COLOR, LIGHT_BAR_TEXT_COLOR, LOTTIE_MAX_SPEED, LOTTIE_MIN_SPEED, Layer,
-    LayerPresentation, LineCap, LineEnd, LineHeight, LineJoin, Link, ListKind, LmsStatus,
-    MAX_3D_DEPTH, MAX_3D_PERSPECTIVE, MAX_3D_TILT, MAX_APPENDED_TEXT_BYTES, MAX_BACKDROP_BLUR,
-    MAX_BACKDROPS_PER_SLIDE, MAX_BACKGROUND_LAYERS, MAX_BEVEL_SIZE, MAX_CELL_MARGIN,
-    MAX_COLUMN_GAP, MAX_COMMENT_DATE_CHARS, MAX_COMMENT_ID_CHARS, MAX_COMMENT_REVIEWER_BYTES,
-    MAX_COMMENT_TEXT_BYTES, MAX_COMMENTS, MAX_COMPONENT_COPY_OBJECTS, MAX_COMPONENT_COPY_TRIGGERS,
-    MAX_COMPONENT_OBJECTS, MAX_COMPONENTS, MAX_CUES, MAX_EMPHASIS_PER_OBJECT, MAX_EMPHASIS_REPEAT,
-    MAX_FONT_FACES, MAX_FONT_FAMILY_CHARS, MAX_GLOW_SIZE, MAX_GRADIENT_STOPS,
-    MAX_HIDDEN_BASE_OBJECT_ID_BYTES, MAX_HIDDEN_BASE_OBJECTS, MAX_INPUT_CHARS,
-    MAX_JAVASCRIPT_BYTES, MAX_LETTER_SPACING, MAX_MARKER_LABEL_WIDTH, MAX_MEDIA_CUTS,
-    MAX_MEDIA_SPLITS, MAX_OBJECT_FRAME_SIZE, MAX_OUTLINE_WIDTH, MAX_PALETTE_COLORS,
-    MAX_PARAGRAPH_SPACING, MAX_QUESTION_PENALTY, MAX_QUIZ_SETS, MAX_QUIZ_TIME_LIMIT_S,
+    DEFAULT_PLAYER_RADIUS, DEFAULT_SLIDER_HANDLE_SIZE, DEFAULT_TAB_INTERVAL,
+    DEFAULT_TIMER_DURATION_MS, DashStyle, DefaultShapeStyle, Direction, DragItem, DragSpec, Easing,
+    EditorSettings, Effect3d, Emphasis, EmphasisEffect, Event, ExternalLrsSettings,
+    FRAME_THICKNESS_RANGE, FeedbackMode, FillStyle, FontFace, FontStyle, FrameKind, GlossaryEntry,
+    Glow, Glue, GradientStop, Group, Guide, HotspotObjectShape, HotspotRegion, HotspotShape,
+    ICON_MAX_NAME, ICON_MAX_PADDING, ICON_MAX_PATH, ICON_VIEW_BOX, IconBackground,
+    IconBackgroundShape, IconStyle, InOut, InputKind, LIGHT_BAR_COLOR, LIGHT_BAR_TEXT_COLOR,
+    LOTTIE_MAX_SPEED, LOTTIE_MIN_SPEED, Layer, LayerPresentation, LineCap, LineEnd, LineHeight,
+    LineJoin, Link, ListKind, LmsStatus, MAX_3D_DEPTH, MAX_3D_PERSPECTIVE, MAX_3D_TILT,
+    MAX_APPENDED_TEXT_BYTES, MAX_BACKDROP_BLUR, MAX_BACKDROPS_PER_SLIDE, MAX_BACKGROUND_LAYERS,
+    MAX_BEVEL_SIZE, MAX_CELL_MARGIN, MAX_COLUMN_GAP, MAX_COMMENT_DATE_CHARS, MAX_COMMENT_ID_CHARS,
+    MAX_COMMENT_REVIEWER_BYTES, MAX_COMMENT_TEXT_BYTES, MAX_COMMENTS, MAX_COMPONENT_COPY_OBJECTS,
+    MAX_COMPONENT_COPY_TRIGGERS, MAX_COMPONENT_OBJECTS, MAX_COMPONENTS, MAX_CUES,
+    MAX_EMPHASIS_PER_OBJECT, MAX_EMPHASIS_REPEAT, MAX_FONT_FACES, MAX_FONT_FAMILY_CHARS,
+    MAX_GLOW_SIZE, MAX_GRADIENT_STOPS, MAX_HIDDEN_BASE_OBJECT_ID_BYTES, MAX_HIDDEN_BASE_OBJECTS,
+    MAX_INPUT_CHARS, MAX_JAVASCRIPT_BYTES, MAX_LETTER_SPACING, MAX_MARKER_LABEL_WIDTH,
+    MAX_MEDIA_CUTS, MAX_MEDIA_SPLITS, MAX_MENU_ENTRIES, MAX_MENU_LEVEL, MAX_MENU_TITLE_BYTES,
+    MAX_OBJECT_FRAME_SIZE, MAX_OUTLINE_WIDTH, MAX_PALETTE_COLORS, MAX_PARAGRAPH_SPACING,
+    MAX_PLAYER_RADIUS, MAX_QUESTION_PENALTY, MAX_QUIZ_SETS, MAX_QUIZ_TIME_LIMIT_S,
     MAX_RADIO_OPTIONS, MAX_REFLECTION_BLUR, MAX_REFLECTION_GAP, MAX_ROUND_DECIMALS,
     MAX_SCROLL_CONTENT_HEIGHT, MAX_SHADOW_BLUR, MAX_SHADOW_OFFSET, MAX_SHADOWS_PER_OBJECT,
     MAX_SLIDER_HANDLE_SIZE, MAX_SOFT_EDGE, MAX_STACKED_LETTERS, MAX_STATE_EXTRAS,
@@ -219,41 +221,42 @@ pub use model::{
     MIN_LETTER_SPACING, MIN_MARKER_LABEL_WIDTH, MIN_MEDIA_CUT_MS, MIN_MEDIA_KEPT_MS,
     MIN_QUIZ_TIME_LIMIT_S, MIN_RADIO_OPTIONS, MIN_SLIDER_HANDLE_SIZE, MIN_STATE_FRAME_SIZE,
     MIN_STATE_SCALE, MIN_TAB_INTERVAL, MOTION_CURVE_STEPS, MarkerIcon, MarkerLabelSide, MatchPair,
-    MediaCompression, MediaCut, MeterStyle, MotionPath, MotionPathRestart, NamedTextStyle, NavMode,
-    NextRequirement, NumberScheme, NumericAnswer, NumericCondition, OPTIONAL_THEME_COLOR_SLOTS,
-    Object, ObjectFeedback, ObjectKind, Orientation, Outline, PARAGRAPH_MARGIN_MAX,
-    PATH_MAX_POINTS, PATH_MIN_POINTS, PICTURE_ADJUST_LIMIT, PaletteColor, Paragraph,
-    ParagraphDirection, Path, PathPoint, PathStyle, PathSubpath, PictureAdjust, PictureFillMode,
-    PictureFrame, PlaceholderKind, PlayerLayout, PlayerSettings, PlayerTheme, Point, PublishScope,
-    PublishSettings, Question, QuestionBank, QuestionDefaults, QuestionKind, QuizSet, QuizSettings,
-    QuizTracking, RANDOM_BOUND_LIMIT, REFLECTION_SIZE_RANGE, RadioOption, RandomBound, RandomRange,
-    RandomStart, Recolor, Rect, Reflection, Resource, ResourceTarget, ResumeMode, RevealShape,
-    RevisitMode, SCHEMA_VERSION, SPOTLIGHT_DEFAULT_OPACITY, SPOTLIGHT_DEFAULT_PADDING,
-    SPOTLIGHT_MAX_PADDING, Scene, Scoring, ScrollBar, SeekMode, SeekbarBehaviour, Sequence, Shadow,
-    ShadowLayer, ShapeKind, ShapeText, Size, Slide, SlideCue, SlideCursor, SlidePlayerOverrides,
-    SlideTarget, SlidesViewedTracking, SpotlightHole, StateDef, StateExtra, StateExtraKind,
-    TABLE_CELL_MARGIN, TABLE_MAX_AXIS, TABLE_MAX_CELLS, TABLE_MIN_FRACTION, TabStop, TabStopKind,
-    TableBorders, TableCell, TablePreset, TableRow, TableStyle, TextCaps, TextDirection,
-    TextInsets, TextRun, TextStyle, Theme, ThemeColorSlot, TimelineTarget, TimerFormat, Timing,
-    TrackingRule, TrackingSettings, Transition, TransitionEffect, Trigger, TriggerOrigin, Trim,
-    UnderlineStyle, VALID_TRIGGER_KEYS, VAlign, Value, ValueKind, ValueSource, VarOp, VariableDef,
-    VideoControls, VideoHost, WEB_DEFAULT_ENTRY, WEB_MAX_BYTES, WEB_MAX_FILES, WebSource,
-    WordBankSegment, best_draw_total, chrome_string_default, clamp_frame_thickness,
-    clamp_letter_spacing, clamp_lottie_speed, clamp_opacity, clamp_panel_offset,
-    clamp_slider_handle_size, clamp_soft_edge, clamp_state_frame, clamp_state_scale,
-    clamp_state_transition_ms, d500, d1000, default_accent_color, default_background_color,
-    default_bar_color, default_bar_text_color, default_theme_font, default_theme_text_color,
-    draw_units, effective_slider_handle_size, effective_weight, embed_referrer_policy, fill,
-    format_numeric_value, format_timer_text, icon_fill, icon_padding, is_auto_builtin_state,
-    is_image_src, is_language_tag_valid, is_safe_media_path, is_timer_remaining_variable_on,
-    is_valid_link_url, is_valid_trigger_key, is_valid_web_entry, is_valid_web_folder_path,
-    is_valid_web_url, language_uses_decimal_comma, nearest_weight, normalize_rotation,
-    normalize_table_fractions, normalize_web_url, normalize_weight, objects_asked_visited,
-    path_frame_and_points, placeholders, round_decimals, run_weight, safe_clamp, safe_clamp_ord,
-    snap_to_step, sort_and_repair_cues, table_cell_is_visible, table_cell_owners,
-    table_fraction_offsets, timer_id_for_remaining_variable, timer_remaining_seconds,
-    timer_remaining_variable, video_host, video_watch_url, web_folder_within_caps,
-    word_bank_blanks_of, word_bank_segments, youtube_embed_id,
+    MediaCompression, MediaCut, MenuEntry, MenuNumbers, MeterStyle, MotionPath, MotionPathRestart,
+    NamedTextStyle, NavMode, NextRequirement, NumberScheme, NumericAnswer, NumericCondition,
+    OPTIONAL_THEME_COLOR_SLOTS, Object, ObjectFeedback, ObjectKind, Orientation, Outline,
+    PARAGRAPH_MARGIN_MAX, PATH_MAX_POINTS, PATH_MIN_POINTS, PICTURE_ADJUST_LIMIT, PaletteColor,
+    Paragraph, ParagraphDirection, Path, PathPoint, PathStyle, PathSubpath, PictureAdjust,
+    PictureFillMode, PictureFrame, PlaceholderKind, PlayerButton, PlayerColorSource, PlayerColors,
+    PlayerLayout, PlayerMenu, PlayerSettings, PlayerTheme, Point, PublishScope, PublishSettings,
+    Question, QuestionBank, QuestionDefaults, QuestionKind, QuizSet, QuizSettings, QuizTracking,
+    RANDOM_BOUND_LIMIT, REFLECTION_SIZE_RANGE, RadioOption, RandomBound, RandomRange, RandomStart,
+    Recolor, Rect, Reflection, Resource, ResourceTarget, ResumeMode, RevealShape, RevisitMode,
+    SCHEMA_VERSION, SPOTLIGHT_DEFAULT_OPACITY, SPOTLIGHT_DEFAULT_PADDING, SPOTLIGHT_MAX_PADDING,
+    Scene, Scoring, ScrollBar, SeekMode, SeekbarBehaviour, Sequence, Shadow, ShadowLayer,
+    ShapeKind, ShapeText, Size, Slide, SlideCue, SlideCursor, SlidePlayerOverrides, SlideTarget,
+    SlidesViewedTracking, SpotlightHole, StateDef, StateExtra, StateExtraKind, TABLE_CELL_MARGIN,
+    TABLE_MAX_AXIS, TABLE_MAX_CELLS, TABLE_MIN_FRACTION, TabStop, TabStopKind, TableBorders,
+    TableCell, TablePreset, TableRow, TableStyle, TextCaps, TextDirection, TextInsets, TextRun,
+    TextStyle, Theme, ThemeColorSlot, TimelineTarget, TimerFormat, Timing, TrackingRule,
+    TrackingSettings, Transition, TransitionEffect, Trigger, TriggerOrigin, Trim, UnderlineStyle,
+    VALID_TRIGGER_KEYS, VAlign, Value, ValueKind, ValueSource, VarOp, VariableDef, VideoControls,
+    VideoHost, WEB_DEFAULT_ENTRY, WEB_MAX_BYTES, WEB_MAX_FILES, WebSource, WordBankSegment,
+    best_draw_total, chrome_string_default, clamp_frame_thickness, clamp_letter_spacing,
+    clamp_lottie_speed, clamp_opacity, clamp_panel_offset, clamp_slider_handle_size,
+    clamp_soft_edge, clamp_state_frame, clamp_state_scale, clamp_state_transition_ms, d500, d1000,
+    default_accent_color, default_background_color, default_bar_color, default_bar_text_color,
+    default_theme_font, default_theme_text_color, draw_units, effective_slider_handle_size,
+    effective_weight, embed_referrer_policy, fill, format_numeric_value, format_timer_text,
+    icon_fill, icon_padding, is_auto_builtin_state, is_image_src, is_language_tag_valid,
+    is_safe_media_path, is_timer_remaining_variable_on, is_valid_link_url, is_valid_trigger_key,
+    is_valid_web_entry, is_valid_web_folder_path, is_valid_web_url, language_uses_decimal_comma,
+    nearest_weight, normalize_rotation, normalize_table_fractions, normalize_web_url,
+    normalize_weight, objects_asked_visited, path_frame_and_points, placeholders, round_decimals,
+    run_weight, safe_clamp, safe_clamp_ord, snap_to_step, sort_and_repair_cues,
+    table_cell_is_visible, table_cell_owners, table_fraction_offsets,
+    timer_id_for_remaining_variable, timer_remaining_seconds, timer_remaining_variable, video_host,
+    video_watch_url, web_folder_within_caps, word_bank_blanks_of, word_bank_segments,
+    youtube_embed_id,
 };
 pub use model::{
     CourseLanguage, LanguageFile, MAX_COURSE_ID_CHARS, MAX_COURSE_LANGUAGES, MAX_LANGUAGE_MEDIA,
@@ -1887,6 +1890,12 @@ mod m41_cursor_tests;
 mod m51_logic_guard_tests;
 #[cfg(test)]
 mod m57_trigger_validation_tests;
+#[cfg(test)]
+mod m58_menu_tests;
+#[cfg(test)]
+mod m58_navigation_tests;
+#[cfg(test)]
+mod m58_player_look_tests;
 #[cfg(test)]
 mod m60_effects_tests;
 #[cfg(test)]

@@ -417,7 +417,7 @@ impl Harness {
         let raw = RawInput {
             screen_rect: Some(Rect::from_min_size(pos2(0.0, 0.0), self.size)),
             time: Some(self.time),
-            events,
+            events: crate::player_frame::tests::with_releases(events),
             ..Default::default()
         };
         let mut output = FrameOutput::default();

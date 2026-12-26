@@ -13,7 +13,7 @@
 
 use coursecraft_course::{
     CaptionPosition, ChromeMode, Course, LIGHT_BAR_COLOR, LIGHT_BAR_TEXT_COLOR, NavMode,
-    PlayerLayout, PlayerOverrideField, ResumeMode, SeekbarBehaviour, ThemeColorSlot,
+    PlayerOverrideField, ResumeMode, SeekbarBehaviour, ThemeColorSlot,
 };
 use coursecraft_engine::Session;
 use coursecraft_render::{DrawerTab, SIZE_SMALL, SPACE_SM, SPACE_XS, palette};
@@ -105,6 +105,39 @@ struct Step {
     params: Json,
     /// The id of the resource or term the command made, which later steps may name.
     created: Option<String>,
+    /// The menu entries after a command that made many of them, as [`menu_ids`] gives.
+    menu: Vec<(MenuPlace, String)>,
+}
+
+/// What tells a menu entry apart without its id: its slide or its title, and the slide
+/// that comes next.
+type MenuPlace = (String, Option<String>);
+
+/// The ids of the menu's entries, after the commands that number many at once.
+fn menu_ids(command: &str, course: &Course) -> Vec<(MenuPlace, String)> {
+    let Some(menu) = course
+        .menu
+        .as_ref()
+        .filter(|_| matches!(command, "menu.create" | "menu.add_missing"))
+    else {
+        return Vec::new();
+    };
+    let mut next: Option<&String> = None;
+    let mut ids: Vec<(MenuPlace, String)> = menu
+        .entries
+        .iter()
+        .rev()
+        .map(|entry| {
+            let place = match &entry.slide {
+                Some(slide) => (slide.clone(), None),
+                None => (entry.title.clone(), next.cloned()),
+            };
+            next = entry.slide.as_ref().or(next);
+            (place, entry.id.clone())
+        })
+        .collect();
+    ids.reverse();
+    ids
 }
 
 /// The open Player window (`Editor::player_window`).
@@ -121,10 +154,12 @@ pub struct PlayerWindow {
     pub(crate) settings: CourseSettingsState,
     pub(crate) bar: String,
     pub(crate) bar_text: String,
+    /// The player's other colours.
+    pub(crate) look: crate::player_look_ui::LookBuffers,
     pub(crate) preview: PlayerPreview,
     /// Opened from the Publish window, which comes back when this one closes.
     from_publish: bool,
-    /// Installed fonts chosen for the captions, added to the project on Apply.
+    /// Installed fonts chosen for the captions and the player, added to the project on Apply.
     fonts: Vec<String>,
     /// Files added to the project from this window, taken out again on Cancel.
     added_media: Vec<String>,
@@ -145,6 +180,7 @@ impl PlayerWindow {
             settings: CourseSettingsState::default(),
             bar: String::new(),
             bar_text: String::new(),
+            look: crate::player_look_ui::LookBuffers::default(),
             preview: PlayerPreview::default(),
             from_publish,
             fonts: Vec::new(),
@@ -168,6 +204,7 @@ impl PlayerWindow {
         self.bar.clone_from(&self.draft.course.theme.player.bar.0);
         self.bar_text
             .clone_from(&self.draft.course.theme.player.bar_text.0);
+        self.look.sync(&self.draft.course.theme.player);
         self.version = self.version.wrapping_add(1);
     }
 
@@ -182,6 +219,7 @@ impl PlayerWindow {
                         id: id.to_owned(),
                         params,
                         created: result.get("id").and_then(Json::as_str).map(str::to_owned),
+                        menu: menu_ids(id, &self.draft.course),
                     });
                     self.sync();
                 }
@@ -200,6 +238,7 @@ impl PlayerWindow {
         let course = &self.draft.course;
         let mut runs = pending_player_edits(&self.settings, course);
         runs.extend(self.settings.resources.pending(course));
+        runs.extend(self.settings.menu.pending(course));
         let mut bar = serde_json::Map::new();
         for (key, draft, saved) in [
             ("bar", &self.bar, &course.theme.player.bar.0),
@@ -210,6 +249,7 @@ impl PlayerWindow {
                 bar.insert(key.to_owned(), json!(draft));
             }
         }
+        bar.extend(self.look.pending(&course.theme.player));
         if !bar.is_empty() {
             runs.push(("course.set_theme", Json::Object(bar)));
         }
@@ -224,7 +264,8 @@ impl PlayerWindow {
         self.base_revision = editor.session.revision;
         self.draft = Session::new(editor.session.course.clone());
         let steps = std::mem::take(&mut self.steps);
-        // A resource or term made again may get another id: later steps follow it.
+        // A resource, term or menu entry made again may get another id: later steps
+        // follow it. One that is not made again has no id, so its steps are left out.
         let mut renamed = std::collections::BTreeMap::new();
         let mut dropped = 0_usize;
         for mut step in steps {
@@ -240,6 +281,14 @@ impl PlayerWindow {
                         renamed.insert(old.clone(), new.clone());
                     }
                     step.created = created;
+                    let menu = menu_ids(&step.id, &self.draft.course);
+                    let now: std::collections::HashMap<_, _> =
+                        menu.iter().map(|(place, id)| (place, id)).collect();
+                    for (place, old) in &step.menu {
+                        let new = now.get(place).map_or("", |id| id.as_str());
+                        renamed.insert(old.clone(), new.to_owned());
+                    }
+                    step.menu = menu;
                     self.steps.push(step);
                 }
                 Err(_) => dropped += 1,
@@ -441,19 +490,28 @@ fn apply(editor: &mut Editor, window: &mut PlayerWindow) -> bool {
             return false;
         }
     }
-    let font = &editor.session.course.player.caption_style.font;
-    if let Some(family) = window
-        .fonts
-        .iter()
-        .find(|f| font.as_deref() == Some(f.as_str()))
-    {
-        let request = EditorRequest::AddSystemFont {
-            family: family.clone(),
+    for family in fonts_to_add(&editor.session.course, &window.fonts) {
+        editor.pending_requests.push(EditorRequest::AddSystemFont {
+            family,
             apply: None,
-        };
-        editor.pending_requests.push(request);
+        });
     }
     true
+}
+
+/// The installed fonts `picked` in the window that the captions or the player use, once
+/// each.
+fn fonts_to_add(course: &Course, picked: &[String]) -> Vec<String> {
+    let caption = course.player.caption_style.font.as_deref();
+    let player = course.theme.player_font();
+    let mut fonts: Vec<String> = Vec::new();
+    for family in picked {
+        let used = Some(family.as_str());
+        if (used == caption || used == player) && !fonts.contains(family) {
+            fonts.push(family.clone());
+        }
+    }
+    fonts
 }
 
 fn show_options(editor: &mut Editor, ui: &mut Ui, window: &mut PlayerWindow) {
@@ -462,7 +520,7 @@ fn show_options(editor: &mut Editor, ui: &mut Ui, window: &mut PlayerWindow) {
         PlayerCategory::Menu => show_menu(ui, window),
         PlayerCategory::Resources => show_resources(editor, ui, window),
         PlayerCategory::Glossary => show_glossary(ui, window),
-        PlayerCategory::Colours => show_colours(ui, window),
+        PlayerCategory::Colours => show_colours(editor, ui, window),
         PlayerCategory::Captions => show_captions(editor, ui, window),
         PlayerCategory::Labels => show_labels(ui, window),
     }
@@ -492,10 +550,12 @@ fn show_features(editor: &mut Editor, ui: &mut Ui, window: &mut PlayerWindow) {
     let state = &mut window.settings;
 
     section(ui, crate::tl!("Layout"));
-    if let Some(layout) = layout_picker(ui, state.layout) {
-        run = Some(json!({ "layout": layout }));
+    match layout_picker(ui, state.show_bar.then_some(state.layout)) {
+        Some(Some(layout)) => run = Some(json!({ "layout": layout, "show_bar": true })),
+        Some(None) => run = Some(json!({ "show_bar": false })),
+        None => {}
     }
-    if state.layout == PlayerLayout::Sidebar && !(state.show_bar && state.show_menu) {
+    if state.layout.has_side_menu() && !(state.show_bar && state.show_menu) {
         ui.add_space(SPACE_XS);
         ui.colored_label(
             palette(ui.ctx()).warning,
@@ -508,7 +568,7 @@ fn show_features(editor: &mut Editor, ui: &mut Ui, window: &mut PlayerWindow) {
         ui,
         &mut state.show_bar,
         crate::tl!("Show the player bar"),
-        crate::tl!("The strip under the slide. Off, the slide has the whole window."),
+        crate::tl!("The strip with the controls. Off, the slide has the whole window."),
     ) {
         run = Some(json!({ "show_bar": state.show_bar }));
     }
@@ -563,6 +623,16 @@ fn show_features(editor: &mut Editor, ui: &mut Ui, window: &mut PlayerWindow) {
             (PlayerOverrideField::SwipeNext, "Swipe Next"),
         ] {
             clear = clear.or(slide_override_note(ui, course, field, Some(label)));
+        }
+        if switch(
+            ui,
+            &mut state.keyboard_shortcuts,
+            crate::tl!("Keyboard shortcuts"),
+            crate::tl!(
+                "The player's own keys: arrows for Previous and Next, Space, M and C. Tab, Enter, Esc and key triggers always work."
+            ),
+        ) {
+            run = Some(json!({ "keyboard_shortcuts": state.keyboard_shortcuts }));
         }
         let form = Form::new(ui, &[crate::tl!("Next unlocks"), crate::tl!("Seekbar")]);
         ui.add_space(SPACE_XS);
@@ -782,6 +852,36 @@ fn show_menu(ui: &mut Ui, window: &mut PlayerWindow) {
         run = Some(json!({ "navigation": mode }));
     }
 
+    let tree = if course.menu_tree().is_some() {
+        state.menu.show(ui, course)
+    } else {
+        hide = show_scene_slides(ui, course);
+        crate::menu_tree_ui::show_create(ui).into_iter().collect()
+    };
+
+    if let Some(params) = run {
+        window.run("course.set_player", params);
+    }
+    if let Some(field) = clear {
+        window.run(
+            "course.clear_slide_player_overrides",
+            json!({ "field": field.key() }),
+        );
+    }
+    if let Some((slide, hide)) = hide {
+        window.run(
+            "slide.update",
+            json!({ "slide": slide, "hide_from_menu": hide }),
+        );
+    }
+    for (id, params) in tree {
+        window.run(id, params);
+    }
+}
+
+/// The scenes and slides with a check box each; returns a slide to hide or show.
+fn show_scene_slides(ui: &mut Ui, course: &Course) -> Option<(String, bool)> {
+    let mut hide = None;
     section(ui, crate::tl!("Slides in the menu"));
     intro(ui, crate::tl!("Checked slides appear in the player menu."));
     ui.add_space(SPACE_XS);
@@ -807,22 +907,7 @@ fn show_menu(ui: &mut Ui, window: &mut PlayerWindow) {
             }
         });
     }
-
-    if let Some(params) = run {
-        window.run("course.set_player", params);
-    }
-    if let Some(field) = clear {
-        window.run(
-            "course.clear_slide_player_overrides",
-            json!({ "field": field.key() }),
-        );
-    }
-    if let Some((slide, hide)) = hide {
-        window.run(
-            "slide.update",
-            json!({ "slide": slide, "hide_from_menu": hide }),
-        );
-    }
+    hide
 }
 
 fn show_resources(editor: &mut Editor, ui: &mut Ui, window: &mut PlayerWindow) {
@@ -857,7 +942,23 @@ fn show_glossary(ui: &mut Ui, window: &mut PlayerWindow) {
     window.pane = window.category.pane();
 }
 
-fn show_colours(ui: &mut Ui, window: &mut PlayerWindow) {
+fn show_colours(editor: &mut Editor, ui: &mut Ui, window: &mut PlayerWindow) {
+    use crate::player_look_ui::{show_corners, show_font, show_source};
+    let player = window.draft.course.theme.player.clone();
+    let mut patch = show_source(ui, &player);
+    if player.colors.is_own() {
+        patch = patch.or(show_own_colours(ui, window));
+        patch = patch.or(window.look.show_colors(ui, &player));
+    }
+    patch = patch.or(show_corners(ui, &player));
+    patch = patch.or(show_font(editor, ui, &player, &mut window.fonts));
+    if let Some(params) = patch {
+        window.run("course.set_theme", params);
+    }
+}
+
+/// The light or dark mode, the bar's colours and the accent.
+fn show_own_colours(ui: &mut Ui, window: &mut PlayerWindow) -> Option<Json> {
     use crate::properties::{is_committed, show_color_field};
     let mut patch: Option<Json> = None;
     let theme = &window.draft.course.theme;
@@ -914,6 +1015,9 @@ fn show_colours(ui: &mut Ui, window: &mut PlayerWindow) {
         }
     }
 
+    if theme.player.accent.is_some() {
+        return patch;
+    }
     section(ui, crate::tl!("Accent"));
     ui.horizontal(|ui| {
         let (rect, _) = ui.allocate_exact_size(vec2(18.0, 18.0), egui::Sense::hover());
@@ -928,10 +1032,7 @@ fn show_colours(ui: &mut Ui, window: &mut PlayerWindow) {
         ui,
         crate::tl!("The player uses the theme's Accent 1. Change it under Design › Colours."),
     );
-
-    if let Some(params) = patch {
-        window.run("course.set_theme", params);
-    }
+    patch
 }
 
 fn show_captions(editor: &mut Editor, ui: &mut Ui, window: &mut PlayerWindow) {
@@ -1258,5 +1359,38 @@ fn preset_slug(title: &str) -> String {
         "player".to_owned()
     } else {
         slug.to_owned()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_picked_font_is_added_when_the_captions_or_the_player_use_it() {
+        let mut course = Session::blank("Fonts").course;
+        let picked =
+            ["Tried Only", "Player Sans", "Caption Sans", "Player Sans"].map(str::to_owned);
+        assert!(fonts_to_add(&course, &picked).is_empty());
+        course.theme.player.font = Some("Player Sans".to_owned());
+        course.player.caption_style.font = Some("Caption Sans".to_owned());
+        assert_eq!(
+            fonts_to_add(&course, &picked),
+            ["Player Sans", "Caption Sans"]
+        );
+    }
+
+    #[test]
+    fn apply_asks_for_the_players_font() {
+        let mut editor = Editor::new(Session::blank("Fonts").course);
+        editor.open_player_window();
+        let mut window = editor.player_window.take().expect("window");
+        window.run("course.set_theme", json!({ "player_font": "Player Sans" }));
+        window.fonts.push("Player Sans".to_owned());
+        assert!(apply(&mut editor, &mut window));
+        assert!(editor.pending_requests.iter().any(|request| matches!(
+            request,
+            EditorRequest::AddSystemFont { family, .. } if family == "Player Sans"
+        )));
     }
 }

@@ -77,6 +77,9 @@ pub const MAX_TOTAL_BYTES: u64 = 2 * 1024 * 1024 * 1024;
 pub const MAX_SLIDES: usize = 2_000;
 /// Maximum objects read from one slide or layer, groups included.
 pub const MAX_OBJECTS_PER_SURFACE: usize = 2_000;
+/// Maximum triggers read from one slide or layer, those of its objects included, and
+/// from a master with one of its layouts.
+pub const MAX_TRIGGERS_PER_SURFACE: usize = 4_000;
 /// Maximum values copied from masters onto slides: a master's or layout's objects,
 /// groups and triggers that must sit on each slide (a Next Scene button and its
 /// trigger), counted once per slide that gets them. A layout over it keeps them on
@@ -98,6 +101,8 @@ pub struct Limits {
     pub max_slides: usize,
     /// Most objects read per slide or layer.
     pub max_objects: usize,
+    /// Most triggers read per slide or layer.
+    pub max_triggers: usize,
     /// Most values copied from masters onto slides, counted per slide.
     pub max_master_copies: usize,
 }
@@ -110,6 +115,7 @@ impl Default for Limits {
             max_total_bytes: MAX_TOTAL_BYTES,
             max_slides: MAX_SLIDES,
             max_objects: MAX_OBJECTS_PER_SURFACE,
+            max_triggers: MAX_TRIGGERS_PER_SURFACE,
             max_master_copies: MAX_PER_SLIDE_MASTER_COPIES,
         }
     }

@@ -92,6 +92,37 @@ impl Player<'_> {
         Some((scene, position))
     }
 
+    /// The number of the current slide among the counted slides up to it that `list`
+    /// holds: on a slide that is not counted, the number of the last one that is.
+    fn number_in(&self, list: impl Fn(&usize) -> bool) -> usize {
+        (0..=self.st.slide)
+            .filter(|i| list(i) && self.is_counted(*i))
+            .count()
+    }
+
+    /// The counted slides that `list` holds.
+    fn counted(&self, list: impl Fn(&usize) -> bool) -> Vec<usize> {
+        (0..self.slides.len())
+            .filter(|i| list(i) && self.is_counted(*i))
+            .collect()
+    }
+
+    /// The value of a built-in about a list of slides: their total, how many were
+    /// viewed, or the share viewed.
+    fn list_value(&self, b: Builtin, list: impl Fn(&usize) -> bool) -> Value {
+        let slides = self.counted(list);
+        let viewed = slides.iter().filter(|i| self.is_viewed(**i)).count();
+        match b {
+            Builtin::CourseTotalSlides | Builtin::SceneTotalSlides | Builtin::MenuTotalSlides => {
+                count(slides.len())
+            }
+            Builtin::CourseSlidesViewed
+            | Builtin::SceneSlidesViewed
+            | Builtin::MenuSlidesViewed => count(viewed),
+            _ => percent(viewed, slides.len()),
+        }
+    }
+
     fn is_viewed(&self, index: usize) -> bool {
         self.slides
             .get(index)
@@ -148,32 +179,18 @@ impl Player<'_> {
     #[must_use]
     pub fn builtin_value(&self, b: Builtin) -> Value {
         let scenes = || self.play_scenes();
-        let in_menu = |i: &usize| {
-            self.slides
-                .get(*i)
-                .is_some_and(|s| !self.course.hidden_from_menu(s))
-        };
         match b {
             Builtin::CourseTitle => Value::Text(self.course.title.clone()),
             Builtin::CourseId => Value::Text(self.course.id.clone()),
             Builtin::CourseDate => Value::Text(self.st.host.date.clone().unwrap_or_default()),
             Builtin::CourseSlideNumber => count(if self.st.started {
-                self.st.slide.saturating_add(1)
+                self.number_in(|_| true)
             } else {
                 0
             }),
-            Builtin::CourseTotalSlides => count(self.slides.len()),
-            Builtin::CourseSlidesViewed => count(
-                (0..self.slides.len())
-                    .filter(|i| self.is_viewed(*i))
-                    .count(),
-            ),
-            Builtin::CourseProgress => percent(
-                (0..self.slides.len())
-                    .filter(|i| self.is_viewed(*i))
-                    .count(),
-                self.slides.len(),
-            ),
+            Builtin::CourseTotalSlides | Builtin::CourseSlidesViewed | Builtin::CourseProgress => {
+                self.list_value(b, |_| true)
+            }
             Builtin::CourseTotalScenes => count(self.course.scenes.len()),
             Builtin::CourseScenesViewed => {
                 let scenes = scenes();
@@ -199,20 +216,17 @@ impl Player<'_> {
                     .unwrap_or_default(),
             ),
             Builtin::SceneSlideNumber => {
-                count(self.scene_position(&scenes()).map_or(0, |(_, n)| n))
+                let scenes = scenes();
+                count(self.scene_position(&scenes).map_or(0, |(scene, _)| {
+                    self.number_in(|i| scenes.get(*i).copied().flatten() == Some(scene))
+                }))
             }
             Builtin::SceneTotalSlides | Builtin::SceneSlidesViewed | Builtin::SceneProgress => {
                 let scenes = scenes();
                 let here = self.scene_position(&scenes).map(|(s, _)| s);
-                let members: Vec<usize> = (0..self.slides.len())
-                    .filter(|i| here.is_some() && scenes.get(*i).copied().flatten() == here)
-                    .collect();
-                let viewed = members.iter().filter(|i| self.is_viewed(**i)).count();
-                match b {
-                    Builtin::SceneTotalSlides => count(members.len()),
-                    Builtin::SceneSlidesViewed => count(viewed),
-                    _ => percent(viewed, members.len()),
-                }
+                self.list_value(b, |i| {
+                    here.is_some() && scenes.get(*i).copied().flatten() == here
+                })
             }
             Builtin::SceneTimeSpentMs => number(
                 self.slide_cache
@@ -242,25 +256,19 @@ impl Player<'_> {
                     .and_then(|s| self.st.time_spent.slides.get(&s.id).copied())
                     .unwrap_or(0) as f64,
             ),
-            Builtin::MenuSlideNumber => count(if self.st.started && in_menu(&self.st.slide) {
-                (0..=self.st.slide).filter(in_menu).count()
-            } else {
-                0
-            }),
-            Builtin::MenuTotalSlides => count((0..self.slides.len()).filter(in_menu).count()),
-            Builtin::MenuSlidesViewed => count(
-                (0..self.slides.len())
-                    .filter(in_menu)
-                    .filter(|i| self.is_viewed(*i))
-                    .count(),
-            ),
-            Builtin::MenuProgress => percent(
-                (0..self.slides.len())
-                    .filter(in_menu)
-                    .filter(|i| self.is_viewed(*i))
-                    .count(),
-                (0..self.slides.len()).filter(in_menu).count(),
-            ),
+            Builtin::MenuSlideNumber => {
+                let listed = self.slides_in_menu();
+                let in_menu = |i: &usize| listed.get(*i).copied().unwrap_or(false);
+                count(if self.st.started && in_menu(&self.st.slide) {
+                    self.number_in(in_menu)
+                } else {
+                    0
+                })
+            }
+            Builtin::MenuTotalSlides | Builtin::MenuSlidesViewed | Builtin::MenuProgress => {
+                let listed = self.slides_in_menu();
+                self.list_value(b, |i| listed.get(*i).copied().unwrap_or(false))
+            }
             Builtin::QuestionAnswered => Value::Bool(self.current_answer().is_some()),
             Builtin::QuestionCorrect => {
                 Value::Bool(self.current_answer().is_some_and(|a| a.correct))

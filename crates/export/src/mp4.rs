@@ -790,7 +790,8 @@ impl<'a> Exporter<'a> {
     /// Press Next once the slide's base clock ended and the tail passed.
     ///
     /// When `Input::Next` is blocked by hidden or locked player navigation
-    /// (`show_nav`, `show_bar`, or `next_requires`), advances linearly with
+    /// (`show_nav`, `show_bar`, or `next_requires`), or when a trigger answers the
+    /// button (`player_button_pressed`: the film is not a press), advances linearly with
     /// [`Player::advance_next_unrestricted`] so export continues through all
     /// slides. Returns `true` when the export must stop (the last slide, an
     /// open lightbox, or a jump that did not move).
@@ -810,7 +811,16 @@ impl<'a> Exporter<'a> {
             return false;
         }
         let before = self.player.state().slide;
-        let effects = self.player.handle(&Input::Next);
+        // Nobody presses a button here: triggers on Next do not run and cannot hold
+        // the film on a slide.
+        let effects = if self
+            .player
+            .player_button_listens(coursecraft_course::PlayerButton::Next)
+        {
+            Vec::new()
+        } else {
+            self.player.handle(&Input::Next)
+        };
         if self.player.state().slide == before
             && !self.player.state().exited
             && before.saturating_add(1) < self.player.play_order().len()

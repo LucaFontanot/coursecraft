@@ -97,6 +97,18 @@ pub fn diff_with_media(
         |g| g.id.as_str(),
         |g| g.term.clone(),
     );
+    let entries = |course: &Course| course.menu.clone().unwrap_or_default().entries;
+    d.keyed(
+        "menu entry",
+        &entries(a),
+        &entries(b),
+        |e| e.id.as_str(),
+        |e| {
+            let named = [Some(&e.title), e.slide.as_ref(), Some(&e.id)];
+            let name = named.into_iter().flatten().find(|name| !name.is_empty());
+            name.cloned().unwrap_or_default()
+        },
+    );
     d.keyed(
         "text style",
         &a.text_styles,
@@ -996,6 +1008,12 @@ fn settings_json(course: &Course) -> Json {
     put("question_defaults", to_json(&course.question_defaults));
     put("tracking", to_json(&course.tracking));
     put("player", to_json(&course.player));
+    if let Some(menu) = &course.menu {
+        put(
+            "menu",
+            serde_json::json!({ "numbered": menu.numbered, "search": menu.search }),
+        );
+    }
     put("theme", to_json(&course.theme));
     put("language", to_json(&course.language));
     put("strings", to_json(&course.strings));

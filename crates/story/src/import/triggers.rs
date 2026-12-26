@@ -9,7 +9,7 @@ use std::collections::HashMap;
 use serde_json::{Map, Value, json};
 
 use super::context::Ctx;
-use super::objects::{PendingTrigger, SlideCx};
+use super::objects::{PendingTrigger, SlideCx, TrigEl};
 use super::states::state_name;
 use super::values::{elements, f, g, guid, n};
 use crate::NoteKind;
@@ -23,6 +23,7 @@ use crate::model::{
 const MAX_JS_BYTES: usize = 64 * 1024;
 
 /// What a slide knows that trigger conversion needs.
+#[derive(Clone, Copy)]
 pub(crate) struct SlideInfo<'a> {
     /// CourseCraft layer ids in order, so `layer: Some(i)` names `layer_ids[i]`.
     pub(crate) layer_ids: &'a [String],
@@ -32,6 +33,9 @@ pub(crate) struct SlideInfo<'a> {
     /// The question's choice ids by the GUID of each choice (`radio` or
     /// `checkBox`).
     pub(crate) choices: &'a HashMap<String, String>,
+    /// The slide, its layout or its master also has the plain jump of the player's
+    /// Next button, so other triggers on the button run before it and not in its place.
+    pub(crate) next_goes_on: bool,
 }
 
 /// Why a trigger was not converted, for the report.
@@ -98,6 +102,9 @@ fn player_click(info: &SlideInfo<'_>, p: &PendingTrigger<'_>, data: &Data) -> Re
     match data.action {
         Some(DataAction::SubmitInteraction) => Ok(PlayerClick::Provided),
         _ if button == SUBMIT_BUTTON && info.has_question => Ok(PlayerClick::Submit),
+        Some(DataAction::JumpToSlide) if has_condition(p.trig) => {
+            skip("player button jump with a condition")
+        }
         Some(DataAction::JumpToSlide) => Ok(PlayerClick::Provided),
         _ if button == SUBMIT_BUTTON => skip("submit trigger on a slide without a question"),
         _ => skip("player button trigger"),
@@ -112,20 +119,9 @@ fn build(
     data: &Data,
 ) -> Res<Vec<Value>> {
     let event = raw(&data.event).unwrap_or_default();
-    let jump_to_slide = data.action == Some(DataAction::JumpToSlide);
-    // The player's own Next / Prev buttons already go to the next / previous slide.
-    if matches!(event, "OnNextButtonClick" | "OnPrevButtonClick")
-        && jump_to_slide
-        && jump_target(data).is_none()
-    {
-        return Ok(Vec::new());
-    }
-    // Next to the next scene from a scene's last slide is the player's own Next too.
-    if event == "OnNextButtonClick"
-        && data.action == Some(DataAction::JumpToScene)
-        && scene_target(data).is_none()
-        && data.act_sub_type != Some(DataActSubType::Prev)
-        && cx.next_scene.get(&scx.slide_no).is_some_and(|n| n.1)
+    let next_scene = cx.next_scene.get(&scx.slide_no).is_some_and(|n| n.1);
+    if player_already_does(data, next_scene)
+        && (!has_condition(p.trig) || (on_next(data) && info.next_goes_on))
     {
         return Ok(Vec::new());
     }
@@ -170,6 +166,146 @@ fn build(
         out.push(Value::Object(t));
     }
     Ok(out)
+}
+
+/// Whether the player's own Next / Prev button does this by itself: a jump to the
+/// next / previous slide, or, from a scene's last slide (`next_scene`), to the next
+/// scene.
+fn player_already_does(data: &Data, next_scene: bool) -> bool {
+    let event = raw(&data.event).unwrap_or_default();
+    match data.action {
+        Some(DataAction::JumpToSlide) => {
+            matches!(event, "OnNextButtonClick" | "OnPrevButtonClick")
+                && jump_target(data).is_none()
+        }
+        Some(DataAction::JumpToScene) => {
+            next_scene
+                && event == "OnNextButtonClick"
+                && scene_target(data).is_none()
+                && data.act_sub_type != Some(DataActSubType::Prev)
+        }
+        _ => false,
+    }
+}
+
+fn has_condition(trig: TrigEl<'_>) -> bool {
+    trig.first::<CondLst>()
+        .is_some_and(|list| list.all::<TrigCond>().next().is_some())
+}
+
+fn on_next(data: &Data) -> bool {
+    data.event == Some(DataEvent::OnNextButtonClick)
+}
+
+/// Whether a trigger answers the player's Next button.
+pub(crate) fn is_next(p: &PendingTrigger<'_>) -> bool {
+    p.trig.first::<Data>().is_some_and(on_next)
+}
+
+/// How the enabled triggers of a slide, or of its layout and master, use the player's
+/// Next button.
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+pub(crate) struct NextUse {
+    /// One is the plain jump of the button, with no condition.
+    pub(crate) goes_on: bool,
+    /// One does something else, with no condition.
+    always: bool,
+    /// How many have a condition.
+    conditional: usize,
+    /// One of those is the button's own jump.
+    jumps_if: bool,
+}
+
+/// The [`NextUse`] of `triggers` as they play on slide `slide_no`.
+pub(crate) fn next_use<'a>(
+    cx: &Ctx<'_>,
+    slide_no: usize,
+    triggers: impl Iterator<Item = TrigEl<'a>>,
+) -> NextUse {
+    next_use_where(next_is_next_scene(cx, slide_no), triggers)
+}
+
+/// Whether the player's own Next opens the next scene from slide `slide_no`.
+pub(crate) fn next_is_next_scene(cx: &Ctx<'_>, slide_no: usize) -> bool {
+    cx.next_scene.get(&slide_no).is_some_and(|n| n.1)
+}
+
+/// [`next_use`] on the slides where [`next_is_next_scene`] is `next_scene`: the only
+/// thing of a slide it depends on.
+pub(crate) fn next_use_where<'a>(
+    next_scene: bool,
+    triggers: impl Iterator<Item = TrigEl<'a>>,
+) -> NextUse {
+    let mut used = NextUse::default();
+    for trig in triggers {
+        let Some(data) = trig
+            .first::<Data>()
+            .filter(|data| on_next(data) && f(&data.enabled) != Some(false))
+        else {
+            continue;
+        };
+        let jumps = player_already_does(data, next_scene);
+        if has_condition(trig) {
+            used.conditional = used.conditional.saturating_add(1);
+            used.jumps_if |= jumps;
+        } else if jumps {
+            used.goes_on = true;
+        } else {
+            used.always = true;
+        }
+    }
+    used
+}
+
+/// The condition that locks Next on a slide where the button's own jump has one: Next
+/// works while the condition of any trigger on it holds. `made` are the converted
+/// triggers of the base layer, `own` and `shared` what the slide's and its layout's and
+/// master's triggers do with the button, `layered` whether a layer answers it too.
+/// Where the lock cannot be told from the slide alone, the difference is reported.
+pub(crate) fn next_lock(
+    cx: &mut Ctx<'_>,
+    slide_no: usize,
+    (own, shared): (NextUse, NextUse),
+    layered: bool,
+    made: &[Value],
+) -> Option<Value> {
+    if own.goes_on || shared.goes_on || own.always || shared.always || own.conditional == 0 {
+        return None;
+    }
+    let conditions: Vec<Value> = made
+        .iter()
+        .filter(|t| {
+            t.get("disabled").is_none()
+                && t.get("when").is_some_and(|when| {
+                    when.get("event").and_then(Value::as_str) == Some("player_button_pressed")
+                        && when.get("button").and_then(Value::as_str) == Some("next")
+                })
+        })
+        .filter_map(|t| t.get("condition").cloned())
+        .collect();
+    if own.jumps_if
+        && !layered
+        && shared == NextUse::default()
+        && conditions.len() == own.conditional
+    {
+        return match conditions.len() {
+            1 => conditions.into_iter().next(),
+            _ => Some(json!({ "any": conditions })),
+        };
+    }
+    cx.report
+        .note(Some(slide_no), NoteKind::Condition, NEXT_STAYS_OPEN);
+    None
+}
+
+/// Said where Next has conditional triggers only: the import does not lock the button.
+pub(crate) const NEXT_STAYS_OPEN: &str = "condition of a trigger on the player's Next button: when it is false, Next opens the next slide";
+
+impl NextUse {
+    /// Whether the button does something only while a condition holds.
+    pub(crate) fn only_conditional(self) -> bool {
+        self.conditional > 0 && !self.goes_on && !self.always
+    }
 }
 
 /// Whether a trigger's meaning depends on the slide's place in its scene: a jump to
@@ -347,6 +483,13 @@ fn event_json(
             "focus_lost"
         }
         DataEvent::OnLeavesSlide => "slide_left",
+        DataEvent::OnNextButtonClick => {
+            m.insert("button".into(), json!("next"));
+            if !info.next_goes_on {
+                m.insert("replace".into(), json!(true));
+            }
+            "player_button_pressed"
+        }
         // Read by `state_change_events`, which may make several triggers.
         DataEvent::OnStateChange => return skip(format!("event {event}")),
         DataEvent::OnAnimationComplete => {

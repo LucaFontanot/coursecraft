@@ -302,3 +302,54 @@ fn a_visited_condition_names_an_object_on_the_slide() {
     assert!(ask("go").is_empty());
     assert_eq!(ask("gone").len(), 1);
 }
+
+#[test]
+fn a_trigger_on_a_player_button_is_checked_against_what_the_slide_shows() {
+    let warnings = |button: &str, player: Json| -> Vec<String> {
+        let mut c = course_with(
+            json!({ "event": "player_button_pressed", "button": button }),
+            json!({ "action": "submit_results" }),
+            None,
+        );
+        c.player = serde_json::from_value(player).expect("player");
+        c.validate()
+            .into_iter()
+            .map(|issue| issue.message)
+            .filter(|m| m.contains("the trigger never fires"))
+            .collect()
+    };
+    assert!(warnings("next", json!({})).is_empty());
+    assert!(warnings("menu", json!({})).is_empty());
+    assert_eq!(warnings("submit", json!({})).len(), 1, "no question");
+    assert_eq!(warnings("next", json!({ "show_nav": false })).len(), 1);
+    assert_eq!(warnings("previous", json!({ "show_bar": false })).len(), 1);
+    assert_eq!(warnings("menu", json!({ "show_menu": false })).len(), 1);
+}
+
+#[test]
+fn a_replaced_next_that_leads_nowhere_is_a_dead_end() {
+    let dead_ends = |action: Json, condition: Option<Json>, player: Json| -> usize {
+        let mut c = course_with(
+            json!({ "event": "player_button_pressed", "button": "next", "replace": true }),
+            action,
+            condition,
+        );
+        let mut last = c.scenes[0].slides[0].clone();
+        last.id = "s2".to_owned();
+        last.triggers.clear();
+        c.scenes[0].slides.push(last);
+        c.player = serde_json::from_value(player).expect("player");
+        c.validate()
+            .iter()
+            .filter(|issue| issue.message.contains("no trigger on it moves forward"))
+            .count()
+    };
+    let show = || json!({ "action": "show_layer", "layer": "l1" });
+    let locked = || json!({ "navigation": "locked" });
+    assert_eq!(dead_ends(show(), None, locked()), 1);
+    assert_eq!(dead_ends(show(), None, json!({})), 0, "the menu is free");
+    let go_on = json!({ "action": "jump_to_slide", "target": "next" });
+    assert_eq!(dead_ends(go_on, None, locked()), 0);
+    let condition = json!({ "compare": { "variable": "b", "op": "eq", "value": true } });
+    assert_eq!(dead_ends(show(), Some(condition), locked()), 0);
+}

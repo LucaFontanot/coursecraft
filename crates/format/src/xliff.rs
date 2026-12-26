@@ -685,6 +685,15 @@ pub(crate) fn collect_units(course: &Course) -> Vec<ExportUnit<'_>> {
             });
         }
     }
+    for entry in course.menu.iter().flat_map(|menu| &menu.entries) {
+        if !entry.title.is_empty() {
+            units.push(ExportUnit {
+                id: format!("menu/{}/title", entry.id),
+                text: &entry.title,
+                runs: None,
+            });
+        }
+    }
     for resource in &course.resources {
         if !resource.title.is_empty() {
             units.push(ExportUnit {
@@ -1594,6 +1603,14 @@ pub fn unit_id_for_issue_path(course: &Course, issue_path: &str) -> Option<Strin
             let entry = course.glossary.get(i.parse::<usize>().ok()?)?;
             Some(format!("glossary/{}/term", entry.id))
         }
+        ["menu", "entries", i, ..] => {
+            let entry = course
+                .menu
+                .as_ref()?
+                .entries
+                .get(i.parse::<usize>().ok()?)?;
+            Some(format!("menu/{}/title", entry.id))
+        }
         ["resources", i] => {
             let resource = course.resources.get(i.parse::<usize>().ok()?)?;
             Some(format!("resource/{}/title", resource.id))
@@ -1758,6 +1775,17 @@ fn current_text(course: &Course, id: &str) -> Option<String> {
                 .map(|entry| entry.definition.clone());
         }
         return None;
+    }
+    if let Some(rest) = id.strip_prefix("menu/")
+        && let Some(entry_id) = rest.strip_suffix("/title")
+    {
+        return course
+            .menu
+            .as_ref()?
+            .entries
+            .iter()
+            .find(|entry| entry.id == entry_id)
+            .map(|entry| entry.title.clone());
     }
     if let Some(rest) = id.strip_prefix("resource/")
         && let Some(resource_id) = rest.strip_suffix("/title")
@@ -2069,6 +2097,16 @@ pub(crate) fn set_text(course: &mut Course, id: &str, target: &ParsedText) -> bo
             return true;
         }
         return false;
+    }
+    if let Some(rest) = id.strip_prefix("menu/")
+        && let Some(entry_id) = rest.strip_suffix("/title")
+    {
+        let mut entries = course.menu.iter_mut().flat_map(|menu| &mut menu.entries);
+        let Some(entry) = entries.find(|entry| entry.id == entry_id) else {
+            return false;
+        };
+        entry.title = target.text();
+        return true;
     }
     if let Some(rest) = id.strip_prefix("resource/")
         && let Some(resource_id) = rest.strip_suffix("/title")

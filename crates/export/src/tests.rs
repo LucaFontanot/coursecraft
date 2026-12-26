@@ -2641,3 +2641,30 @@ fn burned_captions_are_drawn_on_the_frame() {
         .expect("captioned frame");
     assert_ne!(plain, burned.pixels);
 }
+
+#[test]
+fn m58_mp4_goes_on_past_a_slide_whose_next_is_replaced() {
+    let mut course = hello_course();
+    let slide = &mut course.scenes[0].slides[0];
+    slide.duration_ms = 100;
+    slide.triggers.push(coursecraft_course::Trigger {
+        action: coursecraft_course::Action::ExitCourse,
+        when: coursecraft_course::Event::PlayerButtonPressed {
+            button: coursecraft_course::PlayerButton::Next,
+            replace: true,
+        },
+        condition: None,
+        disabled: false,
+    });
+    let mut exporter = crate::mp4::Exporter::new(&course, 640).expect("exporter");
+    let _ = exporter.player.handle(&coursecraft_logic::Input::Start);
+    let _ = exporter
+        .player
+        .handle(&coursecraft_logic::Input::Tick { ms: 150 });
+    assert!(!exporter.slide_finished(150, 0, &NoMedia));
+    assert_eq!(exporter.player.state().slide, 1);
+    assert!(
+        !exporter.player.state().exited,
+        "no trigger of the button ran"
+    );
+}

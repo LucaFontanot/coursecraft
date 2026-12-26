@@ -159,6 +159,14 @@ fn the_new_events_round_trip_and_read_well() {
             json!({ "event": "slide_left" }),
             "the learner leaves the slide",
         ),
+        (
+            json!({ "event": "player_button_pressed", "button": "previous" }),
+            "the learner presses Previous in the player",
+        ),
+        (
+            json!({ "event": "player_button_pressed", "button": "next", "replace": true }),
+            "the learner presses Next in the player (in place of",
+        ),
     ] {
         let text = round_trip(json!({
             "when": when,

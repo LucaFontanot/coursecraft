@@ -155,8 +155,9 @@ fn build_map_edges(course: &Course) -> (Vec<String>, Vec<MapEdge>) {
             let covered = covered.contains(&(slide.id.clone(), next.clone()));
             // Submit gives way to Next once the question is answered.
             let player = course.player_for(slide);
-            let nav =
-                player.nav_available() || (course.bar_submits(slide) && course.player.show_nav);
+            let nav = player.nav_available()
+                || slide.goes_on_by_itself()
+                || (course.bar_submits(slide) && course.player.show_nav);
             if !covered && nav {
                 edges.push(MapEdge {
                     from: slide.id.clone(),

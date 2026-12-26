@@ -27,6 +27,7 @@ tabResources	แหล่งข้อมูล
 tabGlossary	อภิธานศัพท์
 tabTranscript	ข้อความถอดเสียง
 glossarySearch	ค้นหาในอภิธานศัพท์
+menuSearch	ค้นหาในเมนู
 transcriptEmpty	สไลด์นี้ไม่มีข้อความถอดเสียง
 closeOutlineTooltip	ปิดโครงร่าง (Esc)
 courseComplete	เรียนจบหลักสูตรแล้ว

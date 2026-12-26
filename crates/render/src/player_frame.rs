@@ -13,16 +13,16 @@ use egui::{
 };
 
 use crate::chrome::{
-    DEFAULT_BAR_COLOR, DEFAULT_BAR_TEXT_COLOR, at_slide_end, drawer_rect_for, format_ms,
-    mirror_rect_x, play_pause_inputs, player_is_rtl, player_nav_limits, progress_fraction,
-    replay_inputs, slider_fill_rect, slider_handle_x,
+    DEFAULT_BAR_COLOR, DEFAULT_BAR_TEXT_COLOR, at_slide_end, chrome_tooltip, drawer_rect_for,
+    format_ms, mirror_rect_x, play_pause_inputs, player_is_rtl, player_nav_limits,
+    progress_fraction, replay_inputs, slider_fill_rect, slider_handle_x,
 };
 use crate::color::parse_color;
 use crate::design::{
     ICON_TOOLBAR, PLAYER_GROUND, RADIUS_XL, SIZE_BODY, SIZE_HEADING, SIZE_MONO, SIZE_SMALL,
     SIZE_TITLE, ThemeMode, palette, popover_shadow,
 };
-use crate::drawer::{DrawerTab, DrawerView, available_tabs, visible_glossary};
+use crate::drawer::{DrawerTab, DrawerView, available_tabs, visible_glossary, visible_menu_rows};
 use crate::focus::ChromeVisibility;
 use crate::icons::Icon;
 use crate::media::{MediaCache, MediaSource};
@@ -34,8 +34,13 @@ mod m104_s8_tests;
 
 mod caption_menu;
 pub(crate) use caption_menu::paint_caption;
+mod bar_tabs;
 mod language_menu;
+pub(crate) mod look;
+mod menu_tree;
+pub(crate) use bar_tabs::press as press_bar_tab;
 pub use language_menu::{LanguageChoice, LanguagePicker};
+pub(crate) use menu_tree::menu_row_input;
 mod resume_gate;
 pub use caption_menu::{
     CAPTION_LANGUAGE_HEADER_KEY, CaptionMenuView, caption_menu_choice_keys,
@@ -140,7 +145,7 @@ impl ChromePalette {
     /// Palette for the given theme's player chrome mode.
     #[must_use]
     pub fn from_theme(theme: &coursecraft_course::Theme) -> Self {
-        Self::for_mode(theme.player.mode)
+        look::palette(theme)
     }
 
     /// Palette for the given course's player chrome mode.
@@ -291,9 +296,9 @@ pub struct PlayerFrame {
     restart: bool,
     /// Where the player logo was drawn last frame, if it was.
     last_logo: Option<Rect>,
-    /// The drawer's tab, glossary search and open term.
+    /// The drawer's tab, searches and open term.
     drawer_view: DrawerView,
-    /// Move egui focus into the glossary search field on the next draw.
+    /// Move egui focus into the open tab's search field on the next draw.
     focus_glossary_search: bool,
     caption: Option<crate::media_driver::CaptionFrame>,
     last_activity: f64,
@@ -301,6 +306,9 @@ pub struct PlayerFrame {
     initialized: bool,
     strip_opacity: f32,
     drawer_open: bool,
+    /// The last request to open the menu this frame has followed
+    /// ([`Player::menu_requests`]).
+    menu_requests_seen: u64,
     drawer_progress: f32,
     last_strip_rect: Option<Rect>,
     last_drawer_rect: Option<Rect>,
@@ -369,6 +377,7 @@ impl Default for PlayerFrame {
             initialized: false,
             strip_opacity: 1.0,
             drawer_open: false,
+            menu_requests_seen: 0,
             drawer_progress: 0.0,
             last_strip_rect: None,
             last_drawer_rect: None,
@@ -801,6 +810,7 @@ impl PlayerFrame {
         if !valid_rect(full) {
             return FrameOutput::default();
         }
+        look::begin(ui.ctx(), player.course());
         ui.painter().rect_filled(
             full,
             CornerRadius::ZERO,
@@ -838,10 +848,10 @@ impl PlayerFrame {
             }
             _ => DRAWER_WIDTH,
         };
-        let rtl = player_is_rtl(player);
-        let dock = drawer_rect_with_width(full, 1.0, dock_width, rtl);
+        let menu_at_right = menu_at_right(player);
+        let dock = drawer_rect_with_width(full, 1.0, dock_width, menu_at_right);
         let stage = if docked {
-            if rtl {
+            if menu_at_right {
                 Rect::from_min_max(full.min, Pos2::new(dock.left(), full.bottom()))
             } else {
                 Rect::from_min_max(Pos2::new(dock.right(), full.top()), full.max)
@@ -904,6 +914,7 @@ impl PlayerFrame {
                 &StripOptions {
                     show_menu: strip_menu,
                     show_nav,
+                    top_bar: settings.layout == coursecraft_course::PlayerLayout::TopBar,
                     can_speed: self.can_speed,
                     can_fullscreen: self.can_fullscreen,
                     languages: self.languages.offered(),
@@ -912,6 +923,17 @@ impl PlayerFrame {
             )
         };
         self.last_logo = layout.as_ref().and_then(|l| l.logo);
+        // A bar at the top keeps its room there: banners start under it.
+        let under_bar = match &layout {
+            Some(l) if l.top => Rect::from_min_max(
+                Pos2::new(
+                    full.left(),
+                    (l.rect.bottom() + STRIP_GAP_ABOVE).min(full.bottom()),
+                ),
+                full.max,
+            ),
+            _ => full,
+        };
         let slide_id = player.current_slide().map(|slide| slide.id.clone());
         if self.seek_drag_slide != slide_id {
             self.seek_drag = None;
@@ -948,6 +970,10 @@ impl PlayerFrame {
                     self.last_chrome.push((button, rect));
                 }
             }
+            for (tab, rect) in &layout.tabs {
+                self.last_chrome
+                    .push((crate::focus::ChromeButton::BarTab(*tab), *rect));
+            }
         }
         let pointer_hovered = view.hovered_object().map(str::to_owned);
         let previous_hover = self.focus.hovered_object().map(str::to_owned);
@@ -960,11 +986,14 @@ impl PlayerFrame {
         if player.restart_asked() {
             self.languages.close();
         }
+        self.follow_menu_request(player, strip_menu);
+        let menu_was_open = self.drawer_open;
         let mut inputs = if gated || self.ended {
             Vec::new()
         } else {
             self.handle_keyboard(ui, player, strip_menu, show_nav)
         };
+        self.hand_menu_press_to_triggers(player, menu_was_open, &mut inputs);
         // Whether a lightbox was already open before this frame's focus update,
         // which itself notes an opening lightbox.
         let lightbox_was_open = self.focus.lightbox_open();
@@ -984,6 +1013,7 @@ impl PlayerFrame {
                 &mut self.notice_dismissed,
             ));
             self.drawer_view = self.focus.drawer_view().clone();
+            self.hand_menu_press_to_triggers(player, menu_was_open, &mut inputs);
             if let Some(request) = self.focus.take_chrome_request() {
                 match request {
                     crate::focus::ChromeRequest::ToggleMute => self.toggle_mute(),
@@ -1097,13 +1127,13 @@ impl PlayerFrame {
         let strip_target =
             self.update_visibility(dt, now, over_strip, focused, player.player_paused());
 
-        let drawer = drawer_rect(full, self.drawer_progress, rtl);
-        let (notice_text, notice_banner) = self.notice_area_layout(ui, player, full);
+        let drawer = drawer_rect(full, self.drawer_progress, menu_at_right);
+        let (notice_text, notice_banner) = self.notice_area_layout(ui, player, under_bar);
         let notice_banner_rect = notice_banner.as_ref().map(|l| l.rect);
         let review_text = review_banner_text(player);
         let review_base = match &notice_banner {
             Some(l) => Rect::from_min_max(Pos2::new(full.min.x, l.rect.max.y), full.max),
-            None => full,
+            None => under_bar,
         };
         let review_banner = review_text
             .as_deref()
@@ -1112,8 +1142,12 @@ impl PlayerFrame {
         let slide_area = if !self.overlay_strip
             && let Some(l) = &layout
         {
-            let bottom = (l.rect.top() - STRIP_GAP_ABOVE).max(stage.top());
-            Rect::from_min_max(stage.min, Pos2::new(stage.max.x, bottom))
+            if l.top {
+                Rect::from_min_max(Pos2::new(stage.left(), under_bar.top()), stage.max)
+            } else {
+                let bottom = (l.rect.top() - STRIP_GAP_ABOVE).max(stage.top());
+                Rect::from_min_max(stage.min, Pos2::new(stage.max.x, bottom))
+            }
         } else {
             stage
         };
@@ -1265,8 +1299,7 @@ impl PlayerFrame {
                     self.restart = true;
                 }
             }
-            let accent = parse_color(&player.course().theme.accent)
-                .unwrap_or(Color32::from_rgb(0x2F, 0x6F, 0xEB));
+            let accent = look::accent(player.course());
             if let Some((layout, clicked)) =
                 draw_ended(ui, slide_rect, accent, player.course(), self.can_restart)
             {
@@ -1290,8 +1323,7 @@ impl PlayerFrame {
         let mut start_fresh = false;
         self.last_start_fresh_button = None;
         if gated && self.ask_resume {
-            let accent = parse_color(&player.course().theme.accent)
-                .unwrap_or(Color32::from_rgb(0x2F, 0x6F, 0xEB));
+            let accent = look::accent(player.course());
             let dim_rect = if valid_rect(slide_rect) {
                 slide_rect
             } else {
@@ -1313,8 +1345,7 @@ impl PlayerFrame {
             // Nothing on the slide or in the chrome runs before the start.
             inputs.clear();
         } else if gated {
-            let accent = parse_color(&player.course().theme.accent)
-                .unwrap_or(Color32::from_rgb(0x2F, 0x6F, 0xEB));
+            let accent = look::accent(player.course());
             let dim_rect = if valid_rect(slide_rect) {
                 slide_rect
             } else {
@@ -1335,11 +1366,12 @@ impl PlayerFrame {
             self.languages.gate_button = None;
         }
         if self.drawer_progress > 0.01 && show_menu {
-            draw_scrim(ui, full, drawer, self.drawer_progress, rtl);
+            draw_scrim(ui, full, drawer, self.drawer_progress, menu_at_right);
         }
         self.last_caption_menu_view = None;
         if let Some(l) = &layout {
             self.last_strip_rect = Some(l.rect);
+            let menu_was_open = self.drawer_open;
             if self.strip_opacity > 0.01 {
                 draw_strip(
                     ui,
@@ -1367,6 +1399,16 @@ impl PlayerFrame {
                     &mut self.last_caption_menu_view,
                     &mut self.languages,
                 );
+                bar_tabs::draw(
+                    ui,
+                    player,
+                    l,
+                    self.strip_opacity,
+                    &mut self.drawer_open,
+                    &mut self.drawer_view,
+                    &self.focus,
+                );
+                self.hand_menu_press_to_triggers(player, menu_was_open, &mut inputs);
             } else {
                 self.last_strip_rect = None;
             }
@@ -1417,7 +1459,11 @@ impl PlayerFrame {
             // While the drawer slides, report its controls where they will
             // settle, so accessibility rects and automated clicks do not chase
             // a moving target.
-            let settled = drawer_rect(full, if self.drawer_open { 1.0 } else { 0.0 }, rtl);
+            let settled = drawer_rect(
+                full,
+                if self.drawer_open { 1.0 } else { 0.0 },
+                menu_at_right,
+            );
             let dx = settled.left() - drawer.left();
             if dx.abs() > 0.5 && self.drawer_open {
                 for (_, rect) in self.last_chrome.iter_mut().skip(chrome_before) {
@@ -1455,7 +1501,9 @@ impl PlayerFrame {
         ]
         .into_iter()
         .flatten()
-        .fold(stage.top(), |top, rect| top.max(rect.bottom()));
+        .fold(stage.top().max(under_bar.top()), |top, rect| {
+            top.max(rect.bottom())
+        });
         self.last_quiz_time_rect = if self.ended || gated {
             None
         } else {
@@ -1753,7 +1801,7 @@ impl PlayerFrame {
         let gap = 8.0;
         let accent_w = 3.0;
         let text_wrap = (max_w - accent_w - pad_x * 2.0 - icon_w - gap).max(40.0);
-        let font = FontId::new(SIZE_BODY, FontFamily::Name("inter".into()));
+        let font = look::font(ui.ctx(), SIZE_BODY, false);
         let galley = crate::text_layout::layout_with_text_language_rtl(
             ui.painter(),
             text.to_owned(),
@@ -1824,10 +1872,10 @@ impl PlayerFrame {
         let warning = palette(ui.ctx()).warning;
         let rtl = player_is_rtl(player);
         let painter = ui.painter().with_clip_rect(card_rect);
-        painter.rect_filled(card_rect, CornerRadius::same(6), bar);
+        painter.rect_filled(card_rect, look::corner(ui.ctx(), 6), bar);
         painter.rect_stroke(
             card_rect,
-            CornerRadius::same(6),
+            look::corner(ui.ctx(), 6),
             Stroke::new(1.0, text_color.linear_multiply(0.22)),
             StrokeKind::Inside,
         );
@@ -1900,8 +1948,7 @@ impl PlayerFrame {
     ) {
         match (review_text.as_deref(), review_layout.as_ref()) {
             (Some(text), Some(l)) => {
-                let accent = parse_color(&player.course().theme.accent)
-                    .unwrap_or(Color32::from_rgb(0x2F, 0x6F, 0xEB));
+                let accent = look::accent(player.course());
                 if draw_notice(
                     ui,
                     player,
@@ -1922,6 +1969,46 @@ impl PlayerFrame {
                     .push((crate::focus::ChromeButton::ExitReview, l.close));
             }
             _ => self.last_review_rect = None,
+        }
+    }
+
+    /// Open the menu when the runtime asked for it since the last frame.
+    fn follow_menu_request(&mut self, player: &Player<'_>, show_menu: bool) {
+        let asked = player.menu_requests();
+        if asked > self.menu_requests_seen && show_menu && !player.dialog_layer_open() {
+            self.drawer_open = true;
+            self.turn_to_menu_tab(player);
+        }
+        self.menu_requests_seen = asked;
+    }
+
+    /// With tabs on the bar, the menu's key and the triggers that open the menu mean
+    /// its own tab, whichever was open last.
+    fn turn_to_menu_tab(&mut self, player: &Player<'_>) {
+        if player.course().player.layout == coursecraft_course::PlayerLayout::TopBar {
+            self.drawer_view.tab = DrawerTab::Menu;
+            self.focus.set_drawer_view(self.drawer_view.clone());
+        }
+    }
+
+    /// The learner opened the menu, but a trigger waits for the button: leave
+    /// the menu shut and let the runtime decide.
+    fn hand_menu_press_to_triggers(
+        &mut self,
+        player: &Player<'_>,
+        was_open: bool,
+        inputs: &mut Vec<Input>,
+    ) {
+        // On a bar with tabs, Menu is the one that counts as the Menu button.
+        let other_tab = player.course().player.layout == coursecraft_course::PlayerLayout::TopBar
+            && self.drawer_view.effective_tab(player.course()) != DrawerTab::Menu;
+        if self.drawer_open
+            && !was_open
+            && !other_tab
+            && player.player_button_listens(coursecraft_course::PlayerButton::Menu)
+        {
+            self.drawer_open = false;
+            inputs.push(Input::Menu);
         }
     }
 
@@ -1962,20 +2049,29 @@ impl PlayerFrame {
         // `key_pressed` trigger for them still fires.
         let lightbox = player.lightbox_open();
         let dialog_open = player.dialog_layer_open();
-        let can_menu = show_menu && !lightbox && !dialog_open;
         let settings = player.effective_player();
-        let can_captions = !lightbox
+        let shortcuts = settings.keyboard_shortcuts;
+        let can_menu = shortcuts && show_menu && !lightbox && !dialog_open;
+        let can_captions = shortcuts
+            && !lightbox
             && !dialog_open
             && settings.show_bar
             && settings.show_captions
             && player
                 .current_slide()
                 .is_some_and(crate::media_driver::slide_has_captions);
+        // A key held down repeats. The repeats are taken like the press, but only the
+        // press is one of the player's button.
+        let new_press = ui.input(|i| {
+            [egui::Key::ArrowLeft, egui::Key::ArrowRight, egui::Key::M]
+                .map(|key| crate::focus::newly_pressed(i, key))
+        });
+        let [new_left, new_right, new_menu] = new_press;
         let (left, right, menu, escape, captions) = ui.input_mut(|i| {
             (
                 i.key_pressed(egui::Key::ArrowLeft),
                 i.key_pressed(egui::Key::ArrowRight),
-                can_menu && i.consume_key(egui::Modifiers::NONE, egui::Key::M),
+                can_menu && i.consume_key(egui::Modifiers::NONE, egui::Key::M) && new_menu,
                 i.key_pressed(egui::Key::Escape),
                 can_captions && i.consume_key(egui::Modifiers::NONE, egui::Key::C),
             )
@@ -2041,10 +2137,13 @@ impl PlayerFrame {
         if captions && !self.ended {
             self.captions_on = !self.captions_on;
         }
-        let left = left && !self.focus.captures_arrow(egui::Key::ArrowLeft);
-        let right = right && !self.focus.captures_arrow(egui::Key::ArrowRight);
+        let left = shortcuts && left && !self.focus.captures_arrow(egui::Key::ArrowLeft);
+        let right = shortcuts && right && !self.focus.captures_arrow(egui::Key::ArrowRight);
         if menu && show_menu {
             self.drawer_open = !self.drawer_open;
+            if self.drawer_open {
+                self.turn_to_menu_tab(player);
+            }
         }
         if escape && self.drawer_open {
             self.drawer_open = false;
@@ -2062,6 +2161,7 @@ impl PlayerFrame {
         let mut inputs = Vec::new();
         let control_focused = self.focus.keyboard_mode() && self.focus.focused().is_some();
         if !self.ended
+            && shortcuts
             && settings.show_bar
             && !control_focused
             && !player.has_key_trigger("space")
@@ -2073,11 +2173,15 @@ impl PlayerFrame {
             let mut used_left = false;
             let mut used_right = false;
             if left && !is_first {
-                inputs.push(Input::Previous);
+                if new_left {
+                    inputs.push(Input::Previous);
+                }
                 used_left = true;
             }
             if right && !is_last && player.can_next() {
-                inputs.push(Input::Next);
+                if new_right {
+                    inputs.push(Input::Next);
+                }
                 used_right = true;
             }
             // Navigation owns the arrow it used; other arrows stay for key triggers
@@ -2131,7 +2235,9 @@ impl PlayerFrame {
             return None;
         }
         let strip_top = if self.strip_opacity > 0.01 {
-            layout.map(|layout| layout.rect.top())
+            layout
+                .filter(|layout| !layout.top)
+                .map(|layout| layout.rect.top())
         } else {
             None
         };
@@ -2401,7 +2507,7 @@ fn notice_layout(ui: &Ui, full: Rect, player: &Player<'_>, text: &str) -> Option
         return None;
     }
     let (_, text_color, _) = bar_colors(player);
-    let font = FontId::new(SIZE_BODY, FontFamily::Name("inter".into()));
+    let font = look::font(ui.ctx(), SIZE_BODY, false);
     let rtl = player_is_rtl(player);
     // RTL mirrors the banner: the icon sits at the right, the text aligns
     // right, and the close button moves to the left corner.
@@ -2490,7 +2596,7 @@ fn draw_notice(
         layout.close.left() - NOTICE_GAP
     };
     let wrap_width = (text_right - text_left).max(1.0);
-    let font = FontId::new(SIZE_BODY, FontFamily::Name("inter".into()));
+    let font = look::font(ui.ctx(), SIZE_BODY, false);
     let galley = crate::text_layout::layout_with_text_language_rtl(
         painter,
         text.to_owned(),
@@ -2593,6 +2699,10 @@ struct StripLayout {
     caption_style: Option<Rect>,
     language: Option<Rect>,
     outline: Option<Rect>,
+    /// The tabs of the top bar layout, in place of `outline`.
+    tabs: Vec<(DrawerTab, Rect)>,
+    /// The strip runs over the slide, not under it.
+    top: bool,
     title: Option<Rect>,
     counter: Option<Rect>,
     previous: Option<Rect>,
@@ -2629,7 +2739,7 @@ fn strip_width(
     show_captions: bool,
     show_caption_style: bool,
     show_language: bool,
-    show_menu: bool,
+    menu_width: f32,
     show_nav: bool,
     show_title: bool,
     show_counter: bool,
@@ -2677,8 +2787,8 @@ fn strip_width(
     if show_language {
         widths.push(STRIP_BUTTON);
     }
-    if show_menu {
-        widths.push(STRIP_BUTTON);
+    if menu_width > 0.0 {
+        widths.push(menu_width);
     }
     if show_title {
         widths.push(title_width);
@@ -2707,6 +2817,8 @@ fn strip_width(
 struct StripOptions {
     show_menu: bool,
     show_nav: bool,
+    /// The strip runs over the slide and has tabs where they fit.
+    top_bar: bool,
     can_speed: bool,
     can_fullscreen: bool,
     /// The course is in several languages.
@@ -2724,6 +2836,7 @@ fn strip_layout(
     let StripOptions {
         mut show_menu,
         mut show_nav,
+        top_bar,
         can_speed,
         can_fullscreen,
         languages: mut show_language,
@@ -2735,13 +2848,15 @@ fn strip_layout(
         return None;
     }
     let slide = player.current_slide()?;
-    let total = player.play_order().len();
-    let index = player.slide_position(&slide.id)?;
+    player.slide_position(&slide.id)?;
     let started = player.state().started;
     let mut show_seekbox = settings.seekbar_available() && started;
     let info = player.seek_info();
     let title_text = player.display_text(&slide.title);
-    let counter_text = format!("{} / {}", index.saturating_add(1), total);
+    // A slide that is not counted has no number to show.
+    let counter_text = player
+        .slide_number()
+        .map_or_else(String::new, |(number, total)| format!("{number} / {total}"));
     let shown_ms = if info.duration_ms > 0 {
         info.elapsed_ms.min(info.duration_ms)
     } else {
@@ -2749,8 +2864,8 @@ fn strip_layout(
     };
     let time_text = format!("{} / {}", format_ms(shown_ms), format_ms(info.duration_ms));
 
-    let title_font = FontId::new(SIZE_BODY, FontFamily::Name("inter".into()));
-    let counter_font = FontId::new(SIZE_BODY, FontFamily::Name("inter".into()));
+    let title_font = look::font(ui.ctx(), SIZE_BODY, false);
+    let counter_font = look::font(ui.ctx(), SIZE_BODY, false);
     let time_font = FontId::new(SIZE_MONO, FontFamily::Monospace);
     let title_width = measure(ui, &title_text, &title_font).min(TITLE_MAX);
     let counter_width = measure(ui, &counter_text, &counter_font);
@@ -2783,6 +2898,19 @@ fn strip_layout(
     let mut show_speed = can_speed && started && settings.show_speed;
     let mut show_fullscreen = can_fullscreen && started && settings.show_fullscreen;
 
+    let bar_tabs = if top_bar {
+        bar_tabs::widths(ui, player)
+    } else {
+        Vec::new()
+    };
+    let tabs_width = bar_tabs::total_width(&bar_tabs);
+    let mut show_tabs = show_menu && !bar_tabs.is_empty();
+    let menu_width = |show_menu: bool, show_tabs: bool| match (show_menu, show_tabs) {
+        (false, _) => 0.0,
+        (true, true) => tabs_width,
+        (true, false) => STRIP_BUTTON,
+    };
+
     loop {
         let logo_width = logo_size.map_or(0.0, |size| size.x);
         let seek_width = if show_seekbox { SEEK_MIN } else { 0.0 };
@@ -2792,7 +2920,7 @@ fn strip_layout(
             show_captions,
             show_caption_style,
             show_language,
-            show_menu,
+            menu_width(show_menu, show_tabs),
             show_nav,
             show_title,
             show_counter,
@@ -2815,6 +2943,7 @@ fn strip_layout(
         let dropped = [
             &mut show_title,
             &mut show_counter,
+            &mut show_tabs,
             &mut show_speed,
             &mut show_fullscreen,
             &mut show_volume_slider,
@@ -2846,7 +2975,7 @@ fn strip_layout(
         show_captions,
         show_caption_style,
         show_language,
-        show_menu,
+        menu_width(show_menu, show_tabs),
         show_nav,
         show_title,
         show_counter,
@@ -2874,7 +3003,7 @@ fn strip_layout(
         show_captions,
         show_caption_style,
         show_language,
-        show_menu,
+        menu_width(show_menu, show_tabs),
         show_nav,
         show_title,
         show_counter,
@@ -2896,7 +3025,11 @@ fn strip_layout(
     } else {
         content_width.min(max_width).max(STRIP_HEIGHT)
     };
-    let y = (full.bottom() - STRIP_MARGIN - STRIP_HEIGHT).max(full.top());
+    let y = if top_bar {
+        (full.top() + STRIP_MARGIN).min(full.bottom() - STRIP_HEIGHT)
+    } else {
+        (full.bottom() - STRIP_MARGIN - STRIP_HEIGHT).max(full.top())
+    };
     let rect = Rect::from_min_size(
         Pos2::new(full.center().x - width * 0.5, y),
         vec2(width, STRIP_HEIGHT),
@@ -2912,6 +3045,8 @@ fn strip_layout(
         let at = place(size.x);
         Rect::from_center_size(at.center(), size)
     });
+    let show_tabs = show_menu && show_tabs;
+    let tabs_area = show_tabs.then(|| place(tabs_width));
     let play = started.then(|| place(STRIP_BUTTON));
     let replay = (started && show_replay).then(|| place(STRIP_BUTTON));
     let seek = show_seekbox.then(|| place(seek_width));
@@ -2922,7 +3057,7 @@ fn strip_layout(
     let captions = show_captions.then(|| place(STRIP_BUTTON));
     let language = show_language.then(|| place(STRIP_BUTTON));
     let speed = show_speed.then(|| place(SPEED_BUTTON));
-    let outline = show_menu.then(|| place(STRIP_BUTTON));
+    let outline = (show_menu && !show_tabs).then(|| place(STRIP_BUTTON));
     let title = show_title.then(|| place(title_width));
     let counter = show_counter.then(|| place(counter_width));
     let previous = show_nav.then(|| place(STRIP_BUTTON));
@@ -2935,6 +3070,10 @@ fn strip_layout(
     // Keyboard meanings do not change (see draw_secondary_controls).
     let rtl = player_is_rtl(player);
     let language = language.map(|item| if rtl { mirror_rect_x(item, rect) } else { item });
+    let tabs = tabs_area.map_or_else(Vec::new, |area| {
+        let area = if rtl { mirror_rect_x(area, rect) } else { area };
+        bar_tabs::place(area, &bar_tabs, rtl)
+    });
     let (
         logo,
         play,
@@ -3006,6 +3145,7 @@ fn strip_layout(
         caption_style: caption_style.is_some(),
         language: language.is_some(),
         outline: outline.is_some(),
+        tabs: !tabs.is_empty(),
         previous: previous.is_some(),
         next: next.is_some(),
         submit: submit.is_some(),
@@ -3028,6 +3168,8 @@ fn strip_layout(
         caption_style,
         language,
         outline,
+        tabs,
+        top: top_bar,
         title,
         counter,
         previous,
@@ -3085,7 +3227,8 @@ fn draw_submit(
         0.0,
         (rect.height() - STRIP_BUTTON).max(0.0) * 0.5 + 2.0,
     ));
-    ui.painter().rect_filled(pill, CornerRadius::same(8), fill);
+    ui.painter()
+        .rect_filled(pill, look::corner(ui.ctx(), 8), fill);
     let fg = contrasting_fg(accent);
     let fg = if enabled { fg } else { fg.gamma_multiply(0.6) };
     paint_truncated_text(
@@ -3094,7 +3237,7 @@ fn draw_submit(
         Align2::CENTER_CENTER,
         rtl,
         course_submit_label(player),
-        FontId::new(SIZE_BODY, FontFamily::Name("inter".into())),
+        look::font(ui.ctx(), SIZE_BODY, false),
         fg,
         (rect.width() - 2.0 * SUBMIT_PAD).max(0.0) + 1.0,
         None,
@@ -3318,11 +3461,17 @@ fn paint_wrapped_panel_text(ui: &mut Ui, text: &str, font: FontId, color: Color3
 
 pub(crate) fn bar_colors(player: &Player<'_>) -> (Color32, Color32, Color32) {
     let theme = &player.course().theme;
-    let bar = parse_color(&theme.player.bar).unwrap_or(DEFAULT_BAR_COLOR);
+    let colors = theme.player_colors();
+    let bar = parse_color(colors.bar).unwrap_or(DEFAULT_BAR_COLOR);
     let alpha = if bar.a() < 255 { bar.a() } else { 0xE6 };
     let bar = Color32::from_rgba_unmultiplied(bar.r(), bar.g(), bar.b(), alpha);
-    let text = parse_color(&theme.player.bar_text).unwrap_or(DEFAULT_BAR_TEXT_COLOR);
-    let accent = parse_color(&theme.accent).unwrap_or(Color32::from_rgb(0x2F, 0x6F, 0xEB));
+    let text = parse_color(colors.bar_text).unwrap_or(DEFAULT_BAR_TEXT_COLOR);
+    let text = if theme.player.colors.is_own() {
+        text
+    } else {
+        look::readable(Some(text), Color32::from_rgb(bar.r(), bar.g(), bar.b()))
+    };
+    let accent = look::accent(player.course());
     (bar, text, accent)
 }
 
@@ -3369,8 +3518,8 @@ fn draw_strip(
         spread: 0,
         color: Color32::from_black_alpha(0x66),
     };
-    painter.add(shadow.as_shape(layout.rect, CornerRadius::same(STRIP_RADIUS)));
-    painter.rect_filled(layout.rect, CornerRadius::same(STRIP_RADIUS), bar);
+    painter.add(shadow.as_shape(layout.rect, look::corner(ui.ctx(), STRIP_RADIUS)));
+    painter.rect_filled(layout.rect, look::corner(ui.ctx(), STRIP_RADIUS), bar);
 
     if opacity > 0.05 {
         if let (Some(rect), Some(texture)) = (layout.logo, logo) {
@@ -3389,9 +3538,9 @@ fn draw_strip(
 
         if let Some(rect) = layout.play {
             let (icon, tooltip) = if layout.at_end || paused {
-                (Icon::Play, player.course().chrome_string("playTooltip"))
+                (Icon::Play, chrome_tooltip(player, "playTooltip"))
             } else {
-                (Icon::Pause, player.course().chrome_string("pauseTooltip"))
+                (Icon::Pause, chrome_tooltip(player, "pauseTooltip"))
             };
             if button(
                 &child,
@@ -3716,7 +3865,7 @@ fn draw_speed_and_fullscreen(
             resp
         };
         let painter = ui.painter();
-        let radius = CornerRadius::same(8);
+        let radius = look::corner(ui.ctx(), 8);
         if *speed_open && chrome_enabled {
             painter.rect_filled(rect, radius, accent);
         } else if resp.hovered() {
@@ -3726,7 +3875,7 @@ fn draw_speed_and_fullscreen(
             rect.center(),
             Align2::CENTER_CENTER,
             label,
-            FontId::new(SIZE_BODY, FontFamily::Name("inter-bold".into())),
+            look::font(ui.ctx(), SIZE_BODY, true),
             if *speed_open && chrome_enabled {
                 contrasting_fg(accent)
             } else {
@@ -3786,12 +3935,21 @@ fn speed_popup_rect(full: Rect, anchor: Rect) -> Rect {
     let min_x = full.left() + pad;
     let max_x = (full.right() - width - pad).max(min_x);
     let x = coursecraft_course::safe_clamp(anchor.center().x - width * 0.5, min_x, max_x);
-    let y = coursecraft_course::safe_clamp(
-        anchor.top() - 6.0 - height,
-        full.top(),
-        (full.bottom() - height).max(full.top()),
-    );
-    Rect::from_min_size(Pos2::new(x, y), vec2(width, height))
+    Rect::from_min_size(
+        Pos2::new(x, popup_top(full, anchor, height)),
+        vec2(width, height),
+    )
+}
+
+/// Where a list of `height` starts: over its button, or under it for a button in the
+/// upper half of the frame, and inside the frame.
+fn popup_top(full: Rect, anchor: Rect, height: f32) -> f32 {
+    let top = if anchor.center().y < full.center().y {
+        anchor.bottom() + 6.0
+    } else {
+        anchor.top() - 6.0 - height
+    };
+    coursecraft_course::safe_clamp(top, full.top(), (full.bottom() - height).max(full.top()))
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -3813,7 +3971,7 @@ fn draw_speed_popup(
         egui::Order::Tooltip,
         Id::unique("coursecraft-speed-popup"),
     ));
-    painter.rect_filled(popup, CornerRadius::same(10), bar);
+    painter.rect_filled(popup, look::corner(ui.ctx(), 10), bar);
     let mut chosen = None;
     // Slowest at the bottom, nearest the strip, so the list reads upward.
     for (index, rate) in rates.iter().enumerate() {
@@ -3833,15 +3991,19 @@ fn draw_speed_popup(
             .on_hover_cursor(egui::CursorIcon::PointingHand);
         let selected = (*rate - current).abs() < 1e-3;
         if selected {
-            painter.rect_filled(row, CornerRadius::same(6), accent);
+            painter.rect_filled(row, look::corner(ui.ctx(), 6), accent);
         } else if resp.hovered() {
-            painter.rect_filled(row, CornerRadius::same(6), Color32::from_white_alpha(0x1A));
+            painter.rect_filled(
+                row,
+                look::corner(ui.ctx(), 6),
+                Color32::from_white_alpha(0x1A),
+            );
         }
         painter.text(
             row.center(),
             Align2::CENTER_CENTER,
             format_rate(*rate),
-            FontId::new(SIZE_BODY, FontFamily::Name("inter".into())),
+            look::font(ui.ctx(), SIZE_BODY, false),
             if selected {
                 contrasting_fg(accent)
             } else {
@@ -3905,7 +4067,7 @@ fn draw_secondary_controls(
             icon_color,
             chrome_enabled,
             fill,
-            player.course().chrome_string("captionsTooltip"),
+            chrome_tooltip(player, "captionsTooltip"),
         ) {
             *captions_on = !*captions_on;
         }
@@ -3924,7 +4086,7 @@ fn draw_secondary_controls(
             },
             can_menu,
             (*drawer_open).then_some(accent),
-            player.course().chrome_string("outlineTooltip"),
+            chrome_tooltip(player, "outlineTooltip"),
         )
         && can_menu
     {
@@ -3955,7 +4117,7 @@ fn draw_secondary_controls(
             text,
             can_nav && !is_first,
             None,
-            player.course().chrome_string("previousTooltip"),
+            chrome_tooltip(player, "previousTooltip"),
         )
         && can_nav
         && !is_first
@@ -3978,7 +4140,7 @@ fn draw_secondary_controls(
             text
         };
         let tooltip = if unlocked {
-            player.course().chrome_string("nextTooltip")
+            chrome_tooltip(player, "nextTooltip")
         } else {
             player.course().chrome_string("nextLockedTooltip")
         };
@@ -4027,7 +4189,7 @@ fn draw_secondary_controls(
             align,
             layout.rtl,
             &layout.title_text,
-            FontId::new(SIZE_BODY, FontFamily::Name("inter".into())),
+            look::font(ui.ctx(), SIZE_BODY, false),
             text,
             rect.width(),
             Some(&resp),
@@ -4046,7 +4208,7 @@ fn draw_secondary_controls(
             pos,
             align,
             &layout.counter_text,
-            FontId::new(SIZE_BODY, FontFamily::Name("inter".into())),
+            look::font(ui.ctx(), SIZE_BODY, false),
             secondary,
         );
     }
@@ -4283,7 +4445,7 @@ fn button(
     };
     let painter = ui.painter();
     let hovered = enabled && resp.hovered();
-    let radius = CornerRadius::same(8);
+    let radius = look::corner(ui.ctx(), 8);
     if let Some(fill) = fill {
         painter.rect_filled(rect, radius, fill);
     } else if hovered || (resp.is_pointer_button_down_on() && enabled) {
@@ -4527,7 +4689,7 @@ fn draw_start_gate(
     let label_galley = crate::text_layout::layout_with_text_language_rtl(
         &painter,
         course.chrome_string("startCourse").to_owned(),
-        FontId::new(SIZE_TITLE, FontFamily::Name("inter-bold".into())),
+        look::font(ui.ctx(), SIZE_TITLE, true),
         label_color,
         (rect.width() - 32.0).max(60.0),
         crate::chrome::course_is_rtl(course),
@@ -4608,7 +4770,7 @@ fn draw_ended(
     let heading_galley = crate::text_layout::layout_with_text_language_rtl(
         &painter,
         course.chrome_string("courseComplete").to_owned(),
-        FontId::new(SIZE_HEADING, FontFamily::Name("inter-bold".into())),
+        look::font(ui.ctx(), SIZE_HEADING, true),
         pal.drawer_text,
         f32::INFINITY,
         crate::chrome::course_is_rtl(course),
@@ -4617,7 +4779,7 @@ fn draw_ended(
     let small_galley = crate::text_layout::layout_with_text_language_rtl(
         &painter,
         course.chrome_string("closeWindow").to_owned(),
-        FontId::new(SIZE_SMALL, FontFamily::Name("inter".into())),
+        look::font(ui.ctx(), SIZE_SMALL, false),
         small_color,
         f32::INFINITY,
         crate::chrome::course_is_rtl(course),
@@ -4627,7 +4789,7 @@ fn draw_ended(
         crate::text_layout::layout_with_text_language_rtl(
             &painter,
             course.chrome_string("startOver").to_owned(),
-            FontId::new(SIZE_BODY, FontFamily::Name("inter-bold".into())),
+            look::font(ui.ctx(), SIZE_BODY, true),
             btn_fg,
             f32::INFINITY,
             crate::chrome::course_is_rtl(course),
@@ -4644,7 +4806,7 @@ fn draw_ended(
         ENDED_GAP,
         ENDED_CARD_MIN_W,
     )?;
-    let radius = CornerRadius::same(RADIUS_XL as u8);
+    let radius = look::corner(ui.ctx(), RADIUS_XL as u8);
     painter.add(popover_shadow(ThemeMode::Dark).as_shape(layout.card, radius));
     painter.rect_filled(layout.card, radius, pal.ended_card);
 
@@ -4673,7 +4835,7 @@ fn draw_ended(
                 Sense::click(),
             )
             .on_hover_cursor(egui::CursorIcon::PointingHand);
-        let btn_radius = CornerRadius::same(8);
+        let btn_radius = look::corner(ui.ctx(), 8);
         painter.rect_filled(btn_rect, btn_radius, accent);
         if resp.hovered() {
             painter.rect_filled(btn_rect, btn_radius, Color32::from_white_alpha(0x18));
@@ -4743,11 +4905,18 @@ fn ended_layout(
 /// [`DOCK_MIN_WIDTH`] × [`DOCK_MIN_HEIGHT`].
 #[must_use]
 pub fn layout_docks_sidebar(layout: coursecraft_course::PlayerLayout, viewport: Vec2) -> bool {
-    layout == coursecraft_course::PlayerLayout::Sidebar
+    layout.has_side_menu()
         && viewport.x.is_finite()
         && viewport.y.is_finite()
         && viewport.x >= DOCK_MIN_WIDTH
         && viewport.y >= DOCK_MIN_HEIGHT
+}
+
+/// Whether the menu is at the right of the frame: at the side the course reads from,
+/// or at the other one in the layout that asks for it.
+fn menu_at_right(player: &Player<'_>) -> bool {
+    let other = player.course().player.layout == coursecraft_course::PlayerLayout::SidebarRight;
+    player_is_rtl(player) != other
 }
 
 fn drawer_rect(full: Rect, progress: f32, rtl: bool) -> Rect {
@@ -4783,9 +4952,13 @@ fn draw_drawer(
     }
     let painter = ui.painter().with_clip_rect(clip);
     painter.rect_filled(clip, CornerRadius::ZERO, pal.drawer_bg);
-    // The drawer's inner edge faces the slide: right edge in LTR, left in RTL.
+    // The drawer's inner edge faces the slide.
     painter.vline(
-        if rtl { rect.left() } else { rect.right() },
+        if menu_at_right(player) {
+            rect.left()
+        } else {
+            rect.right()
+        },
         clip.y_range(),
         Stroke::new(1.0, pal.wash(0x18)),
     );
@@ -4797,7 +4970,7 @@ fn draw_drawer(
     );
     child.multiply_opacity(progress.clamp(0.0, 1.0));
     child.set_clip_rect(clip);
-    let title_font = FontId::new(SIZE_TITLE, FontFamily::Name("inter-bold".into()));
+    let title_font = look::font(ui.ctx(), SIZE_TITLE, true);
     let (header, _) =
         child.allocate_exact_size(vec2(child.available_width(), DRAWER_CLOSE), Sense::hover());
     // The close button sits at the far end from the title: the right corner
@@ -4871,16 +5044,14 @@ fn draw_drawer(
             &child,
             close,
             &crate::focus::ChromeButton::DrawerClose,
-            parse_color(&player.course().theme.accent)
-                .unwrap_or(Color32::from_rgb(0x2F, 0x6F, 0xEB)),
+            look::accent(player.course()),
             pal.drawer_bg,
         );
     }
     child.add_space(6.0);
-    let accent =
-        parse_color(&player.course().theme.accent).unwrap_or(Color32::from_rgb(0x2F, 0x6F, 0xEB));
-    let body_font = FontId::new(SIZE_BODY, FontFamily::Name("inter".into()));
-    let small_font = FontId::new(11.0, FontFamily::Name("inter-bold".into()));
+    let accent = look::accent(player.course());
+    let body_font = look::font(ui.ctx(), SIZE_BODY, false);
+    let small_font = look::font(ui.ctx(), 11.0, true);
     let icon_font = FontId::new(14.0, FontFamily::Name("phosphor".into()));
     let started = player.state().started;
     let can_navigate = started;
@@ -4918,9 +5089,34 @@ fn draw_drawer(
         return;
     }
 
+    // The author's own menu takes the place of the list of scenes and slides.
+    if player
+        .course()
+        .menu
+        .as_ref()
+        .is_some_and(|menu| menu.search)
+        && player.course().menu_tree().is_some()
+    {
+        menu_tree::draw_search(
+            &mut child,
+            player,
+            view,
+            focus,
+            chrome,
+            focus_search,
+            accent,
+            interactive,
+        );
+    }
+    let tree = visible_menu_rows(player, &view.menu_query);
+
     // The outline lists drawn questions, not draw slides: expand each scene
     // through the player's play order, consuming bank picks in course order.
-    let outline: Vec<(&coursecraft_course::Scene, Vec<&coursecraft_course::Slide>)> = {
+    let outline: Vec<(&coursecraft_course::Scene, Vec<&coursecraft_course::Slide>)> = if tree
+        .is_some()
+    {
+        Vec::new()
+    } else {
         let play_order = player.play_order();
         let mut cursor = 0usize;
         let mut bank_taken: std::collections::BTreeMap<String, usize> =
@@ -4974,6 +5170,9 @@ fn draw_drawer(
             // The scroll area's painter clips rows to the list, so a scrolled
             // row never draws over the drawer header or tabs.
             let painter = ui.painter().clone();
+            if let Some(rows) = &tree {
+                menu_tree::draw_rows(ui, player, rows, focus, chrome, inputs, accent, settled);
+            }
             for (scene, expanded) in &outline {
                 let scene_title = player.display_text(&scene.title);
                 ui.add_space(8.0);
@@ -5039,7 +5238,7 @@ fn draw_drawer(
                     if current {
                         painter.rect_filled(
                             row,
-                            CornerRadius::same(6),
+                            look::corner(ui.ctx(), 6),
                             Color32::from_rgba_unmultiplied(
                                 accent.r(),
                                 accent.g(),
@@ -5048,7 +5247,7 @@ fn draw_drawer(
                             ),
                         );
                     } else if resp.hovered() && reachable {
-                        painter.rect_filled(row, CornerRadius::same(6), pal.wash(0x0E));
+                        painter.rect_filled(row, look::corner(ui.ctx(), 6), pal.wash(0x0E));
                     }
                     focus.paint_chrome(
                         ui,
@@ -5081,11 +5280,11 @@ fn draw_drawer(
                             icon_font.clone(),
                             accent_on(accent, pal.drawer_bg),
                         );
-                    } else if let Some(index) = player.slide_position(&slide.id) {
+                    } else if let Some(number) = player.counted_position(&slide.id) {
                         painter.text(
                             marker,
                             Align2::CENTER_CENTER,
-                            (index + 1).to_string(),
+                            number.to_string(),
                             small_font.clone(),
                             pal.drawer_tertiary,
                         );
@@ -5155,7 +5354,7 @@ fn draw_drawer(
         };
         child
             .painter()
-            .rect_filled(btn_rect, CornerRadius::same(6), bg);
+            .rect_filled(btn_rect, look::corner(ui.ctx(), 6), bg);
         focus.paint_chrome(
             &child,
             btn_rect,
@@ -5191,7 +5390,7 @@ fn draw_tab_row(
     enabled: bool,
 ) {
     let pal = ChromePalette::for_course(player.course());
-    let font = FontId::new(SIZE_BODY, FontFamily::Name("inter-bold".into()));
+    let font = look::font(ui.ctx(), SIZE_BODY, true);
     let width = ui.available_width();
     let gap = 4.0;
     let each =
@@ -5222,10 +5421,10 @@ fn draw_tab_row(
             let selected = *tab == current;
             if selected {
                 ui.painter()
-                    .rect_filled(rect, CornerRadius::same(6), accent);
+                    .rect_filled(rect, look::corner(ui.ctx(), 6), accent);
             } else if resp.hovered() {
                 ui.painter()
-                    .rect_filled(rect, CornerRadius::same(6), pal.wash(0x1A));
+                    .rect_filled(rect, look::corner(ui.ctx(), 6), pal.wash(0x1A));
             }
             focus.paint_chrome(ui, rect, &kind, accent, pal.drawer_bg);
             let (pos, align) = if rtl {
@@ -5301,12 +5500,12 @@ fn drawer_item(
     if selected {
         ui.painter().rect_filled(
             row,
-            CornerRadius::same(6),
+            look::corner(ui.ctx(), 6),
             Color32::from_rgba_unmultiplied(accent.r(), accent.g(), accent.b(), 0x44),
         );
     } else if resp.hovered() {
         ui.painter()
-            .rect_filled(row, CornerRadius::same(6), pal.wash(0x0E));
+            .rect_filled(row, look::corner(ui.ctx(), 6), pal.wash(0x0E));
     }
     focus.paint_chrome(ui, row, kind, accent, pal.drawer_bg);
     (row, resp)
@@ -5330,8 +5529,8 @@ fn draw_content_tab(
     let pal = ChromePalette::for_course(player.course());
     let course = player.course();
     let rtl = player_is_rtl(player);
-    let body_font = FontId::new(SIZE_BODY, FontFamily::Name("inter".into()));
-    let bold_font = FontId::new(SIZE_BODY, FontFamily::Name("inter-bold".into()));
+    let body_font = look::font(ui.ctx(), SIZE_BODY, false);
+    let bold_font = look::font(ui.ctx(), SIZE_BODY, true);
     let icon_font = FontId::new(14.0, FontFamily::Name("phosphor".into()));
     match tab {
         DrawerTab::Menu => {}
@@ -5561,4 +5760,8 @@ pub fn show_loading_text(ui: &mut Ui, title: &str, loading: &str) {
 #[cfg(test)]
 mod language_menu_tests;
 #[cfg(test)]
-mod tests;
+mod layouts_tests;
+#[cfg(test)]
+mod menu_tree_tests;
+#[cfg(test)]
+pub(crate) mod tests;

@@ -512,6 +512,9 @@ pub(super) fn object_rename_state(s: &mut Session, p: &Json) -> Result<Json> {
     {
         rewrite_state_in_condition(cond, &oid, &from, &to);
     }
+    for cond in slide.lock_conditions_mut() {
+        rewrite_state_in_condition(cond, &oid, &from, &to);
+    }
     if let Some((gid, owner)) = group_owner
         && !slide.group_has_state(&gid, &from)
     {
@@ -536,6 +539,9 @@ pub(super) fn object_rename_state(s: &mut Session, p: &Json) -> Result<Json> {
         if let Some(question) = &mut slide.question
             && let Some(cond) = &mut question.correct_when
         {
+            rewrite_state_in_condition(cond, &gid, &from, &to);
+        }
+        for cond in slide.lock_conditions_mut() {
             rewrite_state_in_condition(cond, &gid, &from, &to);
         }
     }
@@ -1055,7 +1061,10 @@ impl GoneRefs {
                 self.id(a) || self.id(b)
             }
             Event::TimerEnds { timer } => self.id(timer),
-            Event::Submit | Event::SlideLeft | Event::ChoiceSelected { .. } => false,
+            Event::Submit
+            | Event::SlideLeft
+            | Event::PlayerButtonPressed { .. }
+            | Event::ChoiceSelected { .. } => false,
         }
     }
 
@@ -1113,7 +1122,9 @@ impl GoneRefs {
 /// Remove, from the base layer and every layer of `slide`, the triggers that name
 /// anything in `gone`, by walking the trigger structure. Unlike
 /// [`remove_dangling_triggers`] it does not depend on the course having been valid
-/// or on validation message text. Returns how many were removed.
+/// or on validation message text. A condition that locks Next or Previous and names
+/// something gone goes too, so the button is not locked for good. Returns how many
+/// triggers were removed.
 pub(super) fn remove_triggers_naming_in(slide: &mut Slide, gone: &GoneRefs) -> usize {
     let mut removed = 0;
     let mut sweep = |triggers: &mut Vec<Trigger>| {
@@ -1125,6 +1136,7 @@ pub(super) fn remove_triggers_naming_in(slide: &mut Slide, gone: &GoneRefs) -> u
     for layer in &mut slide.layers {
         sweep(&mut layer.triggers);
     }
+    slide.drop_lock_conditions(|_, condition| gone.condition(condition));
     removed
 }
 

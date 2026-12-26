@@ -374,6 +374,43 @@ pub enum Event {
     SliderReleased {
         object: String,
     },
+    /// The learner presses a button of the player's own bar, by pointer, key,
+    /// swipe or screen reader. The triggers run before what the button does,
+    /// or in its place.
+    PlayerButtonPressed {
+        button: PlayerButton,
+        /// The button does nothing else when this trigger runs. When its
+        /// condition is false, the button does what it always does.
+        #[serde(default, skip_serializing_if = "is_false")]
+        replace: bool,
+    },
+}
+
+/// A button of the player's own bar.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PlayerButton {
+    #[default]
+    Next,
+    Previous,
+    Submit,
+    Menu,
+}
+
+impl PlayerButton {
+    /// Every button, in bar order for the pick lists.
+    pub const ALL: [Self; 4] = [Self::Next, Self::Previous, Self::Submit, Self::Menu];
+
+    /// The button's name in English.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Next => "Next",
+            Self::Previous => "Previous",
+            Self::Submit => "Submit",
+            Self::Menu => "Menu",
+        }
+    }
 }
 
 impl Event {
@@ -410,6 +447,7 @@ impl Event {
             | Self::VariableChanges { .. }
             | Self::Submit
             | Self::SlideLeft
+            | Self::PlayerButtonPressed { .. }
             | Self::LayerShown { .. }
             | Self::LayerHidden { .. }
             | Self::ChoiceSelected { .. } => None,
@@ -929,7 +967,8 @@ pub fn objects_asked_visited(slide: &super::Slide) -> std::collections::BTreeSet
                 .question
                 .iter()
                 .filter_map(|q| q.correct_when.as_ref()),
-        );
+        )
+        .chain(slide.lock_conditions());
     for condition in conditions {
         collect(condition, 0, &mut out);
     }

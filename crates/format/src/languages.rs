@@ -1112,6 +1112,33 @@ pub fn languages_of_slide(course: &Course, slide: &Slide) -> Vec<CourseLanguage>
         .collect()
 }
 
+/// Copy the translations of texts to others with the same words: `same` pairs the id of
+/// a text with that of its copy. What does not fit the bounds of a course is left out.
+pub fn copy_translations(course: &mut Course, same: &[(String, String)]) {
+    let used = course
+        .languages
+        .iter()
+        .map(CourseLanguage::content_bytes)
+        .fold(0, usize::saturating_add);
+    let mut room = MAX_LANGUAGES_BYTES.saturating_sub(used);
+    for language in &mut course.languages {
+        for (from, to) in same {
+            let Some(text) = language.texts.get(from).cloned() else {
+                continue;
+            };
+            let bytes = to
+                .len()
+                .saturating_add(text.source.len())
+                .saturating_add(text.text.len());
+            if (language.texts.contains_key(to) || language.texts.len() < MAX_LANGUAGE_TEXTS)
+                && take_room(&mut room, bytes)
+            {
+                language.texts.insert(to.clone(), text);
+            }
+        }
+    }
+}
+
 /// Bring the translations of a pasted slide: `source` as it was copied, with
 /// what [`languages_of_slide`] gave, and `pasted_id`, its copy in `course`.
 /// Only the languages both courses have come along. The translation of a copy

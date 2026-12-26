@@ -83,6 +83,7 @@ pub fn event_object_id(event: &Event) -> Option<String> {
         | Event::VariableChanges { .. }
         | Event::ChoiceSelected { .. }
         | Event::SlideLeft
+        | Event::PlayerButtonPressed { .. }
         | Event::LayerShown { .. }
         | Event::LayerHidden { .. }
         | Event::Submit => None,
@@ -244,6 +245,7 @@ fn format_block_reason(slide: Option<&Slide>, input: &Input, reason: &BlockReaso
             }
         }
         BlockReason::NextLocked => tl!("Clicked Next: Next is locked.").to_owned(),
+        BlockReason::PreviousLocked => tl!("Clicked Previous: Previous is locked.").to_owned(),
         BlockReason::NavDisabled => tl!("Navigation is disabled on this slide.").to_owned(),
         BlockReason::MenuDisabled => tl!("Menu navigation is disabled on this slide.").to_owned(),
         BlockReason::LightboxBlocksNav => {
@@ -308,6 +310,7 @@ fn format_input_heading(
         _ => match input {
             Input::Next => tl!("You clicked Next.").to_owned(),
             Input::Previous => tl!("You clicked Previous.").to_owned(),
+            Input::Menu => tl!("You clicked Menu.").to_owned(),
             Input::SwipeNext => tl!("You swiped to Next.").to_owned(),
             Input::SwipePrevious => tl!("You swiped to Previous.").to_owned(),
             Input::GoTo { slide: target } => {

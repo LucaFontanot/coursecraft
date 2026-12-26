@@ -386,6 +386,10 @@ fn cleaned(
         }
     }
 
+    if out.drop_lock_conditions(|held, condition| condition.reads_course_variable(held)) {
+        found.next_rules = true;
+    }
+
     clean_fill(&mut out.background_fill, pool, true, found);
     out.background_layers.retain_mut(|layer| {
         let filled = layer.fill_style.is_some();
@@ -442,6 +446,15 @@ fn cleaned(
                 layer.dialog_description = None;
             }
         }
+    }
+    // A lock on an object that was left out would never open.
+    if out.drop_lock_conditions(|held, condition| {
+        condition
+            .objects()
+            .into_iter()
+            .any(|id| held.object(id).is_none() && held.group(id).is_none())
+    }) {
+        found.next_rules = true;
     }
     Ok(out)
 }
@@ -1095,6 +1108,7 @@ pub fn build_theme_pack<'a>(
         background_audio: None,
         text_styles: course.text_styles.clone(),
         comments: Vec::new(),
+        menu: None,
         languages: Vec::new(),
         resources: Vec::new(),
         glossary: Vec::new(),

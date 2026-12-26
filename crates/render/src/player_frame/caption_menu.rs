@@ -12,7 +12,7 @@ use coursecraft_course::{
     caption_language_index, resolve_caption_style,
 };
 use coursecraft_logic::Player;
-use egui::{Align2, Color32, CornerRadius, FontFamily, FontId, Id, Pos2, Rect, Sense, Ui, vec2};
+use egui::{Align2, Color32, CornerRadius, Id, Pos2, Rect, Sense, Ui, vec2};
 
 use super::{
     CAPTION_MENU_HEADER, CAPTION_MENU_ROW, CAPTION_MENU_WIDTH, SIZE_BODY, SIZE_SMALL,
@@ -266,11 +266,7 @@ pub(super) fn menu_rect_with(full: Rect, anchor: Rect, languages: usize) -> Rect
     let min_x = full.left() + pad;
     let max_x = (full.right() - width - pad).max(min_x);
     let x = coursecraft_course::safe_clamp(anchor.center().x - width * 0.5, min_x, max_x);
-    let y = coursecraft_course::safe_clamp(
-        anchor.top() - 6.0 - height,
-        full.top(),
-        (full.bottom() - height).max(full.top()),
-    );
+    let y = super::popup_top(full, anchor, height);
     Rect::from_min_size(Pos2::new(x, y), vec2(width, height))
 }
 
@@ -356,7 +352,7 @@ pub(super) fn draw_caption_menu(
         egui::Order::Tooltip,
         Id::unique("coursecraft-caption-menu"),
     ));
-    painter.rect_filled(popup, CornerRadius::same(10), bar);
+    painter.rect_filled(popup, super::look::corner(ui.ctx(), 10), bar);
     let rtl = crate::chrome::player_is_rtl(player);
     let [size, background] = caption_menu_header_keys();
     let headers = [size, background, CAPTION_LANGUAGE_HEADER_KEY];
@@ -374,7 +370,7 @@ pub(super) fn draw_caption_menu(
             align,
             rtl,
             course.chrome_string(key),
-            FontId::new(SIZE_SMALL, FontFamily::Name("inter-bold".into())),
+            super::look::font(ui.ctx(), SIZE_SMALL, true),
             text.gamma_multiply(0.75),
             header.width(),
             None,
@@ -392,15 +388,19 @@ pub(super) fn draw_caption_menu(
             .on_hover_cursor(egui::CursorIcon::PointingHand);
         let selected = is_row_selected(*prefs, index, languages);
         if selected {
-            painter.rect_filled(row, CornerRadius::same(6), accent);
+            painter.rect_filled(row, super::look::corner(ui.ctx(), 6), accent);
         } else if resp.hovered() || (keyboard && index == *cursor) {
-            painter.rect_filled(row, CornerRadius::same(6), Color32::from_white_alpha(0x1A));
+            painter.rect_filled(
+                row,
+                super::look::corner(ui.ctx(), 6),
+                Color32::from_white_alpha(0x1A),
+            );
         }
         // The focus ring belongs to the keyboard; a mouse learner sees only hover and pick.
         if keyboard && index == *cursor {
             painter.rect_stroke(
                 row.shrink(1.0),
-                CornerRadius::same(6),
+                super::look::corner(ui.ctx(), 6),
                 egui::Stroke::new(2.0, Color32::from_rgb(0x4D, 0x9D, 0xFF)),
                 egui::StrokeKind::Inside,
             );
@@ -411,7 +411,7 @@ pub(super) fn draw_caption_menu(
             Align2::CENTER_CENTER,
             rtl,
             row_label(course, languages, index),
-            FontId::new(SIZE_BODY, FontFamily::Name("inter".into())),
+            super::look::font(ui.ctx(), SIZE_BODY, false),
             if selected {
                 contrasting_fg(accent)
             } else {

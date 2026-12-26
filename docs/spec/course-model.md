@@ -16,7 +16,8 @@ Source of truth: `crates/course/src/model.rs`. Example: `examples/hello-course/c
 Course
 ├─ schema_version (1), id, title, slide_size {w,h}=1280×720
 ├─ theme?           {accent="#2F6FEB", background="#FFFFFF", text="#1F1F1F", font="Inter",
-│                    player {bar="#1B1B1B", bar_text="#FFFFFF", mode=dark}}
+│                    player {bar="#1B1B1B", bar_text="#FFFFFF", mode=dark, colors=own (own|theme),
+│                    ground?, panel?, panel_text?, accent?, radius? (0..=24), font?, theme_font=false}}
 ├─ variables[]      {name, value: bool|number|text, random_start?: {min, max}, empty_when_zero?: bool}
 │                   (the last two for number variables only; see triggers.md › Variables)
 │                   (User variables use [A-Za-z0-9_-]; read-only built-in variables
@@ -32,12 +33,13 @@ Course
 │                    logo? (project-relative image src, shown in the strip, max 28 pt high),
 │                    cover? (project-relative image src, the course image behind the web
 │                            player's Play button; omitted when unset),
-│                    layout=classic (classic|sidebar; omitted when classic),
+│                    layout=classic (classic|sidebar|sidebar_right|top_bar; omitted when classic),
 │                    navigation=free (free|restricted|locked),
 │                    next_requires={"kind":"nothing"} (nothing|timeline_ends|media_ends|variable{name}),
 │                    seekbar=free (free|locked|until_timeline_ends; omitted when free),
 │                    resume=always (always|never|ask; what a returning learner finds; omitted when always),
 │                    swipe_prev, swipe_next (default true; touch swipe to previous/next, omitted when true),
+│                    keyboard_shortcuts=true (the player's own keys; omitted when true),
 │                    caption_style? {font?, size_permille=38 (15..=150, thousandths of the displayed slide height),
 │                            text_color="#FFFFFF", background_color="#000000", background_opacity=78 (0..=100),
 │                            position=bottom (bottom|top)} (each field and the whole object omitted at its default;
@@ -47,6 +49,8 @@ Course
 ├─ resources[]?     {id, title, target: {kind:"url", url (http|https|mailto)} | {kind:"file", src}}
 │                   (omitted when empty; a file is a project-relative path packaged under media/)
 ├─ glossary[]?      {id, term, definition} (omitted when empty; shown A to Z, stored in author order)
+├─ menu?            {numbered=false, search=false, entries[]: {id, title?, slide?, url?, access? (free|restricted|locked),
+│                   hidden=false, level=0 (0..=5)}} (omitted when unset; see Menu tree)
 ├─ comments[]?      {id, reply_to?, slide_id, layer_id?, x?, y?, time_ms?, reviewer?, date?, text,
 │                   status="open" (open|fixed|won't fix), round=1, course_id?, course_version?}
 │                   (omitted when empty; review comments, stripped from every package, kept in a review copy)
@@ -729,7 +733,7 @@ Layer options beyond the basic flags are omitted from JSON when default, so exis
 - `dialog_description` is an optional id of an object on the same layer, used as the dialog's accessible description; omitted when unset.
 - If `dialog_label` or `dialog_description` does not name an object on the same layer (a missing id, a base-slide object, or an object on another layer), validation reports a warning and the id is ignored at play time; it is never an error and never stops play or publish.
 
-`Slide.player` is an optional struct of per-slide player overrides, omitted when unset. Its `next_requires` (same shape as `player.next_requires`) replaces the course rule on that slide. Its `show_bar`, `show_nav`, `show_submit`, `show_seekbar`, `show_menu`, `swipe_prev` and `swipe_next` (each true, false or unset) replace the course flags of the same name on that slide. `player.swipe_prev` / `player.swipe_next` default to true and are omitted when true, so old files load with swipe navigation on and stay byte-identical; `course.set_player {swipe_to_navigate}` sets both. A swipe still needs the navigation availability and the Next rule, exactly like the buttons (see `triggers.md`). On a draw slide they also apply to every question it draws; a bank slide's own overrides win over them. A `variable` rule must name a true/false variable. `PlayerSettings::for_slide` is the one resolver of these overrides; `course.clear_slide_player_overrides` removes one (or all) on every slide. See "Player navigation modes" in `triggers.md`.
+`Slide.player` is an optional struct of per-slide player overrides, omitted when unset. Its `next_requires` (same shape as `player.next_requires`) replaces the course rule on that slide. Its `show_bar`, `show_nav`, `show_submit`, `show_seekbar`, `show_menu`, `swipe_prev` and `swipe_next` (each true, false or unset) replace the course flags of the same name on that slide. `player.swipe_prev` / `player.swipe_next` default to true and are omitted when true, so old files load with swipe navigation on and stay byte-identical; `course.set_player {swipe_to_navigate}` sets both. A swipe still needs the navigation availability and the Next rule, exactly like the buttons (see `triggers.md`). On a draw slide they also apply to every question it draws; a bank slide's own overrides win over them. A `variable` rule must name a true/false variable. It also holds rules that have no course-wide value: `auto_advance`, `uncounted` and `skip_in_review` (each omitted when false) and the conditions `next_when` and `previous_when` (the shape of a trigger's `condition`), see "Navigation rules of one slide" in `triggers.md`. `PlayerSettings::for_slide` is the one resolver of these overrides; `course.clear_slide_player_overrides` removes one (or all) on every slide. See "Player navigation modes" in `triggers.md`.
 
 `Slide.revisit` uses the same `auto | reset | resume` values and applies when entering an already-visited slide. See `triggers.md` for the runtime rules.
 
@@ -1079,9 +1083,24 @@ Slides optionally contain speaker / slide notes:
 
 When importing presentations from PowerPoint (.pptx), speaker notes defined on the slide's notes page body placeholder are imported into this field. The editor displays notes read-only in slide properties.
 
+## Menu tree
+
+`menu` is the author's own player menu: an outline that does not follow the scenes. Without it, or with no entries, the menu lists the scenes and their slides and `hide_from_menu` says which are left out; with it, the tree counts, and `hide_from_menu` still leaves a slide out of it.
+
+- `numbered` puts outline numbers (1, 1.1, 1.2, 2) before the titles; `search` shows a search field over the menu.
+- `entries` run top to bottom, at most 5,000. An entry belongs to the closest one above it with a lower `level`. A level is at most one more than that of the entry above, and at most 5; the first entry is at level 0.
+- An entry with `slide` opens that slide, which must be in a scene; a draw slide stands for each question it draws. An entry with `url` (`http`, `https` or `mailto`) opens a link. One with neither is a section heading. An entry never has both.
+- `title` is at most 2,000 bytes. A heading and a link need one; a slide's entry without one shows the slide's title, and follows it when it changes. Titles are texts of the course: they are translated (`menu/<id>/title` in XLIFF) and may hold variables.
+- `access` says who can open the slide from the menu; unset, it follows `player.navigation`. Only an entry with a slide has it.
+- `hidden` leaves the entry out of the player with all that is under it.
+- Deleting a slide takes its entries out; what was under them moves up a level. A heading goes when every slide under it went and it has no link under it; a menu left empty goes. A publish of one scene or slide does the same with the slides it leaves out.
+- `menu.create` starts from the scenes; its headings keep the translations of the scene titles.
+- A slide added to the course is not added to the tree: `menu.add_missing` and the Player window say which are missing and add them.
+- Player presets and theme packs do not carry the menu: it names this course's slides.
+
 ## Theme
 
-`Course.theme` defines global visual styling (`accent`, `background`, `text`, `font`, `heading_font`, and `player { bar, bar_text, mode }`), skipped when equal to default values. `theme.player.mode` is `dark` (default, omitted) or `light`: it picks the colours of the player chrome around the slide (the ground, the menu drawer and side column, the end card); the bar keeps `bar` and `bar_text`. The editor's Light and Dark presets set `mode` with a matching bar (`#FFFFFF` / `#1D1D1F` for light, the defaults for dark) in one `course.set_theme` step (`player_mode`), and the colours stay free to change. `theme.heading_font` is an optional family name, omitted when absent: headings use it, and everything else uses `font`. Layout title placeholders and the Results slide title take their font from `heading_font` (falling back to `font`) when the slide is built; text already on a slide keeps its own concrete font. It follows the same naming rule as `font` (Inter or a course font, otherwise a validation warning at `/theme/heading_font`), and publishing embeds its font. `course.set_theme` takes `heading_font`: a string sets it, `null` or an empty string clears it; it joins the other theme keys in one undo step. `Slide.background` optionally overrides `theme.background` for an individual slide.
+`Course.theme` defines global visual styling (`accent`, `background`, `text`, `font`, `heading_font`, and `player`, see [Player layout and look](#player-layout-and-look)), skipped when equal to default values. `theme.player.mode` is `dark` (default, omitted) or `light`: it picks the colours of the player chrome around the slide (the ground, the menu drawer and side column, the end card); the bar keeps `bar` and `bar_text`. The editor's Light and Dark presets set `mode` with a matching bar (`#FFFFFF` / `#1D1D1F` for light, the defaults for dark) in one `course.set_theme` step (`player_mode`), and the colours stay free to change. `theme.heading_font` is an optional family name, omitted when absent: headings use it, and everything else uses `font`. Layout title placeholders and the Results slide title take their font from `heading_font` (falling back to `font`) when the slide is built; text already on a slide keeps its own concrete font. It follows the same naming rule as `font` (Inter or a course font, otherwise a validation warning at `/theme/heading_font`), and publishing embeds its font. `course.set_theme` takes `heading_font`: a string sets it, `null` or an empty string clears it; it joins the other theme keys in one undo step. `Slide.background` optionally overrides `theme.background` for an individual slide.
 
 `theme.font_weight` and `theme.heading_font_weight` are optional weights from 100 to 900 in steps of 100. Both are omitted when unset. The body weight applies to legacy text that uses the theme body font. Text that names a theme family can inherit its weight, with the heading weight taking precedence when a separately configured heading family matches. A text style or run with its own weight, or text that draws bold, uses its own formatting. Built-in Normal Text and Heading 1–4 and new layout text use the weight for their respective roles. A heading can use a separate weight even when it shares the body family. Publishing requests both configured weights.
 
@@ -1240,7 +1259,7 @@ Choice ids, pair ids and hotspot region ids follow the id rule below (1–128 ch
 
 Actions: `jump_to_slide {target: "next"|"previous"|{"id": …}}`, `show_layer {layer, others?: "hide" | "keep"}` (what happens to the open layers; the layer's `hide_other_layers` when omitted), `hide_layer`, `change_state`, `set_variable {variable, op, value}` (`op`: `assign`, `add`, `subtract`, `multiply`, `divide`, `modulo`, `min`, `max`, `round`, `absolute`, `append` or `toggle`; `value` a literal, `{"variable": name}` or `{"random": {"min", "max"}}`, each end a number or `{"variable": name}`), `play/pause/toggle/stop_media`, `pause/resume_timeline {timeline?: "slide" | {"layer": id}}` (the owner's timeline when omitted), `seek_timeline {ms, cue?, end?, timeline?}` (`cue` a cue point of that timeline, `end: true` its end), `stop_all_media`, `set_focus {object}`, `reset_object_states`, `submit_question`, `submit_results`, `complete_course {status}`, `exit_course`, `open_url {url, window?: "same" | {"popup": {width, height}}}` (http(s) and mailto only; a new tab when `window` is omitted), `open_file {resource, download?}` (a file of `resources`), `move_on_path {object, path}`, `move_to_start {object, duration_ms?, easing?}` (`duration_ms` defaults to `500`, `0..=60000`, `0` jumps immediately; `easing` defaults to `ease_out`), `emphasize {object, emphasis}` (an `Emphasis` record played from now; its `start_ms` is ignored), `restart_course {confirm?}` (`confirm: true` asks the learner first; see triggers.md › Restart course), `run_javascript {code}`, `lightbox_slide {slide}` and `close_lightbox`.
 
-Events: `timeline_starts`, `timeline_ends`, `timeline_reaches {ms}` (each with optional `layer`), `click`, `double_click {object}`, `click_outside {object}`, `hover_start {object, restore_on_end?}` (`restore_on_end`: bool, default `false`, omitted when `false`), `hover_end`, `media_ends`, `state_changes {object, to?}`, `variable_changes`, `key_pressed {key, object?}`, `dropped_on {object, target}`, `objects_intersect {a, b}`, `objects_stop_intersecting {a, b}`, `submit`, `choice_selected {choice?}` (the slide question's choice becomes selected; no `choice` = any), `animation_completes {object, path?}`, `right_click {object}`, `focus_gained {object}`, `focus_lost {object}`, `slider_released {object}` (a slider or dial), `slide_left`, `layer_shown {layer}`, `layer_hidden {layer}` (not on a master), `media_starts {object}`, `media_pauses {object}` (both also `Course.BackgroundAudio`) and `media_reaches {object, ms}` (an audio or video object, `ms` in file time). See triggers.md › Events that follow an input.
+Events: `timeline_starts`, `timeline_ends`, `timeline_reaches {ms}` (each with optional `layer`), `click`, `double_click {object}`, `click_outside {object}`, `hover_start {object, restore_on_end?}` (`restore_on_end`: bool, default `false`, omitted when `false`), `hover_end`, `media_ends`, `state_changes {object, to?}`, `variable_changes`, `key_pressed {key, object?}`, `dropped_on {object, target}`, `objects_intersect {a, b}`, `objects_stop_intersecting {a, b}`, `submit`, `choice_selected {choice?}` (the slide question's choice becomes selected; no `choice` = any), `animation_completes {object, path?}`, `right_click {object}`, `focus_gained {object}`, `focus_lost {object}`, `slider_released {object}` (a slider or dial), `slide_left`, `player_button_pressed {button, replace?}` (`button`: `next`, `previous`, `submit` or `menu`; `replace`: bool, default `false`, omitted when `false`; see triggers.md › Player buttons), `layer_shown {layer}`, `layer_hidden {layer}` (not on a master), `media_starts {object}`, `media_pauses {object}` (both also `Course.BackgroundAudio`) and `media_reaches {object, ms}` (an audio or video object, `ms` in file time). See triggers.md › Events that follow an input.
 
 ## Validation
 
@@ -1345,9 +1364,22 @@ Any breaking change bumps `SCHEMA_VERSION` and ships a migration in `coursecraft
 
 Unset `output` (and no legacy `image_quality`) means Original, so a course saved before output quality existed publishes as it did. New courses (File › New, `coursecraft-cli new`, MCP `--create`) start with `last_publish` = `{"standard": "scorm12", "output": <High>}`. Resource files are downloads and always keep their bytes. A re-encode that is not smaller ships the original file.
 
-## Player layout and course image
+## Player layout and look
 
-`player.layout` picks how the player arranges its parts: `classic` (default) lets the slide fill the frame and opens the menu as a drawer over it; `sidebar` keeps the menu open in a column at the left, with the slide and the control strip beside it and no menu button on the strip. The column needs the player bar and the slide menu (`show_bar`, `show_menu`, including their per-slide values); without them, and in a frame narrower than 720 or shorter than 480 points (phones, either way up), the player uses the classic layout. `player.cover` is a picture the published web player shows behind its Play button before the course starts (see `docs/spec/triggers.md`, Start gate). Both are set with `course.set_player`; `cover`, like `logo`, must be a safe relative path to an image.
+`player.layout` picks how the player arranges its parts: `classic` (default) lets the slide fill the frame and opens the menu as a drawer over it; `sidebar` keeps the menu open in a column at the left, with the slide and the control strip beside it and no menu button on the strip; `sidebar_right` does the same at the right (both change sides in a right-to-left course); `top_bar` draws the control strip over the slide, with a tab for the menu and for each list the course has. A player without its bar is `show_bar: false`, whatever the layout: the checker then warns about each slide with no way on. The column needs the player bar and the slide menu (`show_bar`, `show_menu`, including their per-slide values); without them, and in a frame narrower than 720 or shorter than 480 points (phones, either way up), the player uses the classic layout. `player.cover` is a picture the published web player shows behind its Play button before the course starts (see `docs/spec/triggers.md`, Start gate). Both are set with `course.set_player`; `cover`, like `logo`, must be a safe relative path to an image.
+
+`theme.player` is what the player is drawn with. Every field but `bar` and `bar_text` is omitted at its default, so a course that sets none saves as before.
+
+| Field | Meaning |
+|---|---|
+| `bar`, `bar_text`, `mode` | The bar's colours, and `dark` or `light` for the rest |
+| `ground`, `panel`, `panel_text` | Own colours for the ground around the slide, for the menu and the end card, and for the text on them. Unset, `mode` picks them. |
+| `accent` | The colour of what is chosen or in focus. Unset, the theme's `accent`. |
+| `colors` | `own` (default) uses the fields above. `theme` uses the theme's `background` and `text` for the bar and the menu, `background_2` for the ground (unset, a shade of the background) and `accent`; the own colours stay in the file, unused. |
+| `radius` | Corners of the bar in points, 0 to 24. Unset, 12. The buttons, lists and cards follow in proportion. |
+| `font`, `theme_font` | The family of the player's texts, or with `theme_font` the theme's `font`. Unset, the player's own font. It must be Inter or a course font, else the checker warns and the player's own is drawn. |
+
+`course.set_theme` and `theme.apply` take them as `player_colors`, `player_ground`, `player_panel`, `player_panel_text`, `player_accent`, `player_radius`, `player_font` and `player_theme_font`; `null` clears one. A colour that is no hex colour or a radius over 24 is refused, and is an error in a loaded file. Player presets carry all of them, **Replace colour** reaches the own colours, and publishing embeds the player's font whole, regular and bold, because the player also shows names, notes and every language of the course.
 
 ## Quiz options
 

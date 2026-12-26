@@ -133,7 +133,7 @@ pub(super) fn scene_delete(s: &mut Session, p: &Json) -> Result<Json> {
 
 /// Remove everything that pointed at slides (or a scene) that are gone, in the
 /// same undo step: jump and lightbox triggers, text links, the course and
-/// per-scene `start_slide`s and the quiz tracking slide. Returns how many
+/// per-scene `start_slide`s, the player menu and the quiz tracking slide. Returns how many
 /// triggers were removed.
 fn clean_after_slides_removed(
     s: &mut Session,
@@ -164,6 +164,7 @@ fn clean_after_slides_removed(
         quiz.slide = None;
     }
     s.course.drop_quiz_references(|id| gone.contains(id));
+    s.course.drop_menu_references(|id| gone.contains(id));
     clear_links_to_slides(&mut s.course, &gone);
     // Triggers that jump to or open a deleted slide or scene go too, found by
     // walking every slide's triggers, not by validation messages.
@@ -948,6 +949,48 @@ fn flag_override(
     }
 }
 
+/// A condition in a command's params: absent leaves the slide's own alone, `null`
+/// takes it away.
+fn condition_param(
+    cmd: &str,
+    map: &serde_json::Map<String, Json>,
+    key: &str,
+) -> Result<Option<Option<Condition>>> {
+    match map.get(key) {
+        None => Ok(None),
+        Some(Json::Null) => Ok(Some(None)),
+        Some(value) => serde_json::from_value(value.clone())
+            .map(|condition| Some(Some(condition)))
+            .map_err(|e| bad(cmd, format!("`{key}`: {e}"))),
+    }
+}
+
+/// The navigation rules a slide has of its own, from the params of
+/// `slide.set_player_overrides`.
+fn set_navigation_rules(
+    cmd: &str,
+    p: &Json,
+    overrides: &mut coursecraft_course::SlidePlayerOverrides,
+) -> Result<()> {
+    let map = obj(cmd, p)?;
+    if let Some(condition) = condition_param(cmd, map, "next_when")? {
+        overrides.next_when = condition;
+    }
+    if let Some(condition) = condition_param(cmd, map, "previous_when")? {
+        overrides.previous_when = condition;
+    }
+    for (key, slot) in [
+        ("auto_advance", &mut overrides.auto_advance),
+        ("uncounted", &mut overrides.uncounted),
+        ("skip_in_review", &mut overrides.skip_in_review),
+    ] {
+        if let Some(value) = opt::<bool>(cmd, p, key)? {
+            *slot = value;
+        }
+    }
+    Ok(())
+}
+
 pub(super) fn slide_set_player_overrides(s: &mut Session, p: &Json) -> Result<Json> {
     const C: &str = "slide.set_player_overrides";
     let was_valid = s.is_playable();
@@ -975,7 +1018,8 @@ pub(super) fn slide_set_player_overrides(s: &mut Session, p: &Json) -> Result<Js
         flag_override(C, map, "show_submit")?,
     ];
     let sl = slide_mut(s, &sid)?;
-    let mut overrides = sl.player.take().unwrap_or_default();
+    let mut overrides = sl.player.clone().unwrap_or_default();
+    set_navigation_rules(C, p, &mut overrides)?;
     if let Some(rule) = next_requires {
         overrides.next_requires = rule;
     }
@@ -4597,7 +4641,10 @@ fn remap_event(event: &mut Event, r: &Remap<'_>) -> bool {
             remap_object(a, r) && remap_object(b, r)
         }
         Event::TimerEnds { timer } => remap_object(timer, r),
-        Event::Submit | Event::SlideLeft | Event::ChoiceSelected { .. } => true,
+        Event::Submit
+        | Event::SlideLeft
+        | Event::PlayerButtonPressed { .. }
+        | Event::ChoiceSelected { .. } => true,
     }
 }
 
@@ -4846,6 +4893,29 @@ fn sanitize_copied_slide_links_and_player(
     {
         overrides.next_requires = None;
     }
+}
+
+/// Point the conditions that lock Next and Previous at the copied objects. From
+/// another course, one that reads a variable `course` does not have is dropped.
+fn remap_lock_conditions(
+    slide: &mut Slide,
+    targets: &BTreeMap<String, String>,
+    course: &Course,
+    keep_all: bool,
+) {
+    for condition in slide.lock_conditions_mut() {
+        remap_condition_targets(condition, targets);
+    }
+    if keep_all {
+        return;
+    }
+    slide.drop_lock_conditions(|held, condition| {
+        condition.variables().into_iter().any(|name| {
+            course.variable(name).is_none()
+                && coursecraft_course::builtin_variable_kind(name).is_none()
+                && !coursecraft_course::is_timer_remaining_variable_on(held, name)
+        })
+    });
 }
 
 fn remap_condition_targets(condition: &mut Condition, targets: &BTreeMap<String, String>) {
@@ -5168,6 +5238,7 @@ fn copy_slide(
             remap_condition_targets(condition, &trigger_targets);
         }
     }
+    remap_lock_conditions(&mut slide, &trigger_targets, course, allow_missing_jump);
 
     // Copies of components stay copies, under the ids their groups and objects got here.
     let copies: Vec<_> = std::mem::take(&mut slide.component_copies)

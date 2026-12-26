@@ -30,7 +30,13 @@ impl Harness {
         }
     }
 
+    /// One frame. Keys pressed in it are let go at its end.
     fn run(&mut self, player: &Player<'_>, events: Vec<Event>) -> FrameOutput {
+        self.run_held(player, with_releases(events))
+    }
+
+    /// [`Self::run`] without letting the keys go.
+    fn run_held(&mut self, player: &Player<'_>, events: Vec<Event>) -> FrameOutput {
         self.time += 0.1;
         let raw = egui::RawInput {
             screen_rect: Some(Rect::from_min_size(pos2(0.0, 0.0), self.size)),
@@ -48,6 +54,30 @@ impl Harness {
         full.drop_without_applying_deltas();
         output
     }
+}
+
+/// `events`, then the release of every key they press.
+pub(crate) fn with_releases(mut events: Vec<Event>) -> Vec<Event> {
+    let released: Vec<Event> = events
+        .iter()
+        .filter_map(|event| match event {
+            Event::Key {
+                key,
+                pressed: true,
+                modifiers,
+                ..
+            } => Some(Event::Key {
+                key: *key,
+                physical_key: None,
+                pressed: false,
+                repeat: false,
+                modifiers: *modifiers,
+            }),
+            _ => None,
+        })
+        .collect();
+    events.extend(released);
+    events
 }
 
 fn key(key: egui::Key) -> Event {
@@ -4821,4 +4851,150 @@ fn text_being_typed_waits_behind_the_restart_question() {
         }
         assert_eq!(typed(&seen), !restart, "restart {restart}: {seen:?}");
     }
+}
+/// The hello course with one trigger on its start slide, before `Start`.
+fn with_button_trigger(button: &str, replace: bool) -> &'static Course {
+    let mut raw: serde_json::Value = serde_json::from_str(HELLO_JSON).expect("json");
+    raw["scenes"][0]["slides"][0]["triggers"] = serde_json::json!([{
+        "when": { "event": "player_button_pressed", "button": button, "replace": replace },
+        "action": { "action": "stop_all_media" }
+    }]);
+    Box::leak(Box::new(
+        Course::from_json(&raw.to_string()).expect("valid course"),
+    ))
+}
+
+#[test]
+fn the_menu_button_asks_the_runtime_when_a_trigger_waits_for_it() {
+    for (replace, opens) in [(false, true), (true, false)] {
+        let mut player = Player::new(with_button_trigger("menu", replace)).expect("player");
+        player.handle(&Input::Start);
+        let mut harness = Harness::new(1280.0, 720.0);
+        harness.run(&player, Vec::new());
+        let output = harness.run(&player, vec![key(egui::Key::M)]);
+        assert_eq!(output.inputs, vec![Input::Menu]);
+        assert!(!harness.frame.drawer_open(), "the triggers run first");
+        player.handle(&Input::Menu);
+        harness.run(&player, Vec::new());
+        assert_eq!(harness.frame.drawer_open(), opens);
+
+        // The button does the same as its key.
+        if !opens {
+            let outline = harness
+                .frame
+                .chrome_rect(&ChromeButton::Outline)
+                .expect("menu button")
+                .center();
+            let output = harness.run(&player, click(outline));
+            assert!(output.inputs.contains(&Input::Menu), "{:?}", output.inputs);
+            assert!(!harness.frame.drawer_open());
+        }
+    }
+}
+
+#[test]
+fn previous_works_on_the_first_slide_when_a_trigger_waits_for_it() {
+    let mut player = Player::new(with_button_trigger("previous", true)).expect("player");
+    player.handle(&Input::Start);
+    let mut harness = Harness::new(1280.0, 720.0);
+    harness.run(&player, Vec::new());
+    let output = harness.run(&player, vec![key(egui::Key::ArrowLeft)]);
+    assert_eq!(output.inputs, vec![Input::Previous]);
+}
+
+#[test]
+fn the_players_own_keys_can_be_turned_off() {
+    let mut course = Course::from_json(HELLO_JSON).expect("valid course");
+    course.player.keyboard_shortcuts = false;
+    let boxed: &'static Course = Box::leak(Box::new(course));
+    let mut player = Player::new(boxed).expect("valid player");
+    player.handle(&Input::Start);
+    let mut harness = Harness::new(1280.0, 720.0);
+    harness.run(&player, Vec::new());
+    for pressed in [egui::Key::M, egui::Key::ArrowRight, egui::Key::Space] {
+        let output = harness.run(&player, vec![key(pressed)]);
+        // A slide's own `key_pressed` triggers still hear the key, and a key may show where
+        // the keyboard is.
+        assert!(
+            output.inputs.iter().all(|input| matches!(
+                input,
+                Input::KeyPressed { .. } | Input::FocusChanged { .. } | Input::HoverStart { .. }
+            )),
+            "{pressed:?}: {:?}",
+            output.inputs
+        );
+        assert!(!harness.frame.drawer_open(), "{pressed:?}");
+    }
+
+    let next = harness
+        .frame
+        .chrome_rect(&ChromeButton::Next)
+        .expect("next button")
+        .center();
+    let output = harness.run(&player, click(next));
+    assert!(
+        output.inputs.contains(&Input::Next),
+        "the buttons still work"
+    );
+    assert_eq!(
+        crate::chrome::chrome_tooltip(&player, "nextTooltip"),
+        boxed.chrome_string("nextSlide"),
+        "the tooltip names no key"
+    );
+}
+
+#[test]
+fn a_locked_previous_is_dimmed_and_sends_nothing() {
+    let mut raw: serde_json::Value = serde_json::from_str(HELLO_JSON).expect("json");
+    raw["scenes"][0]["slides"][1]["player"] = serde_json::json!({
+        "previous_when": { "compare": { "variable": "Course.SlideNumber", "op": "eq", "value": 0 } }
+    });
+    let boxed: &'static Course = Box::leak(Box::new(
+        Course::from_json(&raw.to_string()).expect("valid course"),
+    ));
+    let mut player = Player::new(boxed).expect("valid player");
+    player.handle(&Input::Start);
+    let second = boxed.scenes[0].slides[1].id.clone();
+    player.handle(&Input::Jump {
+        slide: second.clone(),
+    });
+    assert!(crate::chrome::player_nav_limits(&player, &second).0);
+    let mut harness = Harness::new(1280.0, 720.0);
+    harness.run(&player, Vec::new());
+    let output = harness.run(&player, vec![key(egui::Key::ArrowLeft)]);
+    assert!(
+        !output.inputs.contains(&Input::Previous),
+        "{:?}",
+        output.inputs
+    );
+}
+
+#[test]
+fn a_key_held_down_presses_the_button_once() {
+    let (_course, mut player) = hello();
+    let mut harness = Harness::new(1280.0, 720.0);
+    harness.run(&player, Vec::new());
+    let first = harness.run_held(&player, vec![key(egui::Key::ArrowRight)]);
+    assert_eq!(first.inputs, vec![Input::Next]);
+    player.handle(&Input::Next);
+    let repeated = harness.run_held(&player, vec![key(egui::Key::ArrowRight)]);
+    assert!(repeated.inputs.is_empty(), "{:?}", repeated.inputs);
+
+    harness.run_held(&player, vec![key(egui::Key::M)]);
+    harness.run_held(&player, vec![key(egui::Key::M)]);
+    assert!(harness.frame.drawer_open(), "the menu does not flicker");
+}
+
+#[test]
+fn a_menu_row_shows_the_number_the_slide_is_counted_by() {
+    let mut course = Course::from_json(HELLO_JSON).expect("valid course");
+    let first = course.scenes[0].slides[0].id.clone();
+    let second = course.scenes[0].slides[1].id.clone();
+    course.scenes[0].slides[0].player = Some(coursecraft_course::SlidePlayerOverrides {
+        uncounted: true,
+        ..Default::default()
+    });
+    let player = Player::new(&course).expect("player");
+    assert_eq!(player.counted_position(&first), None);
+    assert_eq!(player.counted_position(&second), Some(1));
 }

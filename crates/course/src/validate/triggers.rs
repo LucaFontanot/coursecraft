@@ -314,6 +314,9 @@ fn check_event(course: &Course, cx: &mut Ctx<'_>, slide: &Slide, e: &Event) {
             check_layer_ref(cx, slide, layer);
         }
         Event::SlideLeft => {}
+        Event::PlayerButtonPressed { button, .. } => {
+            super::player_buttons::check_player_button_event(course, cx, slide, *button);
+        }
         Event::CueReached { object, cue } => {
             if check_object_ref(cx, slide, object).is_some()
                 && let Some((o, _)) = slide.object(object)

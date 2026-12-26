@@ -39,7 +39,7 @@ pub use animation::{
 };
 pub use builtins::TimeSpent;
 pub use run::watches_media_time;
-pub use run::{QuizResult, TrackingReports, VideoRuns, parse_numeric_entry};
+pub use run::{MenuRow, MenuTarget, QuizResult, TrackingReports, VideoRuns, parse_numeric_entry};
 pub use spotlight::{
     AT_REST as SPOTLIGHT_AT_REST, HoleOutline, SpotlightEffectSample, SpotlightHoleSample,
     SpotlightPhase, SpotlightSample, TargetedHole, hole_scale_to_cover, sample_spotlight_effect,
@@ -550,8 +550,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use coursecraft_course::{
-    CompletionStatus, Course, Issue, Link, MotionPath, NavMode, NextRequirement, ObjectKind,
-    QuestionKind, SeekbarBehaviour, Severity, Slide, Value,
+    CompletionStatus, Course, Issue, Link, MotionPath, NextRequirement, ObjectKind, QuestionKind,
+    SeekbarBehaviour, Severity, Slide, Value,
 };
 use serde::{Deserialize, Serialize};
 
@@ -660,6 +660,10 @@ pub enum Input {
     /// The learner opened a resource from the player's Resources tab.
     OpenResource {
         resource: String,
+    },
+    /// The learner opened a link of the author's own player menu.
+    OpenMenuLink {
+        entry: String,
     },
     /// The learner picked a playback speed. Snapped to an allowed rate.
     SetSpeed {
@@ -863,6 +867,10 @@ pub enum Input {
     /// The review bar's Exit review button. Runs the same code as
     /// `Action::ExitReview`.
     ExitReview,
+    /// The learner presses the player's Menu button (or `M`) to open the menu.
+    /// Hosts send it only while [`Player::player_button_listens`] says a trigger
+    /// waits for it; else they open the menu themselves.
+    Menu,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -1829,6 +1837,17 @@ pub struct Player<'c> {
     /// The last object an action gave the focus to, with a count that tells two
     /// requests for the same object apart.
     focus_request: Option<(u64, String)>,
+    /// Set when a trigger with `replace` answers the player button being pressed.
+    player_button_replaced: bool,
+    /// While a press of Submit is handled: the epoch and how often the question had
+    /// been graded when it began. A press grades once.
+    graded_press: Option<(u64, u32)>,
+    /// The slide entry (`slide_entry_seq`) that `auto_advance_waits` speaks of.
+    auto_advance_entry: Option<u64>,
+    /// The learner came back to a slide that had ended, so it does not go on by itself.
+    auto_advance_waits: bool,
+    /// How often the runtime asked the host to open the slide menu.
+    menu_requests: u64,
     /// Whether the end of a time limit closed an open graded question on this input.
     time_closed_question: bool,
     /// The quiz that reports to the LMS was submitted on this input.
@@ -2009,6 +2028,11 @@ impl<'c> Player<'c> {
             media_running: BTreeSet::new(),
             pending_seeks: Vec::new(),
             focus_request: None,
+            player_button_replaced: false,
+            graded_press: None,
+            auto_advance_entry: None,
+            auto_advance_waits: false,
+            menu_requests: 0,
             time_closed_question: false,
             reporting_quiz_submitted: false,
             background_level: 1.0,
@@ -2048,6 +2072,11 @@ impl<'c> Player<'c> {
             media_running: BTreeSet::new(),
             pending_seeks: Vec::new(),
             focus_request: None,
+            player_button_replaced: false,
+            graded_press: None,
+            auto_advance_entry: None,
+            auto_advance_waits: false,
+            menu_requests: 0,
             time_closed_question: false,
             reporting_quiz_submitted: false,
             background_level: 1.0,
@@ -2222,6 +2251,11 @@ impl<'c> Player<'c> {
             media_running: BTreeSet::new(),
             pending_seeks: Vec::new(),
             focus_request: None,
+            player_button_replaced: false,
+            graded_press: None,
+            auto_advance_entry: None,
+            auto_advance_waits: false,
+            menu_requests: 0,
             time_closed_question: false,
             reporting_quiz_submitted: false,
             background_level: 1.0,
@@ -2936,6 +2970,11 @@ impl<'c> Player<'c> {
         {
             return false;
         }
+        self.current_slide().is_some_and(|s| s.question.is_some()) && !self.feedback_layer_open()
+    }
+
+    /// Whether a feedback layer of the current question is open.
+    pub(crate) fn feedback_layer_open(&self) -> bool {
         let Some(question) = self.current_slide().and_then(|s| s.question.as_ref()) else {
             return false;
         };
@@ -2949,7 +2988,7 @@ impl<'c> Player<'c> {
             .flatten()
             .chain(by_choice)
             .chain(question.try_again_layer.iter());
-        !feedback.any(|layer| self.st.visible_layers.contains(layer))
+        feedback.any(|layer| self.st.visible_layers.contains(layer))
     }
 
     /// Set the playback speed. Snaps to the nearest of 0.5, 0.75, 1, 1.25, 1.5
@@ -3016,7 +3055,8 @@ impl<'c> Player<'c> {
     }
 
     /// Whether the Next button works right now. False while the slide's "Next
-    /// unlocks" rule is unmet. Author navigation (jump actions) is never gated.
+    /// unlocks" rule is unmet or its `next_when` condition does not hold. Author
+    /// navigation (jump actions) is never gated.
     #[must_use]
     pub fn can_next(&self) -> bool {
         let Some(slide) = self.current_slide() else {
@@ -3024,6 +3064,9 @@ impl<'c> Player<'c> {
         };
         if !self.st.started || self.st.reviewing_from.is_some() {
             return true;
+        }
+        if !self.lock_is_open(|rules| rules.next_when.as_ref()) {
+            return false;
         }
         match self.next_rule() {
             NextRequirement::Nothing => true,
@@ -3060,7 +3103,7 @@ impl<'c> Player<'c> {
     }
 
     /// Whether a swipe to the previous slide works right now. See
-    /// [`Player::can_swipe_next`]; Previous has no Next-rule gate.
+    /// [`Player::can_swipe_next`]; [`Player::can_previous`] is its gate.
     #[must_use]
     pub fn can_swipe_previous(&self) -> bool {
         if !self.st.started
@@ -3074,24 +3117,20 @@ impl<'c> Player<'c> {
         if self.st.reviewing_from.is_some() {
             return settings.swipe_prev;
         }
-        settings.swipe_prev_available()
+        settings.swipe_prev_available() && self.can_previous()
     }
 
-    /// Whether the learner can open `slide` from the slide menu under the course's
-    /// navigation mode. Author navigation (jump actions) is never gated.
+    /// Whether the learner can open `slide` from the slide menu: by the access of an
+    /// entry of the author's own menu that names it, else by the course's navigation
+    /// mode. Author navigation (jump actions) is never gated.
     #[must_use]
     pub fn can_go_to(&self, slide: &str) -> bool {
         if self.st.reviewing_from.is_some() {
             return true;
         }
-        match self.course.player.navigation {
-            NavMode::Free => true,
-            NavMode::Restricted => {
-                self.current_slide().is_some_and(|cur| cur.id == slide)
-                    || self.st.visited.contains(slide)
-            }
-            NavMode::Locked => false,
-        }
+        self.menu_modes_of(slide)
+            .into_iter()
+            .any(|mode| self.menu_mode_opens(mode, slide))
     }
 
     /// Whether the current slide's question is answered or out of attempts.
@@ -4551,6 +4590,12 @@ mod m57_start_value_tests;
 mod m57_variable_tests;
 #[cfg(test)]
 mod m57_visited_tests;
+#[cfg(test)]
+mod m58_menu_tests;
+#[cfg(test)]
+mod m58_player_button_tests;
+#[cfg(test)]
+mod m58_slide_rules_tests;
 #[cfg(test)]
 mod m76_master_triggers_tests;
 #[cfg(test)]

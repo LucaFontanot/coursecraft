@@ -13,7 +13,9 @@ mod masters_layout_tests;
 mod masters_play;
 #[cfg(test)]
 mod masters_play_tests;
+mod menu;
 mod objects;
+mod player_theme;
 mod questions;
 mod quiz;
 mod scope;
@@ -33,6 +35,9 @@ pub use languages::{
     CourseLanguage, LanguageFile, MAX_COURSE_ID_CHARS, MAX_COURSE_LANGUAGES, MAX_LANGUAGE_MEDIA,
     MAX_LANGUAGE_NAME_CHARS, MAX_LANGUAGE_TEXTS, MAX_LANGUAGES_BYTES, MAX_TRANSLATION_BYTES,
     MAX_UNIT_ID_BYTES, Translation, match_language, same_language_tag,
+};
+pub use menu::{
+    MAX_MENU_ENTRIES, MAX_MENU_LEVEL, MAX_MENU_TITLE_BYTES, MenuEntry, MenuNumbers, PlayerMenu,
 };
 pub use objects::{
     Align, AnimEffect, Animation, Autofit, BULLET_MAX_BYTES, BULLET_SCALE_MAX, BULLET_SCALE_MIN,
@@ -77,6 +82,9 @@ pub use objects::{
 };
 pub use objects::{MAX_MEDIA_RATE, MIN_MEDIA_RATE, is_normal_media_rate, sane_media_rate};
 pub use objects::{MAX_MOTION_REPEAT, MOTION_SPEED_RANGE};
+pub use player_theme::{
+    DEFAULT_PLAYER_RADIUS, MAX_PLAYER_RADIUS, PlayerColorSource, PlayerColors, PlayerTheme,
+};
 pub use questions::{
     CHOICE_PICTURE_MAX_ALT, Choice, ChoicePicture, DragItem, FeedbackMode, HotspotRegion,
     HotspotShape, MatchPair, NumericAnswer, NumericCondition, ObjectFeedback, Question,
@@ -92,16 +100,16 @@ pub use theme::{
     ALL_THEME_COLOR_SLOTS, Baseline, ChromeMode, Color, DEFAULT_COLUMN_GAP, LIGHT_BAR_COLOR,
     LIGHT_BAR_TEXT_COLOR, MAX_COLUMN_GAP, MAX_LETTER_SPACING, MAX_PALETTE_COLORS,
     MAX_STACKED_LETTERS, MAX_TEXT_COLUMNS, MAX_TEXT_STYLES, MIN_LETTER_SPACING, NamedTextStyle,
-    OPTIONAL_THEME_COLOR_SLOTS, PaletteColor, PlayerTheme, TextCaps, TextDirection, TextInsets,
-    TextStyle, Theme, ThemeColorSlot, UnderlineStyle, clamp_letter_spacing, default_accent_color,
+    OPTIONAL_THEME_COLOR_SLOTS, PaletteColor, TextCaps, TextDirection, TextInsets, TextStyle,
+    Theme, ThemeColorSlot, UnderlineStyle, clamp_letter_spacing, default_accent_color,
     default_background_color, default_bar_color, default_bar_text_color, default_theme_font,
     default_theme_text_color, effective_weight, nearest_weight, normalize_weight, run_weight,
 };
 pub use triggers::{
     Action, CmpOp, CompletionStatus, Condition, Event, MAX_APPENDED_TEXT_BYTES,
-    MAX_JAVASCRIPT_BYTES, MAX_ROUND_DECIMALS, OtherLayers, RANDOM_BOUND_LIMIT, RandomBound,
-    RandomRange, SlideTarget, TimelineTarget, Trigger, TriggerOrigin, URL_WINDOW_RANGE, UrlWindow,
-    ValueSource, VarOp, objects_asked_visited, round_decimals,
+    MAX_JAVASCRIPT_BYTES, MAX_ROUND_DECIMALS, OtherLayers, PlayerButton, RANDOM_BOUND_LIMIT,
+    RandomBound, RandomRange, SlideTarget, TimelineTarget, Trigger, TriggerOrigin,
+    URL_WINDOW_RANGE, UrlWindow, ValueSource, VarOp, objects_asked_visited, round_decimals,
 };
 pub use types::{
     AUTO_BUILTIN_STATES, BACKGROUND_AUDIO_ID, BUILTIN_STATES, BackgroundAudio, BankDraw,

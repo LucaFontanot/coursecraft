@@ -6,6 +6,7 @@
 //! pure so the reading order and announcements can be tested without a browser.
 
 mod chart;
+mod menu;
 
 use std::collections::BTreeSet;
 
@@ -16,6 +17,7 @@ use coursecraft_logic::Player;
 use egui::{Pos2, Rect, vec2};
 
 use crate::compose::{DrawItem, Hit, ReviewMark, Visual, validate_frame};
+use crate::drawer::{DrawerTab, visible_menu_rows};
 use crate::focus::{ChromeButton, FocusTarget, build_list_with_notice};
 use crate::player_frame::{PlayerFrame, review_banner_text};
 use crate::video_controls::VideoControlKind;
@@ -276,6 +278,8 @@ pub enum DomKeyAction {
     /// Cancel the browser default and activate the element's target, for
     /// roles with no native activation (a link without `href`, a list item).
     Activate,
+    /// Cancel the browser default and do nothing.
+    Swallow,
 }
 
 const LETTER_KEYS: [egui::Key; 36] = [
@@ -352,6 +356,8 @@ pub fn map_dom_key(key: &str) -> Option<egui::Key> {
 /// Decide what a `keydown` does on the element for node `node_key` with
 /// `role` and `target`. `drag_held` is [`drag_is_held`]; `command` is true when
 /// Ctrl, Alt or Meta is down (browser and assistive shortcuts, never forwarded).
+/// A held Enter is swallowed on a player button: the browser would click it again
+/// and again.
 #[must_use]
 pub fn dom_key_action(
     role: AccessRole,
@@ -360,10 +366,14 @@ pub fn dom_key_action(
     key: egui::Key,
     drag_held: bool,
     command: bool,
+    repeat: bool,
 ) -> DomKeyAction {
     use egui::Key;
     if command {
         return DomKeyAction::Ignore;
+    }
+    if repeat && key == Key::Enter && crate::focus::presses_once(target) {
+        return DomKeyAction::Swallow;
     }
     let arrow = matches!(
         key,
@@ -960,7 +970,30 @@ fn push_chrome_nodes(
     nodes: &mut Vec<AccessNode>,
 ) {
     let mut emitted_tablist = false;
+    // The rows of the author's own menu, once for the whole list. Headings are no focus
+    // targets, so a menu on screen is read also when it holds nothing else. Under an enlarged
+    // picture, a video window, a lightbox or a dialog it does nothing, and is not read.
+    let covered = player.restart_asked()
+        || player.zoomed_object().is_some()
+        || player.video_window_object().is_some()
+        || player.lightbox_open()
+        || player.dialog_layer_open();
+    let menu_on_screen = !covered
+        && frame.drawer_rect().is_some()
+        && frame.focus().drawer_view().effective_tab(player.course()) == DrawerTab::Menu;
+    let menu_rows = (menu_on_screen
+        || list
+            .iter()
+            .any(|target| matches!(target, FocusTarget::Chrome(ChromeButton::MenuRow(_)))))
+    .then(|| visible_menu_rows(player, &frame.focus().drawer_view().menu_query))
+    .flatten()
+    .unwrap_or_default();
+    let mut menu_rows = menu_rows.iter();
     for target in list {
+        if let FocusTarget::Chrome(ChromeButton::MenuRow(key)) = target {
+            menu::push_through(player, frame, &mut menu_rows, key, nodes);
+            continue;
+        }
         if target.is_chrome()
             && target != &FocusTarget::Chrome(ChromeButton::DismissNotice)
             && target != &FocusTarget::Chrome(ChromeButton::ExitReview)
@@ -995,6 +1028,12 @@ fn push_chrome_nodes(
             nodes.push(node);
         }
     }
+    // Headings after the last slide or link.
+    nodes.extend(
+        menu_rows
+            .filter(|row| row.target == coursecraft_logic::MenuTarget::Heading)
+            .map(|row| menu::row_node(player, frame, row)),
+    );
 }
 
 fn displayed_prompt(
@@ -1875,11 +1914,9 @@ fn heading_key(tree: &AccessTree) -> Option<&str> {
 }
 
 fn slide_announcement(current: &AccessTree, player: &Player<'_>) -> String {
-    let index = player
-        .current_slide()
-        .and_then(|slide| player.slide_position(&slide.id))
-        .map_or(1, |i| i.saturating_add(1));
-    let total = player.play_order().len().max(1);
+    let Some((index, total)) = player.slide_number() else {
+        return current.title.clone(); // it is not counted
+    };
     fill(
         player.course().chrome_string("slideAnnouncement"),
         &[
@@ -3584,6 +3621,33 @@ fn target_node(
                     disabled = locked;
                     (label, rect, AccessRole::Button, None, None, None)
                 }
+                ChromeButton::MenuRow(key) => {
+                    let rows = player.menu_rows()?;
+                    let row = rows.iter().find(|row| row.key == *key)?;
+                    return Some(menu::row_node(player, frame, row));
+                }
+                ChromeButton::MenuSearch => (
+                    course.chrome_string("menuSearch").to_owned(),
+                    frame
+                        .chrome_rect(button)
+                        .or_else(|| frame.drawer_rect())
+                        .unwrap_or(Rect::NOTHING),
+                    AccessRole::TextBox,
+                    Some(frame.focus().drawer_view().menu_query.clone()),
+                    None,
+                    None,
+                ),
+                ChromeButton::BarTab(tab) => (
+                    course.chrome_string(tab.label_key()).to_owned(),
+                    frame
+                        .chrome_rect(button)
+                        .or_else(|| frame.strip_rect())
+                        .unwrap_or(Rect::NOTHING),
+                    AccessRole::Button,
+                    None,
+                    None,
+                    None,
+                ),
                 ChromeButton::DrawerTab(tab) => (
                     course.chrome_string(tab.label_key()).to_owned(),
                     frame
@@ -3712,6 +3776,10 @@ fn target_node(
                 expanded: match button {
                     ChromeButton::CaptionStyle => Some(frame.caption_menu_open()),
                     ChromeButton::Language => Some(frame.languages.is_open()),
+                    ChromeButton::BarTab(tab) => Some(
+                        frame.drawer_open()
+                            && frame.focus().drawer_view().effective_tab(course) == *tab,
+                    ),
                     _ => None,
                 },
                 hint,
@@ -3746,6 +3814,7 @@ fn chrome_key(button: &ChromeButton) -> String {
         ChromeButton::Next => "next".to_owned(),
         ChromeButton::Submit => "submit".to_owned(),
         ChromeButton::Speed => "speed".to_owned(),
+        ChromeButton::BarTab(tab) => format!("bar-tab:{}", tab.label_key()),
         ChromeButton::DrawerTab(tab) => format!("drawer-tab:{}", tab.label_key()),
         ChromeButton::ResourceRow(id) => format!("resource:{id}"),
         ChromeButton::GlossarySearch => "glossary-search".to_owned(),
@@ -3754,6 +3823,8 @@ fn chrome_key(button: &ChromeButton) -> String {
         ChromeButton::Fullscreen => "fullscreen".to_owned(),
         ChromeButton::DrawerClose => "drawer-close".to_owned(),
         ChromeButton::DrawerRow(id) => format!("drawer-row:{id}"),
+        ChromeButton::MenuRow(key) => format!("menu-row:{key}"),
+        ChromeButton::MenuSearch => "menu-search".to_owned(),
         ChromeButton::StartOver => "start-over".to_owned(),
         ChromeButton::CloseLightbox => "close-lightbox".to_owned(),
         ChromeButton::CloseZoom => "close-zoom".to_owned(),

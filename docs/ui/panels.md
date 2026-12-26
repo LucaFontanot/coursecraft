@@ -112,7 +112,10 @@ Background also lists the slide's background layers, topmost first: Add Layer (u
 each layer Move up, Move down, Remove, Fill type (Solid, Linear gradient, Radial gradient, Picture)
 with its rows, and Opacity (`properties/background_layers.rs`). Use theme removes them.
 Background › More… holds Hide background graphics. Player on this slide has no More…: Swipe
-Previous and Swipe Next are common rows there. Slides › Slide ↘ opens General; Design › Background ↘ and Slide Master ›
+Previous and Swipe Next are common rows there, followed by the navigation rules
+(`properties/slide_navigation.rs`): Go on when the timeline ends, Count in slide numbers, Show in
+answer review (question and draw slides), and Lock Next / Lock Previous until a condition is true,
+each with the trigger form's condition editor under it while it is on (not on a draw slide). Slides › Slide ↘ opens General; Design › Background ↘ and Slide Master ›
 Background ↘ open Background. The Slide tab's own ↘ to the Slide Properties panel is gone.
 
 ### Course settings: not in Properties
@@ -122,7 +125,7 @@ a tab of it: each has one window, opened from the command that names it.
 
 | Settings | Window |
 |---|---|
-| Layout, player bar, controls, navigation, swipe, Next unlocks, seekbar, logo, menu, menu access, slides in the menu, transcript, resources, glossary, player colours, captions, text labels, Save Player…, Import Player… | **Player** (Home › Player; the Player link in Publish) |
+| Layout, player bar, controls, navigation, swipe, keyboard shortcuts, Next unlocks, seekbar, logo, menu, menu access, slides in the menu, your own menu (order, levels, headings, links, numbers, search), transcript, resources, glossary, player colours, captions, text labels, Save Player…, Import Player… | **Player** (Home › Player; the Player link in Publish) |
 | Theme colour slots, recolouring, free palette, Reset to defaults | **Theme colours** (Design › Colours; the status bar theme pill): Text and background, Accents, Links, Palette |
 | Theme fonts and weights | **Create New Theme Fonts** (Design › Fonts) |
 | Title, course ID, language, slide count, slide size | **Course Info** › General (File › Course Info…; Design › Setup ↘) |

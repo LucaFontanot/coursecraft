@@ -256,22 +256,43 @@ pub(crate) fn image_picker(
 }
 
 /// The player layouts the Player layout tab offers, in order.
-const LAYOUTS: [PlayerLayout; 2] = [PlayerLayout::Classic, PlayerLayout::Sidebar];
+/// `None` is a player without its bar.
+const LAYOUTS: [Option<PlayerLayout>; 5] = [
+    Some(PlayerLayout::Classic),
+    Some(PlayerLayout::Sidebar),
+    Some(PlayerLayout::SidebarRight),
+    Some(PlayerLayout::TopBar),
+    None,
+];
+/// Layout cards in one row.
+const LAYOUT_COLUMNS: usize = 2;
 
-fn layout_title(layout: PlayerLayout) -> &'static str {
+fn layout_title(layout: Option<PlayerLayout>) -> &'static str {
     match layout {
-        PlayerLayout::Classic => "Classic",
-        PlayerLayout::Sidebar => "Fixed side menu",
+        Some(PlayerLayout::Classic) => "Classic",
+        Some(PlayerLayout::Sidebar) => "Fixed side menu",
+        Some(PlayerLayout::SidebarRight) => "Side menu at the right",
+        Some(PlayerLayout::TopBar) => "Top bar with tabs",
+        None => "No player bar",
     }
 }
 
-fn layout_description(layout: PlayerLayout) -> &'static str {
+fn layout_description(layout: Option<PlayerLayout>) -> &'static str {
     match layout {
-        PlayerLayout::Classic => {
+        Some(PlayerLayout::Classic) => {
             "The slide fills the player. The menu opens over it from the bar's menu button."
         }
-        PlayerLayout::Sidebar => {
+        Some(PlayerLayout::Sidebar) => {
             "The menu stays open at the left and the slide sits beside it. The bar has no menu button. Phones and small windows use the classic layout."
+        }
+        Some(PlayerLayout::SidebarRight) => {
+            "The menu stays open at the right of the slide, or at the left in a right-to-left course."
+        }
+        Some(PlayerLayout::TopBar) => {
+            "The bar runs over the slide, with a tab for the menu and for each list. Phones show a menu button."
+        }
+        None => {
+            "The slide has the whole window. Each slide needs its own way on: a button, a trigger or going on by itself."
         }
     }
 }
@@ -279,13 +300,30 @@ fn layout_description(layout: PlayerLayout) -> &'static str {
 /// Size of one layout card's drawing.
 const LAYOUT_PREVIEW: egui::Vec2 = egui::vec2(240.0, 150.0);
 
-/// Two layout cards side by side, each a stylised drawing of the player with a
-/// title and a line of description. Returns the layout the author clicked.
-pub(crate) fn layout_picker(ui: &mut egui::Ui, current: PlayerLayout) -> Option<PlayerLayout> {
+/// Layout cards, each a stylised drawing of the player with a title and a line of
+/// description. Returns the layout the author clicked; the inner `None` is a player
+/// without its bar.
+pub(crate) fn layout_picker(
+    ui: &mut egui::Ui,
+    current: Option<PlayerLayout>,
+) -> Option<Option<PlayerLayout>> {
+    let mut chosen = None;
+    for row in LAYOUTS.chunks(LAYOUT_COLUMNS) {
+        chosen = chosen.or(layout_row(ui, row, current));
+        ui.add_space(coursecraft_render::SPACE_SM);
+    }
+    chosen
+}
+
+fn layout_row(
+    ui: &mut egui::Ui,
+    row: &[Option<PlayerLayout>],
+    current: Option<PlayerLayout>,
+) -> Option<Option<PlayerLayout>> {
     let mut chosen = None;
     let p = coursecraft_render::palette(ui.ctx());
-    ui.columns(LAYOUTS.len(), |columns| {
-        for (column, layout) in columns.iter_mut().zip(LAYOUTS) {
+    ui.columns(LAYOUT_COLUMNS, |columns| {
+        for (column, layout) in columns.iter_mut().zip(row.iter().copied()) {
             let selected = layout == current;
             let width = column.available_width();
             let card = column.vertical(|ui| {
@@ -329,12 +367,12 @@ pub(crate) fn layout_picker(ui: &mut egui::Ui, current: PlayerLayout) -> Option<
     chosen
 }
 
-/// A flat drawing of the player in `layout`: frame, slide, control strip and,
-/// for the sidebar layout, the menu column with its rows.
+/// A flat drawing of the player in `layout`: frame, slide, control strip where there is
+/// one and, for a side menu, the menu column with its rows.
 fn paint_layout_preview(
     ui: &egui::Ui,
     rect: egui::Rect,
-    layout: PlayerLayout,
+    layout: Option<PlayerLayout>,
     selected: bool,
     hovered: bool,
 ) {
@@ -348,10 +386,21 @@ fn paint_layout_preview(
     painter.rect_filled(rect, CornerRadius::same(8), frame);
     let inner = rect.shrink(rect.width() * 0.04);
     let strip_h = inner.height() * 0.12;
+    let menu_w = inner.width() * 0.28;
     let (menu_rect, stage) = match layout {
-        PlayerLayout::Classic => (None, inner),
-        PlayerLayout::Sidebar => {
-            let w = inner.width() * 0.28;
+        None | Some(PlayerLayout::Classic | PlayerLayout::TopBar) => (None, inner),
+        Some(PlayerLayout::SidebarRight) => (
+            Some(egui::Rect::from_min_max(
+                pos2(inner.right() - menu_w, inner.top()),
+                inner.max,
+            )),
+            egui::Rect::from_min_max(
+                inner.min,
+                pos2(inner.right() - menu_w - 4.0, inner.bottom()),
+            ),
+        ),
+        Some(PlayerLayout::Sidebar) => {
+            let w = menu_w;
             (
                 Some(egui::Rect::from_min_size(
                     inner.min,
@@ -361,8 +410,21 @@ fn paint_layout_preview(
             )
         }
     };
-    let strip = egui::Rect::from_min_max(pos2(stage.left(), stage.bottom() - strip_h), stage.max);
-    let slide_area = egui::Rect::from_min_max(stage.min, pos2(stage.right(), strip.top() - 4.0));
+    let (strip, slide_area) = match layout {
+        None => (egui::Rect::NOTHING, stage),
+        Some(PlayerLayout::TopBar) => {
+            let strip = egui::Rect::from_min_size(stage.min, vec2(stage.width(), strip_h));
+            let under = pos2(stage.left(), strip.bottom() + 4.0);
+            (strip, egui::Rect::from_min_max(under, stage.max))
+        }
+        Some(_) => {
+            let top = stage.bottom() - strip_h;
+            (
+                egui::Rect::from_min_max(pos2(stage.left(), top), stage.max),
+                egui::Rect::from_min_max(stage.min, pos2(stage.right(), top - 4.0)),
+            )
+        }
+    };
     painter.rect_filled(slide_area, CornerRadius::same(3), slide);
     // A title bar and two text lines on the slide.
     let line = |y: f32, w: f32, color: Color32, h: f32| {
@@ -388,32 +450,8 @@ fn paint_layout_preview(
         Color32::from_rgb(0xC4, 0xC7, 0xCE),
         h * 0.06,
     );
-    // The strip with a play button, a seek line and, in the classic layout,
-    // a menu button.
-    painter.rect_filled(strip, CornerRadius::same(3), menu);
-    let dot = strip.height() * 0.28;
-    painter.circle_filled(
-        pos2(strip.left() + strip.height() * 0.5, strip.center().y),
-        dot,
-        ink,
-    );
-    let seek_left = strip.left() + strip.height();
-    let seek_right = strip.right() - strip.height() * if menu_rect.is_none() { 1.6 } else { 0.6 };
-    if seek_right > seek_left {
-        painter.line_segment(
-            [
-                pos2(seek_left, strip.center().y),
-                pos2(seek_right, strip.center().y),
-            ],
-            Stroke::new(2.0, ink),
-        );
-    }
-    if menu_rect.is_none() {
-        let x = strip.right() - strip.height() * 0.8;
-        for k in -1..=1 {
-            let y = strip.center().y + k as f32 * dot * 0.8;
-            painter.line_segment([pos2(x - dot, y), pos2(x + dot, y)], Stroke::new(1.5, ink));
-        }
+    if layout.is_some() {
+        paint_strip_preview(&painter, strip, menu_rect.is_none(), menu, ink);
     }
     if let Some(menu_rect) = menu_rect {
         painter.rect_filled(menu_rect, CornerRadius::same(3), menu);
@@ -445,6 +483,43 @@ fn paint_layout_preview(
         Stroke::new(1.0, p.border)
     };
     painter.rect_stroke(rect, CornerRadius::same(8), border, StrokeKind::Inside);
+}
+
+/// The strip with a play button, a seek line and, where the menu has no column of its
+/// own, a menu button.
+fn paint_strip_preview(
+    painter: &egui::Painter,
+    strip: egui::Rect,
+    menu_button: bool,
+    menu: egui::Color32,
+    ink: egui::Color32,
+) {
+    use egui::{CornerRadius, Stroke, pos2};
+    painter.rect_filled(strip, CornerRadius::same(3), menu);
+    let dot = strip.height() * 0.28;
+    painter.circle_filled(
+        pos2(strip.left() + strip.height() * 0.5, strip.center().y),
+        dot,
+        ink,
+    );
+    let seek_left = strip.left() + strip.height();
+    let seek_right = strip.right() - strip.height() * if menu_button { 1.6 } else { 0.6 };
+    if seek_right > seek_left {
+        painter.line_segment(
+            [
+                pos2(seek_left, strip.center().y),
+                pos2(seek_right, strip.center().y),
+            ],
+            Stroke::new(2.0, ink),
+        );
+    }
+    if menu_button {
+        let x = strip.right() - strip.height() * 0.8;
+        for k in -1..=1 {
+            let y = strip.center().y + k as f32 * dot * 0.8;
+            painter.line_segment([pos2(x - dot, y), pos2(x + dot, y)], Stroke::new(1.5, ink));
+        }
+    }
 }
 
 pub(crate) fn nav_mode_label(mode: NavMode) -> &'static str {
@@ -591,6 +666,8 @@ pub struct CourseSettingsState {
     /// The course-wide "Swipe to navigate" switch: on only when both swipe
     /// directions are on (a slide may still part them).
     pub swipe_to_navigate: bool,
+    /// Whether the player's own keys work.
+    pub keyboard_shortcuts: bool,
     /// The author's caption defaults (Player tab › Captions).
     pub caption_font: Option<String>,
     /// Caption size in per cent of the displayed slide height.
@@ -601,6 +678,7 @@ pub struct CourseSettingsState {
     pub caption_position: coursecraft_course::CaptionPosition,
     pub logo: Option<String>,
     pub resources: crate::resources_ui::ResourceBuffers,
+    pub menu: crate::menu_tree_ui::MenuBuffers,
     pub navigation: NavMode,
     pub next_requires: NextRequirement,
     pub seekbar: SeekbarBehaviour,
@@ -653,6 +731,7 @@ impl CourseSettingsState {
         self.show_volume = course.player.show_volume;
         self.show_captions = course.player.show_captions;
         self.swipe_to_navigate = course.player.swipe_prev && course.player.swipe_next;
+        self.keyboard_shortcuts = course.player.keyboard_shortcuts;
         let caption = &course.player.caption_style;
         self.caption_font = caption.font.clone();
         self.caption_size_pct = f32::from(caption.size_permille) / 10.0;
@@ -670,6 +749,7 @@ impl CourseSettingsState {
             .map(coursecraft_course::PublishSettings::effective_output)
             .unwrap_or_default();
         self.resources.sync(course);
+        self.menu.sync(course);
         self.navigation = course.player.navigation;
         self.next_requires = course.player.next_requires.clone();
         self.seekbar = course.player.seekbar;
