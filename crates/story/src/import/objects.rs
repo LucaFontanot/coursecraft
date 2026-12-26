@@ -2078,6 +2078,19 @@ fn media_kind(cx: &mut Ctx<'_>, scx: &SlideCx<'_>, el: &Item, kind: &str) -> Opt
             );
         }
     }
+    // The words are there, but what the fields beside them mean is not known, so the sound does
+    // not become a narration that can be made again.
+    if el
+        .child("ttsPrps")
+        .and_then(|p| p.attr("synthTxt"))
+        .is_some_and(|words| !words.trim().is_empty())
+    {
+        cx.report.note(
+            Some(scx.slide_no),
+            NoteKind::Setting,
+            "sound made from text: its words are not read, only the sound",
+        );
+    }
     // `0` in every project seen, so neither its unit nor its effect is known.
     if el
         .child("tmCtxLst")
