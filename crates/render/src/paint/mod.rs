@@ -1,5 +1,6 @@
 //! Slide painting using [`egui::Painter`].
 
+mod chart;
 mod charts_tables;
 mod controls;
 pub(crate) use controls::question_row_colors;
@@ -2217,6 +2218,9 @@ fn paint_single_item(
             crate::vector_icon::paint_icon(&item_painter, screen_rect, scale, icon, |color| {
                 apply_dim(color, item.dimmed, op)
             });
+        }
+        Visual::Chart(chart) => {
+            chart::paint_chart(&item_painter, screen_rect, scale, chart, item.dimmed, op)
         }
         Visual::Table(table) => {
             if let Some(shadow) = &item.shadow {
