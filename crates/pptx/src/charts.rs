@@ -446,11 +446,16 @@ fn category_names(cat: &XmlNode, from_1904: bool) -> (Vec<String>, usize) {
     (names, read.count)
 }
 
-/// Whether a number format uses one of `marks`, outside quoted text and brackets.
+/// Whether a number format uses one of `marks`, outside quoted text and brackets. The
+/// character after `\`, `_` or `*` is shown, left as a space or repeated: no mark.
 fn format_has(code: &str, marks: &[char]) -> bool {
     let (mut quoted, mut bracket) = (false, false);
-    for c in code.chars() {
+    let mut chars = code.chars();
+    while let Some(c) = chars.next() {
         match c {
+            '\\' | '_' | '*' if !quoted && !bracket => {
+                chars.next();
+            }
             '"' => quoted = !quoted,
             '[' if !quoted => bracket = true,
             ']' if !quoted => bracket = false,

@@ -17,22 +17,65 @@ pub struct ChartData {
 }
 
 /// Copied text that is one column of numbers, with or without a name on top. Its
-/// commas belong to the numbers: `12,5` over `13,7` is no table of two columns.
+/// commas belong to the numbers: `12,5` over `13,7` is no table of two columns. The
+/// lines that hold digits decide: most of them must read as one number each, so a
+/// stray `n/a` or a name with a comma changes nothing. In a language with a decimal
+/// point, commas belong to the numbers only when all of them part thousands.
 fn single_column(text: &str, decimal_comma: bool) -> Option<Vec<Vec<String>>> {
     if text.contains('\t') {
         return None;
     }
-    let is_number = |line: &str| parse_chart_number(line, decimal_comma).is_some();
+    let number = |text: &str| parse_chart_number(text, decimal_comma).is_some();
     // One row for the name, and one more to notice that the paste is too long.
     let lines: Vec<&str> = text
         .lines()
-        .filter(|line| !line.trim().is_empty())
+        .map(unquoted)
+        .filter(|line| !line.is_empty())
         .take(CHART_MAX_CATEGORIES.saturating_add(2))
         .collect();
-    let (first, rest) = lines.split_first()?;
-    let named = !rest.is_empty() && !first.contains([',', ';']);
-    ((is_number(first) || named) && rest.iter().all(|line| is_number(line)))
-        .then(|| lines.iter().map(|line| vec![(*line).to_owned()]).collect())
+    let separates = |line: &&str| {
+        line.contains(',')
+            && !parts_thousands(line)
+            && (number(line)
+                || line
+                    .split(',')
+                    .all(|cell| cell.trim().is_empty() || number(cell)))
+    };
+    if !decimal_comma && lines.iter().any(separates) {
+        return None;
+    }
+    // A first line that is no number is the name; it has no say.
+    let named = lines.len() > 1 && lines.first().is_some_and(|line| !number(line));
+    let (mut numbers, mut others) = (0usize, 0usize);
+    for line in lines.iter().skip(usize::from(named)) {
+        if number(line) {
+            numbers = numbers.saturating_add(1);
+        } else if line.contains(|c: char| c.is_ascii_digit()) {
+            others = others.saturating_add(1);
+        }
+    }
+    (numbers > others).then(|| lines.iter().map(|line| vec![(*line).to_owned()]).collect())
+}
+
+/// A copied line without the quotes around it, when it is one quoted cell.
+fn unquoted(line: &str) -> &str {
+    let line = line.trim();
+    line.strip_prefix('"')
+        .and_then(|inner| inner.strip_suffix('"'))
+        .filter(|inner| !inner.contains('"'))
+        .map_or(line, str::trim)
+}
+
+/// Whether the commas of a number part its thousands, as in `$1,234.50`.
+fn parts_thousands(number: &str) -> bool {
+    let whole: String = number
+        .split('.')
+        .next()
+        .unwrap_or_default()
+        .chars()
+        .filter(|c| c.is_ascii_digit() || *c == ',')
+        .collect();
+    is_grouped(&whole, ',') && parse_chart_number(number, false).is_some()
 }
 
 /// Split copied text into cells. Spreadsheets copy tab-separated rows; without a
@@ -199,6 +242,17 @@ fn is_year(cell: &str) -> bool {
             .is_ok_and(|year| (1900..=2100).contains(&year))
 }
 
+/// Whether cells are a run of years: two or more, each later than the one before, or
+/// each earlier. Other numbers of that size are values.
+fn are_years<'a>(cells: impl Iterator<Item = &'a String>) -> bool {
+    let cells: Vec<&str> = cells.map(|cell| cell.trim()).collect();
+    // All have four digits, so their order as text is their order as numbers.
+    cells.len() > 1
+        && cells.iter().all(|cell| is_year(cell))
+        && (cells.windows(2).all(|pair| pair.first() < pair.last())
+            || cells.windows(2).all(|pair| pair.first() > pair.last()))
+}
+
 /// Read copied cells as chart data. The first row names the series and the first
 /// column names the categories, when they hold words or years rather than numbers.
 /// `None` when there is no number at all.
@@ -214,24 +268,36 @@ pub fn parse_chart_cells(text: &str, decimal_comma: bool) -> Option<ChartData> {
             .chain(rows.first().filter(|_| rows.len() == 1))
             .filter_map(|row| row.first())
     };
+    // The first cell of the first row may be a year too, or a word over the years.
+    let side = rows
+        .iter()
+        .enumerate()
+        .filter_map(|(index, row)| row.first().map(|cell| (index, cell)))
+        .filter(|(index, cell)| *index > 0 || number(cell).is_some())
+        .map(|(_, cell)| cell);
     // A single column holds numbers only, so it names nothing. Years down the side
     // are names although they are numbers.
     let names_column = width > 1
         && (below().any(|cell| !cell.trim().is_empty() && number(cell).is_none())
-            || below().all(|cell| is_year(cell)));
+            || are_years(side));
     // Years over the columns are names too: numbers beside an empty corner.
     let corner_empty = rows
         .first()
         .and_then(|row| row.first())
         .is_some_and(|cell| cell.trim().is_empty());
     let first_value = usize::from(names_column || (width > 1 && corner_empty));
-    // Years beside a filled corner are names. Other numbers there are data: `North, 1,
-    // 2` may well be the first row of a table without names on top.
+    // Years beside a filled corner are names, unless the rows below hold nothing but
+    // years as well. Other numbers there are data: `North, 1, 2` may well be the first
+    // row of a table without names on top.
     let year_names = rows.first().is_some_and(|row| {
         row.len() > 1
             && row.first().is_some_and(|cell| number(cell).is_none())
-            && row.iter().skip(1).all(|cell| is_year(cell))
-    });
+            && are_years(row.iter().skip(1))
+    }) && rows
+        .iter()
+        .skip(1)
+        .flat_map(|row| row.iter().skip(1))
+        .any(|cell| !cell.trim().is_empty() && !is_year(cell));
     let names_row = rows.len() > 1
         && (corner_empty
             || year_names

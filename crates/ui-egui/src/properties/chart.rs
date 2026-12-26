@@ -539,7 +539,11 @@ fn show_data(
         }
     });
 
-    if pasted || commit {
+    let action = commit
+        .then(|| draft.data_action(slide, object, chart, comma))
+        .flatten();
+    // The message stays until the data changes; leaving a field changes nothing.
+    if pasted || action.is_some() {
         draft.lost = lost;
     }
     if let Some(lost) = draft.lost.as_ref().filter(|lost| lost.object == object) {
@@ -560,12 +564,11 @@ fn show_data(
         );
     }
 
-    if commit {
-        match draft.data_action(slide, object, chart, comma) {
-            Some(action) => actions.push(action),
-            // Nothing to store: a cell that is no number shows its value again.
-            None => draft.load(chart, comma),
-        }
+    match action {
+        Some(action) => actions.push(action),
+        // Nothing to store: a cell that is no number shows its value again.
+        None if commit => draft.load(chart, comma),
+        None => {}
     }
 }
 

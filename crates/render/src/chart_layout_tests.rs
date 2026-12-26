@@ -291,6 +291,13 @@ fn a_long_legend_shrinks_takes_columns_and_then_counts_the_rest() {
     assert_eq!(small.keys.len(), 5);
     assert!(small.texts.iter().all(|t| t.font_size == 16.0));
 
+    // Nineteen fit in one column once the text is smaller, so names keep their room.
+    let nineteen = place(&slices(19));
+    assert_eq!(nineteen.keys.len(), 19);
+    assert!(nineteen.texts[0].font_size < 16.0);
+    let left = nineteen.keys[0].rect.left();
+    assert!(nineteen.keys.iter().all(|key| key.rect.left() == left));
+
     // Fifty fit in columns of smaller text.
     let fifty = place(&slices(50));
     assert_inside(&fifty, frame());

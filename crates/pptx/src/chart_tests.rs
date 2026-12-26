@@ -273,6 +273,21 @@ fn percentages_are_scaled_and_reported() {
     );
     assert_eq!(chart(&imported).series[1].values[0], Some(0.25));
     assert!(notes(&imported, SkipKind::SimplifiedChart)[0].contains("percentages"));
+
+    // An escaped, spacing or repeated sign does not scale; one after it does.
+    for (format, value) in [
+        (r"0\%", 25.0),
+        ("0.0_%", 25.0),
+        ("0*%", 25.0),
+        (r"0\ %", 2500.0),
+    ] {
+        let plots = format!(
+            r#"<c:barChart><c:barDir val="col"/>{}</c:barChart>"#,
+            series("Share", &["25"], "").replace("General", format),
+        );
+        let imported = import(&part(&plots, ""));
+        assert_eq!(chart(&imported).series[0].values, [Some(value)], "{format}");
+    }
 }
 
 #[test]

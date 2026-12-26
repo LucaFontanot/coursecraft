@@ -277,6 +277,59 @@ fn a_column_of_decimal_commas_is_one_series() {
 }
 
 #[test]
+fn the_lines_with_numbers_decide_whether_commas_separate() {
+    for text in [
+        "Sales, EU\n12,5\n13,7",
+        "\"Sales, EU\"\n\"12,5\"\n13,7",
+        "Sales, EU\n12,5\nn/a\n13,7",
+    ] {
+        let data = parse_chart_cells(text, true).expect("data");
+        assert_eq!(data.series.len(), 1, "{text:?}");
+        assert_eq!(data.series[0].name, "Sales, EU");
+        let numbers: Vec<f64> = data.series[0].values.iter().flatten().copied().collect();
+        assert_eq!(numbers, [12.5, 13.7]);
+        assert_eq!(data.not_numbers, usize::from(text.contains("n/a")));
+    }
+    let table = parse_chart_cells("North,1\nSouth,2", true).expect("data");
+    assert_eq!(table.categories, ["North", "South"]);
+}
+
+#[test]
+fn a_point_language_reads_commas_as_thousands_only_when_all_are() {
+    for text in ["1,234\n5,678", "Sales\n$1,234.50\n5,678\n12"] {
+        let data = parse_chart_cells(text, false).expect("data");
+        assert_eq!(data.series.len(), 1, "{text:?}");
+        assert!(data.series[0].values.contains(&Some(5678.0)));
+    }
+    let data = parse_chart_cells("2024,500\n2025,600", false).expect("data");
+    assert_eq!(data.categories, ["2024", "2025"]);
+    assert_eq!(data.series[0].values, [Some(500.0), Some(600.0)]);
+    for text in ["1,2\n3,4", "1,234\n5,67", "1,234\n5,678\n9,10,11"] {
+        let data = parse_chart_cells(text, false).expect("data");
+        assert!(data.series.len() > 1, "{text:?}");
+    }
+}
+
+#[test]
+fn values_the_size_of_a_year_stay_values() {
+    // Neither rising nor falling.
+    let data = parse_chart_cells("A\tB\n1950\t5\n2010\t6\n1990\t7", false).expect("data");
+    assert_eq!(data.series.len(), 2);
+    assert_eq!(data.categories, ["1", "2", "3"]);
+    let data = parse_chart_cells("North\t2010\t1990\t2050\nSouth\t3\t4\t5", false).expect("data");
+    assert_eq!(data.categories, ["North", "South"]);
+    // One alone is no run of years.
+    let data = parse_chart_cells("North\t2000\nSouth\t30", false).expect("data");
+    assert_eq!(data.series[0].values, [Some(2000.0), Some(30.0)]);
+    // Rising, but the row below is no different.
+    let data = parse_chart_cells("North\t1950\t2010\nSouth\t1960\t2020", false).expect("data");
+    assert_eq!(data.categories, ["North", "South"]);
+    // Falling years are names.
+    let data = parse_chart_cells("Region\t2025\t2024\nNorth\t1\t2", false).expect("data");
+    assert_eq!(data.series[1].name, "2024");
+}
+
+#[test]
 fn text_where_a_number_belongs_is_a_counted_gap() {
     let data = parse_chart_cells("\tA\nNorth\tmany\nSouth\t3", false).expect("data");
     assert_eq!(data.not_numbers, 1);

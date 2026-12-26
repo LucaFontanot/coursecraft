@@ -417,13 +417,21 @@ impl Placer<'_> {
         if self.chart.legend == ChartLegend::None || !needed || entries.is_empty() {
             return area;
         }
-        // Smaller text before leaving anything out.
-        let Some(plan) = CHART_LEGEND_SIZES
-            .iter()
-            .enumerate()
-            .find_map(|(index, part)| {
-                let last = index.saturating_add(1) == CHART_LEGEND_SIZES.len();
-                self.legend_plan(&entries, area, self.size * part, last)
+        // Smaller text before another column, which cuts names short, and both before
+        // leaving anything out.
+        let most_columns = if self.chart.legend == ChartLegend::Right {
+            CHART_LEGEND_COLUMNS
+        } else {
+            1
+        };
+        let Some(plan) = (1..=most_columns)
+            .flat_map(|columns| CHART_LEGEND_SIZES.iter().map(move |part| (columns, part)))
+            .find_map(|(columns, part)| {
+                self.legend_plan(&entries, area, self.size * part, columns, false)
+            })
+            .or_else(|| {
+                let part = CHART_LEGEND_SIZES.last()?;
+                self.legend_plan(&entries, area, self.size * part, most_columns, true)
             })
         else {
             return area;
@@ -483,14 +491,15 @@ impl Placer<'_> {
         area
     }
 
-    /// The legend at one text size: rows across the chart, or columns beside it.
-    /// `None` when it has no room for every entry, unless this is the `last` size to
+    /// The legend at one text size: rows across the chart, or up to `most_columns`
+    /// beside it. `None` when it has no room for every entry, unless this is the `last`
     /// try: then what is left over is counted in a final `+3`.
     fn legend_plan(
         &self,
         entries: &[(usize, &str)],
         area: Rect,
         size: f32,
+        most_columns: usize,
         last: bool,
     ) -> Option<LegendPlan> {
         let width = |text: &str| (self.measure)(text, size, false).x;
@@ -536,7 +545,7 @@ impl Placer<'_> {
             let widest = area.width() * CHART_LEGEND_SHARE;
             // A column keeps room for its key and about six letters.
             let least = key + key_gap + size * 3.0;
-            let allowed = whole((widest + size) / (least + size)).min(CHART_LEGEND_COLUMNS);
+            let allowed = whole((widest + size) / (least + size)).min(most_columns);
             let columns = entries.len().div_ceil(most_rows);
             if columns > allowed && !last {
                 return None;
