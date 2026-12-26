@@ -46,6 +46,13 @@ CourseCraft reuses open-source libraries, forks and widget code from the ArtCraf
 |---|---|---|---|---|
 | `crates/course/data/player-labels/*.tsv` | Player labels in 14 languages; the labels whose English text is the same in both projects (about 20 per language, such as Play, Submit and Next slide) are adapted from SCORMCraft's player catalogs (`crates/i18n/catalogs/player`). The rest were written for CourseCraft | Jason Sutter and SCORMCraft contributors | https://github.com/jasonsutter87/scormcraft | MIT, in `crates/course/data/player-labels/LICENSE-scormcraft` |
 
+## Common Cartridge export and offline courses
+
+| Component | Author | Source | License |
+|---|---|---|---|
+| Common Cartridge writer (`crates/publish/src/cartridge.rs`): the manifest and quiz layout, the quiz rules and the weights are adapted from SCORMCraft's `cartridge.rs` | Jason Sutter and SCORMCraft contributors | https://github.com/jasonsutter87/scormcraft | MIT, in `crates/publish/LICENSE-scormcraft` |
+| Offline service worker (`crates/publish/src/offline.js`): adapted from SCORMCraft's `offline.js` | Jason Sutter and SCORMCraft contributors | https://github.com/jasonsutter87/scormcraft | MIT, in `crates/publish/LICENSE-scormcraft` |
+
 ## Kokoro offline voice (desktop only)
 
 | Component | Author | Source | License |
@@ -90,8 +97,8 @@ CourseCraft credits **Midline** (https://github.com/natestoker/midline, MPL-2.0)
 - the `.story` writing notes (`docs/formats/story/writing.md`).
 
 CourseCraft credits **SCORMCraft** (https://github.com/jasonsutter87/scormcraft, MIT, Copyright (c)
-2026 Jason Sutter and SCORMCraft contributors) for **ideas, no code copied** (some
-player label translations are reused, see above):
+2026 Jason Sutter and SCORMCraft contributors) for **ideas, no code copied** (the player
+label translations, the Common Cartridge writer and the offline worker are reused, see above):
 
 - importing SCORM packages (M80, `crates/scorm-import`);
 - the `.story` import gaps and the open-licence stand-in fonts (M82, `crates/open-fonts`);

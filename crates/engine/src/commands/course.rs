@@ -628,10 +628,16 @@ pub(super) fn course_set_publish_settings(s: &mut Session, p: &Json) -> Result<J
             }
         }
     };
-    if standard.is_none() && lms_status.is_none() && output.is_none() && external_lrs.is_none() {
+    let offline: Option<bool> = opt(C, p, "offline")?;
+    if standard.is_none()
+        && lms_status.is_none()
+        && output.is_none()
+        && external_lrs.is_none()
+        && offline.is_none()
+    {
         return Err(bad(
             C,
-            "provide `standard`, `lms_status`, `output` and/or `external_lrs`",
+            "provide `standard`, `lms_status`, `output`, `external_lrs` and/or `offline`",
         ));
     }
     let mut settings = s.course.editor.last_publish.clone().unwrap_or_else(|| {
@@ -651,6 +657,9 @@ pub(super) fn course_set_publish_settings(s: &mut Session, p: &Json) -> Result<J
     }
     if let Some(lrs) = external_lrs {
         settings.external_lrs = lrs;
+    }
+    if let Some(offline) = offline {
+        settings.offline = offline;
     }
     s.course.editor.last_publish = Some(settings.clone());
     keep_valid(s, was_valid)?;

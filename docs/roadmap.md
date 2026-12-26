@@ -1036,9 +1036,6 @@ Already done since the first comparison: local text to speech (Kokoro, `kokoro_v
   course-wide).
 - Find and replace also in captions, templates and player labels.
 - A high-contrast editor skin.
-- Published courses that work offline (service worker), and a SCORM queue that resends data lost
-  while the connection was down.
-- Common Cartridge export; captions burned into MP4 export (M62).
 
 Docs out of step with the code, found in this comparison: `docs/ui/localization.md` says player
 labels follow the course language (English only today).

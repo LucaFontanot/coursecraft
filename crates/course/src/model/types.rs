@@ -124,6 +124,15 @@ pub const CHROME_STRINGS: &[(&str, &str)] = &[
         "This page was restored after its session ended, so progress is not being recorded. Reload the page to keep going.",
     ),
     (
+        "progressNotSaved",
+        "Your progress is not saved yet. Keep this page open: it will be sent again.",
+    ),
+    (
+        "progressOffline",
+        "The connection was lost, so your progress is not saved yet. Keep this page open: it will be sent again when the connection is back.",
+    ),
+    ("progressSaved", "Your progress is saved."),
+    (
         "playerError",
         "Something went wrong with this course. Reload the page to try again.",
     ),
@@ -831,6 +840,10 @@ pub struct PublishSettings {
     /// Optional external xAPI LRS reporting settings (for SCORM 1.2, SCORM 2004, and Web).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub external_lrs: Option<ExternalLrsSettings>,
+    /// Web and LMS packages carry a service worker that keeps the course's files in the
+    /// learner's browser, so it plays on without a connection. Omitted when false.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub offline: bool,
 }
 
 impl PublishSettings {
@@ -846,6 +859,7 @@ impl PublishSettings {
                 coursecraft_codecs::Preset::High,
             )),
             external_lrs: None,
+            offline: false,
         }
     }
 

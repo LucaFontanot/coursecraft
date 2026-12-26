@@ -13,6 +13,9 @@ What changed in each release, newest first. Versions follow [semantic versioning
 - **LTI: pick a course inside the LMS.** `coursecraft-lti` can serve several courses (`courses` in `lti.json`), and an instructor picks one when adding the tool. Configuration files with one course work unchanged.
 - **LTI: class list.** An instructor can see who has not started, who finished and the score, when the LMS shares its class list: through a link of its own from the picker, or first on every course link with `class_list_first` in `lti.json`.
 - **LTI: grades survive an outage.** A score the LMS cannot take is kept in a folder beside `lti.json` and sent again, also after a restart. A better score replaces the one that waits, and a grade that could not be delivered is marked in the class list.
+- **Common Cartridge:** Publish › LMS can write an `.imscc` file, which an LMS turns into its own modules, pages and quizzes. The Publish window lists what a cartridge cannot hold before you publish.
+- **Works offline:** a new choice in Publish for Web and LMS packages, off by default. The learner's browser downloads and keeps the whole package, so a dropped connection no longer stops the course. A Web course can also be opened without a connection; a course in an LMS cannot. A course you publish again is never shown from an old copy.
+- **SCORM and a dropped connection:** progress the LMS missed is kept and sent again, in order, when the connection is back. The learner is told that it is not saved yet, and when it is.
 
 ## 0.21.0
 

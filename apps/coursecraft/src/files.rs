@@ -1576,10 +1576,15 @@ pub fn pick_media_save_file(default_name: &str) -> Option<PathBuf> {
     })
 }
 
-/// Open a native save dialog for a published zip.
+/// Open a native save dialog for a published package: a `.zip`, or an `.imscc` for a Common
+/// Cartridge (`extension`).
 #[cfg(not(target_arch = "wasm32"))]
 #[must_use]
-pub fn pick_publish_save_file(default_title: &str, standard: &str) -> Option<PathBuf> {
+pub fn pick_publish_save_file(
+    default_title: &str,
+    standard: &str,
+    extension: &str,
+) -> Option<PathBuf> {
     let sanitized_title = default_title
         .replace(['/', '\\', ':', '*', '?', '"', '<', '>', '|'], "_")
         .trim()
@@ -1589,14 +1594,19 @@ pub fn pick_publish_save_file(default_title: &str, standard: &str) -> Option<Pat
     } else {
         &sanitized_title
     };
-    let default_name = format!("{stem}-{standard}.zip");
+    let default_name = format!("{stem}-{standard}.{extension}");
+    let filter = if extension == "imscc" {
+        coursecraft_ui_egui::tl!("Common Cartridge (*.imscc)")
+    } else {
+        coursecraft_ui_egui::tl!("Zip archive (*.zip)")
+    };
     let res = rfd::FileDialog::new()
-        .add_filter(coursecraft_ui_egui::tl!("Zip archive (*.zip)"), &["zip"])
+        .add_filter(filter, &[extension])
         .set_file_name(&default_name)
         .save_file();
     res.map(|mut path| {
         if path.extension().is_none() {
-            path.set_extension("zip");
+            path.set_extension(extension);
         }
         path
     })

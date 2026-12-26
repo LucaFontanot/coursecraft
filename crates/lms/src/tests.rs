@@ -2658,6 +2658,7 @@ fn course_with_lms_status(lms_status: coursecraft_course::LmsStatus) -> Course {
         image_quality: None,
         output: None,
         external_lrs: None,
+        offline: false,
     });
     course
 }

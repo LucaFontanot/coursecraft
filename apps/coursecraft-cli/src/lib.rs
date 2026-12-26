@@ -63,6 +63,8 @@ enum StandardArg {
     Web,
     /// A self-contained review copy (`review.html`), not an LMS package.
     Review,
+    /// A Common Cartridge (`.imscc`): pages and quizzes the LMS holds itself.
+    Cartridge,
 }
 
 impl StandardArg {
@@ -77,6 +79,7 @@ impl StandardArg {
             StandardArg::Lti => Some(PackageStandard::Lti),
             StandardArg::Web => Some(PackageStandard::Web),
             StandardArg::Review => None,
+            StandardArg::Cartridge => Some(PackageStandard::Cartridge),
         }
     }
 
@@ -90,6 +93,7 @@ impl StandardArg {
             StandardArg::Lti => "lti",
             StandardArg::Web => "web",
             StandardArg::Review => "review",
+            StandardArg::Cartridge => "cartridge",
         }
     }
 
@@ -2081,6 +2085,11 @@ fn run_publish(
     let published_course_text = published_course
         .to_json_compact()
         .map_err(|e| e.to_string())?;
+    if standard == StandardArg::Cartridge {
+        for note in coursecraft_publish::cartridge_notes(&published_course) {
+            eprintln!("warning: {note}");
+        }
+    }
 
     // `src` is relative to the project's `media/` folder (docs/spec/course-model.md);
     // `build_package_standard_with_folders` checks it is a safe relative path before asking for it.
@@ -4029,7 +4038,9 @@ fn test_standard(
         Some(StandardArg::Scorm2004) => LmsTestStandard::Scorm2004,
         Some(StandardArg::Cmi5) => LmsTestStandard::Cmi5,
         Some(StandardArg::Xapi) => LmsTestStandard::Xapi,
-        Some(StandardArg::Lti | StandardArg::Web | StandardArg::Review) => LmsTestStandard::Scorm12,
+        Some(
+            StandardArg::Lti | StandardArg::Web | StandardArg::Review | StandardArg::Cartridge,
+        ) => LmsTestStandard::Scorm12,
         None => course
             .editor
             .last_publish

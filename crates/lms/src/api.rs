@@ -1,5 +1,16 @@
 //! SCORM 1.2 Run-Time Environment API trait.
 
+/// What the LMS answered to a write, a commit or a finish.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CallAnswer {
+    True,
+    False,
+    /// Neither true nor false, such as nothing at all.
+    Other,
+    /// The call could not be made, or threw.
+    Threw,
+}
+
 /// Interface to the SCORM 1.2 `window.API` object (or a test fake).
 ///
 /// Methods correspond to standard SCORM 1.2 API functions:
@@ -23,6 +34,11 @@ pub trait CmiApi {
 
     /// Return the last error information (`LMSGetLastError` + `LMSGetErrorString`).
     fn last_error(&mut self) -> String;
+
+    /// More about the last `set_value`, `commit` or `finish` that returned `false`.
+    fn last_answer(&self) -> CallAnswer {
+        CallAnswer::False
+    }
 }
 
 impl<T: CmiApi + ?Sized> CmiApi for &mut T {
@@ -49,6 +65,10 @@ impl<T: CmiApi + ?Sized> CmiApi for &mut T {
     fn last_error(&mut self) -> String {
         (**self).last_error()
     }
+
+    fn last_answer(&self) -> CallAnswer {
+        (**self).last_answer()
+    }
 }
 
 impl<T: CmiApi + ?Sized> CmiApi for Box<T> {
@@ -74,5 +94,9 @@ impl<T: CmiApi + ?Sized> CmiApi for Box<T> {
 
     fn last_error(&mut self) -> String {
         (**self).last_error()
+    }
+
+    fn last_answer(&self) -> CallAnswer {
+        (**self).last_answer()
     }
 }

@@ -791,7 +791,8 @@ impl EditorApp {
                 }
                 Ok(coursecraft_publish::ZipStep::Done(bytes)) => {
                     let stem = sanitize_filename_stem(&self.editor.session.course.title, "course");
-                    let file_name = format!("{stem}-{}.zip", standard.file_stem());
+                    let extension = publish::package_standard(standard).extension();
+                    let file_name = format!("{stem}-{}.{extension}", standard.file_stem());
                     match web_download_bytes(&file_name, &bytes, "application/zip") {
                         Ok(()) => self.editor.set_publish_success_with_fonts(
                             file_name,
