@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 use super::{Ctx, valid_name};
 use crate::{
     BankDraw, Course, MAX_PASSING_POINTS, MAX_QUESTION_PENALTY, MAX_QUIZ_ATTEMPTS, MAX_QUIZ_SETS,
-    MAX_QUIZ_TIME_LIMIT_S, MIN_QUIZ_TIME_LIMIT_S, Question, QuizSettings, best_draw_total,
+    MAX_QUIZ_TIME_LIMIT_S, MIN_QUIZ_TIME_LIMIT_S, Question, QuizSet, QuizSettings, best_draw_total,
     draw_units,
 };
 
@@ -64,6 +64,25 @@ fn check_mark_and_attempts(cx: &mut Ctx<'_>, settings: &QuizSettings) {
     }
 }
 
+/// Warns when `quiz` can not give the points its pass mark asks for.
+fn check_mark_in_reach(
+    course: &Course,
+    cx: &mut Ctx<'_>,
+    quiz: Option<&QuizSet>,
+    settings: &QuizSettings,
+) {
+    let Some(mark) = settings.passing_points else {
+        return;
+    };
+    let most = course.quiz_most_points(quiz);
+    if u64::from(mark) > most {
+        cx.warn_at(
+            "passing_points",
+            format!("the pass mark is {mark} points but the quiz gives at most {most}, so no learner can pass"),
+        );
+    }
+}
+
 fn check_time_limit(cx: &mut Ctx<'_>, seconds: Option<u32>) {
     if seconds.is_some_and(|s| !(MIN_QUIZ_TIME_LIMIT_S..=MAX_QUIZ_TIME_LIMIT_S).contains(&s)) {
         cx.err_at(
@@ -83,6 +102,7 @@ pub(super) fn check_quizzes(course: &Course, cx: &mut Ctx<'_>) {
         cx.with_field("quiz", |cx| {
             check_time_limit(cx, quiz.time_limit_s);
             check_mark_and_attempts(cx, quiz);
+            check_mark_in_reach(course, cx, None, quiz);
         });
     }
     if let Some(penalty) = course.question_defaults.penalty {
@@ -138,7 +158,10 @@ pub(super) fn check_quizzes(course: &Course, cx: &mut Ctx<'_>) {
                     format!("slide {:?} is the results slide of two quizzes", quiz.slide),
                 );
             }
-            cx.with_field("settings", |cx| check_settings(cx, &quiz.settings));
+            cx.with_field("settings", |cx| {
+                check_settings(cx, &quiz.settings);
+                check_mark_in_reach(course, cx, Some(quiz), &quiz.settings);
+            });
             if quiz.questions.is_empty() {
                 cx.err_at("questions", "a quiz needs at least one question");
             }

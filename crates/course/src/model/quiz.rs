@@ -1,10 +1,12 @@
 //! Quizzes with their own results slide, the quiz that reports to the LMS and the
 //! course's defaults for new questions. See `docs/spec/course-model.md`, "Quiz options".
 
+use std::collections::{BTreeMap, BTreeSet};
+
 use serde::{Deserialize, Serialize};
 
 use super::questions::Question;
-use super::types::{Course, QuizSettings, QuizTracking, Slide};
+use super::types::{BankDraw, Course, QuizSettings, QuizTracking, Slide};
 
 /// The largest pass mark in points.
 pub const MAX_PASSING_POINTS: u32 = 1_000_000;
@@ -133,6 +135,68 @@ impl Course {
         }
     }
 
+    /// The most points a learner can get in `quiz` (`None` is the course-wide quiz), with
+    /// the best questions its draws can pick from the banks. What draws of the same bank
+    /// can pick together is counted, so the number is never too low.
+    #[must_use]
+    pub fn quiz_most_points(&self, quiz: Option<&QuizSet>) -> u64 {
+        let mut most: u64 = 0;
+        let mut draws: BTreeMap<&str, Vec<&BankDraw>> = BTreeMap::new();
+        for slide in self
+            .slides()
+            .filter(|slide| quiz.is_none_or(|quiz| quiz.questions.contains(&slide.id)))
+        {
+            match &slide.draw {
+                Some(draw) => draws.entry(draw.bank.as_str()).or_default().push(draw),
+                None => most = most.saturating_add(slide_points(slide)),
+            }
+        }
+        for (bank, draws) in draws {
+            most = most.saturating_add(self.best_draw_points(bank, &draws));
+        }
+        most
+    }
+
+    /// The most points `draws`, all of the bank `id`, can bring together.
+    fn best_draw_points(&self, id: &str, draws: &[&BankDraw]) -> u64 {
+        let Some(bank) = self.bank(id) else { return 0 };
+        // What a draw outside the quiz always includes is kept for that one.
+        let reserved: BTreeSet<&str> = self
+            .slides()
+            .filter_map(|slide| slide.draw.as_ref())
+            .filter(|draw| draw.bank == id && !draws.iter().any(|own| std::ptr::eq(*own, *draw)))
+            .flat_map(|draw| draw.always.iter().map(String::as_str))
+            .collect();
+        let room = draws
+            .iter()
+            .fold(0usize, |sum, draw| sum.saturating_add(draw.count as usize));
+        let names = |ids: &[String], unit: &[&Slide]| unit.iter().any(|s| ids.contains(&s.id));
+        // The questions every draw of the quiz includes take their room first, when they
+        // fit; the best of the others fill the rest.
+        let mut always = (0usize, 0u64);
+        let mut free: Vec<(usize, u64)> = Vec::new();
+        for unit in draw_units(&bank.slides) {
+            let unit: Vec<&Slide> = unit.iter().filter_map(|i| bank.slides.get(*i)).collect();
+            let points = unit
+                .iter()
+                .fold(0u64, |sum, slide| sum.saturating_add(slide_points(slide)));
+            let mut open = draws.iter().filter(|draw| !names(&draw.never, &unit));
+            if open.clone().any(|draw| names(&draw.always, &unit)) {
+                always.0 = always.0.saturating_add(unit.len());
+                always.1 = always.1.saturating_add(points);
+            } else if open.next().is_some()
+                && !unit.iter().any(|s| reserved.contains(s.id.as_str()))
+            {
+                free.push((unit.len(), points));
+            }
+        }
+        match room.checked_sub(always.0) {
+            Some(left) => always.1.saturating_add(best_points(&free, left)),
+            // More than fits is an error of its own; count it all.
+            None => always.1,
+        }
+    }
+
     /// Forget slides that are gone: a quiz without its results slide or without any
     /// question goes, the others lose the missing questions, and draws lose the bank
     /// questions they always or never include.
@@ -154,13 +218,54 @@ impl Course {
     }
 }
 
+/// The points the question of `slide` adds to a quiz at best.
+fn slide_points(slide: &Slide) -> u64 {
+    slide
+        .question
+        .as_ref()
+        .filter(|question| question.counts_toward_score())
+        .map_or(0, |question| u64::from(question.max_points()))
+}
+
+/// The most points of `units` (how many questions, their points), each used at most once,
+/// with at most `room` questions.
+fn best_points(units: &[(usize, u64)], room: usize) -> u64 {
+    if units.iter().all(|(size, _)| *size == 1) {
+        let mut points: Vec<u64> = units.iter().map(|(_, points)| *points).collect();
+        points.sort_unstable_by(|a, b| b.cmp(a));
+        return points
+            .iter()
+            .take(room)
+            .fold(0u64, |sum, n| sum.saturating_add(*n));
+    }
+    let all = units
+        .iter()
+        .fold(0usize, |sum, (size, _)| sum.saturating_add(*size));
+    let room = room.min(all);
+    // The most points by the number of questions, at most.
+    let mut best = vec![0u64; room.saturating_add(1)];
+    for (size, points) in units {
+        for total in (*size..=room).rev() {
+            let with = total
+                .checked_sub(*size)
+                .and_then(|rest| best.get(rest).copied())
+                .unwrap_or(0)
+                .saturating_add(*points);
+            if let Some(slot) = best.get_mut(total) {
+                *slot = (*slot).max(with);
+            }
+        }
+    }
+    best.last().copied().unwrap_or(0)
+}
+
 /// The parts of a bank a draw takes whole: a question on its own, or the questions that
 /// share a `draw_group`, as indices into `slides`. Parts are listed by first question,
 /// and the questions of a part keep the bank's order.
 #[must_use]
 pub fn draw_units(slides: &[Slide]) -> Vec<Vec<usize>> {
     let mut units: Vec<Vec<usize>> = Vec::new();
-    let mut by_group: std::collections::BTreeMap<&str, usize> = std::collections::BTreeMap::new();
+    let mut by_group: BTreeMap<&str, usize> = BTreeMap::new();
     for (i, slide) in slides.iter().enumerate() {
         let group = slide
             .question

@@ -1388,7 +1388,7 @@ Unset `output` (and no legacy `image_quality`) means Original, so a course saved
 `course.quiz` holds the settings of the course-wide quiz, which covers every question. All but the pass mark are optional and omitted at their default:
 
 - `passing_percent` (0..=100): the pass mark.
-- `passing_points` (1..=1000000, omitted when unset): the pass mark in points. `passing_percent` is then not used, and packages name no pass mark: the course itself reports passed or failed.
+- `passing_points` (1..=1000000, omitted when unset): the pass mark in points. `passing_percent` is then not used, and packages name no pass mark: the course itself reports passed or failed. A mark above the most points the quiz can give, with the best questions its draws can pick, is a warning: no learner can pass.
 - `attempts` (0..=100, omitted at 0, which is no limit): how many times the quiz can be taken. Starting the course over gives none back (see triggers.md, Retry and answer review).
 - `time_limit_s` (10..=86400, omitted without a limit): seconds the learner has, from the first question.
 - `review_hide_correct` (default false): answer review marks the learner's answers but does not show the correct ones.

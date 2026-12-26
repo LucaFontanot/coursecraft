@@ -16,8 +16,6 @@ use crate::grid_panel::committed_drag;
 
 /// The time a new limit starts with: ten minutes.
 const NEW_TIME_LIMIT_S: u32 = 600;
-/// The pass mark in points a quiz starts with.
-const NEW_PASSING_POINTS: u32 = 10;
 /// The limit a question starts with.
 const NEW_QUESTION_LIMIT_S: u32 = 60;
 
@@ -74,8 +72,27 @@ fn limit_fields(ui: &mut Ui, id: Id, limit: u32) -> Option<u32> {
     (total != limit).then_some(total)
 }
 
+/// The pass mark in points a quiz starts with: what its passing score in percent asks for,
+/// of the most points it can give.
+fn new_passing_points(course: &Course, quiz: Option<&QuizSet>, settings: QuizSettings) -> u32 {
+    let points = course
+        .quiz_most_points(quiz)
+        .saturating_mul(u64::from(settings.passing_percent.min(100)))
+        .div_ceil(100);
+    u32::try_from(points)
+        .unwrap_or(MAX_PASSING_POINTS)
+        .clamp(1, MAX_PASSING_POINTS)
+}
+
 /// The pass mark in points and the attempts of a quiz. Returns the parameters to change.
-fn mark_rows(ui: &mut Ui, form: &Form, id: Id, settings: QuizSettings) -> Option<Json> {
+fn mark_rows(
+    ui: &mut Ui,
+    form: &Form,
+    id: Id,
+    course: &Course,
+    quiz: Option<&QuizSet>,
+    settings: QuizSettings,
+) -> Option<Json> {
     let mut patch = None;
     form.row(ui, tl!("Pass mark"), |ui, _| {
         let mut in_points = settings.passing_points.is_some();
@@ -85,7 +102,8 @@ fn mark_rows(ui: &mut Ui, form: &Form, id: Id, settings: QuizSettings) -> Option
             ))
             .changed()
         {
-            patch = Some(json!({ "passing_points": in_points.then_some(NEW_PASSING_POINTS) }));
+            let mark = in_points.then(|| new_passing_points(course, quiz, settings));
+            patch = Some(json!({ "passing_points": mark }));
         }
         if let Some(points) = settings.passing_points {
             let (_, set) = committed_drag(ui, id.with("points"), points, |d| {
@@ -109,8 +127,15 @@ fn mark_rows(ui: &mut Ui, form: &Form, id: Id, settings: QuizSettings) -> Option
 }
 
 /// The pass mark, attempts, time limit and review rows of a quiz. Returns the parameters to change.
-fn settings_rows(ui: &mut Ui, form: &Form, id: Id, settings: QuizSettings) -> Option<Json> {
-    let mut patch = mark_rows(ui, form, id, settings);
+fn settings_rows(
+    ui: &mut Ui,
+    form: &Form,
+    id: Id,
+    course: &Course,
+    quiz: Option<&QuizSet>,
+    settings: QuizSettings,
+) -> Option<Json> {
+    let mut patch = mark_rows(ui, form, id, course, quiz, settings);
     form.row(ui, tl!("Time limit"), |ui, _| {
         let mut limited = settings.time_limit_s.is_some();
         if crate::widgets::checkbox(ui, &mut limited, tl!("Limit the time to answer"))
@@ -151,7 +176,7 @@ pub(crate) fn show_course_quiz_options(editor: &mut Editor, ui: &mut Ui) {
     };
     let form = Form::new(ui, &settings_labels());
     let id = ui.make_persistent_id("course_quiz_options");
-    if let Some(patch) = settings_rows(ui, &form, id, settings) {
+    if let Some(patch) = settings_rows(ui, &form, id, &editor.session.course, None, settings) {
         editor.run("course.set_quiz", patch);
     }
 }
@@ -308,7 +333,7 @@ fn show_quiz_set(
             patch = Some(json!({ "passing_percent": percent }));
         }
     });
-    if let Some(found) = settings_rows(ui, &form, id, quiz.settings) {
+    if let Some(found) = settings_rows(ui, &form, id, course, Some(quiz), quiz.settings) {
         patch = Some(found);
     }
     form.row_top(ui, tl!("Questions"), |ui, _| {
@@ -585,6 +610,25 @@ mod tests {
         assert_eq!(questions_before(&course, "r2"), ["q3"]);
         // Nothing before the first one: every question.
         assert_eq!(questions_before(&course, "r0"), ["q1", "q2", "q3"]);
+    }
+
+    #[test]
+    fn a_pass_mark_in_points_starts_where_the_percentage_is() {
+        let mut course = course();
+        let most = u32::try_from(course.quiz_most_points(None)).expect("points");
+        assert!(most > 0);
+        let mark = |course: &Course, percent: u8| {
+            let settings = QuizSettings {
+                passing_percent: percent,
+                ..QuizSettings::default()
+            };
+            new_passing_points(course, None, settings)
+        };
+        assert_eq!(mark(&course, 100), most);
+        assert_eq!(mark(&course, 50), most.div_ceil(2));
+        assert_eq!(mark(&course, 0), 1);
+        course.scenes[0].slides.clear();
+        assert_eq!(mark(&course, 80), 1, "no question yet");
     }
 
     #[test]
