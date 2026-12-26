@@ -383,7 +383,7 @@ fn is_shown(object: &Object) -> bool {
 /// The page a trigger opens, when a plain click on an object does nothing else.
 fn opened_url(trigger: &Trigger) -> Option<(&str, &str)> {
     match (&trigger.when, &trigger.action) {
-        (Event::Click { object }, Action::OpenUrl { url })
+        (Event::Click { object }, Action::OpenUrl { url, .. })
             if trigger.condition.is_none() && is_valid_link_url(url) =>
         {
             Some((object.as_str(), url.as_str()))

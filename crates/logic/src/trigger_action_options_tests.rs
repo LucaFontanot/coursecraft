@@ -132,7 +132,8 @@ fn open_file_opens_or_downloads_a_checked_file_of_the_course() {
     )]);
     let fx = click(&mut started(&c));
     assert!(fx.contains(&Effect::OpenUrl {
-        url: "media/docs/my%20guide.pdf".into()
+        url: "media/docs/my%20guide.pdf".into(),
+        window: None
     }));
     c.scenes[0].slides[0].triggers[0].action = coursecraft_course::Action::OpenFile {
         resource: "guide".to_owned(),
@@ -143,4 +144,19 @@ fn open_file_opens_or_downloads_a_checked_file_of_the_course() {
         url: "media/docs/my%20guide.pdf".into(),
         name: "my guide.pdf".into()
     }));
+}
+
+#[test]
+fn open_url_tells_the_host_where_and_the_event_goes_on() {
+    let c = course(&[
+        on_click(json!({ "action": "open_url", "url": "https://example.com", "window": "same" })),
+        on_click(json!({ "action": "show_layer", "layer": "l1" })),
+    ]);
+    let mut p = started(&c);
+    let fx = click(&mut p);
+    assert!(fx.contains(&Effect::OpenUrl {
+        url: "https://example.com".into(),
+        window: Some(coursecraft_course::UrlWindow::Same)
+    }));
+    assert_eq!(p.state().visible_layers, ["l1"]);
 }

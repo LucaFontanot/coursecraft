@@ -310,7 +310,8 @@ fn link_clicks_run_open_url_and_slide_jumps_without_firing_object_clicks() {
     assert_eq!(
         effects,
         vec![Effect::OpenUrl {
-            url: "https://example.com".into()
+            url: "https://example.com".into(),
+            window: None
         }]
     );
     assert_eq!(
@@ -2291,7 +2292,9 @@ fn urls(effects: &[Effect]) -> Vec<String> {
     effects
         .iter()
         .filter_map(|e| match e {
-            Effect::OpenUrl { url } => Some(url.trim_start_matches("https://x.test/").to_owned()),
+            Effect::OpenUrl { url, .. } => {
+                Some(url.trim_start_matches("https://x.test/").to_owned())
+            }
             _ => None,
         })
         .collect()
@@ -2316,6 +2319,7 @@ fn player_pause_freezes_clocks_but_other_inputs_still_run() {
                 },
                 action: Action::OpenUrl {
                     url: "https://x.test/clicked".into(),
+                    window: None,
                 },
                 condition: None,
                 disabled: false,
@@ -6508,7 +6512,7 @@ fn hide_when_timeline_ends_fires_triggers_first_then_hides_once() {
     let fx = p.handle(&Input::Tick { ms: 1500 });
     let fired = fx
         .iter()
-        .position(|e| matches!(e, Effect::OpenUrl { url } if url.ends_with("/ends")))
+        .position(|e| matches!(e, Effect::OpenUrl { url, .. } if url.ends_with("/ends")))
         .expect("timeline_ends trigger ran");
     let hidden = fx
         .iter()
@@ -6729,6 +6733,7 @@ fn revisit_course(mode: RevisitMode) -> Course {
                 },
                 action: Action::OpenUrl {
                     url: "https://x.test/lstart".into(),
+                    window: None,
                 },
                 condition: None,
                 disabled: false,
@@ -6741,6 +6746,7 @@ fn revisit_course(mode: RevisitMode) -> Course {
                 },
                 action: Action::OpenUrl {
                     url: "https://x.test/r1000".into(),
+                    window: None,
                 },
                 condition: None,
                 disabled: false,
@@ -6751,6 +6757,7 @@ fn revisit_course(mode: RevisitMode) -> Course {
                 },
                 action: Action::OpenUrl {
                     url: "https://x.test/end".into(),
+                    window: None,
                 },
                 condition: None,
                 disabled: false,
@@ -10881,7 +10888,8 @@ fn open_resource_emits_open_url_for_links_and_package_paths_for_files() {
     assert_eq!(
         fx,
         vec![Effect::OpenUrl {
-            url: "https://example.com/help".into()
+            url: "https://example.com/help".into(),
+            window: None
         }]
     );
     let fx = p.handle(&Input::OpenResource {
@@ -10890,7 +10898,8 @@ fn open_resource_emits_open_url_for_links_and_package_paths_for_files() {
     assert_eq!(
         fx,
         vec![Effect::OpenUrl {
-            url: "media/docs/guide.pdf".into()
+            url: "media/docs/guide.pdf".into(),
+            window: None
         }]
     );
     assert!(warned(&p.handle(&Input::OpenResource {
@@ -10933,6 +10942,7 @@ fn m55c_p1_open_resource_encodes_file_url_and_keeps_external_url() {
         }),
         vec![Effect::OpenUrl {
             url: "https://example.com/path?a=1&b=2#top".into(),
+            window: None
         }]
     );
     assert_eq!(
@@ -10941,6 +10951,7 @@ fn m55c_p1_open_resource_encodes_file_url_and_keeps_external_url() {
         }),
         vec![Effect::OpenUrl {
             url: "media/docs/my%20guide%20%232%20100%25%3Fcaf%C3%A9.pdf".into(),
+            window: None
         }]
     );
     assert_eq!(
@@ -10949,6 +10960,7 @@ fn m55c_p1_open_resource_encodes_file_url_and_keeps_external_url() {
         }),
         vec![Effect::OpenUrl {
             url: "media/guide.pdf".into(),
+            window: None
         }]
     );
 }

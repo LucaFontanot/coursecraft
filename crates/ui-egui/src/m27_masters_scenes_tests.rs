@@ -1262,6 +1262,7 @@ fn d10_7_story_view_draws_every_jump_and_unreachable_badge() {
             1 => Action::LightboxSlide { slide: tgt.clone() },
             2 => Action::OpenUrl {
                 url: "https://example.com".into(),
+                window: None,
             },
             3 => Action::JumpToSlide {
                 target: SlideTarget::Next,

@@ -746,9 +746,9 @@ impl Playing {
                         push_log_entry(log, line);
                     }
                     match effect {
-                        Effect::OpenUrl { url } => {
+                        Effect::OpenUrl { url, window } => {
                             if let Some(ctx) = ctx {
-                                crate::open::open_url(ctx, url);
+                                crate::open::open_url(ctx, url, *window);
                             }
                         }
                         Effect::DownloadFile { url, name } => {

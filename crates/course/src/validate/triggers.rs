@@ -1,6 +1,6 @@
 use crate::{
     Action, Condition, Course, Event, Group, Layer, Object, ObjectKind, QuestionKind, Slide,
-    SlideTarget, TimelineTarget, ValueKind, ValueSource, VarOp,
+    SlideTarget, TimelineTarget, URL_WINDOW_RANGE, UrlWindow, ValueKind, ValueSource, VarOp,
 };
 
 use super::{Ctx, MAX_CONDITION_DEPTH};
@@ -578,7 +578,16 @@ fn check_action(
                 cx.err("submit_question on a slide without a question");
             }
         }
-        Action::OpenUrl { url } => {
+        Action::OpenUrl { url, window } => {
+            if let Some(UrlWindow::Popup { width, height }) = window
+                && !(URL_WINDOW_RANGE.contains(width) && URL_WINDOW_RANGE.contains(height))
+            {
+                cx.err(format!(
+                    "the width and height of an open_url window must be {} to {} pixels",
+                    URL_WINDOW_RANGE.start(),
+                    URL_WINDOW_RANGE.end()
+                ));
+            }
             if !(url.starts_with("https://")
                 || url.starts_with("http://")
                 || url.starts_with("mailto:"))

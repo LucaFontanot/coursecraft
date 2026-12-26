@@ -10,7 +10,8 @@
 use crate::object_words::{self, state_words};
 use crate::{
     Action, BACKGROUND_AUDIO_ID, CmpOp, CompletionStatus, Condition, Course, Event, OtherLayers,
-    RandomBound, Slide, SlideCue, SlideTarget, TimelineTarget, Trigger, Value, ValueSource, VarOp,
+    RandomBound, Slide, SlideCue, SlideTarget, TimelineTarget, Trigger, UrlWindow, Value,
+    ValueSource, VarOp,
 };
 
 /// Longest name an id is replaced with: many references to one long name must
@@ -277,7 +278,13 @@ fn action_words(course: &Course, slide: &Slide, action: &Action) -> String {
         }
         Action::ExitCourse => "Exit course".to_owned(),
         Action::RestartCourse => "Restart course".to_owned(),
-        Action::OpenUrl { url } => format!("Open URL {url}"),
+        Action::OpenUrl { url, window } => match window {
+            None => format!("Open URL {url}"),
+            Some(UrlWindow::Same) => format!("Open URL {url} in the same window"),
+            Some(UrlWindow::Popup { width, height }) => {
+                format!("Open URL {url} in a window of {width} by {height} pixels")
+            }
+        },
         Action::OpenFile { resource, download } => {
             let name = course
                 .file_resource(resource)

@@ -1353,7 +1353,10 @@ impl<'c> Player<'c> {
         match &resource.target {
             coursecraft_course::ResourceTarget::Url { url } => {
                 if is_valid_link_url(url) {
-                    out.push(Effect::OpenUrl { url: url.clone() });
+                    out.push(Effect::OpenUrl {
+                        url: url.clone(),
+                        window: None,
+                    });
                 } else {
                     warn(
                         out,
@@ -1365,6 +1368,7 @@ impl<'c> Player<'c> {
                 if coursecraft_course::is_safe_media_path(src) {
                     out.push(Effect::OpenUrl {
                         url: coursecraft_course::media_url(src),
+                        window: None,
                     });
                 } else {
                     warn(out, format!("resource file {src:?} is not a safe path"));
@@ -2053,7 +2057,10 @@ impl<'c> Player<'c> {
                 }
                 self.restart_course(q, out);
             }
-            Action::OpenUrl { url } => out.push(Effect::OpenUrl { url: url.clone() }),
+            Action::OpenUrl { url, window } => out.push(Effect::OpenUrl {
+                url: url.clone(),
+                window: *window,
+            }),
             Action::OpenFile { resource, download } => self.open_file(resource, *download, out),
             Action::RunJavaScript { code } => {
                 out.push(Effect::RunJavaScript { code: code.clone() })
@@ -4843,7 +4850,10 @@ impl<'c> Player<'c> {
             Link::Url { url } => {
                 if is_valid_link_url(url) {
                     self.st.visited_links.insert(link.clone());
-                    out.push(Effect::OpenUrl { url: url.clone() });
+                    out.push(Effect::OpenUrl {
+                        url: url.clone(),
+                        window: None,
+                    });
                 } else {
                     warn(out, format!("link {url:?} is not a safe external URL"));
                 }

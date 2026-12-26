@@ -1068,6 +1068,9 @@ pub enum Effect {
     },
     OpenUrl {
         url: String,
+        /// Where it opens; `None` is a new tab.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        window: Option<coursecraft_course::UrlWindow>,
     },
     /// Save the packaged file at `url` on the learner's device under `name`.
     DownloadFile {

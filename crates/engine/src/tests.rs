@@ -5618,8 +5618,7 @@ fn object_paste_rewrites_every_object_reference() {
             disabled: false,
         },
         click(coursecraft_course::Action::OpenUrl {
-            url: "https://example.com".into(),
-        }),
+            url: "https://example.com".into(), window: None }),
         click(coursecraft_course::Action::CompleteCourse {
             status: coursecraft_course::CompletionStatus::Completed,
         }),

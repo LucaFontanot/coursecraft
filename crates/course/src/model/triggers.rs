@@ -463,6 +463,9 @@ pub enum Action {
     RestartCourse,
     OpenUrl {
         url: String,
+        /// Where the page opens; `None` is a new tab.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        window: Option<UrlWindow>,
     },
     /// Open a file of the course's `resources`, or save it on the learner's device.
     OpenFile {
@@ -498,6 +501,19 @@ pub enum Action {
 
 /// Most bytes a `run_javascript` action may carry (64 KiB).
 pub const MAX_JAVASCRIPT_BYTES: usize = 64 * 1024;
+
+/// Where an `open_url` action opens its page, when not in a new tab.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case", deny_unknown_fields)]
+pub enum UrlWindow {
+    /// In place of the course.
+    Same,
+    /// In a window of its own, in CSS pixels.
+    Popup { width: u32, height: u32 },
+}
+
+/// The width and the height a [`UrlWindow::Popup`] may have.
+pub const URL_WINDOW_RANGE: std::ops::RangeInclusive<u32> = 100..=4000;
 
 /// What a `show_layer` action does with the layers that are already open, whatever
 /// `hide_other_layers` says on the layer it shows.

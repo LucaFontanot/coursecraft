@@ -10,6 +10,7 @@
 //! | `visibilitychange` to hidden | commit |
 //! | `pagehide`, persisted (entering the back/forward cache) | commit |
 //! | `pagehide`, not persisted | terminate (the only place the session ends) |
+//! | `pagehide`, persisted, for a page the course opens in its place | terminate |
 //! | `pageshow`, persisted, after a terminate | ask the learner to reload |
 //!
 //! SCORM and cmi5 cannot start a session again after it is terminated, so a page
@@ -34,6 +35,19 @@ pub(crate) enum PageEvent {
     PageHide { persisted: bool },
     /// `pageshow`; `persisted` is true when the page came back from the cache.
     PageShow { persisted: bool },
+}
+
+impl PageEvent {
+    /// The event as it counts once the course itself opens another page in its place: the
+    /// learner may never come back, so a page kept in the cache has ended too.
+    #[cfg_attr(not(any(target_arch = "wasm32", test)), allow(dead_code))]
+    #[must_use]
+    fn when_leaving(self, leaving: bool) -> Self {
+        match self {
+            Self::PageHide { persisted: true } if leaving => Self::PageHide { persisted: false },
+            event => event,
+        }
+    }
 }
 
 /// What the bridge should do about a [`PageEvent`].
@@ -76,7 +90,15 @@ pub(crate) fn page_event_action(event: PageEvent, terminated: bool) -> PageActio
 }
 
 #[cfg(target_arch = "wasm32")]
+type Dispatch = Rc<dyn Fn(PageEvent)>;
+
+#[cfg(target_arch = "wasm32")]
 thread_local! {
+    /// The course is opening another page in its place.
+    static LEAVING: Cell<bool> = const { Cell::new(false) };
+    /// One for each registered bridge.
+    static BRIDGES: std::cell::RefCell<Vec<Dispatch>> =
+        const { std::cell::RefCell::new(Vec::new()) };
     static RELOAD_NEEDED: Cell<bool> = const { Cell::new(false) };
     /// The egui context to wake when the reload notice is raised: an idle slide
     /// draws nothing until something asks, so the notice would stay unseen.
@@ -88,6 +110,17 @@ thread_local! {
 #[cfg(target_arch = "wasm32")]
 pub(crate) fn set_repaint_context(ctx: &egui::Context) {
     REPAINT.with(|slot| *slot.borrow_mut() = Some(ctx.clone()));
+}
+
+/// Save now, and end the session when the page goes. A session is not ended here: an
+/// address that only downloads something never replaces the page.
+#[cfg(target_arch = "wasm32")]
+pub(crate) fn leave_for_another_page() {
+    LEAVING.with(|leaving| leaving.set(true));
+    let bridges = BRIDGES.with(|all| all.borrow().clone());
+    for dispatch in bridges {
+        dispatch(PageEvent::BeforeUnload);
+    }
 }
 
 /// Raise the reload notice and wake the UI so it is drawn without any input.
@@ -124,10 +157,11 @@ pub(crate) fn register(commit: impl Fn() + 'static, terminate: impl Fn() + 'stat
     let terminate: Rc<dyn Fn()> = Rc::new(terminate);
     let terminated = Rc::new(Cell::new(false));
 
-    let dispatch = {
+    let dispatch: Dispatch = {
         let terminated = Rc::clone(&terminated);
-        Rc::new(
-            move |event: PageEvent| match page_event_action(event, terminated.get()) {
+        Rc::new(move |event: PageEvent| {
+            let event = event.when_leaving(LEAVING.with(Cell::get));
+            match page_event_action(event, terminated.get()) {
                 PageAction::Nothing => {}
                 PageAction::Commit => commit(),
                 PageAction::Terminate => {
@@ -143,9 +177,10 @@ pub(crate) fn register(commit: impl Fn() + 'static, terminate: impl Fn() + 'stat
                         });
                     });
                 }),
-            },
-        )
+            }
+        })
     };
+    BRIDGES.with(|all| all.borrow_mut().push(Rc::clone(&dispatch)));
 
     type EventMapper = Box<dyn Fn(&JsValue) -> Option<PageEvent>>;
     let add = |name: &str, make: EventMapper| {
@@ -223,6 +258,22 @@ mod tests {
             act(PageEvent::PageHide { persisted: false }, false),
             PageAction::Terminate
         );
+    }
+
+    #[test]
+    fn a_page_the_course_opens_in_its_place_ends_the_session() {
+        let hide = |persisted| PageEvent::PageHide { persisted };
+        assert_eq!(
+            act(hide(true).when_leaving(true), false),
+            PageAction::Terminate
+        );
+        assert_eq!(
+            act(hide(true).when_leaving(false), false),
+            PageAction::Commit
+        );
+        // The learner comes back with the browser's Back button.
+        let back = PageEvent::PageShow { persisted: true };
+        assert_eq!(act(back.when_leaving(true), true), PageAction::AskReload);
     }
 
     #[test]

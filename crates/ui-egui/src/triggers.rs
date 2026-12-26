@@ -981,9 +981,7 @@ pub(crate) fn render_action(
         }
         Action::ExitCourse => rendered_plain("Exit course"),
         Action::RestartCourse => rendered_plain("Restart course"),
-        Action::OpenUrl { url } => {
-            fmt_rendered("Open URL {url}", &[("url", RenderedArg::Text(url))])
-        }
+        Action::OpenUrl { url, window } => crate::trigger_actions::render_open_url(url, *window),
         Action::OpenFile { resource, download } => {
             crate::trigger_actions::render_open_file(course, resource, *download)
         }
@@ -2656,6 +2654,8 @@ pub struct TriggerFormState {
     pub focus_object: String,
     pub complete_status: CompletionStatus,
     pub open_url: String,
+    /// Where the page opens; `None` is a new tab.
+    pub url_window: Option<coursecraft_course::UrlWindow>,
     /// The file of the resources that opens.
     pub file_resource: String,
     pub file_download: bool,
@@ -2776,6 +2776,7 @@ impl TriggerFormState {
             timeline_target: None,
             complete_status: CompletionStatus::Completed,
             open_url: String::new(),
+            url_window: None,
             file_resource: String::new(),
             file_download: false,
             move_path_object: String::new(),
@@ -3009,8 +3010,9 @@ impl TriggerFormState {
             }
             Action::ExitCourse => s.action_tag = ActionTag::ExitCourse,
             Action::RestartCourse => s.action_tag = ActionTag::RestartCourse,
-            Action::OpenUrl { url } => {
+            Action::OpenUrl { url, window } => {
                 s.action_tag = ActionTag::OpenUrl;
+                s.url_window = *window;
                 s.open_url = url.clone();
             }
             Action::OpenFile { resource, download } => {
@@ -3379,6 +3381,7 @@ impl TriggerFormState {
             ActionTag::RestartCourse => Action::RestartCourse,
             ActionTag::OpenUrl => Action::OpenUrl {
                 url: self.open_url.clone(),
+                window: self.url_window,
             },
             ActionTag::OpenFile => Action::OpenFile {
                 resource: chosen(&self.file_resource, crate::trigger_actions::CHOOSE_FILE)?,
@@ -6458,6 +6461,8 @@ const TRIGGER_ROW_LABELS: &[&str] = &[
     "Other layers",
     "File",
     "How",
+    "Opens in",
+    "Window size",
     "To state",
     "Video",
     "Cue",
@@ -6862,6 +6867,7 @@ pub(crate) fn render_action_fields(
                         .desired_width(300.0),
                 );
             });
+            crate::trigger_actions::url_window_fields(form, ui);
         }
         ActionTag::OpenFile => crate::trigger_actions::file_fields(form, ui, course),
         ActionTag::MoveOnPath => {

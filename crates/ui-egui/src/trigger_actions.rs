@@ -1,8 +1,11 @@
 //! The words and the fields of trigger actions with options of their own: where a seek
 //! goes, what showing a layer does with the others,
-//! which file opens. The rest of the trigger editor is in `triggers.rs`.
+//! which file opens and where a page does. The rest of the trigger editor is in `triggers.rs`.
 
-use coursecraft_course::{Course, OtherLayers, ResourceTarget, Slide, SlideCue, TimelineTarget};
+use coursecraft_course::{
+    Course, OtherLayers, ResourceTarget, Slide, SlideCue, TimelineTarget, URL_WINDOW_RANGE,
+    UrlWindow,
+};
 use egui::{DragValue, Ui};
 
 use crate::triggers::{
@@ -238,4 +241,61 @@ pub(crate) fn file_fields(form: &mut TriggerFormState, ui: &mut Ui, course: &Cou
         ui.selectable_value(&mut form.file_download, false, tl!("Open in a new tab"));
         ui.selectable_value(&mut form.file_download, true, tl!("Download"));
     });
+}
+
+pub(crate) fn render_open_url(url: &str, window: Option<UrlWindow>) -> RenderedText {
+    let address = ("url", RenderedArg::Text(url));
+    match window {
+        None => fmt_rendered("Open URL {url}", &[address]),
+        Some(UrlWindow::Same) => fmt_rendered("Open URL {url} in the same window", &[address]),
+        Some(UrlWindow::Popup { width, height }) => fmt_rendered(
+            "Open URL {url} in a window of {width} by {height} pixels",
+            &[
+                address,
+                ("width", RenderedArg::Text(&width.to_string())),
+                ("height", RenderedArg::Text(&height.to_string())),
+            ],
+        ),
+    }
+}
+
+/// Where the page opens, and how large its window is.
+pub(crate) fn url_window_fields(form: &mut TriggerFormState, ui: &mut Ui) {
+    let name = |window| match window {
+        None => tl!("A new tab"),
+        Some(UrlWindow::Same) => tl!("The same window"),
+        Some(UrlWindow::Popup { .. }) => tl!("A window with a size"),
+    };
+    let sized = match form.url_window {
+        Some(window @ UrlWindow::Popup { .. }) => window,
+        _ => UrlWindow::Popup {
+            width: 800,
+            height: 600,
+        },
+    };
+    trigger_row(ui, "Opens in", |ui| {
+        field_combo(ui, "action_open_url_window_combo")
+            .selected_text(name(form.url_window))
+            .show_ui(ui, |ui| {
+                for window in [None, Some(UrlWindow::Same), Some(sized)] {
+                    ui.selectable_value(&mut form.url_window, window, name(window));
+                }
+            });
+    });
+    match &mut form.url_window {
+        Some(UrlWindow::Popup { width, height }) => {
+            trigger_row(ui, "Window size", |ui| {
+                for (size, hint) in [(width, tl!("Width")), (height, tl!("Height"))] {
+                    ui.add(DragValue::new(size).range(URL_WINDOW_RANGE).suffix(" px"))
+                        .on_hover_text(hint);
+                }
+            });
+        }
+        Some(UrlWindow::Same) => {
+            ui.weak(tl!(
+                "Saves the progress, then the page replaces the course. In an LMS it opens in the frame of the course; some sites refuse that."
+            ));
+        }
+        None => {}
+    }
 }

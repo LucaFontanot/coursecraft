@@ -161,3 +161,39 @@ fn open_file_names_a_file_of_the_resources() {
     };
     assert!(errors(&course)[0].contains("is a link"));
 }
+
+#[test]
+fn open_url_says_where_the_page_opens() {
+    let open = |window: Option<Json>| {
+        let mut action = json!({ "action": "open_url", "url": "https://example.com" });
+        if let Some(window) = window {
+            action["window"] = window;
+        }
+        action
+    };
+    for (window, words) in [
+        (None, "Open URL https://example.com when"),
+        (
+            Some(json!("same")),
+            "Open URL https://example.com in the same window when",
+        ),
+        (
+            Some(json!({ "popup": { "width": 800, "height": 600 } })),
+            "Open URL https://example.com in a window of 800 by 600 pixels when",
+        ),
+    ] {
+        let action = open(window);
+        let course = course(&[on_click(action.clone())], &[]);
+        assert!(errors(&course).is_empty());
+        let slide = course.slide("s1").expect("slide");
+        let text = trigger_sentence(&course, slide, &slide.triggers[0]);
+        assert!(text.starts_with(words), "{text}");
+        let saved = serde_json::to_value(&slide.triggers[0].action).expect("json");
+        assert_eq!(saved, action);
+    }
+    for (width, height) in [(0, 600), (800, 4_000_000)] {
+        let popup = json!({ "popup": { "width": width, "height": height } });
+        let course = course(&[on_click(open(Some(popup)))], &[]);
+        assert_eq!(errors(&course).len(), 1);
+    }
+}

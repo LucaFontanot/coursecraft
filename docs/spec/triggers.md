@@ -847,7 +847,12 @@ Actions `retry_quiz`, `review_quiz` and `exit_review` (no fields) are available 
 
 ## Opening links and files
 
-- **`open_url {url}`** emits `Effect::OpenUrl { url }`. The checker allows `http://`, `https://` and `mailto:` addresses only.
+- **`open_url {url, window?}`** emits `Effect::OpenUrl { url, window }`. The checker allows `http://`, `https://` and `mailto:` addresses only. `window` says where the page opens:
+  - omitted: a new tab.
+  - `"same"`: in place of the course. The web player saves the progress first (the LMS commit, or the statement and state of xAPI and cmi5), then opens the page, and the LMS session ends as it does when the learner closes the course, so a new launch resumes from there. The other actions of the event still run. An address that only downloads something does not replace the page, and the session goes on. When the learner comes back with the browser's Back button to a page whose session has ended, the player asks to reload it.
+  - `{"popup": {"width", "height"}}`: in a window of its own, 100 to 4000 pixels each way (a checker error otherwise). The page cannot reach the player. A phone, or a browser set to use tabs, opens a tab.
+  - **In an LMS frame** `"same"` replaces the course inside its own frame, never the LMS's page around it, so the LMS stays open. A site that refuses to be shown in a frame leaves the frame empty; the progress is already saved, and the learner opens the course again from the LMS. For such a site, use a new tab.
+  - A `mailto:` address always opens the mail program and leaves the course where it is. The desktop player and the editor preview open every address in the browser.
 - **`open_file {resource, download?}`** names an entry of the course's `resources` that is a file. Without `download` it opens as the same row of the player's Resources tab does: `Effect::OpenUrl` with the packaged path (`media/…`). With `download: true` it emits `Effect::DownloadFile { url, name }`, where `name` is the file's own name without its folders; the web player saves the file under that name. A resource that is missing or is a link is a checker error, and the runtime warns and does nothing. A path that is not a safe path under `media/` is never opened.
 - The file is part of every package because it is one of the course's resources, whether or not the Resources tab is shown. A language that has its own file for the resource opens that file.
 - Both work while a dialog layer is open: only the player's own Resources tab is disabled then.

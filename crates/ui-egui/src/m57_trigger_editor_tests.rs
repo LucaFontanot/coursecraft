@@ -207,6 +207,17 @@ fn the_new_actions_round_trip_and_read_well() {
             json!({ "action": "open_file", "resource": "guide", "download": true }),
             "Download file Guide",
         ),
+        (
+            json!({ "action": "open_url", "url": "https://example.com", "window": "same" }),
+            "Open URL https://example.com in the same window",
+        ),
+        (
+            json!({
+                "action": "open_url", "url": "https://example.com",
+                "window": { "popup": { "width": 640, "height": 480 } }
+            }),
+            "Open URL https://example.com in a window of 640 by 480 pixels",
+        ),
         (json!({ "action": "stop_all_media" }), "Stop all media"),
         (
             json!({ "action": "set_focus", "object": "go" }),

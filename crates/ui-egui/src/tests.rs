@@ -3196,6 +3196,7 @@ fn describe_covers_all_action_and_event_variants() {
         (
             Action::OpenUrl {
                 url: "https://example.com".into(),
+                window: None,
             },
             "Open URL https://example.com",
         ),

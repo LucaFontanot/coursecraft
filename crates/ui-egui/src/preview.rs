@@ -501,7 +501,7 @@ pub(crate) fn record_effects(
             log.push(line);
         }
         match effect {
-            Effect::OpenUrl { url } => {
+            Effect::OpenUrl { url, .. } => {
                 if let Some(ctx) = ctx {
                     ctx.open_url(egui::OpenUrl::new_tab(url));
                 }

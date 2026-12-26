@@ -1362,7 +1362,8 @@ fn a_resource_click_asks_the_runtime_to_open_it() {
     assert_eq!(
         effects,
         vec![coursecraft_logic::Effect::OpenUrl {
-            url: "https://example.com/guide".into()
+            url: "https://example.com/guide".into(),
+            window: None
         }]
     );
 }
