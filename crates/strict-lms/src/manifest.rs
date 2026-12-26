@@ -26,11 +26,25 @@ fn quoted(text: &str) -> &str {
         .unwrap_or(text)
 }
 
-/// Collect `violation` unless its rule already has [`MAX_PER_RULE`].
+/// Collect `violation` unless its rule already has [`MAX_PER_RULE`]; past that,
+/// one `MANIFEST-MORE` entry per rule says how many are not listed.
 fn add(violations: &mut Vec<Violation>, violation: Violation) {
-    let same = violations.iter().filter(|v| v.rule == violation.rule);
-    if same.count() < MAX_PER_RULE {
+    let rule = violation.rule;
+    if violations.iter().filter(|v| v.rule == rule).count() < MAX_PER_RULE {
         violations.push(violation);
+        return;
+    }
+    let found = violations
+        .iter()
+        .position(|v| v.rule == "MANIFEST-MORE" && v.element == rule);
+    let at = found.unwrap_or_else(|| {
+        violations.push(manifest_violation("MANIFEST-MORE", rule, String::new()));
+        violations.len() - 1
+    });
+    if let Some(more) = violations.get_mut(at) {
+        // `call_index` holds the count of what is left out.
+        more.call_index = more.call_index.saturating_add(1);
+        more.message = format!("{} more {rule} findings are not listed", more.call_index);
     }
 }
 
@@ -185,11 +199,28 @@ fn validate_cmi5_au(au: &XmlElem, violations: &mut Vec<Violation>) {
             ),
         );
     }
-    let move_on = au.attrs.get("moveOn").map(String::as_str).unwrap_or("");
-    if !matches!(
-        move_on,
-        "Passed" | "Completed" | "CompletedAndPassed" | "CompletedOrPassed" | "NotApplicable"
-    ) {
+    // cmi5 gives `moveOn` and `launchMethod` defaults; we always write both.
+    for (name, rule) in [
+        ("moveOn", "MANIFEST-CMI5-MOVEON-DEFAULT"),
+        ("launchMethod", "MANIFEST-CMI5-LAUNCH-METHOD-DEFAULT"),
+    ] {
+        if !au.attrs.contains_key(name) {
+            add(
+                violations,
+                manifest_violation(
+                    rule,
+                    "/courseStructure/course/au",
+                    format!("au has no {name}"),
+                ),
+            );
+        }
+    }
+    if let Some(move_on) = au.attrs.get("moveOn")
+        && !matches!(
+            move_on.as_str(),
+            "Passed" | "Completed" | "CompletedAndPassed" | "CompletedOrPassed" | "NotApplicable"
+        )
+    {
         add(
             violations,
             manifest_violation(
@@ -199,12 +230,9 @@ fn validate_cmi5_au(au: &XmlElem, violations: &mut Vec<Violation>) {
             ),
         );
     }
-    let launch_method = au
-        .attrs
-        .get("launchMethod")
-        .map(String::as_str)
-        .unwrap_or("");
-    if !matches!(launch_method, "AnyWindow" | "OwnWindow") {
+    if let Some(launch_method) = au.attrs.get("launchMethod")
+        && !matches!(launch_method.as_str(), "AnyWindow" | "OwnWindow")
+    {
         add(
             violations,
             manifest_violation(
@@ -474,8 +502,8 @@ pub struct LaunchPages {
     pub remote: bool,
 }
 
-/// The launch pages a package's manifest declares: SCORM resource `href`s (not
-/// those of assets), cmi5 `<url>`s and Tin Can `<launch>`es. All empty for an
+/// The launch pages a package's manifest declares: SCORM resource `href`s (an
+/// asset's only when an item opens it), cmi5 `<url>`s and Tin Can `<launch>`es. All empty for an
 /// unreadable manifest, and for LTI and Web packages, which have none.
 #[must_use]
 pub fn declared_launch_pages(standard: PackageStandardKind, manifest: &str) -> LaunchPages {
@@ -484,9 +512,18 @@ pub fn declared_launch_pages(standard: PackageStandardKind, manifest: &str) -> L
         return out;
     };
     let named = |name: &'static str| parsed.iter().filter(move |e| local_name(&e.name) == name);
+    let opened: HashSet<&str> = named("item")
+        .filter_map(|e| e.attrs.get("identifierref").map(String::as_str))
+        .collect();
+    let launchable = |e: &&XmlElem| {
+        !is_asset(e)
+            || e.attrs
+                .get("identifier")
+                .is_some_and(|id| opened.contains(id.as_str()))
+    };
     let raw: Vec<&str> = match standard {
         PackageStandardKind::Scorm12 | PackageStandardKind::Scorm2004 => named("resource")
-            .filter(|e| !is_asset(e))
+            .filter(launchable)
             .filter_map(|e| e.attrs.get("href").map(String::as_str))
             .collect(),
         PackageStandardKind::Cmi5 => named("url").map(|e| e.text.as_str()).collect(),
@@ -494,9 +531,11 @@ pub fn declared_launch_pages(standard: PackageStandardKind, manifest: &str) -> L
         PackageStandardKind::Lti | PackageStandardKind::Web => Vec::new(),
     };
     for href in raw {
-        if href.contains("://") {
+        // A query may hold an address; only the page's own says where it is.
+        let page = without_query(href);
+        if page.contains("://") {
             out.remote = true;
-        } else if let Ok(page) = decode_scorm_href(without_query(href)) {
+        } else if let Ok(page) = decode_scorm_href(page) {
             out.pages.push(page);
         } else if out.invalid.len() < MAX_PER_RULE {
             out.invalid.push(quoted(href).to_owned());
@@ -770,7 +809,9 @@ fn validate_scorm_orgs_and_resources(
         if asset && href.is_empty() {
             continue;
         }
-        if let Err(reason) = decode_scorm_href(href) {
+        if decode_scorm_href(href).is_ok() {
+            note_unencoded(violations, "/manifest/resources/resource/@href", href);
+        } else if let Err(reason) = decode_scorm_href(href) {
             let page = without_query(href);
             let rule = if page != href && decode_scorm_href(page).is_ok() {
                 "MANIFEST-HREF-QUERY"
@@ -796,7 +837,9 @@ fn validate_scorm_file_hrefs(parsed: &[XmlElem], violations: &mut Vec<Violation>
             .get("href")
             .map(String::as_str)
             .unwrap_or("");
-        if let Err(reason) = decode_scorm_href(href) {
+        if decode_scorm_href(href).is_ok() {
+            note_unencoded(violations, "/manifest/resources/resource/file/@href", href);
+        } else if let Err(reason) = decode_scorm_href(href) {
             add(
                 violations,
                 manifest_violation(
@@ -806,6 +849,28 @@ fn validate_scorm_file_hrefs(parsed: &[XmlElem], violations: &mut Vec<Violation>
                 ),
             );
         }
+    }
+}
+
+/// A URL path may hold these as they are; our own manifests encode them.
+fn is_literal_path_byte(b: u8) -> bool {
+    is_unreserved_uri_byte(b) || b"!$&'()*+,;=@".contains(&b)
+}
+
+/// Report a readable href that is not encoded the way we write ours.
+fn note_unencoded(violations: &mut Vec<Violation>, element: &str, href: &str) {
+    if href
+        .bytes()
+        .any(|b| !is_unreserved_uri_byte(b) && b != b'%' && b != b'/')
+    {
+        add(
+            violations,
+            manifest_violation(
+                "MANIFEST-HREF-UNENCODED",
+                element,
+                format!("href `{}` is not fully percent-encoded", quoted(href)),
+            ),
+        );
     }
 }
 
@@ -992,7 +1057,7 @@ fn decode_scorm_href(href: &str) -> Result<String, &'static str> {
         let mut out = Vec::with_capacity(bytes.len());
         let mut i = 0;
         while let Some(&b) = bytes.get(i) {
-            if is_unreserved_uri_byte(b) {
+            if is_literal_path_byte(b) {
                 out.push(b);
                 i += 1;
             } else if b == b'%' {
@@ -1060,6 +1125,20 @@ mod tests {
 
     fn rules(violations: &[crate::Violation], rule: &str) -> usize {
         violations.iter().filter(|v| v.rule == rule).count()
+    }
+
+    #[test]
+    fn what_is_left_out_is_counted() {
+        let xml = format!("<manifest>{}</manifest>", "<item/>".repeat(25));
+        let found = validate_scorm12_manifest(&xml, None);
+        let more = found
+            .iter()
+            .find(|v| v.rule == "MANIFEST-MORE" && v.element == "MANIFEST-ITEM-NO-REF")
+            .expect("count");
+        assert_eq!(
+            more.message,
+            "5 more MANIFEST-ITEM-NO-REF findings are not listed"
+        );
     }
 
     #[test]

@@ -42,7 +42,10 @@ const MAX_HELD_BYTES: u64 = 32 * 1024 * 1024;
 /// Most bytes of a manifest: it is parsed element by element.
 const MAX_MANIFEST_BYTES: u64 = 2 * 1024 * 1024;
 /// Rules that are notes in a package CourseCraft did not publish.
-const NOTES_FOR_OTHERS: [&str; 7] = [
+const NOTES_FOR_OTHERS: [&str; 10] = [
+    "MANIFEST-CMI5-MOVEON-DEFAULT",
+    "MANIFEST-CMI5-LAUNCH-METHOD-DEFAULT",
+    "MANIFEST-HREF-UNENCODED",
     "PKG-MARKER-MISSING",
     "PKG-TEMPLATES-NOT-STRIPPED",
     "MANIFEST-SCHEMAVERSION",
@@ -290,6 +293,7 @@ fn unpack<R: Read + Seek>(
         );
     }
     let mut names = HashSet::new();
+    let mut folded = HashSet::new();
     let mut out = Unpacked {
         files: BTreeMap::new(),
         bytes: 0,
@@ -319,11 +323,20 @@ fn unpack<R: Read + Seek>(
             );
             continue;
         }
-        if !names.insert(path.to_lowercase()) {
+        let same = !names.insert(path.to_owned());
+        let same_folded = !folded.insert(path.to_lowercase());
+        if same {
             findings.add(
                 "PKG-DUPLICATE-NAME",
                 &name,
-                "another entry differs from this one only in upper and lower case",
+                "two entries have this name, so one replaces the other",
+            );
+        } else if same_folded {
+            findings.push(
+                Severity::Note,
+                "PKG-NAME-CASE",
+                &name,
+                "differs from another entry only in upper and lower case, which some LMS servers ignore",
             );
         }
         if entry.is_symlink() {
@@ -470,8 +483,8 @@ fn check_files(files: &BTreeMap<String, Vec<u8>>, findings: &mut Findings) -> Op
         .map(|(path, bytes)| (path.as_str(), bytes.as_slice()))
         .collect();
     for v in validate_package(kind, &listed) {
-        let note =
-            v.rule == "MANIFEST-UNLISTED-FILE" || (!ours && NOTES_FOR_OTHERS.contains(&v.rule));
+        let note = matches!(v.rule, "MANIFEST-UNLISTED-FILE" | "MANIFEST-MORE")
+            || (!ours && NOTES_FOR_OTHERS.contains(&v.rule));
         let severity = if note {
             Severity::Note
         } else {

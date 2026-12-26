@@ -378,9 +378,13 @@ fn names_that_replace_each_other_are_reported() {
         errors(&report).contains(&"PKG-DUPLICATE-NAME"),
         "{report:?}"
     );
+}
 
+#[test]
+fn names_that_differ_only_in_case_are_a_note() {
     let report = check(&web_with("INDEX.html"));
-    assert_eq!(rules(&report), ["PKG-DUPLICATE-NAME"]);
+    assert_eq!(rules(&report), ["PKG-NAME-CASE"]);
+    assert!(report.ready);
 }
 
 #[test]
@@ -403,13 +407,72 @@ fn a_header_that_states_a_smaller_size_is_caught() {
 
 #[test]
 fn package_text_cannot_steer_the_terminal() {
-    let cmi5 = r#"<courseStructure><au id="a" moveOn="&#x1b;[31m&#x202E;"/></courseStructure>"#;
+    let cmi5 = r#"<courseStructure><au id="a" moveOn="left&#x202E;right"/></courseStructure>"#;
     let report = check(&[
         file("cmi5.xml", cmi5.as_bytes()),
         file("bad\u{1b}[2J\u{202e}.txt", b"x"),
     ]);
     let text = report.to_text();
     assert!(!text.contains(['\u{1b}', '\u{202e}']), "{text:?}");
-    assert!(text.contains("\\u{202e}"), "{text}");
+    assert!(text.contains("left\\u{202e}right"), "{text}");
+    assert!(text.contains("bad\\u{1b}"), "{text}");
     assert!(rules(&report).contains(&"PKG-UNSAFE-PATH"));
+}
+
+#[test]
+fn an_asset_an_item_opens_is_a_launch_page() {
+    let manifest = other_tool_manifest("2004 4th Edition", "start.html")
+        .replace("identifierref=\"r1\"", "identifierref=\"r2\"")
+        .replace("adlcp:scormType=\"sco\"", "adlcp:scormType=\"asset\"")
+        .replace(
+            "adlcp:scormType=\"asset\"><file",
+            "adlcp:scormType=\"asset\" href=\"page.html\"><file",
+        );
+    let report = check(&[
+        file("imsmanifest.xml", manifest.as_bytes()),
+        file("start.html", b"<html/>"),
+        file("shared.css", b"p{}"),
+    ]);
+    let launch: Vec<&str> = report
+        .findings
+        .iter()
+        .filter(|f| f.rule == "PKG-LAUNCH")
+        .map(|f| f.element.as_str())
+        .collect();
+    assert_eq!(launch, ["page.html"], "{report:?}");
+}
+
+#[test]
+fn an_address_in_the_query_does_not_make_a_page_remote() {
+    let report = check(&other_tool_package(
+        "2004 4th Edition",
+        "missing.html?u=http://example.test",
+    ));
+    let missing =
+        |f: &crate::package_check::Finding| f.rule == "PKG-LAUNCH" && f.element == "missing.html";
+    assert!(report.findings.iter().any(missing), "{report:?}");
+}
+
+#[test]
+fn another_tools_unencoded_hrefs_and_cmi5_defaults_are_accepted() {
+    let manifest = other_tool_manifest("2004 4th Edition", "start.html").replace(
+        "<file href=\"shared.css\"/>",
+        "<file href=\"photo(1).png\"/><file href=\"a+b.js\"/>",
+    );
+    let report = check(&[
+        file("imsmanifest.xml", manifest.as_bytes()),
+        file("start.html", b"<html/>"),
+        file("photo(1).png", b"x"),
+        file("a+b.js", b"x"),
+    ]);
+    assert!(report.ready, "{report:?}");
+    assert!(rules(&report).contains(&"MANIFEST-HREF-UNENCODED"));
+
+    let cmi5 = r#"<courseStructure xmlns="https://w3id.org/xapi/profiles/cmi5/v1/CourseStructure.xsd"><course id="urn:x:course"/><au id="urn:x:au"><url>index.html</url></au></courseStructure>"#;
+    let report = check(&[
+        file("cmi5.xml", cmi5.as_bytes()),
+        file("index.html", b"<html/>"),
+    ]);
+    assert!(report.ready, "{report:?}");
+    assert!(rules(&report).contains(&"MANIFEST-CMI5-MOVEON-DEFAULT"));
 }
