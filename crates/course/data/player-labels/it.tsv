@@ -164,3 +164,6 @@ reviewPinKeysHint	Usa i tasti freccia per spostare il segnaposto. Premi Invio pe
 reviewDraftPrompt	Hai un commento non salvato. Vuoi scartarlo e ricominciare?
 keepDraft	Continua a modificare
 discardDraft	Scarta
+progressNotSaved	I tuoi progressi non sono ancora salvati. Tieni aperta questa pagina: verranno inviati di nuovo.
+progressOffline	La connessione si è interrotta, quindi i tuoi progressi non sono ancora salvati. Tieni aperta questa pagina: verranno inviati di nuovo quando torna la connessione.
+progressSaved	I tuoi progressi sono salvati.

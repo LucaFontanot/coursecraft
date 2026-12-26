@@ -164,3 +164,6 @@ reviewPinKeysHint	Przesuwaj pinezkę klawiszami strzałek. Naciśnij Enter, aby 
 reviewDraftPrompt	Masz niezapisany komentarz. Odrzucić go i zacząć od nowa?
 keepDraft	Edytuj dalej
 discardDraft	Odrzuć
+progressNotSaved	Twoje postępy nie są jeszcze zapisane. Nie zamykaj tej strony: zostaną wysłane ponownie.
+progressOffline	Połączenie zostało przerwane, więc Twoje postępy nie są jeszcze zapisane. Nie zamykaj tej strony: zostaną wysłane ponownie, gdy połączenie wróci.
+progressSaved	Twoje postępy są zapisane.

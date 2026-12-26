@@ -164,3 +164,6 @@ reviewPinKeysHint	Gebruik de pijltoetsen om de speld te verplaatsen. Druk op Ent
 reviewDraftPrompt	Je hebt een niet-opgeslagen opmerking. Verwerpen en opnieuw beginnen?
 keepDraft	Verder bewerken
 discardDraft	Verwerpen
+progressNotSaved	Je voortgang is nog niet opgeslagen. Houd deze pagina open: hij wordt opnieuw verzonden.
+progressOffline	De verbinding is verbroken, dus je voortgang is nog niet opgeslagen. Houd deze pagina open: hij wordt opnieuw verzonden zodra de verbinding terug is.
+progressSaved	Je voortgang is opgeslagen.

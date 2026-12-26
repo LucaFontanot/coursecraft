@@ -164,3 +164,6 @@ reviewPinKeysHint	Dùng các phím mũi tên để di chuyển ghim. Nhấn Ente
 reviewDraftPrompt	Bạn có một nhận xét chưa lưu. Bỏ nhận xét đó và bắt đầu lại?
 keepDraft	Tiếp tục chỉnh sửa
 discardDraft	Bỏ
+progressNotSaved	Tiến độ của bạn chưa được lưu. Hãy giữ trang này mở: tiến độ sẽ được gửi lại.
+progressOffline	Mất kết nối nên tiến độ của bạn chưa được lưu. Hãy giữ trang này mở: tiến độ sẽ được gửi lại khi có kết nối.
+progressSaved	Tiến độ của bạn đã được lưu.

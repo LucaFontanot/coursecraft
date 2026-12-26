@@ -164,3 +164,6 @@ reviewPinKeysHint	Utilisez les touches fléchées pour déplacer l'épingle. App
 reviewDraftPrompt	Vous avez un commentaire non enregistré. L'abandonner et recommencer ?
 keepDraft	Continuer la modification
 discardDraft	Abandonner
+progressNotSaved	Votre progression n’est pas encore enregistrée. Gardez cette page ouverte : elle sera renvoyée.
+progressOffline	La connexion a été perdue, votre progression n’est donc pas encore enregistrée. Gardez cette page ouverte : elle sera renvoyée au retour de la connexion.
+progressSaved	Votre progression est enregistrée.

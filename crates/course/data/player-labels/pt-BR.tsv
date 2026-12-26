@@ -164,3 +164,6 @@ reviewPinKeysHint	Use as teclas de seta para mover o alfinete. Pressione Enter p
 reviewDraftPrompt	Você tem um comentário não salvo. Descartar e começar de novo?
 keepDraft	Continuar editando
 discardDraft	Descartar
+progressNotSaved	Seu progresso ainda não foi salvo. Mantenha esta página aberta: ele será enviado de novo.
+progressOffline	A conexão caiu, por isso seu progresso ainda não foi salvo. Mantenha esta página aberta: ele será enviado de novo quando a conexão voltar.
+progressSaved	Seu progresso foi salvo.

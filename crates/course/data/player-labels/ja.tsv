@@ -164,3 +164,6 @@ reviewPinKeysHint	矢印キーでピンを移動します。Enter キーで配�
 reviewDraftPrompt	保存していないコメントがあります。破棄してやり直しますか？
 keepDraft	編集を続ける
 discardDraft	破棄
+progressNotSaved	進捗はまだ保存されていません。このページを開いたままにしてください。もう一度送信します。
+progressOffline	接続が切れたため、進捗はまだ保存されていません。このページを開いたままにしてください。接続が戻ったら、もう一度送信します。
+progressSaved	進捗が保存されました。

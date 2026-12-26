@@ -164,3 +164,6 @@ reviewPinKeysHint	Verschieben Sie die Markierung mit den Pfeiltasten. Drücken S
 reviewDraftPrompt	Sie haben einen nicht gespeicherten Kommentar. Verwerfen und neu beginnen?
 keepDraft	Weiter bearbeiten
 discardDraft	Verwerfen
+progressNotSaved	Ihr Fortschritt ist noch nicht gespeichert. Lassen Sie diese Seite geöffnet: Er wird erneut gesendet.
+progressOffline	Die Verbindung wurde unterbrochen, daher ist Ihr Fortschritt noch nicht gespeichert. Lassen Sie diese Seite geöffnet: Er wird erneut gesendet, sobald die Verbindung wieder da ist.
+progressSaved	Ihr Fortschritt ist gespeichert.

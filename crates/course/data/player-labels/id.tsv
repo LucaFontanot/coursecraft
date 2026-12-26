@@ -164,3 +164,6 @@ reviewPinKeysHint	Gunakan tombol panah untuk memindahkan pin. Tekan Enter untuk 
 reviewDraftPrompt	Anda memiliki komentar yang belum disimpan. Buang dan mulai lagi?
 keepDraft	Lanjutkan mengedit
 discardDraft	Buang
+progressNotSaved	Progres Anda belum tersimpan. Biarkan halaman ini tetap terbuka: progres akan dikirim lagi.
+progressOffline	Koneksi terputus, jadi progres Anda belum tersimpan. Biarkan halaman ini tetap terbuka: progres akan dikirim lagi saat koneksi kembali.
+progressSaved	Progres Anda tersimpan.

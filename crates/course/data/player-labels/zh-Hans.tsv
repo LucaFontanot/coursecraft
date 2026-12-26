@@ -164,3 +164,6 @@ reviewPinKeysHint	使用方向键移动图钉。按 Enter 键放置，按 Esc �
 reviewDraftPrompt	您有一条未保存的批注。要放弃并重新开始吗？
 keepDraft	继续编辑
 discardDraft	放弃
+progressNotSaved	您的进度尚未保存。请保持此页面打开：系统将重新发送。
+progressOffline	连接已断开，因此您的进度尚未保存。请保持此页面打开：连接恢复后将重新发送。
+progressSaved	您的进度已保存。

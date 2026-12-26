@@ -164,3 +164,6 @@ reviewPinKeysHint	Usa las teclas de flecha para mover la marca. Presiona Enter p
 reviewDraftPrompt	Tienes un comentario sin guardar. ¿Quieres descartarlo y empezar de nuevo?
 keepDraft	Seguir editando
 discardDraft	Descartar
+progressNotSaved	Tu progreso aún no se ha guardado. Mantén esta página abierta: se volverá a enviar.
+progressOffline	Se perdió la conexión, así que tu progreso aún no se ha guardado. Mantén esta página abierta: se volverá a enviar cuando vuelva la conexión.
+progressSaved	Tu progreso se ha guardado.
