@@ -5,7 +5,7 @@ use egui::{Align2, Color32, FontFamily, FontId, Id, Pos2, Rect, Sense, Ui, vec2}
 
 use super::{ChromePalette, SIZE_BODY, accent_on, drawer_item, paint_truncated_text};
 use crate::chrome::player_is_rtl;
-use crate::drawer::{DrawerView, menu_row_label};
+use crate::drawer::{DrawerView, menu_row_label, nothing_found};
 use crate::focus::{ChromeButton, FocusManager};
 use crate::icons::Icon;
 
@@ -43,6 +43,17 @@ pub(super) fn draw_search(
     let ground = ChromePalette::for_player(player).drawer_bg;
     focus.paint_chrome(ui, search.rect, &ChromeButton::MenuSearch, accent, ground);
     ui.add_space(6.0);
+}
+
+/// Say so where the search of the tab on screen finds nothing.
+pub(super) fn draw_nothing_found(ui: &mut Ui, player: &Player<'_>, view: &DrawerView) {
+    if !nothing_found(player, view) {
+        return;
+    }
+    let text = player.course().chrome_string("nothingFound");
+    let font = super::look::font(ui.ctx(), SIZE_BODY, false);
+    let color = ChromePalette::for_player(player).drawer_secondary;
+    super::paint_wrapped_panel_text(ui, text, font, color, player_is_rtl(player));
 }
 
 /// The outline: headings, slides and links, each level set in under the one before.

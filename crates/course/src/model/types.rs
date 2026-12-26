@@ -51,6 +51,7 @@ pub const CHROME_STRINGS: &[(&str, &str)] = &[
     ("tabTranscript", "Transcript"),
     ("glossarySearch", "Search the glossary"),
     ("menuSearch", "Search the menu"),
+    ("nothingFound", "Nothing found"),
     ("moreButtons", "More"),
     ("learnerSettings", "Accessibility settings"),
     ("textSize", "Text size"),

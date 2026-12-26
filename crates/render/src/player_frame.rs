@@ -5378,6 +5378,7 @@ fn draw_drawer(
             let painter = ui.painter().clone();
             if let Some(rows) = &tree {
                 menu_tree::draw_rows(ui, player, rows, focus, chrome, inputs, accent, settled);
+                menu_tree::draw_nothing_found(ui, player, view);
             }
             for (scene, expanded) in &outline {
                 let scene_title = player.display_text(&scene.title);
@@ -5817,6 +5818,7 @@ fn draw_content_tab(
             );
             ui.add_space(6.0);
             let entries = visible_glossary(course, &view.query);
+            menu_tree::draw_nothing_found(ui, player, view);
             ScrollArea::vertical()
                 .id_salt("drawer-glossary")
                 .auto_shrink([false, false])

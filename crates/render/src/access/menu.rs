@@ -3,7 +3,7 @@
 use coursecraft_logic::{MenuRow, MenuTarget, Player};
 use egui::Rect;
 
-use super::{AccessNode, AccessRole, chrome_key};
+use super::{AccessNode, AccessRole, AccessTree, chrome_key};
 use crate::drawer::menu_row_label;
 use crate::focus::{ChromeButton, FocusTarget};
 use crate::player_frame::PlayerFrame;
@@ -55,4 +55,43 @@ pub(super) fn push_through<'r, 'c: 'r>(
             return;
         }
     }
+}
+
+const NOTHING_FOUND: &str = "chrome:nothing-found";
+
+/// The text under a search field that finds nothing.
+pub(super) fn nothing_found_node(player: &Player<'_>, frame: &PlayerFrame) -> AccessNode {
+    AccessNode {
+        key: NOTHING_FOUND.to_owned(),
+        role: AccessRole::Text,
+        label: player.course().chrome_string("nothingFound").to_owned(),
+        value: None,
+        options: Vec::new(),
+        checked: None,
+        pressed: None,
+        expanded: None,
+        hint: None,
+        parent: None,
+        labelled_by: None,
+        described_by: None,
+        radio_group: None,
+        disabled: false,
+        current: false,
+        rect: frame.drawer_rect().unwrap_or(Rect::NOTHING),
+        target: None,
+        screen: true,
+    }
+}
+
+/// Said once, when a search starts to find nothing.
+pub(super) fn nothing_found_announcement(
+    previous: &AccessTree,
+    current: &AccessTree,
+) -> Option<String> {
+    let node = |tree: &AccessTree| tree.nodes.iter().position(|n| n.key == NOTHING_FOUND);
+    if node(previous).is_some() {
+        return None;
+    }
+    let found = current.nodes.get(node(current)?)?;
+    Some(found.label.clone())
 }

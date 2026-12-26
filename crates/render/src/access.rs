@@ -999,6 +999,13 @@ fn push_chrome_nodes(
                 node.parent = Some("chrome:drawer-tablist".to_owned());
             }
             nodes.push(node);
+            let search = matches!(
+                target,
+                FocusTarget::Chrome(ChromeButton::MenuSearch | ChromeButton::GlossarySearch)
+            );
+            if search && crate::drawer::nothing_found(player, frame.focus().drawer_view()) {
+                nodes.push(menu::nothing_found_node(player, frame));
+            }
         }
     }
     // Headings after the last slide or link.
@@ -1695,6 +1702,9 @@ fn event_announcement(
     if let Some(text) = newly_visible_layer(previous, current, player, None)
         && !text.is_empty()
     {
+        return Some(text);
+    }
+    if let Some(text) = menu::nothing_found_announcement(previous, current) {
         return Some(text);
     }
     drag_announcement(previous, current, player).or_else(|| timer_announcement(previous, current))
