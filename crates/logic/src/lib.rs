@@ -36,7 +36,7 @@ pub use animation::{
     timeline_path_from, timeline_path_pose,
 };
 pub use builtins::TimeSpent;
-pub use run::{QuizResult, TrackingReports, parse_numeric_entry};
+pub use run::{QuizResult, TrackingReports, VideoRuns, parse_numeric_entry};
 pub use spotlight::{
     AT_REST as SPOTLIGHT_AT_REST, HoleOutline, SpotlightEffectSample, SpotlightHoleSample,
     SpotlightPhase, SpotlightSample, TargetedHole, hole_scale_to_cover, sample_spotlight_effect,
@@ -1417,6 +1417,14 @@ pub struct PlayerState {
     /// never in suspend data.
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub video_ended_once: BTreeSet<String>,
+    /// Slide id to the videos on it that played their whole length, recorded only
+    /// where Next waits for them (`next_requires: media_ends`). In suspend data.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub videos_watched: BTreeMap<String, BTreeSet<String>>,
+    /// Runtime-only: how much of each such video has played in this visit.
+    /// Cleared on slide entry; never in suspend data.
+    #[serde(skip)]
+    pub video_runs: VideoRuns,
     /// Runtime-only: media objects whose natural end arrived while a hold
     /// (the learner's pause, a timeline hold, the video window, or the
     /// author's `pause_media`) kept them from playing. The end applies when
@@ -2793,6 +2801,7 @@ impl<'c> Player<'c> {
                 self.st.timeline_completed.contains(&slide.id)
                     || self.st.base.ms >= slide.duration_ms
             }
+            NextRequirement::MediaEnds => self.videos_done(),
             NextRequirement::Variable { name } => self.value(&name) == Some(Value::Bool(true)),
         }
     }
@@ -4316,6 +4325,8 @@ mod m98_events_tests;
 mod m98_hidden_base_tests;
 #[cfg(test)]
 mod m98_runtime_fixes_tests;
+#[cfg(test)]
+mod next_waits_for_videos_tests;
 #[cfg(test)]
 mod preview_subset_tests;
 #[cfg(test)]

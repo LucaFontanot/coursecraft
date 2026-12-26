@@ -151,6 +151,7 @@ impl<'c> Player<'c> {
         self.st.cue_layers.clear();
         self.st.muted_videos.clear();
         self.st.video_ended_once.clear();
+        self.st.video_runs.clear();
         let bg_epoch = self.st.epoch;
         self.resume_background_paused_by_video_window(out);
         if self.st.exited || self.st.epoch != bg_epoch {

@@ -23,6 +23,10 @@
 //!    name (u32 LE), a type tag (0 Bool, 1 Number, 2 Text) and the value as in `cc1:`.
 //! 10. `answers`: varint count, then per answer: slide index (varint),
 //!     [`question_key`] (u16 LE), `correct` (1 byte), `attempts` and `points` (varints).
+//! 11. `videos_watched`, only when there are any (the data ends after the answers
+//!     otherwise, as it did before this section existed): varint count of slides, then
+//!     for each: slide index (varint), varint count of videos, and [`video_key`] of
+//!     each video's object id (u16 LE).
 //!
 //! # Reading
 //!
@@ -36,6 +40,8 @@
 //! - Another build: the progress is imported. Entries whose slide, layout,
 //!   variable or question no longer match are dropped, so they start fresh, and
 //!   the rest is kept. [`SuspendImport`] says what was dropped.
+//!
+//! A watched video the slide no longer has is left out in both cases.
 
 use std::collections::BTreeMap;
 
@@ -158,6 +164,11 @@ fn layout_key(slide: &Slide) -> u16 {
         }
     }
     h.u16()
+}
+
+/// Key of a video's object id.
+fn video_key(id: &str) -> u16 {
+    Fnv::new().bytes(b"v").bytes(id.as_bytes()).u16()
 }
 
 /// Key of a variable name.
@@ -371,6 +382,30 @@ pub(super) fn encode(course: &Course, st: &PlayerState) -> String {
         encode_varint(u64::from(answer.points), &mut buf);
     }
 
+    // Videos watched to the end, where Next waits for them.
+    let videos: Vec<(usize, Vec<u16>)> = slides
+        .iter()
+        .enumerate()
+        .filter_map(|(i, slide)| {
+            let watched = st.videos_watched.get(&slide.id)?;
+            let keys: Vec<u16> = slide_objects(slide)
+                .filter(|obj| watched.contains(&obj.id))
+                .map(|obj| video_key(&obj.id))
+                .collect();
+            (!keys.is_empty()).then_some((i, keys))
+        })
+        .collect();
+    if !videos.is_empty() {
+        encode_varint(videos.len() as u64, &mut buf);
+        for (i, keys) in videos {
+            encode_varint(i as u64, &mut buf);
+            encode_varint(keys.len() as u64, &mut buf);
+            for key in keys {
+                push_u16(&mut buf, key);
+            }
+        }
+    }
+
     format!("{SUSPEND_PREFIX}{}", encode_base64url(&buf))
 }
 
@@ -388,6 +423,7 @@ struct Saved {
     objects: Vec<SavedObjects>,
     variables: Vec<(u32, Value)>,
     answers: Vec<(usize, u16, Answer)>,
+    videos: Vec<(usize, Vec<u16>)>,
 }
 
 impl Cursor<'_> {
@@ -516,6 +552,23 @@ fn read_saved(raw: &[u8]) -> Result<Saved, SuspendError> {
         ));
     }
 
+    let mut videos = Vec::new();
+    if !c.is_empty() {
+        let count = c.read_bounded_count()?;
+        if count == 0 {
+            // The section is never written empty.
+            return Err(SuspendError::TrailingBytes);
+        }
+        for _ in 0..count {
+            let slide = c.read_index(n)?;
+            let entries = c.read_bounded_count()?;
+            let mut keys = Vec::with_capacity(entries);
+            for _ in 0..entries {
+                keys.push(c.read_u16()?);
+            }
+            videos.push((slide, keys));
+        }
+    }
     if !c.is_empty() {
         return Err(SuspendError::TrailingBytes);
     }
@@ -529,6 +582,7 @@ fn read_saved(raw: &[u8]) -> Result<Saved, SuspendError> {
         objects,
         variables,
         answers,
+        videos,
     })
 }
 
@@ -675,6 +729,22 @@ pub(super) fn decode(
             }
             _ if strict => return Err(SuspendError::CorruptData),
             _ => report.answers_dropped = report.answers_dropped.saturating_add(1),
+        }
+    }
+
+    for (i, keys) in saved.videos {
+        let Some(slide) = mapped(i).and_then(|j| slides.get(j)) else {
+            continue;
+        };
+        let watched: std::collections::BTreeSet<String> = slide_objects(slide)
+            .filter(|obj| {
+                matches!(obj.kind, coursecraft_course::ObjectKind::Video { .. })
+                    && keys.contains(&video_key(&obj.id))
+            })
+            .map(|obj| obj.id.clone())
+            .collect();
+        if !watched.is_empty() {
+            st.videos_watched.insert(slide.id.clone(), watched);
         }
     }
 

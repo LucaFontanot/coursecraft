@@ -122,6 +122,7 @@ pub fn next_rule_editor(
         None => crate::tl!("Course default"),
         Some(NextRequirement::Nothing) => crate::tl!("Always"),
         Some(NextRequirement::TimelineEnds) => crate::tl!("When the timeline ends"),
+        Some(NextRequirement::MediaEnds) => crate::tl!("When the videos have played"),
         Some(NextRequirement::Variable { .. }) => crate::tl!("When a variable is true"),
     };
     let first_variable = variables.first().cloned().unwrap_or_default();
@@ -153,6 +154,18 @@ pub fn next_rule_editor(
                 .clicked()
             {
                 chosen = Some(Some(NextRequirement::TimelineEnds));
+            }
+            if ui
+                .selectable_label(
+                    current == Some(&NextRequirement::MediaEnds),
+                    crate::tl!("When the videos have played"),
+                )
+                .on_hover_text(crate::tl!(
+                    "Each video on the slide must play its whole length. Skipping ahead does not count."
+                ))
+                .clicked()
+            {
+                chosen = Some(Some(NextRequirement::MediaEnds));
             }
             let is_variable = matches!(current, Some(NextRequirement::Variable { .. }));
             if !first_variable.is_empty()

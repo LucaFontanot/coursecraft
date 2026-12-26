@@ -1505,6 +1505,8 @@ pub enum NextRequirement {
     Nothing,
     /// Next unlocks once the base timeline has reached its end.
     TimelineEnds,
+    /// Next unlocks once every video on the slide has played its whole length.
+    MediaEnds,
     /// Next unlocks while the named true/false variable is true.
     Variable { name: String },
 }

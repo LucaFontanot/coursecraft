@@ -31,7 +31,7 @@ Course
 │                            player's Play button; omitted when unset),
 │                    layout=classic (classic|sidebar; omitted when classic),
 │                    navigation=free (free|restricted|locked),
-│                    next_requires={"kind":"nothing"} (nothing|timeline_ends|variable{name}),
+│                    next_requires={"kind":"nothing"} (nothing|timeline_ends|media_ends|variable{name}),
 │                    seekbar=free (free|locked|until_timeline_ends; omitted when free),
 │                    swipe_prev, swipe_next (default true; touch swipe to previous/next, omitted when true),
 │                    caption_style? {font?, size_permille=38 (15..=150, thousandths of the displayed slide height),

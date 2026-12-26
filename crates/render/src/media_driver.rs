@@ -1148,6 +1148,8 @@ impl MediaDriver {
         let Some(slide) = player.current_slide() else {
             return Vec::new();
         };
+        // Next waits for the videos: the runtime has to know how far each one played.
+        let watching = player.next_waits_for_videos();
         let tracked: Vec<(String, MediaOptions, bool)> = slide
             .objects
             .iter()
@@ -1168,8 +1170,10 @@ impl MediaDriver {
                         fade_in_ms: *fade_in_ms,
                         fade_out_ms: *fade_out_ms,
                     };
-                    let needs_time =
-                        !cues.is_empty() || options.trim_end_ms.is_some() || options.has_cuts();
+                    let needs_time = watching
+                        || !cues.is_empty()
+                        || options.trim_end_ms.is_some()
+                        || options.has_cuts();
                     let has_fade = *fade_in_ms > 0 || *fade_out_ms > 0;
                     (needs_time || has_fade).then(|| (object.id.clone(), options, needs_time))
                 }
