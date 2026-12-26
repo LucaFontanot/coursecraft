@@ -122,10 +122,14 @@ pub fn split_parts(item: &DrawItem, seq: Sequence) -> Option<Vec<DrawItem>> {
                     runs,
                     outline,
                     fill,
+                    scroll,
                     ..
                 } => {
                     *runs = kept;
                     if k > 0 {
+                        if let Some(scroll) = scroll {
+                            scroll.bar = false;
+                        }
                         *outline = None;
                         *fill = None;
                     }

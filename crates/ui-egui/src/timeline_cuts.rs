@@ -182,11 +182,18 @@ pub(crate) struct MediaClipInfo {
     pub locked: bool,
     /// Probed file length in milliseconds, when known.
     pub file_ms: Option<u64>,
+    /// The author's playback rate.
+    pub rate: f32,
 }
 
 impl MediaClipInfo {
     pub(crate) fn clip_map(&self) -> ClipMap {
-        ClipMap::new(self.trim, &self.cuts, self.file_ms)
+        self.map_with(self.trim)
+    }
+
+    /// The clip map this clip would have with another trim.
+    fn map_with(&self, trim: Option<Trim>) -> ClipMap {
+        ClipMap::new(trim, &self.cuts, self.file_ms).at_rate(self.rate)
     }
 
     fn base_params(&self, slide_id: &str) -> Json {
@@ -238,21 +245,37 @@ pub(crate) fn probed_file_ms(editor: &Editor, is_video: bool, src: &str) -> Opti
 pub(crate) fn clip_info(editor: &Editor, object_id: &str) -> Option<MediaClipInfo> {
     let slide = editor.session.course.slide(&editor.selection.slide)?;
     let (object, _) = slide.object(object_id)?;
-    let (is_video, src, trim, cuts, splits) = match &object.kind {
+    let (is_video, src, trim, cuts, splits, rate) = match &object.kind {
         coursecraft_course::ObjectKind::Audio {
             src,
             trim,
             cuts,
             splits,
+            rate,
             ..
-        } => (false, src.clone(), *trim, cuts.clone(), splits.clone()),
+        } => (
+            false,
+            src.clone(),
+            *trim,
+            cuts.clone(),
+            splits.clone(),
+            *rate,
+        ),
         coursecraft_course::ObjectKind::Video {
             src,
             trim,
             cuts,
             splits,
+            rate,
             ..
-        } => (true, src.clone(), *trim, cuts.clone(), splits.clone()),
+        } => (
+            true,
+            src.clone(),
+            *trim,
+            cuts.clone(),
+            splits.clone(),
+            *rate,
+        ),
         _ => return None,
     };
     let file_ms = probed_file_ms(editor, is_video, &src);
@@ -264,6 +287,7 @@ pub(crate) fn clip_info(editor: &Editor, object_id: &str) -> Option<MediaClipInf
         timing: object.timing,
         locked: object.locked,
         file_ms,
+        rate,
     })
 }
 
@@ -483,7 +507,7 @@ fn trim_candidate_valid(info: &MediaClipInfo, edge: MediaEdge, wanted: u64) -> b
     if trim.end_ms.is_some_and(|end| end <= trim.start_ms) {
         return false;
     }
-    let map = ClipMap::new(Some(trim), &info.cuts, info.file_ms);
+    let map = info.map_with(Some(trim));
     !map.kept_parts().is_empty()
         && map
             .kept_parts()
@@ -546,14 +570,10 @@ pub(crate) fn trim_file_after_delta_ms(
             .or_else(|| map.effective_end_ms())
             .or(info.file_ms),
         (MediaEdge::Start, delta) => {
-            let expanded = ClipMap::new(
-                Some(Trim {
-                    start_ms: 0,
-                    end_ms: info.trim.and_then(|trim| trim.end_ms),
-                }),
-                &info.cuts,
-                info.file_ms,
-            );
+            let expanded = info.map_with(Some(Trim {
+                start_ms: 0,
+                end_ms: info.trim.and_then(|trim| trim.end_ms),
+            }));
             let anchor = expanded
                 .file_to_clip_ms(map.effective_start_ms())
                 .or_else(|| expanded.file_to_clip_snapped_ms(map.effective_start_ms()))
@@ -567,14 +587,10 @@ pub(crate) fn trim_file_after_delta_ms(
             map.clip_to_file_ms(len.saturating_sub(delta.unsigned_abs()))
         }
         (MediaEdge::End, delta) => {
-            let expanded = ClipMap::new(
-                Some(Trim {
-                    start_ms: 0,
-                    end_ms: None,
-                }),
-                &info.cuts,
-                info.file_ms,
-            );
+            let expanded = info.map_with(Some(Trim {
+                start_ms: 0,
+                end_ms: None,
+            }));
             let anchor_file = trim_edge_file_ms(info, MediaEdge::End, duration_ms);
             let anchor = expanded
                 .file_to_clip_ms(anchor_file)

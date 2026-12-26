@@ -766,6 +766,18 @@ pub(super) fn course_set_background_audio(s: &mut Session, p: &Json) -> Result<J
         return Err(bad(C, "`volume` must be finite and within 0..=1"));
     }
     let looping: Option<bool> = opt(C, p, "loop")?;
+    // `null` turns the lowering off, a missing field keeps it.
+    let duck_to: Option<Option<f32>> = match map.get("duck_to") {
+        None => None,
+        Some(Json::Null) => Some(None),
+        Some(_) => Some(opt(C, p, "duck_to")?),
+    };
+    if duck_to
+        .flatten()
+        .is_some_and(|level| !(0.0..=1.0).contains(&level))
+    {
+        return Err(bad(C, "`duck_to` must be within 0..=1"));
+    }
 
     match map.get("src") {
         Some(Json::Null) => {
@@ -797,12 +809,15 @@ pub(super) fn course_set_background_audio(s: &mut Session, p: &Json) -> Result<J
                     src: String::new(),
                     volume: 0.5,
                     looping: true,
+                    duck_to: None,
                 });
             audio.src = src;
         }
         Some(_) => return Err(bad(C, "`src`: expected string or null")),
         None => {
-            if s.course.background_audio.is_none() && (volume.is_some() || looping.is_some()) {
+            if s.course.background_audio.is_none()
+                && (volume.is_some() || looping.is_some() || duck_to.is_some())
+            {
                 return Err(EngineError::NotFound(
                     "course has no background audio".to_string(),
                 ));
@@ -816,6 +831,9 @@ pub(super) fn course_set_background_audio(s: &mut Session, p: &Json) -> Result<J
         }
         if let Some(looping) = looping {
             audio.looping = looping;
+        }
+        if let Some(duck_to) = duck_to {
+            audio.duck_to = duck_to;
         }
     }
     keep_valid(s, was_valid)?;

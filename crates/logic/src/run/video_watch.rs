@@ -32,7 +32,7 @@ struct VideoRun {
 pub struct VideoRuns {
     /// By slide id and object id, so a lightbox does not mix with its base slide.
     runs: BTreeMap<(String, String), VideoRun>,
-    /// Videos the host could not load in this visit, by the same ids.
+    /// Sounds and videos the host could not load in this visit, by the same ids.
     failed: BTreeSet<(String, String)>,
     /// Videos that became watched during the current input: slide and object id.
     watched: Vec<(String, String)>,
@@ -45,6 +45,11 @@ impl VideoRuns {
         self.runs.clear();
         self.failed.clear();
         self.seeking = false;
+    }
+
+    /// Whether the host could not load `object` on `slide` during this visit.
+    pub(super) fn has_failed(&self, slide: &str, object: &str) -> bool {
+        self.failed.contains(&(slide.to_owned(), object.to_owned()))
     }
 }
 
@@ -107,7 +112,9 @@ impl<'c> Player<'c> {
     /// The host reported the playing video at `file_ms`.
     pub(super) fn video_run_reported(&mut self, object: &str, file_ms: f64) {
         // It plays after all, so it holds Next again.
-        if let Some((slide, _)) = self.base_video(object) {
+        if let Some(slide) = self.current_slide()
+            && !self.st.video_runs.failed.is_empty()
+        {
             self.st
                 .video_runs
                 .failed
@@ -152,6 +159,12 @@ impl<'c> Player<'c> {
         }
     }
 
+    /// A looping video played to its end and starts its next round.
+    pub(super) fn video_round_ended(&mut self, object: &str) {
+        self.video_run_ended(object);
+        self.video_run_started(object);
+    }
+
     /// Report the videos that became watched during this input.
     pub(super) fn flush_videos_watched(&mut self, out: &mut Vec<Effect>) {
         for (slide, object) in self.st.video_runs.watched.drain(..) {
@@ -159,23 +172,37 @@ impl<'c> Player<'c> {
         }
     }
 
-    /// The host could not load the video. It stops holding Next for this visit;
-    /// it has not ended, so nothing else happens. A video on the slide under a
-    /// lightbox can fail too.
-    pub(super) fn video_failed(&mut self, object: &str) {
-        let slide = match self.base_video(object) {
-            Some((slide, _)) => Some(slide.id.clone()),
-            None => self
-                .st
-                .lightbox
-                .as_ref()
-                .and_then(|lb| self.slides.get(lb.base_slide))
-                .filter(|slide| slide.objects.iter().any(|o| o.id == object))
-                .map(|slide| slide.id.clone()),
+    /// The host could not load the sound or video. A video stops holding Next for this
+    /// visit, and neither lowers the background audio; it has not ended, so nothing else
+    /// happens. One on the slide under a lightbox can fail too.
+    pub(super) fn note_media_failure(&mut self, object: &str) {
+        let has_clip = |slide: &Slide| {
+            slide.object(object).is_some_and(|(o, _)| {
+                matches!(o.kind, ObjectKind::Audio { .. } | ObjectKind::Video { .. })
+            })
         };
+        let base = self
+            .st
+            .lightbox
+            .as_ref()
+            .and_then(|lb| self.slides.get(lb.base_slide).copied());
+        let slide = self
+            .current_slide()
+            .into_iter()
+            .chain(base)
+            .find(|slide| has_clip(slide))
+            .map(|slide| slide.id.clone());
         if let Some(slide) = slide {
             self.st.video_runs.failed.insert((slide, object.to_owned()));
         }
+    }
+
+    /// Whether the host could not load the sound or video `object` of the slide shown, and
+    /// has not reported a position of it since.
+    #[must_use]
+    pub fn media_failed(&self, object: &str) -> bool {
+        self.current_slide()
+            .is_some_and(|slide| self.st.video_runs.has_failed(&slide.id, object))
     }
 
     /// Whether the learner can move the slide back to a video whose time on it is over.

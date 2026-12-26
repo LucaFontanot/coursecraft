@@ -695,7 +695,7 @@ pub(super) fn show_slide_tab(
         editor,
         ui,
         Section::SlideGeneral,
-        title_placeholder_follow.is_some(),
+        title_placeholder_follow.is_some() || (is_master && has_text_places(editor, &slide_id)),
         |editor, ui, rows| match rows {
             SectionRows::Common => {
                 if !is_master {
@@ -720,6 +720,9 @@ pub(super) fn show_slide_tab(
                         show_title_from_slide_row(&mut editor.ui.properties, slide, ui, follow)
                 {
                     actions_to_run.push(act);
+                }
+                if is_master {
+                    super::text_levels::show(editor, ui, &slide_id, actions_to_run);
                 }
             }
         },
@@ -831,6 +834,17 @@ pub(super) fn show_slide_tab(
     if mouse_requested {
         crate::cursor_dialog::open_cursor_dialog(editor);
     }
+}
+
+/// Whether a master or its layouts have places whose text goes by list level.
+fn has_text_places(editor: &Editor, master: &str) -> bool {
+    let course = &editor.session.course;
+    course.master(master).is_some_and(|found| {
+        std::iter::once(found)
+            .chain(course.layouts_of(master))
+            .chain(course.layout_parent(found))
+            .any(|m| m.objects.iter().any(coursecraft_course::has_levels))
+    })
 }
 
 /// A draw slide's Bank and Count rows (through `draw.update`).

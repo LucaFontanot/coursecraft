@@ -1942,6 +1942,25 @@ fn an_ai_voiceover_imports_as_audio_and_its_play_trigger_keeps_its_target() {
 }
 
 #[test]
+fn a_sound_with_the_words_it_was_made_from_is_reported() {
+    let notes = |words: &str| {
+        let shapes = format!(
+            r#"<tts g="voice" name="Voice" assetG="{ASSET}"><loc l="-40" t="0" r="-10" b="30" /><sndProps volume="100" advMode="user" /><ttsPrps st="TextToSpeech"{words} /></tts>"#
+        );
+        let imported = import_story(&one_slide("", &shapes), "T").unwrap();
+        let course = serde_json::to_string(&imported.course).unwrap();
+        assert!(!course.contains("Good morning"));
+        let notes = imported.report.notes.iter();
+        notes
+            .filter(|note| note.detail.contains("words are not read"))
+            .count()
+    };
+    assert_eq!(notes(r#" synthTxt="Good morning.""#), 1);
+    assert_eq!(notes(r#" synthTxt=" ""#), 0);
+    assert_eq!(notes(""), 0);
+}
+
+#[test]
 fn audio_started_by_a_trigger_plays_to_its_end_past_its_timeline_bar() {
     // The bar of a trigger-started voiceover is as long as the clip. Kept as an
     // `end_ms`, it would stop the audio when the slide clock reached it, so a click

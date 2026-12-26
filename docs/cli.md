@@ -359,7 +359,7 @@ course.set_quiz      Project/Quiz settings…   -          {"passing_percent"?: 
 course.set_question_defaults -                        -          {"points"?: u32|null, "penalty"?: 0..=1000|null, "attempts"?: u32|null, "shuffle"?: bool|null}  (what new questions start with; null puts the built-in value back)
 course.set_publish_settings -                 -          {"standard"?: string, "lms_status"?: "auto"|"auto_keep_completed"|"passed_incomplete"|"passed_failed"|"completed_incomplete"|"completed_failed", "output"?: OutputQuality|null, "external_lrs"?: ExternalLrsSettings|null, "offline"?: bool}  (`output` is `editor.last_publish.output` in docs/spec/course-model.md; setting it, null included, drops the legacy `image_quality` an older file may carry)
 course.set_tracking  -                        -          {"slides_viewed"?: {"mode": "all"} | {"mode": "at_least", "count": 1..} | null, "quiz"?: {"slide"?: id | null} | null, "variable"?: name | null, "rule"?: "any" | "all"}
-course.set_background_audio -                        -          {"src"?: string | null, "volume"?: number, "loop"?: bool}
+course.set_background_audio -                        -          {"src"?: string | null, "volume"?: number, "loop"?: bool, "duck_to"?: number (0 to 1) | null}
 course.add_finish_button -                        -          {}
 course.recolor       -                        -          {"from": "#RRGGBB", "to": "#RRGGBB"}  (every use of a colour, course-wide; keeps each use's alpha; returns {changed})
 course.fix_contrast  -                        -          {"fixes"?: [{"text": "#RRGGBB", "background": "#RRGGBB", "color": "#RRGGBB"}]}  (new text colours for the text and background pairs the accessibility check finds hard to read, one undo step; without `fixes` each pair gets its nearest readable shade; text over an unknown background is never changed, nor is text that starts hidden or lies over something hidden at first; an object keeps its colour when the new one would be hard to read in one of its states or on another slide that draws it; returns {changed, skipped: [{slide, object?}], left: [{text, background, ratio, minimum, nearest, places}], unknown, unchecked}: `unknown` counts texts whose background cannot be told, `unchecked` the tables, markers, checkboxes and other controls whose text is not measured)
@@ -428,6 +428,7 @@ master.add_standard_layouts -                 -          {"master": id}
 master.duplicate_layout -                        -          {"layout": id, "title"?: string}
 master.delete        -                        -          {"master": id}
 master.update        -                        -          {"master": id, "preserve"?: bool, "hide_master_graphics"?: bool}
+master.set_text_levels -                      -          {"master": id, "levels": [{"font"?: str, "size"?: px, "color"?: hex, "list"?: "bullet"|"number"|"none", "bullet"?: char, "bullet_color"?: hex, "margin_left"?: px, "indent"?: px}]}
 master.delete_unused -                        -          {}
 master.add_placeholder -                        -          {"master": id, "kind": "text"|"picture"|"media"|"content"|"title", "frame"?: Rect, "id"?: id}
 master.set_title_placeholder -                        -          {"master": id, "enabled": bool}
@@ -517,9 +518,9 @@ shape.change_kind    -                        -          {"slide": id, "object"?
 object.set_effects   -                        -          {"slide": id, "object"?: id, "objects"?: id[], "reflection"?: {size?, opacity?, gap?, blur?}|null, "soft_edge"?: number|null, "effect_3d"?: Effect3d|null}
 button.set_outline    -                        -          {"slide": id, "object"?: id, "objects"?: id[], "outline": Outline|null}
 object.set_button_set -                       -          {"slide": id, "object"?: id, "objects"?: id[], "button_set": string|null}
-object.set_captions  -                        -          {"slide": id, "object": id, "captions": string|null}
-object.set_media     -                        -          {"slide": id, "object": id, "src"?: string, "file_duration_ms"?: u64, "volume"?: number, "trim"?: {"start_ms", "end_ms"?} | null, "compression"?: "course"|"original"|"high"|"standard"|"light"|null, "new_window"?: bool, "controls"?: "none"|"on_hover"|"always", "fade_in_ms"?: u64, "fade_out_ms"?: u64, "loop"?: bool, "autoplay"?: bool}
-media.apply_edits    -                        -          {"slide": id, "object": id, "src": string, "edits": MediaEdit[], "duration_ms"?: number, "include_cuts"?: bool, "captions"?: string|null}
+object.set_captions  -                        -          {"slide": id, "object": id, "captions": string|null, "language"?: tag (captions in one more language), "name"?: string}
+object.set_media     -                        -          {"slide": id, "object": id, "src"?: string, "file_duration_ms"?: u64, "volume"?: number, "trim"?: {"start_ms", "end_ms"?} | null, "compression"?: "course"|"original"|"high"|"standard"|"light"|null, "new_window"?: bool, "controls"?: "none"|"on_hover"|"always", "fade_in_ms"?: u64, "fade_out_ms"?: u64, "loop"?: bool, "rate"?: number (0.5 to 2), "autoplay"?: bool}
+media.apply_edits    -                        -          {"slide": id, "object": id, "src": string, "edits": MediaEdit[], "duration_ms"?: number, "include_cuts"?: bool, "captions"?: string|null, "caption_tracks"?: string[]}
 media.fit_to_file    -                        -          {"src": string, "file_duration_ms": u64}
 media.split          -                        -          {"slide": id, "object": id, "at_ms": u64 (file time), "file_duration_ms"?: u64}
 media.join           -                        -          {"slide": id, "object": id, "at_ms": u64 (file time), "file_duration_ms"?: u64}
@@ -563,7 +564,7 @@ text.change_case     -                        -          {"slide": id, "object":
 text.set_paragraph   -                        -          {"slide": id, "object": id, "align"?: "left"|"center"|"right"|"justify", "valign"?: "top"|"middle"|"bottom", "wrap"?: bool, "direction"?: "horizontal"|"vertical"|"vertical270"|"stacked", "insets"?: {"left"?: number, "top"?: number, "right"?: number, "bottom"?: number}, "columns"?: 1..=3, "column_gap"?: 0..=500|null}
 text.set_paragraphs  -                        -          {"slide": id, "object": id, "start"?: usize, "end"?: usize, "list"?: "none"|"bullet"|"number", "level"?: 0..4, "line_spacing"?: 0.8..3, "line_height"?: {"exactly": 1..400}|{"at_least": 1..400}|null, "space_before"?: 0..200, "space_after"?: 0..200, "number_scheme"?: NumberScheme|null, "start_at"?: 1..99999|null, "bullet"?: one glyph (max 8 bytes)|null, "bullet_icon"?: {"name", "style"?, "path", "even_odd"?}|null, "bullet_scale"?: 0.25..4|null, "bullet_color"?: hex colour|null, "margin_left"?: 0..2000|null, "indent"?: -2000..2000|null, "tab_stops"?: [{"pos": 0..=10000, "kind"?: "left"|"center"|"right"|"decimal"}]|null, "default_tab_stop"?: 1..=2000|null}
 text.set_link        -                        -          {"slide": id, "object": id, "start"?: usize, "end"?: usize, "link": Link|null}
-object.set_autofit   -                        -          {"slide": id, "object": id, "autofit": "none"|"shrink"|"grow"}
+object.set_autofit   -                        -          {"slide": id, "object": id, "autofit": "none"|"shrink"|"grow"|"scroll"}
 table.set_cell       -                        -          {"slide": id, "object": id, "row": usize, "column": usize, "text"?: string, "runs"?: TextRun[], "paragraphs"?: Paragraph[], "fill"?: Color|null, "valign"?: "top"|"middle"|"bottom"}
 table.insert_row     -                        -          {"slide": id, "object": id, "index"?: usize}
 table.delete_row     -                        -          {"slide": id, "object": id, "index": usize}

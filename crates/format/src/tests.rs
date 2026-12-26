@@ -24,6 +24,7 @@ fn minimal_course(title: &str) -> Course {
                 hidden_placeholders: Vec::new(),
                 component_copies: Vec::new(),
                 preserve: false,
+                text_levels: Vec::new(),
                 cursor: None,
                 title_from_slide: None,
                 id: "slide1".into(),
@@ -563,6 +564,9 @@ fn caption_files_survive_a_ccraft_round_trip_for_audio_and_video() {
                 fade_in_ms: 0,
                 fade_out_ms: 0,
                 loop_playback: false,
+                rate: 1.0,
+                caption_tracks: Vec::new(),
+                narration: None,
             },
             "sound.vtt",
         ),
@@ -583,6 +587,9 @@ fn caption_files_survive_a_ccraft_round_trip_for_audio_and_video() {
                 fade_in_ms: 0,
                 fade_out_ms: 0,
                 controls: VideoControls::None,
+                rate: 1.0,
+                loop_playback: false,
+                caption_tracks: Vec::new(),
             },
             "clip.vtt",
         ),
@@ -1367,6 +1374,7 @@ fn verify_project_reports_missing_media() {
         src: "bg.mp3".into(),
         volume: 0.5,
         looping: true,
+        duck_to: None,
     });
     let kept = vec![("logo.png".to_string(), vec![1u8; 8])];
     let bytes = save_project(&course, &kept).expect("save");

@@ -1342,6 +1342,7 @@ pub fn fill_marker_card_rects(
 ) {
     let size = vec2(slide_size.w as f32, slide_size.h as f32);
     for item in items {
+        crate::text_scroll::measure(ctx, item);
         let layout = layout_marker_card(ctx, item, size, egui::Vec2::ZERO);
         if let Visual::Marker { card_rect, .. } = &mut item.visual {
             *card_rect = layout.map(|layout| {

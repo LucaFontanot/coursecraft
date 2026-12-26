@@ -1353,11 +1353,13 @@ fn m109_s4_silent_trailing_cut_video_never_decodes_removed_frames_and_ends_at_cu
         &media,
         0,
         &mut warnings,
-        None,
-        &[MediaCut {
-            start_ms: 8000,
-            end_ms: 10_000,
-        }],
+        &crate::audio_gain::ClipPlay {
+            cuts: vec![MediaCut {
+                start_ms: 8000,
+                end_ms: 10_000,
+            }],
+            ..Default::default()
+        },
     );
     assert!(warnings.is_empty(), "{warnings:?}");
 

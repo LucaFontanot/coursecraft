@@ -323,24 +323,21 @@ fn alt_text(object: &Object) -> Option<&str> {
     }
 }
 
+/// The caption file a learner reads who chose no language: the first one the clip has.
+fn shown_captions(object: &Object) -> Option<&str> {
+    object.kind.caption_files().next()
+}
+
 /// What makes two clips say the same words; `None` for anything but audio and
 /// video.
 fn clip_key(object: &Object) -> Option<String> {
     match &object.kind {
         ObjectKind::Audio {
-            src,
-            captions,
-            trim,
-            cuts,
-            ..
+            src, trim, cuts, ..
         }
         | ObjectKind::Video {
-            src,
-            captions,
-            trim,
-            cuts,
-            ..
-        } => Some(format!("{:?}", (src, captions, trim, cuts))),
+            src, trim, cuts, ..
+        } => Some(format!("{:?}", (src, shown_captions(object), trim, cuts))),
         _ => None,
     }
 }
@@ -348,21 +345,13 @@ fn clip_key(object: &Object) -> Option<String> {
 /// The words of an audio or video clip as the learner hears them, at most `max`
 /// characters: its captions, else its transcript, with removed parts left out.
 fn narration(object: &Object, media: &dyn MediaSource, max: usize) -> Option<String> {
-    let (src, captions, trim, cuts) = match &object.kind {
+    let (src, trim, cuts) = match &object.kind {
         ObjectKind::Audio {
-            src,
-            captions,
-            trim,
-            cuts,
-            ..
+            src, trim, cuts, ..
         }
         | ObjectKind::Video {
-            src,
-            captions,
-            trim,
-            cuts,
-            ..
-        } => (src, captions, *trim, cuts),
+            src, trim, cuts, ..
+        } => (src, *trim, cuts),
         _ => return None,
     };
     let map = ClipMap::new(trim, cuts, None);
@@ -372,7 +361,7 @@ fn narration(object: &Object, media: &dyn MediaSource, max: usize) -> Option<Str
     };
     // One character more than fits, so a cut is noticed.
     let max = max.saturating_add(1);
-    let from_captions = captions.as_deref().and_then(ready).and_then(|bytes| {
+    let from_captions = shown_captions(object).and_then(ready).and_then(|bytes| {
         if bytes.len() > coursecraft_media::webvtt::MAX_INPUT_BYTES {
             return None;
         }

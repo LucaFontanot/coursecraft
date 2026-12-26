@@ -576,7 +576,7 @@ pub fn course_in_language(course: &Course, tag: &str) -> Option<Course> {
         }
     }
     align_entrances(course, &mut out);
-    apply_language_media(&mut out, &language.media);
+    apply_language_media(&mut out, course.main_language(), &language.media);
     Some(out)
 }
 

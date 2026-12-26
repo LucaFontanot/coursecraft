@@ -268,6 +268,8 @@ pub enum UiAction {
     /// Reset the current slide to its master (`slide.reset_to_master`).
     ResetSlideToMaster,
     NarrationFromText,
+    /// Every narration whose words changed, made again.
+    NarrationAgain,
     FindReplace,
     /// Every trigger of the course in one list.
     AllTriggers,
@@ -2875,6 +2877,13 @@ const AI: &[Group] = &[
                         Icon::SpeakerHigh,
                         Small,
                         Ui(UiAction::NarrationFromText),
+                    ),
+                    item(
+                        "ai.audio.narration_again",
+                        "Make Narration Again…",
+                        Icon::ArrowClockwise,
+                        Small,
+                        Ui(UiAction::NarrationAgain),
                     ),
                     item(
                         "ai.audio.effect",

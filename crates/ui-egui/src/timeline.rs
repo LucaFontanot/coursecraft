@@ -176,6 +176,8 @@ pub struct CachedTimelineObject {
     pub media_cuts: Vec<coursecraft_course::MediaCut>,
     /// Split points of audio/video objects, in file time.
     pub media_splits: Vec<u64>,
+    /// File time to clip time of audio/video objects, the playback rate included.
+    pub(crate) media_map: Option<coursecraft_course::ClipMap>,
     /// Whether a transcript sidecar exists for `media_src` (refreshed per frame).
     pub has_transcript: bool,
 }
@@ -1692,11 +1694,11 @@ fn draw_bar_or_preview(
             // An audio bar shows its waveform; the icon alone keeps it readable.
             let show_text = waveform
                 .as_ref()
-                .is_none_or(|(peaks, _, _, _)| peaks.is_empty());
+                .is_none_or(|(peaks, _, _, _, _)| peaks.is_empty());
             crate::timeline_bars::paint_bar_label(painter, obj, bar_rect, is_selected, show_text);
         }
 
-        if let Some((peaks, file_dur_ms, trim, media_cuts)) = waveform
+        if let Some((peaks, file_dur_ms, trim, media_cuts, rate)) = waveform
             && !peaks.is_empty()
             && bar_rect.width() >= 4.0
         {
@@ -1704,7 +1706,9 @@ fn draw_bar_or_preview(
             let eff_end = timing
                 .end_ms
                 .map_or(duration_ms, |end| shifted_ms(end, shift));
-            let bar_len_ms = u64::from(eff_end.saturating_sub(eff_start));
+            // A clip at twice its speed shows twice as much of the file.
+            let bar_len_ms =
+                (f64::from(eff_end.saturating_sub(eff_start)) * f64::from(rate)).round() as u64;
             // One segment per kept part, at real time scale: removed
             // parts draw no peaks and take no width.
             let segments = match file_dur_ms {
@@ -2201,20 +2205,26 @@ type AudioWaveform<'a> = (
     Option<u64>,
     Option<coursecraft_course::Trim>,
     &'a [coursecraft_course::MediaCut],
+    f32,
 );
 
 fn audio_waveform_for_object<'a>(editor: &'a Editor, oid: &str) -> Option<AudioWaveform<'a>> {
     let slide = editor.session.course.slide(&editor.selection.slide)?;
     let (obj, _) = slide.object(oid)?;
     let coursecraft_course::ObjectKind::Audio {
-        src, trim, cuts, ..
+        src,
+        trim,
+        cuts,
+        rate,
+        ..
     } = &obj.kind
     else {
         return None;
     };
     let peaks = editor.audio_waveforms.get(src)?.as_deref()?;
     let dur = editor.audio_durations.get(src).copied().flatten();
-    Some((peaks, dur, *trim, cuts))
+    let rate = coursecraft_course::sane_media_rate(*rate);
+    Some((peaks, dur, *trim, cuts, rate))
 }
 
 /// Whether the media object `oid` on the current timeline has a trim window.
@@ -2916,7 +2926,11 @@ fn render_object_rows(
 
         // A clip with a trim or cuts places its cue markers in clip
         // time, and a cue in a removed part is not drawn on the bar.
-        let cue_info = if object.media_trim.is_some() || !object.media_cuts.is_empty() {
+        let cue_info = if object
+            .media_map
+            .as_ref()
+            .is_some_and(|map| !map.is_plain() || !map.is_normal_rate())
+        {
             cuts::clip_info(editor, oid)
         } else {
             None

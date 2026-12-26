@@ -302,6 +302,7 @@ fn m104_s8_rtl_chrome_language_reaches_text_layout() {
             rect,
             rect,
             &mut Default::default(),
+            &[],
             &mut true,
             &mut 0,
             false,

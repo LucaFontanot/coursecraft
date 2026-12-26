@@ -6,10 +6,14 @@
 //! splits are stored in file time. This module is the only place that
 //! converts between the clocks; every other crate asks it.
 //!
+//! The author's playback rate belongs to clip time: a clip that plays at
+//! twice its speed is half as long in clip time ([`ClipMap::at_rate`]).
+//! The learner's playback speed is not in here; it runs the whole slide.
+//!
 //! Ranges are half-open, `[start_ms, end_ms)`. A position exactly at a
 //! cut's start is removed; a position exactly at its end is kept.
 
-use crate::{MAX_TRIM_MS, MediaCut, Object, ObjectKind, Trim};
+use crate::{MAX_TRIM_MS, MediaCut, Object, ObjectKind, Trim, sane_media_rate};
 
 /// One kept part of a clip, in file time. `end_ms` is `None` only for the
 /// last part of a clip whose file length is unknown.
@@ -41,6 +45,20 @@ pub struct ClipMap {
     window_end_ms: Option<u64>,
     kept: Vec<MediaRange>,
     removed: Vec<MediaCut>,
+    /// The author's playback rate in thousandths; 1000 plays as recorded.
+    rate_permille: u64,
+}
+
+/// The rate of a clip that plays as recorded, in thousandths.
+const NORMAL_RATE: u64 = 1000;
+
+/// Kept milliseconds of the file as clip time at `rate_permille`, rounded.
+fn kept_to_clip(kept_ms: u64, rate_permille: u64) -> u64 {
+    if rate_permille == NORMAL_RATE {
+        return kept_ms;
+    }
+    let rate = rate_permille.max(1);
+    kept_ms.saturating_mul(NORMAL_RATE).saturating_add(rate / 2) / rate
 }
 
 fn clamp_time(value: u64) -> u64 {
@@ -131,7 +149,25 @@ impl ClipMap {
             window_end_ms,
             kept,
             removed: merged,
+            rate_permille: NORMAL_RATE,
         }
+    }
+
+    /// The same clip played at the author's `rate`: its kept parts and file
+    /// times stay, its clip times shrink or grow. A rate that is not a number
+    /// is 1, and any other is held within
+    /// [`crate::MIN_MEDIA_RATE`]`..=`[`crate::MAX_MEDIA_RATE`].
+    #[must_use]
+    pub fn at_rate(mut self, rate: f32) -> Self {
+        // Within 500..=2000 after the clamp, so the cast keeps the value.
+        self.rate_permille = (f64::from(sane_media_rate(rate)) * 1000.0).round() as u64;
+        self
+    }
+
+    /// Whether the clip plays as fast as it was recorded.
+    #[must_use]
+    pub fn is_normal_rate(&self) -> bool {
+        self.rate_permille == NORMAL_RATE
     }
 
     /// The kept parts of the clip, in file-time order. Together with
@@ -184,6 +220,12 @@ impl ClipMap {
     /// Length of the clip in clip time, or `None` when it is open-ended.
     #[must_use]
     pub fn clip_length_ms(&self) -> Option<u64> {
+        self.kept_length_ms()
+            .map(|kept| kept_to_clip(kept, self.rate_permille))
+    }
+
+    /// Length of the kept parts in file milliseconds.
+    fn kept_length_ms(&self) -> Option<u64> {
         let mut total: u64 = 0;
         for part in &self.kept {
             total = total.saturating_add(part.len_ms()?);
@@ -206,6 +248,12 @@ impl ClipMap {
     /// is a valid position.
     #[must_use]
     pub fn file_to_clip_ms(&self, file_ms: u64) -> Option<u64> {
+        self.file_to_kept_ms(file_ms)
+            .map(|kept| kept_to_clip(kept, self.rate_permille))
+    }
+
+    /// [`Self::file_to_clip_ms`] before the playback rate.
+    fn file_to_kept_ms(&self, file_ms: u64) -> Option<u64> {
         let mut clip_ms = 0u64;
         for part in &self.kept {
             if file_ms < part.start_ms {
@@ -215,7 +263,7 @@ impl ClipMap {
                 Some(end) if file_ms >= end => {
                     if file_ms == end && part_is_last(self, part) {
                         // The end of the whole clip.
-                        return self.clip_length_ms();
+                        return self.kept_length_ms();
                     }
                     clip_ms = clip_ms.saturating_add(end.saturating_sub(part.start_ms));
                 }
@@ -259,8 +307,11 @@ impl ClipMap {
         } else {
             whole_ms as u64
         };
-        let clip_whole = self.file_to_clip_ms(whole)?;
-        Some(clip_whole as f64 + (file_ms - whole_ms))
+        let kept = self.file_to_kept_ms(whole)? as f64 + (file_ms - whole_ms);
+        if self.is_normal_rate() {
+            return Some(kept);
+        }
+        Some(kept * NORMAL_RATE as f64 / self.rate_permille.max(1) as f64)
     }
 
     /// Like [`Self::file_to_clip_ms`], but a position inside a removed
@@ -309,6 +360,26 @@ impl ClipMap {
     /// `clip_ms` is past the end of a finite clip.
     #[must_use]
     pub fn clip_to_file_ms(&self, clip_ms: u64) -> Option<u64> {
+        if self.is_normal_rate() {
+            return self.kept_to_file_ms(clip_ms);
+        }
+        let mut kept = clip_ms.saturating_mul(self.rate_permille) / NORMAL_RATE;
+        // Rounding must neither pass the end early nor lose it.
+        if let (Some(length), Some(kept_length)) = (self.clip_length_ms(), self.kept_length_ms()) {
+            if clip_ms > length {
+                return None;
+            }
+            kept = if clip_ms == length {
+                kept_length
+            } else {
+                kept.min(kept_length.saturating_sub(1))
+            };
+        }
+        self.kept_to_file_ms(kept)
+    }
+
+    /// [`Self::clip_to_file_ms`] before the playback rate.
+    fn kept_to_file_ms(&self, clip_ms: u64) -> Option<u64> {
         let mut acc = 0u64;
         for part in &self.kept {
             match part.end_ms {
@@ -378,14 +449,18 @@ fn part_is_last(map: &ClipMap, part: &MediaRange) -> bool {
 }
 
 impl Object {
-    /// The time map of this object's clip: its trim and cuts over a file
+    /// The time map of this object's clip: its trim, cuts and playback rate over a file
     /// of `file_ms` milliseconds (`None` when the length is unknown).
     /// `None` for objects that are not audio or video.
     #[must_use]
     pub fn clip_map(&self, file_ms: Option<u64>) -> Option<ClipMap> {
         match &self.kind {
-            ObjectKind::Audio { trim, cuts, .. } => Some(ClipMap::new(*trim, cuts, file_ms)),
-            ObjectKind::Video { trim, cuts, .. } => Some(ClipMap::new(*trim, cuts, file_ms)),
+            ObjectKind::Audio {
+                trim, cuts, rate, ..
+            }
+            | ObjectKind::Video {
+                trim, cuts, rate, ..
+            } => Some(ClipMap::new(*trim, cuts, file_ms).at_rate(*rate)),
             _ => None,
         }
     }
@@ -401,6 +476,40 @@ mod tests {
 
     fn trim(start_ms: u64, end_ms: Option<u64>) -> Option<Trim> {
         Some(Trim { start_ms, end_ms })
+    }
+
+    #[test]
+    fn a_rate_scales_clip_time_and_never_file_time() {
+        // Keeps [1000, 3000) and [5000, 9000): 6000 ms of the file.
+        let plain = ClipMap::new(trim(1000, Some(9000)), &[cut(3000, 5000)], None);
+        let fast = plain.clone().at_rate(2.0);
+        assert_eq!(fast.clip_length_ms(), Some(3000));
+        assert_eq!(fast.effective_start_ms(), 1000);
+        assert_eq!(fast.effective_end_ms(), Some(9000));
+        assert_eq!(fast.file_to_clip_ms(2000), Some(500));
+        assert_eq!(fast.file_to_clip_ms(5000), Some(1000));
+        assert_eq!(fast.file_to_clip_ms(4000), None);
+        assert_eq!(fast.file_to_clip_snapped_ms(4000), Some(1000));
+        assert_eq!(fast.clip_to_file_ms(1000), Some(5000));
+        assert_eq!(fast.clip_to_file_ms(3000), Some(9000));
+        assert_eq!(fast.clip_to_file_ms(3001), None);
+        assert_eq!(fast.file_to_clip_f64(2001.0), Some(500.5));
+        let slow = plain.clone().at_rate(0.5);
+        assert_eq!(slow.clip_length_ms(), Some(12_000));
+        assert_eq!(slow.clip_to_file_ms(4000), Some(5000));
+        assert!(plain.is_normal_rate() && !slow.is_normal_rate());
+        assert_eq!(plain.clone().at_rate(1.0), plain);
+        assert_eq!(plain.clone().at_rate(f32::NAN), plain);
+    }
+
+    #[test]
+    fn a_rate_never_reaches_the_end_early() {
+        let map = ClipMap::new(None, &[], Some(1001)).at_rate(1.5);
+        let length = map.clip_length_ms().unwrap();
+        assert_eq!(map.clip_to_file_ms(length), Some(1001));
+        for clip_ms in 0..length {
+            assert!(map.clip_to_file_ms(clip_ms).unwrap() < 1001);
+        }
     }
 
     /// Tiny seeded generator (xorshift64) so the property-style tests are

@@ -580,3 +580,21 @@ fn m110_s8_build_theme_pack_passes_checker_for_all_valid_course_shapes() {
         assert!(left.contains(kind), "missing {kind} in {left}");
     }
 }
+
+#[test]
+fn a_pack_holds_a_sound_without_the_words_it_was_made_from() {
+    let mut s = Session::blank("Course");
+    apply(&mut s, pack("#7A1F5C"));
+    let sound = serde_json::from_value(json!({
+        "id": "voice", "frame": { "x": 0.0, "y": 0.0, "w": 40.0, "h": 40.0 },
+        "kind": { "type": "audio", "src": "voice.mp3",
+                  "narration": { "text": "PRIVATE_WORDS", "engine": "kokoro" } }
+    }))
+    .expect("sound");
+    s.course.templates[0].objects.push(sound);
+    let built = crate::build_theme_pack(&s.course, [("voice.mp3", &b"ID3"[..])], &choice(&s))
+        .expect("pack");
+    assert_eq!(built.pack.course.templates[0].objects.len(), 2);
+    assert!(!built.pack.course.has_narrations());
+    assert!(s.course.has_narrations(), "the course keeps them");
+}

@@ -147,7 +147,7 @@ fn a_replaced_video_plays_whole_and_keeps_its_cues_in_clip_time() {
         "slide/gone/object/pic/image": {"src": "b-it.png"}
     }}]}));
     let files = two.languages[0].media.clone();
-    apply_language_media(&mut two, &files);
+    apply_language_media(&mut two, "en", &files);
     let slide = two.slides().next().unwrap();
     let ObjectKind::Image { src, .. } = &slide.object("pic").unwrap().0.kind else {
         panic!("picture");
@@ -218,11 +218,69 @@ fn pictures_of_states_and_picture_fills_have_a_file_per_language() {
             },
         );
     }
-    apply_language_media(&mut one, &files);
+    apply_language_media(&mut one, "en", &files);
     let shown: Vec<String> = language_media_slots(&one)
         .iter()
         .filter(|slot| slot.id.starts_with(&prefix))
         .map(|slot| slot.src.to_owned())
         .collect();
     assert_eq!(shown, ["it-wall.png", "it-wall2.png", "it-glow.png"]);
+}
+
+/// The first caption file and the further ones of a clip with English, Italian and German
+/// captions, in `language`, whose own files are `media`.
+fn captions_shown(language: &str, media: serde_json::Value) -> (Option<String>, Vec<String>) {
+    let mut two = course(json!({}));
+    let ObjectKind::Video {
+        captions,
+        caption_tracks,
+        ..
+    } = &mut two.scenes[0].slides[0].objects[1].kind
+    else {
+        panic!("video");
+    };
+    *captions = Some("en.vtt".into());
+    *caption_tracks = serde_json::from_value(json!([
+        {"src": "it.vtt", "language": "it"}, {"src": "de.vtt", "language": "de"}
+    ]))
+    .unwrap();
+    let files = serde_json::from_value(media).unwrap();
+    two.language = Some(language.to_owned());
+    apply_language_media(&mut two, "en", &files);
+    assert_eq!(errors(&two), Vec::<String>::new());
+    let kind = &two.scenes[0].slides[0].objects[1].kind;
+    (
+        kind.captions().map(str::to_owned),
+        kind.caption_tracks()
+            .iter()
+            .map(|track| format!("{} {}", track.language, track.src))
+            .collect(),
+    )
+}
+
+#[test]
+fn a_clip_with_several_caption_tracks_shows_the_one_of_the_language() {
+    let tracks = |list: &[&str]| list.iter().map(|t| (*t).to_owned()).collect::<Vec<_>>();
+    assert_eq!(
+        captions_shown("it", json!({})),
+        (Some("it.vtt".into()), tracks(&["en en.vtt", "de de.vtt"])),
+        "its track comes first"
+    );
+    let own = json!({"slide/s1/object/clip/captions": {"src": "own.vtt"}});
+    assert_eq!(
+        captions_shown("it", own),
+        (Some("own.vtt".into()), tracks(&["en en.vtt", "de de.vtt"])),
+        "the file chosen for the language wins"
+    );
+    assert_eq!(
+        captions_shown("fr", json!({})),
+        (None, tracks(&["en en.vtt", "it it.vtt", "de de.vtt"])),
+        "without either, the main language's words, under its name"
+    );
+    let recording = json!({"slide/s1/object/clip/video": {"src": "v-it.mp4"}});
+    assert_eq!(
+        captions_shown("it", recording),
+        (Some("it.vtt".into()), Vec::new()),
+        "captions of another recording go"
+    );
 }

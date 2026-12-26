@@ -316,6 +316,7 @@ fn course_json_srcs_match_package_files() {
         src: "music.wav".into(),
         volume: 0.5,
         looping: true,
+        duck_to: None,
     });
     course.resources.push(resource("r1", "voice.wav"));
     with_output(&mut course, high());
@@ -1166,6 +1167,25 @@ fn packaged_audio(packaged: &Course, object_id: &str) -> (String, Option<String>
 }
 
 #[test]
+fn a_plain_narration_leaves_its_words_in_the_project() {
+    let mut course = minimal_course("Narration");
+    let slide = &mut course.scenes[0].slides[0];
+    slide.objects.push(audio_with(
+        "a1",
+        "voice.wav",
+        serde_json::json!({ "narration": { "text": "Private draft.", "engine": "kokoro" } }),
+    ));
+    with_output(&mut course, Some(OutputQuality::preset(Preset::Original)));
+    let media = media_of(&[("voice.wav", ladder_wav())]);
+    let files = build_with(&course, &media, Some(&KeptBytes)).expect("builds");
+    let json = file(&files, "course.json").expect("course");
+    assert!(!String::from_utf8_lossy(&json.bytes).contains("Private draft."));
+    let packaged = packaged_course(&files);
+    assert_eq!(packaged_audio(&packaged, "a1").0, "voice.wav");
+    assert!(!packaged.has_narrations());
+}
+
+#[test]
 fn m109_s6_two_objects_sharing_a_file_with_different_cuts_get_separate_files_and_no_original() {
     let mut course = minimal_course("Two cuts, one file");
     let slide = &mut course.scenes[0].slides[0];
@@ -1173,6 +1193,7 @@ fn m109_s6_two_objects_sharing_a_file_with_different_cuts_get_separate_files_and
         "id": "a1",
         "kind": { "type": "audio", "src": "voice.wav",
             "trim": { "start_ms": 0 }, "splits": [700],
+            "narration": { "text": "Private draft.", "engine": "kokoro" },
             "cuts": [{ "start_ms": 1000, "end_ms": 2000 }] },
         "frame": { "x": 0, "y": 0, "w": 10, "h": 10 },
         "timing": { "start_ms": 250, "end_ms": 4000 }
@@ -1221,6 +1242,10 @@ fn m109_s6_two_objects_sharing_a_file_with_different_cuts_get_separate_files_and
     );
     let obj1 = &packaged.scenes[0].slides[0].objects[0];
     assert!(
+        obj1.kind.narration().is_none(),
+        "what a narration was made from stays in the project"
+    );
+    assert!(
         matches!(
             obj1.kind,
             coursecraft_course::ObjectKind::Audio { trim: None, .. }
@@ -1252,6 +1277,7 @@ fn m109_s6_original_ships_when_a_plain_clip_resource_and_background_audio_still_
         src: "voice.wav".into(),
         volume: 1.0,
         looping: false,
+        duck_to: None,
     });
     with_output(&mut course, high());
     let wav = ladder_wav();

@@ -1078,6 +1078,7 @@ fn rewrite_clip_object(
             cuts,
             splits,
             captions,
+            caption_tracks,
             ..
         } => {
             splits.clear();
@@ -1086,6 +1087,7 @@ fn rewrite_clip_object(
                 trim,
                 cuts,
                 captions,
+                caption_tracks,
                 key,
                 uses,
                 variant_names,
@@ -1099,6 +1101,7 @@ fn rewrite_clip_object(
             cuts,
             splits,
             captions,
+            caption_tracks,
             cues,
             ..
         } => {
@@ -1108,6 +1111,7 @@ fn rewrite_clip_object(
                 trim,
                 cuts,
                 captions,
+                caption_tracks,
                 key,
                 uses,
                 variant_names,
@@ -1177,6 +1181,7 @@ fn rewrite_clip_fields(
     trim: &mut Option<coursecraft_course::Trim>,
     cuts: &mut Vec<coursecraft_course::MediaCut>,
     captions: &mut Option<String>,
+    caption_tracks: &mut [coursecraft_course::CaptionTrack],
     key: &ClipKey,
     uses: &HashMap<ClipKey, ClipUse>,
     variant_names: &HashMap<ClipKey, String>,
@@ -1192,10 +1197,13 @@ fn rewrite_clip_fields(
         }
         *trim = None;
         cuts.clear();
-        if let Some(cap) = captions
-            && let Some(name) = caption_names.get(&(cap.clone(), u.kept.clone()))
-        {
-            cap.clone_from(name);
+        let files = captions
+            .iter_mut()
+            .chain(caption_tracks.iter_mut().map(|track| &mut track.src));
+        for cap in files {
+            if let Some(name) = caption_names.get(&(cap.clone(), u.kept.clone())) {
+                cap.clone_from(name);
+            }
         }
     } else {
         if u.strip_cuts {
@@ -1803,21 +1811,12 @@ fn build_package_entries(
                 },
             ) = (&clip_key, &r.owner)
         {
-            let (trim, cuts, captions) = match &object.kind {
-                coursecraft_course::ObjectKind::Audio {
-                    trim,
-                    cuts,
-                    captions,
-                    ..
-                }
-                | coursecraft_course::ObjectKind::Video {
-                    trim,
-                    cuts,
-                    captions,
-                    ..
-                } => (*trim, cuts.clone(), captions.clone()),
-                _ => (None, Vec::new(), None),
+            let (trim, cuts) = match &object.kind {
+                coursecraft_course::ObjectKind::Audio { trim, cuts, .. }
+                | coursecraft_course::ObjectKind::Video { trim, cuts, .. } => (*trim, cuts.clone()),
+                _ => (None, Vec::new()),
             };
+            let captions = object.kind.caption_files().map(str::to_owned).collect();
             clip_uses_raw.push(ClipUseRaw {
                 key: key.clone(),
                 src: r.src,
@@ -2355,6 +2354,7 @@ fn prepare_published_course_json(
         && course.templates.is_empty()
         && course.feedback_layouts.is_none()
         && !course.has_component_data()
+        && !course.has_narrations()
         && (for_review || course.comments.is_empty())
         && !needs_lrs_change
     {
@@ -2364,6 +2364,7 @@ fn prepare_published_course_json(
     published.templates.clear();
     published.feedback_layouts = None;
     published.drop_components();
+    published.drop_narrations();
     // Review comments are authoring-only and never travel in a package. A
     // review copy is the one exception: it carries them so earlier rounds show.
     if !for_review {

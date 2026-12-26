@@ -69,6 +69,7 @@ pub const CHROME_STRINGS: &[(&str, &str)] = &[
     ("captionBackgroundAuthor", "Course default"),
     ("captionBackgroundSolid", "Solid"),
     ("captionBackgroundNone", "None"),
+    ("captionLanguage", "Caption language"),
     ("courseLanguage", "Language"),
     ("courseOutline", "Course outline"),
     ("previousSlide", "Previous slide"),
@@ -1247,6 +1248,10 @@ pub struct BackgroundAudio {
     pub volume: f32,
     #[serde(rename = "loop", default = "yes", skip_serializing_if = "is_true")]
     pub looping: bool,
+    /// The share of its volume left while a sound or a video with sound plays on the
+    /// slide (`0.0..=1.0`); absent when it stays as loud.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub duck_to: Option<f32>,
 }
 
 /// Reserved media object id for a course's background audio. The dot keeps it
@@ -2002,6 +2007,10 @@ pub struct Slide {
     /// Meaningless on other slides. Omitted when false.
     #[serde(default, skip_serializing_if = "is_false")]
     pub preserve: bool,
+    /// On a master: the look of its text by list level, for the text places of the master and
+    /// its layouts. A layout's own replace its master's. Authoring only. Omitted when empty.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub text_levels: Vec<crate::TextLevel>,
     /// The mouse cursor over this slide, when the author set one. `None` is
     /// the normal arrow (and the hand over clickable objects). Omitted when
     /// unset, so existing courses stay byte-identical.

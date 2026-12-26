@@ -718,3 +718,59 @@ fn resetting_the_look_gives_the_triggers_the_name_that_comes_back() {
     assert!(!c.component_triggers_differ(slide(&c, "s2"), "g2"));
     assert_eq!(errors(&c), Vec::<String>::new());
 }
+
+#[test]
+fn narration_words_stay_with_the_file_and_caption_tracks_are_merged_by_language() {
+    let mut c = course();
+    let voice = json!({
+        "id": "voice", "name": "voice", "group": "grp",
+        "frame": {"x": 0.0, "y": 60.0, "w": 40.0, "h": 40.0},
+        "kind": {
+            "type": "audio", "src": "one.mp3", "captions": "one.vtt",
+            "caption_tracks": [{"src": "it.vtt", "language": "it"}],
+            "narration": {"text": "One", "engine": "kokoro"},
+        },
+    });
+    c.components[0]
+        .objects
+        .push(serde_json::from_value(voice).expect("sound"));
+    place(&mut c, "s1", None, "a", 0.0);
+    place(&mut c, "s2", None, "b", 0.0);
+    let part = |c: &Course, slide_id: &str| -> String {
+        slide(c, slide_id).component_copies[0].parts["voice"].clone()
+    };
+    let (follows, own) = (part(&c, "s1"), part(&c, "s2"));
+    edit(&mut c, "s2", &own, |o| {
+        o["kind"]["src"] = json!("mine.mp3");
+        o["kind"]["narration"]["text"] = json!("Mine");
+        o["kind"]["caption_tracks"]
+            .as_array_mut()
+            .expect("tracks")
+            .push(json!({"src": "fr.vtt", "language": "fr"}));
+    });
+    let before = c.components.clone();
+    let mut changed = serde_json::to_value(&c.components[0].objects[2]).expect("json");
+    changed["kind"]["src"] = json!("two.mp3");
+    changed["kind"]["narration"] = json!({"text": "Two", "engine": "kokoro", "voice": "x"});
+    changed["kind"]["caption_tracks"] = json!([
+        {"src": "it2.vtt", "language": "it"}, {"src": "de.vtt", "language": "de"}
+    ]);
+    c.components[0].objects[2] = serde_json::from_value(changed).expect("sound");
+    c.sync_components(&before, false).expect("synced");
+
+    let first = json_of(&c, "s1", &follows);
+    assert_eq!(first["kind"]["src"], "two.mp3");
+    assert_eq!(first["kind"]["narration"]["text"], "Two");
+    let second = json_of(&c, "s2", &own);
+    assert_eq!(second["kind"]["src"], "mine.mp3");
+    assert_eq!(second["kind"]["narration"]["text"], "Mine");
+    assert_eq!(second["kind"]["narration"].get("voice"), None);
+    let mut files: Vec<&str> = second["kind"]["caption_tracks"]
+        .as_array()
+        .expect("tracks")
+        .iter()
+        .filter_map(|track| track["src"].as_str())
+        .collect();
+    files.sort_unstable();
+    assert_eq!(files, ["de.vtt", "fr.vtt", "it2.vtt"]);
+}

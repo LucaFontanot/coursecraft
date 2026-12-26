@@ -1536,7 +1536,8 @@ pub fn render_slide_rgba_with_provider(
         }
 
         let forced = (!opts.layers.is_empty()).then_some(opts.layers.as_slice());
-        return render_player_rgba_with(&player, opts.width, &[], forced, media, None, provider);
+        let items = player_items(&player, &[], forced);
+        return render_player_items(&player, opts.width, items, media, None, provider);
     }
 
     let mut items = compose_authoring(course, slide, None);
@@ -1562,7 +1563,8 @@ pub fn render_slide_rgba_with_provider(
 /// certificate's Print button can print the slide without itself.
 ///
 /// `time` is the input time in seconds egui sees, so entrance animations and
-/// transitions draw at that moment. `None` keeps the still-render behaviour.
+/// transitions draw at that moment. `None` keeps the still-render behaviour, for paper: text in
+/// a scrolling box is made smaller so that all of it shows.
 ///
 /// # Errors
 /// Returns [`RenderError::SlideNotFound`] if the player has no current slide,
@@ -1575,7 +1577,7 @@ pub fn render_player_rgba(
     media: &dyn MediaSource,
     time: Option<f64>,
 ) -> Result<RgbaImage, RenderError> {
-    render_player_rgba_with(player, width, exclude, None, media, time, None)
+    render_player_rgba_with_provider(player, width, exclude, media, time, None)
 }
 
 /// Like [`render_player_rgba`], with an installed-font provider (desktop
@@ -1592,23 +1594,20 @@ pub fn render_player_rgba_with_provider(
     time: Option<f64>,
     provider: Option<std::sync::Arc<dyn crate::font::SystemFontProvider>>,
 ) -> Result<RgbaImage, RenderError> {
-    render_player_rgba_with(player, width, exclude, None, media, time, provider)
+    let mut items = player_items(player, exclude, None);
+    if time.is_none() {
+        // Nobody scrolls paper.
+        crate::text_scroll::fit_whole_text(&mut items);
+    }
+    render_player_items(player, width, items, media, time, provider)
 }
 
-fn render_player_rgba_with(
+/// What `player` shows now, without the objects in `exclude`.
+fn player_items(
     player: &Player<'_>,
-    width: u32,
     exclude: &[String],
     forced_layers: Option<&[String]>,
-    media: &dyn MediaSource,
-    time: Option<f64>,
-    provider: Option<std::sync::Arc<dyn crate::font::SystemFontProvider>>,
-) -> Result<RgbaImage, RenderError> {
-    let course = player.course();
-    let slide = player.current_slide().ok_or_else(|| {
-        RenderError::SlideNotFound(format!("slide index {}", player.state().slide))
-    })?;
-
+) -> Vec<crate::compose::DrawItem> {
     let mut items = compose_with_layers(player, forced_layers);
     if !exclude.is_empty() {
         items.retain(|item| match &item.hit {
@@ -1618,6 +1617,21 @@ fn render_player_rgba_with(
             _ => true,
         });
     }
+    items
+}
+
+fn render_player_items(
+    player: &Player<'_>,
+    width: u32,
+    items: Vec<crate::compose::DrawItem>,
+    media: &dyn MediaSource,
+    time: Option<f64>,
+    provider: Option<std::sync::Arc<dyn crate::font::SystemFontProvider>>,
+) -> Result<RgbaImage, RenderError> {
+    let course = player.course();
+    let slide = player.current_slide().ok_or_else(|| {
+        RenderError::SlideNotFound(format!("slide index {}", player.state().slide))
+    })?;
     render_items_rgba_with_provider(course, slide, width, items, media, time, provider)
 }
 

@@ -102,6 +102,11 @@ pub fn all_used_font_families(course: &Course) -> std::collections::HashSet<Stri
     if let Some(font) = &course.player.caption_style.font {
         add(font);
     }
+    for level in course.masters.iter().flat_map(|m| &m.text_levels) {
+        if let Some(font) = &level.font {
+            add(font);
+        }
+    }
     for ts in &course.text_styles {
         collect_runs_faces(&mut out, &ts.style, &[]);
     }

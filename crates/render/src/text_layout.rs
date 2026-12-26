@@ -130,7 +130,7 @@ fn valign_tag(valign: VAlign) -> u8 {
 
 fn autofit_tag(autofit: Autofit) -> u8 {
     match autofit {
-        Autofit::None | Autofit::Grow => 0,
+        Autofit::None | Autofit::Grow | Autofit::Scroll => 0,
         Autofit::Shrink => 1,
     }
 }
@@ -3953,7 +3953,7 @@ pub(crate) fn text_box_layout(
 /// The link regions of one text box, in slide coordinates (`scale` 1), laid out with
 /// the box's wrap, insets and direction exactly as it is painted.
 #[allow(clippy::too_many_arguments)]
-fn box_links(
+pub(crate) fn box_links(
     ctx: &Context,
     frame: Rect,
     runs: &[ResolvedTextRun],
@@ -4015,6 +4015,7 @@ fn has_link(runs: &[ResolvedTextRun]) -> bool {
 /// focus ring all agree with what is drawn. No play-time decision is made here.
 pub fn fill_item_links(ctx: &Context, items: &mut [DrawItem]) {
     for item in items {
+        crate::text_scroll::measure(ctx, item);
         let mut found = Vec::new();
         let frame = if item.rect.is_positive() {
             item.rect
@@ -4056,14 +4057,17 @@ pub fn fill_item_links(ctx: &Context, items: &mut [DrawItem]) {
                 column_gap,
                 ..
             } => {
-                let links = box_links(
-                    ctx,
-                    frame,
-                    runs,
-                    paragraphs,
-                    (*align, *valign, *autofit),
-                    (*wrap, *insets, *direction, *columns, *column_gap),
-                );
+                let links = match crate::text_scroll::scrolled_measured(item) {
+                    Some(text) => crate::text_scroll::links_in_sight(ctx, item, &text),
+                    None => box_links(
+                        ctx,
+                        frame,
+                        runs,
+                        paragraphs,
+                        (*align, *valign, *autofit),
+                        (*wrap, *insets, *direction, *columns, *column_gap),
+                    ),
+                };
                 found.extend(to_fractions(frame, links, next_link_group(&found)));
             }
             Visual::Path(path) if path.text.is_some() => {

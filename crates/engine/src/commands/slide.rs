@@ -13,6 +13,7 @@ use coursecraft_course::{
 use coursecraft_format::languages::{languages_of_slide, paste_slide_languages};
 use serde_json::{Value as Json, json};
 
+use super::text_levels_follow::Followed;
 use super::{
     MAX_DURATION_MS, add_feedback_layers, add_submit_button, bad, builtin_designs, course,
     default_multiple_choice_question, fresh_id, keep_valid, obj, opt, question_insert, req,
@@ -377,6 +378,7 @@ fn slide_add_with_master(s: &mut Session, p: &Json, master: Option<&str>) -> Res
         hidden_placeholders: Vec::new(),
         component_copies: Vec::new(),
         preserve: false,
+        text_levels: Vec::new(),
         cursor: None,
         title_from_slide: None,
         id: id.clone(),
@@ -728,6 +730,7 @@ pub(super) fn slide_paste(s: &mut Session, p: &Json) -> Result<Json> {
     for guide in &guides {
         super::course::check_guide_pos(C, guide.at)?;
     }
+    let followed = Followed::brought(&source, &layouts);
     if let Some(mid) = source.master.clone() {
         let same_builtin = super::builtin_designs::design_of(&mid).filter(|design| {
             layouts.iter().find(|m| m.id == mid).is_some_and(|wanted| {
@@ -771,6 +774,9 @@ pub(super) fn slide_paste(s: &mut Session, p: &Json) -> Result<Json> {
             }
         }
     }
+    // The layout it found here can belong to a slide master with other text levels.
+    let levels_here = Followed::on(&s.course, &source);
+    super::text_levels_follow::go_to(&mut source, &followed, None, &levels_here)?;
     let brought = super::component::bring_components(C, p, &mut s.course, &mut source)?;
     let source_followed = s.course.master(&old_id).is_none()
         && s.course.slide_has_title_source(&source)
@@ -1011,6 +1017,7 @@ pub(crate) fn blank_master(id: String, title: String, parent: Option<String>) ->
         hidden_placeholders: Vec::new(),
         component_copies: Vec::new(),
         preserve: false,
+        text_levels: Vec::new(),
         cursor: None,
         title_from_slide: None,
         id,
@@ -1687,6 +1694,9 @@ fn placeholder_underlying_kind(course: &Course, kind: PlaceholderKind) -> Object
             fade_in_ms: 0,
             fade_out_ms: 0,
             controls: coursecraft_course::VideoControls::None,
+            rate: 1.0,
+            loop_playback: false,
+            caption_tracks: Vec::new(),
         },
     }
 }
@@ -2353,6 +2363,13 @@ pub(super) fn slide_set_master(s: &mut Session, p: &Json) -> Result<Json> {
             out
         })
         .unwrap_or_default();
+    let followed: Vec<(String, Followed)> = slides
+        .iter()
+        .filter_map(|id| {
+            let slide = s.course.play_slide(id)?;
+            Some((id.clone(), Followed::on(&s.course, slide)))
+        })
+        .collect();
     let banks = s
         .course
         .banks
@@ -2409,6 +2426,7 @@ pub(super) fn slide_set_master(s: &mut Session, p: &Json) -> Result<Json> {
             }
         }
     }
+    super::text_levels_follow::after_new_master(&mut s.course, &followed)?;
     for id in slides {
         apply_layout_to_question(&mut s.course, &id, false, false);
         let lost_title = s.course.play_slide(&id).is_some_and(|slide| {
@@ -2559,6 +2577,14 @@ pub(crate) fn propagate_master_placeholder_edits(before: &Course, after: &mut Co
             }
         }
     }
+    // With text by list level a part of a text that has the size of its box has it by its own
+    // level, so it does not go with the box.
+    let leveled: Vec<String> = after
+        .masters
+        .iter()
+        .filter(|master| !after.text_levels(master).is_empty())
+        .map(|master| master.id.clone())
+        .collect();
     let banks = after
         .banks
         .iter_mut()
@@ -2570,6 +2596,7 @@ pub(crate) fn propagate_master_placeholder_edits(before: &Course, after: &mut Co
         .chain(banks)
         .chain(after.templates.iter_mut())
     {
+        let keep_runs = slide.master.as_ref().is_some_and(|id| leveled.contains(id));
         let Some(indices) = slide_updates.get(&slide.id) else {
             continue;
         };
@@ -2586,7 +2613,14 @@ pub(crate) fn propagate_master_placeholder_edits(before: &Course, after: &mut Co
                 .iter_mut()
                 .find(|obj| Some(&obj.id) == filler.as_ref())
             {
+                let runs = match &obj.kind {
+                    ObjectKind::Text { runs, .. } if keep_runs => Some(runs.clone()),
+                    _ => None,
+                };
                 sync_filled_placeholder_from_master(obj, before_ph, after_ph);
+                if let (Some(kept), ObjectKind::Text { runs, .. }) = (runs, &mut obj.kind) {
+                    *runs = kept;
+                }
             }
         }
     }
@@ -3233,6 +3267,10 @@ pub(super) fn slide_reset_to_master(s: &mut Session, p: &Json) -> Result<Json> {
             reset = reset.saturating_add(1);
         }
     }
+    if let Some(slide) = s.course.play_slide(&sid) {
+        let after = Followed::on(&s.course, slide);
+        super::text_levels_follow::after_reset(slide_mut(s, &sid)?, None, &after)?;
+    }
     apply_layout_to_question(&mut s.course, &sid, true, false);
     keep_valid(s, was_valid)?;
     Ok(json!({ "master": master_id, "reset": reset }))
@@ -3518,6 +3556,7 @@ pub(super) fn draw_insert(s: &mut Session, p: &Json) -> Result<Json> {
         hidden_placeholders: Vec::new(),
         component_copies: Vec::new(),
         preserve: false,
+        text_levels: Vec::new(),
         cursor: None,
         title_from_slide: None,
         id: id.clone(),
@@ -4155,6 +4194,7 @@ fn outline_slide(
         hidden_placeholders: Vec::new(),
         component_copies: Vec::new(),
         preserve: false,
+        text_levels: Vec::new(),
         cursor: None,
         title_from_slide: None,
         id: id.to_owned(),
@@ -5366,6 +5406,7 @@ fn build_results_slide(id: &str, theme: &Theme, size: Size) -> Slide {
         hidden_placeholders: Vec::new(),
         component_copies: Vec::new(),
         preserve: false,
+        text_levels: Vec::new(),
         cursor: None,
         title_from_slide: None,
         id: id.to_owned(),
@@ -5641,6 +5682,7 @@ fn build_certificate_slide(id: &str, theme: &Theme, size: Size) -> Slide {
         hidden_placeholders: Vec::new(),
         component_copies: Vec::new(),
         preserve: false,
+        text_levels: Vec::new(),
         cursor: None,
         title_from_slide: None,
         id: id.to_owned(),

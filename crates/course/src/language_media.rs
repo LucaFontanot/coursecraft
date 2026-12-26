@@ -5,12 +5,15 @@
 //! A slot is named like a text unit, with its kind as the last part:
 //! `slide/<slide>/object/<object>/video`. The kind can be read from the name
 //! alone, so a file is listed and packaged even when its slot is gone.
+//!
+//! The further caption tracks of a clip have no slot: each says its language
+//! itself, and they change places when the course is shown in a further one.
 
 use std::collections::BTreeMap;
 
 use crate::{
     ClipMap, Course, FillStyle, LanguageFile, MAX_TRIM_MS, MediaRole, Object, ObjectKind,
-    ResourceTarget, Slide,
+    ResourceTarget, Slide, caption_tracks::CaptionsShown,
 };
 
 /// One slot of the course with the main language's file.
@@ -222,10 +225,20 @@ fn replacement<'a>(
 ///
 /// A replaced sound or video is a finished clip: it plays whole, and the cue
 /// points keep their time from the start of the clip as it is heard.
-pub fn apply_language_media(course: &mut Course, files: &BTreeMap<String, LanguageFile>) {
-    if files.is_empty() {
-        return;
-    }
+///
+/// `course.language` is the language of the files and `main` the one the course was in: the
+/// captions a clip has in several languages change places by them.
+pub fn apply_language_media(
+    course: &mut Course,
+    main: &str,
+    files: &BTreeMap<String, LanguageFile>,
+) {
+    let language = course.main_language().to_owned();
+    let shown = CaptionsShown {
+        main,
+        language: &language,
+        own_recording: false,
+    };
     for slide in course
         .scenes
         .iter_mut()
@@ -237,10 +250,10 @@ pub fn apply_language_media(course: &mut Course, files: &BTreeMap<String, Langua
                 .flat_map(|bank| bank.slides.iter_mut()),
         )
     {
-        apply_to_slide("slide", slide, files);
+        apply_to_slide("slide", slide, files, shown);
     }
     for master in &mut course.masters {
-        apply_to_slide("master", master, files);
+        apply_to_slide("master", master, files, shown);
     }
     for resource in &mut course.resources {
         if let ResourceTarget::File { src } = &mut resource.target
@@ -251,7 +264,12 @@ pub fn apply_language_media(course: &mut Course, files: &BTreeMap<String, Langua
     }
 }
 
-fn apply_to_slide(owner: &str, slide: &mut Slide, files: &BTreeMap<String, LanguageFile>) {
+fn apply_to_slide(
+    owner: &str,
+    slide: &mut Slide,
+    files: &BTreeMap<String, LanguageFile>,
+    shown: CaptionsShown<'_>,
+) {
     let slide_id = slide.id.clone();
     for object in slide.objects.iter_mut().chain(
         slide
@@ -261,7 +279,7 @@ fn apply_to_slide(owner: &str, slide: &mut Slide, files: &BTreeMap<String, Langu
     ) {
         if !object.is_placeholder() {
             let prefix = format!("{owner}/{slide_id}/object/{}", object.id);
-            apply_to_object(&prefix, object, files);
+            apply_to_object(&prefix, object, files, shown);
         }
     }
     for choice in slide.question.iter_mut().flat_map(|q| &mut q.choices) {
@@ -278,10 +296,12 @@ fn replace_optional(
     files: &BTreeMap<String, LanguageFile>,
     slot: &str,
     current: &mut Option<String>,
-) {
-    if let Some(new) = replacement(files, slot, current.as_deref().unwrap_or_default()) {
+) -> bool {
+    let new = replacement(files, slot, current.as_deref().unwrap_or_default());
+    if let Some(new) = new {
         *current = Some(new.to_owned());
     }
+    new.is_some()
 }
 
 fn replace_fill(files: &BTreeMap<String, LanguageFile>, slot: &str, fill: Option<&mut FillStyle>) {
@@ -309,7 +329,12 @@ fn apply_look(prefix: &str, object: &mut Object, files: &BTreeMap<String, Langua
     }
 }
 
-fn apply_to_object(prefix: &str, object: &mut Object, files: &BTreeMap<String, LanguageFile>) {
+fn apply_to_object(
+    prefix: &str,
+    object: &mut Object,
+    files: &BTreeMap<String, LanguageFile>,
+    mut shown: CaptionsShown<'_>,
+) {
     apply_look(prefix, object, files);
     match &mut object.kind {
         ObjectKind::Image { src, .. } => {
@@ -320,6 +345,8 @@ fn apply_to_object(prefix: &str, object: &mut Object, files: &BTreeMap<String, L
         ObjectKind::Audio {
             src,
             captions,
+            caption_tracks,
+            narration,
             trim,
             cuts,
             splits,
@@ -327,15 +354,21 @@ fn apply_to_object(prefix: &str, object: &mut Object, files: &BTreeMap<String, L
         } => {
             if let Some(new) = replacement(files, &format!("{prefix}/audio"), src) {
                 new.clone_into(src);
+                shown.own_recording = true;
+                // It says what the main language's recording says.
+                *narration = None;
                 *trim = None;
                 cuts.clear();
                 splits.clear();
             }
-            replace_optional(files, &format!("{prefix}/captions"), captions);
+            let before = captions.clone();
+            let gives = replace_optional(files, &format!("{prefix}/captions"), captions);
+            shown.apply(before, gives, captions, caption_tracks);
         }
         ObjectKind::Video {
             src,
             captions,
+            caption_tracks,
             poster,
             trim,
             cuts,
@@ -345,6 +378,7 @@ fn apply_to_object(prefix: &str, object: &mut Object, files: &BTreeMap<String, L
         } => {
             if let Some(new) = replacement(files, &format!("{prefix}/video"), src) {
                 new.clone_into(src);
+                shown.own_recording = true;
                 let map = ClipMap::new(*trim, cuts, None);
                 for cue in cues.iter_mut() {
                     cue.at_ms = clip_cue_ms(&map, cue.at_ms_u64());
@@ -354,7 +388,9 @@ fn apply_to_object(prefix: &str, object: &mut Object, files: &BTreeMap<String, L
                 cuts.clear();
                 splits.clear();
             }
-            replace_optional(files, &format!("{prefix}/captions"), captions);
+            let before = captions.clone();
+            let gives = replace_optional(files, &format!("{prefix}/captions"), captions);
+            shown.apply(before, gives, captions, caption_tracks);
             replace_optional(files, &format!("{prefix}/poster"), poster);
         }
         _ => {}

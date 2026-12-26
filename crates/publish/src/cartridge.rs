@@ -1056,28 +1056,25 @@ impl<'a> Cartridge<'a> {
                 };
                 self.picture(html, place.base, src, alt);
             }
-            ObjectKind::Audio { src, captions, .. } => {
+            ObjectKind::Audio { src, .. } => {
                 if let Some(at) = self.file(src, place.base, &mut html.uses) {
                     self.playable(html, place.base, &at, None, None);
-                    self.said_in(html, place, object, captions.as_deref());
+                    self.said_in(html, place, object, object.kind.caption_files().next());
                 }
             }
-            ObjectKind::Video {
-                src,
-                captions,
-                poster,
-                ..
-            } => {
+            ObjectKind::Video { src, poster, .. } => {
                 if let Some(at) = self.file(src, place.base, &mut html.uses) {
                     let poster = poster
                         .as_deref()
                         .and_then(|p| self.file(p, place.base, &mut html.uses));
-                    let track = captions
-                        .as_deref()
+                    let track = object
+                        .kind
+                        .caption_files()
+                        .next()
                         .and_then(|c| self.file(c, place.base, &mut html.uses));
                     let video = Some((poster.as_deref(), track.as_deref()));
                     self.playable(html, place.base, &at, video, Some(&object.name));
-                    self.said_in(html, place, object, captions.as_deref());
+                    self.said_in(html, place, object, object.kind.caption_files().next());
                 }
             }
             // An LMS may drop a frame from another site; a link stays.

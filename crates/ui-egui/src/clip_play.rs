@@ -49,21 +49,23 @@ impl ClipPlay {
 
 /// The volume, kind and file of an audio or video object.
 fn media_of(object: &Object) -> Option<(TrackSpec, f32)> {
-    let (src, kind, volume, trim, cuts) = match &object.kind {
+    let (src, kind, volume, trim, cuts, rate) = match &object.kind {
         ObjectKind::Audio {
             src,
             volume,
             trim,
             cuts,
+            rate,
             ..
-        } => (src, MediaKind::Audio, *volume, *trim, cuts),
+        } => (src, MediaKind::Audio, *volume, *trim, cuts, *rate),
         ObjectKind::Video {
             src,
             volume,
             trim,
             cuts,
+            rate,
             ..
-        } => (src, MediaKind::Video, *volume, *trim, cuts),
+        } => (src, MediaKind::Video, *volume, *trim, cuts, *rate),
         _ => return None,
     };
     let spec = TrackSpec {
@@ -73,6 +75,7 @@ fn media_of(object: &Object) -> Option<(TrackSpec, f32)> {
         timing: object.timing,
         trim,
         cuts: cuts.clone(),
+        rate,
     };
     Some((spec, volume))
 }

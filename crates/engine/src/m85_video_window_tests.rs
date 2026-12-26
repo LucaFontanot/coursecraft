@@ -180,7 +180,7 @@ fn m91_t2_set_media_fades_loop_and_undo() {
         (0, 0, false, false)
     );
 
-    // Video accepts fade_in_ms, fade_out_ms, autoplay, and rejects loop.
+    // Video accepts fade_in_ms, fade_out_ms, autoplay and loop.
     let res = ok(
         &mut s,
         "object.set_media",
@@ -189,20 +189,55 @@ fn m91_t2_set_media_fades_loop_and_undo() {
             "object": vid,
             "fade_in_ms": 300,
             "fade_out_ms": 400,
+            "loop": true,
             "autoplay": true
         }),
     );
-    assert_eq!(res["changed"], 3);
-    let err = s
-        .execute(
-            "object.set_media",
-            &json!({ "slide": "slide1", "object": vid, "loop": true }),
-        )
-        .expect_err("video must refuse loop");
-    assert!(
-        matches!(err, EngineError::BadParams { ref message, .. } if message.contains("loop") && message.contains("audio")),
-        "unexpected error: {err}"
+    assert_eq!(res["changed"], 4);
+}
+
+#[test]
+fn a_playback_rate_moves_the_end_of_the_bar_and_refuses_bad_values() {
+    let mut s = Session::blank("Rate");
+    let aud = ok(
+        &mut s,
+        "object.add",
+        json!({
+            "slide": "slide1",
+            "kind": { "type": "audio", "src": "voice.mp3" },
+            "frame": { "x": 0.0, "y": 0.0, "w": 60.0, "h": 60.0 },
+            "timing": { "start_ms": 1000, "end_ms": 5000 }
+        }),
+    )["id"]
+        .as_str()
+        .expect("id")
+        .to_owned();
+    let set = json!({ "slide": "slide1", "object": aud, "rate": 2.0, "file_duration_ms": 4000 });
+    assert_eq!(ok(&mut s, "object.set_media", set.clone())["changed"], 1);
+    let object = |s: &Session| {
+        let slide = s.course.slide("slide1").expect("slide");
+        slide.object(&aud).expect("audio").0.clone()
+    };
+    assert_eq!(object(&s).timing.end_ms, Some(3000));
+    assert!(matches!(object(&s).kind, ObjectKind::Audio { rate, .. } if rate == 2.0));
+    assert_eq!(ok(&mut s, "object.set_media", set)["changed"], 0);
+    // A bar the author gave another end keeps it.
+    ok(
+        &mut s,
+        "object.set_media",
+        json!({ "slide": "slide1", "object": aud, "rate": 0.5, "file_duration_ms": 9000 }),
     );
+    assert_eq!(object(&s).timing.end_ms, Some(3000));
+    for bad in [0.0, 0.4, 2.1, -1.0] {
+        assert!(
+            s.execute(
+                "object.set_media",
+                &json!({ "slide": "slide1", "object": aud, "rate": bad }),
+            )
+            .is_err(),
+            "rate {bad}"
+        );
+    }
 }
 
 fn video_controls(s: &Session, id: &str) -> coursecraft_course::VideoControls {
@@ -332,4 +367,37 @@ fn m92_t4_set_media_controls_video_ok_audio_image_err_and_undo() {
             "{label}: unexpected error: {err}"
         );
     }
+}
+
+#[test]
+fn background_audio_can_go_down_under_a_voice() {
+    let mut s = Session::blank("Duck");
+    assert!(
+        s.execute("course.set_background_audio", &json!({ "duck_to": 0.3 }))
+            .is_err(),
+        "no background audio yet"
+    );
+    ok(
+        &mut s,
+        "course.set_background_audio",
+        json!({ "src": "music.mp3", "duck_to": 0.3 }),
+    );
+    let level = |s: &Session| s.course.background_audio.as_ref().and_then(|a| a.duck_to);
+    assert_eq!(level(&s), Some(0.3));
+    ok(
+        &mut s,
+        "course.set_background_audio",
+        json!({ "volume": 0.4 }),
+    );
+    assert_eq!(level(&s), Some(0.3));
+    assert!(
+        s.execute("course.set_background_audio", &json!({ "duck_to": 1.5 }))
+            .is_err()
+    );
+    ok(
+        &mut s,
+        "course.set_background_audio",
+        json!({ "duck_to": null }),
+    );
+    assert_eq!(level(&s), None);
 }

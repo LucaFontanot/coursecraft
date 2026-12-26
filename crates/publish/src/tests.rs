@@ -26,6 +26,7 @@ pub(crate) fn minimal_course(title: &str) -> Course {
                 hidden_placeholders: Vec::new(),
                 component_copies: Vec::new(),
                 preserve: false,
+                text_levels: Vec::new(),
                 cursor: None,
                 title_from_slide: None,
                 id: "slide1".into(),
@@ -151,6 +152,7 @@ fn background_audio_is_packaged() {
         src: "music.mp3".into(),
         volume: 0.5,
         looping: true,
+        duck_to: None,
     });
     let player_files = fake_player();
     let course_json = course.to_json().expect("course json");
@@ -235,6 +237,7 @@ fn missing_background_audio_is_reported() {
         src: "music.mp3".into(),
         volume: 0.5,
         looping: true,
+        duck_to: None,
     });
     let player_files = fake_player();
     let course_json = course.to_json().expect("course json");
@@ -1204,6 +1207,9 @@ fn skips_remote_http_and_https_sources() {
             fade_in_ms: 0,
             fade_out_ms: 0,
             loop_playback: false,
+            rate: 1.0,
+            caption_tracks: Vec::new(),
+            narration: None,
         },
         frame: Rect {
             x: 0.0,
@@ -1258,6 +1264,9 @@ fn skips_remote_http_and_https_sources() {
             fade_in_ms: 0,
             fade_out_ms: 0,
             controls: VideoControls::None,
+            rate: 1.0,
+            loop_playback: false,
+            caption_tracks: Vec::new(),
         },
         frame: Rect {
             x: 0.0,
@@ -1535,6 +1544,9 @@ fn course_with_audio_and_video_packaged_under_media() {
             fade_in_ms: 0,
             fade_out_ms: 0,
             loop_playback: false,
+            rate: 1.0,
+            caption_tracks: Vec::new(),
+            narration: None,
         },
         frame: Rect {
             x: 0.0,
@@ -1589,6 +1601,9 @@ fn course_with_audio_and_video_packaged_under_media() {
             fade_in_ms: 0,
             fade_out_ms: 0,
             controls: VideoControls::None,
+            rate: 1.0,
+            loop_playback: false,
+            caption_tracks: Vec::new(),
         },
         frame: Rect {
             x: 10.0,
@@ -1868,6 +1883,9 @@ fn lti_package_has_the_marker_no_manifest_and_the_same_media_as_scorm12() {
             fade_in_ms: 0,
             fade_out_ms: 0,
             loop_playback: false,
+            rate: 1.0,
+            caption_tracks: Vec::new(),
+            narration: None,
         },
     ));
     let media = |src: &str| -> Option<Arc<[u8]>> {
@@ -1934,6 +1952,9 @@ fn web_package_has_marker_index_and_no_manifest() {
             fade_in_ms: 0,
             fade_out_ms: 0,
             loop_playback: false,
+            rate: 1.0,
+            caption_tracks: Vec::new(),
+            narration: None,
         },
     ));
     let media = |src: &str| -> Option<Arc<[u8]>> {
@@ -2095,6 +2116,9 @@ fn missing_caption_file_fails_publish_for_audio_and_video() {
             fade_in_ms: 0,
             fade_out_ms: 0,
             loop_playback: false,
+            rate: 1.0,
+            caption_tracks: Vec::new(),
+            narration: None,
         },
         ObjectKind::Video {
             src: "clip.mp4".into(),
@@ -2111,6 +2135,9 @@ fn missing_caption_file_fails_publish_for_audio_and_video() {
             fade_in_ms: 0,
             fade_out_ms: 0,
             controls: VideoControls::None,
+            rate: 1.0,
+            loop_playback: false,
+            caption_tracks: Vec::new(),
         },
     ] {
         let mut course = minimal_course("Missing captions");
@@ -2157,6 +2184,9 @@ fn caption_files_are_packaged_under_media_for_audio_and_video() {
                 fade_in_ms: 0,
                 fade_out_ms: 0,
                 loop_playback: false,
+                rate: 1.0,
+                caption_tracks: Vec::new(),
+                narration: None,
             },
             "sound.vtt",
         ),
@@ -2176,6 +2206,9 @@ fn caption_files_are_packaged_under_media_for_audio_and_video() {
                 fade_in_ms: 0,
                 fade_out_ms: 0,
                 controls: VideoControls::None,
+                rate: 1.0,
+                loop_playback: false,
+                caption_tracks: Vec::new(),
             },
             "clip.vtt",
         ),
@@ -4120,6 +4153,9 @@ fn r1_02_publish_media_walker_golden_and_errors() {
                 fade_in_ms: 0,
                 fade_out_ms: 0,
                 loop_playback: false,
+                rate: 1.0,
+                caption_tracks: Vec::new(),
+                narration: None,
             },
         ));
         run_expect_unsafe(&c, "aud-empty");
@@ -4140,6 +4176,9 @@ fn r1_02_publish_media_walker_golden_and_errors() {
                 fade_in_ms: 0,
                 fade_out_ms: 0,
                 loop_playback: false,
+                rate: 1.0,
+                caption_tracks: Vec::new(),
+                narration: None,
             },
         ));
         run_expect_unsafe(&c, "aud-cap-empty");
@@ -4163,6 +4202,9 @@ fn r1_02_publish_media_walker_golden_and_errors() {
                 fade_in_ms: 0,
                 fade_out_ms: 0,
                 controls: VideoControls::None,
+                rate: 1.0,
+                loop_playback: false,
+                caption_tracks: Vec::new(),
             },
         ));
         run_expect_unsafe(&c, "vid-empty");
@@ -4186,6 +4228,9 @@ fn r1_02_publish_media_walker_golden_and_errors() {
                 fade_in_ms: 0,
                 fade_out_ms: 0,
                 controls: VideoControls::None,
+                rate: 1.0,
+                loop_playback: false,
+                caption_tracks: Vec::new(),
             },
         ));
         run_expect_unsafe(&c, "vid-cap-empty");
@@ -4196,6 +4241,7 @@ fn r1_02_publish_media_walker_golden_and_errors() {
             src: String::new(),
             volume: 0.5,
             looping: true,
+            duck_to: None,
         });
         run_expect_unsafe(&c, BACKGROUND_AUDIO_ID);
     }
@@ -4231,6 +4277,7 @@ fn r1_02_publish_media_walker_golden_and_errors() {
         src: "missing-bgm.mp3".into(),
         volume: 0.5,
         looping: true,
+        duck_to: None,
     });
     base_empty.fonts.push(FontFace {
         weight: None,
@@ -4356,6 +4403,7 @@ fn r2_01_shared_package_zipper_matches_zip_package_across_chunk_sizes() {
         src: "audio.mp3".into(),
         volume: 0.8,
         looping: true,
+        duck_to: None,
     });
     course.resources.push(coursecraft_course::Resource {
         id: "empty-res".into(),

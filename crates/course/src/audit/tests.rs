@@ -192,6 +192,9 @@ fn video(id: &str, autoplay: bool, captions: Option<&str>) -> Object {
             fade_in_ms: 0,
             fade_out_ms: 0,
             controls: crate::VideoControls::None,
+            rate: 1.0,
+            loop_playback: false,
+            caption_tracks: Vec::new(),
         },
         (0.0, 0.0, 400.0, 300.0),
     )
@@ -212,6 +215,9 @@ fn audio(id: &str, autoplay: bool, captions: Option<&str>) -> Object {
             fade_in_ms: 0,
             fade_out_ms: 0,
             loop_playback: false,
+            rate: 1.0,
+            caption_tracks: Vec::new(),
+            narration: None,
         },
         (0.0, 0.0, 400.0, 40.0),
     )

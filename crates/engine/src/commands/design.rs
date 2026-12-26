@@ -10,6 +10,7 @@ use coursecraft_course::{
 use serde_json::{Value as Json, json};
 
 use super::slide::apply_layout_to_question;
+use super::text_levels_follow::{Followed, go_to};
 use super::{bad, builtin_designs, keep_valid, opt, req, slide_mut};
 use crate::{EngineError, Result, Session};
 
@@ -364,6 +365,11 @@ pub(super) fn apply_design(
     let leftovers: BTreeSet<&str> = fit.leftovers.iter().map(String::as_str).collect();
     let removed: BTreeSet<&str> = fit.removed.iter().map(String::as_str).collect();
     let mut unsized_pictures = Vec::new();
+    let (followed, originals) = s
+        .course
+        .play_slide(sid)
+        .map(|slide| (Followed::on(&s.course, slide), slide.objects.clone()))
+        .unwrap_or_default();
 
     let slide = slide_mut(s, sid)?;
     slide.objects.retain(|o| !removed.contains(o.id.as_str()));
@@ -402,6 +408,10 @@ pub(super) fn apply_design(
         .hidden_placeholders
         .retain(|id| !given.contains(id.as_str()) && places.iter().any(|p| p.id == *id));
     slide.master = Some(design.to_owned());
+    if let Some(slide) = s.course.play_slide(sid) {
+        let after = Followed::on(&s.course, slide);
+        go_to(slide_mut(s, sid)?, &followed, Some(&originals), &after)?;
+    }
     let lost_title_source = s.course.play_slide(sid).is_some_and(|slide| {
         slide.title_from_slide == Some(true) && !s.course.slide_has_title_source(slide)
     });

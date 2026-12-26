@@ -4,13 +4,14 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use coursecraft_course::{
-    Action, Autofit, Backdrop, ClipMap, Color, ComponentCopy, Condition, Course, CropRect, Cue,
-    EditTimeMap, Effect3d, Event, FillStyle, Glow, Glue, Group, HotspotObjectShape, MAX_MEDIA_CUTS,
-    MAX_MEDIA_SPLITS, MAX_TRIM_MS, MIN_MEDIA_CUT_MS, MIN_MEDIA_KEPT_MS, MediaCompression, MediaCut,
-    MediaEdit, Object, ObjectKind, Outline, PATH_MAX_POINTS, PathPoint, PictureAdjust,
-    PictureFrame, PlaceholderKind, RadioOption, Rect, Reflection, Shadow, ShapeKind, Slide,
-    StateDef, TextRun, TextStyle, Timing, Trigger, Trim, VideoControls, WebSource,
-    is_safe_media_path, shape_allows_text, validate_media_edits,
+    Action, Autofit, Backdrop, CaptionTrack, ClipMap, Color, ComponentCopy, Condition, Course,
+    CropRect, Cue, EditTimeMap, Effect3d, Event, FillStyle, Glow, Glue, Group, HotspotObjectShape,
+    MAX_CAPTION_TRACKS, MAX_MEDIA_CUTS, MAX_MEDIA_SPLITS, MAX_TRIM_MS, MIN_MEDIA_CUT_MS,
+    MIN_MEDIA_KEPT_MS, MediaCompression, MediaCut, MediaEdit, Object, ObjectKind, Outline,
+    PATH_MAX_POINTS, PathPoint, PictureAdjust, PictureFrame, PlaceholderKind, RadioOption, Rect,
+    Reflection, Shadow, ShapeKind, Slide, StateDef, TextRun, TextStyle, Timing, Trigger, Trim,
+    VideoControls, WebSource, is_language_tag_valid, is_safe_media_path, shape_allows_text,
+    validate_media_edits,
 };
 use serde_json::{Value as Json, json};
 
@@ -591,6 +592,7 @@ pub(super) fn object_update(s: &mut Session, p: &Json) -> Result<Json> {
     if let Some(k) = &kind {
         validate_kind_text(C, k)?;
         refuse_spotlight_on_master(C, s, &sid, k)?;
+        refuse_main_language_track(C, &s.course, (&sid, &oid), k)?;
     }
     let placeholder_update = placeholder_update_for(C, s, &sid, &oid, &kind, map)?;
 
@@ -4728,6 +4730,13 @@ pub(super) fn object_set_captions(s: &mut Session, p: &Json) -> Result<Json> {
         }
         _ => return Err(bad(C, "`captions`: expected string or null")),
     };
+    let language: Option<String> = opt(C, p, "language")?;
+    let name: Option<String> = opt(C, p, "name")?;
+    if language.is_none() && name.is_some() {
+        return Err(bad(C, "`name` belongs to captions in another `language`"));
+    }
+
+    let main_language = s.course.main_language().to_owned();
 
     // Find and replace reaches the captions of templates too.
     let slide = if s.course.slide(&sid).is_none()
@@ -4740,17 +4749,127 @@ pub(super) fn object_set_captions(s: &mut Session, p: &Json) -> Result<Json> {
     let object = find_object_mut(slide, &oid)?;
     match &mut object.kind {
         ObjectKind::Audio {
-            captions: current, ..
+            captions: current,
+            caption_tracks,
+            ..
         }
         | ObjectKind::Video {
-            captions: current, ..
-        } => *current = captions,
+            captions: current,
+            caption_tracks,
+            ..
+        } => match language {
+            Some(language) => {
+                set_caption_track(caption_tracks, &main_language, language, captions, name)?;
+            }
+            None => *current = captions,
+        },
         _ => {
             return Err(bad(C, format!("object {oid:?} is not audio or video")));
         }
     }
     keep_valid(s, was_valid)?;
     Ok(Json::Null)
+}
+
+fn main_language_track(cmd: &str, language: &str) -> EngineError {
+    bad(
+        cmd,
+        format!("{language} is the language of the course: the clip's first captions are in it"),
+    )
+}
+
+/// Refuse a new kind that adds a caption track in the language of the course. One the object
+/// has already, from a file, stays.
+fn refuse_main_language_track(
+    cmd: &str,
+    course: &coursecraft_course::Course,
+    (slide, object): (&str, &str),
+    kind: &ObjectKind,
+) -> Result<()> {
+    let main = course.main_language();
+    let found = |kind: &ObjectKind| {
+        let mut tracks = kind.caption_tracks().iter();
+        tracks
+            .find(|track| coursecraft_course::same_language_tag(&track.language, main))
+            .map(|track| track.language.clone())
+    };
+    let Some(language) = found(kind) else {
+        return Ok(());
+    };
+    let had = course
+        .slide(slide)
+        .and_then(|slide| slide.object(object))
+        .is_some_and(|(object, _)| found(&object.kind).is_some());
+    if had {
+        Ok(())
+    } else {
+        Err(main_language_track(cmd, &language))
+    }
+}
+
+/// Set, replace or (without a file) take away the captions of a clip in one more language.
+fn set_caption_track(
+    tracks: &mut Vec<CaptionTrack>,
+    main_language: &str,
+    language: String,
+    src: Option<String>,
+    name: Option<String>,
+) -> Result<()> {
+    const C: &str = "object.set_captions";
+    if !is_language_tag_valid(&language) {
+        return Err(bad(
+            C,
+            "`language` must be a language tag such as fr or pt-BR",
+        ));
+    }
+    let at = tracks
+        .iter()
+        .position(|track| track.language.eq_ignore_ascii_case(&language));
+    let Some(src) = src else {
+        if let Some(at) = at {
+            tracks.remove(at);
+        }
+        return Ok(());
+    };
+    if let Some(track) = at.and_then(|at| tracks.get_mut(at)) {
+        track.src = src;
+        if let Some(name) = name {
+            track.name = name.trim().to_owned();
+        }
+        return Ok(());
+    }
+    if coursecraft_course::same_language_tag(&language, main_language) {
+        return Err(main_language_track(C, &language));
+    }
+    if tracks.len() >= MAX_CAPTION_TRACKS {
+        return Err(bad(
+            C,
+            format!("a clip can have {MAX_CAPTION_TRACKS} caption languages beside its first"),
+        ));
+    }
+    tracks.push(CaptionTrack {
+        src,
+        language,
+        name: name.unwrap_or_default().trim().to_owned(),
+    });
+    Ok(())
+}
+
+/// The retimed files `media.apply_edits` names for the further caption languages, one for
+/// each, in order.
+fn parse_retimed_tracks(cmd: &str, p: &Json) -> Result<Option<Vec<String>>> {
+    let files: Option<Vec<String>> = opt(cmd, p, "caption_tracks")?;
+    if files
+        .iter()
+        .flatten()
+        .any(|file| !is_safe_media_path(file) || file.trim().is_empty())
+    {
+        return Err(bad(
+            cmd,
+            "`caption_tracks` must be non-empty safe relative media paths",
+        ));
+    }
+    Ok(files)
 }
 
 fn parse_fade_ms(cmd: &str, p: &Json, field: &str) -> Result<Option<u64>> {
@@ -4767,6 +4886,39 @@ fn parse_fade_ms(cmd: &str, p: &Json, field: &str) -> Result<Option<u64>> {
         ));
     }
     Ok(val)
+}
+
+fn parse_media_rate(cmd: &str, p: &Json) -> Result<Option<f32>> {
+    use coursecraft_course::{MAX_MEDIA_RATE, MIN_MEDIA_RATE};
+    let rate: Option<f32> = opt(cmd, p, "rate")?;
+    if rate.is_some_and(|rate| !(MIN_MEDIA_RATE..=MAX_MEDIA_RATE).contains(&rate)) {
+        return Err(bad(
+            cmd,
+            format!("`rate` must be within {MIN_MEDIA_RATE}..={MAX_MEDIA_RATE}"),
+        ));
+    }
+    Ok(rate)
+}
+
+/// Give a sound or video the playback rate `next`. A bar that ended with the clip still
+/// does, when the length of the file (`file_ms`) or of the clip is known. Returns whether
+/// the rate changed.
+fn set_media_rate(object: &mut Object, next: f32, file_ms: Option<u64>) -> bool {
+    let before = object.clip_map(file_ms);
+    let (ObjectKind::Audio { rate, .. } | ObjectKind::Video { rate, .. }) = &mut object.kind else {
+        return false;
+    };
+    if (*rate - next).abs() <= f32::EPSILON {
+        return false;
+    }
+    *rate = next;
+    let after = object.clip_map(file_ms);
+    object.timing.end_ms = followed_bar_end(
+        object.timing,
+        before.and_then(|map| map.clip_length_ms()),
+        after.and_then(|map| map.clip_length_ms()),
+    );
+    true
 }
 
 fn parse_trim_opt(cmd: &str, p: &Json) -> Result<Option<Option<Trim>>> {
@@ -4908,6 +5060,7 @@ pub(super) fn object_set_media(s: &mut Session, p: &Json) -> Result<Json> {
     let fade_out_ms = parse_fade_ms(C, p, "fade_out_ms")?;
     let loop_playback: Option<bool> = opt(C, p, "loop")?;
     let has_loop = obj(C, p)?.contains_key("loop");
+    let rate = parse_media_rate(C, p)?;
     let autoplay: Option<bool> = opt(C, p, "autoplay")?;
     let new_src: Option<String> = opt(C, p, "src")?;
     let new_src = match new_src {
@@ -4961,6 +5114,9 @@ pub(super) fn object_set_media(s: &mut Session, p: &Json) -> Result<Json> {
             if has_loop {
                 return Err(bad(C, "`loop` is not supported on image objects"));
             }
+            if rate.is_some() {
+                return Err(bad(C, "`rate` is not supported on image objects"));
+            }
             if autoplay.is_some() {
                 return Err(bad(C, "`autoplay` is not supported on image objects"));
             }
@@ -4974,6 +5130,12 @@ pub(super) fn object_set_media(s: &mut Session, p: &Json) -> Result<Json> {
                 changed += 1;
             }
         } else {
+            // What a narration was made from belongs to its file.
+            if let ObjectKind::Audio { src, narration, .. } = &mut object.kind
+                && new_src.as_ref().is_some_and(|next| next != src)
+            {
+                *narration = None;
+            }
             let (
                 current_volume,
                 current_trim,
@@ -5036,28 +5198,24 @@ pub(super) fn object_set_media(s: &mut Session, p: &Json) -> Result<Json> {
                     controls,
                     fade_in_ms,
                     fade_out_ms,
+                    loop_playback,
                     autoplay,
                     ..
-                } => {
-                    if has_loop {
-                        return Err(bad(C, "`loop` is only supported on audio objects"));
-                    }
-                    (
-                        volume,
-                        trim,
-                        compression,
-                        Some(new_window),
-                        Some(controls),
-                        fade_in_ms,
-                        fade_out_ms,
-                        None,
-                        autoplay,
-                        src,
-                        cuts,
-                        splits,
-                        Some(cues),
-                    )
-                }
+                } => (
+                    volume,
+                    trim,
+                    compression,
+                    Some(new_window),
+                    Some(controls),
+                    fade_in_ms,
+                    fade_out_ms,
+                    Some(loop_playback),
+                    autoplay,
+                    src,
+                    cuts,
+                    splits,
+                    Some(cues),
+                ),
                 _ => {
                     return Err(EngineError::Invalid(format!(
                         "object {oid:?} is not image, audio or video"
@@ -5147,6 +5305,11 @@ pub(super) fn object_set_media(s: &mut Session, p: &Json) -> Result<Json> {
                 *current_autoplay = next;
                 changed += 1;
             }
+            if let Some(rate) = rate
+                && set_media_rate(object, rate, file_duration_ms)
+            {
+                changed += 1;
+            }
         }
     }
     if changed == 0 {
@@ -5214,11 +5377,23 @@ pub(super) fn media_apply_edits(s: &mut Session, p: &Json) -> Result<Json> {
             return Err(bad(C, "`captions`: expected string or null"));
         }
     };
+    let track_files = parse_retimed_tracks(C, p)?;
 
     let (old_src, cleared_cuts, cleared_splits, removed_cues, had_captions) = {
         let slide = slide_mut(s, &sid)?;
         let object = find_object_mut(slide, &oid)?;
         let timing = object.timing;
+        let rate = media_clip_state(object).map_or(1.0, |clip| clip.rate);
+        let track_count = object.kind.caption_tracks().len();
+        if track_files
+            .as_ref()
+            .is_some_and(|files| files.len() != track_count)
+        {
+            return Err(bad(
+                C,
+                format!("`caption_tracks` must name {track_count} files, one for each language"),
+            ));
+        }
         let (is_video, cur_src, cur_trim, cur_cuts, cur_splits, cur_captions, cur_cues) =
             match &mut object.kind {
                 ObjectKind::Audio {
@@ -5263,8 +5438,14 @@ pub(super) fn media_apply_edits(s: &mut Session, p: &Json) -> Result<Json> {
         // naming it go with it in this same undo step, exactly as
         // when an author deletes that cue.
         let map = EditTimeMap::new(&edits, duration_ms);
-        let before_len = ClipMap::new(*cur_trim, cur_cuts, duration_ms).clip_length_ms();
-        let after_len = map.output_length_ms();
+        let before_len = ClipMap::new(*cur_trim, cur_cuts, duration_ms)
+            .at_rate(rate)
+            .clip_length_ms();
+        let after_len = map.output_length_ms().and_then(|len| {
+            ClipMap::new(None, &[], Some(len))
+                .at_rate(rate)
+                .clip_length_ms()
+        });
         let structural = EditTimeMap::has_structural_edits(&edits);
         let mut removed_cue_ids: Vec<String> = Vec::new();
         if structural && let Some(cues) = cur_cues {
@@ -5278,7 +5459,8 @@ pub(super) fn media_apply_edits(s: &mut Session, p: &Json) -> Result<Json> {
             *cues = kept_cues;
         }
         let removed_cues = removed_cue_ids.len();
-        let had_captions = cur_captions.is_some();
+        let had_captions = (cur_captions.is_some() && captions_param.is_none())
+            || (track_count > 0 && track_files.is_none());
         let cleared_cuts = cur_cuts.len();
         let cleared_splits = cur_splits.len();
         let old = std::mem::replace(cur_src, new_src.clone());
@@ -5287,6 +5469,16 @@ pub(super) fn media_apply_edits(s: &mut Session, p: &Json) -> Result<Json> {
         cur_splits.clear();
         if let Some(new_captions) = &captions_param {
             *cur_captions = new_captions.clone();
+        }
+        if let ObjectKind::Audio { caption_tracks, .. } | ObjectKind::Video { caption_tracks, .. } =
+            &mut object.kind
+        {
+            for (track, file) in caption_tracks
+                .iter_mut()
+                .zip(track_files.into_iter().flatten())
+            {
+                track.src = file;
+            }
         }
         object.timing.end_ms = followed_bar_end(timing, before_len, after_len);
         if !removed_cue_ids.is_empty() {
@@ -5329,7 +5521,6 @@ pub(super) fn media_apply_edits(s: &mut Session, p: &Json) -> Result<Json> {
         map.insert("removed_cues".to_owned(), json!(removed_cues));
     }
     if had_captions
-        && captions_param.is_none()
         && EditTimeMap::has_structural_edits(&edits)
         && let Some(map) = result.as_object_mut()
     {
@@ -5619,9 +5810,11 @@ fn media_src_is_remote(src: &str) -> bool {
 
 /// The trim, cuts and split points of one audio or video object, cloned so
 /// a command can compute its edit before touching the course.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 struct MediaClipState {
     src: String,
+    /// The author's playback rate: the clip's bar is as long as the clip sounds.
+    rate: f32,
     trim: Option<Trim>,
     cuts: Vec<MediaCut>,
     splits: Vec<u64>,
@@ -5634,6 +5827,7 @@ fn media_clip_state(object: &Object) -> Option<MediaClipState> {
             trim,
             cuts,
             splits,
+            rate,
             ..
         }
         | ObjectKind::Video {
@@ -5641,9 +5835,11 @@ fn media_clip_state(object: &Object) -> Option<MediaClipState> {
             trim,
             cuts,
             splits,
+            rate,
             ..
         } => Some(MediaClipState {
             src: src.clone(),
+            rate: *rate,
             trim: *trim,
             cuts: cuts.clone(),
             splits: splits.clone(),
@@ -5842,14 +6038,19 @@ where
         return Err(bad(cmd, "Add the file to the course to cut it."));
     }
 
-    let before_len = ClipMap::new(state.trim, &state.cuts, file_ms).clip_length_ms();
+    let clip_len = |trim, cuts: &[MediaCut]| {
+        ClipMap::new(trim, cuts, file_ms)
+            .at_rate(state.rate)
+            .clip_length_ms()
+    };
+    let before_len = clip_len(state.trim, &state.cuts);
     let mut proposal = edit(&state)?;
     proposal.cuts.sort();
     proposal.splits.sort_unstable();
     let changed = proposal.trim != state.trim
         || proposal.cuts != state.cuts
         || proposal.splits != state.splits;
-    let after_len = ClipMap::new(proposal.trim, &proposal.cuts, file_ms).clip_length_ms();
+    let after_len = clip_len(proposal.trim, &proposal.cuts);
 
     if changed {
         let slide = slide_mut(s, &sid)?;

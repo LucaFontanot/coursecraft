@@ -652,6 +652,8 @@ pub struct CourseUiState {
     pub captions: CaptionsState,
     /// Narration from text window.
     pub speech: SpeechState,
+    /// Make narration again window.
+    pub narration_again: crate::narration_again::NarrationAgainState,
     /// Record Narration window.
     pub record_narration: record_narration::RecordNarrationState,
     /// Record Webcam window.
@@ -895,6 +897,7 @@ impl Default for CourseUiState {
             alt: AltTextState::default(),
             captions: CaptionsState::default(),
             speech: SpeechState::default(),
+            narration_again: crate::narration_again::NarrationAgainState::default(),
             record_narration: record_narration::RecordNarrationState::default(),
             record_webcam: record_webcam::RecordWebcamState::default(),
             audio_editor: audio_editor::AudioEditorState::default(),

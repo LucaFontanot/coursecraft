@@ -128,7 +128,8 @@ impl ComponentCopy {
 pub enum ComponentAspect {
     /// The words, and their character formatting.
     Text,
-    /// The picture, its description and its crop.
+    /// The picture, its description and its crop; the file of a sound or video and the words
+    /// a narration was made from.
     Picture,
     /// The fill colour, gradient or picture fill.
     Fill,
@@ -162,7 +163,7 @@ impl ComponentAspect {
     fn of_kind_field(key: &str) -> Self {
         match key {
             "text" | "runs" | "paragraphs" | "label" | "title" | "body" | "rows" => Self::Text,
-            "src" | "alt" | "crop" | "icon" | "poster" => Self::Picture,
+            "src" | "narration" | "alt" | "crop" | "icon" | "poster" => Self::Picture,
             "fill" | "fill_style" | "color" | "background" => Self::Fill,
             _ => Self::Other,
         }
@@ -437,6 +438,15 @@ fn merge(old: &Json, new: &Json, mine: &Json) -> Json {
                     }
                     continue;
                 }
+                if key == "narration" {
+                    // The words are those of the recording: they stay with the file.
+                    let own_file = !same_slot(o.get("src"), m.get("src"));
+                    let side = if own_file { m } else { n };
+                    if let Some(value) = side.get(key) {
+                        out.insert(key.clone(), value.clone());
+                    }
+                    continue;
+                }
                 if key == "kind" && turned_into_another(o.get(key), n.get(key), m.get(key)) {
                     // The original is another kind of object now: no field of the old one
                     // stands for a field of the new one.
@@ -455,7 +465,7 @@ fn merge(old: &Json, new: &Json, mine: &Json) -> Json {
             Json::Object(out)
         }
         (Json::Array(o), Json::Array(n), Json::Array(m)) => {
-            let merged = ["id", "name"].into_iter().find_map(|key| {
+            let merged = ["id", "language", "name"].into_iter().find_map(|key| {
                 let lists = [by_key(o, key)?, by_key(n, key)?, by_key(m, key)?];
                 // An id says which entry it is; a name may have been changed.
                 let lists = if key == "name" {

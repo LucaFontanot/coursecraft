@@ -802,11 +802,7 @@ pub(crate) fn run_video_worker<D: VideoDecoder, C: VideoClock>(
             }
         }
         if let Some(new_rate) = pending_rate {
-            let sanitized = if new_rate.is_finite() {
-                new_rate.clamp(0.5, 2.0)
-            } else {
-                1.0
-            };
+            let sanitized = sanitize_track_rate(new_rate);
             if playing {
                 anchor_master_ms =
                     master_now(&shared, &clock, anchor_master_ms, anchor_clock_ms, rate);
@@ -1000,11 +996,7 @@ fn paused_command<D: VideoDecoder, C: VideoClock>(
             false
         }
         WorkerCmd::SetRate(r) => {
-            *rate = if r.is_finite() {
-                r.clamp(0.5, 2.0)
-            } else {
-                1.0
-            };
+            *rate = sanitize_track_rate(r);
             false
         }
         WorkerCmd::Stop => {
@@ -1451,6 +1443,10 @@ pub trait MediaBackend {
     /// default does nothing; only backends that return `true` from
     /// [`MediaBackend::supports_rate`] need to act on it.
     fn set_rate(&mut self, _rate: f32) {}
+    /// Set `object`'s own playback rate (`0.5`–`2.0`), the author's; the rate in effect is
+    /// this times the player's. It holds for the object's current and later tracks.
+    /// Default is a no-op.
+    fn set_object_rate(&mut self, _object: &str, _rate: f32) {}
     /// Whether this backend can really change the playback rate. The player
     /// hides its speed control when this is `false`, so the slide clock never
     /// runs faster than the narration.
@@ -1599,11 +1595,29 @@ pub fn sanitize_volume(volume: f32) -> f32 {
 
 // The reserved course soundtrack id is shared with coursecraft-course,
 // which is deliberately not a dependency of this backend crate.
-fn track_rate(object: &str, rate: f32) -> f32 {
+fn track_rate(object: &str, rate: f32, own: Option<&f32>) -> f32 {
     if object == "Course.BackgroundAudio" {
         1.0
     } else {
-        rate
+        sanitize_track_rate(rate * own.copied().unwrap_or(1.0))
+    }
+}
+
+/// A rate a track can play at: the learner's times the author's, each `0.5..=2`.
+fn sanitize_track_rate(rate: f32) -> f32 {
+    if rate.is_finite() {
+        rate.clamp(0.25, 4.0)
+    } else {
+        1.0
+    }
+}
+
+/// One object's own rate as given by the driver, kept within what an author can set.
+fn sanitize_object_rate(rate: f32) -> f32 {
+    if rate.is_finite() {
+        rate.clamp(0.5, 2.0)
+    } else {
+        1.0
     }
 }
 
@@ -1644,6 +1658,8 @@ struct NullBackendInner {
     positions: std::collections::HashMap<String, u64>,
     volume: f32,
     object_volumes: std::collections::HashMap<String, f32>,
+    object_rates: std::collections::HashMap<String, f32>,
+    fade_gains: std::collections::HashMap<String, f32>,
     video_clips: std::collections::HashMap<String, RecordedVideoClip>,
 }
 
@@ -1751,6 +1767,18 @@ impl NullBackend {
         self.inner.lock().map(|i| i.volume).unwrap_or(1.0)
     }
 
+    /// Last playback rate set for `object` itself, if any.
+    #[must_use]
+    pub fn object_rate(&self, object: &str) -> Option<f32> {
+        self.inner.lock().ok()?.object_rates.get(object).copied()
+    }
+
+    /// Last fade gain set for `object`, if any.
+    #[must_use]
+    pub fn fade_gain(&self, object: &str) -> Option<f32> {
+        self.inner.lock().ok()?.fade_gains.get(object).copied()
+    }
+
     /// Last volume set for `object`, if any.
     #[must_use]
     pub fn object_volume(&self, object: &str) -> Option<f32> {
@@ -1765,6 +1793,20 @@ impl MediaBackend for NullBackend {
         }
     }
 
+    fn set_object_rate(&mut self, object: &str, rate: f32) {
+        if let Ok(mut inner) = self.inner.lock() {
+            inner
+                .object_rates
+                .insert(object.to_owned(), sanitize_object_rate(rate));
+        }
+    }
+
+    fn set_object_fade_gain(&mut self, object: &str, gain: f32) {
+        if let Ok(mut inner) = self.inner.lock() {
+            inner.fade_gains.insert(object.to_owned(), gain);
+        }
+    }
+
     fn play_url(&mut self, object: &str, src: &str, kind: MediaKind, _url: &str) -> bool {
         self.play(object, src, kind, Arc::from([]));
         true
@@ -1774,7 +1816,7 @@ impl MediaBackend for NullBackend {
         if let Ok(mut inner) = self.inner.lock() {
             inner.ended.retain(|id| id != object);
             inner.failures.retain(|(id, _)| id != object);
-            let rate = track_rate(object, inner.rate);
+            let rate = track_rate(object, inner.rate, inner.object_rates.get(object));
             inner.play_rates.push((object.to_owned(), rate));
             if inner.paused.remove(object) {
                 inner.calls.push(format!("resume:{object}:{src}"));
@@ -2037,6 +2079,8 @@ pub struct RodioBackend {
     rate: f32,
     /// Per-object volume, applied on top of the player volume. Missing is 1.0.
     object_volumes: std::collections::HashMap<String, f32>,
+    /// Per-object playback rate, applied on top of the player's. Missing is 1.0.
+    object_rates: std::collections::HashMap<String, f32>,
     /// Per-object fade gain multiplier, applied when the track does not use
     /// sample-level `PcmSource` envelopes (e.g. video audio). Missing is 1.0.
     fade_gains: std::collections::HashMap<String, f32>,
@@ -2088,6 +2132,7 @@ impl RodioBackend {
             volume: 1.0,
             rate: 1.0,
             object_volumes: std::collections::HashMap::new(),
+            object_rates: std::collections::HashMap::new(),
             fade_gains: std::collections::HashMap::new(),
             fade_configs: std::collections::HashMap::new(),
             clip_bounds: std::collections::HashMap::new(),
@@ -2113,6 +2158,7 @@ impl RodioBackend {
             volume: 1.0,
             rate: 1.0,
             object_volumes: std::collections::HashMap::new(),
+            object_rates: std::collections::HashMap::new(),
             fade_gains: std::collections::HashMap::new(),
             fade_configs: std::collections::HashMap::new(),
             clip_bounds: std::collections::HashMap::new(),
@@ -2120,6 +2166,11 @@ impl RodioBackend {
             decoding: std::collections::HashMap::new(),
             pending: std::collections::HashMap::new(),
         }
+    }
+
+    /// The rate `object`'s track plays at.
+    fn rate_of(&self, object: &str) -> f32 {
+        track_rate(object, self.rate, self.object_rates.get(object))
     }
 
     /// The level applied to `object`'s sink: the player volume times the
@@ -2222,8 +2273,9 @@ impl RodioBackend {
                 SystemClock::new(),
             );
         });
-        if (self.rate - 1.0).abs() > f32::EPSILON {
-            let _ = cmd_tx.send(WorkerCmd::SetRate(self.rate));
+        let rate = self.rate_of(object);
+        if (rate - 1.0).abs() > f32::EPSILON {
+            let _ = cmd_tx.send(WorkerCmd::SetRate(rate));
         }
         self.videos.insert(
             object.to_string(),
@@ -2247,12 +2299,13 @@ impl RodioBackend {
         // resume it if paused.
         self.poll_video_audio(object);
         // Resume audio too if paused.
+        let rate = self.rate_of(object);
         if let Some(track) = self.tracks.get_mut(object)
             && track.is_paused
         {
             track.sink.play();
             track.is_paused = false;
-            track.clock.resume(std::time::Instant::now(), self.rate);
+            track.clock.resume(std::time::Instant::now(), rate);
         }
         true
     }
@@ -2295,12 +2348,13 @@ impl RodioBackend {
         if let Some(old) = self.tracks.remove(object) {
             old.sink.stop();
         }
+        let rate = self.rate_of(object);
         let Some(stream) = self.ensure_stream() else {
             return;
         };
         let sink = rodio::Sink::connect_new(stream.mixer());
         sink.set_volume(self.effective_volume(object));
-        sink.set_speed(self.rate);
+        sink.set_speed(rate);
         if paused {
             sink.pause();
         }
@@ -2311,7 +2365,7 @@ impl RodioBackend {
                 rodio::buffer::SamplesBuffer::new(pcm.channels, pcm.sample_rate, f32_samples);
             sink.append(source);
         }
-        let clock = MediaClock::new(std::time::Instant::now(), effective_ms, self.rate, !paused);
+        let clock = MediaClock::new(std::time::Instant::now(), effective_ms, rate, !paused);
         self.tracks.insert(
             object.to_string(),
             RodioTrack {
@@ -2400,7 +2454,7 @@ impl RodioBackend {
     fn start_sound(&mut self, object: &str, src: &str, pcm: SoundPcm, start_ms: u64, paused: bool) {
         let fade = self.fade_configs.get(object).copied().unwrap_or_default();
         let volume = self.sound_start_volume(object, fade);
-        let rate = track_rate(object, self.rate);
+        let rate = self.rate_of(object);
         if let Some(old) = self.tracks.remove(object) {
             old.sink.stop();
         }
@@ -2518,14 +2572,13 @@ impl MediaBackend for RodioBackend {
         }
 
         // Resume if already paused
+        let rate = self.rate_of(object);
         if let Some(track) = self.tracks.get_mut(object)
             && track.is_paused
         {
             track.sink.play();
             track.is_paused = false;
-            track
-                .clock
-                .resume(std::time::Instant::now(), track_rate(object, self.rate));
+            track.clock.resume(std::time::Instant::now(), rate);
             return;
         }
 
@@ -2638,9 +2691,10 @@ impl MediaBackend for RodioBackend {
             self.start_video_audio(object, pcm, ms, paused);
             return;
         }
+        let rate = self.rate_of(object);
         if let Some(track) = self.tracks.get_mut(object) {
             let now = std::time::Instant::now();
-            let position = rodio_seek_duration(ms, track_rate(object, self.rate));
+            let position = rodio_seek_duration(ms, rate);
             if let Err(error) = track.sink.try_seek(position) {
                 log::warn!("seek to {ms} ms failed for object '{object}' ({error})");
                 // A format that cannot seek plays from the start instead.
@@ -2733,12 +2787,29 @@ impl MediaBackend for RodioBackend {
         };
         let now = std::time::Instant::now();
         for (object, track) in &mut self.tracks {
-            let rate = track_rate(object, self.rate);
+            let rate = track_rate(object, self.rate, self.object_rates.get(object));
             track.sink.set_speed(rate);
             track.clock.set_rate(now, rate);
         }
-        for worker in self.videos.values() {
-            let _ = worker.cmd_tx.send(WorkerCmd::SetRate(self.rate));
+        for (object, worker) in &self.videos {
+            let rate = track_rate(object, self.rate, self.object_rates.get(object));
+            let _ = worker.cmd_tx.send(WorkerCmd::SetRate(rate));
+        }
+    }
+
+    fn set_object_rate(&mut self, object: &str, rate: f32) {
+        let rate = sanitize_object_rate(rate);
+        let before = self.object_rates.insert(object.to_owned(), rate);
+        if (before.unwrap_or(1.0) - rate).abs() <= f32::EPSILON {
+            return;
+        }
+        let rate = self.rate_of(object);
+        if let Some(track) = self.tracks.get_mut(object) {
+            track.sink.set_speed(rate);
+            track.clock.set_rate(std::time::Instant::now(), rate);
+        }
+        if let Some(worker) = self.videos.get(object) {
+            let _ = worker.cmd_tx.send(WorkerCmd::SetRate(rate));
         }
     }
 
@@ -3142,6 +3213,8 @@ pub struct WebBackend {
     volume: f32,
     /// Per-object volume, applied on top of the player volume. Missing is 1.0.
     object_volumes: std::collections::HashMap<String, f32>,
+    /// Per-object playback rate, applied on top of the player's. Missing is 1.0.
+    object_rates: std::collections::HashMap<String, f32>,
     /// Per-object fade gain multiplier, applied on top of object and player volume. Missing is 1.0.
     fade_gains: std::collections::HashMap<String, f32>,
     /// Per-object kept-clip bounds and removed parts (see
@@ -3180,6 +3253,7 @@ impl WebBackend {
             next_generation: 1,
             volume: 1.0,
             object_volumes: std::collections::HashMap::new(),
+            object_rates: std::collections::HashMap::new(),
             fade_gains: std::collections::HashMap::new(),
             clip_seeks: std::collections::HashMap::new(),
             audio_ctx: None,
@@ -3227,6 +3301,11 @@ impl WebBackend {
         } else {
             false
         }
+    }
+
+    /// The rate `object`'s element plays at.
+    fn rate_of(&self, object: &str) -> f64 {
+        f64::from(track_rate(object, self.rate, self.object_rates.get(object)))
     }
 
     /// The level applied to `object`'s element or gain node: the player volume
@@ -3479,7 +3558,7 @@ impl WebBackend {
 
     /// Start `track.element`, attaching the track's shared settle handlers.
     fn start_track_element(&self, track: &WebTrack, object: &str, kind: &str) -> Result<(), ()> {
-        Self::apply_rate(&track.element, f64::from(track_rate(object, self.rate)));
+        Self::apply_rate(&track.element, self.rate_of(object));
         match track.element.play() {
             Ok(promise) => {
                 if let (Some(resolve), Some(reject)) =
@@ -3577,7 +3656,7 @@ impl WebBackend {
                 (None, None)
             }
         };
-        let rate = f64::from(track_rate(object, self.rate));
+        let rate = self.rate_of(object);
         Self::apply_rate(&element, rate);
 
         let queue = Arc::clone(&self.ended_queue);
@@ -4109,7 +4188,15 @@ impl MediaBackend for WebBackend {
             1.0
         };
         for (object, track) in &self.tracks {
-            Self::apply_rate(&track.element, f64::from(track_rate(object, self.rate)));
+            Self::apply_rate(&track.element, self.rate_of(object));
+        }
+    }
+
+    fn set_object_rate(&mut self, object: &str, rate: f32) {
+        self.object_rates
+            .insert(object.to_owned(), sanitize_object_rate(rate));
+        if let Some(track) = self.tracks.get(object) {
+            Self::apply_rate(&track.element, self.rate_of(object));
         }
     }
 

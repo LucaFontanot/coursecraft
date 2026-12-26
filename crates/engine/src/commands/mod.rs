@@ -66,6 +66,8 @@ use slide::{
 mod styles;
 mod table;
 mod text;
+mod text_levels;
+mod text_levels_follow;
 mod transcript;
 mod trigger;
 mod video_cues;
@@ -305,7 +307,7 @@ static REGISTRY: &[Command] = &[
         label: "Set background audio",
         menu: "",
         shortcut: None,
-        params: r#"{"src"?: string | null, "volume"?: number, "loop"?: bool}"#,
+        params: r#"{"src"?: string | null, "volume"?: number, "loop"?: bool, "duck_to"?: number (0 to 1) | null}"#,
         mutates: true,
         scope: UndoScope::FullCourse,
         slide_validation: false,
@@ -948,6 +950,17 @@ static REGISTRY: &[Command] = &[
         scope: UndoScope::FullCourse,
         slide_validation: false,
         run: slide::master_update,
+    },
+    Command {
+        id: "master.set_text_levels",
+        label: "Set text by list level",
+        menu: "",
+        shortcut: None,
+        params: r#"{"master": id, "levels": [{"font"?: str, "size"?: px, "color"?: hex, "list"?: "bullet"|"number"|"none", "bullet"?: char, "bullet_color"?: hex, "margin_left"?: px, "indent"?: px}]}"#,
+        mutates: true,
+        scope: UndoScope::FullCourse,
+        slide_validation: false,
+        run: text_levels::master_set_text_levels,
     },
     Command {
         id: "master.delete_unused",
@@ -1922,7 +1935,7 @@ static REGISTRY: &[Command] = &[
         label: "Set captions",
         menu: "",
         shortcut: None,
-        params: r#"{"slide": id, "object": id, "captions": string|null}"#,
+        params: r#"{"slide": id, "object": id, "captions": string|null, "language"?: tag (captions in one more language), "name"?: string}"#,
         mutates: true,
         scope: UndoScope::SingleSlide,
         slide_validation: true,
@@ -1933,7 +1946,7 @@ static REGISTRY: &[Command] = &[
         label: "Set media options",
         menu: "",
         shortcut: None,
-        params: r#"{"slide": id, "object": id, "src"?: string, "file_duration_ms"?: u64, "volume"?: number, "trim"?: {"start_ms", "end_ms"?} | null, "compression"?: "course"|"original"|"high"|"standard"|"light"|null, "new_window"?: bool, "controls"?: "none"|"on_hover"|"always", "fade_in_ms"?: u64, "fade_out_ms"?: u64, "loop"?: bool, "autoplay"?: bool}"#,
+        params: r#"{"slide": id, "object": id, "src"?: string, "file_duration_ms"?: u64, "volume"?: number, "trim"?: {"start_ms", "end_ms"?} | null, "compression"?: "course"|"original"|"high"|"standard"|"light"|null, "new_window"?: bool, "controls"?: "none"|"on_hover"|"always", "fade_in_ms"?: u64, "fade_out_ms"?: u64, "loop"?: bool, "rate"?: number (0.5 to 2), "autoplay"?: bool}"#,
         mutates: true,
         scope: UndoScope::SingleSlide,
         slide_validation: true,
@@ -1944,7 +1957,7 @@ static REGISTRY: &[Command] = &[
         label: "Apply media edits",
         menu: "",
         shortcut: None,
-        params: r#"{"slide": id, "object": id, "src": string, "edits": MediaEdit[], "duration_ms"?: number, "include_cuts"?: bool, "captions"?: string|null}"#,
+        params: r#"{"slide": id, "object": id, "src": string, "edits": MediaEdit[], "duration_ms"?: number, "include_cuts"?: bool, "captions"?: string|null, "caption_tracks"?: string[]}"#,
         mutates: true,
         scope: UndoScope::SingleSlide,
         slide_validation: true,
@@ -2450,7 +2463,7 @@ static REGISTRY: &[Command] = &[
         label: "Set autofit",
         menu: "",
         shortcut: None,
-        params: r#"{"slide": id, "object": id, "autofit": "none"|"shrink"|"grow"}"#,
+        params: r#"{"slide": id, "object": id, "autofit": "none"|"shrink"|"grow"|"scroll"}"#,
         mutates: true,
         scope: UndoScope::SingleSlide,
         slide_validation: true,

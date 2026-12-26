@@ -38,6 +38,18 @@ fn check_background_layers(cx: &mut Ctx<'_>, slide: &Slide) {
     }
 }
 
+/// The text levels of a master: how many, and their values.
+fn check_text_levels(cx: &mut Ctx<'_>, master: &Slide) {
+    if master.text_levels.len() > crate::TEXT_LEVELS {
+        cx.err_at("text_levels", "a master has at most 5 text levels");
+    }
+    for level in master.text_levels.iter().take(crate::TEXT_LEVELS) {
+        if let Some((field, message)) = level.problem() {
+            cx.err_at("text_levels", format!("{field}: {message}"));
+        }
+    }
+}
+
 /// Only the first objects with a blend mode or a backdrop blur draw it. A layer shows with the
 /// slide under it, so its objects come after the slide's.
 fn check_backdrop_count(cx: &mut Ctx<'_>, slide: &Slide) {
@@ -229,6 +241,9 @@ fn check_places(course: &Course, cx: &mut Ctx<'_>, slide: &Slide) {
 pub(super) fn check_slide(course: &Course, cx: &mut Ctx<'_>, slide: &Slide) {
     check_hidden_placeholders(course, cx, slide);
     check_places(course, cx, slide);
+    if !slide.text_levels.is_empty() {
+        cx.err_at("text_levels", "text levels are only for a master");
+    }
     if slide.preserve {
         cx.err_at(
             "preserve",
@@ -972,6 +987,7 @@ pub(super) fn check_master(course: &Course, cx: &mut Ctx<'_>, master: &Slide) {
         check_fill_style_at(cx, "background_fill", fill);
     }
     check_background_layers(cx, master);
+    check_text_levels(cx, master);
     check_backdrop_count(cx, master);
     check_cursor(cx, master);
     if cx.should_stop() {
@@ -1481,6 +1497,8 @@ pub(super) fn check_component(course: &Course, cx: &mut Ctx<'_>, slide: &Slide) 
         Some(("cue_points", "a component must not have cue points"))
     } else if slide.preserve {
         Some(("preserve", "a component cannot be preserved"))
+    } else if !slide.text_levels.is_empty() {
+        Some(("text_levels", "text levels are only for a master"))
     } else if !slide.hidden_placeholders.is_empty() {
         Some((
             "hidden_placeholders",
@@ -1587,6 +1605,8 @@ pub(super) fn check_feedback_layouts(course: &Course, cx: &mut Ctx<'_>, slide: &
         Some(("master", "feedback layouts must not have a master"))
     } else if slide.preserve {
         Some(("preserve", "feedback layouts cannot be preserved"))
+    } else if !slide.text_levels.is_empty() {
+        Some(("text_levels", "text levels are only for a master"))
     } else if slide.title_from_slide.is_some() {
         Some((
             "title_from_slide",

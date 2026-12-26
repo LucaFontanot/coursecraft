@@ -300,6 +300,13 @@ pub struct CaptionPrefs {
     pub size: CaptionSize,
     /// Background choice.
     pub background: CaptionBackground,
+    /// The language to read captions in, where a clip has it; `None` reads each clip's
+    /// first caption file.
+    #[serde(
+        deserialize_with = "crate::caption_tracks::stored_language",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub language: Option<crate::CaptionLanguage>,
 }
 
 impl CaptionPrefs {
@@ -519,6 +526,7 @@ mod tests {
         let prefs = CaptionPrefs {
             size: CaptionSize::Large,
             background: CaptionBackground::None,
+            language: None,
         };
         let text = prefs.to_storage().unwrap_or_default();
         assert_eq!(CaptionPrefs::from_storage(&text), prefs);

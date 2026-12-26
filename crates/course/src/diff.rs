@@ -1225,8 +1225,8 @@ fn kind_part(key: &str) -> &'static str {
         | "rows" => "text",
         "fill" | "fill_style" => "fill",
         "alt" => "accessibility text",
-        "src" | "poster" | "captions" | "trim" | "cues" | "volume" | "autoplay" | "crop"
-        | "source" | "loop" | "speed" => "media",
+        "src" | "poster" | "captions" | "caption_tracks" | "trim" | "cues" | "volume"
+        | "autoplay" | "crop" | "source" | "loop" | "speed" | "narration" => "media",
         "style" | "autofit" | "outline" | "shape" | "adjust" | "columns" | "borders"
         | "header_row" | "color" | "icon" | "format" | "bar" => "style",
         _ => "settings",

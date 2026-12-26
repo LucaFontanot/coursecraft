@@ -20,6 +20,7 @@ mod builtins;
 pub mod button_states;
 pub mod caption_style;
 pub mod caption_time;
+mod caption_tracks;
 mod chart;
 pub mod clip_map;
 mod connector_route;
@@ -44,6 +45,7 @@ mod motion_shapes;
 #[cfg(test)]
 mod motion_timing_tests;
 mod named_styles;
+mod narration;
 mod off_slide;
 pub mod outline;
 mod player_labels;
@@ -52,6 +54,8 @@ pub mod question_layout;
 pub mod recolor;
 mod retheme;
 pub mod scaffold;
+mod text_levels;
+mod text_scroll;
 pub use scaffold::feedback_body_object_id;
 mod object_words;
 mod shapes;
@@ -77,6 +81,10 @@ pub use caption_style::{
     CaptionBackground, CaptionPosition, CaptionPrefs, CaptionSize, CaptionStyle, ResolvedCaption,
     resolve_caption_style,
 };
+pub use caption_tracks::{
+    CaptionLanguage, CaptionLanguageOption, CaptionTrack, MAX_CAPTION_TRACK_NAME_CHARS,
+    MAX_CAPTION_TRACKS, caption_language_index, caption_languages,
+};
 pub use chart::{
     CHART_DEFAULT_TEXT_SIZE, CHART_LEGEND_COLUMNS, CHART_LEGEND_SHARE, CHART_LEGEND_SIZES,
     CHART_MAX_CATEGORIES, CHART_MAX_LABEL_CHARS, CHART_MAX_SERIES, CHART_MAX_VALUE,
@@ -98,6 +106,13 @@ pub use effects::{
     TRANSITIONS, TURN_RANGE, TransitionDef, effect_def, emphasis_def, spotlight_effect_def,
     transition_def,
 };
+pub use narration::{
+    MAX_NARRATION_CHARS, MAX_NARRATION_VOICE_CHARS, Narration, SpeechEngine, outdated_narrations,
+};
+pub use text_levels::{
+    LevelLook, LevelLooks, TEXT_LEVELS, TextLevel, has_levels, level_looks, move_looks,
+};
+pub use text_scroll::MAX_TEXT_SCROLL_HEIGHT;
 pub use variable_refs::{
     rename_variable, variable_use_counts, visit_variable_fields, visit_variable_fields_mut,
 };
@@ -240,6 +255,7 @@ pub use model::{
     MAX_LANGUAGE_NAME_CHARS, MAX_LANGUAGE_TEXTS, MAX_LANGUAGES_BYTES, MAX_TRANSLATION_BYTES,
     MAX_UNIT_ID_BYTES, Translation, match_language, same_language_tag,
 };
+pub use model::{MAX_MEDIA_RATE, MIN_MEDIA_RATE, is_normal_media_rate, sane_media_rate};
 pub use model::{MAX_MOTION_REPEAT, MOTION_SPEED_RANGE};
 pub use motion_shapes::{
     BendHandle, MOTION_MAX_POINTS, MOTION_PRESET_SIZE, MOTION_PRESET_SIZE_RANGE, MotionControls,

@@ -112,7 +112,8 @@ pub fn starts_on_interactive(
         !item.is_state_extra
             && item.opacity > 0.0
             && matches!(item.hit, Hit::Object(_))
-            && matches!(item.visual, Visual::ScrollPanel { .. })
+            && (matches!(item.visual, Visual::ScrollPanel { .. })
+                || coursecraft_render::text_scroll::scrolled_measured(item).is_some())
             && item.rect.contains(slide_pos)
     });
     if in_scroll_panel {

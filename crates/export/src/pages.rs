@@ -233,7 +233,10 @@ fn build_page(
         cap_texts(&mut texts, budget);
         texts
     } else {
-        Vec::new()
+        let budget = MAX_TEXT_CHARS.saturating_sub(notes.chars().count());
+        let mut texts = scrolling_texts(slide, layer);
+        cap_texts(&mut texts, budget);
+        texts
     };
 
     let used = notes
@@ -281,6 +284,23 @@ fn slide_texts(slide: &Slide, comma: bool) -> Vec<String> {
         }
     }
     texts
+}
+
+/// The text of the boxes that scroll: the picture shows only its beginning, so it is listed even
+/// when the slide's text is left out.
+fn scrolling_texts(slide: &Slide, layer: Option<&str>) -> Vec<String> {
+    let objects = match layer {
+        Some(id) => slide
+            .layer(id)
+            .map(|layer| layer.objects.as_slice())
+            .unwrap_or_default(),
+        None => slide.objects.as_slice(),
+    };
+    objects
+        .iter()
+        .filter(|object| object.scrolls_text())
+        .flat_map(|object| object_texts(object, false))
+        .collect()
 }
 
 /// A layer's text, top to bottom.

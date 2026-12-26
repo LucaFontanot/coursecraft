@@ -325,3 +325,45 @@ fn m91_t2_next_wake_wakes_smoothly_for_fading_web_video_and_captioned_audio() {
     });
     assert_eq!(player.next_wake_ms_with(web_opts), None);
 }
+
+#[test]
+fn a_rate_moves_seeks_and_fades_but_not_file_times() {
+    let raw = json!({
+        "schema_version": 1,
+        "id": "rate",
+        "title": "Rate",
+        "slide_size": { "w": 800, "h": 600 },
+        "scenes": [{ "id": "sc1", "title": "Scene", "slides": [{
+            "id": "s1",
+            "title": "Slide",
+            "duration_ms": 10_000,
+            "objects": [{
+                "id": "aud1",
+                "kind": {
+                    "type": "audio", "src": "voice.mp3", "autoplay": true,
+                    "rate": 2.0, "fade_in_ms": 1000
+                },
+                "frame": { "x": 0.0, "y": 0.0, "w": 40.0, "h": 40.0 },
+                "timing": { "start_ms": 1000 }
+            }]
+        }] }]
+    });
+    let course = Course::from_json(&raw.to_string()).expect("valid course");
+    let mut player = Player::new(&course).expect("player");
+    player.handle(&Input::Start);
+    player.handle(&Input::Tick { ms: 1000 });
+    let fx = player.handle(&Input::PlayerSeek { ms: 4000 });
+    // Three seconds into the clip is six seconds into the file.
+    assert!(
+        fx.contains(&Effect::MediaSeek {
+            object: "aud1".into(),
+            ms: 6000,
+        }),
+        "{fx:?}"
+    );
+    let object = &course.scenes[0].slides[0].objects[0];
+    approx_eq(
+        crate::media_fade_gain_for_object(object, 1000, Some(20_000)),
+        0.5,
+    );
+}

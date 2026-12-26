@@ -470,20 +470,21 @@ fn cue_at_ms(cmd: &str, p: &Json, key: &str) -> Result<Option<f64>> {
     Ok(Some(value))
 }
 
-/// The clip map of `oid` and whether it has no trim and no cuts (the
+/// The clip map of `oid` and whether it has no trim, no cuts and no rate of its own (the
 /// legacy case, compared in file time exactly as before).
 fn cue_clip_map(slide: &Slide, oid: &str) -> (ClipMap, bool) {
-    let found = slide.object(oid).and_then(|(obj, _)| match &obj.kind {
-        ObjectKind::Video { trim, cuts, .. } => Some((*trim, cuts.clone())),
-        _ => None,
-    });
-    match found {
-        Some((trim, cuts)) => {
-            let legacy = trim.is_none() && cuts.is_empty();
-            (ClipMap::new(trim, &cuts, None), legacy)
-        }
-        None => (ClipMap::new(None, &[], None), true),
-    }
+    let plain = || (ClipMap::new(None, &[], None), true);
+    let Some((obj, _)) = slide.object(oid) else {
+        return plain();
+    };
+    let ObjectKind::Video { trim, cuts, .. } = &obj.kind else {
+        return plain();
+    };
+    let Some(map) = obj.clip_map(None) else {
+        return plain();
+    };
+    let legacy = trim.is_none() && cuts.is_empty() && map.is_normal_rate();
+    (map, legacy)
 }
 
 /// A cue time is file time, so it is compared with the timeline through

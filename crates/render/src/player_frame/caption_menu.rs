@@ -1,13 +1,15 @@
-//! The learner's caption menu (size and background) and the frame-drawn
+//! The learner's caption menu (size, background, and the language when the slide's clips
+//! have captions in several) and the frame-drawn
 //! caption box.
 //!
 //! The menu hangs above the "Aa" strip button. It is mouse and keyboard
 //! operable: Up and Down move the highlight, Enter or Space picks, Escape
-//! closes. Both choices are the learner's own ([`CaptionPrefs`]); they never
+//! closes. The choices are the learner's own ([`CaptionPrefs`]); they never
 //! enter the course.
 
 use coursecraft_course::{
-    CaptionBackground, CaptionPrefs, CaptionSize, ResolvedCaption, resolve_caption_style,
+    CaptionBackground, CaptionLanguageOption, CaptionPrefs, CaptionSize, ResolvedCaption,
+    caption_language_index, resolve_caption_style,
 };
 use coursecraft_logic::Player;
 use egui::{Align2, Color32, CornerRadius, FontFamily, FontId, Id, Pos2, Rect, Sense, Ui, vec2};
@@ -25,7 +27,10 @@ pub struct CaptionMenuView {
     pub rect: Rect,
     /// Current learner caption preferences.
     pub prefs: CaptionPrefs,
-    /// Currently highlighted row index (`0..7`).
+    /// The caption languages of the slide, after the seven fixed rows; empty when there is
+    /// no choice.
+    pub languages: Vec<CaptionLanguageOption>,
+    /// Currently highlighted row index (`0..row_count()`).
     pub cursor: usize,
     /// Whether keyboard focus ring should be drawn on `cursor`.
     pub keyboard: bool,
@@ -37,6 +42,48 @@ pub struct CaptionMenuView {
     pub accent: [u8; 3],
     /// Contrasting text colour on `accent` `[r, g, b]`.
     pub accent_fg: [u8; 3],
+}
+
+impl CaptionMenuView {
+    /// How many rows can be picked.
+    #[must_use]
+    pub fn row_count(&self) -> usize {
+        FIXED_ROWS.saturating_add(self.languages.len())
+    }
+
+    /// Whether row `index` is the one in force.
+    #[must_use]
+    pub fn is_selected(&self, index: usize) -> bool {
+        is_row_selected(self.prefs, index, &self.languages)
+    }
+
+    /// Where row `index` is.
+    #[must_use]
+    pub fn row_rect(&self, index: usize) -> Rect {
+        row_rect(self.rect, index, self.languages.len())
+    }
+
+    /// Where section header `index` is: size, background, language.
+    #[must_use]
+    pub fn header_rect(&self, index: usize) -> Rect {
+        header_rect(self.rect, index, self.languages.len())
+    }
+}
+
+/// The rows every menu has: four sizes and three backgrounds.
+const FIXED_ROWS: usize = CaptionSize::ALL.len() + CaptionBackground::ALL.len();
+
+/// Chrome-string key of the header above the languages.
+pub const CAPTION_LANGUAGE_HEADER_KEY: &str = "captionLanguage";
+
+fn is_row_selected(prefs: CaptionPrefs, index: usize, languages: &[CaptionLanguageOption]) -> bool {
+    match index.checked_sub(FIXED_ROWS) {
+        None => is_choice_index_selected(prefs, index),
+        Some(language) => {
+            language < languages.len()
+                && caption_language_index(languages, prefs.language) == language
+        }
+    }
 }
 
 /// Chrome-string keys for the seven pickable caption menu rows (four sizes,
@@ -116,8 +163,18 @@ pub(super) fn apply_choice(prefs: &mut CaptionPrefs, choice: CaptionChoice) -> b
     *prefs != before
 }
 
-/// Apply row `index` (`0..7`); `None` if `index` is out of range.
-pub(super) fn apply_choice_index(prefs: &mut CaptionPrefs, index: usize) -> Option<bool> {
+/// Apply row `index`; `None` if `index` is out of range.
+pub(super) fn apply_choice_index(
+    prefs: &mut CaptionPrefs,
+    index: usize,
+    languages: &[CaptionLanguageOption],
+) -> Option<bool> {
+    if let Some(index) = index.checked_sub(FIXED_ROWS) {
+        let language = languages.get(index)?.language;
+        let changed = prefs.language != language;
+        prefs.language = language;
+        return Some(changed);
+    }
     let choice = *caption_choices().get(index)?;
     Some(apply_choice(prefs, choice))
 }
@@ -147,18 +204,16 @@ pub(super) fn menu_key(
     open: &mut bool,
     cursor: &mut usize,
     prefs: &mut CaptionPrefs,
+    languages: &[CaptionLanguageOption],
 ) -> MenuStep {
-    let choices = caption_choices();
-    let last = choices.len().saturating_sub(1);
+    let last = FIXED_ROWS.saturating_add(languages.len()).saturating_sub(1);
     match key {
         MenuKey::Up => *cursor = cursor.saturating_sub(1),
         MenuKey::Down => *cursor = (*cursor + 1).min(last),
         MenuKey::Close => *open = false,
         MenuKey::Swallow => {}
         MenuKey::Pick => {
-            let changed = choices
-                .get(*cursor)
-                .is_some_and(|choice| apply_choice(prefs, *choice));
+            let changed = apply_choice_index(prefs, *cursor, languages).unwrap_or(false);
             *open = false;
             return MenuStep { changed };
         }
@@ -174,15 +229,39 @@ pub(super) fn initial_cursor(prefs: CaptionPrefs) -> usize {
         .unwrap_or(0)
 }
 
-/// Total popup height: two headers, seven rows and padding.
-fn menu_height() -> f32 {
-    CAPTION_MENU_HEADER * 2.0 + CAPTION_MENU_ROW * caption_choices().len() as f32 + 8.0
+/// Popup height with the size and background rows only.
+fn fixed_height() -> f32 {
+    CAPTION_MENU_HEADER * 2.0 + CAPTION_MENU_ROW * FIXED_ROWS as f32 + 8.0
 }
 
-/// Where the popup sits above its button, kept inside the frame.
-pub(super) fn menu_rect(full: Rect, anchor: Rect) -> Rect {
-    let height = menu_height();
-    let width = CAPTION_MENU_WIDTH;
+/// How many language columns stand beside the fixed rows: none while the languages fit
+/// under them.
+fn language_columns(popup: Rect, languages: usize) -> usize {
+    if popup.height() > fixed_height() + 0.5 {
+        0
+    } else {
+        languages.div_ceil(FIXED_ROWS)
+    }
+}
+
+fn column_width(popup: Rect, languages: usize) -> f32 {
+    popup.width() / (language_columns(popup, languages) as f32 + 1.0)
+}
+
+/// Where the popup sits above its button, kept inside the frame. The languages go under the
+/// other rows, or beside them where the frame is too low.
+pub(super) fn menu_rect_with(full: Rect, anchor: Rect, languages: usize) -> Rect {
+    let mut height = fixed_height();
+    let mut width = CAPTION_MENU_WIDTH;
+    if languages > 0 {
+        let stacked = height + CAPTION_MENU_HEADER + CAPTION_MENU_ROW * languages as f32;
+        if stacked <= full.height() {
+            height = stacked;
+        } else {
+            let columns = languages.div_ceil(FIXED_ROWS) as f32 + 1.0;
+            width = (width * columns).min((full.width() - 8.0).max(width));
+        }
+    }
     let pad = 4.0_f32.min(((full.width() - width) * 0.5).max(0.0));
     let min_x = full.left() + pad;
     let max_x = (full.right() - width - pad).max(min_x);
@@ -195,30 +274,62 @@ pub(super) fn menu_rect(full: Rect, anchor: Rect) -> Rect {
     Rect::from_min_size(Pos2::new(x, y), vec2(width, height))
 }
 
-/// The rectangle of choice `index` (the second header sits after the sizes).
-fn row_rect(popup: Rect, index: usize) -> Rect {
-    let headers = if index < CaptionSize::ALL.len() {
-        1.0
-    } else {
-        2.0
+/// [`menu_rect_with`] where there is no language to choose.
+#[cfg(test)]
+pub(super) fn menu_rect(full: Rect, anchor: Rect) -> Rect {
+    menu_rect_with(full, anchor, 0)
+}
+
+/// The rectangle of row `index`: the sizes, the backgrounds, then the languages, each
+/// section under its header.
+fn row_rect(popup: Rect, index: usize, languages: usize) -> Rect {
+    let width = column_width(popup, languages);
+    let columns = language_columns(popup, languages);
+    let (column, row, headers) = match index.checked_sub(FIXED_ROWS) {
+        Some(language) if columns > 0 => (1 + language / FIXED_ROWS, language % FIXED_ROWS, 1.0),
+        Some(_) => (0, index, 3.0),
+        None if index < CaptionSize::ALL.len() => (0, index, 1.0),
+        None => (0, index, 2.0),
     };
-    let top = popup.top() + 4.0 + CAPTION_MENU_HEADER * headers + CAPTION_MENU_ROW * index as f32;
     Rect::from_min_size(
-        Pos2::new(popup.left() + 4.0, top),
-        vec2(popup.width() - 8.0, CAPTION_MENU_ROW),
+        Pos2::new(
+            popup.left() + width * column as f32 + 4.0,
+            popup.top() + 4.0 + CAPTION_MENU_HEADER * headers + CAPTION_MENU_ROW * row as f32,
+        ),
+        vec2(width - 8.0, CAPTION_MENU_ROW),
     )
 }
 
-fn header_rect(popup: Rect, second: bool) -> Rect {
-    let top = if second {
-        popup.top() + 4.0 + CAPTION_MENU_HEADER + CAPTION_MENU_ROW * CaptionSize::ALL.len() as f32
-    } else {
-        popup.top() + 4.0
+/// The rectangle of a section header: size, background, language.
+fn header_rect(popup: Rect, header: usize, languages: usize) -> Rect {
+    let first = match header {
+        0 => 0,
+        1 => CaptionSize::ALL.len(),
+        _ => FIXED_ROWS,
     };
+    let row = row_rect(popup, first, languages);
     Rect::from_min_size(
-        Pos2::new(popup.left() + 8.0, top),
-        vec2(popup.width() - 16.0, CAPTION_MENU_HEADER),
+        Pos2::new(row.left() + 4.0, row.top() - CAPTION_MENU_HEADER),
+        vec2(row.width() - 8.0, CAPTION_MENU_HEADER),
     )
+}
+
+/// The words of row `index`.
+fn row_label<'a>(
+    course: &'a coursecraft_course::Course,
+    languages: &'a [CaptionLanguageOption],
+    index: usize,
+) -> &'a str {
+    match index.checked_sub(FIXED_ROWS) {
+        Some(language) => languages
+            .get(language)
+            .map(|option| option.name.as_str())
+            .unwrap_or_default(),
+        None => caption_choices()
+            .get(index)
+            .map(|choice| course.chrome_string(choice_label_key(*choice)))
+            .unwrap_or_default(),
+    }
 }
 
 /// Draw the menu and take mouse picks. Returns true when a pick changed the
@@ -231,6 +342,7 @@ pub(super) fn draw_caption_menu(
     full: Rect,
     anchor: Rect,
     prefs: &mut CaptionPrefs,
+    languages: &[CaptionLanguageOption],
     open: &mut bool,
     cursor: &mut usize,
     keyboard: bool,
@@ -238,7 +350,7 @@ pub(super) fn draw_caption_menu(
     accent: Color32,
     bar: Color32,
 ) -> bool {
-    let popup = menu_rect(full, anchor);
+    let popup = menu_rect_with(full, anchor, languages.len());
     let course = player.course();
     let painter = ui.ctx().layer_painter(egui::LayerId::new(
         egui::Order::Tooltip,
@@ -246,8 +358,11 @@ pub(super) fn draw_caption_menu(
     ));
     painter.rect_filled(popup, CornerRadius::same(10), bar);
     let rtl = crate::chrome::player_is_rtl(player);
-    for (second, key) in [(false, "captionSize"), (true, "captionBackground")] {
-        let header = header_rect(popup, second);
+    let [size, background] = caption_menu_header_keys();
+    let headers = [size, background, CAPTION_LANGUAGE_HEADER_KEY];
+    let shown = if languages.is_empty() { 2 } else { 3 };
+    for (index, key) in headers.into_iter().take(shown).enumerate() {
+        let header = header_rect(popup, index, languages.len());
         let (pos, align) = if rtl {
             (header.right_center(), Align2::RIGHT_CENTER)
         } else {
@@ -266,8 +381,8 @@ pub(super) fn draw_caption_menu(
         );
     }
     let mut chosen = None;
-    for (index, choice) in caption_choices().into_iter().enumerate() {
-        let row = row_rect(popup, index);
+    for index in 0..FIXED_ROWS.saturating_add(languages.len()) {
+        let row = row_rect(popup, index, languages.len());
         let resp = ui
             .interact(
                 row,
@@ -275,7 +390,7 @@ pub(super) fn draw_caption_menu(
                 Sense::click(),
             )
             .on_hover_cursor(egui::CursorIcon::PointingHand);
-        let selected = is_selected(*prefs, choice);
+        let selected = is_row_selected(*prefs, index, languages);
         if selected {
             painter.rect_filled(row, CornerRadius::same(6), accent);
         } else if resp.hovered() || (keyboard && index == *cursor) {
@@ -290,13 +405,12 @@ pub(super) fn draw_caption_menu(
                 egui::StrokeKind::Inside,
             );
         }
-        let key = choice_label_key(choice);
         super::paint_truncated_text(
             &painter,
             row.center(),
             Align2::CENTER_CENTER,
             rtl,
-            course.chrome_string(key),
+            row_label(course, languages, index),
             FontId::new(SIZE_BODY, FontFamily::Name("inter".into())),
             if selected {
                 contrasting_fg(accent)
@@ -307,15 +421,15 @@ pub(super) fn draw_caption_menu(
             Some(&resp),
         );
         if resp.clicked() {
-            chosen = Some(choice);
+            chosen = Some(index);
             *cursor = index;
         }
     }
     let mut changed = false;
-    if let Some(choice) = chosen {
+    if let Some(index) = chosen {
         // A pick leaves the menu open so size and background can both be set; an
         // outside press or Escape closes it.
-        changed = apply_choice(prefs, choice);
+        changed = apply_choice_index(prefs, index, languages).unwrap_or(false);
     } else if ui.input(|i| i.pointer.any_pressed())
         && let Some(pos) = ui.input(|i| i.pointer.interact_pos())
         && !popup.contains(pos)
@@ -438,15 +552,15 @@ mod tests {
     fn picking_applies_and_closes_and_reports_a_change() {
         let mut prefs = CaptionPrefs::default();
         let (mut open, mut cursor) = (true, 0usize);
-        menu_key(MenuKey::Down, &mut open, &mut cursor, &mut prefs);
-        menu_key(MenuKey::Down, &mut open, &mut cursor, &mut prefs);
+        menu_key(MenuKey::Down, &mut open, &mut cursor, &mut prefs, &[]);
+        menu_key(MenuKey::Down, &mut open, &mut cursor, &mut prefs, &[]);
         assert_eq!(cursor, 2);
-        let step = menu_key(MenuKey::Pick, &mut open, &mut cursor, &mut prefs);
+        let step = menu_key(MenuKey::Pick, &mut open, &mut cursor, &mut prefs, &[]);
         assert!(step.changed && !open);
         assert_eq!(prefs.size, CaptionSize::Large);
         // Picking what is already chosen changes nothing.
         open = true;
-        let again = menu_key(MenuKey::Pick, &mut open, &mut cursor, &mut prefs);
+        let again = menu_key(MenuKey::Pick, &mut open, &mut cursor, &mut prefs, &[]);
         assert!(!again.changed);
     }
 
@@ -454,16 +568,16 @@ mod tests {
     fn the_highlight_stays_inside_the_list_and_escape_closes() {
         let mut prefs = CaptionPrefs::default();
         let (mut open, mut cursor) = (true, 0usize);
-        menu_key(MenuKey::Up, &mut open, &mut cursor, &mut prefs);
+        menu_key(MenuKey::Up, &mut open, &mut cursor, &mut prefs, &[]);
         assert_eq!(cursor, 0);
         for _ in 0..20 {
-            menu_key(MenuKey::Down, &mut open, &mut cursor, &mut prefs);
+            menu_key(MenuKey::Down, &mut open, &mut cursor, &mut prefs, &[]);
         }
         assert_eq!(cursor, 6);
-        menu_key(MenuKey::Pick, &mut open, &mut cursor, &mut prefs);
+        menu_key(MenuKey::Pick, &mut open, &mut cursor, &mut prefs, &[]);
         assert_eq!(prefs.background, CaptionBackground::None);
         open = true;
-        menu_key(MenuKey::Close, &mut open, &mut cursor, &mut prefs);
+        menu_key(MenuKey::Close, &mut open, &mut cursor, &mut prefs, &[]);
         assert!(!open);
     }
 
@@ -488,14 +602,81 @@ mod tests {
 
     #[test]
     fn rows_do_not_overlap_the_headers() {
-        let popup = Rect::from_min_size(Pos2::ZERO, vec2(CAPTION_MENU_WIDTH, menu_height()));
-        let first_size = row_rect(popup, 0);
-        let last_size = row_rect(popup, 3);
-        let second_header = header_rect(popup, true);
-        let first_bg = row_rect(popup, 4);
-        assert!(first_size.top() >= header_rect(popup, false).bottom() - 0.01);
-        assert!((last_size.bottom() - second_header.top()).abs() < 0.01);
-        assert!((second_header.bottom() - first_bg.top()).abs() < 0.01);
-        assert!(row_rect(popup, 6).bottom() <= popup.bottom());
+        let popup = Rect::from_min_size(Pos2::ZERO, vec2(CAPTION_MENU_WIDTH, fixed_height()));
+        let row = |index| row_rect(popup, index, 0);
+        let header = |index| header_rect(popup, index, 0);
+        assert!(row(0).top() >= header(0).bottom() - 0.01);
+        assert!((row(3).bottom() - header(1).top()).abs() < 0.01);
+        assert!((header(1).bottom() - row(4).top()).abs() < 0.01);
+        assert!(row(6).bottom() <= popup.bottom());
+    }
+
+    fn languages(count: usize) -> Vec<CaptionLanguageOption> {
+        let tags = ["it", "fr", "de", "es", "nl", "pl", "sv", "da", "fi"];
+        std::iter::once(None)
+            .chain(tags.into_iter().map(Some))
+            .take(count)
+            .map(|tag| CaptionLanguageOption {
+                language: tag.and_then(coursecraft_course::CaptionLanguage::new),
+                name: tag.unwrap_or("First").to_owned(),
+            })
+            .collect()
+    }
+
+    #[test]
+    fn languages_stand_under_the_other_rows_or_beside_them_in_a_low_frame() {
+        let anchor = Rect::from_min_size(Pos2::new(300.0, 340.0), vec2(36.0, 36.0));
+        for size in [vec2(400.0, 800.0), vec2(667.0, 375.0)] {
+            let full = Rect::from_min_size(Pos2::ZERO, size);
+            let popup = menu_rect_with(full, anchor, 9);
+            let rows: Vec<Rect> = (0..FIXED_ROWS + 9).map(|i| row_rect(popup, i, 9)).collect();
+            for (index, row) in rows.iter().enumerate() {
+                assert!(full.contains_rect(*row), "row {index} is in the frame");
+                let clear = rows.iter().skip(index + 1).all(|other| {
+                    let both = row.intersect(*other);
+                    both.width() <= 0.01 || both.height() <= 0.01
+                });
+                assert!(clear, "row {index} covers no other row");
+            }
+            let header = header_rect(popup, 2, 9);
+            assert!((header.bottom() - rows[FIXED_ROWS].top()).abs() < 0.01);
+        }
+    }
+
+    #[test]
+    fn a_language_row_sets_the_learners_language() {
+        let languages = languages(3);
+        let mut prefs = CaptionPrefs::default();
+        assert!(is_row_selected(prefs, FIXED_ROWS, &languages));
+        let (mut open, mut cursor) = (true, FIXED_ROWS);
+        menu_key(
+            MenuKey::Down,
+            &mut open,
+            &mut cursor,
+            &mut prefs,
+            &languages,
+        );
+        menu_key(
+            MenuKey::Pick,
+            &mut open,
+            &mut cursor,
+            &mut prefs,
+            &languages,
+        );
+        assert_eq!(
+            prefs.language.map(|tag| tag.as_str().to_owned()).as_deref(),
+            Some("it")
+        );
+        assert!(is_row_selected(prefs, FIXED_ROWS + 1, &languages));
+        assert!(!is_row_selected(prefs, FIXED_ROWS, &languages));
+        assert_eq!(
+            apply_choice_index(&mut prefs, FIXED_ROWS, &languages),
+            Some(true)
+        );
+        assert_eq!(prefs.language, None);
+        assert_eq!(
+            apply_choice_index(&mut prefs, FIXED_ROWS + 3, &languages),
+            None
+        );
     }
 }

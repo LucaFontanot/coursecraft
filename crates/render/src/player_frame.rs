@@ -38,7 +38,8 @@ mod language_menu;
 pub use language_menu::{LanguageChoice, LanguagePicker};
 mod resume_gate;
 pub use caption_menu::{
-    CaptionMenuView, caption_menu_choice_keys, caption_menu_header_keys, is_choice_index_selected,
+    CAPTION_LANGUAGE_HEADER_KEY, CaptionMenuView, caption_menu_choice_keys,
+    caption_menu_header_keys, is_choice_index_selected,
 };
 
 /// Height of the floating control strip.
@@ -260,6 +261,8 @@ pub struct PlayerFrame {
     caption_menu_open: bool,
     /// The highlighted row of the open caption menu (index into [`caption_choices`]).
     caption_menu_cursor: usize,
+    /// The caption languages of the current slide, when there is a choice.
+    caption_languages: Vec<coursecraft_course::CaptionLanguageOption>,
     /// Player volume for the session, `0.0`–`1.0`, default 100%.
     volume: f32,
     /// The last audible level, so unmuting restores it.
@@ -343,6 +346,7 @@ impl Default for PlayerFrame {
             languages: LanguagePicker::default(),
             caption_menu_open: false,
             caption_menu_cursor: 0,
+            caption_languages: Vec::new(),
             volume: 1.0,
             last_volume: 1.0,
             volume_changed: false,
@@ -476,11 +480,15 @@ impl PlayerFrame {
         self.last_caption_menu_view.as_ref()
     }
 
-    /// Apply a caption-menu row choice (`0..7`) from a host overlay, keeping
+    /// Apply a caption-menu row choice (a size, a background or a language) from a host overlay, keeping
     /// the menu open and moving the cursor to `index`. Returns whether
     /// `caption_prefs` changed.
     pub fn pick_caption_menu_choice(&mut self, index: usize) -> bool {
-        let Some(changed) = caption_menu::apply_choice_index(&mut self.caption_prefs, index) else {
+        let Some(changed) = caption_menu::apply_choice_index(
+            &mut self.caption_prefs,
+            index,
+            &self.caption_languages,
+        ) else {
             return false;
         };
         self.caption_menu_cursor = index;
@@ -511,6 +519,24 @@ impl PlayerFrame {
             .get(self.caption_menu_cursor)
             .copied()
             .map(caption_menu::choice_label_key)
+    }
+
+    /// The caption language the learner reads on this slide, or the one the open menu's
+    /// cursor is on; `None` when the slide offers no choice or the cursor is elsewhere.
+    #[must_use]
+    pub fn caption_language_name(&self) -> Option<&str> {
+        let index = if self.caption_menu_open {
+            self.caption_menu_cursor
+                .checked_sub(caption_menu_choice_keys().len())?
+        } else {
+            coursecraft_course::caption_language_index(
+                &self.caption_languages,
+                self.caption_prefs.language,
+            )
+        };
+        self.caption_languages
+            .get(index)
+            .map(|option| option.name.as_str())
     }
 
     /// Whether captions are turned on.
@@ -760,6 +786,9 @@ impl PlayerFrame {
         media: Option<(&mut MediaCache, &dyn MediaSource)>,
     ) -> FrameOutput {
         player.set_reduced_motion(self.reduced_motion);
+        self.caption_languages = player.current_slide().map_or_else(Vec::new, |slide| {
+            coursecraft_course::caption_languages(player.course(), slide)
+        });
         let requested = ui.available_size();
         if !requested.x.is_finite()
             || !requested.y.is_finite()
@@ -980,6 +1009,7 @@ impl PlayerFrame {
                                 &mut self.caption_menu_open,
                                 &mut self.caption_menu_cursor,
                                 &mut self.caption_prefs,
+                                &self.caption_languages,
                             );
                         } else {
                             self.caption_menu_open = true;
@@ -1114,7 +1144,8 @@ impl PlayerFrame {
             layout.as_ref(),
             self.drawer_progress > 0.01 && show_menu,
             self.speed_open,
-            self.caption_menu_open,
+            self.caption_menu_open
+                .then_some(self.caption_languages.len()),
             notice_banner_rect,
             review_banner_rect,
             close_rect,
@@ -1325,6 +1356,7 @@ impl PlayerFrame {
                     &mut self.caption_menu_open,
                     &mut self.caption_menu_cursor,
                     &mut self.caption_prefs,
+                    &self.caption_languages,
                     &mut self.last_caption_menu_view,
                     &mut self.languages,
                 );
@@ -1434,7 +1466,8 @@ impl PlayerFrame {
             layout.as_ref(),
             (self.drawer_progress > 0.01 || self.drawer_open) && show_menu,
             self.speed_open,
-            self.caption_menu_open,
+            self.caption_menu_open
+                .then_some(self.caption_languages.len()),
             (!self.notice_dismissed)
                 .then_some(notice_banner_rect)
                 .flatten(),
@@ -1847,6 +1880,7 @@ impl PlayerFrame {
                     &mut self.caption_menu_open,
                     &mut self.caption_menu_cursor,
                     &mut self.caption_prefs,
+                    &self.caption_languages,
                 );
                 return Vec::new();
             }
@@ -2221,7 +2255,7 @@ fn collect_press_covered_rects(
     layout: Option<&StripLayout>,
     drawer_active: bool,
     speed_open: bool,
-    caption_menu_open: bool,
+    caption_menu_languages: Option<usize>,
     notice_rect: Option<Rect>,
     review_rect: Option<Rect>,
     close_rect: Option<Rect>,
@@ -2252,11 +2286,11 @@ fn collect_press_covered_rects(
         // The popup is drawn above the slide; keep its presses off the slide.
         covered.push(speed_popup_rect(full, anchor));
     }
-    if caption_menu_open
+    if let Some(languages) = caption_menu_languages
         && strip_opacity > 0.01
         && let Some(anchor) = layout.and_then(|l| l.caption_style)
     {
-        covered.push(caption_menu::menu_rect(full, anchor));
+        covered.push(caption_menu::menu_rect_with(full, anchor, languages));
     }
     if let Some(rect) = notice_rect {
         covered.push(rect);
@@ -3241,6 +3275,7 @@ fn draw_strip(
     caption_menu_open: &mut bool,
     caption_menu_cursor: &mut usize,
     caption_prefs: &mut CaptionPrefs,
+    caption_languages: &[coursecraft_course::CaptionLanguageOption],
     last_caption_menu_view: &mut Option<CaptionMenuView>,
     languages: &mut LanguagePicker,
 ) {
@@ -3467,6 +3502,7 @@ fn draw_strip(
             caption_menu_open,
             caption_menu_cursor,
             caption_prefs,
+            caption_languages,
             last_caption_menu_view,
             text,
             accent,
@@ -3495,6 +3531,7 @@ fn draw_caption_style(
     open: &mut bool,
     cursor: &mut usize,
     prefs: &mut CaptionPrefs,
+    languages: &[coursecraft_course::CaptionLanguageOption],
     last_menu_view: &mut Option<CaptionMenuView>,
     text: Color32,
     accent: Color32,
@@ -3541,6 +3578,7 @@ fn draw_caption_style(
             full,
             rect,
             prefs,
+            languages,
             open,
             cursor,
             focus.keyboard_mode(),
@@ -3549,11 +3587,12 @@ fn draw_caption_style(
             bar,
         );
         if *open {
-            let popup = caption_menu::menu_rect(full, rect);
+            let popup = caption_menu::menu_rect_with(full, rect, languages.len());
             let fg = contrasting_fg(accent);
             *last_menu_view = Some(CaptionMenuView {
                 rect: popup,
                 prefs: *prefs,
+                languages: languages.to_vec(),
                 cursor: *cursor,
                 keyboard: focus.keyboard_mode(),
                 bar: [bar.r(), bar.g(), bar.b(), bar.a()],

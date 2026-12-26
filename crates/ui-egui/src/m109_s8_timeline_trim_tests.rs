@@ -910,6 +910,7 @@ fn m109_s8_trim_clamp_tolerates_hostile_input() {
             end_ms: Some(10_000),
         },
         locked: false,
+        rate: 1.0,
         file_ms,
     };
     let plain = make_info(None, Vec::new(), Some(10_000));

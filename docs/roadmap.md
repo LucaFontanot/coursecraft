@@ -1240,14 +1240,18 @@ and several kinds and quiz options have no place in the model yet.
 
 ### M62 Media in depth
 
+- ✅ Built: fades, loop, start offset (trim), volume and the author's playback speed for sounds
+  and videos, in the player, the preview and the MP4 export; a video's poster frame, its player
+  controls (none, on hover, always) and its own window; the course's caption style with the
+  learner's own choice over it; captions burned into the MP4 export; background audio that
+  goes down while a sound or video plays; captions in several languages for one clip, with
+  the learner choosing in the player; narration that keeps its text, voice and engine, says
+  when it is out of date and is made again, one or all of a course.
 - Audio: fade in and out, loop, start offset, ducking under narration, volume per slide.
 - Video: player controls under the video (show, hide, on hover), loop, start offset, poster
   frame, playback rate, video from a web address (embed), "show in a new window" (M40).
-- Captions: SRT files read next to WebVTT (built in M82). Several caption tracks per media (one
-  per language), caption style, captions edited
+- Captions: SRT files read next to WebVTT (built in M82). Caption style, captions edited
   in the editor (add, export, delete, from M40), and burned-in captions for MP4 export.
-- Text to speech: a `tts` object keeps its text and voice so narration can be regenerated (with
-  a local or an AI voice, M9) instead of only keeping the rendered audio.
 - Layers: the "stop media on other layers" rule spelled out in `triggers.md` (`@stop`).
 - Import: every `sndProps` / `vidProps` option, VTT tracks, `tts` text and voice. Caption files
   read as WebVTT or SRT, built in M82 (byte-order mark and CR line ends tolerated, cue settings ignored,
@@ -1255,10 +1259,10 @@ and several kinds and quiz options have no place in the model yet.
 
 ### M63 Text and languages
 
-- Scrolling text boxes (`autoScroll*`): a text box with its own scrollbar when the text is too
-  long, keyboard and screen-reader friendly.
-- Master text styles by list level (`textStyles`, `bStyle`), tab stops, columns, caps and
-  underline styles (M39's "left for later").
+- ✅ Built: a text box with its own scrollbar when the text is too long, for wheel, touch,
+  keyboard and screen reader (Autofit › Scroll text on overflow).
+- ✅ Built: a master's text by list level (font, size, colour, bullet and indent), which slide text
+  follows until it is changed; tab stops, columns, caps and underline styles.
 - **Several languages in one course** (`localizedText`, `langText`, `languages`): built. One
   course with translated text, media and captions per language, a language picker in the player,
   and XLIFF and CSV per language; publish one package per language or one with all. What stays
@@ -1276,7 +1280,7 @@ and several kinds and quiz options have no place in the model yet.
 - M41's start section, reset to layout, placeholders (Preserve, Title, Insert Placeholder), hide
   background graphics and feedback layouts, read from `.story` masters and layouts.
 - Layout scaling (`szCalc`) when a master and the slide size differ.
-- **Button sets**: buttons where selecting one deselects the others, as one object setting.
+- ✅ **Button sets** (`object.set_button_set`): buttons where selecting one deselects the others, as one object setting.
 - **Characters** stay pictures (not planned as posable characters), and their states import as
   picture states.
 - Object kinds with no CourseCraft match found by new samples (360° images, zoom regions, others)

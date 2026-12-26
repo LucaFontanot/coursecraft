@@ -646,6 +646,8 @@ pub(crate) struct MediaCutsRow<'a> {
     pub(crate) object_id: &'a str,
     pub(crate) trim: Option<Trim>,
     pub(crate) cuts: &'a [MediaCut],
+    /// The author's playback rate.
+    pub(crate) rate: f32,
     /// Probed file length in milliseconds, when known.
     pub(crate) file_ms: Option<u64>,
 }
@@ -661,10 +663,11 @@ pub(crate) fn show_media_cuts_row(
         object_id,
         trim,
         cuts,
+        rate,
         file_ms,
     } = target;
     let p = coursecraft_render::palette(ui.ctx());
-    let map = ClipMap::new(trim, cuts, file_ms);
+    let map = ClipMap::new(trim, cuts, file_ms).at_rate(rate);
     let visible: Vec<MediaCut> = map.removed_parts().to_vec();
     if visible.is_empty() {
         ui.label(
@@ -985,8 +988,57 @@ pub(crate) fn show_media_fade_rows(
     });
 }
 
-/// Reusable Loop checkbox row for Audio objects.
-pub(crate) fn show_audio_loop_row(
+/// The Playback speed row for Audio and Video: how fast the clip plays before the learner's
+/// own speed. A known file length lets the clip's bar follow the change.
+fn show_media_rate_row(
+    ui: &mut Ui,
+    rate: f32,
+    file_ms: Option<u64>,
+    slide_id: &str,
+    object_id: &str,
+    actions: &mut Vec<(&'static str, Json)>,
+) {
+    use coursecraft_course::{MAX_MEDIA_RATE, MIN_MEDIA_RATE, sane_media_rate};
+    let rate = sane_media_rate(rate);
+    inspector_row(ui, "Playback speed", |ui| {
+        let id = ui.scope_id().with(("media_rate", slide_id, object_id));
+        let (_, committed) = ui
+            .allocate_ui_with_layout(
+                egui::vec2(
+                    ui.available_width().max(30.0),
+                    coursecraft_render::CONTROL_COMPACT,
+                ),
+                egui::Layout::left_to_right(egui::Align::Center),
+                |ui| {
+                    crate::grid_panel::committed_drag(ui, id, rate, |d| {
+                        d.speed(0.01)
+                            .range(MIN_MEDIA_RATE..=MAX_MEDIA_RATE)
+                            .suffix("×")
+                            .max_decimals(2)
+                    })
+                },
+            )
+            .inner;
+        let Some(new_rate) = committed.map(sane_media_rate) else {
+            return;
+        };
+        if (new_rate - rate).abs() <= f32::EPSILON {
+            return;
+        }
+        let mut params = serde_json::json!({
+            "slide": slide_id,
+            "object": object_id,
+            "rate": new_rate,
+        });
+        if let Some(file_ms) = file_ms.filter(|ms| *ms <= MAX_TRIM_MS) {
+            params["file_duration_ms"] = serde_json::json!(file_ms);
+        }
+        actions.push(("object.set_media", params));
+    });
+}
+
+/// The Loop checkbox row for Audio and Video objects.
+pub(crate) fn show_media_loop_row(
     ui: &mut Ui,
     loop_playback: bool,
     slide_id: &str,
@@ -1280,11 +1332,14 @@ pub(super) fn show_video_more_rows(
     ui: &mut Ui,
     slide_id: &str,
     obj: &Object,
+    file_ms: Option<u64>,
     actions: &mut Vec<(&'static str, Json)>,
 ) {
     let ObjectKind::Video {
         fade_in_ms,
         fade_out_ms,
+        loop_playback,
+        rate,
         compression,
         ..
     } = &obj.kind
@@ -1292,20 +1347,24 @@ pub(super) fn show_video_more_rows(
         return;
     };
     show_media_fade_rows(ui, *fade_in_ms, *fade_out_ms, slide_id, &obj.id, actions);
+    show_media_loop_row(ui, *loop_playback, slide_id, &obj.id, actions);
+    show_media_rate_row(ui, *rate, file_ms, slide_id, &obj.id, actions);
     show_media_compression_row(ui, slide_id, &obj.id, *compression, actions);
 }
 
-/// Audio › More…: Fade in/out, Loop and Compression.
+/// Audio › More…: Fade in/out, Loop, Playback speed and Compression.
 pub(super) fn show_audio_more_rows(
     ui: &mut Ui,
     slide_id: &str,
     obj: &Object,
+    file_ms: Option<u64>,
     actions: &mut Vec<(&'static str, Json)>,
 ) {
     let ObjectKind::Audio {
         fade_in_ms,
         fade_out_ms,
         loop_playback,
+        rate,
         compression,
         ..
     } = &obj.kind
@@ -1313,6 +1372,7 @@ pub(super) fn show_audio_more_rows(
         return;
     };
     show_media_fade_rows(ui, *fade_in_ms, *fade_out_ms, slide_id, &obj.id, actions);
-    show_audio_loop_row(ui, *loop_playback, slide_id, &obj.id, actions);
+    show_media_loop_row(ui, *loop_playback, slide_id, &obj.id, actions);
+    show_media_rate_row(ui, *rate, file_ms, slide_id, &obj.id, actions);
     show_media_compression_row(ui, slide_id, &obj.id, *compression, actions);
 }

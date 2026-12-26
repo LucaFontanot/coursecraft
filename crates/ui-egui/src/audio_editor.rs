@@ -852,6 +852,38 @@ pub(crate) fn prepare_retimed_assets(
     (caption_asset, sidecar_asset)
 }
 
+/// Add the captions a clip has in further languages to the media, retimed for the rendered
+/// edits. Returns the new files in the order of the tracks, or `None` when one is missing.
+pub(crate) fn add_retimed_tracks(
+    editor: &mut Editor,
+    slide_id: &str,
+    object_id: &str,
+    edits: &[MediaEdit],
+    duration_ms: Option<u64>,
+) -> Option<Vec<String>> {
+    let (object, _) = editor.session.course.slide(slide_id)?.object(object_id)?;
+    let sources: Vec<String> = object
+        .kind
+        .caption_tracks()
+        .iter()
+        .map(|track| track.src.clone())
+        .collect();
+    if sources.is_empty() || !sources.iter().all(|src| editor.media_contains(src)) {
+        return None;
+    }
+    let mut names = Vec::with_capacity(sources.len());
+    for src in sources {
+        let bytes = editor.media.get(&src)?;
+        let retimed = coursecraft_course::retime_webvtt_through_edits(bytes, edits, duration_ms);
+        let name = coursecraft_engine::media_edit::edited_asset_name(&src, "vtt", |candidate| {
+            editor.media_contains(candidate)
+        });
+        editor.media.push(name.clone(), Arc::from(retimed));
+        names.push(name);
+    }
+    Some(names)
+}
+
 /// Clear a clip's non-destructive trim and cuts in one undo step when
 /// the author undid every seeded edit inside the Audio or Video Editor
 /// and clicked Save, keeping the original file, cues and captions intact.
@@ -1009,7 +1041,7 @@ pub fn save_audio_editor(editor: &mut Editor) -> bool {
         &edits,
         duration_ms,
     );
-    let pushed: Vec<String> = [&caption_asset, &sidecar_asset]
+    let mut pushed: Vec<String> = [&caption_asset, &sidecar_asset]
         .into_iter()
         .flatten()
         .map(|(name, bytes)| {
@@ -1030,6 +1062,12 @@ pub fn save_audio_editor(editor: &mut Editor) -> bool {
         && let Some(map) = params.as_object_mut()
     {
         map.insert("captions".to_owned(), serde_json::json!(cap_name));
+    }
+    if let Some(tracks) = add_retimed_tracks(editor, &slide_id, &object_id, &edits, duration_ms)
+        && let Some(map) = params.as_object_mut()
+    {
+        map.insert("caption_tracks".to_owned(), serde_json::json!(tracks));
+        pushed.extend(tracks);
     }
     if editor.run("media.apply_edits", params).is_none() {
         editor

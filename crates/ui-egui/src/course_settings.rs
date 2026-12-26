@@ -610,6 +610,9 @@ pub struct CourseSettingsState {
     pub background_audio_src: Option<String>,
     pub background_volume: f32,
     pub background_loop: bool,
+    /// The background audio goes down under a voice, to this percent of its volume.
+    pub background_ducks: bool,
+    pub background_duck_to: f32,
     pub background_volume_rect: Option<egui::Rect>,
     pub label_search: String,
     pub label_drafts: std::collections::BTreeMap<String, String>,
@@ -682,10 +685,14 @@ impl CourseSettingsState {
             self.background_audio_src = Some(audio.src.clone());
             self.background_volume = audio.volume * 100.0;
             self.background_loop = audio.looping;
+            self.background_ducks = audio.duck_to.is_some();
+            self.background_duck_to = audio.duck_to.unwrap_or(DEFAULT_DUCK_TO) * 100.0;
         } else {
             self.background_audio_src = None;
             self.background_volume = 50.0;
             self.background_loop = true;
+            self.background_ducks = false;
+            self.background_duck_to = DEFAULT_DUCK_TO * 100.0;
         }
         self.label_drafts = course.strings.clone();
     }
@@ -715,6 +722,7 @@ struct CourseSettingsOutcome {
     remove_background_audio: bool,
     update_background_volume: bool,
     update_background_loop: bool,
+    update_background_duck: bool,
     cover_choice: Option<ImageChoice>,
     new_output: Option<coursecraft_codecs::OutputQuality>,
 }
@@ -918,6 +926,7 @@ fn show_cover_and_media_rows(
         {
             outcome.update_background_loop = true;
         }
+        outcome.update_background_duck |= show_duck_rows(editor, ui, &form);
     } else {
         if crate::quiet_primary_button(ui, crate::tl!("Choose…")).clicked() {
             outcome.pick_background_audio = true;
@@ -1018,6 +1027,44 @@ fn show_never_completes(editor: &mut crate::Editor, ui: &mut egui::Ui, enabled: 
         });
 }
 
+/// The level a background audio goes down to when the author first asks for it.
+const DEFAULT_DUCK_TO: f32 = 0.3;
+
+/// Whether the background audio goes down under a voice, and how far. Returns whether the
+/// author changed either.
+fn show_duck_rows(editor: &mut crate::Editor, ui: &mut egui::Ui, form: &Form) -> bool {
+    let settings = &mut editor.ui.course_settings;
+    let mut changed = crate::widgets::checkbox(
+        ui,
+        &mut settings.background_ducks,
+        crate::tl!("Lower it while a sound or video plays"),
+    )
+    .changed();
+    if !settings.background_ducks {
+        return changed;
+    }
+    form.row(ui, crate::tl!("Lowered volume"), |ui, rem_w| {
+        let response = ui.add_sized(
+            [rem_w, coursecraft_render::CONTROL_COMPACT],
+            egui::Slider::new(&mut settings.background_duck_to, 0.0..=100.0)
+                .suffix("%")
+                .max_decimals(0),
+        );
+        let enter = response.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+        if response.drag_stopped() || response.lost_focus() || enter {
+            let level = (settings.background_duck_to / 100.0).clamp(0.0, 1.0);
+            changed |= editor
+                .session
+                .course
+                .background_audio
+                .as_ref()
+                .and_then(|audio| audio.duck_to)
+                .is_some_and(|now| (now - level).abs() > 0.001);
+        }
+    });
+    changed
+}
+
 /// The quiz grading switch and, while it is on, the passing score.
 fn show_quiz_rows(editor: &mut crate::Editor, ui: &mut egui::Ui, update_quiz: &mut bool) {
     if crate::widgets::checkbox(
@@ -1095,6 +1142,16 @@ fn apply_course_settings_outcome(editor: &mut crate::Editor, outcome: CourseSett
         editor.run(
             "course.set_background_audio",
             serde_json::json!({ "loop": editor.ui.course_settings.background_loop }),
+        );
+    }
+    if outcome.update_background_duck {
+        let settings = &editor.ui.course_settings;
+        let level = settings
+            .background_ducks
+            .then(|| (settings.background_duck_to / 100.0).clamp(0.0, 1.0));
+        editor.run(
+            "course.set_background_audio",
+            serde_json::json!({ "duck_to": level }),
         );
     }
     let cover = crate::PlayerImage::Cover;

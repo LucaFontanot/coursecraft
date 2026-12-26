@@ -698,8 +698,8 @@ pub enum Input {
         object: String,
     },
     /// The host could not load the media of `object` and offers a retry instead
-    /// of reporting its end. The video stops holding Next (`next_requires:
-    /// media_ends`); no event fires. Not for a play the browser only blocked.
+    /// of reporting its end. A video stops holding Next (`next_requires:
+    /// media_ends`), and the clip no longer lowers the background audio; no event fires. Not for a play the browser only blocked.
     MediaFailed {
         object: String,
     },
@@ -1814,6 +1814,8 @@ pub struct Player<'c> {
     time_closed_question: bool,
     /// The quiz that reports to the LMS was submitted on this input.
     reporting_quiz_submitted: bool,
+    /// The share of its volume the background audio plays at now (see `run/duck.rs`).
+    background_level: f32,
 }
 
 impl<'c> Player<'c> {
@@ -1983,6 +1985,7 @@ impl<'c> Player<'c> {
             focus_request: None,
             time_closed_question: false,
             reporting_quiz_submitted: false,
+            background_level: 1.0,
         };
         p.refresh_slide_cache();
         Ok(p)
@@ -2021,6 +2024,7 @@ impl<'c> Player<'c> {
             focus_request: None,
             time_closed_question: false,
             reporting_quiz_submitted: false,
+            background_level: 1.0,
         };
         p.refresh_slide_cache();
         p
@@ -2194,6 +2198,7 @@ impl<'c> Player<'c> {
             focus_request: None,
             time_closed_question: false,
             reporting_quiz_submitted: false,
+            background_level: 1.0,
         };
         // Saved states can list visible layers in a different order. Put them back
         // into `slide.layers` order (back to front), dropping nothing.
@@ -2329,6 +2334,15 @@ impl<'c> Player<'c> {
     /// pending and the host can stay idle until user input arrives.
     #[must_use]
     pub fn next_wake_ms_with(&self, opts: WakeOptions) -> Option<u32> {
+        let course = self.next_course_wake_ms(opts);
+        match self.background_level_wake_ms() {
+            Some(level) => Some(course.map_or(level, |ms| ms.min(level))),
+            None => course,
+        }
+    }
+
+    /// [`Self::next_wake_ms_with`] for everything but the background audio's level.
+    fn next_course_wake_ms(&self, opts: WakeOptions) -> Option<u32> {
         if !self.st.started
             || self.st.exited
             || (self.st.player_paused && !self.dialog_layer_open())
@@ -2539,12 +2553,13 @@ impl<'c> Player<'c> {
             }
             ObjectKind::Audio {
                 captions,
+                caption_tracks,
                 fade_in_ms,
                 fade_out_ms,
                 ..
             } => {
                 let has_fade = *fade_in_ms > 0 || *fade_out_ms > 0;
-                if captions.is_some() {
+                if captions.is_some() || !caption_tracks.is_empty() {
                     if !opts.captions_on {
                         Some(0)
                     } else if has_fade {
@@ -2664,6 +2679,12 @@ impl<'c> Player<'c> {
     #[must_use]
     pub fn panel_offset(&self, object: &str) -> f32 {
         self.st.panel_offsets.get(object).copied().unwrap_or(0.0)
+    }
+
+    /// Whether a trigger of the current slide listens to the pointer on `object`.
+    #[must_use]
+    pub fn listens_for_pointer(&self, object: &str) -> bool {
+        self.slide_cache.pointer_trigger_objects.contains(object)
     }
 
     /// Whether a lightbox is open. While it is, [`Player::current_slide`] is
@@ -4473,6 +4494,8 @@ mod builtin_tests;
 #[cfg(test)]
 mod completion_rule_tests;
 #[cfg(test)]
+mod duck_tests;
+#[cfg(test)]
 mod f23_media_timeline_tests;
 #[cfg(test)]
 mod hunt0191_d_tests;
@@ -4562,3 +4585,5 @@ mod s6_tests;
 mod spotlight_tests;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod text_scroll_keys_tests;

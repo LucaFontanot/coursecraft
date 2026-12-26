@@ -510,6 +510,10 @@ const HELP_ENTRIES: &[(&str, &str)] = &[
         "ai.audio.narration",
         "Generate spoken narration audio from text.",
     ),
+    (
+        "ai.audio.narration_again",
+        "Find the narration whose slide notes changed and make it again with the same voice.",
+    ),
     ("ai.audio.effect", "Generate a sound effect with AI."),
     ("ai.audio.music", "Generate background music with AI."),
     (

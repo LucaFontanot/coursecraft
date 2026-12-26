@@ -1,5 +1,6 @@
 //! Event processing. See `docs/spec/triggers.md` for the rules implemented here.
 
+mod duck;
 mod follow_ups;
 mod intersections_drag;
 mod language;
@@ -467,11 +468,14 @@ fn fresh_start_file_ms(obj: &coursecraft_course::Object) -> Option<u64> {
     }
 }
 
-/// Whether an object is a looping audio clip.
-fn audio_loops(obj: &coursecraft_course::Object) -> bool {
+/// Whether an object is a looping sound or video.
+fn clip_loops(obj: &coursecraft_course::Object) -> bool {
     matches!(
         obj.kind,
         ObjectKind::Audio {
+            loop_playback: true,
+            ..
+        } | ObjectKind::Video {
             loop_playback: true,
             ..
         }
@@ -653,6 +657,7 @@ impl<'c> Player<'c> {
                 let scaled = self.scale_tick(*ms);
                 self.tick(scaled, &mut q, out, trace.as_deref_mut(), &mut budget);
                 self.tick_quiz_clocks(*ms, &mut q, out);
+                self.move_background_level(*ms);
             }
             Input::TimeAway { ms } => self.tick_quiz_clocks(*ms, &mut q, out),
             Input::OpenResource { resource } => {
@@ -763,12 +768,13 @@ impl<'c> Player<'c> {
                     return;
                 }
                 if let Some((obj, _)) = self.slide().and_then(|s| s.object(object))
-                    && audio_loops(obj)
+                    && clip_loops(obj)
                 {
                     // A time after the last report was still played in this round.
                     self.fire_final_cues_on_media_ended(object, &mut q, out);
                     let restart_ms = clip_map_of(obj, None).effective_start_ms();
                     self.st.media_cut_seek.remove(object);
+                    self.video_round_ended(object);
                     // The next round reaches the watched times again.
                     self.seek_cue_position(object, restart_ms as f64);
                     out.push(Effect::Media {
@@ -790,7 +796,7 @@ impl<'c> Player<'c> {
                 }
             }
             Input::MediaFailed { object } => {
-                self.video_failed(object);
+                self.note_media_failure(object);
                 return;
             }
             Input::MediaTime { object, at_ms } => {
@@ -1433,6 +1439,9 @@ impl<'c> Player<'c> {
             ObjectKind::RadioGroup { .. } => arrow,
             ObjectKind::Marker { .. } => activate,
             ObjectKind::ScrollPanel { .. } => arrow || lower == "space",
+            ObjectKind::Text { .. } if object.scrolls_text() => {
+                matches!(lower.as_str(), "arrow_up" | "arrow_down")
+            }
             ObjectKind::Button { .. } | ObjectKind::Hotspot { .. } => activate,
             _ => object.drag.is_some() && activate,
         }
@@ -2299,8 +2308,10 @@ impl<'c> Player<'c> {
                 return false;
             };
             match &obj.kind {
-                ObjectKind::Video { .. } => (false, clip_map_of(obj, None)),
-                ObjectKind::Audio { loop_playback, .. } => (*loop_playback, clip_map_of(obj, None)),
+                ObjectKind::Video { loop_playback, .. }
+                | ObjectKind::Audio { loop_playback, .. } => {
+                    (*loop_playback, clip_map_of(obj, None))
+                }
                 _ => {
                     warn(out, format!("object {object:?} is not audio or video"));
                     return false;
@@ -2336,6 +2347,7 @@ impl<'c> Player<'c> {
         if ended && !held {
             if loops {
                 self.st.media_cut_seek.remove(object);
+                self.video_round_ended(object);
                 out.push(Effect::MediaSeek {
                     object: object.to_owned(),
                     ms: map.effective_start_ms(),
@@ -2642,17 +2654,18 @@ impl<'c> Player<'c> {
     }
 
     /// Apply an end kept while `object` was held, instead of playing it:
-    /// a looping audio starts its next round, anything else finishes and
+    /// a looping clip starts its next round, anything else finishes and
     /// fires `media_ends` once. Returns whether a kept end was applied.
     fn materialize_held_end(&mut self, object: &str, out: &mut Vec<Effect>) -> bool {
         if !self.st.held_media_ends.remove(object) {
             return false;
         }
         if let Some((obj, _)) = self.slide().and_then(|s| s.object(object))
-            && audio_loops(obj)
+            && clip_loops(obj)
         {
             let restart_ms = clip_map_of(obj, None).effective_start_ms();
             self.st.media_cut_seek.remove(object);
+            self.video_round_ended(object);
             self.st.media_pending_seek.remove(object);
             self.st
                 .media_playback
@@ -2880,6 +2893,13 @@ impl<'c> Player<'c> {
                 .clip_to_file_ms(clip_ms)
                 .unwrap_or_else(|| map.effective_end_ms().unwrap_or(clamped)),
             None => clamped,
+        };
+        // A looping video has no end to stop at: its last moment is its first.
+        let snapped = if clip_loops(obj) && map.effective_end_ms().is_some_and(|end| snapped >= end)
+        {
+            map.effective_start_ms()
+        } else {
+            snapped
         };
         self.st.media_cut_seek.remove(object);
         self.video_run_sought(object, snapped);
@@ -3789,9 +3809,17 @@ impl<'c> Player<'c> {
             warn(out, format!("object {object:?} is not on this slide"));
             return;
         };
-        let ObjectKind::ScrollPanel { content_height, .. } = obj.kind else {
-            warn(out, format!("object {object:?} is not a scrolling panel"));
-            return;
+        let content_height = match &obj.kind {
+            ObjectKind::ScrollPanel { content_height, .. } => *content_height,
+            // How tall the text is depends on the fonts: the renderer keeps to it, and the
+            // runtime only to what any text may reach.
+            ObjectKind::Text { .. } if obj.scrolls_text() => {
+                coursecraft_course::MAX_TEXT_SCROLL_HEIGHT
+            }
+            _ => {
+                warn(out, format!("object {object:?} is not a scrolling panel"));
+                return;
+            }
         };
         if self.layer_input_blocked_on(slide, layer.and_then(|id| slide.layer(id))) {
             return;
@@ -4050,6 +4078,7 @@ impl<'c> Player<'c> {
                 || (!obj.decorative && matches!(obj.kind, ObjectKind::Video { .. }))
                 || (!obj.decorative && matches!(obj.kind, ObjectKind::Hotspot { .. }))
                 || obj.drag.is_some()
+                || (!obj.decorative && obj.scrolls_text())
                 || matches!(
                     obj.kind,
                     ObjectKind::Button { .. }
@@ -5916,7 +5945,7 @@ impl<'c> Player<'c> {
             return None;
         }
         let map = clip_map_of(obj, None);
-        if map.is_plain() {
+        if map.is_plain() && map.is_normal_rate() {
             match media_trim(obj) {
                 Some(trim) => {
                     let mut ms = trim.start_ms.saturating_add(elapsed_ms);

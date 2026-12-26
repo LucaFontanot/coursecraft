@@ -47,11 +47,14 @@ pub mod snapshot;
 pub mod spotlight;
 mod stacked_text;
 pub mod text_layout;
+pub mod text_scroll;
 pub mod ticker;
 pub mod vector_icon;
 pub mod video_controls;
 pub mod view;
 
+#[cfg(test)]
+mod background_level_tests;
 #[cfg(test)]
 mod bh1212_a_tests;
 #[cfg(test)]
@@ -326,9 +329,10 @@ pub use path_geometry::{
     route_connector,
 };
 pub use player_frame::{
-    CaptionMenuView, ChromePalette, FrameOutput, FrameOverlays, LanguageChoice, LanguagePicker,
-    PlayerFrame, caption_menu_choice_keys, caption_menu_header_keys, is_choice_index_selected,
-    layout_docks_sidebar, show_loading, show_loading_text,
+    CAPTION_LANGUAGE_HEADER_KEY, CaptionMenuView, ChromePalette, FrameOutput, FrameOverlays,
+    LanguageChoice, LanguagePicker, PlayerFrame, caption_menu_choice_keys,
+    caption_menu_header_keys, is_choice_index_selected, layout_docks_sidebar, show_loading,
+    show_loading_text,
 };
 pub use shape_fill::{
     StrokeJoin, even_odd_area, fill_contours, stroke_contours, stroke_contours_pattern,

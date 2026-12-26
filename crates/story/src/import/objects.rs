@@ -638,7 +638,7 @@ fn object(
         motion_path(cx, scx, layer, el);
         return None;
     }
-    let kind = match name {
+    let mut kind = match name {
         "textBox" if draws_box(scx, el) => boxed_text(cx, scx, el),
         "textBox" | "ph" | "intrTitleTextBox" => text_kind(scx, el)?,
         "feedbackTextBox" => feedback_title(cx, text_kind(scx, el)?),
@@ -694,7 +694,39 @@ fn object(
             }
         },
     };
+    if !scroll_text(el, placeholder(scx, el), &mut kind) {
+        cx.report.note(
+            Some(scx.slide_no),
+            NoteKind::Object,
+            "scroll bar on text that is not a plain text box".to_string(),
+        );
+    }
     Some(finish(cx, scx, el, kind))
+}
+
+/// `@scrollOverflow="true"`: a text box scrolls the text that is longer than the box. A box that
+/// grows with its text, or shrinks it, never has more than fits, and keeps its saved size. False
+/// when the text of something else has the scroll bar, which the model does not have.
+fn scroll_text(el: &Item, ph: Option<&Item>, kind: &mut Value) -> bool {
+    if flag(el, "scrollOverflow") != Some(true) {
+        return true;
+    }
+    let fit = match el.attr("autoFit") {
+        None | Some("def") => ph.and_then(|ph| ph.attr("autoFit")),
+        own => own,
+    };
+    if matches!(fit, Some("shrink" | "resize")) {
+        return true;
+    }
+    if kind.get("type").and_then(Value::as_str) != Some("text") {
+        return !matches!(kind.get("text"), Some(Value::Object(_)));
+    }
+    if kind.pointer("/style/wrap").and_then(Value::as_bool) != Some(false)
+        && let Some(fields) = kind.as_object_mut()
+    {
+        fields.insert("autofit".into(), json!("scroll"));
+    }
+    true
 }
 
 /// A shape or picture drawn mirrored keeps `loc` with its sides swapped: sets
@@ -2036,6 +2068,29 @@ fn media_kind(cx: &mut Ctx<'_>, scx: &SlideCx<'_>, el: &Item, kind: &str) -> Opt
             m.insert("volume".into(), json!(v));
         }
     }
+    // What these do in the published course is not known, so a file that sets one says so.
+    for name in ["loop", "mute"] {
+        if props.and_then(|p| flag(p, name)) == Some(true) {
+            cx.report.note(
+                Some(scx.slide_no),
+                NoteKind::Setting,
+                format!("sound with its {name} setting on: it plays once, aloud"),
+            );
+        }
+    }
+    // The words are there, but what the fields beside them mean is not known, so the sound does
+    // not become a narration that can be made again.
+    if el
+        .child("ttsPrps")
+        .and_then(|p| p.attr("synthTxt"))
+        .is_some_and(|words| !words.trim().is_empty())
+    {
+        cx.report.note(
+            Some(scx.slide_no),
+            NoteKind::Setting,
+            "sound made from text: its words are not read, only the sound",
+        );
+    }
     // `0` in every project seen, so neither its unit nor its effect is known.
     if el
         .child("tmCtxLst")
@@ -2484,6 +2539,25 @@ mod tests {
             &box_with(r#"wrap="none" autoFit="none""#),
             Some(&resize)
         ));
+    }
+
+    #[test]
+    fn a_text_box_with_a_scroll_bar_scrolls_its_text() {
+        let read = |attrs: &str, mut kind: Value| {
+            let el = parse(format!("<textBox {attrs} />").as_bytes()).unwrap();
+            let known = scroll_text(&el, None, &mut kind);
+            (known, kind.get("autofit").cloned())
+        };
+        let text = || json!({ "type": "text", "text": "Words", "style": {} });
+        let scroll = Some(json!("scroll"));
+        assert_eq!(read(r#"scrollOverflow="true""#, text()), (true, scroll));
+        assert_eq!(read(r#"scrollOverflow="none""#, text()), (true, None));
+        assert_eq!(
+            read(r#"scrollOverflow="true" autoFit="resize""#, text()),
+            (true, None)
+        );
+        let shape = json!({ "type": "shape", "text": { "text": "Words" } });
+        assert_eq!(read(r#"scrollOverflow="true""#, shape), (false, None));
     }
 
     #[test]

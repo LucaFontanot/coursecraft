@@ -1721,6 +1721,139 @@ fn object_set_captions_changes_audio_and_video_and_undoes() {
 }
 
 #[test]
+fn a_new_file_forgets_what_the_old_narration_was_made_from() {
+    let mut s = Session::blank("Title");
+    let slide = "slide1";
+    let id = s
+        .execute(
+            "object.add",
+            &json!({
+                "slide": slide,
+                "kind": {
+                    "type": "audio", "src": "voice.mp3",
+                    "narration": { "text": "Good morning.", "engine": "kokoro", "from_notes": true }
+                },
+                "frame": { "x": 0, "y": 0, "w": 40, "h": 40 }
+            }),
+        )
+        .unwrap()["id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let made = |s: &Session| {
+        let (object, _) = s.course.slide(slide).unwrap().object(&id).unwrap();
+        object.kind.narration().is_some()
+    };
+    let volume = json!({ "slide": slide, "object": id, "volume": 0.5 });
+    s.execute("object.set_media", &volume).unwrap();
+    assert!(made(&s));
+    let file = json!({ "slide": slide, "object": id, "src": "other.mp3" });
+    s.execute("object.set_media", &file).unwrap();
+    assert!(!made(&s));
+    s.undo().unwrap();
+    assert!(made(&s));
+}
+
+#[test]
+fn captions_in_more_languages_are_set_renamed_and_taken_away() {
+    let mut s = Session::blank("Title");
+    let audio = ok(
+        &mut s,
+        "object.add",
+        json!({
+            "slide": "slide1",
+            "kind": { "type": "audio", "src": "sound.wav", "autoplay": false,
+                      "captions": "sound.vtt" },
+            "frame": { "x": 0, "y": 0, "w": 10, "h": 10 }
+        }),
+    )["id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let set = |captions: serde_json::Value, language: &str, name: Option<&str>| {
+        let mut params = json!({
+            "slide": "slide1", "object": audio, "captions": captions, "language": language,
+        });
+        if let Some(name) = name {
+            params["name"] = json!(name);
+        }
+        params
+    };
+    let tracks = |s: &Session| {
+        let (object, _) = s.course.slide("slide1").unwrap().object(&audio).unwrap();
+        object
+            .kind
+            .caption_tracks()
+            .iter()
+            .map(|t| (t.src.clone(), t.language.clone(), t.name.clone()))
+            .collect::<Vec<_>>()
+    };
+    let row = |src: &str, language: &str, name: &str| {
+        (src.to_owned(), language.to_owned(), name.to_owned())
+    };
+    let c = "object.set_captions";
+    // The first captions are in the language of the course.
+    for main in ["en", "EN"] {
+        let refused = s.execute(c, &set(json!("more.vtt"), main, None));
+        assert!(
+            refused
+                .unwrap_err()
+                .to_string()
+                .contains("language of the course")
+        );
+    }
+    let refused = s.execute(
+        "object.update",
+        &json!({ "slide": "slide1", "object": audio, "kind": {
+            "type": "audio", "src": "sound.wav", "captions": "sound.vtt",
+            "caption_tracks": [{ "src": "more.vtt", "language": "en" }] } }),
+    );
+    assert!(refused.is_err() && tracks(&s).is_empty());
+    ok(&mut s, c, set(json!("it.vtt"), "it", None));
+    ok(
+        &mut s,
+        c,
+        set(json!("fr.vtt"), "fr", Some("Français (Canada)")),
+    );
+    ok(&mut s, c, set(json!("it2.vtt"), "IT", Some("Italiano")));
+    assert_eq!(
+        tracks(&s),
+        [
+            row("it2.vtt", "it", "Italiano"),
+            row("fr.vtt", "fr", "Français (Canada)")
+        ]
+    );
+    let (files, _) = coursecraft_course::referenced_media_keys(&s.course);
+    assert!(files.contains("it2.vtt") && files.contains("sound.vtt"));
+    for (captions, language) in [(json!("x.vtt"), "?"), (json!("x.txt"), "de")] {
+        assert!(s.execute(c, &set(captions, language, None)).is_err());
+    }
+    ok(&mut s, c, set(json!(null), "it", None));
+    assert_eq!(tracks(&s).len(), 1);
+    ok(&mut s, "edit.undo", json!({}));
+    assert_eq!(tracks(&s).len(), 2);
+
+    let edits = |tracks: serde_json::Value| {
+        json!({
+            "slide": "slide1", "object": audio, "src": "sound-edited.wav", "duration_ms": 5000,
+            "edits": [{ "op": "cut_range", "start_ms": 0, "end_ms": 1000 }],
+            "captions": "sound-edited.vtt", "caption_tracks": tracks,
+        })
+    };
+    assert!(
+        s.execute("media.apply_edits", &edits(json!(["one.vtt"])))
+            .is_err()
+    );
+    let result = ok(
+        &mut s,
+        "media.apply_edits",
+        edits(json!(["it-edited.vtt", "fr-edited.vtt"])),
+    );
+    assert!(result.get("warning").is_none());
+    assert_eq!(tracks(&s)[1].0, "fr-edited.vtt");
+}
+
+#[test]
 fn object_set_media_sets_volume_and_trim_refuses_non_media_and_undoes() {
     let mut s = Session::blank("Media");
     let audio = ok(
@@ -3670,6 +3803,43 @@ fn text_style_range_and_paragraph_and_undo() {
 
     ok(&mut s, "edit.undo", json!({}));
     assert_eq!(s.course, snap_before);
+}
+
+#[test]
+fn only_a_text_box_can_scroll_its_text() {
+    let mut s = Session::blank("Scrolling text");
+    for (id, kind) in [
+        (
+            "box",
+            json!({ "type": "text", "text": "Words", "style": { "wrap": false } }),
+        ),
+        (
+            "shape",
+            json!({ "type": "shape", "shape": "rect", "fill": "#FFFFFF",
+                "text": { "text": "Words" } }),
+        ),
+    ] {
+        ok(
+            &mut s,
+            "object.add",
+            json!({ "slide": "slide1", "id": id, "kind": kind,
+                "frame": { "x": 0, "y": 0, "w": 300, "h": 120 } }),
+        );
+    }
+    ok(
+        &mut s,
+        "object.set_autofit",
+        json!({ "slide": "slide1", "object": "box", "autofit": "scroll" }),
+    );
+    let object = s.course.slide("slide1").unwrap().object("box").unwrap().0;
+    assert!(object.scrolls_text(), "scrolling text wraps: {object:?}");
+    assert!(
+        s.execute(
+            "object.set_autofit",
+            &json!({ "slide": "slide1", "object": "shape", "autofit": "scroll" }),
+        )
+        .is_err()
+    );
 }
 
 #[test]

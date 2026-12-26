@@ -2660,6 +2660,10 @@ where
 /// Longest trim point an audio or video object may declare, in milliseconds
 /// (24 hours).
 pub const MAX_TRIM_MS: u64 = 86_400_000;
+/// Slowest playback rate an author can give a sound or video.
+pub const MIN_MEDIA_RATE: f32 = 0.5;
+/// Fastest playback rate an author can give a sound or video.
+pub const MAX_MEDIA_RATE: f32 = 2.0;
 
 /// The kept window of an audio or video clip, in file time.
 ///
@@ -2762,6 +2766,30 @@ impl VideoControls {
 
 fn full_volume() -> f32 {
     1.0
+}
+
+/// `rate` as a playback rate the player can use: 1 when it is not a number, else held
+/// within [`MIN_MEDIA_RATE`]`..=`[`MAX_MEDIA_RATE`].
+#[must_use]
+pub fn sane_media_rate(rate: f32) -> f32 {
+    if rate.is_finite() {
+        rate.clamp(MIN_MEDIA_RATE, MAX_MEDIA_RATE)
+    } else {
+        1.0
+    }
+}
+
+/// Whether a clip at this rate plays as recorded, as [`crate::ClipMap`] counts it.
+#[must_use]
+pub fn is_normal_media_rate(rate: &f32) -> bool {
+    (sane_media_rate(*rate) - 1.0).abs() < 0.0005
+}
+
+fn deserialize_media_rate<'de, D>(deserializer: D) -> Result<f32, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    Ok(sane_media_rate(f32::deserialize(deserializer)?))
 }
 
 fn is_full_volume(value: &f32) -> bool {
@@ -2892,6 +2920,9 @@ pub enum ObjectKind {
         autoplay: bool,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         captions: Option<String>,
+        /// Captions in other languages than the first ones; omitted when none.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        caption_tracks: Vec<crate::CaptionTrack>,
         /// Playback volume in `0..=1`; omitted when 1.
         #[serde(default = "full_volume", skip_serializing_if = "is_full_volume")]
         volume: f32,
@@ -2935,6 +2966,18 @@ pub enum ObjectKind {
         /// Restart at trim start when playback ends. Omitted when false.
         #[serde(rename = "loop", default, skip_serializing_if = "is_false")]
         loop_playback: bool,
+        /// The author's playback rate, `0.5..=2`: 1 plays as recorded. The learner's
+        /// playback speed multiplies it. Omitted when 1.
+        #[serde(
+            default = "full_volume",
+            deserialize_with = "deserialize_media_rate",
+            skip_serializing_if = "is_normal_media_rate"
+        )]
+        rate: f32,
+        /// The words, voice and engine of a narration made from text, so that it can be made
+        /// again. Never published. Omitted when none.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        narration: Option<Box<crate::Narration>>,
     },
     Video {
         src: String,
@@ -2942,6 +2985,9 @@ pub enum ObjectKind {
         autoplay: bool,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         captions: Option<String>,
+        /// Captions in other languages than the first ones; omitted when none.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        caption_tracks: Vec<crate::CaptionTrack>,
         /// Playback volume in `0..=1`; omitted when 1.
         #[serde(default = "full_volume", skip_serializing_if = "is_full_volume")]
         volume: f32,
@@ -2998,6 +3044,17 @@ pub enum ObjectKind {
         /// Learner playback bar over the bottom of the video. Omitted when `none`.
         #[serde(default, skip_serializing_if = "VideoControls::is_none")]
         controls: VideoControls,
+        /// The author's playback rate, `0.5..=2`: 1 plays as recorded. The learner's
+        /// playback speed multiplies it. Omitted when 1.
+        #[serde(
+            default = "full_volume",
+            deserialize_with = "deserialize_media_rate",
+            skip_serializing_if = "is_normal_media_rate"
+        )]
+        rate: f32,
+        /// Restart at trim start when playback ends. Omitted when false.
+        #[serde(rename = "loop", default, skip_serializing_if = "is_false")]
+        loop_playback: bool,
     },
     /// A web page shown as an iframe in the published course.
     Web {
@@ -3667,7 +3724,7 @@ where
     Ok(rows)
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TextRun {
     pub text: String,
@@ -4170,6 +4227,9 @@ pub enum Autofit {
     Shrink,
     /// Fixed width; box height fits the wrapped text (never smaller than one line).
     Grow,
+    /// Text boxes only: the learner scrolls text that is taller than the box
+    /// ([`Object::scrolls_text`]).
+    Scroll,
 }
 
 fn is_default_autofit(autofit: &Autofit) -> bool {

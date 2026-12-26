@@ -212,6 +212,7 @@ fn blank_master(id: &str, title: String, parent: Option<String>, objects: Vec<Ob
         hidden_placeholders: Vec::new(),
         component_copies: Vec::new(),
         preserve: false,
+        text_levels: Vec::new(),
         cursor: None,
         title_from_slide: None,
         id: id.to_owned(),

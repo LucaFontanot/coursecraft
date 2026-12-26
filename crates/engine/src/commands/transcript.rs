@@ -1,9 +1,8 @@
 //! Transcript sync and caption commands.
 
 use coursecraft_course::{
-    AnimEffect, Animation, ClipMap, MAX_PARAGRAPH_STARTS, MediaCut, ObjectKind, Sequence,
-    Transcript, Trim, bullet_paragraph_texts, clip_transcript_segments, plan_sync,
-    plan_sync_segmented,
+    AnimEffect, Animation, ClipMap, MAX_PARAGRAPH_STARTS, MediaCut, Sequence, Transcript, Trim,
+    bullet_paragraph_texts, clip_transcript_segments, plan_sync, plan_sync_segmented,
 };
 use serde::Deserialize;
 use serde_json::{Value as Json, json};
@@ -110,16 +109,11 @@ pub(super) fn slide_plan_transcript_sync(s: &mut Session, p: &Json) -> Result<Js
                 format!("clip {clip_id:?} is not on the named slide or layer"),
             ));
         }
-        let (trim, cuts) = match &clip.kind {
-            ObjectKind::Audio { trim, cuts, .. } | ObjectKind::Video { trim, cuts, .. } => {
-                (*trim, cuts.clone())
-            }
-            _ => {
-                return Err(bad(C, format!("clip {clip_id:?} is not audio or video")));
-            }
+        let Some(map) = clip.clip_map(None) else {
+            return Err(bad(C, format!("clip {clip_id:?} is not audio or video")));
         };
         let start = clip_start_given.unwrap_or(clip.timing.start_ms);
-        (Some(ClipMap::new(trim, &cuts, None)), start)
+        (Some(map), start)
     } else if explicit_cuts.is_some() || explicit_trim.is_some() {
         let trim = explicit_trim.unwrap_or(None);
         let cuts = explicit_cuts.unwrap_or_default();

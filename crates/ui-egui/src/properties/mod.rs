@@ -4,6 +4,7 @@
 mod a11y;
 mod backdrop;
 mod background_layers;
+mod caption_tracks;
 mod chart;
 mod colour_picker;
 mod inputs;
@@ -16,6 +17,7 @@ use outline_extra::{OutlineEdit, outline_edit_commands};
 mod sections;
 mod shadows;
 pub(crate) mod size;
+mod text_levels;
 pub use sections::{SectionPrefs, SectionRows, show_section};
 pub(crate) use sections::{begin_section, more_link};
 mod shape_text;
@@ -401,6 +403,10 @@ pub struct PropertiesState {
     pub media_src: String,
     pub media_autoplay: bool,
     pub media_captions: String,
+    /// The rows for captions in further languages.
+    pub caption_tracks: caption_tracks::CaptionTrackRows,
+    /// What the Narration row asked for, opened after the panel is drawn.
+    pub narration_ask: Option<crate::narration_again::NarrationAsk>,
     /// Volume shown in the inspector, in percent (0–100).
     pub media_volume: f32,
     /// Trim start text, as `m:ss.t`.
@@ -761,6 +767,8 @@ impl Default for PropertiesState {
             panel_target_rect: None,
             media_autoplay: false,
             media_captions: String::new(),
+            caption_tracks: caption_tracks::CaptionTrackRows::default(),
+            narration_ask: None,
             media_volume: 100.0,
             media_trim_start: format_clip_time(0),
             media_trim_end: String::new(),
@@ -7237,6 +7245,7 @@ fn show_object_properties(
             controls,
             trim,
             cuts,
+            rate,
             ..
         } => {
             if begin_section(&mut editor.ui.panels, ui, Section::ObjectVideo) {
@@ -7339,6 +7348,7 @@ fn show_object_properties(
                         object_id: &obj.id,
                         trim: *trim,
                         cuts,
+                        rate: *rate,
                         file_ms: media_file_ms,
                     },
                     actions_to_run,
@@ -7349,9 +7359,9 @@ fn show_object_properties(
                 // Cue times are file time, so their editor bound is the
                 // file position at the timeline end through the clip
                 // map, not the timeline length itself. A clip with no
-                // trim and no cuts keeps the old bound.
-                let cue_map = ClipMap::new(*trim, cuts, media_file_ms);
-                let cue_legacy = trim.is_none() && cuts.is_empty();
+                // trim, no cuts and no rate keeps the old bound.
+                let cue_map = ClipMap::new(*trim, cuts, media_file_ms).at_rate(*rate);
+                let cue_legacy = trim.is_none() && cuts.is_empty() && cue_map.is_normal_rate();
                 #[allow(clippy::cast_precision_loss)]
                 let max_ms = if cue_legacy {
                     f64::from(cue_duration_ms.max(1))
@@ -7514,7 +7524,14 @@ fn show_object_properties(
                     ui.colored_label(p.danger, err);
                 }
                 if more_link(&mut editor.ui.panels, ui, Section::ObjectVideo) {
-                    show_video_more_rows(ui, &slide.id, obj, actions_to_run);
+                    show_video_more_rows(ui, &slide.id, obj, media_file_ms, actions_to_run);
+                    caption_tracks::show_caption_track_rows(
+                        ui,
+                        props,
+                        (&slide.id, obj),
+                        editor.session.course.main_language(),
+                        actions_to_run,
+                    );
                 }
             }
         }
@@ -7525,6 +7542,7 @@ fn show_object_properties(
             volume,
             trim,
             cuts,
+            rate,
             ..
         } => {
             let audio_open = begin_section(&mut editor.ui.panels, ui, Section::ObjectAudio);
@@ -7544,6 +7562,7 @@ fn show_object_properties(
                         && props.media_src.trim() != src
                     {
                         let kind = patch_object_kind(&obj.kind, |map| {
+                            map.remove("narration");
                             map.insert("src".into(), serde_json::json!(props.media_src.trim()));
                         });
                         actions_to_run.push((
@@ -7573,6 +7592,12 @@ fn show_object_properties(
                     }
                 });
 
+                crate::narration_again::show_narration_row(
+                    ui,
+                    obj,
+                    &slide.notes,
+                    &mut props.narration_ask,
+                );
                 show_media_volume_row(ui, props, &slide.id, &obj.id, *volume, actions_to_run);
 
                 inspector_row(ui, "Captions", |ui| {
@@ -7611,6 +7636,7 @@ fn show_object_properties(
                         object_id: &obj.id,
                         trim: *trim,
                         cuts,
+                        rate: *rate,
                         file_ms: media_file_ms,
                     },
                     actions_to_run,
@@ -7634,7 +7660,14 @@ fn show_object_properties(
                     });
                 });
                 if more_link(&mut editor.ui.panels, ui, Section::ObjectAudio) {
-                    show_audio_more_rows(ui, &slide.id, obj, actions_to_run);
+                    show_audio_more_rows(ui, &slide.id, obj, media_file_ms, actions_to_run);
+                    caption_tracks::show_caption_track_rows(
+                        ui,
+                        props,
+                        (&slide.id, obj),
+                        editor.session.course.main_language(),
+                        actions_to_run,
+                    );
                 }
             }
         }
@@ -8050,6 +8083,8 @@ fn show_object_properties(
         reset_natural_size_src,
         actions_to_run,
     );
+    caption_tracks::handle_caption_track_ask(editor);
+    crate::narration_again::handle_ask(editor);
     if edit_captions_requested && let Some(object) = editor.selection.object.clone() {
         editor.open_captions_editor(&editor.selection.slide.clone(), &object);
     }

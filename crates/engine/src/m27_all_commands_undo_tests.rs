@@ -137,6 +137,7 @@ fn make_empty_slide(id: &str, title: &str) -> Slide {
         hidden_placeholders: Vec::new(),
         component_copies: Vec::new(),
         preserve: false,
+        text_levels: Vec::new(),
         cursor: None,
         title_from_slide: None,
         id: id.into(),
@@ -406,6 +407,7 @@ fn fixture_session() -> Session {
         src: "audio/bg.mp3".into(),
         volume: 0.5,
         looping: true,
+        duck_to: None,
     });
     c.theme.palette = vec![
         PaletteColor {
@@ -716,6 +718,9 @@ fn fixture_session() -> Session {
             fade_in_ms: 0,
             fade_out_ms: 0,
             controls: coursecraft_course::VideoControls::None,
+            rate: 1.0,
+            loop_playback: false,
+            caption_tracks: Vec::new(),
         },
         Rect {
             x: 200.0,
@@ -1625,6 +1630,10 @@ fn command_cases() -> Vec<(&'static str, Json)> {
         (
             "master.update",
             json!({ "master": "master1", "preserve": true }),
+        ),
+        (
+            "master.set_text_levels",
+            json!({ "master": "master1", "levels": [{ "size": 28.0 }] }),
         ),
         ("master.delete_unused", json!({})),
         (

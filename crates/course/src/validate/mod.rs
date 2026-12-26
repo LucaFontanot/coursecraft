@@ -1130,6 +1130,15 @@ fn check_background_audio(course: &Course, cx: &mut Ctx<'_>) {
             "background audio volume must be finite and within 0.0..=1.0",
         );
     }
+    if audio
+        .duck_to
+        .is_some_and(|level| !(0.0..=1.0).contains(&level))
+    {
+        cx.err_at(
+            "background_audio/duck_to",
+            "background audio duck_to must be within 0.0..=1.0",
+        );
+    }
 }
 
 /// Warn when a font name is neither Inter nor a registered course family.
@@ -1596,10 +1605,10 @@ fn master_cue_past_timeline(o: &crate::Object, cue: &crate::Cue, timeline_ms: u3
     let crate::ObjectKind::Video { trim, cuts, .. } = &o.kind else {
         return None;
     };
-    if trim.is_none() && cuts.is_empty() {
+    let map = o.clip_map(None)?;
+    if trim.is_none() && cuts.is_empty() && map.is_normal_rate() {
         return (cue.at_ms.is_finite() && cue.at_ms > f64::from(timeline_ms)).then_some(cue.at_ms);
     }
-    let map = crate::ClipMap::new(*trim, cuts, None);
     map.file_to_clip_f64(cue.at_ms)
         .filter(|clip_ms| *clip_ms > f64::from(timeline_ms))
 }
@@ -1613,7 +1622,9 @@ fn master_cue_message(
     slide_id: &str,
 ) -> String {
     let legacy = match &o.kind {
-        crate::ObjectKind::Video { trim, cuts, .. } => trim.is_none() && cuts.is_empty(),
+        crate::ObjectKind::Video {
+            trim, cuts, rate, ..
+        } => trim.is_none() && cuts.is_empty() && crate::is_normal_media_rate(rate),
         _ => true,
     };
     if legacy {

@@ -240,3 +240,20 @@ fn answers_without_text_and_master_content_are_named() {
         assert!(lines.iter().any(|l| l == expected), "{expected}: {lines:?}");
     }
 }
+
+#[test]
+fn a_clip_with_captions_only_in_another_language_shows_those() {
+    let mut course = course();
+    let kind = serde_json::from_value(serde_json::json!({
+        "type": "audio", "src": "media/b.mp3", "trim": { "start_ms": 1500 },
+        "caption_tracks": [{ "src": "media/a.vtt", "language": "ru" }]
+    }))
+    .expect("sound");
+    course.scenes[0].slides[0].objects[2].kind = kind;
+    let slide = course.slide("q").expect("slide");
+    let sections = review_sections(&course, &Captions, slide, None, &all(), usize::MAX);
+    assert_eq!(
+        sections.last(),
+        Some(&section("Narration", &["Voice: Кепт words 中文"]))
+    );
+}
