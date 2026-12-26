@@ -66,6 +66,11 @@ impl DesktopMediaSource {
         }
     }
 
+    /// The folder that holds the course's files.
+    pub(crate) fn media_dir(&self) -> &Path {
+        &self.media_dir
+    }
+
     #[cfg(test)]
     fn cached_bytes(&self) -> usize {
         let lock = match self.cache.lock() {

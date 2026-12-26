@@ -820,10 +820,19 @@ fn slide_changes_states_from_timeline_or_media(slide: &Slide) -> bool {
         })
 }
 
+/// Why a master trigger cannot go to a cue point.
+pub(super) const MASTER_SEEK_CUE: &str = "seek_timeline to a cue point is not allowed on a master: a master's cue points never play; use a time in ms";
+
 /// Events a master trigger cannot use: they read what only a using slide has. A
 /// master's own `cue_points` never play, and a master has no question.
 fn check_master_only_events(cx: &mut Ctx<'_>, master: &Slide) {
     for (i, t) in master.triggers.iter().enumerate() {
+        if t.action.seek_cue(None).is_some() {
+            cx.with_field_index("triggers", i, |cx| cx.err_at("action", MASTER_SEEK_CUE));
+            if cx.should_stop() {
+                return;
+            }
+        }
         let message = match &t.when {
             Event::TimelineReaches { cue: Some(_), .. } => {
                 "timeline_reaches on a cue point is not allowed on a master: a master's cue points never play; use a time in ms"

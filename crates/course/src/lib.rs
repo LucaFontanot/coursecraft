@@ -129,8 +129,8 @@ pub use feedback_layouts::{FEEDBACK_LAYOUTS_ID, FeedbackKind};
 pub use fonts_used::{all_used_font_families, used_font_weights};
 pub use media::{
     MediaOwner, MediaRef, MediaRole, MediaScope, SlideContainer, font_licence_keys, media_url,
-    percent_encode_url_path, referenced_media_keys, transcript_sidecar_keys, visit_course_media,
-    visit_language_media, visit_object_media, visit_slide_media,
+    media_url_src, percent_encode_url_path, referenced_media_keys, transcript_sidecar_keys,
+    visit_course_media, visit_language_media, visit_object_media, visit_slide_media,
 };
 pub use media_edit::{
     EditSegment, EditTimeMap, MAX_GAIN, MAX_MEDIA_EDIT_DURATION_MS, MAX_MEDIA_EDITS,
@@ -139,6 +139,10 @@ pub use media_edit::{
 pub use named_styles::{
     BUILTIN_TEXT_STYLES, StyleLink, all_text_styles, apply_named_style, builtin_text_style,
     clear_run_look, is_builtin_text_style, style_link, style_of_text_box, text_style_by_id,
+};
+pub use object_words::{
+    ENGLISH as ENGLISH_NAME_WORDS, NameWords, group_name_in, kind_name, name_without_author_in,
+    object_name_in,
 };
 pub use recolor::{RecolorError, count_color_uses, normalize_hex, recolor_course, same_rgb};
 pub use retheme::{
@@ -234,7 +238,7 @@ pub use model::{
     TABLE_MAX_AXIS, TABLE_MAX_CELLS, TABLE_MIN_FRACTION, TabStop, TabStopKind, TableBorders,
     TableCell, TablePreset, TableRow, TableStyle, TextCaps, TextDirection, TextInsets, TextRun,
     TextStyle, Theme, ThemeColorSlot, TimelineTarget, TimerFormat, Timing, TrackingRule,
-    TrackingSettings, Transition, TransitionEffect, Trigger, Trim, UnderlineStyle,
+    TrackingSettings, Transition, TransitionEffect, Trigger, TriggerOrigin, Trim, UnderlineStyle,
     VALID_TRIGGER_KEYS, VAlign, Value, ValueKind, ValueSource, VarOp, VariableDef, VideoControls,
     VideoHost, WEB_DEFAULT_ENTRY, WEB_MAX_BYTES, WEB_MAX_FILES, WebSource, WordBankSegment,
     best_draw_total, chrome_string_default, clamp_frame_thickness, clamp_letter_spacing,
@@ -261,6 +265,7 @@ pub use model::{
 };
 pub use model::{MAX_MEDIA_RATE, MIN_MEDIA_RATE, is_normal_media_rate, sane_media_rate};
 pub use model::{MAX_MOTION_REPEAT, MOTION_SPEED_RANGE};
+pub use model::{OtherLayers, URL_WINDOW_RANGE, UrlWindow};
 pub use motion_shapes::{
     BendHandle, MOTION_MAX_POINTS, MOTION_PRESET_SIZE, MOTION_PRESET_SIZE_RANGE, MotionControls,
     MotionPreset, MotionShape, simplify_to_curves,
@@ -1949,6 +1954,8 @@ mod quiz_options_tests;
 mod spotlight_tests;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod trigger_action_options_tests;
 #[cfg(test)]
 mod u19_state_src_tests;
 #[cfg(test)]

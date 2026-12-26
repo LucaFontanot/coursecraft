@@ -111,6 +111,8 @@ markMissed	正しい答え
 printBlocked	このページを印刷するには、ポップアップを許可してください。
 printTitle	修了証
 startOver	最初からやり直す
+restartPrompt	コースを最初からやり直しますか?進捗と解答は消去されます。
+restartKeepGoing	このまま続ける
 resumePrompt	前回の続きから始めますか?
 resumeCourse	続きから
 video	動画

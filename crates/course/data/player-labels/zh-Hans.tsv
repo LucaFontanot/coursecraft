@@ -111,6 +111,8 @@ markMissed	正确答案
 printBlocked	请允许弹出窗口以打印此页面。
 printTitle	证书
 startOver	重新开始
+restartPrompt	要重新开始课程吗？您的进度和答案将被清除。
+restartKeepGoing	继续学习
 resumePrompt	要从上次离开的地方继续吗？
 resumeCourse	继续
 video	视频

@@ -33,9 +33,13 @@ pub mod anim_preview;
 pub mod audio_ai;
 pub mod canvas;
 pub mod clipboard;
+pub(crate) mod clipboard_files;
+#[cfg(test)]
+mod clipboard_files_tests;
 pub mod clipboard_media;
 #[cfg(test)]
 mod clipboard_media_tests;
+mod clock;
 pub mod coach;
 pub(crate) mod command_search;
 pub mod comments_panel;
@@ -116,6 +120,9 @@ pub(crate) mod hover_preview;
 pub mod icon_ui;
 #[cfg(test)]
 mod icon_ui_tests;
+pub mod import_report;
+#[cfg(test)]
+mod import_report_tests;
 pub mod input_insert;
 pub mod insert_slide_dialog;
 pub mod insert_text;
@@ -219,6 +226,7 @@ pub mod tracking_ui;
 pub mod transcription;
 pub mod translate_ai;
 pub mod translation;
+mod trigger_actions;
 mod trigger_pickers;
 pub mod triggers;
 pub(crate) mod triggers_inline;
@@ -2194,16 +2202,28 @@ impl Editor {
             self.clear_transcript_cache();
             return;
         };
-        let mut params = serde_json::json!({ "slide": slide_json, "layouts": layouts_json });
+        // Nor the files of the course's resources: a trigger that opens one is left out.
+        let mut params = serde_json::json!({
+            "slide": slide_json, "layouts": layouts_json, "resources": []
+        });
         if let Some(after) = after {
             params["after"] = serde_json::json!(after);
         }
         if let Some(scene) = scene {
             params["scene"] = serde_json::json!(scene);
         }
-        if self.run("slide.paste", params).is_some() {
+        if let Some(result) = self.run("slide.paste", params) {
             if media_added {
                 self.mark_media_changed();
+            }
+            let skipped = result.get("skipped").and_then(Json::as_u64).unwrap_or(0);
+            if skipped > 0 {
+                self.set_status(i18n::I18N.trn(
+                    i18n::current(),
+                    skipped,
+                    "Pasted 1 slide; skipped {n} trigger",
+                    "Pasted 1 slide; skipped {n} triggers",
+                ));
             }
         } else {
             self.media.truncate(prev_media_len);
@@ -2567,7 +2587,8 @@ impl Editor {
 
     /// Display an import report popup window.
     pub fn set_import_report(&mut self, report: impl Into<String>) {
-        self.ui.pptx_import_report = Some(report.into());
+        let report = report.into();
+        self.set_import_rows(report.clone(), report, Vec::new());
     }
 
     /// Display the XLIFF import report in a popup window.
@@ -6627,15 +6648,9 @@ impl Editor {
         if self.ui.copied_triggers != self.ui.copied_triggers_synced {
             self.ui.copied_triggers_synced = self.ui.copied_triggers.clone();
             if !self.ui.copied_triggers.is_empty() {
-                let clip = clipboard::Clipboard::for_triggers(
-                    Some(self.selection.slide.clone()),
-                    self.selection.layer.clone(),
-                    self.ui.copied_triggers.clone(),
-                );
-                let text = clip.to_text();
-                self.ui.clipboard = Some(clip);
-                self.ui.clipboard_text = Some(text.clone());
-                self.ui.pending_copy_text = Some(text);
+                let clip = clipboard_files::of_triggers(self, self.ui.copied_triggers.clone());
+                self.ui.copied_triggers_clip = Some(clip.clone());
+                clipboard::keep(self, clip);
             }
         }
 

@@ -1606,7 +1606,8 @@ fn hunt0210_c_rtl_trigger_inline_token_unclickable() {
             slide.triggers.push(Trigger {
                 when: Event::TimelineStarts { layer: None },
                 action: Action::ShowLayer {
-                    layer: "زر".into()
+                    layer: "زر".into(),
+                    others: None,
                 },
                 condition: None,
                 disabled: false,
@@ -2199,6 +2200,7 @@ fn make_f4_sample_course() -> coursecraft_course::Course {
                 when: Event::TimelineStarts { layer: None },
                 action: Action::ShowLayer {
                     layer: "Intro Layer".into(),
+                    others: None,
                 },
                 condition: Some(Condition::Compare {
                     variable: "Score".into(),

@@ -846,6 +846,21 @@ impl TestHarness {
         }
     }
 
+    /// Scroll what is under `over` until `label` is in view there; where it is then.
+    pub fn scroll_to_text(&mut self, label: &str, over: Pos2) -> Option<Pos2> {
+        for _ in 0..40 {
+            let found = self.find_texts_clipped(label);
+            if let Some((pos, _)) = found
+                .into_iter()
+                .find(|(pos, clip)| clip.shrink(8.0).contains(*pos))
+            {
+                return Some(pos);
+            }
+            self.scroll_over(over, -100.0);
+        }
+        None
+    }
+
     /// Top edge of the bottom panel as laid out in the last frame.
     pub fn bottom_panel_top(&self) -> f32 {
         self.editor.ui.timeline.panel_rect.map_or(

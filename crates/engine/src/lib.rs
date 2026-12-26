@@ -45,7 +45,7 @@ mod pack_build;
 pub use commands::{
     BuiltinDesignInfo, BuiltinPackInfo, apply_count as feedback_apply_count, apply_theme,
     builtin_design_list, builtin_design_probe, builtin_theme_pack, builtin_theme_pack_list,
-    prepare_pack_media, registry,
+    fresh_resource_id, prepare_pack_media, registry,
 };
 pub(crate) use commands::{pack_masters, restamp_clean};
 pub use pack_build::{BuiltPack, LeftOut, PackChoice, build_theme_pack, pack_colors};
@@ -1481,6 +1481,8 @@ mod tests;
 mod text_levels_tests;
 #[cfg(test)]
 mod translation_format_tests;
+#[cfg(test)]
+mod trigger_action_options_tests;
 #[cfg(test)]
 mod trigger_many_tests;
 #[cfg(test)]

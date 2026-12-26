@@ -476,6 +476,7 @@ pub(crate) fn review_takes_course_input(input: &Input) -> bool {
             | Input::CloseLightbox
             | Input::CloseZoom
             | Input::CloseVideoWindow
+            | Input::AnswerRestart { .. }
             | Input::PanelScrolled { .. }
             | Input::DragDropped { .. }
             | Input::DragOver { .. }

@@ -544,6 +544,21 @@ fn choice_text(ui: &mut Ui, label: &str, help: &str, enabled: bool, why: &str) -
     resp.clicked()
 }
 
+/// The report of the import the open course came from, while there is one.
+fn import_report_choice(editor: &Editor, ui: &mut Ui, pick: &mut Option<Pick>) {
+    if editor.ui.import_report.available()
+        && choice(
+            ui,
+            "Import report…",
+            "What the last import left out or changed.",
+            true,
+            "",
+        )
+    {
+        *pick = Some(Pick::Run(Editor::open_import_report));
+    }
+}
+
 fn section_detail(
     editor: &mut Editor,
     ui: &mut Ui,
@@ -669,6 +684,7 @@ fn section_detail(
             ) {
                 *pick = Some(Pick::Run(Editor::open_outline_dialog));
             }
+            import_report_choice(editor, ui, pick);
         }
         FileSection::Export => {
             if choice(

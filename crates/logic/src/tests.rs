@@ -63,6 +63,7 @@ fn m100_50_bullet_starts_playback_seek_reduced_motion_and_clamping() {
         when: Event::TimelineStarts { layer: None },
         action: Action::ShowLayer {
             layer: "layer".into(),
+            others: None,
         },
         condition: None,
         disabled: false,
@@ -309,7 +310,8 @@ fn link_clicks_run_open_url_and_slide_jumps_without_firing_object_clicks() {
     assert_eq!(
         effects,
         vec![Effect::OpenUrl {
-            url: "https://example.com".into()
+            url: "https://example.com".into(),
+            window: None
         }]
     );
     assert_eq!(
@@ -626,6 +628,7 @@ fn timeline_reaches_and_ends_fire_once() {
     s.triggers.push(Trigger {
         action: Action::ShowLayer {
             layer: "about".into(),
+            others: None,
         },
         when: Event::TimelineReaches {
             ms: 2000,
@@ -675,6 +678,7 @@ fn timeline_reaches_cue_fires_at_cue_time_and_moves_with_cue() {
     s.triggers.push(Trigger {
         action: Action::ShowLayer {
             layer: "about".into(),
+            others: None,
         },
         when: Event::TimelineReaches {
             ms: 0,
@@ -1754,6 +1758,7 @@ fn rule3_layer_hidden_stops_media_on_layer() {
                 },
                 action: Action::ShowLayer {
                     layer: "l_pause".into(),
+                    others: None,
                 },
                 condition: None,
                 disabled: false,
@@ -1842,6 +1847,7 @@ fn rule4_base_timeline_pausing_and_resuming() {
                 },
                 action: Action::ShowLayer {
                     layer: "l_pause".into(),
+                    others: None,
                 },
                 condition: None,
                 disabled: false,
@@ -2286,7 +2292,9 @@ fn urls(effects: &[Effect]) -> Vec<String> {
     effects
         .iter()
         .filter_map(|e| match e {
-            Effect::OpenUrl { url } => Some(url.trim_start_matches("https://x.test/").to_owned()),
+            Effect::OpenUrl { url, .. } => {
+                Some(url.trim_start_matches("https://x.test/").to_owned())
+            }
             _ => None,
         })
         .collect()
@@ -2311,6 +2319,7 @@ fn player_pause_freezes_clocks_but_other_inputs_still_run() {
                 },
                 action: Action::OpenUrl {
                     url: "https://x.test/clicked".into(),
+                    window: None,
                 },
                 condition: None,
                 disabled: false,
@@ -2374,6 +2383,7 @@ fn player_pause_leaves_an_author_timeline_pause_alone() {
                 },
                 action: Action::ShowLayer {
                     layer: "l_pause".into(),
+                    others: None,
                 },
                 condition: None,
                 disabled: false,
@@ -2760,6 +2770,7 @@ fn seek_targets_an_auto_pause_layer_and_returns_to_the_base_when_it_hides() {
                 },
                 action: Action::ShowLayer {
                     layer: "l_pause".into(),
+                    others: None,
                 },
                 condition: None,
                 disabled: false,
@@ -6501,7 +6512,7 @@ fn hide_when_timeline_ends_fires_triggers_first_then_hides_once() {
     let fx = p.handle(&Input::Tick { ms: 1500 });
     let fired = fx
         .iter()
-        .position(|e| matches!(e, Effect::OpenUrl { url } if url.ends_with("/ends")))
+        .position(|e| matches!(e, Effect::OpenUrl { url, .. } if url.ends_with("/ends")))
         .expect("timeline_ends trigger ran");
     let hidden = fx
         .iter()
@@ -6722,6 +6733,7 @@ fn revisit_course(mode: RevisitMode) -> Course {
                 },
                 action: Action::OpenUrl {
                     url: "https://x.test/lstart".into(),
+                    window: None,
                 },
                 condition: None,
                 disabled: false,
@@ -6734,6 +6746,7 @@ fn revisit_course(mode: RevisitMode) -> Course {
                 },
                 action: Action::OpenUrl {
                     url: "https://x.test/r1000".into(),
+                    window: None,
                 },
                 condition: None,
                 disabled: false,
@@ -6744,6 +6757,7 @@ fn revisit_course(mode: RevisitMode) -> Course {
                 },
                 action: Action::OpenUrl {
                     url: "https://x.test/end".into(),
+                    window: None,
                 },
                 condition: None,
                 disabled: false,
@@ -10875,7 +10889,8 @@ fn open_resource_emits_open_url_for_links_and_package_paths_for_files() {
     assert_eq!(
         fx,
         vec![Effect::OpenUrl {
-            url: "https://example.com/help".into()
+            url: "https://example.com/help".into(),
+            window: None
         }]
     );
     let fx = p.handle(&Input::OpenResource {
@@ -10884,7 +10899,8 @@ fn open_resource_emits_open_url_for_links_and_package_paths_for_files() {
     assert_eq!(
         fx,
         vec![Effect::OpenUrl {
-            url: "media/docs/guide.pdf".into()
+            url: "media/docs/guide.pdf".into(),
+            window: None
         }]
     );
     assert!(warned(&p.handle(&Input::OpenResource {
@@ -10927,6 +10943,7 @@ fn m55c_p1_open_resource_encodes_file_url_and_keeps_external_url() {
         }),
         vec![Effect::OpenUrl {
             url: "https://example.com/path?a=1&b=2#top".into(),
+            window: None
         }]
     );
     assert_eq!(
@@ -10935,6 +10952,7 @@ fn m55c_p1_open_resource_encodes_file_url_and_keeps_external_url() {
         }),
         vec![Effect::OpenUrl {
             url: "media/docs/my%20guide%20%232%20100%25%3Fcaf%C3%A9.pdf".into(),
+            window: None
         }]
     );
     assert_eq!(
@@ -10943,6 +10961,7 @@ fn m55c_p1_open_resource_encodes_file_url_and_keeps_external_url() {
         }),
         vec![Effect::OpenUrl {
             url: "media/guide.pdf".into(),
+            window: None
         }]
     );
 }
@@ -14535,6 +14554,7 @@ fn gb_04_interactive_group_keyboard_objects_and_focus() {
             Trigger {
                 action: Action::ShowLayer {
                     layer: "l-prevent".into(),
+                    others: None,
                 },
                 when: Event::Click {
                     object: "ctl-show-prevent".into(),
@@ -14545,6 +14565,7 @@ fn gb_04_interactive_group_keyboard_objects_and_focus() {
             Trigger {
                 action: Action::ShowLayer {
                     layer: "l-hide".into(),
+                    others: None,
                 },
                 when: Event::Click {
                     object: "ctl-show-hide".into(),
@@ -14933,7 +14954,10 @@ fn gb_05_suspend_data_interactive_groups_and_golden_compat() {
                 disabled: false,
             },
             Trigger {
-                action: Action::ShowLayer { layer: "l1".into() },
+                action: Action::ShowLayer {
+                    layer: "l1".into(),
+                    others: None,
+                },
                 when: Event::Click {
                     object: "btn-layer".into(),
                 },

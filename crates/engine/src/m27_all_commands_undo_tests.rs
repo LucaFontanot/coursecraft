@@ -1124,6 +1124,7 @@ fn fixture_session() -> Session {
             condition: None,
             action: Action::ShowLayer {
                 layer: "layer1".into(),
+                others: None,
             },
             disabled: false,
         },
@@ -1134,6 +1135,7 @@ fn fixture_session() -> Session {
             condition: None,
             action: Action::ShowLayer {
                 layer: "layer2".into(),
+                others: None,
             },
             disabled: false,
         },
@@ -2270,7 +2272,7 @@ fn command_cases() -> Vec<(&'static str, Json)> {
                 "trigger": serde_json::to_value(Trigger {
                     when: Event::TimelineStarts { layer: None },
                     condition: None,
-                    action: Action::ShowLayer { layer: "layer1".into() },
+                    action: Action::ShowLayer { layer: "layer1".into(), others: None },
                     disabled: false,
                 }).unwrap()
             }),

@@ -119,7 +119,8 @@ fn group_time_needed(group: &Group, objects: &[Object]) -> u32 {
 /// Write out what a trigger left to its owner, so it means the same on another one. "This
 /// layer" stays "this layer" from one layer to another, as it does when a trigger is pasted.
 fn name_owner(action: &mut Action, from: Option<&str>, to: Option<&str>) {
-    if from.is_some() && to.is_some() {
+    // A cue belongs to one timeline, so the action goes on naming that one.
+    if from.is_some() && to.is_some() && action.seek_cue(from).is_none() {
         return;
     }
     match action {

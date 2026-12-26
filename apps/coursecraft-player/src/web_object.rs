@@ -115,6 +115,7 @@ impl WebObjects {
         // so every iframe hides while any of them is active.
         if hide_overlays
             || player.zoomed_object().is_some()
+            || player.restart_asked()
             || player.video_window_object().is_some()
         {
             for frame in self.frames.values_mut() {

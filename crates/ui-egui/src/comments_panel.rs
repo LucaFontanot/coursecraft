@@ -684,16 +684,12 @@ pub fn iso8601_utc(unix_seconds: u64) -> String {
 /// The current time as an ISO 8601 UTC timestamp, for a new reply.
 #[must_use]
 pub fn now_iso8601() -> String {
-    let secs = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0);
-    iso8601_utc(secs)
+    iso8601_utc(crate::clock::unix_seconds())
 }
 
 /// A reviewer name fit for the engine: trimmed and capped at 512 bytes
 /// without splitting a character.
-fn capped_name(name: &str) -> String {
+pub(crate) fn capped_name(name: &str) -> String {
     let trimmed = name.trim();
     let mut out = String::new();
     for c in trimmed.chars() {

@@ -1,6 +1,6 @@
 use crate::{
     Action, Condition, Course, Event, Group, Layer, Object, ObjectKind, QuestionKind, Slide,
-    SlideTarget, TimelineTarget, ValueKind, ValueSource, VarOp,
+    SlideTarget, TimelineTarget, URL_WINDOW_RANGE, UrlWindow, ValueKind, ValueSource, VarOp,
 };
 
 use super::{Ctx, MAX_CONDITION_DEPTH};
@@ -224,6 +224,19 @@ fn check_slider_event(cx: &mut Ctx<'_>, slide: &Slide, object: &str) {
     }
 }
 
+fn check_open_file(course: &Course, cx: &mut Ctx<'_>, resource: &str) {
+    if course.file_resource(resource).is_some() {
+        return;
+    }
+    if course.resources.iter().any(|r| r.id == resource) {
+        cx.err(format!(
+            "resource {resource:?} is a link, not a file; use open_url for a link"
+        ));
+    } else {
+        cx.err(format!("resource {resource:?} does not exist"));
+    }
+}
+
 /// Actions that leave the slide do nothing in a `slide_left` trigger: the
 /// learner is already on the way to another slide.
 fn warn_if_leaving_again(cx: &mut Ctx<'_>, t: &crate::Trigger) {
@@ -238,7 +251,7 @@ fn action_leaves(action: &Action) -> bool {
         Action::JumpToSlide { .. }
             | Action::LightboxSlide { .. }
             | Action::CloseLightbox
-            | Action::RestartCourse
+            | Action::RestartCourse { confirm: false }
             | Action::RetryQuiz
             | Action::ReviewQuiz
             | Action::ExitReview
@@ -449,8 +462,22 @@ fn check_action(
             }
             Some(_) => {}
         },
-        Action::SeekTimeline { ms, timeline } => {
-            check_seek(cx, slide, owner, *ms, timeline.as_ref())
+        Action::SeekTimeline {
+            ms,
+            cue,
+            end,
+            timeline,
+        } => {
+            let to = match (cue, end) {
+                (Some(_), true) => {
+                    cx.err("seek_timeline goes to a cue or to the end, not both");
+                    return;
+                }
+                (Some(cue), false) => SeekTo::Cue(cue),
+                (None, true) => SeekTo::End,
+                (None, false) => SeekTo::Time(*ms),
+            };
+            check_seek(cx, slide, owner, to, timeline.as_ref());
         }
         Action::SetFocus { object } => {
             if let Some(TargetRef::Object(o)) =
@@ -478,7 +505,7 @@ fn check_action(
         | Action::PrintSlide
         | Action::CompleteCourse { .. }
         | Action::ExitCourse
-        | Action::RestartCourse
+        | Action::RestartCourse { .. }
         | Action::CloseLightbox => {}
         Action::LightboxSlide { slide: target } => {
             if target == &slide.id {
@@ -487,7 +514,7 @@ fn check_action(
                 cx.err(format!("slide {target:?} does not exist"));
             }
         }
-        Action::ShowLayer { layer } => check_layer_ref(cx, slide, layer),
+        Action::ShowLayer { layer, .. } => check_layer_ref(cx, slide, layer),
         Action::PauseTimeline {
             timeline: Some(TimelineTarget::Layer(l)),
         }
@@ -554,14 +581,8 @@ fn check_action(
                 cx.err("submit_question on a slide without a question");
             }
         }
-        Action::OpenUrl { url } => {
-            if !(url.starts_with("https://")
-                || url.starts_with("http://")
-                || url.starts_with("mailto:"))
-            {
-                cx.err("open_url only allows http(s):// and mailto: links");
-            }
-        }
+        Action::OpenUrl { url, window } => check_open_url(cx, url, window.as_ref()),
+        Action::OpenFile { resource, .. } => check_open_file(course, cx, resource),
         Action::RunJavaScript { code } => {
             if code.len() > crate::MAX_JAVASCRIPT_BYTES {
                 cx.err(format!(
@@ -595,25 +616,62 @@ fn check_action(
     }
 }
 
+fn check_open_url(cx: &mut Ctx<'_>, url: &str, window: Option<&UrlWindow>) {
+    if let Some(UrlWindow::Popup { width, height }) = window
+        && !(URL_WINDOW_RANGE.contains(width) && URL_WINDOW_RANGE.contains(height))
+    {
+        cx.err(format!(
+            "the width and height of an open_url window must be {} to {} pixels",
+            URL_WINDOW_RANGE.start(),
+            URL_WINDOW_RANGE.end()
+        ));
+    }
+    if !(url.starts_with("https://") || url.starts_with("http://") || url.starts_with("mailto:")) {
+        cx.err("open_url only allows http(s):// and mailto: links");
+    }
+}
+
+/// Where a `seek_timeline` goes.
+enum SeekTo<'a> {
+    Time(u32),
+    Cue(&'a str),
+    End,
+}
+
 fn check_seek(
     cx: &mut Ctx<'_>,
     slide: &Slide,
     owner: Option<&Layer>,
-    ms: u32,
+    to: SeekTo<'_>,
     timeline: Option<&TimelineTarget>,
 ) {
-    let duration = match timeline {
+    let layer = match timeline {
         Some(TimelineTarget::Layer(id)) => {
             check_layer_ref(cx, slide, id);
-            slide.layer(id).map(|layer| layer.duration_ms)
+            match slide.layer(id) {
+                Some(layer) => Some(layer),
+                None => return,
+            }
         }
-        Some(TimelineTarget::Slide) => Some(slide.duration_ms),
-        None => Some(owner.map_or(slide.duration_ms, |layer| layer.duration_ms)),
+        Some(TimelineTarget::Slide) => None,
+        None => owner,
     };
-    if let Some(duration) = duration
-        && ms > duration
-        && !cx.skip_warnings
-    {
+    let (duration, cues) = match layer {
+        Some(layer) => (layer.duration_ms, &layer.cue_points),
+        None => (slide.duration_ms, &slide.cue_points),
+    };
+    let ms = match to {
+        SeekTo::End => return,
+        SeekTo::Time(ms) => ms,
+        SeekTo::Cue(id) => match cues.iter().find(|cue| cue.id == id) {
+            Some(cue) => cue.at_ms,
+            None => {
+                cx.err(format!("cue {id:?} is not defined on this timeline"));
+                return;
+            }
+        },
+    };
+    if ms > duration && !cx.skip_warnings {
         cx.warn(format!(
             "seek_timeline to {ms} ms is past the end of the timeline ({duration} ms); it goes to the end"
         ));

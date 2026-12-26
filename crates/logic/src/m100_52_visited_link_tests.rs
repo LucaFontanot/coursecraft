@@ -77,9 +77,9 @@ fn m100_52_visited_link_session_only_not_in_suspend_cleared_on_restart() {
     let suspend_before = encode_suspend(&course, player.state());
     let effects = player.handle(&link_clicked("linked", url.clone()));
     assert!(
-        effects
-            .iter()
-            .any(|e| matches!(e, Effect::OpenUrl { url: u } if u == "https://example.com/guide")),
+        effects.iter().any(
+            |e| matches!(e, Effect::OpenUrl { url: u, .. } if u == "https://example.com/guide")
+        ),
         "{effects:?}"
     );
     assert!(player.is_link_visited(&url));

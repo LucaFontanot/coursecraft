@@ -556,3 +556,21 @@ fn weights_keep_the_proportions() {
 fn control_characters_never_reach_the_xml() {
     assert_eq!(escape("a\u{0}\u{b}b<\u{ffff}'"), "ab&lt;&#39;");
 }
+
+#[test]
+fn a_button_that_opens_a_file_is_a_link_to_it() {
+    let mut raw = busy();
+    raw["resources"] = json!([
+        { "id": "guide", "title": "Guide", "target": { "kind": "file", "src": "a b.png" } }
+    ]);
+    raw["scenes"][0]["slides"][0]["triggers"][1]["action"] =
+        json!({ "action": "open_file", "resource": "guide" });
+    let files = made(&course(raw));
+    let page = &files["pages/001.html"];
+    assert!(
+        page.contains(
+            "media/a%20b.png\" target=\"_blank\" rel=\"noopener noreferrer\">Nothing</a>"
+        ),
+        "{page}"
+    );
+}

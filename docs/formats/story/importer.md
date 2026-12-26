@@ -117,6 +117,20 @@ A watched GUID found nowhere in the slide's document names an object deleted fro
 left out, so the objects still there decide; one that exists but was not imported drops the trigger
 with a note.
 
+CourseCraft has more than the samples have shown, and the importer does not guess at the rest.
+These stay reported, or keep CourseCraft's default, until a sample settles the field:
+
+| CourseCraft has | What the samples say |
+|---|---|
+| seek to a cue point or to the end | `SeekTimeline@cuePoint` was only seen empty; what a value of 0 or more counts is not known, so such a seek is reported |
+| the window of Open URL | `browserOptions` and `custWndSz` were only seen with the values a new trigger starts with, so the link opens as CourseCraft opens it |
+| open a file | `other@open` holds a path on the author's computer and the file is not in the package, so it is reported |
+| the other layers of one show layer action | no field was seen on the action; the layer's own `stop` sets `hide_other_layers` |
+| a question before a restart | no field was seen on `restartProject` |
+| does not contain, starts with, ends with, is empty, has been visited | no such `trigCond@op` or `@dataType` was seen; an object in its Visited state is an object-state test |
+| append, round, modulo, min, max, absolute value | no such `other@op` was seen |
+| repeat and speed of a motion path | a path has `@aniDur` and there and back (`@autoReverse`) only |
+
 Pause and resume timeline keep the timeline they name (`other@pauseG` / `other@resumeG`): the slide's
 own GUID becomes `timeline: "slide"`, so a popup layer's Continue button resumes the slide and its
 video; a layer's GUID becomes `timeline: {"layer": id}`; anything else keeps the owner's timeline.

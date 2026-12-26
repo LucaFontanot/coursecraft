@@ -10,6 +10,24 @@ use crate::{Effect, MAX_EVENTS_PER_INPUT, Player};
 /// Timeline seeks one input may run. Two seeks that trigger each other end here.
 pub(super) const MAX_SEEKS_PER_INPUT: usize = 64;
 
+/// Where a `seek_timeline` action goes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum SeekPoint<'a> {
+    Time(u32),
+    Cue(&'a str),
+    End,
+}
+
+impl<'a> SeekPoint<'a> {
+    pub(super) fn of(ms: u32, cue: Option<&'a str>, end: bool) -> Self {
+        match cue {
+            Some(cue) => Self::Cue(cue),
+            None if end => Self::End,
+            None => Self::Time(ms),
+        }
+    }
+}
+
 /// A seek an action asked for. It waits until the events of the input are done, so
 /// it never moves a clock that is being advanced.
 #[derive(Debug, Clone, PartialEq)]
@@ -33,22 +51,34 @@ impl<'c> Player<'c> {
 
     pub(super) fn ask_seek(
         &mut self,
-        ms: u32,
+        to: SeekPoint<'_>,
         timeline: Option<&TimelineTarget>,
         owner: Option<&str>,
         out: &mut Vec<Effect>,
     ) {
-        let layer = match timeline {
-            None => owner,
-            Some(TimelineTarget::Slide) => None,
-            Some(TimelineTarget::Layer(id)) => Some(id.as_str()),
+        let layer = TimelineTarget::layer_of(timeline, owner);
+        let Some(slide) = self.slide() else { return };
+        let duration = match layer.map(|id| (id, slide.layer(id))) {
+            None => slide.duration_ms,
+            Some((_, Some(layer))) => layer.duration_ms,
+            Some((id, None)) => {
+                warn(out, format!("layer {id:?} is not on this slide"));
+                return;
+            }
         };
-        if let Some(id) = layer
-            && self.slide().is_none_or(|slide| slide.layer(id).is_none())
-        {
-            warn(out, format!("layer {id:?} is not on this slide"));
-            return;
-        }
+        let ms = match to {
+            SeekPoint::Time(ms) => ms,
+            SeekPoint::End => duration,
+            SeekPoint::Cue(id) => {
+                match slide.timeline_cues(layer).iter().find(|cue| cue.id == id) {
+                    Some(cue) => cue.at_ms,
+                    None => {
+                        warn(out, format!("cue {id:?} is not on this timeline"));
+                        return;
+                    }
+                }
+            }
+        };
         self.pending_seeks.push(PendingSeek {
             ms,
             layer: layer.map(str::to_owned),

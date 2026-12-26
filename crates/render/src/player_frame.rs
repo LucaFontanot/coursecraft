@@ -978,10 +978,13 @@ impl PlayerFrame {
         let pointer_hovered = view.hovered_object().map(str::to_owned);
         let previous_hover = self.focus.hovered_object().map(str::to_owned);
         self.focus.set_drawer_view(self.drawer_view.clone());
-        if player.dialog_layer_open() {
+        if player.dialog_layer_open() || player.restart_asked() {
             self.drawer_open = false;
             self.speed_open = false;
             self.caption_menu_open = false;
+        }
+        if player.restart_asked() {
+            self.languages.close();
         }
         self.follow_menu_request(player, strip_menu);
         let menu_was_open = self.drawer_open;
@@ -1173,7 +1176,7 @@ impl PlayerFrame {
             docked,
             gated,
             self.ended,
-            player.zoomed_object().is_some(),
+            player.zoomed_object().is_some() || player.restart_asked(),
             self.strip_opacity,
             layout.as_ref(),
             self.drawer_progress > 0.01 && show_menu,
@@ -1188,6 +1191,9 @@ impl PlayerFrame {
         );
         if player.quiz_question_covered() {
             covered.push(slide_area);
+        }
+        if player.restart_asked() {
+            covered.push(full);
         }
         covered.extend(self.languages.popup);
         view.set_reduced_motion(self.reduced_motion);
@@ -1323,18 +1329,19 @@ impl PlayerFrame {
             } else {
                 full
             };
-            let gate = resume_gate::draw_resume_gate(
+            let gate = resume_gate::draw_question(
                 ui,
                 dim_rect,
                 full,
                 cover.as_ref(),
                 accent,
                 player.course(),
+                &resume_gate::RESUME,
             );
-            self.last_start_button = gate.map(|gate| gate.resume);
-            self.last_start_fresh_button = gate.map(|gate| gate.start_over);
-            start_fresh = gate.is_some_and(|gate| gate.start_over_clicked);
-            start = !start_fresh && (start || gate.is_some_and(|gate| gate.resume_clicked));
+            self.last_start_button = gate.map(|gate| gate.first);
+            self.last_start_fresh_button = gate.map(|gate| gate.second);
+            start_fresh = gate.is_some_and(|gate| gate.second_clicked);
+            start = !start_fresh && (start || gate.is_some_and(|gate| gate.first_clicked));
             // Nothing on the slide or in the chrome runs before the start.
             inputs.clear();
         } else if gated {
@@ -1503,13 +1510,17 @@ impl PlayerFrame {
             crate::quiz_time::draw(ui, player, stage, quiz_time_top)
         };
 
+        if !self.ended && !gated && player.restart_asked() {
+            self.show_restart_question(ui, player, full, &mut inputs);
+        }
+
         let (mut cutouts, hide_all) = collect_press_covered_rects(
             full,
             dock,
             docked,
             gated,
             self.ended,
-            player.zoomed_object().is_some(),
+            player.zoomed_object().is_some() || player.restart_asked(),
             self.strip_opacity,
             layout.as_ref(),
             (self.drawer_progress > 0.01 || self.drawer_open) && show_menu,
@@ -1612,6 +1623,59 @@ impl PlayerFrame {
             .as_deref()
             .and_then(|text| notice_layout(ui, full, player, text));
         (notice_text, notice_layout)
+    }
+
+    /// Ask whether to start the course again, over everything else. Only its own buttons and
+    /// Escape act while it shows.
+    fn show_restart_question(
+        &mut self,
+        ui: &mut Ui,
+        player: &Player<'_>,
+        full: Rect,
+        inputs: &mut Vec<Input>,
+    ) {
+        use crate::focus::ChromeButton;
+
+        inputs.retain(|input| {
+            matches!(
+                input,
+                Input::AnswerRestart { .. } | Input::InputReleased { .. }
+            )
+        });
+        // Takes the presses beside the card, before the buttons.
+        ui.interact(
+            full,
+            ui.scope_id().with("coursecraft_restart_question_back"),
+            Sense::click_and_drag(),
+        );
+        let accent = parse_color(&player.course().theme.accent)
+            .unwrap_or(Color32::from_rgb(0x2F, 0x6F, 0xEB));
+        let Some(card) = resume_gate::draw_question(
+            ui,
+            full,
+            full,
+            None,
+            accent,
+            player.course(),
+            &resume_gate::RESTART,
+        ) else {
+            return;
+        };
+        if card.first_clicked || card.second_clicked {
+            inputs.push(Input::AnswerRestart {
+                restart: card.second_clicked,
+            });
+        }
+        let (ring_ground, _, _) = bar_colors(player);
+        self.last_chrome.clear();
+        for (button, rect) in [
+            (ChromeButton::KeepGoing, card.first),
+            (ChromeButton::ConfirmRestart, card.second),
+        ] {
+            self.focus
+                .paint_chrome(ui, rect, &button, accent, ring_ground);
+            self.last_chrome.push((button, rect));
+        }
     }
 
     /// Paint the notice banner when it is showing, recording its screen rects
@@ -1956,6 +2020,14 @@ impl PlayerFrame {
         show_nav: bool,
     ) -> Vec<Input> {
         self.focus.flush_external_keys(ui);
+        if player.restart_asked() {
+            // A search field of a menu that stays on screen does not keep the keys.
+            ui.memory_mut(|memory| {
+                if let Some(field) = memory.focused() {
+                    memory.surrender_focus(field);
+                }
+            });
+        }
         if ui.ctx().text_edit_focused() || egui::Popup::is_any_open(ui.ctx()) {
             return Vec::new();
         }
@@ -2012,6 +2084,16 @@ impl PlayerFrame {
                 can_captions && i.consume_key(egui::Modifiers::NONE, egui::Key::C),
             )
         });
+        // The question whether to restart is modal over everything else.
+        if player.restart_asked() {
+            if escape {
+                ui.input_mut(|i| {
+                    i.consume_key(egui::Modifiers::NONE, egui::Key::Escape);
+                });
+                return vec![Input::AnswerRestart { restart: false }];
+            }
+            return Vec::new();
+        }
         // An enlarged picture or video window is modal over everything, a lightbox included:
         // Escape closes it first, and the arrow keys do nothing behind it.
         if player.zoomed_object().is_some() {

@@ -85,6 +85,7 @@ mod lti;
 mod media;
 #[cfg(any(target_arch = "wasm32", test))]
 mod media_prompt;
+mod open;
 mod player_prefs;
 #[cfg(target_arch = "wasm32")]
 mod print;

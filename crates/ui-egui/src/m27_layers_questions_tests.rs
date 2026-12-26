@@ -648,7 +648,10 @@ fn d7_7_delete_layer_cleans_base_triggers_to_layer_and_to_layer_objects_bug_d6()
         when: CourseEvent::Click {
             object: "base-shape".into(),
         },
-        action: Action::ShowLayer { layer: l1.clone() },
+        action: Action::ShowLayer {
+            layer: l1.clone(),
+            others: None,
+        },
         condition: None,
         disabled: false,
     };
@@ -741,7 +744,7 @@ fn d7_8_hide_other_layers_and_hide_base_objects_preview_and_player_parity() {
                     "slide": "s1",
                     "trigger": Trigger {
                         when: CourseEvent::TimelineStarts { layer: None },
-                        action: Action::ShowLayer { layer: lid.clone() },
+                        action: Action::ShowLayer { layer: lid.clone(), others: None },
                         condition: None,
                         disabled: false,
                     }

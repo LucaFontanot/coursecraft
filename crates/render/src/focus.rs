@@ -98,6 +98,10 @@ pub enum ChromeButton {
     CloseZoom,
     /// The × button on a video opened in a new window.
     CloseVideoWindow,
+    /// Do not restart: the safe answer to the question.
+    KeepGoing,
+    /// Restart the course.
+    ConfirmRestart,
 }
 
 /// A chrome preference change that the frame applies after the focus update.
@@ -573,19 +577,18 @@ fn push_strip_targets(
     }
 }
 
-/// Build the focus order with only the chrome controls that were laid out.
-#[must_use]
-pub(crate) fn build_list_with_visibility(
-    player: &Player<'_>,
-    show_nav: bool,
-    show_menu: bool,
-    drawer_open: bool,
-    visibility: ChromeVisibility,
-    drawer: &DrawerView,
-) -> Vec<FocusTarget> {
+/// The only stops while a card, an enlarged picture or a video window covers the course.
+fn modal_targets(player: &Player<'_>) -> Option<Vec<FocusTarget>> {
+    // The question whether to restart is modal over everything else.
+    if player.restart_asked() {
+        return Some(vec![
+            FocusTarget::Chrome(ChromeButton::KeepGoing),
+            FocusTarget::Chrome(ChromeButton::ConfirmRestart),
+        ]);
+    }
     // An enlarged picture is modal: the close button is the only stop.
     if player.zoomed_object().is_some() {
-        return vec![FocusTarget::Chrome(ChromeButton::CloseZoom)];
+        return Some(vec![FocusTarget::Chrome(ChromeButton::CloseZoom)]);
     }
     // A video opened in a new window is modal: its controls (if any) and close button.
     if let Some(vid_id) = player.video_window_object() {
@@ -611,6 +614,22 @@ pub(crate) fn build_list_with_visibility(
             });
         }
         targets.push(FocusTarget::Chrome(ChromeButton::CloseVideoWindow));
+        return Some(targets);
+    }
+    None
+}
+
+/// Build the focus order with only the chrome controls that were laid out.
+#[must_use]
+pub(crate) fn build_list_with_visibility(
+    player: &Player<'_>,
+    show_nav: bool,
+    show_menu: bool,
+    drawer_open: bool,
+    visibility: ChromeVisibility,
+    drawer: &DrawerView,
+) -> Vec<FocusTarget> {
+    if let Some(targets) = modal_targets(player) {
         return targets;
     }
     if drawer_open && !player.lightbox_open() && !player.dialog_layer_open() {
@@ -805,7 +824,7 @@ pub(crate) fn build_list_with_notice(
     if player.quiz_question_covered() {
         list.retain(|target| matches!(target, FocusTarget::Chrome(_)));
     }
-    if player.dialog_layer_open() {
+    if player.dialog_layer_open() || player.restart_asked() {
         return list;
     }
     if review_showing {
@@ -1088,6 +1107,12 @@ pub struct FocusManager {
     pending_dialog_opener: Option<(String, FocusTarget)>,
     /// Dialog layer id that newly opened during the most recent rebuild.
     opened_dialog_this_frame: Option<String>,
+    /// Whether the question about a restart showed on the last rebuild.
+    restart_asked: bool,
+    /// What had the focus before the question.
+    restart_return: Option<FocusTarget>,
+    /// The slide entry the question showed on.
+    restart_entry: u64,
     /// Whether a picture was enlarged on the last rebuild.
     zoom_open: bool,
     /// The picture focus returns to when the enlarged view closes.
@@ -1320,16 +1345,18 @@ impl FocusManager {
         captions_on: &mut bool,
         notice_dismissed: &mut bool,
     ) {
+        // Text typed before the question about a restart stays until the learner goes on.
+        let hold_text = player.restart_asked();
         for event in std::mem::take(&mut self.external) {
             match event {
                 ExternalFocus::Focused(target) => {
-                    if self.focused.as_ref() != Some(&target) {
+                    if !hold_text && self.focused.as_ref() != Some(&target) {
                         self.commit_text_buffer(inputs);
                     }
                     self.focus_external(target, player);
                 }
                 ExternalFocus::Activated(target) => {
-                    if self.focused.as_ref() != Some(&target) {
+                    if !hold_text && self.focused.as_ref() != Some(&target) {
                         self.commit_text_buffer(inputs);
                     }
                     if self.focus_external(target, player) {
@@ -1346,13 +1373,8 @@ impl FocusManager {
                     inputs.push(Input::MatchSelected { left, right });
                 }
                 ExternalFocus::Blurred => {
-                    if let Some(FocusTarget::Object(id)) = self.focused.clone()
-                        && let Some(text) = self.text_buffers.remove(&id)
-                    {
-                        inputs.push(Input::SetInputValue {
-                            object: id,
-                            value: Value::Text(text),
-                        });
+                    if !hold_text {
+                        self.commit_text_buffer(inputs);
                     }
                     self.keyboard_mode = false;
                 }
@@ -1867,6 +1889,36 @@ impl FocusManager {
         }
     }
 
+    /// Move the focus to the question about a restart when it opens, and back when it closes.
+    /// Whether the question decides the focus on this rebuild.
+    fn follow_restart_question(
+        &mut self,
+        player: &Player<'_>,
+        list: &[FocusTarget],
+        slide_changed: bool,
+    ) -> bool {
+        let asked = player.restart_asked();
+        let was_asked = std::mem::replace(&mut self.restart_asked, asked);
+        if asked {
+            if !was_asked {
+                self.restart_return = self.focused.clone();
+                self.restart_entry = player.state().epoch;
+                self.focused = list.first().cloned();
+            }
+            return true;
+        }
+        let back = self.restart_return.take();
+        if was_asked && self.restart_entry != player.state().epoch {
+            // The course started again: what was typed belongs to the run before.
+            self.text_buffers.clear();
+        }
+        if !was_asked || slide_changed {
+            return false;
+        }
+        self.focused = back.filter(|target| list.contains(target));
+        true
+    }
+
     /// Rebuild the list and move focus after a slide, layer or drawer change.
     ///
     /// Returns whether the slide changed this frame.
@@ -1914,7 +1966,11 @@ impl FocusManager {
             .cloned()
             .collect();
 
-        if zoom_opened {
+        if self.follow_restart_question(player, &new_list, slide_changed) {
+            self.auto_first = false;
+            self.drag = None;
+            self.hotspot_cursor = None;
+        } else if zoom_opened {
             self.zoom_return = zoomed.clone().map(FocusTarget::Object);
             self.focused = new_list.first().cloned();
             self.auto_first = false;
@@ -3146,6 +3202,12 @@ impl FocusManager {
             Some(FocusTarget::Chrome(ChromeButton::CloseVideoWindow)) => {
                 inputs.push(Input::CloseVideoWindow);
             }
+            Some(FocusTarget::Chrome(ChromeButton::KeepGoing)) => {
+                inputs.push(Input::AnswerRestart { restart: false });
+            }
+            Some(FocusTarget::Chrome(ChromeButton::ConfirmRestart)) => {
+                inputs.push(Input::AnswerRestart { restart: true });
+            }
             Some(FocusTarget::VideoControl { object, control }) => match control {
                 VideoControlKind::PlayPause => inputs.push(Input::VideoPlayPause { object }),
                 VideoControlKind::Mute => inputs.push(Input::VideoToggleMute { object }),
@@ -4029,7 +4091,7 @@ fn consume(ui: &Ui, key: Key) -> bool {
 }
 
 /// Whether a key held down on `target` presses it only once: the buttons that leave the
-/// slide, answer the question or open the menu.
+/// slide, answer the question, open the menu or answer whether to restart.
 pub(crate) fn presses_once(target: &FocusTarget) -> bool {
     matches!(
         target,
@@ -4039,6 +4101,8 @@ pub(crate) fn presses_once(target: &FocusTarget) -> bool {
                 | ChromeButton::Submit
                 | ChromeButton::Outline
                 | ChromeButton::BarTab(_)
+                | ChromeButton::KeepGoing
+                | ChromeButton::ConfirmRestart
         )
     )
 }

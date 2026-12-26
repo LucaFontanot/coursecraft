@@ -1392,7 +1392,8 @@ fn a_resource_click_asks_the_runtime_to_open_it() {
     assert_eq!(
         effects,
         vec![coursecraft_logic::Effect::OpenUrl {
-            url: "https://example.com/guide".into()
+            url: "https://example.com/guide".into(),
+            window: None
         }]
     );
 }
@@ -4761,6 +4762,96 @@ fn without_the_question_the_gate_has_one_button() {
     assert!(harness.frame.start_fresh_button_rect().is_none());
 }
 
+#[test]
+fn the_restart_question_takes_every_press_and_gives_the_answer() {
+    let mut course = Course::from_json(HELLO_JSON).expect("valid course");
+    let ask = serde_json::from_value(serde_json::json!({
+        "when": { "event": "timeline_starts" },
+        "action": { "action": "restart_course", "confirm": true }
+    }))
+    .expect("trigger");
+    let first = course.start_slide.clone();
+    let slide = course
+        .scenes
+        .iter_mut()
+        .flat_map(|scene| &mut scene.slides)
+        .find(|slide| first.as_ref().is_none_or(|id| *id == slide.id))
+        .expect("start slide");
+    slide.triggers.push(ask);
+    for (width, height) in [(1280.0, 720.0), (320.0, 568.0)] {
+        let mut player = Player::new(&course).expect("player");
+        player.handle(&Input::Start);
+        assert!(player.restart_asked());
+        let mut harness = Harness::new(width, height);
+        harness.run(&player, Vec::new());
+        let rect = |harness: &Harness, button| harness.frame.chrome_rect(&button).expect("button");
+        let keep = rect(&harness, crate::focus::ChromeButton::KeepGoing);
+        let again = rect(&harness, crate::focus::ChromeButton::ConfirmRestart);
+        assert!(!keep.intersects(again), "{keep:?} {again:?}");
+        assert!(
+            harness
+                .run(&player, click(Pos2::new(4.0, 4.0)))
+                .inputs
+                .is_empty()
+        );
+        for (at, restart) in [(keep.center(), false), (again.center(), true)] {
+            let inputs = harness.run(&player, click(at)).inputs;
+            assert_eq!(inputs, [Input::AnswerRestart { restart }]);
+        }
+        let inputs = harness.run(&player, vec![key(egui::Key::Escape)]).inputs;
+        assert_eq!(inputs, [Input::AnswerRestart { restart: false }]);
+    }
+}
+
+#[test]
+fn text_being_typed_waits_behind_the_restart_question() {
+    let course = neon_course(
+        serde_json::json!([{ "id": "s1", "title": "S", "duration_ms": 5000, "objects": [
+            { "id": "entry", "kind": { "type": "text_entry", "variable": "name" },
+              "frame": { "x": 100.0, "y": 100.0, "w": 300.0, "h": 40.0 } },
+            { "id": "other", "kind": { "type": "button", "label": "Other" },
+              "frame": { "x": 100.0, "y": 300.0, "w": 100.0, "h": 40.0 } }
+        ], "triggers": [{
+            "when": { "event": "timeline_reaches", "ms": 1000 },
+            "action": { "action": "restart_course", "confirm": true }
+        }] }]),
+        serde_json::json!([{ "name": "name", "value": "" }]),
+    );
+    let typed = |inputs: &[Input]| {
+        inputs.iter().any(|input| {
+            matches!(input, Input::SetInputValue { object, value }
+                if object == "entry" && *value == coursecraft_course::Value::Text("Alice".into()))
+        })
+    };
+    for restart in [false, true] {
+        let mut player = neon_player(course);
+        let mut harness = Harness::new(1280.0, 720.0);
+        harness.run(&player, Vec::new());
+        harness.run(&player, Vec::new());
+        let t = harness.view.last_transform().expect("transform");
+        harness.run(&player, click(t.to_screen_pos(pos2(250.0, 120.0))));
+        harness.run(&player, vec![Event::Text("Alice".to_owned())]);
+        harness.run(&player, Vec::new());
+
+        player.handle(&Input::Tick { ms: 1000 });
+        assert!(player.restart_asked());
+        for _ in 0..3 {
+            let inputs = harness.run(&player, Vec::new()).inputs;
+            assert!(
+                inputs.is_empty(),
+                "nothing goes past the question: {inputs:?}"
+            );
+        }
+
+        player.handle(&Input::AnswerRestart { restart });
+        let mut seen = Vec::new();
+        for _ in 0..3 {
+            seen.extend(harness.run(&player, Vec::new()).inputs);
+            seen.extend(harness.run(&player, vec![key(egui::Key::Tab)]).inputs);
+        }
+        assert_eq!(typed(&seen), !restart, "restart {restart}: {seen:?}");
+    }
+}
 /// The hello course with one trigger on its start slide, before `Start`.
 fn with_button_trigger(button: &str, replace: bool) -> &'static Course {
     let mut raw: serde_json::Value = serde_json::from_str(HELLO_JSON).expect("json");

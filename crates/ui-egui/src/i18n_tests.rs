@@ -2141,7 +2141,8 @@ fn m111_s3_trigger_templates_roundtrip_english() {
     assert_eq!(
         describe_action_with_course(
             &Action::ShowLayer {
-                layer: "zfx_layer".into()
+                layer: "zfx_layer".into(),
+                others: None
             },
             &slide,
             &course
@@ -2695,6 +2696,7 @@ fn m111_s4_render_review_screenshots() {
                     when: Event::TimelineStarts { layer: None },
                     action: Action::ShowLayer {
                         layer: "intro".into(),
+                        others: None,
                     },
                     condition: None,
                     disabled: false,
@@ -3073,6 +3075,7 @@ fn hunt0210_b_trigger_empty_target_has_no_clickable_span() {
             },
             action: Action::ShowLayer {
                 layer: String::new(),
+                others: None,
             },
             condition: None,
             disabled: false,
@@ -3142,6 +3145,7 @@ fn hunt0210_b_trigger_ltr_ui_arabic_name_token_click() {
             when: Event::Click { object: obj_id },
             action: Action::ShowLayer {
                 layer: "intro".to_owned(),
+                others: None,
             },
             condition: None,
             disabled: false,

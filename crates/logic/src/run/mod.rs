@@ -95,6 +95,23 @@ pub(crate) fn random_whole(seed: u64, lo: i64, hi: i64) -> f64 {
     n.clamp(lo as f64, hi as f64)
 }
 
+/// The `open_url` action. The checker refuses other addresses too, but this one can replace
+/// the player's own page.
+pub(super) fn open_address(
+    url: &str,
+    window: Option<coursecraft_course::UrlWindow>,
+    out: &mut Vec<Effect>,
+) {
+    if is_valid_link_url(url) {
+        out.push(Effect::OpenUrl {
+            url: url.to_owned(),
+            window,
+        });
+    } else {
+        warn(out, format!("address {url:?} is not a safe external URL"));
+    }
+}
+
 pub(super) fn warn(out: &mut Vec<Effect>, message: impl Into<String>) {
     out.push(Effect::Warning {
         message: message.into(),
@@ -654,6 +671,9 @@ impl<'c> Player<'c> {
         let suppressed_dc = self.suppress_next_double_click.take();
         let mut q = Queue::new();
         let mut budget = MAX_EVENTS_PER_INPUT;
+        if self.held_by_restart_question(input) {
+            return;
+        }
         if self.quiz_question_covered() && acts_on_slide(input) {
             warn(out, "the quiz is paused");
             self.trace_block(&mut trace, None, crate::BlockReason::QuizPaused);
@@ -1007,6 +1027,7 @@ impl<'c> Player<'c> {
                 self.drop_video_window(true, out);
                 return;
             }
+            Input::AnswerRestart { restart } => self.answer_restart(*restart, &mut q, out),
             Input::PanelScrolled { object, offset } => {
                 self.scroll_panel(object, *offset, out);
                 return;
@@ -1298,7 +1319,10 @@ impl<'c> Player<'c> {
         match &resource.target {
             coursecraft_course::ResourceTarget::Url { url } => {
                 if is_valid_link_url(url) {
-                    out.push(Effect::OpenUrl { url: url.clone() });
+                    out.push(Effect::OpenUrl {
+                        url: url.clone(),
+                        window: None,
+                    });
                 } else {
                     warn(
                         out,
@@ -1310,11 +1334,30 @@ impl<'c> Player<'c> {
                 if coursecraft_course::is_safe_media_path(src) {
                     out.push(Effect::OpenUrl {
                         url: coursecraft_course::media_url(src),
+                        window: None,
                     });
                 } else {
                     warn(out, format!("resource file {src:?} is not a safe path"));
                 }
             }
+        }
+    }
+
+    /// The `open_file` action.
+    fn open_file(&mut self, id: &str, download: bool, out: &mut Vec<Effect>) {
+        let Some((_, src)) = self.course.file_resource(id) else {
+            warn(out, format!("file resource {id:?} does not exist"));
+            return;
+        };
+        if !download {
+            self.open_resource(id, out);
+        } else if coursecraft_course::is_safe_media_path(src) {
+            out.push(Effect::DownloadFile {
+                url: coursecraft_course::media_url(src),
+                name: src.rsplit('/').next().unwrap_or(src).to_owned(),
+            });
+        } else {
+            warn(out, format!("resource file {src:?} is not a safe path"));
         }
     }
 
@@ -1875,7 +1918,7 @@ impl<'c> Player<'c> {
         }
         match a {
             Action::JumpToSlide { target } => self.jump(target, q, out),
-            Action::ShowLayer { layer } => self.show_layer(layer, q, out),
+            Action::ShowLayer { layer, others } => self.show_layer(layer, *others, q, out),
             Action::HideLayer { layer } => match layer.as_deref().or(owner) {
                 Some(l) => self.hide_layer(l, out),
                 None => warn(out, "hide_layer on the base layer has nothing to hide"),
@@ -1914,8 +1957,14 @@ impl<'c> Player<'c> {
                     }
                 }
             }
-            Action::SeekTimeline { ms, timeline } => {
-                self.ask_seek(*ms, timeline.as_ref(), owner, out);
+            Action::SeekTimeline {
+                ms,
+                cue,
+                end,
+                timeline,
+            } => {
+                let to = slide_actions::SeekPoint::of(*ms, cue.as_deref(), *end);
+                self.ask_seek(to, timeline.as_ref(), owner, out);
             }
             Action::StopAllMedia => self.stop_all_media(out),
             Action::SetFocus { object } => self.set_focus(object, out),
@@ -1971,13 +2020,18 @@ impl<'c> Player<'c> {
                 q.clear();
                 out.push(Effect::Exit);
             }
-            Action::RestartCourse => {
+            Action::RestartCourse { confirm } => {
                 if self.st.exited {
                     return;
                 }
-                self.restart_course(q, out);
+                if *confirm {
+                    self.ask_restart(out);
+                } else {
+                    self.restart_course(q, out);
+                }
             }
-            Action::OpenUrl { url } => out.push(Effect::OpenUrl { url: url.clone() }),
+            Action::OpenUrl { url, window } => open_address(url, *window, out),
+            Action::OpenFile { resource, download } => self.open_file(resource, *download, out),
             Action::RunJavaScript { code } => {
                 out.push(Effect::RunJavaScript { code: code.clone() })
             }
@@ -4766,7 +4820,10 @@ impl<'c> Player<'c> {
             Link::Url { url } => {
                 if is_valid_link_url(url) {
                     self.st.visited_links.insert(link.clone());
-                    out.push(Effect::OpenUrl { url: url.clone() });
+                    out.push(Effect::OpenUrl {
+                        url: url.clone(),
+                        window: None,
+                    });
                 } else {
                     warn(out, format!("link {url:?} is not a safe external URL"));
                 }

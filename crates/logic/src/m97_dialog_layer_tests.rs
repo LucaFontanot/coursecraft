@@ -445,7 +445,7 @@ fn assert_hidden_dialog_reenables_chrome(p: &mut Player<'_>) {
     assert!(!warned(&fx), "{fx:?}");
     assert!(fx.iter().any(|e| matches!(
         e,
-        Effect::OpenUrl { url } if url == "https://example.com/help"
+        Effect::OpenUrl { url, .. } if url == "https://example.com/help"
     )));
     p.handle(&Input::SetSpeed { rate: 1.5 });
     assert!((p.speed() - 1.5).abs() < f32::EPSILON);

@@ -66,7 +66,11 @@ pub(crate) fn convert(
             } else {
                 NoteKind::Trigger
             };
+            let first_note = cx.report.notes.len();
             cx.report.note(Some(scx.slide_no), kind, why);
+            if let Some(owner) = &p.owner {
+                cx.report.about_object(first_note, owner);
+            }
             Vec::new()
         }
     }

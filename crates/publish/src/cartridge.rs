@@ -256,7 +256,7 @@ fn slide_losses(course: &Course, slide: &Slide) -> BTreeSet<CartridgeLoss> {
         .chain(slide.layers.iter().flat_map(|layer| &layer.triggers));
     if triggers
         .filter(|t| !t.disabled)
-        .any(|t| opened_url(t).is_none())
+        .any(|t| opened(course, t).is_none())
     {
         lost.insert(CartridgeLoss::Interaction);
     }
@@ -315,7 +315,7 @@ fn slide_losses(course: &Course, slide: &Slide) -> BTreeSet<CartridgeLoss> {
         match &object.kind {
             ObjectKind::Button { .. }
                 if !is_asked(slide.question.as_ref(), &object.id)
-                    && !opens_page(slide, &object.id) =>
+                    && !opens_page(course, slide, &object.id) =>
             {
                 lost.insert(CartridgeLoss::ButtonLabel);
             }
@@ -359,14 +359,14 @@ fn is_drawing(object: &Object) -> bool {
     }
 }
 
-/// Whether a click on an object opens a web page, which stays as a link.
-fn opens_page(slide: &Slide, id: &str) -> bool {
+/// Whether a click on an object opens a web page or a file, which stays as a link.
+fn opens_page(course: &Course, slide: &Slide, id: &str) -> bool {
     slide
         .triggers
         .iter()
         .chain(slide.layers.iter().flat_map(|layer| &layer.triggers))
         .filter(|t| !t.disabled)
-        .filter_map(opened_url)
+        .filter_map(|t| opened(course, t))
         .any(|(of, _)| of == id)
 }
 
@@ -380,16 +380,37 @@ fn is_shown(object: &Object) -> bool {
     !object.is_placeholder() && !object.editor_hidden
 }
 
-/// The page a trigger opens, when a plain click on an object does nothing else.
-fn opened_url(trigger: &Trigger) -> Option<(&str, &str)> {
-    match (&trigger.when, &trigger.action) {
-        (Event::Click { object }, Action::OpenUrl { url })
-            if trigger.condition.is_none() && is_valid_link_url(url) =>
-        {
-            Some((object.as_str(), url.as_str()))
-        }
-        _ => None,
+/// What a click opens.
+#[derive(Clone, Copy)]
+enum Opened<'a> {
+    Page(&'a str),
+    /// A file of the course's resources.
+    File {
+        title: &'a str,
+        src: &'a str,
+    },
+}
+
+/// What a trigger opens, when a plain click on an object does nothing else.
+fn opened<'a>(course: &'a Course, trigger: &'a Trigger) -> Option<(&'a str, Opened<'a>)> {
+    let Event::Click { object } = &trigger.when else {
+        return None;
+    };
+    if trigger.condition.is_some() {
+        return None;
     }
+    let opened = match &trigger.action {
+        Action::OpenUrl { url, .. } if is_valid_link_url(url) => Opened::Page(url),
+        Action::OpenFile { resource, .. } => {
+            let (resource, src) = course.file_resource(resource)?;
+            Opened::File {
+                title: &resource.title,
+                src,
+            }
+        }
+        _ => return None,
+    };
+    Some((object.as_str(), opened))
 }
 
 /// Whether the cartridge's quiz format has a way to ask `question`.
@@ -1096,15 +1117,22 @@ impl<'a> Cartridge<'a> {
             .iter()
             .chain(slide.layers.iter().flat_map(|layer| &layer.triggers));
         for trigger in triggers.filter(|t| !t.disabled) {
-            if let Some((_, url)) = opened_url(trigger).filter(|(of, _)| *of == object.id)
-                && !linked
-            {
+            let Some((_, target)) =
+                opened(self.course, trigger).filter(|(of, _)| !linked && *of == object.id)
+            else {
+                continue;
+            };
+            let (at, name) = match target {
+                Opened::Page(url) => (Some(url.to_owned()), url),
+                Opened::File { title, src } => (self.file(src, place.base, &mut html.uses), title),
+            };
+            if let Some(at) = at {
                 let label = if words.trim().is_empty() {
-                    url
+                    name
                 } else {
                     words.as_str()
                 };
-                html.out.push_str(&link_line(url, label));
+                html.out.push_str(&link_line(&at, label));
                 linked = true;
             }
         }

@@ -588,7 +588,7 @@ fn check_template_trigger(
         Action::RunJavaScript { .. } | Action::OpenUrl { .. } => return,
         Action::CompleteCourse { .. }
         | Action::ExitCourse
-        | Action::RestartCourse
+        | Action::RestartCourse { .. }
         | Action::SubmitResults
         | Action::RetryQuiz
         | Action::ReviewQuiz
@@ -626,6 +626,16 @@ fn check_template_trigger(
                 path,
                 format!(
                     "template trigger opens slide {slide:?} in a lightbox, which does not exist in a pack"
+                ),
+            ));
+            return;
+        }
+        Action::OpenFile { resource, .. } => {
+            out.push(problem(
+                Severity::Error,
+                path,
+                format!(
+                    "template trigger opens resource {resource:?}, which does not exist in a pack"
                 ),
             ));
             return;
