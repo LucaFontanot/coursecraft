@@ -64,7 +64,8 @@ fn t10_1_uniform_sentence_case_dialog_titles_and_form_alignment() {
     h.editor.open_player_window();
     h.idle_frame();
     assert!(
-        h.find_text("Show the player bar").is_some(),
+        h.scroll_to_text("Show the player bar", egui::pos2(400.0, 400.0))
+            .is_some(),
         "Expected sentence-case checkbox 'Show the player bar'"
     );
     h.editor.player_window = None;

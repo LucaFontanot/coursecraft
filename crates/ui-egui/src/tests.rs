@@ -4993,7 +4993,7 @@ fn player_window_bar_switch_disables_bar_options() {
             .is_some_and(|w| w.course().player.show_bar)
     );
     let bar_toggle = harness
-        .find_text("Show the player bar")
+        .scroll_to_text("Show the player bar", egui::pos2(400.0, 500.0))
         .expect("Player bar switch");
     harness.click_at(bar_toggle);
     harness.idle_frame();

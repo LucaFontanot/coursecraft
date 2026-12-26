@@ -995,14 +995,14 @@ fn show_own_colours(ui: &mut Ui, window: &mut PlayerWindow) -> Option<Json> {
     section(ui, crate::tl!("Player bar"));
     for (label, key, id, buffer, saved) in [
         (
-            "Bar fill",
+            crate::i18n::looked_up_later("Bar fill"),
             "bar",
             "player_props_bar",
             &mut window.bar,
             &theme.player.bar.0,
         ),
         (
-            "Bar text",
+            crate::i18n::looked_up_later("Bar text"),
             "bar_text",
             "player_props_bar_text",
             &mut window.bar_text,
