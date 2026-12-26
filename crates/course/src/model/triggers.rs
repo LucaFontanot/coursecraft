@@ -292,6 +292,22 @@ pub enum Action {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         timeline: Option<TimelineTarget>,
     },
+    /// Move a timeline to `ms`, at most its end. The timeline is chosen as for
+    /// [`Action::PauseTimeline { timeline: None }`] and keeps running or paused.
+    SeekTimeline {
+        ms: u32,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        timeline: Option<TimelineTarget>,
+    },
+    /// Stop every sound, video and animation that plays or is paused on the slide,
+    /// but not the background audio.
+    StopAllMedia,
+    /// Give `object` the keyboard focus.
+    SetFocus {
+        object: String,
+    },
+    /// Set every object on the slide and its layers back to its start state.
+    ResetObjectStates,
     /// Grade the current slide's question.
     SubmitQuestion,
     /// Compute the quiz score and report pass/fail.

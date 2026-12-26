@@ -362,13 +362,17 @@ fn action_refs_only_copied(action: &Action, copied: &BTreeSet<String>) -> bool {
         | Action::ResetTimer { timer: object }
         | Action::MoveOnPath { object, .. }
         | Action::MoveToStart { object, .. }
-        | Action::Emphasize { object, .. } => copied.contains(object),
+        | Action::Emphasize { object, .. }
+        | Action::SetFocus { object } => copied.contains(object),
         Action::JumpToSlide { .. }
         | Action::ShowLayer { .. }
         | Action::HideLayer { .. }
         | Action::SetVariable { .. }
         | Action::PauseTimeline { .. }
         | Action::ResumeTimeline { .. }
+        | Action::SeekTimeline { .. }
+        | Action::StopAllMedia
+        | Action::ResetObjectStates
         | Action::SubmitQuestion
         | Action::SubmitResults
         | Action::RetryQuiz

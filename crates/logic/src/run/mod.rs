@@ -6,12 +6,14 @@ mod layers_states;
 mod navigation;
 mod questions;
 mod restart;
+mod slide_actions;
 
 pub use follow_ups::watches_media_time;
 pub use questions::parse_numeric_entry;
 #[cfg(test)]
 pub(crate) use questions::sequence_order;
 pub(crate) use questions::{seed_for, shuffled_ids};
+pub(crate) use slide_actions::PendingSeek;
 
 use std::collections::{BTreeMap, VecDeque};
 
@@ -587,6 +589,7 @@ impl<'c> Player<'c> {
     fn refill_action_budget(&mut self) {
         self.actions_left = MAX_ACTIONS_PER_INPUT;
         self.actions_warned = false;
+        self.pending_seeks.clear();
     }
 
     fn handle_into_inner(
@@ -1912,6 +1915,12 @@ impl<'c> Player<'c> {
                     }
                 }
             }
+            Action::SeekTimeline { ms, timeline } => {
+                self.ask_seek(*ms, timeline.as_ref(), owner, out);
+            }
+            Action::StopAllMedia => self.stop_all_media(out),
+            Action::SetFocus { object } => self.set_focus(object, out),
+            Action::ResetObjectStates => self.reset_object_states(q, out),
             Action::SubmitQuestion => self.grade(q, out),
             Action::SubmitResults => self.results(out),
             Action::RetryQuiz => self.retry_quiz(q, out),

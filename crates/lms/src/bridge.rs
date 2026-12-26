@@ -812,6 +812,7 @@ impl LmsBridge {
                 | Effect::ZoomClosed { .. }
                 | Effect::VideoWindowOpened { .. }
                 | Effect::VideoWindowClosed { .. }
+                | Effect::FocusRequested { .. }
                 | Effect::TimerStarted { .. }
                 | Effect::TimerPaused { .. }
                 | Effect::TimerEnded { .. }

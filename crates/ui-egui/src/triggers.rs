@@ -947,6 +947,64 @@ pub(crate) fn render_action(
                 )],
             ),
         },
+        Action::SeekTimeline { ms, timeline } => {
+            let ms = ms.to_string();
+            let ms = RenderedArg::Text(&ms);
+            let text = match timeline {
+                Some(coursecraft_course::TimelineTarget::Layer(id)) => {
+                    let name = layer_name(slide, id);
+                    return fmt_rendered(
+                        "Move the timeline of layer {layer} to {ms}ms",
+                        &[
+                            (
+                                "layer",
+                                RenderedArg::Slot {
+                                    text: &name,
+                                    kind: InlineSlotKind::ActionLayer,
+                                    missing: slide.layer(id).is_none(),
+                                },
+                            ),
+                            ("ms", ms),
+                        ],
+                    );
+                }
+                Some(coursecraft_course::TimelineTarget::Slide) => {
+                    tc!("timeline target", "slide timeline")
+                }
+                None => tc!("timeline target", "timeline"),
+            };
+            fmt_rendered(
+                "Move {timeline} to {ms}ms",
+                &[
+                    (
+                        "timeline",
+                        RenderedArg::Slot {
+                            text,
+                            kind: InlineSlotKind::ActionLayer,
+                            missing: false,
+                        },
+                    ),
+                    ("ms", ms),
+                ],
+            )
+        }
+        Action::StopAllMedia => rendered_plain("Stop all media"),
+        Action::SetFocus { object } => {
+            let name = object_name(slide, object);
+            fmt_rendered(
+                "Set the focus to {object}",
+                &[(
+                    "object",
+                    RenderedArg::Slot {
+                        text: &name,
+                        kind: InlineSlotKind::ActionObject,
+                        missing: slide.object(object).is_none()
+                            && slide.interactive_group(object).is_none(),
+                    },
+                )],
+            )
+        }
+        Action::ResetObjectStates => rendered_plain("Reset object states"),
         Action::SubmitQuestion => rendered_plain("Submit question"),
         Action::SubmitResults => rendered_plain("Submit results"),
         Action::RetryQuiz => rendered_plain("Retry quiz"),
@@ -2048,7 +2106,8 @@ pub(crate) fn row_highlight(trigger: &Trigger, target: &str) -> Option<RowHighli
         | Action::StopMedia { object }
         | Action::MoveOnPath { object, .. }
         | Action::MoveToStart { object, .. }
-        | Action::Emphasize { object, .. } => object == target,
+        | Action::Emphasize { object, .. }
+        | Action::SetFocus { object } => object == target,
         Action::StartTimer { timer }
         | Action::PauseTimer { timer }
         | Action::ResetTimer { timer } => timer == target,
@@ -2331,6 +2390,10 @@ pub enum ActionTag {
     StartTimer,
     PauseTimer,
     ResetTimer,
+    SeekTimeline,
+    StopAllMedia,
+    SetFocus,
+    ResetObjectStates,
 }
 
 impl ActionTag {
@@ -2367,10 +2430,14 @@ impl ActionTag {
             Self::StartTimer => "Start timer",
             Self::PauseTimer => "Pause timer",
             Self::ResetTimer => "Reset timer",
+            Self::SeekTimeline => "Go to a time on the timeline",
+            Self::StopAllMedia => "Stop all media",
+            Self::SetFocus => "Set focus",
+            Self::ResetObjectStates => "Reset object states",
         }
     }
 
-    pub const ALL: [Self; 30] = [
+    pub const ALL: [Self; 34] = [
         Self::JumpToSlide,
         Self::ShowLayer,
         Self::HideLayer,
@@ -2401,6 +2468,10 @@ impl ActionTag {
         Self::StartTimer,
         Self::PauseTimer,
         Self::ResetTimer,
+        Self::SeekTimeline,
+        Self::StopAllMedia,
+        Self::SetFocus,
+        Self::ResetObjectStates,
     ];
 
     /// The actions a trigger on this owner can pick. A master has no layers, so it gets no
@@ -2575,8 +2646,12 @@ pub struct TriggerFormState {
     pub set_var_rand_min_var: Option<String>,
     pub set_var_rand_max_var: Option<String>,
     pub media_object: String,
-    /// The timeline a pause or resume names (`None` targets the trigger owner's timeline).
+    /// The timeline a pause, resume or seek names (`None` targets the trigger owner's timeline).
     pub timeline_target: Option<coursecraft_course::TimelineTarget>,
+    /// Where a seek goes, in ms.
+    pub seek_ms: u32,
+    /// The object that gets the focus.
+    pub focus_object: String,
     pub complete_status: CompletionStatus,
     pub open_url: String,
     pub move_path_object: String,
@@ -2698,6 +2773,8 @@ impl TriggerFormState {
             move_path_object: String::new(),
             move_path_id: String::new(),
             move_to_start_object: String::new(),
+            seek_ms: 0,
+            focus_object: String::new(),
             move_to_start_duration_ms: 500,
             move_to_start_easing: coursecraft_course::Easing::default(),
             emph_object: String::new(),
@@ -2754,6 +2831,7 @@ impl TriggerFormState {
         }
         self.event_object = id.to_owned();
         self.change_state_object = id.to_owned();
+        self.focus_object = id.to_owned();
         if let Some(object) = object {
             self.anim_complete_object = id.to_owned();
             self.move_to_start_object = id.to_owned();
@@ -2886,6 +2964,17 @@ impl TriggerFormState {
                 s.action_tag = ActionTag::ResumeTimeline;
                 s.timeline_target = timeline.clone();
             }
+            Action::SeekTimeline { ms, timeline } => {
+                s.action_tag = ActionTag::SeekTimeline;
+                s.seek_ms = *ms;
+                s.timeline_target = timeline.clone();
+            }
+            Action::StopAllMedia => s.action_tag = ActionTag::StopAllMedia,
+            Action::SetFocus { object } => {
+                s.action_tag = ActionTag::SetFocus;
+                s.focus_object = object.clone();
+            }
+            Action::ResetObjectStates => s.action_tag = ActionTag::ResetObjectStates,
             Action::SubmitQuestion => s.action_tag = ActionTag::SubmitQuestion,
             Action::SubmitResults => s.action_tag = ActionTag::SubmitResults,
             Action::RetryQuiz => s.action_tag = ActionTag::RetryQuiz,
@@ -3218,6 +3307,15 @@ impl TriggerFormState {
             ActionTag::ResumeTimeline => Action::ResumeTimeline {
                 timeline: self.timeline_target.clone(),
             },
+            ActionTag::SeekTimeline => Action::SeekTimeline {
+                ms: self.seek_ms,
+                timeline: self.timeline_target.clone(),
+            },
+            ActionTag::StopAllMedia => Action::StopAllMedia,
+            ActionTag::SetFocus => Action::SetFocus {
+                object: chosen(&self.focus_object, CHOOSE_OBJECT)?,
+            },
+            ActionTag::ResetObjectStates => Action::ResetObjectStates,
             ActionTag::SubmitQuestion => Action::SubmitQuestion,
             ActionTag::SubmitResults => Action::SubmitResults,
             ActionTag::RetryQuiz => Action::RetryQuiz,
@@ -3477,6 +3575,7 @@ impl TriggerFormState {
             &mut form.move_path_object,
             &mut form.move_path_id,
             &mut form.move_to_start_object,
+            &mut form.focus_object,
             &mut form.emph_object,
             &mut form.javascript_code,
             &mut form.lightbox_slide_id,
@@ -6883,7 +6982,40 @@ pub(crate) fn render_action_fields(
                 slide,
             );
         }
-        ActionTag::SubmitQuestion
+        ActionTag::SeekTimeline => {
+            timeline_target_picker(
+                &mut form.timeline_target,
+                form.owner_layer.is_some(),
+                ui,
+                slide,
+            );
+            trigger_row(ui, "Time (ms)", |ui| {
+                ui.add(
+                    DragValue::new(&mut form.seek_ms)
+                        .speed(50.0)
+                        .range(0..=86_400_000)
+                        .suffix(" ms"),
+                )
+                .on_hover_text(tl!("A time past the end goes to the end"));
+            });
+        }
+        ActionTag::SetFocus => {
+            trigger_row(ui, "Object", |ui| {
+                let combo = field_combo(ui, "action_focus_obj_combo");
+                object_choice(
+                    combo,
+                    ui,
+                    &mut form.focus_object,
+                    slide,
+                    course,
+                    ObjectFilter::AllWithGroups,
+                    CHOOSE_OBJECT,
+                );
+            });
+        }
+        ActionTag::StopAllMedia
+        | ActionTag::ResetObjectStates
+        | ActionTag::SubmitQuestion
         | ActionTag::SubmitResults
         | ActionTag::RetryQuiz
         | ActionTag::ReviewQuiz
@@ -6895,7 +7027,7 @@ pub(crate) fn render_action_fields(
     }
 }
 
-/// Pick which timeline a `PauseTimeline` or `ResumeTimeline` action targets.
+/// Pick which timeline a pause, resume or seek action targets.
 fn timeline_target_picker(
     target: &mut Option<coursecraft_course::TimelineTarget>,
     on_layer: bool,

@@ -631,6 +631,10 @@ fn check_template_trigger(
         | Action::Emphasize { .. }
         | Action::PauseTimeline { .. }
         | Action::ResumeTimeline { .. }
+        | Action::SeekTimeline { .. }
+        | Action::StopAllMedia
+        | Action::SetFocus { .. }
+        | Action::ResetObjectStates
         | Action::SubmitQuestion
         | Action::PrintSlide
         | Action::CloseLightbox

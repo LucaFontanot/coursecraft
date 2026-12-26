@@ -1061,6 +1061,10 @@ impl GoneRefs {
             }
             | Action::ResumeTimeline {
                 timeline: Some(TimelineTarget::Layer(layer)),
+            }
+            | Action::SeekTimeline {
+                timeline: Some(TimelineTarget::Layer(layer)),
+                ..
             } => self.id(layer),
             Action::ChangeState { object, .. }
             | Action::PlayMedia { object }
@@ -1069,7 +1073,8 @@ impl GoneRefs {
             | Action::StopMedia { object }
             | Action::MoveOnPath { object, .. }
             | Action::MoveToStart { object, .. }
-            | Action::Emphasize { object, .. } => self.id(object),
+            | Action::Emphasize { object, .. }
+            | Action::SetFocus { object } => self.id(object),
             Action::StartTimer { timer }
             | Action::PauseTimer { timer }
             | Action::ResetTimer { timer } => self.id(timer),

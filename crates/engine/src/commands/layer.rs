@@ -813,7 +813,8 @@ fn remap_pasted_layer_trigger(
         | Action::ResetTimer { timer: object }
         | Action::MoveOnPath { object, .. }
         | Action::MoveToStart { object, .. }
-        | Action::Emphasize { object, .. } => remap_id_in_place(object, internal_objects),
+        | Action::Emphasize { object, .. }
+        | Action::SetFocus { object } => remap_id_in_place(object, internal_objects),
         Action::SetVariable {
             variable, value, ..
         } => {
@@ -827,6 +828,10 @@ fn remap_pasted_layer_trigger(
         }
         | Action::ResumeTimeline {
             timeline: Some(TimelineTarget::Layer(id)),
+        }
+        | Action::SeekTimeline {
+            timeline: Some(TimelineTarget::Layer(id)),
+            ..
         } => remap_layer_id_in_place(id, old_layer_id, new_layer_id),
         Action::HideLayer { layer: None }
         | Action::PauseTimeline {
@@ -835,6 +840,12 @@ fn remap_pasted_layer_trigger(
         | Action::ResumeTimeline {
             timeline: None | Some(TimelineTarget::Slide),
         }
+        | Action::SeekTimeline {
+            timeline: None | Some(TimelineTarget::Slide),
+            ..
+        }
+        | Action::StopAllMedia
+        | Action::ResetObjectStates
         | Action::JumpToSlide { .. }
         | Action::SubmitQuestion
         | Action::SubmitResults

@@ -239,3 +239,36 @@ fn layers_that_open_and_close_each_other_are_reported() {
         .push(serde_json::from_value(back).expect("trigger"));
     assert!(looped(&course));
 }
+
+#[test]
+fn the_new_actions_check_what_they_name() {
+    for (action, warned) in [
+        (json!({ "action": "seek_timeline", "ms": 0 }), None),
+        (
+            json!({ "action": "seek_timeline", "ms": 86_400_000 }),
+            Some("past the end"),
+        ),
+        (json!({ "action": "stop_all_media" }), None),
+        (json!({ "action": "reset_object_states" }), None),
+        (json!({ "action": "set_focus", "object": "entry" }), None),
+        (
+            json!({ "action": "set_focus", "object": "sound" }),
+            Some("never takes the keyboard focus"),
+        ),
+    ] {
+        let course = course_with(click(), action.clone(), None);
+        assert!(errors(&course).is_empty(), "{action}");
+        let found = warnings(&course);
+        for text in ["past the end", "never takes the keyboard focus"] {
+            let has = found.iter().any(|m| m.contains(text));
+            assert_eq!(has, warned == Some(text), "{action}: {found:?}");
+        }
+    }
+    for action in [
+        json!({ "action": "seek_timeline", "ms": 0, "timeline": { "layer": "gone" } }),
+        json!({ "action": "set_focus", "object": "gone" }),
+    ] {
+        let course = course_with(click(), action.clone(), None);
+        assert!(!errors(&course).is_empty(), "{action}");
+    }
+}

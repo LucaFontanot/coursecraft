@@ -968,6 +968,11 @@ pub enum Effect {
     MarkerClosed {
         object: String,
     },
+    /// An action gives `object` the keyboard focus. The host moves it there when the
+    /// object can take it (see [`Player::focus_request`]).
+    FocusRequested {
+        object: String,
+    },
     /// A timer started counting down.
     TimerStarted {
         timer: String,
@@ -1695,6 +1700,11 @@ pub struct Player<'c> {
     /// Set while the `slide_left` triggers run: the learner is already on the
     /// way to another slide, so no action may leave the slide again.
     leaving: bool,
+    /// Timeline seeks asked for by actions, run when the input's own events are done.
+    pending_seeks: Vec<run::PendingSeek>,
+    /// The last object an action gave the focus to, with a count that tells two
+    /// requests for the same object apart.
+    focus_request: Option<(u64, String)>,
 }
 
 impl<'c> Player<'c> {
@@ -1854,6 +1864,8 @@ impl<'c> Player<'c> {
             hover_restores: BTreeMap::new(),
             suppress_next_double_click: None,
             leaving: false,
+            pending_seeks: Vec::new(),
+            focus_request: None,
         };
         p.refresh_slide_cache();
         Ok(p)
@@ -1889,6 +1901,8 @@ impl<'c> Player<'c> {
             hover_restores: BTreeMap::new(),
             suppress_next_double_click: None,
             leaving: false,
+            pending_seeks: Vec::new(),
+            focus_request: None,
         };
         p.refresh_slide_cache();
         p
@@ -2044,6 +2058,8 @@ impl<'c> Player<'c> {
             hover_restores: BTreeMap::new(),
             suppress_next_double_click: None,
             leaving: false,
+            pending_seeks: Vec::new(),
+            focus_request: None,
         };
         // Saved states can list visible layers in a different order. Put them back
         // into `slide.layers` order (back to front), dropping nothing.
@@ -4283,6 +4299,8 @@ mod m109_s3_tests;
 mod m41_swipe_tests;
 #[cfg(test)]
 mod m51_trace_tests;
+#[cfg(test)]
+mod m57_action_tests;
 #[cfg(test)]
 mod m57_event_tests;
 #[cfg(test)]

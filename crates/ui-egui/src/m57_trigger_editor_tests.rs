@@ -157,3 +157,36 @@ fn the_new_events_round_trip_and_read_well() {
         assert!(text.contains(expected), "{text}");
     }
 }
+
+#[test]
+fn the_new_actions_round_trip_and_read_well() {
+    for (action, expected) in [
+        (
+            json!({ "action": "seek_timeline", "ms": 1500 }),
+            "Move timeline to 1500ms",
+        ),
+        (
+            json!({ "action": "seek_timeline", "ms": 1500, "timeline": "slide" }),
+            "Move slide timeline to 1500ms",
+        ),
+        (
+            json!({ "action": "seek_timeline", "ms": 0, "timeline": { "layer": "l1" } }),
+            "Move the timeline of layer Help to 0ms",
+        ),
+        (json!({ "action": "stop_all_media" }), "Stop all media"),
+        (
+            json!({ "action": "set_focus", "object": "go" }),
+            "Set the focus to Go",
+        ),
+        (
+            json!({ "action": "reset_object_states" }),
+            "Reset object states",
+        ),
+    ] {
+        let text = round_trip(json!({
+            "when": { "event": "click", "object": "go" },
+            "action": action
+        }));
+        assert!(text.contains(expected), "{text}");
+    }
+}

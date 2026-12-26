@@ -452,6 +452,7 @@ fn d1_2_all_action_and_event_tags_switch_and_commit_cleanly() {
                 form.move_path_object = "shape-1".to_owned();
                 form.move_path_id = "mp-1".to_owned();
                 form.move_to_start_object = "shape-1".to_owned();
+                form.focus_object = "btn-start".to_owned();
                 form.lightbox_slide_id = "s2".to_owned();
                 form.timer_object = "t1".to_owned();
                 form.emph_object = "shape-1".to_owned();

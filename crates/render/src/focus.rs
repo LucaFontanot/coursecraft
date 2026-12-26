@@ -1038,6 +1038,8 @@ pub struct FocusManager {
     video_window_return: Option<FocusTarget>,
     /// One-shot announcement queued by keyboard activation (e.g. marker cap reached).
     pending_announcement: Option<String>,
+    /// The count of the last focus request of a trigger that was carried out.
+    focus_request_seen: u64,
     /// Word bank: a bank word picked up with Enter/Space, waiting for a blank.
     word_bank_pick: Option<usize>,
     /// Word bank: the blank focused most recently, waiting for a bank word.
@@ -1352,6 +1354,41 @@ impl FocusManager {
         }
     }
 
+    /// Give the focus to the object a `set_focus` action named, once per request. An
+    /// object that cannot take the focus now is left alone.
+    fn follow_focus_request(&mut self, player: &Player<'_>, inputs: &mut Vec<Input>) {
+        let request = player.focus_request();
+        let count = request.map_or(0, |(count, _)| count);
+        if count == self.focus_request_seen {
+            return;
+        }
+        self.focus_request_seen = count;
+        let Some((_, object)) = request else {
+            return;
+        };
+        let target = self
+            .list
+            .iter()
+            .find(|target| match target {
+                FocusTarget::Object(id) | FocusTarget::DragItem(id) => id == object,
+                _ => false,
+            })
+            .or_else(|| {
+                self.list.iter().find(|target| match target {
+                    FocusTarget::Link { object: id, .. }
+                    | FocusTarget::VideoControl { object: id, .. } => id == object,
+                    _ => false,
+                })
+            })
+            .cloned();
+        if let Some(target) = target {
+            if self.focused.as_ref() != Some(&target) {
+                self.commit_text_buffer(inputs);
+            }
+            self.focus_external(target, player);
+        }
+    }
+
     fn focus_external(&mut self, target: FocusTarget, player: &Player<'_>) -> bool {
         if !self.list.contains(&target) {
             return false;
@@ -1532,6 +1569,8 @@ impl FocusManager {
             captions_on,
             notice_dismissed,
         );
+
+        self.follow_focus_request(player, &mut inputs);
 
         let reveal = !self.keyboard_mode && ring_key;
         if ring_key && !reveal {

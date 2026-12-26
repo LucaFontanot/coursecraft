@@ -91,9 +91,9 @@ table is the overview.
 
 Events: click, hover, timeline starts / ends / reaches a time, variable changes (also slider
 moves and dial turns, through the input's variable), media ends, state changes, animation
-completes. Actions: jump to slide (by target, or next / previous), show / hide layer, change
+completes, an object loses focus, the slide is left. Actions: jump to slide (by target, or next / previous), show / hide layer, change
 state, set variable (assign, add, subtract, multiply, divide, toggle; from a value or a variable),
-move on path, play / pause / stop media, pause / resume timeline, submit question, exit course, restart course,
+move on path, play / pause / stop media, pause / resume timeline, seek the timeline to a time, submit question, exit course, restart course,
 complete course, submit results, retry quiz, review quiz, jump to scene (its first slide; to the next scene when none is named), open URL, run JavaScript. Conditions: AND / OR groups, value and
 variable comparisons (including between and ignore-case), and object-state tests.
 
@@ -140,7 +140,8 @@ Fonts lines to `summary_text`:
   on the slide).
 - Form questions whose parts were not found (their parts are left out with them), numeric
   answers that are ranges or comparisons, Likert statements after the first.
-- Events: drop, intersect, leaves slide, slide-level clicks. Actions: seek timeline, opening
+- Events: drop, intersect, slide-level clicks. Actions: a timeline seek to a cue point, by a
+  relative or variable time, or one that also plays or pauses; opening
   local files, lightbox slides. YouTube and Vimeo videos (no sample).
 
 Each gap has a row in the [knowledge roadmap](knowledge-roadmap.md).

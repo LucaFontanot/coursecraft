@@ -446,6 +446,21 @@ fn check_action(
             }
             Some(_) => {}
         },
+        Action::SeekTimeline { ms, timeline } => {
+            check_seek(cx, slide, owner, *ms, timeline.as_ref())
+        }
+        Action::SetFocus { object } => {
+            if let Some(TargetRef::Object(o)) =
+                check_object_or_interactive_group_ref(cx, slide, object)
+                && !cx.skip_warnings
+                && (o.decorative || !can_take_focus(slide, o))
+            {
+                cx.warn(format!(
+                    "object {object:?} never takes the keyboard focus; set_focus does nothing"
+                ));
+            }
+        }
+        Action::StopAllMedia | Action::ResetObjectStates => {}
         Action::JumpToSlide { .. }
         | Action::PauseTimeline {
             timeline: None | Some(TimelineTarget::Slide),
@@ -574,6 +589,31 @@ fn check_action(
             }
         }
         Action::Emphasize { object, emphasis } => check_emphasize(cx, slide, object, emphasis),
+    }
+}
+
+fn check_seek(
+    cx: &mut Ctx<'_>,
+    slide: &Slide,
+    owner: Option<&Layer>,
+    ms: u32,
+    timeline: Option<&TimelineTarget>,
+) {
+    let duration = match timeline {
+        Some(TimelineTarget::Layer(id)) => {
+            check_layer_ref(cx, slide, id);
+            slide.layer(id).map(|layer| layer.duration_ms)
+        }
+        Some(TimelineTarget::Slide) => Some(slide.duration_ms),
+        None => Some(owner.map_or(slide.duration_ms, |layer| layer.duration_ms)),
+    };
+    if let Some(duration) = duration
+        && ms > duration
+        && !cx.skip_warnings
+    {
+        cx.warn(format!(
+            "seek_timeline to {ms} ms is past the end of the timeline ({duration} ms); it goes to the end"
+        ));
     }
 }
 

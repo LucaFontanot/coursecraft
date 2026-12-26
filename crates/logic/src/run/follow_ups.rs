@@ -4,6 +4,7 @@
 
 use coursecraft_course::{Action, Cue, Event, ObjectKind, Slide, Trigger};
 
+use super::slide_actions::MAX_SEEKS_PER_INPUT;
 use super::{ClickCheck, Queue, TraceSink, matches};
 use crate::{Effect, Input, MAX_EVENTS_PER_INPUT, MediaOp, Player};
 
@@ -146,6 +147,7 @@ impl<'c> Player<'c> {
         mut trace: Option<&mut TraceSink<'_>>,
     ) {
         let mut budget = MAX_EVENTS_PER_INPUT;
+        let mut seeks_left = MAX_SEEKS_PER_INPUT;
         // A looping clip that starts its next round has not been started again.
         let mut next_round = match input {
             Some(Input::MediaEnded { object }) => Some(object.as_str()),
@@ -155,6 +157,7 @@ impl<'c> Player<'c> {
             if self.st.exited || self.st.reviewing_from.is_some() {
                 return;
             }
+            self.run_pending_seeks(&mut seeks_left, out, trace.as_deref_mut());
             let effects = out.get(from..).unwrap_or_default();
             // What happened before the last change of slide belongs to the old one.
             let here = effects

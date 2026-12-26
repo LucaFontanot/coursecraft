@@ -103,6 +103,7 @@ fn collect_trigger_refs<'a>(t: &'a Trigger, out: &mut BTreeSet<&'a str>) {
         | Action::MoveOnPath { object, .. }
         | Action::MoveToStart { object, .. }
         | Action::Emphasize { object, .. }
+        | Action::SetFocus { object }
         | Action::StartTimer { timer: object }
         | Action::PauseTimer { timer: object }
         | Action::ResetTimer { timer: object } => {
@@ -205,6 +206,7 @@ pub(crate) fn rename_trigger_refs(t: &mut Trigger, map: &BTreeMap<String, String
         | Action::MoveOnPath { object, .. }
         | Action::MoveToStart { object, .. }
         | Action::Emphasize { object, .. }
+        | Action::SetFocus { object }
         | Action::StartTimer { timer: object }
         | Action::PauseTimer { timer: object }
         | Action::ResetTimer { timer: object } => rename(object, map),

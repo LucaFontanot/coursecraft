@@ -1360,7 +1360,8 @@ fn action_references_target(action: &Action, target_id: &str) -> bool {
         | Action::StopMedia { object }
         | Action::MoveOnPath { object, .. }
         | Action::MoveToStart { object, .. }
-        | Action::Emphasize { object, .. } => object == target_id,
+        | Action::Emphasize { object, .. }
+        | Action::SetFocus { object } => object == target_id,
         Action::StartTimer { timer }
         | Action::PauseTimer { timer }
         | Action::ResetTimer { timer } => timer == target_id,
@@ -1370,6 +1371,9 @@ fn action_references_target(action: &Action, target_id: &str) -> bool {
         | Action::SetVariable { .. }
         | Action::PauseTimeline { .. }
         | Action::ResumeTimeline { .. }
+        | Action::SeekTimeline { .. }
+        | Action::StopAllMedia
+        | Action::ResetObjectStates
         | Action::SubmitQuestion
         | Action::SubmitResults
         | Action::RetryQuiz

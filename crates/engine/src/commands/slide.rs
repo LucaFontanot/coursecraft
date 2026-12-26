@@ -4490,7 +4490,8 @@ fn remap_action(action: &mut Action, r: &Remap<'_>) -> bool {
         | Action::ResetTimer { timer: object }
         | Action::MoveOnPath { object, .. }
         | Action::MoveToStart { object, .. }
-        | Action::Emphasize { object, .. } => remap_object(object, r),
+        | Action::Emphasize { object, .. }
+        | Action::SetFocus { object } => remap_object(object, r),
         Action::SetVariable {
             variable, value, ..
         } => {
@@ -4499,13 +4500,15 @@ fn remap_action(action: &mut Action, r: &Remap<'_>) -> bool {
                     .as_mut()
                     .is_none_or(|v| remap_value_source(v, r.objects, r.course))
         }
-        Action::PauseTimeline { timeline } | Action::ResumeTimeline { timeline } => {
-            match timeline {
-                Some(TimelineTarget::Layer(id)) => remap_layer(id, r),
-                None | Some(TimelineTarget::Slide) => true,
-            }
-        }
-        Action::SubmitQuestion
+        Action::PauseTimeline { timeline }
+        | Action::ResumeTimeline { timeline }
+        | Action::SeekTimeline { timeline, .. } => match timeline {
+            Some(TimelineTarget::Layer(id)) => remap_layer(id, r),
+            None | Some(TimelineTarget::Slide) => true,
+        },
+        Action::StopAllMedia
+        | Action::ResetObjectStates
+        | Action::SubmitQuestion
         | Action::SubmitResults
         | Action::RetryQuiz
         | Action::ReviewQuiz

@@ -2372,6 +2372,49 @@ fn a_timeline_action_keeps_the_timeline_it_names() {
 }
 
 #[test]
+fn seek_lost_focus_and_leaving_the_slide_are_imported() {
+    use coursecraft_course::Action;
+    let button = |g: &str, event: &str, body: &str| {
+        format!(
+            r#"<roundRect g="{g}" name="Button"><loc l="0" t="0" r="100" b="40" /><trigLst><trig type="user"><data event="{event}" {body}</data></trig></trigLst></roundRect>"#
+        )
+    };
+    let seek = |extra: &str| {
+        format!(
+            r#"action="SeekTimeline"><SeekTimeline target="{SLIDE_A}" timeSeconds="1.5" cuePoint="-1" {extra}/>"#
+        )
+    };
+    let shapes = format!(
+        "{}{}{}{}",
+        button("b1", "OnClick", &seek("")),
+        button("b2", "OnClick", &seek(r#"modifyPlaybackState="true" "#)),
+        button("b3", "OnLostFocus", r#"action="exitProject">"#),
+        button("b4", "OnLeavesSlide", r#"action="PauseTimeline">"#),
+    );
+    let imported = import_story(&one_slide("", &shapes), "T").unwrap();
+    let triggers = &imported.course.scenes[0].slides[0].triggers;
+    let seeks: Vec<&Action> = triggers
+        .iter()
+        .map(|t| &t.action)
+        .filter(|a| matches!(a, Action::SeekTimeline { .. }))
+        .collect();
+    assert_eq!(
+        seeks,
+        [&Action::SeekTimeline {
+            ms: 1500,
+            timeline: Some(coursecraft_course::TimelineTarget::Slide)
+        }],
+        "a seek that also changes the play state is reported"
+    );
+    assert!(
+        triggers
+            .iter()
+            .any(|t| matches!(t.when, Event::FocusLost { .. }))
+    );
+    assert!(triggers.iter().any(|t| t.when == Event::SlideLeft));
+}
+
+#[test]
 fn a_group_inside_a_state_binds_its_icon_shapes_without_a_note() {
     let copy = |fill: &str| {
         format!(

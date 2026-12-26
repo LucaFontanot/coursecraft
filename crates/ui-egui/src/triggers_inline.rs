@@ -1168,7 +1168,9 @@ fn render_object_picker(
 ) {
     let (current_id, filter): (&str, ObjectFilter) = match slot {
         InlineSlotKind::ActionObject => match &trig.action {
-            Action::ChangeState { object, .. } => (object, ObjectFilter::AllWithGroups),
+            Action::ChangeState { object, .. } | Action::SetFocus { object } => {
+                (object, ObjectFilter::AllWithGroups)
+            }
             Action::PlayMedia { object }
             | Action::PauseMedia { object }
             | Action::ToggleMedia { object }
@@ -1300,7 +1302,8 @@ fn render_object_picker(
                     | Action::ToggleMedia { object }
                     | Action::StopMedia { object }
                     | Action::MoveToStart { object, .. }
-                    | Action::Emphasize { object, .. } => *object = id,
+                    | Action::Emphasize { object, .. }
+                    | Action::SetFocus { object } => *object = id,
                     Action::StartTimer { timer }
                     | Action::PauseTimer { timer }
                     | Action::ResetTimer { timer } => *timer = id,
@@ -1448,8 +1451,14 @@ fn render_action_layer_picker(
                 }
             }
         }
-        Action::PauseTimeline { timeline } | Action::ResumeTimeline { timeline } => {
-            let is_pause = matches!(trig.action, Action::PauseTimeline { .. });
+        Action::PauseTimeline { timeline }
+        | Action::ResumeTimeline { timeline }
+        | Action::SeekTimeline { timeline, .. } => {
+            let on = |timeline: Option<TimelineTarget>| match &trig.action {
+                Action::PauseTimeline { .. } => Action::PauseTimeline { timeline },
+                Action::SeekTimeline { ms, .. } => Action::SeekTimeline { ms: *ms, timeline },
+                _ => Action::ResumeTimeline { timeline },
+            };
             if let Some(TimelineTarget::Layer(l)) = timeline
                 && slide.layer(l).is_none()
             {
@@ -1461,11 +1470,7 @@ fn render_action_layer_picker(
                     .clicked()
             {
                 let mut next = trig.clone();
-                next.action = if is_pause {
-                    Action::PauseTimeline { timeline: None }
-                } else {
-                    Action::ResumeTimeline { timeline: None }
-                };
+                next.action = on(None);
                 *updated_trigger = Some(next);
             }
             let base_selected = if selected_layer.is_some() {
@@ -1478,12 +1483,7 @@ fn render_action_layer_picker(
                 .clicked()
             {
                 let mut next = trig.clone();
-                let t = Some(TimelineTarget::Slide);
-                next.action = if is_pause {
-                    Action::PauseTimeline { timeline: t }
-                } else {
-                    Action::ResumeTimeline { timeline: t }
-                };
+                next.action = on(Some(TimelineTarget::Slide));
                 *updated_trigger = Some(next);
             }
             for l in &slide.layers {
@@ -1493,12 +1493,7 @@ fn render_action_layer_picker(
                     .clicked()
                 {
                     let mut next = trig.clone();
-                    let t = Some(TimelineTarget::Layer(l.id.clone()));
-                    next.action = if is_pause {
-                        Action::PauseTimeline { timeline: t }
-                    } else {
-                        Action::ResumeTimeline { timeline: t }
-                    };
+                    next.action = on(Some(TimelineTarget::Layer(l.id.clone())));
                     *updated_trigger = Some(next);
                 }
             }

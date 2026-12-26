@@ -14,9 +14,9 @@ use super::states::state_name;
 use super::values::{elements, f, g, guid, n};
 use crate::NoteKind;
 use crate::model::{
-    CondLst, Data, DataActSubType, DataAction, DataEvent, DropLst, Duration, Element, Frame, G,
-    Other, Scene, Shape, ShapeState, ShapeStateInclude, ShapeStatesNot, SldLayer, Slide, StateLst,
-    TrigCond, TrigCondAndOr, raw,
+    CondLst, Data, DataActSubType, DataAction, DataEvent, DropLst, Duration, Element, Flag, Frame,
+    G, Other, Scene, SeekTimeline, Shape, ShapeState, ShapeStateInclude, ShapeStatesNot, SldLayer,
+    Slide, StateLst, TrigCond, TrigCondAndOr, raw,
 };
 
 /// Most JavaScript kept from an Execute JavaScript trigger (the model's limit).
@@ -205,6 +205,39 @@ fn timeline_action(
     }
 }
 
+/// `SeekTimeline` to a plain time. A cue point, a relative or variable time, or a seek
+/// that also plays or pauses has no equivalent.
+fn seek_action(
+    data: &Data,
+    scx: &SlideCx<'_>,
+    info: &SlideInfo<'_>,
+    own_layer: Option<usize>,
+) -> Res<Value> {
+    let Some(seek) = data.first::<SeekTimeline>() else {
+        return skip("seek with no time");
+    };
+    let on = |flag: &Option<Flag>| flag.as_ref().and_then(Flag::get) == Some(true);
+    if on(&seek.use_relative_time) || on(&seek.variable_reference) {
+        return skip("seek by a relative or variable time");
+    }
+    if on(&seek.modify_playback_state) {
+        return skip("seek that also plays or pauses the timeline");
+    }
+    if n(&seek.cue_point).is_some_and(|cue| cue >= 0.0) {
+        return skip("seek to a cue point");
+    }
+    let Some(seconds) = n(&seek.time_seconds).filter(|s| *s >= 0.0) else {
+        return skip("seek with no time");
+    };
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    let ms = (seconds * 1000.0).round().min(86_400_000.0) as u32;
+    let mut action = timeline_action("seek_timeline", g(&seek.target), scx, info, own_layer);
+    if let Some(fields) = action.as_object_mut() {
+        fields.insert("ms".into(), json!(ms));
+    }
+    Ok(action)
+}
+
 fn layer_field(info: &SlideInfo<'_>, p: &PendingTrigger<'_>) -> Option<String> {
     p.layer.and_then(|i| info.layer_ids.get(i).cloned())
 }
@@ -303,6 +336,11 @@ fn event_json(
             m.insert("object".into(), json!(owner(p, event)?));
             "media_ends"
         }
+        DataEvent::OnLostFocus => {
+            m.insert("object".into(), json!(owner(p, event)?));
+            "focus_lost"
+        }
+        DataEvent::OnLeavesSlide => "slide_left",
         // Read by `state_change_events`, which may make several triggers.
         DataEvent::OnStateChange => return skip(format!("event {event}")),
         DataEvent::OnAnimationComplete => {
@@ -602,6 +640,7 @@ fn action_json(
             info,
             layer,
         ),
+        DataAction::SeekTimeline => seek_action(data, scx, info, layer)?,
         DataAction::SubmitInteraction if info.has_question => {
             json!({ "action": "submit_question" })
         }

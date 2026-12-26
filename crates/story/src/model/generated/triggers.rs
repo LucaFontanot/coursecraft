@@ -336,9 +336,9 @@ token_enum! {
         ///
         /// ✅ Import: mapped.
         PauseMedia = "pauseMedia",
-        /// `SeekTimeline`: Jump the timeline to a time or cue point (`SeekTimeline`)
+        /// `SeekTimeline`: Jump the timeline to a time (→ `seek_timeline`) or cue point (reported)
         ///
-        /// 🟡 Import: reported.
+        /// 🟡 Import: mapped.
         SeekTimeline = "SeekTimeline",
         /// `restartProject`: Restart the course → `restart_course`.
         ///
@@ -450,13 +450,13 @@ token_enum! {
         ///
         /// 🟡 Import: mapped.
         OnHover = "OnHover",
-        /// `OnLostFocus`: Text entry loses focus.
+        /// `OnLostFocus`: Text entry loses focus → `focus_lost`.
         ///
-        /// 🟡 Import: reported.
+        /// ✅ Import: mapped.
         OnLostFocus = "OnLostFocus",
-        /// `OnLeavesSlide`: User leaves the slide.
+        /// `OnLeavesSlide`: User leaves the slide → `slide_left`.
         ///
-        /// 🟡 Import: reported.
+        /// ✅ Import: mapped.
         OnLeavesSlide = "OnLeavesSlide",
     }
 }
