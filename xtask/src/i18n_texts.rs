@@ -1056,6 +1056,7 @@ fn scan_helpers_and_positional(rel: &str, tokens: &[Token], map: &mut SourceMap)
     // 1. Helper calls whose argument is passed to `tl!` inside the helper.
     let helper_rules: &[(&str, &[usize])] = &[
         ("inspector_row", &[1]),
+        ("looked_up_later", &[0]),
         ("inspector_row_state", &[1]),
         ("trigger_row", &[1]),
         ("row", &[1]),

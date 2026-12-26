@@ -1594,7 +1594,7 @@ fn layer_duplicate_inserts_in_front_with_fresh_ids_and_remapped_triggers() {
     let slide_trigger = slide.triggers.last().expect("slide trigger");
     assert!(matches!(
         &slide_trigger.action,
-        coursecraft_course::Action::ShowLayer { layer } if layer == "l1"
+        coursecraft_course::Action::ShowLayer { layer, .. } if layer == "l1"
     ));
     // One undo step restores the course exactly.
     ok(&mut s, "edit.undo", json!({}));
@@ -5144,7 +5144,7 @@ fn results_insert_places_a_results_slide_after_the_given_slide() {
     for (index, layer) in [(1, "passed"), (2, "failed")] {
         match &slide.triggers[index] {
             Trigger {
-                action: Action::ShowLayer { layer: shown },
+                action: Action::ShowLayer { layer: shown, others: None },
                 when: Event::TimelineStarts { layer: None },
                 condition:
                     Some(Condition::Compare {
@@ -5618,8 +5618,7 @@ fn object_paste_rewrites_every_object_reference() {
             disabled: false,
         },
         click(coursecraft_course::Action::OpenUrl {
-            url: "https://example.com".into(),
-        }),
+            url: "https://example.com".into(), window: None }),
         click(coursecraft_course::Action::CompleteCourse {
             status: coursecraft_course::CompletionStatus::Completed,
         }),
@@ -5709,8 +5708,7 @@ fn object_paste_skips_triggers_that_refer_outside_the_copied_objects() {
         },
         coursecraft_course::Trigger {
             action: coursecraft_course::Action::ShowLayer {
-                layer: "ghost".into(),
-            },
+                layer: "ghost".into(), others: None },
             when: coursecraft_course::Event::Click { object: id.clone() },
             condition: None,
             disabled: false,
@@ -5818,7 +5816,7 @@ fn slide_duplicate_rewrites_internal_references_and_undoes() {
     assert!(copy.triggers.iter().any(|trigger| {
         matches!(
             &trigger.action,
-            coursecraft_course::Action::ShowLayer { layer } if layer == &new_correct
+            coursecraft_course::Action::ShowLayer { layer, .. } if layer == &new_correct
         )
     }));
     ok(&mut s, "edit.undo", json!({}));
@@ -8647,14 +8645,14 @@ fn interaction_insert_tabs_is_one_undo_step() {
     assert!(
         slide.triggers.iter().any(|t| matches!(
             &t.action,
-            coursecraft_course::Action::ShowLayer { layer } if layer == "tab_layer2"
+            coursecraft_course::Action::ShowLayer { layer, .. } if layer == "tab_layer2"
         )),
         "a click shows its tab layer"
     );
     assert!(
         slide.triggers.iter().any(|t| matches!(
             &t.action,
-            coursecraft_course::Action::ShowLayer { layer } if layer == "tab_layer1"
+            coursecraft_course::Action::ShowLayer { layer, .. } if layer == "tab_layer1"
         ) && matches!(
             &t.when,
             coursecraft_course::Event::TimelineStarts { layer: None }
@@ -8799,7 +8797,7 @@ fn interaction_insert_hotspot_reveal_builds_markers_and_callout_layers() {
         assert!(
             slide.triggers.iter().any(|t| matches!(
                 &t.action,
-                coursecraft_course::Action::ShowLayer { layer: target } if target == &layer.id
+                coursecraft_course::Action::ShowLayer { layer: target, .. } if target == &layer.id
             )),
             "clicking the marker shows its layer"
         );
@@ -9134,7 +9132,7 @@ fn interaction_insert_scenario_choice_builds_feedback_layers_without_a_question(
         );
         assert!(
             slide.triggers.iter().any(|t| {
-                matches!(&t.action, coursecraft_course::Action::ShowLayer { layer: target }
+                matches!(&t.action, coursecraft_course::Action::ShowLayer { layer: target, .. }
                     if target == &layer.id)
             }),
             "clicking a choice shows its layer"
@@ -9400,7 +9398,7 @@ fn add_question_cue_creates_the_layer_and_triggers_in_one_undo_step() {
     assert!(slide.triggers.iter().any(|trigger| matches!(
         &trigger.when,
         coursecraft_course::Event::CueReached { object, cue: c } if object.as_str() == video.as_str() && c.as_str() == cue
-    ) && matches!(&trigger.action, coursecraft_course::Action::ShowLayer { layer: l } if l.as_str() == layer.id.as_str())));
+    ) && matches!(&trigger.action, coursecraft_course::Action::ShowLayer { layer: l, .. } if l.as_str() == layer.id.as_str())));
     let continue_clicks: Vec<&coursecraft_course::Trigger> = slide
         .triggers
         .iter()
@@ -14637,10 +14635,10 @@ fn r5_01_registry_golden_lock() {
             slide_val
         ));
     }
-    assert_eq!(table.len(), 50_476, "registry golden table byte length");
+    assert_eq!(table.len(), 50_621, "registry golden table byte length");
     assert_eq!(
         fnv1a_64(table.as_bytes()),
-        13164347928695252935,
+        4625580100933267694,
         "registry golden table FNV-1a hash"
     );
 }
@@ -17088,7 +17086,7 @@ fn gb_15_assert_copied_base_triggers(
     ));
     assert!(matches!(
         &copy.triggers[0].action,
-        coursecraft_course::Action::ShowLayer { layer } if layer == copy_layer_id
+        coursecraft_course::Action::ShowLayer { layer, .. } if layer == copy_layer_id
     ));
     let copy_disable_btn = copy
         .objects
@@ -17209,7 +17207,7 @@ fn gb_15_assert_no_group_slide_duplicate_identical() {
     ));
     assert!(matches!(
         &copied.triggers[0].action,
-        coursecraft_course::Action::ShowLayer { layer } if layer == "layer1"
+        coursecraft_course::Action::ShowLayer { layer, .. } if layer == "layer1"
     ));
     let serialized = no_grp.course.to_json().unwrap();
     assert!(!serialized.contains("\"groups\""));

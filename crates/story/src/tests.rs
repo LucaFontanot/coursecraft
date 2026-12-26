@@ -312,7 +312,7 @@ fn triggers_map_targets_conditions_and_layers() {
         matches!(&triggers[1].action, Action::SetVariable { variable, .. } if variable == "Score")
     );
     let layer = &slide.layers[0];
-    assert!(matches!(&triggers[2].action, Action::ShowLayer { layer: l } if l == &layer.id));
+    assert!(matches!(&triggers[2].action, Action::ShowLayer { layer: l, .. } if l == &layer.id));
     assert_eq!(layer.name, "Details");
     assert!(layer.prevent_base_clicks && layer.pause_base_timeline);
     assert!(matches!(
@@ -345,6 +345,38 @@ fn a_random_value_imports_as_a_random_range() {
     assert_eq!(variable, "Score");
     assert_eq!(*op, coursecraft_course::VarOp::Assign);
     assert_eq!(random.whole_bounds(), Some((1, 20)));
+}
+
+#[test]
+fn a_between_condition_keeps_both_ends() {
+    use coursecraft_course::{CmpOp, Condition};
+    let slide = slide_a().replace(
+        &format!(r#"op="gte" varG="{VAR_SCORE}" floatVal1="2""#),
+        &format!(r#"op="btw" varG="{VAR_SCORE}" floatVal1="2" floatVal2="7""#),
+    );
+    assert_ne!(slide, slide_a(), "the test markup was found");
+    let imported = import_story(&package_with_slide(PNG_1X1, &slide), "T").unwrap();
+    let ends: Vec<(CmpOp, String)> = imported.course.scenes[0].slides[0]
+        .triggers
+        .iter()
+        .find_map(|t| match &t.condition {
+            Some(Condition::All(parts)) => Some(parts),
+            _ => None,
+        })
+        .expect("both ends are asked")
+        .iter()
+        .map(|part| match part {
+            Condition::Compare { variable, op, .. } => (*op, variable.clone()),
+            other => panic!("not a comparison: {other:?}"),
+        })
+        .collect();
+    assert_eq!(
+        ends,
+        [
+            (CmpOp::Ge, "Score".to_owned()),
+            (CmpOp::Le, "Score".to_owned())
+        ]
+    );
 }
 
 #[test]
@@ -399,7 +431,10 @@ fn emphasize_plays_the_emphasis_stored_on_its_target() {
             .report
             .notes
             .iter()
-            .any(|n| n.kind == NoteKind::Trigger && n.detail.contains("spinEmphasisAnimation"))
+            .any(|n| n.kind == NoteKind::Trigger
+                && n.detail.contains("spinEmphasisAnimation")
+                && n.object.as_ref() == Some(button)),
+        "the note names the object that owns the trigger"
     );
 }
 
@@ -2470,6 +2505,8 @@ fn seek_lost_focus_and_leaving_the_slide_are_imported() {
         seeks,
         [&Action::SeekTimeline {
             ms: 1500,
+            cue: None,
+            end: false,
             timeline: Some(coursecraft_course::TimelineTarget::Slide)
         }],
         "a seek that also changes the play state is reported"
@@ -2826,7 +2863,10 @@ fn restart_project_maps_to_restart_course() {
     let imported = import_story(&bytes, "T").unwrap();
     let slide = &imported.course.scenes[0].slides[1];
     assert_eq!(slide.triggers.len(), 1, "{:#?}", slide.triggers);
-    assert_eq!(slide.triggers[0].action, Action::RestartCourse);
+    assert_eq!(
+        slide.triggers[0].action,
+        Action::RestartCourse { confirm: false }
+    );
     assert!(
         matches!(&slide.triggers[0].when, Event::Click { object } if object == &slide.objects[0].id)
     );

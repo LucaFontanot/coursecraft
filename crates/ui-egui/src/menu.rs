@@ -977,6 +977,10 @@ fn show_menu_bar_items(
                 requests.push(EditorRequest::ImportFeedbackCsv);
                 ui.close();
             }
+            if editor.ui.import_report.available() && ui.button(tl!("Import report…")).clicked() {
+                editor.open_import_report();
+                ui.close();
+            }
             ui.separator();
             if ui
                 .add_enabled(desktop_file_ops, Button::new(tl!("Media files…")))

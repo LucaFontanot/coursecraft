@@ -77,7 +77,7 @@ Project commands (below the start actions once a course is open):
 | Open Recent ▸ | `ui:file.openRecent` | ✅ | File › Open Recent |
 | Save | `ui:file.save` | ✅ | File › Save |
 | Save As… | `ui:file.saveAs` | ✅ | File › Save As… |
-| Import ▸ PowerPoint…, SCORM Package…, Questions from CSV…, Import feedback…, Course from Document…, Outline | `ui:file.import.*`, `comments.import_csv` | ✅ | File › Import; Import feedback… merges review CSV files into the course comments as one undo step, warns before importing comments from another course (Import anyway or Cancel), and shows the merge summary with rejected rows and a Copy summary button |
+| Import ▸ PowerPoint…, SCORM Package…, Questions from CSV…, Import feedback…, Course from Document…, Outline, Import report… (while the course has one) | `ui:file.import.*`, `comments.import_csv` | ✅ | File › Import; Import feedback… merges review CSV files into the course comments as one undo step, warns before importing comments from another course (Import anyway or Cancel), and shows the merge summary with rejected rows and a Copy summary button |
 | Translation ▸ Export…, Import…, Translate with AI… | `course.export_xliff`, `course.import_xliff`, `ui:translate.ai` | ✅ | File › Export/Import Translation |
 | Translation ▸ Languages… | `language.add`, `language.update`, `language.remove`, `language.set_text`, `language.set_file` | ✅ | File › Languages… |
 | Publish… | `ui:publish` | ✅ | toolbar Publish |

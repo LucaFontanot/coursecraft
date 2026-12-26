@@ -1751,7 +1751,7 @@ pub(super) fn question_delete(s: &mut Session, p: &Json) -> Result<Json> {
                 .iter()
                 .chain(slide.layers.iter().flat_map(|layer| layer.triggers.iter()))
                 .any(|t| {
-                    matches!(&t.action, Action::ShowLayer { layer } if layer == id)
+                    matches!(&t.action, Action::ShowLayer { layer, .. } if layer == id)
                         || matches!(&t.action, Action::HideLayer { layer: Some(layer) } if layer == id)
                         || matches!(
                             &t.when,

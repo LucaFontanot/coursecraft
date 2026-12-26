@@ -228,20 +228,12 @@ pub(super) fn slide_set_cue(s: &mut Session, p: &Json) -> Result<Json> {
         cues.sort_by_key(|c| c.at_ms);
     }
     if let Some(new_ms) = updated_at_ms {
-        let sync_trigger = |t: &mut Trigger| {
-            if let Event::TimelineReaches { ms, layer, cue } = &mut t.when
-                && cue.as_deref() == Some(cue_id.as_str())
-                && layer.as_deref() == lid.as_deref()
-            {
-                *ms = new_ms;
-            }
-        };
         for t in &mut slide.triggers {
-            sync_trigger(t);
+            t.set_cue_time(None, lid.as_deref(), &cue_id, new_ms);
         }
         for l in &mut slide.layers {
             for t in &mut l.triggers {
-                sync_trigger(t);
+                t.set_cue_time(Some(&l.id), lid.as_deref(), &cue_id, new_ms);
             }
         }
     }
@@ -264,16 +256,14 @@ pub(super) fn slide_remove_cue(s: &mut Session, p: &Json) -> Result<Json> {
             return Err(EngineError::NotFound(format!("cue {cue_id:?} not found")));
         }
     }
-    let matches_cue = |trigger: &Trigger| {
-        matches!(
-            &trigger.when,
-            Event::TimelineReaches { layer, cue: Some(c), .. }
-                if c == &cue_id && layer.as_deref() == lid.as_deref()
-        )
-    };
-    slide.triggers.retain(|trigger| !matches_cue(trigger));
+    slide
+        .triggers
+        .retain(|trigger| !trigger.uses_cue(None, lid.as_deref(), &cue_id));
     for layer in &mut slide.layers {
-        layer.triggers.retain(|trigger| !matches_cue(trigger));
+        let owner = layer.id.as_str();
+        layer
+            .triggers
+            .retain(|trigger| !trigger.uses_cue(Some(owner), lid.as_deref(), &cue_id));
     }
     keep_valid(s, was_valid)?;
     Ok(Json::Null)
@@ -411,6 +401,7 @@ pub(super) fn video_add_question_cue(s: &mut Session, p: &Json) -> Result<Json> 
     slide.triggers.push(interaction_trigger(
         Action::ShowLayer {
             layer: layer_id.clone(),
+            others: None,
         },
         Event::CueReached {
             object: oid.clone(),

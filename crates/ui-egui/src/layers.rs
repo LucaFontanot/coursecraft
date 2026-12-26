@@ -62,6 +62,10 @@ pub struct LayersState {
     /// The copies of components on those layers, and the components they follow.
     pub copied_component_copies: Vec<coursecraft_course::ComponentCopy>,
     pub copied_components: Vec<coursecraft_course::Slide>,
+    /// The stored `uid` of the slide those layers are from.
+    pub copied_uid: Option<String>,
+    /// The resources whose files their triggers open, each with the hash of its file.
+    pub copied_resources: Vec<(coursecraft_course::Resource, Option<String>)>,
     /// True while the Slide Layers panel has keyboard focus.
     pub panel_focused: bool,
 

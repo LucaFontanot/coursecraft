@@ -103,7 +103,7 @@ fn m100_52_link_and_visited_link_slot_rendering() {
     assert!(
         effects.iter().any(|e| matches!(
             e,
-            coursecraft_logic::Effect::OpenUrl { url } if url == "https://one.test"
+            coursecraft_logic::Effect::OpenUrl { url, .. } if url == "https://one.test"
         )),
         "{effects:?}"
     );

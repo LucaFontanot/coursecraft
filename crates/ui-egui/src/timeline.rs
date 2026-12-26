@@ -4953,18 +4953,16 @@ pub(crate) fn count_slide_cue_triggers(
     layer_id: Option<&str>,
     cue_id: &str,
 ) -> usize {
-    let matches = |t: &coursecraft_course::Trigger| {
-        matches!(
-            &t.when,
-            coursecraft_course::Event::TimelineReaches { layer, cue: Some(c), .. }
-                if c == cue_id && layer.as_deref() == layer_id
-        )
+    let on = |owner: Option<&str>, list: &[coursecraft_course::Trigger]| {
+        list.iter()
+            .filter(|t| t.uses_cue(owner, layer_id, cue_id))
+            .count()
     };
-    slide.triggers.iter().filter(|t| matches(t)).count()
+    on(None, &slide.triggers)
         + slide
             .layers
             .iter()
-            .map(|l| l.triggers.iter().filter(|t| matches(t)).count())
+            .map(|l| on(Some(l.id.as_str()), &l.triggers))
             .sum::<usize>()
 }
 

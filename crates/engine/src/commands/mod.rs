@@ -47,6 +47,8 @@ mod menu;
 mod question;
 mod question_convert;
 mod quiz;
+mod resource_copy;
+pub use resource_copy::fresh_resource_id;
 mod state_checks;
 use question::{
     add_feedback_layers, add_finish_button, add_submit_button, default_multiple_choice_question,
@@ -727,7 +729,7 @@ static REGISTRY: &[Command] = &[
         label: "Paste slide",
         menu: "",
         shortcut: None,
-        params: r#"{"scene"?: id, "after"?: slide id, "slide": Slide, "layouts"?: [Slide], "components"?: [Slide], "guides"?: [Guide], "languages"?: [CourseLanguage]}"#,
+        params: r#"{"scene"?: id, "after"?: slide id, "slide": Slide, "layouts"?: [Slide], "components"?: [Slide], "guides"?: [Guide], "languages"?: [CourseLanguage], "resources"?: [Resource]}"#,
         mutates: true,
         scope: UndoScope::FullCourse,
         slide_validation: false,
@@ -1310,7 +1312,7 @@ static REGISTRY: &[Command] = &[
         label: "Paste layer",
         menu: "",
         shortcut: None,
-        params: r#"{"slide": id, "layer": Layer, "source_slide"?: id, "component_copies"?: ComponentCopy[], "components"?: [Slide]}"#,
+        params: r#"{"slide": id, "layer": Layer, "source_slide"?: id, "source_uid"?: string, "resources"?: [Resource], "component_copies"?: ComponentCopy[], "components"?: [Slide]}"#,
         mutates: true,
         scope: UndoScope::SingleSlide,
         slide_validation: false,
@@ -1497,7 +1499,7 @@ static REGISTRY: &[Command] = &[
         label: "Paste",
         menu: "",
         shortcut: None,
-        params: r#"{"slide": id, "layer"?: id, "objects": Object[], "triggers"?: Trigger[], "offset"?: number, "source_slide"?: id, "clamp"?: bool, "component_copies"?: ComponentCopy[], "components"?: [Slide]}"#,
+        params: r#"{"slide": id, "layer"?: id, "objects": Object[], "triggers"?: Trigger[], "offset"?: number, "source_slide"?: id, "source_uid"?: string, "source_layer"?: id, "clamp"?: bool, "resources"?: [Resource], "component_copies"?: ComponentCopy[], "components"?: [Slide]}"#,
         mutates: true,
         scope: UndoScope::SingleSlide,
         slide_validation: true,

@@ -1,6 +1,6 @@
-//! The start gate of a course that asks a returning learner whether to resume
-//! (`player.resume: ask`): the author's question, a Resume button and a Start
-//! over button, in place of the round Play button.
+//! A question over the whole player with two buttons: the start gate of a course that asks a
+//! returning learner whether to resume (`player.resume: ask`), and the confirmation of a
+//! restart.
 
 use egui::{Color32, CornerRadius, Id, Pos2, Rect, Sense, TextureHandle, Ui};
 use egui::{ScrollArea, UiBuilder, Vec2, vec2};
@@ -21,27 +21,52 @@ const BUTTON_H: f32 = 40.0;
 const BUTTON_MIN_H: f32 = 24.0;
 const BUTTON_MIN_W: f32 = 120.0;
 
-/// Where the gate's two buttons are, and which one was clicked this frame.
+/// The player labels of a question and its buttons; the first button stands out.
+pub(super) struct QuestionWords {
+    pub question: &'static str,
+    pub first: &'static str,
+    pub second: &'static str,
+    /// Where the widgets' ids start.
+    pub id: &'static str,
+}
+
+pub(super) const RESUME: QuestionWords = QuestionWords {
+    question: "resumePrompt",
+    first: "resumeCourse",
+    second: "startOver",
+    id: "coursecraft_resume_gate",
+};
+
+/// The safe answer comes first and stands out.
+pub(super) const RESTART: QuestionWords = QuestionWords {
+    question: "restartPrompt",
+    first: "restartKeepGoing",
+    second: "startOver",
+    id: "coursecraft_restart_question",
+};
+
+/// Where the two buttons are, and which one was clicked this frame.
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub(super) struct ResumeGate {
-    pub resume: Rect,
-    pub start_over: Rect,
-    pub resume_clicked: bool,
-    pub start_over_clicked: bool,
+pub(super) struct QuestionCard {
+    pub first: Rect,
+    pub second: Rect,
+    pub first_clicked: bool,
+    pub second_clicked: bool,
 }
 
 /// Dim the window (or fill it with the course image) and draw the question card.
 /// The card has the whole window `full`, not only the slide's `rect`: a small
 /// slide on a phone has no room for it. A long question scrolls inside the card, so
 /// both buttons always show. `None` when there is no room to draw in.
-pub(super) fn draw_resume_gate(
+pub(super) fn draw_question(
     ui: &mut Ui,
     rect: Rect,
     full: Rect,
     cover: Option<&(TextureHandle, Vec2)>,
     accent: Color32,
     course: &coursecraft_course::Course,
-) -> Option<ResumeGate> {
+    words: &QuestionWords,
+) -> Option<QuestionCard> {
     let rect = if valid_rect(full) { full } else { rect };
     if !valid_rect(rect) {
         return None;
@@ -80,10 +105,10 @@ pub(super) fn draw_resume_gate(
             rtl,
         )
     };
-    let question = layout("resumePrompt", SIZE_TITLE, pal.drawer_text, inner_w);
+    let question = layout(words.question, SIZE_TITLE, pal.drawer_text, inner_w);
     let label_w = (inner_w - 28.0).max(20.0);
-    let resume = layout("resumeCourse", SIZE_BODY, contrasting_fg(accent), label_w);
-    let start_over = layout("startOver", SIZE_BODY, pal.drawer_text, label_w);
+    let resume = layout(words.first, SIZE_BODY, contrasting_fg(accent), label_w);
+    let start_over = layout(words.second, SIZE_BODY, pal.drawer_text, label_w);
 
     // What the question and the buttons share. Two stacked buttons take most of it
     // at the very most; a label too long for its button is cut.
@@ -119,7 +144,7 @@ pub(super) fn draw_resume_gate(
         let mut child = ui.new_child(
             UiBuilder::new()
                 .max_rect(question_rect)
-                .id_salt("coursecraft_resume_gate_question"),
+                .id_salt((words.id, "question")),
         );
         ScrollArea::vertical()
             .auto_shrink([false, false])
@@ -181,8 +206,8 @@ pub(super) fn draw_resume_gate(
         }
         response.clicked()
     };
-    let resume_clicked = button("coursecraft_resume_gate", resume_rect, Some(accent));
-    let start_over_clicked = button("coursecraft_resume_gate_start_over", over_rect, None);
+    let resume_clicked = button(words.id, resume_rect, Some(accent));
+    let start_over_clicked = button(&format!("{}_start_over", words.id), over_rect, None);
     for (galley, area, color) in [
         (resume, resume_rect, contrasting_fg(accent)),
         (start_over, over_rect, pal.drawer_text),
@@ -194,10 +219,10 @@ pub(super) fn draw_resume_gate(
             .with_clip_rect(area.intersect(rect))
             .galley(pos, galley, color);
     }
-    Some(ResumeGate {
-        resume: resume_rect.intersect(rect),
-        start_over: over_rect.intersect(rect),
-        resume_clicked,
-        start_over_clicked,
+    Some(QuestionCard {
+        first: resume_rect.intersect(rect),
+        second: over_rect.intersect(rect),
+        first_clicked: resume_clicked,
+        second_clicked: start_over_clicked,
     })
 }

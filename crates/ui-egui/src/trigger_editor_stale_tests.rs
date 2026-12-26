@@ -10,6 +10,7 @@ fn url_trigger(url: &str) -> Trigger {
     Trigger {
         action: Action::OpenUrl {
             url: url.to_owned(),
+            window: None,
         },
         when: Event::TimelineStarts { layer: None },
         condition: None,
@@ -50,7 +51,7 @@ fn urls(harness: &TestHarness) -> Vec<String> {
         .triggers
         .iter()
         .map(|t| match &t.action {
-            Action::OpenUrl { url } => url.clone(),
+            Action::OpenUrl { url, .. } => url.clone(),
             other => format!("{other:?}"),
         })
         .collect()

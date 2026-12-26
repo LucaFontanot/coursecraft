@@ -1348,7 +1348,7 @@ fn render_action_layer_picker(
     updated_trigger: &mut Option<Trigger>,
 ) {
     match &trig.action {
-        Action::ShowLayer { layer } => {
+        Action::ShowLayer { layer, others } => {
             if slide.layer(layer).is_none() {
                 missing_header(ui, &layer_name(slide, layer), p);
             }
@@ -1366,6 +1366,7 @@ fn render_action_layer_picker(
                     let mut next = trig.clone();
                     next.action = Action::ShowLayer {
                         layer: l.id.clone(),
+                        others: *others,
                     };
                     *updated_trigger = Some(next);
                 }
@@ -1405,9 +1406,20 @@ fn render_action_layer_picker(
         Action::PauseTimeline { timeline }
         | Action::ResumeTimeline { timeline }
         | Action::SeekTimeline { timeline, .. } => {
+            let was = TimelineTarget::layer_of(timeline.as_ref(), selected_layer);
             let on = |timeline: Option<TimelineTarget>| match &trig.action {
                 Action::PauseTimeline { .. } => Action::PauseTimeline { timeline },
-                Action::SeekTimeline { ms, .. } => Action::SeekTimeline { ms: *ms, timeline },
+                Action::SeekTimeline { ms, cue, end, .. } => {
+                    let on = TimelineTarget::layer_of(timeline.as_ref(), selected_layer);
+                    Action::SeekTimeline {
+                        ms: *ms,
+                        // A cue stays on its own timeline, whatever ids the other one has;
+                        // the time it had is kept.
+                        cue: cue.clone().filter(|_| on == was),
+                        end: *end,
+                        timeline,
+                    }
+                }
                 _ => Action::ResumeTimeline { timeline },
             };
             if let Some(TimelineTarget::Layer(l)) = timeline

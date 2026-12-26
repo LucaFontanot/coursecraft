@@ -803,7 +803,7 @@ fn build_tabs_slide(harness: &mut TestHarness) {
     pick_further_down(
         harness,
         "User clicks",
-        "Timeline starts",
+        "User double-clicks",
         "Variable changes",
     );
     harness.pick_combo("Jump to slide", "Change state");

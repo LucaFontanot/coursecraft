@@ -38,6 +38,26 @@ pub fn media_url(src: &str) -> String {
     format!("media/{}", percent_encode_url_path(src))
 }
 
+/// The media file a [`media_url`] names, or `None` when `url` is no such address or leads
+/// outside `media/`.
+#[must_use]
+pub fn media_url_src(url: &str) -> Option<String> {
+    let mut rest = url.strip_prefix("media/")?.bytes();
+    let mut out = Vec::with_capacity(rest.len());
+    while let Some(b) = rest.next() {
+        if b != b'%' {
+            out.push(b);
+            continue;
+        }
+        let mut digit = || char::from(rest.next()?).to_digit(16);
+        let (high, low) = (digit()?, digit()?);
+        out.push(u8::try_from(high * 16 + low).ok()?);
+    }
+    String::from_utf8(out)
+        .ok()
+        .filter(|src| crate::is_safe_media_path(src))
+}
+
 /// Which course containers [`visit_course_media`] traverses.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MediaScope {

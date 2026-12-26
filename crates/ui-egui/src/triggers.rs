@@ -272,7 +272,7 @@ fn tall_combo<'a>(ui: &Ui, id_salt: impl egui::AsIdSalt) -> egui::ComboBox<'a> {
 }
 
 /// The combo of a trigger dialog row: every field of the dialog is as wide.
-fn field_combo<'a>(ui: &Ui, id_salt: impl egui::AsIdSalt) -> egui::ComboBox<'a> {
+pub(crate) fn field_combo<'a>(ui: &Ui, id_salt: impl egui::AsIdSalt) -> egui::ComboBox<'a> {
     tall_combo(ui, id_salt).width(260.0)
 }
 
@@ -670,19 +670,8 @@ pub(crate) fn render_action(
                 )
             }
         },
-        Action::ShowLayer { layer } => {
-            let name = layer_name(slide, layer);
-            fmt_rendered(
-                "Show layer {layer}",
-                &[(
-                    "layer",
-                    RenderedArg::Slot {
-                        text: &name,
-                        kind: InlineSlotKind::ActionLayer,
-                        missing: slide.layer(layer).is_none(),
-                    },
-                )],
-            )
+        Action::ShowLayer { layer, others } => {
+            crate::trigger_actions::render_show_layer(slide, layer, *others)
         }
         Action::HideLayer { layer } => match layer {
             Some(l) => {
@@ -957,46 +946,13 @@ pub(crate) fn render_action(
                 )],
             ),
         },
-        Action::SeekTimeline { ms, timeline } => {
-            let ms = ms.to_string();
-            let ms = RenderedArg::Text(&ms);
-            let text = match timeline {
-                Some(coursecraft_course::TimelineTarget::Layer(id)) => {
-                    let name = layer_name(slide, id);
-                    return fmt_rendered(
-                        "Move the timeline of layer {layer} to {ms}ms",
-                        &[
-                            (
-                                "layer",
-                                RenderedArg::Slot {
-                                    text: &name,
-                                    kind: InlineSlotKind::ActionLayer,
-                                    missing: slide.layer(id).is_none(),
-                                },
-                            ),
-                            ("ms", ms),
-                        ],
-                    );
-                }
-                Some(coursecraft_course::TimelineTarget::Slide) => {
-                    tc!("timeline target", "slide timeline")
-                }
-                None => tc!("timeline target", "timeline"),
-            };
-            fmt_rendered(
-                "Move {timeline} to {ms}ms",
-                &[
-                    (
-                        "timeline",
-                        RenderedArg::Slot {
-                            text,
-                            kind: InlineSlotKind::ActionLayer,
-                            missing: false,
-                        },
-                    ),
-                    ("ms", ms),
-                ],
-            )
+        Action::SeekTimeline {
+            ms,
+            cue,
+            end,
+            timeline,
+        } => {
+            crate::trigger_actions::render_seek(slide, *ms, cue.as_deref(), *end, timeline.as_ref())
         }
         Action::StopAllMedia => rendered_plain("Stop all media"),
         Action::SetFocus { object } => {
@@ -1034,9 +990,13 @@ pub(crate) fn render_action(
             )
         }
         Action::ExitCourse => rendered_plain("Exit course"),
-        Action::RestartCourse => rendered_plain("Restart course"),
-        Action::OpenUrl { url } => {
-            fmt_rendered("Open URL {url}", &[("url", RenderedArg::Text(url))])
+        Action::RestartCourse { confirm: false } => rendered_plain("Restart course"),
+        Action::RestartCourse { confirm: true } => {
+            rendered_plain("Ask whether to restart the course")
+        }
+        Action::OpenUrl { url, window } => crate::trigger_actions::render_open_url(url, *window),
+        Action::OpenFile { resource, download } => {
+            crate::trigger_actions::render_open_file(course, resource, *download)
         }
         Action::MoveOnPath { object, path } => {
             let name = object_name(slide, object);
@@ -1244,14 +1204,8 @@ pub(crate) fn render_event(event: &Event, slide: &Slide, course: Option<&Course>
         },
         Event::TimelineReaches { ms, layer, cue } => {
             let cue_label = cue.as_deref().map(|cid| {
-                let cues = match layer.as_deref() {
-                    Some(l) => slide.layer(l).map_or(&[][..], |l| l.cue_points.as_slice()),
-                    None => slide.cue_points.as_slice(),
-                };
-                cues.iter().find(|c| c.id == cid).map_or_else(
-                    || cid.to_owned(),
-                    |c| crate::i18n::translate_with("cue \"{name}\"", &[("name", &c.name)]),
-                )
+                let cues = slide.timeline_cues(layer.as_deref());
+                crate::trigger_actions::cue_phrase(cues.iter().find(|c| c.id == cid), cid)
             });
             let ms_str = ms.to_string();
             match (layer, cue_label) {
@@ -2446,6 +2400,7 @@ pub enum ActionTag {
     ExitCourse,
     RestartCourse,
     OpenUrl,
+    OpenFile,
     MoveOnPath,
     MoveToStart,
     Emphasize,
@@ -2486,6 +2441,7 @@ impl ActionTag {
             Self::ExitCourse => "Exit course",
             Self::RestartCourse => "Restart course",
             Self::OpenUrl => "Open URL",
+            Self::OpenFile => "Open file",
             Self::MoveOnPath => "Move on path",
             Self::MoveToStart => "Move back to start",
             Self::Emphasize => "Emphasize",
@@ -2502,7 +2458,7 @@ impl ActionTag {
         }
     }
 
-    pub const ALL: [Self; 34] = [
+    pub const ALL: [Self; 35] = [
         Self::JumpToSlide,
         Self::ShowLayer,
         Self::HideLayer,
@@ -2524,6 +2480,7 @@ impl ActionTag {
         Self::ExitCourse,
         Self::RestartCourse,
         Self::OpenUrl,
+        Self::OpenFile,
         Self::MoveOnPath,
         Self::MoveToStart,
         Self::Emphasize,
@@ -2695,6 +2652,8 @@ pub struct TriggerFormState {
     pub jump_slide_id: String,
     pub jump_scene_id: String,
     pub show_layer_id: String,
+    /// What the action does with the other layers; `None` is as the layer is set.
+    pub show_layer_others: Option<coursecraft_course::OtherLayers>,
     pub hide_layer_id: Option<String>,
     pub change_state_object: String,
     pub change_state_state: String,
@@ -2718,10 +2677,20 @@ pub struct TriggerFormState {
     pub timeline_target: Option<coursecraft_course::TimelineTarget>,
     /// Where a seek goes, in ms.
     pub seek_ms: u32,
+    /// The cue a seek goes to instead, or the end of the timeline.
+    pub seek_cue: Option<String>,
+    pub seek_end: bool,
     /// The object that gets the focus.
     pub focus_object: String,
     pub complete_status: CompletionStatus,
     pub open_url: String,
+    /// Where the page opens; `None` is a new tab.
+    pub url_window: Option<coursecraft_course::UrlWindow>,
+    /// The file of the resources that opens.
+    pub file_resource: String,
+    pub file_download: bool,
+    /// Whether a restart asks the learner first.
+    pub restart_confirm: bool,
     pub move_path_object: String,
     pub move_path_id: String,
     pub move_to_start_object: String,
@@ -2822,6 +2791,7 @@ impl TriggerFormState {
             jump_slide_id: first_slide_id,
             jump_scene_id: first_scene_id,
             show_layer_id: first_layer,
+            show_layer_others: None,
             hide_layer_id: None,
             change_state_object: String::new(),
             change_state_state: "normal".to_owned(),
@@ -2841,10 +2811,16 @@ impl TriggerFormState {
             timeline_target: None,
             complete_status: CompletionStatus::Completed,
             open_url: String::new(),
+            url_window: None,
+            file_resource: String::new(),
+            file_download: false,
+            restart_confirm: false,
             move_path_object: String::new(),
             move_path_id: String::new(),
             move_to_start_object: String::new(),
             seek_ms: 0,
+            seek_cue: None,
+            seek_end: false,
             focus_object: String::new(),
             move_to_start_duration_ms: 500,
             move_to_start_easing: coursecraft_course::Easing::default(),
@@ -2960,8 +2936,9 @@ impl TriggerFormState {
                     }
                 }
             }
-            Action::ShowLayer { layer } => {
+            Action::ShowLayer { layer, others } => {
                 s.action_tag = ActionTag::ShowLayer;
+                s.show_layer_others = *others;
                 s.show_layer_id = layer.clone();
             }
             Action::HideLayer { layer } => {
@@ -3041,9 +3018,16 @@ impl TriggerFormState {
                 s.action_tag = ActionTag::ResumeTimeline;
                 s.timeline_target = timeline.clone();
             }
-            Action::SeekTimeline { ms, timeline } => {
+            Action::SeekTimeline {
+                ms,
+                cue,
+                end,
+                timeline,
+            } => {
                 s.action_tag = ActionTag::SeekTimeline;
                 s.seek_ms = *ms;
+                s.seek_cue = cue.clone();
+                s.seek_end = *end;
                 s.timeline_target = timeline.clone();
             }
             Action::StopAllMedia => s.action_tag = ActionTag::StopAllMedia,
@@ -3063,10 +3047,19 @@ impl TriggerFormState {
                 s.complete_status = *status;
             }
             Action::ExitCourse => s.action_tag = ActionTag::ExitCourse,
-            Action::RestartCourse => s.action_tag = ActionTag::RestartCourse,
-            Action::OpenUrl { url } => {
+            Action::RestartCourse { confirm } => {
+                s.action_tag = ActionTag::RestartCourse;
+                s.restart_confirm = *confirm;
+            }
+            Action::OpenUrl { url, window } => {
                 s.action_tag = ActionTag::OpenUrl;
+                s.url_window = *window;
                 s.open_url = url.clone();
+            }
+            Action::OpenFile { resource, download } => {
+                s.action_tag = ActionTag::OpenFile;
+                s.file_resource = resource.clone();
+                s.file_download = *download;
             }
             Action::MoveOnPath { object, path } => {
                 s.action_tag = ActionTag::MoveOnPath;
@@ -3310,6 +3303,7 @@ impl TriggerFormState {
                 }
                 Action::ShowLayer {
                     layer: self.show_layer_id.clone(),
+                    others: self.show_layer_others,
                 }
             }
             ActionTag::HideLayer => Action::HideLayer {
@@ -3411,6 +3405,8 @@ impl TriggerFormState {
             },
             ActionTag::SeekTimeline => Action::SeekTimeline {
                 ms: self.seek_ms,
+                cue: self.seek_cue.clone(),
+                end: self.seek_end,
                 timeline: self.timeline_target.clone(),
             },
             ActionTag::StopAllMedia => Action::StopAllMedia,
@@ -3428,9 +3424,16 @@ impl TriggerFormState {
                 status: self.complete_status,
             },
             ActionTag::ExitCourse => Action::ExitCourse,
-            ActionTag::RestartCourse => Action::RestartCourse,
+            ActionTag::RestartCourse => Action::RestartCourse {
+                confirm: self.restart_confirm,
+            },
             ActionTag::OpenUrl => Action::OpenUrl {
                 url: self.open_url.clone(),
+                window: self.url_window,
+            },
+            ActionTag::OpenFile => Action::OpenFile {
+                resource: chosen(&self.file_resource, crate::trigger_actions::CHOOSE_FILE)?,
+                download: self.file_download,
             },
             ActionTag::MoveOnPath => {
                 if self.move_path_object.trim().is_empty() {
@@ -5466,6 +5469,7 @@ fn show_triggers(editor: &mut crate::Editor, ui: &mut Ui, actions: &mut Vec<(&'s
                                                 copy_selected_clicked = true;
                                             } else {
                                                 editor_ui.copied_triggers = vec![trig.clone()];
+                                                editor_ui.copied_triggers_synced.clear();
                                                 copy_clicked = true;
                                             }
                                             ui.close();
@@ -5713,7 +5717,13 @@ pub(crate) fn trigger_params(
 /// A trigger that would make the course invalid there is skipped and counted.
 pub(crate) fn paste_triggers(editor: &mut crate::Editor, slide_id: &str, layer: Option<&str>) {
     let copied = editor.ui.copied_triggers.clone();
-    paste_triggers_from(editor, slide_id, layer, &copied);
+    let clip = editor
+        .ui
+        .copied_triggers_clip
+        .clone()
+        .filter(|clip| clip.triggers == copied)
+        .unwrap_or_else(|| crate::clipboard_files::of_triggers(editor, copied));
+    crate::clipboard_files::paste_triggers(editor, slide_id, layer, &clip);
 }
 
 fn event_fits_target(slide: &Slide, event: &Event) -> bool {
@@ -5817,19 +5827,33 @@ fn paste_status_message(pasted: usize, obj_count: usize, skipped: usize) -> Opti
 /// Paste `copied` triggers at the end of the current owner's list, as one undo step.
 /// When canvas objects are selected, triggers with a subject object are rebound
 /// once per selected object; triggers that would make the course invalid are skipped.
+#[cfg(test)]
 pub(crate) fn paste_triggers_from(
     editor: &mut crate::Editor,
     slide_id: &str,
     layer: Option<&str>,
     copied: &[Trigger],
 ) {
-    let is_master = editor.session.course.master(slide_id).is_some();
-    let Some(slide) = editor
-        .session
-        .course
-        .slide(slide_id)
-        .or_else(|| editor.session.course.master(slide_id))
-    else {
+    paste_triggers_with(editor, slide_id, layer, copied, &[]);
+}
+
+/// Paste `copied` triggers at the end of the current owner's list, as one undo step.
+/// When canvas objects are selected, triggers with a subject object are rebound
+/// once per selected object; triggers that would make the course invalid are skipped.
+/// `files` are resources to add first, in this order, when anything is pasted.
+pub(crate) fn paste_triggers_with(
+    editor: &mut crate::Editor,
+    slide_id: &str,
+    layer: Option<&str>,
+    copied: &[Trigger],
+    files: &[coursecraft_course::Resource],
+) {
+    let mut course = std::borrow::Cow::Borrowed(&editor.session.course);
+    if !files.is_empty() {
+        course.to_mut().resources.extend_from_slice(files);
+    }
+    let is_master = course.master(slide_id).is_some();
+    let Some(slide) = course.slide(slide_id).or_else(|| course.master(slide_id)) else {
         return;
     };
 
@@ -5857,9 +5881,7 @@ pub(crate) fn paste_triggers_from(
                 let fits = event_fits_target(slide, &candidate.when);
                 let valid = fits
                     && (!was_playable
-                        || editor
-                            .session
-                            .course
+                        || course
                             .validate_trigger_errors(slide, layer, &candidate, is_master)
                             .is_none());
                 if valid {
@@ -5874,9 +5896,7 @@ pub(crate) fn paste_triggers_from(
             }
         } else {
             let valid = !was_playable
-                || editor
-                    .session
-                    .course
+                || course
                     .validate_trigger_errors(slide, layer, trigger, is_master)
                     .is_none();
             if valid {
@@ -5891,6 +5911,9 @@ pub(crate) fn paste_triggers_from(
     }
 
     let pasted = steps.len();
+    if pasted > 0 {
+        steps.splice(0..0, crate::clipboard_files::add_steps(files));
+    }
     if !steps.is_empty() && editor.run_batch(&steps).is_none() {
         return;
     }
@@ -5923,6 +5946,8 @@ pub(crate) fn copy_selected_triggers(editor: &mut crate::Editor) {
     }
     let n = copied.len();
     editor.ui.copied_triggers = copied;
+    // Made again also for a trigger equal to the last one copied: it may be on another slide.
+    editor.ui.copied_triggers_synced.clear();
     if n == 1 {
         editor.set_status(tl!("Copied"));
     } else {
@@ -6507,6 +6532,12 @@ const TRIGGER_ROW_LABELS: &[&str] = &[
     "Timeline",
     "Time (ms)",
     "At",
+    "Other layers",
+    "File",
+    "How",
+    "Opens in",
+    "Window size",
+    "First",
     "To state",
     "Video",
     "Cue",
@@ -6521,7 +6552,7 @@ const TRIGGER_ROW_LABELS: &[&str] = &[
 ];
 
 /// One label-plus-field row of the trigger dialog.
-fn trigger_row<R>(ui: &mut Ui, label: &str, add_field: impl FnOnce(&mut Ui) -> R) -> R {
+pub(crate) fn trigger_row<R>(ui: &mut Ui, label: &str, add_field: impl FnOnce(&mut Ui) -> R) -> R {
     let translate = |l: &str| -> String {
         match l {
             "State" => crate::tc!("object state", "State").to_owned(),
@@ -6645,6 +6676,7 @@ pub(crate) fn render_action_fields(
                         }
                     });
             });
+            crate::trigger_actions::other_layers_field(form, ui);
         }
         ActionTag::HideLayer => {
             trigger_row(ui, "Layer", |ui| {
@@ -6910,7 +6942,10 @@ pub(crate) fn render_action_fields(
                         .desired_width(300.0),
                 );
             });
+            crate::trigger_actions::url_window_fields(form, ui);
         }
+        ActionTag::RestartCourse => crate::trigger_actions::restart_fields(form, ui),
+        ActionTag::OpenFile => crate::trigger_actions::file_fields(form, ui, course),
         ActionTag::MoveOnPath => {
             trigger_row(ui, "Object", |ui| {
                 let combo = field_combo(ui, "action_move_path_obj_combo");
@@ -7124,21 +7159,15 @@ pub(crate) fn render_action_fields(
             );
         }
         ActionTag::SeekTimeline => {
+            let before = form.timeline_target.clone();
             timeline_target_picker(
                 &mut form.timeline_target,
                 form.owner_layer.is_some(),
                 ui,
                 slide,
             );
-            trigger_row(ui, "Time (ms)", |ui| {
-                ui.add(
-                    DragValue::new(&mut form.seek_ms)
-                        .speed(50.0)
-                        .range(0..=86_400_000)
-                        .suffix(" ms"),
-                )
-                .on_hover_text(tl!("A time past the end goes to the end"));
-            });
+            crate::trigger_actions::keep_cue_on_its_timeline(form, before.as_ref());
+            crate::trigger_actions::seek_fields(form, ui, slide);
         }
         ActionTag::SetFocus => {
             trigger_row(ui, "Object", |ui| {
@@ -7163,7 +7192,6 @@ pub(crate) fn render_action_fields(
         | ActionTag::ExitReview
         | ActionTag::PrintSlide
         | ActionTag::ExitCourse
-        | ActionTag::RestartCourse
         | ActionTag::CloseLightbox => {}
     }
 }

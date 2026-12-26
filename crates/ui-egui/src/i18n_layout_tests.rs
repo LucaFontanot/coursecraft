@@ -200,6 +200,7 @@ pub(super) fn make_sample_course() -> coursecraft_course::Course {
                 when: Event::TimelineStarts { layer: None },
                 action: Action::ShowLayer {
                     layer: "intro".into(),
+                    others: None,
                 },
                 condition: None,
                 disabled: false,
@@ -1840,6 +1841,10 @@ fn m111_s6c_ta_warning_not_justified_and_checkbox_aligned() {
     let mut h = new_docked_harness((1440.0, 900.0), "ta");
     h.editor.open_player_window();
     h.idle_frame();
+    h.scroll_to_text(
+        crate::tl!("Submit button on question slides"),
+        egui::pos2(450.0, 450.0),
+    );
     let (texts, _) = render_with_texts(&mut h, "ta");
     let help = texts
         .iter()
@@ -4053,6 +4058,7 @@ fn m111_g2_trigger_rows_all_26_languages() {
             slide.triggers.push(Trigger {
                 action: Action::ShowLayer {
                     layer: "Summary".into(),
+                    others: None,
                 },
                 when: Event::Click {
                     object: "obj_btn".into(),
@@ -4761,6 +4767,7 @@ fn m111_g2_render_pictures() {
             slide.triggers.push(coursecraft_course::Trigger {
                 action: coursecraft_course::Action::ShowLayer {
                     layer: "Details".into(),
+                    others: None,
                 },
                 when: coursecraft_course::Event::Click {
                     object: "obj_rect".into(),

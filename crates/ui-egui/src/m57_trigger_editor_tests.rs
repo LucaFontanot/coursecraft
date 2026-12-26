@@ -16,6 +16,9 @@ pub(crate) fn course() -> Course {
             { "name": "score", "value": 5 },
             { "name": "word", "value": "a" }
         ],
+        "resources": [
+            { "id": "guide", "title": "Guide", "target": { "kind": "file", "src": "guide.pdf" } }
+        ],
         "scenes": [{
             "id": "sc",
             "title": "Scene",
@@ -23,6 +26,7 @@ pub(crate) fn course() -> Course {
                 "id": "s1",
                 "title": "Slide",
                 "duration_ms": 5000,
+                "cue_points": [{ "id": "q1", "name": "Chorus", "at_ms": 1500 }],
                 "objects": [
                     { "id": "go", "name": "Go", "kind": { "type": "button", "label": "Go" }, "frame": frame },
                     { "id": "level", "name": "Level", "kind": { "type": "slider", "variable": "score", "min": 0, "max": 10 }, "frame": frame },
@@ -186,6 +190,45 @@ fn the_new_actions_round_trip_and_read_well() {
         (
             json!({ "action": "seek_timeline", "ms": 0, "timeline": { "layer": "l1" } }),
             "Move the timeline of layer Help to 0ms",
+        ),
+        (
+            json!({ "action": "seek_timeline", "ms": 1500, "cue": "q1" }),
+            "Move timeline to cue \"Chorus\"",
+        ),
+        (
+            json!({ "action": "seek_timeline", "ms": 0, "end": true, "timeline": { "layer": "l1" } }),
+            "Move the timeline of layer Help to its end",
+        ),
+        (
+            json!({ "action": "show_layer", "layer": "l1", "others": "hide" }),
+            "Show layer Help and hide the other layers",
+        ),
+        (
+            json!({ "action": "show_layer", "layer": "l1", "others": "keep" }),
+            "Show layer Help and keep the other layers",
+        ),
+        (
+            json!({ "action": "open_file", "resource": "guide" }),
+            "Open file Guide",
+        ),
+        (
+            json!({ "action": "open_file", "resource": "guide", "download": true }),
+            "Download file Guide",
+        ),
+        (
+            json!({ "action": "open_url", "url": "https://example.com", "window": "same" }),
+            "Open URL https://example.com in the same window",
+        ),
+        (
+            json!({
+                "action": "open_url", "url": "https://example.com",
+                "window": { "popup": { "width": 640, "height": 480 } }
+            }),
+            "Open URL https://example.com in a window of 640 by 480 pixels",
+        ),
+        (
+            json!({ "action": "restart_course", "confirm": true }),
+            "Ask whether to restart the course",
         ),
         (json!({ "action": "stop_all_media" }), "Stop all media"),
         (

@@ -202,3 +202,45 @@ fn clicking_outside_reopened_preview_closes_it_from_any_side() {
     harness.idle_frame();
     assert!(harness.editor.preview.is_none());
 }
+
+#[test]
+fn a_file_of_the_course_opens_from_the_project_folder_and_from_nowhere_else() {
+    let dir = std::env::temp_dir().join(format!("coursecraft-preview-file-{}", std::process::id()));
+    std::fs::create_dir_all(dir.join("media")).expect("folder");
+    std::fs::write(dir.join("media/my guide.pdf"), b"guide").expect("file");
+    std::fs::write(dir.join("other.pdf"), b"other").expect("file");
+    let ctx = egui::Context::default();
+    let opened = |url: &str| {
+        let mut log = Vec::new();
+        let effect = coursecraft_logic::Effect::OpenUrl {
+            url: url.to_owned(),
+            window: None,
+        };
+        crate::preview::record_effects(&[effect], &mut log, &mut false, Some(&ctx));
+        let commands = ctx.output_mut(|output| std::mem::take(&mut output.commands));
+        let address = commands.into_iter().find_map(|command| match command {
+            egui::OutputCommand::OpenUrl(open) => Some(open.url),
+            _ => None,
+        });
+        let said = log
+            .iter()
+            .any(|line| line == "The file opens in the published course");
+        assert_ne!(address.is_some(), said, "{url}: opened or explained");
+        address
+    };
+    assert_eq!(opened("media/my%20guide.pdf"), None, "no project on disk");
+    crate::preview::set_project_path(&ctx, Some(&dir.join("course.json")));
+    let guide = opened("media/my%20guide.pdf").expect("the course's file");
+    assert!(
+        guide.starts_with("file:///") && guide.ends_with("/media/my%20guide.pdf"),
+        "{guide}"
+    );
+    assert_eq!(opened("media/../other.pdf"), None);
+    assert_eq!(
+        opened("https://example.com").as_deref(),
+        Some("https://example.com")
+    );
+    crate::preview::set_project_path(&ctx, None);
+    assert_eq!(opened("media/my%20guide.pdf"), None);
+    let _ = std::fs::remove_dir_all(&dir);
+}

@@ -9,7 +9,7 @@ tracked by CourseCraft; the LMS scores its own quizzes.
 | Course | Cartridge |
 |---|---|
 | Scene | A module, named after it. A scene with nothing to show gets none |
-| Slide | A web page, `pages/NNN.html`, with its text (paragraphs, lists, bold, italic, links), tables, pictures with their alt text, sound and video with captions, and links that a plain click opens. Objects come in focus order. Layers follow under their name |
+| Slide | A web page, `pages/NNN.html`, with its text (paragraphs, lists, bold, italic, links), tables, pictures with their alt text, sound and video with captions, and links to the pages and files that a plain click opens. Objects come in focus order. Layers follow under their name |
 | Slide notes, captions, saved transcripts | A folded Transcript section |
 | Question | An item in the scene's quiz, `quizN/assessment.xml` (QTI 1.2, Common Cartridge profile), with what its slide shows above it and its feedback layers as feedback. The quiz stands where the scene first asks something |
 | Question bank | Every question, once, in the first scene that draws from it |

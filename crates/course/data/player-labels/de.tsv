@@ -111,6 +111,8 @@ markMissed	Richtige Antwort
 printBlocked	Erlauben Sie Pop-ups, um diese Seite zu drucken.
 printTitle	Zertifikat
 startOver	Von vorn beginnen
+restartPrompt	Kurs neu starten? Ihr Fortschritt und Ihre Antworten werden gelöscht.
+restartKeepGoing	Weitermachen
 resumePrompt	Möchten Sie dort weitermachen, wo Sie aufgehört haben?
 resumeCourse	Fortsetzen
 video	Video

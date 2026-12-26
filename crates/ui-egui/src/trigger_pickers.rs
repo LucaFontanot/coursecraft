@@ -20,6 +20,7 @@ pub(crate) const ACTION_GROUPS: &[Group<ActionTag>] = &[
             ActionTag::ChangeState,
             ActionTag::SetVariable,
             ActionTag::OpenUrl,
+            ActionTag::OpenFile,
         ],
     ),
     (

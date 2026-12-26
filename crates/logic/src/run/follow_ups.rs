@@ -63,7 +63,7 @@ pub(super) fn leaves_slide(action: &Action) -> bool {
         Action::JumpToSlide { .. }
             | Action::LightboxSlide { .. }
             | Action::CloseLightbox
-            | Action::RestartCourse
+            | Action::RestartCourse { confirm: false }
             | Action::RetryQuiz
             | Action::ReviewQuiz
             | Action::ExitReview

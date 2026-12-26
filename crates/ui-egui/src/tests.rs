@@ -3072,6 +3072,7 @@ fn describe_covers_all_action_and_event_variants() {
         (
             Action::ShowLayer {
                 layer: "layer1".into(),
+                others: None,
             },
             "Show layer layer1",
         ),
@@ -3191,10 +3192,11 @@ fn describe_covers_all_action_and_event_variants() {
             "Complete course with status incomplete",
         ),
         (Action::ExitCourse, "Exit course"),
-        (Action::RestartCourse, "Restart course"),
+        (Action::RestartCourse { confirm: false }, "Restart course"),
         (
             Action::OpenUrl {
                 url: "https://example.com".into(),
+                window: None,
             },
             "Open URL https://example.com",
         ),
@@ -3425,6 +3427,7 @@ fn create_hello_course_about_trigger_through_form_state_and_ok() {
     let expected = Trigger {
         action: Action::ShowLayer {
             layer: "about".to_owned(),
+            others: None,
         },
         when: CourseEvent::Click {
             object: "btn-about".to_owned(),
@@ -3761,6 +3764,7 @@ fn clicking_validation_issue_selects_right_slide() {
     slide1.triggers.push(Trigger {
         action: Action::ShowLayer {
             layer: "non-existent-layer".to_owned(),
+            others: None,
         },
         when: CourseEvent::Click {
             object: "tab1".to_owned(),
@@ -4557,7 +4561,10 @@ fn trigger_labels_use_names_not_ids() {
     let slide = course.slide("s-tabs").expect("slide").clone();
     // l1 is named "Slips" in the example course.
     let trig = Trigger {
-        action: Action::ShowLayer { layer: "l1".into() },
+        action: Action::ShowLayer {
+            layer: "l1".into(),
+            others: None,
+        },
         when: CourseEvent::TimelineStarts {
             layer: Some("l2".into()),
         },
@@ -4986,7 +4993,7 @@ fn player_window_bar_switch_disables_bar_options() {
             .is_some_and(|w| w.course().player.show_bar)
     );
     let bar_toggle = harness
-        .find_text("Show the player bar")
+        .scroll_to_text("Show the player bar", egui::pos2(400.0, 500.0))
         .expect("Player bar switch");
     harness.click_at(bar_toggle);
     harness.idle_frame();
@@ -9165,6 +9172,7 @@ fn publish_validation_error_disables_publish_and_shows_count() {
     slide.triggers.push(Trigger {
         action: Action::ShowLayer {
             layer: "non-existent-layer".to_owned(),
+            others: None,
         },
         when: CourseEvent::Click {
             object: "tab1".to_owned(),

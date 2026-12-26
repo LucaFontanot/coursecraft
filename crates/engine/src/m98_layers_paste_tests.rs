@@ -250,6 +250,7 @@ fn m98_m11_layer_paste_rejects_non_missing_ref_trigger_errors() {
         when: Event::TimelineStarts { layer: None },
         action: Action::OpenUrl {
             url: "javascript:alert(1)".to_owned(),
+            window: None,
         },
         condition: None,
         disabled: false,
@@ -520,7 +521,7 @@ fn m98_m14_layer_paste_clears_cross_slide_hidden_base_and_dedupes_same_slide() {
             "slide": slide2,
             "trigger": {
                 "when": Event::TimelineStarts { layer: None },
-                "action": Action::ShowLayer { layer: cross_id.clone() },
+                "action": Action::ShowLayer { layer: cross_id.clone(), others: None },
             },
         }),
     );

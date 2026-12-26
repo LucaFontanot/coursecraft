@@ -208,6 +208,7 @@ impl<'c> Player<'c> {
             Some(url) if is_valid_link_url(url) => {
                 out.push(Effect::OpenUrl {
                     url: url.to_owned(),
+                    window: None,
                 });
             }
             _ => warn(out, format!("menu entry {id:?} has no link to open")),

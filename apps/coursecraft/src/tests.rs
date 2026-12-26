@@ -992,6 +992,7 @@ fn opening_a_story_project_imports_it_as_a_new_unsaved_course_marked_experimenta
             .as_deref()
             .is_some_and(|r| r.starts_with(coursecraft_story::EXPERIMENTAL_NOTE))
     );
+    assert!(app.editor.ui.import_report.available());
 }
 
 #[test]

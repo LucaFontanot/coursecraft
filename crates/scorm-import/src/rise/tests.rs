@@ -226,6 +226,7 @@ fn tabs_and_accordions_become_buttons_that_show_layers() {
                         && t.action
                             == Action::ShowLayer {
                                 layer: l.id.clone(),
+                                others: None,
                             }
                 }));
                 assert!(b.frame.x + b.frame.w <= 1280.0 && b.frame.y + b.frame.h <= 720.0);
@@ -235,6 +236,7 @@ fn tabs_and_accordions_become_buttons_that_show_layers() {
                     && t.action
                         == Action::ShowLayer {
                             layer: s.layers[0].id.clone(),
+                            others: None,
                         }
             }));
         }

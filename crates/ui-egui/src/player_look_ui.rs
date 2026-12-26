@@ -62,6 +62,7 @@ impl LookBuffers {
 
     /// The colours that may be left to the light or dark mode.
     pub(crate) fn show_colors(&mut self, ui: &mut Ui, theme: &PlayerTheme) -> Option<Json> {
+        use crate::i18n::looked_up_later;
         section(ui, crate::tl!("Other player colours"));
         help(
             ui,
@@ -71,10 +72,10 @@ impl LookBuffers {
         );
         ui.add_space(SPACE_XS);
         let labels = [
-            crate::tl!("Around the slide"),
-            crate::tl!("Menu"),
-            crate::tl!("Menu text"),
-            crate::tl!("Player accent"),
+            looked_up_later("Around the slide"),
+            looked_up_later("Menu"),
+            looked_up_later("Menu text"),
+            looked_up_later("Player accent"),
         ];
         let ids = [
             "player_look_ground",

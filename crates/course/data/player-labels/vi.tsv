@@ -111,6 +111,8 @@ markMissed	Đáp án đúng
 printBlocked	Hãy cho phép cửa sổ bật lên để in trang này.
 printTitle	Chứng chỉ
 startOver	Bắt đầu lại
+restartPrompt	Bắt đầu lại khóa học? Tiến độ và câu trả lời của bạn sẽ bị xóa.
+restartKeepGoing	Tiếp tục
 resumePrompt	Bạn có muốn tiếp tục từ chỗ đã dừng không?
 resumeCourse	Tiếp tục
 video	Video

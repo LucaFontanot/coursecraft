@@ -404,7 +404,7 @@ slide.update         -                        -          {"slide": id, "title"?:
 slide.delete         Edit/Delete slide        -          {"slide": id}
 slide.move           -                        -          {"slide": id, "scene"?: id, "index": usize}
 slide.duplicate      -                        -          {"slide": id, "after"?: slide id}
-slide.paste          -                        -          {"scene"?: id, "after"?: slide id, "slide": Slide, "layouts"?: [Slide], "components"?: [Slide], "guides"?: [Guide], "languages"?: [CourseLanguage]}  (the layout the slide used and its slide master, and the components its copies follow, brought along when the course lacks them; `guides` are the guides of that slide alone; `languages` are its translations, of which the languages the course has come along)
+slide.paste          -                        -          {"scene"?: id, "after"?: slide id, "slide": Slide, "layouts"?: [Slide], "components"?: [Slide], "guides"?: [Guide], "languages"?: [CourseLanguage], "resources"?: [Resource]}  (the layout the slide used and its slide master, and the components its copies follow, brought along when the course lacks them; `guides` are the guides of that slide alone; `languages` are its translations, of which the languages the course has come along)
 slide.set_duration   -                        -          {"slide": id, "ms": u32}
 slide.set_background -                        -          {"slide": id, "background"?: color|null, "fill_style"?: FillStyle|null, "layers"?: [BackgroundLayer]|null}
 slide.set_transition -                        -          {"slide": id, "transition": Transition|null}
@@ -460,7 +460,7 @@ layer.update         -                        -          {"slide": id, "layer": 
 layer.delete         Edit/Delete layer        -          {"slide": id, "layer": id}
 layer.move           -                        -          {"slide": id, "layer": id, "to": usize}
 layer.duplicate      -                        -          {"slide": id, "layer": id}
-layer.paste          -                        -          {"slide": id, "layer": Layer, "source_slide"?: id, "component_copies"?: ComponentCopy[], "components"?: [Slide]}
+layer.paste          -                        -          {"slide": id, "layer": Layer, "source_slide"?: id, "source_uid"?: string, "resources"?: [Resource], "component_copies"?: ComponentCopy[], "components"?: [Slide]}
 object.add           -                        -          {"id"?: id, "slide": id, "layer"?: id, "kind": ObjectKind, "frame": Rect (optional for a spotlight with targets: the union of the targets), "name"?: string, "timing"?: Timing, "placeholder"?: PlaceholderKind, "states"?: StateDef[], "opacity"?: f32, "shadow"?: Shadow, "glow"?: Glow}
 object.replace_with_picture -                 -          {"slide": id, "object": id, "src": str, "natural_w"?: f32, "natural_h"?: f32, "alt"?: str}
 object.update        -                        -          {"slide": id, "object": id, "name"?: string, "kind"?: ObjectKind, "timing"?: Timing, "initial_state"?: string, "focus_order"?: u32|null, "decorative"?: bool, "description"?: string|null, "button_set"?: string|null, "placeholder"?: PlaceholderKind|null, "file_duration_ms"?: u64}
@@ -477,7 +477,7 @@ object.regroup       Arrange/Regroup          -          {"slide": id, "object"?
 group.set_interactive -                        -          {"slide": id, "group": id, "interactive": bool, "name"?: string}
 group.update         -                        -          {"slide": id, "group": id, "name"?: string, "initial_state"?: string, "focus_order"?: u32|null, "description"?: string|null}
 object.duplicate     Edit/Duplicate           Ctrl+D     {"slide": id, "object"?: id, "objects"?: id[]}
-object.paste         -                        -          {"slide": id, "layer"?: id, "objects": Object[], "triggers"?: Trigger[], "offset"?: number, "source_slide"?: id, "clamp"?: bool, "component_copies"?: ComponentCopy[], "components"?: [Slide]}
+object.paste         -                        -          {"slide": id, "layer"?: id, "objects": Object[], "triggers"?: Trigger[], "offset"?: number, "source_slide"?: id, "source_uid"?: string, "source_layer"?: id, "clamp"?: bool, "resources"?: [Resource], "component_copies"?: ComponentCopy[], "components"?: [Slide]}
 object.set_frame     -                        -          {"slide": id, "object": id, "frame": Rect}
 object.set_rotation  -                        -          {"slide": id, "object"?: id, "objects"?: id[], "degrees": number}
 object.flip          -                        -          {"slide": id, "object"?: id, "objects"?: id[], "axis": "horizontal"|"vertical"}
@@ -762,6 +762,8 @@ A `spotlight` dims the slide with a veil and leaves holes. Add one with `object.
 - The frame of a linked spotlight follows its targets: `object.set_frame`, `object.align`, `object.distribute`, `object.match_size`, `object.set_path` and `object.set_crop` update it in the same undo step.
 - `object.delete` removes the object from every spotlight's `targets`; when the last target goes, the spotlight becomes standalone (`rounded_rectangle` on the removed frame). `object.ungroup` replaces a group target with one target per former member, and `object.group` replaces the groups it merges with the new group, both in the same undo step.
 - `object.duplicate` and `object.paste` link a copied spotlight to the copies of its targets when both are copied together; a spotlight copied alone keeps its original targets.
+- `slide.paste`, `object.paste` and `layer.paste` read `resources` as the files that the payload's `open_file` actions mean: each action follows the course's resource with the same file. `slide.paste` adds a file the course does not list; the other two leave the trigger out and count it in `skipped`. Without `resources` the ids are the course's own.
+- A pasted `seek_timeline` keeps its cue point when the cue it was made for is there: on the slide it was copied from (`source_slide`, with `source_uid` when the slide has a `uid`, and `source_layer`, the layer that held the triggers), or on a pasted layer that brought the cue. Otherwise it goes to the time the cue had.
 - `object.paste` clamps frames to the slide by default. Set `"clamp": false` to preserve off-slide positions within ±100,000 slide units.
 
 ### Web objects and JavaScript

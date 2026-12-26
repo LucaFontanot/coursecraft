@@ -625,6 +625,7 @@ fn insert_tabs(ctx: &mut InteractionCtx<'_>) {
             slide.triggers.push(interaction_trigger(
                 Action::ShowLayer {
                     layer: layer.clone(),
+                    others: None,
                 },
                 when.clone(),
             ));
@@ -643,6 +644,7 @@ fn insert_tabs(ctx: &mut InteractionCtx<'_>) {
         slide.triggers.push(interaction_trigger(
             Action::ShowLayer {
                 layer: first.clone(),
+                others: None,
             },
             Event::TimelineStarts { layer: None },
         ));
@@ -769,6 +771,7 @@ fn insert_accordion(ctx: &mut InteractionCtx<'_>) {
                 layer.triggers.push(interaction_trigger(
                     Action::ShowLayer {
                         layer: target.clone(),
+                        others: None,
                     },
                     when,
                 ));
@@ -781,6 +784,7 @@ fn insert_accordion(ctx: &mut InteractionCtx<'_>) {
             slide.triggers.push(interaction_trigger(
                 Action::ShowLayer {
                     layer: layer.clone(),
+                    others: None,
                 },
                 Event::Click { object: id.clone() },
             ));
@@ -999,7 +1003,10 @@ fn insert_hotspot_reveal(ctx: &mut InteractionCtx<'_>) {
             object: marker_id.clone(),
         };
         slide.triggers.push(interaction_trigger(
-            Action::ShowLayer { layer: layer_id },
+            Action::ShowLayer {
+                layer: layer_id,
+                others: None,
+            },
             when.clone(),
         ));
         slide.triggers.push(interaction_trigger(
@@ -1215,6 +1222,7 @@ fn insert_process_steps(ctx: &mut InteractionCtx<'_>, step_variable: &str) {
             slide.triggers.push(interaction_conditional_trigger(
                 Action::ShowLayer {
                     layer: layer_id.clone(),
+                    others: None,
                 },
                 Event::VariableChanges {
                     variable: step_variable.to_owned(),
@@ -1251,6 +1259,7 @@ fn insert_process_steps(ctx: &mut InteractionCtx<'_>, step_variable: &str) {
         slide.triggers.push(interaction_trigger(
             Action::ShowLayer {
                 layer: first_layer.clone(),
+                others: None,
             },
             Event::TimelineStarts { layer: None },
         ));
@@ -1404,7 +1413,10 @@ fn insert_timeline(ctx: &mut InteractionCtx<'_>) {
             object: point_id.clone(),
         };
         slide.triggers.push(interaction_trigger(
-            Action::ShowLayer { layer: layer_id },
+            Action::ShowLayer {
+                layer: layer_id,
+                others: None,
+            },
             when.clone(),
         ));
         slide.triggers.push(interaction_trigger(
@@ -1796,7 +1808,10 @@ fn insert_scenario_choice(ctx: &mut InteractionCtx<'_>) {
         ));
         if let Some(choice_id) = choice_ids.get(i) {
             slide.triggers.push(interaction_trigger(
-                Action::ShowLayer { layer: layer_id },
+                Action::ShowLayer {
+                    layer: layer_id,
+                    others: None,
+                },
                 Event::Click {
                     object: choice_id.clone(),
                 },

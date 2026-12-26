@@ -2,15 +2,18 @@
 //! editor (the review exports).
 //!
 //! The wording must match the editor's Triggers list
-//! (`crates/ui-egui/src/triggers.rs`, names from `object_names.rs`, state
-//! labels from `states.rs`), so a reviewer and an author read the same
-//! sentence. Ids resolve to names; an id that names nothing is written as it
+//! (`crates/ui-egui/src/triggers.rs`, state labels from `states.rs`), so a
+//! reviewer and an author read the same sentence. What an object is called is
+//! one shared rule (`object_words.rs`). The sentences are written twice: the
+//! editor's are translated templates, literal so the string check finds them,
+//! and drawn in parts that are links. Ids resolve to names; an id that names nothing is written as it
 //! is.
 
 use crate::object_words::{self, state_words};
 use crate::{
-    Action, BACKGROUND_AUDIO_ID, CmpOp, CompletionStatus, Condition, Course, Event, RandomBound,
-    Slide, SlideTarget, TimelineTarget, Trigger, Value, ValueSource, VarOp,
+    Action, BACKGROUND_AUDIO_ID, CmpOp, CompletionStatus, Condition, Course, Event, OtherLayers,
+    RandomBound, Slide, SlideCue, SlideTarget, TimelineTarget, Trigger, UrlWindow, Value,
+    ValueSource, VarOp,
 };
 
 /// Longest name an id is replaced with: many references to one long name must
@@ -181,6 +184,11 @@ fn path_words(slide: &Slide, object: &str, path: &str) -> String {
     )
 }
 
+/// The cue point `id`, when the timeline has it.
+fn cue_words(cue: Option<&SlideCue>, id: &str) -> String {
+    cue.map_or_else(|| id.to_owned(), |c| format!("cue \"{}\"", short(&c.name)))
+}
+
 fn timeline_words(slide: &Slide, verb: &str, timeline: Option<&TimelineTarget>) -> String {
     match timeline {
         Some(TimelineTarget::Layer(id)) => {
@@ -208,7 +216,14 @@ fn action_words(course: &Course, slide: &Slide, action: &Action) -> String {
                 format!("Jump to scene {title}")
             }
         },
-        Action::ShowLayer { layer } => format!("Show layer {}", layer_words(slide, layer)),
+        Action::ShowLayer { layer, others } => {
+            let name = layer_words(slide, layer);
+            match others {
+                None => format!("Show layer {name}"),
+                Some(OtherLayers::Hide) => format!("Show layer {name} and hide the other layers"),
+                Some(OtherLayers::Keep) => format!("Show layer {name} and keep the other layers"),
+            }
+        }
         Action::HideLayer { layer } => layer.as_deref().map_or_else(
             || "Hide this layer".to_owned(),
             |id| format!("Hide layer {}", layer_words(slide, id)),
@@ -270,14 +285,28 @@ fn action_words(course: &Course, slide: &Slide, action: &Action) -> String {
         }
         Action::PauseTimeline { timeline } => timeline_words(slide, "Pause", timeline.as_ref()),
         Action::ResumeTimeline { timeline } => timeline_words(slide, "Resume", timeline.as_ref()),
-        Action::SeekTimeline { ms, timeline } => match timeline {
-            Some(TimelineTarget::Layer(id)) => format!(
-                "Move the timeline of layer {} to {ms}ms",
-                layer_words(slide, id)
-            ),
-            Some(TimelineTarget::Slide) => format!("Move slide timeline to {ms}ms"),
-            None => format!("Move timeline to {ms}ms"),
-        },
+        Action::SeekTimeline {
+            ms,
+            cue,
+            end,
+            timeline,
+        } => {
+            let to = match cue {
+                Some(cue) => cue_words(slide.seek_cue_named(timeline.as_ref(), cue, *ms), cue),
+                None if *end => "its end".to_owned(),
+                None => format!("{ms}ms"),
+            };
+            match timeline {
+                Some(TimelineTarget::Layer(id)) => {
+                    format!(
+                        "Move the timeline of layer {} to {to}",
+                        layer_words(slide, id)
+                    )
+                }
+                Some(TimelineTarget::Slide) => format!("Move slide timeline to {to}"),
+                None => format!("Move timeline to {to}"),
+            }
+        }
         Action::StopAllMedia => "Stop all media".to_owned(),
         Action::SetFocus { object: id } => format!("Set the focus to {}", object(id)),
         Action::ResetObjectStates => "Reset object states".to_owned(),
@@ -297,8 +326,25 @@ fn action_words(course: &Course, slide: &Slide, action: &Action) -> String {
             format!("Complete course with status {status}")
         }
         Action::ExitCourse => "Exit course".to_owned(),
-        Action::RestartCourse => "Restart course".to_owned(),
-        Action::OpenUrl { url } => format!("Open URL {url}"),
+        Action::RestartCourse { confirm: false } => "Restart course".to_owned(),
+        Action::RestartCourse { confirm: true } => "Ask whether to restart the course".to_owned(),
+        Action::OpenUrl { url, window } => match window {
+            None => format!("Open URL {url}"),
+            Some(UrlWindow::Same) => format!("Open URL {url} in the same window"),
+            Some(UrlWindow::Popup { width, height }) => {
+                format!("Open URL {url} in a window of {width} by {height} pixels")
+            }
+        },
+        Action::OpenFile { resource, download } => {
+            let name = course
+                .file_resource(resource)
+                .map_or(resource.as_str(), |(r, _)| r.title.trim());
+            if *download {
+                format!("Download file {name}")
+            } else {
+                format!("Open file {name}")
+            }
+        }
         Action::RunJavaScript { code } => {
             let first = code.lines().next().unwrap_or_default().trim();
             if first.is_empty() {
@@ -333,13 +379,8 @@ fn event_words(slide: &Slide, event: &Event) -> String {
             let at = cue.as_deref().map_or_else(
                 || format!("{ms}ms"),
                 |id| {
-                    let cues = match layer.as_deref() {
-                        Some(l) => slide.layer(l).map_or(&[][..], |l| l.cue_points.as_slice()),
-                        None => slide.cue_points.as_slice(),
-                    };
-                    cues.iter()
-                        .find(|c| c.id == id)
-                        .map_or_else(|| id.to_owned(), |c| format!("cue \"{}\"", short(&c.name)))
+                    let cues = slide.timeline_cues(layer.as_deref());
+                    cue_words(cues.iter().find(|c| c.id == id), id)
                 },
             );
             match layer.as_deref() {

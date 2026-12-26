@@ -1020,15 +1020,7 @@ fn check_window(editor: &mut Editor, ui: &mut Ui) {
             }
         }
         if let Some((slide_id, object_id)) = jump_to {
-            let previous = editor.selection.slide.clone();
-            if navigate_to_audit_finding(
-                &editor.session.course,
-                &mut editor.selection,
-                Some(&slide_id),
-                Some(&object_id),
-            ) {
-                finish_slide_navigation(editor, previous);
-            }
+            go_to_finding(editor, &slide_id, Some(&object_id));
         }
         if suggest_alt {
             editor.open_alt_text_dialog();
@@ -1066,38 +1058,19 @@ fn check_window(editor: &mut Editor, ui: &mut Ui) {
         editor.ui.show_error_history_window = open && !close;
     }
 
-    // Import report popup window (PowerPoint and Storyline imports)
-    if let Some(ref report) = editor.ui.pptx_import_report.clone() {
-        if editor.ui.audit_dirty {
-            editor.refresh_audit_now();
-        }
-        let hard_to_read = crate::contrast_fix::has_pairs(editor);
-        let mut open = true;
-        let mut dismissed = false;
-        let mut fix_contrast = false;
-        Dialog::new(
-            tl!("Import report"),
-            egui::Id::unique(("coursecraft_dialog", "Import report")),
-        )
-        .open(&mut open)
-        .width(crate::dialog::DIALOG_MEDIUM)
-        .show_with_footer(ui.ctx(), |dialog| {
-            dialog.body(|ui| {
-                ui.label(report);
-                if hard_to_read {
-                    ui.add_space(coursecraft_render::SPACE_MD);
-                    ui.label(tl!("Some text is hard to read on its background."));
-                    fix_contrast = ui.button(tl!("Fix colours…")).clicked();
-                }
-            });
-            dismissed = dialog.actions(Actions::close()).is_some();
-        });
-        if !open || dismissed || fix_contrast {
-            editor.ui.pptx_import_report = None;
-        }
-        if fix_contrast {
-            crate::contrast_fix::open(editor);
-        }
+    crate::import_report::show(editor, ui.ctx());
+}
+
+/// Go to a slide, and to an object on it or on one of its layers while it is there.
+pub(crate) fn go_to_finding(editor: &mut Editor, slide: &str, object: Option<&str>) {
+    let previous = editor.selection.slide.clone();
+    if navigate_to_audit_finding(
+        &editor.session.course,
+        &mut editor.selection,
+        Some(slide),
+        object,
+    ) {
+        finish_slide_navigation(editor, previous);
     }
 }
 

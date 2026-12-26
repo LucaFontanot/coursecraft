@@ -8,8 +8,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use coursecraft_course::{
-    Course, FEEDBACK_LAYOUTS_ID, FeedbackKind, Layer, ObjectKind, QuestionKind, Slide,
-    scaffold::question_slide,
+    Action, Course, FEEDBACK_LAYOUTS_ID, FeedbackKind, Layer, ObjectKind, QuestionKind, Slide,
+    SlideCue, scaffold::question_slide,
 };
 use serde_json::{Value as Json, json};
 
@@ -61,6 +61,24 @@ fn default_layouts_slide(course: &Course) -> Result<Slide> {
         .map(|(_, layer)| layer)
         .collect();
     Ok(slide)
+}
+
+/// The cue that a seek of the layout `owner` goes to, on whichever of the layouts' timelines.
+fn cue_meant<'a>(course: &'a Course, owner: &str, action: &Action) -> Option<&'a SlideCue> {
+    let (on, id) = action.seek_cue(Some(owner))?;
+    let layouts = course.feedback_layouts.as_ref()?;
+    layouts.timeline_cues(on).iter().find(|cue| cue.id == id)
+}
+
+/// A copied seek on `dest`, a layer of `slide`, to a cue of another timeline goes to the time
+/// of the cue instead, unless the very cue it `meant` is there. `dest` brings its own cues.
+fn settle_seek(action: &mut Action, slide: &Slide, dest: &str, meant: Option<&SlideCue>) {
+    let elsewhere = action.seek_cue(Some(dest)).is_some_and(|(on, _)| {
+        on != Some(dest) && !meant.is_some_and(|cue| slide.timeline_cues(on).contains(cue))
+    });
+    if elsewhere && let Action::SeekTimeline { cue, .. } = action {
+        *cue = None;
+    }
 }
 
 /// Copy `layout` into a layer for `dest_id` on `slide`: fresh object and group ids that are
@@ -161,6 +179,7 @@ fn copy_layout(
 
     let mut kept = Vec::with_capacity(copy.triggers.len());
     for mut trigger in std::mem::take(&mut copy.triggers) {
+        let meant = cue_meant(course, &layout.id, &trigger.action);
         if remap_trigger(
             &mut trigger,
             &object_map,
@@ -173,14 +192,19 @@ fn copy_layout(
             // A cue on another layer only survives when that layer on this
             // slide actually has the cue; a layout can name cues the
             // destination slide's other feedback layers do not carry.
+            let missing = |layer: Option<&str>, cue_id: &str| {
+                layer != Some(dest_id)
+                    && !slide
+                        .timeline_cues(layer)
+                        .iter()
+                        .any(|cue| cue.id == cue_id)
+            };
             let dangling_cue = matches!(&trigger.when, coursecraft_course::Event::TimelineReaches {
                 layer: Some(target),
                 cue: Some(cue_id),
                 ..
-            } if target != dest_id
-                && slide.layer(target).is_none_or(|layer| {
-                    !layer.cue_points.iter().any(|cue| &cue.id == cue_id)
-                }));
+            } if missing(Some(target), cue_id));
+            settle_seek(&mut trigger.action, slide, dest_id, meant);
             if !dangling_cue {
                 kept.push(trigger);
             }
@@ -548,4 +572,35 @@ pub fn apply_count(course: &Course, kind: FeedbackKind) -> usize {
                 .count()
         })
         .sum()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::settle_seek;
+    use coursecraft_course::{Action, SlideCue, TimelineTarget};
+    use serde_json::json;
+
+    #[test]
+    fn a_copied_layout_never_goes_to_another_cue_with_the_same_id() {
+        let mut s = crate::Session::blank("Layouts");
+        let cue = json!({ "slide": "slide1", "id": "beat", "name": "Beat", "at_ms": 900 });
+        s.execute("slide.add_cue", &cue).expect("cue");
+        let slide = s.course.slide("slide1").expect("slide");
+        let seek = || Action::SeekTimeline {
+            ms: 100,
+            cue: Some("beat".to_owned()),
+            end: false,
+            timeline: Some(TimelineTarget::Slide),
+        };
+        let here = slide.cue_points[0].clone();
+        let namesake = SlideCue {
+            at_ms: 100,
+            ..here.clone()
+        };
+        for (meant, kept) in [(Some(&here), true), (Some(&namesake), false), (None, false)] {
+            let mut action = seek();
+            settle_seek(&mut action, slide, "correct", meant);
+            assert_eq!(action.seek_cue(None).is_some(), kept, "{meant:?}");
+        }
+    }
 }

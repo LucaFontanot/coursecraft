@@ -163,7 +163,7 @@ fn a_link_opens_only_from_a_shown_entry_of_a_usable_menu() {
         let mut p = started(&c);
         p.handle(&Input::OpenMenuLink { entry: id.into() })
             .iter()
-            .any(|e| matches!(e, Effect::OpenUrl { url } if url == "https://example.com"))
+            .any(|e| matches!(e, Effect::OpenUrl { url, .. } if url == "https://example.com"))
     };
     assert!(link(json!({}), false, "m2"));
     assert!(!link(json!({}), true, "m2"));

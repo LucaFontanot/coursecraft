@@ -653,8 +653,14 @@ impl Playing {
 
     /// Handle a runtime input, emitting and logging each resulting effect.
     pub fn handle_input(&mut self, input: &Input, ctx: Option<&egui::Context>) {
+        #[cfg(target_arch = "wasm32")]
+        crate::lifecycle::learner_input(input);
         let media = &mut self.media;
         let media_source = &self.media_source;
+        #[cfg(not(target_arch = "wasm32"))]
+        let files = Some(media_source.media_dir());
+        #[cfg(target_arch = "wasm32")]
+        let files = None;
         let log = &mut self.log;
         let log_effects = self.log_effects;
         // Serialising effects costs time, so build log lines only when a log is shown.
@@ -746,17 +752,14 @@ impl Playing {
                         push_log_entry(log, line);
                     }
                     match effect {
-                        Effect::OpenUrl { url } => {
+                        Effect::OpenUrl { url, window } => {
                             if let Some(ctx) = ctx {
-                                // A review page plays exactly as published,
-                                // external links included. Only a packaged
-                                // path is rewritten, to the copy embedded in
-                                // the one file; anything else opens as-is,
-                                // as in a web package.
-                                #[cfg(target_arch = "wasm32")]
-                                let url =
-                                    crate::review::local_url(url).unwrap_or_else(|| url.clone());
-                                ctx.open_url(egui::OpenUrl::new_tab(url));
+                                crate::open::open_url(ctx, url, *window, files);
+                            }
+                        }
+                        Effect::DownloadFile { url, name } => {
+                            if let Some(ctx) = ctx {
+                                crate::open::download_file(ctx, url, name, files);
                             }
                         }
                         Effect::Exit => {

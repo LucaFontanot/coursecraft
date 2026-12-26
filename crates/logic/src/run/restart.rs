@@ -4,9 +4,58 @@
 use coursecraft_course::BACKGROUND_AUDIO_ID;
 
 use super::Queue;
-use crate::{Effect, MediaOp, Player, PlayerState};
+use crate::{Effect, Input, MediaOp, Player, PlayerState};
 
 impl Player<'_> {
+    /// Ask the learner first. The triggers after this one still run.
+    pub(super) fn ask_restart(&mut self, out: &mut Vec<Effect>) {
+        if !self.st.restart_asked {
+            self.st.restart_asked = true;
+            // What is being dragged does not land behind the question.
+            self.clear_drag_over_silently();
+            out.push(Effect::RestartAsked);
+        }
+    }
+
+    pub(super) fn answer_restart(&mut self, restart: bool, q: &mut Queue, out: &mut Vec<Effect>) {
+        let asked = std::mem::take(&mut self.st.restart_asked);
+        if asked && restart {
+            self.restart_course(q, out);
+        }
+    }
+
+    /// Whether the open question takes `input`: everything the learner does but answer. What
+    /// the host reports (time, media) goes on, and so does letting go of a slider that was
+    /// being moved when the question came.
+    pub(super) fn held_by_restart_question(&mut self, input: &Input) -> bool {
+        if !self.restart_asked() {
+            return false;
+        }
+        match input {
+            Input::Key { key } | Input::KeyPressed { key } => {
+                if key.eq_ignore_ascii_case("escape") || key.eq_ignore_ascii_case("esc") {
+                    self.st.restart_asked = false;
+                }
+                true
+            }
+            Input::AnswerRestart { .. }
+            | Input::Start
+            | Input::Tick { .. }
+            | Input::TimeAway { .. }
+            | Input::MediaEnded { .. }
+            | Input::MediaFailed { .. }
+            | Input::MediaTime { .. }
+            | Input::HoverEnd { .. }
+            | Input::InputReleased { .. }
+            | Input::FocusChanged { .. }
+            | Input::SetVariable { .. }
+            | Input::Jump { .. }
+            | Input::PlayerPause
+            | Input::PlayerResume => false,
+            _ => true,
+        }
+    }
+
     /// Run the four steps of "Restart course": close the lightbox and leave review, stop
     /// every sound and emit `Restarted`, rebuild a fresh state (keeping speed, host,
     /// time spent, slides-viewed reporting and the draw seed), then enter the start slide.

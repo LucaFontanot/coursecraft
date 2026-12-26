@@ -628,6 +628,7 @@ fn m98_l1_ctrl_v_pastes_triggers_in_master_view() {
         kind: clipboard::ClipboardKind::Objects,
         source_slide: Some("m1".into()),
         source_layer: None,
+        source_uid: None,
         objects: vec![obj],
         triggers: Vec::new(),
         groups: Vec::new(),
@@ -639,6 +640,7 @@ fn m98_l1_ctrl_v_pastes_triggers_in_master_view() {
         languages: std::collections::BTreeMap::new(),
         theme: None,
         media: Vec::new(),
+        resources: Vec::new(),
     });
     clipboard::paste_private(&mut h.editor);
     assert_eq!(

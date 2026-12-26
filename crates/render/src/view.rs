@@ -1906,6 +1906,8 @@ pub struct SlideView {
     keyboard_word_bank_pick: Option<usize>,
     /// Text-entry buffers keyed by `(slide_id, object_id)`, so a field keeps what the learner typed until commit without leaking across slides.
     text_buffers: std::collections::BTreeMap<(String, String), String>,
+    /// The slide entry over which the question about a restart shows.
+    restart_asked_on: Option<u64>,
     /// Player preference: no marker pulse or other motion.
     reduced_motion: bool,
     /// Objects easing between state looks (M87 S3).
@@ -3142,6 +3144,17 @@ fn hover_cursor_icon(
 }
 
 impl SlideView {
+    /// What was typed before the question about a restart waits behind it and is committed
+    /// when the learner goes on. When the course did start again it is thrown away.
+    fn keep_text_over_restart_question(&mut self, player: &Player<'_>) {
+        let entry = player.slide_entry_seq();
+        if player.restart_asked() {
+            self.restart_asked_on.get_or_insert(entry);
+        } else if self.restart_asked_on.take().is_some_and(|on| on != entry) {
+            self.text_buffers.clear();
+        }
+    }
+
     /// Draw a real text field over every enabled text-entry object. Text is
     /// committed to the runtime on Enter (single-line) or when focus leaves.
     fn show_text_entry_widgets(
@@ -3158,6 +3171,7 @@ impl SlideView {
             return inputs;
         };
         self.text_buffers.retain(|(sid, _), _| sid == &slide_id);
+        self.keep_text_over_restart_question(player);
         let text = theme
             .and_then(|th| crate::color::parse_color(&th.text))
             .unwrap_or_else(|| Color32::from_rgb(0x1F, 0x1F, 0x1F));
@@ -3655,16 +3669,20 @@ fn blank_live_widget_text<'a>(
     std::borrow::Cow::Owned(out)
 }
 
-/// Whether `item`'s live widget must not be drawn: an open dialog layer blocks every
-/// widget outside the top dialog layer, a `prevent_base_clicks` layer blocks the base
-/// slide, or a visible layer object overlaps it and would sit under the widget. The
-/// painter then draws the item's own text, below the layer.
+/// Whether `item`'s live widget must not be drawn: the question about a restart blocks every
+/// widget, an open dialog layer blocks every widget outside the top dialog layer, a
+/// `prevent_base_clicks` layer blocks the base slide, or a visible layer object overlaps it
+/// and would sit under the widget. The painter then draws the item's own text, below the
+/// layer.
 pub(crate) fn widget_inert(player: &Player<'_>, items: &[DrawItem], item: &DrawItem) -> bool {
     if !matches!(
         item.visual,
         Visual::FillIn { .. } | Visual::MatchRow { .. } | Visual::TextEntry { .. }
     ) {
         return false;
+    }
+    if player.restart_asked() {
+        return true;
     }
     let Some(slide) = player.current_slide() else {
         return false;

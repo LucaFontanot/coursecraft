@@ -271,7 +271,7 @@ impl SlideFieldPatch {
             && triggers.as_ref().is_none_or(|before| {
                 let mut changes = CueTimeChanges::new();
                 record_cue_time_changes(&mut changes, None, before_cues, &after.cue_points);
-                cue_trigger_updates_match(before, &after.triggers, &changes)
+                cue_trigger_updates_match(None, before, &after.triggers, &changes)
             })
     }
 
@@ -853,11 +853,10 @@ fn slide_cue_changes_only(before: &Slide, after: &Slide) -> bool {
         }
     }
     cues_changed
-        && cue_trigger_updates_match(triggers, &after.triggers, &changes)
-        && layers
-            .iter()
-            .zip(&after.layers)
-            .all(|(old, new)| cue_trigger_updates_match(&old.triggers, &new.triggers, &changes))
+        && cue_trigger_updates_match(None, triggers, &after.triggers, &changes)
+        && layers.iter().zip(&after.layers).all(|(old, new)| {
+            cue_trigger_updates_match(Some(&old.id), &old.triggers, &new.triggers, &changes)
+        })
 }
 
 // The event's layer identifies the cue owner, regardless of where the trigger is stored.
@@ -881,7 +880,9 @@ fn record_cue_time_changes<'a>(
     }
 }
 
+/// `owner` is the layer that holds the triggers.
 fn cue_trigger_updates_match(
+    owner: Option<&str>,
     before: &[Trigger],
     after: &[Trigger],
     changes: &CueTimeChanges<'_>,
@@ -891,35 +892,27 @@ fn cue_trigger_updates_match(
     }
     let mut after = after.iter();
     for trigger in before {
-        if let Event::TimelineReaches {
-            layer,
-            cue: Some(cue),
-            ..
-        } = &trigger.when
-            && let Some(time) = changes.get(&(layer.as_deref(), cue.as_str()))
+        let waits = match &trigger.when {
+            Event::TimelineReaches {
+                layer,
+                cue: Some(cue),
+                ..
+            } => Some((layer.as_deref(), cue.as_str())),
+            _ => None,
+        };
+        let mut expected = std::borrow::Cow::Borrowed(trigger);
+        let mut removed = false;
+        for (layer, cue) in [waits, trigger.action.seek_cue(owner)]
+            .into_iter()
+            .flatten()
         {
-            let Some(ms) = time else {
-                continue;
-            };
-            let Some(next) = after.next() else {
-                return false;
-            };
-            let Trigger {
-                action,
-                condition,
-                disabled,
-                when: _,
-            } = trigger;
-            if action != &next.action
-                || condition != &next.condition
-                || disabled != &next.disabled
-                || !matches!(&next.when, Event::TimelineReaches {
-                    ms: next_ms, layer: next_layer, cue: Some(next_cue)
-                } if next_ms == ms && next_layer == layer && next_cue == cue)
-            {
-                return false;
+            match changes.get(&(layer, cue)) {
+                Some(Some(ms)) => expected.to_mut().set_cue_time(owner, layer, cue, *ms),
+                Some(None) => removed = true,
+                None => {}
             }
-        } else if after.next() != Some(trigger) {
+        }
+        if !removed && after.next() != Some(expected.as_ref()) {
             return false;
         }
     }

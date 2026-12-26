@@ -411,7 +411,7 @@ fn format_step_line(course: &Course, step: &TriggerTrace) -> WhyLine {
             &[("num", &num), ("detail", detail)],
         ),
         TriggerStatus::Skipped(_) => translate_with(
-            "Step {num} never ran: an earlier step left the slide.",
+            "Step {num} never ran: an earlier step left the slide, opened a lightbox or ended the course.",
             &[("num", &num)],
         ),
     };

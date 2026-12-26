@@ -135,7 +135,7 @@ pub fn slide_flow(course: &Course) -> SlideFlow {
                     if trigger.disabled {
                         continue;
                     }
-                    if let Action::OpenUrl { url } = &trigger.action {
+                    if let Action::OpenUrl { url, .. } = &trigger.action {
                         let target = FlowLinkTarget::Url(url.clone());
                         push_link(&mut flow, &mut link_count, &slide.id, target);
                     }

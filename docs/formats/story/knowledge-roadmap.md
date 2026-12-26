@@ -111,6 +111,7 @@ a complete map, and they come before new import features:
 | Layers and layer properties | 🟡 | K2 | sample: one layer per property toggled |
 | Triggers: events list (16 events) | ✅ | K2 | keep collecting rare events |
 | Triggers: actions list (19 actions) and their target fields | ✅ | K2 | keep collecting rare actions |
+| Trigger options CourseCraft has and no sample shows: a seek to a cue point (`SeekTimeline@cuePoint` of 0 or more), the window of a link (`browserOptions`, `custWndSz`), text and rounding operators | ❓ | K2 | sample: a seek to each of two cue points; a link in the same window, a new one and a sized one; one trigger per operator |
 | Trigger evaluation order and `actSubType` meaning | 🟡 | K2 | compare with published behaviour |
 | Conditions (AND/OR, value/var/state compares, all operators) | ✅ | K2 | — |
 | Entrance and exit animations | ✅ | K4 | — |
