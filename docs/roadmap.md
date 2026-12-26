@@ -1033,14 +1033,13 @@ Already done since the first comparison: local text to speech (Kokoro, `kokoro_v
 - Named button and shape styles (today text styles only); guides saved per slide (today
   course-wide).
 - Find and replace also in captions, templates and player labels.
-- Spell check beyond English; a high-contrast editor skin.
+- A high-contrast editor skin.
 - Published courses that work offline (service worker), and a SCORM queue that resends data lost
   while the connection was down.
 - Common Cartridge export; captions burned into MP4 export (M62).
 
 Docs out of step with the code, found in this comparison: `docs/ui/localization.md` says player
-labels follow the course language (English only today), and the spell check row in
-`docs/ui/feature-parity.md` is ✅ though only English is checked.
+labels follow the course language (English only today).
 
 ## `.story` import parity (M56–M65, planned)
 

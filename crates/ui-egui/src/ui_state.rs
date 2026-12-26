@@ -983,6 +983,8 @@ pub struct UiState {
     pub kokoro: crate::kokoro_voice::KokoroState,
     /// Personal dictionary, loaded from preferences at start-up.
     pub spell_words: Vec<String>,
+    /// Folder of spelling dictionaries the author picked, empty for none.
+    pub dictionary_folder: String,
     /// The ribbon (M37), drawn above the toolbar when visible.
     pub ribbon: ribbon::RibbonState,
     /// The panels in a docking workspace (M37), when enabled.
@@ -1111,6 +1113,7 @@ impl Default for UiState {
             system_voices: crate::system_voice::SystemVoicesState::default(),
             kokoro: crate::kokoro_voice::KokoroState::default(),
             spell_words: Vec::new(),
+            dictionary_folder: String::new(),
             ribbon: ribbon::RibbonState::default(),
             dock: dock::DockState::default(),
             panels: panels::PanelsState::default(),

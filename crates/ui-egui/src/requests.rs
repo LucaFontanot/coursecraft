@@ -167,6 +167,16 @@ pub enum EditorRequest {
         format: coursecraft_format::translation::TranslationFormat,
     },
     ImportTranslation,
+    /// Find and read the spelling dictionary for a course language, away from
+    /// the interface thread, and answer with `Editor::set_dictionary` (desktop
+    /// only; sent only after `Editor::enable_dictionary_files`).
+    LoadDictionary {
+        language: String,
+    },
+    /// Choose a folder of spelling dictionaries (desktop only).
+    PickDictionaryFolder,
+    /// Stop using the picked folder.
+    ClearDictionaryFolder,
     /// Choose a CSV file of quiz questions to import into a question bank.
     ImportQuestionsCsv,
     /// Choose one or more review CSV files to import as course comments

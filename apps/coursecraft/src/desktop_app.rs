@@ -246,6 +246,8 @@ impl EditorApp {
         editor.set_author_name(&prefs.author_name);
         editor.set_versions_to_keep(prefs.versions_to_keep_clamped());
         editor.set_spell_preferences(prefs.spell_check_as_you_type, prefs.spell_words.clone());
+        editor.enable_dictionary_files();
+        editor.set_dictionary_folder(prefs.dictionary_folder.clone());
         editor.set_performance_mode(prefs.performance_mode.into());
         editor.set_ai_config(prefs.ai.as_ref().map(prefs::AiPrefs::to_config));
         editor.set_ai_source(
@@ -339,6 +341,7 @@ impl EditorApp {
             system_fonts_rx: Some(fonts_rx),
             system_font_index: None,
             system_voices_rx: None,
+            dictionary_rx: None,
             kokoro,
             transcribe,
             published_path: None,
@@ -1656,6 +1659,21 @@ impl EditorApp {
             } => {
                 self.export_translation(&target_language, format);
             }
+            EditorRequest::LoadDictionary { language } => {
+                self.dictionary_rx = Some(crate::dictionaries::load_in_background(
+                    language,
+                    self.prefs.dictionary_folder.clone(),
+                    ctx.clone(),
+                ));
+            }
+            EditorRequest::PickDictionaryFolder => {
+                if let Some(folder) = files::pick_dictionary_folder() {
+                    self.set_dictionary_folder(folder.to_string_lossy().into_owned());
+                }
+            }
+            EditorRequest::ClearDictionaryFolder => {
+                self.set_dictionary_folder(String::new());
+            }
             EditorRequest::ImportTranslation => {
                 self.import_translation();
             }
@@ -2189,6 +2207,26 @@ impl EditorApp {
             self.import_feedback_paths(feedback_paths);
         }
         self.editor.end_media_drop();
+    }
+
+    fn set_dictionary_folder(&mut self, folder: String) {
+        self.prefs.dictionary_folder.clone_from(&folder);
+        if let Some(ref dir) = self.config_dir {
+            let _ = prefs::save_prefs(dir, &self.prefs);
+        }
+        self.editor.set_dictionary_folder(folder);
+    }
+
+    /// Hand a dictionary that has been read to the editor.
+    pub(crate) fn poll_dictionary(&mut self) {
+        let Some(rx) = self.dictionary_rx.take() else {
+            return;
+        };
+        match rx.try_recv() {
+            Ok((language, loaded)) => self.editor.set_dictionary(&language, loaded),
+            Err(std::sync::mpsc::TryRecvError::Empty) => self.dictionary_rx = Some(rx),
+            Err(std::sync::mpsc::TryRecvError::Disconnected) => {}
+        }
     }
 
     fn export_translation(&mut self, target_language: &str, format: TranslationFormat) {

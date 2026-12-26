@@ -1292,6 +1292,13 @@ pub fn pick_video_file() -> Option<PathBuf> {
         .pick_file()
 }
 
+/// Open a native folder picker for spelling dictionaries.
+#[cfg(not(target_arch = "wasm32"))]
+#[must_use]
+pub fn pick_dictionary_folder() -> Option<PathBuf> {
+    rfd::FileDialog::new().pick_folder()
+}
+
 /// Open a native folder picker for a web object's files.
 #[cfg(not(target_arch = "wasm32"))]
 #[must_use]

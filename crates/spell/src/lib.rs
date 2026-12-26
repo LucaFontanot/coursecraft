@@ -1,7 +1,8 @@
-//! Spell checking with a bundled English (US) dictionary.
+//! Spell checking with Hunspell dictionaries.
 //!
-//! CourseCraft wraps the `spellbook` crate with a Hunspell `en_US` dictionary
-//! that is compiled into the binary with `include_str!`. Parsing the dictionary
+//! CourseCraft wraps the `spellbook` crate. English (US) and (UK) dictionaries
+//! are compiled into the binary with `include_str!`; [`dictionaries`] takes
+//! others from the bytes of their files. Parsing the dictionary
 //! takes a little while, so create one [`Speller`] and keep it: don't rebuild it
 //! in a render loop.
 //!
@@ -20,6 +21,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
+
+pub mod dictionaries;
 
 #[cfg(test)]
 mod tests;
@@ -51,8 +54,7 @@ impl fmt::Display for SpellError {
 
 impl std::error::Error for SpellError {}
 
-/// A spell checker with a bundled English (US) dictionary and a personal word
-/// list.
+/// A spell checker: one dictionary and a personal word list.
 ///
 /// Building the dictionary is relatively slow: create one `Speller` (for
 /// example with [`Speller::english`]) and keep it for the session rather than
@@ -71,6 +73,10 @@ impl Speller {
     pub fn english() -> Result<Speller, SpellError> {
         let aff = include_str!("../dictionaries/en_US.aff");
         let dic = include_str!("../dictionaries/en_US.dic");
+        Self::from_text(aff, dic)
+    }
+
+    fn from_text(aff: &str, dic: &str) -> Result<Speller, SpellError> {
         let dictionary = spellbook::Dictionary::new(aff, dic)
             .map_err(|error| SpellError::Dictionary(error.to_string()))?;
         Ok(Speller {
