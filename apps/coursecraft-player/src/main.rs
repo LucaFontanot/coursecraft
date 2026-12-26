@@ -84,6 +84,7 @@ mod lti;
 mod media;
 #[cfg(any(target_arch = "wasm32", test))]
 mod media_prompt;
+mod player_prefs;
 #[cfg(target_arch = "wasm32")]
 mod print;
 // Browser chrome: most of it is exercised only on wasm and in tests.

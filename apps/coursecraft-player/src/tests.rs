@@ -2674,6 +2674,7 @@ fn tr_17_published_player_vs_simulate_tracking_parity() {
             TrackingSettings {
                 slides_viewed: Some(SlidesViewedTracking::All),
                 quiz: None,
+                ..Default::default()
             },
         ),
         &[Input::Next, Input::Next],
@@ -2689,6 +2690,7 @@ fn tr_17_published_player_vs_simulate_tracking_parity() {
             TrackingSettings {
                 slides_viewed: Some(SlidesViewedTracking::AtLeast { count: 2 }),
                 quiz: None,
+                ..Default::default()
             },
         ),
         &[Input::Next, Input::Next],
@@ -2714,6 +2716,7 @@ fn tr_17_published_player_vs_simulate_tracking_parity() {
                 quiz: Some(QuizTracking {
                     slide: Some("results".into()),
                 }),
+                ..Default::default()
             },
         ),
         &quiz_inputs,
@@ -2727,6 +2730,7 @@ fn tr_17_published_player_vs_simulate_tracking_parity() {
             TrackingSettings {
                 slides_viewed: None,
                 quiz: Some(QuizTracking { slide: None }),
+                ..Default::default()
             },
         ),
         &quiz_inputs,
@@ -2740,6 +2744,7 @@ fn tr_17_published_player_vs_simulate_tracking_parity() {
             TrackingSettings {
                 slides_viewed: Some(SlidesViewedTracking::AtLeast { count: 2 }),
                 quiz: Some(QuizTracking { slide: None }),
+                ..Default::default()
             },
         ),
         &quiz_inputs,
@@ -2763,6 +2768,7 @@ fn tr_17_published_player_vs_simulate_tracking_parity() {
                 quiz: Some(QuizTracking {
                     slide: Some("results".into()),
                 }),
+                ..Default::default()
             },
         ),
         &fail_quiz_inputs,
@@ -2851,9 +2857,10 @@ fn m100_s16c_speed_tracks_navigation_retry_and_start_over() {
     playing.handle_input(&Input::Start, None);
     assert_eq!(playing.player.speed(), 2.0);
     assert_eq!(playing.media.rate(), 2.0);
+    // Start over is a new run at the speed the learner chose.
     playing.finish_restart(coursecraft_logic::Player::new(course).unwrap(), None);
-    assert_eq!(playing.player.speed(), 1.0);
-    assert_eq!(playing.media.rate(), 1.0);
+    assert_eq!(playing.player.speed(), 2.0);
+    assert_eq!(playing.media.rate(), 2.0);
 }
 
 #[test]
@@ -5843,4 +5850,26 @@ fn courselogic_player(course: &Course) -> coursecraft_logic::Player<'_> {
     let mut p = coursecraft_logic::Player::new(course).expect("player");
     p.handle(&Input::Start);
     p
+}
+
+#[test]
+fn the_start_gate_asks_a_returning_learner_only_when_the_course_says_so() {
+    use coursecraft_course::ResumeMode;
+    let raw = include_str!("../../../examples/hello-course/course.json");
+    for (mode, asks) in [
+        (ResumeMode::Always, false),
+        (ResumeMode::Never, false),
+        (ResumeMode::Ask, true),
+    ] {
+        let mut course: Course = serde_json::from_str(raw).expect("valid hello-course json");
+        course.player.resume = mode;
+        let mut playing = Playing::from_course(course, false).expect("valid course");
+        playing.show_start_gate();
+        assert!(playing.frame.awaiting_start);
+        assert!(!playing.frame.ask_resume, "nothing to resume yet");
+        playing.handle_input(&Input::Start, None);
+        playing.handle_input(&Input::Next, None);
+        playing.show_start_gate();
+        assert_eq!(playing.frame.ask_resume, asks, "{mode:?}");
+    }
 }

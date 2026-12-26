@@ -36,7 +36,7 @@ pub use animation::{
     timeline_path_from, timeline_path_pose,
 };
 pub use builtins::TimeSpent;
-pub use run::parse_numeric_entry;
+pub use run::{QuizResult, TrackingReports, VideoRuns, parse_numeric_entry};
 pub use spotlight::{
     AT_REST as SPOTLIGHT_AT_REST, HoleOutline, SpotlightEffectSample, SpotlightHoleSample,
     SpotlightPhase, SpotlightSample, TargetedHole, hole_scale_to_cover, sample_spotlight_effect,
@@ -685,6 +685,12 @@ pub enum Input {
     MediaEnded {
         object: String,
     },
+    /// The host could not load the media of `object` and offers a retry instead
+    /// of reporting its end. The video stops holding Next (`next_requires:
+    /// media_ends`); no event fires. Not for a play the browser only blocked.
+    MediaFailed {
+        object: String,
+    },
     /// A video's playback position, in milliseconds from the start of the
     /// clip. Hosts report it each frame while the video is playing.
     MediaTime {
@@ -988,6 +994,12 @@ pub enum Effect {
     },
     /// A zoomable picture opened enlarged over the slide.
     ZoomOpened {
+        object: String,
+    },
+    /// A video that Next waits for (`next_requires: media_ends`) has now been
+    /// watched to its end. The learner's saved progress changed.
+    VideoWatched {
+        slide: String,
         object: String,
     },
     /// The enlarged picture closed.
@@ -1471,6 +1483,14 @@ pub struct PlayerState {
     /// never in suspend data.
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub video_ended_once: BTreeSet<String>,
+    /// Slide id to the videos on it that played their whole length, recorded only
+    /// where Next waits for them (`next_requires: media_ends`). In suspend data.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub videos_watched: BTreeMap<String, BTreeSet<String>>,
+    /// Runtime-only: how much of each such video has played in this visit.
+    /// Cleared on slide entry; never in suspend data.
+    #[serde(skip)]
+    pub video_runs: VideoRuns,
     /// Runtime-only: media objects whose natural end arrived while a hold
     /// (the learner's pause, a timeline hold, the video window, or the
     /// author's `pause_media`) kept them from playing. The end applies when
@@ -1605,10 +1625,15 @@ pub struct PlayerState {
     /// styling. Never written to suspend data; cleared by a course restart.
     #[serde(skip)]
     pub visited_links: std::collections::HashSet<Link>,
-    /// Runtime-only: whether automatic `slides_viewed` tracking has already reported completion.
-    /// Never written to suspend data.
+    /// Whether automatic `slides_viewed` tracking has already reported completion.
+    /// In suspend data; worked out again for data that does not hold it.
     #[serde(default, skip_serializing)]
     pub slides_tracking_reported: bool,
+    /// What the variable option and the "all options" rule have reported, and a
+    /// quiz result waiting for the other options. In suspend data;
+    /// `finish_resume` works it out again for data that does not hold it.
+    #[serde(skip)]
+    pub tracking_reports: TrackingReports,
     /// Runtime-only: `(dialog_layer_id, object_id)` from the click input that
     /// showed the active dialog layer. Kept on `PlayerState` so hosts that
     /// rebuild `Player` each frame (`into_state` / `resume_trusted`) preserve
@@ -1740,6 +1765,8 @@ pub struct Player<'c> {
     suppress_next_double_click: Option<String>,
     /// Whether the end of a time limit closed an open graded question on this input.
     time_closed_question: bool,
+    /// The quiz that reports to the LMS was submitted on this input.
+    reporting_quiz_submitted: bool,
 }
 
 impl<'c> Player<'c> {
@@ -1907,6 +1934,7 @@ impl<'c> Player<'c> {
             hover_restores: BTreeMap::new(),
             suppress_next_double_click: None,
             time_closed_question: false,
+            reporting_quiz_submitted: false,
         };
         p.refresh_slide_cache();
         Ok(p)
@@ -1943,6 +1971,7 @@ impl<'c> Player<'c> {
             hover_restores: BTreeMap::new(),
             suppress_next_double_click: None,
             time_closed_question: false,
+            reporting_quiz_submitted: false,
         };
         p.refresh_slide_cache();
         p
@@ -2110,6 +2139,7 @@ impl<'c> Player<'c> {
             hover_restores: BTreeMap::new(),
             suppress_next_double_click: None,
             time_closed_question: false,
+            reporting_quiz_submitted: false,
         };
         // Saved states can list visible layers in a different order. Put them back
         // into `slide.layers` order (back to front), dropping nothing.
@@ -2142,13 +2172,26 @@ impl<'c> Player<'c> {
                     .collect();
             p.st.timeline_completed.extend(earlier);
         }
-        if let Some(threshold) = p.slides_viewed_threshold()
+        if !p.st.tracking_reports.settled
+            && let Some(threshold) = p.slides_viewed_threshold()
             && p.visited_play_slides() >= threshold
         {
             p.st.slides_tracking_reported = true;
         }
+        p.restore_tracking_reports();
         p.refresh_slide_cache();
         Ok(p)
+    }
+
+    /// Whether a restored learner has got anywhere: past the slide the course
+    /// starts on, on to a second slide, or to an answer. False for a new player.
+    #[must_use]
+    pub fn has_progress(&self) -> bool {
+        !self.st.visited.is_empty()
+            && (self.st.visited.len() > 1
+                || !self.st.answers.is_empty()
+                || self.st.slide
+                    != crate::draw::expanded_start(self.course, &self.slides, self.st.draw_seed))
     }
 
     pub(crate) fn slides_viewed_threshold(&self) -> Option<usize> {
@@ -2530,6 +2573,13 @@ impl<'c> Player<'c> {
         };
     }
 
+    /// The learner name and date the host supplied, for a host that replaces the
+    /// player and must hand them on.
+    #[must_use]
+    pub fn host_info(&self) -> &HostInfo {
+        &self.st.host
+    }
+
     /// Current fill-in text. Empty when the slide is not a fill-in question.
     #[must_use]
     pub fn text_entry(&self) -> &str {
@@ -2880,6 +2930,7 @@ impl<'c> Player<'c> {
                 self.st.timeline_completed.contains(&slide.id)
                     || self.st.base.ms >= slide.duration_ms
             }
+            NextRequirement::MediaEnds => self.videos_done(),
             NextRequirement::Variable { name } => self.value(&name) == Some(Value::Bool(true)),
         }
     }
@@ -4352,6 +4403,8 @@ mod bughunt_r2_motion;
 #[cfg(test)]
 mod builtin_tests;
 #[cfg(test)]
+mod completion_rule_tests;
+#[cfg(test)]
 mod f23_media_timeline_tests;
 #[cfg(test)]
 mod hunt0191_d_tests;
@@ -4394,8 +4447,6 @@ mod m92_video_controls_tests;
 #[cfg(test)]
 mod m92b_motion_tests;
 #[cfg(test)]
-mod motion_repeat_tests;
-#[cfg(test)]
 mod m94_t2_hover_restore_tests;
 #[cfg(test)]
 mod m94_t3_focus_tests;
@@ -4415,6 +4466,10 @@ mod m98_events_tests;
 mod m98_hidden_base_tests;
 #[cfg(test)]
 mod m98_runtime_fixes_tests;
+#[cfg(test)]
+mod motion_repeat_tests;
+#[cfg(test)]
+mod next_waits_for_videos_tests;
 #[cfg(test)]
 mod preview_subset_tests;
 #[cfg(test)]

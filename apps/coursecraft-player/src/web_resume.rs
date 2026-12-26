@@ -11,7 +11,7 @@ use std::collections::BTreeMap;
 #[cfg(target_arch = "wasm32")]
 use std::rc::Rc;
 
-use coursecraft_course::{Course, Issue};
+use coursecraft_course::{Course, Issue, ResumeMode};
 use coursecraft_logic::{Effect, Player, PlayerState, decode_suspend, encode_suspend};
 #[cfg(target_arch = "wasm32")]
 use eframe::wasm_bindgen::{JsCast as _, JsValue, closure::Closure};
@@ -44,6 +44,14 @@ impl<T: SuspendStorage + ?Sized> SuspendStorage for Box<T> {
 #[must_use]
 pub fn storage_key(course: &Course) -> String {
     format!("coursecraft:resume:{}", course.id)
+}
+
+/// Whether the start gate must ask a returning learner to resume or start over:
+/// the course asks, and the restored player has left the slide the course starts
+/// on or holds an answer. Ask before the first input.
+#[must_use]
+pub fn asks_to_resume(player: &Player<'_>) -> bool {
+    player.course().player.resume == ResumeMode::Ask && player.has_progress()
 }
 
 /// In-memory [`SuspendStorage`] implementation for tests.
@@ -134,7 +142,8 @@ impl<S: SuspendStorage> WebResume<S> {
     /// # Errors
     /// Returns validation issues if `course` itself is invalid.
     pub fn load_player<'c>(&self, course: &'c Course, seed: u32) -> Result<Player<'c>, Vec<Issue>> {
-        if let Some(raw) = self.storage.get(&self.key)
+        if course.player.resume != ResumeMode::Never
+            && let Some(raw) = self.storage.get(&self.key)
             && !raw.is_empty()
             && let Ok(decoded) = decode_suspend(course, &raw)
             && let Ok(player) = Player::resume(course, decoded)
@@ -179,6 +188,11 @@ impl<S: SuspendStorage> WebResume<S> {
     }
 
     fn save(&mut self, course: &Course, state: &PlayerState) {
+        // Nothing reads it back, and an older version's data must not return later.
+        if course.player.resume == ResumeMode::Never {
+            self.storage.remove(&self.key);
+            return;
+        }
         let encoded = encode_suspend(course, state);
         if self.last_saved.as_deref() != Some(encoded.as_str()) {
             self.storage.set(&self.key, &encoded);
@@ -438,5 +452,63 @@ mod tests {
             resumed.state().variables.get(&var_name),
             Some(&Value::Number(42.0))
         );
+    }
+
+    /// Storage holding a learner on the second slide.
+    fn on_the_second_slide(course: &Course) -> MemoryStorage {
+        let mut resume = WebResume::new(MemoryStorage::default(), course);
+        let mut player = Player::new(course).expect("player");
+        for input in [Input::Start, Input::Next] {
+            let effects = player.handle(&input);
+            resume.after_input(course, player.state(), &effects);
+        }
+        resume.storage
+    }
+
+    #[test]
+    fn a_course_that_never_resumes_ignores_and_forgets_saved_progress() {
+        let mut course = Course::from_json(HELLO).expect("hello course");
+        let storage = on_the_second_slide(&course);
+        course.player.resume = ResumeMode::Never;
+        let key = storage_key(&course);
+        assert!(storage.raw(&key).is_some());
+        let mut resume = WebResume::new(storage.clone(), &course);
+        let mut player = resume.load_player(&course, 1).expect("player");
+        assert_eq!(player.state().slide, 0);
+        let effects = player.handle(&Input::Start);
+        resume.after_input(&course, player.state(), &effects);
+        assert!(resume.storage.raw(&key).is_none());
+    }
+
+    #[test]
+    fn the_start_gate_asks_only_when_there_is_progress_to_resume() {
+        let mut course = Course::from_json(HELLO).expect("hello course");
+        let storage = on_the_second_slide(&course);
+        for (mode, asks) in [
+            (ResumeMode::Always, false),
+            (ResumeMode::Never, false),
+            (ResumeMode::Ask, true),
+        ] {
+            course.player.resume = mode;
+            let resume = WebResume::new(storage.clone(), &course);
+            let player = resume.load_player(&course, 1).expect("player");
+            assert_eq!(asks_to_resume(&player), asks, "{mode:?}");
+        }
+        course.player.resume = ResumeMode::Ask;
+        let fresh = Player::new(&course).expect("player");
+        assert!(!asks_to_resume(&fresh), "a first launch only shows Play");
+
+        // A course that starts on a later slide: neither a first launch nor a
+        // learner still on that slide has anything to resume.
+        let mut later = course.clone();
+        later.start_slide = course.slides().nth(1).map(|s| s.id.clone());
+        assert!(later.start_slide.is_some());
+        let mut player = Player::new(&later).expect("player");
+        assert_eq!(player.state().slide, 1);
+        assert!(!asks_to_resume(&player));
+        player.handle(&Input::Start);
+        assert!(!asks_to_resume(&player));
+        player.handle(&Input::Previous);
+        assert!(asks_to_resume(&player));
     }
 }

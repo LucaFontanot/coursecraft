@@ -2023,3 +2023,86 @@ fn m89_fix_checkpoint_progress_put_teaches_that_the_document_exists() {
     assert_eq!(header(last, "If-Match"), Some("*"));
     assert_eq!(header(last, "If-None-Match"), None);
 }
+
+#[test]
+fn a_course_that_never_resumes_starts_fresh_from_saved_progress() {
+    let mut course = hello_course();
+    let mut player = Player::new(&course).expect("player");
+    player.handle(&Input::Start);
+    player.handle(&Input::Next);
+    let document = serde_json::json!({
+        "suspend": coursecraft_logic::encode_suspend(&course, player.state()),
+        "completed": true,
+        "passed": true,
+    })
+    .to_string();
+    for (mode, resumes) in [
+        (coursecraft_course::ResumeMode::Always, true),
+        (coursecraft_course::ResumeMode::Ask, true),
+        (coursecraft_course::ResumeMode::Never, false),
+    ] {
+        course.player.resume = mode;
+        let mut lrs = FakeLrs::new().with(LrsMethod::Get, "coursecraft.progress", 200, &document);
+        let mut bridge = XapiBridge::new(xapi_params(), Flavor::Xapi, &course);
+        let (plan, warnings, mut now) = handshake(&mut bridge, &mut lrs, &course);
+        assert_eq!(plan.resume.is_some(), resumes, "{mode:?}: {warnings:?}");
+
+        // A worse new run is not sent over the pass the LRS holds.
+        let failed = [Effect::Score {
+            raw: 0,
+            max: 100,
+            percent: 0,
+            status: CompletionStatus::Failed,
+        }];
+        let _ = bridge.after_input(&mut lrs, &course, &PlayerState::default(), &failed, 0, now);
+        let _ = settle(&mut bridge, &mut lrs, &course, &mut now);
+        assert!(!verbs(&lrs).contains(&"failed".to_string()), "{mode:?}");
+    }
+}
+
+/// The progress document the last PUT carried, or nothing.
+fn last_saved(lrs: &FakeLrs) -> Option<String> {
+    lrs.requests
+        .iter()
+        .rfind(|request| request.method == LrsMethod::Put)
+        .and_then(|request| request.body.clone())
+}
+
+/// A required video or a waiting result is progress of its own: it reaches the
+/// LRS without another durable change. Other courses save when they did.
+#[test]
+fn a_watched_video_and_a_waiting_result_are_saved() {
+    let score = Effect::Score {
+        raw: 1,
+        max: 2,
+        percent: 50,
+        status: CompletionStatus::Incomplete,
+    };
+    let watched = Effect::VideoWatched {
+        slide: "s-intro".into(),
+        object: "v".into(),
+    };
+    for (flavor, params, answers) in [
+        (Flavor::Cmi5, cmi5_params(), cmi5_lrs as fn() -> FakeLrs),
+        (Flavor::Xapi, xapi_params(), xapi_lrs as fn() -> FakeLrs),
+    ] {
+        for (rule_all, effect, saved) in [
+            (false, watched.clone(), true),
+            (true, score.clone(), true),
+            (false, score.clone(), false),
+        ] {
+            let mut course = hello_course();
+            if rule_all {
+                course.tracking.rule = coursecraft_course::TrackingRule::All;
+            }
+            let mut lrs = answers();
+            let mut bridge = XapiBridge::new(params.clone(), flavor, &course);
+            let (_plan, _warnings, mut now) = handshake(&mut bridge, &mut lrs, &course);
+            let state = PlayerState::default();
+            let effects = [effect];
+            let _ = bridge.after_input(&mut lrs, &course, &state, &effects, 0, now);
+            let _ = settle(&mut bridge, &mut lrs, &course, &mut now);
+            assert_eq!(last_saved(&lrs).is_some(), saved, "{flavor:?} {effects:?}");
+        }
+    }
+}

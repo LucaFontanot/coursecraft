@@ -382,6 +382,14 @@ pub fn init_player(
     Ok((player, Some(lms), start_ms))
 }
 
+/// The learner starts from the beginning although the LMS has saved progress.
+pub fn start_over(lms: &LmsHandle) {
+    if let Ok(mut guard) = lms.try_borrow_mut() {
+        let (bridge, api) = &mut *guard;
+        bridge.start_over(api);
+    }
+}
+
 /// Forward effects and state to the LMS bridge after an input is handled.
 pub fn after_input(
     lms: &LmsHandle,

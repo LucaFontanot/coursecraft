@@ -16,6 +16,7 @@ mod questions;
 mod quiz;
 mod slides;
 mod triggers;
+mod watched_videos;
 
 pub(crate) use objects::frame_dimensions_allowed;
 use objects::{check_paragraphs, is_safe_relative_path};
@@ -2086,6 +2087,22 @@ fn check_tracking(course: &Course, cx: &mut Ctx<'_>) {
             );
         }
     }
+
+    if let Some(name) = &course.tracking.variable {
+        match crate::builtin_variable_kind(name)
+            .or_else(|| course.variable(name).map(|def| def.value.kind()))
+        {
+            None => cx.err_at(
+                "tracking/variable",
+                format!("variable {name:?} does not exist"),
+            ),
+            Some(ValueKind::Bool) => {}
+            Some(other) => cx.err_at(
+                "tracking/variable",
+                format!("variable {name:?} is {other:?}, not true/false"),
+            ),
+        }
+    }
 }
 
 fn check_course_results(course: &Course, cx: &mut Ctx<'_>) {
@@ -2367,6 +2384,7 @@ fn check_unknown_variable_refs(course: &Course, cx: &mut Ctx<'_>) {
                             cx.set_phase(Phase::UnknownVarSceneSlide(si, li));
                             cx.with_index(li, |cx| {
                                 check_slide_unknown_variable_refs(course, cx, slide);
+                                watched_videos::check_unplayable_videos(course, cx, slide);
                             });
                         }
                     });
@@ -2383,6 +2401,7 @@ fn check_unknown_variable_refs(course: &Course, cx: &mut Ctx<'_>) {
                             cx.set_phase(Phase::UnknownVarBankSlide(bi, si));
                             cx.with_index(si, |cx| {
                                 check_slide_unknown_variable_refs(course, cx, slide);
+                                watched_videos::check_unplayable_videos(course, cx, slide);
                             });
                         }
                     });
@@ -2925,6 +2944,7 @@ fn collect_scene_slide_issues(course: &Course, cx: &mut Ctx<'_>, si: usize, li: 
     cx.with_field_index("scenes", si, |cx| {
         cx.with_field_index("slides", li, |cx| {
             check_slide_unknown_variable_refs(course, cx, slide);
+            watched_videos::check_unplayable_videos(course, cx, slide);
         });
     });
 
@@ -3024,6 +3044,7 @@ fn collect_bank_slide_issues(course: &Course, cx: &mut Ctx<'_>, bi: usize, li: u
     cx.with_field_index("banks", bi, |cx| {
         cx.with_field_index("slides", li, |cx| {
             check_slide_unknown_variable_refs(course, cx, slide);
+            watched_videos::check_unplayable_videos(course, cx, slide);
         });
     });
 

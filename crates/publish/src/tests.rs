@@ -4620,6 +4620,7 @@ fn tr_12_slides_viewed_only_omits_mastery_and_preserves_tracking() {
     slides_only.tracking = TrackingSettings {
         slides_viewed: Some(SlidesViewedTracking::All),
         quiz: None,
+        ..Default::default()
     };
     let slides_only_json = slides_only.to_json_compact().expect("compact slides_only");
     let slides_only_input = PackageInput {
@@ -4700,6 +4701,7 @@ fn tr_12_slides_viewed_and_quiz_uses_completed_or_passed() {
     both.tracking = TrackingSettings {
         slides_viewed: Some(SlidesViewedTracking::AtLeast { count: 1 }),
         quiz: Some(QuizTracking { slide: None }),
+        ..Default::default()
     };
     let both_json = both.to_json_compact().expect("compact both");
     let both_input = PackageInput {
@@ -4757,6 +4759,43 @@ fn tr_12_slides_viewed_and_quiz_uses_completed_or_passed() {
 }
 
 #[test]
+fn a_quiz_result_that_waits_needs_a_pass_and_declares_no_scorm_mastery_score() {
+    use coursecraft_course::{
+        QuizSettings, QuizTracking, SlidesViewedTracking, TrackingRule, TrackingSettings,
+    };
+
+    let player_files = fake_player();
+    let no_media = |_src: &str| -> Option<Arc<[u8]>> { None };
+    let mut course = minimal_course("All Tracking");
+    course.quiz = Some(QuizSettings {
+        passing_percent: 80,
+    });
+    course.tracking = TrackingSettings {
+        slides_viewed: Some(SlidesViewedTracking::All),
+        quiz: Some(QuizTracking { slide: None }),
+        rule: TrackingRule::All,
+        ..Default::default()
+    };
+    let json = course.to_json_compact().expect("compact");
+    let input = PackageInput {
+        course: &course,
+        course_json: &json,
+        player_files: &player_files,
+        media: &no_media,
+        transcoder: None,
+        progress: None,
+        cancel: None,
+    };
+    let cmi5 = build_package_standard(&input, PackageStandard::Xapi(Flavor::Cmi5)).expect("cmi5");
+    let xml = tr_12_find_text(&cmi5, "cmi5.xml");
+    assert!(xml.contains("moveOn=\"Passed\""), "{xml}");
+    assert!(xml.contains("masteryScore=\"0.8\""), "{xml}");
+    let scorm =
+        build_package_standard(&input, PackageStandard::Scorm(Standard::Scorm12)).expect("scorm12");
+    assert!(!tr_12_find_text(&scorm, "imsmanifest.xml").contains("masteryscore"));
+}
+
+#[test]
 fn tr_12_quiz_only_and_no_quiz_settings_tracking_manifests() {
     use coursecraft_course::{QuizSettings, QuizTracking, SlidesViewedTracking, TrackingSettings};
     use coursecraft_strict_lms::{PackageStandardKind, validate_cmi5_xml, validate_package};
@@ -4773,6 +4812,7 @@ fn tr_12_quiz_only_and_no_quiz_settings_tracking_manifests() {
     quiz_with_pass.tracking = TrackingSettings {
         slides_viewed: None,
         quiz: Some(QuizTracking { slide: None }),
+        ..Default::default()
     };
     let quiz_with_pass_json = quiz_with_pass.to_json_compact().expect("compact");
     let quiz_with_pass_input = PackageInput {
@@ -4819,6 +4859,7 @@ fn tr_12_quiz_only_and_no_quiz_settings_tracking_manifests() {
     quiz_no_pass.tracking = TrackingSettings {
         slides_viewed: None,
         quiz: Some(QuizTracking { slide: None }),
+        ..Default::default()
     };
     let quiz_no_pass_json = quiz_no_pass.to_json_compact().expect("compact");
     let quiz_no_pass_input = PackageInput {
@@ -4861,6 +4902,7 @@ fn tr_12_quiz_only_and_no_quiz_settings_tracking_manifests() {
     both_no_pass.tracking = TrackingSettings {
         slides_viewed: Some(SlidesViewedTracking::All),
         quiz: Some(QuizTracking { slide: None }),
+        ..Default::default()
     };
     let both_no_pass_json = both_no_pass.to_json_compact().expect("compact");
     let both_no_pass_input = PackageInput {

@@ -127,7 +127,8 @@ impl<'c> Player<'c> {
     }
 
     /// Submit `quiz`: count the attempt, stop its clock and send its result. Only the
-    /// quiz that reports to the LMS sends `Score` and `Completion`. The end of its time
+    /// quiz that reports to the LMS sends `Score` and `Completion`, or waits for the other
+    /// completion options (see [`Player::report_quiz_result`]). The end of its time
     /// submits a quiz for good: a later submission does nothing until a retry.
     pub(super) fn submit_quiz(&mut self, quiz: Option<&'c QuizSet>, out: &mut Vec<Effect>) {
         if self
@@ -143,6 +144,25 @@ impl<'c> Player<'c> {
             clock.running = false;
             clock.pending_submit = false;
         }
+        let result = self.quiz_result(quiz);
+        if !self.course.quizzes.is_empty() {
+            out.push(Effect::QuizResult {
+                quiz: quiz.map(|quiz| quiz.id.clone()),
+                raw: result.raw,
+                max: result.max,
+                percent: result.percent,
+                passed: result.status != CompletionStatus::Failed,
+            });
+        }
+        let reporting = self.course.reporting_quiz_set().map(|quiz| &quiz.id);
+        if reporting == quiz.map(|quiz| &quiz.id) {
+            self.reporting_quiz_submitted = true;
+            self.report_quiz_result(result, out);
+        }
+    }
+
+    /// The result the answers give `quiz` right now, without submitting it.
+    pub(super) fn quiz_result(&self, quiz: Option<&QuizSet>) -> super::QuizResult {
         let slides = self.quiz_slides(quiz);
         let (raw, max) = self.points_and_max(&slides);
         // `percent_of` is the one percent rule (points share, with the
@@ -150,32 +170,29 @@ impl<'c> Player<'c> {
         // and 100 when there are no graded questions): `Course.ScorePercent`
         // and `Quiz.Passed` read the same value.
         let percent = u8::try_from(self.percent_of(&slides)).unwrap_or(100);
-        let status = match self.quiz_settings(quiz) {
-            Some(qz) if percent >= qz.passing_percent => CompletionStatus::Passed,
-            Some(_) => CompletionStatus::Failed,
-            None => CompletionStatus::Completed,
-        };
         let clamp = |v: u64| u32::try_from(v).unwrap_or(u32::MAX);
-        if !self.course.quizzes.is_empty() {
-            out.push(Effect::QuizResult {
-                quiz: quiz.map(|quiz| quiz.id.clone()),
-                raw: clamp(raw),
-                max: clamp(max),
-                percent,
-                passed: status != CompletionStatus::Failed,
-            });
-        }
-        let reporting = self.course.reporting_quiz_set().map(|quiz| &quiz.id);
-        if reporting != quiz.map(|quiz| &quiz.id) {
-            return;
-        }
-        out.push(Effect::Score {
+        super::QuizResult {
             raw: clamp(raw),
             max: clamp(max),
             percent,
-            status,
-        });
-        out.push(Effect::Completion { status });
+            status: match self.quiz_settings(quiz) {
+                Some(qz) if percent >= qz.passing_percent => CompletionStatus::Passed,
+                Some(_) => CompletionStatus::Failed,
+                None => CompletionStatus::Completed,
+            },
+        }
+    }
+
+    /// Whether `quiz` has a submitted result in restored state: a quiz was submitted, and
+    /// a retry has not cleared the answers of this one since.
+    pub(super) fn quiz_was_submitted(&self, quiz: Option<&QuizSet>) -> bool {
+        let scope = self.quiz_scope(quiz);
+        self.st.quiz_attempts > 0
+            && (!scope.graded
+                || self
+                    .slides
+                    .iter()
+                    .any(|s| scope.has(s) && self.st.answers.contains_key(&s.id)))
     }
 
     /// Whether review visits `slide`: an answered question of the quiz under review, and

@@ -997,6 +997,8 @@ Already done since the first comparison: local text to speech (Kokoro, `kokoro_v
   viewed, a quiz score and a variable (today `TrackingSettings` is "any" and has no variable
   rule); a `NextRequirement` that holds Next until each video on the slide has played its whole
   length. Runtime change: specify in `docs/spec/triggers.md` first.
+  **Built** except the share of slides viewed: `TrackingSettings.rule` and `.variable`, and
+  `NextRequirement::MediaEnds`.
 - **Rise 360 import** ✅ built: a Rise SCORM package becomes an editable course (text, lists, media,
   quizzes, tabs and accordions as layers) instead of one `web` object. Contract:
   `docs/formats/scorm/importer.md` › Packages published from Rise. Not checked against a real
@@ -1024,7 +1026,8 @@ Already done since the first comparison: local text to speech (Kokoro, `kokoro_v
 **Small gaps, each a few steps:**
 
 - Glossary terms marked in slide text, with a tooltip on point, press or Tab.
-- Learner caption colours and position; volume, speed and captions remembered across visits.
+- Learner caption colours and position. (**Built:** volume, mute, speed and the caption choices are
+  remembered across visits.)
 - Sequence questions dragged freely (today up/down buttons); matching as draggable tiles with
   pick-then-place from the keyboard.
 - Several questions on one slide; question look (header band, answer border, picked colour, Submit
@@ -1163,7 +1166,8 @@ the whole player and navigation model so it can hold what those settings say, an
   "player button pressed" event (M57), so a slide can replace or extend the default action, and
   custom player buttons (a tab or a bar button) can run triggers or open a lightbox slide.
 - **Resume**: always, never or ask the learner, per course; a resume prompt the author can
-  word; resume works the same on Web, SCORM, cmi5 and xAPI.
+  word; resume works the same on Web, SCORM, cmi5 and xAPI. **Built:** `player.resume` (Player ›
+  Features › When a learner comes back).
 - **Browser and size**: scale to fit, keep at size, fill the window, and the backdrop colour or
   picture around the slide; behaviour inside an LMS frame.
 - **Text labels**: every player string editable and translatable (M43's text labels), saved and

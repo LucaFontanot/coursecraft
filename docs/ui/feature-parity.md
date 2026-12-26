@@ -282,6 +282,9 @@ All question types with answer rows have built-in, theme-derived states for hove
 | Publish quality: pictures (Original, JPEG, WebP, PNG; quality; longest side) with presets Original, High, Standard, Light, Custom and a package size estimate | `course.set_publish_settings {output}` (Course Info › Output quality) | ✅ | — |
 | Navigation modes (free, restricted, locked) | `course.set_player` (Player › Menu › Menu access) | ✅ | — |
 | Caption look: author defaults (font, size as a share of the slide height, text and box colour, box opacity, top or bottom) and a learner menu (Aa button: Small to Extra large, box Course default, Solid or None; kept per course in the browser, or in the desktop player's prefs file; while the menu is open Left, Right and M are held back and a screen reader hears the highlighted row) | `course.set_player {caption_style}` (Player › Captions); player `Aa` button and menu in `player_frame/caption_menu.rs` | ✅ | M88 |
+| Next unlocks: always, when the timeline ends, when the videos have played, when a variable is true | `course.set_player` (Player › Features), `slide.set_player_overrides` (Properties › Slide) | ✅ | — |
+| Resume: always, never or ask the learner, with the author's own question | `course.set_player {resume}`, `course.set_strings` `resumePrompt` (Player › Features › When a learner comes back) | ✅ | — |
+| Volume, mute and playback speed remembered on the learner's device, per course | player (`player_prefs.rs`) | ✅ | — |
 | Slides that override a course player setting, named under it, with Use on all slides | Player window; `course.clear_slide_player_overrides` | ✅ | — |
 | Preview slide, scene, selected slides, course | `menu.rs` (`show_preview_menu_items`): Preview this slide, Preview this scene, Preview from here, Preview selected slides, Preview whole course | ✅ | M102 |
 | Publish web | `publish.rs` | ✅ | — |
@@ -289,7 +292,7 @@ All question types with answer rows have built-in, theme-derived states for hove
 | LTI server: pick a course in the LMS, class list, late grades | `apps/coursecraft-lti` (no editor control): Deep Linking picker over the `courses` in `lti.json`, class list with progress and score for instructors, scores kept and sent again after an outage | ✅ | — |
 | Publish a Common Cartridge (`.imscc`): a module per scene, a page per slide, a quiz per scene | `publish.rs` (LMS standard list), `coursecraft-cli publish --standard cartridge` | ✅ | — |
 | Published course works offline (service worker), and SCORM data lost with the connection is sent again | `course.set_publish_settings {offline}` (Publish › Web and LMS › Works offline); resending is always on (`Resend` in `coursecraft-lms`) | ✅ | — |
-| Tracking by slides viewed / quiz | `course.set_tracking` (Publish › LMS); SCORM 1.2 Report status as offers Automatic (quiz result wins) and Automatic (completion stays) | ✅ | — |
+| Tracking by slides viewed, quiz or a variable, any or all of them | `course.set_tracking` (Publish › LMS); SCORM 1.2 Report status as offers Automatic (quiz result wins) and Automatic (completion stays) | ✅ | — |
 | Publish video (MP4), Word, PDF | Export; the PDF and Word review documents can also list triggers, answers and feedback, alternative text and narration; the video can write its captions to a `.srt` file or draw them into the picture | ✅ | — |
 | Notes as learner transcript | player | ✅ | — |
 | Text labels (edit the player's own strings) | `course.set_strings` (Player › Text labels); without an override they show in the course's language (14 languages, `player_labels.rs`), else English | ✅ | M43 |

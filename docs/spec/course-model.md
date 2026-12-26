@@ -24,7 +24,7 @@ Course
 ├─ quizzes?         [{id, title, slide, questions[], settings}] (see Quiz options)
 ├─ question_defaults? {points?, penalty?, attempts?, shuffle?} (see Quiz options)
 ├─ tracking?        {slides_viewed?: {mode:"all"} | {mode:"at_least", count},
-│                    quiz?: {slide?}} (omitted when default / triggers-only)
+│                    quiz?: {slide?}, variable?, rule?: "any"|"all"} (omitted when default / triggers-only)
 ├─ player           {show_bar, show_nav, show_submit=false (omitted when false), show_menu, show_seekbar, show_speed, show_fullscreen (default true),
 │                    show_transcript=false (notes shown as a transcript tab),
 │                    show_title, show_volume, show_captions (default true),
@@ -33,8 +33,9 @@ Course
 │                            player's Play button; omitted when unset),
 │                    layout=classic (classic|sidebar; omitted when classic),
 │                    navigation=free (free|restricted|locked),
-│                    next_requires={"kind":"nothing"} (nothing|timeline_ends|variable{name}),
+│                    next_requires={"kind":"nothing"} (nothing|timeline_ends|media_ends|variable{name}),
 │                    seekbar=free (free|locked|until_timeline_ends; omitted when free),
+│                    resume=always (always|never|ask; what a returning learner finds; omitted when always),
 │                    swipe_prev, swipe_next (default true; touch swipe to previous/next, omitted when true),
 │                    caption_style? {font?, size_permille=38 (15..=150, thousandths of the displayed slide height),
 │                            text_color="#FFFFFF", background_color="#000000", background_opacity=78 (0..=100),
@@ -1266,7 +1267,7 @@ Scaling does not round. Positions and sizes are computed in `f64` and stored as 
 
 ## Tracking
 
-`tracking` is optional and omitted from `course.json` when default (`slides_viewed: null`, `quiz: null`), so existing courses stay byte-identical and continue using author triggers (`complete_course` and `submit_results`). When enabled, completion reports to the LMS when **any** enabled option is met; author triggers always remain active.
+`tracking` is optional and omitted from `course.json` when default (no option enabled, `rule: "any"`), so existing courses stay byte-identical and continue using author triggers (`complete_course` and `submit_results`). When enabled, completion reports to the LMS when **any** enabled option is met, or with `"rule": "all"` when **every** enabled option is; author triggers always remain active.
 
 ```json
 {
@@ -1283,7 +1284,10 @@ Scaling does not round. Positions and sizes are computed in `f64` and stored as 
   - **Slide counting:** Every slide in `scenes[].slides[]` counts toward the total; a bank-draw placeholder (`draw: { bank, count }`) counts as `count` slides (matching runtime play order). Masters, templates, and undrawn bank slides are never in play order and never count.
 - `quiz` (optional, omitted when `null`):
   - `{ "slide": id }` or `{}` (`slide` omitted when `null`): report quiz pass/fail and score on submit from the named results/question slide, or when all graded questions in play order are locked when `slide` is omitted.
+- `variable` (optional, omitted when `null`): the name of a true/false variable (project or built-in); met once it is true. Renaming the variable updates it.
+- `rule` (optional, omitted when `"any"`): `"any"` or `"all"`. See Tracking in [triggers.md](triggers.md).
 - **Validation (`Course::validate`):**
+  - `variable` naming a missing variable, or one that is not true/false, is an **Error** at `/tracking/variable`; one no trigger ever changes is a **Warning**.
   - `slides_viewed.count == 0` is an **Error** at `/tracking/slides_viewed/count`.
   - `slides_viewed.count > play_slide_count()` is a **Warning** (clamped to `play_slide_count()` at runtime).
   - `quiz.slide` pointing outside play order, or to a slide with neither a `submit_results` trigger nor a `question`, is a **Warning**.

@@ -34,6 +34,7 @@ mod m104_s8_tests;
 
 mod caption_menu;
 pub(crate) use caption_menu::paint_caption;
+mod resume_gate;
 pub use caption_menu::{
     CaptionMenuView, caption_menu_choice_keys, caption_menu_header_keys, is_choice_index_selected,
 };
@@ -184,6 +185,9 @@ pub struct FrameOutput {
     /// The learner pressed Play on the start gate. The host sends `Input::Start`
     /// and clears [`PlayerFrame::awaiting_start`].
     pub start: bool,
+    /// The learner turned the saved progress down on the start gate
+    /// ([`PlayerFrame::ask_resume`]). The host starts a fresh player instead.
+    pub start_fresh: bool,
 }
 
 impl Default for FrameOutput {
@@ -195,6 +199,7 @@ impl Default for FrameOutput {
             fullscreen_toggle: false,
             restart: false,
             start: false,
+            start_fresh: false,
         }
     }
 }
@@ -230,6 +235,11 @@ pub struct PlayerFrame {
     /// [`FrameOutput::start`]. The web player sets this so the first slide's
     /// audio starts from the learner's gesture, which browsers require.
     pub awaiting_start: bool,
+    /// The start gate asks whether to resume the saved progress: a Resume button
+    /// (reports [`FrameOutput::start`], as Enter and Space do) and a Start over
+    /// button (reports [`FrameOutput::start_fresh`]). The host sets it for a course
+    /// with `player.resume: ask` when there is progress to resume.
+    pub ask_resume: bool,
     /// Show captions. A chrome preference, not runtime state; it persists across
     /// slides for the session and defaults to off.
     pub captions_on: bool,
@@ -287,6 +297,7 @@ pub struct PlayerFrame {
     last_ended_heading: Option<Rect>,
     last_ended_small: Option<Rect>,
     last_start_button: Option<Rect>,
+    last_start_fresh_button: Option<Rect>,
     last_notice_rect: Option<Rect>,
     last_answer_required_rect: Option<Rect>,
     last_review_rect: Option<Rect>,
@@ -318,6 +329,7 @@ impl Default for PlayerFrame {
             overlay_strip: false,
             ended: false,
             awaiting_start: false,
+            ask_resume: false,
             captions_on: false,
             caption_prefs: CaptionPrefs::default(),
             caption_menu_open: false,
@@ -351,6 +363,7 @@ impl Default for PlayerFrame {
             last_ended_heading: None,
             last_ended_small: None,
             last_start_button: None,
+            last_start_fresh_button: None,
             last_notice_rect: None,
             last_answer_required_rect: None,
             last_review_rect: None,
@@ -410,6 +423,13 @@ impl PlayerFrame {
     #[must_use]
     pub fn start_button_rect(&self) -> Option<Rect> {
         self.last_start_button
+    }
+
+    /// The start gate's Start over button from the most recent frame, when the
+    /// gate asked whether to resume.
+    #[must_use]
+    pub fn start_fresh_button_rect(&self) -> Option<Rect> {
+        self.last_start_fresh_button
     }
 
     /// The learner's caption size and background choice.
@@ -494,6 +514,18 @@ impl PlayerFrame {
     #[must_use]
     pub fn volume(&self) -> f32 {
         self.volume
+    }
+
+    /// The volume when audible, else the level unmuting goes back to.
+    #[must_use]
+    pub fn audible_volume(&self) -> f32 {
+        if self.volume > 0.0 {
+            self.volume
+        } else if self.last_volume > 0.0 {
+            self.last_volume
+        } else {
+            1.0
+        }
     }
 
     /// Set the player volume, clamped and guarded against hostile floats.
@@ -671,6 +703,7 @@ impl PlayerFrame {
         self.last_ended_heading = None;
         self.last_ended_small = None;
         self.last_start_button = None;
+        self.last_start_fresh_button = None;
         self.last_notice_rect = None;
         self.last_answer_required_rect = None;
         self.last_review_rect = None;
@@ -799,7 +832,9 @@ impl PlayerFrame {
         let gated = self.awaiting_start && !self.ended;
         // Enter or Space on the gate starts the course; take the keys before
         // anything else can read them.
+        // With two buttons a DOM layer that owns focus knows which one the key is for.
         let start_key = gated
+            && !(self.ask_resume && self.focus.dom_focus_owner())
             && ui.input_mut(|i| {
                 i.consume_key(egui::Modifiers::NONE, egui::Key::Enter)
                     || i.consume_key(egui::Modifiers::NONE, egui::Key::Space)
@@ -1180,7 +1215,31 @@ impl PlayerFrame {
             }
         }
         let mut start = start_key;
-        if gated {
+        let mut start_fresh = false;
+        self.last_start_fresh_button = None;
+        if gated && self.ask_resume {
+            let accent = parse_color(&player.course().theme.accent)
+                .unwrap_or(Color32::from_rgb(0x2F, 0x6F, 0xEB));
+            let dim_rect = if valid_rect(slide_rect) {
+                slide_rect
+            } else {
+                full
+            };
+            let gate = resume_gate::draw_resume_gate(
+                ui,
+                dim_rect,
+                full,
+                cover.as_ref(),
+                accent,
+                player.course(),
+            );
+            self.last_start_button = gate.map(|gate| gate.resume);
+            self.last_start_fresh_button = gate.map(|gate| gate.start_over);
+            start_fresh = gate.is_some_and(|gate| gate.start_over_clicked);
+            start = !start_fresh && (start || gate.is_some_and(|gate| gate.resume_clicked));
+            // Nothing on the slide or in the chrome runs before the start.
+            inputs.clear();
+        } else if gated {
             let accent = parse_color(&player.course().theme.accent)
                 .unwrap_or(Color32::from_rgb(0x2F, 0x6F, 0xEB));
             let dim_rect = if valid_rect(slide_rect) {
@@ -1411,6 +1470,7 @@ impl PlayerFrame {
             fullscreen_toggle,
             restart,
             start,
+            start_fresh,
         }
     }
 

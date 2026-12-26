@@ -715,6 +715,11 @@ impl<'c> Player<'c> {
         };
         let was_reviewing = self.st.reviewing_from.is_some();
         self.st.reviewing_from = None;
+        // A quiz taken again reopens the waiting result only when that result is its own.
+        let reporting = self.course.reporting_quiz_set().map(|set| &set.id);
+        if quiz.is_none() || reporting.is_none() || reporting == quiz.map(|set| &set.id) {
+            self.st.tracking_reports.forget_unpassed_quiz();
+        }
         self.st.answers.retain(|id, _| keep(id));
         self.st.review_answers.retain(|id, _| keep(id));
         self.st.selected.clear();

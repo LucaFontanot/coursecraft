@@ -90,11 +90,11 @@ pub use types::{
     MAX_COMMENT_ID_CHARS, MAX_COMMENT_REVIEWER_BYTES, MAX_COMMENT_TEXT_BYTES, MAX_COMMENTS,
     MAX_FONT_FACES, MAX_FONT_FAMILY_CHARS, MAX_LANGUAGE_TAG_BYTES, MIN_IMAGE_QUALITY, NavMode,
     NextRequirement, PlayerLayout, PlayerSettings, PublishSettings, QuestionBank, QuizSettings,
-    QuizTracking, Rect, Resource, ResourceTarget, RevisitMode, SCHEMA_VERSION, Scene, SeekMode,
-    SeekbarBehaviour, Size, Slide, SlideCue, SlideCursor, SlidePlayerOverrides,
-    SlidesViewedTracking, TrackingSettings, Transition, TransitionEffect, VALID_TRIGGER_KEYS,
-    Value, ValueKind, VariableDef, chrome_string_default, fill, is_auto_builtin_state,
-    is_language_tag_valid, is_valid_trigger_key, placeholders,
+    QuizTracking, Rect, Resource, ResourceTarget, ResumeMode, RevisitMode, SCHEMA_VERSION, Scene,
+    SeekMode, SeekbarBehaviour, Size, Slide, SlideCue, SlideCursor, SlidePlayerOverrides,
+    SlidesViewedTracking, TrackingRule, TrackingSettings, Transition, TransitionEffect,
+    VALID_TRIGGER_KEYS, Value, ValueKind, VariableDef, chrome_string_default, fill,
+    is_auto_builtin_state, is_language_tag_valid, is_valid_trigger_key, placeholders,
 };
 pub use web_url::{
     VideoHost, embed_referrer_policy, normalize_web_url, video_host, video_watch_url,
