@@ -139,6 +139,8 @@ pub fn save_template_with_layouts(
         comments: Vec::new(),
         resources: Vec::new(),
         glossary: Vec::new(),
+        quizzes: Vec::new(),
+        question_defaults: coursecraft_course::QuestionDefaults::default(),
         editor: EditorSettings::default(),
     };
 

@@ -827,12 +827,17 @@ A slide may set the mouse cursor shown over it (`cursor`, omitted when unset, so
 |---|---|
 | `draw.bank` | The id of the question bank to draw from. It must exist. |
 | `draw.count` | How many questions to draw. At least 1 and at most the size of the bank. |
+| `draw.always` | Bank questions (slide ids) every draw includes, as part of `count`. Omitted when empty. |
+| `draw.never` | Bank questions (slide ids) this draw never picks. Omitted when empty. |
+| `question.draw_group` | A name. Questions of one bank with the same name are drawn together or not at all. Omitted when empty; at most 128 characters. |
 
 - Bank ids are valid names (1-128 chars of `[A-Za-z0-9_-]`) and unique among banks. Bank titles follow the same rule scenes use: they must not be empty.
 - Every bank slide goes through the same checks as a scene slide, at path `/banks/{i}/slides/{j}`, including its `player.next_requires` rule (a variable that does not exist or is not true/false is an error). Slide ids are unique across scenes, masters, templates and banks.
 - Every bank slide must have a question, and must not itself carry `draw`.
 - A slide with `draw` must not have a question. Its `bank` must exist, and its `count` must be at least 1 and at most the size of that bank.
 - Across the whole course, the `count`s drawn from one bank add up to at most that bank's size, so two draws from one bank never need the same question.
+- `always` and `never` name questions of the draw's own bank, and no question or group is in both. The questions always included, whole groups counted, are at most `count`; two draws never always include the same question; and enough questions stay to fill `count`. Each of these is an error under `draw`. A `count` that groups kept together cannot make exactly is a warning that says how many the draw picks.
+- Taking a question out of its bank takes it out of `always` and `never`; giving a draw another bank empties both.
 - A masters or template slide must not carry `draw`.
 - `Course::bank` finds a bank by id and `Course::bank_slide` finds a bank slide by id. `Course::play_slide` also finds bank slides after scene slides; `slides()` and `slide_index()` stay scene slides only. `slide` finds bank slides through `play_slide`, `slide_mut` also finds bank slides, and `all_slide_ids` includes bank slides.
 

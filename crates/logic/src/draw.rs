@@ -6,7 +6,7 @@
 
 use std::collections::BTreeMap;
 
-use coursecraft_course::{Course, Slide};
+use coursecraft_course::{BankDraw, Course, QuestionBank, Slide, best_draw_total, draw_units};
 
 use crate::run;
 
@@ -33,10 +33,16 @@ pub(crate) fn draw_origin<'c>(course: &'c Course, seed: u32, id: &str) -> Option
 }
 
 /// [`play_order`], each slide paired with the draw slide that drew it.
+///
+/// A draw takes first what it always includes, then the first free questions of the
+/// shuffled bank, and shows them in the shuffled order. Questions sharing a
+/// `draw_group` are taken whole, in the bank's order, at the place of their first
+/// question. A bank without groups and a draw without `always` or `never` take the
+/// front of the shuffled list.
 pub(crate) fn play_order_with_origin(course: &Course, seed: u32) -> Vec<(&Slide, Option<&Slide>)> {
     let mut out: Vec<(&Slide, Option<&Slide>)> = Vec::new();
-    // Per bank: (shuffled ids, how many already taken from the front).
-    let mut per_bank: BTreeMap<String, (Vec<String>, usize)> = BTreeMap::new();
+    // Per bank: the parts a draw takes whole, shuffled, taken ones left out.
+    let mut per_bank: BTreeMap<&str, Vec<Vec<&Slide>>> = BTreeMap::new();
 
     for slide in course.slides() {
         let Some(draw) = &slide.draw else {
@@ -46,29 +52,105 @@ pub(crate) fn play_order_with_origin(course: &Course, seed: u32) -> Vec<(&Slide,
         let Some(bank) = course.bank(&draw.bank) else {
             continue;
         };
-        let bank_id = bank.id.clone();
-        let (shuffled, taken) = per_bank.entry(bank_id.clone()).or_insert_with(|| {
-            let ids: Vec<String> = bank.slides.iter().map(|s| s.id.clone()).collect();
-            let mixed = run::seed_for(&bank_id, seed);
-            (run::shuffled_ids(&ids, mixed), 0)
-        });
-        let want = draw.count as usize;
-        let start = *taken;
-        let end = start.saturating_add(want).min(shuffled.len());
-        let picks: Vec<String> = shuffled
-            .iter()
-            .skip(start)
-            .take(end.saturating_sub(start))
-            .cloned()
+        let left = per_bank
+            .entry(bank.id.as_str())
+            .or_insert_with(|| shuffled_units(bank, seed));
+        // What another draw from this bank always includes is kept for it.
+        let reserved: Vec<&String> = course
+            .slides()
+            .filter(|s| s.id != slide.id)
+            .filter_map(|s| s.draw.as_ref())
+            .filter(|d| d.bank == draw.bank)
+            .flat_map(|d| d.always.iter())
             .collect();
-        *taken = end;
-        for id in picks {
-            if let Some(picked) = course.bank_slide(&id) {
-                out.push((picked, Some(slide)));
+        let picked = pick_units(left, draw, &reserved);
+        let mut kept = Vec::with_capacity(left.len());
+        for (unit, take) in std::mem::take(left).into_iter().zip(picked) {
+            if take {
+                out.extend(unit.into_iter().map(|drawn| (drawn, Some(slide))));
+            } else {
+                kept.push(unit);
             }
         }
+        *left = kept;
     }
     out
+}
+
+/// The bank's questions and groups in this session's order: every question shuffled
+/// with a seed mixed from `seed` and the bank id, each group at its first one.
+fn shuffled_units(bank: &QuestionBank, seed: u32) -> Vec<Vec<&Slide>> {
+    let ids: Vec<String> = bank.slides.iter().map(|s| s.id.clone()).collect();
+    let shuffled = run::shuffled_ids(&ids, run::seed_for(&bank.id, seed));
+    let place: BTreeMap<&str, usize> = shuffled
+        .iter()
+        .enumerate()
+        .map(|(i, id)| (id.as_str(), i))
+        .collect();
+    let mut units: Vec<(usize, Vec<&Slide>)> = draw_units(&bank.slides)
+        .into_iter()
+        .map(|unit| {
+            let slides: Vec<&Slide> = unit.iter().filter_map(|i| bank.slides.get(*i)).collect();
+            let first = slides
+                .iter()
+                .filter_map(|s| place.get(s.id.as_str()).copied())
+                .min()
+                .unwrap_or(usize::MAX);
+            (first, slides)
+        })
+        .collect();
+    units.sort_by_key(|(first, _)| *first);
+    units.into_iter().map(|(_, slides)| slides).collect()
+}
+
+/// Which of `units` the draw takes: the ones it always includes while they fit, then the
+/// first others that still let it reach the largest possible total up to its count.
+fn pick_units(units: &[Vec<&Slide>], draw: &BankDraw, reserved: &[&String]) -> Vec<bool> {
+    let names = |unit: &[&Slide], id: &str| unit.iter().any(|s| s.id == id);
+    let refused = |unit: &[&Slide]| draw.never.iter().any(|id| names(unit, id));
+    let mut left = draw.count as usize;
+    let mut taken = vec![false; units.len()];
+    for (slot, unit) in taken.iter_mut().zip(units) {
+        if unit.len() <= left && !refused(unit) && draw.always.iter().any(|id| names(unit, id)) {
+            *slot = true;
+            left = left.saturating_sub(unit.len());
+        }
+    }
+    let free: Vec<usize> = units
+        .iter()
+        .enumerate()
+        .filter(|(i, unit)| {
+            !taken.get(*i).copied().unwrap_or(true)
+                && !refused(unit)
+                && !reserved.iter().any(|id| names(unit, id))
+        })
+        .map(|(i, _)| i)
+        .collect();
+    let sizes: Vec<usize> = free
+        .iter()
+        .filter_map(|i| units.get(*i).map(Vec::len))
+        .collect();
+    // Single questions always fill the draw, so only groups need a look ahead.
+    let grouped = sizes.iter().any(|n| *n > 1);
+    let mut goal = if grouped {
+        best_draw_total(&sizes, left)
+    } else {
+        left.min(sizes.len())
+    };
+    for (k, (i, size)) in free.iter().zip(&sizes).enumerate() {
+        if *size > goal {
+            continue;
+        }
+        let after = goal.saturating_sub(*size);
+        let rest = sizes.get(k.saturating_add(1)..).unwrap_or(&[]);
+        if !grouped || best_draw_total(rest, after) == after {
+            if let Some(slot) = taken.get_mut(*i) {
+                *slot = true;
+            }
+            goal = after;
+        }
+    }
+    taken
 }
 
 /// The expanded play order restricted to `ids`, in play order. A slide is

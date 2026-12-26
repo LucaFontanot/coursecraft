@@ -1029,6 +1029,8 @@ pub fn import_pptx_with_limits(
         fonts: embedded_fonts,
         background_audio: None,
         glossary: Vec::new(),
+        quizzes: Vec::new(),
+        question_defaults: coursecraft_course::QuestionDefaults::default(),
         editor: Default::default(),
         resources: Vec::new(),
         text_styles: Vec::new(),

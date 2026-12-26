@@ -326,6 +326,7 @@ pub(super) fn question_insert(s: &mut Session, p: &Json) -> Result<Json> {
     let follow = super::slide::TitleFollowBefore::capture(&s.course, &sid);
     let prompt: Option<String> = opt(C, p, "prompt")?;
     let freeform_default = freeform_default_condition(&s.course);
+    let defaults = s.course.question_defaults;
     let theme = s.course.theme.clone();
     let slide_size = s.course.slide_size;
 
@@ -342,6 +343,7 @@ pub(super) fn question_insert(s: &mut Session, p: &Json) -> Result<Json> {
     if kind == QuestionKind::Freeform {
         question.correct_when = Some(freeform_default);
     }
+    defaults.apply(&mut question);
     let custom = prompt.is_some() && prompt.as_ref() != Some(&question.prompt);
     if let Some(prompt) = prompt {
         question.prompt = text(C, prompt, "prompt")?;

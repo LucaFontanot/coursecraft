@@ -969,6 +969,8 @@ fn settings_json(course: &Course) -> Json {
     put("slide_size", to_json(&course.slide_size));
     put("start_slide", to_json(&course.start_slide));
     put("quiz", to_json(&course.quiz));
+    put("quizzes", to_json(&course.quizzes));
+    put("question_defaults", to_json(&course.question_defaults));
     put("tracking", to_json(&course.tracking));
     put("player", to_json(&course.player));
     put("theme", to_json(&course.theme));

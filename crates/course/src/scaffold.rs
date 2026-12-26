@@ -75,6 +75,8 @@ pub fn default_multiple_choice_question() -> Question {
         return_if_wrong: false,
         one_per_target: true,
         drop_states_on_submit: false,
+        penalty: 0,
+        draw_group: String::new(),
         object_feedback: Vec::new(),
         correct_when: None,
         frame: None,

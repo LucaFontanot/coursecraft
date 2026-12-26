@@ -112,6 +112,7 @@ impl Course {
             }
         }
 
+        scoped.drop_quiz_references(|id| !kept_slide_ids.contains(id));
         adjust_tracking_for_scope(&mut scoped, &kept_slide_ids);
 
         for scene in &mut scoped.scenes {

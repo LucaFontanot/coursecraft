@@ -362,6 +362,8 @@ impl Session {
             fonts: Vec::new(),
             background_audio: None,
             glossary: Vec::new(),
+            quizzes: Vec::new(),
+            question_defaults: coursecraft_course::QuestionDefaults::default(),
             editor: Default::default(),
             resources: Vec::new(),
             text_styles: Vec::new(),
@@ -1302,6 +1304,8 @@ mod m98_layers_paste_tests;
 mod m98_triggers_batch_tests;
 #[cfg(test)]
 mod outline_tests;
+#[cfg(test)]
+mod quiz_options_tests;
 #[cfg(test)]
 mod slide_uid_tests;
 #[cfg(test)]

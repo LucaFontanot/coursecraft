@@ -4311,6 +4311,8 @@ mod m98_runtime_fixes_tests;
 #[cfg(test)]
 mod preview_subset_tests;
 #[cfg(test)]
+mod quiz_draw_tests;
+#[cfg(test)]
 mod s6_tests;
 #[cfg(test)]
 mod spotlight_tests;

@@ -14,9 +14,9 @@ use std::mem::size_of;
 use coursecraft_course::{
     BackgroundAudio, BankDraw, Color, Comment, Course, EditorSettings, Event, FillStyle, FontFace,
     GlossaryEntry, Group, Layer, MotionPath, NamedTextStyle, Object, ObjectKind, PlayerSettings,
-    Question, QuestionBank, QuizSettings, Resource, RevisitMode, Scene, Size, Slide, SlideCue,
-    SlideCursor, SlidePlayerOverrides, StateDef, Theme, TrackingSettings, Transition, Trigger,
-    VariableDef,
+    Question, QuestionBank, QuestionDefaults, QuizSet, QuizSettings, Resource, RevisitMode, Scene,
+    Size, Slide, SlideCue, SlideCursor, SlidePlayerOverrides, StateDef, Theme, TrackingSettings,
+    Transition, Trigger, VariableDef,
 };
 
 use crate::{EngineError, Result};
@@ -371,6 +371,9 @@ impl SlideFieldPatch {
         }
         if let Some(Some(draw)) = &self.draw {
             total = total.saturating_add(draw.bank.capacity());
+            for id in draw.always.iter().chain(&draw.never) {
+                total = total.saturating_add(size_of::<String>() + id.capacity());
+            }
         }
         if let Some(ids) = &self.hidden_placeholders {
             total = total.saturating_add(estimate_placeholder_ids(ids));
@@ -1056,6 +1059,8 @@ pub(crate) struct CourseHeaderSnapshot {
     pub(crate) variables: Vec<VariableDef>,
     pub(crate) start_slide: Option<String>,
     pub(crate) quiz: Option<QuizSettings>,
+    pub(crate) quizzes: Vec<QuizSet>,
+    pub(crate) question_defaults: QuestionDefaults,
     pub(crate) tracking: TrackingSettings,
     pub(crate) player: PlayerSettings,
     pub(crate) theme: Theme,
@@ -1088,6 +1093,8 @@ impl CourseHeaderSnapshot {
             feedback_layouts: _,
             start_slide,
             quiz,
+            quizzes,
+            question_defaults,
             tracking,
             player,
             theme,
@@ -1110,6 +1117,8 @@ impl CourseHeaderSnapshot {
             variables: variables.clone(),
             start_slide: start_slide.clone(),
             quiz: *quiz,
+            quizzes: quizzes.clone(),
+            question_defaults: *question_defaults,
             tracking: tracking.clone(),
             player: player.clone(),
             theme: theme.clone(),
@@ -1136,6 +1145,8 @@ impl CourseHeaderSnapshot {
             variables: s_variables,
             start_slide: s_start_slide,
             quiz: s_quiz,
+            quizzes: s_quizzes,
+            question_defaults: s_question_defaults,
             tracking: s_tracking,
             player: s_player,
             theme: s_theme,
@@ -1163,6 +1174,8 @@ impl CourseHeaderSnapshot {
             feedback_layouts: _,
             start_slide,
             quiz,
+            quizzes,
+            question_defaults,
             tracking,
             player,
             theme,
@@ -1184,6 +1197,8 @@ impl CourseHeaderSnapshot {
         *variables = s_variables;
         *start_slide = s_start_slide;
         *quiz = s_quiz;
+        *quizzes = s_quizzes;
+        *question_defaults = s_question_defaults;
         *tracking = s_tracking;
         *player = s_player;
         *theme = s_theme;
@@ -1210,6 +1225,8 @@ pub(crate) struct CourseHeaderPatch {
     pub(crate) variables: Option<Vec<VariableDef>>,
     pub(crate) start_slide: Option<Option<String>>,
     pub(crate) quiz: Option<Option<QuizSettings>>,
+    pub(crate) quizzes: Option<Vec<QuizSet>>,
+    pub(crate) question_defaults: Option<QuestionDefaults>,
     pub(crate) tracking: Option<TrackingSettings>,
     pub(crate) player: Option<PlayerSettings>,
     pub(crate) theme: Option<Theme>,
@@ -1238,6 +1255,8 @@ impl CourseHeaderPatch {
             variables: b_variables,
             start_slide: b_start_slide,
             quiz: b_quiz,
+            quizzes: b_quizzes,
+            question_defaults: b_question_defaults,
             tracking: b_tracking,
             player: b_player,
             theme: b_theme,
@@ -1265,6 +1284,8 @@ impl CourseHeaderPatch {
             feedback_layouts: _,
             start_slide: a_start_slide,
             quiz: a_quiz,
+            quizzes: a_quizzes,
+            question_defaults: a_question_defaults,
             tracking: a_tracking,
             player: a_player,
             theme: a_theme,
@@ -1289,6 +1310,8 @@ impl CourseHeaderPatch {
             variables: diff_field(b_variables, a_variables, &mut changed),
             start_slide: diff_field(b_start_slide, a_start_slide, &mut changed),
             quiz: diff_field(b_quiz, a_quiz, &mut changed),
+            quizzes: diff_field(b_quizzes, a_quizzes, &mut changed),
+            question_defaults: diff_field(b_question_defaults, a_question_defaults, &mut changed),
             tracking: diff_field(b_tracking, a_tracking, &mut changed),
             player: diff_field(b_player, a_player, &mut changed),
             theme: diff_field(b_theme, a_theme, &mut changed),
@@ -1316,6 +1339,8 @@ impl CourseHeaderPatch {
             variables: p_variables,
             start_slide: p_start_slide,
             quiz: p_quiz,
+            quizzes: p_quizzes,
+            question_defaults: p_question_defaults,
             tracking: p_tracking,
             player: p_player,
             theme: p_theme,
@@ -1343,6 +1368,8 @@ impl CourseHeaderPatch {
             feedback_layouts: _,
             start_slide,
             quiz,
+            quizzes,
+            question_defaults,
             tracking,
             player,
             theme,
@@ -1364,6 +1391,8 @@ impl CourseHeaderPatch {
         swap_if_some(p_variables, variables);
         swap_if_some(p_start_slide, start_slide);
         swap_if_some(p_quiz, quiz);
+        swap_if_some(p_quizzes, quizzes);
+        swap_if_some(p_question_defaults, question_defaults);
         swap_if_some(p_tracking, tracking);
         swap_if_some(p_player, player);
         swap_if_some(p_theme, theme);
@@ -1400,6 +1429,12 @@ impl CourseHeaderPatch {
             && let Some(slide) = &quiz.slide
         {
             total = total.saturating_add(slide.capacity());
+        }
+        if let Some(quizzes) = &self.quizzes {
+            total = total.saturating_add(estimate_vec_plain(quizzes));
+            for id in quizzes.iter().flat_map(|quiz| &quiz.questions) {
+                total = total.saturating_add(size_of::<String>() + id.capacity());
+            }
         }
         if let Some(player) = &self.player
             && let Some(logo) = &player.logo
@@ -2193,6 +2228,8 @@ impl CourseDelta {
             feedback_layouts: _,
             start_slide: b_start_slide,
             quiz: b_quiz,
+            quizzes: b_quizzes,
+            question_defaults: b_question_defaults,
             tracking: b_tracking,
             player: b_player,
             theme: b_theme,
@@ -2216,6 +2253,8 @@ impl CourseDelta {
             variables: b_variables,
             start_slide: b_start_slide,
             quiz: b_quiz,
+            quizzes: b_quizzes,
+            question_defaults: b_question_defaults,
             tracking: b_tracking,
             player: b_player,
             theme: b_theme,
@@ -3967,6 +4006,8 @@ mod tests {
                 return_if_wrong: false,
                 one_per_target: true,
                 drop_states_on_submit: false,
+                penalty: 0,
+                draw_group: String::new(),
                 object_feedback: Vec::new(),
                 correct_when: None,
                 frame: None,
@@ -3984,6 +4025,7 @@ mod tests {
             s.draw = Some(BankDraw {
                 bank: "bank1".to_owned(),
                 count: 3,
+                ..BankDraw::default()
             });
         });
         // 11. transition
@@ -4074,6 +4116,7 @@ mod tests {
         assert_header_field_roundtrip(&base, |c| {
             c.quiz = Some(QuizSettings {
                 passing_percent: 80,
+                ..QuizSettings::default()
             });
         });
         // 8. player
@@ -4583,6 +4626,8 @@ mod tests {
             variables: None,
             start_slide: None,
             quiz: None,
+            quizzes: None,
+            question_defaults: None,
             tracking: None,
             player: None,
             theme: None,
@@ -4753,6 +4798,8 @@ mod tests {
                     variables: None,
                     start_slide: None,
                     quiz: None,
+                    quizzes: None,
+                    question_defaults: None,
                     tracking: None,
                     player: None,
                     theme: None,

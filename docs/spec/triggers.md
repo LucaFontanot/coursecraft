@@ -866,6 +866,19 @@ FNV-1a / SplitMix64 / Fisher–Yates machinery used for sequence shuffles, via
 draws from one bank never pick the same question. A missing or short bank
 draws what exists and never panics, and the runtime never crashes on it.
 
+- **Always and never.** `draw.always` lists bank questions the draw takes first; they
+  count toward `count`. A question another draw of the same bank always includes is kept
+  for that draw. `draw.never` lists questions the draw does not pick; when a question is in both lists,
+  `never` wins. The questions of a draw always show in the shuffled order, so an
+  always-included one has no fixed place.
+- **Groups.** Bank questions with the same non-empty `question.draw_group` are drawn
+  together or not at all, one after another in the bank's order, at the shuffled place of
+  the first of them to come out. A rule on one question of a group holds for the whole
+  group. The draw walks the shuffled bank and takes a question or a group when the rest of
+  the bank can still bring the draw to its `count`; when no combination makes exactly
+  `count`, it aims at the largest total below it. A bank with no group and a draw with neither list pick
+  exactly as the rule above says, so a saved course keeps its draws.
+
 - **Seed.** The draw seed is chosen when the learner starts (`Player::new`
   uses 0; `Player::with_draw_seed` takes an explicit seed) and is stored in
   `PlayerState.draw_seed`. `Player::resume` rebuilds the play order from the

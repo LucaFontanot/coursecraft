@@ -9491,6 +9491,7 @@ fn course_with_draw(bank_size: usize, draw_count: u32, draw_id: &str) -> Course 
     draw.draw = Some(BankDraw {
         bank: "bank1".into(),
         count: draw_count,
+        ..BankDraw::default()
     });
     draw.triggers.clear();
     c
@@ -9544,6 +9545,7 @@ fn two_draws_from_one_bank_never_overlap_over_50_seeds() {
         second.draw = Some(BankDraw {
             bank: "bank1".into(),
             count: 2,
+            ..BankDraw::default()
         });
         second.triggers.clear();
     }
@@ -14077,6 +14079,8 @@ fn gb_03_course() -> Course {
         comments: Vec::new(),
         resources: Vec::new(),
         glossary: Vec::new(),
+        quizzes: Vec::new(),
+        question_defaults: coursecraft_course::QuestionDefaults::default(),
         editor: coursecraft_course::EditorSettings::default(),
     }
 }
@@ -14552,6 +14556,8 @@ fn gb_04_interactive_group_keyboard_objects_and_focus() {
         comments: Vec::new(),
         resources: Vec::new(),
         glossary: Vec::new(),
+        quizzes: Vec::new(),
+        question_defaults: coursecraft_course::QuestionDefaults::default(),
         editor: coursecraft_course::EditorSettings::default(),
     };
 
@@ -14874,6 +14880,8 @@ fn gb_05_suspend_data_interactive_groups_and_golden_compat() {
         comments: Vec::new(),
         resources: Vec::new(),
         glossary: Vec::new(),
+        quizzes: Vec::new(),
+        question_defaults: coursecraft_course::QuestionDefaults::default(),
         editor: coursecraft_course::EditorSettings::default(),
     };
 
@@ -16765,6 +16773,7 @@ fn m50_s4_quiz_passing_percent_tracks_course_quiz_setting() {
 
     course.quiz = Some(coursecraft_course::QuizSettings {
         passing_percent: 85,
+        ..coursecraft_course::QuizSettings::default()
     });
     let player_with_quiz = Player::new(&course).expect("player");
     assert_eq!(

@@ -9,6 +9,7 @@ mod masters_play;
 mod masters_play_tests;
 mod objects;
 mod questions;
+mod quiz;
 mod scope;
 mod theme;
 mod triggers;
@@ -61,6 +62,10 @@ pub use questions::{
     HotspotShape, MatchPair, NumericAnswer, NumericCondition, ObjectFeedback, Question,
     QuestionKind, Scoring, WordBankSegment, format_numeric_value, language_uses_decimal_comma,
     word_bank_blanks_of, word_bank_segments,
+};
+pub use quiz::{
+    MAX_QUESTION_PENALTY, MAX_QUIZ_SETS, MAX_QUIZ_TIME_LIMIT_S, MIN_QUIZ_TIME_LIMIT_S,
+    QuestionDefaults, QuizSet, best_draw_total, draw_units,
 };
 pub use scope::PublishScope;
 pub use theme::{

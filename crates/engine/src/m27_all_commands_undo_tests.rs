@@ -191,6 +191,8 @@ fn make_empty_question(kind: QuestionKind, prompt: &str) -> Question {
         return_if_wrong: false,
         one_per_target: true,
         drop_states_on_submit: false,
+        penalty: 0,
+        draw_group: String::new(),
         object_feedback: Vec::new(),
         correct_when: None,
         frame: None,
@@ -1272,6 +1274,7 @@ fn fixture_session() -> Session {
     slide_draw.draw = Some(BankDraw {
         bank: "bank1".into(),
         count: 1,
+        ..BankDraw::default()
     });
 
     c.scenes[0].slides.extend([
@@ -1292,6 +1295,13 @@ fn fixture_session() -> Session {
         title: "Scene 2".into(),
         start_slide: None,
         slides: vec![make_empty_slide("scene2_s1", "Scene 2 Slide 1")],
+    });
+    c.quizzes.push(coursecraft_course::QuizSet {
+        id: "quiz1".into(),
+        title: "Quiz".into(),
+        slide: "scene2_s1".into(),
+        questions: vec!["slide_q_fib".into(), "slide_q_num".into()],
+        settings: coursecraft_course::QuizSettings::default(),
     });
 
     s
@@ -1364,6 +1374,19 @@ fn command_cases() -> Vec<(&'static str, Json)> {
             }),
         ),
         ("course.set_quiz", json!({ "passing_percent": 75 })),
+        (
+            "course.set_question_defaults",
+            json!({ "points": 5, "penalty": 1 }),
+        ),
+        (
+            "quiz.insert",
+            json!({ "slide": "slide2", "questions": ["slide_q_mc", "slide_draw"] }),
+        ),
+        (
+            "quiz.update",
+            json!({ "quiz": "quiz1", "questions": ["slide_q_seq"], "time_limit_s": 60 }),
+        ),
+        ("quiz.delete", json!({ "quiz": "quiz1" })),
         (
             "course.set_publish_settings",
             json!({ "lms_status": "passed_failed" }),
