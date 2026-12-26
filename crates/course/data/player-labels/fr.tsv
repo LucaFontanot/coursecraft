@@ -35,6 +35,7 @@ closeWindow	Vous pouvez fermer cette fenêtre.
 loading	Chargement
 startCourse	Commencer
 fillInPlaceholder	Saisissez votre réponse
+countHint	Nombre entier. Les flèches haut et bas le modifient.
 choosePlaceholder	Choisir…
 captions	Activer ou désactiver les sous-titres
 captionStyle	Taille du texte des sous-titres
@@ -128,8 +129,19 @@ radioGroup	Groupe d'options
 timer	Minuteur
 quizTime	Temps restant
 quizTimeUp	Le temps est écoulé. Vos réponses ont été envoyées.
+questionTime	Temps pour cette question
+questionTimeUp	Le temps prévu pour cette question est écoulé.
 quizPaused	Le quiz est en pause. Appuyez sur Lecture pour continuer.
+questionPaused	En pause. Appuyez sur Lecture pour continuer.
+countMore	Un de plus
+countFewer	Un de moins
 retryRefused	Vous ne pouvez pas refaire ce quiz : le temps prévu pour ses questions est écoulé. Vos réponses sont conservées.
+noQuizAttempts	Vous avez fait ce quiz autant de fois que permis. Vos réponses sont conservées.
+resultsScore	Score : {percent} % ({points} points sur {max})
+resultsPassed	Réussi
+resultsFailed	Non réussi
+notAnswered	Sans réponse
+yourAnswer	Votre réponse : {answer}
 progressMeter	Jauge de progression
 input	Saisie
 marker	Marqueur

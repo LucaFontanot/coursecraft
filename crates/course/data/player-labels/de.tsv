@@ -35,6 +35,7 @@ closeWindow	Sie können dieses Fenster schließen.
 loading	Wird geladen
 startCourse	Starten
 fillInPlaceholder	Antwort eingeben
+countHint	Ganze Zahl. Die Pfeiltasten nach oben und unten ändern sie.
 choosePlaceholder	Wählen…
 captions	Untertitel ein/aus
 captionStyle	Textgröße der Untertitel
@@ -128,8 +129,19 @@ radioGroup	Optionsgruppe
 timer	Timer
 quizTime	Verbleibende Zeit
 quizTimeUp	Die Zeit ist abgelaufen. Ihre Antworten wurden abgegeben.
+questionTime	Zeit für diese Frage
+questionTimeUp	Die Zeit für diese Frage ist abgelaufen.
 quizPaused	Das Quiz ist angehalten. Drücken Sie „Wiedergabe“, um fortzufahren.
+questionPaused	Angehalten. Drücken Sie „Wiedergabe“, um fortzufahren.
+countMore	Eins mehr
+countFewer	Eins weniger
 retryRefused	Sie können dieses Quiz nicht noch einmal machen: Die Zeit für die Fragen ist abgelaufen. Ihre Antworten bleiben erhalten.
+noQuizAttempts	Sie haben dieses Quiz so oft gemacht, wie es erlaubt ist. Ihre Antworten bleiben erhalten.
+resultsScore	Ergebnis: {percent} % ({points} von {max} Punkten)
+resultsPassed	Bestanden
+resultsFailed	Nicht bestanden
+notAnswered	Nicht beantwortet
+yourAnswer	Ihre Antwort: {answer}
 progressMeter	Fortschrittsanzeige
 input	Eingabe
 marker	Markierung

@@ -35,6 +35,7 @@ closeWindow	Puedes cerrar esta ventana.
 loading	Cargando
 startCourse	Empezar
 fillInPlaceholder	Escribe tu respuesta
+countHint	Número entero. Las flechas arriba y abajo lo cambian.
 choosePlaceholder	Elegir…
 captions	Activar o desactivar subtítulos
 captionStyle	Tamaño del texto de los subtítulos
@@ -128,8 +129,19 @@ radioGroup	Grupo de opciones
 timer	Temporizador
 quizTime	Tiempo restante
 quizTimeUp	Se acabó el tiempo. Tus respuestas se han enviado.
+questionTime	Tiempo para esta pregunta
+questionTimeUp	Se acabó el tiempo para esta pregunta.
 quizPaused	El cuestionario está en pausa. Pulsa Reproducir para continuar.
+questionPaused	En pausa. Pulsa Reproducir para continuar.
+countMore	Uno más
+countFewer	Uno menos
 retryRefused	No puedes volver a hacer este cuestionario: se acabó el tiempo para sus preguntas. Tus respuestas se conservan.
+noQuizAttempts	Ya has hecho este cuestionario todas las veces permitidas. Tus respuestas se conservan.
+resultsScore	Puntuación: {percent} % ({points} de {max} puntos)
+resultsPassed	Aprobado
+resultsFailed	No aprobado
+notAnswered	Sin responder
+yourAnswer	Tu respuesta: {answer}
 progressMeter	Medidor de progreso
 input	Entrada
 marker	Marcador

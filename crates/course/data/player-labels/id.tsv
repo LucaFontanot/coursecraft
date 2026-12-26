@@ -35,6 +35,7 @@ closeWindow	Anda dapat menutup jendela ini.
 loading	Memuat
 startCourse	Mulai
 fillInPlaceholder	Ketik jawaban Anda
+countHint	Bilangan bulat. Tombol panah atas dan bawah mengubahnya.
 choosePlaceholder	Pilih…
 captions	Subtitel nyala/mati
 captionStyle	Ukuran teks subtitel
@@ -128,8 +129,19 @@ radioGroup	Grup pilihan
 timer	Pengatur waktu
 quizTime	Sisa waktu
 quizTimeUp	Waktu habis. Jawaban Anda telah dikirim.
+questionTime	Waktu untuk soal ini
+questionTimeUp	Waktu untuk soal ini sudah habis.
 quizPaused	Kuis dijeda. Tekan Putar untuk melanjutkan.
+questionPaused	Dijeda. Tekan Putar untuk melanjutkan.
+countMore	Tambah satu
+countFewer	Kurangi satu
 retryRefused	Anda tidak dapat mengulang kuis ini: waktu untuk soalnya sudah habis. Jawaban Anda tetap tersimpan.
+noQuizAttempts	Anda sudah mengerjakan kuis ini sebanyak yang diizinkan. Jawaban Anda tetap tersimpan.
+resultsScore	Skor: {percent}% ({points} dari {max} poin)
+resultsPassed	Lulus
+resultsFailed	Tidak lulus
+notAnswered	Tidak dijawab
+yourAnswer	Jawaban Anda: {answer}
 progressMeter	Pengukur progres
 input	Input
 marker	Penanda
