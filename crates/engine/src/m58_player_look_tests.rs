@@ -160,6 +160,28 @@ fn a_preset_carries_the_menus_look_and_not_its_entries() {
 }
 
 #[test]
+fn a_preset_brings_no_javascript() {
+    let mut from = Session::blank("From");
+    from.execute(
+        "player.button_add",
+        &json!({ "label": "Help", "steps": [
+            { "action": { "action": "run_javascript", "code": "alert(1)" } },
+            { "action": { "action": "print_slide" } }
+        ] }),
+    )
+    .unwrap();
+    let preset = from.execute("course.export_player", &json!({})).unwrap();
+    let mut to = Session::blank("To");
+    let done = to
+        .execute("course.import_player", &json!({ "json": preset }))
+        .unwrap();
+    assert!(done["skipped"].to_string().contains("no JavaScript"));
+    let steps = &to.course.player.buttons[0].steps;
+    assert_eq!(steps.len(), 1);
+    assert_eq!(steps[0].action, coursecraft_course::Action::PrintSlide);
+}
+
+#[test]
 fn a_preset_written_before_the_menu_had_a_look_still_loads() {
     let mut s = Session::blank("Old");
     s.execute("menu.create", &json!({})).unwrap();

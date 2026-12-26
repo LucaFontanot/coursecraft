@@ -1102,6 +1102,7 @@ When importing presentations from PowerPoint (.pptx), speaker notes defined on t
 - `menu.create` starts from the scenes; its headings keep the translations of the scene titles.
 - A slide added to the course is not added to the tree: `menu.add_missing` and the Player window say which are missing and add them.
 - A player preset (`course.export_player`) carries how the menu looks, `menu {numbered, search}`, and not its entries: they name this course's slides. Importing it into a course without a menu of its own skips that part and says so. A theme pack carries neither.
+- Importing a player preset leaves out every button step that runs JavaScript, and names it in `skipped`: a look from someone else brings no code into the course.
 - An exported player preset holds every part of `player` and `theme.player`, also those at their default. A part an older preset does not know (your own buttons with their translations, the backdrop, the size, the learner's settings, the caption look, the own colours and so on) stays as the course has it; only a preset with a list of `buttons`, even an empty one, replaces them, and the result says how many went. The parts the first presets already had (`logo`, `cover`, `layout`, `mode` and the like) were left out at their default, so a missing one still means the default.
 
 ## Theme
