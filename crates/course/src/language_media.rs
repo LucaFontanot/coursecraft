@@ -45,7 +45,7 @@ pub fn media_slot_role(slot: &str) -> Option<MediaRole> {
     }
 }
 
-fn object_slots<'a>(object: &'a Object) -> Vec<(&'static str, MediaRole, &'a str)> {
+fn object_slots(object: &Object) -> Vec<(&'static str, MediaRole, &str)> {
     if object.is_placeholder() {
         return Vec::new();
     }

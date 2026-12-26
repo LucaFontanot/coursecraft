@@ -129,7 +129,6 @@ impl<'c, 'a> Lesson<'c, 'a> {
             practice: 0,
             scored: 0,
             comments: Vec::new(),
-            languages: Vec::new(),
             solutions_cut: 0,
             feedback_cut: 0,
             deep: 0,

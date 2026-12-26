@@ -1055,8 +1055,11 @@ fn carry_files(
     }
 }
 
+/// Ids with what each stands for: a text or a file.
+type IdList = Vec<(String, String)>;
+
 /// Every text of a slide, the parts of copies included, and its media slots.
-fn slide_ids(course: &Course, slide: &Slide) -> (Vec<(String, String)>, Vec<(String, String)>) {
+fn slide_ids(course: &Course, slide: &Slide) -> (IdList, IdList) {
     let mut plain = slide.clone();
     plain.component_copies.clear();
     let mut units = Vec::new();

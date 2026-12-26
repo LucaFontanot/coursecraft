@@ -94,11 +94,15 @@ pub(crate) fn publish(args: &Publish, language: Option<&str>, each: bool) -> Res
     }
     for (tag, name) in course.language_choices() {
         println!("{name} ({tag})");
-        run(
+        let code = run(
             Some(tag),
             args.out.as_deref().map(|zip| zip_for(zip, tag)),
             args.out_dir.as_deref().map(|dir| dir.join(tag)),
         )?;
+        // One language that was not published is not a success.
+        if code != ExitCode::SUCCESS {
+            return Ok(code);
+        }
     }
     Ok(ExitCode::SUCCESS)
 }

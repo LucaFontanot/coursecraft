@@ -793,7 +793,7 @@ fn language_row(editor: &mut Editor, ui: &mut Ui, tag: &str, edits: &mut Vec<Edi
         ] {
             crate::widgets::radio_value(ui, &mut state.list, list, crate::tl!(label));
         }
-        ui.label(coursecraft_render::small(&translate_with(
+        ui.label(coursecraft_render::small(translate_with(
             "{done} of {total} texts translated",
             &[
                 ("done", &format_integer(done)),

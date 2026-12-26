@@ -229,6 +229,7 @@ fn session_tag(value: &str) -> Option<String> {
 }
 
 #[cfg(all(test, not(target_arch = "wasm32")))]
+#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     use super::*;
     use coursecraft_logic::Input;

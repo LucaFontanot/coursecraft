@@ -360,6 +360,13 @@ fn a_video_held_at_a_cue_stays_held_with_its_new_file() {
         }))
         .unwrap(),
     );
+    slide.triggers.push(
+        serde_json::from_value(json!({
+            "when": { "event": "click", "object": "b" },
+            "action": { "action": "hide_layer", "layer": "ask" }
+        }))
+        .unwrap(),
+    );
     let mut other = italian(&main);
     if let ObjectKind::Video { src, .. } = &mut other.scenes[0].slides[0].objects[2].kind {
         *src = "video/it.mp4".to_owned();
@@ -384,9 +391,7 @@ fn a_video_held_at_a_cue_stays_held_with_its_new_file() {
         op: crate::MediaOp::Play,
     }));
     // Closing the layer goes on from the cue, not from the beginning.
-    let effects = player.handle(&Input::CloseLayer {
-        layer: "ask".into(),
-    });
+    let effects = player.handle(&Input::Click { object: "b".into() });
     assert_eq!(
         film(player.state()),
         Some(crate::MediaPlaybackState::Playing)
