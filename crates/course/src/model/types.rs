@@ -160,6 +160,8 @@ pub const CHROME_STRINGS: &[(&str, &str)] = &[
     ("checkbox", "Checkbox"),
     ("radioGroup", "Radio group"),
     ("timer", "Timer"),
+    ("quizTime", "Time left"),
+    ("quizTimeUp", "Time is up. Your answers were submitted."),
     ("progressMeter", "Progress meter"),
     ("input", "Input"),
     ("marker", "Marker"),

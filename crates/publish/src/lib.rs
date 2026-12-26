@@ -395,7 +395,7 @@ fn scorm_mastery_score(course: &Course, standard: Standard) -> Option<u8> {
     if slides_only || completion_status_mode {
         None
     } else {
-        course.quiz.map(|q| q.passing_percent)
+        course.reporting_quiz().map(|q| q.passing_percent)
     }
 }
 
@@ -2066,19 +2066,25 @@ fn build_package_entries(
                 bytes: Arc::from(marker.into_bytes()),
             });
             let (move_on, mastery_score) = if course.tracking.is_default() {
-                (MoveOn::Auto, course.quiz.map(|q| q.passing_percent))
+                (
+                    MoveOn::Auto,
+                    course.reporting_quiz().map(|q| q.passing_percent),
+                )
             } else {
                 match (&course.tracking.slides_viewed, &course.tracking.quiz) {
                     (Some(_), None) => (MoveOn::Completed, None),
-                    (None, Some(_)) => match course.quiz {
+                    (None, Some(_)) => match course.reporting_quiz() {
                         Some(q) => (MoveOn::Passed, Some(q.passing_percent)),
                         None => (MoveOn::Completed, None),
                     },
                     (Some(_), Some(_)) => (
                         MoveOn::CompletedOrPassed,
-                        course.quiz.map(|q| q.passing_percent),
+                        course.reporting_quiz().map(|q| q.passing_percent),
                     ),
-                    (None, None) => (MoveOn::Auto, course.quiz.map(|q| q.passing_percent)),
+                    (None, None) => (
+                        MoveOn::Auto,
+                        course.reporting_quiz().map(|q| q.passing_percent),
+                    ),
                 }
             };
             let spec = PackageSpec {

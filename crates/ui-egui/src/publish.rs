@@ -1011,7 +1011,7 @@ fn show_course_rows(editor: &mut Editor, ui: &mut egui::Ui, form: &Form, busy: b
         editor.open_output_quality();
     }
     if editor.ui.publish.destination == PublishDestination::Lms {
-        let score = editor.session.course.quiz.map_or_else(
+        let score = editor.session.course.reporting_quiz().map_or_else(
             || tl!("Not graded").to_owned(),
             |quiz| {
                 crate::i18n::translate_with(

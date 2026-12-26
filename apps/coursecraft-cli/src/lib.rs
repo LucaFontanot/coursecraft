@@ -1958,7 +1958,7 @@ fn build_manifest_xml(course: &Path) -> Res<String> {
     let mastery_score = if c.tracking.slides_viewed.is_some() && c.tracking.quiz.is_none() {
         None
     } else {
-        c.quiz.map(|q| q.passing_percent)
+        c.reporting_quiz().map(|q| q.passing_percent)
     };
 
     let spec = coursecraft_scorm::ManifestSpec {

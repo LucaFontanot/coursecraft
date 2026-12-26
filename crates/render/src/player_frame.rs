@@ -289,6 +289,7 @@ pub struct PlayerFrame {
     last_notice_rect: Option<Rect>,
     last_answer_required_rect: Option<Rect>,
     last_review_rect: Option<Rect>,
+    last_quiz_time_rect: Option<Rect>,
     last_slide_rect: Option<Rect>,
     /// The learner dismissed the notice, so it stays hidden for the session.
     notice_dismissed: bool,
@@ -352,6 +353,7 @@ impl Default for PlayerFrame {
             last_notice_rect: None,
             last_answer_required_rect: None,
             last_review_rect: None,
+            last_quiz_time_rect: None,
             last_slide_rect: None,
             notice_dismissed: false,
             focus: crate::focus::FocusManager::new(),
@@ -562,6 +564,12 @@ impl PlayerFrame {
         self.last_review_rect
     }
 
+    /// Screen rect of the time left in the quiz, while it is showing.
+    #[must_use]
+    pub fn quiz_time_rect(&self) -> Option<Rect> {
+        self.last_quiz_time_rect
+    }
+
     /// Set the caption to present on the next frame.
     ///
     /// The app passes the current [`crate::media_driver::CaptionFrame`]; the
@@ -665,6 +673,7 @@ impl PlayerFrame {
         self.last_notice_rect = None;
         self.last_answer_required_rect = None;
         self.last_review_rect = None;
+        self.last_quiz_time_rect = None;
         self.drawer_view = DrawerView::default();
         // The host's DOM layer still owns typing after a restart.
         let dom_owner = self.focus.dom_focus_owner();
@@ -1284,6 +1293,22 @@ impl PlayerFrame {
 
         self.show_review(ui, player, review_text, review_banner, &mut inputs);
         self.show_notice(ui, player, notice_text, notice_banner);
+        // Under the banners and the close button of a lightbox, a picture or a video.
+        let quiz_time_top = [
+            notice_banner_rect,
+            review_banner_rect,
+            close_rect,
+            zoom_close,
+            video_window_close,
+        ]
+        .into_iter()
+        .flatten()
+        .fold(stage.top(), |top, rect| top.max(rect.bottom()));
+        self.last_quiz_time_rect = if self.ended || gated {
+            None
+        } else {
+            crate::quiz_time::draw(ui, player, stage, quiz_time_top)
+        };
 
         let (mut cutouts, hide_all) = collect_press_covered_rects(
             full,
@@ -1310,6 +1335,9 @@ impl PlayerFrame {
                 cutouts.push(rect);
             }
             if let Some(rect) = self.last_answer_required_rect {
+                cutouts.push(rect);
+            }
+            if let Some(rect) = self.last_quiz_time_rect {
                 cutouts.push(rect);
             }
             if !self.ended && !gated {
@@ -1991,8 +2019,8 @@ fn valid_rect(rect: Rect) -> bool {
     rect.is_positive() && rect.is_finite()
 }
 
-/// The review banner's text: the current question's place among the answered
-/// questions, its result and its points. `None` when not reviewing.
+/// The review banner's text: the current question's place among the questions the review
+/// visits, its result and its points. `None` when not reviewing.
 pub(crate) fn review_banner_text(player: &Player<'_>) -> Option<String> {
     if !player.is_reviewing() {
         return None;
@@ -2000,17 +2028,13 @@ pub(crate) fn review_banner_text(player: &Player<'_>) -> Option<String> {
     let slide = player.current_slide()?;
     let question = slide.question.as_ref()?;
     let answer = player.state().answers.get(&slide.id)?;
-    let answered: Vec<&coursecraft_course::Slide> = player
-        .play_order()
+    let reviewed = player.reviewed_slides();
+    let current = player.state().slide;
+    let position = reviewed
         .iter()
-        .copied()
-        .filter(|slide| slide.question.is_some() && player.state().answers.contains_key(&slide.id))
-        .collect();
-    let position = answered
-        .iter()
-        .position(|candidate| candidate.id == slide.id)?
+        .position(|index| *index == current)?
         .saturating_add(1);
-    let total = answered.len();
+    let total = reviewed.len();
     let course = player.course();
     let place = fill(
         course.chrome_string("reviewQuestion"),

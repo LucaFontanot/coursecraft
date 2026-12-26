@@ -1519,6 +1519,9 @@ fn notice_nodes(
             });
         }
     }
+    if let Some(node) = crate::quiz_time::node(player, frame.quiz_time_rect()) {
+        nodes.push(node);
+    }
     if let Some(text) = review_banner_text(player) {
         nodes.push(AccessNode {
             key: "review".to_owned(),
@@ -1553,6 +1556,20 @@ fn notice_nodes(
 /// The live-region text for a tree change, if anything should be announced.
 #[must_use]
 pub fn announcement(
+    previous: Option<&AccessTree>,
+    current: &AccessTree,
+    player: &Player<'_>,
+) -> Option<String> {
+    let time = crate::quiz_time::announcement(previous, current);
+    let event = event_announcement(previous, current, player);
+    match (time, event) {
+        (Some(time), Some(event)) => Some(crate::quiz_time::sentences(&time, &event)),
+        (time, event) => time.or(event),
+    }
+}
+
+/// What to announce for the change itself, apart from the time left in a quiz.
+fn event_announcement(
     previous: Option<&AccessTree>,
     current: &AccessTree,
     player: &Player<'_>,
@@ -1701,7 +1718,7 @@ pub fn returned_item_announcement(
 /// seconds, not on every tick.
 fn timer_announcement(previous: &AccessTree, current: &AccessTree) -> Option<String> {
     for node in &current.nodes {
-        if node.role != AccessRole::Timer {
+        if node.role != AccessRole::Timer || crate::quiz_time::is_node(node) {
             continue;
         }
         let before = previous.nodes.iter().find(|n| n.key == node.key);
@@ -3118,7 +3135,7 @@ fn target_node(
                     Some(ReviewMark::Correct)
                 } else if !region.correct && marked {
                     Some(ReviewMark::Incorrect)
-                } else if region.correct && !marked {
+                } else if region.correct && !marked && player.review_shows_correct() {
                     Some(ReviewMark::MissedCorrect)
                 } else {
                     None
