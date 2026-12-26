@@ -145,7 +145,9 @@ pub enum NoteKind {
 }
 
 impl NoteKind {
-    fn label(self) -> &'static str {
+    /// What the summary calls notes of this kind.
+    #[must_use]
+    pub fn label(self) -> &'static str {
         match self {
             Self::Object => "objects not imported",
             Self::Media => "missing media",
@@ -167,6 +169,8 @@ impl NoteKind {
 pub struct Note {
     /// 1-based slide number in play order, when the note belongs to a slide.
     pub slide: Option<usize>,
+    /// The id in the course of the object it is about, when that object was imported.
+    pub object: Option<String>,
     pub kind: NoteKind,
     /// Plain-English detail, such as `"dial object"` or `"event OnDrop"`.
     pub detail: String,
@@ -205,9 +209,19 @@ impl ImportReport {
         if self.notes.len() < 5_000 {
             self.notes.push(Note {
                 slide,
+                object: None,
                 kind,
                 detail: detail.into(),
             });
+        }
+    }
+
+    /// Say that the notes from `first` on that name no object are about `object`.
+    pub(crate) fn about_object(&mut self, first: usize, object: &str) {
+        for note in self.notes.iter_mut().skip(first) {
+            if note.object.is_none() {
+                note.object = Some(object.to_owned());
+            }
         }
     }
 

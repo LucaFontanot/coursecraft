@@ -114,6 +114,9 @@ pub(crate) mod hover_preview;
 pub mod icon_ui;
 #[cfg(test)]
 mod icon_ui_tests;
+pub mod import_report;
+#[cfg(test)]
+mod import_report_tests;
 pub mod input_insert;
 pub mod insert_slide_dialog;
 pub mod insert_text;
@@ -2566,7 +2569,8 @@ impl Editor {
 
     /// Display an import report popup window.
     pub fn set_import_report(&mut self, report: impl Into<String>) {
-        self.ui.pptx_import_report = Some(report.into());
+        let report = report.into();
+        self.set_import_rows(report.clone(), report, Vec::new());
     }
 
     /// Display the XLIFF import report in a popup window.

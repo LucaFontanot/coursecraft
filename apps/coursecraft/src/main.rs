@@ -46,6 +46,7 @@ pub mod export;
 pub mod files;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod graphics;
+mod import_rows;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod paste_image;
 pub mod player_bundle;
@@ -783,16 +784,7 @@ impl EditorApp {
                 // Not saved yet: closing prompts, and Save asks where to write the .ccraft.
                 self.project.saved_revision = u64::MAX;
                 self.reset_autosaver();
-                let summary = imported.report.summary_text().replace(
-                    coursecraft_story::EXPERIMENTAL_QUESTION_NOTE,
-                    coursecraft_ui_egui::tl!(
-                        "Check the correct answer: this question type is experimental."
-                    ),
-                );
-                self.editor.set_import_report(format!(
-                    "{}\n\n{summary}",
-                    coursecraft_story::EXPERIMENTAL_NOTE,
-                ));
+                import_rows::show_story(&mut self.editor, imported.report);
             }
             Err(e) => {
                 let msg = format!("Failed to import Storyline project: {e}");
@@ -819,8 +811,7 @@ impl EditorApp {
                 }
                 #[cfg(target_arch = "wasm32")]
                 self.web_unsaved.mark_dirty_after_import();
-                self.editor
-                    .set_import_report(imported.report.summary_text());
+                import_rows::show_scorm(&mut self.editor, imported.report);
             }
             Err(msg) => {
                 self.editor.ui.last_error = Some((msg.clone(), self.editor.ui.current_time));
@@ -884,8 +875,7 @@ impl EditorApp {
                 }
                 #[cfg(target_arch = "wasm32")]
                 self.web_unsaved.mark_dirty_after_import();
-                let summary = imported.report.summary_window_text();
-                self.editor.set_import_report(summary);
+                import_rows::show_pptx(&mut self.editor, imported.report);
             }
             Err(e) => {
                 let msg = format!("Failed to import PowerPoint: {e}");

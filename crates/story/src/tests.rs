@@ -399,7 +399,10 @@ fn emphasize_plays_the_emphasis_stored_on_its_target() {
             .report
             .notes
             .iter()
-            .any(|n| n.kind == NoteKind::Trigger && n.detail.contains("spinEmphasisAnimation"))
+            .any(|n| n.kind == NoteKind::Trigger
+                && n.detail.contains("spinEmphasisAnimation")
+                && n.object.as_ref() == Some(button)),
+        "the note names the object that owns the trigger"
     );
 }
 

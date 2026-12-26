@@ -517,7 +517,10 @@ pub struct CourseUiState {
     /// Check course › Course report groups by slide instead of by issue.
     pub course_report_by_slide: bool,
     pub show_error_history_window: bool,
+    /// The Import report window is open while this holds the text it was opened with.
     pub pptx_import_report: Option<String>,
+    /// The report of the import this course came from, to open the window again.
+    pub import_report: crate::import_report::ImportReportState,
     pub show_export_translation: bool,
     /// The Languages window and the language the canvas shows.
     pub languages: crate::languages::LanguagesUi,
@@ -823,6 +826,7 @@ impl Default for CourseUiState {
             course_report_by_slide: false,
             show_error_history_window: false,
             pptx_import_report: None,
+            import_report: crate::import_report::ImportReportState::default(),
             show_export_translation: false,
             languages: crate::languages::LanguagesUi::default(),
             translation_report: None,

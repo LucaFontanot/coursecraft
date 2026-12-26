@@ -1292,8 +1292,10 @@ and several kinds and quiz options have no place in the model yet.
   `verG` churn and diff two saves, so each sample in the backlog is cheap to study.
 - The sample backlog in `knowledge-roadmap.md` worked through, one differential sample per
   open row, to turn 🟡 and ❓ marks into ✅ (today 1 810 of 4 155 catalog rows have no meaning).
-- **Import report window**: grouped by area, each row linking to the slide and object it is
-  about, with "what to do instead" for every gap, and copied into the project as notes.
+- ✅ **Import report window** (2026-12-26): grouped by area, each row linking to its slide and,
+  from a `.story`, its object; what to do instead where that is known; a filter; and the rows
+  copied as text or kept in the course as comments. Still open: advice for SCORM notes, which
+  have no kind, and the object of a PowerPoint note.
 - **Fidelity test**: each corpus project's slides rendered by CourseCraft and compared with
   pictures of the same project's published output, slide by slide, like the PowerPoint fidelity
   deck (`crates/pptx/tests/fidelity/`), kept outside the repository.

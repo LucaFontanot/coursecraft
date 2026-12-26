@@ -324,6 +324,7 @@ pub(crate) fn surface<'a>(
         if not_drawn(scx, el) {
             continue;
         }
+        let first_note = cx.report.notes.len();
         if let Some(mut obj) = object(cx, scx, layer, el) {
             inherit_group_animation(cx, scx, el, &group_els, &mut obj);
             let owner = obj.get("id").and_then(Value::as_str).map(str::to_string);
@@ -340,6 +341,9 @@ pub(crate) fn surface<'a>(
                 {
                     scx.radio_sets.push((layer, set.to_string(), group.clone()));
                 }
+            }
+            if let Some(id) = obj.get("id").and_then(Value::as_str) {
+                cx.report.about_object(first_note, id);
             }
             out.push(obj);
             out.extend(parts);

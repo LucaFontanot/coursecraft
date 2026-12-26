@@ -693,7 +693,7 @@ pub fn now_iso8601() -> String {
 
 /// A reviewer name fit for the engine: trimmed and capped at 512 bytes
 /// without splitting a character.
-fn capped_name(name: &str) -> String {
+pub(crate) fn capped_name(name: &str) -> String {
     let trimmed = name.trim();
     let mut out = String::new();
     for c in trimmed.chars() {
