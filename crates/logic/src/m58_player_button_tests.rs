@@ -345,3 +345,38 @@ fn two_submit_triggers_that_grade_use_one_attempt() {
         "the dialog holds the next press"
     );
 }
+
+#[test]
+fn a_press_without_an_answer_leaves_later_grades_alone() {
+    let grade = json!({ "action": "submit_question" });
+    let c = course(
+        json!({ "show_submit": true }),
+        json!({
+            "question": {
+                "kind": "multiple_choice", "prompt": "Q?", "points": 10, "attempts": 0,
+                "choices": [
+                    { "id": "a", "text": "A", "correct": true },
+                    { "id": "b", "text": "B" }
+                ]
+            },
+            "objects": [{
+                "id": "check", "kind": { "type": "button", "label": "Check" },
+                "frame": { "x": 0, "y": 0, "w": 100, "h": 40 }
+            }],
+            "triggers": [
+                on("submit", false, grade.clone()),
+                { "when": { "event": "click", "object": "check" }, "action": grade }
+            ]
+        }),
+    );
+    let mut p = at_second(&c);
+    p.handle(&Input::Submit);
+    assert_eq!(attempts(&p), 0);
+    for press in 1..=3 {
+        p.handle(&Input::SelectChoice { choice: "b".into() });
+        p.handle(&Input::Click {
+            object: "check".into(),
+        });
+        assert_eq!(attempts(&p), press);
+    }
+}

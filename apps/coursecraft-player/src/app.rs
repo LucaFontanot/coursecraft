@@ -3254,6 +3254,61 @@ impl Playing {
         consumed
     }
 
+    /// What the learner did on the page's own elements since the last frame.
+    #[cfg(target_arch = "wasm32")]
+    fn read_page_elements(&mut self, ui: &egui::Ui) {
+        if let Some(layer) = self.a11y.as_ref() {
+            layer.before_frame(self.frame.focus_mut());
+            self.frame.languages.gate_focused = layer.gate_language_focused();
+        }
+        while let Some(index) = crate::caption_menu_dom::take_picked() {
+            self.frame.pick_caption_menu_choice(index);
+        }
+        self.poll_video_controls_dom(ui.ctx());
+    }
+
+    /// The panel with the effects, while F2 has it open.
+    fn show_effect_log(&self, ui: &mut egui::Ui) {
+        // Right panel for effect log if active
+        if self.show_log {
+            egui::Panel::right("log_panel")
+                .default_size(360.0)
+                .show(ui, |ui| {
+                    egui::ScrollArea::vertical()
+                        .auto_shrink([false, false])
+                        .stick_to_bottom(true)
+                        .show(ui, |ui| {
+                            for line in &self.log {
+                                ui.monospace(line);
+                            }
+                        });
+                });
+        }
+    }
+
+    /// Keep the captions, volume and speed the learner chose.
+    fn keep_learner_choices(&mut self, ui: &egui::Ui) {
+        // The learner's caption size and background: the DOM caption box follows
+        // the frame, and the choice is kept per course (browser storage or the desktop prefs file).
+        let caption_prefs = self.frame.caption_prefs();
+        self.media.set_caption_prefs(caption_prefs);
+        if caption_prefs != self.caption_prefs_saved {
+            self.caption_prefs_saved = caption_prefs;
+            crate::caption_prefs::save(&self.player.course().id, caption_prefs);
+        }
+        // Volume, mute and speed are kept the same way, once a drag is over.
+        let player_prefs = crate::player_prefs::PlayerPrefs::current(
+            &self.frame,
+            &self.player,
+            self.player_prefs_saved,
+            self.media.supports_rate(),
+        );
+        if player_prefs != self.player_prefs_saved && !ui.input(|input| input.pointer.any_down()) {
+            self.player_prefs_saved = player_prefs;
+            crate::player_prefs::save(&self.player.course().id, player_prefs);
+        }
+    }
+
     /// Render one frame of the active player UI inside `ui`.
     pub(crate) fn show_ui(&mut self, ui: &mut egui::Ui) {
         let playing = self;
@@ -3268,16 +3323,7 @@ impl Playing {
         }
 
         #[cfg(target_arch = "wasm32")]
-        if let Some(layer) = playing.a11y.as_ref() {
-            layer.before_frame(playing.frame.focus_mut());
-            playing.frame.languages.gate_focused = layer.gate_language_focused();
-        }
-        #[cfg(target_arch = "wasm32")]
-        while let Some(index) = crate::caption_menu_dom::take_picked() {
-            playing.frame.pick_caption_menu_choice(index);
-        }
-        #[cfg(target_arch = "wasm32")]
-        playing.poll_video_controls_dom(ui.ctx());
+        playing.read_page_elements(ui);
 
         // 1. Advance ticker and handle tick input if emitted. Nothing runs
         // until the learner presses Play on the start gate.
@@ -3296,21 +3342,7 @@ impl Playing {
             playing.handle_input(&tick, Some(ui.ctx()));
         }
 
-        // Right panel for effect log if active
-        if playing.show_log {
-            egui::Panel::right("log_panel")
-                .default_size(360.0)
-                .show(ui, |ui| {
-                    egui::ScrollArea::vertical()
-                        .auto_shrink([false, false])
-                        .stick_to_bottom(true)
-                        .show(ui, |ui| {
-                            for line in &playing.log {
-                                ui.monospace(line);
-                            }
-                        });
-                });
-        }
+        playing.show_effect_log(ui);
 
         // Remember whether the modal name prompt was open at the start of
         // this frame: saving or dismissing it inside `show_review_chrome`
@@ -3398,26 +3430,7 @@ impl Playing {
         // Placing a pin with a click opens its comment box here, after
         // the chrome ran; pause for it in the same frame.
         playing.sync_review_pause(Some(ui.ctx()));
-        // The learner's caption size and background: the DOM caption box follows
-        // the frame, and the choice is kept per course (browser storage or the desktop prefs file).
-        let caption_prefs = playing.frame.caption_prefs();
-        playing.media.set_caption_prefs(caption_prefs);
-        if caption_prefs != playing.caption_prefs_saved {
-            playing.caption_prefs_saved = caption_prefs;
-            crate::caption_prefs::save(&playing.player.course().id, caption_prefs);
-        }
-        // Volume, mute and speed are kept the same way, once a drag is over.
-        let player_prefs = crate::player_prefs::PlayerPrefs::current(
-            &playing.frame,
-            &playing.player,
-            playing.player_prefs_saved,
-            playing.media.supports_rate(),
-        );
-        if player_prefs != playing.player_prefs_saved && !ui.input(|input| input.pointer.any_down())
-        {
-            playing.player_prefs_saved = player_prefs;
-            crate::player_prefs::save(&playing.player.course().id, player_prefs);
-        }
+        playing.keep_learner_choices(ui);
 
         #[cfg(target_arch = "wasm32")]
         crate::caption_menu_dom::sync(

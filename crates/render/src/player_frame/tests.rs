@@ -4822,12 +4822,13 @@ fn the_players_own_keys_can_be_turned_off() {
     harness.run(&player, Vec::new());
     for pressed in [egui::Key::M, egui::Key::ArrowRight, egui::Key::Space] {
         let output = harness.run(&player, vec![key(pressed)]);
-        // A slide's own `key_pressed` triggers still hear the key.
+        // A slide's own `key_pressed` triggers still hear the key, and a key may show where
+        // the keyboard is.
         assert!(
-            output
-                .inputs
-                .iter()
-                .all(|input| matches!(input, Input::KeyPressed { .. })),
+            output.inputs.iter().all(|input| matches!(
+                input,
+                Input::KeyPressed { .. } | Input::FocusChanged { .. } | Input::HoverStart { .. }
+            )),
             "{pressed:?}: {:?}",
             output.inputs
         );

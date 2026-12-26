@@ -941,8 +941,14 @@ fn push_chrome_nodes(
 ) {
     let mut emitted_tablist = false;
     // The rows of the author's own menu, once for the whole list. Headings are no focus
-    // targets, so a menu on screen is read also when it holds nothing else.
-    let menu_on_screen = frame.drawer_rect().is_some()
+    // targets, so a menu on screen is read also when it holds nothing else. Under an enlarged
+    // picture, a video window, a lightbox or a dialog it does nothing, and is not read.
+    let covered = player.zoomed_object().is_some()
+        || player.video_window_object().is_some()
+        || player.lightbox_open()
+        || player.dialog_layer_open();
+    let menu_on_screen = !covered
+        && frame.drawer_rect().is_some()
         && frame.focus().drawer_view().effective_tab(player.course()) == DrawerTab::Menu;
     let menu_rows = (menu_on_screen
         || list
@@ -992,7 +998,11 @@ fn push_chrome_nodes(
         }
     }
     // Headings after the last slide or link.
-    nodes.extend(menu_rows.map(|row| menu::row_node(player, frame, row)));
+    nodes.extend(
+        menu_rows
+            .filter(|row| row.target == coursecraft_logic::MenuTarget::Heading)
+            .map(|row| menu::row_node(player, frame, row)),
+    );
 }
 
 fn displayed_prompt(

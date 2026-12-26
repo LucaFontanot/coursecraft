@@ -227,3 +227,24 @@ fn a_slide_hidden_from_navigation_is_not_in_the_menu_of_ones_own() {
     assert_eq!(p.display_text("%Menu.TotalSlides%"), "2");
     assert!(p.can_go_to("s2"), "as a slide that no shown entry names");
 }
+
+#[test]
+fn entries_under_a_slide_hidden_from_navigation_keep_their_numbers() {
+    let mut c = course(
+        json!({}),
+        json!({ "numbered": true, "entries": [
+            { "id": "m1", "slide": "s1" },
+            { "id": "m2", "slide": "s2" },
+            { "id": "m3", "slide": "s3", "level": 1 }
+        ] }),
+    );
+    c.slide_mut("s2").expect("slide").hide_from_menu = true;
+    let p = started(&c);
+    let numbers: Vec<Option<String>> = p
+        .menu_rows()
+        .expect("rows")
+        .into_iter()
+        .map(|row| row.number)
+        .collect();
+    assert_eq!(numbers, [Some("1".into()), Some("1.1".into())]);
+}

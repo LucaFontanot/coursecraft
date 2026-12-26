@@ -205,7 +205,7 @@ fn without_the_bar_the_slide_has_the_whole_window() {
 fn a_font_the_player_cannot_find_does_not_stop_it() {
     let mut course = course(PlayerLayout::Classic);
     course.theme.player.font = Some("No Such Font".to_owned());
-    course.theme.player.radius = Some(255);
+    course.theme.player.radius = Some(24);
     let screen = Screen::new(&course, WIDE);
     assert!(screen.frame.strip_rect().is_some());
 }

@@ -187,3 +187,37 @@ fn a_screen_reader_reads_the_outline_in_order() {
         ]
     );
 }
+
+#[test]
+fn a_screen_reader_does_not_read_a_fixed_menu_under_an_enlarged_picture() {
+    let mut raw: Json =
+        serde_json::from_str(&course(tree()).to_json().expect("json")).expect("a value");
+    raw["player"] = json!({ "layout": "sidebar" });
+    raw["scenes"][0]["slides"][0]["objects"] = json!([{
+        "id": "pic",
+        "kind": { "type": "image", "src": "a.png", "alt": "A picture", "zoomable": true },
+        "frame": { "x": 0, "y": 0, "w": 100, "h": 100 }
+    }]);
+    let course = Course::from_json(&raw.to_string()).expect("course");
+    let mut player = started(&course);
+    let ctx = egui::Context::default();
+    crate::install_fonts(&ctx);
+    let (mut frame, mut view, mut time) = (PlayerFrame::new(), SlideView::new(), 0.0);
+    let mut rows = |player: &Player<'_>| {
+        for _ in 0..6 {
+            run(&ctx, &mut frame, &mut view, player, &mut time, Vec::new());
+        }
+        assert!(frame.drawer_rect().is_some(), "the menu stays on screen");
+        build_access_tree(player, &frame, view.last_items(), false, false)
+            .nodes
+            .iter()
+            .filter(|node| node.key.contains("menu-row"))
+            .count()
+    };
+    assert_eq!(rows(&player), 5);
+    player.handle(&Input::Click {
+        object: "pic".into(),
+    });
+    assert_eq!(player.zoomed_object(), Some("pic"));
+    assert_eq!(rows(&player), 0);
+}

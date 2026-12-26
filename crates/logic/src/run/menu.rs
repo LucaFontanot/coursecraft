@@ -76,7 +76,8 @@ impl<'c> Player<'c> {
             };
             let mode = entry.access_in(&self.course.player);
             let under_unnumbered = unnumbered.is_some();
-            let mut counted = false;
+            // An entry whose slide is not shown leaves the numbers of those under it alone.
+            let mut counted = !in_play.contains_key(name.as_str());
             for index in in_play.get(name.as_str()).into_iter().flatten().copied() {
                 let Some(slide) = self.slides.get(index).copied() else {
                     continue;

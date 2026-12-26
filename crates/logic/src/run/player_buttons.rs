@@ -82,7 +82,9 @@ impl Player<'_> {
                 .any(|effect| matches!(effect, Effect::AnswerRequired))
         };
         if !self.press_has_graded() && asked(out, start) {
-            return; // no answer yet: not a submit
+            // No answer yet: not a submit.
+            self.graded_press = None;
+            return;
         }
         let from = out.len();
         let delegated = self.submit_input(q, out);

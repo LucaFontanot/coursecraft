@@ -10,7 +10,7 @@ use super::{
 };
 use crate::PlayerFrame;
 use crate::compose::compose;
-use crate::focus::FocusTarget;
+use crate::focus::{ChromeButton, FocusTarget};
 
 const SHOWCASE_JSON: &str = include_str!("../../../../examples/showcase/course.json");
 
@@ -4380,7 +4380,7 @@ fn word_bank_blanks_and_words_are_in_the_access_tree() {
 
 #[test]
 fn the_caption_style_button_is_a_labelled_button_with_its_current_choice() {
-    use crate::focus::{ChromeButton, ChromeVisibility};
+    use crate::focus::ChromeVisibility;
     use coursecraft_course::{CaptionBackground, CaptionPrefs, CaptionSize};
     let course = course(json!([{
         "id": "s1", "title": "One",
@@ -4459,7 +4459,6 @@ fn an_open_caption_menu_is_expanded_and_names_the_highlighted_row() {
 
 #[test]
 fn up_and_down_reach_the_caption_menu_from_its_dom_button() {
-    use crate::focus::ChromeButton;
     use egui::Key;
     let target = FocusTarget::Chrome(ChromeButton::CaptionStyle);
     for key in [Key::ArrowUp, Key::ArrowDown, Key::Escape] {

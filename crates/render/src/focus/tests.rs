@@ -1471,6 +1471,15 @@ fn tabbing_away_from_a_clicked_numeric_field_gives_enter_back_to_the_button() {
         Some(&FocusTarget::Chrome(ChromeButton::Next)),
         "tabbing eventually reaches Next"
     );
+    // The first press ended: a key held down does not press Next.
+    let release = egui::Event::Key {
+        key: egui::Key::Enter,
+        physical_key: None,
+        pressed: false,
+        repeat: false,
+        modifiers: egui::Modifiers::NONE,
+    };
+    let _ = update(&ctx, &mut focus, &player, vec![release]);
     let inputs = update(&ctx, &mut focus, &player, vec![real_key(egui::Key::Enter)]);
     assert_eq!(inputs, vec![Input::Next]);
 }
