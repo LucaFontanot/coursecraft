@@ -85,6 +85,9 @@ answerTryAgain	Incorreto. Tente de novo.
 reportingLost	Seu progresso não está sendo salvo. Para manter seus resultados, feche esta janela e abra o curso novamente pelo seu LMS.
 trackingOff	O progresso não está sendo registrado. Você pode continuar, mas seus resultados não serão salvos.
 reloadToRecord	Esta página foi restaurada depois do fim da sessão, por isso o progresso não está sendo registrado. Recarregue a página para continuar.
+progressNotSaved	Seu progresso ainda não foi salvo. Mantenha esta página aberta: ele será enviado de novo.
+progressOffline	A conexão caiu, por isso seu progresso ainda não foi salvo. Mantenha esta página aberta: ele será enviado de novo quando a conexão voltar.
+progressSaved	Seu progresso foi salvo.
 playerError	Algo deu errado neste curso. Recarregue a página para tentar de novo.
 reloadPage	Recarregar
 mediaBlocked	Seu navegador bloqueou a reprodução automática.
@@ -164,6 +167,3 @@ reviewPinKeysHint	Use as teclas de seta para mover o alfinete. Pressione Enter p
 reviewDraftPrompt	Você tem um comentário não salvo. Descartar e começar de novo?
 keepDraft	Continuar editando
 discardDraft	Descartar
-progressNotSaved	Seu progresso ainda não foi salvo. Mantenha esta página aberta: ele será enviado de novo.
-progressOffline	A conexão caiu, por isso seu progresso ainda não foi salvo. Mantenha esta página aberta: ele será enviado de novo quando a conexão voltar.
-progressSaved	Seu progresso foi salvo.

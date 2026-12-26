@@ -199,6 +199,26 @@ fn placeholders_by_kind(master: &Item) -> HashMap<&str, &Item> {
     out
 }
 
+/// The published player wraps a question's title box whatever its `wrap` says; a long
+/// prompt kept on one line would run off the slide.
+fn wrap_prompt(question: Option<&Value>, base: &mut [Value]) {
+    if let Some(prompt_id) = question
+        .and_then(|q| q.get("prompt_object"))
+        .and_then(Value::as_str)
+        && let Some(kind) = base
+            .iter_mut()
+            .find(|o| o.get("id").and_then(Value::as_str) == Some(prompt_id))
+            .and_then(|o| o.get_mut("kind"))
+    {
+        // A text box, or a filled one imported as a shape carrying the text.
+        for path in ["/style", "/text/style"] {
+            if let Some(style) = kind.pointer_mut(path).and_then(Value::as_object_mut) {
+                style.remove("wrap");
+            }
+        }
+    }
+}
+
 /// `layout_of` finds a master and layout part by the GUID a slide or layer names
 /// the layout by.
 #[allow(clippy::too_many_arguments)]
@@ -309,24 +329,7 @@ pub(crate) fn convert<'a>(
     if question.is_none() {
         choices.clear();
     }
-    // The published player wraps a question's title box whatever its `wrap`
-    // says; a long prompt kept on one line would run off the slide.
-    if let Some(prompt_id) = question
-        .as_ref()
-        .and_then(|q| q.get("prompt_object"))
-        .and_then(Value::as_str)
-        && let Some(kind) = base
-            .iter_mut()
-            .find(|o| o.get("id").and_then(Value::as_str) == Some(prompt_id))
-            .and_then(|o| o.get_mut("kind"))
-    {
-        // A text box, or a filled one imported as a shape carrying the text.
-        for path in ["/style", "/text/style"] {
-            if let Some(style) = kind.pointer_mut(path).and_then(Value::as_object_mut) {
-                style.remove("wrap");
-            }
-        }
-    }
+    wrap_prompt(question.as_ref(), &mut base);
     let info = SlideInfo {
         layer_ids: &layer_ids,
         slide_g: guid(root, "g"),

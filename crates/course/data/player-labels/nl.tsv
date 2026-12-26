@@ -85,6 +85,9 @@ answerTryAgain	Onjuist. Probeer het opnieuw.
 reportingLost	Je voortgang wordt niet opgeslagen. Sluit dit venster en open de cursus opnieuw vanuit je LMS om je resultaten te bewaren.
 trackingOff	Je voortgang wordt niet vastgelegd. Je kunt doorgaan, maar je resultaten worden niet opgeslagen.
 reloadToRecord	Deze pagina is hersteld nadat de sessie was beëindigd, dus je voortgang wordt niet vastgelegd. Laad de pagina opnieuw om door te gaan.
+progressNotSaved	Je voortgang is nog niet opgeslagen. Houd deze pagina open: hij wordt opnieuw verzonden.
+progressOffline	De verbinding is verbroken, dus je voortgang is nog niet opgeslagen. Houd deze pagina open: hij wordt opnieuw verzonden zodra de verbinding terug is.
+progressSaved	Je voortgang is opgeslagen.
 playerError	Er is iets misgegaan met deze cursus. Laad de pagina opnieuw om het nog eens te proberen.
 reloadPage	Opnieuw laden
 mediaBlocked	Je browser heeft automatisch afspelen geblokkeerd.
@@ -164,6 +167,3 @@ reviewPinKeysHint	Gebruik de pijltoetsen om de speld te verplaatsen. Druk op Ent
 reviewDraftPrompt	Je hebt een niet-opgeslagen opmerking. Verwerpen en opnieuw beginnen?
 keepDraft	Verder bewerken
 discardDraft	Verwerpen
-progressNotSaved	Je voortgang is nog niet opgeslagen. Houd deze pagina open: hij wordt opnieuw verzonden.
-progressOffline	De verbinding is verbroken, dus je voortgang is nog niet opgeslagen. Houd deze pagina open: hij wordt opnieuw verzonden zodra de verbinding terug is.
-progressSaved	Je voortgang is opgeslagen.

@@ -85,6 +85,9 @@ answerTryAgain	Sbagliato. Riprova.
 reportingLost	I tuoi progressi non vengono salvati. Per conservare i risultati, chiudi questa finestra e riapri il corso dal tuo LMS.
 trackingOff	I progressi non vengono registrati. Puoi continuare, ma i tuoi risultati non saranno salvati.
 reloadToRecord	Questa pagina è stata ripristinata dopo la fine della sessione, quindi i progressi non vengono registrati. Ricarica la pagina per continuare.
+progressNotSaved	I tuoi progressi non sono ancora salvati. Tieni aperta questa pagina: verranno inviati di nuovo.
+progressOffline	La connessione si è interrotta, quindi i tuoi progressi non sono ancora salvati. Tieni aperta questa pagina: verranno inviati di nuovo quando torna la connessione.
+progressSaved	I tuoi progressi sono salvati.
 playerError	Si è verificato un problema in questo corso. Ricarica la pagina per riprovare.
 reloadPage	Ricarica
 mediaBlocked	Il browser ha bloccato la riproduzione automatica.
@@ -164,6 +167,3 @@ reviewPinKeysHint	Usa i tasti freccia per spostare il segnaposto. Premi Invio pe
 reviewDraftPrompt	Hai un commento non salvato. Vuoi scartarlo e ricominciare?
 keepDraft	Continua a modificare
 discardDraft	Scarta
-progressNotSaved	I tuoi progressi non sono ancora salvati. Tieni aperta questa pagina: verranno inviati di nuovo.
-progressOffline	La connessione si è interrotta, quindi i tuoi progressi non sono ancora salvati. Tieni aperta questa pagina: verranno inviati di nuovo quando torna la connessione.
-progressSaved	I tuoi progressi sono salvati.

@@ -85,6 +85,9 @@ answerTryAgain	Không chính xác. Hãy thử lại.
 reportingLost	Tiến độ của bạn không được lưu. Để giữ kết quả, hãy đóng cửa sổ này và mở lại khóa học từ LMS của bạn.
 trackingOff	Tiến độ không được ghi lại. Bạn có thể tiếp tục, nhưng kết quả sẽ không được lưu.
 reloadToRecord	Trang này được khôi phục sau khi phiên đã kết thúc, nên tiến độ không được ghi lại. Hãy tải lại trang để tiếp tục.
+progressNotSaved	Tiến độ của bạn chưa được lưu. Hãy giữ trang này mở: tiến độ sẽ được gửi lại.
+progressOffline	Mất kết nối nên tiến độ của bạn chưa được lưu. Hãy giữ trang này mở: tiến độ sẽ được gửi lại khi có kết nối.
+progressSaved	Tiến độ của bạn đã được lưu.
 playerError	Đã xảy ra lỗi với khóa học này. Hãy tải lại trang để thử lại.
 reloadPage	Tải lại
 mediaBlocked	Trình duyệt của bạn đã chặn tự động phát.
@@ -164,6 +167,3 @@ reviewPinKeysHint	Dùng các phím mũi tên để di chuyển ghim. Nhấn Ente
 reviewDraftPrompt	Bạn có một nhận xét chưa lưu. Bỏ nhận xét đó và bắt đầu lại?
 keepDraft	Tiếp tục chỉnh sửa
 discardDraft	Bỏ
-progressNotSaved	Tiến độ của bạn chưa được lưu. Hãy giữ trang này mở: tiến độ sẽ được gửi lại.
-progressOffline	Mất kết nối nên tiến độ của bạn chưa được lưu. Hãy giữ trang này mở: tiến độ sẽ được gửi lại khi có kết nối.
-progressSaved	Tiến độ của bạn đã được lưu.

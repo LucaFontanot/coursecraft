@@ -85,6 +85,9 @@ answerTryAgain	Yanlış. Tekrar deneyin.
 reportingLost	İlerlemeniz kaydedilmiyor. Sonuçlarınızı korumak için bu pencereyi kapatın ve dersi LMS'nizden yeniden açın.
 trackingOff	İlerleme kaydedilmiyor. Devam edebilirsiniz ancak sonuçlarınız kaydedilmeyecek.
 reloadToRecord	Bu sayfa, oturumu sona erdikten sonra geri yüklendi; bu nedenle ilerleme kaydedilmiyor. Devam etmek için sayfayı yeniden yükleyin.
+progressNotSaved	İlerlemeniz henüz kaydedilmedi. Bu sayfayı açık tutun: yeniden gönderilecek.
+progressOffline	Bağlantı kesildiği için ilerlemeniz henüz kaydedilmedi. Bu sayfayı açık tutun: bağlantı geri geldiğinde yeniden gönderilecek.
+progressSaved	İlerlemeniz kaydedildi.
 playerError	Bu derste bir sorun oluştu. Tekrar denemek için sayfayı yeniden yükleyin.
 reloadPage	Yeniden yükle
 mediaBlocked	Tarayıcınız otomatik oynatmayı engelledi.
@@ -164,6 +167,3 @@ reviewPinKeysHint	İğneyi taşımak için ok tuşlarını kullanın. Yerleştir
 reviewDraftPrompt	Kaydedilmemiş bir yorumunuz var. Silip yeniden başlansın mı?
 keepDraft	Düzenlemeye devam et
 discardDraft	Sil
-progressNotSaved	İlerlemeniz henüz kaydedilmedi. Bu sayfayı açık tutun: yeniden gönderilecek.
-progressOffline	Bağlantı kesildiği için ilerlemeniz henüz kaydedilmedi. Bu sayfayı açık tutun: bağlantı geri geldiğinde yeniden gönderilecek.
-progressSaved	İlerlemeniz kaydedildi.

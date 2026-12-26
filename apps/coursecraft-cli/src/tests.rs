@@ -1636,6 +1636,7 @@ fn cli_export_xliff_writes_ids_and_leaves_the_input_untouched() {
         cmd: Cmd::ExportXliff {
             course: course.clone(),
             target_language: "fr".to_owned(),
+            format: "xliff".to_owned(),
             out: out.clone(),
         },
     })
@@ -5135,7 +5136,8 @@ fn check_package_exits_1_and_prints_the_findings_as_text_or_json() {
     assert!(text.contains("PKG-NOT-ZIP"), "{text}");
 
     let mut out = Vec::new();
-    crate::run_check_package(&zip, true, &mut out).expect("run json");
+    let code = crate::run_check_package(&zip, true, &mut out).expect("run json");
+    assert_eq!(code, ExitCode::FAILURE);
     let report: serde_json::Value = serde_json::from_slice(&out).expect("json");
     assert_eq!(report["ready"], false);
     assert_eq!(report["findings"][0]["rule"], "PKG-NOT-ZIP");

@@ -306,6 +306,45 @@ fn set_group_animation(
     }
 }
 
+/// Where the steps of a main sequence fall on the timeline.
+#[derive(Default)]
+struct StepClock {
+    group_start_ms: u32,
+    last_end_ms: u32,
+    /// The end of the last effect to finish.
+    max_end_ms: u32,
+}
+
+impl StepClock {
+    /// The start and end of the next effect.
+    fn place(&mut self, eff: &ParsedEffect<'_>) -> (u32, u32) {
+        let start_ms = match eff.step_kind {
+            StepKind::WithPrevious => self.group_start_ms.saturating_add(eff.delay_ms),
+            StepKind::AfterPrevious => self.last_end_ms.saturating_add(eff.delay_ms),
+            StepKind::OnClick => self
+                .last_end_ms
+                .saturating_add(CLICK_STEP_GAP_MS)
+                .saturating_add(eff.delay_ms),
+        };
+        // A path plays its repeats, so what comes after waits for them; one without an end
+        // holds nothing up.
+        let runs = if matches!(eff.preset_class, PresetClass::Path) {
+            path_repeat(eff.ctn_node).played_in_full()
+        } else {
+            1
+        };
+        let end_ms = start_ms.saturating_add(eff.duration_ms.saturating_mul(runs));
+        if matches!(eff.step_kind, StepKind::WithPrevious) {
+            self.last_end_ms = self.last_end_ms.max(end_ms);
+        } else {
+            self.group_start_ms = start_ms;
+            self.last_end_ms = end_ms;
+        }
+        self.max_end_ms = self.max_end_ms.max(end_ms);
+        (start_ms, end_ms)
+    }
+}
+
 fn schedule_main_sequence(
     effects: &[ParsedEffect<'_>],
     layout: &SlideLayout,
@@ -324,47 +363,17 @@ fn schedule_main_sequence(
     let mut had_group_entrance: HashSet<String> = HashSet::new();
     let mut had_group_exit: HashSet<String> = HashSet::new();
 
-    let mut last_group_start_ms: u32 = 0;
-    let mut last_end_ms: u32 = 0;
-    let mut max_effect_end_ms: u32 = 0;
+    let mut clock = StepClock::default();
     let mut emitted_click_note = false;
 
     for eff in effects {
-        let start_ms = match eff.step_kind {
-            StepKind::WithPrevious => last_group_start_ms.saturating_add(eff.delay_ms),
-            StepKind::AfterPrevious => {
-                let s = last_end_ms.saturating_add(eff.delay_ms);
-                last_group_start_ms = s;
-                s
-            }
-            StepKind::OnClick => {
-                if !emitted_click_note {
-                    emitted_click_note = true;
-                    tracker.report_animation(
-                        "On-click animation steps converted to staggered timeline timings (500 ms step)",
-                    );
-                }
-                let s = last_end_ms
-                    .saturating_add(CLICK_STEP_GAP_MS)
-                    .saturating_add(eff.delay_ms);
-                last_group_start_ms = s;
-                s
-            }
-        };
-
-        // A path plays its repeats, so what comes after waits for them; one without an end
-        // holds nothing up.
-        let runs = if matches!(eff.preset_class, PresetClass::Path) {
-            path_repeat(eff.ctn_node).played_in_full()
-        } else {
-            1
-        };
-        let end_ms = start_ms.saturating_add(eff.duration_ms.saturating_mul(runs));
-        last_end_ms = match eff.step_kind {
-            StepKind::WithPrevious => last_end_ms.max(end_ms),
-            StepKind::AfterPrevious | StepKind::OnClick => end_ms,
-        };
-        max_effect_end_ms = max_effect_end_ms.max(end_ms);
+        if matches!(eff.step_kind, StepKind::OnClick) && !emitted_click_note {
+            emitted_click_note = true;
+            tracker.report_animation(
+                "On-click animation steps converted to staggered timeline timings (500 ms step)",
+            );
+        }
+        let (start_ms, end_ms) = clock.place(eff);
 
         let Some(spid) = eff.spid.as_deref() else {
             tracker.report_animation("Animation missing target spid; skipped");
@@ -418,7 +427,7 @@ fn schedule_main_sequence(
                             } else {
                                 end_ms
                             };
-                            max_effect_end_ms = max_effect_end_ms.max(safe_end);
+                            clock.max_end_ms = clock.max_end_ms.max(safe_end);
                             obj.timing.end_ms = Some(safe_end);
                         }
                     }
@@ -492,7 +501,7 @@ fn schedule_main_sequence(
                     } else {
                         end_ms
                     };
-                    max_effect_end_ms = max_effect_end_ms.max(safe_end);
+                    clock.max_end_ms = clock.max_end_ms.max(safe_end);
                     obj.timing.end_ms = Some(safe_end);
                     obj.exit = mapped.map(|effect| Animation {
                         effect,
@@ -549,7 +558,7 @@ fn schedule_main_sequence(
         }
     }
 
-    max_effect_end_ms
+    clock.max_end_ms
 }
 
 fn schedule_interactive_sequence(

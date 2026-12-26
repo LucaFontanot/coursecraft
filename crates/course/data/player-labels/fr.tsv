@@ -85,6 +85,9 @@ answerTryAgain	Incorrect. Réessayez.
 reportingLost	Votre progression n'est pas enregistrée. Pour conserver vos résultats, fermez cette fenêtre et rouvrez le cours depuis votre LMS.
 trackingOff	La progression n'est pas enregistrée. Vous pouvez continuer, mais vos résultats ne seront pas conservés.
 reloadToRecord	Cette page a été restaurée après la fin de sa session ; la progression n'est donc pas enregistrée. Rechargez la page pour continuer.
+progressNotSaved	Votre progression n’est pas encore enregistrée. Gardez cette page ouverte : elle sera renvoyée.
+progressOffline	La connexion a été perdue, votre progression n’est donc pas encore enregistrée. Gardez cette page ouverte : elle sera renvoyée au retour de la connexion.
+progressSaved	Votre progression est enregistrée.
 playerError	Un problème est survenu dans ce cours. Rechargez la page pour réessayer.
 reloadPage	Recharger
 mediaBlocked	Votre navigateur a bloqué la lecture automatique.
@@ -164,6 +167,3 @@ reviewPinKeysHint	Utilisez les touches fléchées pour déplacer l'épingle. App
 reviewDraftPrompt	Vous avez un commentaire non enregistré. L'abandonner et recommencer ?
 keepDraft	Continuer la modification
 discardDraft	Abandonner
-progressNotSaved	Votre progression n’est pas encore enregistrée. Gardez cette page ouverte : elle sera renvoyée.
-progressOffline	La connexion a été perdue, votre progression n’est donc pas encore enregistrée. Gardez cette page ouverte : elle sera renvoyée au retour de la connexion.
-progressSaved	Votre progression est enregistrée.

@@ -179,6 +179,31 @@ fn optional_str_array_param(
     }
 }
 
+/// `course.get`: the course, or the part of it a JSON pointer names.
+fn dispatch_course_get(id: Json, course: &Course, p_map: &serde_json::Map<String, Json>) -> Json {
+    let pointer = match optional_str_param(p_map, "pointer", &id) {
+        Ok(p) => p,
+        Err(e) => return e,
+    };
+    if let Some(ptr) = pointer.filter(|p| !p.is_empty()) {
+        let normalized_ptr = if ptr.starts_with('/') {
+            ptr.to_string()
+        } else {
+            format!("/{ptr}")
+        };
+        match course_pointer_value(course, &normalized_ptr) {
+            Ok(Some(val)) => success(id, val),
+            Ok(None) => error(id, CODE_NOT_FOUND, &format!("pointer not found: {ptr}")),
+            Err(e) => error(id, CODE_ENGINE_ERROR, &e.to_string()),
+        }
+    } else {
+        match serde_json::to_value(course) {
+            Ok(v) => success(id, v),
+            Err(e) => error(id, CODE_ENGINE_ERROR, &e.to_string()),
+        }
+    }
+}
+
 /// Pure method dispatch over a [`ControlHost`].
 ///
 /// Handles JSON-RPC 2.0 framing, token authorization, method execution, and error code translation.
@@ -269,30 +294,7 @@ pub fn dispatch(host: &mut dyn ControlHost, request: &Json, expected_token: &str
 
         "command.batch" => handle_command_batch(host, p_map, &id),
 
-        "course.get" => {
-            let course = host.course();
-            let pointer = match optional_str_param(p_map, "pointer", &id) {
-                Ok(p) => p,
-                Err(e) => return e,
-            };
-            if let Some(ptr) = pointer.filter(|p| !p.is_empty()) {
-                let normalized_ptr = if ptr.starts_with('/') {
-                    ptr.to_string()
-                } else {
-                    format!("/{ptr}")
-                };
-                match course_pointer_value(course, &normalized_ptr) {
-                    Ok(Some(val)) => success(id, val),
-                    Ok(None) => error(id, CODE_NOT_FOUND, &format!("pointer not found: {ptr}")),
-                    Err(e) => error(id, CODE_ENGINE_ERROR, &e.to_string()),
-                }
-            } else {
-                match serde_json::to_value(course) {
-                    Ok(v) => success(id, v),
-                    Err(e) => error(id, CODE_ENGINE_ERROR, &e.to_string()),
-                }
-            }
-        }
+        "course.get" => dispatch_course_get(id, host.course(), p_map),
 
         "course.validate" => dispatch_course_validate(id, host),
 

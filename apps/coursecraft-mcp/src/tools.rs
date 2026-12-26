@@ -342,6 +342,16 @@ fn as_text_content(val: Json) -> Vec<Json> {
     })]
 }
 
+/// The arguments of these names that were given, leaving out `null`.
+fn given(args: &serde_json::Map<String, Json>, names: &[&str]) -> serde_json::Map<String, Json> {
+    names
+        .iter()
+        .filter_map(|name| Some((*name, args.get(*name)?)))
+        .filter(|(_, value)| !value.is_null())
+        .map(|(name, value)| (name.to_string(), value.clone()))
+        .collect()
+}
+
 /// Execute a tool call against the backend.
 pub fn call_tool(
     name: &str,
@@ -383,12 +393,7 @@ pub fn call_tool(
         }
 
         "course_inspect" => {
-            let mut params = serde_json::Map::new();
-            if let Some(pointer) = args.get("pointer")
-                && !pointer.is_null()
-            {
-                params.insert("pointer".to_string(), pointer.clone());
-            }
+            let params = given(args, &["pointer"]);
             backend
                 .call("course.get", Json::Object(params))
                 .map(as_text_content)
@@ -399,31 +404,14 @@ pub fn call_tool(
             .map(as_text_content),
 
         "prove" => {
-            let mut params = serde_json::Map::new();
-            if let Some(std_val) = args.get("standard")
-                && !std_val.is_null()
-            {
-                params.insert("standard".to_string(), std_val.clone());
-            }
-            if let Some(seeds) = args.get("seeds")
-                && !seeds.is_null()
-            {
-                params.insert("seeds".to_string(), seeds.clone());
-            }
+            let params = given(args, &["standard", "seeds"]);
             backend
                 .call("course.prove", Json::Object(params))
                 .map(as_text_content)
         }
 
         "course_report" => {
-            let mut params = serde_json::Map::new();
-            for key in ["standard", "seeds", "test", "view"] {
-                if let Some(value) = args.get(key)
-                    && !value.is_null()
-                {
-                    params.insert(key.to_string(), value.clone());
-                }
-            }
+            let params = given(args, &["standard", "seeds", "test", "view"]);
             backend
                 .call("course.report", Json::Object(params))
                 .map(as_text_content)
@@ -455,12 +443,7 @@ pub fn call_tool(
             .map(as_text_content),
 
         "selection_set" => {
-            let mut params = serde_json::Map::new();
-            if let Some(slide) = args.get("slide")
-                && !slide.is_null()
-            {
-                params.insert("slide".to_string(), slide.clone());
-            }
+            let mut params = given(args, &["slide"]);
             if let Some(layer) = args.get("layer") {
                 params.insert("layer".to_string(), layer.clone());
             }
@@ -485,12 +468,7 @@ pub fn call_tool(
             .map(as_text_content),
 
         "file_save" => {
-            let mut params = serde_json::Map::new();
-            if let Some(path) = args.get("path")
-                && !path.is_null()
-            {
-                params.insert("path".to_string(), path.clone());
-            }
+            let params = given(args, &["path"]);
             backend
                 .call("file.save", Json::Object(params))
                 .map(as_text_content)
@@ -514,26 +492,14 @@ pub fn call_tool(
         }
 
         "theme_pack_save" => {
-            let mut params = serde_json::Map::new();
-            for key in ["path", "name", "author", "licence", "description"] {
-                if let Some(value) = args.get(key)
-                    && !value.is_null()
-                {
-                    params.insert(key.to_string(), value.clone());
-                }
-            }
+            let params = given(args, &["path", "name", "author", "licence", "description"]);
             backend
                 .call("pack.save", Json::Object(params))
                 .map(as_text_content)
         }
 
         "comments_list" => {
-            let mut params = serde_json::Map::new();
-            if let Some(status) = args.get("status")
-                && !status.is_null()
-            {
-                params.insert("status".to_string(), status.clone());
-            }
+            let params = given(args, &["status"]);
             backend
                 .call("comments.list", Json::Object(params))
                 .map(as_text_content)
@@ -598,12 +564,7 @@ pub fn call_tool(
         }
 
         "render_preview" => {
-            let mut params = serde_json::Map::new();
-            if let Some(slide) = args.get("slide")
-                && !slide.is_null()
-            {
-                params.insert("slide".to_string(), slide.clone());
-            }
+            let mut params = given(args, &["slide"]);
             let phone = args.get("device").and_then(Json::as_str) == Some("phone");
             if let Some(device) = args.get("device")
                 && !device.is_null()

@@ -1395,6 +1395,20 @@ impl EditorApp {
         }
     }
 
+    /// Open a recent file; a theme pack leaves the open course as it is, so nothing is asked.
+    fn request_open_recent(&mut self, idx: usize, ctx: &egui::Context) {
+        let pack = self
+            .prefs
+            .recent
+            .get(idx)
+            .is_some_and(|p| theme_library::is_pack_file(Path::new(p)));
+        if pack {
+            self.perform_open_recent(idx);
+        } else {
+            self.guard_unsaved(PendingAction::OpenRecent(idx), ctx);
+        }
+    }
+
     pub(crate) fn handle_request(&mut self, req: EditorRequest, ctx: &egui::Context) {
         // A manual save has the whole window; nothing else runs until it ends.
         if self.is_saving() || self.is_blocked_file_request(&req) {
@@ -1421,18 +1435,7 @@ impl EditorApp {
             EditorRequest::SaveAsFolder => {
                 self.begin_save_as_folder(None);
             }
-            EditorRequest::OpenRecent(idx) => {
-                let pack = self
-                    .prefs
-                    .recent
-                    .get(idx)
-                    .is_some_and(|p| theme_library::is_pack_file(Path::new(p)));
-                if pack {
-                    self.perform_open_recent(idx);
-                } else {
-                    self.guard_unsaved(PendingAction::OpenRecent(idx), ctx);
-                }
-            }
+            EditorRequest::OpenRecent(idx) => self.request_open_recent(idx, ctx),
             EditorRequest::OpenExample(id) => {
                 self.guard_unsaved(PendingAction::OpenExample(id), ctx);
             }

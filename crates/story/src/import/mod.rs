@@ -59,6 +59,78 @@ use self::values::guid;
 use crate::model::{Item, Story};
 use crate::{Imported, Limits, NoteKind, StoryError, repair};
 
+/// What the project says about a slide outside its objects: hidden from the menu, its own
+/// player settings, and a `practice` question that does not count for the results.
+fn slide_settings(slide: &mut Value, root: &Item, hidden: &HashSet<&str>, practice: bool) {
+    let player = slide_player(root, slide);
+    let Value::Object(s) = slide else {
+        return;
+    };
+    if guid(root, "g").is_some_and(|g| hidden.contains(g)) {
+        s.insert("hide_from_menu".into(), json!(true));
+    }
+    if let Some(player) = player {
+        s.insert("player".into(), player);
+    }
+    if practice && let Some(Value::Object(q)) = s.get_mut("question") {
+        q.insert("practice".into(), json!(true));
+    }
+}
+
+/// Give each slide of `draws` (scene, position in it, bank GUID, how many it draws) its bank
+/// and count.
+fn fill_draws(
+    cx: &mut Ctx<'_>,
+    bank_defs: &[project::BankDef],
+    bank_slides: &[Vec<Value>],
+    draws: &[(usize, usize, String, Option<u32>)],
+    scene_slides: &mut [Vec<Value>],
+) {
+    let bank_ids: HashMap<&str, (String, usize)> = bank_defs
+        .iter()
+        .zip(bank_slides)
+        .enumerate()
+        .filter(|(_, (_, slides))| !slides.is_empty())
+        .filter_map(|(i, (b, slides))| {
+            let id = format!("bank{}", i.saturating_add(1));
+            b.g.as_deref().map(|g| (g, (id, slides.len())))
+        })
+        .collect();
+    // Each draw takes its count (all of the bank when unset) from what is left.
+    let mut left: HashMap<&str, usize> = bank_ids.iter().map(|(g, (_, n))| (*g, *n)).collect();
+    for (si, pos, bank, count) in draws {
+        let slide_no = scene_slides
+            .iter()
+            .take(*si)
+            .map(Vec::len)
+            .sum::<usize>()
+            .saturating_add(pos.saturating_add(1));
+        let room = left.get_mut(bank.as_str());
+        let target = bank_ids.get(bank.as_str());
+        let (Some(room), Some((id, _))) = (room, target) else {
+            cx.report.note(
+                Some(slide_no),
+                NoteKind::Bank,
+                "slide that draws from an empty or missing question bank",
+            );
+            continue;
+        };
+        let want = count.map_or(*room, |c| (c as usize).min(*room));
+        if want == 0 {
+            cx.report.note(
+                Some(slide_no),
+                NoteKind::Bank,
+                "slide that draws from a question bank already drawn in full",
+            );
+            continue;
+        }
+        *room = room.saturating_sub(want);
+        if let Some(Value::Object(s)) = scene_slides.get_mut(*si).and_then(|l| l.get_mut(*pos)) {
+            s.insert("draw".into(), json!({ "bank": id, "count": want }));
+        }
+    }
+}
+
 pub(crate) fn run(
     bytes: &[u8],
     fallback_title: &str,
@@ -182,22 +254,9 @@ pub(crate) fn run(
             &fonts,
         );
         let mut slide = with_background(slide, background);
-        if guid(root, "g").is_some_and(|g| hidden.contains(g))
-            && let Value::Object(s) = &mut slide
-        {
-            s.insert("hide_from_menu".into(), json!(true));
-        }
-        if let Some(player) = slide_player(root, &slide)
-            && let Value::Object(s) = &mut slide
-        {
-            s.insert("player".into(), player);
-        }
-        if let Place::Scene(si) = place
-            && results_scene.is_some_and(|rs| rs != *si)
-            && let Some(Value::Object(q)) = slide.get_mut("question")
-        {
-            q.insert("practice".into(), json!(true));
-        }
+        let practice =
+            matches!(place, Place::Scene(si) if results_scene.is_some_and(|rs| rs != *si));
+        slide_settings(&mut slide, root, &hidden, practice);
         if let Some((li, master, layout_el)) = masters.parts(layout) {
             let (mid, parts) = master_for.entry(li).or_insert_with(|| {
                 let mid = format!("master{}", master_list.len().saturating_add(1));
@@ -255,49 +314,7 @@ pub(crate) fn run(
             }
         }
     }
-    let bank_ids: HashMap<&str, (String, usize)> = bank_defs
-        .iter()
-        .zip(&bank_slides)
-        .enumerate()
-        .filter(|(_, (_, slides))| !slides.is_empty())
-        .filter_map(|(i, (b, slides))| {
-            let id = format!("bank{}", i.saturating_add(1));
-            b.g.as_deref().map(|g| (g, (id, slides.len())))
-        })
-        .collect();
-    // Each draw takes its count (all of the bank when unset) from what is left.
-    let mut left: HashMap<&str, usize> = bank_ids.iter().map(|(g, (_, n))| (*g, *n)).collect();
-    for (si, pos, bank, count) in &draws {
-        let slide_no = scene_slides
-            .iter()
-            .take(*si)
-            .map(Vec::len)
-            .sum::<usize>()
-            .saturating_add(pos.saturating_add(1));
-        let room = left.get_mut(bank.as_str());
-        let target = bank_ids.get(bank.as_str());
-        let (Some(room), Some((id, _))) = (room, target) else {
-            cx.report.note(
-                Some(slide_no),
-                NoteKind::Bank,
-                "slide that draws from an empty or missing question bank",
-            );
-            continue;
-        };
-        let want = count.map_or(*room, |c| (c as usize).min(*room));
-        if want == 0 {
-            cx.report.note(
-                Some(slide_no),
-                NoteKind::Bank,
-                "slide that draws from a question bank already drawn in full",
-            );
-            continue;
-        }
-        *room = room.saturating_sub(want);
-        if let Some(Value::Object(s)) = scene_slides.get_mut(*si).and_then(|l| l.get_mut(*pos)) {
-            s.insert("draw".into(), json!({ "bank": id, "count": want }));
-        }
-    }
+    fill_draws(&mut cx, &bank_defs, &bank_slides, &draws, &mut scene_slides);
 
     let scenes_json: Vec<Value> = scene_defs
         .into_iter()

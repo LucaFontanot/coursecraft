@@ -85,6 +85,9 @@ answerTryAgain	Salah. Coba lagi.
 reportingLost	Progres Anda tidak tersimpan. Agar hasil Anda tidak hilang, tutup jendela ini dan buka kembali kursus dari LMS Anda.
 trackingOff	Progres tidak direkam. Anda dapat melanjutkan, tetapi hasil Anda tidak akan disimpan.
 reloadToRecord	Halaman ini dipulihkan setelah sesinya berakhir, sehingga progres tidak direkam. Muat ulang halaman untuk melanjutkan.
+progressNotSaved	Progres Anda belum tersimpan. Biarkan halaman ini tetap terbuka: progres akan dikirim lagi.
+progressOffline	Koneksi terputus, jadi progres Anda belum tersimpan. Biarkan halaman ini tetap terbuka: progres akan dikirim lagi saat koneksi kembali.
+progressSaved	Progres Anda tersimpan.
 playerError	Terjadi masalah pada kursus ini. Muat ulang halaman untuk mencoba lagi.
 reloadPage	Muat ulang
 mediaBlocked	Browser Anda memblokir pemutaran otomatis.
@@ -164,6 +167,3 @@ reviewPinKeysHint	Gunakan tombol panah untuk memindahkan pin. Tekan Enter untuk 
 reviewDraftPrompt	Anda memiliki komentar yang belum disimpan. Buang dan mulai lagi?
 keepDraft	Lanjutkan mengedit
 discardDraft	Buang
-progressNotSaved	Progres Anda belum tersimpan. Biarkan halaman ini tetap terbuka: progres akan dikirim lagi.
-progressOffline	Koneksi terputus, jadi progres Anda belum tersimpan. Biarkan halaman ini tetap terbuka: progres akan dikirim lagi saat koneksi kembali.
-progressSaved	Progres Anda tersimpan.

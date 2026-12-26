@@ -46,11 +46,12 @@ impl Project<'_> {
     fn import(&self) -> Imported {
         let media = self.media.unwrap_or(PNG_1X1);
         let story = format!(
-            r#"<story {attrs}><mediaLst><mediaLst><media g="{ASSET}" bytes="{bytes}"><md5Checksum><stream>{hash}</stream></md5Checksum></media></mediaLst></mediaLst>
+            r#"<story {attrs}><mediaLst><mediaLst><media g="{ASSET}" type="{kind}" bytes="{bytes}"><md5Checksum><stream>{hash}</stream></md5Checksum></media></mediaLst></mediaLst>
 <sceneLst><scene g="{SCENE_A}" name="One"><sldIdLst><sldId>RslideA</sldId></sldIdLst></scene>
 <scene g="{SCENE_B}" name="Two"><sldIdLst><sldId>RslideB</sldId></sldIdLst></scene></sceneLst>
 <propLst><prop id="15"><sz w="1280" h="720" /></prop>{settings}</propLst></story>"#,
             attrs = self.story,
+            kind = if self.media.is_some() { "Mp3" } else { "Png" },
             bytes = media.len(),
             hash = md5_hex(media),
             settings = self.settings,

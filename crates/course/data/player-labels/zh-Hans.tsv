@@ -85,6 +85,9 @@ answerTryAgain	回答错误。请重试。
 reportingLost	您的进度没有保存。要保留成绩，请关闭此窗口，然后从您的 LMS 重新打开课程。
 trackingOff	当前没有记录进度。您可以继续学习，但成绩不会保存。
 reloadToRecord	此页面是在会话结束后恢复的，因此没有记录进度。请重新加载页面以继续。
+progressNotSaved	您的进度尚未保存。请保持此页面打开：系统将重新发送。
+progressOffline	连接已断开，因此您的进度尚未保存。请保持此页面打开：连接恢复后将重新发送。
+progressSaved	您的进度已保存。
 playerError	此课程出现问题。请重新加载页面后再试。
 reloadPage	重新加载
 mediaBlocked	您的浏览器阻止了自动播放。
@@ -164,6 +167,3 @@ reviewPinKeysHint	使用方向键移动图钉。按 Enter 键放置，按 Esc �
 reviewDraftPrompt	您有一条未保存的批注。要放弃并重新开始吗？
 keepDraft	继续编辑
 discardDraft	放弃
-progressNotSaved	您的进度尚未保存。请保持此页面打开：系统将重新发送。
-progressOffline	连接已断开，因此您的进度尚未保存。请保持此页面打开：连接恢复后将重新发送。
-progressSaved	您的进度已保存。

@@ -1612,38 +1612,12 @@ fn push_media_entry(
     Ok(done_bytes)
 }
 
-fn build_package_entries(
-    input: &PackageInput<'_>,
+/// The files of the player folder, checked: every path is safe and `index.html` is there.
+fn player_package_files(
+    player_files: &[PackageFile],
     standard: PackageStandard,
-    web_folder: &WebFolderFiles<'_>,
-    tracker: &Tracker<'_>,
-    zip_follows: bool,
-    for_review: bool,
+    course: &Course,
 ) -> Result<Vec<PackageFile>, PublishError> {
-    if standard == PackageStandard::Review {
-        return Ok(review::build_with_tracker(
-            input,
-            web_folder,
-            &ReviewOptions::default(),
-            tracker,
-            zip_follows,
-        )?
-        .files);
-    }
-    if standard == PackageStandard::Cartridge {
-        return cartridge::build(input, web_folder, tracker, zip_follows);
-    }
-    let input_course_json = input.course_json;
-    let player_files = input.player_files;
-    let media = input.media;
-    // Everything below (course.json, media, fonts, subsets, video work) comes from
-    // the course as it is played: without the masters and layouts nothing uses.
-    let view = published_view(input.course, for_review, media);
-    let course: &Course = &view;
-    tracker.check()?;
-    tracker.report(PublishPhase::Collecting, 0, 0, None, 0.0);
-
-    // 1. Validate player files and check for index.html.
     let mut has_index = false;
     let mut files: Vec<PackageFile> = Vec::new();
 
@@ -1673,6 +1647,41 @@ fn build_package_entries(
     if !has_index {
         return Err(PublishError::MissingIndexHtml);
     }
+    Ok(files)
+}
+
+fn build_package_entries(
+    input: &PackageInput<'_>,
+    standard: PackageStandard,
+    web_folder: &WebFolderFiles<'_>,
+    tracker: &Tracker<'_>,
+    zip_follows: bool,
+    for_review: bool,
+) -> Result<Vec<PackageFile>, PublishError> {
+    if standard == PackageStandard::Review {
+        return Ok(review::build_with_tracker(
+            input,
+            web_folder,
+            &ReviewOptions::default(),
+            tracker,
+            zip_follows,
+        )?
+        .files);
+    }
+    if standard == PackageStandard::Cartridge {
+        return cartridge::build(input, web_folder, tracker, zip_follows);
+    }
+    let input_course_json = input.course_json;
+    let media = input.media;
+    // Everything below (course.json, media, fonts, subsets, video work) comes from
+    // the course as it is played: without the masters and layouts nothing uses.
+    let view = published_view(input.course, for_review, media);
+    let course: &Course = &view;
+    tracker.check()?;
+    tracker.report(PublishPhase::Collecting, 0, 0, None, 0.0);
+
+    // 1. Validate player files and check for index.html.
+    let mut files = player_package_files(input.player_files, standard, course)?;
 
     // 2. course.json. Templates, feedback layouts and (outside a review copy)
     // review comments are authoring-only and never published. It is added after the

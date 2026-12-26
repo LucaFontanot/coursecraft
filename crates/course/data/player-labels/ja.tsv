@@ -85,6 +85,9 @@ answerTryAgain	不正解です。もう一度お試しください。
 reportingLost	進捗が保存されていません。結果を残すには、このウィンドウを閉じて LMS からコースを開き直してください。
 trackingOff	進捗は記録されていません。続行できますが、結果は保存されません。
 reloadToRecord	このページはセッションの終了後に復元されたため、進捗は記録されていません。続行するにはページを再読み込みしてください。
+progressNotSaved	進捗はまだ保存されていません。このページを開いたままにしてください。もう一度送信します。
+progressOffline	接続が切れたため、進捗はまだ保存されていません。このページを開いたままにしてください。接続が戻ったら、もう一度送信します。
+progressSaved	進捗が保存されました。
 playerError	このコースで問題が発生しました。ページを再読み込みして、もう一度お試しください。
 reloadPage	再読み込み
 mediaBlocked	ブラウザーが自動再生をブロックしました。
@@ -164,6 +167,3 @@ reviewPinKeysHint	矢印キーでピンを移動します。Enter キーで配�
 reviewDraftPrompt	保存していないコメントがあります。破棄してやり直しますか？
 keepDraft	編集を続ける
 discardDraft	破棄
-progressNotSaved	進捗はまだ保存されていません。このページを開いたままにしてください。もう一度送信します。
-progressOffline	接続が切れたため、進捗はまだ保存されていません。このページを開いたままにしてください。接続が戻ったら、もう一度送信します。
-progressSaved	進捗が保存されました。

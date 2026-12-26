@@ -85,6 +85,9 @@ answerTryAgain	Niepoprawnie. Spróbuj ponownie.
 reportingLost	Twoje postępy nie są zapisywane. Aby zachować wyniki, zamknij to okno i otwórz kurs ponownie z systemu LMS.
 trackingOff	Postępy nie są rejestrowane. Możesz kontynuować, ale wyniki nie zostaną zapisane.
 reloadToRecord	Ta strona została przywrócona po zakończeniu sesji, więc postępy nie są rejestrowane. Odśwież stronę, aby kontynuować.
+progressNotSaved	Twoje postępy nie są jeszcze zapisane. Nie zamykaj tej strony: zostaną wysłane ponownie.
+progressOffline	Połączenie zostało przerwane, więc Twoje postępy nie są jeszcze zapisane. Nie zamykaj tej strony: zostaną wysłane ponownie, gdy połączenie wróci.
+progressSaved	Twoje postępy są zapisane.
 playerError	W tym kursie wystąpił błąd. Odśwież stronę, aby spróbować ponownie.
 reloadPage	Odśwież
 mediaBlocked	Przeglądarka zablokowała automatyczne odtwarzanie.
@@ -164,6 +167,3 @@ reviewPinKeysHint	Przesuwaj pinezkę klawiszami strzałek. Naciśnij Enter, aby 
 reviewDraftPrompt	Masz niezapisany komentarz. Odrzucić go i zacząć od nowa?
 keepDraft	Edytuj dalej
 discardDraft	Odrzuć
-progressNotSaved	Twoje postępy nie są jeszcze zapisane. Nie zamykaj tej strony: zostaną wysłane ponownie.
-progressOffline	Połączenie zostało przerwane, więc Twoje postępy nie są jeszcze zapisane. Nie zamykaj tej strony: zostaną wysłane ponownie, gdy połączenie wróci.
-progressSaved	Twoje postępy są zapisane.
