@@ -796,7 +796,7 @@ impl<'c> Player<'c> {
                 }
             }
             Input::MediaFailed { object } => {
-                self.video_failed(object);
+                self.note_media_failure(object);
                 return;
             }
             Input::MediaTime { object, at_ms } => {

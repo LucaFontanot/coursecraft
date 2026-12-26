@@ -101,32 +101,53 @@ impl ShapedVoice<'_> {
     }
 }
 
-/// Mix `frames` stereo samples of `voice` from the file time `file_ms` into `master`.
-/// Returns the file time reached and whether the clip ran out on the way.
+/// Where [`mix_shaped`] left a voice.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct Reached {
+    /// The position in the file, in samples of one channel. At a speed that is not 1 it lies
+    /// between two samples, and the next frame goes on from there.
+    pub(crate) at: f64,
+    /// The same in file time.
+    pub(crate) file_ms: u64,
+    /// The clip ran out on the way.
+    pub(crate) ended: bool,
+}
+
+/// The position of the file time `ms`, in samples of one channel.
+pub(crate) fn sample_of_ms(ms: u64) -> f64 {
+    ms as f64 * SAMPLES_PER_MS as f64
+}
+
+/// Mix `frames` stereo samples of `voice` from the position `at` into `master`.
 pub(crate) fn mix_shaped(
     voice: &ShapedVoice<'_>,
-    file_ms: u64,
+    at: f64,
     frames: usize,
     master: &mut [i16],
-) -> (u64, bool) {
+) -> Reached {
+    let ended = |at: f64, file_ms: u64| Reached {
+        at,
+        file_ms,
+        ended: true,
+    };
     let total = voice.samples.len() / 2;
     let step = f64::from(sane_media_rate(voice.rate));
-    let mut at = file_ms.max(voice.map.effective_start_ms()) as f64 * SAMPLES_PER_MS as f64;
+    let mut at = at.max(sample_of_ms(voice.map.effective_start_ms()));
     let mut known_ms = u64::MAX;
     let mut gain = 0.0;
     for i in 0..frames {
         let ms = (at / SAMPLES_PER_MS as f64) as u64;
         if ms != known_ms {
             if let Some(cut) = voice.map.removed_at(ms) {
-                at = cut.end_ms as f64 * SAMPLES_PER_MS as f64;
+                at = sample_of_ms(cut.end_ms);
             }
             known_ms = (at / SAMPLES_PER_MS as f64) as u64;
-            let ended = voice
+            let past_end = voice
                 .map
                 .effective_end_ms()
                 .is_some_and(|end| known_ms >= end);
-            if ended {
-                return (known_ms, true);
+            if past_end {
+                return ended(at, known_ms);
             }
             gain = voice.volume
                 * coursecraft_logic::media_fade_gain_with_map(
@@ -137,7 +158,7 @@ pub(crate) fn mix_shaped(
                 );
         }
         if at as usize >= total {
-            return (known_ms, true);
+            return ended(at, known_ms);
         }
         let along = i as f32 / frames.max(1) as f32;
         let level = voice.level.0 + (voice.level.1 - voice.level.0) * along;
@@ -149,8 +170,11 @@ pub(crate) fn mix_shaped(
         }
         at += step;
     }
-    let reached = (at / SAMPLES_PER_MS as f64).ceil() as u64;
-    (reached, at as usize >= total)
+    Reached {
+        at,
+        file_ms: (at / SAMPLES_PER_MS as f64).ceil() as u64,
+        ended: at as usize >= total,
+    }
 }
 
 #[cfg(test)]
@@ -179,11 +203,11 @@ mod tests {
         let samples = flat(100);
         let map = ClipMap::new(None, &[], Some(100)).at_rate(2.0);
         let mut master = vec![0i16; 100 * 96];
-        let (_, ended) = mix_shaped(&voice(&samples, &map, 2.0), 0, 40 * 48, &mut master);
-        assert!(!ended);
+        let reached = mix_shaped(&voice(&samples, &map, 2.0), 0.0, 40 * 48, &mut master);
+        assert!(!reached.ended);
         let mut master = vec![0i16; 100 * 96];
-        let (_, ended) = mix_shaped(&voice(&samples, &map, 2.0), 0, 100 * 48, &mut master);
-        assert!(ended);
+        let reached = mix_shaped(&voice(&samples, &map, 2.0), 0.0, 100 * 48, &mut master);
+        assert!(reached.ended);
         assert_eq!(master[49 * 96], 1000);
         assert_eq!(master[51 * 96], 0);
     }
@@ -196,7 +220,7 @@ mod tests {
         voice.fade_in_ms = 50;
         voice.volume = 0.5;
         let mut master = vec![0i16; 100 * 96];
-        mix_shaped(&voice, 0, 100 * 48, &mut master);
+        mix_shaped(&voice, 0.0, 100 * 48, &mut master);
         assert_eq!(master[0], 0);
         assert_eq!(master[25 * 96], 250);
         assert_eq!(master[60 * 96], 500);
@@ -209,7 +233,7 @@ mod tests {
         let mut voice = voice(&samples, &map, 1.0);
         voice.level = (1.0, 0.5);
         let mut master = vec![0i16; 100 * 96];
-        mix_shaped(&voice, 0, 100 * 48, &mut master);
+        mix_shaped(&voice, 0.0, 100 * 48, &mut master);
         assert_eq!(master[0], 1000);
         assert_eq!(master[50 * 96], 750);
     }
@@ -219,8 +243,9 @@ mod tests {
         let samples = flat(10);
         let map = ClipMap::new(None, &[], None);
         let mut master = vec![0i16; 96];
-        let (_, ended) = mix_shaped(&voice(&samples, &map, 1.0), u64::MAX, 48, &mut master);
-        assert!(ended);
+        let far = sample_of_ms(u64::MAX);
+        let reached = mix_shaped(&voice(&samples, &map, 1.0), far, 48, &mut master);
+        assert!(reached.ended);
         assert!(master.iter().all(|sample| *sample == 0));
     }
 }

@@ -105,3 +105,61 @@ fn without_the_setting_it_never_moves() {
     assert!((player.background_level() - 1.0).abs() < f32::EPSILON);
     assert_eq!(player.background_level_wake_ms(), None);
 }
+
+#[test]
+fn a_clip_that_could_not_be_loaded_does_not_hold_it_down() {
+    // A sound on the slide, a video on a layer, and a sound on a lightbox.
+    let clip = |id: &str, kind: &str| {
+        json!({
+            "id": id, "kind": { "type": kind, "src": format!("{id}.mp4"), "autoplay": true },
+            "frame": { "x": 0, "y": 0, "w": 40, "h": 40 }
+        })
+    };
+    let raw = json!({
+        "schema_version": 1, "id": "duck", "title": "Duck",
+        "background_audio": { "src": "music.mp3", "duck_to": 0.25 },
+        "scenes": [{ "id": "sc", "title": "Scene", "slides": [
+            {
+                "id": "s1", "title": "One", "duration_ms": 60000,
+                "objects": [clip("voice", "audio")],
+                "layers": [{ "id": "l1", "name": "L", "objects": [clip("film", "video")] }],
+                "triggers": [
+                    { "when": { "event": "timeline_starts" },
+                      "action": { "action": "show_layer", "layer": "l1" } },
+                    { "when": { "event": "key_pressed", "key": "a" },
+                      "action": { "action": "lightbox_slide", "slide": "s2" } }
+                ]
+            },
+            { "id": "s2", "title": "Two", "duration_ms": 60000,
+              "objects": [clip("late", "audio")] }
+        ] }]
+    });
+    let course = Course::from_json(&raw.to_string()).expect("course");
+    let mut player = started(&course);
+    let fail = |player: &mut Player<'_>, id: &str| {
+        player.handle(&Input::MediaFailed { object: id.into() });
+        assert!(player.media_failed(id), "{id}");
+        wait(player, 2000);
+    };
+    assert!(player.is_media_playing("voice") && player.is_media_playing("film"));
+    fail(&mut player, "voice");
+    assert!((player.background_level() - 0.25).abs() < 0.001, "the film");
+    fail(&mut player, "film");
+    assert!((player.background_level() - 1.0).abs() < 0.001);
+
+    player.handle(&Input::Key { key: "a".into() });
+    assert!(player.lightbox_open() && player.is_media_playing("late"));
+    wait(&mut player, 1000);
+    assert!((player.background_level() - 0.25).abs() < 0.001);
+    fail(&mut player, "late");
+    assert!((player.background_level() - 1.0).abs() < 0.001);
+
+    // It plays after all.
+    player.handle(&Input::MediaTime {
+        object: "late".into(),
+        at_ms: 100.0,
+    });
+    assert!(!player.media_failed("late"));
+    wait(&mut player, 1000);
+    assert!((player.background_level() - 0.25).abs() < 0.001);
+}

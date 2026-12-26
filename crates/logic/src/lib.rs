@@ -698,8 +698,8 @@ pub enum Input {
         object: String,
     },
     /// The host could not load the media of `object` and offers a retry instead
-    /// of reporting its end. The video stops holding Next (`next_requires:
-    /// media_ends`); no event fires. Not for a play the browser only blocked.
+    /// of reporting its end. A video stops holding Next (`next_requires:
+    /// media_ends`), and the clip no longer lowers the background audio; no event fires. Not for a play the browser only blocked.
     MediaFailed {
         object: String,
     },

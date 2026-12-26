@@ -182,6 +182,45 @@ impl CaptionStore {
             .retain(|path, _| !paths.iter().any(|picked| picked == path));
     }
 
+    fn is_unreadable(&self, path: &str) -> bool {
+        matches!(
+            self.entries.get(path),
+            Some(CaptionEntry::Missing | CaptionEntry::Failed)
+        )
+    }
+
+    /// The caption file of a clip to show to a learner who chose `language`: the one in that
+    /// language, or the clip's first when that one cannot be read.
+    fn track_for<'k>(
+        &self,
+        kind: &'k ObjectKind,
+        language: Option<coursecraft_course::CaptionLanguage>,
+    ) -> Option<&'k str> {
+        let chosen = kind.captions_in(language)?;
+        if self.is_unreadable(chosen) {
+            kind.caption_files().next()
+        } else {
+            Some(chosen)
+        }
+    }
+
+    /// Caption text of a clip at `position_ms` for a learner who chose `language`.
+    fn clip_text_at(
+        &mut self,
+        kind: &ObjectKind,
+        language: Option<coursecraft_course::CaptionLanguage>,
+        source: Option<&dyn MediaSource>,
+        position_ms: u64,
+    ) -> Option<String> {
+        let path = self.track_for(kind, language)?;
+        let text = self.text_at(path, source, position_ms);
+        // Reading it can just have failed.
+        match self.track_for(kind, language) {
+            Some(first) if first != path => self.text_at(first, source, position_ms),
+            _ => text,
+        }
+    }
+
     /// Caption text active at `position_ms`, loading and parsing `path` once.
     ///
     /// A pending asset is retried next frame. A missing file or a parse error is
@@ -870,6 +909,9 @@ impl MediaDriver {
         followups: &mut Vec<Input>,
     ) {
         self.begin_play(object);
+        if object == BACKGROUND_AUDIO_ID {
+            self.background_level = player.background_level();
+        }
         // A new play replaces an earlier failure; if it fails again it is reported again.
         // Drop a load-failed track so backends rebuild the element instead of reusing an
         // errored element, while keeping autoplay-blocked tracks reusable inside a gesture.
@@ -1088,12 +1130,17 @@ impl MediaDriver {
                     .flatten()
             })
             .unwrap_or_else(|| map.effective_start_ms());
-        let initial_gain = coursecraft_logic::media_fade_gain_with_map(
-            &map,
-            initial_pos,
-            options.fade_in_ms,
-            options.fade_out_ms,
-        );
+        let initial_gain = if object == BACKGROUND_AUDIO_ID {
+            // It starts, and loops, at the level the runtime has it at now.
+            self.background_level
+        } else {
+            coursecraft_logic::media_fade_gain_with_map(
+                &map,
+                initial_pos,
+                options.fade_in_ms,
+                options.fade_out_ms,
+            )
+        };
         self.backend.set_object_fade_gain(object, initial_gain);
     }
 
@@ -1213,7 +1260,9 @@ impl MediaDriver {
                 let needs_time = video_time
                     || options.trim_end_ms.is_some()
                     || options.has_cuts()
-                    || coursecraft_logic::watches_media_time(slide, &object.id);
+                    || coursecraft_logic::watches_media_time(slide, &object.id)
+                    // It plays after a retry: the runtime learns that from its position.
+                    || (player.media_failed(&object.id) && self.live.contains(&object.id));
                 (needs_time || options.has_fade()).then(|| (object.id.clone(), options, needs_time))
             })
             .collect();
@@ -1590,16 +1639,17 @@ impl MediaDriver {
                 ObjectKind::Video { .. } => MediaKind::Video,
                 _ => continue,
             };
-            let Some(path) = object.kind.captions_in(self.caption_prefs.language) else {
-                continue;
-            };
             if !(player.is_media_playing(&object.id) || player.is_media_paused(&object.id)) {
                 continue;
             }
             let Some(position) = self.backend.position_ms(&object.id) else {
                 continue;
             };
-            let Some(text) = self.captions.text_at(path, source, position) else {
+            let language = self.caption_prefs.language;
+            let text = self
+                .captions
+                .clip_text_at(&object.kind, language, source, position);
+            let Some(text) = text else {
                 continue;
             };
             if text.is_empty() {
@@ -1660,7 +1710,8 @@ impl MediaDriver {
             if video_window.is_some_and(|open| object.id != open) {
                 continue;
             }
-            let Some(path) = object.kind.captions_in(self.caption_prefs.language) else {
+            let language = self.caption_prefs.language;
+            let Some(path) = self.captions.track_for(&object.kind, language) else {
                 continue;
             };
             if !player.is_media_playing(&object.id) {
@@ -2022,6 +2073,19 @@ mod tests {
             Some("Ciao in pausa"),
             "the learner's language picks the file"
         );
+        let mut without = MapSource(source.0.clone());
+        without.0.remove("media/narration-it.vtt");
+        driver
+            .captions
+            .invalidate(&["media/narration-it.vtt".to_owned()]);
+        for _ in 0..2 {
+            let first = driver.caption_frame(&player, Some(&without), &view);
+            assert_eq!(
+                first.as_ref().map(|c| c.text.as_str()),
+                Some("Hello while paused"),
+                "a track that cannot be read gives way to the first"
+            );
+        }
         driver.set_caption_prefs(coursecraft_course::CaptionPrefs::default());
 
         let pause_effects = player.handle(&Input::PlayerPause);

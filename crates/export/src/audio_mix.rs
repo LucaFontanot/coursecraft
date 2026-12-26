@@ -13,7 +13,7 @@ use coursecraft_course::{ClipMap, Trim};
 use coursecraft_playback::sanitize_volume;
 use coursecraft_video::VideoFile;
 
-use crate::audio_gain::{ClipPlay, ShapedVoice, mix_shaped};
+use crate::audio_gain::{ClipPlay, ShapedVoice, mix_shaped, sample_of_ms};
 use crate::mp4::ExportMedia;
 
 /// Output sample rate of the mixed track.
@@ -42,18 +42,24 @@ struct Voice {
     trim_end_managed: bool,
     /// The clip's rate and fades (its trim and cuts are in `map`).
     clip: ClipPlay,
-    /// The share of `volume` at the start and the end of the next frame.
-    level: (f32, f32),
+    /// The share of `volume` at the start and the end of the next frame; `None` until it
+    /// is first set, so a voice that starts starts at the level of that moment.
+    level: Option<(f32, f32)>,
+    /// Up to which export time this voice was mixed sample by sample, and the position in
+    /// the file it reached: a file time in whole milliseconds would repeat or skip samples
+    /// at a speed that is not 1. A seek forgets it.
+    reached: Option<(u64, f64)>,
 }
 
 impl Voice {
     /// The voice for the sample by sample mix, when its level or speed is not the
     /// file's own.
     fn shaped(&self) -> Option<ShapedVoice<'_>> {
+        let level = self.level.unwrap_or((1.0, 1.0));
         let plain = self.map.is_normal_rate()
             && self.clip.fade_in_ms == 0
             && self.clip.fade_out_ms == 0
-            && self.level == (1.0, 1.0);
+            && level == (1.0, 1.0);
         (!plain).then_some(ShapedVoice {
             samples: &self.samples,
             map: &self.map,
@@ -61,8 +67,27 @@ impl Voice {
             fade_in_ms: self.clip.fade_in_ms,
             fade_out_ms: self.clip.fade_out_ms,
             volume: self.volume,
-            level: self.level,
+            level,
         })
+    }
+
+    /// Mix this voice sample by sample over `[t, next_t)`, from where its last frame ended,
+    /// or from `file_ms`. Returns the file time reached and whether it ran out; `None` when
+    /// its samples can be copied as they are.
+    fn mix_shaped(
+        &mut self,
+        (t, next_t): (u64, u64),
+        file_ms: u64,
+        frames: usize,
+        master: &mut [i16],
+    ) -> Option<(u64, bool)> {
+        let from = self
+            .reached
+            .filter(|(until, _)| *until == t)
+            .map_or_else(|| sample_of_ms(file_ms), |(_, at)| at);
+        let reached = mix_shaped(&self.shaped()?, from, frames, master);
+        self.reached = Some((next_t, reached.at));
+        Some((reached.file_ms, reached.ended))
     }
 }
 
@@ -144,6 +169,7 @@ impl AudioMixer {
         {
             voice.paused = false;
             voice.start_t = t;
+            voice.reached = voice.reached.map(|(_, at)| (t, at));
             voice.volume = sanitize_volume(volume);
             voice.map = map;
             voice.trim_end_managed = false;
@@ -165,7 +191,8 @@ impl AudioMixer {
             map,
             trim_end_managed: false,
             clip: ClipPlay::default(),
-            level: (1.0, 1.0),
+            level: None,
+            reached: None,
         });
     }
 
@@ -191,6 +218,7 @@ impl AudioMixer {
             let pcm_ms = ((voice.samples.len() / 2) as u64).div_ceil(SAMPLES_PER_MS);
             voice.paused = false;
             voice.start_t = t;
+            voice.reached = voice.reached.map(|(_, at)| (t, at));
             voice.volume = sanitize_volume(volume);
             voice.map = clip.map(pcm_ms);
             voice.trim_end_managed = trim_end_is_managed(clip.trim, pcm_ms);
@@ -216,7 +244,8 @@ impl AudioMixer {
             map,
             trim_end_managed,
             clip,
-            level: (1.0, 1.0),
+            level: None,
+            reached: None,
         });
     }
 
@@ -225,6 +254,7 @@ impl AudioMixer {
         for voice in &mut self.voices {
             if voice.object == object && !voice.paused && !voice.done {
                 voice.offset_ms = voice_file_ms_at(voice, t);
+                voice.reached = voice.reached.filter(|(until, _)| *until == t);
                 voice.start_t = t;
                 voice.paused = true;
             }
@@ -234,7 +264,8 @@ impl AudioMixer {
     /// Take `object` to `level` of its volume over the next mixed frame.
     pub(crate) fn set_level(&mut self, object: &str, level: f32) {
         if let Some(voice) = self.voices.iter_mut().find(|voice| voice.object == object) {
-            voice.level = (voice.level.1, sanitize_volume(level));
+            let level = sanitize_volume(level);
+            voice.level = Some((voice.level.map_or(level, |(_, end)| end), level));
         }
     }
 
@@ -248,6 +279,7 @@ impl AudioMixer {
         if let Some(voice) = self.voices.iter_mut().find(|voice| voice.object == object) {
             voice.offset_ms = ms;
             voice.start_t = t;
+            voice.reached = None;
             voice.done = false;
         }
     }
@@ -309,8 +341,9 @@ impl AudioMixer {
             let mut file_ms = voice_file_ms_at(voice, t);
             let mut out = 0usize;
             let mut exhausted = false;
-            if let Some(shaped) = voice.shaped() {
-                (file_ms, exhausted) = mix_shaped(&shaped, file_ms, frames, &mut self.master);
+            if let Some(reached) = voice.mix_shaped((t, next_t), file_ms, frames, &mut self.master)
+            {
+                (file_ms, exhausted) = reached;
                 out = frames;
             }
             while out < frames {
@@ -552,6 +585,67 @@ fn to_i16(value: f64) -> i16 {
 pub(crate) fn sat_add(base: i16, add: i32) -> i16 {
     let sum = i32::from(base).saturating_add(add);
     sum.clamp(i32::from(i16::MIN), i32::from(i16::MAX)) as i16
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+mod shaped_tests {
+    use super::*;
+
+    struct NoFiles;
+
+    impl ExportMedia for NoFiles {
+        fn bytes(&self, _src: &str) -> Option<Arc<[u8]>> {
+            None
+        }
+    }
+
+    fn start(mixer: &mut AudioMixer, samples: Vec<i16>, clip: ClipPlay, t: u64) {
+        mixer.insert_test_audio("clip.wav", samples);
+        let mut warnings = Vec::new();
+        mixer.play_clip("a1", "clip.wav", 1.0, t, &NoFiles, &mut warnings, clip);
+        assert!(warnings.is_empty());
+    }
+
+    #[test]
+    fn a_clip_at_another_speed_repeats_and_skips_no_sample_between_frames() {
+        // Every sample says where it is in the file.
+        let ramp: Vec<i16> = (0..30_000i16).flat_map(|i| [i, i]).collect();
+        let mut mixer = AudioMixer::new();
+        let clip = ClipPlay {
+            rate: 1.25,
+            ..ClipPlay::default()
+        };
+        start(&mut mixer, ramp, clip, 0);
+        let mut heard = Vec::new();
+        let mut t = 0;
+        // Frames of 33 ms: at 1.25 they end between two milliseconds of the file.
+        while t < 330 {
+            mixer.mix_step(t, t + 33);
+            heard.extend(mixer.samples().chunks_exact(2).map(|pair| pair[0]));
+            t += 33;
+        }
+        for (i, sample) in heard.iter().enumerate() {
+            let expected = i as f32 * 1.25;
+            assert!(
+                (f32::from(*sample) - expected).abs() <= 1.0,
+                "sample {i}: {sample} instead of {expected}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_voice_that_starts_starts_at_the_level_of_that_moment() {
+        let mut mixer = AudioMixer::new();
+        start(&mut mixer, vec![1000; 48 * 200], ClipPlay::default(), 0);
+        mixer.set_level("a1", 0.25);
+        mixer.mix_step(0, 20);
+        assert_eq!(mixer.samples().first().copied(), Some(250));
+        mixer.set_level("a1", 1.0);
+        mixer.mix_step(20, 40);
+        assert_eq!(mixer.samples().first().copied(), Some(250), "then it moves");
+        assert!(mixer.samples().last().is_some_and(|last| *last > 990));
+    }
 }
 
 /// Saturating add of one buffer into another, for the pure mixing test.

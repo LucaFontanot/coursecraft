@@ -59,12 +59,11 @@ impl Player<'_> {
             .iter()
             .filter(|(_, state)| matches!(state, MediaPlaybackState::Playing))
             .filter_map(|(id, _)| slide.object(id))
+            .filter(|(object, _)| !self.st.video_runs.has_failed(&slide.id, &object.id))
             .any(|(object, _)| match &object.kind {
                 ObjectKind::Audio { volume, .. } => *volume > 0.0,
                 ObjectKind::Video { volume, .. } => {
-                    *volume > 0.0
-                        && !self.st.muted_videos.contains(&object.id)
-                        && !self.st.video_runs.has_failed(&slide.id, &object.id)
+                    *volume > 0.0 && !self.st.muted_videos.contains(&object.id)
                 }
                 _ => false,
             })
