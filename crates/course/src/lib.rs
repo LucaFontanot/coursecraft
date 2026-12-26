@@ -139,7 +139,6 @@ pub use audit::{
 };
 
 pub use logic_guard::{LogicFix, suggest_logic_fix};
-pub use model::{MAX_MOTION_REPEAT, MOTION_SPEED_RANGE};
 pub use model::MAX_LANGUAGE_TAG_BYTES;
 pub use model::{
     ALL_THEME_COLOR_SLOTS, AUTO_BUILTIN_STATES, Action, Align, AnimEffect, Animation, Autofit,
@@ -206,6 +205,7 @@ pub use model::{
     video_watch_url, web_folder_within_caps, word_bank_blanks_of, word_bank_segments,
     youtube_embed_id,
 };
+pub use model::{MAX_MOTION_REPEAT, MOTION_SPEED_RANGE};
 pub use motion_shapes::{
     BendHandle, MOTION_MAX_POINTS, MOTION_PRESET_SIZE, MOTION_PRESET_SIZE_RANGE, MotionControls,
     MotionPreset, MotionShape, simplify_to_curves,

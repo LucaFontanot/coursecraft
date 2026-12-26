@@ -15,7 +15,6 @@ mod triggers;
 mod types;
 mod web_url;
 
-pub use objects::{MAX_MOTION_REPEAT, MOTION_SPEED_RANGE};
 pub use objects::{
     Align, AnimEffect, Animation, Autofit, BULLET_MAX_BYTES, BULLET_SCALE_MAX, BULLET_SCALE_MIN,
     BUTTON_SET_MAX_NAME, Bevel, BevelProfile, BulletIcon, ButtonIcon, ButtonIconPosition,
@@ -57,6 +56,7 @@ pub use objects::{
     timer_id_for_remaining_variable, timer_remaining_seconds, timer_remaining_variable,
     web_folder_within_caps,
 };
+pub use objects::{MAX_MOTION_REPEAT, MOTION_SPEED_RANGE};
 pub use questions::{
     CHOICE_PICTURE_MAX_ALT, Choice, ChoicePicture, DragItem, FeedbackMode, HotspotRegion,
     HotspotShape, MatchPair, NumericAnswer, NumericCondition, ObjectFeedback, Question,
