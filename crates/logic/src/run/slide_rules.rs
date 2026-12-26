@@ -24,10 +24,33 @@ impl Player<'_> {
         &self,
         pick: fn(&SlidePlayerOverrides) -> Option<&Condition>,
     ) -> bool {
-        self.current_slide()
-            .and_then(|slide| slide.player.as_ref())
-            .and_then(pick)
-            .is_none_or(|condition| self.eval(condition, 0))
+        self.current_slide().is_none_or(|slide| {
+            slide
+                .player
+                .as_ref()
+                .and_then(pick)
+                .is_none_or(|condition| self.eval(condition, 0))
+                || self.question_is_closed(slide)
+        })
+    }
+
+    /// Whether `slide` holds a question that takes no more answers and was not answered
+    /// right, or whose quiz is out of time. A lock there could wait for good for what
+    /// only an answer brings, so none holds.
+    fn question_is_closed(&self, slide: &Slide) -> bool {
+        slide.question.is_some()
+            && (self.quiz_time_over_on(slide)
+                || (self.question_locked_on(slide)
+                    && !self.st.answers.get(&slide.id).is_some_and(|a| a.correct)))
+    }
+
+    /// The number of `id` as the slide numbers count it, from 1. `None` for a slide
+    /// that is not counted or not in play.
+    #[must_use]
+    pub fn counted_position(&self, id: &str) -> Option<usize> {
+        let index = self.slide_position(id)?;
+        self.is_counted(index)
+            .then(|| (0..=index).filter(|i| self.is_counted(*i)).count())
     }
 
     /// Whether the Previous button works right now: false while the slide's

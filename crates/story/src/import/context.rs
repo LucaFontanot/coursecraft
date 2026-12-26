@@ -38,6 +38,9 @@ pub(crate) struct Ctx<'p> {
     /// Slide number → the first slide of the next scene that has slides, and whether
     /// that slide comes right after it in play order (it is its scene's last).
     pub(crate) next_scene: HashMap<usize, (String, bool)>,
+    /// The numbers of the slides whose own triggers hold the plain jump of the
+    /// player's Next button.
+    pub(crate) next_goes_on: HashSet<usize>,
     pub(crate) library: HashMap<String, MediaDef>,
     /// Content hash (MD5 or SHA-256 hex) → media part name. Built on first use.
     by_hash: Option<HashMap<String, String>>,
@@ -62,6 +65,7 @@ impl<'p> Ctx<'p> {
             slides: HashMap::new(),
             scene_first: HashMap::new(),
             next_scene: HashMap::new(),
+            next_goes_on: HashSet::new(),
             library: HashMap::new(),
             by_hash: None,
             by_size: HashMap::new(),

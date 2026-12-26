@@ -56,6 +56,74 @@ impl Player<'_> {
         !self.player_button_replaced && self.st.epoch == epoch && !self.st.exited
     }
 
+    /// The Submit button: its triggers, then the grade and the `submit` event. A
+    /// press grades once: when one of its triggers graded the question or asked for
+    /// an answer, neither the button nor a `submit` trigger grades it again.
+    pub(super) fn submit_button(
+        &mut self,
+        q: &mut Queue,
+        out: &mut Vec<Effect>,
+        mut trace: Option<&mut TraceSink<'_>>,
+        budget: &mut usize,
+    ) {
+        let start = out.len();
+        let epoch = self.st.epoch;
+        let attempts = self.attempts_here();
+        self.graded_press = Some((epoch, attempts));
+        if self.can_submit()
+            && !self.press_player_button(PlayerButton::Submit, q, out, trace.as_deref_mut(), budget)
+        {
+            self.graded_press = None;
+            return;
+        }
+        let asked = |out: &[Effect], from: usize| {
+            out.iter()
+                .skip(from)
+                .any(|effect| matches!(effect, Effect::AnswerRequired))
+        };
+        let graded = self.press_has_graded();
+        if !graded {
+            self.graded_press = None;
+        }
+        if !graded && asked(out, start) {
+            return; // no answer yet: not a submit
+        }
+        let from = out.len();
+        let delegated = self.submit_input(q, out);
+        self.process_with_budget(q, out, trace.as_deref_mut(), budget);
+        // The bar left grading to a `submit` trigger, but every such
+        // trigger was skipped by its condition: no trigger graded the
+        // question, so the bar grades it itself now that the triggers
+        // have run. A trigger that graded (attempts moved), asked for
+        // an answer, or left the slide leaves nothing to do.
+        let still_open = self.st.epoch == epoch
+            && !self.st.exited
+            && self
+                .slide()
+                .is_some_and(|slide| !self.question_locked_on_slide(slide))
+            && self.attempts_here() == attempts;
+        if delegated && still_open && !asked(out, from) {
+            self.grade(q, out);
+            self.process_with_budget(q, out, trace, budget);
+        }
+        self.graded_press = None;
+    }
+
+    /// Whether the Submit press being handled has already graded the question.
+    pub(super) fn press_has_graded(&self) -> bool {
+        self.graded_press.is_some_and(|(epoch, attempts)| {
+            self.st.epoch == epoch && self.attempts_here() != attempts
+        })
+    }
+
+    /// How often the question on screen was graded.
+    fn attempts_here(&self) -> u32 {
+        self.st
+            .answers
+            .get(self.current_slide_id())
+            .map_or(0, |answer| answer.attempts)
+    }
+
     /// Note that a trigger about to act takes the place of the button's own job.
     pub(super) fn note_player_button(&mut self, when: &Event) {
         if let Event::PlayerButtonPressed { replace: true, .. } = when {

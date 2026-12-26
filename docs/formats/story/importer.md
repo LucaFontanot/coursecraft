@@ -123,7 +123,13 @@ video; a layer's GUID becomes `timeline: {"layer": id}`; anything else keeps the
 The player's own Prev / Next / Submit buttons need no trigger: a `jumpToSlide` on the Next or
 Prev button event, a `jumpToScene` to the next scene on the Next button of a scene's last slide, or a
 slide click with a player-frame button reference that submits the question, is dropped silently. Any
-other action on the player's Submit button becomes a `submit` trigger. The project's own Submit label
+other action on the player's Submit button becomes a `submit` trigger. Another action on Next becomes a
+`player_button_pressed` trigger. It takes the place of Next (`replace`) unless a trigger of the slide,
+its layout or its master is the plain jump. A jump with a condition is not the plain jump: it becomes a
+`replace` trigger, and the slide's `next_when` holds Next locked until the condition of a trigger on
+Next holds. This is done only where the slide's base layer has all the triggers on Next. Elsewhere, and
+where the conditional triggers do something else than the jump, Next opens the next slide when no
+condition holds, and the report says so: what the source player does there is not confirmed. The project's own Submit label
 becomes the course's `submit` text label.
 
 ### Fonts

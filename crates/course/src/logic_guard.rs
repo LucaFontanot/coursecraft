@@ -608,10 +608,6 @@ pub(crate) fn check_unchanged_variables(course: &Course, issues: &mut Vec<Issue>
         .map(|v| v.name.as_str())
         .filter(|name| builtin_variable_kind(name).is_none())
         .collect();
-    if user_vars.is_empty() {
-        return;
-    }
-
     let mut modified: HashSet<&str> = HashSet::new();
     let mut has_js = false;
 
@@ -621,6 +617,27 @@ pub(crate) fn check_unchanged_variables(course: &Course, issues: &mut Vec<Issue>
         .chain(course.masters.iter())
     {
         collect_slide_var_writers(slide, &mut modified, &mut has_js);
+    }
+
+    let total_play = course.slides().count();
+    let mut play_index = 0usize;
+    for (si, scene) in course.scenes.iter().enumerate() {
+        for (li, slide) in scene.slides.iter().enumerate() {
+            let prefix = format!("/scenes/{si}/slides/{li}");
+            check_lock_states(course, slide, &prefix, issues);
+            play_index = play_index.saturating_add(1);
+            if !has_js && play_index < total_play {
+                check_next_never_opens(course, slide, &prefix, &modified, issues);
+            }
+        }
+    }
+    for (bi, bank) in course.banks.iter().enumerate() {
+        for (si, slide) in bank.slides.iter().enumerate() {
+            check_lock_states(course, slide, &format!("/banks/{bi}/slides/{si}"), issues);
+        }
+    }
+    if user_vars.is_empty() {
+        return;
     }
 
     if let NextRequirement::Variable { name } = &course.player.next_requires
@@ -645,22 +662,43 @@ pub(crate) fn check_unchanged_variables(course: &Course, issues: &mut Vec<Issue>
         );
     }
 
-    let total_play = course.slides().count();
-    let mut play_index = 0usize;
     for (si, scene) in course.scenes.iter().enumerate() {
         for (li, slide) in scene.slides.iter().enumerate() {
             let prefix = format!("/scenes/{si}/slides/{li}");
             check_slide_unchanged_var_reads(slide, &prefix, &user_vars, &modified, has_js, issues);
-            play_index = play_index.saturating_add(1);
-            if !has_js && play_index < total_play {
-                check_next_never_opens(course, slide, &prefix, &modified, issues);
-            }
         }
     }
     for (bi, bank) in course.banks.iter().enumerate() {
         for (si, slide) in bank.slides.iter().enumerate() {
             let prefix = format!("/banks/{bi}/slides/{si}");
             check_slide_unchanged_var_reads(slide, &prefix, &user_vars, &modified, has_js, issues);
+        }
+    }
+}
+
+/// Warn about a lock on Next or Previous that waits for an object state nothing sets.
+fn check_lock_states(course: &Course, slide: &Slide, prefix: &str, issues: &mut Vec<Issue>) {
+    let Some(player) = &slide.player else {
+        return;
+    };
+    for (field, condition) in [
+        ("next_when", &player.next_when),
+        ("previous_when", &player.previous_when),
+    ] {
+        let states = condition
+            .as_ref()
+            .map(Condition::awaited_states)
+            .unwrap_or_default();
+        for (object, state) in states {
+            if course.state_is_never_set(slide, object, state) {
+                push_warning(
+                    issues,
+                    format!("{prefix}/player/{field}"),
+                    format!(
+                        "The lock waits for the state \u{201C}{state}\u{201D} of \u{201C}{object}\u{201D}, but no trigger on this slide sets it."
+                    ),
+                );
+            }
         }
     }
 }
@@ -678,7 +716,7 @@ fn check_next_never_opens(
         .player
         .as_ref()
         .and_then(|player| player.next_when.as_ref())
-        .is_some_and(|condition| never_holds(course, condition, modified, 0));
+        .is_some_and(|condition| never_holds(course, slide, condition, modified, 0));
     if !stays_locked
         || crate::validate::slide_has_forward_trigger(course, slide)
         || crate::validate::player_buttons::menu_leads_on(course, slide)
@@ -700,9 +738,11 @@ fn check_next_never_opens(
 }
 
 /// Whether `condition` is certain to stay false: it compares variables that nothing
-/// changes. Anything the course can change may hold.
+/// changes, or waits for an object state that nothing sets. Anything the course can
+/// change may hold.
 fn never_holds(
     course: &Course,
+    slide: &Slide,
     condition: &Condition,
     modified: &HashSet<&str>,
     depth: usize,
@@ -710,10 +750,15 @@ fn never_holds(
     if depth > MAX_CONDITION_DEPTH {
         return false;
     }
-    let inner = |c: &Condition| never_holds(course, c, modified, depth.saturating_add(1));
+    let inner = |c: &Condition| never_holds(course, slide, c, modified, depth.saturating_add(1));
     match condition {
         Condition::All(list) => list.iter().any(inner),
         Condition::Any(list) => list.iter().all(inner),
+        Condition::ObjectState {
+            object,
+            state,
+            is: true,
+        } => course.state_is_never_set(slide, object, state),
         Condition::Compare {
             variable,
             op,

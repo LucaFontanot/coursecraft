@@ -242,3 +242,52 @@ fn the_event_saves_replace_only_when_set() {
         ]
     );
 }
+
+/// How often the question on the second slide was graded.
+fn attempts(player: &Player<'_>) -> u32 {
+    player.state().answers.get("s2").map_or(0, |a| a.attempts)
+}
+
+#[test]
+fn one_press_of_submit_grades_once() {
+    let grade = || json!({ "action": "submit_question" });
+    let slide = |more: Json| {
+        let mut triggers = vec![on("submit", false, grade())];
+        triggers.extend(more.as_array().expect("a list").iter().cloned());
+        json!({
+            "question": {
+                "kind": "multiple_choice", "prompt": "Q?", "points": 10, "attempts": 0,
+                "choices": [
+                    { "id": "a", "text": "A", "correct": true },
+                    { "id": "b", "text": "B" }
+                ]
+            },
+            "triggers": triggers
+        })
+    };
+    let on_submit = json!([
+        { "when": { "event": "submit" }, "action": grade() },
+        { "when": { "event": "submit" }, "action": add() }
+    ]);
+    for more in [json!([]), on_submit] {
+        let has_more = more != json!([]);
+        let c = course(json!({ "show_submit": true }), slide(more));
+        let mut p = at_second(&c);
+        let effects = p.handle(&Input::Submit);
+        let asked = effects
+            .iter()
+            .filter(|e| matches!(e, Effect::AnswerRequired))
+            .count();
+        assert_eq!((attempts(&p), asked), (0, 1), "no answer: asked for once");
+        for press in 1..=2 {
+            p.handle(&Input::SelectChoice { choice: "b".into() });
+            p.handle(&Input::Submit);
+            assert_eq!(attempts(&p), press);
+        }
+        assert_eq!(
+            n(&p),
+            if has_more { 2.0 } else { 0.0 },
+            "submit still fires"
+        );
+    }
+}

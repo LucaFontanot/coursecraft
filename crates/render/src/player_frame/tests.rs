@@ -30,7 +30,13 @@ impl Harness {
         }
     }
 
+    /// One frame. Keys pressed in it are let go at its end.
     fn run(&mut self, player: &Player<'_>, events: Vec<Event>) -> FrameOutput {
+        self.run_held(player, with_releases(events))
+    }
+
+    /// [`Self::run`] without letting the keys go.
+    fn run_held(&mut self, player: &Player<'_>, events: Vec<Event>) -> FrameOutput {
         self.time += 0.1;
         let raw = egui::RawInput {
             screen_rect: Some(Rect::from_min_size(pos2(0.0, 0.0), self.size)),
@@ -48,6 +54,30 @@ impl Harness {
         full.drop_without_applying_deltas();
         output
     }
+}
+
+/// `events`, then the release of every key they press.
+pub(crate) fn with_releases(mut events: Vec<Event>) -> Vec<Event> {
+    let released: Vec<Event> = events
+        .iter()
+        .filter_map(|event| match event {
+            Event::Key {
+                key,
+                pressed: true,
+                modifiers,
+                ..
+            } => Some(Event::Key {
+                key: *key,
+                physical_key: None,
+                pressed: false,
+                repeat: false,
+                modifiers: *modifiers,
+            }),
+            _ => None,
+        })
+        .collect();
+    events.extend(released);
+    events
 }
 
 fn key(key: egui::Key) -> Event {
@@ -4842,4 +4872,34 @@ fn a_locked_previous_is_dimmed_and_sends_nothing() {
         "{:?}",
         output.inputs
     );
+}
+
+#[test]
+fn a_key_held_down_presses_the_button_once() {
+    let (_course, mut player) = hello();
+    let mut harness = Harness::new(1280.0, 720.0);
+    harness.run(&player, Vec::new());
+    let first = harness.run_held(&player, vec![key(egui::Key::ArrowRight)]);
+    assert_eq!(first.inputs, vec![Input::Next]);
+    player.handle(&Input::Next);
+    let repeated = harness.run_held(&player, vec![key(egui::Key::ArrowRight)]);
+    assert!(repeated.inputs.is_empty(), "{:?}", repeated.inputs);
+
+    harness.run_held(&player, vec![key(egui::Key::M)]);
+    harness.run_held(&player, vec![key(egui::Key::M)]);
+    assert!(harness.frame.drawer_open(), "the menu does not flicker");
+}
+
+#[test]
+fn a_menu_row_shows_the_number_the_slide_is_counted_by() {
+    let mut course = Course::from_json(HELLO_JSON).expect("valid course");
+    let first = course.scenes[0].slides[0].id.clone();
+    let second = course.scenes[0].slides[1].id.clone();
+    course.scenes[0].slides[0].player = Some(coursecraft_course::SlidePlayerOverrides {
+        uncounted: true,
+        ..Default::default()
+    });
+    let player = Player::new(&course).expect("player");
+    assert_eq!(player.counted_position(&first), None);
+    assert_eq!(player.counted_position(&second), Some(1));
 }

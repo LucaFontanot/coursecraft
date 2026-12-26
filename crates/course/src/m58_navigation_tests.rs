@@ -163,3 +163,29 @@ fn a_lock_goes_with_what_it_names_and_leaves_the_other_rules() {
     assert!(slide.drop_lock_conditions(|held, condition| condition.reads_course_variable(held)));
     assert_eq!(slide.player, None, "nothing is left of the overrides");
 }
+
+#[test]
+fn a_lock_on_a_state_that_nothing_sets_is_reported() {
+    let state = json!({ "object_state": { "object": "go", "state": "seen", "is": true } });
+    let build = |triggers: Json| {
+        let mut c = course(
+            &json!({ "navigation": "locked" }),
+            &json!({ "next_when": state }),
+            &triggers,
+        );
+        c.scenes[0].slides[0].objects[0].states =
+            serde_json::from_value(json!([{ "name": "seen", "fill": "#112233" }])).expect("states");
+        c.validate()
+            .into_iter()
+            .filter(|issue| issue.path.ends_with("/slides/0/player/next_when"))
+            .collect::<Vec<_>>()
+    };
+    let reported = build(json!([]));
+    assert_eq!(reported.len(), 2, "the state, and no way on: {reported:?}");
+    assert!(reported.iter().all(|i| i.severity == Severity::Warning));
+    let sets = json!([{
+        "when": { "event": "timeline_ends" },
+        "action": { "action": "change_state", "object": "go", "state": "seen" }
+    }]);
+    assert!(build(sets).is_empty());
+}

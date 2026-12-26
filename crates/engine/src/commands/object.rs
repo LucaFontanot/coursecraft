@@ -1305,6 +1305,11 @@ fn cleanup_empty_groups_and_triggers(s: &mut Session, sid: &str) -> Result<usize
                 .object_feedback
                 .retain(|entry| !removed.contains(&entry.object));
         }
+        slide.drop_lock_conditions(|_, condition| {
+            removed
+                .iter()
+                .any(|group| condition_references_target(condition, group))
+        });
         removed
     };
     if removed_groups.is_empty() {

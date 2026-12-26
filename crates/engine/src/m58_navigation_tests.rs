@@ -261,3 +261,33 @@ fn a_theme_pack_leaves_out_a_lock_on_a_course_variable() {
         .count();
     assert_eq!(errors, 0);
 }
+
+#[test]
+fn a_lock_goes_with_the_group_it_names_when_the_group_is_taken_apart() {
+    let mut s = session(json!({ "uncounted": true }));
+    ok(
+        &mut s,
+        "object.group",
+        json!({ "slide": "slide1", "objects": ["go", "other"] }),
+    );
+    let group = slide(&s, "slide1")
+        .object("go")
+        .and_then(|(o, _)| o.group.clone())
+        .expect("group");
+    let slide1 = s.course.slide_mut("slide1").expect("slide");
+    if slide1.group(&group).is_none() {
+        let record = json!({ "id": group, "interactive": true });
+        slide1
+            .groups
+            .push(serde_json::from_value(record).expect("group record"));
+    }
+    set(&mut s, json!({ "next_when": visited(&group) }));
+    ok(
+        &mut s,
+        "object.ungroup",
+        json!({ "slide": "slide1", "objects": ["go"] }),
+    );
+    let left = rules(&s).expect("the other rule");
+    assert_eq!(left.next_when, None);
+    assert!(left.uncounted);
+}

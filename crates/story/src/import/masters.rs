@@ -377,6 +377,20 @@ pub(crate) fn convert(
         .filter_map(|o| o.get("group").and_then(Value::as_str).map(str::to_string))
         .collect();
     owners.extend(owner_groups);
+    // Whether Next goes on by the slide's own triggers, or by those here, on each slide.
+    // Where slides differ, the triggers on the button go on each slide.
+    let next_goes_on = |cx: &Ctx<'_>, n: usize| {
+        cx.next_goes_on.contains(&n)
+            || triggers::next_use(cx, n, pending.iter().map(|p| p.trig)).goes_on
+    };
+    let first_goes_on = next_goes_on(cx, first_slide);
+    let next_differs = pending.iter().any(triggers::is_next)
+        && slide_nos
+            .iter()
+            .any(|n| next_goes_on(cx, *n) != first_goes_on);
+    let on_each = |p: &PendingTrigger<'_>| {
+        triggers::scene_relative(p) || (next_differs && triggers::is_next(p))
+    };
     // What the copies would cost: the moved objects, their groups and the triggers
     // that go with them, on every slide. A layout over the budget keeps its objects on
     // the master and its scene jumps are reported instead.
@@ -395,10 +409,7 @@ pub(crate) fn convert(
         .saturating_add(
             pending
                 .iter()
-                .filter(|p| {
-                    triggers::scene_relative(p)
-                        || p.owner.as_ref().is_some_and(|o| owners.contains(o))
-                })
+                .filter(|p| on_each(p) || p.owner.as_ref().is_some_and(|o| owners.contains(o)))
                 .count(),
         );
     let budget = cx.limits.max_master_copies;
@@ -433,8 +444,19 @@ pub(crate) fn convert(
         slide_g: None,
         has_question: false,
         choices: &HashMap::new(),
-        next_goes_on: triggers::next_goes_on(cx, first_slide, &pending),
+        // Over the budget one trigger serves slides that differ: Next goes on, so that
+        // it is dead on none of them.
+        next_goes_on: first_goes_on || next_differs,
     };
+    if triggers::next_use(cx, first_slide, pending.iter().map(|p| p.trig)).only_conditional()
+        && !info.next_goes_on
+    {
+        cx.report.note(
+            Some(first_slide),
+            NoteKind::Condition,
+            triggers::NEXT_STAYS_OPEN,
+        );
+    }
     let layer_note =
         "master or layout trigger that names a layer, left out on every slide made from the layout";
     let mut trigs = Vec::new();
@@ -452,10 +474,14 @@ pub(crate) fn convert(
                 .note(Some(first_slide), NoteKind::Trigger, too_many);
             continue;
         }
-        if triggers::scene_relative(p) {
+        if on_each(p) && !over {
             // Converted as on each slide, so its notes name every slide too.
             for &n in slide_nos {
                 scx.slide_no = n;
+                let info = SlideInfo {
+                    next_goes_on: next_goes_on(cx, n),
+                    ..info
+                };
                 for t in triggers::convert(cx, &scx, &info, p) {
                     if names_a_layer(&t) {
                         cx.report.note(Some(n), NoteKind::Trigger, layer_note);

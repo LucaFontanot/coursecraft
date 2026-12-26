@@ -889,45 +889,7 @@ impl<'c> Player<'c> {
                 return;
             }
             Input::Submit => {
-                if self.can_submit()
-                    && !self.press_player_button(
-                        PlayerButton::Submit,
-                        &mut q,
-                        out,
-                        trace.as_deref_mut(),
-                        &mut budget,
-                    )
-                {
-                    return;
-                }
-                let epoch = self.st.epoch;
-                let out_start = out.len();
-                let attempts_before = self
-                    .st
-                    .answers
-                    .get(self.current_slide_id())
-                    .map_or(0, |a| a.attempts);
-                let delegated = self.submit_input(&mut q, out);
-                self.process_with_budget(&mut q, out, trace.as_deref_mut(), &mut budget);
-                // The bar left grading to a `submit` trigger, but every such
-                // trigger was skipped by its condition: no trigger graded the
-                // question, so the bar grades it itself now that the triggers
-                // have run. A trigger that graded (attempts moved), asked for
-                // an answer, or left the slide leaves nothing to do.
-                let asked = out[out_start..]
-                    .iter()
-                    .any(|effect| matches!(effect, Effect::AnswerRequired));
-                let still_open = self.st.epoch == epoch
-                    && !self.st.exited
-                    && self.slide().is_some_and(|slide| {
-                        !self.question_locked_on_slide(slide)
-                            && self.st.answers.get(&slide.id).map_or(0, |a| a.attempts)
-                                == attempts_before
-                    });
-                if delegated && still_open && !asked {
-                    self.grade(&mut q, out);
-                    self.process_with_budget(&mut q, out, trace.as_deref_mut(), &mut budget);
-                }
+                self.submit_button(&mut q, out, trace, &mut budget);
                 return;
             }
             Input::Menu => {
@@ -1256,8 +1218,9 @@ impl<'c> Player<'c> {
             warn(out, "submit is disabled while a dialog layer is open");
             return false;
         }
-        let delegated = self.can_submit() && self.submit_trigger_grades();
-        if self.can_submit() && !delegated {
+        let grades = self.can_submit() && !self.press_has_graded();
+        let delegated = grades && self.submit_trigger_grades();
+        if grades && !delegated {
             let before = out.len();
             self.grade(q, out);
             if out
@@ -1939,6 +1902,8 @@ impl<'c> Player<'c> {
             Action::StopAllMedia => self.stop_all_media(out),
             Action::SetFocus { object } => self.set_focus(object, out),
             Action::ResetObjectStates => self.reset_object_states(q, out),
+            // One press of Submit grades once.
+            Action::SubmitQuestion if self.press_has_graded() => {}
             Action::SubmitQuestion => self.grade(q, out),
             Action::SubmitResults => self.results(out),
             Action::RetryQuiz => self.retry_quiz(q, out),

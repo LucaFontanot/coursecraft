@@ -69,8 +69,10 @@ fn slide_settings(slide: &mut Value, root: &Item, hidden: &HashSet<&str>, practi
     if guid(root, "g").is_some_and(|g| hidden.contains(g)) {
         s.insert("hide_from_menu".into(), json!(true));
     }
-    if let Some(player) = player {
-        s.insert("player".into(), player);
+    if let Some(Value::Object(player)) = player
+        && let Value::Object(own) = s.entry("player").or_insert_with(|| json!({}))
+    {
+        own.extend(player);
     }
     if practice && let Some(Value::Object(q)) = s.get_mut("question") {
         q.insert("practice".into(), json!(true));
@@ -207,6 +209,12 @@ pub(crate) fn run(
         return Err(StoryError::NoSlides);
     }
     scene_jumps(&mut cx, &scene_defs, &planned);
+    for (n, (_, root)) in planned.iter().enumerate() {
+        let n = n.saturating_add(1);
+        if triggers::next_use(&cx, n, slides::all_own_triggers(root)).goes_on {
+            cx.next_goes_on.insert(n);
+        }
+    }
     let results_scene = practice_rule(&root, &planned);
 
     let scale = text::size_scale(planned.iter().map(|(_, root)| root))

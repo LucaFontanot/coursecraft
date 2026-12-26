@@ -60,6 +60,18 @@ fn build(
     scenes: &[usize],
     slide_shapes: &str,
 ) -> Vec<u8> {
+    build_with(section, extra, extra_shapes, scenes, slide_shapes, "")
+}
+
+/// [`build`] with `second` after the second slide's own trigger.
+fn build_with(
+    section: u32,
+    extra: &str,
+    extra_shapes: &str,
+    scenes: &[usize],
+    slide_shapes: &str,
+    second: &str,
+) -> Vec<u8> {
     let footer = r#"&lt;Document&gt;&lt;Content&gt;&lt;Block&gt;&lt;Span Text=&quot;Footer&quot; /&gt;&lt;/Block&gt;&lt;/Content&gt;&lt;/Document&gt;"#;
     let master_shapes = format!(
         r#"<textBox g="footer" name="Footer"><loc l="0" t="700" r="200" b="720" /><text>{footer}</text></textBox>"#
@@ -74,7 +86,7 @@ fn build(
         r#"<trigLst><trig type="user"><data event="OnStart" action="adjustVar"><other varG="{VAR_COUNT}" op="add" dblVal="1" /></data><condLst /></trig></trigLst>"#
     );
     let slide2_trigs = format!(
-        r#"<trigLst><trig type="user"><data event="OnStart" action="adjustVar"><other varG="{VAR_TITLE}" op="ass" varVal1="Own" /></data><condLst /></trig></trigLst>"#
+        r#"<trigLst><trig type="user"><data event="OnStart" action="adjustVar"><other varG="{VAR_TITLE}" op="ass" varVal1="Own" /></data><condLst /></trig>{second}</trigLst>"#
     );
     let total: usize = scenes.iter().sum();
     let slide_g = |k: usize| format!("22222222-0000-0000-0000-0000000001{k:02}");
@@ -680,4 +692,34 @@ fn m76_scene_relative_button_with_state_icons_moves_whole() {
     assert!(errors(&c).is_empty(), "{:#?}", errors(&c));
     let play = c.for_play();
     assert!(Player::new(&play).is_ok());
+}
+
+#[test]
+fn next_goes_on_when_the_slide_or_its_layout_has_the_plain_jump() {
+    const EXIT: &str =
+        r#"<trig type="user"><data event="OnNextButtonClick" action="exitProject" /></trig>"#;
+    const JUMP: &str = r#"<trig type="user"><data event="OnNextButtonClick" action="jumpToSlide" actSubType="next" /></trig>"#;
+    let replaces = |c: &Course, id: &str| {
+        c.masters
+            .iter()
+            .flat_map(|m| m.triggers.iter())
+            .chain(slide(c, id).triggers.iter())
+            .filter_map(|t| match t.when {
+                Event::PlayerButtonPressed { replace, .. } => Some(replace),
+                _ => None,
+            })
+            .collect::<Vec<_>>()
+    };
+    let import = |master: &str, second: &str| {
+        let bytes = build_with(1, master, "", &[2], "", second);
+        import_story(&bytes, "T").unwrap().course
+    };
+    // The master's trigger, and the plain jump on the second slide only.
+    let c = import(EXIT, JUMP);
+    assert_eq!(replaces(&c, "slide1"), [true]);
+    assert_eq!(replaces(&c, "slide2"), [false]);
+    // The other way round.
+    let c = import(JUMP, EXIT);
+    assert_eq!(replaces(&c, "slide1"), Vec::<bool>::new());
+    assert_eq!(replaces(&c, "slide2"), [false]);
 }

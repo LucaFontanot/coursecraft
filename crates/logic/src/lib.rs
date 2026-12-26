@@ -1816,6 +1816,9 @@ pub struct Player<'c> {
     focus_request: Option<(u64, String)>,
     /// Set when a trigger with `replace` answers the player button being pressed.
     player_button_replaced: bool,
+    /// While a press of Submit is handled: the epoch and how often the question had
+    /// been graded when it began. A press grades once.
+    graded_press: Option<(u64, u32)>,
     /// The slide entry (`slide_entry_seq`) that `auto_advance_waits` speaks of.
     auto_advance_entry: Option<u64>,
     /// The learner came back to a slide that had ended, so it does not go on by itself.
@@ -1994,6 +1997,7 @@ impl<'c> Player<'c> {
             pending_seeks: Vec::new(),
             focus_request: None,
             player_button_replaced: false,
+            graded_press: None,
             auto_advance_entry: None,
             auto_advance_waits: false,
             menu_requests: 0,
@@ -2036,6 +2040,7 @@ impl<'c> Player<'c> {
             pending_seeks: Vec::new(),
             focus_request: None,
             player_button_replaced: false,
+            graded_press: None,
             auto_advance_entry: None,
             auto_advance_waits: false,
             menu_requests: 0,
@@ -2213,6 +2218,7 @@ impl<'c> Player<'c> {
             pending_seeks: Vec::new(),
             focus_request: None,
             player_button_replaced: false,
+            graded_press: None,
             auto_advance_entry: None,
             auto_advance_waits: false,
             menu_requests: 0,

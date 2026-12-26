@@ -232,3 +232,42 @@ fn a_review_leaves_out_a_question_that_is_not_shown_in_it() {
     assert_eq!(review(false), (true, "s2".to_owned()));
     assert_eq!(review(true), (false, "s3".to_owned()));
 }
+
+#[test]
+fn a_question_without_attempts_left_holds_no_lock() {
+    let mut asked = question();
+    asked["attempts"] = json!(1);
+    let c = course(
+        json!({ "show_submit": true }),
+        json!({
+            "question": asked,
+            "player": { "next_when": ok_is_true(), "previous_when": ok_is_true() }
+        }),
+    );
+    let mut p = at_second(&c);
+    p.handle(&Input::SelectChoice { choice: "a".into() });
+    p.handle(&Input::Submit);
+    assert!(!p.can_next(), "answered right: the lock is the author's");
+
+    let mut p = at_second(&c);
+    p.handle(&Input::SelectChoice { choice: "b".into() });
+    assert!(!p.can_next() && !p.can_previous(), "still open");
+    p.handle(&Input::Submit);
+    assert!(p.can_next() && p.can_previous());
+}
+
+#[test]
+fn a_question_out_of_time_holds_no_lock() {
+    let mut c = course(
+        json!({}),
+        json!({ "question": question(), "player": { "next_when": ok_is_true() } }),
+    );
+    c.quiz = serde_json::from_value(json!({ "passing_percent": 50, "time_limit_s": 60 }))
+        .expect("quiz settings");
+    let mut p = at_second(&c);
+    p.handle(&Input::Tick { ms: 59_000 });
+    assert!(!p.can_next());
+    p.handle(&Input::Tick { ms: 1000 });
+    assert!(p.quiz_time_over());
+    assert!(p.can_next());
+}

@@ -2430,9 +2430,21 @@ impl FocusManager {
         // control still holding keyboard focus) leaves Enter/Space with
         // that field instead: activating here would steal the keystroke
         // from the learner's typing.
+        // A key held down presses a button of the player once.
+        let held = matches!(
+            self.focused,
+            Some(FocusTarget::Chrome(
+                ChromeButton::Previous
+                    | ChromeButton::Next
+                    | ChromeButton::Submit
+                    | ChromeButton::Outline
+            ))
+        ) && ui
+            .input(|i| !newly_pressed(i, Key::Enter) && !newly_pressed(i, Key::Space));
         if self.focused.is_some()
             && !(!self.keyboard_mode && ui.ctx().text_edit_focused())
             && (consume(ui, Key::Enter) || consume(ui, Key::Space))
+            && !held
         {
             self.activate(player, drawer_open, inputs, captions_on, notice_dismissed);
         }
@@ -3901,6 +3913,14 @@ fn consume_reveal_keys(ui: &Ui) {
 
 fn consume(ui: &Ui, key: Key) -> bool {
     ui.input_mut(|i| i.consume_key(Modifiers::NONE, key))
+}
+
+/// Whether `key` went down on this frame. A key held down repeats: `key_pressed` is
+/// true for the repeats too, this is not.
+pub(crate) fn newly_pressed(input: &egui::InputState, key: Key) -> bool {
+    input.events.iter().any(|event| {
+        matches!(event, Event::Key { key: k, pressed: true, repeat: false, .. } if *k == key)
+    })
 }
 
 /// The image frame rect helper used by keyboard focus tests.

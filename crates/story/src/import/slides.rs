@@ -70,6 +70,15 @@ fn own_triggers(el: &Item) -> impl Iterator<Item = TrigEl<'_>> {
     objects::trigger_list(el)
 }
 
+/// The triggers of a slide and of its layers, without those its objects own.
+pub(crate) fn all_own_triggers(root: &Item) -> impl Iterator<Item = TrigEl<'_>> {
+    let layers = root
+        .child("sldLayerLst")
+        .into_iter()
+        .flat_map(|list| list.elements().take(200));
+    own_triggers(root).chain(layers.flat_map(own_triggers))
+}
+
 /// A slide's own picture background (`bg › picFill`) as a slide-sized rectangle
 /// under every object, since the model's slide background is a colour only.
 /// `@trans` is the picture's transparency in percent; `@tile` repeats it.
@@ -331,12 +340,17 @@ pub(crate) fn convert<'a>(
     }
     wrap_prompt(question.as_ref(), &mut base);
     let pending = std::mem::take(&mut scx.triggers);
+    let own_next = triggers::next_use(cx, slide_no, pending.iter().map(|p| p.trig));
+    let shared_next = parts.map_or_else(triggers::NextUse::default, |(master, layout)| {
+        let shared = own_triggers(master).chain(own_triggers(layout));
+        triggers::next_use(cx, slide_no, shared)
+    });
     let info = SlideInfo {
         layer_ids: &layer_ids,
         slide_g: guid(root, "g"),
         has_question: question.is_some(),
         choices: &choices,
-        next_goes_on: triggers::next_goes_on(cx, scx.slide_no, &pending),
+        next_goes_on: own_next.goes_on || shared_next.goes_on,
     };
     let mut base_triggers = Vec::new();
     let mut layer_triggers: Vec<Vec<Value>> = vec![Vec::new(); layer_els.len()];
@@ -353,8 +367,16 @@ pub(crate) fn convert<'a>(
             None => base_triggers.extend(made),
         }
     }
+    let layered = pending
+        .iter()
+        .any(|p| p.layer.is_some() && triggers::is_next(p));
+    let uses = (own_next, shared_next);
+    let next_when = triggers::next_lock(cx, slide_no, uses, layered, &base_triggers);
 
     let mut s = Map::new();
+    if let Some(condition) = next_when {
+        s.insert("player".into(), json!({ "next_when": condition }));
+    }
     s.insert("id".into(), json!(id));
     s.extend(story_slide_uid(info.slide_g).map(|uid| ("uid".into(), json!(uid))));
     let name = root.attr("name").unwrap_or_default().trim();

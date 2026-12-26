@@ -1,7 +1,7 @@
 //! How the learner moves on from one slide: the conditions that lock Next and
 //! Previous, and whether the slide goes on by itself.
 
-use crate::{Condition, Slide, SlidePlayerOverrides};
+use crate::{AUTO_BUILTIN_STATES, Action, Condition, Course, Slide, SlidePlayerOverrides};
 
 impl SlidePlayerOverrides {
     /// The conditions that lock Next and Previous on this slide.
@@ -60,7 +60,71 @@ impl Slide {
     }
 }
 
+impl Course {
+    /// Whether the object or button group `object` of `slide` can never be in `state`:
+    /// it does not start in it, the player does not set it by itself, and no trigger
+    /// that plays on the slide does. An object that is not there is not judged.
+    pub(crate) fn state_is_never_set(&self, slide: &Slide, object: &str, state: &str) -> bool {
+        if state == "normal" || AUTO_BUILTIN_STATES.contains(&state) {
+            return false;
+        }
+        let group_of = |id: &str| slide.interactive_group_of_object(id).map(|(g, _)| g);
+        let group = slide
+            .interactive_group(object)
+            .map(|(g, _)| g)
+            .or_else(|| group_of(object));
+        let start = match (group, slide.object(object)) {
+            (Some(group), _) => slide.group_start_state(group),
+            (None, Some((o, _))) => o.start_state(),
+            (None, None) => return false,
+        };
+        let same = |named: &str| {
+            named == object
+                || group.is_some_and(|g| {
+                    named == g.id || group_of(named).is_some_and(|other| other.id == g.id)
+                })
+        };
+        start != state
+            && !slide
+                .triggers
+                .iter()
+                .chain(slide.layers.iter().flat_map(|layer| layer.triggers.iter()))
+                .chain(self.kept_master_triggers(slide))
+                .any(|t| {
+                    matches!(&t.action, Action::ChangeState { object, state: set }
+                        if !t.disabled && set == state && same(object))
+                })
+    }
+}
+
 impl Condition {
+    /// The object states the condition needs: `(object, state)`. Those under a `not`
+    /// and those it needs to be over are left out.
+    #[must_use]
+    pub fn awaited_states(&self) -> Vec<(&str, &str)> {
+        fn collect<'a>(c: &'a Condition, depth: usize, out: &mut Vec<(&'a str, &'a str)>) {
+            if depth > crate::MAX_CONDITION_DEPTH {
+                return; // refused by validation
+            }
+            match c {
+                Condition::All(list) | Condition::Any(list) => {
+                    for inner in list {
+                        collect(inner, depth.saturating_add(1), out);
+                    }
+                }
+                Condition::ObjectState {
+                    object,
+                    state,
+                    is: true,
+                } => out.push((object, state)),
+                _ => {}
+            }
+        }
+        let mut out = Vec::new();
+        collect(self, 0, &mut out);
+        out
+    }
+
     /// Every variable the condition reads, built-ins and timers included.
     #[must_use]
     pub fn variables(&self) -> Vec<&str> {

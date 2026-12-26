@@ -1911,11 +1911,18 @@ impl PlayerFrame {
             && player
                 .current_slide()
                 .is_some_and(crate::media_driver::slide_has_captions);
+        // A key held down repeats. The repeats are taken like the press, but only the
+        // press is one of the player's button.
+        let new_press = ui.input(|i| {
+            [egui::Key::ArrowLeft, egui::Key::ArrowRight, egui::Key::M]
+                .map(|key| crate::focus::newly_pressed(i, key))
+        });
+        let [new_left, new_right, new_menu] = new_press;
         let (left, right, menu, escape, captions) = ui.input_mut(|i| {
             (
                 i.key_pressed(egui::Key::ArrowLeft),
                 i.key_pressed(egui::Key::ArrowRight),
-                can_menu && i.consume_key(egui::Modifiers::NONE, egui::Key::M),
+                can_menu && i.consume_key(egui::Modifiers::NONE, egui::Key::M) && new_menu,
                 i.key_pressed(egui::Key::Escape),
                 can_captions && i.consume_key(egui::Modifiers::NONE, egui::Key::C),
             )
@@ -2004,11 +2011,15 @@ impl PlayerFrame {
             let mut used_left = false;
             let mut used_right = false;
             if left && !is_first {
-                inputs.push(Input::Previous);
+                if new_left {
+                    inputs.push(Input::Previous);
+                }
                 used_left = true;
             }
             if right && !is_last && player.can_next() {
-                inputs.push(Input::Next);
+                if new_right {
+                    inputs.push(Input::Next);
+                }
                 used_right = true;
             }
             // Navigation owns the arrow it used; other arrows stay for key triggers
@@ -5009,11 +5020,11 @@ fn draw_drawer(
                             icon_font.clone(),
                             accent_on(accent, pal.drawer_bg),
                         );
-                    } else if let Some(index) = player.slide_position(&slide.id) {
+                    } else if let Some(number) = player.counted_position(&slide.id) {
                         painter.text(
                             marker,
                             Align2::CENTER_CENTER,
-                            (index + 1).to_string(),
+                            number.to_string(),
                             small_font.clone(),
                             pal.drawer_tertiary,
                         );
@@ -5489,4 +5500,4 @@ pub fn show_loading_text(ui: &mut Ui, title: &str, loading: &str) {
 #[cfg(test)]
 mod language_menu_tests;
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
