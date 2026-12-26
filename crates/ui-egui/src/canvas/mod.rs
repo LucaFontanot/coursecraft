@@ -1352,12 +1352,21 @@ pub fn show_canvas_and_layers(editor: &mut Editor, ui: &mut Ui) {
                     );
                 }
 
+                // A press on a motion path's own handle is not a click on what lies under it:
+                // the release ends the drag below, so it is noted before that.
+                let on_path_handle = editor.ui.canvas_drag.as_ref().is_some_and(|drag| {
+                    matches!(
+                        drag.op,
+                        DragOp::MotionPathPoint { .. } | DragOp::MotionPathBend { .. }
+                    )
+                });
                 if editor.ui.canvas_drag.is_some() {
                     let mut owned = cached_items.to_vec();
                     process_active_drag(editor, &mut owned, &t, ui);
                     drag_items = Some(owned);
                 }
                 if !pointer_blocked
+                    && !on_path_handle
                     && pin_under_pointer.is_none()
                     && response.clicked()
                     && let Some(pos) = current_pointer

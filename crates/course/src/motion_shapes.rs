@@ -343,8 +343,9 @@ impl MotionPath {
 
 /// A turn sharper than this between two long stretches of a drawn line stays a corner.
 const CORNER_COS: f32 = 0.34; // about 70 degrees
-/// Most points of a drawn line that are looked at.
-const MAX_DRAWN_POINTS: usize = 8_000;
+/// Most points of a drawn line that are looked at; a longer one is thinned evenly first. The
+/// fitting can take time that grows with the square of this, and runs up to 16 times.
+const MAX_DRAWN_POINTS: usize = 2_000;
 
 fn sub(a: Point, b: Point) -> Point {
     pt(a.x - b.x, a.y - b.y)

@@ -71,12 +71,44 @@ pub(super) fn run_rows(ui: &mut Ui, path: &MotionPath) -> Option<Json> {
                         .selectable_label(by_speed == speed, label(speed))
                         .clicked();
                     if picked && by_speed != speed {
-                        out = Some(timing_switch(path, speed));
+                        let (change, limited) = timing_switch(path, speed);
+                        let expected = limited.then(|| switched(path, &change)).flatten();
+                        ui.data_mut(|d| d.insert_temp(limited_id(), expected));
+                        out = Some(change);
                     }
                 }
             });
     });
+    // Shown while the path still is what the switch made of it.
+    let limited = ui
+        .data(|d| d.get_temp::<Option<MotionPath>>(limited_id()))
+        .flatten();
+    if limited.is_some_and(|expected| expected == *path) {
+        let text = if path.speed_px_s.is_some() {
+            tl!("The speed was limited to 1–10000 px/s, so the path takes a different time now.")
+        } else {
+            tl!("The duration was limited to 60 s, so the path is faster now.")
+        };
+        let p = coursecraft_render::palette(ui.ctx());
+        let caption = coursecraft_render::caption(text).color(p.text_secondary);
+        ui.add(egui::Label::new(caption).wrap());
+    }
     out
+}
+
+/// Where the path whose last timing switch was limited is kept, as the switch left it.
+fn limited_id() -> egui::Id {
+    egui::Id::unique("mp_timing_limited")
+}
+
+/// `path` once `change` is made.
+fn switched(path: &MotionPath, change: &Json) -> Option<MotionPath> {
+    let mut value = serde_json::to_value(path).ok()?;
+    let all = value.as_object_mut()?;
+    for (key, v) in change.as_object()? {
+        all.insert(key.clone(), v.clone());
+    }
+    serde_json::from_value(value).ok()
 }
 
 /// The label of the row holding [`time_field`].
@@ -100,7 +132,7 @@ pub(super) fn time_field(ui: &mut Ui, path: &MotionPath) -> Option<Json> {
             let (field, committed) = crate::grid_panel::committed_drag(ui, id, speed, |d| {
                 d.speed(2.0)
                     .range(min..=max)
-                    .max_decimals(0)
+                    .max_decimals(1)
                     .suffix(" px/s")
             });
             let seconds = format!("{:.2}", f64::from(path.leg_ms()) / 1000.0);
@@ -121,20 +153,27 @@ pub(super) fn time_field(ui: &mut Ui, path: &MotionPath) -> Option<Json> {
     .inner
 }
 
-/// The values that time `path` by speed or by duration and keep it about as fast as it is.
-fn timing_switch(path: &MotionPath, by_speed: bool) -> Json {
+/// The values that time `path` by speed or by duration and keep it as fast as it is (a speed
+/// to a tenth of a pixel), and whether the limits of the new value made it another pace.
+fn timing_switch(path: &MotionPath, by_speed: bool) -> (Json, bool) {
     if by_speed {
         let (min, max) = MOTION_SPEED_RANGE;
         let seconds = path.leg_ms().max(1) as f32 / 1000.0;
-        let speed = (path.length() / seconds).round();
-        let speed = if speed.is_finite() {
-            speed.clamp(min, max)
+        let wanted = path.length() / seconds;
+        let speed = if wanted.is_finite() {
+            ((wanted * 10.0).round() / 10.0).clamp(min, max)
         } else {
             max
         };
-        json!({ "speed_px_s": speed })
+        let limited = !(min..=max).contains(&wanted);
+        (json!({ "speed_px_s": speed }), limited)
     } else {
-        json!({ "speed_px_s": null, "duration_ms": path.leg_ms().clamp(1, 60_000) })
+        let wanted = path.leg_ms();
+        let duration_ms = wanted.clamp(1, 60_000);
+        (
+            json!({ "speed_px_s": null, "duration_ms": duration_ms }),
+            duration_ms != wanted,
+        )
     }
 }
 
@@ -157,14 +196,31 @@ mod tests {
     fn switching_the_timing_keeps_the_pace() {
         assert_eq!(
             timing_switch(&path(json!({})), true),
-            json!({ "speed_px_s": 250.0 })
+            (json!({ "speed_px_s": 250.0 }), false)
         );
         assert_eq!(
             timing_switch(&path(json!({ "speed_px_s": 100.0 })), false),
-            json!({ "speed_px_s": null, "duration_ms": 5000 })
+            (json!({ "speed_px_s": null, "duration_ms": 5000 }), false)
+        );
+    }
+
+    #[test]
+    fn a_limited_switch_says_so() {
+        // 500 px at 1 px/s is longer than a duration may be; 500 px in 1 ms faster than a speed.
+        assert_eq!(
+            timing_switch(&path(json!({ "speed_px_s": 1.0 })), false),
+            (json!({ "speed_px_s": null, "duration_ms": 60_000 }), true)
+        );
+        assert_eq!(
+            timing_switch(&path(json!({ "duration_ms": 1 })), true),
+            (json!({ "speed_px_s": 10_000.0 }), true)
         );
         // A path of no length still gets a speed the command takes.
         let still = path(json!({ "points": [{ "x": 0, "y": 0 }, { "x": 0, "y": 0 }] }));
-        assert_eq!(timing_switch(&still, true), json!({ "speed_px_s": 1.0 }));
+        let (change, limited) = timing_switch(&still, true);
+        assert_eq!((&change, limited), (&json!({ "speed_px_s": 1.0 }), true));
+        let after = switched(&still, &change).expect("path");
+        assert_eq!(after.speed_px_s, Some(1.0));
+        assert_eq!(after.points, still.points);
     }
 }

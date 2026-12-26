@@ -75,7 +75,9 @@ pub(super) fn process(editor: &mut Editor, t: &SlideTransform, ui: &Ui) {
             .is_some_and(|slide| slide.object(id).is_some())
     });
     if !on_slide || editor.selection.is_multi() {
+        // The selection changed under the armed tool.
         disarm(editor);
+        editor.set_status(crate::tl!("Select one object"));
         return;
     }
     let (pointer, pressed, released, down) = ui.input(|i| {

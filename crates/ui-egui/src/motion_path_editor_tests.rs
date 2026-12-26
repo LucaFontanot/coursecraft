@@ -3,7 +3,7 @@
 
 use crate::test_harness::TestHarness;
 use coursecraft_course::{Course, MotionPath, Point};
-use egui::{Event, Modifiers, PointerButton, Pos2, pos2, vec2};
+use egui::{Event, Key, Modifiers, PointerButton, Pos2, pos2, vec2};
 use serde_json::json;
 
 fn hello() -> Course {
@@ -17,6 +17,11 @@ fn hello() -> Course {
 
 /// The intro slide with a small square `mover` selected, in the open area of the slide.
 fn harness() -> TestHarness {
+    harness_with(|_| {})
+}
+
+/// [`harness`] with the slide changed by `change` before it opens.
+fn harness_with(change: impl FnOnce(&mut coursecraft_course::Slide)) -> TestHarness {
     let mut course = hello();
     let slide = course.slide_mut("s-intro").expect("s-intro");
     slide.objects.retain(|o| o.id == "title");
@@ -32,6 +37,7 @@ fn harness() -> TestHarness {
     };
     mover.motion_paths.clear();
     slide.objects.push(mover);
+    change(slide);
     let mut h = TestHarness::new(course);
     h.editor.ui.snap_to_guides = false;
     h.editor.selection.slide = "s-intro".into();
@@ -181,7 +187,115 @@ fn bend_handles_keep_clear_of_the_frame_and_of_tiny_segments() {
     assert!(handles(obj, &obj.motion_paths[1], path_origin(obj, 1), &t).is_empty());
 }
 
+#[test]
+fn a_click_on_a_path_point_keeps_the_selection() {
+    let mut h = harness();
+    straight(&mut h);
+    let undo = h.editor.session.undo_len();
+    let end = at(&h, 600.0, 300.0);
+    stroke(&mut h, &[end]);
+    assert_eq!(h.editor.selection.object.as_deref(), Some("mover"));
+    assert_eq!(h.editor.session.undo_len(), undo);
+}
+
+#[test]
+fn escape_during_a_bend_leaves_the_path_as_it_was() {
+    let mut h = harness();
+    straight(&mut h);
+    let (before, undo) = (paths(&h), h.editor.session.undo_len());
+    let (from, to) = (at(&h, 400.0, 300.0), at(&h, 400.0, 200.0));
+    h.frame(vec![Event::PointerMoved(from)]);
+    h.frame(vec![button(from, true)]);
+    h.frame(vec![Event::PointerMoved(to)]);
+    assert!(h.editor.ui.canvas_drag.is_some(), "bending");
+    h.press(Key::Escape, Modifiers::NONE);
+    assert!(h.editor.ui.canvas_drag.is_none());
+    h.frame(vec![button(to, false)]);
+    h.idle_frame();
+    assert_eq!(paths(&h), before);
+    assert_eq!(h.editor.session.undo_len(), undo);
+}
+
+/// The middle of a straight path of the selected `mover` is dragged 100 px up.
+fn bend_up(h: &mut TestHarness) {
+    straight(h);
+    let (from, to) = (at(h, 400.0, 300.0), at(h, 400.0, 200.0));
+    stroke(h, &[from, to]);
+    let path = paths(h).remove(0);
+    let top = path.segment_point(0, 0.5).expect("middle");
+    assert!(
+        (top.x - 200.0).abs() <= 2.0 && (top.y + 100.0).abs() <= 2.0,
+        "{top:?}"
+    );
+}
+
+/// A path lies on the slide as it is written, whichever way its object is turned.
+#[test]
+fn a_rotated_objects_path_bends_under_the_pointer() {
+    let mut h = harness_with(|slide| {
+        if let Some(mover) = slide.objects.last_mut() {
+            mover.rotation = 45.0;
+        }
+    });
+    bend_up(&mut h);
+}
+
+#[test]
+fn a_group_members_path_bends_under_the_pointer() {
+    let mut h = harness_with(|slide| {
+        for object in &mut slide.objects {
+            object.group = Some("pair".into());
+        }
+        slide
+            .groups
+            .push(serde_json::from_value(json!({ "id": "pair" })).expect("group"));
+    });
+    h.editor.ui.group_focus = Some("mover".into());
+    h.editor.selection.set_many(["mover"]);
+    h.idle_frame();
+    bend_up(&mut h);
+    let slide = h.editor.session.course.slide("s-intro").expect("slide");
+    let title = slide.object("title").expect("title").0;
+    assert!(title.motion_paths.is_empty(), "only the member's own path");
+}
+
 // ---------------------------------------------------------------- shapes and Draw Path
+
+#[test]
+fn draw_path_needs_one_object() {
+    use crate::ribbon::motion_presets::draw_available;
+    let mut h = harness();
+    assert_eq!(draw_available(&h.editor), Ok(()));
+    h.editor.selection.set_many(["mover", "title"]);
+    assert_eq!(draw_available(&h.editor), Err("Select one object"));
+    h.editor.selection.clear_objects();
+    assert_eq!(draw_available(&h.editor), Err("Select one object"));
+}
+
+#[test]
+fn escape_during_a_drawing_adds_no_path() {
+    let mut h = harness();
+    crate::toolbar::insert_draw(&mut h.editor, crate::DrawTool::MotionPath);
+    let undo = h.editor.session.undo_len();
+    let line = [
+        at(&h, 300.0, 400.0),
+        at(&h, 400.0, 450.0),
+        at(&h, 500.0, 400.0),
+    ];
+    h.frame(vec![Event::PointerMoved(line[0])]);
+    h.frame(vec![button(line[0], true)]);
+    for p in line {
+        h.frame(vec![Event::PointerMoved(p)]);
+    }
+    assert!(h.editor.ui.draw.is_some(), "drawing");
+    h.press(Key::Escape, Modifiers::NONE);
+    assert!(h.editor.ui.draw.is_none());
+    assert_eq!(h.editor.ui.placement_tool, None);
+    h.frame(vec![button(line[2], false)]);
+    h.idle_frame();
+    assert!(paths(&h).is_empty());
+    assert_eq!(h.editor.session.undo_len(), undo);
+}
 
 #[test]
 fn a_shape_from_the_menu_starts_at_the_playhead() {

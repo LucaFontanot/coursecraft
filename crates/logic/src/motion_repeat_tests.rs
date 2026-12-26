@@ -138,6 +138,22 @@ fn moving_on_starts_from_where_it_stopped() {
     assert_eq!(after(&mut player, 500), (200.0, 2.0));
 }
 
+/// Passes of one run start from the same place; only the next run moves on.
+#[test]
+fn moving_on_with_repeats_adds_one_length_per_run() {
+    let c = course(&path(json!({ "restart": "continue", "repeat": 2 })));
+    let mut player = started(&c);
+    assert_eq!(after(&mut player, 1500), (50.0, 0.0), "the second pass");
+    assert_eq!(after(&mut player, 500), (100.0, 1.0));
+    go(&mut player);
+    assert_eq!(
+        after(&mut player, 1000),
+        (100.0, 1.0),
+        "back where the run began"
+    );
+    assert_eq!(after(&mut player, 1000), (200.0, 2.0));
+}
+
 #[test]
 fn huge_counts_and_tiny_paths_stay_finite() {
     // A pass of 1 ms, a closed path, no length at all, and counts no course should hold.

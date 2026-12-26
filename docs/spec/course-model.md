@@ -857,7 +857,7 @@ A slide may set the mouse cursor shown over it (`cursor`, omitted when unset, so
 | `decorative-interactive` | error | WCAG 4.1.2 | a `decorative` object is a pointer target or button, a control or video, has a drag, is a question target, has an enabled `click`, hover or object `key_pressed` trigger, or carries a text link |
 | `hotspot-alternative` | warning | WCAG 1.1.1 / 2.1.1 | a hotspot question has no labelled areas, only labelled correct areas, a labelled area whose centre is outside the hotspot image, or a labelled incorrect area whose centre lies inside a correct area |
 | `timed-advance` | warning | WCAG 2.2.1 | a slide's base timeline or a timer automatically jumps, exits, or submits without a pause or reset control |
-| `off-slide-objects` | note | WCAG 2.4.3 | one finding per slide when objects rest completely off the slide and no motion path, trigger or state can bring them onto it; `objects` lists every id |
+| `off-slide-objects` | note | WCAG 2.4.3 | one finding per slide when objects rest completely off the slide and no motion path, trigger or state can bring them onto it (a triggered relative path with `restart: continue` counts with its displacement added at every start); `objects` lists every id |
 
 Large text is at least 24 slide px, or at least 18.66 slide px and bold (WCAG's 18 pt and 14 pt bold). Slide pixels are treated as CSS pixels; the player may scale text, so the measured size is a floor. Backgrounds are measured from the slide background and from shapes that fully cover the text frame, with sRGB alpha compositing. Images, videos and partly covering shapes make contrast unknown rather than guessed.
 

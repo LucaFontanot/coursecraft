@@ -6,8 +6,8 @@
 use super::{
     PropertiesState, PropertiesTab, SectionRows, begin_section, configure_duration_drag,
     duration_ms_drag_sized, finish, inspector_row, inspector_section_header, is_committed,
-    launcher_hint_shown, more_link, prepare, secs_to_clamped_ms, section_applies, show_color_field,
-    show_paired_committed_row, show_section,
+    launcher_hint_shown, more_link, motion_timing, prepare, secs_to_clamped_ms, section_applies,
+    show_color_field, show_paired_committed_row, show_section,
 };
 use crate::Editor;
 use crate::panels::{PanelsState, Section};

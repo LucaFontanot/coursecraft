@@ -38,6 +38,16 @@ pub fn add(editor: &mut Editor, extra: Json) {
     crate::dock::request_properties_tab(editor, PropertiesTab::Animations);
 }
 
+/// Whether Draw Path can be used now, with the reason when it cannot: the drawn line becomes a
+/// path of one object.
+pub fn draw_available(editor: &Editor) -> Result<(), &'static str> {
+    if editor.selection.object.is_none() || editor.selection.is_multi() {
+        Err(super::contextual::ONE)
+    } else {
+        Ok(())
+    }
+}
+
 /// The ▾ menu: one row per shape, then Draw Path.
 pub fn menu(editor: &mut Editor, ui: &mut Ui) {
     for preset in MotionPreset::ALL {
@@ -47,11 +57,13 @@ pub fn menu(editor: &mut Editor, ui: &mut Ui) {
         }
     }
     ui.separator();
+    let can_draw = draw_available(editor);
     if ui
-        .button(tl!("Draw Path"))
+        .add_enabled(can_draw.is_ok(), egui::Button::new(tl!("Draw Path")))
         .on_hover_text(tl!(
             "Drag on the slide to draw the way the object goes. The line is smoothed into a few curves."
         ))
+        .on_disabled_hover_text(can_draw.err().map_or("", |reason| tl!(reason)))
         .clicked()
     {
         crate::toolbar::insert_draw(editor, DrawTool::MotionPath);

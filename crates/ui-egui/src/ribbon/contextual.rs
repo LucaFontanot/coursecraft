@@ -136,7 +136,7 @@ fn selected_images(editor: &Editor) -> Option<(&Slide, Vec<&Object>)> {
     Some((slide, images))
 }
 
-const ONE: &str = "Select one object";
+pub(super) const ONE: &str = "Select one object";
 
 /// The media file a picture, video or audio object shows.
 fn media_src(object: &coursecraft_course::Object) -> Option<&str> {
