@@ -460,7 +460,9 @@ pub fn tiles(editor: &Editor, gallery: Gallery) -> Vec<Tile> {
         Gallery::TableStyles => table_tiles(editor),
         Gallery::SpotlightReveal | Gallery::SpotlightHide => {
             let current = super::contextual::spotlight_animation(editor, motion_of(gallery));
-            spotlight_tiles(gallery, current.as_ref(), None)
+            std::iter::once(none_tile(current.is_none()))
+                .chain(spotlight_tiles(gallery, current.as_ref(), None))
+                .collect()
         }
         Gallery::Emphasis => coursecraft_course::EMPHASIS
             .iter()
@@ -500,6 +502,22 @@ fn spotlight_selection(editor: &Editor) -> Option<bool> {
     (spots > 0).then_some(spots == 1 && selected.len() == 1)
 }
 
+/// The tile that removes a spotlight's entrance or exit.
+fn none_tile(selected: bool) -> Tile {
+    Tile {
+        label: "None",
+        icon: Icon::XCircle,
+        swatch: None,
+        effect: None,
+        emphasis: None,
+        transition: None,
+        table: None,
+        spotlight: None,
+        disabled: None,
+        selected,
+    }
+}
+
 /// The spotlight registry's tiles for `gallery` (an entrance or exit gallery), with
 /// `current` selected and each one `disabled` for that reason.
 fn spotlight_tiles(
@@ -532,18 +550,7 @@ fn spotlight_effect_tiles(editor: &Editor, gallery: Gallery) -> Vec<Tile> {
     let exit = motion == Motion::Exit;
     let current = selected_animation(editor, motion);
     let alone = spotlight_selection(editor) == Some(true);
-    let none = Tile {
-        label: "None",
-        icon: Icon::XCircle,
-        swatch: None,
-        effect: None,
-        emphasis: None,
-        transition: None,
-        table: None,
-        spotlight: None,
-        selected: current.is_none(),
-        disabled: None,
-    };
+    let none = none_tile(current.is_none());
     let own = spotlight_tiles(
         gallery,
         current.as_ref(),
@@ -618,9 +625,12 @@ pub fn apply(editor: &mut Editor, gallery: Gallery, index: usize) {
     match gallery {
         Gallery::Emphasis => add_emphasis(editor, index),
         Gallery::SpotlightReveal | Gallery::SpotlightHide => {
-            if let Some(def) = coursecraft_course::SPOTLIGHT_EFFECTS.get(index) {
-                super::contextual::set_spotlight_effect(editor, motion_of(gallery), def);
-                preview_current(editor, motion_of(gallery));
+            let motion = motion_of(gallery);
+            if index == 0 {
+                super::contextual::remove_spotlight_effect(editor, motion);
+            } else if let Some(def) = coursecraft_course::SPOTLIGHT_EFFECTS.get(index - 1) {
+                super::contextual::set_spotlight_effect(editor, motion, def);
+                preview_current(editor, motion);
             }
         }
         Gallery::TableStyles => {
@@ -819,14 +829,22 @@ pub fn preview_hover(
         return;
     }
     let old = selected_animation(editor, motion);
+    let spotlight = spotlight_selection(editor).is_some();
     let duration = old.as_ref().map_or_else(
-        || effect.def().map_or(500, |d| d.default_duration_ms),
+        || {
+            if spotlight {
+                coursecraft_course::spotlight_effect_def(&effect.id)
+                    .map_or(500, |d| d.default_duration_ms)
+            } else {
+                effect.def().map_or(500, |d| d.default_duration_ms)
+            }
+        },
         |a| a.duration_ms,
     );
     let easing = old.as_ref().map_or(Easing::EaseOut, |a| a.easing);
     // A hovered tile shows its own effect, with the options the object has where they apply.
     let effect = match old {
-        Some(a) if a.effect.id != effect.id => a.effect.switched_to(&effect.id),
+        Some(a) if !spotlight && a.effect.id != effect.id => a.effect.switched_to(&effect.id),
         _ => effect.clone(),
     };
     let slide = editor.selection.slide.clone();
@@ -1620,6 +1638,9 @@ pub fn show(
         );
     } else if enabled && let Some((effect, _)) = hovered.and_then(|t| t.effect.as_ref()) {
         preview_hover(editor, ui.ctx(), motion_of(gallery), effect);
+    } else if enabled && let Some((id, _)) = hovered.and_then(|t| t.spotlight) {
+        // The veil and holes loop on the canvas, as the general effects do.
+        preview_hover(editor, ui.ctx(), motion_of(gallery), &AnimEffect::new(id));
     } else if enabled
         && editor.ui.prefs.preview_choices_on_hover
         && let Some(effect) = hovered.and_then(|t| t.emphasis.as_ref())

@@ -695,6 +695,22 @@ pub fn set_spotlight_effect(
     });
 }
 
+/// Remove the spotlight's Reveal or Hide effect; nothing to do when it has none.
+pub fn remove_spotlight_effect(editor: &mut Editor, motion: Motion) {
+    let Some(s) = spotlight(editor).filter(|s| s.animation(motion).is_some()) else {
+        return;
+    };
+    let which = if motion == Motion::Exit {
+        "exit"
+    } else {
+        "entrance"
+    };
+    editor.run(
+        "object.set_animation",
+        json!({ "slide": s.slide, "object": s.object, "which": which, "animation": null }),
+    );
+}
+
 /// Hole shapes Change Shape offers a standalone spotlight.
 pub const SPOTLIGHT_SHAPES: [(coursecraft_course::ShapeKind, &str); 8] = [
     (coursecraft_course::ShapeKind::Rectangle, "Rectangle"),

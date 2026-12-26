@@ -649,3 +649,45 @@ fn preview_plays_spotlight_grow_and_close() {
         sample.holes[0].scale
     );
 }
+
+/// A hovered Reveal or Hide tile loops its effect on the canvas until the pointer leaves it.
+#[test]
+fn hovering_a_spotlight_tile_loops_it_on_the_canvas() {
+    use crate::ribbon::gallery::preview_hover;
+    use coursecraft_course::AnimEffect;
+    let mut h = harness(true);
+    h.editor.selection.set_many(["sp1"]);
+    frames(&mut h, 2);
+    let course = h.editor.session.course.clone();
+    let slide = course.slide("sl1").expect("slide");
+    let items = coursecraft_render::compose_authoring(&course, slide, None);
+    let ids = vec!["sp1".to_owned()];
+    let ctx = h.ctx.clone();
+    let motion = crate::ribbon::spec::Motion::Entrance;
+    preview_hover(&mut h.editor, &ctx, motion, &AnimEffect::new("grow"));
+    let pass = ctx.cumulative_pass_nr();
+    let pv = &mut h.editor.ui.anim_preview;
+    assert!(pv.is_playing());
+    let mut hole_at = |s: f64| {
+        let out = pv.items(&course, ("sl1", &ids), &items, s, pass)?;
+        out.into_iter().find_map(|i| match i.visual {
+            Visual::Spotlight { sample, .. } => sample.holes.first().map(|h| h.scale.0),
+            _ => None,
+        })
+    };
+    assert!(hole_at(0.0).is_some_and(|s| s < 0.01));
+    // Still playing long after one pass.
+    assert!(hole_at(60.0).is_some());
+    assert_eq!(
+        h.editor
+            .ui
+            .anim_preview
+            .items(&course, ("sl1", &ids), &items, 61.0, pass + 5),
+        None,
+        "stops once no tile is hovered"
+    );
+    assert!(
+        spotlights(&h)[0].entrance.is_none(),
+        "a preview changes nothing"
+    );
+}
