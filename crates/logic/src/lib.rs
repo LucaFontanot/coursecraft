@@ -1388,6 +1388,10 @@ pub struct PlayerState {
     /// slide id -> object (or interactive group) id -> state. Kept across visits ("resume saved state").
     pub object_states: BTreeMap<String, BTreeMap<String, String>>,
     pub visited: BTreeSet<String>,
+    /// slide id -> objects (or interactive groups) the learner has used, only those an
+    /// `object_visited` condition on the slide names.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub visited_objects: BTreeMap<String, BTreeSet<String>>,
     /// Runtime-only: playback speed in quarters (`2..=8`); `0` means 1x. Never in
     /// suspend data; it stays across slide changes.
     #[serde(default, skip_serializing_if = "is_zero_u8")]
@@ -4309,6 +4313,8 @@ mod m57_event_tests;
 mod m57_start_value_tests;
 #[cfg(test)]
 mod m57_variable_tests;
+#[cfg(test)]
+mod m57_visited_tests;
 #[cfg(test)]
 mod m76_master_triggers_tests;
 #[cfg(test)]

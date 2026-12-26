@@ -340,7 +340,7 @@ fn condition_references_state(cond: &Condition, obj_id: &str, state_name: &str) 
             .iter()
             .any(|c| condition_references_state(c, obj_id, state_name)),
         Condition::Not(inner) => condition_references_state(inner, obj_id, state_name),
-        Condition::Compare { .. } => false,
+        Condition::Compare { .. } | Condition::ObjectVisited { .. } => false,
     }
 }
 

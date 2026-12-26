@@ -1396,7 +1396,9 @@ fn condition_references_target(condition: &Condition, target_id: &str) -> bool {
             .iter()
             .any(|inner| condition_references_target(inner, target_id)),
         Condition::Not(inner) => condition_references_target(inner, target_id),
-        Condition::ObjectState { object, .. } => object == target_id,
+        Condition::ObjectState { object, .. } | Condition::ObjectVisited { object, .. } => {
+            object == target_id
+        }
         Condition::Compare {
             variable, value, ..
         } => [Some(variable.as_str()), value.as_variable()]

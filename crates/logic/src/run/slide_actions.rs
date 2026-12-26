@@ -120,7 +120,7 @@ impl<'c> Player<'c> {
     }
 
     /// Every object and interactive group of the slide and its layers back to its
-    /// start state, each change firing `state_changes`.
+    /// start state, each change firing `state_changes`, and none visited any more.
     pub(super) fn reset_object_states(&mut self, q: &mut Queue, out: &mut Vec<Effect>) {
         let Some(slide) = self.slide() else { return };
         let mut start = std::collections::BTreeMap::new();
@@ -129,6 +129,7 @@ impl<'c> Player<'c> {
         let grouped = |id: &str| slide.interactive_group_of_object(id).is_some();
         let resets: Vec<(String, String)> =
             start.into_iter().filter(|(id, _)| !grouped(id)).collect();
+        self.st.visited_objects.remove(&slide.id);
         for (id, state) in resets {
             self.set_state(&id, &state, q, out);
         }

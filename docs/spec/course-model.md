@@ -1127,7 +1127,8 @@ Choice ids, pair ids and hotspot region ids follow the id rule below (1–128 ch
   "when":   { "event": "click", "object": "tab1" },
   "condition": { "all": [
       { "compare": { "variable": "score", "op": "ge", "value": 3 } },
-      { "object_state": { "object": "tab2", "state": "visited", "is": false } } ] } }
+      { "object_state": { "object": "tab2", "state": "visited", "is": false } },
+      { "object_visited": { "object": "tab1" } } ] } }
 ```
 
 Actions: `jump_to_slide {target: "next"|"previous"|{"id": …}}`, `show_layer`, `hide_layer`, `change_state`, `set_variable {variable, op, value}` (`op`: `assign`, `add`, `subtract`, `multiply`, `divide`, `modulo`, `min`, `max`, `round`, `absolute`, `append` or `toggle`; `value` a literal, `{"variable": name}` or `{"random": {"min", "max"}}`, each end a number or `{"variable": name}`), `play/pause/toggle/stop_media`, `pause/resume_timeline {timeline?: "slide" | {"layer": id}}` (the owner's timeline when omitted), `seek_timeline {ms, timeline?}`, `stop_all_media`, `set_focus {object}`, `reset_object_states`, `submit_question`, `submit_results`, `complete_course {status}`, `exit_course`, `open_url` (http(s) and mailto only), `move_on_path {object, path}`, `move_to_start {object, duration_ms?, easing?}` (`duration_ms` defaults to `500`, `0..=60000`, `0` jumps immediately; `easing` defaults to `ease_out`), `emphasize {object, emphasis}` (an `Emphasis` record played from now; its `start_ms` is ignored), `restart_course` (no fields; see triggers.md › Restart course), `run_javascript {code}`, `lightbox_slide {slide}` and `close_lightbox`.

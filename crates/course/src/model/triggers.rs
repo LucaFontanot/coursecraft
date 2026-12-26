@@ -622,6 +622,58 @@ pub enum Condition {
         #[serde(default = "yes")]
         is: bool,
     },
+    /// The learner has used the object: clicked it, changed its value, opened its
+    /// marker, or it went to its `visited` state.
+    ObjectVisited {
+        object: String,
+        /// `false` = "has not been visited".
+        #[serde(default = "yes")]
+        is: bool,
+    },
+}
+
+/// The objects and groups the `object_visited` conditions of `slide` name, so the runtime
+/// remembers only those.
+#[must_use]
+pub fn objects_asked_visited(slide: &super::Slide) -> std::collections::BTreeSet<&str> {
+    fn collect<'a>(
+        condition: &'a Condition,
+        depth: usize,
+        out: &mut std::collections::BTreeSet<&'a str>,
+    ) {
+        if depth > crate::MAX_CONDITION_DEPTH {
+            return;
+        }
+        match condition {
+            Condition::All(list) | Condition::Any(list) => {
+                for inner in list {
+                    collect(inner, depth.saturating_add(1), out);
+                }
+            }
+            Condition::Not(inner) => collect(inner, depth.saturating_add(1), out),
+            Condition::ObjectVisited { object, .. } => {
+                out.insert(object);
+            }
+            Condition::Compare { .. } | Condition::ObjectState { .. } => {}
+        }
+    }
+    let mut out = std::collections::BTreeSet::new();
+    let conditions = slide
+        .triggers
+        .iter()
+        .chain(slide.layers.iter().flat_map(|l| l.triggers.iter()))
+        .filter(|t| !t.disabled)
+        .filter_map(|t| t.condition.as_ref())
+        .chain(
+            slide
+                .question
+                .iter()
+                .filter_map(|q| q.correct_when.as_ref()),
+        );
+    for condition in conditions {
+        collect(condition, 0, &mut out);
+    }
+    out
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

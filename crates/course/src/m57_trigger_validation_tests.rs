@@ -288,3 +288,17 @@ fn start_options_need_a_number_variable() {
     let far = json!({ "random_start": { "min": 0, "max": 1e300 } });
     assert_eq!(with(0, far).len(), 1);
 }
+
+#[test]
+fn a_visited_condition_names_an_object_on_the_slide() {
+    let ask = |object: &str| {
+        let condition = json!({ "object_visited": { "object": object } });
+        errors(&course_with(
+            click(),
+            set("b", "toggle", None),
+            Some(condition),
+        ))
+    };
+    assert!(ask("go").is_empty());
+    assert_eq!(ask("gone").len(), 1);
+}

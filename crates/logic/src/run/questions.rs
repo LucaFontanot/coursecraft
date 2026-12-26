@@ -996,7 +996,8 @@ fn collect_condition_objects(condition: &coursecraft_course::Condition, out: &mu
                 out.push(object.clone());
             }
         }
-        coursecraft_course::Condition::Compare { .. } => {}
+        coursecraft_course::Condition::ObjectVisited { .. }
+        | coursecraft_course::Condition::Compare { .. } => {}
     }
 }
 

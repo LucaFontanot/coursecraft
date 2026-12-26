@@ -68,7 +68,9 @@ fn rewrite_state_in_condition(cond: &mut Condition, oid: &str, from: &str, to: &
         Condition::ObjectState { object, state, .. } if object == oid && state == from => {
             *state = to.to_owned();
         }
-        Condition::ObjectState { .. } | Condition::Compare { .. } => {}
+        Condition::ObjectState { .. }
+        | Condition::ObjectVisited { .. }
+        | Condition::Compare { .. } => {}
     }
 }
 
@@ -1005,7 +1007,9 @@ impl GoneRefs {
             Condition::Compare {
                 variable, value, ..
             } => self.variable(variable) || self.source(value),
-            Condition::ObjectState { object, .. } => self.id(object),
+            Condition::ObjectState { object, .. } | Condition::ObjectVisited { object, .. } => {
+                self.id(object)
+            }
         }
     }
 

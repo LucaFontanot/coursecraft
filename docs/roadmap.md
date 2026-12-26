@@ -1132,7 +1132,7 @@ the trigger language so it covers what other tools do and more.
   (`@defaultEmptyIfZero`), and the remaining built-ins the importer reports (menu, results,
   project and slide fields that have no CourseCraft built-in yet; list them from `story-part.md`).
 - Conditions: native **between** (today two compares), **does not contain** (today `not` around
-  contains), **starts with**, **ends with** and **is empty** (**built (2026-12-26)**), and an object "has been visited" test.
+  contains), **starts with**, **ends with** and **is empty** (**built (2026-12-26)**), and an object "has been visited" test (**built (2026-12-26)**).
 - Trigger order rules and `actSubType` behaviour checked against published output and written
   into `triggers.md`.
 

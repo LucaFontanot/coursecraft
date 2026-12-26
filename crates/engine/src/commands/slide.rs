@@ -4544,7 +4544,9 @@ fn remap_condition(condition: &mut Condition, r: &Remap<'_>) -> bool {
             remap_variable_name(variable, r.objects, r.course)
                 && remap_value_source(value, r.objects, r.course)
         }
-        Condition::ObjectState { object, .. } => remap_object(object, r),
+        Condition::ObjectState { object, .. } | Condition::ObjectVisited { object, .. } => {
+            remap_object(object, r)
+        }
     }
 }
 
@@ -4706,7 +4708,7 @@ fn remap_condition_targets(condition: &mut Condition, targets: &BTreeMap<String,
             }
         }
         Condition::Not(inner) => remap_condition_targets(inner, targets),
-        Condition::ObjectState { object, .. } => {
+        Condition::ObjectState { object, .. } | Condition::ObjectVisited { object, .. } => {
             if let Some(new_id) = targets.get(object) {
                 *object = new_id.clone();
             }

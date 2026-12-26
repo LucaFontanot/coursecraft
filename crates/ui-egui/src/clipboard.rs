@@ -396,7 +396,9 @@ fn condition_refs_only_copied(condition: &Condition, copied: &BTreeSet<String>) 
             .all(|inner| condition_refs_only_copied(inner, copied)),
         Condition::Not(inner) => condition_refs_only_copied(inner, copied),
         Condition::Compare { .. } => true,
-        Condition::ObjectState { object, .. } => copied.contains(object),
+        Condition::ObjectState { object, .. } | Condition::ObjectVisited { object, .. } => {
+            copied.contains(object)
+        }
     }
 }
 

@@ -48,7 +48,7 @@ fn collect_condition<'a>(c: &'a Condition, out: &mut BTreeSet<&'a str>) {
             out.extend(timer_of(variable));
             collect_value(value, out);
         }
-        Condition::ObjectState { object, .. } => {
+        Condition::ObjectState { object, .. } | Condition::ObjectVisited { object, .. } => {
             out.insert(object);
         }
     }
@@ -156,7 +156,9 @@ fn rename_condition(c: &mut Condition, map: &BTreeMap<String, String>) {
             rename_variable(variable, map);
             rename_value(value, map);
         }
-        Condition::ObjectState { object, .. } => rename(object, map),
+        Condition::ObjectState { object, .. } | Condition::ObjectVisited { object, .. } => {
+            rename(object, map);
+        }
     }
 }
 

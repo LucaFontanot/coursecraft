@@ -7,6 +7,7 @@ mod navigation;
 mod questions;
 mod restart;
 mod slide_actions;
+mod visited_objects;
 
 pub use follow_ups::watches_media_time;
 pub use questions::parse_numeric_entry;
@@ -532,7 +533,9 @@ impl<'c> Player<'c> {
         self.refill_action_budget();
         let attempts_before = self.st.quiz_attempts;
         let mut sink = trace.map(|trace| TraceSink { input, trace });
+        let used = self.object_used_by(input);
         self.handle_into_inner(input, out, sink.as_mut());
+        self.note_object_used(used, out.get(out_start..).unwrap_or_default());
         self.run_follow_ups(out_start, Some(input), out, sink.as_mut());
         self.evaluate_tracking(out_start, attempts_before, out);
         // Both hosts may rebuild focus after several inputs. Associate the
@@ -1774,6 +1777,9 @@ impl<'c> Player<'c> {
                         format!("not ({object} state is not {state}) ({object} state is {actual})")
                     }
                 }
+                Condition::ObjectVisited { object, .. } => {
+                    format!("not ({})", self.visited_words(object))
+                }
                 _ => "negated condition was true".to_string(),
             },
             Condition::Compare {
@@ -1795,6 +1801,7 @@ impl<'c> Player<'c> {
                     format!("{object} state is {actual} (expected not {state})")
                 }
             }
+            Condition::ObjectVisited { object, .. } => self.visited_words(object),
         }
     }
 
@@ -1848,6 +1855,7 @@ impl<'c> Player<'c> {
             Condition::ObjectState { object, state, is } => {
                 (self.object_state(object) == Some(state.as_str())) == *is
             }
+            Condition::ObjectVisited { object, is } => self.object_visited(object) == *is,
         }
     }
 

@@ -219,6 +219,7 @@ impl<'c> Player<'c> {
             });
         if slide.revisit == RevisitMode::Reset {
             seed_slide_states(slide, states);
+            self.st.visited_objects.remove(&slide.id);
         }
 
         // `resume` restores the base clock, visible layers and layer clocks
@@ -592,6 +593,7 @@ impl<'c> Player<'c> {
             });
         if slide.revisit == RevisitMode::Reset {
             seed_slide_states(slide, states);
+            self.st.visited_objects.remove(&slide.id);
         }
         self.seed_sequence(slide);
         self.seed_word_bank(slide);

@@ -893,6 +893,9 @@ pub(super) fn check_condition(
                 }
             }
         }
+        Condition::ObjectVisited { object, .. } => {
+            check_object_or_interactive_group_ref(cx, slide, object);
+        }
         Condition::ObjectState { object, state, .. } => {
             match check_object_or_interactive_group_ref(cx, slide, object) {
                 Some(TargetRef::Object(o)) if !o.has_state(state) => {

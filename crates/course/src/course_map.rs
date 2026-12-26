@@ -513,6 +513,8 @@ fn describe_condition_at(condition: &Condition, depth: usize) -> String {
                 format!("{object} is not {state}")
             }
         }
+        Condition::ObjectVisited { object, is: true } => format!("{object} has been visited"),
+        Condition::ObjectVisited { object, .. } => format!("{object} has not been visited"),
     }
 }
 

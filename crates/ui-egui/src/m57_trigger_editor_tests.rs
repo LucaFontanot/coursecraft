@@ -190,3 +190,18 @@ fn the_new_actions_round_trip_and_read_well() {
         assert!(text.contains(expected), "{text}");
     }
 }
+
+#[test]
+fn visited_conditions_round_trip_and_read_well() {
+    for (is, expected) in [
+        (true, "Go has been visited"),
+        (false, "Go has not been visited"),
+    ] {
+        let text = round_trip(json!({
+            "when": { "event": "click", "object": "go" },
+            "action": { "action": "submit_results" },
+            "condition": { "object_visited": { "object": "go", "is": is } }
+        }));
+        assert!(text.contains(expected), "{text}");
+    }
+}

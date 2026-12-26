@@ -733,7 +733,9 @@ fn remap_pasted_condition(condition: &mut Condition, internal_objects: &BTreeMap
                 remap_timer_variable_in_place(variable, internal_objects);
             }
         }
-        Condition::ObjectState { object, .. } => remap_id_in_place(object, internal_objects),
+        Condition::ObjectState { object, .. } | Condition::ObjectVisited { object, .. } => {
+            remap_id_in_place(object, internal_objects)
+        }
     }
 }
 

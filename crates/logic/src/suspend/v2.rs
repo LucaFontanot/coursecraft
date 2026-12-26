@@ -23,6 +23,10 @@
 //!    name (u32 LE), a type tag (0 Bool, 1 Number, 2 Text) and the value as in `cc1:`.
 //! 10. `answers`: varint count, then per answer: slide index (varint),
 //!     [`question_key`] (u16 LE), `correct` (1 byte), `attempts` and `points` (varints).
+//! 11. `visited_objects`, only when there are any, so it is there exactly when bytes
+//!     follow the answers: varint count of slides (never 0), then for each:
+//!     slide index (varint), [`layout_key`] (u16 LE), varint count, then the object
+//!     indices (varints, numbered as in part 8).
 //!
 //! # Reading
 //!
@@ -371,7 +375,109 @@ pub(super) fn encode(course: &Course, st: &PlayerState) -> String {
         encode_varint(u64::from(answer.points), &mut buf);
     }
 
+    push_visited_objects(&slides, st, &mut buf);
+
     format!("{SUSPEND_PREFIX}{}", encode_base64url(&buf))
+}
+
+/// One slide's visited objects: slide index, layout key, object indices.
+type SavedVisited = (usize, u16, Vec<u64>);
+
+/// The last section: the objects `object_visited` conditions ask about that were visited.
+fn push_visited_objects(slides: &[&Slide], st: &PlayerState, buf: &mut Vec<u8>) {
+    let mut saved = Vec::new();
+    for (slide_idx, slide) in slides.iter().enumerate() {
+        let Some(visited) = st.visited_objects.get(&slide.id) else {
+            continue;
+        };
+        let indices: Vec<u64> = unit_ids(slide)
+            .enumerate()
+            .filter(|(_, id)| visited.contains(*id))
+            .map(|(i, _)| i as u64)
+            .collect();
+        if !indices.is_empty() {
+            saved.push((slide_idx as u64, layout_key(slide), indices));
+        }
+    }
+    if saved.is_empty() {
+        return;
+    }
+    encode_varint(saved.len() as u64, buf);
+    for (slide_idx, layout, indices) in saved {
+        encode_varint(slide_idx, buf);
+        push_u16(buf, layout);
+        encode_varint(indices.len() as u64, buf);
+        for i in indices {
+            encode_varint(i, buf);
+        }
+    }
+}
+
+/// Reads what [`push_visited_objects`] wrote, for a play order of `n` slides. Called only
+/// when bytes remain: the section is never written empty, so a count of 0 is not valid.
+fn read_visited_objects(c: &mut Cursor<'_>, n: usize) -> Result<Vec<SavedVisited>, SuspendError> {
+    let count = c.read_bounded_count()?;
+    if count == 0 {
+        return Err(SuspendError::TrailingBytes);
+    }
+    let mut out = Vec::with_capacity(count);
+    for _ in 0..count {
+        let slide = c.read_index(n)?;
+        let layout = c.read_u16()?;
+        let entries = c.read_bounded_count()?;
+        let mut list = Vec::with_capacity(entries);
+        for _ in 0..entries {
+            list.push(c.read_varint()?);
+        }
+        out.push((slide, layout, list));
+    }
+    Ok(out)
+}
+
+/// Puts the saved visited objects into `st`. `mapped` turns a saved slide index into the
+/// current one. A changed slide starts with nothing visited, as its object states start
+/// afresh; with `strict` (the same build) it is corrupt data.
+fn apply_visited_objects(
+    slides: &[&Slide],
+    mapped: impl Fn(usize) -> Option<usize>,
+    saved: &[SavedVisited],
+    strict: bool,
+    st: &mut PlayerState,
+) -> Result<(), SuspendError> {
+    for (i, layout, indices) in saved {
+        let Some(slide) = mapped(*i).and_then(|j| slides.get(j)) else {
+            continue;
+        };
+        if layout_key(slide) != *layout {
+            if strict {
+                return Err(SuspendError::InvalidObjectIndex);
+            }
+            continue;
+        }
+        let ids: Vec<&str> = unit_ids(slide).collect();
+        for index in indices {
+            match usize::try_from(*index).ok().and_then(|i| ids.get(i)) {
+                Some(id) => {
+                    st.visited_objects
+                        .entry(slide.id.clone())
+                        .or_default()
+                        .insert((*id).to_owned());
+                }
+                None if strict => return Err(SuspendError::InvalidObjectIndex),
+                None => {}
+            }
+        }
+    }
+    Ok(())
+}
+
+/// The ids of the slide's objects, then of its interactive groups: the object numbering.
+fn unit_ids(slide: &Slide) -> impl Iterator<Item = &str> {
+    slide_objects(slide).map(|o| o.id.as_str()).chain(
+        slide_interactive_groups(slide)
+            .into_iter()
+            .map(|g| g.id.as_str()),
+    )
 }
 
 /// One saved slide's object states: slide index, layout key, (object, state) indices.
@@ -388,6 +494,7 @@ struct Saved {
     objects: Vec<SavedObjects>,
     variables: Vec<(u32, Value)>,
     answers: Vec<(usize, u16, Answer)>,
+    visited_objects: Vec<SavedVisited>,
 }
 
 impl Cursor<'_> {
@@ -516,6 +623,11 @@ fn read_saved(raw: &[u8]) -> Result<Saved, SuspendError> {
         ));
     }
 
+    let visited_objects = if c.is_empty() {
+        Vec::new()
+    } else {
+        read_visited_objects(&mut c, n)?
+    };
     if !c.is_empty() {
         return Err(SuspendError::TrailingBytes);
     }
@@ -529,6 +641,7 @@ fn read_saved(raw: &[u8]) -> Result<Saved, SuspendError> {
         objects,
         variables,
         answers,
+        visited_objects,
     })
 }
 
@@ -649,6 +762,8 @@ pub(super) fn decode(
             }
         }
     }
+
+    apply_visited_objects(&slides, mapped, &saved.visited_objects, strict, &mut st)?;
 
     super::normalize_button_sets(&slides, &mut st);
 

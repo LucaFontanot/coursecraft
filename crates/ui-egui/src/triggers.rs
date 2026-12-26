@@ -1836,6 +1836,15 @@ pub fn describe_condition(cond: &Condition, slide: &Slide) -> String {
             };
             crate::i18n::translate_with(template, &[("object", &obj), ("state", &state)])
         }
+        Condition::ObjectVisited { object, is } => {
+            let obj = target_display_name(slide, object);
+            let template = if *is {
+                "{object} has been visited"
+            } else {
+                "{object} has not been visited"
+            };
+            crate::i18n::translate_with(template, &[("object", &obj)])
+        }
         Condition::All(list) => {
             if list.is_empty() {
                 tl!("all()").to_owned()
@@ -2126,7 +2135,9 @@ fn condition_names(condition: &Condition, target: &str) -> bool {
             list.iter().any(|inner| condition_names(inner, target))
         }
         Condition::Not(inner) => condition_names(inner, target),
-        Condition::ObjectState { object, .. } => object == target,
+        Condition::ObjectState { object, .. } | Condition::ObjectVisited { object, .. } => {
+            object == target
+        }
         Condition::Compare { .. } => false,
     }
 }
@@ -2144,6 +2155,10 @@ pub enum ConditionNode {
         state: String,
         is: bool,
     },
+    ObjectVisited {
+        object: String,
+        is: bool,
+    },
     All(Vec<ConditionNode>),
     Any(Vec<ConditionNode>),
     Not(Box<ConditionNode>),
@@ -2154,6 +2169,7 @@ pub enum ConditionNode {
 pub enum ConditionKind {
     Compare,
     ObjectState,
+    ObjectVisited,
     All,
     Any,
     Not,
@@ -2161,9 +2177,10 @@ pub enum ConditionKind {
 
 impl ConditionKind {
     /// Every kind, in menu order.
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 6] = [
         Self::Compare,
         Self::ObjectState,
+        Self::ObjectVisited,
         Self::All,
         Self::Any,
         Self::Not,
@@ -2175,6 +2192,7 @@ impl ConditionKind {
         match self {
             Self::Compare => "Compare variable",
             Self::ObjectState => "Object state",
+            Self::ObjectVisited => "Object visited",
             Self::All => "All of",
             Self::Any => "Any of",
             Self::Not => "Not",
@@ -2189,6 +2207,7 @@ impl ConditionNode {
         match self {
             Self::Compare { .. } => ConditionKind::Compare,
             Self::ObjectState { .. } => ConditionKind::ObjectState,
+            Self::ObjectVisited { .. } => ConditionKind::ObjectVisited,
             Self::All(_) => ConditionKind::All,
             Self::Any(_) => ConditionKind::Any,
             Self::Not(_) => ConditionKind::Not,
@@ -2222,9 +2241,14 @@ impl ConditionNode {
                     value: ValueSource::Constant(value),
                 }
             }
+            // The object stays when only the question about it changes.
             ConditionKind::ObjectState => Self::ObjectState {
-                object: String::new(),
+                object: self.object().to_owned(),
                 state: "visited".to_owned(),
+                is: true,
+            },
+            ConditionKind::ObjectVisited => Self::ObjectVisited {
+                object: self.object().to_owned(),
                 is: true,
             },
             ConditionKind::All => match self {
@@ -2236,6 +2260,14 @@ impl ConditionNode {
                 other => Self::Any(vec![other.clone()]),
             },
             ConditionKind::Not => Self::Not(Box::new(self.clone())),
+        }
+    }
+
+    /// The object a leaf asks about; empty for the other kinds.
+    fn object(&self) -> &str {
+        match self {
+            Self::ObjectState { object, .. } | Self::ObjectVisited { object, .. } => object,
+            _ => "",
         }
     }
 
@@ -2281,6 +2313,10 @@ impl ConditionNode {
                     is: *is,
                 })
             }
+            Self::ObjectVisited { object, is } => Ok(Condition::ObjectVisited {
+                object: chosen(object, CHOOSE_OBJECT)?,
+                is: *is,
+            }),
             Self::All(list) => {
                 let mut conds = Vec::with_capacity(list.len());
                 for n in list {
@@ -2314,6 +2350,7 @@ impl ConditionNode {
                 fill_gap(object);
                 fill_gap(state);
             }
+            Self::ObjectVisited { object, .. } => fill_gap(object),
             Self::All(list) | Self::Any(list) => list.iter_mut().for_each(Self::fill_gaps),
             Self::Not(inner) => inner.fill_gaps(),
         }
@@ -2337,6 +2374,10 @@ impl ConditionNode {
                 state: state.clone(),
                 is: *is,
             },
+            Condition::ObjectVisited { object, is } => Self::ObjectVisited {
+                object: object.clone(),
+                is: *is,
+            },
             Condition::All(list) => Self::All(list.iter().map(Self::from_condition).collect()),
             Condition::Any(list) => Self::Any(list.iter().map(Self::from_condition).collect()),
             Condition::Not(inner) => Self::Not(Box::new(Self::from_condition(inner))),
@@ -2347,7 +2388,7 @@ impl ConditionNode {
     #[must_use]
     pub fn depth(&self) -> usize {
         match self {
-            Self::Compare { .. } | Self::ObjectState { .. } => 1,
+            Self::Compare { .. } | Self::ObjectState { .. } | Self::ObjectVisited { .. } => 1,
             Self::All(list) | Self::Any(list) => {
                 1 + list.iter().map(|c| c.depth()).max().unwrap_or(0)
             }
@@ -7889,6 +7930,34 @@ pub(crate) fn render_condition_editor(
                         for st in &available_states {
                             ui.selectable_value(state, st.clone(), crate::states::state_label(st));
                         }
+                    });
+            });
+        }
+        ConditionNode::ObjectVisited { object, is } => {
+            ui.horizontal_wrapped(|ui| {
+                condition_kind_picker(&snapshot, ui, course, depth, &mut replacement);
+                let combo = tall_combo(ui, ("obj_visited_picker", depth));
+                object_choice(
+                    combo,
+                    ui,
+                    object,
+                    slide,
+                    course,
+                    ObjectFilter::AllWithGroups,
+                    CHOOSE_OBJECT,
+                );
+                let label = |visited: bool| {
+                    if visited {
+                        tl!("has been visited")
+                    } else {
+                        tl!("has not been visited")
+                    }
+                };
+                tall_combo(ui, ("visited_picker", depth))
+                    .selected_text(label(*is))
+                    .show_ui(ui, |ui| {
+                        ui.selectable_value(is, true, label(true));
+                        ui.selectable_value(is, false, label(false));
                     });
             });
         }

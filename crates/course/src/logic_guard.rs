@@ -791,7 +791,7 @@ fn collect_condition_vars<'a>(cond: &'a Condition, depth: usize, visit: &mut imp
                 visit(rhs);
             }
         }
-        Condition::ObjectState { .. } => {}
+        Condition::ObjectState { .. } | Condition::ObjectVisited { .. } => {}
     }
 }
 

@@ -105,7 +105,7 @@ macro_rules! define_walk {
                     f(variable);
                     $value_fn(value, f);
                 }
-                Condition::ObjectState { .. } => {}
+                Condition::ObjectState { .. } | Condition::ObjectVisited { .. } => {}
             }
         }
 

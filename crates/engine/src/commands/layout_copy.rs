@@ -94,7 +94,7 @@ fn condition_uses_course_target(master: &Slide, cond: &Condition) -> bool {
                     .into_iter()
                     .any(|name| is_course_variable(master, name))
         }
-        Condition::ObjectState { .. } => false,
+        Condition::ObjectState { .. } | Condition::ObjectVisited { .. } => false,
     }
 }
 
