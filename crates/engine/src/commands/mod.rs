@@ -2214,7 +2214,7 @@ static REGISTRY: &[Command] = &[
         label: "Set paragraph style",
         menu: "",
         shortcut: None,
-        params: r#"{"slide": id, "object": id, "align"?: "left"|"center"|"right"|"justify", "valign"?: "top"|"middle"|"bottom", "wrap"?: bool, "direction"?: "horizontal"|"vertical"|"vertical270", "insets"?: {"left"?: number, "top"?: number, "right"?: number, "bottom"?: number}, "columns"?: 1..=3, "column_gap"?: 0..=500|null}"#,
+        params: r#"{"slide": id, "object": id, "align"?: "left"|"center"|"right"|"justify", "valign"?: "top"|"middle"|"bottom", "wrap"?: bool, "direction"?: "horizontal"|"vertical"|"vertical270"|"stacked", "insets"?: {"left"?: number, "top"?: number, "right"?: number, "bottom"?: number}, "columns"?: 1..=3, "column_gap"?: 0..=500|null}"#,
         mutates: true,
         scope: UndoScope::SingleSlide,
         slide_validation: true,

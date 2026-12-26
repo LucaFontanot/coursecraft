@@ -189,6 +189,8 @@ pub enum TextDirection {
     Vertical,
     /// Rotated 270 degrees clockwise (90 degrees counter-clockwise).
     Vertical270,
+    /// Upright letters one under the other, each paragraph in its own column, left to right.
+    Stacked,
 }
 
 fn is_default_text_direction(dir: &TextDirection) -> bool {

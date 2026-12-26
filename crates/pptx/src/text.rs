@@ -300,6 +300,7 @@ fn extract_body_props(
             direction = match vert {
                 "vert" | "eaVert" => coursecraft_course::TextDirection::Vertical,
                 "vert270" => coursecraft_course::TextDirection::Vertical270,
+                "wordArtVert" | "wordArtVertRtl" => coursecraft_course::TextDirection::Stacked,
                 _ => coursecraft_course::TextDirection::Horizontal,
             };
             found_dir = true;

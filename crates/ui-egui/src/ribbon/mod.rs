@@ -4175,6 +4175,7 @@ fn text_menu(editor: &mut Editor, ui: &mut Ui, op: spec::TextOp) {
                 ("Horizontal", TextDirection::Horizontal),
                 ("Rotate all text 90°", TextDirection::Vertical),
                 ("Rotate all text 270°", TextDirection::Vertical270),
+                ("Stacked", TextDirection::Stacked),
             ] {
                 item(
                     ui,

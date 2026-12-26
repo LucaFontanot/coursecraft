@@ -449,7 +449,7 @@ pub(super) fn paint_text_effect(
             ..run.clone()
         })
         .collect();
-    let laid = crate::text_layout::layout_text_with_columns(
+    let laid = crate::stacked_text::layout_directed(
         painter.ctx(),
         layout_rect,
         scale,
@@ -459,8 +459,8 @@ pub(super) fn paint_text_effect(
         *valign,
         autofit,
         wrap,
-        columns,
-        column_gap,
+        (columns, column_gap),
+        direction,
     );
     let dir_marker = (rot_deg != 0.0).then(|| painter.add(egui::Shape::Noop));
     let max_layers = active_max_effect_layers(painter.ctx());

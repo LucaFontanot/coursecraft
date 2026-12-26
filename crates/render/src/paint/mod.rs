@@ -193,7 +193,7 @@ fn paint_text_with_options(
         None
     };
     let effective_runs = dimmed_runs.as_deref().unwrap_or(runs);
-    let laid = crate::text_layout::layout_text_with_columns(
+    let laid = crate::stacked_text::layout_directed(
         slide_painter.ctx(),
         layout_rect,
         scale,
@@ -203,8 +203,8 @@ fn paint_text_with_options(
         *valign,
         autofit,
         wrap,
-        columns,
-        column_gap,
+        (columns, column_gap),
+        direction,
     );
     let fallback_color = apply_dim(theme_text_color, dimmed, opacity);
     for paragraph in &laid.paragraphs {

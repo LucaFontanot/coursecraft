@@ -1313,6 +1313,8 @@ mod slide_uid_tests;
 #[cfg(test)]
 mod spotlight_tests;
 #[cfg(test)]
+mod stacked_text_tests;
+#[cfg(test)]
 mod styles_tests;
 #[cfg(test)]
 mod tests;
