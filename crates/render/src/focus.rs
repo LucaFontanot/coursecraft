@@ -68,6 +68,8 @@ pub enum ChromeButton {
     MenuRow(String),
     /// The search field of the author's own menu.
     MenuSearch,
+    /// A tab on the bar, in the top bar layout.
+    BarTab(DrawerTab),
     /// A tab button in the drawer.
     DrawerTab(DrawerTab),
     /// One resource in the drawer's Resources tab.
@@ -128,6 +130,8 @@ pub struct ChromeVisibility {
     /// The language button of a course in several languages.
     pub language: bool,
     pub outline: bool,
+    /// The tabs of the top bar layout, in place of the menu button.
+    pub tabs: bool,
     pub previous: bool,
     pub next: bool,
     /// The Submit button, on a slide whose question is still open.
@@ -154,6 +158,7 @@ impl ChromeVisibility {
             caption_style: false,
             language: false,
             outline: false,
+            tabs: false,
             previous: false,
             next: false,
             submit: false,
@@ -178,6 +183,7 @@ impl Default for ChromeVisibility {
             caption_style: false,
             language: false,
             outline: true,
+            tabs: false,
             previous: true,
             next: true,
             submit: true,
@@ -499,6 +505,13 @@ fn push_strip_targets(
     show_nav: bool,
 ) {
     let started = player.state().started;
+    if visibility.tabs && show_menu {
+        list.extend(
+            available_tabs(player.course())
+                .into_iter()
+                .map(|tab| FocusTarget::Chrome(ChromeButton::BarTab(tab))),
+        );
+    }
     if started && visibility.play {
         list.push(FocusTarget::Chrome(ChromeButton::PlayPause));
     }
@@ -1969,12 +1982,12 @@ impl FocusManager {
             if drawer_open {
                 self.focused = new_list.first().cloned();
             } else {
-                let outline = FocusTarget::Chrome(ChromeButton::Outline);
-                self.focused = if new_list.contains(&outline) {
-                    Some(outline)
-                } else {
-                    new_list.first().cloned()
-                };
+                let tab = self.drawer.effective_tab(player.course());
+                self.focused = [ChromeButton::Outline, ChromeButton::BarTab(tab)]
+                    .into_iter()
+                    .map(FocusTarget::Chrome)
+                    .find(|target| new_list.contains(target))
+                    .or_else(|| new_list.first().cloned());
             }
         } else if !new_layers.is_empty() {
             self.auto_first = false;
@@ -2453,6 +2466,7 @@ impl FocusManager {
                     | ChromeButton::Next
                     | ChromeButton::Submit
                     | ChromeButton::Outline
+                    | ChromeButton::BarTab(_)
             ))
         ) && ui
             .input(|i| !newly_pressed(i, Key::Enter) && !newly_pressed(i, Key::Space));
@@ -2986,6 +3000,10 @@ impl FocusManager {
             Some(FocusTarget::Chrome(ChromeButton::Outline)) => {
                 *drawer_open = !*drawer_open;
             }
+            Some(FocusTarget::Chrome(ChromeButton::BarTab(tab))) => {
+                let current = self.drawer.effective_tab(player.course());
+                crate::player_frame::press_bar_tab(tab, current, drawer_open, &mut self.drawer);
+            }
             Some(FocusTarget::Chrome(ChromeButton::Captions)) => {
                 *captions_on = !*captions_on;
             }
@@ -3485,19 +3503,17 @@ impl FocusManager {
         {
             let label = player.display_text(&region.label);
             if !label.trim().is_empty() {
-                let theme_player = &player.course().theme.player;
-                let (pill_bg, pill_fg) = match (
-                    parse_color(&theme_player.bar),
-                    parse_color(&theme_player.bar_text),
-                ) {
-                    (Some(bg), Some(fg)) if crate::design::contrast_ratio(fg, bg) >= 4.5 => {
-                        (bg, fg)
-                    }
-                    _ => (
-                        crate::chrome::DEFAULT_BAR_COLOR,
-                        crate::chrome::DEFAULT_BAR_TEXT_COLOR,
-                    ),
-                };
+                let colors = player.course().theme.player_colors();
+                let (pill_bg, pill_fg) =
+                    match (parse_color(colors.bar), parse_color(colors.bar_text)) {
+                        (Some(bg), Some(fg)) if crate::design::contrast_ratio(fg, bg) >= 4.5 => {
+                            (bg, fg)
+                        }
+                        _ => (
+                            crate::chrome::DEFAULT_BAR_COLOR,
+                            crate::chrome::DEFAULT_BAR_TEXT_COLOR,
+                        ),
+                    };
                 let scale = transform.scale();
                 let slide_rect = transform.slide_rect();
                 if scale.is_finite() && scale > 0.0 && slide_rect.is_finite() {

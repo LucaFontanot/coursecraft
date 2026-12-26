@@ -7,11 +7,11 @@ use std::collections::{BTreeMap, HashSet};
 
 use coursecraft_course::{
     ALL_THEME_COLOR_SLOTS, Autofit, BackgroundAudio, Color, Course, FontFace, FontStyle, Guide,
-    Location, MAX_FONT_FACES, MAX_FONT_FAMILY_CHARS, MAX_PLAYER_PRESET_BYTES, Object, ObjectKind,
-    PLAYER_LABEL_PREFIX, PLAYER_PRESET_VERSION, Paragraph, PlayerPreset, QuizTracking, RandomStart,
-    Rect, Slide, SlidesViewedTracking, StateExtraKind, StringTarget, TextRun, TextStyle, Theme,
-    Value, ValueKind, VariableDef, course_string_locations, find_in_course, normalize_hex,
-    replace_in_target, string_mut,
+    Location, MAX_FONT_FACES, MAX_FONT_FAMILY_CHARS, MAX_PLAYER_PRESET_BYTES, MAX_PLAYER_RADIUS,
+    Object, ObjectKind, PLAYER_LABEL_PREFIX, PLAYER_PRESET_VERSION, Paragraph, PlayerPreset,
+    PlayerTheme, QuizTracking, RandomStart, Rect, Slide, SlidesViewedTracking, StateExtraKind,
+    StringTarget, TextRun, TextStyle, Theme, Value, ValueKind, VariableDef,
+    course_string_locations, find_in_course, normalize_hex, replace_in_target, string_mut,
 };
 use serde_json::{Value as Json, json};
 
@@ -476,6 +476,7 @@ pub(super) fn course_import_player(s: &mut Session, p: &Json) -> Result<Json> {
 
     validate_color(C, &preset.theme.bar)?;
     validate_color(C, &preset.theme.bar_text)?;
+    check_player_look(C, &preset.theme)?;
 
     if let Some(ref src) = preset.player.logo {
         let _ = text(C, src.clone(), "logo")?;
@@ -843,6 +844,56 @@ pub(super) fn course_add_finish_button(s: &mut Session, _p: &Json) -> Result<Jso
     Ok(json!({ "button": button }))
 }
 
+/// Refuse a player look with a colour, corner or font no player can take.
+fn check_player_look(cmd: &'static str, player: &PlayerTheme) -> Result<()> {
+    for (_, color) in player.optional_colors() {
+        if let Some(color) = color {
+            validate_color(cmd, color)?;
+        }
+    }
+    if player
+        .radius
+        .is_some_and(|radius| radius > MAX_PLAYER_RADIUS)
+    {
+        return Err(bad(
+            cmd,
+            format!("the player's corners must be from 0 to {MAX_PLAYER_RADIUS} points"),
+        ));
+    }
+    if let Some(font) = &player.font {
+        text(cmd, font.clone(), "player_font")?;
+        if font.chars().count() > MAX_FONT_FAMILY_CHARS {
+            return Err(bad(cmd, "the player's font has too long a name"));
+        }
+    }
+    Ok(())
+}
+
+/// The player's own colours, corners and font in `p`; `null` clears one.
+fn read_player_look(cmd: &'static str, p: &Json, player: &mut PlayerTheme) -> Result<()> {
+    if let Some(colors) = opt(cmd, p, "player_colors")? {
+        player.colors = colors;
+    }
+    for name in ["ground", "panel", "panel_text", "accent"] {
+        let key = format!("player_{name}");
+        if p.get(&key).is_some()
+            && let Some(slot) = player.optional_color_mut(name)
+        {
+            *slot = opt::<String>(cmd, p, &key)?.map(Color);
+        }
+    }
+    if p.get("player_radius").is_some() {
+        player.radius = opt(cmd, p, "player_radius")?;
+    }
+    if p.get("player_font").is_some() {
+        player.font = opt::<String>(cmd, p, "player_font")?.filter(|font| !font.trim().is_empty());
+    }
+    if let Some(theme_font) = opt(cmd, p, "player_theme_font")? {
+        player.theme_font = theme_font;
+    }
+    check_player_look(cmd, player)
+}
+
 /// Lay the theme values in `p` over `theme`, for `course.set_theme` and
 /// `theme.apply`.
 #[allow(non_snake_case)]
@@ -914,6 +965,7 @@ fn read_theme(C: &'static str, p: &Json, theme: &mut Theme) -> Result<()> {
             EngineError::Invalid(format!("{C}: player_mode must be \"dark\" or \"light\""))
         })?;
     }
+    read_player_look(C, p, &mut theme.player)?;
     for slot in coursecraft_course::OPTIONAL_THEME_COLOR_SLOTS {
         if let Some(value) = p.get(slot.key()) {
             let color = match value {

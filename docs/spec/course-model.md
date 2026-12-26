@@ -16,7 +16,8 @@ Source of truth: `crates/course/src/model.rs`. Example: `examples/hello-course/c
 Course
 ├─ schema_version (1), id, title, slide_size {w,h}=1280×720
 ├─ theme?           {accent="#2F6FEB", background="#FFFFFF", text="#1F1F1F", font="Inter",
-│                    player {bar="#1B1B1B", bar_text="#FFFFFF", mode=dark}}
+│                    player {bar="#1B1B1B", bar_text="#FFFFFF", mode=dark, colors=own (own|theme),
+│                    ground?, panel?, panel_text?, accent?, radius? (0..=24), font?, theme_font=false}}
 ├─ variables[]      {name, value: bool|number|text, random_start?: {min, max}, empty_when_zero?: bool}
 │                   (the last two for number variables only; see triggers.md › Variables)
 │                   (User variables use [A-Za-z0-9_-]; read-only built-in variables
@@ -32,7 +33,7 @@ Course
 │                    logo? (project-relative image src, shown in the strip, max 28 pt high),
 │                    cover? (project-relative image src, the course image behind the web
 │                            player's Play button; omitted when unset),
-│                    layout=classic (classic|sidebar; omitted when classic),
+│                    layout=classic (classic|sidebar|sidebar_right|top_bar; omitted when classic),
 │                    navigation=free (free|restricted|locked),
 │                    next_requires={"kind":"nothing"} (nothing|timeline_ends|media_ends|variable{name}),
 │                    seekbar=free (free|locked|until_timeline_ends; omitted when free),
@@ -1087,7 +1088,7 @@ When importing presentations from PowerPoint (.pptx), speaker notes defined on t
 
 ## Theme
 
-`Course.theme` defines global visual styling (`accent`, `background`, `text`, `font`, `heading_font`, and `player { bar, bar_text, mode }`), skipped when equal to default values. `theme.player.mode` is `dark` (default, omitted) or `light`: it picks the colours of the player chrome around the slide (the ground, the menu drawer and side column, the end card); the bar keeps `bar` and `bar_text`. The editor's Light and Dark presets set `mode` with a matching bar (`#FFFFFF` / `#1D1D1F` for light, the defaults for dark) in one `course.set_theme` step (`player_mode`), and the colours stay free to change. `theme.heading_font` is an optional family name, omitted when absent: headings use it, and everything else uses `font`. Layout title placeholders and the Results slide title take their font from `heading_font` (falling back to `font`) when the slide is built; text already on a slide keeps its own concrete font. It follows the same naming rule as `font` (Inter or a course font, otherwise a validation warning at `/theme/heading_font`), and publishing embeds its font. `course.set_theme` takes `heading_font`: a string sets it, `null` or an empty string clears it; it joins the other theme keys in one undo step. `Slide.background` optionally overrides `theme.background` for an individual slide.
+`Course.theme` defines global visual styling (`accent`, `background`, `text`, `font`, `heading_font`, and `player`, see [Player layout and look](#player-layout-and-look)), skipped when equal to default values. `theme.player.mode` is `dark` (default, omitted) or `light`: it picks the colours of the player chrome around the slide (the ground, the menu drawer and side column, the end card); the bar keeps `bar` and `bar_text`. The editor's Light and Dark presets set `mode` with a matching bar (`#FFFFFF` / `#1D1D1F` for light, the defaults for dark) in one `course.set_theme` step (`player_mode`), and the colours stay free to change. `theme.heading_font` is an optional family name, omitted when absent: headings use it, and everything else uses `font`. Layout title placeholders and the Results slide title take their font from `heading_font` (falling back to `font`) when the slide is built; text already on a slide keeps its own concrete font. It follows the same naming rule as `font` (Inter or a course font, otherwise a validation warning at `/theme/heading_font`), and publishing embeds its font. `course.set_theme` takes `heading_font`: a string sets it, `null` or an empty string clears it; it joins the other theme keys in one undo step. `Slide.background` optionally overrides `theme.background` for an individual slide.
 
 `theme.font_weight` and `theme.heading_font_weight` are optional weights from 100 to 900 in steps of 100. Both are omitted when unset. The body weight applies to legacy text that uses the theme body font. Text that names a theme family can inherit its weight, with the heading weight taking precedence when a separately configured heading family matches. A text style or run with its own weight, or text that draws bold, uses its own formatting. Built-in Normal Text and Heading 1–4 and new layout text use the weight for their respective roles. A heading can use a separate weight even when it shares the body family. Publishing requests both configured weights.
 
@@ -1339,9 +1340,22 @@ Any breaking change bumps `SCHEMA_VERSION` and ships a migration in `coursecraft
 
 Unset `output` (and no legacy `image_quality`) means Original, so a course saved before output quality existed publishes as it did. New courses (File › New, `coursecraft-cli new`, MCP `--create`) start with `last_publish` = `{"standard": "scorm12", "output": <High>}`. Resource files are downloads and always keep their bytes. A re-encode that is not smaller ships the original file.
 
-## Player layout and course image
+## Player layout and look
 
-`player.layout` picks how the player arranges its parts: `classic` (default) lets the slide fill the frame and opens the menu as a drawer over it; `sidebar` keeps the menu open in a column at the left, with the slide and the control strip beside it and no menu button on the strip. The column needs the player bar and the slide menu (`show_bar`, `show_menu`, including their per-slide values); without them, and in a frame narrower than 720 or shorter than 480 points (phones, either way up), the player uses the classic layout. `player.cover` is a picture the published web player shows behind its Play button before the course starts (see `docs/spec/triggers.md`, Start gate). Both are set with `course.set_player`; `cover`, like `logo`, must be a safe relative path to an image.
+`player.layout` picks how the player arranges its parts: `classic` (default) lets the slide fill the frame and opens the menu as a drawer over it; `sidebar` keeps the menu open in a column at the left, with the slide and the control strip beside it and no menu button on the strip; `sidebar_right` does the same at the right (both change sides in a right-to-left course); `top_bar` draws the control strip over the slide, with a tab for the menu and for each list the course has. A player without its bar is `show_bar: false`, whatever the layout: the checker then warns about each slide with no way on. The column needs the player bar and the slide menu (`show_bar`, `show_menu`, including their per-slide values); without them, and in a frame narrower than 720 or shorter than 480 points (phones, either way up), the player uses the classic layout. `player.cover` is a picture the published web player shows behind its Play button before the course starts (see `docs/spec/triggers.md`, Start gate). Both are set with `course.set_player`; `cover`, like `logo`, must be a safe relative path to an image.
+
+`theme.player` is what the player is drawn with. Every field but `bar` and `bar_text` is omitted at its default, so a course that sets none saves as before.
+
+| Field | Meaning |
+|---|---|
+| `bar`, `bar_text`, `mode` | The bar's colours, and `dark` or `light` for the rest |
+| `ground`, `panel`, `panel_text` | Own colours for the ground around the slide, for the menu and the end card, and for the text on them. Unset, `mode` picks them. |
+| `accent` | The colour of what is chosen or in focus. Unset, the theme's `accent`. |
+| `colors` | `own` (default) uses the fields above. `theme` uses the theme's `background` and `text` for the bar and the menu, `background_2` for the ground (unset, a shade of the background) and `accent`; the own colours stay in the file, unused. |
+| `radius` | Corners of the bar in points, 0 to 24. Unset, 12. The buttons, lists and cards follow in proportion. |
+| `font`, `theme_font` | The family of the player's texts, or with `theme_font` the theme's `font`. Unset, the player's own font. It must be Inter or a course font, else the checker warns and the player's own is drawn. |
+
+`course.set_theme` and `theme.apply` take them as `player_colors`, `player_ground`, `player_panel`, `player_panel_text`, `player_accent`, `player_radius`, `player_font` and `player_theme_font`; `null` clears one. A colour that is no hex colour or a radius over 24 is refused, and is an error in a loaded file. Player presets carry all of them, **Replace colour** reaches the own colours, and publishing embeds the player's font whole, regular and bold, because the player also shows names, notes and every language of the course.
 
 ## Quiz options
 

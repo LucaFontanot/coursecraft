@@ -276,5 +276,16 @@ fn recolor_theme(theme: &mut crate::Theme, from_rgb: &str, to_rgb: &str) -> usiz
     }
     recolor_one(&mut theme.player.bar);
     recolor_one(&mut theme.player.bar_text);
+    let player = &mut theme.player;
+    for own in [
+        &mut player.ground,
+        &mut player.panel,
+        &mut player.panel_text,
+        &mut player.accent,
+    ] {
+        if let Some(color) = own {
+            recolor_one(color);
+        }
+    }
     changed
 }

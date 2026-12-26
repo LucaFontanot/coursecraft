@@ -86,7 +86,7 @@ pub(super) fn draw_rows(
         } else {
             pal.drawer_tertiary
         };
-        let font = FontId::new(SIZE_BODY, FontFamily::Name("inter".into()));
+        let font = super::look::font(ui.ctx(), SIZE_BODY, false);
         line.text(ui, MARK, &label, font, color, Some(&resp));
         if takes_clicks && resp.clicked() && !row.current && player.state().started {
             inputs.extend(menu_row_input(row));
@@ -118,7 +118,7 @@ fn draw_heading(
         ui.add_space(8.0);
     }
     let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), HEADING), Sense::hover());
-    let font = FontId::new(12.0, FontFamily::Name("inter-bold".into()));
+    let font = super::look::font(ui.ctx(), 12.0, true);
     let line = Line::new(player, rect, row.level);
     line.text(ui, 0.0, label, font, pal.drawer_secondary, Some(&resp));
 }
@@ -158,7 +158,7 @@ fn draw_mark(
             at,
             Align2::CENTER_CENTER,
             number.to_string(),
-            FontId::new(11.0, FontFamily::Name("inter-bold".into())),
+            super::look::font(ui.ctx(), 11.0, true),
             pal.drawer_tertiary,
         );
     }

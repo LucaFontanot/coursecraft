@@ -289,8 +289,8 @@ All question types with answer rows have built-in, theme-derived states for hove
 | Player: menu, resources, glossary, notes tabs | Player window | ✅ | — |
 | Player: menu of the author's own (order, levels, headings, links, numbers, search, access per entry) | `menu.*` (Player › Menu › Your own menu) | ✅ | — |
 | Player: title, logo, sidebar, seekbar modes, controls | Player › Features | ✅ | — |
-| Player colours light/dark, accent from theme | Player › Colours: Dark and Light presets (`theme.player.mode`, ground, menu, end card) with a matching bar; bar and bar text colours stay free; accent from the theme | ✅ | — |
-| Player layouts: classic, fixed side menu (phones fall back to classic) | `course.set_player {layout}` (Player › Features) | ✅ | — |
+| Player colours light/dark, own or from the theme, corners and font | Player › Colours: Own colours or From the theme; Dark and Light presets (`theme.player.mode`, ground, menu, end card) with a matching bar; own colours for the bar, its text, the ground, the menu, its text and the accent; corner radius 0 to 24; a font of the course or the theme's | ✅ | — |
+| Player layouts: classic, side menu at the left or the right, top bar with tabs (phones fall back to the menu button), no bar | `course.set_player {layout, show_bar}` (Player › Features) | ✅ | — |
 | Course image behind the Play button before the course starts | `course.set_player {cover}` (Course Info › Cover and sound, Add… picks a file) | ✅ | — |
 | Publish quality: pictures (Original, JPEG, WebP, PNG; quality; longest side) with presets Original, High, Standard, Light, Custom and a package size estimate | `course.set_publish_settings {output}` (Course Info › Output quality) | ✅ | — |
 | Navigation modes (free, restricted, locked) | `course.set_player` (Player › Menu › Menu access) | ✅ | — |

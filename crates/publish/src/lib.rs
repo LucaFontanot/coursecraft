@@ -4182,6 +4182,15 @@ fn author_face_chars(
         }
     };
     let target = family.trim();
+    // The player's font draws titles, notes, labels and lists in every language and
+    // whatever a variable holds: keep all of it.
+    if course
+        .theme
+        .player_font()
+        .is_some_and(|font| font.eq_ignore_ascii_case(target))
+    {
+        return None;
+    }
     let real_open_sans = course
         .fonts
         .iter()

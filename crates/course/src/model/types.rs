@@ -1555,9 +1555,21 @@ pub enum PlayerLayout {
     /// The menu stays open in a column at the left and the slide fits beside
     /// it; the strip has no menu button. Narrow frames fall back to `Classic`.
     Sidebar,
+    /// [`Self::Sidebar`] with the menu at the other side: the right, or the left
+    /// in a course read from right to left.
+    SidebarRight,
+    /// The control strip runs over the slide, with a tab for the menu and each
+    /// list beside it. Narrow frames show a menu button in place of the tabs.
+    TopBar,
 }
 
 impl PlayerLayout {
+    /// Whether the menu stays open in a column beside the slide.
+    #[must_use]
+    pub fn has_side_menu(self) -> bool {
+        matches!(self, Self::Sidebar | Self::SidebarRight)
+    }
+
     /// Returns `true` for the default layout (`Classic`).
     #[must_use]
     pub fn is_default(&self) -> bool {

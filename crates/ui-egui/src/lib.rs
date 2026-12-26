@@ -85,6 +85,7 @@ pub mod menu_tree_ui;
 pub mod panels;
 pub mod picture_gallery;
 pub mod picture_style;
+pub mod player_look_ui;
 pub mod player_preview;
 pub mod player_window;
 pub mod ribbon;

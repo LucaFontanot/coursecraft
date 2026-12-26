@@ -15,6 +15,7 @@ mod masters_play;
 mod masters_play_tests;
 mod menu;
 mod objects;
+mod player_theme;
 mod questions;
 mod quiz;
 mod scope;
@@ -80,6 +81,9 @@ pub use objects::{
     timer_remaining_variable, web_folder_within_caps,
 };
 pub use objects::{MAX_MOTION_REPEAT, MOTION_SPEED_RANGE};
+pub use player_theme::{
+    DEFAULT_PLAYER_RADIUS, MAX_PLAYER_RADIUS, PlayerColorSource, PlayerColors, PlayerTheme,
+};
 pub use questions::{
     CHOICE_PICTURE_MAX_ALT, Choice, ChoicePicture, DragItem, FeedbackMode, HotspotRegion,
     HotspotShape, MatchPair, NumericAnswer, NumericCondition, ObjectFeedback, Question,
@@ -95,8 +99,8 @@ pub use theme::{
     ALL_THEME_COLOR_SLOTS, Baseline, ChromeMode, Color, DEFAULT_COLUMN_GAP, LIGHT_BAR_COLOR,
     LIGHT_BAR_TEXT_COLOR, MAX_COLUMN_GAP, MAX_LETTER_SPACING, MAX_PALETTE_COLORS,
     MAX_STACKED_LETTERS, MAX_TEXT_COLUMNS, MAX_TEXT_STYLES, MIN_LETTER_SPACING, NamedTextStyle,
-    OPTIONAL_THEME_COLOR_SLOTS, PaletteColor, PlayerTheme, TextCaps, TextDirection, TextInsets,
-    TextStyle, Theme, ThemeColorSlot, UnderlineStyle, clamp_letter_spacing, default_accent_color,
+    OPTIONAL_THEME_COLOR_SLOTS, PaletteColor, TextCaps, TextDirection, TextInsets, TextStyle,
+    Theme, ThemeColorSlot, UnderlineStyle, clamp_letter_spacing, default_accent_color,
     default_background_color, default_bar_color, default_bar_text_color, default_theme_font,
     default_theme_text_color, effective_weight, nearest_weight, normalize_weight, run_weight,
 };

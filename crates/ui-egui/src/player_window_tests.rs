@@ -727,3 +727,34 @@ fn the_resume_choice_sets_the_mode_and_the_question() {
         "the default question shows as the hint"
     );
 }
+
+#[test]
+fn each_layout_card_sets_the_player_and_no_bar_is_one_of_them() {
+    let mut h = open(PlayerCategory::Features);
+    click(&mut h, "Side menu at the right");
+    assert_eq!(
+        window(&h).course().player.layout,
+        PlayerLayout::SidebarRight
+    );
+    click(&mut h, "No player bar");
+    let player = &window(&h).course().player;
+    assert!(!player.show_bar);
+    assert_eq!(player.layout, PlayerLayout::SidebarRight, "kept for later");
+    click(&mut h, "Top bar with tabs");
+    let player = &window(&h).course().player;
+    assert!(player.show_bar);
+    assert_eq!(player.layout, PlayerLayout::TopBar);
+}
+
+#[test]
+fn the_player_takes_the_colours_and_the_font_of_the_theme() {
+    let mut h = open(PlayerCategory::Colours);
+    let before = window(&h).course().theme.clone();
+    click(&mut h, "From the theme");
+    let theme = &window(&h).course().theme;
+    assert!(!theme.player.colors.is_own());
+    assert_eq!(theme.player.bar, before.player.bar, "its own are kept");
+    click(&mut h, "Use the theme's font");
+    let theme = &window(&h).course().theme;
+    assert_eq!(theme.player_font(), Some(theme.font.as_str()));
+}

@@ -3561,6 +3561,17 @@ fn target_node(
                     None,
                     None,
                 ),
+                ChromeButton::BarTab(tab) => (
+                    course.chrome_string(tab.label_key()).to_owned(),
+                    frame
+                        .chrome_rect(button)
+                        .or_else(|| frame.strip_rect())
+                        .unwrap_or(Rect::NOTHING),
+                    AccessRole::Button,
+                    None,
+                    None,
+                    None,
+                ),
                 ChromeButton::DrawerTab(tab) => (
                     course.chrome_string(tab.label_key()).to_owned(),
                     frame
@@ -3709,6 +3720,7 @@ fn chrome_key(button: &ChromeButton) -> String {
         ChromeButton::Next => "next".to_owned(),
         ChromeButton::Submit => "submit".to_owned(),
         ChromeButton::Speed => "speed".to_owned(),
+        ChromeButton::BarTab(tab) => format!("bar-tab:{}", tab.label_key()),
         ChromeButton::DrawerTab(tab) => format!("drawer-tab:{}", tab.label_key()),
         ChromeButton::ResourceRow(id) => format!("resource:{id}"),
         ChromeButton::GlossarySearch => "glossary-search".to_owned(),

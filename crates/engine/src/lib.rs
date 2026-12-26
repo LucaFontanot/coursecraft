@@ -1401,6 +1401,8 @@ mod m58_menu_tests;
 #[cfg(test)]
 mod m58_navigation_tests;
 #[cfg(test)]
+mod m58_player_look_tests;
+#[cfg(test)]
 mod m60_effects_tests;
 #[cfg(test)]
 mod m66_button_text_tests;

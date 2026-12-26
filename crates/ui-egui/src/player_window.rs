@@ -13,7 +13,7 @@
 
 use coursecraft_course::{
     CaptionPosition, ChromeMode, Course, LIGHT_BAR_COLOR, LIGHT_BAR_TEXT_COLOR, NavMode,
-    PlayerLayout, PlayerOverrideField, ResumeMode, SeekbarBehaviour, ThemeColorSlot,
+    PlayerOverrideField, ResumeMode, SeekbarBehaviour, ThemeColorSlot,
 };
 use coursecraft_engine::Session;
 use coursecraft_render::{DrawerTab, SIZE_SMALL, SPACE_SM, SPACE_XS, palette};
@@ -121,10 +121,12 @@ pub struct PlayerWindow {
     pub(crate) settings: CourseSettingsState,
     pub(crate) bar: String,
     pub(crate) bar_text: String,
+    /// The player's other colours.
+    pub(crate) look: crate::player_look_ui::LookBuffers,
     pub(crate) preview: PlayerPreview,
     /// Opened from the Publish window, which comes back when this one closes.
     from_publish: bool,
-    /// Installed fonts chosen for the captions, added to the project on Apply.
+    /// Installed fonts chosen for the captions and the player, added to the project on Apply.
     fonts: Vec<String>,
     /// Files added to the project from this window, taken out again on Cancel.
     added_media: Vec<String>,
@@ -145,6 +147,7 @@ impl PlayerWindow {
             settings: CourseSettingsState::default(),
             bar: String::new(),
             bar_text: String::new(),
+            look: crate::player_look_ui::LookBuffers::default(),
             preview: PlayerPreview::default(),
             from_publish,
             fonts: Vec::new(),
@@ -168,6 +171,7 @@ impl PlayerWindow {
         self.bar.clone_from(&self.draft.course.theme.player.bar.0);
         self.bar_text
             .clone_from(&self.draft.course.theme.player.bar_text.0);
+        self.look.sync(&self.draft.course.theme.player);
         self.version = self.version.wrapping_add(1);
     }
 
@@ -211,6 +215,7 @@ impl PlayerWindow {
                 bar.insert(key.to_owned(), json!(draft));
             }
         }
+        bar.extend(self.look.pending(&course.theme.player));
         if !bar.is_empty() {
             runs.push(("course.set_theme", Json::Object(bar)));
         }
@@ -463,7 +468,7 @@ fn show_options(editor: &mut Editor, ui: &mut Ui, window: &mut PlayerWindow) {
         PlayerCategory::Menu => show_menu(ui, window),
         PlayerCategory::Resources => show_resources(editor, ui, window),
         PlayerCategory::Glossary => show_glossary(ui, window),
-        PlayerCategory::Colours => show_colours(ui, window),
+        PlayerCategory::Colours => show_colours(editor, ui, window),
         PlayerCategory::Captions => show_captions(editor, ui, window),
         PlayerCategory::Labels => show_labels(ui, window),
     }
@@ -493,10 +498,12 @@ fn show_features(editor: &mut Editor, ui: &mut Ui, window: &mut PlayerWindow) {
     let state = &mut window.settings;
 
     section(ui, crate::tl!("Layout"));
-    if let Some(layout) = layout_picker(ui, state.layout) {
-        run = Some(json!({ "layout": layout }));
+    match layout_picker(ui, state.show_bar.then_some(state.layout)) {
+        Some(Some(layout)) => run = Some(json!({ "layout": layout, "show_bar": true })),
+        Some(None) => run = Some(json!({ "show_bar": false })),
+        None => {}
     }
-    if state.layout == PlayerLayout::Sidebar && !(state.show_bar && state.show_menu) {
+    if state.layout.has_side_menu() && !(state.show_bar && state.show_menu) {
         ui.add_space(SPACE_XS);
         ui.colored_label(
             palette(ui.ctx()).warning,
@@ -509,7 +516,7 @@ fn show_features(editor: &mut Editor, ui: &mut Ui, window: &mut PlayerWindow) {
         ui,
         &mut state.show_bar,
         crate::tl!("Show the player bar"),
-        crate::tl!("The strip under the slide. Off, the slide has the whole window."),
+        crate::tl!("The strip with the controls. Off, the slide has the whole window."),
     ) {
         run = Some(json!({ "show_bar": state.show_bar }));
     }
@@ -883,7 +890,23 @@ fn show_glossary(ui: &mut Ui, window: &mut PlayerWindow) {
     window.pane = window.category.pane();
 }
 
-fn show_colours(ui: &mut Ui, window: &mut PlayerWindow) {
+fn show_colours(editor: &mut Editor, ui: &mut Ui, window: &mut PlayerWindow) {
+    use crate::player_look_ui::{show_corners, show_font, show_source};
+    let player = window.draft.course.theme.player.clone();
+    let mut patch = show_source(ui, &player);
+    if player.colors.is_own() {
+        patch = patch.or(show_own_colours(ui, window));
+        patch = patch.or(window.look.show_colors(ui, &player));
+    }
+    patch = patch.or(show_corners(ui, &player));
+    patch = patch.or(show_font(editor, ui, &player, &mut window.fonts));
+    if let Some(params) = patch {
+        window.run("course.set_theme", params);
+    }
+}
+
+/// The light or dark mode, the bar's colours and the accent.
+fn show_own_colours(ui: &mut Ui, window: &mut PlayerWindow) -> Option<Json> {
     use crate::properties::{is_committed, show_color_field};
     let mut patch: Option<Json> = None;
     let theme = &window.draft.course.theme;
@@ -940,6 +963,9 @@ fn show_colours(ui: &mut Ui, window: &mut PlayerWindow) {
         }
     }
 
+    if theme.player.accent.is_some() {
+        return patch;
+    }
     section(ui, crate::tl!("Accent"));
     ui.horizontal(|ui| {
         let (rect, _) = ui.allocate_exact_size(vec2(18.0, 18.0), egui::Sense::hover());
@@ -954,10 +980,7 @@ fn show_colours(ui: &mut Ui, window: &mut PlayerWindow) {
         ui,
         crate::tl!("The player uses the theme's Accent 1. Change it under Design › Colours."),
     );
-
-    if let Some(params) = patch {
-        window.run("course.set_theme", params);
-    }
+    patch
 }
 
 fn show_captions(editor: &mut Editor, ui: &mut Ui, window: &mut PlayerWindow) {

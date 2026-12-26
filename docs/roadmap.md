@@ -1166,6 +1166,9 @@ player language, the caption style, start slides of scenes, and player preset fi
 - **Player layouts**: a minimal bar (today), a sidebar (left or right) with the menu, a top bar
   with tabs, and none; colour schemes and custom colours from the theme; fonts; corner radius;
   light and dark. Previewed live in a rebuilt Player Properties window (M38 step 6).
+  **Built (2026-12-26):** `player.layout` `sidebar_right` and `top_bar`, a player without its bar,
+  and the colours, corners and font of `theme.player` (Player › Features and Player › Colours).
+  The project import does not read them yet.
 - **Menu tree**: an outline the author edits (rename, reorder, indent, nest, hide entries, add
   section headings and links), independent of scene order; numbering; restricted and locked
   modes per entry, not only per course; search in the menu. **Built (2026-12-26):** `course.menu`,

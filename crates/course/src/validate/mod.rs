@@ -900,6 +900,7 @@ impl Course {
                 );
             }
         }
+        check_player_theme(self, cx);
         for slot in crate::OPTIONAL_THEME_COLOR_SLOTS {
             if let Some(color) = self.theme.slot(slot)
                 && !color.is_valid()
@@ -1152,6 +1153,36 @@ pub(super) fn check_font_name(course: &Course, cx: &mut Ctx<'_>, name: &str, suf
             name,
             format!("font {name:?} is not Inter or a course font; Inter is used instead"),
         );
+    }
+}
+
+/// The player's own colours, corners and font.
+fn check_player_theme(course: &Course, cx: &mut Ctx<'_>) {
+    let player = &course.theme.player;
+    for (name, color) in player.optional_colors() {
+        if let Some(color) = color.filter(|color| !color.is_valid()) {
+            cx.err_at(
+                &format!("theme/player/{name}"),
+                format!("color {:?} is not #RRGGBB or #RRGGBBAA", color.0),
+            );
+        }
+    }
+    if player
+        .radius
+        .is_some_and(|radius| radius > crate::MAX_PLAYER_RADIUS)
+    {
+        cx.err_at(
+            "theme/player/radius",
+            format!(
+                "the player's corners must be from 0 to {} points",
+                crate::MAX_PLAYER_RADIUS
+            ),
+        );
+    }
+    if !player.theme_font
+        && let Some(font) = &player.font
+    {
+        check_font_name(course, cx, font, "theme/player/font");
     }
 }
 

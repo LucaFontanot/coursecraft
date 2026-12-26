@@ -34,6 +34,10 @@ pub fn used_font_weights(course: &Course) -> Vec<(String, u16, bool)> {
     if let Some(font) = &course.player.caption_style.font {
         push_used_face(&mut out, font, 400, false);
     }
+    if let Some(font) = course.theme.player_font() {
+        push_used_face(&mut out, font, 400, false);
+        push_used_face(&mut out, font, 700, false);
+    }
     for ts in &course.text_styles {
         collect_runs_faces(&mut out, &ts.style, &[]);
     }
@@ -100,6 +104,9 @@ pub fn all_used_font_families(course: &Course) -> std::collections::HashSet<Stri
         add(heading);
     }
     if let Some(font) = &course.player.caption_style.font {
+        add(font);
+    }
+    if let Some(font) = course.theme.player_font() {
         add(font);
     }
     for ts in &course.text_styles {

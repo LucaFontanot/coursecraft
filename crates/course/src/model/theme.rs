@@ -3,6 +3,7 @@
 use serde::{Deserialize, Serialize};
 
 use super::objects::{Align, Paragraph, TextRun, VAlign, is_default_align, is_default_valign};
+use super::player_theme::PlayerTheme;
 use super::types::{is_false, yes};
 
 /// `#RRGGBB` or `#RRGGBBAA`. Checked by validation, never trusted.
@@ -802,30 +803,6 @@ pub fn default_theme_text_color() -> Color {
 
 pub fn default_theme_font() -> String {
     "Inter".to_owned()
-}
-
-/// Player chrome theme colours.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct PlayerTheme {
-    #[serde(default = "default_bar_color")]
-    pub bar: Color,
-    #[serde(default = "default_bar_text_color")]
-    pub bar_text: Color,
-    /// Light or dark player chrome: the ground around the slide, the menu
-    /// drawer and column, and the end card. Omitted when dark.
-    #[serde(default, skip_serializing_if = "ChromeMode::is_dark")]
-    pub mode: ChromeMode,
-}
-
-impl Default for PlayerTheme {
-    fn default() -> Self {
-        Self {
-            bar: default_bar_color(),
-            bar_text: default_bar_text_color(),
-            mode: ChromeMode::Dark,
-        }
-    }
 }
 
 /// Light or dark player chrome.

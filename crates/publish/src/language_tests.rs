@@ -249,3 +249,23 @@ fn a_package_draws_the_title_glossary_and_resources_of_every_language() {
         assert!(covered_by(&result, text), "{id}");
     }
 }
+
+#[test]
+fn the_players_font_is_kept_whole() {
+    let mut course = coursecraft_course::Course::from_json(
+        &serde_json::json!({
+            "schema_version": 1, "id": "c", "title": "T",
+            "scenes": [{ "id": "sc", "title": "S", "slides": [
+                { "id": "s1", "title": "One", "duration_ms": 5000 }
+            ] }]
+        })
+        .to_string(),
+    )
+    .expect("course");
+    let chars = |course: &coursecraft_course::Course| {
+        super::author_face_chars(course, "Example Sans", &[], &[])
+    };
+    assert!(chars(&course).is_some(), "nothing draws with it");
+    course.theme.player.font = Some("example sans".to_owned());
+    assert!(chars(&course).is_none(), "names and notes can be anything");
+}
