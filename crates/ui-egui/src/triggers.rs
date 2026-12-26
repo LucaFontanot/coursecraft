@@ -977,6 +977,7 @@ pub(crate) fn render_action(
         Action::ReviewQuiz => rendered_plain("Review quiz"),
         Action::ExitReview => rendered_plain("Exit review"),
         Action::PrintSlide => rendered_plain("Print slide"),
+        Action::PrintResults => rendered_plain("Print results"),
         Action::CompleteCourse { status } => {
             let s = match status {
                 CompletionStatus::Passed => tc!("completion status", "passed"),
@@ -2396,6 +2397,7 @@ pub enum ActionTag {
     ReviewQuiz,
     ExitReview,
     PrintSlide,
+    PrintResults,
     CompleteCourse,
     ExitCourse,
     RestartCourse,
@@ -2437,6 +2439,7 @@ impl ActionTag {
             Self::ReviewQuiz => "Review quiz",
             Self::ExitReview => "Exit review",
             Self::PrintSlide => "Print slide",
+            Self::PrintResults => "Print results",
             Self::CompleteCourse => "Complete course",
             Self::ExitCourse => "Exit course",
             Self::RestartCourse => "Restart course",
@@ -2458,7 +2461,7 @@ impl ActionTag {
         }
     }
 
-    pub const ALL: [Self; 35] = [
+    pub const ALL: [Self; 36] = [
         Self::JumpToSlide,
         Self::ShowLayer,
         Self::HideLayer,
@@ -2476,6 +2479,7 @@ impl ActionTag {
         Self::ReviewQuiz,
         Self::ExitReview,
         Self::PrintSlide,
+        Self::PrintResults,
         Self::CompleteCourse,
         Self::ExitCourse,
         Self::RestartCourse,
@@ -3042,6 +3046,7 @@ impl TriggerFormState {
             Action::ReviewQuiz => s.action_tag = ActionTag::ReviewQuiz,
             Action::ExitReview => s.action_tag = ActionTag::ExitReview,
             Action::PrintSlide => s.action_tag = ActionTag::PrintSlide,
+            Action::PrintResults => s.action_tag = ActionTag::PrintResults,
             Action::CompleteCourse { status } => {
                 s.action_tag = ActionTag::CompleteCourse;
                 s.complete_status = *status;
@@ -3420,6 +3425,7 @@ impl TriggerFormState {
             ActionTag::ReviewQuiz => Action::ReviewQuiz,
             ActionTag::ExitReview => Action::ExitReview,
             ActionTag::PrintSlide => Action::PrintSlide,
+            ActionTag::PrintResults => Action::PrintResults,
             ActionTag::CompleteCourse => Action::CompleteCourse {
                 status: self.complete_status,
             },
@@ -7191,6 +7197,7 @@ pub(crate) fn render_action_fields(
         | ActionTag::ReviewQuiz
         | ActionTag::ExitReview
         | ActionTag::PrintSlide
+        | ActionTag::PrintResults
         | ActionTag::ExitCourse
         | ActionTag::CloseLightbox => {}
     }

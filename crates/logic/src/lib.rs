@@ -40,7 +40,10 @@ pub use animation::{
 };
 pub use builtins::TimeSpent;
 pub use run::watches_media_time;
-pub use run::{MenuRow, MenuTarget, QuizResult, TrackingReports, VideoRuns, parse_numeric_entry};
+pub use run::{
+    MenuRow, MenuTarget, QuizResult, ReportedQuestion, ResultsReport, TrackingReports, VideoRuns,
+    parse_numeric_entry,
+};
 pub use spotlight::{
     AT_REST as SPOTLIGHT_AT_REST, HoleOutline, SpotlightEffectSample, SpotlightHoleSample,
     SpotlightPhase, SpotlightSample, TargetedHole, hole_scale_to_cover, sample_spotlight_effect,
@@ -1081,6 +1084,16 @@ pub enum Effect {
         quiz: Option<String>,
         remaining_s: u64,
     },
+    /// Print the result of a quiz (`None` for the course-wide one). Hosts build the page
+    /// from [`Player::results_report`].
+    PrintResults {
+        quiz: Option<String>,
+    },
+    /// The clock of a question started, passed a whole minute or ran out (0).
+    QuestionTime {
+        slide: String,
+        remaining_s: u64,
+    },
     Completion {
         status: CompletionStatus,
     },
@@ -1164,7 +1177,24 @@ pub struct QuizClock {
     pub pending_submit: bool,
 }
 
-/// The time left in a quiz, for the player to show.
+/// The clock of a question with a time limit. It runs while the question is on screen.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct QuestionClock {
+    pub remaining_ms: u64,
+    /// The time ran out: the question is closed.
+    pub expired: bool,
+}
+
+/// How often a quiz with a limit of attempts was taken.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct QuizTries {
+    /// The attempts used: those whose result was submitted.
+    pub used: u32,
+    /// The result of the current attempt was submitted. Off again once the quiz is cleared.
+    pub taken: bool,
+}
+
+/// The time left in a quiz or for a question, for the player to show.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct QuizTimeLeft {
     /// Whole seconds left, rounded up.
@@ -1463,6 +1493,15 @@ pub struct PlayerState {
     /// the course-wide quiz) to its clock. Saved in suspend data.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub quiz_clocks: BTreeMap<String, QuizClock>,
+    /// Time left in each question with a time limit that was seen: slide id to its clock.
+    /// Saved in suspend data.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub question_clocks: BTreeMap<String, QuestionClock>,
+    /// The attempts used of each quiz with a limit of them that was taken: quiz id (empty
+    /// for the course-wide quiz) to its count. Starting the course over keeps it. Saved in
+    /// suspend data.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub quiz_tries: BTreeMap<String, QuizTries>,
     /// Runtime-only: slide id review started from, while reviewing. Never in
     /// suspend data.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1856,8 +1895,9 @@ pub struct Player<'c> {
     auto_advance_waits: bool,
     /// How often the runtime asked the host to open the slide menu.
     menu_requests: u64,
-    /// Whether the end of a time limit closed an open graded question on this input.
-    time_closed_question: bool,
+    /// Whether the end of a time limit, or of the attempts of a quiz, closed an open
+    /// graded question on this input.
+    rule_closed_question: bool,
     /// The quiz that reports to the LMS was submitted on this input.
     reporting_quiz_submitted: bool,
     /// The share of its volume the background audio plays at now (see `run/duck.rs`).
@@ -1928,6 +1968,29 @@ impl<'c> Player<'c> {
     /// Returns the validation errors if the course is not playable.
     pub fn with_draw_seed(course: &'c Course, seed: u32) -> Result<Self, Vec<Issue>> {
         Self::init_with_subset(course, seed, None, None)
+    }
+
+    /// Create a player for a learner who starts over the course they played in `before`: a
+    /// new one with the draw of `seed`, except that a quiz with no attempts left stays as
+    /// it is there, and the other quizzes keep the attempts used. When such a quiz has
+    /// questions drawn from a bank, the draw stays too.
+    ///
+    /// # Errors
+    /// Returns the validation errors if the course is not playable.
+    pub fn start_over_from(
+        course: &'c Course,
+        seed: u32,
+        before: &Player<'_>,
+    ) -> Result<Self, Vec<Issue>> {
+        let kept = before.kept_quizzes();
+        let seed = if before.keeps_drawn_question(&kept) {
+            before.st.draw_seed
+        } else {
+            seed
+        };
+        let mut player = Self::with_draw_seed(course, seed)?;
+        player.take_over_quizzes(before.st.clone(), &kept);
+        Ok(player)
     }
 
     /// Create a player for a validated course restricted to a preview slide subset.
@@ -2057,7 +2120,7 @@ impl<'c> Player<'c> {
             auto_advance_entry: None,
             auto_advance_waits: false,
             menu_requests: 0,
-            time_closed_question: false,
+            rule_closed_question: false,
             reporting_quiz_submitted: false,
             background_level: 1.0,
         };
@@ -2102,7 +2165,7 @@ impl<'c> Player<'c> {
             auto_advance_entry: None,
             auto_advance_waits: false,
             menu_requests: 0,
-            time_closed_question: false,
+            rule_closed_question: false,
             reporting_quiz_submitted: false,
             background_level: 1.0,
         };
@@ -2282,7 +2345,7 @@ impl<'c> Player<'c> {
             auto_advance_entry: None,
             auto_advance_waits: false,
             menu_requests: 0,
-            time_closed_question: false,
+            rule_closed_question: false,
             reporting_quiz_submitted: false,
             background_level: 1.0,
         };
@@ -2861,9 +2924,9 @@ impl<'c> Player<'c> {
         choice_order_for(&slide.id, question, self.st.draw_seed)
     }
 
-    /// Shuffled right-hand pair ids for the current matching question.
-    ///
-    /// Computed from the slide id and the attempt count. Empty for any other kind.
+    /// Shuffled right-hand pair ids for the current matching question, computed from the
+    /// slide id and the attempt count. For a sequence with drop-downs, the places from
+    /// first to last, each named by the item that belongs there. Empty for any other kind.
     #[must_use]
     pub fn matching_options(&self) -> Vec<String> {
         let Some(slide) = self.current_slide() else {
@@ -2872,10 +2935,11 @@ impl<'c> Player<'c> {
         let Some(question) = &slide.question else {
             return Vec::new();
         };
+        let ids: Vec<String> = question.list_rows().iter().map(|p| p.id.clone()).collect();
         if question.kind != QuestionKind::Matching {
-            return Vec::new();
+            // The places of a sequence with drop-downs are listed from first to last.
+            return ids;
         }
-        let ids: Vec<String> = question.pairs.iter().map(|p| p.id.clone()).collect();
         let attempt = self
             .st
             .answers
@@ -2978,6 +3042,7 @@ impl<'c> Player<'c> {
             settings.show_submit = !locked;
             settings.show_nav = own_nav == Some(true) || (locked && self.course.player.show_nav);
         }
+        self.give_way_on(slide, &mut settings);
         settings
     }
 
@@ -3091,6 +3156,9 @@ impl<'c> Player<'c> {
         if !self.st.started || self.st.reviewing_from.is_some() {
             return true;
         }
+        if self.quiz_attempts_over_on(slide) {
+            return true;
+        }
         if !self.lock_is_open(|rules| rules.next_when.as_ref()) {
             return false;
         }
@@ -3101,7 +3169,9 @@ impl<'c> Player<'c> {
                     || self.st.base.ms >= slide.duration_ms
             }
             NextRequirement::MediaEnds => self.videos_done(),
-            NextRequirement::Variable { name } => self.value(&name) == Some(Value::Bool(true)),
+            NextRequirement::Variable { name } => {
+                self.value(&name) == Some(Value::Bool(true)) || self.question_over_on(slide)
+            }
         }
     }
 
@@ -3159,7 +3229,8 @@ impl<'c> Player<'c> {
             .any(|mode| self.menu_mode_opens(mode, slide))
     }
 
-    /// Whether the current slide's question is answered or out of attempts.
+    /// Whether the current slide's question takes no more answers: it is answered, out of
+    /// attempts, out of time, or its quiz can not be taken again.
     #[must_use]
     pub fn question_locked(&self) -> bool {
         self.current_slide()
@@ -3170,7 +3241,10 @@ impl<'c> Player<'c> {
         if self.st.reviewing_from.is_some() && slide.question.is_some() {
             return true;
         }
-        if self.quiz_time_over_on(slide) {
+        if self.quiz_time_over_on(slide)
+            || self.question_time_over_on(slide)
+            || self.quiz_attempts_over_on(slide)
+        {
             return true;
         }
         let (Some(q), Some(a)) = (&slide.question, self.st.answers.get(&slide.id)) else {
@@ -3211,10 +3285,28 @@ impl<'c> Player<'c> {
         });
     }
 
+    /// Whether `object` is an answer picked on the slide and shows it by its own `selected`
+    /// state. A state a trigger gave it (`stored`), such as `hidden`, stays.
+    fn is_picked_on_slide(&self, slide: &Slide, object: &str, stored: Option<&String>) -> bool {
+        let Some(question) = slide.question.as_ref().filter(|q| q.pick_on_slide) else {
+            return false;
+        };
+        question
+            .choice_of_object(object)
+            .is_some_and(|choice| self.st.selected.contains(&choice.id))
+            && slide.object(object).is_some_and(|(object, _)| {
+                object.has_state("selected")
+                    && stored.is_none_or(|state| state.as_str() == object.start_state())
+            })
+    }
+
     #[must_use]
     pub fn object_state(&self, object: &str) -> Option<&str> {
         let slide = self.current_slide()?;
         let states = self.st.object_states.get(&slide.id)?;
+        if self.is_picked_on_slide(slide, object, states.get(object)) {
+            return Some("selected");
+        }
         if let Some((group, _)) = slide
             .interactive_group(object)
             .or_else(|| slide.interactive_group_of_object(object))
@@ -4725,6 +4817,10 @@ mod motion_repeat_tests;
 mod next_waits_for_videos_tests;
 #[cfg(test)]
 mod preview_subset_tests;
+#[cfg(test)]
+mod question_kinds_tests;
+#[cfg(test)]
+mod question_time_tests;
 #[cfg(test)]
 mod quiz_draw_tests;
 #[cfg(test)]

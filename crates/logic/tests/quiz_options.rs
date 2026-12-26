@@ -804,3 +804,594 @@ fn the_end_of_the_time_never_leads_to_a_question() {
     tick(&mut player, 60_000);
     assert_eq!(current(&player), "r1");
 }
+
+#[test]
+fn a_pass_mark_in_points_takes_the_place_of_the_percentage() {
+    for (mark, passed) in [(10, true), (11, false)] {
+        let course = course(|value| {
+            value["quiz"]["passing_percent"] = json!(100);
+            value["quiz"]["passing_points"] = json!(mark);
+        });
+        let mut player = started(&course);
+        answer(&mut player, "q1", "right");
+        assert_eq!(
+            player.results_report(None).passed,
+            Some(passed),
+            "10 points against {mark}"
+        );
+        assert_eq!(number(&player, "Quiz.PassingPoints"), f64::from(mark));
+    }
+}
+
+#[test]
+fn a_quiz_is_taken_again_only_as_often_as_it_allows() {
+    let course = course(|value| {
+        value["quizzes"] = json!([{ "id": "first", "title": "First", "slide": "r1",
+            "questions": ["q1", "q2"], "settings": { "passing_percent": 50, "attempts": 2 } }]);
+    });
+    let mut player = started(&course);
+    let untouched = encode_suspend(&course, player.state());
+    answer(&mut player, "q1", "wrong");
+    go(&mut player, "r1");
+    // Seeing the results again is no attempt.
+    go(&mut player, "intro");
+    go(&mut player, "r1");
+    assert!(!player.retry_unavailable("retry_quiz"));
+    click(&mut player, "retry_quiz");
+    assert!(player.state().answers.is_empty());
+
+    answer(&mut player, "q1", "wrong");
+    go(&mut player, "r1");
+    let mut player = saved_and_resumed(&course, player.state());
+    assert!(player.retry_unavailable("retry_quiz"));
+    click(&mut player, "retry_quiz");
+    assert!(player.retry_refused());
+    assert!(player.no_quiz_attempts_left());
+    assert!(player.state().answers.contains_key("q1"));
+    assert!(encode_suspend(&course, player.state()).len() < untouched.len() + 60);
+}
+
+// ------------------------------------------ the attempts are a real limit
+
+/// Buttons on the intro: start the course over, and take the course-wide quiz again.
+fn again_buttons(value: &mut Json) {
+    let slide = &mut value["scenes"][0]["slides"][0];
+    for action in ["restart_course", "retry_quiz"] {
+        slide["objects"]
+            .as_array_mut()
+            .expect("objects")
+            .push(button(action));
+        slide["triggers"]
+            .as_array_mut()
+            .expect("triggers")
+            .push(on_click(action, json!({ "action": action })));
+    }
+}
+
+/// Two quizzes that can be taken `first` and `second` times (0 is no limit). The first
+/// passes at half and reports.
+fn limited(first: u32, second: u32) -> Course {
+    course(|value| {
+        two_quizzes(value);
+        again_buttons(value);
+        value["quizzes"][0]["settings"] = json!({ "passing_percent": 50, "attempts": first });
+        value["quizzes"][1]["settings"] = json!({ "passing_percent": 50, "attempts": second });
+        value["tracking"] = json!({ "quiz": { "slide": "r1" } });
+    })
+}
+
+fn answered<'p>(player: &'p Player<'_>) -> Vec<&'p str> {
+    player.state().answers.keys().map(String::as_str).collect()
+}
+
+fn tries(player: &Player<'_>, quiz: &str) -> Option<(u32, bool)> {
+    let tries = player.state().quiz_tries.get(quiz)?;
+    Some((tries.used, tries.taken))
+}
+
+/// Take both quizzes: 10 of 20 points in the first, 10 of 10 in the second.
+fn take_both(player: &mut Player<'_>) {
+    answer(player, "q1", "right");
+    answer(player, "q2", "wrong");
+    go(player, "r1");
+    answer(player, "q3", "right");
+    go(player, "r2");
+    go(player, "intro");
+}
+
+/// The first quiz of `limited(1, _)` is as it was taken and can not be taken again.
+fn assert_first_is_kept(player: &mut Player<'_>) {
+    go(player, "q2");
+    pick(player, "right");
+    click(player, "send");
+    assert!(!player.state().answers["q2"].correct, "q2 is closed");
+    let effects = go(player, "r1");
+    assert_eq!(quiz_results(&effects), [(Some("first"), 10, 20, true)]);
+    assert_eq!(scores(&effects), [(10, 20, 50, CompletionStatus::Passed)]);
+    assert_eq!(player.value("Quiz.Passed"), Some(Value::Bool(true)));
+    assert!(player.retry_unavailable("retry_quiz"));
+    click(player, "retry_quiz");
+    assert!(player.retry_refused());
+    assert_eq!(tries(player, "first"), Some((1, true)));
+    go(player, "intro");
+}
+
+#[test]
+fn starting_over_keeps_a_quiz_with_no_attempts_left_and_its_result() {
+    let course = limited(1, 0);
+    let mut player = started(&course);
+    take_both(&mut player);
+    click(&mut player, "restart_course");
+    assert_eq!(current(&player), "intro");
+    assert_eq!(player.state().visited.len(), 1);
+    assert_eq!(answered(&player), ["q1", "q2"]);
+    assert!(player.state().review_answers.contains_key("q1"));
+    assert_eq!(number(&player, "Course.ScorePoints"), 10.0);
+    let mut resumed = saved_and_resumed(&course, player.state());
+    assert_eq!(answered(&resumed), ["q1", "q2"]);
+    assert_first_is_kept(&mut player);
+    assert_first_is_kept(&mut resumed);
+    // The quiz without a limit is open again.
+    answer(&mut player, "q3", "wrong");
+    assert_eq!(
+        quiz_results(&go(&mut player, "r2")),
+        [(Some("second"), 0, 10, false)]
+    );
+    // A second start over changes nothing more.
+    go(&mut player, "intro");
+    click(&mut player, "restart_course");
+    assert_first_is_kept(&mut player);
+}
+
+#[test]
+fn starting_over_uses_an_attempt_only_of_a_quiz_that_was_taken() {
+    let course = limited(2, 1);
+    let mut player = started(&course);
+    // The second quiz is answered, but its result is not reached.
+    answer(&mut player, "q3", "wrong");
+    answer(&mut player, "q1", "wrong");
+    go(&mut player, "r1");
+    go(&mut player, "intro");
+    click(&mut player, "restart_course");
+    assert!(player.state().answers.is_empty());
+    assert_eq!(tries(&player, "first"), Some((1, false)));
+    assert_eq!(tries(&player, "second"), None);
+
+    let mut player = saved_and_resumed(&course, player.state());
+    assert_eq!(tries(&player, "first"), Some((1, false)));
+    take_both(&mut player);
+    assert_eq!(tries(&player, "first"), Some((2, true)));
+    assert_eq!(tries(&player, "second"), Some((1, true)));
+    click(&mut player, "restart_course");
+    assert_eq!(answered(&player), ["q1", "q2", "q3"], "both are used up");
+}
+
+#[test]
+fn the_course_wide_retry_clears_only_the_quizzes_with_attempts_left() {
+    let course = limited(1, 3);
+    let mut player = started(&course);
+    take_both(&mut player);
+    click(&mut player, "retry_quiz");
+    assert!(!player.retry_refused());
+    assert_eq!(
+        current(&player),
+        "q3",
+        "the first question that is open again"
+    );
+    assert_eq!(answered(&player), ["q1", "q2"]);
+    assert_eq!(tries(&player, "first"), Some((1, true)));
+    assert_eq!(tries(&player, "second"), Some((1, false)));
+    let mut resumed = saved_and_resumed(&course, player.state());
+    assert_eq!(tries(&resumed, "second"), Some((1, false)));
+    assert_first_is_kept(&mut player);
+    assert_first_is_kept(&mut resumed);
+    answer(&mut resumed, "q3", "right");
+    go(&mut resumed, "r2");
+    assert_eq!(tries(&resumed, "second"), Some((2, true)));
+}
+
+#[test]
+fn a_used_up_course_wide_quiz_keeps_every_question() {
+    let course = course(|value| {
+        two_quizzes(value);
+        again_buttons(value);
+        value["quiz"]["attempts"] = json!(1);
+        value["scenes"][0]["slides"][0]["objects"]
+            .as_array_mut()
+            .expect("objects")
+            .push(button("finish"));
+        value["scenes"][0]["slides"][0]["triggers"]
+            .as_array_mut()
+            .expect("triggers")
+            .push(on_click("finish", json!({ "action": "submit_results" })));
+    });
+    let mut player = started(&course);
+    take_both(&mut player);
+    click(&mut player, "finish");
+    click(&mut player, "retry_quiz");
+    assert!(player.retry_refused());
+    // The retry of a quiz without a limit would change the course-wide result.
+    go(&mut player, "r1");
+    assert!(player.retry_unavailable("retry_quiz"));
+    click(&mut player, "retry_quiz");
+    assert!(player.retry_refused() && player.no_quiz_attempts_left());
+    go(&mut player, "intro");
+    click(&mut player, "restart_course");
+    assert_eq!(answered(&player), ["q1", "q2", "q3"]);
+}
+
+#[test]
+fn a_quiz_that_shares_a_cleared_question_begins_its_next_attempt() {
+    let course = course(|value| {
+        two_quizzes(value);
+        value["quizzes"][0]["settings"]["attempts"] = json!(3);
+        value["quizzes"][1]["questions"] = json!(["q2", "q3"]);
+    });
+    let mut player = started(&course);
+    answer(&mut player, "q1", "wrong");
+    answer(&mut player, "q2", "wrong");
+    go(&mut player, "r1");
+    go(&mut player, "r2");
+    click(&mut player, "retry_quiz");
+    assert_eq!(answered(&player), ["q1"]);
+    assert_eq!(tries(&player, "first"), Some((1, false)));
+    go(&mut player, "r1");
+    assert_eq!(tries(&player, "first"), Some((2, true)));
+}
+
+#[test]
+fn quizzes_without_a_limit_are_cleared_by_a_new_start_as_before() {
+    let course = limited(0, 0);
+    let mut player = started(&course);
+    take_both(&mut player);
+    assert!(player.state().quiz_tries.is_empty());
+    click(&mut player, "restart_course");
+    let state = player.state();
+    assert!(state.answers.is_empty() && state.review_answers.is_empty());
+    assert!(state.quiz_tries.is_empty());
+    assert_eq!(state.quiz_attempts, 0);
+    assert_eq!(
+        encode_suspend(&course, state),
+        encode_suspend(&course, started(&course).state())
+    );
+    take_both(&mut player);
+    click(&mut player, "retry_quiz");
+    assert!(player.state().answers.is_empty());
+    assert_eq!(current(&player), "q1");
+}
+
+#[test]
+fn a_new_player_that_starts_over_goes_on_with_the_attempts_used() {
+    let course = limited(1, 2);
+    let mut before = started(&course);
+    take_both(&mut before);
+    let mut player = Player::start_over_from(&course, 7, &before).expect("player");
+    assert_eq!(player.state().draw_seed, 7);
+    assert!(!player.has_progress(), "nothing is visited yet");
+    player.handle(&Input::Start);
+    assert_eq!(answered(&player), ["q1", "q2"]);
+    assert_eq!(tries(&player, "second"), Some((1, false)));
+    assert_first_is_kept(&mut player);
+}
+
+#[test]
+fn a_kept_quiz_with_drawn_questions_keeps_the_draw() {
+    let course = course(|value| {
+        two_quizzes(value);
+        again_buttons(value);
+        value["scenes"][0]["slides"][1] = json!({ "id": "q1", "title": "Draw", "objects": [],
+            "draw": { "bank": "bank", "count": 1 } });
+        let bank: Vec<Json> = (0..12).map(|i| question(&format!("b{i}"))).collect();
+        value["banks"] = json!([{ "id": "bank", "title": "Bank", "slides": bank }]);
+        value["quizzes"][0]["settings"]["attempts"] = json!(1);
+    });
+    let mut player = started(&course);
+    click(&mut player, "to-q1");
+    let drawn = current(&player);
+    pick(&mut player, "right");
+    click(&mut player, "send");
+    go(&mut player, "r1");
+    let seed = player.state().draw_seed;
+    for action in ["retry_quiz", "restart_course"] {
+        go(&mut player, "intro");
+        click(&mut player, action);
+        assert_eq!(player.state().draw_seed, seed, "{action}");
+        assert_eq!(answered(&player), [drawn.as_str()], "{action}");
+    }
+    let again = Player::start_over_from(&course, 7, &player).expect("player");
+    assert_eq!(again.state().draw_seed, seed);
+    assert_eq!(answered(&again), [drawn.as_str()]);
+}
+
+#[test]
+fn a_kept_quiz_keeps_its_ended_time_its_typed_answer_and_its_waiting_result() {
+    let course = course(|value| {
+        two_quizzes(value);
+        again_buttons(value);
+        value["variables"] = json!([{ "name": "typed", "value": "" },
+            { "name": "done", "value": false }]);
+        value["tracking"] = json!({ "rule": "all", "quiz": { "slide": "r1" },
+            "variable": "done" });
+        value["quizzes"][0]["settings"] =
+            json!({ "passing_percent": 50, "attempts": 1, "time_limit_s": 60 });
+        let slide = &mut value["scenes"][0]["slides"][1];
+        slide["objects"]
+            .as_array_mut()
+            .expect("objects")
+            .push(json!({
+            "id": "entry", "kind": { "type": "text_entry", "variable": "typed" },
+            "frame": { "x": 0, "y": 100, "w": 100, "h": 40 } }));
+        slide["question"] = json!({ "kind": "fill_in", "prompt": "P", "points": 10,
+            "choices": [], "input_object": "entry", "accepted": ["rust"] });
+    });
+    let mut player = started(&course);
+    go(&mut player, "q1");
+    player.handle(&Input::SetInputValue {
+        object: "entry".into(),
+        value: Value::Text("rust".into()),
+    });
+    let effects = tick(&mut player, 60_000);
+    assert_eq!(current(&player), "r1");
+    assert_eq!(
+        scores(&effects),
+        [(10, 20, 50, CompletionStatus::Incomplete)]
+    );
+    let waiting = player.state().tracking_reports.quiz;
+    assert!(waiting.is_some());
+    go(&mut player, "intro");
+    click(&mut player, "restart_course");
+    for mut player in [saved_and_resumed(&course, player.state()), player] {
+        assert_eq!(player.state().tracking_reports.quiz, waiting);
+        assert_eq!(player.value("typed"), Some(Value::Text("rust".into())));
+        assert!(player.state().quiz_clocks["first"].expired);
+        go(&mut player, "q2");
+        assert!(player.quiz_time_over());
+        pick(&mut player, "right");
+        assert!(player.state().selected.is_empty());
+    }
+}
+
+#[test]
+fn a_changed_number_is_graded_when_the_time_of_the_quiz_ends() {
+    let course = course(|value| {
+        value["quiz"]["time_limit_s"] = json!(60);
+        value["scenes"][0]["slides"][1]["question"] = json!({ "kind": "numeric",
+            "prompt": "P", "points": 10, "attempts": 3, "choices": [],
+            "numeric_answers": [{ "condition": "equal_to", "value": 7 }] });
+    });
+    for (then, attempts, correct) in [("7", 2, true), ("5", 1, false)] {
+        let mut player = started(&course);
+        go(&mut player, "q1");
+        player.handle(&Input::TextEntered { text: "5".into() });
+        click(&mut player, "send");
+        player.handle(&Input::TextEntered { text: then.into() });
+        tick(&mut player, 60_000);
+        let answer = player.state().answers["q1"];
+        assert_eq!((answer.attempts, answer.correct), (attempts, correct));
+    }
+}
+
+// ----------------------------------- the questions of a used-up quiz are closed
+
+fn jump(player: &mut Player<'_>, slide: &str) {
+    player.handle(&Input::Jump {
+        slide: slide.to_owned(),
+    });
+    assert_eq!(current(player), slide);
+}
+
+#[test]
+fn a_question_skipped_or_with_tries_left_is_closed_by_the_last_result() {
+    // No limit, a limit with an attempt left, and the last attempt.
+    for (attempts, closed) in [(0, false), (2, false), (1, true)] {
+        let course = course(|value| {
+            two_quizzes(value);
+            value["quizzes"][0]["settings"] =
+                json!({ "passing_percent": 50, "attempts": attempts });
+            value["tracking"] = json!({ "quiz": { "slide": "r1" } });
+            value["scenes"][0]["slides"][1]["question"]["attempts"] = json!(0);
+        });
+        let mut player = started(&course);
+        answer(&mut player, "q1", "wrong");
+        assert!(!player.question_locked(), "any number of tries");
+        let first = go(&mut player, "r1");
+        assert_eq!(scores(&first), [(0, 20, 0, CompletionStatus::Failed)]);
+        for mut player in [saved_and_resumed(&course, player.state()), player] {
+            for slide in ["q1", "q2"] {
+                go(&mut player, slide);
+                assert_eq!(player.question_locked(), closed, "{attempts} {slide}");
+                assert_eq!(player.quiz_attempts_over(), closed);
+                assert_eq!(player.question_closed(), closed);
+                pick(&mut player, "right");
+                click(&mut player, "send");
+            }
+            assert_eq!(answered(&player).contains(&"q2"), !closed);
+            let again = go(&mut player, "r1");
+            if closed {
+                assert_eq!(scores(&again), scores(&first));
+                assert_eq!(quiz_results(&again), quiz_results(&first));
+            } else {
+                assert_eq!(scores(&again), [(20, 20, 100, CompletionStatus::Passed)]);
+            }
+            go(&mut player, "q3");
+            assert!(!player.question_locked(), "a question of another quiz");
+        }
+    }
+}
+
+#[test]
+fn a_last_result_that_closes_the_last_open_question_submits_the_course_wide_quiz() {
+    let course = course(|value| {
+        two_quizzes(value);
+        value["quizzes"][0]["settings"]["attempts"] = json!(1);
+        value["tracking"] = json!({ "quiz": {} });
+    });
+    let mut player = started(&course);
+    answer(&mut player, "q3", "right");
+    answer(&mut player, "q1", "right");
+    let effects = go(&mut player, "r1");
+    assert_eq!(scores(&effects), [(20, 30, 66, CompletionStatus::Passed)]);
+    go(&mut player, "intro");
+    assert!(scores(&go(&mut player, "r1")).is_empty(), "once");
+}
+
+/// One quiz of three questions that can be taken once. A right answer sets `done`, a
+/// question has no other way on than the player's own, and `rules` are its slide's.
+fn once_through(rules: &Json, player: &Json) -> Course {
+    course(|value| {
+        two_quizzes(value);
+        again_buttons(value);
+        value["variables"] = json!([{ "name": "done", "value": false }]);
+        value["player"] = player.clone();
+        value["quizzes"] = json!([{ "id": "first", "title": "First", "slide": "r1",
+            "questions": ["q1", "q2", "q3"],
+            "settings": { "passing_percent": 30, "attempts": 1 } }]);
+        for at in [1, 2, 4] {
+            let slide = &mut value["scenes"][0]["slides"][at];
+            slide["objects"] = json!([button("send")]);
+            slide["triggers"] = json!([
+                on_click("send", json!({ "action": "submit_question" })),
+                { "when": { "event": "click", "object": "send" },
+                  "condition": { "compare": { "variable": "Quiz.ScorePoints", "op": "gt",
+                      "value": 0 } },
+                  "action": { "action": "set_variable", "variable": "done", "op": "assign",
+                      "value": true } }
+            ]);
+            slide["player"] = rules.clone();
+        }
+    })
+}
+
+/// Answer q1 right and q2 wrong, leave q3 out, reach the result and start over.
+fn once_and_over(course: &Course) -> Player<'_> {
+    let mut player = started(course);
+    for (slide, choice) in [("q1", "right"), ("q2", "wrong")] {
+        jump(&mut player, slide);
+        pick(&mut player, choice);
+        click(&mut player, "send");
+    }
+    assert_eq!(player.value("done"), Some(Value::Bool(true)));
+    jump(&mut player, "r1");
+    jump(&mut player, "intro");
+    click(&mut player, "restart_course");
+    assert_eq!(player.value("done"), Some(Value::Bool(false)));
+    assert_eq!(answered(&player), ["q1", "q2"]);
+    player
+}
+
+#[test]
+fn no_rule_holds_the_learner_on_a_question_of_a_used_up_quiz() {
+    for rules in [
+        json!({ "next_when": { "compare": { "variable": "done", "op": "eq", "value": true } },
+            "previous_when": { "compare": { "variable": "done", "op": "eq", "value": true } } }),
+        json!({ "next_requires": { "kind": "variable", "name": "done" } }),
+        json!({ "next_requires": { "kind": "timeline_ends" } }),
+        json!({ "show_submit": true }),
+    ] {
+        let course = once_through(&rules, &json!({}));
+        let over = once_and_over(&course);
+        for mut player in [saved_and_resumed(&course, over.state()), over] {
+            for slide in ["q1", "q2", "q3"] {
+                jump(&mut player, slide);
+                assert!(player.quiz_attempts_over(), "{slide}");
+                assert!(
+                    player.can_next() && player.can_previous(),
+                    "{rules} {slide}"
+                );
+                let mut there = saved_and_resumed(&course, player.state());
+                assert!(there.can_next(), "{rules} {slide} loaded again");
+                there.handle(&Input::Next);
+                assert_ne!(current(&there), slide, "{rules}");
+            }
+            assert_eq!(answered(&player), ["q1", "q2"]);
+            jump(&mut player, "r1");
+            assert_eq!(number(&player, "Quiz.ScorePoints"), 10.0);
+        }
+    }
+}
+
+#[test]
+fn an_open_question_keeps_its_rules() {
+    let course = once_through(
+        &json!({ "next_requires": { "kind": "variable", "name": "done" } }),
+        &json!({ "show_bar": false }),
+    );
+    let mut player = started(&course);
+    jump(&mut player, "q1");
+    assert!(!player.can_next());
+    assert!(!player.effective_player().nav_available());
+}
+
+#[test]
+fn a_question_of_a_used_up_quiz_without_bar_buttons_has_a_way_on() {
+    for bar in [
+        json!({ "show_bar": false }),
+        json!({ "show_nav": false, "show_menu": false }),
+    ] {
+        let mut course = once_through(&json!({}), &bar);
+        // The feedback of a wrong answer brings its own way on.
+        course.scenes[0].slides[2].layers[0] = serde_json::from_value(json!({
+            "id": "no", "name": "No", "objects": [button("continue")],
+            "triggers": [on_click("continue",
+                json!({ "action": "jump_to_slide", "target": "next" }))] }))
+        .expect("layer");
+        let over = once_and_over(&course);
+        for mut player in [saved_and_resumed(&course, over.state()), over] {
+            for slide in ["q1", "q3"] {
+                jump(&mut player, slide);
+                let shown = player.effective_player();
+                assert!(shown.nav_available(), "{bar} {slide}");
+                assert!(!shown.menu_available());
+                player.handle(&Input::Next);
+                assert_ne!(current(&player), slide);
+            }
+            jump(&mut player, "q2");
+            assert!(!player.effective_player().nav_available());
+            click(&mut player, "continue");
+            assert_eq!(current(&player), "r1");
+        }
+    }
+}
+
+#[test]
+fn a_printed_result_lists_the_questions_and_keeps_hidden_answers_hidden() {
+    for hide in [false, true] {
+        let course = course(|value| value["quiz"]["review_hide_correct"] = json!(hide));
+        let mut player = started(&course);
+        answer(&mut player, "q1", "wrong");
+        answer(&mut player, "q2", "right");
+        let report = player.results_report(None);
+        assert_eq!((report.points, report.max), (10, 30));
+        let [first, second, third] = report.questions.as_slice() else {
+            panic!("three questions: {report:?}");
+        };
+        assert_eq!(first.answer.as_deref(), Some("B"));
+        assert_eq!(first.right_answer.as_deref(), (!hide).then_some("A"));
+        assert_eq!((second.correct, &second.right_answer), (Some(true), &None));
+        assert!(!third.answered);
+        assert_eq!(third.right_answer, None, "it can still be answered");
+    }
+}
+
+#[test]
+fn a_printed_result_gives_no_answer_away_that_can_still_be_given() {
+    let course = course(|value| {
+        let slides = &mut value["scenes"][0]["slides"];
+        slides[1]["question"]["attempts"] = json!(2);
+        slides[2]["player"]["skip_in_review"] = json!(true);
+    });
+    let mut player = started(&course);
+    answer(&mut player, "q1", "wrong");
+    answer(&mut player, "q2", "wrong");
+    fn right(player: &Player<'_>, at: usize) -> Option<String> {
+        player
+            .results_report(None)
+            .questions
+            .get(at)
+            .and_then(|question| question.right_answer.clone())
+    }
+    assert_eq!(right(&player, 0), None, "one attempt is left");
+    assert_eq!(right(&player, 1), None, "the review leaves the slide out");
+    answer(&mut player, "q1", "wrong");
+    assert_eq!(right(&player, 0).as_deref(), Some("A"));
+}

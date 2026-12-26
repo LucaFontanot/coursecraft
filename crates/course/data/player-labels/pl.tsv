@@ -45,6 +45,7 @@ closeWindow	Możesz zamknąć to okno.
 loading	Wczytywanie
 startCourse	Rozpocznij
 fillInPlaceholder	Wpisz odpowiedź
+countHint	Liczba całkowita. Zmieniają ją strzałki w górę i w dół.
 choosePlaceholder	Wybierz…
 captions	Włącz/wyłącz napisy
 captionStyle	Rozmiar tekstu napisów
@@ -138,8 +139,19 @@ radioGroup	Grupa opcji
 timer	Minutnik
 quizTime	Pozostały czas
 quizTimeUp	Czas minął. Twoje odpowiedzi zostały przesłane.
+questionTime	Czas na to pytanie
+questionTimeUp	Czas na to pytanie minął.
 quizPaused	Quiz jest wstrzymany. Naciśnij Odtwórz, aby kontynuować.
+questionPaused	Wstrzymano. Naciśnij Odtwórz, aby kontynuować.
+countMore	O jeden więcej
+countFewer	O jeden mniej
 retryRefused	Nie możesz ponownie rozwiązać tego quizu: czas na pytania minął. Twoje odpowiedzi zostają zachowane.
+noQuizAttempts	Ten quiz został już rozwiązany dozwoloną liczbę razy. Twoje odpowiedzi zostają zachowane.
+resultsScore	Wynik: {percent}% (punkty: {points} z {max})
+resultsPassed	Zaliczono
+resultsFailed	Nie zaliczono
+notAnswered	Brak odpowiedzi
+yourAnswer	Twoja odpowiedź: {answer}
 progressMeter	Wskaźnik postępu
 input	Pole
 marker	Znacznik

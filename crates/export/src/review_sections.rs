@@ -487,7 +487,10 @@ fn numeric_words(answer: &coursecraft_course::NumericAnswer) -> String {
     use coursecraft_course::NumericCondition as C;
     let value = answer.value;
     match answer.condition {
-        C::EqualTo => format!("Accepted: equal to {value}"),
+        C::EqualTo => match answer.tolerance {
+            Some(tolerance) => format!("Accepted: {value}, give or take {tolerance}"),
+            None => format!("Accepted: equal to {value}"),
+        },
         C::Between => format!(
             "Accepted: between {value} and {}",
             answer.upper.unwrap_or(value)

@@ -246,7 +246,8 @@ impl PretendLmsSession {
                 let config = Scorm12Config {
                     mastery_score: course
                         .reporting_quiz()
-                        .map(|q| f64::from(q.passing_percent.min(100))),
+                        .and_then(|q| q.package_percent())
+                        .map(|percent| f64::from(percent.min(100))),
                     clear_on_normal_exit: false,
                     ..Scorm12Config::default()
                 };
@@ -261,7 +262,8 @@ impl PretendLmsSession {
                 let config = Scorm2004Config {
                     scaled_passing_score: course
                         .reporting_quiz()
-                        .map(|q| f64::from(q.passing_percent.min(100)) / 100.0),
+                        .and_then(|q| q.package_percent())
+                        .map(|percent| f64::from(percent.min(100)) / 100.0),
                     clear_on_normal_exit: false,
                     ..Scorm2004Config::default()
                 };
@@ -753,11 +755,12 @@ fn cmi5_move_on_and_mastery(course: &Course) -> (&'static str, Option<f64>) {
     let quiz_mastery = || {
         course
             .reporting_quiz()
-            .map(|q| f64::from(q.passing_percent.min(100)) / 100.0)
+            .and_then(|q| q.package_percent())
+            .map(|percent| f64::from(percent.min(100)) / 100.0)
     };
     if course.tracking.is_default() {
         let mastery = quiz_mastery();
-        let move_on = if mastery.is_some() {
+        let move_on = if course.reporting_quiz().is_some() {
             "Passed"
         } else {
             "Completed"
@@ -767,14 +770,12 @@ fn cmi5_move_on_and_mastery(course: &Course) -> (&'static str, Option<f64>) {
     let either = course.tracking.completes_without_score() && !course.tracking.holds_quiz_result();
     match (either, &course.tracking.quiz) {
         (true, None) => ("Completed", None),
-        (false, Some(_)) => match quiz_mastery() {
-            Some(score) => ("Passed", Some(score)),
-            None => ("Completed", None),
-        },
+        (false, Some(_)) if course.reporting_quiz().is_some() => ("Passed", quiz_mastery()),
+        (false, Some(_)) => ("Completed", None),
         (true, Some(_)) => ("CompletedOrPassed", quiz_mastery()),
         (false, None) => {
             let mastery = quiz_mastery();
-            let move_on = if mastery.is_some() {
+            let move_on = if course.reporting_quiz().is_some() {
                 "Passed"
             } else {
                 "Completed"

@@ -1420,11 +1420,13 @@ fn numeric_sample(question: &Question, want_correct: bool) -> String {
         }
         values
     };
+    // A count is a whole number from 0.
+    let possible = |value: f64| !question.how_many || (value >= 0.0 && value.fract() == 0.0);
     if want_correct {
         for answer in &question.numeric_answers {
             if let Some(value) = candidates(answer)
                 .into_iter()
-                .find(|value| answer.matches(*value))
+                .find(|value| possible(*value) && answer.matches(*value))
             {
                 return format_numeric_value(value);
             }
@@ -1432,15 +1434,59 @@ fn numeric_sample(question: &Question, want_correct: bool) -> String {
         return "0".to_owned();
     }
     for value in [0.0, 1.0, -1.0, 42.0, -42.0, 2.5, 100.0, -100.0] {
-        if question
-            .numeric_answers
-            .iter()
-            .all(|answer| !answer.matches(value))
+        if possible(value)
+            && question
+                .numeric_answers
+                .iter()
+                .all(|answer| !answer.matches(value))
         {
             return format_numeric_value(value);
         }
     }
     "__wrong_answer__".to_owned()
+}
+
+/// A place for every item of a sequence with drop-downs: its own, or the next one's for a
+/// wrong answer.
+fn ranked_places(question: &Question, want_correct: bool) -> Vec<Input> {
+    let step = usize::from(!want_correct);
+    let places = question.choices.iter().cycle().skip(step);
+    question
+        .choices
+        .iter()
+        .zip(places)
+        .map(|(item, place)| Input::MatchSelected {
+            left: item.id.clone(),
+            right: Some(place.id.clone()),
+        })
+        .collect()
+}
+
+/// The learner's moves for a sequence, or the places picked when it has drop-downs.
+fn sequence_inputs(question: &Question, want_correct: bool) -> Vec<Input> {
+    if question.drop_downs {
+        return ranked_places(question, want_correct);
+    }
+    if want_correct {
+        question
+            .choices
+            .iter()
+            .enumerate()
+            .map(|(to, c)| Input::SequenceMoved {
+                choice: c.id.clone(),
+                to,
+            })
+            .collect()
+    } else if let Some(first) = question.choices.first()
+        && question.choices.len() >= 2
+    {
+        vec![Input::SequenceMoved {
+            choice: first.id.clone(),
+            to: 1,
+        }]
+    } else {
+        Vec::new()
+    }
 }
 
 fn build_question_inputs(
@@ -1524,28 +1570,7 @@ fn build_question_inputs(
         QuestionKind::ShortAnswer | QuestionKind::Essay => vec![Input::TextEntered {
             text: "Sample response".to_owned(),
         }],
-        QuestionKind::Sequence => {
-            if want_correct {
-                question
-                    .choices
-                    .iter()
-                    .enumerate()
-                    .map(|(to, c)| Input::SequenceMoved {
-                        choice: c.id.clone(),
-                        to,
-                    })
-                    .collect()
-            } else if let Some(first) = question.choices.first()
-                && question.choices.len() >= 2
-            {
-                vec![Input::SequenceMoved {
-                    choice: first.id.clone(),
-                    to: 1,
-                }]
-            } else {
-                Vec::new()
-            }
-        }
+        QuestionKind::Sequence => sequence_inputs(question, want_correct),
         QuestionKind::Matching => {
             if want_correct {
                 question

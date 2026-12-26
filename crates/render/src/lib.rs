@@ -20,6 +20,7 @@ pub mod chart_layout;
 pub mod chrome;
 pub mod color;
 pub mod compose;
+mod count_field;
 pub mod cursor;
 pub mod design;
 pub mod drawer;
@@ -39,6 +40,7 @@ pub mod path_geometry;
 pub mod picture_adjust;
 pub mod player_frame;
 mod quiz_time;
+mod results_page;
 pub mod sample_picture;
 pub mod sequence;
 pub mod shape_fill;
@@ -210,6 +212,8 @@ mod outline_tests;
 #[cfg(test)]
 mod question_frame_tests;
 #[cfg(test)]
+mod question_kinds_tests;
+#[cfg(test)]
 mod quiz_options_tests;
 #[cfg(test)]
 mod review_tests;
@@ -336,6 +340,7 @@ pub use player_frame::{
     caption_menu_header_keys, is_choice_index_selected, layout_docks_sidebar, show_loading,
     show_loading_text,
 };
+pub use results_page::results_page;
 pub use shape_fill::{
     StrokeJoin, even_odd_area, fill_contours, stroke_contours, stroke_contours_pattern,
     stroke_contours_with_join, stroke_path, stroke_path_pattern, stroke_path_with_join,

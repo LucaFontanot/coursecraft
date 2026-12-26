@@ -1,5 +1,6 @@
-use coursecraft_course::{Event, ObjectKind, QuestionKind, Scoring, Slide, Value};
+use coursecraft_course::{Event, QuestionKind, Scoring, Slide, Value};
 
+use super::quiz::{clear_quizzes, fill_in_variable};
 use super::{Queue, warn};
 use crate::{Answer, Effect, LearnerResponse, Player};
 
@@ -117,7 +118,11 @@ impl<'c> Player<'c> {
         } else {
             TEXT_CAP
         };
-        let text = cap_chars(text, cap);
+        let text = if question.asks_how_many() {
+            count_entry(text)
+        } else {
+            cap_chars(text, cap)
+        };
         self.st.answer_required = false;
         self.st.text_entry.clone_from(&text);
         // A fill-in bound to a text entry grades that object's variable, so
@@ -149,7 +154,7 @@ impl<'c> Player<'c> {
             warn(out, "this slide has no question");
             return;
         };
-        if question.kind != QuestionKind::Sequence {
+        if question.kind != QuestionKind::Sequence || question.drop_downs {
             warn(out, "sequence_moved does not apply to this question");
             return;
         }
@@ -187,7 +192,7 @@ impl<'c> Player<'c> {
             warn(out, "this slide has no question");
             return;
         };
-        if question.kind != QuestionKind::Matching {
+        if question.kind != QuestionKind::Matching && !question.ranks_with_lists() {
             warn(out, "match_selected does not apply to this question");
             return;
         }
@@ -195,14 +200,13 @@ impl<'c> Player<'c> {
             warn(out, "the question is not on screen yet");
             return;
         }
-        if !question.pairs.iter().any(|p| p.id == left) {
-            warn(out, format!("pair {left:?} does not exist"));
-            return;
-        }
-        if let Some(right_id) = right
-            && !question.pairs.iter().any(|p| p.id == right_id)
-        {
-            warn(out, format!("pair {right_id:?} does not exist"));
+        let rows = question.list_rows();
+        let missing = [Some(left), right]
+            .into_iter()
+            .flatten()
+            .find(|id| !rows.iter().any(|row| row.id == *id));
+        if let Some(id) = missing {
+            warn(out, format!("pair {id:?} does not exist"));
             return;
         }
         if self.question_locked_on_slide(slide) {
@@ -210,6 +214,11 @@ impl<'c> Player<'c> {
             return;
         }
         self.st.answer_required = false;
+        if question.ranks_with_lists()
+            && let Some(place) = right
+        {
+            self.free_place(left, place, out);
+        }
         match right {
             Some(right_id) => {
                 self.st.matches.insert(left.to_owned(), right_id.to_owned());
@@ -222,6 +231,25 @@ impl<'c> Player<'c> {
             left: left.to_owned(),
             right: right.map(str::to_owned),
         });
+    }
+
+    /// A place in a sequence with drop-downs belongs to one item: another item that has
+    /// `place` loses it when `item` takes it.
+    fn free_place(&mut self, item: &str, place: &str, out: &mut Vec<Effect>) {
+        let holders: Vec<String> = self
+            .st
+            .matches
+            .iter()
+            .filter(|(other, taken)| other.as_str() != item && taken.as_str() == place)
+            .map(|(other, _)| other.clone())
+            .collect();
+        for other in holders {
+            self.st.matches.remove(&other);
+            out.push(Effect::MatchChanged {
+                left: other,
+                right: None,
+            });
+        }
     }
 
     pub(super) fn hotspot_clicked(&mut self, x: f32, y: f32, out: &mut Vec<Effect>) {
@@ -420,23 +448,23 @@ impl<'c> Player<'c> {
             return;
         }
         let ids: Vec<String> = question.choices.iter().map(|c| c.id.clone()).collect();
-        let attempt = self
-            .st
-            .answers
-            .get(&slide.id)
-            .map(|a| a.attempts)
-            .unwrap_or(0);
+        // The items beside drop-downs keep their rows; only their places are answered.
+        let attempt = if question.drop_downs {
+            0
+        } else {
+            self.st.answers.get(&slide.id).map_or(0, |a| a.attempts)
+        };
         self.st.sequence = sequence_order(&ids, seed_for(&slide.id, attempt));
     }
 
     pub(super) fn grade(&mut self, q: &mut Queue, out: &mut Vec<Effect>) {
-        self.grade_question(true, q, out);
+        self.grade_question(Submission::Learner, q, out);
     }
 
     /// The time of the quiz is up: grade what is on screen, with no feedback layer. A
     /// missing or incomplete answer stays unanswered.
     pub(super) fn grade_at_time_limit(&mut self, q: &mut Queue, out: &mut Vec<Effect>) {
-        self.grade_question(false, q, out);
+        self.grade_question(Submission::QuizTime, q, out);
     }
 
     /// Whether this result is the one already sent for `slide` before a resume. What was
@@ -462,7 +490,8 @@ impl<'c> Player<'c> {
                 .is_some_and(|sent| sent.correct == correct && sent.points == points)
     }
 
-    fn grade_question(&mut self, by_learner: bool, q: &mut Queue, out: &mut Vec<Effect>) {
+    pub(super) fn grade_question(&mut self, by: Submission, q: &mut Queue, out: &mut Vec<Effect>) {
+        let by_learner = by == Submission::Learner;
         let Some(slide) = self.slide() else { return };
         let Some(question) = &slide.question else {
             warn(out, "submit_question on a slide without a question");
@@ -553,7 +582,8 @@ impl<'c> Player<'c> {
         let slide_id = slide.id.clone();
         let prev = self.st.answers.get(&slide_id).map_or(0, |a| a.attempts);
         let attempts = prev.saturating_add(1);
-        let still_open = !correct && (limit == 0 || attempts < limit);
+        let still_open =
+            !correct && by != Submission::QuestionTime && (limit == 0 || attempts < limit);
         let by_choice = choice_feedback(question, &self.st.selected)
             .or_else(|| self.object_feedback_layer(question));
         // A wrong answer with attempts left shows the try again layer when one is
@@ -617,14 +647,18 @@ impl<'c> Player<'c> {
                 object_states,
             },
         );
-        let attempts_left = (limit != 0).then(|| limit.saturating_sub(attempts));
+        let attempts_left = if by == Submission::QuestionTime {
+            Some(0)
+        } else {
+            (limit != 0).then(|| limit.saturating_sub(attempts))
+        };
         out.push(Effect::QuestionAnswered {
             slide: slide_id.clone(),
             correct,
             points,
             attempts_left,
         });
-        if kind == QuestionKind::Sequence && still_open {
+        if kind == QuestionKind::Sequence && !question.drop_downs && still_open {
             self.st.sequence = sequence_order(&choice_ids, seed_for(&slide_id, attempts));
         }
         if kind == QuestionKind::WordBank && still_open {
@@ -675,7 +709,7 @@ impl<'c> Player<'c> {
                 }
             }
         }
-        if let Some(layer) = feedback.filter(|_| by_learner) {
+        if let Some(layer) = feedback.filter(|_| by != Submission::QuizTime) {
             self.show_layer(&layer, None, q, out);
         }
     }
@@ -723,27 +757,26 @@ impl<'c> Player<'c> {
     /// Put the variables behind the fill-in questions of `scope` back to their start values.
     fn reset_fill_in_variables(&mut self, scope: &super::quiz::QuizScope, out: &mut Vec<Effect>) {
         let mut fill_in_resets: Vec<(String, Value)> = Vec::new();
+        // The answer a kept quiz holds on to can sit in a variable.
+        let kept: Vec<&Slide> = self
+            .slides
+            .iter()
+            .copied()
+            .filter(|slide| scope.leaves_out(slide))
+            .collect();
         for slide in self.slides.iter().filter(|s| scope.has(s)) {
-            let Some(question) = slide.question.as_ref() else {
+            let Some(variable) = fill_in_variable(slide) else {
                 continue;
             };
-            if question.kind != QuestionKind::FillIn {
+            if fill_in_resets.iter().any(|(name, _)| name == variable)
+                || kept
+                    .iter()
+                    .any(|slide| fill_in_variable(slide) == Some(variable))
+            {
                 continue;
             }
-            let Some(input_id) = question.input_object.as_deref() else {
-                continue;
-            };
-            let Some((object, _)) = slide.object(input_id) else {
-                continue;
-            };
-            let ObjectKind::TextEntry { variable, .. } = &object.kind else {
-                continue;
-            };
-            if fill_in_resets.iter().any(|(name, _)| name == variable) {
-                continue;
-            }
-            if let Some(definition) = self.course.variables.iter().find(|v| &v.name == variable) {
-                fill_in_resets.push((variable.clone(), definition.value.clone()));
+            if let Some(definition) = self.course.variables.iter().find(|v| v.name == variable) {
+                fill_in_resets.push((variable.to_owned(), definition.value.clone()));
             }
         }
         for (name, initial) in fill_in_resets {
@@ -776,6 +809,11 @@ impl<'c> Player<'c> {
         // On the results slide of a quiz, only that quiz is taken again. In a lightbox
         // the slide inside decides, so ask before it closes.
         let quiz = self.results_quiz();
+        if self.quiz_attempts_used_up(quiz) {
+            self.st.retry_refused = true;
+            warn(out, "retry_quiz: the attempts of the quiz are used up");
+            return;
+        }
         if self.retry_stays_closed(quiz) {
             self.st.retry_refused = true;
             warn(
@@ -785,10 +823,13 @@ impl<'c> Player<'c> {
             return;
         }
         self.close_lightbox(false, out);
-        let scope = self.quiz_scope(quiz);
+        // The attempts of a quiz are a real limit: one with none left keeps its questions
+        // as they are, whichever retry clears the others.
+        let kept = self.kept_quizzes();
+        let scope = self.quiz_scope(quiz).without(&kept);
         // A quiz taken again on its own keeps its questions: new draws would also
-        // change the questions of the others.
-        let redraw = if quiz.is_none() {
+        // change the questions of the others, as they would those of a kept quiz.
+        let redraw = if quiz.is_none() && !self.keeps_drawn_question(&kept) {
             self.draw_again()
         } else {
             None
@@ -798,10 +839,11 @@ impl<'c> Player<'c> {
             redraw.as_ref().map(|(_, slides)| slides.as_slice()),
             out,
         );
-        self.reset_quiz_clocks(quiz);
+        self.note_quiz_taken(quiz);
+        let begun = self.quizzes_begun_again(quiz, &scope);
         let course = self.course;
         // Answers to questions outside the quiz (practice) are kept.
-        let keep = |id: &String| {
+        let keep = |id: &str| {
             course
                 .play_slide(id)
                 .is_some_and(|s| s.question.is_some() && !scope.has(s))
@@ -810,11 +852,20 @@ impl<'c> Player<'c> {
         self.st.reviewing_from = None;
         // A quiz taken again reopens the waiting result only when that result is its own.
         let reporting = self.course.reporting_quiz_set().map(|set| &set.id);
-        if quiz.is_none() || reporting.is_none() || reporting == quiz.map(|set| &set.id) {
+        if (quiz.is_none() || reporting.is_none() || reporting == quiz.map(|set| &set.id))
+            && !kept.has(self.course.reporting_quiz_set())
+        {
             self.st.tracking_reports.forget_unpassed_quiz();
         }
-        self.st.answers.retain(|id, _| keep(id));
-        self.st.review_answers.retain(|id, _| keep(id));
+        clear_quizzes(
+            &mut self.st,
+            keep,
+            |id| match quiz {
+                None => kept.has_key(id),
+                Some(set) => set.id != id,
+            },
+            |id| begun.contains(id),
+        );
         self.st.selected.clear();
         self.st.text_entry.clear();
         self.st.sequence.clear();
@@ -1252,6 +1303,48 @@ fn region_has_marker(region: &coursecraft_course::HotspotRegion, markers: &[(f32
     markers.iter().any(|(x, y)| region.contains_point(*x, *y))
 }
 
+/// The items of a sequence with drop-downs in the order the learner gave them.
+fn ranked_items(
+    question: &coursecraft_course::Question,
+    matches: &std::collections::BTreeMap<String, String>,
+) -> Vec<String> {
+    question
+        .choices
+        .iter()
+        .filter_map(|place| {
+            question
+                .choices
+                .iter()
+                .find(|item| matches.get(&item.id) == Some(&place.id))
+        })
+        .map(|item| item.id.clone())
+        .collect()
+}
+
+/// Who or what submits an answer.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Submission {
+    Learner,
+    /// The time of the quiz is up: no feedback layer.
+    QuizTime,
+    /// The time of the question is up: the last attempt, with its feedback.
+    QuestionTime,
+}
+
+/// What is kept of an entry in a "how many" question: the digits it starts with, without
+/// leading zeros and without a digit that would pass [`coursecraft_course::MAX_COUNT`].
+fn count_entry(text: &str) -> String {
+    let mut count: Option<u32> = None;
+    for digit in text.trim_start().chars().map_while(|c| c.to_digit(10)) {
+        let next = count.unwrap_or(0).saturating_mul(10).saturating_add(digit);
+        if next > coursecraft_course::MAX_COUNT {
+            break;
+        }
+        count = Some(next);
+    }
+    count.map_or_else(String::new, |count| count.to_string())
+}
+
 /// Snapshot what the learner submitted, in the course's authored order where
 /// one exists. Called only for a graded answer (never for `AnswerRequired`).
 #[allow(clippy::too_many_arguments)]
@@ -1282,6 +1375,9 @@ fn learner_response(
         | QuestionKind::Numeric
         | QuestionKind::ShortAnswer
         | QuestionKind::Essay => LearnerResponse::Text(text_entry.trim().to_owned()),
+        QuestionKind::Sequence if question.drop_downs => {
+            LearnerResponse::Sequence(ranked_items(question, matches))
+        }
         QuestionKind::Sequence => LearnerResponse::Sequence(sequence.to_vec()),
         QuestionKind::WordBank => {
             let bank = question.word_bank_words();
@@ -1393,7 +1489,7 @@ fn awarded_points(
                     let total = question.choices.iter().filter(|c| c.correct).count() as i64;
                     (right, total)
                 }
-                QuestionKind::Sequence => {
+                QuestionKind::Sequence if !question.drop_downs => {
                     let authored: Vec<&str> =
                         question.choices.iter().map(|c| c.id.as_str()).collect();
                     let mut right: i64 = 0;
@@ -1405,15 +1501,13 @@ fn awarded_points(
                     let total = question.choices.len() as i64;
                     (right, total)
                 }
-                QuestionKind::Matching => {
-                    let mut right: i64 = 0;
-                    for p in &question.pairs {
-                        if matches.get(p.id.as_str()).map(String::as_str) == Some(p.id.as_str()) {
-                            right = right.saturating_add(1);
-                        }
-                    }
-                    let total = question.pairs.len() as i64;
-                    (right, total)
+                QuestionKind::Matching | QuestionKind::Sequence => {
+                    let rows = question.list_rows();
+                    let right = rows
+                        .iter()
+                        .filter(|row| matches.get(&row.id) == Some(&row.id))
+                        .count() as i64;
+                    (right, rows.len() as i64)
                 }
                 QuestionKind::Hotspot => {
                     if question.require_all_regions {
@@ -1581,7 +1675,7 @@ fn grade_answer(
                 GradeCheck::Graded(correct)
             }
         }
-        QuestionKind::Sequence => {
+        QuestionKind::Sequence if !question.drop_downs => {
             let authored: Vec<&str> = question.choices.iter().map(|c| c.id.as_str()).collect();
             let current: Vec<&str> = sequence.iter().map(String::as_str).collect();
             GradeCheck::Graded(authored == current)
@@ -1610,19 +1704,12 @@ fn grade_answer(
                 GradeCheck::Graded(correct)
             }
         }
-        QuestionKind::Matching => {
-            let complete = question
-                .pairs
-                .iter()
-                .all(|p| matches.contains_key(p.id.as_str()));
-            if !complete {
+        QuestionKind::Matching | QuestionKind::Sequence => {
+            let rows = question.list_rows();
+            if !rows.iter().all(|row| matches.contains_key(&row.id)) {
                 GradeCheck::Required
             } else {
-                let correct = question
-                    .pairs
-                    .iter()
-                    .all(|p| matches.get(p.id.as_str()).map(String::as_str) == Some(p.id.as_str()));
-                GradeCheck::Graded(correct)
+                GradeCheck::Graded(rows.iter().all(|row| matches.get(&row.id) == Some(&row.id)))
             }
         }
         QuestionKind::Hotspot => {

@@ -650,6 +650,7 @@ fn compose_question_and_choices_selection() {
             selected: false,
             picture_inset: 0.0,
             mark: None,
+            ring: None,
         }
     );
 
@@ -677,6 +678,7 @@ fn compose_question_and_choices_selection() {
             selected: false,
             picture_inset: 0.0,
             mark: None,
+            ring: None,
         }
     );
 
@@ -698,6 +700,7 @@ fn compose_question_and_choices_selection() {
             selected: true,
             picture_inset: 0.0,
             mark: None,
+            ring: None,
         }
     );
 }
@@ -3603,6 +3606,7 @@ fn paint_without_install_fonts_falls_back_without_panic() {
                 selected: true,
                 picture_inset: 0.0,
                 mark: None,
+                ring: None,
             },
             dimmed: false,
             opacity: 1.0,

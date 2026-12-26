@@ -45,6 +45,7 @@ closeWindow	Bạn có thể đóng cửa sổ này.
 loading	Đang tải
 startCourse	Bắt đầu
 fillInPlaceholder	Nhập câu trả lời của bạn
+countHint	Số nguyên. Dùng phím mũi tên lên và xuống để thay đổi.
 choosePlaceholder	Chọn…
 captions	Bật/tắt phụ đề
 captionStyle	Cỡ chữ phụ đề
@@ -138,8 +139,19 @@ radioGroup	Nhóm lựa chọn
 timer	Đồng hồ đếm giờ
 quizTime	Thời gian còn lại
 quizTimeUp	Đã hết giờ. Câu trả lời của bạn đã được nộp.
+questionTime	Thời gian cho câu hỏi này
+questionTimeUp	Đã hết giờ cho câu hỏi này.
 quizPaused	Bài kiểm tra đang tạm dừng. Nhấn Phát để tiếp tục.
+questionPaused	Đang tạm dừng. Nhấn Phát để tiếp tục.
+countMore	Thêm một
+countFewer	Bớt một
 retryRefused	Bạn không thể làm lại bài kiểm tra này: đã hết thời gian cho các câu hỏi. Câu trả lời của bạn được giữ lại.
+noQuizAttempts	Bạn đã làm bài kiểm tra này đủ số lần cho phép. Câu trả lời của bạn được giữ lại.
+resultsScore	Điểm: {percent}% ({points} trên {max} điểm)
+resultsPassed	Đạt
+resultsFailed	Không đạt
+notAnswered	Chưa trả lời
+yourAnswer	Câu trả lời của bạn: {answer}
 progressMeter	Thước đo tiến độ
 input	Ô nhập
 marker	Điểm đánh dấu

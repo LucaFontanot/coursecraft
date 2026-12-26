@@ -45,6 +45,7 @@ closeWindow	Você pode fechar esta janela.
 loading	Carregando
 startCourse	Começar
 fillInPlaceholder	Digite sua resposta
+countHint	Número inteiro. As setas para cima e para baixo o alteram.
 choosePlaceholder	Escolher…
 captions	Ativar/desativar legendas
 captionStyle	Tamanho do texto das legendas
@@ -138,8 +139,19 @@ radioGroup	Grupo de opções
 timer	Cronômetro
 quizTime	Tempo restante
 quizTimeUp	O tempo acabou. Suas respostas foram enviadas.
+questionTime	Tempo para esta pergunta
+questionTimeUp	O tempo desta pergunta acabou.
 quizPaused	O quiz está em pausa. Pressione Reproduzir para continuar.
+questionPaused	Em pausa. Pressione Reproduzir para continuar.
+countMore	Um a mais
+countFewer	Um a menos
 retryRefused	Você não pode refazer este quiz: o tempo das perguntas acabou. Suas respostas foram mantidas.
+noQuizAttempts	Você já fez este quiz o número máximo de vezes permitido. Suas respostas foram mantidas.
+resultsScore	Pontuação: {percent}% ({points} de {max} pontos)
+resultsPassed	Aprovado
+resultsFailed	Não aprovado
+notAnswered	Sem resposta
+yourAnswer	Sua resposta: {answer}
 progressMeter	Medidor de progresso
 input	Entrada
 marker	Marcador

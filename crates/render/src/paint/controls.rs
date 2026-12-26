@@ -472,6 +472,22 @@ pub(super) fn paint_review_outline(
     );
 }
 
+/// The ring around an object picked on the slide: the accent colour between two white
+/// lines, so it shows on any background.
+pub(super) fn paint_pick_ring(painter: &Painter, rect: Rect, scale: f32, color: Color32) {
+    let line = (3.0 * scale).max(1.5);
+    let radius = CornerRadius::same((6.0 * scale).clamp(0.0, 255.0).round() as u8);
+    let white = Color32::from_white_alpha(color.a());
+    let ring = rect.expand(line);
+    painter.rect_stroke(
+        ring,
+        radius,
+        Stroke::new(line * 2.0, white),
+        StrokeKind::Middle,
+    );
+    painter.rect_stroke(ring, radius, Stroke::new(line, color), StrokeKind::Middle);
+}
+
 /// How far a slider's track is inset so its thumb stays inside the frame.
 fn slider_inset(rect: Rect) -> f32 {
     rect.width().min(rect.height()).max(0.0) * 0.5

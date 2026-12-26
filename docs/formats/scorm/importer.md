@@ -105,7 +105,8 @@ QTI 2.x `assessmentItem` (and `assessmentTest` > `assessmentItemRef`, one level)
 | `textEntryInteraction` / `response_str` | `fill_in`, `accepted` from the correct responses and `mapEntry` keys |
 | `inlineChoiceInteraction` | `multiple_choice`, prompt with `____` where the blank was |
 | `matchInteraction`, `associateInteraction` | `matching` |
-| others (ordering, hotspot, extended text, upload, ...) | left out, noted |
+| `orderInteraction` / `response_lid rcardinality="Ordered"` | `sequence`, when the correct response names every choice once |
+| others (hotspot, extended text, upload, ...) | left out, noted |
 
 An item with no recoverable correct answer is left out and noted: the importer never guesses.
 Points default to 10. A QTI file that several resources refer to is read once, and its questions are

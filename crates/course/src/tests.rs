@@ -1924,6 +1924,7 @@ fn numeric_answer(
         condition,
         value,
         upper,
+        tolerance: None,
     }
 }
 

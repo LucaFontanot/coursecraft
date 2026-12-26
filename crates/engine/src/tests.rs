@@ -2673,6 +2673,7 @@ fn question_numeric_answers_add_update_remove_undo_and_reject_the_last_removal()
             condition: NumericCondition::EqualTo,
             value: 0.0,
             upper: None,
+            tolerance: None,
         }]
     );
     ok(
@@ -2693,11 +2694,13 @@ fn question_numeric_answers_add_update_remove_undo_and_reject_the_last_removal()
                 condition: NumericCondition::GreaterThanOrEqual,
                 value: 5.0,
                 upper: None,
+                tolerance: None,
             },
             NumericAnswer {
                 condition: NumericCondition::Between,
                 value: 10.0,
                 upper: Some(20.0),
+                tolerance: None,
             },
         ]
     );
@@ -3394,6 +3397,7 @@ fn question_kind_commands_reject_hostile_input() {
         "question.update_word_bank_distractor",
         "question.remove_word_bank_distractor",
         "question.set_word_bank_reuse",
+        "question.set_options",
         "question.add_pair",
         "question.remove_pair",
         "question.update_pair",
@@ -5144,7 +5148,11 @@ fn results_insert_places_a_results_slide_after_the_given_slide() {
     for (index, layer) in [(1, "passed"), (2, "failed")] {
         match &slide.triggers[index] {
             Trigger {
-                action: Action::ShowLayer { layer: shown, others: None },
+                action:
+                    Action::ShowLayer {
+                        layer: shown,
+                        others: None,
+                    },
                 when: Event::TimelineStarts { layer: None },
                 condition:
                     Some(Condition::Compare {
@@ -5618,7 +5626,9 @@ fn object_paste_rewrites_every_object_reference() {
             disabled: false,
         },
         click(coursecraft_course::Action::OpenUrl {
-            url: "https://example.com".into(), window: None }),
+            url: "https://example.com".into(),
+            window: None,
+        }),
         click(coursecraft_course::Action::CompleteCourse {
             status: coursecraft_course::CompletionStatus::Completed,
         }),
@@ -5708,7 +5718,9 @@ fn object_paste_skips_triggers_that_refer_outside_the_copied_objects() {
         },
         coursecraft_course::Trigger {
             action: coursecraft_course::Action::ShowLayer {
-                layer: "ghost".into(), others: None },
+                layer: "ghost".into(),
+                others: None,
+            },
             when: coursecraft_course::Event::Click { object: id.clone() },
             condition: None,
             disabled: false,
@@ -12751,7 +12763,7 @@ fn registry_labels_and_menu_leaves_use_sentence_case() {
     };
 
     let cmds = crate::registry();
-    assert_eq!(cmds.len(), 327, "unexpected registry command count");
+    assert_eq!(cmds.len(), 328, "unexpected registry command count");
 
     for cmd in cmds {
         check_phrase(cmd.label, &format!("label for {}", cmd.id));
@@ -14275,7 +14287,7 @@ fn r5_01_registry_golden_lock() {
     use crate::delta::UndoScope;
 
     let reg = registry();
-    assert_eq!(reg.len(), 327);
+    assert_eq!(reg.len(), 328);
 
     const EXPECTED: &[(&str, bool, UndoScope, bool)] = &[
         ("course.info", false, UndoScope::FullCourse, false),
@@ -14573,6 +14585,7 @@ fn r5_01_registry_golden_lock() {
         ("question.update_word_bank_distractor", true, UndoScope::SingleSlide, false),
         ("question.remove_word_bank_distractor", true, UndoScope::SingleSlide, false),
         ("question.set_word_bank_reuse", true, UndoScope::SingleSlide, false),
+        ("question.set_options", true, UndoScope::SingleSlide, false),
         ("question.add_pair", true, UndoScope::SingleSlide, false),
         ("question.remove_pair", true, UndoScope::SingleSlide, false),
         ("question.update_pair", true, UndoScope::SingleSlide, false),
@@ -14635,10 +14648,10 @@ fn r5_01_registry_golden_lock() {
             slide_val
         ));
     }
-    assert_eq!(table.len(), 51_246, "registry golden table byte length");
+    assert_eq!(table.len(), 51_675, "registry golden table byte length");
     assert_eq!(
         fnv1a_64(table.as_bytes()),
-        11617380511274096498,
+        10378791769951910634,
         "registry golden table FNV-1a hash"
     );
 }

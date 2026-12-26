@@ -561,6 +561,9 @@ pub enum Action {
     ExitReview,
     /// Ask the host to print the current slide.
     PrintSlide,
+    /// Ask the host to print the result of the quiz of this results slide, question by
+    /// question.
+    PrintResults,
     CompleteCourse {
         status: CompletionStatus,
     },

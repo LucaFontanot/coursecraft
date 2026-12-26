@@ -98,6 +98,7 @@ fn kind_of(action: &Action) -> ActionTag {
         Action::ReviewQuiz => ActionTag::ReviewQuiz,
         Action::ExitReview => ActionTag::ExitReview,
         Action::PrintSlide => ActionTag::PrintSlide,
+        Action::PrintResults => ActionTag::PrintResults,
         Action::CompleteCourse { .. } => ActionTag::CompleteCourse,
         Action::ExitCourse => ActionTag::ExitCourse,
         Action::RestartCourse { .. } => ActionTag::RestartCourse,

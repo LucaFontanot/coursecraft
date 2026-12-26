@@ -503,6 +503,7 @@ pub(super) fn check_action(
         | Action::ReviewQuiz
         | Action::ExitReview
         | Action::PrintSlide
+        | Action::PrintResults
         | Action::CompleteCourse { .. }
         | Action::ExitCourse
         | Action::RestartCourse { .. }

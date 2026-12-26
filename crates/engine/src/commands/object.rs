@@ -1396,6 +1396,7 @@ fn action_references_target(action: &Action, target_id: &str) -> bool {
         | Action::ReviewQuiz
         | Action::ExitReview
         | Action::PrintSlide
+        | Action::PrintResults
         | Action::CompleteCourse { .. }
         | Action::ExitCourse
         | Action::RestartCourse { .. }

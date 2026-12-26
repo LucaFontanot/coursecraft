@@ -7427,6 +7427,7 @@ fn switching_question_kind_to_numeric_shows_the_numeric_form() {
             condition: NumericCondition::EqualTo,
             value: 0.0,
             upper: None,
+            tolerance: None,
         }]
     );
     assert!(
@@ -7462,6 +7463,7 @@ fn numeric_between_bounds_stay_ordered_while_editing() {
             condition: NumericCondition::Between,
             value: 0.0,
             upper: Some(0.0),
+            tolerance: None,
         }],
         "switching to Between starts at 0 and 0"
     );
@@ -7489,6 +7491,7 @@ fn numeric_between_bounds_stay_ordered_while_editing() {
             condition: NumericCondition::Between,
             value: 10.0,
             upper: Some(10.0),
+            tolerance: None,
         }],
         "lower bound 10 commits as the ordered range 10 to 10"
     );
@@ -7516,6 +7519,7 @@ fn numeric_between_bounds_stay_ordered_while_editing() {
             condition: NumericCondition::Between,
             value: 10.0,
             upper: Some(20.0),
+            tolerance: None,
         }]
     );
 
@@ -7546,6 +7550,7 @@ fn numeric_between_bounds_stay_ordered_while_editing() {
             condition: NumericCondition::Between,
             value: 10.0,
             upper: Some(20.0),
+            tolerance: None,
         }],
         "removing the added answer leaves the between range"
     );

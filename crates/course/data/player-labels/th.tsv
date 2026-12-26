@@ -45,6 +45,7 @@ closeWindow	คุณปิดหน้าต่างนี้ได้
 loading	กำลังโหลด
 startCourse	เริ่ม
 fillInPlaceholder	พิมพ์คำตอบของคุณ
+countHint	จำนวนเต็ม ใช้ปุ่มลูกศรขึ้นและลงเพื่อเปลี่ยนค่า
 choosePlaceholder	เลือก…
 captions	เปิด/ปิดคำบรรยาย
 captionStyle	ขนาดตัวอักษรของคำบรรยาย
@@ -138,8 +139,19 @@ radioGroup	กลุ่มตัวเลือก
 timer	ตัวจับเวลา
 quizTime	เวลาที่เหลือ
 quizTimeUp	หมดเวลาแล้ว ส่งคำตอบของคุณเรียบร้อยแล้ว
+questionTime	เวลาสำหรับคำถามนี้
+questionTimeUp	หมดเวลาสำหรับคำถามนี้แล้ว
 quizPaused	แบบทดสอบหยุดชั่วคราว กดเล่นเพื่อทำต่อ
+questionPaused	หยุดชั่วคราว กดเล่นเพื่อทำต่อ
+countMore	เพิ่มหนึ่ง
+countFewer	ลดหนึ่ง
 retryRefused	คุณทำแบบทดสอบนี้อีกครั้งไม่ได้ เพราะหมดเวลาทำคำถามแล้ว คำตอบของคุณยังคงอยู่
+noQuizAttempts	คุณทำแบบทดสอบนี้ครบจำนวนครั้งที่กำหนดแล้ว คำตอบของคุณยังคงอยู่
+resultsScore	คะแนน: {percent}% ({points} จาก {max} คะแนน)
+resultsPassed	ผ่าน
+resultsFailed	ไม่ผ่าน
+notAnswered	ไม่ได้ตอบ
+yourAnswer	คำตอบของคุณ: {answer}
 progressMeter	มาตรวัดความคืบหน้า
 input	ช่องป้อนข้อมูล
 marker	เครื่องหมาย

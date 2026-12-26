@@ -1708,7 +1708,7 @@ fn open_drop_targets(player: &Player<'_>) -> Vec<String> {
     let answered = player.state().answers.get(&slide.id).is_some_and(|answer| {
         answer.correct || (question.attempts != 0 && answer.attempts >= question.attempts)
     });
-    if answered || player.quiz_time_over() {
+    if answered || player.question_closed() {
         Vec::new()
     } else {
         question
@@ -3807,13 +3807,13 @@ fn show_question_widgets(
         | QuestionKind::Numeric
         | QuestionKind::ShortAnswer
         | QuestionKind::Essay => show_fill_in(&mut host, player, t, items, &style, &mut inputs),
-        QuestionKind::Matching => {
+        QuestionKind::Matching | QuestionKind::Sequence => {
+            // The rows with a list; a sequence that is moved has none.
             show_matching(&mut host, player, t, items, question, &style, &mut inputs);
         }
         QuestionKind::MultipleChoice
         | QuestionKind::MultipleResponse
         | QuestionKind::TrueFalse
-        | QuestionKind::Sequence
         | QuestionKind::WordBank
         | QuestionKind::Hotspot
         | QuestionKind::DragDrop
@@ -3881,6 +3881,9 @@ fn show_fill_in(
     } else {
         ((screen.height() - font_size * 1.3) * 0.5).clamp(0.0, 127.0) as i8
     };
+    // The outline of the focus goes round the whole field, buttons included.
+    let field = screen;
+    let screen = crate::count_field::buttons(ui, player, field, text_color, inputs);
     let hint = egui::RichText::new(player.course().chrome_string("fillInPlaceholder"))
         .font(style.font.clone())
         .color(if active {
@@ -3912,7 +3915,7 @@ fn show_fill_in(
     if response.has_focus() {
         let radius = (6.0 * scale).clamp(0.0, 255.0).round() as u8;
         ui.painter().rect_stroke(
-            screen,
+            field,
             CornerRadius::same(radius),
             egui::Stroke::new(
                 (2.0 * scale).max(1.0),
@@ -3936,6 +3939,7 @@ fn show_matching(
     inputs: &mut Vec<Input>,
 ) {
     let options = player.matching_options();
+    let rows = question.list_rows();
     let slide_id = player
         .current_slide()
         .map(|s| s.id.as_str())
@@ -4024,8 +4028,7 @@ fn show_matching(
                     pick = Some(None);
                 }
                 for opt in &options {
-                    let label = question
-                        .pairs
+                    let label = rows
                         .iter()
                         .find(|p| p.id == *opt)
                         .map(|p| player.display_text(&p.right))

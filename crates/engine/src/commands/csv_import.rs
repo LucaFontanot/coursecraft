@@ -113,6 +113,10 @@ pub struct ParsedQuestion {
     pub word_bank_text: String,
     pub word_bank_distractors: Vec<String>,
     pub word_bank_reuse: bool,
+    /// Sequence whose places are picked from lists (`ranking`).
+    pub drop_downs: bool,
+    /// Numeric answered with a count (`how_many`).
+    pub how_many: bool,
     pub points: u32,
     pub feedback_correct: Option<String>,
     pub feedback_incorrect: Option<String>,
@@ -168,19 +172,23 @@ fn cell(row: &[String], index: usize) -> &str {
     row.get(index).map_or("", |s| s.trim())
 }
 
-fn kind_of(raw: &str) -> Option<QuestionKind> {
-    let key: String = raw
-        .trim()
+/// A row's type in lower case, with `_` between its words.
+fn type_key(raw: &str) -> String {
+    raw.trim()
         .to_ascii_lowercase()
         .chars()
         .map(|c| if c == '-' || c == ' ' { '_' } else { c })
-        .collect();
-    match key.as_str() {
+        .collect()
+}
+
+fn kind_of(key: &str) -> Option<QuestionKind> {
+    match key {
         "multiple_choice" => Some(QuestionKind::MultipleChoice),
         "multiple_response" => Some(QuestionKind::MultipleResponse),
         "true_false" => Some(QuestionKind::TrueFalse),
         "fill_in" => Some(QuestionKind::FillIn),
-        "numeric" => Some(QuestionKind::Numeric),
+        "numeric" | "how_many" => Some(QuestionKind::Numeric),
+        "sequence" | "ranking" => Some(QuestionKind::Sequence),
         "word_bank" => Some(QuestionKind::WordBank),
         _ => None,
     }
@@ -290,14 +298,15 @@ fn parse_row(
 ) -> Option<ParsedQuestion> {
     let before = problems.len();
     let kind_text = cell(cells, cols.kind);
-    let Some(kind) = kind_of(kind_text) else {
+    let key = type_key(kind_text);
+    let Some(kind) = kind_of(&key) else {
         let shown = if kind_text.is_empty() {
             "is empty".to_owned()
         } else {
             format!("{kind_text:?} is not known")
         };
         problems.push(format!(
-            "row {row}: type {shown}; use multiple_choice, multiple_response, true_false, fill_in, numeric or word_bank"
+            "row {row}: type {shown}; use multiple_choice, multiple_response, true_false, fill_in, numeric, how_many, word_bank, sequence or ranking"
         ));
         return None;
     };
@@ -316,6 +325,8 @@ fn parse_row(
         word_bank_text: String::new(),
         word_bank_distractors: Vec::new(),
         word_bank_reuse: false,
+        drop_downs: key == "ranking",
+        how_many: key == "how_many",
         points,
         feedback_correct: cols
             .feedback_correct
@@ -402,7 +413,8 @@ fn fill_in(q: &mut ParsedQuestion, correct: &str, row: usize, problems: &mut Vec
 }
 
 /// One `correct` part of a numeric row: a plain number is an exact answer,
-/// `10:20` a range (both ends included), and `>`, `>=`, `<`, `<=`, `!=` (or
+/// `10:20` a range (both ends included), `5±0.1` (or `5+-0.1`) a number with a
+/// tolerance, and `>`, `>=`, `<`, `<=`, `!=` (or
 /// `=`) prefix the compared number. Numbers are plain decimals with a
 /// point; a comma would be a CSV column separator outside quotes.
 fn numeric_part(raw: &str, row: usize, problems: &mut Vec<String>) -> Option<NumericAnswer> {
@@ -448,14 +460,33 @@ fn numeric_part(raw: &str, row: usize, problems: &mut Vec<String>) -> Option<Num
             condition: NumericCondition::Between,
             value: low,
             upper: Some(high),
+            tolerance: None,
         });
     }
-    let value = number(rest)?;
-    Some(NumericAnswer {
+    let near = (condition == NumericCondition::EqualTo)
+        .then(|| {
+            ["\u{b1}", "+/-", "+-"]
+                .iter()
+                .find_map(|sign| rest.split_once(sign))
+        })
+        .flatten();
+    let (value, tolerance) = match near {
+        Some((value, tolerance)) => (number(value)?, Some(number(tolerance)?)),
+        None => (number(rest)?, None),
+    };
+    let answer = NumericAnswer {
         condition,
         value,
         upper: None,
-    })
+        tolerance: tolerance.filter(|t| *t != 0.0),
+    };
+    if answer.tolerance.is_some() && answer.tolerance_range().is_none() {
+        problems.push(format!(
+            "row {row}: numeric answer {raw:?} needs a tolerance above 0"
+        ));
+        return None;
+    }
+    Some(answer)
 }
 
 fn numeric(q: &mut ParsedQuestion, correct: &str, row: usize, problems: &mut Vec<String>) {
@@ -576,6 +607,16 @@ fn choice_question(
     for text in &texts {
         check_len(row, "choice", text, problems);
     }
+    if q.kind == QuestionKind::Sequence {
+        // The choices stand in the right order already.
+        if !correct.is_empty() {
+            problems.push(format!(
+                "row {row}: leave correct empty and list the choices in the right order"
+            ));
+        }
+        q.choices = choices_of(texts, &[]);
+        return;
+    }
     let Some(numbers) = choice_numbers(row, correct, texts.len(), problems) else {
         return;
     };
@@ -588,7 +629,12 @@ fn choice_question(
         });
         return;
     }
-    q.choices = texts
+    q.choices = choices_of(texts, &numbers);
+}
+
+/// The choices of a row; `correct` holds the numbers of the right ones, from 1.
+fn choices_of(texts: Vec<String>, correct: &[usize]) -> Vec<Choice> {
+    texts
         .into_iter()
         .enumerate()
         .map(|(i, text)| Choice {
@@ -598,10 +644,10 @@ fn choice_question(
             object: None,
             id: choice_letter(i),
             text,
-            correct: numbers.contains(&(i + 1)),
+            correct: correct.contains(&(i + 1)),
             points: 0,
         })
-        .collect();
+        .collect()
 }
 
 /// Check a whole CSV text and turn it into questions.
@@ -676,6 +722,8 @@ fn fill_question(q: &mut Question, parsed: &ParsedQuestion) {
     q.word_bank_distractors
         .clone_from(&parsed.word_bank_distractors);
     q.word_bank_reuse = parsed.word_bank_reuse;
+    q.drop_downs = parsed.drop_downs;
+    q.how_many = parsed.how_many;
     if q.kind == QuestionKind::WordBank {
         // The sentence itself carries the question; a prompt repeating it
         // (braces and all) would be drawn above it.

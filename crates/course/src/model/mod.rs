@@ -94,13 +94,14 @@ pub use player_theme::{
 };
 pub use questions::{
     CHOICE_PICTURE_MAX_ALT, Choice, ChoicePicture, DragItem, FeedbackMode, HotspotRegion,
-    HotspotShape, MatchPair, NumericAnswer, NumericCondition, ObjectFeedback, Question,
+    HotspotShape, MAX_COUNT, MatchPair, NumericAnswer, NumericCondition, ObjectFeedback, Question,
     QuestionKind, Scoring, WordBankSegment, format_numeric_value, language_uses_decimal_comma,
     word_bank_blanks_of, word_bank_segments,
 };
 pub use quiz::{
-    MAX_QUESTION_PENALTY, MAX_QUIZ_SETS, MAX_QUIZ_TIME_LIMIT_S, MIN_QUIZ_TIME_LIMIT_S,
-    QuestionDefaults, QuizSet, best_draw_total, draw_units,
+    MAX_PASSING_POINTS, MAX_QUESTION_PENALTY, MAX_QUIZ_ATTEMPTS, MAX_QUIZ_SETS,
+    MAX_QUIZ_TIME_LIMIT_S, MIN_QUIZ_TIME_LIMIT_S, QuestionDefaults, QuizSet, best_draw_total,
+    draw_units,
 };
 pub use scope::PublishScope;
 pub use theme::{

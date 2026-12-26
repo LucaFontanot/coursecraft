@@ -45,6 +45,7 @@ closeWindow	이 창을 닫아도 됩니다.
 loading	로드 중
 startCourse	시작
 fillInPlaceholder	답을 입력하세요
+countHint	정수를 입력하세요. 위쪽 및 아래쪽 화살표 키로 바꿀 수 있습니다.
 choosePlaceholder	선택…
 captions	자막 켜기/끄기
 captionStyle	자막 글자 크기
@@ -138,8 +139,19 @@ radioGroup	라디오 그룹
 timer	타이머
 quizTime	남은 시간
 quizTimeUp	시간이 끝났습니다. 답안이 제출되었습니다.
+questionTime	이 문제의 제한 시간
+questionTimeUp	이 문제의 시간이 끝났습니다.
 quizPaused	퀴즈가 일시 중지되었습니다. 계속하려면 재생을 누르세요.
+questionPaused	일시 중지되었습니다. 계속하려면 재생을 누르세요.
+countMore	하나 늘리기
+countFewer	하나 줄이기
 retryRefused	이 퀴즈는 다시 풀 수 없습니다. 문제 풀이 시간이 끝났습니다. 답안은 그대로 유지됩니다.
+noQuizAttempts	허용된 횟수만큼 이 퀴즈를 풀었습니다. 답안은 그대로 유지됩니다.
+resultsScore	점수: {percent}% ({max}점 중 {points}점)
+resultsPassed	합격
+resultsFailed	불합격
+notAnswered	답하지 않음
+yourAnswer	내 답: {answer}
 progressMeter	진행률 표시기
 input	입력
 marker	마커

@@ -596,6 +596,7 @@ fn numeric_answer_from(
     condition: NumericCondition,
     value: f64,
     upper: Option<f64>,
+    tolerance: Option<f64>,
 ) -> Result<NumericAnswer> {
     if !value.is_finite() {
         return Err(bad(cmd, "`value` must be a finite number"));
@@ -621,11 +622,36 @@ fn numeric_answer_from(
             None
         }
     };
-    Ok(NumericAnswer {
+    if let Some(tolerance) = tolerance {
+        if condition != NumericCondition::EqualTo {
+            return Err(bad(
+                cmd,
+                "`tolerance` is only allowed for an equal_to answer",
+            ));
+        }
+        if !tolerance.is_finite() || tolerance <= 0.0 {
+            return Err(bad(cmd, "`tolerance` must be a finite number above 0"));
+        }
+    }
+    let answer = NumericAnswer {
         condition,
         value,
         upper,
-    })
+        tolerance,
+    };
+    if tolerance.is_some() && answer.tolerance_range().is_none() {
+        return Err(bad(cmd, "`value` and `tolerance` are too large"));
+    }
+    Ok(answer)
+}
+
+/// `tolerance` from command params: absent keeps `current`, `null` or 0 takes it off.
+fn tolerance_param(cmd: &str, p: &Json, current: Option<f64>) -> Result<Option<f64>> {
+    if p.get("tolerance").is_none() {
+        return Ok(current);
+    }
+    let given: Option<f64> = opt(cmd, p, "tolerance")?;
+    Ok(given.filter(|t| *t != 0.0))
 }
 
 pub(super) fn question_add_numeric_answer(s: &mut Session, p: &Json) -> Result<Json> {
@@ -635,7 +661,8 @@ pub(super) fn question_add_numeric_answer(s: &mut Session, p: &Json) -> Result<J
     let condition: NumericCondition = opt(C, p, "condition")?.unwrap_or(NumericCondition::EqualTo);
     let value: f64 = opt(C, p, "value")?.unwrap_or(0.0);
     let upper: Option<f64> = opt(C, p, "upper")?;
-    let answer = numeric_answer_from(C, condition, value, upper)?;
+    let tolerance = tolerance_param(C, p, None)?;
+    let answer = numeric_answer_from(C, condition, value, upper, tolerance)?;
     {
         let q = question_of(s, &sid)?;
         require_kind(q, QuestionKind::Numeric, C)?;
@@ -672,10 +699,11 @@ pub(super) fn question_update_numeric_answer(s: &mut Session, p: &Json) -> Resul
     let condition: Option<NumericCondition> = opt(C, p, "condition")?;
     let value: Option<f64> = opt(C, p, "value")?;
     let upper: Option<f64> = opt(C, p, "upper")?;
-    if condition.is_none() && value.is_none() && upper.is_none() {
+    let tolerance_given = p.get("tolerance").is_some();
+    if condition.is_none() && value.is_none() && upper.is_none() && !tolerance_given {
         return Err(bad(
             C,
-            "give `condition`, `value`, `upper`, or some of them",
+            "give `condition`, `value`, `upper`, `tolerance`, or some of them",
         ));
     }
     {
@@ -697,7 +725,13 @@ pub(super) fn question_update_numeric_answer(s: &mut Session, p: &Json) -> Resul
             // `between` without one (`upper` is `None`) still clears it.
             upper
         };
-        let answer = numeric_answer_from(C, merged_condition, merged_value, merged_upper)?;
+        // Changing away from `equal_to` drops the tolerance, unless one is given.
+        let kept = current
+            .tolerance
+            .filter(|_| merged_condition == NumericCondition::EqualTo);
+        let tolerance = tolerance_param(C, p, kept)?;
+        let answer =
+            numeric_answer_from(C, merged_condition, merged_value, merged_upper, tolerance)?;
         if let Some(slot) = q.numeric_answers.get_mut(idx) {
             *slot = answer;
         }
@@ -893,6 +927,95 @@ pub(super) fn question_set_word_bank_reuse(s: &mut Session, p: &Json) -> Result<
         let q = question_of(s, &sid)?;
         require_kind(q, QuestionKind::WordBank, C)?;
         q.word_bank_reuse = reuse;
+    }
+    keep_valid(s, was_valid)?;
+    Ok(Json::Null)
+}
+
+/// Refuses to give the answers of `slide` their marks back while some of them are objects
+/// that only an answer picked on the slide can be, and names those answers.
+fn refuse_picked_objects(command: &str, slide: &Slide) -> Result<()> {
+    let Some(question) = &slide.question else {
+        return Ok(());
+    };
+    let with_marks =
+        |kind: &ObjectKind| matches!(kind, ObjectKind::Text { .. } | ObjectKind::Button { .. });
+    let answers: Vec<String> = question
+        .choices
+        .iter()
+        .filter(|choice| {
+            choice
+                .object
+                .as_deref()
+                .and_then(|id| base_object(slide, id))
+                .is_some_and(|object| !with_marks(&object.kind))
+        })
+        .map(|choice| {
+            let text = choice.text.trim();
+            let shown = if text.is_empty() {
+                choice.id.as_str()
+            } else {
+                text
+            };
+            format!("{shown:?}")
+        })
+        .collect();
+    if answers.is_empty() {
+        return Ok(());
+    }
+    Err(bad(
+        command,
+        format!(
+            "first give a text, a button or no object to the answers {}: their objects can only be answers when the learner picks them on the slide",
+            answers.join(", ")
+        ),
+    ))
+}
+
+/// Options of one kind of question. What is left out stays as it is.
+pub(super) fn question_set_options(s: &mut Session, p: &Json) -> Result<Json> {
+    const C: &str = "question.set_options";
+    let was_valid = s.is_playable();
+    let sid: String = req(C, p, "slide")?;
+    let drop_downs: Option<bool> = opt(C, p, "drop_downs")?;
+    let pick_on_slide: Option<bool> = opt(C, p, "pick_on_slide")?;
+    let how_many: Option<bool> = opt(C, p, "how_many")?;
+    let time_limit = super::quiz::time_limit(C, super::obj(C, p)?)?;
+    if drop_downs.is_none() && pick_on_slide.is_none() && how_many.is_none() && time_limit.is_none()
+    {
+        return Err(bad(
+            C,
+            "give at least one of drop_downs, pick_on_slide, how_many and time_limit_s",
+        ));
+    }
+    if pick_on_slide == Some(false) {
+        refuse_picked_objects(C, slide_mut(s, &sid)?)?;
+    }
+    {
+        let q = question_of(s, &sid)?;
+        if let Some(on) = drop_downs {
+            require_kind(q, QuestionKind::Sequence, C)?;
+            q.drop_downs = on;
+        }
+        if let Some(limit) = time_limit {
+            q.time_limit_s = limit;
+        }
+        if let Some(on) = how_many {
+            require_kind(q, QuestionKind::Numeric, C)?;
+            q.how_many = on;
+        }
+        if let Some(on) = pick_on_slide {
+            if !matches!(
+                q.kind,
+                QuestionKind::MultipleChoice | QuestionKind::MultipleResponse
+            ) {
+                return Err(bad(
+                    C,
+                    "pick_on_slide only applies to multiple choice and multiple response questions",
+                ));
+            }
+            q.pick_on_slide = on;
+        }
     }
     keep_valid(s, was_valid)?;
     Ok(Json::Null)
@@ -1132,13 +1255,20 @@ pub(super) fn question_set_choice_object(s: &mut Session, p: &Json) -> Result<Js
     {
         let slide = slide_mut(s, &sid)?;
         if let Some(object) = &object {
+            let takes = |kind: &ObjectKind| match &slide.question {
+                Some(question) => question.takes_answer_object(kind),
+                None => true,
+            };
             match slide.object(object) {
-                Some((o, None))
-                    if matches!(o.kind, ObjectKind::Text { .. } | ObjectKind::Button { .. }) => {}
+                Some((o, None)) if takes(&o.kind) => {}
                 Some(_) => {
+                    let kinds = slide
+                        .question
+                        .as_ref()
+                        .map_or("text or button", Question::answer_object_kinds);
                     return Err(bad(
                         C,
-                        format!("object {object:?} must be a base-layer text or button object"),
+                        format!("object {object:?} must be a base-layer {kinds} object"),
                     ));
                 }
                 None => {

@@ -72,6 +72,8 @@ pub struct ConvertDialogState {
     pub answers: BTreeSet<String>,
     /// The answers that are correct.
     pub correct: BTreeSet<String>,
+    /// Draw a radio button or check mark on each answer, when every answer can hold one.
+    pub marks: bool,
     /// Drag and drop: each drag item and the target it belongs on.
     pub drag: BTreeMap<String, Option<String>>,
     /// Drag and drop: targets no item belongs on.
@@ -104,10 +106,15 @@ fn clicked(slide: &Slide, id: &str) -> bool {
 }
 
 fn is_answer(slide: &Slide, o: &Object) -> bool {
-    matches!(o.kind, ObjectKind::Text { .. } | ObjectKind::Button { .. })
+    o.kind.can_be_picked()
         && o.drag.is_none()
         && !clicked(slide, &o.id)
         && slide.interactive_group_of_object(&o.id).is_none()
+}
+
+/// Whether a radio button or check mark fits on this answer.
+fn holds_mark(o: &Object) -> bool {
+    matches!(o.kind, ObjectKind::Text { .. } | ObjectKind::Button { .. })
 }
 
 fn is_drag_item(slide: &Slide, o: &Object) -> bool {
@@ -147,6 +154,7 @@ impl ConvertDialogState {
                 .map(|o| o.id.clone()),
             answers: BTreeSet::new(),
             correct: BTreeSet::new(),
+            marks: true,
             drag: BTreeMap::new(),
             extra_targets: BTreeSet::new(),
             picture: objects
@@ -161,6 +169,15 @@ impl ConvertDialogState {
             case_sensitive: false,
             feedback: true,
         }
+    }
+
+    /// Whether every ticked answer can hold a radio button or check mark.
+    fn all_hold_marks(&self, slide: &Slide) -> bool {
+        slide
+            .objects
+            .iter()
+            .filter(|o| self.answers.contains(&o.id))
+            .all(holds_mark)
     }
 
     /// The command's parameters for what is picked, or why Convert is not ready yet.
@@ -230,6 +247,7 @@ impl ConvertDialogState {
                 }
                 p["answers"] = json!(answers);
                 p["correct"] = json!(correct);
+                p["marks"] = json!(self.marks && self.all_hold_marks(slide));
             }
             ConvertKind::DragDrop => {
                 let mut items = Vec::new();
@@ -411,6 +429,24 @@ pub fn available(editor: &Editor) -> Result<(), &'static str> {
     }
 }
 
+/// Whether the answers carry a radio button or check mark, where they can.
+fn show_marks_choice(ui: &mut egui::Ui, state: &mut ConvertDialogState, slide: &Slide) {
+    ui.add_space(4.0);
+    let possible = state.all_hold_marks(slide);
+    let mut marks = state.marks && possible;
+    if crate::widgets::checkbox_enabled(
+        ui,
+        possible,
+        &mut marks,
+        tl!("Show a radio button or check mark on each answer"),
+        tl!("Only texts and buttons can hold one. The learner picks the objects themselves"),
+    )
+    .changed()
+    {
+        state.marks = marks;
+    }
+}
+
 /// Pick one object from `options` in a combo; `None` clears it.
 fn object_combo(
     ui: &mut egui::Ui,
@@ -530,8 +566,9 @@ fn body(ui: &mut egui::Ui, state: &mut ConvertDialogState, slide: &Slide) {
                 state.correct.retain(|id| *id == keep);
             }
             ui.label(tl!(
-                "Only text and button objects without their own click trigger can be answers."
+                "Texts, buttons, pictures, icons and shapes without their own click trigger can be answers."
             ));
+            show_marks_choice(ui, state, slide);
         }
         ConvertKind::DragDrop => {
             ui.label(tl!(

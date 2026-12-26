@@ -1,7 +1,7 @@
 //! LMS completion tracking controls of the Publish window.
 
 use coursecraft_course::{
-    Course, QuizTracking, SlidesViewedTracking, TrackingRule, TrackingSettings,
+    Course, QuizSettings, QuizTracking, SlidesViewedTracking, TrackingRule, TrackingSettings,
 };
 use coursecraft_render::{SIZE_SMALL, SPACE_SM, palette};
 use egui::RichText;
@@ -251,11 +251,17 @@ pub fn show_tracking_controls(
                         });
                     });
 
-                    if let Some(pct) = passing_percent(&editor.session.course, qt) {
-                        let msg = craft_i18n::fmt(
-                            tl!("Passing score is {percent}% in Course Info, Quiz."),
-                            &[("percent", &pct.to_string())],
-                        );
+                    if let Some(settings) = passing_settings(&editor.session.course, qt) {
+                        let msg = match settings.passing_points {
+                            Some(points) => craft_i18n::fmt(
+                                tl!("Passing score is {points} points in Course Info, Quiz."),
+                                &[("points", &points.to_string())],
+                            ),
+                            None => craft_i18n::fmt(
+                                tl!("Passing score is {percent}% in Course Info, Quiz."),
+                                &[("percent", &settings.passing_percent.to_string())],
+                            ),
+                        };
                         ui.label(RichText::new(msg).size(SIZE_SMALL).color(p.text_secondary));
                     } else {
                         ui.label(
@@ -336,14 +342,14 @@ fn default_quiz_slide(course: &Course) -> Option<String> {
 }
 
 /// The passing score of the quiz that `tracking` reports.
-fn passing_percent(course: &Course, tracking: &QuizTracking) -> Option<u8> {
+fn passing_settings(course: &Course, tracking: &QuizTracking) -> Option<QuizSettings> {
     let own = tracking
         .slide
         .as_deref()
         .and_then(|id| course.quiz_set_of_results_slide(id));
     match own {
-        Some(quiz) => Some(quiz.settings.passing_percent),
-        None => course.quiz.map(|quiz| quiz.passing_percent),
+        Some(quiz) => Some(quiz.settings),
+        None => course.quiz,
     }
 }
 
@@ -393,7 +399,7 @@ mod tests {
         let mixed = course(&json!([quiz("a", "r1", 40)]));
         let shown = |slide: Option<&str>| {
             let slide = slide.map(str::to_owned);
-            passing_percent(&mixed, &QuizTracking { slide })
+            passing_settings(&mixed, &QuizTracking { slide }).map(|quiz| quiz.passing_percent)
         };
         assert_eq!(shown(Some("r1")), Some(40));
         assert_eq!(shown(Some("r2")), Some(70));

@@ -287,10 +287,36 @@ fn check_numeric(cx: &mut Ctx<'_>, q: &crate::Question) {
                     }
                 }
             }
+            check_tolerance(cx, answer);
+            if q.how_many {
+                check_count(cx, answer);
+            }
         });
         if cx.should_stop() {
             return;
         }
+    }
+}
+
+/// Whether a learner who can only give a count from 0 up can give this answer.
+fn check_count(cx: &mut Ctx<'_>, answer: &crate::NumericAnswer) {
+    let whole = answer.value.fract() == 0.0 && answer.value >= 0.0;
+    let exact = answer.condition == NumericCondition::EqualTo && answer.tolerance.is_none();
+    if exact && !whole && answer.value.is_finite() && !cx.skip_warnings {
+        cx.warn("the answer is not a count, so no learner can give it; use a whole number from 0");
+    }
+}
+
+fn check_tolerance(cx: &mut Ctx<'_>, answer: &crate::NumericAnswer) {
+    let Some(tolerance) = answer.tolerance else {
+        return;
+    };
+    if answer.condition != NumericCondition::EqualTo {
+        cx.err("only an equal_to answer may have a tolerance");
+    } else if !tolerance.is_finite() || tolerance <= 0.0 {
+        cx.err("numeric answer tolerance must be a finite number above 0");
+    } else if answer.value.is_finite() && answer.tolerance_range().is_none() {
+        cx.err("numeric answer value and tolerance are too large");
     }
 }
 
@@ -461,8 +487,8 @@ fn check_freeform(course: &Course, cx: &mut Ctx<'_>, slide: &Slide, q: &crate::Q
 }
 
 /// Fields only one kind may carry: `correct_when` (freeform),
-/// `input_object` (fill-in), `numeric_answers` (numeric) and the word bank
-/// fields (word bank).
+/// `input_object` (fill-in), `numeric_answers` (numeric), `drop_downs`
+/// (sequence) and the word bank fields (word bank).
 fn check_kind_only_fields(cx: &mut Ctx<'_>, q: &crate::Question) {
     if q.kind != QuestionKind::Freeform && q.correct_when.is_some() {
         cx.err("correct_when is only allowed on freeform questions");
@@ -482,6 +508,20 @@ fn check_kind_only_fields(cx: &mut Ctx<'_>, q: &crate::Question) {
             || q.word_bank_reuse)
     {
         cx.err("word_bank fields are only allowed on word_bank questions");
+    }
+    if q.kind != QuestionKind::Sequence && q.drop_downs {
+        cx.err("drop_downs is only allowed on sequence questions");
+    }
+    if q.kind != QuestionKind::Numeric && q.how_many {
+        cx.err("how_many is only allowed on numeric questions");
+    }
+    if q.pick_on_slide
+        && !matches!(
+            q.kind,
+            QuestionKind::MultipleChoice | QuestionKind::MultipleResponse
+        )
+    {
+        cx.err("pick_on_slide is only allowed on multiple_choice and multiple_response questions");
     }
 }
 
@@ -641,6 +681,34 @@ fn check_choice_pictures(cx: &mut Ctx<'_>, q: &crate::Question, placeable: bool)
     }
 }
 
+/// The object of an answer is of a kind that can be one.
+fn check_answer_object(
+    cx: &mut Ctx<'_>,
+    q: &crate::Question,
+    choice: &crate::Choice,
+    object: &crate::Object,
+) {
+    if q.takes_answer_object(&object.kind) {
+        return;
+    }
+    cx.err(format!(
+        "choice {:?} object {:?} must be a {} object",
+        choice.id,
+        object.id,
+        q.answer_object_kinds()
+    ));
+}
+
+/// An answer picked on the slide names the object to pick.
+fn check_missing_pick(cx: &mut Ctx<'_>, q: &crate::Question, choice: &crate::Choice) {
+    if q.pick_on_slide && !cx.skip_warnings {
+        cx.warn(format!(
+            "choice {:?} has no object to pick on the slide, so it is drawn as a row",
+            choice.id
+        ));
+    }
+}
+
 /// Placed prompt, answer frames and answer objects (`docs/spec/course-model.md` › Question layout).
 fn check_question_layout(course: &Course, cx: &mut Ctx<'_>, slide: &Slide, q: &crate::Question) {
     use crate::Rect;
@@ -700,6 +768,7 @@ fn check_question_layout(course: &Course, cx: &mut Ctx<'_>, slide: &Slide, q: &c
             ));
         }
         let Some(id) = choice.object.as_deref() else {
+            check_missing_pick(cx, q, choice);
             continue;
         };
         match base_object(slide, id) {
@@ -708,15 +777,7 @@ fn check_question_layout(course: &Course, cx: &mut Ctx<'_>, slide: &Slide, q: &c
                 choice.id, slide.id
             )),
             Some(object) => {
-                if !matches!(
-                    object.kind,
-                    ObjectKind::Text { .. } | ObjectKind::Button { .. }
-                ) {
-                    cx.err(format!(
-                        "choice {:?} object {id:?} must be a text or button object",
-                        choice.id
-                    ));
-                }
+                check_answer_object(cx, q, choice, object);
                 if object.drag.is_some() {
                     cx.err(format!(
                         "choice {:?} object {id:?} cannot also be draggable",

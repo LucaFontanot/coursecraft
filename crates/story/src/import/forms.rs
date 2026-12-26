@@ -459,6 +459,9 @@ fn sequence(
     place(cx, scx, intr, shapes, base, &rows, &mut q);
     q.insert("kind".into(), json!("sequence"));
     q.insert("choices".into(), Value::Array(choices));
+    if intr.local() == "seqDropDownIntr" {
+        q.insert("drop_downs".into(), json!(true));
+    }
     finish(scx, intr, ranking, ranking, &mut q);
     Some(Value::Object(q))
 }

@@ -58,7 +58,8 @@ impl Player<'_> {
 
     /// Run the four steps of "Restart course": close the lightbox and leave review, stop
     /// every sound and emit `Restarted`, rebuild a fresh state (keeping speed, host,
-    /// time spent, slides-viewed reporting and the draw seed), then enter the start slide.
+    /// time spent, slides-viewed reporting, the draw seed, the attempts used of each quiz and
+    /// the quizzes with none left), then enter the start slide.
     pub(crate) fn restart_course(&mut self, q: &mut Queue, out: &mut Vec<Effect>) {
         // 1. Lightbox and answer review.
         self.clear_drag_over_silently();
@@ -85,6 +86,7 @@ impl Player<'_> {
         out.push(Effect::Restarted);
         // 3. A new launch's state. The epoch keeps counting so events queued before the
         // restart (and the rest of this event's triggers) never match the new visit.
+        let kept = self.kept_quizzes();
         let old = std::mem::take(&mut self.st);
         let start = if self.preview_subset.is_some() {
             match &self.preview_start_slide {
@@ -106,13 +108,15 @@ impl Player<'_> {
             variables: crate::start_values::start_values(self.course, old.draw_seed),
             speed_quarters: old.speed_quarters,
             speed_carry: old.speed_carry,
-            host: old.host,
-            language: old.language,
-            time_spent: old.time_spent,
+            host: old.host.clone(),
+            language: old.language.clone(),
+            time_spent: old.time_spent.clone(),
             slides_tracking_reported: old.slides_tracking_reported,
             tracking_reports: old.tracking_reports.after_restart(),
             ..PlayerState::default()
         };
+        // The attempts of a quiz are a real limit: one with none left stays taken.
+        self.take_over_quizzes(old, &kept);
         self.entered = false;
         self.hover_restores.clear();
         self.suppress_next_double_click = None;

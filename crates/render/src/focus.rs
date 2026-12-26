@@ -291,6 +291,10 @@ pub enum FocusTarget {
         up: bool,
     },
     FillIn,
+    /// The plus (`up`) or minus button of a "how many" question.
+    CountStep {
+        up: bool,
+    },
     MatchRow(String),
     /// A word bank blank, by its index in the sentence.
     WordBankBlank(usize),
@@ -954,6 +958,16 @@ fn is_control_object(player: &Player<'_>, slide: &Slide, id: &str) -> bool {
     }
 }
 
+/// The items of a sequence with drop-downs in the order of their rows on screen.
+fn list_row_order(question: &coursecraft_course::Question, player: &Player<'_>) -> Vec<String> {
+    let authored: Vec<String> = question.choices.iter().map(|c| c.id.clone()).collect();
+    if is_permutation(player.sequence_order(), &authored) {
+        player.sequence_order().to_vec()
+    } else {
+        authored
+    }
+}
+
 fn question_controls(player: &Player<'_>, slide: &Slide) -> Vec<FocusTarget> {
     if player.question_locked() && !player.is_reviewing() {
         return Vec::new();
@@ -989,9 +1003,23 @@ pub(crate) fn answer_targets(player: &Player<'_>, slide: &Slide) -> Vec<FocusTar
             if question.kind == QuestionKind::FillIn && question.input_object.is_some() {
                 Vec::new()
             } else {
-                vec![FocusTarget::FillIn]
+                let mut controls = vec![FocusTarget::FillIn];
+                // A field too narrow for the buttons has none to stop on.
+                let buttons = question.asks_how_many()
+                    && !player.is_reviewing()
+                    && crate::compose::typed_field_rect(player, slide)
+                        .and_then(|field| crate::count_field::button_rect(field, true))
+                        .is_some();
+                if buttons {
+                    controls.extend([false, true].map(|up| FocusTarget::CountStep { up }));
+                }
+                controls
             }
         }
+        QuestionKind::Sequence if question.drop_downs => list_row_order(question, player)
+            .into_iter()
+            .map(FocusTarget::MatchRow)
+            .collect(),
         QuestionKind::Sequence => {
             if player.is_reviewing() {
                 // The sequence buttons are not composed while reviewing.
@@ -1410,7 +1438,7 @@ impl FocusManager {
 
     /// Apply the queued non-key external events.
     #[cfg(test)]
-    fn process_external(
+    pub(crate) fn process_external(
         &mut self,
         player: &Player<'_>,
         drawer_open: &mut bool,
@@ -2442,6 +2470,7 @@ impl FocusManager {
             || ui.memory(|m| m.has_focus(fill_in_id())))
             && self.list.contains(&FocusTarget::FillIn);
         if fill_in_focused {
+            crate::count_field::keys(ui, player, inputs);
             // Enter does nothing in the fill-in field; Space is typing, so leave it.
             // In an essay, Enter adds a new line: leave it for the text box.
             // In a numeric field, Enter submits the question.
@@ -3127,6 +3156,7 @@ impl FocusManager {
                     FocusTarget::Choice(_)
                         | FocusTarget::SequenceMove { .. }
                         | FocusTarget::FillIn
+                        | FocusTarget::CountStep { .. }
                         | FocusTarget::MatchRow(_)
                         | FocusTarget::WordBankBlank(_)
                         | FocusTarget::WordBankWord(_)
@@ -3215,6 +3245,13 @@ impl FocusManager {
             Some(FocusTarget::SequenceMove { choice, up }) => {
                 if let Some(to) = sequence_destination(player, &choice, up) {
                     inputs.push(Input::SequenceMoved { choice, to });
+                }
+            }
+            Some(FocusTarget::CountStep { up }) => {
+                if !player.question_locked()
+                    && let Some(text) = crate::count_field::step(player.text_entry(), up)
+                {
+                    inputs.push(Input::TextEntered { text });
                 }
             }
             Some(FocusTarget::Chrome(ChromeButton::DismissNotice)) => *notice_dismissed = true,
@@ -3970,6 +4007,14 @@ fn interactive_group_union_rect(items: &[DrawItem], group_id: &str) -> Option<Re
     union
 }
 
+/// The answer field of a typed question.
+pub(crate) fn fill_in_rect(items: &[DrawItem]) -> Option<Rect> {
+    items.iter().find_map(|item| match &item.hit {
+        Hit::QuestionChrome(id) if id == "fill-in" => Some(item.rect),
+        _ => None,
+    })
+}
+
 fn target_rect(player: &Player<'_>, target: &FocusTarget, items: &[DrawItem]) -> Option<Rect> {
     match target {
         FocusTarget::Object(id) if player.is_interactive_group(id) => {
@@ -4013,10 +4058,8 @@ fn target_rect(player: &Player<'_>, target: &FocusTarget, items: &[DrawItem]) ->
                 _ => None,
             })
         }
-        FocusTarget::FillIn => items.iter().find_map(|item| match &item.hit {
-            Hit::QuestionChrome(id) if id == "fill-in" => Some(item.rect),
-            _ => None,
-        }),
+        FocusTarget::FillIn => fill_in_rect(items),
+        FocusTarget::CountStep { up } => crate::count_field::button_rect(fill_in_rect(items)?, *up),
         FocusTarget::MatchRow(left) => items.iter().find_map(|item| match &item.hit {
             Hit::QuestionChrome(id) if id == left => Some(item.rect),
             _ => None,

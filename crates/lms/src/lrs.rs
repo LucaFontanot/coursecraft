@@ -357,6 +357,7 @@ impl XapiBridge {
                 | Effect::LightboxOpened { .. }
                 | Effect::LightboxClosed { .. }
                 | Effect::QuizTime { .. }
+                | Effect::QuestionTime { .. }
                 | Effect::QuizResult { .. }
                 | Effect::VideoWatched { .. }
                 | Effect::LanguageChanged { .. }

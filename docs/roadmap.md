@@ -1245,23 +1245,22 @@ Effects the importer reports, and the M40 picture list, as one effect stack.
 
 ### M61 Questions and quizzes, complete
 
-The model has twelve question kinds; freeform pick and drag-and-drop from `.story` are reported,
-and several kinds and quiz options have no place in the model yet.
-
-- New kinds: **numeric** (exact, range, greater/less than, several accepted answers), **word
-  bank** (drag words into gaps), **ranking with drop-downs**, **pick many on the slide**,
-  **how many** (count objects); each with grading, review, `cmi.interactions` reporting and a
-  player widget.
+- ✅ Built: **numeric** (exact with a tolerance, range, greater/less than, several accepted
+  answers), **word bank** (words dragged or picked into gaps, extra words, reuse), **ranking with
+  drop-downs** (`drop_downs` on a sequence), **pick one and pick many on the slide**
+  (`pick_on_slide`: pictures, shapes and any other drawn object are the answers), **how many**
+  (`how_many` on a numeric question: a count, typed or stepped).
 - Banks: **always include** and **never include** questions in a draw and draws that keep groups
-  of questions together (✅ built); **shuffle within a bank**.
+  of questions together, and the questions of a bank in a new order for each learner (✅ built).
 - Quiz options: a **time limit** per quiz, **several results slides** each with its own question
   set and pass mark in percent, points off for a wrong answer, and review options (show or hide
-  the correct answers, show only the wrong ones) (✅ built). Left: a time limit per question, a
-  pass mark in points, **print results**, attempts per quiz.
+  the correct answers, show only the wrong ones), a **time limit per question**, a pass mark in
+  points, a number of attempts per quiz and **print results** (✅ built).
 - Feedback: feedback layouts (M41), feedback and points per choice (M41), media in feedback,
   quiz defaults per course (✅ built: `course.set_question_defaults`).
-- Import: `freePickOneIntr`, `freePickManyIntr`, `dragDropIntr`, the quiz defaults, every
-  results-slide option, bank include and exclude lists.
+- Import: `freePickOneIntr`, `freePickManyIntr` (as freeform questions), `dragDropIntr` and a
+  quiz's time limit from `.story`, ordering questions from QTI (✅ built). Left: the quiz defaults,
+  the other results-slide options, bank include and exclude lists.
 
 ### M62 Media in depth
 
