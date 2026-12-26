@@ -1015,10 +1015,12 @@ Already done since the first comparison: local text to speech (Kokoro, `kokoro_v
 
 **Architecture decision first:**
 
-- **Flow layout**: row, column and grid containers with gap, padding and hug/fill sizing, so slides
-  reflow into one scrolling column on a phone. It is the base for **slide designs** (one slide's
+- **Flow layout**: row, column and grid containers with gap, padding and hug/fill sizing.
+  (**Built** without containers: the phone layout, which draws a slide as one scrolling column on a
+  phone held upright, `docs/spec/triggers.md`, Phone layout.) Still open: the containers, and
+  **slide designs** on top of them (one slide's
   content by role laid out by any of several designs, switched without losing a word or an object
-  id) and overlaps "Phone-friendly, scrolling lessons" under "After the first release".
+  id). This overlaps "Phone-friendly, scrolling lessons" under "After the first release".
 - **Theme packs**: one file holding a course theme, colourways, fonts, slide templates and
   components, with a checker and "save this slide to a theme". Best after components.
 
@@ -1329,7 +1331,7 @@ and several kinds and quiz options have no place in the model yet.
 
 - Interface translations: `coursecraft.tsv` catalogs in the craft-i18n data repository, starting with de, fr, es, it, pt-br, nl, pl (Latin script); the wiring lands in M38 (`docs/ui/localization.md`).
 - More languages: fonts and text layout for Hindi, Arabic, Chinese, Japanese and Korean, so more testers can join. Right-to-left interface languages wait for a mirrored layout. Until then, testing uses English and the other scripts the bundled font supports.
-- Phone-friendly, scrolling lessons, once CourseCraft can compete with Storyline 360. This is where it starts to stand apart from the competition.
+- Phone-friendly, scrolling lessons: slides made for a wide screen reflow into one scrolling column on a phone (**built**, the phone layout). Lessons that scroll on every screen, made of containers, wait until CourseCraft can compete with Storyline 360. This is where it starts to stand apart from the competition.
 
 ## Later
 

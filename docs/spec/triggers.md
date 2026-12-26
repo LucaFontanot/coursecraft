@@ -1411,6 +1411,8 @@ It is a way of drawing the slide. Triggers, states, variables, timelines, layers
 
 **Scrolling.** The column scrolls by touch, with the wheel, with Page Up, Page Down, Home and End and, when no control has the focus, with the up and down arrows; and when the focus moves to something out of view. A movement of the finger that is more upright than level scrolls; one that is more level is a swipe (see Player navigation modes). A press that turns into scrolling is not a click. What drags on the slide (a drag item, a slider, a scrolling panel) keeps its gesture. The player bar stays where it is. The column starts at the top on every slide. Nothing else scrolls it: a trigger that shows or changes something out of view does not, except that a layer opened by the answer to a question (its feedback) is brought into view.
 
+**Limits.** The master's footer and logo do not show in the column. An object with `phone.hide` can still be reached by keyboard and read by a screen reader. A text box that scrolls inside a block drawn as it is keeps its own scrolling, and the field text of an entry keeps the size it has on the slide.
+
 **Media and web pages.** Videos, web pages and text fields take the frame of their object in the column, are clipped to the window, and play on when they are scrolled away.
 
 ## Several languages
