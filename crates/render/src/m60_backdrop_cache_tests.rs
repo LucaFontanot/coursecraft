@@ -20,6 +20,8 @@ struct Source {
     picture: RefCell<MediaFetch>,
     /// A video object with a frame to show.
     filmed: Option<&'static str>,
+    /// A video object that cannot be played.
+    broken: Option<&'static str>,
 }
 
 impl Source {
@@ -27,6 +29,7 @@ impl Source {
         Self {
             picture: RefCell::new(MediaFetch::Missing),
             filmed: None,
+            broken: None,
         }
     }
 }
@@ -34,6 +37,10 @@ impl Source {
 impl MediaSource for Source {
     fn get(&self, _src: &str) -> MediaFetch {
         self.picture.borrow().clone()
+    }
+
+    fn video_error(&self, object: &str) -> Option<&str> {
+        (self.broken == Some(object)).then_some("decode failed")
     }
 
     fn video_frame(&self, object: &str) -> Option<Arc<coursecraft_playback::VideoFrame>> {
@@ -191,6 +198,7 @@ fn a_picture_that_arrives_is_mixed_in() {
         let source = Source {
             picture: RefCell::new(MediaFetch::Pending),
             filmed: None,
+            broken: None,
         };
         let waiting = stage.paint(&items, &source);
         assert_eq!(stage.paint(&items, &source), waiting, "nothing new yet");
@@ -225,6 +233,17 @@ fn over_a_web_object_or_a_playing_video_the_object_draws_plain() {
     source.filmed = Some("below");
     let mut stage = Stage::new();
     assert_eq!(stage.paint(&items, &source), 0, "it has played here");
+}
+
+#[test]
+fn a_video_that_fails_later_is_mixed_in() {
+    let items = items(json!({ "type": "video", "src": "clip.mp4" }));
+    let mut source = Source::missing();
+    let mut stage = Stage::new();
+    let drawn = stage.paint(&items, &source);
+    assert_eq!(stage.paint(&items, &source), drawn, "nothing changed");
+    source.broken = Some("below");
+    assert!(stage.paint(&items, &source) > drawn);
 }
 
 #[test]
