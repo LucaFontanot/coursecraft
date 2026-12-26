@@ -9,8 +9,8 @@
 
 use crate::object_words::{self, state_words};
 use crate::{
-    Action, BACKGROUND_AUDIO_ID, CmpOp, CompletionStatus, Condition, Course, Event, Slide,
-    SlideTarget, TimelineTarget, Trigger, Value, ValueSource, VarOp,
+    Action, BACKGROUND_AUDIO_ID, CmpOp, CompletionStatus, Condition, Course, Event, RandomBound,
+    Slide, SlideTarget, TimelineTarget, Trigger, Value, ValueSource, VarOp,
 };
 
 /// Longest name an id is replaced with: many references to one long name must
@@ -105,6 +105,17 @@ fn source_words(source: &ValueSource) -> String {
     match source {
         ValueSource::Constant(value) => value_words(value),
         ValueSource::Variable { variable } => variable.clone(),
+        ValueSource::Random { random } if random.uses_variable() => {
+            let end = |bound: &RandomBound| match bound {
+                RandomBound::Number(n) => value_words(&Value::Number(n.round())),
+                RandomBound::Variable { variable } => variable.clone(),
+            };
+            format!(
+                "a random number from {} to {}",
+                end(&random.min),
+                end(&random.max)
+            )
+        }
         ValueSource::Random { random } => random.whole_bounds().map_or_else(
             || "a random number".to_owned(),
             |(lo, hi)| format!("a random number from {lo} to {hi}"),
@@ -179,6 +190,17 @@ fn action_words(course: &Course, slide: &Slide, action: &Action) -> String {
                 VarOp::Multiply => format!("Set {variable} * {operand}"),
                 VarOp::Divide => format!("Set {variable} / {operand}"),
                 VarOp::Toggle => format!("Toggle {variable}"),
+                VarOp::Append => format!("Append {operand} to {variable}"),
+                VarOp::Modulo => {
+                    format!("Set {variable} to its remainder after dividing by {operand}")
+                }
+                VarOp::Min => format!("Set {variable} to the smaller of itself and {operand}"),
+                VarOp::Max => format!("Set {variable} to the larger of itself and {operand}"),
+                VarOp::Round => shown.map_or_else(
+                    || format!("Round {variable} to a whole number"),
+                    |v| format!("Round {variable} to {v} decimals"),
+                ),
+                VarOp::Absolute => format!("Remove the sign of {variable}"),
             }
         }
         Action::PlayMedia { object: id } => format!("Play media {}", media_words(slide, id)),
@@ -201,6 +223,17 @@ fn action_words(course: &Course, slide: &Slide, action: &Action) -> String {
         }
         Action::PauseTimeline { timeline } => timeline_words(slide, "Pause", timeline.as_ref()),
         Action::ResumeTimeline { timeline } => timeline_words(slide, "Resume", timeline.as_ref()),
+        Action::SeekTimeline { ms, timeline } => match timeline {
+            Some(TimelineTarget::Layer(id)) => format!(
+                "Move the timeline of layer {} to {ms}ms",
+                layer_words(slide, id)
+            ),
+            Some(TimelineTarget::Slide) => format!("Move slide timeline to {ms}ms"),
+            None => format!("Move timeline to {ms}ms"),
+        },
+        Action::StopAllMedia => "Stop all media".to_owned(),
+        Action::SetFocus { object: id } => format!("Set the focus to {}", object(id)),
+        Action::ResetObjectStates => "Reset object states".to_owned(),
         Action::SubmitQuestion => "Submit question".to_owned(),
         Action::SubmitResults => "Submit results".to_owned(),
         Action::RetryQuiz => "Retry quiz".to_owned(),
@@ -269,6 +302,16 @@ fn event_words(slide: &Slide, event: &Event) -> String {
         }
         Event::Click { object: id } => format!("the user clicks {}", target(id)),
         Event::DoubleClick { object: id } => format!("the user double-clicks {}", target(id)),
+        Event::RightClick { object: id } => format!("the user right-clicks {}", target(id)),
+        Event::FocusGained { object: id } => format!("the focus arrives on {}", target(id)),
+        Event::FocusLost { object: id } => format!("the focus leaves {}", target(id)),
+        Event::SliderReleased { object: id } => format!("the user lets go of {}", object(id)),
+        Event::MediaStarts { object: id } => format!("media starts on {}", media_words(slide, id)),
+        Event::MediaPauses { object: id } => format!("media pauses on {}", media_words(slide, id)),
+        Event::MediaReaches { object: id, ms } => format!("{} reaches {ms}ms", object(id)),
+        Event::LayerShown { layer } => format!("layer {} is shown", layer_words(slide, layer)),
+        Event::LayerHidden { layer } => format!("layer {} is hidden", layer_words(slide, layer)),
+        Event::SlideLeft => "the learner leaves the slide".to_owned(),
         Event::ClickOutside { object: id } => format!("the user clicks outside of {}", target(id)),
         Event::HoverStart {
             object: id,
@@ -379,6 +422,11 @@ fn condition_words(slide: &Slide, condition: &Condition, depth: usize) -> String
                 CmpOp::Contains => "contains",
                 CmpOp::EqIgnoreCase => "equals (ignore case)",
                 CmpOp::ContainsIgnoreCase => "contains (ignore case)",
+                CmpOp::StartsWith => "starts with",
+                CmpOp::StartsWithIgnoreCase => "starts with (ignore case)",
+                CmpOp::EndsWith => "ends with",
+                CmpOp::EndsWithIgnoreCase => "ends with (ignore case)",
+                CmpOp::IsEmpty => return format!("{variable} is empty"),
             };
             format!("{variable} {op} {}", source_words(value))
         }
@@ -389,6 +437,10 @@ fn condition_words(slide: &Slide, condition: &Condition, depth: usize) -> String
                 target_words(slide, object),
                 state_words(state)
             )
+        }
+        Condition::ObjectVisited { object, is } => {
+            let not = if *is { "" } else { "not " };
+            format!("{} has {not}been visited", target_words(slide, object))
         }
     }
 }

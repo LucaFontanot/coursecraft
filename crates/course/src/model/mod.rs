@@ -83,8 +83,10 @@ pub use theme::{
     default_theme_text_color, effective_weight, nearest_weight, normalize_weight, run_weight,
 };
 pub use triggers::{
-    Action, CmpOp, CompletionStatus, Condition, Event, MAX_JAVASCRIPT_BYTES, RANDOM_BOUND_LIMIT,
-    RandomRange, SlideTarget, TimelineTarget, Trigger, ValueSource, VarOp,
+    Action, CmpOp, CompletionStatus, Condition, Event, MAX_APPENDED_TEXT_BYTES,
+    MAX_JAVASCRIPT_BYTES, MAX_ROUND_DECIMALS, RANDOM_BOUND_LIMIT, RandomBound, RandomRange,
+    SlideTarget, TimelineTarget, Trigger, ValueSource, VarOp, objects_asked_visited,
+    round_decimals,
 };
 pub use types::{
     AUTO_BUILTIN_STATES, BACKGROUND_AUDIO_ID, BUILTIN_STATES, BackgroundAudio, BankDraw,
@@ -94,11 +96,11 @@ pub use types::{
     MAX_COMMENT_ID_CHARS, MAX_COMMENT_REVIEWER_BYTES, MAX_COMMENT_TEXT_BYTES, MAX_COMMENTS,
     MAX_FONT_FACES, MAX_FONT_FAMILY_CHARS, MAX_LANGUAGE_TAG_BYTES, MIN_IMAGE_QUALITY, NavMode,
     NextRequirement, PlayerLayout, PlayerSettings, PublishSettings, QuestionBank, QuizSettings,
-    QuizTracking, Rect, Resource, ResourceTarget, ResumeMode, RevisitMode, SCHEMA_VERSION, Scene,
-    SeekMode, SeekbarBehaviour, Size, Slide, SlideCue, SlideCursor, SlidePlayerOverrides,
-    SlidesViewedTracking, TrackingRule, TrackingSettings, Transition, TransitionEffect,
-    VALID_TRIGGER_KEYS, Value, ValueKind, VariableDef, chrome_string_default, fill,
-    is_auto_builtin_state, is_language_tag_valid, is_valid_trigger_key, placeholders,
+    QuizTracking, RandomStart, Rect, Resource, ResourceTarget, ResumeMode, RevisitMode,
+    SCHEMA_VERSION, Scene, SeekMode, SeekbarBehaviour, Size, Slide, SlideCue, SlideCursor,
+    SlidePlayerOverrides, SlidesViewedTracking, TrackingRule, TrackingSettings, Transition,
+    TransitionEffect, VALID_TRIGGER_KEYS, Value, ValueKind, VariableDef, chrome_string_default,
+    fill, is_auto_builtin_state, is_language_tag_valid, is_valid_trigger_key, placeholders,
 };
 pub use web_url::{
     VideoHost, embed_referrer_policy, normalize_web_url, video_host, video_watch_url,

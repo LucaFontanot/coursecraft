@@ -327,6 +327,13 @@ fn event_object_ref(event: &Event) -> Option<&str> {
         | Event::MediaEnds { object }
         | Event::MarkerOpened { object }
         | Event::MarkerClosed { object }
+        | Event::FocusGained { object }
+        | Event::FocusLost { object }
+        | Event::MediaStarts { object }
+        | Event::MediaPauses { object }
+        | Event::MediaReaches { object, .. }
+        | Event::RightClick { object }
+        | Event::SliderReleased { object }
         | Event::TimerEnds { timer: object } => Some(object),
         Event::StateChanges { object, .. } | Event::AnimationCompletes { object, .. } => {
             Some(object)
@@ -340,6 +347,9 @@ fn event_object_ref(event: &Event) -> Option<&str> {
         | Event::TimelineReaches { .. }
         | Event::VariableChanges { .. }
         | Event::Submit
+        | Event::SlideLeft
+        | Event::LayerShown { .. }
+        | Event::LayerHidden { .. }
         | Event::ChoiceSelected { .. } => None,
     }
 }
@@ -366,13 +376,17 @@ fn action_refs_only_copied(action: &Action, copied: &BTreeSet<String>) -> bool {
         | Action::ResetTimer { timer: object }
         | Action::MoveOnPath { object, .. }
         | Action::MoveToStart { object, .. }
-        | Action::Emphasize { object, .. } => copied.contains(object),
+        | Action::Emphasize { object, .. }
+        | Action::SetFocus { object } => copied.contains(object),
         Action::JumpToSlide { .. }
         | Action::ShowLayer { .. }
         | Action::HideLayer { .. }
         | Action::SetVariable { .. }
         | Action::PauseTimeline { .. }
         | Action::ResumeTimeline { .. }
+        | Action::SeekTimeline { .. }
+        | Action::StopAllMedia
+        | Action::ResetObjectStates
         | Action::SubmitQuestion
         | Action::SubmitResults
         | Action::RetryQuiz
@@ -396,7 +410,9 @@ fn condition_refs_only_copied(condition: &Condition, copied: &BTreeSet<String>) 
             .all(|inner| condition_refs_only_copied(inner, copied)),
         Condition::Not(inner) => condition_refs_only_copied(inner, copied),
         Condition::Compare { .. } => true,
-        Condition::ObjectState { object, .. } => copied.contains(object),
+        Condition::ObjectState { object, .. } | Condition::ObjectVisited { object, .. } => {
+            copied.contains(object)
+        }
     }
 }
 

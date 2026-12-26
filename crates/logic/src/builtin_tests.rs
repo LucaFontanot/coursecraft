@@ -90,6 +90,8 @@ fn builtin_change_events_fire_on_change_and_clocks_once_a_second() {
     c.variables.push(VariableDef {
         name: "seconds".into(),
         value: Value::Number(0.0),
+        random_start: None,
+        empty_when_zero: false,
     });
     c.slide_mut("s-intro").unwrap().triggers.push(Trigger {
         action: Action::SetVariable {

@@ -462,6 +462,8 @@ mod m41_question_form_tests;
 #[cfg(test)]
 mod m41_question_media_tests;
 #[cfg(test)]
+mod m57_trigger_editor_tests;
+#[cfg(test)]
 mod m89_t2_tests;
 #[cfg(test)]
 mod m91_hotspot_tests;

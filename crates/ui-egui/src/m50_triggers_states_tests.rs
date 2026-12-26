@@ -486,6 +486,8 @@ fn m50_s2_media_and_marker_pickers_filter_and_timer_remaining_listed() {
     h.editor.session.course.variables.push(VariableDef {
         name: "rem".into(),
         value: Value::Number(0.0),
+        random_start: None,
+        empty_when_zero: false,
     });
     if let Some(ref mut f) = h.editor.ui.trigger_form {
         f.action_tag = ActionTag::SetVariable;
@@ -595,6 +597,8 @@ fn m50_s2_variables_add_rejects_spaces_without_wiping_input() {
     c.variables.push(VariableDef {
         name: "score".into(),
         value: Value::Number(0.0),
+        random_start: None,
+        empty_when_zero: false,
     });
 
     let mut h = TestHarness::new_with_size(c, (1280.0, 800.0));

@@ -917,6 +917,17 @@ impl Course {
                         }
                         _ => {}
                     }
+                    let is_number = matches!(v.value, crate::Value::Number(_));
+                    if let Some(random) = &v.random_start {
+                        if !is_number {
+                            cx.err("random_start needs a number variable");
+                        } else if random.whole_bounds().is_none() {
+                            cx.err("random_start must have two finite numbers within ±2^53");
+                        }
+                    }
+                    if v.empty_when_zero && !is_number {
+                        cx.err("empty_when_zero needs a number variable");
+                    }
                 });
                 if cx.should_stop() {
                     return;
@@ -2610,7 +2621,7 @@ fn check_text_unknown_variable_refs(
     suffix: Option<&str>,
 ) {
     for span in crate::variable_reference_spans(text) {
-        let Some(name) = text.get(span.start.saturating_add(1)..span.end.saturating_sub(1)) else {
+        let Some(name) = text.get(span).map(crate::variable_reference_name) else {
             continue;
         };
         let known = course.variable(name).is_some()

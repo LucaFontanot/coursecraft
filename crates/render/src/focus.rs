@@ -256,6 +256,22 @@ pub fn input_text_id(object: &str) -> Id {
     Id::unique(("coursecraft-input-text", object))
 }
 
+/// The text entry on the current slide that takes typing now, when a focus
+/// trigger listens for it.
+pub(crate) fn typing_in_watched_entry(ui: &Ui, player: &Player<'_>) -> Option<String> {
+    let slide = player.current_slide()?;
+    slide
+        .objects
+        .iter()
+        .chain(slide.layers.iter().flat_map(|layer| layer.objects.iter()))
+        .filter(|object| matches!(object.kind, ObjectKind::TextEntry { .. }))
+        .find(|object| {
+            ui.memory(|m| m.has_focus(input_text_id(&object.id)))
+                && player.listens_for_focus(&object.id)
+        })
+        .map(|object| object.id.clone())
+}
+
 /// How the keyboard drag gesture should be painted by the slide view.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct KeyboardDragVisual {
@@ -335,6 +351,7 @@ pub fn focus_order_candidates(slide: &Slide) -> Vec<FocusCandidate> {
         match &trigger.when {
             coursecraft_course::Event::Click { object }
             | coursecraft_course::Event::DoubleClick { object }
+            | coursecraft_course::Event::RightClick { object }
             | coursecraft_course::Event::HoverStart { object, .. }
             | coursecraft_course::Event::HoverEnd { object } => {
                 pointer.insert(object.as_str());
@@ -1026,6 +1043,8 @@ pub struct FocusManager {
     video_window_return: Option<FocusTarget>,
     /// One-shot announcement queued by keyboard activation (e.g. marker cap reached).
     pending_announcement: Option<String>,
+    /// The count of the last focus request of a trigger that was carried out.
+    focus_request_seen: u64,
     /// Word bank: a bank word picked up with Enter/Space, waiting for a blank.
     word_bank_pick: Option<usize>,
     /// Word bank: the blank focused most recently, waiting for a bank word.
@@ -1340,6 +1359,41 @@ impl FocusManager {
         }
     }
 
+    /// Give the focus to the object a `set_focus` action named, once per request. An
+    /// object that cannot take the focus now is left alone.
+    fn follow_focus_request(&mut self, player: &Player<'_>, inputs: &mut Vec<Input>) {
+        let request = player.focus_request();
+        let count = request.map_or(0, |(count, _)| count);
+        if count == self.focus_request_seen {
+            return;
+        }
+        self.focus_request_seen = count;
+        let Some((_, object)) = request else {
+            return;
+        };
+        let target = self
+            .list
+            .iter()
+            .find(|target| match target {
+                FocusTarget::Object(id) | FocusTarget::DragItem(id) => id == object,
+                _ => false,
+            })
+            .or_else(|| {
+                self.list.iter().find(|target| match target {
+                    FocusTarget::Link { object: id, .. }
+                    | FocusTarget::VideoControl { object: id, .. } => id == object,
+                    _ => false,
+                })
+            })
+            .cloned();
+        if let Some(target) = target {
+            if self.focused.as_ref() != Some(&target) {
+                self.commit_text_buffer(inputs);
+            }
+            self.focus_external(target, player);
+        }
+    }
+
     fn focus_external(&mut self, target: FocusTarget, player: &Player<'_>) -> bool {
         if !self.list.contains(&target) {
             return false;
@@ -1520,6 +1574,8 @@ impl FocusManager {
             captions_on,
             notice_dismissed,
         );
+
+        self.follow_focus_request(player, &mut inputs);
 
         let reveal = !self.keyboard_mode && ring_key;
         if ring_key && !reveal {
@@ -2087,6 +2143,16 @@ impl FocusManager {
             return;
         }
 
+        // Shift+F10 is the keyboard's right click.
+        if self.keyboard_mode
+            && let Some(FocusTarget::Object(id) | FocusTarget::DragItem(id)) = self.focused.clone()
+            && player.listens_for_right_click(&id)
+            && ui.input_mut(|i| i.consume_key(Modifiers::SHIFT, Key::F10))
+        {
+            inputs.push(Input::RightClick { object: id });
+            return;
+        }
+
         // The fill-in field (fill-in, numeric and short answer; an essay is
         // a text area) owns Enter while it holds egui focus — including a
         // pointer click into it, which leaves keyboard focus on whatever
@@ -2581,6 +2647,11 @@ impl FocusManager {
                 object: object.to_owned(),
                 value: Value::Number(value),
             });
+            if player.listens_for_release(object) {
+                inputs.push(Input::InputReleased {
+                    object: object.to_owned(),
+                });
+            }
         }
     }
 

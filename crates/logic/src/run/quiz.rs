@@ -681,12 +681,14 @@ impl<'c> Player<'c> {
 }
 
 /// Whether `input` acts on what the slide shows. Leaving the slide, the player's own
-/// controls and the passing of time do not.
+/// controls, the keyboard focus and the passing of time do not.
 pub(super) fn acts_on_slide(input: &Input) -> bool {
     matches!(
         input,
         Input::Click { .. }
             | Input::DoubleClick { .. }
+            | Input::RightClick { .. }
+            | Input::InputReleased { .. }
             | Input::SlideBackgroundClick
             | Input::LinkClicked { .. }
             | Input::HoverStart { .. }

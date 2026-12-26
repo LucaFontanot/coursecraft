@@ -348,7 +348,7 @@ fn percent_multiset(text: &str) -> BTreeMap<String, usize> {
             && name.len() <= 128
             && name
                 .bytes()
-                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.'))
+                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.' | b':' | b','))
         {
             *found.entry(name.to_string()).or_insert(0) += 1;
             i = end.saturating_add(1);

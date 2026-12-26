@@ -54,12 +54,7 @@ impl Player<'_> {
             draw_seed: old.draw_seed,
             epoch: old.epoch,
             slide_entry_seq: old.slide_entry_seq,
-            variables: self
-                .course
-                .variables
-                .iter()
-                .map(|v| (v.name.clone(), v.value.clone()))
-                .collect(),
+            variables: crate::start_values::start_values(self.course, old.draw_seed),
             speed_quarters: old.speed_quarters,
             speed_carry: old.speed_carry,
             host: old.host,

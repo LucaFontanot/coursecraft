@@ -22,8 +22,10 @@ pub mod animation;
 mod builtins;
 mod draw;
 pub mod effects;
+mod number_format;
 mod run;
 pub mod spotlight;
+mod start_values;
 pub mod state_tween;
 pub mod suspend;
 pub mod timeline_paths;
@@ -36,6 +38,7 @@ pub use animation::{
     timeline_path_from, timeline_path_pose,
 };
 pub use builtins::TimeSpent;
+pub use run::watches_media_time;
 pub use run::{QuizResult, TrackingReports, VideoRuns, parse_numeric_entry};
 pub use spotlight::{
     AT_REST as SPOTLIGHT_AT_REST, HoleOutline, SpotlightEffectSample, SpotlightHoleSample,
@@ -668,6 +671,15 @@ pub enum Input {
     DoubleClick {
         object: String,
     },
+    /// The right mouse button, a long press, or Shift+F10 on the focused object.
+    RightClick {
+        object: String,
+    },
+    /// The learner let go of a slider or a dial. Sent after the last
+    /// [`Input::SetInputValue`] of the drag or key press.
+    InputReleased {
+        object: String,
+    },
     /// A primary click on empty slide space (or a dialog scrim), not on any object.
     SlideBackgroundClick,
     /// The learner clicked a text link inside `object`. Runs the link without
@@ -966,6 +978,16 @@ pub enum Effect {
     },
     /// A marker's label closed.
     MarkerClosed {
+        object: String,
+    },
+    /// The learner has now used `object`, which an `object_visited` condition asks about.
+    /// Sent once per object until it is forgotten; saved progress holds it.
+    ObjectVisited {
+        object: String,
+    },
+    /// An action gives `object` the keyboard focus. The host moves it there when the
+    /// object can take it (see [`Player::focus_request`]).
+    FocusRequested {
         object: String,
     },
     /// A timer started counting down.
@@ -1437,6 +1459,10 @@ pub struct PlayerState {
     /// slide id -> object (or interactive group) id -> state. Kept across visits ("resume saved state").
     pub object_states: BTreeMap<String, BTreeMap<String, String>>,
     pub visited: BTreeSet<String>,
+    /// slide id -> objects (or interactive groups) the learner has used, only those an
+    /// `object_visited` condition on the slide names.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub visited_objects: BTreeMap<String, BTreeSet<String>>,
     /// Runtime-only: playback speed in quarters (`2..=8`); `0` means 1x. Never in
     /// suspend data; it stays across slide changes.
     #[serde(default, skip_serializing_if = "is_zero_u8")]
@@ -1763,6 +1789,17 @@ pub struct Player<'c> {
     /// when its preceding `Input::Click` in the same frame triggered a slide jump,
     /// lightbox transition, or course exit.
     suppress_next_double_click: Option<String>,
+    /// Set while the `slide_left` triggers run: the learner is already on the
+    /// way to another slide, so no action may leave the slide again.
+    leaving: bool,
+    /// The media that play (`Course.BackgroundAudio` too), as far as `media_starts` and
+    /// `media_pauses` have followed them. Set again at every input.
+    media_running: BTreeSet<String>,
+    /// Timeline seeks asked for by actions, run when the input's own events are done.
+    pending_seeks: Vec<run::PendingSeek>,
+    /// The last object an action gave the focus to, with a count that tells two
+    /// requests for the same object apart.
+    focus_request: Option<(u64, String)>,
     /// Whether the end of a time limit closed an open graded question on this input.
     time_closed_question: bool,
     /// The quiz that reports to the LMS was submitted on this input.
@@ -1910,11 +1947,7 @@ impl<'c> Player<'c> {
         let st = PlayerState {
             slide: start_slide,
             draw_seed: seed,
-            variables: course
-                .variables
-                .iter()
-                .map(|v| (v.name.clone(), v.value.clone()))
-                .collect(),
+            variables: start_values::start_values(course, seed),
             ..PlayerState::default()
         };
         let mut p = Self {
@@ -1933,6 +1966,10 @@ impl<'c> Player<'c> {
             actions_warned: false,
             hover_restores: BTreeMap::new(),
             suppress_next_double_click: None,
+            leaving: false,
+            media_running: BTreeSet::new(),
+            pending_seeks: Vec::new(),
+            focus_request: None,
             time_closed_question: false,
             reporting_quiz_submitted: false,
         };
@@ -1947,11 +1984,7 @@ impl<'c> Player<'c> {
         let slides = draw::play_order(course, 0);
         let st = PlayerState {
             slide: draw::expanded_start(course, &slides, 0),
-            variables: course
-                .variables
-                .iter()
-                .map(|v| (v.name.clone(), v.value.clone()))
-                .collect(),
+            variables: start_values::start_values(course, 0),
             ..PlayerState::default()
         };
         let mut p = Self {
@@ -1970,6 +2003,10 @@ impl<'c> Player<'c> {
             actions_warned: false,
             hover_restores: BTreeMap::new(),
             suppress_next_double_click: None,
+            leaving: false,
+            media_running: BTreeSet::new(),
+            pending_seeks: Vec::new(),
+            focus_request: None,
             time_closed_question: false,
             reporting_quiz_submitted: false,
         };
@@ -2138,6 +2175,10 @@ impl<'c> Player<'c> {
             actions_warned: false,
             hover_restores: BTreeMap::new(),
             suppress_next_double_click: None,
+            leaving: false,
+            media_running: BTreeSet::new(),
+            pending_seeks: Vec::new(),
+            focus_request: None,
             time_closed_question: false,
             reporting_quiz_submitted: false,
         };
@@ -3181,7 +3222,8 @@ impl<'c> Player<'c> {
         self.st.timers.get(object).is_some_and(|t| t.ended)
     }
 
-    /// Replaces `%Name%` with the current value of the referenced user or built-in variable.
+    /// Replaces `%Name%` with the current value of the referenced user or built-in variable,
+    /// formatted when the reference carries a number format (`%Name:0.00%`).
     #[must_use]
     pub fn display_text(&self, text: &str) -> String {
         const MAX_LEN: usize = 65536;
@@ -3202,10 +3244,22 @@ impl<'c> Player<'c> {
                     continue;
                 }
 
-                if let Some((name, next)) = coursecraft_course::parse_variable_reference_at(text, i)
+                if let Some((name, format, next)) =
+                    coursecraft_course::parse_formatted_reference_at(text, i)
                     && let Some(val) = self.value(name)
                 {
-                    let formatted = format_display_value(&val);
+                    let blank = matches!(val, Value::Number(n) if n == 0.0)
+                        && self
+                            .course
+                            .variable(name)
+                            .is_some_and(|v| v.empty_when_zero);
+                    let formatted = if blank {
+                        String::new()
+                    } else {
+                        format
+                            .and_then(|format| number_format::format_number(&val, format))
+                            .unwrap_or_else(|| format_display_value(&val))
+                    };
                     if !push_str_capped(&mut out, &formatted, MAX_LEN) {
                         break;
                     }
@@ -4321,7 +4375,8 @@ fn is_false(value: &bool) -> bool {
     !*value
 }
 
-pub(crate) fn format_display_value(val: &Value) -> String {
+#[must_use]
+pub fn format_display_value(val: &Value) -> String {
     match val {
         Value::Bool(b) => {
             if *b {
@@ -4420,6 +4475,18 @@ mod m109_s3_tests;
 mod m41_swipe_tests;
 #[cfg(test)]
 mod m51_trace_tests;
+#[cfg(test)]
+mod m57_action_tests;
+#[cfg(test)]
+mod m57_event_tests;
+#[cfg(test)]
+mod m57_follow_up_tests;
+#[cfg(test)]
+mod m57_start_value_tests;
+#[cfg(test)]
+mod m57_variable_tests;
+#[cfg(test)]
+mod m57_visited_tests;
 #[cfg(test)]
 mod m76_master_triggers_tests;
 #[cfg(test)]

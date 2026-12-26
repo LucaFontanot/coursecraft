@@ -4479,13 +4479,10 @@ fn remap_value_source(
     objects: &BTreeMap<String, String>,
     course: &Course,
 ) -> bool {
-    match value {
-        coursecraft_course::ValueSource::Variable { variable } => {
-            remap_variable_name(variable, objects, course)
-        }
-        coursecraft_course::ValueSource::Constant(_)
-        | coursecraft_course::ValueSource::Random { .. } => true,
-    }
+    value
+        .variables_mut()
+        .into_iter()
+        .all(|variable| remap_variable_name(variable, objects, course))
 }
 
 /// A media target: the course's background audio is not on any slide, so it
@@ -4511,8 +4508,16 @@ fn remap_event(event: &mut Event, r: &Remap<'_>) -> bool {
         | Event::HoverStart { object, .. }
         | Event::HoverEnd { object }
         | Event::MarkerOpened { object }
+        | Event::FocusGained { object }
+        | Event::FocusLost { object }
+        | Event::MediaReaches { object, .. }
+        | Event::RightClick { object }
+        | Event::SliderReleased { object }
         | Event::MarkerClosed { object } => remap_object(object, r),
-        Event::MediaEnds { object } => remap_media_object(object, r),
+        Event::MediaEnds { object }
+        | Event::MediaStarts { object }
+        | Event::MediaPauses { object } => remap_media_object(object, r),
+        Event::LayerShown { layer } | Event::LayerHidden { layer } => remap_layer(layer, r),
         Event::CueReached { object, .. } => remap_object(object, r),
         Event::StateChanges { object, .. } | Event::AnimationCompletes { object, .. } => {
             remap_object(object, r)
@@ -4527,7 +4532,7 @@ fn remap_event(event: &mut Event, r: &Remap<'_>) -> bool {
             remap_object(a, r) && remap_object(b, r)
         }
         Event::TimerEnds { timer } => remap_object(timer, r),
-        Event::Submit | Event::ChoiceSelected { .. } => true,
+        Event::Submit | Event::SlideLeft | Event::ChoiceSelected { .. } => true,
     }
 }
 
@@ -4563,7 +4568,8 @@ fn remap_action(action: &mut Action, r: &Remap<'_>) -> bool {
         | Action::ResetTimer { timer: object }
         | Action::MoveOnPath { object, .. }
         | Action::MoveToStart { object, .. }
-        | Action::Emphasize { object, .. } => remap_object(object, r),
+        | Action::Emphasize { object, .. }
+        | Action::SetFocus { object } => remap_object(object, r),
         Action::SetVariable {
             variable, value, ..
         } => {
@@ -4572,13 +4578,15 @@ fn remap_action(action: &mut Action, r: &Remap<'_>) -> bool {
                     .as_mut()
                     .is_none_or(|v| remap_value_source(v, r.objects, r.course))
         }
-        Action::PauseTimeline { timeline } | Action::ResumeTimeline { timeline } => {
-            match timeline {
-                Some(TimelineTarget::Layer(id)) => remap_layer(id, r),
-                None | Some(TimelineTarget::Slide) => true,
-            }
-        }
-        Action::SubmitQuestion
+        Action::PauseTimeline { timeline }
+        | Action::ResumeTimeline { timeline }
+        | Action::SeekTimeline { timeline, .. } => match timeline {
+            Some(TimelineTarget::Layer(id)) => remap_layer(id, r),
+            None | Some(TimelineTarget::Slide) => true,
+        },
+        Action::StopAllMedia
+        | Action::ResetObjectStates
+        | Action::SubmitQuestion
         | Action::SubmitResults
         | Action::RetryQuiz
         | Action::ReviewQuiz
@@ -4614,7 +4622,9 @@ fn remap_condition(condition: &mut Condition, r: &Remap<'_>) -> bool {
             remap_variable_name(variable, r.objects, r.course)
                 && remap_value_source(value, r.objects, r.course)
         }
-        Condition::ObjectState { object, .. } => remap_object(object, r),
+        Condition::ObjectState { object, .. } | Condition::ObjectVisited { object, .. } => {
+            remap_object(object, r)
+        }
     }
 }
 
@@ -4776,7 +4786,7 @@ fn remap_condition_targets(condition: &mut Condition, targets: &BTreeMap<String,
             }
         }
         Condition::Not(inner) => remap_condition_targets(inner, targets),
-        Condition::ObjectState { object, .. } => {
+        Condition::ObjectState { object, .. } | Condition::ObjectVisited { object, .. } => {
             if let Some(new_id) = targets.get(object) {
                 *object = new_id.clone();
             }
@@ -4791,11 +4801,12 @@ fn remap_condition_targets(condition: &mut Condition, targets: &BTreeMap<String,
             {
                 *variable = coursecraft_course::timer_remaining_variable(new_id);
             }
-            if let coursecraft_course::ValueSource::Variable { variable } = value
-                && let Some(new_id) = coursecraft_course::timer_id_for_remaining_variable(variable)
+            for variable in value.variables_mut() {
+                if let Some(new_id) = coursecraft_course::timer_id_for_remaining_variable(variable)
                     .and_then(|timer| targets.get(timer))
-            {
-                *variable = coursecraft_course::timer_remaining_variable(new_id);
+                {
+                    *variable = coursecraft_course::timer_remaining_variable(new_id);
+                }
             }
         }
     }

@@ -21,6 +21,8 @@ fn course_with_many_variables() -> Course {
         course.variables.push(coursecraft_course::VariableDef {
             name: format!("very_long_variable_name_for_testing_split_pane_overflow_{i}"),
             value: coursecraft_course::Value::Text(format!("value_{i}_abcdefghijklmnopqrstuvwxyz")),
+            random_start: None,
+            empty_when_zero: false,
         });
     }
     course

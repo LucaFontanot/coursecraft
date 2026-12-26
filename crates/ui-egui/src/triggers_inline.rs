@@ -87,6 +87,30 @@ pub(crate) fn is_valid_video_with_cues(slide: &Slide, id: &str) -> bool {
         .is_some_and(|(o, _)| matches!(&o.kind, ObjectKind::Video { cues, .. } if !cues.is_empty()))
 }
 
+/// A slider or a dial.
+pub(crate) fn is_slider_object(object: &coursecraft_course::Object) -> bool {
+    matches!(
+        object.kind,
+        ObjectKind::Slider { .. } | ObjectKind::Dial { .. }
+    )
+}
+
+/// An audio or a video: media with a position in a file.
+pub(crate) fn is_clip_object(object: &coursecraft_course::Object) -> bool {
+    matches!(
+        object.kind,
+        ObjectKind::Audio { .. } | ObjectKind::Video { .. }
+    )
+}
+
+pub(crate) fn is_valid_slider_target(slide: &Slide, id: &str) -> bool {
+    slide.object(id).is_some_and(|(o, _)| is_slider_object(o))
+}
+
+pub(crate) fn is_valid_clip_target(slide: &Slide, id: &str) -> bool {
+    slide.object(id).is_some_and(|(o, _)| is_clip_object(o))
+}
+
 pub(crate) fn is_valid_marker_target(slide: &Slide, id: &str) -> bool {
     all_objects(slide)
         .into_iter()
@@ -899,18 +923,28 @@ fn is_set_var_compatible(
             Some(ValueSource::Random { .. }) => target_kind == ValueKind::Number,
             None => false,
         },
-        VarOp::Add | VarOp::Subtract | VarOp::Multiply | VarOp::Divide => {
+        VarOp::Absolute => target_kind == ValueKind::Number,
+        VarOp::Append => target_kind == ValueKind::Text && value.is_some(),
+        VarOp::Add
+        | VarOp::Subtract
+        | VarOp::Multiply
+        | VarOp::Divide
+        | VarOp::Modulo
+        | VarOp::Min
+        | VarOp::Max
+        | VarOp::Round => {
             if target_kind != ValueKind::Number {
                 return false;
             }
             match value {
                 Some(ValueSource::Constant(Value::Number(n))) => {
-                    n.is_finite() && (op != VarOp::Divide || *n != 0.0)
+                    n.is_finite() && (!op.divides() || *n != 0.0)
                 }
                 Some(ValueSource::Variable { variable: src }) => {
                     resolve_known_var_kind(src, slide, course) == Some(ValueKind::Number)
                 }
                 Some(ValueSource::Random { .. }) => true,
+                None => op == VarOp::Round,
                 _ => false,
             }
         }
@@ -1025,6 +1059,8 @@ pub(crate) enum ObjectFilter {
     MarkerOnly,
     TimerOnly,
     DraggableOnly,
+    SliderOnly,
+    ClipsOnly,
 }
 
 /// The objects (and groups) `filter` lets through, as `(id, label)`.
@@ -1096,6 +1132,20 @@ pub(crate) fn collect_object_choices(
                 }
             }
         }
+        ObjectFilter::SliderOnly => {
+            for obj in all_objects(slide) {
+                if is_slider_object(obj) {
+                    out.push((obj.id.clone(), object_label(slide, &obj.id)));
+                }
+            }
+        }
+        ObjectFilter::ClipsOnly => {
+            for obj in all_objects(slide) {
+                if is_clip_object(obj) {
+                    out.push((obj.id.clone(), media_object_label(slide, &obj.id)));
+                }
+            }
+        }
         ObjectFilter::DraggableOnly => {
             for obj in all_objects(slide) {
                 if obj.drag.is_some() {
@@ -1118,7 +1168,9 @@ fn render_object_picker(
 ) {
     let (current_id, filter): (&str, ObjectFilter) = match slot {
         InlineSlotKind::ActionObject => match &trig.action {
-            Action::ChangeState { object, .. } => (object, ObjectFilter::AllWithGroups),
+            Action::ChangeState { object, .. } | Action::SetFocus { object } => {
+                (object, ObjectFilter::AllWithGroups)
+            }
             Action::PlayMedia { object }
             | Action::PauseMedia { object }
             | Action::ToggleMedia { object }
@@ -1134,6 +1186,9 @@ fn render_object_picker(
         InlineSlotKind::EventObject => match &trig.when {
             Event::Click { object }
             | Event::DoubleClick { object }
+            | Event::RightClick { object }
+            | Event::FocusGained { object }
+            | Event::FocusLost { object }
             | Event::ClickOutside { object }
             | Event::HoverStart { object, .. }
             | Event::HoverEnd { object }
@@ -1141,7 +1196,11 @@ fn render_object_picker(
             Event::KeyPressed {
                 object: Some(obj), ..
             } => (obj, ObjectFilter::AllWithGroups),
-            Event::MediaEnds { object } => (object, ObjectFilter::MediaWithBackground),
+            Event::MediaEnds { object }
+            | Event::MediaStarts { object }
+            | Event::MediaPauses { object } => (object, ObjectFilter::MediaWithBackground),
+            Event::MediaReaches { object, .. } => (object, ObjectFilter::ClipsOnly),
+            Event::SliderReleased { object } => (object, ObjectFilter::SliderOnly),
             Event::CueReached { object, .. } => (object, ObjectFilter::VideoWithCuesOnly),
             Event::DroppedOn { object, .. } => (object, ObjectFilter::DraggableOnly),
             Event::ObjectsIntersect { a, .. } | Event::ObjectsStopIntersecting { a, .. } => {
@@ -1243,7 +1302,8 @@ fn render_object_picker(
                     | Action::ToggleMedia { object }
                     | Action::StopMedia { object }
                     | Action::MoveToStart { object, .. }
-                    | Action::Emphasize { object, .. } => *object = id,
+                    | Action::Emphasize { object, .. }
+                    | Action::SetFocus { object } => *object = id,
                     Action::StartTimer { timer }
                     | Action::PauseTimer { timer }
                     | Action::ResetTimer { timer } => *timer = id,
@@ -1252,6 +1312,13 @@ fn render_object_picker(
                 InlineSlotKind::EventObject => match &mut next.when {
                     Event::Click { object }
                     | Event::DoubleClick { object }
+                    | Event::RightClick { object }
+                    | Event::FocusGained { object }
+                    | Event::FocusLost { object }
+                    | Event::SliderReleased { object }
+                    | Event::MediaStarts { object }
+                    | Event::MediaPauses { object }
+                    | Event::MediaReaches { object, .. }
                     | Event::ClickOutside { object }
                     | Event::HoverStart { object, .. }
                     | Event::HoverEnd { object }
@@ -1384,8 +1451,14 @@ fn render_action_layer_picker(
                 }
             }
         }
-        Action::PauseTimeline { timeline } | Action::ResumeTimeline { timeline } => {
-            let is_pause = matches!(trig.action, Action::PauseTimeline { .. });
+        Action::PauseTimeline { timeline }
+        | Action::ResumeTimeline { timeline }
+        | Action::SeekTimeline { timeline, .. } => {
+            let on = |timeline: Option<TimelineTarget>| match &trig.action {
+                Action::PauseTimeline { .. } => Action::PauseTimeline { timeline },
+                Action::SeekTimeline { ms, .. } => Action::SeekTimeline { ms: *ms, timeline },
+                _ => Action::ResumeTimeline { timeline },
+            };
             if let Some(TimelineTarget::Layer(l)) = timeline
                 && slide.layer(l).is_none()
             {
@@ -1397,11 +1470,7 @@ fn render_action_layer_picker(
                     .clicked()
             {
                 let mut next = trig.clone();
-                next.action = if is_pause {
-                    Action::PauseTimeline { timeline: None }
-                } else {
-                    Action::ResumeTimeline { timeline: None }
-                };
+                next.action = on(None);
                 *updated_trigger = Some(next);
             }
             let base_selected = if selected_layer.is_some() {
@@ -1414,12 +1483,7 @@ fn render_action_layer_picker(
                 .clicked()
             {
                 let mut next = trig.clone();
-                let t = Some(TimelineTarget::Slide);
-                next.action = if is_pause {
-                    Action::PauseTimeline { timeline: t }
-                } else {
-                    Action::ResumeTimeline { timeline: t }
-                };
+                next.action = on(Some(TimelineTarget::Slide));
                 *updated_trigger = Some(next);
             }
             for l in &slide.layers {
@@ -1429,12 +1493,7 @@ fn render_action_layer_picker(
                     .clicked()
                 {
                     let mut next = trig.clone();
-                    let t = Some(TimelineTarget::Layer(l.id.clone()));
-                    next.action = if is_pause {
-                        Action::PauseTimeline { timeline: t }
-                    } else {
-                        Action::ResumeTimeline { timeline: t }
-                    };
+                    next.action = on(Some(TimelineTarget::Layer(l.id.clone())));
                     *updated_trigger = Some(next);
                 }
             }
@@ -1454,16 +1513,22 @@ fn render_event_layer_picker(
         Event::TimelineStarts { layer }
         | Event::TimelineEnds { layer }
         | Event::TimelineReaches { layer, .. } => layer.as_deref(),
+        Event::LayerShown { layer } | Event::LayerHidden { layer } => Some(layer.as_str()),
         _ => return,
     };
+    let has_base = !matches!(
+        &trig.when,
+        Event::LayerShown { .. } | Event::LayerHidden { .. }
+    );
     if let Some(l) = current_layer
         && slide.layer(l).is_none()
     {
         missing_header(ui, &layer_name(slide, l), p);
     }
-    if ui
-        .selectable_label(current_layer.is_none(), crate::tl!("Base slide"))
-        .clicked()
+    if has_base
+        && ui
+            .selectable_label(current_layer.is_none(), crate::tl!("Base slide"))
+            .clicked()
     {
         let mut next = trig.clone();
         match &mut next.when {
@@ -1492,6 +1557,9 @@ fn render_event_layer_picker(
             match &mut next.when {
                 Event::TimelineStarts { layer } | Event::TimelineEnds { layer } => {
                     *layer = Some(l.id.clone());
+                }
+                Event::LayerShown { layer } | Event::LayerHidden { layer } => {
+                    layer.clone_from(&l.id);
                 }
                 Event::TimelineReaches { layer, cue, .. } => {
                     *layer = Some(l.id.clone());
@@ -1668,8 +1736,16 @@ fn render_value_picker(
                 if ui.button(crate::tl!("Apply")).clicked() || enter {
                     match picker.num_buf.trim().parse::<f64>() {
                         Ok(n) if n.is_finite() => {
-                            if *op == VarOp::Divide && n == 0.0 {
+                            let most = f64::from(coursecraft_course::MAX_ROUND_DECIMALS);
+                            if op.divides() && n == 0.0 {
                                 picker.error = Some(crate::tl!("Cannot divide by zero").to_owned());
+                            } else if *op == VarOp::Round
+                                && (n.fract() != 0.0 || !(0.0..=most).contains(&n))
+                            {
+                                picker.error = Some(
+                                    crate::tl!("Enter a whole number of decimals from 0 to 10")
+                                        .to_owned(),
+                                );
                             } else {
                                 let mut next = trig.clone();
                                 next.action = Action::SetVariable {

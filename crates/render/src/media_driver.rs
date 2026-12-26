@@ -245,7 +245,7 @@ fn is_lottie(player: &Player<'_>, object: Option<&str>) -> bool {
         .is_some_and(|(obj, _)| matches!(obj.kind, ObjectKind::Lottie { .. }))
 }
 
-/// Whether a video object carries cues.
+/// Whether a video object carries cues, or times a trigger waits for.
 #[cfg(not(target_arch = "wasm32"))]
 fn video_has_cues(player: &Player<'_>, object: &str) -> bool {
     player
@@ -254,6 +254,12 @@ fn video_has_cues(player: &Player<'_>, object: &str) -> bool {
         .is_some_and(
             |(obj, _)| matches!(&obj.kind, ObjectKind::Video { cues, .. } if !cues.is_empty()),
         )
+        || player.current_slide().is_some_and(|slide| {
+            coursecraft_logic::watches_media_time(slide, object)
+                && slide
+                    .object(object)
+                    .is_some_and(|(obj, _)| matches!(obj.kind, ObjectKind::Video { .. }))
+        })
 }
 
 /// Ids of every video object on `slide` (base and layers).
@@ -1181,7 +1187,8 @@ impl MediaDriver {
                     let needs_time = watching
                         || !cues.is_empty()
                         || options.trim_end_ms.is_some()
-                        || options.has_cuts();
+                        || options.has_cuts()
+                        || coursecraft_logic::watches_media_time(slide, &object.id);
                     let has_fade = *fade_in_ms > 0 || *fade_out_ms > 0;
                     (needs_time || has_fade).then(|| (object.id.clone(), options, needs_time))
                 }
@@ -1199,7 +1206,9 @@ impl MediaDriver {
                         fade_in_ms: *fade_in_ms,
                         fade_out_ms: *fade_out_ms,
                     };
-                    let needs_time = options.trim_end_ms.is_some() || options.has_cuts();
+                    let needs_time = options.trim_end_ms.is_some()
+                        || options.has_cuts()
+                        || coursecraft_logic::watches_media_time(slide, &object.id);
                     let has_fade = *fade_in_ms > 0 || *fade_out_ms > 0;
                     (needs_time || has_fade).then(|| (object.id.clone(), options, needs_time))
                 }

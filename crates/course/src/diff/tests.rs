@@ -336,6 +336,8 @@ fn variables_banks_resources_glossary() {
     b.variables.push(crate::VariableDef {
         name: "extra".into(),
         value: crate::Value::Bool(true),
+        random_start: None,
+        empty_when_zero: false,
     });
     b.resources.push(crate::Resource {
         id: "r1".into(),

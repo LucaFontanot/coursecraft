@@ -929,6 +929,8 @@ fn m53_b33_mp4_slide_finished_advances_when_nav_is_hidden_or_locked() {
     locked.variables.push(coursecraft_course::VariableDef {
         name: "gate".to_owned(),
         value: coursecraft_course::Value::Bool(false),
+        random_start: None,
+        empty_when_zero: false,
     });
     locked.player.next_requires = coursecraft_course::NextRequirement::Variable {
         name: "gate".to_owned(),

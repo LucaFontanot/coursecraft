@@ -219,6 +219,8 @@ fn m51_s5_oversized_suspend_data_triggers_warning_and_overflow_flag() {
     course.variables.push(VariableDef {
         name: "huge_notes".to_owned(),
         value: CourseValue::Text(String::new()),
+        random_start: None,
+        empty_when_zero: false,
     });
     // Generate a high-entropy string so deflate compression still exceeds 4,096 chars.
     let mut seed: u64 = 0x1234_5678_9abc_def0;
@@ -358,6 +360,8 @@ fn m54_i12_close_and_reopen_returns_unstarted_state_for_both_resume_and_fresh() 
     no_resume_course.variables.push(VariableDef {
         name: "huge_notes".to_owned(),
         value: CourseValue::Text(String::new()),
+        random_start: None,
+        empty_when_zero: false,
     });
     let mut seed: u64 = 0x1234_5678_9abc_def0;
     let mut payload = String::with_capacity(6500);

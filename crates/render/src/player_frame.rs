@@ -982,12 +982,14 @@ impl PlayerFrame {
         }
         // Object focus only matters while the learner is working by keyboard.
         // Report what the runtime does not already know, including clearing it
-        // when a pointer press ends keyboard mode or the slide changes.
+        // when a pointer press ends keyboard mode or the slide changes. A text
+        // entry that listens for focus also counts while it takes typing after
+        // a pointer press.
         let focused_object = match self.focus.focused() {
-            Some(crate::focus::FocusTarget::Object(id)) if self.focus.keyboard_mode() => {
-                Some(id.clone())
-            }
-            _ => None,
+            Some(
+                crate::focus::FocusTarget::Object(id) | crate::focus::FocusTarget::DragItem(id),
+            ) if self.focus.keyboard_mode() => Some(id.clone()),
+            _ => crate::focus::typing_in_watched_entry(ui, player),
         };
         if focused_object.as_deref() != player.state().focused_object.as_deref() {
             inputs.insert(

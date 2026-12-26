@@ -66,6 +66,12 @@ impl<'c> Player<'c> {
         for id in changed {
             self.invalidate_hover_restore(&id);
         }
+        if let Some(visited) = self.st.visited_objects.get_mut(&slide.id) {
+            visited.retain(|id| {
+                !layer.objects.iter().any(|o| o.id == *id)
+                    && !layer.groups.iter().any(|g| g.id == *id)
+            });
+        }
     }
 
     /// Whether `unit` (object or interactive group id) belongs to a button set.
@@ -349,6 +355,9 @@ impl<'c> Player<'c> {
                 return;
             }
             states.insert(group_id.clone(), state.to_owned());
+            if state == "visited" {
+                self.note_visited(slide, &group_id, out);
+            }
             self.invalidate_hover_restore(&group_id);
             self.clear_stale_marker(out);
             out.push(Effect::StateChanged {
@@ -377,6 +386,9 @@ impl<'c> Player<'c> {
             return;
         }
         states.insert(object.to_owned(), state.to_owned());
+        if state == "visited" {
+            self.note_visited(slide, object, out);
+        }
         self.invalidate_hover_restore(object);
         self.clear_stale_marker(out);
         out.push(Effect::StateChanged {

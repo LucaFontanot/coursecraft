@@ -1705,6 +1705,8 @@ fn m53_b37_finish_session_keeps_total_keepalive_under_60kb_and_delivers_terminat
     course.variables.push(coursecraft_course::VariableDef {
         name: "pad".to_owned(),
         value: coursecraft_course::Value::Text(String::new()),
+        random_start: None,
+        empty_when_zero: false,
     });
     let mut lrs = cmi5_lrs().with(LrsMethod::Post, "/statements", 500, "busy");
     let mut bridge = XapiBridge::new(cmi5_params(), Flavor::Cmi5, &course);
@@ -1787,6 +1789,8 @@ fn m53_b37_keepalive_skips_progress_when_combined_with_critical_exceeds_cap() {
     course.variables.push(coursecraft_course::VariableDef {
         name: "pad".to_owned(),
         value: coursecraft_course::Value::Text(String::new()),
+        random_start: None,
+        empty_when_zero: false,
     });
     let mut lrs = cmi5_lrs().with(LrsMethod::Post, "/statements", 500, "busy");
     let mut bridge = XapiBridge::new(cmi5_params(), Flavor::Cmi5, &course);
@@ -2022,6 +2026,37 @@ fn m89_fix_checkpoint_progress_put_teaches_that_the_document_exists() {
     let last = puts.last().expect("a progress write at the end");
     assert_eq!(header(last, "If-Match"), Some("*"));
     assert_eq!(header(last, "If-None-Match"), None);
+}
+
+#[test]
+fn a_visit_alone_is_saved_in_the_progress_document() {
+    let course = Course::from_json(crate::tests::VISIT_COURSE).expect("course");
+    let mut lrs = xapi_lrs();
+    let mut bridge = XapiBridge::new(xapi_params(), Flavor::Xapi, &course);
+    let (_plan, _warnings, mut now) = handshake(&mut bridge, &mut lrs, &course);
+    let mut player = Player::new(&course).expect("player");
+    let click = Input::Click { object: "a".into() };
+    for input in [Input::Start, click] {
+        let effects = player.handle(&input);
+        let _ = bridge.after_input(&mut lrs, &course, player.state(), &effects, 0, now);
+        let _ = settle(&mut bridge, &mut lrs, &course, &mut now);
+    }
+    let _ = bridge.finish_session(&mut lrs, &course, Some(player.state()), 1000);
+    let saved = lrs
+        .requests
+        .iter()
+        .rfind(|request| request.method == LrsMethod::Put)
+        .and_then(|request| request.body.clone())
+        .expect("progress document saved");
+    let saved: Value = serde_json::from_str(&saved).expect("progress JSON");
+    let state = coursecraft_logic::decode_suspend(&course, saved["suspend"].as_str().unwrap_or(""))
+        .expect("state");
+    assert!(
+        state
+            .visited_objects
+            .get("s1")
+            .is_some_and(|ids| ids.contains("a"))
+    );
 }
 
 #[test]

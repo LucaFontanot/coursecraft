@@ -1324,6 +1324,13 @@ fn event_references_target(event: &Event, target_id: &str) -> bool {
         | Event::CueReached { object, .. }
         | Event::AnimationCompletes { object, .. }
         | Event::MarkerOpened { object }
+        | Event::FocusGained { object }
+        | Event::FocusLost { object }
+        | Event::MediaStarts { object }
+        | Event::MediaPauses { object }
+        | Event::MediaReaches { object, .. }
+        | Event::RightClick { object }
+        | Event::SliderReleased { object }
         | Event::MarkerClosed { object } => object == target_id,
         Event::KeyPressed { object, .. } => object.as_deref() == Some(target_id),
         Event::DroppedOn { object, target } => object == target_id || target == target_id,
@@ -1338,6 +1345,9 @@ fn event_references_target(event: &Event, target_id: &str) -> bool {
         | Event::TimelineEnds { .. }
         | Event::TimelineReaches { .. }
         | Event::Submit
+        | Event::SlideLeft
+        | Event::LayerShown { .. }
+        | Event::LayerHidden { .. }
         | Event::ChoiceSelected { .. } => false,
     }
 }
@@ -1351,7 +1361,8 @@ fn action_references_target(action: &Action, target_id: &str) -> bool {
         | Action::StopMedia { object }
         | Action::MoveOnPath { object, .. }
         | Action::MoveToStart { object, .. }
-        | Action::Emphasize { object, .. } => object == target_id,
+        | Action::Emphasize { object, .. }
+        | Action::SetFocus { object } => object == target_id,
         Action::StartTimer { timer }
         | Action::PauseTimer { timer }
         | Action::ResetTimer { timer } => timer == target_id,
@@ -1361,6 +1372,9 @@ fn action_references_target(action: &Action, target_id: &str) -> bool {
         | Action::SetVariable { .. }
         | Action::PauseTimeline { .. }
         | Action::ResumeTimeline { .. }
+        | Action::SeekTimeline { .. }
+        | Action::StopAllMedia
+        | Action::ResetObjectStates
         | Action::SubmitQuestion
         | Action::SubmitResults
         | Action::RetryQuiz
@@ -1383,7 +1397,9 @@ fn condition_references_target(condition: &Condition, target_id: &str) -> bool {
             .iter()
             .any(|inner| condition_references_target(inner, target_id)),
         Condition::Not(inner) => condition_references_target(inner, target_id),
-        Condition::ObjectState { object, .. } => object == target_id,
+        Condition::ObjectState { object, .. } | Condition::ObjectVisited { object, .. } => {
+            object == target_id
+        }
         Condition::Compare {
             variable, value, ..
         } => [Some(variable.as_str()), value.as_variable()]

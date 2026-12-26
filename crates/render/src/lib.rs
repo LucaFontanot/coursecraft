@@ -133,6 +133,8 @@ mod m49_group_anim_tests;
 #[cfg(test)]
 mod m49_master_anim_tests;
 #[cfg(test)]
+mod m57_right_click_tests;
+#[cfg(test)]
 mod m60_backdrop_cache_tests;
 #[cfg(test)]
 mod m60_effects_render_tests;

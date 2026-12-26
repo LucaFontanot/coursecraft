@@ -1546,13 +1546,26 @@ pub fn snippet(text: &str, range: Range<usize>) -> (String, Range<usize>) {
     (out, match_start..match_end)
 }
 
-/// Parse a `%name%` variable reference starting at byte index `start` in `text`.
-///
-/// Returns `Some((name, next_index))` when `text` at `start` begins with a
-/// single `%` (not `%%`), has a closing `%` with `1..=128` bytes between them,
-/// and every character in `name` is ASCII alphanumeric, `_`, `-`, or `.`.
+/// Parse a `%name%` or `%name:format%` variable reference starting at byte index `start`
+/// in `text`. Returns the name and the index after the reference; see
+/// [`parse_formatted_reference_at`] for the rules.
 #[must_use]
 pub fn parse_variable_reference_at(text: &str, start: usize) -> Option<(&str, usize)> {
+    parse_formatted_reference_at(text, start).map(|(name, _, next)| (name, next))
+}
+
+/// Parse a variable reference starting at byte index `start` in `text`.
+///
+/// Returns `Some((name, format, next_index))` when `text` at `start` begins with a
+/// single `%` (not `%%`), has a closing `%` with `1..=128` bytes between them,
+/// and every character in `name` is ASCII alphanumeric, `_`, `-`, or `.`. A number
+/// format may follow the name after a colon: ASCII letters, digits, `.`, `,` and `:`.
+/// Whether the format is one the player knows is not checked here.
+#[must_use]
+pub fn parse_formatted_reference_at(
+    text: &str,
+    start: usize,
+) -> Option<(&str, Option<&str>, usize)> {
     let bytes = text.as_bytes();
     if bytes.get(start) != Some(&b'%') {
         return None;
@@ -1567,19 +1580,36 @@ pub fn parse_variable_reference_at(text: &str, start: usize) -> Option<(&str, us
         .skip(after_open)
         .find(|(_, byte)| **byte == b'%')
         .map(|(index, _)| index)?;
-    let name = text.get(after_open..close)?;
+    let inner = text.get(after_open..close)?;
+    let (name, format) = match inner.split_once(':') {
+        Some((name, format)) => (name, Some(format)),
+        None => (inner, None),
+    };
     if name.is_empty()
-        || name.len() > 128
+        || inner.len() > 128
         || !name
             .chars()
             .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-' || c == '.')
+        || !format.is_none_or(|format| {
+            format
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | ',' | ':'))
+        })
     {
         return None;
     }
-    Some((name, close.saturating_add(1)))
+    Some((name, format, close.saturating_add(1)))
 }
 
-/// Byte ranges of the `%name%` references in `text`, including both `%`
+/// The variable name inside a whole reference such as `%name%` or `%name:0.00%`
+/// (a span of [`variable_reference_spans`]).
+#[must_use]
+pub fn variable_reference_name(reference: &str) -> &str {
+    let inner = reference.trim_matches('%');
+    inner.split_once(':').map_or(inner, |(name, _)| name)
+}
+
+/// Byte ranges of the `%name%` and `%name:format%` references in `text`, including both `%`
 /// signs. The rules match the XLIFF placeholder check: `%%` is an escape, and
 /// a name is non-empty and at most 128 bytes.
 #[must_use]

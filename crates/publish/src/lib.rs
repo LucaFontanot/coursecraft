@@ -4065,14 +4065,15 @@ fn author_face_chars(
     media: &[(String, Arc<[u8]>)],
 ) -> Option<Vec<char>> {
     use coursecraft_course::{
-        ObjectKind, QuestionKind, ValueKind, builtin_variable_kind, variable_reference_spans,
+        ObjectKind, QuestionKind, ValueKind, builtin_variable_kind, variable_reference_name,
+        variable_reference_spans,
     };
     let mut seen = std::collections::BTreeSet::new();
     let mut unbounded = false;
     let mut push_text = |text: &str| {
         seen.extend(text.chars().filter(|ch| !ch.is_control()));
         for span in variable_reference_spans(text) {
-            let name = text[span].trim_matches('%');
+            let name = variable_reference_name(&text[span]);
             let kind = builtin_variable_kind(name).or_else(|| {
                 course
                     .variables
@@ -4081,7 +4082,7 @@ fn author_face_chars(
                     .map(|v| v.value.kind())
             });
             match kind {
-                Some(ValueKind::Number) => seen.extend("-0123456789.,%".chars()),
+                Some(ValueKind::Number) => seen.extend("-0123456789.,:%".chars()),
                 Some(ValueKind::Bool) => seen.extend("truefalse".chars()),
                 Some(ValueKind::Text) | None => unbounded = true,
             }

@@ -124,7 +124,9 @@ fn name_owner(action: &mut Action, from: Option<&str>, to: Option<&str>) {
     }
     match action {
         Action::HideLayer { layer } if layer.is_none() => *layer = from.map(str::to_owned),
-        Action::PauseTimeline { timeline } | Action::ResumeTimeline { timeline }
+        Action::PauseTimeline { timeline }
+        | Action::ResumeTimeline { timeline }
+        | Action::SeekTimeline { timeline, .. }
             if timeline.is_none() =>
         {
             *timeline = Some(match from {
@@ -162,7 +164,9 @@ fn condition_names(condition: &Condition, id: &str) -> bool {
             list.iter().any(|inner| condition_names(inner, id))
         }
         Condition::Not(inner) => condition_names(inner, id),
-        Condition::ObjectState { object, .. } => object == id,
+        Condition::ObjectState { object, .. } | Condition::ObjectVisited { object, .. } => {
+            object == id
+        }
         Condition::Compare { .. } => false,
     }
 }

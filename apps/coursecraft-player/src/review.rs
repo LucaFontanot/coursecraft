@@ -451,6 +451,7 @@ pub(crate) fn review_takes_course_input(input: &Input) -> bool {
         input,
         Input::Click { .. }
             | Input::DoubleClick { .. }
+            | Input::RightClick { .. }
             | Input::SlideBackgroundClick
             | Input::LinkClicked { .. }
             | Input::HoverStart { .. }
@@ -469,6 +470,7 @@ pub(crate) fn review_takes_course_input(input: &Input) -> bool {
             | Input::HotspotMarkerRemoved { .. }
             | Input::TextEntered { .. }
             | Input::SetInputValue { .. }
+            | Input::InputReleased { .. }
             | Input::MarkerToggled { .. }
             | Input::MarkersClosed
             | Input::CloseLightbox

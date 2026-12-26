@@ -223,9 +223,9 @@ impl Speller {
                     && let Some(rel) = rest.find('%')
                     && let Some(inner) = rest.get(..rel)
                     && !inner.is_empty()
-                    && inner
-                        .chars()
-                        .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '-'))
+                    && inner.chars().all(|c| {
+                        c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '-' | ':' | ',')
+                    })
                 {
                     pos = after_open + rel + 1;
                 } else {
