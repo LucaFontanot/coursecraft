@@ -1100,6 +1100,8 @@ impl PlayerFrame {
         }
         if player.restart_asked() {
             self.languages.close();
+            self.settings_menu.close();
+            self.more_menu.close();
         }
         self.follow_menu_request(player, strip_menu);
         let menu_was_open = self.drawer_open;
