@@ -3226,6 +3226,24 @@ fn check_object_motion_paths(cx: &mut Ctx<'_>, o: &Object) {
                 if path.duration_ms == 0 || path.duration_ms > 60000 {
                     cx.err_at("duration_ms", "motion path duration_ms must be 1..=60000");
                 }
+                if !(1..=crate::MAX_MOTION_REPEAT).contains(&path.repeat) {
+                    cx.err_at(
+                        "repeat",
+                        format!("motion path repeat must be 1..={}", crate::MAX_MOTION_REPEAT),
+                    );
+                }
+                if path.speed_px_s.is_some_and(|s| {
+                    !(crate::MOTION_SPEED_RANGE.0..=crate::MOTION_SPEED_RANGE.1).contains(&s)
+                }) {
+                    cx.err_at(
+                        "speed_px_s",
+                        format!(
+                            "motion path speed_px_s must be {}..={}",
+                            crate::MOTION_SPEED_RANGE.0,
+                            crate::MOTION_SPEED_RANGE.1
+                        ),
+                    );
+                }
                 if path
                     .start_ms
                     .is_some_and(|ms| ms > crate::MAX_TIMELINE_DURATION_MS)

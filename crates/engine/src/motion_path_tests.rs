@@ -108,3 +108,37 @@ fn odd_preset_parameters_are_refused() {
     }
     assert_eq!(s.course.to_json().expect("json"), before);
 }
+
+#[test]
+fn repeat_and_speed_are_set_cleared_and_undone() {
+    let (mut s, id) = session();
+    run(&mut s, &id, "add", json!({ "repeat": 4, "speed_px_s": 80 })).expect("add");
+    let path = paths(&s, &id).remove(0);
+    assert_eq!((path.repeat, path.speed_px_s), (4, Some(80.0)));
+    let before = s.course.to_json().expect("json");
+    // A duration takes over from the speed; `null` clears it too.
+    run(&mut s, &id, "update", json!({ "duration_ms": 900 })).expect("duration");
+    let path = paths(&s, &id).remove(0);
+    assert_eq!(
+        (path.duration_ms, path.speed_px_s, path.repeat),
+        (900, None, 4)
+    );
+    s.undo().expect("undo");
+    assert_eq!(s.course.to_json().expect("json"), before);
+    run(&mut s, &id, "update", json!({ "easing": "linear" })).expect("easing");
+    assert_eq!(paths(&s, &id)[0].speed_px_s, Some(80.0), "left alone");
+    run(&mut s, &id, "update", json!({ "speed_px_s": null })).expect("null");
+    assert_eq!(paths(&s, &id)[0].speed_px_s, None);
+    for bad in [
+        json!({ "repeat": 0 }),
+        json!({ "repeat": 1001 }),
+        json!({ "speed_px_s": 0 }),
+        json!({ "speed_px_s": 1e9 }),
+    ] {
+        let err = run(&mut s, &id, "update", bad.clone()).expect_err("refused");
+        assert!(
+            matches!(err, EngineError::BadParams { .. }),
+            "{bad}: {err:?}"
+        );
+    }
+}

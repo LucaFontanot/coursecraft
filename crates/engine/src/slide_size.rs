@@ -393,6 +393,13 @@ fn scale_object(o: &mut Object, m: Map) {
             .flatten()
             .flat_map(|pair| pair.iter_mut())
             .for_each(project);
+        // The same speed on the resized slide: the path takes as long as before.
+        if let Some(speed) = path.speed_px_s.as_mut() {
+            *speed = m.len(*speed).clamp(
+                coursecraft_course::MOTION_SPEED_RANGE.0,
+                coursecraft_course::MOTION_SPEED_RANGE.1,
+            );
+        }
     }
     for state in &mut o.states {
         scale_state(state, m);

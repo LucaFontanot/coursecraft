@@ -34,6 +34,8 @@ mod media;
 mod media_edit;
 mod model;
 mod motion_shapes;
+#[cfg(test)]
+mod motion_timing_tests;
 mod named_styles;
 mod off_slide;
 pub mod outline;
@@ -133,6 +135,7 @@ pub use audit::{
 };
 
 pub use logic_guard::{LogicFix, suggest_logic_fix};
+pub use model::{MAX_MOTION_REPEAT, MOTION_SPEED_RANGE};
 pub use model::{
     ALL_THEME_COLOR_SLOTS, AUTO_BUILTIN_STATES, Action, Align, AnimEffect, Animation, Autofit,
     BACKGROUND_AUDIO_ID, BUILTIN_STATES, BULLET_MAX_BYTES, BULLET_SCALE_MAX, BULLET_SCALE_MIN,

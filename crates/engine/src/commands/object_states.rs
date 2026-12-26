@@ -3,9 +3,10 @@
 use std::collections::BTreeSet;
 
 use coursecraft_course::{
-    Action, Animation, Condition, Easing, Event, MOTION_PRESET_SIZE, MOTION_PRESET_SIZE_RANGE,
-    MotionControls, MotionPath, MotionPathRestart, MotionPreset, MotionShape, ObjectKind, Point,
-    Slide, SlideTarget, StateDef, TimelineTarget, Trigger, ValueSource,
+    Action, Animation, Condition, Easing, Event, MAX_MOTION_REPEAT, MOTION_PRESET_SIZE,
+    MOTION_PRESET_SIZE_RANGE, MOTION_SPEED_RANGE, MotionControls, MotionPath, MotionPathRestart,
+    MotionPreset, MotionShape, ObjectKind, Point, Slide, SlideTarget, StateDef, TimelineTarget,
+    Trigger, ValueSource,
 };
 use serde_json::{Value as Json, json};
 
@@ -1873,6 +1874,17 @@ fn motion_preset_shape(cmd: &str, p: &Json) -> Result<Option<MotionShape>> {
     Ok(Some(preset.shape(size)))
 }
 
+/// Same bounds as the validator for a motion path's `repeat` and `speed_px_s`.
+fn check_motion_timing(cmd: &str, repeat: Option<u32>, speed_px_s: Option<f32>) -> Result<()> {
+    if repeat.is_some_and(|n| !(1..=MAX_MOTION_REPEAT).contains(&n)) {
+        return Err(bad(cmd, "motion path repeat must be 1..=1000"));
+    }
+    if speed_px_s.is_some_and(|s| !(MOTION_SPEED_RANGE.0..=MOTION_SPEED_RANGE.1).contains(&s)) {
+        return Err(bad(cmd, "motion path speed_px_s must be 1..=10000"));
+    }
+    Ok(())
+}
+
 /// A motion path's timeline start: at most the longest timeline.
 fn check_motion_start(cmd: &str, start_ms: Option<u32>) -> Result<()> {
     if start_ms.is_some_and(|ms| ms > coursecraft_course::MAX_TIMELINE_DURATION_MS) {
@@ -1899,6 +1911,9 @@ pub(super) fn object_add_motion_path(s: &mut Session, p: &Json) -> Result<Json> 
     let auto_reverse: Option<bool> = opt(C, p, "auto_reverse")?;
     let start_ms: Option<u32> = opt(C, p, "start_ms")?;
     let restart: Option<MotionPathRestart> = opt(C, p, "restart")?;
+    let repeat: Option<u32> = opt(C, p, "repeat")?;
+    let speed_px_s: Option<f32> = opt(C, p, "speed_px_s")?;
+    check_motion_timing(C, repeat, speed_px_s)?;
     check_motion_start(C, start_ms)?;
     let (points, controls) = match motion_preset_shape(C, p)? {
         Some(shape) => (Some(shape.points), Some(shape.controls)),
@@ -1943,6 +1958,8 @@ pub(super) fn object_add_motion_path(s: &mut Session, p: &Json) -> Result<Json> 
         reverse: reverse.unwrap_or(false),
         auto_reverse: auto_reverse.unwrap_or(false),
         restart: restart.unwrap_or_default(),
+        repeat: repeat.unwrap_or(1),
+        speed_px_s,
     });
     keep_valid(s, was_valid)?;
     Ok(json!({ "id": id }))
@@ -1963,6 +1980,9 @@ pub(super) fn object_update_motion_path(s: &mut Session, p: &Json) -> Result<Jso
     let reverse: Option<bool> = opt(C, p, "reverse")?;
     let auto_reverse: Option<bool> = opt(C, p, "auto_reverse")?;
     let restart: Option<MotionPathRestart> = opt(C, p, "restart")?;
+    let repeat: Option<u32> = opt(C, p, "repeat")?;
+    let speed_px_s: Option<f32> = opt(C, p, "speed_px_s")?;
+    check_motion_timing(C, repeat, speed_px_s)?;
     let start_ms: Option<Option<u32>> = match p.get("start_ms") {
         None => None,
         Some(Json::Null) => Some(None),
@@ -2023,6 +2043,13 @@ pub(super) fn object_update_motion_path(s: &mut Session, p: &Json) -> Result<Jso
     }
     if let Some(d) = duration_ms {
         path.duration_ms = d;
+    }
+    // A new duration times the path again; a speed given with it wins.
+    if p.get("speed_px_s").is_some() || duration_ms.is_some() {
+        path.speed_px_s = speed_px_s;
+    }
+    if let Some(n) = repeat {
+        path.repeat = n;
     }
     if let Some(e) = easing {
         path.easing = e;

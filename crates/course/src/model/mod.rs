@@ -15,6 +15,7 @@ mod triggers;
 mod types;
 mod web_url;
 
+pub use objects::{MAX_MOTION_REPEAT, MOTION_SPEED_RANGE};
 pub use objects::{
     Align, AnimEffect, Animation, Autofit, BULLET_MAX_BYTES, BULLET_SCALE_MAX, BULLET_SCALE_MIN,
     BUTTON_SET_MAX_NAME, Bevel, BevelProfile, BulletIcon, ButtonIcon, ButtonIconPosition,

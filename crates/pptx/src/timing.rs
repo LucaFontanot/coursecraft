@@ -511,6 +511,8 @@ fn schedule_main_sequence(
                             reverse: false,
                             auto_reverse: false,
                             restart: Default::default(),
+                            repeat: 1,
+                            speed_px_s: None,
                         });
                         let when = if start_ms == 0 {
                             Event::TimelineStarts { layer: None }
@@ -597,6 +599,8 @@ fn schedule_interactive_sequence(
                             reverse: false,
                             auto_reverse: false,
                             restart: Default::default(),
+                            repeat: 1,
+                            speed_px_s: None,
                         });
                         for trigger_id in &trigger_obj_ids {
                             triggers.push(Trigger {

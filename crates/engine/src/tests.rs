@@ -5355,6 +5355,8 @@ fn object_paste_rewrites_every_object_reference() {
             reverse: false,
             auto_reverse: false,
             restart: Default::default(),
+            repeat: 1,
+            speed_px_s: None,
         });
     }
     let object = s

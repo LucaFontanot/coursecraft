@@ -665,8 +665,8 @@ fn m92b_t3_animate_inspector_restart_row_picks_and_undoes() {
         "Popup should offer 'Start over': {texts:?}"
     );
     assert!(
-        !texts.iter().any(|t| t.contains("Continue")),
-        "Popup must never offer 'Continue': {texts:?}"
+        texts.iter().any(|t| t == "Move on from there"),
+        "Popup should offer 'Move on from there': {texts:?}"
     );
 
     let start_over_pos = h.find_text("Start over").expect("'Start over' option");
@@ -691,78 +691,67 @@ fn m92b_t3_animate_inspector_restart_row_picks_and_undoes() {
     assert_eq!(h.editor.session.course, before);
 }
 
+/// Moving on is a choice like the others for a relative path; a path in slide coordinates
+/// names the same places every time, so there it is off.
 #[test]
-fn m92b_t3_animate_inspector_legacy_continue_shows_note_and_cannot_be_picked() {
+fn animate_inspector_offers_moving_on_for_relative_paths_only() {
     use coursecraft_course::MotionPathRestart;
 
-    let mut course = inspector_test_course();
-    course
-        .slide_mut("s1")
-        .unwrap()
-        .objects
-        .iter_mut()
-        .find(|o| o.id == "obj_text")
-        .unwrap()
-        .motion_paths[0]
-        .restart = MotionPathRestart::Continue;
-    let mut h = TestHarness::new(course);
+    for relative in [true, false] {
+        let mut course = inspector_test_course();
+        course
+            .slide_mut("s1")
+            .unwrap()
+            .objects
+            .iter_mut()
+            .find(|o| o.id == "obj_text")
+            .unwrap()
+            .motion_paths[0]
+            .relative = relative;
+        let mut h = TestHarness::new(course);
+        h.editor.ui.properties_tab = PropertiesTab::Animations;
+        h.editor.selection.set_many(["obj_text"]);
+        h.idle_frame();
+        let row = scroll_to_inspector_label(&mut h, "When started again");
+        let combo = combo_center_near_y(&h, row.y);
+        h.click_at(combo);
+        h.idle_frame();
+        let item = h.find_text("Move on from there").expect("the choice");
+        h.click_at(item);
+        h.idle_frame();
+        let slide = h.editor.session.course.slide("s1").unwrap();
+        let restart = slide.object("obj_text").unwrap().0.motion_paths[0].restart;
+        let want = if relative {
+            MotionPathRestart::Continue
+        } else {
+            MotionPathRestart::Stay
+        };
+        assert_eq!(restart, want, "relative: {relative}");
+    }
+}
+
+#[test]
+fn animate_inspector_switches_a_path_to_speed_and_back() {
+    let mut h = TestHarness::new(inspector_test_course());
     h.editor.ui.properties_tab = PropertiesTab::Animations;
     h.editor.selection.set_many(["obj_text"]);
     h.idle_frame();
-
-    let row_pos = scroll_to_inspector_label(&mut h, "When started again");
-    assert!(
-        h.find_text("Continue from here (legacy)").is_some(),
-        "Legacy continue should show 'Continue from here (legacy)'"
-    );
-    assert!(
-        visible_texts(&mut h)
-            .iter()
-            .any(|t| t.contains("Legacy course setting")),
-        "Legacy continue note should be visible"
-    );
-
-    let combo_pos = combo_center_near_y(&h, row_pos.y);
-    h.click_at(combo_pos);
+    let speed = |h: &TestHarness| {
+        let slide = h.editor.session.course.slide("s1").unwrap();
+        slide.object("obj_text").unwrap().0.motion_paths[0].speed_px_s
+    };
+    let before = h.editor.session.course.clone();
+    let row = scroll_to_inspector_label(&mut h, "Timed by");
+    let combo = combo_center_near_y(&h, row.y);
+    h.click_at(combo);
     h.idle_frame();
-
-    // Only Stay at the end and Start over are selectable inside the popup;
-    // the only "Continue" text visible is the closed combo label / note, not a selectable item.
-    let popup_texts = visible_texts(&mut h);
-    assert!(popup_texts.iter().any(|t| t == "Stay at the end"));
-    assert!(popup_texts.iter().any(|t| t == "Start over"));
-    assert_eq!(
-        popup_texts
-            .iter()
-            .filter(|t| t.contains("Continue from here"))
-            .count(),
-        1,
-        "Continue must not appear as a selectable popup option: {popup_texts:?}"
-    );
-
-    let stay_pos = h
-        .find_text("Stay at the end")
-        .expect("'Stay at the end' option");
-    h.click_at(stay_pos);
+    let item = h.find_text("Speed").expect("the choice");
+    h.click_at(item);
     h.idle_frame();
-
-    let mp = &h
-        .editor
-        .session
-        .course
-        .slide("s1")
-        .unwrap()
-        .object("obj_text")
-        .unwrap()
-        .0
-        .motion_paths[0];
-    assert_eq!(mp.restart, MotionPathRestart::Stay);
-    assert!(
-        !visible_texts(&mut h)
-            .iter()
-            .any(|t| t.contains("Legacy course setting")),
-        "Legacy note should disappear once replaced"
-    );
+    assert!(speed(&h).is_some());
+    h.press(Key::Z, Modifiers::COMMAND);
+    h.idle_frame();
+    assert_eq!(h.editor.session.course, before);
 }
 
 #[test]

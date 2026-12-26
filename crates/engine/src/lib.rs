@@ -1229,8 +1229,6 @@ mod m110_s7_tests;
 #[cfg(test)]
 mod m110_s8_tests;
 #[cfg(test)]
-mod motion_path_tests;
-#[cfg(test)]
 mod m27_all_commands_undo_tests;
 #[cfg(test)]
 mod m29_state_commands_tests;
@@ -1302,6 +1300,8 @@ mod m97_dialog_commands_tests;
 mod m98_layers_paste_tests;
 #[cfg(test)]
 mod m98_triggers_batch_tests;
+#[cfg(test)]
+mod motion_path_tests;
 #[cfg(test)]
 mod outline_tests;
 #[cfg(test)]
