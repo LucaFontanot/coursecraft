@@ -49,7 +49,7 @@ impl Ticker {
     }
 
     /// The real time of a step of `dt_seconds` that [`Ticker::advance`] leaves out because
-    /// of its cap, as [`Input::TimeAway`]. Send it after the tick.
+    /// of its cap, as [`Input::TimeAway`]. Send it before the tick.
     #[must_use]
     pub fn time_away(dt_seconds: f64) -> Option<Input> {
         let ms = ((dt_seconds - 1.0) * 1000.0).floor();

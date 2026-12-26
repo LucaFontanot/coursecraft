@@ -700,6 +700,46 @@ fn a_wrong_answer_already_submitted_is_not_graded_again_at_the_end() {
 }
 
 #[test]
+fn a_typed_answer_sent_before_a_resume_is_graded_again_only_if_its_result_changed() {
+    let course = course(|value| {
+        value["quiz"]["time_limit_s"] = json!(60);
+        value["variables"] = json!([{ "name": "typed", "value": "" }]);
+        let slide = &mut value["scenes"][0]["slides"][1];
+        slide["objects"]
+            .as_array_mut()
+            .expect("objects")
+            .push(json!({
+            "id": "entry", "kind": { "type": "text_entry", "variable": "typed" },
+            "frame": { "x": 0, "y": 100, "w": 100, "h": 40 } }));
+        slide["question"] = json!({ "kind": "fill_in", "prompt": "P", "points": 10,
+            "attempts": 0, "choices": [], "input_object": "entry", "accepted": ["rust"] });
+    });
+    let enter = |player: &mut Player<'_>, text: &str| {
+        player.handle(&Input::SetInputValue {
+            object: "entry".into(),
+            value: Value::Text(text.into()),
+        });
+    };
+    for change in [false, true] {
+        let mut player = started(&course);
+        go(&mut player, "q1");
+        enter(&mut player, "iron");
+        click(&mut player, "send");
+        assert_eq!(player.state().answers["q1"].attempts, 1);
+        let mut player = saved_and_resumed(&course, player.state());
+        if change {
+            enter(&mut player, "rust");
+        }
+        tick(&mut player, 60_000);
+        let answer = player.state().answers["q1"];
+        assert_eq!(
+            (answer.attempts, answer.correct),
+            (1 + u32::from(change), change)
+        );
+    }
+}
+
+#[test]
 fn a_later_submit_on_the_results_slide_does_not_submit_an_ended_quiz_again() {
     let course = course(|value| {
         value["quiz"]["time_limit_s"] = json!(60);

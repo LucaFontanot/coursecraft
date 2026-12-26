@@ -439,6 +439,29 @@ impl<'c> Player<'c> {
         self.grade_question(false, q, out);
     }
 
+    /// Whether this result is the one already sent for `slide` before a resume. What was
+    /// typed or done there is not saved, so only the same result can tell.
+    fn is_restored_answer(
+        &self,
+        slide: &Slide,
+        kind: QuestionKind,
+        correct: bool,
+        points: u32,
+    ) -> bool {
+        let unknown = self
+            .st
+            .review_answers
+            .get(&slide.id)
+            .is_none_or(|sent| sent.text_entry.is_empty() && sent.object_states.is_empty());
+        matches!(kind, QuestionKind::FillIn | QuestionKind::Freeform)
+            && unknown
+            && self
+                .st
+                .answers
+                .get(&slide.id)
+                .is_some_and(|sent| sent.correct == correct && sent.points == points)
+    }
+
     fn grade_question(&mut self, by_learner: bool, q: &mut Queue, out: &mut Vec<Effect>) {
         let Some(slide) = self.slide() else { return };
         let Some(question) = &slide.question else {
@@ -495,6 +518,19 @@ impl<'c> Player<'c> {
                 correct
             }
         };
+        let points = awarded_points(
+            question,
+            correct,
+            &self.st.selected,
+            &self.st.sequence,
+            &self.st.matches,
+            &self.st.word_bank,
+            &self.st.hotspot_markers,
+            &self.st.drops,
+        );
+        if !by_learner && self.is_restored_answer(slide, question.kind, correct, points) {
+            return;
+        }
         // Capture the submitted answer before any shuffle or reset. The effect
         // stream is unchanged; hosts read it from the player state.
         self.st.last_response = Some(learner_response(
@@ -535,16 +571,6 @@ impl<'c> Player<'c> {
                 }
             })
         };
-        let points = awarded_points(
-            question,
-            correct,
-            &self.st.selected,
-            &self.st.sequence,
-            &self.st.matches,
-            &self.st.word_bank,
-            &self.st.hotspot_markers,
-            &self.st.drops,
-        );
         self.st.answers.insert(
             slide_id.clone(),
             Answer {

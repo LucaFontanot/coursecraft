@@ -3178,11 +3178,12 @@ impl Playing {
             _ => stable_dt,
         };
         playing.last_frame_time = Some(now);
-        if !was_awaiting_start && let Some(tick) = playing.ticker.advance(dt) {
-            playing.handle_input(&tick, Some(ui.ctx()));
-        }
+        // The time away first: a quiz this tick opens must not pay for it.
         if !was_awaiting_start && let Some(away) = Ticker::time_away(f64::from(dt)) {
             playing.handle_input(&away, Some(ui.ctx()));
+        }
+        if !was_awaiting_start && let Some(tick) = playing.ticker.advance(dt) {
+            playing.handle_input(&tick, Some(ui.ctx()));
         }
 
         // Right panel for effect log if active
