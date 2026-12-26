@@ -1668,6 +1668,7 @@ mod contrast_coverage_tests {
                     loop_playback: false,
                     rate: 1.0,
                     caption_tracks: Vec::new(),
+                    narration: None,
                 },
                 ContrastTextKind::None,
             ),

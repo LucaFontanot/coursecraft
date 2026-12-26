@@ -1207,6 +1207,7 @@ fn skips_remote_http_and_https_sources() {
             loop_playback: false,
             rate: 1.0,
             caption_tracks: Vec::new(),
+            narration: None,
         },
         frame: Rect {
             x: 0.0,
@@ -1543,6 +1544,7 @@ fn course_with_audio_and_video_packaged_under_media() {
             loop_playback: false,
             rate: 1.0,
             caption_tracks: Vec::new(),
+            narration: None,
         },
         frame: Rect {
             x: 0.0,
@@ -1881,6 +1883,7 @@ fn lti_package_has_the_marker_no_manifest_and_the_same_media_as_scorm12() {
             loop_playback: false,
             rate: 1.0,
             caption_tracks: Vec::new(),
+            narration: None,
         },
     ));
     let media = |src: &str| -> Option<Arc<[u8]>> {
@@ -1949,6 +1952,7 @@ fn web_package_has_marker_index_and_no_manifest() {
             loop_playback: false,
             rate: 1.0,
             caption_tracks: Vec::new(),
+            narration: None,
         },
     ));
     let media = |src: &str| -> Option<Arc<[u8]>> {
@@ -2112,6 +2116,7 @@ fn missing_caption_file_fails_publish_for_audio_and_video() {
             loop_playback: false,
             rate: 1.0,
             caption_tracks: Vec::new(),
+            narration: None,
         },
         ObjectKind::Video {
             src: "clip.mp4".into(),
@@ -2179,6 +2184,7 @@ fn caption_files_are_packaged_under_media_for_audio_and_video() {
                 loop_playback: false,
                 rate: 1.0,
                 caption_tracks: Vec::new(),
+                narration: None,
             },
             "sound.vtt",
         ),
@@ -4147,6 +4153,7 @@ fn r1_02_publish_media_walker_golden_and_errors() {
                 loop_playback: false,
                 rate: 1.0,
                 caption_tracks: Vec::new(),
+                narration: None,
             },
         ));
         run_expect_unsafe(&c, "aud-empty");
@@ -4169,6 +4176,7 @@ fn r1_02_publish_media_walker_golden_and_errors() {
                 loop_playback: false,
                 rate: 1.0,
                 caption_tracks: Vec::new(),
+                narration: None,
             },
         ));
         run_expect_unsafe(&c, "aud-cap-empty");

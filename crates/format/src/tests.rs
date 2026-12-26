@@ -564,6 +564,7 @@ fn caption_files_survive_a_ccraft_round_trip_for_audio_and_video() {
                 loop_playback: false,
                 rate: 1.0,
                 caption_tracks: Vec::new(),
+                narration: None,
             },
             "sound.vtt",
         ),

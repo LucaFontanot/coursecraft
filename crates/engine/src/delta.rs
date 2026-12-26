@@ -3303,6 +3303,13 @@ fn estimate_vec_plain<T>(vec: &[T]) -> usize {
     vec.len().saturating_mul(size_of::<T>())
 }
 
+fn estimate_narration(narration: &coursecraft_course::Narration) -> usize {
+    size_of::<coursecraft_course::Narration>()
+        .saturating_add(narration.text.capacity())
+        .saturating_add(narration.voice.capacity())
+        .saturating_add(narration.voice_name.capacity())
+}
+
 fn estimate_caption_tracks(tracks: &[coursecraft_course::CaptionTrack]) -> usize {
     tracks
         .iter()
@@ -3402,11 +3409,13 @@ fn estimate_object_kind_heap(kind: &ObjectKind) -> usize {
             src,
             captions,
             caption_tracks,
+            narration,
             ..
         } => src
             .capacity()
             .saturating_add(estimate_opt_string(captions))
-            .saturating_add(estimate_caption_tracks(caption_tracks)),
+            .saturating_add(estimate_caption_tracks(caption_tracks))
+            .saturating_add(narration.as_deref().map_or(0, estimate_narration)),
         ObjectKind::Video {
             src,
             captions,

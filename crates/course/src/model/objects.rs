@@ -2974,6 +2974,10 @@ pub enum ObjectKind {
             skip_serializing_if = "is_normal_media_rate"
         )]
         rate: f32,
+        /// The words, voice and engine of a narration made from text, so that it can be made
+        /// again. Never published. Omitted when none.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        narration: Option<Box<crate::Narration>>,
     },
     Video {
         src: String,

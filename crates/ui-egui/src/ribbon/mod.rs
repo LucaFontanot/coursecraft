@@ -875,7 +875,7 @@ pub(crate) fn ui_available(editor: &Editor, action: UiAction) -> Result<(), &'st
                 Err(crate::menu::FILE_OPS_DISABLED_MSG)
             }
         }
-        UiAction::NarrationFromText | UiAction::RecordNarration => {
+        UiAction::NarrationFromText | UiAction::NarrationAgain | UiAction::RecordNarration => {
             if master {
                 Err(MASTER)
             } else if state {
@@ -1199,6 +1199,7 @@ fn run_ui(
             crate::slides::set_scene_start_slide(editor, &slide);
         }
         UiAction::NarrationFromText => editor.open_speech_dialog(),
+        UiAction::NarrationAgain => editor.open_all_narration_again(),
         UiAction::FindReplace => crate::find::open(editor),
         UiAction::AllTriggers => crate::all_triggers::open(editor),
         UiAction::SelectAll => editor.select_all_objects(),

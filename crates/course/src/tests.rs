@@ -1467,6 +1467,7 @@ fn animation_and_transition_serialization_and_validation() {
             loop_playback: false,
             rate: 1.0,
             caption_tracks: Vec::new(),
+            narration: None,
         },
         frame: crate::Rect {
             x: 0.0,
@@ -2785,6 +2786,7 @@ fn valid_caption_paths_are_accepted_for_audio_and_video() {
             loop_playback: false,
             rate: 1.0,
             caption_tracks: Vec::new(),
+            narration: None,
         },
         crate::ObjectKind::Video {
             src: "clip.mp4".into(),
@@ -3047,6 +3049,7 @@ fn unsafe_or_non_vtt_caption_paths_name_the_object_for_audio_and_video() {
             loop_playback: false,
             rate: 1.0,
             caption_tracks: Vec::new(),
+            narration: None,
         },
         crate::ObjectKind::Video {
             src: "clip.mp4".into(),
@@ -3129,6 +3132,7 @@ fn default_media_volume_and_trim_serialize_exactly_as_before() {
         loop_playback: false,
         rate: 1.0,
         caption_tracks: Vec::new(),
+        narration: None,
     });
     let object = course.scenes[0].slides[0].objects.last().unwrap();
     assert_eq!(
@@ -3207,6 +3211,7 @@ fn media_volume_and_trim_validation_rejects_hostile_values() {
             loop_playback: false,
             rate: 1.0,
             caption_tracks: Vec::new(),
+            narration: None,
         })
     };
 
@@ -3277,6 +3282,7 @@ fn m109_s1_cuts_and_splits_omit_when_empty_and_round_trip_sorted() {
         loop_playback: false,
         rate: 1.0,
         caption_tracks: Vec::new(),
+        narration: None,
     });
     let json = plain.to_json().unwrap();
     assert!(!json.contains("\"cuts\""), "{json}");
@@ -3358,6 +3364,7 @@ fn m109_s1_media_cut_validation_rejects_hostile_and_degenerate_cuts() {
             loop_playback: false,
             rate: 1.0,
             caption_tracks: Vec::new(),
+            narration: None,
         })
     };
     let trim = |start_ms: u64, end_ms: u64| {
@@ -3551,6 +3558,7 @@ fn m109_s1_cue_in_removed_part_warns_by_name_and_outside_trim_cut_warns() {
         loop_playback: false,
         rate: 1.0,
         caption_tracks: Vec::new(),
+        narration: None,
     });
     let warnings: Vec<String> = course
         .validate()
@@ -3993,6 +4001,7 @@ fn master_with_triggers_states_media_and_interactive_group_is_valid() {
         loop_playback: false,
         rate: 1.0,
         caption_tracks: Vec::new(),
+        narration: None,
     };
     let mut stateful = master_button("m-state");
     stateful.states = vec![crate::StateDef {
@@ -7839,6 +7848,7 @@ fn off_slide_object_warnings_cover_base_layer_master_and_exclusions() {
         loop_playback: false,
         rate: 1.0,
         caption_tracks: Vec::new(),
+        narration: None,
     };
     course.scenes[0].slides[0].objects.push(audio);
     // 6: ScrollPanel on slide + 7: ScrollPanel child completely outside (0 warnings)
@@ -9620,6 +9630,7 @@ fn gb_02_validation_rejects_invalid_groups_and_plain_group_triggers() {
                 loop_playback: false,
                 rate: 1.0,
                 caption_tracks: Vec::new(),
+                narration: None,
             },
         ),
         (
@@ -13068,6 +13079,7 @@ fn m91_t2_audio_video_fade_and_loop_round_trip_and_defaults() {
         loop_playback: false,
         rate: 1.0,
         caption_tracks: Vec::new(),
+        narration: None,
     });
     let default_json = course.to_json().unwrap();
     assert!(!default_json.contains("fade_in_ms"));

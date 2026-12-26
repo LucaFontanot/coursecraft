@@ -343,7 +343,7 @@ CourseCraft's own tab: every AI control in one place, so Home keeps only editing
 | | Summary | L | `ui:ai.summary` | ✅ | generate a bulleted summary slide for this scene or the whole course (`ai_write.rs`) |
 | | Suggest Alt Text | L | `ui:alt.suggest` | ✅ | describe the course's pictures for screen readers (`alt_text.rs`) |
 | Media | Insert Image | L | — | ⛔ | not drawn: AI media generation isn't built |
-| | Insert Audio | LS | `ui:narration.fromText` | 🟡 | ▾ Narration from Text… ✅ (`audio_ai.rs`; sources AI provider, ElevenLabs, This computer (`system_voice.rs`, desktop only), Kokoro (offline) (`kokoro_voice.rs`, desktop only)), Sound Effect ⛔ (`Not available yet: AI media generation`), Music ⛔ (`Not available yet: AI media generation`) |
+| | Insert Audio | LS | `ui:narration.fromText` | 🟡 | ▾ Narration from Text… ✅ (`audio_ai.rs`; sources AI provider, ElevenLabs, This computer (`system_voice.rs`, desktop only), Kokoro (offline) (`kokoro_voice.rs`, desktop only)), Make Narration Again… ✅ (`ui:narration.again`, `narration_again.rs`: the narration whose slide notes changed), Sound Effect ⛔ (`Not available yet: AI media generation`), Music ⛔ (`Not available yet: AI media generation`) |
 | Captions and Timing | Transcribe | L | `ui:ai.transcribe` | ✅ | writes down what the selected clip says (or the slide's only clip) with word times, offline, desktop only (`transcription.rs`) |
 | | Captions from Transcript…, Sync to Narration… | S×2 | `ui:ai.captionsFromTranscript`, `ui:ai.syncNarration` | ✅ | need a transcribed clip on the slide or layer (`captions_editor.rs`, `sync_narration.rs`) |
 | | Speech Models… | S | `ui:preferences.transcription` | ✅ | opens Preferences › Transcription, desktop only; AI Settings › Audio links there too |

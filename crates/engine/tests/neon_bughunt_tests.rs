@@ -482,6 +482,7 @@ fn object_apply_style_fails_on_line_shape_target() {
             loop_playback: false,
             rate: 1.0,
             caption_tracks: Vec::new(),
+            narration: None,
         },
         ShapeKind::Rectangle,
     );

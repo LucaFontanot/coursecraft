@@ -404,6 +404,8 @@ pub struct PropertiesState {
     pub media_captions: String,
     /// The rows for captions in further languages.
     pub caption_tracks: caption_tracks::CaptionTrackRows,
+    /// What the Narration row asked for, opened after the panel is drawn.
+    pub narration_ask: Option<crate::narration_again::NarrationAsk>,
     /// Volume shown in the inspector, in percent (0–100).
     pub media_volume: f32,
     /// Trim start text, as `m:ss.t`.
@@ -765,6 +767,7 @@ impl Default for PropertiesState {
             media_autoplay: false,
             media_captions: String::new(),
             caption_tracks: caption_tracks::CaptionTrackRows::default(),
+            narration_ask: None,
             media_volume: 100.0,
             media_trim_start: format_clip_time(0),
             media_trim_end: String::new(),
@@ -7558,6 +7561,7 @@ fn show_object_properties(
                         && props.media_src.trim() != src
                     {
                         let kind = patch_object_kind(&obj.kind, |map| {
+                            map.remove("narration");
                             map.insert("src".into(), serde_json::json!(props.media_src.trim()));
                         });
                         actions_to_run.push((
@@ -7587,6 +7591,12 @@ fn show_object_properties(
                     }
                 });
 
+                crate::narration_again::show_narration_row(
+                    ui,
+                    obj,
+                    &slide.notes,
+                    &mut props.narration_ask,
+                );
                 show_media_volume_row(ui, props, &slide.id, &obj.id, *volume, actions_to_run);
 
                 inspector_row(ui, "Captions", |ui| {
@@ -8073,6 +8083,7 @@ fn show_object_properties(
         actions_to_run,
     );
     caption_tracks::handle_caption_track_ask(editor);
+    crate::narration_again::handle_ask(editor);
     if edit_captions_requested && let Some(object) = editor.selection.object.clone() {
         editor.open_captions_editor(&editor.selection.slide.clone(), &object);
     }

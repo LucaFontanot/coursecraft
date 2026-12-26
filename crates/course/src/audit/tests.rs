@@ -217,6 +217,7 @@ fn audio(id: &str, autoplay: bool, captions: Option<&str>) -> Object {
             loop_playback: false,
             rate: 1.0,
             caption_tracks: Vec::new(),
+            narration: None,
         },
         (0.0, 0.0, 400.0, 40.0),
     )

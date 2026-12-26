@@ -89,6 +89,12 @@ pub struct SpeechState {
     pub open: bool,
     /// The slide the audio will be added to.
     pub slide: String,
+    /// The narration this audio replaces; none adds a new one.
+    pub object: Option<String>,
+    /// The voice of the AI provider to use instead of the one in AI Settings.
+    pub ai_voice: Option<String>,
+    /// What the audio is being made with, kept with the clip.
+    pub made_with: Option<coursecraft_course::Narration>,
     /// The editable text.
     pub text: String,
     /// Request state.
@@ -214,6 +220,9 @@ impl Editor {
             AiPurpose::Captions { object, slide } => {
                 set_captions_result(self, &object, &slide, result);
             }
+            AiPurpose::Speech { slide } if crate::narration_again::is_running(self, &slide) => {
+                crate::narration_again::take_result(self, result);
+            }
             AiPurpose::Speech { slide } => set_speech_result(self, &slide, result),
             _ => {}
         }
@@ -228,6 +237,9 @@ impl Editor {
                     state.phase = AudioPhase::Idle;
                     state.error = None;
                 }
+            }
+            AiPurpose::Speech { slide } if crate::narration_again::is_running(self, &slide) => {
+                crate::narration_again::cancel(self);
             }
             AiPurpose::Speech { slide } => {
                 let state = &mut self.ui.speech;
@@ -285,6 +297,17 @@ impl Editor {
         audio: &[u8],
         extension: &str,
     ) -> Option<String> {
+        self.add_audio_made_with(slide_id, audio, extension, None)
+    }
+
+    /// [`Self::add_narration_audio_with_extension`], with what the audio was made from.
+    fn add_audio_made_with(
+        &mut self,
+        slide_id: &str,
+        audio: &[u8],
+        extension: &str,
+        made_with: Option<coursecraft_course::Narration>,
+    ) -> Option<String> {
         let _ = self.session.course.slide(slide_id)?;
         let name = narration_file_name(extension, &self.media);
         self.media.push(name.clone(), Arc::from(audio));
@@ -294,7 +317,7 @@ impl Editor {
         let margin = 16.0_f32;
         let x = (slide_size.w as f32 - width - margin).max(0.0);
         let y = (slide_size.h as f32 - height - margin).max(0.0);
-        let add = serde_json::json!({
+        let mut add = serde_json::json!({
             "slide": slide_id,
             "kind": {
                 "type": "audio",
@@ -304,6 +327,13 @@ impl Editor {
             "frame": { "x": x, "y": y, "w": width, "h": height },
             "name": "Narration",
         });
+        if let Some(made_with) = made_with
+            && let Some(kind) = add
+                .pointer_mut("/kind")
+                .and_then(serde_json::Value::as_object_mut)
+        {
+            kind.insert("narration".into(), serde_json::json!(made_with));
+        }
         // A slide shorter than the narration grows to fit it.
         let fit = self.media_fit_step(
             slide_id,
@@ -332,7 +362,7 @@ impl Editor {
 
 /// Media key for a new narration file. Speech keeps `narration.mp3`; recorded
 /// takes are numbered from `narration-1.<extension>`.
-fn narration_file_name(extension: &str, existing: &[(String, Arc<[u8]>)]) -> String {
+pub(crate) fn narration_file_name(extension: &str, existing: &[(String, Arc<[u8]>)]) -> String {
     if extension == "mp3" {
         return crate::sanitize_media_src("narration.mp3", existing);
     }
@@ -708,6 +738,7 @@ pub fn show_speech_window(
     let mut system_voice_selected: Option<String> = None;
     let mut refresh_system_voices = false;
     let mut kokoro_actions = crate::kokoro_voice::KokoroActions::default();
+    let replaces = editor.ui.speech.object.is_some();
     let source = editor.ui.speech_source;
 
     if let Some(player) = editor.ui.speech.player.as_mut()
@@ -969,7 +1000,11 @@ pub fn show_speech_window(
                     .primary_enabled(crate::tl!("Generate"), *enabled, reason),
                 SpeechFooter::Add => Actions::new()
                     .cancel(crate::tl!("Close"))
-                    .primary(crate::tl!("Add to slide")),
+                    .primary(if replaces {
+                        crate::tl!("Replace narration")
+                    } else {
+                        crate::tl!("Add to slide")
+                    }),
             };
             match (dialog.actions(actions), &footer) {
                 (Some(Action::Primary), SpeechFooter::Generate(..)) => generate = true,
@@ -1263,6 +1298,7 @@ fn start_speech(editor: &mut Editor, requests: &mut Vec<EditorRequest>) {
     editor.ui.speech.error = None;
     editor.ui.speech.mp3 = None;
     editor.ui.speech.transcript_json = None;
+    editor.ui.speech.made_with = Some(crate::narration_again::chosen_narration(editor));
     match editor.ui.speech_source {
         SpeechSource::ElevenLabs => {
             start_elevenlabs_speech(editor, requests);
@@ -1288,7 +1324,8 @@ fn start_speech(editor: &mut Editor, requests: &mut Vec<EditorRequest>) {
     let purpose = AiPurpose::Speech {
         slide: editor.ui.speech.slide.clone(),
     };
-    let voice = config.voice.clone();
+    let voice = editor.ui.speech.ai_voice.clone();
+    let voice = voice.unwrap_or_else(|| config.voice.clone());
     editor.ui.speech.course_epoch = editor.course_epoch;
     editor.ui.speech.phase = AudioPhase::Running;
     requests.push(EditorRequest::AiSpeech {
@@ -1380,8 +1417,28 @@ fn apply_speech(editor: &mut Editor) {
         return;
     };
     let transcript_json = editor.ui.speech.transcript_json.clone();
+    let made_with = editor.ui.speech.made_with.clone();
+    if let (Some(object), Some(made_with)) = (editor.ui.speech.object.clone(), made_with.clone()) {
+        if crate::narration_again::replace_narration(
+            editor,
+            &slide,
+            &object,
+            &mp3,
+            transcript_json,
+            made_with,
+        ) {
+            editor.set_status(crate::tl!("The narration was replaced."));
+            editor.ui.speech = SpeechState::default();
+        } else {
+            editor.ui.speech.error =
+                Some("Couldn't add the audio. Nothing was changed.".to_string());
+        }
+        return;
+    }
     let extension = audio_extension(&mp3);
-    let Some(added_id) = editor.add_narration_audio_with_extension(&slide, &mp3, extension) else {
+    let made_with =
+        made_with.map(|made| crate::narration_again::follows_notes(editor, &slide, made));
+    let Some(added_id) = editor.add_audio_made_with(&slide, &mp3, extension, made_with) else {
         editor.ui.speech.error = Some("Couldn't add the audio. Nothing was changed.".to_string());
         return;
     };
@@ -1398,24 +1455,30 @@ fn apply_speech(editor: &mut Editor) {
                 coursecraft_course::ObjectKind::Audio { src, .. } => Some(src.clone()),
                 _ => None,
             });
-        if let Some(src) = src
-            && let Some(sidecar) = coursecraft_course::transcript_sidecar_src(&src)
-        {
-            if editor.media.contains(&sidecar) {
-                editor.media.replace(&sidecar, bytes.into());
-            } else {
-                editor.media.push(sidecar, bytes.into());
-            }
-            editor.invalidate_transcript_cache(&src);
-            editor.mark_media_changed();
+        if let Some(src) = src {
+            save_speech_words(editor, &src, bytes);
         }
     }
     editor.set_status(crate::tl!("Added the narration to the slide."));
     editor.ui.speech = SpeechState::default();
 }
 
+/// Save the word times of made speech beside its file `src`.
+pub(crate) fn save_speech_words(editor: &mut Editor, src: &str, bytes: Vec<u8>) {
+    let Some(sidecar) = coursecraft_course::transcript_sidecar_src(src) else {
+        return;
+    };
+    if editor.media.contains(&sidecar) {
+        editor.media.replace(&sidecar, bytes.into());
+    } else {
+        editor.media.push(sidecar, bytes.into());
+    }
+    editor.invalidate_transcript_cache(src);
+    editor.mark_media_changed();
+}
+
 /// `wav` for a RIFF/WAVE file (the "This computer" source), otherwise `mp3`.
-fn audio_extension(bytes: &[u8]) -> &'static str {
+pub(crate) fn audio_extension(bytes: &[u8]) -> &'static str {
     if bytes.len() >= 12 && &bytes[0..4] == b"RIFF" && &bytes[8..12] == b"WAVE" {
         "wav"
     } else {

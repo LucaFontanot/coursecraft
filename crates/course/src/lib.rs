@@ -41,6 +41,7 @@ mod motion_shapes;
 #[cfg(test)]
 mod motion_timing_tests;
 mod named_styles;
+mod narration;
 mod off_slide;
 pub mod outline;
 mod player_labels;
@@ -98,6 +99,9 @@ pub use effects::{
     FALLBACK_EFFECT, FALLBACK_EMPHASIS, OPTION_FIELDS, SPOTLIGHT_EFFECTS, SpotlightEffectDef,
     TRANSITIONS, TURN_RANGE, TransitionDef, effect_def, emphasis_def, spotlight_effect_def,
     transition_def,
+};
+pub use narration::{
+    MAX_NARRATION_CHARS, MAX_NARRATION_VOICE_CHARS, Narration, SpeechEngine, outdated_narrations,
 };
 pub use variable_refs::{
     rename_variable, variable_use_counts, visit_variable_fields, visit_variable_fields_mut,

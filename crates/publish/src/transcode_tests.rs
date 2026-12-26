@@ -1174,6 +1174,7 @@ fn m109_s6_two_objects_sharing_a_file_with_different_cuts_get_separate_files_and
         "id": "a1",
         "kind": { "type": "audio", "src": "voice.wav",
             "trim": { "start_ms": 0 }, "splits": [700],
+            "narration": { "text": "Private draft.", "engine": "kokoro" },
             "cuts": [{ "start_ms": 1000, "end_ms": 2000 }] },
         "frame": { "x": 0, "y": 0, "w": 10, "h": 10 },
         "timing": { "start_ms": 250, "end_ms": 4000 }
@@ -1221,6 +1222,10 @@ fn m109_s6_two_objects_sharing_a_file_with_different_cuts_get_separate_files_and
         "trim, cuts and splits are gone"
     );
     let obj1 = &packaged.scenes[0].slides[0].objects[0];
+    assert!(
+        obj1.kind.narration().is_none(),
+        "what a narration was made from stays in the project"
+    );
     assert!(
         matches!(
             obj1.kind,

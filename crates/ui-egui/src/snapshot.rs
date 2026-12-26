@@ -385,6 +385,9 @@ pub const WINDOWS: &[WindowSpec] = &[
         e.open_record_narration();
     }),
     window!("speech", "Narration from text", |e| e.open_speech_dialog()),
+    window!("narration-again", "Make narration again", |e| {
+        e.open_all_narration_again();
+    }),
     window!("document", "Course from document", |e| {
         e.open_document_dialog();
     }),

@@ -1721,6 +1721,40 @@ fn object_set_captions_changes_audio_and_video_and_undoes() {
 }
 
 #[test]
+fn a_new_file_forgets_what_the_old_narration_was_made_from() {
+    let mut s = Session::blank("Title");
+    let slide = "slide1";
+    let id = s
+        .execute(
+            "object.add",
+            &json!({
+                "slide": slide,
+                "kind": {
+                    "type": "audio", "src": "voice.mp3",
+                    "narration": { "text": "Good morning.", "engine": "kokoro", "from_notes": true }
+                },
+                "frame": { "x": 0, "y": 0, "w": 40, "h": 40 }
+            }),
+        )
+        .unwrap()["id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let made = |s: &Session| {
+        let (object, _) = s.course.slide(slide).unwrap().object(&id).unwrap();
+        object.kind.narration().is_some()
+    };
+    let volume = json!({ "slide": slide, "object": id, "volume": 0.5 });
+    s.execute("object.set_media", &volume).unwrap();
+    assert!(made(&s));
+    let file = json!({ "slide": slide, "object": id, "src": "other.mp3" });
+    s.execute("object.set_media", &file).unwrap();
+    assert!(!made(&s));
+    s.undo().unwrap();
+    assert!(made(&s));
+}
+
+#[test]
 fn captions_in_more_languages_are_set_renamed_and_taken_away() {
     let mut s = Session::blank("Title");
     let audio = ok(

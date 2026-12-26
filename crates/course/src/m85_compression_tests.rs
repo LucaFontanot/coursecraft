@@ -31,6 +31,7 @@ fn m85_s5_compression_serde_roundtrip_and_omitted_when_none() {
             loop_playback: false,
             rate: 1.0,
             caption_tracks: Vec::new(),
+            narration: None,
         },
         frame: crate::Rect {
             x: 0.0,

@@ -5085,6 +5085,12 @@ pub(super) fn object_set_media(s: &mut Session, p: &Json) -> Result<Json> {
                 changed += 1;
             }
         } else {
+            // What a narration was made from belongs to its file.
+            if let ObjectKind::Audio { src, narration, .. } = &mut object.kind
+                && new_src.as_ref().is_some_and(|next| next != src)
+            {
+                *narration = None;
+            }
             let (
                 current_volume,
                 current_trim,

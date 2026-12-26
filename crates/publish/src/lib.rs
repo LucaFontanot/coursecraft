@@ -1072,8 +1072,11 @@ fn rewrite_clip_object(
             splits,
             captions,
             caption_tracks,
+            narration,
             ..
         } => {
+            // What a narration was made from is the author's: it stays in the project.
+            *narration = None;
             splits.clear();
             rewrite_clip_fields(
                 src,

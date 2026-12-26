@@ -1610,6 +1610,26 @@ fn check_web_source(cx: &mut Ctx<'_>, source: &crate::WebSource) {
     }
 }
 
+fn check_narration(cx: &mut Ctx<'_>, narration: Option<&crate::Narration>, object_id: &str) {
+    let Some(narration) = narration else {
+        return;
+    };
+    let longer = |text: &str, most: usize| text.chars().nth(most).is_some();
+    if longer(&narration.text, crate::MAX_NARRATION_CHARS)
+        || longer(&narration.voice, crate::MAX_NARRATION_VOICE_CHARS)
+        || longer(&narration.voice_name, crate::MAX_NARRATION_VOICE_CHARS)
+    {
+        cx.err_at(
+            "kind/narration",
+            format!(
+                "narration of object {object_id:?} is too long: at most {} characters of text and {} for a voice",
+                crate::MAX_NARRATION_CHARS,
+                crate::MAX_NARRATION_VOICE_CHARS
+            ),
+        );
+    }
+}
+
 fn check_caption_tracks(cx: &mut Ctx<'_>, tracks: &[crate::CaptionTrack], object_id: &str) {
     const FIELD: &str = "kind/caption_tracks";
     if tracks.len() > crate::MAX_CAPTION_TRACKS {
@@ -2516,6 +2536,7 @@ fn check_object_kind(course: &Course, cx: &mut Ctx<'_>, o: &Object, timeline_ms:
             fade_in_ms,
             fade_out_ms,
             rate,
+            narration,
             ..
         } => {
             if src.trim().is_empty() && o.placeholder.is_none() {
@@ -2525,6 +2546,7 @@ fn check_object_kind(course: &Course, cx: &mut Ctx<'_>, o: &Object, timeline_ms:
             if !cx.should_stop() {
                 check_captions(cx, captions.as_deref(), &o.id);
                 check_caption_tracks(cx, caption_tracks, &o.id);
+                check_narration(cx, narration.as_deref(), &o.id);
             }
             if !cx.should_stop() {
                 check_media_options(cx, *volume, trim.as_ref(), *fade_in_ms, *fade_out_ms, *rate);

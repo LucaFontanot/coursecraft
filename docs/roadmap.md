@@ -1245,14 +1245,13 @@ and several kinds and quiz options have no place in the model yet.
   controls (none, on hover, always) and its own window; the course's caption style with the
   learner's own choice over it; captions burned into the MP4 export; background audio that
   goes down while a sound or video plays; captions in several languages for one clip, with
-  the learner choosing in the player.
+  the learner choosing in the player; narration that keeps its text, voice and engine, says
+  when it is out of date and is made again, one or all of a course.
 - Audio: fade in and out, loop, start offset, ducking under narration, volume per slide.
 - Video: player controls under the video (show, hide, on hover), loop, start offset, poster
   frame, playback rate, video from a web address (embed), "show in a new window" (M40).
 - Captions: SRT files read next to WebVTT (built in M82). Caption style, captions edited
   in the editor (add, export, delete, from M40), and burned-in captions for MP4 export.
-- Text to speech: a `tts` object keeps its text and voice so narration can be regenerated (with
-  a local or an AI voice, M9) instead of only keeping the rendered audio.
 - Layers: the "stop media on other layers" rule spelled out in `triggers.md` (`@stop`).
 - Import: every `sndProps` / `vidProps` option, VTT tracks, `tts` text and voice. Caption files
   read as WebVTT or SRT, built in M82 (byte-order mark and CR line ends tolerated, cue settings ignored,
