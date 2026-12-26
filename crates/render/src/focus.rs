@@ -2033,32 +2033,7 @@ impl FocusManager {
             self.focused = new_list.first().cloned();
         }
 
-        let mut input_arrows = BTreeSet::new();
-        let mut text_arrows = BTreeSet::new();
-        if let Some(slide) = player.current_slide() {
-            for target in &new_list {
-                let FocusTarget::Object(id) = target else {
-                    continue;
-                };
-                let Some((obj, _)) = slide.object(id) else {
-                    continue;
-                };
-                if obj.scrolls_text() {
-                    text_arrows.insert(id.clone());
-                } else if matches!(
-                    obj.kind,
-                    ObjectKind::TextEntry { .. }
-                        | ObjectKind::Slider { .. }
-                        | ObjectKind::Dial { .. }
-                        | ObjectKind::RadioGroup { .. }
-                        | ObjectKind::ScrollPanel { .. }
-                ) {
-                    input_arrows.insert(id.clone());
-                }
-            }
-        }
-        self.input_arrows = input_arrows;
-        self.text_arrows = text_arrows;
+        self.note_arrow_owners(player, &new_list);
         self.list = new_list;
         self.prev_slide = slide_id;
         self.prev_slide_entry_seq = player.slide_entry_seq();
@@ -2069,6 +2044,35 @@ impl FocusManager {
         self.video_window_open = video_window.is_some();
         self.active_dialog = active_dialog;
         slide_changed
+    }
+
+    /// Note which objects of `list` take the arrow keys, and which only Up and Down.
+    fn note_arrow_owners(&mut self, player: &Player<'_>, list: &[FocusTarget]) {
+        self.input_arrows.clear();
+        self.text_arrows.clear();
+        let Some(slide) = player.current_slide() else {
+            return;
+        };
+        for target in list {
+            let FocusTarget::Object(id) = target else {
+                continue;
+            };
+            let Some((obj, _)) = slide.object(id) else {
+                continue;
+            };
+            if obj.scrolls_text() {
+                self.text_arrows.insert(id.clone());
+            } else if matches!(
+                obj.kind,
+                ObjectKind::TextEntry { .. }
+                    | ObjectKind::Slider { .. }
+                    | ObjectKind::Dial { .. }
+                    | ObjectKind::RadioGroup { .. }
+                    | ObjectKind::ScrollPanel { .. }
+            ) {
+                self.input_arrows.insert(id.clone());
+            }
+        }
     }
 
     fn fallback_target(
