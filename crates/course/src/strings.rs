@@ -605,6 +605,53 @@ fn walk_slide<S: StringSink>(out: &mut S, slide: &Slide, place: &str) {
     }
 }
 
+/// The words of a chart: its title, categories and series.
+fn walk_chart<S: StringSink>(
+    out: &mut S,
+    at: &impl Fn(String) -> Location,
+    object_place: &str,
+    chart: &crate::Chart,
+) {
+    out.styled(
+        at("title".to_owned()),
+        || format!("{object_place} › Chart title"),
+        &chart.title,
+        &[],
+        Some(&chart.style),
+    );
+    for (index, category) in chart.categories.iter().enumerate() {
+        out.styled(
+            at(format!("chart/category/{index}")),
+            || {
+                format!(
+                    "{object_place} › Chart category {}",
+                    index.saturating_add(1)
+                )
+            },
+            category,
+            &[],
+            Some(&chart.style),
+        );
+    }
+    for (index, series) in chart.series.iter().enumerate() {
+        out.styled(
+            at(format!("chart/series/{index}")),
+            || format!("{object_place} › Chart series {}", index.saturating_add(1)),
+            &series.name,
+            &[],
+            Some(&chart.style),
+        );
+    }
+    // The numbers the chart writes on its axis and labels.
+    out.visit_extra_styled(
+        at("chart/numbers".to_owned()),
+        "0123456789-.,%e",
+        &[],
+        Some(&chart.style),
+        false,
+    );
+}
+
 fn walk_object<S: StringSink>(
     out: &mut S,
     slide: &str,
@@ -742,46 +789,7 @@ fn walk_object<S: StringSink>(
                 );
             }
         }
-        ObjectKind::Chart { chart } => {
-            out.styled(
-                at("title".to_owned()),
-                || format!("{object_place} › Chart title"),
-                &chart.title,
-                &[],
-                Some(&chart.style),
-            );
-            for (index, category) in chart.categories.iter().enumerate() {
-                out.styled(
-                    at(format!("chart/category/{index}")),
-                    || {
-                        format!(
-                            "{object_place} › Chart category {}",
-                            index.saturating_add(1)
-                        )
-                    },
-                    category,
-                    &[],
-                    Some(&chart.style),
-                );
-            }
-            for (index, series) in chart.series.iter().enumerate() {
-                out.styled(
-                    at(format!("chart/series/{index}")),
-                    || format!("{object_place} › Chart series {}", index.saturating_add(1)),
-                    &series.name,
-                    &[],
-                    Some(&chart.style),
-                );
-            }
-            // The numbers the chart writes on its axis and labels.
-            out.visit_extra_styled(
-                at("chart/numbers".to_owned()),
-                "0123456789-.,%",
-                &[],
-                Some(&chart.style),
-                false,
-            );
-        }
+        ObjectKind::Chart { chart } => walk_chart(out, &at, &object_place, chart),
         ObjectKind::Timer { style, .. } => {
             out.visit_extra_styled(
                 at("timer".to_owned()),

@@ -868,7 +868,7 @@ impl Placer<'_> {
                     index,
                     wrap_text(
                         name,
-                        area.width() * LEGEND_SHARE,
+                        area.width() * CHART_LEGEND_SHARE,
                         most_lines,
                         self.size,
                         self.measure,

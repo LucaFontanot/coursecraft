@@ -1768,23 +1768,28 @@ fn slide_text(slide: &coursecraft_course::Slide, field: &str) -> Option<String> 
     }
 }
 
+/// A table cell's text; `rest` is `row/column`.
+fn table_text(object: &Object, rest: &str) -> Option<String> {
+    let (row, column) = rest.split_once('/')?;
+    let row: usize = row.parse().ok()?;
+    let column: usize = column.parse().ok()?;
+    let ObjectKind::Table { rows, .. } = &object.kind else {
+        return None;
+    };
+    let cell = rows.get(row)?.cells.get(column)?;
+    Some(if cell.runs.is_empty() {
+        cell.text.clone()
+    } else {
+        cell.runs.iter().map(|run| run.text.as_str()).collect()
+    })
+}
+
 fn object_text(object: &Object, field: &str) -> Option<String> {
     if let Some(rest) = field
         .strip_prefix("table/")
         .and_then(|rest| rest.strip_suffix("/text"))
     {
-        let (row, column) = rest.split_once('/')?;
-        let row: usize = row.parse().ok()?;
-        let column: usize = column.parse().ok()?;
-        let ObjectKind::Table { rows, .. } = &object.kind else {
-            return None;
-        };
-        let cell = rows.get(row)?.cells.get(column)?;
-        return Some(if cell.runs.is_empty() {
-            cell.text.clone()
-        } else {
-            cell.runs.iter().map(|run| run.text.as_str()).collect()
-        });
+        return table_text(object, rest);
     }
     if field == "title" {
         return match &object.kind {

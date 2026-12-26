@@ -3,7 +3,6 @@
 use super::{
     color_swatch_picker, inspector_row, inspector_section_header, is_committed, show_color_field,
 };
-use crate::tl;
 use coursecraft_course::{
     CHART_MAX_CATEGORIES, CHART_MAX_LABEL_CHARS, CHART_MAX_SERIES, Chart, ChartLabels, ChartLegend,
     ChartSeries, ChartType, Color, Theme, chart_data_to_tsv, parse_chart_cells, parse_chart_number,

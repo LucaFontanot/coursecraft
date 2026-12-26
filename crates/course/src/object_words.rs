@@ -39,6 +39,7 @@ fn kind_name(kind: &ObjectKind) -> &'static str {
         ObjectKind::Path { .. } => "Drawing",
         ObjectKind::Icon { .. } => "Icon",
         ObjectKind::Table { .. } => "Table",
+        ObjectKind::Chart { .. } => "Chart",
         ObjectKind::Spotlight { .. } => "Spotlight",
         ObjectKind::Hotspot { .. } => "Hotspot",
     }

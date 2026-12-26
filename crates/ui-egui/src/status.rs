@@ -662,6 +662,150 @@ pub fn show_status_bar(
     check_window(editor, ui);
 }
 
+/// Go to the place a problem speaks about.
+fn open_issue(editor: &mut Editor, path: &str, single_object: Option<String>) {
+    let previous = editor.selection.slide.clone();
+    let navigated = navigate_to_issue_path(&editor.session.course, &mut editor.selection, path)
+        || coursecraft_course::media_references(&editor.session.course)
+            .into_iter()
+            .find(|r| r.place == path)
+            .is_some_and(|r| {
+                navigate_to_audit_finding(
+                    &editor.session.course,
+                    &mut editor.selection,
+                    r.slide.as_deref(),
+                    r.object.as_deref(),
+                )
+            });
+    if navigated {
+        if let Some(object_id) = single_object {
+            let slide_id = editor.selection.slide.clone();
+            if let Some((object, layer)) = editor
+                .session
+                .course
+                .slide(&slide_id)
+                .and_then(|slide| slide.object(&object_id))
+            {
+                editor.selection.object = Some(object.id.clone());
+                editor.selection.layer = layer.map(str::to_owned);
+            }
+        }
+        finish_slide_navigation(editor, previous);
+        if !editor.ui.master_view && (path.contains("/triggers/") || path.ends_with("/triggers")) {
+            crate::dock::request_bottom_tab(editor, crate::BottomTab::Triggers);
+        }
+        if path.ends_with("/revisit") {
+            crate::dock::request_properties_tab(editor, crate::properties::PropertiesTab::Slide);
+        } else if !editor.ui.master_view
+            && let Some(state_name) = state_name_from_issue_path(
+                &editor.session.course,
+                &editor.selection.slide,
+                editor.selection.object.as_deref(),
+                path,
+            )
+        {
+            editor.preview_navigated_state(state_name);
+        }
+    }
+}
+
+/// What was clicked on the Accessibility tab.
+#[derive(Default)]
+struct AccessibilityPicks {
+    /// The slide and object of a finding.
+    finding: Option<(Option<String>, Option<String>)>,
+    suggest_alt: bool,
+    fix_contrast: bool,
+}
+
+fn accessibility_tab(
+    editor: &Editor,
+    ui: &mut Ui,
+    jump_to: &mut Option<(String, String)>,
+) -> AccessibilityPicks {
+    let p = coursecraft_render::palette(ui.ctx());
+    let mut picked = AccessibilityPicks::default();
+    let has_contrast_pairs = crate::contrast_fix::has_pairs(editor);
+    let has_missing_alt = editor
+        .ui
+        .audit_findings
+        .iter()
+        .any(|finding| finding.check == "alt-text");
+    if has_missing_alt && ui.button(tl!("Suggest alt text…")).clicked() {
+        picked.suggest_alt = true;
+    }
+    if has_contrast_pairs && ui.button(tl!("Fix hard-to-read colours…")).clicked() {
+        picked.fix_contrast = true;
+    }
+    if editor.ui.audit_findings.is_empty() {
+        ui.label(
+            coursecraft_render::small(tl!("No automated accessibility findings."))
+                .color(p.text_secondary),
+        );
+    } else {
+        for (idx, finding) in editor.ui.audit_findings.iter().enumerate() {
+            let color = match finding.severity.as_str() {
+                "error" => p.danger,
+                "warning" => p.warning,
+                _ => p.text_secondary,
+            };
+            let slide = finding
+                .slide
+                .as_deref()
+                .and_then(|id| editor.session.course.slide(id));
+            let object = finding.object.as_deref().map_or_else(String::new, |id| {
+                let name = slide.map_or_else(
+                    || id.to_owned(),
+                    |slide| crate::triggers::object_name(slide, id),
+                );
+                format!(" {name}")
+            });
+            let message = crate::issue_text::message_for_people(slide, &finding.message);
+            let label = crate::i18n::translate_with(
+                "{severity} [{criterion}]{object} — {message}",
+                &[
+                    ("severity", &finding.severity),
+                    ("criterion", &crate::i18n::ltr(&finding.criterion)),
+                    ("object", &object),
+                    ("message", &message),
+                ],
+            );
+            if ui
+                .add(egui::Button::new(RichText::new(label).color(color)).wrap())
+                .on_hover_text(tl!("Click to select the referenced slide and object"))
+                .clicked()
+            {
+                let target_object = if finding.objects.len() == 1 {
+                    finding.objects.first().cloned()
+                } else if finding.objects.is_empty() {
+                    finding.object.clone()
+                } else {
+                    None
+                };
+                picked.finding = Some((finding.slide.clone(), target_object));
+            }
+            if !finding.objects.is_empty() {
+                show_object_jump_buttons(
+                    ui,
+                    &editor.session.course,
+                    ("audit", idx),
+                    finding.slide.as_deref(),
+                    &finding.objects,
+                    jump_to,
+                );
+            }
+            ui.label(
+                coursecraft_render::small(crate::i18n::translate_with(
+                    "Fix: {fix}",
+                    &[("fix", &finding.fix)],
+                ))
+                .color(p.text_secondary),
+            );
+        }
+    }
+    picked
+}
+
 /// The Check course window, while it is open.
 fn check_window(editor: &mut Editor, ui: &mut Ui) {
     let p = coursecraft_render::palette(ui.ctx());
@@ -678,12 +822,6 @@ fn check_window(editor: &mut Editor, ui: &mut Ui) {
         let mut fix_to_apply: Option<LogicFix> = None;
         let mut suggest_alt = false;
         let mut fix_contrast = false;
-        let has_contrast_pairs = crate::contrast_fix::has_pairs(editor);
-        let has_missing_alt = editor
-            .ui
-            .audit_findings
-            .iter()
-            .any(|finding| finding.check == "alt-text");
         let mut open = editor.ui.show_validation_window;
         let mut close = false;
         if !editor.ui.check_shown {
@@ -805,92 +943,10 @@ fn check_window(editor: &mut Editor, ui: &mut Ui) {
                             }
                         }
                         CheckTab::Accessibility => {
-                            if has_missing_alt && ui.button(tl!("Suggest alt text…")).clicked() {
-                                suggest_alt = true;
-                            }
-                            if has_contrast_pairs
-                                && ui.button(tl!("Fix hard-to-read colours…")).clicked()
-                            {
-                                fix_contrast = true;
-                            }
-                            if editor.ui.audit_findings.is_empty() {
-                                ui.label(
-                                    coursecraft_render::small(tl!(
-                                        "No automated accessibility findings."
-                                    ))
-                                    .color(p.text_secondary),
-                                );
-                            } else {
-                                for (idx, finding) in editor.ui.audit_findings.iter().enumerate() {
-                                    let color = match finding.severity.as_str() {
-                                        "error" => p.danger,
-                                        "warning" => p.warning,
-                                        _ => p.text_secondary,
-                                    };
-                                    let slide = finding
-                                        .slide
-                                        .as_deref()
-                                        .and_then(|id| editor.session.course.slide(id));
-                                    let object =
-                                        finding.object.as_deref().map_or_else(String::new, |id| {
-                                            let name = slide.map_or_else(
-                                                || id.to_owned(),
-                                                |slide| crate::triggers::object_name(slide, id),
-                                            );
-                                            format!(" {name}")
-                                        });
-                                    let message = crate::issue_text::message_for_people(
-                                        slide,
-                                        &finding.message,
-                                    );
-                                    let label = crate::i18n::translate_with(
-                                        "{severity} [{criterion}]{object} — {message}",
-                                        &[
-                                            ("severity", &finding.severity),
-                                            ("criterion", &crate::i18n::ltr(&finding.criterion)),
-                                            ("object", &object),
-                                            ("message", &message),
-                                        ],
-                                    );
-                                    if ui
-                                        .add(
-                                            egui::Button::new(RichText::new(label).color(color))
-                                                .wrap(),
-                                        )
-                                        .on_hover_text(tl!(
-                                            "Click to select the referenced slide and object"
-                                        ))
-                                        .clicked()
-                                    {
-                                        let target_object = if finding.objects.len() == 1 {
-                                            finding.objects.first().cloned()
-                                        } else if finding.objects.is_empty() {
-                                            finding.object.clone()
-                                        } else {
-                                            None
-                                        };
-                                        audit_to_navigate =
-                                            Some((finding.slide.clone(), target_object));
-                                    }
-                                    if !finding.objects.is_empty() {
-                                        show_object_jump_buttons(
-                                            ui,
-                                            &editor.session.course,
-                                            ("audit", idx),
-                                            finding.slide.as_deref(),
-                                            &finding.objects,
-                                            &mut jump_to,
-                                        );
-                                    }
-                                    ui.label(
-                                        coursecraft_render::small(crate::i18n::translate_with(
-                                            "Fix: {fix}",
-                                            &[("fix", &finding.fix)],
-                                        ))
-                                        .color(p.text_secondary),
-                                    );
-                                }
-                            }
+                            let picked = accessibility_tab(editor, ui, &mut jump_to);
+                            audit_to_navigate = picked.finding;
+                            suggest_alt = picked.suggest_alt;
+                            fix_contrast = picked.fix_contrast;
                         }
                         CheckTab::ByHand => {
                             ui.label(
@@ -920,55 +976,7 @@ fn check_window(editor: &mut Editor, ui: &mut Ui) {
         editor.ui.show_validation_window = open && !close;
 
         if let Some((path, single_object)) = path_to_navigate {
-            let previous = editor.selection.slide.clone();
-            let navigated =
-                navigate_to_issue_path(&editor.session.course, &mut editor.selection, &path)
-                    || coursecraft_course::media_references(&editor.session.course)
-                        .into_iter()
-                        .find(|r| r.place == path)
-                        .is_some_and(|r| {
-                            navigate_to_audit_finding(
-                                &editor.session.course,
-                                &mut editor.selection,
-                                r.slide.as_deref(),
-                                r.object.as_deref(),
-                            )
-                        });
-            if navigated {
-                if let Some(object_id) = single_object {
-                    let slide_id = editor.selection.slide.clone();
-                    if let Some((object, layer)) = editor
-                        .session
-                        .course
-                        .slide(&slide_id)
-                        .and_then(|slide| slide.object(&object_id))
-                    {
-                        editor.selection.object = Some(object.id.clone());
-                        editor.selection.layer = layer.map(str::to_owned);
-                    }
-                }
-                finish_slide_navigation(editor, previous);
-                if !editor.ui.master_view
-                    && (path.contains("/triggers/") || path.ends_with("/triggers"))
-                {
-                    crate::dock::request_bottom_tab(editor, crate::BottomTab::Triggers);
-                }
-                if path.ends_with("/revisit") {
-                    crate::dock::request_properties_tab(
-                        editor,
-                        crate::properties::PropertiesTab::Slide,
-                    );
-                } else if !editor.ui.master_view
-                    && let Some(state_name) = state_name_from_issue_path(
-                        &editor.session.course,
-                        &editor.selection.slide,
-                        editor.selection.object.as_deref(),
-                        &path,
-                    )
-                {
-                    editor.preview_navigated_state(state_name);
-                }
-            }
+            open_issue(editor, &path, single_object);
         }
         if let Some((slide, object)) = audit_to_navigate {
             if slide.is_none() {

@@ -55,7 +55,9 @@ fn render(course: &Course) -> RgbaImage {
 /// How many pixels are close to `rgb`.
 fn count(img: &RgbaImage, rgb: [u8; 3]) -> usize {
     img.pixels
-        .chunks_exact(4)
+        .as_chunks::<4>()
+        .0
+        .iter()
         .filter(|px| (0..3).all(|i| px[i].abs_diff(rgb[i]) < 12))
         .count()
 }

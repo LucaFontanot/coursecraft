@@ -51,6 +51,7 @@ pub(crate) fn process_chart(
     let own_rotation = xfrm_rotation(frame_node.child("xfrm"));
     let frame = clamp_object_frame(frame, cx.tracker);
     cx.objects.push(Object {
+        backdrop: None,
         former_group: None,
         place: None,
         button_set: None,
@@ -147,6 +148,66 @@ fn plot_type(node: &XmlNode) -> Option<(ChartType, bool)> {
     }
 }
 
+/// The numbers of a series, with gaps, and how many the file says there are.
+fn series_values(node: &XmlNode, note: &mut impl FnMut(&'static str)) -> (Vec<Option<f64>>, usize) {
+    let cache = node
+        .child("val")
+        .and_then(|val| find_cache(val, &["numCache", "numLit", "strCache", "strLit"]));
+    let values = cache.map_or_else(Points::default, points);
+    // A chart here has no number formats: 0.25 shown as 25% becomes 25.
+    let percent = cache
+        .and_then(|cache| cache.child("formatCode"))
+        .is_some_and(|code| format_has(&code.text, &['%']));
+    if percent {
+        note("percentages are written as numbers up to 100");
+    }
+    let mut numbers: Vec<Option<f64>> = Vec::new();
+    for (index, text) in &values.items {
+        let value = text
+            .trim()
+            .parse::<f64>()
+            .ok()
+            .filter(|value| value.is_finite());
+        let Some(value) = value else { continue };
+        // Moving the point in the text leaves no rounding behind.
+        let value = if percent {
+            format!("{value}e2").parse().unwrap_or(value)
+        } else {
+            value
+        };
+        if value.abs() > CHART_MAX_VALUE {
+            note("numbers too large to draw are left out");
+            continue;
+        }
+        if numbers.len() <= *index {
+            numbers.resize(index.saturating_add(1), None);
+        }
+        if let Some(slot) = numbers.get_mut(*index) {
+            *slot = Some(value);
+        }
+    }
+    (numbers, values.count)
+}
+
+/// What the axes lose.
+fn note_axes(plot: &XmlNode, kind: ChartType, note: &mut impl FnMut(&'static str)) {
+    if plot.children_named("valAx").count() > 1 {
+        note("all series share one axis");
+    }
+    let scalings = || {
+        plot.children_named("valAx")
+            .filter_map(|axis| axis.child("scaling"))
+    };
+    if scalings().any(|scaling| scaling.child("logBase").is_some()) {
+        note("a logarithmic axis has even steps");
+    }
+    if (matches!(kind, ChartType::Column | ChartType::Line) && category_axis_reversed(plot))
+        || scalings().any(is_reversed)
+    {
+        note("a reversed axis runs the usual way");
+    }
+}
+
 /// Read a chart part (`c:chartSpace`). Returns the chart and what it lost.
 fn chart_from_part(
     root: &XmlNode,
@@ -198,21 +259,7 @@ fn chart_from_part(
     if plots.iter().any(|(_, other)| *other != kind) {
         note("combined types are drawn as one");
     }
-    if plot.children_named("valAx").count() > 1 {
-        note("all series share one axis");
-    }
-    let scalings = || {
-        plot.children_named("valAx")
-            .filter_map(|axis| axis.child("scaling"))
-    };
-    if scalings().any(|scaling| scaling.child("logBase").is_some()) {
-        note("a logarithmic axis has even steps");
-    }
-    if (matches!(kind, ChartType::Column | ChartType::Line) && category_axis_reversed(plot))
-        || scalings().any(is_reversed)
-    {
-        note("a reversed axis runs the usual way");
-    }
+    note_axes(plot, kind, &mut note);
 
     let mut nodes: Vec<&XmlNode> = plots
         .iter()
@@ -243,43 +290,8 @@ fn chart_from_part(
         if names.len() > categories.len() {
             categories = names;
         }
-        let cache = node
-            .child("val")
-            .and_then(|val| find_cache(val, &["numCache", "numLit", "strCache", "strLit"]));
-        let values = cache.map_or_else(Points::default, points);
-        // A chart here has no number formats: 0.25 shown as 25% becomes 25.
-        let percent = cache
-            .and_then(|cache| cache.child("formatCode"))
-            .is_some_and(|code| format_has(&code.text, &['%']));
-        if percent {
-            note("percentages are written as numbers up to 100");
-        }
-        count = count.max(name_count).max(values.count);
-        let mut numbers: Vec<Option<f64>> = Vec::new();
-        for (index, text) in &values.items {
-            let value = text
-                .trim()
-                .parse::<f64>()
-                .ok()
-                .filter(|value| value.is_finite());
-            let Some(value) = value else { continue };
-            // Moving the point in the text leaves no rounding behind.
-            let value = if percent {
-                format!("{value}e2").parse().unwrap_or(value)
-            } else {
-                value
-            };
-            if value.abs() > CHART_MAX_VALUE {
-                note("numbers too large to draw are left out");
-                continue;
-            }
-            if numbers.len() <= *index {
-                numbers.resize(index.saturating_add(1), None);
-            }
-            if let Some(slot) = numbers.get_mut(*index) {
-                *slot = Some(value);
-            }
-        }
+        let (numbers, value_count) = series_values(node, &mut note);
+        count = count.max(name_count).max(value_count);
         let own_color = own_color(node, theme);
         if kind == ChartType::Pie && node.children_named("dPt").any(|p| own_color_set(p, theme)) {
             note("slices take their colours from the theme");
