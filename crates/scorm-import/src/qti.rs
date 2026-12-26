@@ -19,9 +19,9 @@ const MAX_REFS: usize = 4 * MAX_ITEMS;
 /// Most items read from one resource.
 pub(crate) const MAX_ITEMS: usize = 500;
 /// Most characters kept of one prompt, choice or answer.
-const MAX_TEXT: usize = 2000;
+pub(crate) const MAX_TEXT: usize = 2000;
 /// Most choices of one question.
-const MAX_CHOICES: usize = 20;
+pub(crate) const MAX_CHOICES: usize = 20;
 /// Most accepted answers of a fill-in question.
 const MAX_ACCEPTED: usize = 50;
 /// Longest accepted answer the course takes.

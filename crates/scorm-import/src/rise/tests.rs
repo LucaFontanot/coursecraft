@@ -176,7 +176,7 @@ fn a_rise_package_becomes_editable_slides() {
 
 #[test]
 fn tabs_and_accordions_become_buttons_that_show_layers() {
-    for (variant, n) in [("tabs", 3), ("accordion", 8), ("tabs", 10)] {
+    for (variant, n) in [("tabs", 3usize), ("accordion", 8), ("tabs", 10)] {
         let items: Vec<Value> = (1..=n)
             .map(|i| json!({ "title": format!("Entry {i}"), "description": format!("<p>Text {i}</p>") }))
             .collect();
@@ -321,8 +321,14 @@ fn questions_are_asked_with_their_feedback() {
     assert!(layer_text(all[1], q.incorrect_layer.as_ref()).contains("Not A\nNot D"));
 
     assert!(all[2].question.is_none());
-    assert!(text_in(all[2]).contains("Which?\nA\nB\nD"));
-    assert!(notes(&got).contains("question SOMETHING"));
+    assert!(text_in(all[2]).contains("Which?\nA\nNot A\nB (correct)\nYes, B\nD\nNot D"));
+    let notes = notes(&got);
+    assert!(notes.contains("question SOMETHING") && notes.contains("kept as text"));
+    assert!(notes.contains("Questions: 2 inside lessons are practice"));
+    assert!(notes.contains("0 in quiz lessons are scored") && notes.contains("one attempt"));
+    for s in &all[..2] {
+        assert_eq!(s.question.as_ref().unwrap().attempts, 1);
+    }
 }
 
 #[test]
@@ -336,6 +342,8 @@ fn a_quiz_lesson_is_scored() {
     assert_eq!(all.len(), 2);
     assert_eq!(all[0].title, "Final part");
     assert!(!all[1].question.as_ref().unwrap().practice);
+    assert!(notes(&got).contains("Questions: 0 inside lessons are practice"));
+    assert!(notes(&got).contains("1 in quiz lessons are scored"));
 }
 
 #[test]
@@ -496,29 +504,38 @@ fn hostile_sizes_stop_at_the_slide_and_scene_limits() {
 }
 
 #[test]
-fn data_that_cannot_be_read_changes_nothing() {
+fn data_that_cannot_be_used_is_converted_as_before_with_a_note() {
     let deep = format!(
         "{{\"course\":{{\"lessons\":{}{}}}}}",
         "[".repeat(5_000),
         "]".repeat(5_000)
     );
-    let bad: Vec<Vec<u8>> = vec![
-        b"__jsonp(\"runtime-data.js\",\"!!\")".to_vec(),
-        b"var a = 1;".to_vec(),
-        runtime(&json!({ "course": { "title": "C", "lessons": [] } })),
-        runtime(
-            &json!({ "course": { "title": "C", "lessons": [{ "type": "blocks", "items": [] }] } }),
+    let unreadable = "could not be read";
+    let bad: Vec<(Vec<u8>, &str)> = vec![
+        (b"__jsonp(\"runtime-data.js\",\"!!\")".to_vec(), unreadable),
+        (b"var a = 1;".to_vec(), unreadable),
+        (
+            format!("__jsonp(\"runtime-data.js\",\"{}\")", STANDARD.encode(deep)).into_bytes(),
+            unreadable,
         ),
-        runtime(&json!({ "other": 1 })),
-        format!("__jsonp(\"runtime-data.js\",\"{}\")", STANDARD.encode(deep)).into_bytes(),
+        (
+            runtime(&json!({ "course": { "title": "C", "lessons": [] } })),
+            "holds no lessons",
+        ),
+        (runtime(&json!({ "other": 1 })), "holds no lessons"),
+        (
+            runtime(&json!({ "course": { "title": "C",
+                "lessons": [{ "type": "blocks", "items": [] }] } })),
+            "no lesson in it gives a slide",
+        ),
     ];
     // The same package with a script of another name holding the same bytes.
     let manifest = manifest_with(
         r#"<item identifier="a" identifierref="r"><title>Item</title></item>"#,
         r#"<resource identifier="r" type="webcontent" href="scormcontent/index.html"/>"#,
     );
-    for data in bad {
-        let got = import_scorm(&package(&data, &[]), "File").unwrap();
+    for (data, why) in bad {
+        let mut got = import_scorm(&package(&data, &[]), "File").unwrap();
         let plain = import_scorm(
             &zip(&[
                 ("imsmanifest.xml", manifest.as_bytes()),
@@ -529,6 +546,11 @@ fn data_that_cannot_be_read_changes_nothing() {
         )
         .unwrap();
         assert!(has_web_object(&got));
+        let note = got.report.notes.remove(0).to_string();
+        assert!(
+            note.contains("was not rebuilt") && note.contains(why),
+            "{note}"
+        );
         assert_eq!(got, plain);
     }
 }
@@ -558,4 +580,287 @@ fn a_package_that_launches_more_than_the_course_is_converted_as_before() {
     .unwrap();
     assert!(has_web_object(&got));
     assert_eq!(got.course.slides().count(), 2);
+    assert!(notes(&got).contains("launches several pages"));
+}
+
+/// A package whose outline launches `launch`, with Rise data of one text at every path of `data`.
+fn placed_at(launch: &str, data: &[&str]) -> Imported {
+    let manifest = manifest_with(
+        r#"<item identifier="a" identifierref="r"><title>Item</title></item>"#,
+        &format!(r#"<resource identifier="r" type="webcontent" href="{launch}"/>"#),
+    );
+    let bytes = runtime(&one_lesson(vec![block(
+        "text",
+        "paragraph",
+        json!([{ "paragraph": "<p>From Rise</p>" }]),
+    )]));
+    let mut files: Vec<(&str, &[u8])> =
+        vec![("imsmanifest.xml", manifest.as_bytes()), (launch, PAGE)];
+    files.extend(data.iter().map(|path| (*path, bytes.as_slice())));
+    let got = import_scorm(&zip(&files), "File").unwrap();
+    assert_valid(&got.course);
+    got
+}
+
+#[test]
+fn only_the_data_of_the_launched_course_is_used() {
+    for (launch, data) in [
+        ("scormdriver/indexAPI.html", "scormcontent/runtime-data.js"),
+        ("index.html", "runtime-data.js"),
+        ("content/index.html", "content/runtime-data.js"),
+    ] {
+        let got = placed_at(launch, &[data]);
+        assert!(!has_web_object(&got), "{launch}");
+        assert!(text_in(slides(&got)[0]).contains("From Rise"));
+    }
+    let got = placed_at("index.html", &["parts/unit/scormcontent/runtime-data.js"]);
+    assert!(has_web_object(&got));
+    assert!(notes(&got).contains("may be only a part of the course"));
+    let got = placed_at(
+        "index.html",
+        &["runtime-data.js", "scormcontent/runtime-data.js"],
+    );
+    assert!(has_web_object(&got));
+    assert!(notes(&got).contains("2 files named runtime-data.js"));
+}
+
+#[test]
+fn oversized_feedback_is_cut_and_the_course_kept() {
+    let long = "word ".repeat(20_000);
+    let answers = json!([
+        { "title": "A", "correct": true, "feedback": long },
+        { "title": "B", "feedback": long },
+        { "title": "C", "feedback": "Not C" }]);
+    let got = import_of(
+        &one_lesson(vec![
+            block(
+                "knowledgeCheck",
+                "multiple choice",
+                json!([question("MULTIPLE_CHOICE", answers)]),
+            ),
+            block(
+                "text",
+                "paragraph",
+                json!([{ "paragraph": "<p>After</p>" }]),
+            ),
+        ]),
+        &[],
+    );
+    let all = slides(&got);
+    assert_eq!(all.len(), 2);
+    assert!(all[0].question.is_some());
+    let texts = text_in(all[0]);
+    assert!(texts.contains("Not C"));
+    assert!(texts.lines().all(|l| l.chars().count() <= 2_001));
+    assert!(notes(&got).contains("2 feedback texts were too long"));
+}
+
+#[test]
+fn text_of_very_many_runs_is_split_over_slides() {
+    // Each letter is a run of its own, and few enough lines for one slide.
+    let one: String = (0..600).map(|_| "<b>a</b>b").collect();
+    let short: String = (0..300).map(|_| "<b>a</b>b").collect();
+    let limit = |got: &Imported| {
+        for o in slides(got).iter().flat_map(|s| {
+            s.objects
+                .iter()
+                .chain(s.layers.iter().flat_map(|l| &l.objects))
+        }) {
+            if let ObjectKind::Text { runs, .. } = &o.kind {
+                assert!(runs.len() <= 1_000, "{}", runs.len());
+            }
+        }
+    };
+    for items in [
+        json!([{ "paragraph": format!("<p>{one}</p>") }]),
+        json!([{ "paragraph": format!("<p>{short}</p>") }, { "paragraph": format!("<p>{short}</p>") }]),
+    ] {
+        let got = import_of(&one_lesson(vec![block("text", "paragraph", items)]), &[]);
+        limit(&got);
+        let whole: String = slides(&got).iter().map(|s| text_in(s)).collect();
+        assert_eq!(
+            whole.matches("ab").count() + whole.matches("a\n").count(),
+            600
+        );
+        assert_eq!(slides(&got).len(), 2);
+    }
+    let got = import_of(
+        &one_lesson(vec![block(
+            "interactive",
+            "tabs",
+            json!([{ "title": "One", "description": format!("<p>{one}</p>") },
+                { "title": "Two", "description": "<p>short</p>" }]),
+        )]),
+        &[],
+    );
+    limit(&got);
+    assert!(notes(&got).contains("too long for a layer"));
+}
+
+#[test]
+fn a_paragraph_of_several_megabytes_builds_only_the_pages_there_is_room_for() {
+    // Numbered words, so the package does not look like a compression bomb.
+    let text: String = (0..500_000).map(|i| format!("w{i} ")).collect();
+    assert!(text.len() > 3_000_000);
+    let piece = crate::html::Piece::Paragraph {
+        runs: vec![crate::html::Run {
+            text: text.clone(),
+            ..Default::default()
+        }],
+        list: None,
+    };
+    let (pages, more) = super::layout::paginate(super::layout::paras(vec![piece]), 1_000.0, 10, 5);
+    assert_eq!((pages.len(), more), (5, true));
+
+    let bytes = package(
+        &runtime(&one_lesson(vec![block(
+            "text",
+            "paragraph",
+            json!([{ "paragraph": format!("<p>{text}</p>") }]),
+        )])),
+        &[],
+    );
+    let limits = Limits {
+        max_slides: 20,
+        ..Limits::default()
+    };
+    let got = import_scorm_with_limits(&bytes, "F", limits).unwrap();
+    assert_valid(&got.course);
+    assert_eq!(got.course.slides().count(), 20);
+    assert!(notes(&got).contains("too long to import whole"));
+}
+
+#[test]
+fn the_report_counts_the_pictures_without_a_text_alternative() {
+    let picture = png();
+    let extra: [(&str, &[u8]); 1] = [("scormcontent/assets/a.png", &picture)];
+    let written = |alt: &str| {
+        block(
+            "text",
+            "paragraph",
+            json!([{ "paragraph": format!("<p>x</p><img src=\"assets/a.png\" alt=\"{alt}\">") }]),
+        )
+    };
+    let alts = |got: &Imported| -> Vec<String> {
+        slides(got)
+            .iter()
+            .flat_map(|s| &s.objects)
+            .filter_map(|o| match &o.kind {
+                ObjectKind::Image { alt, .. } => Some(alt.clone()),
+                _ => None,
+            })
+            .collect()
+    };
+    let got = import_of(&one_lesson(vec![written("A red door")]), &extra);
+    assert_eq!(alts(&got), ["A red door"]);
+    assert!(!notes(&got).contains("text alternative"));
+    let got = import_of(
+        &one_lesson(vec![written("A red door"), written("")]),
+        &extra,
+    );
+    assert_eq!(alts(&got), ["A red door", ""]);
+    assert!(notes(&got).contains("1 pictures have no text alternative"));
+}
+
+#[test]
+fn only_safe_links_stay_links() {
+    let html = "<p><a href=\"https://example.com/a\">safe</a> <a href=\"http://example.com/b\">plain</a> \
+                <a href=\"javascript:x()\">script</a></p>";
+    let got = import_of(
+        &one_lesson(vec![block(
+            "text",
+            "paragraph",
+            json!([{ "paragraph": html }]),
+        )]),
+        &[],
+    );
+    assert!(text_in(slides(&got)[0]).contains("safe plain script"));
+    let json = serde_json::to_string(&got.course).unwrap();
+    assert!(json.contains("https://example.com/a"));
+    assert!(!json.contains("http://example.com/b") && !json.contains("javascript:"));
+}
+
+#[test]
+fn a_true_or_false_question_keeps_the_feedback_of_its_wrong_answer() {
+    let answers = json!([
+        { "title": "False", "correct": false, "feedback": "It is true" },
+        { "title": "True", "correct": true, "feedback": "Yes" }]);
+    let got = import_of(
+        &one_lesson(vec![block(
+            "knowledgeCheck",
+            "multiple choice",
+            json!([question("MULTIPLE_CHOICE", answers)]),
+        )]),
+        &[],
+    );
+    let all = slides(&got);
+    let q = all[0].question.as_ref().unwrap();
+    assert_eq!(q.kind, QuestionKind::TrueFalse);
+    let right: Vec<&str> = q
+        .choices
+        .iter()
+        .filter(|c| c.correct)
+        .map(|c| c.id.as_str())
+        .collect();
+    assert_eq!(right, ["true"]);
+    let text = text_in(all[0]);
+    assert!(text.contains("It is true") && text.contains("Yes"));
+}
+
+#[test]
+fn a_question_with_more_answers_than_the_limit_stays_text() {
+    let answers = |n: usize| -> Value {
+        (1..=n)
+            .map(|i| json!({ "title": format!("Answer {i}"), "correct": i == n, "feedback": format!("Because {i}") }))
+            .collect()
+    };
+    let of = |n: usize| {
+        import_of(
+            &one_lesson(vec![block(
+                "knowledgeCheck",
+                "multiple choice",
+                json!([question("MULTIPLE_CHOICE", answers(n))]),
+            )]),
+            &[],
+        )
+    };
+    let got = of(20);
+    assert_eq!(slides(&got)[0].question.as_ref().unwrap().choices.len(), 20);
+    for n in [21, 120] {
+        let got = of(n);
+        assert!(slides(&got).iter().all(|s| s.question.is_none()));
+        let whole: String = slides(&got).iter().map(|s| text_in(s)).collect();
+        assert!(
+            whole.contains(&format!("Answer {n} (correct)\n")),
+            "{whole}"
+        );
+        assert!(whole.contains(&format!("Because {n}\n")), "{whole}");
+        assert_eq!(whole.matches("(correct)").count(), 1);
+        let notes = notes(&got);
+        assert!(notes.contains("more than 20 answers"));
+        assert!(!notes.contains("Questions:"));
+    }
+}
+
+#[test]
+fn other_media_and_content_nested_too_deep_are_reported() {
+    let mut deep = json!({ "paragraph": "<p>Buried</p>" });
+    for _ in 0..12 {
+        deep = json!({ "inner": deep });
+    }
+    let got = import_of(
+        &one_lesson(vec![
+            block(
+                "multimedia",
+                "embed",
+                json!([{ "caption": "<p>A map</p>", "media": { "embed": { "src": "https://example.com/m" } } }]),
+            ),
+            block("cards", "stack", json!([deep])),
+        ]),
+        &[],
+    );
+    assert!(!slides(&got).iter().any(|s| text_in(s).contains("Buried")));
+    let notes = notes(&got);
+    assert!(notes.contains("Media of the kind \"embed\""));
+    assert!(notes.contains("1 parts nested more than 8 levels deep"));
 }

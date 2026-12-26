@@ -53,6 +53,9 @@ pub(super) struct Outcome {
     pub(super) slides: Vec<Value>,
     /// Tabs and accordion blocks that became buttons and layers.
     pub(super) tabs: usize,
+    /// Questions asked without a score, and scored ones.
+    pub(super) practice: usize,
+    pub(super) scored: usize,
 }
 
 pub(super) struct Lesson<'c, 'a> {
@@ -73,12 +76,18 @@ pub(super) struct Lesson<'c, 'a> {
     /// `section` is a heading that no slide shows yet.
     fresh: bool,
     text: Vec<Para>,
-    /// Estimated lines of `text`.
-    lines: usize,
     unmatched: BTreeMap<String, Unmatched>,
+    /// Questions kept as text, by kind and reason.
+    not_asked: BTreeMap<(String, String), Unmatched>,
     lost: Vec<String>,
     lost_count: usize,
     tabs: usize,
+    pub(super) practice: usize,
+    pub(super) scored: usize,
+    /// Feedback texts that were cut.
+    pub(super) feedback_cut: usize,
+    /// Parts nested too deep to be read.
+    deep: usize,
     /// Something was left out for want of room.
     cut: bool,
 }
@@ -106,17 +115,21 @@ impl<'c, 'a> Lesson<'c, 'a> {
             part: 0,
             fresh: false,
             text: Vec::new(),
-            lines: 0,
             unmatched: BTreeMap::new(),
+            not_asked: BTreeMap::new(),
             lost: Vec::new(),
             lost_count: 0,
             tabs: 0,
+            practice: 0,
+            scored: 0,
+            feedback_cut: 0,
+            deep: 0,
             cut: false,
         }
     }
 
     /// Count one thing looked at; `false` when the import has looked at all it may.
-    fn spend(&mut self) -> bool {
+    pub(super) fn spend(&mut self) -> bool {
         if *self.work == 0 {
             self.cut = true;
             return false;
@@ -172,6 +185,33 @@ impl<'c, 'a> Lesson<'c, 'a> {
             };
             self.cx.note(kept.then_some(slide), detail);
         }
+        for ((kind, why), u) in std::mem::take(&mut self.not_asked) {
+            let Unmatched { count, kept, slide } = u;
+            let detail = if kept {
+                format!(
+                    "\"{name}\": {count} of the kind \"question {kind}\" were kept as text and are not asked or scored, because {why}. The right answers the package marks end with \"(correct)\" and feedback follows its answer: learners can read both, so edit the text."
+                )
+            } else {
+                format!(
+                    "\"{name}\": {count} of the kind \"question {kind}\" had no text and were left out."
+                )
+            };
+            self.cx.note(kept.then_some(slide), detail);
+        }
+        if self.feedback_cut > 0 {
+            let detail = format!(
+                "\"{name}\": {} feedback texts were too long for a feedback layer and were cut.",
+                self.feedback_cut
+            );
+            self.cx.note(None, detail);
+        }
+        if self.deep > 0 {
+            let detail = format!(
+                "\"{name}\": {} parts nested more than {MAX_DEPTH} levels deep were not read, so any text or media in them was left out.",
+                self.deep
+            );
+            self.cx.note(None, detail);
+        }
         for detail in std::mem::take(&mut self.lost) {
             self.cx.note(None, detail);
         }
@@ -179,7 +219,9 @@ impl<'c, 'a> Lesson<'c, 'a> {
             let more = self.lost_count - MAX_LOST;
             self.cx.note(
                 None,
-                format!("\"{name}\": {more} more pictures or media files were left out."),
+                format!(
+                    "\"{name}\": {more} more pictures, media files or questions were left out."
+                ),
             );
         }
         if self.cut {
@@ -194,6 +236,8 @@ impl<'c, 'a> Lesson<'c, 'a> {
         Outcome {
             slides: self.slides,
             tabs: self.tabs,
+            practice: self.practice,
+            scored: self.scored,
         }
     }
 
@@ -263,7 +307,7 @@ impl<'c, 'a> Lesson<'c, 'a> {
     }
 
     /// Count a block that has no counterpart, for the report.
-    pub(super) fn no_match(&mut self, kind: &str, kept: bool) {
+    fn no_match(&mut self, kind: &str, kept: bool) {
         let slide = self
             .next_slide()
             .saturating_sub(usize::from(self.text.is_empty() && !self.slides.is_empty()));
@@ -274,6 +318,24 @@ impl<'c, 'a> Lesson<'c, 'a> {
             "other".to_owned()
         };
         let entry = self.unmatched.entry(key).or_insert(Unmatched {
+            count: 0,
+            kept: false,
+            slide,
+        });
+        entry.count += 1;
+        entry.kept |= kept;
+    }
+
+    /// Count a question of `kind` that cannot be asked, and `why`, for the report.
+    pub(super) fn not_asked(&mut self, kind: &str, why: String, kept: bool) {
+        let slide = self.next_slide();
+        let key = (shorten(kind, 60), why);
+        let key = if self.not_asked.len() < MAX_KINDS || self.not_asked.contains_key(&key) {
+            key
+        } else {
+            ("other".to_owned(), "of several reasons".to_owned())
+        };
+        let entry = self.not_asked.entry(key).or_insert(Unmatched {
             count: 0,
             kept: false,
             slide,
@@ -331,7 +393,13 @@ impl<'c, 'a> Lesson<'c, 'a> {
     /// Keep the text and media anywhere inside `v`, a value of a block whose layout is not
     /// known: the same fields a known block has are read at every level.
     fn harvest(&mut self, v: &Value, depth: usize) -> bool {
-        if depth > MAX_DEPTH || self.full() || !self.spend() {
+        if depth > MAX_DEPTH {
+            let holds = v.as_object().is_some_and(|o| !o.is_empty())
+                || v.as_array().is_some_and(|a| !a.is_empty());
+            self.deep += usize::from(holds);
+            return false;
+        }
+        if self.full() || !self.spend() {
             return false;
         }
         let mut got = false;
@@ -491,6 +559,23 @@ impl<'c, 'a> Lesson<'c, 'a> {
                 out.extend(self.asset(key, what));
             }
         }
+        for (kind, other) in media.as_object().into_iter().flatten() {
+            if matches!(kind.as_str(), "image" | "video" | "audio")
+                || other.as_object().is_none_or(|o| o.is_empty())
+            {
+                continue;
+            }
+            let called = ["title", "key", "src"]
+                .into_iter()
+                .map(|k| text_of(other, k))
+                .find(|t| !t.is_empty())
+                .map(|t| format!(" ({})", shorten(t, 80)))
+                .unwrap_or_default();
+            self.lose(format!(
+                "Media of the kind \"{}\"{called} was left out: only pictures, videos and sounds are imported.",
+                shorten(kind, 40)
+            ));
+        }
         out
     }
 
@@ -504,7 +589,7 @@ impl<'c, 'a> Lesson<'c, 'a> {
         if resolve(self.path, &reference).is_some_and(|p| p.starts_with(&folder)) {
             self.file(&reference, what, String::new())
         } else {
-            self.lose(key, "it is not a file inside the package");
+            self.lose_file(key, "it is not a file inside the package");
             None
         }
     }
@@ -536,19 +621,24 @@ impl<'c, 'a> Lesson<'c, 'a> {
         match kept {
             Ok(src) => Some(Media { what, src, alt }),
             Err(why) => {
-                self.lose(reference, why);
+                self.lose_file(reference, why);
                 None
             }
         }
     }
 
-    fn lose(&mut self, file: &str, why: &str) {
+    fn lose_file(&mut self, file: &str, why: &str) {
+        self.lose(format!(
+            "The file {} was left out: {why}.",
+            shorten(file, 80)
+        ));
+    }
+
+    /// Report `detail`, about one thing left out; after the first few they are only counted.
+    pub(super) fn lose(&mut self, detail: String) {
         self.lost_count += 1;
         if self.lost.len() < MAX_LOST {
-            self.lost.push(format!(
-                "The file {} was left out: {why}.",
-                shorten(file, 80)
-            ));
+            self.lost.push(detail);
         }
     }
 
@@ -564,13 +654,11 @@ impl<'c, 'a> Lesson<'c, 'a> {
         };
         let (area, _) = layout::beside(layout::body(self.cx.size), first.what);
         let cap = layout::capacity(area.h);
-        let own = layout::lines(&text, area.w);
-        if own + layout::lines(&self.text, area.w) <= cap {
+        if layout::fits(&[&self.text, &text], area.w, cap) {
             let mut all = std::mem::take(&mut self.text);
-            self.lines = 0;
             all.extend(text);
             self.show(&all, &first);
-        } else if own <= cap {
+        } else if layout::fits(&[&text], area.w, cap) {
             self.write_out();
             self.show(&text, &first);
         } else {
@@ -601,14 +689,17 @@ impl<'c, 'a> Lesson<'c, 'a> {
     fn write(&mut self, text: Vec<Para>) {
         let area = layout::body(self.cx.size);
         let cap = layout::capacity(area.h);
-        self.lines += layout::lines(&text, area.w);
         self.text.extend(text);
-        if self.lines <= cap {
+        if layout::fits(&[&self.text], area.w, cap) {
             return;
         }
-        let mut pages = layout::paginate(std::mem::take(&mut self.text), area.w, cap);
-        self.text = pages.pop().unwrap_or_default();
-        self.lines = layout::lines(&self.text, area.w);
+        // Only the pages there is room for are made: the text may be many megabytes.
+        let room = self.room.saturating_sub(self.slides.len());
+        let (mut pages, more) = layout::paginate(std::mem::take(&mut self.text), area.w, cap, room);
+        self.cut |= more;
+        if !more {
+            self.text = pages.pop().unwrap_or_default();
+        }
         for page in pages {
             if !self.emit(vec![layout::text("body", &page, area)]) {
                 break;
@@ -619,7 +710,6 @@ impl<'c, 'a> Lesson<'c, 'a> {
     /// Make a slide of the text waiting for one.
     pub(super) fn write_out(&mut self) {
         let text = std::mem::take(&mut self.text);
-        self.lines = 0;
         if !text.is_empty() {
             let area = layout::body(self.cx.size);
             self.emit(vec![layout::text("body", &text, area)]);
@@ -670,31 +760,6 @@ fn image_key(image: &Value) -> &str {
         .map(|k| text_of(image, k))
         .find(|k| !k.is_empty() && !k.starts_with("rise/"))
         .unwrap_or_else(|| text_of(image, "crushedKey"))
-}
-
-/// The answers of a question as a bulleted list under its prompt, for a question that cannot be
-/// asked.
-pub(super) fn as_text(prompt: &str, answers: &[String]) -> Vec<Para> {
-    let run = |text: &str| {
-        vec![html::Run {
-            text: text.to_owned(),
-            ..html::Run::default()
-        }]
-    };
-    let mut pieces = Vec::new();
-    if !prompt.is_empty() {
-        pieces.push(Piece::Heading {
-            level: 3,
-            runs: run(prompt),
-        });
-    }
-    for answer in answers.iter().filter(|a| !a.is_empty()) {
-        pieces.push(Piece::Paragraph {
-            runs: run(answer),
-            list: Some(ListKind::Bullet),
-        });
-    }
-    paras(pieces)
 }
 
 /// The text of `key` on one line.

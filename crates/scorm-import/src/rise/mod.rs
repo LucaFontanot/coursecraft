@@ -20,7 +20,7 @@ use serde_json::{Value, json};
 use crate::build::{Ctx, cut_title, finish, manifest_language, manifest_mastery};
 use crate::manifest::{Item, Manifest};
 use crate::package::Package;
-use crate::published::decode::jsonp;
+use crate::published::{brief, decode::jsonp};
 use crate::report::Note;
 use crate::{Imported, Limits, ScormVersion, html, slides};
 
@@ -34,14 +34,16 @@ use lesson::Lesson;
 
 /// The data file's name.
 const DATA_FILE: &str = "runtime-data.js";
+/// The folder at the package's root that holds the course when the launch page is elsewhere.
+const CONTENT_FOLDER: &str = "scormcontent";
 /// Largest data file read, in bytes (it holds the course JSON as base64).
 const MAX_DATA_BYTES: usize = 32 * 1024 * 1024;
 /// Most lessons, blocks and block items looked at in one import.
 const MAX_WORK: usize = 200_000;
 
-/// Rebuild the course of a package published from Rise. `None` when the package is not one, its
-/// data cannot be read, it holds nothing to build, or the built course is not valid: the caller
-/// then converts the package as any other.
+/// Rebuild the course of a package published from Rise. On an error the caller converts the
+/// package as any other; the error holds a note that says why when the package has Rise data, and
+/// nothing when it has none.
 pub(crate) fn import(
     pkg: &mut Package,
     manifest: &Manifest,
@@ -49,48 +51,114 @@ pub(crate) fn import(
     title: &str,
     version: Option<ScormVersion>,
     carried: &[Note],
-) -> Option<Imported> {
-    let (path, data) = detect(pkg, manifest)?;
+) -> Result<Imported, Option<Note>> {
+    let Some(found) = detect(pkg, manifest) else {
+        return Err(None);
+    };
+    let (path, data) = found.map_err(|why| Some(not_used(&why)))?;
     let mut cx = Ctx::new(pkg, manifest, limits, carried.to_vec());
-    let doc = rebuild(&mut cx, manifest, &path, &data, title)?;
+    let doc = rebuild(&mut cx, manifest, &path, &data, title)
+        .ok_or_else(|| Some(not_used("no lesson in it gives a slide")))?;
     drop(data);
-    let pending = finish(cx, &doc, version).ok()?;
-    Some(pending.into_imported(pkg))
+    let pending = finish(cx, &doc, version).map_err(|e| Some(not_used(&brief(&e))))?;
+    Ok(pending.into_imported(pkg))
 }
 
-/// The package's one data file and the course data in it. A package that launches several
-/// resources holds more than this one course, so it is not taken here.
-fn detect(pkg: &Package, manifest: &Manifest) -> Option<(String, Value)> {
+/// The note that the package's Rise data was not used.
+fn not_used(why: &str) -> Note {
+    Note {
+        slide: None,
+        detail: format!(
+            "The Rise content of this package was not rebuilt as editable slides, so the package was converted like any other: {}.",
+            why.trim_end_matches('.')
+        ),
+    }
+}
+
+/// The package's one data file and the course data in it, or why it is not used. `None` when the
+/// package has no such file.
+fn detect(pkg: &Package, manifest: &Manifest) -> Option<Result<(String, Value), String>> {
     let mut found = pkg.paths().filter(|p| {
         p.rsplit('/')
             .next()
             .is_some_and(|n| n.eq_ignore_ascii_case(DATA_FILE))
     });
     let path = found.next()?;
-    if found.next().is_some() || launched(manifest) > 1 {
-        return None;
-    }
-    let bytes = pkg.get(path).filter(|b| b.len() <= MAX_DATA_BYTES)?;
-    let encoded = jsonp(std::str::from_utf8(bytes).ok()?)?;
-    let json = decode_base64(&encoded)?;
-    // `serde_json` refuses nesting past 128 levels.
-    let data: Value = serde_json::from_slice(&json).ok()?;
-    let lessons = data.get("course")?.get("lessons")?.as_array()?;
-    if lessons.is_empty() {
-        return None;
-    }
-    Some((path.to_owned(), data))
+    let more = found.count();
+    Some(if more > 0 {
+        Err(format!(
+            "it has {} files named {DATA_FILE}, and only one course can be read",
+            more + 1
+        ))
+    } else {
+        placed(pkg, manifest, path)
+            .and_then(|()| read(pkg, path))
+            .map(|data| (path.to_owned(), data))
+    })
 }
 
-/// How many different resources the outline launches.
-fn launched(manifest: &Manifest) -> usize {
+/// Whether the data file at `path` holds the course the package launches. A package of another
+/// tool can carry a Rise export as one of its parts.
+fn placed(pkg: &Package, manifest: &Manifest, path: &str) -> Result<(), String> {
+    let launched = launched(manifest);
+    if launched.len() > 1 {
+        return Err("it launches several pages, and the Rise content is only one of them".into());
+    }
+    let folder = |p: &str| {
+        p.rsplit_once('/')
+            .map_or("", |(f, _)| f)
+            .to_ascii_lowercase()
+    };
+    let here = folder(path);
+    let beside_launch = launched
+        .iter()
+        .filter_map(|id| manifest.resource(id)?.href.as_deref())
+        .filter_map(|href| pkg.find(href))
+        .any(|page| folder(page) == here);
+    if beside_launch || here == CONTENT_FOLDER {
+        return Ok(());
+    }
+    Err(format!(
+        "{} is not in the folder of the page the package launches, so it may be only a part of the course; if that Rise export is the course, import it on its own",
+        html::shorten(path, 120)
+    ))
+}
+
+/// The course data in the data file at `path`, or why it cannot be read.
+fn read(pkg: &Package, path: &str) -> Result<Value, String> {
+    let unreadable = || format!("{DATA_FILE} could not be read");
+    let bytes = pkg.get(path).ok_or_else(unreadable)?;
+    if bytes.len() > MAX_DATA_BYTES {
+        return Err(format!(
+            "{DATA_FILE} is larger than {} MiB",
+            MAX_DATA_BYTES / (1024 * 1024)
+        ));
+    }
+    // `serde_json` refuses nesting past 128 levels.
+    let data: Value = std::str::from_utf8(bytes)
+        .ok()
+        .and_then(jsonp)
+        .and_then(|encoded| decode_base64(&encoded))
+        .and_then(|json| serde_json::from_slice(&json).ok())
+        .ok_or_else(unreadable)?;
+    if data
+        .get("course")
+        .is_none_or(|c| list_of(c, "lessons").is_empty())
+    {
+        return Err(format!("{DATA_FILE} holds no lessons"));
+    }
+    Ok(data)
+}
+
+/// The different resources the outline launches.
+fn launched(manifest: &Manifest) -> HashSet<&str> {
     let mut ids: HashSet<&str> = HashSet::new();
     let mut stack: Vec<&Item> = manifest.items.iter().collect();
     while let Some(item) = stack.pop() {
         ids.extend(item.resource.as_deref());
         stack.extend(item.children.iter());
     }
-    ids.len()
+    ids
 }
 
 /// Standard base64, ignoring whitespace, with or without padding.
@@ -172,7 +240,7 @@ fn rebuild(
         intro.finish().slides
     };
     let mut scenes: Vec<Value> = Vec::new();
-    let mut tabs = 0;
+    let (mut tabs, mut practice, mut scored) = (0, 0, 0);
     for lesson in list_of(course, "lessons") {
         if cx.slides_made + lead.len() >= limits.max_slides
             || scenes.len() >= limits.max_scenes
@@ -205,6 +273,8 @@ fn rebuild(
         reader.read(lesson);
         let done = reader.finish();
         tabs += done.tabs;
+        practice += done.practice;
+        scored += done.scored;
         if done.slides.len() == before {
             lead = done.slides;
             cx.note(
@@ -230,6 +300,7 @@ fn rebuild(
         list.extend(numbered_slides(cx, lead));
     }
 
+    let bare = without_alt(&scenes);
     let mut doc = json!({
         "schema_version": 1,
         "id": "scorm-import",
@@ -261,27 +332,52 @@ fn rebuild(
     if let Some(player) = player(cx, path, &theme, &mut work, course) {
         doc["player"] = player;
     }
-    if tabs > 0 {
-        cx.note(
-            None,
-            format!("{tabs} tabs or accordion blocks became slides with a button and a layer for each item."),
-        );
-    }
     let count = scenes_len(&doc);
-    cx.notes.insert(
-        first_note,
-        Note {
-            slide: None,
-            detail: format!(
-                "Rebuilt from a package published from Rise: {} slides in {count} scenes. Check the course: \
-                 scrolling lessons became fixed slides, and fonts, block colours, animations and the rules \
-                 for continuing and completing were not carried over. Pictures come without a text alternative: \
-                 add one to each.",
-                cx.slides_made
-            ),
-        },
-    );
+    let mut summary = vec![format!(
+        "Rebuilt from a package published from Rise: {} slides in {count} scenes. Check the course: \
+         scrolling lessons became fixed slides, and fonts, block colours, animations and the rules \
+         for continuing and completing were not carried over.",
+        cx.slides_made
+    )];
+    if practice + scored > 0 {
+        summary.push(format!(
+            "Questions: {practice} inside lessons are practice and add nothing to the score, and {scored} in quiz \
+             lessons are scored. Each has one attempt. To change this, open the question's slide and use \
+             \"Practice (not scored)\" and \"Attempts\" in the Question panel."
+        ));
+    }
+    if tabs > 0 {
+        summary.push(format!(
+            "{tabs} tabs or accordion blocks became slides with a button and a layer for each item."
+        ));
+    }
+    if bare > 0 {
+        summary.push(format!(
+            "{bare} pictures have no text alternative: add one to each."
+        ));
+    }
+    let summary = summary.into_iter().map(|detail| Note {
+        slide: None,
+        detail,
+    });
+    drop(cx.notes.splice(first_note..first_note, summary));
     Some(doc)
+}
+
+/// Pictures on the slides of `scenes` and on their layers that have no text alternative.
+fn without_alt(scenes: &[Value]) -> usize {
+    let bare = |holder: &Value| {
+        list_of(holder, "objects")
+            .iter()
+            .filter_map(|o| o.get("kind"))
+            .filter(|k| text_of(k, "type") == "image" && text_of(k, "alt").trim().is_empty())
+            .count()
+    };
+    scenes
+        .iter()
+        .flat_map(|s| list_of(s, "slides"))
+        .map(|s| bare(s) + list_of(s, "layers").iter().map(bare).sum::<usize>())
+        .sum()
 }
 
 fn scenes_len(doc: &Value) -> usize {

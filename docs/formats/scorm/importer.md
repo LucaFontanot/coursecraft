@@ -32,7 +32,7 @@ Where it is used:
 | Launch file that is a picture, audio or video | One slide with that object |
 | Anything else (Flash, PDF, unknown) | The file kept as media, and a slide that says it can't be shown |
 | A package published from Storyline | Its slides rebuilt from the course data the package keeps: scenes, slides, layers, objects, text, states, animations, triggers, questions and question banks ([below](#packages-published-from-storyline)). When the data cannot be read, its pictures, audio and video are kept as media (at most 300) with one slide that says to import the `.story` project |
-| A package published from Rise | Its lessons rebuilt as slides: text, lists, pictures, media, questions, and tabs and accordions as layers ([below](#packages-published-from-rise)). When the data cannot be read, the package is converted like any other |
+| A package published from Rise | Its lessons rebuilt as slides: text, lists, pictures, media, questions, and tabs and accordions as layers ([below](#packages-published-from-rise)). When the data cannot be used, the package is converted like any other and a note says why |
 
 How a published Storyline package is laid out and what its data fields mean is in [`../storyline-published/`](../storyline-published/README.md).
 
@@ -202,10 +202,12 @@ in one data file, `runtime-data.js`: `__jsonp("runtime-data.js","<base64 of JSON
 What is known of the layout comes from SCORMCraft's MIT-licensed reader and its made-up tests; see
 `ATTRIBUTION.md`.
 
-**When.** The package has exactly one `runtime-data.js`, it decodes to course data with lessons, and
-the outline launches at most one resource. When any of this fails, when no lesson gives a slide, or
-when the built course does not validate, the package is converted as if the file were not there, with
-no extra note.
+**When.** The package has exactly one `runtime-data.js`, in the folder of the launch page or in
+`scormcontent/` at the package's root; it is at most 32 MiB and decodes to course data with lessons;
+and the outline launches at most one resource. A package of another tool can carry a Rise export in a
+subfolder: that export does not replace the package's own course. When any of this fails, when no
+lesson gives a slide, or when the built course does not validate, the package is converted as if the
+file were not there, and the report's first note says that the Rise content was not used and why.
 
 | In the package | In the course |
 |---|---|
@@ -220,18 +222,23 @@ no extra note.
 | A "continue" divider | A new slide |
 | Pictures and videos | Beside their text when both fit a slide, else on a slide of their own. A sound goes under its text |
 | Tabs and accordion blocks | A slide with a button and a layer for each item, the first shown at the start. Tabs go across the top, accordion items (and labels too long for a row) down the left side. At most 8 items a slide; more go on a next slide. Text taller than its place scrolls in a scroll panel |
-| `MULTIPLE_CHOICE` and `MULTIPLE_RESPONSE` questions (2 to 20 answers with text, at least one correct) | Question slides. Checks inside a lesson are practice questions; those of a quiz lesson are scored. Feedback goes on the correct and incorrect layers, and different feedback on the wrong answers of a pick-one question gives each its own layer |
-| Any other question | Its prompt and answers as text, noted |
+| `MULTIPLE_CHOICE` and `MULTIPLE_RESPONSE` questions (2 to 20 answers with text, at least one correct) | Question slides. Checks inside a lesson are practice questions; those of a quiz lesson are scored. Feedback goes on the correct and incorrect layers, and different feedback on the wrong answers of a pick-one question gives each its own layer. Each question has one attempt; a note counts the practice and the scored ones and says where to change this |
+| Any other question, and one with more than 20 answers (the limit of CourseCraft's QTI and outline import) | Its prompt, answers and feedback as text, the right answers ending with "(correct)". A note gives the reason |
 | Any other block | The text and media found in it as plain content, noted by kind; a block with neither is noted as left out |
 
-A tab whose text is over 30 000 bytes or 19 000 pixels tall, or that has more than three pictures and
+A text object takes at most 1 000 runs, line ends included; text with more is cut into more slides.
+Text on a feedback layer is cut at 2 000 characters, with a note.
+
+A tab whose text is over 30 000 bytes, 1 000 runs or 19 000 pixels tall, or that has more than three pictures and
 videos or more than one sound, makes the whole block plain content under its items' titles.
 
-Left out: fonts, block colours and backgrounds, animations, the rules for continuing and completing,
-and the pictures' text alternatives (the known layout has none). The report's first note says so.
+Left out: fonts, block colours and backgrounds, animations, and the rules for continuing and
+completing; the report's first note says so. The known layout has no text alternative for a block's
+picture; one written in a text's HTML is kept. A note counts the pictures without one. Media records
+other than picture, video and sound are left out with a note.
 
 Limits: `runtime-data.js` 32 MiB; JSON nesting 128; 200 000 lessons, blocks and items looked at;
-unknown blocks followed 8 levels deep; the importer's slide and scene limits. HTML in the data is read
+unknown blocks followed 8 levels deep, with a note when more is nested; the importer's slide and scene limits. HTML in the data is read
 by the static page reader into text runs: scripts, styles and event attributes give nothing. A media
 file must resolve inside `assets/` (or, for a picture written in the text, inside the package), have
 the file extension of its kind, and pass the byte check below.

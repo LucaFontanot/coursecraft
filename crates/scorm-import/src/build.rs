@@ -567,10 +567,11 @@ pub(crate) fn build(
             Ok(imported) => return Ok(imported),
             Err(notes) => carried = notes,
         }
-    } else if let Some(imported) =
-        crate::rise::import(pkg, manifest, limits, &title, version, &carried)
-    {
-        return Ok(imported);
+    } else {
+        match crate::rise::import(pkg, manifest, limits, &title, version, &carried) {
+            Ok(imported) => return Ok(imported),
+            Err(why) => carried.extend(why),
+        }
     }
     let size = Size::default();
     let mut ctx = Ctx::new(pkg, manifest, limits, carried);

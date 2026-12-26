@@ -1,17 +1,20 @@
 //! Multiple-choice and multiple-response questions become question slides, with the feedback of
-//! their answers on the feedback layers. Other kinds keep their prompt and answers as text.
+//! their answers on the feedback layers. Other kinds, and questions with more answers than CourseCraft
+//! takes, keep their prompt, answers and feedback as text, with the right answers marked.
 
 use coursecraft_course::{
-    FeedbackKind, ObjectKind, QuestionKind, Slide, feedback_body_object_id, scaffold,
+    FeedbackKind, ListKind, ObjectKind, QuestionKind, Slide, feedback_body_object_id, scaffold,
 };
 use serde_json::Value;
 
-use super::lesson::{Lesson, as_text, line_of};
+use super::layout::{Para, paras};
+use super::lesson::{Lesson, line_of};
 use super::{list_of, text_of};
+use crate::html::{Piece, Run, shorten};
 use crate::qti;
 
-/// Most answers read of one question.
-const MAX_ANSWERS: usize = 100;
+/// Longest text put on one feedback layer, in characters.
+const MAX_FEEDBACK: usize = 2_000;
 /// Longest prompt used whole as a slide's name, in characters.
 const MAX_NAME: usize = 80;
 
@@ -27,15 +30,19 @@ impl Lesson<'_, '_> {
     pub(super) fn question(&mut self, item: &Value, practice: bool) {
         let kind = text_of(item, "type");
         let prompt = line_of(item, "title");
-        let answers: Vec<Answer> = list_of(item, "answers")
-            .iter()
-            .take(MAX_ANSWERS)
-            .map(|a| Answer {
+        let mut answers: Vec<Answer> = Vec::new();
+        let mut whole = true;
+        for a in list_of(item, "answers") {
+            if !self.spend() {
+                whole = false;
+                break;
+            }
+            answers.push(Answer {
                 text: line_of(a, "title"),
                 correct: a.get("correct").and_then(Value::as_bool) == Some(true),
                 feedback: line_of(a, "feedback"),
-            })
-            .collect();
+            });
+        }
         if let Some(media) = item.get("media") {
             let media = self.media(media);
             if !media.is_empty() {
@@ -47,26 +54,32 @@ impl Lesson<'_, '_> {
             .map(|a| (a.text.clone(), a.correct))
             .collect();
         let asked = match kind {
-            "MULTIPLE_CHOICE" => qti::choice_item(&prompt, &choices, true),
-            "MULTIPLE_RESPONSE" => qti::choice_item(&prompt, &choices, false),
+            "MULTIPLE_CHOICE" if whole => qti::choice_item(&prompt, &choices, true),
+            "MULTIPLE_RESPONSE" if whole => qti::choice_item(&prompt, &choices, false),
             _ => None,
         };
         let size = self.cx.size;
         let made = asked.and_then(|q| {
-            qti::question_slide_with(
-                &q,
-                &crate::html::shorten(&prompt, MAX_NAME),
-                size,
-                self.theme,
-            )
-            .ok()
+            qti::question_slide_with(&q, &shorten(&prompt, MAX_NAME), size, self.theme).ok()
         });
         let Some(mut slide) = made else {
-            let texts: Vec<String> = answers.into_iter().map(|a| a.text).collect();
-            let text = as_text(&prompt, &texts);
+            let why = if !matches!(kind, "MULTIPLE_CHOICE" | "MULTIPLE_RESPONSE") {
+                "this kind cannot be imported as a question, and what it holds besides its prompt and answers was left out"
+                    .to_owned()
+            } else if !whole {
+                "the import reached its limit inside it".to_owned()
+            } else if answers.len() > qti::MAX_CHOICES {
+                format!("it has more than {} answers", qti::MAX_CHOICES)
+            } else {
+                format!(
+                    "a question needs a prompt, two answers with text and a right one, none over {} characters",
+                    qti::MAX_TEXT
+                )
+            };
+            let text = as_text(&prompt, &answers);
             let kept = !text.is_empty();
+            self.not_asked(kind, why, kept);
             self.content(text, Vec::new());
-            self.no_match(&format!("question {kind}"), kept);
             return;
         };
         if let Some(name) = self.take_heading() {
@@ -79,15 +92,23 @@ impl Lesson<'_, '_> {
         if let Some(q) = slide.question.as_mut() {
             q.practice = practice;
         }
-        if let Ok(slide) = serde_json::to_value(&slide) {
-            self.slides.push(slide);
-            self.cx.has_questions |= !practice;
+        match serde_json::to_value(&slide) {
+            Ok(slide) => {
+                self.slides.push(slide);
+                self.cx.has_questions |= !practice;
+                if practice {
+                    self.practice += 1;
+                } else {
+                    self.scored += 1;
+                }
+            }
+            Err(e) => self.lose(format!("A question was left out: {e}.")),
         }
     }
 
     /// Put the answers' feedback on the slide's feedback layers. A pick-one question whose wrong
     /// answers say different things gets a layer for each of them.
-    fn feedback(&self, slide: &mut Slide, answers: &[Answer]) {
+    fn feedback(&mut self, slide: &mut Slide, answers: &[Answer]) {
         let texts = |correct: bool| {
             let mut out: Vec<&str> = Vec::new();
             for a in answers.iter().filter(|a| a.correct == correct) {
@@ -105,7 +126,8 @@ impl Lesson<'_, '_> {
         let (right_layer, wrong_layer) = (q.correct_layer.clone(), q.incorrect_layer.clone());
         let (right, wrong) = (texts(true), texts(false));
         if !right.is_empty() {
-            set_feedback(slide, right_layer.as_deref(), &right.join("\n"));
+            let text = self.cut_feedback(right.join("\n"));
+            set_feedback(slide, right_layer.as_deref(), text);
         }
         let wrong_answers = answers.iter().filter(|a| !a.correct);
         let same_for_all =
@@ -114,7 +136,8 @@ impl Lesson<'_, '_> {
             return;
         }
         if same_for_all || !pick_one {
-            set_feedback(slide, wrong_layer.as_deref(), &wrong.join("\n"));
+            let text = self.cut_feedback(wrong.join("\n"));
+            set_feedback(slide, wrong_layer.as_deref(), text);
             return;
         }
         for (i, answer) in answers.iter().enumerate() {
@@ -136,7 +159,8 @@ impl Lesson<'_, '_> {
             if let Some(l) = slide.layers.iter_mut().find(|l| l.id == layer) {
                 l.name = format!("Incorrect: answer {}", i + 1);
             }
-            set_feedback(slide, Some(&layer), &answer.feedback);
+            let text = self.cut_feedback(answer.feedback.clone());
+            set_feedback(slide, Some(&layer), text);
             if let Some(choice) = slide
                 .question
                 .as_mut()
@@ -146,10 +170,57 @@ impl Lesson<'_, '_> {
             }
         }
     }
+
+    /// `text` cut to what one feedback layer takes; a cut is counted for the report.
+    fn cut_feedback(&mut self, text: String) -> String {
+        let Some((at, _)) = text.char_indices().nth(MAX_FEEDBACK) else {
+            return text;
+        };
+        self.feedback_cut += 1;
+        format!("{}…", text.get(..at).unwrap_or("").trim_end())
+    }
+}
+
+/// The question as text: the prompt, then each answer in a bulleted list with its feedback under
+/// it. The right answers end with "(correct)".
+fn as_text(prompt: &str, answers: &[Answer]) -> Vec<Para> {
+    let runs = |text: String| {
+        vec![Run {
+            text,
+            ..Run::default()
+        }]
+    };
+    let mut pieces = Vec::new();
+    if !prompt.is_empty() {
+        pieces.push(Piece::Heading {
+            level: 3,
+            runs: runs(prompt.to_owned()),
+        });
+    }
+    for answer in answers {
+        let text = match (answer.text.is_empty(), answer.correct) {
+            (true, false) => String::new(),
+            (true, true) => "(correct)".to_owned(),
+            (false, false) => answer.text.clone(),
+            (false, true) => format!("{} (correct)", answer.text),
+        };
+        for (text, list) in [
+            (text, Some(ListKind::Bullet)),
+            (answer.feedback.clone(), None),
+        ] {
+            if !text.is_empty() {
+                pieces.push(Piece::Paragraph {
+                    runs: runs(text),
+                    list,
+                });
+            }
+        }
+    }
+    paras(pieces)
 }
 
 /// Make `message` the text of the feedback layer `layer`.
-fn set_feedback(slide: &mut Slide, layer: Option<&str>, message: &str) {
+fn set_feedback(slide: &mut Slide, layer: Option<&str>, message: String) {
     let Some(layer) = slide
         .layers
         .iter_mut()
@@ -163,6 +234,6 @@ fn set_feedback(slide: &mut Slide, layer: Option<&str>, message: &str) {
     if let Some(object) = layer.objects.iter_mut().find(|o| o.id == body)
         && let ObjectKind::Text { text, .. } = &mut object.kind
     {
-        *text = message.to_owned();
+        *text = message;
     }
 }

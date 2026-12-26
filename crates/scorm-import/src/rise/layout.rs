@@ -4,7 +4,7 @@
 use coursecraft_course::{ListKind, ObjectKind, Size, Theme, default_selected_state};
 use serde_json::{Value, json};
 
-use crate::html::{Piece, as_like, run_chars, runs_of, split_runs};
+use crate::html::{Piece, as_like, chunks, run_chars, runs_of};
 use crate::slides::{BOTTOM, HEADING_GAP, HEADING_H, MARGIN, frame, text_box};
 
 /// Estimated height of one line of body text, in pixels.
@@ -25,6 +25,8 @@ const MAX_LABEL: usize = 50;
 const MAX_PANEL_TEXT: f64 = 19_000.0;
 /// Longest text of one tab in bytes, under what a text object takes (32 KiB).
 const MAX_TAB_BYTES: usize = 30_000;
+/// Most runs a text object takes.
+pub(super) const MAX_RUNS: usize = 1_000;
 /// Most pictures and videos beside the text of one tab.
 const MAX_TAB_PICTURES: usize = 3;
 /// Fill of a tab button that is not chosen.
@@ -138,23 +140,40 @@ pub(super) fn beside(area: Area, what: What) -> (Area, Area) {
     (Area { w, ..area }, right)
 }
 
-/// Cut `paras` into pages of at most `cap` lines at `w` pixels wide. A paragraph longer than a
-/// page is cut at spaces; a heading is not left alone at the end of a page.
-pub(super) fn paginate(paras: Vec<Para>, w: f64, cap: usize) -> Vec<Vec<Para>> {
+/// Runs a text object of `paras` has, the line ends between paragraphs included.
+fn run_count(paras: &[Para]) -> usize {
+    let runs: usize = paras.iter().map(|p| runs_of(&p.piece).len()).sum();
+    runs + paras.len().saturating_sub(1)
+}
+
+/// Whether `parts`, one after the other, fit one text object of `cap` lines at `w` pixels wide.
+pub(super) fn fits(parts: &[&[Para]], w: f64, cap: usize) -> bool {
+    let runs: usize = parts.iter().map(|p| run_count(p)).sum();
+    runs + parts.len().saturating_sub(1) <= MAX_RUNS
+        && parts.iter().map(|p| lines(p, w)).sum::<usize>() <= cap
+}
+
+/// Cut `paras` into at most `max` pages of at most `cap` lines at `w` pixels wide and
+/// [`MAX_RUNS`] runs. A paragraph longer than a page is cut at spaces; a heading is not left
+/// alone at the end of a page. The flag says that text was left over after the last page.
+pub(super) fn paginate(paras: Vec<Para>, w: f64, cap: usize, max: usize) -> (Vec<Vec<Para>>, bool) {
     let per_line = per_line(w);
     let mut pages: Vec<Vec<Para>> = Vec::new();
     let mut page: Vec<Para> = Vec::new();
     let mut used = 0usize;
     for para in paras {
+        if pages.len() >= max {
+            return (pages, true);
+        }
         let need = lines_of(&para, per_line);
-        if need > cap {
-            if !page.is_empty() {
-                pages.push(std::mem::take(&mut page));
-            }
-            let chunks = split_runs(runs_of(&para.piece), cap.saturating_mul(per_line));
-            for (i, runs) in chunks.into_iter().enumerate() {
+        let runs = runs_of(&para.piece);
+        if need > cap || runs.len() > MAX_RUNS {
+            for (i, runs) in chunks(runs, cap.saturating_mul(per_line), MAX_RUNS).enumerate() {
                 if !page.is_empty() {
                     pages.push(std::mem::take(&mut page));
+                }
+                if pages.len() >= max {
+                    return (pages, true);
                 }
                 let mut part = Para {
                     piece: as_like(&para.piece, runs),
@@ -172,17 +191,20 @@ pub(super) fn paginate(paras: Vec<Para>, w: f64, cap: usize) -> Vec<Vec<Para>> {
             }
             continue;
         }
-        if used + need > cap && !page.is_empty() {
+        let full = |page: &[Para], used: usize| {
+            used + need > cap || run_count(page) + 1 + runs.len() > MAX_RUNS
+        };
+        if !page.is_empty() && full(&page, used) {
             let mut next = Vec::new();
             let mut carried = 0;
             if page.len() > 1
                 && let Some(heading) = page.pop_if(|p| matches!(p.piece, Piece::Heading { .. }))
             {
-                carried = lines_of(&heading, per_line);
-                if carried + need > cap {
+                let lines = lines_of(&heading, per_line);
+                if full(std::slice::from_ref(&heading), lines) {
                     page.push(heading);
-                    carried = 0;
                 } else {
+                    carried = lines;
                     next.push(heading);
                 }
             }
@@ -193,9 +215,12 @@ pub(super) fn paginate(paras: Vec<Para>, w: f64, cap: usize) -> Vec<Vec<Para>> {
         page.push(para);
     }
     if !page.is_empty() {
+        if pages.len() >= max {
+            return (pages, true);
+        }
         pages.push(page);
     }
-    pages
+    (pages, false)
 }
 
 fn bare_text(id: &str, paras: &[Para], area: Area) -> Value {
@@ -267,6 +292,7 @@ impl Tab {
         sounds <= 1
             && self.media.len() - sounds <= MAX_TAB_PICTURES
             && bytes + self.text.len() <= MAX_TAB_BYTES
+            && run_count(&self.text) <= MAX_RUNS
             && lines(&self.text, area.w - GAP) as f64 * LINE <= MAX_PANEL_TEXT
     }
 }
