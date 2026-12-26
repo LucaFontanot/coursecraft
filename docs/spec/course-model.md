@@ -1255,6 +1255,7 @@ XLIFF 1.2 export walks every learner-visible field: course, scene and slide titl
 - **A replaced sound or video is a finished clip.** It plays whole, without the main clip's trim and removed parts. Cue points keep their time from the start of the clip as it is heard; one inside a removed part never fires.
 - **Player labels** follow the language on their own (see Localisation). A label the author typed (`strings`) applies to the main language; in another language it shows its translation, else that language's built-in label, else, for a language without built-in labels, the author's.
 - `english_labels` is written by publish only, as `player.english_labels` is for the main language.
+- **Translation files.** A file goes into the language it is asked for, or else into the further language that is its target language, and changes nothing else. In a course with further languages, a file for none of them, or one that names no language, is refused; one for the main language replaces the main texts, as in a course with one language. An export for a further language holds the translations that are up to date.
 - **Bounds:** 40 further languages; 100 000 texts and 20 000 files in each; 256 KiB for one text; 64 MiB for all texts, sources and ids together. Beyond them validation reports an error.
 
 ## Versioning

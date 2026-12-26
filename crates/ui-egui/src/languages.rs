@@ -823,7 +823,10 @@ fn files_list(editor: &mut Editor, ui: &mut Ui, tag: &str, edits: &mut Vec<Edit>
                             for (name, _) in editor.media.iter() {
                                 if fits(slot.role, name)
                                     && ui
-                                        .selectable_label(current == Some(name.as_str()), name)
+                                        .selectable_label(
+                                            current == Some(name.as_str()),
+                                            name.as_str(),
+                                        )
                                         .clicked()
                                 {
                                     picked = Some(Some(name.clone()));

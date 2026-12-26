@@ -33,6 +33,7 @@ mod batch_tests;
 pub(crate) mod bench_speech;
 #[cfg(test)]
 mod bench_speech_tests;
+mod languages;
 #[cfg(test)]
 mod m104_s9_tests;
 #[cfg(test)]
@@ -400,6 +401,28 @@ enum Cmd {
         /// Standard to publish for.
         #[arg(long, value_enum, default_value = "scorm12")]
         standard: StandardArg,
+        /// Publish one language of the course alone, the main one or a further
+        /// one. Without it, a course in several languages goes into one
+        /// package, and learners choose.
+        #[arg(long, conflicts_with = "each_language")]
+        language: Option<String>,
+        /// Publish one package per language: the language's tag goes into the
+        /// zip's name, and names a folder in `--out-dir`.
+        #[arg(long)]
+        each_language: bool,
+    },
+    /// Write a copy of a course in one of its languages, to check, render,
+    /// test or export it as a course in one language.
+    #[command(name = "one-language")]
+    OneLanguage {
+        /// Path to course.json or .ccraft archive.
+        course: PathBuf,
+        /// The language: the main one or a further one.
+        #[arg(long)]
+        language: String,
+        /// Output course.json, .ccraft or directory (never the input).
+        #[arg(short, long)]
+        out: PathBuf,
     },
     /// Import a Storyline (.story) project into a .ccraft project or a folder
     /// (experimental: partial support).
@@ -2011,6 +2034,19 @@ fn run_publish(
     standard: StandardArg,
     index: Option<&coursecraft_media::system_fonts::SystemFontIndex>,
 ) -> Res<ExitCode> {
+    run_publish_in(None, course, player, out, out_dir, standard, index)
+}
+
+/// [`run_publish`] of one language of the course alone, when one is given.
+fn run_publish_in(
+    language: Option<&str>,
+    course: PathBuf,
+    player: Option<PathBuf>,
+    out: Option<PathBuf>,
+    out_dir: Option<PathBuf>,
+    standard: StandardArg,
+    index: Option<&coursecraft_media::system_fonts::SystemFontIndex>,
+) -> Res<ExitCode> {
     if out.is_none() && out_dir.is_none() {
         return Err("at least one of -o/--out or --out-dir is required".to_string());
     }
@@ -2048,6 +2084,11 @@ fn run_publish(
             "cannot publish: course has {errors} validation error(s)"
         ));
     }
+
+    let c = match language {
+        Some(tag) => languages::in_language(&c, tag)?,
+        None => c,
+    };
 
     let player_files = collect_player_files(&player)?;
 
@@ -4422,6 +4463,9 @@ fn validate_issues(course: &Path) -> Res<Vec<Issue>> {
             .map(|w| issue(Severity::Warning, "/fonts", w)),
     );
     issues.extend(glyph_issues(&located));
+    let provider = provider.map(|p| p as &dyn coursecraft_render::SystemFontProvider);
+    let more = languages::issues(&c, &scan_media, provider, &issues);
+    issues.extend(more);
     Ok(issues)
 }
 
@@ -5215,7 +5259,24 @@ fn run(cli: Cli) -> Res<ExitCode> {
             out,
             out_dir,
             standard,
-        } => run_publish(course, player, out, out_dir, standard, None),
+            language,
+            each_language,
+        } => languages::publish(
+            &languages::Publish {
+                course,
+                player,
+                out,
+                out_dir,
+                standard,
+            },
+            language.as_deref(),
+            each_language,
+        ),
+        Cmd::OneLanguage {
+            course,
+            language,
+            out,
+        } => languages::one_language(&course, &language, &out),
         Cmd::ImportPptx { deck, out } => run_import_pptx(deck, out),
         Cmd::ImportStory { project, out } => run_import_story(project, out),
         Cmd::ImportScorm { package, out } => run_import_scorm(package, out),
