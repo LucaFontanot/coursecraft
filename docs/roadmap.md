@@ -113,7 +113,7 @@ Plan: `docs/plans/m9-ai.md`. Optional help that's off by default, with any OpenA
 
 - Slides from a pasted outline, with no AI at all.
 - AI Settings with presets and a connection test. A key stays in the desktop app's owner-only prefs, or for the session on the web, and a test holds it out of courses, packages, logs and errors.
-- A document to a course, from pasted text or `.docx`, `.txt` or `.md`. The answer opens in the outline review window.
+- A document to a course, from pasted text or `.docx`, `.txt` or `.md`. The answer opens in the outline review window. A quiz can be made from the document instead (added later): it is reviewed in the Generate quiz window.
 - Suggested alt text, translation through the existing XLIFF importer, captions from audio, and narration from text.
 - Each feature says what's being sent and where before the first request, and shows the result for review. Accepting is one undo step, and an answer never gets past the checks a loaded file gets.
 - Played by hand in the web editor against `cargo xtask mock-ai`: settings and connection test, not-set-up state, document to outline to slides, suggest and apply alt text, 162 units translated and applied on the showcase, narration added to a slide, captions used and undone.

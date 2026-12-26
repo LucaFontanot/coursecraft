@@ -7,6 +7,9 @@
 //! `AiPurpose::Outline`, and puts the answer into `outline_text` for review.
 //! Only `course.import_outline` changes the course, when the author presses
 //! `Add slides` there.
+//!
+//! With `A quiz` chosen, the text goes to the Generate quiz window (`ai_assess.rs`) instead,
+//! which asks for the questions and has them reviewed.
 
 use crate::dialog::{Action, Actions, Dialog, Form};
 use coursecraft_ai::{
@@ -48,6 +51,8 @@ pub struct DocumentDialogState {
     pub slides: String,
     /// Whether to ask for quiz questions.
     pub questions: bool,
+    /// Make a quiz from the document instead of slides.
+    pub make_quiz: bool,
     /// Request status.
     pub state: DocumentRequestState,
     /// Put the caret in the text field on the next frame.
@@ -73,6 +78,7 @@ impl Default for DocumentDialogState {
             text: String::new(),
             slides: String::new(),
             questions: true,
+            make_quiz: false,
             state: DocumentRequestState::Idle,
             focus: false,
             file_available: true,
@@ -291,6 +297,7 @@ pub fn show_document_dialog(
     let mut open = true;
     let mut close_clicked = false;
     let mut generate = false;
+    let mut to_quiz = false;
     let mut cancel = false;
     let mut choose_file = false;
     let mut open_settings = false;
@@ -368,6 +375,39 @@ pub fn show_document_dialog(
                         );
                     }
                 });
+                let make = Form::new(ui, &[crate::tl!("Make")]);
+                make.row(ui, crate::tl!("Make"), |ui, _| {
+                    let quiz = editor.ui.document.make_quiz;
+                    let ready = !editor.ui.document.is_running();
+                    for (value, label) in
+                        [(false, crate::tl!("Slides")), (true, crate::tl!("A quiz"))]
+                    {
+                        if crate::widgets::radio_enabled(
+                            ui,
+                            ready,
+                            quiz == value,
+                            label,
+                            crate::tl!("Wait for the AI reply to finish"),
+                        )
+                        .clicked()
+                        {
+                            editor.ui.document.make_quiz = value;
+                        }
+                    }
+                });
+                if editor.ui.document.make_quiz {
+                    ui.label(
+                        RichText::new(crate::tl!(
+                            "Next, choose how many questions and which types. Nothing is sent yet."
+                        ))
+                        .size(SIZE_SMALL)
+                        .color(p.text_secondary),
+                    );
+                    if let DocumentRequestState::Failed(message) = &editor.ui.document.state {
+                        ui.label(RichText::new(crate::i18n::t_msg(message)).color(p.danger));
+                    }
+                    return;
+                }
                 if count > MAX_DOCUMENT_CHARS {
                     let part_count = split_document(&editor.ui.document.text).len();
                     if part_count > MAX_DOCUMENT_PARTS {
@@ -454,11 +494,18 @@ pub fn show_document_dialog(
             if !ready {
                 close_clicked |= dialog.actions(Actions::close()).is_some();
             } else if !editor.ui.document.is_running() {
+                let quiz = editor.ui.document.make_quiz;
+                let label = if quiz {
+                    crate::tl!("Continue")
+                } else {
+                    crate::tl!("Generate outline")
+                };
                 match dialog.actions(Actions::new().cancel(crate::tl!("Cancel")).primary_enabled(
-                    crate::tl!("Generate outline"),
+                    label,
                     !editor.ui.document.text.trim().is_empty(),
                     crate::tl!("Paste a document first"),
                 )) {
+                    Some(Action::Primary) if quiz => to_quiz = true,
                     Some(Action::Primary) => generate = true,
                     Some(_) => close_clicked = true,
                     None => {}
@@ -485,6 +532,12 @@ pub fn show_document_dialog(
         editor.ui.document.clear_run();
         editor.ui.document.state = DocumentRequestState::Idle;
         requests.push(EditorRequest::CancelAi(AiPurpose::Outline));
+        return;
+    }
+    if to_quiz {
+        let text = std::mem::take(&mut editor.ui.document.text);
+        close(editor, requests);
+        crate::ai_assess::open_quiz_from_document(editor, text);
         return;
     }
     if generate {

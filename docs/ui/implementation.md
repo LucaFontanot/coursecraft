@@ -211,7 +211,7 @@ Each step is one commit, `cargo xtask ci` green, docs status updated in the same
 4. File menu and Help tab take over the menu bar items (**done**: File page, menu bar hidden under
    the ribbon); delete the menu bar and flat toolbar code; QAT customization.
 5. View tabs row (open slides as tabs, **done**: `doc_tabs.rs`), status bar parity.
-6. Panels: right panel Triggers above Slide Layers; Slide Properties in the Course Map; undock.
+6. Panels: right panel Triggers above Slide Layers; Slide Properties in the Course Map; undock (**done**: `dock.rs`).
 7. Dialogs that are only missing a front-end over existing commands (Trigger dialog form, Insert
    Slide dialog, Player Properties ribbon, Publish list).
 8. Then switch ⛔ items on one feature at a time, in the order users ask for them.

@@ -348,7 +348,7 @@ All question types with answer rows have built-in, theme-derived states for hove
 | Narration from text | `audio_ai.rs`, `system_voice.rs`, `kokoro_voice.rs` | ✅ | Third source "This computer" (macOS `say`, Windows System.Speech, Linux `espeak-ng`) and fourth source "Kokoro (offline)" (a download of about 330 MB the author starts, with progress, Cancel, resume and Remove; natural-sounding, Apache 2.0, commercial use allowed; its preview starts playing after the first chunk while the rest is made, with a Stop preview button); neither is offered in the web editor; each source shows a "Commercial use" line |
 | Alt text suggestions | `alt_text.rs` | ✅ | — |
 | Translate course | `translate_ai.rs` | ✅ | — |
-| Course from document | File › Import | 🟡 outline, not a quiz | M43 |
+| Course from document | File › Import: slides through an outline, or a quiz (the text goes on to the Generate quiz window; a long document is read in parts with the questions spread over them) | ✅ | M43 |
 | Generate quiz from content | `ai_assess.rs` | ✅ | M43 |
 | Generate one question | `ai_assess.rs` | ✅ | M43 |
 | Summary slide | `ai_write.rs` | ✅ | M43 |

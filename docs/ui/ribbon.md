@@ -344,7 +344,7 @@ CourseCraft's own tab: every AI control in one place, so Home keeps only editing
 | Captions and Timing | Transcribe | L | `ui:ai.transcribe` | ✅ | writes down what the selected clip says (or the slide's only clip) with word times, offline, desktop only (`transcription.rs`) |
 | | Captions from Transcript…, Sync to Narration… | S×2 | `ui:ai.captionsFromTranscript`, `ui:ai.syncNarration` | ✅ | need a transcribed clip on the slide or layer (`captions_editor.rs`, `sync_narration.rs`) |
 | | Speech Models… | S | `ui:preferences.transcription` | ✅ | opens Preferences › Transcription, desktop only; AI Settings › Audio links there too |
-| Assess | Quiz | L | `ui:ai.quiz` | ✅ | draft a quiz from selected scenes through the user's AI source (`ai_assess.rs`) |
+| Assess | Quiz | L | `ui:ai.quiz` | ✅ | draft a quiz from selected scenes through the user's AI source (`ai_assess.rs`); from a document instead with File › Import › Course from Document…, **A quiz** |
 | | Question | L | `ui:ai.question` | ✅ | draft one question from the current slide (`ai_assess.rs`) |
 | Agents | AI Panel, Connect an AI Agent…, AI Settings…, Allow Automation | S×4 | `ui:ai.*` | ✅ | AI Panel opens `Panel::Ai` (`ai_panel.rs`); the tooltip of Allow Automation shows its port while it runs |
 

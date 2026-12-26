@@ -495,3 +495,51 @@ fn a_long_document_is_sent_in_parts_and_merged() {
         "# Scene One\n## Slide A\n- First\n\n# Scene Two\n## Slide B\n- Second"
     );
 }
+
+#[test]
+fn a_quiz_from_a_document_goes_to_the_quiz_window_and_sends_nothing_before_generate() {
+    let mut h = harness();
+    h.editor.open_document_dialog();
+    h.editor
+        .set_document_text_for_test("A document about safety.");
+    h.idle_frame();
+    let quiz = h.find_text("A quiz").expect("the quiz choice");
+    h.click_at(quiz);
+    h.idle_frame();
+    assert!(h.find_text("Generate outline").is_none());
+    assert!(h.find_text("Include quiz questions").is_none());
+
+    let next = h.find_text_last("Continue").expect("Continue button");
+    let requests = click_for_requests(&mut h, next);
+    assert!(
+        !requests
+            .iter()
+            .any(|r| matches!(r, EditorRequest::AiChat { .. }))
+    );
+    h.idle_frame();
+    assert!(!h.editor.document_dialog_open_for_test());
+    assert!(h.editor.ui.ai_assess.quiz.open);
+    assert!(h.find_text("Source document").is_some());
+    assert!(h.find_text("Source scenes").is_none());
+    assert!(
+        h.find_text("Generate sends the document to localhost, on this computer.")
+            .is_some()
+    );
+
+    let generate = h.find_text_last("Generate").expect("Generate button");
+    let requests = click_for_requests(&mut h, generate);
+    let request = requests
+        .iter()
+        .find_map(|r| match r {
+            EditorRequest::AiChat {
+                purpose: AiPurpose::AssessQuiz,
+                request,
+            } => Some(request),
+            _ => None,
+        })
+        .expect("a quiz request");
+    assert!(matches!(
+        &request.messages[1].content,
+        MessageContent::Text(text) if text.contains("A document about safety.")
+    ));
+}
