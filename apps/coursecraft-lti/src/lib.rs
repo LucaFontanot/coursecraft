@@ -29,6 +29,7 @@ mod class_tests;
 #[cfg(test)]
 mod tests;
 
+use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 
 use base64::Engine as _;
@@ -73,8 +74,9 @@ pub struct Config {
     /// More courses, for an instructor to pick from inside the LMS.
     #[serde(default)]
     pub courses: Vec<CourseConfig>,
-    /// Where waiting grades and progress are kept, `./lti-state` when left
-    /// out. It must be outside every course folder. One server per folder.
+    /// Where waiting grades and progress are kept. When left out it is
+    /// named after this file: `./lti-state` for `lti.json`. It must be outside
+    /// every course folder. One server per folder.
     #[serde(default)]
     pub state_dir: Option<PathBuf>,
     /// An instructor who opens a course link sees the class list first.
@@ -82,6 +84,9 @@ pub struct Config {
     pub class_list_first: bool,
     #[serde(skip)]
     base_dir: PathBuf,
+    /// The name of the file this was read from.
+    #[serde(skip)]
+    file_name: OsString,
 }
 
 /// One entry of `courses`.
@@ -139,6 +144,7 @@ impl Config {
         let mut config: Self =
             serde_json::from_slice(&bytes).map_err(|e| ConfigError::Json(e.to_string()))?;
         config.base_dir = path.parent().unwrap_or(Path::new(".")).to_path_buf();
+        config.file_name = path.file_name().unwrap_or_default().to_os_string();
         Ok(config)
     }
 
@@ -220,29 +226,59 @@ impl Config {
             .map_err(|error| ConfigError::Listen(error.to_string()))
     }
 
-    /// Open the state folder. An older file names none: when the default
-    /// cannot be used, the server still runs and says what it lacks. A folder
-    /// that another server holds always stops the start.
+    /// Open the state folder.
     fn open_state(&self, courses: &[ServedCourse]) -> Result<StateStore, ConfigError> {
         let named = self.state_dir.as_deref();
-        let dir = resolve(&self.base_dir, named.unwrap_or(Path::new("./lti-state")));
-        let opened = if is_in_a_course(&dir, courses) {
-            Err("it is inside a course folder, where anyone could read it".to_string())
-        } else {
-            match StateStore::open(&dir) {
-                Err(OpenError::Lock(message)) => return Err(ConfigError::State(message)),
-                opened => opened.map_err(|error| error.to_string()),
-            }
+        let dir = match named {
+            Some(dir) => resolve(&self.base_dir, dir),
+            None => self.base_dir.join(default_state_dir(&self.file_name)),
         };
-        match opened {
-            Ok(state) => Ok(state),
-            Err(message) if named.is_some() => Err(ConfigError::State(message)),
-            Err(message) => {
-                eprintln!(
-                    "coursecraft-lti: no state folder ({message}); waiting grades and progress are lost when the server stops"
-                );
-                Ok(StateStore::memory())
-            }
+        let opened = if is_in_a_course(&dir, courses) {
+            Err(OpenError::Folder(std::io::Error::other(
+                "it is inside a course folder, where anyone could read it",
+            )))
+        } else {
+            StateStore::open(&dir)
+        };
+        state_or_memory(opened, named.is_some())
+    }
+}
+
+/// The state folder of a configuration file that names none: `lti-state` for
+/// `lti.json`. Two files in one folder get two folders.
+fn default_state_dir(file_name: &OsStr) -> OsString {
+    let file = Path::new(file_name);
+    let is_json = file
+        .extension()
+        .is_some_and(|extension| extension == "json");
+    let name = if is_json { file.file_stem() } else { None };
+    let name = name.unwrap_or(file_name);
+    let mut dir = if name.is_empty() {
+        OsString::from("lti")
+    } else {
+        name.to_os_string()
+    };
+    dir.push("-state");
+    dir
+}
+
+/// An older file names no folder: when the default cannot be used, the server
+/// still runs and says what it lacks. A folder that another server holds, or
+/// one the owner named, stops the start.
+fn state_or_memory(
+    opened: Result<StateStore, OpenError>,
+    named: bool,
+) -> Result<StateStore, ConfigError> {
+    match opened {
+        Ok(state) => Ok(state),
+        Err(error) if named || matches!(error, OpenError::InUse(_)) => {
+            Err(ConfigError::State(error.to_string()))
+        }
+        Err(error) => {
+            eprintln!(
+                "coursecraft-lti: no state folder ({error}); waiting grades and progress are lost when the server stops"
+            );
+            Ok(StateStore::memory())
         }
     }
 }

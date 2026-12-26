@@ -52,6 +52,9 @@ pub(crate) struct WaitingGrade {
     course: String,
     tries: u32,
     next_try: i64,
+    /// This exact result was posted and no answer came: the LMS may have it.
+    #[serde(default)]
+    unanswered: bool,
 }
 
 impl WaitingGrade {
@@ -65,6 +68,7 @@ impl WaitingGrade {
             course: String::new(),
             tries: 0,
             next_try: 0,
+            unanswered: false,
         }
     }
 
@@ -74,9 +78,13 @@ impl WaitingGrade {
         self
     }
 
-    /// Whether this same result was sent before without a clear answer.
-    pub(crate) fn was_tried(&self) -> bool {
-        self.tries > 0
+    /// Whether this same result was posted before and no answer came.
+    pub(crate) fn may_be_taken(&self) -> bool {
+        self.unanswered
+    }
+
+    fn is_same_result(&self, other: &Self) -> bool {
+        self.report == other.report && self.earned_ms == other.earned_ms
     }
 
     fn key(&self) -> GradeKey {
@@ -133,11 +141,10 @@ impl Grades {
             .is_some_and(|started| started.elapsed() < SEND_LIMIT)
     }
 
-    fn give_up(&mut self, key: &GradeKey) {
-        let Some(grade) = self.waiting.remove(key) else {
-            return;
-        };
-        self.failed.insert(key.clone(), grade);
+    fn give_up(&mut self, grade: WaitingGrade) {
+        let key = grade.key();
+        self.waiting.remove(&key);
+        self.failed.insert(key, grade);
         while self.failed.len() > MAX_FAILED {
             let Some(oldest) = self
                 .failed
@@ -154,26 +161,46 @@ impl Grades {
 
 /// What to do with a grade that was handed in.
 pub(crate) enum HandIn {
-    /// Send this one now, then call `sent`, `keep` or `release`.
-    Send(WaitingGrade),
+    /// Send this one now, then call `sent`, `postpone` or `refuse`. `waited`
+    /// says whether a grade of the same learner was waiting before.
+    Send { grade: WaitingGrade, waited: bool },
     /// An earlier grade of the same learner is being sent. `stored` says
     /// whether this one is safe on disk for the next try.
     Waits { stored: bool },
 }
 
-/// What happened to a waiting grade that could not be sent.
+/// Why the LMS did not take a grade.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum NotTaken {
+    /// It cannot be reached, is busy or gives no access.
+    Later,
+    /// The grade was posted, but no answer came.
+    Unanswered,
+    /// It has a result that is not older than this one.
+    Conflict,
+    /// It answered no.
+    Refused,
+}
+
+/// What happened to a grade that was not taken.
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum Postponed {
-    Later,
+    /// It waits for its next try. `stored` says whether it is safe on disk.
+    Later {
+        stored: bool,
+    },
     GivenUp,
 }
 
 /// Why a state folder cannot be used.
 #[derive(Debug, thiserror::Error)]
 pub(crate) enum OpenError {
-    /// Another server holds the folder, or the system cannot lock it.
+    /// Another server holds the folder.
     #[error("{0}")]
-    Lock(String),
+    InUse(String),
+    /// The disk has no locks, as some network disks.
+    #[error("{0}")]
+    NoLocks(String),
     #[error("{0}")]
     Folder(#[from] std::io::Error),
 }
@@ -201,8 +228,16 @@ impl StateStore {
 
     /// Open the state folder, making it if needed, and read the waiting grades.
     pub(crate) fn open(dir: &Path) -> Result<Self, OpenError> {
+        Self::open_with(dir, File::try_lock)
+    }
+
+    /// `open` with the given way to lock a file.
+    pub(crate) fn open_with(
+        dir: &Path,
+        try_lock: impl Fn(&File) -> Result<(), TryLockError>,
+    ) -> Result<Self, OpenError> {
         make_private_dir(&dir.join(CLASSES_DIR))?;
-        let lock = lock_folder(dir)?;
+        let lock = lock_folder(dir, try_lock)?;
         remove_leftovers(dir);
         remove_leftovers(&dir.join(CLASSES_DIR));
         let file: Option<WaitingFile> =
@@ -243,12 +278,14 @@ impl StateStore {
     }
 
     /// Hand in a new grade. A better one replaces the one that waits, and one
-    /// that was given up gets another chance with it.
+    /// that was given up gets another chance with it. It is stored before it is
+    /// sent, so a crash cannot leave an older, worse one behind.
     pub(crate) fn hand_in(&self, new: WaitingGrade) -> HandIn {
         let mut grades = lock(&self.grades);
         let key = new.key();
+        let waited = grades.waiting.contains_key(&key);
         let known = grades.waiting.get(&key).or(grades.failed.get(&key));
-        let best = match known {
+        let mut best = match known {
             Some(known) => known.clone().improved_by(new),
             None => new,
         };
@@ -257,8 +294,14 @@ impl StateStore {
                 stored: self.store(&mut grades, best),
             };
         }
+        best.tries = 0;
         grades.sending.insert(key, Instant::now());
-        HandIn::Send(best)
+        // A failed write is told by `postpone`, if the grade is not taken now.
+        self.store(&mut grades, best.clone());
+        HandIn::Send {
+            grade: best,
+            waited,
+        }
     }
 
     /// Take one waiting grade whose pause is over.
@@ -295,51 +338,60 @@ impl StateStore {
         self.save_or_warn(&grades);
     }
 
-    /// The LMS could not be reached for a grade that was just handed in: keep
-    /// it. Returns whether it is safe on disk.
-    pub(crate) fn keep(&self, mut grade: WaitingGrade, now: i64) -> bool {
+    /// The LMS refused a grade that was just handed in: mark it as failed. A
+    /// better one that arrived meanwhile goes next.
+    pub(crate) fn refuse(&self, grade: &WaitingGrade, now: i64) {
         let mut grades = lock(&self.grades);
         let key = grade.key();
         grades.sending.remove(&key);
-        if let Some(waiting) = grades.waiting.get(&key) {
-            grade = grade.improved_by(waiting.clone());
-        }
-        grade.tries = 1;
-        grade.next_try = now.saturating_add(retry_pause_secs(1).unwrap_or(MAX_PAUSE_SECS));
-        self.store(&mut grades, grade)
-    }
-
-    /// The LMS refused a grade that was just handed in. What waited still waits.
-    pub(crate) fn release(&self, grade: &WaitingGrade) {
-        lock(&self.grades).sending.remove(&grade.key());
-    }
-
-    /// A waiting grade could not be sent: wait longer, or give it up.
-    pub(crate) fn postpone(&self, grade: &WaitingGrade, now: i64) -> Postponed {
-        let mut grades = lock(&self.grades);
-        let key = grade.key();
-        grades.sending.remove(&key);
-        let Some(waiting) = grades.waiting.get_mut(&key) else {
-            return Postponed::Later;
-        };
-        // A better grade that arrived meanwhile starts its own count.
-        waiting.tries = if waiting.report == grade.report {
-            waiting.tries.saturating_add(1)
+        let better = grades
+            .waiting
+            .get_mut(&key)
+            .filter(|waiting| !waiting.is_same_result(grade));
+        if let Some(better) = better {
+            better.next_try = now;
         } else {
-            1
-        };
-        let result = match retry_pause_secs(waiting.tries) {
-            Some(pause) => {
-                waiting.next_try = now.saturating_add(pause);
-                Postponed::Later
-            }
-            None => {
-                grades.give_up(&key);
-                Postponed::GivenUp
-            }
-        };
+            grades.give_up(grade.clone());
+        }
         self.save_or_warn(&grades);
-        result
+    }
+
+    /// The LMS did not take a grade: wait longer, or give it up.
+    pub(crate) fn postpone(&self, grade: &WaitingGrade, now: i64, why: NotTaken) -> Postponed {
+        let mut grades = lock(&self.grades);
+        let key = grade.key();
+        grades.sending.remove(&key);
+        let mut waiting = match grades.waiting.get(&key) {
+            Some(waiting) => waiting.clone(),
+            // It was just handed in and there was no room for it.
+            None if grade.tries == 0 => grade.clone(),
+            None => return Postponed::Later { stored: false },
+        };
+        if waiting.is_same_result(grade) {
+            waiting.tries = waiting.tries.saturating_add(1);
+            match why {
+                NotTaken::Unanswered => waiting.unanswered = true,
+                NotTaken::Conflict => {
+                    // At least a second later: some platforms compare whole seconds.
+                    let later = waiting.earned_ms.saturating_add(1000);
+                    waiting.earned_ms = self.stamp(now.saturating_mul(1000).max(later));
+                    waiting.unanswered = false;
+                }
+                NotTaken::Later | NotTaken::Refused => {}
+            }
+        } else {
+            // A better grade that arrived meanwhile starts its own count.
+            waiting.tries = 1;
+        }
+        let Some(pause) = retry_pause_secs(waiting.tries) else {
+            grades.give_up(waiting);
+            self.save_or_warn(&grades);
+            return Postponed::GivenUp;
+        };
+        waiting.next_try = now.saturating_add(pause);
+        Postponed::Later {
+            stored: self.store(&mut grades, waiting),
+        }
     }
 
     /// Leave a waiting grade alone for the longest pause, without counting a try.
@@ -466,7 +518,10 @@ pub(crate) fn class_key(issuer: &str, deployment_id: &str, context_id: &str) -> 
 
 /// Take the folder for this server. The system frees the lock when the file is
 /// closed, so a crash never leaves the folder locked.
-fn lock_folder(dir: &Path) -> Result<File, OpenError> {
+fn lock_folder(
+    dir: &Path,
+    try_lock: impl Fn(&File) -> Result<(), TryLockError>,
+) -> Result<File, OpenError> {
     let mut options = std::fs::OpenOptions::new();
     options.write(true).create(true).truncate(false);
     #[cfg(unix)]
@@ -475,13 +530,13 @@ fn lock_folder(dir: &Path) -> Result<File, OpenError> {
         options.mode(0o600);
     }
     let file = options.open(dir.join(LOCK_FILE))?;
-    match file.try_lock() {
+    match try_lock(&file) {
         Ok(()) => Ok(file),
-        Err(TryLockError::WouldBlock) => Err(OpenError::Lock(format!(
+        Err(TryLockError::WouldBlock) => Err(OpenError::InUse(format!(
             "another server is using {}; stop it, or give this one its own state_dir",
             dir.display()
         ))),
-        Err(TryLockError::Error(error)) => Err(OpenError::Lock(format!(
+        Err(TryLockError::Error(error)) => Err(OpenError::NoLocks(format!(
             "{} cannot be locked ({error}); put state_dir on a disk that can",
             dir.display()
         ))),

@@ -1,7 +1,7 @@
 //! Routes, sessions and the accept loop for the LTI tool server.
 
 use std::collections::BTreeMap;
-use std::io::{Read as _, Seek as _, SeekFrom};
+use std::io::{ErrorKind, Read as _, Seek as _, SeekFrom};
 use std::net::{SocketAddr, TcpListener, TcpStream};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::PathBuf;
@@ -31,6 +31,7 @@ const MAX_CONNECTIONS: usize = 64;
 const READ_TIMEOUT: Duration = Duration::from_secs(5);
 const WRITE_TIMEOUT: Duration = Duration::from_secs(30);
 const NETWORK_TIMEOUT: Duration = Duration::from_secs(5);
+const CONNECT_TIMEOUT: Duration = Duration::from_secs(4);
 pub(crate) const LOGIN_TTL: Duration = Duration::from_secs(10 * 60);
 const MAX_LOGINS: usize = 10_000;
 const SESSION_TTL: Duration = Duration::from_secs(24 * 60 * 60);
@@ -84,24 +85,6 @@ pub(crate) struct Session {
     pub(crate) course: String,
     /// The `https` class list address of the signed launch.
     pub(crate) class_list_url: Option<String>,
-}
-
-/// Why the platform did not take a request.
-pub(crate) enum SendError {
-    /// The platform cannot be reached or gives no access: worth another try later.
-    Later(String),
-    /// The platform answered no.
-    Refused(String),
-}
-
-impl SendError {
-    pub(crate) fn from_status(status: u16, message: String) -> Self {
-        if matches!(status, 408 | 429 | 500..=599) {
-            Self::Later(message)
-        } else {
-            Self::Refused(message)
-        }
-    }
 }
 
 struct JwksCache {
@@ -507,13 +490,23 @@ fn launch(shared: &Shared, request: &Request) -> Response {
 }
 
 /// Validate the platform's token, fetching its keys again once for an unknown key id.
+/// The answer to a launch when the platform's keys cannot be read. What the
+/// platform said stays in the log.
+fn no_platform_keys(message: &str) -> Response {
+    eprintln!("coursecraft-lti: the keys of the LMS could not be read: {message}");
+    Response::text(
+        502,
+        "the keys of the LMS could not be read; try again later",
+    )
+}
+
 fn read_message(shared: &Shared, id_token: &str, nonce: &str) -> Result<Message, Response> {
     let now_unix = unix_now();
     let validate = |jwks: &str| validate_message(&shared.cfg, id_token, jwks, nonce, now_unix);
-    let jwks = platform_jwks(shared).map_err(|message| Response::text(502, message))?;
+    let jwks = platform_jwks(shared).map_err(|message| no_platform_keys(&message))?;
     let result = match validate(&jwks) {
         Err(LtiError::UnknownKeyId(kid)) => {
-            match refresh_platform_jwks(shared).map_err(|message| Response::text(502, message))? {
+            match refresh_platform_jwks(shared).map_err(|message| no_platform_keys(&message))? {
                 Some(fresh) => validate(&fresh),
                 None => Err(LtiError::UnknownKeyId(kid)),
             }
@@ -988,7 +981,7 @@ pub(crate) fn platform_token(
     shared: &Shared,
     scopes: &[String],
     now: Instant,
-) -> Result<String, SendError> {
+) -> Result<String, String> {
     let cache_key = TokenCacheKey::new(&shared.cfg, scopes);
     {
         let tokens = lock(&shared.tokens);
@@ -998,9 +991,9 @@ pub(crate) fn platform_token(
             return Ok(entry.token.clone());
         }
     }
-    let jti = random_token().map_err(|error| SendError::Later(error.to_string()))?;
+    let jti = random_token().map_err(|error| error.to_string())?;
     let assertion = client_assertion_with_key(&shared.cfg, &shared.signing_key, unix_now(), &jti)
-        .map_err(|error| SendError::Later(error.to_string()))?;
+        .map_err(|error| error.to_string())?;
     let body = token_request_body(&shared.cfg, &assertion, &cache_key.scopes);
     let (status, bytes) = http_post(
         &shared.cfg.auth_token_url,
@@ -1008,24 +1001,20 @@ pub(crate) fn platform_token(
         body.as_bytes(),
         None,
     )
-    .map_err(SendError::Later)?;
+    .map_err(|error| format!("no access token: {}", error.message))?;
     if !(200..300).contains(&status) {
         eprintln!(
-            "coursecraft-lti: the LMS gave no access token (status {status}); check the key and the registration"
-        );
-        return Err(SendError::Later(format!(
-            "token endpoint returned {status}: {}",
+            "coursecraft-lti: the LMS gave no access token (status {status}: {:?}); check the key and the registration",
             body_text(&bytes)
-        )));
+        );
+        return Err(format!("no access token: the LMS answered {status}"));
     }
     // A page instead of a token is how a platform under maintenance often answers.
     let value: Value = serde_json::from_slice(&bytes)
-        .map_err(|_| SendError::Later("token endpoint did not return JSON".into()))?;
+        .map_err(|_| "no access token: the answer is not JSON".to_string())?;
     let Some(token) = value.get("access_token").and_then(Value::as_str) else {
         eprintln!("coursecraft-lti: the LMS answered a token request without an access token");
-        return Err(SendError::Later(
-            "token endpoint returned no access_token".into(),
-        ));
+        return Err("no access token in the answer".into());
     };
     let token = token.to_string();
     let expires_in = value
@@ -1075,7 +1064,7 @@ fn http_get(url: &str) -> Result<String, String> {
     let status = response.status().as_u16();
     let bytes = read_platform_body(&mut response)?;
     if !(200..300).contains(&status) {
-        return Err(format!("platform returned {status}: {}", body_text(&bytes)));
+        return Err(format!("status {status}: {:?}", body_text(&bytes)));
     }
     String::from_utf8(bytes).map_err(|_| "platform response is not UTF-8".to_string())
 }
@@ -1117,12 +1106,39 @@ pub(crate) fn http_get_with_token(
     })
 }
 
+/// A POST without a readable answer.
+pub(crate) struct PostError {
+    pub(crate) message: String,
+    /// The platform may have received it, and only its answer was lost.
+    pub(crate) may_have_arrived: bool,
+}
+
+/// Whether a failed request may have reached the platform. In doubt it did
+/// not: a result sent twice does no harm, a lost one does.
+fn may_have_arrived(error: &ureq::Error) -> bool {
+    match error {
+        ureq::Error::Timeout(phase) => {
+            !matches!(phase, ureq::Timeout::Resolve | ureq::Timeout::Connect)
+        }
+        ureq::Error::Io(error) => matches!(
+            error.kind(),
+            ErrorKind::UnexpectedEof
+                | ErrorKind::ConnectionReset
+                | ErrorKind::ConnectionAborted
+                | ErrorKind::BrokenPipe
+                | ErrorKind::TimedOut
+        ),
+        ureq::Error::Protocol(_) => true,
+        _ => false,
+    }
+}
+
 pub(crate) fn http_post(
     url: &str,
     content_type: &str,
     body: &[u8],
     bearer: Option<&str>,
-) -> Result<(u16, Vec<u8>), String> {
+) -> Result<(u16, Vec<u8>), PostError> {
     let mut request = ureq::post(url).header("Content-Type", content_type);
     if let Some(token) = bearer {
         request = request.header("Authorization", &format!("Bearer {token}"));
@@ -1130,13 +1146,21 @@ pub(crate) fn http_post(
     let mut response = request
         .config()
         .timeout_global(Some(NETWORK_TIMEOUT))
+        // Shorter, so a host that is down does not look like a lost answer.
+        .timeout_connect(Some(CONNECT_TIMEOUT))
         .http_status_as_error(false)
         .max_redirects(0)
         .build()
         .send(body)
-        .map_err(|error| error.to_string())?;
+        .map_err(|error| PostError {
+            may_have_arrived: may_have_arrived(&error),
+            message: error.to_string(),
+        })?;
     let status = response.status().as_u16();
-    let bytes = read_platform_body(&mut response)?;
+    let bytes = read_platform_body(&mut response).map_err(|message| PostError {
+        may_have_arrived: true,
+        message,
+    })?;
     Ok((status, bytes))
 }
 

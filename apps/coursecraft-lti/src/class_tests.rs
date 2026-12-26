@@ -2,22 +2,24 @@
 //! against the strict platform.
 
 use std::collections::BTreeMap;
+use std::fs::TryLockError;
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
 use coursecraft_lti::{GradeReport, GradeStatus, MAX_PAUSE_SECS, MAX_TRIES};
 use serde_json::{Value, json};
 
-use crate::Config;
 use crate::courses::{NoCourse, ServedCourse, course_for_target};
 use crate::pages::escape;
 use crate::sending::send_due;
 use crate::server::{Server, Serving, iso_from_unix_ms};
-use crate::state::{HandIn, OpenError, Postponed, StateStore, WaitingGrade, class_key};
+use crate::state::{HandIn, NotTaken, OpenError, Postponed, StateStore, WaitingGrade, class_key};
 use crate::strict_platform::StrictLtiPlatform;
 use crate::tests::{
     SCORE_SCOPE_URI, TestServer, do_launch, encode, oidc_login, request, set_cookie_starting_with,
     strict_tool_config, temp_course_dir, unix_now,
 };
+use crate::{Config, state_or_memory};
 
 const TOOL: &str = "https://tool.example";
 const LMS: &str = "https://lms.example";
@@ -157,6 +159,16 @@ fn launch_learner(server: &TestServer, platform: &StrictLtiPlatform, user: &str)
 }
 
 fn post_score(server: &TestServer, cookie: &str, referer: Option<&str>, body: &str) -> u16 {
+    post_score_text(server, cookie, referer, body).0
+}
+
+/// The status and the text the player gets.
+fn post_score_text(
+    server: &TestServer,
+    cookie: &str,
+    referer: Option<&str>,
+    body: &str,
+) -> (u16, String) {
     let mut headers = vec![
         ("Cookie", cookie),
         ("Content-Type", "application/json"),
@@ -165,7 +177,8 @@ fn post_score(server: &TestServer, cookie: &str, referer: Option<&str>, body: &s
     if let Some(referer) = referer {
         headers.push(("Referer", referer));
     }
-    request(server.addr, "POST", "/lti/score", &headers, body).0
+    let (status, _, text) = request(server.addr, "POST", "/lti/score", &headers, body);
+    (status, String::from_utf8_lossy(&text).to_string())
 }
 
 fn class_html(server: &TestServer, cookie: &str) -> (u16, String) {
@@ -695,8 +708,14 @@ fn a_busy_platform_is_asked_again_and_a_refusal_is_not() {
     let body = r#"{"percent":90,"status":"passed"}"#;
 
     platform.inject_score_status(403);
-    assert_eq!(post_score(&server, &session, None, body), 502);
-    assert!(!dir.join("waiting-grades.json").exists());
+    let (status, text) = post_score_text(&server, &session, None, body);
+    assert_eq!(status, 502);
+    assert!(!text.contains("injected"), "{text}");
+    assert_eq!(waiting_file(&dir)["waiting"], json!([]));
+    assert_eq!(
+        waiting_file(&dir)["failed"].as_array().map(Vec::len),
+        Some(1)
+    );
 
     platform.inject_score_status(503);
     assert_eq!(post_score(&server, &session, None, body), 204);
@@ -709,7 +728,37 @@ fn a_busy_platform_is_asked_again_and_a_refusal_is_not() {
     // A new report tries at once, and its success empties the queue.
     assert_eq!(post_score(&server, &session, None, body), 204);
     assert_eq!(waiting_file(&dir)["waiting"], json!([]));
+    assert_eq!(waiting_file(&dir)["failed"], json!([]));
     assert_eq!(platform.scores().len(), 1);
+
+    // A grade that waited before a refusal keeps waiting.
+    let better = r#"{"percent":95,"status":"passed"}"#;
+    platform.inject_score_status(503);
+    assert_eq!(post_score(&server, &session, None, better), 204);
+    platform.inject_score_status(403);
+    assert_eq!(post_score(&server, &session, None, better), 502);
+    send_due(&server.shared, unix_now() + 3600);
+    assert_eq!(platform.scores().len(), 2);
+}
+
+#[test]
+fn a_refused_new_score_is_marked_on_the_class_page() {
+    let platform = start_platform();
+    let server = start_class_first(&platform);
+    platform.set_class("context-1", vec![learner("u1", "Ada")]);
+    let session = launch_learner(&server, &platform, "u1");
+    let body = r#"{"percent":90,"status":"passed"}"#;
+    platform.inject_score_status(403);
+    assert_eq!(post_score(&server, &session, None, body), 502);
+    let teacher = launch_teacher(&server, &platform, "context-1");
+    let (_, html) = class_html(&server, &teacher);
+    assert!(html.contains("not in the gradebook"), "{html}");
+    // It is not tried again by itself; the next score takes it along.
+    send_due(&server.shared, unix_now() + 3600);
+    assert!(platform.scores().is_empty());
+    assert_eq!(post_score(&server, &session, None, body), 204);
+    let (_, html) = class_html(&server, &teacher);
+    assert!(!html.contains("not in the gradebook"), "{html}");
 }
 
 #[test]
@@ -746,20 +795,28 @@ fn report(percent: u8) -> GradeReport {
     }
 }
 
+/// Hand in a grade that is to be sent now.
+fn sending(store: &StateStore, grade: WaitingGrade) -> WaitingGrade {
+    match store.hand_in(grade) {
+        HandIn::Send { grade, .. } => grade,
+        HandIn::Waits { .. } => panic!("an earlier grade is being sent"),
+    }
+}
+
 #[test]
 fn a_waiting_grade_is_given_up_after_the_last_try() {
     let store = StateStore::memory();
-    assert!(matches!(store.hand_in(grade(80, 0)), HandIn::Send(_)));
-    store.keep(grade(80, 0), 0);
+    let first = sending(&store, grade(80, 0));
+    store.postpone(&first, 0, NotTaken::Later);
     assert!(store.take_due(29).is_none());
     let mut now = 30;
-    let mut last = Postponed::Later;
+    let mut last = Postponed::Later { stored: false };
     for _ in 1..MAX_TRIES {
         let due = store
             .take_due(now)
             .unwrap_or_else(|| panic!("due at {now}"));
         assert!(store.take_due(now).is_none(), "one send at a time");
-        last = store.postpone(&due, now);
+        last = store.postpone(&due, now, NotTaken::Refused);
         now += MAX_PAUSE_SECS;
     }
     assert_eq!(last, Postponed::GivenUp);
@@ -770,9 +827,7 @@ fn a_waiting_grade_is_given_up_after_the_last_try() {
     assert!(store.not_in_gradebook("other", "course-fire").is_empty());
 
     // A later, lower result takes the given up one along, and clears the mark.
-    let HandIn::Send(again) = store.hand_in(grade(50, 9)) else {
-        panic!("send again");
-    };
+    let again = sending(&store, grade(50, 9));
     assert!(again.report == report(80));
     store.sent(&again, now);
     assert!(missing("course-fire").is_empty());
@@ -781,9 +836,7 @@ fn a_waiting_grade_is_given_up_after_the_last_try() {
 #[test]
 fn a_better_grade_during_a_send_goes_next() {
     let store = StateStore::memory();
-    let HandIn::Send(first) = store.hand_in(grade(60, 0)) else {
-        panic!("send the first");
-    };
+    let first = sending(&store, grade(60, 0));
     assert!(matches!(
         store.hand_in(grade(90, 5)),
         HandIn::Waits { stored: false }
@@ -810,7 +863,10 @@ fn state_files_are_private_and_damaged_ones_are_set_aside() {
     store
         .record(&class, "course", "u1", report(50))
         .expect("record");
-    assert!(store.keep(grade(80, 0), 0));
+    assert_eq!(
+        store.postpone(&grade(80, 0), 0, NotTaken::Later),
+        Postponed::Later { stored: true }
+    );
     let results = store.results(&class, "course").expect("results");
     assert!(results.get("u1") == Some(&report(70)));
     assert!(
@@ -865,7 +921,7 @@ fn state_files_are_private_and_damaged_ones_are_set_aside() {
 fn one_server_at_a_time_holds_a_state_folder() {
     let dir = temp_course_dir().join("state");
     let first = StateStore::open(&dir).expect("state");
-    let Err(OpenError::Lock(message)) = StateStore::open(&dir) else {
+    let Err(OpenError::InUse(message)) = StateStore::open(&dir) else {
         panic!("a second server must not start");
     };
     assert!(message.contains("another server is using"), "{message}");
@@ -877,6 +933,117 @@ fn one_server_at_a_time_holds_a_state_folder() {
     let config = config(&home, json!({}));
     let _held = StateStore::open(&home.join("lti-state")).expect("state");
     assert!(config.server().is_err());
+}
+
+#[test]
+fn two_configuration_files_in_one_folder_both_start() {
+    let home = temp_course_dir();
+    let first = config(&home, json!({}));
+    std::fs::copy(home.join("lti.json"), home.join("second.json")).expect("copy");
+    let second = Config::load(&home.join("second.json")).expect("load");
+    let _first = first.server().expect("the first starts");
+    let _second = second.server().expect("the second starts");
+    assert!(home.join("lti-state").is_dir());
+    assert!(home.join("second-state").is_dir());
+}
+
+#[test]
+fn a_disk_without_locks_stops_only_a_named_folder() {
+    let dir = temp_course_dir().join("state");
+    let open = || {
+        StateStore::open_with(&dir, |_| {
+            Err(TryLockError::Error(ErrorKind::Unsupported.into()))
+        })
+    };
+    assert!(matches!(open(), Err(OpenError::NoLocks(_))));
+    assert!(state_or_memory(open(), true).is_err());
+    let store = state_or_memory(open(), false).expect("runs in memory");
+    let first = sending(&store, grade(80, 0));
+    assert_eq!(
+        store.postpone(&first, 0, NotTaken::Later),
+        Postponed::Later { stored: false }
+    );
+}
+
+#[test]
+fn a_crash_after_a_send_leaves_the_better_grade() {
+    let dir = temp_course_dir().join("state");
+    let store = StateStore::open(&dir).expect("state");
+    let first = sending(&store, grade(60, 0));
+    store.postpone(&first, 0, NotTaken::Later);
+    let better = sending(&store, grade(90, 5));
+    assert!(better.report == report(90));
+    // The server ends before it hears whether the LMS took the grade.
+    drop(store);
+    let store = StateStore::open(&dir).expect("state");
+    let due = store.take_due(0).expect("due");
+    assert!(due.report == report(90));
+    assert!(!due.may_be_taken());
+}
+
+#[test]
+fn only_the_exact_unanswered_result_may_be_taken() {
+    let dir = temp_course_dir().join("state");
+    let store = StateStore::open(&dir).expect("state");
+    let first = sending(&store, grade(60, 0));
+    store.postpone(&first, 0, NotTaken::Unanswered);
+    drop(store);
+    // A restart keeps the flag, and so does a clear "busy" afterwards.
+    let store = StateStore::open(&dir).expect("state");
+    let again = store.take_due(0).expect("due");
+    assert!(again.may_be_taken());
+    store.postpone(&again, 0, NotTaken::Later);
+    let again = store.take_due(MAX_PAUSE_SECS).expect("due");
+    assert!(again.may_be_taken());
+    // A better one that arrives meanwhile was never posted.
+    assert!(matches!(
+        store.hand_in(grade(90, 5)),
+        HandIn::Waits { stored: true }
+    ));
+    store.postpone(&again, 0, NotTaken::Unanswered);
+    drop(store);
+
+    // A file written before the flag existed can still be read.
+    let mut file = waiting_file(&dir);
+    file["waiting"][0]
+        .as_object_mut()
+        .expect("grade")
+        .remove("unanswered");
+    std::fs::write(dir.join("waiting-grades.json"), file.to_string()).expect("old file");
+    let store = StateStore::open(&dir).expect("state");
+    let better = store.take_due(0).expect("due");
+    assert!(better.report == report(90));
+    assert!(!better.may_be_taken());
+    // A conflict gives it a time at least a second later.
+    store.postpone(&better, 0, NotTaken::Conflict);
+    let better = store.take_due(MAX_PAUSE_SECS).expect("due");
+    assert_eq!(better.earned_ms, 1_005);
+}
+
+#[test]
+fn a_better_grade_that_seems_too_old_arrives_in_the_end() {
+    let platform = start_platform();
+    let before = start(&platform, StateStore::memory());
+    let session = launch_learner(&before, &platform, "u1");
+    // The clock was ahead when the first result was sent.
+    before.shared.state.stamp((unix_now() + 600) * 1000);
+    let low = r#"{"percent":60,"status":"passed"}"#;
+    assert_eq!(post_score(&before, &session, None, low), 204);
+
+    let dir = temp_course_dir().join("state");
+    let after = start(&platform, StateStore::open(&dir).expect("state"));
+    let session = launch_learner(&after, &platform, "u1");
+    let high = r#"{"percent":90,"status":"passed"}"#;
+    assert_eq!(post_score(&after, &session, None, high), 204);
+    assert_eq!(platform.score_conflicts_count(), 1);
+    assert_eq!(platform.scores().len(), 1);
+    send_due(&after.shared, unix_now() + 3600);
+    assert_eq!(platform.score_conflicts_count(), 2);
+    send_due(&after.shared, unix_now() + 7200);
+    let scores = platform.scores();
+    assert_eq!(scores.len(), 2);
+    assert_eq!(scores[1].payload["scoreGiven"], 90);
+    assert_eq!(waiting_file(&dir)["waiting"], json!([]));
 }
 
 #[test]
@@ -913,10 +1080,13 @@ fn a_taken_score_whose_answer_was_lost_counts_as_sent() {
     assert_eq!(platform.score_conflicts_count(), 1);
     assert_eq!(platform.scores().len(), 1);
 
-    // On the first try a conflict is a refusal the player hears of.
+    // A conflict on a result that never arrived does not count as sent.
+    // Without a state folder the player hears of it, and it is sent again.
     platform.inject_score_status(409);
     let better = r#"{"percent":95,"status":"passed"}"#;
     assert_eq!(post_score(&server, &session, None, better), 502);
+    send_due(&server.shared, unix_now() + 3600);
+    assert_eq!(platform.scores().len(), 2);
 }
 
 #[test]
@@ -928,7 +1098,7 @@ fn a_dead_column_does_not_hold_up_good_grades() {
     for (column, user) in [("dead", "u1"), ("dead", "u2"), ("good", "u3")] {
         let lineitem = platform.lineitem_url(column);
         let grade = WaitingGrade::new(&lineitem, user, report(80), unix_now() * 1000);
-        state.keep(grade, 0);
+        state.postpone(&grade, 0, NotTaken::Later);
     }
     platform.set_offline(false);
     platform.kill_lineitem("dead");
@@ -957,8 +1127,12 @@ fn grades_of_an_unknown_address_are_kept() {
     let platform = start_platform();
     let server = start(&platform, StateStore::memory());
     let state = &server.shared.state;
-    state.keep(grade_at("https://moved.example/items/1"), 0);
-    state.keep(grade_at(&platform.lineitem_url("1")), 0);
+    state.postpone(
+        &grade_at("https://moved.example/items/1"),
+        0,
+        NotTaken::Later,
+    );
+    state.postpone(&grade_at(&platform.lineitem_url("1")), 0, NotTaken::Later);
     let now = unix_now();
     send_due(&server.shared, now);
     assert_eq!(platform.scores().len(), 1, "the other grade is sent");
