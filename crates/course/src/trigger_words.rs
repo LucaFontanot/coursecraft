@@ -10,7 +10,7 @@
 use crate::object_words::{self, state_words};
 use crate::{
     Action, BACKGROUND_AUDIO_ID, CmpOp, CompletionStatus, Condition, Course, Event, RandomBound,
-    Slide, SlideTarget, TimelineTarget, Trigger, Value, ValueSource, VarOp,
+    Slide, SlideCue, SlideTarget, TimelineTarget, Trigger, Value, ValueSource, VarOp,
 };
 
 /// Longest name an id is replaced with: many references to one long name must
@@ -134,6 +134,11 @@ fn path_words(slide: &Slide, object: &str, path: &str) -> String {
     )
 }
 
+/// The cue point `id`, when the timeline has it.
+fn cue_words(cue: Option<&SlideCue>, id: &str) -> String {
+    cue.map_or_else(|| id.to_owned(), |c| format!("cue \"{}\"", short(&c.name)))
+}
+
 fn timeline_words(slide: &Slide, verb: &str, timeline: Option<&TimelineTarget>) -> String {
     match timeline {
         Some(TimelineTarget::Layer(id)) => {
@@ -223,14 +228,28 @@ fn action_words(course: &Course, slide: &Slide, action: &Action) -> String {
         }
         Action::PauseTimeline { timeline } => timeline_words(slide, "Pause", timeline.as_ref()),
         Action::ResumeTimeline { timeline } => timeline_words(slide, "Resume", timeline.as_ref()),
-        Action::SeekTimeline { ms, timeline } => match timeline {
-            Some(TimelineTarget::Layer(id)) => format!(
-                "Move the timeline of layer {} to {ms}ms",
-                layer_words(slide, id)
-            ),
-            Some(TimelineTarget::Slide) => format!("Move slide timeline to {ms}ms"),
-            None => format!("Move timeline to {ms}ms"),
-        },
+        Action::SeekTimeline {
+            ms,
+            cue,
+            end,
+            timeline,
+        } => {
+            let to = match cue {
+                Some(cue) => cue_words(slide.seek_cue_named(timeline.as_ref(), cue, *ms), cue),
+                None if *end => "its end".to_owned(),
+                None => format!("{ms}ms"),
+            };
+            match timeline {
+                Some(TimelineTarget::Layer(id)) => {
+                    format!(
+                        "Move the timeline of layer {} to {to}",
+                        layer_words(slide, id)
+                    )
+                }
+                Some(TimelineTarget::Slide) => format!("Move slide timeline to {to}"),
+                None => format!("Move timeline to {to}"),
+            }
+        }
         Action::StopAllMedia => "Stop all media".to_owned(),
         Action::SetFocus { object: id } => format!("Set the focus to {}", object(id)),
         Action::ResetObjectStates => "Reset object states".to_owned(),
@@ -286,13 +305,8 @@ fn event_words(slide: &Slide, event: &Event) -> String {
             let at = cue.as_deref().map_or_else(
                 || format!("{ms}ms"),
                 |id| {
-                    let cues = match layer.as_deref() {
-                        Some(l) => slide.layer(l).map_or(&[][..], |l| l.cue_points.as_slice()),
-                        None => slide.cue_points.as_slice(),
-                    };
-                    cues.iter()
-                        .find(|c| c.id == id)
-                        .map_or_else(|| id.to_owned(), |c| format!("cue \"{}\"", short(&c.name)))
+                    let cues = slide.timeline_cues(layer.as_deref());
+                    cue_words(cues.iter().find(|c| c.id == id), id)
                 },
             );
             match layer.as_deref() {

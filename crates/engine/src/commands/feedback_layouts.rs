@@ -173,14 +173,22 @@ fn copy_layout(
             // A cue on another layer only survives when that layer on this
             // slide actually has the cue; a layout can name cues the
             // destination slide's other feedback layers do not carry.
+            let missing = |layer: Option<&str>, cue_id: &str| {
+                layer != Some(dest_id)
+                    && !slide
+                        .timeline_cues(layer)
+                        .iter()
+                        .any(|cue| cue.id == cue_id)
+            };
             let dangling_cue = matches!(&trigger.when, coursecraft_course::Event::TimelineReaches {
                 layer: Some(target),
                 cue: Some(cue_id),
                 ..
-            } if target != dest_id
-                && slide.layer(target).is_none_or(|layer| {
-                    !layer.cue_points.iter().any(|cue| &cue.id == cue_id)
-                }));
+            } if missing(Some(target), cue_id))
+                || trigger
+                    .action
+                    .seek_cue(Some(dest_id))
+                    .is_some_and(|(layer, cue_id)| missing(layer, cue_id));
             if !dangling_cue {
                 kept.push(trigger);
             }

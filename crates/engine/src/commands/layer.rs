@@ -584,6 +584,7 @@ pub(super) fn layer_paste(s: &mut Session, p: &Json) -> Result<Json> {
     let new_layer_index = {
         let slide = slide_mut(s, &sid)?;
         slide.layers.push(copy);
+        slide.settle_seek_cues(Some(&new_layer_id), 0);
         slide.add_component_copies(&arrivals.copies, &group_map, &copied_map);
         slide.layers.len().saturating_sub(1)
     };

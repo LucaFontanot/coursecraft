@@ -272,7 +272,7 @@ fn tall_combo<'a>(ui: &Ui, id_salt: impl egui::AsIdSalt) -> egui::ComboBox<'a> {
 }
 
 /// The combo of a trigger dialog row: every field of the dialog is as wide.
-fn field_combo<'a>(ui: &Ui, id_salt: impl egui::AsIdSalt) -> egui::ComboBox<'a> {
+pub(crate) fn field_combo<'a>(ui: &Ui, id_salt: impl egui::AsIdSalt) -> egui::ComboBox<'a> {
     tall_combo(ui, id_salt).width(260.0)
 }
 
@@ -947,46 +947,13 @@ pub(crate) fn render_action(
                 )],
             ),
         },
-        Action::SeekTimeline { ms, timeline } => {
-            let ms = ms.to_string();
-            let ms = RenderedArg::Text(&ms);
-            let text = match timeline {
-                Some(coursecraft_course::TimelineTarget::Layer(id)) => {
-                    let name = layer_name(slide, id);
-                    return fmt_rendered(
-                        "Move the timeline of layer {layer} to {ms}ms",
-                        &[
-                            (
-                                "layer",
-                                RenderedArg::Slot {
-                                    text: &name,
-                                    kind: InlineSlotKind::ActionLayer,
-                                    missing: slide.layer(id).is_none(),
-                                },
-                            ),
-                            ("ms", ms),
-                        ],
-                    );
-                }
-                Some(coursecraft_course::TimelineTarget::Slide) => {
-                    tc!("timeline target", "slide timeline")
-                }
-                None => tc!("timeline target", "timeline"),
-            };
-            fmt_rendered(
-                "Move {timeline} to {ms}ms",
-                &[
-                    (
-                        "timeline",
-                        RenderedArg::Slot {
-                            text,
-                            kind: InlineSlotKind::ActionLayer,
-                            missing: false,
-                        },
-                    ),
-                    ("ms", ms),
-                ],
-            )
+        Action::SeekTimeline {
+            ms,
+            cue,
+            end,
+            timeline,
+        } => {
+            crate::trigger_actions::render_seek(slide, *ms, cue.as_deref(), *end, timeline.as_ref())
         }
         Action::StopAllMedia => rendered_plain("Stop all media"),
         Action::SetFocus { object } => {
@@ -1234,14 +1201,8 @@ pub(crate) fn render_event(event: &Event, slide: &Slide, course: Option<&Course>
         },
         Event::TimelineReaches { ms, layer, cue } => {
             let cue_label = cue.as_deref().map(|cid| {
-                let cues = match layer.as_deref() {
-                    Some(l) => slide.layer(l).map_or(&[][..], |l| l.cue_points.as_slice()),
-                    None => slide.cue_points.as_slice(),
-                };
-                cues.iter().find(|c| c.id == cid).map_or_else(
-                    || cid.to_owned(),
-                    |c| crate::i18n::translate_with("cue \"{name}\"", &[("name", &c.name)]),
-                )
+                let cues = slide.timeline_cues(layer.as_deref());
+                crate::trigger_actions::cue_phrase(cues.iter().find(|c| c.id == cid), cid)
             });
             let ms_str = ms.to_string();
             match (layer, cue_label) {
@@ -2691,6 +2652,9 @@ pub struct TriggerFormState {
     pub timeline_target: Option<coursecraft_course::TimelineTarget>,
     /// Where a seek goes, in ms.
     pub seek_ms: u32,
+    /// The cue a seek goes to instead, or the end of the timeline.
+    pub seek_cue: Option<String>,
+    pub seek_end: bool,
     /// The object that gets the focus.
     pub focus_object: String,
     pub complete_status: CompletionStatus,
@@ -2815,6 +2779,8 @@ impl TriggerFormState {
             move_path_id: String::new(),
             move_to_start_object: String::new(),
             seek_ms: 0,
+            seek_cue: None,
+            seek_end: false,
             focus_object: String::new(),
             move_to_start_duration_ms: 500,
             move_to_start_easing: coursecraft_course::Easing::default(),
@@ -3009,9 +2975,16 @@ impl TriggerFormState {
                 s.action_tag = ActionTag::ResumeTimeline;
                 s.timeline_target = timeline.clone();
             }
-            Action::SeekTimeline { ms, timeline } => {
+            Action::SeekTimeline {
+                ms,
+                cue,
+                end,
+                timeline,
+            } => {
                 s.action_tag = ActionTag::SeekTimeline;
                 s.seek_ms = *ms;
+                s.seek_cue = cue.clone();
+                s.seek_end = *end;
                 s.timeline_target = timeline.clone();
             }
             Action::StopAllMedia => s.action_tag = ActionTag::StopAllMedia,
@@ -3374,6 +3347,8 @@ impl TriggerFormState {
             },
             ActionTag::SeekTimeline => Action::SeekTimeline {
                 ms: self.seek_ms,
+                cue: self.seek_cue.clone(),
+                end: self.seek_end,
                 timeline: self.timeline_target.clone(),
             },
             ActionTag::StopAllMedia => Action::StopAllMedia,
@@ -6480,7 +6455,7 @@ const TRIGGER_ROW_LABELS: &[&str] = &[
 ];
 
 /// One label-plus-field row of the trigger dialog.
-fn trigger_row<R>(ui: &mut Ui, label: &str, add_field: impl FnOnce(&mut Ui) -> R) -> R {
+pub(crate) fn trigger_row<R>(ui: &mut Ui, label: &str, add_field: impl FnOnce(&mut Ui) -> R) -> R {
     let translate = |l: &str| -> String {
         match l {
             "State" => crate::tc!("object state", "State").to_owned(),
@@ -7089,15 +7064,7 @@ pub(crate) fn render_action_fields(
                 ui,
                 slide,
             );
-            trigger_row(ui, "Time (ms)", |ui| {
-                ui.add(
-                    DragValue::new(&mut form.seek_ms)
-                        .speed(50.0)
-                        .range(0..=86_400_000)
-                        .suffix(" ms"),
-                )
-                .on_hover_text(tl!("A time past the end goes to the end"));
-            });
+            crate::trigger_actions::seek_fields(form, ui, slide);
         }
         ActionTag::SetFocus => {
             trigger_row(ui, "Object", |ui| {

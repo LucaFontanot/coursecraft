@@ -2470,6 +2470,8 @@ fn seek_lost_focus_and_leaving_the_slide_are_imported() {
         seeks,
         [&Action::SeekTimeline {
             ms: 1500,
+            cue: None,
+            end: false,
             timeline: Some(coursecraft_course::TimelineTarget::Slide)
         }],
         "a seek that also changes the play state is reported"

@@ -446,8 +446,22 @@ fn check_action(
             }
             Some(_) => {}
         },
-        Action::SeekTimeline { ms, timeline } => {
-            check_seek(cx, slide, owner, *ms, timeline.as_ref())
+        Action::SeekTimeline {
+            ms,
+            cue,
+            end,
+            timeline,
+        } => {
+            let to = match (cue, end) {
+                (Some(_), true) => {
+                    cx.err("seek_timeline goes to a cue or to the end, not both");
+                    return;
+                }
+                (Some(cue), false) => SeekTo::Cue(cue),
+                (None, true) => SeekTo::End,
+                (None, false) => SeekTo::Time(*ms),
+            };
+            check_seek(cx, slide, owner, to, timeline.as_ref());
         }
         Action::SetFocus { object } => {
             if let Some(TargetRef::Object(o)) =
@@ -592,25 +606,47 @@ fn check_action(
     }
 }
 
+/// Where a `seek_timeline` goes.
+enum SeekTo<'a> {
+    Time(u32),
+    Cue(&'a str),
+    End,
+}
+
 fn check_seek(
     cx: &mut Ctx<'_>,
     slide: &Slide,
     owner: Option<&Layer>,
-    ms: u32,
+    to: SeekTo<'_>,
     timeline: Option<&TimelineTarget>,
 ) {
-    let duration = match timeline {
+    let layer = match timeline {
         Some(TimelineTarget::Layer(id)) => {
             check_layer_ref(cx, slide, id);
-            slide.layer(id).map(|layer| layer.duration_ms)
+            match slide.layer(id) {
+                Some(layer) => Some(layer),
+                None => return,
+            }
         }
-        Some(TimelineTarget::Slide) => Some(slide.duration_ms),
-        None => Some(owner.map_or(slide.duration_ms, |layer| layer.duration_ms)),
+        Some(TimelineTarget::Slide) => None,
+        None => owner,
     };
-    if let Some(duration) = duration
-        && ms > duration
-        && !cx.skip_warnings
-    {
+    let (duration, cues) = match layer {
+        Some(layer) => (layer.duration_ms, &layer.cue_points),
+        None => (slide.duration_ms, &slide.cue_points),
+    };
+    let ms = match to {
+        SeekTo::End => return,
+        SeekTo::Time(ms) => ms,
+        SeekTo::Cue(id) => match cues.iter().find(|cue| cue.id == id) {
+            Some(cue) => cue.at_ms,
+            None => {
+                cx.err(format!("cue {id:?} is not defined on this timeline"));
+                return;
+            }
+        },
+    };
+    if ms > duration && !cx.skip_warnings {
         cx.warn(format!(
             "seek_timeline to {ms} ms is past the end of the timeline ({duration} ms); it goes to the end"
         ));

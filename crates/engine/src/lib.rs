@@ -1475,6 +1475,8 @@ mod text_levels_tests;
 #[cfg(test)]
 mod translation_format_tests;
 #[cfg(test)]
+mod trigger_action_options_tests;
+#[cfg(test)]
 mod trigger_many_tests;
 #[cfg(test)]
 mod u21_publish_settings_tests;

@@ -1968,8 +1968,14 @@ impl<'c> Player<'c> {
                     }
                 }
             }
-            Action::SeekTimeline { ms, timeline } => {
-                self.ask_seek(*ms, timeline.as_ref(), owner, out);
+            Action::SeekTimeline {
+                ms,
+                cue,
+                end,
+                timeline,
+            } => {
+                let to = slide_actions::SeekPoint::of(*ms, cue.as_deref(), *end);
+                self.ask_seek(to, timeline.as_ref(), owner, out);
             }
             Action::StopAllMedia => self.stop_all_media(out),
             Action::SetFocus { object } => self.set_focus(object, out),

@@ -1941,6 +1941,8 @@ mod spotlight_tests;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
+mod trigger_action_options_tests;
+#[cfg(test)]
 mod u19_state_src_tests;
 #[cfg(test)]
 mod u21_lms_status_tests;

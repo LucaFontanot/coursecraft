@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::types::{Value, is_false, yes};
+use super::types::{Slide, SlideCue, Value, is_false, yes};
 
 // ---------------------------------------------------------------- triggers
 
@@ -32,6 +32,130 @@ impl Trigger {
         map.insert(from.to_owned(), to.to_owned());
         crate::model::masters_play::rename_trigger_refs(&mut copy, &map);
         copy
+    }
+
+    /// Whether the trigger waits for `cue` of the timeline of `layer` (`None` = the base
+    /// slide's) or goes to it. `owner` is the layer that holds the trigger.
+    #[must_use]
+    pub fn uses_cue(&self, owner: Option<&str>, layer: Option<&str>, cue: &str) -> bool {
+        let waits = matches!(
+            &self.when,
+            Event::TimelineReaches { layer: l, cue: Some(c), .. }
+                if c == cue && l.as_deref() == layer
+        );
+        waits || self.action.seek_cue(owner) == Some((layer, cue))
+    }
+
+    /// Write the time `cue` has now where the trigger names it, chosen as for
+    /// [`Trigger::uses_cue`].
+    pub fn set_cue_time(
+        &mut self,
+        owner: Option<&str>,
+        layer: Option<&str>,
+        cue: &str,
+        at_ms: u32,
+    ) {
+        if let Event::TimelineReaches {
+            ms,
+            layer: l,
+            cue: Some(c),
+        } = &mut self.when
+            && c.as_str() == cue
+            && l.as_deref() == layer
+        {
+            *ms = at_ms;
+        }
+        if self.action.seek_cue(owner) == Some((layer, cue))
+            && let Action::SeekTimeline { ms, .. } = &mut self.action
+        {
+            *ms = at_ms;
+        }
+    }
+}
+
+impl Action {
+    /// The cue a `seek_timeline` goes to: the layer whose timeline has it (`None` = the base
+    /// slide's) and the cue's id. `owner` is the layer that holds the trigger.
+    #[must_use]
+    pub fn seek_cue<'a>(&'a self, owner: Option<&'a str>) -> Option<(Option<&'a str>, &'a str)> {
+        match self {
+            Self::SeekTimeline {
+                timeline,
+                cue: Some(cue),
+                ..
+            } => Some((
+                TimelineTarget::layer_of(timeline.as_ref(), owner),
+                cue.as_str(),
+            )),
+            _ => None,
+        }
+    }
+}
+
+impl Slide {
+    /// The cue points of the base timeline, or of the timeline of `layer`; none when the
+    /// slide has no such layer.
+    #[must_use]
+    pub fn timeline_cues(&self, layer: Option<&str>) -> &[SlideCue] {
+        match layer {
+            Some(id) => self.layer(id).map_or(&[], |l| l.cue_points.as_slice()),
+            None => &self.cue_points,
+        }
+    }
+
+    /// The cue a `seek_timeline` names, for a sentence about a trigger whose owner is not
+    /// known. With no `timeline` every timeline of the slide is looked at, and `ms`, the time
+    /// saved with the action, tells two cues with one id apart.
+    #[must_use]
+    pub fn seek_cue_named(
+        &self,
+        timeline: Option<&TimelineTarget>,
+        cue: &str,
+        ms: u32,
+    ) -> Option<&SlideCue> {
+        let on = |layer: Option<&str>| self.timeline_cues(layer).iter().find(|c| c.id == cue);
+        if let Some(target) = timeline {
+            return on(TimelineTarget::layer_of(Some(target), None));
+        }
+        let all = || {
+            on(None)
+                .into_iter()
+                .chain(self.layers.iter().filter_map(|l| on(Some(l.id.as_str()))))
+        };
+        all().find(|c| c.at_ms == ms).or_else(|| all().next())
+    }
+
+    /// Triggers that came from elsewhere, from position `from` in the list of `layer`: one
+    /// that goes to a cue its timeline does not have goes to the time the cue had.
+    pub fn settle_seek_cues(&mut self, layer: Option<&str>, from: usize) {
+        let list = |slide: &Self| match layer {
+            Some(id) => slide.layer(id).map(|l| l.triggers.len()),
+            None => Some(slide.triggers.len()),
+        };
+        let lost: Vec<usize> = (from..list(self).unwrap_or(0))
+            .filter(|&at| {
+                let triggers = match layer {
+                    Some(id) => self.layer(id).map(|l| &l.triggers),
+                    None => Some(&self.triggers),
+                };
+                triggers
+                    .and_then(|list| list.get(at))
+                    .and_then(|t| t.action.seek_cue(layer))
+                    .is_some_and(|(on, cue)| !self.timeline_cues(on).iter().any(|c| c.id == cue))
+            })
+            .collect();
+        let triggers = match layer {
+            Some(id) => self.layer_mut(id).map(|l| &mut l.triggers),
+            None => Some(&mut self.triggers),
+        };
+        let Some(triggers) = triggers else { return };
+        for at in lost {
+            if let Some(Action::SeekTimeline { cue, .. }) =
+                triggers.get_mut(at).map(|t| &mut t.action)
+            {
+                *cue = None;
+            }
+        }
     }
 }
 
@@ -295,7 +419,14 @@ pub enum Action {
     /// Move a timeline to `ms`, at most its end. The timeline is chosen as for
     /// [`Action::PauseTimeline { timeline: None }`] and keeps running or paused.
     SeekTimeline {
+        /// With `cue`, the time the cue had when the action was last saved.
         ms: u32,
+        /// A cue point of that timeline: go to where it is, instead of to `ms`.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        cue: Option<String>,
+        /// Go to the end of the timeline, wherever that is; `ms` is ignored.
+        #[serde(default, skip_serializing_if = "is_false")]
+        end: bool,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         timeline: Option<TimelineTarget>,
     },
@@ -367,6 +498,19 @@ pub enum TimelineTarget {
     Slide,
     /// A layer's timeline, by id.
     Layer(String),
+}
+
+impl TimelineTarget {
+    /// The layer whose timeline `target` is for a trigger that `owner` holds; `None` is the
+    /// base slide's timeline.
+    #[must_use]
+    pub fn layer_of<'a>(target: Option<&'a Self>, owner: Option<&'a str>) -> Option<&'a str> {
+        match target {
+            None => owner,
+            Some(Self::Slide) => None,
+            Some(Self::Layer(id)) => Some(id.as_str()),
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

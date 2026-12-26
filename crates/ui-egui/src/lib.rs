@@ -217,6 +217,7 @@ pub mod tracking_ui;
 pub mod transcription;
 pub mod translate_ai;
 pub mod translation;
+mod trigger_actions;
 mod trigger_pickers;
 pub mod triggers;
 pub(crate) mod triggers_inline;

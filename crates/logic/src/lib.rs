@@ -4587,3 +4587,5 @@ mod spotlight_tests;
 mod tests;
 #[cfg(test)]
 mod text_scroll_keys_tests;
+#[cfg(test)]
+mod trigger_action_options_tests;

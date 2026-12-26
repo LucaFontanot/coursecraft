@@ -1,0 +1,97 @@
+//! Trigger actions with options of their own, as they play.
+
+#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
+use coursecraft_course::Course;
+use serde_json::{Value as Json, json};
+
+use crate::{Effect, Input, Player};
+
+/// A slide with a button, a cue at 1500 ms, two layers and resources. The layer `l1` has a cue
+/// at 700 ms.
+fn course(triggers: &[Json]) -> Course {
+    let raw = json!({
+        "schema_version": 1,
+        "id": "options",
+        "title": "Options",
+        "scenes": [{
+            "id": "sc",
+            "title": "Scene",
+            "slides": [{
+                "id": "s1",
+                "title": "Slide",
+                "duration_ms": 5000,
+                "cue_points": [{ "id": "q1", "name": "Chorus", "at_ms": 1500 }],
+                "objects": [{
+                    "id": "go",
+                    "kind": { "type": "button", "label": "Go" },
+                    "frame": { "x": 10.0, "y": 10.0, "w": 100.0, "h": 40.0 }
+                }],
+                "layers": [
+                    {
+                        "id": "l1",
+                        "name": "Help",
+                        "duration_ms": 2000,
+                        "cue_points": [{ "id": "q2", "name": "Tip", "at_ms": 700 }]
+                    },
+                    { "id": "l2", "name": "More", "duration_ms": 2000 },
+                    {
+                        "id": "l3",
+                        "name": "Beside",
+                        "duration_ms": 2000,
+                        "hide_other_layers": false
+                    }
+                ],
+                "triggers": triggers
+            }]
+        }]
+    });
+    Course::from_json(&raw.to_string()).unwrap()
+}
+
+fn on_click(action: Json) -> Json {
+    json!({ "when": { "event": "click", "object": "go" }, "action": action })
+}
+
+fn started(course: &Course) -> Player<'_> {
+    let mut player = Player::new(course).unwrap();
+    player.handle(&Input::Start);
+    player
+}
+
+fn click(player: &mut Player<'_>) -> Vec<Effect> {
+    player.handle(&Input::Click {
+        object: "go".into(),
+    })
+}
+
+#[test]
+fn a_seek_goes_to_where_the_cue_is_and_to_the_end() {
+    for (extra, at) in [
+        (json!({ "cue": "q1" }), 1500),
+        (json!({ "end": true }), 5000),
+    ] {
+        let mut action = extra;
+        action["action"] = json!("seek_timeline");
+        // The stored time is not what counts.
+        action["ms"] = json!(9);
+        let c = course(&[on_click(action)]);
+        let mut p = started(&c);
+        click(&mut p);
+        assert_eq!(p.state().base.ms, at);
+    }
+}
+
+#[test]
+fn a_seek_finds_the_cue_of_a_layer() {
+    let c = course(&[
+        on_click(json!({ "action": "show_layer", "layer": "l1" })),
+        on_click(json!({
+            "action": "seek_timeline", "ms": 0, "cue": "q2", "timeline": { "layer": "l1" }
+        })),
+    ]);
+    let mut p = started(&c);
+    click(&mut p);
+    assert_eq!(p.state().layer_clocks.get("l1").map(|c| c.ms), Some(700));
+    assert_eq!(p.state().base.ms, 0);
+}

@@ -1,0 +1,143 @@
+//! The words and the fields of trigger actions with options of their own: where a seek
+//! goes. The rest of the trigger editor is in `triggers.rs`.
+
+use coursecraft_course::{Slide, SlideCue, TimelineTarget};
+use egui::{DragValue, Ui};
+
+use crate::triggers::{
+    RenderedArg, RenderedText, TriggerFormState, field_combo, fmt_rendered, layer_name, trigger_row,
+};
+use crate::triggers_inline::InlineSlotKind;
+use crate::{tc, tl};
+
+/// A cue in a sentence; `id` when the timeline does not have it.
+pub(crate) fn cue_phrase(cue: Option<&SlideCue>, id: &str) -> String {
+    cue.map_or_else(
+        || id.to_owned(),
+        |c| crate::i18n::translate_with("cue \"{name}\"", &[("name", &c.name)]),
+    )
+}
+
+pub(crate) fn render_seek(
+    slide: &Slide,
+    ms: u32,
+    cue: Option<&str>,
+    end: bool,
+    timeline: Option<&TimelineTarget>,
+) -> RenderedText {
+    let point = match cue {
+        Some(id) => Some(cue_phrase(slide.seek_cue_named(timeline, id, ms), id)),
+        None => end.then(|| tc!("timeline target", "its end").to_owned()),
+    };
+    let ms = ms.to_string();
+    let to = match point.as_deref() {
+        Some(point) => ("point", RenderedArg::Text(point)),
+        None => ("ms", RenderedArg::Text(&ms)),
+    };
+    if let Some(TimelineTarget::Layer(id)) = timeline {
+        let name = layer_name(slide, id);
+        let layer = RenderedArg::Slot {
+            text: &name,
+            kind: InlineSlotKind::ActionLayer,
+            missing: slide.layer(id).is_none(),
+        };
+        let args = [("layer", layer), to];
+        return if point.is_some() {
+            fmt_rendered("Move the timeline of layer {layer} to {point}", &args)
+        } else {
+            fmt_rendered("Move the timeline of layer {layer} to {ms}ms", &args)
+        };
+    }
+    let text = if timeline.is_some() {
+        tc!("timeline target", "slide timeline")
+    } else {
+        tc!("timeline target", "timeline")
+    };
+    let target = RenderedArg::Slot {
+        text,
+        kind: InlineSlotKind::ActionLayer,
+        missing: false,
+    };
+    let args = [("timeline", target), to];
+    if point.is_some() {
+        fmt_rendered("Move {timeline} to {point}", &args)
+    } else {
+        fmt_rendered("Move {timeline} to {ms}ms", &args)
+    }
+}
+
+/// Where a seek goes on the timeline the form names: a time, a cue point or the end.
+pub(crate) fn seek_fields(form: &mut TriggerFormState, ui: &mut Ui, slide: &Slide) {
+    let layer =
+        TimelineTarget::layer_of(form.timeline_target.as_ref(), form.owner_layer.as_deref());
+    let cues = slide.timeline_cues(layer);
+    // A cue belongs to one timeline: another timeline goes back to the time.
+    if let Some(id) = &form.seek_cue
+        && !cues.iter().any(|c| c.id == *id)
+        && !opened_with_this_cue(form)
+    {
+        form.seek_cue = None;
+    }
+    trigger_row(ui, "At", |ui| {
+        let shown = match form.seek_cue.as_deref() {
+            Some(id) => cues.iter().find(|c| c.id == id).map_or_else(
+                || id.to_owned(),
+                |c| craft_i18n::fmt(tl!("Cue: {name}"), &[("name", c.name.as_str())]),
+            ),
+            None if form.seek_end => tl!("The end").to_owned(),
+            None => tl!("Specific time (ms)").to_owned(),
+        };
+        field_combo(ui, "action_seek_to_combo")
+            .selected_text(shown)
+            .show_ui(ui, |ui| {
+                let at_time = form.seek_cue.is_none() && !form.seek_end;
+                if ui
+                    .selectable_label(at_time, tl!("Specific time (ms)"))
+                    .clicked()
+                {
+                    form.seek_cue = None;
+                    form.seek_end = false;
+                }
+                let at_end = form.seek_cue.is_none() && form.seek_end;
+                if ui.selectable_label(at_end, tl!("The end")).clicked() {
+                    form.seek_cue = None;
+                    form.seek_end = true;
+                }
+                for c in cues {
+                    let label = craft_i18n::fmt(
+                        tl!("Cue: {name} ({ms} ms)"),
+                        &[("name", c.name.as_str()), ("ms", &c.at_ms.to_string())],
+                    );
+                    let on = form.seek_cue.as_deref() == Some(c.id.as_str());
+                    if ui.selectable_label(on, label).clicked() {
+                        form.seek_cue = Some(c.id.clone());
+                        form.seek_end = false;
+                        form.seek_ms = c.at_ms;
+                    }
+                }
+            });
+    });
+    if form.seek_cue.is_none() && !form.seek_end {
+        trigger_row(ui, "Time (ms)", |ui| {
+            ui.add(
+                DragValue::new(&mut form.seek_ms)
+                    .speed(50.0)
+                    .range(0..=86_400_000)
+                    .suffix(" ms"),
+            )
+            .on_hover_text(tl!("A time past the end goes to the end"));
+        });
+    }
+}
+
+/// Whether the trigger was opened with the missing cue it still names, on the same timeline:
+/// that is shown as it is, not repaired unasked.
+fn opened_with_this_cue(form: &TriggerFormState) -> bool {
+    form.original.as_ref().is_some_and(|t| {
+        matches!(
+            &t.action,
+            coursecraft_course::Action::SeekTimeline { cue, timeline, .. }
+                if *cue == form.seek_cue && *timeline == form.timeline_target
+        )
+    })
+}

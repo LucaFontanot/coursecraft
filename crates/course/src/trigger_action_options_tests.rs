@@ -1,0 +1,114 @@
+//! Trigger actions with options of their own: how they are checked, saved and worded.
+
+use serde_json::{Value as Json, json};
+
+use crate::{Course, Severity, Trigger, trigger_sentence};
+
+/// A slide with a button, a cue at 1500 ms and a layer whose cue is at 700 ms. `base` are the
+/// slide's triggers and `on_layer` those of the layer.
+fn course(base: &[Json], on_layer: &[Json]) -> Course {
+    let raw = json!({
+        "schema_version": 1,
+        "id": "options",
+        "title": "Options",
+        "scenes": [{
+            "id": "sc",
+            "title": "Scene",
+            "slides": [{
+                "id": "s1",
+                "title": "Slide",
+                "duration_ms": 5000,
+                "cue_points": [{ "id": "q1", "name": "Chorus", "at_ms": 1500 }],
+                "objects": [{
+                    "id": "go",
+                    "kind": { "type": "button", "label": "Go" },
+                    "frame": { "x": 10.0, "y": 10.0, "w": 100.0, "h": 40.0 }
+                }],
+                "layers": [{
+                    "id": "l1",
+                    "name": "Help",
+                    "duration_ms": 2000,
+                    "cue_points": [{ "id": "q2", "name": "Tip", "at_ms": 700 }],
+                    "triggers": on_layer
+                }],
+                "triggers": base
+            }]
+        }]
+    });
+    Course::from_json(&raw.to_string()).expect("course")
+}
+
+fn on_click(action: Json) -> Json {
+    json!({ "when": { "event": "click", "object": "go" }, "action": action })
+}
+
+fn errors(course: &Course) -> Vec<String> {
+    course
+        .validate()
+        .into_iter()
+        .filter(|issue| issue.severity == Severity::Error)
+        .map(|issue| issue.message)
+        .collect()
+}
+
+#[test]
+fn a_seek_names_a_cue_of_its_own_timeline() {
+    let good = |base: &[Json], layer: &[Json]| errors(&course(base, layer)).is_empty();
+    let seek = |extra: Json| {
+        let mut action = json!({ "action": "seek_timeline", "ms": 0 });
+        for (key, value) in extra.as_object().expect("object") {
+            action[key] = value.clone();
+        }
+        on_click(action)
+    };
+    assert!(good(&[seek(json!({ "cue": "q1" }))], &[]));
+    assert!(good(&[seek(json!({ "end": true }))], &[]));
+    assert!(good(
+        &[seek(json!({ "cue": "q2", "timeline": { "layer": "l1" } }))],
+        &[]
+    ));
+    // On a layer, no `timeline` is the layer's own.
+    assert!(good(&[], &[seek(json!({ "cue": "q2" }))]));
+    assert!(good(
+        &[],
+        &[seek(json!({ "cue": "q1", "timeline": "slide" }))]
+    ));
+
+    assert!(!good(&[seek(json!({ "cue": "gone" }))], &[]));
+    assert!(!good(&[seek(json!({ "cue": "q2" }))], &[]));
+    assert!(!good(&[], &[seek(json!({ "cue": "q1" }))]));
+    assert!(!good(&[seek(json!({ "cue": "q1", "end": true }))], &[]));
+}
+
+#[test]
+fn a_plain_seek_saves_as_before() {
+    let old = json!({ "action": "seek_timeline", "ms": 1500, "timeline": "slide" });
+    let trigger: Trigger = serde_json::from_value(on_click(old.clone())).expect("trigger");
+    let saved = serde_json::to_value(&trigger).expect("json");
+    assert_eq!(saved["action"], old);
+}
+
+#[test]
+fn a_seek_says_the_cue_by_name() {
+    for (extra, expected) in [
+        (json!({ "cue": "q1" }), "Move timeline to cue \"Chorus\""),
+        (json!({ "end": true }), "Move timeline to its end"),
+        (
+            json!({ "cue": "q2", "timeline": { "layer": "l1" } }),
+            "Move the timeline of layer Help to cue \"Tip\"",
+        ),
+        (
+            json!({ "end": true, "timeline": "slide" }),
+            "Move slide timeline to its end",
+        ),
+    ] {
+        let mut action = json!({ "action": "seek_timeline", "ms": 0 });
+        for (key, value) in extra.as_object().expect("object") {
+            action[key] = value.clone();
+        }
+        let course = course(&[on_click(action)], &[]);
+        let slide = course.slide("s1").expect("slide");
+        let text = trigger_sentence(&course, slide, &slide.triggers[0]);
+        assert!(text.starts_with(expected), "{text}");
+    }
+}

@@ -23,6 +23,7 @@ pub(crate) fn course() -> Course {
                 "id": "s1",
                 "title": "Slide",
                 "duration_ms": 5000,
+                "cue_points": [{ "id": "q1", "name": "Chorus", "at_ms": 1500 }],
                 "objects": [
                     { "id": "go", "name": "Go", "kind": { "type": "button", "label": "Go" }, "frame": frame },
                     { "id": "level", "name": "Level", "kind": { "type": "slider", "variable": "score", "min": 0, "max": 10 }, "frame": frame },
@@ -178,6 +179,14 @@ fn the_new_actions_round_trip_and_read_well() {
         (
             json!({ "action": "seek_timeline", "ms": 0, "timeline": { "layer": "l1" } }),
             "Move the timeline of layer Help to 0ms",
+        ),
+        (
+            json!({ "action": "seek_timeline", "ms": 1500, "cue": "q1" }),
+            "Move timeline to cue \"Chorus\"",
+        ),
+        (
+            json!({ "action": "seek_timeline", "ms": 0, "end": true, "timeline": { "layer": "l1" } }),
+            "Move the timeline of layer Help to its end",
         ),
         (json!({ "action": "stop_all_media" }), "Stop all media"),
         (

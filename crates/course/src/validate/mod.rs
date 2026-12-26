@@ -507,6 +507,9 @@ impl Course {
                 }
                 _ => {}
             }
+            if !cx.should_stop() && trigger.action.seek_cue(None).is_some() {
+                cx.err_at("action", slides::MASTER_SEEK_CUE);
+            }
             if !cx.should_stop() && slide.master_trigger_names_placeholder(trigger) {
                 let label = slides::master_label(slide);
                 cx.err_at(

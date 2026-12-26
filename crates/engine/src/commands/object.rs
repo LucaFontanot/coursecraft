@@ -2477,6 +2477,7 @@ pub(super) fn object_paste(s: &mut Session, p: &Json) -> Result<Json> {
     };
     arrivals.land(&places, base);
     let slide = slide_mut(s, &sid)?;
+    slide.settle_seek_cues(layer.as_deref(), base);
     slide.add_component_copies(&arrivals.copies, &group_map, &object_map);
     arrivals.settle(&mut s.course, &sid, &group_map)?;
     let slide = slide_mut(s, &sid)?;
