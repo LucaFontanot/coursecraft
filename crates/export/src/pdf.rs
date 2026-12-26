@@ -525,6 +525,10 @@ fn make_rasterizer(
         !can_winansi(&page.heading)
             || !can_winansi(&page.notes)
             || page.text.iter().any(|line| !can_winansi(line))
+            || page
+                .sections
+                .iter()
+                .any(|s| s.lines.iter().any(|line| !can_winansi(line)))
     });
     needs.then(|| TextLineRasterizer::new(Some(course), media, desktop_text_provider()))
 }
@@ -574,6 +578,39 @@ fn layout_pages(pages: &[ReviewPage], rasterizer: &mut Option<TextLineRasterizer
 
         for paragraph in &page.text {
             for sub in paragraph.split('\n') {
+                push_paragraph(
+                    &mut current,
+                    &mut out,
+                    &mut cursor,
+                    sub,
+                    TEXT_SIZE,
+                    TEXT_LEADING,
+                    rasterizer,
+                    &mut budget,
+                );
+            }
+        }
+
+        for section in &page.sections {
+            cursor -= 6.0;
+            // Keep the title with its first line.
+            ensure_room(
+                &mut current,
+                &mut out,
+                &mut cursor,
+                TEXT_LEADING + TEXT_SIZE,
+                rasterizer,
+                &mut budget,
+            );
+            push_line(
+                &mut current,
+                &mut cursor,
+                Font::Bold,
+                TEXT_SIZE,
+                TEXT_LEADING,
+                &section.title,
+            );
+            for sub in section.lines.iter().flat_map(|line| line.split('\n')) {
                 push_paragraph(
                     &mut current,
                     &mut out,

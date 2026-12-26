@@ -610,6 +610,7 @@ mod encoder {
             fps: 10,
             slide_tail_ms: 0,
             max_total_ms: 60_000,
+            ..Default::default()
         }
     }
 
@@ -714,6 +715,7 @@ mod encoder {
             fps: 5,
             slide_tail_ms: 0,
             max_total_ms: 60_000,
+            ..Default::default()
         };
         for (w, h) in sizes {
             let mut course = hello_course();
@@ -804,6 +806,7 @@ mod encoder {
             fps: 24,
             slide_tail_ms: 0,
             max_total_ms: 60_000,
+            ..Default::default()
         };
 
         let started = std::time::Instant::now();
@@ -884,6 +887,7 @@ fn review_pictures_of_tall_slides_fit_on_a_landscape_page() {
             height: h,
             notes: String::new(),
             text: Vec::new(),
+            sections: Vec::new(),
         };
         let (cx, cy) = crate::docx::picture_extent(&page);
         // 635 EMU per twip; a page is 11906 twips tall with 720-twip margins.
@@ -1642,6 +1646,7 @@ fn m53_b34_docx_emits_br_for_newlines_and_pdf_encodes_unicode_title_utf16be() {
         height: 100,
         notes: "Note 1\r\nNote 2".to_owned(),
         text: vec!["Line A\nLine B".to_owned()],
+        sections: Vec::new(),
     };
 
     let docx = write_docx(&course, std::slice::from_ref(&page)).expect("write docx");
@@ -1741,6 +1746,7 @@ fn m90_t1_mp4_export_with_video_and_static_slides_matches_reference() {
         fps: 10,
         slide_tail_ms: 0,
         max_total_ms: 60_000,
+        ..Default::default()
     };
     let report = crate::mp4::export_mp4(&course, &media, &out, &opts, &mut |_| true)
         .expect("export_mp4 succeeds");
@@ -1847,6 +1853,7 @@ fn m90_t5_publish_and_export_scoped_single_slide() {
         fps: 10,
         slide_tail_ms: 0,
         max_total_ms: 10_000,
+        ..Default::default()
     };
     let report = crate::mp4::export_mp4(&scoped, &NoMedia, &out, &opts, &mut |_| true)
         .expect("scoped mp4 export");
@@ -2042,6 +2049,7 @@ fn m108_b10_western_document_is_byte_identical() {
         height: 0,
         notes: "Crème brûlée – naïve façade.".to_owned(),
         text: vec!["Plain western text 123.".to_owned()],
+        sections: Vec::new(),
     };
     let pdf = write_pdf(&course, std::slice::from_ref(&page)).expect("write pdf");
     assert_eq!(check_pdf(&pdf), 1);
@@ -2094,6 +2102,7 @@ fn plain_page(heading: &str, notes: &str, text: &[&str]) -> crate::pages::Review
         height: 0,
         notes: notes.to_owned(),
         text: text.iter().map(|line| (*line).to_owned()).collect(),
+        sections: Vec::new(),
     }
 }
 
@@ -2407,6 +2416,7 @@ fn m108_b10_long_nonlatin_heading_stays_on_page_and_spacing_is_ordered() {
         height: 720,
         notes,
         text: Vec::new(),
+        sections: Vec::new(),
     };
     let pdf = write_pdf(&course, std::slice::from_ref(&long_page)).expect("write pdf");
     let pages = check_pdf(&pdf);
@@ -2443,6 +2453,7 @@ fn m108_b10_long_nonlatin_heading_stays_on_page_and_spacing_is_ordered() {
         height: 720,
         notes: String::new(),
         text: Vec::new(),
+        sections: Vec::new(),
     };
     let one_pdf = write_pdf(&course, std::slice::from_ref(&one_line_page)).expect("write pdf");
     let (_, one_img_h, _, one_img_y) = placement_before(&one_pdf, b"/Im0 Do");
@@ -2456,6 +2467,7 @@ fn m108_b10_long_nonlatin_heading_stays_on_page_and_spacing_is_ordered() {
         height: 720,
         notes: String::new(),
         text: Vec::new(),
+        sections: Vec::new(),
     };
     let two_pdf = write_pdf(&course, std::slice::from_ref(&two_line_page)).expect("write pdf");
     let (_, two_img_h, _, two_img_y) = placement_before(&two_pdf, b"/Im0 Do");
@@ -2559,4 +2571,69 @@ fn m108_b12_pdf_without_installed_fonts_draws_scripts_across_weights() {
             );
         }
     }
+}
+
+struct CaptionedAudio;
+
+impl ExportMedia for CaptionedAudio {
+    fn bytes(&self, src: &str) -> Option<Arc<[u8]>> {
+        let vtt = "WEBVTT\n\n00:01.000 --> 00:02.000\nfirst\n\n\
+                   00:02.000 --> 00:03.000\nremoved\n\n\
+                   00:03.000 --> 00:04.000\nКонец 中文\n";
+        (src == "a.vtt").then(|| Arc::from(vtt.as_bytes()))
+    }
+}
+
+fn captioned_course() -> Course {
+    Course::from_json(
+        r#"{"schema_version":1,"id":"c","title":"C","scenes":[{"id":"sc","title":"S","slides":[
+        {"id":"s1","title":"One","duration_ms":4000,"objects":[
+          {"id":"voice","kind":{"type":"audio","src":"a.wav","autoplay":true,"captions":"a.vtt",
+            "trim":{"start_ms":1000},"cuts":[{"start_ms":2000,"end_ms":3000}]},
+           "frame":{"x":0,"y":0,"w":10,"h":10}}
+        ]}]}]}"#,
+    )
+    .expect("course")
+}
+
+fn captioned_exporter(course: &Course) -> crate::mp4::Exporter<'_> {
+    let mut exporter = crate::mp4::Exporter::new(course, 320).expect("exporter");
+    exporter.insert_test_audio("a.wav", vec![0; 48_000 * 2 * 4]);
+    exporter.start_for_test(&CaptionedAudio);
+    exporter
+}
+
+#[test]
+fn captions_follow_the_trim_and_the_removed_part() {
+    let course = captioned_course();
+    let mut exporter = captioned_exporter(&course);
+    let mut track = crate::caption_track::CaptionTrack::default();
+    for step in 0..30u64 {
+        let t = step * 100;
+        let shown = exporter.caption_at(t, &CaptionedAudio);
+        track.push(t, shown.as_ref().map(|(o, s)| (o.as_str(), s.as_str())));
+        exporter.step_for_test(t, t + 100, &CaptionedAudio);
+    }
+    let (cues, _) = track.finish(3000);
+    let got: Vec<(u64, u64, &str)> = cues
+        .iter()
+        .map(|c| (c.start_ms, c.end_ms, c.text.as_str()))
+        .collect();
+    assert_eq!(got, [(0, 1000, "first"), (1000, 2000, "Конец 中文")]);
+}
+
+#[test]
+fn burned_captions_are_drawn_on_the_frame() {
+    let course = captioned_course();
+    let mut exporter = captioned_exporter(&course);
+    let plain = exporter
+        .render_frame(0, 320, &CaptionedAudio)
+        .expect("plain frame")
+        .pixels
+        .clone();
+    exporter.burned_caption = exporter.caption_at(0, &CaptionedAudio).map(|(_, t)| t);
+    let burned = exporter
+        .render_frame(0, 320, &CaptionedAudio)
+        .expect("captioned frame");
+    assert_ne!(plain, burned.pixels);
 }

@@ -1141,6 +1141,7 @@ struct FrameCacheKey {
     theme: coursecraft_course::Theme,
     items: Vec<crate::compose::DrawItem>,
     video_frames: Vec<VideoFrameKey>,
+    caption: Option<String>,
 }
 
 /// Persistent offscreen CPU slide renderer.
@@ -1236,6 +1237,23 @@ impl OffscreenRenderer {
         source: &dyn MediaSource,
         time: Option<f64>,
     ) -> Result<&RgbaImage, RenderError> {
+        self.render_player_captioned(player, width, overlay, source, time, None)
+    }
+
+    /// Like [`Self::render_player`], with `caption` drawn over the slide in
+    /// the course's caption style, as the player draws it.
+    ///
+    /// # Errors
+    /// As [`Self::render_player`].
+    pub fn render_player_captioned(
+        &mut self,
+        player: &Player<'_>,
+        width: u32,
+        overlay: &[crate::compose::DrawItem],
+        source: &dyn MediaSource,
+        time: Option<f64>,
+        caption: Option<&str>,
+    ) -> Result<&RgbaImage, RenderError> {
         let course = player.course();
         let slide = player.current_slide().ok_or_else(|| {
             RenderError::SlideNotFound(format!("slide index {}", player.state().slide))
@@ -1293,6 +1311,7 @@ impl OffscreenRenderer {
             theme: course.theme.clone(),
             items,
             video_frames,
+            caption: caption.map(str::to_owned),
         };
 
         let cache_hit = self.last_key.as_ref() == Some(&key) && self.last_image.is_some();
@@ -1307,6 +1326,7 @@ impl OffscreenRenderer {
                 &key.items,
                 source,
                 time,
+                key.caption.as_deref(),
             )?;
             self.last_key = Some(key);
             self.last_image = Some(image);
@@ -1329,6 +1349,7 @@ impl OffscreenRenderer {
         items: &[crate::compose::DrawItem],
         source: &dyn MediaSource,
         time: Option<f64>,
+        caption: Option<&str>,
     ) -> Result<RgbaImage, RenderError> {
         if !self.course_fonts_installed {
             if self.system_font_provider.is_some() {
@@ -1383,6 +1404,15 @@ impl OffscreenRenderer {
                     Some(&course.theme),
                     Some(course.slide_background(slide)),
                 );
+                if let Some(text) = caption {
+                    let slide_rect = transform.slide_rect();
+                    let look = coursecraft_course::resolve_caption_style(
+                        &course.player.caption_style,
+                        coursecraft_course::CaptionPrefs::default(),
+                        slide_rect.height(),
+                    );
+                    crate::player_frame::paint_caption(&painter, text, slide_rect, None, &look);
+                }
                 pending_fonts = crate::font::fonts_pending_apply(ctx);
             });
 

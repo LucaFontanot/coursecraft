@@ -42,6 +42,7 @@ pub mod recolor;
 mod retheme;
 pub mod scaffold;
 pub use scaffold::feedback_body_object_id;
+mod object_words;
 mod shapes;
 pub mod strings;
 mod symbol_table;
@@ -51,6 +52,7 @@ pub mod text;
 mod theme_pack;
 pub mod transcript;
 pub mod transcript_sync;
+mod trigger_words;
 mod uid;
 mod validate;
 mod variable_refs;
@@ -122,6 +124,7 @@ pub use transcript::{
 pub use transcript_sync::{
     SyncProposal, SyncTarget, clip_transcript_segments, plan_sync, plan_sync_segmented,
 };
+pub use trigger_words::{condition_sentence, trigger_sentence};
 
 pub use audit::{
     AuditFinding, AuditReport, AuditSeverity, BUTTON_DARK_INK, ContrastCheck, ContrastStatus,

@@ -335,14 +335,31 @@ pub(super) fn draw_caption(
     strip_top: Option<f32>,
     look: &ResolvedCaption,
 ) -> Option<Rect> {
+    paint_caption(ui.painter(), text, slide_rect, strip_top, look)
+}
+
+/// [`draw_caption`] on a bare painter, so exported video frames burn in the
+/// same captions the player draws.
+pub(crate) fn paint_caption(
+    painter: &egui::Painter,
+    text: &str,
+    slide_rect: Rect,
+    strip_top: Option<f32>,
+    look: &ResolvedCaption,
+) -> Option<Rect> {
     if !valid_rect(slide_rect) || text.is_empty() {
         return None;
     }
-    let font =
-        crate::font::slide_font_weighted(ui.ctx(), look.font.as_deref(), 400, false, look.font_px);
+    let font = crate::font::slide_font_weighted(
+        painter.ctx(),
+        look.font.as_deref(),
+        400,
+        false,
+        look.font_px,
+    );
     let color = Color32::from_rgb(look.text[0], look.text[1], look.text[2]);
     let max_width = (slide_rect.width() * 0.8).max(1.0);
-    let painter = ui.painter().with_clip_rect(slide_rect);
+    let painter = painter.with_clip_rect(slide_rect);
     let galley = crate::text_layout::layout_with_text_language(
         &painter,
         text.to_owned(),

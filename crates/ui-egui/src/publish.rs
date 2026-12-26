@@ -1267,6 +1267,7 @@ fn start_publish(editor: &mut Editor, requests: &mut Vec<EditorRequest>, close_a
             requests.push(EditorRequest::ExportMp4 {
                 width: editor.ui.export_width,
                 fps: editor.ui.export_fps,
+                captions: editor.ui.export_captions,
                 scope,
             });
             *close_after = true;

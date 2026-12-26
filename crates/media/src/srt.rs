@@ -74,7 +74,7 @@ pub fn tidy_cues(cues: &mut Vec<Cue>, media_end_ms: Option<u64>) {
 pub fn to_webvtt(cues: &[Cue]) -> String {
     let mut out = String::from("WEBVTT\n\n");
     for cue in cues {
-        let Some(text) = format_cue_lines(&cue.text) else {
+        let Some(text) = format_cue_lines(&cue.text, escape) else {
             continue;
         };
         out.push_str(&format!(
@@ -141,7 +141,7 @@ pub fn to_srt(cues: &[Cue]) -> String {
         if cue.end_ms <= cue.start_ms {
             continue;
         }
-        let Some(text) = format_cue_lines(&cue.text) else {
+        let Some(text) = format_cue_lines(&cue.text, escape_srt) else {
             continue;
         };
         out.push_str(&format!(
@@ -154,13 +154,33 @@ pub fn to_srt(cues: &[Cue]) -> String {
     out
 }
 
-fn format_cue_lines(raw: &str) -> Option<String> {
+fn format_cue_lines(raw: &str, escape: fn(&str) -> String) -> Option<String> {
     let text: Vec<String> = raw
         .split(['\n', '\r'])
         .filter(|line| !line.trim().is_empty())
         .map(escape)
         .collect();
     (!text.is_empty()).then(|| text.join("\n"))
+}
+
+/// SubRip defines no entities and players show them as written, so a character
+/// is escaped only where it would otherwise be read as something else: `-->`,
+/// a `<` that could open a tag, and an `&` the reader would take for an entity.
+fn escape_srt(line: &str) -> String {
+    let last_close = line.rfind('>');
+    let mut out = String::with_capacity(line.len());
+    for (at, ch) in line.char_indices() {
+        let rest = line.get(at..).unwrap_or_default();
+        match ch {
+            '&' if crate::webvtt::starts_entity(rest) => out.push_str("&amp;"),
+            '<' if last_close.is_some_and(|close| close > at) => out.push_str("&lt;"),
+            '>' if line.get(..at).is_some_and(|before| before.ends_with("--")) => {
+                out.push_str("&gt;");
+            }
+            other => out.push(other),
+        }
+    }
+    out
 }
 
 /// Escape the characters WebVTT/SRT cue text parsing reads as markup, so

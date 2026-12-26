@@ -753,8 +753,8 @@ pub use elevenlabs::{
     request_voices as request_elevenlabs_voices,
 };
 pub use export_dialog::{
-    ExportJobView, ReviewFormat, ReviewOptionsView, show_export_dialog, show_export_review_dialog,
-    show_export_status,
+    ExportJobView, ReviewFormat, ReviewOptionsView, VideoCaptions, show_export_dialog,
+    show_export_review_dialog, show_export_status,
 };
 pub use input_insert::{
     insert_checkbox, insert_dial, insert_radio_group, insert_slider, insert_text_entry,

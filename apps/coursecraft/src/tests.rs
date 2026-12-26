@@ -1655,6 +1655,7 @@ fn export_mp4_goes_through_the_save_dialog_seam() {
         EditorRequest::ExportMp4 {
             width: 1280,
             fps: 30,
+            captions: coursecraft_ui_egui::VideoCaptions::None,
             scope: coursecraft_course::PublishScope::EntireCourse,
         },
         &ctx,
@@ -1670,6 +1671,51 @@ fn export_mp4_goes_through_the_save_dialog_seam() {
     assert!(!job.cancel.load(std::sync::atomic::Ordering::Relaxed));
     // Stop the worker at its first frame so the test does not encode the course.
     job.cancel.store(true, std::sync::atomic::Ordering::Relaxed);
+}
+
+#[test]
+fn an_existing_caption_file_is_replaced_only_after_the_user_agrees() {
+    let dir = scratch_dir("test-export-replace-captions");
+    let out = dir.join("course.mp4");
+    let srt = dir.join("course.srt");
+    std::fs::write(&srt, "mine").expect("write the older captions");
+    let mut app = test_app(None);
+    let ctx = egui::Context::default();
+    for agree in [false, true] {
+        app.test_export_path = Some(out.clone());
+        app.handle_request(
+            EditorRequest::ExportMp4 {
+                width: 1280,
+                fps: 30,
+                captions: coursecraft_ui_egui::VideoCaptions::File,
+                scope: coursecraft_course::PublishScope::EntireCourse,
+            },
+            &ctx,
+        );
+        assert!(app.pending_caption_replace.is_some(), "the user is asked");
+        assert!(app.export_rx.is_none(), "nothing runs before the answer");
+        app.answer_replace_captions(agree);
+        assert!(app.pending_caption_replace.is_none());
+        assert_eq!(app.export_rx.is_some(), agree);
+    }
+    if let Some(job) = &app.editor.ui.export_job {
+        job.cancel.store(true, std::sync::atomic::Ordering::Relaxed);
+    }
+    assert_eq!(std::fs::read_to_string(&srt).expect("read"), "mine");
+}
+
+#[test]
+fn a_finished_export_shows_its_warnings() {
+    let mut app = test_app(None);
+    app.finish_export(Ok(ExportMp4Outcome {
+        path: PathBuf::from("course.mp4"),
+        report: coursecraft_export::ExportReport {
+            warnings: vec!["no caption was shown, so no caption file was written".to_string()],
+            ..Default::default()
+        },
+    }));
+    let status = app.editor.ui.export_status.as_deref().expect("a status");
+    assert!(status.contains("no caption file was written"), "{status}");
 }
 
 #[test]
@@ -1723,6 +1769,7 @@ fn finished_export_sets_the_status() {
         skipped_questions: vec!["q1".to_string(), "q2".to_string()],
         branch_slides: Vec::new(),
         warnings: Vec::new(),
+        caption_file: None,
     };
     tx.send(ExportUpdate::Finished(Ok(ExportMp4Outcome {
         path: path.clone(),
@@ -2502,6 +2549,7 @@ fn m53_b46_export_does_not_clobber_published_path() {
         skipped_questions: Vec::new(),
         branch_slides: Vec::new(),
         warnings: Vec::new(),
+        caption_file: None,
     };
     app.finish_export(Ok(ExportMp4Outcome {
         path: mp4_path.clone(),

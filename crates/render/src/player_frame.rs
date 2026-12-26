@@ -33,6 +33,7 @@ use crate::view::SlideView;
 mod m104_s8_tests;
 
 mod caption_menu;
+pub(crate) use caption_menu::paint_caption;
 pub use caption_menu::{
     CaptionMenuView, caption_menu_choice_keys, caption_menu_header_keys, is_choice_index_selected,
 };
