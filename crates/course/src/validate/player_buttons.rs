@@ -94,10 +94,20 @@ pub(super) fn dead_end(course: &Course, slide: &Slide) -> Option<(&'static str, 
     })
 }
 
-/// Whether the learner can open any other slide from the menu on `slide`.
+/// Whether the learner can open any other slide from the menu on `slide`. A menu tree
+/// must show an entry for another slide that is open to all.
 pub(crate) fn menu_leads_on(course: &Course, slide: &Slide) -> bool {
     let settings = course.player_for(slide);
-    settings.menu_available() && settings.navigation == NavMode::Free
+    if !settings.menu_available() {
+        return false;
+    }
+    let Some(menu) = course.menu_tree() else {
+        return settings.navigation == NavMode::Free;
+    };
+    menu.visible().any(|entry| {
+        entry.slide.as_deref().is_some_and(|id| id != slide.id)
+            && entry.access_in(&settings) == NavMode::Free
+    })
 }
 
 /// Whether a trigger that always runs takes the place of Next.

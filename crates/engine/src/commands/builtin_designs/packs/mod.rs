@@ -574,6 +574,7 @@ impl Pack {
             resources: Vec::new(),
             text_styles: Vec::new(),
             comments: Vec::new(),
+            menu: None,
             languages: Vec::new(),
         };
         let shell = blank_master(MASTER.to_owned(), self.name.to_owned(), None);

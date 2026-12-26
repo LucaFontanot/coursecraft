@@ -48,6 +48,8 @@ Course
 ├─ resources[]?     {id, title, target: {kind:"url", url (http|https|mailto)} | {kind:"file", src}}
 │                   (omitted when empty; a file is a project-relative path packaged under media/)
 ├─ glossary[]?      {id, term, definition} (omitted when empty; shown A to Z, stored in author order)
+├─ menu?            {numbered=false, search=false, entries[]: {id, title?, slide?, url?, access? (free|restricted|locked),
+│                   hidden=false, level=0 (0..=5)}} (omitted when unset; see Menu tree)
 ├─ comments[]?      {id, reply_to?, slide_id, layer_id?, x?, y?, time_ms?, reviewer?, date?, text,
 │                   status="open" (open|fixed|won't fix), round=1, course_id?, course_version?}
 │                   (omitted when empty; review comments, stripped from every package, kept in a review copy)
@@ -1069,6 +1071,19 @@ Slides optionally contain speaker / slide notes:
 - `hide_from_menu`: `bool` (default false, omitted when false). The player's slide menu lists no row for the slide. It still plays in order and can be reached by Next, Prev, `jump_to_slide` and other triggers. Questions drawn from a bank follow their draw slide: when every draw slide that draws from a bank is hidden from the menu, its drawn questions are hidden too.
 
 When importing presentations from PowerPoint (.pptx), speaker notes defined on the slide's notes page body placeholder are imported into this field. The editor displays notes read-only in slide properties.
+
+## Menu tree
+
+`menu` is the author's own player menu: an outline that does not follow the scenes. Without it, or with no entries, the menu lists the scenes and their slides and `hide_from_menu` says which are left out; with it, only the tree counts.
+
+- `numbered` puts outline numbers (1, 1.1, 1.2, 2) before the titles; `search` shows a search field over the menu.
+- `entries` run top to bottom, at most 5,000. An entry belongs to the closest one above it with a lower `level`. A level is at most one more than that of the entry above, and at most 5; the first entry is at level 0.
+- An entry with `slide` opens that slide, which must be in a scene; a draw slide stands for each question it draws. An entry with `url` (`http`, `https` or `mailto`) opens a link. One with neither is a section heading. An entry never has both.
+- `title` is at most 2,000 bytes. A heading and a link need one; a slide's entry without one shows the slide's title, and follows it when it changes. Titles are texts of the course: they are translated (`menu/<id>/title` in XLIFF) and may hold variables.
+- `access` says who can open the slide from the menu; unset, it follows `player.navigation`. Only an entry with a slide has it.
+- `hidden` leaves the entry out of the player with all that is under it.
+- Deleting a slide takes its entries out; what was under them moves up a level, and a menu left empty goes. A slide added to the course is not added to the tree: `menu.add_missing` and the Player window say which are missing and add them.
+- Player presets and theme packs do not carry the menu: it names this course's slides.
 
 ## Theme
 

@@ -13,6 +13,7 @@ mod masters_layout_tests;
 mod masters_play;
 #[cfg(test)]
 mod masters_play_tests;
+mod menu;
 mod objects;
 mod questions;
 mod quiz;
@@ -33,6 +34,9 @@ pub use languages::{
     CourseLanguage, LanguageFile, MAX_COURSE_ID_CHARS, MAX_COURSE_LANGUAGES, MAX_LANGUAGE_MEDIA,
     MAX_LANGUAGE_NAME_CHARS, MAX_LANGUAGE_TEXTS, MAX_LANGUAGES_BYTES, MAX_TRANSLATION_BYTES,
     MAX_UNIT_ID_BYTES, Translation, match_language, same_language_tag,
+};
+pub use menu::{
+    MAX_MENU_ENTRIES, MAX_MENU_LEVEL, MAX_MENU_TITLE_BYTES, MenuEntry, MenuNumbers, PlayerMenu,
 };
 pub use objects::{
     Align, AnimEffect, Animation, Autofit, BULLET_MAX_BYTES, BULLET_SCALE_MAX, BULLET_SCALE_MIN,

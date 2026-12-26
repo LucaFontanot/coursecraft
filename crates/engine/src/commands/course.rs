@@ -1329,7 +1329,7 @@ pub(super) fn course_replace(s: &mut Session, p: &Json) -> Result<Json> {
 }
 
 /// True for a string that validation rejects when it is blank: the course
-/// title, a glossary term, a resource title, a fill-in accepted answer and a
+/// title, a glossary term, a resource or menu entry title, a fill-in accepted answer and a
 /// matching pair side. Also a player label, which would leave a button without a name.
 fn is_required_non_empty(location: &Location) -> bool {
     if location.object.is_some() || location.layer.is_some() {
@@ -1340,7 +1340,8 @@ fn is_required_non_empty(location: &Location) -> bool {
         return field == "course/title"
             || field.starts_with(PLAYER_LABEL_PREFIX)
             || (field.starts_with("glossary/") && field.ends_with("/term"))
-            || (field.starts_with("resource/") && field.ends_with("/title"));
+            || (field.starts_with("resource/") && field.ends_with("/title"))
+            || (field.starts_with("menu/") && field.ends_with("/title"));
     }
     field.starts_with("question/accepted/")
         || (field.starts_with("question/pair/")

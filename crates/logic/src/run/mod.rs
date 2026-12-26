@@ -4,6 +4,7 @@ mod follow_ups;
 mod intersections_drag;
 mod language;
 mod layers_states;
+mod menu;
 mod navigation;
 mod player_buttons;
 mod questions;
@@ -14,6 +15,8 @@ mod slide_rules;
 mod tracking;
 mod video_watch;
 mod visited_objects;
+
+pub use menu::{MenuRow, MenuTarget};
 
 pub use follow_ups::watches_media_time;
 pub use questions::parse_numeric_entry;
@@ -667,6 +670,10 @@ impl<'c> Player<'c> {
             Input::TimeAway { ms } => self.tick_quiz_clocks(*ms, &mut q, out),
             Input::OpenResource { resource } => {
                 self.open_resource_input(resource, out);
+                return;
+            }
+            Input::OpenMenuLink { entry } => {
+                self.open_menu_link(entry, out);
                 return;
             }
             Input::SetSpeed { rate } => {

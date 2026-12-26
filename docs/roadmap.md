@@ -1168,7 +1168,8 @@ player language, the caption style, start slides of scenes, and player preset fi
   light and dark. Previewed live in a rebuilt Player Properties window (M38 step 6).
 - **Menu tree**: an outline the author edits (rename, reorder, indent, nest, hide entries, add
   section headings and links), independent of scene order; numbering; restricted and locked
-  modes per entry, not only per course; search in the menu.
+  modes per entry, not only per course; search in the menu. **Built (2026-12-26):** `course.menu`,
+  the `menu.*` commands and Player › Menu › Your own menu. The project import does not read it yet.
 - **Navigation rules**: per slide "advance automatically at the end / wait for the learner"
   (`@advMode`); prev/next locked until a condition (any trigger condition, not only a variable);
   "counted in slide numbers" and "shown in review" per slide (`@includeInSlideCounts`,

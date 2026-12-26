@@ -266,7 +266,9 @@ pub use design::{
     paint_quality, palette, popover_shadow, raised_widget_visuals, relative_luminance,
     set_render_profile, slide_shadow, small, space, theme_mode, title,
 };
-pub use drawer::{DrawerTab, DrawerView, available_tabs, visible_glossary};
+pub use drawer::{
+    DrawerTab, DrawerView, available_tabs, menu_row_label, visible_glossary, visible_menu_rows,
+};
 pub use focus::{
     ChromeButton, ExternalFocus, FocusCandidate, FocusManager, FocusTarget, KeyboardDragVisual,
     build_list, fill_in_id, focus_order_candidates, input_text_id,

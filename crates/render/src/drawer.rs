@@ -4,6 +4,7 @@
 //! the access tree so they can never disagree about what the drawer shows.
 
 use coursecraft_course::{Course, GlossaryEntry};
+use coursecraft_logic::{MenuRow, Player};
 
 /// One tab of the drawer.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
@@ -39,6 +40,8 @@ pub struct DrawerView {
     pub tab: DrawerTab,
     /// The glossary search text.
     pub query: String,
+    /// The search text of the author's own menu.
+    pub menu_query: String,
     /// The glossary term whose definition is open.
     pub selected: Option<String>,
 }
@@ -83,4 +86,62 @@ pub fn visible_glossary<'a>(course: &'a Course, query: &str) -> Vec<&'a Glossary
         .collect();
     entries.sort_by_key(|entry| entry.term.to_lowercase());
     entries
+}
+
+/// The rows of the author's own menu to show. With a search, a row whose title contains
+/// `query` (ignoring case) stays with everything under it and the rows it sits under.
+/// `None` when the menu lists the scenes and slides.
+#[must_use]
+pub fn visible_menu_rows<'c>(player: &Player<'c>, query: &str) -> Option<Vec<MenuRow<'c>>> {
+    let rows = player.menu_rows()?;
+    let needle = query.trim().to_lowercase();
+    if needle.is_empty()
+        || !player
+            .course()
+            .menu
+            .as_ref()
+            .is_some_and(|menu| menu.search)
+    {
+        return Some(rows);
+    }
+    let mut keep = vec![false; rows.len()];
+    // The rows the current one sits under, and the level of a match it sits under.
+    let mut above: Vec<(usize, u8)> = Vec::new();
+    let mut under: Option<u8> = None;
+    for (index, row) in rows.iter().enumerate() {
+        while above.last().is_some_and(|(_, level)| *level >= row.level) {
+            above.pop();
+        }
+        if under.is_some_and(|level| row.level <= level) {
+            under = None;
+        }
+        let found = menu_row_label(player, row).to_lowercase().contains(&needle);
+        if found || under.is_some() {
+            for at in above.iter().map(|(at, _)| *at).chain([index]) {
+                if let Some(kept) = keep.get_mut(at) {
+                    *kept = true;
+                }
+            }
+        }
+        if found && under.is_none() {
+            under = Some(row.level);
+        }
+        above.push((index, row.level));
+    }
+    let mut keep = keep.into_iter();
+    Some(
+        rows.into_iter()
+            .filter(|_| keep.next().unwrap_or(false))
+            .collect(),
+    )
+}
+
+/// The text of a menu row: its outline number, then its title with variables filled in.
+#[must_use]
+pub fn menu_row_label(player: &Player<'_>, row: &MenuRow<'_>) -> String {
+    let title = player.display_text(row.title);
+    match &row.number {
+        Some(number) => format!("{number} {title}"),
+        None => title,
+    }
 }

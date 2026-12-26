@@ -12,6 +12,7 @@ use crate::{
 };
 
 mod languages;
+mod menu;
 mod objects;
 pub(crate) mod player_buttons;
 mod questions;
@@ -683,6 +684,10 @@ impl Course {
         }
         cx.set_phase(Phase::CourseMid);
         check_resources_and_glossary(self, cx);
+        if cx.should_stop() {
+            return;
+        }
+        menu::check_menu(self, cx);
         if cx.should_stop() {
             return;
         }

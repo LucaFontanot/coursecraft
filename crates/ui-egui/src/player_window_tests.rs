@@ -468,6 +468,31 @@ fn a_slide_can_be_hidden_from_the_menu() {
 }
 
 #[test]
+fn a_menu_of_ones_own_is_made_edited_and_left_in_the_window() {
+    let mut h = open(PlayerCategory::Menu);
+    click(&mut h, "Make a menu of your own");
+    let made = window(&h).course().menu.clone().expect("a menu");
+    assert_eq!(made, window(&h).course().menu_from_scenes());
+    click(&mut h, "Number the entries");
+    assert!(
+        window(&h)
+            .course()
+            .menu
+            .as_ref()
+            .is_some_and(|m| m.numbered)
+    );
+    click(&mut h, "Add a heading");
+    let menu = window(&h).course().menu.clone().expect("a menu");
+    assert_eq!(menu.entries.len(), made.entries.len() + 1);
+    assert!(menu.entries.last().is_some_and(|e| e.is_heading()));
+    assert!(h.editor.session.course.menu.is_none(), "not applied yet");
+    h.scroll_over(egui::pos2(500.0, 400.0), 5000.0);
+    frames(&mut h, 2);
+    click(&mut h, "Go back to the scenes and slides");
+    assert!(window(&h).course().menu.is_none());
+}
+
+#[test]
 fn text_labels_search_reset_and_unknown_keys() {
     let mut course = hello();
     course

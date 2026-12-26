@@ -179,11 +179,6 @@ impl Player<'_> {
     #[must_use]
     pub fn builtin_value(&self, b: Builtin) -> Value {
         let scenes = || self.play_scenes();
-        let in_menu = |i: &usize| {
-            self.slides
-                .get(*i)
-                .is_some_and(|s| !self.course.hidden_from_menu(s))
-        };
         match b {
             Builtin::CourseTitle => Value::Text(self.course.title.clone()),
             Builtin::CourseId => Value::Text(self.course.id.clone()),
@@ -261,13 +256,18 @@ impl Player<'_> {
                     .and_then(|s| self.st.time_spent.slides.get(&s.id).copied())
                     .unwrap_or(0) as f64,
             ),
-            Builtin::MenuSlideNumber => count(if self.st.started && in_menu(&self.st.slide) {
-                self.number_in(in_menu)
-            } else {
-                0
-            }),
+            Builtin::MenuSlideNumber => {
+                let listed = self.slides_in_menu();
+                let in_menu = |i: &usize| listed.get(*i).copied().unwrap_or(false);
+                count(if self.st.started && in_menu(&self.st.slide) {
+                    self.number_in(in_menu)
+                } else {
+                    0
+                })
+            }
             Builtin::MenuTotalSlides | Builtin::MenuSlidesViewed | Builtin::MenuProgress => {
-                self.list_value(b, in_menu)
+                let listed = self.slides_in_menu();
+                self.list_value(b, |i| listed.get(*i).copied().unwrap_or(false))
             }
             Builtin::QuestionAnswered => Value::Bool(self.current_answer().is_some()),
             Builtin::QuestionCorrect => {

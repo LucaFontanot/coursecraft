@@ -586,6 +586,15 @@ trigger.update       -                        -          {"slide": id, "layer"?:
 trigger.move         -                        -          {"slide": id, "layer"?: id, "from": usize, "to": usize}
 trigger.delete       -                        -          {"slide": id, "layer"?: id, "index": usize}
 trigger.edit_many    -                        -          {"triggers": [{"slide": id, "layer"?: id, "index": usize}], "edit": "enable"|"disable"|"delete"}  (one undo step; every index counts in the list as it was before the command)
+menu.create          -                        -          {}
+menu.remove          -                        -          {}
+menu.set             -                        -          {"numbered"?: bool, "search"?: bool}
+menu.add_missing     -                        -          {}
+menu.entry_add       -                        -          {"title"?: string, "slide"?: slide id, "url"?: string, "level"?: 0..=5, "at"?: usize, "access"?: "free"|"restricted"|"locked", "hidden"?: bool}
+menu.entry_update    -                        -          {"id": id, "title"?: string, "slide"?: slide id|null, "url"?: string|null, "access"?: "free"|"restricted"|"locked"|null, "hidden"?: bool}
+menu.entry_move      -                        -          {"id": id, "to": usize}
+menu.entry_indent    -                        -          {"id": id, "by": -1|1}
+menu.entry_remove    -                        -          {"id": id}
 resource.add         -                        -          {"title": string, "target": {"kind": "url", "url": string}|{"kind": "file", "src": string}}
 resource.update      -                        -          {"id": id, "title"?: string, "target"?: {"kind": "url", "url": string}|{"kind": "file", "src": string}}
 resource.remove      -                        -          {"id": id}

@@ -132,7 +132,7 @@ pub(super) fn scene_delete(s: &mut Session, p: &Json) -> Result<Json> {
 
 /// Remove everything that pointed at slides (or a scene) that are gone, in the
 /// same undo step: jump and lightbox triggers, text links, the course and
-/// per-scene `start_slide`s and the quiz tracking slide. Returns how many
+/// per-scene `start_slide`s, the player menu and the quiz tracking slide. Returns how many
 /// triggers were removed.
 fn clean_after_slides_removed(
     s: &mut Session,
@@ -163,6 +163,7 @@ fn clean_after_slides_removed(
         quiz.slide = None;
     }
     s.course.drop_quiz_references(|id| gone.contains(id));
+    s.course.drop_menu_references(|id| gone.contains(id));
     clear_links_to_slides(&mut s.course, &gone);
     // Triggers that jump to or open a deleted slide or scene go too, found by
     // walking every slide's triggers, not by validation messages.

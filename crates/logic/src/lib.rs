@@ -39,7 +39,7 @@ pub use animation::{
 };
 pub use builtins::TimeSpent;
 pub use run::watches_media_time;
-pub use run::{QuizResult, TrackingReports, VideoRuns, parse_numeric_entry};
+pub use run::{MenuRow, MenuTarget, QuizResult, TrackingReports, VideoRuns, parse_numeric_entry};
 pub use spotlight::{
     AT_REST as SPOTLIGHT_AT_REST, HoleOutline, SpotlightEffectSample, SpotlightHoleSample,
     SpotlightPhase, SpotlightSample, TargetedHole, hole_scale_to_cover, sample_spotlight_effect,
@@ -550,8 +550,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use coursecraft_course::{
-    CompletionStatus, Course, Issue, Link, MotionPath, NavMode, NextRequirement, ObjectKind,
-    QuestionKind, SeekbarBehaviour, Severity, Slide, Value,
+    CompletionStatus, Course, Issue, Link, MotionPath, NextRequirement, ObjectKind, QuestionKind,
+    SeekbarBehaviour, Severity, Slide, Value,
 };
 use serde::{Deserialize, Serialize};
 
@@ -660,6 +660,10 @@ pub enum Input {
     /// The learner opened a resource from the player's Resources tab.
     OpenResource {
         resource: String,
+    },
+    /// The learner opened a link of the author's own player menu.
+    OpenMenuLink {
+        entry: String,
     },
     /// The learner picked a playback speed. Snapped to an allowed rate.
     SetSpeed {
@@ -3069,21 +3073,17 @@ impl<'c> Player<'c> {
         settings.swipe_prev_available() && self.can_previous()
     }
 
-    /// Whether the learner can open `slide` from the slide menu under the course's
-    /// navigation mode. Author navigation (jump actions) is never gated.
+    /// Whether the learner can open `slide` from the slide menu: by the access of an
+    /// entry of the author's own menu that names it, else by the course's navigation
+    /// mode. Author navigation (jump actions) is never gated.
     #[must_use]
     pub fn can_go_to(&self, slide: &str) -> bool {
         if self.st.reviewing_from.is_some() {
             return true;
         }
-        match self.course.player.navigation {
-            NavMode::Free => true,
-            NavMode::Restricted => {
-                self.current_slide().is_some_and(|cur| cur.id == slide)
-                    || self.st.visited.contains(slide)
-            }
-            NavMode::Locked => false,
-        }
+        self.menu_modes_of(slide)
+            .into_iter()
+            .any(|mode| self.menu_mode_opens(mode, slide))
     }
 
     /// Whether the current slide's question is answered or out of attempts.
@@ -4541,6 +4541,8 @@ mod m57_start_value_tests;
 mod m57_variable_tests;
 #[cfg(test)]
 mod m57_visited_tests;
+#[cfg(test)]
+mod m58_menu_tests;
 #[cfg(test)]
 mod m58_player_button_tests;
 #[cfg(test)]

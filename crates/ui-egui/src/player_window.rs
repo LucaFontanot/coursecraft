@@ -200,6 +200,7 @@ impl PlayerWindow {
         let course = &self.draft.course;
         let mut runs = pending_player_edits(&self.settings, course);
         runs.extend(self.settings.resources.pending(course));
+        runs.extend(self.settings.menu.pending(course));
         let mut bar = serde_json::Map::new();
         for (key, draft, saved) in [
             ("bar", &self.bar, &course.theme.player.bar.0),
@@ -792,6 +793,36 @@ fn show_menu(ui: &mut Ui, window: &mut PlayerWindow) {
         run = Some(json!({ "navigation": mode }));
     }
 
+    let tree = if course.menu_tree().is_some() {
+        state.menu.show(ui, course)
+    } else {
+        hide = show_scene_slides(ui, course);
+        crate::menu_tree_ui::show_create(ui).into_iter().collect()
+    };
+
+    if let Some(params) = run {
+        window.run("course.set_player", params);
+    }
+    if let Some(field) = clear {
+        window.run(
+            "course.clear_slide_player_overrides",
+            json!({ "field": field.key() }),
+        );
+    }
+    if let Some((slide, hide)) = hide {
+        window.run(
+            "slide.update",
+            json!({ "slide": slide, "hide_from_menu": hide }),
+        );
+    }
+    for (id, params) in tree {
+        window.run(id, params);
+    }
+}
+
+/// The scenes and slides with a check box each; returns a slide to hide or show.
+fn show_scene_slides(ui: &mut Ui, course: &Course) -> Option<(String, bool)> {
+    let mut hide = None;
     section(ui, crate::tl!("Slides in the menu"));
     intro(ui, crate::tl!("Checked slides appear in the player menu."));
     ui.add_space(SPACE_XS);
@@ -817,22 +848,7 @@ fn show_menu(ui: &mut Ui, window: &mut PlayerWindow) {
             }
         });
     }
-
-    if let Some(params) = run {
-        window.run("course.set_player", params);
-    }
-    if let Some(field) = clear {
-        window.run(
-            "course.clear_slide_player_overrides",
-            json!({ "field": field.key() }),
-        );
-    }
-    if let Some((slide, hide)) = hide {
-        window.run(
-            "slide.update",
-            json!({ "slide": slide, "hide_from_menu": hide }),
-        );
-    }
+    hide
 }
 
 fn show_resources(editor: &mut Editor, ui: &mut Ui, window: &mut PlayerWindow) {

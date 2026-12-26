@@ -287,6 +287,7 @@ All question types with answer rows have built-in, theme-derived states for hove
 | Feature | CourseCraft | Status | Milestone |
 |---|---|---|---|
 | Player: menu, resources, glossary, notes tabs | Player window | ✅ | — |
+| Player: menu of the author's own (order, levels, headings, links, numbers, search, access per entry) | `menu.*` (Player › Menu › Your own menu) | ✅ | — |
 | Player: title, logo, sidebar, seekbar modes, controls | Player › Features | ✅ | — |
 | Player colours light/dark, accent from theme | Player › Colours: Dark and Light presets (`theme.player.mode`, ground, menu, end card) with a matching bar; bar and bar text colours stay free; accent from the theme | ✅ | — |
 | Player layouts: classic, fixed side menu (phones fall back to classic) | `course.set_player {layout}` (Player › Features) | ✅ | — |

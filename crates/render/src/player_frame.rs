@@ -22,7 +22,7 @@ use crate::design::{
     ICON_TOOLBAR, PLAYER_GROUND, RADIUS_XL, SIZE_BODY, SIZE_HEADING, SIZE_MONO, SIZE_SMALL,
     SIZE_TITLE, ThemeMode, palette, popover_shadow,
 };
-use crate::drawer::{DrawerTab, DrawerView, available_tabs, visible_glossary};
+use crate::drawer::{DrawerTab, DrawerView, available_tabs, visible_glossary, visible_menu_rows};
 use crate::focus::ChromeVisibility;
 use crate::icons::Icon;
 use crate::media::{MediaCache, MediaSource};
@@ -35,7 +35,9 @@ mod m104_s8_tests;
 mod caption_menu;
 pub(crate) use caption_menu::paint_caption;
 mod language_menu;
+mod menu_tree;
 pub use language_menu::{LanguageChoice, LanguagePicker};
+pub(crate) use menu_tree::menu_row_input;
 mod resume_gate;
 pub use caption_menu::{
     CaptionMenuView, caption_menu_choice_keys, caption_menu_header_keys, is_choice_index_selected,
@@ -288,9 +290,9 @@ pub struct PlayerFrame {
     restart: bool,
     /// Where the player logo was drawn last frame, if it was.
     last_logo: Option<Rect>,
-    /// The drawer's tab, glossary search and open term.
+    /// The drawer's tab, searches and open term.
     drawer_view: DrawerView,
-    /// Move egui focus into the glossary search field on the next draw.
+    /// Move egui focus into the open tab's search field on the next draw.
     focus_glossary_search: bool,
     caption: Option<crate::media_driver::CaptionFrame>,
     last_activity: f64,
@@ -4857,9 +4859,34 @@ fn draw_drawer(
         return;
     }
 
+    // The author's own menu takes the place of the list of scenes and slides.
+    if player
+        .course()
+        .menu
+        .as_ref()
+        .is_some_and(|menu| menu.search)
+        && player.course().menu_tree().is_some()
+    {
+        menu_tree::draw_search(
+            &mut child,
+            player,
+            view,
+            focus,
+            chrome,
+            focus_search,
+            accent,
+            interactive,
+        );
+    }
+    let tree = visible_menu_rows(player, &view.menu_query);
+
     // The outline lists drawn questions, not draw slides: expand each scene
     // through the player's play order, consuming bank picks in course order.
-    let outline: Vec<(&coursecraft_course::Scene, Vec<&coursecraft_course::Slide>)> = {
+    let outline: Vec<(&coursecraft_course::Scene, Vec<&coursecraft_course::Slide>)> = if tree
+        .is_some()
+    {
+        Vec::new()
+    } else {
         let play_order = player.play_order();
         let mut cursor = 0usize;
         let mut bank_taken: std::collections::BTreeMap<String, usize> =
@@ -4913,6 +4940,9 @@ fn draw_drawer(
             // The scroll area's painter clips rows to the list, so a scrolled
             // row never draws over the drawer header or tabs.
             let painter = ui.painter().clone();
+            if let Some(rows) = &tree {
+                menu_tree::draw_rows(ui, player, rows, focus, chrome, inputs, accent, settled);
+            }
             for (scene, expanded) in &outline {
                 let scene_title = player.display_text(&scene.title);
                 ui.add_space(8.0);
@@ -5499,5 +5529,7 @@ pub fn show_loading_text(ui: &mut Ui, title: &str, loading: &str) {
 
 #[cfg(test)]
 mod language_menu_tests;
+#[cfg(test)]
+mod menu_tree_tests;
 #[cfg(test)]
 pub(crate) mod tests;

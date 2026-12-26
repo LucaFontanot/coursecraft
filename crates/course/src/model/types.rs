@@ -50,6 +50,7 @@ pub const CHROME_STRINGS: &[(&str, &str)] = &[
     ("tabGlossary", "Glossary"),
     ("tabTranscript", "Transcript"),
     ("glossarySearch", "Search the glossary"),
+    ("menuSearch", "Search the menu"),
     ("transcriptEmpty", "This slide has no transcript."),
     ("closeOutlineTooltip", "Close outline (Esc)"),
     ("courseComplete", "Course complete"),
@@ -506,6 +507,10 @@ pub struct Course {
     pub tracking: TrackingSettings,
     #[serde(default)]
     pub player: PlayerSettings,
+    /// The author's own player menu. Omitted when unset: the menu then lists the scenes
+    /// and their slides.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub menu: Option<super::menu::PlayerMenu>,
     #[serde(default, skip_serializing_if = "is_default_theme")]
     pub theme: Theme,
     /// BCP 47 language tag for the learner-facing text, e.g. `fr-CA`.

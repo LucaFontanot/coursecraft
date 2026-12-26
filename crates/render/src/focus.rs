@@ -7,14 +7,14 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use coursecraft_course::{Link, ObjectKind, QuestionKind, RadioOption, Slide, Value};
-use coursecraft_logic::{Input, Player};
+use coursecraft_logic::{Input, MenuTarget, Player};
 use egui::{Color32, Event, Id, Key, Modifiers, Rect, Stroke, StrokeKind, Ui, pos2, vec2};
 
 use crate::chrome::{play_pause_inputs, player_nav_limits, replay_inputs};
 use crate::color::parse_color;
 use crate::compose::{DrawItem, Hit, Visual, validate_frame};
 use crate::design::relative_luminance;
-use crate::drawer::{DrawerTab, DrawerView, available_tabs, visible_glossary};
+use crate::drawer::{DrawerTab, DrawerView, available_tabs, visible_glossary, visible_menu_rows};
 use crate::layout::SlideTransform;
 pub use crate::video_controls::VideoControlKind;
 
@@ -64,6 +64,10 @@ pub enum ChromeButton {
     DrawerClose,
     /// One slide row in the open drawer.
     DrawerRow(String),
+    /// One slide or link of the author's own menu, by its row's key.
+    MenuRow(String),
+    /// The search field of the author's own menu.
+    MenuSearch,
     /// A tab button in the drawer.
     DrawerTab(DrawerTab),
     /// One resource in the drawer's Resources tab.
@@ -97,7 +101,7 @@ pub enum ChromeRequest {
     ToggleFullscreen,
     /// Ask the host to clear saved progress and restart.
     StartOver,
-    /// Move keyboard focus into the glossary search field.
+    /// Move keyboard focus into the search field of the open tab.
     FocusGlossarySearch,
     /// Activate the caption button: open the caption size and background menu, or,
     /// when it is already open, pick the highlighted row and close it.
@@ -445,10 +449,21 @@ fn drawer_targets(player: &Player<'_>, drawer: &DrawerView, can_restart: bool) -
     }
     match drawer.effective_tab(course) {
         DrawerTab::Menu => {
-            for slide in player.play_order() {
-                list.push(FocusTarget::Chrome(ChromeButton::DrawerRow(
-                    slide.id.clone(),
-                )));
+            if let Some(rows) = visible_menu_rows(player, &drawer.menu_query) {
+                if course.menu.as_ref().is_some_and(|menu| menu.search) {
+                    list.push(FocusTarget::Chrome(ChromeButton::MenuSearch));
+                }
+                list.extend(
+                    rows.into_iter()
+                        .filter(|row| row.target != MenuTarget::Heading)
+                        .map(|row| FocusTarget::Chrome(ChromeButton::MenuRow(row.key))),
+                );
+            } else {
+                for slide in player.play_order() {
+                    list.push(FocusTarget::Chrome(ChromeButton::DrawerRow(
+                        slide.id.clone(),
+                    )));
+                }
             }
             if can_restart {
                 list.push(FocusTarget::Chrome(ChromeButton::StartOver));
@@ -3010,10 +3025,17 @@ impl FocusManager {
             Some(FocusTarget::Chrome(ChromeButton::GlossaryTerm(term))) => {
                 self.drawer.selected = Some(term);
             }
-            Some(FocusTarget::Chrome(ChromeButton::GlossarySearch)) => {
+            Some(FocusTarget::Chrome(ChromeButton::GlossarySearch | ChromeButton::MenuSearch)) => {
                 self.chrome_request = Some(ChromeRequest::FocusGlossarySearch);
             }
             Some(FocusTarget::Chrome(ChromeButton::TranscriptText)) => {}
+            Some(FocusTarget::Chrome(ChromeButton::MenuRow(key))) => {
+                let rows = player.menu_rows().unwrap_or_default();
+                let row = rows.iter().find(|row| row.key == key);
+                if let Some(row) = row.filter(|row| row.open && !row.current) {
+                    inputs.extend(crate::player_frame::menu_row_input(row));
+                }
+            }
             Some(FocusTarget::Chrome(ChromeButton::DrawerRow(slide))) => {
                 let current = player.current_slide().is_some_and(|s| s.id == slide);
                 if !current && player.can_go_to(&slide) {
