@@ -2162,7 +2162,8 @@ impl SlideView {
         let now = ui.input(|i| i.time);
         if let Some((cache, _)) = media.as_mut() {
             let elapsed_ms = (now.max(0.0) * 1000.0).min(u64::MAX as f64) as u64;
-            cache.set_animation_time(Some(elapsed_ms));
+            // Without a clock an animated picture shows its first frame.
+            cache.set_animation_time((!self.reduced_motion).then_some(elapsed_ms));
         }
 
         // Opening the lightbox freezes the last painted base frame; closing

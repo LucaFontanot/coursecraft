@@ -52,6 +52,14 @@ pub const CHROME_STRINGS: &[(&str, &str)] = &[
     ("glossarySearch", "Search the glossary"),
     ("menuSearch", "Search the menu"),
     ("moreButtons", "More"),
+    ("learnerSettings", "Accessibility settings"),
+    ("textSize", "Text size"),
+    ("highContrast", "High contrast"),
+    ("lessMotion", "Less motion"),
+    ("keyboardShortcuts", "Keyboard shortcuts"),
+    ("shortcutMove", "Next control (Tab)"),
+    ("shortcutUse", "Use the control (Enter)"),
+    ("shortcutClose", "Close (Esc)"),
     ("transcriptEmpty", "This slide has no transcript."),
     ("closeOutlineTooltip", "Close outline (Esc)"),
     ("courseComplete", "Course complete"),
@@ -1459,6 +1467,10 @@ pub struct PlayerSettings {
     /// Offer the full screen toggle (when the host can go full screen).
     #[serde(default = "yes", skip_serializing_if = "is_true")]
     pub show_fullscreen: bool,
+    /// Offer the learner's own settings: text size, high contrast, less motion and the
+    /// list of keys. Omitted when false.
+    #[serde(default, skip_serializing_if = "is_false_bool")]
+    pub learner_settings: bool,
     /// A project-relative image shown at the left of the strip, at most 28 px high.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub logo: Option<String>,
@@ -1540,6 +1552,7 @@ impl Default for PlayerSettings {
             show_seekbar: true,
             show_speed: true,
             show_fullscreen: true,
+            learner_settings: false,
             show_transcript: false,
             logo: None,
             cover: None,

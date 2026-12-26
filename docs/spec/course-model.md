@@ -42,6 +42,7 @@ Course
 │                    resume=always (always|never|ask; what a returning learner finds; omitted when always),
 │                    swipe_prev, swipe_next (default true; touch swipe to previous/next, omitted when true),
 │                    keyboard_shortcuts=true (the player's own keys; omitted when true),
+│                    learner_settings=false (text size, contrast, motion and keys for the learner; omitted when false),
 │                    caption_style? {font?, size_permille=38 (15..=150, thousandths of the displayed slide height),
 │                            text_color="#FFFFFF", background_color="#000000", background_opacity=78 (0..=100),
 │                            position=bottom (bottom|top)} (each field and the whole object omitted at its default;

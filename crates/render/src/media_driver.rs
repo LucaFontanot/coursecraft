@@ -1418,6 +1418,7 @@ impl MediaDriver {
                 self.caption_prefs,
                 t.slide_rect().height(),
             );
+            let look = player.learner_look().caption(look);
             self.backend.set_caption_look(&caption_look(&look));
         }
         self.scratch_cutouts.clear();

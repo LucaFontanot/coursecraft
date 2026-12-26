@@ -23,7 +23,6 @@ pub const HOTSPOT_STEP: f32 = 16.0;
 /// Distance when Shift is held, in slide pixels.
 pub const HOTSPOT_STEP_FINE: f32 = 4.0;
 
-const FALLBACK_ACCENT: Color32 = Color32::from_rgb(0x2F, 0x6F, 0xEB);
 const DARK_RING: Color32 = Color32::from_rgb(0x1F, 0x1F, 0x1F);
 const LIGHT_RING: Color32 = Color32::from_rgb(0xF2, 0xF2, 0xF5);
 
@@ -62,6 +61,10 @@ pub enum ChromeButton {
     CaptionStyle,
     /// Open the menu of the languages the course is in.
     Language,
+    /// Open the learner's own settings.
+    Settings,
+    /// One row of the open settings.
+    Setting(LearnerSetting),
     /// Change the playback speed.
     Speed,
     Previous,
@@ -104,6 +107,38 @@ pub enum ChromeButton {
     CloseVideoWindow,
 }
 
+/// One row of the learner's own settings.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum LearnerSetting {
+    /// The size of the player's texts and the captions.
+    TextSize,
+    HighContrast,
+    LessMotion,
+    /// The list of keys, folded in or out.
+    Shortcuts,
+}
+
+impl LearnerSetting {
+    /// The rows, from the top.
+    pub const ALL: [Self; 4] = [
+        Self::TextSize,
+        Self::HighContrast,
+        Self::LessMotion,
+        Self::Shortcuts,
+    ];
+
+    /// The player label of the row.
+    #[must_use]
+    pub const fn label_key(self) -> &'static str {
+        match self {
+            Self::TextSize => "textSize",
+            Self::HighContrast => "highContrast",
+            Self::LessMotion => "lessMotion",
+            Self::Shortcuts => "keyboardShortcuts",
+        }
+    }
+}
+
 /// A chrome preference change that the frame applies after the focus update.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum ChromeRequest {
@@ -127,6 +162,10 @@ pub enum ChromeRequest {
     ToggleLanguageMenu,
     /// Open or close the list of the author's own buttons.
     ToggleMoreButtons,
+    /// Open or close the learner's own settings.
+    ToggleSettings,
+    /// Press one row of the open settings.
+    PressSetting(LearnerSetting),
 }
 
 /// Which transport controls the strip laid out this frame.
@@ -148,6 +187,10 @@ pub struct ChromeVisibility {
     pub outline: bool,
     /// The tabs of the top bar layout, in place of the menu button.
     pub tabs: bool,
+    /// The button of the learner's own settings.
+    pub settings: bool,
+    /// The settings are open: their rows follow the button.
+    pub settings_open: bool,
     /// The author's own buttons on the bar.
     pub custom: bool,
     /// The More button that takes their place.
@@ -181,6 +224,8 @@ impl ChromeVisibility {
             language: false,
             outline: false,
             tabs: false,
+            settings: false,
+            settings_open: false,
             custom: false,
             more: false,
             more_open: false,
@@ -209,6 +254,8 @@ impl Default for ChromeVisibility {
             language: false,
             outline: true,
             tabs: false,
+            settings: false,
+            settings_open: false,
             custom: false,
             more: false,
             more_open: false,
@@ -574,6 +621,15 @@ fn push_strip_targets(
     }
     if visibility.language {
         list.push(FocusTarget::Chrome(ChromeButton::Language));
+    }
+    if visibility.settings {
+        list.push(FocusTarget::Chrome(ChromeButton::Settings));
+        if visibility.settings_open {
+            list.extend(
+                LearnerSetting::ALL
+                    .map(|setting| FocusTarget::Chrome(ChromeButton::Setting(setting))),
+            );
+        }
     }
     if started && visibility.speed && player.course().player.show_speed {
         list.push(FocusTarget::Chrome(ChromeButton::Speed));
@@ -2154,6 +2210,13 @@ impl FocusManager {
         focused: &FocusTarget,
         new_list: &[FocusTarget],
     ) -> Option<FocusTarget> {
+        // The learner's settings closed under one of their rows.
+        let settings = FocusTarget::Chrome(ChromeButton::Settings);
+        if matches!(focused, FocusTarget::Chrome(ChromeButton::Setting(_)))
+            && new_list.contains(&settings)
+        {
+            return Some(settings);
+        }
         // The list of the More button closed under one of its rows.
         let more = FocusTarget::Chrome(ChromeButton::MoreButtons);
         if matches!(focused, FocusTarget::Chrome(ChromeButton::Custom(_)))
@@ -3134,6 +3197,12 @@ impl FocusManager {
             Some(FocusTarget::Chrome(ChromeButton::MoreButtons)) => {
                 self.chrome_request = Some(ChromeRequest::ToggleMoreButtons);
             }
+            Some(FocusTarget::Chrome(ChromeButton::Settings)) => {
+                self.chrome_request = Some(ChromeRequest::ToggleSettings);
+            }
+            Some(FocusTarget::Chrome(ChromeButton::Setting(setting))) => {
+                self.chrome_request = Some(ChromeRequest::PressSetting(setting));
+            }
             Some(FocusTarget::Chrome(ChromeButton::Speed)) => {
                 inputs.push(Input::SetSpeed {
                     rate: next_rate(player.speed()),
@@ -3461,8 +3530,7 @@ impl FocusManager {
         let Some(transform) = transform else {
             return;
         };
-        let accent =
-            parse_color(player.course().theme.player_colors().accent).unwrap_or(FALLBACK_ACCENT);
+        let accent = crate::player_frame::look::accent_for(player);
         let contrast = ring_contrast(player);
         let slide_rect = transform.slide_rect();
         let painter = ui.painter().with_clip_rect(slide_rect);
@@ -4076,7 +4144,7 @@ fn consume(ui: &Ui, key: Key) -> bool {
 }
 
 /// Whether a key held down on `target` presses it only once: the buttons that leave the
-/// slide, answer the question or open the menu.
+/// slide, answer the question, open a menu or switch a setting.
 pub(crate) fn presses_once(target: &FocusTarget) -> bool {
     matches!(
         target,
@@ -4088,6 +4156,8 @@ pub(crate) fn presses_once(target: &FocusTarget) -> bool {
                 | ChromeButton::BarTab(_)
                 | ChromeButton::Custom(_)
                 | ChromeButton::MoreButtons
+                | ChromeButton::Settings
+                | ChromeButton::Setting(_)
         )
     )
 }

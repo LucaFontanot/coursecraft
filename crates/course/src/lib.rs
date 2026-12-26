@@ -37,6 +37,7 @@ mod language_names;
 #[cfg(test)]
 mod language_tests;
 mod layer_loops;
+mod learner_prefs;
 pub mod logic_guard;
 mod media;
 mod media_edit;
@@ -79,8 +80,8 @@ pub use builtins::{
 };
 pub use button_states::{default_button_states, default_selected_state};
 pub use caption_style::{
-    CaptionBackground, CaptionPosition, CaptionPrefs, CaptionSize, CaptionStyle, ResolvedCaption,
-    resolve_caption_style,
+    CaptionBackground, CaptionPosition, CaptionPrefs, CaptionSize, CaptionStyle,
+    MAX_CAPTION_FONT_PX, ResolvedCaption, resolve_caption_style,
 };
 pub use caption_tracks::{
     CaptionLanguage, CaptionLanguageOption, CaptionTrack, MAX_CAPTION_TRACK_NAME_CHARS,
@@ -107,6 +108,7 @@ pub use effects::{
     TRANSITIONS, TURN_RANGE, TransitionDef, effect_def, emphasis_def, spotlight_effect_def,
     transition_def,
 };
+pub use learner_prefs::{LearnerPrefs, TextSize};
 pub use narration::{
     MAX_NARRATION_CHARS, MAX_NARRATION_VOICE_CHARS, Narration, SpeechEngine,
     narration_follows_component, outdated_narrations,

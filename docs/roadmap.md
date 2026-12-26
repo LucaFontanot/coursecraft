@@ -1194,7 +1194,10 @@ player language, the caption style, start slides of scenes, and player preset fi
 - **Text labels**: every player string editable and translatable (M43's text labels), saved and
   loaded as a player preset with the colours and layout.
 - **Player accessibility**: learner text size, high-contrast player, reduce motion, captions
-  style, keyboard shortcut list in the player, focus-visible settings.
+  style, keyboard shortcut list in the player, focus-visible settings. **Built (2026-12-26):**
+  `player.learner_settings` (Player › Features › Accessibility settings): text size, high contrast,
+  less motion and the list of keys. The focus ring always shows for keyboard learners and has no
+  setting.
 - Import: `playerProps.xml` → all of the above; `navData` → per-slide overrides;
   `resumesettings`, `browsersettings`, `textlabels`, `links`, `logo`, `accessibilitysettings`.
 

@@ -23,10 +23,10 @@ impl<'c> Player<'c> {
         for &(id_a, id_b) in &self.slide_cache.watched_intersections {
             let bounds_a = *bounds_cache
                 .entry(id_a)
-                .or_insert_with(|| self.object_current_bounds(id_a));
+                .or_insert_with(|| self.authored_bounds(id_a));
             let bounds_b = *bounds_cache
                 .entry(id_b)
-                .or_insert_with(|| self.object_current_bounds(id_b));
+                .or_insert_with(|| self.authored_bounds(id_b));
             if let (Some(a), Some(b)) = (bounds_a, bounds_b) {
                 let overlaps =
                     a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;

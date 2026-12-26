@@ -2858,9 +2858,20 @@ struct ComposeOpts<'a> {
     visited_links: Option<&'a std::collections::HashSet<coursecraft_course::Link>>,
 }
 
+/// The clock an animation is drawn at. With less motion it stands still: one that plays once
+/// shows its end as soon as it starts, one that loops shows its first frame. When it ends for
+/// the triggers does not change.
+fn lottie_clock(player: &Player<'_>, id: &str, looping: bool) -> Option<u64> {
+    let clock = player.media_clock_ms(id);
+    if !player.reduced_motion() {
+        return clock;
+    }
+    clock.filter(|_| !looping).map(|_| u64::from(u32::MAX))
+}
+
 fn apply_runtime_media_state(item: &mut DrawItem, player: &Player<'_>, id: &str) {
-    if matches!(item.visual, Visual::Lottie { .. }) {
-        item.media_time_ms = player.media_clock_ms(id);
+    if let Visual::Lottie { loop_playback, .. } = &item.visual {
+        item.media_time_ms = lottie_clock(player, id, *loop_playback);
     }
     if let Visual::Video { playing, held, .. } = &mut item.visual {
         *playing = player.is_media_playing(id);
@@ -5344,7 +5355,11 @@ fn sample_base_object(
     )?;
     // The path pose (running or resting): its offset moves the object and its
     // turn (orient) adds to the animation's rotation, as in `Player::sample_object`.
-    let motion = player.motion_pose(obj);
+    let motion = if player.reduced_motion() {
+        player.still_motion_pose(obj)
+    } else {
+        player.motion_pose(obj)
+    };
     let motion_offset = motion.offset;
     let drag_pos = player
         .state()

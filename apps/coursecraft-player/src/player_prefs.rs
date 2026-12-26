@@ -1,9 +1,9 @@
-//! The learner's own volume, mute and playback speed, kept on the device: one
+//! The learner's own volume, mute, playback speed and settings (text size, contrast, motion), kept on the device: one
 //! entry per course id, in the browser's `localStorage` or, for the desktop
 //! player, in one small JSON file beside the caption choices. They never go to
 //! an LMS and never enter the course.
 
-use coursecraft_course::Course;
+use coursecraft_course::{Course, LearnerPrefs};
 use coursecraft_logic::{PLAYBACK_RATES, Player};
 use coursecraft_render::PlayerFrame;
 use serde::{Deserialize, Serialize};
@@ -18,6 +18,13 @@ pub struct PlayerPrefs {
     pub muted: bool,
     /// The playback speed, 100 for normal speed.
     pub speed: u16,
+    /// Text size, contrast and motion.
+    #[serde(skip_serializing_if = "is_default")]
+    pub learner: LearnerPrefs,
+}
+
+fn is_default(prefs: &LearnerPrefs) -> bool {
+    *prefs == LearnerPrefs::default()
 }
 
 impl Default for PlayerPrefs {
@@ -26,6 +33,7 @@ impl Default for PlayerPrefs {
             volume: 100,
             muted: false,
             speed: 100,
+            learner: LearnerPrefs::default(),
         }
     }
 }
@@ -59,6 +67,9 @@ impl PlayerPrefs {
         if settings.show_bar && settings.show_speed && can_speed {
             prefs.speed = percent(player.speed());
         }
+        if settings.learner_settings_available() {
+            prefs.learner = frame.learner_prefs();
+        }
         prefs
     }
 
@@ -72,6 +83,7 @@ impl PlayerPrefs {
             volume: self.volume.clamp(1, 100),
             muted: self.muted,
             speed: if known { self.speed } else { 100 },
+            learner: self.learner,
         }
     }
 
@@ -92,6 +104,9 @@ impl PlayerPrefs {
             if self.muted {
                 frame.toggle_mute();
             }
+        }
+        if settings.learner_settings_available() {
+            frame.set_learner_prefs(self.learner);
         }
         // `set_speed` itself ignores a course that hides the speed control.
         if settings.show_bar && can_speed {
@@ -266,7 +281,8 @@ mod tests {
             PlayerPrefs {
                 volume: 40,
                 muted: true,
-                speed: 150
+                speed: 150,
+                ..PlayerPrefs::default()
             }
         );
         let text = prefs.to_storage().expect("stored");
@@ -292,6 +308,7 @@ mod tests {
             volume: 40,
             muted: true,
             speed: 200,
+            ..PlayerPrefs::default()
         };
         saved.apply(&course, &mut frame, &mut player, true);
         assert!((frame.volume() - 1.0).abs() < 0.001);
@@ -310,12 +327,14 @@ mod tests {
             volume: 40,
             muted: true,
             speed: 200,
+            ..PlayerPrefs::default()
         };
         frame.set_volume(0.7);
         let expected = PlayerPrefs {
             volume: 70,
             muted: false,
             speed: 200,
+            ..PlayerPrefs::default()
         };
         assert_eq!(PlayerPrefs::current(&frame, &player, saved, true), expected);
 
@@ -327,6 +346,46 @@ mod tests {
             PlayerPrefs::current(&frame, &player, saved, false),
             expected
         );
+    }
+
+    #[test]
+    fn the_learners_settings_come_back_where_the_course_offers_them() {
+        let mut course = course();
+        course.player.learner_settings = true;
+        let learner = LearnerPrefs {
+            text: coursecraft_course::TextSize::Large,
+            high_contrast: true,
+            less_motion: Some(false),
+        };
+        let saved = PlayerPrefs {
+            learner,
+            ..PlayerPrefs::default()
+        };
+        let text = saved.to_storage().expect("stored");
+        assert_eq!(PlayerPrefs::from_storage(&text), saved);
+
+        let mut frame = PlayerFrame::new();
+        frame.reduced_motion = true;
+        let mut player = Player::new(&course).expect("player");
+        saved.apply(&course, &mut frame, &mut player, true);
+        assert_eq!(frame.learner_prefs(), learner);
+        assert!(!frame.less_motion(), "the learner's own choice wins");
+
+        // A course without the settings neither uses nor forgets the choice.
+        course.player.learner_settings = false;
+        let mut frame = PlayerFrame::new();
+        let mut player = Player::new(&course).expect("player");
+        saved.apply(&course, &mut frame, &mut player, true);
+        assert_eq!(frame.learner_prefs(), LearnerPrefs::default());
+        assert_eq!(PlayerPrefs::current(&frame, &player, saved, true), saved);
+
+        for text in [
+            r#"{"learner":{"text":"giant"}}"#,
+            r#"{"learner":7}"#,
+            r#"{"learner":{"less_motion":"x"}}"#,
+        ] {
+            assert_eq!(PlayerPrefs::from_storage(text), PlayerPrefs::default());
+        }
     }
 
     #[test]

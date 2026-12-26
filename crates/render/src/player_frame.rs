@@ -38,6 +38,7 @@ mod backdrop;
 mod bar_tabs;
 pub(crate) mod custom_buttons;
 mod language_menu;
+pub(crate) mod learner_settings;
 pub(crate) mod look;
 mod menu_tree;
 pub(crate) use bar_tabs::press as press_bar_tab;
@@ -135,6 +136,27 @@ impl ChromePalette {
         light: true,
     };
 
+    /// What a learner who asked for high contrast sees, whatever the author's colours are.
+    pub const HIGH_CONTRAST: Self = Self {
+        ground: Color32::BLACK,
+        drawer_bg: Color32::BLACK,
+        drawer_text: Color32::WHITE,
+        drawer_secondary: Color32::WHITE,
+        drawer_tertiary: Color32::from_rgb(0xD8, 0xD8, 0xD8),
+        ended_card: Color32::BLACK,
+        light: false,
+    };
+
+    /// Palette of the course as this learner sees it.
+    #[must_use]
+    pub fn for_player(player: &Player<'_>) -> Self {
+        if player.learner_look().high_contrast {
+            Self::HIGH_CONTRAST
+        } else {
+            Self::for_course(player.course())
+        }
+    }
+
     /// Palette for the given chrome mode.
     #[must_use]
     pub fn for_mode(mode: coursecraft_course::ChromeMode) -> Self {
@@ -160,6 +182,15 @@ impl ChromePalette {
     #[must_use]
     pub const fn is_light(self) -> bool {
         self.light
+    }
+
+    /// The line between the menu and the slide.
+    fn edge(self) -> Color32 {
+        if self == Self::HIGH_CONTRAST {
+            self.drawer_text
+        } else {
+            self.wash(0x18)
+        }
     }
 
     /// A translucent wash over the drawer for hover and pressed rows: white on
@@ -235,7 +266,8 @@ pub struct PlayerFrame {
     /// (for example, device preview frames where the rendered rect may be scaled).
     /// When `None`, the actual available frame size is used.
     pub layout_size: Option<Vec2>,
-    /// Respect the platform's reduced-motion preference: no fades, always shown.
+    /// The platform's reduced-motion preference: no fades, always shown. A learner who chose
+    /// in the player's settings overrides it ([`PlayerFrame::less_motion`]).
     pub reduced_motion: bool,
     /// Float the control strip over the slide and auto-hide when idle.
     /// Defaults to `false` (reserved strip below the slide area).
@@ -262,6 +294,10 @@ pub struct PlayerFrame {
     /// back after each frame and saves it when [`PlayerFrame::caption_prefs`]
     /// changed.
     caption_prefs: CaptionPrefs,
+    /// The learner's text size, contrast and motion. Kept by the host like the volume.
+    learner_prefs: coursecraft_course::LearnerPrefs,
+    /// The list those choices are made in.
+    settings_menu: learner_settings::SettingsMenu,
     /// The languages of a course in several, set by the host, with the menu to
     /// pick one from.
     pub languages: LanguagePicker,
@@ -355,6 +391,8 @@ impl Default for PlayerFrame {
             ask_resume: false,
             captions_on: false,
             caption_prefs: CaptionPrefs::default(),
+            learner_prefs: coursecraft_course::LearnerPrefs::default(),
+            settings_menu: learner_settings::SettingsMenu::default(),
             languages: LanguagePicker::default(),
             caption_menu_open: false,
             caption_menu_cursor: 0,
@@ -559,6 +597,43 @@ impl PlayerFrame {
         self.more_menu.open
     }
 
+    /// The learner's text size, contrast and motion.
+    #[must_use]
+    pub fn learner_prefs(&self) -> coursecraft_course::LearnerPrefs {
+        self.learner_prefs
+    }
+
+    /// Set the choices the learner made on an earlier visit.
+    pub fn set_learner_prefs(&mut self, prefs: coursecraft_course::LearnerPrefs) {
+        self.learner_prefs = prefs;
+    }
+
+    /// Whether the player moves less now: the learner's choice, else the device's.
+    #[must_use]
+    pub fn less_motion(&self) -> bool {
+        self.learner_prefs
+            .less_motion
+            .unwrap_or(self.reduced_motion)
+    }
+
+    /// Whether the learner's settings are open.
+    #[must_use]
+    pub fn settings_open(&self) -> bool {
+        self.settings_menu.open
+    }
+
+    /// Whether the settings list the keys.
+    #[must_use]
+    pub fn shortcuts_open(&self) -> bool {
+        self.settings_menu.open && self.settings_menu.shortcuts
+    }
+
+    /// The keys that do something now, as the settings list them.
+    #[must_use]
+    pub(crate) fn shortcut_lines<'p>(&self, player: &'p Player<'_>) -> Vec<&'p str> {
+        learner_settings::shortcut_lines(player, self.settings_menu.menu_key)
+    }
+
     /// Whether captions are turned on.
     #[must_use]
     pub fn captions_on(&self) -> bool {
@@ -748,6 +823,7 @@ impl PlayerFrame {
         self.caption_menu_open = false;
         self.languages.close();
         self.more_menu.close();
+        self.settings_menu.close();
         self.last_activity = 0.0;
         self.last_time = 0.0;
         self.initialized = false;
@@ -806,7 +882,12 @@ impl PlayerFrame {
         view: &mut SlideView,
         media: Option<(&mut MediaCache, &dyn MediaSource)>,
     ) -> FrameOutput {
-        player.set_reduced_motion(self.reduced_motion);
+        if !player.course().player.learner_settings_available() {
+            // Without the button the learner could not take a choice back.
+            self.learner_prefs = coursecraft_course::LearnerPrefs::default();
+        }
+        player.set_reduced_motion(self.less_motion());
+        player.set_learner_look(self.learner_prefs);
         self.caption_languages = player.current_slide().map_or_else(Vec::new, |slide| {
             coursecraft_course::caption_languages(player.course(), slide)
         });
@@ -822,7 +903,7 @@ impl PlayerFrame {
         if !valid_rect(full) {
             return FrameOutput::default();
         }
-        look::begin(ui.ctx(), player.course());
+        look::begin(ui.ctx(), player.course(), self.learner_prefs);
         let mut media = media;
         backdrop::paint(ui, player, media.as_mut(), full);
 
@@ -960,6 +1041,16 @@ impl PlayerFrame {
             self.more_menu.take_escape(ui);
         }
         visibility.more_open = self.more_menu.open;
+        self.settings_menu.menu_key = strip_menu;
+        if !visibility.settings || !learner_settings::enabled(player) {
+            self.settings_menu.close();
+        }
+        if self.settings_menu.open {
+            self.focus.flush_external_keys(ui);
+            self.settings_menu
+                .take_keys(ui, self.focus.chrome_focused());
+        }
+        visibility.settings_open = self.settings_menu.open;
         self.focus.set_chrome_visibility(visibility);
         self.last_chrome.clear();
         if let Some(layout) = &layout {
@@ -975,6 +1066,7 @@ impl PlayerFrame {
                 ),
                 (crate::focus::ChromeButton::Captions, layout.captions),
                 (crate::focus::ChromeButton::Language, layout.language),
+                (crate::focus::ChromeButton::Settings, layout.settings),
                 (crate::focus::ChromeButton::Speed, layout.speed),
                 (crate::focus::ChromeButton::Outline, layout.outline),
                 (crate::focus::ChromeButton::MoreButtons, layout.more),
@@ -1052,6 +1144,20 @@ impl PlayerFrame {
                     crate::focus::ChromeRequest::ToggleMoreButtons => {
                         self.more_menu.open = !self.more_menu.open;
                     }
+                    crate::focus::ChromeRequest::ToggleSettings => {
+                        let open = !self.settings_menu.open;
+                        self.settings_menu.close();
+                        self.settings_menu.open = open;
+                    }
+                    crate::focus::ChromeRequest::PressSetting(setting) => {
+                        let less_motion = self.less_motion();
+                        learner_settings::press(
+                            setting,
+                            &mut self.settings_menu,
+                            &mut self.learner_prefs,
+                            less_motion,
+                        );
+                    }
                     crate::focus::ChromeRequest::ToggleLanguageMenu => {
                         self.languages.activate();
                     }
@@ -1105,6 +1211,14 @@ impl PlayerFrame {
             )
         {
             self.more_menu.close();
+        }
+        if self.focus.keyboard_mode()
+            && !matches!(
+                self.focus.chrome_focused(),
+                Some(crate::focus::ChromeButton::Settings | crate::focus::ChromeButton::Setting(_))
+            )
+        {
+            self.settings_menu.close();
         }
         // Object focus only matters while the learner is working by keyboard.
         // Report what the runtime does not already know, including clearing it
@@ -1227,7 +1341,8 @@ impl PlayerFrame {
         }
         covered.extend(self.languages.popup);
         covered.extend(self.more_menu.popup);
-        view.set_reduced_motion(self.reduced_motion);
+        covered.extend(self.settings_menu.popup);
+        view.set_reduced_motion(self.less_motion());
         let slide_inputs = show_slide(ui, player, view, media, slide_rect, &covered);
         self.focus.set_video_bars(view.last_video_bars().to_vec());
         // The end card covers the slide, so nothing under it may act.
@@ -1330,7 +1445,7 @@ impl PlayerFrame {
                     self.restart = true;
                 }
             }
-            let accent = look::accent(player.course());
+            let accent = look::accent_for(player);
             if let Some((layout, clicked)) =
                 draw_ended(ui, slide_rect, accent, player.course(), self.can_restart)
             {
@@ -1354,7 +1469,7 @@ impl PlayerFrame {
         let mut start_fresh = false;
         self.last_start_fresh_button = None;
         if gated && self.ask_resume {
-            let accent = look::accent(player.course());
+            let accent = look::accent_for(player);
             let dim_rect = if valid_rect(slide_rect) {
                 slide_rect
             } else {
@@ -1375,7 +1490,7 @@ impl PlayerFrame {
             // Nothing on the slide or in the chrome runs before the start.
             inputs.clear();
         } else if gated {
-            let accent = look::accent(player.course());
+            let accent = look::accent_for(player);
             let dim_rect = if valid_rect(slide_rect) {
                 slide_rect
             } else {
@@ -1448,6 +1563,19 @@ impl PlayerFrame {
                     &self.focus,
                     &mut self.last_chrome,
                     &mut inputs,
+                );
+                let less_motion = self.less_motion();
+                learner_settings::draw(
+                    ui,
+                    player,
+                    full,
+                    l.settings,
+                    self.strip_opacity,
+                    &mut self.settings_menu,
+                    &mut self.learner_prefs,
+                    less_motion,
+                    &self.focus,
+                    &mut self.last_chrome,
                 );
                 self.hand_menu_press_to_triggers(player, menu_was_open, &mut inputs);
             } else {
@@ -1623,7 +1751,7 @@ impl PlayerFrame {
         let drawer_target = if self.drawer_open { 1.0 } else { 0.0 };
         let drawer_animating = (self.drawer_progress - drawer_target).abs() > 0.001;
         let strip_animating = self.overlay_strip
-            && !self.reduced_motion
+            && !self.less_motion()
             && (self.strip_opacity - strip_target).abs() > 0.001;
         if drawer_animating || strip_animating {
             ui.ctx().request_repaint();
@@ -1645,6 +1773,7 @@ impl PlayerFrame {
         if !gated && (layout.is_none() || self.strip_opacity <= 0.01) {
             self.languages.close();
             self.more_menu.close();
+            self.settings_menu.close();
         }
         FrameOutput {
             inputs,
@@ -1942,7 +2071,7 @@ impl PlayerFrame {
     ) {
         match (review_text.as_deref(), review_layout.as_ref()) {
             (Some(text), Some(l)) => {
-                let accent = look::accent(player.course());
+                let accent = look::accent_for(player);
                 if draw_notice(
                     ui,
                     player,
@@ -2239,7 +2368,8 @@ impl PlayerFrame {
     ) -> f32 {
         let idle = now - self.last_activity;
         let want_visible = !self.overlay_strip
-            || self.reduced_motion
+            || self.less_motion()
+            || self.settings_menu.open
             || self.drawer_open
             || self.speed_open
             || self.caption_menu_open
@@ -2248,7 +2378,7 @@ impl PlayerFrame {
             || paused
             || idle < AUTO_HIDE_SECONDS;
         let target = if want_visible { 1.0 } else { 0.0 };
-        if !self.overlay_strip || self.reduced_motion {
+        if !self.overlay_strip || self.less_motion() {
             self.strip_opacity = target;
         } else if dt > 0.0 {
             let step = dt / FADE_SECONDS;
@@ -2259,7 +2389,7 @@ impl PlayerFrame {
             }
         }
         let drawer_target = if self.drawer_open { 1.0 } else { 0.0 };
-        if self.reduced_motion {
+        if self.less_motion() {
             self.drawer_progress = drawer_target;
         } else if dt > 0.0 {
             let step = dt / DRAWER_SECONDS;
@@ -2694,6 +2824,8 @@ struct StripLayout {
     outline: Option<Rect>,
     /// The tabs of the top bar layout, in place of `outline`.
     tabs: Vec<(DrawerTab, Rect)>,
+    /// The button of the learner's own settings.
+    settings: Option<Rect>,
     /// The author's own buttons, where they fit.
     custom: Vec<(String, Rect)>,
     /// The More button, in place of `custom`.
@@ -2863,7 +2995,7 @@ fn strip_layout(
 
     let title_font = look::font(ui.ctx(), SIZE_BODY, false);
     let counter_font = look::font(ui.ctx(), SIZE_BODY, false);
-    let time_font = FontId::new(SIZE_MONO, FontFamily::Monospace);
+    let time_font = look::mono(ui.ctx(), SIZE_MONO);
     let title_width = measure(ui, &title_text, &title_font).min(TITLE_MAX);
     let counter_width = measure(ui, &counter_text, &counter_font);
     let widest_time = format!(
@@ -2906,25 +3038,26 @@ fn strip_layout(
     let own_width = custom_buttons::total_width(&own_buttons);
     let mut show_own = !own_buttons.is_empty();
     let mut show_more = show_own;
-    // The menu button or the tabs, and the author's own buttons beside them.
-    let menu_width = |show_menu: bool, show_tabs: bool, show_own: bool, show_more: bool| {
-        let menu = match (show_menu, show_tabs) {
-            (false, _) => 0.0,
-            (true, true) => tabs_width,
-            (true, false) => STRIP_BUTTON,
+    let mut show_learner = started && settings.learner_settings_available();
+    // The menu button or the tabs, and beside them the author's own buttons and the
+    // learner's settings.
+    let menu_width =
+        |show_menu: bool, show_tabs: bool, show_own: bool, show_more: bool, show_learner: bool| {
+            let menu = match (show_menu, show_tabs) {
+                (false, _) => 0.0,
+                (true, true) => tabs_width,
+                (true, false) => STRIP_BUTTON,
+            };
+            let own = match (show_own, show_more) {
+                (true, _) => own_width,
+                (false, true) => STRIP_BUTTON,
+                (false, false) => 0.0,
+            };
+            let learner = if show_learner { STRIP_BUTTON } else { 0.0 };
+            let parts = [menu, own, learner];
+            let shown = parts.iter().filter(|part| **part > 0.0).count();
+            parts.iter().sum::<f32>() + STRIP_GAP * shown.saturating_sub(1) as f32
         };
-        let own = match (show_own, show_more) {
-            (true, _) => own_width,
-            (false, true) => STRIP_BUTTON,
-            (false, false) => 0.0,
-        };
-        let gap = if menu > 0.0 && own > 0.0 {
-            STRIP_GAP
-        } else {
-            0.0
-        };
-        menu + gap + own
-    };
 
     loop {
         let logo_width = logo_size.map_or(0.0, |size| size.x);
@@ -2935,7 +3068,7 @@ fn strip_layout(
             show_captions,
             show_caption_style,
             show_language,
-            menu_width(show_menu, show_tabs, show_own, show_more),
+            menu_width(show_menu, show_tabs, show_own, show_more, show_learner),
             show_nav,
             show_title,
             show_counter,
@@ -2971,6 +3104,7 @@ fn strip_layout(
             &mut show_seekbox,
             &mut show_language,
             &mut show_more,
+            &mut show_learner,
             &mut show_menu,
             &mut show_nav,
         ]
@@ -2992,7 +3126,7 @@ fn strip_layout(
         show_captions,
         show_caption_style,
         show_language,
-        menu_width(show_menu, show_tabs, show_own, show_more),
+        menu_width(show_menu, show_tabs, show_own, show_more, show_learner),
         show_nav,
         show_title,
         show_counter,
@@ -3020,7 +3154,7 @@ fn strip_layout(
         show_captions,
         show_caption_style,
         show_language,
-        menu_width(show_menu, show_tabs, show_own, show_more),
+        menu_width(show_menu, show_tabs, show_own, show_more, show_learner),
         show_nav,
         show_title,
         show_counter,
@@ -3073,6 +3207,7 @@ fn strip_layout(
     let caption_style = (show_captions && show_caption_style).then(|| place(STRIP_BUTTON));
     let captions = show_captions.then(|| place(STRIP_BUTTON));
     let language = show_language.then(|| place(STRIP_BUTTON));
+    let learner = show_learner.then(|| place(STRIP_BUTTON));
     let speed = show_speed.then(|| place(SPEED_BUTTON));
     let outline = (show_menu && !show_tabs).then(|| place(STRIP_BUTTON));
     let own_area = show_own.then(|| place(own_width));
@@ -3089,6 +3224,7 @@ fn strip_layout(
     // Keyboard meanings do not change (see draw_secondary_controls).
     let rtl = player_is_rtl(player);
     let language = language.map(|item| if rtl { mirror_rect_x(item, rect) } else { item });
+    let learner = learner.map(|item| if rtl { mirror_rect_x(item, rect) } else { item });
     let more = more.map(|item| if rtl { mirror_rect_x(item, rect) } else { item });
     let custom = own_area.map_or_else(Vec::new, |area| {
         let area = if rtl { mirror_rect_x(area, rect) } else { area };
@@ -3170,6 +3306,8 @@ fn strip_layout(
         language: language.is_some(),
         outline: outline.is_some(),
         tabs: !tabs.is_empty(),
+        settings: learner.is_some(),
+        settings_open: false,
         custom: !custom.is_empty(),
         more: more.is_some(),
         more_open: false,
@@ -3196,6 +3334,7 @@ fn strip_layout(
         language,
         outline,
         tabs,
+        settings: learner,
         custom,
         more,
         top: top_bar,
@@ -3494,6 +3633,9 @@ fn paint_wrapped_panel_text(ui: &mut Ui, text: &str, font: FontId, color: Color3
 }
 
 pub(crate) fn bar_colors(player: &Player<'_>) -> (Color32, Color32, Color32) {
+    if player.learner_look().high_contrast {
+        return (Color32::BLACK, Color32::WHITE, look::accent_for(player));
+    }
     let theme = &player.course().theme;
     let colors = theme.player_colors();
     let bar = parse_color(colors.bar).unwrap_or(DEFAULT_BAR_COLOR);
@@ -3505,7 +3647,7 @@ pub(crate) fn bar_colors(player: &Player<'_>) -> (Color32, Color32, Color32) {
     } else {
         look::readable(Some(text), Color32::from_rgb(bar.r(), bar.g(), bar.b()))
     };
-    let accent = look::accent(player.course());
+    let accent = look::accent_for(player);
     (bar, text, accent)
 }
 
@@ -3554,6 +3696,16 @@ fn draw_strip(
     };
     painter.add(shadow.as_shape(layout.rect, look::corner(ui.ctx(), STRIP_RADIUS)));
     painter.rect_filled(layout.rect, look::corner(ui.ctx(), STRIP_RADIUS), bar);
+    let high_contrast = player.learner_look().high_contrast;
+    if high_contrast {
+        // Black on the black around the slide: the edge shows where the bar is.
+        painter.rect_stroke(
+            layout.rect,
+            look::corner(ui.ctx(), STRIP_RADIUS),
+            Stroke::new(1.0, text),
+            StrokeKind::Inside,
+        );
+    }
 
     if opacity > 0.05 {
         if let (Some(rect), Some(texture)) = (layout.logo, logo) {
@@ -3566,7 +3718,11 @@ fn draw_strip(
             );
         }
         let paused = player.player_paused();
-        let secondary = Color32::from_rgba_unmultiplied(text.r(), text.g(), text.b(), 0x99);
+        let secondary = if high_contrast {
+            text
+        } else {
+            Color32::from_rgba_unmultiplied(text.r(), text.g(), text.b(), 0x99)
+        };
         let dim = dim_text_color(text, bar);
         let chrome_enabled = !player.dialog_layer_open();
 
@@ -3641,7 +3797,7 @@ fn draw_strip(
                 pos,
                 align,
                 &layout.time_text,
-                FontId::new(SIZE_MONO, FontFamily::Monospace),
+                look::mono(child.ctx(), SIZE_MONO),
                 color,
             );
         }
@@ -3909,7 +4065,7 @@ fn draw_speed_and_fullscreen(
             rect.center(),
             Align2::CENTER_CENTER,
             label,
-            look::font(ui.ctx(), SIZE_BODY, true),
+            look::compact_font(ui.ctx(), SIZE_BODY, true),
             if *speed_open && chrome_enabled {
                 contrasting_fg(accent)
             } else {
@@ -4790,11 +4946,17 @@ fn draw_ended(
     course: &coursecraft_course::Course,
     can_restart: bool,
 ) -> Option<(EndedLayout, bool)> {
-    let pal = ChromePalette::for_course(course);
+    let pal = look::palette_in(ui.ctx(), course);
     if !valid_rect(rect) {
         return None;
     }
     let painter = ui.painter().with_clip_rect(rect);
+    // Larger texts go over to a second line where the card has no room for one.
+    let wrap = if look::scale(ui.ctx()) > 1.0 {
+        (rect.width() - 2.0 * ENDED_PAD).max(60.0)
+    } else {
+        f32::INFINITY
+    };
     painter.rect_filled(
         rect,
         CornerRadius::ZERO,
@@ -4806,7 +4968,7 @@ fn draw_ended(
         course.chrome_string("courseComplete").to_owned(),
         look::font(ui.ctx(), SIZE_HEADING, true),
         pal.drawer_text,
-        f32::INFINITY,
+        wrap,
         crate::chrome::course_is_rtl(course),
     );
     let small_color = Color32::from_rgba_unmultiplied(255, 255, 255, 179);
@@ -4815,7 +4977,7 @@ fn draw_ended(
         course.chrome_string("closeWindow").to_owned(),
         look::font(ui.ctx(), SIZE_SMALL, false),
         small_color,
-        f32::INFINITY,
+        wrap,
         crate::chrome::course_is_rtl(course),
     );
     let btn_fg = contrasting_fg(accent);
@@ -4978,7 +5140,7 @@ fn draw_drawer(
     view: &mut DrawerView,
     focus_search: &mut bool,
 ) {
-    let pal = ChromePalette::for_course(player.course());
+    let pal = ChromePalette::for_player(player);
     let rtl = player_is_rtl(player);
     let clip = ui.clip_rect().intersect(full).intersect(rect);
     if !valid_rect(clip) {
@@ -4994,7 +5156,7 @@ fn draw_drawer(
             rect.right()
         },
         clip.y_range(),
-        Stroke::new(1.0, pal.wash(0x18)),
+        Stroke::new(1.0, pal.edge()),
     );
     let area = rect.shrink2(vec2(DRAWER_PAD, DRAWER_PAD));
     let mut child = ui.new_child(
@@ -5078,12 +5240,12 @@ fn draw_drawer(
             &child,
             close,
             &crate::focus::ChromeButton::DrawerClose,
-            look::accent(player.course()),
+            look::accent_for(player),
             pal.drawer_bg,
         );
     }
     child.add_space(6.0);
-    let accent = look::accent(player.course());
+    let accent = look::accent_for(player);
     let body_font = look::font(ui.ctx(), SIZE_BODY, false);
     let small_font = look::font(ui.ctx(), 11.0, true);
     let icon_font = FontId::new(14.0, FontFamily::Name("phosphor".into()));
@@ -5433,7 +5595,7 @@ fn draw_tab_row(
     accent: Color32,
     enabled: bool,
 ) {
-    let pal = ChromePalette::for_course(player.course());
+    let pal = ChromePalette::for_player(player);
     let font = look::font(ui.ctx(), SIZE_BODY, true);
     let width = ui.available_width();
     let gap = 4.0;
@@ -5570,7 +5732,7 @@ fn draw_content_tab(
     settled: bool,
     enabled: bool,
 ) {
-    let pal = ChromePalette::for_course(player.course());
+    let pal = ChromePalette::for_player(player);
     let course = player.course();
     let rtl = player_is_rtl(player);
     let body_font = look::font(ui.ctx(), SIZE_BODY, false);
@@ -5807,6 +5969,8 @@ mod custom_button_tests;
 mod language_menu_tests;
 #[cfg(test)]
 mod layouts_tests;
+#[cfg(test)]
+mod learner_settings_tests;
 #[cfg(test)]
 mod menu_tree_tests;
 #[cfg(test)]

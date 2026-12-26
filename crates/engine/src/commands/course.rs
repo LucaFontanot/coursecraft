@@ -182,6 +182,9 @@ pub(super) fn course_set_player(s: &mut Session, p: &Json) -> Result<Json> {
     if let Some(v) = opt::<bool>(C, p, "show_fullscreen")? {
         s.course.player.show_fullscreen = v;
     }
+    if let Some(v) = opt::<bool>(C, p, "learner_settings")? {
+        s.course.player.learner_settings = v;
+    }
     if let Some(v) = opt::<bool>(C, p, "show_transcript")? {
         s.course.player.show_transcript = v;
     }

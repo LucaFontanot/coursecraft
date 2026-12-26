@@ -271,6 +271,12 @@ impl PlayerSettings {
         self.show_bar && self.show_menu
     }
 
+    /// Whether the learner's own settings are offered.
+    #[must_use]
+    pub const fn learner_settings_available(&self) -> bool {
+        self.show_bar && self.learner_settings
+    }
+
     /// Whether the seekbar is on screen.
     #[must_use]
     pub const fn seekbar_available(&self) -> bool {

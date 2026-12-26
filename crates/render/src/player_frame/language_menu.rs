@@ -227,10 +227,10 @@ pub(super) fn draw_gate_button(
             return;
         }
     };
-    let pal = super::ChromePalette::for_course(course);
+    let pal = super::look::palette_in(ui.ctx(), course);
     let colors = Colors {
         text: pal.drawer_text,
-        accent: super::look::accent(course),
+        accent: super::look::accent_in(ui.ctx(), course),
         bar: pal.ended_card,
     };
     let font = super::look::font(ui.ctx(), SIZE_BODY, false);
@@ -311,7 +311,11 @@ pub(super) fn draw_gate_button(
 /// Where the menu goes: above its button when it fits there, else below, and
 /// never outside the frame. A long list scrolls.
 pub(super) fn menu_rect(full: Rect, anchor: Rect, width: f32, rows: usize) -> Rect {
-    let wanted = ROW * rows as f32 + PAD * 2.0;
+    popup_rect(full, anchor, width, ROW * rows as f32 + PAD * 2.0)
+}
+
+/// [`menu_rect`] for a list `wanted` points high.
+pub(super) fn popup_rect(full: Rect, anchor: Rect, width: f32, wanted: f32) -> Rect {
     let above = anchor.top() - full.top() - 12.0;
     let below = full.bottom() - anchor.bottom() - 12.0;
     let up = above >= wanted || above >= below;

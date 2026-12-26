@@ -40,7 +40,7 @@ pub(super) fn draw_search(
             .desired_width(f32::INFINITY),
     );
     chrome.push((ChromeButton::MenuSearch, search.rect));
-    let ground = ChromePalette::for_course(player.course()).drawer_bg;
+    let ground = ChromePalette::for_player(player).drawer_bg;
     focus.paint_chrome(ui, search.rect, &ChromeButton::MenuSearch, accent, ground);
     ui.add_space(6.0);
 }
@@ -57,7 +57,7 @@ pub(super) fn draw_rows(
     accent: Color32,
     settled: bool,
 ) {
-    let pal = ChromePalette::for_course(player.course());
+    let pal = ChromePalette::for_player(player);
     for row in rows {
         let label = menu_row_label(player, row);
         if row.target == MenuTarget::Heading {

@@ -17,7 +17,7 @@ pub(super) fn paint(
     full: Rect,
 ) {
     let course = player.course();
-    let ground = ChromePalette::for_course(course).ground;
+    let ground = ChromePalette::for_player(player).ground;
     let slide = player
         .current_slide()
         .filter(|_| course.player.size == PlayerSize::Fill);
@@ -30,7 +30,15 @@ pub(super) fn paint(
                 fill.and_then(|fill| fill.picture_src()),
             )
         }
-        None => (ground, course.player.backdrop.as_deref()),
+        // In high contrast nothing competes with the slide and the player's texts.
+        None => (
+            ground,
+            course
+                .player
+                .backdrop
+                .as_deref()
+                .filter(|_| !player.learner_look().high_contrast),
+        ),
     };
     ui.painter().rect_filled(full, CornerRadius::ZERO, color);
     if let Some((texture, size)) = picture_texture(ui, picture, media, full) {

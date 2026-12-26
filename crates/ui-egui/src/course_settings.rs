@@ -659,6 +659,7 @@ pub struct CourseSettingsState {
     pub show_seekbar: bool,
     pub show_speed: bool,
     pub show_fullscreen: bool,
+    pub learner_settings: bool,
     pub show_transcript: bool,
     pub show_title: bool,
     pub show_volume: bool,
@@ -727,6 +728,7 @@ impl CourseSettingsState {
         self.show_seekbar = course.player.show_seekbar;
         self.show_speed = course.player.show_speed;
         self.show_fullscreen = course.player.show_fullscreen;
+        self.learner_settings = course.player.learner_settings;
         self.show_transcript = course.player.show_transcript;
         self.show_title = course.player.show_title;
         self.show_volume = course.player.show_volume;

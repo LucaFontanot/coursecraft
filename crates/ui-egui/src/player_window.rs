@@ -739,6 +739,12 @@ fn show_features(editor: &mut Editor, ui: &mut Ui, window: &mut PlayerWindow) {
                 crate::tl!("Full screen"),
                 crate::tl!("Fill the learner's screen with the course."),
             ),
+            (
+                "learner_settings",
+                &mut state.learner_settings,
+                crate::tl!("Accessibility settings"),
+                crate::tl!("Larger text, high contrast, less motion and the list of keys."),
+            ),
         ] {
             if switch(ui, on, label, text) {
                 run = Some(json!({ key: *on }));
