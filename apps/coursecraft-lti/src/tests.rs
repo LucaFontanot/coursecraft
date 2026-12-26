@@ -42,14 +42,14 @@ fn config_with(jwks_url: &str, token_url: &str) -> ToolConfig {
     config
 }
 
-fn unix_now() -> i64 {
+pub(crate) fn unix_now() -> i64 {
     match SystemTime::now().duration_since(UNIX_EPOCH) {
         Ok(duration) => i64::try_from(duration.as_secs()).unwrap_or(i64::MAX),
         Err(_) => 0,
     }
 }
 
-fn temp_course_dir() -> PathBuf {
+pub(crate) fn temp_course_dir() -> PathBuf {
     static COUNTER: AtomicUsize = AtomicUsize::new(0);
     let number = COUNTER.fetch_add(1, Ordering::SeqCst);
     let dir = std::env::temp_dir().join(format!(
@@ -61,9 +61,9 @@ fn temp_course_dir() -> PathBuf {
     dir
 }
 
-struct TestServer {
-    addr: SocketAddr,
-    shared: Arc<Shared>,
+pub(crate) struct TestServer {
+    pub(crate) addr: SocketAddr,
+    pub(crate) shared: Arc<Shared>,
 }
 
 fn start_server(config: ToolConfig, course_dir: PathBuf) -> TestServer {
@@ -130,7 +130,7 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
         .unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
-fn encode(value: &str) -> String {
+pub(crate) fn encode(value: &str) -> String {
     let mut out = String::new();
     for byte in value.bytes() {
         match byte {
@@ -143,7 +143,7 @@ fn encode(value: &str) -> String {
     out
 }
 
-fn request(
+pub(crate) fn request(
     addr: SocketAddr,
     method: &str,
     path: &str,
@@ -1162,9 +1162,9 @@ fn ags_token_is_cached_per_server_across_learners() {
 // M27 Step A-6: StrictLtiPlatform conformance suite (A4.1-A4.8, A4.10)
 // ===========================================================================
 
-const SCORE_SCOPE_URI: &str = "https://purl.imsglobal.org/spec/lti-ags/scope/score";
+pub(crate) const SCORE_SCOPE_URI: &str = "https://purl.imsglobal.org/spec/lti-ags/scope/score";
 
-fn strict_tool_config(
+pub(crate) fn strict_tool_config(
     platform: &crate::strict_platform::StrictLtiPlatform,
     tool_url: &str,
 ) -> ToolConfig {
@@ -1181,7 +1181,7 @@ fn strict_tool_config(
     }
 }
 
-fn oidc_login(
+pub(crate) fn oidc_login(
     server: &TestServer,
     platform: &crate::strict_platform::StrictLtiPlatform,
     target_link_uri: &str,
@@ -1215,7 +1215,7 @@ fn oidc_login(
     (state, nonce, state_cookie)
 }
 
-fn do_launch(
+pub(crate) fn do_launch(
     server: &TestServer,
     state: &str,
     state_cookie: &str,
@@ -1235,7 +1235,10 @@ fn do_launch(
 }
 
 /// The `Set-Cookie` line that starts with `prefix`, among all `Set-Cookie` headers.
-fn set_cookie_starting_with(headers: &BTreeMap<String, String>, prefix: &str) -> Option<String> {
+pub(crate) fn set_cookie_starting_with(
+    headers: &BTreeMap<String, String>,
+    prefix: &str,
+) -> Option<String> {
     headers
         .get("set-cookie")?
         .lines()
@@ -2166,12 +2169,23 @@ fn m53_b47_session_table_evicts_oldest_session() {
             crate::server::Session {
                 launch: base_launch.clone(),
                 created,
+                course: "course".into(),
+                class_list_url: None,
             },
         );
     }
 
     let insert_at = now + Duration::from_secs(20_000);
-    crate::server::insert_session(&mut sessions, "newest".into(), base_launch, insert_at);
+    crate::server::insert_session(
+        &mut sessions,
+        "newest".into(),
+        crate::server::Session {
+            launch: base_launch,
+            created: insert_at,
+            course: "course".into(),
+            class_list_url: None,
+        },
+    );
     assert!(
         !sessions.contains_key("z-oldest"),
         "oldest session must be evicted"

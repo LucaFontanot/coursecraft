@@ -10,6 +10,9 @@ What changed in each release, newest first. Versions follow [semantic versioning
 - **Motion path timing:** a path can **Repeat** up to 1000 times, run at a **Speed** in pixels per second instead of a duration, and, when started again, **Move on from there** instead of starting over. PowerPoint motion paths keep their repeats.
 - **Spotlight:** hovering a Reveal or Hide tile loops the effect on the slide, both galleries have a **None** tile, and the hole of a mirrored shape turns the right way when its group turns.
 - **Import from Rise:** a SCORM package published from Rise opens as an editable course: text, lists, pictures, media, questions, and tabs and accordions as layers, with a report of what changed.
+- **LTI: pick a course inside the LMS.** `coursecraft-lti` can serve several courses (`courses` in `lti.json`), and an instructor picks one when adding the tool. Configuration files with one course work unchanged.
+- **LTI: class list.** An instructor can see who has not started, who finished and the score, when the LMS shares its class list: through a link of its own from the picker, or first on every course link with `class_list_first` in `lti.json`.
+- **LTI: grades survive an outage.** A score the LMS cannot take is kept in a folder beside `lti.json` and sent again, also after a restart. A better score replaces the one that waits, and a grade that could not be delivered is marked in the class list.
 
 ## 0.21.0
 

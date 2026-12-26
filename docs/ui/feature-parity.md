@@ -286,6 +286,7 @@ All question types with answer rows have built-in, theme-derived states for hove
 | Preview slide, scene, selected slides, course | `menu.rs` (`show_preview_menu_items`): Preview this slide, Preview this scene, Preview from here, Preview selected slides, Preview whole course | ✅ | M102 |
 | Publish web | `publish.rs` | ✅ | — |
 | Publish LMS: SCORM 1.2, SCORM 2004, cmi5, xAPI, LTI | `publish.rs` | ✅ | — |
+| LTI server: pick a course in the LMS, class list, late grades | `apps/coursecraft-lti` (no editor control): Deep Linking picker over the `courses` in `lti.json`, class list with progress and score for instructors, scores kept and sent again after an outage | ✅ | — |
 | Tracking by slides viewed / quiz | `course.set_tracking` (Publish › LMS); SCORM 1.2 Report status as offers Automatic (quiz result wins) and Automatic (completion stays) | ✅ | — |
 | Publish video (MP4), Word, PDF | Export; the PDF and Word review documents can also list triggers, answers and feedback, alternative text and narration; the video can write its captions to a `.srt` file or draw them into the picture | ✅ | — |
 | Notes as learner transcript | player | ✅ | — |

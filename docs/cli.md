@@ -302,7 +302,39 @@ coursecraft-lti check lti.json
 coursecraft-lti serve lti.json
 ```
 
-`check` prints the login, launch and JWKS URLs and the key id to paste into the platform. The server answers `GET /lti/health`, `GET /.well-known/jwks.json`, `GET|POST /lti/login`, `POST /lti/launch`, `GET /course/…` and `POST /lti/score`. Scores are posted to the launch's Assignment and Grade Services line item: `{"percent": 0..100, "status": "passed" | "failed" | "completed" | "incomplete"}`. A completion with no score sends `{"percent": null, ...}`; the server then omits `scoreGiven` and sends only the progress fields. The launch redirect carries the learner's name as `?name=…` when the platform supplied it.
+`check` prints the login, launch, Deep Linking and JWKS URLs, the key id to paste into the platform, and the address of every course. The server answers `GET /lti/health`, `GET /.well-known/jwks.json`, `GET|POST /lti/login`, `POST /lti/launch`, `POST /lti/pick`, `GET /lti/class`, `GET /course/…`, `GET /course-<id>/…` and `POST /lti/score`. Scores are posted to the launch's Assignment and Grade Services line item: `{"percent": 0..100, "status": "passed" | "failed" | "completed" | "incomplete"}`. A completion with no score sends `{"percent": null, ...}`; the server then omits `scoreGiven` and sends only the progress fields. The launch redirect carries the learner's name as `?name=…` when the platform supplied it.
+
+### Several courses and Deep Linking
+
+Add `courses` to let one server serve several courses. An instructor who adds the tool in the LMS then picks one of them (LTI Deep Linking 2.0), and the link and its gradebook column are made with the course's title. Turn on Deep Linking (also called content selection) in the platform's tool registration, with the launch URL as its address.
+
+```json
+"courses": [
+  { "id": "fire-safety", "dir": "./fire-safety" },
+  { "id": "first-aid", "title": "First aid", "dir": "./first-aid" }
+]
+```
+
+`id` is 1 to 64 lowercase letters, digits or hyphens, and is part of every link made for the course, so do not change it later. `title` is what instructors see; without it the course's own title is used. Relative folders resolve against `lti.json`. A file without `courses` works as before, and the picker offers its one course.
+
+When you add `courses` to a file that already served a course, **keep its `course_dir`**: links made before lead to `/course/`, and `course_dir` says which course that is. Without it those links are refused, because another course would put its score in their gradebook column. A launch that names only the tool's address opens `course_dir`, or the only entry when `courses` has exactly one. With several courses and no `course_dir` it is refused, with a page that asks the instructor to pick the course again in the LMS. A launch of a course that is no longer listed is refused too. The server says so on its error output.
+
+### Class list
+
+When the platform shares the class list (Names and Role Provisioning Services 2.0), an instructor can see the learners of that class, who has not started, who finished and the score, with a link to open the course. There are two ways to it:
+
+- **A link of its own:** the picker offers "Class list" for every course. The link has no gradebook column, and learners who open it are refused.
+- **First page for instructors:** `"class_list_first": true` in `lti.json` opens the class list when an instructor opens a course link. It is off by default, and learners always go to the course.
+
+When the list cannot be read, the instructor gets the course and the server says why on its error output. Only the role `membership#Instructor` of the launch's own context counts. The list is read from the LMS each time and is not stored. Its address must use `https` and be on an address in `lti.json` (issuer, login, token or JWKS), as for a line item. Progress counts from this version on: earlier attempts show as not started.
+
+### When the LMS cannot be reached
+
+A score is kept and sent again when the LMS does not answer, answers with 408, 429 or a 5xx, or gives or takes no access token, as after a key was changed. The pauses grow from 30 seconds to 6 hours. After 40 tries, a little over a week, the grade is given up: the server names the line item and the user id on its error output, and the class list shows "not in the gradebook" beside the score. The next score of that learner sends it again. A 409 means that the LMS has a result that is not older. If this same result was posted before and its answer was lost, it counts as sent; otherwise it gets a later time and is sent again, within the same 40 tries. That also covers platforms that compare whole seconds only, and a server clock that was set back. Grades for an address that is no longer in `lti.json` are kept until it is there again. A better result of the same learner replaces the one that waits. Any other refusal of a new score, such as 403 or 404, is reported to the player at once and marked "not in the gradebook" on the class list; the learner's next score sends it again. The player only hears that the score was not taken: what the LMS answered is on the server's error output, with the line item and the user id.
+
+Only waiting and given up grades are compared. A learner who starts again after a grade was delivered and ends lower sends the lower result, and the LMS decides which one counts.
+
+Waiting grades and progress are kept in `state_dir` (when left out, a folder beside the configuration file and named after it: `./lti-state` for `lti.json`, `./second-state` for `second.json`). The files hold user ids and results, no names, and only the server's own user can read them. The folder must be outside every course folder. Each running server needs its own: a second server on the same folder does not start. The folder must be on a disk that can lock files, which some network disks cannot: the server does not start with a `state_dir` there, so name a local folder. A state file that cannot be read is renamed, not deleted, and named on the error output. If the default folder cannot be used, for example because the disk has no locks, the server runs without one: it says so at the start, waiting grades last until it stops, and the player is told when a score did not arrive.
 
 ## Engine commands
 
