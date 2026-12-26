@@ -14107,7 +14107,7 @@ fn r5_01_registry_golden_lock() {
     use crate::delta::UndoScope;
 
     let reg = registry();
-    assert_eq!(reg.len(), 300);
+    assert_eq!(reg.len(), 306);
 
     const EXPECTED: &[(&str, bool, UndoScope, bool)] = &[
         ("course.info", false, UndoScope::FullCourse, false),
@@ -14215,6 +14215,12 @@ fn r5_01_registry_golden_lock() {
         ("feedback_layouts.init", true, UndoScope::FullCourse, false),
         ("feedback_layouts.reset", true, UndoScope::FullCourse, false),
         ("feedback_layouts.apply", true, UndoScope::FullCourse, false),
+        ("component.create", true, UndoScope::FullCourse, false),
+        ("component.insert", true, UndoScope::SingleSlide, false),
+        ("component.rename", true, UndoScope::FullCourse, false),
+        ("component.delete", true, UndoScope::FullCourse, false),
+        ("component.detach", true, UndoScope::SingleSlide, true),
+        ("component.reset", true, UndoScope::SingleSlide, true),
         ("master.add", true, UndoScope::FullCourse, false),
         ("master.add_layout", true, UndoScope::FullCourse, false),
         (

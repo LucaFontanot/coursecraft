@@ -489,6 +489,14 @@ pub(super) fn layer_paste(s: &mut Session, p: &Json) -> Result<Json> {
         }
     }
 
+    // Copies of components stay copies when the course has their component. Read before the ids change.
+    let mut arrivals = super::component::Arrivals::read(C, p, &s.course, &copy.objects, || {
+        s.course
+            .slide(source_slide.as_deref().unwrap_or(&sid))
+            .map(|source| source.component_copies.clone())
+            .unwrap_or_default()
+    })?;
+
     let (new_layer_id, name, copied_map, group_map, internal_objects) = {
         let slide = s
             .course
@@ -559,13 +567,6 @@ pub(super) fn layer_paste(s: &mut Session, p: &Json) -> Result<Json> {
         (new_layer_id, name, copied_map, group_map, internal_objects)
     };
 
-    // Copies of components stay copies when the course has their component.
-    let mut arrivals = super::component::Arrivals::read(C, p, &s.course, &copy.objects, || {
-        s.course
-            .slide(source_slide.as_deref().unwrap_or(&sid))
-            .map(|source| source.component_copies.clone())
-            .unwrap_or_default()
-    })?;
     remap_layer_object_refs(&mut copy.objects, &copied_map);
     let old_layer_id = copy.id.clone();
     for trigger in &mut copy.triggers {
