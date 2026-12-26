@@ -2,9 +2,11 @@
 //! editor (the review exports).
 //!
 //! The wording must match the editor's Triggers list
-//! (`crates/ui-egui/src/triggers.rs`, names from `object_names.rs`, state
-//! labels from `states.rs`), so a reviewer and an author read the same
-//! sentence. Ids resolve to names; an id that names nothing is written as it
+//! (`crates/ui-egui/src/triggers.rs`, state labels from `states.rs`), so a
+//! reviewer and an author read the same sentence. What an object is called is
+//! one shared rule (`object_words.rs`). The sentences are written twice: the
+//! editor's are translated templates, literal so the string check finds them,
+//! and drawn in parts that are links. Ids resolve to names; an id that names nothing is written as it
 //! is.
 
 use crate::object_words::{self, state_words};

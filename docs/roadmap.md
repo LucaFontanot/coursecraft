@@ -1128,8 +1128,9 @@ the trigger language so it covers what other tools do and more.
   the existing variable change); **player button pressed** (Next, Previous, Submit, Menu) so an
   author can replace the player's own action on one slide (see M58).
 - New actions (**built (2026-12-26)**: seek to a time on the base or a layer timeline, set focus,
-  stop all media, reset object states; the background audio pauses and resumes with the media
-  actions; open: seek to a cue point, open file, window options, show layer options):
+  stop all media, reset object states, seek to a cue point or the end, open file, the window of
+  Open URL, the other layers of show layer; the background audio pauses and resumes with the
+  media actions):
   **seek timeline** to a time, a cue point or the end, on the base or a layer
   timeline; **restart course** (built in M82: clears progress, variables, question results and
   suspend data; the confirmation option stays here); **open file** (a course resource) and window options for Open URL

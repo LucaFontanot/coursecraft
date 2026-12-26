@@ -139,6 +139,10 @@ pub use named_styles::{
     BUILTIN_TEXT_STYLES, StyleLink, all_text_styles, apply_named_style, builtin_text_style,
     clear_run_look, is_builtin_text_style, style_link, style_of_text_box, text_style_by_id,
 };
+pub use object_words::{
+    ENGLISH as ENGLISH_NAME_WORDS, NameWords, group_name_in, kind_name, name_without_author_in,
+    object_name_in,
+};
 pub use recolor::{RecolorError, count_color_uses, normalize_hex, recolor_course, same_rgb};
 pub use retheme::{
     DesignContrastSnapshot, ThemeReport, apply_theme, apply_theme_with, design_contrast_snapshot,
