@@ -267,3 +267,57 @@ fn a_backdrop_blur_softens_what_shows_through_and_nothing_else() {
     assert_eq!(px(&img, 150, 150), [0, 0, 0], "outside the clear shape");
     assert_eq!(px(&img, 450, 150), [255, 255, 255]);
 }
+
+/// The object multiplied over a cyan slide.
+fn multiplied(kind: Value, extra: Value) -> RgbaImage {
+    let mut extra = extra;
+    extra["backdrop"] = json!({ "blend": "multiply" });
+    let mut c = course(kind, extra);
+    c.scenes[0].slides[0].background = Some(coursecraft_course::Color("#00FFFF".into()));
+    render(&c)
+}
+
+#[test]
+fn a_turned_flipped_or_faded_object_mixes_where_it_shows() {
+    let is_green = |[r, g, b]: [u8; 3]| r < 3 && g > 252 && b < 3;
+    const CYAN: [u8; 3] = [0, 255, 255];
+
+    // A quarter turn puts it at x 150..250, y 50..250.
+    let turned = multiplied(yellow("rectangle"), json!({ "rotation": 90 }));
+    assert!(is_green(px(&turned, 200, 70)), "{:?}", px(&turned, 200, 70));
+    assert_eq!(px(&turned, 120, 150), CYAN);
+
+    // The right angle is at the bottom left, and at the bottom right once it is flipped.
+    let plain = multiplied(yellow("right_triangle"), json!({}));
+    let flipped = multiplied(yellow("right_triangle"), json!({ "flip_h": true }));
+    assert!(is_green(px(&plain, 110, 120)) && is_green(px(&flipped, 290, 120)));
+    assert_eq!(px(&plain, 290, 120), CYAN);
+    assert_eq!(px(&flipped, 110, 120), CYAN);
+
+    let faded = multiplied(yellow("rectangle"), json!({ "opacity": 0.5 }));
+    let [r, g, b] = px(&faded, 200, 150);
+    assert!(r < 3 && g > 252 && (120..136).contains(&b), "{r} {g} {b}");
+}
+
+#[test]
+fn a_faded_object_lets_half_of_the_blur_through() {
+    let glass = |opacity: f32| {
+        let black = json!({ "type": "shape", "shape": "rectangle", "fill": "#000000" });
+        let mut c = course(black, json!({}));
+        let mut glass = c.scenes[0].slides[0].objects[0].clone();
+        glass.id = "glass".into();
+        glass.frame.x = 200.0;
+        glass.opacity = opacity;
+        glass.backdrop = Some(coursecraft_course::Backdrop {
+            blur: 20.0,
+            ..Default::default()
+        });
+        if let coursecraft_course::ObjectKind::Shape { fill, .. } = &mut glass.kind {
+            fill.0 = "#FFFFFF00".into();
+        }
+        c.scenes[0].slides[0].objects.push(glass);
+        i32::from(px(&render(&c), 296, 150)[0])
+    };
+    let (full, half) = (glass(1.0), glass(0.5));
+    assert!((half - full / 2).abs() < 6, "{half} of {full}");
+}

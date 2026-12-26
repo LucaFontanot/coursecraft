@@ -141,6 +141,10 @@ enum ShapeMeshStyleKey {
         cap: u8,
         miter_limit_bits: Option<u32>,
     },
+    InnerShadow {
+        color: [u8; 4],
+        reach: [u32; 4],
+    },
 }
 
 enum BorrowedMeshStyle<'a> {
@@ -170,6 +174,11 @@ enum BorrowedMeshStyle<'a> {
         join: u8,
         cap: u8,
         miter_limit_bits: Option<u32>,
+    },
+    InnerShadow {
+        color: [u8; 4],
+        /// Offset, blur and soft edge in screen points.
+        reach: [u32; 4],
     },
 }
 
@@ -226,6 +235,10 @@ impl BorrowedMeshStyle<'_> {
                 join: *join,
                 cap: *cap,
                 miter_limit_bits: *miter_limit_bits,
+            },
+            Self::InnerShadow { color, reach } => ShapeMeshStyleKey::InnerShadow {
+                color: *color,
+                reach: *reach,
             },
         }
     }
@@ -326,6 +339,16 @@ impl BorrowedMeshStyle<'_> {
                         _ => false,
                     }
             }
+            (
+                Self::InnerShadow {
+                    color: a_col,
+                    reach: a_reach,
+                },
+                ShapeMeshStyleKey::InnerShadow {
+                    color: b_col,
+                    reach: b_reach,
+                },
+            ) => a_col == b_col && a_reach == b_reach,
             _ => false,
         }
     }
@@ -404,6 +427,13 @@ impl BorrowedMeshStyle<'_> {
                     }
                 } else {
                     h.write_u8(0);
+                }
+            }
+            Self::InnerShadow { color, reach } => {
+                h.write_u8(6);
+                h.write_bytes(color);
+                for bits in reach {
+                    h.write_u32(*bits);
                 }
             }
         }
@@ -713,11 +743,128 @@ fn cached_shape_mesh(
     mesh
 }
 
+/// One inner shadow in screen points.
+#[derive(Clone, Copy)]
+pub(super) struct InnerShadowSpec {
+    pub(super) color: Color32,
+    pub(super) offset: egui::Vec2,
+    pub(super) blur: f32,
+    pub(super) soft_edge: f32,
+}
+
+impl InnerShadowSpec {
+    fn style(&self) -> BorrowedMeshStyle<'static> {
+        BorrowedMeshStyle::InnerShadow {
+            color: self.color.to_array(),
+            reach: [self.offset.x, self.offset.y, self.blur, self.soft_edge].map(f32_bits),
+        }
+    }
+}
+
+/// Paint one inner shadow of a shape. `build` makes its mesh from the shape's contours, which
+/// start at the frame's corner; the mesh is kept while the shape and the shadow stay the same.
+pub(super) fn paint_inner_shadow_of_shape(
+    painter: &Painter,
+    rect: Rect,
+    kind: ShapeKind,
+    adjust: &[f32],
+    spec: &InnerShadowSpec,
+    build: impl FnOnce(&[Vec<crate::shape_geometry::Pt>]) -> egui::Mesh,
+) {
+    if !shape_rect_usable(rect, kind) || !super::rect_is_finite(rect) {
+        return;
+    }
+    let ppp = painter.pixels_per_point();
+    let key = BorrowedShapeMeshKey {
+        kind,
+        width_bits: f32_bits(rect.width()),
+        height_bits: f32_bits(rect.height()),
+        ppp_bits: f32_bits(ppp),
+        curve_detail: ellipse_segment_count(rect.width().max(rect.height()) * 0.5 * ppp),
+        adjust,
+        style: spec.style(),
+    };
+    let mesh = cached_shape_mesh(painter.ctx(), &key, || {
+        build(&shape_contours_with_detail(
+            kind,
+            rect.width(),
+            rect.height(),
+            adjust,
+            ppp,
+        ))
+    });
+    paint_translated_mesh(painter, &mesh, rect.min.to_vec2());
+}
+
+/// [`paint_inner_shadow_of_shape`] for a drawn path.
+pub(super) fn paint_inner_shadow_of_path(
+    painter: &Painter,
+    rect: Rect,
+    path: &ResolvedPath,
+    spec: &InnerShadowSpec,
+    build: impl FnOnce(&[Vec<crate::shape_geometry::Pt>]) -> egui::Mesh,
+) {
+    let ppp = painter.pixels_per_point();
+    let (a, b) = path_fill_key(path, rect.size(), spec.color, ppp);
+    let mut key = MeshHash::new();
+    key.write_u64(a);
+    key.write_u64(b);
+    spec.style().write_hash(&mut key);
+    let mesh = cached_path_mesh(painter.ctx(), key.finish(), || {
+        build(&path_fill_contours(path, rect.size(), ppp))
+    });
+    paint_translated_mesh(painter, &mesh, rect.min.to_vec2());
+}
+
+/// The closed contours of a path, from its frame's corner.
+fn path_fill_contours(
+    path: &ResolvedPath,
+    size: egui::Vec2,
+    ppp: f32,
+) -> Vec<Vec<crate::shape_geometry::Pt>> {
+    let own = path.closed.then_some(&path.points);
+    let subs = path.subpaths.iter().filter(|sub| sub.closed);
+    own.into_iter()
+        .chain(subs.map(|sub| &sub.points))
+        .filter(|points| points.len() >= 3)
+        .map(|points| {
+            let points: Vec<crate::shape_geometry::Pt> = points
+                .iter()
+                .map(|p| (p.x * size.x, p.y * size.y))
+                .collect();
+            crate::path_geometry::flatten_with_detail(&points, path.style, None, true, ppp)
+        })
+        .collect()
+}
+
+/// A mesh kept beside the path fills under a hash of everything it depends on, from its
+/// frame's corner.
+fn cached_path_mesh(
+    ctx: &egui::Context,
+    key: (u64, u64),
+    build: impl FnOnce() -> egui::Mesh,
+) -> Arc<egui::Mesh> {
+    let cache = path_fill_cache(ctx);
+    let lock = || match cache.lock() {
+        Ok(guard) => guard,
+        Err(poisoned) => poisoned.into_inner(),
+    };
+    if let Some(mesh) = lock().get(key) {
+        return mesh;
+    }
+    #[cfg(debug_assertions)]
+    crate::media::test_counts::note_shape_mesh_miss();
+    let mesh = Arc::new(build());
+    lock().insert(key, Arc::clone(&mesh));
+    mesh
+}
+
 const PATH_FILL_CACHE_ID: &str = "coursecraft-path-fill-cache";
 /// Path fill meshes kept per context.
 const PATH_FILL_CACHE_MAX: usize = 128;
 
-/// Solid path fills, triangulated once per path, size and colour.
+/// Solid path fills, triangulated once per path, size and colour, with the other meshes whose
+/// key is a hash.
 ///
 /// Meshes are stored relative to the path's frame corner, so a path that moves or
 /// turns (the rotation is applied after painting) reuses its mesh. The key is a
@@ -1542,6 +1689,67 @@ pub(super) fn paint_shape_fx(
     paint_mesh_with_fx(painter, &mesh, rect, kind, adjust, fx);
 }
 
+/// What a gradient outline of a shape depends on beside the shape.
+struct OutlineStyleKey<'a> {
+    outline: &'a ResolvedOutline,
+    stroke_width: f32,
+    gradient: &'a ResolvedFill,
+}
+
+impl OutlineStyleKey<'_> {
+    fn hash(
+        &self,
+        ctx: &egui::Context,
+        size: egui::Vec2,
+        kind: ShapeKind,
+        adjust: &[f32],
+        ppp: f32,
+    ) -> (u64, u64) {
+        let outline = self.outline;
+        let shape = BorrowedShapeMeshKey {
+            kind,
+            width_bits: f32_bits(size.x),
+            height_bits: f32_bits(size.y),
+            ppp_bits: f32_bits(ppp),
+            curve_detail: ellipse_segment_count(size.x.max(size.y) * 0.5 * ppp),
+            adjust,
+            style: BorrowedMeshStyle::Outline {
+                color: outline.color.to_array(),
+                width_bits: f32_bits(self.stroke_width),
+                dash: dash_tag(outline.dash),
+                dash_pattern: outline.dash_pattern.as_deref(),
+                join: join_tag(outline.join),
+                cap: cap_tag(outline.cap),
+                miter_limit_bits: outline.miter_limit.map(f32_bits),
+            },
+        };
+        let (a, b) = shape.hash128();
+        let mut h = MeshHash::new();
+        h.write_u64(a);
+        h.write_u64(b);
+        h.write_u32(f32_bits(active_gradient_max_edge(ctx)));
+        match self.gradient {
+            ResolvedFill::Linear { angle, stops } => BorrowedMeshStyle::Linear {
+                angle_bits: f32_bits(*angle),
+                stops,
+                dimmed: false,
+                opacity_bits: f32_bits(1.0),
+            }
+            .write_hash(&mut h),
+            ResolvedFill::Radial { center, stops } => BorrowedMeshStyle::Radial {
+                center_bits: center.map(f32_bits),
+                stops,
+                dimmed: false,
+                opacity_bits: f32_bits(1.0),
+            }
+            .write_hash(&mut h),
+            // An outline has no other gradients: they shade nothing.
+            ResolvedFill::Picture { .. } | ResolvedFill::Pattern { .. } => h.write_u8(0),
+        }
+        h.finish()
+    }
+}
+
 /// Paint a shape's outline into `rect`.
 ///
 /// The band is built as a mesh with the same feather rule as the fill, so the
@@ -1567,24 +1775,37 @@ pub fn paint_outline(
     let stroke_width = outline.width * scale;
     let ppp = painter.pixels_per_point();
     if let Some(gradient) = active_outline_gradient(painter.ctx(), outline) {
-        let Some(contours) = screen_contours(rect, kind, adjust, ppp) else {
-            return;
-        };
-        let white = stroke_contours_with_join(
-            &contours,
-            Color32::WHITE,
+        let spec = OutlineStyleKey {
+            outline,
             stroke_width,
-            outline.dash,
-            outline.dash_pattern.as_deref(),
-            StrokeJoin::from_outline(outline.join, outline.miter_limit).with_cap(outline.cap),
-            ppp,
+            gradient,
+        };
+        let mesh = cached_path_mesh(
+            painter.ctx(),
+            spec.hash(painter.ctx(), rect.size(), kind, adjust, ppp),
+            || {
+                let contours =
+                    shape_contours_with_detail(kind, rect.width(), rect.height(), adjust, ppp);
+                if contours.is_empty() {
+                    return egui::Mesh::default();
+                }
+                let white = stroke_contours_with_join(
+                    &contours,
+                    Color32::WHITE,
+                    stroke_width,
+                    outline.dash,
+                    outline.dash_pattern.as_deref(),
+                    StrokeJoin::from_outline(outline.join, outline.miter_limit)
+                        .with_cap(outline.cap),
+                    ppp,
+                );
+                // The caller has already faded the stops.
+                let frame = Rect::from_min_size(Pos2::ZERO, rect.size());
+                shade_gradient(painter.ctx(), frame, white, gradient, false, 1.0)
+                    .unwrap_or_default()
+            },
         );
-        // The caller has already faded the stops.
-        if let Some(mesh) = shade_gradient(painter.ctx(), rect, white, gradient, false, 1.0)
-            && !mesh.is_empty()
-        {
-            painter.add(egui::Shape::mesh(mesh));
-        }
+        paint_translated_mesh(painter, &mesh, rect.min.to_vec2());
         return;
     }
     let key = BorrowedShapeMeshKey {
@@ -1848,22 +2069,7 @@ pub(super) fn paint_path(
 
     let has_fill = path.fill_style.is_some() || fill.is_some_and(|color| color.a() > 0);
     if has_fill && inner_shadows.any(painter.ctx()) {
-        // The fill may have come from the cache, so its contours are built here.
-        let mut contours: Vec<Vec<crate::shape_geometry::Pt>> = Vec::new();
-        if path.closed && points.len() >= 3 {
-            contours.push(crate::path_geometry::flatten_with_detail(
-                &points, path.style, None, true, ppp,
-            ));
-        }
-        for sub in path.subpaths.iter().filter(|sub| sub.closed) {
-            let sub_pts = to_screen(&sub.points);
-            if sub_pts.len() >= 3 {
-                contours.push(crate::path_geometry::flatten_with_detail(
-                    &sub_pts, path.style, None, true, ppp,
-                ));
-            }
-        }
-        super::inner_shadow::paint_in_contours(painter, &contours, inner_shadows, 0.0);
+        super::inner_shadow::paint_path_inner_shadows(painter, screen_rect, path, inner_shadows);
     }
 
     if outline_width > 0.0 && outline_color.a() > 0 {

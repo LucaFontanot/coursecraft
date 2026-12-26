@@ -7,6 +7,9 @@ use super::objects::ObjectKind;
 /// Widest backdrop blur a file may hold, in slide pixels.
 pub const MAX_BACKDROP_BLUR: f32 = 50.0;
 
+/// Most objects of one slide that mix with what is beneath them; further ones draw plain.
+pub const MAX_BACKDROPS_PER_SLIDE: usize = 4;
+
 /// How an object's colours mix with the ones beneath it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]

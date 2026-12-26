@@ -3,6 +3,10 @@
 //! Produces RGBA images from slides without opening a window or needing a GPU.
 //! Works in both authoring (static/editor) and player (runtime simulation) modes.
 
+mod items;
+
+pub(crate) use items::{ItemRasterizer, ItemsView};
+
 use std::collections::HashMap;
 
 use coursecraft_course::{Course, Slide};
@@ -139,6 +143,20 @@ impl From<MediaError> for RenderError {
     fn from(err: MediaError) -> Self {
         Self::Media(err)
     }
+}
+
+const STILL_ID: &str = "coursecraft-still-pictures";
+
+/// Note that `ctx` draws still pictures: each is looked at by itself, so nothing in it may be
+/// left at a passing low quality.
+fn mark_still(ctx: &egui::Context) {
+    ctx.data_mut(|d| d.insert_temp(egui::Id::unique(STILL_ID), true));
+}
+
+/// Whether [`mark_still`] was called for `ctx`.
+pub(crate) fn draws_stills(ctx: &egui::Context) -> bool {
+    ctx.data(|d| d.get_temp(egui::Id::unique(STILL_ID)))
+        .unwrap_or(false)
 }
 
 struct StoredTexture {
@@ -473,6 +491,7 @@ fn render_ui_at_bounded(
 
     let ctx = egui::Context::default();
     ctx.set_pixels_per_point(ppp);
+    mark_still(&ctx);
     install_fonts(&ctx);
 
     setup(&ctx);
@@ -1171,6 +1190,7 @@ impl OffscreenRenderer {
     pub fn new() -> Self {
         let ctx = egui::Context::default();
         ctx.set_pixels_per_point(1.0);
+        mark_still(&ctx);
         install_fonts(&ctx);
         let mut media_cache = MediaCache::new();
         media_cache.set_svg_debounce(false);
@@ -1686,37 +1706,6 @@ pub(crate) fn render_group_to_rgba(
             c
         })
         .collect();
-    render_items_to_rgba(
-        outer_ctx,
-        t,
-        bounds,
-        pixel_w,
-        pixel_h,
-        &local_items,
-        highlight,
-        media_source,
-        theme,
-        slide_bg,
-        offset,
-    )
-}
-
-/// Rasterise items over `bounds` into a transparent premultiplied RGBA image of at most
-/// 2048 pixels a side, as they are.
-#[allow(clippy::too_many_arguments)]
-pub(crate) fn render_items_to_rgba(
-    outer_ctx: &egui::Context,
-    t: &SlideTransform,
-    bounds: Rect,
-    pixel_w: u32,
-    pixel_h: u32,
-    items: &[crate::compose::DrawItem],
-    highlight: Highlight,
-    media_source: Option<&dyn MediaSource>,
-    theme: Option<&coursecraft_course::Theme>,
-    slide_bg: Option<&coursecraft_course::Color>,
-    offset: (f32, f32),
-) -> Option<RgbaImage> {
     let pixel_w = pixel_w.clamp(1, 2048);
     let pixel_h = pixel_h.clamp(1, 2048);
     let buf_w = pixel_w.max(MIN_RENDER_WIDTH);
@@ -1763,7 +1752,7 @@ pub(crate) fn render_items_to_rgba(
             crate::paint::paint_items_with_clip(
                 &painter,
                 &off_t,
-                items,
+                &local_items,
                 highlight.clone(),
                 media_arg,
                 theme,

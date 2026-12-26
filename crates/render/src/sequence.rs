@@ -101,6 +101,10 @@ fn piece(run: &ResolvedTextRun, text: String, visible: bool) -> ResolvedTextRun 
     r
 }
 
+/// Most parts that each blend with what is beneath them. Every one is mixed by itself, so text
+/// in more parts draws plain until it is whole again.
+const MAX_BLENDED_PARTS: usize = 8;
+
 /// `item` split into its parts, or `None` when it has fewer than two.
 #[must_use]
 pub fn split_parts(item: &DrawItem, seq: Sequence) -> Option<Vec<DrawItem>> {
@@ -146,6 +150,19 @@ pub fn split_parts(item: &DrawItem, seq: Sequence) -> Option<Vec<DrawItem>> {
                 }
                 _ => {}
             }
+            part.backdrop = part
+                .backdrop
+                .map(|look| coursecraft_course::Backdrop {
+                    blend: if n <= MAX_BLENDED_PARTS {
+                        look.blend
+                    } else {
+                        coursecraft_course::BlendMode::Normal
+                    },
+                    // The first piece has blurred what the object lies on; a later one would
+                    // blur the pieces before it. Its own text still blends.
+                    blur: if k == 0 { look.blur } else { 0.0 },
+                })
+                .filter(|look| !look.is_none());
             if k > 0 && !matches!(part.visual, Visual::Text { .. }) {
                 part.shadow = None;
                 part.glow = None;
@@ -296,6 +313,39 @@ mod tests {
                 _ => panic!("expected Visual::Text"),
             }
         }
+    }
+
+    #[test]
+    fn only_the_first_part_blurs_the_backdrop() {
+        let look = coursecraft_course::Backdrop {
+            blend: coursecraft_course::BlendMode::Multiply,
+            blur: 12.0,
+        };
+        let mut item = text_item("First\nSecond\nThird");
+        item.backdrop = Some(look);
+        let parts = split_parts(&item, Sequence::ByParagraph).expect("parts");
+        assert_eq!(parts[0].backdrop, Some(look));
+        for part in &parts[1..] {
+            let left = part.backdrop.expect("still blends");
+            assert_eq!((left.blend, left.blur), (look.blend, 0.0));
+        }
+
+        item.backdrop = Some(coursecraft_course::Backdrop {
+            blur: 12.0,
+            ..Default::default()
+        });
+        let parts = split_parts(&item, Sequence::ByParagraph).expect("parts");
+        assert!(parts[0].backdrop.is_some());
+        assert!(parts[1..].iter().all(|part| part.backdrop.is_none()));
+
+        // Many parts blur once and do not blend one by one.
+        let mut item = text_item("Many letters");
+        item.backdrop = Some(look);
+        let parts = split_parts(&item, Sequence::ByLetter).expect("parts");
+        let first = parts[0].backdrop.expect("blurs");
+        assert_eq!(first.blend, coursecraft_course::BlendMode::Normal);
+        assert!(first.blur > 0.0);
+        assert!(parts[1..].iter().all(|part| part.backdrop.is_none()));
     }
 
     #[test]

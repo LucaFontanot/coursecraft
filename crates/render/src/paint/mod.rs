@@ -1,6 +1,8 @@
 //! Slide painting using [`egui::Painter`].
 
 mod backdrop;
+#[cfg(test)]
+pub(crate) use backdrop::backdrop_work;
 mod charts_tables;
 mod controls;
 pub(crate) use controls::question_row_colors;
@@ -32,7 +34,7 @@ use egui::{Color32, CornerRadius, Painter, Pos2, Rect, Stroke, StrokeKind, pos2,
 
 use crate::compose::{DrawItem, Hit, ResolvedFill, ResolvedOutline, ResolvedTextRun, Visual};
 use crate::layout::SlideTransform;
-use crate::media::{MediaCache, MediaSource, MediaView};
+use crate::media::{MediaCache, MediaFetch, MediaSource, MediaView};
 use crate::shape_geometry::shape_text_rect;
 
 use charts_tables::{draw_draw_card, draw_image_placeholder, draw_web_placeholder, paint_table};
@@ -605,19 +607,17 @@ pub(crate) fn paint_items_from(
         .unwrap_or_else(|| Color32::from_rgb(0x2F, 0x6F, 0xEB));
 
     let mut used_fade_cache = false;
-    let mut backdrops = 0;
+    let mixing = backdrop::mixing(items);
     let mut i = from;
     while i < items.len() {
         let Some(ga) = items[i].group_anim.as_ref() else {
             let mut painted = backdrop::Painted::Nothing;
-            if backdrops < backdrop::MAX_BACKDROPS_PER_SLIDE && backdrop::wants_backdrop(&items[i])
-            {
-                backdrops += 1;
+            if let Some(mixing) = mixing.iter().find(|m| m.index == i) {
                 let scene = backdrop::Scene {
                     painter: &slide_painter,
                     t,
                     highlight: &highlight,
-                    media: media.as_ref().map(|(_, src)| *src),
+                    media: media.as_ref().map(|(cache, src)| (&**cache, *src)),
                     theme,
                     slide_bg,
                     slide_bg_rgba,
@@ -625,7 +625,7 @@ pub(crate) fn paint_items_from(
                     accent_color: theme_accent_color,
                     offset,
                 };
-                painted = backdrop::paint_backdrop(&scene, &items[..i], &items[i]);
+                painted = backdrop::paint_backdrop(&scene, items, *mixing);
             }
             if painted != backdrop::Painted::Object {
                 paint_single_item(
@@ -842,26 +842,40 @@ fn group_run_fingerprint(
     h
 }
 
+/// The picture or animation the visual loads by itself, or a video's poster.
+fn visual_media(visual: &Visual) -> Option<&str> {
+    match visual {
+        Visual::Image { src, .. } | Visual::Lottie { src, .. } => Some(src),
+        Visual::Video { poster, .. } => poster.as_deref(),
+        Visual::Shape { fill_style, .. } | Visual::Button { fill_style, .. } => {
+            fill_picture(fill_style.as_ref())
+        }
+        Visual::Path(path) => fill_picture(path.fill_style.as_ref()),
+        _ => None,
+    }
+}
+
+fn fill_picture(style: Option<&ResolvedFill>) -> Option<&str> {
+    match style {
+        Some(ResolvedFill::Picture { src, .. }) => Some(src),
+        _ => None,
+    }
+}
+
 fn run_has_volatile_media(run: &[DrawItem], media_source: Option<&dyn MediaSource>) -> bool {
     let Some(src_provider) = media_source else {
         return false;
     };
-    run.iter().any(|item| match &item.visual {
-        Visual::Image { src, .. } | Visual::Lottie { src, .. } => {
-            matches!(src_provider.get(src), crate::media::MediaFetch::Pending)
-        }
-        Visual::Video {
-            poster,
-            playing,
-            new_window,
-            ..
-        } => {
-            (*playing && !*new_window)
-                || poster.as_deref().is_some_and(|p| {
-                    matches!(src_provider.get(p), crate::media::MediaFetch::Pending)
-                })
-        }
-        _ => false,
+    run.iter().any(|item| {
+        matches!(
+            item.visual,
+            Visual::Video {
+                playing: true,
+                new_window: false,
+                ..
+            }
+        ) || visual_media(&item.visual)
+            .is_some_and(|src| matches!(src_provider.get(src), MediaFetch::Pending))
     })
 }
 
@@ -1290,6 +1304,11 @@ fn paint_group_run(
         slide_bg_rgba,
         theme_text_color,
         theme_accent_color,
+    );
+    // Text drawn before a font arrived must not stay.
+    let fingerprint = fnv1a_u64(
+        fingerprint,
+        &crate::font::font_epoch(painter.ctx()).to_le_bytes(),
     );
     let key = GroupTextureKey {
         id: ga.id.clone(),

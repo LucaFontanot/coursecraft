@@ -17,7 +17,7 @@ mod triggers;
 mod types;
 mod web_url;
 
-pub use backdrop::{Backdrop, BlendMode, MAX_BACKDROP_BLUR};
+pub use backdrop::{Backdrop, BlendMode, MAX_BACKDROP_BLUR, MAX_BACKDROPS_PER_SLIDE};
 pub use background::{BackgroundLayer, MAX_BACKGROUND_LAYERS};
 pub use objects::{
     Align, AnimEffect, Animation, Autofit, BULLET_MAX_BYTES, BULLET_SCALE_MAX, BULLET_SCALE_MIN,
