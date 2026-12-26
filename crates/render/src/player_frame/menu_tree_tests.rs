@@ -7,8 +7,8 @@ use serde_json::{Value as Json, json};
 
 use super::PlayerFrame;
 use super::tests::with_releases;
-use crate::access::{AccessRole, build_access_tree};
-use crate::drawer::{DrawerTab, visible_menu_rows};
+use crate::access::{AccessRole, announcement, build_access_tree};
+use crate::drawer::{DrawerTab, DrawerView, visible_menu_rows};
 use crate::focus::{ChromeButton, FocusManager, FocusTarget};
 use crate::view::SlideView;
 
@@ -220,4 +220,49 @@ fn a_screen_reader_does_not_read_a_fixed_menu_under_an_enlarged_picture() {
     });
     assert_eq!(player.zoomed_object(), Some("pic"));
     assert_eq!(rows(&player), 0);
+}
+
+#[test]
+fn a_search_that_finds_nothing_says_so_in_the_menu_and_the_glossary() {
+    let mut course = course(tree());
+    course.glossary = serde_json::from_value(json!([
+        { "id": "g1", "term": "Term", "definition": "What it means" }
+    ]))
+    .expect("glossary");
+    course
+        .strings
+        .insert("nothingFound".to_owned(), "No match".to_owned());
+    let player = started(&course);
+    let ctx = egui::Context::default();
+    crate::install_fonts(&ctx);
+    for (tab, search) in [
+        (DrawerTab::Menu, ChromeButton::MenuSearch),
+        (DrawerTab::Glossary, ChromeButton::GlossarySearch),
+    ] {
+        let (mut frame, mut view, mut time) = (PlayerFrame::new(), SlideView::new(), 0.0);
+        frame.open_drawer();
+        let mut read = |query: &str| {
+            frame.drawer_view = DrawerView {
+                tab,
+                query: query.to_owned(),
+                menu_query: query.to_owned(),
+                ..DrawerView::default()
+            };
+            for _ in 0..6 {
+                run(&ctx, &mut frame, &mut view, &player, &mut time, Vec::new());
+            }
+            assert!(frame.chrome_rect(&search).is_some());
+            build_access_tree(&player, &frame, view.last_items(), false, false)
+        };
+        let found = read("t");
+        assert!(found.nodes.iter().all(|node| node.label != "No match"));
+        let nothing = read("zzz");
+        let said = nothing.nodes.iter().filter(|node| node.label == "No match");
+        assert_eq!(said.count(), 1);
+        assert_eq!(
+            announcement(Some(&found), &nothing, &player).as_deref(),
+            Some("No match")
+        );
+        assert_eq!(announcement(Some(&nothing), &nothing, &player), None);
+    }
 }

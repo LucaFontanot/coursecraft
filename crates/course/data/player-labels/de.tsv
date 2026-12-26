@@ -28,6 +28,16 @@ tabGlossary	Glossar
 tabTranscript	Transkript
 glossarySearch	Glossar durchsuchen
 menuSearch	Menü durchsuchen
+nothingFound	Nichts gefunden
+moreButtons	Mehr
+learnerSettings	Barrierefreiheit
+textSize	Textgröße
+highContrast	Hoher Kontrast
+lessMotion	Weniger Bewegung
+keyboardShortcuts	Tastenkürzel
+shortcutMove	Nächstes Element (Tab)
+shortcutUse	Element verwenden (Enter)
+shortcutClose	Schließen (Esc)
 transcriptEmpty	Diese Folie hat kein Transkript.
 closeOutlineTooltip	Übersicht schließen (Esc)
 courseComplete	Kurs abgeschlossen

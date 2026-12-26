@@ -570,6 +570,18 @@ fn walk_course<S: StringSink>(course: &Course, out: &mut S) {
             &entry.title,
         );
     }
+    for button in &course.player.buttons {
+        out.emit(
+            Location {
+                slide: None,
+                object: None,
+                layer: None,
+                field: format!("player_button/{}/label", button.id),
+            },
+            || format!("Player button › {}", button.label),
+            &button.label,
+        );
+    }
     for resource in &course.resources {
         out.emit(
             Location {
@@ -1144,6 +1156,14 @@ pub fn string_mut<'a>(course: &'a mut Course, location: &Location) -> Option<Str
                     .iter_mut()
                     .find(|entry| entry.id == entry_id)?;
                 return Some(StringTarget::Plain(&mut entry.title));
+            }
+            if let Some(button_id) = field
+                .strip_prefix("player_button/")
+                .and_then(|rest| rest.strip_suffix("/label"))
+            {
+                let mut buttons = course.player.buttons.iter_mut();
+                let button = buttons.find(|button| button.id == button_id)?;
+                return Some(StringTarget::Plain(&mut button.label));
             }
             let scene_id = field.strip_prefix("scene/")?.strip_suffix("/title")?;
             let scene = course

@@ -29,6 +29,7 @@ pub mod docx;
 pub mod mp4;
 pub mod pages;
 pub mod pdf;
+mod player_sections;
 mod review_sections;
 
 pub use docx::{export_docx, write_docx};

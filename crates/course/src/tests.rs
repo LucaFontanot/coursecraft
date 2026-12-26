@@ -8850,6 +8850,7 @@ fn r1_01_visit_media_scopes_and_roles() {
         (MediaRole::BackgroundAudio, false, false),
         (MediaRole::PlayerLogo, false, false),
         (MediaRole::PlayerCover, false, false),
+        (MediaRole::PlayerBackdrop, false, false),
         (MediaRole::ResourceFile, false, false),
         (MediaRole::CursorPicture, true, true),
         (MediaRole::ChoicePicture, true, true),
@@ -8871,6 +8872,7 @@ fn r1_01_visit_media_scopes_and_roles() {
             | MediaRole::BackgroundAudio
             | MediaRole::PlayerLogo
             | MediaRole::PlayerCover
+            | MediaRole::PlayerBackdrop
             | MediaRole::ResourceFile
             | MediaRole::CursorPicture
             | MediaRole::ChoicePicture => {}

@@ -514,9 +514,9 @@ element! {
 }
 
 element! {
-    /// `<entryLst>`: Player menu tree (`refG` → scene or slide)
+    /// `<entryLst>`: The entries under a menu entry.
     ///
-    /// 🟡 Import: ignored.
+    /// 🟡 Import: parsed.
     ///
     /// Inside: `toc`, `tocSceneEntry`, `tocSlideDrawEntry`, `tocSlideEntry`.
     ///
@@ -1716,9 +1716,9 @@ element! {
 }
 
 element! {
-    /// `<toc>`: Player menu tree (`refG` → scene or slide)
+    /// `<toc>`: Player menu tree → `menu`, when it says something else than the scenes.
     ///
-    /// 🟡 Import: ignored.
+    /// 🟡 Import: mapped.
     ///
     /// Inside: `story`.
     ///
@@ -1740,9 +1740,9 @@ element! {
 }
 
 element! {
-    /// `<tocSceneEntry>`: Player menu tree (`refG` → scene or slide)
+    /// `<tocSceneEntry>`: A scene in the menu → a heading.
     ///
-    /// 🟡 Import: ignored.
+    /// 🟡 Import: mapped.
     ///
     /// Inside: `entryLst`.
     ///
@@ -1760,9 +1760,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: guid.
         g: Guid = "g",
-        /// `@refG`: Player menu tree (`refG` → scene or slide)
+        /// `@refG`: The scene.
         ///
-        /// 🟡 Import: ignored. Seen as: guid.
+        /// 🟡 Import: parsed. Seen as: guid.
         ref_g: Guid = "refG",
         /// `@verG`: Player menu tree (`refG` → scene or slide)
         ///
@@ -1772,9 +1772,9 @@ element! {
 }
 
 element! {
-    /// `<tocSlideDrawEntry>`: Player menu tree (`refG` → scene or slide)
+    /// `<tocSlideDrawEntry>`: A slide that draws from a bank in the menu → an entry.
     ///
-    /// 🟡 Import: ignored.
+    /// 🟡 Import: mapped.
     ///
     /// Inside: `deleted`, `entryLst`.
     ///
@@ -1792,9 +1792,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: guid.
         g: Guid = "g",
-        /// `@refG`: Player menu tree (`refG` → scene or slide)
+        /// `@refG`: The slide that draws.
         ///
-        /// 🟡 Import: ignored. Seen as: guid.
+        /// 🟡 Import: parsed. Seen as: guid.
         ref_g: Guid = "refG",
         /// `@show`: Player menu tree (`refG` → scene or slide)
         ///
@@ -1808,9 +1808,9 @@ element! {
 }
 
 element! {
-    /// `<tocSlideEntry>`: Player menu tree (`refG` → scene or slide)
+    /// `<tocSlideEntry>`: A slide in the menu → an entry.
     ///
-    /// 🟡 Import: ignored.
+    /// 🟡 Import: mapped.
     ///
     /// Inside: `deleted`, `entryLst`.
     ///
@@ -1828,13 +1828,13 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: guid.
         g: Guid = "g",
-        /// `@name`: Player menu tree (`refG` → scene or slide)
+        /// `@name`: The entry's own title → `menu.entries[].title`.
         ///
-        /// 🟡 Import: ignored. Seen as: text.
+        /// 🟡 Import: mapped. Seen as: text.
         name: String = "name",
-        /// `@refG`: Player menu tree (`refG` → scene or slide)
+        /// `@refG`: The slide.
         ///
-        /// 🟡 Import: ignored. Seen as: guid.
+        /// 🟡 Import: parsed. Seen as: guid.
         ref_g: Guid = "refG",
         /// `@verG`: Player menu tree (`refG` → scene or slide)
         ///

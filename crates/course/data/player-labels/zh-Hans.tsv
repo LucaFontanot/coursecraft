@@ -28,6 +28,16 @@ tabGlossary	术语表
 tabTranscript	文字记录
 glossarySearch	搜索术语表
 menuSearch	搜索菜单
+nothingFound	未找到任何内容
+moreButtons	更多
+learnerSettings	辅助功能设置
+textSize	文字大小
+highContrast	高对比度
+lessMotion	减少动态效果
+keyboardShortcuts	键盘快捷键
+shortcutMove	下一个控件（Tab）
+shortcutUse	使用控件（Enter）
+shortcutClose	关闭（Esc）
 transcriptEmpty	此幻灯片没有文字记录。
 closeOutlineTooltip	关闭大纲（Esc）
 courseComplete	课程已完成

@@ -226,6 +226,9 @@ pub const WINDOWS: &[WindowSpec] = &[
     window!("player-glossary", "Import Player…", |e| {
         e.open_player_window_at(crate::PlayerCategory::Glossary, false);
     }),
+    window!("player-buttons", "Import Player…", |e| {
+        e.open_player_window_at(crate::PlayerCategory::Buttons, false);
+    }),
     window!("player-colours", "Import Player…", |e| {
         e.open_player_window_at(crate::PlayerCategory::Colours, false);
     }),

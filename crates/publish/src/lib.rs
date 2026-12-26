@@ -1858,6 +1858,7 @@ fn build_package_entries(
             MediaOwner::Font { .. } => font_refs.push(("font", r.src)),
             MediaOwner::PlayerLogo => logo_refs.push(("player-logo", r.src)),
             MediaOwner::PlayerCover => logo_refs.push(("player-cover", r.src)),
+            MediaOwner::PlayerBackdrop => logo_refs.push(("player-backdrop", r.src)),
             MediaOwner::Resource { id, .. } => resource_refs.push((id, r.src)),
             MediaOwner::Language { slot, .. } => object_refs.push((slot, r.src)),
             MediaOwner::DefaultShape => {}

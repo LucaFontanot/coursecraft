@@ -202,7 +202,12 @@ pub(crate) fn kind_of(role: MediaRole) -> Option<Kind> {
     if role == MediaRole::CursorPicture {
         return None;
     }
-    if role.is_player_image() || matches!(role, MediaRole::PlayerLogo | MediaRole::PlayerCover) {
+    if role.is_player_image()
+        || matches!(
+            role,
+            MediaRole::PlayerLogo | MediaRole::PlayerCover | MediaRole::PlayerBackdrop
+        )
+    {
         Some(Kind::Picture)
     } else {
         match role {
@@ -516,11 +521,11 @@ pub(crate) const MAX_RENAME_ATTEMPTS: u32 = 64;
 
 /// The `course.json` keys that hold a media path the player draws or plays, from
 /// [`coursecraft_course::visit_course_media`]: `src` (objects, states, state extras, picture
-/// fills, background audio), `poster` (video), `logo` and `cover` (player). Caption tracks
+/// fills, background audio), `poster` (video), `logo`, `cover` and `backdrop` (player). Caption tracks
 /// (`captions`) and web folders (`path`) are never re-encoded, so they are not rewritten; the
 /// top-level `resources` and `fonts` lists are skipped, and so are the files the further
 /// languages give for resources.
-pub const MEDIA_KEYS: [&str; 4] = ["src", "poster", "logo", "cover"];
+pub const MEDIA_KEYS: [&str; 5] = ["src", "poster", "logo", "cover", "backdrop"];
 
 /// Top-level lists whose paths always keep their original file.
 const KEEP_LISTS: [&str; 2] = ["resources", "fonts"];

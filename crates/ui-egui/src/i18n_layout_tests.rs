@@ -1841,6 +1841,10 @@ fn m111_s6c_ta_warning_not_justified_and_checkbox_aligned() {
     let mut h = new_docked_harness((1440.0, 900.0), "ta");
     h.editor.open_player_window();
     h.idle_frame();
+    h.scroll_to_text(
+        crate::tl!("Submit button on question slides"),
+        egui::pos2(450.0, 450.0),
+    );
     let (texts, _) = render_with_texts(&mut h, "ta");
     let help = texts
         .iter()

@@ -1522,7 +1522,7 @@ impl CourseHeaderPatch {
         for picture in self
             .player
             .iter()
-            .flat_map(|player| [&player.logo, &player.cover])
+            .flat_map(|player| [&player.logo, &player.cover, &player.backdrop])
         {
             total = total.saturating_add(estimate_opt_string(picture));
         }
@@ -3662,6 +3662,7 @@ fn estimate_course(course: &Course) -> usize {
         .saturating_add(estimate_opt_string(&course.start_slide))
         .saturating_add(estimate_opt_string(&course.player.logo))
         .saturating_add(estimate_opt_string(&course.player.cover))
+        .saturating_add(estimate_opt_string(&course.player.backdrop))
         .saturating_add(course.theme.font.capacity())
         .saturating_add(estimate_opt_string(&course.theme.heading_font))
         .saturating_add(estimate_vec_plain(&course.theme.palette))

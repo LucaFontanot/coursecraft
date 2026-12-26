@@ -28,6 +28,16 @@ tabGlossary	Bảng thuật ngữ
 tabTranscript	Bản ghi lời thoại
 glossarySearch	Tìm trong bảng thuật ngữ
 menuSearch	Tìm trong menu
+nothingFound	Không tìm thấy gì
+moreButtons	Thêm
+learnerSettings	Cài đặt trợ năng
+textSize	Cỡ chữ
+highContrast	Tương phản cao
+lessMotion	Giảm chuyển động
+keyboardShortcuts	Phím tắt
+shortcutMove	Mục tiếp theo (Tab)
+shortcutUse	Dùng mục (Enter)
+shortcutClose	Đóng (Esc)
 transcriptEmpty	Slide này không có bản ghi lời thoại.
 closeOutlineTooltip	Đóng dàn bài (Esc)
 courseComplete	Đã hoàn thành khóa học

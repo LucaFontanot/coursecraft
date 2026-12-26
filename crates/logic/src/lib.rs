@@ -22,6 +22,7 @@ pub mod animation;
 mod builtins;
 mod draw;
 pub mod effects;
+mod learner_look;
 mod number_format;
 mod run;
 pub mod spotlight;
@@ -667,6 +668,10 @@ pub enum Input {
     /// The learner opened a link of the author's own player menu.
     OpenMenuLink {
         entry: String,
+    },
+    /// The learner pressed one of the author's own player buttons.
+    CustomButton {
+        button: String,
     },
     /// The learner picked a playback speed. Snapped to an allowed rate.
     SetSpeed {
@@ -1853,6 +1858,9 @@ pub struct Player<'c> {
     /// The learner prefers reduced motion (see "Reduced motion" in `docs/spec/triggers.md`).
     /// Presentation only: set by the host, never saved, and it changes no timing or event.
     reduced_motion: AtomicBool,
+    /// The learner's text size and contrast (see "Learner settings" in the same file).
+    /// Presentation only, like `reduced_motion`.
+    learner_look: learner_look::LearnerLook,
     /// Trigger actions this input may still run (see [`MAX_ACTIONS_PER_INPUT`]).
     /// Not serialised; refilled when an input starts.
     actions_left: usize,
@@ -1903,6 +1911,21 @@ impl<'c> Player<'c> {
     /// set it from the platform preference; it is not saved.
     pub fn set_reduced_motion(&self, reduced: bool) {
         self.reduced_motion.store(reduced, Ordering::Relaxed);
+    }
+
+    /// Tell the player the text size and contrast the learner chose. The hosts set it; it is
+    /// presentation only and never saved with the progress.
+    pub fn set_learner_look(&self, prefs: coursecraft_course::LearnerPrefs) {
+        self.learner_look.set(prefs);
+    }
+
+    /// The text size and contrast the learner chose, and the motion in effect.
+    #[must_use]
+    pub fn learner_look(&self) -> coursecraft_course::LearnerPrefs {
+        coursecraft_course::LearnerPrefs {
+            less_motion: Some(self.reduced_motion()),
+            ..self.learner_look.get()
+        }
     }
 
     /// Whether the current slide has an active `answer_required` notice from an empty Submit.
@@ -2083,6 +2106,7 @@ impl<'c> Player<'c> {
             preview_start_slide,
             preview_boundary_hit: false,
             reduced_motion: AtomicBool::new(false),
+            learner_look: learner_look::LearnerLook::default(),
             actions_left: MAX_ACTIONS_PER_INPUT,
             actions_warned: false,
             hover_restores: BTreeMap::new(),
@@ -2127,6 +2151,7 @@ impl<'c> Player<'c> {
             preview_start_slide: None,
             preview_boundary_hit: false,
             reduced_motion: AtomicBool::new(false),
+            learner_look: learner_look::LearnerLook::default(),
             actions_left: MAX_ACTIONS_PER_INPUT,
             actions_warned: false,
             hover_restores: BTreeMap::new(),
@@ -2306,6 +2331,7 @@ impl<'c> Player<'c> {
             preview_start_slide,
             preview_boundary_hit: false,
             reduced_motion: AtomicBool::new(false),
+            learner_look: learner_look::LearnerLook::default(),
             actions_left: MAX_ACTIONS_PER_INPUT,
             actions_warned: false,
             hover_restores: BTreeMap::new(),
@@ -3743,6 +3769,27 @@ impl<'c> Player<'c> {
         }
     }
 
+    /// Where a learner who asked for less motion sees `obj`: a running path or glide shows its
+    /// end from the start. [`Player::motion_pose`] stays what the runtime works with.
+    #[must_use]
+    pub fn still_motion_pose(&self, obj: &coursecraft_course::Object) -> PathPose {
+        if let Some(running) = self.st.running_paths.get(&obj.id) {
+            return animation::resting_pose(
+                &running.path,
+                running.from,
+                running.from_rotation,
+                self.effective_object_frame(obj),
+            );
+        }
+        if self.st.running_returns.contains_key(&obj.id) {
+            return PathPose {
+                offset: (0.0, 0.0),
+                rotation_deg: 0.0,
+            };
+        }
+        self.motion_pose(obj)
+    }
+
     /// Sample the visual transform, opacity and clip for `object_id` at the current clock.
     ///
     /// Combines entrance/exit animation with any active or resting motion path offset.
@@ -3750,6 +3797,10 @@ impl<'c> Player<'c> {
     /// after an exit animation completes, or on a hidden layer).
     #[must_use]
     pub fn sample_object(&self, object_id: &str) -> Option<ObjectSample> {
+        self.sample_object_as(object_id, self.reduced_motion())
+    }
+
+    fn sample_object_as(&self, object_id: &str, reduced: bool) -> Option<ObjectSample> {
         let slide = self.current_slide()?;
         let (obj, layer_id) = slide.object(object_id)?;
 
@@ -3787,10 +3838,14 @@ impl<'c> Player<'c> {
             duration_ms,
             self.course.slide_size,
             (0, 1),
-            self.reduced_motion(),
+            reduced,
         )?;
 
-        let motion = self.motion_pose(obj);
+        let motion = if reduced {
+            self.still_motion_pose(obj)
+        } else {
+            self.motion_pose(obj)
+        };
         let motion_offset = motion.offset;
 
         let drag_pos = self
@@ -3808,7 +3863,7 @@ impl<'c> Player<'c> {
             rotation_deg: anim_sample.rotation_deg + motion.rotation_deg,
             ..anim_sample
         };
-        Some(match self.running_emphasis_sample(obj) {
+        Some(match self.running_emphasis_as(obj, reduced) {
             Some(over) => moved.then(&over),
             None => moved,
         })
@@ -3821,10 +3876,18 @@ impl<'c> Player<'c> {
         &self,
         obj: &coursecraft_course::Object,
     ) -> Option<ObjectSample> {
+        self.running_emphasis_as(obj, self.reduced_motion())
+    }
+
+    fn running_emphasis_as(
+        &self,
+        obj: &coursecraft_course::Object,
+        reduced: bool,
+    ) -> Option<ObjectSample> {
         let running = self.st.running_emphasis.get(&obj.id)?;
         let e = &running.emphasis;
         let dur = e.duration_ms.max(1);
-        let end = if self.reduced_motion() {
+        let end = if reduced {
             if !effects::emphasis_is_motion_free(&e.effect.id) {
                 return None;
             }
@@ -4215,12 +4278,22 @@ impl<'c> Player<'c> {
     /// Returns `None` if the object is not on the current slide, or if it is currently hidden.
     #[must_use]
     pub fn object_current_bounds(&self, object_id: &str) -> Option<coursecraft_course::Rect> {
+        self.bounds_of(object_id, self.reduced_motion())
+    }
+
+    /// Where the author's animations put `object_id`, whatever motion the learner asked for:
+    /// what decides when two objects meet.
+    pub(crate) fn authored_bounds(&self, object_id: &str) -> Option<coursecraft_course::Rect> {
+        self.bounds_of(object_id, false)
+    }
+
+    fn bounds_of(&self, object_id: &str, reduced: bool) -> Option<coursecraft_course::Rect> {
         let slide = self.current_slide()?;
         let (obj, _layer) = slide.object(object_id)?;
         if self.object_state(object_id) == Some("hidden") {
             return None;
         }
-        let sample = self.sample_object(object_id)?;
+        let sample = self.sample_object_as(object_id, reduced)?;
         let frame = self.effective_object_frame(obj);
         let cx = frame.x + sample.offset.0 + frame.w * 0.5;
         let cy = frame.y + sample.offset.1 + frame.h * 0.5;
@@ -4682,6 +4755,10 @@ mod m57_start_value_tests;
 mod m57_variable_tests;
 #[cfg(test)]
 mod m57_visited_tests;
+#[cfg(test)]
+mod m58_custom_button_tests;
+#[cfg(test)]
+mod m58_learner_settings_tests;
 #[cfg(test)]
 mod m58_menu_tests;
 #[cfg(test)]

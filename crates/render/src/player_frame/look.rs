@@ -3,7 +3,8 @@
 //! The font and corners are kept in the egui context while a frame is drawn, so every
 //! control asks [`font`] and [`corner`] and none has to be handed the course.
 
-use coursecraft_course::{Course, DEFAULT_PLAYER_RADIUS, MAX_PLAYER_RADIUS, Theme};
+use coursecraft_course::{Course, DEFAULT_PLAYER_RADIUS, LearnerPrefs, MAX_PLAYER_RADIUS, Theme};
+use coursecraft_logic::Player;
 use egui::{Color32, Context, CornerRadius, FontFamily, FontId, Id};
 
 use super::{ChromePalette, contrasting_fg};
@@ -16,14 +17,22 @@ struct Look {
     radius: Option<u8>,
     /// The author's font, regular and bold.
     font: Option<(FontFamily, FontFamily)>,
+    /// The learner's text size and contrast.
+    learner: LearnerPrefs,
 }
+
+/// The accent of high contrast: yellow, 15:1 on black.
+const HIGH_CONTRAST_ACCENT: Color32 = Color32::from_rgb(0xFF, 0xD8, 0x00);
+/// How much a text grows where its place cannot.
+const COMPACT_FACTOR: f32 = 1.15;
 
 fn look_id() -> Id {
     Id::unique("coursecraft-player-look")
 }
 
-/// Take the font and corners of `course` for the controls drawn from here on.
-pub(super) fn begin(ctx: &Context, course: &Course) {
+/// Take the font and corners of `course`, and what the learner chose, for the controls drawn
+/// from here on.
+pub(super) fn begin(ctx: &Context, course: &Course, learner: LearnerPrefs) {
     let family =
         |name: &str, weight| crate::font::slide_font_weighted(ctx, Some(name), weight, false, 14.0);
     let look = Look {
@@ -33,6 +42,7 @@ pub(super) fn begin(ctx: &Context, course: &Course) {
             .player_font()
             .filter(|name| !name.eq_ignore_ascii_case("Inter"))
             .map(|name| (family(name, 400).family, family(name, 700).family)),
+        learner,
     };
     ctx.data_mut(|data| data.insert_temp(look_id(), look));
 }
@@ -42,8 +52,27 @@ fn current(ctx: &Context) -> Look {
         .unwrap_or_default()
 }
 
-/// The font of the player's texts.
+/// What the learner multiplies the player's texts by.
+pub(super) fn scale(ctx: &Context) -> f32 {
+    current(ctx).learner.text.factor()
+}
+
+/// The font of the player's texts, at the learner's size.
 pub(crate) fn font(ctx: &Context, size: f32, bold: bool) -> FontId {
+    sized(ctx, size * scale(ctx), bold)
+}
+
+/// [`font`] for a text whose place on the bar does not grow.
+pub(super) fn compact_font(ctx: &Context, size: f32, bold: bool) -> FontId {
+    sized(ctx, size * scale(ctx).min(COMPACT_FACTOR), bold)
+}
+
+/// The font of the clock on the bar, at the learner's size.
+pub(super) fn mono(ctx: &Context, size: f32) -> FontId {
+    FontId::new(size * scale(ctx), FontFamily::Monospace)
+}
+
+fn sized(ctx: &Context, size: f32, bold: bool) -> FontId {
     let family = match current(ctx).font {
         Some((_, heavy)) if bold => heavy,
         Some((regular, _)) => regular,
@@ -69,6 +98,33 @@ fn scaled(usual: u8, radius: u8) -> u8 {
 /// The accent of the player's controls.
 pub(crate) fn accent(course: &Course) -> Color32 {
     parse_color(course.theme.player_colors().accent).unwrap_or(Color32::from_rgb(0x2F, 0x6F, 0xEB))
+}
+
+/// [`accent`], or the one of high contrast when the learner asked for it.
+pub(crate) fn accent_for(player: &Player<'_>) -> Color32 {
+    if player.learner_look().high_contrast {
+        HIGH_CONTRAST_ACCENT
+    } else {
+        accent(player.course())
+    }
+}
+
+/// [`accent_for`] where only the course is at hand.
+pub(super) fn accent_in(ctx: &Context, course: &Course) -> Color32 {
+    if current(ctx).learner.high_contrast {
+        HIGH_CONTRAST_ACCENT
+    } else {
+        accent(course)
+    }
+}
+
+/// The colours around the slide, where only the course is at hand.
+pub(super) fn palette_in(ctx: &Context, course: &Course) -> ChromePalette {
+    if current(ctx).learner.high_contrast {
+        ChromePalette::HIGH_CONTRAST
+    } else {
+        ChromePalette::for_course(course)
+    }
 }
 
 /// `from`, moved by `share` towards `to`.
@@ -147,6 +203,40 @@ mod tests {
             font(&ctx, 14.0, true),
             FontId::new(14.0, FontFamily::Name("inter-bold".into()))
         );
+    }
+
+    #[test]
+    fn the_learner_sets_the_size_and_the_contrast() {
+        let ctx = Context::default();
+        let course = Course::from_json(include_str!(
+            "../../../../examples/hello-course/course.json"
+        ))
+        .expect("course");
+        let learner = LearnerPrefs {
+            text: coursecraft_course::TextSize::Largest,
+            high_contrast: true,
+            less_motion: None,
+        };
+        begin(&ctx, &course, learner);
+        assert_eq!(font(&ctx, 14.0, false).size, 21.0);
+        assert_eq!(mono(&ctx, 10.0).size, 15.0);
+        assert!(compact_font(&ctx, 10.0, true).size < 12.0);
+        let pal = palette_in(&ctx, &course);
+        assert_eq!(pal, ChromePalette::HIGH_CONTRAST);
+        for text in [
+            pal.drawer_text,
+            pal.drawer_secondary,
+            pal.drawer_tertiary,
+            accent_in(&ctx, &course),
+        ] {
+            assert!(contrast_ratio(text, pal.drawer_bg) >= 7.0);
+        }
+        begin(&ctx, &course, LearnerPrefs::default());
+        assert_eq!(
+            palette_in(&ctx, &course),
+            ChromePalette::for_course(&course)
+        );
+        assert_eq!(accent_in(&ctx, &course), accent(&course));
     }
 
     #[test]

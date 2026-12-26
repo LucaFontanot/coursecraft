@@ -114,6 +114,10 @@ impl Course {
 
         scoped.drop_quiz_references(|id| !kept_slide_ids.contains(id));
         scoped.drop_menu_references(|id| !kept_slide_ids.contains(id));
+        scoped.drop_custom_button_steps(|step| {
+            step.slide().is_some_and(|id| !kept_slide_ids.contains(id))
+                || step.scene().is_some_and(|id| !kept_scene_ids.contains(id))
+        });
         adjust_tracking_for_scope(&mut scoped, &kept_slide_ids);
 
         for scene in &mut scoped.scenes {

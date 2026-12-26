@@ -314,6 +314,20 @@ fn fixture_for(id: &str) -> Session {
         s.course.menu = Some(menu);
         s = Session::new(s.course.clone());
     }
+    if id.starts_with("player.button_") {
+        for n in 1..=2 {
+            s.course
+                .player
+                .buttons
+                .push(coursecraft_course::CustomButton {
+                    id: format!("extra{n}"),
+                    label: format!("Button {n}"),
+                    place: coursecraft_course::CustomButtonPlace::Bar,
+                    steps: Vec::new(),
+                });
+        }
+        s = Session::new(s.course.clone());
+    }
     if id == "slide.restore_placeholders" {
         s.course.scenes[0].slides[0]
             .hidden_placeholders
@@ -2317,6 +2331,13 @@ fn command_cases() -> Vec<(&'static str, Json)> {
         ("menu.entry_move", json!({ "id": "extra2", "to": 0 })),
         ("menu.entry_indent", json!({ "id": "extra2", "by": 1 })),
         ("menu.entry_remove", json!({ "id": "extra1" })),
+        ("player.button_add", json!({ "label": "Help" })),
+        (
+            "player.button_update",
+            json!({ "id": "extra1", "label": "Glossary" }),
+        ),
+        ("player.button_move", json!({ "id": "extra2", "to": 0 })),
+        ("player.button_remove", json!({ "id": "extra1" })),
         (
             "resource.add",
             json!({ "title": "Doc", "target": { "kind": "url", "url": "https://example.com/doc" } }),

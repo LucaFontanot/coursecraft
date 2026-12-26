@@ -302,9 +302,9 @@ element! {
 }
 
 element! {
-    /// `<accent>`: ❓ Not studied yet.
+    /// `<accent>`: The player's accent colour → `theme.player.accent`, when it is linked to a theme colour.
     ///
-    /// ❓ Import: ignored.
+    /// 🟡 Import: mapped.
     ///
     /// Inside: `dark`, `light`.
     ///
@@ -612,9 +612,9 @@ element! {
 }
 
 element! {
-    /// `<customColors>`: Custom player colours.
+    /// `<customColors>`: Custom player colours: the variant `themeKind` names is read.
     ///
-    /// 🟡 Import: ignored.
+    /// 🟡 Import: parsed.
     ///
     /// Inside: `player`.
     ///
@@ -1080,9 +1080,9 @@ element! {
 }
 
 element! {
-    /// `<pageBackground>`: Background of the page around the player.
+    /// `<pageBackground>`: Background of the page around the player → `theme.player.ground`, when it is linked to a theme colour.
     ///
-    /// 🟡 Import: ignored.
+    /// 🟡 Import: mapped.
     ///
     /// Inside: `dark`, `light`.
     ///
@@ -1106,9 +1106,9 @@ element! {
         ///
         /// ❓ Import: ignored. Seen as: text.
         closedcaptionsfontname: String = "closedcaptionsfontname",
-        /// `@fontname`: ❓ Not studied yet.
+        /// `@fontname`: Font of the classic player → `theme.player.font`.
         ///
-        /// ❓ Import: ignored. Seen as: text.
+        /// 🟡 Import: mapped. Seen as: text.
         fontname: String = "fontname",
         /// `@fontscale`: ❓ Not studied yet.
         ///
@@ -1150,9 +1150,9 @@ element! {
         ///
         /// ❓ Import: ignored. Seen as: text, token.
         unifiedclosedcaptionsfontname: String = "unifiedclosedcaptionsfontname",
-        /// `@unifiedfontname`: ❓ Not studied yet.
+        /// `@unifiedfontname`: Font of the modern player → `theme.player.font`.
         ///
-        /// ❓ Import: ignored. Seen as: text, token.
+        /// 🟡 Import: mapped. Seen as: text, token.
         unifiedfontname: String = "unifiedfontname",
         /// `@version`: ❓ Not studied yet.
         ///
@@ -1222,13 +1222,13 @@ element! {
 token_enum! {
     /// The values of `<resumesettings>`'s `@restartresume`.
     ResumesettingsRestartresume {
-        /// `Prompt`: ❓ Not studied yet.
+        /// `Prompt`: Ask the learner → `ask`.
         ///
-        /// ❓ Import: ignored.
+        /// 🟡 Import: mapped.
         Prompt = "Prompt",
-        /// `Never`: ❓ Not studied yet.
+        /// `Never`: Start from the beginning → `never`.
         ///
-        /// ❓ Import: ignored.
+        /// 🟡 Import: mapped.
         Never = "Never",
     }
 }
@@ -1244,9 +1244,9 @@ element! {
         ///
         /// ❓ Import: ignored. Seen as: bool.
         ignorecookie: Flag = "ignorecookie",
-        /// `@restartresume`: ❓ Not studied yet.
+        /// `@restartresume`: What a new launch does with saved progress → `player.resume`.
         ///
-        /// ❓ Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         restartresume: ResumesettingsRestartresume = "restartresume",
     }
 }
@@ -1488,9 +1488,9 @@ element! {
 }
 
 element! {
-    /// `<themecolor>`: Player theme colour.
+    /// `<themecolor>`: The theme colour a player colour is linked to.
     ///
-    /// 🟡 Import: ignored.
+    /// 🟡 Import: parsed.
     ///
     /// Inside: `color`.
     ///

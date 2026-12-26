@@ -8,13 +8,13 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Feature | Structures | Import | Notes |
 |---|---|---|---|
-| Player kind and theme | `playerType`, `themeKind`, `colorscheme`, `unifiedcolorscheme`, `customColors` | — | |
+| Player kind and theme | `playerType`, `themeKind`, `colorscheme`, `unifiedcolorscheme`, `customColors` | 🟡 | Light or dark, the font, and the accent and page colour linked to a theme colour → `theme.player`; the colour schemes are not read |
 | Controls shown | `ShowSeekBar`, `ShowVolumeControl`, `ShowSettingsControl`, `ShowFullscreenControl`, `control_options`, … | — | |
-| Menu and navigation | `MenuFlow`, `navigationsettings`, `resumesettings`, `browsersettings` | — | |
+| Menu and navigation | `MenuFlow`, `navigationsettings`, `resumesettings`, `browsersettings` | 🟡 | `resumesettings@restartresume` → `player.resume`; the flow is read from `control_options` |
 | Text labels | `textlabels@code`, `textlabels/strings/string` | 🟡 | The code → `language` (except `en-US`, the default); the Submit label and the feedback titles; other labels are not read |
 | Logo | `logo@assetguid`, option `logo_enabled` | ✅ | → `player.logo` |
 | Resources | `resources/items/item@title`, `@url` | 🟡 | → `resources`, for web and mail addresses, unless the tab is off; files are reported |
-| Glossary, links | `glossary`, `links` | — | No sample has a glossary term |
+| Glossary, links | `glossary`, `links` | 📝 | No sample has a glossary term; the number of links is reported |
 | Player button triggers | `triggers/trigger/triggerdata` | — | |
 | Accessibility settings | `accessibilitysettings` | — | |
 
@@ -262,7 +262,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 6 (3) |  |  | ❓ | ignored |
+| (element) | 6 (3) |  | The player's accent colour → `theme.player.accent`, when it is linked to a theme colour | 🟡 | mapped |
 | `@name` | 4 (2) | token |  | ❓ | ignored |
 
 ### `accessibilitysettings`
@@ -408,7 +408,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 12 (12) |  | Custom player colours | 🟡 | ignored |
+| (element) | 12 (12) |  | Custom player colours: the variant `themeKind` names is read | 🟡 | parsed |
 
 ### `dark`
 
@@ -651,7 +651,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 7 (6) |  | Background of the page around the player | 🟡 | ignored |
+| (element) | 7 (6) |  | Background of the page around the player → `theme.player.ground`, when it is linked to a theme colour | 🟡 | mapped |
 
 ### `player`
 
@@ -662,7 +662,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | (element) | 33 (33) |  | Player settings part (an escaped document); not imported | 🟡 | ignored |
 | `@captionFontScale` | 12 (12) | int [100.0 … 150.0] |  | ❓ | ignored |
 | `@closedcaptionsfontname` | 32 (32) | text |  | ❓ | ignored |
-| `@fontname` | 33 (33) | text |  | ❓ | ignored |
+| `@fontname` | 33 (33) | text | Font of the classic player → `theme.player.font` | 🟡 | mapped |
 | `@fontscale` | 33 (33) | int [100.0 … 122.0] |  | ❓ | ignored |
 | `@framename` | 1 (1) | token |  | ❓ | ignored |
 | `@guid` | 33 (33) | guid |  | ❓ | ignored |
@@ -673,7 +673,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@restrictbuttons` | 32 (32) | bool |  | ❓ | ignored |
 | `@soundeffects` | 1 (1) | bool |  | ❓ | ignored |
 | `@unifiedclosedcaptionsfontname` | 32 (32) | text, token |  | ❓ | ignored |
-| `@unifiedfontname` | 32 (32) | text, token |  | ❓ | ignored |
+| `@unifiedfontname` | 32 (32) | text, token | Font of the modern player → `theme.player.font` | 🟡 | mapped |
 | `@version` | 33 (33) | int [3.0 … 3.0] |  | ❓ | ignored |
 
 ### `playerType`
@@ -722,9 +722,9 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 |---|---|---|---|---|---|
 | (element) | 33 (33) |  | Player resume settings | 🟡 | ignored |
 | `@ignorecookie` | 33 (33) | bool |  | ❓ | ignored |
-| `@restartresume` | 33 (33) | token |  | ❓ | ignored |
-| `@restartresume` = `Prompt` | 31 (31) |  |  | ❓ | ignored |
-| `@restartresume` = `Never` | 2 (2) |  |  | ❓ | ignored |
+| `@restartresume` | 33 (33) | token | What a new launch does with saved progress → `player.resume` | 🟡 | mapped |
+| `@restartresume` = `Prompt` | 31 (31) |  | Ask the learner → `ask` | 🟡 | mapped |
+| `@restartresume` = `Never` | 2 (2) |  | Start from the beginning → `never` | 🟡 | mapped |
 
 ### `righttoleft`
 
@@ -870,7 +870,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 49 (31) |  | Player theme colour | 🟡 | ignored |
+| (element) | 49 (31) |  | The theme colour a player colour is linked to | 🟡 | parsed |
 
 ### `trigger`
 

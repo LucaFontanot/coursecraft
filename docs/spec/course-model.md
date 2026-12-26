@@ -33,6 +33,8 @@ Course
 │                    logo? (project-relative image src, shown in the strip, max 28 pt high),
 │                    cover? (project-relative image src, the course image behind the web
 │                            player's Play button; omitted when unset),
+│                    backdrop? (project-relative image src, the picture around the slide),
+│                    size=fit (fit|actual|fill; omitted when fit),
 │                    layout=classic (classic|sidebar|sidebar_right|top_bar; omitted when classic),
 │                    navigation=free (free|restricted|locked),
 │                    next_requires={"kind":"nothing"} (nothing|timeline_ends|media_ends|variable{name}),
@@ -40,10 +42,13 @@ Course
 │                    resume=always (always|never|ask; what a returning learner finds; omitted when always),
 │                    swipe_prev, swipe_next (default true; touch swipe to previous/next, omitted when true),
 │                    keyboard_shortcuts=true (the player's own keys; omitted when true),
+│                    learner_settings=false (text size, contrast, motion and keys for the learner; omitted when false),
 │                    caption_style? {font?, size_permille=38 (15..=150, thousandths of the displayed slide height),
 │                            text_color="#FFFFFF", background_color="#000000", background_opacity=78 (0..=100),
 │                            position=bottom (bottom|top)} (each field and the whole object omitted at its default;
 │                            hostile values clamp or fall back to the default on load),
+│                    buttons[]? {id, label, place=bar (bar|tab), steps[] {action, condition?}}
+│                            (your own player buttons, at most 8; omitted when none),
 │                    english_labels=false (published packages only: the built-in labels show in
 │                            English, see Localisation; omitted when false)}
 ├─ resources[]?     {id, title, target: {kind:"url", url (http|https|mailto)} | {kind:"file", src}}
@@ -1096,7 +1101,8 @@ When importing presentations from PowerPoint (.pptx), speaker notes defined on t
 - Deleting a slide takes its entries out; what was under them moves up a level. A heading goes when every slide under it went and it has no link under it; a menu left empty goes. A publish of one scene or slide does the same with the slides it leaves out.
 - `menu.create` starts from the scenes; its headings keep the translations of the scene titles.
 - A slide added to the course is not added to the tree: `menu.add_missing` and the Player window say which are missing and add them.
-- Player presets and theme packs do not carry the menu: it names this course's slides.
+- A player preset (`course.export_player`) carries how the menu looks, `menu {numbered, search}`, and not its entries: they name this course's slides. Importing it into a course without a menu of its own skips that part and says so. A theme pack carries neither.
+- An exported player preset holds every part of `player` and `theme.player`, also those at their default. A part an older preset does not know (your own buttons with their translations, the backdrop, the size, the learner's settings, the caption look, the own colours and so on) stays as the course has it; only a preset with a list of `buttons`, even an empty one, replaces them, and the result says how many went. The parts the first presets already had (`logo`, `cover`, `layout`, `mode` and the like) were left out at their default, so a missing one still means the default.
 
 ## Theme
 
@@ -1369,6 +1375,10 @@ Unset `output` (and no legacy `image_quality`) means Original, so a course saved
 ## Player layout and look
 
 `player.layout` picks how the player arranges its parts: `classic` (default) lets the slide fill the frame and opens the menu as a drawer over it; `sidebar` keeps the menu open in a column at the left, with the slide and the control strip beside it and no menu button on the strip; `sidebar_right` does the same at the right (both change sides in a right-to-left course); `top_bar` draws the control strip over the slide, with a tab for the menu and for each list the course has. A player without its bar is `show_bar: false`, whatever the layout: the checker then warns about each slide with no way on. The column needs the player bar and the slide menu (`show_bar`, `show_menu`, including their per-slide values); without them, and in a frame narrower than 720 or shorter than 480 points (phones, either way up), the player uses the classic layout. `player.cover` is a picture the published web player shows behind its Play button before the course starts (see `docs/spec/triggers.md`, Start gate). Both are set with `course.set_player`; `cover`, like `logo`, must be a safe relative path to an image.
+
+`player.size` is how large the slide is drawn (`fit`, `actual`, `fill`) and `player.backdrop` the picture around it, both set with `course.set_player`; see `docs/spec/triggers.md`, Size and backdrop. `backdrop` must be a safe relative path to an image, and the checker warns when `fill` hides it.
+
+`player.buttons` are the author's own buttons, edited with `player.button_add`, `player.button_update`, `player.button_move` and `player.button_remove`. What a press does is in `docs/spec/triggers.md`, Your own player buttons. A label is required, at most 200 bytes, and is a text to translate with the id `player_button/<id>/label`. A button has at most 20 steps, and the scripts of all the buttons together at most 64 KiB. Deleting a slide or a scene removes the steps that name it, and a button that is left with none; a variable that a step uses cannot be deleted. Importing a player preset leaves out each step that names a slide, scene or variable the course does not have, or that does not fit the variable's type here, and names it.
 
 `theme.player` is what the player is drawn with. Every field but `bar` and `bar_text` is omitted at its default, so a course that sets none saves as before.
 

@@ -2,14 +2,16 @@
 //! dark mode and the bar's colours. Changes go through `course.set_theme`.
 
 use coursecraft_course::{
-    DEFAULT_PLAYER_RADIUS, MAX_PLAYER_RADIUS, PlayerColorSource, PlayerTheme,
+    DEFAULT_PLAYER_RADIUS, MAX_PLAYER_RADIUS, PlayerColorSource, PlayerSettings, PlayerSize,
+    PlayerTheme,
 };
 use coursecraft_render::{SPACE_SM, SPACE_XS};
 use egui::{DragValue, Ui};
 use serde_json::{Map, Value as Json, json};
 
 use crate::Editor;
-use crate::dialog::{help, section};
+use crate::course_settings::{ImageChoice, image_picker};
+use crate::dialog::{Form, help, section};
 use crate::font_picker::{FontPickerAction, show_font_picker};
 use crate::properties::{is_committed, show_color_field};
 
@@ -60,6 +62,7 @@ impl LookBuffers {
 
     /// The colours that may be left to the light or dark mode.
     pub(crate) fn show_colors(&mut self, ui: &mut Ui, theme: &PlayerTheme) -> Option<Json> {
+        use crate::i18n::looked_up_later;
         section(ui, crate::tl!("Other player colours"));
         help(
             ui,
@@ -69,10 +72,10 @@ impl LookBuffers {
         );
         ui.add_space(SPACE_XS);
         let labels = [
-            crate::tl!("Around the slide"),
-            crate::tl!("Menu"),
-            crate::tl!("Menu text"),
-            crate::tl!("Player accent"),
+            looked_up_later("Around the slide"),
+            looked_up_later("Menu"),
+            looked_up_later("Menu text"),
+            looked_up_later("Player accent"),
         ];
         let ids = [
             "player_look_ground",
@@ -122,6 +125,84 @@ pub(crate) fn show_source(ui: &mut Ui, theme: &PlayerTheme) -> Option<Json> {
         );
     }
     (colors != theme.colors).then(|| json!({ "player_colors": colors }))
+}
+
+/// What [`show_size`] asks for.
+#[derive(Default)]
+pub(crate) struct SizeEdit {
+    /// `course.set_player` parameters.
+    pub run: Option<Json>,
+    /// Ask for a picture file for the backdrop.
+    pub pick_file: bool,
+}
+
+fn size_label(size: PlayerSize) -> &'static str {
+    match size {
+        PlayerSize::Fit => crate::tl!("Fit the window"),
+        PlayerSize::Actual => crate::tl!("Actual size"),
+        PlayerSize::Fill => crate::tl!("Fill the window"),
+    }
+}
+
+fn size_hint(size: PlayerSize) -> &'static str {
+    match size {
+        PlayerSize::Fit => crate::tl!("The slide is as large as the window lets it."),
+        PlayerSize::Actual => {
+            crate::tl!("The slide never grows past its own size. It shrinks in a small window.")
+        }
+        PlayerSize::Fill => {
+            crate::tl!("The slide fits the window, and its background goes on to the edges.")
+        }
+    }
+}
+
+/// How large the slide is, and the picture around it.
+pub(crate) fn show_size(
+    ui: &mut Ui,
+    player: &PlayerSettings,
+    media: &[(String, std::sync::Arc<[u8]>)],
+) -> SizeEdit {
+    let mut edit = SizeEdit::default();
+    section(ui, crate::tl!("Slide size"));
+    let mut size = player.size;
+    crate::widgets::styled_combo(ui, "course_player_size", 180.0)
+        .selected_text(size_label(size))
+        .show_ui(ui, |ui| {
+            for choice in [PlayerSize::Fit, PlayerSize::Actual, PlayerSize::Fill] {
+                ui.selectable_value(&mut size, choice, size_label(choice))
+                    .on_hover_text(size_hint(choice));
+            }
+        });
+    help(ui, size_hint(size));
+    if size != player.size {
+        edit.run = Some(json!({ "size": size }));
+    }
+    if player.size == PlayerSize::Fill && player.backdrop.is_none() {
+        return edit;
+    }
+    ui.add_space(SPACE_XS);
+    let label = crate::tl!("Picture around the slide");
+    let form = Form::new(ui, &[label]);
+    match image_picker(
+        ui,
+        &form,
+        label,
+        "course_player_backdrop",
+        player.backdrop.as_deref(),
+        media,
+    ) {
+        Some(ImageChoice::Set(src)) => edit.run = Some(json!({ "backdrop": src })),
+        Some(ImageChoice::Clear) => edit.run = Some(json!({ "backdrop": null })),
+        Some(ImageChoice::Add) => edit.pick_file = true,
+        None => {}
+    }
+    let text = if player.size == PlayerSize::Fill {
+        crate::tl!("It does not show while the slide fills the window.")
+    } else {
+        crate::tl!("Without one, the colour Around the slide shows (Colours).")
+    };
+    form.help(ui, text);
+    edit
 }
 
 /// The corners of the bar and its buttons.

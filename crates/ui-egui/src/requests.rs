@@ -89,6 +89,8 @@ pub enum PlayerImage {
     Logo,
     /// The picture behind the Play button before the course starts (`player.cover`).
     Cover,
+    /// The picture around the slide (`player.backdrop`).
+    Backdrop,
 }
 
 impl PlayerImage {
@@ -98,6 +100,7 @@ impl PlayerImage {
         match self {
             Self::Logo => "logo",
             Self::Cover => "cover",
+            Self::Backdrop => "backdrop",
         }
     }
 }

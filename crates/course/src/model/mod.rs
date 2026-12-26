@@ -7,6 +7,7 @@ mod comments_tests;
 mod components;
 #[cfg(test)]
 mod components_tests;
+mod custom_buttons;
 mod languages;
 #[cfg(test)]
 mod masters_layout_tests;
@@ -15,6 +16,7 @@ mod masters_play;
 mod masters_play_tests;
 mod menu;
 mod objects;
+mod player_size;
 mod player_theme;
 mod questions;
 mod quiz;
@@ -30,6 +32,10 @@ pub(crate) use components::whole_group;
 pub use components::{
     ComponentAspect, ComponentCopy, ComponentError, CopyMarks, CopyTotals,
     MAX_COMPONENT_COPY_OBJECTS, MAX_COMPONENT_COPY_TRIGGERS, MAX_COMPONENT_OBJECTS, MAX_COMPONENTS,
+};
+pub use custom_buttons::{
+    CustomButton, CustomButtonPlace, CustomButtonStep, MAX_CUSTOM_BUTTON_LABEL_BYTES,
+    MAX_CUSTOM_BUTTON_STEPS, MAX_CUSTOM_BUTTONS,
 };
 pub use languages::{
     CourseLanguage, LanguageFile, MAX_COURSE_ID_CHARS, MAX_COURSE_LANGUAGES, MAX_LANGUAGE_MEDIA,
@@ -82,6 +88,7 @@ pub use objects::{
 };
 pub use objects::{MAX_MEDIA_RATE, MIN_MEDIA_RATE, is_normal_media_rate, sane_media_rate};
 pub use objects::{MAX_MOTION_REPEAT, MOTION_SPEED_RANGE};
+pub use player_size::PlayerSize;
 pub use player_theme::{
     DEFAULT_PLAYER_RADIUS, MAX_PLAYER_RADIUS, PlayerColorSource, PlayerColors, PlayerTheme,
 };

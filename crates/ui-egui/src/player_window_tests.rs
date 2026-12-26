@@ -48,8 +48,11 @@ fn window(h: &TestHarness) -> &PlayerWindow {
 
 /// Bring `label` into view in the options column and return where it is.
 fn row(h: &mut TestHarness, label: &str) -> Pos2 {
+    // The heading of the options column, not the same word in the preview beside it.
     let anchor = h
-        .find_text_last(window(h).category.label())
+        .find_texts(window(h).category.label())
+        .into_iter()
+        .rfind(|at| at.x < 640.0)
         .expect("category heading");
     for _ in 0..40 {
         if let Some((pos, _)) = h
@@ -347,6 +350,8 @@ fn every_player_setting_is_reachable() {
             &[
                 "Classic",
                 "Fixed side menu",
+                "Slide size",
+                "Picture around the slide",
                 "Show the player bar",
                 "Previous and Next buttons",
                 "Submit button on question slides",
@@ -372,6 +377,7 @@ fn every_player_setting_is_reachable() {
         ),
         (PlayerCategory::Resources, &["Add resource"][..]),
         (PlayerCategory::Glossary, &["Add term", "Sort A–Z"][..]),
+        (PlayerCategory::Buttons, &["Add a button"][..]),
         (
             PlayerCategory::Colours,
             &["Dark", "Light", "Bar fill", "Bar text", "Accent 1"][..],
@@ -799,12 +805,9 @@ fn the_menu_editor_says_why_a_hidden_slide_does_not_show() {
     let mut h = harness(course, (1366.0, 768.0));
     h.editor.open_player_window_at(PlayerCategory::Menu, false);
     frames(&mut h, 3);
-    let said = |h: &TestHarness| {
-        h.last_widgets.iter().any(|node| {
-            node.label
-                .as_deref()
-                .is_some_and(|label| label.starts_with("The learner does not see this entry"))
-        })
-    };
-    assert!(said(&h));
+    let why = "The learner does not see this entry: its slide has Hide from navigation on (Properties, Slide).";
+    assert!(
+        h.scroll_to_text(why, egui::pos2(500.0, 400.0)).is_some(),
+        "the entry does not say why"
+    );
 }

@@ -11,6 +11,7 @@ use crate::{
     StateExtraKind, ValueKind,
 };
 
+mod custom_buttons;
 mod languages;
 mod menu;
 mod objects;
@@ -691,6 +692,10 @@ impl Course {
             return;
         }
         menu::check_menu(self, cx);
+        if cx.should_stop() {
+            return;
+        }
+        custom_buttons::check_custom_buttons(self, cx);
         if cx.should_stop() {
             return;
         }
@@ -2329,6 +2334,22 @@ fn check_logo(course: &Course, cx: &mut Ctx<'_>) {
         cx.err_at(
             "player/cover",
             format!("course image {cover:?} must be a safe relative path to an image"),
+        );
+    }
+    let Some(backdrop) = &course.player.backdrop else {
+        return;
+    };
+    if !crate::is_image_src(backdrop) {
+        cx.err_at(
+            "player/backdrop",
+            format!(
+                "the picture around the slide {backdrop:?} must be a safe relative path to an image"
+            ),
+        );
+    } else if course.player.size == crate::PlayerSize::Fill {
+        cx.warn_at(
+            "player/backdrop",
+            "the player fills the window with the slide's own background, so the picture around the slide never shows",
         );
     }
 }

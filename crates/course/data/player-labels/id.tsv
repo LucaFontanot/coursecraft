@@ -28,6 +28,16 @@ tabGlossary	Glosarium
 tabTranscript	Transkrip
 glossarySearch	Cari di glosarium
 menuSearch	Cari di menu
+nothingFound	Tidak ada yang ditemukan
+moreButtons	Lainnya
+learnerSettings	Pengaturan aksesibilitas
+textSize	Ukuran teks
+highContrast	Kontras tinggi
+lessMotion	Kurangi gerakan
+keyboardShortcuts	Pintasan keyboard
+shortcutMove	Kontrol berikutnya (Tab)
+shortcutUse	Gunakan kontrol (Enter)
+shortcutClose	Tutup (Esc)
 transcriptEmpty	Slide ini tidak memiliki transkrip.
 closeOutlineTooltip	Tutup kerangka (Esc)
 courseComplete	Kursus selesai

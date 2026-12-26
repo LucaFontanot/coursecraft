@@ -1449,6 +1449,21 @@ fn b08_should_hide_dom_overlays_covers_gate_ended_drawer_and_lightbox() {
             let _ = frame.show(ui, &player, &mut view, None);
         });
         full.drop_without_applying_deltas();
+        // Let go of the key: held down, it would count as one press.
+        let released = egui::RawInput {
+            events: vec![egui::Event::Key {
+                key: egui::Key::M,
+                physical_key: None,
+                pressed: false,
+                repeat: false,
+                modifiers: egui::Modifiers::default(),
+            }],
+            ..Default::default()
+        };
+        let full = ctx.run_ui(released, |ui| {
+            let _ = frame.show(ui, &player, &mut view, None);
+        });
+        full.drop_without_applying_deltas();
     };
     toggle_drawer(&ctx, &mut frame);
     assert!(frame.drawer_open(), "expected drawer to open");

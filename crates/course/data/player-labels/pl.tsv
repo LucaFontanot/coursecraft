@@ -28,6 +28,16 @@ tabGlossary	Słowniczek
 tabTranscript	Transkrypcja
 glossarySearch	Szukaj w słowniczku
 menuSearch	Szukaj w menu
+nothingFound	Nic nie znaleziono
+moreButtons	Więcej
+learnerSettings	Ustawienia dostępności
+textSize	Rozmiar tekstu
+highContrast	Wysoki kontrast
+lessMotion	Mniej ruchu
+keyboardShortcuts	Skróty klawiszowe
+shortcutMove	Następny element (Tab)
+shortcutUse	Użyj elementu (Enter)
+shortcutClose	Zamknij (Esc)
 transcriptEmpty	Ten slajd nie ma transkrypcji.
 closeOutlineTooltip	Zamknij spis treści (Esc)
 courseComplete	Kurs ukończony

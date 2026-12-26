@@ -627,6 +627,15 @@ pub(crate) fn check_unchanged_variables(course: &Course, issues: &mut Vec<Issue>
     {
         collect_slide_var_writers(slide, &mut modified, &mut has_js);
     }
+    for step in course.player.buttons.iter().flat_map(|b| &b.steps) {
+        match &step.action {
+            Action::SetVariable { variable, .. } => {
+                modified.insert(variable.as_str());
+            }
+            Action::RunJavaScript { .. } => has_js = true,
+            _ => {}
+        }
+    }
 
     let total_play = course.slides().count();
     let mut play_index = 0usize;

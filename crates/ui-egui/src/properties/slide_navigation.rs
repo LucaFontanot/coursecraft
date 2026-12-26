@@ -58,7 +58,7 @@ pub(super) fn show_slide_navigation_rules(
     let mut switch = |ui: &mut Ui, key: &str, on: bool, inverted: bool, label: &str, help: &str| {
         inspector_row(ui, "", |ui| {
             let mut shown = on != inverted;
-            if crate::widgets::checkbox(ui, &mut shown, label)
+            if crate::widgets::wrapping_checkbox(ui, &mut shown, label)
                 .on_hover_text(help)
                 .changed()
             {
@@ -125,7 +125,7 @@ fn lock_rows(
 ) {
     let mut locked = stored.is_some();
     let changed = inspector_row(ui, "", |ui| {
-        crate::widgets::checkbox(ui, &mut locked, label)
+        crate::widgets::wrapping_checkbox(ui, &mut locked, label)
             .on_hover_text(help)
             .changed()
     });

@@ -1412,6 +1412,13 @@ pub fn normalize(setting: &str) -> String {
     }
 }
 
+/// `source` as it is, for a text that the row drawing it looks up: `cargo xtask i18n-texts`
+/// lists what is passed here.
+#[must_use]
+pub const fn looked_up_later(source: &'static str) -> &'static str {
+    source
+}
+
 /// `source` in the current language.
 ///
 /// ```ignore

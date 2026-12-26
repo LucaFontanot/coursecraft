@@ -388,9 +388,9 @@ token_enum! {
         ///
         /// 🟡 Import: ignored.
         User = "user",
-        /// `auto`: When the timeline ends.
+        /// `auto`: When the timeline ends → `auto_advance`.
         ///
-        /// 🟡 Import: ignored.
+        /// 🟡 Import: mapped.
         Auto = "auto",
     }
 }
@@ -474,9 +474,9 @@ element! {
     ///
     /// Holds: `bg`, `clrLst`, `localizedName`, `localizedNote`, `navData`, `note`, `panRect`, `panTime`, `propBag`, `shapeLst`, `sldLayerLst`, `sz`, `szCalc`, `thumb`, `tmCtxLst`, `tmProps`, `trans`, `trigLst`.
     Sld = "sld" {
-        /// `@advMode`: How the slide advances.
+        /// `@advMode`: How the slide advances → `slide.player.auto_advance`.
         ///
-        /// 🟡 Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         adv_mode: SldAdvMode = "advMode",
         /// `@assetG`: Asset link.
         ///
@@ -510,9 +510,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: int [0.0 … 0.0].
         id: Num = "id",
-        /// `@includeInSlideCounts`: Counted in slide number variables.
+        /// `@includeInSlideCounts`: Counted in slide number variables; `false` → `slide.player.uncounted`.
         ///
-        /// 🟡 Import: ignored. Seen as: bool.
+        /// 🟡 Import: mapped. Seen as: bool.
         include_in_slide_counts: Flag = "includeInSlideCounts",
         /// `@isDrawingThemeUpgraded`: Editor upgrade marker.
         ///
@@ -542,9 +542,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: empty.
         role: String = "role",
-        /// `@showInReview`: Shown when reviewing a quiz.
+        /// `@showInReview`: Shown when reviewing a quiz; `false` → `slide.player.skip_in_review`.
         ///
-        /// 🟡 Import: ignored. Seen as: bool.
+        /// 🟡 Import: mapped. Seen as: bool.
         show_in_review: Flag = "showInReview",
         /// `@showMasterSp`: Named for drawing master objects, but the player draws them while it is `false` too.
         ///

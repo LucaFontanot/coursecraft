@@ -6,12 +6,13 @@ use coursecraft_format::xliff::{ImportReport, XliffDocument};
 use std::collections::{BTreeMap, HashSet};
 
 use coursecraft_course::{
-    ALL_THEME_COLOR_SLOTS, Autofit, BackgroundAudio, Color, Course, FontFace, FontStyle, Guide,
-    Location, MAX_FONT_FACES, MAX_FONT_FAMILY_CHARS, MAX_PLAYER_PRESET_BYTES, MAX_PLAYER_RADIUS,
-    Object, ObjectKind, PLAYER_LABEL_PREFIX, PLAYER_PRESET_VERSION, Paragraph, PlayerPreset,
-    PlayerTheme, QuizTracking, RandomStart, Rect, Slide, SlidesViewedTracking, StateExtraKind,
-    StringTarget, TextRun, TextStyle, Theme, Value, ValueKind, VariableDef,
-    course_string_locations, find_in_course, normalize_hex, replace_in_target, string_mut,
+    ALL_THEME_COLOR_SLOTS, Autofit, BackgroundAudio, Color, Course, CustomButton, FontFace,
+    FontStyle, Guide, Location, MAX_CUSTOM_BUTTON_STEPS, MAX_FONT_FACES, MAX_FONT_FAMILY_CHARS,
+    MAX_PLAYER_PRESET_BYTES, MAX_PLAYER_RADIUS, Object, ObjectKind, PLAYER_LABEL_PREFIX,
+    PLAYER_PRESET_VERSION, Paragraph, PlayerPreset, PlayerTheme, PresetMenu, QuizTracking,
+    RandomStart, Rect, Slide, SlidesViewedTracking, StateExtraKind, StringTarget, TextRun,
+    TextStyle, Theme, Value, ValueKind, VariableDef, course_string_locations, find_in_course,
+    normalize_hex, replace_in_target, string_mut,
 };
 use serde_json::{Value as Json, json};
 
@@ -182,6 +183,9 @@ pub(super) fn course_set_player(s: &mut Session, p: &Json) -> Result<Json> {
     if let Some(v) = opt::<bool>(C, p, "show_fullscreen")? {
         s.course.player.show_fullscreen = v;
     }
+    if let Some(v) = opt::<bool>(C, p, "learner_settings")? {
+        s.course.player.learner_settings = v;
+    }
     if let Some(v) = opt::<bool>(C, p, "show_transcript")? {
         s.course.player.show_transcript = v;
     }
@@ -232,6 +236,21 @@ pub(super) fn course_set_player(s: &mut Session, p: &Json) -> Result<Json> {
             s.course.player.cover = Some(src);
         }
         Some(_) => return Err(bad(C, "`cover`: expected string or null")),
+    }
+    match obj(C, p)?.get("backdrop") {
+        None => {}
+        Some(Json::Null) => s.course.player.backdrop = None,
+        Some(Json::String(src)) => {
+            let src = text(C, src.clone(), "backdrop")?;
+            if !coursecraft_course::is_image_src(&src) {
+                return Err(bad(C, "`backdrop` must be a safe path to an image file"));
+            }
+            s.course.player.backdrop = Some(src);
+        }
+        Some(_) => return Err(bad(C, "`backdrop`: expected string or null")),
+    }
+    if let Some(v) = opt::<coursecraft_course::PlayerSize>(C, p, "size")? {
+        s.course.player.size = v;
     }
     if let Some(v) = opt::<coursecraft_course::PlayerLayout>(C, p, "layout")? {
         s.course.player.layout = v;
@@ -427,7 +446,28 @@ pub(super) fn course_set_strings(s: &mut Session, p: &Json) -> Result<Json> {
 
 pub(super) fn course_export_player(s: &mut Session, _p: &Json) -> Result<Json> {
     let preset = PlayerPreset::from_course(&s.course);
-    serde_json::to_value(&preset).map_err(|e| bad("course.export_player", e.to_string()))
+    preset
+        .to_json()
+        .map_err(|e| bad("course.export_player", e.to_string()))
+}
+
+/// The preset in `json`, a JSON text or object, and the JSON it was read from.
+fn read_player_preset(cmd: &str, json: &Json) -> Result<(PlayerPreset, Json)> {
+    let invalid = |e: serde_json::Error| bad(cmd, format!("invalid player preset JSON: {e}"));
+    let text = match json {
+        Json::String(raw) => raw.clone(),
+        Json::Object(_) => serde_json::to_string(json).map_err(invalid)?,
+        _ => return Err(bad(cmd, "`json` must be a JSON string or object")),
+    };
+    if text.len() > MAX_PLAYER_PRESET_BYTES {
+        return Err(bad(
+            cmd,
+            format!("player preset exceeds {MAX_PLAYER_PRESET_BYTES} bytes"),
+        ));
+    }
+    let preset = serde_json::from_str(&text).map_err(invalid)?;
+    let raw = serde_json::from_str(&text).map_err(invalid)?;
+    Ok((preset, raw))
 }
 
 pub(super) fn course_import_player(s: &mut Session, p: &Json) -> Result<Json> {
@@ -438,31 +478,7 @@ pub(super) fn course_import_player(s: &mut Session, p: &Json) -> Result<Json> {
     let raw_json = obj(C, p)?
         .get("json")
         .ok_or_else(|| bad(C, "missing `json`"))?;
-    let preset: PlayerPreset = match raw_json {
-        Json::String(raw) => {
-            if raw.len() > MAX_PLAYER_PRESET_BYTES {
-                return Err(bad(
-                    C,
-                    format!("player preset exceeds {MAX_PLAYER_PRESET_BYTES} bytes"),
-                ));
-            }
-            serde_json::from_str(raw)
-                .map_err(|e| bad(C, format!("invalid player preset JSON: {e}")))?
-        }
-        val @ Json::Object(_) => {
-            let serialized = serde_json::to_string(val)
-                .map_err(|e| bad(C, format!("invalid player preset JSON: {e}")))?;
-            if serialized.len() > MAX_PLAYER_PRESET_BYTES {
-                return Err(bad(
-                    C,
-                    format!("player preset exceeds {MAX_PLAYER_PRESET_BYTES} bytes"),
-                ));
-            }
-            serde_json::from_value(val.clone())
-                .map_err(|e| bad(C, format!("invalid player preset JSON: {e}")))?
-        }
-        _ => return Err(bad(C, "`json` must be a JSON string or object")),
-    };
+    let (mut preset, raw) = read_player_preset(C, raw_json)?;
 
     if preset.version != PLAYER_PRESET_VERSION {
         return Err(bad(
@@ -494,6 +510,16 @@ pub(super) fn course_import_player(s: &mut Session, p: &Json) -> Result<Json> {
         }
     }
 
+    if let Some(ref src) = preset.player.backdrop {
+        let _ = text(C, src.clone(), "backdrop")?;
+        if !coursecraft_course::is_image_src(src) {
+            return Err(bad(
+                C,
+                "`player.backdrop` must be a safe path to an image file",
+            ));
+        }
+    }
+
     let mut cleaned_strings = BTreeMap::new();
     for (key, val) in &preset.strings {
         let default = s
@@ -513,7 +539,7 @@ pub(super) fn course_import_player(s: &mut Session, p: &Json) -> Result<Json> {
 
     let available_media: Option<HashSet<String>> = opt(C, p, "available_media")?;
 
-    let mut next_player = preset.player;
+    let mut next_player = std::mem::take(&mut preset.player);
     // Only publish sets this, for the fonts of one package.
     next_player.english_labels = false;
     let mut skipped: Vec<String> = Vec::new();
@@ -524,6 +550,12 @@ pub(super) fn course_import_player(s: &mut Session, p: &Json) -> Result<Json> {
         {
             skipped.push(format!("cover ({src}): file not in this course"));
             next_player.cover = s.course.player.cover.clone();
+        }
+        if let Some(ref src) = next_player.backdrop
+            && !media.contains(src)
+        {
+            skipped.push(format!("backdrop ({src}): file not in this course"));
+            next_player.backdrop = s.course.player.backdrop.clone();
         }
         if let Some(ref src) = next_player.logo
             && !media.contains(src)
@@ -537,23 +569,82 @@ pub(super) fn course_import_player(s: &mut Session, p: &Json) -> Result<Json> {
         && check_next_requirement(s, C, &next_player.next_requires).is_err()
     {
         skipped.push(format!(
-            "next_requires ({name}): variable not in this course"
+            "next_requires ({name}): no true/false variable of that name in this course"
         ));
         next_player.next_requires = s.course.player.next_requires.clone();
     }
 
-    s.course.player = next_player;
-    s.course.theme.player = preset.theme;
-    s.course.strings = cleaned_strings;
+    for button in &mut next_player.buttons {
+        drop_steps_that_do_not_fit(C, &s.course, button, &mut skipped)?;
+    }
 
-    let applied = vec![
+    preset.player = next_player;
+    preset.keep_unknown_parts(&raw, &s.course);
+
+    let mut applied = vec![
         "player".to_owned(),
         "theme".to_owned(),
         "strings".to_owned(),
     ];
+    let old_buttons = std::mem::take(&mut s.course.player.buttons);
+    let mut replaced_buttons = 0;
+    if !old_buttons.is_empty() && old_buttons != preset.player.buttons {
+        replaced_buttons = old_buttons.len();
+        applied.push(format!(
+            "buttons (in place of the {replaced_buttons} this course had)"
+        ));
+    }
+    s.course.player = preset.player;
+    super::custom_buttons::forget_old_labels(&mut s.course, &old_buttons);
+    s.course.theme.player = preset.theme;
+    s.course.strings = cleaned_strings;
+    match (preset.menu, s.course.menu.as_mut()) {
+        (Some(look), Some(menu)) => {
+            menu.numbered = look.numbered;
+            menu.search = look.search;
+        }
+        (Some(look), None) if look != PresetMenu::default() => {
+            skipped.push("menu (numbers, search): this course has no menu of its own".to_owned());
+        }
+        _ => {}
+    }
 
     keep_valid(s, was_valid)?;
-    Ok(json!({ "applied": applied, "skipped": skipped }))
+    Ok(json!({
+        "applied": applied,
+        "skipped": skipped,
+        "replaced_buttons": replaced_buttons
+    }))
+}
+
+/// Leave out the steps of a preset's `button` that this course cannot use, each with its
+/// reason in `skipped`: an import never fails for one step.
+fn drop_steps_that_do_not_fit(
+    cmd: &str,
+    course: &Course,
+    button: &mut CustomButton,
+    skipped: &mut Vec<String>,
+) -> Result<()> {
+    if button.steps.len() > MAX_CUSTOM_BUTTON_STEPS {
+        return Err(bad(
+            cmd,
+            format!("a player button may have at most {MAX_CUSTOM_BUTTON_STEPS} steps"),
+        ));
+    }
+    let label = &button.label;
+    let mut place = 0_usize;
+    button.steps.retain(|step| {
+        place = place.saturating_add(1);
+        let reason = course.custom_button_step_error(step).or_else(|| {
+            let has = course.has_what_step_names(step);
+            (!has).then(|| "it names what is not in this course".to_owned())
+        });
+        if let Some(reason) = &reason {
+            skipped.push(format!("button {label:?}, step {place}: {reason}"));
+        }
+        reason.is_none()
+    });
+    Ok(())
 }
 
 /// A variable rule must name an existing true/false variable.
@@ -1399,7 +1490,7 @@ pub(super) fn course_replace(s: &mut Session, p: &Json) -> Result<Json> {
 }
 
 /// True for a string that validation rejects when it is blank: the course
-/// title, a glossary term, a resource or menu entry title, a fill-in accepted answer and a
+/// title, a glossary term, a resource or menu entry title, the label of a player button, a fill-in accepted answer and a
 /// matching pair side. Also a player label, which would leave a button without a name.
 fn is_required_non_empty(location: &Location) -> bool {
     if location.object.is_some() || location.layer.is_some() {
@@ -1411,7 +1502,8 @@ fn is_required_non_empty(location: &Location) -> bool {
             || field.starts_with(PLAYER_LABEL_PREFIX)
             || (field.starts_with("glossary/") && field.ends_with("/term"))
             || (field.starts_with("resource/") && field.ends_with("/title"))
-            || (field.starts_with("menu/") && field.ends_with("/title"));
+            || (field.starts_with("menu/") && field.ends_with("/title"))
+            || (field.starts_with("player_button/") && field.ends_with("/label"));
     }
     field.starts_with("question/accepted/")
         || (field.starts_with("question/pair/")

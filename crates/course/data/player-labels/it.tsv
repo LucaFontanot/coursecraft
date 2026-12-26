@@ -28,6 +28,16 @@ tabGlossary	Glossario
 tabTranscript	Trascrizione
 glossarySearch	Cerca nel glossario
 menuSearch	Cerca nel menu
+nothingFound	Nessun risultato
+moreButtons	Altro
+learnerSettings	Impostazioni di accessibilità
+textSize	Dimensione del testo
+highContrast	Contrasto elevato
+lessMotion	Meno movimento
+keyboardShortcuts	Scorciatoie da tastiera
+shortcutMove	Controllo successivo (Tab)
+shortcutUse	Usa il controllo (Invio)
+shortcutClose	Chiudi (Esc)
 transcriptEmpty	Questa diapositiva non ha una trascrizione.
 closeOutlineTooltip	Chiudi struttura (Esc)
 courseComplete	Corso completato

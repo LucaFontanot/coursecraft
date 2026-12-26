@@ -16,6 +16,7 @@ mod component;
 mod contrast;
 mod course;
 mod csv_import;
+mod custom_buttons;
 mod design;
 #[cfg(test)]
 pub(crate) use design::{design_fit_work, reset_design_fit_work};
@@ -178,7 +179,7 @@ static REGISTRY: &[Command] = &[
         label: "Player settings",
         menu: "Project/Player settings…",
         shortcut: None,
-        params: r##"{"show_bar"?: bool, "show_nav"?: bool, "show_submit"?: bool, "show_menu"?: bool, "show_seekbar"?: bool, "show_speed"?: bool, "show_fullscreen"?: bool, "show_transcript"?: bool, "show_title"?: bool, "show_volume"?: bool, "show_captions"?: bool, "swipe_to_navigate"?: bool, "swipe_prev"?: bool, "swipe_next"?: bool, "keyboard_shortcuts"?: bool, "logo"?: string|null, "cover"?: string|null, "layout"?: "classic"|"sidebar"|"sidebar_right"|"top_bar", "navigation"?: "free"|"restricted"|"locked", "next_requires"?: {"kind": "nothing"|"timeline_ends"|"media_ends"|"variable", "name"?: string}, "seekbar"?: "free"|"locked"|"until_timeline_ends", "resume"?: "always"|"never"|"ask", "caption_style"?: {"font"?: string|null, "size_permille"?: int 15..=150, "text_color"?: "#RRGGBB", "background_color"?: "#RRGGBB", "background_opacity"?: int 0..=100, "position"?: "bottom"|"top"}|null}"##,
+        params: r##"{"show_bar"?: bool, "show_nav"?: bool, "show_submit"?: bool, "show_menu"?: bool, "show_seekbar"?: bool, "show_speed"?: bool, "show_fullscreen"?: bool, "learner_settings"?: bool, "show_transcript"?: bool, "show_title"?: bool, "show_volume"?: bool, "show_captions"?: bool, "swipe_to_navigate"?: bool, "swipe_prev"?: bool, "swipe_next"?: bool, "keyboard_shortcuts"?: bool, "logo"?: string|null, "cover"?: string|null, "backdrop"?: string|null, "size"?: "fit"|"actual"|"fill", "layout"?: "classic"|"sidebar"|"sidebar_right"|"top_bar", "navigation"?: "free"|"restricted"|"locked", "next_requires"?: {"kind": "nothing"|"timeline_ends"|"media_ends"|"variable", "name"?: string}, "seekbar"?: "free"|"locked"|"until_timeline_ends", "resume"?: "always"|"never"|"ask", "caption_style"?: {"font"?: string|null, "size_permille"?: int 15..=150, "text_color"?: "#RRGGBB", "background_color"?: "#RRGGBB", "background_opacity"?: int 0..=100, "position"?: "bottom"|"top"}|null}"##,
         mutates: true,
         scope: UndoScope::CourseHeader,
         slide_validation: false,
@@ -2812,6 +2813,50 @@ static REGISTRY: &[Command] = &[
         scope: UndoScope::CourseHeader,
         slide_validation: false,
         run: menu::menu_entry_remove,
+    },
+    Command {
+        id: "player.button_add",
+        label: "Add a player button",
+        menu: "",
+        shortcut: None,
+        params: r##"{"label": string, "place"?: "bar"|"tab", "steps"?: [{"action": Action, "condition"?: condition}], "at"?: usize}"##,
+        mutates: true,
+        scope: UndoScope::CourseHeader,
+        slide_validation: false,
+        run: custom_buttons::button_add,
+    },
+    Command {
+        id: "player.button_update",
+        label: "Edit a player button",
+        menu: "",
+        shortcut: None,
+        params: r##"{"id": id, "label"?: string, "place"?: "bar"|"tab", "steps"?: [{"action": Action, "condition"?: condition}]}"##,
+        mutates: true,
+        scope: UndoScope::CourseHeader,
+        slide_validation: false,
+        run: custom_buttons::button_update,
+    },
+    Command {
+        id: "player.button_move",
+        label: "Move a player button",
+        menu: "",
+        shortcut: None,
+        params: r#"{"id": id, "to": usize}"#,
+        mutates: true,
+        scope: UndoScope::CourseHeader,
+        slide_validation: false,
+        run: custom_buttons::button_move,
+    },
+    Command {
+        id: "player.button_remove",
+        label: "Remove a player button",
+        menu: "",
+        shortcut: None,
+        params: r##"{"id": id}"##,
+        mutates: true,
+        scope: UndoScope::CourseHeader,
+        slide_validation: false,
+        run: custom_buttons::button_remove,
     },
     Command {
         id: "resource.add",

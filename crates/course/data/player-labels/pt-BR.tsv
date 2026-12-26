@@ -28,6 +28,16 @@ tabGlossary	Glossário
 tabTranscript	Transcrição
 glossarySearch	Pesquisar no glossário
 menuSearch	Pesquisar no menu
+nothingFound	Nada encontrado
+moreButtons	Mais
+learnerSettings	Configurações de acessibilidade
+textSize	Tamanho do texto
+highContrast	Alto contraste
+lessMotion	Menos movimento
+keyboardShortcuts	Atalhos do teclado
+shortcutMove	Próximo controle (Tab)
+shortcutUse	Usar o controle (Enter)
+shortcutClose	Fechar (Esc)
 transcriptEmpty	Este slide não tem transcrição.
 closeOutlineTooltip	Fechar estrutura (Esc)
 courseComplete	Curso concluído

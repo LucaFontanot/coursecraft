@@ -28,6 +28,16 @@ tabGlossary	Woordenlijst
 tabTranscript	Transcript
 glossarySearch	Zoeken in de woordenlijst
 menuSearch	Zoeken in het menu
+nothingFound	Niets gevonden
+moreButtons	Meer
+learnerSettings	Toegankelijkheidsinstellingen
+textSize	Tekstgrootte
+highContrast	Hoog contrast
+lessMotion	Minder beweging
+keyboardShortcuts	Sneltoetsen
+shortcutMove	Volgend onderdeel (Tab)
+shortcutUse	Onderdeel gebruiken (Enter)
+shortcutClose	Sluiten (Esc)
 transcriptEmpty	Deze dia heeft geen transcript.
 closeOutlineTooltip	Overzicht sluiten (Esc)
 courseComplete	Cursus voltooid

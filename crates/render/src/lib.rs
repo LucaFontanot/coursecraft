@@ -278,7 +278,7 @@ pub use drawer::{
 };
 pub use focus::{
     ChromeButton, ExternalFocus, FocusCandidate, FocusManager, FocusTarget, KeyboardDragVisual,
-    build_list, fill_in_id, focus_order_candidates, input_text_id,
+    LearnerSetting, build_list, fill_in_id, focus_order_candidates, input_text_id,
 };
 #[cfg(not(target_arch = "wasm32"))]
 pub use font::IndexFontProvider;

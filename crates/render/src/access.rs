@@ -18,7 +18,7 @@ use egui::{Pos2, Rect, vec2};
 
 use crate::compose::{DrawItem, Hit, ReviewMark, Visual, validate_frame};
 use crate::drawer::{DrawerTab, visible_menu_rows};
-use crate::focus::{ChromeButton, FocusTarget, build_list_with_notice};
+use crate::focus::{ChromeButton, FocusTarget, LearnerSetting, build_list_with_notice};
 use crate::player_frame::{PlayerFrame, review_banner_text};
 use crate::video_controls::VideoControlKind;
 
@@ -419,7 +419,11 @@ pub fn dom_key_action(
     // A menu's rows are walked with Up and Down from its button.
     let caption_menu_key = matches!(
         target,
-        FocusTarget::Chrome(ChromeButton::CaptionStyle | ChromeButton::Language)
+        FocusTarget::Chrome(
+            ChromeButton::CaptionStyle
+                | ChromeButton::Language
+                | ChromeButton::Setting(LearnerSetting::Shortcuts)
+        )
     ) && matches!(key, Key::ArrowUp | Key::ArrowDown);
     let text_key = role == AccessRole::TextBox && key == Key::Enter
         || (node_key.starts_with(COUNT_KEY) && matches!(key, Key::ArrowUp | Key::ArrowDown));
@@ -1030,6 +1034,13 @@ fn push_chrome_nodes(
                 node.parent = Some("chrome:drawer-tablist".to_owned());
             }
             nodes.push(node);
+            let search = matches!(
+                target,
+                FocusTarget::Chrome(ChromeButton::MenuSearch | ChromeButton::GlossarySearch)
+            );
+            if search && crate::drawer::nothing_found(player, frame.focus().drawer_view()) {
+                nodes.push(menu::nothing_found_node(player, frame));
+            }
         }
     }
     // Headings after the last slide or link.
@@ -1733,6 +1744,9 @@ fn event_announcement(
     if let Some(text) = newly_visible_layer(previous, current, player, None)
         && !text.is_empty()
     {
+        return Some(text);
+    }
+    if let Some(text) = menu::nothing_found_announcement(previous, current) {
         return Some(text);
     }
     drag_announcement(previous, current, player).or_else(|| timer_announcement(previous, current))
@@ -3705,6 +3719,34 @@ fn target_node(
                     None,
                     None,
                 ),
+                ChromeButton::Custom(id) => (
+                    course
+                        .player
+                        .buttons
+                        .iter()
+                        .find(|own| &own.id == id)
+                        .map(|own| player.display_text(&own.label))
+                        .unwrap_or_default(),
+                    frame
+                        .chrome_rect(button)
+                        .or_else(|| frame.strip_rect())
+                        .unwrap_or(Rect::NOTHING),
+                    AccessRole::Button,
+                    None,
+                    None,
+                    None,
+                ),
+                ChromeButton::MoreButtons => (
+                    course.chrome_string("moreButtons").to_owned(),
+                    frame
+                        .chrome_rect(button)
+                        .or_else(|| frame.strip_rect())
+                        .unwrap_or(Rect::NOTHING),
+                    AccessRole::Button,
+                    None,
+                    None,
+                    None,
+                ),
                 ChromeButton::DrawerTab(tab) => (
                     course.chrome_string(tab.label_key()).to_owned(),
                     frame
@@ -3810,6 +3852,31 @@ fn target_node(
                     None,
                     None,
                 ),
+                ChromeButton::Settings => (
+                    course.chrome_string("learnerSettings").to_owned(),
+                    frame
+                        .chrome_rect(button)
+                        .or_else(|| frame.strip_rect())
+                        .unwrap_or(Rect::NOTHING),
+                    AccessRole::Button,
+                    None,
+                    None,
+                    None,
+                ),
+                ChromeButton::Setting(setting) => {
+                    let (value, pressed, hint) = setting_state(player, frame, *setting);
+                    (
+                        course.chrome_string(setting.label_key()).to_owned(),
+                        frame
+                            .chrome_rect(button)
+                            .or_else(|| frame.strip_rect())
+                            .unwrap_or(Rect::NOTHING),
+                        AccessRole::Button,
+                        value,
+                        pressed,
+                        hint,
+                    )
+                }
                 ChromeButton::CloseLightbox => (
                     course.chrome_string("closeLightbox").to_owned(),
                     frame
@@ -3833,6 +3900,11 @@ fn target_node(
                 expanded: match button {
                     ChromeButton::CaptionStyle => Some(frame.caption_menu_open()),
                     ChromeButton::Language => Some(frame.languages.is_open()),
+                    ChromeButton::MoreButtons => Some(frame.more_buttons_open()),
+                    ChromeButton::Settings => Some(frame.settings_open()),
+                    ChromeButton::Setting(LearnerSetting::Shortcuts) => {
+                        Some(frame.shortcuts_open())
+                    }
                     ChromeButton::BarTab(tab) => Some(
                         frame.drawer_open()
                             && frame.focus().drawer_view().effective_tab(course) == *tab,
@@ -3854,8 +3926,32 @@ fn target_node(
     }
 }
 
+/// What a row of the learner's settings says: its value, whether it is on, and for the keys
+/// their list while it is open.
+fn setting_state(
+    player: &Player<'_>,
+    frame: &PlayerFrame,
+    setting: LearnerSetting,
+) -> (Option<String>, Option<bool>, Option<String>) {
+    let prefs = frame.learner_prefs();
+    match setting {
+        LearnerSetting::TextSize => (Some(format!("{}%", prefs.text.percent())), None, None),
+        LearnerSetting::HighContrast => (None, Some(prefs.high_contrast), None),
+        LearnerSetting::LessMotion => (None, Some(frame.less_motion()), None),
+        LearnerSetting::Shortcuts => (
+            None,
+            None,
+            frame
+                .shortcuts_open()
+                .then(|| frame.shortcut_lines(player).join(". ")),
+        ),
+    }
+}
+
 fn chrome_key(button: &ChromeButton) -> String {
     match button {
+        ChromeButton::Settings => "learner-settings".to_owned(),
+        ChromeButton::Setting(setting) => format!("learner-setting:{}", setting.label_key()),
         ChromeButton::DismissNotice => "dismiss-notice".to_owned(),
         ChromeButton::ExitReview => "exit-review".to_owned(),
         ChromeButton::PlayPause => "play-pause".to_owned(),
@@ -3872,6 +3968,8 @@ fn chrome_key(button: &ChromeButton) -> String {
         ChromeButton::Submit => "submit".to_owned(),
         ChromeButton::Speed => "speed".to_owned(),
         ChromeButton::BarTab(tab) => format!("bar-tab:{}", tab.label_key()),
+        ChromeButton::Custom(id) => format!("own-button:{id}"),
+        ChromeButton::MoreButtons => "more-buttons".to_owned(),
         ChromeButton::DrawerTab(tab) => format!("drawer-tab:{}", tab.label_key()),
         ChromeButton::ResourceRow(id) => format!("resource:{id}"),
         ChromeButton::GlossarySearch => "glossary-search".to_owned(),

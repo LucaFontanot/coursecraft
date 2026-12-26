@@ -73,6 +73,15 @@ pub(super) fn dead_end(course: &Course, slide: &Slide) -> Option<(&'static str, 
             ),
         ));
     }
+    // One of the author's own buttons can take the learner on.
+    if course
+        .player
+        .buttons
+        .iter()
+        .any(|button| button.leads_on(&slide.id))
+    {
+        return None;
+    }
     let menu_leads_on = menu_leads_on(course, slide);
     // Submit gives way to Next once the question is answered.
     let next_comes = course.bar_submits(slide) && course.player.show_nav;
