@@ -87,6 +87,23 @@ fn notes(got: &Imported) -> String {
         .join("\n")
 }
 
+/// Whether `text` is anywhere in the course as a package plays it: publishing drops the comments.
+/// Slide notes, text alternatives and names count too.
+fn learner_sees(got: &Imported, text: &str) -> bool {
+    let mut played = got.course.clone();
+    played.comments.clear();
+    played.to_json().unwrap().contains(text)
+}
+
+fn comments_on<'g>(got: &'g Imported, slide: &Slide) -> Vec<&'g str> {
+    got.course
+        .comments
+        .iter()
+        .filter(|c| c.slide_id == slide.id)
+        .map(|c| c.text.as_str())
+        .collect()
+}
+
 fn has_web_object(got: &Imported) -> bool {
     got.course
         .slides()
@@ -321,7 +338,10 @@ fn questions_are_asked_with_their_feedback() {
     assert!(layer_text(all[1], q.incorrect_layer.as_ref()).contains("Not A\nNot D"));
 
     assert!(all[2].question.is_none());
-    assert!(text_in(all[2]).contains("Which?\nA\nNot A\nB (correct)\nYes, B\nD\nNot D"));
+    assert!(text_in(all[2]).contains("Which?\nA\nB\nD\n"));
+    assert_eq!(comments_on(&got, all[2]).len(), 1);
+    assert!(comments_on(&got, all[2])[0].contains("2. B (right)\nFeedback: Yes, B"));
+    assert!(!learner_sees(&got, "(right)"));
     let notes = notes(&got);
     assert!(notes.contains("question SOMETHING") && notes.contains("kept as text"));
     assert!(notes.contains("Questions: 2 inside lessons are practice"));
@@ -808,38 +828,116 @@ fn a_true_or_false_question_keeps_the_feedback_of_its_wrong_answer() {
 }
 
 #[test]
-fn a_question_with_more_answers_than_the_limit_stays_text() {
-    let answers = |n: usize| -> Value {
-        (1..=n)
-            .map(|i| json!({ "title": format!("Answer {i}"), "correct": i == n, "feedback": format!("Because {i}") }))
-            .collect()
-    };
+fn a_question_is_asked_with_as_many_answers_as_the_slide_holds() {
+    use coursecraft_course::question_layout::{question_layout, row_metrics};
+
     let of = |n: usize| {
+        let answers: Value = (1..=n)
+            .map(|i| {
+                json!({ "title": format!("Answer {i}"), "correct": i == n,
+                    "feedback": format!("Because {i}") })
+            })
+            .collect();
         import_of(
-            &one_lesson(vec![block(
-                "knowledgeCheck",
-                "multiple choice",
-                json!([question("MULTIPLE_CHOICE", answers(n))]),
-            )]),
+            &one_lesson(vec![
+                block(
+                    "text",
+                    "paragraph",
+                    json!([{ "paragraph": "<p>Before</p>" }]),
+                ),
+                block(
+                    "knowledgeCheck",
+                    "multiple choice",
+                    json!([question("MULTIPLE_CHOICE", answers)]),
+                ),
+            ]),
             &[],
         )
     };
-    let got = of(20);
-    assert_eq!(slides(&got)[0].question.as_ref().unwrap().choices.len(), 20);
-    for n in [21, 120] {
-        let got = of(n);
-        assert!(slides(&got).iter().all(|s| s.question.is_none()));
-        let whole: String = slides(&got).iter().map(|s| text_in(s)).collect();
-        assert!(
-            whole.contains(&format!("Answer {n} (correct)\n")),
-            "{whole}"
-        );
-        assert!(whole.contains(&format!("Because {n}\n")), "{whole}");
-        assert_eq!(whole.matches("(correct)").count(), 1);
-        let notes = notes(&got);
-        assert!(notes.contains("more than 20 answers"));
-        assert!(!notes.contains("Questions:"));
+    let asked = |got: &Imported| slides(got).iter().any(|s| s.question.is_some());
+    let most = (2..=30).rev().find(|&n| asked(&of(n))).unwrap();
+    assert!(most >= 10, "{most}");
+
+    let got = of(most);
+    let slide = slides(&got)[1];
+    let (w, h) = (
+        got.course.slide_size.w as f32,
+        got.course.slide_size.h as f32,
+    );
+    let layout = question_layout(slide, w, h, &[]).unwrap();
+    assert_eq!(layout.choices.len(), most);
+    for row in &layout.choices {
+        assert!(row.rect.y + row.rect.h <= layout.grid.bottom + 0.5);
     }
+    // One more row would go below the place for the rows.
+    let (row, stride) = row_metrics(&layout.grid, most + 1);
+    assert!(layout.grid.row_top + stride * most as f32 + row > layout.grid.bottom);
+    assert!(got.course.comments.is_empty());
+
+    for n in [most + 1, 120] {
+        let got = of(n);
+        assert!(!asked(&got));
+        // The text before the question has its own slide.
+        let first = slides(&got)[1];
+        assert!(text_in(first).contains("Which?\nAnswer 1\n"));
+        let whole: String = slides(&got).iter().map(|s| text_in(s)).collect();
+        assert!(whole.contains(&format!("Answer {n}\n")), "{whole}");
+        assert!(!learner_sees(&got, "(right)") && !learner_sees(&got, "Because"));
+        let comments = comments_on(&got, first);
+        assert_eq!(comments.len(), got.course.comments.len());
+        assert!(comments[0].contains(&format!("{n}. Answer {n} (right)\nFeedback: Because {n}")));
+        assert_eq!(comments[0].matches("(right)").count(), 1);
+        let notes = notes(&got);
+        assert!(notes.contains("more answers than fit on a slide"));
+        assert!(notes.contains("View › Comments"));
+        assert!(!notes.contains("Because") && !notes.contains("Questions:"));
+    }
+}
+
+#[test]
+fn the_solution_of_a_question_kept_as_text_is_only_in_a_comment() {
+    let ask = || {
+        question(
+            "FILL_IN",
+            json!([{ "title": "Quartz", "correct": true, "feedback": "Quartz it is" }]),
+        )
+    };
+    let lessons = [
+        json!({ "type": "blocks", "title": "L", "items": [block("knowledgeCheck", "x", json!([ask()]))] }),
+        json!({ "type": "blocks", "title": "L", "items": [block("cards", "x", json!([{ "inner": ask() }]))] }),
+        json!({ "type": "quiz", "title": "L", "items": [ask()] }),
+    ];
+    for lesson in lessons {
+        let got = import_of(
+            &json!({ "course": { "title": "C", "lessons": [lesson] } }),
+            &[],
+        );
+        let all = slides(&got);
+        assert_eq!(all.len(), 1);
+        assert!(text_in(all[0]).contains("Which?"));
+        assert!(!learner_sees(&got, "Quartz"));
+        assert!(!notes(&got).contains("Quartz"));
+        assert!(comments_on(&got, all[0])[0].contains("1. Quartz (right)\nFeedback: Quartz it is"));
+    }
+}
+
+#[test]
+fn a_very_long_solution_is_split_over_comments_and_kept_whole() {
+    let answers = json!([
+        { "title": "A", "feedback": "é".repeat(50_000) },
+        { "title": "B", "correct": true, "feedback": "last words" }]);
+    let got = import_of(
+        &one_lesson(vec![block(
+            "knowledgeCheck",
+            "x",
+            json!([question("SOMETHING", answers)]),
+        )]),
+        &[],
+    );
+    let whole = comments_on(&got, slides(&got)[0]).concat();
+    assert!(got.course.comments.len() > 3);
+    assert_eq!(whole.matches('é').count(), 50_000);
+    assert!(whole.contains("2. B (right)\nFeedback: last words"));
 }
 
 #[test]

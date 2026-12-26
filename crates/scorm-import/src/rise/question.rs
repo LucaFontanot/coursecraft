@@ -1,9 +1,11 @@
 //! Multiple-choice and multiple-response questions become question slides, with the feedback of
-//! their answers on the feedback layers. Other kinds, and questions with more answers than CourseCraft
-//! takes, keep their prompt, answers and feedback as text, with the right answers marked.
+//! their answers on the feedback layers. Other kinds, and questions with more answers than the slide
+//! holds, become text; which answers are right, and the feedback, go in a comment for the author.
 
+use coursecraft_course::question_layout::question_layout;
 use coursecraft_course::{
-    FeedbackKind, ListKind, ObjectKind, QuestionKind, Slide, feedback_body_object_id, scaffold,
+    FeedbackKind, ListKind, ObjectKind, QuestionKind, Size, Slide, feedback_body_object_id,
+    scaffold,
 };
 use serde_json::Value;
 
@@ -15,6 +17,8 @@ use crate::qti;
 
 /// Longest text put on one feedback layer, in characters.
 const MAX_FEEDBACK: usize = 2_000;
+/// Longest comment written, in bytes, under what the course takes (32 KiB).
+const MAX_COMMENT: usize = 30_000;
 /// Longest prompt used whole as a slide's name, in characters.
 const MAX_NAME: usize = 80;
 
@@ -62,24 +66,44 @@ impl Lesson<'_, '_> {
         let made = asked.and_then(|q| {
             qti::question_slide_with(&q, &shorten(&prompt, MAX_NAME), size, self.theme).ok()
         });
-        let Some(mut slide) = made else {
-            let why = if !matches!(kind, "MULTIPLE_CHOICE" | "MULTIPLE_RESPONSE") {
+        let crowded =
+            answers.len() > qti::MAX_CHOICES || made.as_ref().is_some_and(|s| !rows_fit(s, size));
+        let Some(mut slide) = made.filter(|_| !crowded) else {
+            let choice = matches!(kind, "MULTIPLE_CHOICE" | "MULTIPLE_RESPONSE");
+            let why = if !choice {
                 "this kind cannot be imported as a question, and what it holds besides its prompt and answers was left out"
                     .to_owned()
             } else if !whole {
                 "the import reached its limit inside it".to_owned()
-            } else if answers.len() > qti::MAX_CHOICES {
-                format!("it has more than {} answers", qti::MAX_CHOICES)
+            } else if crowded {
+                "it has more answers than fit on a slide".to_owned()
             } else {
                 format!(
                     "a question needs a prompt, two answers with text and a right one, none over {} characters",
                     qti::MAX_TEXT
                 )
             };
-            let text = as_text(&prompt, &answers);
+            // The question gets slides of its own, so that the comment is on its first one.
+            self.write_out();
+            if self.full() {
+                return;
+            }
+            // The answers of a question to fill in are the solution itself, so the learner sees
+            // answers only where there are wrong ones among them to choose from.
+            let options =
+                choice || (answers.iter().any(|a| a.correct) && answers.iter().any(|a| !a.correct));
+            let shown = answers.iter().filter(|_| options).map(|a| a.text.as_str());
+            let text = as_text(&prompt, shown);
             let kept = !text.is_empty();
+            if kept {
+                let slide = self.next_slide();
+                let comments = for_the_author(&why, &answers);
+                self.comments
+                    .extend(comments.into_iter().map(|text| (slide, text)));
+            }
             self.not_asked(kind, why, kept);
             self.content(text, Vec::new());
+            self.write_out();
             return;
         };
         if let Some(name) = self.take_heading() {
@@ -181,12 +205,12 @@ impl Lesson<'_, '_> {
     }
 }
 
-/// The question as text: the prompt, then each answer in a bulleted list with its feedback under
-/// it. The right answers end with "(correct)".
-fn as_text(prompt: &str, answers: &[Answer]) -> Vec<Para> {
-    let runs = |text: String| {
+/// The question as the learner reads it: the prompt, then `answers` as a bulleted list, without a
+/// word on which are right.
+fn as_text<'t>(prompt: &str, answers: impl Iterator<Item = &'t str>) -> Vec<Para> {
+    let runs = |text: &str| {
         vec![Run {
-            text,
+            text: text.to_owned(),
             ..Run::default()
         }]
     };
@@ -194,29 +218,68 @@ fn as_text(prompt: &str, answers: &[Answer]) -> Vec<Para> {
     if !prompt.is_empty() {
         pieces.push(Piece::Heading {
             level: 3,
-            runs: runs(prompt.to_owned()),
+            runs: runs(prompt),
         });
     }
-    for answer in answers {
-        let text = match (answer.text.is_empty(), answer.correct) {
-            (true, false) => String::new(),
-            (true, true) => "(correct)".to_owned(),
-            (false, false) => answer.text.clone(),
-            (false, true) => format!("{} (correct)", answer.text),
-        };
-        for (text, list) in [
-            (text, Some(ListKind::Bullet)),
-            (answer.feedback.clone(), None),
-        ] {
-            if !text.is_empty() {
-                pieces.push(Piece::Paragraph {
-                    runs: runs(text),
-                    list,
-                });
-            }
-        }
+    for answer in answers.filter(|a| !a.is_empty()) {
+        pieces.push(Piece::Paragraph {
+            runs: runs(answer),
+            list: Some(ListKind::Bullet),
+        });
     }
     paras(pieces)
+}
+
+/// What only the author reads about a question kept as text: `why` it was, and every answer with
+/// its feedback and whether it is right. Cut into comments of at most [`MAX_COMMENT`] bytes.
+fn for_the_author(why: &str, answers: &[Answer]) -> Vec<String> {
+    let mut text = format!(
+        "This question was kept as text, because {why}. Its answers, which are right, and their feedback:"
+    );
+    for (i, a) in answers.iter().enumerate() {
+        text.push_str(&format!("\n{}. {}", i + 1, a.text));
+        if a.correct {
+            text.push_str(" (right)");
+        }
+        if !a.feedback.is_empty() {
+            text.push_str(&format!("\nFeedback: {}", a.feedback));
+        }
+    }
+    // A comment takes no control characters but line ends.
+    text.retain(|c| c == '\n' || !c.is_control());
+    let mut parts = Vec::new();
+    let mut rest = text.as_str();
+    while !rest.is_empty() {
+        let mut cut = rest.len().min(MAX_COMMENT);
+        while !rest.is_char_boundary(cut) {
+            cut -= 1;
+        }
+        if cut < rest.len()
+            && let Some(line) = rest
+                .get(..cut)
+                .and_then(|t| t.rfind('\n'))
+                .filter(|&at| at > 0)
+        {
+            cut = line;
+        }
+        let (part, after) = rest.split_at(cut);
+        if !part.trim().is_empty() {
+            parts.push(part.trim().to_owned());
+        }
+        rest = after;
+    }
+    parts
+}
+
+/// Whether every answer row of the question on `slide` stays inside the place the question layout
+/// gives the rows, which already makes them lower when there are many.
+fn rows_fit(slide: &Slide, size: Size) -> bool {
+    question_layout(slide, size.w as f32, size.h as f32, &[]).is_some_and(|layout| {
+        layout
+            .choices
+            .iter()
+            .all(|row| row.rect.y + row.rect.h <= layout.grid.bottom + 0.5)
+    })
 }
 
 /// Make `message` the text of the feedback layer `layer`.

@@ -56,6 +56,8 @@ pub(super) struct Outcome {
     /// Questions asked without a score, and scored ones.
     pub(super) practice: usize,
     pub(super) scored: usize,
+    /// Comments for the author: the number of the slide, and the text.
+    pub(super) comments: Vec<(usize, String)>,
 }
 
 pub(super) struct Lesson<'c, 'a> {
@@ -84,6 +86,8 @@ pub(super) struct Lesson<'c, 'a> {
     tabs: usize,
     pub(super) practice: usize,
     pub(super) scored: usize,
+    /// Comments for the author: the number of the slide, and the text.
+    pub(super) comments: Vec<(usize, String)>,
     /// Feedback texts that were cut.
     pub(super) feedback_cut: usize,
     /// Parts nested too deep to be read.
@@ -122,6 +126,7 @@ impl<'c, 'a> Lesson<'c, 'a> {
             tabs: 0,
             practice: 0,
             scored: 0,
+            comments: Vec::new(),
             feedback_cut: 0,
             deep: 0,
             cut: false,
@@ -146,7 +151,7 @@ impl<'c, 'a> Lesson<'c, 'a> {
     }
 
     /// The course's number of the next slide made.
-    fn next_slide(&self) -> usize {
+    pub(super) fn next_slide(&self) -> usize {
         self.cx.slides_made + self.slides.len() + 1
     }
 
@@ -187,13 +192,14 @@ impl<'c, 'a> Lesson<'c, 'a> {
         }
         for ((kind, why), u) in std::mem::take(&mut self.not_asked) {
             let Unmatched { count, kept, slide } = u;
+            let name = shorten(&name, 40);
             let detail = if kept {
                 format!(
-                    "\"{name}\": {count} of the kind \"question {kind}\" were kept as text and are not asked or scored, because {why}. The right answers the package marks end with \"(correct)\" and feedback follows its answer: learners can read both, so edit the text."
+                    "\"{name}\": {count} of the kind \"question {kind}\" were kept as text and are not asked or scored, because {why}. Which answers are right, and the feedback, are in a comment on the question's first slide (View › Comments). Publishing leaves comments out, except in a review copy."
                 )
             } else {
                 format!(
-                    "\"{name}\": {count} of the kind \"question {kind}\" had no text and were left out."
+                    "\"{name}\": {count} of the kind \"question {kind}\" had no text that can be shown without giving the answer away and were left out."
                 )
             };
             self.cx.note(kept.then_some(slide), detail);
@@ -238,6 +244,7 @@ impl<'c, 'a> Lesson<'c, 'a> {
             tabs: self.tabs,
             practice: self.practice,
             scored: self.scored,
+            comments: self.comments,
         }
     }
 
@@ -329,7 +336,7 @@ impl<'c, 'a> Lesson<'c, 'a> {
     /// Count a question of `kind` that cannot be asked, and `why`, for the report.
     pub(super) fn not_asked(&mut self, kind: &str, why: String, kept: bool) {
         let slide = self.next_slide();
-        let key = (shorten(kind, 60), why);
+        let key = (shorten(kind, 40), why);
         let key = if self.not_asked.len() < MAX_KINDS || self.not_asked.contains_key(&key) {
             key
         } else {
@@ -408,6 +415,15 @@ impl<'c, 'a> Lesson<'c, 'a> {
                 for x in list {
                     got |= self.harvest(x, depth + 1);
                 }
+            }
+            // A question: read as plain text, its answers could show the solution.
+            Value::Object(_)
+                if list_of(v, "answers")
+                    .iter()
+                    .any(|a| a.get("correct").is_some()) =>
+            {
+                self.question(v, true);
+                got = true;
             }
             Value::Object(map) => {
                 let part = self.item(v);

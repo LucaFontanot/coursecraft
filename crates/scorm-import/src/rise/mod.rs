@@ -241,6 +241,7 @@ fn rebuild(
     };
     let mut scenes: Vec<Value> = Vec::new();
     let (mut tabs, mut practice, mut scored) = (0, 0, 0);
+    let mut comments: Vec<Value> = Vec::new();
     for lesson in list_of(course, "lessons") {
         if cx.slides_made + lead.len() >= limits.max_slides
             || scenes.len() >= limits.max_scenes
@@ -275,6 +276,14 @@ fn rebuild(
         tabs += done.tabs;
         practice += done.practice;
         scored += done.scored;
+        for (slide, text) in done.comments {
+            comments.push(json!({
+                "id": format!("import-{}", comments.len() + 1),
+                "slide_id": format!("slide-{slide}"),
+                "reviewer": "Import from Rise",
+                "text": text,
+            }));
+        }
         if done.slides.len() == before {
             lead = done.slides;
             cx.note(
@@ -309,6 +318,10 @@ fn rebuild(
         "theme": { "accent": theme.accent.0 },
         "scenes": scenes,
     });
+    // Review comments are for the author: publishing leaves them out.
+    if !comments.is_empty() {
+        doc["comments"] = Value::from(comments);
+    }
     let label_language = data
         .get("labelSet")
         .map(|l| text_of(l, "iso639Code"))
