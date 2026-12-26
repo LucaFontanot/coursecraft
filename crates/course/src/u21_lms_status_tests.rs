@@ -35,6 +35,7 @@ fn publish_settings_round_trips_every_lms_status_variant() {
             image_quality: None,
             output: None,
             external_lrs: None,
+            offline: false,
         };
         let json = serde_json::to_string(&settings).expect("serialize");
         if variant == LmsStatus::Auto {

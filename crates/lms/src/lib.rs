@@ -21,6 +21,7 @@ pub mod interaction;
 pub mod lrs;
 pub mod lti;
 pub mod marker;
+pub mod resend;
 #[cfg(any(feature = "strict-adapters", test))]
 pub mod strict_adapters;
 pub mod time;
@@ -50,4 +51,5 @@ pub use marker::{
     ReportingStandard, STANDARD_META_NAME, reporting_from_id, reporting_from_marker,
     reporting_from_meta, resolve_reporting,
 };
+pub use resend::{Resend, ResendNews};
 pub use time::{WallClock, format_scaled_score, format_session_time, format_session_time_iso};

@@ -501,6 +501,7 @@ fn m53_b51_diff_tracks_lms_status_and_groups_poster_and_emphasis() {
         image_quality: None,
         output: None,
         external_lrs: None,
+        offline: false,
     });
     assert!(diff(&a, &b).is_empty());
 
@@ -511,6 +512,7 @@ fn m53_b51_diff_tracks_lms_status_and_groups_poster_and_emphasis() {
         image_quality: None,
         output: None,
         external_lrs: None,
+        offline: false,
     });
     let lms_changes = sentences(&diff(&a, &b));
     assert!(

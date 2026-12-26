@@ -719,6 +719,7 @@ pub fn show_publish_dialog(
                             if editor.ui.publish.standard == PublishStandard::Cartridge {
                                 show_cartridge_notes(editor, ui);
                             } else {
+                                show_offline_choice(editor, ui, busy);
                                 section(ui, tl!("Tracking and reporting"));
                                 crate::course_settings::show_tracking(
                                     editor,
@@ -740,6 +741,7 @@ pub fn show_publish_dialog(
                                 small(tl!("Web packages do not report completion to an LMS."))
                                     .color(p.text_secondary),
                             );
+                            show_offline_choice(editor, ui, busy);
                             show_external_lrs_section(editor, ui, busy);
                         }
                         PublishDestination::Video => {
@@ -1638,6 +1640,39 @@ fn commit_external_lrs_if_changed(editor: &mut Editor, enabled: bool) {
             editor.ui.publish.lrs_synced_value = (!next.is_default()).then_some(next);
             editor.ui.publish.lrs_synced_rev = Some(editor.session.revision);
         }
+    }
+}
+
+/// The "Works offline" choice of a Web or LMS package.
+fn show_offline_choice(editor: &mut Editor, ui: &mut egui::Ui, busy: bool) {
+    let mut offline = editor
+        .session
+        .course
+        .editor
+        .last_publish
+        .as_ref()
+        .is_some_and(|lp| lp.offline);
+    ui.add_space(SPACE_SM);
+    let toggle = crate::widgets::checkbox_enabled(
+        ui,
+        !busy,
+        &mut offline,
+        tl!("Works offline"),
+        tl!("Wait for publishing to finish"),
+    );
+    if toggle.changed() {
+        editor.run(
+            "course.set_publish_settings",
+            serde_json::json!({ "offline": offline }),
+        );
+    }
+    if offline {
+        ui.label(
+            small(tl!(
+                "The learner's browser keeps the course's files after the first visit. The course must be on an https address."
+            ))
+            .color(palette(ui.ctx()).text_secondary),
+        );
     }
 }
 

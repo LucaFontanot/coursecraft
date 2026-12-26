@@ -272,3 +272,39 @@ fn course_set_theme_sets_the_player_mode_and_rejects_unknown_ones() {
         coursecraft_course::ChromeMode::Light
     );
 }
+
+#[test]
+fn works_offline_is_set_undone_and_kept_by_the_publish_button() {
+    let mut session = Session::new(hello_course());
+    session
+        .execute("course.set_publish_settings", &json!({ "offline": true }))
+        .expect("offline");
+    session
+        .execute(
+            "view.set",
+            &json!({ "last_publish": { "standard": "web" } }),
+        )
+        .expect("publish button");
+    let settings = session.course.editor.last_publish.clone().expect("saved");
+    assert!(settings.offline);
+    assert_eq!(settings.standard, "web");
+    assert!(
+        session
+            .execute("course.set_publish_settings", &json!({ "offline": "yes" }))
+            .is_err()
+    );
+    session
+        .execute("course.set_publish_settings", &json!({ "offline": false }))
+        .expect("off");
+    let saved = session.course.to_json().expect("json");
+    assert!(!saved.contains("\"offline\""), "omitted when off");
+    session.undo().expect("undo");
+    assert!(
+        session
+            .course
+            .editor
+            .last_publish
+            .as_ref()
+            .is_some_and(|p| p.offline)
+    );
+}

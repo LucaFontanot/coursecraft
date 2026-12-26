@@ -29,6 +29,7 @@ use coursecraft_xapi::{Flavor, MoveOn, PackageSpec, cmi5_xml, tincan_xml};
 #[cfg(not(target_arch = "wasm32"))]
 mod cache;
 mod cartridge;
+mod offline;
 mod progress;
 mod review;
 mod transcode;
@@ -244,14 +245,17 @@ fn standard_id(standard: PackageStandard) -> &'static str {
 /// `</head>`, or `None` when the page is not UTF-8 or has no `</head>` (the player
 /// then falls back to fetching the marker file).
 fn inject_standard_meta(html: &[u8], id: &str) -> Option<Vec<u8>> {
+    inject_meta(html, coursecraft_xapi::STANDARD_META_NAME, id)
+}
+
+/// `html` with `<meta name="{name}" content="{content}">` placed just before `</head>`.
+/// Both values must already be attribute-safe.
+fn inject_meta(html: &[u8], name: &str, content: &str) -> Option<Vec<u8>> {
     let text = std::str::from_utf8(html).ok()?;
     // ASCII lowercasing keeps byte offsets, so the index is valid in `text`.
     let at = text.to_ascii_lowercase().find("</head>")?;
     let (before, after) = text.split_at_checked(at)?;
-    let tag = format!(
-        "<meta name=\"{}\" content=\"{id}\">\n",
-        coursecraft_xapi::STANDARD_META_NAME
-    );
+    let tag = format!("<meta name=\"{name}\" content=\"{content}\">\n");
     let mut out = String::with_capacity(text.len() + tag.len());
     out.push_str(before);
     out.push_str(&tag);
@@ -464,6 +468,8 @@ pub enum PublishError {
     Review(String),
     #[error("Common Cartridge: {0}")]
     Cartridge(String),
+    #[error("the package can't be made to work offline: {0}")]
+    Offline(String),
     /// A clip with removed parts could not be encoded without them, so
     /// the publish stops instead of shipping the original file. `slide`
     /// names where the clip is used, in plain words.
@@ -2132,6 +2138,11 @@ fn build_package_entries(
                 bytes: Arc::from(b"{\"standard\":\"web\"}".as_slice()),
             });
         }
+    }
+
+    // 4b. The offline worker lists the files above, and is itself listed below.
+    if offline::wanted(course, standard, for_review) {
+        offline::add(course, &mut files)?;
     }
 
     // 5. Generate imsmanifest.xml with the full file list, sorted. xAPI

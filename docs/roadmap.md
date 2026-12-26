@@ -1034,8 +1034,6 @@ Already done since the first comparison: local text to speech (Kokoro, `kokoro_v
   course-wide).
 - Find and replace also in captions, templates and player labels.
 - Spell check beyond English; a high-contrast editor skin.
-- Published courses that work offline (service worker), and a SCORM queue that resends data lost
-  while the connection was down.
 - Captions burned into MP4 export (M62). (Common Cartridge export is built: `docs/formats/common-cartridge.md`.)
 
 Docs out of step with the code, found in this comparison: `docs/ui/localization.md` says player

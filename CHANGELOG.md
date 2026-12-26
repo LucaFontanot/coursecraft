@@ -5,6 +5,8 @@ What changed in each release, newest first. Versions follow [semantic versioning
 ## Unreleased
 
 - **Common Cartridge:** Publish › LMS can write an `.imscc` file, which an LMS turns into its own modules, pages and quizzes. The Publish window lists what a cartridge cannot hold before you publish.
+- **Works offline:** a new choice in Publish for Web and LMS packages, off by default. The learner's browser keeps the course's files, so a dropped connection no longer stops the course. A course you publish again is never shown from an old copy.
+- **SCORM and a dropped connection:** progress the LMS missed is kept and sent again, in order, when the connection is back. The learner is told that it is not saved yet, and when it is.
 
 ## 0.21.0
 

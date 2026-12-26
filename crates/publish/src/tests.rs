@@ -5408,6 +5408,7 @@ fn publish_reencodes_slide_jpegs_at_the_chosen_quality_but_not_resource_files() 
         image_quality: Some(30),
         output: None,
         external_lrs: None,
+        offline: false,
     });
     let files = package(&course);
     assert!(size_of(&files, "media/pic.jpg") < bytes.len());

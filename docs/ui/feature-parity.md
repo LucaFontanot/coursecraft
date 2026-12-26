@@ -282,6 +282,7 @@ All question types with answer rows have built-in, theme-derived states for hove
 | Publish web | `publish.rs` | ✅ | — |
 | Publish LMS: SCORM 1.2, SCORM 2004, cmi5, xAPI, LTI | `publish.rs` | ✅ | — |
 | Publish a Common Cartridge (`.imscc`): a module per scene, a page per slide, a quiz per scene | `publish.rs` (LMS standard list), `coursecraft-cli publish --standard cartridge` | ✅ | — |
+| Published course works offline (service worker), and SCORM data lost with the connection is sent again | `course.set_publish_settings {offline}` (Publish › Web and LMS › Works offline); resending is always on (`Resend` in `coursecraft-lms`) | ✅ | — |
 | Tracking by slides viewed / quiz | `course.set_tracking` (Publish › LMS); SCORM 1.2 Report status as offers Automatic (quiz result wins) and Automatic (completion stays) | ✅ | — |
 | Publish video (MP4), Word, PDF | Export | ✅ | — |
 | Notes as learner transcript | player | ✅ | — |

@@ -16,12 +16,12 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use coursecraft_course::Course;
-use coursecraft_lms::{CmiApi, LmsBridge, Standard, StartPlan};
+use coursecraft_lms::{CmiApi, LmsBridge, Resend, ResendNews, Standard, StartPlan};
 use coursecraft_logic::{Effect, HostInfo, Player, PlayerState};
 use eframe::wasm_bindgen::{JsCast as _, JsValue};
 
 /// Reference-counted, mutable handle to an active LMS bridge and its API connection.
-pub type LmsHandle = Rc<RefCell<(LmsBridge, JsCmiApi)>>;
+pub type LmsHandle = Rc<RefCell<(LmsBridge, Resend<JsCmiApi>)>>;
 
 #[derive(Debug, Clone, Copy)]
 struct CallNames {
@@ -342,7 +342,8 @@ pub fn init_player(
     };
 
     let mut bridge = LmsBridge::for_standard(standard);
-    let mut api = JsCmiApi::for_standard(api_obj, standard);
+    let mut api = Resend::new(JsCmiApi::for_standard(api_obj, standard));
+    api.set_online(online());
     let (plan, warnings) = bridge.start(&mut api, course);
     for w in warnings {
         log_warn(&w);
@@ -392,6 +393,7 @@ pub fn after_input(
     if let Ok(mut guard) = lms.try_borrow_mut() {
         let (bridge, api) = &mut *guard;
         let session_ms = crate::app::compute_session_ms(start_ms, now_ms());
+        api.set_online(online());
         if let Some(clock) = wall_clock() {
             bridge.set_clock(clock);
         }
@@ -402,6 +404,35 @@ pub fn after_input(
     }
 }
 
+/// Send again what the LMS missed, when it is time to. Returns what the learner should be
+/// told now, and whether something is still unsent.
+pub fn poll_unsent(lms: &LmsHandle, start_ms: f64) -> (Option<ResendNews>, bool) {
+    let Ok(mut guard) = lms.try_borrow_mut() else {
+        return (None, false);
+    };
+    let (_, api) = &mut *guard;
+    api.set_online(online());
+    let news = api.poll(crate::app::compute_session_ms(start_ms, now_ms()));
+    (news, api.is_unsent())
+}
+
+/// Whether the browser has a connection, as far as it knows. An LMS on this computer needs
+/// none.
+fn online() -> bool {
+    let Some(window) = web_sys::window() else {
+        return true;
+    };
+    let host = window.location().hostname().unwrap_or_default();
+    if matches!(host.as_str(), "" | "localhost" | "127.0.0.1" | "[::1]") {
+        return true;
+    }
+    js_sys::Reflect::get(&window, &JsValue::from_str("navigator"))
+        .and_then(|navigator| js_sys::Reflect::get(&navigator, &JsValue::from_str("onLine")))
+        .ok()
+        .and_then(|value| value.as_bool())
+        .unwrap_or(true)
+}
+
 fn register_page_close(lms: &LmsHandle, start_ms: f64) {
     let commit_handle = Rc::clone(lms);
     let terminate_handle = Rc::clone(lms);
@@ -410,6 +441,7 @@ fn register_page_close(lms: &LmsHandle, start_ms: f64) {
             if let Ok(mut guard) = commit_handle.try_borrow_mut() {
                 let (bridge, api) = &mut *guard;
                 let session_ms = crate::app::compute_session_ms(start_ms, now_ms());
+                api.set_online(online());
                 for w in bridge.checkpoint(api, session_ms) {
                     log_warn(&w);
                 }
@@ -419,6 +451,7 @@ fn register_page_close(lms: &LmsHandle, start_ms: f64) {
             if let Ok(mut guard) = terminate_handle.try_borrow_mut() {
                 let (bridge, api) = &mut *guard;
                 let session_ms = crate::app::compute_session_ms(start_ms, now_ms());
+                api.page_closing();
                 for w in bridge.finish_session(api, session_ms) {
                     log_warn(&w);
                 }

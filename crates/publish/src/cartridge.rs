@@ -312,6 +312,9 @@ pub(super) fn build(
     // Pages use the LMS's own fonts, so none is prepared.
     let mut plain = input.course.clone();
     plain.fonts.clear();
+    if let Some(publish) = plain.editor.last_publish.as_mut() {
+        publish.offline = false;
+    }
     let json = plain
         .to_json_compact()
         .map_err(|e| PublishError::CourseJson(e.to_string()))?;

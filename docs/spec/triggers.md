@@ -1201,6 +1201,15 @@ In SCORM 2004, `ever_completed` is seeded on `start` when `cmi.completion_status
 
 In SCORM 1.2, durable progress is stored in `cmi.suspend_data` using the compact `cc1:` encoding; writes exceeding the SCORM 1.2 limit of 4096 characters are skipped with a warning. Commits are batched at most once per input. On `start` the bridge calls `LMSInitialize`, turns `not attempted` into `incomplete`, and resumes from `cmi.suspend_data` when it decodes (otherwise it starts fresh with a warning). Finishing (on `exit`, or when the page closes) sets `cmi.core.exit` to `suspend` until a finished status (not `incomplete`) has been written and to an empty string after, sets `cmi.core.session_time` (`HHHH:MM:SS.SS`), commits and calls `LMSFinish`, once.
 
+### SCORM data the LMS missed
+
+This applies to SCORM 1.2 and 2004, in the web player. The bridge writes through a layer (`Resend`) that keeps every write since the last commit that worked, in order; of a value written twice only the last is kept.
+
+- A commit has not worked when the LMS says so, or when it is made while the browser has no connection, whatever the LMS API answers. An LMS on this computer (`localhost`) needs no connection.
+- What is kept is set again in order, then committed: with the next commit the bridge makes, at once when the connection comes back, and otherwise after 5 s, doubling to 60 s. Nothing is dropped until a commit works. A value refused both without and with a connection is a refused write, as before, and is not kept.
+- The learner is told `progressNotSaved` when a commit has not worked, and `progressSaved` only after everything kept has been committed.
+- When the course ends (`exit`) with something unsent, `LMSFinish`/`Terminate` waits until it is through. When the page closes, one last commit and the finish are made at once; what the LMS still does not take then is lost.
+
 ## SCORM 2004
 
 A reopened course never has its completion lowered: `incomplete` is not written once `completed`, `passed` or a finished status was read or reported (M89 regression test).
@@ -1385,6 +1394,14 @@ The document is PUT when dirty, at most once every 5000 ms, with at most one PUT
 ### Page lifecycle (web player, M89)
 
 A page can leave without closing, so the session ends only on a `pagehide` that is not persisted. `beforeunload`, `visibilitychange` to hidden and a persisted `pagehide` (back/forward cache) only save: SCORM sets the exit value and session time and commits without `Finish`/`Terminate`; xAPI and cmi5 send the queued statements and the progress document with `keepalive` but no `terminated` (the statements stay queued, and a repeat is a `409`, counted as sent); the external LRS does the same for statements. A non-persisted `pagehide` runs the normal finish once. A `pageshow` with `persisted` after the session was terminated cannot start a new session (SCORM and cmi5 do not allow it), so the player posts the notice `reloadToRecord` asking the learner to reload. LTI keeps its own flush.
+
+### Works offline
+
+A Web or LMS package published with `offline` has `coursecraft-offline.js` at its root and a `coursecraft-offline` meta tag in `index.html` holding a hash of the whole build. The page's `loading_guard.js` registers that service worker after the page has loaded, on `http` or `https` in a secure context only: never on `file://` or in a sandboxed frame. Without the tag it removes such a worker of the same folder. The course plays the same with or without the worker.
+
+- The worker keeps only the files listed in it (the package's own), each checked against its published size, and never the launch address's query. Every other request goes past it.
+- The network comes first. The kept copy answers when the host cannot be reached, or a proxy answers 502, 503 or 504. A range request gets its part.
+- A copy belongs to one build. A worker never serves another build's copy, deletes the others when it starts, and deletes its own as soon as the host sends the launch page of a different build.
 
 ### Host behaviour
 

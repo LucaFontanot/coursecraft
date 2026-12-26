@@ -2790,6 +2790,24 @@ fn web_player_index_html_has_loading_indicator_and_reduced_motion() {
 }
 
 #[test]
+fn offline_worker_is_only_started_where_it_can_work() {
+    let js = include_str!("../loading_guard.js");
+    assert!(js.contains("^https?:$"), "nothing on file://");
+    assert!(
+        js.contains("window.origin === \"null\""),
+        "nothing in a sandboxed frame"
+    );
+    assert!(js.contains("try { workers = navigator.serviceWorker; }"));
+    assert!(
+        js.contains("version ? start : forget"),
+        "off without the tag"
+    );
+    for key in ["progressNotSaved", "progressSaved"] {
+        assert!(coursecraft_course::chrome_string_default(key).is_some());
+    }
+}
+
+#[test]
 fn m100_s16c_speed_tracks_navigation_retry_and_start_over() {
     let mut raw: serde_json::Value =
         serde_json::from_str(include_str!("../../../examples/hello-course/course.json")).unwrap();

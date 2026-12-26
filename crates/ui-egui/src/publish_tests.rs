@@ -887,3 +887,25 @@ fn a_cartridge_says_what_changes_and_offers_no_player_choices() {
         Some(PublishStandard::Cartridge)
     );
 }
+
+#[test]
+fn works_offline_is_off_until_chosen() {
+    let mut h = TestHarness::new_with_size(hello(), (1280.0, 1600.0));
+    h.editor.set_publish_available(true);
+    h.editor.open_publish_dialog();
+    h.idle_frame();
+    let offline = |h: &TestHarness| {
+        h.editor
+            .session
+            .course
+            .editor
+            .last_publish
+            .as_ref()
+            .is_some_and(|p| p.offline)
+    };
+    assert!(!offline(&h));
+    let at = h.find_text("Works offline").expect("choice");
+    h.click_at(at);
+    h.idle_frame();
+    assert!(offline(&h));
+}

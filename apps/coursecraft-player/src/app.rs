@@ -1725,6 +1725,23 @@ impl Playing {
             self.frame.post_notice(text);
         }
 
+        if let Some(ref lms) = self.lms {
+            let (news, unsent) = crate::lms::poll_unsent(lms, self.start_ms);
+            if let Some(news) = news {
+                let key = match news {
+                    coursecraft_lms::ResendNews::NotSaved => "progressNotSaved",
+                    coursecraft_lms::ResendNews::Saved => "progressSaved",
+                };
+                let text = self.player.course().chrome_string(key).to_owned();
+                self.frame.post_notice(text);
+            }
+            if unsent {
+                // An idle slide draws nothing by itself.
+                ui.ctx()
+                    .request_repaint_after(std::time::Duration::from_secs(1));
+            }
+        }
+
         if let Some(ref xapi) = self.xapi {
             crate::lrs::update(xapi, self.player.course());
             // A refreshed cmi5 course can't reuse its single-use launch;
