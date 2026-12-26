@@ -217,7 +217,7 @@ fn show_layer(
             });
         }
         Some(FillStyle::Linear { angle, stops }) => {
-            drag_row(ui, "Angle", angle, 1.0, 1.0, "°", 0.0..=360.0, out);
+            drag_row(ui, tl!("Angle"), angle, 1.0, 1.0, "°", 0.0..=360.0, out);
             show_stops(ui, stops, out);
             if out.changed {
                 // 360 degrees is 0: the file keeps angles below a full turn.
@@ -226,8 +226,8 @@ fn show_layer(
         }
         Some(FillStyle::Radial { center, stops }) => {
             let [x, y] = center;
-            drag_row(ui, "Centre X", x, 100.0, 1.0, " %", 0.0..=100.0, out);
-            drag_row(ui, "Centre Y", y, 100.0, 1.0, " %", 0.0..=100.0, out);
+            drag_row(ui, tl!("Centre X"), x, 100.0, 1.0, " %", 0.0..=100.0, out);
+            drag_row(ui, tl!("Centre Y"), y, 100.0, 1.0, " %", 0.0..=100.0, out);
             show_stops(ui, stops, out);
         }
         Some(FillStyle::Picture { src, mode, .. }) => {
@@ -237,7 +237,7 @@ fn show_layer(
     }
     drag_row(
         ui,
-        "Opacity",
+        tl!("Opacity"),
         &mut layer.opacity,
         100.0,
         1.0,

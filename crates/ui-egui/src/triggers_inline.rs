@@ -14,7 +14,7 @@ use crate::triggers::{
     scene_title_or_id, slide_label, slide_timer_remaining_vars, slide_title_or_id, trigger_params,
 };
 use coursecraft_course::{
-    Action, BACKGROUND_AUDIO_ID, BUILTINS, Course, Event, ObjectKind, Slide, SlideTarget,
+    Action, BACKGROUND_AUDIO_ID, BUILTINS, Course, Event, Object, ObjectKind, Slide, SlideTarget,
     TimelineTarget, Trigger, Value, ValueKind, ValueSource, VarOp,
 };
 use egui::text::{LayoutJob, TextFormat, TextWrapping};
@@ -1063,98 +1063,49 @@ pub(crate) enum ObjectFilter {
     ClipsOnly,
 }
 
+impl ObjectFilter {
+    fn lets_through(self, object: &Object) -> bool {
+        match self {
+            Self::AllWithGroups | Self::ObjectsOnly => true,
+            Self::EmphasizeTargets => !matches!(object.kind, ObjectKind::Spotlight { .. }),
+            Self::WithMotionPathsOnly => !object.motion_paths.is_empty(),
+            Self::MediaWithBackground => is_media_object(object),
+            Self::VideoWithCuesOnly => {
+                matches!(&object.kind, ObjectKind::Video { cues, .. } if !cues.is_empty())
+            }
+            Self::MarkerOnly => is_marker_object(object),
+            Self::TimerOnly => matches!(object.kind, ObjectKind::Timer { .. }),
+            Self::DraggableOnly => object.drag.is_some(),
+            Self::SliderOnly => is_slider_object(object),
+            Self::ClipsOnly => is_clip_object(object),
+        }
+    }
+}
+
 /// The objects (and groups) `filter` lets through, as `(id, label)`.
 pub(crate) fn collect_object_choices(
     slide: &Slide,
     course: &Course,
     filter: ObjectFilter,
 ) -> Vec<(String, String)> {
-    let mut out = Vec::new();
-    match filter {
-        ObjectFilter::AllWithGroups => {
-            for obj in all_objects(slide) {
-                out.push((obj.id.clone(), object_label(slide, &obj.id)));
-            }
-            for grp in all_interactive_groups(slide) {
-                out.push((grp.id.clone(), object_label(slide, &grp.id)));
-            }
-        }
-        ObjectFilter::ObjectsOnly => {
-            for obj in all_objects(slide) {
-                out.push((obj.id.clone(), object_label(slide, &obj.id)));
-            }
-        }
-        ObjectFilter::EmphasizeTargets => {
-            for obj in all_objects(slide) {
-                if !matches!(obj.kind, ObjectKind::Spotlight { .. }) {
-                    out.push((obj.id.clone(), object_label(slide, &obj.id)));
-                }
-            }
-        }
-        ObjectFilter::WithMotionPathsOnly => {
-            for obj in all_objects(slide) {
-                if !obj.motion_paths.is_empty() {
-                    out.push((obj.id.clone(), object_label(slide, &obj.id)));
-                }
-            }
-        }
-        ObjectFilter::MediaWithBackground => {
-            for obj in all_objects(slide) {
-                if is_media_object(obj) {
-                    out.push((obj.id.clone(), media_object_label(slide, &obj.id)));
-                }
-            }
-            if course.background_audio.is_some() {
-                out.push((
-                    BACKGROUND_AUDIO_ID.to_owned(),
-                    media_object_label(slide, BACKGROUND_AUDIO_ID),
-                ));
-            }
-        }
-        ObjectFilter::VideoWithCuesOnly => {
-            for obj in all_objects(slide) {
-                if matches!(&obj.kind, ObjectKind::Video { cues, .. } if !cues.is_empty()) {
-                    out.push((obj.id.clone(), object_label(slide, &obj.id)));
-                }
-            }
-        }
-        ObjectFilter::MarkerOnly => {
-            for obj in all_objects(slide) {
-                if is_marker_object(obj) {
-                    out.push((obj.id.clone(), object_label(slide, &obj.id)));
-                }
-            }
-        }
-        ObjectFilter::TimerOnly => {
-            for obj in all_objects(slide) {
-                if matches!(obj.kind, ObjectKind::Timer { .. }) {
-                    out.push((obj.id.clone(), object_label(slide, &obj.id)));
-                }
-            }
-        }
-        ObjectFilter::SliderOnly => {
-            for obj in all_objects(slide) {
-                if is_slider_object(obj) {
-                    out.push((obj.id.clone(), object_label(slide, &obj.id)));
-                }
-            }
-        }
-        ObjectFilter::ClipsOnly => {
-            for obj in all_objects(slide) {
-                if is_clip_object(obj) {
-                    out.push((obj.id.clone(), media_object_label(slide, &obj.id)));
-                }
-            }
-        }
-        ObjectFilter::DraggableOnly => {
-            for obj in all_objects(slide) {
-                if obj.drag.is_some() {
-                    out.push((obj.id.clone(), object_label(slide, &obj.id)));
-                }
-            }
-        }
+    let mut ids: Vec<&str> = all_objects(slide)
+        .into_iter()
+        .filter(|object| filter.lets_through(object))
+        .map(|object| object.id.as_str())
+        .collect();
+    if filter == ObjectFilter::AllWithGroups {
+        ids.extend(
+            all_interactive_groups(slide)
+                .into_iter()
+                .map(|group| group.id.as_str()),
+        );
     }
-    out
+    if filter == ObjectFilter::MediaWithBackground && course.background_audio.is_some() {
+        ids.push(BACKGROUND_AUDIO_ID);
+    }
+    ids.into_iter()
+        .map(|id| (id.to_owned(), media_object_label(slide, id)))
+        .collect()
 }
 
 fn render_object_picker(

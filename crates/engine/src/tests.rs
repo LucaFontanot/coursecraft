@@ -12583,7 +12583,7 @@ fn registry_labels_and_menu_leaves_use_sentence_case() {
     };
 
     let cmds = crate::registry();
-    assert_eq!(cmds.len(), 299, "unexpected registry command count");
+    assert_eq!(cmds.len(), 300, "unexpected registry command count");
 
     for cmd in cmds {
         check_phrase(cmd.label, &format!("label for {}", cmd.id));
@@ -14721,10 +14721,10 @@ fn r5_01_registry_golden_lock() {
             slide_val
         ));
     }
-    assert_eq!(table.len(), 46_624, "registry golden table byte length");
+    assert_eq!(table.len(), 46_799, "registry golden table byte length");
     assert_eq!(
         fnv1a_64(table.as_bytes()),
-        4914385568390554686,
+        18094000592236668667,
         "registry golden table FNV-1a hash"
     );
 }

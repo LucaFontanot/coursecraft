@@ -112,7 +112,7 @@ fn every_drop_shadow_is_drawn_with_the_first_on_top() {
 fn hostile_inner_shadows_draw_without_panicking() {
     for (w, h, blur, offset) in [(1, 1, 100, 200), (4000, 3, 100, -200), (200, 100, 0, 0)] {
         let img = render(&course(
-            yellow("star"),
+            yellow("heart"),
             json!({
                 "frame": { "x": 100, "y": 100, "w": w, "h": h },
                 "shadow": { "color": "#000000", "blur": blur, "offset_x": offset, "inner": true }

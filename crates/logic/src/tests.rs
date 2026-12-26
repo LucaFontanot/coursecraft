@@ -1066,11 +1066,11 @@ fn suspend_hostile_truncated_at_every_cut_point() {
 
     for cut in 0..encoded.len() {
         let prefix = &encoded[..cut];
-        let res = decode_suspend(&c, prefix);
-        assert!(
-            res.is_err(),
-            "cut at len {cut} ({prefix:?}) did not return Err: {res:?}"
-        );
+        // The later sections are optional, so data that ends right before them is whole: it is
+        // what a version without them wrote. Any other cut is refused.
+        if let Ok(state) = decode_suspend(&c, prefix) {
+            assert_eq!(encode_suspend(&c, &state), prefix, "cut at len {cut}");
+        }
     }
 }
 

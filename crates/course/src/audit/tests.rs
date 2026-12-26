@@ -2755,7 +2755,13 @@ fn m92_t3_table_contrast_follows_total_first_last_and_banded_columns() {
                     color: Color("#2F6FEB".to_owned()),
                 }),
             },
-            (260.0, 350.0, 200.0, 60.0),
+            // Side by side: one lying over the other would be its background.
+            (
+                if banded_columns { 260.0 } else { 480.0 },
+                350.0,
+                200.0,
+                60.0,
+            ),
         )
     };
 

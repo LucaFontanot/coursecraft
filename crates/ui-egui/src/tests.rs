@@ -6343,6 +6343,7 @@ fn properties_italic_checkbox_toggles_italic_style() {
     assert!(harness.editor.ui.properties.text_bold);
     assert!(!harness.editor.ui.properties.text_italic);
 
+    harness.close_style_more();
     // Toggle italic toggle button
     let rev_before = harness.editor.session.revision;
     let italic_btn_pos = harness.find_text("I").expect("italic toggle button");
@@ -6440,6 +6441,7 @@ fn text_formatting_toolbar_selection_and_bold_toggle() {
         )));
     state.store(&harness.ctx, text_edit_id);
 
+    harness.close_style_more();
     // Find and click the "B" button in the formatting row
     let b_pos = harness.find_text("B").expect("B formatting button");
     harness.click_at(b_pos);
@@ -16302,6 +16304,8 @@ fn inspector_reset_clears_the_crop_and_grows_the_frame() {
         harness.scroll_over(panel.center(), -120.0);
         harness.idle_frame();
     }
+    // Bring the whole button in, not only its first pixels.
+    harness.scroll_over(panel.center(), -40.0);
     let reset = harness.find_text("Reset").expect("Reset button");
     harness.click_at(reset);
     harness.idle_frame();
@@ -20102,6 +20106,7 @@ fn inspector_strikethrough_button_styles_the_text() {
     harness.editor.selection.object = Some(id.clone());
     harness.idle_frame();
     let undo = harness.editor.session.undo_len();
+    harness.close_style_more();
     let s_button = harness.find_text("S").expect("S button");
     harness.click_at(s_button);
     harness.idle_frame();
@@ -21739,7 +21744,9 @@ fn static_sentence_case_lint_for_dialogs_menus_toolbar_and_slides() {
     ];
 
     fn strip_test_module(src: &str) -> &str {
-        src.find("\n#[cfg(test)]").map_or(src, |idx| &src[..idx])
+        // The test module, not a re-export or a hook for tests.
+        src.find("\n#[cfg(test)]\nmod ")
+            .map_or(src, |idx| &src[..idx])
     }
 
     fn strip_line_comments(src: &str) -> String {

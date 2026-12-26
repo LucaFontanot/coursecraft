@@ -974,11 +974,6 @@ fn vectors_keep_their_curves_and_colours_keep_their_alpha() {
         panic!("a path")
     };
     assert_eq!(path.style, coursecraft_course::PathStyle::Bezier);
-    assert_eq!(path.outline.color.0, "#FFEA00", "the first stop");
-    let Some(coursecraft_course::FillStyle::Linear { stops, .. }) = &path.outline.gradient else {
-        panic!("a gradient outline: {:?}", path.outline)
-    };
-    assert_eq!(stops.len(), 2);
     let pts: Vec<(f32, f32)> = path.points.iter().map(|p| (p.x, p.y)).collect();
     assert_eq!(
         pts,
@@ -1004,6 +999,10 @@ fn vectors_keep_their_curves_and_colours_keep_their_alpha() {
     };
     let outline = outline.as_ref().expect("a gradient line");
     assert_eq!(outline.color.0, "#FFEA00", "its first stop");
+    let Some(coursecraft_course::FillStyle::Linear { stops, .. }) = &outline.gradient else {
+        panic!("a gradient outline: {outline:?}")
+    };
+    assert_eq!(stops.len(), 2);
 }
 
 #[test]

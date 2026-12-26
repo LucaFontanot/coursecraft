@@ -4505,8 +4505,8 @@ fn show_triggers(editor: &mut crate::Editor, ui: &mut Ui, actions: &mut Vec<(&'s
             let mut needed_w = text_w(&header, cap_font).min(120.0)
                 + text_w(tl!("Variables"), btn_font.clone())
                 + btn_extra
-                + coursecraft_render::CONTROL_COMPACT
-                + ui.spacing().item_spacing.x;
+                // The list of all triggers, and the room between the buttons.
+                + 2.0 * (coursecraft_render::CONTROL_COMPACT + ui.spacing().item_spacing.x);
             if can_paste {
                 needed_w += text_w(tl!("Paste"), btn_font.clone()) + btn_extra;
             }
@@ -7152,6 +7152,7 @@ fn timeline_target_picker(
 
 fn render_event_fields(form: &mut TriggerFormState, ui: &mut Ui, slide: &Slide, course: &Course) {
     match form.event_tag {
+        EventKindTag::SlideLeft => {}
         EventKindTag::Click
         | EventKindTag::DoubleClick
         | EventKindTag::RightClick

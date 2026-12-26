@@ -1387,8 +1387,9 @@ fn a_states_own_alt_text_is_translated() {
         "id": "c",
         "title": "C",
         "language": "en",
-        "scenes": [{ "id": "sc", "slides": [{
+        "scenes": [{ "id": "sc", "title": "S", "slides": [{
             "id": "s1",
+            "title": "One",
             "objects": [{
                 "id": "lamp",
                 "kind": { "type": "image", "src": "", "alt": "" },

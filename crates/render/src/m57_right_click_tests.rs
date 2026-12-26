@@ -125,7 +125,13 @@ fn a_long_press_is_a_right_click_only_by_touch_and_only_when_a_trigger_listens()
         object: "go".into(),
     };
     assert_eq!(clicks("right_click", primary, true, 2.0), [right_click()]);
-    assert_eq!(clicks("right_click", primary, true, 1.2), [click.clone()]);
-    assert_eq!(clicks("right_click", primary, false, 2.0), [click.clone()]);
+    assert_eq!(
+        clicks("right_click", primary, true, 1.2),
+        std::slice::from_ref(&click)
+    );
+    assert_eq!(
+        clicks("right_click", primary, false, 2.0),
+        std::slice::from_ref(&click)
+    );
     assert_eq!(clicks("click", primary, true, 2.0), [click]);
 }

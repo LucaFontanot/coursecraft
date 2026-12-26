@@ -256,14 +256,13 @@ fn labels_label(labels: ChartLabels) -> &'static str {
 fn choice_row<T: Copy + PartialEq>(
     ui: &mut Ui,
     label: &str,
-    salt: &str,
     current: T,
     choices: &[T],
     name: fn(T) -> &'static str,
 ) -> Option<T> {
     let mut picked = None;
     inspector_row(ui, label, |ui| {
-        egui::ComboBox::from_id_salt(salt)
+        egui::ComboBox::from_id_salt(("prop_chart", label))
             .selected_text(name(current))
             .show_ui(ui, |ui| {
                 for choice in choices {
@@ -305,8 +304,7 @@ pub(super) fn show_chart_controls(
         use ChartType::{Bar, Column, Line, Pie};
         if let Some(kind) = choice_row(
             ui,
-            "Type",
-            "prop_chart_type",
+            tl!("Type"),
             chart.chart,
             &[Column, Bar, Line, Pie],
             type_label,
@@ -333,8 +331,7 @@ pub(super) fn show_chart_controls(
         });
         if let Some(legend) = choice_row(
             ui,
-            "Legend",
-            "prop_chart_legend",
+            tl!("Legend"),
             chart.legend,
             &[
                 ChartLegend::None,
@@ -352,14 +349,7 @@ pub(super) fn show_chart_controls(
         } else {
             &[ChartLabels::None, ChartLabels::Value]
         };
-        if let Some(labels) = choice_row(
-            ui,
-            "Labels",
-            "prop_chart_labels",
-            chart.labels,
-            labels,
-            labels_label,
-        ) {
+        if let Some(labels) = choice_row(ui, tl!("Labels"), chart.labels, labels, labels_label) {
             actions.push(options(slide, object, json!({ "labels": labels })));
         }
         inspector_row(ui, "Text size", |ui| {
