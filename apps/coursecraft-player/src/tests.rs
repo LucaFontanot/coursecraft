@@ -5829,3 +5829,25 @@ fn courselogic_player(course: &Course) -> coursecraft_logic::Player<'_> {
     p.handle(&Input::Start);
     p
 }
+
+#[test]
+fn the_start_gate_asks_a_returning_learner_only_when_the_course_says_so() {
+    use coursecraft_course::ResumeMode;
+    let raw = include_str!("../../../examples/hello-course/course.json");
+    for (mode, asks) in [
+        (ResumeMode::Always, false),
+        (ResumeMode::Never, false),
+        (ResumeMode::Ask, true),
+    ] {
+        let mut course: Course = serde_json::from_str(raw).expect("valid hello-course json");
+        course.player.resume = mode;
+        let mut playing = Playing::from_course(course, false).expect("valid course");
+        playing.show_start_gate();
+        assert!(playing.frame.awaiting_start);
+        assert!(!playing.frame.ask_resume, "nothing to resume yet");
+        playing.handle_input(&Input::Start, None);
+        playing.handle_input(&Input::Next, None);
+        playing.show_start_gate();
+        assert_eq!(playing.frame.ask_resume, asks, "{mode:?}");
+    }
+}
