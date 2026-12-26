@@ -11,6 +11,7 @@ use crate::{
     StateExtraKind, ValueKind,
 };
 
+mod languages;
 mod objects;
 mod questions;
 mod quiz;
@@ -794,6 +795,7 @@ impl Course {
         }
         cx.set_phase(Phase::Comments);
         check_comments(self, cx);
+        languages::check_languages(self, cx);
     }
 
     fn check_header<'a>(&'a self, cx: &mut Ctx<'a>) {

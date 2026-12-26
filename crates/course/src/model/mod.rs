@@ -4,6 +4,7 @@ mod backdrop;
 mod background;
 #[cfg(test)]
 mod comments_tests;
+mod languages;
 #[cfg(test)]
 mod masters_layout_tests;
 mod masters_play;
@@ -20,6 +21,11 @@ mod web_url;
 
 pub use backdrop::{Backdrop, BlendMode, MAX_BACKDROP_BLUR, MAX_BACKDROPS_PER_SLIDE};
 pub use background::{BackgroundLayer, MAX_BACKGROUND_LAYERS};
+pub use languages::{
+    CourseLanguage, LanguageFile, MAX_COURSE_LANGUAGES, MAX_LANGUAGE_MEDIA,
+    MAX_LANGUAGE_NAME_CHARS, MAX_LANGUAGE_TEXTS, MAX_LANGUAGES_BYTES, MAX_TRANSLATION_BYTES,
+    MAX_UNIT_ID_BYTES, Translation, match_language, same_language_tag,
+};
 pub use objects::{
     Align, AnimEffect, Animation, Autofit, BULLET_MAX_BYTES, BULLET_SCALE_MAX, BULLET_SCALE_MIN,
     BUTTON_SET_MAX_NAME, Bevel, BevelProfile, BulletIcon, ButtonIcon, ButtonIconPosition,

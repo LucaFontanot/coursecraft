@@ -31,6 +31,10 @@ pub mod effects;
 mod feedback_layouts;
 mod fonts_used;
 pub mod issue_path;
+mod language_media;
+mod language_names;
+#[cfg(test)]
+mod language_tests;
 pub mod logic_guard;
 mod media;
 mod media_edit;
@@ -151,6 +155,11 @@ pub use contrast_fix::{
     ContrastChange, ContrastFix, ContrastPair, ContrastPlace, fix_contrast, nearest_readable,
 };
 
+pub use language_media::{
+    LanguageFileState, MediaSlot, apply_language_media, language_file_state, language_media_slots,
+    media_slot_role, slide_media_slots,
+};
+pub use language_names::{known_languages, language_own_name};
 pub use logic_guard::{LogicFix, suggest_logic_fix};
 pub use model::MAX_LANGUAGE_TAG_BYTES;
 pub use model::{
@@ -220,6 +229,11 @@ pub use model::{
     table_fraction_offsets, timer_id_for_remaining_variable, timer_remaining_seconds,
     timer_remaining_variable, video_host, video_watch_url, web_folder_within_caps,
     word_bank_blanks_of, word_bank_segments, youtube_embed_id,
+};
+pub use model::{
+    CourseLanguage, LanguageFile, MAX_COURSE_LANGUAGES, MAX_LANGUAGE_MEDIA,
+    MAX_LANGUAGE_NAME_CHARS, MAX_LANGUAGE_TEXTS, MAX_LANGUAGES_BYTES, MAX_TRANSLATION_BYTES,
+    MAX_UNIT_ID_BYTES, Translation, match_language, same_language_tag,
 };
 pub use model::{MAX_MOTION_REPEAT, MOTION_SPEED_RANGE};
 pub use motion_shapes::{
@@ -379,6 +393,19 @@ pub fn media_references(course: &Course) -> Vec<MediaReference> {
             MediaOwner::PlayerLogo => ("Course › Player logo".to_owned(), None, None),
             MediaOwner::PlayerCover => ("Course › Course image".to_owned(), None, None),
             MediaOwner::Resource { title, .. } => (format!("Resources › {title}"), None, None),
+            MediaOwner::Language { language, slot } => {
+                let slide = slot
+                    .strip_prefix("slide/")
+                    .and_then(|rest| rest.split_once('/'));
+                let object = slide
+                    .and_then(|(_, rest)| rest.strip_prefix("object/"))
+                    .and_then(|rest| rest.split_once('/'));
+                (
+                    format!("Language {} › {slot}", language.display_name()),
+                    slide.map(|(id, _)| id.to_owned()),
+                    object.map(|(id, _)| id.to_owned()),
+                )
+            }
             MediaOwner::DefaultShape => ("Course › Default shape".to_owned(), None, None),
             MediaOwner::SlideBackground { container, slide } => {
                 let name = slide_place_name(&slide.title, &slide.id);

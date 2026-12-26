@@ -126,6 +126,11 @@ pub enum MediaOwner<'a> {
         id: &'a str,
         title: &'a str,
     },
+    /// A further language's file for one slot (see [`crate::media_slot_role`]).
+    Language {
+        language: &'a crate::CourseLanguage,
+        slot: &'a str,
+    },
     /// Course-wide default shape picture fill (`editor.default_shape`).
     DefaultShape,
     /// A slide's (or master's) picture `background_fill` or background layer.
@@ -170,7 +175,8 @@ pub struct MediaRef<'a> {
 }
 
 /// Visit every media reference in `course` in canonical order:
-/// `fonts`, `background_audio`, `player.logo`, `player.cover`, file `resources`, `scenes`
+/// `fonts`, `background_audio`, `player.logo`, `player.cover`, file `resources`, the files of
+/// further `languages`, `scenes`
 /// (play order, 1-based), `masters`, `templates` (only for
 /// [`MediaScope::AllIncludingTemplates`]), and `banks`.
 pub fn visit_course_media<'a>(
@@ -235,6 +241,18 @@ pub fn visit_course_media<'a>(
             owner: MediaOwner::DefaultShape,
             web_entry: None,
         });
+    }
+    for language in &course.languages {
+        for (slot, file) in &language.media {
+            if let Some(role) = crate::media_slot_role(slot) {
+                visit(MediaRef {
+                    src: &file.src,
+                    role,
+                    owner: MediaOwner::Language { language, slot },
+                    web_entry: None,
+                });
+            }
+        }
     }
     let mut number = 0usize;
     for scene in &course.scenes {

@@ -369,6 +369,7 @@ impl Session {
             resources: Vec::new(),
             text_styles: Vec::new(),
             comments: Vec::new(),
+            languages: Vec::new(),
         })
     }
 

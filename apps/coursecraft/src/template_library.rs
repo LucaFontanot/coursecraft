@@ -137,6 +137,7 @@ pub fn save_template_with_layouts(
         background_audio: None,
         text_styles: Vec::new(),
         comments: Vec::new(),
+        languages: Vec::new(),
         resources: Vec::new(),
         glossary: Vec::new(),
         quizzes: Vec::new(),

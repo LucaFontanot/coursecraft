@@ -51,6 +51,8 @@ Course
 │                   (omitted when empty; review comments, stripped from every package, kept in a review copy)
 ├─ text_styles[]?   {id, name, style: TextStyle, paragraphs?: Paragraph} (omitted when empty; at most 50)
 ├─ language?        BCP 47 tag for learner-facing text, e.g. "fr-CA" (default: en)
+├─ languages[]?     {tag, name?, texts: {unit id: {source, text}}, media: {media slot: {source?, src}}} (omitted when
+│                   empty; see Several languages)
 ├─ strings          player chrome overrides keyed by CHROME_STRINGS (omitted when empty)
 ├─ fonts[]?         {family, style: regular|bold|italic|bold_italic, src} (omitted when empty)
 ├─ background_audio? {src, volume=0.5, loop=true} (omitted when unset)
@@ -1226,6 +1228,34 @@ Deleting things cleans up what pointed at them, in the same undo step. `object.d
 **Before the course loads**, the launch page shows `loading` and `reloadPage`, and the loading scripts `playerError`, as publish wrote them into the player files. They follow the same rules, so they are in English when the player's labels are.
 
 XLIFF 1.2 export walks every learner-visible field: course, scene and slide titles, slide notes, object text (runs as `<g>` groups), table cell text, button labels, image alt text, descriptions, state text, question prompts, choices, accepted answers and matching pairs, plus every chrome string as the course shows it (the override, else the label in the course's language). **String variables are not exported**, because triggers can compare them; translating one would change play-time behaviour. A built-in label without an override also accepts, as its source, the English text or the label in the file's `source-language`, so a file exported before the course's language changed still applies. Import refuses units whose `%var%` references or chrome `{name}` placeholders changed, and refuses a result that fails validation. Export writes the course language as the XLIFF `source-language`; import preserves `Course.language` and keeps target text byte for byte, in any script (Arabic, Hebrew, Hindi, Japanese, Chinese, Korean and Thai included). Plain validation no longer warns about a script: characters no available font can draw are reported only where fonts are known (the provider-aware undrawable-character check on the CLI and in the editor).
+
+## Several languages
+
+`languages` holds the course's further languages; `language` names the main one (`en` when unset), whose texts are the course itself. The field is left out when empty, so a course in one language stays byte-identical.
+
+```json
+"languages": [{
+  "tag": "it",
+  "name": "Italiano",
+  "texts": {
+    "slide/s1/title": { "source": "Welcome", "text": "Benvenuti" },
+    "slide/s1/object/t1/text": { "source": "<g id=\"r0\">Read </g><g id=\"r1\">this</g>", "text": "<g id=\"r1\">Leggi</g><g id=\"r0\"> qui</g>" }
+  },
+  "media": {
+    "slide/s1/object/v1/video": { "source": "intro.mp4", "src": "intro-it.mp4" },
+    "slide/s1/object/v1/captions": { "source": "", "src": "intro-it.vtt" }
+  }
+}]
+```
+
+- `tag` is a language tag, different from the main language's and the others' (case and `_` for `-` do not count). `name` is the name learners see; unset means the language's own name (`language_own_name`), else the tag.
+- `texts` is keyed by the unit ids of the translation files (see Localisation), which are the one list of translatable texts. `source` is the main language's text the translation was made from, `text` the translation. Both are in marker form: formatted runs are `<g id="rN">…</g>`, and `&`, `<`, `>` are `&amp;`, `&lt;`, `&gt;`.
+- `media` is keyed by media slot: `slide/<slide>/object/<object>/` + `image`, `audio`, `video`, `captions` or `poster`, `slide/<slide>/question/choice/<choice>/picture`, and `resource/<resource>/file`; `master/<master>/object/…` for master objects. A picture's own alternative text is its `…/alt` text. `source` is the main language's file when this one was chosen (`""` for none); unset means the file always applies.
+- **Out of date.** A text or file whose `source` is not what the course says now is kept, listed, and not used: the main language's shows. The same goes for a text that is not translated. A translation is never applied to another text: ids that no longer exist are listed and ignored.
+- **A replaced sound or video is a finished clip.** It plays whole, without the main clip's trim and removed parts. Cue points keep their time from the start of the clip as it is heard; one inside a removed part never fires.
+- **Player labels** follow the language on their own (see Localisation). A label the author typed (`strings`) applies to the main language; in another language it shows its translation, else that language's built-in label, else, for a language without built-in labels, the author's.
+- `english_labels` is written by publish only, as `player.english_labels` is for the main language.
+- **Bounds:** 40 further languages; 100 000 texts and 20 000 files in each; 256 KiB for one text; 64 MiB for all texts, sources and ids together. Beyond them validation reports an error.
 
 ## Versioning
 

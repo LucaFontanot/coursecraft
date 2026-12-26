@@ -203,6 +203,7 @@ fn only_slide(course: &Course, slide_id: &str) -> Course {
         editor: course.editor.clone(),
         build_id: None,
         comments: Vec::new(),
+        languages: Vec::new(),
     }
 }
 
