@@ -668,10 +668,12 @@ impl Differ {
             "triggers",
             "question",
             "background_fill",
+            "background_layers",
         ];
         let found = leaves(&to_json(a), &to_json(b), &skip);
         self.leaf_changes(cx, "", &found);
         self.background_fill(a, b, cx);
+        self.background_layers(a, b, cx);
         self.question(a, b, cx);
         self.triggers(&a.triggers, &b.triggers, cx, None);
         self.layers(a, b, cx);
@@ -694,6 +696,26 @@ impl Differ {
             a.background_fill.as_ref().map(|f| to_json(f).to_string()),
             b.background_fill.as_ref().map(|f| to_json(f).to_string()),
         );
+    }
+
+    /// The background layers are one change: their order matters as much as their content.
+    fn background_layers(&mut self, a: &Slide, b: &Slide, cx: &Cx) {
+        let (before, after) = (&a.background_layers, &b.background_layers);
+        if before == after {
+            return;
+        }
+        let (kind, text) = if before.is_empty() {
+            (ChangeKind::Added, "background layers added")
+        } else if after.is_empty() {
+            (ChangeKind::Removed, "background layers removed")
+        } else {
+            (ChangeKind::Changed, "background layers changed")
+        };
+        let shown = |layers: &[crate::BackgroundLayer]| {
+            (!layers.is_empty()).then(|| to_json(&layers).to_string())
+        };
+        let at = cx.child("background layers");
+        self.add(&at, kind, text.to_owned(), shown(before), shown(after));
     }
 
     fn question(&mut self, a: &Slide, b: &Slide, cx: &Cx) {
@@ -970,6 +992,8 @@ fn settings_json(course: &Course) -> Json {
     put("slide_size", to_json(&course.slide_size));
     put("start_slide", to_json(&course.start_slide));
     put("quiz", to_json(&course.quiz));
+    put("quizzes", to_json(&course.quizzes));
+    put("question_defaults", to_json(&course.question_defaults));
     put("tracking", to_json(&course.tracking));
     put("player", to_json(&course.player));
     put("theme", to_json(&course.theme));
@@ -1185,7 +1209,7 @@ fn part_of(key: &str) -> &'static str {
             _ => "position or size",
         },
         "rotation" | "flip_h" | "flip_v" => "rotation or flip",
-        "opacity" | "shadow" | "glow" => "style",
+        "opacity" | "shadow" | "glow" | "backdrop" => "style",
         "states" | "initial_state" => "states",
         "description" | "decorative" | "focus_order" => "accessibility text",
         "timing" | "entrance" | "exit" | "emphasis" | "motion_paths" => "timing or animation",

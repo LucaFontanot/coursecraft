@@ -504,6 +504,7 @@ pub(super) fn check_question(course: &Course, cx: &mut Ctx<'_>, slide: &Slide) {
             }
         }
         check_scoring(cx, q);
+        super::quiz::check_question_options(cx, q);
         if cx.should_stop() {
             return;
         }

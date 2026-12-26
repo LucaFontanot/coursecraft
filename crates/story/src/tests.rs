@@ -10,7 +10,7 @@ use coursecraft_course::{Action, Condition, Direction, Event, ObjectKind, SlideT
 use crate::hash::md5_hex;
 use crate::{NoteKind, StoryError, import_story};
 
-const PNG_1X1: &[u8] = &[
+pub(crate) const PNG_1X1: &[u8] = &[
     0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52,
     0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x06, 0x00, 0x00, 0x00, 0x1F, 0x15, 0xC4,
     0x89, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9C, 0x63, 0xF8, 0xCF, 0xC0, 0xF0,
@@ -18,7 +18,7 @@ const PNG_1X1: &[u8] = &[
     0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82,
 ];
 
-fn zip(parts: &[(&str, Vec<u8>)]) -> Vec<u8> {
+pub(crate) fn zip(parts: &[(&str, Vec<u8>)]) -> Vec<u8> {
     let mut out = std::io::Cursor::new(Vec::new());
     {
         let mut w = zip::ZipWriter::new(&mut out);
@@ -33,7 +33,7 @@ fn zip(parts: &[(&str, Vec<u8>)]) -> Vec<u8> {
 }
 
 /// XML-escape a document so it can sit as text content, as rich text does.
-fn esc(s: &str) -> String {
+pub(crate) fn esc(s: &str) -> String {
     s.replace('&', "&amp;")
         .replace('<', "&lt;")
         .replace('>', "&gt;")
@@ -48,8 +48,8 @@ pub(crate) fn doc(text: &str, size: u32) -> String {
 
 const VAR_SCORE: &str = "11111111-0000-0000-0000-000000000001";
 pub(crate) const VAR_NAME: &str = "11111111-0000-0000-0000-000000000002";
-const SLIDE_A: &str = "22222222-0000-0000-0000-000000000001";
-const SLIDE_B: &str = "22222222-0000-0000-0000-000000000002";
+pub(crate) const SLIDE_A: &str = "22222222-0000-0000-0000-000000000001";
+pub(crate) const SLIDE_B: &str = "22222222-0000-0000-0000-000000000002";
 const BUTTON: &str = "33333333-0000-0000-0000-000000000001";
 const LAYER: &str = "44444444-0000-0000-0000-000000000001";
 pub(crate) const ASSET: &str = "55555555-0000-0000-0000-000000000001";
@@ -133,9 +133,13 @@ fn package_with(media: &[u8]) -> Vec<u8> {
 
 /// The test project with `media` as the picture's file and `slide` as its first slide.
 fn package_with_slide(media: &[u8], slide: &str) -> Vec<u8> {
-    let hash = md5_hex(media);
+    package_with_story(story_xml(&md5_hex(media), media.len()), media, slide)
+}
+
+/// [`package_with_slide`] with another project part.
+fn package_with_story(story: String, media: &[u8], slide: &str) -> Vec<u8> {
     zip(&[
-        ("story/story.xml", story_xml(&hash, media.len()).into_bytes()),
+        ("story/story.xml", story.into_bytes()),
         (
             "_rels/.rels",
             br#"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Type="main" Target="/story/story.xml" Id="R1" /></Relationships>"#.to_vec(),
@@ -995,6 +999,28 @@ fn vectors_keep_their_curves_and_colours_keep_their_alpha() {
     };
     let outline = outline.as_ref().expect("a gradient line");
     assert_eq!(outline.color.0, "#FFEA00", "its first stop");
+    let Some(coursecraft_course::FillStyle::Linear { stops, .. }) = &outline.gradient else {
+        panic!("a gradient outline: {outline:?}")
+    };
+    assert_eq!(stops.len(), 2);
+}
+
+#[test]
+fn a_gradient_line_of_another_kind_is_drawn_linear_and_noted_once() {
+    let notes = |attrs: &str| {
+        let shapes = format!(
+            r#"<oval g="o" name="Ring"><loc l="0" t="0" r="10" b="10" /><bG><solidFill><clr><srgbClr val="FFFFFF" /></clr></solidFill><gradLine {attrs}><stops><stop pos="0"><clr><srgbClr val="FFEA00" /></clr></stop><stop pos="100"><clr><srgbClr val="FBB544" /></clr></stop></stops></gradLine><lineStyle w="10" /></bG></oval>"#
+        );
+        import_story(&themed_package_with("", "", ["", "", &shapes]), "T")
+            .unwrap()
+            .report
+            .notes
+            .iter()
+            .filter(|n| format!("{n:?}").contains("outline gradient of type"))
+            .count()
+    };
+    assert_eq!(notes(r#"type="path""#), 1);
+    assert_eq!(notes(r#"type="lin""#), 0);
 }
 
 #[test]
@@ -2369,6 +2395,72 @@ fn a_timeline_action_keeps_the_timeline_it_names() {
             &Action::ResumeTimeline { timeline: None },
         ]
     );
+}
+
+#[test]
+fn a_random_start_value_and_empty_when_zero_are_imported() {
+    let story = story_xml(&md5_hex(PNG_1X1), PNG_1X1.len()).replace(
+        r#"dataType="num" val="3" type="user""#,
+        r#"dataType="num" val="3" isRandom="true" randomMin="1" randomMax="20" defaultEmptyIfZero="true" type="user""#,
+    );
+    let bytes = package_with_story(story, PNG_1X1, &slide_a());
+    let course = import_story(&bytes, "T").unwrap().course;
+    let score = course.variable("Score").expect("variable");
+    assert_eq!(
+        score.random_start.and_then(|r| r.whole_bounds()),
+        Some((1, 20))
+    );
+    assert!(score.empty_when_zero);
+    // The other variables have neither.
+    let plain = course
+        .variables
+        .iter()
+        .filter(|v| v.random_start.is_none() && !v.empty_when_zero)
+        .count();
+    assert_eq!(plain, course.variables.len() - 1);
+}
+
+#[test]
+fn seek_lost_focus_and_leaving_the_slide_are_imported() {
+    use coursecraft_course::Action;
+    let button = |g: &str, event: &str, body: &str| {
+        format!(
+            r#"<roundRect g="{g}" name="Button"><loc l="0" t="0" r="100" b="40" /><trigLst><trig type="user"><data event="{event}" {body}</data></trig></trigLst></roundRect>"#
+        )
+    };
+    let seek = |extra: &str| {
+        format!(
+            r#"action="SeekTimeline"><SeekTimeline target="{SLIDE_A}" timeSeconds="1.5" cuePoint="-1" {extra}/>"#
+        )
+    };
+    let shapes = format!(
+        "{}{}{}{}",
+        button("b1", "OnClick", &seek("")),
+        button("b2", "OnClick", &seek(r#"modifyPlaybackState="true" "#)),
+        button("b3", "OnLostFocus", r#"action="exitProject">"#),
+        button("b4", "OnLeavesSlide", r#"action="PauseTimeline">"#),
+    );
+    let imported = import_story(&one_slide("", &shapes), "T").unwrap();
+    let triggers = &imported.course.scenes[0].slides[0].triggers;
+    let seeks: Vec<&Action> = triggers
+        .iter()
+        .map(|t| &t.action)
+        .filter(|a| matches!(a, Action::SeekTimeline { .. }))
+        .collect();
+    assert_eq!(
+        seeks,
+        [&Action::SeekTimeline {
+            ms: 1500,
+            timeline: Some(coursecraft_course::TimelineTarget::Slide)
+        }],
+        "a seek that also changes the play state is reported"
+    );
+    assert!(
+        triggers
+            .iter()
+            .any(|t| matches!(t.when, Event::FocusLost { .. }))
+    );
+    assert!(triggers.iter().any(|t| t.when == Event::SlideLeft));
 }
 
 #[test]

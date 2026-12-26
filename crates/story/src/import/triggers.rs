@@ -14,9 +14,9 @@ use super::states::state_name;
 use super::values::{elements, f, g, guid, n};
 use crate::NoteKind;
 use crate::model::{
-    CondLst, Data, DataActSubType, DataAction, DataEvent, DropLst, Duration, Element, Frame, G,
-    Other, Scene, Shape, ShapeState, ShapeStateInclude, ShapeStatesNot, SldLayer, Slide, StateLst,
-    TrigCond, TrigCondAndOr, raw,
+    CondLst, Data, DataActSubType, DataAction, DataEvent, DropLst, Duration, Element, Flag, Frame,
+    G, IntersectLst, Other, Scene, SeekTimeline, Shape, ShapeState, ShapeStateInclude,
+    ShapeStatesNot, SldLayer, Slide, StateLst, TrigCond, TrigCondAndOr, raw,
 };
 
 /// Most JavaScript kept from an Execute JavaScript trigger (the model's limit).
@@ -133,6 +133,8 @@ fn build(
         state_change_events(scx, info, p, data, event)?
     } else if data.event == Some(DataEvent::OnDrop) {
         drop_events(scx, p, data, event)?
+    } else if data.event == Some(DataEvent::OnIntersect) {
+        intersect_events(scx, p, data, event)?
     } else if click == PlayerClick::Submit {
         vec![(json!({ "event": "submit" }), None)]
     } else {
@@ -203,6 +205,39 @@ fn timeline_action(
         (Some(t), None) if Some(t) == info.slide_g => json!({ "action": tag, "timeline": "slide" }),
         _ => json!({ "action": tag }),
     }
+}
+
+/// `SeekTimeline` to a plain time. A cue point, a relative or variable time, or a seek
+/// that also plays or pauses has no equivalent.
+fn seek_action(
+    data: &Data,
+    scx: &SlideCx<'_>,
+    info: &SlideInfo<'_>,
+    own_layer: Option<usize>,
+) -> Res<Value> {
+    let Some(seek) = data.first::<SeekTimeline>() else {
+        return skip("seek with no time");
+    };
+    let on = |flag: &Option<Flag>| flag.as_ref().and_then(Flag::get) == Some(true);
+    if on(&seek.use_relative_time) || on(&seek.variable_reference) {
+        return skip("seek by a relative or variable time");
+    }
+    if on(&seek.modify_playback_state) {
+        return skip("seek that also plays or pauses the timeline");
+    }
+    if n(&seek.cue_point).is_some_and(|cue| cue >= 0.0) {
+        return skip("seek to a cue point");
+    }
+    let Some(seconds) = n(&seek.time_seconds).filter(|s| *s >= 0.0) else {
+        return skip("seek with no time");
+    };
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    let ms = (seconds * 1000.0).round().min(86_400_000.0) as u32;
+    let mut action = timeline_action("seek_timeline", g(&seek.target), scx, info, own_layer);
+    if let Some(fields) = action.as_object_mut() {
+        fields.insert("ms".into(), json!(ms));
+    }
+    Ok(action)
 }
 
 fn layer_field(info: &SlideInfo<'_>, p: &PendingTrigger<'_>) -> Option<String> {
@@ -303,6 +338,11 @@ fn event_json(
             m.insert("object".into(), json!(owner(p, event)?));
             "media_ends"
         }
+        DataEvent::OnLostFocus => {
+            m.insert("object".into(), json!(owner(p, event)?));
+            "focus_lost"
+        }
+        DataEvent::OnLeavesSlide => "slide_left",
         // Read by `state_change_events`, which may make several triggers.
         DataEvent::OnStateChange => return skip(format!("event {event}")),
         DataEvent::OnAnimationComplete => {
@@ -446,21 +486,7 @@ fn drop_events(
     event: &str,
 ) -> Res<Vec<(Value, Option<Value>)>> {
     let object = owner(p, event)?;
-    let mut targets: Vec<String> = Vec::new();
-    let listed = data
-        .first::<Shape>()
-        .and_then(|s| s.first::<DropLst>())
-        .into_iter()
-        .flat_map(|l| l.all::<G>())
-        .take(64);
-    for g in listed {
-        if let Some(id) = scx.scoped_id(p.layer, g.text().trim())
-            && *id != object
-            && !targets.contains(id)
-        {
-            targets.push(id.clone());
-        }
-    }
+    let targets = listed_objects::<DropLst>(scx, p, data, &object);
     if targets.is_empty() {
         return skip("event OnDrop without a drop target that was imported");
     }
@@ -473,6 +499,59 @@ fn drop_events(
             )
         })
         .collect())
+}
+
+/// `OnIntersect`: the trigger's owner meets one of the objects in
+/// `shape › intersectLst`, one `objects_intersect` trigger per object (the first 64).
+fn intersect_events(
+    scx: &SlideCx<'_>,
+    p: &PendingTrigger<'_>,
+    data: &Data,
+    event: &str,
+) -> Res<Vec<(Value, Option<Value>)>> {
+    let object = owner(p, event)?;
+    let mut others = listed_objects::<IntersectLst>(scx, p, data, &object);
+    // Two objects meet: a group is no object of its own.
+    others.retain(|id| id.starts_with("obj") || id.starts_with("mobj"));
+    if others.is_empty() {
+        return skip("event OnIntersect without an object that was imported");
+    }
+    Ok(others
+        .into_iter()
+        .map(|other| {
+            (
+                json!({ "event": "objects_intersect", "a": object, "b": other }),
+                None,
+            )
+        })
+        .collect())
+}
+
+/// The imported objects a trigger lists in `shape › L` (the first 64), without its
+/// owner and without repeats.
+fn listed_objects<L: Element>(
+    scx: &SlideCx<'_>,
+    p: &PendingTrigger<'_>,
+    data: &Data,
+    owner: &str,
+) -> Vec<String> {
+    let mut found: Vec<String> = Vec::new();
+    let listed = data
+        .first::<Shape>()
+        .and_then(|s| s.first::<L>())
+        .into_iter()
+        .flat_map(|l| l.children())
+        .filter_map(G::from_item)
+        .take(64);
+    for g in listed {
+        if let Some(id) = scx.scoped_id(p.layer, g.text().trim())
+            && id != owner
+            && !found.contains(id)
+        {
+            found.push(id.clone());
+        }
+    }
+    found
 }
 
 fn object_ref(scx: &SlideCx<'_>, layer: Option<usize>, g: Option<&str>, what: &str) -> Res<String> {
@@ -602,6 +681,7 @@ fn action_json(
             info,
             layer,
         ),
+        DataAction::SeekTimeline => seek_action(data, scx, info, layer)?,
         DataAction::SubmitInteraction if info.has_question => {
             json!({ "action": "submit_question" })
         }
@@ -698,7 +778,10 @@ fn set_variable(cx: &mut Ctx<'_>, other: Option<&Other>) -> Res<Value> {
             let (Some(min), Some(max)) = (n(&other.random_min), n(&other.random_max)) else {
                 return skip("set a random value with no range");
             };
-            let range = coursecraft_course::RandomRange { min, max };
+            let range = coursecraft_course::RandomRange {
+                min: min.into(),
+                max: max.into(),
+            };
             if range.whole_bounds().is_none() {
                 return skip("set a random value with an invalid range");
             }

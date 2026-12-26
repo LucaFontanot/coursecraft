@@ -185,7 +185,7 @@ Shown when the Course Map view tab is active.
 | | Decrease / Increase Indent | S | `text.set_paragraphs` `{level}` | ✅ | levels 0–4 |
 | | Line Spacing | SS | `text.set_paragraphs` `{line_spacing}`, `{line_height}` | ✅ | ▾ 1.0–3.0, then Exactly and At least with a height in px |
 | | Align Left / Center / Right / Justify | T | `text.set_paragraph` `{align}` | ✅ | |
-| | Text Direction | SS | `text.set_paragraph` `{direction}` | 🟡 | ▾ Horizontal, Rotate all text 90°, Rotate all text 270°; stacked is not built |
+| | Text Direction | SS | `text.set_paragraph` `{direction}` | ✅ | ▾ Horizontal, Rotate all text 90°, Rotate all text 270°, Stacked |
 | | Reading Direction | SS | `text.set_paragraphs` `{direction}` | ✅ | ▾ Auto, Left to right, Right to left; the selected paragraphs (or the paragraphs the inline-edit selection touches) take the direction in one undo step, and bullets and indents mirror for right-to-left text. The Text inspector's Paragraph section has the same three choices |
 | | Align Text | SS | `text.set_paragraph` `{valign}` | ✅ | ▾ top / middle / bottom |
 | | Wrap Text | S | `text.set_paragraph` `{wrap}` | ✅ | CourseCraft extra; turning Wrap on converts point text to fixed-width area text |
@@ -209,16 +209,17 @@ the canvas says beside the pointer what a click and a drag do, as the status bar
 |---|---|---|---|---|---|
 | Text | Text Box | LS | `object.add` `{text}` | ✅ | `Ctrl+T` / `Cmd+T` inserts a text box at the canvas pointer (or slide centre) and starts typing |
 | | Table | LS | `object.add` `{table}` | ✅ | opens a grid of rows and columns (up to 8 × 10, `ribbon/table_grid.rs`); a click inserts the table at that size |
+| | Chart | LS | `object.add` `{chart}` | ✅ | ▾ Column, Bar, Line, Pie; the button itself adds a column chart. It comes with sample numbers and opens Properties › Object › Chart |
 | | Special Text | S | menu | ✅ | ▾ Caption, Slide Number, Slide Number of Total, Reference, Symbol, Hyperlink |
 | | Caption *(in Special Text)* | LS | `object.add` `{shape: callout}` | ✅ | opens the shape gallery filtered to Callouts (`shape_gallery.rs`) |
 | | Slide Number *(in Special Text)* | LS | `ui:insertSlideNumber` | ✅ | ▾ Slide Number, Slide Number of Total; `%Course.SlideNumber%` at the caret or in a new text box |
-| | Reference *(in Special Text)* | S | `ui:insertReference` | ✅ | Reference window: the course's variables, then the built-ins under their group headings (descriptions as tooltips), inserted as `%Name%`; in Master View the built-ins only |
+| | Reference *(in Special Text)* | S | `ui:insertReference` | ✅ | Reference window: the course's variables, then the built-ins under their group headings (descriptions as tooltips), inserted as `%Name%`, with a Number format list for number variables (`%Name:0.00%`); in Master View the built-ins only |
 | | Symbol *(in Special Text)* | S | `ui:insertSymbol` | ✅ | Symbol window (`insert_text.rs`; bullet mode adds the symbol-font tabs; 60 symbols across Common, Arrows, Shapes and ticks, Maths); the set is limited to the bundled fonts' glyphs |
 | | Hyperlink *(in Special Text)* | S | `text.set_link` | ✅ | Hyperlink window (`ribbon/text_link.rs`): a web address or a slide, for the selected characters or the whole selected text; Remove Link; one undo step |
-| Media | Picture | LS | `object.add` `{image}` | ✅ | `Ctrl+J` / `Cmd+J` opens the picture picker; ▾ Picture from File… ✅ (PNG, JPEG, WebP, GIF, SVG; EMF and WMF converted to SVG, `coursecraft_media::metafile`; placed on the slide at once, selected and centred, or where you drop the file on the window, GitHub #39), Media Library… ✅ (`media_library.rs`), Screenshot ⛔ |
+| Media | Picture | LS | `object.add` `{image}` | ✅ | `Ctrl+J` / `Cmd+J` opens the picture picker; ▾ Picture from File… ✅ (PNG, JPEG, WebP, GIF, SVG; EMF and WMF converted to SVG, `coursecraft_media::metafile`; placed on the slide at once, selected and centred, or where you drop the file on the window, GitHub #39), Media Library… ✅ (`media_library.rs`), Screenshot ✅ (`screenshot.rs`: one still picture of a screen, window or area from the system's own picker; the desktop portal on Linux, `screencapture` on macOS; disabled with its reason on Windows, which gives the picture only through the clipboard, and on the web) |
 | | Shape | LS | `object.add` `{shape}` | ✅ | `shape_gallery.rs` |
 | | Icons | S | `ui:insert.icon`, then `icon.insert` | ✅ | Icons window (`icon_ui.rs`): Material Design icons by Google (Apache-2.0), search by name, categories at the side, Filled / Outlined / Round / Sharp; a pick inserts a 96×96 vector icon at the slide centre in the theme text colour, selected, and opens Icon Tools › Format |
-| | Audio | LS | `object.add` `{audio}` | 🟡 | ▾ Audio from File… ✅ (placed on the slide at once, centred, or where you drop the file), Media Library… ✅, Record Mic… ✅ (`record_narration.rs`), Text-to-Speech… ✅ (`audio_ai.rs`), AI Audio ▸ ⛔, Background Audio ▸ ⛔ (not in the menu; set it in Course Info, `course.set_background_audio`), Options… ⛔ |
+| | Audio | LS | `object.add` `{audio}` | 🟡 | ▾ Audio from File… ✅ (placed on the slide at once, centred, or where you drop the file), Media Library… ✅, Record Mic… ✅ (`record_narration.rs`), Text-to-Speech… ✅ (`audio_ai.rs`), AI Audio ▸ ⛔, Background Audio ▸ ⛔ (not in the menu; set it in Course Info, `course.set_background_audio`), Options… ✅ (opens Course Info at Cover and sound) |
 | | Video | LS | `object.add` `{video}` | ✅ | ▾ Video from File… ✅ (placed on the slide at once, centred, or where you drop the file), From Website (embed) ✅ (`web_insert.rs`), Record Webcam… ✅ (desktop only; disabled on the web), Media Library… ✅ |
 | | Web & Animation | S | menu | ✅ | ▾ Web Object, Animation |
 | | Web Object *(in Web & Animation)* | L | `object.add` `{web}` | ✅ | `web_insert.rs` |
@@ -299,7 +300,7 @@ Changing an entrance effect, duration or easing preserves custom paragraph start
 | Emphasis Animations ↘ | Add Emphasis Animation | G | `object.add_emphasis` | ✅ | `ribbon/gallery.rs`: the 12 emphasis effects as amber tiles drawn by their own sample functions; a pick adds one to every selected object or to the selected whole group at the playhead (or at its start when the playhead is outside its time on screen) and plays it once; hovering plays it in a loop on the canvas; disabled with "A spotlight has no emphasis effects" when the selection holds a spotlight |
 | | emphasis list | G | `object.set_emphasis` | ✅ | in the Animations tab's Emphasis card (one row each), not in the ribbon |
 | | Duration / Effect Options / Delete | | `object.set_emphasis`, `object.remove_emphasis` | ✅ | in the Emphasis card: Start, Duration, Repeat, ▶ and Remove per emphasis |
-| Motion Paths ↘ | Add Motion Path | LS | `object.add_motion_path` | ✅ | the new path starts on the timeline at the playhead (at the object's start when the playhead is outside its time on screen or at the end of the timeline) and shows as a violet strip on its bar |
+| Motion Paths ↘ | Add Motion Path | LS | `object.add_motion_path` | ✅ | ▾ (`ribbon/motion_presets.rs`) lists Line, Arc, Turn, Circle, Square, Triangle, Star, Figure eight, Wave and Spiral (`preset`), and **Draw Path**: a drag on the slide draws the path, smoothed into a few curves (`canvas/motion_draw.rs`; ending near the start closes it, Esc puts the tool away; disabled with "Select one object" for several objects or a group); the button adds a line; the new path starts on the timeline at the playhead (at the object's start when the playhead is outside its time on screen or at the end of the timeline) and shows as a violet strip on its bar |
 | | Duration, Name | N, C | `object.update_motion_path` | ⛔ | edited in Properties › Animations › Motion paths; no ribbon control yet |
 | | Path Options | LS | `object.update_motion_path` | ✅ | ▾ with four checked rows (Relative, Orient to Path, Reverse, Play Back to Start; `ribbon/path_options.rs`); with several paths on the object the rows act on the first one, as listed in Properties › Animations › Motion paths; off with "Select an object with a motion path" |
 | Size and Position ↘ | Size and Position | L | `UiAction::PanelAt(Properties, ObjectSize)` | ✅ | the button and ↘ open Properties › Object › Size and Position with More… open (`object.set_frame`, `object.set_rotation`, `object.flip`, `object.lock`) |
@@ -326,6 +327,7 @@ For an entrance with **By paragraph** selected, expand the object's row in the [
 | | ↘ Show | — | `UiAction::PanelAt(GridGuides, Grid)` | ✅ (opens the Grid and Guides panel, a Tools panel: grid spacing, snapping, the guide list, rulers; [panels.md](panels.md)) |
 | Panels | Timeline, States, Notes, Triggers, Layers, Scenes | K | `ui:panel.toggle` | 🟡 (Slides, Timeline, States, Triggers, Variables, Question, Notes, Slide Layers, Properties, Grid and Guides, AI and Comments, each its own panel; View › Panels lists them all, the ribbon has buttons for some, and its More panels ▾ lists every panel by family with a check on the open ones) |
 | | Comments | K | `UiAction::Panel(Panel::Comments)` | ✅ (`comments_panel.rs`: the dockable Comments panel, grouped by slide in course order with deleted slides last; status, reviewer and round filters and search; click or Enter jumps to the slide, layer and timeline time and highlights the pin; set status, reply (your name from Preferences), delete, and Export comments (CSV)) |
+| | All triggers | S | `UiAction::AllTriggers` | ✅ (`all_triggers.rs`: every trigger of the course in one window) |
 | | More panels ▾ | S | `UiAction::MorePanels` (menu `UiMenu::Panels`) | ✅ (every panel, grouped Workspace, Properties, Tools; ticking one opens or closes it; docked panels are disabled while Docked Panels is off) |
 | | Reset Panels | S | `ui:panel.reset` | ✅ |
 | Theme | Light / Dark | T | `ui:theme` | ✅ (Light, Dark, Match System) |
@@ -345,7 +347,7 @@ CourseCraft's own tab: every AI control in one place, so Home keeps only editing
 | Captions and Timing | Transcribe | L | `ui:ai.transcribe` | ✅ | writes down what the selected clip says (or the slide's only clip) with word times, offline, desktop only (`transcription.rs`) |
 | | Captions from Transcript…, Sync to Narration… | S×2 | `ui:ai.captionsFromTranscript`, `ui:ai.syncNarration` | ✅ | need a transcribed clip on the slide or layer (`captions_editor.rs`, `sync_narration.rs`) |
 | | Speech Models… | S | `ui:preferences.transcription` | ✅ | opens Preferences › Transcription, desktop only; AI Settings › Audio links there too |
-| Assess | Quiz | L | `ui:ai.quiz` | ✅ | draft a quiz from selected scenes through the user's AI source (`ai_assess.rs`) |
+| Assess | Quiz | L | `ui:ai.quiz` | ✅ | draft a quiz from selected scenes through the user's AI source (`ai_assess.rs`); from a document instead with File › Import › Course from Document…, **A quiz** |
 | | Question | L | `ui:ai.question` | ✅ | draft one question from the current slide (`ai_assess.rs`) |
 | Agents | AI Panel, Connect an AI Agent…, AI Settings…, Allow Automation | S×4 | `ui:ai.*` | ✅ | AI Panel opens `Panel::Ai` (`ai_panel.rs`); the tooltip of Allow Automation shows its port while it runs |
 
@@ -359,7 +361,7 @@ CourseCraft's own tab: every AI control in one place, so Home keeps only editing
 | Community | CourseCraft on GitHub, Report a Problem…, Suggest a Feature… | `ui:help.*` | ✅ |
 | Updates | Check for Updates | `ui:updates` | ✅ |
 | About | Copy System Info | `ui:help.system_info` | ✅ (desktop: copies version, OS, GPU and backend to the clipboard; drawn disabled on the web) |
-| | About CourseCraft | `ui:about` | ⛔ (no About window yet; not drawn) |
+| | About CourseCraft | `ui:about` | ✅ (`about.rs`: version, licence, credits link, Copy System Info) |
 
 ### Where the menu bar went
 

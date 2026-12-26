@@ -1307,10 +1307,14 @@ fn m109_s6_published_course_matches_original_in_the_runtime() {
         coursecraft_course::VariableDef {
             name: "hits".into(),
             value: Value::Number(0.0),
+            random_start: None,
+            empty_when_zero: false,
         },
         coursecraft_course::VariableDef {
             name: "ended".into(),
             value: Value::Number(0.0),
+            random_start: None,
+            empty_when_zero: false,
         },
     ];
     course.scenes[0].slides[0].duration_ms = 60_000;
@@ -1730,6 +1734,8 @@ fn m109_s6_hostile_cuts_convert_safely_in_the_published_course() {
     course.variables.push(coursecraft_course::VariableDef {
         name: "x".into(),
         value: coursecraft_course::Value::Number(0.0),
+        random_start: None,
+        empty_when_zero: false,
     });
     with_output(&mut course, Some(OutputQuality::preset(Preset::Original)));
     let media = media_of(&[("voice.wav", ladder_wav()), ("clip.mp4", b"junk".to_vec())]);
@@ -2072,6 +2078,8 @@ fn m109_s6_fractional_cues_before_start_snap_to_zero_and_past_end_are_dropped() 
     course.variables.push(coursecraft_course::VariableDef {
         name: "x".into(),
         value: coursecraft_course::Value::Number(0.0),
+        random_start: None,
+        empty_when_zero: false,
     });
     let media = media_of(&[("clip.mp4", b"video".to_vec())]);
     let files = build_with(&course, &media, Some(&KeptBytes)).expect("builds");
@@ -2326,10 +2334,14 @@ fn huntm109_d_published_cue_at_cut_clip_end_is_lost() {
         coursecraft_course::VariableDef {
             name: "end_cue".into(),
             value: Value::Number(0.0),
+            random_start: None,
+            empty_when_zero: false,
         },
         coursecraft_course::VariableDef {
             name: "ended".into(),
             value: Value::Number(0.0),
+            random_start: None,
+            empty_when_zero: false,
         },
     ];
     course.scenes[0].slides[0].duration_ms = 60_000;
@@ -2447,6 +2459,8 @@ fn huntm109_d_published_late_start_past_cut_clip_end_drops_every_cue() {
     course.variables = vec![coursecraft_course::VariableDef {
         name: "hits".into(),
         value: Value::Number(0.0),
+        random_start: None,
+        empty_when_zero: false,
     }];
     course.scenes[0].slides[0].duration_ms = 60_000;
     let mut obj = video_with(

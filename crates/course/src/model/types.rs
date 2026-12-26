@@ -124,6 +124,15 @@ pub const CHROME_STRINGS: &[(&str, &str)] = &[
         "This page was restored after its session ended, so progress is not being recorded. Reload the page to keep going.",
     ),
     (
+        "progressNotSaved",
+        "Your progress is not saved yet. Keep this page open: it will be sent again.",
+    ),
+    (
+        "progressOffline",
+        "The connection was lost, so your progress is not saved yet. Keep this page open: it will be sent again when the connection is back.",
+    ),
+    ("progressSaved", "Your progress is saved."),
+    (
         "playerError",
         "Something went wrong with this course. Reload the page to try again.",
     ),
@@ -149,6 +158,8 @@ pub const CHROME_STRINGS: &[(&str, &str)] = &[
     ("printBlocked", "Allow pop-ups to print this page."),
     ("printTitle", "Certificate"),
     ("startOver", "Start over"),
+    ("resumePrompt", "Do you want to go on where you left off?"),
+    ("resumeCourse", "Resume"),
     ("video", "Video"),
     ("audio", "Audio"),
     ("image", "Image"),
@@ -160,6 +171,13 @@ pub const CHROME_STRINGS: &[(&str, &str)] = &[
     ("checkbox", "Checkbox"),
     ("radioGroup", "Radio group"),
     ("timer", "Timer"),
+    ("quizTime", "Time left"),
+    ("quizTimeUp", "Time is up. Your answers were submitted."),
+    ("quizPaused", "The quiz is paused. Press Play to go on."),
+    (
+        "retryRefused",
+        "You cannot take this quiz again: the time for its questions is up. Your answers are kept.",
+    ),
     ("progressMeter", "Progress meter"),
     ("input", "Input"),
     ("marker", "Marker"),
@@ -333,11 +351,14 @@ fn push_capped(out: &mut String, text: &str, max: usize) -> bool {
     }
 }
 
+/// The longest language tag a course accepts.
+pub const MAX_LANGUAGE_TAG_BYTES: usize = 64;
+
 /// Whether a BCP 47 language tag has the simple shape CourseCraft accepts:
 /// hyphen-separated alphanumeric subtags whose first subtag is 2–8 letters.
 #[must_use]
 pub fn is_language_tag_valid(tag: &str) -> bool {
-    if tag.is_empty() || tag.len() > 64 {
+    if tag.is_empty() || tag.len() > MAX_LANGUAGE_TAG_BYTES {
         return false;
     }
     let mut parts = tag.split('-');
@@ -468,6 +489,16 @@ pub struct Course {
     pub start_slide: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub quiz: Option<QuizSettings>,
+    /// Quizzes with their own results slide, questions and pass mark. Omitted when
+    /// empty: the course then has the one course-wide quiz.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub quizzes: Vec<super::quiz::QuizSet>,
+    /// What new questions start with. Omitted when unset.
+    #[serde(
+        default,
+        skip_serializing_if = "super::quiz::QuestionDefaults::is_default"
+    )]
+    pub question_defaults: super::quiz::QuestionDefaults,
     /// Course-level LMS completion tracking options.
     /// Omitted when default (triggers only) so existing courses stay byte-identical.
     #[serde(default, skip_serializing_if = "TrackingSettings::is_default")]
@@ -675,10 +706,30 @@ pub struct QuizTracking {
     pub slide: Option<String>,
 }
 
+/// How several enabled completion options combine.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TrackingRule {
+    /// The first enabled option that is met reports completion.
+    #[default]
+    Any,
+    /// Completion waits until every enabled option is met.
+    All,
+}
+
+impl TrackingRule {
+    /// Returns `true` for the default rule (`Any`).
+    #[must_use]
+    pub fn is_default(&self) -> bool {
+        *self == Self::Any
+    }
+}
+
 /// Course-level LMS completion tracking options.
 ///
-/// The course reports completion to the LMS when ANY enabled option is met.
-/// Author triggers (`complete_course`, `submit_results`) always keep working.
+/// `rule` says whether one enabled option is enough or all are needed.
+/// A `complete_course` trigger always reports at once; a submitted quiz result
+/// waits for the other options only when `rule` is `All` and `quiz` is enabled.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TrackingSettings {
@@ -688,13 +739,47 @@ pub struct TrackingSettings {
     /// Complete (passed or failed) from a quiz / results slide on submit. Omitted when disabled.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub quiz: Option<QuizTracking>,
+    /// Complete once this true/false variable is true. Omitted when disabled.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub variable: Option<String>,
+    /// Whether any enabled option completes the course or all must be met.
+    /// Omitted when `any`.
+    #[serde(default, skip_serializing_if = "TrackingRule::is_default")]
+    pub rule: TrackingRule,
 }
 
 impl TrackingSettings {
-    /// Returns `true` when neither slides-viewed nor quiz-result tracking is enabled.
+    /// Returns `true` when every field is at its default, so nothing is saved.
     #[must_use]
     pub fn is_default(&self) -> bool {
-        self.slides_viewed.is_none() && self.quiz.is_none()
+        self.enabled_options() == 0 && self.rule.is_default()
+    }
+
+    /// How many completion options are enabled.
+    #[must_use]
+    pub fn enabled_options(&self) -> usize {
+        usize::from(self.slides_viewed.is_some())
+            + usize::from(self.quiz.is_some())
+            + usize::from(self.variable.is_some())
+    }
+
+    /// Whether what was reported so far is progress to save at once: a quiz result
+    /// can wait for the other options, or a variable reported completion.
+    #[must_use]
+    pub fn reports_are_progress(&self) -> bool {
+        self.rule == TrackingRule::All || self.variable.is_some()
+    }
+
+    /// Whether an option that carries no score (slides viewed or a variable) is enabled.
+    #[must_use]
+    pub fn completes_without_score(&self) -> bool {
+        self.slides_viewed.is_some() || self.variable.is_some()
+    }
+
+    /// Whether a submitted quiz result waits for the other enabled options.
+    #[must_use]
+    pub fn holds_quiz_result(&self) -> bool {
+        self.rule == TrackingRule::All && self.quiz.is_some() && self.completes_without_score()
     }
 }
 
@@ -833,6 +918,10 @@ pub struct PublishSettings {
     /// Optional external xAPI LRS reporting settings (for SCORM 1.2, SCORM 2004, and Web).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub external_lrs: Option<ExternalLrsSettings>,
+    /// Web and LMS packages carry a service worker that keeps the course's files in the
+    /// learner's browser, so it plays on without a connection. Omitted when false.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub offline: bool,
 }
 
 impl PublishSettings {
@@ -848,6 +937,7 @@ impl PublishSettings {
                 coursecraft_codecs::Preset::High,
             )),
             external_lrs: None,
+            offline: false,
         }
     }
 
@@ -984,6 +1074,9 @@ pub struct EditorSettings {
     pub base_slide_view: BaseSlideView,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub guides: Vec<Guide>,
+    /// Guides of one slide only, by slide id. Omitted when empty.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub slide_guides: BTreeMap<String, Vec<Guide>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub last_publish: Option<PublishSettings>,
     /// Ids of slides and scenes that were deleted, kept so a new slide or scene is
@@ -1075,6 +1168,23 @@ impl EditorSettings {
             .unwrap_or(Self::DEFAULT_GRID_SPACING)
     }
 
+    /// The rulers, grid and guide settings as `slide` shows them: `guides` holds the guides of
+    /// every slide, then those of this slide only.
+    #[must_use]
+    pub fn on_slide(&self, slide: &str) -> Self {
+        let mut guides = self.guides.clone();
+        guides.extend(self.slide_guides.get(slide).into_iter().flatten().copied());
+        Self {
+            show_rulers: self.show_rulers,
+            show_grid: self.show_grid,
+            snap_to_grid: self.snap_to_grid,
+            grid_spacing: self.grid_spacing,
+            show_guides: self.show_guides,
+            guides,
+            ..Self::default()
+        }
+    }
+
     #[must_use]
     pub fn is_default(&self) -> bool {
         !self.show_rulers
@@ -1084,6 +1194,7 @@ impl EditorSettings {
             && !self.show_guides
             && self.base_slide_view == BaseSlideView::Dim
             && self.guides.is_empty()
+            && self.slide_guides.is_empty()
             && self.last_publish.is_none()
             && self.retired_ids.is_empty()
             && self.default_shape.is_none()
@@ -1363,6 +1474,9 @@ pub struct PlayerSettings {
     /// Whether the learner may move the seekbar.
     #[serde(default, skip_serializing_if = "is_default_seekbar")]
     pub seekbar: SeekbarBehaviour,
+    /// What a learner who comes back to the course finds. Omitted when `always`.
+    #[serde(default, skip_serializing_if = "ResumeMode::is_default")]
+    pub resume: ResumeMode,
     /// Swipe right (touch) to go to the previous slide. The course-wide
     /// "Swipe to navigate" switch sets this and `swipe_next` together; a
     /// slide's `swipe_prev` override replaces it on that slide. A swipe still
@@ -1378,6 +1492,11 @@ pub struct PlayerSettings {
     /// every field is at its default.
     #[serde(default, skip_serializing_if = "crate::CaptionStyle::is_default")]
     pub caption_style: crate::CaptionStyle,
+    /// Show the built-in labels in English, because the fonts in this package
+    /// do not draw all of them in the course's language. Publishing sets it and
+    /// importing the package clears it: an author never does. Omitted when false.
+    #[serde(default, skip_serializing_if = "is_false_bool")]
+    pub english_labels: bool,
 }
 
 impl Default for PlayerSettings {
@@ -1400,9 +1519,11 @@ impl Default for PlayerSettings {
             navigation: NavMode::Free,
             next_requires: NextRequirement::Nothing,
             seekbar: SeekbarBehaviour::Free,
+            resume: ResumeMode::Always,
             swipe_prev: true,
             swipe_next: true,
             caption_style: crate::CaptionStyle::default(),
+            english_labels: false,
         }
     }
 }
@@ -1441,6 +1562,27 @@ pub enum SeekbarBehaviour {
     UntilTimelineEnds,
 }
 
+/// Whether a new launch goes on from the learner's saved progress.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ResumeMode {
+    /// Go on where the learner left off.
+    #[default]
+    Always,
+    /// Every launch starts from the beginning.
+    Never,
+    /// Ask on the start screen: resume or start over.
+    Ask,
+}
+
+impl ResumeMode {
+    /// Returns `true` for the default mode (`Always`).
+    #[must_use]
+    pub fn is_default(&self) -> bool {
+        *self == Self::Always
+    }
+}
+
 /// How the slide menu lets the learner move around the course.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -1463,6 +1605,8 @@ pub enum NextRequirement {
     Nothing,
     /// Next unlocks once the base timeline has reached its end.
     TimelineEnds,
+    /// Next unlocks once every video on the slide has played its whole length.
+    MediaEnds,
     /// Next unlocks while the named true/false variable is true.
     Variable { name: String },
 }
@@ -1550,6 +1694,28 @@ where
 pub struct QuizSettings {
     /// Pass mark as a percentage of available points.
     pub passing_percent: u8,
+    /// Seconds the learner has to answer the quiz, from its first question. Omitted
+    /// when there is no limit.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub time_limit_s: Option<u32>,
+    /// Answer review marks the learner's answers but does not show the correct ones.
+    /// Omitted when false.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub review_hide_correct: bool,
+    /// Answer review visits only the questions answered wrong. Omitted when false.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub review_only_wrong: bool,
+}
+
+impl Default for QuizSettings {
+    fn default() -> Self {
+        Self {
+            passing_percent: 80,
+            time_limit_s: None,
+            review_hide_correct: false,
+            review_only_wrong: false,
+        }
+    }
 }
 
 // ---------------------------------------------------------------- variables
@@ -1560,6 +1726,35 @@ pub struct VariableDef {
     pub name: String,
     /// Initial value; its JSON type fixes the variable's type for the whole course.
     pub value: Value,
+    /// Start on a whole number picked for each attempt instead of `value`
+    /// (number variables only).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub random_start: Option<RandomStart>,
+    /// A text reference shows nothing while the value is 0 (number variables only).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub empty_when_zero: bool,
+}
+
+/// The ends of [`VariableDef::random_start`], both included. They are rounded to whole
+/// numbers and a reversed range is read the other way round.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RandomStart {
+    pub min: f64,
+    pub max: f64,
+}
+
+impl RandomStart {
+    /// The whole-number ends `(low, high)` with `low <= high`, or `None` when an end is
+    /// not finite or beyond [`super::RANDOM_BOUND_LIMIT`].
+    #[must_use]
+    pub fn whole_bounds(&self) -> Option<(i64, i64)> {
+        super::RandomRange {
+            min: super::RandomBound::Number(self.min),
+            max: super::RandomBound::Number(self.max),
+        }
+        .whole_bounds()
+    }
 }
 
 /// A variable value. JSON `true`/`false`, numbers and strings map directly.
@@ -1638,11 +1833,17 @@ pub struct QuestionBank {
 
 /// A draw from a question bank: at play time the carrying slide is replaced
 /// by `count` questions picked at random from the bank named `bank`.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct BankDraw {
     pub bank: String,
     pub count: u32,
+    /// Bank questions every draw includes, as part of `count`. Omitted when empty.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub always: Vec<String>,
+    /// Bank questions this draw never picks. Omitted when empty.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub never: Vec<String>,
 }
 
 /// A named cue point on a slide or layer timeline, at `at_ms` milliseconds.
@@ -1732,6 +1933,15 @@ pub struct Slide {
     /// [`crate::Course::slide_background_fill`] for how a master's fill is inherited.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub background_fill: Option<crate::FillStyle>,
+    /// Further layers over the background, bottom to top, under every object. At most
+    /// [`crate::MAX_BACKGROUND_LAYERS`]. Omitted when empty. See
+    /// [`crate::Course::slide_background_layers`] for how a master's are inherited.
+    #[serde(
+        default,
+        skip_serializing_if = "Vec::is_empty",
+        deserialize_with = "super::background::deserialize_background_layers"
+    )]
+    pub background_layers: Vec<crate::BackgroundLayer>,
     /// Objects on the base layer, bottom to top.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub objects: Vec<Object>,

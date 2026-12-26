@@ -1026,39 +1026,39 @@ element! {
 }
 
 element! {
-    /// `<item>`: Publish state and menu items; see the census for each.
+    /// `<item>`: An entry of a list: of the player's `resources`, of a text's `hLinkLst`, or of the project's `defmgs`.
     ///
-    /// 🟡 Import: ignored.
+    /// 🟡 Import: mapped.
     ///
     /// Inside: `defmgs`, `hLinkLst`, `items`.
     ///
     /// Holds: `AssetGuid`, `Icon`, `localizedOriginalUrl`, `localizedTitle`, `localizedUrl`, `txtHlink`.
     ItemEl = "item" {
-        /// `@guid`: Publish state and menu items; see the census for each.
+        /// `@guid`: In `resources`: the id of the entry.
         ///
         /// 🟡 Import: ignored. Seen as: guid.
         guid: Guid = "guid",
-        /// `@id`: Publish state and menu items; see the census for each.
+        /// `@id`: In `hLinkLst`: the id a span names the link by (`Style@LinkId`)
         ///
-        /// 🟡 Import: ignored. Seen as: guid.
+        /// 🟡 Import: mapped. Seen as: guid.
         id: Guid = "id",
-        /// `@key`: Publish state and menu items; see the census for each.
+        /// `@key`: In `defmgs`: the role (`Content`, `Feedback`) the entry names the default master of.
         ///
         /// 🟡 Import: ignored. Seen as: token.
         key: String = "key",
-        /// `@originalurl`: Publish state and menu items; see the census for each.
+        /// `@originalurl`: In `resources`: a path or address the entry was made from; may name the author's machine, never read.
         ///
         /// 🟡 Import: ignored. Seen as: path.
         originalurl: String = "originalurl",
-        /// `@title`: Publish state and menu items; see the census for each.
+        /// `@title`: In `resources`: the title of the resource → `resources[].title`.
         ///
-        /// 🟡 Import: ignored. Seen as: text.
+        /// 🟡 Import: mapped. Seen as: text.
         title: String = "title",
-        /// `@url`: Publish state and menu items; see the census for each.
+        /// `@url`: In `resources`: what it opens → `resources[].target` when it is a web or mail address; a file is reported.
         ///
-        /// 🟡 Import: ignored. Seen as: text, token.
+        /// 🟡 Import: mapped. Seen as: text, token.
         url: String = "url",
-        /// `@value`: Publish state and menu items; see the census for each.
+        /// `@value`: In `defmgs`: the stable id (`internalG`) of that master.
         ///
         /// 🟡 Import: ignored. Seen as: guid.
         value: Guid = "value",
@@ -1152,13 +1152,13 @@ token_enum! {
 token_enum! {
     /// The values of `<lms>`'s `@reporting`.
     LmsReporting {
-        /// `PassedIncomplete`: ❓ Not studied yet.
+        /// `PassedIncomplete`: → `passed_incomplete`.
         ///
-        /// ❓ Import: ignored.
+        /// 🟡 Import: mapped.
         PassedIncomplete = "PassedIncomplete",
-        /// `CompletedIncomplete`: ❓ Not studied yet.
+        /// `CompletedIncomplete`: → `completed_incomplete`.
         ///
-        /// ❓ Import: ignored.
+        /// 🟡 Import: mapped.
         CompletedIncomplete = "CompletedIncomplete",
     }
 }
@@ -1166,37 +1166,37 @@ token_enum! {
 token_enum! {
     /// The values of `<lms>`'s `@type`.
     LmsType {
-        /// `Scorm1_2`: Publish and LMS settings; credentials, server names and the encoded LRS password are never read.
+        /// `Scorm1_2`: SCORM 1.2 → `scorm12`.
         ///
-        /// ✅ Import: ignored.
+        /// 🟡 Import: mapped.
         Scorm12 = "Scorm1_2",
-        /// `Scorm2004`: Publish and LMS settings; credentials, server names and the encoded LRS password are never read.
+        /// `Scorm2004`: SCORM 2004 → `scorm2004`.
         ///
-        /// ✅ Import: ignored.
+        /// 🟡 Import: mapped.
         Scorm2004 = "Scorm2004",
     }
 }
 
 element! {
-    /// `<lms>`: Publish and LMS settings; credentials, server names and the encoded LRS password are never read.
+    /// `<lms>`: Publish and LMS settings → `editor.last_publish`; only `@type` and `@reporting` are read, never credentials, server names or the encoded LRS password.
     ///
-    /// ✅ Import: ignored.
+    /// 🟡 Import: mapped.
     ///
     /// Inside: `reach360`, `state`.
     ///
     /// Holds: `LrsData`, `ReportToLms`, `course`, `lesson`, `trackingData`.
     Lms = "lms" {
-        /// `@edition`: Publish and LMS settings; credentials, server names and the encoded LRS password are never read.
+        /// `@edition`: Edition of SCORM 2004; CourseCraft writes the 4th for all of them.
         ///
         /// ✅ Import: ignored. Seen as: token.
         edition: LmsEdition = "edition",
-        /// `@reporting`: Publish and LMS settings; credentials, server names and the encoded LRS password are never read.
+        /// `@reporting`: The status reported to the LMS → `lms_status`.
         ///
-        /// ✅ Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         reporting: LmsReporting = "reporting",
-        /// `@type`: Publish and LMS settings; credentials, server names and the encoded LRS password are never read.
+        /// `@type`: Publish standard → `standard`.
         ///
-        /// ✅ Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         type_: LmsType = "type",
     }
 }
@@ -1676,9 +1676,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         ligatures_enabled: Flag = "ligaturesEnabled",
-        /// `@pG`: Project id, start scene, default styles, renderer and upgrade flags (see story-part.md)
+        /// `@pG`: The scene shown first → `start_slide`, its first slide, when it is not the first scene.
         ///
-        /// 🟡 Import: ignored. Seen as: guid.
+        /// 🟡 Import: mapped. Seen as: guid.
         p_g: Guid = "pG",
         /// `@renderingEngineType`: Project id, start scene, default styles, renderer and upgrade flags (see story-part.md)
         ///
@@ -1972,17 +1972,17 @@ element! {
         ///
         /// ✅ Import: mapped. Seen as: token.
         data_type: VarDataType = "dataType",
-        /// `@defaultEmptyIfZero`: Shown empty when zero.
+        /// `@defaultEmptyIfZero`: Shown empty when zero → `empty_when_zero`.
         ///
-        /// 🟡 Import: ignored. Seen as: bool.
+        /// ✅ Import: mapped. Seen as: bool.
         default_empty_if_zero: Flag = "defaultEmptyIfZero",
         /// `@g`: Variable id, named by triggers and inputs.
         ///
         /// ✅ Import: parsed. Seen as: guid.
         g: Guid = "g",
-        /// `@isRandom`: Random initial number.
+        /// `@isRandom`: Random initial number → `random_start`.
         ///
-        /// 🟡 Import: ignored. Seen as: bool.
+        /// ✅ Import: mapped. Seen as: bool.
         is_random: Flag = "isRandom",
         /// `@name`: Name, made safe (`[A-Za-z0-9_-]`, unique); built-ins are dotted.
         ///
@@ -1992,13 +1992,13 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: empty, text, token.
         prop_path: String = "propPath",
-        /// `@randomMax`: Random initial number.
+        /// `@randomMax`: Random initial number → `random_start`.
         ///
-        /// 🟡 Import: ignored. Seen as: int [0.0 … 20.0].
+        /// ✅ Import: mapped. Seen as: int [0.0 … 20.0].
         random_max: Num = "randomMax",
-        /// `@randomMin`: Random initial number.
+        /// `@randomMin`: Random initial number → `random_start`.
         ///
-        /// 🟡 Import: ignored. Seen as: int [0.0 … 1.0].
+        /// ✅ Import: mapped. Seen as: int [0.0 … 1.0].
         random_min: Num = "randomMin",
         /// `@type`: Who owns it.
         ///

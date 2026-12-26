@@ -2,11 +2,19 @@
 //! tabs (Object, Animations, Slide), each a stack of collapsible sections.
 
 mod a11y;
+mod backdrop;
+mod background_layers;
+mod chart;
 mod colour_picker;
 mod inputs;
 pub(crate) mod layer;
 pub(crate) mod media;
+mod motion_timing;
+mod outline_extra;
+pub use outline_extra::OutlineExtra;
+use outline_extra::{OutlineEdit, outline_edit_commands};
 mod sections;
+mod shadows;
 pub(crate) mod size;
 pub use sections::{SectionPrefs, SectionRows, show_section};
 pub(crate) use sections::{begin_section, more_link};
@@ -35,8 +43,8 @@ pub(crate) use inputs::input_patch;
 pub(crate) use media::{format_clip_time, media_compression_param, parse_clip_time};
 pub use shape_text::PendingCaretStyle;
 pub(crate) use shape_text::{
-    effects_tri_for_range, font_for_range, run_at_caret, style_at_cursor, style_for_range,
-    style_tri_for_range, weight_combo, weight_for_range,
+    effects_tri_for_range, font_for_range, no_inner_shadow_reason, run_at_caret, style_at_cursor,
+    style_for_range, style_tri_for_range, weight_combo, weight_for_range,
 };
 #[cfg(test)]
 pub(crate) use slide::{animation_command, animation_unchanged};
@@ -357,6 +365,7 @@ pub struct PropertiesState {
     pub shape_outline_dash_length: f32,
     pub shape_outline_gap: f32,
     pub shape_outline_join: coursecraft_course::LineJoin,
+    pub shape_outline_extra: OutlineExtra,
     /// Search text in the shape gallery popup.
     pub shape_gallery_query: String,
     /// Icon rects painted by the last open gallery (test hook).
@@ -372,6 +381,7 @@ pub struct PropertiesState {
     pub path_outline_dash_length: f32,
     pub path_outline_gap: f32,
     pub path_outline_join: coursecraft_course::LineJoin,
+    pub path_outline_extra: OutlineExtra,
     pub path_start_end: coursecraft_course::LineEnd,
     pub path_end_end: coursecraft_course::LineEnd,
     pub path_style: coursecraft_course::PathStyle,
@@ -474,6 +484,9 @@ pub struct PropertiesState {
     pub panel_target: String,
     pub panel_target_rect: Option<Rect>,
 
+    /// The Chart section's buffers.
+    pub chart: chart::ChartDraft,
+
     // Table buffers
     pub table_outer_enabled: bool,
     pub table_outer_color: String,
@@ -533,6 +546,7 @@ pub struct PropertiesState {
     pub slide_title: String,
     pub slide_duration_ms: u32,
     pub slide_background: String,
+    pub slide_background_layers: Vec<coursecraft_course::BackgroundLayer>,
     pub slide_notes: String,
     pub slide_revisit: RevisitMode,
     /// Draw count field rect for headless tests.
@@ -607,6 +621,8 @@ impl Default for PropertiesState {
                 offset_x: 4.0,
                 offset_y: 4.0,
                 blur: 8.0,
+                inner: false,
+                more: Vec::new(),
             },
             shadow_alpha: 0x80,
             glow_enabled: false,
@@ -671,6 +687,7 @@ impl Default for PropertiesState {
             shape_outline_dash_length: 3.0,
             shape_outline_gap: 2.0,
             shape_outline_join: coursecraft_course::LineJoin::Miter,
+            shape_outline_extra: OutlineExtra::default(),
             shape_gallery_query: String::new(),
             shape_gallery_rects: Vec::new(),
             shape_gallery_search_rect: None,
@@ -681,6 +698,7 @@ impl Default for PropertiesState {
             path_outline_dash_length: 3.0,
             path_outline_gap: 2.0,
             path_outline_join: coursecraft_course::LineJoin::Miter,
+            path_outline_extra: OutlineExtra::default(),
             path_start_end: coursecraft_course::LineEnd::None,
             path_end_end: coursecraft_course::LineEnd::None,
             path_style: coursecraft_course::PathStyle::Straight,
@@ -764,6 +782,7 @@ impl Default for PropertiesState {
             table_inner_width: 1.0,
             table_cell: None,
             table_cell_owner: None,
+            chart: chart::ChartDraft::default(),
             table_cell_fill: "#FFFFFF".into(),
             description: String::new(),
             decorative: false,
@@ -803,6 +822,7 @@ impl Default for PropertiesState {
             slide_title: String::new(),
             slide_duration_ms: 5000,
             slide_background: "#FFFFFF".into(),
+            slide_background_layers: Vec::new(),
             slide_notes: String::new(),
             slide_revisit: RevisitMode::Auto,
             draw_count_rect: None,
@@ -864,6 +884,7 @@ impl PropertiesState {
                 &mut self.shape_outline_gap,
             );
             self.shape_outline_join = outline.join;
+            self.shape_outline_extra = OutlineExtra::of(outline);
         } else {
             self.shape_outline_color = "#1F1F1F".into();
             self.shape_outline_width = 1.5;
@@ -872,6 +893,7 @@ impl PropertiesState {
             self.shape_outline_dash_length = 3.0;
             self.shape_outline_gap = 2.0;
             self.shape_outline_join = coursecraft_course::LineJoin::Miter;
+            self.shape_outline_extra = OutlineExtra::default();
         }
     }
 
@@ -943,6 +965,11 @@ impl PropertiesState {
         self.shadow_enabled = resolved_shadow.is_some();
         if let Some(shadow) = resolved_shadow {
             self.shadow = shadow.clone();
+        } else {
+            // Turning the shadow on starts from one plain drop shadow, not from the inner or
+            // further shadows of the object shown before.
+            self.shadow.inner = false;
+            self.shadow.more.clear();
         }
         self.shadow_alpha = parse_color(&self.shadow.color).map_or(255, |c| c.a());
         let resolved_glow = match edit_state {
@@ -1004,6 +1031,7 @@ impl PropertiesState {
         self.slide_title = slide.title.clone();
         self.slide_duration_ms = slide.duration_ms;
         self.slide_background = course.slide_background(slide).0.clone();
+        self.slide_background_layers = slide.background_layers.clone();
         self.slide_notes = slide.notes.clone();
         self.slide_revisit = slide.revisit;
 
@@ -1057,7 +1085,10 @@ impl PropertiesState {
             self.until_end = obj.timing.end_ms.is_none();
             self.end_ms = obj.timing.end_ms.unwrap_or(slide.duration_ms);
             self.initial_state = obj.initial_state.clone();
-            self.description = obj.description.clone().unwrap_or_default();
+            self.description = match edit_state {
+                Some(state) => state.description.clone().unwrap_or_default(),
+                None => obj.description.clone().unwrap_or_default(),
+            };
             self.decorative = obj.decorative;
             self.focus_order = obj.focus_order;
 
@@ -1190,6 +1221,7 @@ impl PropertiesState {
                         &mut self.path_outline_gap,
                     );
                     self.path_outline_join = eff_outline.join;
+                    self.path_outline_extra = OutlineExtra::of(eff_outline);
                     self.path_start_end = path.start_end;
                     self.path_end_end = path.end_end;
                     self.path_style = path.style;
@@ -1407,6 +1439,7 @@ impl PropertiesState {
                     self.scroll_content_height = *content_height;
                     self.scroll_bar_visible = *bar == coursecraft_course::ScrollBar::Visible;
                 }
+                ObjectKind::Chart { chart } => self.chart.load(chart, decimal_comma(course)),
                 ObjectKind::Table { borders, .. } => {
                     self.table_outer_enabled = borders.outer.is_some();
                     self.table_inner_enabled = borders.inner.is_some();
@@ -1664,6 +1697,7 @@ impl PropertiesState {
                     &mut self.shape_outline_gap,
                 );
                 self.shape_outline_join = outline.join;
+                self.shape_outline_extra = OutlineExtra::of(outline);
             } else {
                 self.shape_outline_color = "#1F1F1F".to_owned();
                 self.shape_outline_width = 1.5;
@@ -1672,6 +1706,7 @@ impl PropertiesState {
                 self.shape_outline_dash_length = 3.0;
                 self.shape_outline_gap = 2.0;
                 self.shape_outline_join = coursecraft_course::LineJoin::Miter;
+                self.shape_outline_extra = OutlineExtra::default();
             }
         }
 
@@ -3069,6 +3104,15 @@ fn collect_object_pending_edits(
                 }),
             ));
         }
+    } else if let (Some(state), Some(name)) = (edit_state, state_name)
+        && props.description.trim() != state.description.as_deref().unwrap_or("").trim()
+    {
+        actions.push(a11y::state_description_action(
+            &slide.id,
+            &obj.id,
+            name,
+            &props.description,
+        ));
     }
 
     collect_object_numeric_pending_edits(props, slide, obj, edit_state, state_name, actions);
@@ -3234,6 +3278,10 @@ fn collect_visual_kind_edits(
                                 props.path_outline_dash,
                                 &props.path_outline_dash_pattern,
                                 props.path_outline_join,
+                                &props.path_outline_extra.with_colour(
+                                    outline_color_trimmed,
+                                    Some(&eff_outline.color),
+                                ),
                             )
                         }),
                         actions,
@@ -3247,6 +3295,7 @@ fn collect_visual_kind_edits(
                 if let ObjectKind::Path { path: ref mut p } = new_kind {
                     if outline_changed {
                         p.outline.color = Color(outline_color_trimmed.to_owned());
+                        p.outline.gradient = None;
                     }
                     if fill_changed {
                         p.fill = Some(Color(fill_trimmed.to_owned()));
@@ -3358,6 +3407,9 @@ fn collect_shape_pending_edits(
                         props.shape_outline_dash,
                         &props.shape_outline_dash_pattern,
                         props.shape_outline_join,
+                        &props
+                            .shape_outline_extra
+                            .with_colour(outline_color_trimmed, eff_outline.map(|o| &o.color)),
                     )
                 }),
                 actions,
@@ -3383,6 +3435,7 @@ fn collect_shape_pending_edits(
                 }
                 if outline_changed && let Some(out) = ol.as_mut() {
                     out.color = Color(outline_color_trimmed.to_owned());
+                    out.gradient = None;
                 }
             }
             actions.push((
@@ -3679,6 +3732,7 @@ fn collect_interactive_kind_edits(
                 ));
             }
         }
+        ObjectKind::Chart { chart } => props.chart.pending(&slide.id, &obj.id, chart, actions),
         ObjectKind::Timer { .. } | ObjectKind::ScrollPanel { .. } | ObjectKind::Table { .. } => {}
         _ => {}
     }
@@ -4115,6 +4169,11 @@ pub(crate) fn launcher_hint_shown(editor: &Editor, tab: PropertiesTab) -> bool {
         .is_some_and(|section| section.tab() == Some(tab) && !section_applies(editor, section))
 }
 
+/// Whether numbers in the course's language take a decimal comma.
+fn decimal_comma(course: &Course) -> bool {
+    coursecraft_course::language_uses_decimal_comma(course.language.as_deref())
+}
+
 /// Whether an object section that depends only on the object's kind applies to `kind`.
 fn section_applies_to(section: crate::panels::Section, kind: &ObjectKind) -> bool {
     use crate::panels::Section;
@@ -4128,6 +4187,7 @@ fn section_applies_to(section: crate::panels::Section, kind: &ObjectKind) -> boo
         Section::ObjectVideo => matches!(kind, ObjectKind::Video { .. }),
         Section::ObjectAudio => matches!(kind, ObjectKind::Audio { .. }),
         Section::ObjectTable => matches!(kind, ObjectKind::Table { .. }),
+        Section::ObjectChart => matches!(kind, ObjectKind::Chart { .. }),
         _ => true,
     }
 }
@@ -4186,7 +4246,8 @@ pub(crate) fn section_applies(editor: &Editor, section: crate::panels::Section) 
         Section::ObjectPicture
         | Section::ObjectVideo
         | Section::ObjectAudio
-        | Section::ObjectTable => {
+        | Section::ObjectTable
+        | Section::ObjectChart => {
             !extra_selected && kind.is_some_and(|kind| section_applies_to(section, kind))
         }
         Section::ObjectQuestion => {
@@ -5443,7 +5504,19 @@ fn show_multi_properties(
             .all(|object| matches!(object.kind, ObjectKind::Shape { .. }));
         if all_shapes {
             inspector_separator(ui);
-            let mut outline_changed = false;
+            let mut outline_edit = None;
+            // The commands that make `edit` with what the panel shows, for the objects it changes.
+            let edit_outlines = |props: &PropertiesState, width: f32, edit: OutlineEdit| {
+                let shown = outline_json(
+                    &props.shape_outline_color,
+                    width,
+                    props.shape_outline_dash,
+                    &props.shape_outline_dash_pattern,
+                    props.shape_outline_join,
+                    &props.shape_outline_extra,
+                );
+                outline_edit_commands(&slide.id, &objects, &shown, edit)
+            };
             inspector_row(ui, "Outline", |ui| {
                 let mut checked = props.multi_outline_enabled == Some(true);
                 let r = crate::widgets::checkbox_indeterminate(
@@ -5455,7 +5528,7 @@ fn show_multi_properties(
                 if r.changed() {
                     props.shape_outline_enabled = checked;
                     props.multi_outline_enabled = Some(checked);
-                    outline_changed = true;
+                    outline_edit = Some(OutlineEdit::Shown(checked));
                 }
             });
             if props.multi_outline_enabled != Some(false) {
@@ -5467,7 +5540,7 @@ fn show_multi_properties(
                         "prop_multi_shape_outline_color",
                     );
                     if is_committed(&cr, ui) && valid_color {
-                        outline_changed = true;
+                        outline_edit = Some(OutlineEdit::Colour);
                     }
                 });
                 inspector_row(ui, "Width", |ui| {
@@ -5491,34 +5564,7 @@ fn show_multi_properties(
                         orig_w,
                         valid,
                         &slide.id,
-                        |w| {
-                            let out_json = outline_json(
-                                &props.shape_outline_color,
-                                w,
-                                props.shape_outline_dash,
-                                &props.shape_outline_dash_pattern,
-                                props.shape_outline_join,
-                            );
-                            objects
-                                .iter()
-                                .filter_map(|object| {
-                                    let mut kind =
-                                        serde_json::to_value(&object.kind).unwrap_or(Json::Null);
-                                    if kind["outline"] == out_json {
-                                        return None;
-                                    }
-                                    kind["outline"] = out_json.clone();
-                                    Some((
-                                        "object.update",
-                                        serde_json::json!({
-                                            "slide": slide.id,
-                                            "object": object.id,
-                                            "kind": kind,
-                                        }),
-                                    ))
-                                })
-                                .collect()
-                        },
+                        |w| edit_outlines(props, w, OutlineEdit::Width),
                         actions_to_run,
                     );
                     props.shape_outline_width = width_val;
@@ -5533,60 +5579,14 @@ fn show_multi_properties(
                     &mut props.shape_outline_gap,
                     &mut dash_preview_id,
                 ) {
-                    outline_changed = true;
+                    outline_edit = Some(OutlineEdit::Dash);
                 } else if let Some(wid) = dash_preview_id {
-                    let out_json = outline_json(
-                        &props.shape_outline_color,
-                        props.shape_outline_width,
-                        props.shape_outline_dash,
-                        &props.shape_outline_dash_pattern,
-                        props.shape_outline_join,
-                    );
-                    let cmds: Vec<(&'static str, Json)> = objects
-                        .iter()
-                        .filter_map(|object| {
-                            let mut kind = serde_json::to_value(&object.kind).unwrap_or(Json::Null);
-                            if kind["outline"] == out_json {
-                                return None;
-                            }
-                            kind["outline"] = out_json.clone();
-                            Some((
-                                "object.update",
-                                serde_json::json!({
-                                    "slide": slide.id,
-                                    "object": object.id,
-                                    "kind": kind,
-                                }),
-                            ))
-                        })
-                        .collect();
+                    let cmds = edit_outlines(props, props.shape_outline_width, OutlineEdit::Dash);
                     crate::drag_preview::submit_preview(ui.ctx(), wid, &slide.id, cmds);
                 }
             }
-            if outline_changed {
-                let out_json = if props.shape_outline_enabled {
-                    outline_json(
-                        &props.shape_outline_color,
-                        props.shape_outline_width,
-                        props.shape_outline_dash,
-                        &props.shape_outline_dash_pattern,
-                        props.shape_outline_join,
-                    )
-                } else {
-                    Json::Null
-                };
-                for object in &objects {
-                    let mut kind = serde_json::to_value(&object.kind).unwrap_or(Json::Null);
-                    kind["outline"] = out_json.clone();
-                    actions_to_run.push((
-                        "object.update",
-                        serde_json::json!({
-                            "slide": slide.id,
-                            "object": object.id,
-                            "kind": kind,
-                        }),
-                    ));
-                }
+            if let Some(edit) = outline_edit {
+                actions_to_run.extend(edit_outlines(props, props.shape_outline_width, edit));
             }
         }
     }
@@ -6036,6 +6036,8 @@ fn show_object_properties(
                                     dash_pattern: None,
                                     join: coursecraft_course::LineJoin::Miter,
                                     miter_limit: None,
+                                    cap: Default::default(),
+                                    gradient: None,
                                 });
                         let scope = egui::Id::unique((
                             &slide.id,
@@ -6338,6 +6340,7 @@ fn show_object_properties(
                         props.path_outline_dash,
                         &props.path_outline_dash_pattern,
                         props.path_outline_join,
+                        &props.path_outline_extra,
                     )
                 };
                 let mut row_actions: Vec<(&'static str, Json)> = Vec::new();
@@ -6359,6 +6362,12 @@ fn show_object_properties(
                         );
                         props.color_rect = Some(cr.rect);
                         if is_committed(&cr, ui) && valid_color {
+                            let before = state_ctx_ref
+                                .and_then(|ctx| ctx.state.outline.as_ref())
+                                .unwrap_or(&path.outline);
+                            props.path_outline_extra = props
+                                .path_outline_extra
+                                .with_colour(&props.path_outline_color, Some(&before.color));
                             if let Some(ctx) = state_ctx_ref {
                                 actions_to_run.push(patch_state_action(
                                     ctx,
@@ -6408,6 +6417,7 @@ fn show_object_properties(
                             p.path_outline_dash,
                             &p.path_outline_dash_pattern,
                             p.path_outline_join,
+                            &p.path_outline_extra,
                         );
                         if let Some(ctx) = state_ctx_ref {
                             patch_state_action(ctx, serde_json::json!({ "outline": out }))
@@ -6475,6 +6485,22 @@ fn show_object_properties(
                 ) {
                     actions_to_run.push(build_path_dash_cmd(props));
                 } else if let Some(wid) = dash_preview_id {
+                    crate::drag_preview::submit_preview(
+                        ui.ctx(),
+                        wid,
+                        &slide.id,
+                        vec![build_path_dash_cmd(props)],
+                    );
+                }
+                let extra = outline_extra::show_outline_extra(
+                    ui,
+                    "prop_path_outline",
+                    &props.path_outline_color,
+                    &mut props.path_outline_extra,
+                );
+                if extra.changed {
+                    actions_to_run.push(build_path_dash_cmd(props));
+                } else if let Some(wid) = extra.preview {
                     crate::drag_preview::submit_preview(
                         ui.ctx(),
                         wid,
@@ -7637,6 +7663,23 @@ fn show_object_properties(
                 inline_cell: table_inline_cell,
                 cell_range: table_cell_range,
             },
+        );
+    }
+
+    if let ObjectKind::Chart { chart } = &obj.kind
+        && begin_section(&mut editor.ui.panels, ui, Section::ObjectChart)
+    {
+        chart::show_chart_controls(
+            ui,
+            &mut props.chart,
+            &slide.id,
+            &obj.id,
+            chart,
+            decimal_comma(&editor.session.course),
+            &editor.session.course.theme,
+            editor.session.course.plain_slide_background(slide),
+            state_edit_locked,
+            actions_to_run,
         );
     }
 

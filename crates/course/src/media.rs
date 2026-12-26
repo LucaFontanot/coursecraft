@@ -131,7 +131,7 @@ pub enum MediaOwner<'a> {
     },
     /// Course-wide default shape picture fill (`editor.default_shape`).
     DefaultShape,
-    /// A slide's (or master's) picture `background_fill`.
+    /// A slide's (or master's) picture `background_fill` or background layer.
     SlideBackground {
         container: SlideContainer<'a>,
         slide: &'a Slide,
@@ -357,6 +357,18 @@ fn visit_slide_with_container<'a>(
         .background_fill
         .as_ref()
         .and_then(crate::FillStyle::picture_src)
+    {
+        visit(MediaRef {
+            src,
+            role: MediaRole::PictureFill,
+            owner: MediaOwner::SlideBackground { container, slide },
+            web_entry: None,
+        });
+    }
+    for src in slide
+        .background_layers
+        .iter()
+        .filter_map(|layer| layer.fill_style.as_ref()?.picture_src())
     {
         visit(MediaRef {
             src,

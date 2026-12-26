@@ -202,9 +202,15 @@ fn dash_panel_edits_dash_length_gap_and_custom_option() {
     let mut harness = TestHarness::new_with_size(hello(), (1280.0, 1200.0));
     add_shape(&mut harness, "shape-dash", "#2F6FEB", Some("#1F1F1F"));
     select_object(&mut harness, "shape-dash");
-    harness.pick_combo("Solid", "Dash");
     let panel = harness.right_panel_rect();
     let control_x = panel.min.x + 160.0;
+    // Fill, line fill and dash all start as Solid.
+    let dash = harness.find_text_in("Dash", panel).expect("Dash row");
+    harness.click_at(pos2(control_x, dash.y));
+    harness.idle_frame();
+    let item = harness.find_text_last("Dash").expect("Dash in the list");
+    harness.click_at(item);
+    harness.idle_frame();
     let dash_len_label = harness
         .find_text_in("Dash length", panel)
         .expect("Dash length field");

@@ -2943,6 +2943,7 @@ fn describe_covers_all_action_and_event_variants() {
         duration_ms: 5000,
         background: None,
         background_fill: None,
+        background_layers: Vec::new(),
         transition: None,
         master: None,
         objects: vec![
@@ -2982,6 +2983,7 @@ fn describe_covers_all_action_and_event_variants() {
                 flip_v: false,
                 opacity: 1.0,
                 shadow: None,
+                backdrop: None,
                 glow: None,
                 drag: None,
                 locked: false,
@@ -3025,6 +3027,7 @@ fn describe_covers_all_action_and_event_variants() {
                 flip_v: false,
                 opacity: 1.0,
                 shadow: None,
+                backdrop: None,
                 glow: None,
                 drag: None,
                 locked: false,
@@ -6341,6 +6344,7 @@ fn properties_italic_checkbox_toggles_italic_style() {
     assert!(harness.editor.ui.properties.text_bold);
     assert!(!harness.editor.ui.properties.text_italic);
 
+    harness.close_style_more();
     // Toggle italic toggle button
     let rev_before = harness.editor.session.revision;
     let italic_btn_pos = harness.find_text("I").expect("italic toggle button");
@@ -6438,6 +6442,7 @@ fn text_formatting_toolbar_selection_and_bold_toggle() {
         )));
     state.store(&harness.ctx, text_edit_id);
 
+    harness.close_style_more();
     // Find and click the "B" button in the formatting row
     let b_pos = harness.find_text("B").expect("B formatting button");
     harness.click_at(b_pos);
@@ -9537,6 +9542,7 @@ fn image_object(src: &str) -> Object {
         flip_v: false,
         opacity: 1.0,
         shadow: None,
+        backdrop: None,
         glow: None,
         drag: None,
         locked: false,
@@ -9597,6 +9603,7 @@ fn accessibility_section_renders_and_a_click_selects_the_object() {
             flip_v: false,
             opacity: 1.0,
             shadow: None,
+            backdrop: None,
             glow: None,
             drag: None,
             locked: false,
@@ -16298,6 +16305,8 @@ fn inspector_reset_clears_the_crop_and_grows_the_frame() {
         harness.scroll_over(panel.center(), -120.0);
         harness.idle_frame();
     }
+    // Bring the whole button in, not only its first pixels.
+    harness.scroll_over(panel.center(), -40.0);
     let reset = harness.find_text("Reset").expect("Reset button");
     harness.click_at(reset);
     harness.idle_frame();
@@ -18641,6 +18650,10 @@ fn export_review_queues_export_review_with_the_checkbox_values() {
                     include_notes: false,
                     include_text: true,
                     include_banks: true,
+                    include_triggers: false,
+                    include_answers: false,
+                    include_alt_text: false,
+                    include_narration: false,
                 },
                 ..
             }
@@ -19387,6 +19400,29 @@ fn dragging_from_a_ruler_makes_a_guide_and_dragging_it_back_deletes_it() {
 }
 
 #[test]
+fn a_guide_off_the_ruler_can_go_on_this_slide_only() {
+    let (mut h, t) = lock_hide_setup();
+    h.editor.run(
+        "view.guides.add",
+        serde_json::json!({ "vertical": true, "at": 400.0 }),
+    );
+    h.editor.ui.rulers.this_slide_only = true;
+    let params = crate::rulers::add_guide_params(&h.editor, true, 200.0);
+    h.editor.run("view.guides.add", params);
+    h.idle_frame();
+    let editor = &h.editor.session.course.editor;
+    assert_eq!(editor.guides.len(), 1);
+    assert_eq!(editor.slide_guides["slide1"].len(), 1);
+
+    // Moving it on the canvas moves this one, not the guide of every slide.
+    let on_guide = t.to_screen_pos(pos2(200.0, 500.0));
+    h.drag_by(on_guide, vec2(50.0 * t.scale(), 0.0), 4, Modifiers::NONE);
+    let editor = &h.editor.session.course.editor;
+    assert!((editor.guides[0].at - 400.0).abs() < 0.01);
+    assert!((editor.slide_guides["slide1"][0].at - 250.0).abs() <= 1.0);
+}
+
+#[test]
 fn a_move_snaps_to_a_guide() {
     let (mut h, t) = lock_hide_setup();
     h.editor.run(
@@ -20071,6 +20107,7 @@ fn inspector_strikethrough_button_styles_the_text() {
     harness.editor.selection.object = Some(id.clone());
     harness.idle_frame();
     let undo = harness.editor.session.undo_len();
+    harness.close_style_more();
     let s_button = harness.find_text("S").expect("S button");
     harness.click_at(s_button);
     harness.idle_frame();
@@ -21708,7 +21745,9 @@ fn static_sentence_case_lint_for_dialogs_menus_toolbar_and_slides() {
     ];
 
     fn strip_test_module(src: &str) -> &str {
-        src.find("\n#[cfg(test)]").map_or(src, |idx| &src[..idx])
+        // The test module, not a re-export or a hook for tests.
+        src.find("\n#[cfg(test)]\nmod ")
+            .map_or(src, |idx| &src[..idx])
     }
 
     fn strip_line_comments(src: &str) -> String {
@@ -24440,5 +24479,81 @@ fn m100_54_ui_course_map_slide_list_and_properties_checkbox() {
     assert_eq!(
         h.editor.session.course.slide(&sid).unwrap().title,
         "Manual Name"
+    );
+}
+
+#[test]
+fn export_video_sends_the_chosen_captions() {
+    let course = Course::from_json(COURSE_JSON).expect("valid course");
+    let mut harness = TestHarness::new(course);
+    harness.idle_frame();
+    harness.editor.open_export_dialog();
+    harness.idle_frame();
+
+    let combo = harness.find_text_last("None").expect("Captions combo");
+    harness.click_at(combo);
+    harness.idle_frame();
+    let file = harness
+        .find_text_last("Separate file (.srt)")
+        .expect("the file choice");
+    harness.click_at(file);
+    harness.idle_frame();
+    assert!(
+        harness
+            .find_text_containing("The .srt file is written beside the video")
+            .is_some(),
+        "the note about the file is shown"
+    );
+
+    let export = harness.find_text_last("Export…").expect("Export button");
+    let requests = click_for_requests(&mut harness, export);
+    assert!(
+        requests.iter().any(|r| matches!(
+            r,
+            EditorRequest::ExportMp4 {
+                captions: crate::VideoCaptions::File,
+                ..
+            }
+        )),
+        "the choice travels with the request: {requests:?}"
+    );
+}
+
+#[test]
+fn export_review_sends_the_optional_blocks_switched_on() {
+    let course = Course::from_json(COURSE_JSON).expect("valid course");
+    let mut harness = TestHarness::new(course);
+    harness.idle_frame();
+    harness.editor.open_export_review(ReviewFormat::Pdf);
+    harness.idle_frame();
+
+    for label in [
+        "Triggers",
+        "Answers and feedback",
+        "Alternative text",
+        "Narration",
+    ] {
+        let checkbox = harness.find_text_last(label).expect("checkbox");
+        harness.click_at(checkbox);
+        harness.idle_frame();
+    }
+
+    let export = harness.find_text_last("Export…").expect("Export button");
+    let requests = click_for_requests(&mut harness, export);
+    assert!(
+        requests.iter().any(|request| matches!(
+            request,
+            EditorRequest::ExportReview {
+                options: ReviewOptionsView {
+                    include_triggers: true,
+                    include_answers: true,
+                    include_alt_text: true,
+                    include_narration: true,
+                    ..
+                },
+                ..
+            }
+        )),
+        "the switches travel with the request: {requests:?}"
     );
 }

@@ -3,6 +3,8 @@
 mod drag_handles;
 mod hit_test;
 mod inline_edit;
+pub(crate) mod motion_draw;
+pub(crate) mod motion_handles;
 mod overlays;
 mod path_edit;
 pub(crate) mod question_items;
@@ -1181,7 +1183,7 @@ pub fn show_canvas_and_layers(editor: &mut Editor, ui: &mut Ui) {
         let pointer_blocked = current_pointer.is_some_and(|p| !crate::widgets::pointer_reaches(ui, p))
             || current_pointer.is_some_and(|p| {
                 crate::rulers::captures(
-                    &editor.session.course.editor,
+                    &crate::rulers::settings_here(editor),
                     &editor.ui.rulers,
                     canvas_rect,
                     &t,
@@ -1350,12 +1352,21 @@ pub fn show_canvas_and_layers(editor: &mut Editor, ui: &mut Ui) {
                     );
                 }
 
+                // A press on a motion path's own handle is not a click on what lies under it:
+                // the release ends the drag below, so it is noted before that.
+                let on_path_handle = editor.ui.canvas_drag.as_ref().is_some_and(|drag| {
+                    matches!(
+                        drag.op,
+                        DragOp::MotionPathPoint { .. } | DragOp::MotionPathBend { .. }
+                    )
+                });
                 if editor.ui.canvas_drag.is_some() {
                     let mut owned = cached_items.to_vec();
                     process_active_drag(editor, &mut owned, &t, ui);
                     drag_items = Some(owned);
                 }
                 if !pointer_blocked
+                    && !on_path_handle
                     && pin_under_pointer.is_none()
                     && response.clicked()
                     && let Some(pos) = current_pointer
@@ -1487,6 +1498,7 @@ pub fn show_canvas_and_layers(editor: &mut Editor, ui: &mut Ui) {
             inner: &memory,
             playback: &editor.timeline_playback,
             playhead_ms,
+            clip: editor.clip_play.frame_source(),
         };
         let mut local_paint_style = None;
         let paint_ov = build_hover_override(

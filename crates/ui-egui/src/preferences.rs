@@ -109,6 +109,11 @@ impl Editor {
         };
     }
 
+    /// Autosave is in the browser's storage, so the window offers to delete those copies.
+    pub fn set_browser_autosave(&mut self, on: bool) {
+        self.browser_autosave = on;
+    }
+
     /// Show the saved number of versions to keep in the window.
     pub fn set_versions_to_keep(&mut self, versions: u32) {
         self.ui.prefs.versions_to_keep = versions.min(MAX_VERSIONS_TO_KEEP);
@@ -168,6 +173,8 @@ pub fn show_preferences_window(
     let before = editor.ui.prefs.clone();
     let mut theme = editor.theme_pref;
     let updates_available = editor.updates_available;
+    let browser_autosave = editor.browser_autosave;
+    let mut delete_copies = false;
     let mut auto_check = editor.ui.prefs.auto_check_updates;
     let mut preview_on_hover = editor.ui.prefs.preview_choices_on_hover;
     let mut text_unit = editor.ui.prefs.text_unit;
@@ -176,6 +183,8 @@ pub fn show_preferences_window(
     let mut language = editor.language.clone();
     let transcription_available = editor.transcription_available && !cfg!(target_arch = "wasm32");
     let mut prefs_tab = editor.ui.prefs.tab;
+    let dictionary_files = editor.dictionary_files;
+    let mut folder_request = None;
     let mut transcription_requests: Vec<EditorRequest> = Vec::new();
     let mut categories = vec![
         Category::new(PrefsTab::General, Icon::Gear, tl!("General")),
@@ -221,10 +230,16 @@ pub fn show_preferences_window(
                             tl!("Theme"),
                             tl!("Text size unit"),
                             tl!("Autosave every"),
+                            if browser_autosave {
+                                tl!("Autosaved copies")
+                            } else {
+                                ""
+                            },
                             tl!("Versions to keep"),
                             tl!("Performance"),
                             tl!("Graphics"),
                             tl!("Interface language"),
+                            tl!("Dictionary folder"),
                         ],
                     );
                     let ui_state = &mut editor.ui;
@@ -300,6 +315,31 @@ pub fn show_preferences_window(
                                 &mut ui_state.prefs.spell_check_as_you_type,
                                 tl!("Check spelling as you type"),
                             );
+                            if dictionary_files {
+                                form.row(ui, tl!("Dictionary folder"), |ui, _| {
+                                    ui.vertical(|ui| {
+                                        let folder = &ui_state.dictionary_folder;
+                                        let shown = if folder.is_empty() {
+                                            tl!("Folders of this computer").to_owned()
+                                        } else {
+                                            crate::i18n::ltr(folder).to_string()
+                                        };
+                                        ui.add(egui::Label::new(shown).wrap());
+                                        ui.horizontal(|ui| {
+                                            if ui.button(tl!("Choose folder…")).clicked() {
+                                                folder_request =
+                                                    Some(EditorRequest::PickDictionaryFolder);
+                                            }
+                                            if !folder.is_empty()
+                                                && ui.button(tl!("Clear")).clicked()
+                                            {
+                                                folder_request =
+                                                    Some(EditorRequest::ClearDictionaryFolder);
+                                            }
+                                        });
+                                    });
+                                });
+                            }
                             form.row(ui, tl!("Text size unit"), |ui, _| {
                                 for (unit, label) in [
                                     (crate::text_units::TextUnit::Points, "Points"),
@@ -346,6 +386,17 @@ pub fn show_preferences_window(
                                 );
                             });
                             form.help(ui, tl!("0 turns autosave off."));
+                            if browser_autosave {
+                                form.row(ui, tl!("Autosaved copies"), |ui, _| {
+                                    delete_copies = ui.button(tl!("Delete copies…")).clicked();
+                                });
+                                form.help(
+                                    ui,
+                                    tl!(
+                                        "Unsaved courses are kept in this browser, on this computer, until you save them or delete them here."
+                                    ),
+                                );
+                            }
                             section(ui, tl!("Earlier versions"));
                             form.row(ui, tl!("Versions to keep"), |ui, _| {
                                 let versions_unit = tl!("{n} per file");
@@ -441,6 +492,7 @@ pub fn show_preferences_window(
             }
         });
     requests.extend(transcription_requests);
+    requests.extend(folder_request);
     editor.ui.prefs.tab = prefs_tab;
     if language != editor.language {
         let next = crate::i18n::normalize(&language);
@@ -453,6 +505,9 @@ pub fn show_preferences_window(
     if theme != editor.theme_pref {
         editor.theme_pref = theme;
         requests.push(EditorRequest::SetTheme(theme));
+    }
+    if delete_copies {
+        requests.push(EditorRequest::DeleteBrowserAutosaves);
     }
     let mut before_cmp = before.clone();
     before_cmp.tab = editor.ui.prefs.tab;
@@ -781,6 +836,22 @@ mod tests {
                 .any(|r| matches!(r, EditorRequest::SetPreferences { .. })),
             "toggling force-CPU must not emit SetPreferences, got {reqs:?}"
         );
+    }
+
+    #[test]
+    fn the_web_editor_offers_to_delete_its_autosaved_copies() {
+        let mut h = TestHarness::new_with_size(sample_course(), (1280.0, 1200.0));
+        h.editor.open_preferences();
+        h.editor.ui.prefs.tab = PrefsTab::Saving;
+        h.idle_frame();
+        h.idle_frame();
+        assert!(h.find_text("Delete copies…").is_none(), "desktop");
+
+        h.editor.set_browser_autosave(true);
+        h.idle_frame();
+        let button = h.find_text("Delete copies…").expect("the button");
+        let requests = h.click_at_requests(button);
+        assert!(requests.contains(&EditorRequest::DeleteBrowserAutosaves));
     }
 
     #[test]

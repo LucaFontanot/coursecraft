@@ -27,6 +27,8 @@ fn path(points: Vec<Point>) -> MotionPath {
         reverse: false,
         auto_reverse: false,
         restart: Default::default(),
+        repeat: 1,
+        speed_px_s: None,
     }
 }
 

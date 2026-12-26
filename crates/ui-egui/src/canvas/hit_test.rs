@@ -805,6 +805,7 @@ pub(super) fn placeholder_item(object: &Object) -> Option<DrawItem> {
         flip_h: object.flip_h,
         flip_v: object.flip_v,
         shadow: None,
+        backdrop: None,
         glow: None,
         media_time_ms: None,
         links: Vec::new(),

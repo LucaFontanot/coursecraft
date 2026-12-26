@@ -1007,7 +1007,6 @@
 	Conditional	शर्त वाला
 	Configure AI in Settings first	पहले सेटिंग्स में AI सेट करें
 	Configure an AI provider or local agent connection.	कोई AI प्रोवाइडर या लोकल एजेंट कनेक्शन सेट करें।
-	Configure playback and volume settings for the selected audio.	चुने हुए ऑडियो की प्लेबैक और वॉल्यूम सेटिंग्स बदलें।
 	Confirm	कन्फ़र्म करें
 	Connect	कनेक्ट करें
 	Connect an AI Agent…	AI एजेंट कनेक्ट करें…
@@ -1077,6 +1076,7 @@
 	Could not clear captions.	कैप्शन साफ़ नहीं हो सके।
 	Could not create temporary video file: {reason}	टेम्पररी वीडियो फ़ाइल नहीं बन सकी: {reason}
 	Could not decode audio: {reason}	ऑडियो पढ़ा नहीं जा सका: {reason}
+	Could not decode video	वीडियो डिकोड नहीं हो सका
 	Could not encode the recording.	रिकॉर्डिंग एन्कोड नहीं हो सकी।
 	Could not export captions: {reason}	कैप्शन एक्सपोर्ट नहीं हो सके: {reason}
 	Could not insert summary slide.	सारांश वाली स्लाइड नहीं डाली जा सकी।
@@ -1084,6 +1084,7 @@
 	Could not insert the question slide.	सवाल वाली स्लाइड नहीं डाली जा सकी।
 	Could not insert the quiz.	क्विज़ नहीं डाला जा सका।
 	Could not open video: {reason}	वीडियो नहीं खुल सका: {reason}
+	Could not play this clip	यह क्लिप नहीं चल सकी
 	Could not prepare preview audio.	प्रीव्यू का ऑडियो तैयार नहीं हो सका।
 	Could not prepare video: {reason}	वीडियो तैयार नहीं हो सका: {reason}
 	Could not read captions: {reason}	कैप्शन पढ़े नहीं जा सके: {reason}
@@ -1186,6 +1187,7 @@
 	Create new	नया बनाएँ
 	Create scenes and slides from a structured outline.	तय ढाँचे वाली आउटलाइन से सीन और स्लाइड बनाएँ।
 	Credits	क्रेडिट
+	Credits and source code	श्रेय और सोर्स कोड
 	Credits, one on each line	क्रेडिट, हर लाइन में एक
 	Crop	क्रॉप करें
 	Crop area preview	क्रॉप वाले हिस्से का प्रीव्यू
@@ -2682,6 +2684,7 @@
 	No answers reported yet.	अभी कोई जवाब रिपोर्ट नहीं हुआ।
 	No audio loaded	कोई ऑडियो लोड नहीं है
 	No audio loaded.	कोई ऑडियो लोड नहीं है।
+	No audio output device	कोई ऑडियो आउटपुट डिवाइस नहीं है
 	No automated accessibility findings.	अपने-आप होने वाली जाँच में ऐक्सेसिबिलिटी की कोई समस्या नहीं मिली।
 	No built-in variable matches the search.	खोज से पहले से मिला कोई वेरिएबल मेल नहीं खाता।
 	No bullets to align	अलाइन करने के लिए कोई बुलेट नहीं
@@ -3180,6 +3183,7 @@
 	Player settings	प्लेयर सेटिंग्स
 	Player settings…	प्लेयर सेटिंग्स…
 	Player text labels	प्लेयर के टेक्स्ट लेबल
+	Playing in the editor is desktop-only	एडिटर में चलाना केवल डेस्कटॉप पर उपलब्ध है
 	Plays under every slide.	हर स्लाइड के पीछे बजता है।
 	Plum	प्लम
 	Plus	प्लस
@@ -3927,6 +3931,7 @@
 	Set table style options	टेबल स्टाइल के विकल्प सेट करें
 	Set text	टेक्स्ट सेट करें
 	Set text box fill	टेक्स्ट बॉक्स का फ़िल सेट करें
+	Set the background audio that plays across the course.	पूरे कोर्स में बजने वाला बैकग्राउंड ऑडियो सेट करें।
 	Set the background fill colour of the selected button.	चुने हुए बटन का बैकग्राउंड रंग सेट करें।
 	Set the background highlight colour behind the selected text.	चुने हुए टेक्स्ट के पीछे हाइलाइट का रंग सेट करें।
 	Set the border colour and style of the selected shape.	चुनी हुई शेप का बॉर्डर रंग और स्टाइल सेट करें।
@@ -4971,6 +4976,7 @@
 	Version History…	वर्शन हिस्ट्री…
 	Version history	वर्शन हिस्ट्री
 	Version history…	वर्शन हिस्ट्री…
+	Version {version}	संस्करण {version}
 	Versions to keep	कितने वर्शन रखें
 	Vert 270	खड़ा 270
 	Vert 90	खड़ा 90
@@ -5191,7 +5197,6 @@
 	a. b. c.	a. b. c.
 	accepted_{idx}	accepted_{idx}
 	all()	सभी()
-	an About window	अबाउट विंडो
 	and	और
 	and {n} more	और {n} अन्य
 	anim_sequence_{which}	anim_sequence_{which}
@@ -5269,7 +5274,6 @@
 	option{n}	option{n}
 	pair_left_{pair_id}	pair_left_{pair_id}
 	pair_right_{pair_id}	pair_right_{pair_id}
-	playing one media object in the editor	एडिटर में एक मीडिया ऑब्जेक्ट चलाना
 	previous slide	पिछली स्लाइड
 	progress body	प्रोग्रेस डेटा
 	question bank	सवाल बैंक
@@ -5297,7 +5301,6 @@
 	text box	टेक्स्ट बॉक्स
 	text boxes	टेक्स्ट बॉक्स
 	text is hard to read on the background	बैकग्राउंड पर टेक्स्ट पढ़ना मुश्किल है
-	the course audio options	कोर्स के ऑडियो विकल्प
 	the following	नीचे वाली
 	the pack has no design with the same name or places	पैक में उसी नाम या जगहों वाला कोई डिज़ाइन नहीं है
 	the user clicks outside of {object}	यूज़र {object} के बाहर क्लिक करे

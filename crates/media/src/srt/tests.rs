@@ -152,7 +152,7 @@ fn m85_s6_to_srt_roundtrip_and_skips_empty_cues() {
     assert_eq!(
         srt,
         "1\n00:00:01,000 --> 00:00:02,500\nHello\nworld\n\n\
-         2\n01:02:03,004 --> 01:03:20,000\na &lt;b&gt; &amp; c\n--&gt; next\n\n"
+         2\n01:02:03,004 --> 01:03:20,000\na &lt;b> & c\n--&gt; next\n\n"
     );
 
     let tidy = vec![
@@ -189,4 +189,20 @@ fn m85_s6_bare_cr_does_not_split_cue_blocks() {
     ];
     assert_eq!(parse_srt(srt.as_bytes()), Ok(expected.clone()));
     assert_eq!(parse_webvtt(vtt.as_bytes()), Ok(expected));
+}
+
+#[test]
+fn to_srt_keeps_plain_characters_and_escapes_only_what_would_be_misread() {
+    let cues = vec![cue(
+        0,
+        1000,
+        "Q&A: x < y\na -> b\n<i>tag</i> and &amp; &#65; --> end",
+    )];
+    let srt = to_srt(&cues);
+    assert!(srt.contains("Q&A: x < y\na -> b\n"), "{srt}");
+    assert!(
+        srt.contains("&lt;i>tag&lt;/i> and &amp;amp; &amp;#65; --&gt; end"),
+        "{srt}"
+    );
+    assert_eq!(parse_srt(srt.as_bytes()), Ok(cues));
 }

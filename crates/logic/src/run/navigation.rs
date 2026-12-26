@@ -113,6 +113,24 @@ impl<'c> Player<'c> {
             warn(out, "slide index out of range");
             return;
         };
+        if self.leaving {
+            return; // a `slide_left` trigger graded or jumped: the way out is already set
+        }
+        if self.st.slide != idx {
+            self.fire_slide_left(out);
+        }
+        self.open_slide(idx, slide, record_history, q, out);
+    }
+
+    /// Leave the current slide and start `slide`, at `idx`, without raising `slide_left`.
+    pub(super) fn open_slide(
+        &mut self,
+        idx: usize,
+        slide: &'c Slide,
+        record_history: bool,
+        q: &mut Queue,
+        out: &mut Vec<Effect>,
+    ) {
         if record_history
             && (self.entered || self.st.started)
             && self.st.slide != idx
@@ -125,6 +143,7 @@ impl<'c> Player<'c> {
         }
         let already_visited = self.st.visited.contains(&slide.id);
         self.st.answer_required = false;
+        self.st.retry_refused = false;
         self.clear_drag_over_silently();
         if self.entered {
             self.note_timeline_completed();
@@ -151,6 +170,7 @@ impl<'c> Player<'c> {
         self.st.cue_layers.clear();
         self.st.muted_videos.clear();
         self.st.video_ended_once.clear();
+        self.st.video_runs.clear();
         let bg_epoch = self.st.epoch;
         self.resume_background_paused_by_video_window(out);
         if self.st.exited || self.st.epoch != bg_epoch {
@@ -213,6 +233,7 @@ impl<'c> Player<'c> {
             });
         if slide.revisit == RevisitMode::Reset {
             seed_slide_states(slide, states);
+            self.st.visited_objects.remove(&slide.id);
         }
 
         // `resume` restores the base clock, visible layers and layer clocks
@@ -304,6 +325,7 @@ impl<'c> Player<'c> {
             }
         }
         self.show_locked_question_outcome_layer(slide, q, out);
+        self.start_quiz_clocks(slide, out);
         self.check_intersections(q);
         // Record the built-ins this slide watches; entering fires no change.
         self.queue_builtin_changes(q);
@@ -536,6 +558,7 @@ impl<'c> Player<'c> {
         self.st.layer_clocks.clear();
         self.st.selected.clear();
         self.st.answer_required = false;
+        self.st.retry_refused = false;
         self.st.text_entry.clear();
         self.st.focused_object = None;
         self.st.sequence.clear();
@@ -586,6 +609,7 @@ impl<'c> Player<'c> {
             });
         if slide.revisit == RevisitMode::Reset {
             seed_slide_states(slide, states);
+            self.st.visited_objects.remove(&slide.id);
         }
         self.seed_sequence(slide);
         self.seed_word_bank(slide);
@@ -594,6 +618,7 @@ impl<'c> Player<'c> {
         });
         self.push_timeline_starts(q, None);
         self.show_locked_question_outcome_layer(slide, q, out);
+        self.start_quiz_clocks(slide, out);
         self.check_intersections(q);
     }
 
@@ -642,6 +667,7 @@ impl<'c> Player<'c> {
         self.st.finished_paths = lb.base_finished_paths;
         self.st.selected = lb.base_selected;
         self.st.answer_required = false;
+        self.st.retry_refused = false;
         self.st.text_entry = lb.base_text_entry;
         self.st.focused_object = None;
         self.st.sequence = lb.base_sequence;

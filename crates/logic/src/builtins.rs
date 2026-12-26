@@ -58,17 +58,12 @@ impl Player<'_> {
                 .position(|sc| sc.slides.iter().any(|s| s.id == id))
         };
         // A drawn bank slide takes the scene of the draw slide that drew it.
-        let origins: std::collections::BTreeMap<&str, &str> =
-            crate::draw::play_order_with_origin(self.course, self.st.draw_seed)
-                .into_iter()
-                .filter_map(|(slide, origin)| Some((slide.id.as_str(), origin?.id.as_str())))
-                .collect();
         let mut current = None;
         self.slides
             .iter()
             .map(|slide| {
                 let own = scene_of(&slide.id)
-                    .or_else(|| origins.get(slide.id.as_str()).and_then(|o| scene_of(o)));
+                    .or_else(|| self.drawn.get(&slide.id).and_then(|o| scene_of(o)));
                 if own.is_some() {
                     current = own;
                 }
@@ -112,7 +107,12 @@ impl Player<'_> {
     }
 
     pub(crate) fn score_percent(&self) -> u64 {
-        let (raw, max) = self.score_points_and_max();
+        self.percent_of(self.play_order())
+    }
+
+    /// The score on the questions of `slides`, 0 to 100.
+    pub(crate) fn percent_of(&self, slides: &[&coursecraft_course::Slide]) -> u64 {
+        let (raw, max) = self.points_and_max(slides);
         if max == 0 {
             // BH-B5: graded questions exist but are worth 0 points in total,
             // so the points share is meaningless. The percent is then the
@@ -120,7 +120,7 @@ impl Player<'_> {
             // 100, otherwise proportional, unanswered counts as not
             // correct). With no graded questions at all it stays 100, as
             // for a course without questions.
-            let (correct, total) = self.graded_correct_and_total();
+            let (correct, total) = self.graded_correct_and_total(slides);
             if total == 0 {
                 100
             } else {
@@ -267,27 +267,41 @@ impl Player<'_> {
             }
             Builtin::QuestionAttempts => number(self.current_answer().map_or(0, |a| a.attempts)),
             Builtin::QuestionPoints => number(self.current_answer().map_or(0, |a| a.points)),
-            Builtin::QuizPassed => Value::Bool(
-                self.course
-                    .quiz
-                    .is_some_and(|qz| self.score_percent() >= u64::from(qz.passing_percent)),
-            ),
+            Builtin::QuizPassed => {
+                let quiz = self.active_quiz();
+                Value::Bool(self.quiz_settings(quiz).is_some_and(|qz| {
+                    self.percent_of(&self.quiz_slides(quiz)) >= u64::from(qz.passing_percent)
+                }))
+            }
             Builtin::QuizPassingPercent => number(
-                self.course
-                    .quiz
+                self.quiz_settings(self.active_quiz())
                     .map_or(0.0, |qz| f64::from(qz.passing_percent)),
             ),
             Builtin::QuizPassingPoints => {
                 // The fewest points that pass: ceil(max * passing / 100).
-                let points = self.course.quiz.map_or(0, |qz| {
-                    let (_, max) = self.score_points_and_max();
+                let quiz = self.active_quiz();
+                let points = self.quiz_settings(quiz).map_or(0, |qz| {
+                    let (_, max) = self.points_and_max(&self.quiz_slides(quiz));
                     max.saturating_mul(u64::from(qz.passing_percent))
                         .saturating_add(99)
                         / 100
                 });
                 number(points as f64)
             }
-            Builtin::QuizMaxPoints => number(self.score_points_and_max().1 as f64),
+            Builtin::QuizMaxPoints => {
+                number(self.points_and_max(&self.quiz_slides(self.active_quiz())).1 as f64)
+            }
+            Builtin::QuizScorePoints => {
+                number(self.points_and_max(&self.quiz_slides(self.active_quiz())).0 as f64)
+            }
+            Builtin::QuizScorePercent => {
+                number(self.percent_of(&self.quiz_slides(self.active_quiz())) as f64)
+            }
+            Builtin::QuizTimeRemaining => number(
+                self.quiz_seconds_left(self.active_quiz())
+                    .or_else(|| self.quiz_seconds_left(None))
+                    .unwrap_or(0) as f64,
+            ),
             Builtin::QuizAttempts => number(self.st.quiz_attempts),
             Builtin::QuizReviewing => Value::Bool(self.st.reviewing_from.is_some()),
             Builtin::LearnerName => {

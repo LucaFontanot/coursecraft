@@ -333,6 +333,7 @@ fn font_size_undo_redo_restores_value() {
 fn inspector_bold_italic_underline_tooltips_follow_platform_shortcuts() {
     let mut h = TestHarness::new(hello());
     select_title(&mut h);
+    h.close_style_more();
     let panel = h.right_panel_rect();
 
     // macOS formatting

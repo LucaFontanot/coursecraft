@@ -180,6 +180,34 @@ pub fn quiz_request(source_text: &str, options: &QuizRequestOptions) -> ChatRequ
     }
 }
 
+/// The parts of `document` a quiz of `count` questions is drafted from, each with the number
+/// of questions to ask about it, and how many parts the document has.
+///
+/// One request reads at most [`MAX_QUIZ_SOURCE_CHARS`]. A longer document is split between
+/// paragraphs and the questions are spread evenly over its parts. With fewer questions than
+/// parts, one question is asked about each of `count` parts spaced over the whole document.
+#[must_use]
+pub fn quiz_parts(document: &str, count: usize) -> (Vec<(String, usize)>, usize) {
+    let count = count.clamp(1, MAX_QUIZ_QUESTIONS);
+    let parts: Vec<String> =
+        crate::outline_prompt::split_document_with_limit(document, MAX_QUIZ_SOURCE_CHARS)
+            .into_iter()
+            .filter(|part| !part.trim().is_empty())
+            .collect();
+    let total = parts.len();
+    let read = total.min(count);
+    // `(i * total) / read` picks evenly spaced parts; with all parts read it is `i`.
+    let mut wanted = (0..read).map(|i| (i * total) / read).peekable();
+    let mut picked = Vec::with_capacity(read);
+    for (index, part) in parts.into_iter().enumerate() {
+        if wanted.next_if_eq(&index).is_some() {
+            let extra = usize::from(picked.len() < count % read);
+            picked.push((part, count / read + extra));
+        }
+    }
+    (picked, total)
+}
+
 /// Build a chat request to generate a single question from the current slide's text.
 #[must_use]
 pub fn single_question_request(
@@ -424,6 +452,37 @@ mod tests {
             MessageContent::Text(s) => s,
             MessageContent::TextAndImages { text, .. } => text,
         }
+    }
+
+    #[test]
+    fn a_quiz_from_a_document_spreads_its_questions_over_the_parts() {
+        let (parts, total) = quiz_parts("A short document.", 5);
+        assert_eq!(parts, [("A short document.".to_string(), 5)]);
+        assert_eq!(total, 1);
+
+        // Three paragraphs, each nearly as long as one request may read.
+        let long = ["a", "b", "c"]
+            .map(|letter| letter.repeat(MAX_QUIZ_SOURCE_CHARS - 10))
+            .join("\n\n");
+        let (parts, total) = quiz_parts(&long, 5);
+        assert_eq!(total, 3);
+        let counts: Vec<usize> = parts.iter().map(|(_, count)| *count).collect();
+        assert_eq!(counts, [2, 2, 1]);
+        assert!(
+            parts
+                .iter()
+                .all(|(text, _)| text.chars().count() <= MAX_QUIZ_SOURCE_CHARS)
+        );
+
+        // Fewer questions than parts: one each, spaced over the document.
+        let (parts, total) = quiz_parts(&long, 2);
+        assert_eq!(total, 3);
+        assert_eq!(parts.len(), 2);
+        assert!(parts[0].0.trim().starts_with('a'));
+        assert!(parts[1].0.trim().starts_with('b'));
+        assert!(parts.iter().all(|(_, count)| *count == 1));
+
+        assert_eq!(quiz_parts(" \n ", 5), (Vec::new(), 0));
     }
 
     #[test]

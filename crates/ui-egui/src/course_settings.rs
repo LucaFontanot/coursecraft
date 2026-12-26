@@ -122,6 +122,7 @@ pub fn next_rule_editor(
         None => crate::tl!("Course default"),
         Some(NextRequirement::Nothing) => crate::tl!("Always"),
         Some(NextRequirement::TimelineEnds) => crate::tl!("When the timeline ends"),
+        Some(NextRequirement::MediaEnds) => crate::tl!("When the videos have played"),
         Some(NextRequirement::Variable { .. }) => crate::tl!("When a variable is true"),
     };
     let first_variable = variables.first().cloned().unwrap_or_default();
@@ -153,6 +154,18 @@ pub fn next_rule_editor(
                 .clicked()
             {
                 chosen = Some(Some(NextRequirement::TimelineEnds));
+            }
+            if ui
+                .selectable_label(
+                    current == Some(&NextRequirement::MediaEnds),
+                    crate::tl!("When the videos have played"),
+                )
+                .on_hover_text(crate::tl!(
+                    "Each video on the slide must play its whole length. Skipping ahead does not count."
+                ))
+                .clicked()
+            {
+                chosen = Some(Some(NextRequirement::MediaEnds));
             }
             let is_variable = matches!(current, Some(NextRequirement::Variable { .. }));
             if !first_variable.is_empty()
@@ -464,6 +477,50 @@ pub(crate) fn seekbar_hint(mode: SeekbarBehaviour) -> &'static str {
     }
 }
 
+pub(crate) fn resume_label(mode: coursecraft_course::ResumeMode) -> &'static str {
+    use coursecraft_course::ResumeMode;
+    match mode {
+        ResumeMode::Always => crate::tl!("Resume where they left off"),
+        ResumeMode::Never => crate::tl!("Always start from the beginning"),
+        ResumeMode::Ask => crate::tl!("Ask the learner"),
+    }
+}
+
+pub(crate) fn resume_hint(mode: coursecraft_course::ResumeMode) -> &'static str {
+    use coursecraft_course::ResumeMode;
+    match mode {
+        ResumeMode::Always => crate::tl!("The course opens on the slide they were on."),
+        ResumeMode::Never => {
+            crate::tl!("Earlier progress is not used. A result the LMS already has is not lowered.")
+        }
+        ResumeMode::Ask => crate::tl!("The start screen offers Resume and Start over."),
+    }
+}
+
+/// The question the start screen asks with [`coursecraft_course::ResumeMode::Ask`]: the
+/// player label `resumePrompt`, also listed under Text labels. Returns the new text when
+/// the author leaves the field; an empty one goes back to the default.
+pub(crate) fn resume_prompt_field(
+    ui: &mut egui::Ui,
+    course: &Course,
+    state: &mut CourseSettingsState,
+) -> Option<String> {
+    const KEY: &str = "resumePrompt";
+    let english = coursecraft_course::chrome_string_default(KEY).unwrap_or_default();
+    let draft = state.label_drafts.entry(KEY.to_owned()).or_default();
+    let width = ui.available_width().max(120.0);
+    let response = crate::widgets::text_field(
+        ui,
+        TextEdit::singleline(draft)
+            .align(crate::i18n::text_edit_align())
+            .hint_text(english)
+            .desired_width(width),
+    );
+    let enter = response.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+    let current = course.strings.get(KEY).map(String::as_str).unwrap_or("");
+    ((response.lost_focus() || enter) && draft.as_str() != current).then(|| draft.clone())
+}
+
 /// The tabs of the Course Info window, in order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum CourseSettingsTab {
@@ -547,6 +604,7 @@ pub struct CourseSettingsState {
     pub navigation: NavMode,
     pub next_requires: NextRequirement,
     pub seekbar: SeekbarBehaviour,
+    pub resume: coursecraft_course::ResumeMode,
     pub quiz_enabled: bool,
     pub passing_percent: u8,
     pub background_audio_src: Option<String>,
@@ -612,6 +670,7 @@ impl CourseSettingsState {
         self.navigation = course.player.navigation;
         self.next_requires = course.player.next_requires.clone();
         self.seekbar = course.player.seekbar;
+        self.resume = course.player.resume;
         if let Some(ref q) = course.quiz {
             self.quiz_enabled = true;
             self.passing_percent = q.passing_percent;
@@ -892,6 +951,7 @@ fn show_quiz_tab(editor: &mut crate::Editor, ui: &mut egui::Ui) {
             serde_json::json!({ "passing_percent": percent }),
         );
     }
+    crate::quiz_ui::show_course_quiz_options(editor, ui);
     section(ui, crate::tl!("Reporting to an LMS"));
     ui.label(crate::tl!(
         "When the course counts as complete is set where you publish it."
@@ -907,6 +967,8 @@ fn show_quiz_tab(editor: &mut crate::Editor, ui: &mut egui::Ui) {
         editor.ui.show_course_settings_window = false;
         editor.open_publish_dialog();
     }
+    crate::quiz_ui::show_quiz_list(editor, ui);
+    crate::quiz_ui::show_question_defaults(editor, ui);
 }
 
 /// The warning for a course nothing can mark complete, with a fix in one click.
@@ -1203,6 +1265,7 @@ pub(crate) fn pending_player_edits(
 
     let mut strings = serde_json::Map::new();
     for &(key, english) in coursecraft_course::CHROME_STRINGS {
+        let default = course.chrome_default(key).unwrap_or(english);
         let Some(draft) = state.label_drafts.get(key) else {
             continue;
         };
@@ -1210,7 +1273,7 @@ pub(crate) fn pending_player_edits(
         if draft.as_str() == current {
             continue;
         }
-        if draft.trim().is_empty() || draft.as_str() == english {
+        if draft.trim().is_empty() || draft.as_str() == default {
             if course.strings.contains_key(key) {
                 strings.insert(key.to_owned(), serde_json::Value::Null);
             }
@@ -1300,6 +1363,7 @@ pub(crate) fn show_labels_grid(
             ui.end_row();
 
             for &(key, english) in coursecraft_course::CHROME_STRINGS {
+                let default = course.chrome_default(key).unwrap_or(english);
                 let current_override = course.strings.get(key).map(String::as_str).unwrap_or("");
                 let draft_text = state
                     .label_drafts
@@ -1309,6 +1373,7 @@ pub(crate) fn show_labels_grid(
                 if !query.is_empty()
                     && !key.to_ascii_lowercase().contains(query)
                     && !english.to_ascii_lowercase().contains(query)
+                    && !default.to_ascii_lowercase().contains(query)
                     && !draft_text.to_ascii_lowercase().contains(query)
                 {
                     continue;
@@ -1330,13 +1395,13 @@ pub(crate) fn show_labels_grid(
                         ui,
                         TextEdit::singleline(draft)
                             .align(crate::i18n::text_edit_align())
-                            .hint_text(english)
+                            .hint_text(default)
                             .desired_width(input_col_w),
                     );
                     let enter =
                         response.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
                     if (response.lost_focus() || enter) && draft.as_str() != current_override {
-                        if draft.trim().is_empty() || draft == english {
+                        if draft.trim().is_empty() || draft == default {
                             draft.clear();
                             if course.strings.contains_key(key) {
                                 updates.push((key.to_owned(), serde_json::Value::Null));

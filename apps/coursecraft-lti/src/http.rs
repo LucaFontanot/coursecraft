@@ -243,11 +243,11 @@ impl Response {
         response
     }
 
-    /// Set the launch session cookie.
-    pub fn set_session_cookie(&mut self, value: &str, path: &str) {
+    /// Set the launch session cookie called `name`.
+    pub fn set_session_cookie(&mut self, name: &str, value: &str, path: &str) {
         self.headers.push((
             "Set-Cookie".into(),
-            format!("cc_lti={value}; Path={path}; HttpOnly; Secure; SameSite=None; Partitioned"),
+            format!("{name}={value}; Path={path}; HttpOnly; Secure; SameSite=None; Partitioned"),
         ));
     }
 

@@ -703,7 +703,7 @@ fn section_detail(
             if choice(
                 ui,
                 "Export Translation…",
-                "The course text as XLIFF for a translator.",
+                "The course text as XLIFF or CSV for a translator.",
                 desktop,
                 disabled,
             ) {
@@ -712,7 +712,7 @@ fn section_detail(
             if choice(
                 ui,
                 "Import Translation…",
-                "Put a translated XLIFF file back.",
+                "Put a translated XLIFF or CSV file back.",
                 desktop,
                 disabled,
             ) {

@@ -52,7 +52,9 @@ pub use svg::{
     MAX_SVG_TEXT_CHARS, SvgFontListUse, SvgFontSet, SvgFontUse, decode_svg, decode_svg_with_fonts,
     svg_has_text, svg_natural_size, svg_used_font_lists, svg_used_fonts,
 };
-pub use webvtt::{CaptionError, Cue, cue_text_at, next_cue_change_ms, parse_webvtt};
+pub use webvtt::{
+    CaptionError, Cue, LocatedCue, cue_text_at, locate_cues, next_cue_change_ms, parse_webvtt,
+};
 
 /// Default maximum permitted image width (8192 px).
 pub const DEFAULT_MAX_WIDTH: u32 = 8192;

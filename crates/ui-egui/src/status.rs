@@ -454,13 +454,186 @@ pub(crate) fn check_summary(count: usize) -> String {
     }
 }
 
+/// The project's name with `*` after it while it has unsaved changes.
+#[must_use]
+pub fn marked_title(name: &str, dirty: bool) -> String {
+    if dirty {
+        format!("{name}*")
+    } else {
+        name.to_owned()
+    }
+}
+
+/// The pill that says how many things there are to check; a click opens Check course.
+fn validation_chip(editor: &mut Editor, ui: &mut Ui) {
+    let p = coursecraft_render::palette(ui.ctx());
+    let rtl = crate::i18n::is_rtl();
+    let to_check = things_to_check(editor);
+    let summary_text = check_summary(to_check);
+    let dot_color = if editor.ui.validation_errors > 0 {
+        p.danger
+    } else if to_check > 0 {
+        p.warning
+    } else {
+        p.success
+    };
+
+    let font_id = egui::TextStyle::Small.resolve(ui.style());
+    let galley = ui
+        .painter()
+        .layout_no_wrap(summary_text.clone(), font_id, p.text);
+    let desired_width = (8.0 + 6.0 + 6.0 + galley.size().x + 8.0).max(24.0);
+    let desired_height = 24.0;
+    let (rect, resp) = ui.allocate_exact_size(
+        egui::vec2(desired_width, desired_height),
+        egui::Sense::click(),
+    );
+    let validation_label = summary_text.clone();
+    resp.widget_info(|| {
+        egui::WidgetInfo::labeled(egui::Role::Button, true, validation_label.clone())
+    });
+    let open = editor.ui.show_validation_window;
+    let bg = if resp.is_pointer_button_down_on() {
+        p.pressed
+    } else if open {
+        if resp.hovered() {
+            crate::widgets::selected_hover_fill(&p)
+        } else {
+            p.accent_subtle
+        }
+    } else if resp.hovered() {
+        p.hover
+    } else {
+        p.input
+    };
+    // A 1px border marks the pill as a control at rest; it strengthens under the pointer.
+    let pill_border = if open {
+        p.accent
+    } else if resp.hovered() {
+        p.border_strong
+    } else {
+        p.border
+    };
+    ui.painter().rect(
+        rect,
+        egui::CornerRadius::same(12),
+        bg,
+        egui::Stroke::new(1.0, pill_border),
+        egui::StrokeKind::Inside,
+    );
+    crate::widgets::paint_focus_ring(ui, rect, 12, &resp);
+    let resp = crate::widgets::with_pointer(resp, true);
+    let (dot_center, text_pos) = if rtl {
+        (
+            egui::pos2(rect.max.x - 8.0 - 3.0, rect.center().y),
+            egui::pos2(rect.min.x + 8.0, rect.center().y - galley.size().y / 2.0),
+        )
+    } else {
+        (
+            egui::pos2(rect.min.x + 8.0 + 3.0, rect.center().y),
+            egui::pos2(
+                rect.min.x + 8.0 + 6.0 + 6.0,
+                rect.center().y - galley.size().y / 2.0,
+            ),
+        )
+    };
+    ui.painter().circle_filled(dot_center, 3.0, dot_color);
+    ui.painter().galley(text_pos, galley, p.text);
+
+    if resp
+        .on_hover_text(tl!("Check course: what to look at before you publish"))
+        .clicked()
+    {
+        editor.ui.show_validation_window = !editor.ui.show_validation_window;
+    }
+}
+
+/// What happened last, for a few seconds.
+fn toasts(editor: &mut Editor, ui: &mut Ui) {
+    const TOAST_SECONDS: f64 = 5.0;
+    let p = coursecraft_render::palette(ui.ctx());
+    // Toasts: the last error (red) and a neutral status message, each for
+    // TOAST_SECONDS. Long text is cut with an ellipsis so the size pill
+    // keeps its place; the full text is in the hover tooltip.
+    let now = editor.ui.current_time;
+    let error_left = editor
+        .ui
+        .last_error
+        .as_ref()
+        .map(|(_, at)| TOAST_SECONDS - (now - at))
+        .filter(|left| *left >= 0.0);
+    let status_left = editor
+        .ui
+        .status_message
+        .as_ref()
+        .map(|(_, at)| TOAST_SECONDS - (now - at))
+        .filter(|left| *left >= 0.0);
+    let toasts = usize::from(error_left.is_some()) + usize::from(status_left.is_some());
+    let toast_max_w = if toasts == 0 {
+        0.0
+    } else {
+        ((ui.available_width() - 240.0) / toasts as f32).clamp(80.0, 360.0)
+    };
+    if error_left.is_some()
+        && let Some((ref err_msg, _)) = editor.ui.last_error
+    {
+        ui.separator();
+        let err_loc = crate::i18n::t_msg(err_msg);
+        let clicked = ui
+            .scope(|ui| {
+                ui.set_max_width(toast_max_w);
+                ui.add(
+                    egui::Button::new(coursecraft_render::small(&err_loc).color(p.danger))
+                        .truncate(),
+                )
+                .on_hover_ui(|ui| {
+                    ui.label(&err_loc);
+                    ui.label(
+                        coursecraft_render::small(tl!("Click to view error history"))
+                            .color(p.text_secondary),
+                    );
+                })
+                .clicked()
+            })
+            .inner;
+        if clicked {
+            editor.ui.show_error_history_window = !editor.ui.show_error_history_window;
+        }
+    }
+    // Neutral status message (paste results, skipped triggers)
+    if status_left.is_some()
+        && let Some((ref message, _)) = editor.ui.status_message
+    {
+        ui.separator();
+        ui.scope(|ui| {
+            ui.set_max_width(toast_max_w);
+            ui.add(
+                egui::Label::new(coursecraft_render::small(message).color(p.text_secondary))
+                    .truncate(),
+            )
+            .on_hover_text(message);
+        });
+    }
+    // Wake up when the next toast expires, so it does not stay on screen
+    // until the pointer moves.
+    if let Some(left) = [error_left, status_left]
+        .into_iter()
+        .flatten()
+        .reduce(f64::min)
+    {
+        ui.ctx()
+            .request_repaint_after(std::time::Duration::from_secs_f64(
+                left.clamp(0.0, TOAST_SECONDS) + 0.05,
+            ));
+    }
+}
+
 pub fn show_status_bar(
     editor: &mut Editor,
     ui: &mut Ui,
     _requests: &mut Vec<crate::EditorRequest>,
 ) {
     let p = coursecraft_render::palette(ui.ctx());
-    let rtl = crate::i18n::is_rtl();
     ui.with_layout(crate::i18n::row_layout(), |ui| {
         // Placement mode prompt
         if let Some(ref tool) = editor.ui.placement_tool {
@@ -474,8 +647,7 @@ pub fn show_status_bar(
 
         // Course / file title info (truncate long filenames so validation & error chips stay visible)
         let title_text = if let Some((ref name, dirty)) = editor.title_info {
-            let dirty_marker = if dirty { " •" } else { "" };
-            format!("{name}{dirty_marker}")
+            marked_title(name, dirty)
         } else {
             editor.session.course.title.clone()
         };
@@ -490,161 +662,9 @@ pub fn show_status_bar(
         });
         ui.separator();
 
-        // Validation summary chip
-        let to_check = things_to_check(editor);
-        let summary_text = check_summary(to_check);
-        let dot_color = if editor.ui.validation_errors > 0 {
-            p.danger
-        } else if to_check > 0 {
-            p.warning
-        } else {
-            p.success
-        };
+        validation_chip(editor, ui);
 
-        let font_id = egui::TextStyle::Small.resolve(ui.style());
-        let galley = ui
-            .painter()
-            .layout_no_wrap(summary_text.clone(), font_id, p.text);
-        let desired_width = (8.0 + 6.0 + 6.0 + galley.size().x + 8.0).max(24.0);
-        let desired_height = 24.0;
-        let (rect, resp) = ui.allocate_exact_size(
-            egui::vec2(desired_width, desired_height),
-            egui::Sense::click(),
-        );
-        let validation_label = summary_text.clone();
-        resp.widget_info(|| {
-            egui::WidgetInfo::labeled(egui::Role::Button, true, validation_label.clone())
-        });
-        let open = editor.ui.show_validation_window;
-        let bg = if resp.is_pointer_button_down_on() {
-            p.pressed
-        } else if open {
-            if resp.hovered() {
-                crate::widgets::selected_hover_fill(&p)
-            } else {
-                p.accent_subtle
-            }
-        } else if resp.hovered() {
-            p.hover
-        } else {
-            p.input
-        };
-        // A 1px border marks the pill as a control at rest; it strengthens under the pointer.
-        let pill_border = if open {
-            p.accent
-        } else if resp.hovered() {
-            p.border_strong
-        } else {
-            p.border
-        };
-        ui.painter().rect(
-            rect,
-            egui::CornerRadius::same(12),
-            bg,
-            egui::Stroke::new(1.0, pill_border),
-            egui::StrokeKind::Inside,
-        );
-        crate::widgets::paint_focus_ring(ui, rect, 12, &resp);
-        let resp = crate::widgets::with_pointer(resp, true);
-        let (dot_center, text_pos) = if rtl {
-            (
-                egui::pos2(rect.max.x - 8.0 - 3.0, rect.center().y),
-                egui::pos2(rect.min.x + 8.0, rect.center().y - galley.size().y / 2.0),
-            )
-        } else {
-            (
-                egui::pos2(rect.min.x + 8.0 + 3.0, rect.center().y),
-                egui::pos2(
-                    rect.min.x + 8.0 + 6.0 + 6.0,
-                    rect.center().y - galley.size().y / 2.0,
-                ),
-            )
-        };
-        ui.painter().circle_filled(dot_center, 3.0, dot_color);
-        ui.painter().galley(text_pos, galley, p.text);
-
-        if resp
-            .on_hover_text(tl!("Check course: what to look at before you publish"))
-            .clicked()
-        {
-            editor.ui.show_validation_window = !editor.ui.show_validation_window;
-        }
-
-        // Toasts: the last error (red) and a neutral status message, each for
-        // TOAST_SECONDS. Long text is cut with an ellipsis so the size pill
-        // keeps its place; the full text is in the hover tooltip.
-        const TOAST_SECONDS: f64 = 5.0;
-        let now = editor.ui.current_time;
-        let error_left = editor
-            .ui
-            .last_error
-            .as_ref()
-            .map(|(_, at)| TOAST_SECONDS - (now - at))
-            .filter(|left| *left >= 0.0);
-        let status_left = editor
-            .ui
-            .status_message
-            .as_ref()
-            .map(|(_, at)| TOAST_SECONDS - (now - at))
-            .filter(|left| *left >= 0.0);
-        let toasts = usize::from(error_left.is_some()) + usize::from(status_left.is_some());
-        let toast_max_w = if toasts == 0 {
-            0.0
-        } else {
-            ((ui.available_width() - 240.0) / toasts as f32).clamp(80.0, 360.0)
-        };
-        if error_left.is_some()
-            && let Some((ref err_msg, _)) = editor.ui.last_error
-        {
-            ui.separator();
-            let err_loc = crate::i18n::t_msg(err_msg);
-            let clicked = ui
-                .scope(|ui| {
-                    ui.set_max_width(toast_max_w);
-                    ui.add(
-                        egui::Button::new(coursecraft_render::small(&err_loc).color(p.danger))
-                            .truncate(),
-                    )
-                    .on_hover_ui(|ui| {
-                        ui.label(&err_loc);
-                        ui.label(
-                            coursecraft_render::small(tl!("Click to view error history"))
-                                .color(p.text_secondary),
-                        );
-                    })
-                    .clicked()
-                })
-                .inner;
-            if clicked {
-                editor.ui.show_error_history_window = !editor.ui.show_error_history_window;
-            }
-        }
-        // Neutral status message (paste results, skipped triggers)
-        if status_left.is_some()
-            && let Some((ref message, _)) = editor.ui.status_message
-        {
-            ui.separator();
-            ui.scope(|ui| {
-                ui.set_max_width(toast_max_w);
-                ui.add(
-                    egui::Label::new(coursecraft_render::small(message).color(p.text_secondary))
-                        .truncate(),
-                )
-                .on_hover_text(message);
-            });
-        }
-        // Wake up when the next toast expires, so it does not stay on screen
-        // until the pointer moves.
-        if let Some(left) = [error_left, status_left]
-            .into_iter()
-            .flatten()
-            .reduce(f64::min)
-        {
-            ui.ctx()
-                .request_repaint_after(std::time::Duration::from_secs_f64(
-                    left.clamp(0.0, TOAST_SECONDS) + 0.05,
-                ));
-        }
+        toasts(editor, ui);
         if let Some(painter) = editor.ui.format_painter.as_ref() {
             ui.separator();
             let hint = tl!(painter_hint(painter.kind, painter.sticky));
@@ -660,7 +680,156 @@ pub fn show_status_bar(
         });
     });
 
-    // Validation issues popup window
+    check_window(editor, ui);
+}
+
+/// Go to the place a problem speaks about.
+fn open_issue(editor: &mut Editor, path: &str, single_object: Option<String>) {
+    let previous = editor.selection.slide.clone();
+    let navigated = navigate_to_issue_path(&editor.session.course, &mut editor.selection, path)
+        || coursecraft_course::media_references(&editor.session.course)
+            .into_iter()
+            .find(|r| r.place == path)
+            .is_some_and(|r| {
+                navigate_to_audit_finding(
+                    &editor.session.course,
+                    &mut editor.selection,
+                    r.slide.as_deref(),
+                    r.object.as_deref(),
+                )
+            });
+    if navigated {
+        if let Some(object_id) = single_object {
+            let slide_id = editor.selection.slide.clone();
+            if let Some((object, layer)) = editor
+                .session
+                .course
+                .slide(&slide_id)
+                .and_then(|slide| slide.object(&object_id))
+            {
+                editor.selection.object = Some(object.id.clone());
+                editor.selection.layer = layer.map(str::to_owned);
+            }
+        }
+        finish_slide_navigation(editor, previous);
+        if !editor.ui.master_view && (path.contains("/triggers/") || path.ends_with("/triggers")) {
+            crate::dock::request_bottom_tab(editor, crate::BottomTab::Triggers);
+        }
+        if path.ends_with("/revisit") {
+            crate::dock::request_properties_tab(editor, crate::properties::PropertiesTab::Slide);
+        } else if !editor.ui.master_view
+            && let Some(state_name) = state_name_from_issue_path(
+                &editor.session.course,
+                &editor.selection.slide,
+                editor.selection.object.as_deref(),
+                path,
+            )
+        {
+            editor.preview_navigated_state(state_name);
+        }
+    }
+}
+
+/// What was clicked on the Accessibility tab.
+#[derive(Default)]
+struct AccessibilityPicks {
+    /// The slide and object of a finding.
+    finding: Option<(Option<String>, Option<String>)>,
+    suggest_alt: bool,
+    fix_contrast: bool,
+}
+
+fn accessibility_tab(
+    editor: &Editor,
+    ui: &mut Ui,
+    jump_to: &mut Option<(String, String)>,
+) -> AccessibilityPicks {
+    let p = coursecraft_render::palette(ui.ctx());
+    let mut picked = AccessibilityPicks::default();
+    let has_contrast_pairs = crate::contrast_fix::has_pairs(editor);
+    let has_missing_alt = editor
+        .ui
+        .audit_findings
+        .iter()
+        .any(|finding| finding.check == "alt-text");
+    if has_missing_alt && ui.button(tl!("Suggest alt text…")).clicked() {
+        picked.suggest_alt = true;
+    }
+    if has_contrast_pairs && ui.button(tl!("Fix hard-to-read colours…")).clicked() {
+        picked.fix_contrast = true;
+    }
+    if editor.ui.audit_findings.is_empty() {
+        ui.label(
+            coursecraft_render::small(tl!("No automated accessibility findings."))
+                .color(p.text_secondary),
+        );
+    } else {
+        for (idx, finding) in editor.ui.audit_findings.iter().enumerate() {
+            let color = match finding.severity.as_str() {
+                "error" => p.danger,
+                "warning" => p.warning,
+                _ => p.text_secondary,
+            };
+            let slide = finding
+                .slide
+                .as_deref()
+                .and_then(|id| editor.session.course.slide(id));
+            let object = finding.object.as_deref().map_or_else(String::new, |id| {
+                let name = slide.map_or_else(
+                    || id.to_owned(),
+                    |slide| crate::triggers::object_name(slide, id),
+                );
+                format!(" {name}")
+            });
+            let message = crate::issue_text::message_for_people(slide, &finding.message);
+            let label = crate::i18n::translate_with(
+                "{severity} [{criterion}]{object} — {message}",
+                &[
+                    ("severity", &finding.severity),
+                    ("criterion", &crate::i18n::ltr(&finding.criterion)),
+                    ("object", &object),
+                    ("message", &message),
+                ],
+            );
+            if ui
+                .add(egui::Button::new(RichText::new(label).color(color)).wrap())
+                .on_hover_text(tl!("Click to select the referenced slide and object"))
+                .clicked()
+            {
+                let target_object = if finding.objects.len() == 1 {
+                    finding.objects.first().cloned()
+                } else if finding.objects.is_empty() {
+                    finding.object.clone()
+                } else {
+                    None
+                };
+                picked.finding = Some((finding.slide.clone(), target_object));
+            }
+            if !finding.objects.is_empty() {
+                show_object_jump_buttons(
+                    ui,
+                    &editor.session.course,
+                    ("audit", idx),
+                    finding.slide.as_deref(),
+                    &finding.objects,
+                    jump_to,
+                );
+            }
+            ui.label(
+                coursecraft_render::small(crate::i18n::translate_with(
+                    "Fix: {fix}",
+                    &[("fix", &finding.fix)],
+                ))
+                .color(p.text_secondary),
+            );
+        }
+    }
+    picked
+}
+
+/// The Check course window, while it is open.
+fn check_window(editor: &mut Editor, ui: &mut Ui) {
+    let p = coursecraft_render::palette(ui.ctx());
     if !editor.ui.show_validation_window {
         editor.ui.check_shown = false;
     }
@@ -673,11 +842,7 @@ pub fn show_status_bar(
         let mut jump_to: Option<(String, String)> = None;
         let mut fix_to_apply: Option<LogicFix> = None;
         let mut suggest_alt = false;
-        let has_missing_alt = editor
-            .ui
-            .audit_findings
-            .iter()
-            .any(|finding| finding.check == "alt-text");
+        let mut fix_contrast = false;
         let mut open = editor.ui.show_validation_window;
         let mut close = false;
         if !editor.ui.check_shown {
@@ -799,87 +964,10 @@ pub fn show_status_bar(
                             }
                         }
                         CheckTab::Accessibility => {
-                            if has_missing_alt && ui.button(tl!("Suggest alt text…")).clicked() {
-                                suggest_alt = true;
-                            }
-                            if editor.ui.audit_findings.is_empty() {
-                                ui.label(
-                                    coursecraft_render::small(tl!(
-                                        "No automated accessibility findings."
-                                    ))
-                                    .color(p.text_secondary),
-                                );
-                            } else {
-                                for (idx, finding) in editor.ui.audit_findings.iter().enumerate() {
-                                    let color = match finding.severity.as_str() {
-                                        "error" => p.danger,
-                                        "warning" => p.warning,
-                                        _ => p.text_secondary,
-                                    };
-                                    let slide = finding
-                                        .slide
-                                        .as_deref()
-                                        .and_then(|id| editor.session.course.slide(id));
-                                    let object =
-                                        finding.object.as_deref().map_or_else(String::new, |id| {
-                                            let name = slide.map_or_else(
-                                                || id.to_owned(),
-                                                |slide| crate::triggers::object_name(slide, id),
-                                            );
-                                            format!(" {name}")
-                                        });
-                                    let message = crate::issue_text::message_for_people(
-                                        slide,
-                                        &finding.message,
-                                    );
-                                    let label = crate::i18n::translate_with(
-                                        "{severity} [{criterion}]{object} — {message}",
-                                        &[
-                                            ("severity", &finding.severity),
-                                            ("criterion", &crate::i18n::ltr(&finding.criterion)),
-                                            ("object", &object),
-                                            ("message", &message),
-                                        ],
-                                    );
-                                    if ui
-                                        .add(
-                                            egui::Button::new(RichText::new(label).color(color))
-                                                .wrap(),
-                                        )
-                                        .on_hover_text(tl!(
-                                            "Click to select the referenced slide and object"
-                                        ))
-                                        .clicked()
-                                    {
-                                        let target_object = if finding.objects.len() == 1 {
-                                            finding.objects.first().cloned()
-                                        } else if finding.objects.is_empty() {
-                                            finding.object.clone()
-                                        } else {
-                                            None
-                                        };
-                                        audit_to_navigate =
-                                            Some((finding.slide.clone(), target_object));
-                                    }
-                                    if !finding.objects.is_empty() {
-                                        show_object_jump_buttons(
-                                            ui,
-                                            &editor.session.course,
-                                            ("audit", idx),
-                                            finding.slide.as_deref(),
-                                            &finding.objects,
-                                            &mut jump_to,
-                                        );
-                                    }
-                                    ui.label(
-                                        coursecraft_render::small(crate::i18n::translate_with(
-                                            "Fix: {fix}",
-                                            &[("fix", &finding.fix)],
-                                        ))
-                                        .color(p.text_secondary),
-                                    );
-                                }
-                            }
+                            let picked = accessibility_tab(editor, ui, &mut jump_to);
+                            audit_to_navigate = picked.finding;
+                            suggest_alt = picked.suggest_alt;
+                            fix_contrast = picked.fix_contrast;
                         }
                         CheckTab::ByHand => {
                             ui.label(
@@ -909,55 +997,7 @@ pub fn show_status_bar(
         editor.ui.show_validation_window = open && !close;
 
         if let Some((path, single_object)) = path_to_navigate {
-            let previous = editor.selection.slide.clone();
-            let navigated =
-                navigate_to_issue_path(&editor.session.course, &mut editor.selection, &path)
-                    || coursecraft_course::media_references(&editor.session.course)
-                        .into_iter()
-                        .find(|r| r.place == path)
-                        .is_some_and(|r| {
-                            navigate_to_audit_finding(
-                                &editor.session.course,
-                                &mut editor.selection,
-                                r.slide.as_deref(),
-                                r.object.as_deref(),
-                            )
-                        });
-            if navigated {
-                if let Some(object_id) = single_object {
-                    let slide_id = editor.selection.slide.clone();
-                    if let Some((object, layer)) = editor
-                        .session
-                        .course
-                        .slide(&slide_id)
-                        .and_then(|slide| slide.object(&object_id))
-                    {
-                        editor.selection.object = Some(object.id.clone());
-                        editor.selection.layer = layer.map(str::to_owned);
-                    }
-                }
-                finish_slide_navigation(editor, previous);
-                if !editor.ui.master_view
-                    && (path.contains("/triggers/") || path.ends_with("/triggers"))
-                {
-                    crate::dock::request_bottom_tab(editor, crate::BottomTab::Triggers);
-                }
-                if path.ends_with("/revisit") {
-                    crate::dock::request_properties_tab(
-                        editor,
-                        crate::properties::PropertiesTab::Slide,
-                    );
-                } else if !editor.ui.master_view
-                    && let Some(state_name) = state_name_from_issue_path(
-                        &editor.session.course,
-                        &editor.selection.slide,
-                        editor.selection.object.as_deref(),
-                        &path,
-                    )
-                {
-                    editor.preview_navigated_state(state_name);
-                }
-            }
+            open_issue(editor, &path, single_object);
         }
         if let Some((slide, object)) = audit_to_navigate {
             if slide.is_none() {
@@ -993,6 +1033,9 @@ pub fn show_status_bar(
         if suggest_alt {
             editor.open_alt_text_dialog();
         }
+        if fix_contrast {
+            crate::contrast_fix::open(editor);
+        }
         if let Some(fix) = fix_to_apply {
             apply_logic_fix(editor, fix);
         }
@@ -1025,8 +1068,13 @@ pub fn show_status_bar(
 
     // Import report popup window (PowerPoint and Storyline imports)
     if let Some(ref report) = editor.ui.pptx_import_report.clone() {
+        if editor.ui.audit_dirty {
+            editor.refresh_audit_now();
+        }
+        let hard_to_read = crate::contrast_fix::has_pairs(editor);
         let mut open = true;
         let mut dismissed = false;
+        let mut fix_contrast = false;
         Dialog::new(
             tl!("Import report"),
             egui::Id::unique(("coursecraft_dialog", "Import report")),
@@ -1036,11 +1084,19 @@ pub fn show_status_bar(
         .show_with_footer(ui.ctx(), |dialog| {
             dialog.body(|ui| {
                 ui.label(report);
+                if hard_to_read {
+                    ui.add_space(coursecraft_render::SPACE_MD);
+                    ui.label(tl!("Some text is hard to read on its background."));
+                    fix_contrast = ui.button(tl!("Fix colours…")).clicked();
+                }
             });
             dismissed = dialog.actions(Actions::close()).is_some();
         });
-        if !open || dismissed {
+        if !open || dismissed || fix_contrast {
             editor.ui.pptx_import_report = None;
+        }
+        if fix_contrast {
+            crate::contrast_fix::open(editor);
         }
     }
 }

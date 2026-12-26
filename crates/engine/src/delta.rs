@@ -12,11 +12,11 @@ use std::collections::BTreeMap;
 use std::mem::size_of;
 
 use coursecraft_course::{
-    BackgroundAudio, BankDraw, Color, Comment, ComponentCopy, Course, EditorSettings, Event,
-    FillStyle, FontFace, GlossaryEntry, Group, Layer, MotionPath, NamedTextStyle, Object,
-    ObjectKind, PlayerSettings, Question, QuestionBank, QuizSettings, Resource, RevisitMode, Scene,
-    Size, Slide, SlideCue, SlideCursor, SlidePlayerOverrides, StateDef, Theme, TrackingSettings,
-    Transition, Trigger, VariableDef,
+    BackgroundAudio, BackgroundLayer, BankDraw, Color, Comment, ComponentCopy, Course,
+    EditorSettings, Event, FillStyle, FontFace, GlossaryEntry, Group, Layer, MotionPath,
+    NamedTextStyle, Object, ObjectKind, PlayerSettings, Question, QuestionBank, QuestionDefaults,
+    QuizSet, QuizSettings, Resource, RevisitMode, Scene, Size, Slide, SlideCue, SlideCursor,
+    SlidePlayerOverrides, StateDef, Theme, TrackingSettings, Transition, Trigger, VariableDef,
 };
 
 use crate::{EngineError, Result};
@@ -188,6 +188,7 @@ pub(crate) struct SlideFieldPatch {
     pub(crate) duration_ms: Option<u32>,
     pub(crate) background: Option<Option<Color>>,
     pub(crate) background_fill: Option<Option<FillStyle>>,
+    pub(crate) background_layers: Option<Vec<BackgroundLayer>>,
     pub(crate) groups: Option<Vec<Group>>,
     pub(crate) triggers: Option<Vec<Trigger>>,
     pub(crate) cue_points: Option<Vec<SlideCue>>,
@@ -217,6 +218,7 @@ impl SlideFieldPatch {
             duration_ms,
             background,
             background_fill,
+            background_layers,
             groups,
             triggers,
             cue_points,
@@ -245,6 +247,7 @@ impl SlideFieldPatch {
             && duration_ms.is_none()
             && background.is_none()
             && background_fill.is_none()
+            && background_layers.is_none()
             && groups.is_none()
             && question.is_none()
             && draw.is_none()
@@ -277,6 +280,7 @@ impl SlideFieldPatch {
             duration_ms: p_duration_ms,
             background: p_background,
             background_fill: p_background_fill,
+            background_layers: p_background_layers,
             groups: p_groups,
             triggers: p_triggers,
             cue_points: p_cue_points,
@@ -303,6 +307,7 @@ impl SlideFieldPatch {
             duration_ms,
             background,
             background_fill,
+            background_layers,
             objects: _,
             layers: _,
             groups,
@@ -330,6 +335,7 @@ impl SlideFieldPatch {
         swap_if_some(p_duration_ms, duration_ms);
         swap_if_some(p_background, background);
         swap_if_some(p_background_fill, background_fill);
+        swap_if_some(p_background_layers, background_layers);
         swap_if_some(p_groups, groups);
         swap_if_some(p_triggers, triggers);
         swap_if_some(p_cue_points, cue_points);
@@ -374,6 +380,9 @@ impl SlideFieldPatch {
                 total = total.saturating_add(src.len());
             }
         }
+        if let Some(layers) = &self.background_layers {
+            total = total.saturating_add(estimate_vec_plain(layers));
+        }
         if let Some(groups) = &self.groups {
             total = total.saturating_add(estimate_groups(groups));
         }
@@ -388,6 +397,9 @@ impl SlideFieldPatch {
         }
         if let Some(Some(draw)) = &self.draw {
             total = total.saturating_add(draw.bank.capacity());
+            for id in draw.always.iter().chain(&draw.never) {
+                total = total.saturating_add(size_of::<String>() + id.capacity());
+            }
         }
         if let Some(ids) = &self.hidden_placeholders {
             total = total.saturating_add(estimate_placeholder_ids(ids));
@@ -462,6 +474,7 @@ impl SlideDelta {
             duration_ms: b_duration_ms,
             background: b_background,
             background_fill: b_background_fill,
+            background_layers: b_background_layers,
             objects: b_objects,
             layers: mut b_layers,
             groups: b_groups,
@@ -490,6 +503,7 @@ impl SlideDelta {
             duration_ms: a_duration_ms,
             background: a_background,
             background_fill: a_background_fill,
+            background_layers: a_background_layers,
             objects: a_objects,
             layers: a_layers,
             groups: a_groups,
@@ -518,6 +532,7 @@ impl SlideDelta {
             || b_duration_ms != *a_duration_ms
             || b_background != *a_background
             || b_background_fill != *a_background_fill
+            || b_background_layers != *a_background_layers
             || b_groups != *a_groups
             || b_triggers != *a_triggers
             || b_cue_points != *a_cue_points
@@ -552,6 +567,7 @@ impl SlideDelta {
                 duration_ms: diff_field(b_duration_ms, a_duration_ms, &mut any),
                 background: diff_field(b_background, a_background, &mut any),
                 background_fill: diff_field(b_background_fill, a_background_fill, &mut any),
+                background_layers: diff_field(b_background_layers, a_background_layers, &mut any),
                 groups: diff_field(b_groups, a_groups, &mut any),
                 triggers: diff_field(b_triggers, a_triggers, &mut any),
                 cue_points: diff_field(b_cue_points, a_cue_points, &mut any),
@@ -601,6 +617,7 @@ impl SlideDelta {
 
         Some(Self::FullSlide(Box::new(Slide {
             background_fill: b_background_fill,
+            background_layers: b_background_layers,
             hide_from_menu: b_hide_from_menu,
             hide_master_graphics: b_hide_master_graphics,
             hidden_placeholders: b_hidden_placeholders,
@@ -750,6 +767,7 @@ fn slide_cue_changes_only(before: &Slide, after: &Slide) -> bool {
         duration_ms,
         background,
         background_fill,
+        background_layers,
         objects,
         groups,
         question,
@@ -777,6 +795,7 @@ fn slide_cue_changes_only(before: &Slide, after: &Slide) -> bool {
         || duration_ms != &after.duration_ms
         || background != &after.background
         || background_fill != &after.background_fill
+        || background_layers != &after.background_layers
         || objects != &after.objects
         || groups != &after.groups
         || question != &after.question
@@ -1083,6 +1102,8 @@ pub(crate) struct CourseHeaderSnapshot {
     pub(crate) variables: Vec<VariableDef>,
     pub(crate) start_slide: Option<String>,
     pub(crate) quiz: Option<QuizSettings>,
+    pub(crate) quizzes: Vec<QuizSet>,
+    pub(crate) question_defaults: QuestionDefaults,
     pub(crate) tracking: TrackingSettings,
     pub(crate) player: PlayerSettings,
     pub(crate) theme: Theme,
@@ -1116,6 +1137,8 @@ impl CourseHeaderSnapshot {
             components: _,
             start_slide,
             quiz,
+            quizzes,
+            question_defaults,
             tracking,
             player,
             theme,
@@ -1138,6 +1161,8 @@ impl CourseHeaderSnapshot {
             variables: variables.clone(),
             start_slide: start_slide.clone(),
             quiz: *quiz,
+            quizzes: quizzes.clone(),
+            question_defaults: *question_defaults,
             tracking: tracking.clone(),
             player: player.clone(),
             theme: theme.clone(),
@@ -1164,6 +1189,8 @@ impl CourseHeaderSnapshot {
             variables: s_variables,
             start_slide: s_start_slide,
             quiz: s_quiz,
+            quizzes: s_quizzes,
+            question_defaults: s_question_defaults,
             tracking: s_tracking,
             player: s_player,
             theme: s_theme,
@@ -1192,6 +1219,8 @@ impl CourseHeaderSnapshot {
             components: _,
             start_slide,
             quiz,
+            quizzes,
+            question_defaults,
             tracking,
             player,
             theme,
@@ -1213,6 +1242,8 @@ impl CourseHeaderSnapshot {
         *variables = s_variables;
         *start_slide = s_start_slide;
         *quiz = s_quiz;
+        *quizzes = s_quizzes;
+        *question_defaults = s_question_defaults;
         *tracking = s_tracking;
         *player = s_player;
         *theme = s_theme;
@@ -1239,6 +1270,8 @@ pub(crate) struct CourseHeaderPatch {
     pub(crate) variables: Option<Vec<VariableDef>>,
     pub(crate) start_slide: Option<Option<String>>,
     pub(crate) quiz: Option<Option<QuizSettings>>,
+    pub(crate) quizzes: Option<Vec<QuizSet>>,
+    pub(crate) question_defaults: Option<QuestionDefaults>,
     pub(crate) tracking: Option<TrackingSettings>,
     pub(crate) player: Option<PlayerSettings>,
     pub(crate) theme: Option<Theme>,
@@ -1267,6 +1300,8 @@ impl CourseHeaderPatch {
             variables: b_variables,
             start_slide: b_start_slide,
             quiz: b_quiz,
+            quizzes: b_quizzes,
+            question_defaults: b_question_defaults,
             tracking: b_tracking,
             player: b_player,
             theme: b_theme,
@@ -1295,6 +1330,8 @@ impl CourseHeaderPatch {
             components: _,
             start_slide: a_start_slide,
             quiz: a_quiz,
+            quizzes: a_quizzes,
+            question_defaults: a_question_defaults,
             tracking: a_tracking,
             player: a_player,
             theme: a_theme,
@@ -1319,6 +1356,8 @@ impl CourseHeaderPatch {
             variables: diff_field(b_variables, a_variables, &mut changed),
             start_slide: diff_field(b_start_slide, a_start_slide, &mut changed),
             quiz: diff_field(b_quiz, a_quiz, &mut changed),
+            quizzes: diff_field(b_quizzes, a_quizzes, &mut changed),
+            question_defaults: diff_field(b_question_defaults, a_question_defaults, &mut changed),
             tracking: diff_field(b_tracking, a_tracking, &mut changed),
             player: diff_field(b_player, a_player, &mut changed),
             theme: diff_field(b_theme, a_theme, &mut changed),
@@ -1346,6 +1385,8 @@ impl CourseHeaderPatch {
             variables: p_variables,
             start_slide: p_start_slide,
             quiz: p_quiz,
+            quizzes: p_quizzes,
+            question_defaults: p_question_defaults,
             tracking: p_tracking,
             player: p_player,
             theme: p_theme,
@@ -1374,6 +1415,8 @@ impl CourseHeaderPatch {
             components: _,
             start_slide,
             quiz,
+            quizzes,
+            question_defaults,
             tracking,
             player,
             theme,
@@ -1395,6 +1438,8 @@ impl CourseHeaderPatch {
         swap_if_some(p_variables, variables);
         swap_if_some(p_start_slide, start_slide);
         swap_if_some(p_quiz, quiz);
+        swap_if_some(p_quizzes, quizzes);
+        swap_if_some(p_question_defaults, question_defaults);
         swap_if_some(p_tracking, tracking);
         swap_if_some(p_player, player);
         swap_if_some(p_theme, theme);
@@ -1431,6 +1476,12 @@ impl CourseHeaderPatch {
             && let Some(slide) = &quiz.slide
         {
             total = total.saturating_add(slide.capacity());
+        }
+        if let Some(quizzes) = &self.quizzes {
+            total = total.saturating_add(estimate_vec_plain(quizzes));
+            for id in quizzes.iter().flat_map(|quiz| &quiz.questions) {
+                total = total.saturating_add(size_of::<String>() + id.capacity());
+            }
         }
         if let Some(player) = &self.player
             && let Some(logo) = &player.logo
@@ -1475,6 +1526,9 @@ impl CourseHeaderPatch {
         }
         if let Some(editor) = &self.editor {
             total = total.saturating_add(estimate_vec_plain(&editor.guides));
+            for guides in editor.slide_guides.values() {
+                total = total.saturating_add(estimate_vec_plain(guides));
+            }
         }
         if let Some(comments) = &self.comments {
             total = total.saturating_add(
@@ -2228,6 +2282,8 @@ impl CourseDelta {
             components: _,
             start_slide: b_start_slide,
             quiz: b_quiz,
+            quizzes: b_quizzes,
+            question_defaults: b_question_defaults,
             tracking: b_tracking,
             player: b_player,
             theme: b_theme,
@@ -2251,6 +2307,8 @@ impl CourseDelta {
             variables: b_variables,
             start_slide: b_start_slide,
             quiz: b_quiz,
+            quizzes: b_quizzes,
+            question_defaults: b_question_defaults,
             tracking: b_tracking,
             player: b_player,
             theme: b_theme,
@@ -3349,6 +3407,22 @@ fn estimate_object_kind_heap(kind: &ObjectKind) -> usize {
             });
             estimate_vec_plain(columns).saturating_add(row_bytes)
         }
+        ObjectKind::Chart { chart } => chart
+            .series
+            .iter()
+            .fold(estimate_vec_plain(&chart.series), |acc, series| {
+                acc.saturating_add(series.name.capacity())
+                    .saturating_add(estimate_vec_plain(&series.values))
+            })
+            .saturating_add(chart.title.capacity())
+            .saturating_add(
+                chart
+                    .categories
+                    .iter()
+                    .fold(estimate_vec_plain(&chart.categories), |acc, text| {
+                        acc.saturating_add(text.capacity())
+                    }),
+            ),
         ObjectKind::Path { path } => {
             estimate_vec_plain(&path.points).saturating_add(estimate_vec_plain(&path.subpaths))
         }
@@ -3412,6 +3486,7 @@ pub(crate) fn estimate_object(obj: &Object) -> usize {
         |acc, s| {
             acc.saturating_add(s.name.capacity())
                 .saturating_add(estimate_opt_string(&s.text))
+                .saturating_add(estimate_opt_string(&s.description))
                 .saturating_add(estimate_opt_string(&s.src))
                 .saturating_add(estimate_vec_plain(&s.extras))
         },
@@ -3529,6 +3604,9 @@ fn estimate_course(course: &Course) -> usize {
         .saturating_add(estimate_vec_plain(&course.resources))
         .saturating_add(estimate_vec_plain(&course.glossary))
         .saturating_add(estimate_vec_plain(&course.editor.guides));
+    for guides in course.editor.slide_guides.values() {
+        total = total.saturating_add(estimate_vec_plain(guides));
+    }
     for (k, v) in &course.strings {
         total = total
             .saturating_add(k.capacity())
@@ -3626,6 +3704,7 @@ mod tests {
             flip_v: false,
             opacity: 1.0,
             shadow: None,
+            backdrop: None,
             glow: None,
             drag: None,
             locked: false,
@@ -3673,6 +3752,7 @@ mod tests {
             duration_ms: 5000,
             background: None,
             background_fill: None,
+            background_layers: Vec::new(),
             objects: vec![
                 sample_object("o1", 10.0),
                 sample_object("o2", 120.0),
@@ -4030,6 +4110,8 @@ mod tests {
                 return_if_wrong: false,
                 one_per_target: true,
                 drop_states_on_submit: false,
+                penalty: 0,
+                draw_group: String::new(),
                 object_feedback: Vec::new(),
                 correct_when: None,
                 frame: None,
@@ -4047,6 +4129,7 @@ mod tests {
             s.draw = Some(BankDraw {
                 bank: "bank1".to_owned(),
                 count: 3,
+                ..BankDraw::default()
             });
         });
         // 11. transition
@@ -4129,6 +4212,8 @@ mod tests {
             c.variables.push(VariableDef {
                 name: "score".to_owned(),
                 value: Value::Number(42.0),
+                random_start: None,
+                empty_when_zero: false,
             });
         });
         // 6. start_slide
@@ -4137,6 +4222,7 @@ mod tests {
         assert_header_field_roundtrip(&base, |c| {
             c.quiz = Some(QuizSettings {
                 passing_percent: 80,
+                ..QuizSettings::default()
             });
         });
         // 8. player
@@ -4646,6 +4732,8 @@ mod tests {
             variables: None,
             start_slide: None,
             quiz: None,
+            quizzes: None,
+            question_defaults: None,
             tracking: None,
             player: None,
             theme: None,
@@ -4673,6 +4761,7 @@ mod tests {
             duration_ms: None,
             background: None,
             background_fill: None,
+            background_layers: None,
             groups: None,
             triggers: None,
             cue_points: None,
@@ -4817,6 +4906,8 @@ mod tests {
                     variables: None,
                     start_slide: None,
                     quiz: None,
+                    quizzes: None,
+                    question_defaults: None,
                     tracking: None,
                     player: None,
                     theme: None,
@@ -5137,6 +5228,7 @@ mod tests {
             quiz: Some(coursecraft_course::QuizTracking {
                 slide: Some("s1".into()),
             }),
+            ..Default::default()
         };
         let after_json = after.to_json().unwrap();
 

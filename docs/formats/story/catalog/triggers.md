@@ -15,7 +15,9 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | Event: variable changes, slider moves, dial turns | `OnVariableValueChange` + `other@varChangeG`, `OnSliderMoves`, `OnDialTurns` | ✅ | Inputs through their variable |
 | Event: media ends, state changes, animation completes | `OnMediaComplete`, `OnStateChange`, `OnAnimationComplete` + `other@animationG` | ✅ | |
 | Event: player Next button | `OnNextButtonClick` | 🟡 | A plain jump to the next slide is dropped (the player does it); other actions are reported |
-| Event: drop, intersect, loses focus, leaves slide, key press | `OnDrop`, `OnIntersect`, `OnLostFocus`, `OnLeavesSlide`, `keyPress` | 📝 | |
+| Event: loses focus, leaves slide | `OnLostFocus`, `OnLeavesSlide` | ✅ | → `focus_lost`, `slide_left` |
+| Event: drop, intersect | `OnDrop` + `shape/dropLst`, `OnIntersect` + `shape/intersectLst` | ✅ | → `dropped_on`, `objects_intersect`: one trigger per listed object |
+| Event: key press | `keyPress` | 📝 | |
 | Action: jump to slide | `jumpToSlide` + `slide@jumpG` / `@actSubType` | ✅ | Next / previous when no target |
 | Action: jump to scene, restart course | `jumpToScene`, `restartProject` | ✅ | Scene jump → `jump_to_slide` to the scene's first slide; restart → `restart_course` |
 | Action: show / hide layer | `showSubSlide` + `sldLayer@showG`, `hideSubSlide` + `@hideG` | ✅ | Hide with no target hides the owner's layer |
@@ -24,7 +26,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | Action: move on path | `Move` + `other@motionPathG` | ✅ | Straight paths only (see timeline.md) |
 | Action: emphasize | `Emphasize` + `emphasisAnimationData@ShapeGuid`, `@EmphasisAnimationGuid`, naming one of the target's `animEffect/emphAnims` children (`pulseEmphasisAnimation`, `flashEmphasisAnimation` with `@dur`, `@amt` low/medium/high, `@eas`) | 🟡 | → `emphasize`: a pulse plays as `pulse`, a high pulse as `grow_shrink`, a flash as `blink`; other kinds are reported. The emphasis GUID is unique only inside its object. |
 | Action: play / pause media | `playMedia`, `pauseMedia` + `audio`/`video@playG`/`@pauseG` | ✅ | |
-| Action: pause / resume / seek timeline | `PauseTimeline`, `ResumeTimeline`, `SeekTimeline` | 🟡 | Seek is reported |
+| Action: pause / resume / seek timeline | `PauseTimeline`, `ResumeTimeline`, `SeekTimeline` | 🟡 | A seek to a plain time → `seek_timeline`; to a cue point, by a relative or variable time, or one that also plays or pauses is reported |
 | Action: submit question | `submitInteraction` | ✅ | Submits the slide's converted question |
 | Action: quiz submit / retry / review on a results slide | `SubmitQuizSL`, `ResetQuizSL`, `ReviewQuizSL` + `customData` | ✅ | Submit → `submit_results`, retry → `retry_quiz`, review → `review_quiz`; also from `submitQuizTrig`, `resetQuizTrig`, `reviewQuizTrig`, `gotoFirstInQuizTrig` |
 | Action: exit, complete course | `exitProject`, `CompleteCourse` | ✅ | |
@@ -33,7 +35,8 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | Conditions: AND / OR groups | `condLst/trigCond@andOr` | ✅ | An `or` starts a new AND group |
 | Conditions: variable with value or variable | `trigCond@dataType` `value`/`var`, `@op`, `@varG`, `@varG2`, literals | ✅ | Equal, not equal, less, greater, between, ignore case |
 | Conditions: object state | `trigCond@dataType=state` + `shapeState` | ✅ | Is / is not in a state |
-| Generated triggers (questions, results, text links, text entries) | `*QuizTrig`, `hlinkTrig`, `textEntryTrig`, `@type=internal…` | — | Their `data` is the trigger that plays |
+| Generated triggers (results, text links) | `*QuizTrig`, `hlinkTrig` | ✅ | Their `data` is the trigger that plays; a text link's becomes the run's `link` (text.md) |
+| Generated triggers (text entries, the editor's own) | `textEntryTrig`, `@type=internal…` | — | |
 
 ## Fields
 
@@ -166,7 +169,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@action` = `submitInteraction` | 282 (12) | with `<interaction>@submitG` | Submit the slide's question → `submit_question`; reported when the question was not converted | ✅ | mapped |
 | `@action` = `PauseTimeline` | 150 (6) | with `<other>@pauseG` | Pause the timeline `other@pauseG` names → `pause_timeline` | ✅ | mapped |
 | `@action` = `pauseMedia` | 52 (6) | with `<audio>@pauseG` | Pause that media → `pause_media` | ✅ | mapped |
-| `@action` = `SeekTimeline` | 44 (2) | with `<SeekTimeline>@target`, `<other>@varChangeG` | Jump the timeline to a time or cue point (`SeekTimeline`) | 🟡 | reported |
+| `@action` = `SeekTimeline` | 44 (2) | with `<SeekTimeline>@target`, `<other>@varChangeG` | Jump the timeline to a time (→ `seek_timeline`) or cue point (reported) | 🟡 | mapped |
 | `@action` = `restartProject` | 20 (7) |  | Restart the course → `restart_course` | ✅ | mapped |
 | `@action` = `jumpToScene` | 19 (1) | with `<shape>@setstateop`, `<scene>@jumpG` | Go to scene `scene@jumpG`, else the next scene → `jump_to_slide` to the scene's first slide; Next to the next scene from a scene's last slide is the player's own Next and is dropped | ✅ | mapped |
 | `@action` = `Emphasize` | 17 (2) | with `<emphasisAnimationData>`, `<emphasisAnimationData>@EmphasisAnimationGuid`, `<emphasisAnimationData>@ShapeGuid`, `<shape>@setstateop` | Plays one emphasis effect stored on the target → `emphasize` | 🟡 | mapped |
@@ -192,11 +195,11 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@event` = `OnMediaComplete` | 93 (6) | with `<audio>@playG`, `<video>@playG` | Owner media ends → `media_ends` | ✅ | mapped |
 | `@event` = `OnAnimationComplete` | 72 (6) | with `<other>@animationG`, `<sldLayer>@showG` | Owner's animation `other@animationG` completes → `animation_completes` | ✅ | mapped |
 | `@event` = `OnMouseHover` | 55 (3) | with `<shape>@setStateG`, `<shape>@setStateName` | Pointer enters the owner → `hover_start` | ✅ | mapped |
-| `@event` = `OnIntersect` | 28 (2) | with `<sldLayer>@showG` | Object starts to overlap another (`intersectLst`) | 🟡 | reported |
+| `@event` = `OnIntersect` | 28 (2) | with `<sldLayer>@showG` | Object starts to overlap another (`intersectLst`) → `objects_intersect` | 🟡 | mapped |
 | `@event` = `OnDialTurns` | 13 (2) | with `<shape>@setStateG`, `<shape>@setStateName` | Dial turns → `variable_changes` on the dial's variable | ✅ | mapped |
 | `@event` = `OnHover` | 4 (2) | with `<shape>@setStateG`, `<shape>@setStateName`, `<shape>@setstateop` | Older spelling of `OnMouseHover` → `hover_start` | 🟡 | mapped |
-| `@event` = `OnLostFocus` | 4 (4) | with `<other>@cuePoint`, `<other>@varG` | Text entry loses focus | 🟡 | reported |
-| `@event` = `OnLeavesSlide` | 2 (1) | with `<sldLayer>@showG` | User leaves the slide | 🟡 | reported |
+| `@event` = `OnLostFocus` | 4 (4) | with `<other>@cuePoint`, `<other>@varG` | Text entry loses focus → `focus_lost` | ✅ | mapped |
+| `@event` = `OnLeavesSlide` | 2 (1) | with `<sldLayer>@showG` | User leaves the slide → `slide_left` | ✅ | mapped |
 
 ### `dropLst`
 
@@ -261,10 +264,10 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 5 (1) |  | Trigger of a text hyperlink; same attributes as `trig` | 🟡 | ignored |
+| (element) | 5 (1) |  | Trigger of a text hyperlink; a jump to a slide or scene, or a web address, becomes the run's `link` | 🟡 | mapped |
 | `@copiedG` | 5 (1) | guid | Trigger of a text hyperlink; same attributes as `trig` | 🟡 | ignored |
 | `@edit` | 5 (1) | token | Trigger of a text hyperlink; same attributes as `trig` | 🟡 | ignored |
-| `@g` | 5 (1) | guid | Trigger of a text hyperlink; same attributes as `trig` | 🟡 | ignored |
+| `@g` | 5 (1) | guid | Its id, named by `txtHlink@trigG` | 🟡 | parsed |
 | `@group` | 5 (1) | token | Trigger of a text hyperlink; same attributes as `trig` | 🟡 | ignored |
 | `@name` | 5 (1) | empty | Trigger of a text hyperlink; same attributes as `trig` | 🟡 | ignored |
 | `@type` | 5 (1) | token | Trigger of a text hyperlink; same attributes as `trig` | 🟡 | ignored |
@@ -293,7 +296,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 10666 (33) |  | Objects for `OnIntersect` | 🟡 | ignored |
+| (element) | 10666 (33) |  | Objects for `OnIntersect` → one trigger each | 🟡 | mapped |
 
 ### `keyPress`
 

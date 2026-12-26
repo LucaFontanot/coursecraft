@@ -5,6 +5,8 @@
 //! headings, text, images and controls. It makes no play-time decisions and is
 //! pure so the reading order and announcements can be tested without a browser.
 
+mod chart;
+
 use std::collections::BTreeSet;
 
 use coursecraft_course::{
@@ -51,6 +53,8 @@ pub enum AccessRole {
     Cell,
     /// A table cell in the header row, announced as a column header.
     ColumnHeader,
+    /// A table cell that names its row, announced as a row header.
+    RowHeader,
     /// The lightbox container, announced as a modal dialog.
     Dialog,
     /// A countdown timer, announced with its current value.
@@ -229,7 +233,7 @@ pub fn is_container_role(role: AccessRole) -> bool {
 }
 
 /// Resolve the DOM parent key for `node` inside `tree`: honours `node.parent`
-/// first, then falls back to `Table -> Row -> Cell/ColumnHeader` and `Dialog`
+/// first, then falls back to `Table -> Row -> Cell/ColumnHeader/RowHeader` and `Dialog`
 /// nesting rules.
 #[must_use]
 pub fn dom_parent_key<'a>(tree: &'a AccessTree, node: &'a AccessNode) -> Option<&'a str> {
@@ -249,7 +253,7 @@ pub fn dom_parent_key<'a>(tree: &'a AccessTree, node: &'a AccessNode) -> Option<
             .rev()
             .find(|candidate| candidate.role == AccessRole::Table)
             .map(|candidate| candidate.key.as_str()),
-        AccessRole::Cell | AccessRole::ColumnHeader => earlier
+        AccessRole::Cell | AccessRole::ColumnHeader | AccessRole::RowHeader => earlier
             .iter()
             .rev()
             .find(|candidate| candidate.role == AccessRole::Row)
@@ -566,6 +570,24 @@ pub fn build_access_tree(
         };
     }
 
+    // A paused quiz with a time limit keeps its question to itself: the notice and the
+    // player's own controls are all there is.
+    if player.quiz_question_covered() {
+        nodes.push(crate::quiz_time::paused_node(player, frame.slide_rect()));
+        for target in &list {
+            if let Some(node) = target_node(player, frame, items, slide, target)
+                && !nodes.iter().any(|other| other.key == node.key)
+            {
+                nodes.push(node);
+            }
+        }
+        return AccessTree {
+            title,
+            nodes,
+            question_answer: None,
+        };
+    }
+
     // A lightbox is a modal dialog named by its slide's title. Everything that
     // follows belongs to it in the reading order.
     if player.lightbox_open() {
@@ -795,6 +817,7 @@ pub fn build_access_tree(
                 nodes.push(node);
             }
             push_marker_card(player, slide, items, object, &mut nodes);
+            chart::push_chart_data(player, slide, items, object, &mut nodes);
             push_link_nodes(
                 player,
                 slide,
@@ -1073,6 +1096,11 @@ fn push_question_nodes(
                 }
             }
             nodes.push(node);
+            if let FocusTarget::DragItem(id) = target
+                && let Some((object, _)) = slide.object(id)
+            {
+                chart::push_chart_data(player, slide, items, object, nodes);
+            }
         }
     }
 }
@@ -1229,6 +1257,7 @@ fn push_layer_object_nodes(
                 nodes.push(node);
             }
             push_marker_card(player, slide, items, object, nodes);
+            chart::push_chart_data(player, slide, items, object, nodes);
             push_link_nodes(
                 player,
                 slide,
@@ -1242,6 +1271,8 @@ fn push_layer_object_nodes(
             let key = format!("layer:{}:{}:{}", slide.id, layer_id, object.id);
             if matches!(object.kind, ObjectKind::Table { .. }) {
                 push_table_nodes(player, slide, items, object, &key, nodes);
+            } else if let ObjectKind::Chart { chart } = &object.kind {
+                chart::push_chart_nodes(player, items, object, chart, &key, nodes);
             } else if let Some(node) = content_node(player, slide, items, object, key.clone()) {
                 nodes.push(node);
             }
@@ -1294,6 +1325,7 @@ fn push_dialog_layer_nodes(
                 nodes.push(node);
             }
             push_marker_card(player, slide, items, object, nodes);
+            chart::push_chart_data(player, slide, items, object, nodes);
             push_link_nodes(
                 player,
                 slide,
@@ -1388,6 +1420,8 @@ fn push_base_nodes(
             let key = format!("object:{}:{}", slide.id, object.id);
             if matches!(object.kind, ObjectKind::Table { .. }) {
                 push_table_nodes(player, slide, items, object, &key, nodes);
+            } else if let ObjectKind::Chart { chart } = &object.kind {
+                chart::push_chart_nodes(player, items, object, chart, &key, nodes);
             } else if let Some(node) = content_node(player, slide, items, object, key.clone()) {
                 nodes.push(node);
             }
@@ -1425,6 +1459,7 @@ fn push_base_nodes(
             nodes.push(node);
         }
         push_marker_card(player, slide, items, object, nodes);
+        chart::push_chart_data(player, slide, items, object, nodes);
         push_link_nodes(
             player,
             slide,
@@ -1494,11 +1529,15 @@ fn notice_nodes(
             nodes.push(node);
         }
     }
-    if player.answer_required() && !player.dialog_layer_open() {
-        let label = player.course().chrome_string("answerRequired").to_owned();
+    if let Some(text_key) = slide_notice(player) {
+        let label = player.course().chrome_string(text_key).to_owned();
         if !label.is_empty() {
             nodes.push(AccessNode {
-                key: "answer-required".to_owned(),
+                key: if text_key == "answerRequired" {
+                    "answer-required".to_owned()
+                } else {
+                    "retry-refused".to_owned()
+                },
                 role: AccessRole::Text,
                 label,
                 value: None,
@@ -1518,6 +1557,9 @@ fn notice_nodes(
                 screen: true,
             });
         }
+    }
+    if let Some(node) = crate::quiz_time::node(player, frame.quiz_time_rect()) {
+        nodes.push(node);
     }
     if let Some(text) = review_banner_text(player) {
         nodes.push(AccessNode {
@@ -1550,6 +1592,20 @@ fn notice_nodes(
     }
 }
 
+/// The text shown over the slide for what the learner just tried in vain: Submit without an
+/// answer, or a retry that would leave the questions closed.
+pub(crate) fn slide_notice(player: &Player<'_>) -> Option<&'static str> {
+    if player.dialog_layer_open() {
+        None
+    } else if player.answer_required() {
+        Some("answerRequired")
+    } else if player.retry_refused() {
+        Some("retryRefused")
+    } else {
+        None
+    }
+}
+
 /// The live-region text for a tree change, if anything should be announced.
 #[must_use]
 pub fn announcement(
@@ -1557,6 +1613,28 @@ pub fn announcement(
     current: &AccessTree,
     player: &Player<'_>,
 ) -> Option<String> {
+    let time = crate::quiz_time::announcement(previous, current);
+    let event = event_announcement(previous, current, player);
+    match (time, event) {
+        (Some(time), Some(event)) => Some(crate::quiz_time::sentences(&time, &event)),
+        (time, event) => time.or(event),
+    }
+}
+
+/// What to announce for the change itself, apart from the time left in a quiz.
+fn event_announcement(
+    previous: Option<&AccessTree>,
+    current: &AccessTree,
+    player: &Player<'_>,
+) -> Option<String> {
+    if let Some(node) = current
+        .nodes
+        .iter()
+        .find(|n| crate::quiz_time::is_paused(n))
+    {
+        let known = previous.is_some_and(|tree| tree.nodes.iter().any(crate::quiz_time::is_paused));
+        return (!known && !node.label.is_empty()).then(|| node.label.clone());
+    }
     if let Some(text) = review_announcement(previous, current, player) {
         return Some(text);
     }
@@ -1701,7 +1779,7 @@ pub fn returned_item_announcement(
 /// seconds, not on every tick.
 fn timer_announcement(previous: &AccessTree, current: &AccessTree) -> Option<String> {
     for node in &current.nodes {
-        if node.role != AccessRole::Timer {
+        if node.role != AccessRole::Timer || crate::quiz_time::is_node(node) {
             continue;
         }
         let before = previous.nodes.iter().find(|n| n.key == node.key);
@@ -1746,7 +1824,7 @@ fn review_announcement(
 /// The notice text the first time it appears in the tree, so the learner hears
 /// it once when the banner or `answerRequired` notice appears and not again on later frames.
 fn notice_announcement(previous: Option<&AccessTree>, current: &AccessTree) -> Option<String> {
-    for key in ["notice", "answer-required"] {
+    for key in ["notice", "answer-required", "retry-refused"] {
         if let Some(node) = current.nodes.iter().find(|n| n.key == key)
             && !previous.is_some_and(|prev| prev.nodes.iter().any(|n| n.key == key))
             && !node.label.is_empty()
@@ -1947,9 +2025,7 @@ fn content_node(
         {
             return None;
         }
-        let label = object
-            .description
-            .as_deref()
+        let label = shown_description(player, object)
             .filter(|s| !s.trim().is_empty())
             .map(|s| player.display_text(s))?;
         return Some(AccessNode {
@@ -1992,9 +2068,7 @@ fn content_node(
         // A spotlight is a visual veil with no reading-order node.
         ObjectKind::Spotlight { .. } => return None,
         ObjectKind::Image { .. } | ObjectKind::Lottie { .. } | ObjectKind::Web { .. } => {
-            let label = object
-                .description
-                .as_deref()
+            let label = shown_description(player, object)
                 .filter(|s| !s.is_empty())
                 .map(|s| player.display_text(s))
                 .or_else(|| {
@@ -2006,9 +2080,7 @@ fn content_node(
             (AccessRole::Image, label)
         }
         ObjectKind::Shape { .. } => {
-            let text = object
-                .description
-                .as_deref()
+            let text = shown_description(player, object)
                 .map(|s| player.display_text(s))
                 .or_else(|| item_text(item))
                 .filter(|s| !s.is_empty());
@@ -2017,34 +2089,28 @@ fn content_node(
         ObjectKind::Button { .. } => {
             let text = item_text(item)
                 .filter(|s| !s.is_empty())
-                .or_else(|| {
-                    object
-                        .description
-                        .as_deref()
-                        .map(|s| player.display_text(s))
-                })
+                .or_else(|| shown_description(player, object).map(|s| player.display_text(s)))
                 .filter(|s| !s.is_empty());
             (AccessRole::Text, text?)
         }
         // A path is a shape in the reading order: its description is its only
         // name, and with none it is decorative like an unnamed shape.
         ObjectKind::Path { .. } | ObjectKind::Icon { .. } => {
-            let text = object
-                .description
-                .as_deref()
+            let text = shown_description(player, object)
                 .map(|s| player.display_text(s))
                 .filter(|s| !s.is_empty());
             (AccessRole::Text, text?)
         }
         ObjectKind::Table { .. } => {
-            let label = object
-                .description
-                .as_deref()
+            let label = shown_description(player, object)
                 .filter(|text| !text.trim().is_empty())
                 .map(|text| player.display_text(text))
                 .or_else(|| (!object.name.trim().is_empty()).then(|| object.name.clone()))
                 .unwrap_or_else(|| player.course().chrome_string("table").to_owned());
             (AccessRole::Table, label)
+        }
+        ObjectKind::Chart { chart } => {
+            (AccessRole::Table, chart::chart_label(player, object, chart))
         }
         ObjectKind::TextEntry { .. } => {
             let label =
@@ -2096,9 +2162,7 @@ fn content_node(
             return None;
         }
         ObjectKind::Video { .. } => {
-            let label = object
-                .description
-                .as_deref()
+            let label = shown_description(player, object)
                 .filter(|s| !s.trim().is_empty())
                 .map(|s| player.display_text(s))
                 .unwrap_or_else(|| player.course().chrome_string("video").to_owned());
@@ -2204,9 +2268,7 @@ fn push_table_nodes(
     let Some(item) = object_item(items, object) else {
         return;
     };
-    let label = object
-        .description
-        .as_deref()
+    let label = shown_description(player, object)
         .filter(|text| !text.trim().is_empty())
         .map(|text| player.display_text(text))
         .or_else(|| (!object.name.trim().is_empty()).then(|| object.name.clone()))
@@ -2608,9 +2670,7 @@ fn target_node(
                 return input_access_node(player, slide, items, object, target);
             }
             if matches!(object.kind, ObjectKind::Marker { .. }) {
-                let mut label = object
-                    .description
-                    .as_deref()
+                let mut label = shown_description(player, object)
                     .filter(|text| !text.trim().is_empty())
                     .map(|text| player.display_text(text))
                     .or_else(|| object_label(player, slide, id).filter(|label| !label.is_empty()))
@@ -2639,18 +2699,22 @@ fn target_node(
                 });
             }
             let item = object_item(items, object);
-            let mut label = item
-                .and_then(item_text)
+            // A chart's words follow as a table; the control needs only its name.
+            let chart_name = match &object.kind {
+                ObjectKind::Chart { chart } => Some(chart::chart_label(player, object, chart)),
+                _ => None,
+            };
+            let mut label = chart_name
+                .or_else(|| item.and_then(item_text))
                 .filter(|s| !s.is_empty())
+                .or_else(|| shown_state_description(player, object))
                 .or_else(|| {
                     item.and_then(item_alt)
                         .filter(|s| !s.is_empty())
                         .map(|s| player.display_text(&s))
                 })
                 .or_else(|| {
-                    object
-                        .description
-                        .as_deref()
+                    shown_description(player, object)
                         .filter(|s| !s.is_empty())
                         .map(|s| player.display_text(s))
                 })
@@ -2681,8 +2745,11 @@ fn target_node(
                     &[("label", &label), ("target", &target_label)],
                 );
             }
+            let retry_unavailable = player.retry_unavailable(id);
             let hint = if object.drag.is_some() {
                 Some(player.course().chrome_string("dragHint").to_owned())
+            } else if retry_unavailable {
+                Some(player.course().chrome_string("retryRefused").to_owned())
             } else {
                 None
             };
@@ -2710,7 +2777,7 @@ fn target_node(
                 labelled_by: None,
                 described_by: None,
                 radio_group: None,
-                disabled: false,
+                disabled: retry_unavailable,
                 current: false,
                 target: Some(target.clone()),
                 rect: item.map_or_else(|| object_rect(player, object), |i| i.rect),
@@ -3118,7 +3185,7 @@ fn target_node(
                     Some(ReviewMark::Correct)
                 } else if !region.correct && marked {
                     Some(ReviewMark::Incorrect)
-                } else if region.correct && !marked {
+                } else if region.correct && !marked && player.review_shows_correct() {
                     Some(ReviewMark::MissedCorrect)
                 } else {
                     None
@@ -3159,9 +3226,7 @@ fn target_node(
                 .and_then(item_text)
                 .filter(|s| !s.is_empty())
                 .or_else(|| {
-                    object
-                        .description
-                        .as_deref()
+                    shown_description(player, object)
                         .filter(|s| !s.is_empty())
                         .map(|s| player.display_text(s))
                 })
@@ -3743,6 +3808,10 @@ fn item_text(item: &DrawItem) -> Option<String> {
             }
             (!lines.is_empty()).then(|| lines.join("\n"))
         }
+        Visual::Chart(chart) => {
+            let text = chart.chart.plain_text();
+            (!text.is_empty()).then_some(text)
+        }
         Visual::WordBankText { text, .. } => Some(text.clone()),
         Visual::WordBankWord { word, .. } => Some(word.clone()),
         Visual::WordBankBlank { word, .. } => word.clone(),
@@ -3784,6 +3853,26 @@ fn item_text(item: &DrawItem) -> Option<String> {
             .as_ref()
             .map(|text| text.runs.iter().map(|run| run.text.as_str()).collect()),
     }
+}
+
+/// The runtime state whose text alternative is read. Hover and press only change the
+/// look, so they never change what a screen reader says.
+fn described_state<'a>(player: &'a Player<'_>, object: &'a Object) -> &'a str {
+    player
+        .object_state(&object.id)
+        .unwrap_or_else(|| object.start_state())
+}
+
+/// The text alternative of `object` in the state it shows now, else its own.
+fn shown_description<'a>(player: &Player<'_>, object: &'a Object) -> Option<&'a str> {
+    object.description_in(described_state(player, object))
+}
+
+/// The text alternative written for the state `object` shows now, if there is one.
+fn shown_state_description(player: &Player<'_>, object: &Object) -> Option<String> {
+    object
+        .state_description(described_state(player, object))
+        .map(|text| player.display_text(text))
 }
 
 fn item_alt(item: &DrawItem) -> Option<String> {
@@ -3933,9 +4022,7 @@ fn master_content_node(player: &Player<'_>, master: &Slide, object: &Object) -> 
             (AccessRole::Text, player.display_text(&joined))
         }
         ObjectKind::Image { alt, .. } => {
-            let label = object
-                .description
-                .as_deref()
+            let label = shown_description(player, object)
                 .filter(|s| !s.trim().is_empty())
                 .or(Some(alt.as_str()))
                 .filter(|s| !s.trim().is_empty())
@@ -3951,9 +4038,7 @@ fn master_content_node(player: &Player<'_>, master: &Slide, object: &Object) -> 
             } else {
                 text.runs.iter().map(|run| run.text.as_str()).collect()
             };
-            let label = object
-                .description
-                .as_deref()
+            let label = shown_description(player, object)
                 .filter(|s| !s.trim().is_empty())
                 .map(|s| player.display_text(s))
                 .unwrap_or_else(|| player.display_text(&joined));
@@ -3963,18 +4048,14 @@ fn master_content_node(player: &Player<'_>, master: &Slide, object: &Object) -> 
             (AccessRole::Text, label)
         }
         ObjectKind::Video { .. } => {
-            let label = object
-                .description
-                .as_deref()
+            let label = shown_description(player, object)
                 .filter(|s| !s.trim().is_empty())
                 .map(|s| player.display_text(s))
                 .unwrap_or_else(|| player.course().chrome_string("video").to_owned());
             (AccessRole::Image, label)
         }
         ObjectKind::Audio { .. } => {
-            let label = object
-                .description
-                .as_deref()
+            let label = shown_description(player, object)
                 .filter(|s| !s.trim().is_empty())
                 .map(|s| player.display_text(s))?;
             (AccessRole::Text, label)
@@ -4056,9 +4137,7 @@ fn sequence_order(player: &Player<'_>, question: &coursecraft_course::Question) 
 /// An input's accessible name: its author description, its object name, then
 /// the label or placeholder it draws.
 fn input_node_label(player: &Player<'_>, object: &Object, fallback: &str) -> String {
-    object
-        .description
-        .as_deref()
+    shown_description(player, object)
         .filter(|text| !text.trim().is_empty())
         .map(|text| player.display_text(text))
         .or_else(|| (!object.name.trim().is_empty()).then(|| player.display_text(&object.name)))
@@ -4164,8 +4243,7 @@ fn member_text_or_alt(player: &Player<'_>, member: &Object, state_name: &str) ->
             })
             .or_else(|| {
                 member
-                    .description
-                    .as_deref()
+                    .description_in(state_name)
                     .filter(|s| !s.trim().is_empty())
                     .map(str::to_owned)
             }),
@@ -4173,20 +4251,17 @@ fn member_text_or_alt(player: &Player<'_>, member: &Object, state_name: &str) ->
             .or_else(|| (!label.trim().is_empty()).then(|| label.clone()))
             .or_else(|| {
                 member
-                    .description
-                    .as_deref()
+                    .description_in(state_name)
                     .filter(|s| !s.trim().is_empty())
                     .map(str::to_owned)
             }),
         ObjectKind::Image { alt, .. } => member
-            .description
-            .as_deref()
+            .description_in(state_name)
             .filter(|s| !s.trim().is_empty())
             .map(str::to_owned)
             .or_else(|| (!alt.trim().is_empty()).then(|| alt.clone())),
         ObjectKind::Shape { text, .. } => member
-            .description
-            .as_deref()
+            .description_in(state_name)
             .filter(|s| !s.trim().is_empty())
             .map(str::to_owned)
             .or(state_override_text)
@@ -4216,6 +4291,12 @@ fn member_text_or_alt(player: &Player<'_>, member: &Object, state_name: &str) ->
             }
             (!cells.is_empty()).then(|| cells.join(" "))
         }
+        ObjectKind::Chart { chart } => member
+            .description
+            .as_deref()
+            .filter(|s| !s.trim().is_empty())
+            .map(str::to_owned)
+            .or_else(|| (!chart.title.trim().is_empty()).then(|| chart.title.clone())),
         ObjectKind::Checkbox { label, .. } => (!label.trim().is_empty()).then(|| label.clone()),
         ObjectKind::Marker { title, .. } => (!title.trim().is_empty()).then(|| title.clone()),
         ObjectKind::TextEntry { placeholder, .. } => {
@@ -4234,8 +4315,7 @@ fn member_text_or_alt(player: &Player<'_>, member: &Object, state_name: &str) ->
         | ObjectKind::Web { .. }
         | ObjectKind::Spotlight { .. }
         | ObjectKind::Lottie { .. } => member
-            .description
-            .as_deref()
+            .description_in(state_name)
             .filter(|s| !s.trim().is_empty())
             .map(str::to_owned),
     }?;
@@ -4261,10 +4341,9 @@ fn object_label(player: &Player<'_>, slide: &Slide, id: &str) -> Option<String> 
         ObjectKind::Button { label, .. } | ObjectKind::Hotspot { label, .. } => (!label.is_empty())
             .then(|| player.display_text(label))
             .filter(|s| !s.is_empty()),
-        ObjectKind::Image { alt, .. } => (!alt.is_empty()).then(|| player.display_text(alt)),
-        ObjectKind::Path { .. } | ObjectKind::Icon { .. } => object
-            .description
-            .as_deref()
+        ObjectKind::Image { alt, .. } => shown_state_description(player, object)
+            .or_else(|| (!alt.is_empty()).then(|| player.display_text(alt))),
+        ObjectKind::Path { .. } | ObjectKind::Icon { .. } => shown_description(player, object)
             .filter(|s| !s.is_empty())
             .map(|s| player.display_text(s)),
         ObjectKind::Shape {
@@ -4293,6 +4372,10 @@ fn object_label(player: &Player<'_>, slide: &Slide, id: &str) -> Option<String> 
             }
             (!lines.is_empty()).then(|| lines.join("\n"))
         }
+        ObjectKind::Chart { chart } => {
+            let text = chart.plain_text();
+            (!text.is_empty()).then_some(text)
+        }
         ObjectKind::TextEntry { placeholder, .. } => {
             (!placeholder.is_empty()).then(|| player.display_text(placeholder))
         }
@@ -4311,9 +4394,7 @@ fn object_label(player: &Player<'_>, slide: &Slide, id: &str) -> Option<String> 
         | ObjectKind::Lottie { .. } => None,
     };
     text.or_else(|| {
-        object
-            .description
-            .as_deref()
+        shown_description(player, object)
             .filter(|s| !s.is_empty())
             .map(|s| player.display_text(s))
     })
@@ -4328,7 +4409,7 @@ fn object_role_word<'a>(course: &'a Course, kind: &ObjectKind) -> &'a str {
         ObjectKind::Image { .. } => "image",
         ObjectKind::Shape { .. } | ObjectKind::Path { .. } | ObjectKind::Icon { .. } => "shape",
         ObjectKind::Button { .. } | ObjectKind::Hotspot { .. } => "button",
-        ObjectKind::Table { .. } => "table",
+        ObjectKind::Table { .. } | ObjectKind::Chart { .. } => "table",
         ObjectKind::TextEntry { .. } => "textField",
         ObjectKind::Slider { .. } | ObjectKind::Dial { .. } => "slider",
         ObjectKind::Checkbox { .. } => "checkbox",

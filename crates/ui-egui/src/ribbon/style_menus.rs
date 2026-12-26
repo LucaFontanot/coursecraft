@@ -448,7 +448,11 @@ fn edit_outline(editor: &mut Editor, edit: impl Fn(&mut Json)) {
 }
 
 fn set_outline_color(editor: &mut Editor, hex: &str) {
-    edit_outline(editor, |outline| outline["color"] = json!(hex));
+    edit_outline(editor, |outline| {
+        outline["color"] = json!(hex);
+        // A plain colour picked here replaces the outline's gradient.
+        outline["gradient"] = Json::Null;
+    });
 }
 
 /// Shape Fill ▾ and Button Fill ▾.
@@ -725,10 +729,12 @@ fn style_tile(ui: &mut Ui, style: &QuickStyle, background: Color32, name: &str) 
 /// Give the slide (or the master being edited) this background, or the theme's.
 fn set_background(editor: &mut Editor, hex: Option<&str>) {
     let slide = editor.selection.slide.clone();
-    editor.run(
-        "slide.set_background",
-        json!({ "slide": slide, "background": hex, "fill_style": null }),
-    );
+    let mut params = json!({ "slide": slide, "background": hex, "fill_style": null });
+    if hex.is_none() {
+        // Back to the theme: the slide's own layers go too. A colour keeps them over it.
+        params["layers"] = Json::Null;
+    }
+    editor.run("slide.set_background", params);
 }
 
 /// Background Styles ▾: the theme's own background, tones of its colours and the palette.
@@ -738,7 +744,8 @@ fn background_menu(editor: &mut Editor, ui: &mut Ui) {
         return;
     };
     let own = slide.background.as_ref().map(|c| c.0.clone());
-    let has_own = own.is_some() || slide.background_fill.is_some();
+    let has_own =
+        own.is_some() || slide.background_fill.is_some() || !slide.background_layers.is_empty();
     let theme = &editor.session.course.theme;
     let parse = |slot: ThemeColorSlot| {
         coursecraft_render::parse_color(&theme.effective_slot(slot)).unwrap_or(Color32::GRAY)

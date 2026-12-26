@@ -21,6 +21,8 @@ fn course_with_many_variables() -> Course {
         course.variables.push(coursecraft_course::VariableDef {
             name: format!("very_long_variable_name_for_testing_split_pane_overflow_{i}"),
             value: coursecraft_course::Value::Text(format!("value_{i}_abcdefghijklmnopqrstuvwxyz")),
+            random_start: None,
+            empty_when_zero: false,
         });
     }
     course
@@ -843,6 +845,7 @@ fn tr_17_preview_vs_simulate_tracking_parity() {
             TrackingSettings {
                 slides_viewed: Some(SlidesViewedTracking::All),
                 quiz: None,
+                ..Default::default()
             },
         ),
         &[Input::Next, Input::Next],
@@ -859,6 +862,7 @@ fn tr_17_preview_vs_simulate_tracking_parity() {
             TrackingSettings {
                 slides_viewed: Some(SlidesViewedTracking::AtLeast { count: 2 }),
                 quiz: None,
+                ..Default::default()
             },
         ),
         &[Input::Next, Input::Next],
@@ -885,6 +889,7 @@ fn tr_17_preview_vs_simulate_tracking_parity() {
                 quiz: Some(QuizTracking {
                     slide: Some("results".into()),
                 }),
+                ..Default::default()
             },
         ),
         &quiz_inputs,
@@ -899,6 +904,7 @@ fn tr_17_preview_vs_simulate_tracking_parity() {
             TrackingSettings {
                 slides_viewed: None,
                 quiz: Some(QuizTracking { slide: None }),
+                ..Default::default()
             },
         ),
         &quiz_inputs,
@@ -913,6 +919,7 @@ fn tr_17_preview_vs_simulate_tracking_parity() {
             TrackingSettings {
                 slides_viewed: Some(SlidesViewedTracking::AtLeast { count: 2 }),
                 quiz: Some(QuizTracking { slide: None }),
+                ..Default::default()
             },
         ),
         &quiz_inputs,
@@ -937,6 +944,7 @@ fn tr_17_preview_vs_simulate_tracking_parity() {
                 quiz: Some(QuizTracking {
                     slide: Some("results".into()),
                 }),
+                ..Default::default()
             },
         ),
         &fail_quiz_inputs,
@@ -950,6 +958,7 @@ fn tr_17_preview_vs_simulate_tracking_parity() {
         TrackingSettings {
             slides_viewed: Some(SlidesViewedTracking::All),
             quiz: None,
+            ..Default::default()
         },
     );
     for use_open_preview in [false, true] {

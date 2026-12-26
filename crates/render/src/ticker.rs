@@ -5,7 +5,8 @@ use coursecraft_logic::Input;
 /// Accumulates frame time and emits whole-millisecond [`Input::Tick`] events.
 ///
 /// Carries sub-millisecond remainder across frames. Ignores negative or non-finite
-/// delta times, and caps any single advance step at 1000 ms.
+/// delta times, and caps any single advance step at 1000 ms. [`Ticker::time_away`] gives
+/// the time above the cap, for the time limit of a quiz.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Ticker {
     remainder_seconds: f64,
@@ -45,6 +46,20 @@ impl Ticker {
         }
 
         Some(Input::Tick { ms })
+    }
+
+    /// The real time of a step of `dt_seconds` that [`Ticker::advance`] leaves out because
+    /// of its cap, as [`Input::TimeAway`]. Send it before the tick.
+    #[must_use]
+    pub fn time_away(dt_seconds: f64) -> Option<Input> {
+        let ms = ((dt_seconds - 1.0) * 1000.0).floor();
+        (ms.is_finite() && ms >= 1.0).then(|| Input::TimeAway {
+            ms: if ms >= f64::from(u32::MAX) {
+                u32::MAX
+            } else {
+                ms as u32
+            },
+        })
     }
 
     /// Reset any accumulated sub-millisecond remainder.

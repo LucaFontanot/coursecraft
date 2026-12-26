@@ -229,7 +229,7 @@ const HELP_ENTRIES: &[(&str, &str)] = &[
     ),
     (
         "picture.screenshot",
-        "Capture a screenshot and insert it onto the slide.",
+        "Choose a screen, a window or an area, and insert a still picture of it onto the slide.",
     ),
     (
         "slide_number.of_total",
@@ -269,7 +269,7 @@ const HELP_ENTRIES: &[(&str, &str)] = &[
     ),
     (
         "audio.options",
-        "Configure playback and volume settings for the selected audio.",
+        "Set the background audio that plays across the course.",
     ),
     (
         "input.text",
@@ -299,6 +299,16 @@ const HELP_ENTRIES: &[(&str, &str)] = &[
         "insert.table",
         "Insert a table with rows and columns onto the slide.",
     ),
+    (
+        "chart.column",
+        "Add a chart with upright bars to compare categories.",
+    ),
+    (
+        "chart.bar",
+        "Add a chart with horizontal bars, for long category names.",
+    ),
+    ("chart.line", "Add a line chart to show how values change."),
+    ("chart.pie", "Add a pie chart to show the parts of a whole."),
     (
         "insert.hyperlink",
         "Add a clickable link to open a web address or jump to a slide.",

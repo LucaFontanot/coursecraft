@@ -10,6 +10,10 @@ use crate::offscreen::{RenderError, RgbaImage, render_ui};
 use crate::player_frame::{PlayerFrame, show_loading_text};
 use crate::view::SlideView;
 
+/// A phone held upright, in logical points: the size of the editor's phone
+/// preview and of a phone picture of the player.
+pub const PHONE_VIEWPORT: (u32, u32) = (390, 844);
+
 /// Player state to capture for a headless snapshot.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum PlayerSnapshotSelect {

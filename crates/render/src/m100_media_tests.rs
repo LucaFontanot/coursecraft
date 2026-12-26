@@ -449,7 +449,12 @@ fn m100_s16d_held_failure_clears_on_end_and_slide_change() {
 
     backend.mark_failed("v", MediaFailure::LoadFailed);
     backend.mark_failed(BACKGROUND_AUDIO_ID, MediaFailure::AutoplayBlocked);
-    assert!(driver.poll(Some(&spy)).is_empty());
+    let batch = driver.poll(Some(&spy));
+    assert_eq!(batch.len(), 1, "the failed load, not the blocked play");
+    assert!(matches!(
+        batch.into_iter().find_map(|s| driver.current_input(s)),
+        Some(Input::MediaFailed { .. })
+    ));
     assert!(driver.issue().is_some());
 
     backend.mark_ended("w");
@@ -870,7 +875,10 @@ fn m100_s16e_retry_restores_trim_seek_and_settings() {
 
         let calls_before = backend.recorded_calls().len();
         backend.mark_failed("v", failure);
-        assert!(driver.poll(Some(&Ready)).is_empty());
+        assert_eq!(
+            driver.poll(Some(&Ready)).len(),
+            usize::from(failure == MediaFailure::LoadFailed)
+        );
         assert_eq!(driver.issue(), Some(("v", failure)));
         assert!(driver.retry(&player, "v", Some(&Ready)).is_empty());
         assert_eq!(driver.issue(), None);
@@ -911,7 +919,10 @@ fn m100_s16e_retry_restores_trim_seek_and_settings() {
             },
         );
         backend.mark_failed("v", failure);
-        assert!(driver.poll(Some(&Ready)).is_empty());
+        assert_eq!(
+            driver.poll(Some(&Ready)).len(),
+            usize::from(failure == MediaFailure::LoadFailed)
+        );
         assert!(driver.retry(&player, "v", Some(&Ready)).is_empty());
         assert_eq!(backend.position_ms("v"), Some(5500));
         assert_eq!(backend.object_volume("v"), Some(0.4));
@@ -933,7 +944,7 @@ fn m100_s16e_retry_restores_trim_seek_and_settings() {
     send(&mut player, &mut driver, Input::Start);
     let calls_before = backend.recorded_calls().len();
     backend.mark_failed("v", MediaFailure::LoadFailed);
-    assert!(driver.poll(Some(&Ready)).is_empty());
+    assert_eq!(driver.poll(Some(&Ready)).len(), 1);
     assert!(driver.retry(&player, "v", Some(&Ready)).is_empty());
     let retry_calls = &backend.recorded_calls()[calls_before..];
     assert!(

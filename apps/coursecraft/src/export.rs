@@ -8,9 +8,11 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use coursecraft_course::Course;
 use coursecraft_export::mp4::ExportError as Mp4ExportError;
-use coursecraft_export::{ExportMedia, ExportProgress, ExportReport, Mp4Options, export_mp4};
+use coursecraft_export::{
+    CaptionMode, ExportMedia, ExportProgress, ExportReport, Mp4Options, export_mp4,
+};
 use coursecraft_ui_egui::coursecraft_render::{MediaFetch, MediaSource};
-use coursecraft_ui_egui::{ReviewFormat, ReviewOptionsView};
+use coursecraft_ui_egui::{ReviewFormat, ReviewOptionsView, VideoCaptions};
 
 /// Everything a background export needs. It owns the course and media, so an
 /// export never borrows the live session while the window keeps drawing.
@@ -20,6 +22,9 @@ pub struct ExportMp4Job {
     pub out: PathBuf,
     pub width: u32,
     pub fps: u32,
+    pub captions: VideoCaptions,
+    /// The user agreed that the caption file already there is replaced.
+    pub replace_captions: bool,
     pub cancel: Arc<AtomicBool>,
 }
 
@@ -119,6 +124,10 @@ pub fn run_export_review_job(job: ExportReviewJob) -> Result<PathBuf, String> {
         include_layers: options.include_layers,
         include_banks: options.include_banks,
         image_width: 1600,
+        include_triggers: options.include_triggers,
+        include_answers: options.include_answers,
+        include_alt_text: options.include_alt_text,
+        include_narration: options.include_narration,
     };
     let bytes = match format {
         ReviewFormat::Pdf => coursecraft_export::export_pdf(&course, &media, &options),
@@ -162,12 +171,20 @@ pub fn run_export_job(
         out,
         width,
         fps,
+        captions,
+        replace_captions,
         cancel,
     } = job;
     let media = InMemoryExportMedia(media.into_iter().collect());
     let options = Mp4Options {
         width,
         fps,
+        captions: match captions {
+            VideoCaptions::None => CaptionMode::None,
+            VideoCaptions::File => CaptionMode::File,
+            VideoCaptions::Burned => CaptionMode::Burned,
+        },
+        replace_captions,
         ..Mp4Options::default()
     };
     export_mp4(&course, &media, &out, &options, &mut |p| {

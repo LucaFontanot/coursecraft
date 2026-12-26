@@ -4,8 +4,10 @@
 //! definition.
 //!
 //! The walker covers what the XLIFF export covers, plus the layer and question
-//! strings of masters and bank slides, and the strings of components. Templates are not included. Chrome strings are not
-//! course content (they are the player's own text), so they are not included.
+//! strings of masters and bank slides, and the strings of components. Templates are not included. The player labels the
+//! author changed come from [`player_label_strings`], which find and replace adds: they are not
+//! slide text, so the other users of the walker do not see them. Captions are files next to
+//! the course, so whoever holds those files searches them.
 //!
 //! Matching is by simple lowercase folding. `ß` is not folded to `ss`, and a
 //! query that matches only part of a character that folds to several (such as
@@ -19,6 +21,8 @@ use crate::{Course, Object, ObjectKind, Question, Slide, StateExtraKind, TextRun
 
 /// Most hits [`find_in_course`] returns before it reports `truncated`.
 pub const MAX_HITS: usize = 1000;
+/// Start of the `field` of a player label, before the label's key.
+pub const PLAYER_LABEL_PREFIX: &str = "player/";
 /// Characters of context shown on each side of a hit.
 const SNIPPET_CONTEXT: usize = 30;
 
@@ -428,6 +432,29 @@ pub fn course_string_locations(course: &Course) -> Vec<Location> {
     out
 }
 
+/// The player labels the author changed. A label left at its default is the player's own text,
+/// which no replacement should reach.
+#[must_use]
+pub fn player_label_strings(course: &Course) -> Vec<StringItem> {
+    course
+        .strings
+        .iter()
+        .filter_map(|(key, text)| {
+            let default = crate::chrome_string_default(key)?;
+            Some(StringItem {
+                location: Location {
+                    slide: None,
+                    object: None,
+                    layer: None,
+                    field: format!("{PLAYER_LABEL_PREFIX}{key}"),
+                },
+                label: format!("Player labels › {default}"),
+                text: text.clone(),
+            })
+        })
+        .collect()
+}
+
 fn walk_course<S: StringSink>(course: &Course, out: &mut S) {
     out.emit(
         Location {
@@ -591,6 +618,53 @@ fn walk_slide<S: StringSink>(out: &mut S, slide: &Slide, place: &str) {
     }
 }
 
+/// The words of a chart: its title, categories and series.
+fn walk_chart<S: StringSink>(
+    out: &mut S,
+    at: &impl Fn(String) -> Location,
+    object_place: &str,
+    chart: &crate::Chart,
+) {
+    out.styled(
+        at("title".to_owned()),
+        || format!("{object_place} › Chart title"),
+        &chart.title,
+        &[],
+        Some(&chart.style),
+    );
+    for (index, category) in chart.categories.iter().enumerate() {
+        out.styled(
+            at(format!("chart/category/{index}")),
+            || {
+                format!(
+                    "{object_place} › Chart category {}",
+                    index.saturating_add(1)
+                )
+            },
+            category,
+            &[],
+            Some(&chart.style),
+        );
+    }
+    for (index, series) in chart.series.iter().enumerate() {
+        out.styled(
+            at(format!("chart/series/{index}")),
+            || format!("{object_place} › Chart series {}", index.saturating_add(1)),
+            &series.name,
+            &[],
+            Some(&chart.style),
+        );
+    }
+    // The numbers the chart writes on its axis and labels.
+    out.visit_extra_styled(
+        at("chart/numbers".to_owned()),
+        "0123456789-.,%e",
+        &[],
+        Some(&chart.style),
+        false,
+    );
+}
+
 fn walk_object<S: StringSink>(
     out: &mut S,
     slide: &str,
@@ -728,6 +802,7 @@ fn walk_object<S: StringSink>(
                 );
             }
         }
+        ObjectKind::Chart { chart } => walk_chart(out, &at, &object_place, chart),
         ObjectKind::Timer { style, .. } => {
             out.visit_extra_styled(
                 at("timer".to_owned()),
@@ -771,6 +846,13 @@ fn walk_object<S: StringSink>(
         let runs = state.runs.as_deref().unwrap_or(&[]);
         let text = state.text.as_deref().unwrap_or("");
         let effective_style = state.text_style.as_ref().or(base_style);
+        if let Some(description) = &state.description {
+            out.emit(
+                at(format!("state/{}/description", state.name)),
+                || format!("{object_place} › State \"{}\" description", state.name),
+                description,
+            );
+        }
         if state.text.is_some() || !runs.is_empty() {
             if is_unstyled_button && effective_style.is_none() && runs.is_empty() {
                 out.emit_themed(
@@ -1006,6 +1088,9 @@ pub fn string_mut<'a>(course: &'a mut Course, location: &Location) -> Option<Str
             if field == "course/title" {
                 return Some(StringTarget::Plain(&mut course.title));
             }
+            if let Some(key) = field.strip_prefix(PLAYER_LABEL_PREFIX) {
+                return course.strings.get_mut(key).map(StringTarget::Plain);
+            }
             if let Some(rest) = field.strip_prefix("glossary/") {
                 if let Some(glossary_id) = rest.strip_suffix("/term") {
                     let entry = course
@@ -1073,73 +1158,86 @@ fn object_mut<'a>(slide: &'a mut Slide, layer: Option<&str>, id: &str) -> Option
     }
 }
 
+/// A text of one of the object's states; `rest` is the field after `state/`.
+fn state_target<'a>(object: &'a mut Object, rest: &str) -> Option<StringTarget<'a>> {
+    if let Some(before_text) = rest.strip_suffix("/text") {
+        if let Some((state_name, extra_id)) = before_text.rsplit_once("/extra/")
+            && let Some((si, ei)) = object.states.iter().enumerate().find_map(|(si, s)| {
+                (s.name == state_name)
+                    .then(|| {
+                        s.extras
+                            .iter()
+                            .position(|e| e.id == extra_id)
+                            .map(|ei| (si, ei))
+                    })
+                    .flatten()
+            })
+        {
+            let extra = object.states.get_mut(si)?.extras.get_mut(ei)?;
+            return match &mut extra.kind {
+                StateExtraKind::Text { text, runs, .. } => {
+                    if runs.is_empty() {
+                        Some(StringTarget::Plain(text))
+                    } else {
+                        Some(StringTarget::Runs { text, runs })
+                    }
+                }
+                StateExtraKind::Shape {
+                    text: Some(shape_text),
+                    ..
+                } => {
+                    if shape_text.runs.is_empty() {
+                        Some(StringTarget::Plain(&mut shape_text.text))
+                    } else {
+                        Some(StringTarget::Runs {
+                            text: &mut shape_text.text,
+                            runs: &mut shape_text.runs,
+                        })
+                    }
+                }
+                _ => None,
+            };
+        }
+        let state = object
+            .states
+            .iter_mut()
+            .find(|state| state.name == before_text)?;
+        if let Some(runs) = &mut state.runs
+            && !runs.is_empty()
+        {
+            let text = state
+                .text
+                .get_or_insert_with(|| runs.iter().map(|r| r.text.as_str()).collect());
+            return Some(StringTarget::Runs { text, runs });
+        }
+        return Some(StringTarget::Optional(&mut state.text));
+    }
+    if let Some(state_name) = rest.strip_suffix("/description") {
+        let state = object
+            .states
+            .iter_mut()
+            .find(|state| state.name == state_name)?;
+        return Some(StringTarget::Optional(&mut state.description));
+    }
+    if let Some(before_alt) = rest.strip_suffix("/alt")
+        && let Some((state_name, extra_id)) = before_alt.rsplit_once("/extra/")
+    {
+        let state = object
+            .states
+            .iter_mut()
+            .find(|state| state.name == state_name)?;
+        let extra = state.extras.iter_mut().find(|e| e.id == extra_id)?;
+        if let StateExtraKind::Image { alt, .. } = &mut extra.kind {
+            return Some(StringTarget::Plain(alt));
+        }
+        return None;
+    }
+    None
+}
+
 fn object_target<'a>(object: &'a mut Object, field: &str) -> Option<StringTarget<'a>> {
     if let Some(rest) = field.strip_prefix("state/") {
-        if let Some(before_text) = rest.strip_suffix("/text") {
-            if let Some((state_name, extra_id)) = before_text.rsplit_once("/extra/")
-                && let Some((si, ei)) = object.states.iter().enumerate().find_map(|(si, s)| {
-                    (s.name == state_name)
-                        .then(|| {
-                            s.extras
-                                .iter()
-                                .position(|e| e.id == extra_id)
-                                .map(|ei| (si, ei))
-                        })
-                        .flatten()
-                })
-            {
-                let extra = object.states.get_mut(si)?.extras.get_mut(ei)?;
-                return match &mut extra.kind {
-                    StateExtraKind::Text { text, runs, .. } => {
-                        if runs.is_empty() {
-                            Some(StringTarget::Plain(text))
-                        } else {
-                            Some(StringTarget::Runs { text, runs })
-                        }
-                    }
-                    StateExtraKind::Shape {
-                        text: Some(shape_text),
-                        ..
-                    } => {
-                        if shape_text.runs.is_empty() {
-                            Some(StringTarget::Plain(&mut shape_text.text))
-                        } else {
-                            Some(StringTarget::Runs {
-                                text: &mut shape_text.text,
-                                runs: &mut shape_text.runs,
-                            })
-                        }
-                    }
-                    _ => None,
-                };
-            }
-            let state = object
-                .states
-                .iter_mut()
-                .find(|state| state.name == before_text)?;
-            if let Some(runs) = &mut state.runs
-                && !runs.is_empty()
-            {
-                let text = state
-                    .text
-                    .get_or_insert_with(|| runs.iter().map(|r| r.text.as_str()).collect());
-                return Some(StringTarget::Runs { text, runs });
-            }
-            return Some(StringTarget::Optional(&mut state.text));
-        }
-        if let Some(before_alt) = rest.strip_suffix("/alt")
-            && let Some((state_name, extra_id)) = before_alt.rsplit_once("/extra/")
-        {
-            let state = object
-                .states
-                .iter_mut()
-                .find(|state| state.name == state_name)?;
-            let extra = state.extras.iter_mut().find(|e| e.id == extra_id)?;
-            if let StateExtraKind::Image { alt, .. } = &mut extra.kind {
-                return Some(StringTarget::Plain(alt));
-            }
-            return None;
-        }
+        return state_target(object, rest);
     }
     if let Some(rest) = field
         .strip_prefix("table/")
@@ -1161,6 +1259,19 @@ fn object_target<'a>(object: &'a mut Object, field: &str) -> Option<StringTarget
             })
         };
     }
+    if let Some(rest) = field.strip_prefix("chart/") {
+        let ObjectKind::Chart { chart } = &mut object.kind else {
+            return None;
+        };
+        let (list, index) = rest.split_once('/')?;
+        let index: usize = index.parse().ok()?;
+        return match list {
+            "category" => chart.categories.get_mut(index),
+            "series" => chart.series.get_mut(index).map(|series| &mut series.name),
+            _ => None,
+        }
+        .map(StringTarget::Plain);
+    }
     if let Some(rest) = field
         .strip_prefix("options/")
         .and_then(|rest| rest.strip_suffix("/label"))
@@ -1175,6 +1286,7 @@ fn object_target<'a>(object: &'a mut Object, field: &str) -> Option<StringTarget
         "description" => Some(StringTarget::Optional(&mut object.description)),
         "title" => match &mut object.kind {
             ObjectKind::Marker { title, .. } => Some(StringTarget::Plain(title)),
+            ObjectKind::Chart { chart } => Some(StringTarget::Plain(&mut chart.title)),
             _ => None,
         },
         "body" => match &mut object.kind {
@@ -1273,7 +1385,7 @@ fn question_target<'a>(question: &'a mut Question, field: &str) -> Option<String
 
 // ---------------------------------------------------------------- search
 
-/// Find every match of `query` in `course`, in walk order. Returns at most
+/// Find every match of `query` in `course`, in walk order, then in the player labels. Returns at most
 /// [`MAX_HITS`] hits and whether there were more.
 #[must_use]
 pub fn find_in_course(
@@ -1286,7 +1398,10 @@ pub fn find_in_course(
     if query.is_empty() {
         return (hits, false);
     }
-    for item in course_strings(course) {
+    for item in course_strings(course)
+        .into_iter()
+        .chain(player_label_strings(course))
+    {
         if item.location.is_question_title_copy(course) {
             continue;
         }
@@ -1444,13 +1559,26 @@ pub fn snippet(text: &str, range: Range<usize>) -> (String, Range<usize>) {
     (out, match_start..match_end)
 }
 
-/// Parse a `%name%` variable reference starting at byte index `start` in `text`.
-///
-/// Returns `Some((name, next_index))` when `text` at `start` begins with a
-/// single `%` (not `%%`), has a closing `%` with `1..=128` bytes between them,
-/// and every character in `name` is ASCII alphanumeric, `_`, `-`, or `.`.
+/// Parse a `%name%` or `%name:format%` variable reference starting at byte index `start`
+/// in `text`. Returns the name and the index after the reference; see
+/// [`parse_formatted_reference_at`] for the rules.
 #[must_use]
 pub fn parse_variable_reference_at(text: &str, start: usize) -> Option<(&str, usize)> {
+    parse_formatted_reference_at(text, start).map(|(name, _, next)| (name, next))
+}
+
+/// Parse a variable reference starting at byte index `start` in `text`.
+///
+/// Returns `Some((name, format, next_index))` when `text` at `start` begins with a
+/// single `%` (not `%%`), has a closing `%` with `1..=128` bytes between them,
+/// and every character in `name` is ASCII alphanumeric, `_`, `-`, or `.`. A number
+/// format may follow the name after a colon: ASCII letters, digits, `.`, `,` and `:`.
+/// Whether the format is one the player knows is not checked here.
+#[must_use]
+pub fn parse_formatted_reference_at(
+    text: &str,
+    start: usize,
+) -> Option<(&str, Option<&str>, usize)> {
     let bytes = text.as_bytes();
     if bytes.get(start) != Some(&b'%') {
         return None;
@@ -1465,19 +1593,36 @@ pub fn parse_variable_reference_at(text: &str, start: usize) -> Option<(&str, us
         .skip(after_open)
         .find(|(_, byte)| **byte == b'%')
         .map(|(index, _)| index)?;
-    let name = text.get(after_open..close)?;
+    let inner = text.get(after_open..close)?;
+    let (name, format) = match inner.split_once(':') {
+        Some((name, format)) => (name, Some(format)),
+        None => (inner, None),
+    };
     if name.is_empty()
-        || name.len() > 128
+        || inner.len() > 128
         || !name
             .chars()
             .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-' || c == '.')
+        || !format.is_none_or(|format| {
+            format
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | ',' | ':'))
+        })
     {
         return None;
     }
-    Some((name, close.saturating_add(1)))
+    Some((name, format, close.saturating_add(1)))
 }
 
-/// Byte ranges of the `%name%` references in `text`, including both `%`
+/// The variable name inside a whole reference such as `%name%` or `%name:0.00%`
+/// (a span of [`variable_reference_spans`]).
+#[must_use]
+pub fn variable_reference_name(reference: &str) -> &str {
+    let inner = reference.trim_matches('%');
+    inner.split_once(':').map_or(inner, |(name, _)| name)
+}
+
+/// Byte ranges of the `%name%` and `%name:format%` references in `text`, including both `%`
 /// signs. The rules match the XLIFF placeholder check: `%%` is an escape, and
 /// a name is non-empty and at most 128 bytes.
 #[must_use]

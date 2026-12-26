@@ -56,10 +56,15 @@ arboard = { version = "3.6", default-features = false, features = ["image-data"]
 craft-update.workspace = true
 ring.workspace = true
 
+# Insert > Picture > Screenshot asks the desktop portal over the session bus. The same crate
+# accesskit already brings in for screen readers.
+[target.'cfg(target_os = "linux")'.dependencies]
+zbus = { version = "5.19", default-features = false, features = ["async-io", "blocking-api"] }
+
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 js-sys.workspace = true
 wasm-bindgen-futures.workspace = true
-web-sys = { workspace = true, features = ["Window", "Document", "Element", "Event", "EventTarget", "KeyboardEvent", "HtmlAnchorElement", "HtmlCanvasElement", "HtmlElement", "Blob", "BlobPropertyBag", "Url", "console", "Location", "Storage"] }
+web-sys = { workspace = true, features = ["Window", "Document", "Element", "Event", "EventTarget", "KeyboardEvent", "HtmlAnchorElement", "HtmlCanvasElement", "HtmlElement", "Blob", "BlobPropertyBag", "Url", "console", "Location", "Storage", "DomException", "IdbDatabase", "IdbFactory", "IdbObjectStore", "IdbOpenDbRequest", "IdbRequest", "IdbTransaction", "IdbTransactionMode"] }
 
 # Embeds the icon in the Windows .exe; build.rs only calls it when the target is Windows.
 [build-dependencies]

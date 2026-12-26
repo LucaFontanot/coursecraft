@@ -324,6 +324,9 @@ pub struct Prefs {
     /// Words added to the personal dictionary.
     #[serde(default)]
     pub spell_words: Vec<String>,
+    /// Folder of spelling dictionaries the author picked, omitted when unset.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub dictionary_folder: String,
     /// Editor performance mode (`auto` / `standard` / `lite`).
     #[serde(default)]
     pub performance_mode: PerformanceModePref,
@@ -344,6 +347,9 @@ pub struct Prefs {
     /// Selected device viewport for in-editor preview.
     #[serde(default)]
     pub preview_device: coursecraft_ui_egui::PreviewDevice,
+    /// How the in-editor preview opens.
+    #[serde(default)]
+    pub preview_settings: coursecraft_ui_egui::PreviewSettings,
     /// The unit font sizes are shown in: points (default) or pixels.
     #[serde(default)]
     pub text_unit: coursecraft_ui_egui::text_units::TextUnit,
@@ -559,6 +565,7 @@ impl Default for Prefs {
             default_slide: DefaultSlideSize::default(),
             spell_check_as_you_type: true,
             spell_words: Vec::new(),
+            dictionary_folder: String::new(),
             language: default_language(),
             ribbon: true,
             docked_panels: true,
@@ -574,6 +581,7 @@ impl Default for Prefs {
             flow_arrows: true,
             show_off_slide_objects: true,
             preview_device: coursecraft_ui_egui::PreviewDevice::default(),
+            preview_settings: coursecraft_ui_egui::PreviewSettings::default(),
             text_unit: coursecraft_ui_egui::text_units::TextUnit::default(),
             renderer: coursecraft_ui_egui::renderer::RendererPref::default(),
         }
@@ -1060,6 +1068,10 @@ mod tests {
 
         let populated = Prefs {
             preview_device: PreviewDevice::PhonePortrait,
+            preview_settings: coursecraft_ui_egui::PreviewSettings {
+                muted: true,
+                ..Default::default()
+            },
             ..Prefs::default()
         };
         save_prefs(&dir, &populated).expect("save prefs");
@@ -1067,6 +1079,7 @@ mod tests {
             load_prefs(&dir).preview_device,
             PreviewDevice::PhonePortrait
         );
+        assert!(load_prefs(&dir).preview_settings.muted);
 
         let _ = std::fs::remove_dir_all(&dir);
     }

@@ -3944,6 +3944,8 @@ pub(crate) fn text_box_layout(
             ),
             270.0,
         ),
+        // `stacked_text` places the upright letters itself.
+        coursecraft_course::TextDirection::Stacked => (text_rect, 0.0),
     };
     Some((text_rect, layout_rect, rot_deg))
 }
@@ -3969,7 +3971,7 @@ fn box_links(
     else {
         return Vec::new();
     };
-    let laid = layout_text_with_columns(
+    let laid = crate::stacked_text::layout_directed(
         ctx,
         layout_rect,
         1.0,
@@ -3979,8 +3981,8 @@ fn box_links(
         valign,
         autofit,
         wrap,
-        columns,
-        column_gap,
+        (columns, column_gap),
+        direction,
     );
     let centre = text_rect.center();
     laid.links

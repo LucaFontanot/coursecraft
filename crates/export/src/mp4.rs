@@ -6,20 +6,34 @@
 
 use std::collections::HashMap;
 use std::io::Write;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use coursecraft_course::{Action, ClipMap, Course, MediaCut, ObjectKind, Slide, SlideTarget, Trim};
 use coursecraft_logic::{Effect, Input, MediaOp, Player};
+use coursecraft_media::{Cue, to_srt};
 use coursecraft_playback::{MediaKind, VideoFrame};
 use coursecraft_render::{
-    MAX_RENDER_WIDTH, MIN_RENDER_WIDTH, MediaFetch, MediaSource, OffscreenRenderer,
+    CaptionStore, MAX_RENDER_WIDTH, MIN_RENDER_WIDTH, MediaFetch, MediaSource, OffscreenRenderer,
     find_media_target,
 };
 use coursecraft_video::VideoFile;
 use coursecraft_video::mp4::{AudioSettings, Mp4Settings, Mp4Writer};
 
 use crate::audio_mix::{AudioMixer, SAMPLE_RATE};
+use crate::caption_track::{CaptionTrack, cap_shown};
+
+/// How an export carries the captions of the course's audio and video.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum CaptionMode {
+    /// No captions.
+    #[default]
+    None,
+    /// A SubRip file beside the video, with the video's name and `.srt`.
+    File,
+    /// Drawn into the picture in the course's caption style.
+    Burned,
+}
 
 /// Options for an MP4 export.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -32,6 +46,11 @@ pub struct Mp4Options {
     pub slide_tail_ms: u32,
     /// Hard limit for the whole export, in milliseconds (2 hours by default).
     pub max_total_ms: u64,
+    /// What to do with captions.
+    pub captions: CaptionMode,
+    /// Whether [`CaptionMode::File`] may replace a caption file that is already
+    /// there. Set it only when the user agreed.
+    pub replace_captions: bool,
 }
 
 impl Default for Mp4Options {
@@ -41,6 +60,8 @@ impl Default for Mp4Options {
             fps: 30,
             slide_tail_ms: 500,
             max_total_ms: 2 * 60 * 60 * 1000,
+            captions: CaptionMode::None,
+            replace_captions: false,
         }
     }
 }
@@ -71,6 +92,8 @@ pub struct ExportReport {
     pub branch_slides: Vec<String>,
     /// Non-fatal problems (missing or undecodable media, runtime warnings).
     pub warnings: Vec<String>,
+    /// The caption file written beside the video, for [`CaptionMode::File`].
+    pub caption_file: Option<PathBuf>,
 }
 
 /// Why an export could not finish.
@@ -143,9 +166,14 @@ pub fn export_mp4(
     let mut writer = Mp4Writer::create(&partial, settings).map_err(encoder)?;
 
     match run_export(course, media, options, progress, &mut writer, width, fps) {
-        Ok(report) => match writer.finish() {
+        Ok((mut report, cues)) => match writer.finish() {
             Ok(()) => match replace_file(&partial, out) {
-                Ok(()) => Ok(report),
+                Ok(()) => {
+                    if options.captions == CaptionMode::File {
+                        write_caption_file(out, &cues, options.replace_captions, &mut report);
+                    }
+                    Ok(report)
+                }
                 Err(error) => {
                     let _ = std::fs::remove_file(&partial);
                     Err(ExportError::Encoder(format!("{}: {error}", out.display())))
@@ -162,6 +190,78 @@ pub fn export_mp4(
             Err(error)
         }
     }
+}
+
+/// Where [`CaptionMode::File`] writes the captions of the video at `out`, when
+/// something is already there and writing would replace it.
+#[must_use]
+pub fn existing_caption_file(out: &Path) -> Option<PathBuf> {
+    let path = out.with_extension("srt");
+    // A broken link counts: writing would still replace it.
+    (path != out && path.symlink_metadata().is_ok()).then_some(path)
+}
+
+/// Write `cues` as SubRip beside `out`. The video is already written, so a
+/// problem here is a warning, not a failed export.
+fn write_caption_file(out: &Path, cues: &[Cue], replace: bool, report: &mut ExportReport) {
+    let older = || {
+        existing_caption_file(out).map_or_else(String::new, |path| {
+            format!("; an older {} is still beside the video", file_name(&path))
+        })
+    };
+    if cues.is_empty() {
+        report.warnings.push(format!(
+            "no caption was shown, so no caption file was written{}",
+            older()
+        ));
+        return;
+    }
+    let path = out.with_extension("srt");
+    if path == out {
+        report
+            .warnings
+            .push("the video is named .srt, so no caption file was written".to_owned());
+        return;
+    }
+    match write_captions(&path, &to_srt(cues), replace) {
+        Ok(()) => report.caption_file = Some(path),
+        Err(error) if !replace && error.kind() == std::io::ErrorKind::AlreadyExists => {
+            report.warnings.push(format!(
+                "{} already exists and was left as it is, so no caption file was written",
+                file_name(&path)
+            ));
+        }
+        Err(error) => report.warnings.push(format!(
+            "the caption file {} could not be written: {error}{}",
+            path.display(),
+            older()
+        )),
+    }
+}
+
+fn file_name(path: &Path) -> std::borrow::Cow<'_, str> {
+    path.file_name()
+        .map_or_else(|| path.to_string_lossy(), |name| name.to_string_lossy())
+}
+
+/// Without `replace`, only a file that is not there is created, even when one
+/// appeared while the video was being made.
+fn write_captions(path: &Path, text: &str, replace: bool) -> std::io::Result<()> {
+    if !replace {
+        let mut file = std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(path)?;
+        return std::io::Write::write_all(&mut file, text.as_bytes()).inspect_err(|_| {
+            let _ = std::fs::remove_file(path);
+        });
+    }
+    let partial = partial_path(path);
+    std::fs::write(&partial, text)
+        .and_then(|()| replace_file(&partial, path))
+        .inspect_err(|_| {
+            let _ = std::fs::remove_file(&partial);
+        })
 }
 
 /// `video.mp4` becomes `video.partial.mp4`, keeping the extension last.
@@ -244,7 +344,8 @@ fn run_export(
     writer: &mut Mp4Writer,
     width: u32,
     fps: u32,
-) -> Result<ExportReport, ExportError> {
+) -> Result<(ExportReport, Vec<Cue>), ExportError> {
+    let mut track = CaptionTrack::default();
     let branch = branch_slides(course);
     let mut exporter = Exporter::new(course, width)?;
     exporter.note_current_slide();
@@ -257,6 +358,16 @@ fn run_export(
     let mut frames = 0u64;
     let mut duration_ms: u64;
     loop {
+        match options.captions {
+            CaptionMode::None => {}
+            CaptionMode::File => {
+                let shown = exporter.caption_at(t, media);
+                track.push(t, shown.as_ref().map(|(o, s)| (o.as_str(), s.as_str())));
+            }
+            CaptionMode::Burned => {
+                exporter.burned_caption = exporter.caption_at(t, media).map(|(_, text)| text);
+            }
+        }
         exporter.render_and_write(t, width, media, writer)?;
         let next_t = frame_time_ms(index.saturating_add(1), fps);
         let audio_ended = exporter.mixer.mix_step(t, next_t);
@@ -299,13 +410,25 @@ fn run_export(
         }
     }
 
-    Ok(ExportReport {
+    let (cues, track_full) = track.finish(duration_ms);
+    let mut warnings = exporter.warnings;
+    if exporter.caption_cut {
+        warnings.push("a caption was too long to show whole, so it was cut".to_owned());
+    }
+    if track_full {
+        warnings.push(
+            "there were too many captions, so the caption file does not have them all".to_owned(),
+        );
+    }
+    let report = ExportReport {
         duration_ms,
         frames,
         skipped_questions: exporter.skipped_questions,
         branch_slides: branch,
-        warnings: exporter.warnings,
-    })
+        warnings,
+        caption_file: None,
+    };
+    Ok((report, cues))
 }
 
 /// Slides whose triggers would take the course off the linear path.
@@ -348,6 +471,11 @@ pub(crate) struct Exporter<'a> {
     slide_end_t: Option<u64>,
     slide_id: Option<String>,
     exit: bool,
+    captions: CaptionStore,
+    /// Drawn over the next frame.
+    pub(crate) burned_caption: Option<String>,
+    /// Whether a shown caption was cut to the limit.
+    pub(crate) caption_cut: bool,
 }
 
 /// The installed-font provider of this machine, so exported frames draw the
@@ -388,6 +516,9 @@ impl<'a> Exporter<'a> {
             slide_end_t: None,
             slide_id: None,
             exit: false,
+            captions: CaptionStore::new(),
+            burned_caption: None,
+            caption_cut: false,
         })
     }
 
@@ -557,6 +688,73 @@ impl<'a> Exporter<'a> {
         }
     }
 
+    /// The caption the player would show at `t`, with the clip it belongs to:
+    /// a playing or paused clip with a cue at its current position, a video
+    /// before an audio, else the first in slide order.
+    pub(crate) fn caption_at(
+        &mut self,
+        t: u64,
+        media: &dyn ExportMedia,
+    ) -> Option<(String, String)> {
+        let slide = self.player.current_slide()?;
+        let window = self.player.video_window_object();
+        let source = ExportMediaSource {
+            media,
+            video_frames: self.video.frames(),
+        };
+        let mut chosen: Option<(String, String)> = None;
+        for object in slide
+            .objects
+            .iter()
+            .chain(slide.layers.iter().flat_map(|layer| layer.objects.iter()))
+        {
+            let (path, is_video) = match &object.kind {
+                ObjectKind::Audio {
+                    captions: Some(path),
+                    ..
+                } => (path, false),
+                ObjectKind::Video {
+                    captions: Some(path),
+                    ..
+                } => (path, true),
+                _ => continue,
+            };
+            let id = object.id.as_str();
+            if window.is_some_and(|open| open != id)
+                || !(self.player.is_media_playing(id) || self.player.is_media_paused(id))
+            {
+                continue;
+            }
+            // File time, as the caption file has it: trims and removed parts
+            // are already behind the position.
+            let Some(position) = self
+                .mixer
+                .position_ms(id, t)
+                .or_else(|| self.video.position_ms(id, t))
+            else {
+                continue;
+            };
+            let Some(text) = self
+                .captions
+                .text_at(path, Some(&source), position)
+                .filter(|text| !text.is_empty())
+            else {
+                continue;
+            };
+            if is_video {
+                chosen = Some((id.to_owned(), text));
+                break;
+            }
+            if chosen.is_none() {
+                chosen = Some((id.to_owned(), text));
+            }
+        }
+        let (id, text) = chosen?;
+        let (text, cut) = cap_shown(text);
+        self.caption_cut |= cut;
+        Some((id, text))
+    }
+
     fn render_and_write(
         &mut self,
         t: u64,
@@ -581,7 +779,14 @@ impl<'a> Exporter<'a> {
         };
         let time = t as f64 / 1000.0;
         self.renderer
-            .render_player(&self.player, width, &[], &source, Some(time))
+            .render_player_captioned(
+                &self.player,
+                width,
+                &[],
+                &source,
+                Some(time),
+                self.burned_caption.as_deref(),
+            )
             .map_err(|error| ExportError::Render(error.to_string()))
     }
 
@@ -640,6 +845,11 @@ pub(crate) fn tracked_media_ids(slide: &Slide) -> Vec<String> {
         .iter()
         .chain(slide.layers.iter().flat_map(|layer| layer.objects.iter()))
         .filter(|object| match &object.kind {
+            ObjectKind::Audio { .. } | ObjectKind::Video { .. }
+                if coursecraft_logic::watches_media_time(slide, &object.id) =>
+            {
+                true
+            }
             ObjectKind::Video {
                 cues, trim, cuts, ..
             } => {

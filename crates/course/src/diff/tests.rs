@@ -336,6 +336,8 @@ fn variables_banks_resources_glossary() {
     b.variables.push(crate::VariableDef {
         name: "extra".into(),
         value: crate::Value::Bool(true),
+        random_start: None,
+        empty_when_zero: false,
     });
     b.resources.push(crate::Resource {
         id: "r1".into(),
@@ -501,6 +503,7 @@ fn m53_b51_diff_tracks_lms_status_and_groups_poster_and_emphasis() {
         image_quality: None,
         output: None,
         external_lrs: None,
+        offline: false,
     });
     assert!(diff(&a, &b).is_empty());
 
@@ -511,6 +514,7 @@ fn m53_b51_diff_tracks_lms_status_and_groups_poster_and_emphasis() {
         image_quality: None,
         output: None,
         external_lrs: None,
+        offline: false,
     });
     let lms_changes = sentences(&diff(&a, &b));
     assert!(

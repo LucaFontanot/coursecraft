@@ -22,8 +22,10 @@ pub mod animation;
 mod builtins;
 mod draw;
 pub mod effects;
+mod number_format;
 mod run;
 pub mod spotlight;
+mod start_values;
 pub mod state_tween;
 pub mod suspend;
 pub mod timeline_paths;
@@ -36,7 +38,8 @@ pub use animation::{
     timeline_path_from, timeline_path_pose,
 };
 pub use builtins::TimeSpent;
-pub use run::parse_numeric_entry;
+pub use run::watches_media_time;
+pub use run::{QuizResult, TrackingReports, VideoRuns, parse_numeric_entry};
 pub use spotlight::{
     AT_REST as SPOTLIGHT_AT_REST, HoleOutline, SpotlightEffectSample, SpotlightHoleSample,
     SpotlightPhase, SpotlightSample, TargetedHole, hole_scale_to_cover, sample_spotlight_effect,
@@ -649,6 +652,11 @@ pub enum Input {
     Tick {
         ms: u32,
     },
+    /// Real time that passed and that no [`Input::Tick`] carries, because the host gave
+    /// it no frames (a hidden tab). Only the clocks of time limits run by it.
+    TimeAway {
+        ms: u32,
+    },
     /// The learner opened a resource from the player's Resources tab.
     OpenResource {
         resource: String,
@@ -661,6 +669,15 @@ pub enum Input {
         object: String,
     },
     DoubleClick {
+        object: String,
+    },
+    /// The right mouse button, a long press, or Shift+F10 on the focused object.
+    RightClick {
+        object: String,
+    },
+    /// The learner let go of a slider or a dial. Sent after the last
+    /// [`Input::SetInputValue`] of the drag or key press.
+    InputReleased {
         object: String,
     },
     /// A primary click on empty slide space (or a dialog scrim), not on any object.
@@ -678,6 +695,12 @@ pub enum Input {
         object: String,
     },
     MediaEnded {
+        object: String,
+    },
+    /// The host could not load the media of `object` and offers a retry instead
+    /// of reporting its end. The video stops holding Next (`next_requires:
+    /// media_ends`); no event fires. Not for a play the browser only blocked.
+    MediaFailed {
         object: String,
     },
     /// A video's playback position, in milliseconds from the start of the
@@ -957,6 +980,16 @@ pub enum Effect {
     MarkerClosed {
         object: String,
     },
+    /// The learner has now used `object`, which an `object_visited` condition asks about.
+    /// Sent once per object until it is forgotten; saved progress holds it.
+    ObjectVisited {
+        object: String,
+    },
+    /// An action gives `object` the keyboard focus. The host moves it there when the
+    /// object can take it (see [`Player::focus_request`]).
+    FocusRequested {
+        object: String,
+    },
     /// A timer started counting down.
     TimerStarted {
         timer: String,
@@ -985,6 +1018,12 @@ pub enum Effect {
     ZoomOpened {
         object: String,
     },
+    /// A video that Next waits for (`next_requires: media_ends`) has now been
+    /// watched to its end. The learner's saved progress changed.
+    VideoWatched {
+        slide: String,
+        object: String,
+    },
     /// The enlarged picture closed.
     ZoomClosed {
         object: String,
@@ -1008,6 +1047,21 @@ pub enum Effect {
         max: u32,
         percent: u8,
         status: CompletionStatus,
+    },
+    /// A quiz was submitted, in a course with quizzes that have their own results
+    /// slide. `quiz` is `None` for the course-wide quiz. Only the quiz that reports to
+    /// the LMS also sends `Score` and `Completion`.
+    QuizResult {
+        quiz: Option<String>,
+        raw: u32,
+        max: u32,
+        percent: u8,
+        passed: bool,
+    },
+    /// The clock of a quiz started, passed a whole minute or ran out (0).
+    QuizTime {
+        quiz: Option<String>,
+        remaining_s: u64,
     },
     Completion {
         status: CompletionStatus,
@@ -1065,6 +1119,29 @@ pub struct Answer {
     pub points: u32,
 }
 
+/// The clock of a quiz with a time limit.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct QuizClock {
+    pub remaining_ms: u64,
+    /// Off once the quiz is submitted, until an open question of it is entered.
+    pub running: bool,
+    /// The time ran out: the quiz's questions are closed.
+    pub expired: bool,
+    /// Runtime-only: the time ran out on this input and the quiz is not submitted yet.
+    #[serde(skip)]
+    pub pending_submit: bool,
+}
+
+/// The time left in a quiz, for the player to show.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct QuizTimeLeft {
+    /// Whole seconds left, rounded up.
+    pub remaining_s: u64,
+    pub limit_s: u64,
+    /// The time ran out and the quiz was submitted.
+    pub up: bool,
+}
+
 /// A copy of the answer state as it was when a question was graded, kept so
 /// answer review can restore it. Runtime-only; never encoded in suspend data.
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
@@ -1089,6 +1166,9 @@ pub struct AnswerSnapshot {
     /// reset` restores the objects' start states) can show the same layer.
     #[serde(default)]
     pub object_feedback_layer: Option<String>,
+    /// Freeform: the states of the objects the answer reads, when it was graded.
+    #[serde(default)]
+    pub object_states: BTreeMap<String, String>,
 }
 
 /// What the learner submitted for the last graded question.
@@ -1347,6 +1427,10 @@ pub struct PlayerState {
     /// Never in suspend data.
     #[serde(default, skip_serializing)]
     pub review_answers: BTreeMap<String, AnswerSnapshot>,
+    /// Time left in each quiz with a time limit that was started: quiz id (empty for
+    /// the course-wide quiz) to its clock. Saved in suspend data.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub quiz_clocks: BTreeMap<String, QuizClock>,
     /// Runtime-only: slide id review started from, while reviewing. Never in
     /// suspend data.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1355,6 +1439,10 @@ pub struct PlayerState {
     /// current slide. Never serialized into suspend data.
     #[serde(skip)]
     pub answer_required: bool,
+    /// Runtime-only: whether `retry_quiz` was refused on the current slide, because
+    /// another time limit that ran out keeps the questions closed.
+    #[serde(skip)]
+    pub retry_refused: bool,
     /// Bumped on every slide entry; queued events from an older slide are dropped.
     pub epoch: u64,
     /// Bumped on every base slide entry (restored when a lightbox closes).
@@ -1371,6 +1459,10 @@ pub struct PlayerState {
     /// slide id -> object (or interactive group) id -> state. Kept across visits ("resume saved state").
     pub object_states: BTreeMap<String, BTreeMap<String, String>>,
     pub visited: BTreeSet<String>,
+    /// slide id -> objects (or interactive groups) the learner has used, only those an
+    /// `object_visited` condition on the slide names.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub visited_objects: BTreeMap<String, BTreeSet<String>>,
     /// Runtime-only: playback speed in quarters (`2..=8`); `0` means 1x. Never in
     /// suspend data; it stays across slide changes.
     #[serde(default, skip_serializing_if = "is_zero_u8")]
@@ -1417,6 +1509,14 @@ pub struct PlayerState {
     /// never in suspend data.
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub video_ended_once: BTreeSet<String>,
+    /// Slide id to the videos on it that played their whole length, recorded only
+    /// where Next waits for them (`next_requires: media_ends`). In suspend data.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub videos_watched: BTreeMap<String, BTreeSet<String>>,
+    /// Runtime-only: how much of each such video has played in this visit.
+    /// Cleared on slide entry; never in suspend data.
+    #[serde(skip)]
+    pub video_runs: VideoRuns,
     /// Runtime-only: media objects whose natural end arrived while a hold
     /// (the learner's pause, a timeline hold, the video window, or the
     /// author's `pause_media`) kept them from playing. The end applies when
@@ -1551,10 +1651,15 @@ pub struct PlayerState {
     /// styling. Never written to suspend data; cleared by a course restart.
     #[serde(skip)]
     pub visited_links: std::collections::HashSet<Link>,
-    /// Runtime-only: whether automatic `slides_viewed` tracking has already reported completion.
-    /// Never written to suspend data.
+    /// Whether automatic `slides_viewed` tracking has already reported completion.
+    /// In suspend data; worked out again for data that does not hold it.
     #[serde(default, skip_serializing)]
     pub slides_tracking_reported: bool,
+    /// What the variable option and the "all options" rule have reported, and a
+    /// quiz result waiting for the other options. In suspend data;
+    /// `finish_resume` works it out again for data that does not hold it.
+    #[serde(skip)]
+    pub tracking_reports: TrackingReports,
     /// Runtime-only: `(dialog_layer_id, object_id)` from the click input that
     /// showed the active dialog layer. Kept on `PlayerState` so hosts that
     /// rebuild `Player` each frame (`into_state` / `resume_trusted`) preserve
@@ -1628,6 +1733,7 @@ pub(crate) struct SlideCache<'c> {
 #[derive(Clone, Debug)]
 pub struct PlayPlan {
     draw_seed: u32,
+    drawn: draw::Drawn,
     slides: Vec<SlideLoc>,
     preview_subset: Option<Vec<String>>,
     preview_start_slide: Option<String>,
@@ -1650,6 +1756,8 @@ pub(crate) struct HoverRestore {
 pub struct Player<'c> {
     course: &'c Course,
     slides: Vec<&'c Slide>,
+    /// Which draw slide drew each drawn question, for `st.draw_seed`.
+    drawn: draw::Drawn,
     st: PlayerState,
     /// Whether `st` currently belongs to an entered slide. Not serialised; used
     /// to avoid saving a slide state that was never played.
@@ -1681,6 +1789,21 @@ pub struct Player<'c> {
     /// when its preceding `Input::Click` in the same frame triggered a slide jump,
     /// lightbox transition, or course exit.
     suppress_next_double_click: Option<String>,
+    /// Set while the `slide_left` triggers run: the learner is already on the
+    /// way to another slide, so no action may leave the slide again.
+    leaving: bool,
+    /// The media that play (`Course.BackgroundAudio` too), as far as `media_starts` and
+    /// `media_pauses` have followed them. Set again at every input.
+    media_running: BTreeSet<String>,
+    /// Timeline seeks asked for by actions, run when the input's own events are done.
+    pending_seeks: Vec<run::PendingSeek>,
+    /// The last object an action gave the focus to, with a count that tells two
+    /// requests for the same object apart.
+    focus_request: Option<(u64, String)>,
+    /// Whether the end of a time limit closed an open graded question on this input.
+    time_closed_question: bool,
+    /// The quiz that reports to the LMS was submitted on this input.
+    reporting_quiz_submitted: bool,
 }
 
 impl<'c> Player<'c> {
@@ -1696,6 +1819,13 @@ impl<'c> Player<'c> {
     #[must_use]
     pub fn answer_required(&self) -> bool {
         self.st.answer_required
+    }
+
+    /// Whether a retry was refused on the current slide (see "Time limit" in
+    /// `docs/spec/triggers.md`), until the learner leaves it.
+    #[must_use]
+    pub fn retry_refused(&self) -> bool {
+        self.st.retry_refused
     }
 
     /// Whether reduced motion is on.
@@ -1817,16 +1947,13 @@ impl<'c> Player<'c> {
         let st = PlayerState {
             slide: start_slide,
             draw_seed: seed,
-            variables: course
-                .variables
-                .iter()
-                .map(|v| (v.name.clone(), v.value.clone()))
-                .collect(),
+            variables: start_values::start_values(course, seed),
             ..PlayerState::default()
         };
         let mut p = Self {
             course,
             slides,
+            drawn: draw::drawn_by(course, seed),
             st,
             entered: false,
             slide_cache: SlideCache::default(),
@@ -1839,6 +1966,12 @@ impl<'c> Player<'c> {
             actions_warned: false,
             hover_restores: BTreeMap::new(),
             suppress_next_double_click: None,
+            leaving: false,
+            media_running: BTreeSet::new(),
+            pending_seeks: Vec::new(),
+            focus_request: None,
+            time_closed_question: false,
+            reporting_quiz_submitted: false,
         };
         p.refresh_slide_cache();
         Ok(p)
@@ -1851,16 +1984,13 @@ impl<'c> Player<'c> {
         let slides = draw::play_order(course, 0);
         let st = PlayerState {
             slide: draw::expanded_start(course, &slides, 0),
-            variables: course
-                .variables
-                .iter()
-                .map(|v| (v.name.clone(), v.value.clone()))
-                .collect(),
+            variables: start_values::start_values(course, 0),
             ..PlayerState::default()
         };
         let mut p = Self {
             course,
             slides,
+            drawn: draw::drawn_by(course, 0),
             st,
             entered: false,
             slide_cache: SlideCache::default(),
@@ -1873,6 +2003,12 @@ impl<'c> Player<'c> {
             actions_warned: false,
             hover_restores: BTreeMap::new(),
             suppress_next_double_click: None,
+            leaving: false,
+            media_running: BTreeSet::new(),
+            pending_seeks: Vec::new(),
+            focus_request: None,
+            time_closed_question: false,
+            reporting_quiz_submitted: false,
         };
         p.refresh_slide_cache();
         p
@@ -1900,6 +2036,7 @@ impl<'c> Player<'c> {
             .collect();
         PlayPlan {
             draw_seed: self.st.draw_seed,
+            drawn: self.drawn.clone(),
             slides,
             preview_subset: self.preview_subset.clone(),
             preview_start_slide: self.preview_start_slide.clone(),
@@ -1943,7 +2080,15 @@ impl<'c> Player<'c> {
         } else {
             (None, None)
         };
-        Self::finish_resume(course, slides, state, preview_subset, preview_start_slide)
+        let drawn = draw::drawn_by(course, state.draw_seed);
+        Self::finish_resume(
+            course,
+            slides,
+            drawn,
+            state,
+            preview_subset,
+            preview_start_slide,
+        )
     }
 
     /// Restore a player from a state produced by this same validated course
@@ -1986,6 +2131,7 @@ impl<'c> Player<'c> {
         Self::finish_resume(
             course,
             slides,
+            plan.drawn.clone(),
             state,
             plan.preview_subset.clone(),
             plan.preview_start_slide.clone(),
@@ -1995,6 +2141,7 @@ impl<'c> Player<'c> {
     fn finish_resume(
         course: &'c Course,
         slides: Vec<&'c Slide>,
+        drawn: draw::Drawn,
         state: PlayerState,
         preview_subset: Option<Vec<String>>,
         preview_start_slide: Option<String>,
@@ -2015,6 +2162,7 @@ impl<'c> Player<'c> {
         let mut p = Self {
             course,
             slides,
+            drawn,
             st: state,
             entered,
             slide_cache: SlideCache::default(),
@@ -2027,6 +2175,12 @@ impl<'c> Player<'c> {
             actions_warned: false,
             hover_restores: BTreeMap::new(),
             suppress_next_double_click: None,
+            leaving: false,
+            media_running: BTreeSet::new(),
+            pending_seeks: Vec::new(),
+            focus_request: None,
+            time_closed_question: false,
+            reporting_quiz_submitted: false,
         };
         // Saved states can list visible layers in a different order. Put them back
         // into `slide.layers` order (back to front), dropping nothing.
@@ -2059,13 +2213,26 @@ impl<'c> Player<'c> {
                     .collect();
             p.st.timeline_completed.extend(earlier);
         }
-        if let Some(threshold) = p.slides_viewed_threshold()
+        if !p.st.tracking_reports.settled
+            && let Some(threshold) = p.slides_viewed_threshold()
             && p.visited_play_slides() >= threshold
         {
             p.st.slides_tracking_reported = true;
         }
+        p.restore_tracking_reports();
         p.refresh_slide_cache();
         Ok(p)
+    }
+
+    /// Whether a restored learner has got anywhere: past the slide the course
+    /// starts on, on to a second slide, or to an answer. False for a new player.
+    #[must_use]
+    pub fn has_progress(&self) -> bool {
+        !self.st.visited.is_empty()
+            && (self.st.visited.len() > 1
+                || !self.st.answers.is_empty()
+                || self.st.slide
+                    != crate::draw::expanded_start(self.course, &self.slides, self.st.draw_seed))
     }
 
     pub(crate) fn slides_viewed_threshold(&self) -> Option<usize> {
@@ -2223,6 +2390,11 @@ impl<'c> Player<'c> {
         } else {
             4
         };
+
+        // The time shown for a quiz changes every second of real time.
+        if let Some(ms) = self.quiz_clock_next_wake() {
+            record_wall(ms);
+        }
 
         // c. Running (or due-to-autostart) countdown timers whose owning timeline can advance.
         if let Some(ms) = self.timers_next_wake(slide, base_paused, speed_quarters) {
@@ -2442,6 +2614,13 @@ impl<'c> Player<'c> {
         };
     }
 
+    /// The learner name and date the host supplied, for a host that replaces the
+    /// player and must hand them on.
+    #[must_use]
+    pub fn host_info(&self) -> &HostInfo {
+        &self.st.host
+    }
+
     /// Current fill-in text. Empty when the slide is not a fill-in question.
     #[must_use]
     pub fn text_entry(&self) -> &str {
@@ -2628,7 +2807,11 @@ impl<'c> Player<'c> {
     /// drawn, or any unknown id, has no position.
     #[must_use]
     pub fn slide_position(&self, id: &str) -> Option<usize> {
-        draw::position_in_expanded(self.course, &self.slides, self.st.draw_seed, id)
+        self.slides.iter().position(|s| s.id == id).or_else(|| {
+            self.slides
+                .iter()
+                .position(|s| self.drawn.get(&s.id).is_some_and(|draw| draw == id))
+        })
     }
 
     /// Current slide. Valid after construction even before [`Input::Start`].
@@ -2654,7 +2837,8 @@ impl<'c> Player<'c> {
         // A drawn question takes its draw slide's overrides first, then its own.
         let origin = slide
             .filter(|s| self.course.bank_slide(&s.id).is_some())
-            .and_then(|s| draw::draw_origin(self.course, self.st.draw_seed, &s.id));
+            .and_then(|s| self.drawn.get(&s.id))
+            .and_then(|draw| self.course.slides().find(|s| s.id == *draw));
         let mut settings = match origin {
             Some(draw) => self.course.player.for_slide(Some(draw)).for_slide(slide),
             None => self.course.player.for_slide(slide),
@@ -2787,6 +2971,7 @@ impl<'c> Player<'c> {
                 self.st.timeline_completed.contains(&slide.id)
                     || self.st.base.ms >= slide.duration_ms
             }
+            NextRequirement::MediaEnds => self.videos_done(),
             NextRequirement::Variable { name } => self.value(&name) == Some(Value::Bool(true)),
         }
     }
@@ -2860,6 +3045,9 @@ impl<'c> Player<'c> {
         if self.st.reviewing_from.is_some() && slide.question.is_some() {
             return true;
         }
+        if self.quiz_time_over_on(slide) {
+            return true;
+        }
         let (Some(q), Some(a)) = (&slide.question, self.st.answers.get(&slide.id)) else {
             return false;
         };
@@ -2920,19 +3108,28 @@ impl<'c> Player<'c> {
     }
 
     pub(crate) fn score_points_and_max(&self) -> (u64, u64) {
+        self.points_and_max(&self.slides)
+    }
+
+    /// The points earned on the questions of `slides` and the most they give. A wrong
+    /// answer that earned nothing takes its question's penalty off, and the total never
+    /// goes below zero.
+    pub(crate) fn points_and_max(&self, slides: &[&Slide]) -> (u64, u64) {
         let mut raw: u64 = 0;
+        let mut off: u64 = 0;
         let mut max: u64 = 0;
-        for s in &self.slides {
+        for s in slides {
             if let Some(q) = s.question.as_ref().filter(|q| !q.practice) {
                 max += u64::from(q.max_points());
-                raw += self
-                    .st
-                    .answers
-                    .get(&s.id)
-                    .map_or(0, |a| u64::from(a.points));
+                if let Some(answer) = self.st.answers.get(&s.id) {
+                    raw += u64::from(answer.points);
+                    if !answer.correct && answer.points == 0 {
+                        off += u64::from(q.penalty);
+                    }
+                }
             }
         }
-        (raw, max)
+        (raw.saturating_sub(off), max)
     }
 
     /// `(correct, total)` over graded questions in play order: every
@@ -2941,10 +3138,10 @@ impl<'c> Player<'c> {
     /// graded, so they never enter the fallback share in
     /// [`Self::score_percent`] (BH-B5). Bank questions not drawn into play
     /// order do not count, matching [`Self::score_points_and_max`].
-    pub(crate) fn graded_correct_and_total(&self) -> (u64, u64) {
+    pub(crate) fn graded_correct_and_total(&self, slides: &[&Slide]) -> (u64, u64) {
         let mut correct: u64 = 0;
         let mut total: u64 = 0;
-        for slide in &self.slides {
+        for slide in slides {
             if slide
                 .question
                 .as_ref()
@@ -3025,7 +3222,8 @@ impl<'c> Player<'c> {
         self.st.timers.get(object).is_some_and(|t| t.ended)
     }
 
-    /// Replaces `%Name%` with the current value of the referenced user or built-in variable.
+    /// Replaces `%Name%` with the current value of the referenced user or built-in variable,
+    /// formatted when the reference carries a number format (`%Name:0.00%`).
     #[must_use]
     pub fn display_text(&self, text: &str) -> String {
         const MAX_LEN: usize = 65536;
@@ -3046,10 +3244,22 @@ impl<'c> Player<'c> {
                     continue;
                 }
 
-                if let Some((name, next)) = coursecraft_course::parse_variable_reference_at(text, i)
+                if let Some((name, format, next)) =
+                    coursecraft_course::parse_formatted_reference_at(text, i)
                     && let Some(val) = self.value(name)
                 {
-                    let formatted = format_display_value(&val);
+                    let blank = matches!(val, Value::Number(n) if n == 0.0)
+                        && self
+                            .course
+                            .variable(name)
+                            .is_some_and(|v| v.empty_when_zero);
+                    let formatted = if blank {
+                        String::new()
+                    } else {
+                        format
+                            .and_then(|format| number_format::format_number(&val, format))
+                            .unwrap_or_else(|| format_display_value(&val))
+                    };
                     if !push_str_capped(&mut out, &formatted, MAX_LEN) {
                         break;
                     }
@@ -4165,7 +4375,8 @@ fn is_false(value: &bool) -> bool {
     !*value
 }
 
-pub(crate) fn format_display_value(val: &Value) -> String {
+#[must_use]
+pub fn format_display_value(val: &Value) -> String {
     match val {
         Value::Bool(b) => {
             if *b {
@@ -4247,6 +4458,8 @@ mod bughunt_r2_motion;
 #[cfg(test)]
 mod builtin_tests;
 #[cfg(test)]
+mod completion_rule_tests;
+#[cfg(test)]
 mod f23_media_timeline_tests;
 #[cfg(test)]
 mod hunt0191_d_tests;
@@ -4262,6 +4475,18 @@ mod m109_s3_tests;
 mod m41_swipe_tests;
 #[cfg(test)]
 mod m51_trace_tests;
+#[cfg(test)]
+mod m57_action_tests;
+#[cfg(test)]
+mod m57_event_tests;
+#[cfg(test)]
+mod m57_follow_up_tests;
+#[cfg(test)]
+mod m57_start_value_tests;
+#[cfg(test)]
+mod m57_variable_tests;
+#[cfg(test)]
+mod m57_visited_tests;
 #[cfg(test)]
 mod m76_master_triggers_tests;
 #[cfg(test)]
@@ -4309,7 +4534,13 @@ mod m98_hidden_base_tests;
 #[cfg(test)]
 mod m98_runtime_fixes_tests;
 #[cfg(test)]
+mod motion_repeat_tests;
+#[cfg(test)]
+mod next_waits_for_videos_tests;
+#[cfg(test)]
 mod preview_subset_tests;
+#[cfg(test)]
+mod quiz_draw_tests;
 #[cfg(test)]
 mod s6_tests;
 #[cfg(test)]

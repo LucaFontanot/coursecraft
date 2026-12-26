@@ -5355,6 +5355,8 @@ fn object_paste_rewrites_every_object_reference() {
             reverse: false,
             auto_reverse: false,
             restart: Default::default(),
+            repeat: 1,
+            speed_px_s: None,
         });
     }
     let object = s
@@ -9986,12 +9988,16 @@ fn build_test_state_with_all_extras() -> coursecraft_course::StateDef {
         dash_pattern: None,
         join: coursecraft_course::LineJoin::Miter,
         miter_limit: None,
+        cap: Default::default(),
+        gradient: None,
     };
     let base_shadow = coursecraft_course::Shadow {
         color: coursecraft_course::Color("#00000080".to_owned()),
         offset_x: 6.0,
         offset_y: -8.0,
         blur: 12.0,
+        inner: false,
+        more: Vec::new(),
     };
     let base_glow = coursecraft_course::Glow {
         color: coursecraft_course::Color("#FFCC00".to_owned()),
@@ -10270,6 +10276,8 @@ fn populate_missed_base_fields(s: &mut Session, crop: coursecraft_course::CropRe
         dash_pattern: None,
         join: coursecraft_course::LineJoin::Miter,
         miter_limit: None,
+        cap: Default::default(),
+        gradient: None,
     };
     let text_style = coursecraft_course::TextStyle {
         size: 20.0,
@@ -12575,7 +12583,7 @@ fn registry_labels_and_menu_leaves_use_sentence_case() {
     };
 
     let cmds = crate::registry();
-    assert_eq!(cmds.len(), 287, "unexpected registry command count");
+    assert_eq!(cmds.len(), 300, "unexpected registry command count");
 
     for cmd in cmds {
         check_phrase(cmd.label, &format!("label for {}", cmd.id));
@@ -14148,6 +14156,7 @@ fn r5_01_registry_golden_lock() {
         ),
         ("theme.set_color_slot", true, UndoScope::FullCourse, false),
         ("course.recolor", true, UndoScope::FullCourse, false),
+        ("course.fix_contrast", true, UndoScope::FullCourse, false),
         ("text_style.create", true, UndoScope::FullCourse, false),
         ("text_style.update", true, UndoScope::FullCourse, false),
         ("text_style.delete", true, UndoScope::FullCourse, false),
@@ -14263,6 +14272,7 @@ fn r5_01_registry_golden_lock() {
             true,
         ),
         ("object.update", true, UndoScope::SingleSlide, true),
+        ("object.move_to_layer", true, UndoScope::SingleSlide, true),
         ("object.reorder", true, UndoScope::SingleSlide, true),
         ("object.align", true, UndoScope::SingleSlide, true),
         ("object.distribute", true, UndoScope::SingleSlide, true),
@@ -14303,6 +14313,7 @@ fn r5_01_registry_golden_lock() {
         ("object.set_fill_style", true, UndoScope::SingleSlide, true),
         ("object.set_shadow", true, UndoScope::SingleSlide, true),
         ("object.set_glow", true, UndoScope::SingleSlide, true),
+        ("object.set_backdrop", true, UndoScope::SingleSlide, true),
         ("object.apply_style", true, UndoScope::SingleSlide, true),
         ("object.set_drag", true, UndoScope::SingleSlide, true),
         ("object.set_lottie", true, UndoScope::SingleSlide, true),
@@ -14426,10 +14437,15 @@ fn r5_01_registry_golden_lock() {
         ("table.set_options", true, UndoScope::SingleSlide, true),
         ("table.set_style", true, UndoScope::SingleSlide, true),
         ("table.format_cells", true, UndoScope::SingleSlide, true),
+        ("chart.set_data", true, UndoScope::SingleSlide, true),
+        ("chart.paste", true, UndoScope::SingleSlide, true),
+        ("chart.set_options", true, UndoScope::SingleSlide, true),
+        ("chart.set_series", true, UndoScope::SingleSlide, true),
         ("trigger.add", true, UndoScope::SingleSlide, false),
         ("trigger.update", true, UndoScope::SingleSlide, false),
         ("trigger.move", true, UndoScope::SingleSlide, false),
         ("trigger.delete", true, UndoScope::SingleSlide, false),
+        ("trigger.edit_many", true, UndoScope::FullCourse, false),
         ("resource.add", true, UndoScope::CourseHeader, false),
         ("resource.update", true, UndoScope::CourseHeader, false),
         ("resource.remove", true, UndoScope::CourseHeader, false),
@@ -14441,6 +14457,7 @@ fn r5_01_registry_golden_lock() {
         ("glossary.sort", true, UndoScope::CourseHeader, false),
         ("variable.add", true, UndoScope::CourseHeader, false),
         ("variable.set_value", true, UndoScope::CourseHeader, false),
+        ("variable.set_options", true, UndoScope::CourseHeader, false),
         ("variable.rename", true, UndoScope::FullCourse, false),
         ("variable.change_type", true, UndoScope::CourseHeader, false),
         ("variable.duplicate", true, UndoScope::CourseHeader, false),
@@ -14704,10 +14721,10 @@ fn r5_01_registry_golden_lock() {
             slide_val
         ));
     }
-    assert_eq!(table.len(), 43_741, "registry golden table byte length");
+    assert_eq!(table.len(), 46_799, "registry golden table byte length");
     assert_eq!(
         fnv1a_64(table.as_bytes()),
-        10113947589320792620,
+        18094000592236668667,
         "registry golden table FNV-1a hash"
     );
 }
@@ -17708,6 +17725,7 @@ fn tr_13_course_set_tracking_sets_clears_and_undoes() {
             quiz: Some(QuizTracking {
                 slide: Some("missing_results".into())
             }),
+            ..Default::default()
         }
     );
 
@@ -17722,6 +17740,7 @@ fn tr_13_course_set_tracking_sets_clears_and_undoes() {
             quiz: Some(QuizTracking {
                 slide: Some("missing_results".into())
             }),
+            ..Default::default()
         }
     );
 
@@ -17766,6 +17785,9 @@ fn tr_13_course_set_tracking_rejects_invalid_params() {
         json!({ "quiz": { "slide": "bad id" } }),
         json!({ "quiz": { "slide": overlong_id } }),
         json!({ "slides_viewed": { "mode": "all" }, "quiz": { "slide": "bad id" } }),
+        json!({ "slides_viewed": { "mode": "all" }, "rule": "some" }),
+        json!({ "slides_viewed": { "mode": "all" }, "variable": "missing" }),
+        json!({ "rule": "all", "variable": 3 }),
     ] {
         let err = s
             .execute("course.set_tracking", &bad_params)
@@ -17781,6 +17803,43 @@ fn tr_13_course_set_tracking_rejects_invalid_params() {
         );
         assert_eq!(s.undo_len(), 0);
     }
+}
+
+#[test]
+fn course_set_tracking_combines_options_and_follows_a_renamed_variable() {
+    use coursecraft_course::TrackingRule;
+
+    let mut s = Session::blank("Tracking Rule Test");
+    ok(
+        &mut s,
+        "variable.add",
+        json!({ "name": "done", "value": false }),
+    );
+    ok(
+        &mut s,
+        "course.set_tracking",
+        json!({ "slides_viewed": { "mode": "all" }, "variable": "done", "rule": "all" }),
+    );
+    assert_eq!(s.course.tracking.rule, TrackingRule::All);
+    assert_eq!(s.course.tracking.variable.as_deref(), Some("done"));
+    assert!(s.course.tracking.slides_viewed.is_some());
+
+    ok(
+        &mut s,
+        "variable.rename",
+        json!({ "name": "done", "new_name": "finished" }),
+    );
+    assert_eq!(s.course.tracking.variable.as_deref(), Some("finished"));
+
+    // Leaving a key out keeps it; `null` turns the option off.
+    ok(
+        &mut s,
+        "course.set_tracking",
+        json!({ "variable": null, "rule": "any" }),
+    );
+    assert_eq!(s.course.tracking.variable, None);
+    assert_eq!(s.course.tracking.rule, TrackingRule::Any);
+    assert!(s.course.tracking.slides_viewed.is_some());
 }
 
 #[test]
@@ -19819,6 +19878,34 @@ fn m43_s2_set_strings_round_trip_and_clears_default_or_empty() {
 }
 
 #[test]
+fn set_strings_takes_the_label_in_the_course_language_as_the_default() {
+    let mut s = Session::blank("Test");
+    s.execute("course.update", &json!({ "language": "it" }))
+        .unwrap();
+    s.execute(
+        "course.set_strings",
+        &json!({ "strings": { "submit": "Invia", "pause": "Pause" } }),
+    )
+    .unwrap();
+    assert_eq!(s.course.strings.get("submit"), None);
+    // The author wants the English word: it is kept.
+    assert_eq!(s.course.chrome_string("pause"), "Pause");
+    s.execute(
+        "course.set_strings",
+        &json!({ "strings": { "pause": "Pausa" } }),
+    )
+    .unwrap();
+    assert!(s.course.strings.is_empty());
+
+    let mut preset = s.execute("course.export_player", &json!({})).unwrap();
+    preset["strings"] = json!({ "submit": "Submit", "pause": "Pausa" });
+    s.execute("course.import_player", &json!({ "json": preset }))
+        .unwrap();
+    assert_eq!(s.course.chrome_string("submit"), "Submit");
+    assert_eq!(s.course.strings.len(), 1);
+}
+
+#[test]
 fn m43_s2_set_strings_rejects_unknown_key_atomically() {
     let mut s = Session::blank("Test");
     s.execute(
@@ -19925,6 +20012,23 @@ fn m43_s3_export_import_player_round_trip_between_courses() {
     assert_eq!(b.course.player, a.course.player);
     assert_eq!(b.course.theme.player, a.course.theme.player);
     assert_eq!(b.course.strings, a.course.strings);
+}
+
+#[test]
+fn a_player_preset_never_carries_the_english_label_switch() {
+    let mut a = Session::blank("Course A");
+    a.course.player.show_nav = false;
+    a.course.player.english_labels = true;
+    let mut preset = a.execute("course.export_player", &json!({})).unwrap();
+    assert!(preset["player"].get("english_labels").is_none());
+
+    // A preset written by hand or by another tool.
+    preset["player"]["english_labels"] = json!(true);
+    let mut b = Session::blank("Course B");
+    b.execute("course.import_player", &json!({ "json": preset }))
+        .unwrap();
+    assert!(!b.course.player.show_nav);
+    assert!(!b.course.player.english_labels);
 }
 
 #[test]
@@ -23288,4 +23392,21 @@ fn m110_s10_the_built_in_packs_are_listed_without_changing_the_course() {
             && p["variants"].as_array().is_some_and(|v| !v.is_empty())
     }));
     assert_eq!(session.course, before);
+}
+
+#[test]
+fn course_set_player_sets_the_resume_choice_and_undoes() {
+    use coursecraft_course::ResumeMode;
+    let mut s = Session::blank("Title");
+    ok(&mut s, "course.set_player", json!({ "resume": "ask" }));
+    assert_eq!(s.course.player.resume, ResumeMode::Ask);
+    ok(&mut s, "course.set_player", json!({ "resume": "never" }));
+    assert_eq!(s.course.player.resume, ResumeMode::Never);
+    assert!(
+        s.execute("course.set_player", &json!({ "resume": "sometimes" }))
+            .is_err()
+    );
+    assert_eq!(s.course.player.resume, ResumeMode::Never);
+    s.undo().unwrap();
+    assert_eq!(s.course.player.resume, ResumeMode::Ask);
 }

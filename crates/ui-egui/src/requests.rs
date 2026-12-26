@@ -2,7 +2,9 @@
 
 use crate::dock;
 use crate::question_media::PickKind;
-use crate::{ExampleId, PublishStandard, ReviewFormat, ReviewOptionsView, TemplateId};
+use crate::{
+    ExampleId, PublishStandard, ReviewFormat, ReviewOptionsView, TemplateId, VideoCaptions,
+};
 
 /// Which kind of file a [`PendingImagePick::FormMedia`] pick waits for.
 pub type FormPickKind = PickKind;
@@ -118,6 +120,9 @@ pub enum EditorRequest {
     },
     Quit,
     PickImage,
+    /// Ask the system's own picker for one still picture of a screen, window or area;
+    /// answer with [`crate::Editor::insert_screenshot`] (desktop only).
+    TakeScreenshot,
     /// Choose one or more picture files to add as states on an image object.
     PickStatePictures {
         slide: String,
@@ -164,8 +169,19 @@ pub enum EditorRequest {
     PickDocument,
     ExportTranslation {
         target_language: String,
+        format: coursecraft_format::translation::TranslationFormat,
     },
     ImportTranslation,
+    /// Find and read the spelling dictionary for a course language, away from
+    /// the interface thread, and answer with `Editor::set_dictionary` (desktop
+    /// only; sent only after `Editor::enable_dictionary_files`).
+    LoadDictionary {
+        language: String,
+    },
+    /// Choose a folder of spelling dictionaries (desktop only).
+    PickDictionaryFolder,
+    /// Stop using the picked folder.
+    ClearDictionaryFolder,
     /// Choose a CSV file of quiz questions to import into a question bank.
     ImportQuestionsCsv,
     /// Choose one or more review CSV files to import as course comments
@@ -198,6 +214,8 @@ pub enum EditorRequest {
         width: u32,
         /// Frames per second.
         fps: u32,
+        /// Captions beside or in the picture.
+        captions: VideoCaptions,
         /// Which part of the course to export.
         scope: coursecraft_course::PublishScope,
     },
@@ -237,6 +255,9 @@ pub enum EditorRequest {
         /// Editor performance mode (`Auto` / `Standard` / `Lite`).
         performance_mode: coursecraft_render::PerformanceMode,
     },
+    /// Preferences › Saving and versions: delete the courses autosaved in this browser
+    /// (web only). The host asks first.
+    DeleteBrowserAutosaves,
     /// Preferences › Writing › Your name: the display name used on comment
     /// replies, to save.
     SetAuthorName(String),
@@ -454,6 +475,8 @@ pub enum EditorRequest {
     SetRecentCommands(Vec<String>),
     /// Persist the selected preview device viewport.
     SetPreviewDevice(crate::PreviewDevice),
+    /// Save how the preview opens (its ⚙ menu).
+    SetPreviewSettings(crate::PreviewSettings),
     /// Ask the desktop host to check which offline transcription models are installed.
     TranscribeCheckModels,
     /// Download an offline transcription model (desktop only). `include_aligner`

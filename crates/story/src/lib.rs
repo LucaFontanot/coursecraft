@@ -47,10 +47,13 @@ pub const EXPERIMENTAL_QUESTION_NOTE: &str =
 pub mod census;
 mod hash;
 mod import;
+pub mod inspect;
 pub mod model;
 mod repair;
 mod xml;
 
+#[cfg(test)]
+mod m56_tests;
 #[cfg(test)]
 mod m76_master_import_tests;
 #[cfg(test)]
@@ -136,6 +139,9 @@ pub enum NoteKind {
     Repaired,
     /// A converted question whose kind is experimental and should be checked by the author.
     Experimental,
+    /// A setting the author should know about: one that changes how the course starts or
+    /// reports, or one whose effect in the project is not known.
+    Setting,
 }
 
 impl NoteKind {
@@ -151,6 +157,7 @@ impl NoteKind {
             Self::Animation => "animations approximated",
             Self::Repaired => "items removed after validation",
             Self::Experimental => "experimental questions to check",
+            Self::Setting => "settings to check",
         }
     }
 }

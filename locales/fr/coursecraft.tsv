@@ -1007,7 +1007,6 @@
 	Conditional	Conditionnel
 	Configure AI in Settings first	Configurez d’abord l’IA dans les Paramètres
 	Configure an AI provider or local agent connection.	Configurer un fournisseur d’IA ou la connexion à un agent local.
-	Configure playback and volume settings for the selected audio.	Régler la lecture et le volume de l’audio sélectionné.
 	Confirm	Confirmer
 	Connect	Connecter
 	Connect an AI Agent…	Connecter un agent IA…
@@ -1077,6 +1076,7 @@
 	Could not clear captions.	Impossible d’effacer les sous-titres.
 	Could not create temporary video file: {reason}	Impossible de créer le fichier vidéo temporaire : {reason}
 	Could not decode audio: {reason}	Impossible de lire l’audio : {reason}
+	Could not decode video	Impossible de décoder la vidéo
 	Could not encode the recording.	Impossible d’encoder l’enregistrement.
 	Could not export captions: {reason}	Impossible d’exporter les sous-titres : {reason}
 	Could not insert summary slide.	Impossible d’insérer la diapositive de résumé.
@@ -1084,6 +1084,7 @@
 	Could not insert the question slide.	Impossible d’insérer la diapositive de question.
 	Could not insert the quiz.	Impossible d’insérer le quiz.
 	Could not open video: {reason}	Impossible d’ouvrir la vidéo : {reason}
+	Could not play this clip	Impossible de lire ce clip
 	Could not prepare preview audio.	Impossible de préparer l’aperçu audio.
 	Could not prepare video: {reason}	Impossible de préparer la vidéo : {reason}
 	Could not read captions: {reason}	Impossible de lire les sous-titres : {reason}
@@ -1186,6 +1187,7 @@
 	Create new	Nouveau groupe
 	Create scenes and slides from a structured outline.	Créer des scènes et des diapositives à partir d’un plan.
 	Credits	Crédits
+	Credits and source code	Crédits et code source
 	Credits, one on each line	Crédits, un par ligne
 	Crop	Recadrer
 	Crop area preview	Aperçu de la zone recadrée
@@ -2682,6 +2684,7 @@
 	No answers reported yet.	Aucune réponse envoyée pour le moment.
 	No audio loaded	Aucun audio chargé
 	No audio loaded.	Aucun audio chargé.
+	No audio output device	Aucun périphérique de sortie audio
 	No automated accessibility findings.	Aucun problème d’accessibilité détecté.
 	No built-in variable matches the search.	Aucune variable intégrée ne correspond à la recherche.
 	No bullets to align	Aucune puce à aligner
@@ -3180,6 +3183,7 @@
 	Player settings	Paramètres du lecteur
 	Player settings…	Paramètres du lecteur…
 	Player text labels	Libellés du lecteur
+	Playing in the editor is desktop-only	La lecture dans l’éditeur est réservée à la version de bureau
 	Plays under every slide.	Joué en fond sur chaque diapositive.
 	Plum	Prune
 	Plus	Plus
@@ -3927,6 +3931,7 @@
 	Set table style options	Définir les options de style du tableau
 	Set text	Définir le texte
 	Set text box fill	Définir le remplissage de la zone de texte
+	Set the background audio that plays across the course.	Définissez l’audio de fond diffusé dans tout le cours.
 	Set the background fill colour of the selected button.	Définir la couleur de fond du bouton sélectionné.
 	Set the background highlight colour behind the selected text.	Définir la couleur de surlignage derrière le texte sélectionné.
 	Set the border colour and style of the selected shape.	Définir la couleur et le style de bordure de la forme sélectionnée.
@@ -4971,6 +4976,7 @@
 	Version History…	Historique des versions…
 	Version history	Historique des versions
 	Version history…	Historique des versions…
+	Version {version}	Version {version}
 	Versions to keep	Versions à conserver
 	Vert 270	Vert 270
 	Vert 90	Vert 90
@@ -5191,7 +5197,6 @@
 	a. b. c.	a. b. c.
 	accepted_{idx}	accepted_{idx}
 	all()	toutes()
-	an About window	une fenêtre À propos
 	and	et
 	and {n} more	et {n} de plus
 	anim_sequence_{which}	anim_sequence_{which}
@@ -5269,7 +5274,6 @@
 	option{n}	option{n}
 	pair_left_{pair_id}	pair_left_{pair_id}
 	pair_right_{pair_id}	pair_right_{pair_id}
-	playing one media object in the editor	lecture d’un média dans l’éditeur
 	previous slide	la diapositive précédente
 	progress body	données de progression
 	question bank	banque de questions
@@ -5297,7 +5301,6 @@
 	text box	zone de texte
 	text boxes	zones de texte
 	text is hard to read on the background	le texte est difficile à lire sur l’arrière-plan
-	the course audio options	les options audio du cours
 	the following	les éléments suivants
 	the pack has no design with the same name or places	le pack n’a pas de design avec le même nom ou les mêmes emplacements
 	the user clicks outside of {object}	l’utilisateur clique en dehors de {object}

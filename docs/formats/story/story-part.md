@@ -10,7 +10,7 @@ Root element `story`, reached through the package's `main` relationship.
 | `pG` | GUID of the scene shown first (the start scene) |
 | `defRadStyle`, `defChkStyle` | default radio and checkbox styles |
 | `renderingEngineType` | text renderer (`DirectWrite` seen) |
-| `UseNewAutofitDefaults`, `UseNewFontScaling`, `autofitUpgraded`, `reviewItemLinkingUpgraded`, `defaultGenerateCC` | upgrade and behaviour flags; they change how text is measured, so an importer must read them before laying out text ❓ |
+| `UseNewAutofitDefaults`, `UseNewFontScaling`, `autofitUpgraded`, `reviewItemLinkingUpgraded`, `defaultGenerateCC` | upgrade and behaviour flags; they change how text is measured, so an importer must read them before laying out text ❓. Half of the projects that carry the two autofit flags have them on, half off, and what they change is not known, so the importer reports `autoFit` instead of using it |
 
 ## Children, in saved order ✅
 
@@ -29,8 +29,8 @@ One `var` per variable, built-in or the author's own.
 | `val` | initial value as text (`true`/`false`, a number, a string; empty for computed ones) | ✅ |
 | `type` | `builtIn`, `user` (author variables: `num`, `bool` and `text` all seen) or `prop` (bound to an object property, e.g. a quiz's score) | ✅ |
 | `propPath` | binding path into the published runtime (`_playerVars.<name>`, `_player.<shortId>.$<Prop>`) | 🟡 |
-| `isRandom`, `randomMin`, `randomMax` | random initial number (needs the `RandomVariables` feature) | 🟡 |
-| `defaultEmptyIfZero` | number shown empty when zero | 🟡 |
+| `isRandom`, `randomMin`, `randomMax` | random initial number (needs the `RandomVariables` feature) → `random_start` | ✅ |
+| `defaultEmptyIfZero` | number shown empty when zero → `empty_when_zero` | ✅ |
 | child `localizedValue` | translation slot for text values | 🟡 |
 
 Built-in GUIDs look fixed across projects (they are well-formed but hand-picked), so built-ins can

@@ -23,6 +23,24 @@
 //!    name (u32 LE), a type tag (0 Bool, 1 Number, 2 Text) and the value as in `cc1:`.
 //! 10. `answers`: varint count, then per answer: slide index (varint),
 //!     [`question_key`] (u16 LE), `correct` (1 byte), `attempts` and `points` (varints).
+//! 11. `quiz_clocks`: varint count, then per clock: [`name_key`] of the quiz id (u32 LE,
+//!     of the empty name for the course-wide quiz), the milliseconds left (varint) and a
+//!     byte of flags (1 running, 2 time is up). Data with none of the sections 11 to 13
+//!     ends after the answers, as it did before they existed; the count is 0 only when
+//!     another section follows.
+//! 12. `videos_watched`: varint count of slides, then for each: slide index (varint),
+//!     varint count of videos, and [`video_key`] of each video's object id (u16 LE). The
+//!     count is 0 only when section 13 follows.
+//! 13. `reports`, only once the course has handled an input: a flags byte (bit 0 the
+//!     slides-viewed option reported, bit 1 the variable option, bit 2 the `all` rule,
+//!     bit 3 a quiz result waits). With bit 3: `raw`, `max` and `percent` (varints) and
+//!     the status byte (0 passed, 1 failed, 2 completed). Data without this section
+//!     has its reports worked out from the rest of the progress on resume.
+//! 14. `visited_objects`, only when there are any: varint count of slides (never 0), then
+//!     for each: slide index (varint), [`layout_key`] (u16 LE), varint count, then the
+//!     object indices (varints, numbered as in part 8). The sections 11 to 13 are then
+//!     always there. Bit 4 of the flags of part 13 is set when that part is there only
+//!     for this one, because the course has handled no input.
 //!
 //! # Reading
 //!
@@ -36,6 +54,8 @@
 //! - Another build: the progress is imported. Entries whose slide, layout,
 //!   variable or question no longer match are dropped, so they start fresh, and
 //!   the rest is kept. [`SuspendImport`] says what was dropped.
+//!
+//! A watched video the slide no longer has is left out in both cases.
 
 use std::collections::BTreeMap;
 
@@ -47,7 +67,14 @@ use super::{
     index_to_group_state, index_to_state, rebuild_initial_states, slide_interactive_groups,
     slide_objects, state_to_index,
 };
-use crate::{Answer, PlayerState};
+use crate::{Answer, CompletionStatus, PlayerState, QuizClock, QuizResult, TrackingReports};
+
+const SLIDES_REPORTED: u8 = 1;
+const VARIABLE_REPORTED: u8 = 1 << 1;
+const ALL_REPORTED: u8 = 1 << 2;
+const QUIZ_WAITS: u8 = 1 << 3;
+/// The section is there only for the one after it.
+const NOT_SETTLED: u8 = 1 << 4;
 
 /// What importing progress saved by another build kept and dropped.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -158,6 +185,11 @@ fn layout_key(slide: &Slide) -> u16 {
         }
     }
     h.u16()
+}
+
+/// Key of a video's object id.
+fn video_key(id: &str) -> u16 {
+    Fnv::new().bytes(b"v").bytes(id.as_bytes()).u16()
 }
 
 /// Key of a variable name.
@@ -371,7 +403,186 @@ pub(super) fn encode(course: &Course, st: &PlayerState) -> String {
         encode_varint(u64::from(answer.points), &mut buf);
     }
 
+    // Videos watched to the end, where Next waits for them.
+    let videos: Vec<(usize, Vec<u16>)> = slides
+        .iter()
+        .enumerate()
+        .filter_map(|(i, slide)| {
+            let watched = st.videos_watched.get(&slide.id)?;
+            let keys: Vec<u16> = slide_objects(slide)
+                .filter(|obj| watched.contains(&obj.id))
+                .map(|obj| video_key(&obj.id))
+                .collect();
+            (!keys.is_empty()).then_some((i, keys))
+        })
+        .collect();
+    // A session that has not started has nothing to say about its reports.
+    let settled = st.tracking_reports.settled;
+    let visited = visited_objects(&slides, st);
+    // Section 14 can only be told from section 13 when that is there too.
+    let reports = settled || !visited.is_empty();
+    let more = reports || !videos.is_empty();
+    if more || !st.quiz_clocks.is_empty() {
+        encode_varint(st.quiz_clocks.len() as u64, &mut buf);
+        for (quiz, clock) in &st.quiz_clocks {
+            buf.extend_from_slice(&name_key(quiz).to_le_bytes());
+            encode_varint(clock.remaining_ms, &mut buf);
+            buf.push(u8::from(clock.running) | (u8::from(clock.expired) << 1));
+        }
+    }
+    if more {
+        encode_varint(videos.len() as u64, &mut buf);
+        for (i, keys) in videos {
+            encode_varint(i as u64, &mut buf);
+            encode_varint(keys.len() as u64, &mut buf);
+            for key in keys {
+                push_u16(&mut buf, key);
+            }
+        }
+    }
+
+    if reports {
+        push_reports(&mut buf, st);
+    }
+    push_visited_objects(&visited, &mut buf);
+
     format!("{SUSPEND_PREFIX}{}", encode_base64url(&buf))
+}
+
+/// One slide's visited objects: slide index, layout key, object indices.
+type SavedVisited = (usize, u16, Vec<u64>);
+
+/// The objects `object_visited` conditions ask about that were visited, by slide.
+fn visited_objects(slides: &[&Slide], st: &PlayerState) -> Vec<SavedVisited> {
+    let mut saved = Vec::new();
+    for (slide_idx, slide) in slides.iter().enumerate() {
+        let Some(visited) = st.visited_objects.get(&slide.id) else {
+            continue;
+        };
+        let indices: Vec<u64> = unit_ids(slide)
+            .enumerate()
+            .filter(|(_, id)| visited.contains(*id))
+            .map(|(i, _)| i as u64)
+            .collect();
+        if !indices.is_empty() {
+            saved.push((slide_idx, layout_key(slide), indices));
+        }
+    }
+    saved
+}
+
+/// The last section, left out when nothing was visited.
+fn push_visited_objects(saved: &[SavedVisited], buf: &mut Vec<u8>) {
+    if saved.is_empty() {
+        return;
+    }
+    encode_varint(saved.len() as u64, buf);
+    for (slide_idx, layout, indices) in saved {
+        encode_varint(*slide_idx as u64, buf);
+        push_u16(buf, *layout);
+        encode_varint(indices.len() as u64, buf);
+        for i in indices {
+            encode_varint(*i, buf);
+        }
+    }
+}
+
+/// Reads what [`push_visited_objects`] wrote, for a play order of `n` slides. Called only
+/// when bytes remain: the section is never written empty, so a count of 0 is not valid.
+fn read_visited_objects(c: &mut Cursor<'_>, n: usize) -> Result<Vec<SavedVisited>, SuspendError> {
+    let count = c.read_bounded_count()?;
+    if count == 0 {
+        return Err(SuspendError::TrailingBytes);
+    }
+    let mut out = Vec::with_capacity(count);
+    for _ in 0..count {
+        let slide = c.read_index(n)?;
+        let layout = c.read_u16()?;
+        let entries = c.read_bounded_count()?;
+        let mut list = Vec::with_capacity(entries);
+        for _ in 0..entries {
+            list.push(c.read_varint()?);
+        }
+        out.push((slide, layout, list));
+    }
+    Ok(out)
+}
+
+/// Puts the saved visited objects into `st`. `mapped` turns a saved slide index into the
+/// current one. A changed slide starts with nothing visited, as its object states start
+/// afresh; with `strict` (the same build) it is corrupt data.
+fn apply_visited_objects(
+    slides: &[&Slide],
+    mapped: impl Fn(usize) -> Option<usize>,
+    saved: &[SavedVisited],
+    strict: bool,
+    st: &mut PlayerState,
+) -> Result<(), SuspendError> {
+    for (i, layout, indices) in saved {
+        let Some(slide) = mapped(*i).and_then(|j| slides.get(j)) else {
+            continue;
+        };
+        if layout_key(slide) != *layout {
+            if strict {
+                return Err(SuspendError::InvalidObjectIndex);
+            }
+            continue;
+        }
+        let ids: Vec<&str> = unit_ids(slide).collect();
+        for index in indices {
+            match usize::try_from(*index).ok().and_then(|i| ids.get(i)) {
+                Some(id) => {
+                    st.visited_objects
+                        .entry(slide.id.clone())
+                        .or_default()
+                        .insert((*id).to_owned());
+                }
+                None if strict => return Err(SuspendError::InvalidObjectIndex),
+                None => {}
+            }
+        }
+    }
+    Ok(())
+}
+
+/// The ids of the slide's objects, then of its interactive groups: the object numbering.
+fn unit_ids(slide: &Slide) -> impl Iterator<Item = &str> {
+    slide_objects(slide).map(|o| o.id.as_str()).chain(
+        slide_interactive_groups(slide)
+            .into_iter()
+            .map(|g| g.id.as_str()),
+    )
+}
+
+/// What the completion options reported, and the quiz result that waits.
+fn push_reports(buf: &mut Vec<u8>, st: &PlayerState) {
+    let reports = &st.tracking_reports;
+    let status = |held: &QuizResult| match held.status {
+        CompletionStatus::Passed => Some(0),
+        CompletionStatus::Failed => Some(1),
+        CompletionStatus::Completed => Some(2),
+        CompletionStatus::Incomplete => None,
+    };
+    let held = reports.quiz.and_then(|held| Some((held, status(&held)?)));
+    let mut flags = 0;
+    for (set, bit) in [
+        (st.slides_tracking_reported, SLIDES_REPORTED),
+        (reports.variable, VARIABLE_REPORTED),
+        (reports.all, ALL_REPORTED),
+        (held.is_some(), QUIZ_WAITS),
+        (!reports.settled, NOT_SETTLED),
+    ] {
+        if set {
+            flags |= bit;
+        }
+    }
+    buf.push(flags);
+    if let Some((held, status)) = held {
+        encode_varint(u64::from(held.raw), buf);
+        encode_varint(u64::from(held.max), buf);
+        encode_varint(u64::from(held.percent), buf);
+        buf.push(status);
+    }
 }
 
 /// One saved slide's object states: slide index, layout key, (object, state) indices.
@@ -388,6 +599,11 @@ struct Saved {
     objects: Vec<SavedObjects>,
     variables: Vec<(u32, Value)>,
     answers: Vec<(usize, u16, Answer)>,
+    quiz_clocks: Vec<(u32, QuizClock)>,
+    videos: Vec<(usize, Vec<u16>)>,
+    /// Whether the slides-viewed option reported, and the other reports.
+    reports: Option<(bool, TrackingReports)>,
+    visited_objects: Vec<SavedVisited>,
 }
 
 impl Cursor<'_> {
@@ -516,6 +732,58 @@ fn read_saved(raw: &[u8]) -> Result<Saved, SuspendError> {
         ));
     }
 
+    let mut quiz_clocks = Vec::new();
+    if !c.is_empty() {
+        let count = c.read_bounded_count()?;
+        // Written empty only in front of another section.
+        if count == 0 && c.is_empty() {
+            return Err(SuspendError::TrailingBytes);
+        }
+        for _ in 0..count {
+            let key = c.read_u32()?;
+            let remaining_ms = c.read_varint()?;
+            let flags = c.read_byte()?;
+            if flags > 3 {
+                return Err(SuspendError::CorruptData);
+            }
+            quiz_clocks.push((
+                key,
+                QuizClock {
+                    remaining_ms,
+                    running: flags & 1 != 0,
+                    expired: flags & 2 != 0,
+                    pending_submit: false,
+                },
+            ));
+        }
+    }
+    let mut videos = Vec::new();
+    if !c.is_empty() {
+        let count = c.read_bounded_count()?;
+        if count == 0 && c.is_empty() {
+            // Written empty only in front of the reports.
+            return Err(SuspendError::TrailingBytes);
+        }
+        for _ in 0..count {
+            let slide = c.read_index(n)?;
+            let entries = c.read_bounded_count()?;
+            let mut keys = Vec::with_capacity(entries);
+            for _ in 0..entries {
+                keys.push(c.read_u16()?);
+            }
+            videos.push((slide, keys));
+        }
+    }
+    let reports = if c.is_empty() {
+        None
+    } else {
+        Some(read_reports(&mut c)?)
+    };
+    let visited_objects = if c.is_empty() {
+        Vec::new()
+    } else {
+        read_visited_objects(&mut c, n)?
+    };
     if !c.is_empty() {
         return Err(SuspendError::TrailingBytes);
     }
@@ -529,7 +797,48 @@ fn read_saved(raw: &[u8]) -> Result<Saved, SuspendError> {
         objects,
         variables,
         answers,
+        quiz_clocks,
+        videos,
+        reports,
+        visited_objects,
     })
+}
+
+fn read_reports(c: &mut Cursor<'_>) -> Result<(bool, TrackingReports), SuspendError> {
+    let flags = c.read_byte()?;
+    let known = SLIDES_REPORTED | VARIABLE_REPORTED | ALL_REPORTED | QUIZ_WAITS | NOT_SETTLED;
+    if flags & !known != 0 {
+        return Err(SuspendError::CorruptData);
+    }
+    let quiz = if flags & QUIZ_WAITS == 0 {
+        None
+    } else {
+        let raw = c.read_u32_varint()?;
+        let max = c.read_u32_varint()?;
+        let percent = u8::try_from(c.read_u32_varint()?)
+            .ok()
+            .filter(|percent| *percent <= 100)
+            .ok_or(SuspendError::CorruptData)?;
+        let status = match c.read_byte()? {
+            0 => CompletionStatus::Passed,
+            1 => CompletionStatus::Failed,
+            2 => CompletionStatus::Completed,
+            _ => return Err(SuspendError::CorruptData),
+        };
+        Some(QuizResult {
+            raw,
+            max,
+            percent,
+            status,
+        })
+    };
+    let reports = TrackingReports {
+        variable: flags & VARIABLE_REPORTED != 0,
+        all: flags & ALL_REPORTED != 0,
+        quiz,
+        settled: flags & NOT_SETTLED == 0,
+    };
+    Ok((flags & SLIDES_REPORTED != 0, reports))
 }
 
 /// Pair saved slide keys with the current play order: each saved slide takes the
@@ -650,6 +959,8 @@ pub(super) fn decode(
         }
     }
 
+    apply_visited_objects(&slides, mapped, &saved.visited_objects, strict, &mut st)?;
+
     super::normalize_button_sets(&slides, &mut st);
 
     for (key, val) in saved.variables {
@@ -676,6 +987,56 @@ pub(super) fn decode(
             _ if strict => return Err(SuspendError::CorruptData),
             _ => report.answers_dropped = report.answers_dropped.saturating_add(1),
         }
+    }
+
+    // A clock whose quiz or limit is gone is dropped; a limit made shorter caps the rest.
+    for (key, mut clock) in saved.quiz_clocks {
+        let timed = std::iter::once(("", course.quiz))
+            .chain(
+                course
+                    .quizzes
+                    .iter()
+                    .map(|quiz| (quiz.id.as_str(), Some(quiz.settings))),
+            )
+            .find_map(|(id, settings)| {
+                let limit_s = settings?.time_limit_s?;
+                (name_key(id) == key).then_some((id, limit_s))
+            });
+        match timed {
+            Some((id, limit_s)) => {
+                let limit_ms = u64::from(limit_s).saturating_mul(1000);
+                clock.remaining_ms = clock.remaining_ms.min(limit_ms);
+                st.quiz_clocks.insert(id.to_owned(), clock);
+            }
+            None if strict => return Err(SuspendError::CorruptData),
+            None => {}
+        }
+    }
+
+    for (i, keys) in saved.videos {
+        let Some(slide) = mapped(i).and_then(|j| slides.get(j)) else {
+            continue;
+        };
+        let watched: std::collections::BTreeSet<String> = slide_objects(slide)
+            .filter(|obj| {
+                matches!(obj.kind, coursecraft_course::ObjectKind::Video { .. })
+                    && keys.contains(&video_key(&obj.id))
+            })
+            .map(|obj| obj.id.clone())
+            .collect();
+        if !watched.is_empty() {
+            st.videos_watched.insert(slide.id.clone(), watched);
+        }
+    }
+
+    if let Some((slides_viewed, mut reports)) = saved.reports {
+        // This build may no longer hold a quiz result back.
+        let tracking = &course.tracking;
+        if tracking.rule != coursecraft_course::TrackingRule::All || tracking.quiz.is_none() {
+            reports.quiz = None;
+        }
+        st.slides_tracking_reported = slides_viewed;
+        st.tracking_reports = reports;
     }
 
     super::clean_resumed_drop_states(&slides, &mut st);

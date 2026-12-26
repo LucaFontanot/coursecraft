@@ -340,7 +340,7 @@ fn condition_references_state(cond: &Condition, obj_id: &str, state_name: &str) 
             .iter()
             .any(|c| condition_references_state(c, obj_id, state_name)),
         Condition::Not(inner) => condition_references_state(inner, obj_id, state_name),
-        Condition::Compare { .. } => false,
+        Condition::Compare { .. } | Condition::ObjectVisited { .. } => false,
     }
 }
 
@@ -1145,6 +1145,7 @@ fn start_inline_rename(editor: &mut Editor, state_name: &str) {
 pub(crate) fn state_has_overrides(state: &StateDef) -> bool {
     state.fill.is_some()
         || state.text.is_some()
+        || state.description.is_some()
         || state.src.is_some()
         || state.fill_style.is_some()
         || state.clear_fill_style

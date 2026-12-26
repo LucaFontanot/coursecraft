@@ -9,6 +9,7 @@ Third-party assets shipped with CourseCraft. Every asset added must get a row he
 | `crates/render/fonts/Phosphor*.ttf` | Phosphor Icons, subset | Phosphor Icons | https://github.com/phosphor-icons/homepage | MIT, in `crates/render/fonts/LICENSE-Phosphor.txt` |
 | `crates/media/fonts/SymbolsFallback.ttf` | CourseCraft Symbols, a 39-glyph subset of DejaVu Sans (renamed, as its licence requires) | Bitstream, Inc., Tavmjong Bah and the DejaVu contributors | https://dejavu-fonts.github.io | Bitstream Vera licence, in `crates/media/fonts/LICENSE-DejaVu.txt` |
 | `crates/media/fonts/SymbolsUnicode.ttf` | Unicode symbol font, a 815-character subset of Noto Sans Symbols 2 | The Noto Project Authors | https://github.com/notofonts/symbols | SIL OFL 1.1, in `crates/media/fonts/OFL-NotoSansSymbols2.txt` |
+| `crates/spell/dictionaries/en_GB.*` | English (UK, -ise) Hunspell dictionary, version 2020.12.07 | Kevin Atkinson and the SCOWL contributors | http://wordlist.sourceforge.net | SCOWL licence (MIT/BSD-style), in `crates/spell/dictionaries/LICENSE-en_GB.txt` |
 | `crates/spell/dictionaries/en_US.*` | English (US) Hunspell dictionary, version 2020.12.07 | Kevin Atkinson and the SCOWL contributors | https://github.com/wooorm/dictionaries (from http://wordlist.sourceforge.net) | SCOWL licence (MIT/BSD-style), in `crates/spell/dictionaries/LICENSE-en_US.txt` |
 | `crates/icons/data/material.tsv` | Material Design icons (2,171 icons, filled, outlined, round and sharp styles), converted to SVG path data by `cargo xtask icons` | Google LLC | https://github.com/google/material-design-icons | Apache License 2.0, in `crates/icons/LICENSE`; changes listed in `crates/icons/NOTICE` |
 | `crates/open-fonts/fonts/lato/*.ttf` | Lato 2.015 (Regular, Bold, Italic, Bold Italic) | tyPoland Lukasz Dziedzic | https://github.com/google/fonts at `4662aa00aa3cbe69de11428b65ead922c2ab9683` | SIL Open Font License 1.1, in `crates/open-fonts/fonts/lato/OFL.txt` |
@@ -38,6 +39,19 @@ CourseCraft reuses open-source libraries, forks and widget code from the ArtCraf
 | Craft `winit` fork (`winit`) | The `winit` contributors and the ArtCraft contributors | https://github.com/storytold/winit | Apache-2.0 |
 | Ribbon widget patterns (`crates/ui-egui/src/ribbon/widgets.rs`) | ArtCraft Team (DeckCraft, commit `7fbdc085`) | https://github.com/storytold/deckcraft | MIT OR Apache-2.0 |
 | Video decoder wrappers and Y'CbCr conversion (`crates/video/src/decode.rs`, `crates/video/src/yuv.rs`), adapted from `deckcraft-media` | ArtCraft Team (DeckCraft) | https://github.com/storytold/deckcraft | MIT OR Apache-2.0 |
+
+## Player label translations
+
+| Path | Title | Author | Source | License |
+|---|---|---|---|---|
+| `crates/course/data/player-labels/*.tsv` | Player labels in 14 languages; the labels whose English text is the same in both projects (about 20 per language, such as Play, Submit and Next slide) are adapted from SCORMCraft's player catalogs (`crates/i18n/catalogs/player`). The rest were written for CourseCraft | Jason Sutter and SCORMCraft contributors | https://github.com/jasonsutter87/scormcraft | MIT, in `crates/course/data/player-labels/LICENSE-scormcraft` |
+
+## Common Cartridge export and offline courses
+
+| Component | Author | Source | License |
+|---|---|---|---|
+| Common Cartridge writer (`crates/publish/src/cartridge.rs`): the manifest and quiz layout, the quiz rules and the weights are adapted from SCORMCraft's `cartridge.rs` | Jason Sutter and SCORMCraft contributors | https://github.com/jasonsutter87/scormcraft | MIT, in `crates/publish/LICENSE-scormcraft` |
+| Offline service worker (`crates/publish/src/offline.js`): adapted from SCORMCraft's `offline.js` | Jason Sutter and SCORMCraft contributors | https://github.com/jasonsutter87/scormcraft | MIT, in `crates/publish/LICENSE-scormcraft` |
 
 ## Kokoro offline voice (desktop only)
 
@@ -83,12 +97,39 @@ CourseCraft credits **Midline** (https://github.com/natestoker/midline, MPL-2.0)
 - the `.story` writing notes (`docs/formats/story/writing.md`).
 
 CourseCraft credits **SCORMCraft** (https://github.com/jasonsutter87/scormcraft, MIT, Copyright (c)
-2026 Jason Sutter and SCORMCraft contributors) for **ideas, no code copied**:
+2026 Jason Sutter and SCORMCraft contributors) for **ideas, no code copied** (the player
+label translations, the Common Cartridge writer and the offline worker are reused, see above):
 
 - importing SCORM packages (M80, `crates/scorm-import`);
 - the `.story` import gaps and the open-licence stand-in fonts (M82, `crates/open-fonts`);
 - rebuilding the slides of a package published from Storyline when the `.story` file is lost
   (M84, `crates/scorm-import/src/published`), an idea SCORMCraft lists in its roadmap (its issue
   99).
+
+The importer of packages published from Rise (`crates/scorm-import/src/rise/`) **adapts code** from
+SCORMCraft's `crates/scorm/src/rise.rs` (at `bd92f630fdb195df2b0f1caefa4946d4b6bc6038`): the data
+layout, the choice of fields and media keys, and the made-up test packages. Its license:
+
+> MIT License
+>
+> Copyright (c) 2026 Jason Sutter and SCORMCraft contributors
+>
+> Permission is hereby granted, free of charge, to any person obtaining a copy
+> of this software and associated documentation files (the "Software"), to deal
+> in the Software without restriction, including without limitation the rights
+> to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+> copies of the Software, and to permit persons to whom the Software is
+> furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in all
+> copies or substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+> IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+> FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+> AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+> LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+> OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+> SOFTWARE.
 
 Other Rust crates are listed in `Cargo.lock`, under their own licenses.

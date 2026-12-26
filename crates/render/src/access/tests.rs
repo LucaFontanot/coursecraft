@@ -1339,6 +1339,82 @@ fn table_content_is_a_table_with_rows_and_header_cells() {
 }
 
 #[test]
+fn a_chart_is_a_table_of_its_data() {
+    let chart = |kind: &str| {
+        json!({
+            "id": "c1",
+            "name": "Chart 1",
+            "description": "Sales grew",
+            "kind": {
+                "type": "chart",
+                "chart": kind,
+                "title": "Sales",
+                "categories": ["North", "South"],
+                "series": [
+                    { "name": "Then", "values": [1.5, null] },
+                    { "name": "Now", "values": [2, -3] }
+                ]
+            },
+            "frame": { "x": 0.0, "y": 0.0, "w": 400.0, "h": 200.0 }
+        })
+    };
+    let labels = |kind: &str, role: AccessRole| -> Vec<String> {
+        let mut course =
+            course(json!([{ "id": "s1", "title": "Slide", "objects": [chart(kind)] }]));
+        course.language = Some("it".to_owned());
+        let player = player(&course);
+        tree_for(&player, false, false)
+            .nodes
+            .iter()
+            .filter(|node| node.role == role)
+            .map(|node| node.label.clone())
+            .collect()
+    };
+    assert_eq!(labels("column", AccessRole::Table), ["Sales, Sales grew"]);
+    assert_eq!(labels("column", AccessRole::Row).len(), 3);
+    assert_eq!(
+        labels("column", AccessRole::ColumnHeader),
+        ["", "Then", "Now"]
+    );
+    assert_eq!(labels("column", AccessRole::Cell), ["1,5", "2", "", "-3"]);
+    assert_eq!(labels("column", AccessRole::RowHeader), ["North", "South"]);
+    assert_eq!(
+        labels("pie", AccessRole::ColumnHeader),
+        ["", "Then"],
+        "a pie shows its first series"
+    );
+}
+
+#[test]
+fn a_chart_with_a_click_trigger_keeps_its_table() {
+    let course = course(json!([{
+        "id": "s1", "title": "Slide",
+        "objects": [{
+            "id": "c1", "name": "Chart 1",
+            "kind": {
+                "type": "chart", "chart": "column", "title": "Sales",
+                "categories": ["North"], "series": [{ "name": "Now", "values": [2] }]
+            },
+            "frame": { "x": 0.0, "y": 0.0, "w": 400.0, "h": 200.0 }
+        }],
+        "triggers": [{
+            "action": { "action": "jump_to_slide", "target": "next" },
+            "when": { "event": "click", "object": "c1" }
+        }]
+    }]));
+    let player = player(&course);
+    let tree = tree_for(&player, false, false);
+    let button = find(&tree, |n| {
+        n.role == AccessRole::Button && n.label == "Sales"
+    });
+    assert!(button.is_some(), "{:?}", tree.nodes);
+    let tables = tree.nodes.iter().filter(|n| n.role == AccessRole::Table);
+    assert_eq!(tables.count(), 1);
+    let cell = find(&tree, |n| n.role == AccessRole::Cell).expect("cell");
+    assert_eq!(cell.label, "2");
+}
+
+#[test]
 fn a_plain_header_row_is_not_bold_or_washed_but_is_still_a_header() {
     let mut table = table_object("scores");
     table["kind"]["plain_header"] = json!(true);
@@ -4468,4 +4544,62 @@ fn hunt0191_b_merged_header_cell_access_rect_covers_span() {
         "merged header spans both 200 px columns; accessible rect is {:?}",
         header.rect
     );
+}
+
+/// A picture named by its alt text, with a state that has its own and one that has none.
+fn lamp_course(initial: &str) -> Course {
+    course(json!([{
+        "id": "s1",
+        "title": "Lamp",
+        "objects": [{
+            "id": "lamp",
+            "kind": { "type": "image", "src": "off.png", "alt": "A lamp, off" },
+            "frame": { "x": 0.0, "y": 0.0, "w": 100.0, "h": 100.0 },
+            "initial_state": initial,
+            "states": [
+                { "name": "lit", "src": "on.png", "description": "A lamp, on" },
+                { "name": "dim", "description": "  " }
+            ]
+        }]
+    }]))
+}
+
+#[test]
+fn a_state_with_its_own_alt_text_is_read_in_that_state() {
+    for (initial, expected) in [
+        ("normal", "A lamp, off"),
+        ("lit", "A lamp, on"),
+        ("dim", "A lamp, off"),
+    ] {
+        let course = lamp_course(initial);
+        let player = player(&course);
+        let tree = tree_for(&player, false, false);
+        let node = find(&tree, |n| n.role == AccessRole::Image).expect("image");
+        assert_eq!(node.label, expected, "state {initial}");
+    }
+}
+
+#[test]
+fn a_clickable_picture_reads_the_shown_states_alt_text() {
+    let mut json = serde_json::to_value(lamp_course("normal")).expect("json");
+    json["scenes"][0]["slides"][0]["triggers"] = json!([{
+        "when": { "event": "click", "object": "lamp" },
+        "action": { "action": "change_state", "object": "lamp", "state": "lit" }
+    }]);
+    let course = Course::from_json(&json.to_string()).expect("course");
+    let mut player = player(&course);
+    let label = |player: &Player<'_>| {
+        let tree = tree_for(player, false, false);
+        find(&tree, |n| {
+            n.target == Some(FocusTarget::Object("lamp".to_owned()))
+        })
+        .expect("lamp")
+        .label
+        .clone()
+    };
+    assert_eq!(label(&player), "A lamp, off");
+    player.handle(&Input::Click {
+        object: "lamp".to_owned(),
+    });
+    assert_eq!(label(&player), "A lamp, on");
 }

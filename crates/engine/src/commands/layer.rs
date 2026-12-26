@@ -756,11 +756,13 @@ fn remap_pasted_condition(condition: &mut Condition, internal_objects: &BTreeMap
             variable, value, ..
         } => {
             remap_timer_variable_in_place(variable, internal_objects);
-            if let ValueSource::Variable { variable } = value {
+            for variable in value.variables_mut() {
                 remap_timer_variable_in_place(variable, internal_objects);
             }
         }
-        Condition::ObjectState { object, .. } => remap_id_in_place(object, internal_objects),
+        Condition::ObjectState { object, .. } | Condition::ObjectVisited { object, .. } => {
+            remap_id_in_place(object, internal_objects)
+        }
     }
 }
 
@@ -787,6 +789,13 @@ fn remap_pasted_layer_trigger(
         | Event::HoverEnd { object }
         | Event::MarkerOpened { object }
         | Event::MarkerClosed { object }
+        | Event::FocusGained { object }
+        | Event::FocusLost { object }
+        | Event::MediaStarts { object }
+        | Event::MediaPauses { object }
+        | Event::MediaReaches { object, .. }
+        | Event::RightClick { object }
+        | Event::SliderReleased { object }
         | Event::MediaEnds { object }
         | Event::CueReached { object, .. }
         | Event::StateChanges { object, .. }
@@ -809,7 +818,13 @@ fn remap_pasted_layer_trigger(
             remap_id_in_place(b, internal_objects);
         }
         Event::TimerEnds { timer } => remap_id_in_place(timer, internal_objects),
-        Event::KeyPressed { object: None, .. } | Event::Submit | Event::ChoiceSelected { .. } => {}
+        Event::LayerShown { layer } | Event::LayerHidden { layer } => {
+            remap_layer_id_in_place(layer, old_layer_id, new_layer_id);
+        }
+        Event::KeyPressed { object: None, .. }
+        | Event::Submit
+        | Event::SlideLeft
+        | Event::ChoiceSelected { .. } => {}
     }
 
     match &mut trigger.action {
@@ -827,12 +842,13 @@ fn remap_pasted_layer_trigger(
         | Action::ResetTimer { timer: object }
         | Action::MoveOnPath { object, .. }
         | Action::MoveToStart { object, .. }
-        | Action::Emphasize { object, .. } => remap_id_in_place(object, internal_objects),
+        | Action::Emphasize { object, .. }
+        | Action::SetFocus { object } => remap_id_in_place(object, internal_objects),
         Action::SetVariable {
             variable, value, ..
         } => {
             remap_timer_variable_in_place(variable, internal_objects);
-            if let Some(ValueSource::Variable { variable }) = value {
+            for variable in value.iter_mut().flat_map(ValueSource::variables_mut) {
                 remap_timer_variable_in_place(variable, internal_objects);
             }
         }
@@ -841,6 +857,10 @@ fn remap_pasted_layer_trigger(
         }
         | Action::ResumeTimeline {
             timeline: Some(TimelineTarget::Layer(id)),
+        }
+        | Action::SeekTimeline {
+            timeline: Some(TimelineTarget::Layer(id)),
+            ..
         } => remap_layer_id_in_place(id, old_layer_id, new_layer_id),
         Action::HideLayer { layer: None }
         | Action::PauseTimeline {
@@ -849,6 +869,12 @@ fn remap_pasted_layer_trigger(
         | Action::ResumeTimeline {
             timeline: None | Some(TimelineTarget::Slide),
         }
+        | Action::SeekTimeline {
+            timeline: None | Some(TimelineTarget::Slide),
+            ..
+        }
+        | Action::StopAllMedia
+        | Action::ResetObjectStates
         | Action::JumpToSlide { .. }
         | Action::SubmitQuestion
         | Action::SubmitResults

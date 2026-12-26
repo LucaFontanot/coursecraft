@@ -57,6 +57,7 @@ fn base_object(id: &str, kind: ObjectKind, frame: Rect) -> Object {
         flip_v: false,
         opacity: 1.0,
         shadow: None,
+        backdrop: None,
         glow: None,
         drag: None,
         locked: false,
@@ -144,6 +145,7 @@ fn make_empty_slide(id: &str, title: &str) -> Slide {
         duration_ms: 5000,
         background: None,
         background_fill: None,
+        background_layers: Vec::new(),
         objects: Vec::new(),
         layers: Vec::new(),
         groups: Vec::new(),
@@ -192,6 +194,8 @@ fn make_empty_question(kind: QuestionKind, prompt: &str) -> Question {
         return_if_wrong: false,
         one_per_target: true,
         drop_states_on_submit: false,
+        penalty: 0,
+        draw_group: String::new(),
         object_feedback: Vec::new(),
         correct_when: None,
         frame: None,
@@ -264,6 +268,22 @@ fn make_table_obj(id: &str) -> Object {
 /// layouts to exist.
 fn fixture_for(id: &str) -> Session {
     let mut s = fixture_session();
+    if id == "course.fix_contrast" {
+        s.course.scenes[0].slides[0].objects.push(
+            serde_json::from_value(json!({
+                "id": "pale",
+                "kind": {
+                    "type": "text",
+                    "text": "Pale",
+                    "style": { "color": "#EEEEEE" },
+                    "fill": "#FFFFFF",
+                },
+                "frame": { "x": 10.0, "y": 10.0, "w": 80.0, "h": 30.0 },
+            }))
+            .expect("pale text"),
+        );
+        s = Session::new(s.course.clone());
+    }
     if id == "slide.restore_placeholders" {
         s.course.scenes[0].slides[0]
             .hidden_placeholders
@@ -425,14 +445,20 @@ fn fixture_session() -> Session {
         VariableDef {
             name: "var1".into(),
             value: Value::Number(1.0),
+            random_start: None,
+            empty_when_zero: false,
         },
         VariableDef {
             name: "var_text".into(),
             value: Value::Text(String::new()),
+            random_start: None,
+            empty_when_zero: false,
         },
         VariableDef {
             name: "var_unused".into(),
             value: Value::Bool(false),
+            random_start: None,
+            empty_when_zero: false,
         },
     ];
     c.resources = vec![
@@ -603,6 +629,8 @@ fn fixture_session() -> Session {
         reverse: false,
         auto_reverse: false,
         restart: Default::default(),
+        repeat: 1,
+        speed_px_s: None,
     }];
     obj_shape.emphasis = vec![coursecraft_course::Emphasis::new("pulse", 0)];
 
@@ -876,6 +904,8 @@ fn fixture_session() -> Session {
                     dash_pattern: None,
                     join: Default::default(),
                     miter_limit: None,
+                    cap: Default::default(),
+                    gradient: None,
                 },
                 start_end: Default::default(),
                 end_end: Default::default(),
@@ -894,6 +924,21 @@ fn fixture_session() -> Session {
     );
 
     let obj_table = make_table_obj("obj_table");
+    let obj_chart = base_object(
+        "obj_chart",
+        serde_json::from_value(json!({
+            "type": "chart", "chart": "column",
+            "categories": ["A", "B"],
+            "series": [{ "name": "S", "values": [1, 2] }]
+        }))
+        .expect("chart"),
+        Rect {
+            x: 400.0,
+            y: 300.0,
+            w: 200.0,
+            h: 120.0,
+        },
+    );
     let mut obj_spot = base_object(
         "obj_spot",
         ObjectKind::Spotlight {
@@ -975,6 +1020,7 @@ fn fixture_session() -> Session {
         obj_meter,
         obj_path,
         obj_table,
+        obj_chart,
         obj_spot,
         obj_hotspot,
         obj_ig1,
@@ -1288,6 +1334,7 @@ fn fixture_session() -> Session {
     slide_draw.draw = Some(BankDraw {
         bank: "bank1".into(),
         count: 1,
+        ..BankDraw::default()
     });
 
     c.scenes[0].slides.extend([
@@ -1308,6 +1355,13 @@ fn fixture_session() -> Session {
         title: "Scene 2".into(),
         start_slide: None,
         slides: vec![make_empty_slide("scene2_s1", "Scene 2 Slide 1")],
+    });
+    c.quizzes.push(coursecraft_course::QuizSet {
+        id: "quiz1".into(),
+        title: "Quiz".into(),
+        slide: "scene2_s1".into(),
+        questions: vec!["slide_q_fib".into(), "slide_q_num".into()],
+        settings: coursecraft_course::QuizSettings::default(),
     });
 
     s
@@ -1381,6 +1435,19 @@ fn command_cases() -> Vec<(&'static str, Json)> {
         ),
         ("course.set_quiz", json!({ "passing_percent": 75 })),
         (
+            "course.set_question_defaults",
+            json!({ "points": 5, "penalty": 1 }),
+        ),
+        (
+            "quiz.insert",
+            json!({ "slide": "slide2", "questions": ["slide_q_mc", "slide_draw"] }),
+        ),
+        (
+            "quiz.update",
+            json!({ "quiz": "quiz1", "questions": ["slide_q_seq"], "time_limit_s": 60 }),
+        ),
+        ("quiz.delete", json!({ "quiz": "quiz1" })),
+        (
             "course.set_publish_settings",
             json!({ "lms_status": "passed_failed" }),
         ),
@@ -1408,6 +1475,7 @@ fn command_cases() -> Vec<(&'static str, Json)> {
             "course.recolor",
             json!({ "from": "#112233", "to": "#998877" }),
         ),
+        ("course.fix_contrast", json!({})),
         (
             "text_style.create",
             json!({ "name": "Body Style", "style": { "size": 16.0 } }),
@@ -1672,6 +1740,10 @@ fn command_cases() -> Vec<(&'static str, Json)> {
             json!({ "slide": "slide1", "object": "obj_shape", "name": "Renamed Shape" }),
         ),
         (
+            "object.move_to_layer",
+            json!({ "slide": "slide1", "object": "obj_shape", "layer": "layer1" }),
+        ),
+        (
             "object.reorder",
             json!({ "slide": "slide1", "object": "obj_shape", "index": 2 }),
         ),
@@ -1773,6 +1845,10 @@ fn command_cases() -> Vec<(&'static str, Json)> {
         (
             "object.set_glow",
             json!({ "slide": "slide1", "object": "obj_shape", "glow": { "size": 6.0, "color": "#FFFF0080" } }),
+        ),
+        (
+            "object.set_backdrop",
+            json!({ "slide": "slide1", "object": "obj_shape", "backdrop": { "blend": "multiply", "blur": 8.0 } }),
         ),
         (
             "object.apply_style",
@@ -2138,6 +2214,22 @@ fn command_cases() -> Vec<(&'static str, Json)> {
             json!({ "slide": "slide1", "object": "obj_table", "row": 0, "column": 0, "rows": 2, "columns": 2, "fill": "#00FF00", "border": "outside", "line": { "color": "#FF0000", "width": 2 } }),
         ),
         (
+            "chart.set_data",
+            json!({ "slide": "slide1", "object": "obj_chart", "categories": ["X"], "series": [{ "name": "N", "values": [3] }] }),
+        ),
+        (
+            "chart.paste",
+            json!({ "slide": "slide1", "object": "obj_chart", "text": "A\t5\nB\t6" }),
+        ),
+        (
+            "chart.set_options",
+            json!({ "slide": "slide1", "object": "obj_chart", "chart": "line", "title": "Edited" }),
+        ),
+        (
+            "chart.set_series",
+            json!({ "slide": "slide1", "object": "obj_chart", "index": 0, "color": "#0B7F72" }),
+        ),
+        (
             "trigger.add",
             json!({
                 "slide": "slide1",
@@ -2168,6 +2260,10 @@ fn command_cases() -> Vec<(&'static str, Json)> {
         ),
         ("trigger.delete", json!({ "slide": "slide1", "index": 0 })),
         (
+            "trigger.edit_many",
+            json!({ "triggers": [{ "slide": "slide1", "index": 0 }], "edit": "delete" }),
+        ),
+        (
             "resource.add",
             json!({ "title": "Doc", "target": { "kind": "url", "url": "https://example.com/doc" } }),
         ),
@@ -2193,6 +2289,10 @@ fn command_cases() -> Vec<(&'static str, Json)> {
             json!({ "name": "score_flag", "value": false }),
         ),
         ("variable.set_value", json!({ "name": "var1", "value": 42 })),
+        (
+            "variable.set_options",
+            json!({ "name": "var1", "random_start": { "min": 1, "max": 6 }, "empty_when_zero": true }),
+        ),
         (
             "variable.rename",
             json!({ "name": "var1", "new_name": "var1_renamed" }),

@@ -506,7 +506,8 @@ fn commit_draw(
         | DrawTool::Arrow
         | DrawTool::Curve
         | DrawTool::Freeform
-        | DrawTool::Scribble => None,
+        | DrawTool::Scribble
+        | DrawTool::MotionPath => None,
     };
     let wants_glue = connector.is_some() && (start_glue.is_some() || end_glue.is_some());
     let path = Path {
@@ -523,6 +524,8 @@ fn commit_draw(
             dash_pattern: None,
             join: coursecraft_course::LineJoin::Miter,
             miter_limit: None,
+            cap: Default::default(),
+            gradient: None,
         },
         start_end: LineEnd::None,
         end_end: if tool == DrawTool::Arrow {
@@ -758,6 +761,10 @@ pub(super) fn process_draw_tool(
         }
         _ => return,
     };
+    if tool == DrawTool::MotionPath {
+        super::motion_draw::process(editor, t, ui);
+        return;
+    }
     let min_points = if is_hotspot_freeform {
         3
     } else {

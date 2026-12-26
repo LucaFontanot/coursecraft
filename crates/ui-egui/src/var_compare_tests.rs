@@ -16,10 +16,14 @@ fn hello_with_scores() -> Course {
     course.variables.push(VariableDef {
         name: "Score".into(),
         value: Value::Number(0.0),
+        random_start: None,
+        empty_when_zero: false,
     });
     course.variables.push(VariableDef {
         name: "Best Score".into(),
         value: Value::Number(10.0),
+        random_start: None,
+        empty_when_zero: false,
     });
     course
 }

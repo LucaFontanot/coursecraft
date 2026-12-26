@@ -179,6 +179,8 @@ fn hunt0191_c_conditional_submit_trigger_blocks_bar_submit() {
     c.variables.push(coursecraft_course::VariableDef {
         name: "go".into(),
         value: coursecraft_course::Value::Bool(false),
+        random_start: None,
+        empty_when_zero: false,
     });
     {
         let slide = c.slide_mut("q").unwrap();

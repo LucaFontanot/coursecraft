@@ -272,6 +272,11 @@ fn scale_shadow(shadow: &mut Shadow, m: Map) {
         MAX_SHADOW_OFFSET,
     );
     shadow.blur = clamp_len(m.len(shadow.blur), 0.0, MAX_SHADOW_BLUR);
+    for layer in &mut shadow.more {
+        layer.offset_x = clamp_len(m.len(layer.offset_x), -MAX_SHADOW_OFFSET, MAX_SHADOW_OFFSET);
+        layer.offset_y = clamp_len(m.len(layer.offset_y), -MAX_SHADOW_OFFSET, MAX_SHADOW_OFFSET);
+        layer.blur = clamp_len(m.len(layer.blur), 0.0, MAX_SHADOW_BLUR);
+    }
 }
 
 fn scale_glow(glow: &mut Glow, m: Map) {
@@ -375,6 +380,13 @@ fn scale_object(o: &mut Object, m: Map) {
     if let Some(glow) = o.glow.as_mut() {
         scale_glow(glow, m);
     }
+    if let Some(backdrop) = o.backdrop.as_mut() {
+        backdrop.blur = clamp_len(
+            m.len(backdrop.blur),
+            0.0,
+            coursecraft_course::MAX_BACKDROP_BLUR,
+        );
+    }
     for path in &mut o.motion_paths {
         // Curve controls live in the same space as the anchors, so they move alike.
         let relative = path.relative;
@@ -393,6 +405,13 @@ fn scale_object(o: &mut Object, m: Map) {
             .flatten()
             .flat_map(|pair| pair.iter_mut())
             .for_each(project);
+        // The same speed on the resized slide: the path takes as long as before.
+        if let Some(speed) = path.speed_px_s.as_mut() {
+            *speed = m.len(*speed).clamp(
+                coursecraft_course::MOTION_SPEED_RANGE.0,
+                coursecraft_course::MOTION_SPEED_RANGE.1,
+            );
+        }
     }
     for state in &mut o.states {
         scale_state(state, m);
@@ -449,6 +468,9 @@ fn scale_object(o: &mut Object, m: Map) {
         }
         ObjectKind::Timer { style, .. } => {
             scale_text_style(style, m);
+        }
+        ObjectKind::Chart { chart } => {
+            scale_text_style(&mut chart.style, m);
         }
         ObjectKind::Marker {
             runs,
@@ -521,6 +543,9 @@ fn scale_object(o: &mut Object, m: Map) {
 
 fn scale_slide(slide: &mut Slide, m: Map) {
     scale_fill_style(slide.background_fill.as_mut(), m);
+    for layer in &mut slide.background_layers {
+        scale_fill_style(layer.fill_style.as_mut(), m);
+    }
     for object in &mut slide.objects {
         scale_object(object, m);
     }
@@ -602,7 +627,12 @@ fn scale_course(course: &mut Course, m: ResizeMap) {
             comment.y = Some(f64::from(clamp_coord(scaled as f32)));
         }
     }
-    for guide in &mut course.editor.guides {
+    let editor = &mut course.editor;
+    for guide in editor
+        .guides
+        .iter_mut()
+        .chain(editor.slide_guides.values_mut().flatten())
+    {
         guide.at = clamp_coord(if guide.vertical {
             m.x(guide.at)
         } else {

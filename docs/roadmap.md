@@ -113,7 +113,7 @@ Plan: `docs/plans/m9-ai.md`. Optional help that's off by default, with any OpenA
 
 - Slides from a pasted outline, with no AI at all.
 - AI Settings with presets and a connection test. A key stays in the desktop app's owner-only prefs, or for the session on the web, and a test holds it out of courses, packages, logs and errors.
-- A document to a course, from pasted text or `.docx`, `.txt` or `.md`. The answer opens in the outline review window.
+- A document to a course, from pasted text or `.docx`, `.txt` or `.md`. The answer opens in the outline review window. A quiz can be made from the document instead (added later): it is reviewed in the Generate quiz window.
 - Suggested alt text, translation through the existing XLIFF importer, captions from audio, and narration from text.
 - Each feature says what's being sent and where before the first request, and shows the result for review. Accepting is one undo step, and an answer never gets past the checks a loaded file gets.
 - Played by hand in the web editor against `cargo xtask mock-ai`: settings and connection test, not-set-up state, document to outline to slides, suggest and apply alt text, 162 units translated and applied on the showcase, narration added to a slide, captions used and undone.
@@ -620,8 +620,9 @@ Plan: `docs/testing/m69-plan.md`; report for S10–S12: `docs/testing/m69-report
 
 - Built: the open items from the 0.8.1 and 0.8.2 reviews (steps S1–S12, S14, and S15 reduced to a
   blocking "Saving…" window).
-- Deferred: S13 (web IndexedDB autosave), S16 (picture decode off the UI thread), S17 (clipped
-  web overlays), P9 (autosave clone) and item 45 (web player access-tree cache).
+- Built since: S13, autosave of the web editor in the browser's storage (`web_autosave.rs`).
+- Dropped: S16 (picture decode off the UI thread), after measuring: 0.16 to 0.23 s for 12 MP, once.
+- Deferred: S17 (clipped web overlays), P9 (autosave clone) and item 45 (web player access-tree cache).
 
 ## M70 Owner feedback, 2026-12-03 (fixes built; bullets and numbering in M83)
 
@@ -651,9 +652,9 @@ cut where chosen objects or groups are, to draw the learner's eye. Example: `exa
   effects Appear, Fade, Grow and Shrink (`SPOTLIGHT_EFFECTS`); one rest sampler in
   `coursecraft-logic`; veil rendering in `coursecraft-render`; the engine commands; the Insert
   button and canvas handling; the Spotlight Tools contextual tab.
-- Follow-ups, open: loop preview on the canvas when hovering a gallery tile; a None tile in the
-  gallery; a flipped shape hole inside a rotating group turns the wrong way; soft edges; click
-  blocking under the veil; PowerPoint and `.story` import.
+- Follow-ups, built: loop preview on the canvas when hovering a gallery tile; a None tile in the
+  gallery; a flipped shape hole turns the right way inside a rotating group.
+- Follow-ups, open: soft edges; click blocking under the veil; PowerPoint and `.story` import.
 
 ## M80 Import SCORM packages ✅ built
 
@@ -748,9 +749,8 @@ model and runtime features they need, and open-licence fonts for imported course
 - Taken from the parity milestones: M56 (every gradient stop and angle, picture crop and
   mirroring, gradient slide backgrounds, oval hotspots, captions linked to their media), M57
   (restart course, without its confirmation option), M59 (Bézier segments, orient, reverse,
-  auto-reverse and the `.story` `customPath`, `turnPath` and circle `shapePath` import; handles on
-  the canvas, presets, freeform drawing, loop, speed and `arcPath` stay there), M62 (caption files
-  read as WebVTT or SRT, with its trimming rules), M63 (open fonts for imports).
+  auto-reverse and the `.story` `customPath`, `turnPath` and circle `shapePath` import; `arcPath`
+  stays there), M62 (caption files read as WebVTT or SRT, with its trimming rules), M63 (open fonts for imports).
 - Built: model and runtime (`MotionPath` controls, `orient`, `reverse`, `auto_reverse`; the
   `restart_course` action; `background_fill` on slides and masters), the renderer, the Animate panel, the `.story` importer (gradients, backgrounds, crop and flips, `clkAreaOval`,
   motion paths, `restartProject`, captions linked to audio, text-to-speech and video), the PowerPoint
@@ -762,9 +762,8 @@ model and runtime features they need, and open-licence fonts for imported course
   restart actions, hotspot objects, caption links and the media they add, report notes).
 - Left: `arcPath`, other `shapePath` shapes, rotated paths, lightbox actions and YouTube or Vimeo
   videos (no sample) stay reported; gradient outlines (M60); no gradient editor control for slide
-  backgrounds yet (the fill is set through commands and imports); no Bézier handles on the canvas
-  and no path presets (M59); no confirmation option on restart course; no Open Sans or Roboto (an
-  OFL static source is needed); hand check of the open fonts in a built desktop release.
+  backgrounds yet (the fill is set through commands and imports); no confirmation option on
+  restart course; no Open Sans or Roboto (an OFL static source is needed); hand check of the open fonts in a built desktop release.
 
 ## M83 Pictures, buttons, and bullets and numbering ✅
 
@@ -954,7 +953,7 @@ Plan: `docs/testing/m103-plan.md`. Fixes all 28 bugs from `docs/bug-hunt/2026-12
 ### Languages and scripts (owner, 2026-12-17, still planned)
 
 Hindi and other Indic scripts, Arabic, Hebrew, Chinese, Japanese, Korean and similar: shaping, right-to-left text and layout, fonts, editing, publishing, translation.
-Later, not M101 (owner: lower priority): screen readers reading formatted text in parts; autosave in the web editor. Dropped: loading large pictures in the background (measured: 0.16 to 0.23 s for 12 MP, once).
+Later, not M101 (owner: lower priority): screen readers reading formatted text in parts. Dropped: loading large pictures in the background (measured: 0.16 to 0.23 s for 12 MP, once).
 
 ## Ideas from the SCORMCraft comparison (2026-12-19, not scheduled)
 
@@ -968,16 +967,18 @@ Already done since the first comparison: local text to speech (Kokoro, `kokoro_v
 
 **Suggested first (small, code or data largely reusable):**
 
-- **Player labels in the course's language.** Next, Submit, Correct, results, menus and
-  screen-reader labels built in for about 15 languages, chosen by the course language; author
-  overrides still win. Today `CHROME_STRINGS` has English defaults only. SCORMCraft's player
-  catalogs (`crates/i18n/catalogs`) are data we can reuse.
-- **All triggers in the course in one list**: search, show only those with a problem or of one
-  kind, open one to fix it, enable, disable or delete many as one undo step. Today the Triggers
-  panel works slide by slide.
-- **Contrast fixer**: after an import (and from the Accessibility panel), one row per hard-to-read
-  colour with Keep, the nearest readable shade, white, black or a picked colour, applied as one
-  undo step. `audit.rs` reports contrast but suggests nothing.
+- **Player labels in the course's language: built (2026-12-26).** Next, Submit, Correct, results,
+  menus and screen-reader labels in 14 languages, chosen by the course language; author overrides
+  still win (`crates/course/src/player_labels.rs`). All are
+  in English when no font draws them. Open: a native speaker's review of each catalog,
+  Traditional Chinese, and the loading page's texts for a browser without JavaScript or WebGL and
+  for a course that takes too long to load, which are English only.
+- ✅ **All triggers in the course in one list** (`all_triggers.rs`, `trigger.edit_many`): search, show
+  only those with a problem or of one kind, open one to fix it, enable, disable or delete many as
+  one undo step.
+- ✅ **Contrast fixer** (`contrast_fix.rs`, `course.fix_contrast`): after an import (and from Check
+  course › Accessibility), one row per hard-to-read colour with Keep, the nearest readable shade,
+  white, black or a picked colour, applied as one undo step.
 - **Signed updates**: Ed25519 signatures checked against a key built into the app, and
   self-update on Windows. Today `updates.rs` checks `SHA256SUMS.txt` only. SCORMCraft's `updater`
   crate is reusable.
@@ -991,23 +992,23 @@ Already done since the first comparison: local text to speech (Kokoro, `kokoro_v
   fill, visibility) with "same as the component", and editing the original once for every copy.
   Built: `docs/spec/course-model.md` › Components. Still open: components in saved slide templates
   and theme packs.
-- **Charts**: column, bar, line and pie objects with editable data, a colour-blind-safe palette
-  and a data table for screen readers; PowerPoint charts imported as charts (today
-  `SkipKind::Chart`).
 - **Combined completion rules and video guard**: all or any of slides finished, a share of slides
   viewed, a quiz score and a variable (today `TrackingSettings` is "any" and has no variable
   rule); a `NextRequirement` that holds Next until each video on the slide has played its whole
   length. Runtime change: specify in `docs/spec/triggers.md` first.
-- **Rise 360 import**: rebuild a Rise SCORM package as an editable course (text, lists, media,
-  quizzes, tabs and accordions as layers) instead of one `web` object. SCORMCraft's Rise reader is
-  reusable.
+  **Built** except the share of slides viewed: `TrackingSettings.rule` and `.variable`, and
+  `NextRequirement::MediaEnds`.
+- **Rise 360 import** ✅ built: a Rise SCORM package becomes an editable course (text, lists, media,
+  quizzes, tabs and accordions as layers) instead of one `web` object. Contract:
+  `docs/formats/scorm/importer.md` › Packages published from Rise. Not checked against a real
+  package yet; fonts, other block kinds and other question kinds are left for later.
 - **Offline review copy**: a copy of the course a reviewer opens in a browser, comments on slides
   (or a spot on one) and sends back as a small file that the editor puts on the right slides.
   Today "review/comment workflow" is under "Not planned for now".
 - **Web editor beta** (owner, 2026-12-15: keep, not planned yet): ship the browser build of the
   editor as a hosted page, so Chromebooks, tablets with a keyboard and locked-down PCs can use
   CourseCraft without installing it (and as the answer to requests like #40, Android). It already
-  opens, saves (download) and publishes; still needed: autosave in browser storage and direct file
+  opens, saves (download) and publishes; still needed: direct file
   saving where the browser allows it, a font upload flow, publish without desktop transcoding
   (as-is media, browser encoding later), large-media warnings, an audit of editor features that
   break in the browser, and hosting from the release workflow.
@@ -1024,25 +1025,23 @@ Already done since the first comparison: local text to speech (Kokoro, `kokoro_v
 **Small gaps, each a few steps:**
 
 - Glossary terms marked in slide text, with a tooltip on point, press or Tab.
-- Learner caption colours and position; volume, speed and captions remembered across visits.
+- Learner caption colours and position. (**Built:** volume, mute, speed and the caption choices are
+  remembered across visits.)
 - Sequence questions dragged freely (today up/down buttons); matching as draggable tiles with
   pick-then-place from the keyboard.
 - Several questions on one slide; question look (header band, answer border, picked colour, Submit
   label) owned by the theme; a points penalty for a wrong answer; a "Back to the question" button
   after a remediation jump.
-- Move objects between the base slide and a layer, keeping their triggers and effects; Copy as
-  CSS; a Simple / Advanced interface switch.
-- Named button and shape styles (today text styles only); guides saved per slide (today
-  course-wide).
-- Find and replace also in captions, templates and player labels.
-- Spell check beyond English; a high-contrast editor skin.
-- Published courses that work offline (service worker), and a SCORM queue that resends data lost
-  while the connection was down.
-- Common Cartridge export; captions burned into MP4 export (M62).
+- ✅ Move objects between the base slide and a layer, keeping their triggers and effects
+  (`object.move_to_layer`). Still open: Copy as CSS; a Simple / Advanced interface switch.
+- Named button and shape styles (today text styles only). ✅ Guides saved per slide, beside those
+  of every slide.
+- ✅ Find and replace also in captions (in the window; not the command line) and in the player
+  labels the author changed. Still open: slide templates.
+- A high-contrast editor skin.
 
 Docs out of step with the code, found in this comparison: `docs/ui/localization.md` says player
-labels follow the course language (English only today), and the spell check row in
-`docs/ui/feature-parity.md` is ✅ though only English is checked.
+labels follow the course language (English only today).
 
 ## `.story` import parity (M56–M65, planned)
 
@@ -1071,6 +1070,20 @@ names, look and wording. Each `.story` gap needs a sample from the backlog in
 ### M56 Import catch-up (importer only)
 
 Map what CourseCraft already has; each row comes out of the import report.
+
+**Built:** glow and soft edges, line arrow ends, text direction, text links (to a slide,
+a scene or a web address), `OnDrop` and `OnIntersect`, `@seek`, `@resetMode`, dialog layers, cue
+points, `@hideToc`, the swipes in `navData`, the start scene, the publish standard and
+LMS status, the player's logo, its Transcript tab, its resources that are web addresses, and the
+language of its strings.
+
+**Waiting for a sample** (the field is not documented, or no project seen so far uses it): `@opac`,
+`keyPress`, `LightboxSlide`, `@top`, slide-level clicks, "stop intersecting", web objects, scrolling
+panels, markers, timers, meters, YouTube and Vimeo, radial gradients, reflections, the rest of the
+effect registry, background audio, glossary terms, resources that are files, media trim
+(`@assetStart` is `0` everywhere), autofit (`shrink` and `resize`: two projects that differ only in
+`UseNewAutofitDefaults` and `autofitUpgraded`), the sound options `loop` and
+`mute`, drag-and-drop snap and return.
 
 - Objects: `@opac` → `opacity`; every gradient stop and angle (linear) instead of the
   first stop (done in M82; radial stays); glow (`bG/glow`) → `glow`; picture crop → `crop` (done in M82); line arrow ends; standalone radio
@@ -1107,29 +1120,34 @@ Map what CourseCraft already has; each row comes out of the import report.
 The importer reports events and actions CourseCraft has no word for. Add them, and round out
 the trigger language so it covers what other tools do and more.
 
-- New events: **focus lost** and **focus gained** on any focusable object (text entry, slider,
+- New events, **built (2026-12-26)** except player button pressed: **focus lost** and **focus gained** on any focusable object (text entry, slider,
   button; also for keyboard-only learners); **leaves slide** (fires before the next slide's
   entry, can still change variables and report); **layer shown** and **layer hidden**; **media
   starts**, **media paused** and **media reaches a time** (cue on audio, not only video);
   **double click** and **right click / long press**; **slider released** (once per drag, beside
   the existing variable change); **player button pressed** (Next, Previous, Submit, Menu) so an
   author can replace the player's own action on one slide (see M58).
-- New actions: **seek timeline** to a time, a cue point or the end, on the base or a layer
+- New actions (**built (2026-12-26)**: seek to a time on the base or a layer timeline, set focus,
+  stop all media, reset object states; the background audio pauses and resumes with the media
+  actions; open: seek to a cue point, open file, window options, show layer options):
+  **seek timeline** to a time, a cue point or the end, on the base or a layer
   timeline; **restart course** (built in M82: clears progress, variables, question results and
   suspend data; the confirmation option stays here); **open file** (a course resource) and window options for Open URL
   (same window, new tab, popup with a size; browser controls on or off); **set focus** to an
   object (accessibility); **stop all media**; **pause / resume background audio**; **reset
   object states** on the slide; **show layer** with per-action options (hide others, keep).
+- Variables: **random start value** and **empty text when zero**, both **built (2026-12-26)**.
 - Set variable: **random number** (whole numbers between two values **built (2026-12-03)**:
-  `{ "random": { "min", "max" } }`, editor and `.story` import; between two variables still
-  to do), **append text**, **round** (to n decimals), **modulo**, **min / max**,
-  **absolute value**, **clamp**; and **format** for `%var%` references (decimals, thousands
-  separator, leading zeros, time `mm:ss` from milliseconds).
+  `{ "random": { "min", "max" } }`, editor and `.story` import; an end may be a
+  variable), **append text**, **round** (to n decimals), **modulo**, **min / max** (one after
+  the other clamp a number), **absolute value**, all **built (2026-12-26)**; and **format** for
+  `%var%` references (decimals, thousands separator, leading zeros, time `mm:ss` from
+  milliseconds), **built (2026-12-26)**.
 - Variables: **random initial value** (`@isRandom`), **empty text when zero**
   (`@defaultEmptyIfZero`), and the remaining built-ins the importer reports (menu, results,
   project and slide fields that have no CourseCraft built-in yet; list them from `story-part.md`).
-- Conditions: native **between** (today two compares), **does not contain**, **starts with**,
-  **ends with**, **is empty**, and an object "has been visited" test.
+- Conditions: native **between** (today two compares), **does not contain** (today `not` around
+  contains), **starts with**, **ends with** and **is empty** (**built (2026-12-26)**), and an object "has been visited" test (**built (2026-12-26)**).
 - Trigger order rules and `actSubType` behaviour checked against published output and written
   into `triggers.md`.
 
@@ -1153,7 +1171,8 @@ the whole player and navigation model so it can hold what those settings say, an
   "player button pressed" event (M57), so a slide can replace or extend the default action, and
   custom player buttons (a tab or a bar button) can run triggers or open a lightbox slide.
 - **Resume**: always, never or ask the learner, per course; a resume prompt the author can
-  word; resume works the same on Web, SCORM, cmi5 and xAPI.
+  word; resume works the same on Web, SCORM, cmi5 and xAPI. **Built:** `player.resume` (Player ›
+  Features › When a learner comes back).
 - **Browser and size**: scale to fit, keep at size, fill the window, and the backdrop colour or
   picture around the slide; behaviour inside an LMS frame.
 - **Text labels**: every player string editable and translatable (M43's text labels), saved and
@@ -1168,12 +1187,12 @@ the whole player and navigation model so it can hold what those settings say, an
 Only straight two-point paths import; arcs, turns, circles, shapes and freeforms are reported.
 M42 holds path options and timeline tools; this milestone widens the path model itself.
 
-- **Curved paths**: Bézier segments in `MotionPath` are built (M82); what stays here are the
-  handles on the canvas; presets for arc, turn, circle, square, triangle, star, figure eight, wave,
-  spiral; freeform drawing that simplifies to curves.
-- **Path options**: orient the object to the path, relative or absolute start, reverse and
-  auto-reverse are built (M82); what stays here is loop n times, speed by duration or by px/s, easing per path, and
-  "move again from where it stopped".
+- **Curved paths** ✅: Bézier segments in `MotionPath` (M82); handles on the canvas that bend a
+  segment; presets for arc, turn, circle, square, triangle, star, figure eight, wave and spiral;
+  freeform drawing (Draw Path) that simplifies to curves.
+- **Path options** ✅: orient the object to the path, relative or absolute start, reverse and
+  auto-reverse (M82); `repeat` (loop n times), speed by duration or by pixels per second
+  (`speed_px_s`), easing per path, and moving on from where it stopped (`restart: continue`).
 - **Timeline**: objects that show until the end or always (`@untilEnd`, `@alwysShw`) checked
   against the model; zoom region / camera (`panRect`, `panTime`, M42's camera zoom) as a real
   timeline track with pan and zoom keys; media timing with an offset into the file.
@@ -1191,10 +1210,12 @@ Effects the importer reports, and the M40 picture list, as one effect stack.
 - Reflection and soft edges (M40), and **3-D**: bevel, depth, extrusion colour, perspective
   rotation (`frmt3d`, `rot3d`), drawn by the renderer's mesh pass with a flat fallback in Lite
   performance mode.
-- **Gradient outlines** and pattern outlines (today an outline is one colour), line caps, compound
+- **Gradient outlines** and line caps (built), pattern outlines, compound
   lines, arrowheads with size and style on every line and path.
-- Shadow kinds: inner and perspective shadows beside the outer one; glow and shadow in states.
+- Shadow kinds: inner shadows and several shadows on one object (built), and perspective shadows; glow and shadow in states.
 - Pictures: brightness, contrast, recolour, transparency, picture styles (M40).
+- Several background layers, blend modes and backdrop blur (built: `slide.set_background`
+  `{layers}`, `object.set_backdrop`), and alt text per state (built).
 - Import: `reflection`, `softEdge`, `frmt3d`, `rot3d`, `gradLine`, inner shadows.
 
 ### M61 Questions and quizzes, complete
@@ -1206,13 +1227,14 @@ and several kinds and quiz options have no place in the model yet.
   bank** (drag words into gaps), **ranking with drop-downs**, **pick many on the slide**,
   **how many** (count objects); each with grading, review, `cmi.interactions` reporting and a
   player widget.
-- Banks: **always include** and **never include** questions in a draw, **shuffle within a
-  bank**, draws that keep groups of questions together.
-- Quiz options: a **time limit** per quiz and per question, **several results slides** each with
-  its own question set and pass mark (points or percent), **print results**, review options
-  (show correct answers, show the learner's answers, show only wrong ones), and attempts per quiz.
+- Banks: **always include** and **never include** questions in a draw and draws that keep groups
+  of questions together (✅ built); **shuffle within a bank**.
+- Quiz options: a **time limit** per quiz, **several results slides** each with its own question
+  set and pass mark in percent, points off for a wrong answer, and review options (show or hide
+  the correct answers, show only the wrong ones) (✅ built). Left: a time limit per question, a
+  pass mark in points, **print results**, attempts per quiz.
 - Feedback: feedback layouts (M41), feedback and points per choice (M41), media in feedback,
-  quiz defaults per course (`quizMgr/defaults`).
+  quiz defaults per course (✅ built: `course.set_question_defaults`).
 - Import: `freePickOneIntr`, `freePickManyIntr`, `dragDropIntr`, the quiz defaults, every
   results-slide option, bank include and exclude lists.
 
@@ -1259,7 +1281,7 @@ and several kinds and quiz options have no place in the model yet.
 
 ### M65 Import confidence and tooling
 
-- **K1 inspector** (`cargo xtask story-inspect`): unpack, pretty-print escaped inner XML, strip
+- ✅ **K1 inspector** (`cargo xtask story-inspect`): unpack, pretty-print escaped inner XML, strip
   `verG` churn and diff two saves, so each sample in the backlog is cheap to study.
 - The sample backlog in `knowledge-roadmap.md` worked through, one differential sample per
   open row, to turn 🟡 and ❓ marks into ✅ (today 1 810 of 4 155 catalog rows have no meaning).
@@ -1292,11 +1314,6 @@ build. Remove a row when its control is built.
 
 | Control | Id | What is missing |
 |---|---|---|
-| Insert › Picture › Screenshot | `picture.screenshot` | take a picture of the screen and insert it |
-| Video Options › Play | `video_opt.play` | play one video on the slide while editing |
-| Audio Options › Play | `audio_opt.play` | play one sound while editing |
-| Insert › Audio › Options… | `audio.options` | the course audio options |
-| Help › About CourseCraft | `help.about` | an About window |
 
 Left out by the owner on 2026-12-09, no milestone:
 

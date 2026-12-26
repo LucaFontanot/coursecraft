@@ -1,0 +1,175 @@
+# Dutch (nl) player labels. Columns, separated by a TAB: key, text.
+# Keys and {name} placeholders are those of CHROME_STRINGS. The translations are AI-made:
+# to correct one, edit its text here (docs/ui/localization.md, Player labels).
+play	Afspelen
+pause	Pauze
+replaySlide	Dia opnieuw afspelen
+mute	Dempen
+unmute	Dempen opheffen
+slidePosition	Positie in dia
+volume	Volume
+playTooltip	Afspelen (spatiebalk)
+pauseTooltip	Pauze (spatiebalk)
+captionsTooltip	Ondertiteling aan/uit (C)
+outlineTooltip	Overzicht (M)
+previousTooltip	Vorige (←)
+nextTooltip	Volgende (→)
+nextLockedTooltip	Rond deze dia af om door te gaan
+submit	Indienen
+submitTooltip	Je antwoord indienen
+locked	vergrendeld
+playbackSpeed	Afspeelsnelheid
+speedValue	{n} keer
+fullScreen	Volledig scherm
+exitFullScreen	Volledig scherm afsluiten
+tabMenu	Menu
+tabResources	Bronnen
+tabGlossary	Woordenlijst
+tabTranscript	Transcript
+glossarySearch	Zoeken in de woordenlijst
+transcriptEmpty	Deze dia heeft geen transcript.
+closeOutlineTooltip	Overzicht sluiten (Esc)
+courseComplete	Cursus voltooid
+closeWindow	Je kunt dit venster sluiten.
+loading	Laden
+startCourse	Starten
+fillInPlaceholder	Typ je antwoord
+choosePlaceholder	Kies…
+captions	Ondertiteling aan/uit
+captionStyle	Tekstgrootte van ondertiteling
+captionSize	Grootte van ondertiteling
+captionSizeSmall	Klein
+captionSizeMedium	Normaal
+captionSizeLarge	Groot
+captionSizeExtraLarge	Extra groot
+captionBackground	Achtergrond van ondertiteling
+captionBackgroundAuthor	Cursusstandaard
+captionBackgroundSolid	Effen
+captionBackgroundNone	Geen
+courseOutline	Cursusoverzicht
+previousSlide	Vorige dia
+nextSlide	Volgende dia
+closeOutline	Overzicht sluiten
+closeLightbox	Lightbox sluiten
+lightbox	Lightbox
+closeZoom	Afbeelding sluiten
+zoomedPicture	Vergrote afbeelding
+closeVideoWindow	Video sluiten
+videoWindow	Videovenster
+videoControls	Videobediening
+videoPlay	Video afspelen
+videoPause	Video pauzeren
+videoPosition	Positie in video
+videoMute	Video dempen
+videoUnmute	Dempen van video opheffen
+placeMarker	Plaats een markering op de afbeelding
+placeMarkerHint	Gebruik de pijltoetsen en druk daarna op Enter.
+markersPlaced	{n} geplaatst
+markerLimit	Je kunt {n} gebieden markeren. Schakel er eerst een uit.
+dragHint	Druk op de spatiebalk om op te pakken, op de pijltoetsen om een doel te kiezen en op de spatiebalk om neer te zetten.
+sequenceMove	"{text}" {direction} verplaatsen, positie {n} van {m}
+directionUp	omhoog
+directionDown	omlaag
+dragOnTarget	{label}, op {target}
+pickedUp	{item} opgepakt
+wordBankBlankEmpty	Invulplek {n}, leeg
+wordBankBlankContains	Invulplek {n}, bevat {word}
+itemOver	{item} boven {target}
+itemDropped	{item} neergezet op {target}
+itemReturned	{item} is teruggezet
+slideAnnouncement	Dia {n} van {m}: {title}
+answerRequired	Beantwoord de vraag
+answerCorrect	Juist
+answerIncorrect	Onjuist
+answerTryAgain	Onjuist. Probeer het opnieuw.
+reportingLost	Je voortgang wordt niet opgeslagen. Sluit dit venster en open de cursus opnieuw vanuit je LMS om je resultaten te bewaren.
+trackingOff	Je voortgang wordt niet vastgelegd. Je kunt doorgaan, maar je resultaten worden niet opgeslagen.
+reloadToRecord	Deze pagina is hersteld nadat de sessie was beëindigd, dus je voortgang wordt niet vastgelegd. Laad de pagina opnieuw om door te gaan.
+progressNotSaved	Je voortgang is nog niet opgeslagen. Houd deze pagina open: hij wordt opnieuw verzonden.
+progressOffline	De verbinding is verbroken, dus je voortgang is nog niet opgeslagen. Houd deze pagina open: hij wordt opnieuw verzonden zodra de verbinding terug is.
+progressSaved	Je voortgang is opgeslagen.
+playerError	Er is iets misgegaan met deze cursus. Laad de pagina opnieuw om het nog eens te proberen.
+reloadPage	Opnieuw laden
+mediaBlocked	Je browser heeft automatisch afspelen geblokkeerd.
+mediaTapToPlay	Tik om af te spelen
+mediaLoadFailed	Deze audio of video kan niet worden geladen.
+mediaRetry	Opnieuw proberen
+dismissNotice	Sluiten
+reviewing	Antwoorden bekijken
+reviewQuestion	Vraag {n} van {total}
+reviewCorrect	Juist
+reviewIncorrect	Onjuist
+reviewPoints	{points} van {max} punten
+correctAnswer	Juiste antwoord: {answer}
+exitReview	Terugkijken afsluiten
+markCorrect	Juist
+markIncorrect	Onjuist
+markMissed	Juiste antwoord
+printBlocked	Sta pop-ups toe om deze pagina af te drukken.
+printTitle	Certificaat
+startOver	Opnieuw beginnen
+resumePrompt	Wil je verdergaan waar je gebleven was?
+resumeCourse	Verdergaan
+video	Video
+audio	Audio
+image	Afbeelding
+shape	Vorm
+button	Knop
+table	Tabel
+textField	Tekstveld
+slider	Schuifregelaar
+checkbox	Selectievakje
+radioGroup	Groep keuzerondjes
+timer	Timer
+quizTime	Resterende tijd
+quizTimeUp	De tijd is om. Je antwoorden zijn ingediend.
+quizPaused	De quiz is gepauzeerd. Druk op Afspelen om verder te gaan.
+retryRefused	Je kunt deze quiz niet opnieuw doen: de tijd voor de vragen is om. Je antwoorden blijven bewaard.
+progressMeter	Voortgangsmeter
+input	Invoer
+marker	Markering
+link	Link
+slide	Dia
+commentSaveFailed	Deze opmerking kan niet worden opgeslagen. Je concept staat er nog.
+commentTooLong	Kort de opmerking in tot 32 KiB of minder.
+reviewOffline	Deze inhoud is offline niet beschikbaar.
+item	Item
+webObject	Webobject
+animation	Animatie
+scrollPanel	Schuifpaneel
+videoFileNotice	Deze video wordt afgespeeld wanneer de cursus draait vanuit een LMS, een webserver of het voorbeeld in de browser.
+watchOnYouTube	Bekijken op YouTube
+watchOnVimeo	Bekijken op Vimeo
+dialogUnnamed	Dialoogvenster
+reviewNameLabel	Je naam
+reviewNamePrompt	Voeg je naam toe, zodat de auteur weet wie elke opmerking heeft geschreven.
+commentsTitle	Opmerkingen
+addComment	Opmerking toevoegen
+addCommentOnSlide	Opmerking toevoegen bij de hele dia
+exportComments	Opmerkingen exporteren (CSV)
+chooseCourseFolder	Kies de cursusmap
+commentTextLabel	Opmerking
+wholeSlide	Hele dia
+thisSlide	Deze dia
+allSlides	Alle dia's
+replyComment	Beantwoorden
+editComment	Bewerken
+deleteComment	Verwijderen
+saveComment	Opslaan
+cancelText	Annuleren
+commentStatusOpen	Open
+commentStatusFixed	Opgelost
+commentStatusWontFix	Niet oplossen
+slideDeleted	Dia verwijderd
+reviewStorageUnavailable	Browseropslag is niet beschikbaar. Opmerkingen blijven alleen bewaard totdat deze pagina wordt gesloten. Exporteer ze voordat je de pagina sluit.
+reviewPickHint	Klik op een plek op de dia om je opmerking daar vast te zetten.
+commentExportFailed	De opmerkingen konden niet als CSV-bestand worden opgeslagen.
+commentPinLabel	Opmerking {n} van {reviewer}: {text}
+commentGroupLabel	{n} opmerkingen
+commentSaved	Opmerking opgeslagen
+commentDeleted	Opmerking verwijderd
+commentExported	Opmerkingen geëxporteerd
+reviewPinKeysHint	Gebruik de pijltoetsen om de speld te verplaatsen. Druk op Enter om hem te plaatsen, op Escape om te annuleren.
+reviewDraftPrompt	Je hebt een niet-opgeslagen opmerking. Verwerpen en opnieuw beginnen?
+keepDraft	Verder bewerken
+discardDraft	Verwerpen

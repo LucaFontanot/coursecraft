@@ -7,7 +7,7 @@ use crate::trigger_pickers::{
 use crate::triggers_inline::ObjectFilter;
 use coursecraft_course::{
     Action, BACKGROUND_AUDIO_ID, BUILTIN_STATES, CmpOp, CompletionStatus, Condition, Course, Event,
-    Slide, SlideTarget, Trigger, Value, ValueKind, ValueSource, VarOp,
+    RandomBound, Slide, SlideTarget, Trigger, Value, ValueKind, ValueSource, VarOp,
 };
 use egui::{DragValue, RichText, ScrollArea, TextEdit, Ui};
 use serde_json::Value as Json;
@@ -227,6 +227,8 @@ const CHOOSE_MEDIA: &str = "Choose an audio or video";
 const CHOOSE_TIMER: &str = "Choose a timer";
 const CHOOSE_VIDEO: &str = "Choose a video with cues";
 const CHOOSE_MARKER: &str = "Choose a marker";
+const CHOOSE_SLIDER: &str = "Choose a slider or a dial";
+const CHOOSE_LAYER: &str = "Choose a layer";
 const CHOOSE_TARGET: &str = "Choose a drop target";
 
 /// Stands in a sentence for what has still to be chosen.
@@ -382,6 +384,16 @@ pub fn describe_value_source(source: &ValueSource) -> String {
     match source {
         ValueSource::Constant(v) => describe_value(v),
         ValueSource::Variable { variable } => variable.clone(),
+        ValueSource::Random { random } if random.uses_variable() => {
+            let end = |bound: &RandomBound| match bound {
+                RandomBound::Number(n) => describe_value(&Value::Number(n.round())),
+                RandomBound::Variable { variable } => variable.clone(),
+            };
+            crate::i18n::translate_with(
+                "a random number from {lo} to {hi}",
+                &[("lo", &end(&random.min)), ("hi", &end(&random.max))],
+            )
+        }
         ValueSource::Random { random } => random.whole_bounds().map_or_else(
             || tl!("a random number").to_owned(),
             |(lo, hi)| {
@@ -391,6 +403,79 @@ pub fn describe_value_source(source: &ValueSource) -> String {
                 )
             },
         ),
+    }
+}
+
+/// The operations that fit a variable of `kind`, in menu order.
+fn var_ops_for(kind: ValueKind) -> &'static [VarOp] {
+    match kind {
+        ValueKind::Bool => &[VarOp::Assign, VarOp::Toggle],
+        ValueKind::Number => &[
+            VarOp::Assign,
+            VarOp::Add,
+            VarOp::Subtract,
+            VarOp::Multiply,
+            VarOp::Divide,
+            VarOp::Modulo,
+            VarOp::Min,
+            VarOp::Max,
+            VarOp::Round,
+            VarOp::Absolute,
+        ],
+        ValueKind::Text => &[VarOp::Assign, VarOp::Append],
+    }
+}
+
+/// The comparisons that fit a variable of `kind`, in menu order.
+fn cmp_ops_for(kind: ValueKind) -> &'static [CmpOp] {
+    match kind {
+        ValueKind::Number => &[
+            CmpOp::Eq,
+            CmpOp::Ne,
+            CmpOp::Lt,
+            CmpOp::Le,
+            CmpOp::Gt,
+            CmpOp::Ge,
+        ],
+        ValueKind::Text => &[
+            CmpOp::Eq,
+            CmpOp::Ne,
+            CmpOp::Contains,
+            CmpOp::StartsWith,
+            CmpOp::EndsWith,
+            CmpOp::IsEmpty,
+            CmpOp::EqIgnoreCase,
+            CmpOp::ContainsIgnoreCase,
+            CmpOp::StartsWithIgnoreCase,
+            CmpOp::EndsWithIgnoreCase,
+        ],
+        ValueKind::Bool => &[CmpOp::Eq, CmpOp::Ne],
+    }
+}
+
+/// One end of a random range: a number, or a number variable of the course.
+fn random_end_field(
+    ui: &mut Ui,
+    salt: &str,
+    number: &mut f64,
+    variable: &mut Option<String>,
+    course: &Course,
+) {
+    field_combo(ui, salt)
+        .selected_text(variable.as_deref().unwrap_or_else(|| tl!("A number")))
+        .show_ui(ui, |ui| {
+            ui.selectable_value(variable, None, tl!("A number"));
+            for v in &course.variables {
+                if v.value.kind() == ValueKind::Number {
+                    ui.selectable_value(variable, Some(v.name.clone()), &v.name);
+                }
+            }
+        });
+    if variable.is_none() {
+        ui.add(DragValue::new(number).speed(1.0).fixed_decimals(0))
+            .on_hover_text(tl!(
+                "A whole number, both ends included, picked each time the trigger runs"
+            ));
     }
 }
 
@@ -695,6 +780,35 @@ pub(crate) fn render_action(
                     &[("variable", var_arg), ("value", val_arg)],
                 ),
                 VarOp::Toggle => fmt_rendered("Toggle {variable}", &[("variable", var_arg)]),
+                VarOp::Append => fmt_rendered(
+                    "Append {value} to {variable}",
+                    &[("variable", var_arg), ("value", val_arg)],
+                ),
+                VarOp::Modulo => fmt_rendered(
+                    "Set {variable} to its remainder after dividing by {value}",
+                    &[("variable", var_arg), ("value", val_arg)],
+                ),
+                VarOp::Min => fmt_rendered(
+                    "Set {variable} to the smaller of itself and {value}",
+                    &[("variable", var_arg), ("value", val_arg)],
+                ),
+                VarOp::Max => fmt_rendered(
+                    "Set {variable} to the larger of itself and {value}",
+                    &[("variable", var_arg), ("value", val_arg)],
+                ),
+                VarOp::Round => match value {
+                    Some(_) => fmt_rendered(
+                        "Round {variable} to {value} decimals",
+                        &[("variable", var_arg), ("value", val_arg)],
+                    ),
+                    None => fmt_rendered(
+                        "Round {variable} to a whole number",
+                        &[("variable", var_arg)],
+                    ),
+                },
+                VarOp::Absolute => {
+                    fmt_rendered("Remove the sign of {variable}", &[("variable", var_arg)])
+                }
             }
         }
         Action::PlayMedia { object } => {
@@ -833,6 +947,64 @@ pub(crate) fn render_action(
                 )],
             ),
         },
+        Action::SeekTimeline { ms, timeline } => {
+            let ms = ms.to_string();
+            let ms = RenderedArg::Text(&ms);
+            let text = match timeline {
+                Some(coursecraft_course::TimelineTarget::Layer(id)) => {
+                    let name = layer_name(slide, id);
+                    return fmt_rendered(
+                        "Move the timeline of layer {layer} to {ms}ms",
+                        &[
+                            (
+                                "layer",
+                                RenderedArg::Slot {
+                                    text: &name,
+                                    kind: InlineSlotKind::ActionLayer,
+                                    missing: slide.layer(id).is_none(),
+                                },
+                            ),
+                            ("ms", ms),
+                        ],
+                    );
+                }
+                Some(coursecraft_course::TimelineTarget::Slide) => {
+                    tc!("timeline target", "slide timeline")
+                }
+                None => tc!("timeline target", "timeline"),
+            };
+            fmt_rendered(
+                "Move {timeline} to {ms}ms",
+                &[
+                    (
+                        "timeline",
+                        RenderedArg::Slot {
+                            text,
+                            kind: InlineSlotKind::ActionLayer,
+                            missing: false,
+                        },
+                    ),
+                    ("ms", ms),
+                ],
+            )
+        }
+        Action::StopAllMedia => rendered_plain("Stop all media"),
+        Action::SetFocus { object } => {
+            let name = object_name(slide, object);
+            fmt_rendered(
+                "Set the focus to {object}",
+                &[(
+                    "object",
+                    RenderedArg::Slot {
+                        text: &name,
+                        kind: InlineSlotKind::ActionObject,
+                        missing: slide.object(object).is_none()
+                            && slide.interactive_group(object).is_none(),
+                    },
+                )],
+            )
+        }
+        Action::ResetObjectStates => rendered_plain("Reset object states"),
         Action::SubmitQuestion => rendered_plain("Submit question"),
         Action::SubmitResults => rendered_plain("Submit results"),
         Action::RetryQuiz => rendered_plain("Retry quiz"),
@@ -1000,8 +1172,9 @@ pub fn describe_action_with_course(action: &Action, slide: &Slide, course: &Cour
 
 pub(crate) fn render_event(event: &Event, slide: &Slide, course: Option<&Course>) -> RenderedText {
     use crate::triggers_inline::{
-        InlineSlotKind, is_valid_marker_target, is_valid_media_target, is_valid_object_or_group,
-        is_valid_timer_target, is_valid_video_with_cues,
+        InlineSlotKind, is_valid_clip_target, is_valid_marker_target, is_valid_media_target,
+        is_valid_object_or_group, is_valid_slider_target, is_valid_timer_target,
+        is_valid_video_with_cues,
     };
 
     match event {
@@ -1164,6 +1337,136 @@ pub(crate) fn render_event(event: &Event, slide: &Slide, course: Option<&Course>
                 )],
             )
         }
+        Event::RightClick { object } => {
+            let name = target_display_name(slide, object);
+            fmt_rendered(
+                "the user right-clicks {object}",
+                &[(
+                    "object",
+                    RenderedArg::Slot {
+                        text: &name,
+                        kind: InlineSlotKind::EventObject,
+                        missing: !is_valid_object_or_group(slide, object),
+                    },
+                )],
+            )
+        }
+        Event::FocusGained { object } => {
+            let name = target_display_name(slide, object);
+            fmt_rendered(
+                "the focus arrives on {object}",
+                &[(
+                    "object",
+                    RenderedArg::Slot {
+                        text: &name,
+                        kind: InlineSlotKind::EventObject,
+                        missing: !is_valid_object_or_group(slide, object),
+                    },
+                )],
+            )
+        }
+        Event::FocusLost { object } => {
+            let name = target_display_name(slide, object);
+            fmt_rendered(
+                "the focus leaves {object}",
+                &[(
+                    "object",
+                    RenderedArg::Slot {
+                        text: &name,
+                        kind: InlineSlotKind::EventObject,
+                        missing: !is_valid_object_or_group(slide, object),
+                    },
+                )],
+            )
+        }
+        Event::SliderReleased { object } => {
+            let name = object_name(slide, object);
+            fmt_rendered(
+                "the user lets go of {object}",
+                &[(
+                    "object",
+                    RenderedArg::Slot {
+                        text: &name,
+                        kind: InlineSlotKind::EventObject,
+                        missing: !is_valid_slider_target(slide, object),
+                    },
+                )],
+            )
+        }
+        Event::MediaStarts { object } => {
+            let name = media_object_name(slide, object);
+            fmt_rendered(
+                "media starts on {media}",
+                &[(
+                    "media",
+                    RenderedArg::Slot {
+                        text: &name,
+                        kind: InlineSlotKind::EventObject,
+                        missing: !is_valid_media_target(slide, course, object),
+                    },
+                )],
+            )
+        }
+        Event::MediaPauses { object } => {
+            let name = media_object_name(slide, object);
+            fmt_rendered(
+                "media pauses on {media}",
+                &[(
+                    "media",
+                    RenderedArg::Slot {
+                        text: &name,
+                        kind: InlineSlotKind::EventObject,
+                        missing: !is_valid_media_target(slide, course, object),
+                    },
+                )],
+            )
+        }
+        Event::MediaReaches { object, ms } => {
+            let name = object_name(slide, object);
+            fmt_rendered(
+                "{media} reaches {ms}ms",
+                &[
+                    (
+                        "media",
+                        RenderedArg::Slot {
+                            text: &name,
+                            kind: InlineSlotKind::EventObject,
+                            missing: !is_valid_clip_target(slide, object),
+                        },
+                    ),
+                    ("ms", RenderedArg::Text(&ms.to_string())),
+                ],
+            )
+        }
+        Event::LayerShown { layer } => {
+            let name = layer_name(slide, layer);
+            fmt_rendered(
+                "layer {layer} is shown",
+                &[(
+                    "layer",
+                    RenderedArg::Slot {
+                        text: &name,
+                        kind: InlineSlotKind::EventLayer,
+                        missing: slide.layer(layer).is_none(),
+                    },
+                )],
+            )
+        }
+        Event::LayerHidden { layer } => {
+            let name = layer_name(slide, layer);
+            fmt_rendered(
+                "layer {layer} is hidden",
+                &[(
+                    "layer",
+                    RenderedArg::Slot {
+                        text: &name,
+                        kind: InlineSlotKind::EventLayer,
+                        missing: slide.layer(layer).is_none(),
+                    },
+                )],
+            )
+        }
+        Event::SlideLeft => rendered_plain("the learner leaves the slide"),
         Event::ClickOutside { object } => {
             let name = target_display_name(slide, object);
             fmt_rendered(
@@ -1509,6 +1812,11 @@ pub fn describe_condition(cond: &Condition, slide: &Slide) -> String {
                 CmpOp::Contains => "{variable} contains {value}",
                 CmpOp::EqIgnoreCase => "{variable} equals (ignore case) {value}",
                 CmpOp::ContainsIgnoreCase => "{variable} contains (ignore case) {value}",
+                CmpOp::StartsWith => "{variable} starts with {value}",
+                CmpOp::StartsWithIgnoreCase => "{variable} starts with (ignore case) {value}",
+                CmpOp::EndsWith => "{variable} ends with {value}",
+                CmpOp::EndsWithIgnoreCase => "{variable} ends with (ignore case) {value}",
+                CmpOp::IsEmpty => "{variable} is empty",
             };
             crate::i18n::translate_with(
                 template,
@@ -1527,6 +1835,15 @@ pub fn describe_condition(cond: &Condition, slide: &Slide) -> String {
                 "{object} is not {state}"
             };
             crate::i18n::translate_with(template, &[("object", &obj), ("state", &state)])
+        }
+        Condition::ObjectVisited { object, is } => {
+            let obj = target_display_name(slide, object);
+            let template = if *is {
+                "{object} has been visited"
+            } else {
+                "{object} has not been visited"
+            };
+            crate::i18n::translate_with(template, &[("object", &obj)])
         }
         Condition::All(list) => {
             if list.is_empty() {
@@ -1798,7 +2115,8 @@ pub(crate) fn row_highlight(trigger: &Trigger, target: &str) -> Option<RowHighli
         | Action::StopMedia { object }
         | Action::MoveOnPath { object, .. }
         | Action::MoveToStart { object, .. }
-        | Action::Emphasize { object, .. } => object == target,
+        | Action::Emphasize { object, .. }
+        | Action::SetFocus { object } => object == target,
         Action::StartTimer { timer }
         | Action::PauseTimer { timer }
         | Action::ResetTimer { timer } => timer == target,
@@ -1817,7 +2135,9 @@ fn condition_names(condition: &Condition, target: &str) -> bool {
             list.iter().any(|inner| condition_names(inner, target))
         }
         Condition::Not(inner) => condition_names(inner, target),
-        Condition::ObjectState { object, .. } => object == target,
+        Condition::ObjectState { object, .. } | Condition::ObjectVisited { object, .. } => {
+            object == target
+        }
         Condition::Compare { .. } => false,
     }
 }
@@ -1835,6 +2155,10 @@ pub enum ConditionNode {
         state: String,
         is: bool,
     },
+    ObjectVisited {
+        object: String,
+        is: bool,
+    },
     All(Vec<ConditionNode>),
     Any(Vec<ConditionNode>),
     Not(Box<ConditionNode>),
@@ -1845,6 +2169,7 @@ pub enum ConditionNode {
 pub enum ConditionKind {
     Compare,
     ObjectState,
+    ObjectVisited,
     All,
     Any,
     Not,
@@ -1852,9 +2177,10 @@ pub enum ConditionKind {
 
 impl ConditionKind {
     /// Every kind, in menu order.
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 6] = [
         Self::Compare,
         Self::ObjectState,
+        Self::ObjectVisited,
         Self::All,
         Self::Any,
         Self::Not,
@@ -1866,6 +2192,7 @@ impl ConditionKind {
         match self {
             Self::Compare => "Compare variable",
             Self::ObjectState => "Object state",
+            Self::ObjectVisited => "Object visited",
             Self::All => "All of",
             Self::Any => "Any of",
             Self::Not => "Not",
@@ -1880,6 +2207,7 @@ impl ConditionNode {
         match self {
             Self::Compare { .. } => ConditionKind::Compare,
             Self::ObjectState { .. } => ConditionKind::ObjectState,
+            Self::ObjectVisited { .. } => ConditionKind::ObjectVisited,
             Self::All(_) => ConditionKind::All,
             Self::Any(_) => ConditionKind::Any,
             Self::Not(_) => ConditionKind::Not,
@@ -1913,9 +2241,14 @@ impl ConditionNode {
                     value: ValueSource::Constant(value),
                 }
             }
+            // The object stays when only the question about it changes.
             ConditionKind::ObjectState => Self::ObjectState {
-                object: String::new(),
+                object: self.object().to_owned(),
                 state: "visited".to_owned(),
+                is: true,
+            },
+            ConditionKind::ObjectVisited => Self::ObjectVisited {
+                object: self.object().to_owned(),
                 is: true,
             },
             ConditionKind::All => match self {
@@ -1930,6 +2263,14 @@ impl ConditionNode {
         }
     }
 
+    /// The object a leaf asks about; empty for the other kinds.
+    fn object(&self) -> &str {
+        match self {
+            Self::ObjectState { object, .. } | Self::ObjectVisited { object, .. } => object,
+            _ => "",
+        }
+    }
+
     /// Convert to course model Condition.
     pub fn to_condition(&self) -> Result<Condition, String> {
         match self {
@@ -1940,6 +2281,13 @@ impl ConditionNode {
             } => {
                 if variable.trim().is_empty() {
                     return Err("Variable name cannot be empty".to_owned());
+                }
+                if *op == CmpOp::IsEmpty {
+                    return Ok(Condition::Compare {
+                        variable: variable.clone(),
+                        op: *op,
+                        value: ValueSource::Constant(Value::Text(String::new())),
+                    });
                 }
                 if let ValueSource::Variable { variable: rhs } = value
                     && rhs.trim().is_empty()
@@ -1965,6 +2313,10 @@ impl ConditionNode {
                     is: *is,
                 })
             }
+            Self::ObjectVisited { object, is } => Ok(Condition::ObjectVisited {
+                object: chosen(object, CHOOSE_OBJECT)?,
+                is: *is,
+            }),
             Self::All(list) => {
                 let mut conds = Vec::with_capacity(list.len());
                 for n in list {
@@ -1998,6 +2350,7 @@ impl ConditionNode {
                 fill_gap(object);
                 fill_gap(state);
             }
+            Self::ObjectVisited { object, .. } => fill_gap(object),
             Self::All(list) | Self::Any(list) => list.iter_mut().for_each(Self::fill_gaps),
             Self::Not(inner) => inner.fill_gaps(),
         }
@@ -2021,6 +2374,10 @@ impl ConditionNode {
                 state: state.clone(),
                 is: *is,
             },
+            Condition::ObjectVisited { object, is } => Self::ObjectVisited {
+                object: object.clone(),
+                is: *is,
+            },
             Condition::All(list) => Self::All(list.iter().map(Self::from_condition).collect()),
             Condition::Any(list) => Self::Any(list.iter().map(Self::from_condition).collect()),
             Condition::Not(inner) => Self::Not(Box::new(Self::from_condition(inner))),
@@ -2031,7 +2388,7 @@ impl ConditionNode {
     #[must_use]
     pub fn depth(&self) -> usize {
         match self {
-            Self::Compare { .. } | Self::ObjectState { .. } => 1,
+            Self::Compare { .. } | Self::ObjectState { .. } | Self::ObjectVisited { .. } => 1,
             Self::All(list) | Self::Any(list) => {
                 1 + list.iter().map(|c| c.depth()).max().unwrap_or(0)
             }
@@ -2074,6 +2431,10 @@ pub enum ActionTag {
     StartTimer,
     PauseTimer,
     ResetTimer,
+    SeekTimeline,
+    StopAllMedia,
+    SetFocus,
+    ResetObjectStates,
 }
 
 impl ActionTag {
@@ -2110,10 +2471,14 @@ impl ActionTag {
             Self::StartTimer => "Start timer",
             Self::PauseTimer => "Pause timer",
             Self::ResetTimer => "Reset timer",
+            Self::SeekTimeline => "Go to a time on the timeline",
+            Self::StopAllMedia => "Stop all media",
+            Self::SetFocus => "Set focus",
+            Self::ResetObjectStates => "Reset object states",
         }
     }
 
-    pub const ALL: [Self; 30] = [
+    pub const ALL: [Self; 34] = [
         Self::JumpToSlide,
         Self::ShowLayer,
         Self::HideLayer,
@@ -2144,6 +2509,10 @@ impl ActionTag {
         Self::StartTimer,
         Self::PauseTimer,
         Self::ResetTimer,
+        Self::SeekTimeline,
+        Self::StopAllMedia,
+        Self::SetFocus,
+        Self::ResetObjectStates,
     ];
 
     /// The actions a trigger on this owner can pick. A master has no layers, so it gets no
@@ -2194,6 +2563,16 @@ pub enum EventKindTag {
     MarkerOpened,
     MarkerClosed,
     TimerEnds,
+    RightClick,
+    FocusGained,
+    FocusLost,
+    SliderReleased,
+    SlideLeft,
+    LayerShown,
+    LayerHidden,
+    MediaStarts,
+    MediaPauses,
+    MediaReaches,
 }
 
 impl EventKindTag {
@@ -2222,10 +2601,20 @@ impl EventKindTag {
             Self::MarkerOpened => "Marker opens",
             Self::MarkerClosed => "Marker closes",
             Self::TimerEnds => "Timer ends",
+            Self::RightClick => "User right-clicks",
+            Self::FocusGained => "Focus arrives on",
+            Self::FocusLost => "Focus leaves",
+            Self::SliderReleased => "Slider is released",
+            Self::SlideLeft => "Slide is left",
+            Self::LayerShown => "Layer is shown",
+            Self::LayerHidden => "Layer is hidden",
+            Self::MediaStarts => "Media starts",
+            Self::MediaPauses => "Media pauses",
+            Self::MediaReaches => "Media reaches",
         }
     }
 
-    pub const ALL: [Self; 22] = [
+    pub const ALL: [Self; 32] = [
         Self::Click,
         Self::DoubleClick,
         Self::ClickOutside,
@@ -2248,6 +2637,16 @@ impl EventKindTag {
         Self::MarkerOpened,
         Self::MarkerClosed,
         Self::TimerEnds,
+        Self::RightClick,
+        Self::FocusGained,
+        Self::FocusLost,
+        Self::SliderReleased,
+        Self::SlideLeft,
+        Self::LayerShown,
+        Self::LayerHidden,
+        Self::MediaStarts,
+        Self::MediaPauses,
+        Self::MediaReaches,
     ];
 }
 
@@ -2284,9 +2683,16 @@ pub struct TriggerFormState {
     pub set_var_random: bool,
     pub set_var_rand_min: f64,
     pub set_var_rand_max: f64,
+    /// Number variables that give the ends of the random range instead of the numbers.
+    pub set_var_rand_min_var: Option<String>,
+    pub set_var_rand_max_var: Option<String>,
     pub media_object: String,
-    /// The timeline a pause or resume names (`None` targets the trigger owner's timeline).
+    /// The timeline a pause, resume or seek names (`None` targets the trigger owner's timeline).
     pub timeline_target: Option<coursecraft_course::TimelineTarget>,
+    /// Where a seek goes, in ms.
+    pub seek_ms: u32,
+    /// The object that gets the focus.
+    pub focus_object: String,
     pub complete_status: CompletionStatus,
     pub open_url: String,
     pub move_path_object: String,
@@ -2399,6 +2805,8 @@ impl TriggerFormState {
             set_var_random: false,
             set_var_rand_min: 1.0,
             set_var_rand_max: 10.0,
+            set_var_rand_min_var: None,
+            set_var_rand_max_var: None,
             media_object: only_media_object_id(slide, course),
             timeline_target: None,
             complete_status: CompletionStatus::Completed,
@@ -2406,6 +2814,8 @@ impl TriggerFormState {
             move_path_object: String::new(),
             move_path_id: String::new(),
             move_to_start_object: String::new(),
+            seek_ms: 0,
+            focus_object: String::new(),
             move_to_start_duration_ms: 500,
             move_to_start_easing: coursecraft_course::Easing::default(),
             emph_object: String::new(),
@@ -2462,6 +2872,7 @@ impl TriggerFormState {
         }
         self.event_object = id.to_owned();
         self.change_state_object = id.to_owned();
+        self.focus_object = id.to_owned();
         if let Some(object) = object {
             self.anim_complete_object = id.to_owned();
             self.move_to_start_object = id.to_owned();
@@ -2547,6 +2958,10 @@ impl TriggerFormState {
                                 Value::Number(n) => s.set_var_val_num = *n,
                                 Value::Text(t) => s.set_var_val_text = t.clone(),
                             }
+                            // Append takes any constant and is edited as text.
+                            if *op == VarOp::Append {
+                                s.set_var_val_text = coursecraft_logic::format_display_value(val);
+                            }
                         }
                         ValueSource::Variable { variable: src } => {
                             s.set_var_use_var = true;
@@ -2554,8 +2969,18 @@ impl TriggerFormState {
                         }
                         ValueSource::Random { random } => {
                             s.set_var_random = true;
-                            s.set_var_rand_min = random.min;
-                            s.set_var_rand_max = random.max;
+                            match &random.min {
+                                RandomBound::Number(n) => s.set_var_rand_min = *n,
+                                RandomBound::Variable { variable } => {
+                                    s.set_var_rand_min_var = Some(variable.clone());
+                                }
+                            }
+                            match &random.max {
+                                RandomBound::Number(n) => s.set_var_rand_max = *n,
+                                RandomBound::Variable { variable } => {
+                                    s.set_var_rand_max_var = Some(variable.clone());
+                                }
+                            }
                         }
                     }
                 }
@@ -2584,6 +3009,17 @@ impl TriggerFormState {
                 s.action_tag = ActionTag::ResumeTimeline;
                 s.timeline_target = timeline.clone();
             }
+            Action::SeekTimeline { ms, timeline } => {
+                s.action_tag = ActionTag::SeekTimeline;
+                s.seek_ms = *ms;
+                s.timeline_target = timeline.clone();
+            }
+            Action::StopAllMedia => s.action_tag = ActionTag::StopAllMedia,
+            Action::SetFocus { object } => {
+                s.action_tag = ActionTag::SetFocus;
+                s.focus_object = object.clone();
+            }
+            Action::ResetObjectStates => s.action_tag = ActionTag::ResetObjectStates,
             Action::SubmitQuestion => s.action_tag = ActionTag::SubmitQuestion,
             Action::SubmitResults => s.action_tag = ActionTag::SubmitResults,
             Action::RetryQuiz => s.action_tag = ActionTag::RetryQuiz,
@@ -2669,6 +3105,44 @@ impl TriggerFormState {
                 s.event_tag = EventKindTag::DoubleClick;
                 s.event_object = object.clone();
             }
+            Event::RightClick { object } => {
+                s.event_tag = EventKindTag::RightClick;
+                s.event_object = object.clone();
+            }
+            Event::FocusGained { object } => {
+                s.event_tag = EventKindTag::FocusGained;
+                s.event_object = object.clone();
+            }
+            Event::FocusLost { object } => {
+                s.event_tag = EventKindTag::FocusLost;
+                s.event_object = object.clone();
+            }
+            Event::SliderReleased { object } => {
+                s.event_tag = EventKindTag::SliderReleased;
+                s.event_object = object.clone();
+            }
+            Event::MediaStarts { object } => {
+                s.event_tag = EventKindTag::MediaStarts;
+                s.event_object = object.clone();
+            }
+            Event::MediaPauses { object } => {
+                s.event_tag = EventKindTag::MediaPauses;
+                s.event_object = object.clone();
+            }
+            Event::MediaReaches { object, ms } => {
+                s.event_tag = EventKindTag::MediaReaches;
+                s.event_object = object.clone();
+                s.event_ms = *ms;
+            }
+            Event::LayerShown { layer } => {
+                s.event_tag = EventKindTag::LayerShown;
+                s.event_layer = Some(layer.clone());
+            }
+            Event::LayerHidden { layer } => {
+                s.event_tag = EventKindTag::LayerHidden;
+                s.event_layer = Some(layer.clone());
+            }
+            Event::SlideLeft => s.event_tag = EventKindTag::SlideLeft,
             Event::ClickOutside { object } => {
                 s.event_tag = EventKindTag::ClickOutside;
                 s.event_object = object.clone();
@@ -2757,6 +3231,19 @@ impl TriggerFormState {
         s
     }
 
+    /// Whether the trigger being edited rounds without saying to how many decimals, which
+    /// means none.
+    fn opened_round_without_decimals(&self) -> bool {
+        matches!(
+            self.original.as_ref().map(|t| &t.action),
+            Some(Action::SetVariable {
+                op: VarOp::Round,
+                value: None,
+                ..
+            })
+        )
+    }
+
     /// Construct a Trigger from the form fields.
     pub fn build_trigger(&self, course: &Course) -> Result<Trigger, String> {
         let action = match self.action_tag {
@@ -2811,14 +3298,21 @@ impl TriggerFormState {
                     .variable(&self.set_var_name)
                     .map(|v| v.value.kind())
                     .unwrap_or(ValueKind::Number);
-                let value = if self.set_var_op == VarOp::Toggle {
+                let value = if self.set_var_op.ignores_value() {
                     None
                 } else if self.set_var_random && var_kind == ValueKind::Number {
-                    let random = coursecraft_course::RandomRange {
-                        min: self.set_var_rand_min,
-                        max: self.set_var_rand_max,
+                    let end = |number: f64, variable: &Option<String>| match variable {
+                        Some(variable) => RandomBound::Variable {
+                            variable: variable.clone(),
+                        },
+                        None => RandomBound::Number(number),
                     };
-                    if random.whole_bounds().is_none() {
+                    let random = coursecraft_course::RandomRange {
+                        min: end(self.set_var_rand_min, &self.set_var_rand_min_var),
+                        max: end(self.set_var_rand_max, &self.set_var_rand_max_var),
+                    };
+                    // A variable end is only known in play.
+                    if random.whole_bounds_with(|_| Some(0.0)).is_none() {
                         return Err("Random range must be two finite numbers".to_owned());
                     }
                     Some(ValueSource::Random { random })
@@ -2833,6 +3327,18 @@ impl TriggerFormState {
                     match var_kind {
                         ValueKind::Bool => {
                             Some(ValueSource::Constant(Value::Bool(self.set_var_val_bool)))
+                        }
+                        ValueKind::Number
+                            if self.set_var_op == VarOp::Round
+                                && self.set_var_val_num == 0.0
+                                && self.opened_round_without_decimals() =>
+                        {
+                            None
+                        }
+                        ValueKind::Number if self.set_var_op == VarOp::Round => {
+                            let most = f64::from(coursecraft_course::MAX_ROUND_DECIMALS);
+                            let decimals = self.set_var_val_num.round().clamp(0.0, most);
+                            Some(ValueSource::Constant(Value::Number(decimals)))
                         }
                         ValueKind::Number => {
                             Some(ValueSource::Constant(Value::Number(self.set_var_val_num)))
@@ -2866,6 +3372,15 @@ impl TriggerFormState {
             ActionTag::ResumeTimeline => Action::ResumeTimeline {
                 timeline: self.timeline_target.clone(),
             },
+            ActionTag::SeekTimeline => Action::SeekTimeline {
+                ms: self.seek_ms,
+                timeline: self.timeline_target.clone(),
+            },
+            ActionTag::StopAllMedia => Action::StopAllMedia,
+            ActionTag::SetFocus => Action::SetFocus {
+                object: chosen(&self.focus_object, CHOOSE_OBJECT)?,
+            },
+            ActionTag::ResetObjectStates => Action::ResetObjectStates,
             ActionTag::SubmitQuestion => Action::SubmitQuestion,
             ActionTag::SubmitResults => Action::SubmitResults,
             ActionTag::RetryQuiz => Action::RetryQuiz,
@@ -2976,6 +3491,41 @@ impl TriggerFormState {
             EventKindTag::DoubleClick => Event::DoubleClick {
                 object: chosen(&self.event_object, CHOOSE_OBJECT)?,
             },
+            EventKindTag::RightClick => Event::RightClick {
+                object: chosen(&self.event_object, CHOOSE_OBJECT)?,
+            },
+            EventKindTag::FocusGained => Event::FocusGained {
+                object: chosen(&self.event_object, CHOOSE_OBJECT)?,
+            },
+            EventKindTag::FocusLost => Event::FocusLost {
+                object: chosen(&self.event_object, CHOOSE_OBJECT)?,
+            },
+            EventKindTag::SliderReleased => Event::SliderReleased {
+                object: chosen(&self.event_object, CHOOSE_SLIDER)?,
+            },
+            EventKindTag::MediaStarts => Event::MediaStarts {
+                object: chosen(&self.event_object, CHOOSE_MEDIA)?,
+            },
+            EventKindTag::MediaPauses => Event::MediaPauses {
+                object: chosen(&self.event_object, CHOOSE_MEDIA)?,
+            },
+            EventKindTag::MediaReaches => Event::MediaReaches {
+                object: chosen(&self.event_object, CHOOSE_MEDIA)?,
+                ms: self.event_ms,
+            },
+            EventKindTag::LayerShown => Event::LayerShown {
+                layer: chosen(
+                    self.event_layer.as_deref().unwrap_or_default(),
+                    CHOOSE_LAYER,
+                )?,
+            },
+            EventKindTag::LayerHidden => Event::LayerHidden {
+                layer: chosen(
+                    self.event_layer.as_deref().unwrap_or_default(),
+                    CHOOSE_LAYER,
+                )?,
+            },
+            EventKindTag::SlideLeft => Event::SlideLeft,
             EventKindTag::ClickOutside => Event::ClickOutside {
                 object: chosen(&self.event_object, CHOOSE_OBJECT)?,
             },
@@ -3090,6 +3640,7 @@ impl TriggerFormState {
             &mut form.move_path_object,
             &mut form.move_path_id,
             &mut form.move_to_start_object,
+            &mut form.focus_object,
             &mut form.emph_object,
             &mut form.javascript_code,
             &mut form.lightbox_slide_id,
@@ -3108,6 +3659,12 @@ impl TriggerFormState {
         // An empty answer means any answer.
         if form.event_tag != EventKindTag::ChoiceSelected {
             fill_gap(&mut form.event_object);
+        }
+        if matches!(
+            form.event_tag,
+            EventKindTag::LayerShown | EventKindTag::LayerHidden
+        ) {
+            fill_gap(form.event_layer.get_or_insert_default());
         }
         form.condition_root.fill_gaps();
         form
@@ -3947,7 +4504,9 @@ fn show_triggers(editor: &mut crate::Editor, ui: &mut Ui, actions: &mut Vec<(&'s
             let btn_extra = 2.0 * coursecraft_render::SPACE_MD + ui.spacing().item_spacing.x;
             let mut needed_w = text_w(&header, cap_font).min(120.0)
                 + text_w(tl!("Variables"), btn_font.clone())
-                + btn_extra;
+                + btn_extra
+                // The list of all triggers, and the room between the buttons.
+                + 2.0 * (coursecraft_render::CONTROL_COMPACT + ui.spacing().item_spacing.x);
             if can_paste {
                 needed_w += text_w(tl!("Paste"), btn_font.clone()) + btn_extra;
             }
@@ -3988,6 +4547,15 @@ fn show_triggers(editor: &mut crate::Editor, ui: &mut Ui, actions: &mut Vec<(&'s
                 };
                 if variables.clicked() {
                     open_variables = true;
+                }
+                if crate::widgets::icon_button(
+                    ui,
+                    coursecraft_render::Icon::ListChecks,
+                    tl!("All triggers in the course"),
+                )
+                .clicked()
+                {
+                    editor_ui.all_triggers.open = true;
                 }
                 ui.with_layout(crate::i18n::row_layout(), |ui| {
                     ui.add(
@@ -5098,7 +5666,15 @@ fn event_fits_target(slide: &Slide, event: &Event) -> bool {
         Event::MarkerOpened { object } | Event::MarkerClosed { object } => slide
             .object(object)
             .is_some_and(|(o, _)| matches!(o.kind, coursecraft_course::ObjectKind::Marker { .. })),
-        Event::MediaEnds { object } => {
+        Event::SliderReleased { object } => slide
+            .object(object)
+            .is_some_and(|(o, _)| crate::triggers_inline::is_slider_object(o)),
+        Event::MediaReaches { object, .. } => slide
+            .object(object)
+            .is_some_and(|(o, _)| crate::triggers_inline::is_clip_object(o)),
+        Event::MediaEnds { object }
+        | Event::MediaStarts { object }
+        | Event::MediaPauses { object } => {
             object == BACKGROUND_AUDIO_ID
                 || slide
                     .object(object)
@@ -6082,17 +6658,7 @@ pub(crate) fn render_action_fields(
                 .map(|v| v.value.kind())
                 .unwrap_or(ValueKind::Number);
 
-            let valid_ops = match var_kind {
-                ValueKind::Bool => vec![VarOp::Assign, VarOp::Toggle],
-                ValueKind::Number => vec![
-                    VarOp::Assign,
-                    VarOp::Add,
-                    VarOp::Subtract,
-                    VarOp::Multiply,
-                    VarOp::Divide,
-                ],
-                ValueKind::Text => vec![VarOp::Assign],
-            };
+            let valid_ops = var_ops_for(var_kind);
 
             // The operator of the previous variable's type may not fit this one (`N101`).
             if !valid_ops.contains(&form.set_var_op) {
@@ -6106,17 +6672,23 @@ pub(crate) fn render_action_fields(
                     VarOp::Multiply => tl!("Multiply (*)"),
                     VarOp::Divide => tl!("Divide (/)"),
                     VarOp::Toggle => tl!("Toggle"),
+                    VarOp::Append => tl!("Append text"),
+                    VarOp::Modulo => tl!("Remainder (modulo)"),
+                    VarOp::Min => tl!("Smaller of the two (min)"),
+                    VarOp::Max => tl!("Larger of the two (max)"),
+                    VarOp::Round => tl!("Round to decimals"),
+                    VarOp::Absolute => tl!("Remove the sign (absolute)"),
                 };
                 field_combo(ui, "action_set_var_op_combo")
                     .selected_text(op_name(form.set_var_op))
                     .show_ui(ui, |ui| {
-                        for op in valid_ops {
+                        for &op in valid_ops {
                             ui.selectable_value(&mut form.set_var_op, op, op_name(op));
                         }
                     });
             });
 
-            if form.set_var_op != VarOp::Toggle {
+            if !form.set_var_op.ignores_value() {
                 // A random number only fits a number variable.
                 if var_kind != ValueKind::Number {
                     form.set_var_random = false;
@@ -6152,20 +6724,21 @@ pub(crate) fn render_action_fields(
                 });
                 if form.set_var_random {
                     trigger_row(ui, "Between", |ui| {
-                        ui.add(
-                            DragValue::new(&mut form.set_var_rand_min)
-                                .speed(1.0)
-                                .fixed_decimals(0),
+                        random_end_field(
+                            ui,
+                            "action_set_var_rand_min_combo",
+                            &mut form.set_var_rand_min,
+                            &mut form.set_var_rand_min_var,
+                            course,
                         );
                         ui.label(tl!("and"));
-                        ui.add(
-                            DragValue::new(&mut form.set_var_rand_max)
-                                .speed(1.0)
-                                .fixed_decimals(0),
-                        )
-                        .on_hover_text(tl!(
-                            "A whole number, both ends included, picked each time the trigger runs"
-                        ));
+                        random_end_field(
+                            ui,
+                            "action_set_var_rand_max_combo",
+                            &mut form.set_var_rand_max,
+                            &mut form.set_var_rand_max_var,
+                            course,
+                        );
                     });
                 } else if form.set_var_use_var {
                     if form.set_var_src_var.is_empty() {
@@ -6192,6 +6765,16 @@ pub(crate) fn render_action_fields(
                                 tl!("False")
                             };
                             crate::widgets::checkbox(ui, &mut form.set_var_val_bool, label);
+                        }
+                        ValueKind::Number if form.set_var_op == VarOp::Round => {
+                            let most = f64::from(coursecraft_course::MAX_ROUND_DECIMALS);
+                            ui.add(
+                                DragValue::new(&mut form.set_var_val_num)
+                                    .range(0.0..=most)
+                                    .speed(0.1)
+                                    .fixed_decimals(0),
+                            )
+                            .on_hover_text(tl!("Decimals to keep; 0 gives a whole number"));
                         }
                         ValueKind::Number => {
                             ui.add(DragValue::new(&mut form.set_var_val_num).speed(1.0));
@@ -6475,7 +7058,40 @@ pub(crate) fn render_action_fields(
                 slide,
             );
         }
-        ActionTag::SubmitQuestion
+        ActionTag::SeekTimeline => {
+            timeline_target_picker(
+                &mut form.timeline_target,
+                form.owner_layer.is_some(),
+                ui,
+                slide,
+            );
+            trigger_row(ui, "Time (ms)", |ui| {
+                ui.add(
+                    DragValue::new(&mut form.seek_ms)
+                        .speed(50.0)
+                        .range(0..=86_400_000)
+                        .suffix(" ms"),
+                )
+                .on_hover_text(tl!("A time past the end goes to the end"));
+            });
+        }
+        ActionTag::SetFocus => {
+            trigger_row(ui, "Object", |ui| {
+                let combo = field_combo(ui, "action_focus_obj_combo");
+                object_choice(
+                    combo,
+                    ui,
+                    &mut form.focus_object,
+                    slide,
+                    course,
+                    ObjectFilter::AllWithGroups,
+                    CHOOSE_OBJECT,
+                );
+            });
+        }
+        ActionTag::StopAllMedia
+        | ActionTag::ResetObjectStates
+        | ActionTag::SubmitQuestion
         | ActionTag::SubmitResults
         | ActionTag::RetryQuiz
         | ActionTag::ReviewQuiz
@@ -6487,7 +7103,7 @@ pub(crate) fn render_action_fields(
     }
 }
 
-/// Pick which timeline a `PauseTimeline` or `ResumeTimeline` action targets.
+/// Pick which timeline a pause, resume or seek action targets.
 fn timeline_target_picker(
     target: &mut Option<coursecraft_course::TimelineTarget>,
     on_layer: bool,
@@ -6536,8 +7152,12 @@ fn timeline_target_picker(
 
 fn render_event_fields(form: &mut TriggerFormState, ui: &mut Ui, slide: &Slide, course: &Course) {
     match form.event_tag {
+        EventKindTag::SlideLeft => {}
         EventKindTag::Click
         | EventKindTag::DoubleClick
+        | EventKindTag::RightClick
+        | EventKindTag::FocusGained
+        | EventKindTag::FocusLost
         | EventKindTag::ClickOutside
         | EventKindTag::HoverStart
         | EventKindTag::HoverEnd => {
@@ -6777,7 +7397,81 @@ fn render_event_fields(form: &mut TriggerFormState, ui: &mut Ui, slide: &Slide, 
                     });
             });
         }
-        EventKindTag::MediaEnds => {
+        EventKindTag::MediaReaches => {
+            form.event_object = keep_or_only(
+                &form.event_object,
+                all_objects(slide)
+                    .into_iter()
+                    .filter(|object| crate::triggers_inline::is_clip_object(object))
+                    .map(|object| object.id.as_str()),
+            );
+            trigger_row(ui, "Media object", |ui| {
+                let combo = field_combo(ui, "event_media_reaches_obj_combo");
+                object_choice(
+                    combo,
+                    ui,
+                    &mut form.event_object,
+                    slide,
+                    course,
+                    ObjectFilter::ClipsOnly,
+                    CHOOSE_MEDIA,
+                );
+            });
+            trigger_row(ui, "Time (ms)", |ui| {
+                ui.add(
+                    DragValue::new(&mut form.event_ms)
+                        .speed(50.0)
+                        .range(0..=86_400_000)
+                        .suffix(" ms"),
+                );
+            });
+        }
+        EventKindTag::SliderReleased => {
+            form.event_object = keep_or_only(
+                &form.event_object,
+                all_objects(slide)
+                    .into_iter()
+                    .filter(|object| crate::triggers_inline::is_slider_object(object))
+                    .map(|object| object.id.as_str()),
+            );
+            trigger_row(ui, "Object", |ui| {
+                let combo = field_combo(ui, "event_slider_obj_combo");
+                object_choice(
+                    combo,
+                    ui,
+                    &mut form.event_object,
+                    slide,
+                    course,
+                    ObjectFilter::SliderOnly,
+                    CHOOSE_SLIDER,
+                );
+            });
+        }
+        EventKindTag::LayerShown | EventKindTag::LayerHidden => {
+            let layer = keep_or_only(
+                form.event_layer.as_deref().unwrap_or_default(),
+                slide.layers.iter().map(|layer| layer.id.as_str()),
+            );
+            form.event_layer = Some(layer).filter(|layer| !layer.is_empty());
+            trigger_row(ui, "Layer", |ui| {
+                let display = match form.event_layer.as_deref() {
+                    Some(id) => layer_name(slide, id),
+                    None => tl!(CHOOSE_LAYER).to_string(),
+                };
+                field_combo(ui, "event_shown_layer_combo")
+                    .selected_text(display)
+                    .show_ui(ui, |ui| {
+                        for layer in &slide.layers {
+                            ui.selectable_value(
+                                &mut form.event_layer,
+                                Some(layer.id.clone()),
+                                layer_name(slide, &layer.id),
+                            );
+                        }
+                    });
+            });
+        }
+        EventKindTag::MediaEnds | EventKindTag::MediaStarts | EventKindTag::MediaPauses => {
             if !is_valid_media_target(slide, course, &form.event_object) {
                 form.event_object = only_media_object_id(slide, course);
             }
@@ -7112,24 +7806,7 @@ pub(crate) fn render_condition_editor(
 
                 let var_kind = resolve_var_kind(variable, slide, course);
 
-                let ops = match var_kind {
-                    ValueKind::Number => vec![
-                        CmpOp::Eq,
-                        CmpOp::Ne,
-                        CmpOp::Lt,
-                        CmpOp::Le,
-                        CmpOp::Gt,
-                        CmpOp::Ge,
-                    ],
-                    ValueKind::Text => vec![
-                        CmpOp::Eq,
-                        CmpOp::Ne,
-                        CmpOp::Contains,
-                        CmpOp::EqIgnoreCase,
-                        CmpOp::ContainsIgnoreCase,
-                    ],
-                    ValueKind::Bool => vec![CmpOp::Eq, CmpOp::Ne],
-                };
+                let ops = cmp_ops_for(var_kind);
 
                 // Keep the stored constant value and operator valid for the chosen variable's type.
                 if let ValueSource::Constant(const_val) = value
@@ -7155,15 +7832,23 @@ pub(crate) fn render_condition_editor(
                     CmpOp::Contains => tl!("contains"),
                     CmpOp::EqIgnoreCase => tl!("equals (ignore case)"),
                     CmpOp::ContainsIgnoreCase => tl!("contains (ignore case)"),
+                    CmpOp::StartsWith => tl!("starts with"),
+                    CmpOp::StartsWithIgnoreCase => tl!("starts with (ignore case)"),
+                    CmpOp::EndsWith => tl!("ends with"),
+                    CmpOp::EndsWithIgnoreCase => tl!("ends with (ignore case)"),
+                    CmpOp::IsEmpty => tl!("is empty"),
                 };
 
                 tall_combo(ui, ("op_picker", depth))
                     .selected_text(cmp_op_label(*op))
                     .show_ui(ui, |ui| {
-                        for o in ops {
+                        for &o in ops {
                             ui.selectable_value(op, o, cmp_op_label(o));
                         }
                     });
+                if *op == CmpOp::IsEmpty {
+                    return;
+                }
 
                 let mut is_var = matches!(value, ValueSource::Variable { .. });
                 let prev_is_var = is_var;
@@ -7281,6 +7966,34 @@ pub(crate) fn render_condition_editor(
                         for st in &available_states {
                             ui.selectable_value(state, st.clone(), crate::states::state_label(st));
                         }
+                    });
+            });
+        }
+        ConditionNode::ObjectVisited { object, is } => {
+            ui.horizontal_wrapped(|ui| {
+                condition_kind_picker(&snapshot, ui, course, depth, &mut replacement);
+                let combo = tall_combo(ui, ("obj_visited_picker", depth));
+                object_choice(
+                    combo,
+                    ui,
+                    object,
+                    slide,
+                    course,
+                    ObjectFilter::AllWithGroups,
+                    CHOOSE_OBJECT,
+                );
+                let label = |visited: bool| {
+                    if visited {
+                        tl!("has been visited")
+                    } else {
+                        tl!("has not been visited")
+                    }
+                };
+                tall_combo(ui, ("visited_picker", depth))
+                    .selected_text(label(*is))
+                    .show_ui(ui, |ui| {
+                        ui.selectable_value(is, true, label(true));
+                        ui.selectable_value(is, false, label(false));
                     });
             });
         }

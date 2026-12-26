@@ -58,6 +58,7 @@ pub(super) fn interaction_text(
         flip_v: false,
         opacity: 1.0,
         shadow: None,
+        backdrop: None,
         glow: None,
         drag: None,
         locked: false,
@@ -122,6 +123,7 @@ pub(super) fn interaction_button(
         flip_v: false,
         opacity: 1.0,
         shadow: None,
+        backdrop: None,
         glow: None,
         drag: None,
         locked: false,
@@ -225,6 +227,7 @@ fn interaction_shape(
         flip_v: false,
         opacity: 1.0,
         shadow: None,
+        backdrop: None,
         glow: None,
         drag: None,
         locked: false,
@@ -278,6 +281,7 @@ fn interaction_plain_button(
         flip_v: false,
         opacity: 1.0,
         shadow: None,
+        backdrop: None,
         glow: None,
         drag: None,
         locked: false,
@@ -310,6 +314,8 @@ fn interaction_panel_objects(
             dash_pattern: None,
             join: Default::default(),
             miter_limit: None,
+            cap: Default::default(),
+            gradient: None,
         }),
         None,
         Vec::new(),
@@ -420,6 +426,8 @@ pub(super) fn interaction_insert(s: &mut Session, p: &Json) -> Result<Json> {
             s.course.variables.push(VariableDef {
                 name: name.clone(),
                 value: Value::Bool(false),
+                random_start: None,
+                empty_when_zero: false,
             });
             flip_variables.push(name);
         }
@@ -432,6 +440,8 @@ pub(super) fn interaction_insert(s: &mut Session, p: &Json) -> Result<Json> {
         s.course.variables.push(VariableDef {
             name: name.clone(),
             value: Value::Number(1.0),
+            random_start: None,
+            empty_when_zero: false,
         });
         Some(name)
     } else {
@@ -445,6 +455,8 @@ pub(super) fn interaction_insert(s: &mut Session, p: &Json) -> Result<Json> {
         s.course.variables.push(VariableDef {
             name: explored.clone(),
             value: Value::Number(0.0),
+            random_start: None,
+            empty_when_zero: false,
         });
         reveal_variables.push(explored);
         for _ in 0..6 {
@@ -455,6 +467,8 @@ pub(super) fn interaction_insert(s: &mut Session, p: &Json) -> Result<Json> {
             s.course.variables.push(VariableDef {
                 name: name.clone(),
                 value: Value::Bool(false),
+                random_start: None,
+                empty_when_zero: false,
             });
             reveal_variables.push(name);
         }
@@ -812,6 +826,8 @@ fn insert_flip_cards(ctx: &mut InteractionCtx<'_>, flip_variables: &[String]) {
                 dash_pattern: None,
                 join: Default::default(),
                 miter_limit: None,
+                cap: Default::default(),
+                gradient: None,
             }),
             Some(("Card title".to_owned(), 26.0, true)),
             vec![StateDef {
@@ -900,6 +916,8 @@ fn insert_hotspot_reveal(ctx: &mut InteractionCtx<'_>) {
             dash_pattern: None,
             join: Default::default(),
             miter_limit: None,
+            cap: Default::default(),
+            gradient: None,
         }),
         Some(("Replace with your picture".to_owned(), 24.0, false)),
         Vec::new(),
@@ -1443,6 +1461,8 @@ fn insert_reveal_grid(ctx: &mut InteractionCtx<'_>, reveal_variables: &[String])
                 dash_pattern: None,
                 join: Default::default(),
                 miter_limit: None,
+                cap: Default::default(),
+                gradient: None,
             }),
             Some(("Tap to reveal".to_owned(), 18.0, false)),
             vec![StateDef {
@@ -1617,6 +1637,8 @@ fn insert_scenario_choice(ctx: &mut InteractionCtx<'_>) {
                     dash_pattern: None,
                     join: Default::default(),
                     miter_limit: None,
+                    cap: Default::default(),
+                    gradient: None,
                 }),
                 None,
                 Vec::new(),
@@ -1733,6 +1755,8 @@ fn insert_scenario_choice(ctx: &mut InteractionCtx<'_>) {
                     dash_pattern: None,
                     join: Default::default(),
                     miter_limit: None,
+                    cap: Default::default(),
+                    gradient: None,
                 }),
                 None,
                 Vec::new(),

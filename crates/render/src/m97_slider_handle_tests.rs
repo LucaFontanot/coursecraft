@@ -42,6 +42,7 @@ fn slider_item(rect: Rect, orientation: Orientation, handle_size: f32, rotation:
         flip_h: false,
         flip_v: false,
         shadow: None,
+        backdrop: None,
         glow: None,
         media_time_ms: None,
         links: Vec::new(),

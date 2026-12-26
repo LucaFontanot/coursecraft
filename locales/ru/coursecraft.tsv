@@ -1007,7 +1007,6 @@
 	Conditional	По условию
 	Configure AI in Settings first	Сначала настройте AI в настройках
 	Configure an AI provider or local agent connection.	Настроить AI-провайдера или подключение локального агента.
-	Configure playback and volume settings for the selected audio.	Настроить параметры воспроизведения и громкости выбранного аудио.
 	Confirm	Подтвердить
 	Connect	Подключить
 	Connect an AI Agent…	Подключить AI-агента…
@@ -1077,6 +1076,7 @@
 	Could not clear captions.	Не удалось очистить субтитры.
 	Could not create temporary video file: {reason}	Не удалось создать временный видеофайл: {reason}
 	Could not decode audio: {reason}	Не удалось декодировать аудио: {reason}
+	Could not decode video	Не удалось декодировать видео
 	Could not encode the recording.	Не удалось закодировать запись.
 	Could not export captions: {reason}	Не удалось экспортировать субтитры: {reason}
 	Could not insert summary slide.	Не удалось вставить слайд со сводкой.
@@ -1084,6 +1084,7 @@
 	Could not insert the question slide.	Не удалось вставить слайд с вопросом.
 	Could not insert the quiz.	Не удалось вставить тест.
 	Could not open video: {reason}	Не удалось открыть видео: {reason}
+	Could not play this clip	Не удалось воспроизвести этот клип
 	Could not prepare preview audio.	Не удалось подготовить аудио для предпросмотра.
 	Could not prepare video: {reason}	Не удалось подготовить видео: {reason}
 	Could not read captions: {reason}	Не удалось прочитать субтитры: {reason}
@@ -1186,6 +1187,7 @@
 	Create new	Создать новую
 	Create scenes and slides from a structured outline.	Создать сцены и слайды по структурированному плану.
 	Credits	Авторы и благодарности
+	Credits and source code	Авторы и исходный код
 	Credits, one on each line	Благодарности (по одной на строку)
 	Crop	Обрезать
 	Crop area preview	Предпросмотр области обрезки
@@ -2682,6 +2684,7 @@
 	No answers reported yet.	Ответы пока не отправлялись.
 	No audio loaded	Аудио не загружено
 	No audio loaded.	Аудио не загружено.
+	No audio output device	Нет устройства вывода звука
 	No automated accessibility findings.	Автоматическая проверка доступности не нашла проблем.
 	No built-in variable matches the search.	Подходящие встроенные переменные не найдены.
 	No bullets to align	Нет пунктов для выравнивания
@@ -3180,6 +3183,7 @@
 	Player settings	Настройки плеера
 	Player settings…	Настройки плеера…
 	Player text labels	Текстовые подписи плеера
+	Playing in the editor is desktop-only	Воспроизведение в редакторе доступно только в настольной версии
 	Plays under every slide.	Играет на фоне всех слайдов.
 	Plum	Слива
 	Plus	Плюс
@@ -3927,6 +3931,7 @@
 	Set table style options	Задать параметры стиля таблицы
 	Set text	Задать текст
 	Set text box fill	Задать заливку текстового поля
+	Set the background audio that plays across the course.	Задайте фоновое аудио, звучащее на протяжении всего курса.
 	Set the background fill colour of the selected button.	Задать цвет фоновой заливки выбранной кнопки.
 	Set the background highlight colour behind the selected text.	Задать цвет фонового выделения за выбранным текстом.
 	Set the border colour and style of the selected shape.	Задать цвет и стиль границы выбранной фигуры.
@@ -4971,6 +4976,7 @@
 	Version History…	История версий…
 	Version history	История версий
 	Version history…	История версий…
+	Version {version}	Версия {version}
 	Versions to keep	Сколько версий хранить
 	Vert 270	Верт. 270°
 	Vert 90	Верт. 90°
@@ -5191,7 +5197,6 @@
 	a. b. c.	a. b. c.
 	accepted_{idx}	accepted_{idx}
 	all()	all()
-	an About window	окно «О программе»
 	and	и
 	and {n} more	и ещё {n}
 	anim_sequence_{which}	anim_sequence_{which}
@@ -5269,7 +5274,6 @@
 	option{n}	option{n}
 	pair_left_{pair_id}	pair_left_{pair_id}
 	pair_right_{pair_id}	pair_right_{pair_id}
-	playing one media object in the editor	воспроизведение одного медиаобъекта в редакторе
 	previous slide	предыдущему слайду
 	progress body	данные прогресса
 	question bank	банк вопросов
@@ -5297,7 +5301,6 @@
 	text box	текстовое поле
 	text boxes	текстовые поля
 	text is hard to read on the background	текст плохо читается на этом фоне
-	the course audio options	параметры аудио курса
 	the following	следующее
 	the pack has no design with the same name or places	в наборе нет оформления с таким же названием или заполнителями
 	the user clicks outside of {object}	пользователь нажимает за пределами «{object}»

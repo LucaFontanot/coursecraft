@@ -5,7 +5,7 @@ use std::path::Path;
 use coursecraft_course::{
     Color, Course, Object, ObjectKind, Rect as ModelRect, SCHEMA_VERSION, SHAPE_CATALOG, Scene,
     Severity, ShapeCategory, ShapeKind, Slide, TextStyle, Timing, adjust_defaults, adjust_spec,
-    shape_is_adjustable, shape_label,
+    shape_is_adjustable, shape_label, shape_text_on_fill,
 };
 use egui::Color32;
 
@@ -264,6 +264,7 @@ fn shape_object(id: &str, kind: ShapeKind, frame: ModelRect) -> Object {
         flip_v: false,
         opacity: 1.0,
         shadow: None,
+        backdrop: None,
         glow: None,
         drag: None,
         locked: false,
@@ -337,6 +338,7 @@ fn shape_with_text(
         flip_v: false,
         opacity: 1.0,
         shadow: None,
+        backdrop: None,
         glow: None,
         drag: None,
         locked: false,
@@ -392,6 +394,8 @@ fn outline_text_slide() -> Slide {
                 dash_pattern: None,
                 join: coursecraft_course::LineJoin::Miter,
                 miter_limit: None,
+                cap: Default::default(),
+                gradient: None,
             }),
             label,
             ModelRect {
@@ -416,6 +420,7 @@ fn outline_text_slide() -> Slide {
         duration_ms: 5000,
         background: None,
         background_fill: None,
+        background_layers: Vec::new(),
         objects,
         layers: Vec::new(),
         triggers: Vec::new(),
@@ -486,6 +491,7 @@ fn adjust_slide(text_color: Color) -> Slide {
         duration_ms: 5000,
         background: None,
         background_fill: None,
+        background_layers: Vec::new(),
         objects,
         layers: Vec::new(),
         triggers: Vec::new(),
@@ -544,6 +550,7 @@ fn label_object(id: &str, text: &str, frame: ModelRect, color: Color) -> Object 
         flip_v: false,
         opacity: 1.0,
         shadow: None,
+        backdrop: None,
         glow: None,
         drag: None,
         locked: false,
@@ -615,6 +622,7 @@ fn category_slide(category: ShapeCategory, text_color: Color) -> Slide {
         duration_ms: 5000,
         background: None,
         background_fill: None,
+        background_layers: Vec::new(),
         objects,
         layers: Vec::new(),
         triggers: Vec::new(),
@@ -654,6 +662,8 @@ fn draw_slide(text_color: Color) -> Slide {
         dash_pattern: None,
         join: coursecraft_course::LineJoin::Miter,
         miter_limit: None,
+        cap: Default::default(),
+        gradient: None,
     };
     let mut objects = Vec::new();
     let specs: Vec<(&str, coursecraft_course::Path)> = vec![
@@ -872,6 +882,7 @@ fn draw_slide(text_color: Color) -> Slide {
             flip_v: false,
             opacity: 1.0,
             shadow: None,
+            backdrop: None,
             glow: None,
             drag: None,
             locked: false,
@@ -946,6 +957,7 @@ fn draw_slide(text_color: Color) -> Slide {
             flip_v: false,
             opacity: 1.0,
             shadow: None,
+            backdrop: None,
             glow: None,
             drag: None,
             locked: false,
@@ -994,6 +1006,8 @@ fn draw_slide(text_color: Color) -> Slide {
                     dash_pattern: None,
                     join: coursecraft_course::LineJoin::Miter,
                     miter_limit: None,
+                    cap: Default::default(),
+                    gradient: None,
                 },
                 start_end: coursecraft_course::LineEnd::None,
                 end_end: coursecraft_course::LineEnd::None,
@@ -1028,6 +1042,7 @@ fn draw_slide(text_color: Color) -> Slide {
         flip_v: false,
         opacity: 1.0,
         shadow: None,
+        backdrop: None,
         glow: None,
         drag: None,
         locked: false,
@@ -1060,6 +1075,7 @@ fn draw_slide(text_color: Color) -> Slide {
         duration_ms: 5000,
         background: None,
         background_fill: None,
+        background_layers: Vec::new(),
         objects,
         layers: Vec::new(),
         triggers: Vec::new(),
@@ -1185,6 +1201,8 @@ fn no_fill_is_a_transparent_colour() {
                 dash_pattern: None,
                 join: coursecraft_course::LineJoin::Miter,
                 miter_limit: None,
+                cap: Default::default(),
+                gradient: None,
             }),
             text: Some(coursecraft_course::ShapeText {
                 text: "No fill".to_owned(),
@@ -1219,6 +1237,7 @@ fn no_fill_is_a_transparent_colour() {
         flip_v: false,
         opacity: 1.0,
         shadow: None,
+        backdrop: None,
         glow: None,
         drag: None,
         locked: false,
@@ -1310,6 +1329,45 @@ fn shape_text_rect_overrides_sit_on_the_body() {
     assert!(y >= h * 0.15 && y + th <= h * 0.75);
 }
 
+/// The contrast check trusts a shape's own fill only where `shape_text_on_fill` says the text
+/// area lies on it.
+#[test]
+fn text_said_to_be_on_the_fill_lies_inside_the_outline() {
+    let inside = |contours: &[Vec<(f32, f32)>], (px, py): (f32, f32)| {
+        contours
+            .iter()
+            .flat_map(|c| c.iter().zip(c.iter().cycle().skip(1)))
+            .filter(|((xa, ya), (xb, yb))| {
+                (ya > &py) != (yb > &py) && px < (xb - xa) * (py - ya) / (yb - ya) + xa
+            })
+            .count()
+            % 2
+            == 1
+    };
+    for info in SHAPE_CATALOG {
+        if !shape_text_on_fill(info.kind, &[]) {
+            continue;
+        }
+        for (w, h) in [(200.0, 120.0), (120.0, 200.0), (300.0, 60.0), (60.0, 300.0)] {
+            let contours = shape_contours(info.kind, w, h);
+            let (x, y, tw, th) = shape_text_rect(info.kind, w, h, &[]);
+            // A hair inside: some areas touch the outline with their corners.
+            for fx in [0.02, 0.25, 0.5, 0.75, 0.98] {
+                for fy in [0.02, 0.25, 0.5, 0.75, 0.98] {
+                    let point = (x + tw * fx, y + th * fy);
+                    assert!(
+                        inside(&contours, point),
+                        "{} at {w}x{h}: {point:?} is off the fill",
+                        info.label
+                    );
+                }
+            }
+        }
+    }
+    assert!(!shape_text_on_fill(ShapeKind::Donut, &[]));
+    assert!(!shape_text_on_fill(ShapeKind::Frame, &[]));
+}
+
 /// laying out every catalog kind with its label underneath.
 #[test]
 fn shape_gallery_course_is_written_for_review() {
@@ -1355,6 +1413,8 @@ fn shape_gallery_course_is_written_for_review() {
         fonts: Vec::new(),
         background_audio: None,
         glossary: Vec::new(),
+        quizzes: Vec::new(),
+        question_defaults: coursecraft_course::QuestionDefaults::default(),
         editor: Default::default(),
         resources: Vec::new(),
         text_styles: Vec::new(),

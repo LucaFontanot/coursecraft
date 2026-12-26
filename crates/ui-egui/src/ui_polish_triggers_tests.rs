@@ -537,10 +537,10 @@ fn the_variables_panel_fits_a_narrow_column() {
             let (mut h, panel) = docked(c, size, Panel::Variables, width);
             let texts = whole_texts(&mut h, panel);
             assert_no_overlap(&texts);
-            assert!(texts.iter().any(|(t, _)| t == "Built-in (41)"));
+            assert!(texts.iter().any(|(t, _)| t == "Built-in (44)"));
             assert!(texts.iter().any(|(t, _)| t == "+ Add variable"));
             assert!(texts.iter().all(|(_, r)| r.min.x >= panel.min.x + 8.0));
-            let builtin = h.find_text("Built-in (41)").expect("tab");
+            let builtin = h.find_text("Built-in (44)").expect("tab");
             h.click_at(builtin);
             h.idle_frame();
             h.idle_frame();

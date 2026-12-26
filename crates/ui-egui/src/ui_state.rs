@@ -11,11 +11,11 @@ use crate::{
     CourseMapState, CourseSettingsState, DocumentDialogState, ElevenLabsState, ExportJobView,
     LayerSettingsState, LayersState, PropertiesState, PropertiesTab, PublishState, QuestionState,
     ReviewFormat, ReviewOptionsView, SpeechSource, SpeechState, StatesState, ThemeDialogState,
-    TimelineState, TranslateState, TriggerFormState, TriggersState, VariablesState, anim_preview,
-    audio_editor, canvas, captions_editor, clipboard, command_search, doc_tabs, dock, file_page,
-    find, focus_order, format_painter, hover_preview, insert_text, media_library, panels,
-    preferences, record_narration, record_webcam, report, ribbon, rulers, slide_size_dialog,
-    slides, snap, spell_check, sync_narration, version_history, video_editor,
+    TimelineState, TranslateState, TriggerFormState, TriggersState, VariablesState, VideoCaptions,
+    anim_preview, audio_editor, canvas, captions_editor, clipboard, command_search, doc_tabs, dock,
+    file_page, find, focus_order, format_painter, hover_preview, insert_text, media_library,
+    panels, preferences, record_narration, record_webcam, report, ribbon, rulers,
+    slide_size_dialog, slides, snap, spell_check, sync_narration, version_history, video_editor,
 };
 use coursecraft_course::{Course, FontStyle, ShapeKind, shape_label};
 
@@ -108,10 +108,12 @@ pub enum DrawTool {
     Curve,
     Freeform,
     Scribble,
+    /// Animations › Add Motion Path ▾ › Draw Path: not an object, a path of the selected one.
+    MotionPath,
 }
 
 impl DrawTool {
-    /// Every draw tool, in gallery order.
+    /// Every tool that draws an object, in gallery order.
     pub const ALL: &'static [Self] = &[
         Self::Line,
         Self::Arrow,
@@ -133,6 +135,7 @@ impl DrawTool {
             Self::Curve => "Curve",
             Self::Freeform => "Freeform",
             Self::Scribble => "Scribble",
+            Self::MotionPath => "Motion path",
         }
     }
 
@@ -538,6 +541,8 @@ pub struct CourseUiState {
     pub document: DocumentDialogState,
     /// Find and Replace window.
     pub find: find::FindState,
+    pub all_triggers: crate::all_triggers::AllTriggersState,
+    pub contrast_fix: crate::contrast_fix::ContrastFixState,
     /// Check Spelling window and its current misspelling.
     pub spell_check: spell_check::SpellingState,
     /// Words ignored for this session only.
@@ -664,6 +669,8 @@ pub struct CourseUiState {
     pub last_selected_object: Option<String>,
     pub zoom: canvas::ZoomLevel,
     pub show_shortcuts_dialog: bool,
+    /// Help › About CourseCraft is open.
+    pub show_about: bool,
     pub last_slide_rect: Option<egui::Rect>,
     pub last_canvas_rect: Option<egui::Rect>,
     /// Slide-space bounds used for the canvas work area scroll range.
@@ -827,6 +834,8 @@ impl Default for CourseUiState {
             ai_write: AiWriteState::default(),
             ai_assess: AiAssessState::default(),
             find: find::FindState::default(),
+            all_triggers: crate::all_triggers::AllTriggersState::default(),
+            contrast_fix: crate::contrast_fix::ContrastFixState::default(),
             spell_check: spell_check::SpellingState::default(),
             spell_ignored: Vec::new(),
             spell_ignored_at: Vec::new(),
@@ -894,6 +903,7 @@ impl Default for CourseUiState {
             last_selected_object: None,
             zoom: canvas::ZoomLevel::Fit,
             show_shortcuts_dialog: false,
+            show_about: false,
             last_slide_rect: None,
             last_canvas_rect: None,
             work_area_bounds: None,
@@ -986,6 +996,8 @@ pub struct UiState {
     pub kokoro: crate::kokoro_voice::KokoroState,
     /// Personal dictionary, loaded from preferences at start-up.
     pub spell_words: Vec<String>,
+    /// Folder of spelling dictionaries the author picked, empty for none.
+    pub dictionary_folder: String,
     /// The ribbon (M37), drawn above the toolbar when visible.
     pub ribbon: ribbon::RibbonState,
     /// The panels in a docking workspace (M37), when enabled.
@@ -1013,11 +1025,15 @@ pub struct UiState {
     pub preview_size: Option<egui::Vec2>,
     /// Selected device viewport size/orientation for in-editor preview.
     pub preview_device: crate::PreviewDevice,
+    /// How the preview opens (the ⚙ menu in its toolbar).
+    pub preview_settings: crate::PreviewSettings,
     pub bottom_tab: crate::BottomTab,
     /// Video width picked in the export dialog (1280 or 1920).
     pub export_width: u32,
     /// Frame rate picked in the export dialog (24 or 30).
     pub export_fps: u32,
+    /// Captions choice of the video export.
+    pub export_captions: VideoCaptions,
     /// Which review document the dialog is exporting.
     pub review_format: ReviewFormat,
     /// The review dialog's checkboxes.
@@ -1035,6 +1051,8 @@ pub struct UiState {
     pub(crate) applied_ctx_profile: Option<coursecraft_render::PerfProfile>,
     /// Target language code for XLIFF export/import (session preference).
     pub translation_target_language: String,
+    /// File format of the next translation export (session preference).
+    pub translation_format: coursecraft_format::translation::TranslationFormat,
     /// Publish dialog state (`standard` persists across courses in the session).
     pub publish: PublishState,
 
@@ -1112,6 +1130,7 @@ impl Default for UiState {
             system_voices: crate::system_voice::SystemVoicesState::default(),
             kokoro: crate::kokoro_voice::KokoroState::default(),
             spell_words: Vec::new(),
+            dictionary_folder: String::new(),
             ribbon: ribbon::RibbonState::default(),
             dock: dock::DockState::default(),
             panels: panels::PanelsState::default(),
@@ -1127,9 +1146,11 @@ impl Default for UiState {
             current_coach_mark: None,
             preview_size: None,
             preview_device: crate::PreviewDevice::Desktop,
+            preview_settings: crate::PreviewSettings::default(),
             bottom_tab: crate::BottomTab::Timeline,
             export_width: 1280,
             export_fps: 30,
+            export_captions: VideoCaptions::default(),
             review_format: ReviewFormat::default(),
             review_options: ReviewOptionsView::default(),
             table_pen: ribbon::contextual::TablePen::default(),
@@ -1140,6 +1161,7 @@ impl Default for UiState {
             file_page: file_page::FilePage::default(),
             applied_ctx_profile: None,
             translation_target_language: "fr".to_owned(),
+            translation_format: coursecraft_format::translation::TranslationFormat::default(),
             publish: PublishState::default(),
             anim_preview: anim_preview::PreviewState::default(),
             crop_edit: None,

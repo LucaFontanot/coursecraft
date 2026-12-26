@@ -353,6 +353,8 @@ fn check_extra_content(course: &Course, out: &mut Vec<Issue>) {
         banks,
         start_slide,
         quiz,
+        quizzes,
+        question_defaults,
         tracking,
         player,
         theme: _,
@@ -375,6 +377,8 @@ fn check_extra_content(course: &Course, out: &mut Vec<Issue>) {
         ("components", !components.is_empty()),
         ("start_slide", start_slide.is_some()),
         ("quiz", quiz.is_some()),
+        ("quizzes", !quizzes.is_empty()),
+        ("question_defaults", !question_defaults.is_default()),
         ("tracking", !tracking.is_default()),
         ("player", *player != PlayerSettings::default()),
         ("strings", !strings.is_empty()),
@@ -633,6 +637,10 @@ fn check_template_trigger(
         | Action::Emphasize { .. }
         | Action::PauseTimeline { .. }
         | Action::ResumeTimeline { .. }
+        | Action::SeekTimeline { .. }
+        | Action::StopAllMedia
+        | Action::SetFocus { .. }
+        | Action::ResetObjectStates
         | Action::SubmitQuestion
         | Action::PrintSlide
         | Action::CloseLightbox

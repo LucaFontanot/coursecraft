@@ -1,14 +1,15 @@
 //! Course-level, view/guides, resources, glossary, variable, and undo/redo commands.
 
+use coursecraft_format::translation::{TranslationFormat, export_translation, parse_translation};
 use std::collections::{BTreeMap, HashSet};
 
 use coursecraft_course::{
     ALL_THEME_COLOR_SLOTS, Autofit, BackgroundAudio, Color, Course, FontFace, FontStyle, Guide,
     Location, MAX_FONT_FACES, MAX_FONT_FAMILY_CHARS, MAX_PLAYER_PRESET_BYTES, Object, ObjectKind,
-    PLAYER_PRESET_VERSION, Paragraph, PlayerPreset, QuizSettings, QuizTracking, Rect, Slide,
-    SlidesViewedTracking, StateExtraKind, StringTarget, TextRun, TextStyle, Theme, Value,
-    VariableDef, course_string_locations, find_in_course, normalize_hex, replace_in_target,
-    string_mut,
+    PLAYER_LABEL_PREFIX, PLAYER_PRESET_VERSION, Paragraph, PlayerPreset, QuizTracking, RandomStart,
+    Rect, Slide, SlidesViewedTracking, StateExtraKind, StringTarget, TextRun, TextStyle, Theme,
+    Value, ValueKind, VariableDef, course_string_locations, find_in_course, normalize_hex,
+    replace_in_target, string_mut,
 };
 use serde_json::{Value as Json, json};
 
@@ -240,6 +241,9 @@ pub(super) fn course_set_player(s: &mut Session, p: &Json) -> Result<Json> {
     if let Some(v) = opt::<coursecraft_course::SeekbarBehaviour>(C, p, "seekbar")? {
         s.course.player.seekbar = v;
     }
+    if let Some(v) = opt::<coursecraft_course::ResumeMode>(C, p, "resume")? {
+        s.course.player.resume = v;
+    }
     match obj(C, p)?.get("caption_style") {
         None => {}
         Some(Json::Null) => {
@@ -362,9 +366,12 @@ pub(super) fn course_clear_slide_player_overrides(s: &mut Session, p: &Json) -> 
     Ok(json!({ "cleared": cleared }))
 }
 
+/// Longest text of one player label.
+const MAX_PLAYER_LABEL_BYTES: usize = 2_000;
+
 pub(super) fn course_set_strings(s: &mut Session, p: &Json) -> Result<Json> {
     const C: &str = "course.set_strings";
-    const MAX_STRING_BYTES: usize = 2_000;
+    const MAX_STRING_BYTES: usize = MAX_PLAYER_LABEL_BYTES;
     let was_valid = s.is_playable();
     let map: serde_json::Map<String, Json> = req(C, p, "strings")?;
     let max_entries = coursecraft_course::CHROME_STRINGS.len().saturating_mul(2);
@@ -376,7 +383,9 @@ pub(super) fn course_set_strings(s: &mut Session, p: &Json) -> Result<Json> {
     }
     let mut updates = Vec::with_capacity(map.len());
     for (key, val) in &map {
-        let default = coursecraft_course::chrome_string_default(key)
+        let default = s
+            .course
+            .chrome_default(key)
             .ok_or_else(|| bad(C, format!("unknown player string key {key:?}")))?;
         let next = match val {
             Json::Null => None,
@@ -481,7 +490,9 @@ pub(super) fn course_import_player(s: &mut Session, p: &Json) -> Result<Json> {
 
     let mut cleaned_strings = BTreeMap::new();
     for (key, val) in &preset.strings {
-        let default = coursecraft_course::chrome_string_default(key)
+        let default = s
+            .course
+            .chrome_default(key)
             .ok_or_else(|| bad(C, format!("unknown player string key {key:?}")))?;
         if val.len() > MAX_STRING_BYTES {
             return Err(bad(
@@ -497,6 +508,8 @@ pub(super) fn course_import_player(s: &mut Session, p: &Json) -> Result<Json> {
     let available_media: Option<HashSet<String>> = opt(C, p, "available_media")?;
 
     let mut next_player = preset.player;
+    // Only publish sets this, for the fonts of one package.
+    next_player.english_labels = false;
     let mut skipped: Vec<String> = Vec::new();
 
     if let Some(ref media) = available_media {
@@ -555,32 +568,6 @@ pub(super) fn check_next_requirement(
     }
 }
 
-pub(super) fn course_set_quiz(s: &mut Session, p: &Json) -> Result<Json> {
-    const C: &str = "course.set_quiz";
-    let was_valid = s.is_playable();
-    let map = obj(C, p)?;
-    match map.get("passing_percent") {
-        None => return Err(bad(C, "missing `passing_percent`")),
-        Some(Json::Null) => {
-            s.course.quiz = None;
-        }
-        Some(Json::Number(n)) => {
-            let Some(val) = n.as_u64() else {
-                return Err(bad(C, "`passing_percent` must be an integer 0..=100"));
-            };
-            if val > 100 {
-                return Err(bad(C, "`passing_percent` must be 0..=100"));
-            }
-            #[allow(clippy::cast_possible_truncation)]
-            let passing_percent = val as u8;
-            s.course.quiz = Some(QuizSettings { passing_percent });
-        }
-        _ => return Err(bad(C, "`passing_percent`: expected integer or null")),
-    }
-    keep_valid(s, was_valid)?;
-    Ok(Json::Null)
-}
-
 pub(super) fn course_set_publish_settings(s: &mut Session, p: &Json) -> Result<Json> {
     const C: &str = "course.set_publish_settings";
     const MAX_LRS_FIELD_BYTES: usize = 2_000;
@@ -621,10 +608,16 @@ pub(super) fn course_set_publish_settings(s: &mut Session, p: &Json) -> Result<J
             }
         }
     };
-    if standard.is_none() && lms_status.is_none() && output.is_none() && external_lrs.is_none() {
+    let offline: Option<bool> = opt(C, p, "offline")?;
+    if standard.is_none()
+        && lms_status.is_none()
+        && output.is_none()
+        && external_lrs.is_none()
+        && offline.is_none()
+    {
         return Err(bad(
             C,
-            "provide `standard`, `lms_status`, `output` and/or `external_lrs`",
+            "provide `standard`, `lms_status`, `output`, `external_lrs` and/or `offline`",
         ));
     }
     let mut settings = s.course.editor.last_publish.clone().unwrap_or_else(|| {
@@ -644,6 +637,9 @@ pub(super) fn course_set_publish_settings(s: &mut Session, p: &Json) -> Result<J
     }
     if let Some(lrs) = external_lrs {
         settings.external_lrs = lrs;
+    }
+    if let Some(offline) = offline {
+        settings.offline = offline;
     }
     s.course.editor.last_publish = Some(settings.clone());
     keep_valid(s, was_valid)?;
@@ -689,15 +685,31 @@ pub(super) fn course_set_tracking(s: &mut Session, p: &Json) -> Result<Json> {
     let was_valid = s.is_playable();
     let map = obj(C, p)?;
     for key in map.keys() {
-        if key != "slides_viewed" && key != "quiz" {
+        if !matches!(key.as_str(), "slides_viewed" | "quiz" | "variable" | "rule") {
             return Err(bad(C, format!("unknown parameter `{key}`")));
         }
     }
-    let has_slides = map.contains_key("slides_viewed");
-    let has_quiz = map.contains_key("quiz");
-    if !has_slides && !has_quiz {
-        return Err(bad(C, "provide `slides_viewed` and/or `quiz`"));
+    if map.is_empty() {
+        return Err(bad(
+            C,
+            "provide `slides_viewed`, `quiz`, `variable` and/or `rule`",
+        ));
     }
+    // Read before anything is written, so a bad value changes nothing.
+    let rule: Option<coursecraft_course::TrackingRule> = opt(C, p, "rule")?;
+    let variable: Option<Option<String>> = match map.get("variable") {
+        None => None,
+        Some(Json::Null) => Some(None),
+        Some(Json::String(name)) => {
+            check_next_requirement(
+                s,
+                C,
+                &coursecraft_course::NextRequirement::Variable { name: name.clone() },
+            )?;
+            Some(Some(name.clone()))
+        }
+        Some(_) => return Err(bad(C, "`variable`: expected string or null")),
+    };
     if let Some(val) = map.get("slides_viewed") {
         if val.is_null() {
             s.course.tracking.slides_viewed = None;
@@ -730,6 +742,12 @@ pub(super) fn course_set_tracking(s: &mut Session, p: &Json) -> Result<Json> {
             }
             s.course.tracking.quiz = Some(qz);
         }
+    }
+    if let Some(variable) = variable {
+        s.course.tracking.variable = variable;
+    }
+    if let Some(rule) = rule {
+        s.course.tracking.rule = rule;
     }
     keep_valid(s, was_valid)?;
     Ok(json!({ "tracking": s.course.tracking }))
@@ -1089,16 +1107,23 @@ pub(super) fn course_export_xliff(s: &mut Session, p: &Json) -> Result<Json> {
     if !coursecraft_course::is_language_tag_valid(&target_language) {
         return Err(bad(C, "target_language is not a simple BCP 47 tag"));
     }
-    let xliff = coursecraft_format::xliff::export_xliff(&s.course, &target_language)
+    let format = match opt::<String>(C, p, "format")? {
+        Some(id) => TranslationFormat::from_id(&id)
+            .ok_or_else(|| bad(C, "format is \"xliff\", \"xliff2\" or \"csv\""))?,
+        None => TranslationFormat::default(),
+    };
+    let text = export_translation(&s.course, &target_language, format)
         .map_err(|e| EngineError::Invalid(e.to_string()))?;
-    Ok(Json::String(xliff))
+    Ok(Json::String(text))
 }
 
+/// `xliff` holds the text of any translation file [`parse_translation`] reads:
+/// XLIFF 1.2, XLIFF 2.0 or CSV.
 pub(super) fn course_import_xliff(s: &mut Session, p: &Json) -> Result<Json> {
     const C: &str = "course.import_xliff";
     let xliff = req::<String>(C, p, "xliff")?;
-    let doc = coursecraft_format::xliff::parse_xliff(xliff.as_bytes())
-        .map_err(|e| EngineError::Invalid(e.to_string()))?;
+    let doc =
+        parse_translation(xliff.as_bytes()).map_err(|e| EngineError::Invalid(e.to_string()))?;
     let (mut course, report) = coursecraft_format::xliff::apply_xliff(&s.course, &doc);
     for id in s.course.all_slide_ids() {
         let (Some(old), Some(new)) = (s.course.slide(id), course.slide_mut(id)) else {
@@ -1179,6 +1204,11 @@ pub(super) fn course_replace(s: &mut Session, p: &Json) -> Result<Json> {
     if !query.is_empty() {
         let locations: Vec<Location> = course_string_locations(&s.course)
             .into_iter()
+            .chain(
+                coursecraft_course::player_label_strings(&s.course)
+                    .into_iter()
+                    .map(|item| item.location),
+            )
             .filter(|location| {
                 only.as_ref().map_or_else(
                     || !location.is_question_title_copy(&before),
@@ -1206,21 +1236,31 @@ pub(super) fn course_replace(s: &mut Session, p: &Json) -> Result<Json> {
                 continue;
             };
             let old_plain = target_plain(&target);
+            let max_bytes = if location.field.starts_with(PLAYER_LABEL_PREFIX) {
+                MAX_PLAYER_LABEL_BYTES
+            } else {
+                MAX_TEXT
+            };
             let outcome = replace_in_target(
                 target,
                 &query,
                 &replacement,
                 case_sensitive,
                 whole_word,
-                MAX_TEXT,
+                max_bytes,
             );
             if outcome.too_long {
                 return Err(bad(
                     C,
-                    format!("the replacement would make a text longer than {MAX_TEXT} bytes"),
+                    format!("the replacement would make a text longer than {max_bytes} bytes"),
                 ));
             }
             skipped = skipped.saturating_add(outcome.skipped);
+            if outcome.replaced > 0 && !keeps_placeholders(&mut s.course, location, &old_plain) {
+                // The player fills in `{name}` itself, as `%name%` is filled in on a slide.
+                skipped = skipped.saturating_add(outcome.replaced);
+                continue;
+            }
             if outcome.replaced > 0 && !keeps_required_text(&mut s.course, location, &old_plain) {
                 // The replacement would blank a text that validation needs.
                 skipped_empty = skipped_empty.saturating_add(1);
@@ -1264,7 +1304,7 @@ pub(super) fn course_replace(s: &mut Session, p: &Json) -> Result<Json> {
 
 /// True for a string that validation rejects when it is blank: the course
 /// title, a glossary term, a resource title, a fill-in accepted answer and a
-/// matching pair side.
+/// matching pair side. Also a player label, which would leave a button without a name.
 fn is_required_non_empty(location: &Location) -> bool {
     if location.object.is_some() || location.layer.is_some() {
         return false;
@@ -1272,12 +1312,33 @@ fn is_required_non_empty(location: &Location) -> bool {
     let field = location.field.as_str();
     if location.slide.is_none() {
         return field == "course/title"
+            || field.starts_with(PLAYER_LABEL_PREFIX)
             || (field.starts_with("glossary/") && field.ends_with("/term"))
             || (field.starts_with("resource/") && field.ends_with("/title"));
     }
     field.starts_with("question/accepted/")
         || (field.starts_with("question/pair/")
             && (field.ends_with("/left") || field.ends_with("/right")))
+}
+
+/// After a replacement in a player label, check that it still has the `{name}` parts it had.
+/// When one is gone, put the old text back and return false.
+fn keeps_placeholders(course: &mut Course, location: &Location, old_plain: &str) -> bool {
+    if !location.field.starts_with(PLAYER_LABEL_PREFIX) {
+        return true;
+    }
+    let Some(StringTarget::Plain(text)) = string_mut(course, location) else {
+        return true;
+    };
+    let now = coursecraft_course::placeholders(text);
+    if coursecraft_course::placeholders(old_plain)
+        .iter()
+        .all(|name| now.contains(name))
+    {
+        return true;
+    }
+    old_plain.clone_into(text);
+    false
 }
 
 /// After a replacement, check that a required text is not blank. When it is,
@@ -1502,9 +1563,9 @@ pub(super) fn edit_history(s: &mut Session, _p: &Json) -> Result<Json> {
     }))
 }
 
-const MAX_GUIDES: usize = 256;
+pub(super) const MAX_GUIDES: usize = 256;
 
-fn check_guide_pos(cmd: &'static str, at: f32) -> Result<f32> {
+pub(super) fn check_guide_pos(cmd: &'static str, at: f32) -> Result<f32> {
     if !at.is_finite() || !(-100_000.0..=100_000.0).contains(&at) {
         return Err(bad(cmd, "`at` must be a finite coordinate"));
     }
@@ -1593,17 +1654,40 @@ pub(super) fn view_set(s: &mut Session, p: &Json) -> Result<Json> {
     Ok(json!({ "editor": s.course.editor }))
 }
 
+/// The slide of `slide?`, or `None` for the guides of every slide.
+fn guides_slide(s: &Session, cmd: &str, p: &Json) -> Result<Option<String>> {
+    let slide: Option<String> = opt(cmd, p, "slide")?;
+    if let Some(id) = &slide
+        && s.course.slide(id).is_none()
+    {
+        return Err(EngineError::NotFound(format!(
+            "slide {id:?} does not exist"
+        )));
+    }
+    Ok(slide)
+}
+
 pub(super) fn view_guides_add(s: &mut Session, p: &Json) -> Result<Json> {
     const C: &str = "view.guides.add";
     let was_valid = s.is_playable();
     let vertical: bool = req(C, p, "vertical")?;
     let at = check_guide_pos(C, req::<f32>(C, p, "at")?)?;
-    if s.course.editor.guides.len() >= MAX_GUIDES {
+    let slide = guides_slide(s, C, p)?;
+    let editor = &mut s.course.editor;
+    let here = slide
+        .as_ref()
+        .and_then(|id| editor.slide_guides.get(id))
+        .map_or(0, Vec::len);
+    if editor.guides.len().saturating_add(here) >= MAX_GUIDES {
         return Err(bad(C, "too many guides"));
     }
-    s.course.editor.guides.push(Guide { vertical, at });
-    s.course.editor.show_guides = true;
-    let index = s.course.editor.guides.len().saturating_sub(1);
+    let guides = match slide {
+        Some(id) => editor.slide_guides.entry(id).or_default(),
+        None => &mut editor.guides,
+    };
+    guides.push(Guide { vertical, at });
+    let index = guides.len().saturating_sub(1);
+    editor.show_guides = true;
     keep_valid(s, was_valid)?;
     Ok(json!({ "index": index }))
 }
@@ -1613,7 +1697,13 @@ pub(super) fn view_guides_move(s: &mut Session, p: &Json) -> Result<Json> {
     let was_valid = s.is_playable();
     let index: usize = req(C, p, "index")?;
     let at = check_guide_pos(C, req::<f32>(C, p, "at")?)?;
-    let Some(guide) = s.course.editor.guides.get_mut(index) else {
+    let slide = guides_slide(s, C, p)?;
+    let editor = &mut s.course.editor;
+    let guides = match &slide {
+        Some(id) => editor.slide_guides.get_mut(id),
+        None => Some(&mut editor.guides),
+    };
+    let Some(guide) = guides.and_then(|guides| guides.get_mut(index)) else {
         return Err(bad(C, "guide index out of range"));
     };
     if (guide.at - at).abs() <= f32::EPSILON {
@@ -1629,10 +1719,17 @@ pub(super) fn view_guides_remove(s: &mut Session, p: &Json) -> Result<Json> {
     const C: &str = "view.guides.remove";
     let was_valid = s.is_playable();
     let index: usize = req(C, p, "index")?;
-    if index >= s.course.editor.guides.len() {
+    let slide = guides_slide(s, C, p)?;
+    let editor = &mut s.course.editor;
+    let guides = match &slide {
+        Some(id) => editor.slide_guides.get_mut(id),
+        None => Some(&mut editor.guides),
+    };
+    let Some(guides) = guides.filter(|guides| index < guides.len()) else {
         return Err(bad(C, "guide index out of range"));
-    }
-    s.course.editor.guides.remove(index);
+    };
+    guides.remove(index);
+    editor.slide_guides.retain(|_, guides| !guides.is_empty());
     keep_valid(s, was_valid)?;
     Ok(json!({ "removed": index }))
 }
@@ -1808,7 +1905,60 @@ pub(super) fn variable_add(s: &mut Session, p: &Json) -> Result<Json> {
             "variable {name:?} already exists"
         )));
     }
-    s.course.variables.push(VariableDef { name, value });
+    s.course.variables.push(VariableDef {
+        name,
+        value,
+        random_start: None,
+        empty_when_zero: false,
+    });
+    keep_valid(s, was_valid)?;
+    Ok(Json::Null)
+}
+
+/// `variable.set_options`: how a number variable starts and shows. A field left out keeps
+/// its setting; `random_start: null` starts on the initial value again.
+pub(super) fn variable_set_options(s: &mut Session, p: &Json) -> Result<Json> {
+    const C: &str = "variable.set_options";
+    let was_valid = s.is_playable();
+    let name: String = req(C, p, "name")?;
+    let random_start: Option<Option<RandomStart>> = match p.get("random_start") {
+        None => None,
+        Some(value) => Some(
+            serde_json::from_value(value.clone())
+                .map_err(|e| bad(C, format!("random_start: {e}")))?,
+        ),
+    };
+    let empty_when_zero: Option<bool> = match p.get("empty_when_zero") {
+        None => None,
+        Some(value) => Some(
+            value
+                .as_bool()
+                .ok_or_else(|| bad(C, "empty_when_zero must be true or false"))?,
+        ),
+    };
+    if random_start
+        .flatten()
+        .is_some_and(|random| random.whole_bounds().is_none())
+    {
+        return Err(bad(C, "random_start must have two finite numbers"));
+    }
+    let var = s
+        .course
+        .variables
+        .iter_mut()
+        .find(|v| v.name == name)
+        .ok_or_else(|| EngineError::NotFound(format!("variable {name:?} does not exist")))?;
+    if var.value.kind() != ValueKind::Number {
+        return Err(EngineError::Invalid(format!(
+            "variable {name:?} is not a number"
+        )));
+    }
+    if let Some(random_start) = random_start {
+        var.random_start = random_start;
+    }
+    if let Some(empty_when_zero) = empty_when_zero {
+        var.empty_when_zero = empty_when_zero;
+    }
     keep_valid(s, was_valid)?;
     Ok(Json::Null)
 }
@@ -1946,12 +2096,15 @@ pub(super) fn variable_change_type(s: &mut Session, p: &Json) -> Result<Json> {
         )));
     } else {
         var.value = value;
+        // Both are for numbers only.
+        var.random_start = None;
+        var.empty_when_zero = false;
     }
     keep_valid(s, was_valid)?;
     Ok(Json::Null)
 }
 
-/// `variable.duplicate`: add a copy of the variable with its default value,
+/// `variable.duplicate`: add a copy of the variable with its default value and options,
 /// named `new_name` or `<name>_copy` (then `_copy2`, ...). Returns the name.
 pub(super) fn variable_duplicate(s: &mut Session, p: &Json) -> Result<Json> {
     const C: &str = "variable.duplicate";
@@ -1961,10 +2114,10 @@ pub(super) fn variable_duplicate(s: &mut Session, p: &Json) -> Result<Json> {
         .get("new_name")
         .and_then(Json::as_str)
         .map(|n| n.trim().to_owned());
-    let value = s
+    let source = s
         .course
         .variable(&name)
-        .map(|v| v.value.clone())
+        .cloned()
         .ok_or_else(|| EngineError::NotFound(format!("variable {name:?} does not exist")))?;
     let new_name = match wanted {
         Some(n) => {
@@ -1984,7 +2137,7 @@ pub(super) fn variable_duplicate(s: &mut Session, p: &Json) -> Result<Json> {
     };
     s.course.variables.push(VariableDef {
         name: new_name.clone(),
-        value,
+        ..source
     });
     keep_valid(s, was_valid)?;
     Ok(serde_json::json!({ "name": new_name }))

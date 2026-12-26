@@ -520,6 +520,41 @@ fn the_banner_names_question_two_of_three_with_points() {
     );
 }
 
+#[test]
+fn without_quiz_options_the_banner_counts_answered_practice_questions() {
+    let question = |practice: bool| {
+        json!({
+            "kind": "true_false",
+            "prompt": "Pick",
+            "points": 10,
+            "practice": practice,
+            "choices": [
+                { "id": "true", "text": "True", "correct": true },
+                { "id": "false", "text": "False" }
+            ]
+        })
+    };
+    let mut player = review_player(vec![
+        question_slide("q1", question(true)),
+        question_slide("q2", question(false)),
+    ]);
+    for last in [false, true] {
+        player.handle(&Input::SelectChoice {
+            choice: "true".to_owned(),
+        });
+        player.handle(&click("btn-submit"));
+        if !last {
+            player.handle(&Input::Next);
+        }
+    }
+    player.handle(&click("btn-review"));
+    assert_eq!(player.current_slide().map(|s| s.id.as_str()), Some("q2"));
+    assert_eq!(
+        review_banner_text(&player).as_deref(),
+        Some("Reviewing answers · Question 2 of 2 · Correct · 10 of 10 points")
+    );
+}
+
 struct Harness {
     ctx: egui::Context,
     frame: PlayerFrame,

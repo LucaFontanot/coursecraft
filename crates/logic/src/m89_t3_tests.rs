@@ -20,6 +20,8 @@ fn wide_loop(width: usize) -> Course {
     c.variables.push(VariableDef {
         name: "x".into(),
         value: Value::Number(0.0),
+        random_start: None,
+        empty_when_zero: false,
     });
     let slide = c.slide_mut("s-intro").unwrap();
     for _ in 0..width {

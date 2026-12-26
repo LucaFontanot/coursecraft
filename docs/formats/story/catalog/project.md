@@ -12,13 +12,14 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | Slide size | `propLst/prop@id=15/sz` | ✅ | → `slide_size` |
 | Author variables (number, true/false, text) | `varLst/var@type=user` | ✅ | Names made safe; initial value kept |
 | Built-in variables | `var@type=builtIn` / dotted names | 🟡 | Mapped where CourseCraft has one (progress, slide and scene numbers, elapsed time, score); others reported when used |
-| Random initial values, empty-when-zero | `var@isRandom`, `@defaultEmptyIfZero` | — | |
+| Random initial values, empty-when-zero | `var@isRandom`, `@defaultEmptyIfZero` | ✅ | → `random_start`, `empty_when_zero` |
 | Scenes and slide order | `sceneLst/scene/sldIdLst/sldId` | ✅ | → `scenes[].slides` |
 | Media library | `mediaLst/media` + `checksum/stream` | ✅ | Files found by content hash, else by unique size |
 | Player menu | `toc` | — | |
 | Question banks | `quizMgr/bankLst` | ✅ | → `banks`; a bank's title is its name, else its description |
 | Quiz tracking and results | `quizMgr`, `quizLst/quiz` | — | |
-| Publish and LMS settings | `propLst/prop@id=3` (escaped `state` document) | — | Credentials and the encoded LRS password are never read |
+| Publish and LMS settings | `propLst/prop@id=3` (escaped `state` document) › `lms@type`, `@reporting` | 🟡 | → `editor.last_publish`: the standard and the status reported. Nothing else is read: credentials, server names and the encoded LRS password never are |
+| Start scene | `story@pG` | ✅ | → `start_slide`, the scene's first slide |
 | Editor grid and guides | `viewPr`, `guideLst` | — | |
 | Background audio, voices, languages | `backgroundAudio`, `defaultVoice`, `languages` | — | |
 
@@ -549,14 +550,14 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 71 (32) |  | Publish state and menu items; see the census for each | 🟡 | ignored |
-| `@guid` | 2 (2) | guid | Publish state and menu items; see the census for each | 🟡 | ignored |
-| `@id` | 5 (1) | guid | Publish state and menu items; see the census for each | 🟡 | ignored |
-| `@key` | 64 (32) | token | Publish state and menu items; see the census for each | 🟡 | ignored |
-| `@originalurl` | 2 (2) | path | Publish state and menu items; see the census for each | 🟡 | ignored |
-| `@title` | 2 (2) | text | Publish state and menu items; see the census for each | 🟡 | ignored |
-| `@url` | 2 (2) | text, token | Publish state and menu items; see the census for each | 🟡 | ignored |
-| `@value` | 64 (32) | guid | Publish state and menu items; see the census for each | 🟡 | ignored |
+| (element) | 71 (32) |  | An entry of a list: of the player's `resources`, of a text's `hLinkLst`, or of the project's `defmgs` | 🟡 | mapped |
+| `@guid` | 2 (2) | guid | In `resources`: the id of the entry | 🟡 | ignored |
+| `@id` | 5 (1) | guid | In `hLinkLst`: the id a span names the link by (`Style@LinkId`) | 🟡 | mapped |
+| `@key` | 64 (32) | token | In `defmgs`: the role (`Content`, `Feedback`) the entry names the default master of | 🟡 | ignored |
+| `@originalurl` | 2 (2) | path | In `resources`: a path or address the entry was made from; may name the author's machine, never read | 🟡 | ignored |
+| `@title` | 2 (2) | text | In `resources`: the title of the resource → `resources[].title` | 🟡 | mapped |
+| `@url` | 2 (2) | text, token | In `resources`: what it opens → `resources[].target` when it is a web or mail address; a file is reported | 🟡 | mapped |
+| `@value` | 64 (32) | guid | In `defmgs`: the stable id (`internalG`) of that master | 🟡 | ignored |
 
 ### `lang`
 
@@ -601,17 +602,17 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 26 (25) |  | Publish and LMS settings; credentials, server names and the encoded LRS password are never read | ✅ | ignored |
-| `@edition` | 26 (25) | token | Publish and LMS settings; credentials, server names and the encoded LRS password are never read | ✅ | ignored |
+| (element) | 26 (25) |  | Publish and LMS settings → `editor.last_publish`; only `@type` and `@reporting` are read, never credentials, server names or the encoded LRS password | 🟡 | mapped |
+| `@edition` | 26 (25) | token | Edition of SCORM 2004; CourseCraft writes the 4th for all of them | ✅ | ignored |
 | `@edition` = `Edition2` | 23 (23) |  | Publish and LMS settings; credentials, server names and the encoded LRS password are never read | ✅ | ignored |
 | `@edition` = `Edition4` | 2 (2) | with `<LrsData>`, `<ReportToLms>` |  | ❓ | ignored |
 | `@edition` = `Edition3` | 1 (1) | with `<LrsData>`, `<ReportToLms>` | Publish and LMS settings; credentials, server names and the encoded LRS password are never read | ✅ | ignored |
-| `@reporting` | 26 (25) | token | Publish and LMS settings; credentials, server names and the encoded LRS password are never read | ✅ | ignored |
-| `@reporting` = `PassedIncomplete` | 23 (23) |  |  | ❓ | ignored |
-| `@reporting` = `CompletedIncomplete` | 3 (3) | with `<LrsData>`, `<ReportToLms>` |  | ❓ | ignored |
-| `@type` | 26 (25) | token | Publish and LMS settings; credentials, server names and the encoded LRS password are never read | ✅ | ignored |
-| `@type` = `Scorm1_2` | 23 (23) |  | Publish and LMS settings; credentials, server names and the encoded LRS password are never read | ✅ | ignored |
-| `@type` = `Scorm2004` | 3 (3) | with `<LrsData>`, `<ReportToLms>` | Publish and LMS settings; credentials, server names and the encoded LRS password are never read | ✅ | ignored |
+| `@reporting` | 26 (25) | token | The status reported to the LMS → `lms_status` | 🟡 | mapped |
+| `@reporting` = `PassedIncomplete` | 23 (23) |  | → `passed_incomplete` | 🟡 | mapped |
+| `@reporting` = `CompletedIncomplete` | 3 (3) | with `<LrsData>`, `<ReportToLms>` | → `completed_incomplete` | 🟡 | mapped |
+| `@type` | 26 (25) | token | Publish standard → `standard` | 🟡 | mapped |
+| `@type` = `Scorm1_2` | 23 (23) |  | SCORM 1.2 → `scorm12` | 🟡 | mapped |
+| `@type` = `Scorm2004` | 3 (3) | with `<LrsData>`, `<ReportToLms>` | SCORM 2004 → `scorm2004` | 🟡 | mapped |
 
 ### `localizedValue`
 
@@ -865,7 +866,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@defaultGenerateCC` | 31 (31) | bool | Project id, start scene, default styles, renderer and upgrade flags (see story-part.md) | 🟡 | ignored |
 | `@id` | 33 (33) | guid | Project id, start scene, default styles, renderer and upgrade flags (see story-part.md) | 🟡 | ignored |
 | `@ligaturesEnabled` | 1 (1) | bool | Project id, start scene, default styles, renderer and upgrade flags (see story-part.md) | 🟡 | ignored |
-| `@pG` | 33 (33) | guid | Project id, start scene, default styles, renderer and upgrade flags (see story-part.md) | 🟡 | ignored |
+| `@pG` | 33 (33) | guid | The scene shown first → `start_slide`, its first slide, when it is not the first scene | 🟡 | mapped |
 | `@renderingEngineType` | 31 (31) | token | Project id, start scene, default styles, renderer and upgrade flags (see story-part.md) | 🟡 | ignored |
 | `@reviewItemLinkingUpgraded` | 9 (9) | bool | Project id, start scene, default styles, renderer and upgrade flags (see story-part.md) | 🟡 | ignored |
 | `@reviewProjectId` | 9 (9) | guid | Project id, start scene, default styles, renderer and upgrade flags (see story-part.md) | 🟡 | ignored |
@@ -991,13 +992,13 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@dataType` = `num` | 725 (29) |  | Number | ✅ | mapped |
 | `@dataType` = `bool` | 197 (33) |  | True/false | ✅ | mapped |
 | `@dataType` = `text` | 87 (25) |  | Text | ✅ | mapped |
-| `@defaultEmptyIfZero` | 971 (24) | bool | Shown empty when zero | 🟡 | ignored |
+| `@defaultEmptyIfZero` | 971 (24) | bool | Shown empty when zero → `empty_when_zero` | ✅ | mapped |
 | `@g` | 1009 (33) | guid | Variable id, named by triggers and inputs | ✅ | parsed |
-| `@isRandom` | 1001 (31) | bool | Random initial number | 🟡 | ignored |
+| `@isRandom` | 1001 (31) | bool | Random initial number → `random_start` | ✅ | mapped |
 | `@name` | 1009 (33) | token | Name, made safe (`[A-Za-z0-9_-]`, unique); built-ins are dotted | ✅ | mapped |
 | `@propPath` | 1009 (33) | empty, text, token | Binding path in the published runtime | 🟡 | ignored |
-| `@randomMax` | 1001 (31) | int [0.0 … 20.0] | Random initial number | 🟡 | ignored |
-| `@randomMin` | 1001 (31) | int [0.0 … 1.0] | Random initial number | 🟡 | ignored |
+| `@randomMax` | 1001 (31) | int [0.0 … 20.0] | Random initial number → `random_start` | ✅ | mapped |
+| `@randomMin` | 1001 (31) | int [0.0 … 1.0] | Random initial number → `random_start` | ✅ | mapped |
 | `@type` | 1009 (33) | token | Who owns it | ✅ | parsed |
 | `@type` = `builtIn` | 775 (32) |  | Built-in | ✅ | ignored |
 | `@type` = `user` | 210 (24) |  | Author variable | ✅ | parsed |

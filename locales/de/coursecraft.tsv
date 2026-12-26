@@ -1007,7 +1007,6 @@
 	Conditional	Mit Bedingung
 	Configure AI in Settings first	Richten Sie zuerst KI in den Einstellungen ein
 	Configure an AI provider or local agent connection.	Einen KI-Anbieter oder die Verbindung zu einem lokalen Agenten einrichten.
-	Configure playback and volume settings for the selected audio.	Wiedergabe und Lautstärke des ausgewählten Audioclips einstellen.
 	Confirm	Bestätigen
 	Connect	Verbinden
 	Connect an AI Agent…	KI-Agent verbinden…
@@ -1077,6 +1076,7 @@
 	Could not clear captions.	Die Untertitel konnten nicht gelöscht werden.
 	Could not create temporary video file: {reason}	Die temporäre Videodatei konnte nicht erstellt werden: {reason}
 	Could not decode audio: {reason}	Die Audiodatei konnte nicht gelesen werden: {reason}
+	Could not decode video	Video konnte nicht dekodiert werden
 	Could not encode the recording.	Die Aufnahme konnte nicht kodiert werden.
 	Could not export captions: {reason}	Die Untertitel konnten nicht exportiert werden: {reason}
 	Could not insert summary slide.	Die Zusammenfassungsfolie konnte nicht eingefügt werden.
@@ -1084,6 +1084,7 @@
 	Could not insert the question slide.	Die Fragenfolie konnte nicht eingefügt werden.
 	Could not insert the quiz.	Das Quiz konnte nicht eingefügt werden.
 	Could not open video: {reason}	Das Video konnte nicht geöffnet werden: {reason}
+	Could not play this clip	Dieser Clip konnte nicht abgespielt werden
 	Could not prepare preview audio.	Die Audiovorschau konnte nicht vorbereitet werden.
 	Could not prepare video: {reason}	Das Video konnte nicht vorbereitet werden: {reason}
 	Could not read captions: {reason}	Die Untertitel konnten nicht gelesen werden: {reason}
@@ -1186,6 +1187,7 @@
 	Create new	Neu erstellen
 	Create scenes and slides from a structured outline.	Szenen und Folien aus einer strukturierten Gliederung erstellen.
 	Credits	Mitwirkende
+	Credits and source code	Mitwirkende und Quellcode
 	Credits, one on each line	Mitwirkende, je Zeile eine Person
 	Crop	Zuschneiden
 	Crop area preview	Vorschau des Zuschnitts
@@ -2682,6 +2684,7 @@
 	No answers reported yet.	Noch keine Antworten gemeldet.
 	No audio loaded	Kein Audio geladen
 	No audio loaded.	Kein Audio geladen.
+	No audio output device	Kein Audioausgabegerät
 	No automated accessibility findings.	Keine automatischen Hinweise zur Barrierefreiheit.
 	No built-in variable matches the search.	Keine integrierte Variable passt zur Suche.
 	No bullets to align	Keine Aufzählungspunkte zum Ausrichten
@@ -3180,6 +3183,7 @@
 	Player settings	Player-Einstellungen
 	Player settings…	Player-Einstellungen…
 	Player text labels	Textbeschriftungen des Players
+	Playing in the editor is desktop-only	Wiedergabe im Editor ist nur auf dem Desktop möglich
 	Plays under every slide.	Läuft auf jeder Folie im Hintergrund.
 	Plum	Pflaume
 	Plus	Plus
@@ -3927,6 +3931,7 @@
 	Set table style options	Optionen für Tabellenstil festlegen
 	Set text	Text festlegen
 	Set text box fill	Textfeldfüllung festlegen
+	Set the background audio that plays across the course.	Legen Sie die Hintergrundmusik fest, die im ganzen Kurs läuft.
 	Set the background fill colour of the selected button.	Die Hintergrundfarbe der ausgewählten Schaltfläche festlegen.
 	Set the background highlight colour behind the selected text.	Die Hervorhebungsfarbe hinter dem markierten Text festlegen.
 	Set the border colour and style of the selected shape.	Rahmenfarbe und -stil der ausgewählten Form festlegen.
@@ -4971,6 +4976,7 @@
 	Version History…	Versionsverlauf…
 	Version history	Versionsverlauf
 	Version history…	Versionsverlauf…
+	Version {version}	Version {version}
 	Versions to keep	Versionen behalten
 	Vert 270	Vert. 270
 	Vert 90	Vert. 90
@@ -5191,7 +5197,6 @@
 	a. b. c.	a. b. c.
 	accepted_{idx}	accepted_{idx}
 	all()	all()
-	an About window	ein Info-Fenster
 	and	und
 	and {n} more	und {n} weitere
 	anim_sequence_{which}	anim_sequence_{which}
@@ -5269,7 +5274,6 @@
 	option{n}	option{n}
 	pair_left_{pair_id}	pair_left_{pair_id}
 	pair_right_{pair_id}	pair_right_{pair_id}
-	playing one media object in the editor	Wiedergabe einzelner Medienobjekte im Editor
 	previous slide	vorherigen Folie
 	progress body	Fortschrittsdaten
 	question bank	Fragenpool
@@ -5297,7 +5301,6 @@
 	text box	Textfeld
 	text boxes	Textfelder
 	text is hard to read on the background	Text ist auf dem Hintergrund schwer lesbar
-	the course audio options	die Audiooptionen des Kurses
 	the following	Folgendes
 	the pack has no design with the same name or places	das Paket hat kein Foliendesign mit gleichem Namen oder gleichen Plätzen
 	the user clicks outside of {object}	außerhalb von {object} geklickt wird

@@ -24,6 +24,8 @@ pub(crate) struct ExtractedText {
     pub(crate) has_text: bool,
     /// Bullets whose symbol-font character had no mapping and became `•`.
     pub(crate) replaced_bullets: usize,
+    /// Stacked text whose columns ran from right to left; ours run from left to right.
+    pub(crate) reversed_columns: bool,
 }
 
 /// What link resolution needs while reading one slide's text.
@@ -231,6 +233,7 @@ struct BodyProps {
     direction: coursecraft_course::TextDirection,
     columns: u8,
     column_gap: Option<f32>,
+    reversed_columns: bool,
 }
 
 /// Extract text runs and styling from `<p:txBody>`.
@@ -246,6 +249,7 @@ fn extract_body_props(
     let mut direction = coursecraft_course::TextDirection::Horizontal;
     let mut columns: u8 = 1;
     let mut column_gap: Option<f32> = None;
+    let mut reversed_columns = false;
     let mut found_anchor = false;
     let mut found_autofit = false;
     let mut found_wrap = false;
@@ -300,8 +304,10 @@ fn extract_body_props(
             direction = match vert {
                 "vert" | "eaVert" => coursecraft_course::TextDirection::Vertical,
                 "vert270" => coursecraft_course::TextDirection::Vertical270,
+                "wordArtVert" | "wordArtVertRtl" => coursecraft_course::TextDirection::Stacked,
                 _ => coursecraft_course::TextDirection::Horizontal,
             };
+            reversed_columns = vert == "wordArtVertRtl";
             found_dir = true;
         }
         if !found_cols
@@ -343,6 +349,7 @@ fn extract_body_props(
         direction,
         columns,
         column_gap,
+        reversed_columns,
     }
 }
 
@@ -361,6 +368,7 @@ pub(crate) fn extract_text_runs(
         direction,
         columns,
         column_gap,
+        reversed_columns,
     } = extract_body_props(tx_body, layout, inheritance);
 
     let mut align = Align::Left;
@@ -585,6 +593,7 @@ pub(crate) fn extract_text_runs(
         autofit,
         has_text,
         replaced_bullets,
+        reversed_columns: reversed_columns && has_text,
     }
 }
 

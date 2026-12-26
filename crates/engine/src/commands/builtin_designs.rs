@@ -325,6 +325,8 @@ pub(super) fn preview_for_fit(
         fonts: Vec::new(),
         background_audio: None,
         glossary: Vec::new(),
+        quizzes: Vec::new(),
+        question_defaults: coursecraft_course::QuestionDefaults::default(),
         editor: Default::default(),
         resources: Vec::new(),
         text_styles: course.text_styles.clone(),
@@ -551,7 +553,7 @@ pub(super) fn redraw_designs(old: &Course, mapped: &mut Course) {
         let Some(before) = old.master(&layout.id) else {
             continue;
         };
-        if before.background_fill.is_some() {
+        if before.background_fill.is_some() || !before.background_layers.is_empty() {
             continue;
         }
         // The course language may have changed since the design was added.
@@ -813,6 +815,8 @@ pub fn builtin_design_probe(
         text_styles: course.text_styles.clone(),
         resources: Vec::new(),
         glossary: course.glossary.clone(),
+        quizzes: Vec::new(),
+        question_defaults: coursecraft_course::QuestionDefaults::default(),
         editor: course.editor.clone(),
         build_id: None,
         comments: Vec::new(),

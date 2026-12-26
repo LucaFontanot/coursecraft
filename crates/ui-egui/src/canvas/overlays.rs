@@ -557,6 +557,8 @@ pub(super) fn draw_placement_preview(
             dash_pattern: None,
             join: coursecraft_course::LineJoin::Miter,
             miter_limit: None,
+            cap: Default::default(),
+            gradient: None,
         };
         coursecraft_render::paint_outline(painter, screen_rect, kind, &[], &outline, 1.0);
     } else if let Some(PlacementTool::Hotspot(shape)) = editor.ui.placement_tool {
@@ -1437,6 +1439,11 @@ fn draw_motion_paths(
             }
         }
         preview.controls = path.controls_for_points(&preview.points);
+        if let (Some(drag), Some(pointer)) = (editor.ui.canvas_drag.as_ref(), current_pointer)
+            && let Some(bent) = super::motion_handles::dragged_controls(drag, path, t, pointer)
+        {
+            preview.controls = bent;
+        }
 
         let to_screen = |pt: &coursecraft_course::Point| {
             let slide_pos = if path.relative {
@@ -1448,6 +1455,15 @@ fn draw_motion_paths(
         };
         let line: Vec<Pos2> = preview.flattened().iter().map(to_screen).collect();
         draw_dashed_polyline(painter, &line, Stroke::new(2.0, path_color), 6.0, 4.0);
+        super::motion_handles::draw(
+            painter,
+            t,
+            obj,
+            &preview,
+            super::motion_handles::path_origin(obj, path_idx),
+            path_color,
+            current_pointer,
+        );
         let screen_pts: Vec<Pos2> = preview.points.iter().map(to_screen).collect();
 
         for (idx, &s_pt) in screen_pts.iter().enumerate() {

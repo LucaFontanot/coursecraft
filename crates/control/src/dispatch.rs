@@ -179,6 +179,31 @@ fn optional_str_array_param(
     }
 }
 
+/// `course.get`: the course, or the part of it a JSON pointer names.
+fn dispatch_course_get(id: Json, course: &Course, p_map: &serde_json::Map<String, Json>) -> Json {
+    let pointer = match optional_str_param(p_map, "pointer", &id) {
+        Ok(p) => p,
+        Err(e) => return e,
+    };
+    if let Some(ptr) = pointer.filter(|p| !p.is_empty()) {
+        let normalized_ptr = if ptr.starts_with('/') {
+            ptr.to_string()
+        } else {
+            format!("/{ptr}")
+        };
+        match course_pointer_value(course, &normalized_ptr) {
+            Ok(Some(val)) => success(id, val),
+            Ok(None) => error(id, CODE_NOT_FOUND, &format!("pointer not found: {ptr}")),
+            Err(e) => error(id, CODE_ENGINE_ERROR, &e.to_string()),
+        }
+    } else {
+        match serde_json::to_value(course) {
+            Ok(v) => success(id, v),
+            Err(e) => error(id, CODE_ENGINE_ERROR, &e.to_string()),
+        }
+    }
+}
+
 /// Pure method dispatch over a [`ControlHost`].
 ///
 /// Handles JSON-RPC 2.0 framing, token authorization, method execution, and error code translation.
@@ -269,30 +294,7 @@ pub fn dispatch(host: &mut dyn ControlHost, request: &Json, expected_token: &str
 
         "command.batch" => handle_command_batch(host, p_map, &id),
 
-        "course.get" => {
-            let course = host.course();
-            let pointer = match optional_str_param(p_map, "pointer", &id) {
-                Ok(p) => p,
-                Err(e) => return e,
-            };
-            if let Some(ptr) = pointer.filter(|p| !p.is_empty()) {
-                let normalized_ptr = if ptr.starts_with('/') {
-                    ptr.to_string()
-                } else {
-                    format!("/{ptr}")
-                };
-                match course_pointer_value(course, &normalized_ptr) {
-                    Ok(Some(val)) => success(id, val),
-                    Ok(None) => error(id, CODE_NOT_FOUND, &format!("pointer not found: {ptr}")),
-                    Err(e) => error(id, CODE_ENGINE_ERROR, &e.to_string()),
-                }
-            } else {
-                match serde_json::to_value(course) {
-                    Ok(v) => success(id, v),
-                    Err(e) => error(id, CODE_ENGINE_ERROR, &e.to_string()),
-                }
-            }
-        }
+        "course.get" => dispatch_course_get(id, host.course(), p_map),
 
         "course.validate" => dispatch_course_validate(id, host),
 
@@ -414,6 +416,18 @@ pub fn dispatch(host: &mut dyn ControlHost, request: &Json, expected_token: &str
         },
 
         "render.slide" => handle_render_slide(host, p_map, &id),
+
+        "render.contact_sheet" => handle_contact_sheet(host, &id),
+
+        "package.check" => {
+            let Some(path) = p_map.get("path").and_then(Json::as_str) else {
+                return error(id, CODE_INVALID_PARAMS, "missing file path");
+            };
+            match serde_json::to_value(crate::package_check::check_package_file(Path::new(path))) {
+                Ok(v) => success(id, v),
+                Err(e) => error(id, CODE_ENGINE_ERROR, &e.to_string()),
+            }
+        }
 
         _ => error(id, CODE_METHOD_NOT_FOUND, "method not found"),
     }
@@ -700,7 +714,21 @@ fn handle_render_slide(
         .map(|s| s.title.clone())
         .unwrap_or_default();
 
+    let phone = match optional_str_param(p_map, "device", id) {
+        Ok(Some("phone")) => true,
+        Ok(Some("desktop")) | Ok(None) => false,
+        Ok(Some(other)) => {
+            return error(
+                id.clone(),
+                CODE_INVALID_PARAMS,
+                &format!("unknown device '{other}'; expected 'desktop' or 'phone'"),
+            );
+        }
+        Err(e) => return e,
+    };
+
     let width = match p_map.get("width") {
+        None | Some(Json::Null) if phone => coursecraft_render::PHONE_VIEWPORT.0,
         None | Some(Json::Null) => coursecraft_render::DEFAULT_RENDER_WIDTH,
         Some(w_val) => {
             let Some(w) = w_val.as_u64() else {
@@ -750,19 +778,38 @@ fn handle_render_slide(
         Err(e) => return e,
     };
 
-    let opts = coursecraft_render::RenderOptions {
-        width,
-        mode,
-        layers,
-        at_ms,
+    let rendered = if phone {
+        if p_map.get("mode").and_then(Json::as_str) == Some("authoring")
+            || !layers.is_empty()
+            || at_ms.is_some()
+        {
+            return error(
+                id.clone(),
+                CODE_INVALID_PARAMS,
+                "device 'phone' draws the learner player: leave out mode 'authoring', layers and at_ms",
+            );
+        }
+        match phone_picture(host, &slide_id, width) {
+            Some(rendered) => rendered,
+            None => {
+                return error(
+                    id.clone(),
+                    CODE_INVALID_PARAMS,
+                    "width is too large for device 'phone': the picture would be over 4096 high",
+                );
+            }
+        }
+    } else {
+        let opts = coursecraft_render::RenderOptions {
+            width,
+            mode,
+            layers,
+            at_ms,
+        };
+        coursecraft_render::render_slide_rgba(host.course(), &slide_id, &opts, host.media())
     };
 
-    let img = match coursecraft_render::render_slide_rgba(
-        host.course(),
-        &slide_id,
-        &opts,
-        host.media(),
-    ) {
+    let img = match rendered {
         Ok(img) => img,
         Err(coursecraft_render::RenderError::SlideNotFound(msg)) => {
             return error(
@@ -818,6 +865,57 @@ fn handle_render_slide(
             }),
         )
     }
+}
+
+/// The learner player showing `slide_id` on an upright phone, `width` pixels
+/// wide. `None` when the picture would be too high.
+fn phone_picture(
+    host: &dyn ControlHost,
+    slide_id: &str,
+    width: u32,
+) -> Option<Result<coursecraft_render::RgbaImage, coursecraft_render::RenderError>> {
+    let (view_w, view_h) = coursecraft_render::PHONE_VIEWPORT;
+    let scale = width.max(coursecraft_render::MIN_RENDER_WIDTH) as f32 / view_w as f32;
+    if view_h as f32 * scale > coursecraft_render::MAX_RENDER_WIDTH as f32 {
+        return None;
+    }
+    Some(coursecraft_render::snapshot_player(
+        host.course().clone(),
+        Some(slide_id),
+        host.media(),
+        (view_w, view_h),
+        scale,
+        coursecraft_render::PlayerSnapshotSelect::Playing,
+    ))
+}
+
+/// Every slide small on one picture, with the list of what is on it.
+fn handle_contact_sheet(host: &dyn ControlHost, id: &Json) -> Json {
+    let sheet = match crate::contact_sheet::contact_sheet(host.course(), host.media()) {
+        Ok(sheet) => sheet,
+        Err(e) => return error(id.clone(), CODE_ENGINE_ERROR, &e.to_string()),
+    };
+    let png = match coursecraft_render::encode_png(&sheet.image) {
+        Ok(bytes) => bytes,
+        Err(e) => return error(id.clone(), CODE_ENGINE_ERROR, &e.to_string()),
+    };
+    let slides: Vec<Json> = sheet
+        .slides
+        .iter()
+        .map(|(number, slide, title)| {
+            serde_json::json!({ "number": number, "id": slide, "title": title })
+        })
+        .collect();
+    success(
+        id.clone(),
+        serde_json::json!({
+            "width": sheet.image.width,
+            "height": sheet.image.height,
+            "png_base64": encode_base64(&png),
+            "slides": slides,
+            "left_out": sheet.left_out,
+        }),
+    )
 }
 
 /// Standard RFC 4648 base64 encoding.
@@ -916,6 +1014,14 @@ fn course_pointer_value(course: &Course, ptr: &str) -> Result<Option<Json>, serd
             Some(q) => serialize_pointer_tail(q, tail),
             None => Ok(None),
         },
+        "quizzes" => slice_pointer(&course.quizzes, tail, true),
+        "question_defaults" => {
+            if course.question_defaults.is_default() {
+                Ok(None)
+            } else {
+                serialize_pointer_tail(&course.question_defaults, tail)
+            }
+        }
         "tracking" => {
             if course.tracking.is_default() {
                 Ok(None)

@@ -1,4 +1,6 @@
-//! XLIFF translation dialogs: the target-language prompt and the import report.
+//! Translation file dialogs: the target-language prompt and the import report.
+
+use coursecraft_format::translation::TranslationFormat;
 
 use crate::dialog::{self, Action, Actions, Dialog, Form};
 use crate::{Editor, EditorRequest};
@@ -28,7 +30,7 @@ fn show_export_prompt(editor: &mut Editor, ctx: &egui::Context, requests: &mut V
         let mut target = String::new();
         let mut valid = false;
         dialog.body(|ui| {
-            let form = Form::new(ui, &[crate::tl!("Target language")]);
+            let form = Form::new(ui, &[crate::tl!("Target language"), crate::tl!("Format")]);
             form.row(ui, crate::tl!("Target language"), |ui, _| {
                 crate::widgets::text_field(
                     ui,
@@ -37,6 +39,18 @@ fn show_export_prompt(editor: &mut Editor, ctx: &egui::Context, requests: &mut V
                         .desired_width(160.0)
                         .align(egui::Align2::LEFT_CENTER),
                 );
+            });
+            form.row(ui, crate::tl!("Format"), |ui, _| {
+                for (format, label) in [
+                    (TranslationFormat::Xliff12, "XLIFF 1.2"),
+                    (TranslationFormat::Xliff2, "XLIFF 2.0"),
+                    (TranslationFormat::Csv, "CSV"),
+                ] {
+                    let chosen = editor.ui.translation_format == format;
+                    if crate::widgets::radio(ui, chosen, label).clicked() {
+                        editor.ui.translation_format = format;
+                    }
+                }
             });
             target = editor.ui.translation_target_language.trim().to_owned();
             valid = coursecraft_course::is_language_tag_valid(&target);
@@ -66,6 +80,7 @@ fn show_export_prompt(editor: &mut Editor, ctx: &egui::Context, requests: &mut V
             if action == Action::Primary {
                 requests.push(EditorRequest::ExportTranslation {
                     target_language: target,
+                    format: editor.ui.translation_format,
                 });
             }
             editor.ui.show_export_translation = false;

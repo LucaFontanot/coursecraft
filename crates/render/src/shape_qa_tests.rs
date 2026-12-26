@@ -628,6 +628,7 @@ fn empty_object(id: &str, name: &str, kind: ObjectKind, frame: ModelRect) -> Obj
         flip_v: false,
         opacity: 1.0,
         shadow: None,
+        backdrop: None,
         glow: None,
         drag: None,
         locked: false,
@@ -644,6 +645,8 @@ fn make_outline(hex: &str, width: f32) -> Outline {
         dash_pattern: None,
         join: LineJoin::Miter,
         miter_limit: None,
+        cap: Default::default(),
+        gradient: None,
     }
 }
 
@@ -864,6 +867,7 @@ fn render_sheet_group(spec: &SheetSpec<'_>) {
             duration_ms: 1000,
             background: Some(Color("#FFFFFF".to_owned())),
             background_fill: None,
+            background_layers: Vec::new(),
             objects,
             layers: Vec::new(),
             triggers: Vec::new(),

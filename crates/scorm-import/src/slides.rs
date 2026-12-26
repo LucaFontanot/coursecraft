@@ -14,7 +14,7 @@ pub(crate) fn slide(title: &str, objects: Vec<Value>) -> Value {
     json!({ "id": "", "title": title, "objects": objects })
 }
 
-fn frame(x: f64, y: f64, w: f64, h: f64) -> Value {
+pub(crate) fn frame(x: f64, y: f64, w: f64, h: f64) -> Value {
     json!({ "x": x, "y": y, "w": w, "h": h })
 }
 
@@ -130,11 +130,11 @@ pub(crate) fn web_object(size: Size, path: &str, entry: &str) -> Value {
 }
 
 /// Height of the title text of a page slide.
-const HEADING_H: f64 = 56.0;
+pub(crate) const HEADING_H: f64 = 56.0;
 /// Space under the title text.
-const HEADING_GAP: f64 = 8.0;
+pub(crate) const HEADING_GAP: f64 = 8.0;
 /// Space kept free under the body text.
-const BOTTOM: f64 = 32.0;
+pub(crate) const BOTTOM: f64 = 32.0;
 
 /// The title text at the top of a page slide, in the built-in text style `style`.
 pub(crate) fn heading_object(size: Size, text: &str, style: &str) -> Value {
@@ -172,6 +172,17 @@ pub(crate) fn rich_text_object(size: Size, pieces: &[Piece]) -> Value {
     let sh = f64::from(size.h);
     let m = MARGIN.min(sw / 4.0).min(sh / 4.0);
     let y = m + HEADING_H + HEADING_GAP;
+    text_box(
+        "body",
+        pieces,
+        (m, y, sw - 2.0 * m, (sh - y - BOTTOM).max(40.0)),
+    )
+}
+
+/// A text object at `frame_at` holding the text and heading pieces as `\n`-separated
+/// paragraphs with their runs and list kinds, in the `normal` text style.
+pub(crate) fn text_box(id: &str, pieces: &[Piece], frame_at: (f64, f64, f64, f64)) -> Value {
+    let (x, y, w, h) = frame_at;
     let mut text = String::new();
     let mut runs: Vec<Value> = Vec::new();
     let mut paragraphs: Vec<Value> = Vec::new();
@@ -215,8 +226,8 @@ pub(crate) fn rich_text_object(size: Size, pieces: &[Piece]) -> Value {
         kind["paragraphs"] = Value::from(paragraphs);
     }
     json!({
-        "id": "body",
+        "id": id,
         "kind": kind,
-        "frame": frame(m, y, sw - 2.0 * m, (sh - y - BOTTOM).max(40.0)),
+        "frame": frame(x, y, w, h),
     })
 }

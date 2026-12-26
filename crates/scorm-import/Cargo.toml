@@ -7,7 +7,9 @@ license.workspace = true
 rust-version.workspace = true
 
 [dependencies]
+base64.workspace = true
 coursecraft-course.workspace = true
+coursecraft-media.workspace = true
 craft-html.workspace = true
 craft-sniff.workspace = true
 craft-xml.workspace = true

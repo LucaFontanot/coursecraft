@@ -472,3 +472,54 @@ fn m100_s14b_straight_fly_across_motion_path_is_excluded() {
         "straight fly-across path reaches the slide, while above-slide and corner-grazing stay off-slide: {listed:?}"
     );
 }
+
+/// A path that moves on from where the object is adds its displacement every time it is
+/// started, so a short one can bring the object in after some starts.
+#[test]
+fn a_path_that_moves_on_can_bring_an_object_in_after_some_starts() {
+    let listed = |restart: &str, x: f64, y: f64, relative: bool| {
+        let start = if relative {
+            (0.0, 0.0)
+        } else {
+            (-1000.0, 100.0)
+        };
+        let mut course = base_course();
+        let slide = &mut course.scenes[0].slides[0];
+        slide.objects.push(shape_from_json(json!({
+            "id": "walker",
+            "kind": { "type": "shape", "shape": "rectangle", "fill": "#3B82F6" },
+            "frame": { "x": -1000, "y": 100, "w": 100, "h": 80 },
+            "motion_paths": [{
+                "id": "p",
+                "points": [{ "x": start.0, "y": start.1 }, { "x": x, "y": y }],
+                "relative": relative,
+                "restart": restart,
+                "duration_ms": 1000
+            }]
+        })));
+        slide.triggers.push(Trigger {
+            action: Action::MoveOnPath {
+                object: "walker".to_owned(),
+                path: "p".to_owned(),
+            },
+            when: Event::Click {
+                object: "inside".to_owned(),
+            },
+            condition: None,
+            disabled: false,
+        });
+        crate::off_slide_unreachable_objects(&course, &course.scenes[0].slides[0])
+            .iter()
+            .any(|o| o.id == "walker")
+    };
+    assert!(!listed("continue", 100.0, 0.0, true));
+    assert!(!listed("continue", 0.5, 0.0, true), "many small steps");
+    assert!(listed("stay", 100.0, 0.0, true), "one start only");
+    assert!(listed("continue", -100.0, 0.0, true), "leads away");
+    assert!(listed("continue", 100.0, -100.0, true), "passes above");
+    assert!(listed("continue", 0.0, 0.0, true), "goes nowhere");
+    assert!(
+        listed("continue", -900.0, 100.0, false),
+        "slide coordinates do not add up"
+    );
+}

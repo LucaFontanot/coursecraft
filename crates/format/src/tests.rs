@@ -32,6 +32,7 @@ fn minimal_course(title: &str) -> Course {
                 duration_ms: 5000,
                 background: None,
                 background_fill: None,
+                background_layers: Vec::new(),
                 objects: Vec::new(),
                 layers: Vec::new(),
                 triggers: Vec::new(),
@@ -61,6 +62,8 @@ fn minimal_course(title: &str) -> Course {
         fonts: Vec::new(),
         background_audio: None,
         glossary: Vec::new(),
+        quizzes: Vec::new(),
+        question_defaults: coursecraft_course::QuestionDefaults::default(),
         editor: Default::default(),
         resources: Vec::new(),
         text_styles: Vec::new(),
@@ -518,6 +521,7 @@ fn lottie_animation_survives_a_ccraft_round_trip() {
         flip_v: false,
         opacity: 1.0,
         shadow: None,
+        backdrop: None,
         glow: None,
         drag: None,
         locked: false,
@@ -614,6 +618,7 @@ fn caption_files_survive_a_ccraft_round_trip_for_audio_and_video() {
             flip_v: false,
             opacity: 1.0,
             shadow: None,
+            backdrop: None,
             glow: None,
             drag: None,
             locked: false,
@@ -1375,4 +1380,35 @@ fn verify_project_reports_missing_media() {
     let report = verify_project_report_with_limits(std::io::Cursor::new(&bytes), Limits::default())
         .expect("verifies");
     assert_eq!(report, VerifyReport::default());
+}
+
+#[test]
+fn a_states_own_alt_text_is_translated() {
+    let course: Course = serde_json::from_value(serde_json::json!({
+        "schema_version": 1,
+        "id": "c",
+        "title": "C",
+        "language": "en",
+        "scenes": [{ "id": "sc", "title": "S", "slides": [{
+            "id": "s1",
+            "title": "One",
+            "objects": [{
+                "id": "lamp",
+                "kind": { "type": "image", "src": "", "alt": "" },
+                "frame": { "x": 0.0, "y": 0.0, "w": 80.0, "h": 24.0 },
+                "states": [{ "name": "lit", "description": "Lamp on" }]
+            }]
+        }]}]
+    }))
+    .expect("valid course");
+    let doc = crate::xliff::export_xliff(&course, "fr").expect("export xliff");
+    assert!(doc.contains("state/lit/description"), "{doc}");
+    let translated = doc.replace(
+        "<source>Lamp on</source>",
+        "<source>Lamp on</source><target>Lampe allumée</target>",
+    );
+    let parsed = crate::xliff::parse_xliff(translated.as_bytes()).expect("parse xliff");
+    let (course, _) = crate::xliff::apply_xliff(&course, &parsed);
+    let lamp = &course.scenes[0].slides[0].objects[0];
+    assert_eq!(lamp.description_in("lit"), Some("Lampe allumée"));
 }

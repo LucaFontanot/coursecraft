@@ -269,6 +269,8 @@ pub enum UiAction {
     ResetSlideToMaster,
     NarrationFromText,
     FindReplace,
+    /// Every trigger of the course in one list.
+    AllTriggers,
     SelectAll,
     AltText,
     AiInsertText,
@@ -292,6 +294,8 @@ pub enum UiAction {
     SlideLayer,
     Picture,
     MediaLibrary,
+    /// Insert ▸ Picture ▾ Screenshot: a picture from the system's screen picker.
+    Screenshot,
     Shape,
     Caption,
     Video,
@@ -312,6 +316,8 @@ pub enum UiAction {
     /// Insert ▸ Reference: open the variable reference picker.
     InsertReference,
     Table,
+    /// Insert ▸ Chart: a chart of this type with sample numbers.
+    Chart(coursecraft_course::ChartType),
     Button,
     HotspotRect,
     HotspotOval,
@@ -408,6 +414,12 @@ pub enum UiAction {
     SuggestFeature,
     CheckUpdates,
     CopySystemInfo,
+    /// Help › About CourseCraft.
+    About,
+    /// Insert › Audio › Options…: Course Info at Cover and sound.
+    CourseAudio,
+    /// Video Tools / Audio Tools › Play: play or stop the selected clip in the editor.
+    PlayClip,
     ConnectAgent,
     AiSettings,
     Automation,
@@ -516,6 +528,7 @@ pub enum Context {
     Video,
     Audio,
     Table,
+    Chart,
     Icon,
     Spotlight,
     Question,
@@ -532,6 +545,7 @@ impl Context {
             Context::Video => "Video Tools",
             Context::Audio => "Audio Tools",
             Context::Table => "Table Tools",
+            Context::Chart => "Chart Tools",
             Context::Icon => "Icon Tools",
             Context::Spotlight => "Spotlight Tools",
             Context::Question => "Question Tools",
@@ -623,6 +637,8 @@ pub enum ContextOp {
     /// Merge the selected range of cells into one.
     TableMerge,
     TableSplit,
+    /// Draw the selected chart's numbers as this type.
+    ChartType(coursecraft_course::ChartType),
     /// Open the icon picker to swap the selected icon's glyph.
     IconChange,
     /// Open the icon picker to put an icon in the selected button.
@@ -715,6 +731,8 @@ pub enum UiMenu {
     /// Effect Options ▾ of the Transitions, Entrance or Exit gallery, built from the registries
     /// (`gallery::effect_options_menu`).
     EffectOptions(Motion),
+    /// Animations › Add Motion Path ▾: path shapes and Draw Path (`motion_presets::menu`).
+    MotionPresets,
     /// Animations › Path Options ▾ (`path_options::menu`).
     PathOptions,
     /// Table Tools › Shading ▾: colours and No Fill.
@@ -1462,7 +1480,7 @@ const PICTURE_MENU: &[Item] = &[
         "Screenshot",
         Icon::Monitor,
         Small,
-        NotYet("screenshots"),
+        Ui(UiAction::Screenshot),
     ),
 ];
 
@@ -1709,7 +1727,7 @@ const AUDIO_MENU: &[Item] = &[
         "Options…",
         Icon::Gear,
         Small,
-        NotYet("the course audio options"),
+        Ui(UiAction::CourseAudio),
     ),
 ];
 
@@ -1770,6 +1788,37 @@ const INPUT_MENU: &[Item] = &[
     ),
 ];
 
+const CHART_MENU: &[Item] = &[
+    item(
+        "chart.column",
+        "Column",
+        Icon::TextColumns,
+        Small,
+        Ui(UiAction::Chart(coursecraft_course::ChartType::Column)),
+    ),
+    item(
+        "chart.bar",
+        "Bar",
+        Icon::TextAlignLeft,
+        Small,
+        Ui(UiAction::Chart(coursecraft_course::ChartType::Bar)),
+    ),
+    item(
+        "chart.line",
+        "Line",
+        Icon::Path,
+        Small,
+        Ui(UiAction::Chart(coursecraft_course::ChartType::Line)),
+    ),
+    item(
+        "chart.pie",
+        "Pie",
+        Icon::Circle,
+        Small,
+        Ui(UiAction::Chart(coursecraft_course::ChartType::Pie)),
+    ),
+];
+
 // The everyday controls are in view; the rest are in a named menu of their group.
 const INSERT: &[Group] = &[
     Group {
@@ -1797,6 +1846,17 @@ const INSERT: &[Group] = &[
                     Menu::Ui(UiMenu::Own(RibbonMenu::TableGrid)),
                 ),
                 "Pick how many rows and columns the table has.",
+            ),
+            helped(
+                split(
+                    "insert.chart",
+                    "Chart",
+                    Icon::Presentation,
+                    LargeSplit,
+                    Ui(UiAction::Chart(coursecraft_course::ChartType::Column)),
+                    Menu::Items(CHART_MENU),
+                ),
+                "Add a column, bar, line or pie chart. Its numbers are in Properties.",
             ),
             more(
                 "insert.more_text",
@@ -2361,6 +2421,16 @@ const VIEW: &[Group] = &[
                 "Every text setting: font, paragraph, text box, in Properties › Object › Text. Opens by itself when you edit text.",
             ),
             helped(
+                item(
+                    "view.all_triggers",
+                    "All triggers",
+                    Icon::ListChecks,
+                    Small,
+                    Ui(UiAction::AllTriggers),
+                ),
+                "Every trigger of the course in one list: find, open, turn off or delete many at once.",
+            ),
+            helped(
                 split(
                     "view.more_panels",
                     "More panels",
@@ -2694,14 +2764,15 @@ const ANIMATIONS: &[Group] = &[
         ))),
         items: &[
             helped(
-                item(
+                split(
                     "animations.motion_path",
                     "Add Motion Path",
                     Icon::Path,
-                    Large,
+                    LargeSplit,
                     Ui(UiAction::AddMotionPath),
+                    Menu::Ui(UiMenu::MotionPresets),
                 ),
-                "Move the selected object along a path.",
+                "Move the selected object along a path. The arrow lists shapes and Draw Path.",
             ),
             helped(
                 split(
@@ -3005,7 +3076,7 @@ const HELP: &[Group] = &[
                 "About CourseCraft",
                 Icon::Info,
                 Large,
-                NotYet("an About window"),
+                Ui(UiAction::About),
             ),
         ],
     },
@@ -3807,7 +3878,7 @@ const VIDEO_OPTIONS: &[Group] = &[
             "Play",
             Icon::Play,
             Large,
-            NotYet("playing one media object in the editor"),
+            Ui(UiAction::PlayClip),
         )],
     },
     Group {
@@ -3964,7 +4035,7 @@ const AUDIO_OPTIONS: &[Group] = &[
             "Play",
             Icon::Play,
             Large,
-            NotYet("playing one media object in the editor"),
+            Ui(UiAction::PlayClip),
         )],
     },
     Group {
@@ -4076,6 +4147,77 @@ const AUDIO_OPTIONS: &[Group] = &[
                 "Remove closed captions from this clip.",
             ),
         ],
+    },
+];
+
+const CHART_DESIGN: &[Group] = &[
+    Group {
+        id: "chart_type",
+        label: "Chart Type",
+        launcher: None,
+        items: &[
+            helped(
+                item(
+                    "chart_design.column",
+                    "Column",
+                    Icon::TextColumns,
+                    Large,
+                    ctx(ContextOp::ChartType(coursecraft_course::ChartType::Column)),
+                ),
+                "Upright bars, to compare amounts.",
+            ),
+            helped(
+                item(
+                    "chart_design.bar",
+                    "Bar",
+                    Icon::TextAlignLeft,
+                    Large,
+                    ctx(ContextOp::ChartType(coursecraft_course::ChartType::Bar)),
+                ),
+                "Bars from left to right, with room for long names.",
+            ),
+            helped(
+                item(
+                    "chart_design.line",
+                    "Line",
+                    Icon::Path,
+                    Large,
+                    ctx(ContextOp::ChartType(coursecraft_course::ChartType::Line)),
+                ),
+                "Lines, to show change over time.",
+            ),
+            helped(
+                item(
+                    "chart_design.pie",
+                    "Pie",
+                    Icon::Circle,
+                    Large,
+                    ctx(ContextOp::ChartType(coursecraft_course::ChartType::Pie)),
+                ),
+                "Slices of the first series, to show parts of a whole.",
+            ),
+        ],
+    },
+    Group {
+        id: "chart_data",
+        label: "Data",
+        launcher: Some(Ui(UiAction::PanelAt(
+            crate::dock::Panel::Properties,
+            Some(crate::panels::Section::ObjectChart),
+        ))),
+        items: &[helped(
+            item(
+                "chart_design.edit_data",
+                "Edit Data",
+                Icon::Rows,
+                Large,
+                Ui(UiAction::PanelAt(
+                    crate::dock::Panel::Properties,
+                    Some(crate::panels::Section::ObjectChart),
+                )),
+            ),
+            "Type or paste the chart's names and numbers in Properties.",
+        )],
     },
 ];
 
@@ -4744,6 +4886,7 @@ pub const CONTEXT_TABS: &[ContextTab] = &[
     context_tab(Context::Audio, "audio_options", "Options", AUDIO_OPTIONS),
     context_tab(Context::Table, "table_design", "Design", TABLE_DESIGN),
     context_tab(Context::Table, "table_layout", "Layout", TABLE_LAYOUT),
+    context_tab(Context::Chart, "chart_design", "Design", CHART_DESIGN),
     context_tab(Context::Icon, "icon_format", "Format", ICON_FORMAT),
     context_tab(
         Context::Spotlight,

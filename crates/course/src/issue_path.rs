@@ -121,6 +121,17 @@ pub fn format_issue_path_with(course: &Course, path: &str, name: ObjectNamer) ->
         }
         Some("start_slide") => parts.push("Start slide".to_owned()),
         Some("quiz") => parts.push("Quiz settings".to_owned()),
+        Some("quizzes") => {
+            let quiz = segments
+                .get(1)
+                .and_then(|s| s.parse::<usize>().ok())
+                .and_then(|i| course.quizzes.get(i));
+            parts.push(quiz.map_or_else(
+                || "Quizzes".to_owned(),
+                |quiz| format!("Quiz ({})", quiz.title.trim()),
+            ));
+        }
+        Some("question_defaults") => parts.push("Defaults for new questions".to_owned()),
         Some("tracking") => parts.push("Tracking".to_owned()),
         Some("variables") => {
             parts.push("Variables".to_owned());

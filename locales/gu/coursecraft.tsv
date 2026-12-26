@@ -1007,7 +1007,6 @@
 	Conditional	શરતવાળું
 	Configure AI in Settings first	પહેલાં સેટિંગ્સમાં AI કન્ફિગર કરો
 	Configure an AI provider or local agent connection.	AI પ્રોવાઇડર કે લોકલ એજન્ટ કનેક્શન કન્ફિગર કરો.
-	Configure playback and volume settings for the selected audio.	પસંદ કરેલા ઑડિયો માટે પ્લેબૅક અને વૉલ્યુમ સેટિંગ્સ ગોઠવો.
 	Confirm	પુષ્ટિ કરો
 	Connect	કનેક્ટ કરો
 	Connect an AI Agent…	AI એજન્ટ કનેક્ટ કરો…
@@ -1077,6 +1076,7 @@
 	Could not clear captions.	કૅપ્શન સાફ કરી શકાયા નહીં.
 	Could not create temporary video file: {reason}	કામચલાઉ વિડિયો ફાઇલ બનાવી શકાઈ નહીં: {reason}
 	Could not decode audio: {reason}	ઑડિયો ડિકોડ કરી શકાયો નહીં: {reason}
+	Could not decode video	વિડિયો ડીકોડ કરી શકાયો નથી
 	Could not encode the recording.	રેકોર્ડિંગ એન્કોડ કરી શકાયું નહીં.
 	Could not export captions: {reason}	કૅપ્શન એક્સપોર્ટ કરી શકાયા નહીં: {reason}
 	Could not insert summary slide.	સારાંશ સ્લાઇડ દાખલ કરી શકાઈ નહીં.
@@ -1084,6 +1084,7 @@
 	Could not insert the question slide.	સવાલની સ્લાઇડ દાખલ કરી શકાઈ નહીં.
 	Could not insert the quiz.	ક્વિઝ દાખલ કરી શકાઈ નહીં.
 	Could not open video: {reason}	વિડિયો ખોલી શકાયો નહીં: {reason}
+	Could not play this clip	આ ક્લિપ ચલાવી શકાઈ નથી
 	Could not prepare preview audio.	પ્રીવ્યૂ ઑડિયો તૈયાર કરી શકાયો નહીં.
 	Could not prepare video: {reason}	વિડિયો તૈયાર કરી શકાયો નહીં: {reason}
 	Could not read captions: {reason}	કૅપ્શન વાંચી શકાયા નહીં: {reason}
@@ -1186,6 +1187,7 @@
 	Create new	નવું બનાવો
 	Create scenes and slides from a structured outline.	ગોઠવેલી રૂપરેખામાંથી સીન અને સ્લાઇડ બનાવો.
 	Credits	ક્રેડિટ
+	Credits and source code	શ્રેય અને સોર્સ કોડ
 	Credits, one on each line	ક્રેડિટ, દરેક લીટીમાં એક
 	Crop	ક્રૉપ
 	Crop area preview	ક્રૉપ વિસ્તારનું પ્રીવ્યૂ
@@ -2682,6 +2684,7 @@
 	No answers reported yet.	હજી કોઈ જવાબ મોકલાયા નથી.
 	No audio loaded	કોઈ ઑડિયો લોડ નથી
 	No audio loaded.	કોઈ ઑડિયો લોડ નથી.
+	No audio output device	કોઈ ઑડિયો આઉટપુટ ઉપકરણ નથી
 	No automated accessibility findings.	ઑટોમેટિક ઍક્સેસિબિલિટી તપાસમાં કંઈ મળ્યું નહીં.
 	No built-in variable matches the search.	શોધ સાથે કોઈ બિલ્ટ-ઇન વેરિએબલ મેળ ખાતો નથી.
 	No bullets to align	ગોઠવવા કોઈ બુલેટ નથી
@@ -3180,6 +3183,7 @@
 	Player settings	પ્લેયર સેટિંગ્સ
 	Player settings…	પ્લેયર સેટિંગ્સ…
 	Player text labels	પ્લેયરનાં લખાણ લેબલ
+	Playing in the editor is desktop-only	એડિટરમાં ચલાવવું માત્ર ડેસ્કટોપ પર છે
 	Plays under every slide.	દરેક સ્લાઇડ નીચે વાગે છે.
 	Plum	પ્લમ
 	Plus	પ્લસ
@@ -3927,6 +3931,7 @@
 	Set table style options	ટેબલ સ્ટાઇલના વિકલ્પો સેટ કરો
 	Set text	લખાણ સેટ કરો
 	Set text box fill	ટેક્સ્ટ બૉક્સ ફિલ સેટ કરો
+	Set the background audio that plays across the course.	આખા કોર્સમાં વાગતો બેકગ્રાઉન્ડ ઑડિયો સેટ કરો.
 	Set the background fill colour of the selected button.	પસંદ કરેલા બટનનો બૅકગ્રાઉન્ડ ફિલ રંગ સેટ કરો.
 	Set the background highlight colour behind the selected text.	પસંદ કરેલા લખાણ પાછળનો હાઇલાઇટ રંગ સેટ કરો.
 	Set the border colour and style of the selected shape.	પસંદ કરેલા આકારની બોર્ડરનો રંગ અને સ્ટાઇલ સેટ કરો.
@@ -4971,6 +4976,7 @@
 	Version History…	વર્ઝન ઇતિહાસ…
 	Version history	વર્ઝન ઇતિહાસ
 	Version history…	વર્ઝન ઇતિહાસ…
+	Version {version}	આવૃત્તિ {version}
 	Versions to keep	કેટલાં વર્ઝન રાખવાં
 	Vert 270	ઊભું 270
 	Vert 90	ઊભું 90
@@ -5191,7 +5197,6 @@
 	a. b. c.	a. b. c.
 	accepted_{idx}	accepted_{idx}
 	all()	બધી()
-	an About window	“વિશે” વિન્ડો
 	and	અને
 	and {n} more	અને બીજા {n}
 	anim_sequence_{which}	anim_sequence_{which}
@@ -5269,7 +5274,6 @@
 	option{n}	option{n}
 	pair_left_{pair_id}	pair_left_{pair_id}
 	pair_right_{pair_id}	pair_right_{pair_id}
-	playing one media object in the editor	એડિટરમાં એક મીડિયા ઑબ્જેક્ટ ચલાવવું
 	previous slide	પાછલી સ્લાઇડ
 	progress body	પ્રોગ્રેસ બૉડી
 	question bank	સવાલ બેંક
@@ -5297,7 +5301,6 @@
 	text box	ટેક્સ્ટ બૉક્સ
 	text boxes	ટેક્સ્ટ બૉક્સ
 	text is hard to read on the background	બૅકગ્રાઉન્ડ પર લખાણ વાંચવું મુશ્કેલ છે
-	the course audio options	કોર્સના ઑડિયો વિકલ્પો
 	the following	આ
 	the pack has no design with the same name or places	પૅકમાં તે જ નામ કે જગ્યાઓવાળી કોઈ ડિઝાઇન નથી
 	the user clicks outside of {object}	શીખનાર {object} ની બહાર ક્લિક કરે

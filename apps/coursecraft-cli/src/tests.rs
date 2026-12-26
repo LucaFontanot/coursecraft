@@ -1636,6 +1636,7 @@ fn cli_export_xliff_writes_ids_and_leaves_the_input_untouched() {
         cmd: Cmd::ExportXliff {
             course: course.clone(),
             target_language: "fr".to_owned(),
+            format: "xliff".to_owned(),
             out: out.clone(),
         },
     })
@@ -2137,7 +2138,11 @@ fn export_mp4_parses_its_arguments() {
             out,
             width,
             fps,
+            captions,
+            replace_captions,
         } => {
+            assert_eq!(captions, crate::CaptionArg::None);
+            assert!(!replace_captions);
             assert_eq!(course, PathBuf::from("examples/hello-course"));
             assert_eq!(out, PathBuf::from("out.mp4"));
             assert_eq!(width, 1920);
@@ -2153,7 +2158,9 @@ fn export_mp4_writes_a_video_and_prints_a_report() {
     let dir = scratch_dir("test-cli-export-mp4");
     let out = dir.join("hello.mp4");
     let course = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples/hello-course");
-    let (code, json) = crate::run_export_mp4(course, out.clone(), 640, 10).expect("run export-mp4");
+    let (code, json) =
+        crate::run_export_mp4(course, out.clone(), 640, 10, Default::default(), false)
+            .expect("run export-mp4");
     assert_eq!(code, ExitCode::SUCCESS);
     assert!(out.exists(), "the video is written");
 
@@ -2175,7 +2182,7 @@ fn export_mp4_bad_output_directory_exits_two() {
     let out = blocker.join("out.mp4");
     let course = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples/hello-course");
     assert!(
-        crate::run_export_mp4(course, out, 640, 10).is_err(),
+        crate::run_export_mp4(course, out, 640, 10, Default::default(), false).is_err(),
         "bad output directory I/O failure should return Err (exit code 2)"
     );
 }
@@ -2185,8 +2192,12 @@ fn export_docx_writes_a_zip_file() {
     let dir = scratch_dir("test-cli-export-docx");
     let out = dir.join("hello.docx");
     let course = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples/hello-course");
-    let code = crate::run_export_docx(course, out.clone(), false, false, false, 800)
-        .expect("run export-docx");
+    let code = crate::run_export_docx(
+        course,
+        out.clone(),
+        crate::review_options(false, false, false, 800, Default::default()),
+    )
+    .expect("run export-docx");
     assert_eq!(code, ExitCode::SUCCESS);
     let bytes = std::fs::read(&out).expect("read the exported Word document");
     assert!(bytes.starts_with(b"PK"), "the file starts with PK");
@@ -2197,8 +2208,12 @@ fn export_pdf_writes_a_pdf_file() {
     let dir = scratch_dir("test-cli-export-pdf");
     let out = dir.join("hello.pdf");
     let course = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples/hello-course");
-    let code = crate::run_export_pdf(course, out.clone(), false, false, false, 800)
-        .expect("run export-pdf");
+    let code = crate::run_export_pdf(
+        course,
+        out.clone(),
+        crate::review_options(false, false, false, 800, Default::default()),
+    )
+    .expect("run export-pdf");
     assert_eq!(code, ExitCode::SUCCESS);
     let bytes = std::fs::read(&out).expect("read the exported PDF");
     assert!(bytes.starts_with(b"%PDF"), "the file starts with %PDF");
@@ -3461,6 +3476,7 @@ fn m53_b45_manifest_lists_media_and_omits_mastery_for_slides_viewed() {
     course_json["tracking"] = serde_json::to_value(coursecraft_course::TrackingSettings {
         slides_viewed: Some(coursecraft_course::SlidesViewedTracking::All),
         quiz: None,
+        ..Default::default()
     })
     .expect("tracking");
     std::fs::write(
@@ -3480,6 +3496,7 @@ fn m53_b45_manifest_lists_media_and_omits_mastery_for_slides_viewed() {
     course_json["tracking"] = serde_json::to_value(coursecraft_course::TrackingSettings {
         slides_viewed: None,
         quiz: Some(coursecraft_course::QuizTracking::default()),
+        ..Default::default()
     })
     .expect("tracking");
     std::fs::write(
@@ -5066,8 +5083,15 @@ fn m109_s5_native_transcoder_encodes_cut_video_when_default_cache_dir_is_none() 
     )
     .expect("write tiny course");
     let mp4_path = dir.join("clip.mp4");
-    let (code, _) =
-        crate::run_export_mp4(source_path, mp4_path.clone(), 64, 10).expect("export tiny mp4");
+    let (code, _) = crate::run_export_mp4(
+        source_path,
+        mp4_path.clone(),
+        64,
+        10,
+        Default::default(),
+        false,
+    )
+    .expect("export tiny mp4");
     assert_eq!(code, ExitCode::SUCCESS);
     let mp4_bytes: std::sync::Arc<[u8]> =
         std::sync::Arc::from(std::fs::read(&mp4_path).expect("read mp4"));
@@ -5098,4 +5122,137 @@ fn m109_s5_native_transcoder_encodes_cut_video_when_default_cache_dir_is_none() 
         .expect("cut render returns encoded bytes");
     assert_eq!(encoded.ext, "mp4");
     assert!(!encoded.bytes.is_empty());
+}
+
+#[test]
+fn check_package_exits_1_and_prints_the_findings_as_text_or_json() {
+    let dir = scratch_dir("test-check-package");
+    let zip = dir.join("not-a-package.zip");
+    std::fs::write(&zip, b"not a zip").expect("write");
+
+    let mut out = Vec::new();
+    let code = crate::run_check_package(&zip, false, &mut out).expect("run");
+    assert_eq!(code, ExitCode::FAILURE);
+    let text = String::from_utf8(out).expect("utf8");
+    assert!(text.starts_with("not ready"), "{text}");
+    assert!(text.contains("PKG-NOT-ZIP"), "{text}");
+
+    let mut out = Vec::new();
+    let code = crate::run_check_package(&zip, true, &mut out).expect("run json");
+    assert_eq!(code, ExitCode::FAILURE);
+    let report: serde_json::Value = serde_json::from_slice(&out).expect("json");
+    assert_eq!(report["ready"], false);
+    assert_eq!(report["findings"][0]["rule"], "PKG-NOT-ZIP");
+
+    let docs_cli = include_str!("../../../docs/cli.md");
+    assert!(docs_cli.contains("check-package <zip>"));
+    assert!(docs_cli.contains("`package_check`"));
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn export_mp4_replaces_a_caption_file_only_with_the_flag() {
+    use clap::Parser as _;
+
+    let cli = Cli::parse_from([
+        "coursecraft-cli",
+        "export-mp4",
+        "course.json",
+        "-o",
+        "out.mp4",
+        "--captions",
+        "file",
+        "--replace-captions",
+    ]);
+    assert!(matches!(
+        cli.cmd,
+        Cmd::ExportMp4 {
+            captions: crate::CaptionArg::File,
+            replace_captions: true,
+            ..
+        }
+    ));
+
+    let dir = scratch_dir("test-cli-export-mp4-replace");
+    let out = dir.join("clip.mp4");
+    let srt = dir.join("clip.srt");
+    std::fs::write(&srt, "mine").expect("write the older captions");
+    let course = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples/hello-course");
+
+    let refused = crate::run_export_mp4(
+        course.clone(),
+        out.clone(),
+        320,
+        5,
+        crate::CaptionArg::File,
+        false,
+    )
+    .expect_err("the older file stops the export");
+    assert!(refused.contains("--replace-captions"), "{refused}");
+    assert!(!out.exists(), "nothing was rendered");
+    assert_eq!(std::fs::read_to_string(&srt).expect("read"), "mine");
+
+    // The example has no captioned clip, so the report says the file is stale.
+    let (code, json) =
+        crate::run_export_mp4(course, out.clone(), 320, 5, crate::CaptionArg::File, true)
+            .expect("run export-mp4");
+    assert_eq!(code, ExitCode::SUCCESS);
+    assert!(out.exists());
+    let json = json.expect("a report on success");
+    assert!(
+        json.contains("older clip.srt is still beside the video"),
+        "{json}"
+    );
+    assert_eq!(std::fs::read_to_string(&srt).expect("read"), "mine");
+}
+
+#[test]
+fn export_captions_and_review_blocks_are_read_from_the_command_line() {
+    use clap::Parser as _;
+
+    let video = Cli::parse_from([
+        "coursecraft-cli",
+        "export-mp4",
+        "course.json",
+        "-o",
+        "out.mp4",
+        "--captions",
+        "burned",
+    ]);
+    assert!(matches!(
+        video.cmd,
+        Cmd::ExportMp4 {
+            captions: crate::CaptionArg::Burned,
+            replace_captions: false,
+            ..
+        }
+    ));
+
+    let dir = scratch_dir("test-cli-export-review-blocks");
+    let out = dir.join("review.docx");
+    let course = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples/showcase");
+    let args: [&std::ffi::OsStr; 9] = [
+        "coursecraft-cli".as_ref(),
+        "export-docx".as_ref(),
+        course.as_os_str(),
+        "-o".as_ref(),
+        out.as_os_str(),
+        "--triggers".as_ref(),
+        "--answers".as_ref(),
+        "--alt-text".as_ref(),
+        "--narration".as_ref(),
+    ];
+    let cli = Cli::parse_from(args);
+    assert_eq!(run(cli).expect("run export-docx"), ExitCode::SUCCESS);
+    let bytes = std::fs::read(&out).expect("read the Word document");
+    let mut archive = zip::ZipArchive::new(std::io::Cursor::new(bytes)).expect("a zip");
+    let mut xml = String::new();
+    std::io::Read::read_to_string(
+        &mut archive.by_name("word/document.xml").expect("document"),
+        &mut xml,
+    )
+    .expect("read the document text");
+    for title in ["Triggers", "Answers"] {
+        assert!(xml.contains(title), "{title} block is in the document");
+    }
 }

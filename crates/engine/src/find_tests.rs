@@ -716,3 +716,66 @@ fn m53_b40_course_replace_updates_state_paragraphs_and_extra_text_frame() {
         extra.frame.h
     );
 }
+
+#[test]
+fn player_labels_the_author_changed_are_found_and_replaced() {
+    let mut s = Session::blank("Course");
+    ok(
+        &mut s,
+        "course.set_strings",
+        json!({ "strings": { "play": "Start the cat" } }),
+    );
+    let before = s.course.clone();
+    let hits = ok(&mut s, "course.find", json!({ "query": "cat" }));
+    assert_eq!(hits["hits"].as_array().map(Vec::len), Some(1));
+    assert_eq!(hits["hits"][0]["field"], "player/play");
+    // A label nobody changed is the player's own text.
+    let hits = ok(&mut s, "course.find", json!({ "query": "Unmute" }));
+    assert_eq!(hits["hits"].as_array().map(Vec::len), Some(0));
+
+    let done = ok(
+        &mut s,
+        "course.replace",
+        json!({ "query": "cat", "replacement": "dog" }),
+    );
+    assert_eq!(done["replaced"], 1);
+    assert_eq!(s.course.strings["play"], "Start the dog");
+    s.undo().expect("undo");
+    assert_eq!(s.course, before);
+
+    // A label may not end up empty.
+    let done = ok(
+        &mut s,
+        "course.replace",
+        json!({ "query": "Start the cat", "replacement": "" }),
+    );
+    assert_eq!(done["skipped_empty"], 1);
+    assert_eq!(s.course, before);
+}
+
+#[test]
+fn a_replacement_keeps_the_parts_the_player_fills_in() {
+    let (key, name) = coursecraft_course::CHROME_STRINGS
+        .iter()
+        .find_map(|(key, text)| {
+            let name = (*coursecraft_course::placeholders(text).first()?).to_owned();
+            Some((*key, name))
+        })
+        .expect("a label with a part to fill in");
+    let default = coursecraft_course::chrome_string_default(key).expect("default");
+    let mut s = Session::blank("Course");
+    ok(
+        &mut s,
+        "course.set_strings",
+        json!({ "strings": { key: format!("{default} now") } }),
+    );
+    let before = s.course.clone();
+    let done = ok(
+        &mut s,
+        "course.replace",
+        json!({ "query": format!("{{{name}}}"), "replacement": "zzz" }),
+    );
+    assert_eq!(done["replaced"], 0);
+    assert!(done["skipped_variable_refs"].as_u64() > Some(0));
+    assert_eq!(s.course, before);
+}

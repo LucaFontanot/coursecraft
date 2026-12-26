@@ -35,6 +35,7 @@ The report is `target/lms-conformance/report.md` (and `report.json`). Next to it
 2. **Packages.** Every scenario's course is published per standard into `target/lms-conformance/packages/`. The packages are both unpacked and zipped.
 3. **Scenarios.** These are the example input files the player replays end to end:
    - `hello-pass`;
+   - `hello-reopen`, which is two launches: `pass`, then `reopen`, which only opens the finished course again and must leave its result as it was;
    - `showcase-pass` and `showcase-fail`;
    - `reference-pass` and `reference-fail`;
    - `reference-resume`, which is two launches, `partial-1` then `partial-2-resume`;
@@ -45,7 +46,7 @@ The report is `target/lms-conformance/report.md` (and `report.json`). Next to it
 5. **Comparison.** Each check is a list of findings, and an empty list passes:
    - **scorm-again:** every call was accepted, each launch initialized and finished once, and the values sent and the values stored match the expectation.
    - **lrsql:** the statements read back match the expectation, compared by verb, object, success, completion, scaled score and response. The progress State document holds the same `completed` and `passed` flags.
-   - **Moodle and ILIAS:** the values read from the LMS's database match the expectation. Values that depend on time or on how long a run took (`session_time`, `total_time`, `latency`, `time`, `timestamp`, `suspend_data`) are only checked to be there. `session_time` is checked through `total_time`, which is where an LMS keeps it. A normal `exit` (empty) leaves no row. Moodle must show a single attempt after a resume.
+   - **Moodle and ILIAS:** the values read from the LMS's database match the expectation. Values that depend on time or on how long a run took (`session_time`, `total_time`, `latency`, `time`, `timestamp`, `suspend_data`) are only checked to be there. `session_time` is checked through `total_time`, which is where an LMS keeps it. An empty value leaves no row. Moodle must show a single attempt after a resume or a reopened course.
 
 ## Known LMS differences
 

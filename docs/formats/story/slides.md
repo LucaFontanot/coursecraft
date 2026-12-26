@@ -18,7 +18,7 @@ shape list and triggers. Objects inside reuse most of the same children.
 `g`, `verG`, `id` (small integer index within its parent), `name`, `role` (empty for content; for
 masters and layouts: `Content`, `Feedback`, `Correct`, `Incorrect`, `TryAgain`, `Review`, `Blank`,
 `ThankYou`…), `layoutG` (→ layout), `layoutType` (`Content`, `Quiz Questions`, `Quiz Review`),
-`showMasterSp` (named for drawing master objects, but the published player draws the master's and the layout's objects on every slide made from the layout while it is `false` on the slide, the layout and the master ✅; a slide that hides them is not yet seen 🟡; a layer on a feedback master's Blank layout, the one layout set to `true`, publishes none of the master's objects 🟡), `resetMode` (`auto` = resume state on revisit 🟡), `state`
+`showMasterSp` (named for drawing master objects, but the published player draws the master's and the layout's objects on every slide made from the layout while it is `false` on the slide, the layout and the master ✅; a slide that hides them is not yet seen 🟡; a layer on a feedback master's Blank layout, the one layout set to `true`, publishes none of the master's objects 🟡), `resetMode` (`auto` = resume state on revisit, `y` = reset, `n` = keep 🟡), `state`
 (a bit field ❓), `clrScheme`, `backVis`, `hideToc`, `advMode` (`user` = advance by user, ❓ `auto`),
 `linkType`, `showInReview`, `includeInSlideCounts`, `useNextTrans`, `zoomTransDur`.
 
@@ -256,7 +256,7 @@ Times are **milliseconds** (ISO 8601 durations such as `PT0S` / `PT1H` appear in
 fields).
 
 - `tmProps@min` = slide (or layer) duration, `cur` = playhead, `visible`, `hideAll`; `markers`
-  holds cue points.
+  holds cue points (`marker@name`, `@t` in ms) → `cue_points`.
 - Each object has `tmCtxLst` › `tmCtx` / `txtTmCtx` with `start`, `dur`, `untilEnd` (show until the
   end), `alwysShw` (always show), `assetStart`, `min`, `max`, `hasMax`.
 
@@ -299,15 +299,17 @@ timeline, plus layer properties:
 |---|---|---|
 | `modal` | prevent clicking the base layer | 🟡 |
 | `pause` | pause the base layer's timeline | 🟡 |
-| `stop` | ❓ (seen `true`) | ❓ |
+| `stop` | hide the other layers when this one shows → `hide_other_layers` | ✅ |
 | `hideEnd` | hide the layer when its timeline ends | 🟡 |
-| `top` | ❓ (layer drawn on top?) | ❓ |
-| `seek` | seekbar behaviour (`auto`, `n`) | 🟡 |
+| `top` | not known | ❓ |
+| `seek` | seekbar behaviour (`auto`, `y`, `n`) → `allow_seek` | 🟡 |
 | `presentAs` | `Layer` or `Dialog` | 🟡 |
 | `labeledBy`, `describedBy` | accessibility: objects that label/describe the dialog | 🟡 |
 | `choiceG` | on feedback layers: the choice this feedback belongs to | 🟡 |
 
-Mapping: `course.json` layers; `presentAs=Dialog` → a modal layer with an accessible name.
+Mapping: `course.json` layers; `presentAs=Dialog` → `presentation: dialog` with `labeledBy` and
+`describedBy` as its label and description, when they are objects of the layer; `resetMode` →
+`revisit`.
 
 ## Triggers ✅
 

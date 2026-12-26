@@ -5,7 +5,7 @@
 use serde_json::{Map, Value, json};
 
 use super::colors::{Palette, resolve, text_color, to_hex};
-use super::values::{elements, inner_document, n, num};
+use super::values::{elements, guid, inner_document, n, num};
 use crate::model::{self, Block, Element, FmtText, Item, ListStyle, P, Span, StyleUpper, raw};
 
 /// Font size unit. Slide coordinates are pixels but font sizes, letter spacing and
@@ -329,6 +329,9 @@ pub(crate) struct RichText {
     /// The first paragraph's `StyleKey` when it names a master style
     /// ([`STYLE_LEVELS`]), such as `H1`.
     pub(crate) style_key: Option<String>,
+    /// The runs that are links: position in `runs` and the link's id in the source
+    /// ([`super::links`] finds where it goes).
+    pub(crate) links: Vec<(usize, String)>,
 }
 
 impl RichText {
@@ -349,6 +352,8 @@ struct SpanFmt {
     strike: Option<bool>,
     /// Extra space after each letter, slide px.
     spacing: Option<f64>,
+    /// The text link the span belongs to (`@LinkId`).
+    link: Option<String>,
 }
 
 fn bool_attr(style: &Item, name: &str) -> Option<bool> {
@@ -390,6 +395,7 @@ fn read_span_fmt(
         let px = round1((sp * PT_TO_PX * scale).clamp(-5.0, MAX_LETTER_SPACING));
         f.spacing = (px != 0.0).then_some(px);
     }
+    f.link = guid(style, "LinkId").map(str::to_string);
     f
 }
 
@@ -851,12 +857,14 @@ fn assemble(
             t.push_str(&tail);
         }
     }
-    let base = merged
+    let mut base = merged
         .iter()
         .find(|(t, _)| !t.trim().is_empty())
         .or(merged.first())
         .map(|(_, f)| f.clone())
         .unwrap_or_default();
+    // A link is a run's, never the whole object's: text that is all link keeps a run.
+    base.link = None;
 
     let mut style = Map::new();
     if let Some(font) = &base.font {
@@ -886,10 +894,14 @@ fn assemble(
 
     let mut text = String::new();
     let mut runs = Vec::with_capacity(merged.len());
+    let mut links = Vec::new();
     let any_override = merged.iter().any(|(_, f)| *f != base);
     for (t, f) in &merged {
         text.push_str(t);
         if any_override {
+            if let Some(link) = &f.link {
+                links.push((runs.len(), link.clone()));
+            }
             runs.push(run_json(t, f, &base));
         }
     }
@@ -907,6 +919,7 @@ fn assemble(
         runs,
         paragraphs,
         style_key: None,
+        links,
     }
 }
 

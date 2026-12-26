@@ -233,6 +233,7 @@ fn show_arrange_menu(editor: &mut Editor, ui: &mut Ui) {
         // Order and alignment belong to the object, not to one of its states.
         ui.add_enabled_ui(!editor.is_editing_custom_state(), |ui| {
             render_reorder_menu_item(editor, ui);
+            show_move_to_layer_menu(editor, ui);
             ui.separator();
             ui.menu_button(tl!("Align and distribute"), |ui| {
                 let mut action_to_run: Option<(&'static str, Json)> = None;
@@ -250,6 +251,101 @@ fn show_arrange_menu(editor: &mut Editor, ui: &mut Ui) {
             open_properties(editor, ui, Section::ObjectSize);
         }
     });
+}
+
+/// "Move to layer" with the base layer and the slide's layers, top layer first. A slide without
+/// layers has nowhere to move to, and the feedback layouts show no base layer.
+fn show_move_to_layer_menu(editor: &mut Editor, ui: &mut Ui) {
+    let Some(slide) = editor.session.course.slide(&editor.selection.slide) else {
+        return;
+    };
+    if editor.ui.master_view || slide.layers.is_empty() {
+        return;
+    }
+    let here = editor.selection.layer.clone();
+    let mut layers: Vec<(Option<String>, String)> = slide
+        .layers
+        .iter()
+        .rev()
+        .map(|layer| {
+            (
+                Some(layer.id.clone()),
+                crate::triggers::layer_name(slide, &layer.id),
+            )
+        })
+        .collect();
+    layers.push((None, tl!("Base layer").to_owned()));
+    let mut chosen = None;
+    ui.menu_button(tl!("Move to layer"), |ui| {
+        for (id, name) in layers {
+            if menu_button(
+                ui,
+                &name,
+                None,
+                id != here,
+                Some(tl!("The object is on this layer")),
+            )
+            .clicked()
+            {
+                chosen = Some(id);
+                ui.close();
+            }
+        }
+    });
+    if let Some(layer) = chosen {
+        move_selection_to_layer(editor, layer);
+    }
+}
+
+/// Move the selected objects to `layer` (`None`: the base layer) and stay with them there.
+pub(crate) fn move_selection_to_layer(editor: &mut Editor, layer: Option<String>) {
+    editor.flush_pending_edits();
+    let ids = editor.selection.ids();
+    let Some(done) = editor.run(
+        "object.move_to_layer",
+        serde_json::json!({
+            "slide": editor.selection.slide.clone(),
+            "objects": ids,
+            "layer": layer,
+        }),
+    ) else {
+        return;
+    };
+    // The rest of a group came along, and is selected with it.
+    let moved: Vec<String> = done
+        .get("objects")
+        .and_then(Json::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(Json::as_str)
+        .map(str::to_owned)
+        .collect();
+    editor.selection.layer = layer;
+    editor.selection.set_many(moved);
+    let count = |field: &str| {
+        done.get(field)
+            .and_then(Json::as_u64)
+            .and_then(|n| usize::try_from(n).ok())
+            .unwrap_or(0)
+    };
+    let mut notes = Vec::new();
+    let connectors = count("loose_connectors");
+    if connectors > 0 {
+        notes.push(crate::i18n::trn_count(
+            connectors,
+            "{n} connector end no longer follows its object, which is on another layer.",
+            "{n} connector ends no longer follow their objects, which are on another layer.",
+        ));
+    }
+    if count("dialog_texts") > 0 {
+        notes.push(
+            tl!("A dialog lost its title or description: choose another in the layer properties.")
+                .to_owned(),
+        );
+    }
+    if !notes.is_empty() {
+        editor.set_status(notes.join(" "));
+    }
 }
 
 /// Group, Ungroup, Regroup and the button behaviour of a group. A single object that is in no

@@ -13,7 +13,7 @@ use std::collections::BTreeSet;
 
 use coursecraft_course::{
     CHROME_STRINGS, Course, Object, ObjectKind, Paragraph, StateExtraKind, TextRun,
-    align_paragraphs,
+    align_paragraphs, player_label,
 };
 use quick_xml::events::attributes::Attribute;
 use quick_xml::events::{BytesDecl, BytesStart, BytesText, Event};
@@ -40,16 +40,16 @@ pub const MAX_UNIT_BYTES: usize = 256 * 1024;
 #[derive(Debug, thiserror::Error, PartialEq, Eq)]
 pub enum XliffError {
     /// The file is larger than [`MAX_XLIFF_BYTES`].
-    #[error("XLIFF file is too large")]
+    #[error("translation file is too large")]
     TooLarge,
     /// The file has more than [`MAX_UNITS`] translation units.
-    #[error("XLIFF file has too many trans-units")]
+    #[error("translation file has too many units")]
     TooManyUnits,
     /// XML nesting is deeper than [`MAX_DEPTH`].
     #[error("XLIFF XML is nested too deeply")]
     TooDeep,
     /// One unit's text exceeds [`MAX_UNIT_BYTES`].
-    #[error("XLIFF trans-unit is too large")]
+    #[error("translation unit is too large")]
     UnitTooLarge,
     /// A unit about to be exported exceeds [`MAX_UNIT_BYTES`], so the file
     /// could not be read back. Names the unit, by its stable id.
@@ -59,6 +59,9 @@ pub enum XliffError {
     #[error("XLIFF must not contain a DOCTYPE or entity declaration")]
     Doctype,
     /// The input is not valid UTF-8.
+    /// A translation file in another encoding.
+    #[error("the file is not UTF-8 or UTF-16 text: save it as CSV UTF-8, or as XLIFF in UTF-8")]
+    NotText,
     #[error("XLIFF is not valid UTF-8: {0}")]
     InvalidUtf8(String),
     /// The XML is malformed or contains an unknown entity.
@@ -70,6 +73,9 @@ pub enum XliffError {
     /// The document has no `<xliff>` root or no `<body>`.
     #[error("XLIFF document is missing its xliff/body elements")]
     MissingStructure,
+    /// A translation CSV that cannot be read.
+    #[error("invalid translation CSV: {0}")]
+    Csv(String),
     /// A `<trans-unit>` has no `id`.
     #[error("XLIFF trans-unit is missing its id")]
     MissingId,
@@ -115,7 +121,7 @@ impl ParsedText {
     ///
     /// Only whitespace that holds a line break counts as indentation. A plain
     /// space between two `<g>` elements is text the translator typed, so it stays.
-    fn drop_gutter(&mut self) {
+    pub(crate) fn drop_gutter(&mut self) {
         if !self.segments.iter().any(|segment| segment.run.is_some()) {
             return;
         }
@@ -126,7 +132,7 @@ impl ParsedText {
         });
     }
 
-    fn push(&mut self, text: &str, run: Option<usize>) {
+    pub(crate) fn push(&mut self, text: &str, run: Option<usize>) {
         if text.is_empty() {
             return;
         }
@@ -184,10 +190,10 @@ pub struct ImportReport {
     pub unsupported_script: Vec<String>,
 }
 
-struct ExportUnit<'a> {
-    id: String,
-    text: &'a str,
-    runs: Option<&'a [TextRun]>,
+pub(crate) struct ExportUnit<'a> {
+    pub(crate) id: String,
+    pub(crate) text: &'a str,
+    pub(crate) runs: Option<&'a [TextRun]>,
 }
 
 /// Export every learner-visible string to XLIFF 1.2.
@@ -337,7 +343,7 @@ pub fn fill_xliff(
     String::from_utf8(writer.into_inner()).map_err(|e| XliffError::Xml(e.to_string()))
 }
 
-fn escape_marker_text(text: &str) -> String {
+pub(crate) fn escape_marker_text(text: &str) -> String {
     xml_safe_text(text)
         .replace('&', "&amp;")
         .replace('<', "&lt;")
@@ -349,7 +355,7 @@ fn escape_marker_text(text: &str) -> String {
 /// and course text may contain), plus U+FFFE and U+FFFF. This is the same
 /// set [`reject_control_chars`] refuses on import, so an export never
 /// writes a file its own importer rejects.
-fn xml_safe_text(text: &str) -> String {
+pub(crate) fn xml_safe_text(text: &str) -> String {
     text.chars()
         .filter(|c| {
             !matches!(
@@ -367,7 +373,7 @@ fn xml_safe_text(text: &str) -> String {
 
 /// The byte length the importer will measure for `unit` (source plus target,
 /// after dropping XML-invalid characters, exactly as written).
-fn export_unit_bytes(unit: &ExportUnit<'_>, target: Option<&ParsedText>) -> usize {
+pub(crate) fn export_unit_bytes(unit: &ExportUnit<'_>, target: Option<&ParsedText>) -> usize {
     let mut bytes = match unit.runs {
         Some(runs) => runs
             .iter()
@@ -388,7 +394,7 @@ fn export_unit_bytes(unit: &ExportUnit<'_>, target: Option<&ParsedText>) -> usiz
 }
 
 /// Refuse a unit the importer would refuse, naming it.
-fn check_export_unit_size(id: &str, bytes: usize) -> Result<(), XliffError> {
+pub(crate) fn check_export_unit_size(id: &str, bytes: usize) -> Result<(), XliffError> {
     if bytes > MAX_UNIT_BYTES {
         return Err(XliffError::ExportUnitTooLarge(id.to_owned()));
     }
@@ -396,7 +402,7 @@ fn check_export_unit_size(id: &str, bytes: usize) -> Result<(), XliffError> {
 }
 
 /// Parse the marker form used by [`TranslationUnit`] back into run segments.
-fn parse_marked_text(text: &str) -> Result<ParsedText, XliffError> {
+pub(crate) fn parse_marked_text(text: &str) -> Result<ParsedText, XliffError> {
     let mut parsed = ParsedText::default();
     let mut plain = String::new();
     let mut rest = text;
@@ -600,7 +606,7 @@ fn write_segments(writer: &mut Writer<Vec<u8>>, text: &ParsedText) -> std::io::R
     Ok(())
 }
 
-fn collect_units(course: &Course) -> Vec<ExportUnit<'_>> {
+pub(crate) fn collect_units(course: &Course) -> Vec<ExportUnit<'_>> {
     let mut units = Vec::new();
     if !course.title.is_empty() {
         units.push(ExportUnit {
@@ -914,6 +920,29 @@ fn collect_object_units<'a>(
                 }
             }
         }
+        ObjectKind::Chart { chart } => {
+            let categories = chart
+                .categories
+                .iter()
+                .enumerate()
+                .map(|(index, text)| (format!("{prefix}/chart/category/{index}"), text));
+            let series =
+                chart.series.iter().enumerate().map(|(index, series)| {
+                    (format!("{prefix}/chart/series/{index}"), &series.name)
+                });
+            for (id, text) in std::iter::once((format!("{prefix}/title"), &chart.title))
+                .chain(categories)
+                .chain(series)
+            {
+                if !text.is_empty() {
+                    units.push(ExportUnit {
+                        id,
+                        text,
+                        runs: None,
+                    });
+                }
+            }
+        }
         ObjectKind::TextEntry { placeholder, .. } => {
             if !placeholder.is_empty() {
                 units.push(ExportUnit {
@@ -997,6 +1026,15 @@ fn push_state_units<'a>(
         units.push(ExportUnit {
             id,
             text,
+            runs: None,
+        });
+    }
+    if let Some(description) = &state.description
+        && !description.is_empty()
+    {
+        units.push(ExportUnit {
+            id: format!("{prefix}/state/{}/description", state.name),
+            text: description,
             runs: None,
         });
     }
@@ -1092,22 +1130,22 @@ fn xml_error(error: std::io::Error) -> XliffError {
 // ---------------------------------------------------------------- parsing
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Section {
+pub(crate) enum Section {
     None,
     Source,
     Target,
 }
 
-struct UnitBuilder {
-    id: String,
-    source: ParsedText,
+pub(crate) struct UnitBuilder {
+    pub(crate) id: String,
+    pub(crate) source: ParsedText,
     target: Option<ParsedText>,
     target_state: Option<String>,
     bytes: usize,
 }
 
 impl UnitBuilder {
-    fn new(id: String) -> Self {
+    pub(crate) fn new(id: String) -> Self {
         Self {
             id,
             source: ParsedText::default(),
@@ -1117,7 +1155,7 @@ impl UnitBuilder {
         }
     }
 
-    fn push(&mut self, text: &str) -> Result<(), XliffError> {
+    pub(crate) fn push(&mut self, text: &str) -> Result<(), XliffError> {
         self.bytes = self
             .bytes
             .checked_add(text.len())
@@ -1343,7 +1381,9 @@ fn append_text(
     Ok(())
 }
 
-fn resolve_reference(reference: &quick_xml::events::BytesRef<'_>) -> Result<String, XliffError> {
+pub(crate) fn resolve_reference(
+    reference: &quick_xml::events::BytesRef<'_>,
+) -> Result<String, XliffError> {
     if let Some(c) = reference
         .resolve_char_ref()
         .map_err(|e| XliffError::Xml(e.to_string()))?
@@ -1376,7 +1416,7 @@ fn language_attribute<B: std::io::BufRead>(
     Ok(None)
 }
 
-fn attribute<B: std::io::BufRead>(
+pub(crate) fn attribute<B: std::io::BufRead>(
     reader: &Reader<B>,
     start: &BytesStart<'_>,
     want: &str,
@@ -1394,12 +1434,12 @@ fn attribute<B: std::io::BufRead>(
     Ok(None)
 }
 
-fn local_name(name: &[u8]) -> &str {
+pub(crate) fn local_name(name: &[u8]) -> &str {
     let name = std::str::from_utf8(name).unwrap_or_default();
     name.rsplit(':').next().unwrap_or(name)
 }
 
-fn run_index(id: &str) -> Option<usize> {
+pub(crate) fn run_index(id: &str) -> Option<usize> {
     id.strip_prefix('r')?.parse::<usize>().ok()
 }
 
@@ -1448,7 +1488,7 @@ fn is_untranslated_target_state(state: &str) -> bool {
     )
 }
 
-fn reject_declarations(text: &str) -> Result<(), XliffError> {
+pub(crate) fn reject_declarations(text: &str) -> Result<(), XliffError> {
     let lower = text.to_ascii_lowercase();
     if lower.contains("<!doctype") || lower.contains("<!entity") {
         return Err(XliffError::Doctype);
@@ -1477,7 +1517,7 @@ fn outside_cdata(text: &str) -> String {
     out
 }
 
-fn reject_control_chars(text: &str) -> Result<(), XliffError> {
+pub(crate) fn reject_control_chars(text: &str) -> Result<(), XliffError> {
     if text
         .chars()
         .any(|c| matches!(c, '\u{0}'..='\u{8}' | '\u{B}' | '\u{C}' | '\u{E}'..='\u{1F}' | '\u{FFFE}' | '\u{FFFF}'))
@@ -1501,7 +1541,7 @@ pub fn apply_xliff(course: &Course, doc: &XliffDocument) -> (Course, ImportRepor
     let mut out = course.clone();
     let mut report = ImportReport::default();
     for unit in &doc.units {
-        apply_unit(&mut out, unit, &mut report);
+        apply_unit(&mut out, unit, &doc.source_language, &mut report);
     }
     // Text a copy shares with its component was translated there. Replacing words cannot grow
     // the course, so the size limit cannot be met here.
@@ -1595,13 +1635,39 @@ fn word_bank_distractor_unit(slide_id: &str, index: &str) -> Option<String> {
     ))
 }
 
-fn apply_unit(course: &mut Course, unit: &XliffUnit, report: &mut ImportReport) {
+/// Whether `source` is what the untouched built-in label `id` read when the
+/// file was exported: the English text, or the label in the file's source
+/// language. The course may show another one now, because its language was
+/// changed or the label was translated since.
+fn is_earlier_label_default(
+    course: &Course,
+    id: &str,
+    source: &str,
+    source_language: &str,
+) -> bool {
+    let Some(key) = id.strip_prefix("chrome/") else {
+        return false;
+    };
+    !course.strings.contains_key(key)
+        && [None, Some(source_language)].into_iter().any(|language| {
+            player_label(language, key).is_some_and(|label| source == xml_safe_text(label))
+        })
+}
+
+fn apply_unit(
+    course: &mut Course,
+    unit: &XliffUnit,
+    source_language: &str,
+    report: &mut ImportReport,
+) {
     let Some(current) = current_text(course, &unit.id) else {
         report.unknown_ids.push(unit.id.clone());
         return;
     };
     let source = unit.source.text();
-    if source != xml_safe_text(&current) {
+    if source != xml_safe_text(&current)
+        && !is_earlier_label_default(course, &unit.id, &source, source_language)
+    {
         report.source_changed.push(unit.id.clone());
         return;
     }
@@ -1750,27 +1816,33 @@ fn slide_text(slide: &coursecraft_course::Slide, field: &str) -> Option<String> 
     }
 }
 
+/// A table cell's text; `rest` is `row/column`.
+fn table_text(object: &Object, rest: &str) -> Option<String> {
+    let (row, column) = rest.split_once('/')?;
+    let row: usize = row.parse().ok()?;
+    let column: usize = column.parse().ok()?;
+    let ObjectKind::Table { rows, .. } = &object.kind else {
+        return None;
+    };
+    let cell = rows.get(row)?.cells.get(column)?;
+    Some(if cell.runs.is_empty() {
+        cell.text.clone()
+    } else {
+        cell.runs.iter().map(|run| run.text.as_str()).collect()
+    })
+}
+
 fn object_text(object: &Object, field: &str) -> Option<String> {
     if let Some(rest) = field
         .strip_prefix("table/")
         .and_then(|rest| rest.strip_suffix("/text"))
     {
-        let (row, column) = rest.split_once('/')?;
-        let row: usize = row.parse().ok()?;
-        let column: usize = column.parse().ok()?;
-        let ObjectKind::Table { rows, .. } = &object.kind else {
-            return None;
-        };
-        let cell = rows.get(row)?.cells.get(column)?;
-        return Some(if cell.runs.is_empty() {
-            cell.text.clone()
-        } else {
-            cell.runs.iter().map(|run| run.text.as_str()).collect()
-        });
+        return table_text(object, rest);
     }
     if field == "title" {
         return match &object.kind {
             ObjectKind::Marker { title, .. } => Some(title.clone()),
+            ObjectKind::Chart { chart } => Some(chart.title.clone()),
             _ => None,
         };
     }
@@ -1831,6 +1903,18 @@ fn object_text(object: &Object, field: &str) -> Option<String> {
         };
         return options.get(index).map(|option| option.label.clone());
     }
+    if let Some(rest) = field.strip_prefix("chart/") {
+        let ObjectKind::Chart { chart } = &object.kind else {
+            return None;
+        };
+        let (list, index) = rest.split_once('/')?;
+        let index: usize = index.parse().ok()?;
+        return match list {
+            "category" => chart.categories.get(index).cloned(),
+            "series" => chart.series.get(index).map(|series| series.name.clone()),
+            _ => None,
+        };
+    }
     if field == "alt" {
         return match &object.kind {
             ObjectKind::Image { alt, .. } => Some(alt.clone()),
@@ -1870,6 +1954,13 @@ fn object_text(object: &Object, field: &str) -> Option<String> {
                     _ => state.text.clone(),
                 });
         }
+        if let Some(state_name) = rest.strip_suffix("/description") {
+            return object
+                .states
+                .iter()
+                .find(|state| state.name == state_name)
+                .and_then(|state| state.description.clone());
+        }
         if let Some(before_alt) = rest.strip_suffix("/alt")
             && let Some((state_name, extra_id)) = before_alt.rsplit_once("/extra/")
         {
@@ -1902,11 +1993,11 @@ fn set_text(course: &mut Course, id: &str, target: &ParsedText) -> bool {
         return true;
     }
     if let Some(key) = id.strip_prefix("chrome/") {
-        let Some((_, default)) = CHROME_STRINGS.iter().find(|(k, _)| *k == key) else {
+        let Some(default) = course.chrome_default(key) else {
             return false;
         };
         let text = target.text();
-        if text == *default {
+        if text == default {
             course.strings.remove(key);
         } else {
             course.strings.insert(key.to_owned(), text);
@@ -2151,11 +2242,13 @@ fn set_object_text(object: &mut Object, field: &str, target: &ParsedText) -> boo
         return true;
     }
     if field == "title" {
-        if let ObjectKind::Marker { title, .. } = &mut object.kind {
-            *title = target.text();
-            return true;
-        }
-        return false;
+        let title = match &mut object.kind {
+            ObjectKind::Marker { title, .. } => title,
+            ObjectKind::Chart { chart } => &mut chart.title,
+            _ => return false,
+        };
+        *title = target.text();
+        return true;
     }
     if field == "body" {
         let ObjectKind::Marker {
@@ -2201,6 +2294,27 @@ fn set_object_text(object: &mut Object, field: &str, target: &ParsedText) -> boo
             return false;
         };
         option.label = target.text();
+        return true;
+    }
+    if let Some(rest) = field.strip_prefix("chart/") {
+        let ObjectKind::Chart { chart } = &mut object.kind else {
+            return false;
+        };
+        let Some((list, index)) = rest.split_once('/') else {
+            return false;
+        };
+        let Ok(index) = index.parse::<usize>() else {
+            return false;
+        };
+        let slot = match list {
+            "category" => chart.categories.get_mut(index),
+            "series" => chart.series.get_mut(index).map(|series| &mut series.name),
+            _ => None,
+        };
+        let Some(slot) = slot else {
+            return false;
+        };
+        *slot = target.text();
         return true;
     }
     if field == "alt" {
@@ -2276,6 +2390,18 @@ fn set_object_text(object: &mut Object, field: &str, target: &ParsedText) -> boo
                 }
                 return true;
             }
+        }
+        if let Some(state_name) = rest.strip_suffix("/description") {
+            let Some(description) = object
+                .states
+                .iter_mut()
+                .find(|state| state.name == state_name)
+                .and_then(|state| state.description.as_mut())
+            else {
+                return false;
+            };
+            *description = target.text();
+            return true;
         }
         if let Some(before_alt) = rest.strip_suffix("/alt")
             && let Some((state_name, extra_id)) = before_alt.rsplit_once("/extra/")
@@ -2353,7 +2479,7 @@ fn placeholders_match(source: &str, target: &str, braces: bool) -> bool {
     true
 }
 
-/// Every `%name%` reference in `text`, sorted, with repeats kept. A literal `%%`
+/// Every `%name%` reference in `text` with its number format, sorted, with repeats kept. A literal `%%`
 /// is skipped. A `%` that opens nothing (such as the sign in "100% of %name%")
 /// is a plain character: the scan moves on one byte, as the player does.
 fn percent_placeholders(text: &str) -> Vec<String> {
@@ -2369,8 +2495,8 @@ fn percent_placeholders(text: &str) -> Vec<String> {
             i = i.saturating_add(2);
             continue;
         }
-        if let Some((name, next)) = coursecraft_course::parse_variable_reference_at(text, i) {
-            list.push(name.to_owned());
+        if let Some((_, next)) = coursecraft_course::parse_variable_reference_at(text, i) {
+            list.push(text.get(i..next).unwrap_or_default().to_owned());
             i = next;
         } else {
             i = i.saturating_add(1);

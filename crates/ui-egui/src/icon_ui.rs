@@ -709,6 +709,8 @@ pub fn inspector_section(
                     dash_pattern: None,
                     join: coursecraft_course::LineJoin::Miter,
                     miter_limit: None,
+                    cap: Default::default(),
+                    gradient: None,
                 });
                 action = Some(set(json!({ "background": next })));
             }
