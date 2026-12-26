@@ -845,5 +845,27 @@ fn a_printed_result_lists_the_questions_and_keeps_hidden_answers_hidden() {
         assert_eq!(first.right_answer.as_deref(), (!hide).then_some("A"));
         assert_eq!((second.correct, &second.right_answer), (Some(true), &None));
         assert!(!third.answered);
+        assert_eq!(third.right_answer, None, "it can still be answered");
     }
+}
+
+#[test]
+fn a_printed_result_gives_no_answer_away_that_can_still_be_given() {
+    let course = course(|value| {
+        let slides = &mut value["scenes"][0]["slides"];
+        slides[1]["question"]["attempts"] = json!(2);
+        slides[2]["player"]["skip_in_review"] = json!(true);
+    });
+    let mut player = started(&course);
+    answer(&mut player, "q1", "wrong");
+    answer(&mut player, "q2", "wrong");
+    let right = |player: &Player<'_>, at: usize| {
+        player.results_report(None).questions[at]
+            .right_answer
+            .clone()
+    };
+    assert_eq!(right(&player, 0), None, "one attempt is left");
+    assert_eq!(right(&player, 1), None, "the review leaves the slide out");
+    answer(&mut player, "q1", "wrong");
+    assert_eq!(right(&player, 0).as_deref(), Some("A"));
 }

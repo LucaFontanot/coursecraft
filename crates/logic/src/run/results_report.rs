@@ -29,8 +29,8 @@ pub struct ReportedQuestion {
     /// The learner's answer in words. `None` when the kind has none (a place on a picture,
     /// dragged objects) or when the course was reopened since, which keeps only the result.
     pub answer: Option<String>,
-    /// The right answer in words, for a wrong or missing one, unless the review options
-    /// of the quiz hide it.
+    /// The right answer in words, for a wrong or missing one that can no longer be changed,
+    /// unless the options of the quiz or the slide keep it out of the review.
     pub right_answer: Option<String>,
 }
 
@@ -81,9 +81,12 @@ impl Player<'_> {
                         .review_answers
                         .get(&slide.id)
                         .and_then(|given| self.answer_words(question, given)),
-                    right_answer: (show_right && !right)
-                        .then(|| self.right_answer_words(question))
-                        .flatten(),
+                    right_answer: (show_right
+                        && !right
+                        && self.question_locked_on_slide(slide)
+                        && self.shown_in_review(slide))
+                    .then(|| self.right_answer_words(question))
+                    .flatten(),
                 })
             })
             .collect();
