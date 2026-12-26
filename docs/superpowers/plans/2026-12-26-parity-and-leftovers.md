@@ -131,3 +131,52 @@
 - Hosted web editor and start page news: need a place to host them.
 - Left out by the owner on 2026-12-09: AI pictures, sounds and music; camera zoom.
 - Not planned: screen recording, 360° images, characters, stock libraries.
+
+## The full run: one lane per area
+
+On 2026-12-26 the user asked for the whole roadmap with many agents in parallel. This replaces the three-lane order above; tasks keep their text where they have one. Builds queue, three at a time, under the same CPU cap.
+
+### Group 1: starts now (beside A1, B1, C1)
+
+### D: Player labels
+Task A2 above, all of it.
+
+### E: Triggers and variables (M57)
+Task A3 above, then the rest of `docs/roadmap.md` › M57, in this order: events focus gained and lost, slide left, layer shown and hidden, media starts, pauses and reaches a time, right click or long press, slider released; actions seek the timeline, stop all media, pause and resume the background audio, set focus, reset object states; variables with a random start value and empty text when zero; the "has been visited" condition. Each event and action works in the runtime, the trigger editor, validation and the spec.
+
+### G: Questions and quizzes (M61)
+`docs/roadmap.md` › M61, in this order: always include and never include in a bank draw; time limit per quiz; points penalty for a wrong answer; several results slides, each with its own questions and pass mark; review options (show the correct answers, only the wrong ones); quiz defaults per course; draws that keep groups together. Several questions on one slide is not part of this.
+
+### I: Review document and captions in video
+Tasks C2 and C3 above.
+
+### J: Translation files and spelling
+Task C4 above. Then spelling: use the Hunspell dictionaries installed on the computer (Linux system folders, a folder the user picks on every system) for the course's language, bundle English (UK), and mark nothing when no dictionary is found, saying so. Bundle only dictionaries under a permissive licence, with their notice.
+
+### K: `.story` import catch-up (M56) and the import report (M65)
+`docs/roadmap.md` › M56, everything CourseCraft already has a feature for and the importer still leaves out, where the catalog documents the field. Without a documented field or a sample, leave it reported: never guess a meaning. Then the inspector `cargo xtask story-inspect` of M65.
+
+### M: Charts
+Column, bar, line and pie objects with editable data (typed or pasted from a spreadsheet), theme colours that stay apart for colour-blind readers, a title, legend and value labels, a data table for screen readers, all exports and the web player. PowerPoint charts import as charts instead of `SkipKind::Chart`; stacked, 3-D and combined ones are simplified and reported.
+
+### N: Common Cartridge and offline courses
+A `.imscc` export: a module per scene, a page per slide with its text, pictures, media and transcript, a QTI quiz per scene. What the format cannot hold is reported. Then "Works offline" for web and LMS packages: a service worker that keeps the course's files, and LMS data lost while the connection was down is sent again when it is back.
+
+### O: LTI: pick a course, class list, late grades
+Deep Linking, Names and Role Provisioning (who has not started, who finished, the score), and grades that are kept and sent again when the LMS cannot be reached. In `crates/lti` as pure functions, the server in `apps/coursecraft-lti`.
+
+### P: Rise 360 import
+A SCORM package published from Rise becomes an editable course: text, lists, pictures, media, quizzes, tabs and accordions as layers, with the usual import report. SCORMCraft's reader (`crates/scorm/src/rise.rs`, MIT) may be reused with credit.
+
+### Group 2: starts as lanes above are merged, because it edits the same files
+
+- **B:** B2 all triggers in one list, B3 contrast fixer; then screenshot, stacked text, guides per slide, Find in captions and player labels, move objects between slide and layer.
+- **F:** A4 completion rules and video guard; resume always, never or ask; volume and speed remembered (M58).
+- **L:** visual effects (M60): inner and several shadows, gradient outlines, line caps, layered backgrounds, backdrop blur, blend modes; alt text per state.
+- **Q:** several languages in one course (M63), after D and J.
+- **R:** components.
+- **S:** motion paths and timeline (M59).
+- **T:** player and navigation revision (M58), after D and F.
+- **U:** media in depth (M62), scrolling text boxes and text styles by level (M63), masters (M64), after K.
+- **V:** phone-friendly flow layout, last.
+- **W:** leftovers noted across the roadmap: spotlight follow-ups, web autosave, picture decoding off the interface thread, preview settings, undocked panels, quiz from a document.
