@@ -228,8 +228,7 @@ A tab whose text is over 30 000 bytes or 19 000 pixels tall, or that has more th
 videos or more than one sound, makes the whole block plain content under its items' titles.
 
 Left out: fonts, block colours and backgrounds, animations, the rules for continuing and completing,
-the order in which blocks open, and the pictures' text alternatives (the known layout has none). The
-report's first note says so.
+and the pictures' text alternatives (the known layout has none). The report's first note says so.
 
 Limits: `runtime-data.js` 32 MiB; JSON nesting 128; 200 000 lessons, blocks and items looked at;
 unknown blocks followed 8 levels deep; the importer's slide and scene limits. HTML in the data is read

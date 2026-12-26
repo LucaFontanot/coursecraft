@@ -275,7 +275,8 @@ fn rebuild(
             detail: format!(
                 "Rebuilt from a package published from Rise: {} slides in {count} scenes. Check the course: \
                  scrolling lessons became fixed slides, and fonts, block colours, animations and the rules \
-                 for continuing and completing were not carried over.",
+                 for continuing and completing were not carried over. Pictures come without a text alternative: \
+                 add one to each.",
                 cx.slides_made
             ),
         },
