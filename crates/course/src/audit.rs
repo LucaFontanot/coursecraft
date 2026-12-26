@@ -8,7 +8,7 @@
 //! Findings are in play order: course-wide findings first, then each slide in
 //! play order, then each object on the base layer and every layer bottom to top.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde::Serialize;
 
@@ -101,7 +101,7 @@ const DEFAULT_TEXT: Rgba = Rgba {
 };
 /// Dark ink colour (`#1F1F1F`) used for button labels on light fills.
 pub const BUTTON_DARK_INK: Rgba = DEFAULT_TEXT;
-const WHITE: Rgba = Rgba {
+pub(crate) const WHITE: Rgba = Rgba {
     r: 255,
     g: 255,
     b: 255,
@@ -119,10 +119,7 @@ impl Course {
     /// non-finite frames and sizes.
     #[must_use]
     pub fn audit(&self) -> AuditReport {
-        let mut audit = Audit {
-            course: self,
-            findings: Vec::new(),
-        };
+        let mut audit = Audit::new(self);
         audit.run();
         AuditReport {
             findings: audit.findings,
@@ -131,13 +128,47 @@ impl Course {
     }
 }
 
-struct Audit<'a> {
+/// What a measured text colour belongs to: an object, or a part of the question a slide draws.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) enum UsePart {
+    Object,
+    Prompt,
+    Answer,
+}
+
+/// Text on a background whose colour is known.
+pub(crate) struct ContrastUse {
+    pub(crate) slide: String,
+    pub(crate) object: Option<String>,
+    pub(crate) part: UsePart,
+    /// The colour as written, before it is drawn over `background`.
+    pub(crate) text: Rgba,
+    pub(crate) background: Rgba,
+    pub(crate) minimum: f64,
+}
+
+pub(crate) struct Audit<'a> {
     course: &'a Course,
     findings: Vec<AuditFinding>,
+    /// Every text measured, readable or not.
+    pub(crate) uses: Vec<ContrastUse>,
+    /// Question parts drawn, at least once, over a background that cannot be measured.
+    pub(crate) unknown_question_parts: BTreeSet<(String, UsePart)>,
+}
+
+impl<'a> Audit<'a> {
+    pub(crate) fn new(course: &'a Course) -> Self {
+        Self {
+            course,
+            findings: Vec::new(),
+            uses: Vec::new(),
+            unknown_question_parts: BTreeSet::new(),
+        }
+    }
 }
 
 impl Audit<'_> {
-    fn run(&mut self) {
+    pub(crate) fn run(&mut self) {
         if self.course.title.trim().is_empty() {
             self.push(
                 AuditSeverity::Error,
@@ -712,6 +743,7 @@ impl Audit<'_> {
                 slide,
                 Some(object),
                 ContrastSpec {
+                    part: UsePart::Object,
                     subject: &subject,
                     foreground: run.color,
                     background,
@@ -766,6 +798,7 @@ impl Audit<'_> {
                     slide,
                     Some(object),
                     ContrastSpec {
+                        part: UsePart::Object,
                         subject: &subject,
                         foreground: run.color,
                         background,
@@ -808,11 +841,8 @@ impl Audit<'_> {
                 let (foreground, size, bold) = match style {
                     None => (button_label_color(background, None), 20.0, false),
                     Some(st) => {
-                        let fg = match parse_color(&st.color) {
-                            Some(fg) if fg.a < 255 => fg.over(background),
-                            Some(fg) => fg,
-                            None => button_label_color(background, None),
-                        };
+                        let fg = parse_color(&st.color)
+                            .unwrap_or_else(|| button_label_color(background, None));
                         let size = if st.size.is_finite() && st.size > 0.0 {
                             st.size
                         } else {
@@ -826,6 +856,7 @@ impl Audit<'_> {
                     slide,
                     Some(object),
                     ContrastSpec {
+                        part: UsePart::Object,
                         subject: &subject,
                         foreground,
                         background,
@@ -961,11 +992,16 @@ impl Audit<'_> {
                     measure_background(self.course, slide, frame, &master_below)
                 });
             match prompt_bg {
-                Background::Unknown => self.push_contrast_unknown(slide, None, &subject),
+                Background::Unknown => {
+                    self.unknown_question_parts
+                        .insert((slide.id.clone(), UsePart::Prompt));
+                    self.push_contrast_unknown(slide, None, &subject);
+                }
                 Background::Known(bg) => self.push_contrast(
                     slide,
                     None,
                     ContrastSpec {
+                        part: UsePart::Prompt,
                         subject: &subject,
                         foreground,
                         background: bg,
@@ -1026,11 +1062,16 @@ impl Audit<'_> {
                             measure_background(self.course, slide, frame, &master_below)
                         });
                     match choice_bg {
-                        Background::Unknown => self.push_contrast_unknown(slide, None, &subject),
+                        Background::Unknown => {
+                            self.unknown_question_parts
+                                .insert((slide.id.clone(), UsePart::Answer));
+                            self.push_contrast_unknown(slide, None, &subject);
+                        }
                         Background::Known(bg) => self.push_contrast(
                             slide,
                             None,
                             ContrastSpec {
+                                part: UsePart::Answer,
                                 subject: &subject,
                                 foreground: text,
                                 background: bg,
@@ -1051,6 +1092,7 @@ impl Audit<'_> {
                         slide,
                         None,
                         ContrastSpec {
+                            part: UsePart::Answer,
                             subject: &subject,
                             foreground: text,
                             background: QUESTION_BOX,
@@ -1068,6 +1110,7 @@ impl Audit<'_> {
                             slide,
                             None,
                             ContrastSpec {
+                                part: UsePart::Answer,
                                 subject: &subject,
                                 foreground: text,
                                 background: QUESTION_BOX,
@@ -1082,6 +1125,7 @@ impl Audit<'_> {
                             slide,
                             None,
                             ContrastSpec {
+                                part: UsePart::Answer,
                                 subject: &subject,
                                 foreground: text,
                                 background: WHITE,
@@ -1100,6 +1144,7 @@ impl Audit<'_> {
                     slide,
                     None,
                     ContrastSpec {
+                        part: UsePart::Answer,
                         subject: "Answer input",
                         foreground: text,
                         background: QUESTION_BOX,
@@ -1118,6 +1163,7 @@ impl Audit<'_> {
                         slide,
                         None,
                         ContrastSpec {
+                            part: UsePart::Answer,
                             subject: &subject,
                             foreground: text,
                             background: QUESTION_BOX,
@@ -1180,16 +1226,24 @@ impl Audit<'_> {
 
     fn push_contrast(&mut self, slide: &Slide, object: Option<&Object>, spec: ContrastSpec<'_>) {
         let large = is_large_text(spec.size, spec.bold);
-        let foreground = spec.foreground.over(spec.background);
-        let ratio = contrast_ratio(foreground, spec.background);
-        if contrast_passes(ratio, large) {
-            return;
-        }
         let minimum = if large {
             LARGE_CONTRAST
         } else {
             NORMAL_CONTRAST
         };
+        self.uses.push(ContrastUse {
+            slide: slide.id.clone(),
+            object: object.map(|o| o.id.clone()),
+            part: spec.part,
+            text: spec.foreground,
+            background: spec.background,
+            minimum,
+        });
+        let foreground = spec.foreground.over(spec.background);
+        let ratio = contrast_ratio(foreground, spec.background);
+        if contrast_passes(ratio, large) {
+            return;
+        }
         self.push(
             AuditSeverity::Error,
             "contrast",
@@ -1225,6 +1279,11 @@ pub fn contrast_passes(ratio: f64, large: bool) -> bool {
     } else {
         NORMAL_CONTRAST
     };
+    passes_minimum(ratio, minimum)
+}
+
+/// Whether `ratio` reaches `minimum`, with the tolerance of [`contrast_passes`].
+pub(crate) fn passes_minimum(ratio: f64, minimum: f64) -> bool {
     ratio + CONTRAST_EPSILON >= minimum
 }
 
@@ -1397,11 +1456,22 @@ struct ResolvedRun<'a> {
 }
 
 struct ContrastSpec<'a> {
+    part: UsePart,
     subject: &'a str,
     foreground: Rgba,
     background: Rgba,
     size: f32,
     bold: bool,
+}
+
+/// The colours of text with no colour of its own: plain text, and links.
+pub(crate) fn resolved_text_colors(style: &TextStyle, theme: &Theme) -> (Rgba, Rgba) {
+    let style_color = parse_color(&style.color)
+        .or_else(|| parse_color(&theme.text))
+        .unwrap_or(DEFAULT_TEXT);
+    let link_color = parse_color(&theme.effective_slot(crate::ThemeColorSlot::Link))
+        .unwrap_or_else(|| parse_color(&theme.accent).unwrap_or(DEFAULT_BUTTON));
+    (style_color, link_color)
 }
 
 fn resolved_runs<'a>(object: &'a Object, theme: &Theme) -> Vec<ResolvedRun<'a>> {
@@ -1414,11 +1484,7 @@ fn resolved_runs<'a>(object: &'a Object, theme: &Theme) -> Vec<ResolvedRun<'a>> 
         } => (text.text.as_str(), &text.style, text.runs.as_slice()),
         _ => return Vec::new(),
     };
-    let style_color = parse_color(&style.color)
-        .or_else(|| parse_color(&theme.text))
-        .unwrap_or(DEFAULT_TEXT);
-    let link_color = parse_color(&theme.effective_slot(crate::ThemeColorSlot::Link))
-        .unwrap_or_else(|| parse_color(&theme.accent).unwrap_or(DEFAULT_BUTTON));
+    let (style_color, link_color) = resolved_text_colors(style, theme);
     let base_size = if style.size.is_finite() && style.size > 0.0 {
         style.size
     } else {
@@ -1458,7 +1524,7 @@ fn resolved_runs<'a>(object: &'a Object, theme: &Theme) -> Vec<ResolvedRun<'a>> 
         .collect()
 }
 
-fn resolve_theme_text(theme: &Theme) -> Rgba {
+pub(crate) fn resolve_theme_text(theme: &Theme) -> Rgba {
     parse_color(&theme.text).unwrap_or(DEFAULT_TEXT)
 }
 

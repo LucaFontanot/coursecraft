@@ -11,6 +11,7 @@ use crate::{Command, EngineError, Result, Session};
 
 mod builtin_designs;
 mod comments;
+mod contrast;
 mod course;
 mod csv_import;
 mod design;
@@ -303,6 +304,17 @@ static REGISTRY: &[Command] = &[
         scope: UndoScope::FullCourse,
         slide_validation: false,
         run: styles::course_recolor,
+    },
+    Command {
+        id: "course.fix_contrast",
+        label: "Fix hard-to-read colours",
+        menu: "",
+        shortcut: None,
+        params: r##"{"fixes"?: [{"text": "#RRGGBB", "background": "#RRGGBB", "color": "#RRGGBB"}]}"##,
+        mutates: true,
+        scope: UndoScope::FullCourse,
+        slide_validation: false,
+        run: contrast::course_fix_contrast,
     },
     Command {
         id: "text_style.create",

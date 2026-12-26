@@ -41,6 +41,9 @@ pub(crate) mod command_search;
 pub mod comments_panel;
 pub mod connect_agent;
 mod content_region;
+pub mod contrast_fix;
+#[cfg(test)]
+mod contrast_fix_tests;
 pub mod convert_question;
 pub mod course_map;
 pub mod course_map_lines;
@@ -6460,6 +6463,9 @@ impl Editor {
 
         // Every trigger of the course
         all_triggers::show_all_triggers_window(self, ui.ctx());
+
+        // Text colours that are hard to read
+        contrast_fix::show_contrast_fix_window(self, ui.ctx());
 
         // Check Spelling window
         spell_check::show_spelling_window(self, ui.ctx());

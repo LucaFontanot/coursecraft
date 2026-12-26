@@ -18,13 +18,13 @@ fn session() -> Session {
         "layer.add",
         json!({ "slide": "slide1", "id": "help" }),
     );
-    ok(&mut s, "master.add", json!({ "id": "m1" }));
+    ok(&mut s, "master.add", json!({}));
     for (slide, layer, value) in [
         ("slide1", None, 1),
         ("slide1", None, 2),
         ("slide1", None, 3),
         ("slide1", Some("help"), 4),
-        ("m1", None, 5),
+        ("master1", None, 5),
     ] {
         ok(
             &mut s,
@@ -67,13 +67,13 @@ fn turns_triggers_off_on_every_kind_of_owner_in_one_step() {
             { "slide": "slide1", "index": 0 },
             { "slide": "slide1", "index": 2 },
             { "slide": "slide1", "layer": "help", "index": 0 },
-            { "slide": "m1", "index": 0 },
+            { "slide": "master1", "index": 0 },
         ] }),
     );
     assert_eq!(out["changed"], 4);
     assert_eq!(off(&s, "slide1", None), [true, false, true]);
     assert_eq!(off(&s, "slide1", Some("help")), [true]);
-    assert_eq!(off(&s, "m1", None), [true]);
+    assert_eq!(off(&s, "master1", None), [true]);
     assert_eq!(s.undo_len(), steps + 1);
     ok(
         &mut s,

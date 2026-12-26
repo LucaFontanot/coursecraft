@@ -22,6 +22,7 @@ pub mod caption_style;
 pub mod caption_time;
 pub mod clip_map;
 mod connector_route;
+mod contrast_fix;
 mod course_map;
 mod design;
 mod diff;
@@ -130,6 +131,8 @@ pub use audit::{
     contrast_passes, contrast_ratio, effective_slide_background, is_large_text, parse_color,
     relative_luminance,
 };
+
+pub use contrast_fix::{ContrastFix, ContrastPair, ContrastPlace, fix_contrast, nearest_readable};
 
 pub use logic_guard::{LogicFix, suggest_logic_fix};
 pub use model::{

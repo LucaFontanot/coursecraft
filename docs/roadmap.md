@@ -975,9 +975,9 @@ Already done since the first comparison: local text to speech (Kokoro, `kokoro_v
 - ✅ **All triggers in the course in one list** (`all_triggers.rs`, `trigger.edit_many`): search, show
   only those with a problem or of one kind, open one to fix it, enable, disable or delete many as
   one undo step.
-- **Contrast fixer**: after an import (and from the Accessibility panel), one row per hard-to-read
-  colour with Keep, the nearest readable shade, white, black or a picked colour, applied as one
-  undo step. `audit.rs` reports contrast but suggests nothing.
+- ✅ **Contrast fixer** (`contrast_fix.rs`, `course.fix_contrast`): after an import (and from Check
+  course › Accessibility), one row per hard-to-read colour with Keep, the nearest readable shade,
+  white, black or a picked colour, applied as one undo step.
 - **Signed updates**: Ed25519 signatures checked against a key built into the app, and
   self-update on Windows. Today `updates.rs` checks `SHA256SUMS.txt` only. SCORMCraft's `updater`
   crate is reusable.

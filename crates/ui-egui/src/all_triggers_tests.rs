@@ -33,7 +33,7 @@ fn harness() -> TestHarness {
         "layer.add",
         json!({ "slide": "two", "id": "help", "name": "Help" }),
     );
-    add(&mut s, "master.add", json!({ "id": "m1" }));
+    add(&mut s, "master.add", json!({}));
     for (slide, layer, trigger) in [
         ("slide1", None, set_variable(1)),
         ("two", None, set_variable(2)),
@@ -43,7 +43,7 @@ fn harness() -> TestHarness {
             json!({ "action": { "action": "exit_course" }, "when": { "event": "timeline_starts" } }),
         ),
         ("two", Some("help"), set_variable(3)),
-        ("m1", None, set_variable(4)),
+        ("master1", None, set_variable(4)),
     ] {
         add(
             &mut s,
@@ -142,9 +142,9 @@ fn opening_a_row_shows_its_owner_with_the_trigger_selected() {
     h.idle_frame();
     assert!(h.editor.ui.triggers.selected_rows.contains(&0));
 
-    super::all_triggers::open_trigger(&mut h.editor, &key("m1", None, 0), true);
+    super::all_triggers::open_trigger(&mut h.editor, &key("master1", None, 0), true);
     assert!(h.editor.ui.master_view);
-    assert_eq!(h.editor.selection.slide, "m1");
+    assert_eq!(h.editor.selection.slide, "master1");
     assert!(h.editor.ui.trigger_form.is_some());
 }
 

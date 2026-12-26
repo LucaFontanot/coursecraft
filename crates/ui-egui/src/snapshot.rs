@@ -371,6 +371,11 @@ pub const WINDOWS: &[WindowSpec] = &[
         .open_outline_dialog()),
     window!("find", "Find and replace", crate::find::open),
     window!("all-triggers", "All triggers", crate::all_triggers::open),
+    window!(
+        "contrast-fix",
+        "Hard-to-read colours",
+        crate::contrast_fix::open
+    ),
     window!("slide-size", "Slide size", |e| e.open_slide_size_dialog()),
     window!("alt-text", "Suggest alt text", |e| e.open_alt_text_dialog()),
     window!("translate", "Translate with AI", |e| {

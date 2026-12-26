@@ -1189,6 +1189,8 @@ mod bughunt_undo_tests;
 #[cfg(test)]
 mod connector_tests;
 #[cfg(test)]
+mod contrast_fix_tests;
+#[cfg(test)]
 mod course_report_tests;
 #[cfg(test)]
 mod csv_tests;
