@@ -1466,6 +1466,13 @@ pub struct PlayerSettings {
     /// before the course starts, filling the frame. Omitted when unset.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cover: Option<String>,
+    /// A project-relative image shown around the slide, filling the window. Omitted when
+    /// unset.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub backdrop: Option<String>,
+    /// How large the slide is drawn in the window.
+    #[serde(default, skip_serializing_if = "super::PlayerSize::is_default")]
+    pub size: super::PlayerSize,
     /// How the player arranges the slide, the control strip and the menu.
     #[serde(default, skip_serializing_if = "PlayerLayout::is_default")]
     pub layout: PlayerLayout,
@@ -1536,6 +1543,8 @@ impl Default for PlayerSettings {
             show_transcript: false,
             logo: None,
             cover: None,
+            backdrop: None,
+            size: super::PlayerSize::Fit,
             layout: PlayerLayout::Classic,
             show_title: true,
             show_volume: true,

@@ -1,7 +1,7 @@
 //! M58: the player layouts: the side menu at either side, the bar at the top with tabs,
 //! and a player without its bar; the author's font.
 
-use coursecraft_course::{Course, PlayerLayout};
+use coursecraft_course::{Course, PlayerLayout, PlayerSize};
 use coursecraft_logic::{Input, Player};
 use egui::{Event, Key, Pos2, Rect, Vec2, pos2, vec2};
 use serde_json::json;
@@ -208,4 +208,22 @@ fn a_font_the_player_cannot_find_does_not_stop_it() {
     course.theme.player.radius = Some(24);
     let screen = Screen::new(&course, WIDE);
     assert!(screen.frame.strip_rect().is_some());
+}
+
+#[test]
+fn the_actual_size_never_grows_the_slide_and_shrinks_it_in_a_small_window() {
+    let mut course = course(PlayerLayout::Classic);
+    course.slide_size = coursecraft_course::Size { w: 640, h: 360 };
+    let large = Screen::new(&course, WIDE).settle().slide_rect;
+    assert!(large.width() > 640.0, "fit fills the window");
+
+    course.player.size = PlayerSize::Actual;
+    let actual = Screen::new(&course, WIDE).settle().slide_rect;
+    assert!((actual.width() - 640.0).abs() < 0.5 && (actual.height() - 360.0).abs() < 0.5);
+    let phone = Screen::new(&course, PHONE).settle().slide_rect;
+    assert!((phone.width() - PHONE.x).abs() < 0.5);
+
+    course.player.size = PlayerSize::Fill;
+    let fill = Screen::new(&course, WIDE).settle().slide_rect;
+    assert_eq!(fill, large, "the whole slide shows");
 }

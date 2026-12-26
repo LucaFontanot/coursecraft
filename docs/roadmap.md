@@ -1188,7 +1188,9 @@ player language, the caption style, start slides of scenes, and player preset fi
   word; resume works the same on Web, SCORM, cmi5 and xAPI. **Built:** `player.resume` (Player ›
   Features › When a learner comes back).
 - **Browser and size**: scale to fit, keep at size, fill the window, and the backdrop colour or
-  picture around the slide; behaviour inside an LMS frame.
+  picture around the slide; behaviour inside an LMS frame. **Built (2026-12-26):** `player.size` and
+  `player.backdrop` (Player › Features), with `theme.player.ground` for the colour. The project
+  import does not read them.
 - **Text labels**: every player string editable and translatable (M43's text labels), saved and
   loaded as a player preset with the colours and layout.
 - **Player accessibility**: learner text size, high-contrast player, reduce motion, captions

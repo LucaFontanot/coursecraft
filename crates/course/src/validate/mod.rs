@@ -2333,6 +2333,22 @@ fn check_logo(course: &Course, cx: &mut Ctx<'_>) {
             format!("course image {cover:?} must be a safe relative path to an image"),
         );
     }
+    let Some(backdrop) = &course.player.backdrop else {
+        return;
+    };
+    if !crate::is_image_src(backdrop) {
+        cx.err_at(
+            "player/backdrop",
+            format!(
+                "the picture around the slide {backdrop:?} must be a safe relative path to an image"
+            ),
+        );
+    } else if course.player.size == crate::PlayerSize::Fill {
+        cx.warn_at(
+            "player/backdrop",
+            "the player fills the window with the slide's own background, so the picture around the slide never shows",
+        );
+    }
 }
 
 fn warn_dead_end(course: &Course, cx: &mut Ctx<'_>, slide: &Slide, si: usize, li: usize) {

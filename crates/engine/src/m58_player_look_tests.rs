@@ -91,3 +91,27 @@ fn a_preset_carries_the_layout_and_the_look() {
     );
     assert_eq!(to.course, before);
 }
+
+#[test]
+fn the_size_and_the_backdrop_are_set_and_a_bad_path_is_refused() {
+    let mut s = Session::blank("Size");
+    s.execute(
+        "course.set_player",
+        &json!({ "size": "actual", "backdrop": "media/around.png" }),
+    )
+    .unwrap();
+    assert_eq!(s.course.player.size, coursecraft_course::PlayerSize::Actual);
+    assert_eq!(
+        s.course.player.backdrop.as_deref(),
+        Some("media/around.png")
+    );
+    for backdrop in ["../secret.png", "media/a.mp3"] {
+        assert!(
+            s.execute("course.set_player", &json!({ "backdrop": backdrop }))
+                .is_err()
+        );
+    }
+    s.execute("course.set_player", &json!({ "backdrop": null }))
+        .unwrap();
+    assert_eq!(s.course.player.backdrop, None);
+}

@@ -347,6 +347,8 @@ fn every_player_setting_is_reachable() {
             &[
                 "Classic",
                 "Fixed side menu",
+                "Slide size",
+                "Picture around the slide",
                 "Show the player bar",
                 "Previous and Next buttons",
                 "Submit button on question slides",

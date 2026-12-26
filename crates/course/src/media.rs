@@ -66,6 +66,7 @@ pub enum MediaRole {
     BackgroundAudio,
     PlayerLogo,
     PlayerCover,
+    PlayerBackdrop,
     ResourceFile,
     CursorPicture,
     /// A picture drawn with a question answer.
@@ -125,6 +126,7 @@ pub enum MediaOwner<'a> {
     BackgroundAudio,
     PlayerLogo,
     PlayerCover,
+    PlayerBackdrop,
     Resource {
         id: &'a str,
         title: &'a str,
@@ -195,7 +197,7 @@ pub fn visit_language_media<'a>(
 }
 
 /// Visit every media reference in `course` in canonical order:
-/// `fonts`, `background_audio`, `player.logo`, `player.cover`, file `resources`, the files of
+/// `fonts`, `background_audio`, `player.logo`, `player.cover`, `player.backdrop`, file `resources`, the files of
 /// further `languages`, `scenes`
 /// (play order, 1-based), `masters`, `templates` (only for
 /// [`MediaScope::AllIncludingTemplates`]), and `banks`.
@@ -235,6 +237,14 @@ pub fn visit_course_media<'a>(
             src: cover,
             role: MediaRole::PlayerCover,
             owner: MediaOwner::PlayerCover,
+            web_entry: None,
+        });
+    }
+    if let Some(backdrop) = &course.player.backdrop {
+        visit(MediaRef {
+            src: backdrop,
+            role: MediaRole::PlayerBackdrop,
+            owner: MediaOwner::PlayerBackdrop,
             web_entry: None,
         });
     }

@@ -349,7 +349,7 @@ impl Editor {
     /// picture just added to the project.
     pub fn set_player_image(&mut self, target: PlayerImage, src: Option<&str>) {
         let params = json!({ target.key(): src });
-        if target == PlayerImage::Logo
+        if target != PlayerImage::Cover
             && let Some(window) = &mut self.player_window
         {
             window.run("course.set_player", params);
@@ -568,6 +568,18 @@ fn show_features(editor: &mut Editor, ui: &mut Ui, window: &mut PlayerWindow) {
             palette(ui.ctx()).warning,
             crate::tl!("The side menu needs the player bar and the slide menu: turn them on."),
         );
+    }
+
+    let size = crate::player_look_ui::show_size(ui, &course.player, &editor.media);
+    if let Some(params) = size.run {
+        run = Some(params);
+    }
+    if size.pick_file {
+        editor
+            .pending_requests
+            .push(EditorRequest::PickPlayerImage {
+                target: PlayerImage::Backdrop,
+            });
     }
 
     section(ui, crate::tl!("Player bar"));

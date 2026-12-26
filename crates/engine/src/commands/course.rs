@@ -233,6 +233,21 @@ pub(super) fn course_set_player(s: &mut Session, p: &Json) -> Result<Json> {
         }
         Some(_) => return Err(bad(C, "`cover`: expected string or null")),
     }
+    match obj(C, p)?.get("backdrop") {
+        None => {}
+        Some(Json::Null) => s.course.player.backdrop = None,
+        Some(Json::String(src)) => {
+            let src = text(C, src.clone(), "backdrop")?;
+            if !coursecraft_course::is_image_src(&src) {
+                return Err(bad(C, "`backdrop` must be a safe path to an image file"));
+            }
+            s.course.player.backdrop = Some(src);
+        }
+        Some(_) => return Err(bad(C, "`backdrop`: expected string or null")),
+    }
+    if let Some(v) = opt::<coursecraft_course::PlayerSize>(C, p, "size")? {
+        s.course.player.size = v;
+    }
     if let Some(v) = opt::<coursecraft_course::PlayerLayout>(C, p, "layout")? {
         s.course.player.layout = v;
     }
@@ -494,6 +509,16 @@ pub(super) fn course_import_player(s: &mut Session, p: &Json) -> Result<Json> {
         }
     }
 
+    if let Some(ref src) = preset.player.backdrop {
+        let _ = text(C, src.clone(), "backdrop")?;
+        if !coursecraft_course::is_image_src(src) {
+            return Err(bad(
+                C,
+                "`player.backdrop` must be a safe path to an image file",
+            ));
+        }
+    }
+
     let mut cleaned_strings = BTreeMap::new();
     for (key, val) in &preset.strings {
         let default = s
@@ -524,6 +549,12 @@ pub(super) fn course_import_player(s: &mut Session, p: &Json) -> Result<Json> {
         {
             skipped.push(format!("cover ({src}): file not in this course"));
             next_player.cover = s.course.player.cover.clone();
+        }
+        if let Some(ref src) = next_player.backdrop
+            && !media.contains(src)
+        {
+            skipped.push(format!("backdrop ({src}): file not in this course"));
+            next_player.backdrop = s.course.player.backdrop.clone();
         }
         if let Some(ref src) = next_player.logo
             && !media.contains(src)

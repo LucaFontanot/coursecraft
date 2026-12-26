@@ -467,7 +467,9 @@ impl EditorApp {
             return;
         }
         let src = match target {
-            coursecraft_ui_egui::PlayerImage::Logo => self.editor.add_player_media(&name, &bytes),
+            coursecraft_ui_egui::PlayerImage::Logo | coursecraft_ui_egui::PlayerImage::Backdrop => {
+                self.editor.add_player_media(&name, &bytes)
+            }
             coursecraft_ui_egui::PlayerImage::Cover => self.editor.add_media_bytes(&name, &bytes),
         };
         if let Some(src) = src {

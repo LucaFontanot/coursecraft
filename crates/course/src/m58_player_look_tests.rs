@@ -96,3 +96,18 @@ fn the_players_font_is_a_used_font_in_both_weights() {
         );
     }
 }
+
+#[test]
+fn size_and_backdrop_save_only_what_the_author_set() {
+    let settings: crate::PlayerSettings =
+        serde_json::from_value(serde_json::json!({})).expect("settings");
+    let saved = serde_json::to_value(&settings).expect("json");
+    assert!(saved.get("size").is_none() && saved.get("backdrop").is_none());
+    let settings: crate::PlayerSettings =
+        serde_json::from_value(serde_json::json!({ "size": "fill", "backdrop": "media/a.png" }))
+            .expect("settings");
+    assert_eq!(settings.size, crate::PlayerSize::Fill);
+    let saved = serde_json::to_value(&settings).expect("json");
+    assert_eq!(saved["size"], "fill");
+    assert_eq!(saved["backdrop"], "media/a.png");
+}

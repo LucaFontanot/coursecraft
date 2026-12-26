@@ -34,6 +34,7 @@ mod m104_s8_tests;
 
 mod caption_menu;
 pub(crate) use caption_menu::paint_caption;
+mod backdrop;
 mod bar_tabs;
 pub(crate) mod custom_buttons;
 mod language_menu;
@@ -822,11 +823,8 @@ impl PlayerFrame {
             return FrameOutput::default();
         }
         look::begin(ui.ctx(), player.course());
-        ui.painter().rect_filled(
-            full,
-            CornerRadius::ZERO,
-            ChromePalette::for_course(player.course()).ground,
-        );
+        let mut media = media;
+        backdrop::paint(ui, player, media.as_mut(), full);
 
         let started = player.state().started;
         let settings = &player.effective_player();
@@ -888,7 +886,6 @@ impl PlayerFrame {
         let notice_showing = self.showing_notice().is_some();
         self.focus.set_notice_visible(notice_showing);
 
-        let mut media = media;
         let gated = self.awaiting_start && !self.ended;
         // Enter or Space on the gate starts the course; take the keys before
         // anything else can read them.
@@ -1185,8 +1182,10 @@ impl PlayerFrame {
         } else {
             stage
         };
+        // One point of the layout in points of this frame, which a preview may shrink.
+        let point = full.width() / logical.x;
         let slide_rect = if valid_rect(slide_area) {
-            slide_rect(slide_area, player)
+            slide_rect(slide_area, player, point)
         } else {
             Rect::NOTHING
         };
@@ -2628,12 +2627,21 @@ fn draw_notice(
     activated
 }
 
-fn slide_rect(full: Rect, player: &Player<'_>) -> Rect {
+/// Where the slide goes in `full`: as large as fits, or with the author's `actual` size no
+/// larger than the slide itself, `point` being one of its points on this screen.
+fn slide_rect(full: Rect, player: &Player<'_>, point: f32) -> Rect {
     let size = player.course().slide_size;
     let slide_w = size.w as f32;
     let slide_h = size.h as f32;
     if slide_w <= 0.0 || slide_h <= 0.0 || !slide_w.is_finite() || !slide_h.is_finite() {
         return full;
+    }
+    if player.course().player.size == coursecraft_course::PlayerSize::Actual
+        && point.is_finite()
+        && slide_w * point <= full.width()
+        && slide_h * point <= full.height()
+    {
+        return Rect::from_center_size(full.center(), vec2(slide_w * point, slide_h * point));
     }
     let slide_aspect = slide_w / slide_h;
     let full_aspect = full.width() / full.height();
@@ -3315,12 +3323,17 @@ fn cover_texture(
     media: Option<&mut (&mut MediaCache, &dyn MediaSource)>,
     full: Rect,
 ) -> Option<(TextureHandle, Vec2)> {
-    let src = player
-        .course()
-        .player
-        .cover
-        .as_deref()
-        .filter(|s| !s.is_empty())?;
+    picture_texture(ui, player.course().player.cover.as_deref(), media, full)
+}
+
+/// [`cover_texture`] of any picture that fills `full`.
+fn picture_texture(
+    ui: &Ui,
+    src: Option<&str>,
+    media: Option<&mut (&mut MediaCache, &dyn MediaSource)>,
+    full: Rect,
+) -> Option<(TextureHandle, Vec2)> {
+    let src = src.filter(|s| !s.is_empty())?;
     let (cache, source) = media?;
     let ppp = ui.ctx().pixels_per_point();
     let side = |v: f32| (v * ppp).clamp(1.0, COVER_MAX_SIDE) as u32;

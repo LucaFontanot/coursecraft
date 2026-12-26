@@ -263,7 +263,7 @@ pub use model::{
 };
 pub use model::{
     CustomButton, CustomButtonPlace, CustomButtonStep, MAX_CUSTOM_BUTTON_LABEL_BYTES,
-    MAX_CUSTOM_BUTTON_STEPS, MAX_CUSTOM_BUTTONS,
+    MAX_CUSTOM_BUTTON_STEPS, MAX_CUSTOM_BUTTONS, PlayerSize,
 };
 pub use model::{MAX_MEDIA_RATE, MIN_MEDIA_RATE, is_normal_media_rate, sane_media_rate};
 pub use model::{MAX_MOTION_REPEAT, MOTION_SPEED_RANGE};
@@ -424,6 +424,9 @@ pub fn media_references(course: &Course) -> Vec<MediaReference> {
             MediaOwner::BackgroundAudio => ("Course › Background audio".to_owned(), None, None),
             MediaOwner::PlayerLogo => ("Course › Player logo".to_owned(), None, None),
             MediaOwner::PlayerCover => ("Course › Course image".to_owned(), None, None),
+            MediaOwner::PlayerBackdrop => {
+                ("Course › Picture around the slide".to_owned(), None, None)
+            }
             MediaOwner::Resource { title, .. } => (format!("Resources › {title}"), None, None),
             MediaOwner::Language { language, slot } => {
                 let slide = slot
