@@ -1,0 +1,166 @@
+# French (fr) player labels. Columns, separated by a TAB: key, text.
+# Keys and {name} placeholders are those of CHROME_STRINGS. The translations are AI-made:
+# to correct one, edit its text here (docs/ui/localization.md, Player labels).
+play	Lecture
+pause	Pause
+replaySlide	Rejouer la diapositive
+mute	Couper le son
+unmute	Activer le son
+slidePosition	Position dans la diapositive
+volume	Volume
+playTooltip	Lecture (Espace)
+pauseTooltip	Pause (Espace)
+captionsTooltip	Activer ou désactiver les sous-titres (C)
+outlineTooltip	Plan (M)
+previousTooltip	Précédent (←)
+nextTooltip	Suivant (→)
+nextLockedTooltip	Terminez cette diapositive pour continuer
+submit	Envoyer
+submitTooltip	Envoyer votre réponse
+locked	verrouillé
+playbackSpeed	Vitesse de lecture
+speedValue	{n} fois
+fullScreen	Plein écran
+exitFullScreen	Quitter le plein écran
+tabMenu	Menu
+tabResources	Ressources
+tabGlossary	Glossaire
+tabTranscript	Transcription
+glossarySearch	Rechercher dans le glossaire
+transcriptEmpty	Cette diapositive n'a pas de transcription.
+closeOutlineTooltip	Fermer le plan (Échap)
+courseComplete	Cours terminé
+closeWindow	Vous pouvez fermer cette fenêtre.
+loading	Chargement
+startCourse	Commencer
+fillInPlaceholder	Saisissez votre réponse
+choosePlaceholder	Choisir…
+captions	Activer ou désactiver les sous-titres
+captionStyle	Taille du texte des sous-titres
+captionSize	Taille des sous-titres
+captionSizeSmall	Petite
+captionSizeMedium	Moyenne
+captionSizeLarge	Grande
+captionSizeExtraLarge	Très grande
+captionBackground	Arrière-plan des sous-titres
+captionBackgroundAuthor	Réglage du cours
+captionBackgroundSolid	Opaque
+captionBackgroundNone	Aucun
+courseOutline	Plan du cours
+previousSlide	Diapositive précédente
+nextSlide	Diapositive suivante
+closeOutline	Fermer le plan
+closeLightbox	Fermer la lightbox
+lightbox	Lightbox
+closeZoom	Fermer l'image
+zoomedPicture	Image agrandie
+closeVideoWindow	Fermer la vidéo
+videoWindow	Fenêtre vidéo
+videoControls	Commandes vidéo
+videoPlay	Lire la vidéo
+videoPause	Mettre la vidéo en pause
+videoPosition	Position dans la vidéo
+videoMute	Couper le son de la vidéo
+videoUnmute	Activer le son de la vidéo
+placeMarker	Placer un marqueur sur l'image
+placeMarkerHint	Utilisez les touches fléchées, puis appuyez sur Entrée.
+markersPlaced	{n} placé(s)
+markerLimit	Vous pouvez marquer {n} zones. Décochez-en une d'abord.
+dragHint	Appuyez sur Espace pour saisir, sur les flèches pour choisir une cible, sur Espace pour déposer.
+sequenceMove	Déplacer « {text} » vers le {direction}, position {n} sur {m}
+directionUp	haut
+directionDown	bas
+dragOnTarget	{label}, sur {target}
+pickedUp	{item} : élément saisi
+wordBankBlankEmpty	Blanc {n}, vide
+wordBankBlankContains	Blanc {n}, contient {word}
+itemOver	{item} au-dessus de {target}
+itemDropped	{item} déposé sur {target}
+itemReturned	{item} est revenu à sa place
+slideAnnouncement	Diapositive {n} sur {m} : {title}
+answerRequired	Veuillez répondre à la question
+answerCorrect	Correct
+answerIncorrect	Incorrect
+answerTryAgain	Incorrect. Réessayez.
+reportingLost	Votre progression n'est pas enregistrée. Pour conserver vos résultats, fermez cette fenêtre et rouvrez le cours depuis votre LMS.
+trackingOff	La progression n'est pas enregistrée. Vous pouvez continuer, mais vos résultats ne seront pas conservés.
+reloadToRecord	Cette page a été restaurée après la fin de sa session ; la progression n'est donc pas enregistrée. Rechargez la page pour continuer.
+playerError	Un problème est survenu dans ce cours. Rechargez la page pour réessayer.
+reloadPage	Recharger
+mediaBlocked	Votre navigateur a bloqué la lecture automatique.
+mediaTapToPlay	Toucher pour lire
+mediaLoadFailed	Impossible de charger ce fichier audio ou vidéo.
+mediaRetry	Réessayer
+dismissNotice	Fermer
+reviewing	Consultation des réponses
+reviewQuestion	Question {n} sur {total}
+reviewCorrect	Correct
+reviewIncorrect	Incorrect
+reviewPoints	{points} points sur {max}
+correctAnswer	Bonne réponse : {answer}
+exitReview	Quitter la consultation
+markCorrect	Correct
+markIncorrect	Incorrect
+markMissed	Bonne réponse
+printBlocked	Autorisez les fenêtres pop-up pour imprimer cette page.
+printTitle	Certificat
+startOver	Recommencer
+video	Vidéo
+audio	Audio
+image	Image
+shape	Forme
+button	Bouton
+table	Tableau
+textField	Champ de texte
+slider	Curseur
+checkbox	Case à cocher
+radioGroup	Groupe d'options
+timer	Minuteur
+progressMeter	Jauge de progression
+input	Saisie
+marker	Marqueur
+link	Lien
+slide	Diapositive
+commentSaveFailed	Impossible d'enregistrer ce commentaire. Votre brouillon est toujours là.
+commentTooLong	Raccourcissez le commentaire à 32 Kio ou moins.
+reviewOffline	Ce contenu n'est pas disponible hors connexion.
+item	Élément
+webObject	Objet web
+animation	Animation
+scrollPanel	Panneau défilant
+videoFileNotice	Cette vidéo est lue lorsque le cours est lancé depuis un LMS, un serveur web ou l'aperçu dans le navigateur.
+watchOnYouTube	Regarder sur YouTube
+watchOnVimeo	Regarder sur Vimeo
+dialogUnnamed	Boîte de dialogue
+reviewNameLabel	Votre nom
+reviewNamePrompt	Indiquez votre nom pour que l'auteur sache qui a écrit chaque commentaire.
+commentsTitle	Commentaires
+addComment	Ajouter un commentaire
+addCommentOnSlide	Ajouter un commentaire sur toute la diapositive
+exportComments	Exporter les commentaires (CSV)
+chooseCourseFolder	Choisir le dossier du cours
+commentTextLabel	Commentaire
+wholeSlide	Toute la diapositive
+thisSlide	Cette diapositive
+allSlides	Toutes les diapositives
+replyComment	Répondre
+editComment	Modifier
+deleteComment	Supprimer
+saveComment	Enregistrer
+cancelText	Annuler
+commentStatusOpen	Ouvert
+commentStatusFixed	Corrigé
+commentStatusWontFix	Ne sera pas corrigé
+slideDeleted	Diapositive supprimée
+reviewStorageUnavailable	Le stockage du navigateur n'est pas disponible. Les commentaires ne seront conservés que jusqu'à la fermeture de cette page. Exportez-les avant de la fermer.
+reviewPickHint	Cliquez à un endroit de la diapositive pour y épingler votre commentaire.
+commentExportFailed	Impossible d'enregistrer les commentaires dans un fichier CSV.
+commentPinLabel	Commentaire {n} de {reviewer} : {text}
+commentGroupLabel	{n} commentaires
+commentSaved	Commentaire enregistré
+commentDeleted	Commentaire supprimé
+commentExported	Commentaires exportés
+reviewPinKeysHint	Utilisez les touches fléchées pour déplacer l'épingle. Appuyez sur Entrée pour la placer, sur Échap pour annuler.
+reviewDraftPrompt	Vous avez un commentaire non enregistré. L'abandonner et recommencer ?
+keepDraft	Continuer la modification
+discardDraft	Abandonner

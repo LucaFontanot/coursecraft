@@ -1,0 +1,166 @@
+# Japanese (ja) player labels. Columns, separated by a TAB: key, text.
+# Keys and {name} placeholders are those of CHROME_STRINGS. The translations are AI-made:
+# to correct one, edit its text here (docs/ui/localization.md, Player labels).
+play	再生
+pause	一時停止
+replaySlide	スライドを再生し直す
+mute	ミュート
+unmute	ミュート解除
+slidePosition	スライド内の位置
+volume	音量
+playTooltip	再生（スペース）
+pauseTooltip	一時停止（スペース）
+captionsTooltip	字幕のオン/オフ（C）
+outlineTooltip	アウトライン（M）
+previousTooltip	前へ（←）
+nextTooltip	次へ（→）
+nextLockedTooltip	続行するには、このスライドを完了してください
+submit	送信
+submitTooltip	回答を送信
+locked	ロック中
+playbackSpeed	再生速度
+speedValue	{n} 倍
+fullScreen	全画面表示
+exitFullScreen	全画面表示を終了
+tabMenu	メニュー
+tabResources	リソース
+tabGlossary	用語集
+tabTranscript	トランスクリプト
+glossarySearch	用語集を検索
+transcriptEmpty	このスライドにはトランスクリプトがありません。
+closeOutlineTooltip	アウトラインを閉じる（Esc）
+courseComplete	コース完了
+closeWindow	このウィンドウを閉じてもかまいません。
+loading	読み込み中
+startCourse	開始
+fillInPlaceholder	回答を入力
+choosePlaceholder	選択…
+captions	字幕のオン/オフ
+captionStyle	字幕の文字サイズ
+captionSize	字幕サイズ
+captionSizeSmall	小
+captionSizeMedium	中
+captionSizeLarge	大
+captionSizeExtraLarge	特大
+captionBackground	字幕の背景
+captionBackgroundAuthor	コースの既定
+captionBackgroundSolid	塗りつぶし
+captionBackgroundNone	なし
+courseOutline	コースのアウトライン
+previousSlide	前のスライド
+nextSlide	次のスライド
+closeOutline	アウトラインを閉じる
+closeLightbox	ライトボックスを閉じる
+lightbox	ライトボックス
+closeZoom	画像を閉じる
+zoomedPicture	拡大画像
+closeVideoWindow	動画を閉じる
+videoWindow	動画ウィンドウ
+videoControls	動画コントロール
+videoPlay	動画を再生
+videoPause	動画を一時停止
+videoPosition	動画の位置
+videoMute	動画をミュート
+videoUnmute	動画のミュートを解除
+placeMarker	画像にマーカーを置く
+placeMarkerHint	矢印キーで移動し、Enter キーを押してください。
+markersPlaced	{n} 個配置済み
+markerLimit	選択できる領域は {n} か所です。先に 1 つ解除してください。
+dragHint	スペースキーで持ち上げ、矢印キーで置き場所を選び、スペースキーで置きます。
+sequenceMove	「{text}」を{direction}へ移動、位置 {n} / {m}
+directionUp	上
+directionDown	下
+dragOnTarget	{label}、{target} の上
+pickedUp	{item} を持ち上げました
+wordBankBlankEmpty	空欄 {n}、未入力
+wordBankBlankContains	空欄 {n}、{word} が入っています
+itemOver	{item} は {target} の上にあります
+itemDropped	{item} を {target} に置きました
+itemReturned	{item} は元の場所に戻りました
+slideAnnouncement	スライド {n} / {m}：{title}
+answerRequired	質問に回答してください
+answerCorrect	正解
+answerIncorrect	不正解
+answerTryAgain	不正解です。もう一度お試しください。
+reportingLost	進捗が保存されていません。結果を残すには、このウィンドウを閉じて LMS からコースを開き直してください。
+trackingOff	進捗は記録されていません。続行できますが、結果は保存されません。
+reloadToRecord	このページはセッションの終了後に復元されたため、進捗は記録されていません。続行するにはページを再読み込みしてください。
+playerError	このコースで問題が発生しました。ページを再読み込みして、もう一度お試しください。
+reloadPage	再読み込み
+mediaBlocked	ブラウザーが自動再生をブロックしました。
+mediaTapToPlay	タップして再生
+mediaLoadFailed	この音声または動画を読み込めませんでした。
+mediaRetry	再試行
+dismissNotice	閉じる
+reviewing	回答の確認
+reviewQuestion	問題 {n} / {total}
+reviewCorrect	正解
+reviewIncorrect	不正解
+reviewPoints	{points} / {max} 点
+correctAnswer	正解：{answer}
+exitReview	確認を終了
+markCorrect	正解
+markIncorrect	不正解
+markMissed	正しい答え
+printBlocked	このページを印刷するには、ポップアップを許可してください。
+printTitle	修了証
+startOver	最初からやり直す
+video	動画
+audio	音声
+image	画像
+shape	図形
+button	ボタン
+table	表
+textField	テキスト入力欄
+slider	スライダー
+checkbox	チェックボックス
+radioGroup	ラジオグループ
+timer	タイマー
+progressMeter	進捗メーター
+input	入力
+marker	マーカー
+link	リンク
+slide	スライド
+commentSaveFailed	このコメントを保存できませんでした。下書きは残っています。
+commentTooLong	コメントを 32 KiB 以下に短くしてください。
+reviewOffline	このコンテンツはオフラインでは利用できません。
+item	項目
+webObject	Web オブジェクト
+animation	アニメーション
+scrollPanel	スクロールパネル
+videoFileNotice	この動画は、LMS、Web サーバー、またはブラウザーでのプレビューからコースを開いたときに再生されます。
+watchOnYouTube	YouTube で見る
+watchOnVimeo	Vimeo で見る
+dialogUnnamed	ダイアログ
+reviewNameLabel	お名前
+reviewNamePrompt	誰が書いたコメントか作成者に伝わるよう、名前を入力してください。
+commentsTitle	コメント
+addComment	コメントを追加
+addCommentOnSlide	スライド全体にコメントを追加
+exportComments	コメントを書き出し（CSV）
+chooseCourseFolder	コースのフォルダーを選択
+commentTextLabel	コメント
+wholeSlide	スライド全体
+thisSlide	このスライド
+allSlides	すべてのスライド
+replyComment	返信
+editComment	編集
+deleteComment	削除
+saveComment	保存
+cancelText	キャンセル
+commentStatusOpen	未解決
+commentStatusFixed	修正済み
+commentStatusWontFix	対応しない
+slideDeleted	削除済みのスライド
+reviewStorageUnavailable	ブラウザーのストレージを利用できません。コメントはこのページを閉じるまでしか残りません。閉じる前に書き出してください。
+reviewPickHint	スライド上の場所をクリックすると、そこにコメントが付きます。
+commentExportFailed	コメントを CSV ファイルに書き出せませんでした。
+commentPinLabel	コメント {n}、{reviewer}：{text}
+commentGroupLabel	コメント {n} 件
+commentSaved	コメントを保存しました
+commentDeleted	コメントを削除しました
+commentExported	コメントを書き出しました
+reviewPinKeysHint	矢印キーでピンを移動します。Enter キーで配置、Esc キーでキャンセルします。
+reviewDraftPrompt	保存していないコメントがあります。破棄してやり直しますか？
+keepDraft	編集を続ける
+discardDraft	破棄

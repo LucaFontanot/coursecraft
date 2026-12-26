@@ -6257,14 +6257,17 @@ fn m104_s1_launch_page_carries_language_dir_and_standard_meta() {
                 .as_slice(),
         ),
     };
-    let bytes = launch_page_bytes(&file, PackageStandard::Web, Some("ar"));
+    let mut course = minimal_course("t");
+    course.language = Some("ar".into());
+    let bytes = launch_page_bytes(&file, PackageStandard::Web, &course);
     let text = String::from_utf8(bytes.to_vec()).expect("utf8");
     assert!(text.contains("<html lang=\"ar\" dir=\"rtl\">"), "{text}");
     assert!(
         text.contains("<meta name=\"coursecraft-standard\" content=\"web\">"),
         "{text}"
     );
-    let bytes = launch_page_bytes(&file, PackageStandard::Web, None);
+    course.language = None;
+    let bytes = launch_page_bytes(&file, PackageStandard::Web, &course);
     let text = String::from_utf8(bytes.to_vec()).expect("utf8");
     assert!(text.contains("<html lang=\"en\" dir=\"ltr\">"), "{text}");
 }

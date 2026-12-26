@@ -181,7 +181,7 @@ pub fn builtin_variable_kind(name: &str) -> Option<ValueKind> {
 #[must_use]
 pub fn normalize_language_tag(tag: &str) -> Option<String> {
     let trimmed = tag.trim();
-    if trimmed.is_empty() || trimmed.len() > 64 {
+    if trimmed.is_empty() || trimmed.len() > crate::MAX_LANGUAGE_TAG_BYTES {
         return None;
     }
     if trimmed

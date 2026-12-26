@@ -1,0 +1,166 @@
+# Spanish (es) player labels. Columns, separated by a TAB: key, text.
+# Keys and {name} placeholders are those of CHROME_STRINGS. The translations are AI-made:
+# to correct one, edit its text here (docs/ui/localization.md, Player labels).
+play	Reproducir
+pause	Pausar
+replaySlide	Repetir diapositiva
+mute	Silenciar
+unmute	Activar sonido
+slidePosition	Posición en la diapositiva
+volume	Volumen
+playTooltip	Reproducir (Espacio)
+pauseTooltip	Pausar (Espacio)
+captionsTooltip	Activar o desactivar subtítulos (C)
+outlineTooltip	Esquema (M)
+previousTooltip	Anterior (←)
+nextTooltip	Siguiente (→)
+nextLockedTooltip	Termina esta diapositiva para continuar
+submit	Enviar
+submitTooltip	Enviar tu respuesta
+locked	bloqueado
+playbackSpeed	Velocidad de reproducción
+speedValue	{n} veces
+fullScreen	Pantalla completa
+exitFullScreen	Salir de pantalla completa
+tabMenu	Menú
+tabResources	Recursos
+tabGlossary	Glosario
+tabTranscript	Transcripción
+glossarySearch	Buscar en el glosario
+transcriptEmpty	Esta diapositiva no tiene transcripción.
+closeOutlineTooltip	Cerrar esquema (Esc)
+courseComplete	Curso completado
+closeWindow	Puedes cerrar esta ventana.
+loading	Cargando
+startCourse	Empezar
+fillInPlaceholder	Escribe tu respuesta
+choosePlaceholder	Elegir…
+captions	Activar o desactivar subtítulos
+captionStyle	Tamaño del texto de los subtítulos
+captionSize	Tamaño de los subtítulos
+captionSizeSmall	Pequeño
+captionSizeMedium	Mediano
+captionSizeLarge	Grande
+captionSizeExtraLarge	Muy grande
+captionBackground	Fondo de los subtítulos
+captionBackgroundAuthor	Predeterminado del curso
+captionBackgroundSolid	Sólido
+captionBackgroundNone	Ninguno
+courseOutline	Esquema del curso
+previousSlide	Diapositiva anterior
+nextSlide	Diapositiva siguiente
+closeOutline	Cerrar esquema
+closeLightbox	Cerrar ventana emergente
+lightbox	Ventana emergente
+closeZoom	Cerrar imagen
+zoomedPicture	Imagen ampliada
+closeVideoWindow	Cerrar video
+videoWindow	Ventana de video
+videoControls	Controles de video
+videoPlay	Reproducir video
+videoPause	Pausar video
+videoPosition	Posición del video
+videoMute	Silenciar video
+videoUnmute	Activar sonido del video
+placeMarker	Coloca un marcador en la imagen
+placeMarkerHint	Usa las teclas de flecha y luego presiona Enter.
+markersPlaced	{n} colocados
+markerLimit	Puedes marcar {n} zonas. Desmarca una primero.
+dragHint	Presiona Espacio para recoger, las flechas para elegir un destino y Espacio para soltar.
+sequenceMove	Mover «{text}» hacia {direction}, posición {n} de {m}
+directionUp	arriba
+directionDown	abajo
+dragOnTarget	{label}, en {target}
+pickedUp	{item}: elemento recogido
+wordBankBlankEmpty	Hueco {n}, vacío
+wordBankBlankContains	Hueco {n}, contiene {word}
+itemOver	{item} sobre {target}
+itemDropped	{item} colocado en {target}
+itemReturned	{item} volvió a su sitio
+slideAnnouncement	Diapositiva {n} de {m}: {title}
+answerRequired	Responde a la pregunta
+answerCorrect	Correcto
+answerIncorrect	Incorrecto
+answerTryAgain	Incorrecto. Inténtalo de nuevo.
+reportingLost	Tu progreso no se está guardando. Para conservar tus resultados, cierra esta ventana y vuelve a abrir el curso desde tu LMS.
+trackingOff	El progreso no se está registrando. Puedes seguir, pero tus resultados no se guardarán.
+reloadToRecord	Esta página se restauró después de terminar su sesión, así que el progreso no se está registrando. Vuelve a cargar la página para continuar.
+playerError	Se produjo un error en este curso. Vuelve a cargar la página para intentarlo de nuevo.
+reloadPage	Volver a cargar
+mediaBlocked	Tu navegador bloqueó la reproducción automática.
+mediaTapToPlay	Toca para reproducir
+mediaLoadFailed	No se pudo cargar este audio o video.
+mediaRetry	Reintentar
+dismissNotice	Cerrar
+reviewing	Revisión de respuestas
+reviewQuestion	Pregunta {n} de {total}
+reviewCorrect	Correcto
+reviewIncorrect	Incorrecto
+reviewPoints	{points} de {max} puntos
+correctAnswer	Respuesta correcta: {answer}
+exitReview	Salir de la revisión
+markCorrect	Correcto
+markIncorrect	Incorrecto
+markMissed	Respuesta correcta
+printBlocked	Permite las ventanas emergentes para imprimir esta página.
+printTitle	Certificado
+startOver	Empezar de nuevo
+video	Video
+audio	Audio
+image	Imagen
+shape	Forma
+button	Botón
+table	Tabla
+textField	Campo de texto
+slider	Control deslizante
+checkbox	Casilla de verificación
+radioGroup	Grupo de opciones
+timer	Temporizador
+progressMeter	Medidor de progreso
+input	Entrada
+marker	Marcador
+link	Enlace
+slide	Diapositiva
+commentSaveFailed	No se pudo guardar este comentario. Tu borrador sigue aquí.
+commentTooLong	Acorta el comentario a 32 KiB o menos.
+reviewOffline	Este contenido no está disponible sin conexión.
+item	Elemento
+webObject	Objeto web
+animation	Animación
+scrollPanel	Panel de desplazamiento
+videoFileNotice	Este video se reproduce cuando el curso se ejecuta desde un LMS, un servidor web o la vista previa en el navegador.
+watchOnYouTube	Ver en YouTube
+watchOnVimeo	Ver en Vimeo
+dialogUnnamed	Diálogo
+reviewNameLabel	Tu nombre
+reviewNamePrompt	Añade tu nombre para que el autor sepa quién escribió cada comentario.
+commentsTitle	Comentarios
+addComment	Añadir comentario
+addCommentOnSlide	Añadir comentario sobre toda la diapositiva
+exportComments	Exportar comentarios (CSV)
+chooseCourseFolder	Elegir la carpeta del curso
+commentTextLabel	Comentario
+wholeSlide	Toda la diapositiva
+thisSlide	Esta diapositiva
+allSlides	Todas las diapositivas
+replyComment	Responder
+editComment	Editar
+deleteComment	Eliminar
+saveComment	Guardar
+cancelText	Cancelar
+commentStatusOpen	Abierto
+commentStatusFixed	Corregido
+commentStatusWontFix	No se corregirá
+slideDeleted	Diapositiva eliminada
+reviewStorageUnavailable	El almacenamiento del navegador no está disponible. Los comentarios solo durarán hasta que se cierre esta página. Expórtalos antes de cerrarla.
+reviewPickHint	Haz clic en un punto de la diapositiva para fijar allí tu comentario.
+commentExportFailed	No se pudieron guardar los comentarios en un archivo CSV.
+commentPinLabel	Comentario {n} de {reviewer}: {text}
+commentGroupLabel	{n} comentarios
+commentSaved	Comentario guardado
+commentDeleted	Comentario eliminado
+commentExported	Comentarios exportados
+reviewPinKeysHint	Usa las teclas de flecha para mover la marca. Presiona Enter para colocarla o Esc para cancelar.
+reviewDraftPrompt	Tienes un comentario sin guardar. ¿Quieres descartarlo y empezar de nuevo?
+keepDraft	Seguir editando
+discardDraft	Descartar

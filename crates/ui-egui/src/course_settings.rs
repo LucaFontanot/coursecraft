@@ -1203,6 +1203,7 @@ pub(crate) fn pending_player_edits(
 
     let mut strings = serde_json::Map::new();
     for &(key, english) in coursecraft_course::CHROME_STRINGS {
+        let default = course.chrome_default(key).unwrap_or(english);
         let Some(draft) = state.label_drafts.get(key) else {
             continue;
         };
@@ -1210,7 +1211,7 @@ pub(crate) fn pending_player_edits(
         if draft.as_str() == current {
             continue;
         }
-        if draft.trim().is_empty() || draft.as_str() == english {
+        if draft.trim().is_empty() || draft.as_str() == default {
             if course.strings.contains_key(key) {
                 strings.insert(key.to_owned(), serde_json::Value::Null);
             }
@@ -1300,6 +1301,7 @@ pub(crate) fn show_labels_grid(
             ui.end_row();
 
             for &(key, english) in coursecraft_course::CHROME_STRINGS {
+                let default = course.chrome_default(key).unwrap_or(english);
                 let current_override = course.strings.get(key).map(String::as_str).unwrap_or("");
                 let draft_text = state
                     .label_drafts
@@ -1309,6 +1311,7 @@ pub(crate) fn show_labels_grid(
                 if !query.is_empty()
                     && !key.to_ascii_lowercase().contains(query)
                     && !english.to_ascii_lowercase().contains(query)
+                    && !default.to_ascii_lowercase().contains(query)
                     && !draft_text.to_ascii_lowercase().contains(query)
                 {
                     continue;
@@ -1330,13 +1333,13 @@ pub(crate) fn show_labels_grid(
                         ui,
                         TextEdit::singleline(draft)
                             .align(crate::i18n::text_edit_align())
-                            .hint_text(english)
+                            .hint_text(default)
                             .desired_width(input_col_w),
                     );
                     let enter =
                         response.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
                     if (response.lost_focus() || enter) && draft.as_str() != current_override {
-                        if draft.trim().is_empty() || draft == english {
+                        if draft.trim().is_empty() || draft == default {
                             draft.clear();
                             if course.strings.contains_key(key) {
                                 updates.push((key.to_owned(), serde_json::Value::Null));

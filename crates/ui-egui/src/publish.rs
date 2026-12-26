@@ -1825,6 +1825,12 @@ fn show_success_details(editor: &mut Editor, ui: &mut egui::Ui) {
                         &[("code", &code_text), ("ch", &ch_text)],
                     )
                 }
+                FontWarning::UncoveredLabels(language) => craft_i18n::fmt(
+                    tl!(
+                        "No available font can draw all of the player's own labels in this course's language ({language}), so the player's labels are published in English. Add a font for that language to the course, or type the labels in Player › Text labels."
+                    ),
+                    &[("language", language)],
+                ),
                 FontWarning::Licences => tl!("Font licences are your responsibility.").to_owned(),
             };
             ui.label(small(message).color(color));

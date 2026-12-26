@@ -25,6 +25,7 @@ pub(crate) enum WebPublishJob {
     Zipping {
         standard: coursecraft_ui_egui::PublishStandard,
         zipper: coursecraft_publish::PackageZipper,
+        font_warnings: Vec<coursecraft_publish::FontWarning>,
     },
 }
 
@@ -685,11 +686,12 @@ impl EditorApp {
                     pkg_standard,
                     &player,
                 ) {
-                    Ok(files) => {
+                    Ok((files, font_warnings)) => {
                         self.editor.set_publish_progress_info(web_progress(0.0));
                         self.web_publish = Some(WebPublishJob::Zipping {
                             standard,
                             zipper: coursecraft_publish::PackageZipper::new(files),
+                            font_warnings,
                         });
                         ctx.request_repaint();
                     }
@@ -701,6 +703,7 @@ impl EditorApp {
             WebPublishJob::Zipping {
                 standard,
                 mut zipper,
+                font_warnings,
             } => match zipper.step(CHUNK_BYTES) {
                 Ok(coursecraft_publish::ZipStep::InProgress {
                     bytes_done,
@@ -713,16 +716,24 @@ impl EditorApp {
                     };
                     self.editor
                         .set_publish_progress_info(web_progress(progress));
-                    self.web_publish = Some(WebPublishJob::Zipping { standard, zipper });
+                    self.web_publish = Some(WebPublishJob::Zipping {
+                        standard,
+                        zipper,
+                        font_warnings,
+                    });
                     ctx.request_repaint();
                 }
                 Ok(coursecraft_publish::ZipStep::Done(bytes)) => {
                     let stem = sanitize_filename_stem(&self.editor.session.course.title, "course");
                     let file_name = format!("{stem}-{}.zip", standard.file_stem());
                     match web_download_bytes(&file_name, &bytes, "application/zip") {
-                        Ok(()) => self
-                            .editor
-                            .set_publish_success(file_name, bytes.len() as u64),
+                        Ok(()) => self.editor.set_publish_success_with_fonts(
+                            file_name,
+                            bytes.len() as u64,
+                            Vec::new(),
+                            font_warnings,
+                            Vec::new(),
+                        ),
                         Err(err) => self
                             .editor
                             .set_publish_failure(format!("Couldn't download {file_name}: {err}")),

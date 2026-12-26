@@ -19821,6 +19821,34 @@ fn m43_s2_set_strings_round_trip_and_clears_default_or_empty() {
 }
 
 #[test]
+fn set_strings_takes_the_label_in_the_course_language_as_the_default() {
+    let mut s = Session::blank("Test");
+    s.execute("course.update", &json!({ "language": "it" }))
+        .unwrap();
+    s.execute(
+        "course.set_strings",
+        &json!({ "strings": { "submit": "Invia", "pause": "Pause" } }),
+    )
+    .unwrap();
+    assert_eq!(s.course.strings.get("submit"), None);
+    // The author wants the English word: it is kept.
+    assert_eq!(s.course.chrome_string("pause"), "Pause");
+    s.execute(
+        "course.set_strings",
+        &json!({ "strings": { "pause": "Pausa" } }),
+    )
+    .unwrap();
+    assert!(s.course.strings.is_empty());
+
+    let mut preset = s.execute("course.export_player", &json!({})).unwrap();
+    preset["strings"] = json!({ "submit": "Submit", "pause": "Pausa" });
+    s.execute("course.import_player", &json!({ "json": preset }))
+        .unwrap();
+    assert_eq!(s.course.chrome_string("submit"), "Submit");
+    assert_eq!(s.course.strings.len(), 1);
+}
+
+#[test]
 fn m43_s2_set_strings_rejects_unknown_key_atomically() {
     let mut s = Session::blank("Test");
     s.execute(
@@ -19927,6 +19955,23 @@ fn m43_s3_export_import_player_round_trip_between_courses() {
     assert_eq!(b.course.player, a.course.player);
     assert_eq!(b.course.theme.player, a.course.theme.player);
     assert_eq!(b.course.strings, a.course.strings);
+}
+
+#[test]
+fn a_player_preset_never_carries_the_english_label_switch() {
+    let mut a = Session::blank("Course A");
+    a.course.player.show_nav = false;
+    a.course.player.english_labels = true;
+    let mut preset = a.execute("course.export_player", &json!({})).unwrap();
+    assert!(preset["player"].get("english_labels").is_none());
+
+    // A preset written by hand or by another tool.
+    preset["player"]["english_labels"] = json!(true);
+    let mut b = Session::blank("Course B");
+    b.execute("course.import_player", &json!({ "json": preset }))
+        .unwrap();
+    assert!(!b.course.player.show_nav);
+    assert!(!b.course.player.english_labels);
 }
 
 #[test]

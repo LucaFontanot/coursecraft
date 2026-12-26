@@ -333,11 +333,14 @@ fn push_capped(out: &mut String, text: &str, max: usize) -> bool {
     }
 }
 
+/// The longest language tag a course accepts.
+pub const MAX_LANGUAGE_TAG_BYTES: usize = 64;
+
 /// Whether a BCP 47 language tag has the simple shape CourseCraft accepts:
 /// hyphen-separated alphanumeric subtags whose first subtag is 2–8 letters.
 #[must_use]
 pub fn is_language_tag_valid(tag: &str) -> bool {
-    if tag.is_empty() || tag.len() > 64 {
+    if tag.is_empty() || tag.len() > MAX_LANGUAGE_TAG_BYTES {
         return false;
     }
     let mut parts = tag.split('-');
@@ -1373,6 +1376,11 @@ pub struct PlayerSettings {
     /// every field is at its default.
     #[serde(default, skip_serializing_if = "crate::CaptionStyle::is_default")]
     pub caption_style: crate::CaptionStyle,
+    /// Show the built-in labels in English, because the fonts in this package
+    /// do not draw all of them in the course's language. Publishing sets it and
+    /// importing the package clears it: an author never does. Omitted when false.
+    #[serde(default, skip_serializing_if = "is_false_bool")]
+    pub english_labels: bool,
 }
 
 impl Default for PlayerSettings {
@@ -1398,6 +1406,7 @@ impl Default for PlayerSettings {
             swipe_prev: true,
             swipe_next: true,
             caption_style: crate::CaptionStyle::default(),
+            english_labels: false,
         }
     }
 }

@@ -2227,3 +2227,18 @@ fn m92b_t2_preview_hover_path_and_move_to_start_never_drifts() {
         assert_preview_pose(preview, "box_stay_no_return", (100.0, 380.0), (120.0, 0.0));
     }
 }
+
+#[test]
+fn a_preview_without_installed_fonts_shows_the_labels_its_package_would() {
+    for (language, english) in [("ja", true), ("it", false)] {
+        let mut course = test_course();
+        course.language = Some(language.to_owned());
+        let mut h = TestHarness::new(course);
+        h.editor.set_system_font_provider(None);
+        h.editor.open_preview();
+        let shown = &h.editor.preview.as_ref().expect("preview").course;
+        assert_eq!(shown.player.english_labels, english, "{language}");
+        assert_eq!(shown.chrome_string("submit") == "Submit", english);
+        assert!(!h.editor.session.course.player.english_labels);
+    }
+}

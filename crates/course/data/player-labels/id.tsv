@@ -1,0 +1,166 @@
+# Indonesian (id) player labels. Columns, separated by a TAB: key, text.
+# Keys and {name} placeholders are those of CHROME_STRINGS. The translations are AI-made:
+# to correct one, edit its text here (docs/ui/localization.md, Player labels).
+play	Putar
+pause	Jeda
+replaySlide	Putar ulang slide
+mute	Bisukan
+unmute	Bunyikan
+slidePosition	Posisi di dalam slide
+volume	Volume
+playTooltip	Putar (Spasi)
+pauseTooltip	Jeda (Spasi)
+captionsTooltip	Subtitel nyala/mati (C)
+outlineTooltip	Kerangka (M)
+previousTooltip	Sebelumnya (←)
+nextTooltip	Berikutnya (→)
+nextLockedTooltip	Selesaikan slide ini untuk melanjutkan
+submit	Kirim
+submitTooltip	Kirim jawaban Anda
+locked	terkunci
+playbackSpeed	Kecepatan pemutaran
+speedValue	{n} kali
+fullScreen	Layar penuh
+exitFullScreen	Keluar dari layar penuh
+tabMenu	Menu
+tabResources	Sumber daya
+tabGlossary	Glosarium
+tabTranscript	Transkrip
+glossarySearch	Cari di glosarium
+transcriptEmpty	Slide ini tidak memiliki transkrip.
+closeOutlineTooltip	Tutup kerangka (Esc)
+courseComplete	Kursus selesai
+closeWindow	Anda dapat menutup jendela ini.
+loading	Memuat
+startCourse	Mulai
+fillInPlaceholder	Ketik jawaban Anda
+choosePlaceholder	Pilih…
+captions	Subtitel nyala/mati
+captionStyle	Ukuran teks subtitel
+captionSize	Ukuran subtitel
+captionSizeSmall	Kecil
+captionSizeMedium	Sedang
+captionSizeLarge	Besar
+captionSizeExtraLarge	Sangat besar
+captionBackground	Latar belakang subtitel
+captionBackgroundAuthor	Bawaan kursus
+captionBackgroundSolid	Pekat
+captionBackgroundNone	Tidak ada
+courseOutline	Kerangka kursus
+previousSlide	Slide sebelumnya
+nextSlide	Slide berikutnya
+closeOutline	Tutup kerangka
+closeLightbox	Tutup lightbox
+lightbox	Lightbox
+closeZoom	Tutup gambar
+zoomedPicture	Gambar diperbesar
+closeVideoWindow	Tutup video
+videoWindow	Jendela video
+videoControls	Kontrol video
+videoPlay	Putar video
+videoPause	Jeda video
+videoPosition	Posisi video
+videoMute	Bisukan video
+videoUnmute	Bunyikan video
+placeMarker	Tempatkan penanda pada gambar
+placeMarkerHint	Gunakan tombol panah, lalu tekan Enter.
+markersPlaced	{n} ditempatkan
+markerLimit	Anda dapat menandai {n} area. Hapus satu tanda terlebih dahulu.
+dragHint	Tekan Spasi untuk mengambil, panah untuk memilih target, Spasi untuk melepaskan.
+sequenceMove	Pindahkan "{text}" ke {direction}, posisi {n} dari {m}
+directionUp	atas
+directionDown	bawah
+dragOnTarget	{label}, di {target}
+pickedUp	{item} diambil
+wordBankBlankEmpty	Isian {n}, kosong
+wordBankBlankContains	Isian {n}, berisi {word}
+itemOver	{item} di atas {target}
+itemDropped	{item} dilepaskan di {target}
+itemReturned	{item} kembali ke tempat semula
+slideAnnouncement	Slide {n} dari {m}: {title}
+answerRequired	Silakan jawab pertanyaannya
+answerCorrect	Benar
+answerIncorrect	Salah
+answerTryAgain	Salah. Coba lagi.
+reportingLost	Progres Anda tidak tersimpan. Agar hasil Anda tidak hilang, tutup jendela ini dan buka kembali kursus dari LMS Anda.
+trackingOff	Progres tidak direkam. Anda dapat melanjutkan, tetapi hasil Anda tidak akan disimpan.
+reloadToRecord	Halaman ini dipulihkan setelah sesinya berakhir, sehingga progres tidak direkam. Muat ulang halaman untuk melanjutkan.
+playerError	Terjadi masalah pada kursus ini. Muat ulang halaman untuk mencoba lagi.
+reloadPage	Muat ulang
+mediaBlocked	Browser Anda memblokir pemutaran otomatis.
+mediaTapToPlay	Ketuk untuk memutar
+mediaLoadFailed	Audio atau video ini tidak dapat dimuat.
+mediaRetry	Coba lagi
+dismissNotice	Tutup
+reviewing	Meninjau jawaban
+reviewQuestion	Pertanyaan {n} dari {total}
+reviewCorrect	Benar
+reviewIncorrect	Salah
+reviewPoints	{points} dari {max} poin
+correctAnswer	Jawaban benar: {answer}
+exitReview	Keluar dari tinjauan
+markCorrect	Benar
+markIncorrect	Salah
+markMissed	Jawaban benar
+printBlocked	Izinkan pop-up untuk mencetak halaman ini.
+printTitle	Sertifikat
+startOver	Mulai dari awal
+video	Video
+audio	Audio
+image	Gambar
+shape	Bentuk
+button	Tombol
+table	Tabel
+textField	Kolom teks
+slider	Penggeser
+checkbox	Kotak centang
+radioGroup	Grup pilihan
+timer	Pengatur waktu
+progressMeter	Pengukur progres
+input	Input
+marker	Penanda
+link	Tautan
+slide	Slide
+commentSaveFailed	Komentar ini tidak dapat disimpan. Draf Anda masih ada di sini.
+commentTooLong	Persingkat komentar menjadi 32 KiB atau kurang.
+reviewOffline	Konten ini tidak tersedia saat offline.
+item	Item
+webObject	Objek web
+animation	Animasi
+scrollPanel	Panel gulir
+videoFileNotice	Video ini diputar saat kursus dijalankan dari LMS, server web, atau pratinjau di browser.
+watchOnYouTube	Tonton di YouTube
+watchOnVimeo	Tonton di Vimeo
+dialogUnnamed	Dialog
+reviewNameLabel	Nama Anda
+reviewNamePrompt	Tambahkan nama Anda agar penulis tahu siapa yang menulis setiap komentar.
+commentsTitle	Komentar
+addComment	Tambah komentar
+addCommentOnSlide	Tambah komentar untuk seluruh slide
+exportComments	Ekspor komentar (CSV)
+chooseCourseFolder	Pilih folder kursus
+commentTextLabel	Komentar
+wholeSlide	Seluruh slide
+thisSlide	Slide ini
+allSlides	Semua slide
+replyComment	Balas
+editComment	Edit
+deleteComment	Hapus
+saveComment	Simpan
+cancelText	Batal
+commentStatusOpen	Terbuka
+commentStatusFixed	Diperbaiki
+commentStatusWontFix	Tidak akan diperbaiki
+slideDeleted	Slide dihapus
+reviewStorageUnavailable	Penyimpanan browser tidak tersedia. Komentar hanya bertahan sampai halaman ini ditutup. Ekspor komentar sebelum menutupnya.
+reviewPickHint	Klik satu titik pada slide untuk menyematkan komentar Anda di sana.
+commentExportFailed	Komentar tidak dapat disimpan sebagai file CSV.
+commentPinLabel	Komentar {n} oleh {reviewer}: {text}
+commentGroupLabel	{n} komentar
+commentSaved	Komentar disimpan
+commentDeleted	Komentar dihapus
+commentExported	Komentar diekspor
+reviewPinKeysHint	Gunakan tombol panah untuk memindahkan pin. Tekan Enter untuk menempatkannya, Escape untuk membatalkan.
+reviewDraftPrompt	Anda memiliki komentar yang belum disimpan. Buang dan mulai lagi?
+keepDraft	Lanjutkan mengedit
+discardDraft	Buang

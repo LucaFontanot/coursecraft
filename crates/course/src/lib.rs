@@ -39,6 +39,7 @@ mod motion_timing_tests;
 mod named_styles;
 mod off_slide;
 pub mod outline;
+mod player_labels;
 mod player_settings;
 pub mod question_layout;
 pub mod recolor;
@@ -139,6 +140,7 @@ pub use audit::{
 
 pub use logic_guard::{LogicFix, suggest_logic_fix};
 pub use model::{MAX_MOTION_REPEAT, MOTION_SPEED_RANGE};
+pub use model::MAX_LANGUAGE_TAG_BYTES;
 pub use model::{
     ALL_THEME_COLOR_SLOTS, AUTO_BUILTIN_STATES, Action, Align, AnimEffect, Animation, Autofit,
     BACKGROUND_AUDIO_ID, BUILTIN_STATES, BULLET_MAX_BYTES, BULLET_SCALE_MAX, BULLET_SCALE_MIN,
@@ -213,6 +215,7 @@ pub use outline::{
     CourseOutline, MAX_BODY_LINES, MAX_CHOICES, MAX_LINE_BYTES, MAX_OUTLINE_SLIDES, OutlineChoice,
     OutlineProblem, OutlineQuestion, OutlineScene, OutlineSlide, outline_from_markdown,
 };
+pub use player_labels::{player_label, player_label_language};
 pub use player_settings::{
     MAX_PLAYER_PRESET_BYTES, PLAYER_PRESET_VERSION, PlayerOverrideField, PlayerOverrideUse,
     PlayerPreset,
@@ -1209,14 +1212,30 @@ impl Course {
     }
 
     /// The player's own text for `key`: the course override, else the English
-    /// default from [`CHROME_STRINGS`]. An unknown key is the empty string.
+    /// text in a package whose fonts do not draw the course's language
+    /// ([`PlayerSettings::english_labels`]), else [`Self::chrome_default`]. An
+    /// unknown key is the empty string.
     #[must_use]
     pub fn chrome_string(&self, key: &str) -> &str {
         self.strings
             .get(key)
             .map(String::as_str)
-            .or_else(|| chrome_string_default(key))
+            .or_else(|| {
+                if self.player.english_labels {
+                    chrome_string_default(key)
+                } else {
+                    self.chrome_default(key)
+                }
+            })
             .unwrap_or_default()
+    }
+
+    /// The text the player shows for `key` when the course does not override
+    /// it: the built-in label in the course's language, else the English one
+    /// from [`CHROME_STRINGS`]. `None` for an unknown key.
+    #[must_use]
+    pub fn chrome_default(&self, key: &str) -> Option<&'static str> {
+        player_label(self.language.as_deref(), key)
     }
 
     /// Total number of slides in play order, expanding bank-draw placeholders.

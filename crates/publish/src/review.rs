@@ -22,6 +22,8 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
+use coursecraft_course::Course;
+
 use crate::progress::Tracker;
 use crate::{PackageFile, PackageInput, PackageStandard, PublishError, WebFolderFiles};
 
@@ -192,6 +194,7 @@ pub(super) fn build_with_tracker(
         loading_guard,
         bundle: &bundle,
         wasm_bytes: &wasm.bytes,
+        course: input.course,
     })?;
 
     let mut files = external_files;
@@ -326,7 +329,7 @@ fn base64_encode(bytes: &[u8]) -> String {
 /// A JavaScript string literal for `text`, safe to embed in a `<script>`:
 /// JSON quoting, with `<` escaped so course text can never close the script
 /// (a `</script>` inside a comment or a file name stays inert text).
-fn js_string(text: &str) -> String {
+pub(crate) fn js_string(text: &str) -> String {
     serde_json::to_string(text)
         .unwrap_or_else(|_| "\"\"".to_owned())
         .replace('<', "\\u003c")
@@ -346,7 +349,7 @@ fn escape_script_close(text: &str) -> String {
     out
 }
 
-fn html_escape(text: &str) -> String {
+pub(crate) fn html_escape(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     for ch in text.chars() {
         match ch {
@@ -709,6 +712,7 @@ struct ReviewPage<'a> {
     loading_guard: Option<&'a str>,
     bundle: &'a str,
     wasm_bytes: &'a [u8],
+    course: &'a Course,
 }
 
 fn assemble_review_html(page: &ReviewPage<'_>) -> Result<String, PublishError> {
@@ -721,6 +725,7 @@ fn assemble_review_html(page: &ReviewPage<'_>) -> Result<String, PublishError> {
         loading_guard,
         bundle,
         wasm_bytes,
+        course,
     } = page;
     let mut scripts = String::new();
     if let Some(guard) = loading_guard {
@@ -765,7 +770,10 @@ fn assemble_review_html(page: &ReviewPage<'_>) -> Result<String, PublishError> {
         "window.__coursecraftReviewWasm = {};\n",
         js_string(&base64_encode(wasm_bytes))
     ));
-    scripts.push_str(REVIEW_BOOTSTRAP_SCRIPT);
+    scripts.push_str(&crate::loading_labels::in_script_text(
+        REVIEW_BOOTSTRAP_SCRIPT,
+        course,
+    ));
     scripts.push_str("\n</script>\n");
 
     let clean_shell = review_shell(shell, course_title)?;

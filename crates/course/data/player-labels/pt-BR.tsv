@@ -1,0 +1,166 @@
+# Brazilian Portuguese (pt-BR) player labels. Columns, separated by a TAB: key, text.
+# Keys and {name} placeholders are those of CHROME_STRINGS. The translations are AI-made:
+# to correct one, edit its text here (docs/ui/localization.md, Player labels).
+play	Reproduzir
+pause	Pausar
+replaySlide	Repetir slide
+mute	Silenciar
+unmute	Ativar som
+slidePosition	Posição no slide
+volume	Volume
+playTooltip	Reproduzir (Espaço)
+pauseTooltip	Pausar (Espaço)
+captionsTooltip	Ativar/desativar legendas (C)
+outlineTooltip	Estrutura (M)
+previousTooltip	Anterior (←)
+nextTooltip	Próximo (→)
+nextLockedTooltip	Conclua este slide para continuar
+submit	Enviar
+submitTooltip	Enviar sua resposta
+locked	bloqueado
+playbackSpeed	Velocidade de reprodução
+speedValue	{n} vezes
+fullScreen	Tela cheia
+exitFullScreen	Sair da tela cheia
+tabMenu	Menu
+tabResources	Recursos
+tabGlossary	Glossário
+tabTranscript	Transcrição
+glossarySearch	Pesquisar no glossário
+transcriptEmpty	Este slide não tem transcrição.
+closeOutlineTooltip	Fechar estrutura (Esc)
+courseComplete	Curso concluído
+closeWindow	Você pode fechar esta janela.
+loading	Carregando
+startCourse	Começar
+fillInPlaceholder	Digite sua resposta
+choosePlaceholder	Escolher…
+captions	Ativar/desativar legendas
+captionStyle	Tamanho do texto das legendas
+captionSize	Tamanho das legendas
+captionSizeSmall	Pequeno
+captionSizeMedium	Médio
+captionSizeLarge	Grande
+captionSizeExtraLarge	Muito grande
+captionBackground	Fundo das legendas
+captionBackgroundAuthor	Padrão do curso
+captionBackgroundSolid	Sólido
+captionBackgroundNone	Nenhum
+courseOutline	Estrutura do curso
+previousSlide	Slide anterior
+nextSlide	Próximo slide
+closeOutline	Fechar estrutura
+closeLightbox	Fechar lightbox
+lightbox	Lightbox
+closeZoom	Fechar imagem
+zoomedPicture	Imagem ampliada
+closeVideoWindow	Fechar vídeo
+videoWindow	Janela de vídeo
+videoControls	Controles de vídeo
+videoPlay	Reproduzir vídeo
+videoPause	Pausar vídeo
+videoPosition	Posição do vídeo
+videoMute	Silenciar vídeo
+videoUnmute	Ativar som do vídeo
+placeMarker	Coloque um marcador na imagem
+placeMarkerHint	Use as teclas de seta e pressione Enter.
+markersPlaced	{n} colocados
+markerLimit	Você pode marcar {n} áreas. Desmarque uma primeiro.
+dragHint	Pressione Espaço para pegar, as setas para escolher um destino e Espaço para soltar.
+sequenceMove	Mover "{text}" para {direction}, posição {n} de {m}
+directionUp	cima
+directionDown	baixo
+dragOnTarget	{label}, em {target}
+pickedUp	{item}: item selecionado para mover
+wordBankBlankEmpty	Lacuna {n}, vazia
+wordBankBlankContains	Lacuna {n}, contém {word}
+itemOver	{item} sobre {target}
+itemDropped	{item} solto em {target}
+itemReturned	{item} voltou ao lugar
+slideAnnouncement	Slide {n} de {m}: {title}
+answerRequired	Responda à pergunta
+answerCorrect	Correto
+answerIncorrect	Incorreto
+answerTryAgain	Incorreto. Tente de novo.
+reportingLost	Seu progresso não está sendo salvo. Para manter seus resultados, feche esta janela e abra o curso novamente pelo seu LMS.
+trackingOff	O progresso não está sendo registrado. Você pode continuar, mas seus resultados não serão salvos.
+reloadToRecord	Esta página foi restaurada depois do fim da sessão, por isso o progresso não está sendo registrado. Recarregue a página para continuar.
+playerError	Algo deu errado neste curso. Recarregue a página para tentar de novo.
+reloadPage	Recarregar
+mediaBlocked	Seu navegador bloqueou a reprodução automática.
+mediaTapToPlay	Toque para reproduzir
+mediaLoadFailed	Não foi possível carregar este áudio ou vídeo.
+mediaRetry	Tentar novamente
+dismissNotice	Fechar
+reviewing	Revisão das respostas
+reviewQuestion	Pergunta {n} de {total}
+reviewCorrect	Correto
+reviewIncorrect	Incorreto
+reviewPoints	{points} de {max} pontos
+correctAnswer	Resposta certa: {answer}
+exitReview	Sair da revisão
+markCorrect	Correto
+markIncorrect	Incorreto
+markMissed	Resposta certa
+printBlocked	Permita pop-ups para imprimir esta página.
+printTitle	Certificado
+startOver	Começar de novo
+video	Vídeo
+audio	Áudio
+image	Imagem
+shape	Forma
+button	Botão
+table	Tabela
+textField	Campo de texto
+slider	Controle deslizante
+checkbox	Caixa de seleção
+radioGroup	Grupo de opções
+timer	Cronômetro
+progressMeter	Medidor de progresso
+input	Entrada
+marker	Marcador
+link	Link
+slide	Slide
+commentSaveFailed	Não foi possível salvar este comentário. Seu rascunho ainda está aqui.
+commentTooLong	Reduza o comentário para 32 KiB ou menos.
+reviewOffline	Este conteúdo não está disponível offline.
+item	Item
+webObject	Objeto da Web
+animation	Animação
+scrollPanel	Painel de rolagem
+videoFileNotice	Este vídeo é reproduzido quando o curso é executado em um LMS, em um servidor web ou na visualização no navegador.
+watchOnYouTube	Assistir no YouTube
+watchOnVimeo	Assistir no Vimeo
+dialogUnnamed	Diálogo
+reviewNameLabel	Seu nome
+reviewNamePrompt	Adicione seu nome para que o autor saiba quem escreveu cada comentário.
+commentsTitle	Comentários
+addComment	Adicionar comentário
+addCommentOnSlide	Adicionar comentário sobre o slide inteiro
+exportComments	Exportar comentários (CSV)
+chooseCourseFolder	Escolher a pasta do curso
+commentTextLabel	Comentário
+wholeSlide	Slide inteiro
+thisSlide	Este slide
+allSlides	Todos os slides
+replyComment	Responder
+editComment	Editar
+deleteComment	Excluir
+saveComment	Salvar
+cancelText	Cancelar
+commentStatusOpen	Aberto
+commentStatusFixed	Corrigido
+commentStatusWontFix	Não será corrigido
+slideDeleted	Slide excluído
+reviewStorageUnavailable	O armazenamento do navegador não está disponível. Os comentários só durarão até esta página ser fechada. Exporte-os antes de fechá-la.
+reviewPickHint	Clique em um ponto do slide para fixar seu comentário ali.
+commentExportFailed	Não foi possível salvar os comentários em um arquivo CSV.
+commentPinLabel	Comentário {n} de {reviewer}: {text}
+commentGroupLabel	{n} comentários
+commentSaved	Comentário salvo
+commentDeleted	Comentário excluído
+commentExported	Comentários exportados
+reviewPinKeysHint	Use as teclas de seta para mover o alfinete. Pressione Enter para colocá-lo ou Escape para cancelar.
+reviewDraftPrompt	Você tem um comentário não salvo. Descartar e começar de novo?
+keepDraft	Continuar editando
+discardDraft	Descartar

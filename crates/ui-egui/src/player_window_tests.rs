@@ -505,6 +505,26 @@ fn text_labels_search_reset_and_unknown_keys() {
     assert_eq!(strings.get("legacyKey").map(String::as_str), Some("Old"));
 }
 
+/// The field's hint is the label the learner sees without an override.
+#[test]
+fn text_labels_show_the_default_in_the_course_language() {
+    let mut course = hello();
+    course.language = Some("it".to_owned());
+    let mut h = harness(course, (1366.0, 768.0));
+    h.editor
+        .open_player_window_at(PlayerCategory::Labels, false);
+    frames(&mut h, 2);
+    h.editor
+        .player_window
+        .as_mut()
+        .expect("window")
+        .settings
+        .label_search = "pannello scorr".to_owned();
+    frames(&mut h, 2);
+    assert!(h.find_text("Scroll panel").is_some(), "the label's name");
+    assert!(h.find_text("Pannello scorrevole").is_some(), "its default");
+}
+
 // --- Live preview ------------------------------------------------------------------
 
 /// Where the preview's player is drawn.
