@@ -428,9 +428,9 @@ object.flip          -                        -          {"slide": id, "object"?
 object.lock          -                        -          {"slide": id, "object"?: id, "objects"?: id[], "locked": bool}
 object.hide_in_editor -                       -          {"slide": id, "object"?: id, "objects"?: id[], "hidden": bool}
 view.set             -                        -          {"show_rulers"?: bool, "show_grid"?: bool, "snap_to_grid"?: bool, "grid_spacing"?: number, "show_guides"?: bool, "base_slide_view"?: "show"|"dim"|"hide", "last_publish"?: {"standard"?: string, "lms_status"?: string}}
-view.guides.add      -                        -          {"vertical": bool, "at": number}
-view.guides.move     -                        -          {"index": usize, "at": number}
-view.guides.remove   -                        -          {"index": usize}
+view.guides.add      -                        -          {"vertical": bool, "at": number, "slide"?: id}  (on that slide only; without `slide`, on every slide)
+view.guides.move     -                        -          {"index": usize, "at": number, "slide"?: id}
+view.guides.remove   -                        -          {"index": usize, "slide"?: id}
 object.set_opacity   -                        -          {"slide": id, "object"?: id, "objects"?: id[], "opacity": number}
 object.set_state_transition -                 -          {"slide": id, "object"?: id, "objects"?: id[], "ms": number}
 object.set_outline_join -                       -          {"slide": id, "object"?: id, "objects"?: id[], "join": "miter"|"round"|"bevel"}

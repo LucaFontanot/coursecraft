@@ -1444,6 +1444,9 @@ impl CourseHeaderPatch {
         }
         if let Some(editor) = &self.editor {
             total = total.saturating_add(estimate_vec_plain(&editor.guides));
+            for guides in editor.slide_guides.values() {
+                total = total.saturating_add(estimate_vec_plain(guides));
+            }
         }
         if let Some(comments) = &self.comments {
             total = total.saturating_add(
@@ -3470,6 +3473,9 @@ fn estimate_course(course: &Course) -> usize {
         .saturating_add(estimate_vec_plain(&course.resources))
         .saturating_add(estimate_vec_plain(&course.glossary))
         .saturating_add(estimate_vec_plain(&course.editor.guides));
+    for guides in course.editor.slide_guides.values() {
+        total = total.saturating_add(estimate_vec_plain(guides));
+    }
     for (k, v) in &course.strings {
         total = total
             .saturating_add(k.capacity())

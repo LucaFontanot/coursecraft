@@ -1049,6 +1049,7 @@ impl Course {
 
     /// Remember that slide or scene `id` was deleted, so it is never handed out again.
     pub fn retire_id(&mut self, id: &str) {
+        self.editor.slide_guides.remove(id);
         self.editor.retired_ids.insert(id.to_owned());
     }
 

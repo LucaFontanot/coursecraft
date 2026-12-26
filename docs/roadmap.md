@@ -1030,8 +1030,8 @@ Already done since the first comparison: local text to speech (Kokoro, `kokoro_v
   after a remediation jump.
 - ✅ Move objects between the base slide and a layer, keeping their triggers and effects
   (`object.move_to_layer`). Still open: Copy as CSS; a Simple / Advanced interface switch.
-- Named button and shape styles (today text styles only); guides saved per slide (today
-  course-wide).
+- Named button and shape styles (today text styles only). ✅ Guides saved per slide, beside those
+  of every slide.
 - ✅ Find and replace also in captions (in the window; not the command line) and in the player
   labels the author changed. Still open: slide templates.
 - Spell check beyond English; a high-contrast editor skin.

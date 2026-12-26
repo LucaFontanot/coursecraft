@@ -693,6 +693,9 @@ pub(super) fn slide_duplicate(s: &mut Session, p: &Json) -> Result<Json> {
     let new_id = copy.slide.id.clone();
     let after = after.as_deref().or(Some(sid.as_str()));
     insert_slide_after(s, copy.slide, None, after)?;
+    if let Some(guides) = s.course.editor.slide_guides.get(&sid).cloned() {
+        s.course.editor.slide_guides.insert(new_id.clone(), guides);
+    }
     keep_valid(s, was_valid)?;
     Ok(json!({ "id": new_id, "skipped": copy.skipped }))
 }

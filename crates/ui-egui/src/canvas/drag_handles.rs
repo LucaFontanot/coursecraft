@@ -2574,7 +2574,7 @@ pub(super) fn process_active_drag(
     };
 
     let command_held = ui.input(|i| i.modifiers.command);
-    let lines = crate::rulers::snap_lines(&editor.session.course.editor);
+    let lines = crate::rulers::snap_lines(&crate::rulers::settings_here(editor));
     if crate::snap::snapping_active(editor.ui.snap_to_guides || !lines.is_empty(), command_held)
         && scale > 0.0
     {

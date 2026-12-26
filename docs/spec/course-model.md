@@ -50,7 +50,7 @@ Course
 ├─ fonts[]?         {family, style: regular|bold|italic|bold_italic, src} (omitted when empty)
 ├─ background_audio? {src, volume=0.5, loop=true} (omitted when unset)
 ├─ start_slide?     slide id (default: first slide)
-├─ editor?          {last_publish?: {standard, lms_status?="auto", output?, image_quality? (legacy)}, retired_ids?: [id…], default_shape?: DefaultShapeStyle, pack_fonts?: [src…]} (omitted when default)
+├─ editor?          {last_publish?: {standard, lms_status?="auto", output?, image_quality? (legacy)}, retired_ids?: [id…], default_shape?: DefaultShapeStyle, pack_fonts?: [src…], guides?: [{vertical?, at}], slide_guides?: {slide id: [{vertical?, at}]}} (omitted when default; guides are for the author only: `guides` show on every slide, `slide_guides` on their own slide, and go when it is deleted)
 ├─ build_id?        identity of the build being played (omitted when unset; authoring files do not carry it).
 │                   The player sets it from a hash of the package's course.json text; a value in the file pins it.
 ├─ scenes[] {id, title, start_slide?}
@@ -1204,7 +1204,7 @@ Unset `output` (and no legacy `image_quality`) means Original, so a course saved
 
 `slide_size` stores `{w, h}` in slide pixels, defaulting to `1280×720`. `Course::validate()` accepts `1..=8192` on each side, so every project an older version saved still opens. `course.set_slide_size` is stricter on purpose: it accepts only `100..=7680` wide by `100..=4320` high, so a command never makes a slide smaller or larger than the editor offers. A course already outside the command range keeps its size until `course.set_slide_size` sets one inside it. Commands that lay content out (such as `interaction.insert`) keep their margins inside very small slides. `course.set_slide_size` accepts `{"w", "h", "mode"}` with three resize modes:
 
-- `"scale"`: scales all slides, masters, templates, banks, guides, and text styles by `min(w / old_w, h / old_h)` centred in the new frame (adds letterbox/pillarbox margins when aspect ratio changes).
+- `"scale"`: scales all slides, masters, templates, banks, guides (also those of one slide), and text styles by `min(w / old_w, h / old_h)` centred in the new frame (adds letterbox/pillarbox margins when aspect ratio changes).
 - `"fill"`: scales by `max(w / old_w, h / old_h)` centred in the new frame so the old canvas fills the new slide edge-to-edge (edges along the longer axis extend past the slide).
 - `"keep"`: updates `slide_size` only, leaving all objects, guides, and styles at their existing positions and sizes.
 

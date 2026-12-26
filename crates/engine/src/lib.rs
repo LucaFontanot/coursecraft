@@ -1307,6 +1307,8 @@ mod object_layer_tests;
 #[cfg(test)]
 mod outline_tests;
 #[cfg(test)]
+mod slide_guides_tests;
+#[cfg(test)]
 mod slide_uid_tests;
 #[cfg(test)]
 mod spotlight_tests;

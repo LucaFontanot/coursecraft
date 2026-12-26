@@ -1632,17 +1632,40 @@ pub(super) fn view_set(s: &mut Session, p: &Json) -> Result<Json> {
     Ok(json!({ "editor": s.course.editor }))
 }
 
+/// The slide of `slide?`, or `None` for the guides of every slide.
+fn guides_slide(s: &Session, cmd: &str, p: &Json) -> Result<Option<String>> {
+    let slide: Option<String> = opt(cmd, p, "slide")?;
+    if let Some(id) = &slide
+        && s.course.slide(id).is_none()
+    {
+        return Err(EngineError::NotFound(format!(
+            "slide {id:?} does not exist"
+        )));
+    }
+    Ok(slide)
+}
+
 pub(super) fn view_guides_add(s: &mut Session, p: &Json) -> Result<Json> {
     const C: &str = "view.guides.add";
     let was_valid = s.is_playable();
     let vertical: bool = req(C, p, "vertical")?;
     let at = check_guide_pos(C, req::<f32>(C, p, "at")?)?;
-    if s.course.editor.guides.len() >= MAX_GUIDES {
+    let slide = guides_slide(s, C, p)?;
+    let editor = &mut s.course.editor;
+    let here = slide
+        .as_ref()
+        .and_then(|id| editor.slide_guides.get(id))
+        .map_or(0, Vec::len);
+    if editor.guides.len().saturating_add(here) >= MAX_GUIDES {
         return Err(bad(C, "too many guides"));
     }
-    s.course.editor.guides.push(Guide { vertical, at });
-    s.course.editor.show_guides = true;
-    let index = s.course.editor.guides.len().saturating_sub(1);
+    let guides = match slide {
+        Some(id) => editor.slide_guides.entry(id).or_default(),
+        None => &mut editor.guides,
+    };
+    guides.push(Guide { vertical, at });
+    let index = guides.len().saturating_sub(1);
+    editor.show_guides = true;
     keep_valid(s, was_valid)?;
     Ok(json!({ "index": index }))
 }
@@ -1652,7 +1675,13 @@ pub(super) fn view_guides_move(s: &mut Session, p: &Json) -> Result<Json> {
     let was_valid = s.is_playable();
     let index: usize = req(C, p, "index")?;
     let at = check_guide_pos(C, req::<f32>(C, p, "at")?)?;
-    let Some(guide) = s.course.editor.guides.get_mut(index) else {
+    let slide = guides_slide(s, C, p)?;
+    let editor = &mut s.course.editor;
+    let guides = match &slide {
+        Some(id) => editor.slide_guides.get_mut(id),
+        None => Some(&mut editor.guides),
+    };
+    let Some(guide) = guides.and_then(|guides| guides.get_mut(index)) else {
         return Err(bad(C, "guide index out of range"));
     };
     if (guide.at - at).abs() <= f32::EPSILON {
@@ -1668,10 +1697,17 @@ pub(super) fn view_guides_remove(s: &mut Session, p: &Json) -> Result<Json> {
     const C: &str = "view.guides.remove";
     let was_valid = s.is_playable();
     let index: usize = req(C, p, "index")?;
-    if index >= s.course.editor.guides.len() {
+    let slide = guides_slide(s, C, p)?;
+    let editor = &mut s.course.editor;
+    let guides = match &slide {
+        Some(id) => editor.slide_guides.get_mut(id),
+        None => Some(&mut editor.guides),
+    };
+    let Some(guides) = guides.filter(|guides| index < guides.len()) else {
         return Err(bad(C, "guide index out of range"));
-    }
-    s.course.editor.guides.remove(index);
+    };
+    guides.remove(index);
+    editor.slide_guides.retain(|_, guides| !guides.is_empty());
     keep_valid(s, was_valid)?;
     Ok(json!({ "removed": index }))
 }

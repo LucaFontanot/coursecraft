@@ -979,6 +979,9 @@ pub struct EditorSettings {
     pub base_slide_view: BaseSlideView,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub guides: Vec<Guide>,
+    /// Guides of one slide only, by slide id. Omitted when empty.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub slide_guides: BTreeMap<String, Vec<Guide>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub last_publish: Option<PublishSettings>,
     /// Ids of slides and scenes that were deleted, kept so a new slide or scene is
@@ -1070,6 +1073,23 @@ impl EditorSettings {
             .unwrap_or(Self::DEFAULT_GRID_SPACING)
     }
 
+    /// The rulers, grid and guide settings as `slide` shows them: `guides` holds the guides of
+    /// every slide, then those of this slide only.
+    #[must_use]
+    pub fn on_slide(&self, slide: &str) -> Self {
+        let mut guides = self.guides.clone();
+        guides.extend(self.slide_guides.get(slide).into_iter().flatten().copied());
+        Self {
+            show_rulers: self.show_rulers,
+            show_grid: self.show_grid,
+            snap_to_grid: self.snap_to_grid,
+            grid_spacing: self.grid_spacing,
+            show_guides: self.show_guides,
+            guides,
+            ..Self::default()
+        }
+    }
+
     #[must_use]
     pub fn is_default(&self) -> bool {
         !self.show_rulers
@@ -1079,6 +1099,7 @@ impl EditorSettings {
             && !self.show_guides
             && self.base_slide_view == BaseSlideView::Dim
             && self.guides.is_empty()
+            && self.slide_guides.is_empty()
             && self.last_publish.is_none()
             && self.retired_ids.is_empty()
             && self.default_shape.is_none()
