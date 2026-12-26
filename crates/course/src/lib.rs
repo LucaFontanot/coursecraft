@@ -52,6 +52,7 @@ pub mod question_layout;
 pub mod recolor;
 mod retheme;
 pub mod scaffold;
+mod slide_navigation;
 pub use scaffold::feedback_body_object_id;
 mod object_words;
 mod shapes;
@@ -142,7 +143,7 @@ pub use transcript::{
 pub use transcript_sync::{
     SyncProposal, SyncTarget, clip_transcript_segments, plan_sync, plan_sync_segmented,
 };
-pub use trigger_words::{condition_sentence, trigger_sentence};
+pub use trigger_words::{condition_sentence, navigation_sentences, trigger_sentence};
 
 pub use audit::{
     AuditFinding, AuditReport, AuditSeverity, BUTTON_DARK_INK, ContrastCheck, ContrastStatus,
@@ -1865,6 +1866,8 @@ mod m41_cursor_tests;
 mod m51_logic_guard_tests;
 #[cfg(test)]
 mod m57_trigger_validation_tests;
+#[cfg(test)]
+mod m58_navigation_tests;
 #[cfg(test)]
 mod m60_effects_tests;
 #[cfg(test)]

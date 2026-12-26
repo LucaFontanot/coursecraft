@@ -14,7 +14,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde::{Deserialize, Serialize};
 use serde_json::Value as Json;
 
-use super::masters_play::{collect_trigger_refs, rename_object, rename_trigger_refs};
+use super::masters_play::{
+    collect_condition, collect_trigger_refs, rename_object, rename_trigger_refs,
+};
 use crate::{
     Action, BUILTIN_STATES, BUTTON_SET_MAX_NAME, Condition, Course, Event, Group, Object,
     ObjectKind, Rect, Slide, Trigger, is_auto_builtin_state, timer_remaining_variable,
@@ -967,7 +969,8 @@ fn drop_missing_links(o: &mut Object, present: &BTreeSet<String>) {
     }
 }
 
-/// Drop everything on `slide` that names an object in `gone`: triggers, drop targets, glue,
+/// Drop everything on `slide` that names an object in `gone`: triggers, the conditions that
+/// lock Next and Previous, drop targets, glue,
 /// spotlight targets and the layers' own lists. Returns how many triggers went.
 fn forget_objects(slide: &mut Slide, gone: &BTreeSet<String>) -> usize {
     if gone.is_empty() {
@@ -978,6 +981,11 @@ fn forget_objects(slide: &mut Slide, gone: &BTreeSet<String>) -> usize {
         collect_trigger_refs(t, &mut refs);
         !refs.iter().any(|r| gone.contains(*r))
     };
+    slide.drop_lock_conditions(|_, condition| {
+        let mut refs = BTreeSet::new();
+        collect_condition(condition, &mut refs);
+        refs.iter().any(|r| gone.contains(*r))
+    });
     let kept: Vec<bool> = slide.triggers.iter().map(keeps).collect();
     slide.triggers.retain(keeps);
     slide.keep_component_triggers(None, &kept);
@@ -1185,6 +1193,9 @@ impl RenamedStates {
         {
             each_condition_state(c, &mut rename);
         }
+        for c in slide.lock_conditions_mut() {
+            each_condition_state(c, &mut rename);
+        }
         for o in slide
             .objects
             .iter_mut()
@@ -1256,6 +1267,9 @@ fn keep_used_states(slide: &mut Slide, group: &str, was: &[Object]) {
         .as_mut()
         .and_then(|q| q.correct_when.as_mut())
     {
+        each_condition_state(c, &mut note);
+    }
+    for c in slide.lock_conditions_mut() {
         each_condition_state(c, &mut note);
     }
     for g in slide

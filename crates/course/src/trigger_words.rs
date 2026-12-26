@@ -52,6 +52,31 @@ pub fn condition_sentence(slide: &Slide, condition: &Condition) -> String {
     condition_words(slide, condition, 0)
 }
 
+/// How the learner gets on from `slide` where its own rules say so: when Next and
+/// Previous are locked, and that it goes on by itself.
+#[must_use]
+pub fn navigation_sentences(slide: &Slide) -> Vec<String> {
+    let Some(player) = &slide.player else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    if slide.goes_on_by_itself() {
+        out.push("The player goes on to the next slide when the timeline ends".to_owned());
+    }
+    for (button, condition) in [
+        ("Next", &player.next_when),
+        ("Previous", &player.previous_when),
+    ] {
+        if let Some(condition) = condition {
+            out.push(format!(
+                "{button} works only while {}",
+                condition_sentence(slide, condition)
+            ));
+        }
+    }
+    out
+}
+
 fn object_words(slide: &Slide, id: &str) -> String {
     short(&object_words::object_name(slide, id)).to_owned()
 }

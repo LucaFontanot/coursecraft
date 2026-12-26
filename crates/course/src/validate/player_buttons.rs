@@ -1,5 +1,6 @@
 //! Triggers on the player's own buttons, and slides the learner cannot go on from.
 
+use super::triggers::check_condition;
 use super::{Ctx, slide_has_forward_trigger};
 use crate::{Course, Event, NavMode, PlayerButton, Slide};
 
@@ -35,10 +36,27 @@ pub(super) fn check_player_button_event(
     }
 }
 
+/// The conditions that lock Next and Previous on `slide`.
+pub(super) fn check_lock_conditions(course: &Course, cx: &mut Ctx<'_>, slide: &Slide) {
+    let Some(player) = &slide.player else {
+        return;
+    };
+    cx.with_field("player", |cx| {
+        for (field, condition) in [
+            ("next_when", &player.next_when),
+            ("previous_when", &player.previous_when),
+        ] {
+            if let Some(condition) = condition {
+                cx.with_field(field, |cx| check_condition(course, cx, slide, condition, 1));
+            }
+        }
+    });
+}
+
 /// Why the learner cannot go on from `slide`, with the field to look at. The last
 /// slide is not judged here.
 pub(super) fn dead_end(course: &Course, slide: &Slide) -> Option<(&'static str, String)> {
-    if slide_has_forward_trigger(course, slide) {
+    if slide.goes_on_by_itself() || slide_has_forward_trigger(course, slide) {
         return None;
     }
     let name = if slide.title.is_empty() {
@@ -55,7 +73,17 @@ pub(super) fn dead_end(course: &Course, slide: &Slide) -> Option<(&'static str, 
             ),
         ));
     }
-    let menu_leads_on = settings.menu_available() && settings.navigation == NavMode::Free;
+    let menu_leads_on = menu_leads_on(course, slide);
+    // Submit gives way to Next once the question is answered.
+    let next_comes = course.bar_submits(slide) && course.player.show_nav;
+    if !settings.show_nav && !menu_leads_on && !next_comes {
+        return Some((
+            "player/show_nav",
+            format!(
+                "Slide \u{201C}{name}\u{201D} does not show Previous and Next, and no trigger on it moves forward."
+            ),
+        ));
+    }
     (!menu_leads_on && next_is_replaced(course, slide)).then(|| {
         (
             "triggers",
@@ -64,6 +92,12 @@ pub(super) fn dead_end(course: &Course, slide: &Slide) -> Option<(&'static str, 
             ),
         )
     })
+}
+
+/// Whether the learner can open any other slide from the menu on `slide`.
+pub(crate) fn menu_leads_on(course: &Course, slide: &Slide) -> bool {
+    let settings = course.player_for(slide);
+    settings.menu_available() && settings.navigation == NavMode::Free
 }
 
 /// Whether a trigger that always runs takes the place of Next.

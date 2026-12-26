@@ -258,6 +258,7 @@ pub(super) fn check_slide(course: &Course, cx: &mut Ctx<'_>, slide: &Slide) {
     check_background_layers(cx, slide);
     check_backdrop_count(cx, slide);
     check_cursor(cx, slide);
+    super::player_buttons::check_lock_conditions(course, cx, slide);
     if let Some(ref tr) = slide.transition {
         if tr.duration_ms == 0 || tr.duration_ms > 60000 {
             cx.err_at(

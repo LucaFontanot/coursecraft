@@ -852,6 +852,7 @@ fn decide_next_inputs(
             }]);
         }
         if has_timed_trigger(player, slide)
+            || (!is_last_slide && player.goes_on_by_itself())
             || (!player.can_next() && player.effective_player().nav_available())
         {
             return Decision::Inputs(vec![Input::Tick {

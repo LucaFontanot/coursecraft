@@ -768,7 +768,7 @@ pub(super) fn show_slide_tab(
         );
     }
 
-    // The player on this slide, with the swipe gestures.
+    // The player on this slide, with the swipe gestures and the navigation rules.
     if section_applies(editor, Section::SlidePlayer) {
         show_section(editor, ui, Section::SlidePlayer, false, |editor, ui, _| {
             let Some(slide) = editor.session.course.slide(&slide_id) else {
@@ -776,6 +776,12 @@ pub(super) fn show_slide_tab(
             };
             show_slide_player_chrome_controls(slide, ui, &bool_names, actions_to_run);
             show_slide_swipe_controls(slide, ui, actions_to_run);
+            super::slide_navigation::show_slide_navigation_rules(
+                slide,
+                &editor.session.course,
+                ui,
+                actions_to_run,
+            );
         });
     }
 

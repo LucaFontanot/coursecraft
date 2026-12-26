@@ -1845,11 +1845,9 @@ fn heading_key(tree: &AccessTree) -> Option<&str> {
 }
 
 fn slide_announcement(current: &AccessTree, player: &Player<'_>) -> String {
-    let index = player
-        .current_slide()
-        .and_then(|slide| player.slide_position(&slide.id))
-        .map_or(1, |i| i.saturating_add(1));
-    let total = player.play_order().len().max(1);
+    let Some((index, total)) = player.slide_number() else {
+        return current.title.clone(); // it is not counted
+    };
     fill(
         player.course().chrome_string("slideAnnouncement"),
         &[

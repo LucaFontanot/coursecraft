@@ -112,6 +112,12 @@ impl SlidePlayerOverrides {
             show_menu,
             swipe_prev,
             swipe_next,
+            // Rules of the slide alone: no course setting stands behind them.
+            auto_advance: _,
+            next_when: _,
+            previous_when: _,
+            uncounted: _,
+            skip_in_review: _,
         } = self;
         if let Some(value) = show_bar {
             settings.show_bar = *value;
@@ -168,12 +174,10 @@ impl SlidePlayerOverrides {
         }
     }
 
-    /// Whether no override is set.
+    /// Whether nothing is set: no override and no rule of the slide's own.
     #[must_use]
     pub fn is_empty(&self) -> bool {
-        PlayerOverrideField::ALL
-            .into_iter()
-            .all(|field| !self.is_set(field))
+        *self == Self::default()
     }
 
     /// The overrides that change the outcome on this slide: set, and different
@@ -189,6 +193,11 @@ impl SlidePlayerOverrides {
             show_menu,
             swipe_prev,
             swipe_next,
+            auto_advance: _,
+            next_when: _,
+            previous_when: _,
+            uncounted: _,
+            skip_in_review: _,
         } = self;
         let mut out = Vec::new();
         if next_requires

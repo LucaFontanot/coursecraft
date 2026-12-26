@@ -4177,6 +4177,14 @@ mod tests {
                 show_menu: None,
                 swipe_prev: Some(false),
                 swipe_next: None,
+                auto_advance: true,
+                next_when: Some(coursecraft_course::Condition::ObjectVisited {
+                    object: "obj1".to_owned(),
+                    is: true,
+                }),
+                previous_when: None,
+                uncounted: true,
+                skip_in_review: true,
             });
         });
     }

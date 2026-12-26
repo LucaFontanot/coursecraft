@@ -10563,6 +10563,7 @@ fn effective_player_applies_every_slide_override() {
         show_menu: Some(false),
         swipe_prev: Some(false),
         swipe_next: Some(false),
+        ..Default::default()
     });
     let mut p = Player::new(&course).unwrap();
     p.handle(&Input::Start);

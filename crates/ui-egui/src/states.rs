@@ -394,6 +394,9 @@ pub(crate) fn state_delete_blocker(
             &[("name", &state_label(state_name))],
         ));
     }
+    if state_locks_navigation(slide, obj_id, state_name) {
+        return Some(state_used_by_lock(state_name));
+    }
     if let Some((group, _)) = slide.interactive_group_of_object(obj_id)
         && !matches!(state_name, "normal" | "hidden" | "disabled")
     {
@@ -431,9 +434,26 @@ pub(crate) fn state_delete_blocker(
                     &[("name", &state_label(state_name))],
                 ));
             }
+            if state_locks_navigation(slide, &group.id, state_name) {
+                return Some(state_used_by_lock(state_name));
+            }
         }
     }
     None
+}
+
+/// Whether a condition that locks the slide's Next or Previous names the state.
+fn state_locks_navigation(slide: &Slide, target: &str, state_name: &str) -> bool {
+    slide
+        .lock_conditions()
+        .any(|condition| condition_references_state(condition, target, state_name))
+}
+
+fn state_used_by_lock(state_name: &str) -> String {
+    craft_i18n::fmt(
+        crate::tl!("Cannot delete '{name}': it decides whether Next or Previous is locked"),
+        &[("name", &state_label(state_name))],
+    )
 }
 
 /// Buffered States panel edits collected against a pre-flush course snapshot.

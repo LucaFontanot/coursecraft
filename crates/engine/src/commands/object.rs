@@ -1399,7 +1399,7 @@ fn action_references_target(action: &Action, target_id: &str) -> bool {
     }
 }
 
-fn condition_references_target(condition: &Condition, target_id: &str) -> bool {
+pub(super) fn condition_references_target(condition: &Condition, target_id: &str) -> bool {
     match condition {
         Condition::All(list) | Condition::Any(list) => list
             .iter()
@@ -1855,7 +1855,10 @@ pub(super) fn group_set_interactive(s: &mut Session, p: &Json) -> Result<Json> {
                         .question
                         .as_ref()
                         .and_then(|q| q.correct_when.as_ref())
-                        .is_some_and(|c| condition_references_target(c, &group_id));
+                        .is_some_and(|c| condition_references_target(c, &group_id))
+                    || slide
+                        .lock_conditions()
+                        .any(|c| condition_references_target(c, &group_id));
                 if has_trigger {
                     return Err(EngineError::Invalid(
                         "Cannot remove button behaviour while triggers reference this group; delete or retarget those triggers first".to_owned(),

@@ -206,6 +206,9 @@ pub(super) fn course_set_player(s: &mut Session, p: &Json) -> Result<Json> {
     if let Some(v) = opt::<bool>(C, p, "swipe_next")? {
         s.course.player.swipe_next = v;
     }
+    if let Some(v) = opt::<bool>(C, p, "keyboard_shortcuts")? {
+        s.course.player.keyboard_shortcuts = v;
+    }
     match obj(C, p)?.get("logo") {
         None => {}
         Some(Json::Null) => s.course.player.logo = None,

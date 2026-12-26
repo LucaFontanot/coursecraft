@@ -470,6 +470,20 @@ fn check_template_content(course: &Course, index: usize, template: &Slide, out: 
             ),
         ));
     }
+    for name in template
+        .lock_conditions()
+        .flat_map(crate::Condition::variables)
+        .filter(|name| {
+            builtin_variable_kind(name).is_none()
+                && !crate::is_timer_remaining_variable_on(template, name)
+        })
+    {
+        out.push(problem(
+            Severity::Error,
+            format!("{base}/player"),
+            format!("template locks a player button by variable {name:?}, which does not exist in a pack"),
+        ));
+    }
     for (oi, obj) in template.objects.iter().enumerate() {
         check_template_object_links(obj, &format!("{base}/objects/{oi}"), out);
     }

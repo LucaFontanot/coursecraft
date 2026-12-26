@@ -564,6 +564,16 @@ fn show_features(editor: &mut Editor, ui: &mut Ui, window: &mut PlayerWindow) {
         ] {
             clear = clear.or(slide_override_note(ui, course, field, Some(label)));
         }
+        if switch(
+            ui,
+            &mut state.keyboard_shortcuts,
+            crate::tl!("Keyboard shortcuts"),
+            crate::tl!(
+                "The player's own keys: arrows for Previous and Next, Space, M and C. Tab, Enter, Esc and key triggers always work."
+            ),
+        ) {
+            run = Some(json!({ "keyboard_shortcuts": state.keyboard_shortcuts }));
+        }
         let form = Form::new(ui, &[crate::tl!("Next unlocks"), crate::tl!("Seekbar")]);
         ui.add_space(SPACE_XS);
         form.row(ui, crate::tl!("Next unlocks"), |ui, _| {

@@ -13,9 +13,9 @@ use egui::{
 };
 
 use crate::chrome::{
-    DEFAULT_BAR_COLOR, DEFAULT_BAR_TEXT_COLOR, at_slide_end, drawer_rect_for, format_ms,
-    mirror_rect_x, play_pause_inputs, player_is_rtl, player_nav_limits, progress_fraction,
-    replay_inputs, slider_fill_rect, slider_handle_x,
+    DEFAULT_BAR_COLOR, DEFAULT_BAR_TEXT_COLOR, at_slide_end, chrome_tooltip, drawer_rect_for,
+    format_ms, mirror_rect_x, play_pause_inputs, player_is_rtl, player_nav_limits,
+    progress_fraction, replay_inputs, slider_fill_rect, slider_handle_x,
 };
 use crate::color::parse_color;
 use crate::design::{
@@ -1900,9 +1900,11 @@ impl PlayerFrame {
         // `key_pressed` trigger for them still fires.
         let lightbox = player.lightbox_open();
         let dialog_open = player.dialog_layer_open();
-        let can_menu = show_menu && !lightbox && !dialog_open;
         let settings = player.effective_player();
-        let can_captions = !lightbox
+        let shortcuts = settings.keyboard_shortcuts;
+        let can_menu = shortcuts && show_menu && !lightbox && !dialog_open;
+        let can_captions = shortcuts
+            && !lightbox
             && !dialog_open
             && settings.show_bar
             && settings.show_captions
@@ -1969,8 +1971,8 @@ impl PlayerFrame {
         if captions && !self.ended {
             self.captions_on = !self.captions_on;
         }
-        let left = left && !self.focus.captures_arrow(egui::Key::ArrowLeft);
-        let right = right && !self.focus.captures_arrow(egui::Key::ArrowRight);
+        let left = shortcuts && left && !self.focus.captures_arrow(egui::Key::ArrowLeft);
+        let right = shortcuts && right && !self.focus.captures_arrow(egui::Key::ArrowRight);
         if menu && show_menu {
             self.drawer_open = !self.drawer_open;
         }
@@ -1990,6 +1992,7 @@ impl PlayerFrame {
         let mut inputs = Vec::new();
         let control_focused = self.focus.keyboard_mode() && self.focus.focused().is_some();
         if !self.ended
+            && shortcuts
             && settings.show_bar
             && !control_focused
             && !player.has_key_trigger("space")
@@ -2663,13 +2666,15 @@ fn strip_layout(
         return None;
     }
     let slide = player.current_slide()?;
-    let total = player.play_order().len();
-    let index = player.slide_position(&slide.id)?;
+    player.slide_position(&slide.id)?;
     let started = player.state().started;
     let mut show_seekbox = settings.seekbar_available() && started;
     let info = player.seek_info();
     let title_text = player.display_text(&slide.title);
-    let counter_text = format!("{} / {}", index.saturating_add(1), total);
+    // A slide that is not counted has no number to show.
+    let counter_text = player
+        .slide_number()
+        .map_or_else(String::new, |(number, total)| format!("{number} / {total}"));
     let shown_ms = if info.duration_ms > 0 {
         info.elapsed_ms.min(info.duration_ms)
     } else {
@@ -3316,9 +3321,9 @@ fn draw_strip(
 
         if let Some(rect) = layout.play {
             let (icon, tooltip) = if layout.at_end || paused {
-                (Icon::Play, player.course().chrome_string("playTooltip"))
+                (Icon::Play, chrome_tooltip(player, "playTooltip"))
             } else {
-                (Icon::Pause, player.course().chrome_string("pauseTooltip"))
+                (Icon::Pause, chrome_tooltip(player, "pauseTooltip"))
             };
             if button(
                 &child,
@@ -3828,7 +3833,7 @@ fn draw_secondary_controls(
             icon_color,
             chrome_enabled,
             fill,
-            player.course().chrome_string("captionsTooltip"),
+            chrome_tooltip(player, "captionsTooltip"),
         ) {
             *captions_on = !*captions_on;
         }
@@ -3847,7 +3852,7 @@ fn draw_secondary_controls(
             },
             can_menu,
             (*drawer_open).then_some(accent),
-            player.course().chrome_string("outlineTooltip"),
+            chrome_tooltip(player, "outlineTooltip"),
         )
         && can_menu
     {
@@ -3878,7 +3883,7 @@ fn draw_secondary_controls(
             text,
             can_nav && !is_first,
             None,
-            player.course().chrome_string("previousTooltip"),
+            chrome_tooltip(player, "previousTooltip"),
         )
         && can_nav
         && !is_first
@@ -3901,7 +3906,7 @@ fn draw_secondary_controls(
             text
         };
         let tooltip = if unlocked {
-            player.course().chrome_string("nextTooltip")
+            chrome_tooltip(player, "nextTooltip")
         } else {
             player.course().chrome_string("nextLockedTooltip")
         };

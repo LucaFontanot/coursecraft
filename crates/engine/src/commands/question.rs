@@ -1723,6 +1723,9 @@ pub(super) fn question_delete(s: &mut Session, p: &Json) -> Result<Json> {
         if !referenced
             .into_iter()
             .any(|t| super::object::trigger_references_target(t, &object.id))
+            && !slide
+                .lock_conditions()
+                .any(|c| super::object::condition_references_target(c, &object.id))
         {
             lonely_buttons.insert(object.id.clone());
         }

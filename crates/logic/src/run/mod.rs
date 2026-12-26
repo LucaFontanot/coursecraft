@@ -10,6 +10,7 @@ mod questions;
 mod quiz;
 mod restart;
 mod slide_actions;
+mod slide_rules;
 mod tracking;
 mod video_watch;
 mod visited_objects;
@@ -555,6 +556,10 @@ impl<'c> Player<'c> {
         self.handle_into_inner(input, out, sink.as_mut());
         self.note_object_used(used, out_start, out);
         self.run_follow_ups(out_start, out, sink.as_mut());
+        let moved_from = out.len();
+        if self.auto_advance(out, sink.as_mut()) {
+            self.run_follow_ups(moved_from, out, sink.as_mut());
+        }
         self.submit_ended_quizzes(out);
         self.flush_videos_watched(out);
         self.evaluate_tracking(out_start, out);
@@ -930,65 +935,9 @@ impl<'c> Player<'c> {
                 return;
             }
             Input::Next | Input::Previous | Input::SwipeNext | Input::SwipePrevious => {
-                // A swipe is the same input as the button it stands in for,
-                // plus its own on/off switch: every gate below (lightbox,
-                // review, bar/nav availability, the Next rule, the jump and
-                // the slide-entry triggers it fires) is the button's.
-                let forward = matches!(input, Input::Next | Input::SwipeNext);
-                let via_swipe = matches!(input, Input::SwipeNext | Input::SwipePrevious);
-                if self.dialog_layer_open() {
-                    warn(
-                        out,
-                        "player navigation is disabled while a dialog layer is open",
-                    );
+                if !self.nav_input(input, &mut q, out, trace.as_deref_mut(), &mut budget) {
                     return;
                 }
-                if self.st.lightbox.is_some() {
-                    self.trace_block(&mut trace, None, crate::BlockReason::LightboxBlocksNav);
-                    warn(
-                        out,
-                        "player navigation is disabled while a lightbox is open",
-                    );
-                    return;
-                }
-                if via_swipe {
-                    let settings = self.effective_player();
-                    let swipe_on = if forward {
-                        settings.swipe_next
-                    } else {
-                        settings.swipe_prev
-                    };
-                    if !swipe_on {
-                        self.trace_block(&mut trace, None, crate::BlockReason::SwipeDisabled);
-                        warn(out, "swipe navigation is turned off on this slide");
-                        return;
-                    }
-                }
-                if self.st.reviewing_from.is_some() {
-                    self.review_nav(forward, &mut q, out);
-                    self.process(&mut q, out, trace);
-                    return;
-                }
-                if !self.effective_player().nav_available() {
-                    self.trace_block(&mut trace, None, crate::BlockReason::NavDisabled);
-                    warn(out, "player navigation is turned off on this slide");
-                    return;
-                }
-                if forward && !self.can_next() {
-                    self.trace_block(&mut trace, None, crate::BlockReason::NextLocked);
-                    warn(out, "Next is locked until this slide is complete");
-                    return;
-                }
-                let (button, target) = if forward {
-                    (PlayerButton::Next, SlideTarget::Next)
-                } else {
-                    (PlayerButton::Previous, SlideTarget::Previous)
-                };
-                if !self.press_player_button(button, &mut q, out, trace.as_deref_mut(), &mut budget)
-                {
-                    return;
-                }
-                self.jump(&target, &mut q, out);
             }
             Input::GoTo { slide } => {
                 self.go_to_from_menu(slide, &mut q, out, &mut trace);

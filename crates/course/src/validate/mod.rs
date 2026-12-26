@@ -13,7 +13,7 @@ use crate::{
 
 mod languages;
 mod objects;
-mod player_buttons;
+pub(crate) mod player_buttons;
 mod questions;
 mod quiz;
 mod slides;
@@ -2293,8 +2293,8 @@ fn warn_dead_end(course: &Course, cx: &mut Ctx<'_>, slide: &Slide, si: usize, li
     });
 }
 
-/// Warn on any non-last slide the learner cannot go on from: its player bar is off,
-/// or its Next is replaced, and the slide, its layers and its master have no Next,
+/// Warn on any non-last slide the learner cannot go on from: its player bar or its
+/// Previous and Next are off, or its Next is replaced, and the slide, its layers and its master have no Next,
 /// Jump, or Exit trigger.
 fn check_bar_off_dead_ends(course: &Course, cx: &mut Ctx<'_>) {
     if cx.skip_warnings {
@@ -2314,7 +2314,7 @@ fn check_bar_off_dead_ends(course: &Course, cx: &mut Ctx<'_>) {
 }
 
 /// Its own, its layers' and its master's triggers (master triggers play on the slide).
-fn slide_has_forward_trigger(course: &Course, slide: &Slide) -> bool {
+pub(crate) fn slide_has_forward_trigger(course: &Course, slide: &Slide) -> bool {
     slide
         .triggers
         .iter()

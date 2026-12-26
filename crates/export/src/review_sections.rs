@@ -5,7 +5,8 @@ use std::collections::HashMap;
 
 use coursecraft_course::{
     Choice, ClipMap, Course, Layer, Object, ObjectKind, Question, QuestionKind, Slide, Trigger,
-    condition_sentence, retime_webvtt, sentence_spans, transcript_sidecar_src, trigger_sentence,
+    condition_sentence, navigation_sentences, retime_webvtt, sentence_spans,
+    transcript_sidecar_src, trigger_sentence,
 };
 use coursecraft_render::{MediaFetch, MediaSource};
 
@@ -232,6 +233,11 @@ pub(crate) fn review_sections(
                     &mut sink,
                     &[&trigger_sentence(course, scope.owner, trigger)],
                 );
+            }
+        }
+        if layer.is_none() {
+            for line in navigation_sentences(slide) {
+                sink.add(&[&line]);
             }
         }
         close("Triggers", &mut sink);

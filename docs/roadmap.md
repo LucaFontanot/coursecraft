@@ -1173,6 +1173,9 @@ player language, the caption style, start slides of scenes, and player preset fi
   (`@advMode`); prev/next locked until a condition (any trigger condition, not only a variable);
   "counted in slide numbers" and "shown in review" per slide (`@includeInSlideCounts`,
   `@showInReview`); swipe and keyboard shortcuts on or off; a start slide (M41's start section).
+  **Built (2026-12-26):** `slide.player` `auto_advance`, `next_when`, `previous_when`,
+  `uncounted` and `skip_in_review` (Properties › Slide › Player on this slide) and
+  `player.keyboard_shortcuts` (Player › Features). The project import does not read them yet.
 - **Player buttons with triggers**: Next, Previous, Submit and Menu raise the
   "player button pressed" event (M57), so a slide can replace or extend the default action
   (**built (2026-12-26)**: `player_button_pressed`), and custom player buttons (a tab or a bar button) can run triggers or open a lightbox slide.

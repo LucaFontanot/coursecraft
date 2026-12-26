@@ -13,7 +13,7 @@ use super::questions::Question;
 use super::theme::{
     Color, NamedTextStyle, TextStyle, Theme, deserialize_weight, effective_weight, is_default_theme,
 };
-use super::triggers::Trigger;
+use super::triggers::{Condition, Trigger};
 
 /// Version of the `course.json` schema this build reads and writes.
 pub const SCHEMA_VERSION: u32 = 1;
@@ -1493,6 +1493,11 @@ pub struct PlayerSettings {
     /// Swipe left (touch) to go to the next slide. See `swipe_prev`.
     #[serde(default = "yes", skip_serializing_if = "is_true")]
     pub swipe_next: bool,
+    /// The player's own keys: Space, the arrows, `M` and `C`. Keys that work a
+    /// focused control, Escape and `key_pressed` triggers do not depend on it.
+    /// Omitted when true.
+    #[serde(default = "yes", skip_serializing_if = "is_true")]
+    pub keyboard_shortcuts: bool,
     /// The author's caption look (font, size, colours, position). Omitted when
     /// every field is at its default.
     #[serde(default, skip_serializing_if = "crate::CaptionStyle::is_default")]
@@ -1527,6 +1532,7 @@ impl Default for PlayerSettings {
             resume: ResumeMode::Always,
             swipe_prev: true,
             swipe_next: true,
+            keyboard_shortcuts: true,
             caption_style: crate::CaptionStyle::default(),
             english_labels: false,
         }
@@ -1617,7 +1623,7 @@ pub enum NextRequirement {
 }
 
 /// Per-slide player settings. Omitted from JSON when unset.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SlidePlayerOverrides {
     /// Replaces `player.show_bar` on this slide.
@@ -1648,6 +1654,23 @@ pub struct SlidePlayerOverrides {
     /// See `swipe_prev`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub swipe_next: Option<bool>,
+    /// Go on to the next slide when the timeline ends, without waiting for the
+    /// learner. Omitted when false.
+    #[serde(default, skip_serializing_if = "is_false_bool")]
+    pub auto_advance: bool,
+    /// Next is locked while this condition does not hold, besides the
+    /// `next_requires` rule.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub next_when: Option<Condition>,
+    /// Previous is locked while this condition does not hold.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub previous_when: Option<Condition>,
+    /// Leave the slide out of the slide numbers and totals. Omitted when false.
+    #[serde(default, skip_serializing_if = "is_false_bool")]
+    pub uncounted: bool,
+    /// Leave the slide out of the answer review. Omitted when false.
+    #[serde(default, skip_serializing_if = "is_false_bool")]
+    pub skip_in_review: bool,
 }
 
 fn is_false_bool(value: &bool) -> bool {

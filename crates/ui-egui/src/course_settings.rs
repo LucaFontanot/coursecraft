@@ -591,6 +591,8 @@ pub struct CourseSettingsState {
     /// The course-wide "Swipe to navigate" switch: on only when both swipe
     /// directions are on (a slide may still part them).
     pub swipe_to_navigate: bool,
+    /// Whether the player's own keys work.
+    pub keyboard_shortcuts: bool,
     /// The author's caption defaults (Player tab › Captions).
     pub caption_font: Option<String>,
     /// Caption size in per cent of the displayed slide height.
@@ -650,6 +652,7 @@ impl CourseSettingsState {
         self.show_volume = course.player.show_volume;
         self.show_captions = course.player.show_captions;
         self.swipe_to_navigate = course.player.swipe_prev && course.player.swipe_next;
+        self.keyboard_shortcuts = course.player.keyboard_shortcuts;
         let caption = &course.player.caption_style;
         self.caption_font = caption.font.clone();
         self.caption_size_pct = f32::from(caption.size_permille) / 10.0;

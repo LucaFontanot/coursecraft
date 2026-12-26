@@ -62,6 +62,7 @@ slide tab ✅ (Enter opens it in the preview tab; single-click selects it). Ente
 | Mouse cursor | current cursor + Change… (opens the Mouse dialog: built-ins, picture from media or import, hotspot picker) | `slide.update` `{cursor}` | ✅ Properties › Slide row; editor canvas keeps the authoring cursor, Preview shows the slide's |
 | Buttons: Prev, Next, Submit | checkboxes | `slide.set_player_overrides` | ✅ |
 | Swipe: Prev, Next | checkboxes (Course default / On / Off, like the other player rows) | `slide.set_player_overrides` | ✅ Properties › Slide, "Player on this slide" rows |
+| Navigation rules: go on when the timeline ends, count in slide numbers, show in answer review, lock Next or Previous until a condition is true | checkboxes, with the condition editor under a lock that is on | `slide.set_player_overrides` `{auto_advance, uncounted, skip_in_review, next_when, previous_when}` | ✅ Properties › Slide, "Player on this slide" rows |
 | Player features | Player defaults / Custom | `slide.set_player_overrides` | ✅ |
 
 ### Timeline / States / Notes (bottom)

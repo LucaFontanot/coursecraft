@@ -245,6 +245,7 @@ fn format_block_reason(slide: Option<&Slide>, input: &Input, reason: &BlockReaso
             }
         }
         BlockReason::NextLocked => tl!("Clicked Next: Next is locked.").to_owned(),
+        BlockReason::PreviousLocked => tl!("Clicked Previous: Previous is locked.").to_owned(),
         BlockReason::NavDisabled => tl!("Navigation is disabled on this slide.").to_owned(),
         BlockReason::MenuDisabled => tl!("Menu navigation is disabled on this slide.").to_owned(),
         BlockReason::LightboxBlocksNav => {

@@ -707,7 +707,8 @@ pub fn objects_asked_visited(slide: &super::Slide) -> std::collections::BTreeSet
                 .question
                 .iter()
                 .filter_map(|q| q.correct_when.as_ref()),
-        );
+        )
+        .chain(slide.lock_conditions());
     for condition in conditions {
         collect(condition, 0, &mut out);
     }

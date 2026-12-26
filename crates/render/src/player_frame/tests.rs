@@ -4777,3 +4777,69 @@ fn previous_works_on_the_first_slide_when_a_trigger_waits_for_it() {
     let output = harness.run(&player, vec![key(egui::Key::ArrowLeft)]);
     assert_eq!(output.inputs, vec![Input::Previous]);
 }
+
+#[test]
+fn the_players_own_keys_can_be_turned_off() {
+    let mut course = Course::from_json(HELLO_JSON).expect("valid course");
+    course.player.keyboard_shortcuts = false;
+    let boxed: &'static Course = Box::leak(Box::new(course));
+    let mut player = Player::new(boxed).expect("valid player");
+    player.handle(&Input::Start);
+    let mut harness = Harness::new(1280.0, 720.0);
+    harness.run(&player, Vec::new());
+    for pressed in [egui::Key::M, egui::Key::ArrowRight, egui::Key::Space] {
+        let output = harness.run(&player, vec![key(pressed)]);
+        // A slide's own `key_pressed` triggers still hear the key.
+        assert!(
+            output
+                .inputs
+                .iter()
+                .all(|input| matches!(input, Input::KeyPressed { .. })),
+            "{pressed:?}: {:?}",
+            output.inputs
+        );
+        assert!(!harness.frame.drawer_open(), "{pressed:?}");
+    }
+
+    let next = harness
+        .frame
+        .chrome_rect(&ChromeButton::Next)
+        .expect("next button")
+        .center();
+    let output = harness.run(&player, click(next));
+    assert!(
+        output.inputs.contains(&Input::Next),
+        "the buttons still work"
+    );
+    assert_eq!(
+        crate::chrome::chrome_tooltip(&player, "nextTooltip"),
+        boxed.chrome_string("nextSlide"),
+        "the tooltip names no key"
+    );
+}
+
+#[test]
+fn a_locked_previous_is_dimmed_and_sends_nothing() {
+    let mut raw: serde_json::Value = serde_json::from_str(HELLO_JSON).expect("json");
+    raw["scenes"][0]["slides"][1]["player"] = serde_json::json!({
+        "previous_when": { "compare": { "variable": "Course.SlideNumber", "op": "eq", "value": 0 } }
+    });
+    let boxed: &'static Course = Box::leak(Box::new(
+        Course::from_json(&raw.to_string()).expect("valid course"),
+    ));
+    let mut player = Player::new(boxed).expect("valid player");
+    player.handle(&Input::Start);
+    let second = boxed.scenes[0].slides[1].id.clone();
+    player.handle(&Input::Jump {
+        slide: second.clone(),
+    });
+    assert!(crate::chrome::player_nav_limits(&player, &second).0);
+    let mut harness = Harness::new(1280.0, 720.0);
+    harness.run(&player, Vec::new());
+    let output = harness.run(&player, vec![key(egui::Key::ArrowLeft)]);
+    assert!(
+        !output.inputs.contains(&Input::Previous),
+        "{:?}",
+        output.inputs
+    );
+}
