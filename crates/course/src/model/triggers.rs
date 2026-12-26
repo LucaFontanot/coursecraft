@@ -460,7 +460,11 @@ pub enum Action {
     ExitCourse,
     /// Start the course again from its start slide with fresh progress, as a new launch
     /// with the same draw would.
-    RestartCourse,
+    RestartCourse {
+        /// Ask the learner first.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        confirm: bool,
+    },
     OpenUrl {
         url: String,
         /// Where the page opens; `None` is a new tab.

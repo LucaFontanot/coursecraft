@@ -2055,7 +2055,7 @@ fn trigger_editor_offers_restart_course() {
     let course = &harness.editor.session.course;
     let slide = course.slide("s1").expect("s1");
     let trigger = slide.triggers.last().expect("trigger");
-    assert_eq!(trigger.action, Action::RestartCourse);
+    assert_eq!(trigger.action, Action::RestartCourse { confirm: false });
 
     let form = crate::triggers::TriggerFormState::from_existing(0, trigger, slide, None, course);
     assert_eq!(form.action_tag, ActionTag::RestartCourse);

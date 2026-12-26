@@ -197,3 +197,22 @@ fn open_url_says_where_the_page_opens() {
         assert_eq!(errors(&course).len(), 1);
     }
 }
+
+#[test]
+fn a_restart_saves_the_question_only_when_it_asks() {
+    for (saved, words) in [
+        (json!({ "action": "restart_course" }), "Restart course when"),
+        (
+            json!({ "action": "restart_course", "confirm": true }),
+            "Ask whether to restart the course when",
+        ),
+    ] {
+        let course = course(&[on_click(saved.clone())], &[]);
+        assert!(errors(&course).is_empty());
+        let slide = course.slide("s1").expect("slide");
+        let action = serde_json::to_value(&slide.triggers[0].action).expect("json");
+        assert_eq!(action, saved);
+        let text = trigger_sentence(&course, slide, &slide.triggers[0]);
+        assert!(text.starts_with(words), "{text}");
+    }
+}

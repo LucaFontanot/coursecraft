@@ -277,7 +277,8 @@ fn action_words(course: &Course, slide: &Slide, action: &Action) -> String {
             format!("Complete course with status {status}")
         }
         Action::ExitCourse => "Exit course".to_owned(),
-        Action::RestartCourse => "Restart course".to_owned(),
+        Action::RestartCourse { confirm: false } => "Restart course".to_owned(),
+        Action::RestartCourse { confirm: true } => "Ask whether to restart the course".to_owned(),
         Action::OpenUrl { url, window } => match window {
             None => format!("Open URL {url}"),
             Some(UrlWindow::Same) => format!("Open URL {url} in the same window"),

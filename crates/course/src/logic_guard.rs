@@ -413,7 +413,7 @@ fn check_trigger_list(
 
 fn action_leaves_slide(action: &Action, play_pos: Option<(usize, usize)>) -> bool {
     match action {
-        Action::ExitCourse | Action::RestartCourse => true,
+        Action::ExitCourse | Action::RestartCourse { confirm: false } => true,
         Action::JumpToSlide { target } => match target {
             SlideTarget::Next => match play_pos {
                 Some((idx, total)) => idx.saturating_add(1) < total,
@@ -579,7 +579,7 @@ fn action_escapes_modal(
         Action::HideLayer { layer: Some(id) } => id == layer_id,
         Action::JumpToSlide { .. }
         | Action::ExitCourse
-        | Action::RestartCourse
+        | Action::RestartCourse { .. }
         | Action::CloseLightbox
         | Action::RetryQuiz
         | Action::ReviewQuiz => true,

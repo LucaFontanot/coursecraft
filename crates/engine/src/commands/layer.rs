@@ -888,7 +888,7 @@ fn remap_pasted_layer_trigger(
         | Action::PrintSlide
         | Action::CompleteCourse { .. }
         | Action::ExitCourse
-        | Action::RestartCourse
+        | Action::RestartCourse { .. }
         | Action::OpenUrl { .. }
         | Action::OpenFile { .. }
         | Action::RunJavaScript { .. }

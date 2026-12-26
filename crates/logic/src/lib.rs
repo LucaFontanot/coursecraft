@@ -813,6 +813,11 @@ pub enum Input {
     /// Close the enlarged picture, if one is open. The close button, a click on
     /// the backdrop and Escape send this.
     CloseZoom,
+    /// The learner's answer to "Start the course again?" ([`Player::restart_asked`]).
+    /// Escape sends `restart: false`.
+    AnswerRestart {
+        restart: bool,
+    },
     /// Close the modal video window, if one is open. The close button, a click
     /// on the backdrop and Escape send this.
     CloseVideoWindow,
@@ -1084,6 +1089,8 @@ pub enum Effect {
         code: String,
     },
     Exit,
+    /// The learner is asked whether to restart ([`Player::restart_asked`]).
+    RestartAsked,
     /// The course restarted from its start slide with fresh progress (`restart_course`).
     /// Emitted after the stops and before the start slide's `SlideEntered`.
     Restarted,
@@ -1455,6 +1462,10 @@ pub struct PlayerState {
     /// another time limit that ran out keeps the questions closed.
     #[serde(skip)]
     pub retry_refused: bool,
+    /// Runtime-only: whether a `restart_course` action with `confirm` waits for the
+    /// learner's answer.
+    #[serde(skip)]
+    pub restart_asked: bool,
     /// Bumped on every slide entry; queued events from an older slide are dropped.
     pub epoch: u64,
     /// Bumped on every base slide entry (restored when a lightbox closes).
@@ -1839,6 +1850,13 @@ impl<'c> Player<'c> {
     #[must_use]
     pub fn answer_required(&self) -> bool {
         self.st.answer_required
+    }
+
+    /// Whether the learner is asked to confirm a restart. The question is modal: until it is
+    /// answered with [`Input::AnswerRestart`] the learner can do nothing else.
+    #[must_use]
+    pub fn restart_asked(&self) -> bool {
+        self.st.restart_asked && !self.st.exited
     }
 
     /// Whether a retry was refused on the current slide (see "Time limit" in

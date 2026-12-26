@@ -641,6 +641,9 @@ impl<'c> Player<'c> {
         let suppressed_dc = self.suppress_next_double_click.take();
         let mut q = Queue::new();
         let mut budget = MAX_EVENTS_PER_INPUT;
+        if self.held_by_restart_question(input) {
+            return;
+        }
         if self.quiz_question_covered() && acts_on_slide(input) {
             warn(out, "the quiz is paused");
             self.trace_block(&mut trace, None, crate::BlockReason::QuizPaused);
@@ -1065,6 +1068,7 @@ impl<'c> Player<'c> {
                 self.drop_video_window(true, out);
                 return;
             }
+            Input::AnswerRestart { restart } => self.answer_restart(*restart, &mut q, out),
             Input::PanelScrolled { object, offset } => {
                 self.scroll_panel(object, *offset, out);
                 return;
@@ -2051,11 +2055,15 @@ impl<'c> Player<'c> {
                 q.clear();
                 out.push(Effect::Exit);
             }
-            Action::RestartCourse => {
+            Action::RestartCourse { confirm } => {
                 if self.st.exited {
                     return;
                 }
-                self.restart_course(q, out);
+                if *confirm {
+                    self.ask_restart(out);
+                } else {
+                    self.restart_course(q, out);
+                }
             }
             Action::OpenUrl { url, window } => out.push(Effect::OpenUrl {
                 url: url.clone(),

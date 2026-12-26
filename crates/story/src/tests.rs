@@ -2828,7 +2828,10 @@ fn restart_project_maps_to_restart_course() {
     let imported = import_story(&bytes, "T").unwrap();
     let slide = &imported.course.scenes[0].slides[1];
     assert_eq!(slide.triggers.len(), 1, "{:#?}", slide.triggers);
-    assert_eq!(slide.triggers[0].action, Action::RestartCourse);
+    assert_eq!(
+        slide.triggers[0].action,
+        Action::RestartCourse { confirm: false }
+    );
     assert!(
         matches!(&slide.triggers[0].when, Event::Click { object } if object == &slide.objects[0].id)
     );

@@ -980,7 +980,10 @@ pub(crate) fn render_action(
             )
         }
         Action::ExitCourse => rendered_plain("Exit course"),
-        Action::RestartCourse => rendered_plain("Restart course"),
+        Action::RestartCourse { confirm: false } => rendered_plain("Restart course"),
+        Action::RestartCourse { confirm: true } => {
+            rendered_plain("Ask whether to restart the course")
+        }
         Action::OpenUrl { url, window } => crate::trigger_actions::render_open_url(url, *window),
         Action::OpenFile { resource, download } => {
             crate::trigger_actions::render_open_file(course, resource, *download)
@@ -2659,6 +2662,8 @@ pub struct TriggerFormState {
     /// The file of the resources that opens.
     pub file_resource: String,
     pub file_download: bool,
+    /// Whether a restart asks the learner first.
+    pub restart_confirm: bool,
     pub move_path_object: String,
     pub move_path_id: String,
     pub move_to_start_object: String,
@@ -2779,6 +2784,7 @@ impl TriggerFormState {
             url_window: None,
             file_resource: String::new(),
             file_download: false,
+            restart_confirm: false,
             move_path_object: String::new(),
             move_path_id: String::new(),
             move_to_start_object: String::new(),
@@ -3009,7 +3015,10 @@ impl TriggerFormState {
                 s.complete_status = *status;
             }
             Action::ExitCourse => s.action_tag = ActionTag::ExitCourse,
-            Action::RestartCourse => s.action_tag = ActionTag::RestartCourse,
+            Action::RestartCourse { confirm } => {
+                s.action_tag = ActionTag::RestartCourse;
+                s.restart_confirm = *confirm;
+            }
             Action::OpenUrl { url, window } => {
                 s.action_tag = ActionTag::OpenUrl;
                 s.url_window = *window;
@@ -3378,7 +3387,9 @@ impl TriggerFormState {
                 status: self.complete_status,
             },
             ActionTag::ExitCourse => Action::ExitCourse,
-            ActionTag::RestartCourse => Action::RestartCourse,
+            ActionTag::RestartCourse => Action::RestartCourse {
+                confirm: self.restart_confirm,
+            },
             ActionTag::OpenUrl => Action::OpenUrl {
                 url: self.open_url.clone(),
                 window: self.url_window,
@@ -6463,6 +6474,7 @@ const TRIGGER_ROW_LABELS: &[&str] = &[
     "How",
     "Opens in",
     "Window size",
+    "First",
     "To state",
     "Video",
     "Cue",
@@ -6869,6 +6881,7 @@ pub(crate) fn render_action_fields(
             });
             crate::trigger_actions::url_window_fields(form, ui);
         }
+        ActionTag::RestartCourse => crate::trigger_actions::restart_fields(form, ui),
         ActionTag::OpenFile => crate::trigger_actions::file_fields(form, ui, course),
         ActionTag::MoveOnPath => {
             trigger_row(ui, "Object", |ui| {
@@ -7114,7 +7127,6 @@ pub(crate) fn render_action_fields(
         | ActionTag::ExitReview
         | ActionTag::PrintSlide
         | ActionTag::ExitCourse
-        | ActionTag::RestartCourse
         | ActionTag::CloseLightbox => {}
     }
 }

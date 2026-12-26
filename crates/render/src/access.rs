@@ -654,6 +654,36 @@ pub fn build_access_tree(
         screen: false,
     });
 
+    // The question whether to restart is a modal dialog named by the question.
+    if player.restart_asked() {
+        nodes.push(AccessNode {
+            key: "dialog:restart".to_owned(),
+            role: AccessRole::Dialog,
+            label: player.course().chrome_string("restartPrompt").to_owned(),
+            value: None,
+            options: Vec::new(),
+            checked: None,
+            pressed: None,
+            expanded: None,
+            hint: None,
+            parent: None,
+            labelled_by: None,
+            described_by: None,
+            radio_group: None,
+            disabled: false,
+            current: false,
+            target: None,
+            rect: Rect::NOTHING,
+            screen: false,
+        });
+        push_chrome_nodes(player, frame, items, slide, &list, &mut nodes);
+        return AccessTree {
+            title,
+            nodes,
+            question_answer: question_answer_summary(player, slide),
+        };
+    }
+
     // An enlarged picture is a modal dialog named by the picture's alt text. Only its
     // close button follows; the slide behind it is not read.
     if let Some(zoomed) = player.zoomed_object() {
@@ -3634,6 +3664,20 @@ fn target_node(
                     None,
                     None,
                 ),
+                ChromeButton::KeepGoing | ChromeButton::ConfirmRestart => (
+                    course
+                        .chrome_string(if *button == ChromeButton::KeepGoing {
+                            "restartKeepGoing"
+                        } else {
+                            "startOver"
+                        })
+                        .to_owned(),
+                    frame.chrome_rect(button).unwrap_or(Rect::NOTHING),
+                    AccessRole::Button,
+                    None,
+                    None,
+                    None,
+                ),
                 ChromeButton::CloseVideoWindow => (
                     course.chrome_string("closeVideoWindow").to_owned(),
                     frame
@@ -3714,6 +3758,8 @@ fn chrome_key(button: &ChromeButton) -> String {
         ChromeButton::CloseLightbox => "close-lightbox".to_owned(),
         ChromeButton::CloseZoom => "close-zoom".to_owned(),
         ChromeButton::CloseVideoWindow => "close-video-window".to_owned(),
+        ChromeButton::KeepGoing => "restart-keep-going".to_owned(),
+        ChromeButton::ConfirmRestart => "restart-confirm".to_owned(),
     }
 }
 

@@ -2350,7 +2350,7 @@ fn slide_has_forward_trigger(course: &Course, slide: &Slide) -> bool {
                             | crate::SlideTarget::Id(_)
                             | crate::SlideTarget::Scene(_),
                     } | crate::Action::ExitCourse
-                        | crate::Action::RestartCourse
+                        | crate::Action::RestartCourse { .. }
                 )
         })
 }

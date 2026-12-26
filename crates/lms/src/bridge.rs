@@ -881,6 +881,7 @@ impl LmsBridge {
                 | Effect::MediaMute { .. }
                 | Effect::ReviewChanged { .. }
                 | Effect::Print { .. }
+                | Effect::RestartAsked
                 | Effect::Warning { .. } => {}
             }
         }

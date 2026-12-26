@@ -160,6 +160,11 @@ pub const CHROME_STRINGS: &[(&str, &str)] = &[
     ("printBlocked", "Allow pop-ups to print this page."),
     ("printTitle", "Certificate"),
     ("startOver", "Start over"),
+    (
+        "restartPrompt",
+        "Start the course again? Your progress and answers will be cleared.",
+    ),
+    ("restartKeepGoing", "Keep going"),
     ("resumePrompt", "Do you want to go on where you left off?"),
     ("resumeCourse", "Resume"),
     ("video", "Video"),

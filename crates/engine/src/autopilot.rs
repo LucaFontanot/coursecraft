@@ -522,6 +522,14 @@ impl AutopilotRunner {
             }
         }
 
+        // Asked whether to restart, the learner goes on: a restart would loop the walk.
+        if player.restart_asked() {
+            active.pending_inputs.clear();
+            active
+                .pending_inputs
+                .push_back(Input::AnswerRestart { restart: false });
+        }
+
         // If no queued inputs, decide the next action from current Player state.
         if active.pending_inputs.is_empty() {
             match decide_next_inputs(course, &player, &mut active) {
@@ -1203,7 +1211,7 @@ fn is_safe_exploratory_object(
             Action::RetryQuiz
             | Action::ReviewQuiz
             | Action::ExitCourse
-            | Action::RestartCourse
+            | Action::RestartCourse { .. }
             | Action::SubmitQuestion
             | Action::LightboxSlide { .. } => return false,
             _ => {}

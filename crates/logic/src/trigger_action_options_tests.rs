@@ -160,3 +160,43 @@ fn open_url_tells_the_host_where_and_the_event_goes_on() {
     }));
     assert_eq!(p.state().visible_layers, ["l1"]);
 }
+
+#[test]
+fn a_restart_that_asks_waits_for_the_answer() {
+    let c = course(&[
+        on_click(json!({ "action": "show_layer", "layer": "l1" })),
+        on_click(json!({ "action": "restart_course", "confirm": true })),
+        on_click(json!({ "action": "show_layer", "layer": "l3" })),
+    ]);
+    let mut p = started(&c);
+    let fx = click(&mut p);
+    assert!(fx.contains(&Effect::RestartAsked) && !fx.contains(&Effect::Restarted));
+    assert!(p.restart_asked());
+    assert_eq!(p.state().visible_layers, ["l1", "l3"]);
+
+    // The question holds the learner back, not the course's time.
+    assert!(click(&mut p).is_empty());
+    assert!(p.handle(&Input::Next).is_empty());
+    p.handle(&Input::Tick { ms: 300 });
+    assert!(p.restart_asked());
+
+    for no in [
+        Input::AnswerRestart { restart: false },
+        Input::KeyPressed {
+            key: "Escape".into(),
+        },
+    ] {
+        let fx = p.handle(&no);
+        assert!(!p.restart_asked() && !fx.contains(&Effect::Restarted));
+        assert_eq!(p.state().visible_layers, ["l1", "l3"]);
+        click(&mut p);
+        assert!(p.restart_asked());
+    }
+
+    let fx = p.handle(&Input::AnswerRestart { restart: true });
+    assert!(fx.contains(&Effect::Restarted));
+    assert!(!p.restart_asked());
+    assert!(p.state().visible_layers.is_empty());
+    let fx = p.handle(&Input::AnswerRestart { restart: true });
+    assert!(!fx.contains(&Effect::Restarted), "nothing was asked");
+}

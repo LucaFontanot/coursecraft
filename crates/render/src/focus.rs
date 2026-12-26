@@ -92,6 +92,10 @@ pub enum ChromeButton {
     CloseZoom,
     /// The × button on a video opened in a new window.
     CloseVideoWindow,
+    /// Do not restart: the safe answer to the question.
+    KeepGoing,
+    /// Restart the course.
+    ConfirmRestart,
 }
 
 /// A chrome preference change that the frame applies after the focus update.
@@ -555,6 +559,13 @@ pub(crate) fn build_list_with_visibility(
     visibility: ChromeVisibility,
     drawer: &DrawerView,
 ) -> Vec<FocusTarget> {
+    // The question whether to restart is modal over everything else.
+    if player.restart_asked() {
+        return vec![
+            FocusTarget::Chrome(ChromeButton::KeepGoing),
+            FocusTarget::Chrome(ChromeButton::ConfirmRestart),
+        ];
+    }
     // An enlarged picture is modal: the close button is the only stop.
     if player.zoomed_object().is_some() {
         return vec![FocusTarget::Chrome(ChromeButton::CloseZoom)];
@@ -777,7 +788,7 @@ pub(crate) fn build_list_with_notice(
     if player.quiz_question_covered() {
         list.retain(|target| matches!(target, FocusTarget::Chrome(_)));
     }
-    if player.dialog_layer_open() {
+    if player.dialog_layer_open() || player.restart_asked() {
         return list;
     }
     if review_showing {
@@ -1060,6 +1071,10 @@ pub struct FocusManager {
     pending_dialog_opener: Option<(String, FocusTarget)>,
     /// Dialog layer id that newly opened during the most recent rebuild.
     opened_dialog_this_frame: Option<String>,
+    /// Whether the question about a restart showed on the last rebuild.
+    restart_asked: bool,
+    /// What had the focus before the question.
+    restart_return: Option<FocusTarget>,
     /// Whether a picture was enlarged on the last rebuild.
     zoom_open: bool,
     /// The picture focus returns to when the enlarged view closes.
@@ -1827,6 +1842,31 @@ impl FocusManager {
         }
     }
 
+    /// Move the focus to the question about a restart when it opens, and back when it closes.
+    /// Whether the question decides the focus on this rebuild.
+    fn follow_restart_question(
+        &mut self,
+        player: &Player<'_>,
+        list: &[FocusTarget],
+        slide_changed: bool,
+    ) -> bool {
+        let asked = player.restart_asked();
+        let was_asked = std::mem::replace(&mut self.restart_asked, asked);
+        if asked {
+            if !was_asked {
+                self.restart_return = self.focused.clone();
+                self.focused = list.first().cloned();
+            }
+            return true;
+        }
+        let back = self.restart_return.take();
+        if !was_asked || slide_changed {
+            return false;
+        }
+        self.focused = back.filter(|target| list.contains(target));
+        true
+    }
+
     /// Rebuild the list and move focus after a slide, layer or drawer change.
     ///
     /// Returns whether the slide changed this frame.
@@ -1874,7 +1914,11 @@ impl FocusManager {
             .cloned()
             .collect();
 
-        if zoom_opened {
+        if self.follow_restart_question(player, &new_list, slide_changed) {
+            self.auto_first = false;
+            self.drag = None;
+            self.hotspot_cursor = None;
+        } else if zoom_opened {
             self.zoom_return = zoomed.clone().map(FocusTarget::Object);
             self.focused = new_list.first().cloned();
             self.auto_first = false;
@@ -3090,6 +3134,12 @@ impl FocusManager {
             }
             Some(FocusTarget::Chrome(ChromeButton::CloseVideoWindow)) => {
                 inputs.push(Input::CloseVideoWindow);
+            }
+            Some(FocusTarget::Chrome(ChromeButton::KeepGoing)) => {
+                inputs.push(Input::AnswerRestart { restart: false });
+            }
+            Some(FocusTarget::Chrome(ChromeButton::ConfirmRestart)) => {
+                inputs.push(Input::AnswerRestart { restart: true });
             }
             Some(FocusTarget::VideoControl { object, control }) => match control {
                 VideoControlKind::PlayPause => inputs.push(Input::VideoPlayPause { object }),

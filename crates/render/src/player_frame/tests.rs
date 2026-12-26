@@ -4731,3 +4731,44 @@ fn without_the_question_the_gate_has_one_button() {
     assert!(harness.frame.start_button_rect().is_some());
     assert!(harness.frame.start_fresh_button_rect().is_none());
 }
+
+#[test]
+fn the_restart_question_takes_every_press_and_gives_the_answer() {
+    let mut course = Course::from_json(HELLO_JSON).expect("valid course");
+    let ask = serde_json::from_value(serde_json::json!({
+        "when": { "event": "timeline_starts" },
+        "action": { "action": "restart_course", "confirm": true }
+    }))
+    .expect("trigger");
+    let first = course.start_slide.clone();
+    let slide = course
+        .scenes
+        .iter_mut()
+        .flat_map(|scene| &mut scene.slides)
+        .find(|slide| first.as_ref().is_none_or(|id| *id == slide.id))
+        .expect("start slide");
+    slide.triggers.push(ask);
+    for (width, height) in [(1280.0, 720.0), (320.0, 568.0)] {
+        let mut player = Player::new(&course).expect("player");
+        player.handle(&Input::Start);
+        assert!(player.restart_asked());
+        let mut harness = Harness::new(width, height);
+        harness.run(&player, Vec::new());
+        let rect = |harness: &Harness, button| harness.frame.chrome_rect(&button).expect("button");
+        let keep = rect(&harness, crate::focus::ChromeButton::KeepGoing);
+        let again = rect(&harness, crate::focus::ChromeButton::ConfirmRestart);
+        assert!(!keep.intersects(again), "{keep:?} {again:?}");
+        assert!(
+            harness
+                .run(&player, click(Pos2::new(4.0, 4.0)))
+                .inputs
+                .is_empty()
+        );
+        for (at, restart) in [(keep.center(), false), (again.center(), true)] {
+            let inputs = harness.run(&player, click(at)).inputs;
+            assert_eq!(inputs, [Input::AnswerRestart { restart }]);
+        }
+        let inputs = harness.run(&player, vec![key(egui::Key::Escape)]).inputs;
+        assert_eq!(inputs, [Input::AnswerRestart { restart: false }]);
+    }
+}

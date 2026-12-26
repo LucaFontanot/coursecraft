@@ -218,6 +218,10 @@ fn the_new_actions_round_trip_and_read_well() {
             }),
             "Open URL https://example.com in a window of 640 by 480 pixels",
         ),
+        (
+            json!({ "action": "restart_course", "confirm": true }),
+            "Ask whether to restart the course",
+        ),
         (json!({ "action": "stop_all_media" }), "Stop all media"),
         (
             json!({ "action": "set_focus", "object": "go" }),

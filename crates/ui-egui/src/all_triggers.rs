@@ -100,7 +100,7 @@ fn kind_of(action: &Action) -> ActionTag {
         Action::PrintSlide => ActionTag::PrintSlide,
         Action::CompleteCourse { .. } => ActionTag::CompleteCourse,
         Action::ExitCourse => ActionTag::ExitCourse,
-        Action::RestartCourse => ActionTag::RestartCourse,
+        Action::RestartCourse { .. } => ActionTag::RestartCourse,
         Action::OpenUrl { .. } => ActionTag::OpenUrl,
         Action::OpenFile { .. } => ActionTag::OpenFile,
         Action::MoveOnPath { .. } => ActionTag::MoveOnPath,

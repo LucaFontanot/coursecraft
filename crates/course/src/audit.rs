@@ -585,7 +585,7 @@ impl Audit<'_> {
                         | Event::TimelineReaches { layer: None, .. }
                 ) && matches!(
                     t.action,
-                    Action::JumpToSlide { .. } | Action::ExitCourse | Action::RestartCourse
+                    Action::JumpToSlide { .. } | Action::ExitCourse | Action::RestartCourse { .. }
                 )
             })
         {
@@ -608,7 +608,7 @@ impl Audit<'_> {
                 trigger.action,
                 Action::JumpToSlide { .. }
                     | Action::ExitCourse
-                    | Action::RestartCourse
+                    | Action::RestartCourse { .. }
                     | Action::SubmitQuestion
             ) {
                 continue;

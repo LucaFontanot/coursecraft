@@ -299,3 +299,13 @@ pub(crate) fn url_window_fields(form: &mut TriggerFormState, ui: &mut Ui) {
         None => {}
     }
 }
+
+/// Whether the learner is asked before the course starts again.
+pub(crate) fn restart_fields(form: &mut TriggerFormState, ui: &mut Ui) {
+    trigger_row(ui, "First", |ui| {
+        ui.checkbox(&mut form.restart_confirm, tl!("Ask the learner"))
+            .on_hover_text(tl!(
+                "The question is a player text: Home › Player › Text labels"
+            ));
+    });
+}

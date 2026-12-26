@@ -572,7 +572,7 @@ fn check_template_trigger(
         Action::RunJavaScript { .. } | Action::OpenUrl { .. } => return,
         Action::CompleteCourse { .. }
         | Action::ExitCourse
-        | Action::RestartCourse
+        | Action::RestartCourse { .. }
         | Action::SubmitResults
         | Action::RetryQuiz
         | Action::ReviewQuiz

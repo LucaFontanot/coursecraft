@@ -860,14 +860,18 @@ Actions `retry_quiz`, `review_quiz` and `exit_review` (no fields) are available 
 
 ## Restart course
 
-`restart_course` (no fields) starts the course again as a new launch would. It runs four steps, in this order:
+`restart_course {confirm?}` starts the course again as a new launch would; with `confirm: true` it asks the learner first (below). It runs four steps, in this order:
 
 1. **Lightbox and review.** An open lightbox closes (its media stops and `lightbox_closed` is emitted, as for a jump). While answer review is on, review ends: `reviewing_from` is cleared and `ReviewChanged { reviewing: false }` is emitted.
 2. **Stops.** Every playing or paused media object and the course's background audio get `Media { Stop }`. Then `Effect::Restarted` is emitted.
 3. **Fresh state.** The state becomes what a new launch with the same `draw_seed` would have: no visited slides, variables at their initial values, no answers, results, `quiz_attempts`, review snapshots, visited links, object states, saved slides, timers, offsets, visit history or slides-left-behind timeline completion. It keeps exactly the learner's playback speed (`speed_quarters`, `speed_carry`), `host`, `time_spent`, `slides_tracking_reported` and `draw_seed`, so a retry's redraw stays. The slide-visit epoch keeps counting, so nothing queued before the restart runs afterwards.
 4. **Start slide.** The start slide is entered through the normal slide entry, as `Input::Start` does: `slide_entered`, its `timeline_starts` and 0 ms autoplay run, and background audio starts again with `Media { Play }`. In a partial preview the start slide is the subset's designated start slide (its first slide, unless the preview named another slide in the subset, as a scene preview does), and the restart does not count as leaving the subset. Like `jump_to_slide` and `exit_course`, it ends the event: later triggers of the same event do not run.
 
-After `exit_course` the action does nothing. Hosts:
+After `exit_course` the action does nothing.
+
+**Asking first (`confirm: true`).** The action emits `Effect::RestartAsked` and `Player::restart_asked()` turns true; nothing else happens yet, and the later triggers of the event still run. The player shows a question over the whole window (label `restartPrompt`) with two buttons: `restartKeepGoing`, which comes first and has the focus, and `startOver`. The buttons send `Input::AnswerRestart { restart }`; Escape answers `false`. `true` runs the four steps above, `false` closes the question and the focus goes back to where it was. While the question shows it is a modal dialog: every other learner input (clicks, keys, navigation, answers, player controls) is ignored, while time, media and the course's own triggers go on, as behind an enlarged picture. Asking again while the question shows does nothing. An answer when nothing was asked does nothing. The question is never saved: a relaunch starts without it. In a `slide_left` trigger the question shows on the next slide. The autopilot always answers `false`; the MP4 export has no learner to ask and goes on.
+
+Hosts:
 
 - **LMS bridge (SCORM 1.2 and 2004).** `restarted` is a durable change: the fresh `suspend_data` is written at once (with the start slide's location) and committed. A status or score already reported stays; SCORM cannot take a completion back. The xAPI and cmi5 progress document is marked dirty the same way.
 - **Media driver.** Stops every sound and video, as at `exit`.
@@ -1365,7 +1369,7 @@ Data without these reports (written by an earlier version, or `cc1:`) has them w
 
 ## Effects
 
-The renderer and LMS bridge consume these: `slide_entered`, `layer_shown`, `layer_hidden`, `state_changed`, `object_visited`, `variable_changed`, `media`, `media_seek`, `video_watched`, `timeline_paused/resumed`, `choice_selected`, `text_entry_changed`, `sequence_changed`, `match_changed`, `hotspot_marked`, `item_dropped`, `object_moved`, `object_dropped`, `answer_required`, `question_answered`, `score`, `quiz_result`, `quiz_time`, `completion`, `open_url`, `download_file`, `run_javascript`, `lightbox_opened`, `lightbox_closed`, `review_changed`, `print`, `exit`, `restarted`, `language_changed` and `warning`.
+The renderer and LMS bridge consume these: `slide_entered`, `layer_shown`, `layer_hidden`, `state_changed`, `object_visited`, `variable_changed`, `media`, `media_seek`, `video_watched`, `timeline_paused/resumed`, `choice_selected`, `text_entry_changed`, `sequence_changed`, `match_changed`, `hotspot_marked`, `item_dropped`, `object_moved`, `object_dropped`, `answer_required`, `question_answered`, `score`, `quiz_result`, `quiz_time`, `completion`, `open_url`, `download_file`, `run_javascript`, `lightbox_opened`, `lightbox_closed`, `review_changed`, `print`, `exit`, `restart_asked`, `restarted`, `language_changed` and `warning`.
 
 `Effect::Print { slide, exclude }` asks the host to render the named slide without the excluded objects and offer it for printing; the LMS bridge ignores it because it changes no durable state. The bare desktop player logs that printing works in the published course or the editor preview.
 

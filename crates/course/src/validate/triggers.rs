@@ -251,7 +251,7 @@ fn action_leaves(action: &Action) -> bool {
         Action::JumpToSlide { .. }
             | Action::LightboxSlide { .. }
             | Action::CloseLightbox
-            | Action::RestartCourse
+            | Action::RestartCourse { confirm: false }
             | Action::RetryQuiz
             | Action::ReviewQuiz
             | Action::ExitReview
@@ -502,7 +502,7 @@ fn check_action(
         | Action::PrintSlide
         | Action::CompleteCourse { .. }
         | Action::ExitCourse
-        | Action::RestartCourse
+        | Action::RestartCourse { .. }
         | Action::CloseLightbox => {}
         Action::LightboxSlide { slide: target } => {
             if target == &slide.id {

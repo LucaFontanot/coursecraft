@@ -3192,7 +3192,7 @@ fn describe_covers_all_action_and_event_variants() {
             "Complete course with status incomplete",
         ),
         (Action::ExitCourse, "Exit course"),
-        (Action::RestartCourse, "Restart course"),
+        (Action::RestartCourse { confirm: false }, "Restart course"),
         (
             Action::OpenUrl {
                 url: "https://example.com".into(),

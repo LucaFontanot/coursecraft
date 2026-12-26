@@ -4657,7 +4657,7 @@ fn remap_action(action: &mut Action, r: &Remap<'_>) -> bool {
         | Action::PrintSlide
         | Action::CompleteCourse { .. }
         | Action::ExitCourse
-        | Action::RestartCourse
+        | Action::RestartCourse { .. }
         | Action::OpenUrl { .. }
         | Action::RunJavaScript { .. }
         | Action::CloseLightbox => true,
