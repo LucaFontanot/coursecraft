@@ -108,6 +108,8 @@ markMissed	Doğru cevap
 printBlocked	Bu sayfayı yazdırmak için açılır pencerelere izin verin.
 printTitle	Sertifika
 startOver	Baştan başla
+resumePrompt	Kaldığınız yerden devam etmek istiyor musunuz?
+resumeCourse	Devam et
 video	Video
 audio	Ses
 image	Resim

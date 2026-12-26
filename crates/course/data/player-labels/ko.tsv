@@ -108,6 +108,8 @@ markMissed	올바른 답
 printBlocked	이 페이지를 인쇄하려면 팝업을 허용하세요.
 printTitle	수료증
 startOver	처음부터 다시 시작
+resumePrompt	중단한 곳부터 계속하시겠습니까?
+resumeCourse	이어서 하기
 video	동영상
 audio	오디오
 image	이미지

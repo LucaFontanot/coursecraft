@@ -108,6 +108,8 @@ markMissed	Bonne réponse
 printBlocked	Autorisez les fenêtres pop-up pour imprimer cette page.
 printTitle	Certificat
 startOver	Recommencer
+resumePrompt	Voulez-vous reprendre là où vous vous êtes arrêté ?
+resumeCourse	Reprendre
 video	Vidéo
 audio	Audio
 image	Image

@@ -108,6 +108,8 @@ markMissed	Đáp án đúng
 printBlocked	Hãy cho phép cửa sổ bật lên để in trang này.
 printTitle	Chứng chỉ
 startOver	Bắt đầu lại
+resumePrompt	Bạn có muốn tiếp tục từ chỗ đã dừng không?
+resumeCourse	Tiếp tục
 video	Video
 audio	Âm thanh
 image	Hình ảnh

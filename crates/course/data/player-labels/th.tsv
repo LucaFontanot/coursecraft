@@ -108,6 +108,8 @@ markMissed	คำตอบที่ถูกต้อง
 printBlocked	อนุญาตป๊อปอัปเพื่อพิมพ์หน้านี้
 printTitle	ใบรับรอง
 startOver	เริ่มใหม่ตั้งแต่ต้น
+resumePrompt	ต้องการเรียนต่อจากจุดที่ค้างไว้หรือไม่
+resumeCourse	เรียนต่อ
 video	วิดีโอ
 audio	เสียง
 image	รูปภาพ

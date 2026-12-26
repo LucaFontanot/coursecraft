@@ -108,6 +108,8 @@ markMissed	Respuesta correcta
 printBlocked	Permite las ventanas emergentes para imprimir esta página.
 printTitle	Certificado
 startOver	Empezar de nuevo
+resumePrompt	¿Quieres continuar donde lo dejaste?
+resumeCourse	Continuar
 video	Video
 audio	Audio
 image	Imagen

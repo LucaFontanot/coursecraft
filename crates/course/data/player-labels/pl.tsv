@@ -108,6 +108,8 @@ markMissed	Prawidłowa odpowiedź
 printBlocked	Zezwól na wyskakujące okienka, aby wydrukować tę stronę.
 printTitle	Certyfikat
 startOver	Zacznij od nowa
+resumePrompt	Czy chcesz kontynuować od miejsca, w którym kurs został przerwany?
+resumeCourse	Kontynuuj
 video	Wideo
 audio	Dźwięk
 image	Obraz
