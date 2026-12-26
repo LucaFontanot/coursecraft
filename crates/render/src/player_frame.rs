@@ -2020,6 +2020,14 @@ impl PlayerFrame {
         show_nav: bool,
     ) -> Vec<Input> {
         self.focus.flush_external_keys(ui);
+        if player.restart_asked() {
+            // A search field of a menu that stays on screen does not keep the keys.
+            ui.memory_mut(|memory| {
+                if let Some(field) = memory.focused() {
+                    memory.surrender_focus(field);
+                }
+            });
+        }
         if ui.ctx().text_edit_focused() || egui::Popup::is_any_open(ui.ctx()) {
             return Vec::new();
         }

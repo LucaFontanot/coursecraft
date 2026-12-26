@@ -5469,6 +5469,7 @@ fn show_triggers(editor: &mut crate::Editor, ui: &mut Ui, actions: &mut Vec<(&'s
                                                 copy_selected_clicked = true;
                                             } else {
                                                 editor_ui.copied_triggers = vec![trig.clone()];
+                                                editor_ui.copied_triggers_synced.clear();
                                                 copy_clicked = true;
                                             }
                                             ui.close();
@@ -5945,6 +5946,8 @@ pub(crate) fn copy_selected_triggers(editor: &mut crate::Editor) {
     }
     let n = copied.len();
     editor.ui.copied_triggers = copied;
+    // Made again also for a trigger equal to the last one copied: it may be on another slide.
+    editor.ui.copied_triggers_synced.clear();
     if n == 1 {
         editor.set_status(tl!("Copied"));
     } else {

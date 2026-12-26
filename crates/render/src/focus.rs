@@ -1902,13 +1902,13 @@ impl FocusManager {
         if asked {
             if !was_asked {
                 self.restart_return = self.focused.clone();
-                self.restart_entry = player.slide_entry_seq();
+                self.restart_entry = player.state().epoch;
                 self.focused = list.first().cloned();
             }
             return true;
         }
         let back = self.restart_return.take();
-        if was_asked && self.restart_entry != player.slide_entry_seq() {
+        if was_asked && self.restart_entry != player.state().epoch {
             // The course started again: what was typed belongs to the run before.
             self.text_buffers.clear();
         }
@@ -4091,7 +4091,7 @@ fn consume(ui: &Ui, key: Key) -> bool {
 }
 
 /// Whether a key held down on `target` presses it only once: the buttons that leave the
-/// slide, answer the question or open the menu.
+/// slide, answer the question, open the menu or answer whether to restart.
 pub(crate) fn presses_once(target: &FocusTarget) -> bool {
     matches!(
         target,
@@ -4101,6 +4101,8 @@ pub(crate) fn presses_once(target: &FocusTarget) -> bool {
                 | ChromeButton::Submit
                 | ChromeButton::Outline
                 | ChromeButton::BarTab(_)
+                | ChromeButton::KeepGoing
+                | ChromeButton::ConfirmRestart
         )
     )
 }

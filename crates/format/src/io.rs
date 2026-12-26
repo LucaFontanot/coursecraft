@@ -263,15 +263,36 @@ const OPENED_BY_THE_COMPUTER: [&str; 35] = [
     "ogg", "m4a", "aac", "flac", "mp4", "m4v", "webm", "mov", "mkv", "zip",
 ];
 
-/// Whether the file is an older Office document inside, whatever its name says. Those can hold
-/// macros, and Office goes by the content. A file that cannot be read counts as one.
-fn is_older_office_file(file: &Path) -> bool {
+/// Whether the content of a file of an allowed `kind` is what the name says. Office goes by
+/// the content, so a document with macros must not come in as `letter.docx` or `table.csv`.
+/// Only the kinds an office program opens are looked into; a file that cannot be read fails.
+fn content_fits_its_name(file: &Path, kind: &str) -> bool {
     use std::io::Read as _;
-    const SIGNATURE: [u8; 8] = [0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1];
-    let mut start = Vec::with_capacity(SIGNATURE.len());
-    match std::fs::File::open(file) {
-        Ok(open) => open.take(8).read_to_end(&mut start).is_err() || start == SIGNATURE,
-        Err(_) => true,
+    const OLDER_OFFICE: [u8; 8] = [0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1];
+    const ZIP: &[u8] = b"PK\x03\x04";
+    let mut start = Vec::new();
+    let read = std::fs::File::open(file).and_then(|open| open.take(1024).read_to_end(&mut start));
+    if read.is_err() || start.starts_with(&OLDER_OFFICE) {
+        return false;
+    }
+    match kind {
+        "docx" | "xlsx" | "pptx" => start.starts_with(ZIP),
+        "txt" | "md" | "csv" | "vtt" | "srt" => {
+            let text = start.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(&start);
+            let text = text.trim_ascii_start();
+            let wide = [&b"\xFF\xFE"[..], b"\xFE\xFF"]
+                .iter()
+                .any(|mark| start.starts_with(mark));
+            // Rich text, a package, or a web page or web archive saved by Office.
+            let other = [&b"{\\rt"[..], b"PK", b"<", b"MIME-Version"]
+                .iter()
+                .any(|sign| {
+                    text.get(..sign.len())
+                        .is_some_and(|t| t.eq_ignore_ascii_case(sign))
+                });
+            !wide && !other
+        }
+        _ => true,
     }
 }
 
@@ -283,7 +304,7 @@ pub fn media_file_url(media_dir: &Path, url: &str) -> Option<String> {
     let src = coursecraft_course::media_url_src(url)?;
     let file = contained_media_path(media_dir, &src)?;
     let kind = file.extension()?.to_str()?.to_ascii_lowercase();
-    if !OPENED_BY_THE_COMPUTER.contains(&kind.as_str()) || is_older_office_file(&file) {
+    if !OPENED_BY_THE_COMPUTER.contains(&kind.as_str()) || !content_fits_its_name(&file, &kind) {
         return None;
     }
     Some(file_url(file.to_str()?))
@@ -630,7 +651,23 @@ mod tests {
             let url = format!("media/{name}");
             assert_eq!(media_file_url(&media_dir, &url), None, "{name}");
         }
-        std::fs::write(media_dir.join("SHEET.XLSX"), b"sheet").expect("write inside");
+        for (name, inside) in [
+            ("rich.docx", &b"{\\rtf1 words}"[..]),
+            ("empty.xlsx", b""),
+            ("rich.txt", b"\xEF\xBB\xBF \n{\\RTF1 words}"),
+            (
+                "page.csv",
+                b"<html xmlns:o=\"urn:schemas-microsoft-com:office:office\">",
+            ),
+            ("archive.csv", b"mime-version: 1.0"),
+        ] {
+            std::fs::write(media_dir.join(name), inside).expect("write inside");
+            let url = format!("media/{name}");
+            assert_eq!(media_file_url(&media_dir, &url), None, "{name}");
+        }
+        std::fs::write(media_dir.join("names.csv"), "Name;Città\n").expect("write inside");
+        assert!(media_file_url(&media_dir, "media/names.csv").is_some());
+        std::fs::write(media_dir.join("SHEET.XLSX"), b"PK\x03\x04 sheet").expect("write inside");
         assert!(media_file_url(&media_dir, "media/SHEET.XLSX").is_some());
         #[cfg(unix)]
         if std::os::unix::fs::symlink(media_dir.join("run.desktop"), media_dir.join("guide.pdf"))
