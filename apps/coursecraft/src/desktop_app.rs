@@ -229,6 +229,7 @@ impl EditorApp {
         editor.set_flow_arrows(prefs.flow_arrows);
         editor.ui.prefs.show_off_slide_objects = prefs.show_off_slide_objects;
         editor.set_preview_device(prefs.preview_device);
+        editor.set_preview_settings(prefs.preview_settings);
         editor.set_text_unit(prefs.text_unit);
         editor.set_renderer(prefs.renderer);
         editor.set_agent_exe_path(
@@ -1935,6 +1936,10 @@ impl EditorApp {
             EditorRequest::SetPreviewDevice(device) => {
                 self.prefs.preview_device = device;
                 self.editor.set_preview_device(device);
+                self.save_prefs();
+            }
+            EditorRequest::SetPreviewSettings(settings) => {
+                self.prefs.preview_settings = settings;
                 self.save_prefs();
             }
             EditorRequest::SetTextUnit(unit) => self.set_text_unit(unit),

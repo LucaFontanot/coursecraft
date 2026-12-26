@@ -291,6 +291,7 @@ All question types with answer rows have built-in, theme-derived states for hove
 | Preview: Replay slide / scene / course | `preview.rs` (Replay ▾: Slide, Scene, Course) | ✅ | M43 |
 | Save player / import player | `course.export_player`, `course.import_player` (`course_settings.rs`) | ✅ | M43 |
 | Preview device sizes (desktop, tablet, phone; both orientations) | `preview.rs`, `player_frame.rs` (`PreviewDevice`, Rotate, responsive sidebar/classic fallback) | ✅ | M43 |
+| Preview settings: open in full screen, start with the sound off, open the side panels used last time | Preview toolbar ⚙ (`preview_settings.rs`), saved per computer | ✅ | — |
 | Preview: Edit Slide | `preview.rs` (Edit Slide) | ✅ | M43 |
 | Preview: Inspect (variables, trigger log) | `preview.rs`, `preview_why.rs` (Variables `F3`, Effect log `F2`, "Why?" `F4`) | ✅ | M51 |
 | Preview: LMS test panel (SCORM 1.2, SCORM 2004, cmi5, xAPI, Close and reopen) | `preview_lms.rs` (`F6`) | ✅ | M51 |

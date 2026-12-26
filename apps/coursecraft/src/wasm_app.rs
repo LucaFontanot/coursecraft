@@ -60,6 +60,8 @@ const WEB_SAVE_NOTICE_STORAGE_KEY: &str = "coursecraft:web_save_notice_seen";
 #[cfg(target_arch = "wasm32")]
 const WEB_PREVIEW_DEVICE_STORAGE_KEY: &str = "coursecraft:preview_device";
 #[cfg(target_arch = "wasm32")]
+const WEB_PREVIEW_SETTINGS_STORAGE_KEY: &str = "coursecraft:preview_settings";
+#[cfg(target_arch = "wasm32")]
 const OFF_SLIDE_STORAGE_KEY: &str = "coursecraft:show_off_slide_objects";
 #[cfg(target_arch = "wasm32")]
 const WEB_LANGUAGE_STORAGE_KEY: &str = "coursecraft:language";
@@ -117,6 +119,24 @@ pub(crate) fn persist_web_preview_device(device: coursecraft_ui_egui::PreviewDev
         && let Ok(raw) = serde_json::to_string(&device)
     {
         let _ = storage.set_item(WEB_PREVIEW_DEVICE_STORAGE_KEY, &raw);
+    }
+}
+
+#[cfg(target_arch = "wasm32")]
+pub(crate) fn web_preview_settings() -> coursecraft_ui_egui::PreviewSettings {
+    web_sys::window()
+        .and_then(|w| w.local_storage().ok().flatten())
+        .and_then(|s| s.get_item(WEB_PREVIEW_SETTINGS_STORAGE_KEY).ok().flatten())
+        .and_then(|raw| serde_json::from_str(&raw).ok())
+        .unwrap_or_default()
+}
+
+#[cfg(target_arch = "wasm32")]
+pub(crate) fn persist_web_preview_settings(settings: coursecraft_ui_egui::PreviewSettings) {
+    if let Some(storage) = web_sys::window().and_then(|w| w.local_storage().ok().flatten())
+        && let Ok(raw) = serde_json::to_string(&settings)
+    {
+        let _ = storage.set_item(WEB_PREVIEW_SETTINGS_STORAGE_KEY, &raw);
     }
 }
 
@@ -554,6 +574,7 @@ pub(crate) fn run_main() {
         // Pack files can be opened and downloaded; there is no library folder.
         editor.set_theme_pack_support(false);
         editor.set_preview_device(web_preview_device());
+        editor.set_preview_settings(web_preview_settings());
         editor.ui.prefs.show_off_slide_objects = web_sys::window()
             .and_then(|window| window.local_storage().ok().flatten())
             .and_then(|storage| storage.get_item(OFF_SLIDE_STORAGE_KEY).ok().flatten())

@@ -146,6 +146,7 @@ pub mod outline;
 pub mod preferences;
 pub mod preview;
 pub mod preview_lms;
+pub mod preview_settings;
 pub mod preview_why;
 pub mod project_links;
 pub mod properties;
@@ -776,6 +777,7 @@ pub use outline::show_outline_dialog;
 pub use player_preview::PreviewPane;
 pub use player_window::{PlayerCategory, PlayerWindow, show_player_window};
 pub use preview::{Preview, PreviewDevice, ReplayScope, fit_device_frame, replay_start_slide};
+pub use preview_settings::{PreviewPanels, PreviewSettings};
 pub use properties::{
     PROPERTIES_PANEL_WIDTH, PropertiesState, PropertiesTab, show_properties_panel,
 };
@@ -4653,6 +4655,11 @@ impl Editor {
         }
     }
 
+    /// How Preview opens: full screen, sound, side panels.
+    pub fn set_preview_settings(&mut self, settings: PreviewSettings) {
+        self.ui.preview_settings = settings;
+    }
+
     /// Open the in-editor course preview window starting at the selected slide.
     pub fn open_preview(&mut self) {
         let slide = if self.selection.slide.is_empty() {
@@ -4674,6 +4681,7 @@ impl Editor {
         preview.frame.reduced_motion = self.reduced_motion;
         preview.set_initial_size(self.ui.preview_size);
         preview.set_device(self.ui.preview_device);
+        preview.apply_settings(self.ui.preview_settings);
         self.ui.hover_preview.clear();
         self.preview = Some(preview);
     }
@@ -4695,6 +4703,7 @@ impl Editor {
         preview.frame.reduced_motion = self.reduced_motion;
         preview.set_initial_size(self.ui.preview_size);
         preview.set_device(self.ui.preview_device);
+        preview.apply_settings(self.ui.preview_settings);
         self.ui.hover_preview.clear();
         self.preview = Some(preview);
     }
@@ -4724,6 +4733,7 @@ impl Editor {
         preview.frame.reduced_motion = self.reduced_motion;
         preview.set_initial_size(self.ui.preview_size);
         preview.set_device(self.ui.preview_device);
+        preview.apply_settings(self.ui.preview_settings);
         self.ui.hover_preview.clear();
         self.preview = Some(preview);
     }
@@ -6128,6 +6138,10 @@ impl Editor {
                     preview.device_changed = false;
                     self.ui.preview_device = preview.device;
                     requests.push(EditorRequest::SetPreviewDevice(preview.device));
+                }
+                if std::mem::take(&mut preview.settings_changed) {
+                    self.ui.preview_settings = preview.settings;
+                    requests.push(EditorRequest::SetPreviewSettings(preview.settings));
                 }
                 if let Some(slide_id) = preview.pending_edit_slide.take() {
                     edit_slide = Some(slide_id);

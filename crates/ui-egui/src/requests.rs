@@ -457,6 +457,8 @@ pub enum EditorRequest {
     SetRecentCommands(Vec<String>),
     /// Persist the selected preview device viewport.
     SetPreviewDevice(crate::PreviewDevice),
+    /// Save how the preview opens (its ⚙ menu).
+    SetPreviewSettings(crate::PreviewSettings),
     /// Ask the desktop host to check which offline transcription models are installed.
     TranscribeCheckModels,
     /// Download an offline transcription model (desktop only). `include_aligner`
