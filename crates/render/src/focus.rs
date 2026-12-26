@@ -549,26 +549,18 @@ fn push_strip_targets(
     }
 }
 
-/// Build the focus order with only the chrome controls that were laid out.
-#[must_use]
-pub(crate) fn build_list_with_visibility(
-    player: &Player<'_>,
-    show_nav: bool,
-    show_menu: bool,
-    drawer_open: bool,
-    visibility: ChromeVisibility,
-    drawer: &DrawerView,
-) -> Vec<FocusTarget> {
+/// The only stops while a card, an enlarged picture or a video window covers the course.
+fn modal_targets(player: &Player<'_>) -> Option<Vec<FocusTarget>> {
     // The question whether to restart is modal over everything else.
     if player.restart_asked() {
-        return vec![
+        return Some(vec![
             FocusTarget::Chrome(ChromeButton::KeepGoing),
             FocusTarget::Chrome(ChromeButton::ConfirmRestart),
-        ];
+        ]);
     }
     // An enlarged picture is modal: the close button is the only stop.
     if player.zoomed_object().is_some() {
-        return vec![FocusTarget::Chrome(ChromeButton::CloseZoom)];
+        return Some(vec![FocusTarget::Chrome(ChromeButton::CloseZoom)]);
     }
     // A video opened in a new window is modal: its controls (if any) and close button.
     if let Some(vid_id) = player.video_window_object() {
@@ -594,6 +586,22 @@ pub(crate) fn build_list_with_visibility(
             });
         }
         targets.push(FocusTarget::Chrome(ChromeButton::CloseVideoWindow));
+        return Some(targets);
+    }
+    None
+}
+
+/// Build the focus order with only the chrome controls that were laid out.
+#[must_use]
+pub(crate) fn build_list_with_visibility(
+    player: &Player<'_>,
+    show_nav: bool,
+    show_menu: bool,
+    drawer_open: bool,
+    visibility: ChromeVisibility,
+    drawer: &DrawerView,
+) -> Vec<FocusTarget> {
+    if let Some(targets) = modal_targets(player) {
         return targets;
     }
     if drawer_open && !player.lightbox_open() && !player.dialog_layer_open() {

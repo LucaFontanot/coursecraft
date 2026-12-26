@@ -1592,7 +1592,7 @@ impl PlayerFrame {
         // Takes the presses beside the card, before the buttons.
         ui.interact(
             full,
-            ui.id().with("coursecraft_restart_question_back"),
+            ui.scope_id().with("coursecraft_restart_question_back"),
             Sense::click_and_drag(),
         );
         let accent = parse_color(&player.course().theme.accent)

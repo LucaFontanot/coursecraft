@@ -578,23 +578,7 @@ fn check_action(
                 cx.err("submit_question on a slide without a question");
             }
         }
-        Action::OpenUrl { url, window } => {
-            if let Some(UrlWindow::Popup { width, height }) = window
-                && !(URL_WINDOW_RANGE.contains(width) && URL_WINDOW_RANGE.contains(height))
-            {
-                cx.err(format!(
-                    "the width and height of an open_url window must be {} to {} pixels",
-                    URL_WINDOW_RANGE.start(),
-                    URL_WINDOW_RANGE.end()
-                ));
-            }
-            if !(url.starts_with("https://")
-                || url.starts_with("http://")
-                || url.starts_with("mailto:"))
-            {
-                cx.err("open_url only allows http(s):// and mailto: links");
-            }
-        }
+        Action::OpenUrl { url, window } => check_open_url(cx, url, window.as_ref()),
         Action::OpenFile { resource, .. } => check_open_file(course, cx, resource),
         Action::RunJavaScript { code } => {
             if code.len() > crate::MAX_JAVASCRIPT_BYTES {
@@ -626,6 +610,21 @@ fn check_action(
             }
         }
         Action::Emphasize { object, emphasis } => check_emphasize(cx, slide, object, emphasis),
+    }
+}
+
+fn check_open_url(cx: &mut Ctx<'_>, url: &str, window: Option<&UrlWindow>) {
+    if let Some(UrlWindow::Popup { width, height }) = window
+        && !(URL_WINDOW_RANGE.contains(width) && URL_WINDOW_RANGE.contains(height))
+    {
+        cx.err(format!(
+            "the width and height of an open_url window must be {} to {} pixels",
+            URL_WINDOW_RANGE.start(),
+            URL_WINDOW_RANGE.end()
+        ));
+    }
+    if !(url.starts_with("https://") || url.starts_with("http://") || url.starts_with("mailto:")) {
+        cx.err("open_url only allows http(s):// and mailto: links");
     }
 }
 

@@ -13,8 +13,8 @@ use coursecraft_render::{SPACE_MD, SPACE_SM};
 use egui::{RichText, TextEdit, Ui};
 use serde_json::json;
 
+use crate::Editor;
 use crate::dialog::{Actions, Dialog};
-use crate::{Editor, tl};
 
 /// Most rows a report keeps; the rest are counted in one last row.
 const MAX_ROWS: usize = 10_000;

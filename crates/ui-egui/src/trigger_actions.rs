@@ -12,7 +12,6 @@ use crate::triggers::{
     RenderedArg, RenderedText, TriggerFormState, field_combo, fmt_rendered, layer_name, trigger_row,
 };
 use crate::triggers_inline::InlineSlotKind;
-use crate::{tc, tl};
 
 /// A cue in a sentence; `id` when the timeline does not have it.
 pub(crate) fn cue_phrase(cue: Option<&SlideCue>, id: &str) -> String {
@@ -303,7 +302,7 @@ pub(crate) fn url_window_fields(form: &mut TriggerFormState, ui: &mut Ui) {
 /// Whether the learner is asked before the course starts again.
 pub(crate) fn restart_fields(form: &mut TriggerFormState, ui: &mut Ui) {
     trigger_row(ui, "First", |ui| {
-        ui.checkbox(&mut form.restart_confirm, tl!("Ask the learner"))
+        crate::widgets::checkbox(ui, &mut form.restart_confirm, tl!("Ask the learner"))
             .on_hover_text(tl!(
                 "The question is a player text: Home › Player › Text labels"
             ));
