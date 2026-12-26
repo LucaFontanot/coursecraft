@@ -8,7 +8,7 @@ use serde_json::{Value as Json, json};
 use super::PlayerFrame;
 use super::tests::with_releases;
 use crate::access::{AccessRole, build_access_tree};
-use crate::drawer::{DrawerTab, DrawerView, visible_menu_rows};
+use crate::drawer::{DrawerTab, visible_menu_rows};
 use crate::focus::{ChromeButton, FocusManager, FocusTarget};
 use crate::view::SlideView;
 

@@ -133,6 +133,27 @@ fn fill_draws(
     }
 }
 
+/// Note the slides whose own triggers keep Next going on.
+fn slides_whose_next_goes_on(cx: &mut Ctx<'_>, planned: &[(Place, Item)]) {
+    for (n, (_, root)) in planned.iter().enumerate() {
+        let n = n.saturating_add(1);
+        if triggers::next_use(cx, n, slides::all_own_triggers(root)).goes_on {
+            cx.next_goes_on.insert(n);
+        }
+    }
+}
+
+/// Layout index → the numbers of the slides made from it.
+fn slides_of_layouts(masters: &Masters, planned: &[(Place, Item)]) -> HashMap<usize, Vec<usize>> {
+    let mut slides_of: HashMap<usize, Vec<usize>> = HashMap::new();
+    for (n, (_, root)) in planned.iter().enumerate() {
+        if let Some((li, _, _)) = masters.parts(guid(root, "layoutG")) {
+            slides_of.entry(li).or_default().push(n.saturating_add(1));
+        }
+    }
+    slides_of
+}
+
 pub(crate) fn run(
     bytes: &[u8],
     fallback_title: &str,
@@ -209,12 +230,7 @@ pub(crate) fn run(
         return Err(StoryError::NoSlides);
     }
     scene_jumps(&mut cx, &scene_defs, &planned);
-    for (n, (_, root)) in planned.iter().enumerate() {
-        let n = n.saturating_add(1);
-        if triggers::next_use(&cx, n, slides::all_own_triggers(root)).goes_on {
-            cx.next_goes_on.insert(n);
-        }
-    }
+    slides_whose_next_goes_on(&mut cx, &planned);
     let results_scene = practice_rule(&root, &planned);
 
     let scale = text::size_scale(planned.iter().map(|(_, root)| root))
@@ -229,12 +245,7 @@ pub(crate) fn run(
     // layout and its master is the same on every slide) and what each slide gets.
     let mut master_for: HashMap<usize, (Option<String>, masters::MasterParts)> = HashMap::new();
     // Layout index → the numbers of the slides made from it.
-    let mut slides_of: HashMap<usize, Vec<usize>> = HashMap::new();
-    for (n, (_, root)) in planned.iter().enumerate() {
-        if let Some((li, _, _)) = masters.parts(guid(root, "layoutG")) {
-            slides_of.entry(li).or_default().push(n.saturating_add(1));
-        }
-    }
+    let slides_of = slides_of_layouts(&masters, &planned);
     // The master text styles each slide uses, for the course's built-in styles.
     let mut style_sets: Vec<(Vec<text::MasterTextStyle>, usize)> = Vec::new();
     // Master index → how many slides use it; the most used one gives the theme.

@@ -32,8 +32,8 @@ use std::collections::{BTreeMap, VecDeque};
 
 use coursecraft_course::{
     Action, BACKGROUND_AUDIO_ID, ClipMap, CmpOp, Condition, Cue, Event, Layer, Link,
-    MAX_CONDITION_DEPTH, ObjectKind, PlayerButton, SeekMode, Slide, SlideTarget, TimelineTarget,
-    Trigger, Value, ValueSource, VarOp, clamp_panel_offset, is_valid_link_url,
+    MAX_CONDITION_DEPTH, ObjectKind, SeekMode, Slide, SlideTarget, TimelineTarget, Trigger, Value,
+    ValueSource, VarOp, clamp_panel_offset, is_valid_link_url,
 };
 
 use crate::{

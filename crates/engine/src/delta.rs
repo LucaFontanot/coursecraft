@@ -1510,15 +1510,12 @@ impl CourseHeaderPatch {
                 total = total.saturating_add(size_of::<String>() + id.capacity());
             }
         }
-        if let Some(player) = &self.player
-            && let Some(logo) = &player.logo
+        for picture in self
+            .player
+            .iter()
+            .flat_map(|player| [&player.logo, &player.cover])
         {
-            total = total.saturating_add(logo.capacity());
-        }
-        if let Some(player) = &self.player
-            && let Some(cover) = &player.cover
-        {
-            total = total.saturating_add(cover.capacity());
+            total = total.saturating_add(estimate_opt_string(picture));
         }
         if let Some(theme) = &self.theme {
             total = total.saturating_add(theme.font.capacity());

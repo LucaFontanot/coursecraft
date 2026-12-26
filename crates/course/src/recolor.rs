@@ -282,10 +282,11 @@ fn recolor_theme(theme: &mut crate::Theme, from_rgb: &str, to_rgb: &str) -> usiz
         &mut player.panel,
         &mut player.panel_text,
         &mut player.accent,
-    ] {
-        if let Some(color) = own {
-            recolor_one(color);
-        }
+    ]
+    .into_iter()
+    .flatten()
+    {
+        recolor_one(own);
     }
     changed
 }

@@ -168,9 +168,11 @@ mod tests {
 
     #[test]
     fn the_theme_colours_the_player() {
-        let mut theme = Theme::default();
-        theme.background = hex("#102030");
-        theme.text = hex("#F0F0F0");
+        let mut theme = Theme {
+            background: hex("#102030"),
+            text: hex("#F0F0F0"),
+            ..Theme::default()
+        };
         theme.player.colors = PlayerColorSource::Theme;
         theme.player.panel = Some(hex("#FF0000"));
         let pal = palette(&theme);

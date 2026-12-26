@@ -134,7 +134,7 @@ fn lock_rows(
         actions.push(set(slide, key, &json!(condition)));
         return;
     }
-    let id = egui::Id::new(("slide_lock_condition", slide.id.as_str(), key));
+    let id = egui::Id::unique(("slide_lock_condition", slide.id.as_str(), key));
     let Some(stored) = stored else {
         ui.data_mut(|data| data.remove::<LockDraft>(id));
         return;

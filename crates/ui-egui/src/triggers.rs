@@ -7232,12 +7232,14 @@ fn render_player_button_fields(form: &mut TriggerFormState, ui: &mut Ui) {
     });
     trigger_row(ui, "The button", |ui| {
         ui.vertical(|ui| {
-            ui.radio_value(
+            crate::widgets::radio_value(
+                ui,
                 &mut form.event_button_replace,
                 false,
                 tl!("Does its own job after the trigger"),
             );
-            ui.radio_value(
+            crate::widgets::radio_value(
+                ui,
                 &mut form.event_button_replace,
                 true,
                 tl!("Does only what the trigger says"),

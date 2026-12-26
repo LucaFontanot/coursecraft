@@ -241,7 +241,7 @@ fn a_theme_pack_leaves_out_a_lock_on_a_course_variable() {
     s.course.templates.push(template);
 
     let mut choice = crate::PackChoice {
-        templates: vec!["template1".to_owned()],
+        templates: ["template1".to_owned()].into(),
         ..Default::default()
     };
     choice.description.format_version = 1;
