@@ -692,6 +692,20 @@ pub fn point_text_box_size(
     if vertical { (h, w) } else { (w, h) }
 }
 
+/// The letters of `text` as a reader counts them: an emoji sequence, or a letter with its
+/// marks, is one.
+fn letters(text: &str) -> impl Iterator<Item = &str> {
+    let mut start = 0usize;
+    craft_text::segment::emergency_breaks(text, 0..text.len())
+        .into_iter()
+        .chain([text.len()])
+        .filter_map(move |end| {
+            let letter = text.get(start..end).filter(|letter| !letter.is_empty());
+            start = end;
+            letter
+        })
+}
+
 /// The content size of stacked text in slide pixels: each paragraph a column of upright
 /// letters, as wide as its highest line, as high as its letters together.
 #[must_use]
@@ -740,12 +754,12 @@ pub fn measure_stacked_text(
             MIN_LETTER_SPACING,
             MAX_LETTER_SPACING,
         );
-        for ch in run.text.chars() {
+        for letter in letters(run.text) {
             if remaining == 0 {
                 break;
             }
             remaining -= 1;
-            if ch == '\n' {
+            if letter.ends_with('\n') {
                 close(&mut column, index);
                 index = index.saturating_add(1);
                 continue;

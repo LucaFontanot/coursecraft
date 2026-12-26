@@ -72,6 +72,21 @@ fn a_copy_of_the_slide_has_its_guides_and_deleting_drops_them() {
 }
 
 #[test]
+fn a_pasted_slide_brings_its_guides() {
+    let mut s = Session::blank("Course");
+    let slide = serde_json::to_value(s.course.slide("slide1").expect("slide1")).expect("json");
+    let pasted = ok(
+        &mut s,
+        "slide.paste",
+        json!({ "slide": slide.clone(), "guides": [{ "vertical": true, "at": 70.0 }] }),
+    );
+    assert_eq!(ats(&s, pasted["id"].as_str().expect("id")), [70.0]);
+    assert!(ats(&s, "slide1").is_empty());
+    let far = json!({ "slide": slide, "guides": [{ "vertical": true, "at": 1e9 }] });
+    assert!(s.execute("slide.paste", &far).is_err());
+}
+
+#[test]
 fn a_guide_needs_a_slide_and_an_index_that_exist() {
     let mut s = Session::blank("Course");
     let before = s.course.clone();

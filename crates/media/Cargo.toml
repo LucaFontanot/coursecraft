@@ -10,6 +10,7 @@ rust-version.workspace = true
 base64.workspace = true
 craft-image-codecs.workspace = true
 craft-metafile.workspace = true
+craft-text.workspace = true
 skrifa.workspace = true
 resvg.workspace = true
 roxmltree.workspace = true

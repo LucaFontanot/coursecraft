@@ -355,7 +355,7 @@ slide.update         -                        -          {"slide": id, "title"?:
 slide.delete         Edit/Delete slide        -          {"slide": id}
 slide.move           -                        -          {"slide": id, "scene"?: id, "index": usize}
 slide.duplicate      -                        -          {"slide": id, "after"?: slide id}
-slide.paste          -                        -          {"scene"?: id, "after"?: slide id, "slide": Slide, "layouts"?: [Slide]}  (the layout the slide used and its slide master, brought along when the course lacks them)
+slide.paste          -                        -          {"scene"?: id, "after"?: slide id, "slide": Slide, "layouts"?: [Slide], "guides"?: [Guide]}  (the layout the slide used and its slide master, brought along when the course lacks them; `guides` are the guides of that slide alone)
 slide.set_duration   -                        -          {"slide": id, "ms": u32}
 slide.set_background -                        -          {"slide": id, "background"?: color|null, "fill_style"?: FillStyle|null}
 slide.set_transition -                        -          {"slide": id, "transition": Transition|null}
@@ -408,7 +408,7 @@ layer.paste          -                        -          {"slide": id, "layer": 
 object.add           -                        -          {"id"?: id, "slide": id, "layer"?: id, "kind": ObjectKind, "frame": Rect (optional for a spotlight with targets: the union of the targets), "name"?: string, "timing"?: Timing, "placeholder"?: PlaceholderKind, "states"?: StateDef[], "opacity"?: f32, "shadow"?: Shadow, "glow"?: Glow}
 object.replace_with_picture -                 -          {"slide": id, "object": id, "src": str, "natural_w"?: f32, "natural_h"?: f32, "alt"?: str}
 object.update        -                        -          {"slide": id, "object": id, "name"?: string, "kind"?: ObjectKind, "timing"?: Timing, "initial_state"?: string, "focus_order"?: u32|null, "decorative"?: bool, "description"?: string|null, "button_set"?: string|null, "placeholder"?: PlaceholderKind|null, "file_duration_ms"?: u64}
-object.move_to_layer -                        -          {"slide": id, "object": id, "layer"?: id} | {"slide": id, "objects": [id], "layer"?: id}  (to the base layer without `layer`; the rest of a group, the contents of a scrolling panel and the triggers that start from the objects go along; returns {objects, triggers})
+object.move_to_layer -                        -          {"slide": id, "object": id, "layer"?: id} | {"slide": id, "objects": [id], "layer"?: id}  (to the base layer without `layer`; the rest of a group, the contents of a scrolling panel and the triggers that start from the objects go along; returns {objects, triggers, loose_connectors, dialog_texts}: connector ends that no longer follow their object, and dialog titles and descriptions taken off their dialog)
 object.reorder       Arrange/Bring forward    -          {"slide": id, "object": id, "index": usize}
 object.align         -                        -          {"slide": id, "objects": id[], "edge": "left"|"center"|"right"|"top"|"middle"|"bottom", "to"?: "selection"|"slide"}
 object.distribute    -                        -          {"slide": id, "objects": id[], "axis": "horizontal"|"vertical"}

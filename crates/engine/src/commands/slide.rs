@@ -709,6 +709,11 @@ pub(super) fn slide_paste(s: &mut Session, p: &Json) -> Result<Json> {
     let old_id = source.id.clone();
     // The layout the slide used where it came from, and that layout's slide master.
     let layouts: Vec<Slide> = opt(C, p, "layouts")?.unwrap_or_default();
+    // The guides that were on this slide alone.
+    let mut guides: Vec<coursecraft_course::Guide> = opt(C, p, "guides")?.unwrap_or_default();
+    for guide in &guides {
+        super::course::check_guide_pos(C, guide.at)?;
+    }
     if let Some(mid) = source.master.clone() {
         let same_builtin = super::builtin_designs::design_of(&mid).filter(|design| {
             layouts.iter().find(|m| m.id == mid).is_some_and(|wanted| {
@@ -761,6 +766,11 @@ pub(super) fn slide_paste(s: &mut Session, p: &Json) -> Result<Json> {
     }
     let new_id = copy.slide.id.clone();
     insert_slide_after(s, copy.slide, scene.as_deref(), after.as_deref())?;
+    let room = super::course::MAX_GUIDES.saturating_sub(s.course.editor.guides.len());
+    guides.truncate(room);
+    if !guides.is_empty() {
+        s.course.editor.slide_guides.insert(new_id.clone(), guides);
+    }
     keep_valid(s, was_valid)?;
     Ok(json!({ "id": new_id, "skipped": copy.skipped }))
 }

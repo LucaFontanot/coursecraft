@@ -6,7 +6,8 @@
 //! the column: left is the top) and `valign` across it (top is the left edge).
 
 use coursecraft_course::{
-    Align, Autofit, Paragraph, ParagraphDirection, TextDirection, VAlign, clamp_letter_spacing,
+    Align, Autofit, MAX_STACKED_LETTERS, Paragraph, ParagraphDirection, TextDirection, VAlign,
+    clamp_letter_spacing,
 };
 use egui::{Context, Rect, Vec2, pos2, vec2};
 
@@ -15,9 +16,6 @@ use crate::text_layout::{
     AUTOFIT_MIN_SCALE, LaidLink, LaidParagraph, LaidText, grapheme_boundaries,
     layout_text_with_columns, layout_text_with_wrap,
 };
-
-/// Letters past this many are left out, as runs past the layout's own limit are.
-const MAX_LETTERS: usize = 4000;
 
 /// Lay out a text box in its direction. `rect` is the layout rect of `text_box_layout`, so
 /// turned text is laid out like horizontal text and turned when it is painted.
@@ -125,7 +123,7 @@ struct Letter {
 
 fn split_letters(runs: &[ResolvedTextRun]) -> Vec<StackedParagraph> {
     let mut out = vec![StackedParagraph::default()];
-    let mut left = MAX_LETTERS;
+    let mut left = MAX_STACKED_LETTERS;
     for run in runs {
         for (index, piece) in run.text.split('\n').enumerate() {
             if index > 0 {

@@ -78,7 +78,10 @@ fn an_object_takes_its_triggers_timing_and_effects_to_a_layer() {
         "object.move_to_layer",
         json!({ "slide": "slide1", "object": "a", "layer": "one" }),
     );
-    assert_eq!(out, json!({ "objects": ["a"], "triggers": 1 }));
+    assert_eq!(
+        out,
+        json!({ "objects": ["a"], "triggers": 1, "loose_connectors": 0, "dialog_texts": 0 })
+    );
     assert_eq!(s.undo_len(), steps + 1);
     let slide = s.course.slide("slide1").expect("slide1");
     let layer = slide.layer("one").expect("layer");
@@ -189,4 +192,86 @@ fn an_object_the_question_needs_stays_on_the_base_layer() {
     ] {
         assert!(s.execute("object.move_to_layer", &bad).is_err());
     }
+}
+
+#[test]
+fn a_layer_lasts_as_long_as_the_effects_of_a_moved_group() {
+    let mut s = session();
+    ok(
+        &mut s,
+        "object.group",
+        json!({ "slide": "slide1", "objects": ["a", "b"] }),
+    );
+    let slide = s.course.slide_mut("slide1").expect("slide1");
+    slide.duration_ms = 20_000;
+    slide.layers[0].duration_ms = 1_000;
+    let group = slide.objects[0].group.clone().expect("group");
+    slide.groups = vec![
+        serde_json::from_value(json!({
+            "id": group,
+            "entrance": { "effect": { "type": "fade" }, "duration_ms": 3_000 },
+            "exit": { "effect": { "type": "fade" }, "duration_ms": 2_000 },
+        }))
+        .expect("group"),
+    ];
+    ok(
+        &mut s,
+        "object.move_to_layer",
+        json!({ "slide": "slide1", "object": "a", "layer": "one" }),
+    );
+    let slide = s.course.slide("slide1").expect("slide1");
+    assert_eq!(slide.layers[0].duration_ms, 5_000);
+}
+
+#[test]
+fn the_objects_a_freeform_question_is_picked_with_stay_on_the_base_layer() {
+    let mut s = session();
+    for question in [
+        json!({
+            "kind": "freeform", "prompt": "Pick", "choices": [],
+            "correct_when": { "all": [
+                { "not": { "object_state": { "object": "a", "state": "selected" } } },
+            ] },
+        }),
+        json!({
+            "kind": "freeform", "prompt": "Pick", "choices": [],
+            "object_feedback": [{ "object": "a", "layer": "two" }],
+        }),
+    ] {
+        let slide = s.course.slide_mut("slide1").expect("slide1");
+        slide.question = Some(serde_json::from_value(question).expect("question"));
+        let p = json!({ "slide": "slide1", "object": "a", "layer": "one" });
+        let error = s
+            .execute("object.move_to_layer", &p)
+            .expect_err("the question needs it");
+        assert!(error.to_string().contains("question"), "{error}");
+    }
+}
+
+#[test]
+fn what_a_moved_object_leaves_behind_is_counted() {
+    let mut s = session();
+    let connector: coursecraft_course::Object = serde_json::from_value(json!({
+        "id": "line",
+        "kind": {
+            "type": "path",
+            "points": [{ "x": 0.0, "y": 0.0 }, { "x": 1.0, "y": 1.0 }],
+            "connector": "straight",
+            "start_glue": { "object": "a", "site": 0 },
+            "end_glue": { "object": "b", "site": 0 },
+            "outline": { "color": "#111827", "width": 2.0 },
+        },
+        "frame": { "x": 0.0, "y": 0.0, "w": 100.0, "h": 100.0 },
+    }))
+    .expect("connector");
+    let slide = s.course.slide_mut("slide1").expect("slide1");
+    slide.objects.push(connector);
+    slide.layers[0].dialog_label = Some("c".to_owned());
+    let out = ok(
+        &mut s,
+        "object.move_to_layer",
+        json!({ "slide": "slide1", "objects": ["a", "c"], "layer": "two" }),
+    );
+    assert_eq!(out["loose_connectors"], 1);
+    assert_eq!(out["dialog_texts"], 1);
 }

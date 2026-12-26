@@ -111,3 +111,58 @@ fn check_course_and_the_import_report_offer_the_window() {
     h.idle_frame();
     assert!(h.editor.ui.contrast_fix.open);
 }
+
+#[test]
+fn the_status_says_what_is_left_to_check() {
+    let mut h = harness();
+    for (id, kind) in [
+        (
+            "photo",
+            json!({ "type": "image", "src": "photo.png", "alt": "A photo" }),
+        ),
+        (
+            "over",
+            json!({ "type": "text", "text": "Over a photo", "style": { "color": "#DDDDDD" } }),
+        ),
+        (
+            "note",
+            json!({ "type": "marker", "title": "Note", "body": "Text" }),
+        ),
+    ] {
+        h.editor
+            .run(
+                "object.add",
+                json!({
+                    "slide": "slide1", "id": id, "kind": kind,
+                    "frame": { "x": 40.0, "y": 300.0, "w": 300.0, "h": 40.0 },
+                }),
+            )
+            .expect("add");
+    }
+    crate::contrast_fix::open(&mut h.editor);
+    h.idle_frame();
+    for row in &mut h.editor.ui.contrast_fix.rows {
+        if row.pair.text.0 == "#CCCCFF" {
+            row.choice = Choice::Keep;
+        }
+    }
+    h.idle_frame();
+    let at = *h.find_texts("Apply").last().expect("Apply button");
+    h.click_at(at);
+    h.idle_frame();
+    let status = h
+        .editor
+        .ui
+        .status_message
+        .as_ref()
+        .map(|(text, _)| text.clone())
+        .unwrap_or_default();
+    for part in [
+        "Changed the colour of 1 text.",
+        "1 is still hard to read.",
+        "1 has a background that cannot be measured",
+        "is not checked",
+    ] {
+        assert!(status.contains(part), "{part:?} is missing: {status}");
+    }
+}

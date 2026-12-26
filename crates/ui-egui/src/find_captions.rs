@@ -1,16 +1,18 @@
 //! Find and replace in captions. A caption file is media next to the course, which the engine
 //! does not hold, so the editor searches the cues and gives the clip a new file, as the
-//! captions window does.
+//! captions window does. The new file is the old one with other words: cue settings, notes,
+//! styles and tags stay as they are.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
+use std::ops::Range;
 use std::sync::Arc;
 
 use coursecraft_course::{
-    Course, Hit, MAX_HITS, Object, ObjectKind, Slide, StringTarget, find_matches,
-    replace_in_target, snippet,
+    Course, Hit, MAX_HITS, Object, ObjectKind, Slide, find_matches, snippet,
+    variable_reference_spans,
 };
 use coursecraft_media::webvtt::{MAX_CUE_CHARS, MAX_INPUT_BYTES};
-use coursecraft_media::{Cue, parse_webvtt, to_webvtt};
+use coursecraft_media::{Cue, locate_cues, parse_webvtt};
 use serde_json::{Value as Json, json};
 
 use crate::Editor;
@@ -35,6 +37,8 @@ pub(crate) struct CaptionChanges {
     pub replaced: u64,
     /// Matches inside a `%name%` reference, left alone.
     pub skipped: u64,
+    /// Matches cut by a tag or inside a speaker's name, left alone.
+    pub skipped_tags: u64,
     /// Cues that would have been left empty, left alone.
     pub skipped_empty: u64,
     /// Files that would have become too large, left alone.
@@ -62,12 +66,13 @@ pub(crate) fn find(editor: &Editor, query: Query<'_>) -> (Vec<Hit>, bool) {
     if query.text.is_empty() {
         return (hits, false);
     }
-    // Clips can share a file.
-    let mut files: BTreeMap<&str, Vec<Cue>> = BTreeMap::new();
+    // Clips can share a file: its captions are listed once, with the first of them.
+    let mut files: BTreeSet<&str> = BTreeSet::new();
     for clip in clips(&editor.session.course) {
-        let cues = files
-            .entry(clip.file)
-            .or_insert_with(|| cues_of(editor, clip.file));
+        if !files.insert(clip.file) {
+            continue;
+        }
+        let cues = cues_of(editor, clip.file);
         for (index, cue) in cues.iter().enumerate() {
             for range in find_matches(
                 &cue.text,
@@ -108,7 +113,7 @@ pub(crate) fn find(editor: &Editor, query: Query<'_>) -> (Vec<Hit>, bool) {
 }
 
 /// Replace in the cue of `only`, or in every caption. The new files go into the media; the
-/// course changes when the returned steps run.
+/// course changes when the returned steps run. Clips that share a file still share the new one.
 pub(crate) fn plan(
     editor: &mut Editor,
     query: Query<'_>,
@@ -123,15 +128,22 @@ pub(crate) fn plan(
     if only.is_some() && only_cue.is_none() {
         return changes;
     }
-    let targets: Vec<(String, String, String)> = clips(&editor.session.course)
-        .into_iter()
-        .filter(|clip| {
-            only.is_none_or(|hit| {
+    let all = clips(&editor.session.course);
+    let only_file = only.and_then(|hit| {
+        all.iter()
+            .find(|clip| {
                 hit.slide.as_deref() == Some(clip.slide.id.as_str())
                     && hit.object.as_deref() == Some(clip.object.id.as_str())
                     && hit.layer.as_deref() == clip.layer
             })
-        })
+            .map(|clip| clip.file)
+    });
+    if only.is_some() && only_file.is_none() {
+        return changes;
+    }
+    let targets: Vec<(String, String, String)> = all
+        .iter()
+        .filter(|clip| only_file.is_none_or(|file| file == clip.file))
         .map(|clip| {
             (
                 clip.slide.id.clone(),
@@ -163,6 +175,7 @@ pub(crate) fn plan(
 }
 
 /// Write the captions of `file` with the replacements to a new media file and return its name.
+/// Only the text lines of the cues that match change.
 fn replace_in_file(
     editor: &mut Editor,
     file: &str,
@@ -171,40 +184,63 @@ fn replace_in_file(
     only_cue: Option<usize>,
     changes: &mut CaptionChanges,
 ) -> Option<String> {
-    let mut cues = cues_of(editor, file);
+    let source = String::from_utf8_lossy(editor.media.get(file)?).into_owned();
+    let cues = locate_cues(&source).ok()?;
     let mut replaced = 0u64;
-    for (index, cue) in cues.iter_mut().enumerate() {
+    let mut edits: Vec<(Range<usize>, String)> = Vec::new();
+    for (index, located) in cues.iter().enumerate() {
         if only_cue.is_some_and(|only| only != index) {
             continue;
         }
-        let mut text = cue.text.clone();
-        let outcome = replace_in_target(
-            StringTarget::Plain(&mut text),
-            query.text,
-            replacement,
-            query.case_sensitive,
-            query.whole_word,
-            MAX_CUE_CHARS,
-        );
-        changes.skipped = changes.skipped.saturating_add(outcome.skipped as u64);
-        if outcome.too_long {
+        let text = &located.cue.text;
+        let references = variable_reference_spans(text);
+        let mut matches: Vec<Range<usize>> = Vec::new();
+        let mut places: Vec<Range<usize>> = Vec::new();
+        for found in find_matches(text, query.text, query.case_sensitive, query.whole_word) {
+            if references
+                .iter()
+                .any(|span| found.start < span.end && span.start < found.end)
+            {
+                changes.skipped = changes.skipped.saturating_add(1);
+            } else if let Some(place) = located.source_range(&found) {
+                matches.push(found);
+                places.push(place);
+            } else {
+                changes.skipped_tags = changes.skipped_tags.saturating_add(1);
+            }
+        }
+        if matches.is_empty() {
+            continue;
+        }
+        let new_text = splice(text, &matches, replacement);
+        let length = new_text.chars().count();
+        if length > MAX_CUE_CHARS && length > text.chars().count() {
             changes.too_large = changes.too_large.saturating_add(1);
             continue;
         }
-        if outcome.replaced == 0 {
-            continue;
-        }
-        if text.trim().is_empty() {
+        if new_text.trim().is_empty() {
             changes.skipped_empty = changes.skipped_empty.saturating_add(1);
             continue;
         }
-        replaced = replaced.saturating_add(outcome.replaced as u64);
-        cue.text = text;
+        replaced = replaced.saturating_add(matches.len() as u64);
+        edits.push((
+            located.lines.clone(),
+            located.replaced_lines(&source, &places, replacement),
+        ));
     }
     if replaced == 0 {
         return None;
     }
-    let vtt = to_webvtt(&cues);
+    // The cues are in time order, the file need not be.
+    edits.sort_by_key(|(lines, _)| lines.start);
+    let mut vtt = String::with_capacity(source.len());
+    let mut last = 0usize;
+    for (lines, text) in &edits {
+        vtt.push_str(source.get(last..lines.start).unwrap_or_default());
+        vtt.push_str(text);
+        last = lines.end;
+    }
+    vtt.push_str(source.get(last..).unwrap_or_default());
     if vtt.len() > MAX_INPUT_BYTES {
         changes.too_large = changes.too_large.saturating_add(1);
         return None;
@@ -220,6 +256,19 @@ fn replace_in_file(
     Some(name)
 }
 
+/// `text` with each of `ranges`, in order, replaced.
+fn splice(text: &str, ranges: &[Range<usize>], replacement: &str) -> String {
+    let mut out = String::new();
+    let mut last = 0usize;
+    for range in ranges {
+        out.push_str(text.get(last..range.start).unwrap_or_default());
+        out.push_str(replacement);
+        last = range.end;
+    }
+    out.push_str(text.get(last..).unwrap_or_default());
+    out
+}
+
 /// The cues of a caption file; none when it is missing or cannot be read.
 fn cues_of(editor: &Editor, file: &str) -> Vec<Cue> {
     editor
@@ -229,7 +278,8 @@ fn cues_of(editor: &Editor, file: &str) -> Vec<Cue> {
         .unwrap_or_default()
 }
 
-/// Every clip with captions: the slides in play order, then masters and bank slides.
+/// Every clip with captions: the slides in play order, then masters, bank slides, the feedback
+/// layouts and templates.
 fn clips(course: &Course) -> Vec<Clip<'_>> {
     let mut out = Vec::new();
     for (index, slide) in course.slides().enumerate() {
@@ -242,7 +292,9 @@ fn clips(course: &Course) -> Vec<Clip<'_>> {
     let rest = course
         .masters
         .iter()
-        .chain(course.banks.iter().flat_map(|bank| bank.slides.iter()));
+        .chain(course.banks.iter().flat_map(|bank| bank.slides.iter()))
+        .chain(course.feedback_layouts.as_ref())
+        .chain(&course.templates);
     for slide in rest {
         let place = if slide.title.is_empty() {
             &slide.id

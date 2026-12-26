@@ -1542,6 +1542,7 @@ dependencies = [
  "base64 0.23.1",
  "craft-image-codecs",
  "craft-metafile",
+ "craft-text",
  "kurbo",
  "resvg",
  "roxmltree",

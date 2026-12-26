@@ -475,6 +475,15 @@ fn run_replace(editor: &mut Editor, params: Option<Json>, captions: CaptionChang
         count("skipped_variable_refs").saturating_add(captions.skipped),
         count("skipped_empty").saturating_add(captions.skipped_empty),
     );
+    if captions.skipped_tags > 0 {
+        message.push(' ');
+        message.push_str(&crate::i18n::I18N.trn(
+            crate::i18n::current(),
+            captions.skipped_tags,
+            "Skipped {n} caption match cut by formatting or in a speaker's name.",
+            "Skipped {n} caption matches cut by formatting or in a speaker's name.",
+        ));
+    }
     if captions.too_large > 0 {
         message.push(' ');
         message.push_str(crate::tl!("Some captions would have become too long."));
@@ -517,6 +526,13 @@ pub(crate) fn go_to(editor: &mut Editor, hit: &Hit) {
         editor.enter_master_view();
     } else {
         editor.leave_master_view();
+    }
+    if hit
+        .slide
+        .as_deref()
+        .is_some_and(|id| editor.session.course.is_feedback_layouts(id))
+    {
+        editor.enter_feedback_layouts_view();
     }
 
     if let Some(slide) = hit.slide.as_deref() {

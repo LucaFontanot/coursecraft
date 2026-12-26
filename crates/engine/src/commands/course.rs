@@ -1541,9 +1541,9 @@ pub(super) fn edit_history(s: &mut Session, _p: &Json) -> Result<Json> {
     }))
 }
 
-const MAX_GUIDES: usize = 256;
+pub(super) const MAX_GUIDES: usize = 256;
 
-fn check_guide_pos(cmd: &'static str, at: f32) -> Result<f32> {
+pub(super) fn check_guide_pos(cmd: &'static str, at: f32) -> Result<f32> {
     if !at.is_finite() || !(-100_000.0..=100_000.0).contains(&at) {
         return Err(bad(cmd, "`at` must be a finite coordinate"));
     }

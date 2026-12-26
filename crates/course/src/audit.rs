@@ -1377,6 +1377,9 @@ impl Audit<'_> {
     }
 
     fn push_contrast_unknown(&mut self, slide: &Slide, object: Option<&Object>, subject: &str) {
+        if let Some(object) = object {
+            self.mark_unsure(slide, object);
+        }
         self.push(
             AuditSeverity::Note,
             "contrast-unknown",

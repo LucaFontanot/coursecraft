@@ -597,7 +597,7 @@ static REGISTRY: &[Command] = &[
         label: "Paste slide",
         menu: "",
         shortcut: None,
-        params: r#"{"scene"?: id, "after"?: slide id, "slide": Slide, "layouts"?: [Slide]}"#,
+        params: r#"{"scene"?: id, "after"?: slide id, "slide": Slide, "layouts"?: [Slide], "guides"?: [Guide]}"#,
         mutates: true,
         scope: UndoScope::FullCourse,
         slide_validation: false,

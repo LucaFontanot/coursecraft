@@ -76,3 +76,30 @@ fn a_growing_box_keeps_its_size_when_stacked() {
     stack(&mut s);
     assert_eq!(size(&s), before);
 }
+
+#[test]
+fn a_letter_with_its_marks_is_one_letter_high() {
+    let height = |text: &str| {
+        let mut s = session(json!({ "type": "text", "text": text, "point_text": true }));
+        stack(&mut s);
+        size(&s).1
+    };
+    assert_eq!(height("e\u{301}e\u{301}e\u{301}"), height("eee"));
+}
+
+#[test]
+fn stacked_text_that_is_not_drawn_to_its_end_is_warned_about() {
+    let warned = |s: &Session| {
+        s.course
+            .validate()
+            .iter()
+            .any(|issue| issue.message.contains("first 4000 letters"))
+    };
+    let mut s = session(json!({ "type": "text", "text": "a".repeat(4_001) }));
+    assert!(!warned(&s));
+    stack(&mut s);
+    assert!(warned(&s));
+    let mut s = session(json!({ "type": "text", "text": "a".repeat(4_000) }));
+    stack(&mut s);
+    assert!(!warned(&s));
+}

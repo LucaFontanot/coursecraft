@@ -322,6 +322,30 @@ pub(crate) fn move_selection_to_layer(editor: &mut Editor, layer: Option<String>
         .collect();
     editor.selection.layer = layer;
     editor.selection.set_many(moved);
+    let count = |field: &str| {
+        done.get(field)
+            .and_then(Json::as_u64)
+            .and_then(|n| usize::try_from(n).ok())
+            .unwrap_or(0)
+    };
+    let mut notes = Vec::new();
+    let connectors = count("loose_connectors");
+    if connectors > 0 {
+        notes.push(crate::i18n::trn_count(
+            connectors,
+            "{n} connector end no longer follows its object, which is on another layer.",
+            "{n} connector ends no longer follow their objects, which are on another layer.",
+        ));
+    }
+    if count("dialog_texts") > 0 {
+        notes.push(
+            tl!("A dialog lost its title or description: choose another in the layer properties.")
+                .to_owned(),
+        );
+    }
+    if !notes.is_empty() {
+        editor.set_status(notes.join(" "));
+    }
 }
 
 /// Group, Ungroup, Regroup and the button behaviour of a group. A single object that is in no

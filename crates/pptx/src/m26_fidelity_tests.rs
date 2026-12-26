@@ -849,3 +849,36 @@ fn gradient_background_becomes_background_fill() {
         other => panic!("expected a linear background_fill, got {other:?}"),
     }
 }
+
+#[test]
+fn stacked_text_from_right_to_left_is_reported() {
+    let slide = |vert: &str| {
+        format!(
+            r#"<?xml version="1.0" encoding="UTF-8"?>
+<p:sld xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">
+  <p:cSld><p:spTree>
+    <p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>
+    <p:sp>
+      <p:nvSpPr><p:cNvPr id="2" name="Words"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr>
+      <p:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="1000000" cy="1000000"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr>
+      <p:txBody><a:bodyPr vert="{vert}"/><a:p><a:r><a:t>Hi</a:t></a:r></a:p></p:txBody>
+    </p:sp>
+  </p:spTree></p:cSld>
+</p:sld>"#
+        )
+    };
+    for (vert, reported) in [("wordArtVert", false), ("wordArtVertRtl", true)] {
+        let xml = slide(vert);
+        let bytes = build_pptx(&[xml.as_str()], &[]);
+        let imported = import_pptx(&bytes, "Stacked").unwrap();
+        assert_eq!(
+            imported
+                .report
+                .items
+                .iter()
+                .any(|item| item.kind == SkipKind::TextDirection),
+            reported,
+            "{vert}"
+        );
+    }
+}

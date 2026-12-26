@@ -3,8 +3,8 @@
 use std::collections::BTreeSet;
 
 use coursecraft_course::{
-    Action, FEEDBACK_LAYOUTS_ID, Group, MAX_TIMELINE_DURATION_MS, Object, Question, Slide,
-    TimelineTarget, Trigger,
+    Action, Condition, FEEDBACK_LAYOUTS_ID, Group, MAX_TIMELINE_DURATION_MS, Object, ObjectKind,
+    Question, Slide, TimelineTarget, Trigger,
 };
 use serde_json::{Value as Json, json};
 
@@ -90,6 +90,32 @@ fn time_needed(object: &Object) -> u32 {
     passes.chain(paths).fold(shown, u32::max)
 }
 
+/// How long a timeline must be for what `group` does as a whole. It comes in with its first
+/// member and leaves with its last.
+fn group_time_needed(group: &Group, objects: &[Object]) -> u32 {
+    let members: Vec<&Object> = objects
+        .iter()
+        .filter(|o| o.group.as_deref() == Some(group.id.as_str()))
+        .collect();
+    let start = members.iter().map(|o| o.timing.start_ms).min().unwrap_or(0);
+    let end = members.iter().map(|o| time_needed(o)).max().unwrap_or(0);
+    let entrance = group.entrance.as_ref().map_or(0, |a| a.duration_ms);
+    let exit = group.exit.as_ref().map_or(0, |a| a.duration_ms);
+    // Members that all have an end leave before it; otherwise the exit needs time after the
+    // group has come in.
+    let shown = start.saturating_add(entrance);
+    let ends = members.iter().all(|o| o.timing.end_ms.is_some());
+    let gone = if ends { shown } else { shown.max(end) }.saturating_add(exit);
+    group
+        .emphasis
+        .iter()
+        .map(|e| {
+            e.start_ms
+                .saturating_add(e.duration_ms.saturating_mul(u32::from(e.repeat)))
+        })
+        .fold(end.max(gone), u32::max)
+}
+
 /// Write out what a trigger left to its owner, so it means the same on another one. "This
 /// layer" stays "this layer" from one layer to another, as it does when a trigger is pasted.
 fn name_owner(action: &mut Action, from: Option<&str>, to: Option<&str>) {
@@ -122,13 +148,51 @@ fn question_needs(question: &Question, id: &str) -> bool {
     .any(|name| name.as_deref() == Some(id))
         || question.drag_items.iter().any(|d| d.item == id)
         || question.drop_targets.iter().any(|t| t == id)
+        || question.object_feedback.iter().any(|f| f.object == id)
+        || question
+            .correct_when
+            .as_ref()
+            .is_some_and(|condition| condition_names(condition, id))
+}
+
+/// Whether `condition` looks at the state of `id`.
+fn condition_names(condition: &Condition, id: &str) -> bool {
+    match condition {
+        Condition::All(list) | Condition::Any(list) => {
+            list.iter().any(|inner| condition_names(inner, id))
+        }
+        Condition::Not(inner) => condition_names(inner, id),
+        Condition::ObjectState { object, .. } => object == id,
+        Condition::Compare { .. } => false,
+    }
+}
+
+/// How many ends of connectors on `slide` point at an object that is not on their own layer.
+fn loose_ends(slide: &Slide) -> usize {
+    std::iter::once(&slide.objects)
+        .chain(slide.layers.iter().map(|layer| &layer.objects))
+        .map(|objects| {
+            objects
+                .iter()
+                .filter_map(|object| match &object.kind {
+                    ObjectKind::Path { path } => Some([&path.start_glue, &path.end_glue]),
+                    _ => None,
+                })
+                .flatten()
+                .flatten()
+                .filter(|glue| !objects.iter().any(|o| o.id == glue.object))
+                .count()
+        })
+        .sum()
 }
 
 /// `object.move_to_layer {slide, object | objects, layer?}`: put objects on a layer, or on the
 /// base layer without `layer`, in front of what is there. They keep their ids, place, states,
 /// timing and effects; the other members of a group and the contents of a scrolling panel go
 /// along, and so do the triggers that start from them. The timeline they move to is made
-/// longer when they need it.
+/// longer when they need it. `loose_connectors` counts the connector ends that no longer follow
+/// their object, because it is on another layer now, and `dialog_texts` the dialogs' titles and
+/// descriptions that were taken off their dialog.
 pub(super) fn object_move_to_layer(s: &mut Session, p: &Json) -> Result<Json> {
     const C: &str = "object.move_to_layer";
     let was_valid = s.is_playable();
@@ -169,6 +233,8 @@ pub(super) fn object_move_to_layer(s: &mut Session, p: &Json) -> Result<Json> {
         ));
     }
 
+    let loose_before = loose_ends(slide);
+    let mut dialog_texts = 0usize;
     let mut objects: Vec<Object> = Vec::new();
     let mut triggers: Vec<Trigger> = Vec::new();
     let mut groups: Vec<Group> = Vec::new();
@@ -214,7 +280,9 @@ pub(super) fn object_move_to_layer(s: &mut Session, p: &Json) -> Result<Json> {
     }
     if objects.is_empty() {
         s.skip_undo = true;
-        return Ok(json!({ "objects": [], "triggers": 0 }));
+        return Ok(json!({
+            "objects": [], "triggers": 0, "loose_connectors": 0, "dialog_texts": 0,
+        }));
     }
 
     for object in &mut objects {
@@ -233,6 +301,7 @@ pub(super) fn object_move_to_layer(s: &mut Session, p: &Json) -> Result<Json> {
             for name in [&mut layer.dialog_label, &mut layer.dialog_description] {
                 if name.as_ref().is_some_and(|id| moving.contains(id)) {
                     *name = None;
+                    dialog_texts = dialog_texts.saturating_add(1);
                 }
             }
         }
@@ -240,17 +309,28 @@ pub(super) fn object_move_to_layer(s: &mut Session, p: &Json) -> Result<Json> {
     let moved: Vec<String> = objects.iter().map(|o| o.id.clone()).collect();
     let moved_triggers = triggers.len();
     if let Some(target) = owner(slide, to) {
-        let needed = objects.iter().map(time_needed).max().unwrap_or(0);
+        let needed = objects
+            .iter()
+            .map(time_needed)
+            .chain(groups.iter().map(|g| group_time_needed(g, &objects)))
+            .max()
+            .unwrap_or(0);
         *target.duration_ms = (*target.duration_ms).max(needed.min(MAX_TIMELINE_DURATION_MS));
         target.objects.extend(objects);
         target.triggers.extend(triggers);
         target.groups.extend(groups);
     }
+    let loose = loose_ends(slide).saturating_sub(loose_before);
     if let Some(follow) = follow {
         for id in &left_base {
             follow.clone().apply(&mut s.course, &sid, id);
         }
     }
     keep_valid(s, was_valid)?;
-    Ok(json!({ "objects": moved, "triggers": moved_triggers }))
+    Ok(json!({
+        "objects": moved,
+        "triggers": moved_triggers,
+        "loose_connectors": loose,
+        "dialog_texts": dialog_texts,
+    }))
 }

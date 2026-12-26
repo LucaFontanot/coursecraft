@@ -154,7 +154,7 @@ pub fn show_contrast_fix_window(editor: &mut Editor, ctx: &egui::Context) {
             }
             ui.label(
                 RichText::new(tl!(
-                    "Text over a picture or a gradient is not listed and never changes: check it by eye."
+                    "Text over a picture, a gradient or a control, and text that starts hidden, is not listed and never changes: check it by eye."
                 ))
                 .color(p.text_secondary),
             );
@@ -310,15 +310,60 @@ fn apply(editor: &mut Editor) {
         return;
     }
     if let Some(done) = editor.run("course.fix_contrast", json!({ "fixes": fixes })) {
-        let changed = done
-            .get("changed")
+        editor.set_status(outcome(&done));
+    }
+}
+
+/// What `course.fix_contrast` did, and what is left for the author to look at.
+fn outcome(done: &serde_json::Value) -> String {
+    let count = |field: &str| {
+        done.get(field)
             .and_then(serde_json::Value::as_u64)
             .and_then(|n| usize::try_from(n).ok())
-            .unwrap_or(0);
-        editor.set_status(crate::i18n::trn_count(
-            changed,
-            "Changed the colour of {n} text",
-            "Changed the colour of {n} texts",
+            .unwrap_or(0)
+    };
+    let length = |list: &serde_json::Value| list.as_array().map_or(0, Vec::len);
+    let left: usize = done
+        .get("left")
+        .and_then(serde_json::Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|pair| pair.get("places"))
+        .map(length)
+        .sum();
+    let mut parts = vec![crate::i18n::trn_count(
+        count("changed"),
+        "Changed the colour of {n} text.",
+        "Changed the colour of {n} texts.",
+    )];
+    if left > 0 {
+        parts.push(crate::i18n::trn_count(
+            left,
+            "{n} is still hard to read.",
+            "{n} are still hard to read.",
         ));
     }
+    let skipped = done.get("skipped").map_or(0, length);
+    if skipped > 0 {
+        parts.push(crate::i18n::trn_count(
+            skipped,
+            "{n} kept its colour, because the new one is hard to read in another state or on another slide.",
+            "{n} kept their colour, because the new one is hard to read in another state or on another slide.",
+        ));
+    }
+    let unknown = count("unknown");
+    if unknown > 0 {
+        parts.push(crate::i18n::trn_count(
+            unknown,
+            "{n} has a background that cannot be measured: check it by eye.",
+            "{n} have a background that cannot be measured: check them by eye.",
+        ));
+    }
+    if count("unchecked") > 0 {
+        parts.push(
+            tl!("Text in tables, markers, checkboxes, choice buttons, text entries, timers and progress meters is not checked.")
+                .to_owned(),
+        );
+    }
+    parts.join(" ")
 }

@@ -537,6 +537,7 @@ fn check_shape_text(course: &Course, cx: &mut Ctx<'_>, text: &crate::ShapeText) 
     check_font_name(course, cx, &text.style.font, "style/font");
     check_insets(cx, text.style.insets.as_ref());
     check_text_style_extras(cx, "style", &text.style);
+    check_stacked_length(cx, "text", &text.style, &text.text);
     if !cx.should_stop() {
         check_text_runs(course, cx, Some(&text.text), &text.runs);
     }
@@ -569,6 +570,22 @@ pub(super) fn check_text_style_extras(cx: &mut Ctx<'_>, prefix: &str, style: &cr
             format!(
                 "column_gap must be finite and within 0..={}",
                 crate::MAX_COLUMN_GAP
+            ),
+        );
+    }
+}
+
+/// Warn about stacked text that is not drawn to its end.
+fn check_stacked_length(cx: &mut Ctx<'_>, at: &str, style: &crate::TextStyle, text: &str) {
+    if style.direction == crate::TextDirection::Stacked
+        && text.len() > crate::MAX_STACKED_LETTERS
+        && text.chars().filter(|ch| *ch != '\n').count() > crate::MAX_STACKED_LETTERS
+    {
+        cx.warn_at(
+            at,
+            format!(
+                "stacked text shows its first {} letters only; split it or use another direction",
+                crate::MAX_STACKED_LETTERS
             ),
         );
     }
@@ -2007,6 +2024,7 @@ fn check_text_kind(course: &Course, cx: &mut Ctx<'_>, kind: &ObjectKind) {
     cx.with_field("kind", |cx| {
         check_insets(cx, style.insets.as_ref());
         check_text_style_extras(cx, "style", style);
+        check_stacked_length(cx, "text", style, text);
     });
     if !cx.skip_warnings
         && let Some(id) = text_style

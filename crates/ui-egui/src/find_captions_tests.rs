@@ -70,7 +70,7 @@ fn cues(h: &TestHarness, id: &str) -> Vec<Cue> {
 }
 
 #[test]
-fn captions_are_found_with_the_clip_and_the_cue() {
+fn captions_of_a_shared_file_are_listed_once_with_the_clip_and_the_cue() {
     let h = harness();
     let (hits, more) = find(&h.editor, cat());
     assert!(!more);
@@ -78,27 +78,78 @@ fn captions_are_found_with_the_clip_and_the_cue() {
         .iter()
         .map(|hit| (hit.object.as_deref().unwrap_or(""), hit.field.as_str()))
         .collect();
+    assert_eq!(places, [("first", "captions/0"), ("first", "captions/1")]);
+}
+
+#[test]
+fn replacing_one_caption_keeps_the_file_shared() {
+    let mut h = harness();
+    let (hits, _) = find(&h.editor, cat());
+    let changes = plan(&mut h.editor, cat(), "dog", hits.get(1));
+    assert_eq!((changes.replaced, changes.steps.len()), (1, 2));
+    h.editor.run_batch(&changes.steps).expect("replaced");
+    let texts: Vec<String> = cues(&h, "first").into_iter().map(|cue| cue.text).collect();
+    assert_eq!(texts, ["A cat sleeps", "The dog wakes up"]);
+    assert_eq!(file(&h, "second"), file(&h, "first"));
+    assert_ne!(file(&h, "second"), "a.vtt");
+}
+
+#[test]
+fn only_the_words_of_the_file_change() {
+    let source = "WEBVTT\n\nNOTE the cat file\n\nSTYLE\n::cue(cat) {}\n\n\
+                  late\n00:05.000 --> 00:06.000 align:start\n<v Cat>A <i>cat</i> and a c<b>at</b>\n\n\
+                  bad cue\n\n00:01.000 --> 00:02.000 line:0\nOne cat\n";
+    let mut h = harness();
+    h.editor.media.retain(|(name, _)| name != "a.vtt");
+    h.editor
+        .media
+        .push("a.vtt".to_owned(), Arc::from(source.as_bytes()));
+    let changes = plan(&mut h.editor, cat(), "dog", None);
+    assert_eq!((changes.replaced, changes.skipped_tags), (2, 2));
+    h.editor.run_batch(&changes.steps).expect("replaced");
+    let bytes = h
+        .editor
+        .media
+        .get(&file(&h, "first"))
+        .expect("caption file");
     assert_eq!(
-        places,
-        [
-            ("first", "captions/0"),
-            ("first", "captions/1"),
-            ("second", "captions/0"),
-            ("second", "captions/1"),
-        ]
+        String::from_utf8_lossy(bytes),
+        source
+            .replace("<i>cat</i>", "<i>dog</i>")
+            .replace("One cat", "One dog")
     );
 }
 
 #[test]
-fn replacing_one_caption_leaves_the_other_clip_alone() {
+fn captions_of_feedback_layouts_and_templates_are_reached() {
     let mut h = harness();
+    let with_clip = |id: &str| -> coursecraft_course::Slide {
+        serde_json::from_value(json!({
+            "id": id,
+            "title": id,
+            "objects": [{
+                "id": "clip",
+                "kind": { "type": "audio", "src": "a.mp3", "captions": format!("{id}.vtt") },
+                "frame": { "x": 0.0, "y": 0.0, "w": 40.0, "h": 40.0 },
+            }],
+        }))
+        .expect("slide")
+    };
+    let mut course = h.editor.session.course.clone();
+    course.templates = vec![with_clip("template")];
+    course.feedback_layouts = Some(with_clip("feedback_layouts"));
+    h.editor.session = Session::new(course);
+    for name in ["template.vtt", "feedback_layouts.vtt"] {
+        h.editor
+            .media
+            .push(name.to_owned(), Arc::from(VTT.as_bytes()));
+    }
     let (hits, _) = find(&h.editor, cat());
-    let changes = plan(&mut h.editor, cat(), "dog", hits.get(1));
-    assert_eq!((changes.replaced, changes.steps.len()), (1, 1));
+    assert_eq!(hits.len(), 6);
+    let changes = plan(&mut h.editor, cat(), "dog", None);
     h.editor.run_batch(&changes.steps).expect("replaced");
-    let texts: Vec<String> = cues(&h, "first").into_iter().map(|cue| cue.text).collect();
-    assert_eq!(texts, ["A cat sleeps", "The dog wakes up"]);
-    assert_eq!(file(&h, "second"), "a.vtt");
+    let (hits, _) = find(&h.editor, cat());
+    assert!(hits.is_empty(), "{hits:?}");
 }
 
 #[test]
