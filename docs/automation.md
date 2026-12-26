@@ -659,7 +659,9 @@ Draws every slide small on one picture, in course order, five to a row, each wit
 
 #### `package.check`
 Checks that a published zip is ready for an LMS: `{ "path" }`, with the same path rules as `file.open`.
-**Result**: `{ "ready", "standard", "files", "unpacked_bytes", "findings": [{ "rule", "element", "message" }] }`.
+**Result**: `{ "ready", "standard", "files", "unpacked_bytes", "findings": [{ "severity", "rule", "element", "message" }] }`. `severity` is `"error"` or `"note"`; `ready` is false only when there is an error. `docs/cli.md` (`check-package`) says which findings are notes.
+
+The running editor answers requests between two frames of its window, so `package.check` on a large package, and `render.contact_sheet` on a long course, keep it busy until they finish. A headless session has no window to hold up.
 
 ### Error Codes
 

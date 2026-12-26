@@ -314,7 +314,7 @@ pub fn all_tools() -> Vec<ToolDef> {
         },
         ToolDef {
             name: "package_check",
-            description: "Check that a published zip is ready for an LMS: the standard is found by itself, then the manifest, launch page, listed files, media and paths are checked. Returns {ready, standard, files, unpacked_bytes, findings: [{rule, element, message}]}.",
+            description: "Check that a published zip is ready for an LMS: the standard is found by itself, then the manifest, launch page, listed files, media and paths are checked. Returns {ready, standard, files, unpacked_bytes, findings: [{severity, rule, element, message}]}; only an error makes it not ready.",
             input_schema: serde_json::json!({
                 "type": "object",
                 "properties": {

@@ -9,6 +9,55 @@ use serde_json::Value;
 
 use crate::{Violation, parse_plain_decimal};
 
+/// Most elements of one manifest that are read.
+const MAX_ELEMENTS: usize = 100_000;
+/// Most attributes of one element.
+const MAX_ATTRIBUTES: usize = 1_000;
+/// Most violations of one rule that are collected.
+const MAX_PER_RULE: usize = 20;
+/// Most characters of a manifest's own text quoted in a message.
+const MAX_QUOTED_CHARS: usize = 200;
+
+/// Text from a manifest, cut to what a message may quote.
+fn quoted(text: &str) -> &str {
+    text.char_indices()
+        .nth(MAX_QUOTED_CHARS)
+        .and_then(|(end, _)| text.get(..end))
+        .unwrap_or(text)
+}
+
+/// Collect `violation` unless its rule already has [`MAX_PER_RULE`].
+fn add(violations: &mut Vec<Violation>, violation: Violation) {
+    let same = violations.iter().filter(|v| v.rule == violation.rule);
+    if same.count() < MAX_PER_RULE {
+        violations.push(violation);
+    }
+}
+
+/// Why a manifest was not read.
+#[derive(Debug, PartialEq, Eq)]
+enum XmlError {
+    Malformed,
+    TooLarge,
+}
+
+impl XmlError {
+    fn violation(&self, rule: &'static str, file: &str) -> Violation {
+        match self {
+            Self::Malformed => {
+                manifest_violation(rule, "/", format!("{file} is not well-formed XML"))
+            }
+            Self::TooLarge => manifest_violation(
+                "MANIFEST-TOO-MANY-ELEMENTS",
+                "/",
+                format!(
+                    "{file} has more than {MAX_ELEMENTS} elements, or {MAX_ATTRIBUTES} attributes on one"
+                ),
+            ),
+        }
+    }
+}
+
 /// Package standard being validated.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PackageStandardKind {
@@ -53,13 +102,12 @@ pub fn validate_scorm2004_manifest(xml: &str, package_files: Option<&[&str]>) ->
 #[must_use]
 pub fn validate_cmi5_xml(xml: &str) -> Vec<Violation> {
     let mut violations = Vec::new();
-    let Ok(parsed) = parse_xml(xml) else {
-        violations.push(manifest_violation(
-            "MANIFEST-CMI5-XML",
-            "/",
-            "cmi5.xml is not well-formed XML",
-        ));
-        return violations;
+    let parsed = match parse_xml(xml) {
+        Ok(parsed) => parsed,
+        Err(e) => {
+            violations.push(e.violation("MANIFEST-CMI5-XML", "cmi5.xml"));
+            return violations;
+        }
     };
 
     let Some(root) = parsed.first() else {
@@ -74,7 +122,7 @@ pub fn validate_cmi5_xml(xml: &str) -> Vec<Violation> {
         violations.push(manifest_violation(
             "MANIFEST-CMI5-ROOT",
             "/",
-            format!("expected <courseStructure>, got <{}>", root.name),
+            format!("expected <courseStructure>, got <{}>", quoted(&root.name)),
         ));
     }
     if root.attrs.get("xmlns").map(String::as_str)
@@ -95,7 +143,7 @@ pub fn validate_cmi5_xml(xml: &str) -> Vec<Violation> {
                 violations.push(manifest_violation(
                     "MANIFEST-CMI5-COURSE-ID",
                     "/courseStructure/course/@id",
-                    format!("course id `{id}` is not a valid IRI"),
+                    format!("course id `{}` is not a valid IRI", quoted(id)),
                 ));
             }
         }
@@ -118,31 +166,38 @@ pub fn validate_cmi5_xml(xml: &str) -> Vec<Violation> {
         ));
     }
     for au in aus {
-        validate_cmi5_au(au, &parsed, &mut violations);
+        validate_cmi5_au(au, &mut violations);
     }
+    validate_cmi5_urls(&parsed, &mut violations);
 
     violations
 }
 
-fn validate_cmi5_au(au: &XmlElem, parsed: &[XmlElem], violations: &mut Vec<Violation>) {
+fn validate_cmi5_au(au: &XmlElem, violations: &mut Vec<Violation>) {
     let id = au.attrs.get("id").map(String::as_str).unwrap_or("");
     if !is_iri(id) {
-        violations.push(manifest_violation(
-            "MANIFEST-CMI5-AU-ID",
-            "/courseStructure/course/au/@id",
-            format!("au id `{id}` is not a valid IRI"),
-        ));
+        add(
+            violations,
+            manifest_violation(
+                "MANIFEST-CMI5-AU-ID",
+                "/courseStructure/course/au/@id",
+                format!("au id `{}` is not a valid IRI", quoted(id)),
+            ),
+        );
     }
     let move_on = au.attrs.get("moveOn").map(String::as_str).unwrap_or("");
     if !matches!(
         move_on,
         "Passed" | "Completed" | "CompletedAndPassed" | "CompletedOrPassed" | "NotApplicable"
     ) {
-        violations.push(manifest_violation(
-            "MANIFEST-CMI5-MOVEON",
-            "/courseStructure/course/au/@moveOn",
-            format!("invalid moveOn `{move_on}`"),
-        ));
+        add(
+            violations,
+            manifest_violation(
+                "MANIFEST-CMI5-MOVEON",
+                "/courseStructure/course/au/@moveOn",
+                format!("invalid moveOn `{}`", quoted(move_on)),
+            ),
+        );
     }
     let launch_method = au
         .attrs
@@ -150,33 +205,49 @@ fn validate_cmi5_au(au: &XmlElem, parsed: &[XmlElem], violations: &mut Vec<Viola
         .map(String::as_str)
         .unwrap_or("");
     if !matches!(launch_method, "AnyWindow" | "OwnWindow") {
-        violations.push(manifest_violation(
-            "MANIFEST-CMI5-LAUNCH-METHOD",
-            "/courseStructure/course/au/@launchMethod",
-            format!("invalid launchMethod `{launch_method}`"),
-        ));
+        add(
+            violations,
+            manifest_violation(
+                "MANIFEST-CMI5-LAUNCH-METHOD",
+                "/courseStructure/course/au/@launchMethod",
+                format!("invalid launchMethod `{}`", quoted(launch_method)),
+            ),
+        );
     }
     if let Some(ms) = au.attrs.get("masteryScore") {
         let ok = parse_plain_decimal(ms).is_some_and(|v| (0.0..=1.0).contains(&v));
         if !ok {
-            violations.push(manifest_violation(
-                "MANIFEST-CMI5-MASTERY",
-                "/courseStructure/course/au/@masteryScore",
-                format!("masteryScore `{ms}` must be in 0..=1"),
-            ));
+            add(
+                violations,
+                manifest_violation(
+                    "MANIFEST-CMI5-MASTERY",
+                    "/courseStructure/course/au/@masteryScore",
+                    format!("masteryScore `{}` must be in 0..=1", quoted(ms)),
+                ),
+            );
         }
     }
-    let url = parsed
+}
+
+/// Every `<url>` once, however many `<au>`s the structure has.
+fn validate_cmi5_urls(parsed: &[XmlElem], violations: &mut Vec<Violation>) {
+    let mut urls = parsed
         .iter()
-        .find(|e| local_name(&e.name) == "url")
+        .filter(|e| local_name(&e.name) == "url")
         .map(|e| e.text.trim())
-        .unwrap_or("");
-    if !is_relative_package_path(url) {
-        violations.push(manifest_violation(
-            "MANIFEST-CMI5-URL",
-            "/courseStructure/course/au/url",
-            format!("au <url> `{url}` must be a relative path"),
-        ));
+        .peekable();
+    let none = urls.peek().is_none().then_some("");
+    for url in none.into_iter().chain(urls) {
+        if !is_relative_package_path(url) {
+            add(
+                violations,
+                manifest_violation(
+                    "MANIFEST-CMI5-URL",
+                    "/courseStructure/course/au/url",
+                    format!("au <url> `{}` must be a relative path", quoted(url)),
+                ),
+            );
+        }
     }
 }
 
@@ -184,13 +255,12 @@ fn validate_cmi5_au(au: &XmlElem, parsed: &[XmlElem], violations: &mut Vec<Viola
 #[must_use]
 pub fn validate_tincan_xml(xml: &str) -> Vec<Violation> {
     let mut violations = Vec::new();
-    let Ok(parsed) = parse_xml(xml) else {
-        violations.push(manifest_violation(
-            "MANIFEST-TINCAN-XML",
-            "/",
-            "tincan.xml is not well-formed XML",
-        ));
-        return violations;
+    let parsed = match parse_xml(xml) {
+        Ok(parsed) => parsed,
+        Err(e) => {
+            violations.push(e.violation("MANIFEST-TINCAN-XML", "tincan.xml"));
+            return violations;
+        }
     };
 
     let Some(root) = parsed.first() else {
@@ -205,7 +275,7 @@ pub fn validate_tincan_xml(xml: &str) -> Vec<Violation> {
         violations.push(manifest_violation(
             "MANIFEST-TINCAN-ROOT",
             "/",
-            format!("expected <tincan>, got <{}>", root.name),
+            format!("expected <tincan>, got <{}>", quoted(&root.name)),
         ));
     }
     if root.attrs.get("xmlns").map(String::as_str) != Some("http://projecttincan.com/tincan.xsd") {
@@ -230,11 +300,14 @@ pub fn validate_tincan_xml(xml: &str) -> Vec<Violation> {
     for act in activities {
         let id = act.attrs.get("id").map(String::as_str).unwrap_or("");
         if !is_iri(id) {
-            violations.push(manifest_violation(
-                "MANIFEST-TINCAN-ACTIVITY-ID",
-                "/tincan/activities/activity/@id",
-                format!("activity id `{id}` is not a valid IRI"),
-            ));
+            add(
+                &mut violations,
+                manifest_violation(
+                    "MANIFEST-TINCAN-ACTIVITY-ID",
+                    "/tincan/activities/activity/@id",
+                    format!("activity id `{}` is not a valid IRI", quoted(id)),
+                ),
+            );
         }
     }
     let launch = parsed
@@ -246,7 +319,7 @@ pub fn validate_tincan_xml(xml: &str) -> Vec<Violation> {
         violations.push(manifest_violation(
             "MANIFEST-TINCAN-LAUNCH",
             "/tincan/activities/activity/launch",
-            format!("launch `{launch}` must be a relative path"),
+            format!("launch `{}` must be a relative path", quoted(launch)),
         ));
     }
 
@@ -269,7 +342,11 @@ pub fn validate_package(standard: PackageStandardKind, files: &[(&str, &[u8])]) 
                         violations.push(manifest_violation(
                             "PKG-MARKER-STANDARD",
                             "coursecraft-package.json",
-                            format!("expected standard `{}`, got `{got}`", standard.marker_id()),
+                            format!(
+                                "expected standard `{}`, got `{}`",
+                                standard.marker_id(),
+                                quoted(got)
+                            ),
                         ));
                     }
                 } else {
@@ -386,31 +463,57 @@ pub fn validate_package(standard: PackageStandardKind, files: &[(&str, &[u8])]) 
     violations
 }
 
-/// The launch pages a package's manifest declares, as paths inside the package:
-/// SCORM resource `href`s, cmi5 `<url>`s and Tin Can `<launch>`es. Query and
-/// fragment are cut off; web addresses and unreadable manifests give nothing
-/// (the validators report those). LTI and Web packages have no manifest.
+/// What a manifest says learners open.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct LaunchPages {
+    /// Paths inside the package, query and fragment cut off.
+    pub pages: Vec<String>,
+    /// Addresses that name no file a package can hold, as written (cut short).
+    pub invalid: Vec<String>,
+    /// Whether a page is on the web.
+    pub remote: bool,
+}
+
+/// The launch pages a package's manifest declares: SCORM resource `href`s (not
+/// those of assets), cmi5 `<url>`s and Tin Can `<launch>`es. All empty for an
+/// unreadable manifest, and for LTI and Web packages, which have none.
 #[must_use]
-pub fn declared_launch_pages(standard: PackageStandardKind, manifest: &str) -> Vec<String> {
+pub fn declared_launch_pages(standard: PackageStandardKind, manifest: &str) -> LaunchPages {
+    let mut out = LaunchPages::default();
     let Ok(parsed) = parse_xml(manifest) else {
-        return Vec::new();
+        return out;
     };
     let named = |name: &'static str| parsed.iter().filter(move |e| local_name(&e.name) == name);
     let raw: Vec<&str> = match standard {
         PackageStandardKind::Scorm12 | PackageStandardKind::Scorm2004 => named("resource")
+            .filter(|e| !is_asset(e))
             .filter_map(|e| e.attrs.get("href").map(String::as_str))
             .collect(),
         PackageStandardKind::Cmi5 => named("url").map(|e| e.text.as_str()).collect(),
         PackageStandardKind::Xapi => named("launch").map(|e| e.text.as_str()).collect(),
         PackageStandardKind::Lti | PackageStandardKind::Web => Vec::new(),
     };
-    raw.into_iter()
-        .filter(|href| !href.contains("://"))
-        .filter_map(|href| {
-            let page = href.split(['?', '#']).next().unwrap_or(href);
-            decode_scorm_href(page).ok()
-        })
-        .collect()
+    for href in raw {
+        if href.contains("://") {
+            out.remote = true;
+        } else if let Ok(page) = decode_scorm_href(without_query(href)) {
+            out.pages.push(page);
+        } else if out.invalid.len() < MAX_PER_RULE {
+            out.invalid.push(quoted(href).to_owned());
+        }
+    }
+    out
+}
+
+fn without_query(href: &str) -> &str {
+    href.split(['?', '#']).next().unwrap_or(href)
+}
+
+/// A SCORM resource that is only files other resources use.
+fn is_asset(resource: &XmlElem) -> bool {
+    ["adlcp:scormType", "adlcp:scormtype"]
+        .iter()
+        .any(|name| resource.attrs.get(*name).map(String::as_str) == Some("asset"))
 }
 
 fn validate_scorm_manifest(
@@ -419,13 +522,12 @@ fn validate_scorm_manifest(
     is_2004: bool,
 ) -> Vec<Violation> {
     let mut violations = Vec::new();
-    let Ok(parsed) = parse_xml(xml) else {
-        violations.push(manifest_violation(
-            "MANIFEST-SCORM-XML",
-            "/",
-            "imsmanifest.xml is not well-formed XML",
-        ));
-        return violations;
+    let parsed = match parse_xml(xml) {
+        Ok(parsed) => parsed,
+        Err(e) => {
+            violations.push(e.violation("MANIFEST-SCORM-XML", "imsmanifest.xml"));
+            return violations;
+        }
     };
 
     let Some(root) = parsed.first() else {
@@ -441,7 +543,7 @@ fn validate_scorm_manifest(
         violations.push(manifest_violation(
             "MANIFEST-SCORM-ROOT",
             "/",
-            format!("expected <manifest>, got <{}>", root.name),
+            format!("expected <manifest>, got <{}>", quoted(&root.name)),
         ));
     }
 
@@ -479,7 +581,10 @@ fn validate_scorm_manifest(
         violations.push(manifest_violation(
             "MANIFEST-NCNAME",
             "/manifest/@identifier",
-            format!("manifest identifier `{root_id}` is not a valid XML NCName"),
+            format!(
+                "manifest identifier `{}` is not a valid XML NCName",
+                quoted(root_id)
+            ),
         ));
     }
 
@@ -493,7 +598,10 @@ fn validate_scorm_manifest(
         violations.push(manifest_violation(
             "MANIFEST-SCHEMAVERSION",
             "/manifest/metadata/schemaversion",
-            format!("expected schemaversion `{expected_ver}`, got `{schema_ver}`"),
+            format!(
+                "expected schemaversion `{expected_ver}`, got `{}`",
+                quoted(schema_ver)
+            ),
         ));
     }
 
@@ -539,20 +647,32 @@ fn validate_scorm_orgs_and_resources(
     {
         let def = orgs.attrs.get("default").map(String::as_str).unwrap_or("");
         if !org_ids.contains(def) {
-            violations.push(manifest_violation(
-                "MANIFEST-ORG-DEFAULT",
-                "/manifest/organizations/@default",
-                format!("organizations default `{def}` does not match any <organization>"),
-            ));
+            add(
+                violations,
+                manifest_violation(
+                    "MANIFEST-ORG-DEFAULT",
+                    "/manifest/organizations/@default",
+                    format!(
+                        "organizations default `{}` does not match any <organization>",
+                        quoted(def)
+                    ),
+                ),
+            );
         }
     }
     for org_id in &org_ids {
         if !is_xml_ncname(org_id) {
-            violations.push(manifest_violation(
-                "MANIFEST-NCNAME",
-                "/manifest/organizations/organization/@identifier",
-                format!("organization identifier `{org_id}` is not a valid XML NCName"),
-            ));
+            add(
+                violations,
+                manifest_violation(
+                    "MANIFEST-NCNAME",
+                    "/manifest/organizations/organization/@identifier",
+                    format!(
+                        "organization identifier `{}` is not a valid XML NCName",
+                        quoted(org_id)
+                    ),
+                ),
+            );
         }
     }
 
@@ -568,11 +688,17 @@ fn validate_scorm_orgs_and_resources(
             .map(String::as_str)
             .unwrap_or("");
         if !is_xml_ncname(item_id) {
-            violations.push(manifest_violation(
-                "MANIFEST-NCNAME",
-                "/manifest/organizations/organization/item/@identifier",
-                format!("item identifier `{item_id}` is not a valid XML NCName"),
-            ));
+            add(
+                violations,
+                manifest_violation(
+                    "MANIFEST-NCNAME",
+                    "/manifest/organizations/organization/item/@identifier",
+                    format!(
+                        "item identifier `{}` is not a valid XML NCName",
+                        quoted(item_id)
+                    ),
+                ),
+            );
         }
         let iref = item
             .attrs
@@ -580,11 +706,23 @@ fn validate_scorm_orgs_and_resources(
             .map(String::as_str)
             .unwrap_or("");
         if !res_ids.contains(iref) {
-            violations.push(manifest_violation(
-                "MANIFEST-ITEM-REF",
-                "/manifest/organizations/organization/item/@identifierref",
-                format!("item identifierref `{iref}` does not match any <resource>"),
-            ));
+            // An item with no reference at all is a heading over other items.
+            let rule = if iref.is_empty() {
+                "MANIFEST-ITEM-NO-REF"
+            } else {
+                "MANIFEST-ITEM-REF"
+            };
+            add(
+                violations,
+                manifest_violation(
+                    rule,
+                    "/manifest/organizations/organization/item/@identifierref",
+                    format!(
+                        "item identifierref `{}` does not match any <resource>",
+                        quoted(iref)
+                    ),
+                ),
+            );
         }
     }
 
@@ -595,31 +733,58 @@ fn validate_scorm_orgs_and_resources(
             .map(String::as_str)
             .unwrap_or("");
         if !is_xml_ncname(res_id) {
-            violations.push(manifest_violation(
-                "MANIFEST-NCNAME",
-                "/manifest/resources/resource/@identifier",
-                format!("resource identifier `{res_id}` is not a valid XML NCName"),
-            ));
+            add(
+                violations,
+                manifest_violation(
+                    "MANIFEST-NCNAME",
+                    "/manifest/resources/resource/@identifier",
+                    format!(
+                        "resource identifier `{}` is not a valid XML NCName",
+                        quoted(res_id)
+                    ),
+                ),
+            );
         }
         let scorm_type_attr = if is_2004 {
             "adlcp:scormType"
         } else {
             "adlcp:scormtype"
         };
+        let asset = is_asset(res);
         if res.attrs.get(scorm_type_attr).map(String::as_str) != Some("sco") {
-            violations.push(manifest_violation(
-                "MANIFEST-SCORMTYPE",
-                "/manifest/resources/resource/@adlcp:scormtype",
-                format!("expected {scorm_type_attr}=\"sco\""),
-            ));
+            add(
+                violations,
+                manifest_violation(
+                    if asset {
+                        "MANIFEST-ASSET-RESOURCE"
+                    } else {
+                        "MANIFEST-SCORMTYPE"
+                    },
+                    "/manifest/resources/resource/@adlcp:scormtype",
+                    format!("expected {scorm_type_attr}=\"sco\""),
+                ),
+            );
         }
         let href = res.attrs.get("href").map(String::as_str).unwrap_or("");
+        // An asset need not be opened, so it need not name a page.
+        if asset && href.is_empty() {
+            continue;
+        }
         if let Err(reason) = decode_scorm_href(href) {
-            violations.push(manifest_violation(
-                "MANIFEST-RESOURCE-HREF",
-                "/manifest/resources/resource/@href",
-                format!("resource href `{href}` is invalid: {reason}"),
-            ));
+            let page = without_query(href);
+            let rule = if page != href && decode_scorm_href(page).is_ok() {
+                "MANIFEST-HREF-QUERY"
+            } else {
+                "MANIFEST-RESOURCE-HREF"
+            };
+            add(
+                violations,
+                manifest_violation(
+                    rule,
+                    "/manifest/resources/resource/@href",
+                    format!("resource href `{}` is invalid: {reason}", quoted(href)),
+                ),
+            );
         }
     }
 }
@@ -632,11 +797,14 @@ fn validate_scorm_file_hrefs(parsed: &[XmlElem], violations: &mut Vec<Violation>
             .map(String::as_str)
             .unwrap_or("");
         if let Err(reason) = decode_scorm_href(href) {
-            violations.push(manifest_violation(
-                "MANIFEST-FILE-HREF",
-                "/manifest/resources/resource/file/@href",
-                format!("file href `{href}` is invalid: {reason}"),
-            ));
+            add(
+                violations,
+                manifest_violation(
+                    "MANIFEST-FILE-HREF",
+                    "/manifest/resources/resource/file/@href",
+                    format!("file href `{}` is invalid: {reason}", quoted(href)),
+                ),
+            );
         }
     }
 }
@@ -654,11 +822,14 @@ fn validate_scorm_file_list(
         .collect();
 
     if listed.iter().any(|p| p == "imsmanifest.xml") {
-        violations.push(manifest_violation(
-            "MANIFEST-SELF-LISTED",
-            "/manifest/resources/resource/file/@href",
-            "imsmanifest.xml must not list itself as a <file href>",
-        ));
+        add(
+            violations,
+            manifest_violation(
+                "MANIFEST-SELF-LISTED",
+                "/manifest/resources/resource/file/@href",
+                "imsmanifest.xml must not list itself as a <file href>",
+            ),
+        );
     }
 
     let pkg_set: HashSet<&str> = package_files.iter().copied().collect();
@@ -666,20 +837,32 @@ fn validate_scorm_file_list(
 
     for href in &listed {
         if !pkg_set.contains(href.as_str()) {
-            violations.push(manifest_violation(
-                "MANIFEST-MISSING-FILE",
-                "/manifest/resources/resource/file/@href",
-                format!("manifest lists `{href}` which is missing from package"),
-            ));
+            add(
+                violations,
+                manifest_violation(
+                    "MANIFEST-MISSING-FILE",
+                    "/manifest/resources/resource/file/@href",
+                    format!(
+                        "manifest lists `{}` which is missing from package",
+                        quoted(href)
+                    ),
+                ),
+            );
         }
     }
     for file in package_files {
         if *file != "imsmanifest.xml" && !listed_set.contains(file) {
-            violations.push(manifest_violation(
-                "MANIFEST-UNLISTED-FILE",
-                "/manifest/resources/resource",
-                format!("package file `{file}` is not listed in imsmanifest.xml"),
-            ));
+            add(
+                violations,
+                manifest_violation(
+                    "MANIFEST-UNLISTED-FILE",
+                    "/manifest/resources/resource",
+                    format!(
+                        "package file `{}` is not listed in imsmanifest.xml",
+                        quoted(file)
+                    ),
+                ),
+            );
         }
     }
 }
@@ -690,7 +873,7 @@ struct XmlElem {
     text: String,
 }
 
-fn parse_xml(xml: &str) -> Result<Vec<XmlElem>, quick_xml::Error> {
+fn parse_xml(xml: &str) -> Result<Vec<XmlElem>, XmlError> {
     let mut reader = Reader::from_str(xml);
     reader.config_mut().trim_text(true);
     let mut elems: Vec<XmlElem> = Vec::new();
@@ -698,16 +881,15 @@ fn parse_xml(xml: &str) -> Result<Vec<XmlElem>, quick_xml::Error> {
     let mut buf = Vec::new();
 
     loop {
-        match reader.read_event_into(&mut buf)? {
+        let event = reader
+            .read_event_into(&mut buf)
+            .map_err(|_| XmlError::Malformed)?;
+        match event {
             Event::Start(e) => {
-                let elem = build_elem(&e, &reader)?;
-                elems.push(elem);
+                push_elem(&mut elems, &e)?;
                 stack.push(elems.len() - 1);
             }
-            Event::Empty(e) => {
-                let elem = build_elem(&e, &reader)?;
-                elems.push(elem);
-            }
+            Event::Empty(e) => push_elem(&mut elems, &e)?,
             Event::Text(e) => {
                 if let Some(&idx) = stack.last()
                     && let Ok(txt) = e.xml_content(quick_xml::XmlVersion::Implicit1_0)
@@ -727,23 +909,34 @@ fn parse_xml(xml: &str) -> Result<Vec<XmlElem>, quick_xml::Error> {
     Ok(elems)
 }
 
-fn build_elem(e: &BytesStart<'_>, _reader: &Reader<&[u8]>) -> Result<XmlElem, quick_xml::Error> {
+fn push_elem(elems: &mut Vec<XmlElem>, e: &BytesStart<'_>) -> Result<(), XmlError> {
+    if elems.len() >= MAX_ELEMENTS {
+        return Err(XmlError::TooLarge);
+    }
     let name = String::from_utf8_lossy(e.name().as_ref()).into_owned();
     let mut attrs = BTreeMap::new();
-    for attr in e.attributes() {
-        let attr = attr?;
+    // The reader's own duplicate check compares each attribute with every
+    // earlier one; the map below does the same work without that cost.
+    for attr in e.attributes().with_checks(false) {
+        let attr = attr.map_err(|_| XmlError::Malformed)?;
+        if attrs.len() >= MAX_ATTRIBUTES {
+            return Err(XmlError::TooLarge);
+        }
         let key = String::from_utf8_lossy(attr.key.as_ref()).into_owned();
         let val = attr
             .normalized_value(quick_xml::XmlVersion::Implicit1_0)
             .map(std::borrow::Cow::into_owned)
             .unwrap_or_default();
-        attrs.insert(key, val);
+        if attrs.insert(key, val).is_some() {
+            return Err(XmlError::Malformed);
+        }
     }
-    Ok(XmlElem {
+    elems.push(XmlElem {
         name,
         attrs,
         text: String::new(),
-    })
+    });
+    Ok(())
 }
 
 fn local_name(name: &str) -> &str {
@@ -860,23 +1053,77 @@ fn manifest_violation(rule: &'static str, element: &str, message: impl Into<Stri
 
 #[cfg(test)]
 mod tests {
-    use super::{PackageStandardKind, declared_launch_pages, is_relative_package_path};
+    use super::{
+        MAX_ELEMENTS, MAX_PER_RULE, PackageStandardKind, declared_launch_pages,
+        is_relative_package_path, validate_cmi5_xml, validate_scorm12_manifest,
+    };
+
+    fn rules(violations: &[crate::Violation], rule: &str) -> usize {
+        violations.iter().filter(|v| v.rule == rule).count()
+    }
+
+    #[test]
+    fn a_manifest_with_too_many_elements_is_not_read() {
+        let xml = format!("<manifest>{}</manifest>", "<item/>".repeat(MAX_ELEMENTS));
+        let found = validate_scorm12_manifest(&xml, None);
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].rule, "MANIFEST-TOO-MANY-ELEMENTS");
+    }
+
+    #[test]
+    fn an_element_with_too_many_attributes_is_not_read() {
+        let attrs: String = (0..2_000).map(|i| format!(" a{i}=\"\"")).collect();
+        let found = validate_cmi5_xml(&format!("<courseStructure{attrs}/>"));
+        assert_eq!(rules(&found, "MANIFEST-TOO-MANY-ELEMENTS"), 1);
+    }
+
+    #[test]
+    fn many_units_without_a_url_are_checked_once() {
+        let xml = format!(
+            "<courseStructure>{}</courseStructure>",
+            "<au/>".repeat(50_000)
+        );
+        let found = validate_cmi5_xml(&xml);
+        assert_eq!(rules(&found, "MANIFEST-CMI5-URL"), 1);
+        assert_eq!(rules(&found, "MANIFEST-CMI5-AU-ID"), MAX_PER_RULE);
+    }
+
+    #[test]
+    fn violations_of_one_rule_stop_at_the_cap() {
+        let xml = format!("<manifest>{}</manifest>", "<item/>".repeat(1_000));
+        let found = validate_scorm12_manifest(&xml, None);
+        assert_eq!(rules(&found, "MANIFEST-ITEM-NO-REF"), MAX_PER_RULE);
+        assert_eq!(rules(&found, "MANIFEST-NCNAME"), MAX_PER_RULE);
+    }
+
+    #[test]
+    fn manifest_text_is_cut_before_it_is_quoted() {
+        let xml = format!(r#"<manifest identifier="1{}"/>"#, "x".repeat(10_000));
+        let found = validate_scorm12_manifest(&xml, None);
+        assert!(found.iter().all(|v| v.message.len() < 400), "{found:?}");
+    }
 
     #[test]
     fn declared_launch_pages_reads_each_manifest_kind() {
         let scorm =
             r#"<manifest><resources><resource href="a%20b.html?x=1"/></resources></manifest>"#;
         assert_eq!(
-            declared_launch_pages(PackageStandardKind::Scorm12, scorm),
+            declared_launch_pages(PackageStandardKind::Scorm12, scorm).pages,
+            ["a b.html"]
+        );
+        let bad = r#"<manifest><resources><resource href="a b.html"/></resources></manifest>"#;
+        assert_eq!(
+            declared_launch_pages(PackageStandardKind::Scorm12, bad).invalid,
             ["a b.html"]
         );
         let cmi5 = "<courseStructure><au><url>index.html#top</url></au></courseStructure>";
         assert_eq!(
-            declared_launch_pages(PackageStandardKind::Cmi5, cmi5),
+            declared_launch_pages(PackageStandardKind::Cmi5, cmi5).pages,
             ["index.html"]
         );
         let tincan = r#"<tincan><activity><launch lang="en">https://example.test/x</launch></activity></tincan>"#;
-        assert!(declared_launch_pages(PackageStandardKind::Xapi, tincan).is_empty());
+        let remote = declared_launch_pages(PackageStandardKind::Xapi, tincan);
+        assert!(remote.pages.is_empty() && remote.remote);
     }
 
     #[test]

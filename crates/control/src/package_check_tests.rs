@@ -8,7 +8,7 @@ use coursecraft_publish::{
 use coursecraft_scorm::Standard;
 use coursecraft_xapi::Flavor;
 
-use crate::package_check::{Limits, PackageReport, check_package, check_package_file};
+use crate::package_check::{Limits, PackageReport, Severity, check_package, check_package_file};
 
 const HELLO: &str = include_str!("../../../examples/hello-course/course.json");
 
@@ -46,7 +46,10 @@ fn course() -> Course {
 }
 
 fn published(standard: PackageStandard) -> Vec<PackageFile> {
-    let course = course();
+    published_course(&course(), standard)
+}
+
+fn published_course(course: &Course, standard: PackageStandard) -> Vec<PackageFile> {
     let json = course.to_json_compact().expect("json");
     let player = player();
     let media = |src: &str| -> Option<Arc<[u8]>> {
@@ -54,7 +57,7 @@ fn published(standard: PackageStandard) -> Vec<PackageFile> {
     };
     build_package_standard(
         &PackageInput {
-            course: &course,
+            course,
             course_json: &json,
             player_files: &player,
             media: &media,
@@ -200,4 +203,213 @@ fn size_and_count_limits_hold_while_reading() {
         })),
         ["PKG-TOO-LARGE"]
     );
+}
+
+fn errors(report: &PackageReport) -> Vec<&str> {
+    report
+        .findings
+        .iter()
+        .filter(|f| f.severity == Severity::Error)
+        .map(|f| f.rule.as_str())
+        .collect()
+}
+
+/// A manifest as another tool might write it: 3rd Edition, sequencing, a
+/// heading item, an asset with no page, a query on the launch page.
+fn other_tool_manifest(version: &str, href: &str) -> String {
+    format!(
+        r#"<?xml version="1.0"?>
+<manifest identifier="m1" xmlns="http://www.imsglobal.org/xsd/imscp_v1p1" xmlns:adlcp="http://www.adlnet.org/xsd/adlcp_v1p3" xmlns:imsss="http://www.imsglobal.org/xsd/imsss">
+  <metadata><schema>ADL SCORM</schema><schemaversion>{version}</schemaversion></metadata>
+  <organizations default="o1">
+    <organization identifier="o1">
+      <item identifier="head">
+        <item identifier="i1" identifierref="r1"/>
+      </item>
+      <imsss:sequencing/>
+    </organization>
+  </organizations>
+  <resources>
+    <resource identifier="r1" type="webcontent" adlcp:scormType="sco" href="{href}"><file href="start.html"/></resource>
+    <resource identifier="r2" type="webcontent" adlcp:scormType="asset"><file href="shared.css"/></resource>
+  </resources>
+</manifest>"#
+    )
+}
+
+fn other_tool_package(version: &str, href: &str) -> Vec<PackageFile> {
+    vec![
+        file(
+            "imsmanifest.xml",
+            other_tool_manifest(version, href).as_bytes(),
+        ),
+        file("start.html", b"<html/>"),
+        file("shared.css", b"p{}"),
+        file("imscp_v1p1.xsd", b"<schema/>"),
+    ]
+}
+
+#[test]
+fn another_tools_package_is_ready_with_notes() {
+    for version in ["2004 3rd Edition", "CAM 1.3"] {
+        let report = check(&other_tool_package(version, "start.html?mode=x"));
+        assert_eq!(errors(&report), Vec::<&str>::new(), "{version}");
+        assert!(report.ready, "{version}");
+        assert_eq!(report.standard.as_deref(), Some("scorm2004"), "{version}");
+        for rule in [
+            "PKG-MARKER-MISSING",
+            "MANIFEST-SCHEMAVERSION",
+            "MANIFEST-ITEM-NO-REF",
+            "MANIFEST-ASSET-RESOURCE",
+            "MANIFEST-HREF-QUERY",
+            "MANIFEST-UNLISTED-FILE",
+        ] {
+            assert!(rules(&report).contains(&rule), "{version}: {rule}");
+        }
+    }
+}
+
+#[test]
+fn an_unlisted_file_is_only_a_note_in_our_own_package() {
+    let mut files = published(PackageStandard::Scorm(Standard::Scorm12));
+    files.push(file("extra.txt", b"x"));
+    let report = check(&files);
+    assert!(report.ready);
+    assert_eq!(rules(&report), ["MANIFEST-UNLISTED-FILE"]);
+    assert_eq!(report.findings[0].severity, Severity::Note);
+    assert!(report.to_text().contains("note MANIFEST-UNLISTED-FILE"));
+}
+
+#[test]
+fn a_manifest_with_no_readable_launch_page_is_not_ready() {
+    let empty = "<manifest><resources/></manifest>";
+    let report = check(&[file("imsmanifest.xml", empty.as_bytes())]);
+    assert!(errors(&report).contains(&"PKG-LAUNCH"), "{report:?}");
+
+    let report = check(&other_tool_package("2004 4th Edition", "start page.html"));
+    assert!(errors(&report).contains(&"PKG-LAUNCH"), "{report:?}");
+    assert!(!report.ready);
+}
+
+#[test]
+fn the_picture_of_the_default_shape_is_not_asked_for() {
+    let mut value = serde_json::to_value(course()).expect("value");
+    value["editor"]["default_shape"] = serde_json::json!({
+        "fill": "#FF0000",
+        "fill_style": { "type": "picture", "src": "unused.png" }
+    });
+    let course = Course::from_json(&value.to_string()).expect("course");
+    for standard in [
+        PackageStandard::Web,
+        PackageStandard::Scorm(Standard::Scorm12),
+    ] {
+        let report = check(&published_course(&course, standard));
+        assert_eq!(report.findings, []);
+    }
+}
+
+#[test]
+fn a_manifest_over_two_megabytes_is_not_read() {
+    let big = vec![b' '; 2 * 1024 * 1024 + 1];
+    let report = check(&[file("cmi5.xml", &big)]);
+    assert_eq!(rules(&report), ["PKG-FILE-TOO-LARGE"]);
+}
+
+#[test]
+fn a_zip_over_the_size_limit_is_not_opened() {
+    let limits = Limits {
+        max_zip_bytes: 3,
+        ..Limits::default()
+    };
+    let report = check_package(Cursor::new(b"not a zip".to_vec()), &limits);
+    assert_eq!(rules(&report), ["PKG-ZIP-TOO-LARGE"]);
+}
+
+/// A web package plus `extra`.
+fn web_with(extra: &str) -> Vec<PackageFile> {
+    let mut files = published(PackageStandard::Web);
+    files.push(file(extra, b"x"));
+    files
+}
+
+#[test]
+fn unsafe_names_are_refused() {
+    for name in ["a\\b.txt", "C:x.txt", "/abs.txt", "a/../../b.txt"] {
+        let report = check(&web_with(name));
+        assert_eq!(rules(&report), ["PKG-UNSAFE-PATH"], "{name}");
+    }
+}
+
+#[test]
+fn a_link_is_refused() {
+    let mut writer = zip::ZipWriter::new(Cursor::new(Vec::new()));
+    let options = zip::write::SimpleFileOptions::default();
+    writer
+        .add_symlink("index.html", "/etc/hostname", options)
+        .expect("link");
+    let zip = writer.finish().expect("finish").into_inner();
+    let report = check_package(Cursor::new(zip), &Limits::default());
+    assert!(rules(&report).contains(&"PKG-UNSAFE-PATH"), "{report:?}");
+}
+
+/// `zip` with every run of bytes `from` overwritten by `to`, of the same length:
+/// names and sizes a zip writer would not write.
+fn patched(mut zip: Vec<u8>, from: &[u8], to: &[u8]) -> Vec<u8> {
+    assert_eq!(from.len(), to.len());
+    let mut hits = 0;
+    for at in 0..=zip.len().saturating_sub(from.len()) {
+        if &zip[at..at + from.len()] == from {
+            zip[at..at + from.len()].copy_from_slice(to);
+            hits += 1;
+        }
+    }
+    assert!(hits >= 2, "expected the local and the central header");
+    zip
+}
+
+#[test]
+fn names_that_replace_each_other_are_reported() {
+    let zip = zip_package(&web_with("index.htmX")).expect("zip");
+    let report = check_package(
+        Cursor::new(patched(zip, b"index.htmX", b"index.html")),
+        &Limits::default(),
+    );
+    assert!(
+        errors(&report).contains(&"PKG-DUPLICATE-NAME"),
+        "{report:?}"
+    );
+
+    let report = check(&web_with("INDEX.html"));
+    assert_eq!(rules(&report), ["PKG-DUPLICATE-NAME"]);
+}
+
+#[test]
+fn a_name_that_is_not_utf8_is_read_as_the_zip_format_says() {
+    let zip = zip_package(&web_with("qq.txt")).expect("zip");
+    let report = check_package(
+        Cursor::new(patched(zip, b"qq.txt", b"\x80q.txt")),
+        &Limits::default(),
+    );
+    assert_eq!(report.findings, []);
+}
+
+#[test]
+fn a_header_that_states_a_smaller_size_is_caught() {
+    let zip = zip_package(&[file("a.txt", &[0u8; 1000])]).expect("zip");
+    let zip = patched(zip, &1000u32.to_le_bytes(), &10u32.to_le_bytes());
+    let report = check_package(Cursor::new(zip), &Limits::default());
+    assert!(rules(&report).contains(&"PKG-BAD-ENTRY"), "{report:?}");
+}
+
+#[test]
+fn package_text_cannot_steer_the_terminal() {
+    let cmi5 = r#"<courseStructure><au id="a" moveOn="&#x1b;[31m&#x202E;"/></courseStructure>"#;
+    let report = check(&[
+        file("cmi5.xml", cmi5.as_bytes()),
+        file("bad\u{1b}[2J\u{202e}.txt", b"x"),
+    ]);
+    let text = report.to_text();
+    assert!(!text.contains(['\u{1b}', '\u{202e}']), "{text:?}");
+    assert!(text.contains("\\u{202e}"), "{text}");
+    assert!(rules(&report).contains(&"PKG-UNSAFE-PATH"));
 }

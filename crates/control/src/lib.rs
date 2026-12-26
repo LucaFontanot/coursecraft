@@ -41,7 +41,9 @@ pub use host::{
     CommandInfo, ControlHost, HeadlessHost, HostError, Selection, SessionInfo, default_write_roots,
     resolve_selection, scoped_write_roots,
 };
-pub use package_check::{Finding, Limits, PackageReport, check_package, check_package_file};
+pub use package_check::{
+    Finding, Limits, PackageReport, Severity, check_package, check_package_file,
+};
 pub use server::{
     ConfigLocation, ControlServer, PORTABLE_DATA_DIR, PORTABLE_MARKER, ServerError, Waker,
     config_dir_from_env, config_location, default_config_dir, is_portable_exe, read_line_capped,
