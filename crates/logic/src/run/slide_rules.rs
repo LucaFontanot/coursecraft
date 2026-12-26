@@ -1,7 +1,10 @@
 //! The navigation rules of one slide: the conditions that lock Next and
 //! Previous, going on by itself, and which slides the slide numbers count.
 
-use coursecraft_course::{Condition, PlayerButton, Slide, SlidePlayerOverrides, SlideTarget};
+use coursecraft_course::{
+    Action, Condition, Event, PlayerButton, PlayerSettings, Slide, SlidePlayerOverrides,
+    SlideTarget, Trigger,
+};
 
 use super::{Queue, TraceSink, warn};
 use crate::{BlockReason, Effect, Input, Player};
@@ -34,14 +37,125 @@ impl Player<'_> {
         })
     }
 
-    /// Whether `slide` holds a question that takes no more answers and was not answered
-    /// right, or whose quiz is out of time. A lock there could wait for good for what
-    /// only an answer brings, so none holds.
-    fn question_is_closed(&self, slide: &Slide) -> bool {
+    fn answered_right(&self, slide: &Slide) -> bool {
+        self.st.answers.get(&slide.id).is_some_and(|a| a.correct)
+    }
+
+    /// Whether `slide` holds a question that time or the attempts of its quiz closed, so an
+    /// answer, or the triggers of one given before a new start, will never come. Not one
+    /// answered right before its own time ended: its triggers have run.
+    pub(crate) fn question_over_on(&self, slide: &Slide) -> bool {
         slide.question.is_some()
             && (self.quiz_time_over_on(slide)
-                || (self.question_locked_on(slide)
-                    && !self.st.answers.get(&slide.id).is_some_and(|a| a.correct)))
+                || self.quiz_attempts_over_on(slide)
+                || (self.question_time_over_on(slide) && !self.answered_right(slide)))
+    }
+
+    /// Whether `slide` holds a question that takes no more answers and was not answered
+    /// right, or that is over whatever was answered (see [`Self::question_over_on`]). A
+    /// lock there could wait for good for what only an answer brings, so none holds.
+    fn question_is_closed(&self, slide: &Slide) -> bool {
+        slide.question.is_some()
+            && (self.question_over_on(slide)
+                || (self.question_locked_on(slide) && !self.answered_right(slide)))
+    }
+
+    /// Turn Previous and Next on in `settings`, those of the current `slide`, when its
+    /// question is over and nothing else leads on. See "A way on" in
+    /// `docs/spec/triggers.md`.
+    pub(crate) fn give_way_on(&self, slide: &Slide, settings: &mut PlayerSettings) {
+        if settings.nav_available()
+            || self.st.reviewing_from.is_some()
+            || self.st.lightbox.is_some()
+            || !(self.question_over_on(slide) || self.question_time_over_on(slide))
+        {
+            return;
+        }
+        let Some(next) = self.slides.get(self.st.slide.saturating_add(1)) else {
+            return;
+        };
+        if self.goes_on_by_itself()
+            || (settings.menu_available() && self.can_go_to(&next.id))
+            || self.trigger_leads_on(slide)
+        {
+            return;
+        }
+        if !settings.show_bar {
+            settings.show_bar = true;
+            settings.show_menu = false;
+            settings.show_seekbar = false;
+        }
+        settings.show_nav = true;
+    }
+
+    /// Whether a trigger of the slide, or of a layer that shows, can still take the learner
+    /// on from here.
+    fn trigger_leads_on(&self, slide: &Slide) -> bool {
+        let base = (!self.base_clicks_prevented_on(slide))
+            .then_some((None, &slide.triggers))
+            .into_iter();
+        let layers = self
+            .st
+            .visible_layers
+            .iter()
+            .filter_map(|id| slide.layer(id))
+            .map(|layer| (Some(layer.id.as_str()), &layer.triggers));
+        base.chain(layers).any(|(owner, triggers)| {
+            triggers.iter().any(|trigger| {
+                !trigger.disabled
+                    && self.goes_further(&trigger.action)
+                    && self.can_still_fire(slide, owner, trigger)
+                    && trigger
+                        .condition
+                        .as_ref()
+                        .is_none_or(|condition| self.eval(condition, 0))
+            })
+        })
+    }
+
+    /// Whether `action` ends the course or goes to a slide after the current one.
+    fn goes_further(&self, action: &Action) -> bool {
+        let target = match action {
+            Action::ExitCourse => return true,
+            Action::JumpToSlide { target } => target,
+            _ => return false,
+        };
+        let id = match target {
+            SlideTarget::Next => return true,
+            SlideTarget::Previous | SlideTarget::LastVisited => return false,
+            SlideTarget::Id(id) => Some(id.as_str()),
+            SlideTarget::Scene(scene) => self
+                .course
+                .scenes
+                .iter()
+                .find(|s| s.id == *scene)
+                .and_then(|s| s.start_slide_id()),
+        };
+        id.and_then(|id| self.slide_position(id))
+            .is_some_and(|position| position > self.st.slide)
+    }
+
+    /// Whether the learner can set off `trigger` by a click on what is there or still to
+    /// come, or the timeline will.
+    fn can_still_fire(&self, slide: &Slide, owner: Option<&str>, trigger: &Trigger) -> bool {
+        match &trigger.when {
+            Event::Click { object } | Event::DoubleClick { object } => {
+                let comes_later = || {
+                    let clock = match owner {
+                        None => Some(self.st.base.ms),
+                        Some(layer) => self.st.layer_clocks.get(layer).map(|clock| clock.ms),
+                    };
+                    self.object_state(object) != Some("hidden")
+                        && slide.object(object).is_some_and(|(object, _)| {
+                            clock.is_some_and(|ms| object.timing.start_ms > ms)
+                        })
+                };
+                self.object_state(object) != Some("disabled")
+                    && (self.object_is_live(object) || comes_later())
+            }
+            Event::TimelineEnds { layer: None } => !self.st.base.ended,
+            _ => false,
+        }
     }
 
     /// The number of `id` as the slide numbers count it, from 1. `None` for a slide

@@ -194,3 +194,52 @@ fn a_changed_number_is_graded_when_the_time_of_the_question_ends() {
         assert_eq!(left(&player), Some((0, true)));
     }
 }
+
+#[test]
+fn a_question_out_of_time_does_not_hold_the_learner() {
+    let mut c = two();
+    c.variables =
+        serde_json::from_value(json!([{ "name": "done", "value": false }])).expect("variables");
+    c.player.show_bar = false;
+    c.player.next_requires =
+        serde_json::from_value(json!({ "kind": "variable", "name": "done" })).expect("rule");
+    let mut player = started(&c);
+    assert!(!player.can_next() && !player.effective_player().nav_available());
+    wait(&mut player, 30);
+    let saved = encode_suspend(&c, player.state());
+    let state = decode_suspend(&c, &saved).expect("state");
+    let mut resumed = Player::resume(&c, state).expect("resume");
+    resumed.handle(&Input::Start);
+    for mut player in [player, resumed] {
+        assert!(player.question_locked() && player.state().answers.is_empty());
+        assert!(player.can_next());
+        assert!(player.effective_player().nav_available());
+        player.handle(&Input::Next);
+        assert_eq!(player.current_slide().map(|s| s.id.as_str()), Some("q2"));
+    }
+}
+
+#[test]
+fn a_slide_with_its_own_way_on_stays_as_the_author_made_it() {
+    let mut c = two();
+    c.player.show_bar = false;
+    let slide = &mut c.scenes[0].slides[0];
+    slide.objects = serde_json::from_value(json!([{ "id": "on",
+        "kind": { "type": "button", "label": "On" },
+        "frame": { "x": 0, "y": 0, "w": 100, "h": 40 } }]))
+    .expect("objects");
+    slide.triggers = serde_json::from_value(json!([{
+        "when": { "event": "click", "object": "on" },
+        "action": { "action": "jump_to_slide", "target": "next" } }]))
+    .expect("triggers");
+    let mut player = started(&c);
+    wait(&mut player, 30);
+    assert!(!player.effective_player().show_bar);
+    // The last slide leads nowhere.
+    player.handle(&Input::Click {
+        object: "on".into(),
+    });
+    wait(&mut player, 30);
+    assert!(player.question_locked());
+    assert!(!player.effective_player().show_bar);
+}

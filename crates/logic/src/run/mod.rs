@@ -575,7 +575,7 @@ impl<'c> Player<'c> {
         }
         let out_start = out.len();
         self.refill_action_budget();
-        self.time_closed_question = false;
+        self.rule_closed_question = false;
         self.reporting_quiz_submitted = false;
         let mut sink = trace.map(|trace| TraceSink { input, trace });
         let used = self.object_used_by(input);
@@ -648,7 +648,7 @@ impl<'c> Player<'c> {
         let mut q = Queue::new();
         let mut out = Vec::new();
         self.refill_action_budget();
-        self.time_closed_question = false;
+        self.rule_closed_question = false;
         self.reporting_quiz_submitted = false;
         self.follow_running_media();
         self.jump(&SlideTarget::Next, &mut q, &mut out);
@@ -1155,7 +1155,7 @@ impl<'c> Player<'c> {
                             })
                     )
                 });
-                if (graded_answered || self.time_closed_question)
+                if (graded_answered || self.rule_closed_question)
                     && !self.preview_subset_omits_graded_question()
                 {
                     let mut has_graded = false;

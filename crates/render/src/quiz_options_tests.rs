@@ -263,3 +263,20 @@ fn the_page_of_a_printed_result_escapes_what_the_course_says() {
     }
     assert!(!page.contains("Correct answer:"), "the answer was right");
 }
+
+#[test]
+fn a_question_of_a_used_up_quiz_says_why_it_takes_no_answer() {
+    let used_up = course(&json!({ "passing_percent": 50, "attempts": 1 }));
+    let mut player = started(&used_up);
+    let open = tree(&player);
+    click(&mut player, "on");
+    player.handle(&Input::Jump { slide: "q1".into() });
+    let closed = tree(&player);
+    let text = used_up.chrome_string("noQuizAttempts");
+    let says = |tree: &AccessTree| tree.nodes.iter().any(|node| node.label == text);
+    assert!(!says(&open));
+    assert!(says(&closed));
+    let spoken = announcement(Some(&open), &closed, &player).expect("announcement");
+    assert!(spoken.contains(text), "{spoken}");
+    assert!(time_rect(&player).is_some_and(|rect| rect.is_positive()));
+}

@@ -6604,7 +6604,7 @@ fn moved_label_rect(
 }
 
 fn question_response_locked(player: &Player<'_>, slide: &Slide, question: &Question) -> bool {
-    player.quiz_time_over()
+    player.question_closed()
         || player.state().answers.get(&slide.id).is_some_and(|answer| {
             answer.correct || (question.attempts != 0 && answer.attempts >= question.attempts)
         })

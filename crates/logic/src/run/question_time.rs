@@ -103,7 +103,7 @@ impl<'c> Player<'c> {
         if self.slide().is_some_and(|here| here.id == slide.id) && self.has_unsent_answer(slide) {
             self.grade_question(Submission::QuestionTime, q, out);
         }
-        self.time_closed_question |= slide
+        self.rule_closed_question |= slide
             .question
             .as_ref()
             .is_some_and(Question::counts_toward_score)

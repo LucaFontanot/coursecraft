@@ -1708,7 +1708,7 @@ fn open_drop_targets(player: &Player<'_>) -> Vec<String> {
     let answered = player.state().answers.get(&slide.id).is_some_and(|answer| {
         answer.correct || (question.attempts != 0 && answer.attempts >= question.attempts)
     });
-    if answered || player.quiz_time_over() {
+    if answered || player.question_closed() {
         Vec::new()
     } else {
         question

@@ -1887,8 +1887,9 @@ pub struct Player<'c> {
     auto_advance_waits: bool,
     /// How often the runtime asked the host to open the slide menu.
     menu_requests: u64,
-    /// Whether the end of a time limit closed an open graded question on this input.
-    time_closed_question: bool,
+    /// Whether the end of a time limit, or of the attempts of a quiz, closed an open
+    /// graded question on this input.
+    rule_closed_question: bool,
     /// The quiz that reports to the LMS was submitted on this input.
     reporting_quiz_submitted: bool,
     /// The share of its volume the background audio plays at now (see `run/duck.rs`).
@@ -2095,7 +2096,7 @@ impl<'c> Player<'c> {
             auto_advance_entry: None,
             auto_advance_waits: false,
             menu_requests: 0,
-            time_closed_question: false,
+            rule_closed_question: false,
             reporting_quiz_submitted: false,
             background_level: 1.0,
         };
@@ -2139,7 +2140,7 @@ impl<'c> Player<'c> {
             auto_advance_entry: None,
             auto_advance_waits: false,
             menu_requests: 0,
-            time_closed_question: false,
+            rule_closed_question: false,
             reporting_quiz_submitted: false,
             background_level: 1.0,
         };
@@ -2318,7 +2319,7 @@ impl<'c> Player<'c> {
             auto_advance_entry: None,
             auto_advance_waits: false,
             menu_requests: 0,
-            time_closed_question: false,
+            rule_closed_question: false,
             reporting_quiz_submitted: false,
             background_level: 1.0,
         };
@@ -3015,6 +3016,7 @@ impl<'c> Player<'c> {
             settings.show_submit = !locked;
             settings.show_nav = own_nav == Some(true) || (locked && self.course.player.show_nav);
         }
+        self.give_way_on(slide, &mut settings);
         settings
     }
 
@@ -3128,6 +3130,9 @@ impl<'c> Player<'c> {
         if !self.st.started || self.st.reviewing_from.is_some() {
             return true;
         }
+        if self.quiz_attempts_over_on(slide) {
+            return true;
+        }
         if !self.lock_is_open(|rules| rules.next_when.as_ref()) {
             return false;
         }
@@ -3138,7 +3143,9 @@ impl<'c> Player<'c> {
                     || self.st.base.ms >= slide.duration_ms
             }
             NextRequirement::MediaEnds => self.videos_done(),
-            NextRequirement::Variable { name } => self.value(&name) == Some(Value::Bool(true)),
+            NextRequirement::Variable { name } => {
+                self.value(&name) == Some(Value::Bool(true)) || self.question_over_on(slide)
+            }
         }
     }
 
@@ -3196,7 +3203,8 @@ impl<'c> Player<'c> {
             .any(|mode| self.menu_mode_opens(mode, slide))
     }
 
-    /// Whether the current slide's question is answered or out of attempts.
+    /// Whether the current slide's question takes no more answers: it is answered, out of
+    /// attempts, out of time, or its quiz can not be taken again.
     #[must_use]
     pub fn question_locked(&self) -> bool {
         self.current_slide()
@@ -3207,7 +3215,10 @@ impl<'c> Player<'c> {
         if self.st.reviewing_from.is_some() && slide.question.is_some() {
             return true;
         }
-        if self.quiz_time_over_on(slide) || self.question_time_over_on(slide) {
+        if self.quiz_time_over_on(slide)
+            || self.question_time_over_on(slide)
+            || self.quiz_attempts_over_on(slide)
+        {
             return true;
         }
         let (Some(q), Some(a)) = (&slide.question, self.st.answers.get(&slide.id)) else {

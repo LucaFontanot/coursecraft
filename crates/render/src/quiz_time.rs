@@ -12,6 +12,9 @@ const NODE_KEY: &str = "quiz-time";
 /// How the key of a question's node starts; the slide id follows, so each question's time
 /// is spoken when it first shows.
 const QUESTION_KEY: &str = "question-time:";
+/// How the key of the node starts that says a quiz can not be taken again; the slide id
+/// follows, so each closed question says it.
+const ATTEMPTS_KEY: &str = "quiz-attempts:";
 /// Key of the node that stands for a covered slide.
 const PAUSED_KEY: &str = "quiz-paused";
 const MARGIN: f32 = 8.0;
@@ -28,7 +31,8 @@ fn clock_text(remaining_s: u64) -> String {
     }
 }
 
-/// One time on screen: of the question or of the quiz.
+/// One time on screen: of the question or of the quiz. The text that the quiz has no
+/// attempts left stands in the same place, as a time that is up.
 struct Shown<'a> {
     key: String,
     label: &'a str,
@@ -41,7 +45,8 @@ impl Shown<'_> {
     }
 }
 
-/// The times to show, the question's first.
+/// The times to show, the question's first, and why the question is closed when it is not
+/// for its time.
 fn shown<'a>(player: &'a Player<'_>) -> Vec<Shown<'a>> {
     let course = player.course();
     let label = |time: &QuizTimeLeft, left: &'static str, up: &'static str| {
@@ -60,7 +65,23 @@ fn shown<'a>(player: &'a Player<'_>) -> Vec<Shown<'a>> {
         label: label(&time, "quizTime", "quizTimeUp"),
         time,
     });
-    [question, quiz]
+    let time_up = [&question, &quiz]
+        .into_iter()
+        .flatten()
+        .any(|shown| shown.time.up);
+    let attempts = (!time_up && player.quiz_attempts_over()).then(|| Shown {
+        key: format!(
+            "{ATTEMPTS_KEY}{}",
+            player.current_slide().map_or("", |slide| slide.id.as_str())
+        ),
+        label: course.chrome_string("noQuizAttempts"),
+        time: QuizTimeLeft {
+            remaining_s: 0,
+            limit_s: 0,
+            up: true,
+        },
+    });
+    [question, quiz, attempts]
         .into_iter()
         .flatten()
         .filter(|shown| !shown.label.is_empty())
@@ -205,7 +226,7 @@ pub(crate) fn is_paused(node: &AccessNode) -> bool {
 }
 
 pub(crate) fn is_node(node: &AccessNode) -> bool {
-    node.key == NODE_KEY || node.key.starts_with(QUESTION_KEY)
+    node.key == NODE_KEY || node.key.starts_with(QUESTION_KEY) || node.key.starts_with(ATTEMPTS_KEY)
 }
 
 fn number(node: &AccessNode, name: &str) -> u64 {

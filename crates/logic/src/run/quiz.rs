@@ -397,7 +397,7 @@ impl<'c> Player<'c> {
             self.close_lightbox(results.is_none(), out);
             self.grade_unsent_answer(&scope, q, out);
         }
-        self.time_closed_question |= self.slides.iter().any(|slide| {
+        self.rule_closed_question |= self.slides.iter().any(|slide| {
             scope.has(slide)
                 && slide
                     .question
@@ -610,20 +610,53 @@ impl<'c> Player<'c> {
             .map_or(0, |settings| settings.attempts)
     }
 
+    /// Whether the result of the last attempt `quiz` allows was submitted.
+    fn taken_for_good(&self, quiz: Option<&QuizSet>) -> bool {
+        let limit = self.quiz_attempt_limit(quiz);
+        limit != 0
+            && self
+                .st
+                .quiz_tries
+                .get(clock_key(quiz))
+                .is_some_and(|tries| tries.taken && tries.used >= limit)
+    }
+
+    /// Whether `slide` holds a question of a quiz with no attempts left, which takes no more
+    /// answers.
+    pub(crate) fn quiz_attempts_over_on(&self, slide: &Slide) -> bool {
+        !self.st.quiz_tries.is_empty()
+            && slide.question.is_some()
+            && self
+                .all_quizzes()
+                .any(|quiz| self.taken_for_good(quiz) && self.quiz_scope(quiz).has(slide))
+    }
+
+    /// Whether the question on screen takes no more answers because its quiz has no attempts
+    /// left. False in an answer review.
+    #[must_use]
+    pub fn quiz_attempts_over(&self) -> bool {
+        self.st.reviewing_from.is_none()
+            && self
+                .current_slide()
+                .is_some_and(|slide| self.quiz_attempts_over_on(slide))
+    }
+
+    /// Whether the question on screen takes no more answers whatever was answered: its time
+    /// or that of its quiz is up, or its quiz has no attempts left.
+    #[must_use]
+    pub fn question_closed(&self) -> bool {
+        self.quiz_time_over()
+            || self
+                .current_slide()
+                .is_some_and(|slide| self.quiz_attempts_over_on(slide))
+    }
+
     /// The quizzes a retry or a new start leaves as they are, with their questions: those
     /// taken with their last attempt, and those of which such a quiz holds every question.
     pub(crate) fn kept_quizzes(&self) -> KeptQuizzes {
         let used_up: Vec<Option<&QuizSet>> = self
             .all_quizzes()
-            .filter(|quiz| {
-                let limit = self.quiz_attempt_limit(*quiz);
-                limit != 0
-                    && self
-                        .st
-                        .quiz_tries
-                        .get(clock_key(*quiz))
-                        .is_some_and(|tries| tries.taken && tries.used >= limit)
-            })
+            .filter(|quiz| self.taken_for_good(*quiz))
             .collect();
         if used_up.is_empty() {
             return KeptQuizzes::default();
@@ -743,20 +776,41 @@ impl<'c> Player<'c> {
         self.quiz_attempts_used_up(self.results_quiz())
     }
 
-    /// Count the current attempt of `quiz` as used, once, when its attempts are limited.
+    /// Count the current attempt of `quiz` as used, once, when its attempts are limited. The
+    /// last one closes the questions of the quiz.
     pub(super) fn note_quiz_taken(&mut self, quiz: Option<&QuizSet>) {
         if self.quiz_attempt_limit(quiz) == 0 {
             return;
         }
+        if self
+            .st
+            .quiz_tries
+            .get(clock_key(quiz))
+            .is_some_and(|tries| tries.taken)
+        {
+            return;
+        }
+        let open: Vec<&Slide> = self
+            .slides
+            .iter()
+            .copied()
+            .filter(|slide| {
+                slide
+                    .question
+                    .as_ref()
+                    .is_some_and(Question::counts_toward_score)
+                    && !self.question_locked_on(slide)
+            })
+            .collect();
         let tries = self
             .st
             .quiz_tries
             .entry(clock_key(quiz).to_owned())
             .or_default();
-        if !tries.taken {
-            tries.taken = true;
-            tries.used = tries.used.saturating_add(1);
-        }
+        tries.taken = true;
+        tries.used = tries.used.saturating_add(1);
+        let closed = open.iter().any(|slide| self.quiz_attempts_over_on(slide));
+        self.rule_closed_question |= closed;
     }
 
     /// Whether `object` is a button that takes the quiz again and that would be refused
