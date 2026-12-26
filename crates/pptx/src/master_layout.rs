@@ -5,6 +5,7 @@ use std::collections::{HashMap, HashSet};
 use coursecraft_course::{Color, FillStyle, MAX_OBJECT_FRAME_SIZE, Rect};
 
 use crate::archive::{Entries, Relationship, parse_relationships};
+use crate::charts::process_chart;
 use crate::pictures::{extract_picture_fill, process_picture};
 use crate::shapes::{
     extract_gradient_fill, process_connector, process_shape, xfrm_flips, xfrm_rotation,
@@ -936,7 +937,9 @@ pub(crate) fn process_group_children(
                         record_pptx_id(child, before, cx);
                     }
                 } else if child.find_descendant("chart").is_some() {
-                    cx.tracker.report_skip(SkipKind::Chart, "Chart skipped");
+                    let before = cx.objects.len();
+                    process_chart(child, transform, cx);
+                    record_pptx_id(child, before, cx);
                 } else if child.find_descendant("dgm").is_some()
                     || child.find_descendant("diagram").is_some()
                     || child

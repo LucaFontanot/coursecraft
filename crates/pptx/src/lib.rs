@@ -22,6 +22,7 @@ use coursecraft_course::{Course, Object, SCHEMA_VERSION, Scene, Slide};
 pub use zip;
 
 mod archive;
+mod charts;
 mod docx;
 mod master_chain;
 mod master_layout;
@@ -61,6 +62,8 @@ use theme::ThemePalette;
 
 #[cfg(test)]
 mod bughunt_m26_a13_pptx;
+#[cfg(test)]
+mod chart_tests;
 #[cfg(test)]
 mod m100_52_theme_slots_tests;
 #[cfg(test)]
@@ -133,7 +136,7 @@ impl Default for Limits {
 /// Categorises skipped PPTX elements and notes for reporting.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum SkipKind {
-    /// Charts (`graphicFrame` with chart).
+    /// Charts (`graphicFrame` with chart) that could not be read or have no counterpart.
     Chart,
     /// SmartArt diagrams (`dgm`).
     SmartArt,
@@ -176,6 +179,8 @@ pub enum SkipKind {
     BulletSymbol,
     /// 3D picture effects (scene3d, sp3d) left out.
     Picture3dEffect,
+    /// Charts imported without part of their look or data (stacking, 3-D, combined types).
+    SimplifiedChart,
 }
 
 impl std::fmt::Display for SkipKind {
@@ -202,6 +207,7 @@ impl std::fmt::Display for SkipKind {
             Self::SchemeColor => write!(f, "Scheme colour"),
             Self::BulletSymbol => write!(f, "Bullet symbol"),
             Self::Picture3dEffect => write!(f, "3D picture effect"),
+            Self::SimplifiedChart => write!(f, "Simplified chart"),
         }
     }
 }
@@ -350,6 +356,13 @@ impl ImportReport {
                         "3D picture effect"
                     } else {
                         "3D picture effects"
+                    }
+                }
+                SkipKind::SimplifiedChart => {
+                    if count == 1 {
+                        "simplified chart"
+                    } else {
+                        "simplified charts"
                     }
                 }
             };
@@ -502,6 +515,7 @@ pub(crate) struct SlideTracker {
     pub(crate) path_count: usize,
     pub(crate) image_count: usize,
     pub(crate) table_count: usize,
+    pub(crate) chart_count: usize,
     /// DrawingML shape id (`cNvPr/@id`) to imported object ids (may be multiple for
     /// multi-subpath custom geometry or flattened `grpSp` groups).
     pub(crate) pptx_ids: HashMap<String, Vec<String>>,
@@ -521,6 +535,7 @@ impl SlideTracker {
             path_count: 0,
             image_count: 0,
             table_count: 0,
+            chart_count: 0,
             pptx_ids: HashMap::new(),
             pptx_group_ids: HashMap::new(),
             pending_connectors: Vec::new(),
@@ -535,6 +550,16 @@ impl SlideTracker {
                 note: note.into(),
             });
         }
+    }
+
+    /// Report one chart. Each chart gets its own line, as each may lose something else.
+    pub(crate) fn report_chart(&mut self, kind: SkipKind, note: impl Into<String>) {
+        self.seen_skips.insert(kind);
+        self.items.push(ReportItem {
+            slide: self.slide_idx,
+            kind,
+            note: note.into(),
+        });
     }
 
     pub(crate) fn report_animation(&mut self, note: impl Into<String>) {
