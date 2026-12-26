@@ -1487,6 +1487,7 @@ pub fn show_canvas_and_layers(editor: &mut Editor, ui: &mut Ui) {
             inner: &memory,
             playback: &editor.timeline_playback,
             playhead_ms,
+            clip: editor.clip_play.frame_source(),
         };
         let mut local_paint_style = None;
         let paint_ov = build_hover_override(

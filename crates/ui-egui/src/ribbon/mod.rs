@@ -687,7 +687,7 @@ fn start_section_available(editor: &Editor) -> Result<(), &'static str> {
 }
 
 /// Help › Copy System Info needs the desktop host, which reads the graphics adapter.
-fn system_info_available(editor: &Editor) -> Result<(), &'static str> {
+pub(crate) fn system_info_available(editor: &Editor) -> Result<(), &'static str> {
     if editor.automation_available && !cfg!(target_arch = "wasm32") {
         Ok(())
     } else {
@@ -1001,6 +1001,8 @@ pub(crate) fn ui_available(editor: &Editor, action: UiAction) -> Result<(), &'st
         UiAction::SlideSize
         | UiAction::Themes
         | UiAction::CourseInfo
+        | UiAction::CourseAudio
+        | UiAction::About
         | UiAction::ThemeFonts
         | UiAction::SlideInspector
         | UiAction::AnimateInspector
@@ -1013,6 +1015,7 @@ pub(crate) fn ui_available(editor: &Editor, action: UiAction) -> Result<(), &'st
         | UiAction::CheckUpdates
         | UiAction::AiSettings => Ok(()),
         UiAction::CopySystemInfo => system_info_available(editor),
+        UiAction::PlayClip => editor.clip_play_available(),
         UiAction::ConnectAgent => {
             if editor.automation_available {
                 Ok(())
@@ -1442,6 +1445,11 @@ fn run_ui(
             crate::report::open_link(ctx, &crate::project_links::releases_url());
         }
         UiAction::CopySystemInfo => requests.push(EditorRequest::CopySystemInfo),
+        UiAction::About => editor.ui.show_about = true,
+        UiAction::CourseAudio => {
+            editor.open_course_info(crate::course_settings::CourseSettingsTab::Media)
+        }
+        UiAction::PlayClip => editor.toggle_clip_play(),
         UiAction::ConnectAgent => editor.open_agent_settings(),
         UiAction::AiSettings => editor.open_ai_settings(),
         UiAction::Automation => {
@@ -1616,6 +1624,9 @@ fn ui_selected(editor: &Editor, action: UiAction) -> bool {
                 })
             }),
         UiAction::CourseMap => editor.ui.story_view,
+        UiAction::PlayClip => editor
+            .playing_clip()
+            .is_some_and(|clip| editor.selection.object.as_deref() == Some(clip)),
         UiAction::SlideView => !editor.ui.story_view && !editor.ui.master_view,
         UiAction::SlideMaster => editor.ui.master_view && !editor.ui.feedback_layouts_view,
         UiAction::FeedbackLayouts => editor.ui.feedback_layouts_view,

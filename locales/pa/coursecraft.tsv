@@ -1007,7 +1007,6 @@
 	Conditional	ਸ਼ਰਤ ਵਾਲਾ
 	Configure AI in Settings first	ਪਹਿਲਾਂ ਸੈਟਿੰਗਾਂ ਵਿੱਚ AI ਸੈੱਟ ਕਰੋ
 	Configure an AI provider or local agent connection.	AI ਪ੍ਰੋਵਾਈਡਰ ਜਾਂ ਲੋਕਲ ਏਜੰਟ ਕਨੈਕਸ਼ਨ ਸੈੱਟ ਕਰੋ।
-	Configure playback and volume settings for the selected audio.	ਚੁਣੀ ਆਡੀਓ ਦੀਆਂ ਪਲੇਬੈਕ ਅਤੇ ਵਾਲੀਅਮ ਸੈਟਿੰਗਾਂ ਸੈੱਟ ਕਰੋ।
 	Confirm	ਪੁਸ਼ਟੀ ਕਰੋ
 	Connect	ਕਨੈਕਟ ਕਰੋ
 	Connect an AI Agent…	AI ਏਜੰਟ ਕਨੈਕਟ ਕਰੋ…
@@ -1077,6 +1076,7 @@
 	Could not clear captions.	ਕੈਪਸ਼ਨ ਸਾਫ਼ ਨਹੀਂ ਹੋ ਸਕੇ।
 	Could not create temporary video file: {reason}	ਆਰਜ਼ੀ ਵੀਡੀਓ ਫ਼ਾਈਲ ਨਹੀਂ ਬਣ ਸਕੀ: {reason}
 	Could not decode audio: {reason}	ਆਡੀਓ ਡੀਕੋਡ ਨਹੀਂ ਹੋ ਸਕੀ: {reason}
+	Could not decode video	ਵੀਡੀਓ ਡੀਕੋਡ ਨਹੀਂ ਹੋ ਸਕੀ
 	Could not encode the recording.	ਰਿਕਾਰਡਿੰਗ ਐਨਕੋਡ ਨਹੀਂ ਹੋ ਸਕੀ।
 	Could not export captions: {reason}	ਕੈਪਸ਼ਨ ਐਕਸਪੋਰਟ ਨਹੀਂ ਹੋ ਸਕੇ: {reason}
 	Could not insert summary slide.	ਸਾਰ ਸਲਾਈਡ ਪਾਈ ਨਹੀਂ ਜਾ ਸਕੀ।
@@ -1084,6 +1084,7 @@
 	Could not insert the question slide.	ਸਵਾਲ ਵਾਲੀ ਸਲਾਈਡ ਪਾਈ ਨਹੀਂ ਜਾ ਸਕੀ।
 	Could not insert the quiz.	ਕਵਿਜ਼ ਪਾਇਆ ਨਹੀਂ ਜਾ ਸਕਿਆ।
 	Could not open video: {reason}	ਵੀਡੀਓ ਨਹੀਂ ਖੁੱਲ੍ਹ ਸਕਿਆ: {reason}
+	Could not play this clip	ਇਹ ਕਲਿੱਪ ਨਹੀਂ ਚੱਲ ਸਕੀ
 	Could not prepare preview audio.	ਪ੍ਰੀਵਿਊ ਆਡੀਓ ਤਿਆਰ ਨਹੀਂ ਹੋ ਸਕੀ।
 	Could not prepare video: {reason}	ਵੀਡੀਓ ਤਿਆਰ ਨਹੀਂ ਹੋ ਸਕਿਆ: {reason}
 	Could not read captions: {reason}	ਕੈਪਸ਼ਨ ਪੜ੍ਹੇ ਨਹੀਂ ਜਾ ਸਕੇ: {reason}
@@ -1186,6 +1187,7 @@
 	Create new	ਨਵਾਂ ਬਣਾਓ
 	Create scenes and slides from a structured outline.	ਤਰਤੀਬ ਵਾਲੀ ਆਊਟਲਾਈਨ ਤੋਂ ਸੀਨ ਅਤੇ ਸਲਾਈਡਾਂ ਬਣਾਓ।
 	Credits	ਕ੍ਰੈਡਿਟ
+	Credits and source code	ਸਿਹਰਾ ਅਤੇ ਸਰੋਤ ਕੋਡ
 	Credits, one on each line	ਕ੍ਰੈਡਿਟ, ਹਰ ਲਾਈਨ 'ਤੇ ਇੱਕ
 	Crop	ਕ੍ਰੌਪ
 	Crop area preview	ਕ੍ਰੌਪ ਖੇਤਰ ਪ੍ਰੀਵਿਊ
@@ -2682,6 +2684,7 @@
 	No answers reported yet.	ਹਾਲੇ ਕੋਈ ਜਵਾਬ ਨਹੀਂ ਭੇਜਿਆ ਗਿਆ।
 	No audio loaded	ਕੋਈ ਆਡੀਓ ਲੋਡ ਨਹੀਂ ਹੈ
 	No audio loaded.	ਕੋਈ ਆਡੀਓ ਲੋਡ ਨਹੀਂ ਹੈ।
+	No audio output device	ਕੋਈ ਆਡੀਓ ਆਉਟਪੁੱਟ ਡਿਵਾਈਸ ਨਹੀਂ
 	No automated accessibility findings.	ਆਟੋਮੈਟਿਕ ਐਕਸੈਸਿਬਿਲਟੀ ਜਾਂਚ ਵਿੱਚ ਕੁਝ ਨਹੀਂ ਮਿਲਿਆ।
 	No built-in variable matches the search.	ਖੋਜ ਨਾਲ ਕੋਈ ਬਿਲਟ-ਇਨ ਵੇਰੀਏਬਲ ਮੇਲ ਨਹੀਂ ਖਾਂਦਾ।
 	No bullets to align	ਅਲਾਈਨ ਕਰਨ ਲਈ ਕੋਈ ਬੁਲੇਟ ਨਹੀਂ
@@ -3180,6 +3183,7 @@
 	Player settings	ਪਲੇਅਰ ਸੈਟਿੰਗਾਂ
 	Player settings…	ਪਲੇਅਰ ਸੈਟਿੰਗਾਂ…
 	Player text labels	ਪਲੇਅਰ ਟੈਕਸਟ ਲੇਬਲ
+	Playing in the editor is desktop-only	ਐਡੀਟਰ ਵਿੱਚ ਚਲਾਉਣਾ ਸਿਰਫ਼ ਡੈਸਕਟਾਪ 'ਤੇ ਹੈ
 	Plays under every slide.	ਹਰ ਸਲਾਈਡ ਦੇ ਪਿੱਛੇ ਚੱਲਦੀ ਹੈ।
 	Plum	ਪਲਮ
 	Plus	ਜੋੜ
@@ -3927,6 +3931,7 @@
 	Set table style options	ਟੇਬਲ ਸਟਾਈਲ ਆਪਸ਼ਨ ਸੈੱਟ ਕਰੋ
 	Set text	ਟੈਕਸਟ ਸੈੱਟ ਕਰੋ
 	Set text box fill	ਟੈਕਸਟ ਬਾਕਸ ਫਿੱਲ ਸੈੱਟ ਕਰੋ
+	Set the background audio that plays across the course.	ਪੂਰੇ ਕੋਰਸ ਵਿੱਚ ਚੱਲਣ ਵਾਲਾ ਬੈਕਗ੍ਰਾਊਂਡ ਆਡੀਓ ਸੈੱਟ ਕਰੋ।
 	Set the background fill colour of the selected button.	ਚੁਣੇ ਬਟਨ ਦਾ ਬੈਕਗ੍ਰਾਊਂਡ ਰੰਗ ਸੈੱਟ ਕਰੋ।
 	Set the background highlight colour behind the selected text.	ਚੁਣੇ ਟੈਕਸਟ ਦੇ ਪਿੱਛੇ ਹਾਈਲਾਈਟ ਰੰਗ ਸੈੱਟ ਕਰੋ।
 	Set the border colour and style of the selected shape.	ਚੁਣੀ ਸ਼ੇਪ ਦੇ ਬਾਰਡਰ ਦਾ ਰੰਗ ਅਤੇ ਸਟਾਈਲ ਸੈੱਟ ਕਰੋ।
@@ -4971,6 +4976,7 @@
 	Version History…	ਵਰਜ਼ਨ ਇਤਿਹਾਸ…
 	Version history	ਵਰਜ਼ਨ ਇਤਿਹਾਸ
 	Version history…	ਵਰਜ਼ਨ ਇਤਿਹਾਸ…
+	Version {version}	ਸੰਸਕਰਣ {version}
 	Versions to keep	ਰੱਖਣ ਵਾਲੇ ਵਰਜ਼ਨ
 	Vert 270	ਖੜ੍ਹਵਾਂ 270°
 	Vert 90	ਖੜ੍ਹਵਾਂ 90°
@@ -5191,7 +5197,6 @@
 	a. b. c.	a. b. c.
 	accepted_{idx}	accepted_{idx}
 	all()	ਸਭ()
-	an About window	'ਬਾਰੇ' ਵਿੰਡੋ
 	and	ਅਤੇ
 	and {n} more	ਅਤੇ {n} ਹੋਰ
 	anim_sequence_{which}	anim_sequence_{which}
@@ -5269,7 +5274,6 @@
 	option{n}	option{n}
 	pair_left_{pair_id}	pair_left_{pair_id}
 	pair_right_{pair_id}	pair_right_{pair_id}
-	playing one media object in the editor	ਐਡੀਟਰ ਵਿੱਚ ਇੱਕ ਮੀਡੀਆ ਆਬਜੈਕਟ ਚਲਾਉਣਾ
 	previous slide	ਪਿਛਲੀ ਸਲਾਈਡ
 	progress body	ਪ੍ਰੋਗਰੈੱਸ ਡਾਟਾ
 	question bank	ਸਵਾਲ ਬੈਂਕ
@@ -5297,7 +5301,6 @@
 	text box	ਟੈਕਸਟ ਬਾਕਸ
 	text boxes	ਟੈਕਸਟ ਬਾਕਸ
 	text is hard to read on the background	ਬੈਕਗ੍ਰਾਊਂਡ 'ਤੇ ਟੈਕਸਟ ਪੜ੍ਹਨਾ ਔਖਾ ਹੈ
-	the course audio options	ਕੋਰਸ ਆਡੀਓ ਆਪਸ਼ਨ
 	the following	ਹੇਠ ਲਿਖੇ
 	the pack has no design with the same name or places	ਪੈਕ ਵਿੱਚ ਇਸੇ ਨਾਮ ਜਾਂ ਥਾਵਾਂ ਵਾਲਾ ਕੋਈ ਡਿਜ਼ਾਈਨ ਨਹੀਂ ਹੈ
 	the user clicks outside of {object}	ਯੂਜ਼ਰ {object} ਤੋਂ ਬਾਹਰ ਕਲਿੱਕ ਕਰੇ

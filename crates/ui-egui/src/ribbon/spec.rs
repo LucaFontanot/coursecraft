@@ -406,6 +406,12 @@ pub enum UiAction {
     SuggestFeature,
     CheckUpdates,
     CopySystemInfo,
+    /// Help › About CourseCraft.
+    About,
+    /// Insert › Audio › Options…: Course Info at Cover and sound.
+    CourseAudio,
+    /// Video Tools / Audio Tools › Play: play or stop the selected clip in the editor.
+    PlayClip,
     ConnectAgent,
     AiSettings,
     Automation,
@@ -1707,7 +1713,7 @@ const AUDIO_MENU: &[Item] = &[
         "Options…",
         Icon::Gear,
         Small,
-        NotYet("the course audio options"),
+        Ui(UiAction::CourseAudio),
     ),
 ];
 
@@ -2992,7 +2998,7 @@ const HELP: &[Group] = &[
                 "About CourseCraft",
                 Icon::Info,
                 Large,
-                NotYet("an About window"),
+                Ui(UiAction::About),
             ),
         ],
     },
@@ -3794,7 +3800,7 @@ const VIDEO_OPTIONS: &[Group] = &[
             "Play",
             Icon::Play,
             Large,
-            NotYet("playing one media object in the editor"),
+            Ui(UiAction::PlayClip),
         )],
     },
     Group {
@@ -3951,7 +3957,7 @@ const AUDIO_OPTIONS: &[Group] = &[
             "Play",
             Icon::Play,
             Large,
-            NotYet("playing one media object in the editor"),
+            Ui(UiAction::PlayClip),
         )],
     },
     Group {
