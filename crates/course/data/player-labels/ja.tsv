@@ -119,6 +119,10 @@ slider	スライダー
 checkbox	チェックボックス
 radioGroup	ラジオグループ
 timer	タイマー
+quizTime	残り時間
+quizTimeUp	時間切れです。解答は送信されました。
+quizPaused	クイズは一時停止中です。続けるには再生を押してください。
+retryRefused	このクイズはやり直せません。問題の制限時間が終了しました。解答は保存されています。
 progressMeter	進捗メーター
 input	入力
 marker	マーカー

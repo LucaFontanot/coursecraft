@@ -119,6 +119,10 @@ slider	Kaydırıcı
 checkbox	Onay kutusu
 radioGroup	Seçenek grubu
 timer	Zamanlayıcı
+quizTime	Kalan süre
+quizTimeUp	Süre doldu. Yanıtlarınız gönderildi.
+quizPaused	Sınav duraklatıldı. Devam etmek için Oynat düğmesine basın.
+retryRefused	Bu sınavı yeniden yapamazsınız: soruların süresi doldu. Yanıtlarınız korunuyor.
 progressMeter	İlerleme göstergesi
 input	Giriş
 marker	İşaret

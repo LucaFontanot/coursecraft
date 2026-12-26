@@ -119,6 +119,10 @@ slider	Cursore
 checkbox	Casella di controllo
 radioGroup	Gruppo di opzioni
 timer	Timer
+quizTime	Tempo rimasto
+quizTimeUp	Tempo scaduto. Le tue risposte sono state inviate.
+quizPaused	Il quiz è in pausa. Premi Riproduci per continuare.
+retryRefused	Non puoi rifare questo quiz: il tempo per le domande è scaduto. Le tue risposte restano salvate.
 progressMeter	Indicatore di avanzamento
 input	Input
 marker	Marcatore

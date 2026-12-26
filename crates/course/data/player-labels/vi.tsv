@@ -119,6 +119,10 @@ slider	Thanh trượt
 checkbox	Hộp kiểm
 radioGroup	Nhóm lựa chọn
 timer	Đồng hồ đếm giờ
+quizTime	Thời gian còn lại
+quizTimeUp	Đã hết giờ. Câu trả lời của bạn đã được nộp.
+quizPaused	Bài kiểm tra đang tạm dừng. Nhấn Phát để tiếp tục.
+retryRefused	Bạn không thể làm lại bài kiểm tra này: đã hết thời gian cho các câu hỏi. Câu trả lời của bạn được giữ lại.
 progressMeter	Thước đo tiến độ
 input	Ô nhập
 marker	Điểm đánh dấu

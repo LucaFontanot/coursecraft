@@ -119,6 +119,10 @@ slider	滑块
 checkbox	复选框
 radioGroup	单选按钮组
 timer	计时器
+quizTime	剩余时间
+quizTimeUp	时间到。您的答案已提交。
+quizPaused	测验已暂停。按“播放”继续。
+retryRefused	您不能重新进行此测验：答题时间已用完。您的答案会保留。
 progressMeter	进度指示器
 input	输入
 marker	标记

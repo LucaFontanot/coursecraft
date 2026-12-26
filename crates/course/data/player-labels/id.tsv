@@ -119,6 +119,10 @@ slider	Penggeser
 checkbox	Kotak centang
 radioGroup	Grup pilihan
 timer	Pengatur waktu
+quizTime	Sisa waktu
+quizTimeUp	Waktu habis. Jawaban Anda telah dikirim.
+quizPaused	Kuis dijeda. Tekan Putar untuk melanjutkan.
+retryRefused	Anda tidak dapat mengulang kuis ini: waktu untuk soalnya sudah habis. Jawaban Anda tetap tersimpan.
 progressMeter	Pengukur progres
 input	Input
 marker	Penanda

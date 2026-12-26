@@ -119,6 +119,10 @@ slider	Schuifregelaar
 checkbox	Selectievakje
 radioGroup	Groep keuzerondjes
 timer	Timer
+quizTime	Resterende tijd
+quizTimeUp	De tijd is om. Je antwoorden zijn ingediend.
+quizPaused	De quiz is gepauzeerd. Druk op Afspelen om verder te gaan.
+retryRefused	Je kunt deze quiz niet opnieuw doen: de tijd voor de vragen is om. Je antwoorden blijven bewaard.
 progressMeter	Voortgangsmeter
 input	Invoer
 marker	Markering

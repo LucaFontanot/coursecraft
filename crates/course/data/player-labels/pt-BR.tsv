@@ -119,6 +119,10 @@ slider	Controle deslizante
 checkbox	Caixa de seleção
 radioGroup	Grupo de opções
 timer	Cronômetro
+quizTime	Tempo restante
+quizTimeUp	O tempo acabou. Suas respostas foram enviadas.
+quizPaused	O quiz está em pausa. Pressione Reproduzir para continuar.
+retryRefused	Você não pode refazer este quiz: o tempo das perguntas acabou. Suas respostas foram mantidas.
 progressMeter	Medidor de progresso
 input	Entrada
 marker	Marcador

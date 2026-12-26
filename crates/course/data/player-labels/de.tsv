@@ -119,6 +119,10 @@ slider	Schieberegler
 checkbox	Kontrollkästchen
 radioGroup	Optionsgruppe
 timer	Timer
+quizTime	Verbleibende Zeit
+quizTimeUp	Die Zeit ist abgelaufen. Ihre Antworten wurden abgegeben.
+quizPaused	Das Quiz ist angehalten. Drücken Sie „Wiedergabe“, um fortzufahren.
+retryRefused	Sie können dieses Quiz nicht noch einmal machen: Die Zeit für die Fragen ist abgelaufen. Ihre Antworten bleiben erhalten.
 progressMeter	Fortschrittsanzeige
 input	Eingabe
 marker	Markierung

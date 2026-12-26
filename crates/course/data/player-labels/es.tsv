@@ -119,6 +119,10 @@ slider	Control deslizante
 checkbox	Casilla de verificación
 radioGroup	Grupo de opciones
 timer	Temporizador
+quizTime	Tiempo restante
+quizTimeUp	Se acabó el tiempo. Tus respuestas se han enviado.
+quizPaused	El cuestionario está en pausa. Pulsa Reproducir para continuar.
+retryRefused	No puedes volver a hacer este cuestionario: se acabó el tiempo para sus preguntas. Tus respuestas se conservan.
 progressMeter	Medidor de progreso
 input	Entrada
 marker	Marcador

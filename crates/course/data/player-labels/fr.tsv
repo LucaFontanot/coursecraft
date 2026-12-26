@@ -119,6 +119,10 @@ slider	Curseur
 checkbox	Case à cocher
 radioGroup	Groupe d'options
 timer	Minuteur
+quizTime	Temps restant
+quizTimeUp	Le temps est écoulé. Vos réponses ont été envoyées.
+quizPaused	Le quiz est en pause. Appuyez sur Lecture pour continuer.
+retryRefused	Vous ne pouvez pas refaire ce quiz : le temps prévu pour ses questions est écoulé. Vos réponses sont conservées.
 progressMeter	Jauge de progression
 input	Saisie
 marker	Marqueur

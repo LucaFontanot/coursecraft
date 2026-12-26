@@ -119,6 +119,10 @@ slider	슬라이더
 checkbox	확인란
 radioGroup	라디오 그룹
 timer	타이머
+quizTime	남은 시간
+quizTimeUp	시간이 끝났습니다. 답안이 제출되었습니다.
+quizPaused	퀴즈가 일시 중지되었습니다. 계속하려면 재생을 누르세요.
+retryRefused	이 퀴즈는 다시 풀 수 없습니다. 문제 풀이 시간이 끝났습니다. 답안은 그대로 유지됩니다.
 progressMeter	진행률 표시기
 input	입력
 marker	마커

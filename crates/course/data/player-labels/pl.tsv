@@ -119,6 +119,10 @@ slider	Suwak
 checkbox	Pole wyboru
 radioGroup	Grupa opcji
 timer	Minutnik
+quizTime	Pozostały czas
+quizTimeUp	Czas minął. Twoje odpowiedzi zostały przesłane.
+quizPaused	Quiz jest wstrzymany. Naciśnij Odtwórz, aby kontynuować.
+retryRefused	Nie możesz ponownie rozwiązać tego quizu: czas na pytania minął. Twoje odpowiedzi zostają zachowane.
 progressMeter	Wskaźnik postępu
 input	Pole
 marker	Znacznik
