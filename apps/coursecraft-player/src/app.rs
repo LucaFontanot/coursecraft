@@ -542,7 +542,7 @@ impl Playing {
         if let Some(ref web_resume) = self.web_resume {
             crate::web_resume::clear(web_resume);
         }
-        if let Ok(mut player) = crate::lms::fresh_player(self.course) {
+        if let Ok(mut player) = crate::lms::player_started_over(self.course, &self.player) {
             player.set_host_info(coursecraft_logic::HostInfo {
                 learner_name: None,
                 date: Some(crate::lms::today_date()),
@@ -560,10 +560,11 @@ impl Playing {
     }
 
     /// The learner turned the saved progress down on the start gate: start a
-    /// fresh player in its place, on the same reporting session.
+    /// fresh player in its place, on the same reporting session. The attempts used of
+    /// each quiz stay used.
     #[cfg(target_arch = "wasm32")]
     pub fn start_fresh(&mut self, ctx: Option<&egui::Context>) {
-        let mut player = match crate::lms::fresh_player(self.course) {
+        let mut player = match crate::lms::player_started_over(self.course, &self.player) {
             Ok(player) => player,
             Err(err) => {
                 // The course played a moment ago; go on with the saved progress.

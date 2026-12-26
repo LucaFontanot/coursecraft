@@ -172,3 +172,25 @@ fn data_cut_short_fails_or_reads_as_what_it_says() {
         }
     }
 }
+
+#[test]
+fn a_changed_number_is_graded_when_the_time_of_the_question_ends() {
+    let c = course(
+        &[ask("q1", |question| {
+            *question = json!({ "kind": "numeric", "prompt": "P", "points": 10,
+                "attempts": 3, "time_limit_s": 30, "choices": [],
+                "numeric_answers": [{ "condition": "equal_to", "value": 7 }] });
+        })],
+        &json!({ "passing_percent": 50 }),
+    );
+    for (then, attempts, correct) in [("7", 2, true), ("5", 1, false)] {
+        let mut player = started(&c);
+        player.handle(&Input::TextEntered { text: "5".into() });
+        player.handle(&Input::Submit);
+        player.handle(&Input::TextEntered { text: then.into() });
+        wait(&mut player, 30);
+        let answer = player.state().answers["q1"];
+        assert_eq!((answer.attempts, answer.correct), (attempts, correct));
+        assert_eq!(left(&player), Some((0, true)));
+    }
+}

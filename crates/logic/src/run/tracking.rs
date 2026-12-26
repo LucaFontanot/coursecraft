@@ -32,7 +32,8 @@ pub struct TrackingReports {
 
 impl TrackingReports {
     /// What a course restart keeps: a report made stays made, a waiting quiz
-    /// result belongs to the answers the restart clears.
+    /// result belongs to the answers the restart clears. That of a quiz with no attempts
+    /// left is put back with them (`Player::take_over_quizzes`).
     pub(crate) fn after_restart(self) -> Self {
         Self { quiz: None, ..self }
     }

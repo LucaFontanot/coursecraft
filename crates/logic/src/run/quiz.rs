@@ -14,7 +14,7 @@ use coursecraft_course::{
 
 use super::Queue;
 use super::questions::{TEXT_CAP, cap_chars, freeform_answer_objects, seed_for, sequence_order};
-use crate::{Effect, Input, Player, QuizClock, QuizTimeLeft};
+use crate::{Effect, Input, Player, PlayerState, QuizClock, QuizTimeLeft};
 
 /// The questions a quiz covers.
 pub(super) struct QuizScope {
@@ -22,6 +22,8 @@ pub(super) struct QuizScope {
     ids: Option<BTreeSet<String>>,
     /// Practice questions stay out unless the quiz has nothing else.
     graded: bool,
+    /// Questions a kept quiz holds on to (see [`KeptQuizzes`]).
+    left_out: BTreeSet<String>,
 }
 
 impl QuizScope {
@@ -32,6 +34,60 @@ impl QuizScope {
             .as_ref()
             .is_some_and(|q| !self.graded || !q.practice)
             && self.ids.as_ref().is_none_or(|ids| ids.contains(&slide.id))
+            && !self.left_out.contains(&slide.id)
+    }
+
+    /// Whether a kept quiz holds on to the question of `slide`.
+    pub(super) fn leaves_out(&self, slide: &Slide) -> bool {
+        self.left_out.contains(&slide.id)
+    }
+
+    /// The same questions without those `kept` holds on to.
+    pub(super) fn without(mut self, kept: &KeptQuizzes) -> Self {
+        self.left_out.clone_from(&kept.slides);
+        self
+    }
+}
+
+/// What starting the course over and a retry leave as it is: the quizzes with no attempts
+/// left and their questions. See "The attempts are a real limit" in
+/// `docs/spec/triggers.md`.
+#[derive(Debug, Default)]
+pub(crate) struct KeptQuizzes {
+    /// Their keys in `PlayerState::quiz_tries`.
+    quizzes: BTreeSet<String>,
+    /// The play-order slides of their questions.
+    slides: BTreeSet<String>,
+}
+
+impl KeptQuizzes {
+    pub(super) fn has(&self, quiz: Option<&QuizSet>) -> bool {
+        self.has_key(clock_key(quiz))
+    }
+
+    /// [`Self::has`] by the key of the quiz.
+    pub(super) fn has_key(&self, key: &str) -> bool {
+        self.quizzes.contains(key)
+    }
+}
+
+/// Clear what the learner did in quizzes: the answers of the slides `keep_slide` turns
+/// down, the clocks of the quizzes `keep_clock` turns down, and begin the next attempt of
+/// the quizzes `begins` names. A retry and starting the course over both clear with this.
+pub(super) fn clear_quizzes(
+    st: &mut PlayerState,
+    keep_slide: impl Fn(&str) -> bool,
+    keep_clock: impl Fn(&str) -> bool,
+    begins: impl Fn(&str) -> bool,
+) {
+    st.answers.retain(|id, _| keep_slide(id));
+    st.review_answers.retain(|id, _| keep_slide(id));
+    st.question_clocks.retain(|id, _| keep_slide(id));
+    st.quiz_clocks.retain(|id, _| keep_clock(id));
+    for (id, tries) in &mut st.quiz_tries {
+        if begins(id) {
+            tries.taken = false;
+        }
     }
 }
 
@@ -85,6 +141,7 @@ impl<'c> Player<'c> {
                     .slides()
                     .chain(self.course.banks.iter().flat_map(|b| b.slides.iter()))
                     .any(|s| s.question.as_ref().is_some_and(|q| !q.practice)),
+                left_out: BTreeSet::new(),
             },
             Some(quiz) => {
                 let ids = self.quiz_slide_ids(quiz);
@@ -94,6 +151,7 @@ impl<'c> Player<'c> {
                 QuizScope {
                     ids: Some(ids),
                     graded,
+                    left_out: BTreeSet::new(),
                 }
             }
         }
@@ -126,7 +184,7 @@ impl<'c> Player<'c> {
         })
     }
 
-    /// Submit `quiz`: count the attempt, stop its clock and send its result. Only the
+    /// Submit `quiz`: count the submission and the attempt, stop its clock and send its result. Only the
     /// quiz that reports to the LMS sends `Score` and `Completion`, or waits for the other
     /// completion options (see [`Player::report_quiz_result`]). The end of its time
     /// submits a quiz for good: a later submission does nothing until a retry.
@@ -140,6 +198,7 @@ impl<'c> Player<'c> {
             return;
         }
         self.st.quiz_attempts = self.st.quiz_attempts.saturating_add(1);
+        self.note_quiz_taken(quiz);
         if let Some(clock) = self.st.quiz_clocks.get_mut(clock_key(quiz)) {
             clock.running = false;
             clock.pending_submit = false;
@@ -484,6 +543,7 @@ impl<'c> Player<'c> {
             }
             _ => submitted.is_none_or(|sent| {
                 sent.selected != self.st.selected
+                    || sent.text_entry != self.st.text_entry
                     || sent.matches != self.st.matches
                     || sent.word_bank != self.st.word_bank
                     || sent.hotspot_markers != self.st.hotspot_markers
@@ -510,7 +570,7 @@ impl<'c> Player<'c> {
 
     /// Whether a retry of `quiz` would leave some of its questions closed, because the
     /// time of another quiz that covers them ran out. A retry of the course-wide quiz
-    /// gives every quiz its time back.
+    /// gives every quiz it clears its time back.
     pub(super) fn retry_stays_closed(&self, quiz: Option<&QuizSet>) -> bool {
         let Some(quiz) = quiz else { return false };
         if !self
@@ -539,12 +599,141 @@ impl<'c> Player<'c> {
             })
     }
 
-    /// Whether `quiz` was taken as many times as its settings allow.
+    /// Every quiz of the course, the course-wide one first.
+    fn all_quizzes(&self) -> impl Iterator<Item = Option<&'c QuizSet>> + use<'c> {
+        std::iter::once(None).chain(self.course.quizzes.iter().map(Some))
+    }
+
+    /// How many times `quiz` can be taken; 0 is no limit.
+    fn quiz_attempt_limit(&self, quiz: Option<&QuizSet>) -> u32 {
+        self.quiz_settings(quiz)
+            .map_or(0, |settings| settings.attempts)
+    }
+
+    /// The quizzes a retry or a new start leaves as they are, with their questions: those
+    /// taken with their last attempt, and those of which such a quiz holds every question.
+    pub(crate) fn kept_quizzes(&self) -> KeptQuizzes {
+        let used_up: Vec<Option<&QuizSet>> = self
+            .all_quizzes()
+            .filter(|quiz| {
+                let limit = self.quiz_attempt_limit(*quiz);
+                limit != 0
+                    && self
+                        .st
+                        .quiz_tries
+                        .get(clock_key(*quiz))
+                        .is_some_and(|tries| tries.taken && tries.used >= limit)
+            })
+            .collect();
+        if used_up.is_empty() {
+            return KeptQuizzes::default();
+        }
+        let scopes: Vec<QuizScope> = used_up.iter().map(|quiz| self.quiz_scope(*quiz)).collect();
+        let slides: BTreeSet<String> = self
+            .slides
+            .iter()
+            .filter(|slide| scopes.iter().any(|scope| scope.has(slide)))
+            .map(|slide| slide.id.clone())
+            .collect();
+        let mut quizzes: BTreeSet<String> = used_up
+            .iter()
+            .map(|quiz| clock_key(*quiz).to_owned())
+            .collect();
+        for quiz in self.all_quizzes() {
+            let scope = self.quiz_scope(quiz);
+            let mut own = self
+                .slides
+                .iter()
+                .filter(|slide| scope.has(slide))
+                .peekable();
+            if own.peek().is_some() && own.all(|slide| slides.contains(&slide.id)) {
+                quizzes.insert(clock_key(quiz).to_owned());
+            }
+        }
+        KeptQuizzes { quizzes, slides }
+    }
+
+    /// Whether a question of the kept quizzes was drawn from a bank: another draw would
+    /// take it out of the course.
+    pub(crate) fn keeps_drawn_question(&self, kept: &KeptQuizzes) -> bool {
+        kept.slides.iter().any(|id| self.drawn.contains_key(id))
+    }
+
+    /// The quizzes that begin their next attempt when `quiz` is taken again and the
+    /// questions of `cleared` lose their answers.
+    pub(super) fn quizzes_begun_again(
+        &self,
+        quiz: Option<&QuizSet>,
+        cleared: &QuizScope,
+    ) -> BTreeSet<String> {
+        self.all_quizzes()
+            .filter(|other| {
+                clock_key(*other) == clock_key(quiz) || {
+                    let scope = self.quiz_scope(*other);
+                    self.slides
+                        .iter()
+                        .any(|slide| cleared.has(slide) && scope.has(slide))
+                }
+            })
+            .map(|other| clock_key(other).to_owned())
+            .collect()
+    }
+
+    /// Go on in this new state with what `old` holds of the `kept` quizzes, and with the
+    /// attempts used of the others.
+    pub(crate) fn take_over_quizzes(&mut self, mut old: PlayerState, kept: &KeptQuizzes) {
+        clear_quizzes(
+            &mut old,
+            |slide| kept.slides.contains(slide),
+            |quiz| kept.quizzes.contains(quiz),
+            |quiz| !kept.quizzes.contains(quiz),
+        );
+        self.st.quiz_tries = old.quiz_tries;
+        if kept.quizzes.is_empty() {
+            return;
+        }
+        self.st.answers = old.answers;
+        self.st.review_answers = old.review_answers;
+        self.st.question_clocks = old.question_clocks;
+        self.st.quiz_clocks = old.quiz_clocks;
+        self.st.quiz_attempts = old.quiz_attempts;
+        old.object_states
+            .retain(|slide, _| kept.slides.contains(slide));
+        self.st.object_states = old.object_states;
+        // The answer of a fill-in question can sit in a variable.
+        for slide in self
+            .slides
+            .iter()
+            .filter(|slide| kept.slides.contains(&slide.id))
+        {
+            if let Some(name) = fill_in_variable(slide)
+                && let Some(value) = old.variables.remove(name)
+            {
+                self.st.variables.insert(name.to_owned(), value);
+            }
+        }
+        if kept.has(self.course.reporting_quiz_set()) {
+            self.st.tracking_reports.quiz = old.tracking_reports.quiz;
+        }
+    }
+
+    /// Whether `quiz` can not be taken again: this attempt is its last, or a quiz with no
+    /// attempts left holds all its questions.
     pub(super) fn quiz_attempts_used_up(&self, quiz: Option<&QuizSet>) -> bool {
-        self.quiz_settings(quiz).is_some_and(|settings| {
-            let retries = self.st.quiz_retries.get(clock_key(quiz)).copied();
-            settings.attempts != 0 && retries.unwrap_or(0).saturating_add(1) >= settings.attempts
-        })
+        let limit = self.quiz_attempt_limit(quiz);
+        if limit != 0 {
+            let tries = self
+                .st
+                .quiz_tries
+                .get(clock_key(quiz))
+                .copied()
+                .unwrap_or_default();
+            // Taking the quiz again counts the current attempt, taken or not.
+            if tries.used.saturating_add(u32::from(!tries.taken)) >= limit {
+                return true;
+            }
+        }
+        self.kept_quizzes().has(quiz)
     }
 
     /// Whether the quiz of the results slide on screen can not be taken again because its
@@ -554,18 +743,19 @@ impl<'c> Player<'c> {
         self.quiz_attempts_used_up(self.results_quiz())
     }
 
-    /// Count a retry of `quiz`, when its attempts are limited.
-    pub(super) fn count_quiz_retry(&mut self, quiz: Option<&QuizSet>) {
-        if self
-            .quiz_settings(quiz)
-            .is_some_and(|settings| settings.attempts != 0)
-        {
-            let retries = self
-                .st
-                .quiz_retries
-                .entry(clock_key(quiz).to_owned())
-                .or_default();
-            *retries = retries.saturating_add(1);
+    /// Count the current attempt of `quiz` as used, once, when its attempts are limited.
+    pub(super) fn note_quiz_taken(&mut self, quiz: Option<&QuizSet>) {
+        if self.quiz_attempt_limit(quiz) == 0 {
+            return;
+        }
+        let tries = self
+            .st
+            .quiz_tries
+            .entry(clock_key(quiz).to_owned())
+            .or_default();
+        if !tries.taken {
+            tries.taken = true;
+            tries.used = tries.used.saturating_add(1);
         }
     }
 
@@ -705,15 +895,18 @@ impl<'c> Player<'c> {
             .chain(self.question_clock_next_wake())
             .min()
     }
+}
 
-    /// Forget the clocks of the quiz being taken again: all of them for the course-wide quiz.
-    pub(super) fn reset_quiz_clocks(&mut self, quiz: Option<&QuizSet>) {
-        match quiz {
-            None => self.st.quiz_clocks.clear(),
-            Some(quiz) => {
-                self.st.quiz_clocks.remove(&quiz.id);
-            }
-        }
+/// The variable a fill-in question reads its answer from.
+pub(super) fn fill_in_variable(slide: &Slide) -> Option<&str> {
+    let question = slide.question.as_ref()?;
+    if question.kind != QuestionKind::FillIn {
+        return None;
+    }
+    let (object, _) = slide.object(question.input_object.as_deref()?)?;
+    match &object.kind {
+        ObjectKind::TextEntry { variable, .. } => Some(variable),
+        _ => None,
     }
 }
 

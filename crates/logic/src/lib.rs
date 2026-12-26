@@ -1180,6 +1180,15 @@ pub struct QuestionClock {
     pub expired: bool,
 }
 
+/// How often a quiz with a limit of attempts was taken.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct QuizTries {
+    /// The attempts used: those whose result was submitted.
+    pub used: u32,
+    /// The result of the current attempt was submitted. Off again once the quiz is cleared.
+    pub taken: bool,
+}
+
 /// The time left in a quiz or for a question, for the player to show.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct QuizTimeLeft {
@@ -1483,10 +1492,11 @@ pub struct PlayerState {
     /// Saved in suspend data.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub question_clocks: BTreeMap<String, QuestionClock>,
-    /// How often each quiz with a limit of attempts was taken again: quiz id (empty for
-    /// the course-wide quiz) to the number of retries. Saved in suspend data.
+    /// The attempts used of each quiz with a limit of them that was taken: quiz id (empty
+    /// for the course-wide quiz) to its count. Starting the course over keeps it. Saved in
+    /// suspend data.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    pub quiz_retries: BTreeMap<String, u32>,
+    pub quiz_tries: BTreeMap<String, QuizTries>,
     /// Runtime-only: slide id review started from, while reviewing. Never in
     /// suspend data.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1934,6 +1944,29 @@ impl<'c> Player<'c> {
     /// Returns the validation errors if the course is not playable.
     pub fn with_draw_seed(course: &'c Course, seed: u32) -> Result<Self, Vec<Issue>> {
         Self::init_with_subset(course, seed, None, None)
+    }
+
+    /// Create a player for a learner who starts over the course they played in `before`: a
+    /// new one with the draw of `seed`, except that a quiz with no attempts left stays as
+    /// it is there, and the other quizzes keep the attempts used. When such a quiz has
+    /// questions drawn from a bank, the draw stays too.
+    ///
+    /// # Errors
+    /// Returns the validation errors if the course is not playable.
+    pub fn start_over_from(
+        course: &'c Course,
+        seed: u32,
+        before: &Player<'_>,
+    ) -> Result<Self, Vec<Issue>> {
+        let kept = before.kept_quizzes();
+        let seed = if before.keeps_drawn_question(&kept) {
+            before.st.draw_seed
+        } else {
+            seed
+        };
+        let mut player = Self::with_draw_seed(course, seed)?;
+        player.take_over_quizzes(before.st.clone(), &kept);
+        Ok(player)
     }
 
     /// Create a player for a validated course restricted to a preview slide subset.
