@@ -1679,8 +1679,13 @@ impl EditorApp {
             EditorRequest::Publish { standard, scope } => {
                 self.start_publish(standard, scope, ctx);
             }
-            EditorRequest::ExportMp4 { width, fps, scope } => {
-                self.start_export_mp4(width, fps, scope);
+            EditorRequest::ExportMp4 {
+                width,
+                fps,
+                captions,
+                scope,
+            } => {
+                self.start_export_mp4(width, fps, captions, scope);
             }
             EditorRequest::ExportReview {
                 format,
@@ -2961,7 +2966,13 @@ impl EditorApp {
     }
 
     /// Ask for a destination and start a background MP4 export. Never changes the session.
-    fn start_export_mp4(&mut self, width: u32, fps: u32, scope: coursecraft_course::PublishScope) {
+    fn start_export_mp4(
+        &mut self,
+        width: u32,
+        fps: u32,
+        captions: coursecraft_ui_egui::VideoCaptions,
+        scope: coursecraft_course::PublishScope,
+    ) {
         if self.export_rx.is_some() {
             return;
         }
@@ -2988,6 +2999,7 @@ impl EditorApp {
             out: path,
             width,
             fps,
+            captions,
             cancel: std::sync::Arc::clone(&cancel),
         };
         let (tx, rx) = std::sync::mpsc::channel();
@@ -3125,11 +3137,20 @@ impl EditorApp {
                 } else {
                     "questions"
                 };
-                let message = format!(
+                let mut message = format!(
                     "Exported {name} ({}:{:02}, {skipped} {questions} skipped)",
                     seconds / 60,
                     seconds % 60
                 );
+                if let Some(file) = outcome
+                    .report
+                    .caption_file
+                    .as_deref()
+                    .and_then(Path::file_name)
+                    .and_then(|n| n.to_str())
+                {
+                    message.push_str(&format!(", captions in {file}"));
+                }
                 self.exported_path = Some(outcome.path);
                 self.editor.set_export_report(message);
             }

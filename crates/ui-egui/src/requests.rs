@@ -2,7 +2,9 @@
 
 use crate::dock;
 use crate::question_media::PickKind;
-use crate::{ExampleId, PublishStandard, ReviewFormat, ReviewOptionsView, TemplateId};
+use crate::{
+    ExampleId, PublishStandard, ReviewFormat, ReviewOptionsView, TemplateId, VideoCaptions,
+};
 
 /// Which kind of file a [`PendingImagePick::FormMedia`] pick waits for.
 pub type FormPickKind = PickKind;
@@ -198,6 +200,8 @@ pub enum EditorRequest {
         width: u32,
         /// Frames per second.
         fps: u32,
+        /// Captions beside or in the picture.
+        captions: VideoCaptions,
         /// Which part of the course to export.
         scope: coursecraft_course::PublishScope,
     },

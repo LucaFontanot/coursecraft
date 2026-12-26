@@ -11,11 +11,11 @@ use crate::{
     CourseMapState, CourseSettingsState, DocumentDialogState, ElevenLabsState, ExportJobView,
     LayerSettingsState, LayersState, PropertiesState, PropertiesTab, PublishState, QuestionState,
     ReviewFormat, ReviewOptionsView, SpeechSource, SpeechState, StatesState, ThemeDialogState,
-    TimelineState, TranslateState, TriggerFormState, TriggersState, VariablesState, anim_preview,
-    audio_editor, canvas, captions_editor, clipboard, command_search, doc_tabs, dock, file_page,
-    find, focus_order, format_painter, hover_preview, insert_text, media_library, panels,
-    preferences, record_narration, record_webcam, report, ribbon, rulers, slide_size_dialog,
-    slides, snap, spell_check, sync_narration, version_history, video_editor,
+    TimelineState, TranslateState, TriggerFormState, TriggersState, VariablesState, VideoCaptions,
+    anim_preview, audio_editor, canvas, captions_editor, clipboard, command_search, doc_tabs, dock,
+    file_page, find, focus_order, format_painter, hover_preview, insert_text, media_library,
+    panels, preferences, record_narration, record_webcam, report, ribbon, rulers,
+    slide_size_dialog, slides, snap, spell_check, sync_narration, version_history, video_editor,
 };
 use coursecraft_course::{Course, FontStyle, ShapeKind, shape_label};
 
@@ -1015,6 +1015,8 @@ pub struct UiState {
     pub export_width: u32,
     /// Frame rate picked in the export dialog (24 or 30).
     pub export_fps: u32,
+    /// Captions choice of the video export.
+    pub export_captions: VideoCaptions,
     /// Which review document the dialog is exporting.
     pub review_format: ReviewFormat,
     /// The review dialog's checkboxes.
@@ -1127,6 +1129,7 @@ impl Default for UiState {
             bottom_tab: crate::BottomTab::Timeline,
             export_width: 1280,
             export_fps: 30,
+            export_captions: VideoCaptions::default(),
             review_format: ReviewFormat::default(),
             review_options: ReviewOptionsView::default(),
             table_pen: ribbon::contextual::TablePen::default(),

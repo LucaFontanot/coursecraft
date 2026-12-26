@@ -39,6 +39,18 @@ impl ReviewFormat {
     }
 }
 
+/// How an exported video carries captions.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum VideoCaptions {
+    /// No captions.
+    #[default]
+    None,
+    /// A .srt file beside the video.
+    File,
+    /// Drawn into the picture.
+    Burned,
+}
+
 /// The checkboxes in the Export for Review dialog.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ReviewOptionsView {
@@ -107,11 +119,26 @@ impl Editor {
     }
 }
 
+fn captions_label(choice: VideoCaptions) -> &'static str {
+    match choice {
+        VideoCaptions::None => crate::tl!("None"),
+        VideoCaptions::File => crate::tl!("Separate file (.srt)"),
+        VideoCaptions::Burned => crate::tl!("In the picture"),
+    }
+}
+
 /// Draw the Video (MP4) size, frame rate, and note controls.
 pub(crate) fn show_video_export_settings(editor: &mut Editor, ui: &mut egui::Ui, enabled: bool) {
     let p = palette(ui.ctx());
     ui.add_enabled_ui(enabled, |ui| {
-        let form = Form::new(ui, &[crate::tl!("Size"), crate::tl!("Frame rate")]);
+        let form = Form::new(
+            ui,
+            &[
+                crate::tl!("Size"),
+                crate::tl!("Frame rate"),
+                crate::tl!("Captions"),
+            ],
+        );
         form.row(ui, crate::tl!("Size"), |ui, _| {
             ui.spacing_mut().item_spacing.x = coursecraft_render::SPACE_XL;
             for (label, width) in [("720p", 1280u32), ("1080p", 1920u32)] {
@@ -129,6 +156,36 @@ pub(crate) fn show_video_export_settings(editor: &mut Editor, ui: &mut egui::Ui,
                     }
                 });
         });
+
+        form.row(ui, crate::tl!("Captions"), |ui, _| {
+            crate::widgets::styled_combo(
+                ui,
+                "export-video-captions",
+                crate::widgets::COMBO_MIN_WIDTH,
+            )
+            .selected_text(captions_label(editor.ui.export_captions))
+            .show_ui(ui, |ui| {
+                for choice in [
+                    VideoCaptions::None,
+                    VideoCaptions::File,
+                    VideoCaptions::Burned,
+                ] {
+                    ui.selectable_value(
+                        &mut editor.ui.export_captions,
+                        choice,
+                        captions_label(choice),
+                    );
+                }
+            });
+        });
+        if editor.ui.export_captions == VideoCaptions::File {
+            ui.label(
+                small(crate::tl!(
+                    "The .srt file is written beside the video and replaces one already there."
+                ))
+                .color(p.text_secondary),
+            );
+        }
 
         ui.label(
             small(crate::tl!(
@@ -255,6 +312,7 @@ pub fn show_export_dialog(
             requests.push(EditorRequest::ExportMp4 {
                 width: editor.ui.export_width,
                 fps: editor.ui.export_fps,
+                captions: editor.ui.export_captions,
                 scope: coursecraft_course::PublishScope::EntireCourse,
             });
         }

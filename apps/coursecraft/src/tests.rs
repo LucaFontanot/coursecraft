@@ -1655,6 +1655,7 @@ fn export_mp4_goes_through_the_save_dialog_seam() {
         EditorRequest::ExportMp4 {
             width: 1280,
             fps: 30,
+            captions: coursecraft_ui_egui::VideoCaptions::None,
             scope: coursecraft_course::PublishScope::EntireCourse,
         },
         &ctx,
@@ -1723,6 +1724,7 @@ fn finished_export_sets_the_status() {
         skipped_questions: vec!["q1".to_string(), "q2".to_string()],
         branch_slides: Vec::new(),
         warnings: Vec::new(),
+        caption_file: None,
     };
     tx.send(ExportUpdate::Finished(Ok(ExportMp4Outcome {
         path: path.clone(),
@@ -2502,6 +2504,7 @@ fn m53_b46_export_does_not_clobber_published_path() {
         skipped_questions: Vec::new(),
         branch_slides: Vec::new(),
         warnings: Vec::new(),
+        caption_file: None,
     };
     app.finish_export(Ok(ExportMp4Outcome {
         path: mp4_path.clone(),

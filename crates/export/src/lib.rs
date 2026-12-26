@@ -18,6 +18,8 @@
 
 #[cfg(not(target_arch = "wasm32"))]
 pub mod audio_mix;
+#[cfg(not(target_arch = "wasm32"))]
+mod caption_track;
 pub mod docx;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod mp4;
@@ -31,7 +33,9 @@ pub use pdf::{export_pdf, write_pdf};
 pub use review_sections::ReviewSection;
 
 #[cfg(not(target_arch = "wasm32"))]
-pub use mp4::{ExportMedia, ExportProgress, ExportReport, Mp4Options, branch_slides, export_mp4};
+pub use mp4::{
+    CaptionMode, ExportMedia, ExportProgress, ExportReport, Mp4Options, branch_slides, export_mp4,
+};
 
 #[cfg(all(test, not(target_arch = "wasm32")))]
 mod tests;

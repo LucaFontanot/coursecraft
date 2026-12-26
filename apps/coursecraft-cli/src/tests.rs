@@ -2137,7 +2137,9 @@ fn export_mp4_parses_its_arguments() {
             out,
             width,
             fps,
+            captions,
         } => {
+            assert_eq!(captions, crate::CaptionArg::None);
             assert_eq!(course, PathBuf::from("examples/hello-course"));
             assert_eq!(out, PathBuf::from("out.mp4"));
             assert_eq!(width, 1920);
@@ -2153,7 +2155,8 @@ fn export_mp4_writes_a_video_and_prints_a_report() {
     let dir = scratch_dir("test-cli-export-mp4");
     let out = dir.join("hello.mp4");
     let course = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples/hello-course");
-    let (code, json) = crate::run_export_mp4(course, out.clone(), 640, 10).expect("run export-mp4");
+    let (code, json) = crate::run_export_mp4(course, out.clone(), 640, 10, Default::default())
+        .expect("run export-mp4");
     assert_eq!(code, ExitCode::SUCCESS);
     assert!(out.exists(), "the video is written");
 
@@ -2175,7 +2178,7 @@ fn export_mp4_bad_output_directory_exits_two() {
     let out = blocker.join("out.mp4");
     let course = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples/hello-course");
     assert!(
-        crate::run_export_mp4(course, out, 640, 10).is_err(),
+        crate::run_export_mp4(course, out, 640, 10, Default::default()).is_err(),
         "bad output directory I/O failure should return Err (exit code 2)"
     );
 }
@@ -5075,7 +5078,8 @@ fn m109_s5_native_transcoder_encodes_cut_video_when_default_cache_dir_is_none() 
     .expect("write tiny course");
     let mp4_path = dir.join("clip.mp4");
     let (code, _) =
-        crate::run_export_mp4(source_path, mp4_path.clone(), 64, 10).expect("export tiny mp4");
+        crate::run_export_mp4(source_path, mp4_path.clone(), 64, 10, Default::default())
+            .expect("export tiny mp4");
     assert_eq!(code, ExitCode::SUCCESS);
     let mp4_bytes: std::sync::Arc<[u8]> =
         std::sync::Arc::from(std::fs::read(&mp4_path).expect("read mp4"));

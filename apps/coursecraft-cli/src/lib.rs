@@ -424,6 +424,9 @@ enum Cmd {
         /// Frames per second (default 30).
         #[arg(long, default_value_t = 30)]
         fps: u32,
+        /// Captions: none, an .srt file beside the video, or in the picture.
+        #[arg(long, value_enum, default_value_t = CaptionArg::None)]
+        captions: CaptionArg,
     },
     /// Export a PDF for review: one page per slide, with notes and text.
     #[command(name = "export-pdf")]
@@ -2259,6 +2262,18 @@ impl coursecraft_export::ExportMedia for CliExportMedia {
     }
 }
 
+/// The `--captions` choice of `export-mp4`.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, clap::ValueEnum)]
+pub enum CaptionArg {
+    /// No captions.
+    #[default]
+    None,
+    /// A .srt file beside the video.
+    File,
+    /// Drawn into the picture.
+    Burned,
+}
+
 /// Run `export-mp4` and return its exit code and, on success, the report JSON.
 #[cfg(not(target_arch = "wasm32"))]
 fn run_export_mp4(
@@ -2266,8 +2281,12 @@ fn run_export_mp4(
     out: PathBuf,
     width: u32,
     fps: u32,
+    captions: CaptionArg,
 ) -> Res<(ExitCode, Option<String>)> {
     refuse_input_as_output(&course, &out)?;
+    if captions == CaptionArg::File {
+        refuse_input_as_output(&course, &out.with_extension("srt"))?;
+    }
     let loaded = load_project_any(&course)?;
     if let Some(parent) = out.parent()
         && !parent.as_os_str().is_empty()
@@ -2285,6 +2304,11 @@ fn run_export_mp4(
     let options = coursecraft_export::Mp4Options {
         width,
         fps,
+        captions: match captions {
+            CaptionArg::None => coursecraft_export::CaptionMode::None,
+            CaptionArg::File => coursecraft_export::CaptionMode::File,
+            CaptionArg::Burned => coursecraft_export::CaptionMode::Burned,
+        },
         ..Default::default()
     };
     let mut shown = None;
@@ -2306,6 +2330,7 @@ fn run_export_mp4(
                 "skipped_questions": report.skipped_questions,
                 "branch_slides": report.branch_slides,
                 "warnings": report.warnings,
+                "caption_file": report.caption_file,
             });
             let json = serde_json::to_string(&json).map_err(|e| e.to_string())?;
             Ok((ExitCode::SUCCESS, Some(json)))
@@ -2324,6 +2349,7 @@ fn run_export_mp4(
     _out: PathBuf,
     _width: u32,
     _fps: u32,
+    _captions: CaptionArg,
 ) -> Res<(ExitCode, Option<String>)> {
     eprintln!("MP4 export needs the desktop app or CLI; the browser has no encoder.");
     Ok((ExitCode::FAILURE, None))
@@ -5118,8 +5144,9 @@ fn run(cli: Cli) -> Res<ExitCode> {
             out,
             width,
             fps,
+            captions,
         } => {
-            let (code, report) = run_export_mp4(course, out, width, fps)?;
+            let (code, report) = run_export_mp4(course, out, width, fps, captions)?;
             if let Some(report) = report {
                 println!("{report}");
             }

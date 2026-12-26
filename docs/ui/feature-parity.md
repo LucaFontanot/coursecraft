@@ -282,7 +282,7 @@ All question types with answer rows have built-in, theme-derived states for hove
 | Publish web | `publish.rs` | ✅ | — |
 | Publish LMS: SCORM 1.2, SCORM 2004, cmi5, xAPI, LTI | `publish.rs` | ✅ | — |
 | Tracking by slides viewed / quiz | `course.set_tracking` (Publish › LMS); SCORM 1.2 Report status as offers Automatic (quiz result wins) and Automatic (completion stays) | ✅ | — |
-| Publish video (MP4), Word, PDF | Export; the PDF and Word review documents can also list triggers, answers and feedback, alternative text and narration | ✅ | — |
+| Publish video (MP4), Word, PDF | Export; the PDF and Word review documents can also list triggers, answers and feedback, alternative text and narration; the video can write its captions to a `.srt` file or draw them into the picture | ✅ | — |
 | Notes as learner transcript | player | ✅ | — |
 | Text labels (edit the player's own strings) | `course.set_strings` (Player › Text labels) | ✅ | M43 |
 | Player properties with a live preview | Home › Player opens the Player window (`player_window.rs`): Features, Menu, Resources, Glossary, Colours, Captions and Text labels beside the learner\'s own player drawn with the current slide (`player_preview.rs`); Apply is one undo step, Cancel none | ✅ | M90, M101 |
