@@ -4675,6 +4675,36 @@ fn the_resume_gate_offers_both_buttons_and_reports_the_one_pressed() {
 }
 
 #[test]
+fn a_long_resume_question_leaves_both_buttons_on_a_phone() {
+    let mut course = Course::from_json(HELLO_JSON).expect("valid course");
+    let long = "Do you want to go on from the place where you stopped last time? ".repeat(40);
+    course.strings.insert("resumePrompt".to_owned(), long);
+    for key in ["resumeCourse", "startOver"] {
+        course.strings.insert(
+            key.to_owned(),
+            "A button with a very long label ".repeat(12),
+        );
+    }
+    let player = Player::new(&course).expect("player");
+    for (width, height) in [(320.0, 568.0), (568.0, 320.0)] {
+        let mut harness = Harness::new(width, height);
+        harness.frame.awaiting_start = true;
+        harness.frame.ask_resume = true;
+        harness.run(&player, Vec::new());
+        let window = Rect::from_min_size(Pos2::ZERO, vec2(width, height));
+        let resume = harness.frame.start_button_rect().expect("resume");
+        let fresh = harness.frame.start_fresh_button_rect().expect("start over");
+        for button in [resume, fresh] {
+            assert!(window.contains_rect(button), "{button:?} in {window:?}");
+            assert!(button.height() >= 24.0, "{button:?}");
+        }
+        assert!(!resume.intersects(fresh), "{resume:?} {fresh:?}");
+        assert!(harness.run(&player, click(fresh.center())).start_fresh);
+        assert!(harness.run(&player, click(resume.center())).start);
+    }
+}
+
+#[test]
 fn enter_resumes_unless_a_dom_layer_owns_the_focus() {
     let player = unstarted();
     let mut harness = Harness::new(1280.0, 720.0);

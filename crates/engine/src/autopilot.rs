@@ -7,7 +7,7 @@
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 use coursecraft_course::{
-    Action, Course, Event, Object, Question, QuestionKind, Slide, SlideTarget, Trigger,
+    Action, Course, Event, Object, ObjectKind, Question, QuestionKind, Slide, SlideTarget, Trigger,
 };
 use coursecraft_logic::{Effect, Input, PlayPlan, Player, PlayerState};
 use serde::Serialize;
@@ -839,6 +839,11 @@ fn decide_next_inputs(
         return Decision::Inputs(vec![Input::Next]);
     }
 
+    // 6b. Next waits for the slide's videos: watch the next one.
+    if !is_last_slide && let Some(decision) = watch_video_decision(player, slide, active) {
+        return decision;
+    }
+
     // 7. Wait for timeline / object start_ms / Next restriction if time remains on this slide.
     if elapsed < duration {
         if let Some(next_start) = next_object_start_ms(slide, elapsed) {
@@ -861,6 +866,42 @@ fn decide_next_inputs(
         reason: "No enabled navigation, trigger, or Next button can advance from this slide."
             .to_owned(),
     }
+}
+
+/// Play the next video Next waits for, or end it when it plays: the learner sits
+/// through it. `None` when there is none, it is not on the slide yet, or a learner
+/// has no way to start it.
+fn watch_video_decision(
+    player: &Player<'_>,
+    slide: &Slide,
+    active: &mut ActiveLearner,
+) -> Option<Decision> {
+    let video = player.video_to_watch()?;
+    let object = video.id.clone();
+    if player.is_media_playing(&object) {
+        return Some(Decision::Inputs(vec![Input::MediaEnded { object }]));
+    }
+    if player.base_clicks_prevented()
+        || !is_object_clickable(player, &slide.objects, player.slide_elapsed_ms(), &object)
+    {
+        return None;
+    }
+    // Counted apart from clicks. An object id cannot hold a colon.
+    let tries = active
+        .clicked_objects
+        .entry(format!("play:{object}"))
+        .or_insert(0);
+    if *tries >= MAX_CLICKS_PER_OBJECT {
+        return None;
+    }
+    *tries += 1;
+    let has_controls =
+        matches!(&video.kind, ObjectKind::Video { controls, .. } if !controls.is_none());
+    Some(Decision::Inputs(vec![if has_controls {
+        Input::VideoPlayPause { object }
+    } else {
+        Input::Click { object }
+    }]))
 }
 
 fn decide_question_inputs(
@@ -2306,6 +2347,59 @@ mod tests {
         assert!(player.base_clicks_prevented());
         // With the modal it sends nothing (no ignored answers, no empty submit).
         assert!(decide_question_inputs(&player, &slide, &mut active).is_none());
+    }
+
+    #[test]
+    fn the_learners_watch_the_videos_next_waits_for() {
+        let video = |id: &str, extra: serde_json::Value| {
+            let mut object = json!({
+                "id": id,
+                "kind": { "type": "video", "src": "media/clip.mp4" },
+                "frame": { "x": 0, "y": 0, "w": 320, "h": 180 }
+            });
+            if let (Some(kind), Some(extra)) = (object["kind"].as_object_mut(), extra.as_object()) {
+                kind.extend(extra.clone());
+            }
+            object
+        };
+        let mut late = video("late", json!({ "autoplay": true }));
+        late["timing"] = json!({ "start_ms": 2000 });
+        let course = |objects: serde_json::Value, triggers: serde_json::Value| -> Course {
+            serde_json::from_value(json!({
+                "schema_version": 1, "id": "watch", "title": "Watch",
+                "player": { "next_requires": { "kind": "media_ends" } },
+                "scenes": [{ "id": "sc", "title": "Main", "slides": [
+                    { "id": "s1", "title": "One", "duration_ms": 5000,
+                      "objects": objects, "triggers": triggers },
+                    { "id": "s2", "title": "Two", "duration_ms": 0 }
+                ] }]
+            }))
+            .expect("course")
+        };
+        let watched = course(
+            json!([
+                video("auto", json!({ "autoplay": true })),
+                video("bar", json!({ "controls": "always" })),
+                video("click", json!({})),
+                late
+            ]),
+            json!([]),
+        );
+        let report = prove_course(&watched, AutopilotOptions::default()).expect("prove");
+        assert!(report.stuck_slides.is_empty(), "{:?}", report.stuck_slides);
+
+        // A video nothing can start is a real dead end.
+        let dead = course(
+            json!([video("v", json!({}))]),
+            json!([{ "when": { "event": "click", "object": "v" },
+                     "action": { "action": "pause_media", "object": "v" } }]),
+        );
+        let report = prove_course(&dead, AutopilotOptions::default()).expect("prove");
+        assert!(
+            report.stuck_slides.iter().any(|s| s.slide_id == "s1"),
+            "{:?}",
+            report.stuck_slides
+        );
     }
 
     #[test]

@@ -216,10 +216,12 @@ fn restore_player_prefs(
     player: &mut Player<'_>,
     media: &mut MediaDriver,
 ) -> crate::player_prefs::PlayerPrefs {
-    crate::player_prefs::load(&course.id).apply(course, frame, player, media.supports_rate());
+    let can_speed = media.supports_rate();
+    let stored = crate::player_prefs::load(&course.id);
+    stored.apply(course, frame, player, can_speed);
     media.set_volume(frame.volume());
     media.set_rate(player.speed());
-    crate::player_prefs::PlayerPrefs::current(frame, player)
+    crate::player_prefs::PlayerPrefs::current(frame, player, stored, can_speed)
 }
 
 impl Drop for Playing {
@@ -3350,8 +3352,12 @@ impl Playing {
             crate::caption_prefs::save(&playing.player.course().id, caption_prefs);
         }
         // Volume, mute and speed are kept the same way, once a drag is over.
-        let player_prefs =
-            crate::player_prefs::PlayerPrefs::current(&playing.frame, &playing.player);
+        let player_prefs = crate::player_prefs::PlayerPrefs::current(
+            &playing.frame,
+            &playing.player,
+            playing.player_prefs_saved,
+            playing.media.supports_rate(),
+        );
         if player_prefs != playing.player_prefs_saved && !ui.input(|input| input.pointer.any_down())
         {
             playing.player_prefs_saved = player_prefs;

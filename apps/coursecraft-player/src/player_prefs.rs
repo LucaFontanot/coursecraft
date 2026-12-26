@@ -40,14 +40,26 @@ fn percent(value: f32) -> u16 {
 }
 
 impl PlayerPrefs {
-    /// The learner's choices as the player has them now.
+    /// The learner's choices as the player has them now. A control this course
+    /// does not offer says nothing about the choice, so its value in `stored`
+    /// stays: a later version of the course may show the control again.
     #[must_use]
-    pub fn current(frame: &PlayerFrame, player: &Player<'_>) -> Self {
-        Self {
-            volume: percent(frame.audible_volume()).clamp(1, 100) as u8,
-            muted: frame.volume() <= 0.0,
-            speed: percent(player.speed()),
+    pub fn current(
+        frame: &PlayerFrame,
+        player: &Player<'_>,
+        stored: Self,
+        can_speed: bool,
+    ) -> Self {
+        let settings = &player.course().player;
+        let mut prefs = stored;
+        if settings.show_bar && settings.show_volume {
+            prefs.volume = percent(frame.audible_volume()).clamp(1, 100) as u8;
+            prefs.muted = frame.volume() <= 0.0;
         }
+        if settings.show_bar && settings.show_speed && can_speed {
+            prefs.speed = percent(player.speed());
+        }
+        prefs
     }
 
     /// Values a stored entry can hold, whatever was read.
@@ -243,14 +255,12 @@ mod tests {
         let course = course();
         let mut frame = PlayerFrame::new();
         let mut player = Player::new(&course).expect("player");
-        assert_eq!(
-            PlayerPrefs::current(&frame, &player),
-            PlayerPrefs::default()
-        );
+        let none = PlayerPrefs::default();
+        assert_eq!(PlayerPrefs::current(&frame, &player, none, true), none);
         frame.set_volume(0.4);
         frame.toggle_mute();
         player.set_speed(1.5);
-        let prefs = PlayerPrefs::current(&frame, &player);
+        let prefs = PlayerPrefs::current(&frame, &player, none, true);
         assert_eq!(
             prefs,
             PlayerPrefs {
@@ -265,7 +275,7 @@ mod tests {
         let mut frame = PlayerFrame::new();
         let mut player = Player::new(&course).expect("player");
         prefs.apply(&course, &mut frame, &mut player, true);
-        assert_eq!(PlayerPrefs::current(&frame, &player), prefs);
+        assert_eq!(PlayerPrefs::current(&frame, &player, none, true), prefs);
         assert_eq!(frame.volume(), 0.0);
         frame.toggle_mute();
         assert!((frame.volume() - 0.4).abs() < 0.001);
@@ -284,9 +294,38 @@ mod tests {
             speed: 200,
         };
         saved.apply(&course, &mut frame, &mut player, true);
+        assert!((frame.volume() - 1.0).abs() < 0.001);
+        assert!((player.speed() - 1.0).abs() < 0.001);
+        // The choice itself is kept, so nothing is saved over it.
+        assert_eq!(PlayerPrefs::current(&frame, &player, saved, true), saved);
+    }
+
+    #[test]
+    fn a_shown_control_is_saved_next_to_the_kept_value_of_a_hidden_one() {
+        let mut course = course();
+        course.player.show_speed = false;
+        let mut frame = PlayerFrame::new();
+        let player = Player::new(&course).expect("player");
+        let saved = PlayerPrefs {
+            volume: 40,
+            muted: true,
+            speed: 200,
+        };
+        frame.set_volume(0.7);
+        let expected = PlayerPrefs {
+            volume: 70,
+            muted: false,
+            speed: 200,
+        };
+        assert_eq!(PlayerPrefs::current(&frame, &player, saved, true), expected);
+
+        // The control shows, but the media cannot change speed here.
+        let mut shown = course.clone();
+        shown.player.show_speed = true;
+        let player = Player::new(&shown).expect("player");
         assert_eq!(
-            PlayerPrefs::current(&frame, &player),
-            PlayerPrefs::default()
+            PlayerPrefs::current(&frame, &player, saved, false),
+            expected
         );
     }
 

@@ -199,10 +199,23 @@ impl<'c> Player<'c> {
     /// do not hold Next: they cannot be played any more. A skipped video whose time
     /// passed still does where the learner can seek the slide back to it.
     pub(crate) fn videos_done(&self) -> bool {
-        let Some(slide) = self.current_slide() else {
-            return true;
-        };
-        !slide.objects.iter().any(|obj| {
+        self.first_unwatched_video().is_none()
+    }
+
+    /// The first video on the current slide that still has to be watched before
+    /// Next opens under `next_requires: media_ends`. `None` under another rule.
+    #[must_use]
+    pub fn video_to_watch(&self) -> Option<&'c Object> {
+        if self.next_waits_for_videos() {
+            self.first_unwatched_video()
+        } else {
+            None
+        }
+    }
+
+    fn first_unwatched_video(&self) -> Option<&'c Object> {
+        let slide = self.current_slide()?;
+        slide.objects.iter().find(|obj| {
             if !matches!(obj.kind, ObjectKind::Video { .. })
                 || self.video_watched(&slide.id, &obj.id)
                 || self.object_state(&obj.id) == Some("hidden")
