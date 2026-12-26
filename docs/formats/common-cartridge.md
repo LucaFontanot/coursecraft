@@ -19,7 +19,8 @@ tracked by CourseCraft; the LMS scores its own quizzes.
 Questions map like this: multiple choice, multiple response and true or false stay as they are
 (true or false keeps its kind only with the plain words True and False, because an LMS shows its
 own words); fill in the blank stays a typed answer; a number question whose answers are all exact
-becomes a typed answer. Matching, sequence, drag and drop and word bank questions become one
+becomes a typed answer. Layers that are not the question's feedback, such as a hint or a
+solution, are left out, because the learner would read them with the question. Matching, sequence, drag and drop and word bank questions become one
 multiple-choice question per pair, step, item or blank, sharing the points. Weights are whole
 numbers up to 99 that keep the proportion of the points; a practice question weighs 0.
 
@@ -29,8 +30,10 @@ numbers up to 99 that keep the proportion of the points; a practice question wei
 **What changes in a cartridge**, and the CLI prints it as warnings: triggers and slide links,
 animations, random draws, partial credit, inputs, web folders and Lottie, trims, live variables
 (text keeps the starting value), background music, and questions with no quiz form (hotspot,
-number ranges, surveys, essay, freeform), which become plain pages. Colours, fonts, positions,
-objects on the slide master, answer shuffling and attempts per question are the LMS's own matter.
+number ranges, surveys, essay, freeform), which become plain pages. Also: what the slide master
+shows, buttons that open no web page, shapes without text, icons and spotlights, shuffled
+answers, attempt limits, try again layers and the other layers of a question's slide. Colours,
+fonts, positions and the player are the LMS's own matter, and the window says so.
 
 ## Safety
 

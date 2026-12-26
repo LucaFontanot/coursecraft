@@ -60,24 +60,32 @@
     }).catch(function () {});
   }
 
+  // This folder's own registration. A course above this folder has another.
+  var ours = null;
+
   function keep() {
-    workers.ready.then(function (registration) {
-      if (registration.scope === home && registration.active) {
-        registration.active.postMessage({ coursecraft: "keep", version: version });
-      }
-    }).catch(function () {});
+    // An older build's worker ignores this: it is not its version.
+    if (ours && ours.active) { ours.active.postMessage({ coursecraft: "keep", version: version }); }
   }
 
   function start() {
     workers.addEventListener("message", function (e) {
-      if (e.data && e.data.coursecraft === "not-kept" && e.data.version === version) {
+      if (!e.data || e.data.version !== version) { return; }
+      if (e.data.coursecraft === "not-kept") {
         console.warn("coursecraft: not every file could be kept for offline use");
+      } else if (e.data.coursecraft === "no-room") {
+        console.warn("coursecraft: not enough free storage to keep the course for offline use");
       }
     });
     // A new build of the course brings a new worker, with nothing kept yet.
     workers.addEventListener("controllerchange", keep);
     window.addEventListener("online", keep);
-    workers.register(WORKER, { updateViaCache: "none" }).then(keep, function () {
+    workers.register(WORKER, { updateViaCache: "none" }).then(function (registration) {
+      ours = registration;
+      var next = registration.installing || registration.waiting;
+      if (next) { next.addEventListener("statechange", keep); }
+      keep();
+    }).catch(function () {
       console.warn("coursecraft: this browser won't keep the course for offline use");
     });
   }

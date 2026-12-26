@@ -103,7 +103,7 @@ fn a_scorm_manifest_lists_the_worker() {
 }
 
 #[test]
-fn a_changed_course_is_another_build_of_the_same_course() {
+fn a_changed_course_is_another_build_and_a_translated_one_another_course() {
     let course = hello(true);
     let first = build(&course, PackageStandard::Web);
     assert_eq!(
@@ -111,10 +111,37 @@ fn a_changed_course_is_another_build_of_the_same_course() {
         version(&build(&course, PackageStandard::Web))
     );
     let mut changed = course.clone();
-    changed.title.push_str(" 2");
+    changed.scenes[0].slides[0].notes.push_str(" More.");
     let second = build(&changed, PackageStandard::Web);
     assert_ne!(version(&first), version(&second));
     assert_eq!(course_key(&course), course_key(&changed));
+
+    let mut translated = course.clone();
+    translated.language = Some("it".to_owned());
+    assert_ne!(course_key(&course), course_key(&translated));
+    let mut duplicated = course.clone();
+    duplicated.title.push_str(" (copy)");
+    assert_ne!(course_key(&course), course_key(&duplicated));
+}
+
+/// Runs the worker against a pretend host and browser. Needs Node; without it there is
+/// nothing to run, and the test says so.
+#[test]
+fn the_worker_does_what_it_says() {
+    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/src/");
+    let run = std::process::Command::new("node")
+        .arg(format!("{dir}offline_worker_test.js"))
+        .arg(format!("{dir}offline.js"))
+        .output();
+    match run {
+        Ok(out) => assert!(
+            out.status.success(),
+            "{}{}",
+            String::from_utf8_lossy(&out.stdout),
+            String::from_utf8_lossy(&out.stderr)
+        ),
+        Err(e) => eprintln!("skipped, Node did not start: {e}"),
+    }
 }
 
 #[test]

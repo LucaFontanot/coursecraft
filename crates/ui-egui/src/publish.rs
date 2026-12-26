@@ -1490,7 +1490,9 @@ fn show_cartridge_notes(editor: &Editor, ui: &mut egui::Ui) {
     section(ui, tl!("What changes in a cartridge"));
     let notes = coursecraft_publish::cartridge_notes(&editor.session.course);
     if notes.is_empty() {
-        ui.label(small(tl!("Everything in this course can be kept.")).color(p.text_secondary));
+        ui.label(small(tl!(
+            "Everything on the slides can be kept. Colours, fonts, positions and the player are up to the LMS."
+        )).color(p.text_secondary));
     }
     for note in notes {
         ui.label(small(crate::i18n::t(note.loss.message())));
@@ -1667,11 +1669,20 @@ fn show_offline_choice(editor: &mut Editor, ui: &mut egui::Ui, busy: bool) {
         );
     }
     if offline {
+        let color = palette(ui.ctx()).text_secondary;
         ui.label(
             small(tl!(
-                "The learner's browser keeps the course's files after the first visit. The course must be on an https address."
+                "The learner's browser downloads the whole package, media included, and keeps it. The course must be on an https address."
             ))
-            .color(palette(ui.ctx()).text_secondary),
+            .color(color),
+        );
+        ui.label(
+            small(if editor.ui.publish.standard == PublishStandard::Web {
+                tl!("After the first visit, the course can also be opened without a connection.")
+            } else {
+                tl!("Once open, the course plays on without a connection. It cannot be opened from the LMS without one.")
+            })
+            .color(color),
         );
     }
 }

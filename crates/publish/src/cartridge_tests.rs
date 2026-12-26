@@ -444,11 +444,76 @@ fn the_notes_name_what_is_lost_and_where() {
     assert_eq!(at(CartridgeLoss::Music), Some(Vec::new()));
     assert_eq!(at(CartridgeLoss::Variable).map(|s| s.len()), Some(1));
     assert_eq!(at(CartridgeLoss::Input), None);
+    assert_eq!(
+        at(CartridgeLoss::ButtonLabel).map(|s| s.len()),
+        Some(1),
+        "a button that opens nothing"
+    );
+    assert_eq!(at(CartridgeLoss::Master), None);
 
     let plain = json!({ "schema_version": 1, "id": "p", "title": "P",
         "slide_size": { "w": 1280, "h": 720 }, "variables": [],
         "scenes": [{ "id": "s", "title": "S", "slides": [slide("a", "A", json!([text("t", "Hi")]))] }] });
     assert!(cartridge_notes(&course(plain)).is_empty());
+}
+
+/// A question with a hint, a solution, a try again layer, a limit and shuffled answers, under
+/// a master with a logo.
+fn hinted() -> Json {
+    let mut one = asked(
+        "hinted",
+        json!({ "kind": "multiple_choice", "attempts": 2, "shuffle": true,
+            "correct_layer": "well", "try_again_layer": "again",
+            "choices": [choice("a", "Yes", true), choice("b", "No", false)] }),
+    );
+    one["master"] = json!("m");
+    one["layers"] = json!([
+        { "id": "well", "name": "Well", "objects": [text("w", "Well done")] },
+        { "id": "again", "name": "Again", "objects": [text("g", "Once more")] },
+        { "id": "hint", "name": "Hint", "objects": [text("h", "It is the first one")] }
+    ]);
+    json!({ "schema_version": 1, "id": "p", "title": "P",
+        "slide_size": { "w": 1280, "h": 720 }, "variables": [],
+        "masters": [slide("m", "Master", json!([text("brand", "Brand name")]))],
+        "scenes": [{ "id": "s", "title": "S", "slides": [one] }] })
+}
+
+#[test]
+fn a_hint_never_stands_in_the_question() {
+    let files = made(&course(hinted()));
+    let quiz = &files["quiz1/assessment.xml"];
+    assert!(quiz.contains("Well done"));
+    assert!(!quiz.contains("It is the first one"));
+}
+
+#[test]
+fn everything_a_question_loses_is_named() {
+    let losses = |json: Json| -> Vec<CartridgeLoss> {
+        cartridge_notes(&course(json))
+            .into_iter()
+            .map(|n| n.loss)
+            .collect()
+    };
+    assert_eq!(
+        losses(hinted()),
+        [
+            CartridgeLoss::Master,
+            CartridgeLoss::Shuffle,
+            CartridgeLoss::Attempts,
+            CartridgeLoss::TryAgain,
+            CartridgeLoss::QuestionLayer,
+        ]
+    );
+    let mut json = hinted();
+    let slide = &mut json["scenes"][0]["slides"][0];
+    slide["hide_master_graphics"] = json!(true);
+    slide["layers"] =
+        json!([{ "id": "well", "name": "Well", "objects": [text("w", "Well done")] }]);
+    merge(
+        &mut slide["question"],
+        json!({ "attempts": 0, "shuffle": false, "try_again_layer": null }),
+    );
+    assert!(losses(json).is_empty());
 }
 
 #[test]

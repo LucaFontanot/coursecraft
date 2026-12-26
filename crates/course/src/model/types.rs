@@ -125,12 +125,13 @@ pub const CHROME_STRINGS: &[(&str, &str)] = &[
     ),
     (
         "progressNotSaved",
-        "The connection was lost, so your progress is not saved yet. Keep this page open: it will be sent again when the connection is back.",
+        "Your progress is not saved yet. Keep this page open: it will be sent again.",
     ),
     (
-        "progressSaved",
-        "The connection is back and your progress is saved.",
+        "progressOffline",
+        "The connection was lost, so your progress is not saved yet. Keep this page open: it will be sent again when the connection is back.",
     ),
+    ("progressSaved", "Your progress is saved."),
     (
         "playerError",
         "Something went wrong with this course. Reload the page to try again.",

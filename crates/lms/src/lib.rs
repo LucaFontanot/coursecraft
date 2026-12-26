@@ -35,7 +35,7 @@ mod marker_tests;
 #[cfg(test)]
 mod tests;
 
-pub use api::CmiApi;
+pub use api::{CallAnswer, CmiApi};
 pub use bridge::{LOCATION_LIMIT_2004, LmsBridge, SUSPEND_LIMIT, SUSPEND_LIMIT_2004, StartPlan};
 pub use coursecraft_scorm::Standard;
 pub use coursecraft_xapi::{Flavor, LaunchError, LaunchParams};

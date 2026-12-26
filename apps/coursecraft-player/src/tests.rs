@@ -2799,10 +2799,14 @@ fn offline_worker_is_only_started_where_it_can_work() {
     );
     assert!(js.contains("try { workers = navigator.serviceWorker; }"));
     assert!(
+        !js.contains("workers.ready"),
+        "a course above this folder may own it"
+    );
+    assert!(
         js.contains("version ? start : forget"),
         "off without the tag"
     );
-    for key in ["progressNotSaved", "progressSaved"] {
+    for key in ["progressNotSaved", "progressOffline", "progressSaved"] {
         assert!(coursecraft_course::chrome_string_default(key).is_some());
     }
 }

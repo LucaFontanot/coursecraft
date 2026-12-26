@@ -70,6 +70,20 @@ pub enum CartridgeLoss {
     Variable,
     /// Background music.
     Music,
+    /// Text, pictures and media of the slide master.
+    Master,
+    /// Labels of buttons that open no web page.
+    ButtonLabel,
+    /// Shapes without text, icons and spotlights.
+    Drawing,
+    /// Answers shown in a new order each time.
+    Shuffle,
+    /// A limit on the attempts at a question.
+    Attempts,
+    /// What a question says before another attempt.
+    TryAgain,
+    /// Layers of a question's slide that are not its feedback.
+    QuestionLayer,
 }
 
 impl CartridgeLoss {
@@ -80,7 +94,7 @@ impl CartridgeLoss {
             Self::Interaction => {
                 "Triggers and links between slides are left out. Layers are written out under the slide."
             }
-            Self::Animation => "Animations are left out.",
+            Self::Animation => "Animations and slide transitions are left out.",
             Self::Question => {
                 "These questions can't be asked in a cartridge quiz, so they become plain pages."
             }
@@ -94,10 +108,23 @@ impl CartridgeLoss {
                 "Random draws are left out: every question of the bank is asked once."
             }
             Self::Input => "Text fields, sliders and other inputs are left out.",
-            Self::Embedded => "Web pages kept in the course and Lottie animations are left out.",
+            Self::Embedded => {
+                "Web pages kept in the course and Lottie animations are left out. A web page from the internet becomes a link."
+            }
             Self::Trim => "Trimmed clips play from start to end.",
             Self::Variable => "Text that shows a variable keeps the variable's starting value.",
             Self::Music => "Background music is left out.",
+            Self::Master => "Text, pictures and media of the slide master are left out.",
+            Self::ButtonLabel => "Buttons that open no web page are left out, with their labels.",
+            Self::Drawing => "Shapes without text, icons and spotlights are left out.",
+            Self::Shuffle => "Answers are not shuffled: they keep one order.",
+            Self::Attempts => {
+                "Limits on attempts are left out: the LMS sets how often a quiz can be taken."
+            }
+            Self::TryAgain => "Try again layers are left out.",
+            Self::QuestionLayer => {
+                "Other layers of a question's slide, such as a hint or a solution, are left out, because they could give the answer away."
+            }
         }
     }
 }
@@ -149,7 +176,7 @@ impl std::fmt::Display for CartridgeNote {
 pub fn cartridge_notes(course: &Course) -> Vec<CartridgeNote> {
     let mut found: BTreeMap<CartridgeLoss, Vec<String>> = BTreeMap::new();
     for slide in every_slide(course) {
-        for loss in slide_losses(slide) {
+        for loss in slide_losses(course, slide) {
             found.entry(loss).or_default().push(slide.title.clone());
         }
     }
@@ -170,7 +197,58 @@ fn every_slide(course: &Course) -> impl Iterator<Item = &Slide> {
         .chain(course.banks.iter().flat_map(|bank| &bank.slides))
 }
 
-fn slide_losses(slide: &Slide) -> BTreeSet<CartridgeLoss> {
+/// The layers a question shows as an answer to the learner.
+fn answering_layers(question: &Question) -> HashSet<&str> {
+    [
+        &question.correct_layer,
+        &question.incorrect_layer,
+        &question.try_again_layer,
+    ]
+    .into_iter()
+    .flatten()
+    .map(String::as_str)
+    .chain(
+        question
+            .choices
+            .iter()
+            .filter_map(|c| c.feedback_layer.as_deref()),
+    )
+    .chain(question.object_feedback.iter().map(|f| f.layer.as_str()))
+    .collect()
+}
+
+/// Whether a button's label is asked as part of the question.
+fn is_asked(question: Option<&Question>, id: &str) -> bool {
+    question.is_some_and(|q| {
+        q.prompt_object.as_deref() == Some(id)
+            || q.choices.iter().any(|c| c.object.as_deref() == Some(id))
+            || q.drop_targets.iter().any(|t| t == id)
+            || q.drag_items.iter().any(|d| d.item == id)
+    })
+}
+
+fn question_losses(slide: &Slide, question: &Question, lost: &mut BTreeSet<CartridgeLoss>) {
+    if question.shuffle {
+        lost.insert(CartridgeLoss::Shuffle);
+    }
+    // 0 is no limit.
+    if question.attempts != 0 {
+        lost.insert(CartridgeLoss::Attempts);
+    }
+    let answering = answering_layers(question);
+    for layer in &slide.layers {
+        if !layer.objects.iter().any(is_shown) {
+            continue;
+        }
+        if question.try_again_layer.as_ref() == Some(&layer.id) {
+            lost.insert(CartridgeLoss::TryAgain);
+        } else if !answering.contains(layer.id.as_str()) {
+            lost.insert(CartridgeLoss::QuestionLayer);
+        }
+    }
+}
+
+fn slide_losses(course: &Course, slide: &Slide) -> BTreeSet<CartridgeLoss> {
     let mut lost = BTreeSet::new();
     let triggers = slide
         .triggers
@@ -181,6 +259,24 @@ fn slide_losses(slide: &Slide) -> BTreeSet<CartridgeLoss> {
         .any(|t| opened_url(t).is_none())
     {
         lost.insert(CartridgeLoss::Interaction);
+    }
+    if slide.transition.is_some() {
+        lost.insert(CartridgeLoss::Animation);
+    }
+    let graphics = course
+        .slide_masters(slide)
+        .into_iter()
+        .flat_map(|master| &master.objects)
+        .filter(|object| is_shown(object));
+    for object in graphics {
+        lost.insert(if is_drawing(object) {
+            CartridgeLoss::Drawing
+        } else {
+            CartridgeLoss::Master
+        });
+    }
+    if let Some(question) = slide.question.as_ref().filter(|q| can_ask(q)) {
+        question_losses(slide, question, &mut lost);
     }
     if let Some(question) = &slide.question {
         if !can_ask(question) {
@@ -213,7 +309,16 @@ fn slide_losses(slide: &Slide) -> BTreeSet<CartridgeLoss> {
         {
             lost.insert(CartridgeLoss::Animation);
         }
+        if is_drawing(object) && !object.decorative {
+            lost.insert(CartridgeLoss::Drawing);
+        }
         match &object.kind {
+            ObjectKind::Button { .. }
+                if !is_asked(slide.question.as_ref(), &object.id)
+                    && !opens_page(slide, &object.id) =>
+            {
+                lost.insert(CartridgeLoss::ButtonLabel);
+            }
             ObjectKind::TextEntry { .. }
             | ObjectKind::Slider { .. }
             | ObjectKind::Dial { .. }
@@ -223,11 +328,7 @@ fn slide_losses(slide: &Slide) -> BTreeSet<CartridgeLoss> {
             | ObjectKind::ProgressMeter { .. } => {
                 lost.insert(CartridgeLoss::Input);
             }
-            ObjectKind::Web {
-                source: WebSource::Folder { .. },
-                ..
-            }
-            | ObjectKind::Lottie { .. } => {
+            ObjectKind::Web { .. } | ObjectKind::Lottie { .. } => {
                 lost.insert(CartridgeLoss::Embedded);
             }
             ObjectKind::Audio { trim: Some(_), .. } | ObjectKind::Video { trim: Some(_), .. } => {
@@ -247,6 +348,26 @@ fn slide_losses(slide: &Slide) -> BTreeSet<CartridgeLoss> {
         }
     }
     lost
+}
+
+/// Whether an object says nothing a page could hold.
+fn is_drawing(object: &Object) -> bool {
+    match &object.kind {
+        ObjectKind::Shape { .. } | ObjectKind::Path { .. } => object_text(object).trim().is_empty(),
+        ObjectKind::Icon { .. } | ObjectKind::Spotlight { .. } => true,
+        _ => false,
+    }
+}
+
+/// Whether a click on an object opens a web page, which stays as a link.
+fn opens_page(slide: &Slide, id: &str) -> bool {
+    slide
+        .triggers
+        .iter()
+        .chain(slide.layers.iter().flat_map(|layer| &layer.triggers))
+        .filter(|t| !t.disabled)
+        .filter_map(opened_url)
+        .any(|(of, _)| of == id)
 }
 
 fn shows_variable(text: &str) -> bool {
@@ -1218,21 +1339,10 @@ impl<'a> Cartridge<'a> {
                 });
             place.without.extend(asked);
         }
-        let answering: HashSet<&str> = [&q.correct_layer, &q.incorrect_layer, &q.try_again_layer]
-            .into_iter()
-            .flatten()
-            .map(String::as_str)
-            .chain(q.choices.iter().filter_map(|c| c.feedback_layer.as_deref()))
-            .chain(q.object_feedback.iter().map(|f| f.layer.as_str()))
-            .collect();
-
         let mut stem = Html::default();
         self.objects(&mut stem, &place, &slide.objects);
-        for layer in &slide.layers {
-            if !answering.contains(layer.id.as_str()) {
-                self.objects(&mut stem, &place, &layer.objects);
-            }
-        }
+        // Layers that are not feedback stay out: a hint or a solution would be read with the
+        // question.
         for choice in &q.choices {
             self.choice_picture(&mut stem, FILE_BASE, choice);
         }

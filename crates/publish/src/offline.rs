@@ -77,8 +77,9 @@ pub(crate) fn add(course: &Course, files: &mut Vec<PackageFile>) -> Result<(), P
     Ok(())
 }
 
-/// Names the course among others on the same site. Ids alone can repeat between courses, so
-/// the first slide's stable id is added.
+/// Names the course among others on the same site. A duplicated or translated course can keep
+/// every id, so its title and language count too. (A course that gets a new title replaces its
+/// older copy by the folder it is in.)
 fn course_key(course: &Course) -> String {
     let first = course
         .scenes
@@ -89,6 +90,8 @@ fn course_key(course: &Course) -> String {
     let mut hash = Fnv::new();
     hash.part(course.id.as_bytes());
     hash.part(first.as_bytes());
+    hash.part(course.title.as_bytes());
+    hash.part(course.language.as_deref().unwrap_or_default().as_bytes());
     hash.hex()
 }
 
