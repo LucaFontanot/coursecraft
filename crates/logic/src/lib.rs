@@ -969,6 +969,11 @@ pub enum Effect {
     MarkerClosed {
         object: String,
     },
+    /// The learner has now used `object`, which an `object_visited` condition asks about.
+    /// Sent once per object until it is forgotten; saved progress holds it.
+    ObjectVisited {
+        object: String,
+    },
     /// An action gives `object` the keyboard focus. The host moves it there when the
     /// object can take it (see [`Player::focus_request`]).
     FocusRequested {
@@ -1705,6 +1710,9 @@ pub struct Player<'c> {
     /// Set while the `slide_left` triggers run: the learner is already on the
     /// way to another slide, so no action may leave the slide again.
     leaving: bool,
+    /// The media that play (`Course.BackgroundAudio` too), as far as `media_starts` and
+    /// `media_pauses` have followed them. Set again at every input.
+    media_running: BTreeSet<String>,
     /// Timeline seeks asked for by actions, run when the input's own events are done.
     pending_seeks: Vec<run::PendingSeek>,
     /// The last object an action gave the focus to, with a count that tells two
@@ -1865,6 +1873,7 @@ impl<'c> Player<'c> {
             hover_restores: BTreeMap::new(),
             suppress_next_double_click: None,
             leaving: false,
+            media_running: BTreeSet::new(),
             pending_seeks: Vec::new(),
             focus_request: None,
         };
@@ -1898,6 +1907,7 @@ impl<'c> Player<'c> {
             hover_restores: BTreeMap::new(),
             suppress_next_double_click: None,
             leaving: false,
+            media_running: BTreeSet::new(),
             pending_seeks: Vec::new(),
             focus_request: None,
         };
@@ -2055,6 +2065,7 @@ impl<'c> Player<'c> {
             hover_restores: BTreeMap::new(),
             suppress_next_double_click: None,
             leaving: false,
+            media_running: BTreeSet::new(),
             pending_seeks: Vec::new(),
             focus_request: None,
         };
@@ -4208,7 +4219,8 @@ fn is_false(value: &bool) -> bool {
     !*value
 }
 
-pub(crate) fn format_display_value(val: &Value) -> String {
+#[must_use]
+pub fn format_display_value(val: &Value) -> String {
     match val {
         Value::Bool(b) => {
             if *b {
@@ -4309,6 +4321,8 @@ mod m51_trace_tests;
 mod m57_action_tests;
 #[cfg(test)]
 mod m57_event_tests;
+#[cfg(test)]
+mod m57_follow_up_tests;
 #[cfg(test)]
 mod m57_start_value_tests;
 #[cfg(test)]

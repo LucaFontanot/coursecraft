@@ -205,3 +205,24 @@ fn visited_conditions_round_trip_and_read_well() {
         assert!(text.contains(expected), "{text}");
     }
 }
+
+#[test]
+fn opening_and_saving_keeps_what_append_adds_and_a_round_without_decimals() {
+    round_trip(json!({
+        "when": { "event": "click", "object": "go" },
+        "action": { "action": "set_variable", "variable": "score", "op": "round" }
+    }));
+    let course = course();
+    let slide = course.slide("s1").expect("slide");
+    for (value, text) in [(json!(5), "5"), (json!(2.5), "2.5"), (json!(true), "true")] {
+        let trigger: Trigger = serde_json::from_value(json!({
+            "when": { "event": "click", "object": "go" },
+            "action": { "action": "set_variable", "variable": "word", "op": "append", "value": value }
+        }))
+        .expect("trigger");
+        let form = TriggerFormState::from_existing(0, &trigger, slide, None, &course);
+        let saved = form.build_trigger(&course).expect("built");
+        let json = serde_json::to_value(&saved).expect("json");
+        assert_eq!(json["action"]["value"], json!(text));
+    }
+}

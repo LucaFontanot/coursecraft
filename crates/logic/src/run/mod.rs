@@ -534,9 +534,10 @@ impl<'c> Player<'c> {
         let attempts_before = self.st.quiz_attempts;
         let mut sink = trace.map(|trace| TraceSink { input, trace });
         let used = self.object_used_by(input);
+        self.follow_running_media();
         self.handle_into_inner(input, out, sink.as_mut());
-        self.note_object_used(used, out.get(out_start..).unwrap_or_default());
-        self.run_follow_ups(out_start, Some(input), out, sink.as_mut());
+        self.note_object_used(used, out_start, out);
+        self.run_follow_ups(out_start, out, sink.as_mut());
         self.evaluate_tracking(out_start, attempts_before, out);
         // Both hosts may rebuild focus after several inputs. Associate the
         // opener with the dispatch that actually showed this dialog.
@@ -597,9 +598,10 @@ impl<'c> Player<'c> {
         let mut out = Vec::new();
         self.refill_action_budget();
         let attempts_before = self.st.quiz_attempts;
+        self.follow_running_media();
         self.jump(&SlideTarget::Next, &mut q, &mut out);
         self.process(&mut q, &mut out, None);
-        self.run_follow_ups(0, None, &mut out, None);
+        self.run_follow_ups(0, &mut out, None);
         self.evaluate_tracking(0, attempts_before, &mut out);
         out
     }
@@ -741,6 +743,8 @@ impl<'c> Player<'c> {
                 if let Some((obj, _)) = self.slide().and_then(|s| s.object(object))
                     && audio_loops(obj)
                 {
+                    // A time after the last report was still played in this round.
+                    self.fire_final_cues_on_media_ended(object, &mut q, out);
                     let restart_ms = clip_map_of(obj, None).effective_start_ms();
                     self.st.media_cut_seek.remove(object);
                     // The next round reaches the watched times again.
@@ -755,10 +759,13 @@ impl<'c> Player<'c> {
                             ms: restart_ms,
                         });
                     }
-                    return;
+                    if q.is_empty() {
+                        return;
+                    }
+                } else {
+                    self.fire_final_cues_on_media_ended(object, &mut q, out);
+                    self.finish_media(object, &mut q);
                 }
-                self.fire_final_cues_on_media_ended(object, &mut q, out);
-                self.finish_media(object, &mut q);
             }
             Input::MediaTime { object, at_ms } => {
                 if !self.media_time(object, *at_ms, &mut q, out) {
@@ -2137,6 +2144,7 @@ impl<'c> Player<'c> {
         self.st.held_media_ends.remove(object);
         self.st.media_cut_seek.remove(object);
         self.st.media_playback.remove(object);
+        self.media_running.remove(object);
         self.st.media_pending_seek.remove(object);
         self.st.video_ended_once.insert(object.to_owned());
         self.st.cue_progress.remove(object);
@@ -2604,6 +2612,7 @@ impl<'c> Player<'c> {
             .is_some_and(|audio| audio.looping);
         if !looping {
             self.st.background.playing = false;
+            self.media_running.remove(BACKGROUND_AUDIO_ID);
         } else if self.st.background.started_pending {
             // The host reported the end before its first tick: the browser
             // refused the initial play, so do not loop a track that never began.
@@ -5797,11 +5806,11 @@ impl<'c> Player<'c> {
             && self.media_cues(object).is_some_and(|cues| !cues.is_empty())
             && let Some(ms) = self.media_start_position(object, elapsed_ms)
         {
-            self.st
-                .cue_progress
-                .entry(object.to_owned())
-                .or_default()
-                .started_at_ms = Some(ms as f64);
+            let skipped = self.media_times_before(object, ms as f64);
+            let progress = self.st.cue_progress.entry(object.to_owned()).or_default();
+            progress.started_at_ms = Some(ms as f64);
+            // Playback never crosses the watched times before its start.
+            progress.fired.extend(skipped);
         }
         if self.object_is_lottie(object) {
             self.st.media_clocks.insert(object.to_owned(), elapsed_ms);
@@ -5977,17 +5986,20 @@ impl<'c> Player<'c> {
             warn(out, "the seekbar is locked on this slide; seek refused");
             return;
         }
+        let mut budget = MAX_EVENTS_PER_INPUT;
         match self.seek_target() {
             SeekTarget::Refused => {
                 warn(out, "the slide timeline is held by a layer; seek refused");
             }
-            SeekTarget::Layer(id) => self.seek_layer(&id, ms, q, out, trace),
+            SeekTarget::Layer(id) => {
+                self.seek_layer(&id, ms, q, out, trace, &mut budget);
+            }
             SeekTarget::Base => {
                 if self.base_held_by_layer() {
                     warn(out, "the slide timeline is held by a layer; seek refused");
                     return;
                 }
-                self.seek_base(ms, slide, q, out, trace);
+                self.seek_base(ms, slide, q, out, trace, &mut budget);
             }
         }
     }
@@ -5999,13 +6011,13 @@ impl<'c> Player<'c> {
         q: &mut Queue,
         out: &mut Vec<Effect>,
         mut trace: Option<&mut TraceSink<'_>>,
+        budget: &mut usize,
     ) {
         let duration = slide.duration_ms;
         let target = u32::try_from(ms).unwrap_or(u32::MAX).min(duration);
         let old = self.st.base.ms;
         let paused = self.st.base.paused;
         let epoch = self.st.epoch;
-        let mut budget = MAX_EVENTS_PER_INPUT;
         if target > old {
             let tl = Timeline {
                 duration,
@@ -6027,7 +6039,7 @@ impl<'c> Player<'c> {
                 q,
                 out,
                 trace.as_deref_mut(),
-                &mut budget,
+                budget,
             ) {
                 AdvanceOutcome::Completed(next) => next,
                 AdvanceOutcome::Aborted => return,
@@ -6049,7 +6061,7 @@ impl<'c> Player<'c> {
         self.clear_stale_marker(out);
         self.check_intersections(q);
         // Run the events the seek crossed first: a jump or exit among them ends this seek.
-        self.process_with_budget(q, out, trace, &mut budget);
+        self.process_with_budget(q, out, trace, budget);
         if self.st.epoch != epoch || self.st.exited {
             return;
         }
@@ -6063,6 +6075,7 @@ impl<'c> Player<'c> {
         q: &mut Queue,
         out: &mut Vec<Effect>,
         mut trace: Option<&mut TraceSink<'_>>,
+        budget: &mut usize,
     ) {
         let Some(slide) = self.slides.get(self.st.slide).copied() else {
             return;
@@ -6081,7 +6094,6 @@ impl<'c> Player<'c> {
         let old = clock.ms;
         let paused = clock.paused;
         let epoch = self.st.epoch;
-        let mut budget = MAX_EVENTS_PER_INPUT;
         let next = if target > old {
             let tl = Timeline {
                 duration,
@@ -6100,7 +6112,7 @@ impl<'c> Player<'c> {
                 q,
                 out,
                 trace.as_deref_mut(),
-                &mut budget,
+                budget,
             ) {
                 AdvanceOutcome::Completed(moved) => moved,
                 AdvanceOutcome::Aborted => return,
@@ -6126,7 +6138,7 @@ impl<'c> Player<'c> {
         self.clear_stale_marker(out);
         self.check_intersections(q);
         // Run the events the seek crossed first: a jump, exit or hide among them ends this seek.
-        self.process_with_budget(q, out, trace, &mut budget);
+        self.process_with_budget(q, out, trace, budget);
         if self.st.epoch != epoch
             || self.st.exited
             || !self.st.visible_layers.iter().any(|visible| visible == id)
@@ -6153,8 +6165,22 @@ impl<'c> Player<'c> {
             self.st.media_cut_seek.remove(&obj.id);
         }
         for obj in objects {
-            if let ObjectKind::Video { cues, .. } = &obj.kind
-                && !cues.is_empty()
+            // Only a clip the timeline plays follows its seek, and any video
+            // with cues of its own.
+            let follows = match &obj.kind {
+                ObjectKind::Video {
+                    cues,
+                    autoplay,
+                    new_window,
+                    ..
+                } => !cues.is_empty() || (*autoplay && !*new_window),
+                ObjectKind::Audio { autoplay, .. } => *autoplay,
+                _ => false,
+            };
+            if follows
+                && self
+                    .media_cues(&obj.id)
+                    .is_some_and(|cues| !cues.is_empty())
             {
                 // Slide clock to media position: clip time is the clock
                 // minus the object's start, then the map gives file time.

@@ -2140,7 +2140,7 @@ impl FocusManager {
 
         // Shift+F10 is the keyboard's right click.
         if self.keyboard_mode
-            && let Some(FocusTarget::Object(id)) = self.focused.clone()
+            && let Some(FocusTarget::Object(id) | FocusTarget::DragItem(id)) = self.focused.clone()
             && player.listens_for_right_click(&id)
             && ui.input_mut(|i| i.consume_key(Modifiers::SHIFT, Key::F10))
         {

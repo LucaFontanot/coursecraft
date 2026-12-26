@@ -3760,3 +3760,43 @@ fn m89_checkpoint_commits_without_finishing_and_finish_still_runs_once() {
         assert_eq!(api.calls.len(), before);
     }
 }
+
+/// A course whose second button asks whether the first was visited.
+pub(crate) const VISIT_COURSE: &str = r##"{
+  "schema_version": 1,
+  "id": "visit-course",
+  "title": "Visit",
+  "variables": [{ "name": "n", "value": 0 }],
+  "scenes": [{ "id": "sc", "title": "Main", "slides": [{
+    "id": "s1",
+    "title": "One",
+    "objects": [
+      { "id": "a", "kind": { "type": "button", "label": "A" }, "frame": { "x": 0, "y": 0, "w": 90, "h": 40 } },
+      { "id": "b", "kind": { "type": "button", "label": "B" }, "frame": { "x": 100, "y": 0, "w": 90, "h": 40 } }
+    ],
+    "triggers": [{
+      "when": { "event": "click", "object": "b" },
+      "condition": { "object_visited": { "object": "a" } },
+      "action": { "action": "set_variable", "variable": "n", "op": "add", "value": 1 }
+    }]
+  }] }]
+}"##;
+
+#[test]
+fn a_visit_alone_is_saved() {
+    let course = Course::from_json(VISIT_COURSE).expect("course");
+    let mut player = Player::new(&course).expect("player new");
+    let mut api = FakeApi::new();
+    let mut bridge = LmsBridge::new();
+    let _ = bridge.start(&mut api, &course);
+    for input in [Input::Start, click("a")] {
+        let effects = player.handle(&input);
+        let _ = bridge.after_input(&mut api, &course, player.state(), &effects, 0);
+    }
+    let saved = api.store.get("cmi.suspend_data").expect("suspend data");
+    let state = coursecraft_logic::decode_suspend(&course, saved).expect("state");
+    let mut resumed = Player::resume(&course, state).expect("resume");
+    resumed.handle(&Input::Start);
+    assert!(resumed.object_visited("a"));
+    assert!(!resumed.object_visited("b"));
+}

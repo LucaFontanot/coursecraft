@@ -334,7 +334,7 @@ const LONG_PRESS_S: f64 = 0.8;
 /// The object a right click on `hit` belongs to.
 fn right_click_object(hit: Hit) -> Option<String> {
     match hit {
-        Hit::Object(object) | Hit::TextLink { object, .. } => Some(object),
+        Hit::Object(object) | Hit::DragItem(object) | Hit::TextLink { object, .. } => Some(object),
         _ => None,
     }
 }
@@ -1111,6 +1111,19 @@ impl PointerState {
                                     });
                                 }
                             }
+                        } else if !moved
+                            && self.was_long_press()
+                            && player.is_some_and(|p| p.listens_for_right_click(&drag.item))
+                        {
+                            // A finger that rests on a drag item without moving it.
+                            self.double_click.reset();
+                            if drag.over_target.is_some() {
+                                out.push(Input::DragOver {
+                                    item: drag.item.clone(),
+                                    target: None,
+                                });
+                            }
+                            out.push(Input::RightClick { object: drag.item });
                         } else {
                             self.double_click.reset();
                             emit_drag_drop(drag, *pos, t, items, &self.drop_targets, covered, out);

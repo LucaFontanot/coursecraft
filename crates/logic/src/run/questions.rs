@@ -688,6 +688,36 @@ impl<'c> Player<'c> {
             .position(|s| Self::in_quiz(s, graded) && self.st.answers.contains_key(&s.id))
     }
 
+    /// The draw seed and the play order of the next attempt, in a course with banks.
+    fn draw_again(&self) -> Option<(u32, Vec<&'c Slide>)> {
+        if self.course.banks.is_empty() {
+            return None;
+        }
+        let seed = seed_for(&self.st.draw_seed.to_string(), self.st.quiz_attempts) as u32;
+        let slides = if let Some(ref subset) = self.preview_subset {
+            crate::draw::filter_subset(self.course, seed, subset)
+                .into_iter()
+                .map(|(slide, _)| slide)
+                .collect()
+        } else {
+            crate::draw::play_order(self.course, seed)
+        };
+        Some((seed, slides))
+    }
+
+    /// Raise `slide_left` before a retry clears anything, when it leads to another slide.
+    fn leave_for_retry(&mut self, redrawn: Option<&[&'c Slide]>, out: &mut Vec<Effect>) {
+        let graded = self.has_quiz_questions();
+        let order = redrawn
+            .filter(|slides| !slides.is_empty())
+            .unwrap_or(&self.slides);
+        let target = order.iter().find(|s| Self::in_quiz(s, graded));
+        let moves = target.is_some_and(|next| self.slide().is_none_or(|here| here.id != next.id));
+        if moves {
+            self.fire_slide_left(out);
+        }
+    }
+
     pub(super) fn retry_quiz(&mut self, q: &mut Queue, out: &mut Vec<Effect>) {
         // Check first: with no question anywhere, warn and do nothing (or hit preview boundary).
         if !self.slides.iter().any(|s| s.question.is_some()) {
@@ -700,6 +730,8 @@ impl<'c> Player<'c> {
         }
         self.close_lightbox(false, out);
         let graded = self.has_quiz_questions();
+        let redraw = self.draw_again();
+        self.leave_for_retry(redraw.as_ref().map(|(_, slides)| slides.as_slice()), out);
         let course = self.course;
         // Answers to questions outside the quiz (practice) are kept.
         let keep = |id: &String| {
@@ -821,19 +853,10 @@ impl<'c> Player<'c> {
                 states.insert(object, start);
             }
         }
-        if !self.course.banks.is_empty() {
-            let new_seed = seed_for(&self.st.draw_seed.to_string(), self.st.quiz_attempts) as u32;
-            self.st.draw_seed = new_seed;
-            let new_slides = if let Some(ref subset) = self.preview_subset {
-                crate::draw::filter_subset(self.course, new_seed, subset)
-                    .into_iter()
-                    .map(|(slide, _)| slide)
-                    .collect()
-            } else {
-                crate::draw::play_order(self.course, new_seed)
-            };
-            if !new_slides.is_empty() {
-                self.slides = new_slides;
+        if let Some((seed, slides)) = redraw {
+            self.st.draw_seed = seed;
+            if !slides.is_empty() {
+                self.slides = slides;
             }
         }
         if was_reviewing {
@@ -890,7 +913,12 @@ impl<'c> Player<'c> {
         let idx = self.slide_position(&from);
         out.push(Effect::ReviewChanged { reviewing: false });
         match idx {
-            Some(idx) => self.enter_slide(idx, q, out),
+            // The slide left here belongs to the review, where nothing fires.
+            Some(idx) => {
+                if let Some(slide) = self.slides.get(idx).copied() {
+                    self.open_slide(idx, slide, true, q, out);
+                }
+            }
             None if self.preview_subset.is_some() => {
                 self.preview_boundary_hit = true;
             }

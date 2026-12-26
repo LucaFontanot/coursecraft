@@ -2958,6 +2958,10 @@ impl TriggerFormState {
                                 Value::Number(n) => s.set_var_val_num = *n,
                                 Value::Text(t) => s.set_var_val_text = t.clone(),
                             }
+                            // Append takes any constant and is edited as text.
+                            if *op == VarOp::Append {
+                                s.set_var_val_text = coursecraft_logic::format_display_value(val);
+                            }
                         }
                         ValueSource::Variable { variable: src } => {
                             s.set_var_use_var = true;
@@ -3227,6 +3231,19 @@ impl TriggerFormState {
         s
     }
 
+    /// Whether the trigger being edited rounds without saying to how many decimals, which
+    /// means none.
+    fn opened_round_without_decimals(&self) -> bool {
+        matches!(
+            self.original.as_ref().map(|t| &t.action),
+            Some(Action::SetVariable {
+                op: VarOp::Round,
+                value: None,
+                ..
+            })
+        )
+    }
+
     /// Construct a Trigger from the form fields.
     pub fn build_trigger(&self, course: &Course) -> Result<Trigger, String> {
         let action = match self.action_tag {
@@ -3310,6 +3327,13 @@ impl TriggerFormState {
                     match var_kind {
                         ValueKind::Bool => {
                             Some(ValueSource::Constant(Value::Bool(self.set_var_val_bool)))
+                        }
+                        ValueKind::Number
+                            if self.set_var_op == VarOp::Round
+                                && self.set_var_val_num == 0.0
+                                && self.opened_round_without_decimals() =>
+                        {
+                            None
                         }
                         ValueKind::Number if self.set_var_op == VarOp::Round => {
                             let most = f64::from(coursecraft_course::MAX_ROUND_DECIMALS);

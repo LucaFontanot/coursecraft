@@ -119,6 +119,18 @@ impl<'c> Player<'c> {
         if self.st.slide != idx {
             self.fire_slide_left(out);
         }
+        self.open_slide(idx, slide, record_history, q, out);
+    }
+
+    /// Leave the current slide and start `slide`, at `idx`, without raising `slide_left`.
+    pub(super) fn open_slide(
+        &mut self,
+        idx: usize,
+        slide: &'c Slide,
+        record_history: bool,
+        q: &mut Queue,
+        out: &mut Vec<Effect>,
+    ) {
         if record_history
             && (self.entered || self.st.started)
             && self.st.slide != idx

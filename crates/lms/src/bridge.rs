@@ -761,7 +761,9 @@ impl LmsBridge {
                     durable_changed = true;
                     needs_commit = true;
                 }
-                Effect::StateChanged { .. } | Effect::VariableChanged { .. } => {
+                Effect::StateChanged { .. }
+                | Effect::ObjectVisited { .. }
+                | Effect::VariableChanged { .. } => {
                     durable_changed = true;
                 }
                 // The lightboxed slide becomes visited, so progress is durable,

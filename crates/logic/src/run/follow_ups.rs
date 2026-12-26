@@ -6,7 +6,7 @@ use coursecraft_course::{Action, Cue, Event, ObjectKind, Slide, Trigger};
 
 use super::slide_actions::MAX_SEEKS_PER_INPUT;
 use super::{ClickCheck, Queue, TraceSink, matches};
-use crate::{Effect, Input, MAX_EVENTS_PER_INPUT, MediaOp, Player};
+use crate::{Effect, MAX_EVENTS_PER_INPUT, MediaOp, MediaPlaybackState, Player};
 
 /// Ids of the watch points [`time_cue`] makes. No authored id starts with `@`.
 const TIME_CUE_PREFIX: &str = "@at:";
@@ -71,31 +71,6 @@ pub(super) fn leaves_slide(action: &Action) -> bool {
     )
 }
 
-/// The event an effect stands for, if any.
-fn event_of(effect: &Effect) -> Option<Event> {
-    match effect {
-        Effect::LayerShown { layer } => Some(Event::LayerShown {
-            layer: layer.clone(),
-        }),
-        Effect::LayerHidden { layer } => Some(Event::LayerHidden {
-            layer: layer.clone(),
-        }),
-        Effect::Media {
-            object,
-            op: MediaOp::Play,
-        } => Some(Event::MediaStarts {
-            object: object.clone(),
-        }),
-        Effect::Media {
-            object,
-            op: MediaOp::Pause,
-        } => Some(Event::MediaPauses {
-            object: object.clone(),
-        }),
-        _ => None,
-    }
-}
-
 impl<'c> Player<'c> {
     /// Whether a right click on `object` runs a trigger: its own, or its
     /// interactive group's.
@@ -142,22 +117,18 @@ impl<'c> Player<'c> {
     pub(super) fn run_follow_ups(
         &mut self,
         mut from: usize,
-        input: Option<&Input>,
         out: &mut Vec<Effect>,
         mut trace: Option<&mut TraceSink<'_>>,
     ) {
         let mut budget = MAX_EVENTS_PER_INPUT;
         let mut seeks_left = MAX_SEEKS_PER_INPUT;
-        // A looping clip that starts its next round has not been started again.
-        let mut next_round = match input {
-            Some(Input::MediaEnded { object }) => Some(object.as_str()),
-            _ => None,
-        };
         loop {
             if self.st.exited || self.st.reviewing_from.is_some() {
                 return;
             }
-            self.run_pending_seeks(&mut seeks_left, out, trace.as_deref_mut());
+            if !self.run_pending_seeks(&mut seeks_left, &mut budget, out, trace.as_deref_mut()) {
+                return;
+            }
             let effects = out.get(from..).unwrap_or_default();
             // What happened before the last change of slide belongs to the old one.
             let here = effects
@@ -172,20 +143,14 @@ impl<'c> Player<'c> {
                 })
                 .map_or(0, |at| at.saturating_add(1));
             let mut q = Queue::new();
-            for event in effects.iter().skip(here).filter_map(event_of) {
-                if let Event::MediaStarts { object } = &event
-                    && next_round == Some(object.as_str())
+            for (at, effect) in effects.iter().enumerate() {
+                if let Some(event) = self.event_of(effect)
+                    && at >= here
+                    && self.slide_watches(&event)
                 {
-                    next_round = None;
-                    if self.media_loops(object) {
-                        continue;
-                    }
-                }
-                if self.slide_watches(&event) {
                     self.push(&mut q, event);
                 }
             }
-            next_round = None;
             if q.is_empty() {
                 return;
             }
@@ -198,17 +163,67 @@ impl<'c> Player<'c> {
         }
     }
 
-    fn media_loops(&self, object: &str) -> bool {
-        if object == coursecraft_course::BACKGROUND_AUDIO_ID {
-            return self
-                .course
-                .background_audio
-                .as_ref()
-                .is_some_and(|audio| audio.looping);
+    /// Take the media that play now as the ones `media_starts` has been raised for.
+    pub(super) fn follow_running_media(&mut self) {
+        self.media_running.clear();
+        for (object, state) in &self.st.media_playback {
+            if *state == MediaPlaybackState::Playing {
+                self.media_running.insert(object.clone());
+            }
         }
-        self.slide()
-            .and_then(|slide| slide.object(object))
-            .is_some_and(|(obj, _)| super::audio_loops(obj))
+        if self.st.background.playing {
+            self.media_running
+                .insert(coursecraft_course::BACKGROUND_AUDIO_ID.to_owned());
+        }
+    }
+
+    /// The event an effect stands for, if any. A clip that is told to play while it plays, or
+    /// to pause while it does not, has not changed; nor has a looping one in its next round.
+    fn event_of(&mut self, effect: &Effect) -> Option<Event> {
+        match effect {
+            Effect::LayerShown { layer } => Some(Event::LayerShown {
+                layer: layer.clone(),
+            }),
+            Effect::LayerHidden { layer } => Some(Event::LayerHidden {
+                layer: layer.clone(),
+            }),
+            Effect::Media { object, op } => {
+                let object = object.clone();
+                match op {
+                    MediaOp::Play => self
+                        .media_running
+                        .insert(object.clone())
+                        .then_some(Event::MediaStarts { object }),
+                    MediaOp::Pause => self
+                        .media_running
+                        .remove(&object)
+                        .then_some(Event::MediaPauses { object }),
+                    MediaOp::Stop => {
+                        self.media_running.remove(&object);
+                        None
+                    }
+                }
+            }
+            _ => None,
+        }
+    }
+
+    /// The ids of the watched times playback from `start_ms` has already passed. A time in
+    /// a removed part stays out, as for a seek.
+    pub(super) fn media_times_before(&self, object: &str, start_ms: f64) -> Vec<String> {
+        let Some(slide) = self.slide() else {
+            return Vec::new();
+        };
+        let Some((obj, _)) = slide.object(object) else {
+            return Vec::new();
+        };
+        let map = super::clip_map_of(obj, None);
+        watched_media_times(slide, object)
+            .into_iter()
+            .map(time_cue)
+            .filter(|cue| cue.at_ms <= start_ms && map.removed_at_f64(cue.at_ms).is_none())
+            .map(|cue| cue.id)
+            .collect()
     }
 
     /// Run the `slide_left` triggers of the slide the learner is leaving, while

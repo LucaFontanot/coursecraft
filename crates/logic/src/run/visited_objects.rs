@@ -61,18 +61,26 @@ impl<'c> Player<'c> {
     /// Remember the object once the input's own triggers have run, so a click trigger still
     /// sees it as not visited on the first click. A restart forgets it, and so does an input
     /// that enters a slide which resets on every visit.
-    pub(super) fn note_object_used(&mut self, used: Option<UsedObject<'c>>, effects: &[Effect]) {
+    pub(super) fn note_object_used(
+        &mut self,
+        used: Option<UsedObject<'c>>,
+        out_start: usize,
+        out: &mut Vec<Effect>,
+    ) {
         if let Some(used) = used
-            && !effects.contains(&Effect::Restarted)
+            && !out
+                .iter()
+                .skip(out_start)
+                .any(|effect| matches!(effect, Effect::Restarted))
             && !(used.slide.revisit == RevisitMode::Reset && used.entry != self.st.slide_entry_seq)
         {
-            self.note_visited(used.slide, &used.object);
+            self.note_visited(used.slide, &used.object, out);
         }
     }
 
     /// Remember `object`, and the interactive group it is in, as visited when a condition on
-    /// `slide` asks about it. An answer review remembers nothing.
-    pub(super) fn note_visited(&mut self, slide: &'c Slide, object: &str) {
+    /// `slide` asks about it, and say so once. An answer review remembers nothing.
+    pub(super) fn note_visited(&mut self, slide: &'c Slide, object: &str, out: &mut Vec<Effect>) {
         if self.st.reviewing_from.is_some() {
             return;
         }
@@ -81,12 +89,17 @@ impl<'c> Player<'c> {
             .interactive_group_of_object(object)
             .map(|(group, _)| group.id.as_str());
         for id in [Some(object), group].into_iter().flatten() {
-            if wanted.contains(id) {
-                self.st
+            if wanted.contains(id)
+                && self
+                    .st
                     .visited_objects
                     .entry(slide.id.clone())
                     .or_default()
-                    .insert(id.to_owned());
+                    .insert(id.to_owned())
+            {
+                out.push(Effect::ObjectVisited {
+                    object: id.to_owned(),
+                });
             }
         }
     }

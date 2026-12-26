@@ -5,7 +5,7 @@
 use coursecraft_course::TimelineTarget;
 
 use super::{Queue, TraceSink, warn};
-use crate::{Effect, Player};
+use crate::{Effect, MAX_EVENTS_PER_INPUT, Player};
 
 /// Timeline seeks one input may run. Two seeks that trigger each other end here.
 pub(super) const MAX_SEEKS_PER_INPUT: usize = 64;
@@ -57,16 +57,28 @@ impl<'c> Player<'c> {
     }
 
     /// Run the seeks actions asked for, and those that the crossed events ask for in turn.
+    /// Their events come out of `budget`. Returns false when it ran out.
     pub(super) fn run_pending_seeks(
         &mut self,
         left: &mut usize,
+        budget: &mut usize,
         out: &mut Vec<Effect>,
         mut trace: Option<&mut TraceSink<'_>>,
-    ) {
+    ) -> bool {
         while !self.pending_seeks.is_empty() {
             for seek in std::mem::take(&mut self.pending_seeks) {
                 if self.st.exited || seek.epoch != self.st.epoch {
                     continue;
+                }
+                if *budget == 0 {
+                    self.pending_seeks.clear();
+                    warn(
+                        out,
+                        format!(
+                            "more than {MAX_EVENTS_PER_INPUT} events from one input; stopping (trigger loop?)"
+                        ),
+                    );
+                    return false;
                 }
                 if *left == 0 {
                     self.pending_seeks.clear();
@@ -76,22 +88,25 @@ impl<'c> Player<'c> {
                             "more than {MAX_SEEKS_PER_INPUT} timeline seeks from one input; stopping (trigger loop?)"
                         ),
                     );
-                    return;
+                    return true;
                 }
                 *left -= 1;
                 let mut q = Queue::new();
                 let ms = u64::from(seek.ms);
                 match &seek.layer {
-                    Some(id) => self.seek_layer(id, ms, &mut q, out, trace.as_deref_mut()),
+                    Some(id) => {
+                        self.seek_layer(id, ms, &mut q, out, trace.as_deref_mut(), budget);
+                    }
                     None => {
                         let Some(slide) = self.slides.get(self.st.slide).copied() else {
-                            return;
+                            return true;
                         };
-                        self.seek_base(ms, slide, &mut q, out, trace.as_deref_mut());
+                        self.seek_base(ms, slide, &mut q, out, trace.as_deref_mut(), budget);
                     }
                 }
             }
         }
+        true
     }
 
     /// Stop every clip of the slide. The background audio plays on.

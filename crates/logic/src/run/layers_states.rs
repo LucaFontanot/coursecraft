@@ -356,7 +356,7 @@ impl<'c> Player<'c> {
             }
             states.insert(group_id.clone(), state.to_owned());
             if state == "visited" {
-                self.note_visited(slide, &group_id);
+                self.note_visited(slide, &group_id, out);
             }
             self.invalidate_hover_restore(&group_id);
             self.clear_stale_marker(out);
@@ -387,7 +387,7 @@ impl<'c> Player<'c> {
         }
         states.insert(object.to_owned(), state.to_owned());
         if state == "visited" {
-            self.note_visited(slide, object);
+            self.note_visited(slide, object, out);
         }
         self.invalidate_hover_restore(object);
         self.clear_stale_marker(out);
