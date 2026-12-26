@@ -868,3 +868,22 @@ fn hunt0190_b_review_then_web_destination_selects_web_package() {
         h.editor.ui.publish.standard
     );
 }
+
+#[test]
+fn a_cartridge_says_what_changes_and_offers_no_player_choices() {
+    let mut h = TestHarness::new_with_size(hello(), (1280.0, 1600.0));
+    h.editor.set_publish_available(true);
+    h.editor.open_publish_dialog();
+    h.idle_frame();
+    assert!(h.find_text("Tracking and reporting").is_some());
+    h.pick_combo("SCORM 1.2", "Common Cartridge (pages and quizzes)");
+    h.idle_frame();
+    assert_eq!(h.editor.ui.publish.standard, PublishStandard::Cartridge);
+    assert!(h.find_text("What changes in a cartridge").is_some());
+    assert!(h.find_text("Tracking and reporting").is_none());
+    assert!(h.find_text("Test course").is_none());
+    assert_eq!(
+        PublishStandard::from_stem(PublishStandard::Cartridge.file_stem()),
+        Some(PublishStandard::Cartridge)
+    );
+}

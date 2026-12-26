@@ -28,12 +28,14 @@ use coursecraft_xapi::{Flavor, MoveOn, PackageSpec, cmi5_xml, tincan_xml};
 
 #[cfg(not(target_arch = "wasm32"))]
 mod cache;
+mod cartridge;
 mod progress;
 mod review;
 mod transcode;
 
 #[cfg(not(target_arch = "wasm32"))]
 pub use cache::{CachedTranscoder, default_cache_dir};
+pub use cartridge::{CartridgeLoss, CartridgeNote, cartridge_notes};
 pub use coursecraft_codecs::{Encoded, OutputQuality};
 pub use progress::{PublishPhase, PublishProgress};
 pub use review::{DEFAULT_REVIEW_INLINE_CAP_BYTES, ReviewBuild, ReviewOptions, build_review_files};
@@ -210,6 +212,20 @@ pub enum PackageStandard {
     /// A standalone web package for any static host: the SCORM 1.2 file set
     /// without a manifest, plus a `{"standard":"web"}` marker.
     Web,
+    /// A Common Cartridge 1.1 (`.imscc`): pages and quizzes for the LMS to
+    /// hold itself, without the player ([`cartridge_notes`] lists what is lost).
+    Cartridge,
+}
+
+impl PackageStandard {
+    /// The file extension of the zipped package, without the dot.
+    #[must_use]
+    pub const fn extension(self) -> &'static str {
+        match self {
+            Self::Cartridge => "imscc",
+            _ => "zip",
+        }
+    }
 }
 
 /// The id the launch page and the marker file give a package standard.
@@ -220,6 +236,7 @@ fn standard_id(standard: PackageStandard) -> &'static str {
         PackageStandard::Lti => "lti",
         PackageStandard::Review => "review",
         PackageStandard::Web => "web",
+        PackageStandard::Cartridge => "cartridge",
     }
 }
 
@@ -445,6 +462,8 @@ pub enum PublishError {
     Cancelled,
     #[error("review publish: {0}")]
     Review(String),
+    #[error("Common Cartridge: {0}")]
+    Cartridge(String),
     /// A clip with removed parts could not be encoded without them, so
     /// the publish stops instead of shipping the original file. `slide`
     /// names where the clip is used, in plain words.
@@ -1600,6 +1619,9 @@ fn build_package_entries(
         )?
         .files);
     }
+    if standard == PackageStandard::Cartridge {
+        return cartridge::build(input, web_folder, tracker, zip_follows);
+    }
     let input_course_json = input.course_json;
     let player_files = input.player_files;
     let media = input.media;
@@ -2103,7 +2125,8 @@ fn build_package_entries(
                 bytes: Arc::from(b"{\"standard\":\"lti\"}".as_slice()),
             });
         }
-        PackageStandard::Review | PackageStandard::Web => {
+        // A review copy and a cartridge are built above and never get here.
+        PackageStandard::Review | PackageStandard::Cartridge | PackageStandard::Web => {
             files.push(PackageFile {
                 path: PACKAGE_MARKER.to_string(),
                 bytes: Arc::from(b"{\"standard\":\"web\"}".as_slice()),

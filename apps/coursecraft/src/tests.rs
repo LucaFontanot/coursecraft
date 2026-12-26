@@ -1212,6 +1212,14 @@ fn assert_comment_visibility(files: &[PackageFile], standard: PackageStandard, s
         assert_eq!(standard, PackageStandard::Review);
         let html = find_file(files, "review.html").expect("review copy");
         assert!(String::from_utf8_lossy(&html.bytes).contains("Private reviewer note"));
+    } else if slug == "cartridge" {
+        // Pages and quizzes only: no player, no course file, no comments.
+        assert!(find_file(files, "index.html").is_none());
+        assert!(
+            files
+                .iter()
+                .all(|f| { !String::from_utf8_lossy(&f.bytes).contains("Private reviewer note") })
+        );
     } else {
         assert!(find_file(files, "index.html").is_some());
         let json = find_file(files, "course.json").expect("learner copy");
@@ -1240,6 +1248,7 @@ fn publish_job_builds_all_standards_with_correct_marker_and_manifest() {
         (PackageStandard::Xapi(Flavor::Xapi), "xapi"),
         (PackageStandard::Lti, "lti"),
         (PackageStandard::Web, "web"),
+        (PackageStandard::Cartridge, "cartridge"),
         (
             crate::publish::package_standard(coursecraft_ui_egui::PublishStandard::Review),
             "review",
@@ -1296,6 +1305,11 @@ fn publish_job_builds_all_standards_with_correct_marker_and_manifest() {
                 assert!(find_file(&files, "imsmanifest.xml").is_none());
             }
             PackageStandard::Review => assert!(find_file(&files, "review.html").is_some()),
+            PackageStandard::Cartridge => {
+                assert_eq!(files[0].path, "imsmanifest.xml");
+                let xml = std::str::from_utf8(&files[0].bytes).expect("manifest is UTF-8");
+                assert!(xml.contains("<schema>IMS Common Cartridge</schema>"));
+            }
             PackageStandard::Web => {
                 let marker = find_file(&files, PACKAGE_MARKER).expect("marker");
                 assert_eq!(marker.bytes.as_ref(), br#"{"standard":"web"}"#);

@@ -1036,7 +1036,7 @@ Already done since the first comparison: local text to speech (Kokoro, `kokoro_v
 - Spell check beyond English; a high-contrast editor skin.
 - Published courses that work offline (service worker), and a SCORM queue that resends data lost
   while the connection was down.
-- Common Cartridge export; captions burned into MP4 export (M62).
+- Captions burned into MP4 export (M62). (Common Cartridge export is built: `docs/formats/common-cartridge.md`.)
 
 Docs out of step with the code, found in this comparison: `docs/ui/localization.md` says player
 labels follow the course language (English only today), and the spell check row in

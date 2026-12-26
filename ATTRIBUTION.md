@@ -39,6 +39,12 @@ CourseCraft reuses open-source libraries, forks and widget code from the ArtCraf
 | Ribbon widget patterns (`crates/ui-egui/src/ribbon/widgets.rs`) | ArtCraft Team (DeckCraft, commit `7fbdc085`) | https://github.com/storytold/deckcraft | MIT OR Apache-2.0 |
 | Video decoder wrappers and Y'CbCr conversion (`crates/video/src/decode.rs`, `crates/video/src/yuv.rs`), adapted from `deckcraft-media` | ArtCraft Team (DeckCraft) | https://github.com/storytold/deckcraft | MIT OR Apache-2.0 |
 
+## Common Cartridge export
+
+| Component | Author | Source | License |
+|---|---|---|---|
+| Common Cartridge writer (`crates/publish/src/cartridge.rs`): the manifest and quiz layout, the quiz rules and the weights are adapted from SCORMCraft's `cartridge.rs` | Jason Sutter and SCORMCraft contributors | https://github.com/jasonsutter87/scormcraft | MIT, in `crates/publish/LICENSE-scormcraft` |
+
 ## Kokoro offline voice (desktop only)
 
 | Component | Author | Source | License |
@@ -83,7 +89,8 @@ CourseCraft credits **Midline** (https://github.com/natestoker/midline, MPL-2.0)
 - the `.story` writing notes (`docs/formats/story/writing.md`).
 
 CourseCraft credits **SCORMCraft** (https://github.com/jasonsutter87/scormcraft, MIT, Copyright (c)
-2026 Jason Sutter and SCORMCraft contributors) for **ideas, no code copied**:
+2026 Jason Sutter and SCORMCraft contributors) for **ideas, no code copied** (the code reused
+from it is listed under Common Cartridge export):
 
 - importing SCORM packages (M80, `crates/scorm-import`);
 - the `.story` import gaps and the open-licence stand-in fonts (M82, `crates/open-fonts`);

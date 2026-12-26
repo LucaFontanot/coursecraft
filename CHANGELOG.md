@@ -4,6 +4,8 @@ What changed in each release, newest first. Versions follow [semantic versioning
 
 ## Unreleased
 
+- **Common Cartridge:** Publish › LMS can write an `.imscc` file, which an LMS turns into its own modules, pages and quizzes. The Publish window lists what a cartridge cannot hold before you publish.
+
 ## 0.21.0
 
 CourseCraft now speaks your language, 26 besides English, and the whole editor has a calmer, redesigned interface: what authors use every day is in view, the rest is one clear step away, and every setting has one place. Thanks to Luca for the redesign.

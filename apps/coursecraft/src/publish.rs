@@ -59,6 +59,7 @@ pub fn package_standard(standard: PublishStandard) -> PackageStandard {
         PublishStandard::Lti => PackageStandard::Lti,
         PublishStandard::Review => PackageStandard::Review,
         PublishStandard::Web => PackageStandard::Web,
+        PublishStandard::Cartridge => PackageStandard::Cartridge,
     }
 }
 

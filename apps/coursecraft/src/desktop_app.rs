@@ -2577,7 +2577,9 @@ impl EditorApp {
             }
         };
         let title = course.title.clone();
-        let Some(path) = files::pick_publish_save_file(&title, standard.file_stem()) else {
+        let extension = publish::package_standard(standard).extension();
+        let Some(path) = files::pick_publish_save_file(&title, standard.file_stem(), extension)
+        else {
             return;
         };
         if let Some(message) = self.course_output_conflict(&path) {
