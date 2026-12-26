@@ -2812,3 +2812,14 @@ fn m109_b6_second_publish_cache_hit_reports_no_encoding_start() {
     );
     let _ = std::fs::remove_dir_all(&base);
 }
+
+#[test]
+fn a_language_file_for_a_resource_keeps_its_name_too() {
+    let json = r#"{"languages":[{"tag":"it","texts":{},"media":{"resource/r/file":{"src":"a.png"},"slide/s/object/o/image":{"src":"a.png"}}}]}"#;
+    let map: HashMap<String, String> = [("a.png".to_owned(), "a.jpg".to_owned())].into();
+    let out: serde_json::Value =
+        serde_json::from_str(&rewrite_media_srcs(json, &map).expect("rewrite")).expect("json");
+    let media = &out["languages"][0]["media"];
+    assert_eq!(media["resource/r/file"]["src"], "a.png");
+    assert_eq!(media["slide/s/object/o/image"]["src"], "a.jpg");
+}

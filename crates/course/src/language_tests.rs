@@ -181,3 +181,48 @@ fn files_of_a_language_are_course_media() {
     assert_eq!(row.slide.as_deref(), Some("s1"));
     assert_eq!(row.object.as_deref(), Some("pic"));
 }
+
+#[test]
+fn pictures_of_states_and_picture_fills_have_a_file_per_language() {
+    let mut one = course(json!({}));
+    let object = serde_json::from_value(json!({
+        "id": "state", "frame": { "x": 0, "y": 0, "w": 10, "h": 10 },
+        "kind": { "type": "button", "label": "Go",
+                  "fill_style": { "type": "picture", "src": "wall.png" } },
+        "states": [{ "name": "hover", "src": "glow.png",
+                     "fill_style": { "type": "picture", "src": "wall2.png" } }]
+    }))
+    .unwrap();
+    one.scenes[0].slides[0].objects.push(object);
+    let slide = one.scenes[0].slides[0].id.clone();
+    let prefix = format!("slide/{slide}/object/state");
+    let mut files = std::collections::BTreeMap::new();
+    for (slot, role, src) in [
+        ("fill", MediaRole::PictureFill, "wall.png"),
+        ("state/hover/fill", MediaRole::PictureFill, "wall2.png"),
+        ("state/hover/image", MediaRole::StateImage, "glow.png"),
+    ] {
+        let id = format!("{prefix}/{slot}");
+        assert_eq!(media_slot_role(&id), Some(role), "{id}");
+        assert!(
+            language_media_slots(&one)
+                .iter()
+                .any(|known| known.id == id && known.role == role && known.src == src),
+            "{id}"
+        );
+        files.insert(
+            id,
+            LanguageFile {
+                source: Some(src.to_owned()),
+                src: format!("it-{src}"),
+            },
+        );
+    }
+    apply_language_media(&mut one, &files);
+    let shown: Vec<String> = language_media_slots(&one)
+        .iter()
+        .filter(|slot| slot.id.starts_with(&prefix))
+        .map(|slot| slot.src.to_owned())
+        .collect();
+    assert_eq!(shown, ["it-wall.png", "it-wall2.png", "it-glow.png"]);
+}

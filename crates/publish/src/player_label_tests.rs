@@ -83,6 +83,7 @@ impl PublishFontProvider for OneFont {
 fn label_chars(course: &Course) -> BTreeSet<char> {
     coursecraft_course::CHROME_STRINGS
         .iter()
+        .filter(|(key, _)| *key != "courseLanguage" || !course.languages.is_empty())
         .flat_map(|(key, _)| course.chrome_string(key).chars())
         .filter(|&ch| !coursecraft_media::text_metrics::bundled_fonts_can_draw(ch))
         .collect()

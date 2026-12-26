@@ -1,5 +1,6 @@
-//! Media slots a further language may give another file: pictures, sounds,
-//! videos, their captions and posters, answer pictures and resource files.
+//! Media slots a further language may give another file: pictures, those of
+//! states and picture fills included, sounds, videos, their captions and
+//! posters, answer pictures and resource files.
 //!
 //! A slot is named like a text unit, with its kind as the last part:
 //! `slide/<slide>/object/<object>/video`. The kind can be read from the name
@@ -8,8 +9,8 @@
 use std::collections::BTreeMap;
 
 use crate::{
-    ClipMap, Course, LanguageFile, MAX_TRIM_MS, MediaRole, Object, ObjectKind, ResourceTarget,
-    Slide,
+    ClipMap, Course, FillStyle, LanguageFile, MAX_TRIM_MS, MediaRole, Object, ObjectKind,
+    ResourceTarget, Slide,
 };
 
 /// One slot of the course with the main language's file.
@@ -27,7 +28,10 @@ pub fn media_slot_role(slot: &str) -> Option<MediaRole> {
     let (owner, kind) = slot.rsplit_once('/')?;
     let on_slide = owner.starts_with("slide/") || owner.starts_with("master/");
     let object = on_slide && owner.contains("/object/");
+    let of_state = object && owner.split('/').nth(4) == Some("state");
     match kind {
+        "image" if of_state => Some(MediaRole::StateImage),
+        "fill" if object => Some(MediaRole::PictureFill),
         "image" if object => Some(MediaRole::Image),
         "audio" if object => Some(MediaRole::Audio),
         "video" if object => Some(MediaRole::Video),
@@ -77,13 +81,60 @@ fn object_slots<'a>(object: &'a Object) -> Vec<(&'static str, MediaRole, &'a str
     }
 }
 
+/// The pictures an object is filled with and its states show.
+fn look_slots(object: &Object) -> Vec<(String, MediaRole, &str)> {
+    if object.is_placeholder() {
+        return Vec::new();
+    }
+    let fill = object_fill(&object.kind).and_then(FillStyle::picture_src);
+    let mut out: Vec<(String, MediaRole, &str)> = fill
+        .map(|src| ("fill".to_owned(), MediaRole::PictureFill, src))
+        .into_iter()
+        .collect();
+    for state in &object.states {
+        let name = &state.name;
+        if let Some(src) = state.fill_style.as_ref().and_then(FillStyle::picture_src) {
+            out.push((format!("state/{name}/fill"), MediaRole::PictureFill, src));
+        }
+        if let Some(src) = &state.src {
+            let kind = format!("state/{name}/image");
+            out.push((kind, MediaRole::StateImage, src.trim()));
+        }
+    }
+    out
+}
+
+fn object_fill(kind: &ObjectKind) -> Option<&FillStyle> {
+    match kind {
+        ObjectKind::Shape { fill_style, .. } | ObjectKind::Button { fill_style, .. } => {
+            fill_style.as_ref()
+        }
+        ObjectKind::Path { path } => path.fill_style.as_ref(),
+        _ => None,
+    }
+}
+
+fn object_fill_mut(kind: &mut ObjectKind) -> Option<&mut FillStyle> {
+    match kind {
+        ObjectKind::Shape { fill_style, .. } | ObjectKind::Button { fill_style, .. } => {
+            fill_style.as_mut()
+        }
+        ObjectKind::Path { path } => path.fill_style.as_mut(),
+        _ => None,
+    }
+}
+
 fn slide_slots<'a>(owner: &str, slide: &'a Slide, out: &mut Vec<MediaSlot<'a>>) {
     let objects = slide
         .objects
         .iter()
         .chain(slide.layers.iter().flat_map(|layer| layer.objects.iter()));
     for object in objects {
-        for (kind, role, src) in object_slots(object) {
+        let files = object_slots(object)
+            .into_iter()
+            .map(|(kind, role, src)| (kind.to_owned(), role, src))
+            .chain(look_slots(object));
+        for (kind, role, src) in files {
             out.push(MediaSlot {
                 id: format!("{owner}/{}/object/{}/{kind}", slide.id, object.id),
                 role,
@@ -233,7 +284,33 @@ fn replace_optional(
     }
 }
 
+fn replace_fill(files: &BTreeMap<String, LanguageFile>, slot: &str, fill: Option<&mut FillStyle>) {
+    if let Some(FillStyle::Picture { src, .. }) = fill
+        && let Some(new) = replacement(files, slot, src)
+    {
+        new.clone_into(src);
+    }
+}
+
+fn apply_look(prefix: &str, object: &mut Object, files: &BTreeMap<String, LanguageFile>) {
+    replace_fill(
+        files,
+        &format!("{prefix}/fill"),
+        object_fill_mut(&mut object.kind),
+    );
+    for state in &mut object.states {
+        let prefix = format!("{prefix}/state/{}", state.name);
+        replace_fill(files, &format!("{prefix}/fill"), state.fill_style.as_mut());
+        if let Some(src) = &mut state.src
+            && let Some(new) = replacement(files, &format!("{prefix}/image"), src.trim())
+        {
+            new.clone_into(src);
+        }
+    }
+}
+
 fn apply_to_object(prefix: &str, object: &mut Object, files: &BTreeMap<String, LanguageFile>) {
+    apply_look(prefix, object, files);
     match &mut object.kind {
         ObjectKind::Image { src, .. } => {
             if let Some(new) = replacement(files, &format!("{prefix}/image"), src) {

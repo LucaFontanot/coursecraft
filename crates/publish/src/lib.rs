@@ -3166,14 +3166,15 @@ impl EmbedState {
         };
         let mut english = Vec::new();
         let shown = languages::shown_labels(&self.course);
-        if uncovered(&main_labels(&self.course)) {
+        let several = !self.course.languages.is_empty();
+        if uncovered(&main_labels(&self.course, several)) {
             self.course.player.english_labels = true;
             let language =
                 coursecraft_course::player_label_language(self.course.language.as_deref());
             english.push(language.to_owned());
         }
         for (language, shown) in self.course.languages.iter_mut().zip(&shown) {
-            if uncovered(&main_labels(shown)) {
+            if uncovered(&main_labels(shown, several)) {
                 language.english_labels = true;
                 let language = coursecraft_course::player_label_language(Some(&language.tag));
                 english.push(language.to_owned());
@@ -3793,16 +3794,18 @@ fn fallback_texts(course: &Course, media: &[(String, Arc<[u8]>)]) -> Vec<String>
 
 /// The built-in player labels the course shows in any of its languages.
 fn built_in_labels(course: &Course) -> Vec<String> {
-    let mut labels = main_labels(course);
+    let several = !course.languages.is_empty();
+    let mut labels = main_labels(course, several);
     for shown in languages::shown_labels(course) {
-        labels.extend(main_labels(&shown));
+        labels.extend(main_labels(&shown, several));
     }
     labels
 }
 
 /// The built-in player labels of the course's main language. The English ones
-/// need no entry: the bundled fonts draw them.
-fn main_labels(course: &Course) -> Vec<String> {
+/// need no entry: the bundled fonts draw them. `several`: whether learners
+/// choose the language; only then does the player show the label of the list.
+fn main_labels(course: &Course, several: bool) -> Vec<String> {
     if course.player.english_labels
         || coursecraft_course::player_label_language(course.language.as_deref()) == "en"
     {
@@ -3810,6 +3813,7 @@ fn main_labels(course: &Course) -> Vec<String> {
     }
     coursecraft_course::CHROME_STRINGS
         .iter()
+        .filter(|(key, _)| several || *key != "courseLanguage")
         .filter(|(key, _)| !course.strings.contains_key(*key))
         .filter_map(|(key, _)| course.chrome_default(key))
         .map(ToOwned::to_owned)
@@ -3822,7 +3826,7 @@ fn main_labels(course: &Course) -> Vec<String> {
 #[must_use]
 pub fn labels_need_english(course: &Course, media: &[(String, Arc<[u8]>)]) -> bool {
     let mut seen = HashSet::new();
-    let mut missing: Vec<char> = main_labels(course)
+    let mut missing: Vec<char> = main_labels(course, !course.languages.is_empty())
         .iter()
         .flat_map(|label| label.chars())
         .filter(|&ch| {

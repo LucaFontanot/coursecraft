@@ -518,14 +518,16 @@ pub(crate) const MAX_RENAME_ATTEMPTS: u32 = 64;
 /// [`coursecraft_course::visit_course_media`]: `src` (objects, states, state extras, picture
 /// fills, background audio), `poster` (video), `logo` and `cover` (player). Caption tracks
 /// (`captions`) and web folders (`path`) are never re-encoded, so they are not rewritten; the
-/// top-level `resources` and `fonts` lists are skipped.
+/// top-level `resources` and `fonts` lists are skipped, and so are the files the further
+/// languages give for resources.
 pub const MEDIA_KEYS: [&str; 4] = ["src", "poster", "logo", "cover"];
 
 /// Top-level lists whose paths always keep their original file.
 const KEEP_LISTS: [&str; 2] = ["resources", "fonts"];
 
 /// Rewrite every media path in `course_json` found in `map` (old `src` → new `src`), only in
-/// [`MEDIA_KEYS`] fields and never inside the `resources` or `fonts` lists. Compact output.
+/// [`MEDIA_KEYS`] fields and never inside the `resources` or `fonts` lists or a language's file
+/// for a resource. Compact output.
 ///
 /// # Errors
 /// [`PublishError::CourseJson`] when `course_json` is not JSON.
@@ -540,12 +542,31 @@ pub fn rewrite_media_srcs(
             if KEEP_LISTS.contains(&key.as_str()) {
                 continue;
             }
-            rewrite_field(key, child, map);
+            if key == "languages" {
+                rewrite_languages(child, map);
+            } else {
+                rewrite_field(key, child, map);
+            }
         }
     } else {
         rewrite_value(&mut value, map);
     }
     serde_json::to_string(&value).map_err(|e| PublishError::CourseJson(e.to_string()))
+}
+
+/// The files of the further languages, by slot. A resource ships as it is.
+fn rewrite_languages(languages: &mut serde_json::Value, map: &HashMap<String, String>) {
+    let files = languages
+        .as_array_mut()
+        .into_iter()
+        .flatten()
+        .filter_map(|language| language.get_mut("media")?.as_object_mut())
+        .flatten();
+    for (slot, file) in files {
+        if coursecraft_course::media_slot_role(slot) != Some(MediaRole::ResourceFile) {
+            rewrite_value(file, map);
+        }
+    }
 }
 
 fn rewrite_field(key: &str, value: &mut serde_json::Value, map: &HashMap<String, String>) {
