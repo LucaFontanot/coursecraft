@@ -1,6 +1,4 @@
-use coursecraft_course::{
-    CompletionStatus, Event, ObjectKind, QuestionKind, Scoring, Slide, Value,
-};
+use coursecraft_course::{Event, ObjectKind, QuestionKind, Scoring, Slide, Value};
 
 use super::{Queue, warn};
 use crate::{Answer, Effect, LearnerResponse, Player};
@@ -432,6 +430,16 @@ impl<'c> Player<'c> {
     }
 
     pub(super) fn grade(&mut self, q: &mut Queue, out: &mut Vec<Effect>) {
+        self.grade_question(true, q, out);
+    }
+
+    /// The time of the quiz is up: grade what is on screen, with no feedback layer. A
+    /// missing or incomplete answer stays unanswered.
+    pub(super) fn grade_at_time_limit(&mut self, q: &mut Queue, out: &mut Vec<Effect>) {
+        self.grade_question(false, q, out);
+    }
+
+    fn grade_question(&mut self, by_learner: bool, q: &mut Queue, out: &mut Vec<Effect>) {
         let Some(slide) = self.slide() else { return };
         let Some(question) = &slide.question else {
             warn(out, "submit_question on a slide without a question");
@@ -476,8 +484,10 @@ impl<'c> Player<'c> {
         };
         let correct = match verdict {
             GradeCheck::Required => {
-                self.st.answer_required = true;
-                out.push(Effect::AnswerRequired);
+                if by_learner {
+                    self.st.answer_required = true;
+                    out.push(Effect::AnswerRequired);
+                }
                 return;
             }
             GradeCheck::Graded(correct) => {
@@ -634,58 +644,14 @@ impl<'c> Player<'c> {
                 }
             }
         }
-        if let Some(layer) = feedback {
+        if let Some(layer) = feedback.filter(|_| by_learner) {
             self.show_layer(&layer, q, out);
         }
     }
 
+    /// `submit_results`: submit the quiz of the current results slide.
     pub(super) fn results(&mut self, out: &mut Vec<Effect>) {
-        self.st.quiz_attempts = self.st.quiz_attempts.saturating_add(1);
-        let (raw, max) = self.score_points_and_max();
-        // `score_percent` is the one percent rule (points share, with the
-        // BH-B5 graded-share fallback when graded questions total 0 points,
-        // and 100 when there are no graded questions): `Course.ScorePercent`
-        // and `Quiz.Passed` read the same value.
-        let percent = u8::try_from(self.score_percent()).unwrap_or(100);
-        let status = match self.course.quiz {
-            Some(qz) if percent >= qz.passing_percent => CompletionStatus::Passed,
-            Some(_) => CompletionStatus::Failed,
-            None => CompletionStatus::Completed,
-        };
-        let clamp = |v: u64| u32::try_from(v).unwrap_or(u32::MAX);
-        out.push(Effect::Score {
-            raw: clamp(raw),
-            max: clamp(max),
-            percent,
-            status,
-        });
-        out.push(Effect::Completion { status });
-    }
-
-    /// Whether `slide` holds a question the quiz covers: any question but a practice
-    /// one, or any question at all when every question is practice (`quiz` is
-    /// [`Self::has_quiz_questions`]). Practice questions stay out of retry and review.
-    fn in_quiz(slide: &Slide, quiz: bool) -> bool {
-        slide
-            .question
-            .as_ref()
-            .is_some_and(|q| !quiz || !q.practice)
-    }
-
-    /// Whether the course has a question that is not practice, in a scene or a bank.
-    fn has_quiz_questions(&self) -> bool {
-        self.course
-            .slides()
-            .chain(self.course.banks.iter().flat_map(|b| b.slides.iter()))
-            .any(|s| s.question.as_ref().is_some_and(|q| !q.practice))
-    }
-
-    /// First play-order slide with a quiz question that has been answered.
-    fn first_answered_question(&self) -> Option<usize> {
-        let graded = self.has_quiz_questions();
-        self.slides
-            .iter()
-            .position(|s| Self::in_quiz(s, graded) && self.st.answers.contains_key(&s.id))
+        self.submit_quiz(self.results_quiz(), out);
     }
 
     pub(super) fn retry_quiz(&mut self, q: &mut Queue, out: &mut Vec<Effect>) {
@@ -698,14 +664,18 @@ impl<'c> Player<'c> {
             }
             return;
         }
+        // On the results slide of a quiz, only that quiz is taken again. In a lightbox
+        // the slide inside decides, so ask before it closes.
+        let quiz = self.results_quiz();
         self.close_lightbox(false, out);
-        let graded = self.has_quiz_questions();
+        let scope = self.quiz_scope(quiz);
+        self.reset_quiz_clocks(quiz);
         let course = self.course;
         // Answers to questions outside the quiz (practice) are kept.
         let keep = |id: &String| {
             course
                 .play_slide(id)
-                .is_some_and(|s| s.question.is_some() && !Self::in_quiz(s, graded))
+                .is_some_and(|s| s.question.is_some() && !scope.has(s))
         };
         let was_reviewing = self.st.reviewing_from.is_some();
         self.st.reviewing_from = None;
@@ -728,7 +698,7 @@ impl<'c> Player<'c> {
         // order, for quiz questions only (practice answers are kept), and
         // de-duplicated when questions share a variable.
         let mut fill_in_resets: Vec<(String, Value)> = Vec::new();
-        for slide in self.slides.iter().filter(|s| Self::in_quiz(s, graded)) {
+        for slide in self.slides.iter().filter(|s| scope.has(s)) {
             let Some(question) = slide.question.as_ref() else {
                 continue;
             };
@@ -781,7 +751,7 @@ impl<'c> Player<'c> {
         let question_ids: Vec<String> = self
             .slides
             .iter()
-            .filter(|s| Self::in_quiz(s, graded))
+            .filter(|s| scope.has(s))
             .map(|s| s.id.clone())
             .collect();
         for id in &question_ids {
@@ -792,7 +762,7 @@ impl<'c> Player<'c> {
         // `correct_when` condition and the `object_feedback` entries) go back
         // to their start states; otherwise the retried question would still
         // be answered before the learner picks anything.
-        for slide in self.slides.iter().filter(|s| Self::in_quiz(s, graded)) {
+        for slide in self.slides.iter().filter(|s| scope.has(s)) {
             let Some(question) = slide.question.as_ref() else {
                 continue;
             };
@@ -821,7 +791,9 @@ impl<'c> Player<'c> {
                 states.insert(object, start);
             }
         }
-        if !self.course.banks.is_empty() {
+        // A quiz taken again on its own keeps its questions: new draws would also
+        // change the questions of the others.
+        if quiz.is_none() && !self.course.banks.is_empty() {
             let new_seed = seed_for(&self.st.draw_seed.to_string(), self.st.quiz_attempts) as u32;
             self.st.draw_seed = new_seed;
             let new_slides = if let Some(ref subset) = self.preview_subset {
@@ -839,7 +811,7 @@ impl<'c> Player<'c> {
         if was_reviewing {
             out.push(Effect::ReviewChanged { reviewing: false });
         }
-        if let Some(idx) = self.slides.iter().position(|s| Self::in_quiz(s, graded)) {
+        if let Some(idx) = self.slides.iter().position(|s| scope.has(s)) {
             if let Some(prev) = prev_id {
                 if self.slides.get(idx).is_some_and(|next| next.id != prev) {
                     if self.st.visit_history.len() >= 50 {
@@ -863,7 +835,7 @@ impl<'c> Player<'c> {
             warn(out, "already reviewing answers");
             return;
         }
-        let Some(idx) = self.first_answered_question() else {
+        let Some(idx) = self.reviewed_slides().first().copied() else {
             if self.preview_subset.is_some() {
                 self.preview_boundary_hit = true;
             } else {
@@ -909,16 +881,11 @@ impl<'c> Player<'c> {
             return false;
         }
         let cur = self.st.slide;
-        let graded = self.has_quiz_questions();
-        let reviewed = |i: usize| {
-            self.slides
-                .get(i)
-                .is_some_and(|s| Self::in_quiz(s, graded) && self.st.answers.contains_key(&s.id))
-        };
+        let reviewed = self.reviewed_slides();
         let target = if forward {
-            (cur.saturating_add(1)..self.slides.len()).find(|&i| reviewed(i))
+            reviewed.into_iter().find(|&i| i > cur)
         } else {
-            (0..cur).rev().find(|&i| reviewed(i))
+            reviewed.into_iter().rev().find(|&i| i < cur)
         };
         match target {
             Some(idx) => {

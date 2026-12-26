@@ -1009,6 +1009,21 @@ pub enum Effect {
         percent: u8,
         status: CompletionStatus,
     },
+    /// A quiz was submitted, in a course with quizzes that have their own results
+    /// slide. `quiz` is `None` for the course-wide quiz. Only the quiz that reports to
+    /// the LMS also sends `Score` and `Completion`.
+    QuizResult {
+        quiz: Option<String>,
+        raw: u32,
+        max: u32,
+        percent: u8,
+        passed: bool,
+    },
+    /// The clock of a quiz started, passed a whole minute or ran out (0).
+    QuizTime {
+        quiz: Option<String>,
+        remaining_s: u64,
+    },
     Completion {
         status: CompletionStatus,
     },
@@ -1063,6 +1078,29 @@ pub struct Answer {
     pub correct: bool,
     pub attempts: u32,
     pub points: u32,
+}
+
+/// The clock of a quiz with a time limit.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct QuizClock {
+    pub remaining_ms: u64,
+    /// Off once the quiz is submitted, until an open question of it is entered.
+    pub running: bool,
+    /// The time ran out: the quiz's questions are closed.
+    pub expired: bool,
+    /// Runtime-only: the time ran out on this input and the quiz is not submitted yet.
+    #[serde(skip)]
+    pub pending_submit: bool,
+}
+
+/// The time left in a quiz, for the player to show.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct QuizTimeLeft {
+    /// Whole seconds left, rounded up.
+    pub remaining_s: u64,
+    pub limit_s: u64,
+    /// The time ran out and the quiz was submitted.
+    pub up: bool,
 }
 
 /// A copy of the answer state as it was when a question was graded, kept so
@@ -1347,6 +1385,10 @@ pub struct PlayerState {
     /// Never in suspend data.
     #[serde(default, skip_serializing)]
     pub review_answers: BTreeMap<String, AnswerSnapshot>,
+    /// Time left in each quiz with a time limit that was started: quiz id (empty for
+    /// the course-wide quiz) to its clock. Saved in suspend data.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub quiz_clocks: BTreeMap<String, QuizClock>,
     /// Runtime-only: slide id review started from, while reviewing. Never in
     /// suspend data.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -2224,6 +2266,11 @@ impl<'c> Player<'c> {
             4
         };
 
+        // The time shown for a quiz changes every second of real time.
+        if let Some(ms) = self.quiz_clock_next_wake() {
+            record_wall(ms);
+        }
+
         // c. Running (or due-to-autostart) countdown timers whose owning timeline can advance.
         if let Some(ms) = self.timers_next_wake(slide, base_paused, speed_quarters) {
             if ms == 0 {
@@ -2860,6 +2907,9 @@ impl<'c> Player<'c> {
         if self.st.reviewing_from.is_some() && slide.question.is_some() {
             return true;
         }
+        if self.quiz_time_over_on(slide) {
+            return true;
+        }
         let (Some(q), Some(a)) = (&slide.question, self.st.answers.get(&slide.id)) else {
             return false;
         };
@@ -2920,19 +2970,28 @@ impl<'c> Player<'c> {
     }
 
     pub(crate) fn score_points_and_max(&self) -> (u64, u64) {
+        self.points_and_max(&self.slides)
+    }
+
+    /// The points earned on the questions of `slides` and the most they give. A wrong
+    /// answer that earned nothing takes its question's penalty off, and the total never
+    /// goes below zero.
+    pub(crate) fn points_and_max(&self, slides: &[&Slide]) -> (u64, u64) {
         let mut raw: u64 = 0;
+        let mut off: u64 = 0;
         let mut max: u64 = 0;
-        for s in &self.slides {
+        for s in slides {
             if let Some(q) = s.question.as_ref().filter(|q| !q.practice) {
                 max += u64::from(q.max_points());
-                raw += self
-                    .st
-                    .answers
-                    .get(&s.id)
-                    .map_or(0, |a| u64::from(a.points));
+                if let Some(answer) = self.st.answers.get(&s.id) {
+                    raw += u64::from(answer.points);
+                    if !answer.correct && answer.points == 0 {
+                        off += u64::from(q.penalty);
+                    }
+                }
             }
         }
-        (raw, max)
+        (raw.saturating_sub(off), max)
     }
 
     /// `(correct, total)` over graded questions in play order: every
@@ -2941,10 +3000,10 @@ impl<'c> Player<'c> {
     /// graded, so they never enter the fallback share in
     /// [`Self::score_percent`] (BH-B5). Bank questions not drawn into play
     /// order do not count, matching [`Self::score_points_and_max`].
-    pub(crate) fn graded_correct_and_total(&self) -> (u64, u64) {
+    pub(crate) fn graded_correct_and_total(&self, slides: &[&Slide]) -> (u64, u64) {
         let mut correct: u64 = 0;
         let mut total: u64 = 0;
-        for slide in &self.slides {
+        for slide in slides {
             if slide
                 .question
                 .as_ref()

@@ -4,6 +4,7 @@ mod intersections_drag;
 mod layers_states;
 mod navigation;
 mod questions;
+mod quiz;
 mod restart;
 
 pub use questions::parse_numeric_entry;
@@ -507,6 +508,7 @@ impl<'c> Player<'c> {
         let attempts_before = self.st.quiz_attempts;
         let mut sink = trace.map(|trace| TraceSink { input, trace });
         self.handle_into_inner(input, out, sink.as_mut());
+        self.submit_ended_quizzes(out);
         self.evaluate_tracking(out_start, attempts_before, out);
         // Both hosts may rebuild focus after several inputs. Associate the
         // opener with the dispatch that actually showed this dialog.
@@ -597,6 +599,7 @@ impl<'c> Player<'c> {
             Input::Tick { ms } => {
                 let scaled = self.scale_tick(*ms);
                 self.tick(scaled, &mut q, out, trace.as_deref_mut(), &mut budget);
+                self.tick_quiz_clocks(*ms, &mut q, out);
             }
             Input::OpenResource { resource } => {
                 self.open_resource_input(resource, out);
@@ -1065,6 +1068,10 @@ impl<'c> Player<'c> {
             && !already_submitted
         {
             let slice = out.get(out_start..).unwrap_or(&[]);
+            let quiz = qt
+                .slide
+                .as_deref()
+                .and_then(|id| self.course.quiz_set_of_results_slide(id));
             if let Some(target_id) = qt.slide.as_deref() {
                 if let Some(target_slide) = self.slides.iter().find(|s| s.id == target_id) {
                     if target_slide.has_submit_results_trigger() {
@@ -1074,7 +1081,7 @@ impl<'c> Player<'c> {
                             matches!(e, Effect::QuestionAnswered { slide, .. } if slide == target_id)
                         });
                         if answered && self.question_locked_on_slide(target_slide) {
-                            self.results(out);
+                            self.submit_quiz(quiz, out);
                         }
                     } else {
                         let entered = slice.iter().any(|e| {
@@ -1085,7 +1092,7 @@ impl<'c> Player<'c> {
                             )
                         });
                         if entered {
-                            self.results(out);
+                            self.submit_quiz(quiz, out);
                         }
                     }
                 }
@@ -1116,7 +1123,7 @@ impl<'c> Player<'c> {
                         }
                     }
                     if has_graded && all_locked {
-                        self.results(out);
+                        self.submit_quiz(None, out);
                     }
                 }
             }

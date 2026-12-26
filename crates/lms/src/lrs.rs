@@ -353,6 +353,8 @@ impl XapiBridge {
                 | Effect::VariableChanged { .. }
                 | Effect::LightboxOpened { .. }
                 | Effect::LightboxClosed { .. }
+                | Effect::QuizTime { .. }
+                | Effect::QuizResult { .. }
                 | Effect::Restarted => {
                     durable_changed = true;
                 }
