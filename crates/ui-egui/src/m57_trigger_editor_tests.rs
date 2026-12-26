@@ -16,6 +16,9 @@ pub(crate) fn course() -> Course {
             { "name": "score", "value": 5 },
             { "name": "word", "value": "a" }
         ],
+        "resources": [
+            { "id": "guide", "title": "Guide", "target": { "kind": "file", "src": "guide.pdf" } }
+        ],
         "scenes": [{
             "id": "sc",
             "title": "Scene",
@@ -195,6 +198,14 @@ fn the_new_actions_round_trip_and_read_well() {
         (
             json!({ "action": "show_layer", "layer": "l1", "others": "keep" }),
             "Show layer Help and keep the other layers",
+        ),
+        (
+            json!({ "action": "open_file", "resource": "guide" }),
+            "Open file Guide",
+        ),
+        (
+            json!({ "action": "open_file", "resource": "guide", "download": true }),
+            "Download file Guide",
         ),
         (json!({ "action": "stop_all_media" }), "Stop all media"),
         (

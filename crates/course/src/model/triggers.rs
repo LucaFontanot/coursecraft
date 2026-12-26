@@ -464,6 +464,13 @@ pub enum Action {
     OpenUrl {
         url: String,
     },
+    /// Open a file of the course's `resources`, or save it on the learner's device.
+    OpenFile {
+        /// The id of a resource that is a file.
+        resource: String,
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        download: bool,
+    },
     /// Run code in the published web player. Other hosts ignore it.
     #[serde(rename = "run_javascript")]
     RunJavaScript {

@@ -1069,6 +1069,11 @@ pub enum Effect {
     OpenUrl {
         url: String,
     },
+    /// Save the packaged file at `url` on the learner's device under `name`.
+    DownloadFile {
+        url: String,
+        name: String,
+    },
     /// Run `code` in the published web player or the desktop player. Editor
     /// preview logs that JavaScript runs in the published course and does nothing.
     #[serde(rename = "run_javascript")]

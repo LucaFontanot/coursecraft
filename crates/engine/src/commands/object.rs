@@ -1394,6 +1394,7 @@ fn action_references_target(action: &Action, target_id: &str) -> bool {
         | Action::ExitCourse
         | Action::RestartCourse
         | Action::OpenUrl { .. }
+        | Action::OpenFile { .. }
         | Action::RunJavaScript { .. }
         | Action::LightboxSlide { .. }
         | Action::CloseLightbox => false,

@@ -4661,6 +4661,10 @@ fn remap_action(action: &mut Action, r: &Remap<'_>) -> bool {
         | Action::OpenUrl { .. }
         | Action::RunJavaScript { .. }
         | Action::CloseLightbox => true,
+        // Pasted into a course without the file, the action would open nothing.
+        Action::OpenFile { resource, .. } => {
+            r.allow_missing_jump || r.course.file_resource(resource).is_some()
+        }
         Action::LightboxSlide { slide } => {
             if let Some((old, new)) = r.self_slide
                 && slide == old

@@ -1828,10 +1828,41 @@ pub(super) fn resource_update(s: &mut Session, p: &Json) -> Result<Json> {
     Ok(Json::Null)
 }
 
+/// How many triggers of the course open the resource `id`.
+fn resource_uses(course: &coursecraft_course::Course, id: &str) -> usize {
+    course
+        .scenes
+        .iter()
+        .flat_map(|scene| &scene.slides)
+        .chain(course.banks.iter().flat_map(|bank| &bank.slides))
+        .chain(&course.masters)
+        .chain(&course.templates)
+        .chain(&course.components)
+        .flat_map(|slide| {
+            slide
+                .triggers
+                .iter()
+                .chain(slide.layers.iter().flat_map(|layer| &layer.triggers))
+        })
+        .filter(|trigger| {
+            matches!(
+                &trigger.action,
+                coursecraft_course::Action::OpenFile { resource, .. } if resource == id
+            )
+        })
+        .count()
+}
+
 pub(super) fn resource_remove(s: &mut Session, p: &Json) -> Result<Json> {
     const C: &str = "resource.remove";
     let id: String = req(C, p, "id")?;
     let index = resource_index(s, C, &id)?;
+    let uses = resource_uses(&s.course, &id);
+    if uses > 0 {
+        return Err(EngineError::Invalid(format!(
+            "resource {id:?} is opened by {uses} trigger(s); remove them or choose another file first"
+        )));
+    }
     s.course.resources.remove(index);
     Ok(Json::Null)
 }

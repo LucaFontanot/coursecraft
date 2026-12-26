@@ -890,6 +890,7 @@ fn remap_pasted_layer_trigger(
         | Action::ExitCourse
         | Action::RestartCourse
         | Action::OpenUrl { .. }
+        | Action::OpenFile { .. }
         | Action::RunJavaScript { .. }
         | Action::LightboxSlide { .. }
         | Action::CloseLightbox => {}

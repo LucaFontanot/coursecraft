@@ -614,6 +614,16 @@ fn check_template_trigger(
             ));
             return;
         }
+        Action::OpenFile { resource, .. } => {
+            out.push(problem(
+                Severity::Error,
+                path,
+                format!(
+                    "template trigger opens resource {resource:?}, which does not exist in a pack"
+                ),
+            ));
+            return;
+        }
         Action::SetVariable { variable, .. } => {
             out.push(problem(
                 Severity::Error,

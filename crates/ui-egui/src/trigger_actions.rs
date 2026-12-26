@@ -1,7 +1,8 @@
 //! The words and the fields of trigger actions with options of their own: where a seek
-//! goes, what showing a layer does with the others. The rest of the trigger editor is in `triggers.rs`.
+//! goes, what showing a layer does with the others,
+//! which file opens. The rest of the trigger editor is in `triggers.rs`.
 
-use coursecraft_course::{OtherLayers, Slide, SlideCue, TimelineTarget};
+use coursecraft_course::{Course, OtherLayers, ResourceTarget, Slide, SlideCue, TimelineTarget};
 use egui::{DragValue, Ui};
 
 use crate::triggers::{
@@ -182,5 +183,59 @@ pub(crate) fn other_layers_field(form: &mut TriggerFormState, ui: &mut Ui) {
                     ui.selectable_value(&mut form.show_layer_others, others, name(others));
                 }
             });
+    });
+}
+
+pub(crate) const CHOOSE_FILE: &str = "Choose a file";
+
+pub(crate) fn render_open_file(
+    course: Option<&Course>,
+    resource: &str,
+    download: bool,
+) -> RenderedText {
+    let name = course
+        .and_then(|c| c.file_resource(resource))
+        .map_or(resource, |(r, _)| r.title.trim());
+    let args = [("file", RenderedArg::Text(name))];
+    if download {
+        fmt_rendered("Download file {file}", &args)
+    } else {
+        fmt_rendered("Open file {file}", &args)
+    }
+}
+
+/// Which file of the course's resources opens, and how.
+pub(crate) fn file_fields(form: &mut TriggerFormState, ui: &mut Ui, course: &Course) {
+    let files = || {
+        course
+            .resources
+            .iter()
+            .filter(|r| matches!(r.target, ResourceTarget::File { .. }))
+    };
+    trigger_row(ui, "File", |ui| {
+        if files().next().is_none() {
+            ui.label(tl!("Add the file first: Home › Player › Resources"));
+            return;
+        }
+        let shown = match course.file_resource(&form.file_resource) {
+            Some((resource, _)) => resource.title.clone(),
+            None if form.file_resource.is_empty() => tl!("Choose a file").to_owned(),
+            None => form.file_resource.clone(),
+        };
+        field_combo(ui, "action_open_file_combo")
+            .selected_text(shown)
+            .show_ui(ui, |ui| {
+                for resource in files() {
+                    ui.selectable_value(
+                        &mut form.file_resource,
+                        resource.id.clone(),
+                        &resource.title,
+                    );
+                }
+            });
+    });
+    trigger_row(ui, "How", |ui| {
+        ui.selectable_value(&mut form.file_download, false, tl!("Open in a new tab"));
+        ui.selectable_value(&mut form.file_download, true, tl!("Download"));
     });
 }

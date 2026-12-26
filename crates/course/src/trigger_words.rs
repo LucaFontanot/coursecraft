@@ -278,6 +278,16 @@ fn action_words(course: &Course, slide: &Slide, action: &Action) -> String {
         Action::ExitCourse => "Exit course".to_owned(),
         Action::RestartCourse => "Restart course".to_owned(),
         Action::OpenUrl { url } => format!("Open URL {url}"),
+        Action::OpenFile { resource, download } => {
+            let name = course
+                .file_resource(resource)
+                .map_or(resource.as_str(), |(r, _)| r.title.trim());
+            if *download {
+                format!("Download file {name}")
+            } else {
+                format!("Open file {name}")
+            }
+        }
         Action::RunJavaScript { code } => {
             let first = code.lines().next().unwrap_or_default().trim();
             if first.is_empty() {

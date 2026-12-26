@@ -1227,6 +1227,18 @@ pub enum ResourceTarget {
     File { src: String },
 }
 
+impl Course {
+    /// The resource `id` and its file, unless there is none or it is a link.
+    #[must_use]
+    pub fn file_resource(&self, id: &str) -> Option<(&Resource, &str)> {
+        let resource = self.resources.iter().find(|r| r.id == id)?;
+        match &resource.target {
+            ResourceTarget::File { src } => Some((resource, src)),
+            ResourceTarget::Url { .. } => None,
+        }
+    }
+}
+
 /// One entry in the player's Glossary tab.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

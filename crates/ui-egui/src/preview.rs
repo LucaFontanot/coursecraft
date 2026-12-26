@@ -515,6 +515,9 @@ pub(crate) fn record_effects(
             Effect::RunJavaScript { .. } => {
                 log.push("JavaScript runs in the published course".to_owned());
             }
+            Effect::DownloadFile { .. } => {
+                log.push("Downloading a file works in the published course".to_owned());
+            }
             Effect::Print { .. } => {
                 log.push("Printing works in the published course or the editor preview".to_owned());
             }

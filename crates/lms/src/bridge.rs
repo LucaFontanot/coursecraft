@@ -876,6 +876,7 @@ impl LmsBridge {
                 | Effect::TimerEnded { .. }
                 | Effect::TimerReset { .. }
                 | Effect::OpenUrl { .. }
+                | Effect::DownloadFile { .. }
                 | Effect::RunJavaScript { .. }
                 | Effect::MediaMute { .. }
                 | Effect::ReviewChanged { .. }

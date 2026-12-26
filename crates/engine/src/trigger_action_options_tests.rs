@@ -135,3 +135,36 @@ fn a_moved_or_pasted_seek_still_goes_somewhere() {
     let slide = s.course.slide(&other).unwrap();
     assert_eq!(seek(&slide.triggers[0]), (100, None, None));
 }
+
+#[test]
+fn a_file_that_a_trigger_opens_cannot_be_removed() {
+    let mut s = session(&[]);
+    let id = ok(
+        &mut s,
+        "resource.add",
+        json!({ "title": "Guide", "target": { "kind": "file", "src": "guide.pdf" } }),
+    )["id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    ok(
+        &mut s,
+        "trigger.add",
+        json!({
+            "slide": "slide1",
+            "trigger": {
+                "when": { "event": "click", "object": "go" },
+                "action": { "action": "open_file", "resource": id }
+            }
+        }),
+    );
+    let refused = s.execute("resource.remove", &json!({ "id": id }));
+    assert!(refused.unwrap_err().to_string().contains("1 trigger(s)"));
+    ok(
+        &mut s,
+        "trigger.delete",
+        json!({ "slide": "slide1", "index": 0 }),
+    );
+    ok(&mut s, "resource.remove", json!({ "id": id }));
+    assert!(s.course.resources.is_empty());
+}

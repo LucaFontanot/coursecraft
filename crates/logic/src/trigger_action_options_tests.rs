@@ -14,6 +14,10 @@ fn course(triggers: &[Json]) -> Course {
         "schema_version": 1,
         "id": "options",
         "title": "Options",
+        "resources": [
+            { "id": "guide", "title": "Guide", "target": { "kind": "file", "src": "docs/my guide.pdf" } },
+            { "id": "site", "title": "Site", "target": { "kind": "url", "url": "https://example.com" } }
+        ],
         "scenes": [{
             "id": "sc",
             "title": "Scene",
@@ -119,4 +123,24 @@ fn show_layer_hides_or_keeps_the_others_over_the_layers_own_setting() {
         click(&mut p);
         assert_eq!(p.state().visible_layers, open, "{layer} {others:?}");
     }
+}
+
+#[test]
+fn open_file_opens_or_downloads_a_checked_file_of_the_course() {
+    let mut c = course(&[on_click(
+        json!({ "action": "open_file", "resource": "guide" }),
+    )]);
+    let fx = click(&mut started(&c));
+    assert!(fx.contains(&Effect::OpenUrl {
+        url: "media/docs/my%20guide.pdf".into()
+    }));
+    c.scenes[0].slides[0].triggers[0].action = coursecraft_course::Action::OpenFile {
+        resource: "guide".to_owned(),
+        download: true,
+    };
+    let fx = click(&mut started(&c));
+    assert!(fx.contains(&Effect::DownloadFile {
+        url: "media/docs/my%20guide.pdf".into(),
+        name: "my guide.pdf".into()
+    }));
 }

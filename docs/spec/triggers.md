@@ -845,6 +845,14 @@ Actions `retry_quiz`, `review_quiz` and `exit_review` (no fields) are available 
 - **`exit_review`.** Clears the reviewing state, emits `Effect::ReviewChanged { reviewing: false }`, and returns to the slide in `reviewing_from` through the normal slide-entry steps (so its `timeline_starts` and autoplay run again). If not reviewing it warns. `retry_quiz` while reviewing also clears the reviewing state and emits `ReviewChanged { reviewing: false }` before jumping to the first question. The player's **Exit review** button sends `Input::ExitReview`, which runs exactly the same code as this action and warns when not reviewing.
 - **Effect.** `Effect::ReviewChanged { reviewing: bool }` is emitted on entering review (`true`) and on leaving it (`false`, via `exit_review`, via `Next` after the last answered question, or via `retry_quiz`). It is not a durable change: the LMS bridge ignores it, and it is not stored in `PlayerState` beyond `reviewing_from`.
 
+## Opening links and files
+
+- **`open_url {url}`** emits `Effect::OpenUrl { url }`. The checker allows `http://`, `https://` and `mailto:` addresses only.
+- **`open_file {resource, download?}`** names an entry of the course's `resources` that is a file. Without `download` it opens as the same row of the player's Resources tab does: `Effect::OpenUrl` with the packaged path (`media/…`). With `download: true` it emits `Effect::DownloadFile { url, name }`, where `name` is the file's own name without its folders; the web player saves the file under that name. A resource that is missing or is a link is a checker error, and the runtime warns and does nothing. A path that is not a safe path under `media/` is never opened.
+- The file is part of every package because it is one of the course's resources, whether or not the Resources tab is shown. A language that has its own file for the resource opens that file.
+- Both work while a dialog layer is open: only the player's own Resources tab is disabled then.
+- Hosts: the bare desktop player opens the file instead of saving a copy; the editor preview logs that downloading works in the published course. The LMS bridges ignore both effects.
+
 ## Restart course
 
 `restart_course` (no fields) starts the course again as a new launch would. It runs four steps, in this order:
@@ -1352,7 +1360,7 @@ Data without these reports (written by an earlier version, or `cc1:`) has them w
 
 ## Effects
 
-The renderer and LMS bridge consume these: `slide_entered`, `layer_shown`, `layer_hidden`, `state_changed`, `object_visited`, `variable_changed`, `media`, `media_seek`, `video_watched`, `timeline_paused/resumed`, `choice_selected`, `text_entry_changed`, `sequence_changed`, `match_changed`, `hotspot_marked`, `item_dropped`, `object_moved`, `object_dropped`, `answer_required`, `question_answered`, `score`, `quiz_result`, `quiz_time`, `completion`, `open_url`, `run_javascript`, `lightbox_opened`, `lightbox_closed`, `review_changed`, `print`, `exit`, `restarted`, `language_changed` and `warning`.
+The renderer and LMS bridge consume these: `slide_entered`, `layer_shown`, `layer_hidden`, `state_changed`, `object_visited`, `variable_changed`, `media`, `media_seek`, `video_watched`, `timeline_paused/resumed`, `choice_selected`, `text_entry_changed`, `sequence_changed`, `match_changed`, `hotspot_marked`, `item_dropped`, `object_moved`, `object_dropped`, `answer_required`, `question_answered`, `score`, `quiz_result`, `quiz_time`, `completion`, `open_url`, `download_file`, `run_javascript`, `lightbox_opened`, `lightbox_closed`, `review_changed`, `print`, `exit`, `restarted`, `language_changed` and `warning`.
 
 `Effect::Print { slide, exclude }` asks the host to render the named slide without the excluded objects and offer it for printing; the LMS bridge ignores it because it changes no durable state. The bare desktop player logs that printing works in the published course or the editor preview.
 

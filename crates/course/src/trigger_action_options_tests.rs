@@ -133,3 +133,31 @@ fn show_layer_says_what_happens_to_the_others() {
         assert!(text.starts_with(expected), "{text}");
     }
 }
+
+#[test]
+fn open_file_names_a_file_of_the_resources() {
+    let mut course = course(
+        &[on_click(
+            json!({ "action": "open_file", "resource": "guide" }),
+        )],
+        &[],
+    );
+    assert_eq!(errors(&course), ["resource \"guide\" does not exist"]);
+    course.resources.push(
+        serde_json::from_value(json!({
+            "id": "guide", "title": "The guide", "target": { "kind": "file", "src": "docs/guide.pdf" }
+        }))
+        .expect("resource"),
+    );
+    assert!(errors(&course).is_empty(), "{:?}", errors(&course));
+    let slide = course.slide("s1").expect("slide");
+    let text = trigger_sentence(&course, slide, &slide.triggers[0]);
+    assert!(text.starts_with("Open file The guide when"), "{text}");
+    let saved = serde_json::to_value(&slide.triggers[0].action).expect("json");
+    assert_eq!(saved, json!({ "action": "open_file", "resource": "guide" }));
+
+    course.resources[0].target = crate::ResourceTarget::Url {
+        url: "https://example.com".to_owned(),
+    };
+    assert!(errors(&course)[0].contains("is a link"));
+}

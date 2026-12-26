@@ -984,6 +984,9 @@ pub(crate) fn render_action(
         Action::OpenUrl { url } => {
             fmt_rendered("Open URL {url}", &[("url", RenderedArg::Text(url))])
         }
+        Action::OpenFile { resource, download } => {
+            crate::trigger_actions::render_open_file(course, resource, *download)
+        }
         Action::MoveOnPath { object, path } => {
             let name = object_name(slide, object);
             let path_phrase = motion_path_phrase(slide, object, path);
@@ -2372,6 +2375,7 @@ pub enum ActionTag {
     ExitCourse,
     RestartCourse,
     OpenUrl,
+    OpenFile,
     MoveOnPath,
     MoveToStart,
     Emphasize,
@@ -2412,6 +2416,7 @@ impl ActionTag {
             Self::ExitCourse => "Exit course",
             Self::RestartCourse => "Restart course",
             Self::OpenUrl => "Open URL",
+            Self::OpenFile => "Open file",
             Self::MoveOnPath => "Move on path",
             Self::MoveToStart => "Move back to start",
             Self::Emphasize => "Emphasize",
@@ -2428,7 +2433,7 @@ impl ActionTag {
         }
     }
 
-    pub const ALL: [Self; 34] = [
+    pub const ALL: [Self; 35] = [
         Self::JumpToSlide,
         Self::ShowLayer,
         Self::HideLayer,
@@ -2450,6 +2455,7 @@ impl ActionTag {
         Self::ExitCourse,
         Self::RestartCourse,
         Self::OpenUrl,
+        Self::OpenFile,
         Self::MoveOnPath,
         Self::MoveToStart,
         Self::Emphasize,
@@ -2650,6 +2656,9 @@ pub struct TriggerFormState {
     pub focus_object: String,
     pub complete_status: CompletionStatus,
     pub open_url: String,
+    /// The file of the resources that opens.
+    pub file_resource: String,
+    pub file_download: bool,
     pub move_path_object: String,
     pub move_path_id: String,
     pub move_to_start_object: String,
@@ -2767,6 +2776,8 @@ impl TriggerFormState {
             timeline_target: None,
             complete_status: CompletionStatus::Completed,
             open_url: String::new(),
+            file_resource: String::new(),
+            file_download: false,
             move_path_object: String::new(),
             move_path_id: String::new(),
             move_to_start_object: String::new(),
@@ -3001,6 +3012,11 @@ impl TriggerFormState {
             Action::OpenUrl { url } => {
                 s.action_tag = ActionTag::OpenUrl;
                 s.open_url = url.clone();
+            }
+            Action::OpenFile { resource, download } => {
+                s.action_tag = ActionTag::OpenFile;
+                s.file_resource = resource.clone();
+                s.file_download = *download;
             }
             Action::MoveOnPath { object, path } => {
                 s.action_tag = ActionTag::MoveOnPath;
@@ -3363,6 +3379,10 @@ impl TriggerFormState {
             ActionTag::RestartCourse => Action::RestartCourse,
             ActionTag::OpenUrl => Action::OpenUrl {
                 url: self.open_url.clone(),
+            },
+            ActionTag::OpenFile => Action::OpenFile {
+                resource: chosen(&self.file_resource, crate::trigger_actions::CHOOSE_FILE)?,
+                download: self.file_download,
             },
             ActionTag::MoveOnPath => {
                 if self.move_path_object.trim().is_empty() {
@@ -6436,6 +6456,8 @@ const TRIGGER_ROW_LABELS: &[&str] = &[
     "Time (ms)",
     "At",
     "Other layers",
+    "File",
+    "How",
     "To state",
     "Video",
     "Cue",
@@ -6841,6 +6863,7 @@ pub(crate) fn render_action_fields(
                 );
             });
         }
+        ActionTag::OpenFile => crate::trigger_actions::file_fields(form, ui, course),
         ActionTag::MoveOnPath => {
             trigger_row(ui, "Object", |ui| {
                 let combo = field_combo(ui, "action_move_path_obj_combo");

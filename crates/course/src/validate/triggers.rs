@@ -224,6 +224,19 @@ fn check_slider_event(cx: &mut Ctx<'_>, slide: &Slide, object: &str) {
     }
 }
 
+fn check_open_file(course: &Course, cx: &mut Ctx<'_>, resource: &str) {
+    if course.file_resource(resource).is_some() {
+        return;
+    }
+    if course.resources.iter().any(|r| r.id == resource) {
+        cx.err(format!(
+            "resource {resource:?} is a link, not a file; use open_url for a link"
+        ));
+    } else {
+        cx.err(format!("resource {resource:?} does not exist"));
+    }
+}
+
 /// Actions that leave the slide do nothing in a `slide_left` trigger: the
 /// learner is already on the way to another slide.
 fn warn_if_leaving_again(cx: &mut Ctx<'_>, t: &crate::Trigger) {
@@ -573,6 +586,7 @@ fn check_action(
                 cx.err("open_url only allows http(s):// and mailto: links");
             }
         }
+        Action::OpenFile { resource, .. } => check_open_file(course, cx, resource),
         Action::RunJavaScript { code } => {
             if code.len() > crate::MAX_JAVASCRIPT_BYTES {
                 cx.err(format!(

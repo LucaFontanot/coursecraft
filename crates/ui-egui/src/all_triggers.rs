@@ -102,6 +102,7 @@ fn kind_of(action: &Action) -> ActionTag {
         Action::ExitCourse => ActionTag::ExitCourse,
         Action::RestartCourse => ActionTag::RestartCourse,
         Action::OpenUrl { .. } => ActionTag::OpenUrl,
+        Action::OpenFile { .. } => ActionTag::OpenFile,
         Action::MoveOnPath { .. } => ActionTag::MoveOnPath,
         Action::MoveToStart { .. } => ActionTag::MoveToStart,
         Action::Emphasize { .. } => ActionTag::Emphasize,

@@ -748,15 +748,12 @@ impl Playing {
                     match effect {
                         Effect::OpenUrl { url } => {
                             if let Some(ctx) = ctx {
-                                // A review page plays exactly as published,
-                                // external links included. Only a packaged
-                                // path is rewritten, to the copy embedded in
-                                // the one file; anything else opens as-is,
-                                // as in a web package.
-                                #[cfg(target_arch = "wasm32")]
-                                let url =
-                                    crate::review::local_url(url).unwrap_or_else(|| url.clone());
-                                ctx.open_url(egui::OpenUrl::new_tab(url));
+                                crate::open::open_url(ctx, url);
+                            }
+                        }
+                        Effect::DownloadFile { url, name } => {
+                            if let Some(ctx) = ctx {
+                                crate::open::download_file(ctx, url, name);
                             }
                         }
                         Effect::Exit => {

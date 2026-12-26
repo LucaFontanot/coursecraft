@@ -1373,6 +1373,24 @@ impl<'c> Player<'c> {
         }
     }
 
+    /// The `open_file` action.
+    fn open_file(&mut self, id: &str, download: bool, out: &mut Vec<Effect>) {
+        let Some((_, src)) = self.course.file_resource(id) else {
+            warn(out, format!("file resource {id:?} does not exist"));
+            return;
+        };
+        if !download {
+            self.open_resource(id, out);
+        } else if coursecraft_course::is_safe_media_path(src) {
+            out.push(Effect::DownloadFile {
+                url: coursecraft_course::media_url(src),
+                name: src.rsplit('/').next().unwrap_or(src).to_owned(),
+            });
+        } else {
+            warn(out, format!("resource file {src:?} is not a safe path"));
+        }
+    }
+
     pub(crate) fn push(&self, q: &mut Queue, event: Event) {
         q.push_back(Fired {
             epoch: self.st.epoch,
@@ -2036,6 +2054,7 @@ impl<'c> Player<'c> {
                 self.restart_course(q, out);
             }
             Action::OpenUrl { url } => out.push(Effect::OpenUrl { url: url.clone() }),
+            Action::OpenFile { resource, download } => self.open_file(resource, *download, out),
             Action::RunJavaScript { code } => {
                 out.push(Effect::RunJavaScript { code: code.clone() })
             }
