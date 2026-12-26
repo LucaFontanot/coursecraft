@@ -3291,7 +3291,7 @@ static REGISTRY: &[Command] = &[
         label: "Set question options",
         menu: "",
         shortcut: None,
-        params: r#"{"slide": id, "drop_downs"?: bool, "pick_on_slide"?: bool, "how_many"?: bool}"#,
+        params: r#"{"slide": id, "drop_downs"?: bool, "pick_on_slide"?: bool, "how_many"?: bool, "time_limit_s"?: number or null}"#,
         mutates: true,
         scope: UndoScope::SingleSlide,
         slide_validation: false,

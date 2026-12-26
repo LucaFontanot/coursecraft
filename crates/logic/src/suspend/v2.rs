@@ -44,7 +44,12 @@
 //!     as in part 8). The sections 11 to 13 are then always there.
 //! 15. `language`, only when the learner picked another than the main language: varint
 //!     length and the language tag. The sections 11 to 14 are then always there. A tag the
-//!     course does not offer is dropped.
+//!     course does not offer is dropped. The length is 0 only when section 19 follows.
+//! 16. to 18. Kept for later: one zero byte each, only when section 19 follows.
+//! 19. `question_clocks`, only when there are any: varint count, then per question with a
+//!     time limit that is still open or closed by its time: slide index (varint),
+//!     [`question_key`] (u16 LE), the milliseconds left (varint) and a byte (1 when the
+//!     time is up). The sections 11 to 18 are then always there.
 //!
 //! # Reading
 //!
@@ -71,7 +76,9 @@ use super::{
     index_to_group_state, index_to_state, rebuild_initial_states, slide_interactive_groups,
     slide_objects, state_to_index,
 };
-use crate::{Answer, CompletionStatus, PlayerState, QuizClock, QuizResult, TrackingReports};
+use crate::{
+    Answer, CompletionStatus, PlayerState, QuestionClock, QuizClock, QuizResult, TrackingReports,
+};
 
 const SLIDES_REPORTED: u8 = 1;
 const VARIABLE_REPORTED: u8 = 1 << 1;
@@ -424,8 +431,11 @@ pub(super) fn encode(course: &Course, st: &PlayerState) -> String {
     let settled = st.tracking_reports.settled;
     let language = saved_language(course, st);
     let visited = visited_objects(&slides, st);
-    // The sections 14 and 15 can only be told from section 13 when that is there too.
-    let reports = settled || !visited.is_empty() || language.is_some();
+    let timed = question_clocks(&slides, st);
+    // Whether anything follows the visited objects.
+    let later = language.is_some() || !timed.is_empty();
+    // The later sections can only be told from section 13 when that is there too.
+    let reports = settled || !visited.is_empty() || later;
     let more = reports || !videos.is_empty();
     if more || !st.quiz_clocks.is_empty() {
         encode_varint(st.quiz_clocks.len() as u64, &mut buf);
@@ -449,8 +459,9 @@ pub(super) fn encode(course: &Course, st: &PlayerState) -> String {
     if reports {
         push_reports(&mut buf, st);
     }
-    push_visited_objects(&visited, language.is_some(), &mut buf);
-    push_language(language, &mut buf);
+    push_visited_objects(&visited, later, &mut buf);
+    push_language(language, !timed.is_empty(), &mut buf);
+    push_question_clocks(&timed, &mut buf);
 
     format!("{SUSPEND_PREFIX}{}", encode_base64url(&buf))
 }
@@ -464,25 +475,131 @@ fn saved_language<'a>(course: &'a Course, st: &PlayerState) -> Option<&'a str> {
         .filter(|tag| tag.len() <= coursecraft_course::MAX_LANGUAGE_TAG_BYTES)
 }
 
-/// The last section, left out for the main language.
-fn push_language(language: Option<&str>, buf: &mut Vec<u8>) {
+/// Left out for the main language when `more` says that no section follows.
+fn push_language(language: Option<&str>, more: bool, buf: &mut Vec<u8>) {
     if let Some(tag) = language {
         encode_varint(tag.len() as u64, buf);
         buf.extend_from_slice(tag.as_bytes());
+    } else if more {
+        encode_varint(0, buf);
     }
 }
 
 /// Reads what [`push_language`] wrote. Called only when bytes remain.
-fn read_language(c: &mut Cursor<'_>) -> Result<String, SuspendError> {
+fn read_language(c: &mut Cursor<'_>) -> Result<Option<String>, SuspendError> {
     let len = c.read_bounded_count()?;
+    // Written empty only in front of another section.
+    if len == 0 && !c.is_empty() {
+        return Ok(None);
+    }
     if len == 0 || len > coursecraft_course::MAX_LANGUAGE_TAG_BYTES {
         return Err(SuspendError::CorruptData);
     }
     std::str::from_utf8(c.read_exact(len)?)
         .ok()
         .filter(|tag| coursecraft_course::is_language_tag_valid(tag))
-        .map(str::to_owned)
+        .map(|tag| Some(tag.to_owned()))
         .ok_or(SuspendError::CorruptData)
+}
+
+/// How many sections between the language and the question clocks are kept for later.
+const KEPT_SECTIONS: usize = 3;
+
+/// One question's clock: slide index, question key, clock.
+type SavedClock = (usize, u16, QuestionClock);
+
+/// The clocks worth saving, in play order. One whose question is closed by its answer is
+/// not.
+fn question_clocks(slides: &[&Slide], st: &PlayerState) -> Vec<SavedClock> {
+    slides
+        .iter()
+        .enumerate()
+        .filter_map(|(i, slide)| {
+            let clock = st.question_clocks.get(&slide.id)?;
+            let question = slide.question.as_ref()?;
+            question.time_limit_s?;
+            let answered = st.answers.get(&slide.id).is_some_and(|a| {
+                a.correct || (question.attempts != 0 && a.attempts >= question.attempts)
+            });
+            (!answered).then_some((i, question_key(question), *clock))
+        })
+        .collect()
+}
+
+fn push_question_clocks(saved: &[SavedClock], buf: &mut Vec<u8>) {
+    if saved.is_empty() {
+        return;
+    }
+    buf.extend_from_slice(&[0; KEPT_SECTIONS]);
+    encode_varint(saved.len() as u64, buf);
+    for (slide, key, clock) in saved {
+        encode_varint(*slide as u64, buf);
+        push_u16(buf, *key);
+        encode_varint(clock.remaining_ms, buf);
+        buf.push(u8::from(clock.expired));
+    }
+}
+
+/// Reads what [`push_question_clocks`] wrote, for a play order of `n` slides. Called only
+/// when bytes remain.
+fn read_question_clocks(c: &mut Cursor<'_>, n: usize) -> Result<Vec<SavedClock>, SuspendError> {
+    if c.read_exact(KEPT_SECTIONS)?.iter().any(|byte| *byte != 0) {
+        return Err(SuspendError::CorruptData);
+    }
+    let count = c.read_bounded_count()?;
+    if count == 0 {
+        return Err(SuspendError::TrailingBytes);
+    }
+    let mut out = Vec::with_capacity(count);
+    for _ in 0..count {
+        let slide = c.read_index(n)?;
+        let key = c.read_u16()?;
+        let remaining_ms = c.read_varint()?;
+        let expired = match c.read_byte()? {
+            0 => false,
+            1 => true,
+            _ => return Err(SuspendError::CorruptData),
+        };
+        out.push((
+            slide,
+            key,
+            QuestionClock {
+                remaining_ms,
+                expired,
+            },
+        ));
+    }
+    Ok(out)
+}
+
+/// Puts the saved question clocks into `st`. One whose question changed or lost its limit
+/// is dropped, or is corrupt data with `strict` (the same build); a limit made shorter caps
+/// the rest.
+fn apply_question_clocks(
+    slides: &[&Slide],
+    mapped: impl Fn(usize) -> Option<usize>,
+    saved: &[SavedClock],
+    strict: bool,
+    st: &mut PlayerState,
+) -> Result<(), SuspendError> {
+    for (i, key, clock) in saved {
+        let limit = mapped(*i).and_then(|j| slides.get(j)).and_then(|slide| {
+            let question = slide.question.as_ref()?;
+            let limit_s = question.time_limit_s?;
+            (question_key(question) == *key).then_some((slide, limit_s))
+        });
+        match limit {
+            Some((slide, limit_s)) => {
+                let mut clock = *clock;
+                let limit_ms = u64::from(limit_s).saturating_mul(1000);
+                clock.remaining_ms = clock.remaining_ms.min(limit_ms);
+                st.question_clocks.insert(slide.id.clone(), clock);
+            }
+            None if strict => return Err(SuspendError::CorruptData),
+            None => {}
+        }
+    }
+    Ok(())
 }
 
 /// One slide's visited objects: slide index, layout key, object indices.
@@ -637,6 +754,7 @@ struct Saved {
     variables: Vec<(u32, Value)>,
     answers: Vec<(usize, u16, Answer)>,
     quiz_clocks: Vec<(u32, QuizClock)>,
+    question_clocks: Vec<SavedClock>,
     videos: Vec<(usize, Vec<u16>)>,
     /// Whether the slides-viewed option reported, and the other reports.
     reports: Option<(bool, TrackingReports)>,
@@ -825,7 +943,12 @@ fn read_saved(raw: &[u8]) -> Result<Saved, SuspendError> {
     let language = if c.is_empty() {
         None
     } else {
-        Some(read_language(&mut c)?)
+        read_language(&mut c)?
+    };
+    let question_clocks = if c.is_empty() {
+        Vec::new()
+    } else {
+        read_question_clocks(&mut c, n)?
     };
     if !c.is_empty() {
         return Err(SuspendError::TrailingBytes);
@@ -841,6 +964,7 @@ fn read_saved(raw: &[u8]) -> Result<Saved, SuspendError> {
         variables,
         answers,
         quiz_clocks,
+        question_clocks,
         videos,
         reports,
         language,
@@ -1009,6 +1133,7 @@ pub(super) fn decode(
         .and_then(|tag| course.course_language(tag))
         .map(|language| language.tag.clone());
     apply_visited_objects(&slides, mapped, &saved.visited_objects, strict, &mut st)?;
+    apply_question_clocks(&slides, mapped, &saved.question_clocks, strict, &mut st)?;
 
     super::normalize_button_sets(&slides, &mut st);
 

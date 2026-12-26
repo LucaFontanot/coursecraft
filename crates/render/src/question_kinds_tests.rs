@@ -154,3 +154,43 @@ fn a_count_field_says_how_to_change_it_and_takes_the_arrow_keys() {
     assert_eq!(action(&node.key), crate::access::DomKeyAction::Forward);
     assert_eq!(action("fill-in:q"), crate::access::DomKeyAction::Ignore);
 }
+
+#[test]
+fn the_time_of_a_question_and_of_its_quiz_show_and_are_spoken_together() {
+    let mut c = course(
+        json!({ "kind": "multiple_choice", "prompt": "P", "time_limit_s": 60, "choices": [
+        { "id": "a", "text": "A", "correct": true }, { "id": "b", "text": "B" }] }),
+    );
+    c.quiz = Some(
+        serde_json::from_value(json!({ "passing_percent": 50, "time_limit_s": 600 }))
+            .expect("settings"),
+    );
+    let mut player = started(&c);
+    let tree = |player: &Player<'_>| {
+        let mut frame = PlayerFrame::new();
+        frame.focus_mut().rebuild(player, false, false, false);
+        build_access_tree(player, &frame, &compose(player), false, false)
+    };
+    let first = tree(&player);
+    let timers: Vec<Option<&str>> = first
+        .nodes
+        .iter()
+        .filter(|node| node.role == AccessRole::Timer)
+        .map(|node| node.value.as_deref())
+        .collect();
+    assert_eq!(timers, [Some("1:00"), Some("10:00")]);
+    let speak = crate::quiz_time::announcement;
+    assert_eq!(
+        speak(None, &first).as_deref(),
+        Some("Time for this question: 1:00. Time left: 10:00")
+    );
+    player.handle(&Input::TimeAway { ms: 5_000 });
+    let second = tree(&player);
+    assert_eq!(speak(Some(&first), &second), None, "not each second");
+    player.handle(&Input::TimeAway { ms: 55_000 });
+    let third = tree(&player);
+    assert_eq!(
+        speak(Some(&second), &third).as_deref(),
+        Some("Time is up for this question.")
+    );
+}

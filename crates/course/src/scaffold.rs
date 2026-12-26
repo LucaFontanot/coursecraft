@@ -67,6 +67,7 @@ pub fn default_multiple_choice_question() -> Question {
         drop_downs: false,
         pick_on_slide: false,
         how_many: false,
+        time_limit_s: None,
         pairs: Vec::new(),
         hotspot_image: None,
         regions: Vec::new(),

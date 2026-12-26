@@ -1,14 +1,17 @@
 //! The time left in a quiz with a time limit: a small label over the slide's top
 //! corner, the node screen readers find it at, and when it is spoken.
 
-use coursecraft_logic::Player;
+use coursecraft_logic::{Player, QuizTimeLeft};
 use egui::{Color32, CornerRadius, Pos2, Rect, Ui, Vec2, vec2};
 
 use crate::access::{AccessNode, AccessRole, AccessTree};
 use crate::design::SIZE_BODY;
 
-/// Key of the node in the access tree.
+/// Key of the quiz's node in the access tree.
 const NODE_KEY: &str = "quiz-time";
+/// How the key of a question's node starts; the slide id follows, so each question's time
+/// is spoken when it first shows.
+const QUESTION_KEY: &str = "question-time:";
 /// Key of the node that stands for a covered slide.
 const PAUSED_KEY: &str = "quiz-paused";
 const MARGIN: f32 = 8.0;
@@ -25,20 +28,59 @@ fn clock_text(remaining_s: u64) -> String {
     }
 }
 
-/// Paint the time under `top` in `area`, at the side a line ends. Returns its rect. It
+/// One time on screen: of the question or of the quiz.
+struct Shown<'a> {
+    key: String,
+    label: &'a str,
+    time: QuizTimeLeft,
+}
+
+impl Shown<'_> {
+    fn value(&self) -> Option<String> {
+        (!self.time.up).then(|| clock_text(self.time.remaining_s))
+    }
+}
+
+/// The times to show, the question's first.
+fn shown<'a>(player: &'a Player<'_>) -> Vec<Shown<'a>> {
+    let course = player.course();
+    let label = |time: &QuizTimeLeft, left: &'static str, up: &'static str| {
+        course.chrome_string(if time.up { up } else { left })
+    };
+    let question = player.question_time_left().map(|time| Shown {
+        key: format!(
+            "{QUESTION_KEY}{}",
+            player.current_slide().map_or("", |slide| slide.id.as_str())
+        ),
+        label: label(&time, "questionTime", "questionTimeUp"),
+        time,
+    });
+    let quiz = player.quiz_time_left().map(|time| Shown {
+        key: NODE_KEY.to_owned(),
+        label: label(&time, "quizTime", "quizTimeUp"),
+        time,
+    });
+    [question, quiz]
+        .into_iter()
+        .flatten()
+        .filter(|shown| !shown.label.is_empty())
+        .collect()
+}
+
+/// Paint the times under `top` in `area`, at the side a line ends. Returns its rect. It
 /// takes no clicks.
 pub(crate) fn draw(ui: &Ui, player: &Player<'_>, area: Rect, top: f32) -> Option<Rect> {
-    let time = player.quiz_time_left()?;
-    let course = player.course();
-    let text = if time.up {
-        course.chrome_string("quizTimeUp").to_owned()
-    } else {
-        format!(
-            "{}: {}",
-            course.chrome_string("quizTime"),
-            clock_text(time.remaining_s)
-        )
-    };
+    let text = shown(player)
+        .iter()
+        .map(|shown| match shown.value() {
+            Some(value) => format!("{}: {value}", shown.label),
+            None => shown.label.to_owned(),
+        })
+        .collect::<Vec<_>>()
+        .join("\n");
+    if text.is_empty() {
+        return None;
+    }
     let (bar, text_color, _) = crate::player_frame::bar_colors(player);
     let width = area.width() - 2.0 * (MARGIN + PADDING.x);
     if !area.is_finite() || !top.is_finite() || width < 1.0 {
@@ -67,41 +109,38 @@ pub(crate) fn draw(ui: &Ui, player: &Player<'_>, area: Rect, top: f32) -> Option
     Some(rect)
 }
 
-/// The access node for the time: a timer while the clock runs, a text once it is up.
-pub(crate) fn node(player: &Player<'_>, rect: Option<Rect>) -> Option<AccessNode> {
-    let time = player.quiz_time_left()?;
-    let course = player.course();
-    let label = course.chrome_string(if time.up { "quizTimeUp" } else { "quizTime" });
-    if label.is_empty() {
-        return None;
-    }
-    Some(AccessNode {
-        key: NODE_KEY.to_owned(),
-        role: if time.up {
-            AccessRole::Text
-        } else {
-            AccessRole::Timer
-        },
-        label: label.to_owned(),
-        value: (!time.up).then(|| clock_text(time.remaining_s)),
-        options: vec![
-            ("seconds".to_owned(), time.remaining_s.to_string()),
-            ("limit".to_owned(), time.limit_s.to_string()),
-        ],
-        checked: None,
-        pressed: None,
-        expanded: None,
-        hint: None,
-        parent: None,
-        labelled_by: None,
-        described_by: None,
-        radio_group: None,
-        disabled: false,
-        current: false,
-        target: None,
-        rect: rect.unwrap_or(Rect::NOTHING),
-        screen: true,
-    })
+/// The access nodes for the times: a timer while the clock runs, a text once it is up.
+pub(crate) fn nodes(player: &Player<'_>, rect: Option<Rect>) -> Vec<AccessNode> {
+    shown(player)
+        .into_iter()
+        .map(|shown| AccessNode {
+            role: if shown.time.up {
+                AccessRole::Text
+            } else {
+                AccessRole::Timer
+            },
+            label: shown.label.to_owned(),
+            value: shown.value(),
+            options: vec![
+                ("seconds".to_owned(), shown.time.remaining_s.to_string()),
+                ("limit".to_owned(), shown.time.limit_s.to_string()),
+            ],
+            key: shown.key,
+            checked: None,
+            pressed: None,
+            expanded: None,
+            hint: None,
+            parent: None,
+            labelled_by: None,
+            described_by: None,
+            radio_group: None,
+            disabled: false,
+            current: false,
+            target: None,
+            rect: rect.unwrap_or(Rect::NOTHING),
+            screen: true,
+        })
+        .collect()
 }
 
 /// Paint an opaque card over `area` while a quiz with a time limit is paused, so its
@@ -153,11 +192,7 @@ pub(crate) fn is_paused(node: &AccessNode) -> bool {
 }
 
 pub(crate) fn is_node(node: &AccessNode) -> bool {
-    node.key == NODE_KEY
-}
-
-fn find(tree: &AccessTree) -> Option<&AccessNode> {
-    tree.nodes.iter().find(|node| is_node(node))
+    node.key == NODE_KEY || node.key.starts_with(QUESTION_KEY)
 }
 
 fn number(node: &AccessNode, name: &str) -> u64 {
@@ -177,11 +212,22 @@ fn passed_a_point(before: u64, now: u64, limit: u64) -> bool {
         .any(|point| point > 0 && point < limit && before > point && now <= point)
 }
 
-/// What to say about the time: when it first shows, at the points of
+/// What to say about the times: when one first shows, at the points of
 /// [`passed_a_point`], and when it is up.
 pub(crate) fn announcement(previous: Option<&AccessTree>, current: &AccessTree) -> Option<String> {
-    let now = find(current)?;
-    let before = previous.and_then(find);
+    current
+        .nodes
+        .iter()
+        .filter(|node| is_node(node))
+        .filter_map(|now| {
+            let before =
+                previous.and_then(|tree| tree.nodes.iter().find(|node| node.key == now.key));
+            announce(before, now)
+        })
+        .reduce(|first, second| sentences(&first, &second))
+}
+
+fn announce(before: Option<&AccessNode>, now: &AccessNode) -> Option<String> {
     let up = now.role == AccessRole::Text;
     let speak = match before {
         None => true,
@@ -195,10 +241,7 @@ pub(crate) fn announcement(previous: Option<&AccessTree>, current: &AccessTree) 
                 )
         }
     };
-    if !speak {
-        return None;
-    }
-    Some(match &now.value {
+    speak.then(|| match &now.value {
         Some(value) => format!("{}: {value}", now.label),
         None => now.label.clone(),
     })

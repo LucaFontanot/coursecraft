@@ -114,6 +114,8 @@ pub struct QuestionState {
     pub pick_on_slide: bool,
     /// Numeric: the answer is a count.
     pub how_many: bool,
+    /// Seconds to answer the question in.
+    pub time_limit_s: Option<u32>,
     pub pairs: Vec<MatchPair>,
     pub hotspot_image: Option<String>,
     pub regions: Vec<HotspotRegion>,
@@ -197,6 +199,7 @@ impl Default for QuestionState {
             drop_downs: false,
             pick_on_slide: false,
             how_many: false,
+            time_limit_s: None,
             pairs: Vec::new(),
             hotspot_image: None,
             regions: Vec::new(),
@@ -283,6 +286,7 @@ impl QuestionState {
             self.drop_downs = q.drop_downs;
             self.pick_on_slide = q.pick_on_slide;
             self.how_many = q.how_many;
+            self.time_limit_s = q.time_limit_s;
             self.pairs = q.pairs.clone();
             self.hotspot_image = q.hotspot_image.clone();
             self.regions = q.regions.clone();
@@ -342,6 +346,7 @@ impl QuestionState {
             self.drop_downs = false;
             self.pick_on_slide = false;
             self.how_many = false;
+            self.time_limit_s = None;
             self.pairs.clear();
             self.hotspot_image = None;
             self.regions.clear();
@@ -396,6 +401,7 @@ impl QuestionState {
             drop_downs: self.drop_downs,
             pick_on_slide: self.pick_on_slide,
             how_many: self.how_many,
+            time_limit_s: self.time_limit_s,
             pairs: self.pairs.clone(),
             hotspot_image: self.hotspot_image.clone(),
             regions: self.regions.clone(),

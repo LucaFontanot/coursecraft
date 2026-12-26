@@ -311,7 +311,7 @@ impl<'c> Player<'c> {
     }
 
     /// Whether the clocks stand still: the learner paused the player, or is reviewing.
-    fn quiz_clocks_held(&self) -> bool {
+    pub(super) fn quiz_clocks_held(&self) -> bool {
         (self.st.player_paused && !self.dialog_layer_open()) || self.st.reviewing_from.is_some()
     }
 
@@ -426,7 +426,7 @@ impl<'c> Player<'c> {
     /// Whether the question on screen holds an answer the learner gave and did not
     /// submit. An answer Submit would refuse as incomplete is not one, nor is a wrong
     /// answer that was submitted and not changed since.
-    fn has_unsent_answer(&self, slide: &Slide) -> bool {
+    pub(super) fn has_unsent_answer(&self, slide: &Slide) -> bool {
         let Some(question) = &slide.question else {
             return false;
         };
@@ -558,15 +558,17 @@ impl<'c> Player<'c> {
             })
     }
 
-    /// Whether the player is paused over a question of a quiz whose clock would run, on
-    /// the slide or under the lightbox. Hosts cover it, and it takes no input.
+    /// Whether the player is paused over a question whose clock, or that of its quiz, would
+    /// run, on the slide or under the lightbox. Hosts cover it, and it takes no input.
     #[must_use]
     pub fn quiz_question_covered(&self) -> bool {
-        if !self.st.player_paused
-            || self.dialog_layer_open()
-            || self.st.reviewing_from.is_some()
-            || !self.st.quiz_clocks.values().any(|clock| clock.running)
-        {
+        if !self.st.player_paused || self.dialog_layer_open() || self.st.reviewing_from.is_some() {
+            return false;
+        }
+        if self.question_clock_waits() {
+            return true;
+        }
+        if !self.st.quiz_clocks.values().any(|clock| clock.running) {
             return false;
         }
         let under = self
@@ -602,11 +604,12 @@ impl<'c> Player<'c> {
             })
     }
 
-    /// Whether the question on screen is closed because its quiz ran out of time.
+    /// Whether the question on screen is closed because its quiz, or the question itself,
+    /// ran out of time.
     #[must_use]
     pub fn quiz_time_over(&self) -> bool {
         self.current_slide()
-            .is_some_and(|slide| self.quiz_time_over_on(slide))
+            .is_some_and(|slide| self.quiz_time_over_on(slide) || self.question_time_over_on(slide))
     }
 
     /// The time to show: of the running clock that ends first, or, on the results slide
@@ -667,6 +670,7 @@ impl<'c> Player<'c> {
                 let into_second = clock.remaining_ms.saturating_sub(1) % 1000;
                 u32::try_from(into_second.saturating_add(1)).unwrap_or(1000)
             })
+            .chain(self.question_clock_next_wake())
             .min()
     }
 

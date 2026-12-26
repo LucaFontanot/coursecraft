@@ -1076,6 +1076,11 @@ pub enum Effect {
         quiz: Option<String>,
         remaining_s: u64,
     },
+    /// The clock of a question started, passed a whole minute or ran out (0).
+    QuestionTime {
+        slide: String,
+        remaining_s: u64,
+    },
     Completion {
         status: CompletionStatus,
     },
@@ -1159,7 +1164,15 @@ pub struct QuizClock {
     pub pending_submit: bool,
 }
 
-/// The time left in a quiz, for the player to show.
+/// The clock of a question with a time limit. It runs while the question is on screen.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct QuestionClock {
+    pub remaining_ms: u64,
+    /// The time ran out: the question is closed.
+    pub expired: bool,
+}
+
+/// The time left in a quiz or for a question, for the player to show.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct QuizTimeLeft {
     /// Whole seconds left, rounded up.
@@ -1458,6 +1471,10 @@ pub struct PlayerState {
     /// the course-wide quiz) to its clock. Saved in suspend data.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub quiz_clocks: BTreeMap<String, QuizClock>,
+    /// Time left in each question with a time limit that was seen: slide id to its clock.
+    /// Saved in suspend data.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub question_clocks: BTreeMap<String, QuestionClock>,
     /// Runtime-only: slide id review started from, while reviewing. Never in
     /// suspend data.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -3145,7 +3162,7 @@ impl<'c> Player<'c> {
         if self.st.reviewing_from.is_some() && slide.question.is_some() {
             return true;
         }
-        if self.quiz_time_over_on(slide) {
+        if self.quiz_time_over_on(slide) || self.question_time_over_on(slide) {
             return true;
         }
         let (Some(q), Some(a)) = (&slide.question, self.st.answers.get(&slide.id)) else {
@@ -4669,6 +4686,8 @@ mod next_waits_for_videos_tests;
 mod preview_subset_tests;
 #[cfg(test)]
 mod question_kinds_tests;
+#[cfg(test)]
+mod question_time_tests;
 #[cfg(test)]
 mod quiz_draw_tests;
 #[cfg(test)]

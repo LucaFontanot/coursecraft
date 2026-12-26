@@ -10,6 +10,33 @@ use serde_json::{Value as Json, json};
 use super::{bad, keep_valid, obj, opt, req, text};
 use crate::{EngineError, Result, Session};
 
+/// The `time_limit_s` of a quiz or a question: `None` when it is not there, `Some(None)` for
+/// null, which takes the limit away.
+pub(super) fn time_limit(
+    cmd: &str,
+    map: &serde_json::Map<String, Json>,
+) -> Result<Option<Option<u32>>> {
+    let Some(value) = map.get("time_limit_s") else {
+        return Ok(None);
+    };
+    if value.is_null() {
+        return Ok(Some(None));
+    }
+    value
+        .as_u64()
+        .and_then(|seconds| u32::try_from(seconds).ok())
+        .filter(|seconds| (MIN_QUIZ_TIME_LIMIT_S..=MAX_QUIZ_TIME_LIMIT_S).contains(seconds))
+        .map(|seconds| Some(Some(seconds)))
+        .ok_or_else(|| {
+            bad(
+                cmd,
+                format!(
+                    "`time_limit_s` must be {MIN_QUIZ_TIME_LIMIT_S}..={MAX_QUIZ_TIME_LIMIT_S} or null"
+                ),
+            )
+        })
+}
+
 /// `base` with the quiz settings `p` names. A key that is not there keeps its value.
 fn merged_settings(cmd: &str, p: &Json, mut base: QuizSettings) -> Result<QuizSettings> {
     let map = obj(cmd, p)?;
@@ -20,22 +47,8 @@ fn merged_settings(cmd: &str, p: &Json, mut base: QuizSettings) -> Result<QuizSe
             _ => return Err(bad(cmd, "`passing_percent` must be an integer 0..=100")),
         },
     }
-    match map.get("time_limit_s") {
-        None => {}
-        Some(Json::Null) => base.time_limit_s = None,
-        Some(value) => match value.as_u64().and_then(|n| u32::try_from(n).ok()) {
-            Some(s) if (MIN_QUIZ_TIME_LIMIT_S..=MAX_QUIZ_TIME_LIMIT_S).contains(&s) => {
-                base.time_limit_s = Some(s);
-            }
-            _ => {
-                return Err(bad(
-                    cmd,
-                    format!(
-                        "`time_limit_s` must be {MIN_QUIZ_TIME_LIMIT_S}..={MAX_QUIZ_TIME_LIMIT_S} or null"
-                    ),
-                ));
-            }
-        },
+    if let Some(limit) = time_limit(cmd, map)? {
+        base.time_limit_s = limit;
     }
     if let Some(on) = opt(cmd, p, "review_hide_correct")? {
         base.review_hide_correct = on;

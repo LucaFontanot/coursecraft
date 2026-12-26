@@ -149,3 +149,18 @@ fn how_many_belongs_to_a_numeric_question_and_warns_about_an_answer_nobody_can_g
     assert!(has(&messages(ask("numeric", -1.0)), "not a count"));
     assert!(has(&messages(ask("essay", 3.0)), "how_many"));
 }
+
+#[test]
+fn a_question_takes_the_same_time_limits_as_a_quiz() {
+    let ask = |seconds: u32| {
+        errors(
+            json!({ "kind": "multiple_choice", "prompt": "P", "time_limit_s": seconds,
+            "choices": [{ "id": "a", "text": "A", "correct": true }, { "id": "b", "text": "B" }] }),
+        )
+    };
+    assert!(ask(10).is_empty());
+    assert!(ask(86_400).is_empty());
+    for seconds in [0, 9, 86_401] {
+        assert!(ask(seconds).iter().any(|m| m.contains("time limit")));
+    }
+}

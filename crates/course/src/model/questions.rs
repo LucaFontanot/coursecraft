@@ -80,6 +80,11 @@ pub struct Question {
     /// or stepped with buttons. Omitted when false.
     #[serde(default, skip_serializing_if = "is_false")]
     pub how_many: bool,
+    /// Seconds the learner has to answer, counted while the question is on screen. When
+    /// they end, the answer is submitted as it stands and the question takes no more.
+    /// Omitted without a limit.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub time_limit_s: Option<u32>,
     /// Left/right pairs for a matching question. Omitted when empty.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub pairs: Vec<MatchPair>,

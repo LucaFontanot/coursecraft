@@ -940,11 +940,15 @@ pub(super) fn question_set_options(s: &mut Session, p: &Json) -> Result<Json> {
     let drop_downs: Option<bool> = opt(C, p, "drop_downs")?;
     let pick_on_slide: Option<bool> = opt(C, p, "pick_on_slide")?;
     let how_many: Option<bool> = opt(C, p, "how_many")?;
+    let time_limit = super::quiz::time_limit(C, super::obj(C, p)?)?;
     {
         let q = question_of(s, &sid)?;
         if let Some(on) = drop_downs {
             require_kind(q, QuestionKind::Sequence, C)?;
             q.drop_downs = on;
+        }
+        if let Some(limit) = time_limit {
+            q.time_limit_s = limit;
         }
         if let Some(on) = how_many {
             require_kind(q, QuestionKind::Numeric, C)?;

@@ -8,6 +8,7 @@ mod layers_states;
 mod menu;
 mod navigation;
 mod player_buttons;
+mod question_time;
 mod questions;
 mod quiz;
 mod restart;
@@ -690,9 +691,13 @@ impl<'c> Player<'c> {
                 let scaled = self.scale_tick(*ms);
                 self.tick(scaled, &mut q, out, trace.as_deref_mut(), &mut budget);
                 self.tick_quiz_clocks(*ms, &mut q, out);
+                self.tick_question_clocks(*ms, &mut q, out);
                 self.move_background_level(*ms);
             }
-            Input::TimeAway { ms } => self.tick_quiz_clocks(*ms, &mut q, out),
+            Input::TimeAway { ms } => {
+                self.tick_quiz_clocks(*ms, &mut q, out);
+                self.tick_question_clocks(*ms, &mut q, out);
+            }
             Input::OpenResource { resource } => {
                 self.open_resource_input(resource, out);
                 return;

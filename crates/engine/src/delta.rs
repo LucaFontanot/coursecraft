@@ -4179,6 +4179,7 @@ mod tests {
                 drop_downs: false,
                 pick_on_slide: false,
                 how_many: false,
+                time_limit_s: None,
                 pairs: Vec::new(),
                 hotspot_image: None,
                 regions: Vec::new(),

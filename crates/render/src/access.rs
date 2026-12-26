@@ -1633,9 +1633,7 @@ fn notice_nodes(
             });
         }
     }
-    if let Some(node) = crate::quiz_time::node(player, frame.quiz_time_rect()) {
-        nodes.push(node);
-    }
+    nodes.extend(crate::quiz_time::nodes(player, frame.quiz_time_rect()));
     if let Some(text) = review_banner_text(player) {
         nodes.push(AccessNode {
             key: "review".to_owned(),

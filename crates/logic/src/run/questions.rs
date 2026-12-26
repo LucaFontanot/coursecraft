@@ -457,13 +457,13 @@ impl<'c> Player<'c> {
     }
 
     pub(super) fn grade(&mut self, q: &mut Queue, out: &mut Vec<Effect>) {
-        self.grade_question(true, q, out);
+        self.grade_question(Submission::Learner, q, out);
     }
 
     /// The time of the quiz is up: grade what is on screen, with no feedback layer. A
     /// missing or incomplete answer stays unanswered.
     pub(super) fn grade_at_time_limit(&mut self, q: &mut Queue, out: &mut Vec<Effect>) {
-        self.grade_question(false, q, out);
+        self.grade_question(Submission::QuizTime, q, out);
     }
 
     /// Whether this result is the one already sent for `slide` before a resume. What was
@@ -489,7 +489,8 @@ impl<'c> Player<'c> {
                 .is_some_and(|sent| sent.correct == correct && sent.points == points)
     }
 
-    fn grade_question(&mut self, by_learner: bool, q: &mut Queue, out: &mut Vec<Effect>) {
+    pub(super) fn grade_question(&mut self, by: Submission, q: &mut Queue, out: &mut Vec<Effect>) {
+        let by_learner = by == Submission::Learner;
         let Some(slide) = self.slide() else { return };
         let Some(question) = &slide.question else {
             warn(out, "submit_question on a slide without a question");
@@ -580,7 +581,8 @@ impl<'c> Player<'c> {
         let slide_id = slide.id.clone();
         let prev = self.st.answers.get(&slide_id).map_or(0, |a| a.attempts);
         let attempts = prev.saturating_add(1);
-        let still_open = !correct && (limit == 0 || attempts < limit);
+        let still_open =
+            !correct && by != Submission::QuestionTime && (limit == 0 || attempts < limit);
         let by_choice = choice_feedback(question, &self.st.selected)
             .or_else(|| self.object_feedback_layer(question));
         // A wrong answer with attempts left shows the try again layer when one is
@@ -644,7 +646,11 @@ impl<'c> Player<'c> {
                 object_states,
             },
         );
-        let attempts_left = (limit != 0).then(|| limit.saturating_sub(attempts));
+        let attempts_left = if by == Submission::QuestionTime {
+            Some(0)
+        } else {
+            (limit != 0).then(|| limit.saturating_sub(attempts))
+        };
         out.push(Effect::QuestionAnswered {
             slide: slide_id.clone(),
             correct,
@@ -702,7 +708,7 @@ impl<'c> Player<'c> {
                 }
             }
         }
-        if let Some(layer) = feedback.filter(|_| by_learner) {
+        if let Some(layer) = feedback.filter(|_| by != Submission::QuizTime) {
             self.show_layer(&layer, None, q, out);
         }
     }
@@ -842,6 +848,7 @@ impl<'c> Player<'c> {
         }
         self.st.answers.retain(|id, _| keep(id));
         self.st.review_answers.retain(|id, _| keep(id));
+        self.st.question_clocks.retain(|id, _| keep(id));
         self.st.selected.clear();
         self.st.text_entry.clear();
         self.st.sequence.clear();
@@ -1295,6 +1302,16 @@ fn ranked_items(
         })
         .map(|item| item.id.clone())
         .collect()
+}
+
+/// Who or what submits an answer.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Submission {
+    Learner,
+    /// The time of the quiz is up: no feedback layer.
+    QuizTime,
+    /// The time of the question is up: the last attempt, with its feedback.
+    QuestionTime,
 }
 
 /// What is kept of an entry in a "how many" question: its digits, without leading zeros

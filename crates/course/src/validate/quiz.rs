@@ -14,6 +14,7 @@ const MAX_DRAW_GROUP_CHARS: usize = 128;
 
 pub(super) fn check_question_options(cx: &mut Ctx<'_>, q: &Question) {
     check_penalty(cx, "penalty", q.penalty);
+    check_time_limit(cx, q.time_limit_s);
     if q.draw_group.trim() != q.draw_group
         || q.draw_group.chars().count() > MAX_DRAW_GROUP_CHARS
         || q.draw_group.chars().any(char::is_control)
@@ -40,14 +41,11 @@ fn check_settings(cx: &mut Ctx<'_>, settings: &QuizSettings) {
     if settings.passing_percent > 100 {
         cx.err_at("passing_percent", "passing_percent must be 0..=100");
     }
-    check_time_limit(cx, settings);
+    check_time_limit(cx, settings.time_limit_s);
 }
 
-fn check_time_limit(cx: &mut Ctx<'_>, settings: &QuizSettings) {
-    if settings
-        .time_limit_s
-        .is_some_and(|s| !(MIN_QUIZ_TIME_LIMIT_S..=MAX_QUIZ_TIME_LIMIT_S).contains(&s))
-    {
+fn check_time_limit(cx: &mut Ctx<'_>, seconds: Option<u32>) {
+    if seconds.is_some_and(|s| !(MIN_QUIZ_TIME_LIMIT_S..=MAX_QUIZ_TIME_LIMIT_S).contains(&s)) {
         cx.err_at(
             "time_limit_s",
             format!(
@@ -62,7 +60,7 @@ fn check_time_limit(cx: &mut Ctx<'_>, settings: &QuizSettings) {
 pub(super) fn check_quizzes(course: &Course, cx: &mut Ctx<'_>) {
     if let Some(quiz) = &course.quiz {
         // `passing_percent` is checked with the course header.
-        cx.with_field("quiz", |cx| check_time_limit(cx, quiz));
+        cx.with_field("quiz", |cx| check_time_limit(cx, quiz.time_limit_s));
     }
     if let Some(penalty) = course.question_defaults.penalty {
         cx.with_field("question_defaults", |cx| {

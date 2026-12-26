@@ -813,7 +813,9 @@ impl LmsBridge {
                 }
                 // The time left is saved each minute, so a page that closes without
                 // notice gives back a minute at most.
-                Effect::QuizTime { .. } | Effect::QuizResult { .. } => {
+                Effect::QuizTime { .. }
+                | Effect::QuestionTime { .. }
+                | Effect::QuizResult { .. } => {
                     durable_changed = true;
                     needs_commit = true;
                 }

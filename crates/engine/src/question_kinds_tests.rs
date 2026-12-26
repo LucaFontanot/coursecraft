@@ -250,3 +250,27 @@ fn a_spreadsheet_brings_rankings_and_counts() {
             "bank": "Other" }),
     );
 }
+
+#[test]
+fn a_question_gets_and_loses_its_time_limit() {
+    let mut s = session(
+        json!({ "kind": "multiple_choice", "prompt": "P", "choices": [
+        { "id": "a", "text": "A", "correct": true }, { "id": "b", "text": "B" }] }),
+    );
+    let set = |s: &mut Session, limit: Json| {
+        ok(
+            s,
+            "question.set_options",
+            json!({ "slide": "q", "time_limit_s": limit }),
+        );
+    };
+    set(&mut s, json!(45));
+    assert_eq!(question(&s).time_limit_s, Some(45));
+    refused(
+        &mut s,
+        "question.set_options",
+        json!({ "slide": "q", "time_limit_s": 5 }),
+    );
+    set(&mut s, Json::Null);
+    assert_eq!(question(&s).time_limit_s, None);
+}

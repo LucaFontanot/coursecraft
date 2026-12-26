@@ -16,6 +16,8 @@ use crate::grid_panel::committed_drag;
 
 /// The time a new limit starts with: ten minutes.
 const NEW_TIME_LIMIT_S: u32 = 600;
+/// The limit a question starts with.
+const NEW_QUESTION_LIMIT_S: u32 = 60;
 
 /// A text field whose draft is kept while it is typed in. Returns the text once, when the
 /// field is left and it changed.
@@ -43,6 +45,27 @@ fn settings_labels() -> [&'static str; 3] {
     [tl!("Passing score"), tl!("Time limit"), tl!("Review")]
 }
 
+/// Minutes and seconds of a time limit. Returns the new limit once it is set.
+fn limit_fields(ui: &mut Ui, id: Id, limit: u32) -> Option<u32> {
+    let (_, minutes) = committed_drag(ui, id.with("minutes"), limit / 60, |d| {
+        d.speed(0.1)
+            .range(0..=MAX_QUIZ_TIME_LIMIT_S / 60)
+            .suffix(tl!(" min"))
+    });
+    let (_, seconds) = committed_drag(ui, id.with("seconds"), limit % 60, |d| {
+        d.speed(0.2).range(0..=59).suffix(tl!(" s"))
+    });
+    if minutes.is_none() && seconds.is_none() {
+        return None;
+    }
+    let total = minutes
+        .unwrap_or(limit / 60)
+        .saturating_mul(60)
+        .saturating_add(seconds.unwrap_or(limit % 60))
+        .clamp(MIN_QUIZ_TIME_LIMIT_S, MAX_QUIZ_TIME_LIMIT_S);
+    (total != limit).then_some(total)
+}
+
 /// The time limit and review rows of a quiz. Returns the parameters to change.
 fn settings_rows(ui: &mut Ui, form: &Form, id: Id, settings: QuizSettings) -> Option<Json> {
     let mut patch = None;
@@ -56,26 +79,10 @@ fn settings_rows(ui: &mut Ui, form: &Form, id: Id, settings: QuizSettings) -> Op
         {
             patch = Some(json!({ "time_limit_s": limited.then_some(NEW_TIME_LIMIT_S) }));
         }
-        let Some(limit) = settings.time_limit_s else {
-            return;
-        };
-        let (_, minutes) = committed_drag(ui, id.with("minutes"), limit / 60, |d| {
-            d.speed(0.1)
-                .range(0..=MAX_QUIZ_TIME_LIMIT_S / 60)
-                .suffix(tl!(" min"))
-        });
-        let (_, seconds) = committed_drag(ui, id.with("seconds"), limit % 60, |d| {
-            d.speed(0.2).range(0..=59).suffix(tl!(" s"))
-        });
-        if minutes.is_some() || seconds.is_some() {
-            let total = minutes
-                .unwrap_or(limit / 60)
-                .saturating_mul(60)
-                .saturating_add(seconds.unwrap_or(limit % 60))
-                .clamp(MIN_QUIZ_TIME_LIMIT_S, MAX_QUIZ_TIME_LIMIT_S);
-            if total != limit {
-                patch = Some(json!({ "time_limit_s": total }));
-            }
+        if let Some(limit) = settings.time_limit_s
+            && let Some(total) = limit_fields(ui, id, limit)
+        {
+            patch = Some(json!({ "time_limit_s": total }));
         }
     });
     form.row_top(ui, tl!("Review"), |ui, _| {
@@ -384,6 +391,23 @@ pub(crate) fn question_options_ui(
         {
             *committed = true;
         }
+    }
+    let mut limited = editor.ui.question.time_limit_s.is_some();
+    if crate::widgets::checkbox(ui, &mut limited, tl!("Limit the time for this question"))
+        .on_hover_text(tl!(
+            "The clock runs while the question is on screen. When it ends, the answer is submitted as it stands and the question closes."
+        ))
+        .changed()
+    {
+        editor.ui.question.time_limit_s = limited.then_some(NEW_QUESTION_LIMIT_S);
+        *committed = true;
+    }
+    let limit_id = ui.id().with(("question-limit", &slide.id));
+    if let Some(limit) = editor.ui.question.time_limit_s
+        && let Some(total) = limit_fields(ui, limit_id, limit)
+    {
+        editor.ui.question.time_limit_s = Some(total);
+        *committed = true;
     }
     if editor.session.course.bank_slide(&slide.id).is_some() {
         ui.label(tl!("Draw group"));
