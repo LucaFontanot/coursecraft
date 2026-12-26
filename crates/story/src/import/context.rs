@@ -132,9 +132,19 @@ impl<'p> Ctx<'p> {
         slide: usize,
         what: &str,
     ) -> Option<String> {
+        self.media_at(asset, Some(slide), what)
+    }
+
+    /// [`Ctx::media_for`] for a file no slide owns (`slide` is `None`), such as the logo.
+    pub(crate) fn media_at(
+        &mut self,
+        asset: Option<&str>,
+        slide: Option<usize>,
+        what: &str,
+    ) -> Option<String> {
         let Some(def) = asset.and_then(|g| self.library.get(g)) else {
             self.report.note(
-                Some(slide),
+                slide,
                 NoteKind::Media,
                 format!("{what} without a media entry"),
             );
@@ -150,11 +160,8 @@ impl<'p> Ctx<'p> {
                 .and_then(|parts| parts.first().cloned())
         });
         let Some(part) = part else {
-            self.report.note(
-                Some(slide),
-                NoteKind::Media,
-                format!("{what} file not found"),
-            );
+            self.report
+                .note(slide, NoteKind::Media, format!("{what} file not found"));
             return None;
         };
         if let Some(path) = self.copied.get(&part) {
@@ -172,7 +179,7 @@ impl<'p> Ctx<'p> {
                 Some(vtt) => (vtt, Some("vtt")),
                 None => {
                     self.report.note(
-                        Some(slide),
+                        slide,
                         NoteKind::Media,
                         format!("{what} file has no readable cue"),
                     );
@@ -184,7 +191,7 @@ impl<'p> Ctx<'p> {
         };
         let Some(ext) = sniffed else {
             self.report.note(
-                Some(slide),
+                slide,
                 NoteKind::Media,
                 format!("{what} in an unsupported format"),
             );
@@ -192,7 +199,7 @@ impl<'p> Ctx<'p> {
         };
         if what == "captions" && ext != "vtt" {
             self.report.note(
-                Some(slide),
+                slide,
                 NoteKind::Media,
                 "captions entry is not a caption file".to_string(),
             );
@@ -214,14 +221,14 @@ impl<'p> Ctx<'p> {
     }
 
     /// EMF or WMF clip art, stored as an SVG that keeps its vectors.
-    fn metafile_media(&mut self, part: String, slide: usize, what: &str) -> Option<String> {
+    fn metafile_media(&mut self, part: String, slide: Option<usize>, what: &str) -> Option<String> {
         let bytes = self.pkg.get(&part)?;
         let converted =
             match coursecraft_media::metafile_to_svg(bytes, &coursecraft_media::BundledFonts) {
                 Ok(c) => c,
                 Err(e) => {
                     self.report.note(
-                        Some(slide),
+                        slide,
                         NoteKind::Media,
                         format!("{what} (EMF/WMF) could not be converted: {e}"),
                     );
@@ -237,7 +244,7 @@ impl<'p> Ctx<'p> {
         }
         if !lost.is_empty() {
             self.report.note(
-                Some(slide),
+                slide,
                 NoteKind::Media,
                 format!("{what} (EMF/WMF) imported without {}", lost.join(" and ")),
             );

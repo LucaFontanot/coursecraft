@@ -69,16 +69,12 @@ pub(super) fn convert(props: &Item) -> PlayerImport {
         if open_left {
             player.insert("layout".into(), json!("sidebar"));
         }
-        let outline_off = sidebar
-            .children("optionlist")
-            .take(16)
-            .flat_map(|list| list.children("listitems").take(1))
-            .flat_map(|items| items.children("listitem").take(32))
-            .any(|item| {
-                item.attr("name") == Some("outline") && item.attr("value") == Some("false")
-            });
-        if outline_off {
+        // `outline` is the menu, `transcript` the slide notes.
+        if tab(props, "outline") == Some(false) {
             player.insert("show_menu".into(), json!(false));
+        }
+        if tab(props, "transcript") == Some(true) {
+            player.insert("show_transcript".into(), json!(true));
         }
     }
 
@@ -110,8 +106,30 @@ pub(super) fn convert(props: &Item) -> PlayerImport {
     }
 }
 
+/// Whether a tab of the player is on (`sidebaroptions › options › optionlist › listitems ›
+/// listitem@name, @value`); `None` when the project does not say.
+pub(super) fn tab(props: &Item, name: &str) -> Option<bool> {
+    let item = props
+        .child("control_options")?
+        .child("optiongroups")?
+        .children("optiongroup")
+        .take(64)
+        .find(|g| g.attr("name") == Some("sidebaroptions"))?
+        .child("options")?
+        .children("optionlist")
+        .take(16)
+        .flat_map(|list| list.children("listitems").take(1))
+        .flat_map(|items| items.children("listitem").take(32))
+        .find(|item| item.attr("name") == Some(name))?;
+    match item.attr("value")? {
+        "true" => Some(true),
+        "false" => Some(false),
+        _ => None,
+    }
+}
+
 /// A boolean option anywhere in `group` (options nest: `seekbar › readonly`).
-fn option(group: &Item, name: &str) -> Option<bool> {
+pub(super) fn option(group: &Item, name: &str) -> Option<bool> {
     match option_value(group, name)?.trim() {
         "true" => Some(true),
         "false" => Some(false),

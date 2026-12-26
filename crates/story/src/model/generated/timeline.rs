@@ -1076,9 +1076,9 @@ element! {
 }
 
 element! {
-    /// `<marker>`: Timeline marker: name and time.
+    /// `<marker>`: Timeline marker: name and time → one cue point.
     ///
-    /// 🟡 Import: ignored.
+    /// 🟡 Import: mapped.
     ///
     /// Inside: `markers`.
     Marker = "marker" {
@@ -1090,13 +1090,13 @@ element! {
         ///
         /// ❓ Import: ignored. Seen as: int [1.0 … 20.0].
         id: Num = "id",
-        /// `@name`: ❓ Not studied yet.
+        /// `@name`: Its name → `cue_points[].name`; without one, `Cue` and its number.
         ///
-        /// ❓ Import: ignored. Seen as: text.
+        /// 🟡 Import: mapped. Seen as: text.
         name: String = "name",
-        /// `@t`: ❓ Not studied yet.
+        /// `@t`: Its time, ms → `cue_points[].at_ms`.
         ///
-        /// ❓ Import: ignored. Seen as: int [0.0 … 90250.0].
+        /// 🟡 Import: mapped. Seen as: int [0.0 … 90250.0].
         t: Num = "t",
         /// `@verG`: ❓ Not studied yet.
         ///
@@ -1106,9 +1106,9 @@ element! {
 }
 
 element! {
-    /// `<markers>`: Timeline markers.
+    /// `<markers>`: Timeline markers → `cue_points`.
     ///
-    /// 🟡 Import: ignored.
+    /// 🟡 Import: mapped.
     ///
     /// Inside: `tmProps`.
     ///
@@ -1418,9 +1418,9 @@ element! {
         ///
         /// ✅ Import: mapped. Seen as: bool.
         alwys_shw: Flag = "alwysShw",
-        /// `@assetStart`: Where media playback starts in the file.
+        /// `@assetStart`: Named as where playback starts in the file; `0` in every sample, so its unit and effect are not known.
         ///
-        /// 🟡 Import: ignored. Seen as: int [0.0 … 0.0].
+        /// ❓ Import: reported. Seen as: int [0.0 … 0.0].
         asset_start: Num = "assetStart",
         /// `@audioStart`: Where media playback starts in the file.
         ///
@@ -1986,9 +1986,9 @@ element! {
         ///
         /// ✅ Import: mapped. Seen as: bool.
         alwys_shw: Flag = "alwysShw",
-        /// `@assetStart`: Where media playback starts in the file.
+        /// `@assetStart`: Named as where playback starts in the file; `0` in every sample, so its unit and effect are not known.
         ///
-        /// 🟡 Import: ignored. Seen as: int [0.0 … 0.0].
+        /// ❓ Import: reported. Seen as: int [0.0 … 0.0].
         asset_start: Num = "assetStart",
         /// `@dur`: How long it shows → `timing.end_ms` unless it stays to the end.
         ///

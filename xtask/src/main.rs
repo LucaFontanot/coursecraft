@@ -16,6 +16,7 @@
 //! `--check` the `.story` field catalog) and `story-model` (generate or `--check` the
 //! typed `.story` model, or `--verify` it against a sample folder) and `story-import`
 //! (snapshot the import of a sample folder, or compare it with a snapshot),
+//! `story-inspect` (unpack a `.story` for study, or list what changed between two saves),
 //! `lms-conformance` (play the examples against scorm-again, lrsql, Moodle and
 //! ILIAS in Docker; see docs/testing/lms-conformance.md)
 //! and `icons` (regenerate the bundled Material icon data, see `icons.rs`).
@@ -37,6 +38,7 @@ mod mock_ai;
 mod mock_lrs;
 mod story_catalog;
 mod story_import;
+mod story_inspect;
 mod story_model;
 
 use std::fmt::Write as _;
@@ -1290,6 +1292,9 @@ fn main() -> ExitCode {
         "story-import" => story_import::run(std::env::args().skip(2))
             .map_err(|e| eprintln!("story-import: {e}"))
             .is_ok(),
+        "story-inspect" => story_inspect::run(std::env::args().skip(2))
+            .map_err(|e| eprintln!("story-inspect: {e}"))
+            .is_ok(),
         "story-model" => story_model::run(std::env::args().skip(2))
             .map_err(|e| eprintln!("story-model: {e}"))
             .is_ok(),
@@ -1372,7 +1377,7 @@ fn main() -> ExitCode {
         }
         _ => {
             eprintln!(
-                "usage: cargo xtask <layers|wasm|ci|icons|dep-src|build-player|package-example|perf|bench|mock-lrs|mock-ai|story-schema|published-schema|story-catalog|story-model|story-import>"
+                "usage: cargo xtask <layers|wasm|ci|icons|dep-src|build-player|package-example|perf|bench|mock-lrs|mock-ai|story-schema|published-schema|story-catalog|story-model|story-import|story-inspect>"
             );
             false
         }

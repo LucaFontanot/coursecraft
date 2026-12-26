@@ -15,8 +15,8 @@ use super::values::{elements, f, g, guid, n};
 use crate::NoteKind;
 use crate::model::{
     CondLst, Data, DataActSubType, DataAction, DataEvent, DropLst, Duration, Element, Frame, G,
-    Other, Scene, Shape, ShapeState, ShapeStateInclude, ShapeStatesNot, SldLayer, Slide, StateLst,
-    TrigCond, TrigCondAndOr, raw,
+    IntersectLst, Other, Scene, Shape, ShapeState, ShapeStateInclude, ShapeStatesNot, SldLayer,
+    Slide, StateLst, TrigCond, TrigCondAndOr, raw,
 };
 
 /// Most JavaScript kept from an Execute JavaScript trigger (the model's limit).
@@ -133,6 +133,8 @@ fn build(
         state_change_events(scx, info, p, data, event)?
     } else if data.event == Some(DataEvent::OnDrop) {
         drop_events(scx, p, data, event)?
+    } else if data.event == Some(DataEvent::OnIntersect) {
+        intersect_events(scx, p, data, event)?
     } else if click == PlayerClick::Submit {
         vec![(json!({ "event": "submit" }), None)]
     } else {
@@ -446,21 +448,7 @@ fn drop_events(
     event: &str,
 ) -> Res<Vec<(Value, Option<Value>)>> {
     let object = owner(p, event)?;
-    let mut targets: Vec<String> = Vec::new();
-    let listed = data
-        .first::<Shape>()
-        .and_then(|s| s.first::<DropLst>())
-        .into_iter()
-        .flat_map(|l| l.all::<G>())
-        .take(64);
-    for g in listed {
-        if let Some(id) = scx.scoped_id(p.layer, g.text().trim())
-            && *id != object
-            && !targets.contains(id)
-        {
-            targets.push(id.clone());
-        }
-    }
+    let targets = listed_objects::<DropLst>(scx, p, data, &object);
     if targets.is_empty() {
         return skip("event OnDrop without a drop target that was imported");
     }
@@ -473,6 +461,59 @@ fn drop_events(
             )
         })
         .collect())
+}
+
+/// `OnIntersect`: the trigger's owner meets one of the objects in
+/// `shape › intersectLst`, one `objects_intersect` trigger per object (the first 64).
+fn intersect_events(
+    scx: &SlideCx<'_>,
+    p: &PendingTrigger<'_>,
+    data: &Data,
+    event: &str,
+) -> Res<Vec<(Value, Option<Value>)>> {
+    let object = owner(p, event)?;
+    let mut others = listed_objects::<IntersectLst>(scx, p, data, &object);
+    // Two objects meet: a group is no object of its own.
+    others.retain(|id| id.starts_with("obj") || id.starts_with("mobj"));
+    if others.is_empty() {
+        return skip("event OnIntersect without an object that was imported");
+    }
+    Ok(others
+        .into_iter()
+        .map(|other| {
+            (
+                json!({ "event": "objects_intersect", "a": object, "b": other }),
+                None,
+            )
+        })
+        .collect())
+}
+
+/// The imported objects a trigger lists in `shape › L` (the first 64), without its
+/// owner and without repeats.
+fn listed_objects<L: Element>(
+    scx: &SlideCx<'_>,
+    p: &PendingTrigger<'_>,
+    data: &Data,
+    owner: &str,
+) -> Vec<String> {
+    let mut found: Vec<String> = Vec::new();
+    let listed = data
+        .first::<Shape>()
+        .and_then(|s| s.first::<L>())
+        .into_iter()
+        .flat_map(|l| l.children())
+        .filter_map(G::from_item)
+        .take(64);
+    for g in listed {
+        if let Some(id) = scx.scoped_id(p.layer, g.text().trim())
+            && id != owner
+            && !found.contains(id)
+        {
+            found.push(id.clone());
+        }
+    }
+    found
 }
 
 fn object_ref(scx: &SlideCx<'_>, layer: Option<usize>, g: Option<&str>, what: &str) -> Res<String> {

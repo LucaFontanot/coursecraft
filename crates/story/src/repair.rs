@@ -30,6 +30,7 @@ const REMOVABLE_FIELDS: &[&str] = &[
     "entrance",
     "exit",
     "condition",
+    "link",
 ];
 
 /// Parse `course` and validate it, removing refused parts until it is valid.
@@ -181,7 +182,54 @@ fn slide_of(course: &Value, path: &str) -> Option<usize> {
 
 #[cfg(test)]
 mod tests {
-    use super::{Target, removable};
+    use serde_json::json;
+
+    use super::{Target, removable, validated};
+    use crate::{ImportReport, NoteKind};
+
+    #[test]
+    fn a_refused_text_link_is_removed_and_its_text_stays() {
+        let run =
+            |slide: &str| json!({ "text": "Here", "link": { "type": "slide", "slide": slide } });
+        let object = |id: &str, slide: &str| {
+            json!({
+                "id": id,
+                "name": id,
+                "frame": { "x": 0.0, "y": 0.0, "w": 100.0, "h": 40.0 },
+                "kind": { "type": "text", "text": "Here", "runs": [run(slide)] },
+            })
+        };
+        let course = json!({
+            "schema_version": coursecraft_course::SCHEMA_VERSION,
+            "id": "made-up",
+            "title": "Made up",
+            "slide_size": { "w": 1280, "h": 720 },
+            "scenes": [{ "id": "scene1", "title": "One", "slides": [{
+                "id": "slide1",
+                "title": "One",
+                "objects": [object("a", "gone"), object("b", "slide1")],
+            }] }],
+        });
+        let mut report = ImportReport::default();
+        let course = validated(course, &mut report).unwrap();
+        let links: Vec<bool> = course.scenes[0].slides[0]
+            .objects
+            .iter()
+            .map(|o| match &o.kind {
+                coursecraft_course::ObjectKind::Text { text, runs, .. } => {
+                    assert_eq!(text, "Here");
+                    runs.iter().any(|r| r.link.is_some())
+                }
+                other => panic!("not a text: {other:?}"),
+            })
+            .collect();
+        assert_eq!(links, [false, true]);
+        assert!(
+            matches!(report.notes.as_slice(), [n] if n.kind == NoteKind::Repaired && n.detail.starts_with("link removed")),
+            "{:?}",
+            report.notes
+        );
+    }
 
     #[test]
     fn innermost_removable_piece_is_chosen() {
