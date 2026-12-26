@@ -884,6 +884,7 @@ fn review_pictures_of_tall_slides_fit_on_a_landscape_page() {
             height: h,
             notes: String::new(),
             text: Vec::new(),
+            sections: Vec::new(),
         };
         let (cx, cy) = crate::docx::picture_extent(&page);
         // 635 EMU per twip; a page is 11906 twips tall with 720-twip margins.
@@ -1642,6 +1643,7 @@ fn m53_b34_docx_emits_br_for_newlines_and_pdf_encodes_unicode_title_utf16be() {
         height: 100,
         notes: "Note 1\r\nNote 2".to_owned(),
         text: vec!["Line A\nLine B".to_owned()],
+        sections: Vec::new(),
     };
 
     let docx = write_docx(&course, std::slice::from_ref(&page)).expect("write docx");
@@ -2042,6 +2044,7 @@ fn m108_b10_western_document_is_byte_identical() {
         height: 0,
         notes: "Crème brûlée – naïve façade.".to_owned(),
         text: vec!["Plain western text 123.".to_owned()],
+        sections: Vec::new(),
     };
     let pdf = write_pdf(&course, std::slice::from_ref(&page)).expect("write pdf");
     assert_eq!(check_pdf(&pdf), 1);
@@ -2094,6 +2097,7 @@ fn plain_page(heading: &str, notes: &str, text: &[&str]) -> crate::pages::Review
         height: 0,
         notes: notes.to_owned(),
         text: text.iter().map(|line| (*line).to_owned()).collect(),
+        sections: Vec::new(),
     }
 }
 
@@ -2407,6 +2411,7 @@ fn m108_b10_long_nonlatin_heading_stays_on_page_and_spacing_is_ordered() {
         height: 720,
         notes,
         text: Vec::new(),
+        sections: Vec::new(),
     };
     let pdf = write_pdf(&course, std::slice::from_ref(&long_page)).expect("write pdf");
     let pages = check_pdf(&pdf);
@@ -2443,6 +2448,7 @@ fn m108_b10_long_nonlatin_heading_stays_on_page_and_spacing_is_ordered() {
         height: 720,
         notes: String::new(),
         text: Vec::new(),
+        sections: Vec::new(),
     };
     let one_pdf = write_pdf(&course, std::slice::from_ref(&one_line_page)).expect("write pdf");
     let (_, one_img_h, _, one_img_y) = placement_before(&one_pdf, b"/Im0 Do");
@@ -2456,6 +2462,7 @@ fn m108_b10_long_nonlatin_heading_stays_on_page_and_spacing_is_ordered() {
         height: 720,
         notes: String::new(),
         text: Vec::new(),
+        sections: Vec::new(),
     };
     let two_pdf = write_pdf(&course, std::slice::from_ref(&two_line_page)).expect("write pdf");
     let (_, two_img_h, _, two_img_y) = placement_before(&two_pdf, b"/Im0 Do");

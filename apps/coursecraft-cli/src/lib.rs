@@ -445,6 +445,8 @@ enum Cmd {
         /// Picture width in pixels (default 1600, clamp 320..=2400).
         #[arg(long, default_value_t = 1600)]
         width: u32,
+        #[command(flatten)]
+        extras: ReviewExtras,
     },
     /// Export a Word document for review: one page per slide, with notes and text.
     #[command(name = "export-docx")]
@@ -466,6 +468,8 @@ enum Cmd {
         /// Picture width in pixels (default 1600, clamp 320..=2400).
         #[arg(long, default_value_t = 1600)]
         width: u32,
+        #[command(flatten)]
+        extras: ReviewExtras,
     },
     /// Export every learner-visible string to XLIFF 1.2.
     #[command(name = "export-xliff")]
@@ -2325,14 +2329,48 @@ fn run_export_mp4(
     Ok((ExitCode::FAILURE, None))
 }
 
-/// Run `export-pdf` and return its exit code.
-fn run_export_pdf(
-    course: PathBuf,
-    out: PathBuf,
+/// The optional blocks of the review documents, off unless asked for.
+#[derive(Debug, Clone, Copy, Default, clap::Args)]
+pub struct ReviewExtras {
+    /// List each slide's triggers as sentences.
+    #[arg(long)]
+    triggers: bool,
+    /// List question answers, which are right, and the feedback.
+    #[arg(long)]
+    answers: bool,
+    /// List alternative texts.
+    #[arg(long)]
+    alt_text: bool,
+    /// List what audio and video say, from captions or transcript.
+    #[arg(long)]
+    narration: bool,
+}
+
+fn review_options(
     layers: bool,
     no_notes: bool,
     no_text: bool,
     width: u32,
+    extras: ReviewExtras,
+) -> coursecraft_export::ReviewOptions {
+    coursecraft_export::ReviewOptions {
+        include_notes: !no_notes,
+        include_text: !no_text,
+        include_layers: layers,
+        include_banks: true,
+        image_width: width,
+        include_triggers: extras.triggers,
+        include_answers: extras.answers,
+        include_alt_text: extras.alt_text,
+        include_narration: extras.narration,
+    }
+}
+
+/// Run `export-pdf` and return its exit code.
+fn run_export_pdf(
+    course: PathBuf,
+    out: PathBuf,
+    options: coursecraft_export::ReviewOptions,
 ) -> Res<ExitCode> {
     refuse_input_as_output(&course, &out)?;
     let loaded = load_project_any(&course)?;
@@ -2349,14 +2387,6 @@ fn run_export_pdf(
             .map(|(name, bytes)| (name, std::sync::Arc::from(bytes)))
             .collect(),
     );
-    let options = coursecraft_export::ReviewOptions {
-        include_notes: !no_notes,
-        include_text: !no_text,
-        include_layers: layers,
-        include_banks: true,
-        image_width: width,
-    };
-
     match coursecraft_export::export_pdf(&loaded.course, &media, &options) {
         Ok(bytes) => {
             std::fs::write(&out, &bytes).map_err(|e| format!("{}: {e}", out.display()))?;
@@ -2374,10 +2404,7 @@ fn run_export_pdf(
 fn run_export_docx(
     course: PathBuf,
     out: PathBuf,
-    layers: bool,
-    no_notes: bool,
-    no_text: bool,
-    width: u32,
+    options: coursecraft_export::ReviewOptions,
 ) -> Res<ExitCode> {
     refuse_input_as_output(&course, &out)?;
     let loaded = load_project_any(&course)?;
@@ -2394,14 +2421,6 @@ fn run_export_docx(
             .map(|(name, bytes)| (name, std::sync::Arc::from(bytes)))
             .collect(),
     );
-    let options = coursecraft_export::ReviewOptions {
-        include_notes: !no_notes,
-        include_text: !no_text,
-        include_layers: layers,
-        include_banks: true,
-        image_width: width,
-    };
-
     match coursecraft_export::export_docx(&loaded.course, &media, &options) {
         Ok(bytes) => {
             std::fs::write(&out, &bytes).map_err(|e| format!("{}: {e}", out.display()))?;
@@ -5113,7 +5132,12 @@ fn run(cli: Cli) -> Res<ExitCode> {
             no_notes,
             no_text,
             width,
-        } => run_export_pdf(course, out, layers, no_notes, no_text, width),
+            extras,
+        } => run_export_pdf(
+            course,
+            out,
+            review_options(layers, no_notes, no_text, width, extras),
+        ),
         Cmd::ExportDocx {
             course,
             out,
@@ -5121,7 +5145,12 @@ fn run(cli: Cli) -> Res<ExitCode> {
             no_notes,
             no_text,
             width,
-        } => run_export_docx(course, out, layers, no_notes, no_text, width),
+            extras,
+        } => run_export_docx(
+            course,
+            out,
+            review_options(layers, no_notes, no_text, width, extras),
+        ),
         Cmd::ExportXliff {
             course,
             target_language,

@@ -119,6 +119,10 @@ pub fn run_export_review_job(job: ExportReviewJob) -> Result<PathBuf, String> {
         include_layers: options.include_layers,
         include_banks: options.include_banks,
         image_width: 1600,
+        include_triggers: options.include_triggers,
+        include_answers: options.include_answers,
+        include_alt_text: options.include_alt_text,
+        include_narration: options.include_narration,
     };
     let bytes = match format {
         ReviewFormat::Pdf => coursecraft_export::export_pdf(&course, &media, &options),

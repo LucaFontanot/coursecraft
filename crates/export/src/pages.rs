@@ -12,6 +12,8 @@ use coursecraft_render::{
     MediaSource, RenderMode, RenderOptions, SystemFontProvider, render_slide_rgba_with_provider,
 };
 
+use crate::review_sections::{ReviewSection, review_sections};
+
 /// The installed-font provider of this machine (desktop only), so review
 /// pictures draw the faces the editor shows. Absent on wasm, where no
 /// installed fonts exist. Only faces the course's text asks for are loaded.
@@ -58,6 +60,14 @@ pub struct ReviewOptions {
     pub include_banks: bool,
     /// Width of the rendered slide picture, in pixels (clamped to 320..=2400).
     pub image_width: u32,
+    /// List the slide's triggers as sentences.
+    pub include_triggers: bool,
+    /// List the question's answers, which are right, and its feedback.
+    pub include_answers: bool,
+    /// List the alternative text of pictures and other described objects.
+    pub include_alt_text: bool,
+    /// List what the slide's audio and video say, from captions or transcript.
+    pub include_narration: bool,
 }
 
 impl Default for ReviewOptions {
@@ -68,6 +78,10 @@ impl Default for ReviewOptions {
             include_layers: false,
             include_banks: true,
             image_width: 1600,
+            include_triggers: false,
+            include_answers: false,
+            include_alt_text: false,
+            include_narration: false,
         }
     }
 }
@@ -87,6 +101,8 @@ pub struct ReviewPage {
     pub notes: String,
     /// The slide's plain text, top to bottom.
     pub text: Vec<String>,
+    /// The optional blocks chosen in [`ReviewOptions`], empty ones left out.
+    pub sections: Vec<ReviewSection>,
 }
 
 /// Build the review pages for `course`, following play order.
@@ -216,6 +232,19 @@ fn build_page(
         Vec::new()
     };
 
+    let used = notes
+        .chars()
+        .count()
+        .saturating_add(text.iter().map(|t| t.chars().count()).sum());
+    let mut budget = MAX_TEXT_CHARS.saturating_sub(used);
+    let mut sections = review_sections(course, media, slide, layer, options);
+    for section in &mut sections {
+        let left = budget;
+        cap_texts(&mut section.lines, left);
+        budget = left.saturating_sub(section.lines.iter().map(|l| l.chars().count()).sum());
+    }
+    sections.retain(|section| !section.lines.is_empty());
+
     Ok(ReviewPage {
         heading,
         jpeg,
@@ -223,6 +252,7 @@ fn build_page(
         height: image.height,
         notes,
         text,
+        sections,
     })
 }
 
@@ -275,7 +305,7 @@ fn runs_or_plain(text: &str, runs: &[TextRun]) -> String {
     }
 }
 
-fn object_texts(object: &Object) -> Vec<String> {
+pub(crate) fn object_texts(object: &Object) -> Vec<String> {
     match &object.kind {
         ObjectKind::Text { text, runs, .. } => non_empty(&runs_or_plain(text, runs)),
         ObjectKind::Shape {

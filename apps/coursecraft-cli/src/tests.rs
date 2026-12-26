@@ -2185,8 +2185,12 @@ fn export_docx_writes_a_zip_file() {
     let dir = scratch_dir("test-cli-export-docx");
     let out = dir.join("hello.docx");
     let course = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples/hello-course");
-    let code = crate::run_export_docx(course, out.clone(), false, false, false, 800)
-        .expect("run export-docx");
+    let code = crate::run_export_docx(
+        course,
+        out.clone(),
+        crate::review_options(false, false, false, 800, Default::default()),
+    )
+    .expect("run export-docx");
     assert_eq!(code, ExitCode::SUCCESS);
     let bytes = std::fs::read(&out).expect("read the exported Word document");
     assert!(bytes.starts_with(b"PK"), "the file starts with PK");
@@ -2197,8 +2201,12 @@ fn export_pdf_writes_a_pdf_file() {
     let dir = scratch_dir("test-cli-export-pdf");
     let out = dir.join("hello.pdf");
     let course = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples/hello-course");
-    let code = crate::run_export_pdf(course, out.clone(), false, false, false, 800)
-        .expect("run export-pdf");
+    let code = crate::run_export_pdf(
+        course,
+        out.clone(),
+        crate::review_options(false, false, false, 800, Default::default()),
+    )
+    .expect("run export-pdf");
     assert_eq!(code, ExitCode::SUCCESS);
     let bytes = std::fs::read(&out).expect("read the exported PDF");
     assert!(bytes.starts_with(b"%PDF"), "the file starts with %PDF");

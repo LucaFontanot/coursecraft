@@ -18640,6 +18640,10 @@ fn export_review_queues_export_review_with_the_checkbox_values() {
                     include_notes: false,
                     include_text: true,
                     include_banks: true,
+                    include_triggers: false,
+                    include_answers: false,
+                    include_alt_text: false,
+                    include_narration: false,
                 },
                 ..
             }

@@ -39,7 +39,7 @@ impl ReviewFormat {
     }
 }
 
-/// The four checkboxes in the Export for Review dialog.
+/// The checkboxes in the Export for Review dialog.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ReviewOptionsView {
     /// Add a page for every slide layer.
@@ -50,6 +50,14 @@ pub struct ReviewOptionsView {
     pub include_text: bool,
     /// Append the question-bank slides.
     pub include_banks: bool,
+    /// List triggers as sentences.
+    pub include_triggers: bool,
+    /// List question answers and feedback.
+    pub include_answers: bool,
+    /// List alternative texts.
+    pub include_alt_text: bool,
+    /// List what audio and video say.
+    pub include_narration: bool,
 }
 
 impl Default for ReviewOptionsView {
@@ -59,6 +67,10 @@ impl Default for ReviewOptionsView {
             include_notes: true,
             include_text: true,
             include_banks: true,
+            include_triggers: false,
+            include_answers: false,
+            include_alt_text: false,
+            include_narration: false,
         }
     }
 }
@@ -168,11 +180,31 @@ pub(crate) fn show_review_export_settings(
             &mut editor.ui.review_options.include_banks,
             crate::tl!("Bank slides"),
         );
+        crate::widgets::checkbox(
+            ui,
+            &mut editor.ui.review_options.include_triggers,
+            crate::tl!("Triggers"),
+        );
+        crate::widgets::checkbox(
+            ui,
+            &mut editor.ui.review_options.include_answers,
+            crate::tl!("Answers and feedback"),
+        );
+        crate::widgets::checkbox(
+            ui,
+            &mut editor.ui.review_options.include_alt_text,
+            crate::tl!("Alternative text"),
+        );
+        crate::widgets::checkbox(
+            ui,
+            &mut editor.ui.review_options.include_narration,
+            crate::tl!("Narration"),
+        );
         ui.add_space(SPACE_MD);
 
         ui.label(
             small(crate::tl!(
-                "The document follows the linear path. Questions are shown unanswered."
+                "The document follows the linear path. Questions are pictured unanswered."
             ))
             .color(p.text_secondary),
         );

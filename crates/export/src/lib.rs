@@ -23,13 +23,18 @@ pub mod docx;
 pub mod mp4;
 pub mod pages;
 pub mod pdf;
+mod review_sections;
 
 pub use docx::{export_docx, write_docx};
 pub use pages::{ExportError, ReviewOptions, ReviewPage, review_pages, review_pages_with_provider};
 pub use pdf::{export_pdf, write_pdf};
+pub use review_sections::ReviewSection;
 
 #[cfg(not(target_arch = "wasm32"))]
 pub use mp4::{ExportMedia, ExportProgress, ExportReport, Mp4Options, branch_slides, export_mp4};
 
 #[cfg(all(test, not(target_arch = "wasm32")))]
 mod tests;
+
+#[cfg(test)]
+mod review_sections_tests;

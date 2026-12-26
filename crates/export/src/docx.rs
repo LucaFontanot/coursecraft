@@ -186,6 +186,12 @@ fn document_xml(pages: &[ReviewPage]) -> String {
         for line in &page.text {
             push_paragraph(&mut xml, line);
         }
+        for section in &page.sections {
+            push_section_title(&mut xml, &section.title);
+            for line in &section.lines {
+                push_paragraph(&mut xml, line);
+            }
+        }
         if index.saturating_add(1) < pages.len() {
             push_page_break(&mut xml);
         }
@@ -255,6 +261,14 @@ fn push_notes(xml: &mut String, notes: &str) {
     xml.push_str("<w:p><w:r><w:rPr><w:b/></w:rPr><w:t xml:space=\"preserve\">Notes</w:t></w:r>");
     xml.push_str("<w:r><w:t xml:space=\"preserve\"> ");
     push_text_with_breaks(xml, notes);
+    xml.push_str("</w:t></w:r></w:p>");
+}
+
+fn push_section_title(xml: &mut String, title: &str) {
+    xml.push_str(
+        "<w:p><w:pPr><w:keepNext/></w:pPr><w:r><w:rPr><w:b/></w:rPr><w:t xml:space=\"preserve\">",
+    );
+    push_escaped(xml, title);
     xml.push_str("</w:t></w:r></w:p>");
 }
 
