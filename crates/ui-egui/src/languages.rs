@@ -181,6 +181,9 @@ enum Edit {
     ShowOnCanvas(Option<String>),
 }
 
+/// Shown in the empty tag field; a tag is the same in every language.
+const TAG_EXAMPLE: &str = "fr-CA";
+
 impl Editor {
     /// Open the Languages window.
     pub fn open_languages(&mut self) {
@@ -329,7 +332,9 @@ pub(crate) fn publish_row(editor: &mut Editor, ui: &mut Ui, form: &dialog::Form,
                     }
                 }
             });
-        });
+        })
+        .response
+        .on_disabled_hover_text(crate::tl!("Wait for publishing to finish"));
     });
     if let Some(language) = picked {
         editor.ui.publish.language = language;
@@ -622,11 +627,18 @@ pub(crate) fn show_languages_window(
         });
         let ((export, import), action) = dialog.actions_with(Actions::close(), |ui| {
             let ready = editor.file_ops_available && !tag.is_empty();
+            let why = if editor.file_ops_available {
+                crate::tl!("Add a language first")
+            } else {
+                crate::tl!("Opening and saving files is desktop-only in this version")
+            };
             let export = ui
                 .add_enabled(ready, Button::new(crate::tl!("Export translation…")))
+                .on_disabled_hover_text(why)
                 .clicked();
             let import = ui
                 .add_enabled(ready, Button::new(crate::tl!("Import translation…")))
+                .on_disabled_hover_text(why)
                 .clicked();
             (export, import)
         });
@@ -714,7 +726,7 @@ fn add_row(course: &Course, state: &mut LanguagesUi, ui: &mut Ui, edits: &mut Ve
             TextEdit::singleline(&mut state.new_tag)
                 .id_salt("course_language_tag")
                 .desired_width(90.0)
-                .hint_text("fr-CA"),
+                .hint_text(TAG_EXAMPLE),
         );
         let tag = state.new_tag.trim();
         let reason = if !is_language_tag_valid(tag) {

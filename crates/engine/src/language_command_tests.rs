@@ -271,10 +271,11 @@ fn a_single_edit_in_a_course_with_components_keeps_the_translation_a_text_had() 
     for (id, text, french) in [("one", "Hello", "Bonjour"), ("other", "Yes", "Oui")] {
         s.execute(
             "object.add",
-            &json!({ "slide": "two", "object": {
-                "id": id, "frame": { "x": 10, "y": 10, "w": 100, "h": 40 },
+            &json!({
+                "slide": "two", "id": id,
+                "frame": { "x": 10, "y": 10, "w": 100, "h": 40 },
                 "kind": { "type": "text", "text": text },
-            }}),
+            }),
         )
         .unwrap();
         s.execute(
@@ -299,17 +300,13 @@ fn a_single_edit_in_a_course_with_components_keeps_the_translation_a_text_had() 
 fn a_copy_whose_text_names_its_own_timer_is_translated_by_itself() {
     let mut s = Session::blank("Timers");
     let timed = [
-        json!({ "id": "clock", "frame": { "x": 0, "y": 0, "w": 80, "h": 40 },
+        json!({ "slide": "slide1", "id": "clock", "frame": { "x": 0, "y": 0, "w": 80, "h": 40 },
                 "kind": { "type": "timer", "duration_ms": 9000 } }),
-        json!({ "id": "left", "frame": { "x": 100, "y": 0, "w": 80, "h": 40 },
+        json!({ "slide": "slide1", "id": "left", "frame": { "x": 100, "y": 0, "w": 80, "h": 40 },
                 "kind": { "type": "text", "text": "Left: %Timer.clock.Remaining%" } }),
     ];
     for object in timed {
-        s.execute(
-            "object.add",
-            &json!({ "slide": "slide1", "object": object }),
-        )
-        .unwrap();
+        s.execute("object.add", &object).unwrap();
     }
     s.execute(
         "component.create",
