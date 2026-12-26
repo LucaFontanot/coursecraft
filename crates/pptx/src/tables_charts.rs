@@ -618,6 +618,7 @@ pub(crate) fn process_table(
         flip_v: transform.flip_v ^ own_flip_v,
         opacity: 1.0,
         shadow: None,
+        backdrop: None,
         glow: None,
         drag: None,
         locked: false,

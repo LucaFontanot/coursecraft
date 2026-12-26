@@ -1616,12 +1616,20 @@ fn shape_covers_frame(candidate: Frame, shape: ShapeKind, adjust: &[f32], text: 
 /// If `object` is an opaque solid unrotated rectangle (or rounded rectangle whose interior
 /// holds `text`) or filled text box that completely covers `text`, returns its solid colour;
 /// anything beneath it cannot affect `text`'s backdrop.
+/// Whether a blend mode decides the colours the object shows.
+fn blends_with_backdrop(object: &Object) -> bool {
+    object.backdrop.is_some_and(|b| {
+        b.blend != crate::BlendMode::Normal && crate::Backdrop::blends(&object.kind)
+    })
+}
+
 pub(crate) fn opaque_cover(object: &Object, text: Frame) -> Option<Rgba> {
     if object.is_placeholder()
         || object.start_state() == "hidden"
         || !object.opacity.is_finite()
         || object.opacity < 1.0
         || !is_unrotated(object.rotation)
+        || blends_with_backdrop(object)
     {
         return None;
     }
@@ -1657,6 +1665,9 @@ pub(crate) fn composite_above(mut background: Rgba, text: Frame, above: &[&Objec
         };
         if !bounds.overlaps(text) {
             continue;
+        }
+        if blends_with_backdrop(object) {
+            return Background::Unknown;
         }
         match &object.kind {
             ObjectKind::Image { .. } | ObjectKind::Video { .. } => return Background::Unknown,

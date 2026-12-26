@@ -1689,6 +1689,7 @@ pub(super) fn placeholder_object(
         flip_v: false,
         opacity: 1.0,
         shadow: None,
+        backdrop: None,
         glow: None,
         drag: None,
         locked: false,
@@ -2216,6 +2217,7 @@ pub(super) fn slide_fill_placeholder(s: &mut Session, p: &Json) -> Result<Json> 
         flip_v: placeholder.flip_v,
         opacity: placeholder.opacity,
         shadow: placeholder.shadow.clone(),
+        backdrop: placeholder.backdrop,
         glow: placeholder.glow.clone(),
         drag: None,
         locked: false,
@@ -2723,6 +2725,9 @@ fn sync_shared_from_master(obj: &mut Object, before: &Object, after: &Object) {
     if obj.glow == before.glow {
         obj.glow.clone_from(&after.glow);
     }
+    if obj.backdrop == before.backdrop {
+        obj.backdrop = after.backdrop;
+    }
 }
 
 fn sync_text_style_from_master(
@@ -2849,6 +2854,7 @@ fn reset_object_to_master(object: &mut Object, master: &Object) -> bool {
     object.opacity = master.opacity;
     object.shadow.clone_from(&master.shadow);
     object.glow.clone_from(&master.glow);
+    object.backdrop = master.backdrop;
     match (&mut object.kind, &master.kind) {
         (
             ObjectKind::Text {
@@ -3635,6 +3641,7 @@ fn layout_text(
         flip_v: false,
         opacity: 1.0,
         shadow: None,
+        backdrop: None,
         glow: None,
         drag: None,
         locked: false,
@@ -3793,6 +3800,7 @@ fn layout_objects(layout: &str, slide: &Slide, size: Size, theme: &Theme) -> Vec
                 flip_v: false,
                 opacity: 1.0,
                 shadow: None,
+                backdrop: None,
                 glow: None,
                 drag: None,
                 locked: false,
@@ -5163,6 +5171,7 @@ pub(super) fn results_button(id: String, label: &str, fill: Color, frame: Rect) 
         flip_v: false,
         opacity: 1.0,
         shadow: None,
+        backdrop: None,
         glow: None,
         drag: None,
         locked: false,
@@ -5489,6 +5498,7 @@ fn certificate_text(
         flip_v: false,
         opacity: 1.0,
         shadow: None,
+        backdrop: None,
         glow: None,
         drag: None,
         locked: false,
@@ -5584,6 +5594,7 @@ fn build_certificate_slide(id: &str, theme: &Theme, size: Size) -> Slide {
         flip_v: false,
         opacity: 1.0,
         shadow: None,
+        backdrop: None,
         glow: None,
         drag: None,
         locked: false,

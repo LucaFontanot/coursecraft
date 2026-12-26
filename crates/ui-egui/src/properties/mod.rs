@@ -2,6 +2,7 @@
 //! tabs (Object, Animations, Slide), each a stack of collapsible sections.
 
 mod a11y;
+mod backdrop;
 mod background_layers;
 mod colour_picker;
 mod inputs;

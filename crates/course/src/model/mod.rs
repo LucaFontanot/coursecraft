@@ -1,5 +1,6 @@
 //! Serde types for `course.json`. See `docs/spec/course-model.md`.
 
+mod backdrop;
 mod background;
 #[cfg(test)]
 mod comments_tests;
@@ -16,6 +17,7 @@ mod triggers;
 mod types;
 mod web_url;
 
+pub use backdrop::{Backdrop, BlendMode, MAX_BACKDROP_BLUR};
 pub use background::{BackgroundLayer, MAX_BACKGROUND_LAYERS};
 pub use objects::{
     Align, AnimEffect, Animation, Autofit, BULLET_MAX_BYTES, BULLET_SCALE_MAX, BULLET_SCALE_MIN,

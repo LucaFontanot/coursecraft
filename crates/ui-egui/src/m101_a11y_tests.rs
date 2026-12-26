@@ -51,6 +51,7 @@ fn make_obj(id: &str, name: &str, kind: ObjectKind, y: f32) -> Object {
         flip_v: false,
         opacity: 1.0,
         shadow: None,
+        backdrop: None,
         glow: None,
         drag: None,
         locked: false,

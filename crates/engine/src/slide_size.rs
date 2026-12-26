@@ -380,6 +380,13 @@ fn scale_object(o: &mut Object, m: Map) {
     if let Some(glow) = o.glow.as_mut() {
         scale_glow(glow, m);
     }
+    if let Some(backdrop) = o.backdrop.as_mut() {
+        backdrop.blur = clamp_len(
+            m.len(backdrop.blur),
+            0.0,
+            coursecraft_course::MAX_BACKDROP_BLUR,
+        );
+    }
     for path in &mut o.motion_paths {
         // Curve controls live in the same space as the anchors, so they move alike.
         let relative = path.relative;

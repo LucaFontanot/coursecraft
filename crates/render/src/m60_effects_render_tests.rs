@@ -206,3 +206,64 @@ fn background_layers_draw_in_order_under_the_objects() {
     let [r, g, b] = px(&render(&c), 600, 400);
     assert!(r > 90 && b > 90 && g < 20, "both show: {r} {g} {b}");
 }
+
+#[test]
+fn a_multiplied_shape_mixes_with_what_is_beneath_it() {
+    let mut c = course(
+        yellow("rectangle"),
+        json!({ "backdrop": { "blend": "multiply" } }),
+    );
+    c.scenes[0].slides[0].background = Some(coursecraft_course::Color("#00FFFF".into()));
+    let img = render(&c);
+    let [r, g, b] = px(&img, 200, 150);
+    assert!(
+        r < 3 && g > 252 && b < 3,
+        "yellow times cyan is green: {r} {g} {b}"
+    );
+    assert_eq!(
+        px(&img, 600, 400),
+        [0, 255, 255],
+        "the slide around it is left alone"
+    );
+
+    // Further objects than the limit draw plain, not wrong.
+    let object = c.scenes[0].slides[0].objects[0].clone();
+    for i in 0..6 {
+        let mut copy = object.clone();
+        copy.id = format!("copy{i}");
+        copy.frame.x = 400.0;
+        copy.frame.y = 10.0 + 110.0 * i as f32;
+        c.scenes[0].slides[0].objects.push(copy);
+    }
+    let img = render(&c);
+    let [r, g, b] = px(&img, 500, 60);
+    assert!(r < 3 && g > 252 && b < 3, "{r} {g} {b}");
+    assert_eq!(px(&img, 500, 610), [255, 255, 0]);
+}
+
+#[test]
+fn a_backdrop_blur_softens_what_shows_through_and_nothing_else() {
+    let black = json!({ "type": "shape", "shape": "rectangle", "fill": "#000000" });
+    let mut c = course(black, json!({}));
+    let mut glass = c.scenes[0].slides[0].objects[0].clone();
+    glass.id = "glass".into();
+    glass.frame.x = 200.0;
+    if let coursecraft_course::ObjectKind::Shape { fill, .. } = &mut glass.kind {
+        fill.0 = "#FFFFFF00".into();
+    }
+    c.scenes[0].slides[0].objects.push(glass);
+    // The black shape ends at x 300, under the middle of the clear one.
+    assert_eq!(px(&render(&c), 296, 150), [0, 0, 0]);
+    let blur = coursecraft_course::Backdrop {
+        blur: 20.0,
+        ..Default::default()
+    };
+    c.scenes[0].slides[0].objects[1].backdrop = Some(blur);
+    let img = render(&c);
+    let near = px(&img, 296, 150)[0];
+    let past = px(&img, 304, 150)[0];
+    assert!((40..215).contains(&near), "softened: {near}");
+    assert!(near < past && past < 230, "{near} {past}");
+    assert_eq!(px(&img, 150, 150), [0, 0, 0], "outside the clear shape");
+    assert_eq!(px(&img, 450, 150), [255, 255, 255]);
+}

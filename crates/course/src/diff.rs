@@ -1206,7 +1206,7 @@ fn part_of(key: &str) -> &'static str {
             _ => "position or size",
         },
         "rotation" | "flip_h" | "flip_v" => "rotation or flip",
-        "opacity" | "shadow" | "glow" => "style",
+        "opacity" | "shadow" | "glow" | "backdrop" => "style",
         "states" | "initial_state" => "states",
         "description" | "decorative" | "focus_order" => "accessibility text",
         "timing" | "entrance" | "exit" | "emphasis" | "motion_paths" => "timing or animation",

@@ -149,6 +149,7 @@ pub fn split_parts(item: &DrawItem, seq: Sequence) -> Option<Vec<DrawItem>> {
             if k > 0 && !matches!(part.visual, Visual::Text { .. }) {
                 part.shadow = None;
                 part.glow = None;
+                part.backdrop = None;
             }
             part
         })

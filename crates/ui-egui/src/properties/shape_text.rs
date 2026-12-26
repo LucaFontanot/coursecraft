@@ -5328,6 +5328,10 @@ pub(super) fn show_style_more_rows(
         actions_to_run,
     );
     style_extra_effects(ui, &slide.id, obj, state_ctx_ref, actions_to_run);
+    // Not part of a state either.
+    if state_ctx_ref.is_none() {
+        super::backdrop::show_backdrop_rows(ui, &slide.id, obj, actions_to_run);
+    }
 }
 
 /// A shape's Fill rows: `Common` the fill on or off and its colour, `More` the fill

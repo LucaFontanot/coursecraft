@@ -57,6 +57,7 @@ fn base_object(id: &str, kind: ObjectKind, frame: Rect) -> Object {
         flip_v: false,
         opacity: 1.0,
         shadow: None,
+        backdrop: None,
         glow: None,
         drag: None,
         locked: false,
@@ -1736,6 +1737,10 @@ fn command_cases() -> Vec<(&'static str, Json)> {
         (
             "object.set_glow",
             json!({ "slide": "slide1", "object": "obj_shape", "glow": { "size": 6.0, "color": "#FFFF0080" } }),
+        ),
+        (
+            "object.set_backdrop",
+            json!({ "slide": "slide1", "object": "obj_shape", "backdrop": { "blend": "multiply", "blur": 8.0 } }),
         ),
         (
             "object.apply_style",

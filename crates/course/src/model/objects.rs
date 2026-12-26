@@ -92,6 +92,10 @@ pub struct Object {
     /// Outer glow drawn behind the object. Omitted when unset.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub glow: Option<Glow>,
+    /// Blend mode and backdrop blur: how the object mixes with what is beneath it. Omitted
+    /// when unset.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub backdrop: Option<super::backdrop::Backdrop>,
     /// Drag-and-drop specification for freeform draggable objects. Omitted when unset.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub drag: Option<DragSpec>,

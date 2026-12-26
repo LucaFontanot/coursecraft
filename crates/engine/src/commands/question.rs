@@ -104,6 +104,7 @@ pub(super) fn add_finish_button(slide: &mut Slide, theme: &Theme, slide_size: Si
         flip_v: false,
         opacity: 1.0,
         shadow: None,
+        backdrop: None,
         glow: None,
         drag: None,
         locked: false,

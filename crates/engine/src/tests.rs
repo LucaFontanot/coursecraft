@@ -14309,6 +14309,7 @@ fn r5_01_registry_golden_lock() {
         ("object.set_fill_style", true, UndoScope::SingleSlide, true),
         ("object.set_shadow", true, UndoScope::SingleSlide, true),
         ("object.set_glow", true, UndoScope::SingleSlide, true),
+        ("object.set_backdrop", true, UndoScope::SingleSlide, true),
         ("object.apply_style", true, UndoScope::SingleSlide, true),
         ("object.set_drag", true, UndoScope::SingleSlide, true),
         ("object.set_lottie", true, UndoScope::SingleSlide, true),

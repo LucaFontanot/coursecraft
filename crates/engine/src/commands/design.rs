@@ -244,6 +244,7 @@ fn place_object(object: &mut Object, place: &Object, slide: Size, natural: Optio
     object.opacity = place.opacity;
     object.shadow.clone_from(&place.shadow);
     object.glow.clone_from(&place.glow);
+    object.backdrop = place.backdrop;
     if matches!(
         object.kind,
         ObjectKind::Image { .. } | ObjectKind::Video { .. }

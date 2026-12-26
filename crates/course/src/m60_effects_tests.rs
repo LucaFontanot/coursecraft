@@ -209,3 +209,17 @@ fn a_layer_picture_is_a_media_reference_and_a_bad_layer_is_reported() {
     assert_eq!(seen, ["sky.png"]);
     assert!(errors(&course).iter().any(|m| m.contains("nope")));
 }
+
+#[test]
+fn a_backdrop_is_left_out_when_unset_and_its_blur_is_clamped() {
+    let saved = |course: &Course| serde_json::to_value(object(course)).expect("saves");
+    assert!(saved(&course_with(json!({}))).get("backdrop").is_none());
+    let course = course_with(json!({ "backdrop": { "blend": "multiply", "blur": 1e9 } }));
+    let backdrop = object(&course).backdrop.expect("backdrop");
+    assert_eq!(backdrop.blend, crate::BlendMode::Multiply);
+    assert!((backdrop.blur - crate::MAX_BACKDROP_BLUR).abs() < f32::EPSILON);
+    assert!(errors(&course).is_empty(), "{:?}", errors(&course));
+    let plain = course_with(json!({ "backdrop": { "blur": -4.0 } }));
+    assert!(object(&plain).backdrop.expect("backdrop").is_none());
+    assert_eq!(saved(&plain)["backdrop"], json!({}));
+}

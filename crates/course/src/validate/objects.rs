@@ -1195,6 +1195,11 @@ fn check_object_effects(cx: &mut Ctx<'_>, o: &Object) {
     if let Some(glow) = &o.glow {
         cx.with_field("glow", |cx| check_glow(cx, glow));
     }
+    if let Some(backdrop) = &o.backdrop
+        && !(0.0..=crate::MAX_BACKDROP_BLUR).contains(&backdrop.blur)
+    {
+        cx.err_at("backdrop", "backdrop blur must be finite and within 0..=50");
+    }
 }
 
 fn check_input_variable(course: &Course, cx: &mut Ctx<'_>, variable: &str, kind: ValueKind) {

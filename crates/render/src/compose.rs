@@ -847,6 +847,8 @@ pub struct DrawItem {
     pub shadow: Option<ResolvedShadow>,
     /// Outer glow drawn behind the item, before its own content.
     pub glow: Option<ResolvedGlow>,
+    /// Blend mode and backdrop blur against the items drawn before this one.
+    pub backdrop: Option<coursecraft_course::Backdrop>,
     /// Lottie playback position from the runtime's media clock. `None` keeps
     /// the animation on frame 0 (canvas, thumbnails and static renders).
     pub media_time_ms: Option<u64>,
@@ -3529,6 +3531,7 @@ fn compose_object_opts(
         } else {
             None
         },
+        backdrop: object.backdrop.filter(|b| visible && !b.is_none()),
         glow: if visible {
             match state_overrides.glow {
                 NullableOverride::Set(g) => resolve_glow(g),
@@ -3892,6 +3895,7 @@ fn compose_state_extra(
         flip_h,
         flip_v,
         shadow: extra.shadow.as_ref().and_then(resolve_shadow),
+        backdrop: None,
         glow: extra.glow.as_ref().and_then(resolve_glow),
         media_time_ms: None,
         links: Vec::new(),
@@ -3991,6 +3995,7 @@ fn push_item(items: &mut Vec<DrawItem>, hit: Hit, rect: egui::Rect, visual: Visu
         flip_h: false,
         flip_v: false,
         shadow: None,
+        backdrop: None,
         glow: None,
         media_time_ms: None,
         links: Vec::new(),
@@ -5760,6 +5765,7 @@ fn spotlight_item(player: &Player<'_>, obj: &Object) -> Option<DrawItem> {
         flip_h: false,
         flip_v: false,
         shadow: None,
+        backdrop: None,
         glow: None,
         media_time_ms: None,
         links: Vec::new(),
@@ -5797,6 +5803,7 @@ fn authoring_spotlight_item(course: &Course, slide: &Slide, obj: &Object) -> Opt
         flip_h: false,
         flip_v: false,
         shadow: None,
+        backdrop: None,
         glow: None,
         media_time_ms: None,
         links: Vec::new(),
@@ -5967,6 +5974,7 @@ fn compose_inner(
                 flip_h: false,
                 flip_v: false,
                 shadow: None,
+                backdrop: None,
                 glow: None,
                 media_time_ms: None,
                 links: Vec::new(),

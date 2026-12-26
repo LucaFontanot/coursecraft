@@ -114,3 +114,39 @@ fn background_layers_are_set_reordered_and_undone_with_the_background_kept() {
     ok(&mut s, "slide.set_background", set(Json::Null));
     assert!(colours(&s).is_empty());
 }
+
+#[test]
+fn a_backdrop_is_set_cleared_and_refused_where_it_cannot_draw() {
+    let mut s = with_shape();
+    ok(
+        &mut s,
+        "object.add",
+        json!({
+            "slide": "slide1", "id": "pic",
+            "kind": { "type": "image", "src": "media/p.png", "alt": "Sky" },
+            "frame": { "x": 10, "y": 200, "w": 200, "h": 100 }
+        }),
+    );
+    let set = |object: &str, backdrop: Json| json!({ "slide": "slide1", "object": object, "backdrop": backdrop });
+    let glass = json!({ "blend": "screen", "blur": 12.0 });
+    ok(&mut s, "object.set_backdrop", set("box", glass.clone()));
+    let backdrop = object(&s).backdrop.expect("backdrop");
+    assert_eq!(backdrop.blend, coursecraft_course::BlendMode::Screen);
+    // A picture blends, but nothing shows through it to blur.
+    assert!(
+        s.execute("object.set_backdrop", &set("pic", glass))
+            .is_err()
+    );
+    ok(
+        &mut s,
+        "object.set_backdrop",
+        set("pic", json!({ "blend": "darken" })),
+    );
+    ok(&mut s, "object.set_backdrop", set("box", json!({})));
+    assert!(
+        object(&s).backdrop.is_none(),
+        "a backdrop that changes nothing is none"
+    );
+    s.undo().expect("undo");
+    assert!(object(&s).backdrop.is_some());
+}

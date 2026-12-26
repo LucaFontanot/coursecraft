@@ -1672,6 +1672,51 @@ pub(crate) fn render_group_to_rgba(
     slide_bg: Option<&coursecraft_course::Color>,
     offset: (f32, f32),
 ) -> Option<RgbaImage> {
+    let local_items: Vec<crate::compose::DrawItem> = items
+        .iter()
+        .map(|it| {
+            let mut c = it.clone();
+            c.group_anim = None;
+            // The image holds the group alone, without the slide a backdrop would mix with.
+            c.backdrop = None;
+            // The outer painter draws the card upright after compositing the group.
+            if let crate::compose::Visual::Marker { open, .. } = &mut c.visual {
+                *open = false;
+            }
+            c
+        })
+        .collect();
+    render_items_to_rgba(
+        outer_ctx,
+        t,
+        bounds,
+        pixel_w,
+        pixel_h,
+        &local_items,
+        highlight,
+        media_source,
+        theme,
+        slide_bg,
+        offset,
+    )
+}
+
+/// Rasterise items over `bounds` into a transparent premultiplied RGBA image of at most
+/// 2048 pixels a side, as they are.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn render_items_to_rgba(
+    outer_ctx: &egui::Context,
+    t: &SlideTransform,
+    bounds: Rect,
+    pixel_w: u32,
+    pixel_h: u32,
+    items: &[crate::compose::DrawItem],
+    highlight: Highlight,
+    media_source: Option<&dyn MediaSource>,
+    theme: Option<&coursecraft_course::Theme>,
+    slide_bg: Option<&coursecraft_course::Color>,
+    offset: (f32, f32),
+) -> Option<RgbaImage> {
     let pixel_w = pixel_w.clamp(1, 2048);
     let pixel_h = pixel_h.clamp(1, 2048);
     let buf_w = pixel_w.max(MIN_RENDER_WIDTH);
@@ -1686,18 +1731,6 @@ pub(crate) fn render_group_to_rgba(
     let off_t = SlideTransform::from_parts(t.scale() * zoom, off_slide_rect, t.slide_size());
     let font_defs = crate::font::active_font_defs(outer_ctx);
     let outer_language = crate::text_layout::text_language(outer_ctx);
-    let local_items: Vec<crate::compose::DrawItem> = items
-        .iter()
-        .map(|it| {
-            let mut c = it.clone();
-            c.group_anim = None;
-            // The outer painter draws the card upright after compositing the group.
-            if let crate::compose::Visual::Marker { open, .. } = &mut c.visual {
-                *open = false;
-            }
-            c
-        })
-        .collect();
     let mut local_cache = MediaCache::new();
     let img = render_ui_at(
         buf_w,
@@ -1730,7 +1763,7 @@ pub(crate) fn render_group_to_rgba(
             crate::paint::paint_items_with_clip(
                 &painter,
                 &off_t,
-                &local_items,
+                items,
                 highlight.clone(),
                 media_arg,
                 theme,

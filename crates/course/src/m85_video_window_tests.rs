@@ -49,6 +49,7 @@ fn video_object(id: &str, new_window: bool, decorative: bool, group: Option<&str
         flip_v: false,
         opacity: 1.0,
         shadow: None,
+        backdrop: None,
         glow: None,
         drag: None,
         locked: false,

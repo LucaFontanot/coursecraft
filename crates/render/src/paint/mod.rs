@@ -1,5 +1,6 @@
 //! Slide painting using [`egui::Painter`].
 
+mod backdrop;
 mod charts_tables;
 mod controls;
 pub(crate) use controls::question_row_colors;
@@ -548,6 +549,37 @@ pub fn paint_items_with_clip_opts(
     t: &SlideTransform,
     items: &[DrawItem],
     highlight: Highlight,
+    media: Option<(&mut MediaCache, &dyn MediaSource)>,
+    theme: Option<&Theme>,
+    slide_bg: Option<&Color>,
+    offset: (f32, f32),
+    clip: PaintClip,
+    web_dom_overlays: bool,
+) {
+    paint_items_from(
+        painter,
+        t,
+        items,
+        0,
+        highlight,
+        media,
+        theme,
+        slide_bg,
+        offset,
+        clip,
+        web_dom_overlays,
+    );
+}
+
+/// Paint `items[from..]`. The ones before are already painted; they are what a blend mode or a
+/// backdrop blur in the rest mixes with.
+#[allow(clippy::cognitive_complexity, clippy::too_many_arguments)]
+pub(crate) fn paint_items_from(
+    painter: &Painter,
+    t: &SlideTransform,
+    items: &[DrawItem],
+    from: usize,
+    highlight: Highlight,
     mut media: Option<(&mut MediaCache, &dyn MediaSource)>,
     theme: Option<&Theme>,
     slide_bg: Option<&Color>,
@@ -573,25 +605,46 @@ pub fn paint_items_with_clip_opts(
         .unwrap_or_else(|| Color32::from_rgb(0x2F, 0x6F, 0xEB));
 
     let mut used_fade_cache = false;
-    let mut i = 0;
+    let mut backdrops = 0;
+    let mut i = from;
     while i < items.len() {
         let Some(ga) = items[i].group_anim.as_ref() else {
-            paint_single_item(
-                painter,
-                &slide_painter,
-                slide_rect,
-                t,
-                scale,
-                &items[i],
-                &highlight,
-                media.as_mut().map(|(c, s)| (&mut **c, *s)),
-                slide_bg_rgba,
-                theme,
-                theme_text_color,
-                theme_accent_color,
-                offset,
-                web_dom_overlays,
-            );
+            let mut painted = backdrop::Painted::Nothing;
+            if backdrops < backdrop::MAX_BACKDROPS_PER_SLIDE && backdrop::wants_backdrop(&items[i])
+            {
+                backdrops += 1;
+                let scene = backdrop::Scene {
+                    painter: &slide_painter,
+                    t,
+                    highlight: &highlight,
+                    media: media.as_ref().map(|(_, src)| *src),
+                    theme,
+                    slide_bg,
+                    slide_bg_rgba,
+                    text_color: theme_text_color,
+                    accent_color: theme_accent_color,
+                    offset,
+                };
+                painted = backdrop::paint_backdrop(&scene, &items[..i], &items[i]);
+            }
+            if painted != backdrop::Painted::Object {
+                paint_single_item(
+                    painter,
+                    &slide_painter,
+                    slide_rect,
+                    t,
+                    scale,
+                    &items[i],
+                    &highlight,
+                    media.as_mut().map(|(c, s)| (&mut **c, *s)),
+                    slide_bg_rgba,
+                    theme,
+                    theme_text_color,
+                    theme_accent_color,
+                    offset,
+                    web_dom_overlays,
+                );
+            }
             paint_marker_card(&slide_painter, t, &items[i], theme_text_color, offset);
             i += 1;
             continue;
@@ -634,6 +687,7 @@ pub fn paint_items_with_clip_opts(
     }
 
     evict_stale_group_textures(painter.ctx(), used_fade_cache);
+    backdrop::evict_stale_backdrops(painter.ctx());
 }
 
 const GROUP_FADE_CACHE_ID: &str = "coursecraft-group-fade-cache";
@@ -693,7 +747,7 @@ impl std::fmt::Write for FnvWriter {
 #[allow(clippy::too_many_arguments)]
 fn group_run_fingerprint(
     language: Option<String>,
-    ga: &crate::compose::GroupAnim,
+    id: &str,
     run: &[DrawItem],
     bounds: Rect,
     highlight: &Highlight,
@@ -710,7 +764,7 @@ fn group_run_fingerprint(
         h = fnv1a_u64(h, tag.as_bytes());
         h = fnv1a_u64(h, &[0]);
     }
-    h = fnv1a_u64(h, ga.id.as_bytes());
+    h = fnv1a_u64(h, id.as_bytes());
     h = fnv1a_u64(h, &(run.len() as u64).to_le_bytes());
     h = fnv1a_u64(h, &scale.to_bits().to_le_bytes());
     h = fnv1a_u64(h, &offset.0.to_bits().to_le_bytes());
@@ -1227,7 +1281,7 @@ fn paint_group_run(
     let volatile_media = run_has_volatile_media(run, media_source);
     let fingerprint = group_run_fingerprint(
         crate::text_layout::text_language(painter.ctx()),
-        ga,
+        &ga.id,
         run,
         bounds,
         highlight,

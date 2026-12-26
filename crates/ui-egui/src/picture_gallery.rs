@@ -215,6 +215,7 @@ impl TileStyle {
                     more: Vec::new(),
                 })
             }),
+            backdrop: None,
             glow: self.glow.as_ref().and_then(|g| {
                 Some(ResolvedGlow {
                     color: parse(&g.color)?,

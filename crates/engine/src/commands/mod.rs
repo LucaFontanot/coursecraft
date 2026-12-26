@@ -1460,6 +1460,17 @@ static REGISTRY: &[Command] = &[
         run: object::object_set_glow,
     },
     Command {
+        id: "object.set_backdrop",
+        label: "Set blend mode and backdrop blur",
+        menu: "",
+        shortcut: None,
+        params: r#"{"slide": id, "object"?: id, "objects"?: id[], "backdrop": {blend?, blur?}|null}"#,
+        mutates: true,
+        scope: UndoScope::SingleSlide,
+        slide_validation: true,
+        run: object::object_set_backdrop,
+    },
+    Command {
         id: "object.apply_style",
         label: "Apply style",
         menu: "",

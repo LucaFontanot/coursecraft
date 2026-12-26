@@ -435,6 +435,7 @@ object.set_outline_join -                       -          {"slide": id, "object
 object.set_fill_style -                       -          {"slide": id, "object"?: id, "objects"?: id[], "fill_style": FillStyle|null}
 object.set_shadow    -                        -          {"slide": id, "object"?: id, "objects"?: id[], "shadow": Shadow|null}
 object.set_glow      -                        -          {"slide": id, "object"?: id, "objects"?: id[], "glow": Glow|null}
+object.set_backdrop  -                        -          {"slide": id, "object"?: id, "objects"?: id[], "backdrop": {blend?, blur?}|null}
 object.apply_style    -                        -          {"slide": id, "source_slide": id, "source": id, "objects": id[]}
 course.set_slide_size  -                       -          {"w": number, "h": number, "mode": "scale"|"fill"|"keep"}
 object.set_drag      -                        -          {"slide": id, "object"?: id, "objects"?: id[], "drag": DragSpec|null}
