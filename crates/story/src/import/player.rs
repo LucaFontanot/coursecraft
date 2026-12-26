@@ -1,12 +1,17 @@
 //! The course player from `story/playerProps.xml`: layout, menu flow, the
-//! controls the player bar shows, and the light or dark chrome preset.
+//! controls the player bar shows, what a new launch does, and the look: the light or
+//! dark chrome preset, the author's own accent and page colour, and the font.
 //!
-//! Only what CourseCraft's player can show is read. Player colours are not
-//! imported: CourseCraft keeps its own presets, so `themeKind` only picks the
-//! light or dark one.
+//! Only what CourseCraft's player can show is read, and only fields whose meaning is
+//! known (`docs/formats/story/player.md`). The colour schemes are not read:
+//! `themeKind` picks CourseCraft's light or dark preset.
 
+use coursecraft_course::MAX_FONT_FAMILY_CHARS;
 use serde_json::{Map, Value, json};
 
+use super::colors::{self, Palette};
+use super::context::Ctx;
+use crate::NoteKind;
 use crate::model::Item;
 
 /// How deep the option search goes inside one option group.
@@ -60,14 +65,21 @@ pub(super) fn convert(props: &Item) -> PlayerImport {
             };
             player.insert("seekbar".into(), json!(mode));
         }
+        if option(controls, "settings") == Some(true) {
+            player.insert("learner_settings".into(), json!(true));
+        }
     }
 
     if let Some(sidebar) = group("sidebaroptions") {
-        let open_left = option(sidebar, "sidebar_enabled") == Some(true)
-            && option_value(sidebar, "sidebarpos").is_none_or(|p| p == "left")
+        let open = option(sidebar, "sidebar_enabled") == Some(true)
             && option(sidebar, "closed") != Some(true);
-        if open_left {
-            player.insert("layout".into(), json!("sidebar"));
+        let layout = match option_value(sidebar, "sidebarpos") {
+            None | Some("left") => Some("sidebar"),
+            Some("right") => Some("sidebar_right"),
+            Some(_) => None,
+        };
+        if let Some(layout) = layout.filter(|_| open) {
+            player.insert("layout".into(), json!(layout));
         }
         // `outline` is the menu, `transcript` the slide notes.
         if tab(props, "outline") == Some(false) {
@@ -89,20 +101,115 @@ pub(super) fn convert(props: &Item) -> PlayerImport {
         }
     }
 
-    let chrome = props
-        .child_text("themeKind")
-        .filter(|kind| kind.trim() == "light")
-        .map(|_| {
-            json!({
-                "mode": "light",
-                "bar": coursecraft_course::LIGHT_BAR_COLOR,
-                "bar_text": coursecraft_course::LIGHT_BAR_TEXT_COLOR,
-            })
-        });
+    if let Some(resume) = resume(props) {
+        player.insert("resume".into(), json!(resume));
+    }
 
     PlayerImport {
         player: (!player.is_empty()).then_some(Value::Object(player)),
-        chrome,
+        chrome: chrome(props),
+    }
+}
+
+/// `resumesettings@restartresume`: ask the learner, or never go on from the saved
+/// progress. Anything else is the default, which always goes on.
+fn resume(props: &Item) -> Option<&'static str> {
+    let settings = props.child("navigationsettings")?.child("resumesettings")?;
+    match settings.attr("restartresume")?.trim() {
+        "Prompt" => Some("ask"),
+        "Never" => Some("never"),
+        _ => None,
+    }
+}
+
+/// The colours the author gave the modern player, for the kind the project uses.
+const OWN_COLORS: [(&str, &str); 2] = [("accent", "accent"), ("pageBackground", "ground")];
+
+fn is_light(props: &Item) -> bool {
+    props
+        .child_text("themeKind")
+        .is_some_and(|kind| kind.trim() == "light")
+}
+
+fn own_colors(props: &Item) -> Option<&Item> {
+    let kind = if is_light(props) { "light" } else { "dark" };
+    props.child("customColors")?.child(kind)
+}
+
+/// The colour of `accent` or `pageBackground` when it is linked to a theme colour
+/// (`fill › colors › color › themecolor`). How `color@rgb` is written is not documented,
+/// so a colour without a link is not read.
+fn linked_color(holder: &Item) -> Option<String> {
+    let link = holder
+        .child("fill")?
+        .child("colors")?
+        .child("color")?
+        .child("themecolor")?;
+    let color = colors::resolve(link.items(), &Palette::default())?;
+    Some(format!("#{}", color.hex()))
+}
+
+/// The font of the player the project uses: the modern one (`unified`) or the classic one.
+fn font(props: &Item) -> Option<String> {
+    let name = match props.child_text("playerType")?.trim() {
+        "unified" => props.attr("unifiedfontname"),
+        "classic" => props.attr("fontname"),
+        _ => None,
+    }?
+    .trim();
+    (!name.is_empty() && name.chars().count() <= MAX_FONT_FAMILY_CHARS).then(|| name.to_string())
+}
+
+fn chrome(props: &Item) -> Option<Value> {
+    let mut chrome = Map::new();
+    if is_light(props) {
+        chrome.insert("mode".into(), json!("light"));
+        chrome.insert("bar".into(), json!(coursecraft_course::LIGHT_BAR_COLOR));
+        chrome.insert(
+            "bar_text".into(),
+            json!(coursecraft_course::LIGHT_BAR_TEXT_COLOR),
+        );
+    }
+    let own = own_colors(props);
+    for (name, field) in OWN_COLORS {
+        let color = own.and_then(|c| c.child(name)).and_then(linked_color);
+        if let Some(color) = color {
+            chrome.insert(field.into(), json!(color));
+        }
+    }
+    if let Some(font) = font(props) {
+        chrome.insert("font".into(), json!(font));
+    }
+    (!chrome.is_empty()).then_some(Value::Object(chrome))
+}
+
+/// Tell the author about the player settings that are there and not read.
+pub(super) fn report_left_out(cx: &mut Ctx<'_>, props: &Item) {
+    let unread_color = own_colors(props).is_some_and(|own| {
+        OWN_COLORS
+            .iter()
+            .filter_map(|(name, _)| own.child(name))
+            .any(|holder| linked_color(holder).is_none())
+    });
+    if unread_color {
+        cx.report.note(
+            None,
+            NoteKind::Setting,
+            "The player's own colours are not all read: set them in Player › Colours",
+        );
+    }
+    let tabs = props
+        .child("links")
+        .and_then(|links| links.child("items"))
+        .map_or(0, |items| items.children("link").count());
+    if tabs > 0 {
+        cx.report.note(
+            None,
+            NoteKind::Setting,
+            format!(
+                "The project has {tabs} player tabs of its own, which are not imported: make them in Player › Buttons"
+            ),
+        );
     }
 }
 

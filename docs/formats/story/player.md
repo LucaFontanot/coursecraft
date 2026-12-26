@@ -146,8 +146,13 @@ and no chrome font of its own; the model holds the bar fill and bar text colours
 | Slides hidden from the menu | ✅ | `hide_from_menu` |
 | Master text styles | ✅ | `text_styles`, and each text's own look |
 | Master colours and fonts | ✅ from the master most slides use; also used to resolve each object's colours and fonts | `theme.font`, `heading_font` (`minor`, `major`), `accent` (`accent1`), `text` (`dk1`), `background` (`lt1`), and `palette` (the ten `dk`/`lt`/`accent` slots) |
-| `themeKind` | ✅ `light` picks the light preset | `theme.player.mode: light` with the preset's bar colours; the player's own colours (`customColors`, colour schemes) are not imported: CourseCraft's presets set them and the author changes them freely |
-| `playerProps.xml` options | ✅ the ones with a field | `show_bar` (`bottombar_enabled`), `show_volume`, `show_seekbar`, `show_captions`, `show_speed`, `show_fullscreen`, `seekbar` (`readonly`: locked; with `readonlyOnce`: until the timeline ends), `layout: sidebar` (sidebar on, at the left, not closed), `show_menu` (the `outline` tab), `show_transcript` (the `transcript` tab), `navigation` (`flow` restricted or locked) |
+| `themeKind` | ✅ `light` picks the light preset | `theme.player.mode: light` with the preset's bar colours; the colour schemes are not imported: CourseCraft's presets set them |
+| `customColors` › `light` or `dark` (by `themeKind`) | 🟡 `accent` and `pageBackground` when linked to a theme colour (`fill › colors › color › themecolor`) | `theme.player.accent`, `ground`; a colour without a link is reported, since how `color@rgb` is written is ❓ |
+| player font | 🟡 `@unifiedfontname` when `playerType` is `unified`, `@fontname` when it is `classic` | `theme.player.font` (Inter is drawn until the course has the font) |
+| `playerProps.xml` options | ✅ the ones with a field | `show_bar` (`bottombar_enabled`), `show_volume`, `show_seekbar`, `show_captions`, `show_speed`, `show_fullscreen`, `learner_settings` (`controls/settings`), `seekbar` (`readonly`: locked; with `readonlyOnce`: until the timeline ends), `layout` (`sidebar` with the sidebar on, at the left, not closed; `sidebar_right` at the right), `show_menu` (the `outline` tab), `show_transcript` (the `transcript` tab), `navigation` (`flow` restricted or locked), `resume` (`resumesettings@restartresume`: `Prompt` asks, `Never` starts over) |
+| Player menu (`story.xml › toc`) | 🟡 as a menu of the author's own, when it says something else than the scenes and slides (order, nesting, titles) or is numbered; not when it forgets a slide | `menu` with `numbered` (`autonumber`) and `search` (`controls/search`); a search field alone is reported |
+| Slide `@advMode`, `@includeInSlideCounts`, `@showInReview` | 🟡 on the project's own slides | `slide.player.auto_advance` (`auto`), `uncounted` and `skip_in_review` (each `false`) |
+| Top-bar `links` | ❌ reported with their number: their triggers are not studied | `player.buttons` can hold them |
 | `navData` per slide | ✅ for Previous and Next (only when both are off), Submit (on slides with a question), menu and the two swipes; `@seek` ❌ (a published package keeps the seekbar where it is `false`) | `slide.player` turns those controls off |
 | Resources | ✅ an entry with a title and a web or mail address, unless the Resources tab is off; files are reported | `resources` |
 | Glossary | ❌ no sample has a term | empty |
@@ -155,7 +160,7 @@ and no chrome font of its own; the model holds the bar fill and bar text colours
 
 An imported course opens with the controls the project's player shows, the side menu when the
 project keeps it open at the left, and the light or dark preset. The course title in the sidebar,
-timer and button style are not imported yet (see the gap table).
+caption look, player size, player tabs of the author's own, timer and button style are not imported yet (see the gap table).
 
 ## Gap table
 
@@ -170,9 +175,9 @@ the course model (and the player) needs a new field first. `No` means we do not 
 | `controls/volume`, `closed_captions`, `fullScreenToggle`, `playbackSpeedControl` | `show_volume`, `show_captions`, `show_fullscreen`, `show_speed` | Map |
 | `controls/seekbar` + `readonly` / `readonlyOnce` | `show_seekbar` + `seekbar` locked / until the timeline ends | Map (the exact match of `readonlyOnce` is ❓) |
 | `controls/pauseplay`, `replay` | — (play/pause is always in the strip; no replay button) | Model |
-| `controls/search` (menu search) | — | Model |
-| `controls/settings` (settings panel: captions, speed, accessible text, zoom) | — | Model |
-| `sidebar_enabled`, `sidebarpos`, `closed` | `player.layout`: sidebar keeps the menu open at the left; no right side, no "starts collapsed" | Map (left, open) + Model (right, collapsed) |
+| `controls/search` (menu search) | `menu.search` | Imported with a menu of the author's own |
+| `controls/settings` (settings panel: captions, speed, accessible text, zoom) | `player.learner_settings`: text size, high contrast, less motion, the list of keys | Imported |
+| `sidebar_enabled`, `sidebarpos`, `closed` | `player.layout`: the menu open at the left or at the right; no "starts collapsed" | Imported; Model (collapsed) |
 | `title_enabled`, `title_text` | `show_title` shows the slide title; no course title text | Model |
 | `logo_enabled`, `logo`, logo alt text | `logo`; no alt text | Map (logo media) + Model (alt text) |
 | tabs: `outline`, `resources`, `glossary`, `transcript` and their place (sidebar or top bar) | `show_menu`, `show_transcript`; resources and glossary show when they have content | Map (on/off) + Model (place) |
@@ -180,15 +185,17 @@ the course model (and the player) needs a new field first. `No` means we do not 
 | `time_enabled`, `time_format` (elapsed, remaining, both) | — | Model |
 | presenter video in the sidebar | — | No for now |
 | `chromeless` | close to `show_bar: false` with the drawer off | Map, ❓ |
-| `kbshortcuts`, `skip_nav_enabled`, `accessibilitysettings@skipnavigation` | — | Model (accessibility) |
+| `kbshortcuts`, `skip_nav_enabled`, `accessibilitysettings@skipnavigation` | `player.keyboard_shortcuts` | Not imported: which keys `kbshortcuts` turns on is ❓ (every sample has it off) |
 
 ### Menu
 
 | Storyline setting | CourseCraft | Gap |
 |---|---|---|
 | `menuoptions/flow` free / restricted / locked | `player.navigation` | Map |
-| `autonumber`, `wraplistitems`, `tooltips`, `autocollapse`, `enableresultsicons` | — | Model |
-| `toc` tree: custom titles, nesting, `expanded` | menu built from scenes and slides | Model (custom menu) |
+| `autonumber` | `menu.numbered` | Imported |
+| `wraplistitems`, `tooltips`, `autocollapse`, `enableresultsicons` | — | Model |
+| `toc` tree: custom titles, nesting | `menu` | Imported |
+| `toc` `@expanded` | — | Model |
 
 ### Per slide
 
@@ -203,12 +210,12 @@ the course model (and the player) needs a new field first. `No` means we do not 
 
 | Storyline setting | CourseCraft | Gap |
 |---|---|---|
-| `themeKind` light / dark | — | Model |
-| `customColors` accent (often linked to a theme colour) | the chrome takes `theme.accent` (focus, seek progress, start gate) | Map (resolve the linked theme colour) |
-| `customColors/pageBackground`, `HTML` page ground | the player ground is fixed | Model |
+| `themeKind` light / dark | `theme.player.mode` | Imported |
+| `customColors` accent (often linked to a theme colour) | `theme.player.accent` | Imported when linked |
+| `customColors/pageBackground`, `HTML` page ground | `theme.player.ground` | `pageBackground` imported when linked; the scheme's `HTML` is not |
 | the full colour schemes (about 20 groups) | `theme.player.bar`, `bar_text` | Model (a short list of roles, not every group) |
-| player font, `fontscale` | — | Model |
-| captions: font, size (`captionFontScale`), placement, colours, shadow | — | Model |
+| player font, `fontscale` | `theme.player.font`; no scale set by the author | Font imported; Model (scale) |
+| captions: font, size (`captionFontScale`), placement, colours, shadow | `player.caption_style` | Not imported: how the values are written is ❓ (a placement is a number once published) |
 | `playerType` classic / modern | one player | No |
 
 ### Browser, resume, finish
@@ -218,10 +225,10 @@ the course model (and the player) needs a new field first. `No` means we do not 
 | project info: thumbnail, keywords, author, version | — | Model |
 | publish one scene or one slide | — | Model |
 | tracking by slides in the menu, several tracked quizzes | slides viewed, one quiz slide | Model |
-| player size `Scaled` / `Locked`, `preventUpscale` | always scales to fit, letterboxed | Model (`preventUpscale`) |
+| player size `Scaled` / `Locked`, `preventUpscale` | `player.size`: fit, actual size, fill | Not imported: which size counts is ❓, and every sample has `preventUpscale` on |
 | phone and tablet orientation | — | Model, with device preview (M43) |
 | open in a new window, browser size | — | No for now |
-| `resumesettings@restartresume` (prompt, always, never) | always resumes; web has Start over | Model |
+| `resumesettings@restartresume` (prompt, always, never) | `player.resume` | Imported |
 | `allowfinishwithoutanswering` | — | Model |
 | `quizMgr@finishAction` close window / URL | Add Finish button | Model (finish action) |
 

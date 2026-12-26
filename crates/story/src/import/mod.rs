@@ -36,6 +36,7 @@ pub(crate) mod objects;
 mod options;
 pub(crate) mod package;
 mod player;
+mod player_menu;
 pub(crate) mod project;
 pub(crate) mod questions;
 mod settings;
@@ -335,6 +336,10 @@ pub(crate) fn run(
     }
     fill_draws(&mut cx, &bank_defs, &bank_slides, &draws, &mut scene_slides);
 
+    let scene_titles: HashMap<String, String> = scene_defs
+        .iter()
+        .filter_map(|scene| Some((scene.g.clone()?, scene.title.clone())))
+        .collect();
     let scenes_json: Vec<Value> = scene_defs
         .into_iter()
         .enumerate()
@@ -370,6 +375,9 @@ pub(crate) fn run(
     let resources = props
         .as_ref()
         .map_or_else(Vec::new, |p| settings::resources(&mut cx, p));
+    if let Some(props) = &props {
+        player::report_left_out(&mut cx, props);
+    }
     settings::text_fit(&mut cx, planned.iter().map(|(_, slide)| slide));
     cx.report.media = cx.media.len();
 
@@ -416,7 +424,14 @@ pub(crate) fn run(
     rename_variable_refs(&cx, &mut course);
     let mut report = std::mem::take(&mut cx.report);
     let media = std::mem::take(&mut cx.media);
-    let course = repair::validated(course, &mut report).map_err(StoryError::Build)?;
+    let mut course = repair::validated(course, &mut report).map_err(StoryError::Build)?;
+    player_menu::apply(
+        &mut course,
+        &mut report,
+        (root.child("toc"), props.as_ref()),
+        &cx.slides,
+        &scene_titles,
+    );
     Ok(Imported {
         course,
         media,
@@ -627,9 +642,36 @@ fn renamed(text: &str, names: &HashMap<&str, &str>) -> Option<String> {
 /// `@seek` is not read: a published package keeps the seekbar on slides that
 /// set it to `false`.
 fn slide_player(root: &Item, slide: &Value) -> Option<Value> {
-    let nav = root.child("navData")?;
+    let mut player = navigation_rules(root);
+    if let Some(nav) = root.child("navData") {
+        slide_controls(nav, slide, &mut player);
+    }
+    (!player.is_empty()).then_some(Value::Object(player))
+}
+
+/// The slide goes on by itself when its timeline ends (`@advMode="auto"`), is not counted
+/// in the slide numbers, or is not shown in the answer review. Only on the project's own
+/// slides: what these mean on a slide that draws from a bank is not known.
+fn navigation_rules(root: &Item) -> serde_json::Map<String, Value> {
+    let mut rules = serde_json::Map::new();
+    if root.local() != "sld" {
+        return rules;
+    }
+    let is = |name: &str, value: &str| root.attr(name).is_some_and(|v| v.trim() == value);
+    for (on, field) in [
+        (is("advMode", "auto"), "auto_advance"),
+        (is("includeInSlideCounts", "false"), "uncounted"),
+        (is("showInReview", "false"), "skip_in_review"),
+    ] {
+        if on {
+            rules.insert(field.into(), json!(true));
+        }
+    }
+    rules
+}
+
+fn slide_controls(nav: &Item, slide: &Value, player: &mut serde_json::Map<String, Value>) {
     let off = |name: &str| nav.attr(name).is_some_and(|v| v.trim() == "false");
-    let mut player = serde_json::Map::new();
     if off("prev") && off("next") {
         player.insert("show_nav".into(), json!(false));
     }
@@ -646,7 +688,6 @@ fn slide_player(root: &Item, slide: &Value) -> Option<Value> {
             player.insert(field.into(), json!(false));
         }
     }
-    (!player.is_empty()).then_some(Value::Object(player))
 }
 
 /// The course theme from the master most slides use: its fonts (body and

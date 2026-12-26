@@ -18,10 +18,10 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | Layer options: always on top | `@top` | — | Its meaning is not known; `@stop` is what hides the other layers |
 | Transitions | `trans` + `fade`/`push`/`cover`/`wipe`/`zoom`/`none`, `@dur`, `@dir` | ✅ | |
 | Revisit behaviour | `@resetMode` | ✅ | → `revisit` on slides and layers |
-| Advance mode | `@advMode` | — | |
+| Advance mode | `@advMode` | ✅ | `auto` → `slide.player.auto_advance` |
 | Player controls per slide | `navData` | 🟡 | Previous and Next (both off), menu and the two swipes → `slide.player`; `@seek` is not honoured by the published player |
 | Hidden from the menu | `@hideToc` | ✅ | → `hide_from_menu` |
-| Counted in slide numbers, shown in review | `@includeInSlideCounts`, `@showInReview` | — | |
+| Counted in slide numbers, shown in review | `@includeInSlideCounts`, `@showInReview` | ✅ | `false` → `slide.player.uncounted`, `skip_in_review`; not read on slides that draw from a bank |
 | Zoom region | `panRect`, `panTime` | — | |
 
 ## Fields
@@ -184,9 +184,9 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
 | (element) | 474 (33) |  | A slide part → `scenes[].slides[]`, in scene order (`sldIdLst`) | ✅ | mapped |
-| `@advMode` | 474 (33) | token | How the slide advances | 🟡 | ignored |
+| `@advMode` | 474 (33) | token | How the slide advances → `slide.player.auto_advance` | 🟡 | mapped |
 | `@advMode` = `user` | 472 (33) |  | By the user | 🟡 | ignored |
-| `@advMode` = `auto` | 2 (1) | with `<localizedName>`, `<localizedNote>`, `<propBag>`, `<sldLayerLst>`, `<sldLayerLst>@nextIdx` | When the timeline ends | 🟡 | ignored |
+| `@advMode` = `auto` | 2 (1) | with `<localizedName>`, `<localizedNote>`, `<propBag>`, `<sldLayerLst>`, `<sldLayerLst>@nextIdx` | When the timeline ends → `auto_advance` | 🟡 | mapped |
 | `@assetG` | 474 (33) | guid | Asset link | ❓ | ignored |
 | `@backVis` | 474 (33) | token | Background visibility | 🟡 | ignored |
 | `@backVis` = `trans` | 465 (32) |  | See `@backVis` | 🟡 | ignored |
@@ -202,7 +202,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@g` | 474 (33) | guid | Surface id; slides are found by it from jumps, layers from show/hide actions | ✅ | parsed |
 | `@hideToc` | 474 (33) | bool | Hidden from the menu → `hide_from_menu` | 🟡 | mapped |
 | `@id` | 474 (33) | int [0.0 … 0.0] | Small index within the parent | 🟡 | ignored |
-| `@includeInSlideCounts` | 447 (24) | bool | Counted in slide number variables | 🟡 | ignored |
+| `@includeInSlideCounts` | 447 (24) | bool | Counted in slide number variables; `false` → `slide.player.uncounted` | 🟡 | mapped |
 | `@isDrawingThemeUpgraded` | 473 (32) | bool | Editor upgrade marker | 🟡 | ignored |
 | `@layoutG` | 474 (33) | guid | Layout the surface is made from, by the layout's `internalG` (or `g`) | ✅ | parsed |
 | `@layoutType` | 474 (33) | text, token | `Content`, `Quiz Questions`, `Quiz Review` | 🟡 | ignored |
@@ -215,7 +215,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@resetMode` = `n` | 64 (4) | with `@name`, `<localizedName>`, `<localizedNote>`, `<propBag>`, `@fmGuid` | → `resume` | 🟡 | mapped |
 | `@resetMode` = `y` | 25 (5) | with `<sldLayerLst>`, `<sldLayerLst>@nextIdx`, `@fmGuid`, `<propBag>`, `<trans>@dur` | → `reset` | 🟡 | mapped |
 | `@role` | 474 (33) | empty | Empty for content; on masters and layouts the kind (`Content`, `Feedback`, `Correct`, `Incorrect`, `TryAgain`, `Review`, `Blank`, …) | 🟡 | ignored |
-| `@showInReview` | 474 (33) | bool | Shown when reviewing a quiz | 🟡 | ignored |
+| `@showInReview` | 474 (33) | bool | Shown when reviewing a quiz; `false` → `slide.player.skip_in_review` | 🟡 | mapped |
 | `@showMasterSp` | 474 (33) | bool | Named for drawing master objects, but the player draws them while it is `false` too | ✅ | ignored |
 | `@showPlay` | 474 (33) | bool | Show the play control | ❓ | ignored |
 | `@state` | 474 (33) | int [0.0 … 0.0] | Bit field | ❓ | ignored |
