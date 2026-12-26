@@ -727,7 +727,8 @@ fn inspector_autofit_combo_offers_grow_and_refits_existing_area_text() {
     h.click_at(off_pos);
     h.idle_frame();
 
-    // All three options must be visible: Off, Shrink text on overflow, Resize box to fit text.
+    // All four options must be visible.
+    assert!(h.find_text("Scroll text on overflow").is_some());
     assert!(h.find_text("Shrink text on overflow").is_some());
     let grow_opt = h
         .find_text("Resize box to fit text")

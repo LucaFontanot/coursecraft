@@ -552,6 +552,8 @@ pub enum Visual {
         direction: coursecraft_course::TextDirection,
         columns: u8,
         column_gap: f32,
+        /// Set on a text box that scrolls when its text is taller than it is.
+        scroll: Option<crate::text_scroll::TextScroll>,
     },
     Button {
         label: String,
@@ -3184,6 +3186,9 @@ fn compose_object_opts(
                 column_gap: resolved_style
                     .column_gap
                     .unwrap_or(coursecraft_course::DEFAULT_COLUMN_GAP),
+                scroll: object
+                    .scrolls_text()
+                    .then(crate::text_scroll::TextScroll::default),
             }
         }
         ObjectKind::Button {
@@ -3972,6 +3977,7 @@ fn compose_state_extra(
                 column_gap: style
                     .column_gap
                     .unwrap_or(coursecraft_course::DEFAULT_COLUMN_GAP),
+                scroll: None,
             }
         }
         coursecraft_course::StateExtraKind::Path { path } => {
@@ -6354,6 +6360,15 @@ fn apply_panels(
         let Some((object, _)) = slide.object(id) else {
             continue;
         };
+        if let Visual::Text { scroll, .. } = &mut item.visual {
+            // A click on a member of an interactive group is the group's, so its text keeps still.
+            if player.interactive_group_of(id).is_some() {
+                *scroll = None;
+            } else if let Some(scroll) = scroll {
+                scroll.offset = player.panel_offset(id);
+            }
+            continue;
+        }
         let ObjectKind::ScrollPanel { .. } = object.kind else {
             continue;
         };

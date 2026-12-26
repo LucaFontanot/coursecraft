@@ -1600,6 +1600,7 @@ fn paint_single_item(
             direction,
             columns,
             column_gap,
+            scroll: _,
         } => {
             if let Some(fill) = fill {
                 item_painter.rect_filled(
@@ -1630,10 +1631,20 @@ fn paint_single_item(
             } else {
                 None
             };
+            // Text taller than its box is laid out at its own height, moved, and cut at the box.
+            let scrolled = crate::text_scroll::scrolled(item_painter.ctx(), item);
+            let (text_rect, valign, text_painter) = match &scrolled {
+                Some(text) => (
+                    text.content_rect(screen_rect, scale),
+                    &VAlign::Top,
+                    item_painter.with_clip_rect(item_painter.clip_rect().intersect(screen_rect)),
+                ),
+                None => (screen_rect, valign, item_painter.clone()),
+            };
             for shadow in outer_shadows(item_painter.ctx(), item.shadow.as_ref()) {
                 paint_text_effect(
-                    &item_painter,
-                    screen_rect,
+                    &text_painter,
+                    text_rect,
                     scale,
                     runs,
                     paragraphs,
@@ -1651,8 +1662,8 @@ fn paint_single_item(
             }
             if let Some(glow) = &item.glow {
                 paint_text_effect(
-                    &item_painter,
-                    screen_rect,
+                    &text_painter,
+                    text_rect,
                     scale,
                     runs,
                     paragraphs,
@@ -1669,8 +1680,8 @@ fn paint_single_item(
                 );
             }
             paint_text_with_options(
-                &item_painter,
-                screen_rect,
+                &text_painter,
+                text_rect,
                 scale,
                 runs,
                 paragraphs,
@@ -1686,6 +1697,22 @@ fn paint_single_item(
                 op,
                 theme_text_color,
             );
+            if let Some(text) = &scrolled
+                && let Some(thumb) = text.thumb
+            {
+                paint_scroll_panel(
+                    &item_painter,
+                    screen_rect,
+                    scale,
+                    text.content_height,
+                    coursecraft_course::ScrollBar::Visible,
+                    false,
+                    Some(t.to_screen_rect(thumb.translate(vec2(offset.0, offset.1)))),
+                    item.dimmed,
+                    op,
+                    theme_text_color,
+                );
+            }
             if let Some(tm) = text_marker {
                 transform_painted_shapes(&item_painter, tm, &post.unmirrored_text());
             }

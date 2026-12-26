@@ -1438,6 +1438,7 @@ impl<'c> Player<'c> {
             ObjectKind::RadioGroup { .. } => arrow,
             ObjectKind::Marker { .. } => activate,
             ObjectKind::ScrollPanel { .. } => arrow || lower == "space",
+            ObjectKind::Text { .. } if object.scrolls_text() => arrow,
             ObjectKind::Button { .. } | ObjectKind::Hotspot { .. } => activate,
             _ => object.drag.is_some() && activate,
         }
@@ -3804,9 +3805,17 @@ impl<'c> Player<'c> {
             warn(out, format!("object {object:?} is not on this slide"));
             return;
         };
-        let ObjectKind::ScrollPanel { content_height, .. } = obj.kind else {
-            warn(out, format!("object {object:?} is not a scrolling panel"));
-            return;
+        let content_height = match &obj.kind {
+            ObjectKind::ScrollPanel { content_height, .. } => *content_height,
+            // How tall the text is depends on the fonts: the renderer keeps to it, and the
+            // runtime only to what any text may reach.
+            ObjectKind::Text { .. } if obj.scrolls_text() => {
+                coursecraft_course::MAX_TEXT_SCROLL_HEIGHT
+            }
+            _ => {
+                warn(out, format!("object {object:?} is not a scrolling panel"));
+                return;
+            }
         };
         if self.layer_input_blocked_on(slide, layer.and_then(|id| slide.layer(id))) {
             return;
@@ -4065,6 +4074,7 @@ impl<'c> Player<'c> {
                 || (!obj.decorative && matches!(obj.kind, ObjectKind::Video { .. }))
                 || (!obj.decorative && matches!(obj.kind, ObjectKind::Hotspot { .. }))
                 || obj.drag.is_some()
+                || (!obj.decorative && obj.scrolls_text())
                 || matches!(
                     obj.kind,
                     ObjectKind::Button { .. }

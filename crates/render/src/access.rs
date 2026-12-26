@@ -2756,12 +2756,19 @@ fn target_node(
             Some(AccessNode {
                 key: if object.drag.is_some() {
                     format!("drag:{}:{}", slide.id, object.id)
-                } else if matches!(object.kind, ObjectKind::ScrollPanel { .. }) {
+                } else if matches!(object.kind, ObjectKind::ScrollPanel { .. })
+                    || object.scrolls_text()
+                {
                     format!("scroll:{}:{}", slide.id, object.id)
                 } else {
                     format!("object:{}:{}", slide.id, object.id)
                 },
-                role: AccessRole::Button,
+                // Text that only scrolls is read as text, and takes the focus for its keys.
+                role: if object.scrolls_text() && !player.listens_for_pointer(id) {
+                    AccessRole::Text
+                } else {
+                    AccessRole::Button
+                },
                 label,
                 value: None,
                 options: Vec::new(),

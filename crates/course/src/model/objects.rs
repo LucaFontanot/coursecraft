@@ -4227,6 +4227,9 @@ pub enum Autofit {
     Shrink,
     /// Fixed width; box height fits the wrapped text (never smaller than one line).
     Grow,
+    /// Text boxes only: the learner scrolls text that is taller than the box
+    /// ([`Object::scrolls_text`]).
+    Scroll,
 }
 
 fn is_default_autofit(autofit: &Autofit) -> bool {

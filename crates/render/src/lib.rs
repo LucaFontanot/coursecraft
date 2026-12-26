@@ -47,6 +47,7 @@ pub mod snapshot;
 pub mod spotlight;
 mod stacked_text;
 pub mod text_layout;
+pub mod text_scroll;
 pub mod ticker;
 pub mod vector_icon;
 pub mod video_controls;

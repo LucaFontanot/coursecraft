@@ -840,6 +840,7 @@ fn key_is_for_control(slide: &Slide, id: &str, key: &str) -> bool {
         | ObjectKind::Button { .. }
         | ObjectKind::Hotspot { .. } => activate,
         ObjectKind::ScrollPanel { .. } => arrow || lower == "space",
+        ObjectKind::Text { .. } if object.scrolls_text() => arrow,
         _ => object.drag.is_some() && activate,
     }
 }

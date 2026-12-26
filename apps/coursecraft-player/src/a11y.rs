@@ -1222,6 +1222,10 @@ impl AccessLayer {
     }
 
     fn update_element(&mut self, element: &Element, node: &AccessNode) {
+        // Text that scrolls is a Tab stop, so that its keys reach it.
+        if node.role == AccessRole::Text && node.target.is_some() {
+            let _ = element.set_attribute("tabindex", "0");
+        }
         match node.role {
             AccessRole::Heading | AccessRole::Text | AccessRole::Button | AccessRole::Link => {
                 element.set_text_content(Some(&node.label));

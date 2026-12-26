@@ -1259,8 +1259,8 @@ and several kinds and quiz options have no place in the model yet.
 
 ### M63 Text and languages
 
-- Scrolling text boxes (`autoScroll*`): a text box with its own scrollbar when the text is too
-  long, keyboard and screen-reader friendly.
+- ✅ Built: a text box with its own scrollbar when the text is too long, for wheel, touch,
+  keyboard and screen reader (Autofit › Scroll text on overflow).
 - Master text styles by list level (`textStyles`, `bStyle`), tab stops, columns, caps and
   underline styles (M39's "left for later").
 - **Several languages in one course** (`localizedText`, `langText`, `languages`): one course

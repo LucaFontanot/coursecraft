@@ -3503,6 +3503,7 @@ fn paint_without_install_fonts_falls_back_without_panic() {
                 direction: coursecraft_course::TextDirection::Horizontal,
                 columns: 1,
                 column_gap: 24.0,
+                scroll: None,
             },
             dimmed: false,
             opacity: 1.0,

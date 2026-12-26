@@ -1372,7 +1372,7 @@ impl PointerState {
     }
 }
 
-/// The topmost scrolling panel under `slide_pos`, with its state.
+/// The topmost scrolling panel or scrolling text under `slide_pos`, with its state.
 fn panel_at(items: &[DrawItem], slide_pos: Pos2) -> Option<(String, f32, f32, f32, Option<Rect>)> {
     if !slide_pos.x.is_finite() || !slide_pos.y.is_finite() {
         return None;
@@ -1381,16 +1381,22 @@ fn panel_at(items: &[DrawItem], slide_pos: Pos2) -> Option<(String, f32, f32, f3
         if matches!(item.visual, Visual::DialogScrim { .. }) && item.opacity > 0.0 {
             return None;
         }
-        let Visual::ScrollPanel {
-            content_height,
-            offset,
-            thumb,
-            ..
-        } = &item.visual
-        else {
-            continue;
+        let (content_height, offset, thumb) = match &item.visual {
+            Visual::ScrollPanel {
+                content_height,
+                offset,
+                thumb,
+                ..
+            } => (*content_height, *offset, *thumb),
+            Visual::Text { .. } => match crate::text_scroll::scrolled_measured(item) {
+                Some(text) => (text.content_height, text.offset, text.thumb),
+                None => continue,
+            },
+            _ => continue,
         };
-        if !item.rect.contains(slide_pos) {
+        if !item.rect.contains(slide_pos)
+            || item.clip_rect.is_some_and(|clip| !clip.contains(slide_pos))
+        {
             continue;
         }
         let Hit::Object(id) = &item.hit else {
@@ -1398,10 +1404,10 @@ fn panel_at(items: &[DrawItem], slide_pos: Pos2) -> Option<(String, f32, f32, f3
         };
         return Some((
             id.clone(),
-            *offset,
-            *content_height,
+            offset,
+            content_height,
             item.rect.height(),
-            *thumb,
+            thumb,
         ));
     }
     None

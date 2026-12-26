@@ -2668,6 +2668,12 @@ impl<'c> Player<'c> {
         self.st.panel_offsets.get(object).copied().unwrap_or(0.0)
     }
 
+    /// Whether a trigger of the current slide listens to the pointer on `object`.
+    #[must_use]
+    pub fn listens_for_pointer(&self, object: &str) -> bool {
+        self.slide_cache.pointer_trigger_objects.contains(object)
+    }
+
     /// Whether a lightbox is open. While it is, [`Player::current_slide`] is
     /// the slide inside the box.
     #[must_use]

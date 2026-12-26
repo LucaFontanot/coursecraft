@@ -27,6 +27,16 @@ const FALLBACK_ACCENT: Color32 = Color32::from_rgb(0x2F, 0x6F, 0xEB);
 const DARK_RING: Color32 = Color32::from_rgb(0x1F, 0x1F, 0x1F);
 const LIGHT_RING: Color32 = Color32::from_rgb(0xF2, 0xF2, 0xF5);
 
+/// The keys that scroll a focused text or panel.
+const SCROLL_KEYS: [Key; 6] = [
+    Key::ArrowUp,
+    Key::ArrowDown,
+    Key::PageUp,
+    Key::PageDown,
+    Key::Home,
+    Key::End,
+];
+
 /// One player-chrome button in the focus order.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum ChromeButton {
@@ -370,6 +380,7 @@ pub fn focus_order_candidates(slide: &Slide) -> Vec<FocusCandidate> {
                     | ObjectKind::ScrollPanel { .. }
                     | ObjectKind::Video { .. }
             )
+            || object.scrolls_text()
             || pointer.contains(object.id.as_str())
     };
     let is_control = |id: &str| {
@@ -1007,6 +1018,8 @@ pub struct FocusManager {
     chrome_request: Option<ChromeRequest>,
     /// Input objects whose arrow keys belong to the control, not slide nav.
     input_arrows: BTreeSet<String>,
+    /// The link that had the focus last, so that a scrolling text moves to it only once.
+    last_link: Option<(String, usize)>,
     /// DOM text-entry buffers, committed on Enter or when focus leaves.
     text_buffers: BTreeMap<String, String>,
     /// What the learner chose inside the open drawer.
@@ -1656,6 +1669,7 @@ impl FocusManager {
             ui.memory_mut(|memory| memory.move_focus(egui::FocusDirection::None));
         }
         self.scroll_focused_into_view(player, &mut inputs);
+        self.scroll_link_into_view(ui.ctx(), player, &mut inputs);
         self.sync_drag_over(&mut inputs);
         inputs
     }
@@ -1762,6 +1776,35 @@ impl FocusManager {
                 object: panel_id.to_owned(),
                 offset,
             });
+        }
+    }
+
+    /// If focus lands on a link of a scrolling text that is not in sight, scroll to it.
+    fn scroll_link_into_view(
+        &mut self,
+        ctx: &egui::Context,
+        player: &Player<'_>,
+        inputs: &mut Vec<Input>,
+    ) {
+        let link = match &self.focused {
+            Some(FocusTarget::Link { object, index, .. }) => Some((object.clone(), *index)),
+            _ => None,
+        };
+        if self.last_link == link {
+            return;
+        }
+        self.last_link.clone_from(&link);
+        let Some((object, index)) = link else {
+            return;
+        };
+        let scrolls = player
+            .current_slide()
+            .and_then(|slide| slide.object(&object))
+            .is_some_and(|(object, _)| object.scrolls_text());
+        if scrolls
+            && let Some(offset) = crate::text_scroll::offset_for_link(ctx, player, &object, index)
+        {
+            inputs.push(Input::PanelScrolled { object, offset });
         }
     }
 
@@ -1978,14 +2021,15 @@ impl FocusManager {
                     continue;
                 };
                 if slide.object(id).is_some_and(|(obj, _)| {
-                    matches!(
-                        obj.kind,
-                        ObjectKind::TextEntry { .. }
-                            | ObjectKind::Slider { .. }
-                            | ObjectKind::Dial { .. }
-                            | ObjectKind::RadioGroup { .. }
-                            | ObjectKind::ScrollPanel { .. }
-                    )
+                    obj.scrolls_text()
+                        || matches!(
+                            obj.kind,
+                            ObjectKind::TextEntry { .. }
+                                | ObjectKind::Slider { .. }
+                                | ObjectKind::Dial { .. }
+                                | ObjectKind::RadioGroup { .. }
+                                | ObjectKind::ScrollPanel { .. }
+                        )
                 }) {
                     input_arrows.insert(id.clone());
                 }
@@ -2247,6 +2291,18 @@ impl FocusManager {
                         inputs.push(Input::MarkerToggled { object: id });
                     }
                     return;
+                }
+                ObjectKind::Text { .. } if obj.scrolls_text() => {
+                    if ui.input(|i| SCROLL_KEYS.iter().any(|key| i.key_pressed(*key))) {
+                        // A box whose text fits takes the keys and stays where it is.
+                        let (content, viewport) =
+                            crate::text_scroll::extent(ui.ctx(), player, obj).unwrap_or_default();
+                        self.handle_scroll_panel_keys(ui, player, &id, viewport, content, inputs);
+                        return;
+                    }
+                    if !player.listens_for_pointer(&id) {
+                        return;
+                    }
                 }
                 ObjectKind::ScrollPanel { content_height, .. } => {
                     self.handle_scroll_panel_keys(

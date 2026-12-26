@@ -3789,6 +3789,43 @@ fn text_style_range_and_paragraph_and_undo() {
 }
 
 #[test]
+fn only_a_text_box_can_scroll_its_text() {
+    let mut s = Session::blank("Scrolling text");
+    for (id, kind) in [
+        (
+            "box",
+            json!({ "type": "text", "text": "Words", "style": { "wrap": false } }),
+        ),
+        (
+            "shape",
+            json!({ "type": "shape", "shape": "rect", "fill": "#FFFFFF",
+                "text": { "text": "Words" } }),
+        ),
+    ] {
+        ok(
+            &mut s,
+            "object.add",
+            json!({ "slide": "slide1", "id": id, "kind": kind,
+                "frame": { "x": 0, "y": 0, "w": 300, "h": 120 } }),
+        );
+    }
+    ok(
+        &mut s,
+        "object.set_autofit",
+        json!({ "slide": "slide1", "object": "box", "autofit": "scroll" }),
+    );
+    let object = s.course.slide("slide1").unwrap().object("box").unwrap().0;
+    assert!(object.scrolls_text(), "scrolling text wraps: {object:?}");
+    assert!(
+        s.execute(
+            "object.set_autofit",
+            &json!({ "slide": "slide1", "object": "shape", "autofit": "scroll" }),
+        )
+        .is_err()
+    );
+}
+
+#[test]
 fn text_paragraph_link_and_autofit_commands_undo() {
     let mut s = Session::blank("Paragraphs & Links");
     let txt = ok(

@@ -88,7 +88,7 @@ The renderer sends `Input`s. The runtime turns them into events and queues them:
 | `input_released {object}` | `slider_released`, for a slider or a dial the learner can use now |
 | `marker_toggled {object}` | `marker_opened` or `marker_closed` (see Markers) |
 | `markers_closed` | `marker_closed` when a marker was open (see Markers) |
-| `panel_scrolled {object, offset}` | no event; clamps and stores the panel offset (see Scrolling panels) |
+| `panel_scrolled {object, offset}` | no event; clamps and stores the offset of a panel or of a scrolling text (see Scrolling panels, Scrolling text) |
 | `close_lightbox` | closes the open lightbox (see Lightboxes) |
 | `close_zoom` | no event; closes the enlarged picture (see Zoom picture) |
 | `close_video_window` | no event; closes the modal video window (see Video in a new window) |
@@ -469,6 +469,17 @@ A `scroll_panel` clips and moves the objects whose `panel` names it (see [course
 - The renderer sends the input for a mouse wheel over the panel, dragging the scrollbar thumb, dragging the content, and PageUp/PageDown/Home/End/arrows while the panel has keyboard focus. Arrow keys scroll 40 slide pixels, PageUp/PageDown about one viewport, and Home/End jump to the ends. Dragging the scrollbar thumb moves the content the same way as the thumb (down scrolls down); dragging the content itself moves it with the pointer.
 - When keyboard focus lands on a partly hidden child, the renderer scrolls the panel just enough to show it.
 - Offscreen renders always draw at offset 0.
+
+## Scrolling text
+
+A text box with `autofit: scroll` (see [course-model.md](course-model.md#paragraphs-links-and-autofit)) whose text is taller than the box is cut at the box and scrolled by the learner. Text that fits draws as without autofit. The box does not scroll, and its text runs over it, when its text is in columns, turned or does not wrap, when it is rotated, mirrored or draggable, and while it belongs to an interactive group.
+
+- It uses `panel_scrolled {object, offset}` and `Player::panel_offset`, with the same warnings and the same life: reset on slide entry, never written to `suspend_data`. How tall the text is depends on the fonts, so the runtime clamps to `0..=20000 - frame.height` and the renderer to the text it laid out.
+- The scrollbar is always drawn while there is more text than fits. The text is laid out beside it.
+- The renderer sends the input for a mouse wheel over the box, dragging the thumb, dragging the text (mouse or touch) and the keys of a scrolling panel. A touch that starts on it is not a swipe to another slide.
+- It is a stop in the keyboard focus order, also when its text fits, unless it is decorative. Up and Down belong to it and fire no `key_pressed` trigger; Enter and Space do what they do on any other object.
+- A link in the text can be clicked only where it shows. Keyboard focus on a link that does not show scrolls the text just enough to show it.
+- On paper nobody scrolls: printing a slide draws the text smaller, as `shrink` does. Review pages (PDF, Word) show the start of the text in the picture and always list the whole text below it, also when the slide text is left out.
 
 ## Lightboxes
 
@@ -1145,6 +1156,7 @@ A standalone `hotspot` object (`kind.type == "hotspot"`) takes clicks, hover, an
 | Enlarged picture | `Escape`, its × button or a click on the backdrop sends `close_zoom` | — |
 | Zoomable picture (`Object`) | sends `click`, which opens it (see Zoom picture) | — |
 | `ScrollPanel` | — | arrows scroll 40 slide px, PageUp/PageDown about one viewport, Home/End jump to the ends |
+| Scrolling text (`Object`) | sends `click` when a trigger listens to it | the same keys as `ScrollPanel` |
 | `Choice` | sends `select_choice` | — |
 | `SequenceMove` | sends `sequence_moved` with the same `to` a pointer hit uses | — |
 | `FillIn` | nothing | focus moves into the text field; typing sends `text_entered` as today. `Tab` leaves the field and keeps its text. In a numeric question (the same stop), `Enter` submits the question instead of doing nothing |
@@ -1207,6 +1219,7 @@ A canvas is invisible to assistive technology, so the web player places a hidden
 | `Input` checkbox | checkbox | the object's name or `description`, else its label | `checked` |
 | `Input` radio group | `<fieldset role="radiogroup">` with no `tabindex`, holding one `<input type="radio">` per option | the object's name or `description`; each radio is labelled by its option label | each radio is `checked` when it is the selected value, and `disabled` when the group has no keyboard target; the radios share a `name` unique to the object. The radios, not the fieldset, are the Tab stops (the browser gives the group one stop and native arrow-key selection); choosing a radio sends `RadioSelect { object, value }`, which focuses the group and sets that exact option, unlike activating the group, which steps to the next option |
 | `Marker` | button | the object's name, `description`, else its title | `aria-expanded` is true while its label is open; the card's title and body are read as text right after it while open |
+| Scrolling text | text with `tabindex="0"`; a button when a trigger listens to it | the whole text, also the part out of sight | |
 | `ScrollPanel` | button | the object's name or `description` | children wholly outside the viewport are not read; a child scrolled into view appears in list order |
 | `Choice`, multiple choice, true/false or likert | radio inside a `radiogroup` labelled by the prompt | choice text | `checked`; choices share a radio `name` so the web DOM layer gives one Tab stop and native arrow-key selection (desktop canvas `FocusManager` keeps per-choice Tab order) |
 | `Choice`, multiple response | checkbox inside a `group` labelled by the prompt | choice text | `checked` |

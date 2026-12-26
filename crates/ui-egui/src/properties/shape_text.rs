@@ -1582,6 +1582,7 @@ fn show_autofit_row(
             Autofit::None => tl!("Off"),
             Autofit::Shrink => tl!("Shrink text on overflow"),
             Autofit::Grow => tl!("Resize box to fit text"),
+            Autofit::Scroll => tl!("Scroll text on overflow"),
         };
         let mut chosen = None;
         let rem_w = ui.available_width().max(30.0);
@@ -1607,6 +1608,19 @@ fn show_autofit_row(
                 {
                     chosen = Some(Autofit::Grow);
                 }
+                if allow_grow
+                    && ui
+                        .selectable_label(
+                            autofit == Autofit::Scroll,
+                            tl!("Scroll text on overflow"),
+                        )
+                        .on_hover_text(tl!(
+                            "The learner scrolls text that is taller than its box. Text in columns, turned text and a turned or draggable box do not scroll."
+                        ))
+                        .clicked()
+                {
+                    chosen = Some(Autofit::Scroll);
+                }
             });
         if let Some(value) = chosen
             && value != autofit
@@ -1615,6 +1629,7 @@ fn show_autofit_row(
                 Autofit::None => "none",
                 Autofit::Shrink => "shrink",
                 Autofit::Grow => "grow",
+                Autofit::Scroll => "scroll",
             };
             action_to_run = Some((
                 "object.set_autofit",

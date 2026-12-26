@@ -1517,6 +1517,9 @@ pub(super) fn object_set_autofit(s: &mut Session, p: &Json) -> Result<Json> {
     if matches!(obj.kind, ObjectKind::Button { .. }) {
         return Err(bad(C, "buttons do not support autofit"));
     }
+    if autofit == Autofit::Scroll && !matches!(obj.kind, ObjectKind::Text { .. }) {
+        return Err(bad(C, "only a text box can scroll its text"));
+    }
     let Some(parts) = text_parts_at(&mut obj.kind, p, C)? else {
         return Err(bad(C, format!("object {oid:?} is not a text object")));
     };
@@ -1524,12 +1527,12 @@ pub(super) fn object_set_autofit(s: &mut Session, p: &Json) -> Result<Json> {
         return Err(bad(C, "a table cell has no autofit setting"));
     };
     *current = autofit;
-    if matches!(autofit, Autofit::Shrink | Autofit::Grow)
+    if matches!(autofit, Autofit::Shrink | Autofit::Grow | Autofit::Scroll)
         && let ObjectKind::Text {
             point_text, style, ..
         } = &mut obj.kind
     {
-        if *point_text && autofit == Autofit::Grow {
+        if (*point_text && autofit == Autofit::Grow) || autofit == Autofit::Scroll {
             style.wrap = true;
         }
         *point_text = false;
