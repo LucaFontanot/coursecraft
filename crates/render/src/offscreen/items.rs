@@ -18,6 +18,9 @@ const MAX_SIDE: u32 = 2048;
 const PICTURE_BUDGET: u64 = 64 * 1024 * 1024;
 /// Most passes for one image: a font found missing takes one more.
 const MAX_PASSES: usize = 6;
+/// Draws after which a picture none of them used is forgotten, so the files of earlier slides
+/// do not stay in memory.
+const FORGET_DRAWS: u64 = 64;
 
 /// What to draw the items with.
 pub(crate) struct ItemsView<'a> {
@@ -39,8 +42,9 @@ pub(crate) struct ItemRasterizer {
     /// Textures the last pass let go of; its shapes may still use them.
     freed: Vec<TextureId>,
     media: MediaCache,
-    /// What each picture was when it was decoded.
-    seen: HashMap<String, MediaFetch>,
+    /// What each picture was when it was decoded, and the last draw that used it.
+    seen: HashMap<String, (MediaFetch, u64)>,
+    draws: u64,
     /// The font revision of the context the images are for.
     fonts: Option<u64>,
 }
@@ -66,6 +70,7 @@ impl ItemRasterizer {
             freed: Vec::new(),
             media,
             seen: HashMap::new(),
+            draws: 0,
             fonts: None,
         }
     }
@@ -166,15 +171,23 @@ impl ItemRasterizer {
 
     /// Forget the pictures that have arrived, gone or changed since they were decoded.
     fn follow_media(&mut self, sources: &[(String, MediaFetch)]) {
-        let changed: Vec<String> = sources
-            .iter()
-            .filter(|(src, now)| self.seen.get(src).is_some_and(|then| then != now))
-            .map(|(src, _)| src.clone())
-            .collect();
-        self.media.invalidate(&changed);
+        self.draws = self.draws.saturating_add(1);
+        let draws = self.draws;
+        let mut stale: Vec<String> = Vec::new();
         for (src, now) in sources {
-            self.seen.insert(src.clone(), now.clone());
+            let then = self.seen.insert(src.clone(), (now.clone(), draws));
+            if then.is_some_and(|(then, _)| then != *now) {
+                stale.push(src.clone());
+            }
         }
+        self.seen.retain(|src, (_, used)| {
+            let keep = used.saturating_add(FORGET_DRAWS) >= draws;
+            if !keep {
+                stale.push(src.clone());
+            }
+            keep
+        });
+        self.media.invalidate(&stale);
     }
 }
 
@@ -200,6 +213,20 @@ fn crop(pixels: Vec<u8>, stride: u32, width: u32, height: u32) -> Vec<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_picture_no_draw_uses_is_forgotten() {
+        let mut raster = ItemRasterizer::new();
+        raster.follow_media(&[("old.png".into(), MediaFetch::Pending)]);
+        let other = [("new.png".to_owned(), MediaFetch::Pending)];
+        for _ in 0..FORGET_DRAWS {
+            raster.follow_media(&other);
+        }
+        assert!(raster.seen.contains_key("old.png"));
+        raster.follow_media(&other);
+        assert!(!raster.seen.contains_key("old.png"));
+        assert!(raster.seen.contains_key("new.png"));
+    }
 
     #[test]
     fn a_crop_keeps_the_top_left_corner() {

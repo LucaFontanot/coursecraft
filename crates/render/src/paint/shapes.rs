@@ -861,7 +861,7 @@ fn cached_path_mesh(
 
 const PATH_FILL_CACHE_ID: &str = "coursecraft-path-fill-cache";
 /// Path fill meshes kept per context.
-const PATH_FILL_CACHE_MAX: usize = 128;
+const PATH_FILL_CACHE_MAX: usize = 512;
 
 /// Solid path fills, triangulated once per path, size and colour, with the other meshes whose
 /// key is a hash.

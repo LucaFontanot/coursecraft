@@ -31,6 +31,8 @@ const REDUCED_SIDE: f32 = 256.0;
 
 /// Passes the content must rest before the full image is made again.
 const SETTLE_PASSES: u64 = 6;
+/// The same in seconds: an idle host paints only a few passes a second.
+const SETTLE_SECS: f64 = 0.25;
 
 /// An object too large for one image is drawn where it shows, in steps of this many pixels.
 const CELL: f32 = 256.0;
@@ -319,13 +321,17 @@ struct Live<'a> {
     lights: Vec<(usize, bool)>,
     /// What the media source has for each picture in them.
     media: Vec<(&'a str, MediaFetch)>,
+    /// The videos among them that cannot be played, with the message drawn on each.
+    errors: Vec<(usize, &'a str)>,
+    theme: Option<&'a coursecraft_course::Theme>,
 }
 
 impl<'a> Live<'a> {
     fn new(
         items: Vec<&'a DrawItem>,
         highlight: &Highlight,
-        source: Option<&dyn MediaSource>,
+        source: Option<&'a dyn MediaSource>,
+        theme: Option<&'a coursecraft_course::Theme>,
     ) -> Self {
         let lit = |target: &Option<Hit>, item: &DrawItem| {
             item.hit != Hit::None && target.as_ref() == Some(&item.hit)
@@ -345,10 +351,22 @@ impl<'a> Live<'a> {
                 .map(|src| (src, source.get(src)))
                 .collect()
         });
+        let errors = source.map_or_else(Vec::new, |source| {
+            items
+                .iter()
+                .enumerate()
+                .filter_map(|(i, item)| match &item.hit {
+                    Hit::Object(id) => Some((i, source.video_error(id)?)),
+                    _ => None,
+                })
+                .collect()
+        });
         Self {
             items,
             lights,
             media,
+            errors,
+            theme,
         }
     }
 }
@@ -359,6 +377,8 @@ struct Kept {
     items: Vec<DrawItem>,
     lights: Vec<(usize, bool)>,
     media: Vec<(String, MediaFetch)>,
+    errors: Vec<(usize, String)>,
+    theme: Option<coursecraft_course::Theme>,
 }
 
 impl Kept {
@@ -379,6 +399,12 @@ impl Kept {
                 .iter()
                 .map(|(src, fetch)| ((*src).to_owned(), fetch.clone()))
                 .collect(),
+            errors: live
+                .errors
+                .iter()
+                .map(|(i, text)| (*i, (*text).to_owned()))
+                .collect(),
+            theme: live.theme.cloned(),
         }
     }
 
@@ -386,6 +412,12 @@ impl Kept {
         self.items.len() == live.items.len()
             && self.lights == live.lights
             && self.media.len() == live.media.len()
+            && self.theme.as_ref() == live.theme
+            && self
+                .errors
+                .iter()
+                .map(|(i, text)| (*i, text.as_str()))
+                .eq(live.errors.iter().copied())
             && self
                 .items
                 .iter()
@@ -468,24 +500,45 @@ struct Entry {
 struct Slot {
     entries: Vec<Entry>,
     /// The latest pass that found the content changed, and the one before it.
-    changed: Option<u64>,
-    changed_before: Option<u64>,
+    changed: Option<Moment>,
+    changed_before: Option<Moment>,
+}
+
+/// A pass and its time in seconds.
+#[derive(Clone, Copy)]
+struct Moment {
+    pass: u64,
+    secs: f64,
+}
+
+impl Moment {
+    fn now(ctx: &egui::Context) -> Self {
+        Self {
+            pass: ctx.cumulative_pass_nr(),
+            secs: ctx.input(|i| i.time),
+        }
+    }
+
+    /// Whether `self` is so soon after `earlier` that content which changed at both moves.
+    fn follows(self, earlier: Self) -> bool {
+        self.pass.saturating_sub(earlier.pass) <= SETTLE_PASSES
+            && self.secs - earlier.secs <= SETTLE_SECS
+    }
 }
 
 impl Slot {
-    /// Note that the content is new in `pass`. Returns whether it has been changing.
-    fn note_change(&mut self, pass: u64) -> bool {
+    /// Note that the content is new at `now`. Returns whether it has been changing.
+    fn note_change(&mut self, now: Moment) -> bool {
         // Two places painted in one pass are one change.
-        if self.changed != Some(pass) {
-            self.changed_before = self.changed.replace(pass);
+        if self.changed.is_none_or(|last| last.pass != now.pass) {
+            self.changed_before = self.changed.replace(now);
         }
         self.changed_before
-            .is_some_and(|before| pass.saturating_sub(before) <= SETTLE_PASSES)
+            .is_some_and(|before| now.follows(before))
     }
 
-    fn rests(&self, pass: u64) -> bool {
-        self.changed
-            .is_none_or(|last| pass.saturating_sub(last) > SETTLE_PASSES)
+    fn rests(&self, now: Moment) -> bool {
+        self.changed.is_none_or(|last| !now.follows(last))
     }
 }
 
@@ -613,10 +666,11 @@ fn paint_mixed(
         language: crate::text_layout::text_language(ctx),
         fonts: crate::font::font_epoch(ctx),
     };
-    let under = Live::new(under, scene.highlight, scene.source());
-    let own = Live::new(vec![item], scene.highlight, scene.source());
+    let under = Live::new(under, scene.highlight, scene.source(), scene.theme);
+    let own = Live::new(vec![item], scene.highlight, scene.source(), scene.theme);
 
-    let pass = ctx.cumulative_pass_nr();
+    let now = Moment::now(ctx);
+    let pass = now.pass;
     let stills = crate::offscreen::draws_stills(ctx);
     let cache = shared_cache(ctx);
     let mut cache = locked(&cache);
@@ -648,7 +702,7 @@ fn paint_mixed(
         .entries
         .iter()
         .position(|e| e.view == view && e.look == look && e.under.is(&under) && e.own.is(&own));
-    let rests = slot.rests(pass);
+    let rests = slot.rests(now);
     if let Some(entry) = found.and_then(|i| slot.entries.get_mut(i))
         && (!entry.reduced || !rests)
     {
@@ -658,7 +712,7 @@ fn paint_mixed(
         }
         return paint(&entry.texture);
     }
-    let changing = found.is_none() && slot.note_change(pass);
+    let changing = found.is_none() && slot.note_change(now);
     let reduced = changing && !stills && longest > REDUCED_SIDE;
     let (width, height, image_ppp) = size(if reduced { REDUCED_SIDE } else { MAX_SIDE });
 
@@ -788,12 +842,13 @@ pub(super) fn evict_stale_backdrops(ctx: &egui::Context) {
     let Some(shared) = existing_cache(ctx) else {
         return;
     };
-    let pass = ctx.cumulative_pass_nr();
+    let now = Moment::now(ctx);
+    let pass = now.pass;
     let mut cache = locked(&shared);
     cache.slots.retain(|_, slot| {
         slot.entries
             .retain(|entry| entry.used.saturating_add(KEEP_PASSES) >= pass);
-        !slot.entries.is_empty() || !slot.rests(pass)
+        !slot.entries.is_empty() || !slot.rests(now)
     });
     if cache.slots.is_empty() && cache.raster_used.saturating_add(KEEP_RASTER_PASSES) < pass {
         cache.raster = None;
