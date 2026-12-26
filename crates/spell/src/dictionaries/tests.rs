@@ -82,3 +82,21 @@ fn damaged_and_oversize_files_are_errors() {
         assert!(Speller::from_bytes(aff, dic).is_err());
     }
 }
+
+#[test]
+fn flag_aliases_that_would_fill_memory_are_refused() {
+    let long = "a".repeat(MAX_ALIAS_CHARS + 1);
+    let aff = format!("SET UTF-8\nAF 1\nAF {long}\n");
+    assert!(Speller::from_bytes(aff.as_bytes(), b"1\nx/1\n").is_err());
+
+    let flags = "a".repeat(MAX_ALIAS_CHARS);
+    let aff = format!("SET UTF-8\nAF 1\nAF {flags}\n");
+    let words = MAX_ALIASED_FLAGS / MAX_ALIAS_CHARS + 1;
+    let dic = format!("{words}\n{}", "x/1\n".repeat(words));
+    assert!(Speller::from_bytes(aff.as_bytes(), dic.as_bytes()).is_err());
+
+    let small = b"SET UTF-8\nAF 1\nAF ab\n";
+    let speller = Speller::from_bytes(small, b"1\nchat/1\n").expect("aliases");
+    assert!(speller.is_correct("chat"));
+    assert!(!speller.stopped());
+}

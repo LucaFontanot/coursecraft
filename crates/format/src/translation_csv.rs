@@ -7,7 +7,7 @@
 //! A spreadsheet runs a cell that starts with `=`, `+`, `-` or `@` as a
 //! formula. Where the list separator is `;`, it also splits this file's cells
 //! at `;` (and, for some, at tab), whatever the quoting. So a `'` is put before
-//! each of those four characters when it starts a cell, or follows `;`, a tab
+//! each of those four characters (or their full-width forms) when it starts a cell, or follows `;`, a tab
 //! or a line break, with only spaces or `"` between. A cell that starts with a
 //! tab or a carriage return gets one too. Import removes exactly one `'` at
 //! each of those places, so every text comes back as it was.
@@ -41,7 +41,6 @@ pub fn export_translation_csv(course: &Course) -> Result<String, XliffError> {
     );
     let marked = translation_units(course, "");
     for (unit, marked) in collect_units(course).iter().zip(marked) {
-        check_export_unit_size(&unit.id, export_unit_bytes(unit, None))?;
         let (format, source) = if unit.runs.is_some() {
             (RUNS, marked.source)
         } else {

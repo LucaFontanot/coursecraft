@@ -4,7 +4,9 @@ use coursecraft_course::Course;
 
 use super::*;
 use crate::review_csv::{RecordParser, ReviewCsvLimits};
-use crate::xliff::{MAX_UNIT_BYTES, MAX_UNITS, ParsedText, apply_xliff, translation_units};
+use crate::xliff::{
+    MAX_UNIT_BYTES, MAX_UNITS, ParsedText, XliffUnit, apply_xliff, translation_units,
+};
 
 const FORMATS: [TranslationFormat; 3] = [
     TranslationFormat::Xliff12,
@@ -313,5 +315,59 @@ fn csv_saved_again_with_another_separator_reads_the_same() {
             }
             assert_unchanged(&course, &saved);
         }
+    }
+}
+
+fn xliff2_unit(body: &str) -> XliffUnit {
+    let text = format!(
+        "<xliff xmlns=\"urn:oasis:names:tc:xliff:document:2.0\" version=\"2.0\" srcLang=\"en\">\
+         <file id=\"f\"><unit id=\"u1\" name=\"course/title\">{body}</unit></file></xliff>"
+    );
+    let mut doc = parse_translation(text.as_bytes()).expect("parse");
+    assert_eq!(doc.units.len(), 1);
+    doc.units.remove(0)
+}
+
+#[test]
+fn an_empty_xliff2_target_is_a_missing_target() {
+    for empty in ["<target/>", "<target></target>", "<target> </target>"] {
+        let unit = xliff2_unit(&format!(
+            "<segment><source>One. </source><target>Uno. </target></segment>\
+             <segment><source>Two.</source>{empty}</segment>"
+        ));
+        assert_eq!(unit.source.text(), "One. Two.");
+        assert!(unit.target.is_none(), "{empty}");
+    }
+}
+
+#[test]
+fn a_run_split_across_segments_stays_one_run() {
+    let unit = xliff2_unit(
+        "<segment><source><sc id=\"r0\"/>Read this. </source>\
+         <target><sc id=\"r0\"/>Leggi. </target></segment>\
+         <segment><source>Then stop.<ec startRef=\"r0\"/> Bye</source>\
+         <target>Poi fermati.<ec startRef=\"r0\"/> Ciao</target></segment>",
+    );
+    let target = unit.target.expect("target");
+    let runs: Vec<(&str, Option<usize>)> = target
+        .segments
+        .iter()
+        .map(|part| (part.text.as_str(), part.run))
+        .collect();
+    assert_eq!(runs, [("Leggi. Poi fermati.", Some(0)), (" Ciao", None)]);
+    assert_eq!(unit.source.segments.len(), 2);
+}
+
+#[test]
+fn unmatched_xliff2_codes_refuse_the_unit() {
+    for target in [
+        "<sc id=\"r0\"/>Uno",
+        "Uno<ec startRef=\"r0\"/>",
+        "<sc id=\"r0\"/>Uno<ec startRef=\"r1\"/>",
+    ] {
+        let unit = xliff2_unit(&format!(
+            "<segment><source>One</source><target>{target}</target></segment>"
+        ));
+        assert!(unit.target.is_none(), "{target}");
     }
 }

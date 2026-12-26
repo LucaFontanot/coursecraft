@@ -6,8 +6,10 @@
 //! takes a little while, so create one [`Speller`] and keep it: don't rebuild it
 //! in a render loop.
 //!
-//! There is no file access, thread or platform API here, so this crate also
-//! builds for `wasm32-unknown-unknown`.
+//! There is no file access or platform API here. A dictionary read from bytes
+//! is asked on a thread of its own where there are threads, so that one with
+//! runaway rules cannot hold up the caller; this crate also builds for
+//! `wasm32-unknown-unknown`.
 
 #![deny(
     clippy::unwrap_used,
@@ -23,6 +25,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
 pub mod dictionaries;
+mod guarded;
 
 #[cfg(test)]
 mod tests;
@@ -60,11 +63,35 @@ impl std::error::Error for SpellError {}
 /// example with [`Speller::english`]) and keep it for the session rather than
 /// rebuilding it for each check.
 pub struct Speller {
-    dictionary: spellbook::Dictionary,
+    dictionary: Engine,
     /// Lower-cased word to the spelling first added by the author. Matching on
     /// the key makes the personal list case-insensitive and also accepts the
     /// capitalised form of every added word.
     personal: BTreeMap<String, String>,
+}
+
+/// Where the dictionary is asked.
+enum Engine {
+    /// A bundled one, on the caller's thread.
+    Direct(Box<spellbook::Dictionary>),
+    /// One from outside the program.
+    Guarded(Box<guarded::Guarded>),
+}
+
+impl Engine {
+    fn check(&self, word: &str) -> bool {
+        match self {
+            Engine::Direct(dictionary) => dictionary.check(word),
+            Engine::Guarded(guarded) => guarded.check(word),
+        }
+    }
+
+    fn suggest(&self, word: &str) -> Vec<String> {
+        match self {
+            Engine::Direct(dictionary) => guarded::Words::suggest(dictionary.as_ref(), word),
+            Engine::Guarded(guarded) => guarded.suggest(word),
+        }
+    }
 }
 
 impl Speller {
@@ -77,12 +104,45 @@ impl Speller {
     }
 
     fn from_text(aff: &str, dic: &str) -> Result<Speller, SpellError> {
-        let dictionary = spellbook::Dictionary::new(aff, dic)
-            .map_err(|error| SpellError::Dictionary(error.to_string()))?;
         Ok(Speller {
-            dictionary,
+            dictionary: Engine::Direct(Box::new(Self::parse(aff, dic)?)),
             personal: BTreeMap::new(),
         })
+    }
+
+    fn parse(aff: &str, dic: &str) -> Result<spellbook::Dictionary, SpellError> {
+        spellbook::Dictionary::new(aff, dic)
+            .map_err(|error| SpellError::Dictionary(error.to_string()))
+    }
+
+    /// [`Speller::from_text`] for files from outside the program.
+    fn from_outside_text(aff: &str, dic: &str) -> Result<Speller, SpellError> {
+        if cfg!(target_arch = "wasm32") {
+            return Self::from_text(aff, dic);
+        }
+        let files = guarded::fingerprint(aff, dic);
+        if guarded::was_dropped(files) {
+            return Err(SpellError::Dictionary(
+                "the dictionary stopped responding and is not used again".to_owned(),
+            ));
+        }
+        let dictionary = Self::parse(aff, dic)?;
+        let guarded = guarded::Guarded::start(dictionary, guarded::LIMITS, files)
+            .ok_or_else(|| SpellError::Dictionary("no thread for the dictionary".to_owned()))?;
+        Ok(Speller {
+            dictionary: Engine::Guarded(Box::new(guarded)),
+            personal: BTreeMap::new(),
+        })
+    }
+
+    /// Whether the dictionary took too long or failed and was dropped. Every
+    /// word passes from then on.
+    #[must_use]
+    pub fn stopped(&self) -> bool {
+        match &self.dictionary {
+            Engine::Direct(_) => false,
+            Engine::Guarded(guarded) => guarded.stopped(),
+        }
     }
 
     /// Find the misspelled words in `text`, in reading order.
@@ -111,8 +171,7 @@ impl Speller {
     /// Up to five suggestions for `word`, best first. The word itself and
     /// duplicates are never returned.
     pub fn suggestions(&self, word: &str) -> Vec<String> {
-        let mut candidates = Vec::new();
-        self.dictionary.suggest(word, &mut candidates);
+        let candidates = self.dictionary.suggest(word);
         let mut seen = BTreeSet::new();
         let mut out = Vec::new();
         for candidate in candidates {

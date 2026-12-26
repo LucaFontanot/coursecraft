@@ -104,8 +104,9 @@ column wins and later ones are ignored, like unknown columns.
 Spreadsheets run a cell starting with `=`, `+`, `-`, or `@` as a formula.
 Where the list separator is `;`, a spreadsheet also splits a cell at `;`
 (some at tab), whatever the quoting. Writers therefore put a `'` before one
-of those four characters where it starts a cell, or follows `;`, a tab or a
-line break, with only spaces or `"` between. A tab or CR that starts a cell
+of those four characters, or of their full-width forms `＝`, `＋`, `－` and `＠`,
+where it starts a cell, or follows `;`, a tab or a line break, with only spaces
+or `"` between. A guard before a full-width form makes the file version 2. A tab or CR that starts a cell
 gets one too. When literal apostrophes already stand right before such a
 character, the writer adds one more.
 

@@ -352,6 +352,13 @@ impl Editor {
 
     /// Make the speller match the course language.
     fn sync_dictionary(&mut self) {
+        // One that took too long or failed is let go, and said once. The same
+        // files are not loaded again.
+        if self.spell.as_ref().is_some_and(Speller::stopped) {
+            self.spell = None;
+            self.spell_changed();
+            self.dictionary_failed(crate::tl!("the dictionary stopped responding").to_owned());
+        }
         let tag = self
             .session
             .course
@@ -1044,7 +1051,7 @@ fn window_body(
     }
     if state.skipped > 0 {
         let note = tl!(
-            "Text that does not look English was left out: spelling is checked in English only. If it is English, set the course language in Course Info."
+            "Text that does not look English was left out: with no course language, spelling is checked in English. Set the course language in Course Info to check another language."
         );
         ui.add(egui::Label::new(RichText::new(note).color(p.text_secondary)).wrap());
         ui.add_space(6.0);

@@ -9,6 +9,10 @@
 //! translation tool may split one. A unit with an untranslated segment counts
 //! as missing its target. Sources and targets of other modules (such as
 //! translation matches) are ignored.
+//!
+//! A tool that splits a `<pc>` across segments writes `<sc>` and `<ec>`: the
+//! run stays open from the one to the other. A unit whose pairs do not match
+//! counts as missing its target.
 
 use coursecraft_course::Course;
 use quick_xml::events::{BytesStart, Event};
@@ -77,6 +81,45 @@ struct Segment {
     target: Option<ParsedText>,
     translatable: bool,
     initial: bool,
+    /// The `<sc>` and `<ec>` of the source, repeated on the target side when
+    /// there is no `<target>`.
+    source_codes: Vec<Code>,
+}
+
+/// `<sc id>` (with `opens`) or `<ec startRef>`.
+struct Code {
+    id: String,
+    opens: bool,
+}
+
+/// The `<sc>` still open on one side of a unit, oldest first.
+#[derive(Default)]
+struct OpenCodes {
+    open: Vec<(String, Option<usize>)>,
+    broken: bool,
+}
+
+impl OpenCodes {
+    fn apply(&mut self, code: &Code) {
+        let at = self.open.iter().position(|(id, _)| *id == code.id);
+        match (code.opens, at) {
+            (true, None) if self.open.len() < MAX_DEPTH => {
+                self.open.push((code.id.clone(), run_index(&code.id)));
+            }
+            (false, Some(at)) => {
+                self.open.remove(at);
+            }
+            _ => self.broken = true,
+        }
+    }
+
+    fn run(&self) -> Option<usize> {
+        self.open.iter().find_map(|(_, run)| *run)
+    }
+
+    fn unmatched(&self) -> bool {
+        self.broken || !self.open.is_empty()
+    }
 }
 
 /// One `<unit>` being read. `built` counts the bytes and holds the source.
@@ -85,10 +128,17 @@ struct Unit {
     target: ParsedText,
     translated: bool,
     incomplete: bool,
+    source_codes: OpenCodes,
+    target_codes: OpenCodes,
 }
 
 impl Unit {
     fn close_segment(&mut self, mut segment: Segment) {
+        if segment.target.is_none() {
+            for code in &segment.source_codes {
+                self.target_codes.apply(code);
+            }
+        }
         segment.source.drop_gutter();
         if let Some(target) = &mut segment.target {
             target.drop_gutter();
@@ -100,7 +150,10 @@ impl Unit {
                 .target
                 .as_ref()
                 .is_some_and(|target| target.text() == segment.source.text());
-        let target = segment.target.filter(|_| !copied);
+        // Nothing in place of some text is no translation of it.
+        let target = segment
+            .target
+            .filter(|target| !copied && (segment.source.is_blank() || !target.is_blank()));
         if segment.translatable {
             if target.is_some() {
                 self.translated = true;
@@ -119,10 +172,11 @@ impl Unit {
     }
 
     fn finish(self) -> XliffUnit {
+        let unmatched = self.source_codes.unmatched() || self.target_codes.unmatched();
         XliffUnit {
             id: self.built.id,
             source: self.built.source,
-            target: (self.translated && !self.incomplete).then_some(self.target),
+            target: (self.translated && !self.incomplete && !unmatched).then_some(self.target),
         }
     }
 }
@@ -180,6 +234,8 @@ impl Parser {
                     target: ParsedText::default(),
                     translated: false,
                     incomplete: false,
+                    source_codes: OpenCodes::default(),
+                    target_codes: OpenCodes::default(),
                 });
             }
             "segment" | "ignorable" if self.parent() == "unit" => {
@@ -206,6 +262,15 @@ impl Parser {
                 let id = attribute(reader, start, "id")?;
                 self.runs.push(id.as_deref().and_then(run_index));
             }
+            "sc" if self.section.is_some() => {
+                let id = attribute(reader, start, "id")?.ok_or(XliffError::MissingId)?;
+                self.code(Code { id, opens: true });
+            }
+            // An `<ec>` with no `startRef` is one half of a pair: it matches nothing.
+            "ec" if self.section.is_some() => {
+                let id = attribute(reader, start, "startRef")?.unwrap_or_default();
+                self.code(Code { id, opens: false });
+            }
             // A character XML cannot carry as text.
             "cp" if self.section.is_some() => {
                 let hex = attribute(reader, start, "hex")?.unwrap_or_default();
@@ -221,6 +286,22 @@ impl Parser {
         }
         self.open.push(name);
         Ok(())
+    }
+
+    fn code(&mut self, code: Code) {
+        let (Some(section), Some(unit), Some(segment)) =
+            (self.section, &mut self.unit, &mut self.segment)
+        else {
+            return;
+        };
+        match section {
+            Section::Source => {
+                unit.source_codes.apply(&code);
+                segment.source_codes.push(code);
+            }
+            Section::Target => unit.target_codes.apply(&code),
+            Section::None => {}
+        }
     }
 
     fn end(&mut self) {
@@ -257,7 +338,11 @@ impl Parser {
             return Ok(());
         };
         unit.built.push(text)?;
-        let run = self.runs.first().copied().flatten();
+        let codes = match section {
+            Section::Target => &unit.target_codes,
+            _ => &unit.source_codes,
+        };
+        let run = self.runs.first().copied().flatten().or_else(|| codes.run());
         match section {
             Section::Source => segment.source.push(text, run),
             Section::Target => segment

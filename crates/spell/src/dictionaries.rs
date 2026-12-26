@@ -12,7 +12,12 @@ mod tests;
 /// Largest `.aff` file accepted.
 pub const MAX_AFF_BYTES: usize = 4 * 1024 * 1024;
 /// Largest `.dic` file accepted.
-pub const MAX_DIC_BYTES: usize = 32 * 1024 * 1024;
+pub const MAX_DIC_BYTES: usize = 16 * 1024 * 1024;
+/// Longest flag set in an `AF` line, in characters.
+const MAX_ALIAS_CHARS: usize = 2048;
+/// Most flags the alias numbers of both files may stand for together. The
+/// parser copies a whole set for each word that names one.
+const MAX_ALIASED_FLAGS: usize = 64 * 1024 * 1024;
 
 /// Regions whose English follows the British spelling.
 const BRITISH: [&str; 11] = [
@@ -154,6 +159,40 @@ fn declared_encoding(aff: &[u8]) -> Result<&'static encoding_rs::Encoding, Spell
         .ok_or_else(|| SpellError::Dictionary(format!("unsupported encoding {name}")))
 }
 
+/// Refuse flag aliases that would make the parser use far more memory than the
+/// files are long. Counted high: every `/number` as the longest alias.
+fn check_aliases(aff: &str, dic: &str) -> Result<(), SpellError> {
+    // The first `AF` line is the number of aliases.
+    let longest = aff
+        .lines()
+        .filter_map(|line| {
+            let mut words = line.split_whitespace();
+            (words.next() == Some("AF")).then(|| words.next().unwrap_or(""))
+        })
+        .skip(1)
+        .map(|flags| flags.chars().count())
+        .max()
+        .unwrap_or(0);
+    if longest == 0 {
+        return Ok(());
+    }
+    let uses: usize = [aff, dic]
+        .iter()
+        .flat_map(|text| text.split('/').skip(1))
+        .filter(|after| {
+            let after = after.trim_start();
+            let after = after.strip_prefix('+').unwrap_or(after);
+            after.starts_with(|c: char| c.is_ascii_digit())
+        })
+        .count();
+    if longest > MAX_ALIAS_CHARS || uses.saturating_mul(longest) > MAX_ALIASED_FLAGS {
+        return Err(SpellError::Dictionary(
+            "the dictionary's flag aliases are too large".to_owned(),
+        ));
+    }
+    Ok(())
+}
+
 impl Speller {
     /// The bundled English (UK) dictionary.
     ///
@@ -171,7 +210,8 @@ impl Speller {
     ///
     /// # Errors
     /// Returns [`SpellError`] for a file over the size limits, an unknown or
-    /// wrong encoding, or a dictionary that does not parse.
+    /// wrong encoding, oversize flag aliases, a dictionary that does not parse,
+    /// or one dropped earlier in this run.
     pub fn from_bytes(aff: &[u8], dic: &[u8]) -> Result<Speller, SpellError> {
         fn fail(message: &str) -> Result<Speller, SpellError> {
             Err(SpellError::Dictionary(message.to_owned()))
@@ -189,9 +229,10 @@ impl Speller {
         let (Some(aff), Some(dic)) = (decode(aff), decode(dic)) else {
             return fail("the dictionary is not in the encoding it names");
         };
+        check_aliases(&aff, &dic)?;
         // A damaged file must not take the program down, whatever the parser
         // does with it.
-        std::panic::catch_unwind(|| Self::from_text(&aff, &dic))
+        std::panic::catch_unwind(|| Self::from_outside_text(&aff, &dic))
             .unwrap_or_else(|_| fail("the dictionary is damaged"))
     }
 }

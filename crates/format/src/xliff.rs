@@ -57,6 +57,9 @@ pub enum XliffError {
     #[error("XLIFF must not contain a DOCTYPE or entity declaration")]
     Doctype,
     /// The input is not valid UTF-8.
+    /// A translation file in another encoding.
+    #[error("the file is not UTF-8 or UTF-16 text: save it as CSV UTF-8, or as XLIFF in UTF-8")]
+    NotText,
     #[error("XLIFF is not valid UTF-8: {0}")]
     InvalidUtf8(String),
     /// The XML is malformed or contains an unknown entity.

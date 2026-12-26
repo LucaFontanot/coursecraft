@@ -390,8 +390,12 @@ pub(crate) fn append_row(out: &mut String, cells: &[String]) {
 /// The column that says a row uses the guards of format 2.
 const GUARD_COLUMN: &str = "format_version";
 
+/// The full-width forms of `=`, `+`, `-` and `@`, which some spreadsheets also
+/// take for the start of a formula.
+const FULL_WIDTH: [char; 4] = ['\u{ff1d}', '\u{ff0b}', '\u{ff0d}', '\u{ff20}'];
+
 /// Where `cell` needs a `'` in front of a character, as byte offsets: before
-/// `=`, `+`, `-` or `@` where it starts a cell or follows `;`, a tab or a line
+/// `=`, `+`, `-`, `@` or their full-width forms where it starts a cell or follows `;`, a tab or a line
 /// break, with only spaces or `"` between, and before a tab or carriage return
 /// that starts the cell. A spreadsheet that splits at `;` or tab, whatever the
 /// quoting, would otherwise run what follows as a formula. The same places are
@@ -405,7 +409,9 @@ fn guard_points(cell: &str) -> Vec<usize> {
     // A `'` already stands there: no space or `"` may follow it.
     let mut quoted = false;
     for (index, c) in cell.char_indices() {
-        if (open && matches!(c, '=' | '+' | '-' | '@')) || (at_start && matches!(c, '\t' | '\r')) {
+        if (open && (matches!(c, '=' | '+' | '-' | '@') || FULL_WIDTH.contains(&c)))
+            || (at_start && matches!(c, '\t' | '\r'))
+        {
             points.push(index);
         }
         if c == '\'' {
@@ -450,11 +456,14 @@ pub(crate) fn unguard(cell: &str) -> String {
 }
 
 /// Whether `cell` needs a guard that a version 1 reader would not undo: one
-/// anywhere but in front of the cell.
+/// anywhere but in front of the cell, or one before a full-width sign.
 fn needs_format_2(cell: &str) -> bool {
     guard_points(cell).into_iter().any(|point| {
         cell.get(..point)
             .is_some_and(|before| before.chars().any(|c| c != '\''))
+            || cell
+                .get(point..)
+                .is_some_and(|rest| rest.starts_with(FULL_WIDTH))
     })
 }
 

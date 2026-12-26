@@ -1175,8 +1175,6 @@ impl Session {
 }
 
 #[cfg(test)]
-mod translation_format_tests;
-#[cfg(test)]
 mod anim_timing_tests;
 #[cfg(test)]
 mod bank_master_tests;
@@ -1312,6 +1310,8 @@ mod spotlight_tests;
 mod styles_tests;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod translation_format_tests;
 #[cfg(test)]
 mod u21_publish_settings_tests;
 #[cfg(test)]

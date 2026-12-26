@@ -77,12 +77,12 @@ pub fn export_translation(
 /// without its byte order mark.
 ///
 /// # Errors
-/// Returns [`XliffError::TooLarge`] or [`XliffError::InvalidUtf8`].
+/// Returns [`XliffError::TooLarge`] or [`XliffError::NotText`].
 pub fn decode_translation_text(bytes: &[u8]) -> Result<String, XliffError> {
     if bytes.len() > MAX_XLIFF_BYTES {
         return Err(XliffError::TooLarge);
     }
-    decode_text(bytes).map_err(|e| XliffError::InvalidUtf8(e.to_string()))
+    decode_text(bytes).map_err(|_| XliffError::NotText)
 }
 
 /// Read a translation file of any supported format.
