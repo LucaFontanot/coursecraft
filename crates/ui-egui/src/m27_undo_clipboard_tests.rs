@@ -168,6 +168,7 @@ fn d5_2_non_mutating_commands_and_noop_mutations_do_not_touch_undo_or_redo() {
             | "edit.history"
             | "history.info"
             | "commands.list"
+            | "language.report"
             | "animation.effects"
             | "design.list"
             | "theme.pack_list" => {

@@ -36,10 +36,10 @@ fn main_course() -> Course {
                   "action": { "action": "set_variable", "variable": "heard", "op": "assign",
                               "value": "title" } }
               ] },
-            { "id": "q1", "title": "Typed",
+            { "id": "q1", "title": "Typed", "player": { "show_submit": true },
               "question": { "kind": "fill_in", "prompt": "Name it", "choices": [],
                             "accepted": ["dog", "hound"] } },
-            { "id": "q2", "title": "Bank",
+            { "id": "q2", "title": "Bank", "player": { "show_submit": true },
               "question": { "kind": "word_bank", "prompt": "Fill", "choices": [],
                             "word_bank_text": "A {cat} on a {mat}",
                             "word_bank_distractors": ["cup"] } }
@@ -346,7 +346,7 @@ fn a_video_held_at_a_cue_stays_held_with_its_new_file() {
         serde_json::from_value(json!({
             "id": "film", "frame": { "x": 0, "y": 100, "w": 80, "h": 40 },
             "kind": { "type": "video", "src": "video/en.mp4", "autoplay": true,
-                      "cues": [{ "id": "stop", "at_ms": 1000, "pause": true }] }
+                      "cues": [{ "id": "stop", "name": "Stop", "at_ms": 1000, "pause": true }] }
         }))
         .unwrap(),
     );
@@ -390,8 +390,10 @@ fn a_video_held_at_a_cue_stays_held_with_its_new_file() {
         object: "film".into(),
         op: crate::MediaOp::Play,
     }));
-    // Closing the layer goes on from the cue, not from the beginning.
-    let effects = player.handle(&Input::Click { object: "b".into() });
+    // Once the layer is closed, Play goes on from the cue, not from the beginning.
+    player.handle(&Input::Click { object: "b".into() });
+    player.handle(&Input::PlayerPause);
+    let effects = player.handle(&Input::PlayerResume);
     assert_eq!(
         film(player.state()),
         Some(crate::MediaPlaybackState::Playing)
