@@ -227,6 +227,18 @@ fn a_video_that_cannot_be_loaded_does_not_hold_next() {
 }
 
 #[test]
+fn a_video_that_plays_after_a_retry_holds_next_again() {
+    let c = course(json!([video("a", true)]));
+    let mut p = started(&c);
+    p.handle(&Input::MediaFailed { object: "a".into() });
+    assert!(p.can_next());
+    at(&mut p, "a", 200.0);
+    assert!(!p.can_next());
+    end(&mut p, "a");
+    assert!(p.can_next());
+}
+
+#[test]
 fn a_watched_video_is_an_effect_once() {
     let c = course(json!([video("a", true)]));
     let mut p = started(&c);

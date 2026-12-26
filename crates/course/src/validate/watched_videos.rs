@@ -34,7 +34,7 @@ pub(super) fn check_unplayable_videos(course: &Course, cx: &mut Ctx<'_>, slide: 
 }
 
 /// A click starts a video by itself, unless the author's own click trigger on it
-/// takes the click.
+/// takes the click. A disabled video takes neither a click nor its control bar.
 fn nothing_plays(obj: &Object, triggers: &[&Trigger]) -> bool {
     let ObjectKind::Video {
         autoplay,
@@ -54,5 +54,10 @@ fn nothing_plays(obj: &Object, triggers: &[&Trigger]) -> bool {
             Action::PlayMedia { object } | Action::ToggleMedia { object } if *object == obj.id
         )
     });
-    !*autoplay && controls.is_none() && !*new_window && click_is_taken && !played
+    let stays_disabled = obj.start_state() == "disabled"
+        && !triggers
+            .iter()
+            .any(|t| matches!(&t.action, Action::ChangeState { object, .. } if *object == obj.id));
+    let learner_cannot = stays_disabled || (controls.is_none() && !*new_window && click_is_taken);
+    !*autoplay && !played && learner_cannot
 }

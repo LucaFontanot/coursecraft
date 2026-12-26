@@ -106,6 +106,13 @@ impl<'c> Player<'c> {
 
     /// The host reported the playing video at `file_ms`.
     pub(super) fn video_run_reported(&mut self, object: &str, file_ms: f64) {
+        // It plays after all, so it holds Next again.
+        if let Some((slide, _)) = self.base_video(object) {
+            self.st
+                .video_runs
+                .failed
+                .remove(&(slide.id.clone(), object.to_owned()));
+        }
         if let Some((obj, run)) = self.tracked_run(object) {
             // The caller checked that the position is finite and not negative.
             let file_ms = file_ms as u64;

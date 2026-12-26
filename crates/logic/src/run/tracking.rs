@@ -157,25 +157,22 @@ impl Player<'_> {
         }
     }
 
-    /// Work out after a resume what the earlier session already reported, so a
-    /// relaunch does not report it twice. Only for suspend data written before
-    /// it held the reports themselves.
+    /// Fill in after a resume what suspend data written before it held the reports does
+    /// not say: a quiz submitted under rule `all` still waits for the other options.
+    /// Nothing counts as reported: the versions that wrote such data knew neither the
+    /// variable nor rule `all`, so an option already met reports on `Start`. A host takes
+    /// a repeated report as no change.
     pub(crate) fn restore_tracking_reports(&mut self) {
         // Nothing visited: a new player that has not started yet.
         if self.st.tracking_reports.settled || self.st.visited.is_empty() {
             return;
         }
         self.st.tracking_reports.settled = true;
-        self.st.tracking_reports.variable = self.variable_option_met();
         if self.course.tracking.rule != coursecraft_course::TrackingRule::All {
             return;
         }
         if self.course.tracking.quiz.is_some() && self.quiz_was_submitted() {
             self.st.tracking_reports.quiz = Some(self.current_quiz_result());
-        }
-        if self.all_options_met() {
-            self.st.tracking_reports.all = true;
-            self.st.tracking_reports.quiz = None;
         }
     }
 }

@@ -315,6 +315,34 @@ fn data_without_the_reports_is_read_as_before() {
 }
 
 #[test]
+fn an_option_met_before_the_reports_were_saved_still_reports_once() {
+    let old = course(serde_json::json!({}));
+    let mut p = Player::new(&old).expect("player");
+    p.handle(&Input::Start);
+    p.handle(&Input::Next);
+    p.handle(&click("set"));
+    p.handle(&Input::Next);
+    let mut state = p.state().clone();
+    state.tracking_reports = crate::TrackingReports::default();
+    let saved = crate::encode_suspend(&old, &state);
+    for tracking in [
+        serde_json::json!({ "variable": "done" }),
+        serde_json::json!({ "rule": "all", "slides_viewed": { "mode": "all" }, "variable": "done" }),
+    ] {
+        let new = course(tracking);
+        let state = crate::decode_suspend(&new, &saved).expect("decode");
+        let p = Player::resume(&new, state).expect("resume");
+        let mut p = next_frame(&new, p);
+        assert_eq!(
+            completions(&p.handle(&Input::Start)),
+            vec![CompletionStatus::Completed]
+        );
+        let mut p = relaunch(&new, &p);
+        assert!(completions(&p.handle(&Input::Start)).is_empty());
+    }
+}
+
+#[test]
 fn a_rule_the_learner_already_meets_reports_on_the_next_start() {
     let old = course(serde_json::json!({}));
     let mut p = Player::new(&old).expect("player");
