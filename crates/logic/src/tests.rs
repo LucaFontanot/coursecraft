@@ -3980,6 +3980,7 @@ fn feedback_layers_show_after_a_correct_and_a_wrong_answer() {
                 objects: vec![Object {
                     former_group: None,
                     place: None,
+                    phone: None,
                     button_set: None,
                     id: format!("{id}-text"),
                     name: format!("{name} feedback"),
@@ -7090,6 +7091,7 @@ fn input_course(kind: coursecraft_course::ObjectKind) -> Course {
     slide.objects.push(Object {
         former_group: None,
         place: None,
+        phone: None,
         button_set: None,
         id: "input".into(),
         name: "Input".into(),
@@ -7782,6 +7784,7 @@ fn opening_a_lightbox_on_the_current_slide_is_a_warning() {
         slide.objects.push(coursecraft_course::Object {
             former_group: None,
             place: None,
+            phone: None,
             button_set: None,
             id: "btn-self".into(),
             name: "Self".into(),
@@ -10577,6 +10580,7 @@ fn effective_player_applies_every_slide_override() {
         show_menu: Some(false),
         swipe_prev: Some(false),
         swipe_next: Some(false),
+        phone_layout: Some(coursecraft_course::PhoneLayout::Column),
         ..Default::default()
     });
     let mut p = Player::new(&course).unwrap();
@@ -10588,6 +10592,10 @@ fn effective_player_applies_every_slide_override() {
     assert!(!settings.show_menu);
     assert!(!settings.swipe_prev);
     assert!(!settings.swipe_next);
+    assert_eq!(
+        settings.phone_layout,
+        coursecraft_course::PhoneLayout::Column
+    );
     assert_eq!(settings.next_requires, NextRequirement::TimelineEnds);
     let differing = course.slides_overriding(PlayerOverrideField::NextRequires);
     assert_eq!(differing.len(), 1);
@@ -11591,6 +11599,7 @@ fn hello_with_try_again() -> Course {
         objects: vec![Object {
             former_group: None,
             place: None,
+            phone: None,
             button_set: None,
             id: "btn-try-again-layer".into(),
             name: "Try Again".into(),
@@ -13851,6 +13860,7 @@ fn gb_03_course() -> Course {
     let make_obj = |id: &str, group: Option<&str>, states: Vec<StateDef>| Object {
         former_group: None,
         place: None,
+        phone: None,
         button_set: None,
         id: id.into(),
         name: id.into(),
@@ -14325,6 +14335,7 @@ fn gb_04_interactive_group_keyboard_objects_and_focus() {
     let shape = |id: &str, group: Option<&str>, y: f32, panel: Option<&str>| Object {
         former_group: None,
         place: None,
+        phone: None,
         button_set: None,
         id: id.into(),
         name: id.into(),
@@ -14774,6 +14785,7 @@ fn gb_05_suspend_data_interactive_groups_and_golden_compat() {
     let make_obj = |id: &str, group: Option<&str>, states: Vec<StateDef>| Object {
         former_group: None,
         place: None,
+        phone: None,
         button_set: None,
         id: id.into(),
         name: id.into(),

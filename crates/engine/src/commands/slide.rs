@@ -1008,6 +1008,14 @@ pub(super) fn slide_set_player_overrides(s: &mut Session, p: &Json) -> Result<Js
             Some(Some(rule))
         }
     };
+    let phone_layout: Option<Option<coursecraft_course::PhoneLayout>> =
+        match map.get("phone_layout") {
+            None => None,
+            Some(Json::Null) => Some(None),
+            Some(v) => Some(Some(serde_json::from_value(v.clone()).map_err(|_| {
+                bad(C, "`phone_layout` must be \"scale\", \"column\" or null")
+            })?)),
+        };
     let flags = [
         flag_override(C, map, "show_bar")?,
         flag_override(C, map, "show_nav")?,
@@ -1043,6 +1051,9 @@ pub(super) fn slide_set_player_overrides(s: &mut Session, p: &Json) -> Result<Js
     }
     if let Some(value) = flags[6] {
         overrides.show_submit = value;
+    }
+    if let Some(value) = phone_layout {
+        overrides.phone_layout = value;
     }
     sl.player = if overrides == coursecraft_course::SlidePlayerOverrides::default() {
         None
@@ -1756,6 +1767,7 @@ pub(super) fn placeholder_object(
     Object {
         former_group: None,
         place: None,
+        phone: None,
         button_set: None,
         placeholder: Some(kind),
         id,
@@ -2284,6 +2296,7 @@ pub(super) fn slide_fill_placeholder(s: &mut Session, p: &Json) -> Result<Json> 
     let mut filled = Object {
         former_group: None,
         place: (id != phid).then(|| phid.clone()),
+        phone: None,
         button_set: None,
         placeholder: None,
         id: id.clone(),
@@ -3741,6 +3754,7 @@ fn layout_text(
     Object {
         former_group: None,
         place: None,
+        phone: None,
         button_set: None,
         id,
         name: name.to_owned(),
@@ -3911,6 +3925,7 @@ fn layout_objects(layout: &str, slide: &Slide, size: Size, theme: &Theme) -> Vec
             LayoutRole::Media => Object {
                 former_group: None,
                 place: None,
+                phone: None,
                 button_set: None,
                 id: next(p.prefix),
                 name: p.name.to_owned(),
@@ -5359,6 +5374,7 @@ pub(super) fn results_button(id: String, label: &str, fill: Color, frame: Rect) 
     Object {
         former_group: None,
         place: None,
+        phone: None,
         button_set: None,
         id,
         name: label.to_owned(),
@@ -5694,6 +5710,7 @@ fn certificate_text(
     Object {
         former_group: None,
         place: None,
+        phone: None,
         button_set: None,
         id,
         name: name.to_owned(),
@@ -5791,6 +5808,7 @@ fn build_certificate_slide(id: &str, theme: &Theme, size: Size) -> Slide {
     slide.objects.push(Object {
         former_group: None,
         place: None,
+        phone: None,
         button_set: None,
         id: border_id,
         name: "Border".to_owned(),

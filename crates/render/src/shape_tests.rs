@@ -231,6 +231,7 @@ fn shape_object(id: &str, kind: ShapeKind, frame: ModelRect) -> Object {
     Object {
         former_group: None,
         place: None,
+        phone: None,
         button_set: None,
         id: id.to_owned(),
         name: shape_label(kind).to_owned(),
@@ -293,6 +294,7 @@ fn shape_with_text(
     Object {
         former_group: None,
         place: None,
+        phone: None,
         button_set: None,
         id: id.to_owned(),
         name: text.to_owned(),
@@ -514,6 +516,7 @@ fn label_object(id: &str, text: &str, frame: ModelRect, color: Color) -> Object 
     Object {
         former_group: None,
         place: None,
+        phone: None,
         button_set: None,
         id: id.to_owned(),
         name: text.to_owned(),
@@ -862,6 +865,7 @@ fn draw_slide(text_color: Color) -> Slide {
         objects.push(Object {
             former_group: None,
             place: None,
+            phone: None,
             button_set: None,
             id: format!("draw{index}"),
             name: label.to_owned(),
@@ -927,6 +931,7 @@ fn draw_slide(text_color: Color) -> Slide {
         objects.push(Object {
             former_group: None,
             place: None,
+            phone: None,
             button_set: None,
             id: id.to_owned(),
             name: label.to_owned(),
@@ -991,6 +996,7 @@ fn draw_slide(text_color: Color) -> Slide {
     objects.push(Object {
         former_group: None,
         place: None,
+        phone: None,
         button_set: None,
         id: "connected-connector".to_owned(),
         name: "Connected connector".to_owned(),
@@ -1188,6 +1194,7 @@ fn no_fill_is_a_transparent_colour() {
     let object = Object {
         former_group: None,
         place: None,
+        phone: None,
         button_set: None,
         id: "shape".to_owned(),
         name: String::new(),

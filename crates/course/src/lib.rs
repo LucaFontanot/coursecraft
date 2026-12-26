@@ -273,6 +273,7 @@ pub use model::{
 };
 pub use model::{MAX_MEDIA_RATE, MIN_MEDIA_RATE, is_normal_media_rate, sane_media_rate};
 pub use model::{MAX_MOTION_REPEAT, MOTION_SPEED_RANGE};
+pub use model::{MAX_PHONE_ORDER, PhoneLayout, PhoneObject};
 pub use model::{OtherLayers, URL_WINDOW_RANGE, UrlWindow};
 pub use motion_shapes::{
     BendHandle, MOTION_MAX_POINTS, MOTION_PRESET_SIZE, MOTION_PRESET_SIZE_RANGE, MotionControls,

@@ -1158,6 +1158,7 @@ fn course_with_image() -> Course {
         .push(Object {
             former_group: None,
             place: None,
+            phone: None,
             button_set: None,
             id: "photo".to_string(),
             name: String::new(),

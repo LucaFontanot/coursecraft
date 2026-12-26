@@ -1451,6 +1451,7 @@ fn animation_and_transition_serialization_and_validation() {
     s.objects.push(crate::Object {
         former_group: None,
         place: None,
+        phone: None,
         button_set: None,
         id: "audio-welcome".into(),
         name: "Audio Welcome".into(),
@@ -2731,6 +2732,7 @@ fn course_with_media(kind: crate::ObjectKind) -> Course {
     slide.objects.push(crate::Object {
         former_group: None,
         place: None,
+        phone: None,
         button_set: None,
         id: "media1".into(),
         name: "Media".into(),
@@ -4511,6 +4513,7 @@ fn shape_outline_and_text_round_trip() {
     c.scenes[0].slides[0].objects.push(crate::Object {
         former_group: None,
         place: None,
+        phone: None,
         button_set: None,
         id: "outlined".to_owned(),
         name: "Outlined".to_owned(),
@@ -4614,6 +4617,7 @@ fn invalid_outline_and_shape_text_are_rejected() {
     c.scenes[0].slides[0].objects.push(crate::Object {
         former_group: None,
         place: None,
+        phone: None,
         button_set: None,
         id: "bad-outline".to_owned(),
         name: String::new(),
@@ -5799,6 +5803,7 @@ fn panel_membership_and_nesting_are_validated() {
         slide.objects.push(crate::Object {
             former_group: None,
             place: None,
+            phone: None,
             button_set: None,
             id: "panel".into(),
             name: String::new(),

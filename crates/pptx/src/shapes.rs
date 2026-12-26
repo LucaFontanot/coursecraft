@@ -392,6 +392,7 @@ fn push_path_object(
     cx.objects.push(Object {
         former_group: None,
         place: None,
+        phone: None,
         button_set: None,
         id: id.clone(),
         name,
@@ -1124,6 +1125,7 @@ pub(crate) fn process_shape(
             cx.objects.push(Object {
                 former_group: None,
                 place: None,
+                phone: None,
                 button_set: None,
                 id: text_id,
                 name: text_name,
@@ -1194,6 +1196,7 @@ pub(crate) fn process_shape(
             cx.objects.push(Object {
                 former_group: None,
                 place: None,
+                phone: None,
                 button_set: None,
                 id: shape_id,
                 name: shape_name,
@@ -1252,6 +1255,7 @@ pub(crate) fn process_shape(
                 cx.objects.push(Object {
                     former_group: None,
                     place: None,
+                    phone: None,
                     button_set: None,
                     id: text_id,
                     name: text_name,
@@ -1320,6 +1324,7 @@ pub(crate) fn process_shape(
                 cx.objects.push(Object {
                     former_group: None,
                     place: None,
+                    phone: None,
                     button_set: None,
                     id: shape_id,
                     name: shape_name,
@@ -1378,6 +1383,7 @@ pub(crate) fn process_shape(
                 cx.objects.push(Object {
                     former_group: None,
                     place: None,
+                    phone: None,
                     button_set: None,
                     id: text_id,
                     name: text_name,

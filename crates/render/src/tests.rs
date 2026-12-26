@@ -4365,6 +4365,7 @@ fn plain_text_renders_as_one_run() {
     let obj = coursecraft_course::Object {
         former_group: None,
         place: None,
+        phone: None,
         button_set: None,
         id: "t1".into(),
         name: "".into(),
@@ -8380,6 +8381,7 @@ fn a_diagonal_path_hits_its_line_not_its_bounding_box() {
     slide.objects.push(coursecraft_course::Object {
         former_group: None,
         place: None,
+        phone: None,
         button_set: None,
         id: "diagonal".into(),
         name: "Diagonal".into(),
@@ -8465,6 +8467,7 @@ fn a_closed_filled_path_hits_inside_its_outline() {
     let object = coursecraft_course::Object {
         former_group: None,
         place: None,
+        phone: None,
         button_set: None,
         id: "box".into(),
         name: "Box".into(),
@@ -15561,6 +15564,7 @@ fn m92_t3_table_object(
     coursecraft_course::Object {
         former_group: None,
         place: None,
+        phone: None,
         button_set: None,
         id: "t1".into(),
         name: "Table 1".into(),

@@ -16,6 +16,7 @@ mod masters_play;
 mod masters_play_tests;
 mod menu;
 mod objects;
+mod phone;
 mod player_size;
 mod player_theme;
 mod questions;
@@ -88,6 +89,7 @@ pub use objects::{
 };
 pub use objects::{MAX_MEDIA_RATE, MIN_MEDIA_RATE, is_normal_media_rate, sane_media_rate};
 pub use objects::{MAX_MOTION_REPEAT, MOTION_SPEED_RANGE};
+pub use phone::{MAX_PHONE_ORDER, PhoneLayout, PhoneObject};
 pub use player_size::PlayerSize;
 pub use player_theme::{
     DEFAULT_PLAYER_RADIUS, MAX_PLAYER_RADIUS, PlayerColorSource, PlayerColors, PlayerTheme,

@@ -465,6 +465,7 @@ pub(crate) fn process_picture(
             cx.objects.push(Object {
                 former_group: None,
                 place: None,
+                phone: None,
                 button_set: None,
                 id: obj_id,
                 name: obj_name,
@@ -546,6 +547,7 @@ pub(crate) fn process_picture(
     cx.objects.push(Object {
         former_group: None,
         place: None,
+        phone: None,
         button_set: None,
         id: obj_id,
         name: obj_name,

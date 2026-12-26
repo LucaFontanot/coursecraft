@@ -101,6 +101,7 @@ fn web_object(id: &str, path: &str, entry: &str) -> Object {
     Object {
         former_group: None,
         place: None,
+        phone: None,
         button_set: None,
         id: id.into(),
         name: "Site".into(),
@@ -530,6 +531,7 @@ fn course_with_image_packaged_under_media() {
     course.scenes[0].slides[0].objects.push(Object {
         former_group: None,
         place: None,
+        phone: None,
         button_set: None,
         id: "img1".into(),
         name: "Picture".into(),
@@ -621,6 +623,7 @@ fn course_with_svg_image_packaged_under_media() {
     course.scenes[0].slides[0].objects.push(Object {
         former_group: None,
         place: None,
+        phone: None,
         button_set: None,
         id: "svg1".into(),
         name: "Vector".into(),
@@ -755,6 +758,7 @@ fn missing_media_errors() {
     course.scenes[0].slides[0].objects.push(Object {
         former_group: None,
         place: None,
+        phone: None,
         button_set: None,
         id: "img-missing".into(),
         name: "Missing Pic".into(),
@@ -851,6 +855,7 @@ fn each_unsafe_path_case_errors() {
         course.scenes[0].slides[0].objects.push(Object {
             former_group: None,
             place: None,
+            phone: None,
             button_set: None,
             id: "bad-obj".into(),
             name: "Bad".into(),
@@ -1044,6 +1049,7 @@ fn dedupes_identical_media_sources() {
     course.scenes[0].slides[0].objects.push(Object {
         former_group: None,
         place: None,
+        phone: None,
         button_set: None,
         id: "img1".into(),
         name: "Pic 1".into(),
@@ -1102,6 +1108,7 @@ fn dedupes_identical_media_sources() {
     course.scenes[0].slides[0].objects.push(Object {
         former_group: None,
         place: None,
+        phone: None,
         button_set: None,
         id: "img2".into(),
         name: "Pic 2".into(),
@@ -1193,6 +1200,7 @@ fn skips_remote_http_and_https_sources() {
     course.scenes[0].slides[0].objects.push(Object {
         former_group: None,
         place: None,
+        phone: None,
         button_set: None,
         id: "audio1".into(),
         name: "Remote Audio".into(),
@@ -1247,6 +1255,7 @@ fn skips_remote_http_and_https_sources() {
     course.scenes[0].slides[0].objects.push(Object {
         former_group: None,
         place: None,
+        phone: None,
         button_set: None,
         id: "video1".into(),
         name: "Remote Video".into(),
@@ -1360,6 +1369,7 @@ fn distinct_sources_never_collide_in_package() {
         course.scenes[0].slides[0].objects.push(Object {
             former_group: None,
             place: None,
+            phone: None,
             button_set: None,
             id: id.into(),
             name: id.into(),
@@ -1439,6 +1449,7 @@ fn editor_saved_project_roundtrips_to_publish_package() {
     course.scenes[0].slides[0].objects.push(Object {
         former_group: None,
         place: None,
+        phone: None,
         button_set: None,
         id: "img1".into(),
         name: "img1".into(),
@@ -1530,6 +1541,7 @@ fn course_with_audio_and_video_packaged_under_media() {
     course.scenes[0].slides[0].objects.push(Object {
         former_group: None,
         place: None,
+        phone: None,
         button_set: None,
         id: "aud1".into(),
         name: "Audio".into(),
@@ -1584,6 +1596,7 @@ fn course_with_audio_and_video_packaged_under_media() {
     course.scenes[0].slides[0].objects.push(Object {
         former_group: None,
         place: None,
+        phone: None,
         button_set: None,
         id: "vid1".into(),
         name: "Video".into(),
@@ -1690,6 +1703,7 @@ fn course_with_a_lottie_animation_packages_its_file() {
     course.scenes[0].slides[0].objects.push(Object {
         former_group: None,
         place: None,
+        phone: None,
         button_set: None,
         id: "lot1".into(),
         name: "Animation".into(),
@@ -2064,6 +2078,7 @@ fn media_object(id: &str, kind: ObjectKind) -> Object {
     Object {
         former_group: None,
         place: None,
+        phone: None,
         button_set: None,
         id: id.into(),
         name: id.into(),
@@ -2245,6 +2260,7 @@ fn master_media_is_packaged_templates_are_stripped_and_their_media_is_not() {
     let image = |id: &str, src: &str| Object {
         former_group: None,
         place: None,
+        phone: None,
         button_set: None,
         id: id.to_owned(),
         name: String::new(),
@@ -2353,6 +2369,7 @@ fn feedback_layouts_are_stripped_from_the_published_course_and_their_media_is_no
         objects: vec![Object {
             former_group: None,
             place: None,
+            phone: None,
             button_set: None,
             id: "li".into(),
             name: String::new(),
@@ -2470,6 +2487,7 @@ fn a_picture_shape_fill_is_packaged_as_media() {
     course.scenes[0].slides[0].objects.push(Object {
         former_group: None,
         place: None,
+        phone: None,
         button_set: None,
         id: "shape1".into(),
         name: "Photo shape".into(),
@@ -2581,6 +2599,7 @@ fn media_used_only_on_a_bank_slide_is_packaged() {
     bank_slide.objects.push(Object {
         former_group: None,
         place: None,
+        phone: None,
         button_set: None,
         id: "bank-img".into(),
         name: "Bank image".into(),
@@ -3335,6 +3354,7 @@ fn m31_12_empty_state_src_builds_and_zips_with_base_image() {
     course.scenes[0].slides[0].objects.push(Object {
         former_group: None,
         place: None,
+        phone: None,
         button_set: None,
         id: "img1".into(),
         name: "Photo".into(),
@@ -3504,6 +3524,7 @@ fn r2_03_zero_copy_publish_shares_media_web_and_player_arcs() {
     course.scenes[0].slides[0].objects.push(Object {
         former_group: None,
         place: None,
+        phone: None,
         button_set: None,
         id: "img1".into(),
         name: "Hero".into(),
@@ -4067,6 +4088,7 @@ fn r1_02_publish_media_walker_golden_and_errors() {
     let make_obj = |id: &str, kind: ObjectKind| Object {
         former_group: None,
         place: None,
+        phone: None,
         button_set: None,
         id: id.into(),
         name: id.into(),
@@ -4351,6 +4373,7 @@ fn r2_01_shared_package_zipper_matches_zip_package_across_chunk_sizes() {
     course.scenes[0].slides[0].objects.push(Object {
         former_group: None,
         place: None,
+        phone: None,
         button_set: None,
         id: "hero-img".into(),
         name: "Hero".into(),
@@ -5560,6 +5583,7 @@ fn m66_publish_collects_button_only_font_face() {
         .push(coursecraft_course::Object {
             former_group: None,
             place: None,
+            phone: None,
             button_set: None,
             id: "b1".into(),
             name: "Button".into(),
@@ -6693,6 +6717,7 @@ fn m100_s17c_publish_auto_embeds_svg_fonts_respects_licence_and_warns_missing() 
         .unwrap_or_else(|| Object {
             former_group: None,
             place: None,
+            phone: None,
             button_set: None,
             id: "pic1".into(),
             name: "Picture".into(),

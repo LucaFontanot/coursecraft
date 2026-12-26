@@ -604,6 +604,7 @@ fn empty_object(id: &str, name: &str, kind: ObjectKind, frame: ModelRect) -> Obj
     Object {
         former_group: None,
         place: None,
+        phone: None,
         button_set: None,
         id: id.to_owned(),
         name: name.to_owned(),

@@ -266,6 +266,7 @@ pub(super) fn object_add(s: &mut Session, p: &Json) -> Result<Json> {
     let o = Object {
         former_group: None,
         place: None,
+        phone: None,
         button_set: None,
         id: id.clone(),
         name: text(C, name.unwrap_or_default(), "name")?,
@@ -709,6 +710,9 @@ pub(super) fn object_update(s: &mut Session, p: &Json) -> Result<Json> {
             }
         };
     }
+    if let Some(v) = map.get("phone") {
+        obj.phone = phone_settings(C, v)?;
+    }
     if let Some(v) = decorative {
         obj.decorative = v;
     }
@@ -743,6 +747,24 @@ pub(super) fn object_update(s: &mut Session, p: &Json) -> Result<Json> {
         return Ok(report);
     }
     Ok(Json::Null)
+}
+
+/// The `phone` of `object.update`; nothing set is the same as null.
+fn phone_settings(cmd: &str, value: &Json) -> Result<Option<coursecraft_course::PhoneObject>> {
+    let phone: Option<coursecraft_course::PhoneObject> =
+        serde_json::from_value(value.clone()).map_err(|e| bad(cmd, format!("`phone`: {e}")))?;
+    if let Some(order) = phone.and_then(|phone| phone.order)
+        && !(1..=coursecraft_course::MAX_PHONE_ORDER).contains(&order)
+    {
+        return Err(bad(
+            cmd,
+            format!(
+                "`phone.order` must be 1 to {}",
+                coursecraft_course::MAX_PHONE_ORDER
+            ),
+        ));
+    }
+    Ok(phone.filter(|phone| !phone.is_empty()))
 }
 
 /// If `oid` on `sid` names a `place` whose placeholder no longer matches `oid`'s current

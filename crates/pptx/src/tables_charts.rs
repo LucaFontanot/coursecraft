@@ -588,6 +588,7 @@ pub(crate) fn process_table(
     cx.objects.push(Object {
         former_group: None,
         place: None,
+        phone: None,
         button_set: None,
         id,
         name,

@@ -2951,6 +2951,7 @@ fn describe_covers_all_action_and_event_variants() {
             Object {
                 former_group: None,
                 place: None,
+                phone: None,
                 button_set: None,
                 id: "btn-start".to_owned(),
                 name: String::new(),
@@ -2995,6 +2996,7 @@ fn describe_covers_all_action_and_event_variants() {
             Object {
                 former_group: None,
                 place: None,
+                phone: None,
                 button_set: None,
                 id: "obj2".to_owned(),
                 name: "Custom Name".to_owned(),
@@ -9512,6 +9514,7 @@ fn image_object(src: &str) -> Object {
     Object {
         former_group: None,
         place: None,
+        phone: None,
         button_set: None,
         id: format!("image-{}", src.replace('.', "-")),
         name: String::new(),
@@ -9573,6 +9576,7 @@ fn accessibility_section_renders_and_a_click_selects_the_object() {
         .push(Object {
             former_group: None,
             place: None,
+            phone: None,
             button_set: None,
             id: "audit-photo".to_owned(),
             name: String::new(),

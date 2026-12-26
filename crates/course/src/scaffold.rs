@@ -134,6 +134,7 @@ pub fn ensure_question_support(slide: &mut Slide, kind: QuestionKind, theme: &Th
                 slide.objects.push(Object {
                     former_group: None,
                     place: None,
+                    phone: None,
                     button_set: None,
                     id,
                     name: "Hotspot image".to_owned(),
@@ -200,6 +201,7 @@ pub fn ensure_question_support(slide: &mut Slide, kind: QuestionKind, theme: &Th
                 slide.objects.push(Object {
                     former_group: None,
                     place: None,
+                    phone: None,
                     button_set: None,
                     id,
                     name: "Drag me".to_owned(),
@@ -258,6 +260,7 @@ pub fn ensure_question_support(slide: &mut Slide, kind: QuestionKind, theme: &Th
                 slide.objects.push(Object {
                     former_group: None,
                     place: None,
+                    phone: None,
                     button_set: None,
                     id,
                     name: "Drop target".to_owned(),
@@ -304,6 +307,7 @@ pub fn ensure_question_support(slide: &mut Slide, kind: QuestionKind, theme: &Th
                 slide.objects.push(Object {
                     former_group: None,
                     place: None,
+                    phone: None,
                     button_set: None,
                     id: label_id,
                     name: "Drop target label".to_owned(),
@@ -392,6 +396,7 @@ pub fn add_submit_button(slide: &mut Slide, theme: &Theme, slide_size: Size) -> 
     slide.objects.push(Object {
         former_group: None,
         place: None,
+        phone: None,
         button_set: None,
         id: id.clone(),
         name: "Submit".to_owned(),
@@ -712,6 +717,7 @@ pub fn make_feedback_card_layer(
         frame,
         former_group: None,
         place: None,
+        phone: None,
         button_set: None,
         timing: Timing::default(),
         states: Vec::new(),

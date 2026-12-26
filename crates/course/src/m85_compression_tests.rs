@@ -65,6 +65,7 @@ fn m85_s5_compression_serde_roundtrip_and_omitted_when_none() {
         placeholder: None,
         former_group: None,
         place: None,
+        phone: None,
         button_set: None,
         stretch: false,
     });
@@ -122,6 +123,7 @@ fn m85_s5_compression_serde_roundtrip_and_omitted_when_none() {
         placeholder: None,
         former_group: None,
         place: None,
+        phone: None,
         button_set: None,
         stretch: false,
     });
@@ -210,6 +212,7 @@ fn m92_t2_image_compression_round_trip_and_default_omission() {
         placeholder: None,
         former_group: None,
         place: None,
+        phone: None,
         button_set: None,
         stretch: false,
     });
