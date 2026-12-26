@@ -1076,6 +1076,7 @@
 	Could not clear captions.	De ondertiteling kon niet worden gewist.
 	Could not create temporary video file: {reason}	Kon geen tijdelijk videobestand aanmaken: {reason}
 	Could not decode audio: {reason}	Audio kon niet worden gedecodeerd: {reason}
+	Could not decode video	Kan de video niet decoderen
 	Could not encode the recording.	Kon de opname niet coderen.
 	Could not export captions: {reason}	Ondertiteling kon niet worden geëxporteerd: {reason}
 	Could not insert summary slide.	De samenvattingsdia kon niet worden ingevoegd.
@@ -1083,6 +1084,7 @@
 	Could not insert the question slide.	De vraagdia kon niet worden ingevoegd.
 	Could not insert the quiz.	De quiz kon niet worden ingevoegd.
 	Could not open video: {reason}	Kon de video niet openen: {reason}
+	Could not play this clip	Kan deze clip niet afspelen
 	Could not prepare preview audio.	De voorbeeldaudio kon niet worden voorbereid.
 	Could not prepare video: {reason}	Kon de video niet voorbereiden: {reason}
 	Could not read captions: {reason}	Ondertiteling kon niet worden gelezen: {reason}
@@ -2682,6 +2684,7 @@
 	No answers reported yet.	Nog geen antwoorden gerapporteerd.
 	No audio loaded	Geen audio geladen
 	No audio loaded.	Geen audio geladen.
+	No audio output device	Geen audio-uitvoerapparaat
 	No automated accessibility findings.	Geen automatische toegankelijkheidsbevindingen.
 	No built-in variable matches the search.	Geen ingebouwde variabele gevonden voor deze zoekopdracht.
 	No bullets to align	Geen opsommingspunten om uit te lijnen

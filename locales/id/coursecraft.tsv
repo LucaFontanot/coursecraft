@@ -1076,6 +1076,7 @@
 	Could not clear captions.	Tidak dapat menghapus subtitel.
 	Could not create temporary video file: {reason}	Tidak dapat membuat file video sementara: {reason}
 	Could not decode audio: {reason}	Tidak dapat mendekode audio: {reason}
+	Could not decode video	Video tidak dapat didekode
 	Could not encode the recording.	Tidak dapat meng-encode rekaman.
 	Could not export captions: {reason}	Tidak dapat mengekspor subtitel: {reason}
 	Could not insert summary slide.	Tidak dapat menyisipkan slide ringkasan.
@@ -1083,6 +1084,7 @@
 	Could not insert the question slide.	Tidak dapat menyisipkan slide pertanyaan.
 	Could not insert the quiz.	Tidak dapat menyisipkan kuis.
 	Could not open video: {reason}	Tidak dapat membuka video: {reason}
+	Could not play this clip	Klip ini tidak dapat diputar
 	Could not prepare preview audio.	Tidak dapat menyiapkan audio pratinjau.
 	Could not prepare video: {reason}	Tidak dapat menyiapkan video: {reason}
 	Could not read captions: {reason}	Tidak dapat membaca subtitel: {reason}
@@ -2682,6 +2684,7 @@
 	No answers reported yet.	Belum ada jawaban yang dilaporkan.
 	No audio loaded	Tidak ada audio yang dimuat
 	No audio loaded.	Tidak ada audio yang dimuat.
+	No audio output device	Tidak ada perangkat keluaran audio
 	No automated accessibility findings.	Tidak ada temuan aksesibilitas otomatis.
 	No built-in variable matches the search.	Tidak ada variabel bawaan yang cocok dengan pencarian.
 	No bullets to align	Tidak ada poin untuk disejajarkan

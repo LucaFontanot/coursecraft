@@ -1076,6 +1076,7 @@
 	Could not clear captions.	கேப்ஷன்களை அழிக்க முடியவில்லை.
 	Could not create temporary video file: {reason}	தற்காலிக வீடியோ ஃபைலை உருவாக்க முடியவில்லை: {reason}
 	Could not decode audio: {reason}	ஆடியோவைப் படிக்க முடியவில்லை: {reason}
+	Could not decode video	வீடியோவை டிகோட் செய்ய முடியவில்லை
 	Could not encode the recording.	ரெக்கார்டிங்கை என்கோட் செய்ய முடியவில்லை.
 	Could not export captions: {reason}	கேப்ஷன்களை எக்ஸ்போர்ட் செய்ய முடியவில்லை: {reason}
 	Could not insert summary slide.	சுருக்க ஸ்லைடைச் செருக முடியவில்லை.
@@ -1083,6 +1084,7 @@
 	Could not insert the question slide.	கேள்வி ஸ்லைடைச் செருக முடியவில்லை.
 	Could not insert the quiz.	க்விஸைச் செருக முடியவில்லை.
 	Could not open video: {reason}	வீடியோவைத் திறக்க முடியவில்லை: {reason}
+	Could not play this clip	இந்த கிளிப்பை இயக்க முடியவில்லை
 	Could not prepare preview audio.	பிரிவியூ ஆடியோவைத் தயாரிக்க முடியவில்லை.
 	Could not prepare video: {reason}	வீடியோவைத் தயாரிக்க முடியவில்லை: {reason}
 	Could not read captions: {reason}	கேப்ஷன்களைப் படிக்க முடியவில்லை: {reason}
@@ -2682,6 +2684,7 @@
 	No answers reported yet.	இன்னும் பதில்கள் அறிக்கையாகவில்லை.
 	No audio loaded	ஆடியோ ஏற்றப்படவில்லை
 	No audio loaded.	ஆடியோ ஏற்றப்படவில்லை.
+	No audio output device	ஆடியோ வெளியீட்டுச் சாதனம் இல்லை
 	No automated accessibility findings.	தானியங்கி அணுகல்தன்மைச் சோதனையில் எதுவும் கண்டறியப்படவில்லை.
 	No built-in variable matches the search.	தேடலுக்குப் பொருந்தும் உள்ளமைந்த வேரியபிள் இல்லை.
 	No bullets to align	சீரமைக்க புல்லட்கள் இல்லை

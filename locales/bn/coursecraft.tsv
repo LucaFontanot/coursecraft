@@ -1076,6 +1076,7 @@
 	Could not clear captions.	ক্যাপশন সাফ করা যায়নি।
 	Could not create temporary video file: {reason}	অস্থায়ী ভিডিও ফাইল তৈরি করা যায়নি: {reason}
 	Could not decode audio: {reason}	অডিও ডিকোড করা যায়নি: {reason}
+	Could not decode video	ভিডিও ডিকোড করা যায়নি
 	Could not encode the recording.	রেকর্ডিং এনকোড করা যায়নি।
 	Could not export captions: {reason}	ক্যাপশন এক্সপোর্ট করা যায়নি: {reason}
 	Could not insert summary slide.	সারাংশ স্লাইড ঢোকানো যায়নি।
@@ -1083,6 +1084,7 @@
 	Could not insert the question slide.	প্রশ্নের স্লাইড ঢোকানো যায়নি।
 	Could not insert the quiz.	কুইজটি ঢোকানো যায়নি।
 	Could not open video: {reason}	ভিডিও খোলা যায়নি: {reason}
+	Could not play this clip	এই ক্লিপ চালানো যায়নি
 	Could not prepare preview audio.	প্রিভিউ অডিও তৈরি করা যায়নি।
 	Could not prepare video: {reason}	ভিডিও তৈরি করা যায়নি: {reason}
 	Could not read captions: {reason}	ক্যাপশন পড়া যায়নি: {reason}
@@ -2682,6 +2684,7 @@
 	No answers reported yet.	এখনও কোনো উত্তর পাঠানো হয়নি।
 	No audio loaded	কোনো অডিও লোড হয়নি
 	No audio loaded.	কোনো অডিও লোড হয়নি।
+	No audio output device	কোনো অডিও আউটপুট ডিভাইস নেই
 	No automated accessibility findings.	অটোমেটিক চেকে কোনো অ্যাক্সেসিবিলিটি সমস্যা পাওয়া যায়নি।
 	No built-in variable matches the search.	খোঁজার সাথে কোনো আগে থেকে থাকা ভেরিয়েবল মেলেনি।
 	No bullets to align	অ্যালাইন করার মতো কোনো বুলেট নেই

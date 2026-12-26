@@ -4,7 +4,7 @@
 //! timeline Play. Playing only reads the course: nothing is written and no undo step is made.
 
 use crate::Editor;
-use crate::timeline_playback::{TimelinePlayback, TrackSpec};
+use crate::timeline_playback::{DEFAULT_VIDEO_DECODE_TIMEOUT_MS, TimelinePlayback, TrackSpec};
 use coursecraft_course::{Object, ObjectKind};
 use coursecraft_playback::MediaKind;
 use std::sync::Arc;
@@ -27,6 +27,10 @@ struct Playing {
     revision: u64,
     /// Time since the start of the kept clip.
     playhead_ms: u32,
+    /// The editor clock at Play.
+    started_mono: u64,
+    /// The backend has reported a position at least once.
+    has_position: bool,
 }
 
 impl ClipPlay {
@@ -137,6 +141,8 @@ impl Editor {
             object: spec.object_id,
             revision: self.session.playback_revision,
             playhead_ms: 0,
+            started_mono: self.timeline_mono_ms,
+            has_position: false,
         });
     }
 
@@ -172,10 +178,33 @@ impl Editor {
             return;
         };
         let next = player.tick(playhead_ms, now_mono, u32::MAX);
-        if !player.is_playing() || player.clip_finished() {
+        let finished = !player.is_playing() || player.clip_finished();
+        let has_position = now.has_position || player.clip_has_position(&now.object);
+        let timed_out = !has_position
+            && now_mono.saturating_sub(now.started_mono) >= DEFAULT_VIDEO_DECODE_TIMEOUT_MS;
+        // The backends report a file they cannot decode as ended: a clip that ends
+        // before its time ever moved, or with an error, did not play.
+        let error = player.clip_error(&now.object);
+        let failure = if error.is_some() {
+            Some(crate::tl!("Could not decode video"))
+        } else if (finished && playhead_ms == 0) || timed_out {
+            Some(if player.has_no_device() {
+                crate::tl!("No audio output device")
+            } else {
+                crate::tl!("Could not play this clip")
+            })
+        } else {
+            None
+        };
+        if let Some(message) = failure {
+            self.stop_clip_play();
+            self.ui.last_error = Some((message.to_owned(), self.ui.current_time));
+            self.ui.error_history.push(message.to_owned());
+        } else if finished {
             self.stop_clip_play();
         } else if let Some(now) = self.clip_play.now.as_mut() {
             now.playhead_ms = next;
+            now.has_position = has_position;
         }
         ctx.request_repaint();
     }

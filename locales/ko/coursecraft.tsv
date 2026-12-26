@@ -1076,6 +1076,7 @@
 	Could not clear captions.	자막을 지우지 못했습니다.
 	Could not create temporary video file: {reason}	임시 비디오 파일을 만들지 못했습니다: {reason}
 	Could not decode audio: {reason}	오디오를 디코딩하지 못했습니다: {reason}
+	Could not decode video	동영상을 디코딩할 수 없습니다
 	Could not encode the recording.	녹음을 인코딩하지 못했습니다.
 	Could not export captions: {reason}	자막을 내보내지 못했습니다: {reason}
 	Could not insert summary slide.	요약 슬라이드를 삽입하지 못했습니다.
@@ -1083,6 +1084,7 @@
 	Could not insert the question slide.	문제 슬라이드를 삽입하지 못했습니다.
 	Could not insert the quiz.	퀴즈를 삽입하지 못했습니다.
 	Could not open video: {reason}	비디오를 열지 못했습니다: {reason}
+	Could not play this clip	이 클립을 재생할 수 없습니다
 	Could not prepare preview audio.	미리 보기 오디오를 준비하지 못했습니다.
 	Could not prepare video: {reason}	비디오를 준비하지 못했습니다: {reason}
 	Could not read captions: {reason}	자막을 읽지 못했습니다: {reason}
@@ -2682,6 +2684,7 @@
 	No answers reported yet.	아직 보고된 답안이 없습니다.
 	No audio loaded	불러온 오디오 없음
 	No audio loaded.	불러온 오디오가 없습니다.
+	No audio output device	오디오 출력 장치가 없습니다
 	No automated accessibility findings.	자동 접근성 검사에서 발견된 항목이 없습니다.
 	No built-in variable matches the search.	검색어와 일치하는 기본 제공 변수가 없습니다.
 	No bullets to align	맞출 글머리 기호가 없습니다

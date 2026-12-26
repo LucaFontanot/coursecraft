@@ -1076,6 +1076,7 @@
 	Could not clear captions.	Не удалось очистить субтитры.
 	Could not create temporary video file: {reason}	Не удалось создать временный видеофайл: {reason}
 	Could not decode audio: {reason}	Не удалось декодировать аудио: {reason}
+	Could not decode video	Не удалось декодировать видео
 	Could not encode the recording.	Не удалось закодировать запись.
 	Could not export captions: {reason}	Не удалось экспортировать субтитры: {reason}
 	Could not insert summary slide.	Не удалось вставить слайд со сводкой.
@@ -1083,6 +1084,7 @@
 	Could not insert the question slide.	Не удалось вставить слайд с вопросом.
 	Could not insert the quiz.	Не удалось вставить тест.
 	Could not open video: {reason}	Не удалось открыть видео: {reason}
+	Could not play this clip	Не удалось воспроизвести этот клип
 	Could not prepare preview audio.	Не удалось подготовить аудио для предпросмотра.
 	Could not prepare video: {reason}	Не удалось подготовить видео: {reason}
 	Could not read captions: {reason}	Не удалось прочитать субтитры: {reason}
@@ -2682,6 +2684,7 @@
 	No answers reported yet.	Ответы пока не отправлялись.
 	No audio loaded	Аудио не загружено
 	No audio loaded.	Аудио не загружено.
+	No audio output device	Нет устройства вывода звука
 	No automated accessibility findings.	Автоматическая проверка доступности не нашла проблем.
 	No built-in variable matches the search.	Подходящие встроенные переменные не найдены.
 	No bullets to align	Нет пунктов для выравнивания

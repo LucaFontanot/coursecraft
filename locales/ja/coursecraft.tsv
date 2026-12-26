@@ -1076,6 +1076,7 @@
 	Could not clear captions.	キャプションをクリアできませんでした。
 	Could not create temporary video file: {reason}	一時ビデオファイルを作成できませんでした: {reason}
 	Could not decode audio: {reason}	オーディオをデコードできませんでした: {reason}
+	Could not decode video	動画をデコードできませんでした
 	Could not encode the recording.	録音をエンコードできませんでした。
 	Could not export captions: {reason}	キャプションを書き出せませんでした: {reason}
 	Could not insert summary slide.	要約スライドを挿入できませんでした。
@@ -1083,6 +1084,7 @@
 	Could not insert the question slide.	問題スライドを挿入できませんでした。
 	Could not insert the quiz.	クイズを挿入できませんでした。
 	Could not open video: {reason}	ビデオを開けませんでした: {reason}
+	Could not play this clip	このクリップを再生できませんでした
 	Could not prepare preview audio.	プレビュー用のオーディオを準備できませんでした。
 	Could not prepare video: {reason}	ビデオを準備できませんでした: {reason}
 	Could not read captions: {reason}	キャプションを読み込めませんでした: {reason}
@@ -2682,6 +2684,7 @@
 	No answers reported yet.	回答はまだ報告されていません。
 	No audio loaded	オーディオが読み込まれていません
 	No audio loaded.	オーディオが読み込まれていません。
+	No audio output device	音声出力デバイスがありません
 	No automated accessibility findings.	自動アクセシビリティチェックの検出項目はありません。
 	No built-in variable matches the search.	検索に一致する内蔵変数がありません。
 	No bullets to align	揃える箇条書きがありません

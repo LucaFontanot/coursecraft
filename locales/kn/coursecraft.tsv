@@ -1076,6 +1076,7 @@
 	Could not clear captions.	ಕ್ಯಾಪ್ಶನ್‌ಗಳನ್ನು ತೆರವುಗೊಳಿಸಲು ಆಗಲಿಲ್ಲ.
 	Could not create temporary video file: {reason}	ತಾತ್ಕಾಲಿಕ ವೀಡಿಯೊ ಫೈಲ್ ರಚಿಸಲು ಆಗಲಿಲ್ಲ: {reason}
 	Could not decode audio: {reason}	ಆಡಿಯೊ ಡಿಕೋಡ್ ಮಾಡಲು ಆಗಲಿಲ್ಲ: {reason}
+	Could not decode video	ವೀಡಿಯೊವನ್ನು ಡಿಕೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ
 	Could not encode the recording.	ರೆಕಾರ್ಡಿಂಗ್ ಎನ್‌ಕೋಡ್ ಮಾಡಲು ಆಗಲಿಲ್ಲ.
 	Could not export captions: {reason}	ಕ್ಯಾಪ್ಶನ್‌ಗಳನ್ನು ಎಕ್ಸ್‌ಪೋರ್ಟ್ ಮಾಡಲು ಆಗಲಿಲ್ಲ: {reason}
 	Could not insert summary slide.	ಸಾರಾಂಶ ಸ್ಲೈಡ್ ಸೇರಿಸಲು ಆಗಲಿಲ್ಲ.
@@ -1083,6 +1084,7 @@
 	Could not insert the question slide.	ಪ್ರಶ್ನೆ ಸ್ಲೈಡ್ ಸೇರಿಸಲು ಆಗಲಿಲ್ಲ.
 	Could not insert the quiz.	ಕ್ವಿಜ್ ಸೇರಿಸಲು ಆಗಲಿಲ್ಲ.
 	Could not open video: {reason}	ವೀಡಿಯೊ ತೆರೆಯಲು ಆಗಲಿಲ್ಲ: {reason}
+	Could not play this clip	ಈ ಕ್ಲಿಪ್ ಪ್ಲೇ ಮಾಡಲಾಗಲಿಲ್ಲ
 	Could not prepare preview audio.	ಪ್ರಿವ್ಯೂ ಆಡಿಯೊ ಸಿದ್ಧಪಡಿಸಲು ಆಗಲಿಲ್ಲ.
 	Could not prepare video: {reason}	ವೀಡಿಯೊ ಸಿದ್ಧಪಡಿಸಲು ಆಗಲಿಲ್ಲ: {reason}
 	Could not read captions: {reason}	ಕ್ಯಾಪ್ಶನ್‌ಗಳನ್ನು ಓದಲು ಆಗಲಿಲ್ಲ: {reason}
@@ -2682,6 +2684,7 @@
 	No answers reported yet.	ಇನ್ನೂ ಯಾವುದೇ ಉತ್ತರ ವರದಿಯಾಗಿಲ್ಲ.
 	No audio loaded	ಆಡಿಯೊ ಲೋಡ್ ಆಗಿಲ್ಲ
 	No audio loaded.	ಆಡಿಯೊ ಲೋಡ್ ಆಗಿಲ್ಲ.
+	No audio output device	ಆಡಿಯೊ ಔಟ್‌ಪುಟ್ ಸಾಧನವಿಲ್ಲ
 	No automated accessibility findings.	ಆಟೋಮ್ಯಾಟಿಕ್ ಆಕ್ಸೆಸಿಬಿಲಿಟಿ ಪರಿಶೀಲನೆಯಲ್ಲಿ ಏನೂ ಸಿಗಲಿಲ್ಲ.
 	No built-in variable matches the search.	ಹುಡುಕಾಟಕ್ಕೆ ಯಾವ ಬಿಲ್ಟ್-ಇನ್ ವೇರಿಯಬಲ್ ಕೂಡ ಹೊಂದಿಕೆಯಾಗುತ್ತಿಲ್ಲ.
 	No bullets to align	ಅಲೈನ್ ಮಾಡಲು ಬುಲೆಟ್‌ಗಳಿಲ್ಲ

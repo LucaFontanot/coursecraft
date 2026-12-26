@@ -1076,6 +1076,7 @@
 	Could not clear captions.	कैप्शन साफ़ नहीं हो सके।
 	Could not create temporary video file: {reason}	टेम्पररी वीडियो फ़ाइल नहीं बन सकी: {reason}
 	Could not decode audio: {reason}	ऑडियो पढ़ा नहीं जा सका: {reason}
+	Could not decode video	वीडियो डिकोड नहीं हो सका
 	Could not encode the recording.	रिकॉर्डिंग एन्कोड नहीं हो सकी।
 	Could not export captions: {reason}	कैप्शन एक्सपोर्ट नहीं हो सके: {reason}
 	Could not insert summary slide.	सारांश वाली स्लाइड नहीं डाली जा सकी।
@@ -1083,6 +1084,7 @@
 	Could not insert the question slide.	सवाल वाली स्लाइड नहीं डाली जा सकी।
 	Could not insert the quiz.	क्विज़ नहीं डाला जा सका।
 	Could not open video: {reason}	वीडियो नहीं खुल सका: {reason}
+	Could not play this clip	यह क्लिप नहीं चल सकी
 	Could not prepare preview audio.	प्रीव्यू का ऑडियो तैयार नहीं हो सका।
 	Could not prepare video: {reason}	वीडियो तैयार नहीं हो सका: {reason}
 	Could not read captions: {reason}	कैप्शन पढ़े नहीं जा सके: {reason}
@@ -2682,6 +2684,7 @@
 	No answers reported yet.	अभी कोई जवाब रिपोर्ट नहीं हुआ।
 	No audio loaded	कोई ऑडियो लोड नहीं है
 	No audio loaded.	कोई ऑडियो लोड नहीं है।
+	No audio output device	कोई ऑडियो आउटपुट डिवाइस नहीं है
 	No automated accessibility findings.	अपने-आप होने वाली जाँच में ऐक्सेसिबिलिटी की कोई समस्या नहीं मिली।
 	No built-in variable matches the search.	खोज से पहले से मिला कोई वेरिएबल मेल नहीं खाता।
 	No bullets to align	अलाइन करने के लिए कोई बुलेट नहीं

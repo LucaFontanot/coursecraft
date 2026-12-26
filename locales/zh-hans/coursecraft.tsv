@@ -1076,6 +1076,7 @@
 	Could not clear captions.	无法清除字幕。
 	Could not create temporary video file: {reason}	无法创建临时视频文件：{reason}
 	Could not decode audio: {reason}	无法解码音频：{reason}
+	Could not decode video	无法解码视频
 	Could not encode the recording.	无法编码录音。
 	Could not export captions: {reason}	无法导出字幕：{reason}
 	Could not insert summary slide.	无法插入摘要幻灯片。
@@ -1083,6 +1084,7 @@
 	Could not insert the question slide.	无法插入题目幻灯片。
 	Could not insert the quiz.	无法插入测验。
 	Could not open video: {reason}	无法打开视频：{reason}
+	Could not play this clip	无法播放此片段
 	Could not prepare preview audio.	无法准备预览音频。
 	Could not prepare video: {reason}	无法准备视频：{reason}
 	Could not read captions: {reason}	无法读取字幕：{reason}
@@ -2682,6 +2684,7 @@
 	No answers reported yet.	尚未上报任何答案。
 	No audio loaded	未加载音频
 	No audio loaded.	未加载音频。
+	No audio output device	没有音频输出设备
 	No automated accessibility findings.	未发现自动无障碍问题。
 	No built-in variable matches the search.	没有匹配搜索条件的内置变量。
 	No bullets to align	没有可对齐的列表项

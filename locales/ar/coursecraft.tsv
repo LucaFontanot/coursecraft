@@ -1076,6 +1076,7 @@
 	Could not clear captions.	تعذّر مسح الشرح النصي.
 	Could not create temporary video file: {reason}	تعذّر إنشاء ملف فيديو مؤقت: {reason}
 	Could not decode audio: {reason}	تعذّر فك ترميز الصوت: {reason}
+	Could not decode video	تعذّر فك ترميز الفيديو
 	Could not encode the recording.	تعذّر ترميز التسجيل.
 	Could not export captions: {reason}	تعذّر تصدير الشرح النصي: {reason}
 	Could not insert summary slide.	تعذّر إدراج شريحة الملخص.
@@ -1083,6 +1084,7 @@
 	Could not insert the question slide.	تعذّر إدراج شريحة السؤال.
 	Could not insert the quiz.	تعذّر إدراج الاختبار.
 	Could not open video: {reason}	تعذّر فتح الفيديو: {reason}
+	Could not play this clip	تعذّر تشغيل هذا المقطع
 	Could not prepare preview audio.	تعذّر تجهيز صوت المعاينة.
 	Could not prepare video: {reason}	تعذّر تجهيز الفيديو: {reason}
 	Could not read captions: {reason}	تعذّرت قراءة الشرح النصي: {reason}
@@ -2682,6 +2684,7 @@
 	No answers reported yet.	لم تُرسل أي إجابات بعد.
 	No audio loaded	لا يوجد صوت محمّل
 	No audio loaded.	لا يوجد صوت محمّل.
+	No audio output device	لا يوجد جهاز لإخراج الصوت
 	No automated accessibility findings.	لا توجد ملاحظات آلية لإمكانية الوصول.
 	No built-in variable matches the search.	لا يوجد متغير مدمج يطابق البحث.
 	No bullets to align	لا توجد نقاط لمحاذاتها

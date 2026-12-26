@@ -1076,6 +1076,7 @@
 	Could not clear captions.	કૅપ્શન સાફ કરી શકાયા નહીં.
 	Could not create temporary video file: {reason}	કામચલાઉ વિડિયો ફાઇલ બનાવી શકાઈ નહીં: {reason}
 	Could not decode audio: {reason}	ઑડિયો ડિકોડ કરી શકાયો નહીં: {reason}
+	Could not decode video	વિડિયો ડીકોડ કરી શકાયો નથી
 	Could not encode the recording.	રેકોર્ડિંગ એન્કોડ કરી શકાયું નહીં.
 	Could not export captions: {reason}	કૅપ્શન એક્સપોર્ટ કરી શકાયા નહીં: {reason}
 	Could not insert summary slide.	સારાંશ સ્લાઇડ દાખલ કરી શકાઈ નહીં.
@@ -1083,6 +1084,7 @@
 	Could not insert the question slide.	સવાલની સ્લાઇડ દાખલ કરી શકાઈ નહીં.
 	Could not insert the quiz.	ક્વિઝ દાખલ કરી શકાઈ નહીં.
 	Could not open video: {reason}	વિડિયો ખોલી શકાયો નહીં: {reason}
+	Could not play this clip	આ ક્લિપ ચલાવી શકાઈ નથી
 	Could not prepare preview audio.	પ્રીવ્યૂ ઑડિયો તૈયાર કરી શકાયો નહીં.
 	Could not prepare video: {reason}	વિડિયો તૈયાર કરી શકાયો નહીં: {reason}
 	Could not read captions: {reason}	કૅપ્શન વાંચી શકાયા નહીં: {reason}
@@ -2682,6 +2684,7 @@
 	No answers reported yet.	હજી કોઈ જવાબ મોકલાયા નથી.
 	No audio loaded	કોઈ ઑડિયો લોડ નથી
 	No audio loaded.	કોઈ ઑડિયો લોડ નથી.
+	No audio output device	કોઈ ઑડિયો આઉટપુટ ઉપકરણ નથી
 	No automated accessibility findings.	ઑટોમેટિક ઍક્સેસિબિલિટી તપાસમાં કંઈ મળ્યું નહીં.
 	No built-in variable matches the search.	શોધ સાથે કોઈ બિલ્ટ-ઇન વેરિએબલ મેળ ખાતો નથી.
 	No bullets to align	ગોઠવવા કોઈ બુલેટ નથી

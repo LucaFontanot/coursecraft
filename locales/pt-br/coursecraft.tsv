@@ -1076,6 +1076,7 @@
 	Could not clear captions.	Não foi possível limpar as legendas.
 	Could not create temporary video file: {reason}	Não foi possível criar um arquivo de vídeo temporário: {reason}
 	Could not decode audio: {reason}	Não foi possível decodificar o áudio: {reason}
+	Could not decode video	Não foi possível decodificar o vídeo
 	Could not encode the recording.	Não foi possível codificar a gravação.
 	Could not export captions: {reason}	Não foi possível exportar as legendas: {reason}
 	Could not insert summary slide.	Não foi possível inserir o slide de resumo.
@@ -1083,6 +1084,7 @@
 	Could not insert the question slide.	Não foi possível inserir o slide de pergunta.
 	Could not insert the quiz.	Não foi possível inserir o quiz.
 	Could not open video: {reason}	Não foi possível abrir o vídeo: {reason}
+	Could not play this clip	Não foi possível reproduzir este clipe
 	Could not prepare preview audio.	Não foi possível preparar a prévia do áudio.
 	Could not prepare video: {reason}	Não foi possível preparar o vídeo: {reason}
 	Could not read captions: {reason}	Não foi possível ler as legendas: {reason}
@@ -2682,6 +2684,7 @@
 	No answers reported yet.	Nenhuma resposta informada ainda.
 	No audio loaded	Nenhum áudio carregado
 	No audio loaded.	Nenhum áudio carregado.
+	No audio output device	Nenhum dispositivo de saída de áudio
 	No automated accessibility findings.	Nenhuma ocorrência automática de acessibilidade.
 	No built-in variable matches the search.	Nenhuma variável do sistema corresponde à pesquisa.
 	No bullets to align	Não há marcadores para alinhar

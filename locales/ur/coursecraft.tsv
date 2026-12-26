@@ -1076,6 +1076,7 @@
 	Could not clear captions.	کیپشنز کلیئر نہیں ہو سکے۔
 	Could not create temporary video file: {reason}	عارضی ویڈیو فائل نہیں بن سکی: {reason}
 	Could not decode audio: {reason}	آڈیو ڈیکوڈ نہیں ہو سکا: {reason}
+	Could not decode video	ویڈیو ڈی کوڈ نہیں ہو سکی
 	Could not encode the recording.	ریکارڈنگ انکوڈ نہیں ہو سکی۔
 	Could not export captions: {reason}	کیپشنز ایکسپورٹ نہیں ہو سکے: {reason}
 	Could not insert summary slide.	خلاصہ سلائیڈ انسرٹ نہیں ہو سکی۔
@@ -1083,6 +1084,7 @@
 	Could not insert the question slide.	سوال کی سلائیڈ انسرٹ نہیں ہو سکی۔
 	Could not insert the quiz.	کوئز انسرٹ نہیں ہو سکا۔
 	Could not open video: {reason}	ویڈیو نہیں کھل سکی: {reason}
+	Could not play this clip	یہ کلپ نہیں چل سکا
 	Could not prepare preview audio.	پری ویو آڈیو تیار نہیں ہو سکا۔
 	Could not prepare video: {reason}	ویڈیو تیار نہیں ہو سکی: {reason}
 	Could not read captions: {reason}	کیپشنز پڑھے نہیں جا سکے: {reason}
@@ -2682,6 +2684,7 @@
 	No answers reported yet.	ابھی کوئی جوابات رپورٹ نہیں ہوئے۔
 	No audio loaded	کوئی آڈیو لوڈ نہیں ہے
 	No audio loaded.	کوئی آڈیو لوڈ نہیں ہے۔
+	No audio output device	کوئی آڈیو آؤٹ پٹ ڈیوائس نہیں
 	No automated accessibility findings.	کوئی خودکار ایکسیسبیلٹی نتیجہ نہیں۔
 	No built-in variable matches the search.	تلاش سے کوئی بلٹ ان ویری ایبل نہیں ملا۔
 	No bullets to align	الائن کرنے کے لیے کوئی بلٹس نہیں

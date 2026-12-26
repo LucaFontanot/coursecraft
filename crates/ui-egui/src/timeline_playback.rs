@@ -291,7 +291,7 @@ fn ensure_media_duration(track: &mut TimelineTrack) -> Option<u64> {
 }
 
 /// Default timeout (ms) before a hung video preview decode gives up and shows a placeholder.
-const DEFAULT_VIDEO_DECODE_TIMEOUT_MS: u64 = 5_000;
+pub(crate) const DEFAULT_VIDEO_DECODE_TIMEOUT_MS: u64 = 5_000;
 
 /// Editor timeline playback: owns the current slide's audio and video
 /// tracks and advances the playhead during Play.
@@ -785,6 +785,21 @@ impl TimelinePlayback {
     /// Whether every track reached the end of its media.
     pub(crate) fn clip_finished(&self) -> bool {
         self.tracks.iter().all(|track| track.ended)
+    }
+
+    /// Whether the backend knows where `object` is, so it really is playing it.
+    pub(crate) fn clip_has_position(&self, object: &str) -> bool {
+        self.backend.position_ms(object).is_some()
+    }
+
+    /// Why the backend says `object` could not be played, when it gives a reason.
+    pub(crate) fn clip_error(&self, object: &str) -> Option<String> {
+        self.backend.video_error(object)
+    }
+
+    /// Whether the backend has no audio output device.
+    pub(crate) fn has_no_device(&self) -> bool {
+        self.backend.no_device()
     }
 
     /// Pause Play, keeping every track's last frame.

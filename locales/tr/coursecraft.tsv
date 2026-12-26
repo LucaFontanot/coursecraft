@@ -1076,6 +1076,7 @@
 	Could not clear captions.	Altyazılar temizlenemedi.
 	Could not create temporary video file: {reason}	Geçici video dosyası oluşturulamadı: {reason}
 	Could not decode audio: {reason}	Ses çözümlenemedi: {reason}
+	Could not decode video	Video çözülemedi
 	Could not encode the recording.	Kayıt kodlanamadı.
 	Could not export captions: {reason}	Altyazılar dışa aktarılamadı: {reason}
 	Could not insert summary slide.	Özet slaytı eklenemedi.
@@ -1083,6 +1084,7 @@
 	Could not insert the question slide.	Soru slaytı eklenemedi.
 	Could not insert the quiz.	Sınav eklenemedi.
 	Could not open video: {reason}	Video açılamadı: {reason}
+	Could not play this clip	Bu klip oynatılamadı
 	Could not prepare preview audio.	Önizleme sesi hazırlanamadı.
 	Could not prepare video: {reason}	Video hazırlanamadı: {reason}
 	Could not read captions: {reason}	Altyazılar okunamadı: {reason}
@@ -2682,6 +2684,7 @@
 	No answers reported yet.	Henüz yanıt bildirilmedi.
 	No audio loaded	Ses yüklü değil
 	No audio loaded.	Ses yüklü değil.
+	No audio output device	Ses çıkış aygıtı yok
 	No automated accessibility findings.	Otomatik erişilebilirlik bulgusu yok.
 	No built-in variable matches the search.	Aramayla eşleşen yerleşik değişken yok.
 	No bullets to align	Hizalanacak madde yok

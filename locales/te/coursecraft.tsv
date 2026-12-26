@@ -1076,6 +1076,7 @@
 	Could not clear captions.	క్యాప్షన్‌లను క్లియర్ చేయలేకపోయాం.
 	Could not create temporary video file: {reason}	తాత్కాలిక వీడియో ఫైల్ తయారు చేయలేకపోయాం: {reason}
 	Could not decode audio: {reason}	ఆడియోను డీకోడ్ చేయలేకపోయాం: {reason}
+	Could not decode video	వీడియోను డీకోడ్ చేయలేకపోయాము
 	Could not encode the recording.	రికార్డింగ్‌ను ఎన్‌కోడ్ చేయలేకపోయాం.
 	Could not export captions: {reason}	క్యాప్షన్‌లను ఎక్స్‌పోర్ట్ చేయలేకపోయాం: {reason}
 	Could not insert summary slide.	సారాంశం స్లైడ్‌ను ఇన్‌సర్ట్ చేయలేకపోయాం.
@@ -1083,6 +1084,7 @@
 	Could not insert the question slide.	ప్రశ్న స్లైడ్‌ను ఇన్‌సర్ట్ చేయలేకపోయాం.
 	Could not insert the quiz.	క్విజ్‌ను ఇన్‌సర్ట్ చేయలేకపోయాం.
 	Could not open video: {reason}	వీడియో తెరవలేకపోయాం: {reason}
+	Could not play this clip	ఈ క్లిప్‌ను ప్లే చేయలేకపోయాము
 	Could not prepare preview audio.	ప్రివ్యూ ఆడియో సిద్ధం చేయలేకపోయాం.
 	Could not prepare video: {reason}	వీడియో సిద్ధం చేయలేకపోయాం: {reason}
 	Could not read captions: {reason}	క్యాప్షన్‌లను చదవలేకపోయాం: {reason}
@@ -2682,6 +2684,7 @@
 	No answers reported yet.	ఇంకా జవాబులు రిపోర్ట్ కాలేదు.
 	No audio loaded	ఆడియో ఏదీ లోడ్ కాలేదు
 	No audio loaded.	ఆడియో ఏదీ లోడ్ కాలేదు.
+	No audio output device	ఆడియో అవుట్‌పుట్ పరికరం లేదు
 	No automated accessibility findings.	ఆటోమేటిక్ యాక్సెసిబిలిటీ సమస్యలు లేవు.
 	No built-in variable matches the search.	సెర్చ్‌కు సరిపోలే బిల్ట్-ఇన్ వేరియబుల్ లేదు.
 	No bullets to align	అమర్చడానికి బుల్లెట్లు లేవు

@@ -3,9 +3,11 @@
 use crate::course_settings::CourseSettingsTab;
 use crate::ribbon::spec;
 use crate::test_harness::TestHarness;
-use crate::timeline_playback::{TimelinePlayback, tests::FakeTimelineMedia};
+use crate::timeline_playback::{TimelineMedia, TimelinePlayback, tests::FakeTimelineMedia};
 use crate::{Editor, EditorRequest};
 use coursecraft_course::Course;
+use coursecraft_playback::{MediaKind, VideoFrame};
+use std::sync::Arc;
 
 fn course() -> Course {
     serde_json::from_value(serde_json::json!({
@@ -202,4 +204,79 @@ fn video_play_needs_its_file() {
         available(&bare.editor, "video_opt.play"),
         Err("Media file is missing from the project".to_owned())
     );
+}
+
+/// A backend that cannot play: like the real ones, it reports a file it cannot decode
+/// as ended (with a reason for video). `Silent` never reports anything at all.
+#[derive(Clone, Copy, PartialEq)]
+enum Broken {
+    Audio,
+    Video,
+    Silent,
+}
+
+impl TimelineMedia for Broken {
+    fn play(&mut self, _object: &str, _src: &str, _kind: MediaKind, _bytes: Arc<[u8]>) {}
+    fn pause(&mut self, _object: &str) {}
+    fn seek(&mut self, _object: &str, _ms: u64) {}
+    fn position_ms(&self, _object: &str) -> Option<u64> {
+        None
+    }
+    fn video_frame(&self, _object: &str) -> Option<Arc<VideoFrame>> {
+        None
+    }
+    fn video_error(&self, _object: &str) -> Option<String> {
+        (*self == Broken::Video).then(|| "Could not decode video".to_owned())
+    }
+    fn take_ended(&mut self) -> Vec<String> {
+        match self {
+            Broken::Audio => vec!["aud".to_owned()],
+            Broken::Video => vec!["vid".to_owned()],
+            Broken::Silent => Vec::new(),
+        }
+    }
+    fn stop_all(&mut self) {}
+}
+
+fn play_broken(backend: Broken, object: &str, id: &str) -> TestHarness {
+    let mut h = harness();
+    h.editor
+        .set_clip_player(TimelinePlayback::with_backend(Box::new(backend)));
+    h.editor.selection.object = Some(object.to_owned());
+    click(&mut h, id);
+    assert_eq!(h.editor.playing_clip(), Some(object));
+    h.idle_frame();
+    h
+}
+
+fn last_error(h: &TestHarness) -> Option<&str> {
+    h.editor
+        .ui
+        .last_error
+        .as_ref()
+        .map(|(text, _)| text.as_str())
+}
+
+#[test]
+fn a_failed_audio_clip_stops_and_says_so() {
+    let h = play_broken(Broken::Audio, "aud", "audio_opt.play");
+    assert_eq!(h.editor.playing_clip(), None);
+    assert_eq!(last_error(&h), Some("Could not play this clip"));
+}
+
+#[test]
+fn a_failed_video_clip_stops_and_says_so() {
+    let h = play_broken(Broken::Video, "vid", "video_opt.play");
+    assert_eq!(h.editor.playing_clip(), None);
+    assert_eq!(last_error(&h), Some("Could not decode video"));
+}
+
+#[test]
+fn a_clip_that_never_reports_a_position_times_out() {
+    let mut h = play_broken(Broken::Silent, "vid", "video_opt.play");
+    assert_eq!(h.editor.playing_clip(), Some("vid"));
+    h.editor.timeline_mono_ms += 6_000;
+    h.idle_frame();
+    assert_eq!(h.editor.playing_clip(), None);
+    assert_eq!(last_error(&h), Some("Could not play this clip"));
 }

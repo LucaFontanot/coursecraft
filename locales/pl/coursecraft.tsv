@@ -1076,6 +1076,7 @@
 	Could not clear captions.	Nie udało się usunąć napisów.
 	Could not create temporary video file: {reason}	Nie udało się utworzyć tymczasowego pliku wideo: {reason}
 	Could not decode audio: {reason}	Nie udało się zdekodować dźwięku: {reason}
+	Could not decode video	Nie można zdekodować wideo
 	Could not encode the recording.	Nie udało się zakodować nagrania.
 	Could not export captions: {reason}	Nie udało się wyeksportować napisów: {reason}
 	Could not insert summary slide.	Nie udało się wstawić slajdu podsumowania.
@@ -1083,6 +1084,7 @@
 	Could not insert the question slide.	Nie udało się wstawić slajdu z pytaniem.
 	Could not insert the quiz.	Nie udało się wstawić quizu.
 	Could not open video: {reason}	Nie udało się otworzyć wideo: {reason}
+	Could not play this clip	Nie można odtworzyć tego klipu
 	Could not prepare preview audio.	Nie udało się przygotować podglądu dźwięku.
 	Could not prepare video: {reason}	Nie udało się przygotować wideo: {reason}
 	Could not read captions: {reason}	Nie udało się odczytać napisów: {reason}
@@ -2682,6 +2684,7 @@
 	No answers reported yet.	Nie przesłano jeszcze żadnych odpowiedzi.
 	No audio loaded	Nie wczytano dźwięku
 	No audio loaded.	Nie wczytano dźwięku.
+	No audio output device	Brak urządzenia wyjściowego audio
 	No automated accessibility findings.	Brak automatycznych uwag dotyczących dostępności.
 	No built-in variable matches the search.	Żadna wbudowana zmienna nie pasuje do wyszukiwania.
 	No bullets to align	Brak punktów do wyrównania

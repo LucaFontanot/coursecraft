@@ -1076,6 +1076,7 @@
 	Could not clear captions.	無法清除字幕。
 	Could not create temporary video file: {reason}	無法建立暫存影片檔案：{reason}
 	Could not decode audio: {reason}	無法解碼音訊：{reason}
+	Could not decode video	無法解碼影片
 	Could not encode the recording.	無法編碼錄音檔案。
 	Could not export captions: {reason}	無法匯出字幕：{reason}
 	Could not insert summary slide.	無法插入摘要投影片。
@@ -1083,6 +1084,7 @@
 	Could not insert the question slide.	無法插入題目投影片。
 	Could not insert the quiz.	無法插入測驗。
 	Could not open video: {reason}	無法開啟影片：{reason}
+	Could not play this clip	無法播放此片段
 	Could not prepare preview audio.	無法準備預覽音訊。
 	Could not prepare video: {reason}	無法準備影片：{reason}
 	Could not read captions: {reason}	無法讀取字幕：{reason}
@@ -2682,6 +2684,7 @@
 	No answers reported yet.	尚未回報任何作答。
 	No audio loaded	尚未載入音訊
 	No audio loaded.	尚未載入音訊。
+	No audio output device	沒有音訊輸出裝置
 	No automated accessibility findings.	未發現自動無障礙檢查問題。
 	No built-in variable matches the search.	沒有符合搜尋條件的內建變數。
 	No bullets to align	沒有可對齊的項目符號

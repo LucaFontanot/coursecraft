@@ -1076,6 +1076,7 @@
 	Could not clear captions.	ക്യാപ്ഷനുകൾ മായ്ക്കാനായില്ല.
 	Could not create temporary video file: {reason}	താൽക്കാലിക വീഡിയോ ഫയൽ ഉണ്ടാക്കാനായില്ല: {reason}
 	Could not decode audio: {reason}	ഓഡിയോ വായിക്കാനായില്ല: {reason}
+	Could not decode video	വീഡിയോ ഡീകോഡ് ചെയ്യാനായില്ല
 	Could not encode the recording.	റെക്കോർഡിംഗ് എൻകോഡ് ചെയ്യാനായില്ല.
 	Could not export captions: {reason}	ക്യാപ്ഷനുകൾ എക്സ്പോർട്ട് ചെയ്യാനായില്ല: {reason}
 	Could not insert summary slide.	സംഗ്രഹ സ്ലൈഡ് ചേർക്കാനായില്ല.
@@ -1083,6 +1084,7 @@
 	Could not insert the question slide.	ചോദ്യ സ്ലൈഡ് ചേർക്കാനായില്ല.
 	Could not insert the quiz.	ക്വിസ് ചേർക്കാനായില്ല.
 	Could not open video: {reason}	വീഡിയോ തുറക്കാനായില്ല: {reason}
+	Could not play this clip	ഈ ക്ലിപ്പ് പ്ലേ ചെയ്യാനായില്ല
 	Could not prepare preview audio.	പ്രിവ്യൂ ഓഡിയോ തയ്യാറാക്കാനായില്ല.
 	Could not prepare video: {reason}	വീഡിയോ തയ്യാറാക്കാനായില്ല: {reason}
 	Could not read captions: {reason}	ക്യാപ്ഷനുകൾ വായിക്കാനായില്ല: {reason}
@@ -2682,6 +2684,7 @@
 	No answers reported yet.	ഇതുവരെ ഉത്തരങ്ങൾ അറിയിച്ചിട്ടില്ല.
 	No audio loaded	ഓഡിയോ ലോഡ് ചെയ്തിട്ടില്ല
 	No audio loaded.	ഓഡിയോ ലോഡ് ചെയ്തിട്ടില്ല.
+	No audio output device	ഓഡിയോ ഔട്ട്പുട്ട് ഉപകരണമില്ല
 	No automated accessibility findings.	ഓട്ടോമേറ്റഡ് ആക്സസിബിലിറ്റി പ്രശ്നങ്ങളില്ല.
 	No built-in variable matches the search.	തിരച്ചിലുമായി പൊരുത്തപ്പെടുന്ന ബിൽറ്റ്-ഇൻ വേരിയബിളില്ല.
 	No bullets to align	അലൈൻ ചെയ്യാൻ ബുള്ളറ്റുകളില്ല
