@@ -42,7 +42,7 @@ pub(crate) fn support() -> ScreenshotSupport {
 pub(crate) fn probe() -> ScreenshotSupport {
     #[cfg(target_os = "linux")]
     if support() == ScreenshotSupport::Ready {
-        return portal::support_for(portal::version().ok());
+        return portal::support_for(&portal::version());
     }
     support()
 }
@@ -149,11 +149,44 @@ mod portal {
         Proxy::new(&conn, BUS, DESKTOP, SCREENSHOT)?.get_property("version")
     }
 
-    pub(super) fn support_for(version: Option<u32>) -> ScreenshotSupport {
-        if version.is_some_and(|v| v >= FIRST_WITH_PICKER) {
-            ScreenshotSupport::Ready
-        } else {
+    /// The control is disabled only when the service is known to be missing or too old. After
+    /// any other error, such as a desktop slow to start, it stays on and a click reports
+    /// what is wrong.
+    pub(super) fn support_for(version: &zbus::Result<u32>) -> ScreenshotSupport {
+        let unusable = match version {
+            Ok(version) => *version < FIRST_WITH_PICKER,
+            Err(error) => is_missing(error),
+        };
+        if unusable {
             ScreenshotSupport::NoPicker
+        } else {
+            ScreenshotSupport::Ready
+        }
+    }
+
+    /// Whether the bus answered that there is no portal, or no screenshot service in it.
+    fn is_missing(error: &zbus::Error) -> bool {
+        use zbus::fdo::Error as Fdo;
+        match error {
+            zbus::Error::InterfaceNotFound => true,
+            zbus::Error::FDO(error) => matches!(
+                **error,
+                Fdo::ServiceUnknown(_)
+                    | Fdo::UnknownObject(_)
+                    | Fdo::UnknownInterface(_)
+                    | Fdo::UnknownProperty(_)
+                    // What GLib services answer for an interface they do not have.
+                    | Fdo::InvalidArgs(_)
+            ),
+            zbus::Error::MethodError(name, _, _) => matches!(
+                name.as_str(),
+                "org.freedesktop.DBus.Error.ServiceUnknown"
+                    | "org.freedesktop.DBus.Error.UnknownObject"
+                    | "org.freedesktop.DBus.Error.UnknownInterface"
+                    | "org.freedesktop.DBus.Error.UnknownProperty"
+                    | "org.freedesktop.DBus.Error.InvalidArgs"
+            ),
+            _ => false,
         }
     }
 
@@ -174,7 +207,7 @@ mod portal {
         let desktop = Proxy::new(&conn, BUS, DESKTOP, SCREENSHOT)?;
         // Starts the portal when it is not running, and fails here when it takes no pictures.
         let version: u32 = desktop.get_property("version")?;
-        if support_for(Some(version)) != ScreenshotSupport::Ready {
+        if version < FIRST_WITH_PICKER {
             return Err(zbus::Error::Failure(
                 "this system's screenshot service is too old".to_owned(),
             ));
@@ -276,10 +309,27 @@ mod tests {
     }
 
     #[test]
-    fn no_portal_or_one_without_a_picker_disables_the_control() {
-        assert_eq!(support_for(None), ScreenshotSupport::NoPicker);
-        assert_eq!(support_for(Some(1)), ScreenshotSupport::NoPicker);
-        assert_eq!(support_for(Some(2)), ScreenshotSupport::Ready);
+    fn only_a_missing_or_old_portal_disables_the_control() {
+        use zbus::fdo::Error as Fdo;
+        let failed = |error| support_for(&Err(zbus::Error::FDO(Box::new(error))));
+        assert_eq!(support_for(&Ok(1)), ScreenshotSupport::NoPicker);
+        assert_eq!(support_for(&Ok(2)), ScreenshotSupport::Ready);
+        for missing in [
+            Fdo::ServiceUnknown(String::new()),
+            Fdo::UnknownInterface(String::new()),
+            Fdo::InvalidArgs(String::new()),
+        ] {
+            assert_eq!(failed(missing), ScreenshotSupport::NoPicker);
+        }
+        for passing in [
+            Fdo::NoReply(String::new()),
+            Fdo::Timeout(String::new()),
+            Fdo::Failed(String::new()),
+        ] {
+            assert_eq!(failed(passing), ScreenshotSupport::Ready);
+        }
+        let other = zbus::Error::Failure("slow".to_owned());
+        assert_eq!(support_for(&Err(other)), ScreenshotSupport::Ready);
     }
 
     #[test]

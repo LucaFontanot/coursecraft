@@ -50,6 +50,8 @@ pub struct QuizRun {
     kinds: Vec<DraftQuestionKind>,
     questions: Vec<DraftQuestion>,
     dropped: Vec<String>,
+    /// `QuizDialogState::note` of the reply shown before this run.
+    earlier_note: Option<String>,
 }
 
 impl QuizRun {
@@ -100,16 +102,22 @@ impl QuizRun {
                     questions.retain(|question| {
                         let new = seen.insert(question_key(question));
                         if !new {
-                            self.dropped.push(named(
-                                crate::tl!(
-                                    "A question repeated from an earlier part was left out."
-                                )
-                                .to_string(),
-                            ));
+                            self.dropped.push(named(crate::i18n::translate_with(
+                                "Left out, because the same question came back: {stem}",
+                                &[("stem", &question.stem)],
+                            )));
                         }
                         new
                     });
                     // One talkative answer must not crowd out the other parts.
+                    let extra = questions.len().saturating_sub(self.asked);
+                    if extra > 0 {
+                        self.dropped.push(named(crate::i18n::trn_count(
+                            extra,
+                            "{n} question more than asked for was left out.",
+                            "{n} questions more than asked for were left out.",
+                        )));
+                    }
                     questions.truncate(self.asked);
                 }
                 self.questions.append(&mut questions);
@@ -125,24 +133,23 @@ impl QuizRun {
     }
 }
 
-/// What makes two questions the same: the stem and the correct answers, whatever their case
-/// and spacing. A general stem ("Which is true?") may come back with other answers.
-fn question_key(question: &DraftQuestion) -> (String, BTreeSet<String>) {
+/// What makes two questions the same: the kind, the stem and every choice with its mark,
+/// whatever the order of the choices and the case and spacing of the text. The stem alone is
+/// not enough ("Which of these is correct?"), nor are the correct answers ("All of the above").
+fn question_key(question: &DraftQuestion) -> (&'static str, String, Vec<(String, bool)>) {
     let plain = |text: &str| {
         text.split_whitespace()
             .collect::<Vec<_>>()
             .join(" ")
             .to_lowercase()
     };
-    (
-        plain(&question.stem),
-        question
-            .choices
-            .iter()
-            .filter(|choice| choice.correct)
-            .map(|choice| plain(&choice.text))
-            .collect(),
-    )
+    let mut choices: Vec<(String, bool)> = question
+        .choices
+        .iter()
+        .map(|choice| (plain(&choice.text), choice.correct))
+        .collect();
+    choices.sort();
+    (question.kind.as_str(), plain(&question.stem), choices)
 }
 
 /// State for the AI › Assess › Quiz… dialog.
@@ -192,13 +199,15 @@ impl Default for QuizDialogState {
 }
 
 impl QuizDialogState {
-    /// The run is over: finished, failed or cancelled. What was drafted until then is kept
-    /// for review, with a failure shown beside it.
-    fn end_run(&mut self, failed: Option<String>, unreadable: Option<String>) {
+    /// The run is over. What was drafted by a run that failed or was cancelled is kept for
+    /// review, with a failure shown beside it, but it never replaces an earlier reply: the
+    /// author may have edited that one. Only a `finished` run does.
+    fn end_run(&mut self, finished: bool, failed: Option<String>, unreadable: Option<String>) {
         self.running = false;
         let run = std::mem::take(&mut self.run);
-        if run.questions.is_empty() {
+        if run.questions.is_empty() || (!finished && self.has_reply) {
             self.error = failed.or(unreadable);
+            self.note = run.earlier_note;
             return;
         }
         self.error = failed;
@@ -343,7 +352,7 @@ pub fn set_result(editor: &mut Editor, purpose: AiPurpose, result: Result<ChatRe
                 }
                 Err(message) => (None, Some(message)),
             };
-            state.end_run(failed, unreadable);
+            state.end_run(failed.is_none(), failed, unreadable);
         }
         AiPurpose::AssessQuestion => {
             let state = &mut editor.ui.ai_assess.question;
@@ -383,7 +392,7 @@ pub fn set_cancelled(editor: &mut Editor, purpose: AiPurpose) {
         AiPurpose::AssessQuiz => {
             // The window may have ended the run already; that must not clear its message.
             if editor.ui.ai_assess.quiz.running {
-                editor.ui.ai_assess.quiz.end_run(None, None);
+                editor.ui.ai_assess.quiz.end_run(false, None, None);
             }
         }
         AiPurpose::AssessQuestion => {
@@ -1074,7 +1083,7 @@ fn show_quiz_window(editor: &mut Editor, ctx: &egui::Context, requests: &mut Vec
     }
 
     if cancel_request {
-        editor.ui.ai_assess.quiz.end_run(None, None);
+        editor.ui.ai_assess.quiz.end_run(false, None, None);
         requests.push(EditorRequest::CancelAi(AiPurpose::AssessQuiz));
     }
     if generate {
@@ -1125,7 +1134,7 @@ fn document_consent(editor: &Editor) -> String {
 fn start_quiz(editor: &mut Editor, requests: &mut Vec<EditorRequest>) {
     let language = course_language(editor);
     let state = &mut editor.ui.ai_assess.quiz;
-    state.note = None;
+    let earlier_note = state.note.take();
     let parts = match &state.document {
         Some(document) => {
             let (parts, total) = quiz_parts(document, state.count);
@@ -1171,6 +1180,7 @@ fn start_quiz(editor: &mut Editor, requests: &mut Vec<EditorRequest>) {
         waiting: parts.into_iter().rev().collect(),
         language,
         kinds,
+        earlier_note,
         ..QuizRun::default()
     };
     let Some(request) = run.next_request() else {
@@ -1523,18 +1533,100 @@ mod m43_s9_ai_assess_tests {
         assert_eq!(state.questions.len(), 2);
         assert_eq!(state.dropped.len(), 1);
 
-        // The same general stem with another correct answer is another question.
-        let question = |answer: &str| DraftQuestion {
-            kind: DraftQuestionKind::MultipleChoice,
-            stem: "Which is true?".to_owned(),
-            choices: vec![coursecraft_ai::DraftChoice {
-                text: answer.to_owned(),
-                correct: true,
-            }],
+        assert!(
+            state.dropped[0].contains("exits  stay CLEAR."),
+            "{:?}",
+            state.dropped
+        );
+
+        // General wording is shared by different questions: only the whole question counts.
+        let question = |kind, choices: &[(&str, bool)]| DraftQuestion {
+            kind,
+            stem: "Which of these is correct?".to_owned(),
+            choices: choices
+                .iter()
+                .map(|(text, correct)| coursecraft_ai::DraftChoice {
+                    text: (*text).to_owned(),
+                    correct: *correct,
+                })
+                .collect(),
             correct_feedback: None,
             incorrect_feedback: None,
         };
-        assert_ne!(question_key(&question("a")), question_key(&question("b")));
+        let one = DraftQuestionKind::MultipleChoice;
+        let first = question(one, &[("Lock it", false), ("All of the above", true)]);
+        let key = question_key(&first);
+        let reordered = question(one, &[("all of  the above", true), ("lock it", false)]);
+        assert_eq!(key, question_key(&reordered));
+        for other in [
+            question(one, &[("Tag it", false), ("All of the above", true)]),
+            question(one, &[("Lock it", true), ("All of the above", false)]),
+            question(
+                DraftQuestionKind::MultipleResponse,
+                &[("Lock it", false), ("All of the above", true)],
+            ),
+        ] {
+            assert_ne!(key, question_key(&other));
+        }
+    }
+
+    #[test]
+    fn questions_beyond_the_number_asked_for_are_left_out_with_a_note() {
+        let mut h = long_document_run();
+        let one = |stem: &str| {
+            serde_json::json!({
+                "kind": "true_false",
+                "stem": stem,
+                "choices": [
+                    { "text": "True", "correct": true },
+                    { "text": "False", "correct": false }
+                ]
+            })
+        };
+        h.editor.set_ai_result(
+            AiPurpose::AssessQuiz,
+            Ok(ChatReply {
+                text: serde_json::json!({ "questions": [one("A"), one("B"), one("C")] })
+                    .to_string(),
+                truncated: false,
+            }),
+        );
+        let run = &h.editor.ui.ai_assess.quiz.run;
+        assert_eq!(run.questions.len(), 1, "one was asked for");
+        assert_eq!(run.dropped.len(), 1);
+        assert!(run.dropped[0].contains("2 questions"), "{:?}", run.dropped);
+    }
+
+    #[test]
+    fn an_unfinished_second_try_does_not_replace_the_reviewed_questions() {
+        let mut h = long_document_run();
+        for stem in ["First", "Second", "Third"] {
+            h.editor.set_ai_result(AiPurpose::AssessQuiz, reply(stem));
+        }
+        h.editor.ui.ai_assess.quiz.questions[0].draft.stem = "Edited".to_owned();
+        let reviewed = h.editor.ui.ai_assess.quiz.questions.clone();
+        assert_eq!(reviewed.len(), 3);
+
+        start_quiz(&mut h.editor, &mut Vec::new());
+        h.editor.set_ai_result(AiPurpose::AssessQuiz, reply("New"));
+        h.editor.set_ai_cancelled(AiPurpose::AssessQuiz);
+        assert_eq!(h.editor.ui.ai_assess.quiz.questions, reviewed);
+
+        start_quiz(&mut h.editor, &mut Vec::new());
+        h.editor.set_ai_result(AiPurpose::AssessQuiz, reply("New"));
+        h.editor
+            .set_ai_result(AiPurpose::AssessQuiz, Err("no answer".to_owned()));
+        let state = &h.editor.ui.ai_assess.quiz;
+        assert_eq!(state.questions, reviewed);
+        assert_eq!(state.error.as_deref(), Some("no answer"));
+
+        // A second try that finishes replaces them.
+        start_quiz(&mut h.editor, &mut Vec::new());
+        for stem in ["One", "Two", "Three"] {
+            h.editor.set_ai_result(AiPurpose::AssessQuiz, reply(stem));
+        }
+        let state = &h.editor.ui.ai_assess.quiz;
+        assert_eq!(state.questions[0].draft.stem, "One");
     }
 
     #[test]

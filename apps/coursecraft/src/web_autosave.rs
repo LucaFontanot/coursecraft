@@ -230,6 +230,12 @@ impl WebAutosave {
         true
     }
 
+    /// The store could not delete the courses: this tab's own may still be there, so it is
+    /// removed once its work is saved.
+    pub fn clear_failed(&mut self) {
+        self.stored = true;
+    }
+
     /// The course is being written.
     pub fn writing(&mut self) {
         self.busy = true;
@@ -309,10 +315,13 @@ impl crate::EditorApp {
                 Msg::Cleared(Ok(())) => self
                     .editor
                     .set_status(tl!("Deleted the copies kept in this browser")),
-                Msg::Cleared(Err(error)) => self.editor.set_status(translate_with(
-                    "Couldn't delete the copies: {error}",
-                    &[("error", &ltr(&error))],
-                )),
+                Msg::Cleared(Err(error)) => {
+                    self.web_autosave.clear_failed();
+                    self.editor.set_status(translate_with(
+                        "Couldn't delete the copies: {error}",
+                        &[("error", &ltr(&error))],
+                    ));
+                }
                 Msg::Written(content, Ok(())) => self.web_autosave.written(content),
                 Msg::Written(content, Err(error)) => {
                     if self.web_autosave.failed(content, Problem::Refused) {
@@ -460,7 +469,7 @@ impl crate::EditorApp {
                 egui::Id::unique("web_clear_autosaves_modal"),
                 tl!("Delete the autosaved copies?"),
                 tl!(
-                    "This deletes every unsaved course kept in this browser, also those of other tabs. It can't be undone."
+                    "This deletes every unsaved course kept in this browser, also those of other open tabs. Another open tab stores its course again only after its next change. This can't be undone."
                 ),
                 Actions::cancel_and(tl!("Delete")),
             );
@@ -968,6 +977,18 @@ mod tests {
         assert!(!tab.take_removal(false, false), "nothing is stored");
         assert!(!tab.take_due(0.0, 1, true, at(1)), "until the next change");
         assert_eq!(tab.wait(0.0), None);
+    }
+
+    #[test]
+    fn a_copy_that_could_not_be_deleted_is_removed_with_the_next_save() {
+        let mut tab = WebAutosave::new("tab".to_owned());
+        tab.writing();
+        tab.written(at(1));
+        tab.clear_all();
+        assert!(tab.take_clear());
+        tab.clear_failed();
+        assert!(!tab.take_removal(true, false), "still unsaved");
+        assert!(tab.take_removal(false, false), "saved: the old copy goes");
     }
 
     #[test]
