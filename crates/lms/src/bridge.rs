@@ -25,6 +25,11 @@ pub const LOCATION_LIMIT_12: usize = 255;
 /// Maximum number of characters allowed for SCORM 2004 `cmi.location`.
 pub const LOCATION_LIMIT_2004: usize = 1000;
 
+/// The exit value of every session, finished or not. Any other value ends the
+/// attempt: the LMS may clear it, and the next launch starts a new one whose
+/// `incomplete` replaces the result.
+const EXIT_SUSPEND: &str = "suspend";
+
 #[derive(Debug, Clone, Copy)]
 struct ScoreKeys {
     min: &'static str,
@@ -71,8 +76,6 @@ struct CmiMapping {
     suspend_limit: usize,
     learner_name_key: &'static str,
     exit_key: &'static str,
-    exit_suspend: &'static str,
-    exit_finished: &'static str,
     session_time_key: &'static str,
     score: ScoreKeys,
     interaction: InteractionMapping,
@@ -90,8 +93,6 @@ impl CmiMapping {
                 suspend_limit: SUSPEND_LIMIT,
                 learner_name_key: "cmi.core.student_name",
                 exit_key: "cmi.core.exit",
-                exit_suspend: "suspend",
-                exit_finished: "",
                 session_time_key: "cmi.core.session_time",
                 score: ScoreKeys {
                     min: "cmi.core.score.min",
@@ -129,8 +130,6 @@ impl CmiMapping {
                 suspend_limit: SUSPEND_LIMIT_2004,
                 learner_name_key: "cmi.learner_name",
                 exit_key: "cmi.exit",
-                exit_suspend: "suspend",
-                exit_finished: "normal",
                 session_time_key: "cmi.session_time",
                 score: ScoreKeys {
                     min: "cmi.score.min",
@@ -847,12 +846,7 @@ impl LmsBridge {
             return Vec::new();
         }
         let mut warnings = Vec::new();
-        let exit_value = if self.completed {
-            self.mapping.exit_finished
-        } else {
-            self.mapping.exit_suspend
-        };
-        set_cmi(api, self.mapping.exit_key, exit_value, &mut warnings);
+        set_cmi(api, self.mapping.exit_key, EXIT_SUSPEND, &mut warnings);
         self.mapping
             .write_session_time(api, session_ms, &mut warnings);
         if !api.commit() {
@@ -863,9 +857,9 @@ impl LmsBridge {
 
     /// Finish the LMS session.
     ///
-    /// Sets the standard's exit value to `"suspend"` while not completed, or
-    /// `""` (1.2) / `"normal"` (2004) once passed, failed, or completed. Sets
-    /// the session time, commits, and finishes. Subsequent calls do nothing.
+    /// Sets the exit value to `"suspend"`, also once passed, failed, or
+    /// completed, so a reopened course keeps its result. Sets the session time,
+    /// commits, and finishes. Subsequent calls do nothing.
     pub fn finish_session(&mut self, api: &mut impl CmiApi, session_ms: u64) -> Vec<String> {
         if !self.active || self.finished {
             return Vec::new();
@@ -874,12 +868,7 @@ impl LmsBridge {
 
         let mut warnings = Vec::new();
 
-        let exit_value = if self.completed {
-            self.mapping.exit_finished
-        } else {
-            self.mapping.exit_suspend
-        };
-        set_cmi(api, self.mapping.exit_key, exit_value, &mut warnings);
+        set_cmi(api, self.mapping.exit_key, EXIT_SUSPEND, &mut warnings);
 
         self.mapping
             .write_session_time(api, session_ms, &mut warnings);

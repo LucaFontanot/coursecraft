@@ -638,3 +638,73 @@ fn a1_12_empty_initial_status_and_failed_init() {
     let _ = bridge_fail.after_input(&mut api_fail, &course, &state, &[Effect::Exit], 100);
     assert_eq!(api_fail.borrow().calls().len(), 1);
 }
+
+/// Play `hello-course` to a pass, as a learner does.
+fn play_to_pass(course: &Course, api: &mut StrictScorm12Adapter) -> LmsBridge {
+    let inputs: Vec<Input> = serde_json::from_str(include_str!(
+        "../../../examples/hello-course/pass.inputs.json"
+    ))
+    .expect("pass inputs parse");
+    let mut player = Player::new(course).expect("player");
+    let mut bridge = LmsBridge::new();
+    let _ = bridge.start(api, course);
+    for input in &inputs {
+        let effects = player.handle(input);
+        let w = bridge.after_input(api, course, player.state(), &effects, 1000);
+        assert!(w.is_empty(), "{w:?}");
+    }
+    assert!(bridge.is_completed());
+    bridge
+}
+
+/// Everything the LMS reports about the result.
+fn stored_result(api: &StrictScorm12Adapter) -> Vec<String> {
+    [
+        "cmi.core.lesson_status",
+        "cmi.core.score.raw",
+        "cmi.interactions._count",
+    ]
+    .into_iter()
+    .map(|key| api.borrow_mut().lms_get_value(key))
+    .collect()
+}
+
+#[test]
+fn a_finished_course_reopened_keeps_its_result() {
+    let course = hello_course();
+    // The page either closes the session or, when it is only checkpointed,
+    // goes away without finishing it.
+    for closes in [true, false] {
+        let mut api = StrictScorm12Adapter::from_strict(StrictScorm12::new());
+        let mut bridge = play_to_pass(&course, &mut api);
+        let before = stored_result(&api);
+        assert!(before.iter().any(|v| v == "passed"), "{before:?}");
+        let w = if closes {
+            bridge.finish_session(&mut api, 5000)
+        } else {
+            bridge.checkpoint(&mut api, 5000)
+        };
+        assert!(w.is_empty(), "{w:?}");
+
+        api.borrow_mut().relaunch();
+        let mut reopened = LmsBridge::new();
+        let (plan, w) = reopened.start(&mut api, &course);
+        assert!(w.is_empty(), "closes={closes} {w:?}");
+        assert_eq!(stored_result(&api), before, "closes={closes}");
+        let state = plan.resume.expect("a finished course resumes");
+
+        // Entering the saved slide again reports nothing new and lowers nothing.
+        let mut player = Player::resume(&course, state).expect("resume");
+        let effects = player.handle(&Input::Start);
+        let w = reopened.after_input(&mut api, &course, player.state(), &effects, 100);
+        assert!(w.is_empty(), "closes={closes} {w:?}");
+        assert_eq!(stored_result(&api), before, "closes={closes}");
+        let _ = reopened.finish_session(&mut api, 200);
+        assert_eq!(api.borrow().snapshot()["exit"], "suspend");
+        assert!(
+            api.borrow().violations().is_empty(),
+            "{:?}",
+            api.borrow().violations()
+        );
+    }
+}

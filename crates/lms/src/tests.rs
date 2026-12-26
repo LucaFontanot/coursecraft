@@ -524,7 +524,7 @@ fn finish_sets_exit_and_session_time_once() {
     assert!(warnings.is_empty());
     assert_eq!(
         api2.store.get("cmi.core.exit").map(String::as_str),
-        Some("")
+        Some("suspend")
     );
     assert_eq!(
         api2.store.get("cmi.core.session_time").map(String::as_str),
@@ -1146,7 +1146,7 @@ fn scorm2004_completion_without_quiz_leaves_success_untouched() {
 }
 
 #[test]
-fn scorm2004_finish_uses_normal_after_completion_and_iso_time() {
+fn scorm2004_finish_suspends_after_completion_and_uses_iso_time() {
     let course = hello_course();
     let player = Player::new(&course).expect("player new");
     let mut api = Fake2004Api::new();
@@ -1179,14 +1179,14 @@ fn scorm2004_finish_uses_normal_after_completion_and_iso_time() {
     assert!(warnings.is_empty());
     assert_eq!(
         api.store.get("cmi.exit").map(String::as_str),
-        Some("normal")
+        Some("suspend")
     );
     assert_eq!(
         api.store.get("cmi.session_time").map(String::as_str),
         Some("PT1H2M3.45S")
     );
 
-    // An unfinished session suspends instead.
+    // An unfinished session suspends too.
     let mut api2 = Fake2004Api::new();
     let mut bridge2 = LmsBridge::for_standard(Standard::Scorm2004);
     let _ = bridge2.start(&mut api2, &course);
