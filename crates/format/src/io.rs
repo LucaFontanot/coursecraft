@@ -257,11 +257,23 @@ pub fn contained_media_path(media_dir: &Path, src: &str) -> Option<PathBuf> {
 /// sounds, videos and archives. Not what a double click would run: programs, scripts, web
 /// pages and drawings with scripts. The older Office formats and OpenDocument are left out
 /// because their files can hold macros under the usual name.
-const OPENED_BY_THE_COMPUTER: [&str; 36] = [
-    "pdf", "txt", "md", "csv", "rtf", "epub", "vtt", "srt", "docx", "xlsx", "pptx", "pages",
-    "numbers", "key", "png", "jpg", "jpeg", "gif", "webp", "bmp", "tif", "tiff", "avif", "heic",
-    "mp3", "wav", "ogg", "m4a", "aac", "flac", "mp4", "m4v", "webm", "mov", "mkv", "zip",
+const OPENED_BY_THE_COMPUTER: [&str; 35] = [
+    "pdf", "txt", "md", "csv", "epub", "vtt", "srt", "docx", "xlsx", "pptx", "pages", "numbers",
+    "key", "png", "jpg", "jpeg", "gif", "webp", "bmp", "tif", "tiff", "avif", "heic", "mp3", "wav",
+    "ogg", "m4a", "aac", "flac", "mp4", "m4v", "webm", "mov", "mkv", "zip",
 ];
+
+/// Whether the file is an older Office document inside, whatever its name says. Those can hold
+/// macros, and Office goes by the content. A file that cannot be read counts as one.
+fn is_older_office_file(file: &Path) -> bool {
+    use std::io::Read as _;
+    const SIGNATURE: [u8; 8] = [0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1];
+    let mut start = Vec::with_capacity(SIGNATURE.len());
+    match std::fs::File::open(file) {
+        Ok(open) => open.take(8).read_to_end(&mut start).is_err() || start == SIGNATURE,
+        Err(_) => true,
+    }
+}
 
 /// The `file://` address of the packaged file that `url` (`media/…`, percent-encoded) names
 /// beside a course opened from disk. `None` when it is not there, leads outside `media_dir`
@@ -271,7 +283,7 @@ pub fn media_file_url(media_dir: &Path, url: &str) -> Option<String> {
     let src = coursecraft_course::media_url_src(url)?;
     let file = contained_media_path(media_dir, &src)?;
     let kind = file.extension()?.to_str()?.to_ascii_lowercase();
-    if !OPENED_BY_THE_COMPUTER.contains(&kind.as_str()) {
+    if !OPENED_BY_THE_COMPUTER.contains(&kind.as_str()) || is_older_office_file(&file) {
         return None;
     }
     Some(file_url(file.to_str()?))
@@ -608,6 +620,13 @@ mod tests {
             "run",
         ] {
             std::fs::write(media_dir.join(name), b"run").expect("write inside");
+            let url = format!("media/{name}");
+            assert_eq!(media_file_url(&media_dir, &url), None, "{name}");
+        }
+        // The content decides too: an older Office document under another name.
+        for name in ["letter.docx", "table.csv", "text.rtf"] {
+            let inside = b"\xD0\xCF\x11\xE0\xA1\xB1\x1A\xE1 and the rest";
+            std::fs::write(media_dir.join(name), inside).expect("write inside");
             let url = format!("media/{name}");
             assert_eq!(media_file_url(&media_dir, &url), None, "{name}");
         }
