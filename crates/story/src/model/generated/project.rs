@@ -1038,9 +1038,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: guid.
         guid: Guid = "guid",
-        /// `@id`: Publish state and menu items; see the census for each.
+        /// `@id`: In `hLinkLst`: the id a span names the link by (`Style@LinkId`)
         ///
-        /// 🟡 Import: ignored. Seen as: guid.
+        /// 🟡 Import: mapped. Seen as: guid.
         id: Guid = "id",
         /// `@key`: Publish state and menu items; see the census for each.
         ///
@@ -1152,13 +1152,13 @@ token_enum! {
 token_enum! {
     /// The values of `<lms>`'s `@reporting`.
     LmsReporting {
-        /// `PassedIncomplete`: ❓ Not studied yet.
+        /// `PassedIncomplete`: → `passed_incomplete`.
         ///
-        /// ❓ Import: ignored.
+        /// 🟡 Import: mapped.
         PassedIncomplete = "PassedIncomplete",
-        /// `CompletedIncomplete`: ❓ Not studied yet.
+        /// `CompletedIncomplete`: → `completed_incomplete`.
         ///
-        /// ❓ Import: ignored.
+        /// 🟡 Import: mapped.
         CompletedIncomplete = "CompletedIncomplete",
     }
 }
@@ -1166,37 +1166,37 @@ token_enum! {
 token_enum! {
     /// The values of `<lms>`'s `@type`.
     LmsType {
-        /// `Scorm1_2`: Publish and LMS settings; credentials, server names and the encoded LRS password are never read.
+        /// `Scorm1_2`: SCORM 1.2 → `scorm12`.
         ///
-        /// ✅ Import: ignored.
+        /// 🟡 Import: mapped.
         Scorm12 = "Scorm1_2",
-        /// `Scorm2004`: Publish and LMS settings; credentials, server names and the encoded LRS password are never read.
+        /// `Scorm2004`: SCORM 2004 → `scorm2004`.
         ///
-        /// ✅ Import: ignored.
+        /// 🟡 Import: mapped.
         Scorm2004 = "Scorm2004",
     }
 }
 
 element! {
-    /// `<lms>`: Publish and LMS settings; credentials, server names and the encoded LRS password are never read.
+    /// `<lms>`: Publish and LMS settings → `editor.last_publish`; only these three attributes are read, never credentials, server names or the encoded LRS password.
     ///
-    /// ✅ Import: ignored.
+    /// 🟡 Import: mapped.
     ///
     /// Inside: `reach360`, `state`.
     ///
     /// Holds: `LrsData`, `ReportToLms`, `course`, `lesson`, `trackingData`.
     Lms = "lms" {
-        /// `@edition`: Publish and LMS settings; credentials, server names and the encoded LRS password are never read.
+        /// `@edition`: Edition of SCORM 2004; CourseCraft writes the 4th for all of them.
         ///
         /// ✅ Import: ignored. Seen as: token.
         edition: LmsEdition = "edition",
-        /// `@reporting`: Publish and LMS settings; credentials, server names and the encoded LRS password are never read.
+        /// `@reporting`: The status reported to the LMS → `lms_status`.
         ///
-        /// ✅ Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         reporting: LmsReporting = "reporting",
-        /// `@type`: Publish and LMS settings; credentials, server names and the encoded LRS password are never read.
+        /// `@type`: Publish standard → `standard`.
         ///
-        /// ✅ Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         type_: LmsType = "type",
     }
 }
@@ -1676,9 +1676,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         ligatures_enabled: Flag = "ligaturesEnabled",
-        /// `@pG`: Project id, start scene, default styles, renderer and upgrade flags (see story-part.md)
+        /// `@pG`: The scene shown first → `start_slide`, its first slide, when it is not the first scene.
         ///
-        /// 🟡 Import: ignored. Seen as: guid.
+        /// 🟡 Import: mapped. Seen as: guid.
         p_g: Guid = "pG",
         /// `@renderingEngineType`: Project id, start scene, default styles, renderer and upgrade flags (see story-part.md)
         ///

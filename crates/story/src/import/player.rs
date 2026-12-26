@@ -69,16 +69,21 @@ pub(super) fn convert(props: &Item) -> PlayerImport {
         if open_left {
             player.insert("layout".into(), json!("sidebar"));
         }
-        let outline_off = sidebar
-            .children("optionlist")
-            .take(16)
-            .flat_map(|list| list.children("listitems").take(1))
-            .flat_map(|items| items.children("listitem").take(32))
-            .any(|item| {
-                item.attr("name") == Some("outline") && item.attr("value") == Some("false")
-            });
-        if outline_off {
+        // The tabs of the player: `outline` is the menu, `transcript` the slide notes.
+        let tab = |name: &str, value: &str| {
+            sidebar
+                .child("options")
+                .into_iter()
+                .flat_map(|options| options.children("optionlist").take(16))
+                .flat_map(|list| list.children("listitems").take(1))
+                .flat_map(|items| items.children("listitem").take(32))
+                .any(|item| item.attr("name") == Some(name) && item.attr("value") == Some(value))
+        };
+        if tab("outline", "false") {
             player.insert("show_menu".into(), json!(false));
+        }
+        if tab("transcript", "true") {
+            player.insert("show_transcript".into(), json!(true));
         }
     }
 
@@ -111,7 +116,7 @@ pub(super) fn convert(props: &Item) -> PlayerImport {
 }
 
 /// A boolean option anywhere in `group` (options nest: `seekbar › readonly`).
-fn option(group: &Item, name: &str) -> Option<bool> {
+pub(super) fn option(group: &Item, name: &str) -> Option<bool> {
     match option_value(group, name)?.trim() {
         "true" => Some(true),
         "false" => Some(false),

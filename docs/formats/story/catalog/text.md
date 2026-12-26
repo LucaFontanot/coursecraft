@@ -17,8 +17,9 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | Per-paragraph documents and timing | `parLst/p@start` | ✅ | Paragraph animations start the object with its first paragraph |
 | Placeholder text | `plain` | ✅ | Takes the placeholder's style |
 | Text padding | `bounds` (objects.md) | ✅ | |
-| Hyperlinks | `hLinkLst`, `txtHlink` | — | |
-| Text scrolling, autofit, direction | `autoScroll*`, object `@autoFit`, `@textDir` | — | |
+| Hyperlinks | `Style@LinkId`, `hLinkLst`, `txtHlink`, `hlinkTrig` | 🟡 | Links to a slide, a scene or a web or mail address → `link` on the run; other actions are reported |
+| Autofit, direction | object `@autoFit`, `@textDir` | ✅ | → `autofit`, `direction` |
+| Text scrolling | `autoScroll*` | — | |
 | Translations | `localizedText`, `langText` | — | |
 
 ## Fields
@@ -164,7 +165,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@LineSpacingRule` = `SinglePt5` | 109 (5) | with `@Justification`, `@LineSpacing` | Single, 1.5, Double, … | ✅ | mapped |
 | `@LineSpacingRule` = `AtLeast` | 17 (3) | with `<ListStyle>`, `<ListStyle>@BulletChar`, `<ListStyle>@BulletFont`, `<ListStyle>@ListType`, `<ListStyle>@ListTypeFormat` | Single, 1.5, Double, … | ✅ | mapped |
 | `@LinkColor` | 9997 (33) | color, token |  | ❓ | ignored |
-| `@LinkId` | 11 (3) | guid |  | ❓ | ignored |
+| `@LinkId` | 11 (3) | guid | The text link a span belongs to (`hLinkLst › item@id`) | 🟡 | parsed |
 | `@ListLevel` | 6377 (30) | int [0.0 … 2.0] | List indent level | ✅ | mapped |
 | `@Spacing` | 7014 (30) | float, int [-1.5 … 7.0] | Letter spacing | ✅ | mapped |
 | `@SpacingAfter` | 6840 (30) | float, int [0.0 … 18.0] | Space below the paragraph → `space_after` | ✅ | mapped |
@@ -219,7 +220,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 23774 (33) |  | Hyperlinks of the text | 🟡 | ignored |
+| (element) | 23774 (33) |  | Hyperlinks of the text → `link` on their runs | 🟡 | mapped |
 
 ### `langText`
 
@@ -316,7 +317,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 5 (1) |  | Text hyperlink: enabled and its trigger | 🟡 | ignored |
-| `@enabled` | 5 (1) | bool |  | ❓ | ignored |
-| `@g` | 5 (1) | guid |  | ❓ | ignored |
-| `@trigG` | 5 (1) | guid |  | ❓ | ignored |
+| (element) | 5 (1) |  | Text hyperlink: enabled and its trigger | 🟡 | mapped |
+| `@enabled` | 5 (1) | bool | `false`: the link does nothing and is left out | 🟡 | mapped |
+| `@g` | 5 (1) | guid | The link's own id, matched against `Style@LinkId` too | 🟡 | parsed |
+| `@trigG` | 5 (1) | guid | The `hlinkTrig` that plays | 🟡 | parsed |

@@ -414,9 +414,9 @@ element! {
         ///
         /// ❓ Import: ignored. Seen as: color, token.
         link_color: String = "LinkColor",
-        /// `@LinkId`: ❓ Not studied yet.
+        /// `@LinkId`: The text link a span belongs to (`hLinkLst › item@id`)
         ///
-        /// ❓ Import: ignored. Seen as: guid.
+        /// 🟡 Import: parsed. Seen as: guid.
         link_id: Guid = "LinkId",
         /// `@ListLevel`: List indent level.
         ///
@@ -520,9 +520,9 @@ element! {
 }
 
 element! {
-    /// `<hLinkLst>`: Hyperlinks of the text.
+    /// `<hLinkLst>`: Hyperlinks of the text → `link` on their runs.
     ///
-    /// 🟡 Import: ignored.
+    /// 🟡 Import: mapped.
     ///
     /// Inside: `arc`, `arcPath`, `btn`, `btnPh`, `checkBox`, `chevron`, `clkAreaOval`, `clkAreaRect`, `customPath`, `dial`, `feedBackBtn`, `feedbackTextBox`, `frame`, `freeForm`, `importedVector`, `intrTitleTextBox`, `line`, `linePath`, `mergedShape`, `minus`, `multiply`, `origRoundRectCallout`, `oval`, `parallelogram`, `pentagonArrow`, `ph`, `pie`, `radio`, `rect`, `rectCallout`, `roundRect`, `roundRectCallout`, `rsltBtn`, `shapePath`, `slider`, `snipDiagCorner`, `snipSameSideCorner`, `snipSingleCorner`, `star`, `textBox`, `textEntry`, `trapezoid`, `triangle`, `turnPath`.
     ///
@@ -694,21 +694,21 @@ element! {
 element! {
     /// `<txtHlink>`: Text hyperlink: enabled and its trigger.
     ///
-    /// 🟡 Import: ignored.
+    /// 🟡 Import: mapped.
     ///
     /// Inside: `item`.
     TxtHlink = "txtHlink" {
-        /// `@enabled`: ❓ Not studied yet.
+        /// `@enabled`: `false`: the link does nothing and is left out.
         ///
-        /// ❓ Import: ignored. Seen as: bool.
+        /// 🟡 Import: mapped. Seen as: bool.
         enabled: Flag = "enabled",
-        /// `@g`: ❓ Not studied yet.
+        /// `@g`: The link's own id, matched against `Style@LinkId` too.
         ///
-        /// ❓ Import: ignored. Seen as: guid.
+        /// 🟡 Import: parsed. Seen as: guid.
         g: Guid = "g",
-        /// `@trigG`: ❓ Not studied yet.
+        /// `@trigG`: The `hlinkTrig` that plays.
         ///
-        /// ❓ Import: ignored. Seen as: guid.
+        /// 🟡 Import: parsed. Seen as: guid.
         trig_g: Guid = "trigG",
     }
 }

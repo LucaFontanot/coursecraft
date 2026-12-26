@@ -30,6 +30,7 @@ const REMOVABLE_FIELDS: &[&str] = &[
     "entrance",
     "exit",
     "condition",
+    "link",
 ];
 
 /// Parse `course` and validate it, removing refused parts until it is valid.

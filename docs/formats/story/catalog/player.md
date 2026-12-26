@@ -11,8 +11,9 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | Player kind and theme | `playerType`, `themeKind`, `colorscheme`, `unifiedcolorscheme`, `customColors` | — | |
 | Controls shown | `ShowSeekBar`, `ShowVolumeControl`, `ShowSettingsControl`, `ShowFullscreenControl`, `control_options`, … | — | |
 | Menu and navigation | `MenuFlow`, `navigationsettings`, `resumesettings`, `browsersettings` | — | |
-| Text labels | `textlabels/strings/string` | — | |
-| Resources, glossary, links, logo | `resources`, `glossary`, `links`, `logo` | — | |
+| Text labels | `textlabels@code`, `textlabels/strings/string` | 🟡 | The code → `language` (except `en-US`, the default); the Submit label and the feedback titles; other labels are not read |
+| Logo | `logo@assetguid`, option `logo_enabled` | ✅ | → `player.logo` |
+| Resources, glossary, links | `resources`, `glossary`, `links` | — | |
 | Player button triggers | `triggers/trigger/triggerdata` | — | |
 | Accessibility settings | `accessibilitysettings` | — | |
 
@@ -557,9 +558,9 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 33 (33) |  | Player logo picture | 🟡 | ignored |
+| (element) | 33 (33) |  | Player logo picture → `player.logo`, unless `logo_enabled` is off | 🟡 | mapped |
 | `@AssetName` | 33 (33) | empty |  | ❓ | ignored |
-| `@assetguid` | 33 (33) | guid |  | ❓ | ignored |
+| `@assetguid` | 33 (33) | guid | The picture in the media library | 🟡 | mapped |
 | `@imageSourceType` | 12 (12) | empty |  | ❓ | ignored |
 
 ### `logoAltTextOptions`
@@ -844,10 +845,10 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 33 (33) |  | Player text labels for one language | 🟡 | ignored |
-| `@code` | 33 (33) | token |  | ❓ | ignored |
-| `@code` = `en-US` | 32 (32) |  |  | ❓ | ignored |
-| `@code` = `it-IT` | 1 (1) |  |  | ❓ | ignored |
+| (element) | 33 (33) |  | Player text labels for one language | 🟡 | mapped |
+| `@code` | 33 (33) | token | Language of the labels → `language`; `en-US`, what a project starts with, leaves it unset | 🟡 | mapped |
+| `@code` = `en-US` | 32 (32) |  | The default: says nothing about the text | 🟡 | mapped |
+| `@code` = `it-IT` | 1 (1) |  | → `language` | 🟡 | mapped |
 | `@language` | 33 (33) | empty |  | ❓ | ignored |
 | `@name` | 33 (33) | text, token |  | ❓ | ignored |
 

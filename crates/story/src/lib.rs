@@ -52,6 +52,8 @@ mod repair;
 mod xml;
 
 #[cfg(test)]
+mod m56_tests;
+#[cfg(test)]
 mod m76_master_import_tests;
 #[cfg(test)]
 mod tests;

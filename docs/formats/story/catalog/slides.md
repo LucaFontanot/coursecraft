@@ -13,12 +13,15 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | Background colour and gradient | `bg/solidFill`, `bg/gradFill` (objects.md) | ✅ | Inherited from the layout, else the master; a gradient → `background_fill`, its first stop as `background` |
 | Layers | `sldLayerLst/sldLayer`, `feedBackLayer` | ✅ | Name, own objects, triggers, timeline |
 | Layer options: pause base, block base clicks, hide at end, hide other layers | `@pause`, `@modal`, `@hideEnd`, `@stop` | ✅ | |
-| Layer options: always on top, seek | `@top`, `@seek` | — | |
+| Layer options: seek | `@seek` | ✅ | → `allow_seek` |
+| Layer shown as a dialog | `@presentAs`, `@labeledBy`, `@describedBy` | 🟡 | → `presentation`, `dialog_label`, `dialog_description`; no sample of a dialog yet |
+| Layer options: always on top | `@top` | — | Its meaning is not settled |
 | Transitions | `trans` + `fade`/`push`/`cover`/`wipe`/`zoom`/`none`, `@dur`, `@dir` | ✅ | |
-| Revisit behaviour | `@resetMode` | — | |
+| Revisit behaviour | `@resetMode` | ✅ | → `revisit` on slides and layers |
 | Advance mode | `@advMode` | — | |
-| Player controls per slide | `navData` | 🟡 | Previous and Next (both off) and menu → `slide.player`; `@seek` is not honoured by the published player |
-| Hidden from menu, counted in slide numbers, shown in review | `@hideToc`, `@includeInSlideCounts`, `@showInReview` | — | |
+| Player controls per slide | `navData` | 🟡 | Previous and Next (both off), menu and the two swipes → `slide.player`; `@seek` is not honoured by the published player |
+| Hidden from the menu | `@hideToc` | ✅ | → `hide_from_menu` |
+| Counted in slide numbers, shown in review | `@includeInSlideCounts`, `@showInReview` | — | |
 | Zoom region | `panRect`, `panTime` | — | |
 
 ## Fields
@@ -54,25 +57,25 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@choiceG` | 405 (10) | guid | Choice the feedback belongs to | 🟡 | ignored |
 | `@clrScheme` | 405 (10) | token | Colour scheme name | 🟡 | ignored |
 | `@defaultName` | 405 (10) | empty, token | Default name (Correct, Incorrect, …) → the feedback layer's `name` when `@name` is empty | 🟡 | mapped |
-| `@describedBy` | 338 (6) | guid | Accessibility links | 🟡 | ignored |
+| `@describedBy` | 338 (6) | guid | The object that describes the dialog → `dialog_description`, when it is on the layer | 🟡 | mapped |
 | `@g` | 405 (10) | guid | Surface id; slides are found by it from jumps, layers from show/hide actions | ✅ | parsed |
 | `@hideEnd` | 405 (10) | bool | Hide when its timeline ends → `hide_when_timeline_ends` | ✅ | mapped |
 | `@id` | 405 (10) | int [1.0 … 4.0] | Small index within the parent | 🟡 | ignored |
 | `@isDrawingThemeUpgraded` | 405 (10) | bool | Editor upgrade marker | 🟡 | ignored |
-| `@labeledBy` | 338 (6) | guid | Accessibility links | 🟡 | ignored |
+| `@labeledBy` | 338 (6) | guid | The object that names the dialog → `dialog_label`, when it is on the layer | 🟡 | mapped |
 | `@layoutG` | 405 (10) | guid | Layout the surface is made from, by the layout's `internalG` (or `g`). A layout other than the slide's draws its own objects under the layer's and its placeholders shape the layer's text | ✅ | mapped |
 | `@modal` | 405 (10) | bool | Block clicks on the base layer → `prevent_base_clicks` | ✅ | mapped |
 | `@name` | 405 (10) | empty, text | Layer name → `name` | ✅ | mapped |
 | `@pause` | 405 (10) | bool | Pause the base timeline while shown → `pause_base_timeline` | ✅ | mapped |
-| `@presentAs` | 338 (6) | token | How the layer is presented | ❓ | ignored |
-| `@resetMode` | 405 (10) | token | Revisit behaviour: `auto` resumes saved state, `y` resets, `n` keeps | 🟡 | ignored |
-| `@resetMode` = `auto` | 397 (10) |  |  | ❓ | ignored |
-| `@resetMode` = `n` | 8 (2) | with `<propBag>`, `@describedBy`, `@labeledBy`, `@resetModeInheritable`, `@stopInheritable` |  | ❓ | ignored |
+| `@presentAs` | 338 (6) | token | How the layer is presented: `Layer` in every sample; `Dialog` → `presentation: dialog` | ❓ | mapped |
+| `@resetMode` | 405 (10) | token | Revisit behaviour → `revisit`: `auto` resumes saved state, `y` resets, `n` keeps | 🟡 | mapped |
+| `@resetMode` = `auto` | 397 (10) |  | The default | 🟡 | mapped |
+| `@resetMode` = `n` | 8 (2) | with `<propBag>`, `@describedBy`, `@labeledBy`, `@resetModeInheritable`, `@stopInheritable` | → `resume` | 🟡 | mapped |
 | `@resetModeInheritable` | 8 (2) | token |  | ❓ | ignored |
 | `@role` | 405 (10) | empty | Empty for content; on masters and layouts the kind (`Content`, `Feedback`, `Correct`, `Incorrect`, `TryAgain`, `Review`, `Blank`, …) | 🟡 | ignored |
-| `@seek` | 405 (10) | token | Allow seeking | 🟡 | ignored |
-| `@seek` = `n` | 274 (2) | with `@seekInheritable`, `@choiceG` |  | ❓ | ignored |
-| `@seek` = `auto` | 131 (8) | with `<propBag>` |  | ❓ | ignored |
+| `@seek` | 405 (10) | token | Allow seeking → `allow_seek` | 🟡 | mapped |
+| `@seek` = `n` | 274 (2) | with `@seekInheritable`, `@choiceG` | → `no` | 🟡 | mapped |
+| `@seek` = `auto` | 131 (8) | with `<propBag>` | The default | 🟡 | mapped |
 | `@seekInheritable` | 274 (2) | token | Seek setting inherited | ❓ | ignored |
 | `@showMasterSp` | 405 (10) | bool | Named for drawing master objects, but the player draws them while it is `false` too | ✅ | ignored |
 | `@showPlay` | 405 (10) | bool | Show the play control | ❓ | ignored |
@@ -121,11 +124,11 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@ltBxClse` | 521 (31) | bool | One player control (`prev`, `next`, `submit`, `menu`, `res`, `glos`, `notes`, `seek`, `replay`, `play`, `search`, swipe gestures) | 🟡 | ignored |
 | `@menu` | 521 (31) | bool | Menu shown on this slide; `false` → `player.show_menu: false` | 🟡 | mapped |
 | `@next` | 521 (31) | bool | Next button shown; `false` with `@prev` `false` → `player.show_nav: false` (one switch for both) | 🟡 | mapped |
-| `@nextGesture` | 521 (31) | bool | One player control (`prev`, `next`, `submit`, `menu`, `res`, `glos`, `notes`, `seek`, `replay`, `play`, `search`, swipe gestures) | 🟡 | ignored |
+| `@nextGesture` | 521 (31) | bool | Swipe to the next slide; `false` → `player.swipe_next: false` | 🟡 | mapped |
 | `@notes` | 521 (31) | bool | One player control (`prev`, `next`, `submit`, `menu`, `res`, `glos`, `notes`, `seek`, `replay`, `play`, `search`, swipe gestures) | 🟡 | ignored |
 | `@play` | 521 (31) | bool | One player control (`prev`, `next`, `submit`, `menu`, `res`, `glos`, `notes`, `seek`, `replay`, `play`, `search`, swipe gestures) | 🟡 | ignored |
 | `@prev` | 521 (31) | bool | Previous button shown; see `@next` | 🟡 | mapped |
-| `@prevGesture` | 521 (31) | bool | One player control (`prev`, `next`, `submit`, `menu`, `res`, `glos`, `notes`, `seek`, `replay`, `play`, `search`, swipe gestures) | 🟡 | ignored |
+| `@prevGesture` | 521 (31) | bool | Swipe to the previous slide; `false` → `player.swipe_prev: false` | 🟡 | mapped |
 | `@replay` | 521 (31) | bool | One player control (`prev`, `next`, `submit`, `menu`, `res`, `glos`, `notes`, `seek`, `replay`, `play`, `search`, swipe gestures) | 🟡 | ignored |
 | `@res` | 521 (31) | bool | One player control (`prev`, `next`, `submit`, `menu`, `res`, `glos`, `notes`, `seek`, `replay`, `play`, `search`, swipe gestures) | 🟡 | ignored |
 | `@search` | 521 (31) | bool | One player control (`prev`, `next`, `submit`, `menu`, `res`, `glos`, `notes`, `seek`, `replay`, `play`, `search`, swipe gestures) | 🟡 | ignored |
@@ -197,7 +200,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@contentLibraryTemplateId` = `Template-00028-SL` | 2 (2) | with `<localizedName>`, `<localizedNote>`, `<propBag>`, `<sldLayerLst>`, `<sldLayerLst>@nextIdx` |  | ❓ | ignored |
 | `@fmGuid` | 196 (24) | guid | Id kept across copies | ❓ | ignored |
 | `@g` | 474 (33) | guid | Surface id; slides are found by it from jumps, layers from show/hide actions | ✅ | parsed |
-| `@hideToc` | 474 (33) | bool | Hidden from the menu | 🟡 | ignored |
+| `@hideToc` | 474 (33) | bool | Hidden from the menu → `hide_from_menu` | 🟡 | mapped |
 | `@id` | 474 (33) | int [0.0 … 0.0] | Small index within the parent | 🟡 | ignored |
 | `@includeInSlideCounts` | 447 (24) | bool | Counted in slide number variables | 🟡 | ignored |
 | `@isDrawingThemeUpgraded` | 473 (32) | bool | Editor upgrade marker | 🟡 | ignored |
@@ -207,10 +210,10 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@linkType` = `none` | 473 (33) |  | See `@linkType` | ❓ | ignored |
 | `@linkType` = `abv` | 1 (1) | with `<propBag>`, `<sldLayerLst>`, `<sldLayerLst>@nextIdx`, `@fmGuid` | See `@linkType` | ❓ | ignored |
 | `@name` | 474 (33) | empty, text, token | Slide title → `title` (empty: "Slide n") | ✅ | mapped |
-| `@resetMode` | 474 (33) | token | Revisit behaviour: `auto` resumes saved state, `y` resets, `n` keeps | 🟡 | ignored |
-| `@resetMode` = `auto` | 385 (27) |  | See `@resetMode` | 🟡 | ignored |
-| `@resetMode` = `n` | 64 (4) | with `@name`, `<localizedName>`, `<localizedNote>`, `<propBag>`, `@fmGuid` | See `@resetMode` | 🟡 | ignored |
-| `@resetMode` = `y` | 25 (5) | with `<sldLayerLst>`, `<sldLayerLst>@nextIdx`, `@fmGuid`, `<propBag>`, `<trans>@dur` | See `@resetMode` | 🟡 | ignored |
+| `@resetMode` | 474 (33) | token | Revisit behaviour → `revisit`: `auto` resumes saved state, `y` resets, `n` keeps | 🟡 | mapped |
+| `@resetMode` = `auto` | 385 (27) |  | The default | 🟡 | mapped |
+| `@resetMode` = `n` | 64 (4) | with `@name`, `<localizedName>`, `<localizedNote>`, `<propBag>`, `@fmGuid` | → `resume` | 🟡 | mapped |
+| `@resetMode` = `y` | 25 (5) | with `<sldLayerLst>`, `<sldLayerLst>@nextIdx`, `@fmGuid`, `<propBag>`, `<trans>@dur` | → `reset` | 🟡 | mapped |
 | `@role` | 474 (33) | empty | Empty for content; on masters and layouts the kind (`Content`, `Feedback`, `Correct`, `Incorrect`, `TryAgain`, `Review`, `Blank`, …) | 🟡 | ignored |
 | `@showInReview` | 474 (33) | bool | Shown when reviewing a quiz | 🟡 | ignored |
 | `@showMasterSp` | 474 (33) | bool | Named for drawing master objects, but the player draws them while it is `false` too | ✅ | ignored |
@@ -231,31 +234,31 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 |---|---|---|---|---|---|
 | (element) | 11228 (33) |  | A layer → `layers[]`; the census merges it with the trigger parameter of the same name | ✅ | mapped |
 | `@clrScheme` | 562 (21) | token | Colour scheme name | 🟡 | ignored |
-| `@describedBy` | 157 (7) | guid | Accessibility links | 🟡 | ignored |
+| `@describedBy` | 157 (7) | guid | The object that describes the dialog → `dialog_description`, when it is on the layer | 🟡 | mapped |
 | `@g` | 562 (21) | guid | Surface id; slides are found by it from jumps, layers from show/hide actions | ✅ | parsed |
 | `@hideAllInheritable` | 4 (1) | bool |  | ❓ | ignored |
 | `@hideEnd` | 562 (21) | bool | Hide when its timeline ends → `hide_when_timeline_ends` | ✅ | mapped |
 | `@hideG` | 575 (12) | guid | Trigger parameter: layer `hideSubSlide` hides | ✅ | parsed |
 | `@id` | 562 (21) | int [1.0 … 48.0] | Small index within the parent | 🟡 | ignored |
 | `@isDrawingThemeUpgraded` | 555 (20) | bool | Editor upgrade marker | 🟡 | ignored |
-| `@labeledBy` | 157 (7) | guid | Accessibility links | 🟡 | ignored |
+| `@labeledBy` | 157 (7) | guid | The object that names the dialog → `dialog_label`, when it is on the layer | 🟡 | mapped |
 | `@layoutG` | 562 (21) | guid | Layout the surface is made from, by the layout's `internalG` (or `g`) | ✅ | parsed |
 | `@modal` | 562 (21) | bool | Block clicks on the base layer → `prevent_base_clicks` | ✅ | mapped |
 | `@name` | 562 (21) | int, text, token [1.0 … 6.0] | Layer name → `name` | ✅ | mapped |
 | `@pause` | 562 (21) | bool | Pause the base timeline while shown → `pause_base_timeline` | ✅ | mapped |
-| `@presentAs` | 157 (7) | token | How the layer is presented | ❓ | ignored |
-| `@resetMode` | 562 (21) | token | Revisit behaviour: `auto` resumes saved state, `y` resets, `n` keeps | 🟡 | ignored |
-| `@resetMode` = `auto` | 444 (17) | with `<bg>`, `<shapeLst>`, `<sz>`, `<sz>@h`, `<sz>@w` | See `@resetMode` | 🟡 | ignored |
-| `@resetMode` = `y` | 95 (8) | with `<bg>`, `<shapeLst>`, `<sz>`, `<sz>@h`, `<sz>@w` | See `@resetMode` | 🟡 | ignored |
-| `@resetMode` = `n` | 23 (3) | with `<bg>`, `<localizedName>`, `<propBag>`, `<shapeLst>`, `<sz>` |  | ❓ | ignored |
+| `@presentAs` | 157 (7) | token | How the layer is presented: `Layer` in every sample; `Dialog` → `presentation: dialog` | ❓ | mapped |
+| `@resetMode` | 562 (21) | token | Revisit behaviour → `revisit`: `auto` resumes saved state, `y` resets, `n` keeps | 🟡 | mapped |
+| `@resetMode` = `auto` | 444 (17) | with `<bg>`, `<shapeLst>`, `<sz>`, `<sz>@h`, `<sz>@w` | The default | 🟡 | mapped |
+| `@resetMode` = `y` | 95 (8) | with `<bg>`, `<shapeLst>`, `<sz>`, `<sz>@h`, `<sz>@w` | → `reset` | 🟡 | mapped |
+| `@resetMode` = `n` | 23 (3) | with `<bg>`, `<localizedName>`, `<propBag>`, `<shapeLst>`, `<sz>` | → `resume` | 🟡 | mapped |
 | `@resetModeInheritable` | 31 (4) | token |  | ❓ | ignored |
 | `@resetModeInheritable` = `n` | 23 (3) | with `<bg>`, `<localizedName>`, `<propBag>`, `<shapeLst>`, `<sz>` |  | ❓ | ignored |
 | `@resetModeInheritable` = `y` | 8 (2) | with `<bg>`, `<localizedName>`, `<propBag>`, `<shapeLst>`, `<sz>` |  | ❓ | ignored |
 | `@role` | 562 (21) | empty | Empty for content; on masters and layouts the kind (`Content`, `Feedback`, `Correct`, `Incorrect`, `TryAgain`, `Review`, `Blank`, …) | 🟡 | ignored |
-| `@seek` | 562 (21) | token | Allow seeking | 🟡 | ignored |
-| `@seek` = `auto` | 379 (21) | with `<bg>`, `<shapeLst>`, `<sz>`, `<sz>@h`, `<sz>@w` |  | ❓ | ignored |
-| `@seek` = `n` | 181 (1) | with `<bg>`, `<propBag>`, `<shapeLst>`, `<sz>`, `<sz>@h` |  | ❓ | ignored |
-| `@seek` = `y` | 2 (1) | with `<bg>`, `<propBag>`, `<shapeLst>`, `<sz>`, `<sz>@h` |  | ❓ | ignored |
+| `@seek` | 562 (21) | token | Allow seeking → `allow_seek` | 🟡 | mapped |
+| `@seek` = `auto` | 379 (21) | with `<bg>`, `<shapeLst>`, `<sz>`, `<sz>@h`, `<sz>@w` | The default | 🟡 | mapped |
+| `@seek` = `n` | 181 (1) | with `<bg>`, `<propBag>`, `<shapeLst>`, `<sz>`, `<sz>@h` | → `no` | 🟡 | mapped |
+| `@seek` = `y` | 2 (1) | with `<bg>`, `<propBag>`, `<shapeLst>`, `<sz>`, `<sz>@h` | → `yes` | 🟡 | mapped |
 | `@showG` | 762 (22) | guid | Trigger parameter: layer `showSubSlide` shows | ✅ | parsed |
 | `@showMasterSp` | 562 (21) | bool | Named for drawing master objects, but the player draws them while it is `false` too | ✅ | ignored |
 | `@showPlay` | 562 (21) | bool | Show the play control | ❓ | ignored |

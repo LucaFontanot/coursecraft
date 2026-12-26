@@ -18,7 +18,8 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | Player menu | `toc` | — | |
 | Question banks | `quizMgr/bankLst` | ✅ | → `banks`; a bank's title is its name, else its description |
 | Quiz tracking and results | `quizMgr`, `quizLst/quiz` | — | |
-| Publish and LMS settings | `propLst/prop@id=3` (escaped `state` document) | — | Credentials and the encoded LRS password are never read |
+| Publish and LMS settings | `propLst/prop@id=3` (escaped `state` document) › `lms@type`, `@reporting` | 🟡 | → `editor.last_publish`: the standard and the status reported. Nothing else is read: credentials, server names and the encoded LRS password never are |
+| Start scene | `story@pG` | ✅ | → `start_slide`, the scene's first slide |
 | Editor grid and guides | `viewPr`, `guideLst` | — | |
 | Background audio, voices, languages | `backgroundAudio`, `defaultVoice`, `languages` | — | |
 
@@ -551,7 +552,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 |---|---|---|---|---|---|
 | (element) | 71 (32) |  | Publish state and menu items; see the census for each | 🟡 | ignored |
 | `@guid` | 2 (2) | guid | Publish state and menu items; see the census for each | 🟡 | ignored |
-| `@id` | 5 (1) | guid | Publish state and menu items; see the census for each | 🟡 | ignored |
+| `@id` | 5 (1) | guid | In `hLinkLst`: the id a span names the link by (`Style@LinkId`) | 🟡 | mapped |
 | `@key` | 64 (32) | token | Publish state and menu items; see the census for each | 🟡 | ignored |
 | `@originalurl` | 2 (2) | path | Publish state and menu items; see the census for each | 🟡 | ignored |
 | `@title` | 2 (2) | text | Publish state and menu items; see the census for each | 🟡 | ignored |
@@ -601,17 +602,17 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 26 (25) |  | Publish and LMS settings; credentials, server names and the encoded LRS password are never read | ✅ | ignored |
-| `@edition` | 26 (25) | token | Publish and LMS settings; credentials, server names and the encoded LRS password are never read | ✅ | ignored |
+| (element) | 26 (25) |  | Publish and LMS settings → `editor.last_publish`; only these three attributes are read, never credentials, server names or the encoded LRS password | 🟡 | mapped |
+| `@edition` | 26 (25) | token | Edition of SCORM 2004; CourseCraft writes the 4th for all of them | ✅ | ignored |
 | `@edition` = `Edition2` | 23 (23) |  | Publish and LMS settings; credentials, server names and the encoded LRS password are never read | ✅ | ignored |
 | `@edition` = `Edition4` | 2 (2) | with `<LrsData>`, `<ReportToLms>` |  | ❓ | ignored |
 | `@edition` = `Edition3` | 1 (1) | with `<LrsData>`, `<ReportToLms>` | Publish and LMS settings; credentials, server names and the encoded LRS password are never read | ✅ | ignored |
-| `@reporting` | 26 (25) | token | Publish and LMS settings; credentials, server names and the encoded LRS password are never read | ✅ | ignored |
-| `@reporting` = `PassedIncomplete` | 23 (23) |  |  | ❓ | ignored |
-| `@reporting` = `CompletedIncomplete` | 3 (3) | with `<LrsData>`, `<ReportToLms>` |  | ❓ | ignored |
-| `@type` | 26 (25) | token | Publish and LMS settings; credentials, server names and the encoded LRS password are never read | ✅ | ignored |
-| `@type` = `Scorm1_2` | 23 (23) |  | Publish and LMS settings; credentials, server names and the encoded LRS password are never read | ✅ | ignored |
-| `@type` = `Scorm2004` | 3 (3) | with `<LrsData>`, `<ReportToLms>` | Publish and LMS settings; credentials, server names and the encoded LRS password are never read | ✅ | ignored |
+| `@reporting` | 26 (25) | token | The status reported to the LMS → `lms_status` | 🟡 | mapped |
+| `@reporting` = `PassedIncomplete` | 23 (23) |  | → `passed_incomplete` | 🟡 | mapped |
+| `@reporting` = `CompletedIncomplete` | 3 (3) | with `<LrsData>`, `<ReportToLms>` | → `completed_incomplete` | 🟡 | mapped |
+| `@type` | 26 (25) | token | Publish standard → `standard` | 🟡 | mapped |
+| `@type` = `Scorm1_2` | 23 (23) |  | SCORM 1.2 → `scorm12` | 🟡 | mapped |
+| `@type` = `Scorm2004` | 3 (3) | with `<LrsData>`, `<ReportToLms>` | SCORM 2004 → `scorm2004` | 🟡 | mapped |
 
 ### `localizedValue`
 
@@ -865,7 +866,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@defaultGenerateCC` | 31 (31) | bool | Project id, start scene, default styles, renderer and upgrade flags (see story-part.md) | 🟡 | ignored |
 | `@id` | 33 (33) | guid | Project id, start scene, default styles, renderer and upgrade flags (see story-part.md) | 🟡 | ignored |
 | `@ligaturesEnabled` | 1 (1) | bool | Project id, start scene, default styles, renderer and upgrade flags (see story-part.md) | 🟡 | ignored |
-| `@pG` | 33 (33) | guid | Project id, start scene, default styles, renderer and upgrade flags (see story-part.md) | 🟡 | ignored |
+| `@pG` | 33 (33) | guid | The scene shown first → `start_slide`, its first slide, when it is not the first scene | 🟡 | mapped |
 | `@renderingEngineType` | 31 (31) | token | Project id, start scene, default styles, renderer and upgrade flags (see story-part.md) | 🟡 | ignored |
 | `@reviewItemLinkingUpgraded` | 9 (9) | bool | Project id, start scene, default styles, renderer and upgrade flags (see story-part.md) | 🟡 | ignored |
 | `@reviewProjectId` | 9 (9) | guid | Project id, start scene, default styles, renderer and upgrade flags (see story-part.md) | 🟡 | ignored |

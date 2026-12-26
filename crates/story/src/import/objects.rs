@@ -5,19 +5,20 @@
 
 use std::collections::{HashMap, HashSet};
 
-use coursecraft_course::{MAX_OBJECT_FRAME_SIZE, shape_kind_for_ooxml};
+use coursecraft_course::{MAX_GLOW_SIZE, MAX_OBJECT_FRAME_SIZE, MAX_TRIM_MS, shape_kind_for_ooxml};
 use craft_drawingml::color::Rgba;
 use serde_json::{Map, Value, json};
 
 use super::colors::{Palette, resolve, to_hex};
 use super::context::Ctx;
+use super::links;
 use super::states::{apply_normal_state, hidden_on_timeline, state_name, states};
 use super::text::{self, Fonts, RichText};
 use super::timeline::{
     PendingPath, animation, inherit_group_animation, is_motion_path, motion_path, paragraph_start,
     timing,
 };
-use super::values::{first_child, flag, guid, n_f32, num, num_f32};
+use super::values::{first_child, flag, guid, ms, n_f32, num, num_f32};
 use crate::NoteKind;
 use crate::model::{Bounds, Element, Item, Loc, RndC, TrigLst};
 
@@ -129,6 +130,8 @@ pub(crate) struct SlideCx<'a> {
     /// rows, lists, entry box, click areas): the question draws them, so they are not
     /// objects of their own.
     pub(crate) question_parts: HashSet<String>,
+    /// The slide's text links by the id a span names them by, as a run's `link`.
+    pub(crate) links: HashMap<String, Value>,
     counter: u32,
 }
 
@@ -156,6 +159,7 @@ impl<'a> SlideCx<'a> {
             placeholders: HashMap::new(),
             master_placeholders: HashMap::new(),
             question_parts: HashSet::new(),
+            links: HashMap::new(),
             emphasis: HashMap::new(),
             counter: 0,
         }
@@ -822,6 +826,9 @@ fn finish(cx: &mut Ctx<'_>, scx: &mut SlideCx<'_>, el: &Item, mut kind: Value) -
     if let Some(sh) = shadow(el.child("bG"), scx.palette, frame_turn) {
         obj.insert("shadow".into(), sh);
     }
+    if let Some(glow) = glow(el.child("bG"), scx.palette) {
+        obj.insert("glow".into(), glow);
+    }
     // An object without an entrance or exit of its own plays its layout
     // placeholder's (found above, for the by-paragraph decision).
     for (key, field) in [("entr", "entrance"), ("exit", "exit")] {
@@ -1071,8 +1078,9 @@ fn rich_at(scx: &SlideCx<'_>, el: &Item, depth: u8) -> Option<RichText> {
                 .and_then(|f| text::read_on(&f.text(), scx.palette, scx.fonts, &base, normal))
                 .filter(|t| !t.is_blank())
         });
-    if own.is_some() {
-        return own;
+    if let Some(mut own) = own {
+        links::apply(&scx.links, &mut own);
+        return Some(own);
     }
     // Text typed into a layout placeholder may be stored as plain text only; it
     // takes the placeholder's look (the style of the placeholder's own sample text).
@@ -1087,6 +1095,7 @@ fn rich_at(scx: &SlideCx<'_>, el: &Item, depth: u8) -> Option<RichText> {
         runs: Vec::new(),
         paragraphs: Vec::new(),
         style_key: None,
+        links: Vec::new(),
     })
 }
 
@@ -1195,21 +1204,25 @@ fn halign(el: &Item, ph: Option<&Item>) -> Option<&'static str> {
     }
 }
 
+/// What text does when it does not fit (`@autoFit`). `def`, or nothing, takes the
+/// layout placeholder's: a body placeholder set to resize wraps.
+fn auto_fit<'e>(el: &'e Item, ph: Option<&'e Item>) -> Option<&'e str> {
+    match el.attr("autoFit") {
+        Some("def") | None => ph.and_then(|p| p.attr("autoFit")),
+        own => own,
+    }
+}
+
 /// Whether a text box keeps each paragraph on one line, as the published player
 /// draws it: `wrap="false"`, or `wrap="none"` unless the box grows to fit its
-/// text (`autoFit="resize"`). `autoFit="def"` takes its layout placeholder's: a
-/// body placeholder set to resize wraps.
+/// text (`autoFit="resize"`, see [`auto_fit`]).
 /// A placeholder (or a feedback or interaction title box) is a text box here
 /// too: filled from one on a slide, it keeps its one line. Shapes always wrap.
 fn no_wrap(el: &Item, ph: Option<&Item>) -> bool {
-    let auto_fit = || match el.attr("autoFit") {
-        Some("def") | None => ph.and_then(|p| p.attr("autoFit")),
-        own => own,
-    };
     is_text_box(el)
         && match el.attr("wrap") {
             Some("false") => true,
-            Some("none") => auto_fit() != Some("resize"),
+            Some("none") => auto_fit(el, ph) != Some("resize"),
             _ => false,
         }
 }
@@ -1229,6 +1242,10 @@ pub(crate) fn styled(mut t: RichText, el: &Item, ph: Option<&Item>) -> Map<Strin
     if no_wrap(el, ph) {
         t.style.insert("wrap".into(), json!(false));
     }
+    // Text turned a quarter turn, reading upwards.
+    if own_or_placeholder(el, ph, "textDir") == Some("rot270") {
+        t.style.insert("direction".into(), json!("vertical270"));
+    }
     let mut m = Map::new();
     m.insert("text".into(), json!(t.text));
     m.insert("style".into(), Value::Object(t.style));
@@ -1238,6 +1255,11 @@ pub(crate) fn styled(mut t: RichText, el: &Item, ph: Option<&Item>) -> Map<Strin
     if !t.paragraphs.is_empty() {
         m.insert("paragraphs".into(), Value::Array(t.paragraphs));
     }
+    match auto_fit(el, ph) {
+        Some("shrink") => m.insert("autofit".into(), json!("shrink")),
+        Some("resize") => m.insert("autofit".into(), json!("grow")),
+        _ => None,
+    };
     m
 }
 
@@ -1345,6 +1367,24 @@ fn shadow(bg: Option<&Item>, palette: &Palette, turn: (f32, bool, bool)) -> Opti
         "offset_y": round(y),
         "blur": round(blur),
     }))
+}
+
+/// An effect of `bG` (`glow`, `softEdge`) that is on: its element and its size,
+/// `@spread` in slide pixels. `@type="none"` is off.
+fn effect<'e>(bg: Option<&'e Item>, name: &str) -> Option<(&'e Item, f32)> {
+    let el = bg?.child(name)?;
+    if el.attr("type").is_none_or(|t| t == "none") {
+        return None;
+    }
+    let size = num_f32(el, "spread").filter(|s| s.is_finite() && *s > 0.0)?;
+    Some((el, size))
+}
+
+/// `bG › glow` in its own colour.
+fn glow(bg: Option<&Item>, palette: &Palette) -> Option<Value> {
+    let (el, size) = effect(bg, "glow")?;
+    let color = resolve(el.items(), palette)?;
+    Some(json!({ "color": to_hex(color), "size": size.min(MAX_GLOW_SIZE) }))
 }
 
 /// The CourseCraft shape for an element, by its element name (and `prstGeom` child).
@@ -1544,6 +1584,9 @@ pub(crate) fn shape_kind(cx: &mut Ctx<'_>, scx: &SlideCx<'_>, el: &Item, shape: 
     }
     if let Some(o) = outline(bg, scx.palette) {
         m.insert("outline".into(), o);
+    }
+    if let Some((_, width)) = effect(bg, "softEdge") {
+        m.insert("soft_edge".into(), json!(width));
     }
     if let Some(t) = rich(scx, el) {
         m.insert("text".into(), shape_text(t, el, placeholder(scx, el)));
@@ -1969,6 +2012,16 @@ fn media_kind(cx: &mut Ctx<'_>, scx: &SlideCx<'_>, el: &Item, kind: &str) -> Opt
         if v < 1.0 {
             m.insert("volume".into(), json!(v));
         }
+    }
+    // Playback that starts inside the file (`sndTmCtx`, `vidTmCtx`).
+    if let Some(start) = el
+        .child("tmCtxLst")
+        .and_then(first_child)
+        .and_then(|t| ms(t, "assetStart"))
+        .filter(|s| *s > 0)
+    {
+        let start = u64::from(start).min(MAX_TRIM_MS);
+        m.insert("trim".into(), json!({ "start_ms": start }));
     }
     Some(Value::Object(m))
 }

@@ -137,9 +137,9 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 |---|---|---|---|---|---|
 | (element) | 2620 (33) |  | Button placeholder: on a slide, a button with its text (dropped when blank); on a layout, not drawn | 🟡 | mapped |
 | `@acc` | 2620 (33) | bool | Object is visible to accessibility tools (screen readers, tab order) | 🟡 | ignored |
-| `@autoFit` | 2620 (33) | token | What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the shape, `def` unset (the style's default) | 🟡 | ignored |
-| `@autoFit` = `def` | 2592 (33) |  | Unset: the style's default applies | 🟡 | ignored |
-| `@autoFit` = `none` | 28 (6) | with `<margins>`, `<margins>@b`, `<margins>@l`, `<margins>@r`, `<margins>@t` | Do not autofit | 🟡 | ignored |
+| `@autoFit` | 2620 (33) | token | What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies) | 🟡 | mapped |
+| `@autoFit` = `def` | 2592 (33) |  | Unset: the layout placeholder's applies | 🟡 | mapped |
+| `@autoFit` = `none` | 28 (6) | with `<margins>`, `<margins>@b`, `<margins>@l`, `<margins>@r`, `<margins>@t` | Do not autofit | 🟡 | mapped |
 | `@builtInDefaultTextScaleFactor` | 12 (2) | float [1.3333334 … 1.3333334] |  | ❓ | ignored |
 | `@defHorzAlign` | 2620 (33) | token | The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes | 🟡 | ignored |
 | `@defHorzAlign` = `l` | 2610 (33) |  | Left (text boxes, placeholders) | 🟡 | ignored |
@@ -174,7 +174,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@style` = `rectFlat` | 196 (29) | with `<margins>`, `<margins>@b`, `<margins>@l`, `<margins>@r`, `<margins>@t` |  | ❓ | ignored |
 | `@style` = `modFlat` | 41 (29) | with `<margins>`, `<margins>@b`, `<margins>@l`, `<margins>@r`, `<margins>@t` |  | ❓ | ignored |
 | `@style` = `pillFlat` | 3 (3) | with `<bG>@clrSchmOvr`, `<langAltText>`, `<langText>`, `<margins>`, `<margins>@b` |  | ❓ | ignored |
-| `@textDir` | 2620 (33) | token | Text direction: `horz` horizontal, `rot270` turned a quarter turn, `not` unset (the style's default) | 🟡 | ignored |
+| `@textDir` | 2620 (33) | token | Text direction: `horz` horizontal, `rot270` turned a quarter turn → `direction` `vertical270`, `not` unset (the layout placeholder's applies) | 🟡 | mapped |
 | `@timeManagerVisibilityLocked` | 2620 (33) | bool | Editor timeline panel lock | 🟡 | ignored |
 | `@typeName` | 2620 (33) | empty | Name the editor or the source template gives the object (`Text 2`, `Shape 3`, `Icon`); empty when none. The timeline name is `@name` | 🟡 | ignored |
 | `@verG` | 2620 (33) | guid | Version GUID, changes on every save | ✅ | ignored |
@@ -559,11 +559,11 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 |---|---|---|---|---|---|
 | (element) | 5323 (33) |  | Layout placeholder: not drawn; slide objects linked to it (`ph@g` child) take its text style and alignment. As a slide object child, the link itself | ✅ | parsed |
 | `@acc` | 1488 (33) | bool | Object is visible to accessibility tools (screen readers, tab order) | 🟡 | ignored |
-| `@autoFit` | 1488 (33) | token | What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the shape, `def` unset (the style's default) | 🟡 | ignored |
-| `@autoFit` = `def` | 1172 (33) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the style's default applies | 🟡 | ignored |
-| `@autoFit` = `none` | 221 (30) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Do not autofit | 🟡 | ignored |
-| `@autoFit` = `resize` | 51 (25) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Resize the shape to fit its text | 🟡 | ignored |
-| `@autoFit` = `shrink` | 44 (21) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Shrink the text on overflow | 🟡 | ignored |
+| `@autoFit` | 1488 (33) | token | What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies) | 🟡 | mapped |
+| `@autoFit` = `def` | 1172 (33) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the layout placeholder's applies | 🟡 | mapped |
+| `@autoFit` = `none` | 221 (30) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Do not autofit | 🟡 | mapped |
+| `@autoFit` = `resize` | 51 (25) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Resize the shape to fit its text → `grow` | 🟡 | mapped |
+| `@autoFit` = `shrink` | 44 (21) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Shrink the text on overflow → `shrink` | 🟡 | mapped |
 | `@builtInDefaultTextScaleFactor` | 16 (2) | float [1.3333334 … 1.3333334] |  | ❓ | ignored |
 | `@defHorzAlign` | 1488 (33) | token | The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes | 🟡 | ignored |
 | `@defHorzAlign` = `l` | 1468 (33) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Left (text boxes, placeholders) | 🟡 | ignored |
@@ -599,7 +599,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@subType` = `Interaction` | 207 (29) | with `@type` |  | ❓ | ignored |
 | `@subType` = `RoundedRectangle` | 38 (32) |  |  | ❓ | ignored |
 | `@subType` = `Line` | 33 (33) | with `@type` |  | ❓ | ignored |
-| `@textDir` | 1488 (33) | token | Text direction: `horz` horizontal, `rot270` turned a quarter turn, `not` unset (the style's default) | 🟡 | ignored |
+| `@textDir` | 1488 (33) | token | Text direction: `horz` horizontal, `rot270` turned a quarter turn → `direction` `vertical270`, `not` unset (the layout placeholder's applies) | 🟡 | mapped |
 | `@timeManagerVisibilityLocked` | 1488 (33) | bool | Editor timeline panel lock | 🟡 | ignored |
 | `@type` | 3797 (33) | token | Placeholder kind | 🟡 | ignored |
 | `@type` = `title` | 1259 (33) |  | `title`, `text`, `pic`, … | 🟡 | ignored |

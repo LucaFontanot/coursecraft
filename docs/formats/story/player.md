@@ -141,19 +141,20 @@ and no chrome font of its own; the model holds the bar fill and bar text colours
 | Setting | Imported | Result in CourseCraft |
 |---|---|---|
 | Quiz pass score, tracking by results or slides viewed | ✅ | `quiz`, `tracking` |
-| Player strings | only as defaults for feedback titles | `strings` and `language` stay empty |
+| Player strings | the Submit label, the defaults for feedback titles, and the language code (`textlabels@code`; `en-US`, what a project starts with, says nothing) | `strings.submit`, `language` |
+| Logo (`logo@assetguid`) | ✅ unless `logo_enabled` is off | `player.logo` |
 | Slides hidden from the menu | ✅ | `hide_from_menu` |
 | Master text styles | ✅ | `text_styles`, and each text's own look |
 | Master colours and fonts | ✅ from the master most slides use; also used to resolve each object's colours and fonts | `theme.font`, `heading_font` (`minor`, `major`), `accent` (`accent1`), `text` (`dk1`), `background` (`lt1`), and `palette` (the ten `dk`/`lt`/`accent` slots) |
 | `themeKind` | ✅ `light` picks the light preset | `theme.player.mode: light` with the preset's bar colours; the player's own colours (`customColors`, colour schemes) are not imported: CourseCraft's presets set them and the author changes them freely |
-| `playerProps.xml` options | ✅ the ones with a field | `show_bar` (`bottombar_enabled`), `show_volume`, `show_seekbar`, `show_captions`, `show_speed`, `show_fullscreen`, `seekbar` (`readonly`: locked; with `readonlyOnce`: until the timeline ends), `layout: sidebar` (sidebar on, at the left, not closed), `show_menu` (the `outline` tab), `navigation` (`flow` restricted or locked) |
-| `navData` per slide | ✅ for Previous and Next (only when both are off), Submit (on slides with a question) and menu; `@seek` ❌ (a published package keeps the seekbar where it is `false`) | `slide.player` turns those controls off |
+| `playerProps.xml` options | ✅ the ones with a field | `show_bar` (`bottombar_enabled`), `show_volume`, `show_seekbar`, `show_captions`, `show_speed`, `show_fullscreen`, `seekbar` (`readonly`: locked; with `readonlyOnce`: until the timeline ends), `layout: sidebar` (sidebar on, at the left, not closed), `show_menu` (the `outline` tab), `show_transcript` (the `transcript` tab), `navigation` (`flow` restricted or locked) |
+| `navData` per slide | ✅ for Previous and Next (only when both are off), Submit (on slides with a question), menu and the two swipes; `@seek` ❌ (a published package keeps the seekbar where it is `false`) | `slide.player` turns those controls off |
 | Resources, glossary | ❌ | empty |
-| LMS publish settings | ❌ | `publish` empty |
+| LMS publish settings | ✅ standard and reported status; never server names, accounts or passwords | `editor.last_publish.standard`, `lms_status` |
 
 An imported course opens with the controls the project's player shows, the side menu when the
 project keeps it open at the left, and the light or dark preset. The course title in the sidebar,
-logo, timer and button style are not imported yet (see the gap table).
+timer and button style are not imported yet (see the gap table).
 
 ## Gap table
 

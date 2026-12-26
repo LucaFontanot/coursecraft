@@ -15,16 +15,17 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | Basic shapes | `rect`, `roundRect`, `oval`, `triangle`, `star`, … (element name = DrawingML preset) | ✅ | |
 | Buttons | `btn`, `btnPh` | ✅ | Rounded rectangle with centred text |
 | Hotspots | `clkAreaRect`, `clkAreaOval` | ✅ | Transparent rectangle or ellipse that takes clicks |
-| Lines | `line` | 🟡 | Horizontal, vertical or diagonal; arrow ends not read |
+| Lines | `line` | 🟡 | Horizontal, vertical or diagonal; arrow ends → `start_end`, `end_end` (their size is not kept) |
 | Solid, no, gradient and picture fill | `bG/solidFill`, `noFill`, `gradFill`, `picFill` | ✅ | A gradient keeps every stop and its angle |
 | Outline | `bG/solidLine`, `gradLine`, `noLine`, `lineStyle@w`, `lineStyle@dash` | 🟡 | A gradient outline keeps its first stop; `sqDot` and `rndDot` dash as dots, `dash` as dashes, other values draw solid |
 | Rounded corners | `rndC` | ✅ | |
-| Effects: shadow, glow, reflection, soft edge, 3D | `bG/shdw`, `glow`, `reflection`, `softEdge`, `frmt3d`, `rot3d` | — | |
+| Effects: shadow, glow, soft edge | `bG/shdw`, `glow`, `softEdge` | ✅ | Outer shadows; glow on any object; soft edges on drawn shapes |
+| Effects: reflection, 3D | `reflection`, `frmt3d`, `rot3d` | — | No sample turns one on |
 | Opacity | `@opac` | — | |
 | Colours: RGB, palette, transforms | `srgbClr`, `schemeClr`, `clr` + `alpha`, `lumMod`, … | ✅ | |
 | Pictures and characters | `pic`, `char` + `@assetG`, `crop` | ✅ | EMF/WMF become SVG; a crop of the original picture → `crop`, a negative crop scale mirrors |
 | Alt text | `alt` | ✅ | A file path is dropped |
-| Audio, text to speech, video | `sound`, `tts`, `video` + `sndProps@volume` | ✅ | Autoplay and the linked caption file (`sndProps@ccG`, else `vidProps@ccG`, else `ttsPrps@daccG`, kept when it is WebVTT or converted from SRT); trimming not read |
+| Audio, text to speech, video | `sound`, `tts`, `video` + `sndProps@volume` | ✅ | Autoplay and the linked caption file (`sndProps@ccG`, else `vidProps@ccG`, else `ttsPrps@daccG`, kept when it is WebVTT or converted from SRT); a start inside the file (`@assetStart`) → `trim` |
 | Text entry, slider, dial | `textEntry`, `slider` + `track`, `dial` + `dialData` | ✅ | Bound to their variable |
 | Vector graphics | `importedVector`, `freeForm` + `points`, `types` | ✅ | Bézier curves kept |
 | Tables | `table` › `table` › `columns`, `rows`, `tableCell` + `style` | ✅ | Cell fills, edges, margins and merges kept; edge `weight` taken as pixels 🟡 |
@@ -81,7 +82,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@acc` | 6 (1) | bool | Object is visible to accessibility tools (screen readers, tab order) | 🟡 | ignored |
 | `@angle1` | 6 (1) | float, int [-90.0 … 278.388245] |  | ❓ | ignored |
 | `@angle2` | 6 (1) | float, int [0.0 … 359.7454] |  | ❓ | ignored |
-| `@autoFit` | 6 (1) | token | What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the shape, `def` unset (the style's default) | 🟡 | ignored |
+| `@autoFit` | 6 (1) | token | What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies) | 🟡 | mapped |
 | `@defHorzAlign` | 6 (1) | token | The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes | 🟡 | ignored |
 | `@editCtx` | 6 (1) | token | The state the editor was showing for the object when the project was saved (`Normal` or a state name); editor-only | 🟡 | ignored |
 | `@g` | 6 (1) | guid | Object id; links triggers, groups, motion paths and states to the object | ✅ | parsed |
@@ -94,7 +95,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@rtl` | 6 (1) | bool | Right-to-left text in the object; always `false` in the samples | 🟡 | ignored |
 | `@shdw` | 6 (1) | bool | Text shadow switch of the object's text: `true` on, `false` off, `none` unset (the style's default) | 🟡 | ignored |
 | `@state` | 6 (1) | int [74503.0 … 74503.0] | Bit flags: `0x20` hides the object with the timeline's eye → `editor_hidden` and starts hidden; other bits unknown | 🟡 | mapped |
-| `@textDir` | 6 (1) | token | Text direction: `horz` horizontal, `rot270` turned a quarter turn, `not` unset (the style's default) | 🟡 | ignored |
+| `@textDir` | 6 (1) | token | Text direction: `horz` horizontal, `rot270` turned a quarter turn → `direction` `vertical270`, `not` unset (the layout placeholder's applies) | 🟡 | mapped |
 | `@timeManagerVisibilityLocked` | 6 (1) | bool | Editor timeline panel lock | 🟡 | ignored |
 | `@typeName` | 6 (1) | text | Name the editor or the source template gives the object (`Text 2`, `Shape 3`, `Icon`); empty when none. The timeline name is `@name` | 🟡 | ignored |
 | `@verG` | 6 (1) | guid | Version GUID, changes on every save | ✅ | ignored |
@@ -133,13 +134,13 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 35162 (33) |  | Arrowhead at the start of a line: type and size | 🟡 | ignored |
+| (element) | 35162 (33) |  | Arrowhead at the start of a line: type and size → `start_end` | 🟡 | mapped |
 | `@sz` | 35162 (33) | token |  | ❓ | ignored |
 | `@sz` = `def` | 22766 (33) |  |  | ❓ | ignored |
 | `@sz` = `size5` | 12396 (33) |  |  | ❓ | ignored |
-| `@type` | 35162 (33) | token |  | ❓ | ignored |
-| `@type` = `def` | 22727 (33) |  |  | ❓ | ignored |
-| `@type` = `none` | 12435 (33) |  |  | ❓ | ignored |
+| `@type` | 35162 (33) | token | Kind of arrowhead: `triangle`, `stealth`, `arrow`, `open`, `diamond`, `oval` → `start_end` | 🟡 | mapped |
+| `@type` = `def` | 22727 (33) |  | Not set: no arrowhead | 🟡 | mapped |
+| `@type` = `none` | 12435 (33) |  | No arrowhead | 🟡 | mapped |
 
 ### `bevel`
 
@@ -225,10 +226,10 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 |---|---|---|---|---|---|
 | (element) | 478 (9) |  | Button → rounded rectangle `shape` with centred text | ✅ | mapped |
 | `@acc` | 478 (9) | bool | Object is visible to accessibility tools (screen readers, tab order) | 🟡 | ignored |
-| `@autoFit` | 478 (9) | token | What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the shape, `def` unset (the style's default) | 🟡 | ignored |
-| `@autoFit` = `def` | 366 (9) |  | Unset: the style's default applies | 🟡 | ignored |
-| `@autoFit` = `none` | 100 (4) | with `@scrollOverflow`, `<bG>@penAlign`, `<bG>@shine`, `<issues>`, `<langAltText>` | Do not autofit | 🟡 | ignored |
-| `@autoFit` = `shrink` | 12 (2) | with `<bG>@shine`, `<fmtText>`, `@newAutofit`, `@scrollbar` | Shrink the text on overflow | 🟡 | ignored |
+| `@autoFit` | 478 (9) | token | What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies) | 🟡 | mapped |
+| `@autoFit` = `def` | 366 (9) |  | Unset: the layout placeholder's applies | 🟡 | mapped |
+| `@autoFit` = `none` | 100 (4) | with `@scrollOverflow`, `<bG>@penAlign`, `<bG>@shine`, `<issues>`, `<langAltText>` | Do not autofit | 🟡 | mapped |
+| `@autoFit` = `shrink` | 12 (2) | with `<bG>@shine`, `<fmtText>`, `@newAutofit`, `@scrollbar` | Shrink the text on overflow → `shrink` | 🟡 | mapped |
 | `@defHorzAlign` | 478 (9) | token | The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes | 🟡 | ignored |
 | `@defHorzAlign` = `l` | 375 (9) |  | Left (text boxes, placeholders) | 🟡 | ignored |
 | `@defHorzAlign` = `c` | 103 (4) | with `<bG>@shine`, `<propBag>`, `<bG>@penAlign`, `<issues>`, `<langAltText>` | Centre (shapes) | 🟡 | ignored |
@@ -269,7 +270,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@style` = `pill1` | 10 (2) | with `<issues>`, `<langAltText>`, `<langText>`, `<localizedPlainText>`, `<margins>` |  | ❓ | ignored |
 | `@style` = `style1` | 10 (1) | with `<fmtText>`, `<margins>`, `<margins>@b`, `<margins>@l`, `<margins>@r` |  | ❓ | ignored |
 | `@style` = `pillFlat` | 7 (1) | with `<bG>@clrSchmOvr`, `<bG>@qsG`, `<issues>`, `<langAltText>`, `<langText>` |  | ❓ | ignored |
-| `@textDir` | 478 (9) | token | Text direction: `horz` horizontal, `rot270` turned a quarter turn, `not` unset (the style's default) | 🟡 | ignored |
+| `@textDir` | 478 (9) | token | Text direction: `horz` horizontal, `rot270` turned a quarter turn → `direction` `vertical270`, `not` unset (the layout placeholder's applies) | 🟡 | mapped |
 | `@timeManagerVisibilityLocked` | 478 (9) | bool | Editor timeline panel lock | 🟡 | ignored |
 | `@typeName` | 478 (9) | empty, text, token | Name the editor or the source template gives the object (`Text 2`, `Shape 3`, `Icon`); empty when none. The timeline name is `@name` | 🟡 | ignored |
 | `@verG` | 478 (9) | guid | Version GUID, changes on every save | ✅ | ignored |
@@ -346,10 +347,10 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 |---|---|---|---|---|---|
 | (element) | 444 (3) |  | Check box → a clear `shape` with the label and the states, plus the box beside it as a `shape` whose Selected state draws a check mark, joined in an interactive group | ✅ | mapped |
 | `@acc` | 222 (3) | bool | Object is visible to accessibility tools (screen readers, tab order) | 🟡 | ignored |
-| `@autoFit` | 222 (3) | token | What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the shape, `def` unset (the style's default) | 🟡 | ignored |
-| `@autoFit` = `def` | 130 (3) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the style's default applies | 🟡 | ignored |
-| `@autoFit` = `resize` | 76 (2) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` | Resize the shape to fit its text | 🟡 | unreviewed |
-| `@autoFit` = `none` | 16 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Do not autofit | 🟡 | unreviewed |
+| `@autoFit` | 222 (3) | token | What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies) | 🟡 | mapped |
+| `@autoFit` = `def` | 130 (3) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the layout placeholder's applies | 🟡 | mapped |
+| `@autoFit` = `resize` | 76 (2) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` | Resize the shape to fit its text → `grow` | 🟡 | mapped |
+| `@autoFit` = `none` | 16 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Do not autofit | 🟡 | mapped |
 | `@builtInDefaultTextScaleFactor` | 108 (2) | float [1.3333334 … 1.3333334] |  | ❓ | ignored |
 | `@defHorzAlign` | 222 (3) | token | The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes | 🟡 | ignored |
 | `@editCtx` | 222 (3) | token | The state the editor was showing for the object when the project was saved (`Normal` or a state name); editor-only | 🟡 | ignored |
@@ -379,7 +380,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@style` | 222 (3) | token | Editor style preset | ❓ | ignored |
 | `@style` = `style1` | 190 (3) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
 | `@style` = `style3` | 32 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
-| `@textDir` | 222 (3) | token | Text direction: `horz` horizontal, `rot270` turned a quarter turn, `not` unset (the style's default) | 🟡 | ignored |
+| `@textDir` | 222 (3) | token | Text direction: `horz` horizontal, `rot270` turned a quarter turn → `direction` `vertical270`, `not` unset (the layout placeholder's applies) | 🟡 | mapped |
 | `@timeManagerVisibilityLocked` | 222 (3) | bool | Editor timeline panel lock | 🟡 | ignored |
 | `@typeName` | 222 (3) | empty | Name the editor or the source template gives the object (`Text 2`, `Shape 3`, `Icon`); empty when none. The timeline name is `@name` | 🟡 | ignored |
 | `@verG` | 222 (3) | guid | Version GUID, changes on every save | ✅ | ignored |
@@ -400,7 +401,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 |---|---|---|---|---|---|
 | (element) | 6 (1) |  | Basic shape; the element name names the DrawingML preset → `shape` | ✅ | mapped |
 | `@acc` | 3 (1) | bool | Object is visible to accessibility tools (screen readers, tab order) | 🟡 | ignored |
-| `@autoFit` | 3 (1) | token | What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the shape, `def` unset (the style's default) | 🟡 | ignored |
+| `@autoFit` | 3 (1) | token | What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies) | 🟡 | mapped |
 | `@cx` | 3 (1) | float, int [0.0 … 0.212862432] |  | ❓ | ignored |
 | `@cy` | 3 (1) | int [1.0 … 1.0] |  | ❓ | ignored |
 | `@defHorzAlign` | 3 (1) | token | The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes | 🟡 | ignored |
@@ -418,7 +419,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@scrollbar` | 3 (1) | bool | Older form of `@scrollOverflow` seen in a few projects | 🟡 | ignored |
 | `@shdw` | 3 (1) | bool | Text shadow switch of the object's text: `true` on, `false` off, `none` unset (the style's default) | 🟡 | ignored |
 | `@state` | 3 (1) | int [107271.0 … 107271.0] | Bit flags: `0x20` hides the object with the timeline's eye → `editor_hidden` and starts hidden; other bits unknown | 🟡 | mapped |
-| `@textDir` | 3 (1) | token | Text direction: `horz` horizontal, `rot270` turned a quarter turn, `not` unset (the style's default) | 🟡 | ignored |
+| `@textDir` | 3 (1) | token | Text direction: `horz` horizontal, `rot270` turned a quarter turn → `direction` `vertical270`, `not` unset (the layout placeholder's applies) | 🟡 | mapped |
 | `@timeManagerVisibilityLocked` | 3 (1) | bool | Editor timeline panel lock | 🟡 | ignored |
 | `@typeName` | 3 (1) | empty | Name the editor or the source template gives the object (`Text 2`, `Shape 3`, `Icon`); empty when none. The timeline name is `@name` | 🟡 | ignored |
 | `@verG` | 3 (1) | guid | Version GUID, changes on every save | ✅ | ignored |
@@ -675,13 +676,13 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 35162 (33) |  | Line end arrow | 🟡 | ignored |
+| (element) | 35162 (33) |  | Arrowhead at the end of a line: type and size → `end_end` | 🟡 | mapped |
 | `@sz` | 35162 (33) | token | Line end arrow | 🟡 | ignored |
 | `@sz` = `def` | 22766 (33) |  | Line end arrow | 🟡 | ignored |
 | `@sz` = `size5` | 12396 (33) |  | Line end arrow | 🟡 | ignored |
-| `@type` | 35162 (33) | token | Line end arrow | 🟡 | ignored |
-| `@type` = `def` | 22727 (33) |  | Line end arrow | 🟡 | ignored |
-| `@type` = `none` | 12435 (33) |  | Line end arrow | 🟡 | ignored |
+| `@type` | 35162 (33) | token | Kind of arrowhead: `triangle`, `stealth`, `arrow`, `open`, `diamond`, `oval` → `end_end` | 🟡 | mapped |
+| `@type` = `def` | 22727 (33) |  | Not set: no arrowhead | 🟡 | mapped |
+| `@type` = `none` | 12435 (33) |  | No arrowhead | 🟡 | mapped |
 
 ### `face`
 
@@ -799,19 +800,19 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 18007 (33) |  | Glow effect: size and kind | 🟡 | ignored |
-| `@spread` | 18007 (33) | int [0.0 … 24.0] |  | ❓ | ignored |
-| `@type` | 18007 (33) | token |  | ❓ | ignored |
-| `@type` = `none` | 17633 (33) |  |  | ❓ | ignored |
-| `@type` = `accent5_7` | 328 (5) |  |  | ❓ | ignored |
-| `@type` = `accent1_24` | 17 (3) |  |  | ❓ | ignored |
-| `@type` = `accent5_15` | 10 (2) |  |  | ❓ | ignored |
-| `@type` = `accent2_15` | 9 (2) |  |  | ❓ | ignored |
-| `@type` = `accent5_24` | 4 (1) |  |  | ❓ | ignored |
-| `@type` = `accent5_11` | 2 (1) |  |  | ❓ | ignored |
-| `@type` = `accent6_24` | 2 (1) |  |  | ❓ | ignored |
-| `@type` = `accent2_24` | 1 (1) |  |  | ❓ | ignored |
-| `@type` = `accent6_7` | 1 (1) |  |  | ❓ | ignored |
+| (element) | 18007 (33) |  | Glow effect: size, kind and colour (`clr`) → `glow` | 🟡 | mapped |
+| `@spread` | 18007 (33) | int [0.0 … 24.0] | Size, slide pixels → `glow.size` | 🟡 | mapped |
+| `@type` | 18007 (33) | token | `none` is off; otherwise the gallery entry, a scheme colour and a size (the colour and `@spread` say the same) | 🟡 | mapped |
+| `@type` = `none` | 17633 (33) |  | Off | 🟡 | mapped |
+| `@type` = `accent5_7` | 328 (5) |  | On, as `@type` says | 🟡 | mapped |
+| `@type` = `accent1_24` | 17 (3) |  | On, as `@type` says | 🟡 | mapped |
+| `@type` = `accent5_15` | 10 (2) |  | On, as `@type` says | 🟡 | mapped |
+| `@type` = `accent2_15` | 9 (2) |  | On, as `@type` says | 🟡 | mapped |
+| `@type` = `accent5_24` | 4 (1) |  | On, as `@type` says | 🟡 | mapped |
+| `@type` = `accent5_11` | 2 (1) |  | On, as `@type` says | 🟡 | mapped |
+| `@type` = `accent6_24` | 2 (1) |  | On, as `@type` says | 🟡 | mapped |
+| `@type` = `accent2_24` | 1 (1) |  | On, as `@type` says | 🟡 | mapped |
+| `@type` = `accent6_7` | 1 (1) |  | On, as `@type` says | 🟡 | mapped |
 
 ### `grad`
 
@@ -1144,9 +1145,9 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 |---|---|---|---|---|---|
 | (element) | 12 (2) |  | Minus sign (`mathMinus`) → `shape` `math_minus` | ✅ | mapped |
 | `@acc` | 6 (2) | bool | Object is visible to accessibility tools (screen readers, tab order) | 🟡 | ignored |
-| `@autoFit` | 6 (2) | token | What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the shape, `def` unset (the style's default) | 🟡 | unreviewed |
-| `@autoFit` = `none` | 4 (2) | with `<animEffect>`, `<bG>`, `<bG>@clrSchmOvr`, `<bG>@qsG`, `<bG>@shine` | Do not autofit | 🟡 | unreviewed |
-| `@autoFit` = `def` | 2 (2) | with `<animEffect>`, `<bG>`, `<bG>@clrSchmOvr`, `<bG>@qsG`, `<bounds>` | Unset: the style's default applies | 🟡 | ignored |
+| `@autoFit` | 6 (2) | token | What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies) | 🟡 | mapped |
+| `@autoFit` = `none` | 4 (2) | with `<animEffect>`, `<bG>`, `<bG>@clrSchmOvr`, `<bG>@qsG`, `<bG>@shine` | Do not autofit | 🟡 | mapped |
+| `@autoFit` = `def` | 2 (2) | with `<animEffect>`, `<bG>`, `<bG>@clrSchmOvr`, `<bG>@qsG`, `<bounds>` | Unset: the layout placeholder's applies | 🟡 | mapped |
 | `@cy` | 6 (2) | float [0.25 … 0.25] |  | ❓ | ignored |
 | `@defHorzAlign` | 6 (2) | token | The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes | 🟡 | ignored |
 | `@defHorzAlign` = `c` | 4 (2) | with `<animEffect>`, `<bG>`, `<bG>@clrSchmOvr`, `<bG>@qsG`, `<bG>@shine` | Centre (shapes) | 🟡 | ignored |
@@ -1170,7 +1171,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@shdw` = `false` | 4 (2) | with `<animEffect>`, `<bG>`, `<bG>@clrSchmOvr`, `<bG>@qsG`, `<bG>@shine` | No text shadow | 🟡 | ignored |
 | `@shdw` = `none` | 2 (2) | with `<animEffect>`, `<bG>`, `<bG>@clrSchmOvr`, `<bG>@qsG`, `<bounds>` | Unset: the style's default applies | 🟡 | ignored |
 | `@state` | 6 (2) | int [107271.0 … 107271.0] | Bit field of editor flags | 🟡 | unreviewed |
-| `@textDir` | 6 (2) | token | Text direction: `horz` horizontal, `rot270` turned a quarter turn, `not` unset (the style's default) | 🟡 | ignored |
+| `@textDir` | 6 (2) | token | Text direction: `horz` horizontal, `rot270` turned a quarter turn → `direction` `vertical270`, `not` unset (the layout placeholder's applies) | 🟡 | mapped |
 | `@timeManagerVisibilityLocked` | 6 (2) | bool | Editor timeline panel lock | 🟡 | ignored |
 | `@typeName` | 6 (2) | empty | Name the editor or the source template gives the object (`Text 2`, `Shape 3`, `Icon`); empty when none. The timeline name is `@name` | 🟡 | ignored |
 | `@verG` | 6 (2) | guid | Version GUID, changes on every save | 🟡 | ignored |
@@ -1201,9 +1202,9 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 |---|---|---|---|---|---|
 | (element) | 32 (2) |  | Basic shape; the element name names the DrawingML preset → `shape` | ✅ | mapped |
 | `@acc` | 16 (2) | bool | Object is visible to accessibility tools (screen readers, tab order) | 🟡 | ignored |
-| `@autoFit` | 16 (2) | token | What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the shape, `def` unset (the style's default) | 🟡 | ignored |
-| `@autoFit` = `def` | 11 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
-| `@autoFit` = `none` | 5 (1) | with `<animEffect>`, `<bG>`, `<bG>@penAlign`, `<bounds>`, `<bounds>@b` |  | ❓ | unreviewed |
+| `@autoFit` | 16 (2) | token | What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies) | 🟡 | mapped |
+| `@autoFit` = `def` | 11 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the layout placeholder's applies | 🟡 | mapped |
+| `@autoFit` = `none` | 5 (1) | with `<animEffect>`, `<bG>`, `<bG>@penAlign`, `<bounds>`, `<bounds>@b` | Do not autofit | 🟡 | mapped |
 | `@cy` | 16 (2) | float [0.17525774 … 0.3] |  | ❓ | ignored |
 | `@defHorzAlign` | 16 (2) | token | The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes | 🟡 | ignored |
 | `@defHorzAlign` = `l` | 9 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
@@ -1229,7 +1230,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@shdw` = `none` | 11 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | unreviewed |
 | `@shdw` = `false` | 5 (1) | with `<animEffect>`, `<bG>`, `<bG>@penAlign`, `<bounds>`, `<bounds>@b` |  | ❓ | unreviewed |
 | `@state` | 16 (2) | int [74503.0 … 107271.0] | Bit flags: `0x20` hides the object with the timeline's eye → `editor_hidden` and starts hidden; other bits unknown | 🟡 | mapped |
-| `@textDir` | 16 (2) | token | Text direction: `horz` horizontal, `rot270` turned a quarter turn, `not` unset (the style's default) | 🟡 | ignored |
+| `@textDir` | 16 (2) | token | Text direction: `horz` horizontal, `rot270` turned a quarter turn → `direction` `vertical270`, `not` unset (the layout placeholder's applies) | 🟡 | mapped |
 | `@timeManagerVisibilityLocked` | 16 (2) | bool | Editor timeline panel lock | 🟡 | ignored |
 | `@typeName` | 16 (2) | empty, text | Name the editor or the source template gives the object (`Text 2`, `Shape 3`, `Icon`); empty when none. The timeline name is `@name` | 🟡 | ignored |
 | `@verG` | 16 (2) | guid | Version GUID, changes on every save | ✅ | ignored |
@@ -1278,7 +1279,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 |---|---|---|---|---|---|
 | (element) | 14 (1) |  | Basic shape; the element name names the DrawingML preset → `shape` | ✅ | mapped |
 | `@acc` | 14 (1) | bool | Object is visible to accessibility tools (screen readers, tab order) | 🟡 | ignored |
-| `@autoFit` | 14 (1) | token | What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the shape, `def` unset (the style's default) | 🟡 | ignored |
+| `@autoFit` | 14 (1) | token | What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies) | 🟡 | mapped |
 | `@defHorzAlign` | 14 (1) | token | The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes | 🟡 | ignored |
 | `@editCtx` | 14 (1) | token | The state the editor was showing for the object when the project was saved (`Normal` or a state name); editor-only | 🟡 | ignored |
 | `@g` | 14 (1) | guid | Object id; links triggers, groups, motion paths and states to the object | ✅ | parsed |
@@ -1291,7 +1292,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@rtl` | 14 (1) | bool | Right-to-left text in the object; always `false` in the samples | 🟡 | ignored |
 | `@shdw` | 14 (1) | token | Text shadow switch of the object's text: `true` on, `false` off, `none` unset (the style's default) | 🟡 | ignored |
 | `@state` | 14 (1) | int [107271.0 … 107271.0] | Bit flags: `0x20` hides the object with the timeline's eye → `editor_hidden` and starts hidden; other bits unknown | 🟡 | mapped |
-| `@textDir` | 14 (1) | token | Text direction: `horz` horizontal, `rot270` turned a quarter turn, `not` unset (the style's default) | 🟡 | ignored |
+| `@textDir` | 14 (1) | token | Text direction: `horz` horizontal, `rot270` turned a quarter turn → `direction` `vertical270`, `not` unset (the layout placeholder's applies) | 🟡 | mapped |
 | `@timeManagerVisibilityLocked` | 14 (1) | bool | Editor timeline panel lock | 🟡 | ignored |
 | `@typeName` | 14 (1) | token | Name the editor or the source template gives the object (`Text 2`, `Shape 3`, `Icon`); empty when none. The timeline name is `@name` | 🟡 | ignored |
 | `@verG` | 14 (1) | guid | Version GUID, changes on every save | ✅ | ignored |
@@ -1307,10 +1308,10 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 |---|---|---|---|---|---|
 | (element) | 2200 (31) |  | Basic shape; the element name names the DrawingML preset → `shape` | ✅ | mapped |
 | `@acc` | 1093 (31) | bool | Object is visible to accessibility tools (screen readers, tab order) | 🟡 | ignored |
-| `@autoFit` | 1093 (31) | token | What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the shape, `def` unset (the style's default) | 🟡 | ignored |
-| `@autoFit` = `def` | 644 (14) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the style's default applies | 🟡 | ignored |
-| `@autoFit` = `none` | 441 (30) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Do not autofit | 🟡 | ignored |
-| `@autoFit` = `resize` | 8 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Resize the shape to fit its text | 🟡 | ignored |
+| `@autoFit` | 1093 (31) | token | What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies) | 🟡 | mapped |
+| `@autoFit` = `def` | 644 (14) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the layout placeholder's applies | 🟡 | mapped |
+| `@autoFit` = `none` | 441 (30) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Do not autofit | 🟡 | mapped |
+| `@autoFit` = `resize` | 8 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Resize the shape to fit its text → `grow` | 🟡 | mapped |
 | `@builtInDefaultTextScaleFactor` | 172 (2) | float [1.3333334 … 1.3333334] |  | ❓ | ignored |
 | `@defHorzAlign` | 1093 (31) | token | The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes | 🟡 | ignored |
 | `@defHorzAlign` = `l` | 607 (14) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Left (text boxes, placeholders) | 🟡 | ignored |
@@ -1343,7 +1344,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@shdw` = `none` | 647 (14) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the style's default applies | 🟡 | ignored |
 | `@shdw` = `false` | 446 (30) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | No text shadow | 🟡 | ignored |
 | `@state` | 1093 (31) | int [74503.0 … 123719.0] | Bit flags: `0x20` hides the object with the timeline's eye → `editor_hidden` and starts hidden; other bits unknown | 🟡 | mapped |
-| `@textDir` | 1093 (31) | token | Text direction: `horz` horizontal, `rot270` turned a quarter turn, `not` unset (the style's default) | 🟡 | ignored |
+| `@textDir` | 1093 (31) | token | Text direction: `horz` horizontal, `rot270` turned a quarter turn → `direction` `vertical270`, `not` unset (the layout placeholder's applies) | 🟡 | mapped |
 | `@timeManagerVisibilityLocked` | 1093 (31) | bool | Editor timeline panel lock | 🟡 | ignored |
 | `@typeName` | 1093 (31) | empty, int, text, token [1.0 … 6.0] | Name the editor or the source template gives the object (`Text 2`, `Shape 3`, `Icon`); empty when none. The timeline name is `@name` | 🟡 | ignored |
 | `@verG` | 1093 (31) | guid | Version GUID, changes on every save | ✅ | ignored |
@@ -1365,7 +1366,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 |---|---|---|---|---|---|
 | (element) | 4 (1) |  | Basic shape; the element name names the DrawingML preset → `shape` | ✅ | mapped |
 | `@acc` | 2 (1) | bool | Object is visible to accessibility tools (screen readers, tab order) | 🟡 | ignored |
-| `@autoFit` | 2 (1) | token | What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the shape, `def` unset (the style's default) | 🟡 | ignored |
+| `@autoFit` | 2 (1) | token | What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies) | 🟡 | mapped |
 | `@defHorzAlign` | 2 (1) | token | The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes | 🟡 | ignored |
 | `@editCtx` | 2 (1) | token | The state the editor was showing for the object when the project was saved (`Normal` or a state name); editor-only | 🟡 | ignored |
 | `@g` | 2 (1) | guid | Object id; links triggers, groups, motion paths and states to the object | ✅ | parsed |
@@ -1379,7 +1380,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@rtl` | 2 (1) | bool | Right-to-left text in the object; always `false` in the samples | 🟡 | ignored |
 | `@shdw` | 2 (1) | bool | Text shadow switch of the object's text: `true` on, `false` off, `none` unset (the style's default) | 🟡 | ignored |
 | `@state` | 2 (1) | int [107271.0 … 107271.0] | Bit flags: `0x20` hides the object with the timeline's eye → `editor_hidden` and starts hidden; other bits unknown | 🟡 | mapped |
-| `@textDir` | 2 (1) | token | Text direction: `horz` horizontal, `rot270` turned a quarter turn, `not` unset (the style's default) | 🟡 | ignored |
+| `@textDir` | 2 (1) | token | Text direction: `horz` horizontal, `rot270` turned a quarter turn → `direction` `vertical270`, `not` unset (the layout placeholder's applies) | 🟡 | mapped |
 | `@timeManagerVisibilityLocked` | 2 (1) | bool | Editor timeline panel lock | 🟡 | ignored |
 | `@typeName` | 2 (1) | text | Name the editor or the source template gives the object (`Text 2`, `Shape 3`, `Icon`); empty when none. The timeline name is `@name` | 🟡 | ignored |
 | `@verG` | 2 (1) | guid | Version GUID, changes on every save | ✅ | ignored |
@@ -1407,9 +1408,9 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 |---|---|---|---|---|---|
 | (element) | 5 (2) |  | Basic shape; the element name names the DrawingML preset → `shape` | ✅ | mapped |
 | `@acc` | 5 (2) | bool | Object is visible to accessibility tools (screen readers, tab order) | 🟡 | ignored |
-| `@autoFit` | 5 (2) | token | What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the shape, `def` unset (the style's default) | 🟡 | ignored |
-| `@autoFit` = `none` | 4 (2) |  | Do not autofit | 🟡 | unreviewed |
-| `@autoFit` = `def` | 1 (1) |  | Unset: the style's default applies | 🟡 | ignored |
+| `@autoFit` | 5 (2) | token | What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies) | 🟡 | mapped |
+| `@autoFit` = `none` | 4 (2) |  | Do not autofit | 🟡 | mapped |
+| `@autoFit` = `def` | 1 (1) |  | Unset: the layout placeholder's applies | 🟡 | mapped |
 | `@defHorzAlign` | 5 (2) | token | The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes | 🟡 | ignored |
 | `@defHorzAlign` = `c` | 4 (2) |  | Centre (shapes) | 🟡 | ignored |
 | `@defHorzAlign` = `l` | 1 (1) |  | Left (text boxes, placeholders) | 🟡 | ignored |
@@ -1428,7 +1429,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@shdw` = `false` | 4 (2) |  | No text shadow | 🟡 | ignored |
 | `@shdw` = `none` | 1 (1) |  | Unset: the style's default applies | 🟡 | ignored |
 | `@state` | 5 (2) | int [107271.0 … 107271.0] | Bit flags: `0x20` hides the object with the timeline's eye → `editor_hidden` and starts hidden; other bits unknown | 🟡 | mapped |
-| `@textDir` | 5 (2) | token | Text direction: `horz` horizontal, `rot270` turned a quarter turn, `not` unset (the style's default) | 🟡 | ignored |
+| `@textDir` | 5 (2) | token | Text direction: `horz` horizontal, `rot270` turned a quarter turn → `direction` `vertical270`, `not` unset (the layout placeholder's applies) | 🟡 | mapped |
 | `@timeManagerVisibilityLocked` | 5 (2) | bool | Editor timeline panel lock | 🟡 | ignored |
 | `@typeName` | 5 (2) | text, token | Name the editor or the source template gives the object (`Text 2`, `Shape 3`, `Icon`); empty when none. The timeline name is `@name` | 🟡 | ignored |
 | `@verG` | 5 (2) | guid | Version GUID, changes on every save | ✅ | ignored |
@@ -1535,7 +1536,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@acc` | 2 (1) | bool | Object is visible to accessibility tools (screen readers, tab order) | 🟡 | ignored |
 | `@angle1` | 2 (1) | float, int [269.741333 … 270.0] |  | ❓ | ignored |
 | `@angle2` | 2 (1) | float, int [270.0 … 270.245361] |  | ❓ | ignored |
-| `@autoFit` | 2 (1) | token | What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the shape, `def` unset (the style's default) | 🟡 | ignored |
+| `@autoFit` | 2 (1) | token | What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies) | 🟡 | mapped |
 | `@defHorzAlign` | 2 (1) | token | The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes | 🟡 | ignored |
 | `@defHorzAlign` = `c` | 1 (1) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` | Centre (shapes) | 🟡 | ignored |
 | `@defHorzAlign` = `l` | 1 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Left (text boxes, placeholders) | 🟡 | ignored |
@@ -1552,7 +1553,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@scrollbar` | 2 (1) | token | Older form of `@scrollOverflow` seen in a few projects | 🟡 | ignored |
 | `@shdw` | 2 (1) | token | Text shadow switch of the object's text: `true` on, `false` off, `none` unset (the style's default) | 🟡 | ignored |
 | `@state` | 2 (1) | int [107271.0 … 107271.0] | Bit flags: `0x20` hides the object with the timeline's eye → `editor_hidden` and starts hidden; other bits unknown | 🟡 | mapped |
-| `@textDir` | 2 (1) | token | Text direction: `horz` horizontal, `rot270` turned a quarter turn, `not` unset (the style's default) | 🟡 | ignored |
+| `@textDir` | 2 (1) | token | Text direction: `horz` horizontal, `rot270` turned a quarter turn → `direction` `vertical270`, `not` unset (the layout placeholder's applies) | 🟡 | mapped |
 | `@timeManagerVisibilityLocked` | 2 (1) | bool | Editor timeline panel lock | 🟡 | ignored |
 | `@typeName` | 2 (1) | token | Name the editor or the source template gives the object (`Text 2`, `Shape 3`, `Icon`); empty when none. The timeline name is `@name` | 🟡 | ignored |
 | `@verG` | 2 (1) | guid | Version GUID, changes on every save | ✅ | ignored |
@@ -1678,10 +1679,10 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 |---|---|---|---|---|---|
 | (element) | 1760 (33) |  | Basic shape; the element name names the DrawingML preset → `shape` | ✅ | mapped |
 | `@acc` | 1011 (31) | bool | Object is visible to accessibility tools (screen readers, tab order) | 🟡 | ignored |
-| `@autoFit` | 1011 (31) | token | What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the shape, `def` unset (the style's default) | 🟡 | ignored |
-| `@autoFit` = `none` | 520 (23) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Do not autofit | 🟡 | ignored |
-| `@autoFit` = `def` | 474 (31) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the style's default applies | 🟡 | ignored |
-| `@autoFit` = `resize` | 17 (1) | with `<animEffect>`, `<bG>`, `<bG>@clrSchmOvr`, `<bG>@penAlign`, `<bG>@shine` | Resize the shape to fit its text | 🟡 | ignored |
+| `@autoFit` | 1011 (31) | token | What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies) | 🟡 | mapped |
+| `@autoFit` = `none` | 520 (23) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Do not autofit | 🟡 | mapped |
+| `@autoFit` = `def` | 474 (31) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the layout placeholder's applies | 🟡 | mapped |
+| `@autoFit` = `resize` | 17 (1) | with `<animEffect>`, `<bG>`, `<bG>@clrSchmOvr`, `<bG>@penAlign`, `<bG>@shine` | Resize the shape to fit its text → `grow` | 🟡 | mapped |
 | `@b` | 749 (33) | float, int [0.0 … 1920.0] | `crop › rect`: crop bottom edge in the original picture's pixels → `crop` (only when the rectangle fits the stored file and is smaller than it) | 🟡 | mapped |
 | `@builtInDefaultTextScaleFactor` | 18 (2) | float [1.3333334 … 1.3333334] |  | ❓ | ignored |
 | `@defHorzAlign` | 1011 (31) | token | The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes | 🟡 | ignored |
@@ -1723,7 +1724,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@shdw` = `none` | 454 (31) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the style's default applies | 🟡 | ignored |
 | `@state` | 1011 (31) | int [73991.0 … 123655.0] | Bit flags: `0x20` hides the object with the timeline's eye → `editor_hidden` and starts hidden; other bits unknown | 🟡 | mapped |
 | `@t` | 749 (33) | float, int [0.0 … 1132.0016] | `crop › rect`: crop top edge in the original picture's pixels → `crop` (only when the rectangle fits the stored file and is smaller than it) | 🟡 | mapped |
-| `@textDir` | 1011 (31) | token | Text direction: `horz` horizontal, `rot270` turned a quarter turn, `not` unset (the style's default) | 🟡 | ignored |
+| `@textDir` | 1011 (31) | token | Text direction: `horz` horizontal, `rot270` turned a quarter turn → `direction` `vertical270`, `not` unset (the layout placeholder's applies) | 🟡 | mapped |
 | `@timeManagerVisibilityLocked` | 1011 (31) | bool | Editor timeline panel lock | 🟡 | ignored |
 | `@typeName` | 1011 (31) | empty, text, token | Name the editor or the source template gives the object (`Text 2`, `Shape 3`, `Icon`); empty when none. The timeline name is `@name` | 🟡 | ignored |
 | `@verG` | 1011 (31) | guid | Version GUID, changes on every save | ✅ | ignored |
@@ -1744,9 +1745,9 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 |---|---|---|---|---|---|
 | (element) | 48 (1) |  | Basic shape; the element name names the DrawingML preset → `shape` | ✅ | mapped |
 | `@acc` | 24 (1) | bool | Object is visible to accessibility tools (screen readers, tab order) | 🟡 | ignored |
-| `@autoFit` | 24 (1) | token | What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the shape, `def` unset (the style's default) | 🟡 | ignored |
-| `@autoFit` = `def` | 22 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the style's default applies | 🟡 | ignored |
-| `@autoFit` = `shrink` | 2 (1) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` | Shrink the text on overflow | 🟡 | ignored |
+| `@autoFit` | 24 (1) | token | What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies) | 🟡 | mapped |
+| `@autoFit` = `def` | 22 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the layout placeholder's applies | 🟡 | mapped |
+| `@autoFit` = `shrink` | 2 (1) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` | Shrink the text on overflow → `shrink` | 🟡 | mapped |
 | `@defHorzAlign` | 24 (1) | token | The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes | 🟡 | ignored |
 | `@defHorzAlign` = `l` | 20 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Left (text boxes, placeholders) | 🟡 | ignored |
 | `@defHorzAlign` = `c` | 4 (1) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` | Centre (shapes) | 🟡 | ignored |
@@ -1772,7 +1773,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@shdw` = `none` | 12 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the style's default applies | 🟡 | ignored |
 | `@showV` | 24 (1) | bool |  | ❓ | ignored |
 | `@state` | 24 (1) | int [98311.0 … 107271.0] | Bit flags: `0x20` hides the object with the timeline's eye → `editor_hidden` and starts hidden; other bits unknown | 🟡 | mapped |
-| `@textDir` | 24 (1) | token | Text direction: `horz` horizontal, `rot270` turned a quarter turn, `not` unset (the style's default) | 🟡 | ignored |
+| `@textDir` | 24 (1) | token | Text direction: `horz` horizontal, `rot270` turned a quarter turn → `direction` `vertical270`, `not` unset (the layout placeholder's applies) | 🟡 | mapped |
 | `@timeManagerVisibilityLocked` | 24 (1) | bool | Editor timeline panel lock | 🟡 | ignored |
 | `@typeName` | 24 (1) | empty, token | Name the editor or the source template gives the object (`Text 2`, `Shape 3`, `Icon`); empty when none. The timeline name is `@name` | 🟡 | ignored |
 | `@verG` | 24 (1) | guid | Version GUID, changes on every save | ✅ | ignored |
@@ -1860,11 +1861,11 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 |---|---|---|---|---|---|
 | (element) | 8145 (32) |  | Basic shape; the element name names the DrawingML preset → `shape` | ✅ | mapped |
 | `@acc` | 4089 (32) | bool | Object is visible to accessibility tools (screen readers, tab order) | 🟡 | ignored |
-| `@autoFit` | 4089 (32) | token | What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the shape, `def` unset (the style's default) | 🟡 | ignored |
-| `@autoFit` = `none` | 2322 (11) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Do not autofit | 🟡 | ignored |
-| `@autoFit` = `def` | 1501 (32) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the style's default applies | 🟡 | ignored |
-| `@autoFit` = `resize` | 265 (3) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Resize the shape to fit its text | 🟡 | ignored |
-| `@autoFit` = `shrink` | 1 (1) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` | Shrink the text on overflow | 🟡 | ignored |
+| `@autoFit` | 4089 (32) | token | What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies) | 🟡 | mapped |
+| `@autoFit` = `none` | 2322 (11) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Do not autofit | 🟡 | mapped |
+| `@autoFit` = `def` | 1501 (32) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the layout placeholder's applies | 🟡 | mapped |
+| `@autoFit` = `resize` | 265 (3) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Resize the shape to fit its text → `grow` | 🟡 | mapped |
+| `@autoFit` = `shrink` | 1 (1) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` | Shrink the text on overflow → `shrink` | 🟡 | mapped |
 | `@builtInDefaultTextScaleFactor` | 36 (3) | float [1.3333333 … 1.3333334] |  | ❓ | ignored |
 | `@defHorzAlign` | 4089 (32) | token | The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes | 🟡 | ignored |
 | `@defHorzAlign` = `c` | 2909 (11) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Centre (shapes) | 🟡 | ignored |
@@ -1907,7 +1908,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@shdw` = `false` | 2743 (11) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | No text shadow | 🟡 | ignored |
 | `@shdw` = `none` | 1346 (32) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the style's default applies | 🟡 | ignored |
 | `@state` | 4089 (32) | int [58119.0 … 123687.0] | Bit flags: `0x20` hides the object with the timeline's eye → `editor_hidden` and starts hidden; other bits unknown | 🟡 | mapped |
-| `@textDir` | 4089 (32) | token | Text direction: `horz` horizontal, `rot270` turned a quarter turn, `not` unset (the style's default) | 🟡 | ignored |
+| `@textDir` | 4089 (32) | token | Text direction: `horz` horizontal, `rot270` turned a quarter turn → `direction` `vertical270`, `not` unset (the layout placeholder's applies) | 🟡 | mapped |
 | `@timeManagerVisibilityLocked` | 4089 (32) | bool | Editor timeline panel lock | 🟡 | ignored |
 | `@typeName` | 4089 (32) | empty, int, text, token [1.0 … 15.0] | Name the editor or the source template gives the object (`Text 2`, `Shape 3`, `Icon`); empty when none. The timeline name is `@name` | 🟡 | ignored |
 | `@verG` | 4089 (32) | guid | Version GUID, changes on every save | ✅ | ignored |
@@ -1929,11 +1930,11 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 |---|---|---|---|---|---|
 | (element) | 74 (6) |  | Basic shape; the element name names the DrawingML preset → `shape` | ✅ | mapped |
 | `@acc` | 37 (6) | bool | Object is visible to accessibility tools (screen readers, tab order) | 🟡 | ignored |
-| `@autoFit` | 37 (6) | token | What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the shape, `def` unset (the style's default) | 🟡 | ignored |
-| `@autoFit` = `def` | 14 (5) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the style's default applies | 🟡 | ignored |
-| `@autoFit` = `none` | 14 (1) | with `<animEffect>`, `<bG>`, `<bG>@penAlign`, `<bounds>`, `<bounds>@b` |  | ❓ | unreviewed |
-| `@autoFit` = `shrink` | 8 (3) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` | Shrink the text on overflow | 🟡 | ignored |
-| `@autoFit` = `resize` | 1 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | unreviewed |
+| `@autoFit` | 37 (6) | token | What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies) | 🟡 | mapped |
+| `@autoFit` = `def` | 14 (5) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the layout placeholder's applies | 🟡 | mapped |
+| `@autoFit` = `none` | 14 (1) | with `<animEffect>`, `<bG>`, `<bG>@penAlign`, `<bounds>`, `<bounds>@b` | Do not autofit | 🟡 | mapped |
+| `@autoFit` = `shrink` | 8 (3) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` | Shrink the text on overflow → `shrink` | 🟡 | mapped |
+| `@autoFit` = `resize` | 1 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Resize the shape to fit its text → `grow` | 🟡 | mapped |
 | `@defHorzAlign` | 37 (6) | token | The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes | 🟡 | ignored |
 | `@defHorzAlign` = `c` | 24 (4) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Centre (shapes) | 🟡 | ignored |
 | `@defHorzAlign` = `l` | 13 (5) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Left (text boxes, placeholders) | 🟡 | ignored |
@@ -1961,7 +1962,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@shdw` = `none` | 6 (1) | with `<animEffect>`, `<bG>`, `<bG>@clrSchmOvr`, `<bG>@qsG`, `<bounds>` | Unset: the style's default applies | 🟡 | ignored |
 | `@showV` | 37 (6) | bool |  | ❓ | ignored |
 | `@state` | 37 (6) | int [73991.0 … 107271.0] | Bit flags: `0x20` hides the object with the timeline's eye → `editor_hidden` and starts hidden; other bits unknown | 🟡 | mapped |
-| `@textDir` | 37 (6) | token | Text direction: `horz` horizontal, `rot270` turned a quarter turn, `not` unset (the style's default) | 🟡 | ignored |
+| `@textDir` | 37 (6) | token | Text direction: `horz` horizontal, `rot270` turned a quarter turn → `direction` `vertical270`, `not` unset (the layout placeholder's applies) | 🟡 | mapped |
 | `@timeManagerVisibilityLocked` | 37 (6) | bool | Editor timeline panel lock | 🟡 | ignored |
 | `@typeName` | 37 (6) | empty, text, token | Name the editor or the source template gives the object (`Text 2`, `Shape 3`, `Icon`); empty when none. The timeline name is `@name` | 🟡 | ignored |
 | `@verG` | 37 (6) | guid | Version GUID, changes on every save | ✅ | ignored |
@@ -2121,10 +2122,10 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 |---|---|---|---|---|---|
 | (element) | 280 (2) |  | Rectangle with two opposite corners cut (`snip2DiagRect`) → `shape` | ✅ | mapped |
 | `@acc` | 140 (2) | bool | Object is visible to accessibility tools (screen readers, tab order) | 🟡 | ignored |
-| `@autoFit` | 140 (2) | token | What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the shape, `def` unset (the style's default) | 🟡 | unreviewed |
-| `@autoFit` = `none` | 104 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Do not autofit | 🟡 | unreviewed |
-| `@autoFit` = `def` | 34 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the style's default applies | 🟡 | ignored |
-| `@autoFit` = `resize` | 2 (2) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` | Resize the shape to fit its text | 🟡 | unreviewed |
+| `@autoFit` | 140 (2) | token | What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies) | 🟡 | mapped |
+| `@autoFit` = `none` | 104 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Do not autofit | 🟡 | mapped |
+| `@autoFit` = `def` | 34 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the layout placeholder's applies | 🟡 | mapped |
+| `@autoFit` = `resize` | 2 (2) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` | Resize the shape to fit its text → `grow` | 🟡 | mapped |
 | `@defHorzAlign` | 140 (2) | token | The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes | 🟡 | ignored |
 | `@defHorzAlign` = `c` | 112 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Centre (shapes) | 🟡 | ignored |
 | `@defHorzAlign` = `l` | 28 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Left (text boxes, placeholders) | 🟡 | ignored |
@@ -2155,7 +2156,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@shdw` = `false` | 112 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | No text shadow | 🟡 | ignored |
 | `@shdw` = `none` | 28 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the style's default applies | 🟡 | ignored |
 | `@state` | 140 (2) | int [98311.0 … 107271.0] | Bit field of editor flags | 🟡 | unreviewed |
-| `@textDir` | 140 (2) | token | Text direction: `horz` horizontal, `rot270` turned a quarter turn, `not` unset (the style's default) | 🟡 | ignored |
+| `@textDir` | 140 (2) | token | Text direction: `horz` horizontal, `rot270` turned a quarter turn → `direction` `vertical270`, `not` unset (the layout placeholder's applies) | 🟡 | mapped |
 | `@timeManagerVisibilityLocked` | 140 (2) | bool | Editor timeline panel lock | 🟡 | ignored |
 | `@typeName` | 140 (2) | empty, token | Name the editor or the source template gives the object (`Text 2`, `Shape 3`, `Icon`); empty when none. The timeline name is `@name` | 🟡 | ignored |
 | `@verG` | 140 (2) | guid | Version GUID, changes on every save | 🟡 | ignored |
@@ -2177,9 +2178,9 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 |---|---|---|---|---|---|
 | (element) | 208 (3) |  | Rectangle with two corners on one side cut (`snip2SameRect`) → `shape` | ✅ | mapped |
 | `@acc` | 104 (3) | bool | Object is visible to accessibility tools (screen readers, tab order) | 🟡 | ignored |
-| `@autoFit` | 104 (3) | token | What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the shape, `def` unset (the style's default) | 🟡 | unreviewed |
-| `@autoFit` = `none` | 78 (3) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Do not autofit | 🟡 | unreviewed |
-| `@autoFit` = `def` | 26 (3) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the style's default applies | 🟡 | ignored |
+| `@autoFit` | 104 (3) | token | What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies) | 🟡 | mapped |
+| `@autoFit` = `none` | 78 (3) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Do not autofit | 🟡 | mapped |
+| `@autoFit` = `def` | 26 (3) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the layout placeholder's applies | 🟡 | mapped |
 | `@defHorzAlign` | 104 (3) | token | The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes | 🟡 | ignored |
 | `@defHorzAlign` = `c` | 101 (3) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
 | `@defHorzAlign` = `l` | 3 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
@@ -2209,7 +2210,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@shdw` = `false` | 78 (3) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | No text shadow | 🟡 | ignored |
 | `@shdw` = `none` | 26 (3) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the style's default applies | 🟡 | ignored |
 | `@state` | 104 (3) | int [98311.0 … 107303.0] | Bit field of editor flags | 🟡 | unreviewed |
-| `@textDir` | 104 (3) | token | Text direction: `horz` horizontal, `rot270` turned a quarter turn, `not` unset (the style's default) | 🟡 | ignored |
+| `@textDir` | 104 (3) | token | Text direction: `horz` horizontal, `rot270` turned a quarter turn → `direction` `vertical270`, `not` unset (the layout placeholder's applies) | 🟡 | mapped |
 | `@timeManagerVisibilityLocked` | 104 (3) | bool | Editor timeline panel lock | 🟡 | ignored |
 | `@typeName` | 104 (3) | empty, text | Name the editor or the source template gives the object (`Text 2`, `Shape 3`, `Icon`); empty when none. The timeline name is `@name` | 🟡 | ignored |
 | `@verG` | 104 (3) | guid | Version GUID, changes on every save | 🟡 | ignored |
@@ -2230,9 +2231,9 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 |---|---|---|---|---|---|
 | (element) | 868 (2) |  | Rectangle with one corner cut (`snip1Rect`) → `shape` | ✅ | mapped |
 | `@acc` | 434 (2) | bool | Object is visible to accessibility tools (screen readers, tab order) | 🟡 | ignored |
-| `@autoFit` | 434 (2) | token | What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the shape, `def` unset (the style's default) | 🟡 | unreviewed |
-| `@autoFit` = `none` | 320 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Do not autofit | 🟡 | unreviewed |
-| `@autoFit` = `def` | 114 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the style's default applies | 🟡 | ignored |
+| `@autoFit` | 434 (2) | token | What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies) | 🟡 | mapped |
+| `@autoFit` = `none` | 320 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Do not autofit | 🟡 | mapped |
+| `@autoFit` = `def` | 114 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the layout placeholder's applies | 🟡 | mapped |
 | `@corner` | 434 (2) | float [0.07730658 … 0.32142857] | Cut size, fraction of the shorter side → `adjust` | 🟡 | mapped |
 | `@defHorzAlign` | 434 (2) | token | The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes | 🟡 | ignored |
 | `@defHorzAlign` = `c` | 310 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Centre (shapes) | 🟡 | ignored |
@@ -2262,7 +2263,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@shdw` = `false` | 322 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | No text shadow | 🟡 | ignored |
 | `@shdw` = `none` | 112 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the style's default applies | 🟡 | ignored |
 | `@state` | 434 (2) | int [74503.0 … 107271.0] | Bit field of editor flags | 🟡 | unreviewed |
-| `@textDir` | 434 (2) | token | Text direction: `horz` horizontal, `rot270` turned a quarter turn, `not` unset (the style's default) | 🟡 | ignored |
+| `@textDir` | 434 (2) | token | Text direction: `horz` horizontal, `rot270` turned a quarter turn → `direction` `vertical270`, `not` unset (the layout placeholder's applies) | 🟡 | mapped |
 | `@timeManagerVisibilityLocked` | 434 (2) | bool | Editor timeline panel lock | 🟡 | ignored |
 | `@typeName` | 434 (2) | empty, text, token | Name the editor or the source template gives the object (`Text 2`, `Shape 3`, `Icon`); empty when none. The timeline name is `@name` | 🟡 | ignored |
 | `@verG` | 434 (2) | guid | Version GUID, changes on every save | 🟡 | ignored |
@@ -2282,11 +2283,11 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 17291 (33) |  | Soft edge effect: size and kind | 🟡 | ignored |
-| `@spread` | 17291 (33) | int [0.0 … 3.0] |  | ❓ | ignored |
-| `@type` | 17291 (33) | token |  | ❓ | ignored |
-| `@type` = `none` | 17288 (33) |  |  | ❓ | ignored |
-| `@type` = `soft3` | 3 (1) |  |  | ❓ | ignored |
+| (element) | 17291 (33) |  | Soft edge effect: size and kind → `soft_edge` on a drawn shape | 🟡 | mapped |
+| `@spread` | 17291 (33) | int [0.0 … 3.0] | Width, slide pixels → `soft_edge` | 🟡 | mapped |
+| `@type` | 17291 (33) | token | `none` is off; otherwise the gallery entry | 🟡 | mapped |
+| `@type` = `none` | 17288 (33) |  | Off | 🟡 | mapped |
+| `@type` = `soft3` | 3 (1) |  | On, as `@type` says | 🟡 | mapped |
 
 ### `solidFill`
 
@@ -2360,9 +2361,9 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 |---|---|---|---|---|---|
 | (element) | 444 (2) |  | Basic shape; the element name names the DrawingML preset → `shape` | ✅ | mapped |
 | `@acc` | 222 (2) | bool | Object is visible to accessibility tools (screen readers, tab order) | 🟡 | ignored |
-| `@autoFit` | 222 (2) | token | What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the shape, `def` unset (the style's default) | 🟡 | ignored |
-| `@autoFit` = `none` | 217 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Do not autofit | 🟡 | unreviewed |
-| `@autoFit` = `def` | 5 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the style's default applies | 🟡 | ignored |
+| `@autoFit` | 222 (2) | token | What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies) | 🟡 | mapped |
+| `@autoFit` = `none` | 217 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Do not autofit | 🟡 | mapped |
+| `@autoFit` = `def` | 5 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the layout placeholder's applies | 🟡 | mapped |
 | `@defHorzAlign` | 222 (2) | token | The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes | 🟡 | ignored |
 | `@defHorzAlign` = `c` | 217 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Centre (shapes) | 🟡 | ignored |
 | `@defHorzAlign` = `l` | 5 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Left (text boxes, placeholders) | 🟡 | ignored |
@@ -2384,7 +2385,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@shdw` = `false` | 217 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | No text shadow | 🟡 | ignored |
 | `@shdw` = `none` | 5 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the style's default applies | 🟡 | ignored |
 | `@state` | 222 (2) | int [74503.0 … 107271.0] | Bit flags: `0x20` hides the object with the timeline's eye → `editor_hidden` and starts hidden; other bits unknown | 🟡 | mapped |
-| `@textDir` | 222 (2) | token | Text direction: `horz` horizontal, `rot270` turned a quarter turn, `not` unset (the style's default) | 🟡 | ignored |
+| `@textDir` | 222 (2) | token | Text direction: `horz` horizontal, `rot270` turned a quarter turn → `direction` `vertical270`, `not` unset (the layout placeholder's applies) | 🟡 | mapped |
 | `@timeManagerVisibilityLocked` | 222 (2) | bool | Editor timeline panel lock | 🟡 | ignored |
 | `@typeName` | 222 (2) | empty, text | Name the editor or the source template gives the object (`Text 2`, `Shape 3`, `Icon`); empty when none. The timeline name is `@name` | 🟡 | ignored |
 | `@verG` | 222 (2) | guid | Version GUID, changes on every save | ✅ | ignored |
@@ -2567,11 +2568,11 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 |---|---|---|---|---|---|
 | (element) | 3066 (33) |  | Text box → `text` object | ✅ | mapped |
 | `@acc` | 3066 (33) | bool | Object is visible to accessibility tools (screen readers, tab order) | 🟡 | ignored |
-| `@autoFit` | 3066 (33) | token | What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the shape, `def` unset (the style's default) | 🟡 | ignored |
-| `@autoFit` = `none` | 1637 (11) | with `@typeName`, `<issues>` | Do not autofit | 🟡 | ignored |
-| `@autoFit` = `def` | 927 (31) | with `<resize>@fontNm` | Unset: the style's default applies | 🟡 | ignored |
-| `@autoFit` = `resize` | 469 (25) | with `<resize>@fontNm`, `<bG>@shine`, `<fmtText>`, `@parentG` | Resize the shape to fit its text | 🟡 | ignored |
-| `@autoFit` = `shrink` | 33 (5) | with `<fmtText>`, `<bG>@shine`, `<resize>@fontNm`, `<extTmLst>` | Shrink the text on overflow | 🟡 | ignored |
+| `@autoFit` | 3066 (33) | token | What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies) | 🟡 | mapped |
+| `@autoFit` = `none` | 1637 (11) | with `@typeName`, `<issues>` | Do not autofit | 🟡 | mapped |
+| `@autoFit` = `def` | 927 (31) | with `<resize>@fontNm` | Unset: the layout placeholder's applies | 🟡 | mapped |
+| `@autoFit` = `resize` | 469 (25) | with `<resize>@fontNm`, `<bG>@shine`, `<fmtText>`, `@parentG` | Resize the shape to fit its text → `grow` | 🟡 | mapped |
+| `@autoFit` = `shrink` | 33 (5) | with `<fmtText>`, `<bG>@shine`, `<resize>@fontNm`, `<extTmLst>` | Shrink the text on overflow → `shrink` | 🟡 | mapped |
 | `@builtInDefaultTextScaleFactor` | 62 (3) | float [1.3333333 … 1.3333334] |  | ❓ | ignored |
 | `@defHorzAlign` | 3066 (33) | token | The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes | 🟡 | ignored |
 | `@editCtx` | 3066 (33) | token | The state the editor was showing for the object when the project was saved (`Normal` or a state name); editor-only | 🟡 | ignored |
@@ -2606,7 +2607,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@shdw` = `false` | 850 (27) | with `<bG>@shine`, `<resize>@fontNm`, `<fmtText>`, `@parentG` | No text shadow | 🟡 | ignored |
 | `@shdw` = `true` | 1 (1) | with `<resize>@fontNm` | Text shadow on | 🟡 | ignored |
 | `@state` | 3066 (33) | int [74247.0 … 123399.0] | Bit flags: `0x20` hides the object with the timeline's eye → `editor_hidden` and starts hidden; other bits unknown | 🟡 | mapped |
-| `@textDir` | 3066 (33) | token | Text direction: `horz` horizontal, `rot270` turned a quarter turn, `not` unset (the style's default) | 🟡 | ignored |
+| `@textDir` | 3066 (33) | token | Text direction: `horz` horizontal, `rot270` turned a quarter turn → `direction` `vertical270`, `not` unset (the layout placeholder's applies) | 🟡 | mapped |
 | `@timeManagerVisibilityLocked` | 3066 (33) | bool | Editor timeline panel lock | 🟡 | ignored |
 | `@typeName` | 3066 (33) | bool, empty, int, text, token [1.0 … 6.0] | Name the editor or the source template gives the object (`Text 2`, `Shape 3`, `Icon`); empty when none. The timeline name is `@name` | 🟡 | ignored |
 | `@verG` | 3066 (33) | guid | Version GUID, changes on every save | ✅ | ignored |
@@ -2740,7 +2741,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 |---|---|---|---|---|---|
 | (element) | 2 (1) |  | Basic shape; the element name names the DrawingML preset → `shape` | ✅ | mapped |
 | `@acc` | 1 (1) | bool | Object is visible to accessibility tools (screen readers, tab order) | 🟡 | ignored |
-| `@autoFit` | 1 (1) | token | What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the shape, `def` unset (the style's default) | 🟡 | ignored |
+| `@autoFit` | 1 (1) | token | What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies) | 🟡 | mapped |
 | `@defHorzAlign` | 1 (1) | token | The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes | 🟡 | ignored |
 | `@editCtx` | 1 (1) | token | The state the editor was showing for the object when the project was saved (`Normal` or a state name); editor-only | 🟡 | ignored |
 | `@g` | 1 (1) | guid | Object id; links triggers, groups, motion paths and states to the object | ✅ | parsed |
@@ -2754,7 +2755,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@rtl` | 1 (1) | bool | Right-to-left text in the object; always `false` in the samples | 🟡 | ignored |
 | `@shdw` | 1 (1) | bool | Text shadow switch of the object's text: `true` on, `false` off, `none` unset (the style's default) | 🟡 | ignored |
 | `@state` | 1 (1) | int [107271.0 … 107271.0] | Bit flags: `0x20` hides the object with the timeline's eye → `editor_hidden` and starts hidden; other bits unknown | 🟡 | mapped |
-| `@textDir` | 1 (1) | token | Text direction: `horz` horizontal, `rot270` turned a quarter turn, `not` unset (the style's default) | 🟡 | ignored |
+| `@textDir` | 1 (1) | token | Text direction: `horz` horizontal, `rot270` turned a quarter turn → `direction` `vertical270`, `not` unset (the layout placeholder's applies) | 🟡 | mapped |
 | `@timeManagerVisibilityLocked` | 1 (1) | bool | Editor timeline panel lock | 🟡 | ignored |
 | `@typeName` | 1 (1) | text | Name the editor or the source template gives the object (`Text 2`, `Shape 3`, `Icon`); empty when none. The timeline name is `@name` | 🟡 | ignored |
 | `@verG` | 1 (1) | guid | Version GUID, changes on every save | ✅ | ignored |
@@ -2771,9 +2772,9 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 |---|---|---|---|---|---|
 | (element) | 532 (3) |  | Basic shape; the element name names the DrawingML preset → `shape` | ✅ | mapped |
 | `@acc` | 266 (3) | bool | Object is visible to accessibility tools (screen readers, tab order) | 🟡 | ignored |
-| `@autoFit` | 266 (3) | token | What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the shape, `def` unset (the style's default) | 🟡 | ignored |
-| `@autoFit` = `none` | 264 (3) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` | Do not autofit | 🟡 | unreviewed |
-| `@autoFit` = `def` | 2 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the style's default applies | 🟡 | ignored |
+| `@autoFit` | 266 (3) | token | What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies) | 🟡 | mapped |
+| `@autoFit` = `none` | 264 (3) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` | Do not autofit | 🟡 | mapped |
+| `@autoFit` = `def` | 2 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the layout placeholder's applies | 🟡 | mapped |
 | `@defHorzAlign` | 266 (3) | token | The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes | 🟡 | ignored |
 | `@defHorzAlign` = `c` | 264 (3) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` | Centre (shapes) | 🟡 | ignored |
 | `@defHorzAlign` = `l` | 2 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Left (text boxes, placeholders) | 🟡 | ignored |
@@ -2796,7 +2797,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@shdw` = `false` | 264 (3) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` | No text shadow | 🟡 | ignored |
 | `@shdw` = `none` | 2 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the style's default applies | 🟡 | ignored |
 | `@state` | 266 (3) | int [106759.0 … 107271.0] | Bit flags: `0x20` hides the object with the timeline's eye → `editor_hidden` and starts hidden; other bits unknown | 🟡 | mapped |
-| `@textDir` | 266 (3) | token | Text direction: `horz` horizontal, `rot270` turned a quarter turn, `not` unset (the style's default) | 🟡 | ignored |
+| `@textDir` | 266 (3) | token | Text direction: `horz` horizontal, `rot270` turned a quarter turn → `direction` `vertical270`, `not` unset (the layout placeholder's applies) | 🟡 | mapped |
 | `@timeManagerVisibilityLocked` | 266 (3) | bool | Editor timeline panel lock | 🟡 | ignored |
 | `@typeName` | 266 (3) | empty | Name the editor or the source template gives the object (`Text 2`, `Shape 3`, `Icon`); empty when none. The timeline name is `@name` | 🟡 | ignored |
 | `@v` | 266 (3) | float [0.5 … 0.5] |  | ❓ | ignored |

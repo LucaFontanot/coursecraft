@@ -1070,6 +1070,17 @@ names, look and wording. Each `.story` gap needs a sample from the backlog in
 
 Map what CourseCraft already has; each row comes out of the import report.
 
+**Built:** glow and soft edges, line arrow ends, autofit, text direction, text links (to a slide,
+a scene or a web address), `OnDrop` and `OnIntersect`, `@seek`, `@resetMode`, dialog layers, cue
+points, media trim, `@hideToc`, the swipes in `navData`, the start scene, the publish standard and
+LMS status, the player's logo, its Transcript tab and the language of its strings.
+
+**Waiting for a sample** (the field is not documented, or no project seen so far uses it): `@opac`,
+`keyPress`, `LightboxSlide`, `@top`, slide-level clicks, "stop intersecting", web objects, scrolling
+panels, markers, timers, meters, YouTube and Vimeo, radial gradients, reflections, the rest of the
+effect registry, background audio, resources and glossary items, the sound options `loop` and
+`mute`, drag-and-drop snap and return.
+
 - Objects: `@opac` → `opacity`; every gradient stop and angle (linear) instead of the
   first stop (done in M82; radial stays); glow (`bG/glow`) → `glow`; picture crop → `crop` (done in M82); line arrow ends; standalone radio
   buttons (✅ as label, circle and button-set triggers, like check boxes); web objects → `web`; scrolling panels, markers, timers and progress

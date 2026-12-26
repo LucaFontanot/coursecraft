@@ -42,13 +42,13 @@ element! {
 token_enum! {
     /// The values of `<feedBackLayer>`'s `@resetMode`.
     FeedBackLayerResetMode {
-        /// `auto`: ❓ Not studied yet.
+        /// `auto`: The default.
         ///
-        /// ❓ Import: ignored.
+        /// 🟡 Import: mapped.
         Auto = "auto",
-        /// `n`: ❓ Not studied yet.
+        /// `n`: → `resume`.
         ///
-        /// ❓ Import: ignored.
+        /// 🟡 Import: mapped.
         N = "n",
     }
 }
@@ -56,13 +56,13 @@ token_enum! {
 token_enum! {
     /// The values of `<feedBackLayer>`'s `@seek`.
     FeedBackLayerSeek {
-        /// `n`: ❓ Not studied yet.
+        /// `n`: → `no`.
         ///
-        /// ❓ Import: ignored.
+        /// 🟡 Import: mapped.
         N = "n",
-        /// `auto`: ❓ Not studied yet.
+        /// `auto`: The default.
         ///
-        /// ❓ Import: ignored.
+        /// 🟡 Import: mapped.
         Auto = "auto",
     }
 }
@@ -88,9 +88,9 @@ element! {
         ///
         /// 🟡 Import: mapped. Seen as: empty, token.
         default_name: String = "defaultName",
-        /// `@describedBy`: Accessibility links.
+        /// `@describedBy`: The object that describes the dialog → `dialog_description`, when it is on the layer.
         ///
-        /// 🟡 Import: ignored. Seen as: guid.
+        /// 🟡 Import: mapped. Seen as: guid.
         described_by: Guid = "describedBy",
         /// `@g`: Surface id; slides are found by it from jumps, layers from show/hide actions.
         ///
@@ -108,9 +108,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         is_drawing_theme_upgraded: Flag = "isDrawingThemeUpgraded",
-        /// `@labeledBy`: Accessibility links.
+        /// `@labeledBy`: The object that names the dialog → `dialog_label`, when it is on the layer.
         ///
-        /// 🟡 Import: ignored. Seen as: guid.
+        /// 🟡 Import: mapped. Seen as: guid.
         labeled_by: Guid = "labeledBy",
         /// `@layoutG`: Layout the surface is made from, by the layout's `internalG` (or `g`). A layout other than the slide's draws its own objects under the layer's and its placeholders shape the layer's text.
         ///
@@ -128,13 +128,13 @@ element! {
         ///
         /// ✅ Import: mapped. Seen as: bool.
         pause: Flag = "pause",
-        /// `@presentAs`: How the layer is presented.
+        /// `@presentAs`: How the layer is presented: `Layer` in every sample; `Dialog` → `presentation: dialog`.
         ///
-        /// ❓ Import: ignored. Seen as: token.
+        /// ❓ Import: mapped. Seen as: token.
         present_as: String = "presentAs",
-        /// `@resetMode`: Revisit behaviour: `auto` resumes saved state, `y` resets, `n` keeps.
+        /// `@resetMode`: Revisit behaviour → `revisit`: `auto` resumes saved state, `y` resets, `n` keeps.
         ///
-        /// 🟡 Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         reset_mode: FeedBackLayerResetMode = "resetMode",
         /// `@resetModeInheritable`: ❓ Not studied yet.
         ///
@@ -144,9 +144,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: empty.
         role: String = "role",
-        /// `@seek`: Allow seeking.
+        /// `@seek`: Allow seeking → `allow_seek`.
         ///
-        /// 🟡 Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         seek: FeedBackLayerSeek = "seek",
         /// `@seekInheritable`: Seek setting inherited.
         ///
@@ -254,9 +254,9 @@ element! {
         ///
         /// 🟡 Import: mapped. Seen as: bool.
         next: Flag = "next",
-        /// `@nextGesture`: One player control (`prev`, `next`, `submit`, `menu`, `res`, `glos`, `notes`, `seek`, `replay`, `play`, `search`, swipe gestures)
+        /// `@nextGesture`: Swipe to the next slide; `false` → `player.swipe_next: false`.
         ///
-        /// 🟡 Import: ignored. Seen as: bool.
+        /// 🟡 Import: mapped. Seen as: bool.
         next_gesture: Flag = "nextGesture",
         /// `@notes`: One player control (`prev`, `next`, `submit`, `menu`, `res`, `glos`, `notes`, `seek`, `replay`, `play`, `search`, swipe gestures)
         ///
@@ -270,9 +270,9 @@ element! {
         ///
         /// 🟡 Import: mapped. Seen as: bool.
         prev: Flag = "prev",
-        /// `@prevGesture`: One player control (`prev`, `next`, `submit`, `menu`, `res`, `glos`, `notes`, `seek`, `replay`, `play`, `search`, swipe gestures)
+        /// `@prevGesture`: Swipe to the previous slide; `false` → `player.swipe_prev: false`.
         ///
-        /// 🟡 Import: ignored. Seen as: bool.
+        /// 🟡 Import: mapped. Seen as: bool.
         prev_gesture: Flag = "prevGesture",
         /// `@replay`: One player control (`prev`, `next`, `submit`, `menu`, `res`, `glos`, `notes`, `seek`, `replay`, `play`, `search`, swipe gestures)
         ///
@@ -452,17 +452,17 @@ token_enum! {
 token_enum! {
     /// The values of `<sld>`'s `@resetMode`.
     SldResetMode {
-        /// `auto`: See `@resetMode`.
+        /// `auto`: The default.
         ///
-        /// 🟡 Import: ignored.
+        /// 🟡 Import: mapped.
         Auto = "auto",
-        /// `n`: See `@resetMode`.
+        /// `n`: → `resume`.
         ///
-        /// 🟡 Import: ignored.
+        /// 🟡 Import: mapped.
         N = "n",
-        /// `y`: See `@resetMode`.
+        /// `y`: → `reset`.
         ///
-        /// 🟡 Import: ignored.
+        /// 🟡 Import: mapped.
         Y = "y",
     }
 }
@@ -502,9 +502,9 @@ element! {
         ///
         /// ✅ Import: parsed. Seen as: guid.
         g: Guid = "g",
-        /// `@hideToc`: Hidden from the menu.
+        /// `@hideToc`: Hidden from the menu → `hide_from_menu`.
         ///
-        /// 🟡 Import: ignored. Seen as: bool.
+        /// 🟡 Import: mapped. Seen as: bool.
         hide_toc: Flag = "hideToc",
         /// `@id`: Small index within the parent.
         ///
@@ -534,9 +534,9 @@ element! {
         ///
         /// ✅ Import: mapped. Seen as: empty, text, token.
         name: String = "name",
-        /// `@resetMode`: Revisit behaviour: `auto` resumes saved state, `y` resets, `n` keeps.
+        /// `@resetMode`: Revisit behaviour → `revisit`: `auto` resumes saved state, `y` resets, `n` keeps.
         ///
-        /// 🟡 Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         reset_mode: SldResetMode = "resetMode",
         /// `@role`: Empty for content; on masters and layouts the kind (`Content`, `Feedback`, `Correct`, `Incorrect`, `TryAgain`, `Review`, `Blank`, …)
         ///
@@ -588,17 +588,17 @@ element! {
 token_enum! {
     /// The values of `<sldLayer>`'s `@resetMode`.
     SldLayerResetMode {
-        /// `auto`: See `@resetMode`.
+        /// `auto`: The default.
         ///
-        /// 🟡 Import: ignored.
+        /// 🟡 Import: mapped.
         Auto = "auto",
-        /// `y`: See `@resetMode`.
+        /// `y`: → `reset`.
         ///
-        /// 🟡 Import: ignored.
+        /// 🟡 Import: mapped.
         Y = "y",
-        /// `n`: ❓ Not studied yet.
+        /// `n`: → `resume`.
         ///
-        /// ❓ Import: ignored.
+        /// 🟡 Import: mapped.
         N = "n",
     }
 }
@@ -620,17 +620,17 @@ token_enum! {
 token_enum! {
     /// The values of `<sldLayer>`'s `@seek`.
     SldLayerSeek {
-        /// `auto`: ❓ Not studied yet.
+        /// `auto`: The default.
         ///
-        /// ❓ Import: ignored.
+        /// 🟡 Import: mapped.
         Auto = "auto",
-        /// `n`: ❓ Not studied yet.
+        /// `n`: → `no`.
         ///
-        /// ❓ Import: ignored.
+        /// 🟡 Import: mapped.
         N = "n",
-        /// `y`: ❓ Not studied yet.
+        /// `y`: → `yes`.
         ///
-        /// ❓ Import: ignored.
+        /// 🟡 Import: mapped.
         Y = "y",
     }
 }
@@ -648,9 +648,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: token.
         clr_scheme: String = "clrScheme",
-        /// `@describedBy`: Accessibility links.
+        /// `@describedBy`: The object that describes the dialog → `dialog_description`, when it is on the layer.
         ///
-        /// 🟡 Import: ignored. Seen as: guid.
+        /// 🟡 Import: mapped. Seen as: guid.
         described_by: Guid = "describedBy",
         /// `@g`: Surface id; slides are found by it from jumps, layers from show/hide actions.
         ///
@@ -676,9 +676,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         is_drawing_theme_upgraded: Flag = "isDrawingThemeUpgraded",
-        /// `@labeledBy`: Accessibility links.
+        /// `@labeledBy`: The object that names the dialog → `dialog_label`, when it is on the layer.
         ///
-        /// 🟡 Import: ignored. Seen as: guid.
+        /// 🟡 Import: mapped. Seen as: guid.
         labeled_by: Guid = "labeledBy",
         /// `@layoutG`: Layout the surface is made from, by the layout's `internalG` (or `g`)
         ///
@@ -696,13 +696,13 @@ element! {
         ///
         /// ✅ Import: mapped. Seen as: bool.
         pause: Flag = "pause",
-        /// `@presentAs`: How the layer is presented.
+        /// `@presentAs`: How the layer is presented: `Layer` in every sample; `Dialog` → `presentation: dialog`.
         ///
-        /// ❓ Import: ignored. Seen as: token.
+        /// ❓ Import: mapped. Seen as: token.
         present_as: String = "presentAs",
-        /// `@resetMode`: Revisit behaviour: `auto` resumes saved state, `y` resets, `n` keeps.
+        /// `@resetMode`: Revisit behaviour → `revisit`: `auto` resumes saved state, `y` resets, `n` keeps.
         ///
-        /// 🟡 Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         reset_mode: SldLayerResetMode = "resetMode",
         /// `@resetModeInheritable`: ❓ Not studied yet.
         ///
@@ -712,9 +712,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: empty.
         role: String = "role",
-        /// `@seek`: Allow seeking.
+        /// `@seek`: Allow seeking → `allow_seek`.
         ///
-        /// 🟡 Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         seek: SldLayerSeek = "seek",
         /// `@showG`: Trigger parameter: layer `showSubSlide` shows.
         ///

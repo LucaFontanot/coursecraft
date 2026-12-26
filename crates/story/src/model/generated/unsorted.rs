@@ -814,9 +814,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         acc: Flag = "acc",
-        /// `@autoFit`: What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the shape, `def` unset (the style's default)
+        /// `@autoFit`: What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies)
         ///
-        /// 🟡 Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         auto_fit: String = "autoFit",
         /// `@defHorzAlign`: The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes.
         ///
@@ -870,9 +870,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: int [107271.0 … 107271.0].
         state: Num = "state",
-        /// `@textDir`: Text direction: `horz` horizontal, `rot270` turned a quarter turn, `not` unset (the style's default)
+        /// `@textDir`: Text direction: `horz` horizontal, `rot270` turned a quarter turn → `direction` `vertical270`, `not` unset (the layout placeholder's applies)
         ///
-        /// 🟡 Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         text_dir: String = "textDir",
         /// `@timeManagerVisibilityLocked`: Editor timeline panel lock.
         ///

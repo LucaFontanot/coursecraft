@@ -868,9 +868,9 @@ element! {
 }
 
 element! {
-    /// `<logo>`: Player logo picture.
+    /// `<logo>`: Player logo picture → `player.logo`, unless `logo_enabled` is off.
     ///
-    /// 🟡 Import: ignored.
+    /// 🟡 Import: mapped.
     ///
     /// Inside: `player`.
     Logo = "logo" {
@@ -878,9 +878,9 @@ element! {
         ///
         /// ❓ Import: ignored. Seen as: empty.
         asset_name: String = "AssetName",
-        /// `@assetguid`: ❓ Not studied yet.
+        /// `@assetguid`: The picture in the media library.
         ///
-        /// ❓ Import: ignored. Seen as: guid.
+        /// 🟡 Import: mapped. Seen as: guid.
         assetguid: Guid = "assetguid",
         /// `@imageSourceType`: ❓ Not studied yet.
         ///
@@ -1440,13 +1440,13 @@ element! {
 token_enum! {
     /// The values of `<textlabels>`'s `@code`.
     TextlabelsCode {
-        /// `en-US`: ❓ Not studied yet.
+        /// `en-US`: The default: says nothing about the text.
         ///
-        /// ❓ Import: ignored.
+        /// 🟡 Import: mapped.
         EnUS = "en-US",
-        /// `it-IT`: ❓ Not studied yet.
+        /// `it-IT`: → `language`.
         ///
-        /// ❓ Import: ignored.
+        /// 🟡 Import: mapped.
         ItIT = "it-IT",
     }
 }
@@ -1454,15 +1454,15 @@ token_enum! {
 element! {
     /// `<textlabels>`: Player text labels for one language.
     ///
-    /// 🟡 Import: ignored.
+    /// 🟡 Import: mapped.
     ///
     /// Inside: `player`.
     ///
     /// Holds: `IsMaster`, `Modified`, `strings`.
     Textlabels = "textlabels" {
-        /// `@code`: ❓ Not studied yet.
+        /// `@code`: Language of the labels → `language`; `en-US`, what a project starts with, leaves it unset.
         ///
-        /// ❓ Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         code: TextlabelsCode = "code",
         /// `@language`: ❓ Not studied yet.
         ///

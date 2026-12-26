@@ -248,13 +248,13 @@ element! {
 token_enum! {
     /// The values of `<btnPh>`'s `@autoFit`.
     BtnPhAutoFit {
-        /// `def`: Unset: the style's default applies.
+        /// `def`: Unset: the layout placeholder's applies.
         ///
-        /// 🟡 Import: ignored.
+        /// 🟡 Import: mapped.
         Def = "def",
         /// `none`: Do not autofit.
         ///
-        /// 🟡 Import: ignored.
+        /// 🟡 Import: mapped.
         None = "none",
     }
 }
@@ -392,9 +392,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         acc: Flag = "acc",
-        /// `@autoFit`: What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the shape, `def` unset (the style's default)
+        /// `@autoFit`: What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies)
         ///
-        /// 🟡 Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         auto_fit: BtnPhAutoFit = "autoFit",
         /// `@builtInDefaultTextScaleFactor`: ❓ Not studied yet.
         ///
@@ -476,9 +476,9 @@ element! {
         ///
         /// ❓ Import: ignored. Seen as: token.
         style: BtnPhStyle = "style",
-        /// `@textDir`: Text direction: `horz` horizontal, `rot270` turned a quarter turn, `not` unset (the style's default)
+        /// `@textDir`: Text direction: `horz` horizontal, `rot270` turned a quarter turn → `direction` `vertical270`, `not` unset (the layout placeholder's applies)
         ///
-        /// 🟡 Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         text_dir: String = "textDir",
         /// `@timeManagerVisibilityLocked`: Editor timeline panel lock.
         ///
@@ -1524,21 +1524,21 @@ element! {
 token_enum! {
     /// The values of `<ph>`'s `@autoFit`.
     PhAutoFit {
-        /// `def`: Unset: the style's default applies.
+        /// `def`: Unset: the layout placeholder's applies.
         ///
-        /// 🟡 Import: ignored.
+        /// 🟡 Import: mapped.
         Def = "def",
         /// `none`: Do not autofit.
         ///
-        /// 🟡 Import: ignored.
+        /// 🟡 Import: mapped.
         None = "none",
-        /// `resize`: Resize the shape to fit its text.
+        /// `resize`: Resize the shape to fit its text → `grow`.
         ///
-        /// 🟡 Import: ignored.
+        /// 🟡 Import: mapped.
         Resize = "resize",
-        /// `shrink`: Shrink the text on overflow.
+        /// `shrink`: Shrink the text on overflow → `shrink`.
         ///
-        /// 🟡 Import: ignored.
+        /// 🟡 Import: mapped.
         Shrink = "shrink",
     }
 }
@@ -1720,9 +1720,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         acc: Flag = "acc",
-        /// `@autoFit`: What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the shape, `def` unset (the style's default)
+        /// `@autoFit`: What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies)
         ///
-        /// 🟡 Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         auto_fit: PhAutoFit = "autoFit",
         /// `@builtInDefaultTextScaleFactor`: ❓ Not studied yet.
         ///
@@ -1804,9 +1804,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: token.
         sub_type: PhSubType = "subType",
-        /// `@textDir`: Text direction: `horz` horizontal, `rot270` turned a quarter turn, `not` unset (the style's default)
+        /// `@textDir`: Text direction: `horz` horizontal, `rot270` turned a quarter turn → `direction` `vertical270`, `not` unset (the layout placeholder's applies)
         ///
-        /// 🟡 Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         text_dir: String = "textDir",
         /// `@timeManagerVisibilityLocked`: Editor timeline panel lock.
         ///

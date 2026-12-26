@@ -11,12 +11,14 @@ use serde_json::{Map, Value, json};
 use super::colors::Palette;
 use super::context::Ctx;
 use super::forms;
+use super::links;
 use super::objects::{self, PendingTrigger, SlideCx, TrigEl};
+use super::options;
 use super::questions;
 use super::text::{self, Fonts};
 use super::timeline;
 use super::triggers::{self, SlideInfo};
-use super::values::{elements, guid};
+use super::values::{elements, flag, guid};
 use crate::model::{Element, Item, Note, Ph, ShapeLst, TmProps, Trans};
 
 /// `trans`: the transition into the slide.
@@ -212,6 +214,7 @@ pub(crate) fn convert<'a>(
 ) -> Value {
     let mut scx = SlideCx::new(slide_no, palette, fonts);
     scx.present = guids_in(root);
+    scx.links = links::of_slide(cx, slide_no, root);
     if let Some((_, layout)) = parts {
         scx.placeholders = placeholders_of(layout);
     }
@@ -358,6 +361,11 @@ pub(crate) fn convert<'a>(
     };
     s.insert("title".into(), json!(title));
     s.insert("duration_ms".into(), json!(duration(root)));
+    options::revisit(root, &mut s);
+    options::cue_points(root, &mut s);
+    if flag(root, "hideToc") == Some(true) {
+        s.insert("hide_from_menu".into(), json!(true));
+    }
     let (background, note) = super::masters::Background::of(root, palette);
     background.apply(&mut s);
     if let Some(note) = note {
@@ -372,9 +380,10 @@ pub(crate) fn convert<'a>(
         .iter()
         .zip(layer_ids.iter())
         .zip(layer_objects.into_iter().zip(layer_triggers))
-        .map(|((l, lid), (objs, trigs))| {
+        .enumerate()
+        .map(|(i, ((l, lid), (objs, trigs)))| {
             let groups = take_used_groups(&mut records, &objs);
-            layer_json(l, lid, objs, trigs, groups)
+            layer_json(&scx, (i, *l), lid, objs, trigs, groups)
         })
         .collect();
     if !layers.is_empty() {
@@ -419,7 +428,8 @@ fn take_used_groups(records: &mut Vec<Value>, objects: &[Value]) -> Vec<Value> {
 }
 
 fn layer_json(
-    l: &Item,
+    scx: &SlideCx<'_>,
+    (index, l): (usize, &Item),
     id: &str,
     objects: Vec<Value>,
     triggers: Vec<Value>,
@@ -449,6 +459,10 @@ fn layer_json(
     m.insert("id".into(), json!(id));
     m.insert("name".into(), json!(name));
     m.insert("duration_ms".into(), json!(duration(l)));
+    options::revisit(l, &mut m);
+    options::seek(l, &mut m);
+    options::cue_points(l, &mut m);
+    options::dialog(scx, l, index, &objects, &mut m);
     if !objects.is_empty() {
         m.insert("objects".into(), Value::Array(objects));
     }

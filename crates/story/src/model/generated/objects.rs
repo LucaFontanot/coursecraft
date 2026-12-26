@@ -80,9 +80,9 @@ element! {
         ///
         /// ❓ Import: ignored. Seen as: float, int [0.0 … 359.7454].
         angle2: Num = "angle2",
-        /// `@autoFit`: What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the shape, `def` unset (the style's default)
+        /// `@autoFit`: What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies)
         ///
-        /// 🟡 Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         auto_fit: String = "autoFit",
         /// `@defHorzAlign`: The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes.
         ///
@@ -132,9 +132,9 @@ element! {
         ///
         /// 🟡 Import: mapped. Seen as: int [74503.0 … 74503.0].
         state: Num = "state",
-        /// `@textDir`: Text direction: `horz` horizontal, `rot270` turned a quarter turn, `not` unset (the style's default)
+        /// `@textDir`: Text direction: `horz` horizontal, `rot270` turned a quarter turn → `direction` `vertical270`, `not` unset (the layout placeholder's applies)
         ///
-        /// 🟡 Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         text_dir: String = "textDir",
         /// `@timeManagerVisibilityLocked`: Editor timeline panel lock.
         ///
@@ -246,21 +246,21 @@ token_enum! {
 token_enum! {
     /// The values of `<begin>`'s `@type`.
     BeginType {
-        /// `def`: ❓ Not studied yet.
+        /// `def`: Not set: no arrowhead.
         ///
-        /// ❓ Import: ignored.
+        /// 🟡 Import: mapped.
         Def = "def",
-        /// `none`: ❓ Not studied yet.
+        /// `none`: No arrowhead.
         ///
-        /// ❓ Import: ignored.
+        /// 🟡 Import: mapped.
         None = "none",
     }
 }
 
 element! {
-    /// `<begin>`: Arrowhead at the start of a line: type and size.
+    /// `<begin>`: Arrowhead at the start of a line: type and size → `start_end`.
     ///
-    /// 🟡 Import: ignored.
+    /// 🟡 Import: mapped.
     ///
     /// Inside: `arrow`.
     Begin = "begin" {
@@ -268,9 +268,9 @@ element! {
         ///
         /// ❓ Import: ignored. Seen as: token.
         sz: BeginSz = "sz",
-        /// `@type`: ❓ Not studied yet.
+        /// `@type`: Kind of arrowhead: `triangle`, `stealth`, `arrow`, `open`, `diamond`, `oval` → `start_end`.
         ///
-        /// ❓ Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         type_: BeginType = "type",
     }
 }
@@ -480,17 +480,17 @@ element! {
 token_enum! {
     /// The values of `<btn>`'s `@autoFit`.
     BtnAutoFit {
-        /// `def`: Unset: the style's default applies.
+        /// `def`: Unset: the layout placeholder's applies.
         ///
-        /// 🟡 Import: ignored.
+        /// 🟡 Import: mapped.
         Def = "def",
         /// `none`: Do not autofit.
         ///
-        /// 🟡 Import: ignored.
+        /// 🟡 Import: mapped.
         None = "none",
-        /// `shrink`: Shrink the text on overflow.
+        /// `shrink`: Shrink the text on overflow → `shrink`.
         ///
-        /// 🟡 Import: ignored.
+        /// 🟡 Import: mapped.
         Shrink = "shrink",
     }
 }
@@ -662,9 +662,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         acc: Flag = "acc",
-        /// `@autoFit`: What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the shape, `def` unset (the style's default)
+        /// `@autoFit`: What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies)
         ///
-        /// 🟡 Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         auto_fit: BtnAutoFit = "autoFit",
         /// `@defHorzAlign`: The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes.
         ///
@@ -742,9 +742,9 @@ element! {
         ///
         /// ❓ Import: ignored. Seen as: token.
         style: BtnStyle = "style",
-        /// `@textDir`: Text direction: `horz` horizontal, `rot270` turned a quarter turn, `not` unset (the style's default)
+        /// `@textDir`: Text direction: `horz` horizontal, `rot270` turned a quarter turn → `direction` `vertical270`, `not` unset (the layout placeholder's applies)
         ///
-        /// 🟡 Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         text_dir: String = "textDir",
         /// `@timeManagerVisibilityLocked`: Editor timeline panel lock.
         ///
@@ -926,17 +926,17 @@ element! {
 token_enum! {
     /// The values of `<checkBox>`'s `@autoFit`.
     CheckBoxAutoFit {
-        /// `def`: Unset: the style's default applies.
+        /// `def`: Unset: the layout placeholder's applies.
         ///
-        /// 🟡 Import: ignored.
+        /// 🟡 Import: mapped.
         Def = "def",
-        /// `resize`: Resize the shape to fit its text.
+        /// `resize`: Resize the shape to fit its text → `grow`.
         ///
-        /// 🟡 Import: unreviewed.
+        /// 🟡 Import: mapped.
         Resize = "resize",
         /// `none`: Do not autofit.
         ///
-        /// 🟡 Import: unreviewed.
+        /// 🟡 Import: mapped.
         None = "none",
     }
 }
@@ -1070,9 +1070,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         acc: Flag = "acc",
-        /// `@autoFit`: What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the shape, `def` unset (the style's default)
+        /// `@autoFit`: What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies)
         ///
-        /// 🟡 Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         auto_fit: CheckBoxAutoFit = "autoFit",
         /// `@builtInDefaultTextScaleFactor`: ❓ Not studied yet.
         ///
@@ -1138,9 +1138,9 @@ element! {
         ///
         /// ❓ Import: ignored. Seen as: token.
         style: CheckBoxStyle = "style",
-        /// `@textDir`: Text direction: `horz` horizontal, `rot270` turned a quarter turn, `not` unset (the style's default)
+        /// `@textDir`: Text direction: `horz` horizontal, `rot270` turned a quarter turn → `direction` `vertical270`, `not` unset (the layout placeholder's applies)
         ///
-        /// 🟡 Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         text_dir: String = "textDir",
         /// `@timeManagerVisibilityLocked`: Editor timeline panel lock.
         ///
@@ -1186,9 +1186,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         acc: Flag = "acc",
-        /// `@autoFit`: What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the shape, `def` unset (the style's default)
+        /// `@autoFit`: What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies)
         ///
-        /// 🟡 Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         auto_fit: String = "autoFit",
         /// `@cx`: ❓ Not studied yet.
         ///
@@ -1258,9 +1258,9 @@ element! {
         ///
         /// 🟡 Import: mapped. Seen as: int [107271.0 … 107271.0].
         state: Num = "state",
-        /// `@textDir`: Text direction: `horz` horizontal, `rot270` turned a quarter turn, `not` unset (the style's default)
+        /// `@textDir`: Text direction: `horz` horizontal, `rot270` turned a quarter turn → `direction` `vertical270`, `not` unset (the layout placeholder's applies)
         ///
-        /// 🟡 Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         text_dir: String = "textDir",
         /// `@timeManagerVisibilityLocked`: Editor timeline panel lock.
         ///
@@ -2050,21 +2050,21 @@ token_enum! {
 token_enum! {
     /// The values of `<end>`'s `@type`.
     EndType {
-        /// `def`: Line end arrow.
+        /// `def`: Not set: no arrowhead.
         ///
-        /// 🟡 Import: ignored.
+        /// 🟡 Import: mapped.
         Def = "def",
-        /// `none`: Line end arrow.
+        /// `none`: No arrowhead.
         ///
-        /// 🟡 Import: ignored.
+        /// 🟡 Import: mapped.
         None = "none",
     }
 }
 
 element! {
-    /// `<end>`: Line end arrow.
+    /// `<end>`: Arrowhead at the end of a line: type and size → `end_end`.
     ///
-    /// 🟡 Import: ignored.
+    /// 🟡 Import: mapped.
     ///
     /// Inside: `arrow`.
     End = "end" {
@@ -2072,9 +2072,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: token.
         sz: EndSz = "sz",
-        /// `@type`: Line end arrow.
+        /// `@type`: Kind of arrowhead: `triangle`, `stealth`, `arrow`, `open`, `diamond`, `oval` → `end_end`.
         ///
-        /// 🟡 Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         type_: EndType = "type",
     }
 }
@@ -2418,65 +2418,65 @@ element! {
 token_enum! {
     /// The values of `<glow>`'s `@type`.
     GlowType {
-        /// `none`: ❓ Not studied yet.
+        /// `none`: Off.
         ///
-        /// ❓ Import: ignored.
+        /// 🟡 Import: mapped.
         None = "none",
-        /// `accent5_7`: ❓ Not studied yet.
+        /// `accent5_7`: On, as `@type` says.
         ///
-        /// ❓ Import: ignored.
+        /// 🟡 Import: mapped.
         Accent57 = "accent5_7",
-        /// `accent1_24`: ❓ Not studied yet.
+        /// `accent1_24`: On, as `@type` says.
         ///
-        /// ❓ Import: ignored.
+        /// 🟡 Import: mapped.
         Accent124 = "accent1_24",
-        /// `accent5_15`: ❓ Not studied yet.
+        /// `accent5_15`: On, as `@type` says.
         ///
-        /// ❓ Import: ignored.
+        /// 🟡 Import: mapped.
         Accent515 = "accent5_15",
-        /// `accent2_15`: ❓ Not studied yet.
+        /// `accent2_15`: On, as `@type` says.
         ///
-        /// ❓ Import: ignored.
+        /// 🟡 Import: mapped.
         Accent215 = "accent2_15",
-        /// `accent5_24`: ❓ Not studied yet.
+        /// `accent5_24`: On, as `@type` says.
         ///
-        /// ❓ Import: ignored.
+        /// 🟡 Import: mapped.
         Accent524 = "accent5_24",
-        /// `accent5_11`: ❓ Not studied yet.
+        /// `accent5_11`: On, as `@type` says.
         ///
-        /// ❓ Import: ignored.
+        /// 🟡 Import: mapped.
         Accent511 = "accent5_11",
-        /// `accent6_24`: ❓ Not studied yet.
+        /// `accent6_24`: On, as `@type` says.
         ///
-        /// ❓ Import: ignored.
+        /// 🟡 Import: mapped.
         Accent624 = "accent6_24",
-        /// `accent2_24`: ❓ Not studied yet.
+        /// `accent2_24`: On, as `@type` says.
         ///
-        /// ❓ Import: ignored.
+        /// 🟡 Import: mapped.
         Accent224 = "accent2_24",
-        /// `accent6_7`: ❓ Not studied yet.
+        /// `accent6_7`: On, as `@type` says.
         ///
-        /// ❓ Import: ignored.
+        /// 🟡 Import: mapped.
         Accent67 = "accent6_7",
     }
 }
 
 element! {
-    /// `<glow>`: Glow effect: size and kind.
+    /// `<glow>`: Glow effect: size, kind and colour (`clr`) → `glow`.
     ///
-    /// 🟡 Import: ignored.
+    /// 🟡 Import: mapped.
     ///
     /// Inside: `bG`, `bg`, `btnBg`.
     ///
     /// Holds: `clr`.
     Glow = "glow" {
-        /// `@spread`: ❓ Not studied yet.
+        /// `@spread`: Size, slide pixels → `glow.size`.
         ///
-        /// ❓ Import: ignored. Seen as: int [0.0 … 24.0].
+        /// 🟡 Import: mapped. Seen as: int [0.0 … 24.0].
         spread: Num = "spread",
-        /// `@type`: ❓ Not studied yet.
+        /// `@type`: `none` is off; otherwise the gallery entry, a scheme colour and a size (the colour and `@spread` say the same)
         ///
-        /// ❓ Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         type_: GlowType = "type",
     }
 }
@@ -3588,11 +3588,11 @@ token_enum! {
     MinusAutoFit {
         /// `none`: Do not autofit.
         ///
-        /// 🟡 Import: unreviewed.
+        /// 🟡 Import: mapped.
         None = "none",
-        /// `def`: Unset: the style's default applies.
+        /// `def`: Unset: the layout placeholder's applies.
         ///
-        /// 🟡 Import: ignored.
+        /// 🟡 Import: mapped.
         Def = "def",
     }
 }
@@ -3694,9 +3694,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         acc: Flag = "acc",
-        /// `@autoFit`: What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the shape, `def` unset (the style's default)
+        /// `@autoFit`: What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies)
         ///
-        /// 🟡 Import: unreviewed. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         auto_fit: MinusAutoFit = "autoFit",
         /// `@cy`: ❓ Not studied yet.
         ///
@@ -3758,9 +3758,9 @@ element! {
         ///
         /// 🟡 Import: unreviewed. Seen as: int [107271.0 … 107271.0].
         state: Num = "state",
-        /// `@textDir`: Text direction: `horz` horizontal, `rot270` turned a quarter turn, `not` unset (the style's default)
+        /// `@textDir`: Text direction: `horz` horizontal, `rot270` turned a quarter turn → `direction` `vertical270`, `not` unset (the layout placeholder's applies)
         ///
-        /// 🟡 Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         text_dir: String = "textDir",
         /// `@timeManagerVisibilityLocked`: Editor timeline panel lock.
         ///
@@ -3816,13 +3816,13 @@ element! {
 token_enum! {
     /// The values of `<multiply>`'s `@autoFit`.
     MultiplyAutoFit {
-        /// `def`: ❓ Not studied yet.
+        /// `def`: Unset: the layout placeholder's applies.
         ///
-        /// ❓ Import: ignored.
+        /// 🟡 Import: mapped.
         Def = "def",
-        /// `none`: ❓ Not studied yet.
+        /// `none`: Do not autofit.
         ///
-        /// ❓ Import: unreviewed.
+        /// 🟡 Import: mapped.
         None = "none",
     }
 }
@@ -3942,9 +3942,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         acc: Flag = "acc",
-        /// `@autoFit`: What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the shape, `def` unset (the style's default)
+        /// `@autoFit`: What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies)
         ///
-        /// 🟡 Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         auto_fit: MultiplyAutoFit = "autoFit",
         /// `@cy`: ❓ Not studied yet.
         ///
@@ -4002,9 +4002,9 @@ element! {
         ///
         /// 🟡 Import: mapped. Seen as: int [74503.0 … 107271.0].
         state: Num = "state",
-        /// `@textDir`: Text direction: `horz` horizontal, `rot270` turned a quarter turn, `not` unset (the style's default)
+        /// `@textDir`: Text direction: `horz` horizontal, `rot270` turned a quarter turn → `direction` `vertical270`, `not` unset (the layout placeholder's applies)
         ///
-        /// 🟡 Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         text_dir: String = "textDir",
         /// `@timeManagerVisibilityLocked`: Editor timeline panel lock.
         ///
@@ -4096,9 +4096,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         acc: Flag = "acc",
-        /// `@autoFit`: What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the shape, `def` unset (the style's default)
+        /// `@autoFit`: What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies)
         ///
-        /// 🟡 Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         auto_fit: String = "autoFit",
         /// `@defHorzAlign`: The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes.
         ///
@@ -4148,9 +4148,9 @@ element! {
         ///
         /// 🟡 Import: mapped. Seen as: int [107271.0 … 107271.0].
         state: Num = "state",
-        /// `@textDir`: Text direction: `horz` horizontal, `rot270` turned a quarter turn, `not` unset (the style's default)
+        /// `@textDir`: Text direction: `horz` horizontal, `rot270` turned a quarter turn → `direction` `vertical270`, `not` unset (the layout placeholder's applies)
         ///
-        /// 🟡 Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         text_dir: String = "textDir",
         /// `@timeManagerVisibilityLocked`: Editor timeline panel lock.
         ///
@@ -4182,17 +4182,17 @@ element! {
 token_enum! {
     /// The values of `<oval>`'s `@autoFit`.
     OvalAutoFit {
-        /// `def`: Unset: the style's default applies.
+        /// `def`: Unset: the layout placeholder's applies.
         ///
-        /// 🟡 Import: ignored.
+        /// 🟡 Import: mapped.
         Def = "def",
         /// `none`: Do not autofit.
         ///
-        /// 🟡 Import: ignored.
+        /// 🟡 Import: mapped.
         None = "none",
-        /// `resize`: Resize the shape to fit its text.
+        /// `resize`: Resize the shape to fit its text → `grow`.
         ///
-        /// 🟡 Import: ignored.
+        /// 🟡 Import: mapped.
         Resize = "resize",
     }
 }
@@ -4334,9 +4334,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         acc: Flag = "acc",
-        /// `@autoFit`: What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the shape, `def` unset (the style's default)
+        /// `@autoFit`: What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies)
         ///
-        /// 🟡 Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         auto_fit: OvalAutoFit = "autoFit",
         /// `@builtInDefaultTextScaleFactor`: ❓ Not studied yet.
         ///
@@ -4410,9 +4410,9 @@ element! {
         ///
         /// 🟡 Import: mapped. Seen as: int [74503.0 … 123719.0].
         state: Num = "state",
-        /// `@textDir`: Text direction: `horz` horizontal, `rot270` turned a quarter turn, `not` unset (the style's default)
+        /// `@textDir`: Text direction: `horz` horizontal, `rot270` turned a quarter turn → `direction` `vertical270`, `not` unset (the layout placeholder's applies)
         ///
-        /// 🟡 Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         text_dir: String = "textDir",
         /// `@timeManagerVisibilityLocked`: Editor timeline panel lock.
         ///
@@ -4458,9 +4458,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         acc: Flag = "acc",
-        /// `@autoFit`: What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the shape, `def` unset (the style's default)
+        /// `@autoFit`: What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies)
         ///
-        /// 🟡 Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         auto_fit: String = "autoFit",
         /// `@defHorzAlign`: The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes.
         ///
@@ -4514,9 +4514,9 @@ element! {
         ///
         /// 🟡 Import: mapped. Seen as: int [107271.0 … 107271.0].
         state: Num = "state",
-        /// `@textDir`: Text direction: `horz` horizontal, `rot270` turned a quarter turn, `not` unset (the style's default)
+        /// `@textDir`: Text direction: `horz` horizontal, `rot270` turned a quarter turn → `direction` `vertical270`, `not` unset (the layout placeholder's applies)
         ///
-        /// 🟡 Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         text_dir: String = "textDir",
         /// `@timeManagerVisibilityLocked`: Editor timeline panel lock.
         ///
@@ -4576,11 +4576,11 @@ token_enum! {
     PentagonArrowAutoFit {
         /// `none`: Do not autofit.
         ///
-        /// 🟡 Import: unreviewed.
+        /// 🟡 Import: mapped.
         None = "none",
-        /// `def`: Unset: the style's default applies.
+        /// `def`: Unset: the layout placeholder's applies.
         ///
-        /// 🟡 Import: ignored.
+        /// 🟡 Import: mapped.
         Def = "def",
     }
 }
@@ -4668,9 +4668,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         acc: Flag = "acc",
-        /// `@autoFit`: What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the shape, `def` unset (the style's default)
+        /// `@autoFit`: What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies)
         ///
-        /// 🟡 Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         auto_fit: PentagonArrowAutoFit = "autoFit",
         /// `@defHorzAlign`: The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes.
         ///
@@ -4720,9 +4720,9 @@ element! {
         ///
         /// 🟡 Import: mapped. Seen as: int [107271.0 … 107271.0].
         state: Num = "state",
-        /// `@textDir`: Text direction: `horz` horizontal, `rot270` turned a quarter turn, `not` unset (the style's default)
+        /// `@textDir`: Text direction: `horz` horizontal, `rot270` turned a quarter turn → `direction` `vertical270`, `not` unset (the layout placeholder's applies)
         ///
-        /// 🟡 Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         text_dir: String = "textDir",
         /// `@timeManagerVisibilityLocked`: Editor timeline panel lock.
         ///
@@ -5036,9 +5036,9 @@ element! {
         ///
         /// ❓ Import: ignored. Seen as: float, int [270.0 … 270.245361].
         angle2: Num = "angle2",
-        /// `@autoFit`: What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the shape, `def` unset (the style's default)
+        /// `@autoFit`: What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies)
         ///
-        /// 🟡 Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         auto_fit: String = "autoFit",
         /// `@defHorzAlign`: The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes.
         ///
@@ -5096,9 +5096,9 @@ element! {
         ///
         /// 🟡 Import: mapped. Seen as: int [107271.0 … 107271.0].
         state: Num = "state",
-        /// `@textDir`: Text direction: `horz` horizontal, `rot270` turned a quarter turn, `not` unset (the style's default)
+        /// `@textDir`: Text direction: `horz` horizontal, `rot270` turned a quarter turn → `direction` `vertical270`, `not` unset (the layout placeholder's applies)
         ///
-        /// 🟡 Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         text_dir: String = "textDir",
         /// `@timeManagerVisibilityLocked`: Editor timeline panel lock.
         ///
@@ -5402,15 +5402,15 @@ token_enum! {
     RectAutoFit {
         /// `none`: Do not autofit.
         ///
-        /// 🟡 Import: ignored.
+        /// 🟡 Import: mapped.
         None = "none",
-        /// `def`: Unset: the style's default applies.
+        /// `def`: Unset: the layout placeholder's applies.
         ///
-        /// 🟡 Import: ignored.
+        /// 🟡 Import: mapped.
         Def = "def",
-        /// `resize`: Resize the shape to fit its text.
+        /// `resize`: Resize the shape to fit its text → `grow`.
         ///
-        /// 🟡 Import: ignored.
+        /// 🟡 Import: mapped.
         Resize = "resize",
     }
 }
@@ -5570,9 +5570,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         acc: Flag = "acc",
-        /// `@autoFit`: What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the shape, `def` unset (the style's default)
+        /// `@autoFit`: What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies)
         ///
-        /// 🟡 Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         auto_fit: RectAutoFit = "autoFit",
         /// `@b`: `crop › rect`: crop bottom edge in the original picture's pixels → `crop` (only when the rectangle fits the stored file and is smaller than it)
         ///
@@ -5670,9 +5670,9 @@ element! {
         ///
         /// 🟡 Import: mapped. Seen as: float, int [0.0 … 1132.0016].
         t: Num = "t",
-        /// `@textDir`: Text direction: `horz` horizontal, `rot270` turned a quarter turn, `not` unset (the style's default)
+        /// `@textDir`: Text direction: `horz` horizontal, `rot270` turned a quarter turn → `direction` `vertical270`, `not` unset (the layout placeholder's applies)
         ///
-        /// 🟡 Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         text_dir: String = "textDir",
         /// `@timeManagerVisibilityLocked`: Editor timeline panel lock.
         ///
@@ -5704,13 +5704,13 @@ element! {
 token_enum! {
     /// The values of `<rectCallout>`'s `@autoFit`.
     RectCalloutAutoFit {
-        /// `def`: Unset: the style's default applies.
+        /// `def`: Unset: the layout placeholder's applies.
         ///
-        /// 🟡 Import: ignored.
+        /// 🟡 Import: mapped.
         Def = "def",
-        /// `shrink`: Shrink the text on overflow.
+        /// `shrink`: Shrink the text on overflow → `shrink`.
         ///
-        /// 🟡 Import: ignored.
+        /// 🟡 Import: mapped.
         Shrink = "shrink",
     }
 }
@@ -5830,9 +5830,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         acc: Flag = "acc",
-        /// `@autoFit`: What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the shape, `def` unset (the style's default)
+        /// `@autoFit`: What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies)
         ///
-        /// 🟡 Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         auto_fit: RectCalloutAutoFit = "autoFit",
         /// `@defHorzAlign`: The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes.
         ///
@@ -5890,9 +5890,9 @@ element! {
         ///
         /// 🟡 Import: mapped. Seen as: int [98311.0 … 107271.0].
         state: Num = "state",
-        /// `@textDir`: Text direction: `horz` horizontal, `rot270` turned a quarter turn, `not` unset (the style's default)
+        /// `@textDir`: Text direction: `horz` horizontal, `rot270` turned a quarter turn → `direction` `vertical270`, `not` unset (the layout placeholder's applies)
         ///
-        /// 🟡 Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         text_dir: String = "textDir",
         /// `@timeManagerVisibilityLocked`: Editor timeline panel lock.
         ///
@@ -6068,19 +6068,19 @@ token_enum! {
     RoundRectAutoFit {
         /// `none`: Do not autofit.
         ///
-        /// 🟡 Import: ignored.
+        /// 🟡 Import: mapped.
         None = "none",
-        /// `def`: Unset: the style's default applies.
+        /// `def`: Unset: the layout placeholder's applies.
         ///
-        /// 🟡 Import: ignored.
+        /// 🟡 Import: mapped.
         Def = "def",
-        /// `resize`: Resize the shape to fit its text.
+        /// `resize`: Resize the shape to fit its text → `grow`.
         ///
-        /// 🟡 Import: ignored.
+        /// 🟡 Import: mapped.
         Resize = "resize",
-        /// `shrink`: Shrink the text on overflow.
+        /// `shrink`: Shrink the text on overflow → `shrink`.
         ///
-        /// 🟡 Import: ignored.
+        /// 🟡 Import: mapped.
         Shrink = "shrink",
     }
 }
@@ -6258,9 +6258,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         acc: Flag = "acc",
-        /// `@autoFit`: What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the shape, `def` unset (the style's default)
+        /// `@autoFit`: What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies)
         ///
-        /// 🟡 Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         auto_fit: RoundRectAutoFit = "autoFit",
         /// `@builtInDefaultTextScaleFactor`: ❓ Not studied yet.
         ///
@@ -6350,9 +6350,9 @@ element! {
         ///
         /// 🟡 Import: mapped. Seen as: int [58119.0 … 123687.0].
         state: Num = "state",
-        /// `@textDir`: Text direction: `horz` horizontal, `rot270` turned a quarter turn, `not` unset (the style's default)
+        /// `@textDir`: Text direction: `horz` horizontal, `rot270` turned a quarter turn → `direction` `vertical270`, `not` unset (the layout placeholder's applies)
         ///
-        /// 🟡 Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         text_dir: String = "textDir",
         /// `@timeManagerVisibilityLocked`: Editor timeline panel lock.
         ///
@@ -6388,21 +6388,21 @@ element! {
 token_enum! {
     /// The values of `<roundRectCallout>`'s `@autoFit`.
     RoundRectCalloutAutoFit {
-        /// `def`: Unset: the style's default applies.
+        /// `def`: Unset: the layout placeholder's applies.
         ///
-        /// 🟡 Import: ignored.
+        /// 🟡 Import: mapped.
         Def = "def",
-        /// `none`: ❓ Not studied yet.
+        /// `none`: Do not autofit.
         ///
-        /// ❓ Import: unreviewed.
+        /// 🟡 Import: mapped.
         None = "none",
-        /// `shrink`: Shrink the text on overflow.
+        /// `shrink`: Shrink the text on overflow → `shrink`.
         ///
-        /// 🟡 Import: ignored.
+        /// 🟡 Import: mapped.
         Shrink = "shrink",
-        /// `resize`: ❓ Not studied yet.
+        /// `resize`: Resize the shape to fit its text → `grow`.
         ///
-        /// ❓ Import: unreviewed.
+        /// 🟡 Import: mapped.
         Resize = "resize",
     }
 }
@@ -6522,9 +6522,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         acc: Flag = "acc",
-        /// `@autoFit`: What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the shape, `def` unset (the style's default)
+        /// `@autoFit`: What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies)
         ///
-        /// 🟡 Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         auto_fit: RoundRectCalloutAutoFit = "autoFit",
         /// `@defHorzAlign`: The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes.
         ///
@@ -6590,9 +6590,9 @@ element! {
         ///
         /// 🟡 Import: mapped. Seen as: int [73991.0 … 107271.0].
         state: Num = "state",
-        /// `@textDir`: Text direction: `horz` horizontal, `rot270` turned a quarter turn, `not` unset (the style's default)
+        /// `@textDir`: Text direction: `horz` horizontal, `rot270` turned a quarter turn → `direction` `vertical270`, `not` unset (the layout placeholder's applies)
         ///
-        /// 🟡 Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         text_dir: String = "textDir",
         /// `@timeManagerVisibilityLocked`: Editor timeline panel lock.
         ///
@@ -7020,15 +7020,15 @@ token_enum! {
     SnipDiagCornerAutoFit {
         /// `none`: Do not autofit.
         ///
-        /// 🟡 Import: unreviewed.
+        /// 🟡 Import: mapped.
         None = "none",
-        /// `def`: Unset: the style's default applies.
+        /// `def`: Unset: the layout placeholder's applies.
         ///
-        /// 🟡 Import: ignored.
+        /// 🟡 Import: mapped.
         Def = "def",
-        /// `resize`: Resize the shape to fit its text.
+        /// `resize`: Resize the shape to fit its text → `grow`.
         ///
-        /// 🟡 Import: unreviewed.
+        /// 🟡 Import: mapped.
         Resize = "resize",
     }
 }
@@ -7170,9 +7170,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         acc: Flag = "acc",
-        /// `@autoFit`: What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the shape, `def` unset (the style's default)
+        /// `@autoFit`: What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies)
         ///
-        /// 🟡 Import: unreviewed. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         auto_fit: SnipDiagCornerAutoFit = "autoFit",
         /// `@defHorzAlign`: The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes.
         ///
@@ -7238,9 +7238,9 @@ element! {
         ///
         /// 🟡 Import: unreviewed. Seen as: int [98311.0 … 107271.0].
         state: Num = "state",
-        /// `@textDir`: Text direction: `horz` horizontal, `rot270` turned a quarter turn, `not` unset (the style's default)
+        /// `@textDir`: Text direction: `horz` horizontal, `rot270` turned a quarter turn → `direction` `vertical270`, `not` unset (the layout placeholder's applies)
         ///
-        /// 🟡 Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         text_dir: String = "textDir",
         /// `@timeManagerVisibilityLocked`: Editor timeline panel lock.
         ///
@@ -7278,11 +7278,11 @@ token_enum! {
     SnipSameSideCornerAutoFit {
         /// `none`: Do not autofit.
         ///
-        /// 🟡 Import: unreviewed.
+        /// 🟡 Import: mapped.
         None = "none",
-        /// `def`: Unset: the style's default applies.
+        /// `def`: Unset: the layout placeholder's applies.
         ///
-        /// 🟡 Import: ignored.
+        /// 🟡 Import: mapped.
         Def = "def",
     }
 }
@@ -7416,9 +7416,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         acc: Flag = "acc",
-        /// `@autoFit`: What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the shape, `def` unset (the style's default)
+        /// `@autoFit`: What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies)
         ///
-        /// 🟡 Import: unreviewed. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         auto_fit: SnipSameSideCornerAutoFit = "autoFit",
         /// `@defHorzAlign`: The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes.
         ///
@@ -7484,9 +7484,9 @@ element! {
         ///
         /// 🟡 Import: unreviewed. Seen as: int [98311.0 … 107303.0].
         state: Num = "state",
-        /// `@textDir`: Text direction: `horz` horizontal, `rot270` turned a quarter turn, `not` unset (the style's default)
+        /// `@textDir`: Text direction: `horz` horizontal, `rot270` turned a quarter turn → `direction` `vertical270`, `not` unset (the layout placeholder's applies)
         ///
-        /// 🟡 Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         text_dir: String = "textDir",
         /// `@timeManagerVisibilityLocked`: Editor timeline panel lock.
         ///
@@ -7524,11 +7524,11 @@ token_enum! {
     SnipSingleCornerAutoFit {
         /// `none`: Do not autofit.
         ///
-        /// 🟡 Import: unreviewed.
+        /// 🟡 Import: mapped.
         None = "none",
-        /// `def`: Unset: the style's default applies.
+        /// `def`: Unset: the layout placeholder's applies.
         ///
-        /// 🟡 Import: ignored.
+        /// 🟡 Import: mapped.
         Def = "def",
     }
 }
@@ -7666,9 +7666,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         acc: Flag = "acc",
-        /// `@autoFit`: What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the shape, `def` unset (the style's default)
+        /// `@autoFit`: What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies)
         ///
-        /// 🟡 Import: unreviewed. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         auto_fit: SnipSingleCornerAutoFit = "autoFit",
         /// `@corner`: Cut size, fraction of the shorter side → `adjust`.
         ///
@@ -7734,9 +7734,9 @@ element! {
         ///
         /// 🟡 Import: unreviewed. Seen as: int [74503.0 … 107271.0].
         state: Num = "state",
-        /// `@textDir`: Text direction: `horz` horizontal, `rot270` turned a quarter turn, `not` unset (the style's default)
+        /// `@textDir`: Text direction: `horz` horizontal, `rot270` turned a quarter turn → `direction` `vertical270`, `not` unset (the layout placeholder's applies)
         ///
-        /// 🟡 Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         text_dir: String = "textDir",
         /// `@timeManagerVisibilityLocked`: Editor timeline panel lock.
         ///
@@ -7772,31 +7772,31 @@ element! {
 token_enum! {
     /// The values of `<softEdge>`'s `@type`.
     SoftEdgeType {
-        /// `none`: ❓ Not studied yet.
+        /// `none`: Off.
         ///
-        /// ❓ Import: ignored.
+        /// 🟡 Import: mapped.
         None = "none",
-        /// `soft3`: ❓ Not studied yet.
+        /// `soft3`: On, as `@type` says.
         ///
-        /// ❓ Import: ignored.
+        /// 🟡 Import: mapped.
         Soft3 = "soft3",
     }
 }
 
 element! {
-    /// `<softEdge>`: Soft edge effect: size and kind.
+    /// `<softEdge>`: Soft edge effect: size and kind → `soft_edge` on a drawn shape.
     ///
-    /// 🟡 Import: ignored.
+    /// 🟡 Import: mapped.
     ///
     /// Inside: `bG`, `bg`, `btnBg`.
     SoftEdge = "softEdge" {
-        /// `@spread`: ❓ Not studied yet.
+        /// `@spread`: Width, slide pixels → `soft_edge`.
         ///
-        /// ❓ Import: ignored. Seen as: int [0.0 … 3.0].
+        /// 🟡 Import: mapped. Seen as: int [0.0 … 3.0].
         spread: Num = "spread",
-        /// `@type`: ❓ Not studied yet.
+        /// `@type`: `none` is off; otherwise the gallery entry.
         ///
-        /// ❓ Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         type_: SoftEdgeType = "type",
     }
 }
@@ -7964,11 +7964,11 @@ token_enum! {
     StarAutoFit {
         /// `none`: Do not autofit.
         ///
-        /// 🟡 Import: unreviewed.
+        /// 🟡 Import: mapped.
         None = "none",
-        /// `def`: Unset: the style's default applies.
+        /// `def`: Unset: the layout placeholder's applies.
         ///
-        /// 🟡 Import: ignored.
+        /// 🟡 Import: mapped.
         Def = "def",
     }
 }
@@ -8056,9 +8056,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         acc: Flag = "acc",
-        /// `@autoFit`: What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the shape, `def` unset (the style's default)
+        /// `@autoFit`: What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies)
         ///
-        /// 🟡 Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         auto_fit: StarAutoFit = "autoFit",
         /// `@defHorzAlign`: The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes.
         ///
@@ -8120,9 +8120,9 @@ element! {
         ///
         /// 🟡 Import: mapped. Seen as: int [74503.0 … 107271.0].
         state: Num = "state",
-        /// `@textDir`: Text direction: `horz` horizontal, `rot270` turned a quarter turn, `not` unset (the style's default)
+        /// `@textDir`: Text direction: `horz` horizontal, `rot270` turned a quarter turn → `direction` `vertical270`, `not` unset (the layout placeholder's applies)
         ///
-        /// 🟡 Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         text_dir: String = "textDir",
         /// `@timeManagerVisibilityLocked`: Editor timeline panel lock.
         ///
@@ -8560,19 +8560,19 @@ token_enum! {
     TextBoxAutoFit {
         /// `none`: Do not autofit.
         ///
-        /// 🟡 Import: ignored.
+        /// 🟡 Import: mapped.
         None = "none",
-        /// `def`: Unset: the style's default applies.
+        /// `def`: Unset: the layout placeholder's applies.
         ///
-        /// 🟡 Import: ignored.
+        /// 🟡 Import: mapped.
         Def = "def",
-        /// `resize`: Resize the shape to fit its text.
+        /// `resize`: Resize the shape to fit its text → `grow`.
         ///
-        /// 🟡 Import: ignored.
+        /// 🟡 Import: mapped.
         Resize = "resize",
-        /// `shrink`: Shrink the text on overflow.
+        /// `shrink`: Shrink the text on overflow → `shrink`.
         ///
-        /// 🟡 Import: ignored.
+        /// 🟡 Import: mapped.
         Shrink = "shrink",
     }
 }
@@ -8720,9 +8720,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         acc: Flag = "acc",
-        /// `@autoFit`: What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the shape, `def` unset (the style's default)
+        /// `@autoFit`: What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies)
         ///
-        /// 🟡 Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         auto_fit: TextBoxAutoFit = "autoFit",
         /// `@builtInDefaultTextScaleFactor`: ❓ Not studied yet.
         ///
@@ -8796,9 +8796,9 @@ element! {
         ///
         /// 🟡 Import: mapped. Seen as: int [74247.0 … 123399.0].
         state: Num = "state",
-        /// `@textDir`: Text direction: `horz` horizontal, `rot270` turned a quarter turn, `not` unset (the style's default)
+        /// `@textDir`: Text direction: `horz` horizontal, `rot270` turned a quarter turn → `direction` `vertical270`, `not` unset (the layout placeholder's applies)
         ///
-        /// 🟡 Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         text_dir: String = "textDir",
         /// `@timeManagerVisibilityLocked`: Editor timeline panel lock.
         ///
@@ -9130,9 +9130,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         acc: Flag = "acc",
-        /// `@autoFit`: What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the shape, `def` unset (the style's default)
+        /// `@autoFit`: What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies)
         ///
-        /// 🟡 Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         auto_fit: String = "autoFit",
         /// `@defHorzAlign`: The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes.
         ///
@@ -9186,9 +9186,9 @@ element! {
         ///
         /// 🟡 Import: mapped. Seen as: int [107271.0 … 107271.0].
         state: Num = "state",
-        /// `@textDir`: Text direction: `horz` horizontal, `rot270` turned a quarter turn, `not` unset (the style's default)
+        /// `@textDir`: Text direction: `horz` horizontal, `rot270` turned a quarter turn → `direction` `vertical270`, `not` unset (the layout placeholder's applies)
         ///
-        /// 🟡 Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         text_dir: String = "textDir",
         /// `@timeManagerVisibilityLocked`: Editor timeline panel lock.
         ///
@@ -9226,11 +9226,11 @@ token_enum! {
     TriangleAutoFit {
         /// `none`: Do not autofit.
         ///
-        /// 🟡 Import: unreviewed.
+        /// 🟡 Import: mapped.
         None = "none",
-        /// `def`: Unset: the style's default applies.
+        /// `def`: Unset: the layout placeholder's applies.
         ///
-        /// 🟡 Import: ignored.
+        /// 🟡 Import: mapped.
         Def = "def",
     }
 }
@@ -9332,9 +9332,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         acc: Flag = "acc",
-        /// `@autoFit`: What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the shape, `def` unset (the style's default)
+        /// `@autoFit`: What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies)
         ///
-        /// 🟡 Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         auto_fit: TriangleAutoFit = "autoFit",
         /// `@defHorzAlign`: The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes.
         ///
@@ -9392,9 +9392,9 @@ element! {
         ///
         /// 🟡 Import: mapped. Seen as: int [106759.0 … 107271.0].
         state: Num = "state",
-        /// `@textDir`: Text direction: `horz` horizontal, `rot270` turned a quarter turn, `not` unset (the style's default)
+        /// `@textDir`: Text direction: `horz` horizontal, `rot270` turned a quarter turn → `direction` `vertical270`, `not` unset (the layout placeholder's applies)
         ///
-        /// 🟡 Import: ignored. Seen as: token.
+        /// 🟡 Import: mapped. Seen as: token.
         text_dir: String = "textDir",
         /// `@timeManagerVisibilityLocked`: Editor timeline panel lock.
         ///
