@@ -232,8 +232,11 @@ fn clean_object(
             src,
             captions,
             caption_tracks,
+            narration,
             ..
         } => {
+            // What it was made from is the author's.
+            *narration = None;
             let check = pool.check(src, require_present);
             if check != MediaCheck::Ok {
                 found.record_media(check);

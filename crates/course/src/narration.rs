@@ -3,7 +3,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::{Course, ObjectKind};
+use crate::{Course, Object, ObjectKind, Slide};
 
 /// The longest text a narration keeps, in characters.
 pub const MAX_NARRATION_CHARS: usize = 100_000;
@@ -118,6 +118,41 @@ pub fn outdated_narrations(course: &Course) -> Vec<(String, String)> {
                 .map(|object| (slide.id.clone(), object.id.clone()))
         })
         .collect()
+}
+
+/// The objects of a slide, its layers' included.
+fn objects_mut(slide: &mut Slide) -> impl Iterator<Item = &mut Object> {
+    slide.objects.iter_mut().chain(
+        slide
+            .layers
+            .iter_mut()
+            .flat_map(|layer| layer.objects.iter_mut()),
+    )
+}
+
+impl Course {
+    /// Whether any sound says what it was made from.
+    #[must_use]
+    pub fn has_narrations(&self) -> bool {
+        self.slides_with_copies().any(|slide| {
+            let layers = slide.layers.iter().flat_map(|layer| layer.objects.iter());
+            slide
+                .objects
+                .iter()
+                .chain(layers)
+                .any(|object| object.kind.narration().is_some())
+        })
+    }
+
+    /// Forget what the sounds were made from. The words and the voice are the author's: a
+    /// package and a pack others get hold only the recording.
+    pub fn drop_narrations(&mut self) {
+        for object in self.slides_with_copies_mut().flat_map(objects_mut) {
+            if let ObjectKind::Audio { narration, .. } = &mut object.kind {
+                *narration = None;
+            }
+        }
+    }
 }
 
 #[cfg(test)]

@@ -1079,11 +1079,8 @@ fn rewrite_clip_object(
             splits,
             captions,
             caption_tracks,
-            narration,
             ..
         } => {
-            // What a narration was made from is the author's: it stays in the project.
-            *narration = None;
             splits.clear();
             rewrite_clip_fields(
                 src,
@@ -2357,6 +2354,7 @@ fn prepare_published_course_json(
         && course.templates.is_empty()
         && course.feedback_layouts.is_none()
         && !course.has_component_data()
+        && !course.has_narrations()
         && (for_review || course.comments.is_empty())
         && !needs_lrs_change
     {
@@ -2366,6 +2364,7 @@ fn prepare_published_course_json(
     published.templates.clear();
     published.feedback_layouts = None;
     published.drop_components();
+    published.drop_narrations();
     // Review comments are authoring-only and never travel in a package. A
     // review copy is the one exception: it carries them so earlier rounds show.
     if !for_review {
