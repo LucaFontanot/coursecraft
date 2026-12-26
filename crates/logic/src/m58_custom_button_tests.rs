@@ -5,7 +5,7 @@
 use coursecraft_course::{Course, Value};
 use serde_json::{Value as Json, json};
 
-use crate::{Effect, Input, Player};
+use crate::{Effect, Input, Player, SkipReason, Trace, TraceOutcome, TriggerStatus};
 
 fn course(steps: Json) -> Course {
     let raw = json!({
@@ -97,4 +97,50 @@ fn a_slide_without_the_bar_has_no_buttons() {
     assert!(p.custom_buttons().is_empty());
     let effects = press(&mut p);
     assert!(effects.iter().any(|e| matches!(e, Effect::Warning { .. })));
+}
+
+#[test]
+fn the_trace_says_what_became_of_each_step() {
+    let c = course(json!([
+        { "action": { "action": "set_variable", "variable": "n", "op": "add", "value": 1.0 },
+          "condition": { "compare": { "variable": "n", "op": "eq", "value": 7.0 } } },
+        { "action": { "action": "jump_to_slide", "target": { "id": "s2" } } },
+        add(1.0)
+    ]));
+    let mut p = started(&c);
+    let mut trace = Trace::new();
+    let input = Input::CustomButton { button: "b".into() };
+    let traced = p.handle_traced(&input, &mut trace);
+    let steps = trace
+        .entries
+        .iter()
+        .find_map(|entry| match &entry.outcome {
+            TraceOutcome::PlayerButtonSteps { label, steps } => {
+                assert_eq!((label.as_str(), entry.slide_id.as_str()), ("Help", "s1"));
+                Some(steps)
+            }
+            _ => None,
+        })
+        .expect("the press");
+    let status: Vec<(usize, &TriggerStatus)> =
+        steps.iter().map(|s| (s.trigger_index, &s.status)).collect();
+    assert!(
+        matches!(
+            status.as_slice(),
+            [
+                (0, TriggerStatus::Skipped(SkipReason::ConditionFalse { .. })),
+                (1, TriggerStatus::Ran { .. }),
+                (
+                    2,
+                    TriggerStatus::Skipped(SkipReason::NeverReached {
+                        stopped_by_trigger_index: 1,
+                        ..
+                    })
+                )
+            ]
+        ),
+        "{status:?}"
+    );
+    // Watching changes nothing.
+    assert_eq!(traced, press(&mut started(&c)));
 }

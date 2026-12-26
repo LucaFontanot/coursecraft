@@ -123,6 +123,17 @@ impl TraceSink<'_> {
             outcome: crate::TraceOutcome::EventProcessed { event, triggers },
         });
     }
+
+    fn push_steps(&mut self, slide_id: &str, label: &str, steps: Vec<crate::TriggerTrace>) {
+        self.trace.push_capped(crate::TraceEntry {
+            slide_id: slide_id.to_owned(),
+            input: self.input.clone(),
+            outcome: crate::TraceOutcome::PlayerButtonSteps {
+                label: label.to_owned(),
+                steps,
+            },
+        });
+    }
 }
 
 fn cmp_op_symbol(op: CmpOp) -> &'static str {
@@ -682,7 +693,9 @@ impl<'c> Player<'c> {
                 self.open_menu_link(entry, out);
                 return;
             }
-            Input::CustomButton { button } => self.press_custom_button(button, &mut q, out),
+            Input::CustomButton { button } => {
+                self.press_custom_button(button, &mut q, out, trace.as_deref_mut());
+            }
             Input::SetSpeed { rate } => {
                 self.set_speed_input(*rate);
                 return;
@@ -1929,6 +1942,10 @@ impl<'c> Player<'c> {
             Action::RetryQuiz => self.retry_quiz(q, out),
             Action::ReviewQuiz => self.review_quiz(q, out),
             Action::ExitReview => self.exit_review(q, out),
+            // What the pause hides must not come out on paper.
+            Action::PrintSlide if self.quiz_question_covered() => {
+                warn(out, "the quiz is paused; the slide is not printed");
+            }
             Action::PrintSlide => {
                 let Some(slide) = self.slide() else {
                     return;

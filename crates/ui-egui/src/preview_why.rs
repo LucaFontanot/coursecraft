@@ -392,6 +392,36 @@ fn format_trigger_line(course: &Course, event: &Event, tr: &TriggerTrace) -> Why
     }
 }
 
+/// One step of an own player button. There is no trigger to open for it.
+fn format_step_line(course: &Course, step: &TriggerTrace) -> WhyLine {
+    let num = step.trigger_index.saturating_add(1).to_string();
+    let text = match &step.status {
+        TriggerStatus::Ran { action, .. } => {
+            let action = course.slide(&step.slide_id).map_or_else(
+                || format!("{action:?}"),
+                |slide| describe_action_with_course(action, slide, course),
+            );
+            translate_with(
+                "Step {num} ran: {action}.",
+                &[("num", &num), ("action", &action)],
+            )
+        }
+        TriggerStatus::Skipped(SkipReason::ConditionFalse { detail }) => translate_with(
+            "Step {num} was skipped: {detail}.",
+            &[("num", &num), ("detail", detail)],
+        ),
+        TriggerStatus::Skipped(_) => translate_with(
+            "Step {num} never ran: an earlier step left the slide.",
+            &[("num", &num)],
+        ),
+    };
+    WhyLine {
+        text,
+        link: None,
+        is_skipped: matches!(step.status, TriggerStatus::Skipped(_)),
+    }
+}
+
 fn format_trace_entry(course: &Course, entry: &TraceEntry) -> Option<WhyEntry> {
     if matches!(entry.input, Input::Tick { .. } | Input::MediaTime { .. }) {
         match &entry.outcome {
@@ -421,6 +451,13 @@ fn format_trace_entry(course: &Course, entry: &TraceEntry) -> Option<WhyEntry> {
                 .collect();
             Some(WhyEntry { heading, lines })
         }
+        TraceOutcome::PlayerButtonSteps { label, steps } => Some(WhyEntry {
+            heading: translate_with("You clicked {name}.", &[("name", label)]),
+            lines: steps
+                .iter()
+                .map(|step| format_step_line(course, step))
+                .collect(),
+        }),
     }
 }
 
