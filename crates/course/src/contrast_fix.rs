@@ -12,7 +12,7 @@ use std::collections::BTreeSet;
 use serde::{Deserialize, Serialize};
 
 use crate::audit::{
-    Audit, UsePart, WHITE, button_default_style, contrast_ratio, passes_minimum,
+    Audit, UsePart, WHITE, at_start, button_default_style, contrast_ratio, passes_minimum,
     resolve_theme_text, resolved_text_colors,
 };
 use crate::{Color, Course, Object, ObjectKind, Question, Rgba, TextRun, TextStyle, parse_color};
@@ -131,7 +131,8 @@ impl Use {
 /// Every measured use that may be changed, and where the others are. A question part that also
 /// draws on an unknown background is left out: one colour serves the whole part.
 fn uses(course: &Course) -> (Vec<Use>, Vec<ContrastPlace>) {
-    let mut audit = Audit::new(course);
+    let course = at_start(course);
+    let mut audit = Audit::new(&course);
     audit.run();
     let (parts, objects) = (audit.unknown_question_parts, audit.unsure_objects);
     let uses = audit
@@ -327,7 +328,12 @@ pub fn fix_contrast(course: &mut Course, fixes: &[ContrastFix]) -> ContrastChang
                 .map(|bg| contrast_ratio(color.over(*bg), *bg))
                 .fold(f64::INFINITY, f64::min)
         };
-        let named = |bg: &Rgba| fixes.iter().any(|(old, on, _)| *old == u.text && on == bg);
+        // Whether a fix writes `new` on `bg`: the author has seen that pair.
+        let named = |bg: &Rgba, new: Rgba| {
+            fixes
+                .iter()
+                .any(|(old, on, to)| *old == u.text && on == bg && *to == new)
+        };
         let candidates = fixes
             .iter()
             .filter(|(old, bg, _)| *old == u.text && backgrounds.contains(bg))
@@ -338,14 +344,14 @@ pub fn fix_contrast(course: &mut Course, fixes: &[ContrastFix]) -> ContrastChang
                 .as_deref()
                 .and_then(|id| course.slide(&u.slide)?.object(id))
                 .map(|(object, _)| object);
-            // On the background a fix names the author has seen the new colour; anywhere else
-            // it must not read worse than the old one.
+            // On the background of the fix the author has seen the new colour; anywhere else,
+            // another fix's background too, it must not read worse than the old one.
             let best = candidates.max_by(|a, b| worst(*a).total_cmp(&worst(*b)));
             let spoiled = best.is_some_and(|new| {
                 object.is_some_and(|o| spoils_a_state(o, u.text, new, u.minimum))
                     || backgrounds
                         .iter()
-                        .any(|bg| !named(bg) && spoils(u.text, new, *bg, u.minimum))
+                        .any(|bg| !named(bg, new) && spoils(u.text, new, *bg, u.minimum))
             });
             if spoiled {
                 let place = ContrastPlace {
@@ -750,5 +756,62 @@ mod tests {
         course.scenes[0].slides[0].background = Some(Color("#F4F4F4".to_owned()));
         let fixes = nearest_fixes(&course);
         assert_eq!(fix_contrast(&mut course, &fixes).changed, 1);
+    }
+
+    #[test]
+    fn only_objects_with_measured_text_count_as_unknown() {
+        let mut course = course();
+        let hidden = |id: &str, kind: serde_json::Value| -> Object {
+            serde_json::from_value(json!({
+                "id": id,
+                "kind": kind,
+                "frame": { "x": 0.0, "y": 0.0, "w": 600.0, "h": 300.0 },
+                "initial_state": "hidden",
+            }))
+            .expect("object")
+        };
+        let objects = vec![
+            hidden(
+                "photo",
+                json!({ "type": "image", "src": "p.png", "alt": "A photo" }),
+            ),
+            panel("empty", "", "hidden"),
+            text_object("a", "#FFFFFF", 20.0),
+        ];
+        course.scenes[0].slides[0].objects = objects.clone();
+        assert_eq!(course.contrast_unknown().len(), 1);
+        // The same on a dialog layer.
+        let mut layer: crate::Layer = serde_json::from_value(json!({
+            "id": "layer", "name": "Layer", "duration_ms": 5000, "presentation": "dialog",
+        }))
+        .expect("layer");
+        layer.objects = objects;
+        let slide = &mut course.scenes[0].slides[0];
+        slide.objects.clear();
+        slide.layers = vec![layer];
+        assert_eq!(course.contrast_unknown().len(), 1);
+    }
+
+    #[test]
+    fn a_colour_is_judged_on_the_background_of_another_fix() {
+        let mut course = course();
+        let master: crate::Slide = serde_json::from_value(json!({
+            "id": "m", "title": "Master", "background": "#FFFFFF",
+        }))
+        .expect("master");
+        course.masters = vec![master];
+        course.masters[0].objects = vec![text_object("a", "#808080", 20.0)];
+        course.scenes[0].slides[0].master = Some("m".to_owned());
+        course.scenes[0].slides[0].background = Some(Color("#707070".to_owned()));
+        // Hard to read on both: each fix is right on its own background, and the dark one
+        // on white would read worse on the slide.
+        let fix = |background: &str, color: &str| ContrastFix {
+            text: Color("#808080".to_owned()),
+            background: Color(background.to_owned()),
+            color: Color(color.to_owned()),
+        };
+        let fixes = [fix("#FFFFFF", "#6C6C6C"), fix("#707070", "#FFFFFF")];
+        let done = fix_contrast(&mut course, &fixes);
+        assert_eq!((done.changed, done.skipped.len()), (0, 1));
     }
 }

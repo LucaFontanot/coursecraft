@@ -2807,7 +2807,7 @@ fn text_over_a_control_and_on_a_faded_button_has_an_unknown_background() {
     let mut course = empty_course();
     slide(&mut course).objects = vec![
         button("under", "Go", "#101820"),
-        text("t", "White", 20.0, "#FFFFFF"),
+        text("t", "Dark", 20.0, "#1F1F1F"),
     ];
     assert!(has(&course, "contrast-unknown") && !has(&course, "contrast"));
 
@@ -2841,4 +2841,88 @@ fn a_layer_is_measured_without_the_base_objects_it_hides() {
     assert!(has(&course, "contrast"));
     slide(&mut course).layers[0].hidden_base_objects.clear();
     assert!(!has(&course, "contrast"));
+}
+
+#[test]
+fn a_control_under_text_does_not_excuse_text_that_fails_without_it() {
+    let icon: Object = serde_json::from_value(serde_json::json!({
+        "id": "under",
+        "kind": { "type": "icon", "name": "home", "path": "M0 0h24v24H0z" },
+        "frame": { "x": 390.0, "y": 0.0, "w": 40.0, "h": 40.0 },
+        "description": "Home",
+    }))
+    .expect("icon");
+    for under in [icon, button("under", "Go", "#101820")] {
+        let mut course = empty_course();
+        slide(&mut course).objects = vec![under, text("t", "White", 20.0, "#FFFFFF")];
+        assert!(has(&course, "contrast") && !has(&course, "contrast-unknown"));
+        // Reported, but never offered for a new colour.
+        assert!(course.contrast_pairs().is_empty());
+        assert_eq!(course.contrast_unknown().len(), 1);
+        let check = check_selection_contrast(&course, &course.scenes[0].slides[0], "t");
+        assert_eq!(check.status, ContrastStatus::Fail);
+    }
+    // A picture stays a note: what it shows is not known.
+    let mut course = empty_course();
+    let mut photo = image("photo", "A photo");
+    photo.frame.x = 390.0;
+    slide(&mut course).objects = vec![photo, text("t", "White", 20.0, "#FFFFFF")];
+    assert!(!has(&course, "contrast") && has(&course, "contrast-unknown"));
+}
+
+#[test]
+fn text_in_the_hole_of_a_ring_has_an_unknown_background() {
+    for (kind, known) in [
+        (ShapeKind::Donut, false),
+        (ShapeKind::Frame, false),
+        (ShapeKind::Rectangle, true),
+        (ShapeKind::Ellipse, true),
+    ] {
+        let mut course = empty_course();
+        let mut ring = shape_with_text("ring", "#101820", "#1F1F1F", "Words");
+        if let ObjectKind::Shape { shape, .. } = &mut ring.kind {
+            *shape = kind;
+        }
+        slide(&mut course).objects = vec![ring];
+        assert_eq!(has(&course, "contrast"), known, "{kind:?}");
+        assert_eq!(has(&course, "contrast-unknown"), !known, "{kind:?}");
+        assert_eq!(
+            course.contrast_pairs().len(),
+            usize::from(known),
+            "{kind:?}"
+        );
+        let check = check_selection_contrast(&course, &course.scenes[0].slides[0], "ring");
+        assert_eq!(check.status == ContrastStatus::Fail, known, "{kind:?}");
+    }
+}
+
+#[test]
+fn a_group_that_starts_hidden_is_not_behind_the_text_yet() {
+    let mut course = empty_course();
+    let group = |state: &str| -> crate::Group {
+        serde_json::from_value(serde_json::json!({
+            "id": "pop", "name": "Pop-up", "interactive": true, "initial_state": state,
+        }))
+        .expect("group")
+    };
+    let mut panel = shape("panel", "#101820", (0.0, 0.0, 400.0, 100.0));
+    panel.group = Some("pop".to_owned());
+    let s = slide(&mut course);
+    s.objects = vec![panel, text("t", "White", 20.0, "#FFFFFF")];
+    s.groups = vec![group("normal")];
+    assert!(!has(&course, "contrast"));
+    // Hidden with the group, the dark panel does not make white text readable, and as it can
+    // show later the text is not changed either.
+    slide(&mut course).groups = vec![group("hidden")];
+    assert!(has(&course, "contrast"));
+    assert!(course.contrast_pairs().is_empty());
+    assert_eq!(course.contrast_unknown().len(), 1);
+    let check = check_selection_contrast(&course, &course.scenes[0].slides[0], "t");
+    assert_eq!(check.status, ContrastStatus::Fail);
+    // Text of the group, whose panel is not in it.
+    let s = slide(&mut course);
+    s.objects.remove(0);
+    s.objects[0].group = Some("pop".to_owned());
+    assert!(course.contrast_pairs().is_empty());
+    assert_eq!(course.contrast_unknown().len(), 1);
 }

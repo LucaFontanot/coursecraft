@@ -849,7 +849,7 @@ A slide may set the mouse cursor shown over it (`cursor`, omitted when unset, so
 | `alt-text` | error | WCAG 1.1.1 | an image that isn't decorative has no `alt` and no `description` |
 | `control-name` | error / warning | WCAG 4.1.2 | error when a pointer target or button has no label text and no `description`; warning when a bare non-decorative video has no `description` or an interactive group has no label |
 | `contrast` | error | WCAG 1.4.3 | text is below 4.5:1, or below 3:1 when large, against its measured background |
-| `contrast-unknown` | note | WCAG 1.4.3 | the text sits over an image, a video, a gradient, a control, a table or an icon, or over a partly covering shape, or on a faded or gradient button, so a tool cannot measure it. Text over the base layer is measured without the objects its layer hides |
+| `contrast-unknown` | note | WCAG 1.4.3 | the text sits over an image, a video, a gradient, a control, a table or an icon, or over a partly covering shape, or on a faded or gradient button, so a tool cannot measure it. Text over a control, a table, a marker or an icon that also fails on what is behind that object is a `contrast` error instead. Text over the base layer is measured without the objects its layer hides |
 | `text-size` | warning | Best practice | text is under 16 slide px (12 pt) |
 | `target-size` | warning | WCAG 2.5.8 (WCAG 2.2) | an interactive object is smaller than 24 by 24 slide px |
 | `video-captions` | error | WCAG 1.2.2 | a video has no `captions` |
@@ -861,7 +861,7 @@ A slide may set the mouse cursor shown over it (`cursor`, omitted when unset, so
 | `timed-advance` | warning | WCAG 2.2.1 | a slide's base timeline or a timer automatically jumps, exits, or submits without a pause or reset control |
 | `off-slide-objects` | note | WCAG 2.4.3 | one finding per slide when objects rest completely off the slide and no motion path, trigger or state can bring them onto it; `objects` lists every id |
 
-Large text is at least 24 slide px, or at least 18.66 slide px and bold (WCAG's 18 pt and 14 pt bold). Slide pixels are treated as CSS pixels; the player may scale text, so the measured size is a floor. Backgrounds are measured from the slide background and from shapes that fully cover the text frame, with sRGB alpha compositing. Images, videos and partly covering shapes make contrast unknown rather than guessed.
+Large text is at least 24 slide px, or at least 18.66 slide px and bold (WCAG's 18 pt and 14 pt bold). Slide pixels are treated as CSS pixels; the player may scale text, so the measured size is a floor. Backgrounds are measured from the slide background and from shapes that fully cover the text frame, with sRGB alpha compositing. Images, videos and partly covering shapes make contrast unknown rather than guessed. So does a shape's own fill when its text can lie off the filled body, as in a ring, a frame or a star. Objects in an interactive group that starts hidden are not counted as background.
 
 The manual list always accompanies the findings: whether the reading order makes sense aloud, whether alt text and descriptions say what matters, whether captions are accurate and include important sounds, whether anything relies on colour or on shape and position alone, whether timed content can be paused, and whether a real screen reader and keyboard pass has been done.
 

@@ -214,7 +214,7 @@ pub use player_settings::{
 pub use shapes::{
     AdjustSpec, SHAPE_CATALOG, ShapeCategory, ShapeInfo, adjust_defaults, adjust_spec,
     clamp_adjust, shape_allows_text, shape_info, shape_is_adjustable, shape_kind_for_ooxml,
-    shape_label,
+    shape_label, shape_text_on_fill,
 };
 pub use strings::{
     Hit, Location, MAX_HITS, PLAYER_LABEL_PREFIX, ReplaceOutcome, StringItem, StringTarget,

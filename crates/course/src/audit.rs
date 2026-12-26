@@ -8,6 +8,7 @@
 //! Findings are in play order: course-wide findings first, then each slide in
 //! play order, then each object on the base layer and every layer bottom to top.
 
+use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 
 use serde::Serialize;
@@ -119,13 +120,64 @@ impl Course {
     /// non-finite frames and sizes.
     #[must_use]
     pub fn audit(&self) -> AuditReport {
-        let mut audit = Audit::new(self);
+        let course = at_start(self);
+        let mut audit = Audit::new(&course);
         audit.run();
         AuditReport {
             findings: audit.findings,
             manual_checks: MANUAL_CHECKS,
         }
     }
+}
+
+/// The interactive groups of a slide and its layers that start hidden. Such a group has one
+/// state for all its members, whatever each member's own start state says.
+fn hidden_groups(slide: &Slide) -> BTreeSet<String> {
+    slide
+        .groups
+        .iter()
+        .chain(slide.layers.iter().flat_map(|layer| &layer.groups))
+        .filter(|group| group.interactive && slide.group_start_state(group) == "hidden")
+        .map(|group| group.id.clone())
+        .collect()
+}
+
+fn in_groups(object: &Object, groups: &BTreeSet<String>) -> bool {
+    object.group.as_ref().is_some_and(|id| groups.contains(id))
+}
+
+/// The course as the learner first meets it: every member of an interactive group that starts
+/// hidden starts hidden itself, so a check needs to look only at the object. Copied only when
+/// there is such a group.
+pub(crate) fn at_start(course: &Course) -> Cow<'_, Course> {
+    let any = course
+        .slides()
+        .chain(&course.masters)
+        .chain(course.banks.iter().flat_map(|bank| &bank.slides))
+        .any(|slide| !hidden_groups(slide).is_empty());
+    if !any {
+        return Cow::Borrowed(course);
+    }
+    let mut course = course.clone();
+    let slides = course
+        .scenes
+        .iter_mut()
+        .flat_map(|scene| &mut scene.slides)
+        .chain(&mut course.masters)
+        .chain(course.banks.iter_mut().flat_map(|bank| &mut bank.slides));
+    for slide in slides {
+        let hidden = hidden_groups(slide);
+        for object in slide
+            .objects
+            .iter_mut()
+            .chain(slide.layers.iter_mut().flat_map(|l| &mut l.objects))
+        {
+            if in_groups(object, &hidden) {
+                object.initial_state = "hidden".to_owned();
+            }
+        }
+    }
+    Cow::Owned(course)
 }
 
 /// What a measured text colour belongs to: an object, or a part of the question a slide draws.
@@ -351,9 +403,11 @@ impl Audit<'_> {
                 );
                 let own = below.len();
                 below.extend(layer.objects.iter().take(index));
+                let first_use = self.uses.len();
                 self.check_object(slide, object, &below);
                 // A dialog dims the slide under it by a colour of the player's.
-                if layer.presentation == crate::LayerPresentation::Dialog
+                if self.uses.len() > first_use
+                    && layer.presentation == crate::LayerPresentation::Dialog
                     && !has_opaque_ground(object, &self.course.theme)
                     && Frame::from_rect(&object.frame).is_none_or(|frame| {
                         !below
@@ -401,7 +455,7 @@ impl Audit<'_> {
 
     /// Mark text that starts hidden, or that lies over something hidden at first: when it
     /// shows, its background can be another one. Text on its own opaque fill never changes
-    /// background.
+    /// background. Call it only for an object whose text was measured.
     fn note_hidden_ground(&mut self, slide: &Slide, object: &Object, below: &[&Object]) {
         if has_opaque_ground(object, &self.course.theme) {
             return;
@@ -691,7 +745,7 @@ impl Audit<'_> {
         }
         self.check_alt_text(slide, object);
         self.check_control_name(slide, object);
-        self.note_hidden_ground(slide, object, below);
+        let first_use = self.uses.len();
         match &object.kind {
             ObjectKind::Text { .. } => self.check_text(slide, object, below),
             ObjectKind::Shape { text: Some(_), .. } => {
@@ -713,6 +767,9 @@ impl Audit<'_> {
             // automated to measure.
             ObjectKind::Path { .. } => {}
             _ => {}
+        }
+        if self.uses.len() > first_use {
+            self.note_hidden_ground(slide, object, below);
         }
         self.check_target_size(slide, object);
     }
@@ -837,35 +894,27 @@ impl Audit<'_> {
             return;
         }
         let subject = format!("Text {:?}", snippet(run.text));
-        let measured = text_box_background(object, || {
-            measure_background(self.course, slide, frame, below)
-        });
-        match measured {
-            Background::Unknown => self.push_contrast_unknown(slide, Some(object), &subject),
-            Background::Known(background) => self.push_contrast(
-                slide,
-                Some(object),
-                ContrastSpec {
-                    part: UsePart::Object,
-                    subject: &subject,
-                    foreground: run.color,
-                    background,
-                    size: run.size,
-                    bold: run.bold,
-                },
-            ),
-        }
+        let course = self.course;
+        self.push_measured(
+            slide,
+            Some(object),
+            (UsePart::Object, &subject),
+            below,
+            |below| text_box_background(object, || measure_background(course, slide, frame, below)),
+            |background| ContrastSpec {
+                part: UsePart::Object,
+                subject: &subject,
+                foreground: run.color,
+                background,
+                size: run.size,
+                bold: run.bold,
+            },
+        );
     }
 
     fn check_shape_text(&mut self, slide: &Slide, object: &Object, below: &[&Object]) {
-        let ObjectKind::Shape {
-            fill, fill_style, ..
-        } = &object.kind
-        else {
-            return;
-        };
+        let course = self.course;
         let frame = Frame::from_rect(&object.frame);
-        let parsed_fill = parse_color(fill);
         for run in resolved_runs(object, &self.course.theme) {
             if run.text.trim().is_empty() {
                 continue;
@@ -877,39 +926,26 @@ impl Audit<'_> {
             if frame.w <= 0.0 || frame.h <= 0.0 {
                 continue;
             }
-            let background = if fill_style.is_some() || object.opacity < 1.0 {
-                Background::Unknown
-            } else {
-                match parsed_fill {
-                    // No fill, or a fill that is not a usable colour: measure what
-                    // is behind the shape exactly as text objects do.
-                    None => measure_background(self.course, slide, frame, below),
-                    Some(fill) if fill.a == 0 => {
-                        measure_background(self.course, slide, frame, below)
-                    }
-                    Some(fill) if fill.a == 255 => Background::Known(fill),
-                    Some(fill) => match measure_background(self.course, slide, frame, below) {
-                        Background::Known(background) => Background::Known(fill.over(background)),
-                        Background::Unknown => Background::Unknown,
-                    },
-                }
-            };
             let subject = format!("Shape text {:?}", snippet(run.text));
-            match background {
-                Background::Unknown => self.push_contrast_unknown(slide, Some(object), &subject),
-                Background::Known(background) => self.push_contrast(
-                    slide,
-                    Some(object),
-                    ContrastSpec {
-                        part: UsePart::Object,
-                        subject: &subject,
-                        foreground: run.color,
-                        background,
-                        size: run.size,
-                        bold: run.bold,
-                    },
-                ),
-            }
+            self.push_measured(
+                slide,
+                Some(object),
+                (UsePart::Object, &subject),
+                below,
+                |below| {
+                    shape_text_background(object, || {
+                        measure_background(course, slide, frame, below)
+                    })
+                },
+                |background| ContrastSpec {
+                    part: UsePart::Object,
+                    subject: &subject,
+                    foreground: run.color,
+                    background,
+                    size: run.size,
+                    bold: run.bold,
+                },
+            );
         }
     }
 
@@ -933,21 +969,23 @@ impl Audit<'_> {
         let fill = parse_color(fill)
             .or_else(|| parse_color(&self.course.theme.accent))
             .unwrap_or(DEFAULT_BUTTON);
-        let background =
-            if fill_style.is_some() || !object.opacity.is_finite() || object.opacity < 1.0 {
-                Background::Unknown
-            } else if fill.a == 255 {
-                Background::Known(fill)
-            } else {
-                match measure_background(self.course, slide, frame, below) {
-                    Background::Known(background) => Background::Known(fill.over(background)),
-                    Background::Unknown => Background::Unknown,
-                }
-            };
+        let course = self.course;
+        let faded = fill_style.is_some() || !object.opacity.is_finite() || object.opacity < 1.0;
         let subject = format!("Button label {:?}", snippet(label));
-        match background {
-            Background::Unknown => self.push_contrast_unknown(slide, Some(object), &subject),
-            Background::Known(background) => {
+        self.push_measured(
+            slide,
+            Some(object),
+            (UsePart::Object, &subject),
+            below,
+            |below| {
+                if faded {
+                    return Background::Unknown;
+                }
+                with_own_fill(Some(fill), || {
+                    measure_background(course, slide, frame, below)
+                })
+            },
+            |background| {
                 let (foreground, size, bold) = match style {
                     None => (button_label_color(background, None), 20.0, false),
                     Some(st) => {
@@ -962,20 +1000,16 @@ impl Audit<'_> {
                         (fg, size, bold)
                     }
                 };
-                self.push_contrast(
-                    slide,
-                    Some(object),
-                    ContrastSpec {
-                        part: UsePart::Object,
-                        subject: &subject,
-                        foreground,
-                        background,
-                        size,
-                        bold,
-                    },
-                );
-            }
-        }
+                ContrastSpec {
+                    part: UsePart::Object,
+                    subject: &subject,
+                    foreground,
+                    background,
+                    size,
+                    bold,
+                }
+            },
+        );
     }
 
     fn check_audio(
@@ -1086,8 +1120,9 @@ impl Audit<'_> {
             self.course.slide_size.h as f32,
             &[],
         );
+        let course = self.course;
         let fallback_bg = || {
-            if self.course.slide_background_fill(slide).is_some() {
+            if course.slide_background_fill(slide).is_some() {
                 Background::Unknown
             } else {
                 Background::Known(background)
@@ -1095,35 +1130,32 @@ impl Audit<'_> {
         };
         if !question.prompt.trim().is_empty() {
             let subject = format!("Question prompt {:?}", snippet(&question.prompt));
-            let prompt_bg = q_layout
+            let frame = q_layout
                 .as_ref()
-                .and_then(|ql| Frame::from_rect(&ql.prompt))
-                .map_or_else(fallback_bg, |frame| {
-                    if hidden_behind(frame, &master_below) {
-                        self.unknown_question_parts
-                            .insert((slide.id.clone(), UsePart::Prompt));
-                    }
-                    measure_background(self.course, slide, frame, &master_below)
-                });
-            match prompt_bg {
-                Background::Unknown => {
-                    self.unknown_question_parts
-                        .insert((slide.id.clone(), UsePart::Prompt));
-                    self.push_contrast_unknown(slide, None, &subject);
-                }
-                Background::Known(bg) => self.push_contrast(
-                    slide,
-                    None,
-                    ContrastSpec {
-                        part: UsePart::Prompt,
-                        subject: &subject,
-                        foreground,
-                        background: bg,
-                        size,
-                        bold,
-                    },
-                ),
+                .and_then(|ql| Frame::from_rect(&ql.prompt));
+            if frame.is_some_and(|frame| hidden_behind(frame, &master_below)) {
+                self.unknown_question_parts
+                    .insert((slide.id.clone(), UsePart::Prompt));
             }
+            self.push_measured(
+                slide,
+                None,
+                (UsePart::Prompt, &subject),
+                &master_below,
+                |below| {
+                    frame.map_or_else(&fallback_bg, |frame| {
+                        measure_background(course, slide, frame, below)
+                    })
+                },
+                |background| ContrastSpec {
+                    part: UsePart::Prompt,
+                    subject: &subject,
+                    foreground,
+                    background,
+                    size,
+                    bold,
+                },
+            );
         }
         for choice in &question.choices {
             let Some(picture) = &choice.picture else {
@@ -1168,36 +1200,33 @@ impl Audit<'_> {
                         continue;
                     }
                     let subject = format!("Choice {:?}", snippet(&choice.text));
-                    let choice_bg = q_layout
+                    let frame = q_layout
                         .as_ref()
                         .and_then(|ql| ql.choices.iter().find(|slot| slot.id == choice.id))
-                        .and_then(|slot| Frame::from_rect(&slot.rect))
-                        .map_or_else(fallback_bg, |frame| {
-                            if hidden_behind(frame, &master_below) {
-                                self.unknown_question_parts
-                                    .insert((slide.id.clone(), UsePart::Answer));
-                            }
-                            measure_background(self.course, slide, frame, &master_below)
-                        });
-                    match choice_bg {
-                        Background::Unknown => {
-                            self.unknown_question_parts
-                                .insert((slide.id.clone(), UsePart::Answer));
-                            self.push_contrast_unknown(slide, None, &subject);
-                        }
-                        Background::Known(bg) => self.push_contrast(
-                            slide,
-                            None,
-                            ContrastSpec {
-                                part: UsePart::Answer,
-                                subject: &subject,
-                                foreground: text,
-                                background: bg,
-                                size,
-                                bold,
-                            },
-                        ),
+                        .and_then(|slot| Frame::from_rect(&slot.rect));
+                    if frame.is_some_and(|frame| hidden_behind(frame, &master_below)) {
+                        self.unknown_question_parts
+                            .insert((slide.id.clone(), UsePart::Answer));
                     }
+                    self.push_measured(
+                        slide,
+                        None,
+                        (UsePart::Answer, &subject),
+                        &master_below,
+                        |below| {
+                            frame.map_or_else(&fallback_bg, |frame| {
+                                measure_background(course, slide, frame, below)
+                            })
+                        },
+                        |background| ContrastSpec {
+                            part: UsePart::Answer,
+                            subject: &subject,
+                            foreground: text,
+                            background,
+                            size,
+                            bold,
+                        },
+                    );
                 }
             }
             crate::QuestionKind::Sequence => {
@@ -1342,6 +1371,42 @@ impl Audit<'_> {
         }
     }
 
+    /// Report the contrast of one text. `measure` gives its background from what lies under it.
+    /// Where that is unknown nothing may be changed. The finding is a note then, unless a
+    /// control, table, marker or icon is all that hides the background and the text fails on
+    /// what is behind that too: the object may only touch the edge of the text's box.
+    fn push_measured<'s>(
+        &mut self,
+        slide: &Slide,
+        object: Option<&Object>,
+        (part, subject): (UsePart, &str),
+        below: &[&Object],
+        measure: impl Fn(&[&Object]) -> Background,
+        spec: impl Fn(Rgba) -> ContrastSpec<'s>,
+    ) {
+        if let Background::Known(background) = measure(below) {
+            self.push_contrast(slide, object, spec(background));
+            return;
+        }
+        match object {
+            Some(object) => self.mark_unsure(slide, object),
+            None => {
+                self.unknown_question_parts.insert((slide.id.clone(), part));
+            }
+        }
+        let rest = without_controls(below);
+        if rest.len() < below.len()
+            && let Background::Known(background) = measure(&rest)
+        {
+            let spec = spec(background);
+            if !spec.reads() {
+                self.push_contrast(slide, object, spec);
+                return;
+            }
+        }
+        self.push_contrast_unknown(slide, object, subject);
+    }
+
     fn push_contrast(&mut self, slide: &Slide, object: Option<&Object>, spec: ContrastSpec<'_>) {
         let large = is_large_text(spec.size, spec.bold);
         let minimum = if large {
@@ -1377,9 +1442,6 @@ impl Audit<'_> {
     }
 
     fn push_contrast_unknown(&mut self, slide: &Slide, object: Option<&Object>, subject: &str) {
-        if let Some(object) = object {
-            self.mark_unsure(slide, object);
-        }
         self.push(
             AuditSeverity::Note,
             "contrast-unknown",
@@ -1585,6 +1647,13 @@ struct ContrastSpec<'a> {
     bold: bool,
 }
 
+impl ContrastSpec<'_> {
+    fn reads(&self) -> bool {
+        let ratio = contrast_ratio(self.foreground.over(self.background), self.background);
+        contrast_passes(ratio, is_large_text(self.size, self.bold))
+    }
+}
+
 /// The colours of text with no colour of its own: plain text, and links.
 pub(crate) fn resolved_text_colors(style: &TextStyle, theme: &Theme) -> (Rgba, Rgba) {
     let style_color = parse_color(&style.color)
@@ -1723,8 +1792,14 @@ fn object_fill(object: &Object, theme: &Theme) -> Option<Rgba> {
     }
 }
 
-/// Whether nothing behind the object can show through under its text.
+/// Whether nothing behind the object can show through under its text. A shape whose text can
+/// lie off its filled body, as in the hole of a ring, does not count.
 fn has_opaque_ground(object: &Object, theme: &Theme) -> bool {
+    if let ObjectKind::Shape { shape, adjust, .. } = &object.kind
+        && !crate::shape_text_on_fill(*shape, adjust)
+    {
+        return false;
+    }
     object_fill(object, theme).is_some_and(|fill| fill.a == 255)
 }
 
@@ -1779,6 +1854,54 @@ fn text_box_background(object: &Object, below: impl FnOnce() -> Background) -> B
         return Background::Unknown;
     }
     with_own_fill(own, below)
+}
+
+/// The backdrop behind a shape's text: its fill, or what `below` measures when it has none.
+/// Unknown for a faded, gradient or picture fill, and for a shape whose text can lie off the
+/// filled body.
+fn shape_text_background(object: &Object, below: impl FnOnce() -> Background) -> Background {
+    let ObjectKind::Shape {
+        shape,
+        adjust,
+        fill,
+        fill_style,
+        ..
+    } = &object.kind
+    else {
+        return Background::Unknown;
+    };
+    if fill_style.is_some() || !object.opacity.is_finite() || object.opacity < 1.0 {
+        return Background::Unknown;
+    }
+    let own = parse_color(fill).filter(|c| c.a > 0);
+    if own.is_some() && !crate::shape_text_on_fill(*shape, adjust) {
+        return Background::Unknown;
+    }
+    with_own_fill(own, below)
+}
+
+/// `below` without the controls, tables, markers and icons in it.
+fn without_controls<'a>(below: &[&'a Object]) -> Vec<&'a Object> {
+    below
+        .iter()
+        .copied()
+        .filter(|object| {
+            !matches!(
+                object.kind,
+                ObjectKind::Button { .. }
+                    | ObjectKind::Checkbox { .. }
+                    | ObjectKind::Dial { .. }
+                    | ObjectKind::Icon { .. }
+                    | ObjectKind::Marker { .. }
+                    | ObjectKind::ProgressMeter { .. }
+                    | ObjectKind::RadioGroup { .. }
+                    | ObjectKind::Slider { .. }
+                    | ObjectKind::Table { .. }
+                    | ObjectKind::TextEntry { .. }
+                    | ObjectKind::Timer { .. }
+            )
+        })
+        .collect()
 }
 
 /// The backdrop behind a box's text: its own fill when opaque, else the fill over
@@ -2382,14 +2505,48 @@ fn check_table_contrast(
         .unwrap_or_else(|| unknown_contrast("Table has no text to check."))
 }
 
+/// `below`, all from `owner`, without the members of groups that start hidden: they are not
+/// behind anything yet. The members of `object`'s own group show together with it.
+fn shown_at_first<'a>(owner: &Slide, below: Vec<&'a Object>, object: &Object) -> Vec<&'a Object> {
+    let hidden = hidden_groups(owner);
+    below
+        .into_iter()
+        .filter(|o| !in_groups(o, &hidden) || o.group == object.group)
+        .collect()
+}
+
 /// Check WCAG AA text contrast for a single object on `slide`.
 #[must_use]
 pub fn check_selection_contrast(course: &Course, slide: &Slide, object_id: &str) -> ContrastCheck {
     let Some((object, on_slide)) = find_object_with_below(slide, object_id) else {
         return unknown_contrast("Object not found on slide.");
     };
-    let mut below = master_graphics(course, slide);
-    below.extend(on_slide);
+    let mut below: Vec<&Object> = Vec::new();
+    for master in course.slide_masters(slide) {
+        let graphics = master.objects.iter().filter(|o| !o.is_placeholder());
+        below.extend(shown_at_first(master, graphics.collect(), object));
+    }
+    below.extend(shown_at_first(slide, on_slide, object));
+    let check = check_object_contrast(course, slide, object, &below);
+    // As in the audit: a control in the way does not excuse text that fails without it.
+    if matches!(check.status, ContrastStatus::Unknown { .. }) {
+        let rest = without_controls(&below);
+        if rest.len() < below.len() {
+            let behind = check_object_contrast(course, slide, object, &rest);
+            if behind.status == ContrastStatus::Fail {
+                return behind;
+            }
+        }
+    }
+    check
+}
+
+fn check_object_contrast(
+    course: &Course,
+    slide: &Slide,
+    object: &Object,
+    below: &[&Object],
+) -> ContrastCheck {
     let Some(frame) = Frame::from_rect(&object.frame) else {
         return unknown_contrast("Object has an invalid frame.");
     };
@@ -2403,7 +2560,7 @@ pub fn check_selection_contrast(course: &Course, slide: &Slide, object_id: &str)
                 return unknown_contrast("Object has no text to check.");
             }
             let measured = text_box_background(object, || {
-                measure_selection_backdrop(course, slide, frame, &below)
+                measure_selection_backdrop(course, slide, frame, below)
             });
             match measured {
                 Background::Unknown => unknown_contrast(
@@ -2415,7 +2572,6 @@ pub fn check_selection_contrast(course: &Course, slide: &Slide, object_id: &str)
             }
         }
         ObjectKind::Shape {
-            fill,
             fill_style,
             text: Some(_),
             ..
@@ -2427,15 +2583,9 @@ pub fn check_selection_contrast(course: &Course, slide: &Slide, object_id: &str)
             if fill_style.is_some() || !object.opacity.is_finite() || object.opacity < 1.0 {
                 return unknown_contrast("Shape fill is a gradient, picture, or translucent.");
             }
-            let bg = match parse_color(fill) {
-                None => measure_selection_backdrop(course, slide, frame, &below),
-                Some(f) if f.a == 0 => measure_selection_backdrop(course, slide, frame, &below),
-                Some(f) if f.a == 255 => Background::Known(f),
-                Some(f) => match measure_selection_backdrop(course, slide, frame, &below) {
-                    Background::Known(b) => Background::Known(f.over(b)),
-                    Background::Unknown => Background::Unknown,
-                },
-            };
+            let bg = shape_text_background(object, || {
+                measure_selection_backdrop(course, slide, frame, below)
+            });
             match bg {
                 Background::Unknown => unknown_contrast(
                     "Background is a picture, video, gradient, or partly covering shape.",
@@ -2464,7 +2614,7 @@ pub fn check_selection_contrast(course: &Course, slide: &Slide, object_id: &str)
             let bg = if fill.a == 255 {
                 Background::Known(fill)
             } else {
-                match measure_selection_backdrop(course, slide, frame, &below) {
+                match measure_selection_backdrop(course, slide, frame, below) {
                     Background::Known(b) => Background::Known(fill.over(b)),
                     Background::Unknown => Background::Unknown,
                 }
@@ -2543,7 +2693,7 @@ pub fn check_selection_contrast(course: &Course, slide: &Slide, object_id: &str)
             evaluate_contrast_samples(&samples)
                 .unwrap_or_else(|| unknown_contrast("Marker has no text to check."))
         }
-        ObjectKind::Table { .. } => check_table_contrast(course, slide, object, frame, &below),
+        ObjectKind::Table { .. } => check_table_contrast(course, slide, object, frame, below),
         _ => unknown_contrast("Object has no text to check."),
     }
 }
