@@ -269,6 +269,8 @@ pub enum UiAction {
     ResetSlideToMaster,
     NarrationFromText,
     FindReplace,
+    /// Every trigger of the course in one list.
+    AllTriggers,
     SelectAll,
     AltText,
     AiInsertText,
@@ -2356,6 +2358,16 @@ const VIEW: &[Group] = &[
                     )),
                 ),
                 "Every text setting: font, paragraph, text box, in Properties › Object › Text. Opens by itself when you edit text.",
+            ),
+            helped(
+                item(
+                    "view.all_triggers",
+                    "All triggers",
+                    Icon::ListChecks,
+                    Small,
+                    Ui(UiAction::AllTriggers),
+                ),
+                "Every trigger of the course in one list: find, open, turn off or delete many at once.",
             ),
             helped(
                 split(

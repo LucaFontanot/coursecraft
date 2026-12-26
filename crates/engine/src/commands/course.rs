@@ -6,10 +6,10 @@ use std::collections::{BTreeMap, HashSet};
 use coursecraft_course::{
     ALL_THEME_COLOR_SLOTS, Autofit, BackgroundAudio, Color, Course, FontFace, FontStyle, Guide,
     Location, MAX_FONT_FACES, MAX_FONT_FAMILY_CHARS, MAX_PLAYER_PRESET_BYTES, Object, ObjectKind,
-    PLAYER_PRESET_VERSION, Paragraph, PlayerPreset, QuizTracking, Rect, Slide,
-    SlidesViewedTracking, StateExtraKind, StringTarget, TextRun, TextStyle, Theme, Value,
-    VariableDef, course_string_locations, find_in_course, normalize_hex, replace_in_target,
-    string_mut,
+    PLAYER_LABEL_PREFIX, PLAYER_PRESET_VERSION, Paragraph, PlayerPreset, QuizSettings,
+    QuizTracking, Rect, Slide, SlidesViewedTracking, StateExtraKind, StringTarget, TextRun,
+    TextStyle, Theme, Value, VariableDef, course_string_locations, find_in_course, normalize_hex,
+    replace_in_target, string_mut,
 };
 use serde_json::{Value as Json, json};
 
@@ -366,9 +366,12 @@ pub(super) fn course_clear_slide_player_overrides(s: &mut Session, p: &Json) -> 
     Ok(json!({ "cleared": cleared }))
 }
 
+/// Longest text of one player label.
+const MAX_PLAYER_LABEL_BYTES: usize = 2_000;
+
 pub(super) fn course_set_strings(s: &mut Session, p: &Json) -> Result<Json> {
     const C: &str = "course.set_strings";
-    const MAX_STRING_BYTES: usize = 2_000;
+    const MAX_STRING_BYTES: usize = MAX_PLAYER_LABEL_BYTES;
     let was_valid = s.is_playable();
     let map: serde_json::Map<String, Json> = req(C, p, "strings")?;
     let max_entries = coursecraft_course::CHROME_STRINGS.len().saturating_mul(2);
@@ -1201,6 +1204,11 @@ pub(super) fn course_replace(s: &mut Session, p: &Json) -> Result<Json> {
     if !query.is_empty() {
         let locations: Vec<Location> = course_string_locations(&s.course)
             .into_iter()
+            .chain(
+                coursecraft_course::player_label_strings(&s.course)
+                    .into_iter()
+                    .map(|item| item.location),
+            )
             .filter(|location| {
                 only.as_ref().map_or_else(
                     || !location.is_question_title_copy(&before),
@@ -1228,21 +1236,31 @@ pub(super) fn course_replace(s: &mut Session, p: &Json) -> Result<Json> {
                 continue;
             };
             let old_plain = target_plain(&target);
+            let max_bytes = if location.field.starts_with(PLAYER_LABEL_PREFIX) {
+                MAX_PLAYER_LABEL_BYTES
+            } else {
+                MAX_TEXT
+            };
             let outcome = replace_in_target(
                 target,
                 &query,
                 &replacement,
                 case_sensitive,
                 whole_word,
-                MAX_TEXT,
+                max_bytes,
             );
             if outcome.too_long {
                 return Err(bad(
                     C,
-                    format!("the replacement would make a text longer than {MAX_TEXT} bytes"),
+                    format!("the replacement would make a text longer than {max_bytes} bytes"),
                 ));
             }
             skipped = skipped.saturating_add(outcome.skipped);
+            if outcome.replaced > 0 && !keeps_placeholders(&mut s.course, location, &old_plain) {
+                // The player fills in `{name}` itself, as `%name%` is filled in on a slide.
+                skipped = skipped.saturating_add(outcome.replaced);
+                continue;
+            }
             if outcome.replaced > 0 && !keeps_required_text(&mut s.course, location, &old_plain) {
                 // The replacement would blank a text that validation needs.
                 skipped_empty = skipped_empty.saturating_add(1);
@@ -1286,7 +1304,7 @@ pub(super) fn course_replace(s: &mut Session, p: &Json) -> Result<Json> {
 
 /// True for a string that validation rejects when it is blank: the course
 /// title, a glossary term, a resource title, a fill-in accepted answer and a
-/// matching pair side.
+/// matching pair side. Also a player label, which would leave a button without a name.
 fn is_required_non_empty(location: &Location) -> bool {
     if location.object.is_some() || location.layer.is_some() {
         return false;
@@ -1294,12 +1312,33 @@ fn is_required_non_empty(location: &Location) -> bool {
     let field = location.field.as_str();
     if location.slide.is_none() {
         return field == "course/title"
+            || field.starts_with(PLAYER_LABEL_PREFIX)
             || (field.starts_with("glossary/") && field.ends_with("/term"))
             || (field.starts_with("resource/") && field.ends_with("/title"));
     }
     field.starts_with("question/accepted/")
         || (field.starts_with("question/pair/")
             && (field.ends_with("/left") || field.ends_with("/right")))
+}
+
+/// After a replacement in a player label, check that it still has the `{name}` parts it had.
+/// When one is gone, put the old text back and return false.
+fn keeps_placeholders(course: &mut Course, location: &Location, old_plain: &str) -> bool {
+    if !location.field.starts_with(PLAYER_LABEL_PREFIX) {
+        return true;
+    }
+    let Some(StringTarget::Plain(text)) = string_mut(course, location) else {
+        return true;
+    };
+    let now = coursecraft_course::placeholders(text);
+    if coursecraft_course::placeholders(old_plain)
+        .iter()
+        .all(|name| now.contains(name))
+    {
+        return true;
+    }
+    old_plain.clone_into(text);
+    false
 }
 
 /// After a replacement, check that a required text is not blank. When it is,
@@ -1524,9 +1563,9 @@ pub(super) fn edit_history(s: &mut Session, _p: &Json) -> Result<Json> {
     }))
 }
 
-const MAX_GUIDES: usize = 256;
+pub(super) const MAX_GUIDES: usize = 256;
 
-fn check_guide_pos(cmd: &'static str, at: f32) -> Result<f32> {
+pub(super) fn check_guide_pos(cmd: &'static str, at: f32) -> Result<f32> {
     if !at.is_finite() || !(-100_000.0..=100_000.0).contains(&at) {
         return Err(bad(cmd, "`at` must be a finite coordinate"));
     }
@@ -1615,17 +1654,40 @@ pub(super) fn view_set(s: &mut Session, p: &Json) -> Result<Json> {
     Ok(json!({ "editor": s.course.editor }))
 }
 
+/// The slide of `slide?`, or `None` for the guides of every slide.
+fn guides_slide(s: &Session, cmd: &str, p: &Json) -> Result<Option<String>> {
+    let slide: Option<String> = opt(cmd, p, "slide")?;
+    if let Some(id) = &slide
+        && s.course.slide(id).is_none()
+    {
+        return Err(EngineError::NotFound(format!(
+            "slide {id:?} does not exist"
+        )));
+    }
+    Ok(slide)
+}
+
 pub(super) fn view_guides_add(s: &mut Session, p: &Json) -> Result<Json> {
     const C: &str = "view.guides.add";
     let was_valid = s.is_playable();
     let vertical: bool = req(C, p, "vertical")?;
     let at = check_guide_pos(C, req::<f32>(C, p, "at")?)?;
-    if s.course.editor.guides.len() >= MAX_GUIDES {
+    let slide = guides_slide(s, C, p)?;
+    let editor = &mut s.course.editor;
+    let here = slide
+        .as_ref()
+        .and_then(|id| editor.slide_guides.get(id))
+        .map_or(0, Vec::len);
+    if editor.guides.len().saturating_add(here) >= MAX_GUIDES {
         return Err(bad(C, "too many guides"));
     }
-    s.course.editor.guides.push(Guide { vertical, at });
-    s.course.editor.show_guides = true;
-    let index = s.course.editor.guides.len().saturating_sub(1);
+    let guides = match slide {
+        Some(id) => editor.slide_guides.entry(id).or_default(),
+        None => &mut editor.guides,
+    };
+    guides.push(Guide { vertical, at });
+    let index = guides.len().saturating_sub(1);
+    editor.show_guides = true;
     keep_valid(s, was_valid)?;
     Ok(json!({ "index": index }))
 }
@@ -1635,7 +1697,13 @@ pub(super) fn view_guides_move(s: &mut Session, p: &Json) -> Result<Json> {
     let was_valid = s.is_playable();
     let index: usize = req(C, p, "index")?;
     let at = check_guide_pos(C, req::<f32>(C, p, "at")?)?;
-    let Some(guide) = s.course.editor.guides.get_mut(index) else {
+    let slide = guides_slide(s, C, p)?;
+    let editor = &mut s.course.editor;
+    let guides = match &slide {
+        Some(id) => editor.slide_guides.get_mut(id),
+        None => Some(&mut editor.guides),
+    };
+    let Some(guide) = guides.and_then(|guides| guides.get_mut(index)) else {
         return Err(bad(C, "guide index out of range"));
     };
     if (guide.at - at).abs() <= f32::EPSILON {
@@ -1651,10 +1719,17 @@ pub(super) fn view_guides_remove(s: &mut Session, p: &Json) -> Result<Json> {
     const C: &str = "view.guides.remove";
     let was_valid = s.is_playable();
     let index: usize = req(C, p, "index")?;
-    if index >= s.course.editor.guides.len() {
+    let slide = guides_slide(s, C, p)?;
+    let editor = &mut s.course.editor;
+    let guides = match &slide {
+        Some(id) => editor.slide_guides.get_mut(id),
+        None => Some(&mut editor.guides),
+    };
+    let Some(guides) = guides.filter(|guides| index < guides.len()) else {
         return Err(bad(C, "guide index out of range"));
-    }
-    s.course.editor.guides.remove(index);
+    };
+    guides.remove(index);
+    editor.slide_guides.retain(|_, guides| !guides.is_empty());
     keep_valid(s, was_valid)?;
     Ok(json!({ "removed": index }))
 }

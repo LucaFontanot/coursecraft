@@ -988,7 +988,12 @@ pub(super) fn measure_point_text_box_size(
             coursecraft_media::text_metrics::POINT_TEXT_MAX_DIM,
         ),
     );
-    let laid = coursecraft_render::layout_text_with_wrap(
+    let layout = if style.direction == coursecraft_course::TextDirection::Stacked {
+        coursecraft_render::layout_stacked_text
+    } else {
+        coursecraft_render::layout_text_with_wrap
+    };
+    let laid = layout(
         ctx,
         probe,
         1.0,
@@ -1010,9 +1015,10 @@ pub(super) fn measure_point_text_box_size(
             bottom: ins.bottom,
         },
     );
-    let vertical = !matches!(
+    let vertical = matches!(
         style.direction,
-        coursecraft_course::TextDirection::Horizontal
+        coursecraft_course::TextDirection::Vertical
+            | coursecraft_course::TextDirection::Vertical270
     );
     coursecraft_media::text_metrics::point_text_box_size(content_w, content_h, insets, vertical)
 }
@@ -1187,6 +1193,8 @@ fn inline_edit_live_bounds_for(
     point_text: bool,
     grow_text: bool,
 ) -> Option<(Rect, (f32, f32))> {
+    // Stacked text goes on in more columns, so its box does not grow with it.
+    let grow_text = grow_text && style.direction != coursecraft_course::TextDirection::Stacked;
     if !point_text && !grow_text {
         return None;
     }

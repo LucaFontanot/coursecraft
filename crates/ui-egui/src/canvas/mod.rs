@@ -1183,7 +1183,7 @@ pub fn show_canvas_and_layers(editor: &mut Editor, ui: &mut Ui) {
         let pointer_blocked = current_pointer.is_some_and(|p| !crate::widgets::pointer_reaches(ui, p))
             || current_pointer.is_some_and(|p| {
                 crate::rulers::captures(
-                    &editor.session.course.editor,
+                    &crate::rulers::settings_here(editor),
                     &editor.ui.rulers,
                     canvas_rect,
                     &t,

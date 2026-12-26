@@ -898,6 +898,7 @@ pub(crate) fn ui_available(editor: &Editor, action: UiAction) -> Result<(), &'st
         UiAction::RecordWebcam => record_webcam_available(editor),
         UiAction::Screenshot => editor.screenshot_support.available(),
         UiAction::FindReplace
+        | UiAction::AllTriggers
         | UiAction::AltText
         | UiAction::Spelling
         | UiAction::FormatInspector
@@ -1197,6 +1198,7 @@ fn run_ui(
         }
         UiAction::NarrationFromText => editor.open_speech_dialog(),
         UiAction::FindReplace => crate::find::open(editor),
+        UiAction::AllTriggers => crate::all_triggers::open(editor),
         UiAction::SelectAll => editor.select_all_objects(),
         UiAction::AltText => editor.open_alt_text_dialog(),
         UiAction::AiInsertText => crate::ai_write::open_insert_text(editor),
@@ -4159,6 +4161,7 @@ fn text_menu(editor: &mut Editor, ui: &mut Ui, op: spec::TextOp) {
                 ("Horizontal", TextDirection::Horizontal),
                 ("Rotate all text 90°", TextDirection::Vertical),
                 ("Rotate all text 270°", TextDirection::Vertical270),
+                ("Stacked", TextDirection::Stacked),
             ] {
                 item(
                     ui,

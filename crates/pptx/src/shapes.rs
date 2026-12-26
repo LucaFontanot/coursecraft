@@ -901,7 +901,14 @@ pub(crate) fn process_shape(
             autofit: Autofit::None,
             has_text: false,
             replaced_bullets: 0,
+            reversed_columns: false,
         });
+    if text_info.reversed_columns {
+        cx.tracker.report_skip(
+            SkipKind::TextDirection,
+            "Stacked text with columns from right to left has them from left to right",
+        );
+    }
     if text_info.replaced_bullets > 0 {
         cx.tracker.report_skip(
             SkipKind::BulletSymbol,

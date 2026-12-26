@@ -692,6 +692,90 @@ pub fn point_text_box_size(
     if vertical { (h, w) } else { (w, h) }
 }
 
+/// The letters of `text` as a reader counts them: an emoji sequence, or a letter with its
+/// marks, is one.
+fn letters(text: &str) -> impl Iterator<Item = &str> {
+    let mut start = 0usize;
+    craft_text::segment::emergency_breaks(text, 0..text.len())
+        .into_iter()
+        .chain([text.len()])
+        .filter_map(move |end| {
+            let letter = text.get(start..end).filter(|letter| !letter.is_empty());
+            start = end;
+            letter
+        })
+}
+
+/// The content size of stacked text in slide pixels: each paragraph a column of upright
+/// letters, as wide as its highest line, as high as its letters together.
+#[must_use]
+pub fn measure_stacked_text(
+    runs: &[MeasuredRun<'_>],
+    paragraphs: &[ParagraphMetrics],
+    default_size: f32,
+) -> (f32, f32) {
+    let default_size = sanitize(
+        default_size,
+        DEFAULT_FONT_SIZE,
+        MIN_FONT_SIZE,
+        MAX_FONT_SIZE,
+    );
+    let fallback = ParagraphMetrics::default();
+    let empty = font_row_height(
+        skrifa::FontRef::new(INTER_REGULAR).ok().as_ref(),
+        default_size,
+    );
+    let (mut width, mut height) = (0.0f32, 0.0f32);
+    let mut index = 0usize;
+    // The size of the column being filled; an empty one is as wide as a line.
+    let mut column = (0.0f32, 0.0f32);
+    let mut close = |column: &mut (f32, f32), index: usize| {
+        let metrics = paragraphs.get(index).unwrap_or(&fallback);
+        let w = if column.0 > 0.0 {
+            column.0
+        } else {
+            metrics.line(empty)
+        };
+        width += w
+            + sanitize(metrics.space_before, 0.0, 0.0, MAX_PARAGRAPH_SPACE)
+            + sanitize(metrics.space_after, 0.0, 0.0, MAX_PARAGRAPH_SPACE);
+        height = height.max(if column.1 > 0.0 { column.1 } else { w });
+        *column = (0.0, 0.0);
+    };
+    let mut remaining = MAX_CHARS;
+    for run in runs.iter().take(MAX_RUNS) {
+        let size = sanitize(run.size, default_size, MIN_FONT_SIZE, MAX_FONT_SIZE);
+        let script = sanitize(run.script_scale, 1.0, MIN_SCRIPT_SCALE, MAX_SCRIPT_SCALE);
+        let font = skrifa::FontRef::new(font_bytes_for_style(run.bold, run.italic)).ok();
+        let row = font_row_height(font.as_ref(), size * script);
+        let spacing = sanitize(
+            run.letter_spacing,
+            0.0,
+            MIN_LETTER_SPACING,
+            MAX_LETTER_SPACING,
+        );
+        for letter in letters(run.text) {
+            if remaining == 0 {
+                break;
+            }
+            remaining -= 1;
+            if letter.ends_with('\n') {
+                close(&mut column, index);
+                index = index.saturating_add(1);
+                continue;
+            }
+            let line = paragraphs.get(index).unwrap_or(&fallback).line(row);
+            column.0 = column.0.max(line);
+            column.1 = (column.1 + line + spacing).max(0.0);
+        }
+    }
+    close(&mut column, index);
+    (
+        width.clamp(0.0, POINT_TEXT_MAX_DIM),
+        height.clamp(1.0, POINT_TEXT_MAX_DIM),
+    )
+}
+
 /// One measured character with its advance width and line height for wrapping.
 struct WrappedChar {
     ch: char,

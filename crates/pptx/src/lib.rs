@@ -176,11 +176,14 @@ pub enum SkipKind {
     BulletSymbol,
     /// 3D picture effects (scene3d, sp3d) left out.
     Picture3dEffect,
+    /// Text whose columns run in an order the course does not have.
+    TextDirection,
 }
 
 impl std::fmt::Display for SkipKind {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
+            Self::TextDirection => write!(f, "Text direction"),
             Self::Chart => write!(f, "Chart"),
             Self::SmartArt => write!(f, "SmartArt"),
             Self::Table => write!(f, "Table"),
@@ -261,6 +264,7 @@ impl ImportReport {
                     }
                 }
                 SkipKind::SmartArt => "SmartArt",
+                SkipKind::TextDirection => "text direction",
                 SkipKind::Table => {
                     if count == 1 {
                         "table"

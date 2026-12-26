@@ -661,6 +661,8 @@ pub fn show_status_bar(
         let mut jump_to: Option<(String, String)> = None;
         let mut fix_to_apply: Option<LogicFix> = None;
         let mut suggest_alt = false;
+        let mut fix_contrast = false;
+        let has_contrast_pairs = crate::contrast_fix::has_pairs(editor);
         let has_missing_alt = editor
             .ui
             .audit_findings
@@ -789,6 +791,11 @@ pub fn show_status_bar(
                         CheckTab::Accessibility => {
                             if has_missing_alt && ui.button(tl!("Suggest alt text…")).clicked() {
                                 suggest_alt = true;
+                            }
+                            if has_contrast_pairs
+                                && ui.button(tl!("Fix hard-to-read colours…")).clicked()
+                            {
+                                fix_contrast = true;
                             }
                             if editor.ui.audit_findings.is_empty() {
                                 ui.label(
@@ -981,6 +988,9 @@ pub fn show_status_bar(
         if suggest_alt {
             editor.open_alt_text_dialog();
         }
+        if fix_contrast {
+            crate::contrast_fix::open(editor);
+        }
         if let Some(fix) = fix_to_apply {
             apply_logic_fix(editor, fix);
         }
@@ -1013,8 +1023,13 @@ pub fn show_status_bar(
 
     // Import report popup window (PowerPoint and Storyline imports)
     if let Some(ref report) = editor.ui.pptx_import_report.clone() {
+        if editor.ui.audit_dirty {
+            editor.refresh_audit_now();
+        }
+        let hard_to_read = crate::contrast_fix::has_pairs(editor);
         let mut open = true;
         let mut dismissed = false;
+        let mut fix_contrast = false;
         Dialog::new(
             tl!("Import report"),
             egui::Id::unique(("coursecraft_dialog", "Import report")),
@@ -1024,11 +1039,19 @@ pub fn show_status_bar(
         .show_with_footer(ui.ctx(), |dialog| {
             dialog.body(|ui| {
                 ui.label(report);
+                if hard_to_read {
+                    ui.add_space(coursecraft_render::SPACE_MD);
+                    ui.label(tl!("Some text is hard to read on its background."));
+                    fix_contrast = ui.button(tl!("Fix colours…")).clicked();
+                }
             });
             dismissed = dialog.actions(Actions::close()).is_some();
         });
-        if !open || dismissed {
+        if !open || dismissed || fix_contrast {
             editor.ui.pptx_import_report = None;
+        }
+        if fix_contrast {
+            crate::contrast_fix::open(editor);
         }
     }
 }

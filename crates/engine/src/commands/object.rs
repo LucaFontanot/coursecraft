@@ -4658,7 +4658,14 @@ pub(super) fn object_set_captions(s: &mut Session, p: &Json) -> Result<Json> {
         _ => return Err(bad(C, "`captions`: expected string or null")),
     };
 
-    let slide = slide_mut(s, &sid)?;
+    // Find and replace reaches the captions of templates too.
+    let slide = if s.course.slide(&sid).is_none()
+        && let Some(template) = s.course.templates.iter_mut().find(|t| t.id == sid)
+    {
+        template
+    } else {
+        slide_mut(s, &sid)?
+    };
     let object = find_object_mut(slide, &oid)?;
     match &mut object.kind {
         ObjectKind::Audio {

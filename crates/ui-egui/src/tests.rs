@@ -19395,6 +19395,29 @@ fn dragging_from_a_ruler_makes_a_guide_and_dragging_it_back_deletes_it() {
 }
 
 #[test]
+fn a_guide_off_the_ruler_can_go_on_this_slide_only() {
+    let (mut h, t) = lock_hide_setup();
+    h.editor.run(
+        "view.guides.add",
+        serde_json::json!({ "vertical": true, "at": 400.0 }),
+    );
+    h.editor.ui.rulers.this_slide_only = true;
+    let params = crate::rulers::add_guide_params(&h.editor, true, 200.0);
+    h.editor.run("view.guides.add", params);
+    h.idle_frame();
+    let editor = &h.editor.session.course.editor;
+    assert_eq!(editor.guides.len(), 1);
+    assert_eq!(editor.slide_guides["slide1"].len(), 1);
+
+    // Moving it on the canvas moves this one, not the guide of every slide.
+    let on_guide = t.to_screen_pos(pos2(200.0, 500.0));
+    h.drag_by(on_guide, vec2(50.0 * t.scale(), 0.0), 4, Modifiers::NONE);
+    let editor = &h.editor.session.course.editor;
+    assert!((editor.guides[0].at - 400.0).abs() < 0.01);
+    assert!((editor.slide_guides["slide1"][0].at - 250.0).abs() <= 1.0);
+}
+
+#[test]
 fn a_move_snaps_to_a_guide() {
     let (mut h, t) = lock_hide_setup();
     h.editor.run(

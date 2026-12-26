@@ -338,14 +338,14 @@ fn the_numbering_arrow_lists_the_sixteen_schemes_and_start_at() {
 }
 
 #[test]
-fn text_direction_menu_offers_horizontal_and_two_rotations() {
+fn text_direction_menu_offers_horizontal_two_rotations_and_stacked() {
     let mut h = harness();
     let label = h.find_text("Text Direction").expect("the control");
     h.click_at(label);
     h.idle_frame();
     assert!(h.find_text("Horizontal").is_some());
     assert!(h.find_text("Rotate all text 270°").is_some());
-    assert!(h.find_text("Stacked").is_none(), "stacked is not offered");
+    assert!(h.find_text("Stacked").is_some());
     let ninety = h.find_text("Rotate all text 90°").expect("90°");
     h.click_at(ninety);
     assert_eq!(title(&h).style.direction, TextDirection::Vertical);
@@ -355,6 +355,11 @@ fn text_direction_menu_offers_horizontal_and_two_rotations() {
         &Change::Direction(TextDirection::Vertical270)
     ));
     assert_eq!(title(&h).style.direction, TextDirection::Vertical270);
+    assert!(text_format::apply(
+        &mut h.editor,
+        &Change::Direction(TextDirection::Stacked)
+    ));
+    assert_eq!(title(&h).style.direction, TextDirection::Stacked);
     assert!(text_format::apply(
         &mut h.editor,
         &Change::Direction(TextDirection::Horizontal)

@@ -12583,7 +12583,7 @@ fn registry_labels_and_menu_leaves_use_sentence_case() {
     };
 
     let cmds = crate::registry();
-    assert_eq!(cmds.len(), 287, "unexpected registry command count");
+    assert_eq!(cmds.len(), 295, "unexpected registry command count");
 
     for cmd in cmds {
         check_phrase(cmd.label, &format!("label for {}", cmd.id));
@@ -14156,6 +14156,7 @@ fn r5_01_registry_golden_lock() {
         ),
         ("theme.set_color_slot", true, UndoScope::FullCourse, false),
         ("course.recolor", true, UndoScope::FullCourse, false),
+        ("course.fix_contrast", true, UndoScope::FullCourse, false),
         ("text_style.create", true, UndoScope::FullCourse, false),
         ("text_style.update", true, UndoScope::FullCourse, false),
         ("text_style.delete", true, UndoScope::FullCourse, false),
@@ -14271,6 +14272,7 @@ fn r5_01_registry_golden_lock() {
             true,
         ),
         ("object.update", true, UndoScope::SingleSlide, true),
+        ("object.move_to_layer", true, UndoScope::SingleSlide, true),
         ("object.reorder", true, UndoScope::SingleSlide, true),
         ("object.align", true, UndoScope::SingleSlide, true),
         ("object.distribute", true, UndoScope::SingleSlide, true),
@@ -14439,6 +14441,7 @@ fn r5_01_registry_golden_lock() {
         ("trigger.update", true, UndoScope::SingleSlide, false),
         ("trigger.move", true, UndoScope::SingleSlide, false),
         ("trigger.delete", true, UndoScope::SingleSlide, false),
+        ("trigger.edit_many", true, UndoScope::FullCourse, false),
         ("resource.add", true, UndoScope::CourseHeader, false),
         ("resource.update", true, UndoScope::CourseHeader, false),
         ("resource.remove", true, UndoScope::CourseHeader, false),
@@ -14713,10 +14716,10 @@ fn r5_01_registry_golden_lock() {
             slide_val
         ));
     }
-    assert_eq!(table.len(), 43_949, "registry golden table byte length");
+    assert_eq!(table.len(), 45_883, "registry golden table byte length");
     assert_eq!(
         fnv1a_64(table.as_bytes()),
-        3332796936402335381,
+        16319687716254082442,
         "registry golden table FNV-1a hash"
     );
 }

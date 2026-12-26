@@ -4,7 +4,8 @@
 //! Search and replace go through the engine commands `course.find` and
 //! `course.replace`, so one Replace is one undo step. The results are cached
 //! on the query, the options and the course revision, so they refresh after
-//! typing, undo, redo and every other course change.
+//! typing, undo, redo and every other course change. Captions are files the engine does not
+//! hold; `find_captions` searches those and joins them to the same list and the same undo step.
 
 use crate::dialog::{Action as DialogAction, Actions, Dialog};
 use std::collections::BTreeSet;
@@ -16,6 +17,7 @@ use egui::{FontId, Id, Key, Modifiers, RichText, ScrollArea, TextEdit};
 use serde_json::{Value as Json, json};
 
 use crate::Editor;
+use crate::find_captions::{self, CaptionChanges, Query};
 use crate::status::navigate_to_audit_finding;
 
 /// Longest search or replacement the engine accepts (the engine's text limit).
@@ -128,8 +130,9 @@ pub fn show_find_window(editor: &mut Editor, ctx: &egui::Context) {
         }
         Action::ReplaceOne(index) => replace_one(editor, index),
         Action::ReplaceAll => {
+            let captions = plan_captions(editor, None);
             let params = replace_params(editor, None);
-            run_replace(editor, params);
+            run_replace(editor, Some(params), captions);
         }
     }
 }
@@ -342,10 +345,22 @@ fn refresh(editor: &mut Editor) {
             "case": key.case_sensitive,
             "whole_word": key.whole_word,
         });
-        editor
+        let (mut hits, mut truncated) = editor
             .run("course.find", params)
             .map(|reply| read_hits(&reply))
-            .unwrap_or_default()
+            .unwrap_or_default();
+        let (captions, more) = find_captions::find(
+            editor,
+            Query {
+                text: &key.query,
+                case_sensitive: key.case_sensitive,
+                whole_word: key.whole_word,
+            },
+        );
+        hits.extend(captions);
+        truncated |= more || hits.len() > MAX_HITS;
+        hits.truncate(MAX_HITS);
+        (hits, truncated)
     };
     let state = &mut editor.ui.find;
     state.selected = state.selected.min(hits.len().saturating_sub(1));
@@ -382,6 +397,11 @@ fn replace_one(editor: &mut Editor, index: usize) {
     let Some(hit) = hit_at(editor, index) else {
         return;
     };
+    if find_captions::is_caption(&hit) {
+        let captions = plan_captions(editor, Some(&hit));
+        run_replace(editor, None, captions);
+        return;
+    }
     let only = json!([{
         "slide": hit.slide,
         "object": hit.object,
@@ -389,7 +409,24 @@ fn replace_one(editor: &mut Editor, index: usize) {
         "field": hit.field,
     }]);
     let params = replace_params(editor, Some(only));
-    run_replace(editor, params);
+    run_replace(editor, Some(params), CaptionChanges::default());
+}
+
+/// The replacements in captions for the window's search: in the cue of `only`, or in all.
+fn plan_captions(editor: &mut Editor, only: Option<&Hit>) -> CaptionChanges {
+    let state = &editor.ui.find;
+    let (query, replacement) = (state.query.clone(), state.replacement.clone());
+    let (case_sensitive, whole_word) = (state.case_sensitive, state.whole_word);
+    find_captions::plan(
+        editor,
+        Query {
+            text: &query,
+            case_sensitive,
+            whole_word,
+        },
+        &replacement,
+        only,
+    )
 }
 
 fn replace_params(editor: &Editor, only: Option<Json>) -> Json {
@@ -406,20 +443,52 @@ fn replace_params(editor: &Editor, only: Option<Json>) -> Json {
     params
 }
 
-fn run_replace(editor: &mut Editor, params: Json) {
-    let Some(reply) = editor.run("course.replace", params) else {
-        return;
+/// Run `course.replace` with `params` and the caption changes as one undo step, and say what
+/// was done.
+fn run_replace(editor: &mut Editor, params: Option<Json>, captions: CaptionChanges) {
+    let mut steps = Vec::new();
+    let in_course = params.is_some();
+    if let Some(params) = params {
+        steps.push(("course.replace".to_owned(), params));
+    }
+    steps.extend(captions.steps);
+    let replies = if steps.is_empty() {
+        Vec::new()
+    } else {
+        let Some(replies) = editor.run_batch(&steps) else {
+            editor
+                .media
+                .retain(|(name, _)| !captions.added.contains(name));
+            return;
+        };
+        replies
     };
-    let replaced = reply.get("replaced").and_then(Json::as_u64).unwrap_or(0);
-    let skipped = reply
-        .get("skipped_variable_refs")
-        .and_then(Json::as_u64)
-        .unwrap_or(0);
-    let skipped_empty = reply
-        .get("skipped_empty")
-        .and_then(Json::as_u64)
-        .unwrap_or(0);
-    editor.ui.find.message = Some(replace_message(replaced, skipped, skipped_empty));
+    let reply = replies.first().filter(|_| in_course);
+    let count = |field: &str| {
+        reply
+            .and_then(|reply| reply.get(field))
+            .and_then(Json::as_u64)
+            .unwrap_or(0)
+    };
+    let mut message = replace_message(
+        count("replaced").saturating_add(captions.replaced),
+        count("skipped_variable_refs").saturating_add(captions.skipped),
+        count("skipped_empty").saturating_add(captions.skipped_empty),
+    );
+    if captions.skipped_tags > 0 {
+        message.push(' ');
+        message.push_str(&crate::i18n::I18N.trn(
+            crate::i18n::current(),
+            captions.skipped_tags,
+            "Skipped {n} caption match cut by formatting or in a speaker's name.",
+            "Skipped {n} caption matches cut by formatting or in a speaker's name.",
+        ));
+    }
+    if captions.too_large > 0 {
+        message.push(' ');
+        message.push_str(crate::tl!("Some captions would have become too long."));
+    }
+    editor.ui.find.message = Some(message);
     editor.ui.find.message_revision = Some(editor.session.revision);
 }
 
@@ -458,6 +527,13 @@ pub(crate) fn go_to(editor: &mut Editor, hit: &Hit) {
     } else {
         editor.leave_master_view();
     }
+    if hit
+        .slide
+        .as_deref()
+        .is_some_and(|id| editor.session.course.is_feedback_layouts(id))
+    {
+        editor.enter_feedback_layouts_view();
+    }
 
     if let Some(slide) = hit.slide.as_deref() {
         navigate_to_audit_finding(
@@ -485,6 +561,11 @@ pub(crate) fn go_to(editor: &mut Editor, hit: &Hit) {
         }
     } else if hit.field.starts_with("glossary/") {
         editor.open_player_window_at(crate::player_window::PlayerCategory::Glossary, false);
+    } else if hit
+        .field
+        .starts_with(coursecraft_course::PLAYER_LABEL_PREFIX)
+    {
+        editor.open_player_window_at(crate::player_window::PlayerCategory::Labels, false);
     } else if hit.field.starts_with("resource/") {
         editor.open_player_window_at(crate::player_window::PlayerCategory::Resources, false);
     } else {

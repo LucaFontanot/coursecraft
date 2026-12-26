@@ -489,6 +489,12 @@ pub(crate) fn process_table(
                     .map(|body| {
                         let mut info =
                             extract_text_runs(body, *cx.layout, Some(links), cx.theme, None);
+                        if info.reversed_columns {
+                            cx.tracker.report_skip(
+                                SkipKind::TextDirection,
+                                "Stacked text with columns from right to left has them from left to right",
+                            );
+                        }
                         if info.replaced_bullets > 0 {
                             cx.tracker.report_skip(
                                 SkipKind::BulletSymbol,

@@ -1812,6 +1812,8 @@ fn has_open_modal_or_preview(editor: &Editor) -> bool {
     let ui = &editor.ui;
     editor.preview.is_some()
         || ui.find.open
+        || ui.all_triggers.open
+        || ui.contrast_fix.open
         || ui.spell_check.open
         || ui.publish.open
         || ui.ai.open

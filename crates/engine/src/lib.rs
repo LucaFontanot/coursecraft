@@ -1192,6 +1192,8 @@ mod bughunt_undo_tests;
 #[cfg(test)]
 mod connector_tests;
 #[cfg(test)]
+mod contrast_fix_tests;
+#[cfg(test)]
 mod course_report_tests;
 #[cfg(test)]
 mod csv_tests;
@@ -1308,19 +1310,27 @@ mod m98_triggers_batch_tests;
 #[cfg(test)]
 mod motion_path_tests;
 #[cfg(test)]
+mod object_layer_tests;
+#[cfg(test)]
 mod outline_tests;
 #[cfg(test)]
 mod quiz_options_tests;
 #[cfg(test)]
+mod slide_guides_tests;
+#[cfg(test)]
 mod slide_uid_tests;
 #[cfg(test)]
 mod spotlight_tests;
+#[cfg(test)]
+mod stacked_text_tests;
 #[cfg(test)]
 mod styles_tests;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
 mod translation_format_tests;
+#[cfg(test)]
+mod trigger_many_tests;
 #[cfg(test)]
 mod u21_publish_settings_tests;
 #[cfg(test)]

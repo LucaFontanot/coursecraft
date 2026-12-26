@@ -267,6 +267,22 @@ fn make_table_obj(id: &str) -> Object {
 /// layouts to exist.
 fn fixture_for(id: &str) -> Session {
     let mut s = fixture_session();
+    if id == "course.fix_contrast" {
+        s.course.scenes[0].slides[0].objects.push(
+            serde_json::from_value(json!({
+                "id": "pale",
+                "kind": {
+                    "type": "text",
+                    "text": "Pale",
+                    "style": { "color": "#EEEEEE" },
+                    "fill": "#FFFFFF",
+                },
+                "frame": { "x": 10.0, "y": 10.0, "w": 80.0, "h": 30.0 },
+            }))
+            .expect("pale text"),
+        );
+        s = Session::new(s.course.clone());
+    }
     if id == "slide.restore_placeholders" {
         s.course.scenes[0].slides[0]
             .hidden_placeholders
@@ -1421,6 +1437,7 @@ fn command_cases() -> Vec<(&'static str, Json)> {
             "course.recolor",
             json!({ "from": "#112233", "to": "#998877" }),
         ),
+        ("course.fix_contrast", json!({})),
         (
             "text_style.create",
             json!({ "name": "Body Style", "style": { "size": 16.0 } }),
@@ -1659,6 +1676,10 @@ fn command_cases() -> Vec<(&'static str, Json)> {
         (
             "object.update",
             json!({ "slide": "slide1", "object": "obj_shape", "name": "Renamed Shape" }),
+        ),
+        (
+            "object.move_to_layer",
+            json!({ "slide": "slide1", "object": "obj_shape", "layer": "layer1" }),
         ),
         (
             "object.reorder",
@@ -2160,6 +2181,10 @@ fn command_cases() -> Vec<(&'static str, Json)> {
             json!({ "slide": "slide1", "from": 0, "to": 1 }),
         ),
         ("trigger.delete", json!({ "slide": "slide1", "index": 0 })),
+        (
+            "trigger.edit_many",
+            json!({ "triggers": [{ "slide": "slide1", "index": 0 }], "edit": "delete" }),
+        ),
         (
             "resource.add",
             json!({ "title": "Doc", "target": { "kind": "url", "url": "https://example.com/doc" } }),

@@ -22,6 +22,7 @@ pub mod caption_style;
 pub mod caption_time;
 pub mod clip_map;
 mod connector_route;
+mod contrast_fix;
 mod course_map;
 mod design;
 mod diff;
@@ -138,6 +139,10 @@ pub use audit::{
     relative_luminance,
 };
 
+pub use contrast_fix::{
+    ContrastChange, ContrastFix, ContrastPair, ContrastPlace, fix_contrast, nearest_readable,
+};
+
 pub use logic_guard::{LogicFix, suggest_logic_fix};
 pub use model::MAX_LANGUAGE_TAG_BYTES;
 pub use model::{
@@ -166,7 +171,7 @@ pub use model::{
     MAX_PARAGRAPH_SPACING, MAX_QUESTION_PENALTY, MAX_QUIZ_SETS, MAX_QUIZ_TIME_LIMIT_S,
     MAX_RADIO_OPTIONS, MAX_REFLECTION_BLUR, MAX_REFLECTION_GAP, MAX_SCROLL_CONTENT_HEIGHT,
     MAX_SHADOW_BLUR, MAX_SHADOW_OFFSET, MAX_SHADOWS_PER_OBJECT, MAX_SLIDER_HANDLE_SIZE,
-    MAX_SOFT_EDGE, MAX_STATE_EXTRAS, MAX_STATE_NAME_CHARS, MAX_STATE_SCALE,
+    MAX_SOFT_EDGE, MAX_STACKED_LETTERS, MAX_STATE_EXTRAS, MAX_STATE_NAME_CHARS, MAX_STATE_SCALE,
     MAX_STATE_TRANSITION_MS, MAX_STATES_PER_OBJECT, MAX_TAB_INTERVAL, MAX_TAB_POS, MAX_TAB_STOPS,
     MAX_TEXT_COLUMNS, MAX_TEXT_SIZE, MAX_TEXT_STYLES, MAX_TIMELINE_DURATION_MS,
     MAX_TIMER_DURATION_MS, MAX_TRIM_MS, MIN_IMAGE_QUALITY, MIN_LETTER_SPACING,
@@ -226,12 +231,13 @@ pub use player_settings::{
 pub use shapes::{
     AdjustSpec, SHAPE_CATALOG, ShapeCategory, ShapeInfo, adjust_defaults, adjust_spec,
     clamp_adjust, shape_allows_text, shape_info, shape_is_adjustable, shape_kind_for_ooxml,
-    shape_label,
+    shape_label, shape_text_on_fill,
 };
 pub use strings::{
-    Hit, Location, MAX_HITS, ReplaceOutcome, StringItem, StringTarget, course_string_locations,
-    course_strings, find_in_course, find_matches, parse_variable_reference_at, replace_in_target,
-    snippet, string_mut, variable_reference_spans, visit_text_runs,
+    Hit, Location, MAX_HITS, PLAYER_LABEL_PREFIX, ReplaceOutcome, StringItem, StringTarget,
+    course_string_locations, course_strings, find_in_course, find_matches,
+    parse_variable_reference_at, player_label_strings, replace_in_target, snippet, string_mut,
+    variable_reference_spans, visit_text_runs,
 };
 pub use table_style::{CellLook, CellPlace, TABLE_PRESETS, TableStyleOptions, cell_look};
 pub use text::{
@@ -1062,6 +1068,7 @@ impl Course {
 
     /// Remember that slide or scene `id` was deleted, so it is never handed out again.
     pub fn retire_id(&mut self, id: &str) {
+        self.editor.slide_guides.remove(id);
         self.editor.retired_ids.insert(id.to_owned());
     }
 

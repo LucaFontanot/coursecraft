@@ -1688,6 +1688,7 @@ fn show_text_box_rows(
 
     inspector_row(ui, "Direction", |ui| {
         let cur_dir = style.direction;
+        ui.horizontal_wrapped(|ui| {
         for (dir, name, label) in [
             (
                 coursecraft_course::TextDirection::Horizontal,
@@ -1704,6 +1705,11 @@ fn show_text_box_rows(
                 "vertical270",
                 tl!("Vert 270"),
             ),
+            (
+                coursecraft_course::TextDirection::Stacked,
+                "stacked",
+                tl!("Stacked"),
+            ),
         ] {
             if ui.selectable_label(cur_dir == dir, label).clicked() && cur_dir != dir {
                 action_to_run = Some((
@@ -1711,7 +1717,7 @@ fn show_text_box_rows(
                     serde_json::json!({ "slide": slide_id, "object": obj_id, "direction": name }),
                 ));
             }
-        }
+        }});
     });
 
     inspector_row(ui, "Insets", |ui| {

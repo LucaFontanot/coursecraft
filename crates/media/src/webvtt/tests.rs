@@ -1,6 +1,6 @@
 use super::{
-    CaptionError, Cue, MAX_CUE_CHARS, MAX_CUES, MAX_INPUT_BYTES, cue_text_at, next_cue_change_ms,
-    parse_webvtt,
+    CaptionError, Cue, MAX_CUE_CHARS, MAX_CUES, MAX_INPUT_BYTES, cue_text_at, locate_cues,
+    next_cue_change_ms, parse_webvtt,
 };
 
 fn parse(input: &str) -> Vec<Cue> {
@@ -278,4 +278,57 @@ fn m90_t2_webvtt_next_cue_change_ms() {
     // At and after last cue end
     assert_eq!(next_cue_change_ms(&cues, 8000), None);
     assert_eq!(next_cue_change_ms(&cues, 9500), None);
+}
+
+/// A file with everything the reader skips or strips.
+const RICH: &str = "\u{feff}WEBVTT - title\r\n\r\nSTYLE\r\n::cue { color: red }\r\n\r\n\
+    NOTE a cat\r\n\r\nintro\r\n00:03.000 --> 00:04.000 line:10%\r\n\
+    <v.loud Cat>A <i>cat</i> &amp; a c<b>a</b>t\r\nsecond cat\r\n\r\nbroken\r\nno times\r\n\r\n\
+    00:01.000 --> 00:02.000\r\nFirst cat";
+
+#[test]
+fn located_cues_are_the_parsed_cues() {
+    for input in [
+        RICH,
+        "WEBVTT\n",
+        "WEBVTT\r\r00:01.000 --> 00:02.000\ra < b &#65;&unknown;\r",
+        "WEBVTT\n\n00:01.000 --> 00:02.000\n<v Ann>\n\n00:01.000 --> 00:02.000\n<i></i>\n",
+        "WEBVTT\n\n00:01.000 --> 00:02.000\n&a<b>mp;</b>\n00:05.000 --> 00:04.000\nx",
+    ] {
+        let located: Vec<Cue> = locate_cues(input)
+            .expect("located")
+            .into_iter()
+            .map(|located| located.cue)
+            .collect();
+        assert_eq!(located, parse(input), "{input:?}");
+    }
+    assert_eq!(locate_cues("no header"), Err(CaptionError::MissingHeader));
+    assert_eq!(locate_cues(""), Err(CaptionError::MissingHeader));
+}
+
+#[test]
+fn a_part_of_a_cue_is_found_in_the_file_unless_a_tag_cuts_it() {
+    let cues = locate_cues(RICH).expect("located");
+    let cue = &cues[1];
+    assert_eq!(cue.cue.text, "Cat: A cat & a cat\nsecond cat");
+    let source = |part: std::ops::Range<usize>| cue.source_range(&part).map(|r| &RICH[r]);
+    assert_eq!(source(0..3), None, "the speaker's name is in a tag");
+    assert_eq!(source(7..10), Some("cat"));
+    assert_eq!(source(11..12), Some("&amp;"));
+    assert_eq!(source(15..18), None, "a tag cuts the word");
+    let last = cue.cue.text.rfind("cat").expect("cat");
+    let range = cue.source_range(&(last..last + 3)).expect("range");
+    let lines = cue.replaced_lines(RICH, &[range], "<dog>");
+    assert_eq!(
+        lines,
+        "<v.loud Cat>A <i>cat</i> &amp; a c<b>a</b>t\r\nsecond &lt;dog&gt;"
+    );
+}
+
+#[test]
+fn a_line_left_empty_does_not_end_the_cue() {
+    let input = "WEBVTT\n\n00:01.000 --> 00:02.000\ncat\nstays\n";
+    let cues = locate_cues(input).expect("located");
+    let range = cues[0].source_range(&(0..3)).expect("range");
+    assert_eq!(cues[0].replaced_lines(input, &[range], ""), "stays");
 }

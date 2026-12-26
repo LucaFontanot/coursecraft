@@ -623,7 +623,12 @@ fn scale_course(course: &mut Course, m: ResizeMap) {
             comment.y = Some(f64::from(clamp_coord(scaled as f32)));
         }
     }
-    for guide in &mut course.editor.guides {
+    let editor = &mut course.editor;
+    for guide in editor
+        .guides
+        .iter_mut()
+        .chain(editor.slide_guides.values_mut().flatten())
+    {
         guide.at = clamp_coord(if guide.vertical {
             m.x(guide.at)
         } else {

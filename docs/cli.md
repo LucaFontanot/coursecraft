@@ -360,6 +360,7 @@ course.set_tracking  -                        -          {"slides_viewed"?: {"mo
 course.set_background_audio -                        -          {"src"?: string | null, "volume"?: number, "loop"?: bool}
 course.add_finish_button -                        -          {}
 course.recolor       -                        -          {"from": "#RRGGBB", "to": "#RRGGBB"}  (every use of a colour, course-wide; keeps each use's alpha; returns {changed})
+course.fix_contrast  -                        -          {"fixes"?: [{"text": "#RRGGBB", "background": "#RRGGBB", "color": "#RRGGBB"}]}  (new text colours for the text and background pairs the accessibility check finds hard to read, one undo step; without `fixes` each pair gets its nearest readable shade; text over an unknown background is never changed, nor is text that starts hidden or lies over something hidden at first; an object keeps its colour when the new one would be hard to read in one of its states or on another slide that draws it; returns {changed, skipped: [{slide, object?}], left: [{text, background, ratio, minimum, nearest, places}], unknown, unchecked}: `unknown` counts texts whose background cannot be told, `unchecked` the tables, markers, checkboxes and other controls whose text is not measured)
 theme.set_palette    -                        -          {"colors": [{"id"?: id, "name": string, "color": "#RRGGBB"}]}  (up to 12)
 theme.set_palette_color -                     -          {"id": id, "color": "#RRGGBB", "recolor"?: bool}  (recolor defaults to true)
 theme.set_color_slot -                        -          {"slot": "text"|"background"|"text_2"|"background_2"|"accent"|"accent_2"|"accent_3"|"accent_4"|"accent_5"|"accent_6"|"link"|"visited_link", "color": color|null, "recolor"?: bool}  (recolor defaults to true; color: null clears optional slots and is rejected on text/background/accent; returns {changed, ambiguous})
@@ -394,7 +395,7 @@ slide.update         -                        -          {"slide": id, "title"?:
 slide.delete         Edit/Delete slide        -          {"slide": id}
 slide.move           -                        -          {"slide": id, "scene"?: id, "index": usize}
 slide.duplicate      -                        -          {"slide": id, "after"?: slide id}
-slide.paste          -                        -          {"scene"?: id, "after"?: slide id, "slide": Slide, "layouts"?: [Slide]}  (the layout the slide used and its slide master, brought along when the course lacks them)
+slide.paste          -                        -          {"scene"?: id, "after"?: slide id, "slide": Slide, "layouts"?: [Slide], "guides"?: [Guide]}  (the layout the slide used and its slide master, brought along when the course lacks them; `guides` are the guides of that slide alone)
 slide.set_duration   -                        -          {"slide": id, "ms": u32}
 slide.set_background -                        -          {"slide": id, "background"?: color|null, "fill_style"?: FillStyle|null, "layers"?: [BackgroundLayer]|null}
 slide.set_transition -                        -          {"slide": id, "transition": Transition|null}
@@ -447,6 +448,7 @@ layer.paste          -                        -          {"slide": id, "layer": 
 object.add           -                        -          {"id"?: id, "slide": id, "layer"?: id, "kind": ObjectKind, "frame": Rect (optional for a spotlight with targets: the union of the targets), "name"?: string, "timing"?: Timing, "placeholder"?: PlaceholderKind, "states"?: StateDef[], "opacity"?: f32, "shadow"?: Shadow, "glow"?: Glow}
 object.replace_with_picture -                 -          {"slide": id, "object": id, "src": str, "natural_w"?: f32, "natural_h"?: f32, "alt"?: str}
 object.update        -                        -          {"slide": id, "object": id, "name"?: string, "kind"?: ObjectKind, "timing"?: Timing, "initial_state"?: string, "focus_order"?: u32|null, "decorative"?: bool, "description"?: string|null, "button_set"?: string|null, "placeholder"?: PlaceholderKind|null, "file_duration_ms"?: u64}
+object.move_to_layer -                        -          {"slide": id, "object": id, "layer"?: id} | {"slide": id, "objects": [id], "layer"?: id}  (to the base layer without `layer`; the rest of a group, the contents of a scrolling panel and the triggers that start from the objects go along; returns {objects, triggers, loose_connectors, dialog_texts}: connector ends that no longer follow their object, and dialog titles and descriptions taken off their dialog)
 object.reorder       Arrange/Bring forward    -          {"slide": id, "object": id, "index": usize}
 object.align         -                        -          {"slide": id, "objects": id[], "edge": "left"|"center"|"right"|"top"|"middle"|"bottom", "to"?: "selection"|"slide"}
 object.distribute    -                        -          {"slide": id, "objects": id[], "axis": "horizontal"|"vertical"}
@@ -466,9 +468,9 @@ object.flip          -                        -          {"slide": id, "object"?
 object.lock          -                        -          {"slide": id, "object"?: id, "objects"?: id[], "locked": bool}
 object.hide_in_editor -                       -          {"slide": id, "object"?: id, "objects"?: id[], "hidden": bool}
 view.set             -                        -          {"show_rulers"?: bool, "show_grid"?: bool, "snap_to_grid"?: bool, "grid_spacing"?: number, "show_guides"?: bool, "base_slide_view"?: "show"|"dim"|"hide", "last_publish"?: {"standard"?: string, "lms_status"?: string}}
-view.guides.add      -                        -          {"vertical": bool, "at": number}
-view.guides.move     -                        -          {"index": usize, "at": number}
-view.guides.remove   -                        -          {"index": usize}
+view.guides.add      -                        -          {"vertical": bool, "at": number, "slide"?: id}  (on that slide only; without `slide`, on every slide)
+view.guides.move     -                        -          {"index": usize, "at": number, "slide"?: id}
+view.guides.remove   -                        -          {"index": usize, "slide"?: id}
 object.set_opacity   -                        -          {"slide": id, "object"?: id, "objects"?: id[], "opacity": number}
 object.set_state_transition -                 -          {"slide": id, "object"?: id, "objects"?: id[], "ms": number}
 object.set_outline_join -                       -          {"slide": id, "object"?: id, "objects"?: id[], "join": "miter"|"round"|"bevel"}
@@ -543,7 +545,7 @@ text.style_range     -                        -          {"slide": id, "object":
 text.clear_formatting -                       -          {"slide": id, "object": id, "start": usize, "end": usize, "row"?: usize, "column"?: usize}
 text.set_fill        -                        -          {"slide": id, "object"?: id, "objects"?: id[], "fill": Color|null}
 text.change_case     -                        -          {"slide": id, "object": id, "start": usize, "end": usize, "case": "sentence"|"lower"|"upper"|"title"|"toggle", "row"?: usize, "column"?: usize}
-text.set_paragraph   -                        -          {"slide": id, "object": id, "align"?: "left"|"center"|"right"|"justify", "valign"?: "top"|"middle"|"bottom", "wrap"?: bool, "direction"?: "horizontal"|"vertical"|"vertical270", "insets"?: {"left"?: number, "top"?: number, "right"?: number, "bottom"?: number}, "columns"?: 1..=3, "column_gap"?: 0..=500|null}
+text.set_paragraph   -                        -          {"slide": id, "object": id, "align"?: "left"|"center"|"right"|"justify", "valign"?: "top"|"middle"|"bottom", "wrap"?: bool, "direction"?: "horizontal"|"vertical"|"vertical270"|"stacked", "insets"?: {"left"?: number, "top"?: number, "right"?: number, "bottom"?: number}, "columns"?: 1..=3, "column_gap"?: 0..=500|null}
 text.set_paragraphs  -                        -          {"slide": id, "object": id, "start"?: usize, "end"?: usize, "list"?: "none"|"bullet"|"number", "level"?: 0..4, "line_spacing"?: 0.8..3, "line_height"?: {"exactly": 1..400}|{"at_least": 1..400}|null, "space_before"?: 0..200, "space_after"?: 0..200, "number_scheme"?: NumberScheme|null, "start_at"?: 1..99999|null, "bullet"?: one glyph (max 8 bytes)|null, "bullet_icon"?: {"name", "style"?, "path", "even_odd"?}|null, "bullet_scale"?: 0.25..4|null, "bullet_color"?: hex colour|null, "margin_left"?: 0..2000|null, "indent"?: -2000..2000|null, "tab_stops"?: [{"pos": 0..=10000, "kind"?: "left"|"center"|"right"|"decimal"}]|null, "default_tab_stop"?: 1..=2000|null}
 text.set_link        -                        -          {"slide": id, "object": id, "start"?: usize, "end"?: usize, "link": Link|null}
 object.set_autofit   -                        -          {"slide": id, "object": id, "autofit": "none"|"shrink"|"grow"}
@@ -564,6 +566,7 @@ trigger.add          Insert/Trigger           -          {"slide": id, "layer"?:
 trigger.update       -                        -          {"slide": id, "layer"?: id, "index": usize, "trigger": Trigger}
 trigger.move         -                        -          {"slide": id, "layer"?: id, "from": usize, "to": usize}
 trigger.delete       -                        -          {"slide": id, "layer"?: id, "index": usize}
+trigger.edit_many    -                        -          {"triggers": [{"slide": id, "layer"?: id, "index": usize}], "edit": "enable"|"disable"|"delete"}  (one undo step; every index counts in the list as it was before the command)
 resource.add         -                        -          {"title": string, "target": {"kind": "url", "url": string}|{"kind": "file", "src": string}}
 resource.update      -                        -          {"id": id, "title"?: string, "target"?: {"kind": "url", "url": string}|{"kind": "file", "src": string}}
 resource.remove      -                        -          {"id": id}
@@ -628,7 +631,7 @@ question.update_drag_item -                        -          {"slide": id, "ite
 question.remove_drag_item -                        -          {"slide": id, "item": string}
 question.set_drop_targets -                        -          {"slide": id, "targets": [string]}
 question.set_drag_options -                        -          {"slide": id, "snap_to_center"?: bool, "return_if_wrong"?: bool, "one_per_target"?: bool, "drop_states_on_submit"?: bool}
-course.find          Edit/Find and replace…   Ctrl+F     {"query": string, "case"?: bool, "whole_word"?: bool}
+course.find          Edit/Find and replace…   Ctrl+F     {"query": string, "case"?: bool, "whole_word"?: bool}  (also the player labels the author changed, `field` "player/<key>"; captions are files next to the course and are searched by the window only)
 course.replace       -                        -          {"query": string, "replacement": string, "case"?: bool, "whole_word"?: bool, "only"?: [{"slide"?: id, "object"?: id, "layer"?: id, "field": string}]}
 slide.plan_transcript_sync -                  -          {"slide": id, "layer"?: id, "transcript": Transcript, "objects"?: id[], "clip_start_ms"?: u32, "clip"?: id, "trim"?: {"start_ms", "end_ms"?} | null, "cuts"?: [{"start_ms", "end_ms"}]}  (query; returns {proposals, flagged_count}; transcript is a word-timed sidecar object, see docs/spec/course-model.md. With "clip" (an audio/video object) or explicit trim/cuts, the transcript is in file time: words in removed parts are not used and planned times are clip times)
 slide.sync_to_transcript -                    -          {"slide": id, "layer"?: id, "entries": [{"object": id, "start_ms"?: u32, "end_ms"?: u32, "paragraph_starts_ms"?: u32[], "enable_by_paragraph"?: bool}], "extend_owner"?: bool}  (one undo step; paragraph_starts_ms are relative to the object's start; enable_by_paragraph installs a default fade by-paragraph entrance when the object has none. Unordered starts or entrances that do not fit the timing window are refused atomically)

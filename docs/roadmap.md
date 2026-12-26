@@ -973,12 +973,12 @@ Already done since the first comparison: local text to speech (Kokoro, `kokoro_v
   in English when no font draws them. Open: a native speaker's review of each catalog,
   Traditional Chinese, and the loading page's texts for a browser without JavaScript or WebGL and
   for a course that takes too long to load, which are English only.
-- **All triggers in the course in one list**: search, show only those with a problem or of one
-  kind, open one to fix it, enable, disable or delete many as one undo step. Today the Triggers
-  panel works slide by slide.
-- **Contrast fixer**: after an import (and from the Accessibility panel), one row per hard-to-read
-  colour with Keep, the nearest readable shade, white, black or a picked colour, applied as one
-  undo step. `audit.rs` reports contrast but suggests nothing.
+- ✅ **All triggers in the course in one list** (`all_triggers.rs`, `trigger.edit_many`): search, show
+  only those with a problem or of one kind, open one to fix it, enable, disable or delete many as
+  one undo step.
+- ✅ **Contrast fixer** (`contrast_fix.rs`, `course.fix_contrast`): after an import (and from Check
+  course › Accessibility), one row per hard-to-read colour with Keep, the nearest readable shade,
+  white, black or a picked colour, applied as one undo step.
 - **Signed updates**: Ed25519 signatures checked against a key built into the app, and
   self-update on Windows. Today `updates.rs` checks `SHA256SUMS.txt` only. SCORMCraft's `updater`
   crate is reusable.
@@ -1033,11 +1033,12 @@ Already done since the first comparison: local text to speech (Kokoro, `kokoro_v
 - Several questions on one slide; question look (header band, answer border, picked colour, Submit
   label) owned by the theme; a points penalty for a wrong answer; a "Back to the question" button
   after a remediation jump.
-- Move objects between the base slide and a layer, keeping their triggers and effects; Copy as
-  CSS; a Simple / Advanced interface switch.
-- Named button and shape styles (today text styles only); guides saved per slide (today
-  course-wide).
-- Find and replace also in captions, templates and player labels.
+- ✅ Move objects between the base slide and a layer, keeping their triggers and effects
+  (`object.move_to_layer`). Still open: Copy as CSS; a Simple / Advanced interface switch.
+- Named button and shape styles (today text styles only). ✅ Guides saved per slide, beside those
+  of every slide.
+- ✅ Find and replace also in captions (in the window; not the command line) and in the player
+  labels the author changed. Still open: slide templates.
 - A high-contrast editor skin.
 
 Docs out of step with the code, found in this comparison: `docs/ui/localization.md` says player

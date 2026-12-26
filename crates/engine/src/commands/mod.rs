@@ -11,6 +11,7 @@ use crate::{Command, EngineError, Result, Session};
 
 mod builtin_designs;
 mod comments;
+mod contrast;
 mod course;
 mod csv_import;
 mod design;
@@ -29,6 +30,7 @@ mod object;
 use object::{
     all_former_group_ids, all_group_ids, find_object_mut, objects_param, remove_empty_group_records,
 };
+mod object_layer;
 mod object_states;
 mod pack;
 use object_states::remove_dangling_triggers;
@@ -350,6 +352,17 @@ static REGISTRY: &[Command] = &[
         run: styles::course_recolor,
     },
     Command {
+        id: "course.fix_contrast",
+        label: "Fix hard-to-read colours",
+        menu: "",
+        shortcut: None,
+        params: r##"{"fixes"?: [{"text": "#RRGGBB", "background": "#RRGGBB", "color": "#RRGGBB"}]}"##,
+        mutates: true,
+        scope: UndoScope::FullCourse,
+        slide_validation: false,
+        run: contrast::course_fix_contrast,
+    },
+    Command {
         id: "text_style.create",
         label: "New text style",
         menu: "",
@@ -629,7 +642,7 @@ static REGISTRY: &[Command] = &[
         label: "Paste slide",
         menu: "",
         shortcut: None,
-        params: r#"{"scene"?: id, "after"?: slide id, "slide": Slide, "layouts"?: [Slide]}"#,
+        params: r#"{"scene"?: id, "after"?: slide id, "slide": Slide, "layouts"?: [Slide], "guides"?: [Guide]}"#,
         mutates: true,
         scope: UndoScope::FullCourse,
         slide_validation: false,
@@ -1175,6 +1188,17 @@ static REGISTRY: &[Command] = &[
         run: object::object_update,
     },
     Command {
+        id: "object.move_to_layer",
+        label: "Move to layer",
+        menu: "",
+        shortcut: None,
+        params: r#"{"slide": id, "object": id, "layer"?: id} | {"slide": id, "objects": [id], "layer"?: id}"#,
+        mutates: true,
+        scope: UndoScope::SingleSlide,
+        slide_validation: true,
+        run: object_layer::object_move_to_layer,
+    },
+    Command {
         id: "object.reorder",
         label: "Reorder object",
         menu: "Arrange/Bring forward",
@@ -1388,7 +1412,7 @@ static REGISTRY: &[Command] = &[
         label: "Add guide",
         menu: "",
         shortcut: None,
-        params: r#"{"vertical": bool, "at": number}"#,
+        params: r#"{"vertical": bool, "at": number, "slide"?: id}"#,
         mutates: true,
         scope: UndoScope::CourseHeader,
         slide_validation: false,
@@ -1399,7 +1423,7 @@ static REGISTRY: &[Command] = &[
         label: "Move guide",
         menu: "",
         shortcut: None,
-        params: r#"{"index": usize, "at": number}"#,
+        params: r#"{"index": usize, "at": number, "slide"?: id}"#,
         mutates: true,
         scope: UndoScope::CourseHeader,
         slide_validation: false,
@@ -1410,7 +1434,7 @@ static REGISTRY: &[Command] = &[
         label: "Remove guide",
         menu: "",
         shortcut: None,
-        params: r#"{"index": usize}"#,
+        params: r#"{"index": usize, "slide"?: id}"#,
         mutates: true,
         scope: UndoScope::CourseHeader,
         slide_validation: false,
@@ -2246,7 +2270,7 @@ static REGISTRY: &[Command] = &[
         label: "Set paragraph style",
         menu: "",
         shortcut: None,
-        params: r#"{"slide": id, "object": id, "align"?: "left"|"center"|"right"|"justify", "valign"?: "top"|"middle"|"bottom", "wrap"?: bool, "direction"?: "horizontal"|"vertical"|"vertical270", "insets"?: {"left"?: number, "top"?: number, "right"?: number, "bottom"?: number}, "columns"?: 1..=3, "column_gap"?: 0..=500|null}"#,
+        params: r#"{"slide": id, "object": id, "align"?: "left"|"center"|"right"|"justify", "valign"?: "top"|"middle"|"bottom", "wrap"?: bool, "direction"?: "horizontal"|"vertical"|"vertical270"|"stacked", "insets"?: {"left"?: number, "top"?: number, "right"?: number, "bottom"?: number}, "columns"?: 1..=3, "column_gap"?: 0..=500|null}"#,
         mutates: true,
         scope: UndoScope::SingleSlide,
         slide_validation: true,
@@ -2471,6 +2495,17 @@ static REGISTRY: &[Command] = &[
         scope: UndoScope::SingleSlide,
         slide_validation: false,
         run: trigger::trigger_delete,
+    },
+    Command {
+        id: "trigger.edit_many",
+        label: "Edit triggers",
+        menu: "",
+        shortcut: None,
+        params: r#"{"triggers": [{"slide": id, "layer"?: id, "index": usize}], "edit": "enable"|"disable"|"delete"}"#,
+        mutates: true,
+        scope: UndoScope::FullCourse,
+        slide_validation: false,
+        run: trigger::trigger_edit_many,
     },
     Command {
         id: "resource.add",

@@ -44,6 +44,7 @@ pub mod shape_fill;
 pub mod shape_geometry;
 pub mod snapshot;
 pub mod spotlight;
+mod stacked_text;
 pub mod text_layout;
 pub mod ticker;
 pub mod vector_icon;
@@ -336,6 +337,7 @@ pub use shape_geometry::{
 pub use snapshot::{
     PHONE_VIEWPORT, PlayerSnapshotSelect, snapshot_player, snapshot_player_with_provider,
 };
+pub use stacked_text::layout_stacked_text;
 pub use text_layout::{
     AUTOFIT_MIN_SCALE, DEFAULT_TEXT_LAYOUT_CACHE_MAX, INDENT_STEP, IconMarker, LaidLink,
     LaidMarker, LaidParagraph, LaidText, UnderlinePrimitive, UnderlineSpec, caret_screen_rect,

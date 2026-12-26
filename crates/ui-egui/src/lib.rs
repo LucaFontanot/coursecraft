@@ -24,6 +24,9 @@ pub mod ai_assess;
 pub mod ai_panel;
 pub mod ai_settings;
 pub mod ai_write;
+pub mod all_triggers;
+#[cfg(test)]
+mod all_triggers_tests;
 pub mod alt_text;
 pub mod anim_panel;
 pub mod anim_preview;
@@ -38,6 +41,9 @@ pub(crate) mod command_search;
 pub mod comments_panel;
 pub mod connect_agent;
 mod content_region;
+pub mod contrast_fix;
+#[cfg(test)]
+mod contrast_fix_tests;
 pub mod convert_question;
 pub mod course_map;
 pub mod course_map_lines;
@@ -56,6 +62,7 @@ pub(crate) mod eyedropper;
 pub mod feedback_import;
 pub mod feedback_layouts;
 pub mod find;
+mod find_captions;
 pub mod fonts;
 #[cfg(test)]
 mod import_resize_tests;
@@ -301,6 +308,8 @@ mod file_page_tests;
 #[cfg(test)]
 mod fill_style_tests;
 #[cfg(test)]
+mod find_captions_tests;
+#[cfg(test)]
 mod find_tests;
 #[cfg(test)]
 mod fix_a_shell_tests;
@@ -456,6 +465,8 @@ mod m41_question_media_tests;
 mod m89_t2_tests;
 #[cfg(test)]
 mod m91_hotspot_tests;
+#[cfg(test)]
+mod object_layer_tests;
 #[cfg(test)]
 mod rel0190_f4_tests;
 #[cfg(test)]
@@ -6512,6 +6523,12 @@ impl Editor {
 
         // Find and Replace window
         find::show_find_window(self, ui.ctx());
+
+        // Every trigger of the course
+        all_triggers::show_all_triggers_window(self, ui.ctx());
+
+        // Text colours that are hard to read
+        contrast_fix::show_contrast_fix_window(self, ui.ctx());
 
         // Check Spelling window
         spell_check::show_spelling_window(self, ui.ctx());
