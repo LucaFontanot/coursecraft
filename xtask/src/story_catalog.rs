@@ -545,7 +545,7 @@ fn code_names(dir: &Path) -> Result<(BTreeSet<String>, BTreeSet<String>), String
             }
             let skip = path
                 .file_name()
-                .is_some_and(|n| n == "census.rs" || n == "tests.rs");
+                .is_some_and(|n| n == "census.rs" || n == "inspect.rs" || n == "tests.rs");
             if skip || path.extension().is_none_or(|x| x != "rs") {
                 continue;
             }

@@ -1268,7 +1268,7 @@ and several kinds and quiz options have no place in the model yet.
 
 ### M65 Import confidence and tooling
 
-- **K1 inspector** (`cargo xtask story-inspect`): unpack, pretty-print escaped inner XML, strip
+- ✅ **K1 inspector** (`cargo xtask story-inspect`): unpack, pretty-print escaped inner XML, strip
   `verG` churn and diff two saves, so each sample in the backlog is cheap to study.
 - The sample backlog in `knowledge-roadmap.md` worked through, one differential sample per
   open row, to turn 🟡 and ❓ marks into ✅ (today 1 810 of 4 155 catalog rows have no meaning).

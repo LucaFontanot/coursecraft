@@ -47,6 +47,7 @@ pub const EXPERIMENTAL_QUESTION_NOTE: &str =
 pub mod census;
 mod hash;
 mod import;
+pub mod inspect;
 pub mod model;
 mod repair;
 mod xml;
