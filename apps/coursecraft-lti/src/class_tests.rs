@@ -8,7 +8,7 @@ use coursecraft_lti::{GradeReport, GradeStatus, MAX_PAUSE_SECS, MAX_TRIES};
 use serde_json::{Value, json};
 
 use crate::Config;
-use crate::courses::{ServedCourse, course_for_target};
+use crate::courses::{NoCourse, ServedCourse, course_for_target};
 use crate::pages::escape;
 use crate::sending::send_due;
 use crate::server::{Server, Serving, iso_from_unix_ms};
@@ -56,8 +56,18 @@ fn start_with(
     tool_url: &str,
     class_list_first: bool,
 ) -> TestServer {
+    start_serving(platform, courses(), state, tool_url, class_list_first)
+}
+
+fn start_serving(
+    platform: &StrictLtiPlatform,
+    courses: Vec<ServedCourse>,
+    state: StateStore,
+    tool_url: &str,
+    class_list_first: bool,
+) -> TestServer {
     let serving = Serving {
-        courses: courses(),
+        courses,
         state,
         class_list_first,
     };
@@ -283,20 +293,13 @@ fn only_a_checked_instructor_request_opens_the_picker() {
 fn a_launch_opens_the_course_in_its_signed_target() {
     let platform = start_platform();
     let server = start(&platform, StateStore::memory());
-    for (target, place) in [
-        (
-            "https://tool.example/course-first-aid/index.html",
-            "/course-first-aid/index.html?name=Ada%20Lovelace",
-        ),
-        (
-            "https://tool.example",
-            "/course-fire/index.html?name=Ada%20Lovelace",
-        ),
-    ] {
-        let (status, headers, _) = launch(&server, &platform, target, |_| {});
-        assert_eq!(status, 302);
-        assert_eq!(headers.get("location").map(String::as_str), Some(place));
-    }
+    let aid = "https://tool.example/course-first-aid/index.html";
+    let (status, headers, _) = launch(&server, &platform, aid, |_| {});
+    assert_eq!(status, 302);
+    assert_eq!(
+        headers["location"],
+        "/course-first-aid/index.html?name=Ada%20Lovelace"
+    );
     for gone in ["course-gone", "course"] {
         let target = format!("https://tool.example/{gone}/index.html");
         let (status, headers, _) = launch(&server, &platform, &target, |_| {});
@@ -314,6 +317,38 @@ fn a_launch_opens_the_course_in_its_signed_target() {
     );
     assert_eq!(get("/course-gone/index.html").0, 404);
     assert_eq!(get("/course-fire/../course-first-aid/index.html").0, 404);
+}
+
+#[test]
+fn a_launch_that_names_no_course_is_never_a_guess() {
+    let platform = start_platform();
+    let place = |served: Vec<ServedCourse>, role: &str| {
+        let server = start_serving(&platform, served, StateStore::memory(), TOOL, false);
+        let (status, headers, body) = launch(&server, &platform, TOOL, |claims| {
+            claims[ROLES] = json!([role]);
+        });
+        let session = set_cookie_starting_with(&headers, "cc_lti")
+            .is_some_and(|line| !line.starts_with("cc_lti_state="));
+        assert_eq!(session, status == 302);
+        (status, headers.get("location").cloned(), body)
+    };
+    let fire = "/course-fire/index.html?name=Ada%20Lovelace";
+    let one = vec![courses().remove(0)];
+    let (status, location, _) = place(one, LEARNER);
+    assert_eq!((status, location.as_deref()), (302, Some(fire)));
+
+    let mut with_course_dir = courses();
+    with_course_dir.insert(0, ServedCourse::single(temp_course_dir()));
+    let (status, location, _) = place(with_course_dir, LEARNER);
+    let old = "/course/index.html?name=Ada%20Lovelace";
+    assert_eq!((status, location.as_deref()), (302, Some(old)));
+
+    let (status, _, html) = place(courses(), LEARNER);
+    assert_eq!(status, 404);
+    assert!(html.contains("Ask your instructor"), "{html}");
+    let (status, _, html) = place(courses(), INSTRUCTOR);
+    assert_eq!(status, 404);
+    assert!(html.contains("pick the course"), "{html}");
 }
 
 #[test]
@@ -1031,38 +1066,48 @@ fn a_state_folder_inside_a_course_is_refused() {
 }
 
 #[test]
-fn targets_outside_the_tool_open_the_first_course() {
-    let courses = [
-        ServedCourse::single(PathBuf::from("none")),
-        ServedCourse::listed("a", None, PathBuf::from("none")).expect("course"),
-    ];
+fn targets_find_their_course_or_none() {
+    let listed = |id: &str| ServedCourse::listed(id, None, PathBuf::from("none")).expect("course");
     let find = |courses: &[ServedCourse], target: &str| {
         course_for_target(courses, "https://tool.example/lti/", target)
             .map(|target| (target.course.segment().to_string(), target.class_list))
     };
-    let course = |segment: &str| Some((segment.to_string(), false));
-    let list = |segment: &str| Some((segment.to_string(), true));
+    let course = |segment: &str| Ok((segment.to_string(), false));
+    let with_course_dir = [ServedCourse::single(PathBuf::from("none")), listed("a")];
+    let tool = "https://tool.example/lti";
+    let elsewhere = "https://evil.example/course-a/index.html";
+    let old = "https://tool.example/lti/course/index.html";
     for (target, found) in [
         ("https://tool.example/lti/course-a?x", course("course-a")),
+        (old, course("course")),
+        (tool, course("course")),
+        (elsewhere, course("course")),
         (
-            "https://tool.example/lti/course/index.html",
-            course("course"),
+            "https://tool.example/lti/course-b/index.html",
+            Err(NoCourse::Gone),
         ),
-        ("https://tool.example/lti", course("course")),
-        ("https://evil.example/course-a/index.html", course("course")),
-        ("https://tool.example/lti/course-b/index.html", None),
         (
             "https://tool.example/lti/lti/class?course=course-a",
-            list("course-a"),
+            Ok(("course-a".to_string(), true)),
         ),
-        ("https://tool.example/lti/lti/class?course=course-b", None),
-        ("https://tool.example/lti/lti/class", None),
+        (
+            "https://tool.example/lti/lti/class?course=course-b",
+            Err(NoCourse::Gone),
+        ),
+        ("https://tool.example/lti/lti/class", Err(NoCourse::Unnamed)),
     ] {
-        assert_eq!(find(&courses, target), found, "{target}");
+        assert_eq!(find(&with_course_dir, target), found, "{target}");
     }
-    // Without the old course its links are refused, not sent to another one.
-    let old = "https://tool.example/lti/course/index.html";
-    assert_eq!(find(&courses[1..], old), None);
+    // Only one course: a link that names none can mean no other.
+    let one = [listed("a")];
+    assert_eq!(find(&one, tool), course("course-a"));
+    // A link to the old course names one that is not served.
+    assert_eq!(find(&one, old), Err(NoCourse::Gone));
+    // Several courses and none for older links: no guess.
+    let several = [listed("a"), listed("b")];
+    assert_eq!(find(&several, tool), Err(NoCourse::Unnamed));
+    assert_eq!(find(&several, elsewhere), Err(NoCourse::Unnamed));
+    assert_eq!(find(&several, old), Err(NoCourse::Gone));
 }
 
 #[test]

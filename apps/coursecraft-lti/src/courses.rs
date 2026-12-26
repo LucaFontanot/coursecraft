@@ -125,16 +125,25 @@ pub(crate) struct Target<'c> {
     pub(crate) class_list: bool,
 }
 
+/// Why a launch opens no course.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum NoCourse {
+    /// The link names a course that is not served.
+    Gone,
+    /// The link names no course, and several could be meant.
+    Unnamed,
+}
+
 /// The course a signed launch asks for.
 ///
-/// An address that names no course opens the first one, as a server with one
-/// course always did. An address of a course that is not served gives `None`:
-/// opening another one would put the score in the wrong gradebook column.
+/// An address that names no course opens one only without a doubt: the course
+/// at `/course/`, which older links mean, or the only one served. Any guess
+/// would put the score in the gradebook column of another course.
 pub(crate) fn course_for_target<'c>(
     courses: &'c [ServedCourse],
     tool_url: &str,
     target: &str,
-) -> Option<Target<'c>> {
+) -> Result<Target<'c>, NoCourse> {
     let rest = target
         .strip_prefix(tool_url.trim_end_matches('/'))
         .and_then(|rest| rest.strip_prefix('/'))
@@ -142,19 +151,25 @@ pub(crate) fn course_for_target<'c>(
     let rest = rest.split('#').next().unwrap_or_default();
     let (path, query) = rest.split_once('?').unwrap_or((rest, ""));
     if path == CLASS_LIST_PATH {
-        let segment = parse_form(query).remove("course")?;
-        return by_segment(courses, &segment).map(|course| Target {
+        let segment = parse_form(query)
+            .remove("course")
+            .ok_or(NoCourse::Unnamed)?;
+        let course = by_segment(courses, &segment).ok_or(NoCourse::Gone)?;
+        return Ok(Target {
             course,
             class_list: true,
         });
     }
     let segment = path.split('/').next().unwrap_or_default();
-    let course = match by_segment(courses, segment) {
-        Some(course) => course,
-        None if segment == FIRST_SEGMENT || segment.starts_with(LISTED_PREFIX) => return None,
-        None => courses.first()?,
+    let course = match (by_segment(courses, segment), courses) {
+        (Some(course), _) => course,
+        _ if segment == FIRST_SEGMENT || segment.starts_with(LISTED_PREFIX) => {
+            return Err(NoCourse::Gone);
+        }
+        (None, [only]) => only,
+        (None, _) => by_segment(courses, FIRST_SEGMENT).ok_or(NoCourse::Unnamed)?,
     };
-    Some(Target {
+    Ok(Target {
         course,
         class_list: false,
     })

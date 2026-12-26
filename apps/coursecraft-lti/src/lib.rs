@@ -172,7 +172,7 @@ impl Config {
         }
     }
 
-    /// Every course this server serves, the one for unnamed launches first.
+    /// Every course this server serves, the one in `course_dir` first.
     ///
     /// # Errors
     /// Returns [`ConfigError::Courses`] for an invalid or repeated id.

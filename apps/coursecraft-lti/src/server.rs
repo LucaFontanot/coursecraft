@@ -20,7 +20,7 @@ use ring::rand::{SecureRandom, SystemRandom};
 use serde_json::{Value, json};
 
 use crate::class_page::{can_read_class, class_page};
-use crate::courses::{ServedCourse, Target, course_for_path, course_for_target};
+use crate::courses::{NoCourse, ServedCourse, Target, course_for_path, course_for_target};
 use crate::http::{Request, Response, content_type_for, parse_form, percent_decode, read_request};
 use crate::pages::page;
 use crate::pick::{PendingPick, offer, picked};
@@ -115,7 +115,7 @@ pub struct Shared {
     pub(crate) cfg: ToolConfig,
     pub(crate) signing_key: ToolSigningKey,
     jwks_json: String,
-    /// Never empty; the first one opens for a launch that names no course.
+    /// Never empty.
     pub(crate) courses: Vec<ServedCourse>,
     pub(crate) state: StateStore,
     /// An instructor's launch opens the class list, not the course.
@@ -523,19 +523,42 @@ fn read_message(shared: &Shared, id_token: &str, nonce: &str) -> Result<Message,
     result.map_err(|error| Response::text(400, error.to_string()))
 }
 
+/// The page for a launch whose course is not known for certain.
+fn no_course(reason: NoCourse, instructor: bool) -> Response {
+    let (title, log) = match reason {
+        NoCourse::Gone => (
+            "This course is no longer offered here",
+            "a launch was refused: its link names a course that is not served",
+        ),
+        NoCourse::Unnamed => (
+            "This link does not say which course to open",
+            "a launch was refused: its link names no course and several are served; pick the course again in the LMS, or set course_dir",
+        ),
+    };
+    eprintln!("coursecraft-lti: {log}");
+    let advice = if instructor {
+        "<p>Add the tool again in the LMS and pick the course.</p>"
+    } else {
+        "<p>Ask your instructor to pick the course again in the LMS.</p>"
+    };
+    page(404, title, advice)
+}
+
 /// Start a session for a launched link and send the browser to its course.
 ///
 /// An instructor goes to the class list instead when the link or the
 /// configuration asks for it and the list can be read.
 fn open_link(shared: &Shared, resource: ResourceLaunch) -> Response {
-    let Some(Target { course, class_list }) = course_for_target(
+    let instructor = is_instructor(&resource.launch.roles);
+    let target = course_for_target(
         &shared.courses,
         &shared.cfg.tool_url,
         &resource.target_link_uri,
-    ) else {
-        return Response::text(404, "this course is no longer offered here");
+    );
+    let Target { course, class_list } = match target {
+        Ok(target) => target,
+        Err(reason) => return no_course(reason, instructor),
     };
-    let instructor = is_instructor(&resource.launch.roles);
     if class_list && !instructor {
         return page(
             403,
