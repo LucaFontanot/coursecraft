@@ -150,13 +150,14 @@ fn a_label_on_a_picture_and_the_members_of_a_group_stay_together() {
 fn a_connector_stays_with_what_it_joins() {
     let line = object(
         "line",
-        json!({ "type": "path", "path": {
+        json!({
+            "type": "path",
             "points": [{ "x": 0.0, "y": 0.0 }, { "x": 1.0, "y": 1.0 }],
             "outline": { "color": "#000000", "width": 2.0 },
             "connector": "straight",
             "start_glue": { "object": "one", "site": 1 },
             "end_glue": { "object": "two", "site": 3 }
-        }}),
+        }),
         (300.0, 140.0, 500.0, 1.0),
     );
     let c = course(json!({ "objects": [
