@@ -24445,3 +24445,79 @@ fn m100_54_ui_course_map_slide_list_and_properties_checkbox() {
         "Manual Name"
     );
 }
+
+#[test]
+fn export_video_sends_the_chosen_captions() {
+    let course = Course::from_json(COURSE_JSON).expect("valid course");
+    let mut harness = TestHarness::new(course);
+    harness.idle_frame();
+    harness.editor.open_export_dialog();
+    harness.idle_frame();
+
+    let combo = harness.find_text_last("None").expect("Captions combo");
+    harness.click_at(combo);
+    harness.idle_frame();
+    let file = harness
+        .find_text_last("Separate file (.srt)")
+        .expect("the file choice");
+    harness.click_at(file);
+    harness.idle_frame();
+    assert!(
+        harness
+            .find_text_containing("The .srt file is written beside the video")
+            .is_some(),
+        "the note about the file is shown"
+    );
+
+    let export = harness.find_text_last("Export…").expect("Export button");
+    let requests = click_for_requests(&mut harness, export);
+    assert!(
+        requests.iter().any(|r| matches!(
+            r,
+            EditorRequest::ExportMp4 {
+                captions: crate::VideoCaptions::File,
+                ..
+            }
+        )),
+        "the choice travels with the request: {requests:?}"
+    );
+}
+
+#[test]
+fn export_review_sends_the_optional_blocks_switched_on() {
+    let course = Course::from_json(COURSE_JSON).expect("valid course");
+    let mut harness = TestHarness::new(course);
+    harness.idle_frame();
+    harness.editor.open_export_review(ReviewFormat::Pdf);
+    harness.idle_frame();
+
+    for label in [
+        "Triggers",
+        "Answers and feedback",
+        "Alternative text",
+        "Narration",
+    ] {
+        let checkbox = harness.find_text_last(label).expect("checkbox");
+        harness.click_at(checkbox);
+        harness.idle_frame();
+    }
+
+    let export = harness.find_text_last("Export…").expect("Export button");
+    let requests = click_for_requests(&mut harness, export);
+    assert!(
+        requests.iter().any(|request| matches!(
+            request,
+            EditorRequest::ExportReview {
+                options: ReviewOptionsView {
+                    include_triggers: true,
+                    include_answers: true,
+                    include_alt_text: true,
+                    include_narration: true,
+                    ..
+                },
+                ..
+            }
+        )),
+        "the switches travel with the request: {requests:?}"
+    );
+}

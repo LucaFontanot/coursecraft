@@ -215,6 +215,10 @@ pub(crate) struct EditorApp {
     /// A background MP4 export receiver while one is running.
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) export_rx: Option<std::sync::mpsc::Receiver<export::ExportUpdate>>,
+    /// A video export waiting for the user to agree that the caption file
+    /// already beside it is replaced.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) pending_caption_replace: Option<export::ExportMp4Job>,
     /// A background PDF or Word review export while one is running.
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) export_review_rx: Option<std::sync::mpsc::Receiver<Result<PathBuf, String>>>,
@@ -1198,6 +1202,7 @@ impl EditorApp {
         #[cfg(not(target_arch = "wasm32"))]
         let shell_modal_esc = (self.pending_action.is_some()
             || self.conflict_prompt.is_some()
+            || self.pending_caption_replace.is_some()
             || self.error_modal.is_some())
             && ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape));
 
@@ -1234,6 +1239,7 @@ impl EditorApp {
             self.ask_unsaved_changes(ui.ctx(), shell_modal_esc);
             self.ask_changed_on_disk(ui.ctx(), shell_modal_esc);
             self.ask_restore_autosave(ui.ctx());
+            self.ask_replace_captions(ui.ctx(), shell_modal_esc);
             self.show_error(ui.ctx(), shell_modal_esc);
 
             // A manual save is running: nothing can be edited until it ends.

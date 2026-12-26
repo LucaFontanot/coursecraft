@@ -202,3 +202,41 @@ fn many_references_to_one_long_text_build_no_more_than_the_budget() {
         "one clip is read once, however many objects play it"
     );
 }
+
+#[test]
+fn answers_without_text_and_master_content_are_named() {
+    let course = Course::from_json(
+        r#"{"schema_version":1,"id":"c","title":"C",
+        "masters":[{"id":"m","title":"Master","objects":[
+            {"id":"logo","name":"Logo","kind":{"type":"image","src":"media/l.png","alt":"A logo"},"frame":{"x":0,"y":0,"w":10,"h":10}},
+            {"id":"help","name":"Help","kind":{"type":"button","label":"Help"},"frame":{"x":0,"y":0,"w":10,"h":10}}
+          ],"triggers":[{"when":{"event":"click","object":"help"},"action":{"action":"exit_course"}}]}],
+        "scenes":[{"id":"sc","title":"Start","slides":[
+          {"id":"q","title":"Q","master":"m","objects":[],
+           "question":{"kind":"multiple_choice","prompt":"Which?","choices":[
+             {"id":"one","text":"","correct":true,"picture":{"src":"media/1.png","alt":"A red square"}},
+             {"id":"two","text":""}
+           ]}}
+        ]}]}"#,
+    )
+    .expect("course");
+    let slide = course.slide("q").expect("slide");
+    let options = ReviewOptions {
+        include_triggers: true,
+        include_answers: true,
+        include_alt_text: true,
+        ..ReviewOptions::default()
+    };
+    let lines: Vec<String> = review_sections(&course, &Captions, slide, None, &options, 10_000)
+        .into_iter()
+        .flat_map(|s| s.lines)
+        .collect();
+    for expected in [
+        "Exit course when the user clicks Help (from the slide master)",
+        "[correct] A red square",
+        "[  ] two",
+        "Logo: A logo (from the slide master)",
+    ] {
+        assert!(lines.iter().any(|l| l == expected), "{expected}: {lines:?}");
+    }
+}

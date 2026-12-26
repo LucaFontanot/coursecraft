@@ -21,7 +21,7 @@ use coursecraft_video::VideoFile;
 use coursecraft_video::mp4::{AudioSettings, Mp4Settings, Mp4Writer};
 
 use crate::audio_mix::{AudioMixer, SAMPLE_RATE};
-use crate::caption_track::CaptionTrack;
+use crate::caption_track::{CaptionTrack, cap_shown};
 
 /// How an export carries the captions of the course's audio and video.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -48,6 +48,9 @@ pub struct Mp4Options {
     pub max_total_ms: u64,
     /// What to do with captions.
     pub captions: CaptionMode,
+    /// Whether [`CaptionMode::File`] may replace a caption file that is already
+    /// there. Set it only when the user agreed.
+    pub replace_captions: bool,
 }
 
 impl Default for Mp4Options {
@@ -58,6 +61,7 @@ impl Default for Mp4Options {
             slide_tail_ms: 500,
             max_total_ms: 2 * 60 * 60 * 1000,
             captions: CaptionMode::None,
+            replace_captions: false,
         }
     }
 }
@@ -166,7 +170,7 @@ pub fn export_mp4(
             Ok(()) => match replace_file(&partial, out) {
                 Ok(()) => {
                     if options.captions == CaptionMode::File {
-                        write_caption_file(out, &cues, &mut report);
+                        write_caption_file(out, &cues, options.replace_captions, &mut report);
                     }
                     Ok(report)
                 }
@@ -188,13 +192,28 @@ pub fn export_mp4(
     }
 }
 
+/// Where [`CaptionMode::File`] writes the captions of the video at `out`, when
+/// something is already there and writing would replace it.
+#[must_use]
+pub fn existing_caption_file(out: &Path) -> Option<PathBuf> {
+    let path = out.with_extension("srt");
+    // A broken link counts: writing would still replace it.
+    (path != out && path.symlink_metadata().is_ok()).then_some(path)
+}
+
 /// Write `cues` as SubRip beside `out`. The video is already written, so a
 /// problem here is a warning, not a failed export.
-fn write_caption_file(out: &Path, cues: &[Cue], report: &mut ExportReport) {
+fn write_caption_file(out: &Path, cues: &[Cue], replace: bool, report: &mut ExportReport) {
+    let older = || {
+        existing_caption_file(out).map_or_else(String::new, |path| {
+            format!("; an older {} is still beside the video", file_name(&path))
+        })
+    };
     if cues.is_empty() {
-        report
-            .warnings
-            .push("no caption was shown, so no caption file was written".to_owned());
+        report.warnings.push(format!(
+            "no caption was shown, so no caption file was written{}",
+            older()
+        ));
         return;
     }
     let path = out.with_extension("srt");
@@ -204,17 +223,45 @@ fn write_caption_file(out: &Path, cues: &[Cue], report: &mut ExportReport) {
             .push("the video is named .srt, so no caption file was written".to_owned());
         return;
     }
-    let partial = partial_path(&path);
-    match std::fs::write(&partial, to_srt(cues)).and_then(|()| replace_file(&partial, &path)) {
+    match write_captions(&path, &to_srt(cues), replace) {
         Ok(()) => report.caption_file = Some(path),
-        Err(error) => {
-            let _ = std::fs::remove_file(&partial);
+        Err(error) if !replace && error.kind() == std::io::ErrorKind::AlreadyExists => {
             report.warnings.push(format!(
-                "the caption file {} could not be written: {error}",
-                path.display()
+                "{} already exists and was left as it is, so no caption file was written",
+                file_name(&path)
             ));
         }
+        Err(error) => report.warnings.push(format!(
+            "the caption file {} could not be written: {error}{}",
+            path.display(),
+            older()
+        )),
     }
+}
+
+fn file_name(path: &Path) -> std::borrow::Cow<'_, str> {
+    path.file_name()
+        .map_or_else(|| path.to_string_lossy(), |name| name.to_string_lossy())
+}
+
+/// Without `replace`, only a file that is not there is created, even when one
+/// appeared while the video was being made.
+fn write_captions(path: &Path, text: &str, replace: bool) -> std::io::Result<()> {
+    if !replace {
+        let mut file = std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(path)?;
+        return std::io::Write::write_all(&mut file, text.as_bytes()).inspect_err(|_| {
+            let _ = std::fs::remove_file(path);
+        });
+    }
+    let partial = partial_path(path);
+    std::fs::write(&partial, text)
+        .and_then(|()| replace_file(&partial, path))
+        .inspect_err(|_| {
+            let _ = std::fs::remove_file(&partial);
+        })
 }
 
 /// `video.mp4` becomes `video.partial.mp4`, keeping the extension last.
@@ -363,15 +410,25 @@ fn run_export(
         }
     }
 
+    let (cues, track_full) = track.finish(duration_ms);
+    let mut warnings = exporter.warnings;
+    if exporter.caption_cut {
+        warnings.push("a caption was too long to show whole, so it was cut".to_owned());
+    }
+    if track_full {
+        warnings.push(
+            "there were too many captions, so the caption file does not have them all".to_owned(),
+        );
+    }
     let report = ExportReport {
         duration_ms,
         frames,
         skipped_questions: exporter.skipped_questions,
         branch_slides: branch,
-        warnings: exporter.warnings,
+        warnings,
         caption_file: None,
     };
-    Ok((report, track.finish(duration_ms)))
+    Ok((report, cues))
 }
 
 /// Slides whose triggers would take the course off the linear path.
@@ -417,6 +474,8 @@ pub(crate) struct Exporter<'a> {
     captions: CaptionStore,
     /// Drawn over the next frame.
     pub(crate) burned_caption: Option<String>,
+    /// Whether a shown caption was cut to the limit.
+    pub(crate) caption_cut: bool,
 }
 
 /// The installed-font provider of this machine, so exported frames draw the
@@ -459,6 +518,7 @@ impl<'a> Exporter<'a> {
             exit: false,
             captions: CaptionStore::new(),
             burned_caption: None,
+            caption_cut: false,
         })
     }
 
@@ -682,13 +742,17 @@ impl<'a> Exporter<'a> {
                 continue;
             };
             if is_video {
-                return Some((id.to_owned(), text));
+                chosen = Some((id.to_owned(), text));
+                break;
             }
             if chosen.is_none() {
                 chosen = Some((id.to_owned(), text));
             }
         }
-        chosen
+        let (id, text) = chosen?;
+        let (text, cut) = cap_shown(text);
+        self.caption_cut |= cut;
+        Some((id, text))
     }
 
     fn render_and_write(

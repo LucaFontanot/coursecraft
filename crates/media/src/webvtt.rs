@@ -280,6 +280,11 @@ fn speaker_from_tag(tag: &str) -> Option<String> {
     (!name.is_empty()).then(|| name.to_owned())
 }
 
+/// Whether `rest`, which starts with `&`, would be decoded as an entity.
+pub(crate) fn starts_entity(rest: &str) -> bool {
+    numeric_entity_at(rest).is_some() || entity_at(rest).1 > 1
+}
+
 fn decode_entities(input: &str) -> String {
     let mut out = String::with_capacity(input.len());
     let mut rest = input;

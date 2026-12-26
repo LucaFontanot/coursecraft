@@ -1,13 +1,16 @@
 //! A trigger as one plain-English sentence, for documents read outside the
 //! editor (the review exports).
 //!
-//! The wording follows the editor's Triggers list, so a reviewer and an author
-//! read the same sentence. Ids resolve to names; an id that names nothing is
-//! written as it is.
+//! The wording must match the editor's Triggers list
+//! (`crates/ui-egui/src/triggers.rs`, names from `object_names.rs`, state
+//! labels from `states.rs`), so a reviewer and an author read the same
+//! sentence. Ids resolve to names; an id that names nothing is written as it
+//! is.
 
+use crate::object_words::{self, state_words};
 use crate::{
-    Action, CmpOp, CompletionStatus, Condition, Course, Event, Slide, SlideTarget, TimelineTarget,
-    Trigger, Value, ValueSource, VarOp,
+    Action, BACKGROUND_AUDIO_ID, CmpOp, CompletionStatus, Condition, Course, Event, Slide,
+    SlideTarget, TimelineTarget, Trigger, Value, ValueSource, VarOp,
 };
 
 /// Longest name an id is replaced with: many references to one long name must
@@ -50,14 +53,19 @@ pub fn condition_sentence(slide: &Slide, condition: &Condition) -> String {
 }
 
 fn object_words(slide: &Slide, id: &str) -> String {
-    if let Some((object, _)) = slide.object(id)
-        && !object.name.trim().is_empty()
-    {
-        return short(object.name.trim()).to_owned();
-    }
-    match slide.interactive_group(id) {
-        Some((group, _)) if !group.name.trim().is_empty() => short(group.name.trim()).to_owned(),
-        _ => id.to_owned(),
+    short(&object_words::object_name(slide, id)).to_owned()
+}
+
+/// For what a learner acts on or a state belongs to: a button group says so.
+fn target_words(slide: &Slide, id: &str) -> String {
+    short(&object_words::target_name(slide, id)).to_owned()
+}
+
+fn media_words(slide: &Slide, id: &str) -> String {
+    if id == BACKGROUND_AUDIO_ID {
+        "background audio".to_owned()
+    } else {
+        object_words(slide, id)
     }
 }
 
@@ -148,7 +156,11 @@ fn action_words(course: &Course, slide: &Slide, action: &Action) -> String {
             |id| format!("Hide layer {}", layer_words(slide, id)),
         ),
         Action::ChangeState { object: id, state } => {
-            format!("Set {} state to {state}", object(id))
+            format!(
+                "Set {} state to {}",
+                target_words(slide, id),
+                state_words(state)
+            )
         }
         Action::SetVariable {
             variable,
@@ -169,10 +181,12 @@ fn action_words(course: &Course, slide: &Slide, action: &Action) -> String {
                 VarOp::Toggle => format!("Toggle {variable}"),
             }
         }
-        Action::PlayMedia { object: id } => format!("Play media {}", object(id)),
-        Action::PauseMedia { object: id } => format!("Pause media {}", object(id)),
-        Action::ToggleMedia { object: id } => format!("Play/pause media {}", object(id)),
-        Action::StopMedia { object: id } => format!("Stop media {}", object(id)),
+        Action::PlayMedia { object: id } => format!("Play media {}", media_words(slide, id)),
+        Action::PauseMedia { object: id } => format!("Pause media {}", media_words(slide, id)),
+        Action::ToggleMedia { object: id } => {
+            format!("Play/pause media {}", media_words(slide, id))
+        }
+        Action::StopMedia { object: id } => format!("Stop media {}", media_words(slide, id)),
         Action::MoveOnPath { object: id, path } => {
             format!("Move {} along {}", object(id), path_words(slide, id, path))
         }
@@ -225,6 +239,7 @@ fn action_words(course: &Course, slide: &Slide, action: &Action) -> String {
 
 fn event_words(slide: &Slide, event: &Event) -> String {
     let object = |id: &str| object_words(slide, id);
+    let target = |id: &str| target_words(slide, id);
     match event {
         Event::TimelineStarts { layer } => layer.as_deref().map_or_else(
             || "the timeline starts".to_owned(),
@@ -252,9 +267,9 @@ fn event_words(slide: &Slide, event: &Event) -> String {
                 None => format!("timeline reaches {at}"),
             }
         }
-        Event::Click { object: id } => format!("the user clicks {}", object(id)),
-        Event::DoubleClick { object: id } => format!("the user double-clicks {}", object(id)),
-        Event::ClickOutside { object: id } => format!("the user clicks outside of {}", object(id)),
+        Event::Click { object: id } => format!("the user clicks {}", target(id)),
+        Event::DoubleClick { object: id } => format!("the user double-clicks {}", target(id)),
+        Event::ClickOutside { object: id } => format!("the user clicks outside of {}", target(id)),
         Event::HoverStart {
             object: id,
             restore_on_end,
@@ -264,15 +279,15 @@ fn event_words(slide: &Slide, event: &Event) -> String {
             } else {
                 ""
             };
-            format!("the user hovers over {}{restore}", object(id))
+            format!("the user hovers over {}{restore}", target(id))
         }
-        Event::HoverEnd { object: id } => format!("the user stops hovering over {}", object(id)),
+        Event::HoverEnd { object: id } => format!("the user stops hovering over {}", target(id)),
         Event::VariableChanges { variable } => format!("{variable} changes"),
         Event::StateChanges { object: id, to } => to.as_deref().map_or_else(
-            || format!("{} state changes", object(id)),
-            |state| format!("{} state changes to {state}", object(id)),
+            || format!("{} state changes", target(id)),
+            |state| format!("{} state changes to {}", target(id), state_words(state)),
         ),
-        Event::MediaEnds { object: id } => format!("media ends on {}", object(id)),
+        Event::MediaEnds { object: id } => format!("media ends on {}", media_words(slide, id)),
         Event::CueReached { object: id, cue } => {
             let name = slide
                 .object(id)
@@ -286,7 +301,7 @@ fn event_words(slide: &Slide, event: &Event) -> String {
         }
         Event::KeyPressed { key, object: id } => id.as_deref().map_or_else(
             || format!("the user presses key '{key}'"),
-            |id| format!("the user presses key '{key}' on {}", object(id)),
+            |id| format!("the user presses key '{key}' on {}", target(id)),
         ),
         Event::DroppedOn { object: id, target } => {
             format!("{} is dropped on {}", object(id), object(target))
@@ -369,7 +384,11 @@ fn condition_words(slide: &Slide, condition: &Condition, depth: usize) -> String
         }
         Condition::ObjectState { object, state, is } => {
             let not = if *is { "" } else { "not " };
-            format!("{} is {not}{state}", object_words(slide, object))
+            format!(
+                "{} is {not}{}",
+                target_words(slide, object),
+                state_words(state)
+            )
         }
     }
 }
@@ -394,6 +413,36 @@ mod tests {
             ]}]}"#,
         )
         .expect("course")
+    }
+
+    #[test]
+    fn unnamed_objects_states_and_background_audio_read_as_in_the_editor() {
+        let course = Course::from_json(
+            r#"{"schema_version":1,"id":"c","title":"C",
+            "scenes":[{"id":"sc","title":"Start","slides":[
+              {"id":"a","title":"Welcome","objects":[
+                {"id":"b1","kind":{"type":"button","label":""},"frame":{"x":0,"y":0,"w":10,"h":10}},
+                {"id":"b2","kind":{"type":"button","label":"Send"},"frame":{"x":0,"y":0,"w":10,"h":10}}
+              ],"triggers":[
+                {"when":{"event":"click","object":"b1"},"action":{"action":"change_state","object":"b2","state":"drop_correct"}},
+                {"when":{"event":"media_ends","object":"Course.BackgroundAudio"},"action":{"action":"pause_media","object":"Course.BackgroundAudio"}}
+              ]}
+            ]}]}"#,
+        )
+        .expect("course");
+        let slide = course.slide("a").expect("slide");
+        let words: Vec<String> = slide
+            .triggers
+            .iter()
+            .map(|t| trigger_sentence(&course, slide, t))
+            .collect();
+        assert_eq!(
+            words,
+            [
+                "Set Send state to Drop correct when the user clicks Button 1",
+                "Pause media background audio when media ends on background audio",
+            ]
+        );
     }
 
     #[test]

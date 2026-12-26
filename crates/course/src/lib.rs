@@ -42,6 +42,7 @@ pub mod recolor;
 mod retheme;
 pub mod scaffold;
 pub use scaffold::feedback_body_object_id;
+mod object_words;
 mod shapes;
 pub mod strings;
 mod symbol_table;

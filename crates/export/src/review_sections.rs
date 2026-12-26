@@ -4,8 +4,8 @@
 use std::collections::HashMap;
 
 use coursecraft_course::{
-    ClipMap, Course, Layer, Object, ObjectKind, Question, QuestionKind, Slide, condition_sentence,
-    retime_webvtt, sentence_spans, transcript_sidecar_src, trigger_sentence,
+    Choice, ClipMap, Course, Layer, Object, ObjectKind, Question, QuestionKind, Slide, Trigger,
+    condition_sentence, retime_webvtt, sentence_spans, transcript_sidecar_src, trigger_sentence,
 };
 use coursecraft_render::{MediaFetch, MediaSource};
 
@@ -96,51 +96,100 @@ fn join_clipped<T: AsRef<str>>(
     out
 }
 
-/// The base slide or one layer, with the name lines are prefixed with.
+/// Ends a line that comes from the slide master, not from the slide itself.
+const FROM_MASTER: &str = " (from the slide master)";
+
+/// The base slide, one layer, or what a slide master adds.
 struct Scope<'a> {
     layer: Option<&'a str>,
-    objects: &'a [Object],
-    triggers: &'a [coursecraft_course::Trigger],
+    master: bool,
+    /// The slide the ids in `triggers` are looked up on.
+    owner: &'a Slide,
+    objects: Vec<&'a Object>,
+    triggers: Vec<&'a Trigger>,
 }
 
 impl Scope<'_> {
     fn add(&self, sink: &mut Sink, parts: &[&str]) {
-        match self.layer {
-            Some(name) => {
-                let mut all = vec!["Layer ", name, ": "];
-                all.extend_from_slice(parts);
-                sink.add(&all);
-            }
-            None => sink.add(parts),
+        let mut all = match self.layer {
+            Some(name) => vec!["Layer ", name, ": "],
+            None => Vec::new(),
+        };
+        all.extend_from_slice(parts);
+        if self.master {
+            all.push(FROM_MASTER);
         }
+        sink.add(&all);
     }
 }
 
-fn layer_scope(layer: &Layer, named: bool) -> Scope<'_> {
+fn layer_scope<'a>(slide: &'a Slide, layer: &'a Layer, named: bool) -> Scope<'a> {
     Scope {
         layer: named.then_some(layer.name.as_str()),
-        objects: &layer.objects,
-        triggers: &layer.triggers,
+        master: false,
+        owner: slide,
+        objects: layer.objects.iter().collect(),
+        triggers: layer.triggers.iter().collect(),
     }
 }
 
-/// What a page covers. A layer page is its layer. A slide page is the base and,
-/// when layers get no pages of their own, every layer too, so nothing is lost.
-fn scopes<'a>(slide: &'a Slide, layer: Option<&str>, layer_pages: bool) -> Vec<Scope<'a>> {
+/// What each master of `slide` puts on it, as the player does: the triggers it
+/// keeps here and, unless the master's graphics are hidden, its objects.
+/// Placeholders never show or play.
+fn master_scopes<'a>(course: &'a Course, slide: &Slide) -> impl Iterator<Item = Scope<'a>> {
+    let id = slide.id.clone();
+    course
+        .master_layers(slide)
+        .into_iter()
+        .map(move |(master, hidden)| Scope {
+            layer: None,
+            master: true,
+            owner: master,
+            objects: master
+                .objects
+                .iter()
+                .filter(|o| !hidden && !o.is_placeholder())
+                .collect(),
+            triggers: master
+                .master_triggers_kept(&id, hidden)
+                .into_iter()
+                .filter_map(|i| master.triggers.get(i))
+                .filter(|t| !master.master_trigger_names_placeholder(t))
+                .collect(),
+        })
+}
+
+/// What a page covers. A layer page is its layer. A slide page is what its
+/// masters add, the base and, when layers get no pages of their own, every
+/// layer too, so nothing is lost.
+fn scopes<'a>(
+    course: &'a Course,
+    slide: &'a Slide,
+    layer: Option<&str>,
+    layer_pages: bool,
+) -> Vec<Scope<'a>> {
     if let Some(id) = layer {
         return slide
             .layer(id)
-            .map(|layer| layer_scope(layer, false))
+            .map(|layer| layer_scope(slide, layer, false))
             .into_iter()
             .collect();
     }
-    let mut out = vec![Scope {
+    let mut out: Vec<Scope<'a>> = master_scopes(course, slide).collect();
+    out.push(Scope {
         layer: None,
-        objects: &slide.objects,
-        triggers: &slide.triggers,
-    }];
+        master: false,
+        owner: slide,
+        objects: slide.objects.iter().collect(),
+        triggers: slide.triggers.iter().collect(),
+    });
     if !layer_pages {
-        out.extend(slide.layers.iter().map(|layer| layer_scope(layer, true)));
+        out.extend(
+            slide
+                .layers
+                .iter()
+                .map(|layer| layer_scope(slide, layer, true)),
+        );
     }
     out
 }
@@ -155,7 +204,7 @@ pub(crate) fn review_sections(
     options: &ReviewOptions,
     budget: usize,
 ) -> Vec<ReviewSection> {
-    let scopes = scopes(slide, layer, options.include_layers);
+    let scopes = scopes(course, slide, layer, options.include_layers);
     let mut sink = Sink {
         lines: Vec::new(),
         left: budget,
@@ -172,11 +221,14 @@ pub(crate) fn review_sections(
     };
     if options.include_triggers {
         for scope in &scopes {
-            for trigger in scope.triggers {
+            for trigger in &scope.triggers {
                 if !sink.room() {
                     break;
                 }
-                scope.add(&mut sink, &[&trigger_sentence(course, slide, trigger)]);
+                scope.add(
+                    &mut sink,
+                    &[&trigger_sentence(course, scope.owner, trigger)],
+                );
             }
         }
         close("Triggers", &mut sink);
@@ -190,7 +242,7 @@ pub(crate) fn review_sections(
     }
     if options.include_alt_text {
         for scope in &scopes {
-            for object in scope.objects {
+            for object in &scope.objects {
                 if let Some(alt) = alt_text(object) {
                     scope.add(&mut sink, &[name_of(object), ": ", alt]);
                 }
@@ -202,7 +254,7 @@ pub(crate) fn review_sections(
             for choice in &question.choices {
                 if let Some(picture) = &choice.picture {
                     let alt = non_blank(&picture.alt).unwrap_or("(missing)");
-                    sink.add(&["Picture of answer \"", &choice.text, "\": ", alt]);
+                    sink.add(&["Picture of answer \"", choice_words(choice), "\": ", alt]);
                 }
             }
         }
@@ -212,7 +264,7 @@ pub(crate) fn review_sections(
         // The same clip on many objects is read once.
         let mut clips: HashMap<String, Option<String>> = HashMap::new();
         for scope in &scopes {
-            for object in scope.objects {
+            for object in &scope.objects {
                 let Some(key) = clip_key(object) else {
                     continue;
                 };
@@ -348,6 +400,15 @@ fn narration(object: &Object, media: &dyn MediaSource, max: usize) -> Option<Str
     non_blank(&words).map(str::to_owned)
 }
 
+/// What names an answer: its text, else its picture's alternative text, else
+/// its id.
+fn choice_words(choice: &Choice) -> &str {
+    non_blank(&choice.text)
+        .map(|_| choice.text.as_str())
+        .or_else(|| choice.picture.as_ref().and_then(|p| non_blank(&p.alt)))
+        .unwrap_or(&choice.id)
+}
+
 fn answer_lines(slide: &Slide, question: &Question, sink: &mut Sink) {
     if let Some(prompt) = non_blank(&question.prompt) {
         sink.add(&["Question: ", prompt]);
@@ -360,18 +421,18 @@ fn answer_lines(slide: &Slide, question: &Question, sink: &mut Sink) {
     match question.kind {
         QuestionKind::MultipleChoice | QuestionKind::MultipleResponse | QuestionKind::TrueFalse => {
             for c in &question.choices {
-                sink.add(&[mark(c.correct), &c.text]);
+                sink.add(&[mark(c.correct), choice_words(c)]);
             }
         }
         QuestionKind::Sequence => {
             sink.add(&["Correct order:"]);
             for (i, c) in question.choices.iter().enumerate() {
-                sink.add(&[&i.saturating_add(1).to_string(), ". ", &c.text]);
+                sink.add(&[&i.saturating_add(1).to_string(), ". ", choice_words(c)]);
             }
         }
         QuestionKind::Likert => {
             for c in &question.choices {
-                sink.add(&["- ", &c.text]);
+                sink.add(&["- ", choice_words(c)]);
             }
         }
         QuestionKind::FillIn => {
@@ -480,7 +541,7 @@ fn feedback_lines(slide: &Slide, question: &Question, sink: &mut Sink) {
     }
     for choice in &question.choices {
         if let Some(id) = &choice.feedback_layer {
-            add(sink, &["Feedback for \"", &choice.text, "\""], id);
+            add(sink, &["Feedback for \"", choice_words(choice), "\""], id);
         }
     }
     for feedback in &question.object_feedback {

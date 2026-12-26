@@ -333,6 +333,7 @@ impl EditorApp {
             control_server,
             publish_worker: None,
             export_rx: None,
+            pending_caption_replace: None,
             export_review_rx: None,
             scorm_import_job_rx: None,
             system_fonts_rx: Some(fonts_rx),
@@ -1296,6 +1297,7 @@ impl EditorApp {
         let modal_open = self.pending_action.is_some()
             || self.conflict_prompt.is_some()
             || self.restore_prompt.is_some()
+            || self.pending_caption_replace.is_some()
             || self.error_modal.is_some();
         modal_open
             && matches!(
@@ -2973,7 +2975,7 @@ impl EditorApp {
         captions: coursecraft_ui_egui::VideoCaptions,
         scope: coursecraft_course::PublishScope,
     ) {
-        if self.export_rx.is_some() {
+        if self.export_rx.is_some() || self.pending_caption_replace.is_some() {
             return;
         }
         let course = match self.editor.session.course.scoped_for_publish(&scope) {
@@ -2992,6 +2994,8 @@ impl EditorApp {
             return;
         }
         let media = self.editor.media().to_vec();
+        let replaces_captions = captions == coursecraft_ui_egui::VideoCaptions::File
+            && coursecraft_export::existing_caption_file(&path).is_some();
         let cancel = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
         let job = export::ExportMp4Job {
             course,
@@ -3000,8 +3004,63 @@ impl EditorApp {
             width,
             fps,
             captions,
-            cancel: std::sync::Arc::clone(&cancel),
+            replace_captions: false,
+            cancel,
         };
+        if replaces_captions {
+            self.pending_caption_replace = Some(job);
+        } else {
+            self.run_export_mp4_job(job);
+        }
+    }
+
+    /// Ask before a video export replaces the caption file beside the video.
+    pub(crate) fn ask_replace_captions(&mut self, ctx: &egui::Context, esc: bool) {
+        let Some(job) = &self.pending_caption_replace else {
+            return;
+        };
+        let name = job
+            .out
+            .with_extension("srt")
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        let title = coursecraft_ui_egui::i18n::translate_with(
+            "Replace {name}?",
+            &[("name", &coursecraft_ui_egui::i18n::ltr(&name))],
+        );
+        let answer = coursecraft_ui_egui::dialog::confirm_blocking(
+            ctx,
+            egui::Id::unique("replace_caption_file_modal"),
+            &title,
+            coursecraft_ui_egui::tl!(
+                "A caption file with this name is already beside the video. Exporting replaces it."
+            ),
+            coursecraft_ui_egui::dialog::Actions::cancel_and(coursecraft_ui_egui::tl!("Replace")),
+        );
+        match answer {
+            Some(coursecraft_ui_egui::dialog::Action::Primary) => {
+                self.answer_replace_captions(true);
+            }
+            Some(_) => self.answer_replace_captions(false),
+            None if esc => self.answer_replace_captions(false),
+            None => {}
+        }
+    }
+
+    /// Start the waiting video export, or drop it and write nothing.
+    pub(crate) fn answer_replace_captions(&mut self, replace: bool) {
+        if let Some(mut job) = self.pending_caption_replace.take()
+            && replace
+        {
+            job.replace_captions = true;
+            self.run_export_mp4_job(job);
+        }
+    }
+
+    /// Run a video export in the background.
+    fn run_export_mp4_job(&mut self, job: export::ExportMp4Job) {
+        let cancel = std::sync::Arc::clone(&job.cancel);
         let (tx, rx) = std::sync::mpsc::channel();
         self.export_rx = Some(rx);
         self.editor.ui.export_status = None;
@@ -3150,6 +3209,9 @@ impl EditorApp {
                     .and_then(|n| n.to_str())
                 {
                     message.push_str(&format!(", captions in {file}"));
+                }
+                for warning in &outcome.report.warnings {
+                    message.push_str(&format!(". {warning}"));
                 }
                 self.exported_path = Some(outcome.path);
                 self.editor.set_export_report(message);

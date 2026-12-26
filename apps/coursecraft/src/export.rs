@@ -23,6 +23,8 @@ pub struct ExportMp4Job {
     pub width: u32,
     pub fps: u32,
     pub captions: VideoCaptions,
+    /// The user agreed that the caption file already there is replaced.
+    pub replace_captions: bool,
     pub cancel: Arc<AtomicBool>,
 }
 
@@ -170,6 +172,7 @@ pub fn run_export_job(
         width,
         fps,
         captions,
+        replace_captions,
         cancel,
     } = job;
     let media = InMemoryExportMedia(media.into_iter().collect());
@@ -181,6 +184,7 @@ pub fn run_export_job(
             VideoCaptions::File => CaptionMode::File,
             VideoCaptions::Burned => CaptionMode::Burned,
         },
+        replace_captions,
         ..Mp4Options::default()
     };
     export_mp4(&course, &media, &out, &options, &mut |p| {

@@ -2614,7 +2614,7 @@ fn captions_follow_the_trim_and_the_removed_part() {
         track.push(t, shown.as_ref().map(|(o, s)| (o.as_str(), s.as_str())));
         exporter.step_for_test(t, t + 100, &CaptionedAudio);
     }
-    let cues = track.finish(3000);
+    let (cues, _) = track.finish(3000);
     let got: Vec<(u64, u64, &str)> = cues
         .iter()
         .map(|c| (c.start_ms, c.end_ms, c.text.as_str()))

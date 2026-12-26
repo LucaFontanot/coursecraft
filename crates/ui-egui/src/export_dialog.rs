@@ -181,7 +181,7 @@ pub(crate) fn show_video_export_settings(editor: &mut Editor, ui: &mut egui::Ui,
         if editor.ui.export_captions == VideoCaptions::File {
             ui.label(
                 small(crate::tl!(
-                    "The .srt file is written beside the video and replaces one already there."
+                    "The .srt file is written beside the video. You are asked before one already there is replaced."
                 ))
                 .color(p.text_secondary),
             );
