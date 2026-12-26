@@ -210,6 +210,8 @@ mod outline_tests;
 #[cfg(test)]
 mod question_frame_tests;
 #[cfg(test)]
+mod question_kinds_tests;
+#[cfg(test)]
 mod quiz_options_tests;
 #[cfg(test)]
 mod review_tests;

@@ -4358,7 +4358,7 @@ fn compose_question(view: &QuestionCompose<'_>, items: &mut Vec<DrawItem>) {
                 );
             }
         }
-        QuestionKind::Sequence => {
+        QuestionKind::Sequence if !question.drop_downs => {
             let authored: Vec<String> = question.choices.iter().map(|c| c.id.clone()).collect();
             let order: Vec<String> = if is_permutation(view.sequence, &authored) {
                 view.sequence.to_vec()
@@ -4453,13 +4453,19 @@ fn compose_question(view: &QuestionCompose<'_>, items: &mut Vec<DrawItem>) {
                 );
             }
         }
-        QuestionKind::Matching => {
-            let (row_h, stride) = row_metrics(&grid, question.pairs.len());
-            for (i, pair) in question.pairs.iter().enumerate() {
+        QuestionKind::Matching | QuestionKind::Sequence => {
+            let rows = question.list_rows();
+            let mut shown: Vec<&coursecraft_course::MatchPair> = rows.iter().collect();
+            if question.drop_downs && view.sequence.len() == shown.len() {
+                // The items stand in the player's order, never the right one.
+                shown.sort_by_key(|row| view.sequence.iter().position(|id| *id == row.id));
+            }
+            let (row_h, stride) = row_metrics(&grid, shown.len());
+            for (i, pair) in shown.into_iter().enumerate() {
                 let value = view
                     .matches
                     .get(&pair.id)
-                    .and_then(|right| question.pairs.iter().find(|p| p.id == *right))
+                    .and_then(|right| rows.iter().find(|p| p.id == *right))
                     .map(|p| p.right.clone())
                     .unwrap_or_else(|| view.match_placeholder.to_owned());
                 let mark = view.reviewing.then(|| {

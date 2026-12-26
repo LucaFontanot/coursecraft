@@ -68,6 +68,10 @@ pub struct Question {
     /// false (each bank word can be used only once).
     #[serde(default, skip_serializing_if = "is_false")]
     pub word_bank_reuse: bool,
+    /// Sequence: the learner picks each item's place from a list beside it,
+    /// instead of moving the items. Omitted when false.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub drop_downs: bool,
     /// Left/right pairs for a matching question. Omitted when empty.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub pairs: Vec<MatchPair>,
@@ -642,6 +646,34 @@ impl Question {
             self.kind,
             QuestionKind::MultipleChoice | QuestionKind::MultipleResponse | QuestionKind::TrueFalse
         )
+    }
+
+    /// Whether the learner answers a sequence by picking each item's place from a list.
+    #[must_use]
+    pub fn ranks_with_lists(&self) -> bool {
+        self.kind == QuestionKind::Sequence && self.drop_downs
+    }
+
+    /// The rows answered from a list, each with the entry that is right for it: the pairs
+    /// of a matching question; for a sequence with drop-downs its items, whose entries are
+    /// the places from 1. Empty for every other question.
+    #[must_use]
+    pub fn list_rows(&self) -> std::borrow::Cow<'_, [MatchPair]> {
+        if self.kind == QuestionKind::Matching {
+            return std::borrow::Cow::Borrowed(&self.pairs);
+        }
+        if !self.ranks_with_lists() {
+            return std::borrow::Cow::Borrowed(&[]);
+        }
+        let rows = self.choices.iter().enumerate().map(|(index, choice)| {
+            let place = index.saturating_add(1);
+            MatchPair {
+                id: choice.id.clone(),
+                left: choice.text.clone(),
+                right: place.to_string(),
+            }
+        });
+        std::borrow::Cow::Owned(rows.collect())
     }
 
     /// Whether the question counts toward the quiz score: graded and not practice.

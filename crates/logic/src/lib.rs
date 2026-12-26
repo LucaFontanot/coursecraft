@@ -2835,9 +2835,9 @@ impl<'c> Player<'c> {
         choice_order_for(&slide.id, question, self.st.draw_seed)
     }
 
-    /// Shuffled right-hand pair ids for the current matching question.
-    ///
-    /// Computed from the slide id and the attempt count. Empty for any other kind.
+    /// Shuffled right-hand pair ids for the current matching question, computed from the
+    /// slide id and the attempt count. For a sequence with drop-downs, the places from
+    /// first to last, each named by the item that belongs there. Empty for any other kind.
     #[must_use]
     pub fn matching_options(&self) -> Vec<String> {
         let Some(slide) = self.current_slide() else {
@@ -2846,10 +2846,11 @@ impl<'c> Player<'c> {
         let Some(question) = &slide.question else {
             return Vec::new();
         };
+        let ids: Vec<String> = question.list_rows().iter().map(|p| p.id.clone()).collect();
         if question.kind != QuestionKind::Matching {
-            return Vec::new();
+            // The places of a sequence with drop-downs are listed from first to last.
+            return ids;
         }
-        let ids: Vec<String> = question.pairs.iter().map(|p| p.id.clone()).collect();
         let attempt = self
             .st
             .answers

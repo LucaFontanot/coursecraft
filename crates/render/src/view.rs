@@ -3806,13 +3806,13 @@ fn show_question_widgets(
         | QuestionKind::Numeric
         | QuestionKind::ShortAnswer
         | QuestionKind::Essay => show_fill_in(&mut host, player, t, items, &style, &mut inputs),
-        QuestionKind::Matching => {
+        QuestionKind::Matching | QuestionKind::Sequence => {
+            // The rows with a list; a sequence that is moved has none.
             show_matching(&mut host, player, t, items, question, &style, &mut inputs);
         }
         QuestionKind::MultipleChoice
         | QuestionKind::MultipleResponse
         | QuestionKind::TrueFalse
-        | QuestionKind::Sequence
         | QuestionKind::WordBank
         | QuestionKind::Hotspot
         | QuestionKind::DragDrop
@@ -3935,6 +3935,7 @@ fn show_matching(
     inputs: &mut Vec<Input>,
 ) {
     let options = player.matching_options();
+    let rows = question.list_rows();
     let slide_id = player
         .current_slide()
         .map(|s| s.id.as_str())
@@ -4023,8 +4024,7 @@ fn show_matching(
                     pick = Some(None);
                 }
                 for opt in &options {
-                    let label = question
-                        .pairs
+                    let label = rows
                         .iter()
                         .find(|p| p.id == *opt)
                         .map(|p| player.display_text(&p.right))

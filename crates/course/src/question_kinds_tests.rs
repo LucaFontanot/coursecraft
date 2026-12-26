@@ -77,3 +77,32 @@ fn an_answer_without_a_tolerance_is_saved_without_one() {
     let saved = serde_json::to_string(&question).expect("json");
     assert!(!saved.contains("tolerance"), "{saved}");
 }
+
+#[test]
+fn drop_downs_belong_to_a_sequence_and_are_left_out_when_off() {
+    let choices = json!([{ "id": "a", "text": "A" }, { "id": "b", "text": "B" }]);
+    let sequence = json!({ "kind": "sequence", "prompt": "P", "choices": choices });
+    let plain = load(sequence.clone());
+    assert!(plain.list_rows().is_empty());
+    assert!(
+        serde_json::to_value(&plain)
+            .expect("json")
+            .get("drop_downs")
+            .is_none()
+    );
+    let mut ranked = sequence;
+    ranked["drop_downs"] = json!(true);
+    assert!(errors(ranked.clone()).is_empty());
+    let rows: Vec<String> = load(ranked.clone())
+        .list_rows()
+        .iter()
+        .map(|row| format!("{} {}", row.left, row.right))
+        .collect();
+    assert_eq!(rows, ["A 1", "B 2"], "each item's entry is its place");
+    ranked["kind"] = json!("likert");
+    assert!(
+        errors(ranked)
+            .iter()
+            .any(|message| message.contains("drop_downs"))
+    );
+}

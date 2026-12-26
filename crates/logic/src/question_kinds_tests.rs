@@ -49,3 +49,90 @@ fn a_number_inside_the_tolerance_is_right() {
         );
     }
 }
+
+fn ranking(more: Json) -> Course {
+    let mut question = json!({ "kind": "sequence", "prompt": "P", "drop_downs": true,
+        "points": 9, "attempts": 0, "choices": [
+            { "id": "a", "text": "A" }, { "id": "b", "text": "B" }, { "id": "c", "text": "C" }] });
+    if let (Some(question), Some(more)) = (question.as_object_mut(), more.as_object()) {
+        question.extend(more.clone());
+    }
+    course(question)
+}
+
+/// The item given the place that belongs to `place`.
+fn placed(player: &mut Player<'_>, item: &str, place: &str) -> Vec<Effect> {
+    player.handle(&Input::MatchSelected {
+        left: item.into(),
+        right: Some(place.into()),
+    })
+}
+
+#[test]
+fn a_ranking_waits_for_every_place_and_is_graded_by_them() {
+    let c = ranking(json!({}));
+    let mut player = started(&c);
+    assert_eq!(player.matching_options(), ["a", "b", "c"], "first to last");
+    placed(&mut player, "a", "a");
+    placed(&mut player, "b", "b");
+    let effects = player.handle(&Input::Submit);
+    assert_eq!(graded(&effects), None);
+    assert!(effects.contains(&Effect::AnswerRequired));
+    placed(&mut player, "c", "c");
+    assert_eq!(
+        graded(&player.handle(&Input::Submit)),
+        Some((true, 9)),
+        "every item in its place"
+    );
+}
+
+#[test]
+fn a_place_holds_one_item() {
+    let c = ranking(json!({}));
+    let mut player = started(&c);
+    placed(&mut player, "a", "b");
+    let effects = placed(&mut player, "b", "b");
+    assert!(effects.contains(&Effect::MatchChanged {
+        left: "a".into(),
+        right: None
+    }));
+    assert_eq!(player.match_for("a"), None);
+    assert_eq!(player.match_for("b"), Some("b"));
+}
+
+#[test]
+fn a_wrong_ranking_keeps_its_rows_and_gives_points_by_place() {
+    let c = ranking(json!({ "scoring": "partial" }));
+    let mut player = started(&c);
+    let rows = player.sequence_order().to_vec();
+    assert_ne!(
+        rows,
+        ["a", "b", "c"],
+        "the rows never stand in the right order"
+    );
+    placed(&mut player, "a", "a");
+    placed(&mut player, "b", "c");
+    placed(&mut player, "c", "b");
+    assert_eq!(graded(&player.handle(&Input::Submit)), Some((false, 3)));
+    assert_eq!(player.sequence_order(), rows);
+    assert_eq!(
+        player.state().last_response.as_ref(),
+        Some(&crate::LearnerResponse::Sequence(vec![
+            "a".into(),
+            "c".into(),
+            "b".into()
+        ]))
+    );
+    // The items are not moved, and an unknown place is refused.
+    let moved = player.handle(&Input::SequenceMoved {
+        choice: "a".into(),
+        to: 2,
+    });
+    assert!(
+        !moved
+            .iter()
+            .any(|e| matches!(e, Effect::SequenceChanged { .. }))
+    );
+    placed(&mut player, "a", "nowhere");
+    assert_eq!(player.match_for("a"), Some("a"));
+}

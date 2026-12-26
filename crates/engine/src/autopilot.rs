@@ -1524,6 +1524,20 @@ fn build_question_inputs(
         QuestionKind::ShortAnswer | QuestionKind::Essay => vec![Input::TextEntered {
             text: "Sample response".to_owned(),
         }],
+        QuestionKind::Sequence if question.drop_downs => {
+            // Every item gets a place: its own, or the next one's for a wrong answer.
+            let step = usize::from(!want_correct);
+            let places = question.choices.iter().cycle().skip(step);
+            question
+                .choices
+                .iter()
+                .zip(places)
+                .map(|(item, place)| Input::MatchSelected {
+                    left: item.id.clone(),
+                    right: Some(place.id.clone()),
+                })
+                .collect()
+        }
         QuestionKind::Sequence => {
             if want_correct {
                 question

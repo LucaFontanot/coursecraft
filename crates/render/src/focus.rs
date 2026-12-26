@@ -864,6 +864,16 @@ fn is_control_object(player: &Player<'_>, slide: &Slide, id: &str) -> bool {
     }
 }
 
+/// The items of a sequence with drop-downs in the order of their rows on screen.
+fn list_row_order(question: &coursecraft_course::Question, player: &Player<'_>) -> Vec<String> {
+    let authored: Vec<String> = question.choices.iter().map(|c| c.id.clone()).collect();
+    if is_permutation(player.sequence_order(), &authored) {
+        player.sequence_order().to_vec()
+    } else {
+        authored
+    }
+}
+
 fn question_controls(player: &Player<'_>, slide: &Slide) -> Vec<FocusTarget> {
     if player.question_locked() && !player.is_reviewing() {
         return Vec::new();
@@ -902,6 +912,10 @@ pub(crate) fn answer_targets(player: &Player<'_>, slide: &Slide) -> Vec<FocusTar
                 vec![FocusTarget::FillIn]
             }
         }
+        QuestionKind::Sequence if question.drop_downs => list_row_order(question, player)
+            .into_iter()
+            .map(FocusTarget::MatchRow)
+            .collect(),
         QuestionKind::Sequence => {
             if player.is_reviewing() {
                 // The sequence buttons are not composed while reviewing.

@@ -3287,6 +3287,17 @@ static REGISTRY: &[Command] = &[
         run: question::question_set_word_bank_reuse,
     },
     Command {
+        id: "question.set_options",
+        label: "Set question options",
+        menu: "",
+        shortcut: None,
+        params: r#"{"slide": id, "drop_downs"?: bool}"#,
+        mutates: true,
+        scope: UndoScope::SingleSlide,
+        slide_validation: false,
+        run: question::question_set_options,
+    },
+    Command {
         id: "question.add_pair",
         label: "Add match pair",
         menu: "",

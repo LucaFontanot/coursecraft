@@ -2997,7 +2997,8 @@ fn target_node(
         }
         FocusTarget::MatchRow(left) => {
             let question = slide.question.as_ref()?;
-            let pair = question.pairs.iter().find(|p| &p.id == left)?;
+            let rows = question.list_rows();
+            let pair = rows.iter().find(|p| &p.id == left)?;
             let mut options = vec![(
                 String::new(),
                 player
@@ -3006,8 +3007,7 @@ fn target_node(
                     .to_owned(),
             )];
             for option in player.matching_options() {
-                let label = question
-                    .pairs
+                let label = rows
                     .iter()
                     .find(|p| p.id == option)
                     .map(|p| player.display_text(&p.right))
@@ -3036,7 +3036,7 @@ fn target_node(
                 labelled_by: None,
                 described_by: None,
                 radio_group: None,
-                disabled: false,
+                disabled: player.question_locked() && !player.is_reviewing(),
                 current: false,
                 target: Some(target.clone()),
                 rect: item.map_or(Rect::NOTHING, |i| i.rect),

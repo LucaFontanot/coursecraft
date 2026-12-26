@@ -108,6 +108,8 @@ pub struct QuestionState {
     pub word_bank_text: String,
     pub word_bank_distractors: Vec<String>,
     pub word_bank_reuse: bool,
+    /// Sequence: places picked from a list beside each item.
+    pub drop_downs: bool,
     pub pairs: Vec<MatchPair>,
     pub hotspot_image: Option<String>,
     pub regions: Vec<HotspotRegion>,
@@ -188,6 +190,7 @@ impl Default for QuestionState {
             word_bank_text: String::new(),
             word_bank_distractors: Vec::new(),
             word_bank_reuse: false,
+            drop_downs: false,
             pairs: Vec::new(),
             hotspot_image: None,
             regions: Vec::new(),
@@ -271,6 +274,7 @@ impl QuestionState {
             self.word_bank_text = q.word_bank_text.clone();
             self.word_bank_distractors = q.word_bank_distractors.clone();
             self.word_bank_reuse = q.word_bank_reuse;
+            self.drop_downs = q.drop_downs;
             self.pairs = q.pairs.clone();
             self.hotspot_image = q.hotspot_image.clone();
             self.regions = q.regions.clone();
@@ -327,6 +331,7 @@ impl QuestionState {
             self.word_bank_text.clear();
             self.word_bank_distractors.clear();
             self.word_bank_reuse = false;
+            self.drop_downs = false;
             self.pairs.clear();
             self.hotspot_image = None;
             self.regions.clear();
@@ -378,6 +383,7 @@ impl QuestionState {
             word_bank_text: self.word_bank_text.clone(),
             word_bank_distractors: self.word_bank_distractors.clone(),
             word_bank_reuse: self.word_bank_reuse,
+            drop_downs: self.drop_downs,
             pairs: self.pairs.clone(),
             hotspot_image: self.hotspot_image.clone(),
             regions: self.regions.clone(),
@@ -2321,6 +2327,24 @@ pub(crate) fn show_sequence(
             });
             ui.add_space(4.0);
         }
+    }
+    if crate::widgets::checkbox(
+        ui,
+        &mut editor.ui.question.drop_downs,
+        crate::tl!("Choose each place from a list"),
+    )
+    .on_hover_text(crate::tl!(
+        "The learner picks the place of each item from a list beside it, instead of moving the items"
+    ))
+    .changed()
+    {
+        structural.push((
+            "question.set_options",
+            serde_json::json!({
+                "slide": sid,
+                "drop_downs": editor.ui.question.drop_downs,
+            }),
+        ));
     }
     if let Some((id, to)) = reorder {
         structural.push((

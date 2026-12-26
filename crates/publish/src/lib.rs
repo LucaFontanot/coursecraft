@@ -4280,7 +4280,12 @@ fn author_face_chars(
                         seen.extend("-0123456789.,+eE ".chars());
                         seen.extend(label("fillInPlaceholder").chars());
                     }
-                    QuestionKind::Sequence => seen.extend("0123456789.".chars()),
+                    QuestionKind::Sequence => {
+                        seen.extend("0123456789.".chars());
+                        if q.drop_downs {
+                            seen.extend(label("choosePlaceholder").chars());
+                        }
+                    }
                     QuestionKind::Matching => {
                         seen.extend(label("choosePlaceholder").chars());
                     }
@@ -4291,14 +4296,18 @@ fn author_face_chars(
                 }
             }
             if is_target(theme_body)
-                && matches!(
-                    q.kind,
-                    QuestionKind::FillIn
-                        | QuestionKind::Numeric
-                        | QuestionKind::Matching
-                        | QuestionKind::WordBank
-                )
+                && (q.ranks_with_lists()
+                    || matches!(
+                        q.kind,
+                        QuestionKind::FillIn
+                            | QuestionKind::Numeric
+                            | QuestionKind::Matching
+                            | QuestionKind::WordBank
+                    ))
             {
+                if q.ranks_with_lists() {
+                    seen.extend("0123456789".chars());
+                }
                 seen.extend(label("correctAnswer").chars());
                 if q.kind == QuestionKind::Numeric {
                     for ans in &q.numeric_answers {

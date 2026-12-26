@@ -149,7 +149,7 @@ impl<'c> Player<'c> {
             warn(out, "this slide has no question");
             return;
         };
-        if question.kind != QuestionKind::Sequence {
+        if question.kind != QuestionKind::Sequence || question.drop_downs {
             warn(out, "sequence_moved does not apply to this question");
             return;
         }
@@ -187,7 +187,7 @@ impl<'c> Player<'c> {
             warn(out, "this slide has no question");
             return;
         };
-        if question.kind != QuestionKind::Matching {
+        if question.kind != QuestionKind::Matching && !question.ranks_with_lists() {
             warn(out, "match_selected does not apply to this question");
             return;
         }
@@ -195,14 +195,13 @@ impl<'c> Player<'c> {
             warn(out, "the question is not on screen yet");
             return;
         }
-        if !question.pairs.iter().any(|p| p.id == left) {
-            warn(out, format!("pair {left:?} does not exist"));
-            return;
-        }
-        if let Some(right_id) = right
-            && !question.pairs.iter().any(|p| p.id == right_id)
-        {
-            warn(out, format!("pair {right_id:?} does not exist"));
+        let rows = question.list_rows();
+        let missing = [Some(left), right]
+            .into_iter()
+            .flatten()
+            .find(|id| !rows.iter().any(|row| row.id == *id));
+        if let Some(id) = missing {
+            warn(out, format!("pair {id:?} does not exist"));
             return;
         }
         if self.question_locked_on_slide(slide) {
@@ -210,6 +209,11 @@ impl<'c> Player<'c> {
             return;
         }
         self.st.answer_required = false;
+        if question.ranks_with_lists()
+            && let Some(place) = right
+        {
+            self.free_place(left, place, out);
+        }
         match right {
             Some(right_id) => {
                 self.st.matches.insert(left.to_owned(), right_id.to_owned());
@@ -222,6 +226,25 @@ impl<'c> Player<'c> {
             left: left.to_owned(),
             right: right.map(str::to_owned),
         });
+    }
+
+    /// A place in a sequence with drop-downs belongs to one item: another item that has
+    /// `place` loses it when `item` takes it.
+    fn free_place(&mut self, item: &str, place: &str, out: &mut Vec<Effect>) {
+        let holders: Vec<String> = self
+            .st
+            .matches
+            .iter()
+            .filter(|(other, taken)| other.as_str() != item && taken.as_str() == place)
+            .map(|(other, _)| other.clone())
+            .collect();
+        for other in holders {
+            self.st.matches.remove(&other);
+            out.push(Effect::MatchChanged {
+                left: other,
+                right: None,
+            });
+        }
     }
 
     pub(super) fn hotspot_clicked(&mut self, x: f32, y: f32, out: &mut Vec<Effect>) {
@@ -420,12 +443,12 @@ impl<'c> Player<'c> {
             return;
         }
         let ids: Vec<String> = question.choices.iter().map(|c| c.id.clone()).collect();
-        let attempt = self
-            .st
-            .answers
-            .get(&slide.id)
-            .map(|a| a.attempts)
-            .unwrap_or(0);
+        // The items beside drop-downs keep their rows; only their places are answered.
+        let attempt = if question.drop_downs {
+            0
+        } else {
+            self.st.answers.get(&slide.id).map_or(0, |a| a.attempts)
+        };
         self.st.sequence = sequence_order(&ids, seed_for(&slide.id, attempt));
     }
 
@@ -624,7 +647,7 @@ impl<'c> Player<'c> {
             points,
             attempts_left,
         });
-        if kind == QuestionKind::Sequence && still_open {
+        if kind == QuestionKind::Sequence && !question.drop_downs && still_open {
             self.st.sequence = sequence_order(&choice_ids, seed_for(&slide_id, attempts));
         }
         if kind == QuestionKind::WordBank && still_open {
@@ -1252,6 +1275,24 @@ fn region_has_marker(region: &coursecraft_course::HotspotRegion, markers: &[(f32
     markers.iter().any(|(x, y)| region.contains_point(*x, *y))
 }
 
+/// The items of a sequence with drop-downs in the order the learner gave them.
+fn ranked_items(
+    question: &coursecraft_course::Question,
+    matches: &std::collections::BTreeMap<String, String>,
+) -> Vec<String> {
+    question
+        .choices
+        .iter()
+        .filter_map(|place| {
+            question
+                .choices
+                .iter()
+                .find(|item| matches.get(&item.id) == Some(&place.id))
+        })
+        .map(|item| item.id.clone())
+        .collect()
+}
+
 /// Snapshot what the learner submitted, in the course's authored order where
 /// one exists. Called only for a graded answer (never for `AnswerRequired`).
 #[allow(clippy::too_many_arguments)]
@@ -1282,6 +1323,9 @@ fn learner_response(
         | QuestionKind::Numeric
         | QuestionKind::ShortAnswer
         | QuestionKind::Essay => LearnerResponse::Text(text_entry.trim().to_owned()),
+        QuestionKind::Sequence if question.drop_downs => {
+            LearnerResponse::Sequence(ranked_items(question, matches))
+        }
         QuestionKind::Sequence => LearnerResponse::Sequence(sequence.to_vec()),
         QuestionKind::WordBank => {
             let bank = question.word_bank_words();
@@ -1393,7 +1437,7 @@ fn awarded_points(
                     let total = question.choices.iter().filter(|c| c.correct).count() as i64;
                     (right, total)
                 }
-                QuestionKind::Sequence => {
+                QuestionKind::Sequence if !question.drop_downs => {
                     let authored: Vec<&str> =
                         question.choices.iter().map(|c| c.id.as_str()).collect();
                     let mut right: i64 = 0;
@@ -1405,15 +1449,13 @@ fn awarded_points(
                     let total = question.choices.len() as i64;
                     (right, total)
                 }
-                QuestionKind::Matching => {
-                    let mut right: i64 = 0;
-                    for p in &question.pairs {
-                        if matches.get(p.id.as_str()).map(String::as_str) == Some(p.id.as_str()) {
-                            right = right.saturating_add(1);
-                        }
-                    }
-                    let total = question.pairs.len() as i64;
-                    (right, total)
+                QuestionKind::Matching | QuestionKind::Sequence => {
+                    let rows = question.list_rows();
+                    let right = rows
+                        .iter()
+                        .filter(|row| matches.get(&row.id) == Some(&row.id))
+                        .count() as i64;
+                    (right, rows.len() as i64)
                 }
                 QuestionKind::Hotspot => {
                     if question.require_all_regions {
@@ -1581,7 +1623,7 @@ fn grade_answer(
                 GradeCheck::Graded(correct)
             }
         }
-        QuestionKind::Sequence => {
+        QuestionKind::Sequence if !question.drop_downs => {
             let authored: Vec<&str> = question.choices.iter().map(|c| c.id.as_str()).collect();
             let current: Vec<&str> = sequence.iter().map(String::as_str).collect();
             GradeCheck::Graded(authored == current)
@@ -1610,19 +1652,12 @@ fn grade_answer(
                 GradeCheck::Graded(correct)
             }
         }
-        QuestionKind::Matching => {
-            let complete = question
-                .pairs
-                .iter()
-                .all(|p| matches.contains_key(p.id.as_str()));
-            if !complete {
+        QuestionKind::Matching | QuestionKind::Sequence => {
+            let rows = question.list_rows();
+            if !rows.iter().all(|row| matches.contains_key(&row.id)) {
                 GradeCheck::Required
             } else {
-                let correct = question
-                    .pairs
-                    .iter()
-                    .all(|p| matches.get(p.id.as_str()).map(String::as_str) == Some(p.id.as_str()));
-                GradeCheck::Graded(correct)
+                GradeCheck::Graded(rows.iter().all(|row| matches.get(&row.id) == Some(&row.id)))
             }
         }
         QuestionKind::Hotspot => {

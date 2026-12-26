@@ -4176,6 +4176,7 @@ mod tests {
                 word_bank_text: String::new(),
                 word_bank_distractors: Vec::new(),
                 word_bank_reuse: false,
+                drop_downs: false,
                 pairs: Vec::new(),
                 hotspot_image: None,
                 regions: Vec::new(),

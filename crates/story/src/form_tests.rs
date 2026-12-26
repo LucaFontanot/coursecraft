@@ -224,6 +224,7 @@ fn a_drop_down_sequence_finds_lists_without_a_parent() {
     let i = import(&shapes);
     clean(&i);
     assert_eq!(texts(question(&i)), ["Sooner", "Later"]);
+    assert!(question(&i).drop_downs, "its places are picked from lists");
     assert_eq!(object_names(&i), ["Title"]);
 }
 

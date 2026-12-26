@@ -184,6 +184,7 @@ fn make_empty_question(kind: QuestionKind, prompt: &str) -> Question {
         word_bank_text: String::new(),
         word_bank_distractors: Vec::new(),
         word_bank_reuse: false,
+        drop_downs: false,
         pairs: Vec::new(),
         hotspot_image: None,
         regions: Vec::new(),
@@ -2476,6 +2477,10 @@ fn command_cases() -> Vec<(&'static str, Json)> {
         (
             "question.set_word_bank_reuse",
             json!({ "slide": "slide_q_wb", "reuse": true }),
+        ),
+        (
+            "question.set_options",
+            json!({ "slide": "slide_q_seq", "drop_downs": true }),
         ),
         (
             "question.add_pair",

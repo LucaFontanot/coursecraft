@@ -932,6 +932,23 @@ pub(super) fn question_set_word_bank_reuse(s: &mut Session, p: &Json) -> Result<
     Ok(Json::Null)
 }
 
+/// Options of one kind of question. What is left out stays as it is.
+pub(super) fn question_set_options(s: &mut Session, p: &Json) -> Result<Json> {
+    const C: &str = "question.set_options";
+    let was_valid = s.is_playable();
+    let sid: String = req(C, p, "slide")?;
+    let drop_downs: Option<bool> = opt(C, p, "drop_downs")?;
+    {
+        let q = question_of(s, &sid)?;
+        if let Some(on) = drop_downs {
+            require_kind(q, QuestionKind::Sequence, C)?;
+            q.drop_downs = on;
+        }
+    }
+    keep_valid(s, was_valid)?;
+    Ok(Json::Null)
+}
+
 pub(super) fn question_add_pair(s: &mut Session, p: &Json) -> Result<Json> {
     const C: &str = "question.add_pair";
     let was_valid = s.is_playable();

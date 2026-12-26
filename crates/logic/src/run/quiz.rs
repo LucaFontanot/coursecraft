@@ -440,7 +440,7 @@ impl<'c> Player<'c> {
             .and_then(|_| self.st.review_answers.get(&slide.id));
         match question.kind {
             // These always grade, so look for a sign of the learner's hand.
-            QuestionKind::Sequence => {
+            QuestionKind::Sequence if !question.drop_downs => {
                 let ids: Vec<String> = question.choices.iter().map(|c| c.id.clone()).collect();
                 let attempt = self.st.answers.get(&slide.id).map_or(0, |a| a.attempts);
                 self.st.sequence != sequence_order(&ids, seed_for(&slide.id, attempt))

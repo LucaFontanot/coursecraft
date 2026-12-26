@@ -107,3 +107,33 @@ fn a_spreadsheet_row_gives_a_numeric_answer_a_tolerance() {
     let tolerances: Vec<Option<f64>> = answers.iter().map(|answer| answer.tolerance).collect();
     assert_eq!(tolerances, [Some(0.1), Some(1.0)]);
 }
+
+fn ranking() -> Json {
+    json!({ "kind": "sequence", "prompt": "P", "choices": [
+        { "id": "a", "text": "A" }, { "id": "b", "text": "B" }, { "id": "c", "text": "C" }] })
+}
+
+#[test]
+fn only_a_sequence_takes_drop_downs() {
+    let mut s = session(ranking());
+    ok(
+        &mut s,
+        "question.set_options",
+        json!({ "slide": "q", "drop_downs": true }),
+    );
+    assert!(question(&s).drop_downs);
+    // Nothing given, nothing changed.
+    ok(&mut s, "question.set_options", json!({ "slide": "q" }));
+    assert!(question(&s).drop_downs);
+    ok(
+        &mut s,
+        "question.set_kind",
+        json!({ "slide": "q", "kind": "multiple_choice" }),
+    );
+    assert!(!question(&s).drop_downs, "another kind does not keep it");
+    refused(
+        &mut s,
+        "question.set_options",
+        json!({ "slide": "q", "drop_downs": true }),
+    );
+}

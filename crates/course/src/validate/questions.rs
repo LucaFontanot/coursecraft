@@ -475,8 +475,8 @@ fn check_freeform(course: &Course, cx: &mut Ctx<'_>, slide: &Slide, q: &crate::Q
 }
 
 /// Fields only one kind may carry: `correct_when` (freeform),
-/// `input_object` (fill-in), `numeric_answers` (numeric) and the word bank
-/// fields (word bank).
+/// `input_object` (fill-in), `numeric_answers` (numeric), `drop_downs`
+/// (sequence) and the word bank fields (word bank).
 fn check_kind_only_fields(cx: &mut Ctx<'_>, q: &crate::Question) {
     if q.kind != QuestionKind::Freeform && q.correct_when.is_some() {
         cx.err("correct_when is only allowed on freeform questions");
@@ -496,6 +496,9 @@ fn check_kind_only_fields(cx: &mut Ctx<'_>, q: &crate::Question) {
             || q.word_bank_reuse)
     {
         cx.err("word_bank fields are only allowed on word_bank questions");
+    }
+    if q.kind != QuestionKind::Sequence && q.drop_downs {
+        cx.err("drop_downs is only allowed on sequence questions");
     }
 }
 
