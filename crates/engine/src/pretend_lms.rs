@@ -762,14 +762,15 @@ fn cmi5_move_on_and_mastery(course: &Course) -> (&'static str, Option<f64>) {
         };
         return (move_on, mastery);
     }
-    match (&course.tracking.slides_viewed, &course.tracking.quiz) {
-        (Some(_), None) => ("Completed", None),
-        (None, Some(_)) => match quiz_mastery() {
+    let either = course.tracking.completes_without_score() && !course.tracking.holds_quiz_result();
+    match (either, &course.tracking.quiz) {
+        (true, None) => ("Completed", None),
+        (false, Some(_)) => match quiz_mastery() {
             Some(score) => ("Passed", Some(score)),
             None => ("Completed", None),
         },
-        (Some(_), Some(_)) => ("CompletedOrPassed", quiz_mastery()),
-        (None, None) => {
+        (true, Some(_)) => ("CompletedOrPassed", quiz_mastery()),
+        (false, None) => {
             let mastery = quiz_mastery();
             let move_on = if mastery.is_some() {
                 "Passed"

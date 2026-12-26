@@ -670,10 +670,30 @@ pub struct QuizTracking {
     pub slide: Option<String>,
 }
 
+/// How several enabled completion options combine.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TrackingRule {
+    /// The first enabled option that is met reports completion.
+    #[default]
+    Any,
+    /// Completion waits until every enabled option is met.
+    All,
+}
+
+impl TrackingRule {
+    /// Returns `true` for the default rule (`Any`).
+    #[must_use]
+    pub fn is_default(&self) -> bool {
+        *self == Self::Any
+    }
+}
+
 /// Course-level LMS completion tracking options.
 ///
-/// The course reports completion to the LMS when ANY enabled option is met.
-/// Author triggers (`complete_course`, `submit_results`) always keep working.
+/// `rule` says whether one enabled option is enough or all are needed.
+/// A `complete_course` trigger always reports at once; a submitted quiz result
+/// waits for the other options only when `rule` is `All` and `quiz` is enabled.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TrackingSettings {
@@ -683,13 +703,40 @@ pub struct TrackingSettings {
     /// Complete (passed or failed) from a quiz / results slide on submit. Omitted when disabled.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub quiz: Option<QuizTracking>,
+    /// Complete once this true/false variable is true. Omitted when disabled.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub variable: Option<String>,
+    /// Whether any enabled option completes the course or all must be met.
+    /// Omitted when `any`.
+    #[serde(default, skip_serializing_if = "TrackingRule::is_default")]
+    pub rule: TrackingRule,
 }
 
 impl TrackingSettings {
-    /// Returns `true` when neither slides-viewed nor quiz-result tracking is enabled.
+    /// Returns `true` when every field is at its default, so nothing is saved.
     #[must_use]
     pub fn is_default(&self) -> bool {
-        self.slides_viewed.is_none() && self.quiz.is_none()
+        self.enabled_options() == 0 && self.rule.is_default()
+    }
+
+    /// How many completion options are enabled.
+    #[must_use]
+    pub fn enabled_options(&self) -> usize {
+        usize::from(self.slides_viewed.is_some())
+            + usize::from(self.quiz.is_some())
+            + usize::from(self.variable.is_some())
+    }
+
+    /// Whether an option that carries no score (slides viewed or a variable) is enabled.
+    #[must_use]
+    pub fn completes_without_score(&self) -> bool {
+        self.slides_viewed.is_some() || self.variable.is_some()
+    }
+
+    /// Whether a submitted quiz result waits for the other enabled options.
+    #[must_use]
+    pub fn holds_quiz_result(&self) -> bool {
+        self.rule == TrackingRule::All && self.quiz.is_some() && self.completes_without_score()
     }
 }
 

@@ -2674,6 +2674,7 @@ fn tr_17_published_player_vs_simulate_tracking_parity() {
             TrackingSettings {
                 slides_viewed: Some(SlidesViewedTracking::All),
                 quiz: None,
+                ..Default::default()
             },
         ),
         &[Input::Next, Input::Next],
@@ -2689,6 +2690,7 @@ fn tr_17_published_player_vs_simulate_tracking_parity() {
             TrackingSettings {
                 slides_viewed: Some(SlidesViewedTracking::AtLeast { count: 2 }),
                 quiz: None,
+                ..Default::default()
             },
         ),
         &[Input::Next, Input::Next],
@@ -2714,6 +2716,7 @@ fn tr_17_published_player_vs_simulate_tracking_parity() {
                 quiz: Some(QuizTracking {
                     slide: Some("results".into()),
                 }),
+                ..Default::default()
             },
         ),
         &quiz_inputs,
@@ -2727,6 +2730,7 @@ fn tr_17_published_player_vs_simulate_tracking_parity() {
             TrackingSettings {
                 slides_viewed: None,
                 quiz: Some(QuizTracking { slide: None }),
+                ..Default::default()
             },
         ),
         &quiz_inputs,
@@ -2740,6 +2744,7 @@ fn tr_17_published_player_vs_simulate_tracking_parity() {
             TrackingSettings {
                 slides_viewed: Some(SlidesViewedTracking::AtLeast { count: 2 }),
                 quiz: Some(QuizTracking { slide: None }),
+                ..Default::default()
             },
         ),
         &quiz_inputs,
@@ -2763,6 +2768,7 @@ fn tr_17_published_player_vs_simulate_tracking_parity() {
                 quiz: Some(QuizTracking {
                     slide: Some("results".into()),
                 }),
+                ..Default::default()
             },
         ),
         &fail_quiz_inputs,

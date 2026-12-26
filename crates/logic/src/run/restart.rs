@@ -65,6 +65,7 @@ impl Player<'_> {
             host: old.host,
             time_spent: old.time_spent,
             slides_tracking_reported: old.slides_tracking_reported,
+            tracking_reports: old.tracking_reports.after_restart(),
             ..PlayerState::default()
         };
         self.entered = false;

@@ -95,9 +95,12 @@ macro_rules! define_walk {
         }
 
         /// Visit every variable name stored in a field of `course`: the Next
-        /// rule, then scene slides, masters, templates and bank slides.
+        /// rule, the completion variable, then scene slides, masters, templates and bank slides.
         pub fn $course_fn(course: & $($m)? Course, f: &mut dyn FnMut(& $($m)? String)) {
             if let NextRequirement::Variable { name } = & $($m)? course.player.next_requires {
+                f(name);
+            }
+            if let Some(name) = & $($m)? course.tracking.variable {
                 f(name);
             }
             for scene in & $($m)? course.scenes {

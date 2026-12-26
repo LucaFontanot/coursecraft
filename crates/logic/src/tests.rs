@@ -14931,6 +14931,7 @@ fn tr_03_suspend_data_goldens_decode_and_reencode_byte_identically() {
         quiz: Some(QuizTracking {
             slide: Some("s-results".into()),
         }),
+        ..Default::default()
     };
 
     for c in [&hello_default, &hello_tracked] {
@@ -14963,6 +14964,7 @@ fn tr_03_suspend_data_goldens_decode_and_reencode_byte_identically() {
     plain_tracked.tracking = TrackingSettings {
         slides_viewed: Some(SlidesViewedTracking::All),
         quiz: Some(QuizTracking { slide: None }),
+        ..Default::default()
     };
 
     for c in [&plain_default, &plain_tracked] {
@@ -15117,6 +15119,7 @@ fn tr_04_default_tracking_preserves_triggers_and_example_traces() {
     c.tracking = TrackingSettings {
         slides_viewed: Some(SlidesViewedTracking::All),
         quiz: None,
+        ..Default::default()
     };
     c.scenes[0].slides[0]
         .objects
@@ -15307,6 +15310,7 @@ fn tr_05_slides_viewed_runtime_rules() {
     c_bank.tracking = TrackingSettings {
         slides_viewed: Some(SlidesViewedTracking::All),
         quiz: None,
+        ..Default::default()
     };
     let mut p_bank = Player::new(&c_bank).expect("bank player");
     assert_eq!(p_bank.play_order().len(), 2);
@@ -15482,6 +15486,7 @@ fn tr_06_quiz_result_runtime_rules() {
         quiz: Some(QuizTracking {
             slide: Some("s2".into()),
         }),
+        ..Default::default()
     };
     let mut p_e = Player::new_unvalidated(&c_survey);
     p_e.handle(&Input::Start);
@@ -15656,6 +15661,7 @@ fn tr_07_combined_options_and_resume() {
     c.tracking = TrackingSettings {
         slides_viewed: Some(SlidesViewedTracking::All),
         quiz: Some(QuizTracking { slide: None }),
+        ..Default::default()
     };
     let mut p_a = Player::new(&c).expect("player");
     p_a.handle(&Input::Start);
@@ -15758,6 +15764,7 @@ fn tr_07_combined_options_and_resume() {
         quiz: Some(QuizTracking {
             slide: Some("results".into()),
         }),
+        ..Default::default()
     };
     let mut p_d = Player::new(&c_d).expect("player");
     p_d.handle(&Input::Start);

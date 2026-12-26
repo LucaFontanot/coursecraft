@@ -243,7 +243,7 @@ static REGISTRY: &[Command] = &[
         label: "Tracking",
         menu: "",
         shortcut: None,
-        params: r#"{"slides_viewed"?: {"mode": "all"} | {"mode": "at_least", "count": 1..} | null, "quiz"?: {"slide"?: id | null} | null}"#,
+        params: r#"{"slides_viewed"?: {"mode": "all"} | {"mode": "at_least", "count": 1..} | null, "quiz"?: {"slide"?: id | null} | null, "variable"?: name | null, "rule"?: "any" | "all"}"#,
         mutates: true,
         scope: UndoScope::CourseHeader,
         slide_validation: false,

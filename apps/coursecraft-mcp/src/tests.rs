@@ -570,6 +570,7 @@ fn tr_14_mcp_command_list_and_run_course_set_tracking() {
         coursecraft_course::TrackingSettings {
             slides_viewed: Some(coursecraft_course::SlidesViewedTracking::AtLeast { count: 2 }),
             quiz: Some(coursecraft_course::QuizTracking { slide: None }),
+            ..Default::default()
         }
     );
 }

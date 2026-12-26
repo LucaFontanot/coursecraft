@@ -178,10 +178,10 @@ pub use model::{
     StateExtraKind, TABLE_CELL_MARGIN, TABLE_MAX_AXIS, TABLE_MAX_CELLS, TABLE_MIN_FRACTION,
     TabStop, TabStopKind, TableBorders, TableCell, TablePreset, TableRow, TableStyle, TextCaps,
     TextDirection, TextInsets, TextRun, TextStyle, Theme, ThemeColorSlot, TimelineTarget,
-    TimerFormat, Timing, TrackingSettings, Transition, TransitionEffect, Trigger, Trim,
-    UnderlineStyle, VALID_TRIGGER_KEYS, VAlign, Value, ValueKind, ValueSource, VarOp, VariableDef,
-    VideoControls, VideoHost, WEB_DEFAULT_ENTRY, WEB_MAX_BYTES, WEB_MAX_FILES, WebSource,
-    WordBankSegment, chrome_string_default, clamp_frame_thickness, clamp_letter_spacing,
+    TimerFormat, Timing, TrackingRule, TrackingSettings, Transition, TransitionEffect, Trigger,
+    Trim, UnderlineStyle, VALID_TRIGGER_KEYS, VAlign, Value, ValueKind, ValueSource, VarOp,
+    VariableDef, VideoControls, VideoHost, WEB_DEFAULT_ENTRY, WEB_MAX_BYTES, WEB_MAX_FILES,
+    WebSource, WordBankSegment, chrome_string_default, clamp_frame_thickness, clamp_letter_spacing,
     clamp_lottie_speed, clamp_opacity, clamp_panel_offset, clamp_slider_handle_size,
     clamp_soft_edge, clamp_state_frame, clamp_state_scale, clamp_state_transition_ms, d500, d1000,
     default_accent_color, default_background_color, default_bar_color, default_bar_text_color,
@@ -1291,7 +1291,41 @@ impl Course {
     /// configured [`TrackingSettings`].
     #[must_use]
     pub fn reports_result(&self) -> bool {
-        let has_trigger = self.slides().any(|slide| {
+        // A submitted quiz result that waits for other options is one of the
+        // conditions below, not a report of its own.
+        let held = self.tracking.holds_quiz_result();
+        if self.has_enabled_trigger(|action| match action {
+            Action::CompleteCourse { .. } => true,
+            Action::SubmitResults => !held,
+            _ => false,
+        }) {
+            return true;
+        }
+        let slides = self
+            .tracking
+            .slides_viewed
+            .map(|_| self.play_slide_count() > 0);
+        let quiz = self.tracking.quiz.as_ref().map(|qt| {
+            let own = match &qt.slide {
+                Some(id) => self.slide_index(id).is_some(),
+                None => self.has_graded_questions(),
+            };
+            own || self.has_enabled_trigger(|action| matches!(action, Action::SubmitResults))
+        });
+        let variable = self.tracking.variable.as_ref().map(|name| {
+            crate::builtin_variable_kind(name).is_some() || self.variable(name).is_some()
+        });
+        let mut options = [slides, quiz, variable].into_iter().flatten().peekable();
+        match self.tracking.rule {
+            TrackingRule::Any => options.any(|reachable| reachable),
+            TrackingRule::All => options.peek().is_some() && options.all(|reachable| reachable),
+        }
+    }
+
+    /// Whether a trigger that can fire on a slide in play order runs an action
+    /// `wanted` accepts.
+    fn has_enabled_trigger(&self, wanted: impl Fn(&Action) -> bool) -> bool {
+        self.slides().any(|slide| {
             slide
                 .triggers
                 .iter()
@@ -1299,26 +1333,9 @@ impl Course {
                 .chain(self.kept_master_triggers(slide))
                 .any(|trigger| {
                     // A disabled trigger never fires.
-                    !trigger.disabled
-                        && matches!(
-                            trigger.action,
-                            Action::SubmitResults | Action::CompleteCourse { .. }
-                        )
+                    !trigger.disabled && wanted(&trigger.action)
                 })
-        });
-        if has_trigger {
-            return true;
-        }
-        if self.tracking.slides_viewed.is_some() && self.play_slide_count() > 0 {
-            return true;
-        }
-        self.tracking
-            .quiz
-            .as_ref()
-            .is_some_and(|qt| match &qt.slide {
-                Some(id) => self.slide_index(id).is_some(),
-                None => self.has_graded_questions(),
-            })
+        })
     }
 
     /// The slide the player opens on: `start_slide`, else the first

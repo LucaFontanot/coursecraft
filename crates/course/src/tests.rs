@@ -10243,26 +10243,31 @@ fn tr_01_existing_courses_round_trip_byte_identically_and_tracking_serde() {
         crate::TrackingSettings {
             slides_viewed: Some(crate::SlidesViewedTracking::All),
             quiz: None,
+            ..Default::default()
         },
         crate::TrackingSettings {
             slides_viewed: Some(crate::SlidesViewedTracking::AtLeast { count: 2 }),
             quiz: None,
+            ..Default::default()
         },
         crate::TrackingSettings {
             slides_viewed: None,
             quiz: Some(crate::QuizTracking {
                 slide: Some("s-results".into()),
             }),
+            ..Default::default()
         },
         crate::TrackingSettings {
             slides_viewed: None,
             quiz: Some(crate::QuizTracking { slide: None }),
+            ..Default::default()
         },
         crate::TrackingSettings {
             slides_viewed: Some(crate::SlidesViewedTracking::AtLeast { count: 3 }),
             quiz: Some(crate::QuizTracking {
                 slide: Some("s-results".into()),
             }),
+            ..Default::default()
         },
     ];
     for tracking in variants {
@@ -10286,6 +10291,32 @@ fn tr_01_existing_courses_round_trip_byte_identically_and_tracking_serde() {
             "expected unknown field error for {bad}: {err}"
         );
     }
+}
+
+#[test]
+fn tracking_rule_and_variable_round_trip_and_are_checked() {
+    use crate::{TrackingRule, TrackingSettings};
+
+    let mut c = Course::from_json(HELLO).expect("parse hello");
+    c.tracking = TrackingSettings::default();
+    assert!(!c.to_json().expect("json").contains("\"tracking\""));
+
+    c.tracking.variable = Some("no-such-variable".into());
+    c.tracking.rule = TrackingRule::All;
+    let json = c.to_json().expect("json");
+    assert!(json.contains("\"rule\": \"all\""), "{json}");
+    let issue = c.first_error().expect("a missing variable is an error");
+    assert_eq!(issue.path, "/tracking/variable");
+
+    c.variables.push(crate::VariableDef {
+        name: "finished".into(),
+        value: crate::Value::Bool(false),
+    });
+    c.tracking.variable = Some("finished".into());
+    assert!(c.first_error().is_none());
+    let uses = crate::rename_variable(&mut c, "finished", "all-done");
+    assert_eq!(uses, 1);
+    assert_eq!(c.tracking.variable.as_deref(), Some("all-done"));
 }
 
 #[test]

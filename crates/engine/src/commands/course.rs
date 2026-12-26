@@ -689,15 +689,31 @@ pub(super) fn course_set_tracking(s: &mut Session, p: &Json) -> Result<Json> {
     let was_valid = s.is_playable();
     let map = obj(C, p)?;
     for key in map.keys() {
-        if key != "slides_viewed" && key != "quiz" {
+        if !matches!(key.as_str(), "slides_viewed" | "quiz" | "variable" | "rule") {
             return Err(bad(C, format!("unknown parameter `{key}`")));
         }
     }
-    let has_slides = map.contains_key("slides_viewed");
-    let has_quiz = map.contains_key("quiz");
-    if !has_slides && !has_quiz {
-        return Err(bad(C, "provide `slides_viewed` and/or `quiz`"));
+    if map.is_empty() {
+        return Err(bad(
+            C,
+            "provide `slides_viewed`, `quiz`, `variable` and/or `rule`",
+        ));
     }
+    // Read before anything is written, so a bad value changes nothing.
+    let rule: Option<coursecraft_course::TrackingRule> = opt(C, p, "rule")?;
+    let variable: Option<Option<String>> = match map.get("variable") {
+        None => None,
+        Some(Json::Null) => Some(None),
+        Some(Json::String(name)) => {
+            check_next_requirement(
+                s,
+                C,
+                &coursecraft_course::NextRequirement::Variable { name: name.clone() },
+            )?;
+            Some(Some(name.clone()))
+        }
+        Some(_) => return Err(bad(C, "`variable`: expected string or null")),
+    };
     if let Some(val) = map.get("slides_viewed") {
         if val.is_null() {
             s.course.tracking.slides_viewed = None;
@@ -730,6 +746,12 @@ pub(super) fn course_set_tracking(s: &mut Session, p: &Json) -> Result<Json> {
             }
             s.course.tracking.quiz = Some(qz);
         }
+    }
+    if let Some(variable) = variable {
+        s.course.tracking.variable = variable;
+    }
+    if let Some(rule) = rule {
+        s.course.tracking.rule = rule;
     }
     keep_valid(s, was_valid)?;
     Ok(json!({ "tracking": s.course.tracking }))

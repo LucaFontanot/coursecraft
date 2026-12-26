@@ -377,7 +377,8 @@ fn launch_page_bytes(
 
 /// The `adlcp:masteryscore` a SCORM manifest declares, if any.
 ///
-/// None for a course that tracks slides viewed only, and for SCORM 1.2 in a
+/// None for a course that tracks slides viewed or a variable only, for one whose
+/// quiz result waits for other completion conditions, and for SCORM 1.2 in a
 /// completed/incomplete status mode: that mode never reports passed or failed, so
 /// a mastery score would promise a result the LMS never gets. `Auto` and the
 /// passed modes keep it. The mode is read from the course's last publish
@@ -391,8 +392,12 @@ fn scorm_mastery_score(course: &Course, standard: Standard) -> Option<u8> {
                     | coursecraft_course::LmsStatus::CompletedFailed
             )
         });
-    let slides_only = course.tracking.slides_viewed.is_some() && course.tracking.quiz.is_none();
-    if slides_only || completion_status_mode {
+    // Without a quiz condition nothing is scored. A quiz result that waits for other
+    // conditions sends its score early, and a mastery score would let the LMS judge
+    // it before the course reports a status.
+    let unscored = course.tracking.completes_without_score()
+        && (course.tracking.quiz.is_none() || course.tracking.holds_quiz_result());
+    if unscored || completion_status_mode {
         None
     } else {
         course.quiz.map(|q| q.passing_percent)
@@ -2068,17 +2073,21 @@ fn build_package_entries(
             let (move_on, mastery_score) = if course.tracking.is_default() {
                 (MoveOn::Auto, course.quiz.map(|q| q.passing_percent))
             } else {
-                match (&course.tracking.slides_viewed, &course.tracking.quiz) {
-                    (Some(_), None) => (MoveOn::Completed, None),
-                    (None, Some(_)) => match course.quiz {
+                // A result that waits for the other conditions is only sent once
+                // they are met, so a pass then stands for all of them.
+                let either = course.tracking.completes_without_score()
+                    && !course.tracking.holds_quiz_result();
+                match (either, &course.tracking.quiz) {
+                    (true, None) => (MoveOn::Completed, None),
+                    (false, Some(_)) => match course.quiz {
                         Some(q) => (MoveOn::Passed, Some(q.passing_percent)),
                         None => (MoveOn::Completed, None),
                     },
-                    (Some(_), Some(_)) => (
+                    (true, Some(_)) => (
                         MoveOn::CompletedOrPassed,
                         course.quiz.map(|q| q.passing_percent),
                     ),
-                    (None, None) => (MoveOn::Auto, course.quiz.map(|q| q.passing_percent)),
+                    (false, None) => (MoveOn::Auto, course.quiz.map(|q| q.passing_percent)),
                 }
             };
             let spec = PackageSpec {

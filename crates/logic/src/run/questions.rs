@@ -641,25 +641,36 @@ impl<'c> Player<'c> {
 
     pub(super) fn results(&mut self, out: &mut Vec<Effect>) {
         self.st.quiz_attempts = self.st.quiz_attempts.saturating_add(1);
+        let result = self.current_quiz_result();
+        self.report_quiz_result(result, out);
+    }
+
+    /// The quiz result the answers give right now, without submitting it.
+    pub(super) fn current_quiz_result(&self) -> super::QuizResult {
         let (raw, max) = self.score_points_and_max();
         // `score_percent` is the one percent rule (points share, with the
         // BH-B5 graded-share fallback when graded questions total 0 points,
         // and 100 when there are no graded questions): `Course.ScorePercent`
         // and `Quiz.Passed` read the same value.
         let percent = u8::try_from(self.score_percent()).unwrap_or(100);
-        let status = match self.course.quiz {
-            Some(qz) if percent >= qz.passing_percent => CompletionStatus::Passed,
-            Some(_) => CompletionStatus::Failed,
-            None => CompletionStatus::Completed,
-        };
         let clamp = |v: u64| u32::try_from(v).unwrap_or(u32::MAX);
-        out.push(Effect::Score {
+        super::QuizResult {
             raw: clamp(raw),
             max: clamp(max),
             percent,
-            status,
-        });
-        out.push(Effect::Completion { status });
+            status: match self.course.quiz {
+                Some(qz) if percent >= qz.passing_percent => CompletionStatus::Passed,
+                Some(_) => CompletionStatus::Failed,
+                None => CompletionStatus::Completed,
+            },
+        }
+    }
+
+    /// Whether the quiz has a submitted result in restored state: it was
+    /// submitted, and a retry has not cleared its answers since.
+    pub(super) fn quiz_was_submitted(&self) -> bool {
+        self.st.quiz_attempts > 0
+            && (!self.has_quiz_questions() || self.first_answered_question().is_some())
     }
 
     /// Whether `slide` holds a question the quiz covers: any question but a practice
@@ -709,6 +720,7 @@ impl<'c> Player<'c> {
         };
         let was_reviewing = self.st.reviewing_from.is_some();
         self.st.reviewing_from = None;
+        self.st.tracking_reports.forget_unpassed_quiz();
         self.st.answers.retain(|id, _| keep(id));
         self.st.review_answers.retain(|id, _| keep(id));
         self.st.selected.clear();

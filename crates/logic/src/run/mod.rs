@@ -5,18 +5,20 @@ mod layers_states;
 mod navigation;
 mod questions;
 mod restart;
+mod tracking;
 
 pub use questions::parse_numeric_entry;
 #[cfg(test)]
 pub(crate) use questions::sequence_order;
 pub(crate) use questions::{seed_for, shuffled_ids};
+pub use tracking::{QuizResult, TrackingReports};
 
 use std::collections::{BTreeMap, VecDeque};
 
 use coursecraft_course::{
-    Action, BACKGROUND_AUDIO_ID, ClipMap, CmpOp, CompletionStatus, Condition, Cue, Event, Layer,
-    Link, MAX_CONDITION_DEPTH, ObjectKind, SeekMode, Slide, SlideTarget, TimelineTarget, Trigger,
-    Value, ValueSource, VarOp, clamp_panel_offset, is_valid_link_url,
+    Action, BACKGROUND_AUDIO_ID, ClipMap, CmpOp, Condition, Cue, Event, Layer, Link,
+    MAX_CONDITION_DEPTH, ObjectKind, SeekMode, Slide, SlideTarget, TimelineTarget, Trigger, Value,
+    ValueSource, VarOp, clamp_panel_offset, is_valid_link_url,
 };
 
 use crate::{
@@ -1053,6 +1055,7 @@ impl<'c> Player<'c> {
         if !self.st.started || self.st.reviewing_from.is_some() {
             return;
         }
+        self.st.tracking_reports.settled = true;
 
         // Option 2 — Quiz result (on submit, never duplicating SubmitResults).
         let already_submitted = self.st.quiz_attempts != attempts_before
@@ -1122,26 +1125,10 @@ impl<'c> Player<'c> {
             }
         }
 
-        // Option 1 — Slides viewed.
-        if !self.st.slides_tracking_reported
-            && let Some(threshold) = self.slides_viewed_threshold()
-            && self.visited_play_slides() >= threshold
-        {
-            self.st.slides_tracking_reported = true;
-            let slice = out.get(out_start..).unwrap_or(&[]);
-            let already_completed = slice.iter().any(|e| {
-                matches!(
-                    e,
-                    Effect::Completion {
-                        status: CompletionStatus::Passed | CompletionStatus::Completed
-                    }
-                )
-            });
-            if !already_completed {
-                out.push(Effect::Completion {
-                    status: CompletionStatus::Completed,
-                });
-            }
+        if self.course.tracking.rule == coursecraft_course::TrackingRule::All {
+            self.report_when_all_met(out_start, out);
+        } else {
+            self.report_when_any_met(out_start, out);
         }
     }
 

@@ -281,7 +281,7 @@ All question types with answer rows have built-in, theme-derived states for hove
 | Preview slide, scene, selected slides, course | `menu.rs` (`show_preview_menu_items`): Preview this slide, Preview this scene, Preview from here, Preview selected slides, Preview whole course | ✅ | M102 |
 | Publish web | `publish.rs` | ✅ | — |
 | Publish LMS: SCORM 1.2, SCORM 2004, cmi5, xAPI, LTI | `publish.rs` | ✅ | — |
-| Tracking by slides viewed / quiz | `course.set_tracking` (Publish › LMS); SCORM 1.2 Report status as offers Automatic (quiz result wins) and Automatic (completion stays) | ✅ | — |
+| Tracking by slides viewed, quiz or a variable, any or all of them | `course.set_tracking` (Publish › LMS); SCORM 1.2 Report status as offers Automatic (quiz result wins) and Automatic (completion stays) | ✅ | — |
 | Publish video (MP4), Word, PDF | Export | ✅ | — |
 | Notes as learner transcript | player | ✅ | — |
 | Text labels (edit the player's own strings) | `course.set_strings` (Player › Text labels) | ✅ | M43 |

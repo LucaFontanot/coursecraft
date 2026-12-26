@@ -36,7 +36,7 @@ pub use animation::{
     timeline_path_from, timeline_path_pose,
 };
 pub use builtins::TimeSpent;
-pub use run::parse_numeric_entry;
+pub use run::{QuizResult, TrackingReports, parse_numeric_entry};
 pub use spotlight::{
     AT_REST as SPOTLIGHT_AT_REST, HoleOutline, SpotlightEffectSample, SpotlightHoleSample,
     SpotlightPhase, SpotlightSample, TargetedHole, hole_scale_to_cover, sample_spotlight_effect,
@@ -1555,6 +1555,11 @@ pub struct PlayerState {
     /// Never written to suspend data.
     #[serde(default, skip_serializing)]
     pub slides_tracking_reported: bool,
+    /// Runtime-only: what the variable option and the "all options" rule have
+    /// reported, and a quiz result waiting for the other options. Never written
+    /// to suspend data; `finish_resume` works it out again.
+    #[serde(skip)]
+    pub tracking_reports: TrackingReports,
     /// Runtime-only: `(dialog_layer_id, object_id)` from the click input that
     /// showed the active dialog layer. Kept on `PlayerState` so hosts that
     /// rebuild `Player` each frame (`into_state` / `resume_trusted`) preserve
@@ -2064,6 +2069,7 @@ impl<'c> Player<'c> {
         {
             p.st.slides_tracking_reported = true;
         }
+        p.restore_tracking_reports();
         p.refresh_slide_cache();
         Ok(p)
     }
@@ -4246,6 +4252,8 @@ mod bughunt_m26_a3_exit_transitions;
 mod bughunt_r2_motion;
 #[cfg(test)]
 mod builtin_tests;
+#[cfg(test)]
+mod completion_rule_tests;
 #[cfg(test)]
 mod f23_media_timeline_tests;
 #[cfg(test)]

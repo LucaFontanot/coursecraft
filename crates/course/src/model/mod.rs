@@ -85,9 +85,9 @@ pub use types::{
     MAX_FONT_FACES, MAX_FONT_FAMILY_CHARS, MIN_IMAGE_QUALITY, NavMode, NextRequirement,
     PlayerLayout, PlayerSettings, PublishSettings, QuestionBank, QuizSettings, QuizTracking, Rect,
     Resource, ResourceTarget, RevisitMode, SCHEMA_VERSION, Scene, SeekMode, SeekbarBehaviour, Size,
-    Slide, SlideCue, SlideCursor, SlidePlayerOverrides, SlidesViewedTracking, TrackingSettings,
-    Transition, TransitionEffect, VALID_TRIGGER_KEYS, Value, ValueKind, VariableDef,
-    chrome_string_default, fill, is_auto_builtin_state, is_language_tag_valid,
+    Slide, SlideCue, SlideCursor, SlidePlayerOverrides, SlidesViewedTracking, TrackingRule,
+    TrackingSettings, Transition, TransitionEffect, VALID_TRIGGER_KEYS, Value, ValueKind,
+    VariableDef, chrome_string_default, fill, is_auto_builtin_state, is_language_tag_valid,
     is_valid_trigger_key, placeholders,
 };
 pub use web_url::{

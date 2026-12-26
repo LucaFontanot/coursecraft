@@ -2083,6 +2083,22 @@ fn check_tracking(course: &Course, cx: &mut Ctx<'_>) {
             );
         }
     }
+
+    if let Some(name) = &course.tracking.variable {
+        match crate::builtin_variable_kind(name)
+            .or_else(|| course.variable(name).map(|def| def.value.kind()))
+        {
+            None => cx.err_at(
+                "tracking/variable",
+                format!("variable {name:?} does not exist"),
+            ),
+            Some(ValueKind::Bool) => {}
+            Some(other) => cx.err_at(
+                "tracking/variable",
+                format!("variable {name:?} is {other:?}, not true/false"),
+            ),
+        }
+    }
 }
 
 fn check_course_results(course: &Course, cx: &mut Ctx<'_>) {

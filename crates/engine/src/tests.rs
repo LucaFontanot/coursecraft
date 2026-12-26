@@ -17708,6 +17708,7 @@ fn tr_13_course_set_tracking_sets_clears_and_undoes() {
             quiz: Some(QuizTracking {
                 slide: Some("missing_results".into())
             }),
+            ..Default::default()
         }
     );
 
@@ -17722,6 +17723,7 @@ fn tr_13_course_set_tracking_sets_clears_and_undoes() {
             quiz: Some(QuizTracking {
                 slide: Some("missing_results".into())
             }),
+            ..Default::default()
         }
     );
 
@@ -17766,6 +17768,9 @@ fn tr_13_course_set_tracking_rejects_invalid_params() {
         json!({ "quiz": { "slide": "bad id" } }),
         json!({ "quiz": { "slide": overlong_id } }),
         json!({ "slides_viewed": { "mode": "all" }, "quiz": { "slide": "bad id" } }),
+        json!({ "slides_viewed": { "mode": "all" }, "rule": "some" }),
+        json!({ "slides_viewed": { "mode": "all" }, "variable": "missing" }),
+        json!({ "rule": "all", "variable": 3 }),
     ] {
         let err = s
             .execute("course.set_tracking", &bad_params)
@@ -17781,6 +17786,43 @@ fn tr_13_course_set_tracking_rejects_invalid_params() {
         );
         assert_eq!(s.undo_len(), 0);
     }
+}
+
+#[test]
+fn course_set_tracking_combines_options_and_follows_a_renamed_variable() {
+    use coursecraft_course::TrackingRule;
+
+    let mut s = Session::blank("Tracking Rule Test");
+    ok(
+        &mut s,
+        "variable.add",
+        json!({ "name": "done", "value": false }),
+    );
+    ok(
+        &mut s,
+        "course.set_tracking",
+        json!({ "slides_viewed": { "mode": "all" }, "variable": "done", "rule": "all" }),
+    );
+    assert_eq!(s.course.tracking.rule, TrackingRule::All);
+    assert_eq!(s.course.tracking.variable.as_deref(), Some("done"));
+    assert!(s.course.tracking.slides_viewed.is_some());
+
+    ok(
+        &mut s,
+        "variable.rename",
+        json!({ "name": "done", "new_name": "finished" }),
+    );
+    assert_eq!(s.course.tracking.variable.as_deref(), Some("finished"));
+
+    // Leaving a key out keeps it; `null` turns the option off.
+    ok(
+        &mut s,
+        "course.set_tracking",
+        json!({ "variable": null, "rule": "any" }),
+    );
+    assert_eq!(s.course.tracking.variable, None);
+    assert_eq!(s.course.tracking.rule, TrackingRule::Any);
+    assert!(s.course.tracking.slides_viewed.is_some());
 }
 
 #[test]

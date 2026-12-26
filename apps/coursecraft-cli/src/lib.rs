@@ -1955,7 +1955,9 @@ fn build_manifest_xml(course: &Path) -> Res<String> {
     files.sort();
     files.dedup();
 
-    let mastery_score = if c.tracking.slides_viewed.is_some() && c.tracking.quiz.is_none() {
+    let mastery_score = if c.tracking.completes_without_score()
+        && (c.tracking.quiz.is_none() || c.tracking.holds_quiz_result())
+    {
         None
     } else {
         c.quiz.map(|q| q.passing_percent)

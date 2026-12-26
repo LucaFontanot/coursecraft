@@ -1152,7 +1152,7 @@ XLIFF 1.2 export uses the stable ids documented in `docs/spec/course-model.md`; 
 
 **Package standard (M89).** Publish writes the standard into the launch page as `<meta name="coursecraft-standard" content="scorm12|scorm2004|cmi5|xapi|lti|web">` (before `</head>`; skipped if the page has none) as well as into `coursecraft-package.json`. The player reads the meta first; the marker file is only fetched when the meta is absent or unknown, with one retry after a network or server error (a `404` means no marker). A failed fetch therefore cannot turn tracking into SCORM 1.2. **SCORM 1.2 mastery score:** `adlcp:masteryscore` is written only when the course has a quiz and the last publish status mode is not Completed/Incomplete or Completed/Failed (those modes never report passed or failed).
 
-Course-level LMS completion tracking (`course.tracking`) lets authors choose how `coursecraft-logic` reports completion in addition to explicit triggers. Completion is reported when **any** enabled option is met:
+Course-level LMS completion tracking (`course.tracking`) lets authors choose how `coursecraft-logic` reports completion in addition to explicit triggers. `tracking.rule` says how the enabled options combine: with `any` (the default) the first one that is met reports completion, with `all` completion waits for every one of them (see **Rule** below). The options are:
 
 1. **Slides viewed (`tracking.slides_viewed`):**
    - `all`: completes once the learner has entered every slide in the expanded play order (`self.slides.len()`).
@@ -1165,11 +1165,21 @@ Course-level LMS completion tracking (`course.tracking`) lets authors choose how
    - When `quiz.slide` is `Some(id)`: if that slide already has an enabled `submit_results` trigger, that trigger owns submission; if it is a question slide without such a trigger, it submits when `Effect::QuestionAnswered` locks that question; otherwise (a custom summary slide) it submits when the slide is entered (`SlideEntered` or `LightboxOpened`).
    - When `quiz.slide` is `None` (course quiz): submits when an `Effect::QuestionAnswered` for a graded question occurs in the input and every graded question (`max_points() > 0` and not `practice`) in play order is locked (`question_locked_on_slide`). Partial previews (`preview_subset.is_some()`) that omit any graded question in the course (including unincluded graded bank draws) do not auto-submit course-wide quiz tracking. If `course.quiz` is `None` (e.g., survey-only), `results` safely reports `Completed` without panicking.
    - `retry_quiz` clears `answers` (unlocking questions), so a subsequent submit or results-slide entry re-evaluates and emits updated `Score` and `Completion` effects.
-3. **Completion triggers (always active):** explicit `complete_course` and `submit_results` triggers always work both alone and alongside `slides_viewed` / `quiz`.
+3. **Variable (`tracking.variable`):** met while the named true/false variable (a project variable or a built-in) is true. It is evaluated at the end of every input, `Start` included, and like slides viewed it reports `Completion { status: Completed }` once.
+4. **Completion triggers (always active):** explicit `complete_course` and `submit_results` triggers always work both alone and alongside the options.
 
-**Combined options:** if a single input both fails a quiz on a results slide and crosses the `slides_viewed` threshold (for example, entering the last slide when it is also a failed results slide), the runtime emits `Score(Failed)`, `Completion(Failed)`, and then `Completion(Completed)` so LMS bridges record the failed quiz score/status while still reporting course completion.
+**Rule.** With `all`, the slides, quiz and variable options stop reporting on their own. At the end of the first input that leaves every enabled option met, the runtime reports once:
 
-**Suspend and resume:** `slides_tracking_reported` is runtime-only and is never written to `cc1:` `suspend_data`. On `Player::finish_resume`, if `slides_viewed` is active (`preview_subset.is_none()`) and the restored `visited` set already meets the threshold, `slides_tracking_reported` is initialized to `true` so relaunching does not emit a duplicate `Effect::Completion`.
+- With the quiz option on, it emits `Score` and `Completion` with the submitted result's status (`Passed`, `Failed`, or `Completed` without a passing score). Otherwise it emits `Completion { status: Completed }`.
+- The quiz option is met by a submitted result, passed or failed. Until the other options are met, every submission (the automatic one and a `submit_results` trigger) emits only `Score` with status `Incomplete`, so the LMS holds the score and no result. A waiting result that passed is not replaced by a later lower one. `retry_quiz` drops a waiting result that did not pass.
+- The variable must be true at the moment the last option is met. Once the report is made, a variable that turns false again takes nothing back, and later quiz submissions report at once, as with `any`.
+- A `complete_course` trigger never waits.
+- With one enabled option, `all` and `any` behave the same. With none, nothing is reported.
+- **Package metadata:** the cmi5 `moveOn` is `Passed` when a passing score is set (the passed statement is only sent once the rest is met), and the SCORM manifests declare no mastery score, because an LMS could judge the early score by it.
+
+**Combined options (`any`):** if a single input both fails a quiz on a results slide and crosses the `slides_viewed` threshold (for example, entering the last slide when it is also a failed results slide), the runtime emits `Score(Failed)`, `Completion(Failed)`, and then `Completion(Completed)` so LMS bridges record the failed quiz score/status while still reporting course completion.
+
+**Suspend and resume:** `slides_tracking_reported` is runtime-only and is never written to `cc1:` `suspend_data`. On `Player::finish_resume`, if `slides_viewed` is active (`preview_subset.is_none()`) and the restored `visited` set already meets the threshold, `slides_tracking_reported` is initialized to `true` so relaunching does not emit a duplicate `Effect::Completion`. The variable option and the `all` rule work the same way: what the restored state already meets counts as reported. Under `all`, a quiz that was submitted (`quiz_attempts` above 0 and an answer still kept) comes back as the waiting result, graded from the restored answers.
 
 ## Effects
 
