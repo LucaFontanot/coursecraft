@@ -255,12 +255,12 @@ pub fn contained_media_path(media_dir: &Path, src: &str) -> Option<PathBuf> {
 
 /// The kinds of file a course may hand to the computer's own programs: documents, pictures,
 /// sounds, videos and archives. Not what a double click would run: programs, scripts, web
-/// pages, drawings with scripts and documents with macros.
-const OPENED_BY_THE_COMPUTER: [&str; 42] = [
-    "pdf", "txt", "md", "csv", "rtf", "epub", "vtt", "srt", "doc", "docx", "xls", "xlsx", "ppt",
-    "pptx", "odt", "ods", "odp", "pages", "numbers", "key", "png", "jpg", "jpeg", "gif", "webp",
-    "bmp", "tif", "tiff", "avif", "heic", "mp3", "wav", "ogg", "m4a", "aac", "flac", "mp4", "m4v",
-    "webm", "mov", "mkv", "zip",
+/// pages and drawings with scripts. The older Office formats and OpenDocument are left out
+/// because their files can hold macros under the usual name.
+const OPENED_BY_THE_COMPUTER: [&str; 36] = [
+    "pdf", "txt", "md", "csv", "rtf", "epub", "vtt", "srt", "docx", "xlsx", "pptx", "pages",
+    "numbers", "key", "png", "jpg", "jpeg", "gif", "webp", "bmp", "tif", "tiff", "avif", "heic",
+    "mp3", "wav", "ogg", "m4a", "aac", "flac", "mp4", "m4v", "webm", "mov", "mkv", "zip",
 ];
 
 /// The `file://` address of the packaged file that `url` (`media/…`, percent-encoded) names
