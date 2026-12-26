@@ -806,7 +806,9 @@ impl LmsBridge {
                     durable_changed = true;
                     needs_commit = true;
                 }
-                Effect::StateChanged { .. } | Effect::VariableChanged { .. } => {
+                Effect::StateChanged { .. }
+                | Effect::ObjectVisited { .. }
+                | Effect::VariableChanged { .. } => {
                     durable_changed = true;
                 }
                 // The time left is saved each minute, so a page that closes without
@@ -868,6 +870,7 @@ impl LmsBridge {
                 | Effect::ZoomClosed { .. }
                 | Effect::VideoWindowOpened { .. }
                 | Effect::VideoWindowClosed { .. }
+                | Effect::FocusRequested { .. }
                 | Effect::TimerStarted { .. }
                 | Effect::TimerPaused { .. }
                 | Effect::TimerEnded { .. }

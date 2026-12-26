@@ -557,6 +557,7 @@ impl Pack {
             masters: Vec::new(),
             templates: Vec::new(),
             feedback_layouts: None,
+            components: Vec::new(),
             banks: Vec::new(),
             start_slide: None,
             quiz: None,

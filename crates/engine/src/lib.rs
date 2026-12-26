@@ -32,7 +32,9 @@ pub use media_edit::{edited_asset_name, render_audio_edits};
 
 use std::collections::VecDeque;
 
-use coursecraft_course::{Course, PlayerSettings, SCHEMA_VERSION, Scene, Size, Slide, Theme};
+use coursecraft_course::{
+    CopyMarks, Course, PlayerSettings, SCHEMA_VERSION, Scene, Size, Slide, Theme,
+};
 use serde_json::Value as Json;
 
 use crate::delta::{
@@ -139,6 +141,10 @@ fn verify_course_header_isolation(before: &Course, after: &Course, label: &str) 
         after.feedback_layouts, before.feedback_layouts,
         "scope isolation violation ({label}): CourseHeader command mutated feedback layouts"
     );
+    assert_eq!(
+        after.components, before.components,
+        "scope isolation violation ({label}): CourseHeader command mutated components"
+    );
 }
 
 fn same_slide_batch_loc(course: &Course, steps: &[(String, Json)]) -> Option<SlideLoc> {
@@ -159,7 +165,27 @@ fn same_slide_batch_loc(course: &Course, steps: &[(String, Json)]) -> Option<Sli
         }
     }
     let sid = target_slide?;
-    SlideLoc::find_editable(course, sid).filter(|loc| !matches!(loc, SlideLoc::Master(_)))
+    SlideLoc::find_editable(course, sid).filter(|loc| !edits_other_slides(*loc))
+}
+
+/// Whether an edit of the slide at `loc` reaches slides that follow it: the slides of a
+/// master, or the copies of a component.
+fn edits_other_slides(loc: SlideLoc) -> bool {
+    matches!(loc, SlideLoc::Master(_) | SlideLoc::Component(_))
+}
+
+/// See [`Session::components_before`].
+struct ComponentsBefore {
+    valid: bool,
+    components: Vec<Slide>,
+    marks: std::collections::BTreeMap<String, CopyMarks>,
+}
+
+/// Forget the component copies an edit deleted or ungrouped.
+fn prune_component_copies(course: &mut Course) {
+    for slide in course.slides_with_copies_mut() {
+        slide.prune_component_copies();
+    }
 }
 
 #[derive(Debug, thiserror::Error, PartialEq, Eq)]
@@ -325,6 +351,7 @@ impl Session {
                     hide_from_menu: false,
                     hide_master_graphics: false,
                     hidden_placeholders: Vec::new(),
+                    component_copies: Vec::new(),
                     preserve: false,
                     cursor: None,
                     title_from_slide: None,
@@ -353,6 +380,7 @@ impl Session {
             masters: Vec::new(),
             templates: Vec::new(),
             feedback_layouts: None,
+            components: Vec::new(),
             banks: Vec::new(),
             start_slide: None,
             quiz: None,
@@ -601,7 +629,7 @@ impl Session {
                     .get("slide")
                     .and_then(Json::as_str)
                     .and_then(|sid| SlideLoc::find_editable(&self.course, sid))
-                    .filter(|loc| !matches!(loc, SlideLoc::Master(_)))
+                    .filter(|loc| !edits_other_slides(*loc))
                 {
                     return self.execute_single_slide(cmd, params, loc);
                 }
@@ -626,7 +654,7 @@ impl Session {
         self.skip_undo = false;
         self.validated_in_cmd = false;
         self.active_single_slide = Self::scoped_slide_for(cmd, loc);
-        let outcome = (cmd.run)(self, params);
+        let outcome = self.run_within_limits(cmd, params);
         self.active_single_slide = None;
         let skip_undo = std::mem::take(&mut self.skip_undo);
         match outcome {
@@ -641,6 +669,8 @@ impl Session {
                 }
                 if let Some(slide) = slide_at_mut(&mut self.course, loc) {
                     connectors::reroute_connectors_in_slide(slide);
+                    slide.follow_component_edit(&before_slide.component_marks());
+                    slide.prune_component_copies();
                 }
                 let changed_id = slide_at(&self.course, loc).map(|s| s.id.clone());
                 let delta = slide_at(&self.course, loc)
@@ -715,12 +745,80 @@ impl Session {
         }
     }
 
+    /// Run `cmd`, and refuse it when the course's component copies are over their limit and
+    /// more than before, whatever else is wrong with the course. The caller rolls back.
+    fn run_within_limits(&mut self, cmd: &Command, params: &Json) -> Result<Json> {
+        let before = self.course.component_copy_totals();
+        let done = (cmd.run)(self, params)?;
+        if self.course.component_copy_totals().too_large(before) {
+            return Err(EngineError::Invalid(
+                coursecraft_course::ComponentError::TooLarge.to_string(),
+            ));
+        }
+        Ok(done)
+    }
+
+    /// Bring the copies of the components edited since `before` up to date. `was_valid`: whether
+    /// the course was playable before the edit.
+    fn sync_components(
+        &mut self,
+        before: &[Slide],
+        was_valid: impl FnOnce() -> bool,
+        command: &str,
+    ) -> Result<()> {
+        // The slide size command scales the originals and every copy alike.
+        let resized = command == "course.set_slide_size";
+        let changed = self
+            .course
+            .sync_components(before, resized)
+            .map_err(|e| EngineError::Invalid(e.to_string()))?;
+        if changed.is_empty() || self.course.is_playable() || !was_valid() {
+            return Ok(());
+        }
+        let message = self
+            .course
+            .validate()
+            .into_iter()
+            .find(|i| i.severity == coursecraft_course::Severity::Error)
+            .map(|i| i.message)
+            .unwrap_or_default();
+        Err(EngineError::Invalid(format!(
+            "the copies of this component cannot follow the edit: {message}"
+        )))
+    }
+
+    /// What bringing the copies up to date after one step of a batch needs from before it.
+    /// `None` when there is nothing to do.
+    fn components_before(&mut self, cmd: &Command) -> Option<ComponentsBefore> {
+        if !cmd.mutates || !self.course.has_component_data() {
+            return None;
+        }
+        Some(ComponentsBefore {
+            // Known already, or asked again by the command itself and then known.
+            valid: self.is_playable(),
+            components: self.course.components.clone(),
+            marks: self.course.component_marks(),
+        })
+    }
+
+    /// Keep the records of the copies on the one slide a batch edits right after a step.
+    fn follow_step(&mut self, loc: SlideLoc, marks: Option<&CopyMarks>) {
+        if let (Some(slide), Some(marks)) = (slide_at_mut(&mut self.course, loc), marks) {
+            slide.follow_component_edit(marks);
+        }
+    }
+
+    fn follow_components(&mut self, before: &ComponentsBefore, command: &str) -> Result<()> {
+        self.course.follow_component_edits(&before.marks);
+        self.sync_components(&before.components, || before.valid, command)
+    }
+
     fn execute_full_course(&mut self, cmd: &Command, params: &Json) -> Result<Json> {
         let snapshot = clone_course_counted(&self.course);
         let identities = self.course.slide_identities();
         self.skip_undo = false;
         self.validated_in_cmd = false;
-        let outcome = (cmd.run)(self, params);
+        let outcome = self.run_within_limits(cmd, params);
         // A command that leaves the course exactly as it was (an inspector
         // re-sending the value it already has) records no undo step and no
         // new revision, so Undo never "does nothing".
@@ -734,7 +832,16 @@ impl Session {
                 if !matches!(cmd.id, "theme.apply" | "theme.apply_pack") {
                     commands::propagate_master_placeholder_edits(&snapshot, &mut self.course);
                 }
+                self.course
+                    .follow_component_edits(&snapshot.component_marks());
+                if let Err(e) =
+                    self.sync_components(&snapshot.components, || snapshot.is_playable(), cmd.id)
+                {
+                    self.course = snapshot;
+                    return Err(e);
+                }
                 reroute_connectors(&mut self.course);
+                prune_component_copies(&mut self.course);
                 coursecraft_format::languages::carry_translations(&snapshot, &mut self.course);
                 self.course.assign_new_slide_uids(&identities);
                 if let Some(delta) = CourseDelta::diff(snapshot, &self.course) {
@@ -831,7 +938,15 @@ impl Session {
             // Uids are assigned per step, so a batch builds the same course as its
             // commands run one by one.
             let identities = cmd.mutates.then(|| self.course.slide_identities());
-            let outcome = (cmd.run)(self, params);
+            // Copies follow after each step: the next one may place or edit a copy.
+            let components = self.components_before(cmd);
+            let mut outcome = self.run_within_limits(cmd, params);
+            if outcome.is_ok()
+                && let Some(before) = &components
+                && let Err(e) = self.follow_components(before, cmd.id)
+            {
+                outcome = Err(e);
+            }
             if outcome.is_ok()
                 && let Some(identities) = &identities
             {
@@ -870,6 +985,7 @@ impl Session {
         if any_changed && self.course != snapshot {
             commands::propagate_master_placeholder_edits(&snapshot, &mut self.course);
             reroute_connectors(&mut self.course);
+            prune_component_copies(&mut self.course);
             coursecraft_format::languages::carry_translations(&snapshot, &mut self.course);
             let label = name
                 .map(str::to_owned)
@@ -936,7 +1052,9 @@ impl Session {
                     (cmd.id == "trigger.add").then_some(loc)
                 }
             });
-            let outcome = (cmd.run)(self, params);
+            let marks = slide_at(&self.course, loc).map(Slide::component_marks);
+            let outcome = self.run_within_limits(cmd, params);
+            self.follow_step(loc, marks.as_ref());
             self.active_single_slide = None;
             let skip_undo = std::mem::take(&mut self.skip_undo);
             if cmd.mutates && !skip_undo {
@@ -1002,6 +1120,7 @@ impl Session {
         if any_changed && slide_at(&self.course, loc) != Some(&before_slide) {
             if let Some(slide) = slide_at_mut(&mut self.course, loc) {
                 connectors::reroute_connectors_in_slide(slide);
+                slide.prune_component_copies();
             }
             let label = name
                 .map(str::to_owned)
@@ -1198,6 +1317,8 @@ mod bughunt_m25_engine;
 mod bughunt_undo_tests;
 #[cfg(test)]
 mod chart_command_tests;
+#[cfg(test)]
+mod component_tests;
 #[cfg(test)]
 mod connector_tests;
 #[cfg(test)]

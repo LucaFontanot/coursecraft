@@ -684,6 +684,41 @@ impl<'c> Player<'c> {
         self.submit_quiz(self.results_quiz(), out);
     }
 
+    /// The draw seed and the play order of the next attempt, in a course with banks.
+    fn draw_again(&self) -> Option<(u32, Vec<&'c Slide>)> {
+        if self.course.banks.is_empty() {
+            return None;
+        }
+        let seed = seed_for(&self.st.draw_seed.to_string(), self.st.quiz_attempts) as u32;
+        let slides = if let Some(ref subset) = self.preview_subset {
+            crate::draw::filter_subset(self.course, seed, subset)
+                .into_iter()
+                .map(|(slide, _)| slide)
+                .collect()
+        } else {
+            crate::draw::play_order(self.course, seed)
+        };
+        Some((seed, slides))
+    }
+
+    /// Raise `slide_left` before a retry of the quiz clears anything, when it leads to
+    /// another slide.
+    fn leave_for_retry(
+        &mut self,
+        scope: &super::quiz::QuizScope,
+        redrawn: Option<&[&'c Slide]>,
+        out: &mut Vec<Effect>,
+    ) {
+        let order = redrawn
+            .filter(|slides| !slides.is_empty())
+            .unwrap_or(&self.slides);
+        let target = order.iter().find(|s| scope.has(s));
+        let moves = target.is_some_and(|next| self.slide().is_none_or(|here| here.id != next.id));
+        if moves {
+            self.fire_slide_left(out);
+        }
+    }
+
     /// Put the variables behind the fill-in questions of `scope` back to their start values.
     fn reset_fill_in_variables(&mut self, scope: &super::quiz::QuizScope, out: &mut Vec<Effect>) {
         let mut fill_in_resets: Vec<(String, Value)> = Vec::new();
@@ -750,6 +785,18 @@ impl<'c> Player<'c> {
         }
         self.close_lightbox(false, out);
         let scope = self.quiz_scope(quiz);
+        // A quiz taken again on its own keeps its questions: new draws would also
+        // change the questions of the others.
+        let redraw = if quiz.is_none() {
+            self.draw_again()
+        } else {
+            None
+        };
+        self.leave_for_retry(
+            &scope,
+            redraw.as_ref().map(|(_, slides)| slides.as_slice()),
+            out,
+        );
         self.reset_quiz_clocks(quiz);
         let course = self.course;
         // Answers to questions outside the quiz (practice) are kept.
@@ -839,22 +886,11 @@ impl<'c> Player<'c> {
                 states.insert(object, start);
             }
         }
-        // A quiz taken again on its own keeps its questions: new draws would also
-        // change the questions of the others.
-        if quiz.is_none() && !self.course.banks.is_empty() {
-            let new_seed = seed_for(&self.st.draw_seed.to_string(), self.st.quiz_attempts) as u32;
-            self.st.draw_seed = new_seed;
-            self.drawn = crate::draw::drawn_by(self.course, new_seed);
-            let new_slides = if let Some(ref subset) = self.preview_subset {
-                crate::draw::filter_subset(self.course, new_seed, subset)
-                    .into_iter()
-                    .map(|(slide, _)| slide)
-                    .collect()
-            } else {
-                crate::draw::play_order(self.course, new_seed)
-            };
-            if !new_slides.is_empty() {
-                self.slides = new_slides;
+        if let Some((seed, slides)) = redraw {
+            self.st.draw_seed = seed;
+            self.drawn = crate::draw::drawn_by(self.course, seed);
+            if !slides.is_empty() {
+                self.slides = slides;
             }
         }
         if was_reviewing {
@@ -911,7 +947,12 @@ impl<'c> Player<'c> {
         let idx = self.slide_position(&from);
         out.push(Effect::ReviewChanged { reviewing: false });
         match idx {
-            Some(idx) => self.enter_slide(idx, q, out),
+            // The slide left here belongs to the review, where nothing fires.
+            Some(idx) => {
+                if let Some(slide) = self.slides.get(idx).copied() {
+                    self.open_slide(idx, slide, true, q, out);
+                }
+            }
             None if self.preview_subset.is_some() => {
                 self.preview_boundary_hit = true;
             }
@@ -1012,7 +1053,8 @@ fn collect_condition_objects(condition: &coursecraft_course::Condition, out: &mu
                 out.push(object.clone());
             }
         }
-        coursecraft_course::Condition::Compare { .. } => {}
+        coursecraft_course::Condition::ObjectVisited { .. }
+        | coursecraft_course::Condition::Compare { .. } => {}
     }
 }
 

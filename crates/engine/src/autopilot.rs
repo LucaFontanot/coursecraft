@@ -1369,6 +1369,7 @@ fn triggers_have_timed(triggers: &[Trigger]) -> bool {
                     | Event::TimelineReaches { .. }
                     | Event::TimerEnds { .. }
                     | Event::CueReached { .. }
+                    | Event::MediaReaches { .. }
             )
     })
 }

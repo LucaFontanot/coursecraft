@@ -308,7 +308,7 @@ impl Walk<'_> {
     }
 }
 
-/// Every slide, master, template and the feedback layouts.
+/// Every slide, master, template and component, and the feedback layouts.
 fn all_slides(course: &Course) -> impl Iterator<Item = &Slide> {
     course
         .scenes
@@ -318,6 +318,7 @@ fn all_slides(course: &Course) -> impl Iterator<Item = &Slide> {
         .chain(&course.masters)
         .chain(&course.templates)
         .chain(course.feedback_layouts.as_ref())
+        .chain(&course.components)
 }
 
 /// A copy of `course` with `theme` in place of its own, and every use of the old

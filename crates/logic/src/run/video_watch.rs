@@ -36,7 +36,7 @@ pub struct VideoRuns {
     failed: BTreeSet<(String, String)>,
     /// Videos that became watched during the current input: slide and object id.
     watched: Vec<(String, String)>,
-    /// The learner's own timeline seek is being applied.
+    /// A timeline seek, the learner's or an action's, is being applied.
     pub(super) seeking: bool,
 }
 

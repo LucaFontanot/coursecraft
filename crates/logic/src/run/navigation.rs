@@ -113,6 +113,24 @@ impl<'c> Player<'c> {
             warn(out, "slide index out of range");
             return;
         };
+        if self.leaving {
+            return; // a `slide_left` trigger graded or jumped: the way out is already set
+        }
+        if self.st.slide != idx {
+            self.fire_slide_left(out);
+        }
+        self.open_slide(idx, slide, record_history, q, out);
+    }
+
+    /// Leave the current slide and start `slide`, at `idx`, without raising `slide_left`.
+    pub(super) fn open_slide(
+        &mut self,
+        idx: usize,
+        slide: &'c Slide,
+        record_history: bool,
+        q: &mut Queue,
+        out: &mut Vec<Effect>,
+    ) {
         if record_history
             && (self.entered || self.st.started)
             && self.st.slide != idx
@@ -215,6 +233,7 @@ impl<'c> Player<'c> {
             });
         if slide.revisit == RevisitMode::Reset {
             seed_slide_states(slide, states);
+            self.st.visited_objects.remove(&slide.id);
         }
 
         // `resume` restores the base clock, visible layers and layer clocks
@@ -590,6 +609,7 @@ impl<'c> Player<'c> {
             });
         if slide.revisit == RevisitMode::Reset {
             seed_slide_states(slide, states);
+            self.st.visited_objects.remove(&slide.id);
         }
         self.seed_sequence(slide);
         self.seed_word_bank(slide);

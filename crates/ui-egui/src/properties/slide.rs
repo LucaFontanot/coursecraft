@@ -636,6 +636,17 @@ pub(super) fn show_slide_tab(
         );
         return;
     }
+    // Nor has the original of a component: it is never played as a slide.
+    if editor.is_component_view() {
+        let p = coursecraft_render::palette(ui.ctx());
+        ui.label(
+            RichText::new(crate::tl!(
+                "A component has no slide settings. Select an object to change it in every copy."
+            ))
+            .color(p.text_secondary),
+        );
+        return;
+    }
     if super::layer::shown(editor) {
         super::layer::show(editor, ui, actions_to_run);
         return;

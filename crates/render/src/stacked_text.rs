@@ -348,7 +348,7 @@ mod tests {
     fn lay(runs: &[ResolvedTextRun], rect: Rect, align: Align, autofit: Autofit) -> LaidText {
         let ctx = Context::default();
         let mut laid = None;
-        let _ = ctx.run_ui(egui::RawInput::default(), |ui| {
+        let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
             laid = Some(layout_stacked_text(
                 ui.ctx(),
                 rect,
@@ -361,6 +361,7 @@ mod tests {
                 true,
             ));
         });
+        out.textures_delta.clear();
         laid.expect("laid out")
     }
 

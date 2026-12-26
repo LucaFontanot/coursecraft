@@ -12583,7 +12583,7 @@ fn registry_labels_and_menu_leaves_use_sentence_case() {
     };
 
     let cmds = crate::registry();
-    assert_eq!(cmds.len(), 299, "unexpected registry command count");
+    assert_eq!(cmds.len(), 306, "unexpected registry command count");
 
     for cmd in cmds {
         check_phrase(cmd.label, &format!("label for {}", cmd.id));
@@ -14107,7 +14107,7 @@ fn r5_01_registry_golden_lock() {
     use crate::delta::UndoScope;
 
     let reg = registry();
-    assert_eq!(reg.len(), 287);
+    assert_eq!(reg.len(), 300);
 
     const EXPECTED: &[(&str, bool, UndoScope, bool)] = &[
         ("course.info", false, UndoScope::FullCourse, false),
@@ -14134,6 +14134,15 @@ fn r5_01_registry_golden_lock() {
         ("course.export_player", false, UndoScope::FullCourse, false),
         ("course.import_player", true, UndoScope::CourseHeader, false),
         ("course.set_quiz", true, UndoScope::CourseHeader, false),
+        (
+            "course.set_question_defaults",
+            true,
+            UndoScope::CourseHeader,
+            false,
+        ),
+        ("quiz.insert", true, UndoScope::CourseHeader, false),
+        ("quiz.update", true, UndoScope::CourseHeader, false),
+        ("quiz.delete", true, UndoScope::CourseHeader, false),
         (
             "course.set_publish_settings",
             true,
@@ -14457,6 +14466,7 @@ fn r5_01_registry_golden_lock() {
         ("glossary.sort", true, UndoScope::CourseHeader, false),
         ("variable.add", true, UndoScope::CourseHeader, false),
         ("variable.set_value", true, UndoScope::CourseHeader, false),
+        ("variable.set_options", true, UndoScope::CourseHeader, false),
         ("variable.rename", true, UndoScope::FullCourse, false),
         ("variable.change_type", true, UndoScope::CourseHeader, false),
         ("variable.duplicate", true, UndoScope::CourseHeader, false),
@@ -14720,10 +14730,10 @@ fn r5_01_registry_golden_lock() {
             slide_val
         ));
     }
-    assert_eq!(table.len(), 46_624, "registry golden table byte length");
+    assert_eq!(table.len(), 47_660, "registry golden table byte length");
     assert_eq!(
         fnv1a_64(table.as_bytes()),
-        4914385568390554686,
+        7363096047721124813,
         "registry golden table FNV-1a hash"
     );
 }

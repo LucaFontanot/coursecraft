@@ -176,6 +176,7 @@ fn only_slide(course: &Course, slide_id: &str) -> Course {
         masters: course.masters.clone(),
         templates: wanted(&course.templates),
         feedback_layouts: course.feedback_layouts.clone(),
+        components: course.components.clone(),
         banks: course
             .banks
             .iter()

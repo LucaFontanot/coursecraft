@@ -3564,6 +3564,7 @@ impl Playing {
                     input,
                     Input::Click { .. }
                         | Input::DoubleClick { .. }
+                        | Input::RightClick { .. }
                         | Input::SlideBackgroundClick
                         | Input::MarkerToggled { .. }
                         | Input::MarkersClosed

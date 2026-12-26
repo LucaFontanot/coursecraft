@@ -944,6 +944,7 @@ pub(crate) fn ui_available(editor: &Editor, action: UiAction) -> Result<(), &'st
                 Ok(())
             }
         }
+        UiAction::Components => crate::components_ui::available(editor),
         UiAction::ResultsSlide | UiAction::Certificate | UiAction::CourseMap => {
             if master {
                 Err(MASTER)
@@ -1303,6 +1304,7 @@ fn run_ui(
         UiAction::ScrollPanel => drop(crate::interaction_insert::insert_scroll_panel(editor)),
         UiAction::Trigger => crate::toolbar::insert_trigger(editor),
         UiAction::Interaction => editor.ui.show_interaction_gallery = true,
+        UiAction::Components => editor.ui.components.open = true,
         // Its menu lists the kinds; a slide with a question opens its panel.
         UiAction::Question => editor.ui.bottom_tab = crate::BottomTab::Question,
         UiAction::ResultsSlide => crate::toolbar::insert_results_slide(editor),
@@ -1314,11 +1316,12 @@ fn run_ui(
         UiAction::ImportOutline => editor.open_outline_dialog(),
         UiAction::SlideMaster => {
             editor.flush_pending_edits();
-            if editor.ui.feedback_layouts_view {
-                // From the layouts to the masters: stay in Master View.
+            if editor.ui.feedback_layouts_view || editor.is_component_view() {
+                // From the layouts or a component to the masters: stay in Master View.
                 editor.clear_mode_transients();
                 editor.ui.feedback_layouts_view = false;
                 editor.ui.pending_apply_feedback = None;
+                editor.ui.components.editing = None;
                 editor.selection.slide = editor
                     .session
                     .course
@@ -1607,7 +1610,9 @@ fn ui_selected(editor: &Editor, action: UiAction) -> bool {
             .playing_clip()
             .is_some_and(|clip| editor.selection.object.as_deref() == Some(clip)),
         UiAction::SlideView => !editor.ui.story_view && !editor.ui.master_view,
-        UiAction::SlideMaster => editor.ui.master_view && !editor.ui.feedback_layouts_view,
+        UiAction::SlideMaster => {
+            editor.ui.master_view && !editor.ui.feedback_layouts_view && !editor.is_component_view()
+        }
         UiAction::FeedbackLayouts => editor.ui.feedback_layouts_view,
         UiAction::ZoomFit => editor.ui.zoom == crate::ZoomLevel::Fit,
         UiAction::Zoom100 => editor.ui.zoom == crate::ZoomLevel::Percent100,
@@ -1703,7 +1708,12 @@ fn follow_master_view(editor: &mut Editor) {
     editor.ui.ribbon.in_master = now;
     let feedback = editor.ui.feedback_layouts_view;
     editor.ui.ribbon.in_feedback_layouts = feedback;
-    if now {
+    if now && editor.is_component_view() {
+        // No tab of its own: Home and Insert first, without the masters' controls.
+        if !spec::FEEDBACK_STRIP.contains(&tab) && spec::context_tab_of(tab).is_none() {
+            editor.ui.ribbon.tab = "home";
+        }
+    } else if now {
         let (first, strip) = if feedback {
             (spec::FEEDBACK_TAB.id, spec::FEEDBACK_STRIP)
         } else {
@@ -1736,6 +1746,11 @@ fn main_tabs(editor: &Editor) -> Vec<&'static Tab> {
                     .iter()
                     .filter(|t| spec::FEEDBACK_STRIP.contains(&t.id)),
             )
+            .collect()
+    } else if editor.is_component_view() {
+        spec::TABS
+            .iter()
+            .filter(|t| spec::FEEDBACK_STRIP.contains(&t.id))
             .collect()
     } else if editor.ui.master_view {
         std::iter::once(&spec::MASTER_TAB)
@@ -1836,7 +1851,7 @@ fn show_pinned_quick_access_button(
     let blocked = spec::quick_access_blocked(
         item.id,
         editor.ui.story_view,
-        editor.ui.master_view,
+        editor.ui.master_view && !editor.is_component_view(),
         editor.ui.feedback_layouts_view,
     );
     let state = availability(editor, item.action, blocked);

@@ -35,9 +35,7 @@ fn timer_of(name: &str) -> Option<&str> {
 }
 
 fn collect_value<'a>(v: &'a ValueSource, out: &mut BTreeSet<&'a str>) {
-    if let ValueSource::Variable { variable } = v {
-        out.extend(timer_of(variable));
-    }
+    out.extend(v.variables().into_iter().filter_map(timer_of));
 }
 
 fn collect_condition<'a>(c: &'a Condition, out: &mut BTreeSet<&'a str>) {
@@ -50,14 +48,14 @@ fn collect_condition<'a>(c: &'a Condition, out: &mut BTreeSet<&'a str>) {
             out.extend(timer_of(variable));
             collect_value(value, out);
         }
-        Condition::ObjectState { object, .. } => {
+        Condition::ObjectState { object, .. } | Condition::ObjectVisited { object, .. } => {
             out.insert(object);
         }
     }
 }
 
 /// Object (or group) ids a trigger names, as event object, action target or condition.
-fn collect_trigger_refs<'a>(t: &'a Trigger, out: &mut BTreeSet<&'a str>) {
+pub(super) fn collect_trigger_refs<'a>(t: &'a Trigger, out: &mut BTreeSet<&'a str>) {
     match &t.when {
         Event::Click { object }
         | Event::DoubleClick { object }
@@ -70,6 +68,13 @@ fn collect_trigger_refs<'a>(t: &'a Trigger, out: &mut BTreeSet<&'a str>) {
         | Event::AnimationCompletes { object, .. }
         | Event::MarkerOpened { object }
         | Event::MarkerClosed { object }
+        | Event::FocusGained { object }
+        | Event::FocusLost { object }
+        | Event::MediaStarts { object }
+        | Event::MediaPauses { object }
+        | Event::MediaReaches { object, .. }
+        | Event::RightClick { object }
+        | Event::SliderReleased { object }
         | Event::TimerEnds { timer: object } => {
             out.insert(object);
         }
@@ -98,6 +103,7 @@ fn collect_trigger_refs<'a>(t: &'a Trigger, out: &mut BTreeSet<&'a str>) {
         | Action::MoveOnPath { object, .. }
         | Action::MoveToStart { object, .. }
         | Action::Emphasize { object, .. }
+        | Action::SetFocus { object }
         | Action::StartTimer { timer: object }
         | Action::PauseTimer { timer: object }
         | Action::ResetTimer { timer: object } => {
@@ -133,7 +139,7 @@ fn rename_variable(name: &mut String, map: &BTreeMap<String, String>) {
 }
 
 fn rename_value(v: &mut ValueSource, map: &BTreeMap<String, String>) {
-    if let ValueSource::Variable { variable } = v {
+    for variable in v.variables_mut() {
         rename_variable(variable, map);
     }
 }
@@ -150,7 +156,9 @@ fn rename_condition(c: &mut Condition, map: &BTreeMap<String, String>) {
             rename_variable(variable, map);
             rename_value(value, map);
         }
-        Condition::ObjectState { object, .. } => rename(object, map),
+        Condition::ObjectState { object, .. } | Condition::ObjectVisited { object, .. } => {
+            rename(object, map);
+        }
     }
 }
 
@@ -169,6 +177,13 @@ pub(crate) fn rename_trigger_refs(t: &mut Trigger, map: &BTreeMap<String, String
         | Event::AnimationCompletes { object, .. }
         | Event::MarkerOpened { object }
         | Event::MarkerClosed { object }
+        | Event::FocusGained { object }
+        | Event::FocusLost { object }
+        | Event::MediaStarts { object }
+        | Event::MediaPauses { object }
+        | Event::MediaReaches { object, .. }
+        | Event::RightClick { object }
+        | Event::SliderReleased { object }
         | Event::TimerEnds { timer: object } => rename(object, map),
         Event::KeyPressed {
             object: Some(o), ..
@@ -193,6 +208,7 @@ pub(crate) fn rename_trigger_refs(t: &mut Trigger, map: &BTreeMap<String, String
         | Action::MoveOnPath { object, .. }
         | Action::MoveToStart { object, .. }
         | Action::Emphasize { object, .. }
+        | Action::SetFocus { object }
         | Action::StartTimer { timer: object }
         | Action::PauseTimer { timer: object }
         | Action::ResetTimer { timer: object } => rename(object, map),
@@ -213,7 +229,7 @@ pub(crate) fn rename_trigger_refs(t: &mut Trigger, map: &BTreeMap<String, String
 
 /// Rewrite the ids a copied master object carries, and those it names (group, panel,
 /// drag targets, connector glue), through `map`.
-fn rename_object(o: &mut Object, map: &BTreeMap<String, String>) {
+pub(super) fn rename_object(o: &mut Object, map: &BTreeMap<String, String>) {
     rename(&mut o.id, map);
     if let Some(g) = &mut o.group {
         rename(g, map);

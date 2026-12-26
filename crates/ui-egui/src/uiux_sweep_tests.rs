@@ -59,6 +59,8 @@ fn long_names_course() -> Course {
         course.variables.push(VariableDef {
             name: format!("long_variable_name_{i:02}_{}", "V".repeat(95)),
             value: Value::Text(format!("Initial value {i:02} {}", "T".repeat(60))),
+            random_start: None,
+            empty_when_zero: false,
         });
     }
     course
@@ -1172,13 +1174,15 @@ fn gb_14_m37_point_text_and_interactive_group_uiux_sweep() {
 }
 
 fn scroll_dialog_to_tracking(h: &mut TestHarness, anchor: &str) {
+    scroll_dialog_until(h, anchor, "Completion triggers are always active");
+}
+
+fn scroll_dialog_until(h: &mut TestHarness, anchor: &str, shown: &str) {
     let scroll_pos = h
         .find_text_last(anchor)
         .unwrap_or_else(|| h.screen_rect.center());
     for _ in 0..24 {
-        if h.find_text_last("Completion triggers are always active")
-            .is_some()
-        {
+        if h.find_text_last(shown).is_some() {
             break;
         }
         h.scroll_over(scroll_pos, -100.0);
@@ -1218,7 +1222,10 @@ fn audit_tr_18_surface_frame(
     }
 
     // Also scroll so the entire Tracking section (down to its last control)
-    // is visibly painted inside clip_rect and audited in every viewport.
+    // is visibly painted inside clip_rect and audited in every viewport. In a short window
+    // its start and its end do not show together.
+    scroll_dialog_until(&mut h, "SCORM 1.2", "At least");
+    let start_report = h.audit_surface_report(2, mode);
     scroll_dialog_to_tracking(&mut h, "SCORM 1.2");
     let scrolled_report = h.audit_surface_report(2, mode);
     let required_needles: &[&str] = &[
@@ -1229,14 +1236,18 @@ fn audit_tr_18_surface_frame(
         "Completion triggers are always active",
     ];
     for &needle in required_needles {
-        if !scrolled_report.painted(needle) {
+        if !start_report.painted(needle) && !scrolled_report.painted(needle) {
             unopened.push(format!(
                 "{} {}x{} {:?} scale={scale}: \"{needle}\" was not painted after scrolling",
                 case.label, size.0, size.1, mode
             ));
         }
     }
-    for f in scrolled_report.findings {
+    for f in start_report
+        .findings
+        .into_iter()
+        .chain(scrolled_report.findings)
+    {
         let (rule, detail) = parse_rule_prefix(&f);
         violations.push(format!(
             "[{rule}] {} (scrolled) {}x{} {:?} scale={scale}: {detail}",
@@ -1530,8 +1541,7 @@ fn m67_s10_open_font_picker_popup_rows_have_accessible_names_and_targets() {
     h.editor.selection.slide = "slide1".to_owned();
     h.editor.selection.object = Some("t1".to_owned());
     h.editor.ui.properties_tab = PropertiesTab::Object;
-    h.idle_frame();
-    h.idle_frame();
+    h.close_style_more();
 
     let panel = h.right_panel_rect();
     let combo = h

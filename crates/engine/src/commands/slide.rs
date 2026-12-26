@@ -233,6 +233,7 @@ fn clear_links_to_slides(course: &mut Course, gone: &BTreeSet<&str>) {
         .chain(course.masters.iter_mut())
         .chain(course.templates.iter_mut())
         .chain(course.feedback_layouts.iter_mut())
+        .chain(course.components.iter_mut())
         .chain(
             course
                 .banks
@@ -374,6 +375,7 @@ fn slide_add_with_master(s: &mut Session, p: &Json, master: Option<&str>) -> Res
         hide_from_menu: false,
         hide_master_graphics: false,
         hidden_placeholders: Vec::new(),
+        component_copies: Vec::new(),
         preserve: false,
         cursor: None,
         title_from_slide: None,
@@ -769,6 +771,7 @@ pub(super) fn slide_paste(s: &mut Session, p: &Json) -> Result<Json> {
             }
         }
     }
+    let brought = super::component::bring_components(C, p, &mut s.course, &mut source)?;
     let source_followed = s.course.master(&old_id).is_none()
         && s.course.slide_has_title_source(&source)
         && s.course.slide_follows_title_box(&source);
@@ -787,7 +790,11 @@ pub(super) fn slide_paste(s: &mut Session, p: &Json) -> Result<Json> {
         s.course.editor.slide_guides.insert(new_id.clone(), guides);
     }
     keep_valid(s, was_valid)?;
-    Ok(json!({ "id": new_id, "skipped": copy.skipped }))
+    Ok(json!({
+        "id": new_id,
+        "skipped": copy.skipped.saturating_add(brought.skipped),
+        "detached": brought.detached,
+    }))
 }
 
 pub(super) fn slide_set_duration(s: &mut Session, p: &Json) -> Result<Json> {
@@ -1002,6 +1009,7 @@ pub(crate) fn blank_master(id: String, title: String, parent: Option<String>) ->
         hide_from_menu: false,
         hide_master_graphics: false,
         hidden_placeholders: Vec::new(),
+        component_copies: Vec::new(),
         preserve: false,
         cursor: None,
         title_from_slide: None,
@@ -3508,6 +3516,7 @@ pub(super) fn draw_insert(s: &mut Session, p: &Json) -> Result<Json> {
         hide_from_menu: false,
         hide_master_graphics: false,
         hidden_placeholders: Vec::new(),
+        component_copies: Vec::new(),
         preserve: false,
         cursor: None,
         title_from_slide: None,
@@ -4144,6 +4153,7 @@ fn outline_slide(
         hide_from_menu: false,
         hide_master_graphics: false,
         hidden_placeholders: Vec::new(),
+        component_copies: Vec::new(),
         preserve: false,
         cursor: None,
         title_from_slide: None,
@@ -4492,13 +4502,10 @@ fn remap_value_source(
     objects: &BTreeMap<String, String>,
     course: &Course,
 ) -> bool {
-    match value {
-        coursecraft_course::ValueSource::Variable { variable } => {
-            remap_variable_name(variable, objects, course)
-        }
-        coursecraft_course::ValueSource::Constant(_)
-        | coursecraft_course::ValueSource::Random { .. } => true,
-    }
+    value
+        .variables_mut()
+        .into_iter()
+        .all(|variable| remap_variable_name(variable, objects, course))
 }
 
 /// A media target: the course's background audio is not on any slide, so it
@@ -4524,8 +4531,16 @@ fn remap_event(event: &mut Event, r: &Remap<'_>) -> bool {
         | Event::HoverStart { object, .. }
         | Event::HoverEnd { object }
         | Event::MarkerOpened { object }
+        | Event::FocusGained { object }
+        | Event::FocusLost { object }
+        | Event::MediaReaches { object, .. }
+        | Event::RightClick { object }
+        | Event::SliderReleased { object }
         | Event::MarkerClosed { object } => remap_object(object, r),
-        Event::MediaEnds { object } => remap_media_object(object, r),
+        Event::MediaEnds { object }
+        | Event::MediaStarts { object }
+        | Event::MediaPauses { object } => remap_media_object(object, r),
+        Event::LayerShown { layer } | Event::LayerHidden { layer } => remap_layer(layer, r),
         Event::CueReached { object, .. } => remap_object(object, r),
         Event::StateChanges { object, .. } | Event::AnimationCompletes { object, .. } => {
             remap_object(object, r)
@@ -4540,7 +4555,7 @@ fn remap_event(event: &mut Event, r: &Remap<'_>) -> bool {
             remap_object(a, r) && remap_object(b, r)
         }
         Event::TimerEnds { timer } => remap_object(timer, r),
-        Event::Submit | Event::ChoiceSelected { .. } => true,
+        Event::Submit | Event::SlideLeft | Event::ChoiceSelected { .. } => true,
     }
 }
 
@@ -4576,7 +4591,8 @@ fn remap_action(action: &mut Action, r: &Remap<'_>) -> bool {
         | Action::ResetTimer { timer: object }
         | Action::MoveOnPath { object, .. }
         | Action::MoveToStart { object, .. }
-        | Action::Emphasize { object, .. } => remap_object(object, r),
+        | Action::Emphasize { object, .. }
+        | Action::SetFocus { object } => remap_object(object, r),
         Action::SetVariable {
             variable, value, ..
         } => {
@@ -4585,13 +4601,15 @@ fn remap_action(action: &mut Action, r: &Remap<'_>) -> bool {
                     .as_mut()
                     .is_none_or(|v| remap_value_source(v, r.objects, r.course))
         }
-        Action::PauseTimeline { timeline } | Action::ResumeTimeline { timeline } => {
-            match timeline {
-                Some(TimelineTarget::Layer(id)) => remap_layer(id, r),
-                None | Some(TimelineTarget::Slide) => true,
-            }
-        }
-        Action::SubmitQuestion
+        Action::PauseTimeline { timeline }
+        | Action::ResumeTimeline { timeline }
+        | Action::SeekTimeline { timeline, .. } => match timeline {
+            Some(TimelineTarget::Layer(id)) => remap_layer(id, r),
+            None | Some(TimelineTarget::Slide) => true,
+        },
+        Action::StopAllMedia
+        | Action::ResetObjectStates
+        | Action::SubmitQuestion
         | Action::SubmitResults
         | Action::RetryQuiz
         | Action::ReviewQuiz
@@ -4627,7 +4645,9 @@ fn remap_condition(condition: &mut Condition, r: &Remap<'_>) -> bool {
             remap_variable_name(variable, r.objects, r.course)
                 && remap_value_source(value, r.objects, r.course)
         }
-        Condition::ObjectState { object, .. } => remap_object(object, r),
+        Condition::ObjectState { object, .. } | Condition::ObjectVisited { object, .. } => {
+            remap_object(object, r)
+        }
     }
 }
 
@@ -4789,7 +4809,7 @@ fn remap_condition_targets(condition: &mut Condition, targets: &BTreeMap<String,
             }
         }
         Condition::Not(inner) => remap_condition_targets(inner, targets),
-        Condition::ObjectState { object, .. } => {
+        Condition::ObjectState { object, .. } | Condition::ObjectVisited { object, .. } => {
             if let Some(new_id) = targets.get(object) {
                 *object = new_id.clone();
             }
@@ -4804,11 +4824,12 @@ fn remap_condition_targets(condition: &mut Condition, targets: &BTreeMap<String,
             {
                 *variable = coursecraft_course::timer_remaining_variable(new_id);
             }
-            if let coursecraft_course::ValueSource::Variable { variable } = value
-                && let Some(new_id) = coursecraft_course::timer_id_for_remaining_variable(variable)
+            for variable in value.variables_mut() {
+                if let Some(new_id) = coursecraft_course::timer_id_for_remaining_variable(variable)
                     .and_then(|timer| targets.get(timer))
-            {
-                *variable = coursecraft_course::timer_remaining_variable(new_id);
+                {
+                    *variable = coursecraft_course::timer_remaining_variable(new_id);
+                }
             }
         }
     }
@@ -4999,9 +5020,13 @@ fn copy_slide(
     let self_pair = (self_slide, new_slide_id.as_str());
     sanitize_copied_slide_links_and_player(&mut slide, course, self_pair, allow_missing_jump);
     let mut skipped = 0;
+    // Which triggers of each list came along, for the links of component copies.
+    let mut came: Vec<(Option<String>, Vec<bool>)> = Vec::new();
 
     let mut kept = Vec::with_capacity(slide.triggers.len());
+    let mut flags = Vec::with_capacity(slide.triggers.len());
     for mut trigger in std::mem::take(&mut slide.triggers) {
+        let before = kept.len();
         if remap_trigger(
             &mut trigger,
             &trigger_targets,
@@ -5015,13 +5040,17 @@ fn copy_slide(
         } else {
             skipped += 1;
         }
+        flags.push(kept.len() > before);
     }
     slide.triggers = kept;
+    came.push((None, flags));
 
     for layer in &mut slide.layers {
         let owner = layer.id.clone();
         let mut kept = Vec::with_capacity(layer.triggers.len());
+        let mut flags = Vec::with_capacity(layer.triggers.len());
         for mut trigger in std::mem::take(&mut layer.triggers) {
+            let before = kept.len();
             if remap_trigger(
                 &mut trigger,
                 &trigger_targets,
@@ -5035,8 +5064,10 @@ fn copy_slide(
             } else {
                 skipped += 1;
             }
+            flags.push(kept.len() > before);
         }
         layer.triggers = kept;
+        came.push((Some(owner), flags));
     }
 
     if let Some(question) = &mut slide.question {
@@ -5090,6 +5121,22 @@ fn copy_slide(
             remap_condition_targets(condition, &trigger_targets);
         }
     }
+
+    // Copies of components stay copies, under the ids their groups and objects got here.
+    let copies: Vec<_> = std::mem::take(&mut slide.component_copies)
+        .into_iter()
+        .filter(|c| course.component(&c.component).is_some())
+        .collect();
+    let copy_groups: BTreeMap<String, String> = copies
+        .iter()
+        .map(|c| {
+            let group = group_map.get(&c.group).unwrap_or(&c.group);
+            (c.group.clone(), group.clone())
+        })
+        .collect();
+    slide.add_component_copies(&copies, &copy_groups, &object_map);
+    came.iter()
+        .for_each(|(layer, kept)| slide.keep_component_triggers(layer.as_deref(), kept));
 
     slide.id = new_slide_id;
     slide.title = format!("{} copy", slide.title);
@@ -5317,6 +5364,7 @@ fn build_results_slide(id: &str, theme: &Theme, size: Size) -> Slide {
         hide_from_menu: false,
         hide_master_graphics: false,
         hidden_placeholders: Vec::new(),
+        component_copies: Vec::new(),
         preserve: false,
         cursor: None,
         title_from_slide: None,
@@ -5591,6 +5639,7 @@ fn build_certificate_slide(id: &str, theme: &Theme, size: Size) -> Slide {
         hide_from_menu: false,
         hide_master_graphics: false,
         hidden_placeholders: Vec::new(),
+        component_copies: Vec::new(),
         preserve: false,
         cursor: None,
         title_from_slide: None,

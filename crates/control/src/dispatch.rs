@@ -1004,6 +1004,7 @@ fn course_pointer_value(course: &Course, ptr: &str) -> Result<Option<Json>, serd
             None => Ok(None),
         },
         "templates" => slice_pointer(&course.templates, tail, true),
+        "components" => slice_pointer(&course.components, tail, true),
         "banks" => slice_pointer(&course.banks, tail, true),
         "start_slide" => match &course.start_slide {
             Some(s) => serialize_pointer_tail(s, tail),

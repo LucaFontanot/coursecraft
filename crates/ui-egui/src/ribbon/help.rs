@@ -300,6 +300,16 @@ const HELP_ENTRIES: &[(&str, &str)] = &[
         "Insert a table with rows and columns onto the slide.",
     ),
     (
+        "chart.column",
+        "Add a chart with upright bars to compare categories.",
+    ),
+    (
+        "chart.bar",
+        "Add a chart with horizontal bars, for long category names.",
+    ),
+    ("chart.line", "Add a line chart to show how values change."),
+    ("chart.pie", "Add a pie chart to show the parts of a whole."),
+    (
         "insert.hyperlink",
         "Add a clickable link to open a web address or jump to a slide.",
     ),

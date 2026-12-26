@@ -282,7 +282,17 @@ pub(super) fn layer_duplicate(s: &mut Session, p: &Json) -> Result<Json> {
 
     // Build the copy against the slide as it is now, then insert it directly in
     // front of its source (a higher index is closer to the front).
-    let (mut copy, insert_at, name, object_map, copied_map, layer_map, slide_id) = {
+    let (
+        mut copy,
+        insert_at,
+        name,
+        object_map,
+        copied_map,
+        layer_map,
+        slide_id,
+        group_map,
+        component_copies,
+    ) = {
         let slide = s
             .course
             .slide(&sid)
@@ -368,12 +378,16 @@ pub(super) fn layer_duplicate(s: &mut Session, p: &Json) -> Result<Json> {
             copied_map,
             layer_map,
             slide.id.clone(),
+            group_map,
+            slide.component_copies.clone(),
         )
     };
 
     remap_layer_object_refs(&mut copy.objects, &copied_map);
     let mut kept = Vec::with_capacity(copy.triggers.len());
+    let mut came = Vec::with_capacity(copy.triggers.len());
     for mut trigger in std::mem::take(&mut copy.triggers) {
+        let before = kept.len();
         if remap_trigger(
             &mut trigger,
             &object_map,
@@ -385,6 +399,7 @@ pub(super) fn layer_duplicate(s: &mut Session, p: &Json) -> Result<Json> {
         ) {
             kept.push(trigger);
         }
+        came.push(kept.len() > before);
     }
     copy.triggers = kept;
     copy.dialog_label = copy
@@ -403,6 +418,8 @@ pub(super) fn layer_duplicate(s: &mut Session, p: &Json) -> Result<Json> {
     let slide = slide_mut(s, &slide_id)?;
     let at = insert_at.min(slide.layers.len());
     slide.layers.insert(at, copy);
+    slide.add_component_copies(&component_copies, &group_map, &copied_map);
+    slide.keep_component_triggers(Some(&new_id), &came);
     keep_valid(s, was_valid)?;
     Ok(json!({ "id": new_id }))
 }
@@ -542,7 +559,13 @@ pub(super) fn layer_paste(s: &mut Session, p: &Json) -> Result<Json> {
         (new_layer_id, name, copied_map, group_map, internal_objects)
     };
 
-    let _ = &group_map;
+    // Copies of components stay copies when the course has their component.
+    let mut arrivals = super::component::Arrivals::read(C, p, &s.course, &copy.objects, || {
+        s.course
+            .slide(source_slide.as_deref().unwrap_or(&sid))
+            .map(|source| source.component_copies.clone())
+            .unwrap_or_default()
+    })?;
     remap_layer_object_refs(&mut copy.objects, &copied_map);
     let old_layer_id = copy.id.clone();
     for trigger in &mut copy.triggers {
@@ -560,14 +583,18 @@ pub(super) fn layer_paste(s: &mut Session, p: &Json) -> Result<Json> {
     let new_layer_index = {
         let slide = slide_mut(s, &sid)?;
         slide.layers.push(copy);
+        slide.add_component_copies(&arrivals.copies, &group_map, &copied_map);
         slide.layers.len().saturating_sub(1)
     };
+    arrivals.settle(&mut s.course, &sid, &group_map)?;
 
     let missing_triggers = validate_pasted_layer(s, &sid, new_layer_index, was_valid)?;
 
     Ok(json!({
         "id": new_layer_id,
         "missing_triggers": missing_triggers,
+        "skipped": arrivals.skipped,
+        "detached": arrivals.detached,
     }))
 }
 
@@ -729,11 +756,13 @@ fn remap_pasted_condition(condition: &mut Condition, internal_objects: &BTreeMap
             variable, value, ..
         } => {
             remap_timer_variable_in_place(variable, internal_objects);
-            if let ValueSource::Variable { variable } = value {
+            for variable in value.variables_mut() {
                 remap_timer_variable_in_place(variable, internal_objects);
             }
         }
-        Condition::ObjectState { object, .. } => remap_id_in_place(object, internal_objects),
+        Condition::ObjectState { object, .. } | Condition::ObjectVisited { object, .. } => {
+            remap_id_in_place(object, internal_objects)
+        }
     }
 }
 
@@ -760,6 +789,13 @@ fn remap_pasted_layer_trigger(
         | Event::HoverEnd { object }
         | Event::MarkerOpened { object }
         | Event::MarkerClosed { object }
+        | Event::FocusGained { object }
+        | Event::FocusLost { object }
+        | Event::MediaStarts { object }
+        | Event::MediaPauses { object }
+        | Event::MediaReaches { object, .. }
+        | Event::RightClick { object }
+        | Event::SliderReleased { object }
         | Event::MediaEnds { object }
         | Event::CueReached { object, .. }
         | Event::StateChanges { object, .. }
@@ -782,7 +818,13 @@ fn remap_pasted_layer_trigger(
             remap_id_in_place(b, internal_objects);
         }
         Event::TimerEnds { timer } => remap_id_in_place(timer, internal_objects),
-        Event::KeyPressed { object: None, .. } | Event::Submit | Event::ChoiceSelected { .. } => {}
+        Event::LayerShown { layer } | Event::LayerHidden { layer } => {
+            remap_layer_id_in_place(layer, old_layer_id, new_layer_id);
+        }
+        Event::KeyPressed { object: None, .. }
+        | Event::Submit
+        | Event::SlideLeft
+        | Event::ChoiceSelected { .. } => {}
     }
 
     match &mut trigger.action {
@@ -800,12 +842,13 @@ fn remap_pasted_layer_trigger(
         | Action::ResetTimer { timer: object }
         | Action::MoveOnPath { object, .. }
         | Action::MoveToStart { object, .. }
-        | Action::Emphasize { object, .. } => remap_id_in_place(object, internal_objects),
+        | Action::Emphasize { object, .. }
+        | Action::SetFocus { object } => remap_id_in_place(object, internal_objects),
         Action::SetVariable {
             variable, value, ..
         } => {
             remap_timer_variable_in_place(variable, internal_objects);
-            if let Some(ValueSource::Variable { variable }) = value {
+            for variable in value.iter_mut().flat_map(ValueSource::variables_mut) {
                 remap_timer_variable_in_place(variable, internal_objects);
             }
         }
@@ -814,6 +857,10 @@ fn remap_pasted_layer_trigger(
         }
         | Action::ResumeTimeline {
             timeline: Some(TimelineTarget::Layer(id)),
+        }
+        | Action::SeekTimeline {
+            timeline: Some(TimelineTarget::Layer(id)),
+            ..
         } => remap_layer_id_in_place(id, old_layer_id, new_layer_id),
         Action::HideLayer { layer: None }
         | Action::PauseTimeline {
@@ -822,6 +869,12 @@ fn remap_pasted_layer_trigger(
         | Action::ResumeTimeline {
             timeline: None | Some(TimelineTarget::Slide),
         }
+        | Action::SeekTimeline {
+            timeline: None | Some(TimelineTarget::Slide),
+            ..
+        }
+        | Action::StopAllMedia
+        | Action::ResetObjectStates
         | Action::JumpToSlide { .. }
         | Action::SubmitQuestion
         | Action::SubmitResults

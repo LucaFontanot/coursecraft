@@ -404,7 +404,7 @@ slide.update         -                        -          {"slide": id, "title"?:
 slide.delete         Edit/Delete slide        -          {"slide": id}
 slide.move           -                        -          {"slide": id, "scene"?: id, "index": usize}
 slide.duplicate      -                        -          {"slide": id, "after"?: slide id}
-slide.paste          -                        -          {"scene"?: id, "after"?: slide id, "slide": Slide, "layouts"?: [Slide], "guides"?: [Guide], "languages"?: [CourseLanguage]}  (the layout the slide used and its slide master, brought along when the course lacks them; `guides` are the guides of that slide alone; `languages` are its translations, of which the languages the course has come along)
+slide.paste          -                        -          {"scene"?: id, "after"?: slide id, "slide": Slide, "layouts"?: [Slide], "components"?: [Slide], "guides"?: [Guide], "languages"?: [CourseLanguage]}  (the layout the slide used and its slide master, and the components its copies follow, brought along when the course lacks them; `guides` are the guides of that slide alone; `languages` are its translations, of which the languages the course has come along)
 slide.set_duration   -                        -          {"slide": id, "ms": u32}
 slide.set_background -                        -          {"slide": id, "background"?: color|null, "fill_style"?: FillStyle|null, "layers"?: [BackgroundLayer]|null}
 slide.set_transition -                        -          {"slide": id, "transition": Transition|null}
@@ -416,6 +416,12 @@ slide.remove_cue     -                        -          {"slide": id, "layer"?:
 feedback_layouts.init -                       -          {}
 feedback_layouts.reset -                      -          {"kind": "correct"|"incorrect"|"try_again"}  (restore the built-in feedback dialog card)
 feedback_layouts.apply -                      -          {"kind": "correct"|"incorrect"|"try_again"}  (replace matching question and choice feedback layers in one undo step)
+component.create     -                        -          {"slide": id, "objects": id[], "name": string}  (save objects as a component; they stay as its first copy)
+component.insert     -                        -          {"component": id, "slide": id, "layer"?: id, "x"?: number, "y"?: number}  (place a copy; without x and y it stands where the original does)
+component.rename     -                        -          {"component": id, "name": string}
+component.delete     -                        -          {"component": id, "copies"?: "keep"|"delete"}  (copies stay as ordinary objects by default)
+component.detach     -                        -          {"slide": id, "group": id}  (make a copy ordinary objects)
+component.reset      -                        -          {"slide": id, "group": id, "object"?: id, "aspects"?: ("text"|"picture"|"fill"|"visibility"|"other")[]}  (same as the component again)
 master.add           -                        -          {"title"?: string}
 master.add_layout    -                        -          {"master": id, "title"?: string, "id"?: id}
 master.add_standard_layouts -                 -          {"master": id}
@@ -453,7 +459,7 @@ layer.update         -                        -          {"slide": id, "layer": 
 layer.delete         Edit/Delete layer        -          {"slide": id, "layer": id}
 layer.move           -                        -          {"slide": id, "layer": id, "to": usize}
 layer.duplicate      -                        -          {"slide": id, "layer": id}
-layer.paste          -                        -          {"slide": id, "layer": Layer, "source_slide"?: id}
+layer.paste          -                        -          {"slide": id, "layer": Layer, "source_slide"?: id, "component_copies"?: ComponentCopy[], "components"?: [Slide]}
 object.add           -                        -          {"id"?: id, "slide": id, "layer"?: id, "kind": ObjectKind, "frame": Rect (optional for a spotlight with targets: the union of the targets), "name"?: string, "timing"?: Timing, "placeholder"?: PlaceholderKind, "states"?: StateDef[], "opacity"?: f32, "shadow"?: Shadow, "glow"?: Glow}
 object.replace_with_picture -                 -          {"slide": id, "object": id, "src": str, "natural_w"?: f32, "natural_h"?: f32, "alt"?: str}
 object.update        -                        -          {"slide": id, "object": id, "name"?: string, "kind"?: ObjectKind, "timing"?: Timing, "initial_state"?: string, "focus_order"?: u32|null, "decorative"?: bool, "description"?: string|null, "button_set"?: string|null, "placeholder"?: PlaceholderKind|null, "file_duration_ms"?: u64}
@@ -470,7 +476,7 @@ object.regroup       Arrange/Regroup          -          {"slide": id, "object"?
 group.set_interactive -                        -          {"slide": id, "group": id, "interactive": bool, "name"?: string}
 group.update         -                        -          {"slide": id, "group": id, "name"?: string, "initial_state"?: string, "focus_order"?: u32|null, "description"?: string|null}
 object.duplicate     Edit/Duplicate           Ctrl+D     {"slide": id, "object"?: id, "objects"?: id[]}
-object.paste         -                        -          {"slide": id, "layer"?: id, "objects": Object[], "triggers"?: Trigger[], "offset"?: number, "source_slide"?: id, "clamp"?: bool}
+object.paste         -                        -          {"slide": id, "layer"?: id, "objects": Object[], "triggers"?: Trigger[], "offset"?: number, "source_slide"?: id, "clamp"?: bool, "component_copies"?: ComponentCopy[], "components"?: [Slide]}
 object.set_frame     -                        -          {"slide": id, "object": id, "frame": Rect}
 object.set_rotation  -                        -          {"slide": id, "object"?: id, "objects"?: id[], "degrees": number}
 object.flip          -                        -          {"slide": id, "object"?: id, "objects"?: id[], "axis": "horizontal"|"vertical"}
@@ -591,6 +597,7 @@ glossary.move        -                        -          {"id": id, "to": usize}
 glossary.sort        -                        -          {}
 variable.add         Project/Variables        -          {"name": string, "value": bool|number|string}
 variable.set_value   -                        -          {"name": string, "value": bool|number|string}
+variable.set_options -                        -          {"name": string, "random_start"?: {"min": number, "max": number}|null, "empty_when_zero"?: bool}
 variable.rename      -                        -          {"name": string, "new_name": string}
 variable.change_type -                        -          {"name": string, "value": bool|number|string}
 variable.duplicate   -                        -          {"name": string, "new_name"?: string}

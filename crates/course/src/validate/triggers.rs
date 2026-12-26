@@ -58,7 +58,8 @@ pub(super) fn check_trigger(
         return;
     }
     cx.with_field("action", |cx| {
-        check_action(course, cx, slide, owner, &t.action)
+        check_action(course, cx, slide, owner, &t.action);
+        warn_if_leaving_again(cx, t);
     });
     if cx.should_stop() {
         return;
@@ -120,7 +121,7 @@ fn warn_if_not_draggable(cx: &mut Ctx<'_>, slide: &Slide, object: &str) {
     }
 }
 
-fn check_media_ends_event(course: &Course, cx: &mut Ctx<'_>, slide: &Slide, object: &str) {
+fn check_media_event(course: &Course, cx: &mut Ctx<'_>, slide: &Slide, object: &str, event: &str) {
     if object == crate::BACKGROUND_AUDIO_ID {
         if course.background_audio.is_none() {
             cx.err("the course has no background audio");
@@ -136,9 +137,113 @@ fn check_media_ends_event(course: &Course, cx: &mut Ctx<'_>, slide: &Slide, obje
         )
     {
         cx.warn(format!(
-            "object {object:?} is not a media object; media_ends trigger never fires"
+            "object {object:?} is not a media object; {event} trigger never fires"
         ));
     }
+}
+
+fn check_media_reaches_event(cx: &mut Ctx<'_>, slide: &Slide, object: &str, ms: u32) {
+    if object == crate::BACKGROUND_AUDIO_ID {
+        cx.err(
+            "media_reaches needs an audio or video object on the slide, not the background audio",
+        );
+        return;
+    }
+    if check_object_ref(cx, slide, object).is_none() || cx.skip_warnings {
+        return;
+    }
+    let Some((o, _)) = slide.object(object) else {
+        return;
+    };
+    let (ObjectKind::Audio { trim, cuts, .. } | ObjectKind::Video { trim, cuts, .. }) = &o.kind
+    else {
+        cx.warn(format!(
+            "object {object:?} is not an audio or video object; media_reaches trigger never fires"
+        ));
+        return;
+    };
+    let at = f64::from(ms);
+    let map = crate::ClipMap::new(*trim, cuts, None);
+    let past_end = map.effective_end_ms().is_some_and(|end| at > end as f64);
+    if past_end || map.removed_at_f64(at).is_some() {
+        cx.warn(format!(
+            "media_reaches {ms} ms is in a part of {object:?} that does not play; the trigger never fires"
+        ));
+    }
+}
+
+/// Whether the player ever gives the keyboard focus to `object`: the controls,
+/// and everything a pointer trigger makes clickable.
+fn can_take_focus(slide: &Slide, object: &Object) -> bool {
+    object.kind.input_kind().is_some()
+        || object.drag.is_some()
+        || matches!(
+            object.kind,
+            ObjectKind::Button { .. }
+                | ObjectKind::Hotspot { .. }
+                | ObjectKind::Marker { .. }
+                | ObjectKind::ScrollPanel { .. }
+                | ObjectKind::Video { .. }
+                | ObjectKind::Image { zoomable: true, .. }
+        )
+        || slide
+            .triggers
+            .iter()
+            .chain(slide.layers.iter().flat_map(|l| l.triggers.iter()))
+            .filter(|t| !t.disabled)
+            .any(|t| match &t.when {
+                Event::Click { object: o }
+                | Event::DoubleClick { object: o }
+                | Event::RightClick { object: o }
+                | Event::HoverStart { object: o, .. }
+                | Event::HoverEnd { object: o } => *o == object.id,
+                _ => false,
+            })
+}
+
+fn check_focus_event(cx: &mut Ctx<'_>, slide: &Slide, object: &str) {
+    if let Some(TargetRef::Object(o)) = check_object_or_interactive_group_ref(cx, slide, object)
+        && !cx.skip_warnings
+        && (o.decorative || !can_take_focus(slide, o))
+    {
+        cx.warn(format!(
+            "object {object:?} never takes the keyboard focus; focus trigger never fires"
+        ));
+    }
+}
+
+fn check_slider_event(cx: &mut Ctx<'_>, slide: &Slide, object: &str) {
+    if check_object_ref(cx, slide, object).is_some()
+        && !cx.skip_warnings
+        && let Some((o, _)) = slide.object(object)
+        && !matches!(o.kind, ObjectKind::Slider { .. } | ObjectKind::Dial { .. })
+    {
+        cx.warn(format!(
+            "object {object:?} is not a slider or a dial; slider_released trigger never fires"
+        ));
+    }
+}
+
+/// Actions that leave the slide do nothing in a `slide_left` trigger: the
+/// learner is already on the way to another slide.
+fn warn_if_leaving_again(cx: &mut Ctx<'_>, t: &crate::Trigger) {
+    if !cx.skip_warnings && t.when == Event::SlideLeft && action_leaves(&t.action) {
+        cx.warn("a slide_left trigger cannot open another slide, restart or exit; the action is ignored");
+    }
+}
+
+fn action_leaves(action: &Action) -> bool {
+    matches!(
+        action,
+        Action::JumpToSlide { .. }
+            | Action::LightboxSlide { .. }
+            | Action::CloseLightbox
+            | Action::RestartCourse
+            | Action::RetryQuiz
+            | Action::ReviewQuiz
+            | Action::ExitReview
+            | Action::ExitCourse
+    )
 }
 
 fn check_marker_event(cx: &mut Ctx<'_>, slide: &Slide, object: &str) {
@@ -163,7 +268,9 @@ fn check_event(course: &Course, cx: &mut Ctx<'_>, slide: &Slide, e: &Event) {
         Event::TimelineReaches { ms, layer, cue } => {
             check_timeline_reaches_event(cx, slide, *ms, layer.as_deref(), cue.as_deref());
         }
-        Event::MediaEnds { object } => check_media_ends_event(course, cx, slide, object),
+        Event::MediaEnds { object } => {
+            check_media_event(course, cx, slide, object, "media_ends");
+        }
         Event::Click { object }
         | Event::DoubleClick { object }
         | Event::ClickOutside { object }
@@ -174,6 +281,26 @@ fn check_event(course: &Course, cx: &mut Ctx<'_>, slide: &Slide, e: &Event) {
         Event::MarkerOpened { object } | Event::MarkerClosed { object } => {
             check_marker_event(cx, slide, object);
         }
+        Event::RightClick { object } => {
+            let _ = check_object_or_interactive_group_ref(cx, slide, object);
+        }
+        Event::FocusGained { object } | Event::FocusLost { object } => {
+            check_focus_event(cx, slide, object);
+        }
+        Event::MediaStarts { object } => {
+            check_media_event(course, cx, slide, object, "media_starts");
+        }
+        Event::MediaPauses { object } => {
+            check_media_event(course, cx, slide, object, "media_pauses");
+        }
+        Event::MediaReaches { object, ms } => {
+            check_media_reaches_event(cx, slide, object, *ms);
+        }
+        Event::SliderReleased { object } => check_slider_event(cx, slide, object),
+        Event::LayerShown { layer } | Event::LayerHidden { layer } => {
+            check_layer_ref(cx, slide, layer);
+        }
+        Event::SlideLeft => {}
         Event::CueReached { object, cue } => {
             if check_object_ref(cx, slide, object).is_some()
                 && let Some((o, _)) = slide.object(object)
@@ -319,6 +446,21 @@ fn check_action(
             }
             Some(_) => {}
         },
+        Action::SeekTimeline { ms, timeline } => {
+            check_seek(cx, slide, owner, *ms, timeline.as_ref())
+        }
+        Action::SetFocus { object } => {
+            if let Some(TargetRef::Object(o)) =
+                check_object_or_interactive_group_ref(cx, slide, object)
+                && !cx.skip_warnings
+                && (o.decorative || !can_take_focus(slide, o))
+            {
+                cx.warn(format!(
+                    "object {object:?} never takes the keyboard focus; set_focus does nothing"
+                ));
+            }
+        }
+        Action::StopAllMedia | Action::ResetObjectStates => {}
         Action::JumpToSlide { .. }
         | Action::PauseTimeline {
             timeline: None | Some(TimelineTarget::Slide),
@@ -450,6 +592,31 @@ fn check_action(
     }
 }
 
+fn check_seek(
+    cx: &mut Ctx<'_>,
+    slide: &Slide,
+    owner: Option<&Layer>,
+    ms: u32,
+    timeline: Option<&TimelineTarget>,
+) {
+    let duration = match timeline {
+        Some(TimelineTarget::Layer(id)) => {
+            check_layer_ref(cx, slide, id);
+            slide.layer(id).map(|layer| layer.duration_ms)
+        }
+        Some(TimelineTarget::Slide) => Some(slide.duration_ms),
+        None => Some(owner.map_or(slide.duration_ms, |layer| layer.duration_ms)),
+    };
+    if let Some(duration) = duration
+        && ms > duration
+        && !cx.skip_warnings
+    {
+        cx.warn(format!(
+            "seek_timeline to {ms} ms is past the end of the timeline ({duration} ms); it goes to the end"
+        ));
+    }
+}
+
 fn check_emphasize(cx: &mut Ctx<'_>, slide: &Slide, object: &str, emphasis: &crate::Emphasis) {
     if check_object_ref(cx, slide, object).is_some()
         && slide
@@ -517,6 +684,30 @@ fn check_set_variable(
                 ));
             }
         }
+        VarOp::Append => {
+            if kind != ValueKind::Text {
+                cx.err(format!(
+                    "append needs a text variable; {variable:?} is {kind:?}"
+                ));
+            }
+            match value {
+                None => cx.err("append needs a value"),
+                Some(ValueSource::Constant(_)) => {}
+                Some(ValueSource::Variable { variable: src }) => {
+                    if resolve_var_kind(course, slide, src).is_none() {
+                        cx.err(format!("variable {src:?} does not exist"));
+                    }
+                }
+                Some(ValueSource::Random { random }) => check_random(course, cx, slide, random),
+            }
+        }
+        VarOp::Absolute => {
+            if kind != ValueKind::Number {
+                cx.err(format!(
+                    "{op:?} needs a number variable; {variable:?} is {kind:?}"
+                ));
+            }
+        }
         VarOp::Assign => match value {
             None => cx.err("assign needs a value"),
             Some(ValueSource::Constant(v)) => {
@@ -539,10 +730,17 @@ fn check_set_variable(
                         "a random value needs a number variable; {variable:?} is {kind:?}"
                     ));
                 }
-                check_random(cx, random);
+                check_random(course, cx, slide, random);
             }
         },
-        VarOp::Add | VarOp::Subtract | VarOp::Multiply | VarOp::Divide => {
+        VarOp::Add
+        | VarOp::Subtract
+        | VarOp::Multiply
+        | VarOp::Divide
+        | VarOp::Modulo
+        | VarOp::Min
+        | VarOp::Max
+        | VarOp::Round => {
             if kind != ValueKind::Number {
                 cx.err(format!(
                     "{op:?} needs a number variable; {variable:?} is {kind:?}"
@@ -550,8 +748,17 @@ fn check_set_variable(
             }
             match value {
                 Some(ValueSource::Constant(crate::Value::Number(n))) if n.is_finite() => {
-                    if op == VarOp::Divide && *n == 0.0 {
+                    if op.divides() && *n == 0.0 {
                         cx.err("divide by zero");
+                    }
+                    if op == VarOp::Round
+                        && (n.fract() != 0.0
+                            || !(0.0..=f64::from(crate::MAX_ROUND_DECIMALS)).contains(n))
+                    {
+                        cx.err(format!(
+                            "round needs a whole number of decimals from 0 to {}",
+                            crate::MAX_ROUND_DECIMALS
+                        ));
                     }
                 }
                 Some(ValueSource::Variable { variable: src }) => {
@@ -564,8 +771,8 @@ fn check_set_variable(
                     }
                 }
                 Some(ValueSource::Random { random }) => {
-                    check_random(cx, random);
-                    if op == VarOp::Divide
+                    check_random(course, cx, slide, random);
+                    if op.divides()
                         && random
                             .whole_bounds()
                             .is_some_and(|(lo, hi)| lo <= 0 && hi >= 0)
@@ -573,14 +780,28 @@ fn check_set_variable(
                         cx.warn("the random range includes 0; dividing by 0 leaves the variable unchanged");
                     }
                 }
+                None if op == VarOp::Round => {}
                 _ => cx.err(format!("{op:?} needs a finite number value")),
             }
         }
     }
 }
 
-fn check_random(cx: &mut Ctx<'_>, random: &crate::RandomRange) {
-    if random.whole_bounds().is_none() {
+fn check_random(course: &Course, cx: &mut Ctx<'_>, slide: &Slide, random: &crate::RandomRange) {
+    for name in [&random.min, &random.max]
+        .into_iter()
+        .filter_map(crate::RandomBound::as_variable)
+    {
+        match resolve_var_kind(course, slide, name) {
+            None => cx.err(format!("variable {name:?} does not exist")),
+            Some(ValueKind::Number) => {}
+            Some(kind) => cx.err(format!(
+                "a random range needs number variables; {name:?} is {kind:?}"
+            )),
+        }
+    }
+    // A variable end is only known in play.
+    if random.whole_bounds_with(|_| Some(0.0)).is_none() {
         cx.err(format!(
             "random range bounds must be finite numbers within ±{}",
             crate::RANDOM_BOUND_LIMIT
@@ -628,6 +849,7 @@ pub(super) fn check_condition(
                 None => cx.err(format!("variable {variable:?} does not exist")),
                 Some(kind) => {
                     match value {
+                        _ if *op == crate::CmpOp::IsEmpty => {}
                         ValueSource::Constant(v) => {
                             if v.kind() != kind {
                                 cx.err(format!(
@@ -660,13 +882,7 @@ pub(super) fn check_condition(
                     if ordered && kind != ValueKind::Number {
                         cx.err(format!("{op:?} only compares numbers"));
                     }
-                    if matches!(
-                        op,
-                        crate::CmpOp::Contains
-                            | crate::CmpOp::EqIgnoreCase
-                            | crate::CmpOp::ContainsIgnoreCase
-                    ) && kind != ValueKind::Text
-                    {
+                    if op.text_only() && kind != ValueKind::Text {
                         let msg = if *op == crate::CmpOp::Contains {
                             "contains only applies to text".to_owned()
                         } else {
@@ -676,6 +892,9 @@ pub(super) fn check_condition(
                     }
                 }
             }
+        }
+        Condition::ObjectVisited { object, .. } => {
+            check_object_or_interactive_group_ref(cx, slide, object);
         }
         Condition::ObjectState { object, state, .. } => {
             match check_object_or_interactive_group_ref(cx, slide, object) {

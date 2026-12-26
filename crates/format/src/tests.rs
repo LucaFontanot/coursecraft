@@ -22,6 +22,7 @@ fn minimal_course(title: &str) -> Course {
                 hide_from_menu: false,
                 hide_master_graphics: false,
                 hidden_placeholders: Vec::new(),
+                component_copies: Vec::new(),
                 preserve: false,
                 cursor: None,
                 title_from_slide: None,
@@ -50,6 +51,7 @@ fn minimal_course(title: &str) -> Course {
         masters: Vec::new(),
         templates: Vec::new(),
         feedback_layouts: None,
+        components: Vec::new(),
         banks: Vec::new(),
         start_slide: None,
         quiz: None,
@@ -1388,8 +1390,9 @@ fn a_states_own_alt_text_is_translated() {
         "id": "c",
         "title": "C",
         "language": "en",
-        "scenes": [{ "id": "sc", "slides": [{
+        "scenes": [{ "id": "sc", "title": "S", "slides": [{
             "id": "s1",
+            "title": "One",
             "objects": [{
                 "id": "lamp",
                 "kind": { "type": "image", "src": "", "alt": "" },

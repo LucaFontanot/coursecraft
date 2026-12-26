@@ -633,6 +633,8 @@ fn m98_l1_ctrl_v_pastes_triggers_in_master_view() {
         groups: Vec::new(),
         slides: Vec::new(),
         layouts: Vec::new(),
+        component_copies: Vec::new(),
+        components: Vec::new(),
         guides: std::collections::BTreeMap::new(),
         languages: std::collections::BTreeMap::new(),
         theme: None,

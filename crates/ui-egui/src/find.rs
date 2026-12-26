@@ -522,7 +522,13 @@ pub(crate) fn go_to(editor: &mut Editor, hit: &Hit) {
         .slide
         .as_deref()
         .is_some_and(|id| editor.session.course.master(id).is_some());
-    if on_master {
+    let component = hit
+        .slide
+        .clone()
+        .filter(|id| editor.session.course.component(id).is_some());
+    if let Some(component) = component {
+        editor.enter_component_view(&component);
+    } else if on_master {
         editor.enter_master_view();
     } else {
         editor.leave_master_view();

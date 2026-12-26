@@ -99,9 +99,15 @@ fn a_pie_takes_theme_colours_by_the_size_of_its_slices() {
 #[test]
 fn an_empty_chart_draws_without_data() {
     for kind in ["column", "bar", "line", "pie"] {
-        let img = render(&course(
-            serde_json::json!({ "type": "chart", "chart": kind }),
-        ));
+        let course = course(serde_json::json!({ "type": "chart", "chart": kind }));
+        // Validation keeps it out of the player; the canvas still shows it.
+        let opts = RenderOptions {
+            width: 640,
+            mode: RenderMode::Authoring,
+            layers: Vec::new(),
+            at_ms: None,
+        };
+        let img = render_slide_rgba(&course, "slide1", &opts, &NoMedia).expect("render");
         assert!(!img.pixels.is_empty());
     }
 }

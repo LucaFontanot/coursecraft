@@ -59,6 +59,9 @@ pub struct LayersState {
 
     /// Copied layers (source slide id + layer) kept across slide switches.
     pub copied_layers: Vec<(String, Layer)>,
+    /// The copies of components on those layers, and the components they follow.
+    pub copied_component_copies: Vec<coursecraft_course::ComponentCopy>,
+    pub copied_components: Vec<coursecraft_course::Slide>,
     /// True while the Slide Layers panel has keyboard focus.
     pub panel_focused: bool,
 

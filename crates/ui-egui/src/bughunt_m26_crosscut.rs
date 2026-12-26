@@ -32,10 +32,15 @@ fn cc_1_multi_feature_undo_redo_stack_atomicity() {
     h.editor.selection.slide = "s-intro".into();
     h.editor.selection.object = Some("title".into());
     h.editor.ui.properties_tab = PropertiesTab::Object;
-    h.idle_frame();
+    h.close_style_more();
     let panel = h.right_panel_rect();
     let lbl = h.find_text_in("Font size", panel).expect("Font size");
     h.set_field(pos2(panel.min.x + 150.0, lbl.y), "54");
+    h.editor
+        .ui
+        .panels
+        .sections
+        .set_more_open(crate::panels::Section::ObjectStyle, true);
 
     // 2. Add 3rd gradient stop (A2)
     h.editor.selection.object = Some("btn-start".into());
@@ -79,8 +84,7 @@ fn cc_5_layers_and_states_matrix_across_m26_features() {
     h.editor.selection.layer = Some("about".into());
     h.editor.selection.object = Some("about-text".into());
     h.editor.ui.properties_tab = PropertiesTab::Object;
-    h.idle_frame();
-    h.idle_frame();
+    h.close_style_more();
 
     let panel = h.right_panel_rect();
     let lbl = h.find_text_in("Font size", panel).expect("Font size");

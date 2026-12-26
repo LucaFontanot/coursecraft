@@ -276,3 +276,27 @@ fn a_skipped_video_that_cannot_be_played_again_does_not_hold_next() {
         assert_eq!(p.can_next(), free_after, "locked {locked}, bar {bar}");
     }
 }
+
+#[test]
+fn an_action_that_moves_the_timeline_past_the_video_does_not_count() {
+    let mut c = course(json!([video("a", true), {
+        "id": "skip",
+        "kind": { "type": "button", "label": "Skip" },
+        "frame": { "x": 0, "y": 200, "w": 90, "h": 40 }
+    }]));
+    c.scenes[0].slides[0].triggers.push(
+        serde_json::from_value(json!({
+            "when": { "event": "click", "object": "skip" },
+            "action": { "action": "seek_timeline", "ms": 9000 }
+        }))
+        .expect("trigger"),
+    );
+    let mut p = started(&c);
+    at(&mut p, "a", 1000.0);
+    p.handle(&Input::Click {
+        object: "skip".into(),
+    });
+    at(&mut p, "a", 9100.0);
+    end(&mut p, "a");
+    assert!(!p.can_next());
+}

@@ -1047,6 +1047,7 @@ pub fn build_theme_pack<'a>(
         masters: pack_masters,
         templates: pack_templates,
         feedback_layouts: None,
+        components: Vec::new(),
         banks: Vec::new(),
         start_slide: None,
         quiz: None,

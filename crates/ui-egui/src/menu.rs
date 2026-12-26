@@ -2638,6 +2638,67 @@ fn render_arrange_extras(
     crate::widgets::checkbox(ui, &mut editor.ui.align_to_slide, tl!("Align to slide"));
 }
 
+fn render_project_extras(
+    editor: &mut Editor,
+    ui: &mut Ui,
+    action_to_run: &mut Option<(&'static str, Json)>,
+) {
+    ui.separator();
+    if ui.button(tl!("Theme colours…")).clicked() {
+        crate::theme_dialog::open_theme_colours(editor);
+        ui.close();
+    }
+    if ui.button(tl!("AI settings…")).clicked() {
+        editor.open_ai_settings();
+        ui.close();
+    }
+    if ui.button(tl!("Suggest alt text…")).clicked() {
+        editor.open_alt_text_dialog();
+        ui.close();
+    }
+    if ui.button(tl!("Translate with AI…")).clicked() {
+        editor.open_translate_dialog();
+        ui.close();
+    }
+    let template_slide = editor.selection.slide.clone();
+    let can_template = editor.session.course.play_slide(&template_slide).is_some();
+    if ui
+        .add_enabled(can_template, Button::new(tl!("Save as template")))
+        .on_disabled_hover_text(tl!("Select a slide first"))
+        .clicked()
+    {
+        *action_to_run = Some((
+            "template.save",
+            serde_json::json!({ "slide": template_slide }),
+        ));
+        ui.close();
+    }
+}
+
+/// Insert › Input.
+fn render_input_items(editor: &mut Editor, ui: &mut Ui) {
+    if ui.button(tl!("Text entry")).clicked() {
+        crate::input_insert::insert_text_entry(editor);
+        ui.close();
+    }
+    if ui.button(tl!("Slider")).clicked() {
+        crate::input_insert::insert_slider(editor);
+        ui.close();
+    }
+    if ui.button(tl!("Dial")).clicked() {
+        crate::input_insert::insert_dial(editor);
+        ui.close();
+    }
+    if ui.button(tl!("Checkbox")).clicked() {
+        crate::input_insert::insert_checkbox(editor);
+        ui.close();
+    }
+    if ui.button(tl!("Radio buttons")).clicked() {
+        crate::input_insert::insert_radio_group(editor);
+        ui.close();
+    }
+}
+
 fn render_extra_category_items(
     editor: &mut Editor,
     ui: &mut Ui,
@@ -2650,36 +2711,7 @@ fn render_extra_category_items(
     }
 
     if category == "Project" {
-        ui.separator();
-        if ui.button(tl!("Theme colours…")).clicked() {
-            crate::theme_dialog::open_theme_colours(editor);
-            ui.close();
-        }
-        if ui.button(tl!("AI settings…")).clicked() {
-            editor.open_ai_settings();
-            ui.close();
-        }
-        if ui.button(tl!("Suggest alt text…")).clicked() {
-            editor.open_alt_text_dialog();
-            ui.close();
-        }
-        if ui.button(tl!("Translate with AI…")).clicked() {
-            editor.open_translate_dialog();
-            ui.close();
-        }
-        let template_slide = editor.selection.slide.clone();
-        let can_template = editor.session.course.play_slide(&template_slide).is_some();
-        if ui
-            .add_enabled(can_template, Button::new(tl!("Save as template")))
-            .on_disabled_hover_text(tl!("Select a slide first"))
-            .clicked()
-        {
-            *action_to_run = Some((
-                "template.save",
-                serde_json::json!({ "slide": template_slide }),
-            ));
-            ui.close();
-        }
+        render_project_extras(editor, ui, action_to_run);
     }
 
     if category == "Insert" {
@@ -2774,30 +2806,9 @@ fn render_extra_category_items(
             ui.close();
         }
         ui.add_enabled_ui(!state_locked, |ui| {
-            ui.menu_button(tl!("Input"), |ui| {
-                if ui.button(tl!("Text entry")).clicked() {
-                    crate::input_insert::insert_text_entry(editor);
-                    ui.close();
-                }
-                if ui.button(tl!("Slider")).clicked() {
-                    crate::input_insert::insert_slider(editor);
-                    ui.close();
-                }
-                if ui.button(tl!("Dial")).clicked() {
-                    crate::input_insert::insert_dial(editor);
-                    ui.close();
-                }
-                if ui.button(tl!("Checkbox")).clicked() {
-                    crate::input_insert::insert_checkbox(editor);
-                    ui.close();
-                }
-                if ui.button(tl!("Radio buttons")).clicked() {
-                    crate::input_insert::insert_radio_group(editor);
-                    ui.close();
-                }
-            })
-            .response
-            .on_disabled_hover_text(state_tip);
+            ui.menu_button(tl!("Input"), |ui| render_input_items(editor, ui))
+                .response
+                .on_disabled_hover_text(state_tip);
         });
         if ui
             .add_enabled(!state_locked, egui::Button::new(tl!("Interaction…")))
@@ -2805,6 +2816,14 @@ fn render_extra_category_items(
             .clicked()
         {
             editor.ui.show_interaction_gallery = true;
+            ui.close();
+        }
+        if ui
+            .add_enabled(!state_locked, egui::Button::new(tl!("Components…")))
+            .on_disabled_hover_text(state_tip)
+            .clicked()
+        {
+            editor.ui.components.open = true;
             ui.close();
         }
         if ui

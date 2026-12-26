@@ -819,6 +819,18 @@ impl TestHarness {
         self.idle_frame();
     }
 
+    /// Close More… of Properties › Style, as an author finds it at first, so that the Text
+    /// section is in view.
+    pub fn close_style_more(&mut self) {
+        self.editor
+            .ui
+            .panels
+            .sections
+            .set_more_open(crate::panels::Section::ObjectStyle, false);
+        self.idle_frame();
+        self.idle_frame();
+    }
+
     /// Deliver a mouse wheel scroll event over `pos`. Negative `dy` scrolls downward.
     pub fn scroll_over(&mut self, pos: Pos2, dy: f32) {
         self.frame(vec![Event::PointerMoved(pos)]);

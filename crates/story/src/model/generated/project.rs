@@ -1972,17 +1972,17 @@ element! {
         ///
         /// ✅ Import: mapped. Seen as: token.
         data_type: VarDataType = "dataType",
-        /// `@defaultEmptyIfZero`: Shown empty when zero.
+        /// `@defaultEmptyIfZero`: Shown empty when zero → `empty_when_zero`.
         ///
-        /// 🟡 Import: ignored. Seen as: bool.
+        /// ✅ Import: mapped. Seen as: bool.
         default_empty_if_zero: Flag = "defaultEmptyIfZero",
         /// `@g`: Variable id, named by triggers and inputs.
         ///
         /// ✅ Import: parsed. Seen as: guid.
         g: Guid = "g",
-        /// `@isRandom`: Random initial number.
+        /// `@isRandom`: Random initial number → `random_start`.
         ///
-        /// 🟡 Import: ignored. Seen as: bool.
+        /// ✅ Import: mapped. Seen as: bool.
         is_random: Flag = "isRandom",
         /// `@name`: Name, made safe (`[A-Za-z0-9_-]`, unique); built-ins are dotted.
         ///
@@ -1992,13 +1992,13 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: empty, text, token.
         prop_path: String = "propPath",
-        /// `@randomMax`: Random initial number.
+        /// `@randomMax`: Random initial number → `random_start`.
         ///
-        /// 🟡 Import: ignored. Seen as: int [0.0 … 20.0].
+        /// ✅ Import: mapped. Seen as: int [0.0 … 20.0].
         random_max: Num = "randomMax",
-        /// `@randomMin`: Random initial number.
+        /// `@randomMin`: Random initial number → `random_start`.
         ///
-        /// 🟡 Import: ignored. Seen as: int [0.0 … 1.0].
+        /// ✅ Import: mapped. Seen as: int [0.0 … 1.0].
         random_min: Num = "randomMin",
         /// `@type`: Who owns it.
         ///

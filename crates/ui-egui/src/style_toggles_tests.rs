@@ -153,6 +153,7 @@ fn enter_inline_with_selection(harness: &mut TestHarness, start: usize, end: usi
 fn style_query_ignores_neighbours_and_handles_caret_boundaries() {
     let course = Course::from_json(BASE_COURSE).expect("valid course");
     let mut harness = TestHarness::new(course);
+    harness.close_style_more();
     let runs = setup_mixed_runs(&mut harness);
     let base = TextStyle::default();
 
@@ -186,6 +187,7 @@ fn style_query_ignores_neighbours_and_handles_caret_boundaries() {
 fn inspector_style_buttons_reflect_selection_and_toggle_cleanly_with_undo() {
     let course = Course::from_json(BASE_COURSE).expect("valid course");
     let mut harness = TestHarness::new(course);
+    harness.close_style_more();
     let original_runs = setup_mixed_runs(&mut harness);
 
     // Select "italic" (6..12) in inline edit: B must be active, I and U must be off!
@@ -224,6 +226,7 @@ fn inspector_style_buttons_reflect_selection_and_toggle_cleanly_with_undo() {
 fn selection_across_two_paragraphs_toggles_and_restores() {
     let course = Course::from_json(BASE_COURSE).expect("valid course");
     let mut harness = TestHarness::new(course);
+    harness.close_style_more();
     let original_runs = setup_mixed_runs(&mut harness);
 
     // Select "derline\nsecond" (17..31), spanning paragraph 0 (underline=true) and paragraph 1 (underline=false).
@@ -271,6 +274,7 @@ fn selection_across_two_paragraphs_toggles_and_restores() {
 fn caret_pending_style_applies_to_next_typed_characters() {
     let course = Course::from_json(BASE_COURSE).expect("valid course");
     let mut harness = TestHarness::new(course);
+    harness.close_style_more();
     setup_mixed_runs(&mut harness);
 
     // Place caret at index 9 inside "italic" (no selection).
@@ -333,6 +337,7 @@ fn widget_toggled(
 fn multi_run_mixed_selection_shows_mixed_state_and_applies_on_click() {
     let course = Course::from_json(BASE_COURSE).expect("valid course");
     let mut harness = TestHarness::new(course);
+    harness.close_style_more();
     // Run 0 "bold+ " (0..6): bold=true, italic=true
     // Run 1 "italic" (6..12): bold=true, italic=false
     // Run 2 " + " (12..15): bold=false, italic=true
@@ -416,6 +421,7 @@ fn multi_object_mixed_selection_shows_mixed_toggles_font_picker_and_drag_size() 
     }"##;
     let course = Course::from_json(json).expect("valid course");
     let mut harness = TestHarness::new(course);
+    harness.close_style_more();
     harness.editor.selection.slide = "s1".into();
     harness.editor.selection.set_many(["t1", "t2"]);
     harness.idle_frame();
@@ -506,6 +512,7 @@ fn style_buttons_have_tooltips_and_accessible_names_everywhere() {
     }"##;
     let course = Course::from_json(json).expect("valid course");
     let mut harness = TestHarness::new(course);
+    harness.close_style_more();
 
     // 1. Single-select text: all 6 style buttons have tooltips and accesskit labels.
     harness.editor.selection.slide = "s1".into();

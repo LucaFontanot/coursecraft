@@ -12,7 +12,7 @@ use coursecraft_course::{
 use super::pack::print_of;
 
 /// `base`, or `base-2`, `base-3` and so on: the first no slide or master has had.
-fn free_id(course: &Course, base: &str) -> String {
+pub(super) fn free_id(course: &Course, base: &str) -> String {
     let taken: BTreeSet<&str> = course.taken_slide_ids().collect();
     let base: String = base.chars().take(100).collect();
     std::iter::once(base.clone())
@@ -89,12 +89,12 @@ fn condition_uses_course_target(master: &Slide, cond: &Condition) -> bool {
             variable, value, ..
         } => {
             is_course_variable(master, variable)
-                || matches!(
-                    value,
-                    ValueSource::Variable { variable } if is_course_variable(master, variable)
-                )
+                || value
+                    .variables()
+                    .into_iter()
+                    .any(|name| is_course_variable(master, name))
         }
-        Condition::ObjectState { .. } => false,
+        Condition::ObjectState { .. } | Condition::ObjectVisited { .. } => false,
     }
 }
 
@@ -115,11 +115,10 @@ fn trigger_uses_course_target(master: &Slide, trigger: &Trigger) -> bool {
             variable, value, ..
         } => {
             is_course_variable(master, variable)
-                || matches!(
-                    value,
-                    Some(ValueSource::Variable { variable })
-                        if is_course_variable(master, variable)
-                )
+                || value
+                    .iter()
+                    .flat_map(ValueSource::variables)
+                    .any(|name| is_course_variable(master, name))
         }
         _ => false,
     };
@@ -134,7 +133,7 @@ fn trigger_uses_course_target(master: &Slide, trigger: &Trigger) -> bool {
 /// `unlink`, its links to named text styles (other than built-in ones), slide links, and
 /// source-course or invalid triggers are dropped (the text keeps its own look). Another
 /// course's style, slide, or variable of the same id is a different target.
-fn as_held(course: &Course, master: &Slide, unlink: bool) -> Slide {
+pub(super) fn as_held(course: &Course, master: &Slide, unlink: bool) -> Slide {
     let mut out = master.clone();
     out.pack.clear();
     out.uid.clear();
@@ -155,6 +154,8 @@ fn as_held(course: &Course, master: &Slide, unlink: bool) -> Slide {
         }
     }
     if unlink {
+        // Another course's components are not this one's: the copies become ordinary groups.
+        out.component_copies.clear();
         if let Some(overrides) = &mut out.player
             && let Some(NextRequirement::Variable { name }) = &overrides.next_requires
             && builtin_variable_kind(name).is_none()

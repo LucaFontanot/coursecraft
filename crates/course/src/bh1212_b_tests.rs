@@ -138,6 +138,8 @@ fn variable_with_100k_text_value_rejected() {
     c.variables.push(VariableDef {
         name: "huge_var".into(),
         value: Value::Text("A".repeat(100_000)),
+        random_start: None,
+        empty_when_zero: false,
     });
     assert!(
         !errors(&c).is_empty(),
@@ -337,6 +339,8 @@ fn checked_hostile_variable_names_and_empty_scene_rejected() {
         c.variables.push(VariableDef {
             name: bad_name.into(),
             value: Value::Number(0.0),
+            random_start: None,
+            empty_when_zero: false,
         });
         assert!(
             !errors(&c).is_empty(),
@@ -347,10 +351,14 @@ fn checked_hostile_variable_names_and_empty_scene_rejected() {
     c_dup.variables.push(VariableDef {
         name: "score".into(),
         value: Value::Number(0.0),
+        random_start: None,
+        empty_when_zero: false,
     });
     c_dup.variables.push(VariableDef {
         name: "score".into(),
         value: Value::Number(1.0),
+        random_start: None,
+        empty_when_zero: false,
     });
     assert!(!errors(&c_dup).is_empty());
 }

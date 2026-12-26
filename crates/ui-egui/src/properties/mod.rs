@@ -4238,6 +4238,7 @@ pub(crate) fn section_applies(editor: &Editor, section: crate::panels::Section) 
                                 .any(|id| s.object(id).is_some())
                     }))
         }
+        Section::ObjectComponent => crate::components_ui::section_applies(editor),
         Section::ObjectStates => single.is_some() && !editor.ui.master_view,
         Section::ObjectText => {
             !extra_selected && kind.is_some_and(|kind| section_applies_to(section, kind))
@@ -4606,6 +4607,7 @@ fn show_object_tab(
 
     if editor.selection.is_multi() {
         show_multi_properties(editor, ui, actions_to_run);
+        show_component_section(editor, ui, actions_to_run);
         return;
     }
 
@@ -4677,6 +4679,8 @@ fn show_object_tab(
         });
     }
 
+    show_component_section(editor, ui, actions_to_run);
+
     if section_applies(editor, Section::ObjectA11y) {
         show_section(editor, ui, Section::ObjectA11y, true, |editor, ui, rows| {
             a11y::show_object_a11y(editor, ui, rows, actions_to_run);
@@ -4692,6 +4696,24 @@ fn show_object_tab(
                 ui.label(RichText::new(&id).monospace().strong());
             });
         });
+    }
+}
+
+/// The Component section, when the selection is (part of) a copy of a component.
+fn show_component_section(
+    editor: &mut Editor,
+    ui: &mut Ui,
+    actions_to_run: &mut Vec<(&'static str, Json)>,
+) {
+    use crate::panels::Section;
+    if section_applies(editor, Section::ObjectComponent) {
+        show_section(
+            editor,
+            ui,
+            Section::ObjectComponent,
+            false,
+            |editor, ui, _| crate::components_ui::show_section(editor, ui, actions_to_run),
+        );
     }
 }
 

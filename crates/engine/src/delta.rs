@@ -12,11 +12,12 @@ use std::collections::BTreeMap;
 use std::mem::size_of;
 
 use coursecraft_course::{
-    BackgroundAudio, BackgroundLayer, BankDraw, Color, Comment, Course, CourseLanguage,
-    EditorSettings, Event, FillStyle, FontFace, GlossaryEntry, Group, Layer, MotionPath,
-    NamedTextStyle, Object, ObjectKind, PlayerSettings, Question, QuestionBank, QuestionDefaults,
-    QuizSet, QuizSettings, Resource, RevisitMode, Scene, Size, Slide, SlideCue, SlideCursor,
-    SlidePlayerOverrides, StateDef, Theme, TrackingSettings, Transition, Trigger, VariableDef,
+    BackgroundAudio, BackgroundLayer, BankDraw, Color, Comment, ComponentCopy, Course,
+    CourseLanguage, EditorSettings, Event, FillStyle, FontFace, GlossaryEntry, Group, Layer,
+    MotionPath, NamedTextStyle, Object, ObjectKind, PlayerSettings, Question, QuestionBank,
+    QuestionDefaults, QuizSet, QuizSettings, Resource, RevisitMode, Scene, Size, Slide, SlideCue,
+    SlideCursor, SlidePlayerOverrides, StateDef, Theme, TrackingSettings, Transition, Trigger,
+    VariableDef,
 };
 
 use crate::{EngineError, Result};
@@ -46,6 +47,8 @@ pub(crate) enum SlideLoc {
     },
     /// The hidden feedback layouts slide.
     FeedbackLayouts,
+    /// The original of a component.
+    Component(usize),
 }
 
 impl SlideLoc {
@@ -82,11 +85,15 @@ impl SlideLoc {
         {
             return Some(Self::FeedbackLayouts);
         }
+        if let Some(idx) = course.components.iter().position(|s| s.id == slide_id) {
+            return Some(Self::Component(idx));
+        }
         None
     }
 
     /// Locate an editable slide by id in the exact precedence order used by
-    /// [`Course::slide_mut`]: scenes, then banks, then masters (never templates).
+    /// [`Course::slide_mut`]: scenes, then banks, then masters, the feedback
+    /// layouts and components (never templates).
     #[must_use]
     pub(crate) fn find_editable(course: &Course, slide_id: &str) -> Option<Self> {
         for (scene_idx, scene) in course.scenes.iter().enumerate() {
@@ -115,6 +122,9 @@ impl SlideLoc {
         {
             return Some(Self::FeedbackLayouts);
         }
+        if let Some(idx) = course.components.iter().position(|s| s.id == slide_id) {
+            return Some(Self::Component(idx));
+        }
         None
     }
 }
@@ -129,6 +139,7 @@ pub(crate) fn slide_at(course: &Course, loc: SlideLoc) -> Option<&Slide> {
         SlideLoc::Master(idx) => course.masters.get(idx),
         SlideLoc::Template(idx) => course.templates.get(idx),
         SlideLoc::FeedbackLayouts => course.feedback_layouts.as_ref(),
+        SlideLoc::Component(idx) => course.components.get(idx),
         SlideLoc::BankSlide { bank, slide } => {
             course.banks.get(bank).and_then(|b| b.slides.get(slide))
         }
@@ -146,6 +157,7 @@ pub(crate) fn slide_at_mut(course: &mut Course, loc: SlideLoc) -> Option<&mut Sl
         SlideLoc::Master(idx) => course.masters.get_mut(idx),
         SlideLoc::Template(idx) => course.templates.get_mut(idx),
         SlideLoc::FeedbackLayouts => course.feedback_layouts.as_mut(),
+        SlideLoc::Component(idx) => course.components.get_mut(idx),
         SlideLoc::BankSlide { bank, slide } => course
             .banks
             .get_mut(bank)
@@ -191,6 +203,7 @@ pub(crate) struct SlideFieldPatch {
     pub(crate) hide_from_menu: Option<bool>,
     pub(crate) hide_master_graphics: Option<bool>,
     pub(crate) hidden_placeholders: Option<Vec<String>>,
+    pub(crate) component_copies: Option<Vec<ComponentCopy>>,
     pub(crate) preserve: Option<bool>,
     pub(crate) cursor: Option<Option<SlideCursor>>,
     pub(crate) title_from_slide: Option<Option<bool>>,
@@ -220,6 +233,7 @@ impl SlideFieldPatch {
             hide_from_menu,
             hide_master_graphics,
             hidden_placeholders,
+            component_copies,
             preserve,
             cursor,
             title_from_slide,
@@ -246,6 +260,7 @@ impl SlideFieldPatch {
             && hide_from_menu.is_none()
             && hide_master_graphics.is_none()
             && hidden_placeholders.is_none()
+            && component_copies.is_none()
             && preserve.is_none()
             && cursor.is_none()
             && title_from_slide.is_none()
@@ -280,6 +295,7 @@ impl SlideFieldPatch {
             hide_from_menu: p_hide_from_menu,
             hide_master_graphics: p_hide_master_graphics,
             hidden_placeholders: p_hidden_placeholders,
+            component_copies: p_component_copies,
             preserve: p_preserve,
             cursor: p_cursor,
             title_from_slide: p_title_from_slide,
@@ -308,6 +324,7 @@ impl SlideFieldPatch {
             hide_from_menu,
             hide_master_graphics,
             hidden_placeholders,
+            component_copies,
             preserve,
             cursor,
             title_from_slide,
@@ -333,6 +350,7 @@ impl SlideFieldPatch {
         swap_if_some(p_hide_from_menu, hide_from_menu);
         swap_if_some(p_hide_master_graphics, hide_master_graphics);
         swap_if_some(p_hidden_placeholders, hidden_placeholders);
+        swap_if_some(p_component_copies, component_copies);
         swap_if_some(p_preserve, preserve);
         swap_if_some(p_cursor, cursor);
         swap_if_some(p_title_from_slide, title_from_slide);
@@ -386,6 +404,9 @@ impl SlideFieldPatch {
         }
         if let Some(ids) = &self.hidden_placeholders {
             total = total.saturating_add(estimate_placeholder_ids(ids));
+        }
+        if let Some(copies) = &self.component_copies {
+            total = total.saturating_add(estimate_component_copies(copies));
         }
         if let Some(notes) = &self.notes {
             total = total.saturating_add(notes.capacity());
@@ -470,6 +491,7 @@ impl SlideDelta {
             hide_from_menu: b_hide_from_menu,
             hide_master_graphics: b_hide_master_graphics,
             hidden_placeholders: b_hidden_placeholders,
+            component_copies: b_component_copies,
             preserve: b_preserve,
             cursor: b_cursor,
             title_from_slide: b_title_from_slide,
@@ -498,6 +520,7 @@ impl SlideDelta {
             hide_from_menu: a_hide_from_menu,
             hide_master_graphics: a_hide_master_graphics,
             hidden_placeholders: a_hidden_placeholders,
+            component_copies: a_component_copies,
             preserve: a_preserve,
             cursor: a_cursor,
             title_from_slide: a_title_from_slide,
@@ -524,6 +547,7 @@ impl SlideDelta {
             || b_hide_from_menu != *a_hide_from_menu
             || b_hide_master_graphics != *a_hide_master_graphics
             || b_hidden_placeholders != *a_hidden_placeholders
+            || b_component_copies != *a_component_copies
             || b_preserve != *a_preserve
             || b_cursor != *a_cursor
             || b_title_from_slide != *a_title_from_slide
@@ -561,6 +585,7 @@ impl SlideDelta {
                     a_hidden_placeholders,
                     &mut any,
                 ),
+                component_copies: diff_field(b_component_copies, a_component_copies, &mut any),
                 hide_master_graphics: diff_field(
                     b_hide_master_graphics,
                     a_hide_master_graphics,
@@ -597,6 +622,7 @@ impl SlideDelta {
             hide_from_menu: b_hide_from_menu,
             hide_master_graphics: b_hide_master_graphics,
             hidden_placeholders: b_hidden_placeholders,
+            component_copies: b_component_copies,
             preserve: b_preserve,
             cursor: b_cursor,
             title_from_slide: b_title_from_slide,
@@ -755,6 +781,7 @@ fn slide_cue_changes_only(before: &Slide, after: &Slide) -> bool {
         hide_from_menu,
         hide_master_graphics,
         hidden_placeholders,
+        component_copies,
         preserve,
         cursor,
         title_from_slide,
@@ -782,6 +809,7 @@ fn slide_cue_changes_only(before: &Slide, after: &Slide) -> bool {
         || hide_from_menu != &after.hide_from_menu
         || hide_master_graphics != &after.hide_master_graphics
         || hidden_placeholders != &after.hidden_placeholders
+        || component_copies != &after.component_copies
         || preserve != &after.preserve
         || cursor != &after.cursor
         || title_from_slide != &after.title_from_slide
@@ -1108,6 +1136,7 @@ impl CourseHeaderSnapshot {
             templates: _,
             banks: _,
             feedback_layouts: _,
+            components: _,
             start_slide,
             quiz,
             quizzes,
@@ -1192,6 +1221,7 @@ impl CourseHeaderSnapshot {
             templates: _,
             banks: _,
             feedback_layouts: _,
+            components: _,
             start_slide,
             quiz,
             quizzes,
@@ -1306,6 +1336,7 @@ impl CourseHeaderPatch {
             templates: _,
             banks: _,
             feedback_layouts: _,
+            components: _,
             start_slide: a_start_slide,
             quiz: a_quiz,
             quizzes: a_quizzes,
@@ -1393,6 +1424,7 @@ impl CourseHeaderPatch {
             templates: _,
             banks: _,
             feedback_layouts: _,
+            components: _,
             start_slide,
             quiz,
             quizzes,
@@ -2219,7 +2251,10 @@ impl CourseDelta {
         }
         // The feedback layouts slide is created, reset or removed as a whole: the exact
         // fallback keeps those rare edits simple. Edits inside it are `SlideChange`s.
-        if before.feedback_layouts != after.feedback_layouts {
+        // A component's edit reaches slides anywhere in the course.
+        if before.feedback_layouts != after.feedback_layouts
+            || before.components != after.components
+        {
             return Some(Self::FullCourse(Box::new(before)));
         }
 
@@ -2263,6 +2298,7 @@ impl CourseDelta {
             templates: b_templates,
             banks: b_banks,
             feedback_layouts: _,
+            components: _,
             start_slide: b_start_slide,
             quiz: b_quiz,
             quizzes: b_quizzes,
@@ -3294,6 +3330,29 @@ fn estimate_placeholder_ids(ids: &[String]) -> usize {
     })
 }
 
+fn estimate_component_copies(copies: &[ComponentCopy]) -> usize {
+    copies.iter().fold(estimate_vec_plain(copies), |bytes, c| {
+        c.parts.iter().fold(
+            c.moved
+                .iter()
+                .fold(bytes, |bytes, id| {
+                    bytes
+                        .saturating_add(size_of::<String>())
+                        .saturating_add(id.capacity())
+                })
+                .saturating_add(estimate_vec_plain(&c.triggers))
+                .saturating_add(c.group.capacity())
+                .saturating_add(c.component.capacity()),
+            |bytes, (part, id)| {
+                bytes
+                    .saturating_add(size_of::<(String, String)>())
+                    .saturating_add(part.capacity())
+                    .saturating_add(id.capacity())
+            },
+        )
+    })
+}
+
 fn estimate_opt_string(opt: &Option<String>) -> usize {
     opt.as_ref().map_or(0, String::capacity)
 }
@@ -3511,6 +3570,7 @@ pub(crate) fn estimate_slide(slide: &Slide) -> usize {
         .saturating_add(slide.title.capacity())
         .saturating_add(slide.notes.capacity())
         .saturating_add(estimate_placeholder_ids(&slide.hidden_placeholders))
+        .saturating_add(estimate_component_copies(&slide.component_copies))
         .saturating_add(estimate_opt_string(&slide.master))
         .saturating_add(obj_bytes)
         .saturating_add(layer_bytes)
@@ -3585,6 +3645,9 @@ fn estimate_course(course: &Course) -> usize {
     }
     for b in &course.banks {
         total = total.saturating_add(estimate_bank(b));
+    }
+    for c in &course.components {
+        total = total.saturating_add(estimate_slide(c));
     }
     total
 }
@@ -3700,6 +3763,7 @@ mod tests {
             hide_from_menu: false,
             hide_master_graphics: false,
             hidden_placeholders: Vec::new(),
+            component_copies: Vec::new(),
             preserve: false,
             cursor: None,
             title_from_slide: None,
@@ -4169,6 +4233,8 @@ mod tests {
             c.variables.push(VariableDef {
                 name: "score".to_owned(),
                 value: Value::Number(42.0),
+                random_start: None,
+                empty_when_zero: false,
             });
         });
         // 6. start_slide
@@ -4707,6 +4773,7 @@ mod tests {
             hide_from_menu: None,
             hide_master_graphics: None,
             hidden_placeholders: None,
+            component_copies: None,
             preserve: None,
             cursor: None,
             title_from_slide: None,

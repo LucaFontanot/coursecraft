@@ -670,6 +670,8 @@ fn collect_percent_vars(text: &str, out: &mut HashSet<String>) {
                     && let Some(slice) = bytes.get(i + 1..j)
                     && let Ok(name) = std::str::from_utf8(slice)
                 {
+                    // `%name:format%` watches the variable, whatever the format.
+                    let name = name.split_once(':').map_or(name, |(name, _)| name);
                     out.insert(name.to_owned());
                     i = j + 1;
                     continue;

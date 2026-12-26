@@ -133,13 +133,40 @@ pub(super) fn show_outline_extra(
     ui.push_id((id, "outline_gradient"), |ui| {
         let stops = match &mut extra.gradient {
             Some(FillStyle::Linear { angle, stops }) => {
-                drag_row(ui, "Angle", angle, 1.0, 1.0, "°", 0.0..=360.0, &mut out);
+                drag_row(
+                    ui,
+                    tl!("Angle"),
+                    angle,
+                    1.0,
+                    1.0,
+                    "°",
+                    0.0..=360.0,
+                    &mut out,
+                );
                 stops
             }
             Some(FillStyle::Radial { center, stops }) => {
                 let [x, y] = center;
-                drag_row(ui, "Centre X", x, 100.0, 1.0, " %", 0.0..=100.0, &mut out);
-                drag_row(ui, "Centre Y", y, 100.0, 1.0, " %", 0.0..=100.0, &mut out);
+                drag_row(
+                    ui,
+                    tl!("Centre X"),
+                    x,
+                    100.0,
+                    1.0,
+                    " %",
+                    0.0..=100.0,
+                    &mut out,
+                );
+                drag_row(
+                    ui,
+                    tl!("Centre Y"),
+                    y,
+                    100.0,
+                    1.0,
+                    " %",
+                    0.0..=100.0,
+                    &mut out,
+                );
                 stops
             }
             _ => return,

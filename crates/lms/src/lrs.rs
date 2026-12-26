@@ -352,6 +352,7 @@ impl XapiBridge {
                 }
                 Effect::SlideEntered { .. }
                 | Effect::StateChanged { .. }
+                | Effect::ObjectVisited { .. }
                 | Effect::VariableChanged { .. }
                 | Effect::LightboxOpened { .. }
                 | Effect::LightboxClosed { .. }

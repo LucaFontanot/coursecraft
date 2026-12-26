@@ -2263,6 +2263,7 @@ fn published_view<'c>(
         rest.fonts.clear();
         rest.templates.clear();
         rest.feedback_layouts = None;
+        rest.drop_components();
         rest.comments.clear();
         if let Ok(json) = rest.to_json_compact() {
             let json = json.to_lowercase();
@@ -2353,6 +2354,7 @@ fn prepare_published_course_json(
     if !pruned
         && course.templates.is_empty()
         && course.feedback_layouts.is_none()
+        && !course.has_component_data()
         && (for_review || course.comments.is_empty())
         && !needs_lrs_change
     {
@@ -2361,6 +2363,7 @@ fn prepare_published_course_json(
     let mut published = course.clone();
     published.templates.clear();
     published.feedback_layouts = None;
+    published.drop_components();
     // Review comments are authoring-only and never travel in a package. A
     // review copy is the one exception: it carries them so earlier rounds show.
     if !for_review {
@@ -4149,7 +4152,8 @@ fn author_face_chars(
     media: &[(String, Arc<[u8]>)],
 ) -> Option<Vec<char>> {
     use coursecraft_course::{
-        ObjectKind, QuestionKind, ValueKind, builtin_variable_kind, variable_reference_spans,
+        ObjectKind, QuestionKind, ValueKind, builtin_variable_kind, variable_reference_name,
+        variable_reference_spans,
     };
     let labels = languages::shown_labels(course);
     let label = |key: &str| languages::label_in_all(course, &labels, key);
@@ -4158,7 +4162,7 @@ fn author_face_chars(
     let mut push_text = |text: &str| {
         seen.extend(text.chars().filter(|ch| !ch.is_control()));
         for span in variable_reference_spans(text) {
-            let name = text[span].trim_matches('%');
+            let name = variable_reference_name(&text[span]);
             let kind = builtin_variable_kind(name).or_else(|| {
                 course
                     .variables
@@ -4167,7 +4171,7 @@ fn author_face_chars(
                     .map(|v| v.value.kind())
             });
             match kind {
-                Some(ValueKind::Number) => seen.extend("-0123456789.,%".chars()),
+                Some(ValueKind::Number) => seen.extend("-0123456789.,:%".chars()),
                 Some(ValueKind::Bool) => seen.extend("truefalse".chars()),
                 Some(ValueKind::Text) | None => unbounded = true,
             }

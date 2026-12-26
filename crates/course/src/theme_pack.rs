@@ -349,6 +349,7 @@ fn check_extra_content(course: &Course, out: &mut Vec<Issue>) {
         masters: _,
         templates: _,
         feedback_layouts,
+        components,
         banks,
         start_slide,
         quiz,
@@ -374,6 +375,7 @@ fn check_extra_content(course: &Course, out: &mut Vec<Issue>) {
         ("variables", !variables.is_empty()),
         ("banks", !banks.is_empty()),
         ("feedback_layouts", feedback_layouts.is_some()),
+        ("components", !components.is_empty()),
         ("start_slide", start_slide.is_some()),
         ("quiz", quiz.is_some()),
         ("quizzes", !quizzes.is_empty()),
@@ -637,6 +639,10 @@ fn check_template_trigger(
         | Action::Emphasize { .. }
         | Action::PauseTimeline { .. }
         | Action::ResumeTimeline { .. }
+        | Action::SeekTimeline { .. }
+        | Action::StopAllMedia
+        | Action::SetFocus { .. }
+        | Action::ResetObjectStates
         | Action::SubmitQuestion
         | Action::PrintSlide
         | Action::CloseLightbox

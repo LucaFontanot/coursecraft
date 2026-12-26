@@ -111,7 +111,7 @@ pub fn check_logic_guard(course: &Course) -> Vec<Issue> {
     issues
 }
 
-fn push_warning(issues: &mut Vec<Issue>, path: String, message: String) {
+pub(crate) fn push_warning(issues: &mut Vec<Issue>, path: String, message: String) {
     issues.push(Issue {
         severity: Severity::Warning,
         path,
@@ -178,6 +178,7 @@ pub(crate) fn check_slide_logic(
     check_unshown_layers(slide, prefix, issues);
     check_modal_layer_traps(slide, prefix, &layer_map, issues);
     check_variable_cycles(slide, prefix, issues);
+    crate::layer_loops::check_layer_loops(slide, prefix, issues);
     check_double_click_keyboard(slide, prefix, issues);
 }
 
@@ -242,7 +243,14 @@ struct VarEdge<'a> {
 fn set_keeps_changing(op: VarOp, value: Option<&ValueSource>) -> bool {
     match op {
         VarOp::Assign => matches!(value, Some(ValueSource::Random { .. })),
-        VarOp::Add | VarOp::Subtract | VarOp::Multiply | VarOp::Divide | VarOp::Toggle => true,
+        VarOp::Add
+        | VarOp::Subtract
+        | VarOp::Multiply
+        | VarOp::Divide
+        | VarOp::Toggle
+        | VarOp::Append => true,
+        // Doing these again with the same value changes nothing more.
+        VarOp::Modulo | VarOp::Min | VarOp::Max | VarOp::Round | VarOp::Absolute => false,
     }
 }
 
@@ -530,7 +538,11 @@ fn event_reachable_while_modal(event: &Event, layer: &Layer) -> bool {
         | Event::VariableChanges { .. }
         | Event::CueReached { .. }
         | Event::StateChanges { .. }
+        | Event::MediaStarts { .. }
+        | Event::MediaPauses { .. }
+        | Event::MediaReaches { .. }
         | Event::AnimationCompletes { .. } => true,
+        Event::LayerShown { layer: shown } => *shown == layer.id,
         Event::Click { object }
         | Event::DoubleClick { object }
         | Event::ClickOutside { object }
@@ -538,6 +550,10 @@ fn event_reachable_while_modal(event: &Event, layer: &Layer) -> bool {
         | Event::HoverEnd { object }
         | Event::MarkerOpened { object }
         | Event::MarkerClosed { object }
+        | Event::FocusGained { object }
+        | Event::FocusLost { object }
+        | Event::RightClick { object }
+        | Event::SliderReleased { object }
         | Event::DroppedOn { object, .. } => {
             layer.objects.iter().any(|o| o.id == *object)
                 || layer.groups.iter().any(|g| g.id == *object)
@@ -786,7 +802,7 @@ fn collect_condition_vars<'a>(cond: &'a Condition, depth: usize, visit: &mut imp
                 visit(rhs);
             }
         }
-        Condition::ObjectState { .. } => {}
+        Condition::ObjectState { .. } | Condition::ObjectVisited { .. } => {}
     }
 }
 
@@ -960,7 +976,18 @@ impl Hash for EventKey<'_> {
             | Event::HoverEnd { object }
             | Event::MediaEnds { object }
             | Event::MarkerOpened { object }
+            | Event::FocusGained { object }
+            | Event::FocusLost { object }
+            | Event::MediaStarts { object }
+            | Event::MediaPauses { object }
+            | Event::RightClick { object }
+            | Event::SliderReleased { object }
             | Event::MarkerClosed { object } => object.hash(state),
+            Event::MediaReaches { object, ms } => {
+                object.hash(state);
+                ms.hash(state);
+            }
+            Event::LayerShown { layer } | Event::LayerHidden { layer } => layer.hash(state),
             Event::VariableChanges { variable } => variable.hash(state),
             Event::StateChanges { object, to } => {
                 object.hash(state);
@@ -985,7 +1012,7 @@ impl Hash for EventKey<'_> {
                 first.hash(state);
                 second.hash(state);
             }
-            Event::Submit => {}
+            Event::Submit | Event::SlideLeft => {}
             Event::AnimationCompletes { object, path } => {
                 object.hash(state);
                 path.hash(state);

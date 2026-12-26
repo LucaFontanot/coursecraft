@@ -24,6 +24,7 @@ pub(crate) fn minimal_course(title: &str) -> Course {
                 hide_from_menu: false,
                 hide_master_graphics: false,
                 hidden_placeholders: Vec::new(),
+                component_copies: Vec::new(),
                 preserve: false,
                 cursor: None,
                 title_from_slide: None,
@@ -52,6 +53,7 @@ pub(crate) fn minimal_course(title: &str) -> Course {
         masters: Vec::new(),
         templates: Vec::new(),
         feedback_layouts: None,
+        components: Vec::new(),
         banks: Vec::new(),
         start_slide: None,
         quiz: None,
@@ -7259,6 +7261,8 @@ fn m104_s5_marker_and_variable_glyphs_ship() {
     course.variables.push(VariableDef {
         name: "word".into(),
         value: Value::Text("ƃ".into()),
+        random_start: None,
+        empty_when_zero: false,
     });
     let slide = &mut course.scenes[0].slides[0];
     if let ObjectKind::Text { paragraphs, .. } = &mut slide.objects[0].kind {
@@ -8179,6 +8183,8 @@ fn m106_s9_runtime_substitutions() {
         course.variables.push(VariableDef {
             name: name.into(),
             value: initial,
+            random_start: None,
+            empty_when_zero: false,
         });
         let result = auto_embed_fonts(&course, Some(&provider));
         let bytes = &result.embedded_files[0].1;

@@ -2151,6 +2151,7 @@ fn has_pointer_trigger(slide: &Slide, id: &str) -> bool {
     all_triggers(slide).any(|trigger| match &trigger.when {
         Event::Click { object }
         | Event::DoubleClick { object }
+        | Event::RightClick { object }
         | Event::HoverStart { object, .. }
         | Event::HoverEnd { object } => object.as_str() == id,
         _ => false,
@@ -2183,13 +2184,14 @@ fn is_question_target(slide: &Slide, id: &str) -> bool {
 
 fn has_pause_or_stop(slide: &Slide, id: &str) -> bool {
     all_triggers(slide).any(|trigger| {
-        matches!(
-            &trigger.action,
+        match &trigger.action {
             crate::Action::PauseMedia { object }
             | crate::Action::ToggleMedia { object }
-            | crate::Action::StopMedia { object }
-                if object.as_str() == id
-        )
+            | crate::Action::StopMedia { object } => object.as_str() == id,
+            // It leaves the background audio playing.
+            crate::Action::StopAllMedia => id != crate::BACKGROUND_AUDIO_ID,
+            _ => false,
+        }
     })
 }
 

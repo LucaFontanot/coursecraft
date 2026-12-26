@@ -35,6 +35,7 @@ mod language_media;
 mod language_names;
 #[cfg(test)]
 mod language_tests;
+mod layer_loops;
 pub mod logic_guard;
 mod media;
 mod media_edit;
@@ -169,7 +170,8 @@ pub use model::{
     Baseline, Bevel, BevelProfile, BlendMode, BuiltinCursor, BulletIcon, ButtonIcon,
     ButtonIconPosition, CHOICE_PICTURE_MAX_ALT, CHROME_STRINGS, CURSOR_MAX_DRAW_PX, CellBorders,
     Choice, ChoicePicture, ChromeMode, CmpOp, Color, Comment, CommentStatus, CompletionStatus,
-    Condition, ConnectorStyle, Course, CropRect, Cue, DEFAULT_COLUMN_GAP, DEFAULT_MARKER_DOT_SIZE,
+    ComponentAspect, ComponentCopy, ComponentError, Condition, ConnectorStyle, CopyMarks,
+    CopyTotals, Course, CropRect, Cue, DEFAULT_COLUMN_GAP, DEFAULT_MARKER_DOT_SIZE,
     DEFAULT_SLIDER_HANDLE_SIZE, DEFAULT_TAB_INTERVAL, DEFAULT_TIMER_DURATION_MS, DashStyle,
     DefaultShapeStyle, Direction, DragItem, DragSpec, Easing, EditorSettings, Effect3d, Emphasis,
     EmphasisEffect, Event, ExternalLrsSettings, FRAME_THICKNESS_RANGE, FeedbackMode, FillStyle,
@@ -178,40 +180,42 @@ pub use model::{
     ICON_MAX_PATH, ICON_VIEW_BOX, IconBackground, IconBackgroundShape, IconStyle, InOut, InputKind,
     LIGHT_BAR_COLOR, LIGHT_BAR_TEXT_COLOR, LOTTIE_MAX_SPEED, LOTTIE_MIN_SPEED, Layer,
     LayerPresentation, LineCap, LineEnd, LineHeight, LineJoin, Link, ListKind, LmsStatus,
-    MAX_3D_DEPTH, MAX_3D_PERSPECTIVE, MAX_3D_TILT, MAX_BACKDROP_BLUR, MAX_BACKDROPS_PER_SLIDE,
-    MAX_BACKGROUND_LAYERS, MAX_BEVEL_SIZE, MAX_CELL_MARGIN, MAX_COLUMN_GAP, MAX_COMMENT_DATE_CHARS,
-    MAX_COMMENT_ID_CHARS, MAX_COMMENT_REVIEWER_BYTES, MAX_COMMENT_TEXT_BYTES, MAX_COMMENTS,
-    MAX_CUES, MAX_EMPHASIS_PER_OBJECT, MAX_EMPHASIS_REPEAT, MAX_FONT_FACES, MAX_FONT_FAMILY_CHARS,
-    MAX_GLOW_SIZE, MAX_GRADIENT_STOPS, MAX_HIDDEN_BASE_OBJECT_ID_BYTES, MAX_HIDDEN_BASE_OBJECTS,
-    MAX_INPUT_CHARS, MAX_JAVASCRIPT_BYTES, MAX_LETTER_SPACING, MAX_MARKER_LABEL_WIDTH,
-    MAX_MEDIA_CUTS, MAX_MEDIA_SPLITS, MAX_OBJECT_FRAME_SIZE, MAX_OUTLINE_WIDTH, MAX_PALETTE_COLORS,
+    MAX_3D_DEPTH, MAX_3D_PERSPECTIVE, MAX_3D_TILT, MAX_APPENDED_TEXT_BYTES, MAX_BACKDROP_BLUR,
+    MAX_BACKDROPS_PER_SLIDE, MAX_BACKGROUND_LAYERS, MAX_BEVEL_SIZE, MAX_CELL_MARGIN,
+    MAX_COLUMN_GAP, MAX_COMMENT_DATE_CHARS, MAX_COMMENT_ID_CHARS, MAX_COMMENT_REVIEWER_BYTES,
+    MAX_COMMENT_TEXT_BYTES, MAX_COMMENTS, MAX_COMPONENT_COPY_OBJECTS, MAX_COMPONENT_COPY_TRIGGERS,
+    MAX_COMPONENT_OBJECTS, MAX_COMPONENTS, MAX_CUES, MAX_EMPHASIS_PER_OBJECT, MAX_EMPHASIS_REPEAT,
+    MAX_FONT_FACES, MAX_FONT_FAMILY_CHARS, MAX_GLOW_SIZE, MAX_GRADIENT_STOPS,
+    MAX_HIDDEN_BASE_OBJECT_ID_BYTES, MAX_HIDDEN_BASE_OBJECTS, MAX_INPUT_CHARS,
+    MAX_JAVASCRIPT_BYTES, MAX_LETTER_SPACING, MAX_MARKER_LABEL_WIDTH, MAX_MEDIA_CUTS,
+    MAX_MEDIA_SPLITS, MAX_OBJECT_FRAME_SIZE, MAX_OUTLINE_WIDTH, MAX_PALETTE_COLORS,
     MAX_PARAGRAPH_SPACING, MAX_QUESTION_PENALTY, MAX_QUIZ_SETS, MAX_QUIZ_TIME_LIMIT_S,
-    MAX_RADIO_OPTIONS, MAX_REFLECTION_BLUR, MAX_REFLECTION_GAP, MAX_SCROLL_CONTENT_HEIGHT,
-    MAX_SHADOW_BLUR, MAX_SHADOW_OFFSET, MAX_SHADOWS_PER_OBJECT, MAX_SLIDER_HANDLE_SIZE,
-    MAX_SOFT_EDGE, MAX_STACKED_LETTERS, MAX_STATE_EXTRAS, MAX_STATE_NAME_CHARS, MAX_STATE_SCALE,
-    MAX_STATE_TRANSITION_MS, MAX_STATES_PER_OBJECT, MAX_TAB_INTERVAL, MAX_TAB_POS, MAX_TAB_STOPS,
-    MAX_TEXT_COLUMNS, MAX_TEXT_SIZE, MAX_TEXT_STYLES, MAX_TIMELINE_DURATION_MS,
-    MAX_TIMER_DURATION_MS, MAX_TRIM_MS, MIN_IMAGE_QUALITY, MIN_LETTER_SPACING,
-    MIN_MARKER_LABEL_WIDTH, MIN_MEDIA_CUT_MS, MIN_MEDIA_KEPT_MS, MIN_QUIZ_TIME_LIMIT_S,
-    MIN_RADIO_OPTIONS, MIN_SLIDER_HANDLE_SIZE, MIN_STATE_FRAME_SIZE, MIN_STATE_SCALE,
-    MIN_TAB_INTERVAL, MOTION_CURVE_STEPS, MarkerIcon, MarkerLabelSide, MatchPair, MediaCompression,
-    MediaCut, MeterStyle, MotionPath, MotionPathRestart, NamedTextStyle, NavMode, NextRequirement,
-    NumberScheme, NumericAnswer, NumericCondition, OPTIONAL_THEME_COLOR_SLOTS, Object,
-    ObjectFeedback, ObjectKind, Orientation, Outline, PARAGRAPH_MARGIN_MAX, PATH_MAX_POINTS,
-    PATH_MIN_POINTS, PICTURE_ADJUST_LIMIT, PaletteColor, Paragraph, ParagraphDirection, Path,
-    PathPoint, PathStyle, PathSubpath, PictureAdjust, PictureFillMode, PictureFrame,
-    PlaceholderKind, PlayerLayout, PlayerSettings, PlayerTheme, Point, PublishScope,
+    MAX_RADIO_OPTIONS, MAX_REFLECTION_BLUR, MAX_REFLECTION_GAP, MAX_ROUND_DECIMALS,
+    MAX_SCROLL_CONTENT_HEIGHT, MAX_SHADOW_BLUR, MAX_SHADOW_OFFSET, MAX_SHADOWS_PER_OBJECT,
+    MAX_SLIDER_HANDLE_SIZE, MAX_SOFT_EDGE, MAX_STACKED_LETTERS, MAX_STATE_EXTRAS,
+    MAX_STATE_NAME_CHARS, MAX_STATE_SCALE, MAX_STATE_TRANSITION_MS, MAX_STATES_PER_OBJECT,
+    MAX_TAB_INTERVAL, MAX_TAB_POS, MAX_TAB_STOPS, MAX_TEXT_COLUMNS, MAX_TEXT_SIZE, MAX_TEXT_STYLES,
+    MAX_TIMELINE_DURATION_MS, MAX_TIMER_DURATION_MS, MAX_TRIM_MS, MIN_IMAGE_QUALITY,
+    MIN_LETTER_SPACING, MIN_MARKER_LABEL_WIDTH, MIN_MEDIA_CUT_MS, MIN_MEDIA_KEPT_MS,
+    MIN_QUIZ_TIME_LIMIT_S, MIN_RADIO_OPTIONS, MIN_SLIDER_HANDLE_SIZE, MIN_STATE_FRAME_SIZE,
+    MIN_STATE_SCALE, MIN_TAB_INTERVAL, MOTION_CURVE_STEPS, MarkerIcon, MarkerLabelSide, MatchPair,
+    MediaCompression, MediaCut, MeterStyle, MotionPath, MotionPathRestart, NamedTextStyle, NavMode,
+    NextRequirement, NumberScheme, NumericAnswer, NumericCondition, OPTIONAL_THEME_COLOR_SLOTS,
+    Object, ObjectFeedback, ObjectKind, Orientation, Outline, PARAGRAPH_MARGIN_MAX,
+    PATH_MAX_POINTS, PATH_MIN_POINTS, PICTURE_ADJUST_LIMIT, PaletteColor, Paragraph,
+    ParagraphDirection, Path, PathPoint, PathStyle, PathSubpath, PictureAdjust, PictureFillMode,
+    PictureFrame, PlaceholderKind, PlayerLayout, PlayerSettings, PlayerTheme, Point, PublishScope,
     PublishSettings, Question, QuestionBank, QuestionDefaults, QuestionKind, QuizSet, QuizSettings,
-    QuizTracking, RANDOM_BOUND_LIMIT, REFLECTION_SIZE_RANGE, RadioOption, RandomRange, Recolor,
-    Rect, Reflection, Resource, ResourceTarget, ResumeMode, RevealShape, RevisitMode,
-    SCHEMA_VERSION, SPOTLIGHT_DEFAULT_OPACITY, SPOTLIGHT_DEFAULT_PADDING, SPOTLIGHT_MAX_PADDING,
-    Scene, Scoring, ScrollBar, SeekMode, SeekbarBehaviour, Sequence, Shadow, ShadowLayer,
-    ShapeKind, ShapeText, Size, Slide, SlideCue, SlideCursor, SlidePlayerOverrides, SlideTarget,
-    SlidesViewedTracking, SpotlightHole, StateDef, StateExtra, StateExtraKind, TABLE_CELL_MARGIN,
-    TABLE_MAX_AXIS, TABLE_MAX_CELLS, TABLE_MIN_FRACTION, TabStop, TabStopKind, TableBorders,
-    TableCell, TablePreset, TableRow, TableStyle, TextCaps, TextDirection, TextInsets, TextRun,
-    TextStyle, Theme, ThemeColorSlot, TimelineTarget, TimerFormat, Timing, TrackingRule,
-    TrackingSettings, Transition, TransitionEffect, Trigger, Trim, UnderlineStyle,
+    QuizTracking, RANDOM_BOUND_LIMIT, REFLECTION_SIZE_RANGE, RadioOption, RandomBound, RandomRange,
+    RandomStart, Recolor, Rect, Reflection, Resource, ResourceTarget, ResumeMode, RevealShape,
+    RevisitMode, SCHEMA_VERSION, SPOTLIGHT_DEFAULT_OPACITY, SPOTLIGHT_DEFAULT_PADDING,
+    SPOTLIGHT_MAX_PADDING, Scene, Scoring, ScrollBar, SeekMode, SeekbarBehaviour, Sequence, Shadow,
+    ShadowLayer, ShapeKind, ShapeText, Size, Slide, SlideCue, SlideCursor, SlidePlayerOverrides,
+    SlideTarget, SlidesViewedTracking, SpotlightHole, StateDef, StateExtra, StateExtraKind,
+    TABLE_CELL_MARGIN, TABLE_MAX_AXIS, TABLE_MAX_CELLS, TABLE_MIN_FRACTION, TabStop, TabStopKind,
+    TableBorders, TableCell, TablePreset, TableRow, TableStyle, TextCaps, TextDirection,
+    TextInsets, TextRun, TextStyle, Theme, ThemeColorSlot, TimelineTarget, TimerFormat, Timing,
+    TrackingRule, TrackingSettings, Transition, TransitionEffect, Trigger, Trim, UnderlineStyle,
     VALID_TRIGGER_KEYS, VAlign, Value, ValueKind, ValueSource, VarOp, VariableDef, VideoControls,
     VideoHost, WEB_DEFAULT_ENTRY, WEB_MAX_BYTES, WEB_MAX_FILES, WebSource, WordBankSegment,
     best_draw_total, chrome_string_default, clamp_frame_thickness, clamp_letter_spacing,
@@ -224,11 +228,12 @@ pub use model::{
     is_safe_media_path, is_timer_remaining_variable_on, is_valid_link_url, is_valid_trigger_key,
     is_valid_web_entry, is_valid_web_folder_path, is_valid_web_url, language_uses_decimal_comma,
     nearest_weight, normalize_rotation, normalize_table_fractions, normalize_web_url,
-    normalize_weight, path_frame_and_points, placeholders, run_weight, safe_clamp, safe_clamp_ord,
-    snap_to_step, sort_and_repair_cues, table_cell_is_visible, table_cell_owners,
-    table_fraction_offsets, timer_id_for_remaining_variable, timer_remaining_seconds,
-    timer_remaining_variable, video_host, video_watch_url, web_folder_within_caps,
-    word_bank_blanks_of, word_bank_segments, youtube_embed_id,
+    normalize_weight, objects_asked_visited, path_frame_and_points, placeholders, round_decimals,
+    run_weight, safe_clamp, safe_clamp_ord, snap_to_step, sort_and_repair_cues,
+    table_cell_is_visible, table_cell_owners, table_fraction_offsets,
+    timer_id_for_remaining_variable, timer_remaining_seconds, timer_remaining_variable, video_host,
+    video_watch_url, web_folder_within_caps, word_bank_blanks_of, word_bank_segments,
+    youtube_embed_id,
 };
 pub use model::{
     CourseLanguage, LanguageFile, MAX_COURSE_LANGUAGES, MAX_LANGUAGE_MEDIA,
@@ -258,8 +263,9 @@ pub use shapes::{
 pub use strings::{
     Hit, Location, MAX_HITS, PLAYER_LABEL_PREFIX, ReplaceOutcome, StringItem, StringTarget,
     course_string_locations, course_strings, find_in_course, find_matches,
-    parse_variable_reference_at, player_label_strings, replace_in_target, snippet, string_mut,
-    variable_reference_spans, visit_text_runs,
+    parse_formatted_reference_at, parse_variable_reference_at, player_label_strings,
+    replace_in_target, snippet, string_mut, variable_reference_name, variable_reference_spans,
+    visit_text_runs,
 };
 pub use table_style::{CellLook, CellPlace, TABLE_PRESETS, TableStyleOptions, cell_look};
 pub use text::{
@@ -413,6 +419,7 @@ pub fn media_references(course: &Course) -> Vec<MediaReference> {
                     SlideContainer::SceneSlide { number } => format!("Slide {number}"),
                     SlideContainer::Master => format!("Master \"{name}\""),
                     SlideContainer::Template => format!("Template \"{name}\""),
+                    SlideContainer::Component => format!("Component \"{name}\""),
                     SlideContainer::FeedbackLayouts => "Feedback layouts".to_owned(),
                     SlideContainer::Bank { bank } => {
                         let bank_name = slide_place_name(&bank.title, &bank.id);
@@ -432,6 +439,7 @@ pub fn media_references(course: &Course) -> Vec<MediaReference> {
                     SlideContainer::SceneSlide { number } => format!("Slide {number}"),
                     SlideContainer::Master => format!("Master \"{name}\""),
                     SlideContainer::Template => format!("Template \"{name}\""),
+                    SlideContainer::Component => format!("Component \"{name}\""),
                     SlideContainer::FeedbackLayouts => "Feedback layouts".to_owned(),
                     SlideContainer::Bank { bank } => {
                         let bank_name = slide_place_name(&bank.title, &bank.id);
@@ -453,6 +461,7 @@ pub fn media_references(course: &Course) -> Vec<MediaReference> {
                     SlideContainer::SceneSlide { number } => format!("Slide {number}"),
                     SlideContainer::Master => format!("Master \"{name}\""),
                     SlideContainer::Template => format!("Template \"{name}\""),
+                    SlideContainer::Component => format!("Component \"{name}\""),
                     SlideContainer::FeedbackLayouts => "Feedback layouts".to_owned(),
                     SlideContainer::Bank { bank } => {
                         let bank_name = slide_place_name(&bank.title, &bank.id);
@@ -482,6 +491,10 @@ pub fn media_references(course: &Course) -> Vec<MediaReference> {
                     SlideContainer::Template => {
                         let name = slide.map_or("", |s| slide_place_name(&s.title, &s.id));
                         format!("Template \"{name}\"")
+                    }
+                    SlideContainer::Component => {
+                        let name = slide.map_or("", |s| slide_place_name(&s.title, &s.id));
+                        format!("Component \"{name}\"")
                     }
                     SlideContainer::FeedbackLayouts => "Feedback layouts".to_owned(),
                     SlideContainer::Bank { bank } => {
@@ -593,7 +606,8 @@ impl Course {
             )
             .chain(self.masters.iter_mut())
             .chain(self.templates.iter_mut())
-            .chain(self.feedback_layouts.iter_mut());
+            .chain(self.feedback_layouts.iter_mut())
+            .chain(self.components.iter_mut());
         for slide in slides {
             for (idx, layer) in slide.layers.iter_mut().enumerate() {
                 if layer.name.trim().is_empty() {
@@ -1071,6 +1085,7 @@ impl Course {
             .chain(self.masters.iter().map(|s| s.id.as_str()))
             .chain(self.templates.iter().map(|s| s.id.as_str()))
             .chain(self.feedback_layouts.iter().map(|s| s.id.as_str()))
+            .chain(self.components.iter().map(|s| s.id.as_str()))
             .chain(
                 self.banks
                     .iter()
@@ -1108,12 +1123,14 @@ impl Course {
     }
 
     /// Find a slide the editor can edit: a scene slide first, then a bank
-    /// slide, then a master. Templates are never found here.
+    /// slide, then a master, the feedback layouts, then a component. Templates are never
+    /// found here.
     #[must_use]
     pub fn slide(&self, id: &str) -> Option<&Slide> {
         self.play_slide(id)
             .or_else(|| self.master(id))
             .or_else(|| self.feedback_layouts.as_ref().filter(|s| s.id == id))
+            .or_else(|| self.component(id))
     }
 
     #[must_use]
@@ -1143,7 +1160,10 @@ impl Course {
         if let Some(m) = self.masters.iter_mut().find(|s| s.id == id) {
             return Some(m);
         }
-        self.feedback_layouts.as_mut().filter(|s| s.id == id)
+        if let Some(layouts) = self.feedback_layouts.as_mut().filter(|s| s.id == id) {
+            return Some(layouts);
+        }
+        self.components.iter_mut().find(|s| s.id == id)
     }
 
     /// The background a slide draws with: its own, else its master's, else the
@@ -1843,6 +1863,8 @@ mod m41_choice_picture_tests;
 mod m41_cursor_tests;
 #[cfg(test)]
 mod m51_logic_guard_tests;
+#[cfg(test)]
+mod m57_trigger_validation_tests;
 #[cfg(test)]
 mod m60_effects_tests;
 #[cfg(test)]

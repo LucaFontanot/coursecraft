@@ -135,6 +135,7 @@ fn make_empty_slide(id: &str, title: &str) -> Slide {
         hide_from_menu: false,
         hide_master_graphics: false,
         hidden_placeholders: Vec::new(),
+        component_copies: Vec::new(),
         preserve: false,
         cursor: None,
         title_from_slide: None,
@@ -328,6 +329,21 @@ fn fixture_for(id: &str) -> Session {
         }
         s = Session::new(s.course.clone());
     }
+    if id.starts_with("component.") && id != "component.create" {
+        s.execute(
+            "component.create",
+            &json!({ "slide": "slide1", "objects": ["obj_shape"], "name": "Badge" }),
+        )
+        .expect("a component to work on");
+        let slide = &mut s.course.scenes[0].slides[0];
+        slide.component_copies[0].group = "badge_copy".into();
+        if let Some(o) = slide.objects.iter_mut().find(|o| o.id == "obj_shape") {
+            o.group = Some("badge_copy".into());
+            // Something of its own for `component.reset` to undo.
+            o.name = "Own name".into();
+        }
+        s = Session::new(s.course.clone());
+    }
     if id == "master.duplicate_layout" {
         s.execute("master.add_layout", &json!({ "master": "master1" }))
             .expect("a layout to duplicate");
@@ -441,14 +457,20 @@ fn fixture_session() -> Session {
         VariableDef {
             name: "var1".into(),
             value: Value::Number(1.0),
+            random_start: None,
+            empty_when_zero: false,
         },
         VariableDef {
             name: "var_text".into(),
             value: Value::Text(String::new()),
+            random_start: None,
+            empty_when_zero: false,
         },
         VariableDef {
             name: "var_unused".into(),
             value: Value::Bool(false),
+            random_start: None,
+            empty_when_zero: false,
         },
     ];
     c.resources = vec![
@@ -1565,6 +1587,30 @@ fn command_cases() -> Vec<(&'static str, Json)> {
         ("feedback_layouts.init", json!({})),
         ("feedback_layouts.reset", json!({ "kind": "correct" })),
         ("feedback_layouts.apply", json!({ "kind": "correct" })),
+        (
+            "component.create",
+            json!({ "slide": "slide1", "objects": ["obj_shape"], "name": "Badge" }),
+        ),
+        (
+            "component.insert",
+            json!({ "component": "component1", "slide": "slide2" }),
+        ),
+        (
+            "component.rename",
+            json!({ "component": "component1", "name": "Seal" }),
+        ),
+        (
+            "component.delete",
+            json!({ "component": "component1", "copies": "keep" }),
+        ),
+        (
+            "component.detach",
+            json!({ "slide": "slide1", "group": "badge_copy" }),
+        ),
+        (
+            "component.reset",
+            json!({ "slide": "slide1", "group": "badge_copy" }),
+        ),
         ("master.add", json!({ "title": "Master 2" })),
         (
             "master.add_layout",
@@ -2255,6 +2301,10 @@ fn command_cases() -> Vec<(&'static str, Json)> {
             json!({ "name": "score_flag", "value": false }),
         ),
         ("variable.set_value", json!({ "name": "var1", "value": 42 })),
+        (
+            "variable.set_options",
+            json!({ "name": "var1", "random_start": { "min": 1, "max": 6 }, "empty_when_zero": true }),
+        ),
         (
             "variable.rename",
             json!({ "name": "var1", "new_name": "var1_renamed" }),

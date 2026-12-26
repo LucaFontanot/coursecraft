@@ -279,6 +279,7 @@ fn slide_label(container: SlideContainer<'_>, slide: Option<&Slide>, object: &Ob
             }
         }
         SlideContainer::Template => "a slide template".to_owned(),
+        SlideContainer::Component => "a component".to_owned(),
         SlideContainer::FeedbackLayouts => "a feedback layout slide".to_owned(),
         SlideContainer::Detached => "the slide it is used on".to_owned(),
     };

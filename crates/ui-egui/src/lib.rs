@@ -39,6 +39,7 @@ mod clipboard_media_tests;
 pub mod coach;
 pub(crate) mod command_search;
 pub mod comments_panel;
+pub mod components_ui;
 pub mod connect_agent;
 mod content_region;
 pub mod contrast_fix;
@@ -465,6 +466,8 @@ mod m41_question_form_tests;
 #[cfg(test)]
 mod m41_question_media_tests;
 #[cfg(test)]
+mod m57_trigger_editor_tests;
+#[cfg(test)]
 mod m89_t2_tests;
 #[cfg(test)]
 mod m91_hotspot_tests;
@@ -483,6 +486,8 @@ mod bugfix_motion_transition_tests;
 mod bugfix_multi_text_tests;
 #[cfg(test)]
 mod chart_ui_tests;
+#[cfg(test)]
+mod components_ui_tests;
 #[cfg(test)]
 mod m101_a11y_tests;
 #[cfg(test)]
@@ -2111,6 +2116,8 @@ impl Editor {
         scene: Option<String>,
         after: Option<String>,
     ) {
+        // A saved template does not carry components: its copies are ordinary groups here.
+        slide.component_copies.clear();
         let prev_media_len = self.media.len();
         let mut renames = std::collections::HashMap::new();
         let mut media_added = false;
@@ -4442,6 +4449,7 @@ impl Editor {
             .chain(self.session.course.masters.iter())
             .chain(self.session.course.templates.iter())
             .chain(self.session.course.feedback_layouts.iter())
+            .chain(self.session.course.components.iter())
             .any(slide_uses)
     }
 
@@ -4627,6 +4635,7 @@ impl Editor {
         self.ui.master_view = false;
         self.ui.feedback_layouts_view = false;
         self.ui.pending_apply_feedback = None;
+        self.ui.components.editing = None;
         let remembered = self.ui.master_view_return_slide.take();
         let target = remembered
             .filter(|id| self.session.course.play_slide(id).is_some())
@@ -5600,7 +5609,9 @@ impl Editor {
             if self.ui.feedback_layouts_view {
                 self.repair_feedback_layouts_selection();
             } else if self.ui.master_view {
-                if self.session.course.master(&self.selection.slide).is_none() {
+                if !self.repair_component_view()
+                    && self.session.course.master(&self.selection.slide).is_none()
+                {
                     let first = self
                         .session
                         .course
@@ -6482,6 +6493,7 @@ impl Editor {
         slides::show_master_delete_dialog(self, ui.ctx());
         slides::show_delete_unused_masters_dialog(self, ui.ctx());
         feedback_layouts::show_apply_dialog(self, ui.ctx());
+        components_ui::show(self, ui.ctx());
 
         // Delete-cue confirmation (kept top-level so switching tabs never orphans modal_dialog_open)
         timeline::show_cue_delete_confirm_window(self, ui.ctx());

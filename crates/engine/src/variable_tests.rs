@@ -113,3 +113,53 @@ fn duplicate_picks_a_free_name_and_delete_refuses_used() {
     );
     ok(&mut s, "variable.delete", json!({ "name": "v_copy" }));
 }
+
+#[test]
+fn start_options_are_for_numbers_and_follow_the_variable() {
+    let mut s = session();
+    ok(
+        &mut s,
+        "variable.add",
+        json!({ "name": "dice", "value": 1 }),
+    );
+    ok(
+        &mut s,
+        "variable.set_options",
+        json!({ "name": "dice", "random_start": { "min": 1, "max": 6 }, "empty_when_zero": true }),
+    );
+    // A field left out keeps its setting.
+    ok(
+        &mut s,
+        "variable.set_options",
+        json!({ "name": "dice", "empty_when_zero": false }),
+    );
+    let bounds = |s: &Session, name: &str| {
+        s.course
+            .variable(name)
+            .and_then(|v| v.random_start)
+            .and_then(|r| r.whole_bounds())
+    };
+    assert_eq!(bounds(&s, "dice"), Some((1, 6)));
+    ok(&mut s, "variable.duplicate", json!({ "name": "dice" }));
+    assert_eq!(bounds(&s, "dice_copy"), Some((1, 6)));
+    ok(
+        &mut s,
+        "variable.set_options",
+        json!({ "name": "dice", "random_start": null }),
+    );
+    assert_eq!(bounds(&s, "dice"), None);
+    // Another type drops the options, and takes none.
+    ok(
+        &mut s,
+        "variable.change_type",
+        json!({ "name": "dice_copy", "value": "text" }),
+    );
+    assert_eq!(bounds(&s, "dice_copy"), None);
+    assert!(
+        s.execute(
+            "variable.set_options",
+            &json!({ "name": "dice_copy", "empty_when_zero": true })
+        )
+        .is_err()
+    );
+}

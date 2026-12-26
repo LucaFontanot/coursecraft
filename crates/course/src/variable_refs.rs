@@ -14,14 +14,31 @@
 
 use std::collections::BTreeMap;
 
-use crate::strings::{StringTarget, course_string_locations, string_mut, variable_reference_spans};
+use crate::strings::{
+    StringTarget, course_string_locations, string_mut, variable_reference_name,
+    variable_reference_spans,
+};
 use crate::{
     Action, Condition, Course, Event, NextRequirement, Object, ObjectKind, Slide, Trigger,
     ValueSource,
 };
 
 macro_rules! define_walk {
-    ($course_fn:ident, $slide_fn:ident, $object_fn:ident, $trigger_fn:ident, $condition_fn:ident; $($m:tt)?) => {
+    ($course_fn:ident, $slide_fn:ident, $object_fn:ident, $trigger_fn:ident, $condition_fn:ident, $value_fn:ident; $($m:tt)?) => {
+        fn $value_fn(value: & $($m)? ValueSource, f: &mut dyn FnMut(& $($m)? String)) {
+            match value {
+                ValueSource::Constant(_) => {}
+                ValueSource::Variable { variable } => f(variable),
+                ValueSource::Random { random } => {
+                    for bound in [& $($m)? random.min, & $($m)? random.max] {
+                        if let crate::RandomBound::Variable { variable } = bound {
+                            f(variable);
+                        }
+                    }
+                }
+            }
+        }
+
         fn $slide_fn(slide: & $($m)? Slide, f: &mut dyn FnMut(& $($m)? String)) {
             if let Some(player) = & $($m)? slide.player
                 && let Some(NextRequirement::Variable { name }) = & $($m)? player.next_requires
@@ -67,8 +84,8 @@ macro_rules! define_walk {
             }
             if let Action::SetVariable { variable, value, .. } = & $($m)? trigger.action {
                 f(variable);
-                if let Some(ValueSource::Variable { variable }) = value {
-                    f(variable);
+                if let Some(value) = value {
+                    $value_fn(value, f);
                 }
             }
             if let Some(condition) = & $($m)? trigger.condition {
@@ -86,16 +103,15 @@ macro_rules! define_walk {
                 Condition::Not(inner) => $condition_fn(inner, f),
                 Condition::Compare { variable, value, .. } => {
                     f(variable);
-                    if let ValueSource::Variable { variable } = value {
-                        f(variable);
-                    }
+                    $value_fn(value, f);
                 }
-                Condition::ObjectState { .. } => {}
+                Condition::ObjectState { .. } | Condition::ObjectVisited { .. } => {}
             }
         }
 
         /// Visit every variable name stored in a field of `course`: the Next
-        /// rule, the completion variable, then scene slides, masters, templates and bank slides.
+        /// rule, the completion variable, then scene slides, masters, templates, components and
+        /// bank slides.
         pub fn $course_fn(course: & $($m)? Course, f: &mut dyn FnMut(& $($m)? String)) {
             if let NextRequirement::Variable { name } = & $($m)? course.player.next_requires {
                 f(name);
@@ -117,6 +133,9 @@ macro_rules! define_walk {
             for slide in & $($m)? course.feedback_layouts {
                 $slide_fn(slide, f);
             }
+            for slide in & $($m)? course.components {
+                $slide_fn(slide, f);
+            }
             for bank in & $($m)? course.banks {
                 for slide in & $($m)? bank.slides {
                     $slide_fn(slide, f);
@@ -126,8 +145,8 @@ macro_rules! define_walk {
     };
 }
 
-define_walk!(visit_variable_fields, slide_fields, object_fields, trigger_fields, condition_fields;);
-define_walk!(visit_variable_fields_mut, slide_fields_mut, object_fields_mut, trigger_fields_mut, condition_fields_mut; mut);
+define_walk!(visit_variable_fields, slide_fields, object_fields, trigger_fields, condition_fields, value_fields;);
+define_walk!(visit_variable_fields_mut, slide_fields_mut, object_fields_mut, trigger_fields_mut, condition_fields_mut, value_fields_mut; mut);
 
 /// How many times each variable name is used in `course`: stored fields plus
 /// `%Name%` references in text. Names that are not variables (built-ins,
@@ -142,11 +161,8 @@ pub fn variable_use_counts(course: &Course) -> BTreeMap<String, usize> {
     visit_variable_fields(course, &mut |name| bump(name));
     for item in crate::strings::course_strings(course) {
         for span in variable_reference_spans(&item.text) {
-            if let Some(name) = item
-                .text
-                .get(span.start.saturating_add(1)..span.end.saturating_sub(1))
-            {
-                bump(name);
+            if let Some(reference) = item.text.get(span) {
+                bump(variable_reference_name(reference));
             }
         }
     }
@@ -212,11 +228,12 @@ fn rename_in_translations(course: &mut Course, old: &str, new: &str) {
     }
 }
 
-/// Replace each `%old%` reference in `text` with `%new%`; returns how many.
+/// Replace each `%old%` reference in `text` with `%new%`, keeping its number format;
+/// returns how many.
 fn rename_in_text(text: &mut String, old: &str, new: &str) -> usize {
     let spans: Vec<_> = variable_reference_spans(text)
         .into_iter()
-        .filter(|s| text.get(s.start.saturating_add(1)..s.end.saturating_sub(1)) == Some(old))
+        .filter(|s| text.get(s.clone()).map(variable_reference_name) == Some(old))
         .collect();
     if spans.is_empty() {
         return 0;
@@ -227,7 +244,9 @@ fn rename_in_text(text: &mut String, old: &str, new: &str) -> usize {
         out.push_str(text.get(last..span.start).unwrap_or_default());
         out.push('%');
         out.push_str(new);
-        out.push('%');
+        // The rest of the reference: `:format%`, or the closing `%`.
+        let rest = span.start.saturating_add(1).saturating_add(old.len());
+        out.push_str(text.get(rest..span.end).unwrap_or("%"));
         last = span.end;
     }
     out.push_str(text.get(last..).unwrap_or_default());
@@ -245,5 +264,8 @@ mod tests {
         assert_eq!(rename_in_text(&mut t, "a", "score"), 2);
         assert_eq!(t, "%score% and %ab% cost 100%% %score%");
         assert_eq!(rename_in_text(&mut t, "zz", "y"), 0);
+        let mut t = "%a:0.00% %a:mm:ss%".to_owned();
+        assert_eq!(rename_in_text(&mut t, "a", "time"), 2);
+        assert_eq!(t, "%time:0.00% %time:mm:ss%");
     }
 }

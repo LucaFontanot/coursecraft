@@ -38,7 +38,10 @@
 //!     has its reports worked out from the rest of the progress on resume. Bit 4 of the
 //!     flags is set when this part is there only for one after it, because the course has
 //!     handled no input.
-//! 14. `visited_objects`: a varint count, 0 when nothing is saved and section 15 follows.
+//! 14. `visited_objects`, only when there are any or section 15 follows: varint count of
+//!     slides (0 only when section 15 follows), then for each: slide index (varint),
+//!     [`layout_key`] (u16 LE), varint count, then the object indices (varints, numbered
+//!     as in part 8). The sections 11 to 13 are then always there.
 //! 15. `language`, only when the learner picked another than the main language: varint
 //!     length and the language tag. The sections 11 to 14 are then always there. A tag the
 //!     course does not offer is dropped.
@@ -420,7 +423,9 @@ pub(super) fn encode(course: &Course, st: &PlayerState) -> String {
     // A session that has not started has nothing to say about its reports.
     let settled = st.tracking_reports.settled;
     let language = saved_language(course, st);
-    let reports = settled || language.is_some();
+    let visited = visited_objects(&slides, st);
+    // The sections 14 and 15 can only be told from section 13 when that is there too.
+    let reports = settled || !visited.is_empty() || language.is_some();
     let more = reports || !videos.is_empty();
     if more || !st.quiz_clocks.is_empty() {
         encode_varint(st.quiz_clocks.len() as u64, &mut buf);
@@ -444,6 +449,7 @@ pub(super) fn encode(course: &Course, st: &PlayerState) -> String {
     if reports {
         push_reports(&mut buf, st);
     }
+    push_visited_objects(&visited, language.is_some(), &mut buf);
     push_language(language, &mut buf);
 
     format!("{SUSPEND_PREFIX}{}", encode_base64url(&buf))
@@ -461,8 +467,6 @@ fn saved_language<'a>(course: &'a Course, st: &PlayerState) -> Option<&'a str> {
 /// The last section, left out for the main language.
 fn push_language(language: Option<&str>, buf: &mut Vec<u8>) {
     if let Some(tag) = language {
-        // Section 14, with nothing in it.
-        encode_varint(0, buf);
         encode_varint(tag.len() as u64, buf);
         buf.extend_from_slice(tag.as_bytes());
     }
@@ -470,9 +474,6 @@ fn push_language(language: Option<&str>, buf: &mut Vec<u8>) {
 
 /// Reads what [`push_language`] wrote. Called only when bytes remain.
 fn read_language(c: &mut Cursor<'_>) -> Result<String, SuspendError> {
-    if c.read_varint()? != 0 {
-        return Err(SuspendError::CorruptData);
-    }
     let len = c.read_bounded_count()?;
     if len == 0 || len > coursecraft_course::MAX_LANGUAGE_TAG_BYTES {
         return Err(SuspendError::CorruptData);
@@ -482,6 +483,112 @@ fn read_language(c: &mut Cursor<'_>) -> Result<String, SuspendError> {
         .filter(|tag| coursecraft_course::is_language_tag_valid(tag))
         .map(str::to_owned)
         .ok_or(SuspendError::CorruptData)
+}
+
+/// One slide's visited objects: slide index, layout key, object indices.
+type SavedVisited = (usize, u16, Vec<u64>);
+
+/// The objects `object_visited` conditions ask about that were visited, by slide.
+fn visited_objects(slides: &[&Slide], st: &PlayerState) -> Vec<SavedVisited> {
+    let mut saved = Vec::new();
+    for (slide_idx, slide) in slides.iter().enumerate() {
+        let Some(visited) = st.visited_objects.get(&slide.id) else {
+            continue;
+        };
+        let indices: Vec<u64> = unit_ids(slide)
+            .enumerate()
+            .filter(|(_, id)| visited.contains(*id))
+            .map(|(i, _)| i as u64)
+            .collect();
+        if !indices.is_empty() {
+            saved.push((slide_idx, layout_key(slide), indices));
+        }
+    }
+    saved
+}
+
+/// Left out when nothing was visited and `more` says that no section follows.
+fn push_visited_objects(saved: &[SavedVisited], more: bool, buf: &mut Vec<u8>) {
+    if saved.is_empty() && !more {
+        return;
+    }
+    encode_varint(saved.len() as u64, buf);
+    for (slide_idx, layout, indices) in saved {
+        encode_varint(*slide_idx as u64, buf);
+        push_u16(buf, *layout);
+        encode_varint(indices.len() as u64, buf);
+        for i in indices {
+            encode_varint(*i, buf);
+        }
+    }
+}
+
+/// Reads what [`push_visited_objects`] wrote, for a play order of `n` slides. Called only
+/// when bytes remain: the section is empty only before another one, so a count of 0 at the end
+/// is not valid.
+fn read_visited_objects(c: &mut Cursor<'_>, n: usize) -> Result<Vec<SavedVisited>, SuspendError> {
+    let count = c.read_bounded_count()?;
+    if count == 0 && c.is_empty() {
+        return Err(SuspendError::TrailingBytes);
+    }
+    let mut out = Vec::with_capacity(count);
+    for _ in 0..count {
+        let slide = c.read_index(n)?;
+        let layout = c.read_u16()?;
+        let entries = c.read_bounded_count()?;
+        let mut list = Vec::with_capacity(entries);
+        for _ in 0..entries {
+            list.push(c.read_varint()?);
+        }
+        out.push((slide, layout, list));
+    }
+    Ok(out)
+}
+
+/// Puts the saved visited objects into `st`. `mapped` turns a saved slide index into the
+/// current one. A changed slide starts with nothing visited, as its object states start
+/// afresh; with `strict` (the same build) it is corrupt data.
+fn apply_visited_objects(
+    slides: &[&Slide],
+    mapped: impl Fn(usize) -> Option<usize>,
+    saved: &[SavedVisited],
+    strict: bool,
+    st: &mut PlayerState,
+) -> Result<(), SuspendError> {
+    for (i, layout, indices) in saved {
+        let Some(slide) = mapped(*i).and_then(|j| slides.get(j)) else {
+            continue;
+        };
+        if layout_key(slide) != *layout {
+            if strict {
+                return Err(SuspendError::InvalidObjectIndex);
+            }
+            continue;
+        }
+        let ids: Vec<&str> = unit_ids(slide).collect();
+        for index in indices {
+            match usize::try_from(*index).ok().and_then(|i| ids.get(i)) {
+                Some(id) => {
+                    st.visited_objects
+                        .entry(slide.id.clone())
+                        .or_default()
+                        .insert((*id).to_owned());
+                }
+                None if strict => return Err(SuspendError::InvalidObjectIndex),
+                None => {}
+            }
+        }
+    }
+    Ok(())
+}
+
+/// The ids of the slide's objects, then of its interactive groups: the object numbering.
+fn unit_ids(slide: &Slide) -> impl Iterator<Item = &str> {
+    slide_objects(slide).map(|o| o.id.as_str()).chain(
+        slide_interactive_groups(slide)
+            .into_iter()
+            .map(|g| g.id.as_str()),
+    )
 }
 
 /// What the completion options reported, and the quiz result that waits.
@@ -534,6 +641,7 @@ struct Saved {
     /// Whether the slides-viewed option reported, and the other reports.
     reports: Option<(bool, TrackingReports)>,
     language: Option<String>,
+    visited_objects: Vec<SavedVisited>,
 }
 
 impl Cursor<'_> {
@@ -709,6 +817,11 @@ fn read_saved(raw: &[u8]) -> Result<Saved, SuspendError> {
     } else {
         Some(read_reports(&mut c)?)
     };
+    let visited_objects = if c.is_empty() {
+        Vec::new()
+    } else {
+        read_visited_objects(&mut c, n)?
+    };
     let language = if c.is_empty() {
         None
     } else {
@@ -731,6 +844,7 @@ fn read_saved(raw: &[u8]) -> Result<Saved, SuspendError> {
         videos,
         reports,
         language,
+        visited_objects,
     })
 }
 
@@ -894,6 +1008,7 @@ pub(super) fn decode(
         .as_deref()
         .and_then(|tag| course.course_language(tag))
         .map(|language| language.tag.clone());
+    apply_visited_objects(&slides, mapped, &saved.visited_objects, strict, &mut st)?;
 
     super::normalize_button_sets(&slides, &mut st);
 

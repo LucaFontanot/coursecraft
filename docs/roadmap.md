@@ -988,8 +988,10 @@ Already done since the first comparison: local text to speech (Kokoro, `kokoro_v
 
 **Larger, each a milestone:**
 
-- **Components**: reusable object groups with instances, per-instance overrides (text, picture,
+- ✅ **Components**: reusable object groups with instances, per-instance overrides (text, picture,
   fill, visibility) with "same as the component", and editing the original once for every copy.
+  Built: `docs/spec/course-model.md` › Components. Still open: components in saved slide templates
+  and theme packs.
 - **Combined completion rules and video guard**: all or any of slides finished, a share of slides
   viewed, a quiz score and a variable (today `TrackingSettings` is "any" and has no variable
   rule); a `NextRequirement` that holds Next until each video on the slide has played its whole
@@ -1118,29 +1120,34 @@ effect registry, background audio, glossary terms, resources that are files, med
 The importer reports events and actions CourseCraft has no word for. Add them, and round out
 the trigger language so it covers what other tools do and more.
 
-- New events: **focus lost** and **focus gained** on any focusable object (text entry, slider,
+- New events, **built (2026-12-26)** except player button pressed: **focus lost** and **focus gained** on any focusable object (text entry, slider,
   button; also for keyboard-only learners); **leaves slide** (fires before the next slide's
   entry, can still change variables and report); **layer shown** and **layer hidden**; **media
   starts**, **media paused** and **media reaches a time** (cue on audio, not only video);
   **double click** and **right click / long press**; **slider released** (once per drag, beside
   the existing variable change); **player button pressed** (Next, Previous, Submit, Menu) so an
   author can replace the player's own action on one slide (see M58).
-- New actions: **seek timeline** to a time, a cue point or the end, on the base or a layer
+- New actions (**built (2026-12-26)**: seek to a time on the base or a layer timeline, set focus,
+  stop all media, reset object states; the background audio pauses and resumes with the media
+  actions; open: seek to a cue point, open file, window options, show layer options):
+  **seek timeline** to a time, a cue point or the end, on the base or a layer
   timeline; **restart course** (built in M82: clears progress, variables, question results and
   suspend data; the confirmation option stays here); **open file** (a course resource) and window options for Open URL
   (same window, new tab, popup with a size; browser controls on or off); **set focus** to an
   object (accessibility); **stop all media**; **pause / resume background audio**; **reset
   object states** on the slide; **show layer** with per-action options (hide others, keep).
+- Variables: **random start value** and **empty text when zero**, both **built (2026-12-26)**.
 - Set variable: **random number** (whole numbers between two values **built (2026-12-03)**:
-  `{ "random": { "min", "max" } }`, editor and `.story` import; between two variables still
-  to do), **append text**, **round** (to n decimals), **modulo**, **min / max**,
-  **absolute value**, **clamp**; and **format** for `%var%` references (decimals, thousands
-  separator, leading zeros, time `mm:ss` from milliseconds).
+  `{ "random": { "min", "max" } }`, editor and `.story` import; an end may be a
+  variable), **append text**, **round** (to n decimals), **modulo**, **min / max** (one after
+  the other clamp a number), **absolute value**, all **built (2026-12-26)**; and **format** for
+  `%var%` references (decimals, thousands separator, leading zeros, time `mm:ss` from
+  milliseconds), **built (2026-12-26)**.
 - Variables: **random initial value** (`@isRandom`), **empty text when zero**
   (`@defaultEmptyIfZero`), and the remaining built-ins the importer reports (menu, results,
   project and slide fields that have no CourseCraft built-in yet; list them from `story-part.md`).
-- Conditions: native **between** (today two compares), **does not contain**, **starts with**,
-  **ends with**, **is empty**, and an object "has been visited" test.
+- Conditions: native **between** (today two compares), **does not contain** (today `not` around
+  contains), **starts with**, **ends with** and **is empty** (**built (2026-12-26)**), and an object "has been visited" test (**built (2026-12-26)**).
 - Trigger order rules and `actSubType` behaviour checked against published output and written
   into `triggers.md`.
 

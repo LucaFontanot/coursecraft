@@ -70,7 +70,9 @@ fn rewrite_state_in_condition(cond: &mut Condition, oid: &str, from: &str, to: &
         Condition::ObjectState { object, state, .. } if object == oid && state == from => {
             *state = to.to_owned();
         }
-        Condition::ObjectState { .. } | Condition::Compare { .. } => {}
+        Condition::ObjectState { .. }
+        | Condition::ObjectVisited { .. }
+        | Condition::Compare { .. } => {}
     }
 }
 
@@ -1003,7 +1005,10 @@ impl GoneRefs {
     }
 
     fn source(&self, source: &ValueSource) -> bool {
-        matches!(source, ValueSource::Variable { variable } if self.variable(variable))
+        source
+            .variables()
+            .into_iter()
+            .any(|name| self.variable(name))
     }
 
     fn condition(&self, condition: &Condition) -> bool {
@@ -1013,7 +1018,9 @@ impl GoneRefs {
             Condition::Compare {
                 variable, value, ..
             } => self.variable(variable) || self.source(value),
-            Condition::ObjectState { object, .. } => self.id(object),
+            Condition::ObjectState { object, .. } | Condition::ObjectVisited { object, .. } => {
+                self.id(object)
+            }
         }
     }
 
@@ -1032,7 +1039,15 @@ impl GoneRefs {
             | Event::CueReached { object, .. }
             | Event::AnimationCompletes { object, .. }
             | Event::MarkerOpened { object }
+            | Event::FocusGained { object }
+            | Event::FocusLost { object }
+            | Event::MediaStarts { object }
+            | Event::MediaPauses { object }
+            | Event::MediaReaches { object, .. }
+            | Event::RightClick { object }
+            | Event::SliderReleased { object }
             | Event::MarkerClosed { object } => self.id(object),
+            Event::LayerShown { layer } | Event::LayerHidden { layer } => self.id(layer),
             Event::VariableChanges { variable } => self.variable(variable),
             Event::KeyPressed { object, .. } => layer(object),
             Event::DroppedOn { object, target } => self.id(object) || self.id(target),
@@ -1040,7 +1055,7 @@ impl GoneRefs {
                 self.id(a) || self.id(b)
             }
             Event::TimerEnds { timer } => self.id(timer),
-            Event::Submit | Event::ChoiceSelected { .. } => false,
+            Event::Submit | Event::SlideLeft | Event::ChoiceSelected { .. } => false,
         }
     }
 
@@ -1061,6 +1076,10 @@ impl GoneRefs {
             }
             | Action::ResumeTimeline {
                 timeline: Some(TimelineTarget::Layer(layer)),
+            }
+            | Action::SeekTimeline {
+                timeline: Some(TimelineTarget::Layer(layer)),
+                ..
             } => self.id(layer),
             Action::ChangeState { object, .. }
             | Action::PlayMedia { object }
@@ -1069,7 +1088,8 @@ impl GoneRefs {
             | Action::StopMedia { object }
             | Action::MoveOnPath { object, .. }
             | Action::MoveToStart { object, .. }
-            | Action::Emphasize { object, .. } => self.id(object),
+            | Action::Emphasize { object, .. }
+            | Action::SetFocus { object } => self.id(object),
             Action::StartTimer { timer }
             | Action::PauseTimer { timer }
             | Action::ResetTimer { timer } => self.id(timer),
@@ -1116,7 +1136,7 @@ pub(super) fn remove_triggers_naming(s: &mut Session, sid: &str, gone: &GoneRefs
 }
 
 /// [`remove_triggers_naming_in`] on every slide of the course: scenes, banks,
-/// masters, templates and the feedback layouts.
+/// masters, templates, components and the feedback layouts.
 pub(super) fn remove_triggers_naming_everywhere(s: &mut Session, gone: &GoneRefs) -> usize {
     let course = &mut s.course;
     let mut removed = 0;
@@ -1127,6 +1147,7 @@ pub(super) fn remove_triggers_naming_everywhere(s: &mut Session, gone: &GoneRefs
         .chain(course.masters.iter_mut())
         .chain(course.templates.iter_mut())
         .chain(course.feedback_layouts.iter_mut())
+        .chain(course.components.iter_mut())
         .chain(
             course
                 .banks

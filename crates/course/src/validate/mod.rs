@@ -21,7 +21,7 @@ mod watched_videos;
 
 pub(crate) use objects::frame_dimensions_allowed;
 use objects::{check_paragraphs, is_safe_relative_path};
-use slides::{check_feedback_layouts, check_master, check_slide};
+use slides::{check_component, check_feedback_layouts, check_master, check_slide};
 
 /// Conditions nested deeper than this are rejected (and the player refuses them).
 pub const MAX_CONDITION_DEPTH: usize = 32;
@@ -572,6 +572,18 @@ impl Course {
             check_feedback_layouts(self, &mut cx, slide);
             return cx.issues.into_iter().next();
         }
+        if prefix.starts_with("/components/") || prefix == "/components" {
+            if !valid_name(&slide.id) {
+                cx.err(format!(
+                    "component id {:?} must be 1-128 chars of [A-Za-z0-9_-]",
+                    slide.id
+                ));
+            }
+            if !cx.should_stop() {
+                check_component(self, &mut cx, slide);
+            }
+            return cx.issues.into_iter().next();
+        }
         if prefix.starts_with("/templates/") || prefix == "/templates" {
             if !valid_name(&slide.id) {
                 cx.err(format!(
@@ -748,6 +760,10 @@ impl Course {
                 return;
             }
         }
+        check_components(self, cx, &all_slide_ids);
+        if cx.should_stop() {
+            return;
+        }
         if slide_count == 0 {
             cx.err_at("scenes", "course has no slides");
             if cx.should_stop() {
@@ -918,6 +934,17 @@ impl Course {
                             ));
                         }
                         _ => {}
+                    }
+                    let is_number = matches!(v.value, crate::Value::Number(_));
+                    if let Some(random) = &v.random_start {
+                        if !is_number {
+                            cx.err("random_start needs a number variable");
+                        } else if random.whole_bounds().is_none() {
+                            cx.err("random_start must have two finite numbers within ±2^53");
+                        }
+                    }
+                    if v.empty_when_zero && !is_number {
+                        cx.err("empty_when_zero needs a number variable");
                     }
                 });
                 if cx.should_stop() {
@@ -1412,6 +1439,7 @@ fn check_comments(course: &Course, cx: &mut Ctx<'_>) {
         .chain(course.masters.iter())
         .chain(course.templates.iter())
         .chain(course.feedback_layouts.iter())
+        .chain(course.components.iter())
     {
         slides.entry(slide.id.as_str()).or_insert(slide);
     }
@@ -1665,6 +1693,62 @@ fn check_master_media_cues(course: &Course, cx: &mut Ctx<'_>, only: Option<&str>
                 return;
             }
         }
+    }
+}
+
+/// Check the originals of components: their ids, their content, and the size limits.
+fn check_components(course: &Course, cx: &mut Ctx<'_>, slide_ids: &BTreeSet<&str>) {
+    if course.components.is_empty() {
+        return;
+    }
+    let mut ids = BTreeSet::new();
+    cx.with_field("components", |cx| {
+        if course.components.len() > crate::MAX_COMPONENTS {
+            cx.err(format!(
+                "a course holds at most {} components",
+                crate::MAX_COMPONENTS
+            ));
+            return;
+        }
+        for (i, component) in course.components.iter().enumerate() {
+            cx.with_index(i, |cx| {
+                let id = component.id.as_str();
+                if !valid_name(id) {
+                    cx.err(format!(
+                        "component id {id:?} must be 1-128 chars of [A-Za-z0-9_-]"
+                    ));
+                }
+                let clash = slide_ids.contains(id)
+                    || course.masters.iter().any(|m| m.id == id)
+                    || course.templates.iter().any(|t| t.id == id)
+                    || course.feedback_layouts.as_ref().is_some_and(|l| l.id == id);
+                if clash {
+                    cx.err(format!(
+                        "component id {id:?} is also a slide, master or template id"
+                    ));
+                }
+                if !ids.insert(id) {
+                    cx.err(format!("duplicate component id {id:?}"));
+                }
+                if !cx.should_stop() {
+                    check_component(course, cx, component);
+                }
+            });
+            if cx.should_stop() {
+                return;
+            }
+        }
+    });
+    if cx.should_stop() {
+        return;
+    }
+    let placed = course
+        .slides_with_copies()
+        .flat_map(|s| s.component_copies.iter())
+        .map(|c| c.parts.len())
+        .fold(0usize, usize::saturating_add);
+    if placed > crate::MAX_COMPONENT_COPY_OBJECTS {
+        cx.err_at("components", crate::ComponentError::TooLarge.to_string());
     }
 }
 
@@ -2426,6 +2510,15 @@ fn check_unknown_variable_refs(course: &Course, cx: &mut Ctx<'_>) {
             check_slide_unknown_variable_refs(course, cx, layouts);
         });
     }
+    if !course.components.is_empty() {
+        cx.with_field("components", |cx| {
+            for (ci, component) in course.components.iter().enumerate() {
+                cx.with_index(ci, |cx| {
+                    check_slide_unknown_variable_refs(course, cx, component);
+                });
+            }
+        });
+    }
     if !course.templates.is_empty() {
         cx.with_field("templates", |cx| {
             for (ti, template) in course.templates.iter().enumerate() {
@@ -2612,7 +2705,7 @@ fn check_text_unknown_variable_refs(
     suffix: Option<&str>,
 ) {
     for span in crate::variable_reference_spans(text) {
-        let Some(name) = text.get(span.start.saturating_add(1)..span.end.saturating_sub(1)) else {
+        let Some(name) = text.get(span).map(crate::variable_reference_name) else {
             continue;
         };
         let known = course.variable(name).is_some()
