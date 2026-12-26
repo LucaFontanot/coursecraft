@@ -14,8 +14,10 @@
 )]
 
 mod client;
+mod contact_sheet;
 mod dispatch;
 mod host;
+mod package_check;
 mod server;
 mod stack;
 mod theme_packs;
@@ -27,15 +29,19 @@ mod m110_s10_tests;
 #[cfg(test)]
 mod m69_s2_tests;
 #[cfg(test)]
+mod package_check_tests;
+#[cfg(test)]
 mod tests;
 
 pub use client::{ClientError, ControlClient};
+pub use contact_sheet::{ContactSheet, MAX_SHEET_HEIGHT, contact_sheet};
 pub use coursecraft_render::MediaSource;
 pub use dispatch::{check_write_path, dispatch, encode_base64};
 pub use host::{
     CommandInfo, ControlHost, HeadlessHost, HostError, Selection, SessionInfo, default_write_roots,
     resolve_selection, scoped_write_roots,
 };
+pub use package_check::{Finding, Limits, PackageReport, check_package, check_package_file};
 pub use server::{
     ConfigLocation, ControlServer, PORTABLE_DATA_DIR, PORTABLE_MARKER, ServerError, Waker,
     config_dir_from_env, config_location, default_config_dir, is_portable_exe, read_line_capped,

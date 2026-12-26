@@ -651,6 +651,15 @@ When `path` is specified in `params`, the PNG bytes are written to disk directly
 - **`mode`**: `"authoring"` (default) for static editor composition, or `"player"` for runtime simulation state.
 - **`layers`**: Array of layer IDs to compose on top.
 - **`at_ms`**: In player mode, timestamp in milliseconds to tick to (default: slide duration).
+- **`device`**: `"desktop"` (default) draws the slide. `"phone"` draws the learner player on a 390x844 phone held upright, halfway through the slide; `width` then defaults to 390 (at most 1892), and `mode` `"authoring"`, `layers` and `at_ms` are refused.
+
+#### `render.contact_sheet`
+Draws every slide small on one picture, in course order, five to a row, each with its number and title. No params.
+**Result**: `{ "width", "height", "png_base64", "slides": [{ "number", "id", "title" }], "left_out" }`. The picture is at most 4096 high; `left_out` counts the slides past that.
+
+#### `package.check`
+Checks that a published zip is ready for an LMS: `{ "path" }`, with the same path rules as `file.open`.
+**Result**: `{ "ready", "standard", "files", "unpacked_bytes", "findings": [{ "rule", "element", "message" }] }`.
 
 ### Error Codes
 

@@ -100,6 +100,7 @@ Run `coursecraft-cli <command> --help` for every option. A `<course>` is a `cour
 | `new <out> [--title T]` | Create a blank course. A path ending in `.ccraft` gives a real archive; any other path gives a `course.json` |
 | `validate <course> [--json]` | Check a course, or a `.cctheme` theme pack ([spec](spec/theme-pack.md)); exits 1 on errors. `--json` prints `{"issues": [...], "errors": n, "warnings": n}` |
 | `prove <course> [--standard <std>] [--seeds <n>] [--json]` | Run Course Autopilot to test pass, fail, resume and LMS reporting; exits 1 on failure |
+| `check-package <zip> [--json]` | Say whether a published zip is ready for an LMS. The standard (`scorm12`, `scorm2004`, `cmi5`, `xapi`, `lti`, `web` or `review`) is found from the package itself; then the manifest, the launch page, every listed file, the course media and every path are checked. Each finding has a rule id, the file or manifest element and a sentence. Exits 1 when there is any finding. Limits: 20,000 entries, 2 GiB per file and 4 GiB unpacked in all (counted while unpacking), 32 MiB for the manifest, launch page and `course.json` |
 | `report <course> [--standard <std>] [--seeds <n>] [--no-test] [--by-slide] [--json] [-o <file>]` | Course report: validation, Logic Guard, accessibility and Test course (Course Autopilot) in three buckets, Fix before publishing, Check in Preview and Nothing to do. Markdown by default, by issue or `--by-slide`; `--json` for JSON; `-o` writes a file and prints the counts. Exits 1 when anything must be fixed before publishing |
 | `a11y-check <course> [--json]` | Check accessibility; exits 1 on errors |
 | `diff <a> <b> [--json]` | Say in plain words what differs between two courses (each a `course.json`, folder or `.ccraft`). Exits 0 when the same, 1 when different, 2 on error |
@@ -253,7 +254,9 @@ coursecraft-cli apply-pack other.ccraft ours.cctheme -o other-ours.ccraft
 | `preview.run_inputs` | Simulate inputs against the open course |
 | `file.save`, `file.open` | Save or open a course |
 | `edit.undo`, `edit.redo` | Undo or redo |
-| `render.slide` | Render a slide to PNG: `{"slide", "path"}` |
+| `render.slide` | Render a slide to PNG: `{"slide", "path", "device"?}` (`device` is `desktop` or `phone`) |
+| `render.contact_sheet` | Every slide small on one picture: returns `{width, height, png_base64, slides, left_out}` |
+| `package.check` | Check a published zip: `{"path"}`. Returns the same report as `check-package --json` |
 | `pack.save` | Save the course's look as a theme pack: `{"path", "name"?, "author"?, "licence"?, "description"?}`. The path ends in `.cctheme` and follows the write rules of `file.save` |
 
 ```sh
@@ -264,7 +267,11 @@ Details and result formats are in [automation.md](automation.md#control-channel-
 
 ### MCP tools
 
-`command_list`, `command_run`, `command_batch`, `course_inspect`, `validate`, `prove`, `course_report`, `simulate`, `selection_get`, `selection_set`, `undo`, `redo`, `session_info`, `file_save`, `file_open`, `theme_pack_save` (`{path, name?, author?, licence?, description?}`), `comments_list` (`{status?}`), `comments_export`, `import_feedback` (`{csv}` or `{csvs}`, review CSV text), `render_preview`.
+`command_list`, `command_run`, `command_batch`, `course_inspect`, `validate`, `prove`, `course_report`, `simulate`, `selection_get`, `selection_set`, `undo`, `redo`, `session_info`, `file_save`, `file_open`, `theme_pack_save` (`{path, name?, author?, licence?, description?}`), `comments_list` (`{status?}`), `comments_export`, `import_feedback` (`{csv}` or `{csvs}`, review CSV text), `render_preview`, `package_check` (`{path}`), `contact_sheet`.
+
+- `package_check` checks a published zip as `check-package` does and returns `{ready, standard, files, unpacked_bytes, findings}`. `path` follows the same rules as `file_open`.
+- `contact_sheet` returns one picture with every slide drawn small, in course order, five to a row, each with its number and title, and a list of slide ids. The picture is at most 4096 high; past that it says how many slides it left out.
+- `render_preview` takes `device`: `desktop` (default) draws the slide; `phone` draws the learner player on a 390x844 phone held upright, halfway through the slide. On a phone `width` defaults to 390 (at most 1892, the height follows), and `mode` `authoring`, `layers` and `at_ms` are refused.
 
 ## LTI 1.3
 

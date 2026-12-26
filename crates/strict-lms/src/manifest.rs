@@ -386,6 +386,33 @@ pub fn validate_package(standard: PackageStandardKind, files: &[(&str, &[u8])]) 
     violations
 }
 
+/// The launch pages a package's manifest declares, as paths inside the package:
+/// SCORM resource `href`s, cmi5 `<url>`s and Tin Can `<launch>`es. Query and
+/// fragment are cut off; web addresses and unreadable manifests give nothing
+/// (the validators report those). LTI and Web packages have no manifest.
+#[must_use]
+pub fn declared_launch_pages(standard: PackageStandardKind, manifest: &str) -> Vec<String> {
+    let Ok(parsed) = parse_xml(manifest) else {
+        return Vec::new();
+    };
+    let named = |name: &'static str| parsed.iter().filter(move |e| local_name(&e.name) == name);
+    let raw: Vec<&str> = match standard {
+        PackageStandardKind::Scorm12 | PackageStandardKind::Scorm2004 => named("resource")
+            .filter_map(|e| e.attrs.get("href").map(String::as_str))
+            .collect(),
+        PackageStandardKind::Cmi5 => named("url").map(|e| e.text.as_str()).collect(),
+        PackageStandardKind::Xapi => named("launch").map(|e| e.text.as_str()).collect(),
+        PackageStandardKind::Lti | PackageStandardKind::Web => Vec::new(),
+    };
+    raw.into_iter()
+        .filter(|href| !href.contains("://"))
+        .filter_map(|href| {
+            let page = href.split(['?', '#']).next().unwrap_or(href);
+            decode_scorm_href(page).ok()
+        })
+        .collect()
+}
+
 fn validate_scorm_manifest(
     xml: &str,
     package_files: Option<&[&str]>,
@@ -833,7 +860,24 @@ fn manifest_violation(rule: &'static str, element: &str, message: impl Into<Stri
 
 #[cfg(test)]
 mod tests {
-    use super::is_relative_package_path;
+    use super::{PackageStandardKind, declared_launch_pages, is_relative_package_path};
+
+    #[test]
+    fn declared_launch_pages_reads_each_manifest_kind() {
+        let scorm =
+            r#"<manifest><resources><resource href="a%20b.html?x=1"/></resources></manifest>"#;
+        assert_eq!(
+            declared_launch_pages(PackageStandardKind::Scorm12, scorm),
+            ["a b.html"]
+        );
+        let cmi5 = "<courseStructure><au><url>index.html#top</url></au></courseStructure>";
+        assert_eq!(
+            declared_launch_pages(PackageStandardKind::Cmi5, cmi5),
+            ["index.html"]
+        );
+        let tincan = r#"<tincan><activity><launch lang="en">https://example.test/x</launch></activity></tincan>"#;
+        assert!(declared_launch_pages(PackageStandardKind::Xapi, tincan).is_empty());
+    }
 
     #[test]
     fn m55a_m03_manifest_rejects_drive_colon_and_dot_segments() {

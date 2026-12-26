@@ -1389,10 +1389,15 @@ dependencies = [
  "coursecraft-open-fonts",
  "coursecraft-publish",
  "coursecraft-render",
+ "coursecraft-scorm",
+ "coursecraft-strict-lms",
+ "coursecraft-xapi",
+ "egui",
  "getrandom 0.4.3",
  "serde",
  "serde_json",
  "thiserror 2.0.21",
+ "zip",
 ]
 
 [[package]]
