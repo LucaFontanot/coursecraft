@@ -4727,3 +4727,53 @@ fn without_the_question_the_gate_has_one_button() {
     assert!(harness.frame.start_button_rect().is_some());
     assert!(harness.frame.start_fresh_button_rect().is_none());
 }
+
+/// The hello course with one trigger on its start slide, before `Start`.
+fn with_button_trigger(button: &str, replace: bool) -> &'static Course {
+    let mut raw: serde_json::Value = serde_json::from_str(HELLO_JSON).expect("json");
+    raw["scenes"][0]["slides"][0]["triggers"] = serde_json::json!([{
+        "when": { "event": "player_button_pressed", "button": button, "replace": replace },
+        "action": { "action": "stop_all_media" }
+    }]);
+    Box::leak(Box::new(
+        Course::from_json(&raw.to_string()).expect("valid course"),
+    ))
+}
+
+#[test]
+fn the_menu_button_asks_the_runtime_when_a_trigger_waits_for_it() {
+    for (replace, opens) in [(false, true), (true, false)] {
+        let mut player = Player::new(with_button_trigger("menu", replace)).expect("player");
+        player.handle(&Input::Start);
+        let mut harness = Harness::new(1280.0, 720.0);
+        harness.run(&player, Vec::new());
+        let output = harness.run(&player, vec![key(egui::Key::M)]);
+        assert_eq!(output.inputs, vec![Input::Menu]);
+        assert!(!harness.frame.drawer_open(), "the triggers run first");
+        player.handle(&Input::Menu);
+        harness.run(&player, Vec::new());
+        assert_eq!(harness.frame.drawer_open(), opens);
+
+        // The button does the same as its key.
+        if !opens {
+            let outline = harness
+                .frame
+                .chrome_rect(&ChromeButton::Outline)
+                .expect("menu button")
+                .center();
+            let output = harness.run(&player, click(outline));
+            assert!(output.inputs.contains(&Input::Menu), "{:?}", output.inputs);
+            assert!(!harness.frame.drawer_open());
+        }
+    }
+}
+
+#[test]
+fn previous_works_on_the_first_slide_when_a_trigger_waits_for_it() {
+    let mut player = Player::new(with_button_trigger("previous", true)).expect("player");
+    player.handle(&Input::Start);
+    let mut harness = Harness::new(1280.0, 720.0);
+    harness.run(&player, Vec::new());
+    let output = harness.run(&player, vec![key(egui::Key::ArrowLeft)]);
+    assert_eq!(output.inputs, vec![Input::Previous]);
+}

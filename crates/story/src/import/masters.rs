@@ -433,6 +433,7 @@ pub(crate) fn convert(
         slide_g: None,
         has_question: false,
         choices: &HashMap::new(),
+        next_goes_on: triggers::next_goes_on(cx, first_slide, &pending),
     };
     let layer_note =
         "master or layout trigger that names a layer, left out on every slide made from the layout";

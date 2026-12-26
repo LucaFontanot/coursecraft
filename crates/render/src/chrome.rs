@@ -205,7 +205,13 @@ pub fn player_nav_limits(player: &Player<'_>, current_id: &str) -> (bool, bool) 
         player.play_order().iter().map(|s| s.id.as_str()),
         current_id,
     );
-    (is_first, is_last && !player.is_reviewing())
+    // A trigger on the button gives it something to do where it leads nowhere.
+    (
+        is_first && !player.player_button_listens(coursecraft_course::PlayerButton::Previous),
+        is_last
+            && !player.is_reviewing()
+            && !player.player_button_listens(coursecraft_course::PlayerButton::Next),
+    )
 }
 
 /// Returns `(is_first, is_last)` for `current_id` among `slides`.

@@ -32,6 +32,9 @@ pub(crate) struct SlideInfo<'a> {
     /// The question's choice ids by the GUID of each choice (`radio` or
     /// `checkBox`).
     pub(crate) choices: &'a HashMap<String, String>,
+    /// The slide also has the plain jump of the player's Next button, so other
+    /// triggers on the button run before it and not in its place.
+    pub(crate) next_goes_on: bool,
 }
 
 /// Why a trigger was not converted, for the report.
@@ -108,21 +111,8 @@ fn build(
     data: &Data,
 ) -> Res<Vec<Value>> {
     let event = raw(&data.event).unwrap_or_default();
-    let jump_to_slide = data.action == Some(DataAction::JumpToSlide);
-    // The player's own Next / Prev buttons already go to the next / previous slide.
-    if matches!(event, "OnNextButtonClick" | "OnPrevButtonClick")
-        && jump_to_slide
-        && jump_target(data).is_none()
-    {
-        return Ok(Vec::new());
-    }
-    // Next to the next scene from a scene's last slide is the player's own Next too.
-    if event == "OnNextButtonClick"
-        && data.action == Some(DataAction::JumpToScene)
-        && scene_target(data).is_none()
-        && data.act_sub_type != Some(DataActSubType::Prev)
-        && cx.next_scene.get(&scx.slide_no).is_some_and(|n| n.1)
-    {
+    let next_scene = cx.next_scene.get(&scx.slide_no).is_some_and(|n| n.1);
+    if player_already_does(data, next_scene) {
         return Ok(Vec::new());
     }
     let click = player_click(info, p, data)?;
@@ -166,6 +156,38 @@ fn build(
         out.push(Value::Object(t));
     }
     Ok(out)
+}
+
+/// Whether the player's own Next / Prev button does this by itself: a jump to the
+/// next / previous slide, or, from a scene's last slide (`next_scene`), to the next
+/// scene.
+fn player_already_does(data: &Data, next_scene: bool) -> bool {
+    let event = raw(&data.event).unwrap_or_default();
+    match data.action {
+        Some(DataAction::JumpToSlide) => {
+            matches!(event, "OnNextButtonClick" | "OnPrevButtonClick")
+                && jump_target(data).is_none()
+        }
+        Some(DataAction::JumpToScene) => {
+            next_scene
+                && event == "OnNextButtonClick"
+                && scene_target(data).is_none()
+                && data.act_sub_type != Some(DataActSubType::Prev)
+        }
+        _ => false,
+    }
+}
+
+/// Whether one of a slide's triggers is the plain jump of the player's Next button.
+pub(crate) fn next_goes_on(cx: &Ctx<'_>, slide_no: usize, pending: &[PendingTrigger<'_>]) -> bool {
+    let next_scene = cx.next_scene.get(&slide_no).is_some_and(|n| n.1);
+    pending.iter().any(|p| {
+        p.trig.first::<Data>().is_some_and(|data| {
+            data.event == Some(DataEvent::OnNextButtonClick)
+                && f(&data.enabled) != Some(false)
+                && player_already_does(data, next_scene)
+        })
+    })
 }
 
 /// Whether a trigger's meaning depends on the slide's place in its scene: a jump to
@@ -343,6 +365,13 @@ fn event_json(
             "focus_lost"
         }
         DataEvent::OnLeavesSlide => "slide_left",
+        DataEvent::OnNextButtonClick => {
+            m.insert("button".into(), json!("next"));
+            if !info.next_goes_on {
+                m.insert("replace".into(), json!(true));
+            }
+            "player_button_pressed"
+        }
         // Read by `state_change_events`, which may make several triggers.
         DataEvent::OnStateChange => return skip(format!("event {event}")),
         DataEvent::OnAnimationComplete => {

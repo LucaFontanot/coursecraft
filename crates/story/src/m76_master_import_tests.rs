@@ -439,20 +439,26 @@ fn m76_layout_next_scene_trigger_resolves_on_each_slide() {
             .any(|n| n.slide == Some(5) && n.detail.contains("scene")),
         "the last scene's jump is reported: {notes:?}"
     );
-    // The Next-button trigger is the player's own Next on a scene's last slide and is
-    // reported on the others: never dropped silently.
-    for n in [1, 3] {
-        assert!(
-            notes
-                .iter()
-                .any(|x| x.slide == Some(n) && x.detail.contains("OnNextButtonClick")),
-            "slide {n}: {notes:?}"
-        );
+    // The Next-button trigger is the player's own Next on a scene's last slide; on the
+    // others it takes the place of Next.
+    for (id, on_next) in [("slide1", 1), ("slide2", 0), ("slide3", 1), ("slide4", 0)] {
+        let found = slide(c, id)
+            .triggers
+            .iter()
+            .filter(|t| {
+                t.when
+                    == Event::PlayerButtonPressed {
+                        button: coursecraft_course::PlayerButton::Next,
+                        replace: true,
+                    }
+            })
+            .count();
+        assert_eq!(found, on_next, "{id}: {notes:?}");
     }
-    // No slide carries a copy of the master's other triggers: each has its button's
-    // click (and slide2 its own start trigger) only.
+    // No slide carries a copy of the master's other triggers: each has its buttons'
+    // clicks (and slide2 its own start trigger) only.
     for s in c.scenes.iter().flat_map(|s| s.slides.iter()) {
-        let own = usize::from(s.id == "slide2");
+        let own = usize::from(s.id == "slide2") + usize::from(s.id == "slide1" || s.id == "slide3");
         let clicks = usize::from(s.id != "slide5");
         assert_eq!(s.triggers.len(), own + clicks, "{}: {:?}", s.id, s.triggers);
         assert!(s.triggers.iter().all(|t| !matches!(

@@ -5,6 +5,7 @@ mod intersections_drag;
 mod language;
 mod layers_states;
 mod navigation;
+mod player_buttons;
 mod questions;
 mod quiz;
 mod restart;
@@ -27,8 +28,8 @@ use std::collections::{BTreeMap, VecDeque};
 
 use coursecraft_course::{
     Action, BACKGROUND_AUDIO_ID, ClipMap, CmpOp, Condition, Cue, Event, Layer, Link,
-    MAX_CONDITION_DEPTH, ObjectKind, SeekMode, Slide, SlideTarget, TimelineTarget, Trigger, Value,
-    ValueSource, VarOp, clamp_panel_offset, is_valid_link_url,
+    MAX_CONDITION_DEPTH, ObjectKind, PlayerButton, SeekMode, Slide, SlideTarget, TimelineTarget,
+    Trigger, Value, ValueSource, VarOp, clamp_panel_offset, is_valid_link_url,
 };
 
 use crate::{
@@ -364,6 +365,10 @@ fn matches(pattern: &Event, fired: &Event) -> bool {
             Event::StateChanges { object: b, .. },
         ) => a == b,
         (Event::ChoiceSelected { choice: None }, Event::ChoiceSelected { .. }) => true,
+        (
+            Event::PlayerButtonPressed { button: a, .. },
+            Event::PlayerButtonPressed { button: b, .. },
+        ) => a == b,
         (
             Event::KeyPressed {
                 key: pat_key,
@@ -879,6 +884,17 @@ impl<'c> Player<'c> {
                 return;
             }
             Input::Submit => {
+                if self.can_submit()
+                    && !self.press_player_button(
+                        PlayerButton::Submit,
+                        &mut q,
+                        out,
+                        trace.as_deref_mut(),
+                        &mut budget,
+                    )
+                {
+                    return;
+                }
                 let epoch = self.st.epoch;
                 let out_start = out.len();
                 let attempts_before = self
@@ -907,6 +923,10 @@ impl<'c> Player<'c> {
                     self.grade(&mut q, out);
                     self.process_with_budget(&mut q, out, trace.as_deref_mut(), &mut budget);
                 }
+                return;
+            }
+            Input::Menu => {
+                self.menu_button(&mut q, out, trace, &mut budget);
                 return;
             }
             Input::Next | Input::Previous | Input::SwipeNext | Input::SwipePrevious => {
@@ -959,11 +979,15 @@ impl<'c> Player<'c> {
                     warn(out, "Next is locked until this slide is complete");
                     return;
                 }
-                let target = if forward {
-                    SlideTarget::Next
+                let (button, target) = if forward {
+                    (PlayerButton::Next, SlideTarget::Next)
                 } else {
-                    SlideTarget::Previous
+                    (PlayerButton::Previous, SlideTarget::Previous)
                 };
+                if !self.press_player_button(button, &mut q, out, trace.as_deref_mut(), &mut budget)
+                {
+                    return;
+                }
                 self.jump(&target, &mut q, out);
             }
             Input::GoTo { slide } => {
@@ -1664,6 +1688,7 @@ impl<'c> Player<'c> {
                     return;
                 }
                 self.actions_left -= 1;
+                self.note_player_button(&t.when);
                 let before_effects = out.len();
                 let hover_restore_ctx = match (&fired.event, &t.when, &t.action) {
                     (

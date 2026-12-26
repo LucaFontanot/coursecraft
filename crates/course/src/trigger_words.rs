@@ -312,6 +312,14 @@ fn event_words(slide: &Slide, event: &Event) -> String {
         Event::LayerShown { layer } => format!("layer {} is shown", layer_words(slide, layer)),
         Event::LayerHidden { layer } => format!("layer {} is hidden", layer_words(slide, layer)),
         Event::SlideLeft => "the learner leaves the slide".to_owned(),
+        Event::PlayerButtonPressed { button, replace } => {
+            let own = if *replace {
+                " (in place of what the button does)"
+            } else {
+                ""
+            };
+            format!("the learner presses {} in the player{own}", button.name())
+        }
         Event::ClickOutside { object: id } => format!("the user clicks outside of {}", target(id)),
         Event::HoverStart {
             object: id,

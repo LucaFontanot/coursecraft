@@ -4208,3 +4208,27 @@ fn m108_b7_long_polyline_is_thinned_keeping_its_ends() {
         "the zigzag shape survives the thinning"
     );
 }
+
+#[test]
+fn a_trigger_on_the_player_next_button_runs_before_its_jump_or_in_its_place() {
+    use coursecraft_course::PlayerButton;
+    const JUMP: &str = r#"<trig type="user"><data event="OnNextButtonClick" action="jumpToSlide" actSubType="next" /></trig>"#;
+    const EXIT: &str =
+        r#"<trig type="user"><data event="OnNextButtonClick" action="exitProject" /></trig>"#;
+    for (triggers, replace) in [(format!("{EXIT}{JUMP}"), false), (EXIT.to_owned(), true)] {
+        let trigger_list = format!("<trigLst>{triggers}</trigLst>");
+        let imported = import_story(&one_slide(&trigger_list, ""), "T").unwrap();
+        let whens: Vec<Event> = imported.course.scenes[0].slides[0]
+            .triggers
+            .iter()
+            .map(|t| t.when.clone())
+            .collect();
+        assert_eq!(
+            whens,
+            [Event::PlayerButtonPressed {
+                button: PlayerButton::Next,
+                replace
+            }]
+        );
+    }
+}

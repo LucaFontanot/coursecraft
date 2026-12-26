@@ -330,13 +330,14 @@ pub(crate) fn convert<'a>(
         choices.clear();
     }
     wrap_prompt(question.as_ref(), &mut base);
+    let pending = std::mem::take(&mut scx.triggers);
     let info = SlideInfo {
         layer_ids: &layer_ids,
         slide_g: guid(root, "g"),
         has_question: question.is_some(),
         choices: &choices,
+        next_goes_on: triggers::next_goes_on(cx, scx.slide_no, &pending),
     };
-    let pending = std::mem::take(&mut scx.triggers);
     let mut base_triggers = Vec::new();
     let mut layer_triggers: Vec<Vec<Value>> = vec![Vec::new(); layer_els.len()];
     for (layer, t) in radio_set_triggers(&scx.radio_sets) {

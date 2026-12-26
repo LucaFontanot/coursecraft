@@ -14,7 +14,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | Event: timeline starts, ends, reaches a time | `OnStart`, `OnEnd`, `OnTimelineEvent` + `other@time` | ✅ | An object's own `OnStart` fires when the object appears |
 | Event: variable changes, slider moves, dial turns | `OnVariableValueChange` + `other@varChangeG`, `OnSliderMoves`, `OnDialTurns` | ✅ | Inputs through their variable |
 | Event: media ends, state changes, animation completes | `OnMediaComplete`, `OnStateChange`, `OnAnimationComplete` + `other@animationG` | ✅ | |
-| Event: player Next button | `OnNextButtonClick` | 🟡 | A plain jump to the next slide is dropped (the player does it); other actions are reported |
+| Event: player Next button | `OnNextButtonClick` | ✅ | → `player_button_pressed`; a plain jump to the next slide is dropped (the player does it) |
 | Event: loses focus, leaves slide | `OnLostFocus`, `OnLeavesSlide` | ✅ | → `focus_lost`, `slide_left` |
 | Event: drop, intersect | `OnDrop` + `shape/dropLst`, `OnIntersect` + `shape/intersectLst` | ✅ | → `dropped_on`, `objects_intersect`: one trigger per listed object |
 | Event: key press | `keyPress` | 📝 | |
@@ -188,7 +188,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@event` = `OnTimelineEvent` | 765 (14) |  | Timeline reaches `other@time` → `timeline_reaches` | ✅ | mapped |
 | `@event` = `OnSliderMoves` | 501 (4) | with `<other>@cuePoint`, `<shape>@setStateG`, `<shape>@setStateName` | Slider moves → `variable_changes` on the slider's variable | ✅ | mapped |
 | `@event` = `OnVariableValueChange` | 389 (9) | with `<other>@varChangeG`, `<shape>@setStateG`, `<shape>@setStateName` | Variable `other@varChangeG` changes → `variable_changes` | ✅ | mapped |
-| `@event` = `OnNextButtonClick` | 243 (18) | with `<frame>@actionG`, `<other>@cuePoint`, `<shape>@setstateop` | Player Next button; a plain jump to the next slide is dropped (the player does it), other actions are reported | ✅ | mapped |
+| `@event` = `OnNextButtonClick` | 243 (18) | with `<frame>@actionG`, `<other>@cuePoint`, `<shape>@setstateop` | Player Next button; a plain jump to the next slide is dropped (the player does it), another action → `player_button_pressed`, before that jump or, without one, in its place | ✅ | mapped |
 | `@event` = `OnDrop` | 163 (4) | with `<shape>@setStateG`, `<shape>@setStateName`, `<shape>@setstateop`, `<shape>@stateName` | Drag item dropped on a target (`shape` drop lists) → one `dropped_on` per target | ✅ | mapped |
 | `@event` = `OnEnd` | 137 (10) |  | Timeline ends → `timeline_ends` | ✅ | mapped |
 | `@event` = `OnStateChange` | 132 (7) | with `<shape>@stateName`, `<shape>@setstateop`, `<shape>@setStateG`, `<shape>@setStateName` | The objects in `<shape>›stateLst` (else the owner) change state → `state_changes`, one trigger per object (an importer-made group is watched through the group; a GUID absent from the slide, a deleted object, is left out); a question's choices becoming Selected → `choice_selected` | ✅ | mapped |

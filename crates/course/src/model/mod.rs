@@ -98,8 +98,8 @@ pub use theme::{
 };
 pub use triggers::{
     Action, CmpOp, CompletionStatus, Condition, Event, MAX_APPENDED_TEXT_BYTES,
-    MAX_JAVASCRIPT_BYTES, MAX_ROUND_DECIMALS, RANDOM_BOUND_LIMIT, RandomBound, RandomRange,
-    SlideTarget, TimelineTarget, Trigger, ValueSource, VarOp, objects_asked_visited,
+    MAX_JAVASCRIPT_BYTES, MAX_ROUND_DECIMALS, PlayerButton, RANDOM_BOUND_LIMIT, RandomBound,
+    RandomRange, SlideTarget, TimelineTarget, Trigger, ValueSource, VarOp, objects_asked_visited,
     round_decimals,
 };
 pub use types::{

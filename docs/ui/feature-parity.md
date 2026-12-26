@@ -186,7 +186,7 @@ Counted from the tables below; recount when a row changes.
 
 | Feature | CourseCraft | Status | Milestone |
 |---|---|---|---|
-| Triggers: actions (including Restart course), events (`double_click` within 500 ms and 8 px with a keyboard-equivalent accessibility warning, `click_outside` on visible objects ignoring player chrome and working on dialog scrims without reaching underneath, `hover_start` with `restore_on_end` "Restore when the mouse leaves", and the learner picking a question choice), conditions | `trigger.*` | ✅ | — |
+| Triggers: actions (including Restart course), events (`double_click` within 500 ms and 8 px with a keyboard-equivalent accessibility warning, `click_outside` on visible objects ignoring player chrome and working on dialog scrims without reaching underneath, `hover_start` with `restore_on_end` "Restore when the mouse leaves", the learner picking a question choice, and a press of the player's own Next, Previous, Submit or Menu, before what the button does or in its place), conditions | `trigger.*` | ✅ | — |
 | Object / slide / layer / player trigger sections | `triggers.rs` | ✅ | — |
 | Variables panel: Course and Built-in views, search, add, rename everywhere (triggers, conditions, inputs, `%Name%` text), change type, initial value, duplicate, delete (refused with the reason while used), use counts, copy `%Name%`, Open in window; two-line rows in a narrow panel; slide masters list course and built-in variables too | `variable.*`, `variables.rs` | ✅ | — |
 | Built-in variables: course, scene, slide, menu, question, quiz, learner and player values (44, one registry `coursecraft_course::BUILTINS`), "variable changes" triggers on built-ins, time spent per course, scene and slide; imported from `.story` | `Builtin` | ✅ | — |

@@ -1013,6 +1013,7 @@ impl Hash for EventKey<'_> {
                 second.hash(state);
             }
             Event::Submit | Event::SlideLeft => {}
+            Event::PlayerButtonPressed { button, .. } => button.hash(state),
             Event::AnimationCompletes { object, path } => {
                 object.hash(state);
                 path.hash(state);

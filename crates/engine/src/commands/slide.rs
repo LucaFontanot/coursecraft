@@ -4555,7 +4555,10 @@ fn remap_event(event: &mut Event, r: &Remap<'_>) -> bool {
             remap_object(a, r) && remap_object(b, r)
         }
         Event::TimerEnds { timer } => remap_object(timer, r),
-        Event::Submit | Event::SlideLeft | Event::ChoiceSelected { .. } => true,
+        Event::Submit
+        | Event::SlideLeft
+        | Event::PlayerButtonPressed { .. }
+        | Event::ChoiceSelected { .. } => true,
     }
 }
 

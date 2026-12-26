@@ -858,6 +858,10 @@ pub enum Input {
     /// The review bar's Exit review button. Runs the same code as
     /// `Action::ExitReview`.
     ExitReview,
+    /// The learner presses the player's Menu button (or `M`) to open the menu.
+    /// Hosts send it only while [`Player::player_button_listens`] says a trigger
+    /// waits for it; else they open the menu themselves.
+    Menu,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -1810,6 +1814,10 @@ pub struct Player<'c> {
     /// The last object an action gave the focus to, with a count that tells two
     /// requests for the same object apart.
     focus_request: Option<(u64, String)>,
+    /// Set when a trigger with `replace` answers the player button being pressed.
+    player_button_replaced: bool,
+    /// How often the runtime asked the host to open the slide menu.
+    menu_requests: u64,
     /// Whether the end of a time limit closed an open graded question on this input.
     time_closed_question: bool,
     /// The quiz that reports to the LMS was submitted on this input.
@@ -1981,6 +1989,8 @@ impl<'c> Player<'c> {
             media_running: BTreeSet::new(),
             pending_seeks: Vec::new(),
             focus_request: None,
+            player_button_replaced: false,
+            menu_requests: 0,
             time_closed_question: false,
             reporting_quiz_submitted: false,
         };
@@ -2019,6 +2029,8 @@ impl<'c> Player<'c> {
             media_running: BTreeSet::new(),
             pending_seeks: Vec::new(),
             focus_request: None,
+            player_button_replaced: false,
+            menu_requests: 0,
             time_closed_question: false,
             reporting_quiz_submitted: false,
         };
@@ -2192,6 +2204,8 @@ impl<'c> Player<'c> {
             media_running: BTreeSet::new(),
             pending_seeks: Vec::new(),
             focus_request: None,
+            player_button_replaced: false,
+            menu_requests: 0,
             time_closed_question: false,
             reporting_quiz_submitted: false,
         };
@@ -4502,6 +4516,8 @@ mod m57_start_value_tests;
 mod m57_variable_tests;
 #[cfg(test)]
 mod m57_visited_tests;
+#[cfg(test)]
+mod m58_player_button_tests;
 #[cfg(test)]
 mod m76_master_triggers_tests;
 #[cfg(test)]

@@ -1353,6 +1353,7 @@ fn event_references_target(event: &Event, target_id: &str) -> bool {
         | Event::TimelineReaches { .. }
         | Event::Submit
         | Event::SlideLeft
+        | Event::PlayerButtonPressed { .. }
         | Event::LayerShown { .. }
         | Event::LayerHidden { .. }
         | Event::ChoiceSelected { .. } => false,

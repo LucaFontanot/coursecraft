@@ -298,6 +298,9 @@ pub struct PlayerFrame {
     initialized: bool,
     strip_opacity: f32,
     drawer_open: bool,
+    /// The last request to open the menu this frame has followed
+    /// ([`Player::menu_requests`]).
+    menu_requests_seen: u64,
     drawer_progress: f32,
     last_strip_rect: Option<Rect>,
     last_drawer_rect: Option<Rect>,
@@ -365,6 +368,7 @@ impl Default for PlayerFrame {
             initialized: false,
             strip_opacity: 1.0,
             drawer_open: false,
+            menu_requests_seen: 0,
             drawer_progress: 0.0,
             last_strip_rect: None,
             last_drawer_rect: None,
@@ -928,11 +932,14 @@ impl PlayerFrame {
             self.speed_open = false;
             self.caption_menu_open = false;
         }
+        self.follow_menu_request(player, strip_menu);
+        let menu_was_open = self.drawer_open;
         let mut inputs = if gated || self.ended {
             Vec::new()
         } else {
             self.handle_keyboard(ui, player, strip_menu, show_nav)
         };
+        self.hand_menu_press_to_triggers(player, menu_was_open, &mut inputs);
         // Whether a lightbox was already open before this frame's focus update,
         // which itself notes an opening lightbox.
         let lightbox_was_open = self.focus.lightbox_open();
@@ -951,6 +958,7 @@ impl PlayerFrame {
                 &mut self.captions_on,
                 &mut self.notice_dismissed,
             ));
+            self.hand_menu_press_to_triggers(player, menu_was_open, &mut inputs);
             self.drawer_view = self.focus.drawer_view().clone();
             if let Some(request) = self.focus.take_chrome_request() {
                 match request {
@@ -1302,6 +1310,7 @@ impl PlayerFrame {
         self.last_caption_menu_view = None;
         if let Some(l) = &layout {
             self.last_strip_rect = Some(l.rect);
+            let menu_was_open = self.drawer_open;
             if self.strip_opacity > 0.01 {
                 draw_strip(
                     ui,
@@ -1328,6 +1337,7 @@ impl PlayerFrame {
                     &mut self.last_caption_menu_view,
                     &mut self.languages,
                 );
+                self.hand_menu_press_to_triggers(player, menu_was_open, &mut inputs);
             } else {
                 self.last_strip_rect = None;
             }
@@ -1825,6 +1835,32 @@ impl PlayerFrame {
                     .push((crate::focus::ChromeButton::ExitReview, l.close));
             }
             _ => self.last_review_rect = None,
+        }
+    }
+
+    /// Open the menu when the runtime asked for it since the last frame.
+    fn follow_menu_request(&mut self, player: &Player<'_>, show_menu: bool) {
+        let asked = player.menu_requests();
+        if asked > self.menu_requests_seen && show_menu && !player.dialog_layer_open() {
+            self.drawer_open = true;
+        }
+        self.menu_requests_seen = asked;
+    }
+
+    /// The learner opened the menu, but a trigger waits for the button: leave
+    /// the menu shut and let the runtime decide.
+    fn hand_menu_press_to_triggers(
+        &mut self,
+        player: &Player<'_>,
+        was_open: bool,
+        inputs: &mut Vec<Input>,
+    ) {
+        if self.drawer_open
+            && !was_open
+            && player.player_button_listens(coursecraft_course::PlayerButton::Menu)
+        {
+            self.drawer_open = false;
+            inputs.push(Input::Menu);
         }
     }
 

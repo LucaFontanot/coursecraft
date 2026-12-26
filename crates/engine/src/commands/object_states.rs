@@ -1055,7 +1055,10 @@ impl GoneRefs {
                 self.id(a) || self.id(b)
             }
             Event::TimerEnds { timer } => self.id(timer),
-            Event::Submit | Event::SlideLeft | Event::ChoiceSelected { .. } => false,
+            Event::Submit
+            | Event::SlideLeft
+            | Event::PlayerButtonPressed { .. }
+            | Event::ChoiceSelected { .. } => false,
         }
     }
 
