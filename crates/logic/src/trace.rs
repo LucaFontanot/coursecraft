@@ -66,6 +66,12 @@ pub enum TraceOutcome {
         event: coursecraft_course::Event,
         triggers: Vec<TriggerTrace>,
     },
+    /// A press of one of the author's own player buttons. The `trigger_index` of a step is
+    /// its place among the button's steps.
+    PlayerButtonSteps {
+        label: String,
+        steps: Vec<TriggerTrace>,
+    },
 }
 
 /// Why an input was blocked before triggers ran, or why a click had no triggers.

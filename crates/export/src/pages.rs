@@ -12,6 +12,7 @@ use coursecraft_render::{
     MediaSource, RenderMode, RenderOptions, SystemFontProvider, render_slide_rgba_with_provider,
 };
 
+use crate::player_sections::player_sections;
 use crate::review_sections::{ReviewSection, review_sections};
 
 /// The installed-font provider of this machine (desktop only), so review
@@ -135,13 +136,18 @@ pub fn review_pages_with_provider(
     provider: Option<Arc<dyn SystemFontProvider>>,
 ) -> Result<Vec<ReviewPage>, ExportError> {
     let width = options.image_width.clamp(MIN_IMAGE_WIDTH, MAX_IMAGE_WIDTH);
-    let mut pages = Vec::new();
+    let mut pages: Vec<ReviewPage> = Vec::new();
     for (index, slide) in course.slides().enumerate() {
         let number = index.saturating_add(1);
         let heading = format!("{number}. {}", slide.title);
         pages.push(build_page(
             course, media, slide, heading, width, None, options, &provider,
         )?);
+        if index == 0
+            && let Some(page) = pages.last_mut()
+        {
+            page.sections.extend(player_sections(course, options));
+        }
         if options.include_layers {
             for layer in &slide.layers {
                 let heading = format!("{number}. {} ▸ {}", slide.title, layer.name);

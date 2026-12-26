@@ -9,6 +9,7 @@ use coursecraft_course::Course;
 use coursecraft_render::{MediaFetch, MediaSource};
 
 use crate::pages::{ReviewOptions, ReviewPage};
+use crate::player_sections::player_sections;
 use crate::review_sections::{LEFT_OUT, ReviewSection, review_sections};
 
 struct Captions;
@@ -255,5 +256,77 @@ fn a_clip_with_captions_only_in_another_language_shows_those() {
     assert_eq!(
         sections.last(),
         Some(&section("Narration", &["Voice: Кепт words 中文"]))
+    );
+}
+
+#[test]
+fn the_authors_own_menu_and_buttons_are_listed_once() {
+    let mut course = course();
+    assert!(player_sections(&course, &all()).is_empty());
+    course.menu = serde_json::from_value(serde_json::json!({
+        "numbered": true,
+        "entries": [
+            { "id": "m1", "title": "Start" },
+            { "id": "m2", "slide": "q", "level": 1 },
+            { "id": "m3", "title": "Help", "url": "https://example.com" },
+            { "id": "m4", "title": "Secret", "hidden": true }
+        ]
+    }))
+    .unwrap();
+    course.player.buttons = serde_json::from_value(serde_json::json!([
+        { "id": "b1", "label": "Quiet", "steps": [{ "action": { "action": "stop_all_media" } }] }
+    ]))
+    .unwrap();
+    let sections = player_sections(&course, &all());
+    assert_eq!(
+        sections[0],
+        section(
+            "Player menu",
+            &["1 Start", "– 1.1 Quiz", "2 Help (https://example.com)",]
+        )
+    );
+    assert_eq!(sections[1].title, "Player buttons");
+    assert_eq!(sections[1].lines.len(), 1);
+    assert!(sections[1].lines[0].starts_with("Quiet: "));
+
+    let plain = ReviewOptions {
+        include_text: false,
+        ..ReviewOptions::default()
+    };
+    assert!(player_sections(&course, &plain).is_empty());
+}
+
+#[test]
+fn the_authors_own_words_are_escaped_in_both_documents() {
+    let mut course = course();
+    course.player.buttons = serde_json::from_value(serde_json::json!([
+        { "id": "b", "label": "A <b> & \\ (c)\nd", "steps": [
+            { "action": { "action": "stop_all_media" } }
+        ] }
+    ]))
+    .expect("buttons");
+    let page = ReviewPage {
+        heading: "1. Quiz".to_owned(),
+        jpeg: Vec::new(),
+        width: 0,
+        height: 0,
+        notes: String::new(),
+        text: Vec::new(),
+        sections: player_sections(&course, &all()),
+    };
+    let pdf = crate::pdf::write_pdf(&course, std::slice::from_ref(&page)).expect("pdf");
+    let text = String::from_utf8_lossy(&pdf);
+    assert!(text.contains(r"A <b> & \\ \(c\)"), "one line of the page");
+    let docx = crate::docx::write_docx(&course, &[page]).expect("docx");
+    let mut zip = zip::ZipArchive::new(std::io::Cursor::new(docx)).expect("zip");
+    let mut xml = String::new();
+    std::io::Read::read_to_string(
+        &mut zip.by_name("word/document.xml").expect("part"),
+        &mut xml,
+    )
+    .expect("xml");
+    assert!(
+        xml.contains("A &lt;b&gt; &amp; \\ (c)</w:t><w:br/>"),
+        "{xml}"
     );
 }

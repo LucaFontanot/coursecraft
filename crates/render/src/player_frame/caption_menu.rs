@@ -526,11 +526,11 @@ pub(super) fn frame_look(
     prefs: CaptionPrefs,
     slide_rect: Rect,
 ) -> ResolvedCaption {
-    resolve_caption_style(
+    player.learner_look().caption(resolve_caption_style(
         &player.course().player.caption_style,
         prefs,
         slide_rect.height(),
-    )
+    ))
 }
 
 #[cfg(test)]

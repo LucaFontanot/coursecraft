@@ -141,6 +141,16 @@ pub fn format_issue_path_with(course: &Course, path: &str, name: ObjectNamer) ->
                 parts.push(course.menu_entry_title(entry).trim().to_owned());
             }
         }
+        Some("player") if segments.get(1) == Some(&"buttons") => {
+            parts.push("Player button".to_owned());
+            if let Some(button) = segments
+                .get(2)
+                .and_then(|s| s.parse::<usize>().ok())
+                .and_then(|i| course.player.buttons.get(i))
+            {
+                parts.push(button.label.trim().to_owned());
+            }
+        }
         Some("question_defaults") => parts.push("Defaults for new questions".to_owned()),
         Some("tracking") => parts.push("Tracking".to_owned()),
         Some("variables") => {

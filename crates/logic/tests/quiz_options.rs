@@ -636,6 +636,28 @@ fn a_paused_question_of_a_timed_quiz_is_covered_and_takes_no_answer() {
 }
 
 #[test]
+fn a_covered_question_does_not_come_out_on_paper() {
+    let mut course = timed(60);
+    course.player.buttons = serde_json::from_value(json!([
+        { "id": "p", "label": "Print", "steps": [{ "action": { "action": "print_slide" } }] }
+    ]))
+    .expect("buttons");
+    let mut player = started(&course);
+    go(&mut player, "q1");
+    let prints = |player: &mut Player<'_>| {
+        let press = Input::CustomButton { button: "p".into() };
+        let effects = player.handle(&press);
+        effects.iter().any(|e| matches!(e, Effect::Print { .. }))
+    };
+    assert!(prints(&mut player));
+    player.handle(&Input::PlayerPause);
+    assert!(player.quiz_question_covered());
+    assert!(!prints(&mut player));
+    player.handle(&Input::PlayerResume);
+    assert!(prints(&mut player));
+}
+
+#[test]
 fn a_paused_question_without_a_limit_stays_as_it_was() {
     let course = course(|_| {});
     let mut player = started(&course);

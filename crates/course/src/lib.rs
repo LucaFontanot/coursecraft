@@ -37,6 +37,7 @@ mod language_names;
 #[cfg(test)]
 mod language_tests;
 mod layer_loops;
+mod learner_prefs;
 pub mod logic_guard;
 mod media;
 mod media_edit;
@@ -79,8 +80,8 @@ pub use builtins::{
 };
 pub use button_states::{default_button_states, default_selected_state};
 pub use caption_style::{
-    CaptionBackground, CaptionPosition, CaptionPrefs, CaptionSize, CaptionStyle, ResolvedCaption,
-    resolve_caption_style,
+    CaptionBackground, CaptionPosition, CaptionPrefs, CaptionSize, CaptionStyle,
+    MAX_CAPTION_FONT_PX, ResolvedCaption, resolve_caption_style,
 };
 pub use caption_tracks::{
     CaptionLanguage, CaptionLanguageOption, CaptionTrack, MAX_CAPTION_TRACK_NAME_CHARS,
@@ -107,6 +108,7 @@ pub use effects::{
     TRANSITIONS, TURN_RANGE, TransitionDef, effect_def, emphasis_def, spotlight_effect_def,
     transition_def,
 };
+pub use learner_prefs::{LearnerPrefs, TextSize};
 pub use narration::{
     MAX_NARRATION_CHARS, MAX_NARRATION_VOICE_CHARS, Narration, SpeechEngine,
     narration_follows_component, outdated_narrations,
@@ -163,7 +165,9 @@ pub use transcript::{
 pub use transcript_sync::{
     SyncProposal, SyncTarget, clip_transcript_segments, plan_sync, plan_sync_segmented,
 };
-pub use trigger_words::{condition_sentence, navigation_sentences, trigger_sentence};
+pub use trigger_words::{
+    condition_sentence, custom_button_sentences, navigation_sentences, trigger_sentence,
+};
 
 pub use audit::{
     AuditFinding, AuditReport, AuditSeverity, BUTTON_DARK_INK, ContrastCheck, ContrastStatus,
@@ -263,6 +267,10 @@ pub use model::{
     MAX_LANGUAGE_NAME_CHARS, MAX_LANGUAGE_TEXTS, MAX_LANGUAGES_BYTES, MAX_TRANSLATION_BYTES,
     MAX_UNIT_ID_BYTES, Translation, match_language, same_language_tag,
 };
+pub use model::{
+    CustomButton, CustomButtonPlace, CustomButtonStep, MAX_CUSTOM_BUTTON_LABEL_BYTES,
+    MAX_CUSTOM_BUTTON_STEPS, MAX_CUSTOM_BUTTONS, PlayerSize,
+};
 pub use model::{MAX_MEDIA_RATE, MIN_MEDIA_RATE, is_normal_media_rate, sane_media_rate};
 pub use model::{MAX_MOTION_REPEAT, MOTION_SPEED_RANGE};
 pub use model::{OtherLayers, URL_WINDOW_RANGE, UrlWindow};
@@ -278,7 +286,7 @@ pub use outline::{
 pub use player_labels::{player_label, player_label_language};
 pub use player_settings::{
     MAX_PLAYER_PRESET_BYTES, PLAYER_PRESET_VERSION, PlayerOverrideField, PlayerOverrideUse,
-    PlayerPreset,
+    PlayerPreset, PresetMenu,
 };
 pub use shapes::{
     AdjustSpec, SHAPE_CATALOG, ShapeCategory, ShapeInfo, adjust_defaults, adjust_spec,
@@ -423,6 +431,9 @@ pub fn media_references(course: &Course) -> Vec<MediaReference> {
             MediaOwner::BackgroundAudio => ("Course › Background audio".to_owned(), None, None),
             MediaOwner::PlayerLogo => ("Course › Player logo".to_owned(), None, None),
             MediaOwner::PlayerCover => ("Course › Course image".to_owned(), None, None),
+            MediaOwner::PlayerBackdrop => {
+                ("Course › Picture around the slide".to_owned(), None, None)
+            }
             MediaOwner::Resource { title, .. } => (format!("Resources › {title}"), None, None),
             MediaOwner::Language { language, slot } => {
                 let slide = slot
@@ -1890,6 +1901,8 @@ mod m41_cursor_tests;
 mod m51_logic_guard_tests;
 #[cfg(test)]
 mod m57_trigger_validation_tests;
+#[cfg(test)]
+mod m58_custom_button_tests;
 #[cfg(test)]
 mod m58_menu_tests;
 #[cfg(test)]

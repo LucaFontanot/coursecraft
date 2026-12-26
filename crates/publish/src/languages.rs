@@ -191,6 +191,7 @@ pub(crate) fn all_texts(course: &Course) -> Cow<'_, Course> {
         if let (Some(all), Some(shown)) = (&mut all.menu, shown.menu) {
             all.entries.extend(shown.entries);
         }
+        all.player.buttons.extend(shown.player.buttons);
         all.resources.extend(shown.resources);
         all.strings
             .insert(format!("title@{}", language.tag), shown.title);
@@ -214,6 +215,7 @@ pub(crate) fn shown_labels(course: &Course) -> Vec<Course> {
     labels.glossary.clear();
     labels.menu = None;
     labels.resources.clear();
+    labels.player.buttons.clear();
     labels.drop_components();
     labels.strings.retain(|key, _| !key.contains('@'));
     for language in &mut labels.languages {

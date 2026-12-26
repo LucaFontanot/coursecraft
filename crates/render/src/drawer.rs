@@ -88,6 +88,23 @@ pub fn visible_glossary<'a>(course: &'a Course, query: &str) -> Vec<&'a Glossary
     entries
 }
 
+/// Whether the search of the tab on screen has a text and finds nothing.
+#[must_use]
+pub fn nothing_found(player: &Player<'_>, view: &DrawerView) -> bool {
+    let course = player.course();
+    match view.effective_tab(course) {
+        DrawerTab::Menu => {
+            !view.menu_query.trim().is_empty()
+                && course.menu.as_ref().is_some_and(|menu| menu.search)
+                && visible_menu_rows(player, &view.menu_query).is_some_and(|rows| rows.is_empty())
+        }
+        DrawerTab::Glossary => {
+            !view.query.trim().is_empty() && visible_glossary(course, &view.query).is_empty()
+        }
+        DrawerTab::Resources | DrawerTab::Transcript => false,
+    }
+}
+
 /// The rows of the author's own menu to show. With a search, a row whose title contains
 /// `query` (ignoring case) stays with everything under it and the rows it sits under.
 /// `None` when the menu lists the scenes and slides.

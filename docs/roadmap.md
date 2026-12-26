@@ -1169,30 +1169,41 @@ player language, the caption style, start slides of scenes, and player preset fi
   light and dark. Previewed live in a rebuilt Player Properties window (M38 step 6).
   **Built (2026-12-26):** `player.layout` `sidebar_right` and `top_bar`, a player without its bar,
   and the colours, corners and font of `theme.player` (Player › Features and Player › Colours).
-  The project import does not read them yet.
+  The project import reads the side of the menu, the font, and the accent and page colour linked
+  to a theme colour.
 - **Menu tree**: an outline the author edits (rename, reorder, indent, nest, hide entries, add
   section headings and links), independent of scene order; numbering; restricted and locked
   modes per entry, not only per course; search in the menu. **Built (2026-12-26):** `course.menu`,
-  the `menu.*` commands and Player › Menu › Your own menu. The project import does not read it yet.
+  the `menu.*` commands and Player › Menu › Your own menu. The project import
+  makes one where the project's menu is not the list of scenes and slides.
 - **Navigation rules**: per slide "advance automatically at the end / wait for the learner"
   (`@advMode`); prev/next locked until a condition (any trigger condition, not only a variable);
   "counted in slide numbers" and "shown in review" per slide (`@includeInSlideCounts`,
   `@showInReview`); swipe and keyboard shortcuts on or off; a start slide (M41's start section).
   **Built (2026-12-26):** `slide.player` `auto_advance`, `next_when`, `previous_when`,
   `uncounted` and `skip_in_review` (Properties › Slide › Player on this slide) and
-  `player.keyboard_shortcuts` (Player › Features). The project import does not read them yet.
+  `player.keyboard_shortcuts` (Player › Features). The project import reads
+  `auto_advance`, `uncounted` and `skip_in_review`.
 - **Player buttons with triggers**: Next, Previous, Submit and Menu raise the
   "player button pressed" event (M57), so a slide can replace or extend the default action
-  (**built (2026-12-26)**: `player_button_pressed`), and custom player buttons (a tab or a bar button) can run triggers or open a lightbox slide.
+  (**built (2026-12-26)**: `player_button_pressed`), and custom player buttons (a tab or a bar button) can run triggers or open a lightbox slide
+  (**built (2026-12-26)**: `player.buttons`, Player › Buttons; the project import reports them).
 - **Resume**: always, never or ask the learner, per course; a resume prompt the author can
   word; resume works the same on Web, SCORM, cmi5 and xAPI. **Built:** `player.resume` (Player ›
   Features › When a learner comes back).
 - **Browser and size**: scale to fit, keep at size, fill the window, and the backdrop colour or
-  picture around the slide; behaviour inside an LMS frame.
+  picture around the slide; behaviour inside an LMS frame. **Built (2026-12-26):** `player.size` and
+  `player.backdrop` (Player › Features), with `theme.player.ground` for the colour. The project
+  import reads the colour only: which size setting counts is not known yet.
 - **Text labels**: every player string editable and translatable (M43's text labels), saved and
-  loaded as a player preset with the colours and layout.
+  loaded as a player preset with the colours and layout. **Built (2026-12-26):** Save Player… and
+  Import Player… also carry the own buttons, the size and backdrop, the learner's settings switch
+  and the look of the own menu. A theme pack stays look only: its player colours, corners and font.
 - **Player accessibility**: learner text size, high-contrast player, reduce motion, captions
-  style, keyboard shortcut list in the player, focus-visible settings.
+  style, keyboard shortcut list in the player, focus-visible settings. **Built (2026-12-26):**
+  `player.learner_settings` (Player › Features › Accessibility settings): text size, high contrast,
+  less motion and the list of keys. The focus ring always shows for keyboard learners and has no
+  setting.
 - Import: `playerProps.xml` → all of the above; `navData` → per-slide overrides;
   `resumesettings`, `browsersettings`, `textlabels`, `links`, `logo`, `accessibilitysettings`.
 

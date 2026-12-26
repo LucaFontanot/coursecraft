@@ -1398,6 +1398,8 @@ mod m51_autopilot_tests;
 #[cfg(test)]
 mod m51_pretend_lms_tests;
 #[cfg(test)]
+mod m58_custom_button_tests;
+#[cfg(test)]
 mod m58_menu_tests;
 #[cfg(test)]
 mod m58_navigation_tests;

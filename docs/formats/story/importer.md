@@ -69,6 +69,8 @@ table is the overview.
 | layer `@presentAs="Dialog"`, `@labeledBy`, `@describedBy` | `presentation: dialog`, `dialog_label`, `dialog_description` | ❓ no sample of a dialog yet; the two objects only when they are on the layer |
 | `navData` | `slide.player` | Previous and Next (both off), menu, Submit on question slides, and 🟡 the swipes (`@prevGesture`, `@nextGesture` `false` → `swipe_prev`, `swipe_next` false) |
 | `story@pG` | `start_slide` | 🟡 the first slide of the scene named, when that is not the course's first scene; the report says so |
+| `toc/entryLst` | `menu` | 🟡 only when the tree says something else than the scenes and slides, or the project numbers its menu; a slide the tree leaves out has no entry; entries of scenes and slides that did not come in, levels below the last one and a tree over the limit of entries are reported |
+| slide `@advMode`, `@includeInSlideCounts`, `@showInReview` | `slide.player` | 🟡 `auto` → `auto_advance`; `false` → `uncounted`, `skip_in_review` |
 | `playerProps.xml` | `player`, `theme.player`, `strings.submit`, `resources`, `language` | see [player.md](player.md); `resources/items/item@title` and `@url` → `resources` when `@url` is a web or mail address, unless the project hides its Resources tab; the logo (`logo@assetguid`, unless `logo_enabled` is off) is copied into the media; `textlabels@code` → `language`, except `en-US`, which every project starts with |
 | `propLst/prop@id=3` › `state/lms@type`, `@reporting` | `editor.last_publish.standard`, `lms_status` | 🟡 `Scorm1_2`, `Scorm2004`; `PassedIncomplete`, `CompletedIncomplete`; any other value is reported. The report names the standard and says what the status words do (a failed quiz is reported as incomplete). Nothing else of that document is read |
 | `initState`, `state` bit `0x20` | `initial_state`, `editor_hidden` | a known state name; an object hidden on the timeline (`0x20`) gets the timeline eye off (`editor_hidden`) and starts `hidden` |
@@ -197,7 +199,8 @@ into course JSON. The modules under `crates/story/src/import/` follow the
 | `text.rs` | text | Rich text documents and notes |
 | `links.rs` | text | Text hyperlinks |
 | `options.rs` | slides, timeline | Revisit, seek, cue points, dialog layers |
-| `player.rs` | player | The player's controls, layout and light or dark preset |
+| `player.rs` | player | The player's controls, layout, resume rule, light or dark preset, own colours and font |
+| `player_menu.rs` | project | The player menu as a menu of the author's own |
 | `settings.rs` | project, player | Publish standard, LMS status, start slide, logo, resources, language |
 | `triggers.rs` | triggers | Triggers, events, actions, conditions |
 | `questions.rs` | questions | Multiple choice and multiple response questions |

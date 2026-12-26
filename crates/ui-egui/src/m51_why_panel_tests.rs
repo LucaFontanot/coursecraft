@@ -547,3 +547,30 @@ fn m92b_t2_why_panel_describes_move_to_start_trigger() {
         preview.why_entries[0].lines
     );
 }
+
+#[test]
+fn the_why_panel_lists_the_steps_of_an_own_player_button() {
+    let mut course = why_test_course();
+    course.player.buttons = serde_json::from_value(serde_json::json!([
+        { "id": "b", "label": "Help", "steps": [
+            { "action": { "action": "stop_all_media" },
+              "condition": { "compare": { "variable": "Score", "op": "ge", "value": 5 } } },
+            { "action": { "action": "stop_all_media" } }
+        ] }
+    ]))
+    .expect("buttons");
+    let mut player = coursecraft_logic::Player::new(&course).expect("player");
+    player.handle(&Input::Start);
+    let mut trace = coursecraft_logic::Trace::new();
+    player.handle_traced(&Input::CustomButton { button: "b".into() }, &mut trace);
+    let mut entries = Vec::new();
+    crate::preview_why::record_trace(&course, &trace, &mut entries);
+    let entry = entries
+        .iter()
+        .find(|entry| entry.heading.contains("Help"))
+        .expect("the press");
+    let skipped: Vec<bool> = entry.lines.iter().map(|line| line.is_skipped).collect();
+    assert_eq!(skipped, [true, false]);
+    assert!(entry.lines[0].text.starts_with("Step 1 was skipped"));
+    assert!(entry.lines.iter().all(|line| line.link.is_none()));
+}

@@ -15,7 +15,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | Random initial values, empty-when-zero | `var@isRandom`, `@defaultEmptyIfZero` | ✅ | → `random_start`, `empty_when_zero` |
 | Scenes and slide order | `sceneLst/scene/sldIdLst/sldId` | ✅ | → `scenes[].slides` |
 | Media library | `mediaLst/media` + `checksum/stream` | ✅ | Files found by content hash, else by unique size |
-| Player menu | `toc` | — | |
+| Player menu | `toc` | 🟡 | → `menu`, when it says something else than the scenes and slides or is numbered; `deleted` → `hide_from_menu` |
 | Question banks | `quizMgr/bankLst` | ✅ | → `banks`; a bank's title is its name, else its description |
 | Quiz tracking and results | `quizMgr`, `quizLst/quiz` | — | |
 | Publish and LMS settings | `propLst/prop@id=3` (escaped `state` document) › `lms@type`, `@reporting` | 🟡 | → `editor.last_publish`: the standard and the status reported. Nothing else is read: credentials, server names and the encoded LRS password never are |
@@ -292,7 +292,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 521 (33) |  | Player menu tree (`refG` → scene or slide) | 🟡 | ignored |
+| (element) | 521 (33) |  | The entries under a menu entry | 🟡 | parsed |
 
 ### `exAOTarget`
 
@@ -888,7 +888,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 33 (33) |  | Player menu tree (`refG` → scene or slide) | 🟡 | ignored |
+| (element) | 33 (33) |  | Player menu tree → `menu`, when it says something else than the scenes | 🟡 | mapped |
 | `@g` | 33 (33) | guid | Player menu tree (`refG` → scene or slide) | 🟡 | ignored |
 | `@projectId` | 33 (33) | guid | Player menu tree (`refG` → scene or slide) | 🟡 | ignored |
 | `@verG` | 33 (33) | guid | Player menu tree (`refG` → scene or slide) | 🟡 | ignored |
@@ -899,11 +899,11 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 68 (33) |  | Player menu tree (`refG` → scene or slide) | 🟡 | ignored |
+| (element) | 68 (33) |  | A scene in the menu → a heading | 🟡 | mapped |
 | `@corG` | 68 (33) | guid | Player menu tree (`refG` → scene or slide) | 🟡 | ignored |
 | `@expanded` | 68 (33) | bool | Player menu tree (`refG` → scene or slide) | 🟡 | ignored |
 | `@g` | 68 (33) | guid | Player menu tree (`refG` → scene or slide) | 🟡 | ignored |
-| `@refG` | 68 (33) | guid | Player menu tree (`refG` → scene or slide) | 🟡 | ignored |
+| `@refG` | 68 (33) | guid | The scene | 🟡 | parsed |
 | `@verG` | 68 (33) | guid | Player menu tree (`refG` → scene or slide) | 🟡 | ignored |
 
 ### `tocSlideDrawEntry`
@@ -912,11 +912,11 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 3 (3) |  | Player menu tree (`refG` → scene or slide) | 🟡 | ignored |
+| (element) | 3 (3) |  | A slide that draws from a bank in the menu → an entry | 🟡 | mapped |
 | `@corG` | 3 (3) | guid | Player menu tree (`refG` → scene or slide) | 🟡 | ignored |
 | `@expanded` | 3 (3) | bool | Player menu tree (`refG` → scene or slide) | 🟡 | ignored |
 | `@g` | 3 (3) | guid | Player menu tree (`refG` → scene or slide) | 🟡 | ignored |
-| `@refG` | 3 (3) | guid | Player menu tree (`refG` → scene or slide) | 🟡 | ignored |
+| `@refG` | 3 (3) | guid | The slide that draws | 🟡 | parsed |
 | `@show` | 3 (3) | bool | Player menu tree (`refG` → scene or slide) | 🟡 | ignored |
 | `@verG` | 3 (3) | guid | Player menu tree (`refG` → scene or slide) | 🟡 | ignored |
 
@@ -926,12 +926,12 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 417 (33) |  | Player menu tree (`refG` → scene or slide) | 🟡 | ignored |
+| (element) | 417 (33) |  | A slide in the menu → an entry | 🟡 | mapped |
 | `@corG` | 417 (33) | guid | Player menu tree (`refG` → scene or slide) | 🟡 | ignored |
 | `@expanded` | 417 (33) | bool | Player menu tree (`refG` → scene or slide) | 🟡 | ignored |
 | `@g` | 417 (33) | guid | Player menu tree (`refG` → scene or slide) | 🟡 | ignored |
-| `@name` | 5 (2) | text | Player menu tree (`refG` → scene or slide) | 🟡 | ignored |
-| `@refG` | 417 (33) | guid | Player menu tree (`refG` → scene or slide) | 🟡 | ignored |
+| `@name` | 5 (2) | text | The entry's own title → `menu.entries[].title` | 🟡 | mapped |
+| `@refG` | 417 (33) | guid | The slide | 🟡 | parsed |
 | `@verG` | 417 (33) | guid | Player menu tree (`refG` → scene or slide) | 🟡 | ignored |
 
 ### `trackingData`

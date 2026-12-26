@@ -1169,7 +1169,13 @@ pub(super) fn remove_triggers_naming_everywhere(s: &mut Session, gone: &GoneRefs
     {
         removed += remove_triggers_naming_in(slide, gone);
     }
-    removed
+    removed.saturating_add(course.drop_custom_button_steps(|step| {
+        gone.action(&step.action)
+            || step
+                .condition
+                .as_ref()
+                .is_some_and(|condition| gone.condition(condition))
+    }))
 }
 
 /// Remove the triggers on slide `sid` (base or layers) that validation

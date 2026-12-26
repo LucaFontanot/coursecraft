@@ -2934,7 +2934,7 @@ fn bar_off_uses_full_frame_without_strip_and_ignores_arrow_keys_and_menu() {
         "bar off must not draw or reserve a strip"
     );
     let full = Rect::from_min_size(pos2(0.0, 0.0), vec2(1280.0, 720.0));
-    let expected_slide = super::slide_rect(full, &player);
+    let expected_slide = super::slide_rect(full, &player, 1.0);
     assert_eq!(harness.frame.slide_rect(), Some(expected_slide));
 
     let output = harness.run(&player, vec![key(egui::Key::ArrowRight)]);

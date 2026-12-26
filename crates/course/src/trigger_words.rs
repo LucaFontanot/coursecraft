@@ -80,6 +80,28 @@ pub fn navigation_sentences(slide: &Slide) -> Vec<String> {
     out
 }
 
+/// What each step of one of the author's own player buttons does: `"{action}"`, with
+/// `" if {condition}"` when it has one.
+#[must_use]
+pub fn custom_button_sentences(course: &Course, button: &crate::CustomButton) -> Vec<String> {
+    // The steps name nothing of one slide, so any slide does for the words.
+    let Some(slide) = course.slides().next() else {
+        return Vec::new();
+    };
+    let steps = button.steps.iter().take(crate::MAX_CUSTOM_BUTTON_STEPS);
+    steps
+        .map(|step| {
+            let action = action_words(course, slide, &step.action);
+            match &step.condition {
+                Some(condition) => {
+                    format!("{action} if {}", condition_sentence(slide, condition))
+                }
+                None => action,
+            }
+        })
+        .collect()
+}
+
 fn object_words(slide: &Slide, id: &str) -> String {
     short(&object_words::object_name(slide, id)).to_owned()
 }

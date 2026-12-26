@@ -51,6 +51,16 @@ pub const CHROME_STRINGS: &[(&str, &str)] = &[
     ("tabTranscript", "Transcript"),
     ("glossarySearch", "Search the glossary"),
     ("menuSearch", "Search the menu"),
+    ("nothingFound", "Nothing found"),
+    ("moreButtons", "More"),
+    ("learnerSettings", "Accessibility settings"),
+    ("textSize", "Text size"),
+    ("highContrast", "High contrast"),
+    ("lessMotion", "Less motion"),
+    ("keyboardShortcuts", "Keyboard shortcuts"),
+    ("shortcutMove", "Next control (Tab)"),
+    ("shortcutUse", "Use the control (Enter)"),
+    ("shortcutClose", "Close (Esc)"),
     ("transcriptEmpty", "This slide has no transcript."),
     ("closeOutlineTooltip", "Close outline (Esc)"),
     ("courseComplete", "Course complete"),
@@ -1447,7 +1457,7 @@ impl From<Rect> for CropRect {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PlayerSettings {
     /// Show the bottom player bar (chrome strip). When false, no strip is
@@ -1475,6 +1485,10 @@ pub struct PlayerSettings {
     /// Offer the full screen toggle (when the host can go full screen).
     #[serde(default = "yes", skip_serializing_if = "is_true")]
     pub show_fullscreen: bool,
+    /// Offer the learner's own settings: text size, high contrast, less motion and the
+    /// list of keys. Omitted when false.
+    #[serde(default, skip_serializing_if = "is_false_bool")]
+    pub learner_settings: bool,
     /// A project-relative image shown at the left of the strip, at most 28 px high.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub logo: Option<String>,
@@ -1482,6 +1496,13 @@ pub struct PlayerSettings {
     /// before the course starts, filling the frame. Omitted when unset.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cover: Option<String>,
+    /// A project-relative image shown around the slide, filling the window. Omitted when
+    /// unset.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub backdrop: Option<String>,
+    /// How large the slide is drawn in the window.
+    #[serde(default, skip_serializing_if = "super::PlayerSize::is_default")]
+    pub size: super::PlayerSize,
     /// How the player arranges the slide, the control strip and the menu.
     #[serde(default, skip_serializing_if = "PlayerLayout::is_default")]
     pub layout: PlayerLayout,
@@ -1529,6 +1550,9 @@ pub struct PlayerSettings {
     /// every field is at its default.
     #[serde(default, skip_serializing_if = "crate::CaptionStyle::is_default")]
     pub caption_style: crate::CaptionStyle,
+    /// The author's own buttons, in order. Omitted when there are none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub buttons: Vec<super::CustomButton>,
     /// Show the built-in labels in English, because the fonts in this package
     /// do not draw all of them in the course's language. Publishing sets it and
     /// importing the package clears it: an author never does. Omitted when false.
@@ -1546,9 +1570,12 @@ impl Default for PlayerSettings {
             show_seekbar: true,
             show_speed: true,
             show_fullscreen: true,
+            learner_settings: false,
             show_transcript: false,
             logo: None,
             cover: None,
+            backdrop: None,
+            size: super::PlayerSize::Fit,
             layout: PlayerLayout::Classic,
             show_title: true,
             show_volume: true,
@@ -1561,6 +1588,7 @@ impl Default for PlayerSettings {
             swipe_next: true,
             keyboard_shortcuts: true,
             caption_style: crate::CaptionStyle::default(),
+            buttons: Vec::new(),
             english_labels: false,
         }
     }

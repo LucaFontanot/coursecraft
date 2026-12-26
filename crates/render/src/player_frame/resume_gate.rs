@@ -5,7 +5,7 @@
 use egui::{Color32, CornerRadius, Id, Pos2, Rect, Sense, TextureHandle, Ui};
 use egui::{ScrollArea, UiBuilder, Vec2, vec2};
 
-use super::{ChromePalette, contrasting_fg, cover_uv, popover_shadow, valid_rect};
+use super::{contrasting_fg, cover_uv, popover_shadow, valid_rect};
 use crate::design::{RADIUS_XL, SIZE_BODY, SIZE_TITLE, ThemeMode};
 
 const PAD: f32 = 24.0;
@@ -86,7 +86,7 @@ pub(super) fn draw_question(
         Color32::from_rgba_unmultiplied(0, 0, 0, 150),
     );
 
-    let pal = ChromePalette::for_course(course);
+    let pal = super::look::palette_in(ui.ctx(), course);
     let rtl = crate::chrome::course_is_rtl(course);
     let pad = if rect.height() < LOW_WINDOW {
         PAD_LOW

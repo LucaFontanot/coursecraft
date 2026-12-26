@@ -7,8 +7,8 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 use coursecraft_course::{
-    Autofit, Event, LayerPresentation, Link, LmsStatus, MAX_CUES, Object, ObjectKind,
-    ResourceTarget, RevisitMode, SeekMode, TextDirection,
+    Autofit, Event, LayerPresentation, Link, LmsStatus, MAX_CUES, Object, ObjectKind, PlayerLayout,
+    ResourceTarget, ResumeMode, RevisitMode, SeekMode, TextDirection,
 };
 
 use crate::hash::md5_hex;
@@ -30,6 +30,8 @@ struct Project<'a> {
     story: &'a str,
     /// More settings in `propLst`.
     settings: &'a str,
+    /// The player menu, `toc`.
+    menu: &'a str,
     /// Attributes of the first slide.
     slide: &'a str,
     /// The first slide's `shapeLst`.
@@ -49,12 +51,13 @@ impl Project<'_> {
             r#"<story {attrs}><mediaLst><mediaLst><media g="{ASSET}" type="{kind}" bytes="{bytes}"><md5Checksum><stream>{hash}</stream></md5Checksum></media></mediaLst></mediaLst>
 <sceneLst><scene g="{SCENE_A}" name="One"><sldIdLst><sldId>RslideA</sldId></sldIdLst></scene>
 <scene g="{SCENE_B}" name="Two"><sldIdLst><sldId>RslideB</sldId></sldIdLst></scene></sceneLst>
-<propLst><prop id="15"><sz w="1280" h="720" /></prop>{settings}</propLst></story>"#,
+<propLst><prop id="15"><sz w="1280" h="720" /></prop>{settings}</propLst>{menu}</story>"#,
             attrs = self.story,
             kind = if self.media.is_some() { "Mp3" } else { "Png" },
             bytes = media.len(),
             hash = md5_hex(media),
             settings = self.settings,
+            menu = self.menu,
         );
         let slide = format!(
             r#"<sld g="{SLIDE_A}" name="First" {}><shapeLst>{}</shapeLst>{}</sld>"#,
@@ -619,4 +622,252 @@ fn cue_points_and_links_past_the_limit_are_reported() {
         panic!("not a text");
     };
     assert!(runs.iter().any(|r| r.link.is_some()));
+}
+
+#[test]
+fn a_slide_keeps_its_own_navigation_rules() {
+    let player = |slide: &str| {
+        Project {
+            slide,
+            ..Project::default()
+        }
+        .import()
+        .course
+        .scenes[0]
+            .slides[0]
+            .player
+            .clone()
+    };
+    let own =
+        player(r#"advMode="auto" includeInSlideCounts="false" showInReview="false""#).unwrap();
+    assert!(own.auto_advance && own.uncounted && own.skip_in_review);
+    assert!(player(r#"advMode="user" includeInSlideCounts="true" showInReview="true""#).is_none());
+    assert!(player("").is_none());
+}
+
+#[test]
+fn the_players_side_resume_rule_and_settings_button_import() {
+    let import = |side: &str, resume: &str, settings: bool| {
+        let player = format!(
+            r#"<player><control_options><optiongroups><optiongroup name="sidebaroptions"><options><option name="sidebar_enabled" value="true"><options><option name="sidebarpos" value="{side}"><options /></option><option name="closed" value="false"><options /></option></options></option></options></optiongroup><optiongroup name="controls"><options><option name="settings" value="{settings}"><options /></option></options></optiongroup></optiongroups></control_options><navigationsettings><resumesettings restartresume="{resume}" /></navigationsettings></player>"#
+        );
+        let player = Project {
+            player: Some(&player),
+            ..Project::default()
+        }
+        .import()
+        .course
+        .player;
+        (player.layout, player.resume, player.learner_settings)
+    };
+    assert_eq!(
+        import("right", "Prompt", true),
+        (PlayerLayout::SidebarRight, ResumeMode::Ask, true)
+    );
+    assert_eq!(
+        import("left", "Never", false),
+        (PlayerLayout::Sidebar, ResumeMode::Never, false)
+    );
+    assert_eq!(
+        import("elsewhere", "Something", false),
+        (PlayerLayout::Classic, ResumeMode::Always, false),
+        "values nobody has seen are not guessed"
+    );
+}
+
+#[test]
+fn the_players_own_colours_and_font_import() {
+    let color = |link: &str| {
+        format!(
+            r#"<fill type="linear" rotation="0"><colors><color rgb="x" alpha="100" stop="0">{link}</color></colors></fill>"#
+        )
+    };
+    let import = |kind: &str, link: &str| {
+        let player = format!(
+            r#"<player fontname="Classic Sans" unifiedfontname="Modern Sans"><playerType>unified</playerType><themeKind>{kind}</themeKind><customColors><dark><accent name="brandhighlight">{accent}</accent></dark><light><pageBackground>{accent}</pageBackground></light></customColors></player>"#,
+            accent = color(link)
+        );
+        Project {
+            player: Some(&player),
+            ..Project::default()
+        }
+        .import()
+    };
+    let link = r#"<themecolor><srgbClr val="33AA55" /></themecolor>"#;
+    let dark = import("dark", link);
+    let look = &dark.course.theme.player;
+    assert_eq!(look.accent.as_ref().map(|c| c.0.as_str()), Some("#33AA55"));
+    assert!(look.ground.is_none(), "the light kind's colour");
+    assert_eq!(look.font.as_deref(), Some("Modern Sans"));
+    assert!(!noted(&dark, "own colours"));
+
+    let light = import("light", link);
+    let look = &light.course.theme.player;
+    assert_eq!(look.ground.as_ref().map(|c| c.0.as_str()), Some("#33AA55"));
+    assert!(look.accent.is_none());
+
+    let plain = import("dark", "");
+    assert!(plain.course.theme.player.accent.is_none());
+    assert!(noted(&plain, "own colours"), "told, not guessed");
+}
+
+/// A player with these menu options and one tab of its own.
+fn menu_player(numbered: bool, search: bool) -> String {
+    format!(
+        r#"<player><control_options><optiongroups><optiongroup name="menuoptions"><options><option name="autonumber" value="{numbered}"><options /></option></options></optiongroup><optiongroup name="controls"><options><option name="search" value="{search}"><options /></option></options></optiongroup></optiongroups></control_options><links><items><link id="x" /></items></links></player>"#
+    )
+}
+
+fn toc(entries: &str) -> String {
+    format!(r#"<toc g="{LINK}"><entryLst>{entries}</entryLst><deleted /></toc>"#)
+}
+
+fn toc_slide(slide: &str, name: &str, under: &str) -> String {
+    format!(r#"<tocSlideEntry refG="{slide}"{name}><entryLst>{under}</entryLst></tocSlideEntry>"#)
+}
+
+fn toc_scene(scene: &str, under: &str) -> String {
+    format!(r#"<tocSceneEntry refG="{scene}"><entryLst>{under}</entryLst></tocSceneEntry>"#)
+}
+
+#[test]
+fn a_menu_like_the_scenes_makes_no_menu_of_its_own() {
+    let menu = toc(&format!(
+        "{}{}",
+        toc_scene(SCENE_A, &toc_slide(SLIDE_A, r#" name="First""#, "")),
+        toc_scene(SCENE_B, &toc_slide(SLIDE_B, "", ""))
+    ));
+    let player = menu_player(false, true);
+    let imported = Project {
+        menu: &menu,
+        player: Some(&player),
+        ..Project::default()
+    }
+    .import();
+    assert!(imported.course.menu.is_none());
+    assert!(noted(&imported, "search field"));
+    assert!(noted(&imported, "1 player tabs of its own"));
+}
+
+#[test]
+fn a_nested_or_numbered_menu_becomes_the_courses_own() {
+    let menu = toc(&toc_scene(
+        SCENE_A,
+        &toc_slide(
+            SLIDE_B,
+            r#" name="Start here""#,
+            &toc_slide(SLIDE_A, "", ""),
+        ),
+    ));
+    let player = menu_player(true, true);
+    let imported = Project {
+        menu: &menu,
+        player: Some(&player),
+        ..Project::default()
+    }
+    .import();
+    let own = imported.course.menu.as_ref().unwrap();
+    assert!(own.numbered && own.search);
+    let rows: Vec<(&str, Option<&str>, u8)> = own
+        .entries
+        .iter()
+        .map(|e| (e.title.as_str(), e.slide.as_deref(), e.level))
+        .collect();
+    assert_eq!(
+        rows,
+        [
+            ("One", None, 0),
+            ("Start here", Some("slide2"), 1),
+            ("", Some("slide1"), 2)
+        ]
+    );
+    assert!(
+        imported
+            .course
+            .validate()
+            .iter()
+            .all(|i| !i.path.contains("menu")),
+    );
+
+    let numbered = Project {
+        player: Some(&player),
+        ..Project::default()
+    }
+    .import();
+    let own = numbered.course.menu.as_ref().unwrap();
+    assert!(own.numbered);
+    assert_eq!(own.entries.len(), 4, "two scenes with a slide each");
+}
+
+#[test]
+fn a_menu_without_one_of_the_slides_comes_in_as_it_is() {
+    let forgets = toc(&toc_scene(SCENE_A, &toc_slide(SLIDE_A, "", "")));
+    let imported = Project {
+        menu: &forgets,
+        ..Project::default()
+    }
+    .import();
+    let own = imported.course.menu.as_ref().unwrap();
+    let slides: Vec<Option<&str>> = own.entries.iter().map(|e| e.slide.as_deref()).collect();
+    assert_eq!(slides, [None, Some("slide1")]);
+    assert_eq!(imported.course.slides_missing_from_menu(), ["slide2"]);
+    assert!(noted(&imported, "menu of your own"));
+}
+
+#[test]
+fn a_menu_that_cannot_come_in_whole_says_why() {
+    let gone = toc(&format!(
+        "{}{}",
+        toc_slide(SLIDE_B, "", ""),
+        toc_slide(NIL, r#" name="Gone""#, &toc_slide(SLIDE_A, "", ""))
+    ));
+    let imported = Project {
+        menu: &gone,
+        ..Project::default()
+    }
+    .import();
+    let own = imported.course.menu.as_ref().unwrap();
+    let rows: Vec<(Option<&str>, u8)> = own
+        .entries
+        .iter()
+        .map(|e| (e.slide.as_deref(), e.level))
+        .collect();
+    assert_eq!(rows, [(Some("slide2"), 0), (Some("slide1"), 0)]);
+    assert!(noted(&imported, "did not come in: 1"));
+
+    let many = toc(&toc_slide(SLIDE_A, "", "").repeat(coursecraft_course::MAX_MENU_ENTRIES + 1));
+    let player = menu_player(true, false);
+    for player in [None, Some(player.as_str())] {
+        let imported = Project {
+            menu: &many,
+            player,
+            ..Project::default()
+        }
+        .import();
+        assert!(noted(&imported, "too many entries"));
+        let menu = imported.course.menu.as_ref();
+        assert_eq!(menu.map(|m| m.entries.len()), player.map(|_| 4));
+        assert!(!noted(&imported, "The player's menu came in"));
+    }
+}
+
+#[test]
+fn a_menu_that_nests_without_end_stops_at_the_last_level() {
+    let mut deep = toc_slide(SLIDE_B, "", "");
+    for _ in 0..12 {
+        deep = toc_slide(SLIDE_A, "", &deep);
+    }
+    let menu = toc(&deep);
+    let imported = Project {
+        menu: &menu,
+        ..Project::default()
+    }
+    .import();
+    let own = imported.course.menu.as_ref().unwrap();
+    assert!(
+        own.entries
+            .iter()
+            .all(|e| e.level <= coursecraft_course::MAX_MENU_LEVEL)
+    );
+    assert!(noted(&imported, "deeper than"));
 }

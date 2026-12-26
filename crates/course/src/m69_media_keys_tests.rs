@@ -55,7 +55,8 @@ fn course_with_everywhere() -> Course {
         "slide_size": { "w": 1280, "h": 720 },
         "fonts": [{ "family": "Lato", "style": "regular", "src": "fonts/lato.ttf" }],
         "background_audio": { "src": "bg.mp3" },
-        "player": { "logo": "logo.png", "cover": "https://example.com/cover.png" },
+        "player": { "logo": "logo.png", "cover": "https://example.com/cover.png",
+                    "backdrop": "around.png" },
         "resources": [
             { "id": "r1", "title": "Doc", "target": { "kind": "file", "src": "doc.pdf" } },
             { "id": "r2", "title": "Link", "target": { "kind": "url", "url": "https://example.com" } }
@@ -76,6 +77,7 @@ fn every_place_that_holds_media_is_kept() {
         files,
         [
             " pad.png",
+            "around.png",
             "bank.png",
             "bg.mp3",
             "doc.pdf",

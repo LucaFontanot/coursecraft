@@ -350,6 +350,8 @@ fn every_player_setting_is_reachable() {
             &[
                 "Classic",
                 "Fixed side menu",
+                "Slide size",
+                "Picture around the slide",
                 "Show the player bar",
                 "Previous and Next buttons",
                 "Submit button on question slides",
@@ -375,6 +377,7 @@ fn every_player_setting_is_reachable() {
         ),
         (PlayerCategory::Resources, &["Add resource"][..]),
         (PlayerCategory::Glossary, &["Add term", "Sort A–Z"][..]),
+        (PlayerCategory::Buttons, &["Add a button"][..]),
         (
             PlayerCategory::Colours,
             &["Dark", "Light", "Bar fill", "Bar text", "Accent 1"][..],

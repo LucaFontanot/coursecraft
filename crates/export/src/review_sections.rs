@@ -15,7 +15,8 @@ use crate::pages::ReviewOptions;
 /// A titled block of lines under a review page's picture.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ReviewSection {
-    /// `"Triggers"`, `"Answers"`, `"Alternative text"` or `"Narration"`.
+    /// `"Triggers"`, `"Answers"`, `"Alternative text"` or `"Narration"`; on the first page
+    /// also `"Player menu"` and `"Player buttons"`.
     pub title: String,
     /// One line per entry.
     pub lines: Vec<String>,

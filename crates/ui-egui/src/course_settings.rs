@@ -659,6 +659,7 @@ pub struct CourseSettingsState {
     pub show_seekbar: bool,
     pub show_speed: bool,
     pub show_fullscreen: bool,
+    pub learner_settings: bool,
     pub show_transcript: bool,
     pub show_title: bool,
     pub show_volume: bool,
@@ -679,6 +680,7 @@ pub struct CourseSettingsState {
     pub logo: Option<String>,
     pub resources: crate::resources_ui::ResourceBuffers,
     pub menu: crate::menu_tree_ui::MenuBuffers,
+    pub buttons: crate::player_buttons_ui::ButtonBuffers,
     pub navigation: NavMode,
     pub next_requires: NextRequirement,
     pub seekbar: SeekbarBehaviour,
@@ -726,6 +728,7 @@ impl CourseSettingsState {
         self.show_seekbar = course.player.show_seekbar;
         self.show_speed = course.player.show_speed;
         self.show_fullscreen = course.player.show_fullscreen;
+        self.learner_settings = course.player.learner_settings;
         self.show_transcript = course.player.show_transcript;
         self.show_title = course.player.show_title;
         self.show_volume = course.player.show_volume;
@@ -750,6 +753,7 @@ impl CourseSettingsState {
             .unwrap_or_default();
         self.resources.sync(course);
         self.menu.sync(course);
+        self.buttons.sync(course);
         self.navigation = course.player.navigation;
         self.next_requires = course.player.next_requires.clone();
         self.seekbar = course.player.seekbar;
@@ -1473,6 +1477,16 @@ impl crate::Editor {
                 crate::tl!("Imported player settings; skipped: {items}"),
                 &[("items", &crate::i18n::join_list_str(&skipped))],
             )
+        };
+        let replaced = result["replaced_buttons"].as_u64().unwrap_or(0);
+        let summary = if replaced > 0 {
+            let line = craft_i18n::fmt(
+                crate::tl!("Your {count} player buttons were replaced"),
+                &[("count", &replaced.to_string())],
+            );
+            format!("{summary}. {line}")
+        } else {
+            summary
         };
         self.set_status(summary.clone());
         Ok(summary)

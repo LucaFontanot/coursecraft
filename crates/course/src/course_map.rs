@@ -262,6 +262,20 @@ fn collect_slide_edges(
     }
 }
 
+/// The slides the author's own player buttons open, by id.
+fn custom_button_targets(course: &Course) -> Vec<String> {
+    let steps = course.player.buttons.iter().flat_map(|b| &b.steps);
+    steps
+        .filter_map(|step| {
+            step.slide().map(str::to_owned).or_else(|| {
+                let id = step.scene()?;
+                let scene = course.scenes.iter().find(|scene| scene.id == id)?;
+                scene.start_slide_id().map(str::to_owned)
+            })
+        })
+        .collect()
+}
+
 /// Reachability: BFS from entry slides (first, or `start_slide`) over
 /// outgoing edges so isolated loops are still marked unreachable.
 fn unreachable_from_edges(
@@ -288,7 +302,26 @@ fn unreachable_from_edges(
     {
         queue.push_back(start);
     }
+    // The author's own player buttons lead on from every slide that shows the bar.
+    let mut from_bar = custom_button_targets(course);
+    let bar_slides: std::collections::HashSet<&str> = if from_bar.is_empty() {
+        std::collections::HashSet::new()
+    } else {
+        let shows_bar = |slide: &&crate::Slide| course.player_for(slide).show_bar;
+        let slides = course.slides().filter(shows_bar);
+        slides.map(|slide| slide.id.as_str()).collect()
+    };
+    let by_id: std::collections::HashSet<&str> = play_ids.iter().map(String::as_str).collect();
     while let Some(id) = queue.pop_front() {
+        if bar_slides.contains(id) {
+            for target in std::mem::take(&mut from_bar) {
+                if let Some(target) = by_id.get(target.as_str())
+                    && reachable.insert(*target)
+                {
+                    queue.push_back(*target);
+                }
+            }
+        }
         if let Some(neighbors) = adjacency.get(id) {
             for &next in neighbors {
                 if reachable.insert(next) {

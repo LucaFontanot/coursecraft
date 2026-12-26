@@ -91,3 +91,186 @@ fn a_preset_carries_the_layout_and_the_look() {
     );
     assert_eq!(to.course, before);
 }
+
+#[test]
+fn the_size_and_the_backdrop_are_set_and_a_bad_path_is_refused() {
+    let mut s = Session::blank("Size");
+    s.execute(
+        "course.set_player",
+        &json!({ "size": "actual", "backdrop": "media/around.png" }),
+    )
+    .unwrap();
+    assert_eq!(s.course.player.size, coursecraft_course::PlayerSize::Actual);
+    assert_eq!(
+        s.course.player.backdrop.as_deref(),
+        Some("media/around.png")
+    );
+    for backdrop in ["../secret.png", "media/a.mp3"] {
+        assert!(
+            s.execute("course.set_player", &json!({ "backdrop": backdrop }))
+                .is_err()
+        );
+    }
+    s.execute("course.set_player", &json!({ "backdrop": null }))
+        .unwrap();
+    assert_eq!(s.course.player.backdrop, None);
+}
+
+#[test]
+fn a_preset_carries_the_menus_look_and_not_its_entries() {
+    let mut from = Session::blank("From");
+    from.execute("menu.create", &json!({})).unwrap();
+    from.execute("menu.set", &json!({ "numbered": true, "search": true }))
+        .unwrap();
+    from.execute(
+        "course.set_player",
+        &json!({ "size": "fill", "learner_settings": true }),
+    )
+    .unwrap();
+    from.execute(
+        "player.button_add",
+        &json!({ "label": "Stop the sound", "steps": [{ "action": { "action": "stop_all_media" } }] }),
+    )
+    .unwrap();
+    let preset = from.execute("course.export_player", &json!({})).unwrap();
+    assert_eq!(preset["menu"], json!({ "numbered": true, "search": true }));
+
+    // Without a menu of its own the course keeps none, and the author is told.
+    let mut to = Session::blank("To");
+    let done = to
+        .execute("course.import_player", &json!({ "json": preset.clone() }))
+        .unwrap();
+    assert!(to.course.menu.is_none());
+    assert!(done["skipped"].to_string().contains("no menu of its own"));
+    assert_eq!(to.course.player.buttons, from.course.player.buttons);
+    assert!(to.course.player.learner_settings);
+
+    let mut with_menu = Session::blank("Menu");
+    with_menu.execute("menu.create", &json!({})).unwrap();
+    let entries = with_menu.course.menu.as_ref().unwrap().entries.clone();
+    let before = with_menu.course.clone();
+    with_menu
+        .execute("course.import_player", &json!({ "json": preset }))
+        .unwrap();
+    let menu = with_menu.course.menu.as_ref().unwrap();
+    assert!(menu.numbered && menu.search);
+    assert_eq!(menu.entries, entries, "the entries are the course's own");
+    with_menu.execute("edit.undo", &json!({})).unwrap();
+    assert_eq!(with_menu.course, before);
+}
+
+#[test]
+fn a_preset_written_before_the_menu_had_a_look_still_loads() {
+    let mut s = Session::blank("Old");
+    s.execute("menu.create", &json!({})).unwrap();
+    s.execute("menu.set", &json!({ "numbered": true })).unwrap();
+    let mut preset = s.execute("course.export_player", &json!({})).unwrap();
+    preset.as_object_mut().unwrap().remove("menu");
+    s.execute("course.import_player", &json!({ "json": preset }))
+        .unwrap();
+    assert!(s.course.menu.as_ref().unwrap().numbered);
+}
+
+/// A course with a button, its translation, and every newer part set.
+fn made() -> Session {
+    let mut s = Session::blank("Made");
+    s.execute("variable.add", &json!({ "name": "n", "value": 0 }))
+        .unwrap();
+    s.execute(
+        "player.button_add",
+        &json!({ "label": "Help", "steps": [{ "action": { "action": "print_slide" } }] }),
+    )
+    .unwrap();
+    s.execute(
+        "course.set_player",
+        &json!({
+            "size": "fill", "backdrop": "media/around.png", "learner_settings": true,
+            "show_submit": true, "keyboard_shortcuts": false, "swipe_prev": false,
+            "caption_style": { "size_permille": 90 }
+        }),
+    )
+    .unwrap();
+    s.execute(
+        "course.set_theme",
+        &json!({ "player_panel": "#202020", "player_radius": 4, "player_font": "Example Sans" }),
+    )
+    .unwrap();
+    let unit = format!("player_button/{}/label", s.course.player.buttons[0].id);
+    let mut texts = serde_json::Map::new();
+    texts.insert(unit, json!({ "source": "Help", "text": "Aiuto" }));
+    s.course.language = Some("en".to_owned());
+    s.course.languages = serde_json::from_value(json!([{ "tag": "it", "texts": texts }])).unwrap();
+    s
+}
+
+#[test]
+fn a_preset_leaves_alone_the_parts_it_does_not_know() {
+    let mut s = made();
+    let before = s.course.clone();
+    let done = s
+        .execute(
+            "course.import_player",
+            &json!({ "json": {
+                "version": 1,
+                "player": { "show_nav": false, "show_menu": true, "show_seekbar": true },
+                "theme": { "bar": "#223344", "bar_text": "#EEEEEE" }
+            } }),
+        )
+        .unwrap();
+    assert_eq!(done["replaced_buttons"], json!(0));
+    let mut expected = before.player.clone();
+    expected.show_nav = false;
+    assert_eq!(s.course.player, expected);
+    let mut look = before.theme.player.clone();
+    look.bar = s.course.theme.player.bar.clone();
+    look.bar_text = s.course.theme.player.bar_text.clone();
+    assert_eq!(s.course.theme.player, look);
+    assert_eq!(s.course.languages, before.languages);
+}
+
+#[test]
+fn a_preset_with_a_list_of_buttons_replaces_them_even_when_it_is_empty() {
+    let mut from = Session::blank("From");
+    let preset = from.execute("course.export_player", &json!({})).unwrap();
+    assert_eq!(preset["player"]["buttons"], json!([]));
+    assert_eq!(preset["player"]["backdrop"], json!(null));
+
+    let mut s = made();
+    let done = s
+        .execute("course.import_player", &json!({ "json": preset }))
+        .unwrap();
+    assert_eq!(s.course.player, from.course.player, "every part is written");
+    assert_eq!(s.course.theme.player, from.course.theme.player);
+    assert!(s.course.languages[0].texts.is_empty());
+    assert_eq!(done["replaced_buttons"], json!(1));
+    assert!(done["applied"].to_string().contains("in place of the 1"));
+}
+
+#[test]
+fn a_step_that_does_not_fit_is_left_out_and_named() {
+    let mut from = Session::blank("From");
+    from.execute("variable.add", &json!({ "name": "n", "value": true }))
+        .unwrap();
+    from.execute(
+        "player.button_add",
+        &json!({ "label": "Help", "steps": [
+            { "action": { "action": "set_variable", "variable": "n", "op": "toggle" } },
+            { "action": { "action": "print_slide" } }
+        ] }),
+    )
+    .unwrap();
+    let preset = from.execute("course.export_player", &json!({})).unwrap();
+    // Here `n` is a number.
+    let mut to = made();
+    let done = to
+        .execute("course.import_player", &json!({ "json": preset }))
+        .unwrap();
+    let skipped = done["skipped"].as_array().unwrap();
+    assert_eq!(skipped.len(), 1, "{skipped:?}");
+    let line = skipped[0].as_str().unwrap();
+    assert!(
+        line.contains("Help") && line.contains("step 1") && line.contains("\"n\""),
+        "{line}"
+    );
+    assert_eq!(to.course.player.buttons[0].steps.len(), 1);
+}
