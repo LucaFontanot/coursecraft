@@ -218,6 +218,15 @@ pub fn edited_asset_name(
     }
 }
 
+/// Whether the file `src` was made by the Audio or Video Editor: its name is one
+/// [`edited_asset_name`] gives.
+#[must_use]
+pub fn is_edited_asset(src: &str) -> bool {
+    let file = src.rsplit_once('/').map_or(src, |(_, file)| file);
+    let stem = file.rsplit_once('.').map_or(file, |(stem, _)| stem);
+    strip_edit_suffix(stem) != stem
+}
+
 fn strip_edit_suffix(stem: &str) -> &str {
     if let Some((prefix, tail)) = stem.rsplit_once("-edit-")
         && !prefix.is_empty()

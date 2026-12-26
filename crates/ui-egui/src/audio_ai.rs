@@ -762,6 +762,7 @@ pub fn show_speech_window(
         let p = palette(ctx);
         let mut footer = SpeechFooter::Close;
         dialog.body(|ui| {
+            crate::narration_again::show_what_is_lost(ui, editor);
             let form = Form::new(ui, &[crate::tl!("Voice source")]);
             form.row(ui, crate::tl!("Voice source"), |ui, _| {
                     for option in system_voice::offered_sources(cfg!(target_arch = "wasm32")) {
@@ -1298,7 +1299,12 @@ fn start_speech(editor: &mut Editor, requests: &mut Vec<EditorRequest>) {
     editor.ui.speech.error = None;
     editor.ui.speech.mp3 = None;
     editor.ui.speech.transcript_json = None;
-    editor.ui.speech.made_with = Some(crate::narration_again::chosen_narration(editor));
+    // Whether these are the words of the notes is settled now: the notes can change meanwhile.
+    let slide = editor.ui.speech.slide.clone();
+    let made_with = crate::narration_again::chosen_narration(editor);
+    editor.ui.speech.made_with = Some(crate::narration_again::follows_notes(
+        editor, &slide, made_with,
+    ));
     match editor.ui.speech_source {
         SpeechSource::ElevenLabs => {
             start_elevenlabs_speech(editor, requests);

@@ -140,15 +140,17 @@ pub(crate) fn chosen_narration(editor: &Editor) -> Narration {
     }
 }
 
-/// `narration` with a note of whether its words are the notes of `slide`.
+/// `narration` with a note of whether its words are the notes of `slide`. One that has the note
+/// keeps it: when the notes changed while it was made, it is out of date.
 pub(crate) fn follows_notes(editor: &Editor, slide: &str, mut narration: Narration) -> Narration {
     let text = narration.text.trim();
-    narration.from_notes = !text.is_empty()
-        && editor
-            .session
-            .course
-            .slide(slide)
-            .is_some_and(|slide| slide.notes.trim() == text);
+    narration.from_notes = narration.from_notes
+        || !text.is_empty()
+            && editor
+                .session
+                .course
+                .slide(slide)
+                .is_some_and(|slide| slide.notes.trim() == text);
     narration
 }
 
@@ -156,6 +158,12 @@ pub(crate) fn follows_notes(editor: &Editor, slide: &str, mut narration: Narrati
 fn choose(editor: &mut Editor, narration: &Narration) {
     editor.ui.speech_source = source_of(narration.engine);
     if narration.voice.is_empty() {
+        if narration.engine == SpeechEngine::ElevenLabs {
+            // Not the voice of another narration that was opened before.
+            let state = &mut editor.ui.elevenlabs;
+            state.config.voice_id.clone_from(&state.saved.voice_id);
+            state.config.voice_name.clone_from(&state.saved.voice_name);
+        }
         return;
     }
     match narration.engine {
@@ -263,6 +271,57 @@ fn followed_timing(
         .clip_length_ms()?;
     timing.end_ms = u32::try_from(start.saturating_add(new)).ok();
     Some(timing)
+}
+
+/// What the sound `object` loses, and what may no longer fit, when its narration is made again.
+fn losses(object: &Object) -> Vec<&'static str> {
+    let ObjectKind::Audio {
+        src,
+        trim,
+        cuts,
+        splits,
+        captions,
+        caption_tracks,
+        ..
+    } = &object.kind
+    else {
+        return Vec::new();
+    };
+    let mut lines = Vec::new();
+    if trim.is_some() || !cuts.is_empty() || !splits.is_empty() {
+        lines.push(tl!(
+            "Its trim, removed parts and split points go: the new sound plays whole."
+        ));
+    }
+    if coursecraft_engine::media_edit::is_edited_asset(src) {
+        lines.push(tl!(
+            "What was changed in the Audio Editor, such as the volume of a part, goes."
+        ));
+    }
+    if captions.is_some() || !caption_tracks.is_empty() {
+        lines.push(tl!(
+            "Its captions stay as they are and may no longer match the new sound."
+        ));
+    }
+    lines
+}
+
+fn show_losses(ui: &mut Ui, editor: &Editor, slide: &str, object: &str) {
+    let slide = editor.session.course.slide(slide);
+    let Some((object, _)) = slide.and_then(|slide| slide.object(object)) else {
+        return;
+    };
+    let warning = palette(ui.ctx()).warning;
+    for line in losses(object) {
+        ui.label(RichText::new(line).color(warning));
+    }
+}
+
+/// In the Narration from text window: what the narration it replaces loses.
+pub(crate) fn show_what_is_lost(ui: &mut Ui, editor: &Editor) {
+    if let Some(object) = &editor.ui.speech.object {
+        show_losses(ui, editor, &editor.ui.speech.slide, object);
+    }
 }
 
 /// Put one narration that was made again in its place, in one undo step.
@@ -440,14 +499,18 @@ fn request_for(editor: &mut Editor, job: &Job) -> Result<EditorRequest, String> 
 
 fn choose_elevenlabs_voice(editor: &mut Editor, job: &Job) {
     let config = &mut editor.ui.elevenlabs.config;
-    if editor.ui.narration_again.own_voice.is_none() {
-        editor.ui.narration_again.own_voice =
-            Some((config.voice_id.clone(), config.voice_name.clone()));
-    }
-    if !job.narration.voice.is_empty() {
-        config.voice_id.clone_from(&job.narration.voice);
-        config.voice_name.clone_from(&job.narration.voice_name);
-    }
+    let own = editor
+        .ui
+        .narration_again
+        .own_voice
+        .get_or_insert_with(|| (config.voice_id.clone(), config.voice_name.clone()));
+    let (id, name) = if job.narration.voice.is_empty() {
+        (&own.0, &own.1)
+    } else {
+        (&job.narration.voice, &job.narration.voice_name)
+    };
+    config.voice_id.clone_from(id);
+    config.voice_name.clone_from(name);
 }
 
 /// Send the next request, or finish when there is none left.
@@ -656,6 +719,7 @@ fn show_body(ui: &mut Ui, editor: &Editor, running: Option<&Job>, found: &[Job])
                 .map_or("", |slide| slide.title.as_str());
             ui.label(RichText::new(title).strong());
             ui.label(RichText::new(made_with(&job.narration)).color(p.text_secondary));
+            show_losses(ui, editor, &job.slide, &job.object);
         }
     });
 }

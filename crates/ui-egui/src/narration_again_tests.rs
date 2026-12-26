@@ -154,6 +154,7 @@ fn one_narration_opens_with_its_words_and_voice_and_is_replaced() {
 
     let made = Narration {
         text: "Typed words.".to_owned(),
+        from_notes: false,
         ..narration(&h, "two").1
     };
     assert!(crate::narration_again::replace_narration(
@@ -186,4 +187,109 @@ fn the_window_sends_the_voice_the_narration_was_made_with() {
         }
     );
     assert_eq!((text.as_str(), voice.as_str()), ("New words.", "af_heart"));
+}
+
+fn start_all(h: &mut TestHarness) {
+    h.editor.open_all_narration_again();
+    h.idle_frame();
+    let start = h.find_text("Make all again").expect("button");
+    h.click_at(start);
+}
+
+fn answer(h: &mut TestHarness, slide: &str) {
+    let purpose = AiPurpose::Speech {
+        slide: slide.to_owned(),
+    };
+    h.editor
+        .set_audio_result(purpose, Ok(AiReply::Speech(MP3.to_vec())));
+}
+
+#[test]
+fn notes_changed_while_it_was_made_leave_it_out_of_date() {
+    let mut h = harness();
+    start_all(&mut h);
+    h.editor
+        .session
+        .execute(
+            "slide.update",
+            &json!({ "slide": "one", "notes": "Newer words." }),
+        )
+        .expect("notes");
+    answer(&mut h, "one");
+    answer(&mut h, "three");
+    assert_eq!(narration(&h, "one").1.text, "New words.");
+    assert_eq!(
+        coursecraft_course::outdated_narrations(&h.editor.session.course),
+        [("one".to_owned(), "voice-one".to_owned())]
+    );
+}
+
+/// The sound of each slide.
+fn sounds(h: &mut TestHarness) -> impl Iterator<Item = &mut coursecraft_course::ObjectKind> {
+    let slides = h.editor.session.course.scenes[0].slides.iter_mut();
+    slides.map(|slide| &mut slide.objects[0].kind)
+}
+
+#[test]
+fn a_narration_without_a_voice_is_made_with_the_authors_own() {
+    let mut h = harness();
+    let mut voices = ["theirs", "", ""].into_iter();
+    for kind in sounds(&mut h) {
+        if let coursecraft_course::ObjectKind::Audio {
+            narration: Some(narration),
+            ..
+        } = kind
+        {
+            narration.engine = SpeechEngine::ElevenLabs;
+            narration.voice = voices.next().unwrap_or_default().to_owned();
+        }
+    }
+    let state = &mut h.editor.ui.elevenlabs;
+    state.config.api_key = "key".to_owned();
+    state.config.voice_id = "own".to_owned();
+    state.saved = state.config.clone();
+    start_all(&mut h);
+    assert_eq!(h.editor.ui.elevenlabs.config.voice_id, "theirs");
+    answer(&mut h, "one");
+    assert_eq!(h.editor.ui.elevenlabs.config.voice_id, "own");
+    answer(&mut h, "three");
+    assert_eq!(h.editor.ui.elevenlabs.config.voice_id, "own");
+
+    // The same in the window for one narration.
+    h.editor.open_narration_again("one", "voice-one");
+    h.editor.open_narration_again("three", "voice-three");
+    assert_eq!(h.editor.ui.elevenlabs.config.voice_id, "own");
+}
+
+#[test]
+fn both_windows_say_what_a_new_sound_loses_before_it_is_made() {
+    const TRIM: &str = "Its trim, removed parts and split points go: the new sound plays whole.";
+    const EDITED: &str =
+        "What was changed in the Audio Editor, such as the volume of a part, goes.";
+    const CAPTIONS: &str = "Its captions stay as they are and may no longer match the new sound.";
+    let mut h = harness();
+    h.editor.open_all_narration_again();
+    h.idle_frame();
+    assert!(h.find_text(TRIM).is_none() && h.find_text(CAPTIONS).is_none());
+    if let Some(coursecraft_course::ObjectKind::Audio {
+        src,
+        splits,
+        captions,
+        ..
+    }) = sounds(&mut h).next()
+    {
+        *src = "one-edit-1.mp3".to_owned();
+        *splits = vec![500];
+        *captions = Some("one.vtt".to_owned());
+    }
+    h.idle_frame();
+    for line in [TRIM, EDITED, CAPTIONS] {
+        assert!(h.find_text(line).is_some(), "{line}");
+    }
+    h.editor.ui.narration_again = crate::narration_again::NarrationAgainState::default();
+    h.editor.open_narration_again("one", "voice-one");
+    h.idle_frame();
+    for line in [TRIM, EDITED, CAPTIONS] {
+        assert!(h.find_text(line).is_some(), "{line}");
+    }
 }
