@@ -153,6 +153,7 @@ pub mod publish;
 pub mod question;
 pub mod question_form;
 pub mod question_media;
+mod quiz_ui;
 pub mod record_narration;
 pub mod record_webcam;
 pub mod replace_crop;

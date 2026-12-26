@@ -1204,13 +1204,14 @@ and several kinds and quiz options have no place in the model yet.
   bank** (drag words into gaps), **ranking with drop-downs**, **pick many on the slide**,
   **how many** (count objects); each with grading, review, `cmi.interactions` reporting and a
   player widget.
-- Banks: **always include** and **never include** questions in a draw, **shuffle within a
-  bank**, draws that keep groups of questions together.
-- Quiz options: a **time limit** per quiz and per question, **several results slides** each with
-  its own question set and pass mark (points or percent), **print results**, review options
-  (show correct answers, show the learner's answers, show only wrong ones), and attempts per quiz.
+- Banks: **always include** and **never include** questions in a draw and draws that keep groups
+  of questions together (✅ built); **shuffle within a bank**.
+- Quiz options: a **time limit** per quiz, **several results slides** each with its own question
+  set and pass mark in percent, points off for a wrong answer, and review options (show or hide
+  the correct answers, show only the wrong ones) (✅ built). Left: a time limit per question, a
+  pass mark in points, **print results**, attempts per quiz.
 - Feedback: feedback layouts (M41), feedback and points per choice (M41), media in feedback,
-  quiz defaults per course (`quizMgr/defaults`).
+  quiz defaults per course (✅ built: `course.set_question_defaults`).
 - Import: `freePickOneIntr`, `freePickManyIntr`, `dragDropIntr`, the quiz defaults, every
   results-slide option, bank include and exclude lists.
 

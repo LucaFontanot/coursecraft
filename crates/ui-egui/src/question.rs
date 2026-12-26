@@ -3672,6 +3672,9 @@ fn show_settings(
         if !is_survey {
             ui.horizontal(|ui| practice_ui(editor, ui, committed));
         }
+        ui.horizontal_wrapped(|ui| {
+            crate::quiz_ui::question_options_ui(editor, ui, slide, committed);
+        });
         return;
     }
     ui.horizontal(|ui| {
@@ -3692,6 +3695,9 @@ fn show_settings(
     if !is_survey {
         ui.horizontal(|ui| practice_ui(editor, ui, committed));
     }
+    ui.horizontal_wrapped(|ui| {
+        crate::quiz_ui::question_options_ui(editor, ui, slide, committed);
+    });
     if editor.ui.question.attempts != 1 || editor.ui.question.try_again_layer.is_some() {
         ui.horizontal(|ui| {
             let q = &mut editor.ui.question;

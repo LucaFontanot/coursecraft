@@ -240,3 +240,30 @@ fn changing_category_keeps_what_was_typed() {
     h.idle_frame();
     assert_eq!(h.editor.session.course.title, "Renamed");
 }
+
+/// The options of a quiz are each one undo step and keep the passing score.
+#[test]
+fn quiz_options_are_set_beside_the_passing_score() {
+    let mut h = open_at(CourseSettingsTab::Quiz);
+    h.editor.run(
+        "course.set_quiz",
+        serde_json::json!({ "passing_percent": 70 }),
+    );
+    h.idle_frame();
+    h.idle_frame();
+    for label in ["Limit the time to answer", "Show only the wrong answers"] {
+        let at = h.find_text(label).expect(label);
+        h.click_at(at);
+        h.idle_frame();
+        h.idle_frame();
+    }
+    let quiz = h.editor.session.course.quiz.expect("quiz");
+    assert_eq!(quiz.passing_percent, 70);
+    assert_eq!(quiz.time_limit_s, Some(600));
+    assert!(quiz.review_only_wrong);
+    assert!(!quiz.review_hide_correct);
+    h.editor.session.undo().expect("undo");
+    let quiz = h.editor.session.course.quiz.expect("quiz");
+    assert!(!quiz.review_only_wrong);
+    assert_eq!(quiz.time_limit_s, Some(600));
+}

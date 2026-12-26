@@ -314,7 +314,8 @@ course.clear_slide_player_overrides -               -          {"field"?: "next_
 course.set_strings   -                        -          {"strings": {key: string|null}}  (set or reset player chrome string overrides by CHROME_STRINGS key)
 course.export_player -                        -          {}  (export player settings, player chrome theme and strings as a versioned PlayerPreset JSON)
 course.import_player -                        -          {"json": string|object, "available_media"?: [string]}  (apply a PlayerPreset JSON; returns {applied, skipped})
-course.set_quiz      Project/Quiz settings…   -          {"passing_percent": 0..=100|null}
+course.set_quiz      Project/Quiz settings…   -          {"passing_percent"?: 0..=100|null, "time_limit_s"?: 10..=86400|null, "review_hide_correct"?: bool, "review_only_wrong"?: bool}  (keys left out keep their value; null passing_percent turns grading off)
+course.set_question_defaults -                        -          {"points"?: u32|null, "penalty"?: 0..=1000|null, "attempts"?: u32|null, "shuffle"?: bool|null}  (what new questions start with; null puts the built-in value back)
 course.set_publish_settings -                 -          {"standard"?: string, "lms_status"?: "auto"|"auto_keep_completed"|"passed_incomplete"|"passed_failed"|"completed_incomplete"|"completed_failed", "output"?: OutputQuality|null, "external_lrs"?: ExternalLrsSettings|null}  (`output` is `editor.last_publish.output` in docs/spec/course-model.md; setting it, null included, drops the legacy `image_quality` an older file may carry)
 course.set_tracking  -                        -          {"slides_viewed"?: {"mode": "all"} | {"mode": "at_least", "count": 1..} | null, "quiz"?: {"slide"?: id | null} | null}
 course.set_background_audio -                        -          {"src"?: string | null, "volume"?: number, "loop"?: bool}
@@ -390,8 +391,8 @@ bank.add_question    -                        -          {"bank": id, "kind"?: Q
 bank.import_csv      -                        -          {"csv": string, "bank"?: string}  (RFC 4180 text with columns type, question, choice1..choice10, correct, feedback_correct, feedback_incorrect, points; all or nothing)
 bank.move_slide      -                        -          {"slide": id, "bank": id, "index"?: usize}
 bank.remove_slide    -                        -          {"slide": id}
-draw.insert          -                        -          {"bank": id, "count": u32, "scene"?: id, "index"?: usize}
-draw.update          -                        -          {"slide": id, "bank"?: id, "count"?: u32}
+draw.insert          -                        -          {"bank": id, "count": u32, "always"?: [bank slide id], "never"?: [bank slide id], "scene"?: id, "index"?: usize}
+draw.update          -                        -          {"slide": id, "bank"?: id, "count"?: u32, "always"?: [bank slide id], "never"?: [bank slide id]}
 slide.add_from_layout -                        -          {"layout": "blank"|"title"|"title_content"|"two_columns"|"picture_text"|"question", "after"?: slide id, "scene"?: id, "master"?: id}
 slide.add_with_layout -                        -          {"layout": id|"builtin:<key>", "after"?: slide id, "scene"?: id}
 course.import_outline File/Import/Slides from outline… -          {"outline": {"title"?: string|null, "scenes": [{"title": string, "slides": [{"title": string, "body"?: [string], "notes"?: string|null, "question"?: {"prompt": string, "choices": [{"text": string, "correct": bool}]}}]}]}, "after"?: slide id}
@@ -540,7 +541,10 @@ variable.duplicate   -                        -          {"name": string, "new_n
 variable.delete      -                        -          {"name": string}
 question.insert      Insert/Question          -          {"slide": id, "kind"?: QuestionKind, "prompt"?: string, "correct_feedback"?: string, "incorrect_feedback"?: string}
 question.convert_slide -                        -          {"slide": id, "type": "pick_one"|"pick_many"|"drag_drop"|"hotspot"|"text_entry"|"custom", "prompt"?: string, "prompt_object"?: id, "answers"?: [id], "correct"?: [id], "items"?: [{"item": id, "target": id}], "targets"?: [id], "picture"?: id, "input"?: id, "accepted"?: [string], "case_sensitive"?: bool, "condition"?: Condition, "feedback"?: bool, "submit_button"?: bool}
-results.insert       Insert/Results slide     -          {"after"?: slide id}
+results.insert       Insert/Results slide     -          {"after"?: slide id, "questions"?: [slide id], "title"?: string, "passing_percent"?: 0..=100, "time_limit_s"?: 10..=86400|null}  (with `questions` the slide gets a quiz of its own)
+quiz.insert          -                        -          {"slide": results slide id, "questions": [slide id], "title"?: string, "passing_percent"?: 0..=100, "time_limit_s"?: 10..=86400|null, "review_hide_correct"?: bool, "review_only_wrong"?: bool}
+quiz.update          -                        -          {"quiz": id, "slide"?: results slide id, "questions"?: [slide id], "title"?: string, "passing_percent"?: 0..=100, "time_limit_s"?: 10..=86400|null, "review_hide_correct"?: bool, "review_only_wrong"?: bool}
+quiz.delete          -                        -          {"quiz": id}
 certificate.insert   Insert/Certificate slide -          {"after"?: slide id}
 question.add_submit_button -                        -          {"slide": id}
 question.add_feedback_layers -                        -          {"slide": id}
