@@ -503,8 +503,18 @@ fn scene_jumps(cx: &mut Ctx<'_>, scenes: &[project::SceneDef], planned: &[(Place
     }
 }
 
+/// The time limit of a timed quiz in seconds, when it is one a course can have.
+fn time_limit_s(quiz: &Item) -> Option<u32> {
+    quiz.attr("timed").filter(|timed| timed.trim() == "true")?;
+    let seconds = crate::xml::iso_duration_ms(quiz.attr("timeLimit")?)? / 1000;
+    (coursecraft_course::MIN_QUIZ_TIME_LIMIT_S..=coursecraft_course::MAX_QUIZ_TIME_LIMIT_S)
+        .contains(&seconds)
+        .then_some(seconds)
+}
+
 /// The course's quiz settings from the project's quiz (`quizMgr › quizLst › quiz`)
-/// whose results slide was imported: `quiz.passing_percent` from `@passScore`, and
+/// whose results slide was imported: `quiz.passing_percent` from `@passScore`,
+/// `quiz.time_limit_s` from `@timeLimit` where `@timed` is on, and
 /// tracking from `quizMgr@trackMode`: `Results` reports the quiz from that slide,
 /// `Slides` completes on slides viewed (`@slidesViewedNumber` in `@slidesViewedUnit`).
 fn quiz_settings(cx: &Ctx<'_>, root: &Item) -> Option<(Value, Option<Value>)> {
@@ -540,7 +550,11 @@ fn quiz_settings(cx: &Ctx<'_>, root: &Item) -> Option<(Value, Option<Value>)> {
         }
     }
     let tracking = (!tracking.is_empty()).then_some(Value::Object(tracking));
-    Some((json!({ "passing_percent": pass }), tracking))
+    let mut settings = json!({ "passing_percent": pass });
+    if let Some(seconds) = time_limit_s(quiz) {
+        settings["time_limit_s"] = json!(seconds);
+    }
+    Some((settings, tracking))
 }
 
 /// Text names variables by their source names (`%Quiz1.ScorePercent%`): point each at

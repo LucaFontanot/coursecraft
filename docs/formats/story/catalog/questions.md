@@ -584,8 +584,8 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@scorePct` | 6 (6) | guid |  | ❓ | ignored |
 | `@scorePoints` | 6 (6) | guid |  | ❓ | ignored |
 | `@showcorrectincorrectinreview` | 6 (6) | bool |  | ❓ | ignored |
-| `@timeLimit` | 6 (6) | duration |  | ❓ | ignored |
-| `@timed` | 6 (6) | bool |  | ❓ | ignored |
+| `@timeLimit` | 6 (6) | duration | Time to answer the quiz, when `@timed` is on → `quiz.time_limit_s` | 🟡 | mapped |
+| `@timed` | 6 (6) | bool | The quiz has a time limit → `quiz.time_limit_s` | 🟡 | mapped |
 | `@timerMode` | 6 (6) | token |  | ❓ | ignored |
 | `@totalQuizzesG` | 3 (3) | guid |  | ❓ | ignored |
 | `@verG` | 6 (6) | guid |  | ❓ | ignored |

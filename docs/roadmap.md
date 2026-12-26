@@ -1247,8 +1247,9 @@ Effects the importer reports, and the M40 picture list, as one effect stack.
   points, a number of attempts per quiz and **print results** (✅ built).
 - Feedback: feedback layouts (M41), feedback and points per choice (M41), media in feedback,
   quiz defaults per course (✅ built: `course.set_question_defaults`).
-- Import: `freePickOneIntr`, `freePickManyIntr`, `dragDropIntr`, the quiz defaults, every
-  results-slide option, bank include and exclude lists.
+- Import: `freePickOneIntr`, `freePickManyIntr` (as freeform questions), `dragDropIntr` and a
+  quiz's time limit from `.story`, ordering questions from QTI (✅ built). Left: the quiz defaults,
+  the other results-slide options, bank include and exclude lists.
 
 ### M62 Media in depth
 
