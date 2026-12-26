@@ -49,6 +49,7 @@ mod named_styles;
 mod narration;
 mod off_slide;
 pub mod outline;
+mod phone_layout;
 mod player_labels;
 mod player_settings;
 pub mod question_layout;
@@ -283,6 +284,11 @@ pub use off_slide::{OffSlideObject, off_slide_summary, off_slide_unreachable_obj
 pub use outline::{
     CourseOutline, MAX_BODY_LINES, MAX_CHOICES, MAX_LINE_BYTES, MAX_OUTLINE_SLIDES, OutlineChoice,
     OutlineProblem, OutlineQuestion, OutlineScene, OutlineSlide, outline_from_markdown,
+};
+pub use phone_layout::{
+    PHONE_WINDOW_POINTS, PhoneBlock, PhoneBlockKind, PhoneFallback, PhoneMetrics, PhonePlaced,
+    PhonePlan, PhoneSheet, PhoneWhy, is_phone_window, phone_fallback, phone_plan, phone_small_text,
+    place_blocks,
 };
 pub use player_labels::{player_label, player_label_language};
 pub use player_settings::{
