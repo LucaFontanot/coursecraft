@@ -3,8 +3,10 @@
 //! Implements the tool side of an LTI 1.3 launch without network, clock or
 //! I/O: the OIDC login redirect, `id_token` validation against the platform's
 //! JWKS with RS256 through `ring`, the tool's own JWKS, the OAuth
-//! `client_credentials` assertion, and the Assignment and Grade Services score
-//! payload. The server that uses these functions lives in `apps/coursecraft-lti`.
+//! `client_credentials` assertion, the Assignment and Grade Services score
+//! payload, the Deep Linking request and answer, and the class list of the
+//! Names and Role Provisioning Services. The server that uses these functions
+//! lives in `apps/coursecraft-lti`.
 
 #![deny(
     clippy::unwrap_used,
@@ -15,7 +17,19 @@
     clippy::unreachable
 )]
 
+mod class_list;
+mod deep_link;
+mod grades;
 pub mod jwt;
+
+pub use class_list::{
+    CLASS_LIST_CONTENT_TYPE, CLASS_LIST_SCOPE, Member, is_instructor, next_class_page,
+    parse_class_page,
+};
+pub use deep_link::{CourseLink, DeepLinkRequest, deep_link_response, is_https_url};
+pub use grades::{
+    GradeReport, GradeStatus, MAX_PAUSE_SECS, MAX_TRIES, grade_payload, retry_pause_secs,
+};
 
 use ring::rsa::PublicKeyComponents;
 use ring::signature::RsaKeyPair;
@@ -65,6 +79,24 @@ pub struct Launch {
     pub roles: Vec<String>,
     pub ags: Option<Ags>,
     pub deployment_id: String,
+}
+
+/// A validated message from the platform.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Message {
+    /// Someone opened a link.
+    ResourceLink(ResourceLaunch),
+    /// Someone wants to add a link and must pick a course.
+    DeepLinking(DeepLinkRequest),
+}
+
+/// A resource-link launch with the parts that choose a course and reach its class.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ResourceLaunch {
+    pub launch: Launch,
+    pub target_link_uri: String,
+    /// The `https` address of the class list, if the platform offers one.
+    pub class_list_url: Option<String>,
 }
 
 /// Assignment and Grade Services endpoints and granted scopes.
@@ -137,7 +169,8 @@ pub fn login_redirect(
     Ok(format!("{}{separator}{query}", cfg.auth_login_url))
 }
 
-/// Validate a platform `id_token` and fill the launch details.
+/// Validate a platform `id_token` and fill the launch details. Any other
+/// message than a resource-link launch is refused.
 pub fn validate_id_token(
     cfg: &ToolConfig,
     id_token: &str,
@@ -145,6 +178,43 @@ pub fn validate_id_token(
     expected_nonce: &str,
     now_unix: i64,
 ) -> Result<Launch, LtiError> {
+    match validate_message(cfg, id_token, platform_jwks, expected_nonce, now_unix)? {
+        Message::ResourceLink(resource) => Ok(resource.launch),
+        Message::DeepLinking(_) => Err(invalid("not an LtiResourceLinkRequest")),
+    }
+}
+
+/// Validate a platform `id_token` of any message the tool knows.
+///
+/// Every message passes the same signature, issuer, audience, nonce,
+/// deployment, version and expiry checks before its own claims are read.
+///
+/// # Errors
+/// Returns [`LtiError`] when a check fails or the message type is unknown.
+pub fn validate_message(
+    cfg: &ToolConfig,
+    id_token: &str,
+    platform_jwks: &str,
+    expected_nonce: &str,
+    now_unix: i64,
+) -> Result<Message, LtiError> {
+    let claims = verified_claims(id_token, platform_jwks)?;
+    check_claims(cfg, &claims, expected_nonce, now_unix)?;
+    match claims.get(MESSAGE_TYPE).and_then(Value::as_str) {
+        Some("LtiResourceLinkRequest") => Ok(Message::ResourceLink(ResourceLaunch {
+            launch: build_launch(&claims)?,
+            target_link_uri: optional_str(&claims, TARGET_LINK_URI)
+                .filter(|uri| !uri.is_empty())
+                .ok_or_else(|| invalid("target_link_uri is missing"))?,
+            class_list_url: class_list::read_service(&claims),
+        })),
+        Some("LtiDeepLinkingRequest") => deep_link::read_request(&claims).map(Message::DeepLinking),
+        _ => Err(invalid("not a message this tool knows")),
+    }
+}
+
+/// The claims of a token whose signature matches the platform's keys.
+fn verified_claims(id_token: &str, platform_jwks: &str) -> Result<Value, LtiError> {
     let (header_b64, payload_b64, signature_b64) = jwt::split_jwt(id_token)?;
     let header = decode_part(header_b64, "header")?;
     let alg = header
@@ -170,9 +240,7 @@ pub fn validate_id_token(
     let signature = jwt::base64url_decode(signature_b64)?;
     let signing_input = format!("{header_b64}.{payload_b64}");
     jwt::verify_rs256(&n, &e, signing_input.as_bytes(), &signature)?;
-    let claims = decode_part(payload_b64, "payload")?;
-    check_claims(cfg, &claims, expected_nonce, now_unix)?;
-    build_launch(&claims)
+    decode_part(payload_b64, "payload")
 }
 
 /// A parsed PKCS#8 RSA signing key for the tool, built once at startup.
@@ -259,29 +327,19 @@ pub fn score_payload(
     status: &str,
     timestamp_iso: &str,
 ) -> Result<String, LtiError> {
-    match status {
-        "passed" | "failed" | "completed" => {}
+    let status = match GradeStatus::from_report(status) {
+        Some(known) if known != GradeStatus::Incomplete => known,
         _ => {
             return Err(LtiError::BadRequest(format!(
                 "unsupported completion status {status:?}"
             )));
         }
-    }
-    let mut payload = json!({
-        "userId": launch.subject.as_str(),
-        "activityProgress": "Completed",
-        "gradingProgress": "FullyGraded",
-        "timestamp": timestamp_iso,
-        "comment": status,
-    });
-    if let Some(percent) = percent {
-        if percent > 100 {
-            return Err(LtiError::BadRequest("percent must be 0..=100".into()));
-        }
-        payload["scoreGiven"] = json!(percent);
-        payload["scoreMaximum"] = json!(100);
-    }
-    serde_json::to_string(&payload).map_err(|e| LtiError::Json(e.to_string()))
+    };
+    grade_payload(
+        &launch.subject,
+        GradeReport { percent, status },
+        timestamp_iso,
+    )
 }
 
 /// Append `/scores` to a line-item URL, before any query string.
@@ -374,21 +432,11 @@ fn check_claims(
     if claims.get("nonce").and_then(Value::as_str) != Some(expected_nonce) {
         return Err(invalid("nonce does not match"));
     }
-    if claims.get(MESSAGE_TYPE).and_then(Value::as_str) != Some("LtiResourceLinkRequest") {
-        return Err(invalid("not an LtiResourceLinkRequest"));
-    }
     if claims.get(VERSION).and_then(Value::as_str) != Some("1.3.0") {
         return Err(invalid("LTI version is not 1.3.0"));
     }
     if claims.get(DEPLOYMENT_ID).and_then(Value::as_str) != Some(cfg.deployment_id.as_str()) {
         return Err(invalid("deployment_id does not match"));
-    }
-    if claims
-        .get(TARGET_LINK_URI)
-        .and_then(Value::as_str)
-        .is_none_or(str::is_empty)
-    {
-        return Err(invalid("target_link_uri is missing"));
     }
     Ok(())
 }
@@ -418,15 +466,7 @@ fn build_launch(claims: &Value) -> Result<Launch, LtiError> {
         .and_then(Value::as_str)
         .ok_or_else(|| invalid("resource_link.id is missing"))?
         .to_string();
-    let roles = match claims.get(ROLES) {
-        Some(Value::Array(values)) => values
-            .iter()
-            .filter_map(Value::as_str)
-            .map(str::to_string)
-            .collect(),
-        Some(_) => return Err(invalid("roles is not an array")),
-        None => return Err(invalid("roles is missing")),
-    };
+    let roles = read_roles(claims)?;
     let ags = match claims.get(AGS) {
         Some(value) => Some(Ags {
             lineitem: value
@@ -461,6 +501,22 @@ fn build_launch(claims: &Value) -> Result<Launch, LtiError> {
     })
 }
 
+fn read_roles(claims: &Value) -> Result<Vec<String>, LtiError> {
+    match claims.get(ROLES) {
+        Some(Value::Array(values)) => Ok(values
+            .iter()
+            .filter_map(Value::as_str)
+            .map(str::to_string)
+            .collect()),
+        Some(_) => Err(invalid("roles is not an array")),
+        None => Err(invalid("roles is missing")),
+    }
+}
+
+fn optional_str(value: &Value, name: &str) -> Option<String> {
+    value.get(name).and_then(Value::as_str).map(str::to_string)
+}
+
 fn required_str<'a>(value: &'a Value, name: &str) -> Result<&'a str, LtiError> {
     value
         .get(name)
@@ -481,5 +537,7 @@ fn percent_encode(value: &str) -> String {
     out
 }
 
+#[cfg(test)]
+mod class_tests;
 #[cfg(test)]
 mod tests;
