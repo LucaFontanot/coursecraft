@@ -128,6 +128,9 @@ fn numbers_read_as_the_course_language_writes_them() {
     assert_eq!(format_chart_number(-0.0, false), "0");
     assert_eq!(format_chart_number(0.05, false), "0.05");
     assert_eq!(format_chart_number(f64::NAN, false), "");
+    assert_eq!(format_chart_number(1.234e-12, false), "1.23e-12");
+    assert_eq!(format_chart_number(-2.5e-10, true), "-2,5e-10");
+    assert_eq!(format_chart_number(1e-300, false), "1e-300");
     assert_eq!(format_chart_number(1200.0, false), "1200");
     assert_eq!(format_chart_share(1.0, 8.0, true), "12,5%");
     assert_eq!(format_chart_share(1.0, 0.0, false), "");
@@ -198,6 +201,54 @@ fn years_beside_an_empty_corner_are_names() {
     let data = parse_chart_cells("\t2020\t2021\nNorth\t1\t2", false).expect("data");
     assert_eq!(data.series[0].name, "2020");
     assert_eq!(data.categories, ["North"]);
+}
+
+#[test]
+fn years_are_names_beside_a_filled_corner_and_down_the_side() {
+    let data = parse_chart_cells("Region\t2024\t2025\nNorth\t1\t2", false).expect("data");
+    assert_eq!(data.series.len(), 2);
+    assert_eq!(data.series[1].name, "2025");
+    assert_eq!(data.categories, ["North"]);
+    let data = parse_chart_cells("Year\tSales\n2024\t5\n2025\t6", false).expect("data");
+    assert_eq!(data.categories, ["2024", "2025"]);
+    assert_eq!(data.series.len(), 1);
+    assert_eq!(data.series[0].name, "Sales");
+    assert_eq!(data.series[0].values, [Some(5.0), Some(6.0)]);
+    // Without names on top the first row is data.
+    let data = parse_chart_cells("North\t1\t2\nSouth\t3\t4", false).expect("data");
+    assert_eq!(data.categories, ["North", "South"]);
+    let data = parse_chart_cells("2024\t5\n2025\t6", false).expect("data");
+    assert_eq!(data.categories, ["2024", "2025"]);
+}
+
+#[test]
+fn a_legend_without_room_is_a_warning() {
+    let crowded = |issues: Vec<String>| issues.iter().any(|m| m.contains("legend"));
+    let mut c = chart(ChartType::Pie);
+    assert!(!crowded(messages(&c)));
+    c.categories = (0..100)
+        .map(|i| format!("A rather long name {i}"))
+        .collect();
+    c.series = vec![series("First", &[1.0; 100])];
+    for legend in [ChartLegend::Right, ChartLegend::Bottom] {
+        c.legend = legend;
+        assert!(crowded(messages(&c)), "{legend:?}");
+    }
+    c.legend = ChartLegend::None;
+    assert!(!crowded(messages(&c)));
+}
+
+#[test]
+fn a_faint_colour_gives_way_on_a_slide_of_its_own_colour() {
+    let theme = Theme::default();
+    let ground = Color("#20242A".into());
+    let dark = crate::parse_color(&ground).expect("colour");
+    for color in chart_colors_on(&theme, &vec![None; 6], Some(&ground)) {
+        let ink = crate::parse_color(&color).expect("colour");
+        assert!(crate::contrast_ratio(ink, dark) >= 2.95, "{}", color.0);
+    }
+    let same = chart_colors_on(&theme, &vec![None; 6], None);
+    assert_eq!(same, chart_colors(&theme, &vec![None; 6]));
 }
 
 #[test]

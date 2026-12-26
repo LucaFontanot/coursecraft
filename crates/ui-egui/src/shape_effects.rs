@@ -44,6 +44,10 @@ fn targets(editor: &Editor) -> Option<Targets> {
         let Some((object, _)) = slide.object(&id) else {
             continue;
         };
+        // A chart draws no shadow and no glow.
+        if matches!(object.kind, ObjectKind::Chart { .. }) {
+            continue;
+        }
         if out.all.is_empty() {
             out.shadow = object.shadow.clone();
             out.glow = object.glow.clone();
@@ -75,9 +79,25 @@ fn targets(editor: &Editor) -> Option<Targets> {
 
 /// Whether the selection has a shape or a button the menu can change.
 pub(crate) fn available(editor: &Editor) -> Result<(), &'static str> {
-    targets(editor)
-        .map(|_| ())
-        .ok_or("Select a shape or a button")
+    if targets(editor).is_some() {
+        return Ok(());
+    }
+    let chart = editor
+        .session
+        .course
+        .slide(&editor.selection.slide)
+        .is_some_and(|slide| {
+            editor.selection.ids().iter().any(|id| {
+                slide
+                    .object(id)
+                    .is_some_and(|(object, _)| matches!(object.kind, ObjectKind::Chart { .. }))
+            })
+        });
+    Err(if chart {
+        "A chart draws no shadow or glow"
+    } else {
+        "Select a shape or a button"
+    })
 }
 
 /// Shape Effects ▾: shadow, glow, reflection and soft edge presets.

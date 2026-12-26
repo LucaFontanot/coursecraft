@@ -201,6 +201,18 @@ fn chart_from_part(
     if plot.children_named("valAx").count() > 1 {
         note("all series share one axis");
     }
+    let scalings = || {
+        plot.children_named("valAx")
+            .filter_map(|axis| axis.child("scaling"))
+    };
+    if scalings().any(|scaling| scaling.child("logBase").is_some()) {
+        note("a logarithmic axis has even steps");
+    }
+    if (matches!(kind, ChartType::Column | ChartType::Line) && category_axis_reversed(plot))
+        || scalings().any(is_reversed)
+    {
+        note("a reversed axis runs the usual way");
+    }
 
     let mut nodes: Vec<&XmlNode> = plots
         .iter()
@@ -220,18 +232,28 @@ fn chart_from_part(
         nodes.truncate(limit);
     }
 
+    let from_1904 = switched_on(root, "date1904");
     let mut categories: Vec<String> = Vec::new();
     let mut count = 0_usize;
     let mut series = Vec::new();
     for node in nodes {
-        let (names, name_count) = node.child("cat").map_or((Vec::new(), 0), category_names);
+        let (names, name_count) = node
+            .child("cat")
+            .map_or((Vec::new(), 0), |cat| category_names(cat, from_1904));
         if names.len() > categories.len() {
             categories = names;
         }
-        let values = node.child("val").map_or_else(Points::default, |val| {
-            find_cache(val, &["numCache", "numLit", "strCache", "strLit"])
-                .map_or_else(Points::default, points)
-        });
+        let cache = node
+            .child("val")
+            .and_then(|val| find_cache(val, &["numCache", "numLit", "strCache", "strLit"]));
+        let values = cache.map_or_else(Points::default, points);
+        // A chart here has no number formats: 0.25 shown as 25% becomes 25.
+        let percent = cache
+            .and_then(|cache| cache.child("formatCode"))
+            .is_some_and(|code| format_has(&code.text, &['%']));
+        if percent {
+            note("percentages are written as numbers up to 100");
+        }
         count = count.max(name_count).max(values.count);
         let mut numbers: Vec<Option<f64>> = Vec::new();
         for (index, text) in &values.items {
@@ -241,6 +263,12 @@ fn chart_from_part(
                 .ok()
                 .filter(|value| value.is_finite());
             let Some(value) = value else { continue };
+            // Moving the point in the text leaves no rounding behind.
+            let value = if percent {
+                format!("{value}e2").parse().unwrap_or(value)
+            } else {
+                value
+            };
             if value.abs() > CHART_MAX_VALUE {
                 note("numbers too large to draw are left out");
                 continue;
@@ -255,6 +283,12 @@ fn chart_from_part(
         let own_color = own_color(node, theme);
         if kind == ChartType::Pie && node.children_named("dPt").any(|p| own_color_set(p, theme)) {
             note("slices take their colours from the theme");
+        }
+        if kind != ChartType::Pie && node.children_named("dPt").any(is_painted) {
+            note("a bar or point with its own colour takes that of its series");
+        }
+        if is_hidden(node, kind) {
+            note("a hidden series is drawn");
         }
         series.push(ChartSeries {
             name: node.child("tx").map(series_name).unwrap_or_default(),
@@ -283,6 +317,14 @@ fn chart_from_part(
             one.values.resize(count, None);
             one.values.reverse();
         }
+    }
+
+    let legend_at = chart_node
+        .child("legend")
+        .and_then(|legend| legend.child("legendPos"))
+        .and_then(|pos| pos.attr("val"));
+    if legend_at == Some("l") {
+        note("the legend moves to the right");
     }
 
     let title = chart_title(chart_node, &series);
@@ -353,18 +395,41 @@ fn points(cache: &XmlNode) -> Points {
 }
 
 /// Category names by place, and how many categories there are. Names on several
-/// levels keep the level next to the chart.
-fn category_names(cat: &XmlNode) -> (Vec<String>, usize) {
-    let levels = cat.find_descendant("multiLvlStrCache");
-    let Some(cache) = levels
-        .and_then(|levels| levels.child("lvl"))
-        .or_else(|| find_cache(cat, &["strCache", "strLit", "numCache", "numLit"]))
-    else {
+/// levels are joined from the outer to the inner one: `2025 Q1`.
+fn category_names(cat: &XmlNode, from_1904: bool) -> (Vec<String>, usize) {
+    if let Some(cache) = cat.find_descendant("multiLvlStrCache") {
+        // The level next to the chart comes first in the file.
+        let levels: Vec<Points> = cache.children_named("lvl").map(points).collect();
+        let count = levels
+            .iter()
+            .map(|level| level.count)
+            .fold(points(cache).count, usize::max);
+        let mut names = vec![String::new(); count.min(CHART_MAX_CATEGORIES)];
+        for (level, read) in levels.iter().enumerate().rev() {
+            let mut own = vec![""; names.len()];
+            for (index, text) in &read.items {
+                if let Some(slot) = own.get_mut(*index) {
+                    *slot = text.trim();
+                }
+            }
+            let mut current = "";
+            for (name, own) in names.iter_mut().zip(own) {
+                // An outer name stands over every place up to the next one.
+                if level == 0 || !own.is_empty() {
+                    current = own;
+                }
+                *name = clean_label(&format!("{name} {current}"));
+            }
+        }
+        return (names, count);
+    }
+    let Some(cache) = find_cache(cat, &["strCache", "strLit", "numCache", "numLit"]) else {
         return (Vec::new(), 0);
     };
+    // A year or a day makes a date.
     let dated = cache
         .child("formatCode")
-        .is_some_and(|code| is_date_format(&code.text));
+        .is_some_and(|code| format_has(&code.text, &['y', 'Y', 'd', 'D']));
     let read = points(cache);
     let mut names: Vec<String> = Vec::new();
     for (index, text) in read.items {
@@ -373,25 +438,23 @@ fn category_names(cat: &XmlNode) -> (Vec<String>, usize) {
         }
         if let Some(slot) = names.get_mut(index) {
             *slot = dated
-                .then(|| date_text(&text))
+                .then(|| date_text(&text, from_1904))
                 .flatten()
                 .unwrap_or_else(|| clean_label(&text));
         }
     }
-    let stated = levels.map_or(0, |levels| points(levels).count);
-    (names, read.count.max(stated))
+    (names, read.count)
 }
 
-/// Whether a number format writes a date: a year or a day outside quoted text
-/// and brackets.
-fn is_date_format(code: &str) -> bool {
+/// Whether a number format uses one of `marks`, outside quoted text and brackets.
+fn format_has(code: &str, marks: &[char]) -> bool {
     let (mut quoted, mut bracket) = (false, false);
     for c in code.chars() {
         match c {
             '"' => quoted = !quoted,
             '[' if !quoted => bracket = true,
             ']' if !quoted => bracket = false,
-            'y' | 'Y' | 'd' | 'D' if !quoted && !bracket => return true,
+            c if !quoted && !bracket && marks.contains(&c) => return true,
             _ => {}
         }
     }
@@ -399,9 +462,11 @@ fn is_date_format(code: &str) -> bool {
 }
 
 /// A stored day number as `YYYY-MM-DD`. Days are counted from the end of 1899, as
-/// spreadsheets do; numbers before March 1900 or past the year 9999 are not dates.
-fn date_text(text: &str) -> Option<String> {
+/// spreadsheets do, or from 1904 when the chart says so; numbers before March 1900 or
+/// past the year 9999 are not dates.
+fn date_text(text: &str, from_1904: bool) -> Option<String> {
     let serial = text.trim().parse::<f64>().ok()?;
+    let serial = if from_1904 { serial + 1462.0 } else { serial };
     if !(61.0..2_958_466.0).contains(&serial) {
         return None;
     }
@@ -455,9 +520,44 @@ fn category_axis_reversed(plot: &XmlNode) -> bool {
         .iter()
         .find_map(|name| plot.child(name))
         .and_then(|axis| axis.child("scaling"))
-        .and_then(|scaling| scaling.child("orientation"))
+        .is_some_and(is_reversed)
+}
+
+fn is_reversed(scaling: &XmlNode) -> bool {
+    scaling
+        .child("orientation")
         .and_then(|orientation| orientation.attr("val"))
         == Some("maxMin")
+}
+
+/// Whether the author gave one bar or point a fill or line of its own.
+fn is_painted(point: &XmlNode) -> bool {
+    point.child("spPr").is_some_and(|props| {
+        props.child("solidFill").is_some()
+            || props.child("gradFill").is_some()
+            || props.child("pattFill").is_some()
+            || props
+                .child("ln")
+                .is_some_and(|line| line.child("solidFill").is_some())
+    })
+}
+
+/// Whether a series is there but not seen, as the base that lifts the bars of a
+/// waterfall.
+fn is_hidden(series: &XmlNode, kind: ChartType) -> bool {
+    let Some(props) = series.child("spPr") else {
+        return false;
+    };
+    let line = props.child("ln");
+    if kind == ChartType::Line {
+        let no_marker = series
+            .child("marker")
+            .and_then(|marker| marker.child("symbol"))
+            .and_then(|symbol| symbol.attr("val"))
+            == Some("none");
+        return no_marker && line.is_some_and(|line| line.child("noFill").is_some());
+    }
+    props.child("noFill").is_some() && line.is_none_or(|line| line.child("solidFill").is_none())
 }
 
 /// An on/off child element. Without a value it means on.

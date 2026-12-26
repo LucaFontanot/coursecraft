@@ -204,10 +204,14 @@ fn build_page(
     } else {
         String::new()
     };
+    let comma = coursecraft_course::language_uses_decimal_comma(course.language.as_deref());
     let text = if options.include_text {
         let mut texts = match layer {
-            Some(id) => slide.layer(id).map(layer_texts).unwrap_or_default(),
-            None => slide_texts(slide),
+            Some(id) => slide
+                .layer(id)
+                .map(|layer| layer_texts(layer, comma))
+                .unwrap_or_default(),
+            None => slide_texts(slide, comma),
         };
         let budget = MAX_TEXT_CHARS.saturating_sub(notes.chars().count());
         cap_texts(&mut texts, budget);
@@ -232,10 +236,10 @@ fn encode_jpeg(pixels: &[u8], width: u32, height: u32) -> Result<Vec<u8>, Export
 }
 
 /// The base layer's text, top to bottom, then the question.
-fn slide_texts(slide: &Slide) -> Vec<String> {
+fn slide_texts(slide: &Slide, comma: bool) -> Vec<String> {
     let mut positioned: Vec<(f32, String)> = Vec::new();
     for object in &slide.objects {
-        for text in object_texts(object) {
+        for text in object_texts(object, comma) {
             positioned.push((object.frame.y, text));
         }
     }
@@ -256,10 +260,10 @@ fn slide_texts(slide: &Slide) -> Vec<String> {
 }
 
 /// A layer's text, top to bottom.
-fn layer_texts(layer: &coursecraft_course::Layer) -> Vec<String> {
+fn layer_texts(layer: &coursecraft_course::Layer, comma: bool) -> Vec<String> {
     let mut positioned: Vec<(f32, String)> = Vec::new();
     for object in &layer.objects {
-        for text in object_texts(object) {
+        for text in object_texts(object, comma) {
             positioned.push((object.frame.y, text));
         }
     }
@@ -275,7 +279,8 @@ fn runs_or_plain(text: &str, runs: &[TextRun]) -> String {
     }
 }
 
-fn object_texts(object: &Object) -> Vec<String> {
+/// The object's words; `comma` writes chart numbers with a decimal comma.
+fn object_texts(object: &Object, comma: bool) -> Vec<String> {
     match &object.kind {
         ObjectKind::Text { text, runs, .. } => non_empty(&runs_or_plain(text, runs)),
         ObjectKind::Shape {
@@ -298,22 +303,29 @@ fn object_texts(object: &Object) -> Vec<String> {
             .flat_map(|row| row.cells.iter())
             .flat_map(|cell| non_empty(&runs_or_plain(&cell.text, &cell.runs)))
             .collect(),
-        ObjectKind::Chart { chart } => chart_lines(chart),
+        ObjectKind::Chart { chart } => chart_lines(chart, comma),
         _ => Vec::new(),
     }
 }
 
-/// A chart's title, then one line per category: `North: 12 (2025), 15 (2026)`.
-fn chart_lines(chart: &coursecraft_course::Chart) -> Vec<String> {
+/// A chart's title, then one line per category: `North: 12 (2025), 15 (2026)`. A pie
+/// draws its first series only, so only that one is listed.
+fn chart_lines(chart: &coursecraft_course::Chart, comma: bool) -> Vec<String> {
+    let drawn = if chart.chart == coursecraft_course::ChartType::Pie {
+        1
+    } else {
+        coursecraft_course::CHART_MAX_SERIES
+    };
     let mut lines = non_empty(&chart.title);
     for (category, name) in chart.categories.iter().enumerate() {
         let values: Vec<String> = chart
             .series
             .iter()
             .enumerate()
+            .take(drawn)
             .filter_map(|(index, series)| {
                 let value =
-                    coursecraft_course::format_chart_number(chart.value(index, category)?, false);
+                    coursecraft_course::format_chart_number(chart.value(index, category)?, comma);
                 Some(if series.name.trim().is_empty() {
                     value
                 } else {
@@ -355,4 +367,26 @@ fn cap_texts(texts: &mut Vec<String>, budget: usize) {
         }
     }
     *texts = kept;
+}
+
+#[cfg(test)]
+mod chart_text_tests {
+    use super::chart_lines;
+
+    #[test]
+    fn chart_numbers_follow_the_language_and_a_pie_lists_one_series() {
+        let series = |name: &str, value: f64| coursecraft_course::ChartSeries {
+            name: name.to_owned(),
+            values: vec![Some(value)],
+            color: None,
+        };
+        let mut chart = coursecraft_course::Chart {
+            categories: vec!["North".to_owned()],
+            series: vec![series("A", 1.5), series("B", 2.0)],
+            ..coursecraft_course::Chart::default()
+        };
+        assert_eq!(chart_lines(&chart, true), ["North: 1,5 (A), 2 (B)"]);
+        chart.chart = coursecraft_course::ChartType::Pie;
+        assert_eq!(chart_lines(&chart, false), ["North: 1.5 (A)"]);
+    }
 }

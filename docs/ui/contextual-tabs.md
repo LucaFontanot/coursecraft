@@ -178,8 +178,9 @@ Shown for a chart (course-model.md › Charts). Properties › Object has the ma
 (`properties/chart.rs`): Type, Title, Legend, Labels, Text size and Text colour, then **Data**, a grid
 with the series names on top and the category names at the left, and **Series**, each with its colour
 or Automatic. Cells copied from a spreadsheet fill the grid from the field they are pasted into; in
-the empty corner they replace all the data. A field that holds no number is outlined and goes back to
-its value.
+the empty corner they replace all the data. A typed field that holds no number is outlined and goes back to
+its value; a pasted cell that holds none becomes a gap, and the grid says how many there were. Shadow
+and glow are disabled for a chart, with the reason.
 
 | Group | Controls | Action | Status |
 |---|---|---|---|

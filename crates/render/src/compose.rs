@@ -327,7 +327,8 @@ pub struct ResolvedChart {
     /// One colour per series, or per category of a pie.
     pub colors: Vec<egui::Color32>,
     pub text: ResolvedButtonTextStyle,
-    /// The theme background, drawn between slices and around line points.
+    /// The slide's plain background colour, else the theme's, drawn between slices and
+    /// around line points.
     pub surface: egui::Color32,
 }
 
@@ -2521,6 +2522,20 @@ fn resolve_chart(
             &fallback
         }
     };
+    ResolvedChart {
+        chart: chart.clone(),
+        colors: chart_palette(chart, palette_theme, None),
+        text: resolve_button_text_style(&chart.style, theme, default_txt_color),
+        surface: parse_color(&palette_theme.background).unwrap_or(egui::Color32::WHITE),
+    }
+}
+
+/// One colour per series or slice, on `ground` or on the theme's background.
+fn chart_palette(
+    chart: &coursecraft_course::Chart,
+    theme: &coursecraft_course::Theme,
+    ground: Option<&coursecraft_course::Color>,
+) -> Vec<egui::Color32> {
     let own: Vec<Option<coursecraft_course::Color>> = (0..chart.color_count())
         .map(|index| {
             if chart.chart == coursecraft_course::ChartType::Pie {
@@ -2530,14 +2545,39 @@ fn resolve_chart(
             }
         })
         .collect();
-    ResolvedChart {
-        chart: chart.clone(),
-        colors: coursecraft_course::chart_colors(palette_theme, &own)
-            .iter()
-            .map(|color| parse_color(color).unwrap_or(FALLBACK_GREY))
-            .collect(),
-        text: resolve_button_text_style(&chart.style, theme, default_txt_color),
-        surface: parse_color(&palette_theme.background).unwrap_or(egui::Color32::WHITE),
+    coursecraft_course::chart_colors_on(theme, &own, ground)
+        .iter()
+        .map(|color| parse_color(color).unwrap_or(FALLBACK_GREY))
+        .collect()
+}
+
+/// Give the charts among `items` colours that stand out from the slide's own plain
+/// background. A gradient, picture or pattern has no one colour to measure against:
+/// there the theme's background stays the measure.
+fn ground_charts(
+    course: &Course,
+    slide: &Slide,
+    ov: &AuthoringPreviewOverride<'_>,
+    items: &mut [DrawItem],
+) {
+    let theme = ov.theme.unwrap_or(&course.theme);
+    let ground = slide_background_with_override(course, slide, ov);
+    let master = ov.master.unwrap_or(slide.master.as_deref());
+    if *ground == theme.background
+        || course
+            .slide_background_fill_with_master(slide, master)
+            .is_some()
+    {
+        return;
+    }
+    let Some(surface) = parse_color(ground) else {
+        return;
+    };
+    for item in items {
+        if let Visual::Chart(resolved) = &mut item.visual {
+            resolved.colors = chart_palette(&resolved.chart, theme, Some(ground));
+            resolved.surface = surface;
+        }
     }
 }
 
@@ -6048,6 +6088,12 @@ fn compose_inner(
     raise_dropped_drag_items(player, slide, base_hidden, layers_start, &mut items);
     apply_panels(player, slide, &mut items, layers_start);
     remap_interactive_group_hits(player, &mut items);
+    ground_charts(
+        player.course(),
+        slide,
+        &AuthoringPreviewOverride::default(),
+        &mut items,
+    );
     items
 }
 
@@ -6880,6 +6926,7 @@ pub fn compose_authoring_layers_with_override(
         }
     }
 
+    ground_charts(course, slide, ov, &mut items);
     items
 }
 

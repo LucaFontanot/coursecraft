@@ -5,8 +5,9 @@
 //! can be tested without fonts.
 
 use coursecraft_course::{
-    CHART_MAX_CATEGORIES, CHART_MAX_SERIES, Chart, ChartLabels, ChartLegend, ChartType,
-    format_chart_number, format_chart_share, format_with_decimals,
+    CHART_LEGEND_COLUMNS, CHART_LEGEND_SHARE, CHART_LEGEND_SIZES, CHART_MAX_CATEGORIES,
+    CHART_MAX_SERIES, Chart, ChartLabels, ChartLegend, ChartType, format_chart_number,
+    format_chart_share, format_with_decimals,
 };
 use egui::{Pos2, Rect, Vec2, pos2, vec2};
 
@@ -17,8 +18,6 @@ pub type Measure<'a> = &'a dyn Fn(&str, f32, bool) -> Vec2;
 const TITLE_SCALE: f32 = 1.25;
 /// The share of its slot a group of bars fills.
 const GROUP_FILL: f32 = 0.72;
-/// The most of the chart's height or width the legend may take.
-const LEGEND_SHARE: f32 = 0.35;
 
 /// A value axis with round steps.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -307,6 +306,26 @@ struct Placer<'a> {
     out: ChartLayout,
 }
 
+/// One entry of the legend: its key and name, or how many entries had no room.
+struct LegendCell {
+    /// The series or slice; none for `+3`.
+    entry: Option<usize>,
+    text: String,
+    /// The key and the text together.
+    width: f32,
+}
+
+/// A legend measured at one text size.
+struct LegendPlan {
+    size: f32,
+    key: f32,
+    key_gap: f32,
+    row_height: f32,
+    rows: Vec<Vec<LegendCell>>,
+    /// From one column to the next; none when rows flow across the chart.
+    stride: Option<f32>,
+}
+
 /// Place `chart` in `frame`. `scale` turns slide pixels into screen points.
 #[must_use]
 pub fn layout_chart(
@@ -398,93 +417,189 @@ impl Placer<'_> {
         if self.chart.legend == ChartLegend::None || !needed || entries.is_empty() {
             return area;
         }
-        let key = self.size * 0.8;
-        let key_gap = self.size * 0.4;
-        let row_height = self.line.max(key) + self.gap * 0.5;
-        let beside = self.chart.legend == ChartLegend::Right;
-        let widest = if beside {
-            area.width() * LEGEND_SHARE
-        } else {
-            area.width()
-        };
-        let entries: Vec<(usize, String)> = entries
-            .into_iter()
-            .map(|(index, name)| {
-                let name = fit_text(
-                    name,
-                    (widest - key - key_gap).max(0.0),
-                    self.size,
-                    false,
-                    self.measure,
-                );
-                (index, name)
-            })
-            .collect();
-        let widths: Vec<f32> = entries
+        // Smaller text before leaving anything out.
+        let Some(plan) = CHART_LEGEND_SIZES
             .iter()
-            .map(|(_, name)| key + key_gap + self.width(name))
-            .collect();
-        let mut rows = if beside {
-            (0..entries.len()).map(|index| vec![index]).collect()
-        } else {
-            flow_rows(&widths, self.size, area.width())
+            .enumerate()
+            .find_map(|(index, part)| {
+                let last = index.saturating_add(1) == CHART_LEGEND_SIZES.len();
+                self.legend_plan(&entries, area, self.size * part, last)
+            })
+        else {
+            return area;
         };
-        let room = if beside {
-            area.height()
-        } else {
-            area.height() * LEGEND_SHARE
+        let size = plan.size;
+        let height = f32_of(plan.rows.len()) * plan.row_height;
+        let row_width = |row: &[LegendCell]| match plan.stride {
+            Some(stride) => stride * f32_of(row.len()) - size,
+            None => row.iter().map(|cell| cell.width + size).sum::<f32>() - size,
         };
-        #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
-        let most_rows = (room / row_height).floor().clamp(1.0, 100.0) as usize;
-        rows.truncate(most_rows);
-        #[allow(clippy::cast_precision_loss)]
-        let height = rows.len() as f32 * row_height;
-        let column = widths.iter().copied().fold(0.0, f32::max);
+        let widest = plan
+            .rows
+            .iter()
+            .map(|row| row_width(row))
+            .fold(0.0, f32::max);
         let mut y = match self.chart.legend {
             ChartLegend::Bottom => area.bottom() - height,
             ChartLegend::Right => area.center().y - height * 0.5,
             ChartLegend::Top | ChartLegend::None => area.top(),
         };
-        for row in &rows {
-            let row_width: f32 = row
-                .iter()
-                .filter_map(|index| widths.get(*index))
-                .map(|width| width + self.size)
-                .sum::<f32>()
-                - self.size;
-            let mut x = if beside {
-                area.right() - column
+        for row in &plan.rows {
+            let mut x = if plan.stride.is_some() {
+                area.right() - widest
             } else {
-                area.center().x - row_width * 0.5
+                area.center().x - row_width(row) * 0.5
             };
-            for index in row {
-                let (Some((entry, name)), Some(width)) = (entries.get(*index), widths.get(*index))
-                else {
-                    continue;
-                };
-                let middle = y + row_height * 0.5;
-                self.out.keys.push(ChartKey {
-                    entry: *entry,
-                    rect: Rect::from_min_size(pos2(x, middle - key * 0.5), vec2(key, key)),
-                });
-                let measured = (self.measure)(name, self.size, false);
+            let middle = y + plan.row_height * 0.5;
+            for cell in row {
+                let mut text_x = x;
+                if let Some(entry) = cell.entry {
+                    self.out.keys.push(ChartKey {
+                        entry,
+                        rect: Rect::from_min_size(
+                            pos2(x, middle - plan.key * 0.5),
+                            vec2(plan.key, plan.key),
+                        ),
+                    });
+                    text_x += plan.key + plan.key_gap;
+                }
+                let measured = (self.measure)(&cell.text, size, false);
                 self.out.text(
-                    name.clone(),
-                    pos2(x + key + key_gap, middle - measured.y * 0.5),
+                    cell.text.clone(),
+                    pos2(text_x, middle - measured.y * 0.5),
                     measured,
-                    self.size,
+                    size,
                     false,
                 );
-                x += width + self.size;
+                x += plan.stride.unwrap_or(cell.width + size);
             }
-            y += row_height;
+            y += plan.row_height;
         }
         match self.chart.legend {
             ChartLegend::Bottom => area.max.y -= height + self.gap,
-            ChartLegend::Right => area.max.x -= column + self.gap * 2.0,
+            ChartLegend::Right => area.max.x -= widest + self.gap * 2.0,
             ChartLegend::Top | ChartLegend::None => area.min.y += height + self.gap,
         }
         area
+    }
+
+    /// The legend at one text size: rows across the chart, or columns beside it.
+    /// `None` when it has no room for every entry, unless this is the `last` size to
+    /// try: then what is left over is counted in a final `+3`.
+    fn legend_plan(
+        &self,
+        entries: &[(usize, &str)],
+        area: Rect,
+        size: f32,
+        last: bool,
+    ) -> Option<LegendPlan> {
+        let width = |text: &str| (self.measure)(text, size, false).x;
+        let key = size * 0.8;
+        let key_gap = size * 0.4;
+        let row_height = (self.measure)("0", size, false).y.max(key) + size * 0.2;
+        let beside = self.chart.legend == ChartLegend::Right;
+        let room = if beside {
+            area.height()
+        } else {
+            area.height() * CHART_LEGEND_SHARE
+        };
+        #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+        let whole = |count: f32| count.floor().clamp(1.0, 100.0) as usize;
+        let most_rows = whole(room / row_height);
+        let cell = |(entry, name): &(usize, &str), widest: f32| {
+            let room = (widest - key - key_gap).max(0.0);
+            let text = fit_text(name, room, size, false, self.measure);
+            LegendCell {
+                entry: Some(*entry),
+                width: key + key_gap + width(&text),
+                text,
+            }
+        };
+        let more = |hidden: usize| {
+            let text = format!("+{hidden}");
+            LegendCell {
+                entry: None,
+                width: width(&text),
+                text,
+            }
+        };
+        let plan = |rows: Vec<Vec<LegendCell>>, stride: Option<f32>| LegendPlan {
+            size,
+            key,
+            key_gap,
+            row_height,
+            rows,
+            stride,
+        };
+
+        if beside {
+            let widest = area.width() * CHART_LEGEND_SHARE;
+            // A column keeps room for its key and about six letters.
+            let least = key + key_gap + size * 3.0;
+            let allowed = whole((widest + size) / (least + size)).min(CHART_LEGEND_COLUMNS);
+            let columns = entries.len().div_ceil(most_rows);
+            if columns > allowed && !last {
+                return None;
+            }
+            let columns = columns.min(allowed).max(1);
+            let each = (widest - size * f32_of(columns.saturating_sub(1))) / f32_of(columns);
+            let capacity = columns.saturating_mul(most_rows);
+            let shown = if entries.len() > capacity {
+                capacity.saturating_sub(1)
+            } else {
+                entries.len()
+            };
+            let mut cells: Vec<LegendCell> =
+                entries.iter().take(shown).map(|e| cell(e, each)).collect();
+            if shown < entries.len() {
+                cells.push(more(entries.len().saturating_sub(shown)));
+            }
+            let stride = cells.iter().map(|c| c.width).fold(0.0, f32::max) + size;
+            let per_column = cells.len().div_ceil(columns).max(1);
+            let mut rows: Vec<Vec<LegendCell>> = Vec::new();
+            rows.resize_with(per_column.min(cells.len()), Vec::new);
+            for (index, cell) in cells.into_iter().enumerate() {
+                if let Some(row) = index
+                    .checked_rem(per_column)
+                    .and_then(|row| rows.get_mut(row))
+                {
+                    row.push(cell);
+                }
+            }
+            return Some(plan(rows, Some(stride)));
+        }
+
+        let cells: Vec<LegendCell> = entries.iter().map(|e| cell(e, area.width())).collect();
+        let widths: Vec<f32> = cells.iter().map(|cell| cell.width).collect();
+        let counts: Vec<usize> = flow_rows(&widths, size, area.width())
+            .iter()
+            .map(Vec::len)
+            .collect();
+        if counts.len() > most_rows && !last {
+            return None;
+        }
+        let mut cells = cells.into_iter();
+        let mut rows: Vec<Vec<LegendCell>> = counts
+            .iter()
+            .take(most_rows)
+            .map(|count| cells.by_ref().take(*count).collect())
+            .collect();
+        let mut hidden = cells.count();
+        if hidden > 0
+            && let Some(row) = rows.last_mut()
+        {
+            loop {
+                let used: f32 = row.iter().map(|cell| cell.width + size).sum();
+                let rest = more(hidden);
+                if row.is_empty() || used + rest.width <= area.width() {
+                    row.push(rest);
+                    break;
+                }
+                row.pop();
+                hidden = hidden.saturating_add(1);
+            }
+        }
+        Some(plan(rows, None))
     }
 
     fn label(&self, value: f64) -> String {
@@ -705,7 +820,12 @@ impl Placer<'_> {
             .ticks()
             .into_iter()
             .map(|value| {
-                let text = format_with_decimals(value, scale.decimals, self.decimal_comma);
+                // Steps too small for plain decimals: never a row of zeros.
+                let text = if scale.step < 1e-9 {
+                    format_chart_number(value, self.decimal_comma)
+                } else {
+                    format_with_decimals(value, scale.decimals, self.decimal_comma)
+                };
                 let width = self.width(&text);
                 (value, text, width)
             })

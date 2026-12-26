@@ -291,6 +291,7 @@ pub(super) fn show_chart_controls(
     chart: &Chart,
     comma: bool,
     theme: &Theme,
+    ground: Option<&Color>,
     state_locked: bool,
     actions: &mut Vec<(&'static str, Json)>,
 ) {
@@ -393,7 +394,9 @@ pub(super) fn show_chart_controls(
 
         ui.add_space(8.0);
         inspector_section_header(ui, "Series");
-        show_series(ui, draft, slide, object, chart, comma, theme, actions);
+        show_series(
+            ui, draft, slide, object, chart, comma, theme, ground, actions,
+        );
     });
 }
 
@@ -650,6 +653,7 @@ fn show_series(
     chart: &Chart,
     comma: bool,
     theme: &Theme,
+    ground: Option<&Color>,
     actions: &mut Vec<(&'static str, Json)>,
 ) {
     if chart.chart == ChartType::Pie {
@@ -663,7 +667,7 @@ fn show_series(
         );
     }
     let own: Vec<Option<Color>> = chart.series.iter().map(|s| s.color.clone()).collect();
-    let colors = coursecraft_course::chart_colors(theme, &own);
+    let colors = coursecraft_course::chart_colors_on(theme, &own, ground);
     let mut remove = None;
     for (index, series) in chart.series.iter().enumerate() {
         let name = if series.name.trim().is_empty() {

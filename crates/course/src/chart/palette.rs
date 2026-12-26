@@ -183,7 +183,16 @@ fn furthest<'a>(pool: impl Iterator<Item = &'a Seen>, taken: &[Seen]) -> Option<
 /// author's own.
 #[must_use]
 pub fn chart_colors(theme: &Theme, own: &[Option<Color>]) -> Vec<Color> {
-    let background = Seen::parse(&theme.effective_slot(ThemeColorSlot::Background))
+    chart_colors_on(theme, own, None)
+}
+
+/// [`chart_colors`] on a slide whose background is the plain colour `ground`; `None`
+/// is the theme's background.
+#[must_use]
+pub fn chart_colors_on(theme: &Theme, own: &[Option<Color>], ground: Option<&Color>) -> Vec<Color> {
+    let background = ground
+        .and_then(Seen::parse)
+        .or_else(|| Seen::parse(&theme.effective_slot(ThemeColorSlot::Background)))
         .unwrap_or_else(|| Seen::new([255, 255, 255]));
     let accents: Vec<Vec<Seen>> = ALL_THEME_COLOR_SLOTS
         .into_iter()

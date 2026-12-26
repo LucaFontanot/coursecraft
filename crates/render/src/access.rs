@@ -53,6 +53,8 @@ pub enum AccessRole {
     Cell,
     /// A table cell in the header row, announced as a column header.
     ColumnHeader,
+    /// A table cell that names its row, announced as a row header.
+    RowHeader,
     /// The lightbox container, announced as a modal dialog.
     Dialog,
     /// A countdown timer, announced with its current value.
@@ -231,7 +233,7 @@ pub fn is_container_role(role: AccessRole) -> bool {
 }
 
 /// Resolve the DOM parent key for `node` inside `tree`: honours `node.parent`
-/// first, then falls back to `Table -> Row -> Cell/ColumnHeader` and `Dialog`
+/// first, then falls back to `Table -> Row -> Cell/ColumnHeader/RowHeader` and `Dialog`
 /// nesting rules.
 #[must_use]
 pub fn dom_parent_key<'a>(tree: &'a AccessTree, node: &'a AccessNode) -> Option<&'a str> {
@@ -251,7 +253,7 @@ pub fn dom_parent_key<'a>(tree: &'a AccessTree, node: &'a AccessNode) -> Option<
             .rev()
             .find(|candidate| candidate.role == AccessRole::Table)
             .map(|candidate| candidate.key.as_str()),
-        AccessRole::Cell | AccessRole::ColumnHeader => earlier
+        AccessRole::Cell | AccessRole::ColumnHeader | AccessRole::RowHeader => earlier
             .iter()
             .rev()
             .find(|candidate| candidate.role == AccessRole::Row)
@@ -797,6 +799,7 @@ pub fn build_access_tree(
                 nodes.push(node);
             }
             push_marker_card(player, slide, items, object, &mut nodes);
+            chart::push_chart_data(player, slide, items, object, &mut nodes);
             push_link_nodes(
                 player,
                 slide,
@@ -1075,6 +1078,11 @@ fn push_question_nodes(
                 }
             }
             nodes.push(node);
+            if let FocusTarget::DragItem(id) = target
+                && let Some((object, _)) = slide.object(id)
+            {
+                chart::push_chart_data(player, slide, items, object, nodes);
+            }
         }
     }
 }
@@ -1231,6 +1239,7 @@ fn push_layer_object_nodes(
                 nodes.push(node);
             }
             push_marker_card(player, slide, items, object, nodes);
+            chart::push_chart_data(player, slide, items, object, nodes);
             push_link_nodes(
                 player,
                 slide,
@@ -1298,6 +1307,7 @@ fn push_dialog_layer_nodes(
                 nodes.push(node);
             }
             push_marker_card(player, slide, items, object, nodes);
+            chart::push_chart_data(player, slide, items, object, nodes);
             push_link_nodes(
                 player,
                 slide,
@@ -1431,6 +1441,7 @@ fn push_base_nodes(
             nodes.push(node);
         }
         push_marker_card(player, slide, items, object, nodes);
+        chart::push_chart_data(player, slide, items, object, nodes);
         push_link_nodes(
             player,
             slide,
@@ -2648,8 +2659,13 @@ fn target_node(
                 });
             }
             let item = object_item(items, object);
-            let mut label = item
-                .and_then(item_text)
+            // A chart's words follow as a table; the control needs only its name.
+            let chart_name = match &object.kind {
+                ObjectKind::Chart { chart } => Some(chart::chart_label(player, object, chart)),
+                _ => None,
+            };
+            let mut label = chart_name
+                .or_else(|| item.and_then(item_text))
                 .filter(|s| !s.is_empty())
                 .or_else(|| {
                     item.and_then(item_alt)

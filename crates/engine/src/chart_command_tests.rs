@@ -113,6 +113,18 @@ fn paste_reads_cells_keeps_colours_and_reports_what_it_dropped() {
 }
 
 #[test]
+fn paste_takes_a_full_chart_and_has_a_limit() {
+    let mut s = session();
+    let row = |name: String| format!("{name}{}\n", "\t1234.567".repeat(12));
+    let text: String = (0..100).map(|i| row(format!("Category {i}"))).collect();
+    let out = run(&mut s, "chart.paste", json!({ "text": text })).unwrap();
+    assert_eq!(out["categories"], 100);
+    assert_eq!(out["series"], 12);
+    let text = "1\n".repeat(200_000);
+    assert!(run(&mut s, "chart.paste", json!({ "text": text })).is_err());
+}
+
+#[test]
 fn options_and_series_change_only_what_they_name() {
     let mut s = session();
     run(

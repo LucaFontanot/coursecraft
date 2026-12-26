@@ -66,11 +66,11 @@ pub use caption_style::{
     resolve_caption_style,
 };
 pub use chart::{
-    CHART_DEFAULT_TEXT_SIZE, CHART_MAX_CATEGORIES, CHART_MAX_LABEL_CHARS, CHART_MAX_SERIES,
-    CHART_MAX_VALUE, CHART_MIN_COLOR_DISTANCE, Chart, ChartData, ChartLabels, ChartLegend,
-    ChartSeries, ChartType, chart_color_distance, chart_colors, chart_data_to_tsv,
-    format_chart_number, format_chart_share, format_with_decimals, parse_chart_cells,
-    parse_chart_number,
+    CHART_DEFAULT_TEXT_SIZE, CHART_LEGEND_COLUMNS, CHART_LEGEND_SHARE, CHART_LEGEND_SIZES,
+    CHART_MAX_CATEGORIES, CHART_MAX_LABEL_CHARS, CHART_MAX_SERIES, CHART_MAX_VALUE,
+    CHART_MIN_COLOR_DISTANCE, Chart, ChartData, ChartLabels, ChartLegend, ChartSeries, ChartType,
+    chart_color_distance, chart_colors, chart_colors_on, chart_data_to_tsv, format_chart_number,
+    format_chart_share, format_with_decimals, parse_chart_cells, parse_chart_number,
 };
 pub use clip_map::{ClipMap, MediaRange};
 pub use connector_route::{
@@ -1112,6 +1112,15 @@ impl Course {
                     .find_map(|master| master.background.as_ref())
             })
             .unwrap_or(&self.theme.background)
+    }
+
+    /// The colour under a slide's objects when that is one plain colour, and `None`
+    /// when a gradient, picture or pattern covers it.
+    #[must_use]
+    pub fn plain_slide_background<'a>(&'a self, slide: &'a Slide) -> Option<&'a Color> {
+        self.slide_background_fill(slide)
+            .is_none()
+            .then(|| self.slide_background(slide))
     }
 
     /// The gradient or picture fill a slide draws over its background colour: its own;

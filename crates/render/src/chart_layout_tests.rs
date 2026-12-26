@@ -280,6 +280,40 @@ fn a_pie_label_shortens_the_name_and_never_the_number() {
 }
 
 #[test]
+fn a_long_legend_shrinks_takes_columns_and_then_counts_the_rest() {
+    let slices = |count: usize| {
+        let row = vec![Some(1.0); count];
+        let mut chart = chart(ChartType::Pie, &[&row]);
+        chart.legend = ChartLegend::Right;
+        chart
+    };
+    let small = place(&slices(5));
+    assert_eq!(small.keys.len(), 5);
+    assert!(small.texts.iter().all(|t| t.font_size == 16.0));
+
+    // Fifty fit in columns of smaller text.
+    let fifty = place(&slices(50));
+    assert_inside(&fifty, frame());
+    assert_eq!(fifty.keys.len(), 50);
+    assert!(fifty.texts[0].font_size < 16.0);
+    assert!(fifty.keys[49].rect.left() > fifty.keys[0].rect.right());
+
+    for legend in [ChartLegend::Right, ChartLegend::Bottom] {
+        let mut chart = slices(100);
+        chart.legend = legend;
+        for name in &mut chart.categories {
+            name.push_str(" with a longer name");
+        }
+        let layout = place(&chart);
+        assert_inside(&layout, frame());
+        let hidden = 100 - layout.keys.len();
+        assert!(hidden > 0 && layout.keys.len() > 10, "{legend:?} {hidden}");
+        let count = format!("+{hidden}");
+        assert!(layout.texts.iter().any(|t| t.text == count), "{legend:?}");
+    }
+}
+
+#[test]
 fn long_words_wrap_then_end_in_an_ellipsis() {
     let lines = wrap_text("one two three four five", 50.0, 2, 10.0, &measure);
     assert_eq!(lines.len(), 2);

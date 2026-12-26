@@ -190,32 +190,51 @@ pub fn parse_chart_number(text: &str, decimal_comma: bool) -> Option<f64> {
     Some(value.clamp(-CHART_MAX_VALUE, CHART_MAX_VALUE))
 }
 
+/// Whether a cell holds a year as people write it, `1900` to `2100`.
+fn is_year(cell: &str) -> bool {
+    let cell = cell.trim();
+    cell.len() == 4
+        && cell
+            .parse::<u16>()
+            .is_ok_and(|year| (1900..=2100).contains(&year))
+}
+
 /// Read copied cells as chart data. The first row names the series and the first
-/// column names the categories, when they hold words rather than numbers. `None`
-/// when there is no number at all.
+/// column names the categories, when they hold words or years rather than numbers.
+/// `None` when there is no number at all.
 #[must_use]
 pub fn parse_chart_cells(text: &str, decimal_comma: bool) -> Option<ChartData> {
     let (rows, mut truncated) = split_cells(text, decimal_comma);
     let number = |cell: &str| parse_chart_number(cell, decimal_comma);
     let width = rows.iter().map(Vec::len).max()?;
-    // A single column holds numbers only, so it names nothing.
-    let names_column = width > 1
-        && rows
-            .iter()
+    // The rows below the first; the first one when there is no other.
+    let below = || {
+        rows.iter()
             .skip(1)
             .chain(rows.first().filter(|_| rows.len() == 1))
-            .any(|row| {
-                row.first()
-                    .is_some_and(|cell| !cell.trim().is_empty() && number(cell).is_none())
-            });
+            .filter_map(|row| row.first())
+    };
+    // A single column holds numbers only, so it names nothing. Years down the side
+    // are names although they are numbers.
+    let names_column = width > 1
+        && (below().any(|cell| !cell.trim().is_empty() && number(cell).is_none())
+            || below().all(|cell| is_year(cell)));
     // Years over the columns are names too: numbers beside an empty corner.
     let corner_empty = rows
         .first()
         .and_then(|row| row.first())
         .is_some_and(|cell| cell.trim().is_empty());
     let first_value = usize::from(names_column || (width > 1 && corner_empty));
+    // Years beside a filled corner are names. Other numbers there are data: `North, 1,
+    // 2` may well be the first row of a table without names on top.
+    let year_names = rows.first().is_some_and(|row| {
+        row.len() > 1
+            && row.first().is_some_and(|cell| number(cell).is_none())
+            && row.iter().skip(1).all(|cell| is_year(cell))
+    });
     let names_row = rows.len() > 1
         && (corner_empty
+            || year_names
             || rows.first().is_some_and(|row| {
                 row.iter()
                     .skip(first_value)

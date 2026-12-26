@@ -203,6 +203,17 @@ fn stored_days_become_dates() {
         chart(&imported).categories,
         ["2024-01-01", "2024-02-29", "2024-03-01", "1900-03-01"]
     );
+    // The same days counted from 1904.
+    let plots = format!(
+        r#"<c:lineChart><c:ser><c:cat><c:numRef><c:numCache><c:formatCode>yyyy</c:formatCode>{}</c:numCache></c:numRef></c:cat><c:val><c:numLit>{}</c:numLit></c:val></c:ser></c:lineChart>"#,
+        points(&["43830", "0"]),
+        points(&["1", "2"]),
+    );
+    let xml = part(&plots, "").replace("<c:chart>", r#"<c:date1904 val="1"/><c:chart>"#);
+    assert_eq!(
+        chart(&import(&xml)).categories,
+        ["2024-01-01", "1904-01-01"]
+    );
 }
 
 #[test]
@@ -246,4 +257,57 @@ fn hostile_sizes_stay_within_the_limits() {
         assert!(note.contains(part), "{part}: {note}");
     }
     assert!(imported.course.is_playable());
+}
+
+#[test]
+fn percentages_are_scaled_and_reported() {
+    let plots = format!(
+        r#"<c:barChart><c:barDir val="col"/>{}{}</c:barChart>"#,
+        series("Share", &["0.25", "0.07", "1"], "").replace("General", "0.0%"),
+        series("Count", &["0.25", "7", "1"], "").replace("General", r#"0"%""#),
+    );
+    let imported = import(&part(&plots, ""));
+    assert_eq!(
+        chart(&imported).series[0].values,
+        [Some(25.0), Some(7.0), Some(100.0)]
+    );
+    assert_eq!(chart(&imported).series[1].values[0], Some(0.25));
+    assert!(notes(&imported, SkipKind::SimplifiedChart)[0].contains("percentages"));
+}
+
+#[test]
+fn category_levels_are_joined_from_the_outside() {
+    let plots = format!(
+        r#"<c:barChart><c:ser><c:cat><c:multiLvlStrRef><c:multiLvlStrCache><c:ptCount val="4"/><c:lvl>{}</c:lvl><c:lvl><c:pt idx="0"><c:v>2025</c:v></c:pt><c:pt idx="2"><c:v>2026</c:v></c:pt></c:lvl></c:multiLvlStrCache></c:multiLvlStrRef></c:cat><c:val><c:numLit>{}</c:numLit></c:val></c:ser></c:barChart>"#,
+        points(&["Q1", "Q2", "Q1", "Q2"]).replace(r#"<c:ptCount val="4"/>"#, ""),
+        points(&["1", "2", "3", "4"]),
+    );
+    let imported = import(&part(&plots, ""));
+    assert_eq!(
+        chart(&imported).categories,
+        ["2025 Q1", "2025 Q2", "2026 Q1", "2026 Q2"]
+    );
+}
+
+#[test]
+fn hidden_series_own_colours_and_unusual_axes_are_reported() {
+    let hidden = "<c:spPr><a:noFill/></c:spPr>";
+    let point = r#"<c:dPt><c:idx val="1"/><c:spPr><a:solidFill><a:srgbClr val="AA2211"/></a:solidFill></c:spPr></c:dPt>"#;
+    let plots = format!(
+        r#"<c:barChart><c:barDir val="col"/>{}{}</c:barChart><c:catAx><c:scaling><c:orientation val="maxMin"/></c:scaling></c:catAx><c:valAx><c:scaling><c:logBase val="10"/></c:scaling></c:valAx>"#,
+        series("Base", &["1", "2", "3"], hidden),
+        series("Step", &["1", "2", "3"], point),
+    );
+    let legend = r#"<c:legend><c:legendPos val="l"/></c:legend>"#;
+    let imported = import(&part(&plots, legend));
+    let note = notes(&imported, SkipKind::SimplifiedChart)[0];
+    for part in [
+        "hidden",
+        "its own colour",
+        "logarithmic",
+        "reversed",
+        "legend",
+    ] {
+        assert!(note.contains(part), "{part}: {note}");
+    }
 }

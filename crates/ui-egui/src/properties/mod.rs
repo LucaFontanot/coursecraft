@@ -7643,6 +7643,7 @@ fn show_object_properties(
             chart,
             decimal_comma(&editor.session.course),
             &editor.session.course.theme,
+            editor.session.course.plain_slide_background(slide),
             state_edit_locked,
             actions_to_run,
         );

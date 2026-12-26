@@ -1,9 +1,9 @@
 //! A chart for assistive technology: its data as a table, named by its title and
-//! description. Series are the column headers and each category is a row.
+//! description. Series are the column headers and each category heads its row.
 
 use coursecraft_course::{
-    CHART_MAX_CATEGORIES, CHART_MAX_SERIES, Chart, ChartType, Object, format_chart_number,
-    language_uses_decimal_comma,
+    CHART_MAX_CATEGORIES, CHART_MAX_SERIES, Chart, ChartType, Object, ObjectKind, Slide,
+    format_chart_number, language_uses_decimal_comma,
 };
 use coursecraft_logic::Player;
 use egui::{Rect, pos2};
@@ -29,6 +29,23 @@ pub(super) fn chart_label(player: &Player<'_>, object: &Object, chart: &Chart) -
         player.course().chrome_string("table").to_owned()
     } else {
         object.name.clone()
+    }
+}
+
+/// The data of a chart the learner can press or drag, as a table after the control
+/// itself. Does nothing for other objects.
+pub(super) fn push_chart_data(
+    player: &Player<'_>,
+    slide: &Slide,
+    items: &[DrawItem],
+    object: &Object,
+    nodes: &mut Vec<AccessNode>,
+) {
+    if let ObjectKind::Chart { chart } = &object.kind
+        && !object.decorative
+    {
+        let key = format!("chart:{}:{}", slide.id, object.id);
+        push_chart_nodes(player, items, object, chart, &key, nodes);
     }
 }
 
@@ -65,7 +82,7 @@ pub(super) fn push_chart_nodes(
             .categories
             .iter()
             .take(categories)
-            .map(|name| (name.clone(), AccessRole::Cell)),
+            .map(|name| (name.clone(), AccessRole::RowHeader)),
     );
     for (row, (name, role)) in rows.enumerate() {
         let line = part(frame, (row, categories.saturating_add(1)), (0, 1));
@@ -85,6 +102,12 @@ pub(super) fn push_chart_nodes(
                 .map_or_else(String::new, |value| format_chart_number(value, comma)),
         });
         for (column, label) in std::iter::once(name).chain(values).enumerate() {
+            // Only the first cell of a row names it.
+            let role = if column > 0 && role == AccessRole::RowHeader {
+                AccessRole::Cell
+            } else {
+                role
+            };
             nodes.push(node(
                 format!("{key}:cell:{row}:{column}"),
                 role,

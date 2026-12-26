@@ -9,6 +9,10 @@ use serde_json::{Value as Json, json};
 use super::{bad, find_object_mut, keep_valid, obj, opt, req, slide_mut, text, validate_color};
 use crate::{EngineError, Result, Session};
 
+/// The most bytes `chart.paste` reads: the names and numbers of a full chart, 101 rows
+/// of 13 cells, with room to spare for formatting.
+const MAX_CELLS_TEXT: usize = 256 * 1024;
+
 fn chart_mut<'a>(s: &'a mut Session, cmd: &str, p: &Json) -> Result<&'a mut Chart> {
     let sid: String = req(cmd, p, "slide")?;
     let oid: String = req(cmd, p, "object")?;
@@ -44,7 +48,13 @@ pub(super) fn chart_set_data(s: &mut Session, p: &Json) -> Result<Json> {
 pub(super) fn chart_paste(s: &mut Session, p: &Json) -> Result<Json> {
     const C: &str = "chart.paste";
     let was_valid = s.is_playable();
-    let cells = text(C, req(C, p, "text")?, "text")?;
+    let cells: String = req(C, p, "text")?;
+    if cells.len() > MAX_CELLS_TEXT {
+        return Err(bad(
+            C,
+            format!("`text` is longer than {MAX_CELLS_TEXT} bytes"),
+        ));
+    }
     let comma = language_uses_decimal_comma(s.course.language.as_deref());
     let chart = chart_mut(s, C, p)?;
     let mut data = parse_chart_cells(&cells, comma)

@@ -804,10 +804,16 @@ fn check_table_cell(
     }
 }
 
-/// One table line: a valid colour and a width within `0..=50`.
 /// A chart's data and look. Numbers too large to draw are errors; what the
-/// learner would not see (extra pie series, negative slices) is a warning.
-fn check_chart(course: &Course, cx: &mut Ctx<'_>, id: &str, chart: &crate::Chart) {
+/// learner would not see (extra pie series, negative slices, a legend without room)
+/// is a warning.
+fn check_chart(
+    course: &Course,
+    cx: &mut Ctx<'_>,
+    id: &str,
+    chart: &crate::Chart,
+    frame: &crate::Rect,
+) {
     if chart.categories.is_empty() || chart.categories.len() > crate::CHART_MAX_CATEGORIES {
         cx.err_at(
             "categories",
@@ -882,6 +888,11 @@ fn check_chart(course: &Course, cx: &mut Ctx<'_>, id: &str, chart: &crate::Chart
     check_font_name(course, cx, &chart.style.font, "style/font");
     check_insets(cx, chart.style.insets.as_ref());
     check_text_style_extras(cx, "style", &chart.style);
+    if chart.legend_may_overflow(frame.w, frame.h) {
+        cx.warn(format!(
+            "Chart {id:?} may have no room for its whole legend. Make the chart larger, its text smaller or its names shorter."
+        ));
+    }
     if chart.pie_ignores_negatives() {
         cx.warn(format!(
             "Pie chart {id:?} leaves out its negative numbers. Use a column or bar chart to show them."
@@ -894,6 +905,7 @@ fn check_chart(course: &Course, cx: &mut Ctx<'_>, id: &str, chart: &crate::Chart
     }
 }
 
+/// One table line: a valid colour and a width within `0..=50`.
 fn check_table_line(cx: &mut Ctx<'_>, outline: &crate::Outline) {
     if !outline.color.is_valid() {
         cx.err_at(
@@ -2323,7 +2335,7 @@ fn check_object_kind(course: &Course, cx: &mut Ctx<'_>, o: &Object, timeline_ms:
             }
         }
         ObjectKind::Chart { chart } => {
-            cx.with_field("kind", |cx| check_chart(course, cx, &o.id, chart));
+            cx.with_field("kind", |cx| check_chart(course, cx, &o.id, chart, &o.frame));
         }
         ObjectKind::Spotlight { .. } => check_spotlight_kind(cx, &o.kind),
         ObjectKind::Hotspot { shape, points, .. } => {

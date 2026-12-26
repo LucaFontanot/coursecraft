@@ -1376,15 +1376,42 @@ fn a_chart_is_a_table_of_its_data() {
         labels("column", AccessRole::ColumnHeader),
         ["", "Then", "Now"]
     );
-    assert_eq!(
-        labels("column", AccessRole::Cell),
-        ["North", "1,5", "2", "South", "", "-3"]
-    );
+    assert_eq!(labels("column", AccessRole::Cell), ["1,5", "2", "", "-3"]);
+    assert_eq!(labels("column", AccessRole::RowHeader), ["North", "South"]);
     assert_eq!(
         labels("pie", AccessRole::ColumnHeader),
         ["", "Then"],
         "a pie shows its first series"
     );
+}
+
+#[test]
+fn a_chart_with_a_click_trigger_keeps_its_table() {
+    let course = course(json!([{
+        "id": "s1", "title": "Slide",
+        "objects": [{
+            "id": "c1", "name": "Chart 1",
+            "kind": {
+                "type": "chart", "chart": "column", "title": "Sales",
+                "categories": ["North"], "series": [{ "name": "Now", "values": [2] }]
+            },
+            "frame": { "x": 0.0, "y": 0.0, "w": 400.0, "h": 200.0 }
+        }],
+        "triggers": [{
+            "action": { "action": "jump_to_slide", "target": "next" },
+            "when": { "event": "click", "object": "c1" }
+        }]
+    }]));
+    let player = player(&course);
+    let tree = tree_for(&player, false, false);
+    let button = find(&tree, |n| {
+        n.role == AccessRole::Button && n.label == "Sales"
+    });
+    assert!(button.is_some(), "{:?}", tree.nodes);
+    let tables = tree.nodes.iter().filter(|n| n.role == AccessRole::Table);
+    assert_eq!(tables.count(), 1);
+    let cell = find(&tree, |n| n.role == AccessRole::Cell).expect("cell");
+    assert_eq!(cell.label, "2");
 }
 
 #[test]
