@@ -146,7 +146,7 @@ Fonts lines to `summary_text`:
 - Freeform shapes with curves (only straight `pts` are read), and object kinds not yet sampled.
 - A slide, master, layout or theme part that is missing from the package or cannot be read:
   that part is left out (with its objects, for a master or layout), and the report says so.
-- Arc motion paths, shape paths other than a circle, rotated paths; opacity (`@opac`, meaning not settled); player settings without a field in CourseCraft; resources that are files; glossary terms (no sample holds one); text set to shrink or to resize its box (it keeps its saved size: what the project's autofit flags change is not known); an `@assetStart` other than `0`. The `restartProject` action's confirmation has no option in CourseCraft yet.
+- Arc motion paths, shape paths other than a circle, rotated paths; opacity (`@opac`, meaning not settled); player settings without a field in CourseCraft; resources that are files; glossary terms (no sample holds one); a scroll bar on the text of a shape (`@scrollOverflow="true"`; a plain text box gets `autofit: scroll`, unless it grows with its text or shrinks it); a sound with `sndProps@loop` or `@mute` on (what they do when published is not known, so it plays once, aloud); text set to shrink or to resize its box (it keeps its saved size: what the project's autofit flags change is not known); an `@assetStart` other than `0`. The `restartProject` action's confirmation has no option in CourseCraft yet.
 - Drag-and-drop questions whose items or targets were not imported (their visible objects stay
   on the slide).
 - Form questions whose parts were not found (their parts are left out with them), numeric

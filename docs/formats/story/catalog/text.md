@@ -20,7 +20,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | Hyperlinks | `Style@LinkId`, `hLinkLst`, `txtHlink`, `hlinkTrig` | 🟡 | Links to a slide, a scene or a web or mail address → `link` on the run; other actions are reported |
 | Direction | object `@textDir` | ✅ | → `direction` |
 | Autofit | object `@autoFit` | 📝 | Text and boxes keep their saved size; one line in the report counts them |
-| Text scrolling | `autoScroll*` | — | |
+| Text scrolling | object `@scrollOverflow` | 🟡 | `true` on a text box → `autofit: scroll`, unless the box grows with its text or shrinks it; on the text of a shape it is reported. What `autoScroll*` means is not known |
 | Translations | `localizedText`, `langText` | — | |
 
 ## Fields
