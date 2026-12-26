@@ -290,6 +290,7 @@ impl StateStore {
                 waiting,
                 failed,
                 sending: BTreeMap::new(),
+                posted: BTreeMap::new(),
             }),
             classes: Mutex::new(BTreeMap::new()),
         })

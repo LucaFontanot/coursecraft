@@ -968,6 +968,9 @@ impl Preview {
                 end_of_preview_popup: false,
                 device: PreviewDevice::Desktop,
                 device_changed: false,
+                settings: crate::PreviewSettings::default(),
+                settings_changed: false,
+                start_full_screen: false,
                 pending_edit_slide: None,
             };
         }

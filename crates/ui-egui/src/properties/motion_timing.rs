@@ -6,7 +6,6 @@ use egui::{Ui, vec2};
 use serde_json::{Value as Json, json};
 
 use super::{configure_duration_drag, inspector_row, secs_to_clamped_ms};
-use crate::tl;
 
 /// **When started again**; returns the `object.update_motion_path` values to run.
 pub(super) fn restart_row(ui: &mut Ui, path: &MotionPath) -> Option<Json> {
