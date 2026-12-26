@@ -155,6 +155,24 @@ fn cell_numbers_accept_what_spreadsheets_copy() {
         ("NaN", false, None),
         ("inf", false, None),
         ("1e999", false, None),
+        ("0.125", true, Some(0.125)),
+        ("0,125", false, Some(0.125)),
+        ("1.5e3", true, Some(1500.0)),
+        ("1.234e3", true, Some(1234.0)),
+        ("1,5E-2", true, Some(0.015)),
+        ("01.02.2025", true, None),
+        ("1.2.2025", false, None),
+        ("01.234", true, Some(1.234)),
+        ("1.23.456", true, None),
+        ("1,234.567,8", false, None),
+        ("1 234 567,5", true, Some(1_234_567.5)),
+        ("1'234", false, Some(1234.0)),
+        ("01 02 2025", false, None),
+        ("2025-01-02", false, None),
+        ("-$1,250.50", false, Some(-1250.5)),
+        (".5", false, Some(0.5)),
+        (".", false, None),
+        ("(12", false, None),
     ] {
         assert_eq!(
             parse_chart_number(text, comma),
@@ -187,6 +205,24 @@ fn bare_numbers_get_counted_categories() {
     let data = parse_chart_cells("5\n6\n7", false).expect("data");
     assert_eq!(data.categories, ["1", "2", "3"]);
     assert_eq!(data.series[0].values, [Some(5.0), Some(6.0), Some(7.0)]);
+}
+
+#[test]
+fn a_column_of_decimal_commas_is_one_series() {
+    for (text, name, first) in [
+        ("12,5\n13,7", "", 12.5),
+        ("12,5\r\n\r\n13,7\r\n", "", 12.5),
+        ("Sales\n0,125\n13,7", "Sales", 0.125),
+    ] {
+        let data = parse_chart_cells(text, true).expect("data");
+        assert_eq!(data.series.len(), 1, "{text:?}");
+        assert_eq!(data.series[0].name, name);
+        assert_eq!(data.series[0].values, [Some(first), Some(13.7)]);
+    }
+    let table = parse_chart_cells("North,1\nSouth,2", false).expect("data");
+    assert_eq!(table.categories, ["North", "South"]);
+    let long = parse_chart_cells(&"1,5\n".repeat(500), true).expect("data");
+    assert!(long.truncated && long.categories.len() == CHART_MAX_CATEGORIES);
 }
 
 #[test]

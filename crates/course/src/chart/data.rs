@@ -16,9 +16,31 @@ pub struct ChartData {
     pub truncated: bool,
 }
 
+/// Copied text that is one column of numbers, with or without a name on top. Its
+/// commas belong to the numbers: `12,5` over `13,7` is no table of two columns.
+fn single_column(text: &str, decimal_comma: bool) -> Option<Vec<Vec<String>>> {
+    if text.contains('\t') {
+        return None;
+    }
+    let is_number = |line: &str| parse_chart_number(line, decimal_comma).is_some();
+    // One row for the name, and one more to notice that the paste is too long.
+    let lines: Vec<&str> = text
+        .lines()
+        .filter(|line| !line.trim().is_empty())
+        .take(CHART_MAX_CATEGORIES.saturating_add(2))
+        .collect();
+    let (first, rest) = lines.split_first()?;
+    let named = !rest.is_empty() && !first.contains([',', ';']);
+    ((is_number(first) || named) && rest.iter().all(|line| is_number(line)))
+        .then(|| lines.iter().map(|line| vec![(*line).to_owned()]).collect())
+}
+
 /// Split copied text into cells. Spreadsheets copy tab-separated rows; without a
 /// tab, semicolons or commas separate. Quoted cells may hold separators and lines.
-fn split_cells(text: &str) -> (Vec<Vec<String>>, bool) {
+fn split_cells(text: &str, decimal_comma: bool) -> (Vec<Vec<String>>, bool) {
+    if let Some(column) = single_column(text, decimal_comma) {
+        return (column, false);
+    }
     let separator = if text.contains('\t') {
         '\t'
     } else if text.contains(';') {
@@ -79,56 +101,92 @@ fn label(text: &str) -> String {
         .collect()
 }
 
+/// Whether `text` is digits in groups of three parted by `mark`: `1.234.567`. The
+/// first group has one to three digits and does not start with 0, so neither a
+/// date (`01.02.2025`) nor a small decimal (`0.125`) passes.
+fn is_grouped(text: &str, mark: char) -> bool {
+    let digits = |part: &str| part.bytes().all(|b| b.is_ascii_digit());
+    let mut parts = text.split(mark);
+    let first = parts.next().unwrap_or_default();
+    let mut rest = parts.peekable();
+    (1..=3).contains(&first.len())
+        && !first.starts_with('0')
+        && digits(first)
+        && rest.peek().is_some()
+        && rest.all(|part| part.len() == 3 && digits(part))
+}
+
 /// Read a number as a spreadsheet shows it: `1,234.5`, `1.234,5`, `(12)`, `€ 9`,
-/// `12%`. `decimal_comma` settles a single separator before three digits, such as
-/// `1,234`. `None` when it is not a finite number.
+/// `12%`, `1.5e3`. `decimal_comma` settles a single separator before three digits,
+/// such as `1,234`. `None` when it is not a finite number.
 #[must_use]
 pub fn parse_chart_number(text: &str, decimal_comma: bool) -> Option<f64> {
-    let text = text.trim();
-    // Plain and scientific notation first: `1e3`, `-0.5`.
-    if !text.contains(',')
-        && !(decimal_comma && text.contains('.'))
-        && let Ok(value) = text.parse::<f64>()
-    {
-        return value
-            .is_finite()
-            .then(|| value.clamp(-CHART_MAX_VALUE, CHART_MAX_VALUE));
-    }
-    let negative = text.starts_with('(') && text.ends_with(')');
     let kept: String = text
         .chars()
-        .filter(|c| {
-            !c.is_whitespace()
-                && !matches!(
-                    c,
-                    '(' | ')' | '%' | '\'' | '\u{2019}' | '$' | '€' | '£' | '¥'
-                )
+        .filter(|c| !matches!(c, '%' | '$' | '€' | '£' | '¥'))
+        .map(|c| match c {
+            '\u{2212}' => '-',
+            '\'' | '\u{2019}' => ' ',
+            c if c.is_whitespace() => ' ',
+            c => c,
         })
-        .map(|c| if c == '\u{2212}' { '-' } else { c })
         .collect();
-    let dots = kept.matches('.').count();
-    let commas = kept.matches(',').count();
-    // With both, the one further right is the decimal separator.
-    let decimal = match (kept.rfind('.'), kept.rfind(',')) {
-        (Some(dot), Some(comma)) => Some(if dot > comma { '.' } else { ',' }),
-        (Some(at), None) | (None, Some(at)) => {
-            let mark = if dots > 0 { '.' } else { ',' };
-            let thousands =
-                kept.len().saturating_sub(at) == 4 && mark != if decimal_comma { ',' } else { '.' };
-            (dots.saturating_add(commas) == 1 && !thousands).then_some(mark)
-        }
-        (None, None) => None,
-    };
-    let mut plain = String::with_capacity(kept.len());
-    for c in kept.chars() {
-        match c {
-            '.' | ',' if Some(c) == decimal => plain.push('.'),
-            '.' | ',' => {}
-            c => plain.push(c),
-        }
+    let mut kept = kept.trim();
+    let mut negative = false;
+    if let Some(inner) = kept.strip_prefix('(').and_then(|k| k.strip_suffix(')')) {
+        negative = true;
+        kept = inner.trim();
     }
-    let value = plain.parse::<f64>().ok().filter(|v| v.is_finite())?;
-    let value = if negative { -value.abs() } else { value };
+    if let Some(rest) = kept.strip_prefix('-') {
+        negative = true;
+        kept = rest.trim_start();
+    } else if let Some(rest) = kept.strip_prefix('+') {
+        kept = rest.trim_start();
+    }
+    let (mantissa, exponent) = match kept.split_once(['e', 'E']) {
+        Some((mantissa, exponent)) => (mantissa, Some(exponent)),
+        None => (kept, None),
+    };
+    let power = match exponent {
+        Some(exponent) => exponent.parse::<i32>().ok()?,
+        None => 0,
+    };
+    if !mantissa
+        .chars()
+        .all(|c| c.is_ascii_digit() || matches!(c, '.' | ',' | ' '))
+    {
+        return None;
+    }
+    let dots = mantissa.matches('.').count();
+    let commas = mantissa.matches(',').count();
+    // The decimal separator, if any: with both kinds, the one further right.
+    let decimal = match (mantissa.rfind('.'), mantissa.rfind(',')) {
+        (Some(dot), Some(comma)) => Some(if dot > comma { '.' } else { ',' }),
+        (None, None) => None,
+        (dot, _) => {
+            let mark = if dot.is_some() { '.' } else { ',' };
+            let own = mark == if decimal_comma { ',' } else { '.' };
+            let once = dots.saturating_add(commas) == 1;
+            (once && (own || exponent.is_some() || !is_grouped(mantissa, mark))).then_some(mark)
+        }
+    };
+    let (whole, fraction) = decimal
+        .and_then(|mark| mantissa.rsplit_once(mark))
+        .unwrap_or((mantissa, ""));
+    // What is left in the whole part can only part thousands.
+    let whole = match whole.chars().find(|c| !c.is_ascii_digit()) {
+        Some(mark) if is_grouped(whole, mark) => whole.replace(mark, ""),
+        Some(_) => return None,
+        None => whole.to_owned(),
+    };
+    if (whole.is_empty() && fraction.is_empty()) || !fraction.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    let value = format!("{whole}.{fraction}e{power}")
+        .parse::<f64>()
+        .ok()
+        .filter(|v| v.is_finite())?;
+    let value = if negative { -value } else { value };
     Some(value.clamp(-CHART_MAX_VALUE, CHART_MAX_VALUE))
 }
 
@@ -137,7 +195,7 @@ pub fn parse_chart_number(text: &str, decimal_comma: bool) -> Option<f64> {
 /// when there is no number at all.
 #[must_use]
 pub fn parse_chart_cells(text: &str, decimal_comma: bool) -> Option<ChartData> {
-    let (rows, mut truncated) = split_cells(text);
+    let (rows, mut truncated) = split_cells(text, decimal_comma);
     let number = |cell: &str| parse_chart_number(cell, decimal_comma);
     let width = rows.iter().map(Vec::len).max()?;
     // A single column holds numbers only, so it names nothing.

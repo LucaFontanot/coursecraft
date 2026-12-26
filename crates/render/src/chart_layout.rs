@@ -848,6 +848,27 @@ impl Placer<'_> {
         }
     }
 
+    /// A slice's name and number in at most `width`. Only the name is shortened: a
+    /// number with digits missing would be another number, so it is left out instead.
+    fn slice_label(&self, name: &str, number: String, width: f32) -> String {
+        let number = if self.width(&number) <= width {
+            number
+        } else {
+            String::new()
+        };
+        let room = if number.is_empty() {
+            width
+        } else {
+            width - self.width(&format!(" {number}"))
+        };
+        let name = fit_text(name, room, self.size, false, self.measure);
+        match (name.is_empty(), number.is_empty()) {
+            (true, _) => number,
+            (false, true) => name,
+            (false, false) => format!("{name} {number}"),
+        }
+    }
+
     fn pie(&mut self, area: Rect) {
         let slices = pie_slices(self.chart);
         let total = self.chart.slice_total();
@@ -870,13 +891,7 @@ impl Placer<'_> {
                 } else {
                     ""
                 };
-                fit_text(
-                    &format!("{name} {number}"),
-                    area.width() * 0.25,
-                    self.size,
-                    false,
-                    self.measure,
-                )
+                self.slice_label(name, number, area.width() * 0.25)
             })
             .collect();
         let widest = words.iter().map(|w| self.width(w)).fold(0.0, f32::max);

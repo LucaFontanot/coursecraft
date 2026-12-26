@@ -252,6 +252,34 @@ fn a_pie_label_carries_the_share_and_the_name_without_a_legend() {
 }
 
 #[test]
+fn a_pie_label_shortens_the_name_and_never_the_number() {
+    let mut chart = chart(ChartType::Pie, &[&[Some(1_234_567.0), Some(2_000_000.0)]]);
+    chart.legend = ChartLegend::None;
+    chart.labels = ChartLabels::Value;
+    for name in &mut chart.categories {
+        *name = "A very long name of a slice".into();
+    }
+    let texts = |chart: &Chart, frame: Rect| -> Vec<String> {
+        layout_chart(chart, frame, 1.0, false, &measure)
+            .texts
+            .into_iter()
+            .map(|t| t.text)
+            .collect()
+    };
+    let wide = texts(&chart, frame());
+    assert_eq!(wide.len(), 2, "{wide:?}");
+    assert!(
+        wide[0].starts_with('A') && wide[0].ends_with("… 1234567"),
+        "{wide:?}"
+    );
+    // No room for seven digits: the number goes, whole.
+    let narrow = Rect::from_min_size(pos2(0.0, 0.0), vec2(130.0, 400.0));
+    for text in texts(&chart, narrow) {
+        assert!(!text.contains(|c: char| c.is_ascii_digit()), "{text:?}");
+    }
+}
+
+#[test]
 fn long_words_wrap_then_end_in_an_ellipsis() {
     let lines = wrap_text("one two three four five", 50.0, 2, 10.0, &measure);
     assert_eq!(lines.len(), 2);

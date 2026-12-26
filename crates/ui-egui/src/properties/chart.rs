@@ -6,7 +6,7 @@ use super::{
 use crate::tl;
 use coursecraft_course::{
     CHART_MAX_CATEGORIES, CHART_MAX_LABEL_CHARS, CHART_MAX_SERIES, Chart, ChartLabels, ChartLegend,
-    ChartSeries, ChartType, Color, Theme, chart_data_to_tsv, parse_chart_number,
+    ChartSeries, ChartType, Color, Theme, chart_data_to_tsv, parse_chart_cells, parse_chart_number,
 };
 use coursecraft_render::Icon;
 use egui::{CornerRadius, DragValue, RichText, Stroke, StrokeKind, TextEdit, Ui};
@@ -29,6 +29,18 @@ pub struct ChartDraft {
     comma: bool,
     /// The field with the keyboard focus, as (widget, row, column).
     focus: Option<(egui::Id, usize, usize)>,
+    /// What the last paste lost, until the next edit.
+    lost: Option<PasteLoss>,
+}
+
+/// What a paste into a chart could not keep.
+#[derive(Debug, Clone, PartialEq)]
+struct PasteLoss {
+    object: String,
+    /// Cells that are no number, now gaps.
+    not_numbers: usize,
+    /// Whether cells past the chart's limits were left out.
+    cut: bool,
 }
 
 /// A chart value as an editable text, with nothing rounded away.
@@ -155,8 +167,15 @@ fn is_block(text: &str) -> bool {
 }
 
 /// Write copied cells into the grid from (`row`, `column`) on. The grid grows up to
-/// the chart's limits; cells past them are left out.
-fn fill_block(cells: &mut Vec<Vec<String>>, row: usize, column: usize, text: &str) {
+/// the chart's limits; cells past them are left out. A cell that is no number becomes
+/// a gap where a number belongs. Returns how many did, and whether cells were left out.
+fn fill_block(
+    cells: &mut Vec<Vec<String>>,
+    row: usize,
+    column: usize,
+    text: &str,
+    comma: bool,
+) -> (usize, bool) {
     let width = cells.first().map_or(1, Vec::len);
     let lines: Vec<Vec<&str>> = text
         .trim_end_matches(['\r', '\n'])
@@ -164,27 +183,39 @@ fn fill_block(cells: &mut Vec<Vec<String>>, row: usize, column: usize, text: &st
         .map(|line| line.split('\t').collect())
         .collect();
     let columns = lines.iter().map(Vec::len).max().unwrap_or(0);
-    let width = width
-        .max(column.saturating_add(columns))
-        .min(CHART_MAX_SERIES.saturating_add(1));
-    let height = cells
-        .len()
-        .max(row.saturating_add(lines.len()))
-        .min(CHART_MAX_CATEGORIES.saturating_add(1));
+    let (most_rows, most_columns) = (
+        CHART_MAX_CATEGORIES.saturating_add(1),
+        CHART_MAX_SERIES.saturating_add(1),
+    );
+    let (bottom, right) = (
+        row.saturating_add(lines.len()),
+        column.saturating_add(columns),
+    );
+    let cut = bottom > most_rows || right > most_columns;
+    let width = width.max(right).min(most_columns);
+    let height = cells.len().max(bottom).min(most_rows);
     cells.resize_with(height, Vec::new);
     for line in cells.iter_mut() {
         line.resize_with(width, String::new);
     }
-    for (line, target) in lines.iter().zip(cells.iter_mut().skip(row)) {
-        for (cell, slot) in line.iter().zip(target.iter_mut().skip(column)) {
-            *slot = cell
-                .trim()
-                .trim_matches('"')
-                .chars()
-                .take(CHART_MAX_LABEL_CHARS)
-                .collect();
+    let mut not_numbers = 0_usize;
+    for (line, (at_row, target)) in lines.iter().zip(cells.iter_mut().enumerate().skip(row)) {
+        for (cell, (at_column, slot)) in line.iter().zip(target.iter_mut().enumerate().skip(column))
+        {
+            let text = cell.trim().trim_matches('"');
+            if at_row > 0
+                && at_column > 0
+                && !text.is_empty()
+                && parse_chart_number(text, comma).is_none()
+            {
+                not_numbers = not_numbers.saturating_add(1);
+                slot.clear();
+            } else {
+                *slot = text.chars().take(CHART_MAX_LABEL_CHARS).collect();
+            }
         }
     }
+    (not_numbers, cut)
 }
 
 fn options(slide: &str, object: &str, mut patch: Json) -> (&'static str, Json) {
@@ -385,21 +416,31 @@ fn show_data(
         .size(coursecraft_render::SIZE_SMALL),
     );
     let mut commit = false;
+    let mut lost = None;
+    let mut pasted = false;
 
     // Several cells pasted into one field spread over the grid.
     if let Some((id, row, column)) = draft.focus
         && ui.memory(|m| m.has_focus(id))
         && let Some(text) = take_block(ui)
     {
-        if (row, column) == (0, 0) {
+        let (not_numbers, cut) = if (row, column) == (0, 0) {
+            let read = parse_chart_cells(&text, comma);
             actions.push((
                 "chart.paste",
                 json!({ "slide": slide, "object": object, "text": text }),
             ));
+            read.map_or((0, false), |data| (data.not_numbers, data.truncated))
         } else {
-            fill_block(&mut draft.cells, row, column, &text);
             commit = true;
-        }
+            fill_block(&mut draft.cells, row, column, &text, comma)
+        };
+        lost = (not_numbers > 0 || cut).then(|| PasteLoss {
+            object: object.to_owned(),
+            not_numbers,
+            cut,
+        });
+        pasted = true;
     }
 
     let row_height = coursecraft_render::CONTROL_COMPACT;
@@ -494,6 +535,27 @@ fn show_data(
             ui.ctx().copy_text(chart_data_to_tsv(chart, comma));
         }
     });
+
+    if pasted || commit {
+        draft.lost = lost;
+    }
+    if let Some(lost) = draft.lost.as_ref().filter(|lost| lost.object == object) {
+        let mut lines = Vec::new();
+        if lost.not_numbers > 0 {
+            lines.push(crate::i18n::translate_with(
+                "Pasted cells that are not numbers, now empty: {count}",
+                &[("count", &lost.not_numbers.to_string())],
+            ));
+        }
+        if lost.cut {
+            lines.push(tl!("Cells past 100 categories or 12 series were left out.").to_owned());
+        }
+        ui.label(
+            RichText::new(lines.join("\n"))
+                .color(p.danger)
+                .size(coursecraft_render::SIZE_SMALL),
+        );
+    }
 
     if commit {
         match draft.data_action(slide, object, chart, comma) {
@@ -711,7 +773,8 @@ mod tests {
         assert!(!is_block("12\r\n"), "one cell is typed text");
         let mut draft = ChartDraft::default();
         draft.load(&chart(), false);
-        fill_block(&mut draft.cells, 2, 1, "7\t8\r\n9\t10\r\n");
+        let kept = fill_block(&mut draft.cells, 2, 1, "7\t8\r\n9\t10\r\n", false);
+        assert_eq!(kept, (0, false));
         assert_eq!(
             draft.cells,
             [
@@ -721,9 +784,25 @@ mod tests {
                 ["", "9", "10"]
             ]
         );
-        fill_block(&mut draft.cells, 1, 1, &"1\t".repeat(500));
-        fill_block(&mut draft.cells, 1, 1, &"1\n".repeat(500));
+        fill_block(&mut draft.cells, 1, 1, &"1\t".repeat(500), false);
+        fill_block(&mut draft.cells, 1, 1, &"1\n".repeat(500), false);
         assert_eq!(draft.cells.len(), 101);
         assert!(draft.cells.iter().all(|row| row.len() == 13));
+    }
+
+    #[test]
+    fn a_pasted_word_becomes_a_gap_and_is_counted() {
+        let chart = chart();
+        let mut draft = ChartDraft::default();
+        draft.load(&chart, false);
+        let lost = fill_block(&mut draft.cells, 1, 0, "North\tn/a\nSouth\t4", false);
+        assert_eq!(lost, (1, false));
+        let (_, params) = draft.data_action("s", "o", &chart, false).expect("change");
+        assert_eq!(
+            params["series"][0]["values"],
+            serde_json::json!([null, 4.0]),
+            "the old 1.5 is gone"
+        );
+        assert!(fill_block(&mut draft.cells, 100, 1, "1\n2", false).1);
     }
 }
