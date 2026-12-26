@@ -49,6 +49,7 @@ mod named_styles;
 mod narration;
 mod off_slide;
 pub mod outline;
+mod phone_layout;
 mod player_labels;
 mod player_settings;
 pub mod question_layout;
@@ -274,6 +275,7 @@ pub use model::{
 };
 pub use model::{MAX_MEDIA_RATE, MIN_MEDIA_RATE, is_normal_media_rate, sane_media_rate};
 pub use model::{MAX_MOTION_REPEAT, MOTION_SPEED_RANGE};
+pub use model::{MAX_PHONE_ORDER, PhoneLayout, PhoneObject};
 pub use model::{OtherLayers, URL_WINDOW_RANGE, UrlWindow};
 pub use motion_shapes::{
     BendHandle, MOTION_MAX_POINTS, MOTION_PRESET_SIZE, MOTION_PRESET_SIZE_RANGE, MotionControls,
@@ -283,6 +285,12 @@ pub use off_slide::{OffSlideObject, off_slide_summary, off_slide_unreachable_obj
 pub use outline::{
     CourseOutline, MAX_BODY_LINES, MAX_CHOICES, MAX_LINE_BYTES, MAX_OUTLINE_SLIDES, OutlineChoice,
     OutlineProblem, OutlineQuestion, OutlineScene, OutlineSlide, outline_from_markdown,
+};
+pub use phone_layout::{
+    PHONE_WINDOW_POINTS, PhoneBlock, PhoneBlockKind, PhoneFallback, PhoneMetrics, PhonePlaced,
+    PhonePlan, PhoneSheet, PhoneWhy, is_phone_window, phone_bad_orders, phone_beside_slide,
+    phone_column_wanted, phone_fallback, phone_hidden_way_on, phone_plan, phone_small_text,
+    phone_tight_labels, place_blocks,
 };
 pub use player_labels::{player_label, player_label_language};
 pub use player_settings::{

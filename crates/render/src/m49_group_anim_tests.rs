@@ -378,6 +378,7 @@ fn m49_s2_group_fade_cache_updates_when_child_visual_changes() {
             clip_rect: None,
             mark: None,
             is_state_extra: false,
+            owner: Default::default(),
             anim: crate::compose::AnimLook::IDENTITY,
             group_anim: Some(ga.clone()),
             stretch: false,

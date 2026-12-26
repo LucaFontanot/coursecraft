@@ -54,6 +54,7 @@ pub(crate) fn process_chart(
         backdrop: None,
         former_group: None,
         place: None,
+        phone: None,
         button_set: None,
         id: format!("chart{count}"),
         name: own_name.unwrap_or_else(|| format!("Chart {count}")),

@@ -76,6 +76,9 @@ const DECORATIVE_INTERACTIVE: &str = "WCAG 4.1.2";
 const HOTSPOT_ALTERNATIVE: &str = "WCAG 1.1.1 / 2.1.1";
 const TIMED_ADVANCE: &str = "WCAG 2.2.1";
 const DOUBLE_CLICK_KEYBOARD: &str = "2.1.1 Keyboard";
+const PHONE_LAYOUT: &str = "Best practice";
+/// The width of the phone the checker looks at, as in the preview.
+const CHECKED_PHONE: f32 = 390.0;
 
 /// Minimum slide-pixel size for body text (12 pt).
 pub const MIN_TEXT_PX: f32 = 16.0;
@@ -426,6 +429,7 @@ impl Audit<'_> {
         self.check_focus_order(slide);
         self.check_timed_advance(slide);
         self.check_double_click_keyboard(slide);
+        self.check_phone_layout(slide);
         let off = crate::off_slide_unreachable_objects(self.course, slide);
         if !off.is_empty() {
             let ids: Vec<String> = off.iter().map(|object| object.id.clone()).collect();
@@ -519,6 +523,92 @@ impl Audit<'_> {
                 ..u.clone()
             }));
         }
+    }
+
+    /// Where the phone layout is on: slides that cannot use it, and text that stays small.
+    fn check_phone_layout(&mut self, slide: &Slide) {
+        if !crate::phone_column_wanted(self.course, slide)
+            || self.course.master(&slide.id).is_some()
+        {
+            return;
+        }
+        let orders = crate::phone_bad_orders(slide);
+        if !orders.is_empty() {
+            self.push_phone_finding(
+                (AuditSeverity::Note, "phone-order"),
+                slide,
+                orders,
+                "The place of an object in the phone's column is not between 1 and 999.",
+                "Give it a place from 1 on, or none.",
+            );
+        }
+        if let Some(why) = crate::phone_fallback(self.course, slide) {
+            self.push_finding(
+                AuditSeverity::Note,
+                "phone-layout",
+                PHONE_LAYOUT,
+                Some(slide),
+                None,
+                Vec::new(),
+                format!("On a phone this slide shows whole, because {}.", why.reason()),
+                "Check it in Preview at a phone size, or set Phone layout to Whole slide for this slide.",
+            );
+            return;
+        }
+        let way_on = crate::phone_hidden_way_on(self.course, slide);
+        if !way_on.is_empty() {
+            self.push_phone_finding(
+                (AuditSeverity::Warning, "phone-hidden-way-on"),
+                slide,
+                way_on,
+                "On a phone nothing on this slide leads on, because what does is hidden on phones.",
+                "Show the object on phones, or show Previous and Next on this slide.",
+            );
+        }
+        let small = crate::phone_small_text(self.course, slide, CHECKED_PHONE);
+        if !small.is_empty() {
+            self.push_phone_finding(
+                (AuditSeverity::Note, "phone-text-size"),
+                slide,
+                small,
+                "On a phone some text on this slide is smaller than 14 points, because it is part of a control or drawn as one block with what is around it.",
+                "Move the text apart from what it overlaps, make it larger, or hide the block on phones.",
+            );
+        }
+        let tight = crate::phone_tight_labels(self.course, slide, CHECKED_PHONE);
+        if !tight.is_empty() {
+            self.push_phone_finding(
+                (AuditSeverity::Note, "phone-label-room"),
+                slide,
+                tight,
+                "On a phone a control on this slide gets narrower, and its label may need more lines than it has room for.",
+                "Make the control higher or its label shorter.",
+            );
+        }
+    }
+
+    fn push_phone_finding(
+        &mut self,
+        (severity, check): (AuditSeverity, &'static str),
+        slide: &Slide,
+        objects: Vec<String>,
+        message: &str,
+        fix: &str,
+    ) {
+        let object = match objects.as_slice() {
+            [only] => Some(only.clone()),
+            _ => None,
+        };
+        self.push_finding(
+            severity,
+            check,
+            PHONE_LAYOUT,
+            Some(slide),
+            object,
+            objects,
+            message,
+            fix,
+        );
     }
 
     fn check_double_click_keyboard(&mut self, slide: &Slide) {

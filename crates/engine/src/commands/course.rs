@@ -252,6 +252,9 @@ pub(super) fn course_set_player(s: &mut Session, p: &Json) -> Result<Json> {
     if let Some(v) = opt::<coursecraft_course::PlayerSize>(C, p, "size")? {
         s.course.player.size = v;
     }
+    if let Some(v) = opt::<coursecraft_course::PhoneLayout>(C, p, "phone_layout")? {
+        s.course.player.phone_layout = v;
+    }
     if let Some(v) = opt::<coursecraft_course::PlayerLayout>(C, p, "layout")? {
         s.course.player.layout = v;
     }
@@ -360,7 +363,7 @@ pub(super) fn course_clear_slide_player_overrides(s: &mut Session, p: &Json) -> 
             || {
                 bad(
                     C,
-                    "`field` must be next_requires, show_bar, show_nav, show_submit, show_seekbar, show_menu, swipe_prev or swipe_next",
+                    "`field` must be next_requires, show_bar, show_nav, show_submit, show_seekbar, show_menu, swipe_prev, swipe_next or phone_layout",
                 )
             },
         )?],

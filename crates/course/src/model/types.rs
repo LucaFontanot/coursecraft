@@ -1524,6 +1524,9 @@ pub struct PlayerSettings {
     /// How large the slide is drawn in the window.
     #[serde(default, skip_serializing_if = "super::PlayerSize::is_default")]
     pub size: super::PlayerSize,
+    /// How a slide shows on a phone held upright. Omitted when the whole slide shows.
+    #[serde(default, skip_serializing_if = "super::PhoneLayout::is_default")]
+    pub phone_layout: super::PhoneLayout,
     /// How the player arranges the slide, the control strip and the menu.
     #[serde(default, skip_serializing_if = "PlayerLayout::is_default")]
     pub layout: PlayerLayout,
@@ -1597,6 +1600,7 @@ impl Default for PlayerSettings {
             cover: None,
             backdrop: None,
             size: super::PlayerSize::Fit,
+            phone_layout: super::PhoneLayout::Scale,
             layout: PlayerLayout::Classic,
             show_title: true,
             show_volume: true,
@@ -1742,6 +1746,9 @@ pub struct SlidePlayerOverrides {
     /// See `swipe_prev`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub swipe_next: Option<bool>,
+    /// Replaces `player.phone_layout` on this slide.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub phone_layout: Option<super::PhoneLayout>,
     /// Go on to the next slide when the timeline ends, without waiting for the
     /// learner. Omitted when false.
     #[serde(default, skip_serializing_if = "is_false_bool")]

@@ -56,6 +56,8 @@ pub const STRIP_HEIGHT: f32 = 44.0;
 pub const STRIP_MARGIN: f32 = 12.0;
 /// Gap kept between the reserved slide area and the top of the control strip.
 const STRIP_GAP_ABOVE: f32 = 8.0;
+/// The least size of captions over a column on a phone, in points.
+const COLUMN_CAPTION_POINTS: f32 = 14.0;
 /// Width of the outline drawer.
 pub const DRAWER_WIDTH: f32 = 320.0;
 /// The narrowest frame that keeps the sidebar layout's menu column open; a
@@ -268,6 +270,11 @@ pub struct PlayerFrame {
     /// (for example, device preview frames where the rendered rect may be scaled).
     /// When `None`, the actual available frame size is used.
     pub layout_size: Option<Vec2>,
+    /// Show every slide whole, also on a phone where it would become a column. The host sets
+    /// it while a reviewer places comments, which stand at a place of the slide.
+    pub whole_slides: bool,
+    /// Whether the slide shows as a column on a phone.
+    column: crate::phone_order::ColumnChoice,
     /// The platform's reduced-motion preference: no fades, always shown. A learner who chose
     /// in the player's settings overrides it ([`PlayerFrame::less_motion`]).
     pub reduced_motion: bool,
@@ -386,6 +393,8 @@ impl Default for PlayerFrame {
     fn default() -> Self {
         Self {
             layout_size: None,
+            whole_slides: false,
+            column: crate::phone_order::ColumnChoice::default(),
             reduced_motion: false,
             overlay_strip: false,
             ended: false,
@@ -925,6 +934,9 @@ impl PlayerFrame {
             .layout_size
             .filter(|s| s.x.is_finite() && s.y.is_finite() && s.x > 0.0 && s.y > 0.0);
         let logical = logical_opt.unwrap_or(full.size());
+        let typing = ui.ctx().text_edit_focused() || self.focus.host_types(player);
+        let column = self.column.decide(player, logical, typing) && !self.whole_slides;
+        self.focus.set_in_column(column);
         let docked = layout_docks_sidebar(settings.layout, logical)
             && show_bar
             && show_menu
@@ -1305,7 +1317,29 @@ impl PlayerFrame {
         };
         // One point of the layout in points of this frame, which a preview may shrink.
         let point = full.width() / logical.x;
-        let slide_rect = if valid_rect(slide_area) {
+        let column = column && valid_rect(slide_area);
+        view.set_phone_window(column.then(|| crate::phone_view::PhoneWindow {
+            point,
+            keys: !gated
+                && !self.ended
+                && !self.speed_open
+                && !self.caption_menu_open
+                && !self.drawer_open
+                && self.languages.popup.is_none()
+                && !self.more_menu.open
+                && !self.settings_menu.open
+                && !player.restart_asked()
+                && !player.quiz_question_covered()
+                && player.zoomed_object().is_none()
+                && player.video_window_object().is_none(),
+            arrows: self.focus.focused().is_none() || !self.focus.keyboard_mode(),
+        }));
+        if let Some((rect, object)) = self.focus.take_reveal(player, view.last_items()) {
+            view.reveal_in_column(rect, object.as_deref());
+        }
+        let slide_rect = if column {
+            slide_area
+        } else if valid_rect(slide_area) {
             slide_rect(slide_area, player, point)
         } else {
             Rect::NOTHING
@@ -1355,6 +1389,7 @@ impl PlayerFrame {
         view.set_reduced_motion(self.less_motion());
         let slide_inputs = show_slide(ui, player, view, media, slide_rect, &covered);
         self.focus.set_video_bars(view.last_video_bars().to_vec());
+        self.focus.set_column(view.shared_phone_stage());
         // The end card covers the slide, so nothing under it may act.
         if !self.ended {
             inputs.extend(slide_inputs);
@@ -1415,7 +1450,9 @@ impl PlayerFrame {
             self.focus
                 .paint(ui, player, view.last_items(), focus_transform.as_ref());
         }
-        let caption_rect = self.show_captions(ui, player, layout.as_ref(), slide_rect);
+        // Captions keep the size they have under the whole slide, or a readable one.
+        let whole = column.then(|| (self::slide_rect(slide_area, player, point), point));
+        let caption_rect = self.show_captions(ui, player, layout.as_ref(), slide_rect, whole);
         let quiz_covered = !self.ended && !gated && player.quiz_question_covered();
         if quiz_covered {
             crate::quiz_time::cover(ui, player, slide_area);
@@ -2423,6 +2460,7 @@ impl PlayerFrame {
         player: &Player<'_>,
         layout: Option<&StripLayout>,
         slide_rect: Rect,
+        whole: Option<(Rect, f32)>,
     ) -> Option<Rect> {
         if self.ended || !self.captions_on {
             return None;
@@ -2440,7 +2478,11 @@ impl PlayerFrame {
         } else {
             None
         };
-        let look = caption_menu::frame_look(player, self.caption_prefs, slide_rect);
+        let sized_by = whole.map_or(slide_rect, |(rect, _)| rect);
+        let mut look = caption_menu::frame_look(player, self.caption_prefs, sized_by);
+        if let Some((_, point)) = whole {
+            look.font_px = look.font_px.max(COLUMN_CAPTION_POINTS * point);
+        }
         caption_menu::draw_caption(ui, &caption.text, slide_rect, strip_top, &look)
     }
 

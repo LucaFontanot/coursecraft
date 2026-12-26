@@ -21,6 +21,7 @@ pub(super) fn interaction_text(
     Object {
         former_group: None,
         place: None,
+        phone: None,
         button_set: None,
         id,
         name,
@@ -82,6 +83,7 @@ pub(super) fn interaction_button(
     Object {
         former_group: None,
         place: None,
+        phone: None,
         button_set: None,
         id,
         name,
@@ -180,6 +182,7 @@ fn interaction_shape(
     Object {
         former_group: None,
         place: None,
+        phone: None,
         button_set: None,
         id,
         name,
@@ -248,6 +251,7 @@ fn interaction_plain_button(
     Object {
         former_group: None,
         place: None,
+        phone: None,
         button_set: None,
         id,
         name,

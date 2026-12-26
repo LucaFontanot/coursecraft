@@ -105,6 +105,11 @@ impl PlayerPreset {
         );
         keep(player("backdrop"), &mut to.backdrop, &from.backdrop);
         keep(player("size"), &mut to.size, &from.size);
+        keep(
+            player("phone_layout"),
+            &mut to.phone_layout,
+            &from.phone_layout,
+        );
         keep(player("resume"), &mut to.resume, &from.resume);
         keep(player("swipe_prev"), &mut to.swipe_prev, &from.swipe_prev);
         keep(player("swipe_next"), &mut to.swipe_next, &from.swipe_next);
@@ -162,6 +167,7 @@ fn every_player_part(player: &PlayerSettings) -> Json {
         cover,
         backdrop,
         size,
+        phone_layout,
         layout,
         show_title,
         show_volume,
@@ -191,6 +197,7 @@ fn every_player_part(player: &PlayerSettings) -> Json {
         ("cover", json!(cover)),
         ("backdrop", json!(backdrop)),
         ("size", json!(size)),
+        ("phone_layout", json!(phone_layout)),
         ("layout", json!(layout)),
         ("show_title", json!(show_title)),
         ("show_volume", json!(show_volume)),
@@ -249,11 +256,12 @@ pub enum PlayerOverrideField {
     NextRequires,
     SwipePrev,
     SwipeNext,
+    PhoneLayout,
 }
 
 impl PlayerOverrideField {
     /// Every override, in inspector order.
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 9] = [
         Self::NextRequires,
         Self::ShowBar,
         Self::ShowNav,
@@ -262,6 +270,7 @@ impl PlayerOverrideField {
         Self::ShowMenu,
         Self::SwipePrev,
         Self::SwipeNext,
+        Self::PhoneLayout,
     ];
 
     /// The JSON key, the same in `player` and `Slide.player`.
@@ -276,6 +285,7 @@ impl PlayerOverrideField {
             Self::NextRequires => "next_requires",
             Self::SwipePrev => "swipe_prev",
             Self::SwipeNext => "swipe_next",
+            Self::PhoneLayout => "phone_layout",
         }
     }
 
@@ -298,6 +308,7 @@ impl SlidePlayerOverrides {
             show_menu,
             swipe_prev,
             swipe_next,
+            phone_layout,
             // Rules of the slide alone: no course setting stands behind them.
             auto_advance: _,
             next_when: _,
@@ -329,6 +340,9 @@ impl SlidePlayerOverrides {
         if let Some(value) = swipe_next {
             settings.swipe_next = *value;
         }
+        if let Some(value) = phone_layout {
+            settings.phone_layout = *value;
+        }
     }
 
     /// Whether `field` is set on this slide.
@@ -343,6 +357,7 @@ impl SlidePlayerOverrides {
             PlayerOverrideField::NextRequires => self.next_requires.is_some(),
             PlayerOverrideField::SwipePrev => self.swipe_prev.is_some(),
             PlayerOverrideField::SwipeNext => self.swipe_next.is_some(),
+            PlayerOverrideField::PhoneLayout => self.phone_layout.is_some(),
         }
     }
 
@@ -357,6 +372,7 @@ impl SlidePlayerOverrides {
             PlayerOverrideField::NextRequires => self.next_requires = None,
             PlayerOverrideField::SwipePrev => self.swipe_prev = None,
             PlayerOverrideField::SwipeNext => self.swipe_next = None,
+            PlayerOverrideField::PhoneLayout => self.phone_layout = None,
         }
     }
 
@@ -379,6 +395,7 @@ impl SlidePlayerOverrides {
             show_menu,
             swipe_prev,
             swipe_next,
+            phone_layout,
             auto_advance: _,
             next_when: _,
             previous_when: _,
@@ -420,6 +437,9 @@ impl SlidePlayerOverrides {
             if value.is_some_and(|value| value != base) {
                 out.push(field);
             }
+        }
+        if phone_layout.is_some_and(|value| value != course.phone_layout) {
+            out.push(PlayerOverrideField::PhoneLayout);
         }
         out
     }

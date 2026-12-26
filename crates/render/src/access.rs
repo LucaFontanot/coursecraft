@@ -8,7 +8,7 @@
 mod chart;
 mod menu;
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 
 use coursecraft_course::{
     Course, Group, Layer, Link, Object, ObjectKind, QuestionKind, Slide, Value, fill,
@@ -494,6 +494,73 @@ pub fn access_aria_pressed(
 /// [`crate::focus::build_list`], which is what the keyboard focus manager uses.
 #[must_use]
 pub fn build_access_tree(
+    player: &Player<'_>,
+    frame: &PlayerFrame,
+    items: &[DrawItem],
+    show_nav: bool,
+    show_menu: bool,
+) -> AccessTree {
+    let mut tree = build_tree_on_slide(player, frame, items, show_nav, show_menu);
+    if let Some(column) = frame.focus().column()
+        && let Some(slide) = player.current_slide()
+        && let Some(planned) = frame.focus().planned(player)
+    {
+        planned.order.arrange_nodes(player, &mut tree.nodes);
+        place_in_column(column, slide, items, &mut tree.nodes);
+    }
+    tree
+}
+
+/// Give the nodes whose rects come from the slide's own frames, and not from a drawn item,
+/// their places in a phone's column.
+fn place_in_column(
+    column: &crate::phone::PhoneStage,
+    slide: &Slide,
+    items: &[DrawItem],
+    nodes: &mut [AccessNode],
+) {
+    let mut objects: HashMap<String, &str> = HashMap::new();
+    for object in &slide.objects {
+        for kind in ["object", "drag"] {
+            objects.insert(format!("{kind}:{}:{}", slide.id, object.id), &object.id);
+        }
+    }
+    for layer in &slide.layers {
+        for object in &layer.objects {
+            let key = format!("layer:{}:{}:{}", slide.id, layer.id, object.id);
+            objects.insert(key, &object.id);
+            for kind in ["object", "drag"] {
+                objects.insert(format!("{kind}:{}:{}", slide.id, object.id), &object.id);
+            }
+        }
+    }
+    if let Some(prompt) = slide
+        .question
+        .as_ref()
+        .and_then(|question| question.prompt_object.as_deref())
+    {
+        objects.insert(format!("prompt:{}", slide.id), prompt);
+    }
+    for node in nodes.iter_mut().filter(|node| !node.screen) {
+        if node.key.starts_with("dialog:layer:") {
+            node.rect = crate::phone_view::window_rect(column.size());
+        } else if node.key.starts_with("master:") {
+            node.rect = column.master_rect(&node.key).unwrap_or(Rect::NOTHING);
+        } else if let Some(id) = objects.get(&node.key) {
+            let drawn = items.iter().find(|item| {
+                !item.is_state_extra
+                    && matches!(&item.owner, crate::compose::ItemOwner::Object(owner) if owner == id)
+            });
+            node.rect = drawn
+                .map(|item| item.rect)
+                .or_else(|| column.drawn_rect(id, node.rect))
+                .unwrap_or(Rect::NOTHING);
+        }
+    }
+}
+
+#[allow(clippy::cognitive_complexity)]
+fn build_tree_on_slide(
     player: &Player<'_>,
     frame: &PlayerFrame,
     items: &[DrawItem],

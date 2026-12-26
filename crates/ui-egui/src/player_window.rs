@@ -786,6 +786,23 @@ fn show_features(editor: &mut Editor, ui: &mut Ui, window: &mut PlayerWindow) {
     .on_disabled_hover_text(crate::tl!("Turn on Show the player bar first"));
 
     // Not a part of the player bar, so it works while the bar is off.
+    section(ui, crate::tl!("On a phone"));
+    if switch(
+        ui,
+        &mut state.phone_column,
+        crate::tl!("Phone layout"),
+        crate::tl!(
+            "On a phone held upright, each slide is one column that scrolls, with text large enough to read."
+        ),
+    ) {
+        run = Some(json!({ "phone_layout": phone_layout_name(state.phone_column) }));
+    }
+    clear = clear.or(slide_override_note(
+        ui,
+        course,
+        PlayerOverrideField::PhoneLayout,
+        None,
+    ));
     section(ui, crate::tl!("When a learner comes back"));
     let mut resume = state.resume;
     crate::widgets::styled_combo(ui, "course_resume_mode", 260.0)
@@ -823,6 +840,11 @@ fn show_features(editor: &mut Editor, ui: &mut Ui, window: &mut PlayerWindow) {
             json!({ "field": field.key() }),
         );
     }
+}
+
+/// The value of `phone_layout` in a command.
+pub(crate) const fn phone_layout_name(column: bool) -> &'static str {
+    if column { "column" } else { "scale" }
 }
 
 fn show_menu(ui: &mut Ui, window: &mut PlayerWindow) {

@@ -11,7 +11,7 @@ use std::collections::{BTreeSet, HashSet};
 use serde::Serialize;
 
 use crate::{
-    Course, Object, ObjectKind, PlaceholderKind, Slide, is_automatic_slide_title,
+    Course, Object, ObjectKind, PlaceholderKind, Rect, Slide, is_automatic_slide_title,
     language_is_right_to_left,
 };
 
@@ -253,26 +253,32 @@ fn strings_in<T: Serialize>(value: &T) -> Option<HashSet<String>> {
 /// joins a row while its middle is above the bottom of the row's first item. Ties keep the
 /// given (z) order.
 fn reading_order(items: &[&Object], right_to_left: bool) -> Vec<usize> {
-    let mut by_top: Vec<(usize, &Object)> = items.iter().copied().enumerate().collect();
-    by_top.sort_by(|a, b| a.1.frame.y.total_cmp(&b.1.frame.y));
-    let mut rows: Vec<Vec<(usize, &Object)>> = Vec::new();
+    let frames: Vec<Rect> = items.iter().map(|o| o.frame).collect();
+    frames_in_reading_order(&frames, right_to_left)
+}
+
+/// [`reading_order`] of plain frames.
+pub(crate) fn frames_in_reading_order(frames: &[Rect], right_to_left: bool) -> Vec<usize> {
+    let mut by_top: Vec<(usize, &Rect)> = frames.iter().enumerate().collect();
+    by_top.sort_by(|a, b| a.1.y.total_cmp(&b.1.y));
+    let mut rows: Vec<Vec<(usize, &Rect)>> = Vec::new();
     for item in by_top {
-        let middle = item.1.frame.y + item.1.frame.h * 0.5;
+        let middle = item.1.y + item.1.h * 0.5;
         let joins = rows
             .last()
             .and_then(|row| row.first())
-            .is_some_and(|(_, first)| middle < first.frame.y + first.frame.h);
+            .is_some_and(|(_, first)| middle < first.y + first.h);
         match rows.last_mut() {
             Some(row) if joins => row.push(item),
             _ => rows.push(vec![item]),
         }
     }
-    let mut out = Vec::with_capacity(items.len());
+    let mut out = Vec::with_capacity(frames.len());
     for mut row in rows {
         if right_to_left {
-            row.sort_by(|a, b| (b.1.frame.x + b.1.frame.w).total_cmp(&(a.1.frame.x + a.1.frame.w)));
+            row.sort_by(|a, b| (b.1.x + b.1.w).total_cmp(&(a.1.x + a.1.w)));
         } else {
-            row.sort_by(|a, b| a.1.frame.x.total_cmp(&b.1.frame.x));
+            row.sort_by(|a, b| a.1.x.total_cmp(&b.1.x));
         }
         out.extend(row.into_iter().map(|(i, _)| i));
     }

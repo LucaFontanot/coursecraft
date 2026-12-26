@@ -3743,6 +3743,7 @@ mod tests {
         Object {
             former_group: None,
             place: None,
+            phone: None,
             button_set: None,
             id: id.to_owned(),
             name: format!("Obj {id}"),
@@ -4238,6 +4239,7 @@ mod tests {
                 show_menu: None,
                 swipe_prev: Some(false),
                 swipe_next: None,
+                phone_layout: Some(coursecraft_course::PhoneLayout::Column),
                 auto_advance: true,
                 next_when: Some(coursecraft_course::Condition::ObjectVisited {
                     object: "obj1".to_owned(),

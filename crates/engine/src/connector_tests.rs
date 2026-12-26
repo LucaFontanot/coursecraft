@@ -609,6 +609,7 @@ fn big_slide_reroutes_quickly() {
             slide.objects.push(Object {
                 former_group: None,
                 place: None,
+                phone: None,
                 button_set: None,
                 id: format!("filler{index}"),
                 name: String::new(),
@@ -670,6 +671,7 @@ fn big_slide_reroutes_quickly() {
             slide.objects.push(Object {
                 former_group: None,
                 place: None,
+                phone: None,
                 button_set: None,
                 id: format!("object{index}"),
                 name: String::new(),
@@ -722,6 +724,7 @@ fn big_slide_reroutes_quickly() {
             let connector = Object {
                 former_group: None,
                 place: None,
+                phone: None,
                 button_set: None,
                 id: format!("connector{index}"),
                 name: String::new(),

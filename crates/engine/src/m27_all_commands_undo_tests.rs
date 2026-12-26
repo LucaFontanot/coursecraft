@@ -34,6 +34,7 @@ fn base_object(id: &str, kind: ObjectKind, frame: Rect) -> Object {
     Object {
         former_group: None,
         place: None,
+        phone: None,
         button_set: None,
         id: id.into(),
         name: id.into(),

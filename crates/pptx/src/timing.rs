@@ -1338,6 +1338,7 @@ mod tests {
         Object {
             former_group: None,
             place: None,
+            phone: None,
             button_set: None,
             id: id.to_owned(),
             name: name.to_owned(),

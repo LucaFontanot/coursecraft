@@ -132,6 +132,9 @@ pub struct Object {
     /// Omitted when unset.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub place: Option<String>,
+    /// How the object behaves in the phone layout. Omitted when nothing is set.
+    #[serde(default, skip_serializing_if = "super::PhoneObject::is_unset")]
+    pub phone: Option<super::PhoneObject>,
 }
 
 /// The kind of a master placeholder object (see [`Object::placeholder`]).

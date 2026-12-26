@@ -452,6 +452,8 @@ fn same_but_backdrop(a: &DrawItem, b: &DrawItem) -> bool {
         clip_rect,
         mark,
         is_state_extra,
+        // It says nothing about how the item looks.
+        owner: _,
         anim,
         group_anim,
         stretch,

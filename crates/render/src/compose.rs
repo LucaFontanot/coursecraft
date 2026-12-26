@@ -848,6 +848,30 @@ pub enum Visual {
     },
 }
 
+/// What an item is drawn for. It changes nothing about how the item looks; the phone layout
+/// (see `crate::phone`) uses it to find the items of an object.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub enum ItemOwner {
+    /// The player's own, such as the veil behind a dialog layer.
+    #[default]
+    None,
+    /// The slide's background.
+    Background,
+    /// An object of a master slide.
+    Master(String),
+    /// An object of the slide or of one of its layers.
+    Object(String),
+    /// The question's prompt and answers.
+    Question,
+}
+
+/// Say what `items` are drawn for.
+fn set_owner(items: &mut [DrawItem], owner: &ItemOwner) {
+    for item in items {
+        item.owner.clone_from(owner);
+    }
+}
+
 /// A single item ready for drawing, positioned in slide coordinates.
 #[derive(Debug, Clone, PartialEq)]
 pub struct DrawItem {
@@ -884,6 +908,8 @@ pub struct DrawItem {
     pub mark: Option<ReviewMark>,
     /// True when this item is a visual-only extra from an active object state.
     pub is_state_extra: bool,
+    /// What the item was drawn for, which the phone layout places it by.
+    pub owner: ItemOwner,
     /// Animation scale, tint and shaped reveal the painter applies to what it paints.
     pub anim: AnimLook,
     /// Active group-level animation shared by every item in an animating group.
@@ -3670,6 +3696,7 @@ fn compose_object_opts(
         clip_rect: None,
         mark: None,
         is_state_extra: false,
+        owner: Default::default(),
         anim: AnimLook::IDENTITY,
         group_anim: None,
     })
@@ -4027,6 +4054,7 @@ fn compose_state_extra(
         clip_rect: None,
         mark: None,
         is_state_extra: true,
+        owner: Default::default(),
         anim: AnimLook::IDENTITY,
         group_anim: None,
         stretch: false,
@@ -4071,7 +4099,7 @@ pub fn question_prompt_rect_in(
     )
 }
 
-fn sequence_button_rects(row: egui::Rect) -> (egui::Rect, egui::Rect) {
+pub(crate) fn sequence_button_rects(row: egui::Rect) -> (egui::Rect, egui::Rect) {
     let side = row.height().clamp(0.0, 28.0);
     let y = row.min.y + (row.height() - side) * 0.5;
     let down_x = (row.max.x - 8.0 - side).max(row.min.x);
@@ -4141,6 +4169,7 @@ fn push_item(items: &mut Vec<DrawItem>, hit: Hit, rect: egui::Rect, visual: Visu
         clip_rect: None,
         mark: None,
         is_state_extra: false,
+        owner: Default::default(),
         anim: AnimLook::IDENTITY,
         group_anim: None,
         stretch: false,
@@ -5300,6 +5329,7 @@ fn push_one_master_items(
             item.hit = Hit::None;
             item.dimmed = dimmed;
         }
+        set_owner(&mut obj_items, &ItemOwner::Master(obj.id.clone()));
         if let Some(filled_vec) = filled.as_deref_mut() {
             filled_vec.push(items.len()..items.len() + obj_items.len());
         }
@@ -5608,6 +5638,7 @@ fn push_base_items(
             if let Some(parent) = obj_items.first_mut() {
                 apply_runtime_media_state(parent, player, &obj.id);
             }
+            set_owner(&mut obj_items, &ItemOwner::Object(obj.id.clone()));
             filled.push(items.len()..items.len() + obj_items.len());
             items.extend(obj_items);
         }
@@ -5752,6 +5783,7 @@ fn push_layer_items(
                 if let Some(parent) = obj_items.first_mut() {
                     apply_runtime_media_state(parent, player, &obj.id);
                 }
+                set_owner(&mut obj_items, &ItemOwner::Object(obj.id.clone()));
                 filled.push(items.len()..items.len() + obj_items.len());
                 items.extend(obj_items);
             }
@@ -5862,6 +5894,51 @@ fn push_question_items(
         return;
     };
     let first = items.len();
+    push_resting_question_items(player, slide, question, items);
+    // The rows appear as one block over the question's frame.
+    if sample != coursecraft_logic::ObjectSample::IDENTITY {
+        let size = &player.course().slide_size;
+        let frame = question.frame.map_or_else(
+            || {
+                egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    egui::vec2(size.w as f32, size.h as f32),
+                )
+            },
+            |f| egui::Rect::from_min_size(egui::pos2(f.x, f.y), egui::vec2(f.w, f.h)),
+        );
+        // Rows the author placed elsewhere animate with the block, so the block spans them.
+        let placed = question.prompt_frame.is_some()
+            || question
+                .choices
+                .iter()
+                .any(|c| c.frame.is_some() || c.object.is_some());
+        let frame = if placed {
+            items[first..]
+                .iter()
+                .fold(frame, |acc, item| acc.union(item.rect))
+        } else {
+            frame
+        };
+        let ga = std::sync::Arc::new(GroupAnim {
+            id: QUESTION_ANIM_ID.to_owned(),
+            frame,
+            sample,
+        });
+        for item in items.iter_mut().skip(first) {
+            item.group_anim = Some(ga.clone());
+        }
+    }
+}
+
+/// The question's items as they rest, whatever its place on the timeline.
+fn push_resting_question_items(
+    player: &Player<'_>,
+    slide: &Slide,
+    question: &Question,
+    items: &mut Vec<DrawItem>,
+) {
+    let first = items.len();
     let reviewing = player.is_reviewing() && player.state().answers.contains_key(&slide.id);
     let choice_order = player.choice_order();
     let no_ring: BTreeSet<String> = question
@@ -5902,40 +5979,73 @@ fn push_question_items(
     if reviewing && !player.review_shows_correct() {
         hide_correct_answers(items);
     }
-    // The rows appear as one block over the question's frame.
-    if sample != coursecraft_logic::ObjectSample::IDENTITY {
-        let size = &player.course().slide_size;
-        let frame = question.frame.map_or_else(
-            || {
-                egui::Rect::from_min_size(
-                    egui::Pos2::ZERO,
-                    egui::vec2(size.w as f32, size.h as f32),
-                )
-            },
-            |f| egui::Rect::from_min_size(egui::pos2(f.x, f.y), egui::vec2(f.w, f.h)),
-        );
-        // Rows the author placed elsewhere animate with the block, so the block spans them.
-        let placed = question.prompt_frame.is_some()
-            || question
-                .choices
-                .iter()
-                .any(|c| c.frame.is_some() || c.object.is_some());
-        let frame = if placed {
-            items[first..]
-                .iter()
-                .fold(frame, |acc, item| acc.union(item.rect))
-        } else {
-            frame
-        };
-        let ga = std::sync::Arc::new(GroupAnim {
-            id: QUESTION_ANIM_ID.to_owned(),
-            frame,
-            sample,
-        });
-        for item in items.iter_mut().skip(first) {
-            item.group_anim = Some(ga.clone());
+    if let Some(own) = items.get_mut(first..) {
+        set_question_owners(question, own);
+    }
+}
+
+/// Say what each of the question's items stands on: the question itself, or the object the
+/// author put it on.
+fn set_question_owners(question: &Question, items: &mut [DrawItem]) {
+    let on = |object: &Option<String>| {
+        object
+            .clone()
+            .map_or(ItemOwner::Question, ItemOwner::Object)
+    };
+    let mut row = ItemOwner::Question;
+    for item in items {
+        match (&item.visual, &item.hit) {
+            (
+                Visual::ChoiceRow { object_backed, .. },
+                Hit::Choice(id) | Hit::QuestionChrome(id),
+            ) => {
+                row = question
+                    .choices
+                    .iter()
+                    .find(|choice| *object_backed && &choice.id == id)
+                    .map_or(ItemOwner::Question, |choice| on(&choice.object));
+            }
+            (Visual::CorrectAnswer { .. }, _) if question.input_object.is_some() => {
+                row = on(&question.input_object);
+            }
+            (Visual::RegionOutline { .. }, _) => row = on(&question.hotspot_image),
+            _ => {}
+        }
+        item.owner.clone_from(&row);
+    }
+}
+
+/// Whether `object` of the slide or of an open layer shows, whatever its place on the
+/// timeline: what the phone layout keeps room for.
+pub(crate) fn takes_room(player: &Player<'_>, object: &Object) -> bool {
+    drawn_state(player, object) != "hidden" && !player.base_object_hidden(&object.id)
+}
+
+/// The item of `object` as it rests in its state, for the phone layout to measure.
+pub(crate) fn resting_item(player: &Player<'_>, object: &Object) -> Option<DrawItem> {
+    let mut item = compose_object_with_runtime(
+        object,
+        drawn_state(player, object),
+        Some(&player.course().theme),
+        player_input_value(player, object),
+        false,
+    )?;
+    fill_item_variables(player, &mut item);
+    Some(item)
+}
+
+/// The items of the slide's question as they rest, for the phone layout to measure.
+pub(crate) fn resting_question_items(player: &Player<'_>) -> Vec<DrawItem> {
+    let mut items = Vec::new();
+    if let Some(slide) = player.current_slide()
+        && let Some(question) = slide.question.as_ref()
+    {
+        push_resting_question_items(player, slide, question, &mut items);
+        for item in &mut items {
+            fill_item_variables(player, item);
         }
     }
+    items
 }
 
 /// [`GroupAnim::id`] of the question's answer rows while they animate.
@@ -6015,6 +6125,7 @@ fn spotlight_item(player: &Player<'_>, obj: &Object) -> Option<DrawItem> {
         clip_rect: None,
         mark: None,
         is_state_extra: false,
+        owner: Default::default(),
         anim: AnimLook::IDENTITY,
         group_anim: None,
         stretch: false,
@@ -6053,6 +6164,7 @@ fn authoring_spotlight_item(course: &Course, slide: &Slide, obj: &Object) -> Opt
         clip_rect: None,
         mark: None,
         is_state_extra: false,
+        owner: Default::default(),
         anim: AnimLook::IDENTITY,
         group_anim: None,
         stretch: false,
@@ -6090,6 +6202,7 @@ fn compose_inner(
         slide,
         slide.master.as_deref(),
     ));
+    set_owner(&mut items, &ItemOwner::Background);
 
     // 1. Master objects, under everything. They animate on the slide's base
     // timeline, are hidden when they start hidden (`start_state`) or after exit,
@@ -6224,6 +6337,7 @@ fn compose_inner(
                 clip_rect: None,
                 mark: None,
                 is_state_extra: false,
+                owner: label.owner.clone(),
                 anim: AnimLook::IDENTITY,
                 group_anim: None,
                 stretch: false,
@@ -6757,6 +6871,11 @@ fn push_hotspot_markers(player: &Player<'_>, items: &mut Vec<DrawItem>) {
             Visual::HotspotMarker,
             false,
         );
+        if let Some(marker) = items.last_mut()
+            && let Some(image) = &question.hotspot_image
+        {
+            marker.owner = ItemOwner::Object(image.clone());
+        }
     }
 }
 

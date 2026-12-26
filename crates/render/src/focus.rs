@@ -5,6 +5,7 @@
 //! decision still belongs to `coursecraft-logic`.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
 
 use coursecraft_course::{Link, ObjectKind, QuestionKind, RadioOption, Slide, Value};
 use coursecraft_logic::{Input, MenuTarget, Player};
@@ -16,6 +17,8 @@ use crate::compose::{DrawItem, Hit, Visual, validate_frame};
 use crate::design::relative_luminance;
 use crate::drawer::{DrawerTab, DrawerView, available_tabs, visible_glossary, visible_menu_rows};
 use crate::layout::SlideTransform;
+use crate::phone::PhoneStage;
+use crate::phone_order::{Planned, Plans};
 pub use crate::video_controls::VideoControlKind;
 
 /// Distance the hotspot keyboard cursor moves per arrow press, in slide pixels.
@@ -1137,6 +1140,23 @@ fn first_target_on_layer(player: &Player<'_>, layer: &str) -> Option<FocusTarget
     None
 }
 
+/// The first of `list` that stands on `layer`.
+fn first_of_layer(player: &Player<'_>, layer: &str, list: &[FocusTarget]) -> Option<FocusTarget> {
+    let slide = player.current_slide()?;
+    list.iter()
+        .find(|target| {
+            let (FocusTarget::Object(id) | FocusTarget::Link { object: id, .. }) = target else {
+                return false;
+            };
+            let owner = match slide.object(id) {
+                Some((_, owner)) => owner,
+                None => slide.interactive_group(id).and_then(|(_, owner)| owner),
+            };
+            owner == Some(layer)
+        })
+        .cloned()
+}
+
 /// Whether `object` is a text-entry input on the current slide.
 fn focused_is_text_entry(player: &Player<'_>, object: &str) -> bool {
     player
@@ -1172,6 +1192,14 @@ pub struct FocusManager {
     prev_slide: Option<String>,
     prev_layers: Vec<String>,
     prev_drawer: bool,
+    /// The column the slide was last drawn as on a phone. Items are already in it.
+    column: Option<Arc<PhoneStage>>,
+    /// Whether the slide shows as a column in this frame.
+    in_column: bool,
+    /// What the column shows, in its order.
+    plans: Plans,
+    /// What was last brought into view in the column.
+    revealed: Option<FocusTarget>,
     /// The learner hasn't moved focus on this slide yet, so it tracks the first
     /// item: an earlier object can appear later through its timing window.
     auto_first: bool,
@@ -2037,6 +2065,46 @@ impl FocusManager {
         true
     }
 
+    /// What can have the focus now, in the order of the slide or of its column.
+    fn current_list(
+        &mut self,
+        player: &Player<'_>,
+        show_nav: bool,
+        show_menu: bool,
+        drawer_open: bool,
+    ) -> Vec<FocusTarget> {
+        let mut list = build_list_with_notice(
+            player,
+            show_nav,
+            show_menu,
+            drawer_open,
+            self.notice_visible,
+            player.is_reviewing(),
+            self.chrome,
+            &self.drawer,
+        );
+        if self.in_column
+            && let Some(planned) = self.plans.get(player)
+        {
+            planned.order.arrange_targets(player, &mut list);
+        }
+        list
+    }
+
+    /// What gets the focus when `layer` opens.
+    fn first_on(
+        &self,
+        player: &Player<'_>,
+        layer: &str,
+        list: &[FocusTarget],
+    ) -> Option<FocusTarget> {
+        if self.in_column {
+            first_of_layer(player, layer, list)
+        } else {
+            first_target_on_layer(player, layer)
+        }
+    }
+
     /// Rebuild the list and move focus after a slide, layer or drawer change.
     ///
     /// Returns whether the slide changed this frame.
@@ -2060,16 +2128,7 @@ impl FocusManager {
         let video_window_opened = video_window.is_some() && !self.video_window_open;
         let video_window_closed = video_window.is_none() && self.video_window_open;
         let active_dialog = player.active_dialog_layer_id().map(str::to_owned);
-        let new_list = build_list_with_notice(
-            player,
-            show_nav,
-            show_menu,
-            drawer_open,
-            self.notice_visible,
-            player.is_reviewing(),
-            self.chrome,
-            &self.drawer,
-        );
+        let new_list = self.current_list(player, show_nav, show_menu, drawer_open);
         let slide_changed = slide_id != self.prev_slide;
         let drawer_changed = drawer_open != self.prev_drawer;
         let new_layers: Vec<String> = layers
@@ -2228,7 +2287,7 @@ impl FocusManager {
         } else if !new_layers.is_empty() {
             self.auto_first = false;
             if let Some(layer) = new_layers.last()
-                && let Some(target) = first_target_on_layer(player, layer)
+                && let Some(target) = self.first_on(player, layer, &new_list)
             {
                 self.focused = Some(target);
             }
@@ -3642,7 +3701,12 @@ impl FocusManager {
         if matches!(self.focused, Some(FocusTarget::Hotspot))
             && let Some((x, y)) = self.hotspot_cursor
         {
-            let center = transform.to_screen_pos(pos2(x, y));
+            let at = pos2(x, y);
+            let drawn = self
+                .column
+                .as_ref()
+                .and_then(|column| column.hotspot_rect(player, Rect::from_min_max(at, at)));
+            let center = transform.to_screen_pos(drawn.map_or(at, |rect| rect.min));
             let radius = (12.0 * scale).max(6.0);
             painter.circle_stroke(center, radius + 1.0, Stroke::new(1.0, contrast));
             painter.circle_stroke(center, radius, Stroke::new(2.0, accent));
@@ -3770,7 +3834,7 @@ impl FocusManager {
             }
             return;
         }
-        let Some(rect) = target_rect(player, target, items) else {
+        let Some(rect) = self.drawn_target(player, target, items) else {
             return;
         };
         let screen = transform.to_screen_rect(rect);
@@ -3857,6 +3921,106 @@ impl FocusManager {
         }
         let contrast = contrast_for(background);
         draw_ring(ui.painter(), rect.shrink(1.0), accent, contrast, 1.0);
+    }
+
+    /// Whether the keyboard focus, kept by the host's own page, is on a field to type in.
+    pub(crate) fn host_types(&self, player: &Player<'_>) -> bool {
+        self.dom_focus_owner
+            && self.keyboard_mode
+            && match &self.focused {
+                Some(FocusTarget::FillIn) => true,
+                Some(FocusTarget::Object(id)) => player
+                    .current_slide()
+                    .and_then(|slide| slide.object(id))
+                    .is_some_and(|(object, _)| matches!(object.kind, ObjectKind::TextEntry { .. })),
+                _ => false,
+            }
+    }
+
+    /// Say how the slide was drawn: as a column, or whole (`None`).
+    pub(crate) fn set_column(&mut self, column: Option<Arc<PhoneStage>>) {
+        if column.is_none() {
+            self.revealed = None;
+        }
+        self.column = column;
+    }
+
+    /// Say before a frame whether the slide shows as a column in it.
+    pub(crate) fn set_in_column(&mut self, in_column: bool) {
+        self.in_column = in_column;
+    }
+
+    /// The column the slide was last drawn as.
+    pub(crate) fn column(&self) -> Option<&PhoneStage> {
+        self.column.as_deref()
+    }
+
+    /// What the column shows now, when the slide is one.
+    pub(crate) fn planned(&self, player: &Player<'_>) -> Option<Arc<Planned>> {
+        if !self.in_column {
+            return None;
+        }
+        self.plans.clone().get(player)
+    }
+
+    /// Where `target` stands in the items as drawn.
+    fn drawn_target(
+        &self,
+        player: &Player<'_>,
+        target: &FocusTarget,
+        items: &[DrawItem],
+    ) -> Option<Rect> {
+        let rect = target_rect(player, target, items)?;
+        match (target, &self.column) {
+            (FocusTarget::Hotspot | FocusTarget::HotspotChoice(_), Some(column)) => {
+                column.hotspot_rect(player, rect)
+            }
+            _ => Some(rect),
+        }
+    }
+
+    /// The place to bring into view because the keyboard focus moved there, once for each
+    /// move, with the object that stands there.
+    pub(crate) fn take_reveal(
+        &mut self,
+        player: &Player<'_>,
+        items: &[DrawItem],
+    ) -> Option<(Rect, Option<String>)> {
+        self.column.as_ref()?;
+        // A slide starts at its top until the learner moves the focus.
+        if !self.keyboard_mode || self.auto_first {
+            self.revealed = None;
+            return None;
+        }
+        let target = self.focused.clone()?;
+        if self.revealed.as_ref() == Some(&target) {
+            return None;
+        }
+        let object = match &target {
+            // The column knows the members of a group, not the group.
+            FocusTarget::Object(id) if player.is_interactive_group(id) => player
+                .current_slide()
+                .and_then(|slide| {
+                    let column = self.column.as_ref()?;
+                    crate::phone_order::members(slide, id)
+                        .find(|member| column.block_of(&member.id).is_some())
+                })
+                .map(|member| member.id.clone()),
+            FocusTarget::Object(id) | FocusTarget::DragItem(id) => Some(id.clone()),
+            FocusTarget::Link { object, .. } | FocusTarget::VideoControl { object, .. } => {
+                Some(object.clone())
+            }
+            _ => None,
+        };
+        // The controls of a video are drawn over it, not as items of the slide.
+        let rect = match (&target, object.as_deref(), &self.column) {
+            (FocusTarget::VideoControl { .. }, Some(video), Some(column)) => {
+                column.block_of(video)?
+            }
+            _ => self.drawn_target(player, &target, items)?,
+        };
+        self.revealed = Some(target);
+        Some((rect, object))
     }
 
     /// The chrome button that currently owns focus.

@@ -445,6 +445,33 @@ fn slide_player_swipe_row_is_common_and_dispatches_slide_set_player_overrides() 
 }
 
 #[test]
+fn slide_player_phone_layout_row_sets_the_slides_own_layout() {
+    let mut h = harness();
+    only_section(&mut h, Section::SlidePlayer);
+    frames(&mut h, 2);
+    let label = h
+        .scroll_right_panel_to("Phone layout")
+        .expect("Phone layout row");
+    let before = h.editor.session.course.clone();
+    let rect = properties_rect(&h);
+    h.click_at(egui::pos2(rect.max.x - 60.0, label.y));
+    frames(&mut h, 2);
+    let column = h.find_text("One column").expect("One column in the list");
+    h.click_at(column);
+    frames(&mut h, 2);
+    let own = h
+        .editor
+        .session
+        .course
+        .slide("s-intro")
+        .and_then(|s| s.player.as_ref())
+        .and_then(|p| p.phone_layout);
+    assert_eq!(own, Some(coursecraft_course::PhoneLayout::Column));
+    assert!(h.editor.run("edit.undo", json!({})).is_some());
+    assert_eq!(h.editor.session.course, before);
+}
+
+#[test]
 fn entrance_more_reset_dispatches_object_set_paragraph_starts() {
     let mut h = harness();
     h.editor
