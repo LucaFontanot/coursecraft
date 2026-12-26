@@ -1,5 +1,6 @@
 //! Event processing. See `docs/spec/triggers.md` for the rules implemented here.
 
+mod custom_buttons;
 mod duck;
 mod follow_ups;
 mod intersections_drag;
@@ -681,6 +682,7 @@ impl<'c> Player<'c> {
                 self.open_menu_link(entry, out);
                 return;
             }
+            Input::CustomButton { button } => self.press_custom_button(button, &mut q, out),
             Input::SetSpeed { rate } => {
                 self.set_speed_input(*rate);
                 return;

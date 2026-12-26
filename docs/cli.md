@@ -596,6 +596,10 @@ menu.entry_update    -                        -          {"id": id, "title"?: st
 menu.entry_move      -                        -          {"id": id, "to": usize}
 menu.entry_indent    -                        -          {"id": id, "by": -1|1}
 menu.entry_remove    -                        -          {"id": id}
+player.button_add    -                        -          {"label": string, "place"?: "bar"|"tab", "steps"?: [{"action": Action, "condition"?: condition}], "at"?: usize}
+player.button_update -                        -          {"id": id, "label"?: string, "place"?: "bar"|"tab", "steps"?: [{"action": Action, "condition"?: condition}]}
+player.button_move   -                        -          {"id": id, "to": usize}
+player.button_remove -                        -          {"id": id}
 resource.add         -                        -          {"title": string, "target": {"kind": "url", "url": string}|{"kind": "file", "src": string}}
 resource.update      -                        -          {"id": id, "title"?: string, "target"?: {"kind": "url", "url": string}|{"kind": "file", "src": string}}
 resource.remove      -                        -          {"id": id}

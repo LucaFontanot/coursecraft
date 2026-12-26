@@ -80,6 +80,10 @@ pub enum ChromeButton {
     MenuSearch,
     /// A tab on the bar, in the top bar layout.
     BarTab(DrawerTab),
+    /// One of the author's own player buttons, by its id.
+    Custom(String),
+    /// Open the list of the author's own buttons, where the bar has no room for them.
+    MoreButtons,
     /// A tab button in the drawer.
     DrawerTab(DrawerTab),
     /// One resource in the drawer's Resources tab.
@@ -121,6 +125,8 @@ pub enum ChromeRequest {
     /// Activate the language button: open its menu, or, when it is already open,
     /// pick the highlighted language and close it.
     ToggleLanguageMenu,
+    /// Open or close the list of the author's own buttons.
+    ToggleMoreButtons,
 }
 
 /// Which transport controls the strip laid out this frame.
@@ -142,6 +148,12 @@ pub struct ChromeVisibility {
     pub outline: bool,
     /// The tabs of the top bar layout, in place of the menu button.
     pub tabs: bool,
+    /// The author's own buttons on the bar.
+    pub custom: bool,
+    /// The More button that takes their place.
+    pub more: bool,
+    /// The list of the More button is open: its rows follow the button.
+    pub more_open: bool,
     pub previous: bool,
     pub next: bool,
     /// The Submit button, on a slide whose question is still open.
@@ -169,6 +181,9 @@ impl ChromeVisibility {
             language: false,
             outline: false,
             tabs: false,
+            custom: false,
+            more: false,
+            more_open: false,
             previous: false,
             next: false,
             submit: false,
@@ -194,6 +209,9 @@ impl Default for ChromeVisibility {
             language: false,
             outline: true,
             tabs: false,
+            custom: false,
+            more: false,
+            more_open: false,
             previous: true,
             next: true,
             submit: true,
@@ -453,7 +471,16 @@ pub fn focus_order_candidates(slide: &Slide) -> Vec<FocusCandidate> {
     ordered
 }
 
-/// The open drawer's focus order: close, the tabs, then the chosen tab's items.
+/// The author's own buttons that are on the bar, or with `panel` in the drawer.
+fn push_own_buttons(list: &mut Vec<FocusTarget>, player: &Player<'_>, panel: bool) {
+    list.extend(
+        crate::player_frame::custom_buttons::placed(player, panel)
+            .into_iter()
+            .map(|button| FocusTarget::Chrome(ChromeButton::Custom(button.id.clone()))),
+    );
+}
+
+/// The open drawer's focus order: close, the tabs, the author's own buttons, then the chosen tab's items.
 fn drawer_targets(player: &Player<'_>, drawer: &DrawerView, can_restart: bool) -> Vec<FocusTarget> {
     let course = player.course();
     let mut list = vec![FocusTarget::Chrome(ChromeButton::DrawerClose)];
@@ -464,6 +491,7 @@ fn drawer_targets(player: &Player<'_>, drawer: &DrawerView, can_restart: bool) -
                 .map(|tab| FocusTarget::Chrome(ChromeButton::DrawerTab(*tab))),
         );
     }
+    push_own_buttons(&mut list, player, true);
     match drawer.effective_tab(course) {
         DrawerTab::Menu => {
             if let Some(rows) = visible_menu_rows(player, &drawer.menu_query) {
@@ -552,6 +580,12 @@ fn push_strip_targets(
     }
     if visibility.outline && show_menu {
         list.push(FocusTarget::Chrome(ChromeButton::Outline));
+    }
+    if visibility.more {
+        list.push(FocusTarget::Chrome(ChromeButton::MoreButtons));
+    }
+    if visibility.custom || visibility.more_open {
+        push_own_buttons(list, player, false);
     }
     if visibility.previous && show_nav {
         let (is_first, _) = player_nav_limits(player, slide.id.as_str());
@@ -2120,6 +2154,13 @@ impl FocusManager {
         focused: &FocusTarget,
         new_list: &[FocusTarget],
     ) -> Option<FocusTarget> {
+        // The list of the More button closed under one of its rows.
+        let more = FocusTarget::Chrome(ChromeButton::MoreButtons);
+        if matches!(focused, FocusTarget::Chrome(ChromeButton::Custom(_)))
+            && new_list.contains(&more)
+        {
+            return Some(more);
+        }
         if let FocusTarget::SequenceMove { choice, up } = focused {
             let other = FocusTarget::SequenceMove {
                 choice: choice.clone(),
@@ -3087,6 +3128,12 @@ impl FocusManager {
             Some(FocusTarget::Chrome(ChromeButton::Language)) => {
                 self.chrome_request = Some(ChromeRequest::ToggleLanguageMenu);
             }
+            Some(FocusTarget::Chrome(ChromeButton::Custom(button))) => {
+                inputs.push(Input::CustomButton { button });
+            }
+            Some(FocusTarget::Chrome(ChromeButton::MoreButtons)) => {
+                self.chrome_request = Some(ChromeRequest::ToggleMoreButtons);
+            }
             Some(FocusTarget::Chrome(ChromeButton::Speed)) => {
                 inputs.push(Input::SetSpeed {
                     rate: next_rate(player.speed()),
@@ -4039,6 +4086,8 @@ pub(crate) fn presses_once(target: &FocusTarget) -> bool {
                 | ChromeButton::Submit
                 | ChromeButton::Outline
                 | ChromeButton::BarTab(_)
+                | ChromeButton::Custom(_)
+                | ChromeButton::MoreButtons
         )
     )
 }

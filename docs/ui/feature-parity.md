@@ -312,7 +312,8 @@ All question types with answer rows have built-in, theme-derived states for hove
 | Publish video (MP4), Word, PDF | Export; the PDF and Word review documents can also list triggers, answers and feedback, alternative text and narration; the video can write its captions to a `.srt` file or draw them into the picture | ✅ | — |
 | Notes as learner transcript | player | ✅ | — |
 | Text labels (edit the player's own strings) | `course.set_strings` (Player › Text labels); without an override they show in the course's language (14 languages, `player_labels.rs`), else English | ✅ | M43 |
-| Player properties with a live preview | Home › Player opens the Player window (`player_window.rs`): Features, Menu, Resources, Glossary, Colours, Captions and Text labels beside the learner\'s own player drawn with the current slide (`player_preview.rs`); Apply is one undo step, Cancel none | ✅ | M90, M101 |
+| Player properties with a live preview | Home › Player opens the Player window (`player_window.rs`): Features, Menu, Resources, Glossary, Buttons, Colours, Captions and Text labels beside the learner\'s own player drawn with the current slide (`player_preview.rs`); Apply is one undo step, Cancel none | ✅ | M90, M101 |
+| Your own player buttons | Player › Buttons (`player.button_*`): up to 8 buttons on the bar or in the menu panel, each running actions with optional conditions, such as opening a slide in a lightbox; behind More where the bar is full | ✅ | — |
 | Publish dialog: list on the left, property links, editable course title | `publish.rs`: the course **Title** field is editable (commits on blur, Enter, and before Publish/Export via `course.update` in one undo step; an empty title is rejected inline and blocks publishing) | ✅ | M102 |
 | Preview: Replay slide / scene / course | `preview.rs` (Replay ▾: Slide, Scene, Course) | ✅ | M43 |
 | Save player / import player | `course.export_player`, `course.import_player` (`course_settings.rs`) | ✅ | M43 |

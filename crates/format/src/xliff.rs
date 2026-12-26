@@ -694,6 +694,15 @@ pub(crate) fn collect_units(course: &Course) -> Vec<ExportUnit<'_>> {
             });
         }
     }
+    for button in &course.player.buttons {
+        if !button.label.is_empty() {
+            units.push(ExportUnit {
+                id: format!("player_button/{}/label", button.id),
+                text: &button.label,
+                runs: None,
+            });
+        }
+    }
     for resource in &course.resources {
         if !resource.title.is_empty() {
             units.push(ExportUnit {
@@ -1611,6 +1620,10 @@ pub fn unit_id_for_issue_path(course: &Course, issue_path: &str) -> Option<Strin
                 .get(i.parse::<usize>().ok()?)?;
             Some(format!("menu/{}/title", entry.id))
         }
+        ["player", "buttons", i, ..] => {
+            let button = course.player.buttons.get(i.parse::<usize>().ok()?)?;
+            Some(format!("player_button/{}/label", button.id))
+        }
         ["resources", i] => {
             let resource = course.resources.get(i.parse::<usize>().ok()?)?;
             Some(format!("resource/{}/title", resource.id))
@@ -1786,6 +1799,14 @@ fn current_text(course: &Course, id: &str) -> Option<String> {
             .iter()
             .find(|entry| entry.id == entry_id)
             .map(|entry| entry.title.clone());
+    }
+    if let Some(rest) = id.strip_prefix("player_button/")
+        && let Some(button_id) = rest.strip_suffix("/label")
+    {
+        let mut buttons = course.player.buttons.iter();
+        return buttons
+            .find(|button| button.id == button_id)
+            .map(|button| button.label.clone());
     }
     if let Some(rest) = id.strip_prefix("resource/")
         && let Some(resource_id) = rest.strip_suffix("/title")
@@ -2106,6 +2127,16 @@ pub(crate) fn set_text(course: &mut Course, id: &str, target: &ParsedText) -> bo
             return false;
         };
         entry.title = target.text();
+        return true;
+    }
+    if let Some(rest) = id.strip_prefix("player_button/")
+        && let Some(button_id) = rest.strip_suffix("/label")
+    {
+        let mut buttons = course.player.buttons.iter_mut();
+        let Some(button) = buttons.find(|button| button.id == button_id) else {
+            return false;
+        };
+        button.label = target.text();
         return true;
     }
     if let Some(rest) = id.strip_prefix("resource/")

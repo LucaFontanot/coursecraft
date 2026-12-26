@@ -7,6 +7,7 @@ mod comments_tests;
 mod components;
 #[cfg(test)]
 mod components_tests;
+mod custom_buttons;
 mod languages;
 #[cfg(test)]
 mod masters_layout_tests;
@@ -30,6 +31,10 @@ pub(crate) use components::whole_group;
 pub use components::{
     ComponentAspect, ComponentCopy, ComponentError, CopyMarks, CopyTotals,
     MAX_COMPONENT_COPY_OBJECTS, MAX_COMPONENT_COPY_TRIGGERS, MAX_COMPONENT_OBJECTS, MAX_COMPONENTS,
+};
+pub use custom_buttons::{
+    CustomButton, CustomButtonPlace, CustomButtonStep, MAX_CUSTOM_BUTTON_LABEL_BYTES,
+    MAX_CUSTOM_BUTTON_STEPS, MAX_CUSTOM_BUTTONS,
 };
 pub use languages::{
     CourseLanguage, LanguageFile, MAX_COURSE_ID_CHARS, MAX_COURSE_LANGUAGES, MAX_LANGUAGE_MEDIA,

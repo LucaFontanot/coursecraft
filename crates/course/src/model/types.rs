@@ -51,6 +51,7 @@ pub const CHROME_STRINGS: &[(&str, &str)] = &[
     ("tabTranscript", "Transcript"),
     ("glossarySearch", "Search the glossary"),
     ("menuSearch", "Search the menu"),
+    ("moreButtons", "More"),
     ("transcriptEmpty", "This slide has no transcript."),
     ("closeOutlineTooltip", "Close outline (Esc)"),
     ("courseComplete", "Course complete"),
@@ -1430,7 +1431,7 @@ impl From<Rect> for CropRect {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PlayerSettings {
     /// Show the bottom player bar (chrome strip). When false, no strip is
@@ -1512,6 +1513,9 @@ pub struct PlayerSettings {
     /// every field is at its default.
     #[serde(default, skip_serializing_if = "crate::CaptionStyle::is_default")]
     pub caption_style: crate::CaptionStyle,
+    /// The author's own buttons, in order. Omitted when there are none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub buttons: Vec<super::CustomButton>,
     /// Show the built-in labels in English, because the fonts in this package
     /// do not draw all of them in the course's language. Publishing sets it and
     /// importing the package clears it: an author never does. Omitted when false.
@@ -1544,6 +1548,7 @@ impl Default for PlayerSettings {
             swipe_next: true,
             keyboard_shortcuts: true,
             caption_style: crate::CaptionStyle::default(),
+            buttons: Vec::new(),
             english_labels: false,
         }
     }

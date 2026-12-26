@@ -7891,7 +7891,7 @@ pub(crate) fn render_condition_editor(
             value,
         } => {
             ui.horizontal_wrapped(|ui| {
-                condition_kind_picker(&snapshot, ui, course, depth, &mut replacement);
+                condition_kind_picker(&snapshot, ui, slide, course, depth, &mut replacement);
                 tall_combo(ui, ("var_picker", depth))
                     .selected_text(variable.as_str())
                     .show_ui(ui, |ui| {
@@ -8037,7 +8037,7 @@ pub(crate) fn render_condition_editor(
         }
         ConditionNode::ObjectState { object, state, is } => {
             ui.horizontal_wrapped(|ui| {
-                condition_kind_picker(&snapshot, ui, course, depth, &mut replacement);
+                condition_kind_picker(&snapshot, ui, slide, course, depth, &mut replacement);
                 let combo = tall_combo(ui, ("obj_state_picker", depth));
                 object_choice(
                     combo,
@@ -8070,7 +8070,7 @@ pub(crate) fn render_condition_editor(
         }
         ConditionNode::ObjectVisited { object, is } => {
             ui.horizontal_wrapped(|ui| {
-                condition_kind_picker(&snapshot, ui, course, depth, &mut replacement);
+                condition_kind_picker(&snapshot, ui, slide, course, depth, &mut replacement);
                 let combo = tall_combo(ui, ("obj_visited_picker", depth));
                 object_choice(
                     combo,
@@ -8098,21 +8098,21 @@ pub(crate) fn render_condition_editor(
         }
         ConditionNode::All(list) => {
             ui.horizontal(|ui| {
-                condition_kind_picker(&snapshot, ui, course, depth, &mut replacement);
+                condition_kind_picker(&snapshot, ui, slide, course, depth, &mut replacement);
                 ui.label(RichText::new(tl!("the following")).strong());
             });
             render_condition_group(list, ui, slide, course, depth);
         }
         ConditionNode::Any(list) => {
             ui.horizontal(|ui| {
-                condition_kind_picker(&snapshot, ui, course, depth, &mut replacement);
+                condition_kind_picker(&snapshot, ui, slide, course, depth, &mut replacement);
                 ui.label(RichText::new(tl!("the following")).strong());
             });
             render_condition_group(list, ui, slide, course, depth);
         }
         ConditionNode::Not(inner) => {
             ui.horizontal(|ui| {
-                condition_kind_picker(&snapshot, ui, course, depth, &mut replacement);
+                condition_kind_picker(&snapshot, ui, slide, course, depth, &mut replacement);
                 ui.label(RichText::new(tl!("the following")).strong());
             });
             ui.indent("not_child_indent", |ui| {
@@ -8128,9 +8128,12 @@ pub(crate) fn render_condition_editor(
 /// Kind selector shown on every condition node (including the root). Sets `replacement` when
 /// the user picks a different kind. Kinds whose conversion would nest deeper than
 /// [`coursecraft_course::MAX_CONDITION_DEPTH`] are not offered.
+///
+/// A slide without an id stands for every slide: nothing can be asked about its objects.
 fn condition_kind_picker(
     node: &ConditionNode,
     ui: &mut Ui,
+    slide: &Slide,
     course: &Course,
     depth: usize,
     replacement: &mut Option<ConditionNode>,
@@ -8141,6 +8144,13 @@ fn condition_kind_picker(
         .width(130.0)
         .show_ui(ui, |ui| {
             for kind in ConditionKind::ALL {
+                let asks_object = matches!(
+                    kind,
+                    ConditionKind::ObjectState | ConditionKind::ObjectVisited
+                );
+                if asks_object && slide.id.is_empty() {
+                    continue;
+                }
                 if kind != current {
                     let converted = node.convert_to(kind, course);
                     // The deepest leaf of this subtree sits at `depth + converted.depth() - 1`.

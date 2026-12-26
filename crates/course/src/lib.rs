@@ -159,7 +159,9 @@ pub use transcript::{
 pub use transcript_sync::{
     SyncProposal, SyncTarget, clip_transcript_segments, plan_sync, plan_sync_segmented,
 };
-pub use trigger_words::{condition_sentence, navigation_sentences, trigger_sentence};
+pub use trigger_words::{
+    condition_sentence, custom_button_sentences, navigation_sentences, trigger_sentence,
+};
 
 pub use audit::{
     AuditFinding, AuditReport, AuditSeverity, BUTTON_DARK_INK, ContrastCheck, ContrastStatus,
@@ -258,6 +260,10 @@ pub use model::{
     CourseLanguage, LanguageFile, MAX_COURSE_ID_CHARS, MAX_COURSE_LANGUAGES, MAX_LANGUAGE_MEDIA,
     MAX_LANGUAGE_NAME_CHARS, MAX_LANGUAGE_TEXTS, MAX_LANGUAGES_BYTES, MAX_TRANSLATION_BYTES,
     MAX_UNIT_ID_BYTES, Translation, match_language, same_language_tag,
+};
+pub use model::{
+    CustomButton, CustomButtonPlace, CustomButtonStep, MAX_CUSTOM_BUTTON_LABEL_BYTES,
+    MAX_CUSTOM_BUTTON_STEPS, MAX_CUSTOM_BUTTONS,
 };
 pub use model::{MAX_MEDIA_RATE, MIN_MEDIA_RATE, is_normal_media_rate, sane_media_rate};
 pub use model::{MAX_MOTION_REPEAT, MOTION_SPEED_RANGE};
@@ -1885,6 +1891,8 @@ mod m41_cursor_tests;
 mod m51_logic_guard_tests;
 #[cfg(test)]
 mod m57_trigger_validation_tests;
+#[cfg(test)]
+mod m58_custom_button_tests;
 #[cfg(test)]
 mod m58_menu_tests;
 #[cfg(test)]

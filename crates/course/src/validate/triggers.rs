@@ -423,7 +423,7 @@ fn check_event(course: &Course, cx: &mut Ctx<'_>, slide: &Slide, e: &Event) {
     }
 }
 
-fn check_action(
+pub(super) fn check_action(
     course: &Course,
     cx: &mut Ctx<'_>,
     slide: &Slide,

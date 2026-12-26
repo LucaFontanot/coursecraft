@@ -3617,6 +3617,34 @@ fn target_node(
                     None,
                     None,
                 ),
+                ChromeButton::Custom(id) => (
+                    course
+                        .player
+                        .buttons
+                        .iter()
+                        .find(|own| &own.id == id)
+                        .map(|own| player.display_text(&own.label))
+                        .unwrap_or_default(),
+                    frame
+                        .chrome_rect(button)
+                        .or_else(|| frame.strip_rect())
+                        .unwrap_or(Rect::NOTHING),
+                    AccessRole::Button,
+                    None,
+                    None,
+                    None,
+                ),
+                ChromeButton::MoreButtons => (
+                    course.chrome_string("moreButtons").to_owned(),
+                    frame
+                        .chrome_rect(button)
+                        .or_else(|| frame.strip_rect())
+                        .unwrap_or(Rect::NOTHING),
+                    AccessRole::Button,
+                    None,
+                    None,
+                    None,
+                ),
                 ChromeButton::DrawerTab(tab) => (
                     course.chrome_string(tab.label_key()).to_owned(),
                     frame
@@ -3731,6 +3759,7 @@ fn target_node(
                 expanded: match button {
                     ChromeButton::CaptionStyle => Some(frame.caption_menu_open()),
                     ChromeButton::Language => Some(frame.languages.is_open()),
+                    ChromeButton::MoreButtons => Some(frame.more_buttons_open()),
                     ChromeButton::BarTab(tab) => Some(
                         frame.drawer_open()
                             && frame.focus().drawer_view().effective_tab(course) == *tab,
@@ -3770,6 +3799,8 @@ fn chrome_key(button: &ChromeButton) -> String {
         ChromeButton::Submit => "submit".to_owned(),
         ChromeButton::Speed => "speed".to_owned(),
         ChromeButton::BarTab(tab) => format!("bar-tab:{}", tab.label_key()),
+        ChromeButton::Custom(id) => format!("own-button:{id}"),
+        ChromeButton::MoreButtons => "more-buttons".to_owned(),
         ChromeButton::DrawerTab(tab) => format!("drawer-tab:{}", tab.label_key()),
         ChromeButton::ResourceRow(id) => format!("resource:{id}"),
         ChromeButton::GlossarySearch => "glossary-search".to_owned(),

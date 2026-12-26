@@ -44,6 +44,8 @@ Course
 │                            text_color="#FFFFFF", background_color="#000000", background_opacity=78 (0..=100),
 │                            position=bottom (bottom|top)} (each field and the whole object omitted at its default;
 │                            hostile values clamp or fall back to the default on load),
+│                    buttons[]? {id, label, place=bar (bar|tab), steps[] {action, condition?}}
+│                            (your own player buttons, at most 8; omitted when none),
 │                    english_labels=false (published packages only: the built-in labels show in
 │                            English, see Localisation; omitted when false)}
 ├─ resources[]?     {id, title, target: {kind:"url", url (http|https|mailto)} | {kind:"file", src}}
@@ -1367,6 +1369,8 @@ Unset `output` (and no legacy `image_quality`) means Original, so a course saved
 ## Player layout and look
 
 `player.layout` picks how the player arranges its parts: `classic` (default) lets the slide fill the frame and opens the menu as a drawer over it; `sidebar` keeps the menu open in a column at the left, with the slide and the control strip beside it and no menu button on the strip; `sidebar_right` does the same at the right (both change sides in a right-to-left course); `top_bar` draws the control strip over the slide, with a tab for the menu and for each list the course has. A player without its bar is `show_bar: false`, whatever the layout: the checker then warns about each slide with no way on. The column needs the player bar and the slide menu (`show_bar`, `show_menu`, including their per-slide values); without them, and in a frame narrower than 720 or shorter than 480 points (phones, either way up), the player uses the classic layout. `player.cover` is a picture the published web player shows behind its Play button before the course starts (see `docs/spec/triggers.md`, Start gate). Both are set with `course.set_player`; `cover`, like `logo`, must be a safe relative path to an image.
+
+`player.buttons` are the author's own buttons, edited with `player.button_add`, `player.button_update`, `player.button_move` and `player.button_remove`. What a press does is in `docs/spec/triggers.md`, Your own player buttons. A label is required, at most 200 bytes, and is a text to translate with the id `player_button/<id>/label`. A button has at most 20 steps, and the scripts of all the buttons together at most 64 KiB. Deleting a slide or a scene removes the steps that name it, and a button that is left with none; a variable that a step uses cannot be deleted. Importing a player preset leaves out the steps that name a slide, scene or variable the course does not have, and says so.
 
 `theme.player` is what the player is drawn with. Every field but `bar` and `bar_text` is omitted at its default, so a course that sets none saves as before.
 

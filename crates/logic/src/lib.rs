@@ -665,6 +665,10 @@ pub enum Input {
     OpenMenuLink {
         entry: String,
     },
+    /// The learner pressed one of the author's own player buttons.
+    CustomButton {
+        button: String,
+    },
     /// The learner picked a playback speed. Snapped to an allowed rate.
     SetSpeed {
         rate: f32,
@@ -4564,6 +4568,8 @@ mod m57_start_value_tests;
 mod m57_variable_tests;
 #[cfg(test)]
 mod m57_visited_tests;
+#[cfg(test)]
+mod m58_custom_button_tests;
 #[cfg(test)]
 mod m58_menu_tests;
 #[cfg(test)]

@@ -139,7 +139,7 @@ impl LanguagePicker {
     }
 }
 
-fn opaque(color: Color32) -> Color32 {
+pub(super) fn opaque(color: Color32) -> Color32 {
     let [r, g, b, _] = color.to_srgba_unmultiplied();
     Color32::from_rgb(r, g, b)
 }
@@ -310,7 +310,7 @@ pub(super) fn draw_gate_button(
 
 /// Where the menu goes: above its button when it fits there, else below, and
 /// never outside the frame. A long list scrolls.
-fn menu_rect(full: Rect, anchor: Rect, width: f32, rows: usize) -> Rect {
+pub(super) fn menu_rect(full: Rect, anchor: Rect, width: f32, rows: usize) -> Rect {
     let wanted = ROW * rows as f32 + PAD * 2.0;
     let above = anchor.top() - full.top() - 12.0;
     let below = full.bottom() - anchor.bottom() - 12.0;

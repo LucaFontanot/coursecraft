@@ -574,6 +574,8 @@ pub(crate) fn go_to(editor: &mut Editor, hit: &Hit) {
         editor.open_player_window_at(crate::player_window::PlayerCategory::Labels, false);
     } else if hit.field.starts_with("menu/") {
         editor.open_player_window_at(crate::player_window::PlayerCategory::Menu, false);
+    } else if hit.field.starts_with("player_button/") {
+        editor.open_player_window_at(crate::player_window::PlayerCategory::Buttons, false);
     } else if hit.field.starts_with("resource/") {
         editor.open_player_window_at(crate::player_window::PlayerCategory::Resources, false);
     } else {

@@ -125,7 +125,7 @@ a tab of it: each has one window, opened from the command that names it.
 
 | Settings | Window |
 |---|---|
-| Layout, player bar, controls, navigation, swipe, keyboard shortcuts, Next unlocks, seekbar, logo, menu, menu access, slides in the menu, your own menu (order, levels, headings, links, numbers, search), transcript, resources, glossary, player colours, captions, text labels, Save Player…, Import Player… | **Player** (Home › Player; the Player link in Publish) |
+| Layout, player bar, controls, navigation, swipe, keyboard shortcuts, Next unlocks, seekbar, logo, menu, menu access, slides in the menu, your own menu (order, levels, headings, links, numbers, search), transcript, resources, glossary, your own buttons and what they do, player colours, captions, text labels, Save Player…, Import Player… | **Player** (Home › Player; the Player link in Publish) |
 | Theme colour slots, recolouring, free palette, Reset to defaults | **Theme colours** (Design › Colours; the status bar theme pill): Text and background, Accents, Links, Palette |
 | Theme fonts and weights | **Create New Theme Fonts** (Design › Fonts) |
 | Title, course ID, language, slide count, slide size | **Course Info** › General (File › Course Info…; Design › Setup ↘) |

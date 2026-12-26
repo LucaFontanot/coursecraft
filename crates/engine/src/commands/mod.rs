@@ -16,6 +16,7 @@ mod component;
 mod contrast;
 mod course;
 mod csv_import;
+mod custom_buttons;
 mod design;
 #[cfg(test)]
 pub(crate) use design::{design_fit_work, reset_design_fit_work};
@@ -2810,6 +2811,50 @@ static REGISTRY: &[Command] = &[
         scope: UndoScope::CourseHeader,
         slide_validation: false,
         run: menu::menu_entry_remove,
+    },
+    Command {
+        id: "player.button_add",
+        label: "Add a player button",
+        menu: "",
+        shortcut: None,
+        params: r##"{"label": string, "place"?: "bar"|"tab", "steps"?: [{"action": Action, "condition"?: condition}], "at"?: usize}"##,
+        mutates: true,
+        scope: UndoScope::CourseHeader,
+        slide_validation: false,
+        run: custom_buttons::button_add,
+    },
+    Command {
+        id: "player.button_update",
+        label: "Edit a player button",
+        menu: "",
+        shortcut: None,
+        params: r##"{"id": id, "label"?: string, "place"?: "bar"|"tab", "steps"?: [{"action": Action, "condition"?: condition}]}"##,
+        mutates: true,
+        scope: UndoScope::CourseHeader,
+        slide_validation: false,
+        run: custom_buttons::button_update,
+    },
+    Command {
+        id: "player.button_move",
+        label: "Move a player button",
+        menu: "",
+        shortcut: None,
+        params: r#"{"id": id, "to": usize}"#,
+        mutates: true,
+        scope: UndoScope::CourseHeader,
+        slide_validation: false,
+        run: custom_buttons::button_move,
+    },
+    Command {
+        id: "player.button_remove",
+        label: "Remove a player button",
+        menu: "",
+        shortcut: None,
+        params: r##"{"id": id}"##,
+        mutates: true,
+        scope: UndoScope::CourseHeader,
+        slide_validation: false,
+        run: custom_buttons::button_remove,
     },
     Command {
         id: "resource.add",

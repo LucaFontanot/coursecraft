@@ -679,6 +679,7 @@ pub struct CourseSettingsState {
     pub logo: Option<String>,
     pub resources: crate::resources_ui::ResourceBuffers,
     pub menu: crate::menu_tree_ui::MenuBuffers,
+    pub buttons: crate::player_buttons_ui::ButtonBuffers,
     pub navigation: NavMode,
     pub next_requires: NextRequirement,
     pub seekbar: SeekbarBehaviour,
@@ -750,6 +751,7 @@ impl CourseSettingsState {
             .unwrap_or_default();
         self.resources.sync(course);
         self.menu.sync(course);
+        self.buttons.sync(course);
         self.navigation = course.player.navigation;
         self.next_requires = course.player.next_requires.clone();
         self.seekbar = course.player.seekbar;

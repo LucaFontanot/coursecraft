@@ -22,7 +22,7 @@ pub const MAX_PLAYER_PRESET_BYTES: usize = 512 * 1024;
 /// A portable player preset (`.ccplayer.json`) capturing player layout,
 /// chrome theme colours/mode, and chrome text overrides. Cover and logo
 /// are stored by project-relative path reference only.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PlayerPreset {
     pub version: u32,

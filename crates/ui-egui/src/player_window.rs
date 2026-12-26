@@ -41,6 +41,8 @@ pub enum PlayerCategory {
     Menu,
     Resources,
     Glossary,
+    /// The author's own buttons and what they do.
+    Buttons,
     /// Dark or light, and the bar's colours.
     Colours,
     /// How captions look by default.
@@ -50,11 +52,12 @@ pub enum PlayerCategory {
 }
 
 impl PlayerCategory {
-    pub const ALL: [Self; 7] = [
+    pub const ALL: [Self; 8] = [
         Self::Features,
         Self::Menu,
         Self::Resources,
         Self::Glossary,
+        Self::Buttons,
         Self::Colours,
         Self::Captions,
         Self::Labels,
@@ -68,6 +71,7 @@ impl PlayerCategory {
             Self::Menu => "Menu",
             Self::Resources => "Resources",
             Self::Glossary => "Glossary",
+            Self::Buttons => "Buttons",
             Self::Colours => "Colours",
             Self::Captions => "Captions",
             Self::Labels => "Text labels",
@@ -81,6 +85,7 @@ impl PlayerCategory {
             Self::Menu => Icon::List,
             Self::Resources => Icon::FolderOpen,
             Self::Glossary => Icon::Article,
+            Self::Buttons => Icon::HandPointing,
             Self::Colours => Icon::Palette,
             Self::Captions => Icon::Subtitles,
             Self::Labels => Icon::TextT,
@@ -90,7 +95,7 @@ impl PlayerCategory {
     /// The part of the player that shows this category's settings.
     fn pane(self) -> PreviewPane {
         match self {
-            Self::Features | Self::Colours | Self::Labels => PreviewPane::Slide,
+            Self::Features | Self::Buttons | Self::Colours | Self::Labels => PreviewPane::Slide,
             Self::Menu => PreviewPane::Drawer(DrawerTab::Menu),
             Self::Resources => PreviewPane::Drawer(DrawerTab::Resources),
             Self::Glossary => PreviewPane::Drawer(DrawerTab::Glossary),
@@ -239,6 +244,7 @@ impl PlayerWindow {
         let mut runs = pending_player_edits(&self.settings, course);
         runs.extend(self.settings.resources.pending(course));
         runs.extend(self.settings.menu.pending(course));
+        runs.extend(self.settings.buttons.pending(course));
         let mut bar = serde_json::Map::new();
         for (key, draft, saved) in [
             ("bar", &self.bar, &course.theme.player.bar.0),
@@ -520,6 +526,7 @@ fn show_options(editor: &mut Editor, ui: &mut Ui, window: &mut PlayerWindow) {
         PlayerCategory::Menu => show_menu(ui, window),
         PlayerCategory::Resources => show_resources(editor, ui, window),
         PlayerCategory::Glossary => show_glossary(ui, window),
+        PlayerCategory::Buttons => show_buttons(ui, window),
         PlayerCategory::Colours => show_colours(editor, ui, window),
         PlayerCategory::Captions => show_captions(editor, ui, window),
         PlayerCategory::Labels => show_labels(ui, window),
@@ -940,6 +947,19 @@ fn show_glossary(ui: &mut Ui, window: &mut PlayerWindow) {
         window.run(id, params);
     }
     window.pane = window.category.pane();
+}
+
+fn show_buttons(ui: &mut Ui, window: &mut PlayerWindow) {
+    if !window.settings.show_bar {
+        ui.colored_label(
+            palette(ui.ctx()).warning,
+            crate::tl!("Turn on Show the player bar first"),
+        );
+    }
+    let runs = window.settings.buttons.show(ui, &window.draft.course);
+    for (id, params) in runs {
+        window.run(id, params);
+    }
 }
 
 fn show_colours(editor: &mut Editor, ui: &mut Ui, window: &mut PlayerWindow) {

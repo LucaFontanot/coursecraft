@@ -11,6 +11,7 @@ use crate::{
     StateExtraKind, ValueKind,
 };
 
+mod custom_buttons;
 mod languages;
 mod menu;
 mod objects;
@@ -688,6 +689,10 @@ impl Course {
             return;
         }
         menu::check_menu(self, cx);
+        if cx.should_stop() {
+            return;
+        }
+        custom_buttons::check_custom_buttons(self, cx);
         if cx.should_stop() {
             return;
         }

@@ -24,7 +24,7 @@ use crate::{
 };
 
 macro_rules! define_walk {
-    ($course_fn:ident, $slide_fn:ident, $object_fn:ident, $trigger_fn:ident, $condition_fn:ident, $value_fn:ident; $($m:tt)?) => {
+    ($course_fn:ident, $slide_fn:ident, $object_fn:ident, $trigger_fn:ident, $step_fn:ident, $condition_fn:ident, $value_fn:ident; $($m:tt)?) => {
         fn $value_fn(value: & $($m)? ValueSource, f: &mut dyn FnMut(& $($m)? String)) {
             match value {
                 ValueSource::Constant(_) => {}
@@ -101,6 +101,18 @@ macro_rules! define_walk {
             }
         }
 
+        fn $step_fn(step: & $($m)? crate::CustomButtonStep, f: &mut dyn FnMut(& $($m)? String)) {
+            if let Action::SetVariable { variable, value, .. } = & $($m)? step.action {
+                f(variable);
+                if let Some(value) = value {
+                    $value_fn(value, f);
+                }
+            }
+            if let Some(condition) = & $($m)? step.condition {
+                $condition_fn(condition, f);
+            }
+        }
+
         fn $condition_fn(condition: & $($m)? Condition, f: &mut dyn FnMut(& $($m)? String)) {
             match condition {
                 Condition::All(list) | Condition::Any(list) => {
@@ -118,7 +130,7 @@ macro_rules! define_walk {
         }
 
         /// Visit every variable name stored in a field of `course`: the Next
-        /// rule, the completion variable, then scene slides, masters, templates, components and
+        /// rule, the completion variable, the author's own player buttons, then scene slides, masters, templates, components and
         /// bank slides.
         pub fn $course_fn(course: & $($m)? Course, f: &mut dyn FnMut(& $($m)? String)) {
             if let NextRequirement::Variable { name } = & $($m)? course.player.next_requires {
@@ -126,6 +138,11 @@ macro_rules! define_walk {
             }
             if let Some(name) = & $($m)? course.tracking.variable {
                 f(name);
+            }
+            for button in & $($m)? course.player.buttons {
+                for step in & $($m)? button.steps {
+                    $step_fn(step, f);
+                }
             }
             for scene in & $($m)? course.scenes {
                 for slide in & $($m)? scene.slides {
@@ -153,8 +170,8 @@ macro_rules! define_walk {
     };
 }
 
-define_walk!(visit_variable_fields, slide_fields, object_fields, trigger_fields, condition_fields, value_fields;);
-define_walk!(visit_variable_fields_mut, slide_fields_mut, object_fields_mut, trigger_fields_mut, condition_fields_mut, value_fields_mut; mut);
+define_walk!(visit_variable_fields, slide_fields, object_fields, trigger_fields, step_fields, condition_fields, value_fields;);
+define_walk!(visit_variable_fields_mut, slide_fields_mut, object_fields_mut, trigger_fields_mut, step_fields_mut, condition_fields_mut, value_fields_mut; mut);
 
 /// How many times each variable name is used in `course`: stored fields plus
 /// `%Name%` references in text. Names that are not variables (built-ins,

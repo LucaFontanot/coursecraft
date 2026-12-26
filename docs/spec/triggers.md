@@ -95,6 +95,7 @@ The renderer sends `Input`s. The runtime turns them into events and queues them:
 | `jump {slide}` | no event; jumps to the slide id (see Run JavaScript) |
 | `next` / `previous` / `go_to` / `swipe_next` / `swipe_previous` | player chrome navigation (when enabled in `player`) |
 | `next` / `previous` / `swipe_next` / `swipe_previous` / `submit` / `menu` | also `player_button_pressed` when the button works (see Player buttons) |
+| `custom_button {button}` | no event; runs the steps of one of the author's own player buttons (see Your own player buttons) |
 | `open_menu_link {entry}` | no event; opens the address of a menu entry (see Menu tree) |
 | `player_pause` / `player_resume` | no event; the learner's pause flag (see Learner pause, resume and seek) |
 | `player_seek {ms}` | no event; moves the clock of the timeline the seekbar targets (see Learner pause, resume and seek) |
@@ -1096,6 +1097,19 @@ A course with `menu` entries (see `course-model.md`, Menu tree) shows them in th
 - **Search.** With `search` on, the drawer has a field over the rows. It keeps each row whose number and title contain the text, ignoring case, with all that is under it and the rows it sits under.
 - **Chrome.** Headings are read by a screen reader and are not stops of the keyboard. Links are read as links. Rows the learner cannot open keep the lock, stay in the focus order and do nothing.
 - **Validation.** Ids are unique; levels, titles, slides and links are checked as `course-model.md` says. A menu whose entries are all hidden gives a warning, as do slides that no entry names and that are not hidden from navigation. For a slide without another way out, the menu counts only when a shown entry for another slide is open to all.
+
+## Your own player buttons
+
+`player.buttons` holds up to 8 buttons the author adds to the player. Each has a label and up to 20 steps; a step is an action with an optional condition. The buttons are the same on every slide.
+
+- **What a step may do**: `jump_to_slide`, `lightbox_slide`, `set_variable`, `stop_all_media`, `print_slide`, `complete_course`, `exit_course`, `restart_course`, `open_url`, `run_javascript`. A condition may only compare variables. Objects, layers, timelines, timers and questions belong to one slide, so a step that names one is refused; a file that holds one anyway gets a warning in play and the step does nothing.
+- **A press** (`custom_button {button}`) runs the steps in order. The condition of a step is read when its turn comes, so it sees what the steps before it set. When a step leaves the slide, opens a lightbox or ends the course, the steps after it are dropped. The steps count towards the limit of actions of one input. Events they cause (`variable_changes`) are processed after the last step.
+- **Navigation**: a jump goes where a `jump_to_slide` trigger would. The course's navigation mode, a slide hidden from navigation and a locked Next do not stop it: a button is the author's choice, as a trigger is. A lightbox of the slide on screen does nothing.
+- **Where they show**: `place: "bar"` puts the button on the player bar, before the title. `place: "tab"` puts it under the tabs of the menu panel; on a slide without the menu, and in the top bar layout, it goes on the bar. Where the bar has no room for all of them, one More button takes their place and opens a list of them, which Escape, a press outside it and moving the focus away close. A slide without the player bar has none; the checker warns when that is every slide.
+- **When they work**: from the start of the course to its end, also while the learner has paused and in an answer review. While a dialog layer, a lightbox, an enlarged picture or a video window is open they do nothing, and they are not in the reading order.
+- **Keyboard**: each is a stop in the focus order, after the player's tabs. A key held down presses it once.
+- **A learner is never stuck**: the check for slides without a way on counts a button that jumps on or leaves the course. A slide that a button opens counts as reachable where the bar shows.
+- Nothing of them is saved with the progress. Their labels are translated with the course.
 
 ## Player navigation modes
 

@@ -35,6 +35,7 @@ mod m104_s8_tests;
 mod caption_menu;
 pub(crate) use caption_menu::paint_caption;
 mod bar_tabs;
+pub(crate) mod custom_buttons;
 mod language_menu;
 pub(crate) mod look;
 mod menu_tree;
@@ -300,6 +301,8 @@ pub struct PlayerFrame {
     drawer_view: DrawerView,
     /// Move egui focus into the open tab's search field on the next draw.
     focus_glossary_search: bool,
+    /// The list of the author's own buttons that the More button opens.
+    more_menu: custom_buttons::MoreMenu,
     caption: Option<crate::media_driver::CaptionFrame>,
     last_activity: f64,
     last_time: f64,
@@ -371,6 +374,7 @@ impl Default for PlayerFrame {
             last_logo: None,
             drawer_view: DrawerView::default(),
             focus_glossary_search: false,
+            more_menu: custom_buttons::MoreMenu::default(),
             caption: None,
             last_activity: 0.0,
             last_time: 0.0,
@@ -546,6 +550,12 @@ impl PlayerFrame {
         self.caption_languages
             .get(index)
             .map(|option| option.name.as_str())
+    }
+
+    /// Whether the list of the author's own buttons is open.
+    #[must_use]
+    pub fn more_buttons_open(&self) -> bool {
+        self.more_menu.open
     }
 
     /// Whether captions are turned on.
@@ -736,6 +746,7 @@ impl PlayerFrame {
         self.caption = None;
         self.caption_menu_open = false;
         self.languages.close();
+        self.more_menu.close();
         self.last_activity = 0.0;
         self.last_time = 0.0;
         self.initialized = false;
@@ -944,6 +955,14 @@ impl PlayerFrame {
             .map_or(ChromeVisibility::none(), |l| l.visible);
         visibility.can_restart = self.can_restart;
         visibility.docked_menu = docked;
+        if !visibility.more || !player.custom_buttons_enabled() {
+            self.more_menu.close();
+        }
+        if !gated && !self.ended && self.more_menu.open {
+            self.focus.flush_external_keys(ui);
+            self.more_menu.take_escape(ui);
+        }
+        visibility.more_open = self.more_menu.open;
         self.focus.set_chrome_visibility(visibility);
         self.last_chrome.clear();
         if let Some(layout) = &layout {
@@ -961,6 +980,7 @@ impl PlayerFrame {
                 (crate::focus::ChromeButton::Language, layout.language),
                 (crate::focus::ChromeButton::Speed, layout.speed),
                 (crate::focus::ChromeButton::Outline, layout.outline),
+                (crate::focus::ChromeButton::MoreButtons, layout.more),
                 (crate::focus::ChromeButton::Previous, layout.previous),
                 (crate::focus::ChromeButton::Next, layout.next),
                 (crate::focus::ChromeButton::Submit, layout.submit),
@@ -973,6 +993,10 @@ impl PlayerFrame {
             for (tab, rect) in &layout.tabs {
                 self.last_chrome
                     .push((crate::focus::ChromeButton::BarTab(*tab), *rect));
+            }
+            for (id, rect) in &layout.custom {
+                self.last_chrome
+                    .push((crate::focus::ChromeButton::Custom(id.clone()), *rect));
             }
         }
         let pointer_hovered = view.hovered_object().map(str::to_owned);
@@ -1028,6 +1052,9 @@ impl PlayerFrame {
                     crate::focus::ChromeRequest::FocusGlossarySearch => {
                         self.focus_glossary_search = true;
                     }
+                    crate::focus::ChromeRequest::ToggleMoreButtons => {
+                        self.more_menu.open = !self.more_menu.open;
+                    }
                     crate::focus::ChromeRequest::ToggleLanguageMenu => {
                         self.languages.activate();
                     }
@@ -1071,6 +1098,16 @@ impl PlayerFrame {
             )
         {
             self.languages.close();
+        }
+        if self.focus.keyboard_mode()
+            && !matches!(
+                self.focus.chrome_focused(),
+                Some(
+                    crate::focus::ChromeButton::MoreButtons | crate::focus::ChromeButton::Custom(_)
+                )
+            )
+        {
+            self.more_menu.close();
         }
         // Object focus only matters while the learner is working by keyboard.
         // Report what the runtime does not already know, including clearing it
@@ -1190,6 +1227,7 @@ impl PlayerFrame {
             covered.push(slide_area);
         }
         covered.extend(self.languages.popup);
+        covered.extend(self.more_menu.popup);
         view.set_reduced_motion(self.reduced_motion);
         let slide_inputs = show_slide(ui, player, view, media, slide_rect, &covered);
         self.focus.set_video_bars(view.last_video_bars().to_vec());
@@ -1401,6 +1439,17 @@ impl PlayerFrame {
                     &mut self.drawer_view,
                     &self.focus,
                 );
+                custom_buttons::draw(
+                    ui,
+                    player,
+                    full,
+                    l,
+                    self.strip_opacity,
+                    &mut self.more_menu,
+                    &self.focus,
+                    &mut self.last_chrome,
+                    &mut inputs,
+                );
                 self.hand_menu_press_to_triggers(player, menu_was_open, &mut inputs);
             } else {
                 self.last_strip_rect = None;
@@ -1479,6 +1528,15 @@ impl PlayerFrame {
             && !notice_banner.as_ref().is_some_and(|l| l.rect.contains(pos))
             && !review_banner.as_ref().is_some_and(|l| l.rect.contains(pos))
         {
+            self.drawer_open = false;
+        }
+
+        // A press of one of the author's own buttons shuts the list or the menu it was in.
+        if inputs
+            .iter()
+            .any(|input| matches!(input, Input::CustomButton { .. }))
+        {
+            self.more_menu.close();
             self.drawer_open = false;
         }
 
@@ -1587,6 +1645,7 @@ impl PlayerFrame {
         let restart = std::mem::take(&mut self.restart);
         if !gated && (layout.is_none() || self.strip_opacity <= 0.01) {
             self.languages.close();
+            self.more_menu.close();
         }
         FrameOutput {
             inputs,
@@ -2627,6 +2686,10 @@ struct StripLayout {
     outline: Option<Rect>,
     /// The tabs of the top bar layout, in place of `outline`.
     tabs: Vec<(DrawerTab, Rect)>,
+    /// The author's own buttons, where they fit.
+    custom: Vec<(String, Rect)>,
+    /// The More button, in place of `custom`.
+    more: Option<Rect>,
     /// The strip runs over the slide, not under it.
     top: bool,
     title: Option<Rect>,
@@ -2831,10 +2894,28 @@ fn strip_layout(
     };
     let tabs_width = bar_tabs::total_width(&bar_tabs);
     let mut show_tabs = show_menu && !bar_tabs.is_empty();
-    let menu_width = |show_menu: bool, show_tabs: bool| match (show_menu, show_tabs) {
-        (false, _) => 0.0,
-        (true, true) => tabs_width,
-        (true, false) => STRIP_BUTTON,
+    let own_buttons = custom_buttons::widths(ui, player);
+    let own_width = custom_buttons::total_width(&own_buttons);
+    let mut show_own = !own_buttons.is_empty();
+    let mut show_more = show_own;
+    // The menu button or the tabs, and the author's own buttons beside them.
+    let menu_width = |show_menu: bool, show_tabs: bool, show_own: bool, show_more: bool| {
+        let menu = match (show_menu, show_tabs) {
+            (false, _) => 0.0,
+            (true, true) => tabs_width,
+            (true, false) => STRIP_BUTTON,
+        };
+        let own = match (show_own, show_more) {
+            (true, _) => own_width,
+            (false, true) => STRIP_BUTTON,
+            (false, false) => 0.0,
+        };
+        let gap = if menu > 0.0 && own > 0.0 {
+            STRIP_GAP
+        } else {
+            0.0
+        };
+        menu + gap + own
     };
 
     loop {
@@ -2846,7 +2927,7 @@ fn strip_layout(
             show_captions,
             show_caption_style,
             show_language,
-            menu_width(show_menu, show_tabs),
+            menu_width(show_menu, show_tabs, show_own, show_more),
             show_nav,
             show_title,
             show_counter,
@@ -2869,6 +2950,7 @@ fn strip_layout(
         let dropped = [
             &mut show_title,
             &mut show_counter,
+            &mut show_own,
             &mut show_tabs,
             &mut show_speed,
             &mut show_fullscreen,
@@ -2880,6 +2962,7 @@ fn strip_layout(
             &mut show_volume,
             &mut show_seekbox,
             &mut show_language,
+            &mut show_more,
             &mut show_menu,
             &mut show_nav,
         ]
@@ -2901,7 +2984,7 @@ fn strip_layout(
         show_captions,
         show_caption_style,
         show_language,
-        menu_width(show_menu, show_tabs),
+        menu_width(show_menu, show_tabs, show_own, show_more),
         show_nav,
         show_title,
         show_counter,
@@ -2929,7 +3012,7 @@ fn strip_layout(
         show_captions,
         show_caption_style,
         show_language,
-        menu_width(show_menu, show_tabs),
+        menu_width(show_menu, show_tabs, show_own, show_more),
         show_nav,
         show_title,
         show_counter,
@@ -2984,6 +3067,8 @@ fn strip_layout(
     let language = show_language.then(|| place(STRIP_BUTTON));
     let speed = show_speed.then(|| place(SPEED_BUTTON));
     let outline = (show_menu && !show_tabs).then(|| place(STRIP_BUTTON));
+    let own_area = show_own.then(|| place(own_width));
+    let more = (!show_own && show_more).then(|| place(STRIP_BUTTON));
     let title = show_title.then(|| place(title_width));
     let counter = show_counter.then(|| place(counter_width));
     let previous = show_nav.then(|| place(STRIP_BUTTON));
@@ -2996,6 +3081,11 @@ fn strip_layout(
     // Keyboard meanings do not change (see draw_secondary_controls).
     let rtl = player_is_rtl(player);
     let language = language.map(|item| if rtl { mirror_rect_x(item, rect) } else { item });
+    let more = more.map(|item| if rtl { mirror_rect_x(item, rect) } else { item });
+    let custom = own_area.map_or_else(Vec::new, |area| {
+        let area = if rtl { mirror_rect_x(area, rect) } else { area };
+        custom_buttons::place(area, &own_buttons, rtl)
+    });
     let tabs = tabs_area.map_or_else(Vec::new, |area| {
         let area = if rtl { mirror_rect_x(area, rect) } else { area };
         bar_tabs::place(area, &bar_tabs, rtl)
@@ -3072,6 +3162,9 @@ fn strip_layout(
         language: language.is_some(),
         outline: outline.is_some(),
         tabs: !tabs.is_empty(),
+        custom: !custom.is_empty(),
+        more: more.is_some(),
+        more_open: false,
         previous: previous.is_some(),
         next: next.is_some(),
         submit: submit.is_some(),
@@ -3095,6 +3188,8 @@ fn strip_layout(
         language,
         outline,
         tabs,
+        custom,
+        more,
         top: top_bar,
         title,
         counter,
@@ -4998,6 +5093,16 @@ fn draw_drawer(
         );
         child.add_space(6.0);
     }
+    custom_buttons::draw_in_panel(
+        &mut child,
+        player,
+        pal,
+        accent,
+        progress >= 1.0 && interactive,
+        focus,
+        chrome,
+        inputs,
+    );
     if tab != DrawerTab::Menu {
         draw_content_tab(
             &mut child,
@@ -5683,6 +5788,8 @@ pub fn show_loading_text(ui: &mut Ui, title: &str, loading: &str) {
     ui.ctx().request_repaint();
 }
 
+#[cfg(test)]
+mod custom_button_tests;
 #[cfg(test)]
 mod language_menu_tests;
 #[cfg(test)]

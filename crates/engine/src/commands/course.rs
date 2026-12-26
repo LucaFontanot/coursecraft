@@ -542,7 +542,25 @@ pub(super) fn course_import_player(s: &mut Session, p: &Json) -> Result<Json> {
         next_player.next_requires = s.course.player.next_requires.clone();
     }
 
+    let mut buttons = std::mem::take(&mut next_player.buttons);
+    for button in &mut buttons {
+        let before = button.steps.len();
+        button
+            .steps
+            .retain(|step| s.course.has_what_step_names(step));
+        let gone = before.saturating_sub(button.steps.len());
+        if gone > 0 {
+            skipped.push(format!(
+                "button {:?}: {gone} step(s) name a slide, scene or variable not in this course",
+                button.label
+            ));
+        }
+    }
+    next_player.buttons = buttons;
+
+    let old_buttons = std::mem::take(&mut s.course.player.buttons);
     s.course.player = next_player;
+    super::custom_buttons::forget_old_labels(&mut s.course, &old_buttons);
     s.course.theme.player = preset.theme;
     s.course.strings = cleaned_strings;
 
@@ -1399,7 +1417,7 @@ pub(super) fn course_replace(s: &mut Session, p: &Json) -> Result<Json> {
 }
 
 /// True for a string that validation rejects when it is blank: the course
-/// title, a glossary term, a resource or menu entry title, a fill-in accepted answer and a
+/// title, a glossary term, a resource or menu entry title, the label of a player button, a fill-in accepted answer and a
 /// matching pair side. Also a player label, which would leave a button without a name.
 fn is_required_non_empty(location: &Location) -> bool {
     if location.object.is_some() || location.layer.is_some() {
@@ -1411,7 +1429,8 @@ fn is_required_non_empty(location: &Location) -> bool {
             || field.starts_with(PLAYER_LABEL_PREFIX)
             || (field.starts_with("glossary/") && field.ends_with("/term"))
             || (field.starts_with("resource/") && field.ends_with("/title"))
-            || (field.starts_with("menu/") && field.ends_with("/title"));
+            || (field.starts_with("menu/") && field.ends_with("/title"))
+            || (field.starts_with("player_button/") && field.ends_with("/label"));
     }
     field.starts_with("question/accepted/")
         || (field.starts_with("question/pair/")

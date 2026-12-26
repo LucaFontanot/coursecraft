@@ -309,3 +309,17 @@ fn a_new_answer_takes_the_translation_of_an_answer_not_of_a_picture() {
     let texts = &after.languages[0].texts;
     assert_eq!(texts[&format!("{prefix}/c2")].text, "Prua");
 }
+
+#[test]
+fn the_label_of_a_player_button_is_a_text_to_translate() {
+    let mut c = course(json!({ "id": "s1", "title": "One" }));
+    c.player = serde_json::from_value(json!({ "buttons": [
+        { "id": "b", "label": "Help", "steps": [{ "action": { "action": "print_slide" } }] }
+    ] }))
+    .unwrap();
+    let xliff = crate::xliff::export_xliff(&c, "it").unwrap();
+    assert!(xliff.contains("player_button/b/label"), "{xliff}");
+    set_translation(&mut c, "it", "player_button/b/label", Some("Aiuto")).unwrap();
+    let italian = course_in_language(&c, "it").unwrap();
+    assert_eq!(italian.player.buttons[0].label, "Aiuto");
+}
