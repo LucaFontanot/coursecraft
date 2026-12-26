@@ -67,7 +67,7 @@ impl PlayerPrefs {
         if settings.show_bar && settings.show_speed && can_speed {
             prefs.speed = percent(player.speed());
         }
-        if settings.learner_settings_available() {
+        if player.course().offers_learner_settings() {
             prefs.learner = frame.learner_prefs();
         }
         prefs
@@ -105,7 +105,7 @@ impl PlayerPrefs {
                 frame.toggle_mute();
             }
         }
-        if settings.learner_settings_available() {
+        if course.offers_learner_settings() {
             frame.set_learner_prefs(self.learner);
         }
         // `set_speed` itself ignores a course that hides the speed control.
@@ -370,6 +370,19 @@ mod tests {
         saved.apply(&course, &mut frame, &mut player, true);
         assert_eq!(frame.learner_prefs(), learner);
         assert!(!frame.less_motion(), "the learner's own choice wins");
+
+        // The bar is off for the course and on for one slide: the choice counts.
+        course.player.show_bar = false;
+        course.scenes[0].slides[0].player = Some(coursecraft_course::SlidePlayerOverrides {
+            show_bar: Some(true),
+            ..Default::default()
+        });
+        let mut frame = PlayerFrame::new();
+        let mut player = Player::new(&course).expect("player");
+        saved.apply(&course, &mut frame, &mut player, true);
+        assert_eq!(frame.learner_prefs(), learner);
+        let kept = PlayerPrefs::current(&frame, &player, PlayerPrefs::default(), true);
+        assert_eq!(kept.learner, learner);
 
         // A course without the settings neither uses nor forgets the choice.
         course.player.learner_settings = false;

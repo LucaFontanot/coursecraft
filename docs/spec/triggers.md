@@ -1114,7 +1114,7 @@ A course with `menu` entries (see `course-model.md`, Menu tree) shows them in th
 
 ## Learner settings
 
-`player.learner_settings: true` puts a button with a figure on the player bar, after the language button. It opens a list of four rows. A course without it, or without the bar, has no button and uses none of the choices below. The choices are presentation: they send no input, change no trigger and no time, and are not in the progress sent to an LMS. The player keeps them on the device for each course, beside the volume.
+`player.learner_settings: true` puts a button with a figure on the player bar, after the language button. It opens a list of four rows. A slide without the bar has no button. A course without the setting, or whose bar is off on every slide, uses none of the choices below; otherwise a choice holds on every slide, also on one without the bar. The choices are presentation: they send no input, change no trigger and no time, and are not in the progress sent to an LMS. The player keeps them on the device for each course, beside the volume.
 
 - **Text size**: 100, 125 or 150 %; each press goes to the next. It reaches the player's own texts (bar, menu, resources, glossary, transcript, banners, start and end cards) and the captions, up to their usual limit. The author's slides keep their layout, so the texts on them do not grow. The rate on the speed button grows by 15 % at most, because its place is fixed.
 - **High contrast**: the player is white on black with a yellow accent, whatever colours the author chose, and captions are white on solid black. The picture around the slide is not shown. The slide keeps its colours, and with the size `fill` so does the ground around it.

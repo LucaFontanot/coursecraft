@@ -272,3 +272,30 @@ fn a_screen_reader_hears_what_is_on() {
     );
     assert_eq!(node(LearnerSetting::Shortcuts).expanded, Some(false));
 }
+
+#[test]
+fn a_bar_on_one_slide_only_keeps_the_choice_on_the_others() {
+    let mut course = course(true);
+    course.player.show_bar = false;
+    course.scenes[0].slides[0].player = Some(coursecraft_course::SlidePlayerOverrides {
+        show_bar: Some(true),
+        ..Default::default()
+    });
+    let mut screen = opened(&course, WIDE);
+    let at = screen
+        .rect(&row(LearnerSetting::HighContrast))
+        .expect("a row");
+    screen.click(at.center());
+    assert!(screen.frame.learner_prefs().high_contrast);
+    screen.player.handle(&Input::Jump {
+        slide: "s2".to_owned(),
+    });
+    screen.pressed(Vec::new());
+    assert!(screen.rect(&ChromeButton::Settings).is_none(), "no bar");
+    assert!(screen.frame.learner_prefs().high_contrast);
+    assert!(screen.player.learner_look().high_contrast);
+
+    drop(screen);
+    course.scenes[0].slides[0].player = None;
+    assert!(!course.offers_learner_settings(), "no slide shows the bar");
+}

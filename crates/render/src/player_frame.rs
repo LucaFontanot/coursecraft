@@ -882,7 +882,7 @@ impl PlayerFrame {
         view: &mut SlideView,
         media: Option<(&mut MediaCache, &dyn MediaSource)>,
     ) -> FrameOutput {
-        if !player.course().player.learner_settings_available() {
+        if !player.course().offers_learner_settings() {
             // Without the button the learner could not take a choice back.
             self.learner_prefs = coursecraft_course::LearnerPrefs::default();
         }

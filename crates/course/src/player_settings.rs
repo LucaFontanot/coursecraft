@@ -331,6 +331,20 @@ impl Course {
         self.player.for_slide(Some(slide))
     }
 
+    /// Whether the learner can reach the settings of their own on any slide. Hosts keep and
+    /// use the learner's choices then, also on a slide without the player bar.
+    #[must_use]
+    pub fn offers_learner_settings(&self) -> bool {
+        self.player.learner_settings
+            && self
+                .slides()
+                .chain(self.banks.iter().flat_map(|bank| &bank.slides))
+                .any(|slide| {
+                    let own = slide.player.as_ref().and_then(|own| own.show_bar);
+                    own.unwrap_or(self.player.show_bar)
+                })
+    }
+
     /// Whether the player bar's Submit button grades `slide`'s question.
     ///
     /// A question drawn from a bank takes its settings from the draw slide
