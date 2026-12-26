@@ -2296,7 +2296,7 @@ fn placeholders_match(source: &str, target: &str, braces: bool) -> bool {
     true
 }
 
-/// Every `%name%` reference in `text`, sorted, with repeats kept. A literal `%%`
+/// Every `%name%` reference in `text` with its number format, sorted, with repeats kept. A literal `%%`
 /// is skipped. A `%` that opens nothing (such as the sign in "100% of %name%")
 /// is a plain character: the scan moves on one byte, as the player does.
 fn percent_placeholders(text: &str) -> Vec<String> {
@@ -2312,8 +2312,8 @@ fn percent_placeholders(text: &str) -> Vec<String> {
             i = i.saturating_add(2);
             continue;
         }
-        if let Some((name, next)) = coursecraft_course::parse_variable_reference_at(text, i) {
-            list.push(name.to_owned());
+        if let Some((_, next)) = coursecraft_course::parse_variable_reference_at(text, i) {
+            list.push(text.get(i..next).unwrap_or_default().to_owned());
             i = next;
         } else {
             i = i.saturating_add(1);

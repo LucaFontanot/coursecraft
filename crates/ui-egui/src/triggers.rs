@@ -7,7 +7,7 @@ use crate::trigger_pickers::{
 use crate::triggers_inline::ObjectFilter;
 use coursecraft_course::{
     Action, BACKGROUND_AUDIO_ID, BUILTIN_STATES, CmpOp, CompletionStatus, Condition, Course, Event,
-    Slide, SlideTarget, Trigger, Value, ValueKind, ValueSource, VarOp,
+    RandomBound, Slide, SlideTarget, Trigger, Value, ValueKind, ValueSource, VarOp,
 };
 use egui::{DragValue, RichText, ScrollArea, TextEdit, Ui};
 use serde_json::Value as Json;
@@ -382,6 +382,16 @@ pub fn describe_value_source(source: &ValueSource) -> String {
     match source {
         ValueSource::Constant(v) => describe_value(v),
         ValueSource::Variable { variable } => variable.clone(),
+        ValueSource::Random { random } if random.uses_variable() => {
+            let end = |bound: &RandomBound| match bound {
+                RandomBound::Number(n) => describe_value(&Value::Number(n.round())),
+                RandomBound::Variable { variable } => variable.clone(),
+            };
+            crate::i18n::translate_with(
+                "a random number from {lo} to {hi}",
+                &[("lo", &end(&random.min)), ("hi", &end(&random.max))],
+            )
+        }
         ValueSource::Random { random } => random.whole_bounds().map_or_else(
             || tl!("a random number").to_owned(),
             |(lo, hi)| {
@@ -391,6 +401,79 @@ pub fn describe_value_source(source: &ValueSource) -> String {
                 )
             },
         ),
+    }
+}
+
+/// The operations that fit a variable of `kind`, in menu order.
+fn var_ops_for(kind: ValueKind) -> &'static [VarOp] {
+    match kind {
+        ValueKind::Bool => &[VarOp::Assign, VarOp::Toggle],
+        ValueKind::Number => &[
+            VarOp::Assign,
+            VarOp::Add,
+            VarOp::Subtract,
+            VarOp::Multiply,
+            VarOp::Divide,
+            VarOp::Modulo,
+            VarOp::Min,
+            VarOp::Max,
+            VarOp::Round,
+            VarOp::Absolute,
+        ],
+        ValueKind::Text => &[VarOp::Assign, VarOp::Append],
+    }
+}
+
+/// The comparisons that fit a variable of `kind`, in menu order.
+fn cmp_ops_for(kind: ValueKind) -> &'static [CmpOp] {
+    match kind {
+        ValueKind::Number => &[
+            CmpOp::Eq,
+            CmpOp::Ne,
+            CmpOp::Lt,
+            CmpOp::Le,
+            CmpOp::Gt,
+            CmpOp::Ge,
+        ],
+        ValueKind::Text => &[
+            CmpOp::Eq,
+            CmpOp::Ne,
+            CmpOp::Contains,
+            CmpOp::StartsWith,
+            CmpOp::EndsWith,
+            CmpOp::IsEmpty,
+            CmpOp::EqIgnoreCase,
+            CmpOp::ContainsIgnoreCase,
+            CmpOp::StartsWithIgnoreCase,
+            CmpOp::EndsWithIgnoreCase,
+        ],
+        ValueKind::Bool => &[CmpOp::Eq, CmpOp::Ne],
+    }
+}
+
+/// One end of a random range: a number, or a number variable of the course.
+fn random_end_field(
+    ui: &mut Ui,
+    salt: &str,
+    number: &mut f64,
+    variable: &mut Option<String>,
+    course: &Course,
+) {
+    field_combo(ui, salt)
+        .selected_text(variable.as_deref().unwrap_or_else(|| tl!("A number")))
+        .show_ui(ui, |ui| {
+            ui.selectable_value(variable, None, tl!("A number"));
+            for v in &course.variables {
+                if v.value.kind() == ValueKind::Number {
+                    ui.selectable_value(variable, Some(v.name.clone()), &v.name);
+                }
+            }
+        });
+    if variable.is_none() {
+        ui.add(DragValue::new(number).speed(1.0).fixed_decimals(0))
+            .on_hover_text(tl!(
+                "A whole number, both ends included, picked each time the trigger runs"
+            ));
     }
 }
 
@@ -695,6 +778,35 @@ pub(crate) fn render_action(
                     &[("variable", var_arg), ("value", val_arg)],
                 ),
                 VarOp::Toggle => fmt_rendered("Toggle {variable}", &[("variable", var_arg)]),
+                VarOp::Append => fmt_rendered(
+                    "Append {value} to {variable}",
+                    &[("variable", var_arg), ("value", val_arg)],
+                ),
+                VarOp::Modulo => fmt_rendered(
+                    "Set {variable} to its remainder after dividing by {value}",
+                    &[("variable", var_arg), ("value", val_arg)],
+                ),
+                VarOp::Min => fmt_rendered(
+                    "Set {variable} to the smaller of itself and {value}",
+                    &[("variable", var_arg), ("value", val_arg)],
+                ),
+                VarOp::Max => fmt_rendered(
+                    "Set {variable} to the larger of itself and {value}",
+                    &[("variable", var_arg), ("value", val_arg)],
+                ),
+                VarOp::Round => match value {
+                    Some(_) => fmt_rendered(
+                        "Round {variable} to {value} decimals",
+                        &[("variable", var_arg), ("value", val_arg)],
+                    ),
+                    None => fmt_rendered(
+                        "Round {variable} to a whole number",
+                        &[("variable", var_arg)],
+                    ),
+                },
+                VarOp::Absolute => {
+                    fmt_rendered("Remove the sign of {variable}", &[("variable", var_arg)])
+                }
             }
         }
         Action::PlayMedia { object } => {
@@ -1509,6 +1621,11 @@ pub fn describe_condition(cond: &Condition, slide: &Slide) -> String {
                 CmpOp::Contains => "{variable} contains {value}",
                 CmpOp::EqIgnoreCase => "{variable} equals (ignore case) {value}",
                 CmpOp::ContainsIgnoreCase => "{variable} contains (ignore case) {value}",
+                CmpOp::StartsWith => "{variable} starts with {value}",
+                CmpOp::StartsWithIgnoreCase => "{variable} starts with (ignore case) {value}",
+                CmpOp::EndsWith => "{variable} ends with {value}",
+                CmpOp::EndsWithIgnoreCase => "{variable} ends with (ignore case) {value}",
+                CmpOp::IsEmpty => "{variable} is empty",
             };
             crate::i18n::translate_with(
                 template,
@@ -1941,6 +2058,13 @@ impl ConditionNode {
                 if variable.trim().is_empty() {
                     return Err("Variable name cannot be empty".to_owned());
                 }
+                if *op == CmpOp::IsEmpty {
+                    return Ok(Condition::Compare {
+                        variable: variable.clone(),
+                        op: *op,
+                        value: ValueSource::Constant(Value::Text(String::new())),
+                    });
+                }
                 if let ValueSource::Variable { variable: rhs } = value
                     && rhs.trim().is_empty()
                 {
@@ -2284,6 +2408,9 @@ pub struct TriggerFormState {
     pub set_var_random: bool,
     pub set_var_rand_min: f64,
     pub set_var_rand_max: f64,
+    /// Number variables that give the ends of the random range instead of the numbers.
+    pub set_var_rand_min_var: Option<String>,
+    pub set_var_rand_max_var: Option<String>,
     pub media_object: String,
     /// The timeline a pause or resume names (`None` targets the trigger owner's timeline).
     pub timeline_target: Option<coursecraft_course::TimelineTarget>,
@@ -2399,6 +2526,8 @@ impl TriggerFormState {
             set_var_random: false,
             set_var_rand_min: 1.0,
             set_var_rand_max: 10.0,
+            set_var_rand_min_var: None,
+            set_var_rand_max_var: None,
             media_object: only_media_object_id(slide, course),
             timeline_target: None,
             complete_status: CompletionStatus::Completed,
@@ -2554,8 +2683,18 @@ impl TriggerFormState {
                         }
                         ValueSource::Random { random } => {
                             s.set_var_random = true;
-                            s.set_var_rand_min = random.min;
-                            s.set_var_rand_max = random.max;
+                            match &random.min {
+                                RandomBound::Number(n) => s.set_var_rand_min = *n,
+                                RandomBound::Variable { variable } => {
+                                    s.set_var_rand_min_var = Some(variable.clone());
+                                }
+                            }
+                            match &random.max {
+                                RandomBound::Number(n) => s.set_var_rand_max = *n,
+                                RandomBound::Variable { variable } => {
+                                    s.set_var_rand_max_var = Some(variable.clone());
+                                }
+                            }
                         }
                     }
                 }
@@ -2811,14 +2950,21 @@ impl TriggerFormState {
                     .variable(&self.set_var_name)
                     .map(|v| v.value.kind())
                     .unwrap_or(ValueKind::Number);
-                let value = if self.set_var_op == VarOp::Toggle {
+                let value = if self.set_var_op.ignores_value() {
                     None
                 } else if self.set_var_random && var_kind == ValueKind::Number {
-                    let random = coursecraft_course::RandomRange {
-                        min: self.set_var_rand_min,
-                        max: self.set_var_rand_max,
+                    let end = |number: f64, variable: &Option<String>| match variable {
+                        Some(variable) => RandomBound::Variable {
+                            variable: variable.clone(),
+                        },
+                        None => RandomBound::Number(number),
                     };
-                    if random.whole_bounds().is_none() {
+                    let random = coursecraft_course::RandomRange {
+                        min: end(self.set_var_rand_min, &self.set_var_rand_min_var),
+                        max: end(self.set_var_rand_max, &self.set_var_rand_max_var),
+                    };
+                    // A variable end is only known in play.
+                    if random.whole_bounds_with(|_| Some(0.0)).is_none() {
                         return Err("Random range must be two finite numbers".to_owned());
                     }
                     Some(ValueSource::Random { random })
@@ -2833,6 +2979,11 @@ impl TriggerFormState {
                     match var_kind {
                         ValueKind::Bool => {
                             Some(ValueSource::Constant(Value::Bool(self.set_var_val_bool)))
+                        }
+                        ValueKind::Number if self.set_var_op == VarOp::Round => {
+                            let most = f64::from(coursecraft_course::MAX_ROUND_DECIMALS);
+                            let decimals = self.set_var_val_num.round().clamp(0.0, most);
+                            Some(ValueSource::Constant(Value::Number(decimals)))
                         }
                         ValueKind::Number => {
                             Some(ValueSource::Constant(Value::Number(self.set_var_val_num)))
@@ -6082,17 +6233,7 @@ pub(crate) fn render_action_fields(
                 .map(|v| v.value.kind())
                 .unwrap_or(ValueKind::Number);
 
-            let valid_ops = match var_kind {
-                ValueKind::Bool => vec![VarOp::Assign, VarOp::Toggle],
-                ValueKind::Number => vec![
-                    VarOp::Assign,
-                    VarOp::Add,
-                    VarOp::Subtract,
-                    VarOp::Multiply,
-                    VarOp::Divide,
-                ],
-                ValueKind::Text => vec![VarOp::Assign],
-            };
+            let valid_ops = var_ops_for(var_kind);
 
             // The operator of the previous variable's type may not fit this one (`N101`).
             if !valid_ops.contains(&form.set_var_op) {
@@ -6106,17 +6247,23 @@ pub(crate) fn render_action_fields(
                     VarOp::Multiply => tl!("Multiply (*)"),
                     VarOp::Divide => tl!("Divide (/)"),
                     VarOp::Toggle => tl!("Toggle"),
+                    VarOp::Append => tl!("Append text"),
+                    VarOp::Modulo => tl!("Remainder (modulo)"),
+                    VarOp::Min => tl!("Smaller of the two (min)"),
+                    VarOp::Max => tl!("Larger of the two (max)"),
+                    VarOp::Round => tl!("Round to decimals"),
+                    VarOp::Absolute => tl!("Remove the sign (absolute)"),
                 };
                 field_combo(ui, "action_set_var_op_combo")
                     .selected_text(op_name(form.set_var_op))
                     .show_ui(ui, |ui| {
-                        for op in valid_ops {
+                        for &op in valid_ops {
                             ui.selectable_value(&mut form.set_var_op, op, op_name(op));
                         }
                     });
             });
 
-            if form.set_var_op != VarOp::Toggle {
+            if !form.set_var_op.ignores_value() {
                 // A random number only fits a number variable.
                 if var_kind != ValueKind::Number {
                     form.set_var_random = false;
@@ -6152,20 +6299,21 @@ pub(crate) fn render_action_fields(
                 });
                 if form.set_var_random {
                     trigger_row(ui, "Between", |ui| {
-                        ui.add(
-                            DragValue::new(&mut form.set_var_rand_min)
-                                .speed(1.0)
-                                .fixed_decimals(0),
+                        random_end_field(
+                            ui,
+                            "action_set_var_rand_min_combo",
+                            &mut form.set_var_rand_min,
+                            &mut form.set_var_rand_min_var,
+                            course,
                         );
                         ui.label(tl!("and"));
-                        ui.add(
-                            DragValue::new(&mut form.set_var_rand_max)
-                                .speed(1.0)
-                                .fixed_decimals(0),
-                        )
-                        .on_hover_text(tl!(
-                            "A whole number, both ends included, picked each time the trigger runs"
-                        ));
+                        random_end_field(
+                            ui,
+                            "action_set_var_rand_max_combo",
+                            &mut form.set_var_rand_max,
+                            &mut form.set_var_rand_max_var,
+                            course,
+                        );
                     });
                 } else if form.set_var_use_var {
                     if form.set_var_src_var.is_empty() {
@@ -6192,6 +6340,16 @@ pub(crate) fn render_action_fields(
                                 tl!("False")
                             };
                             crate::widgets::checkbox(ui, &mut form.set_var_val_bool, label);
+                        }
+                        ValueKind::Number if form.set_var_op == VarOp::Round => {
+                            let most = f64::from(coursecraft_course::MAX_ROUND_DECIMALS);
+                            ui.add(
+                                DragValue::new(&mut form.set_var_val_num)
+                                    .range(0.0..=most)
+                                    .speed(0.1)
+                                    .fixed_decimals(0),
+                            )
+                            .on_hover_text(tl!("Decimals to keep; 0 gives a whole number"));
                         }
                         ValueKind::Number => {
                             ui.add(DragValue::new(&mut form.set_var_val_num).speed(1.0));
@@ -7112,24 +7270,7 @@ pub(crate) fn render_condition_editor(
 
                 let var_kind = resolve_var_kind(variable, slide, course);
 
-                let ops = match var_kind {
-                    ValueKind::Number => vec![
-                        CmpOp::Eq,
-                        CmpOp::Ne,
-                        CmpOp::Lt,
-                        CmpOp::Le,
-                        CmpOp::Gt,
-                        CmpOp::Ge,
-                    ],
-                    ValueKind::Text => vec![
-                        CmpOp::Eq,
-                        CmpOp::Ne,
-                        CmpOp::Contains,
-                        CmpOp::EqIgnoreCase,
-                        CmpOp::ContainsIgnoreCase,
-                    ],
-                    ValueKind::Bool => vec![CmpOp::Eq, CmpOp::Ne],
-                };
+                let ops = cmp_ops_for(var_kind);
 
                 // Keep the stored constant value and operator valid for the chosen variable's type.
                 if let ValueSource::Constant(const_val) = value
@@ -7155,15 +7296,23 @@ pub(crate) fn render_condition_editor(
                     CmpOp::Contains => tl!("contains"),
                     CmpOp::EqIgnoreCase => tl!("equals (ignore case)"),
                     CmpOp::ContainsIgnoreCase => tl!("contains (ignore case)"),
+                    CmpOp::StartsWith => tl!("starts with"),
+                    CmpOp::StartsWithIgnoreCase => tl!("starts with (ignore case)"),
+                    CmpOp::EndsWith => tl!("ends with"),
+                    CmpOp::EndsWithIgnoreCase => tl!("ends with (ignore case)"),
+                    CmpOp::IsEmpty => tl!("is empty"),
                 };
 
                 tall_combo(ui, ("op_picker", depth))
                     .selected_text(cmp_op_label(*op))
                     .show_ui(ui, |ui| {
-                        for o in ops {
+                        for &o in ops {
                             ui.selectable_value(op, o, cmp_op_label(o));
                         }
                     });
+                if *op == CmpOp::IsEmpty {
+                    return;
+                }
 
                 let mut is_var = matches!(value, ValueSource::Variable { .. });
                 let prev_is_var = is_var;

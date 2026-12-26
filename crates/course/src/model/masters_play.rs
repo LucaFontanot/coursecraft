@@ -35,9 +35,7 @@ fn timer_of(name: &str) -> Option<&str> {
 }
 
 fn collect_value<'a>(v: &'a ValueSource, out: &mut BTreeSet<&'a str>) {
-    if let ValueSource::Variable { variable } = v {
-        out.extend(timer_of(variable));
-    }
+    out.extend(v.variables().into_iter().filter_map(timer_of));
 }
 
 fn collect_condition<'a>(c: &'a Condition, out: &mut BTreeSet<&'a str>) {
@@ -133,7 +131,7 @@ fn rename_variable(name: &mut String, map: &BTreeMap<String, String>) {
 }
 
 fn rename_value(v: &mut ValueSource, map: &BTreeMap<String, String>) {
-    if let ValueSource::Variable { variable } = v {
+    for variable in v.variables_mut() {
         rename_variable(variable, map);
     }
 }

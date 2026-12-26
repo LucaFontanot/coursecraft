@@ -729,7 +729,7 @@ fn remap_pasted_condition(condition: &mut Condition, internal_objects: &BTreeMap
             variable, value, ..
         } => {
             remap_timer_variable_in_place(variable, internal_objects);
-            if let ValueSource::Variable { variable } = value {
+            for variable in value.variables_mut() {
                 remap_timer_variable_in_place(variable, internal_objects);
             }
         }
@@ -805,7 +805,7 @@ fn remap_pasted_layer_trigger(
             variable, value, ..
         } => {
             remap_timer_variable_in_place(variable, internal_objects);
-            if let Some(ValueSource::Variable { variable }) = value {
+            for variable in value.iter_mut().flat_map(ValueSource::variables_mut) {
                 remap_timer_variable_in_place(variable, internal_objects);
             }
         }

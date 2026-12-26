@@ -992,7 +992,10 @@ impl GoneRefs {
     }
 
     fn source(&self, source: &ValueSource) -> bool {
-        matches!(source, ValueSource::Variable { variable } if self.variable(variable))
+        source
+            .variables()
+            .into_iter()
+            .any(|name| self.variable(name))
     }
 
     fn condition(&self, condition: &Condition) -> bool {

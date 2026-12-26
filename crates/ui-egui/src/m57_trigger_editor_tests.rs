@@ -1,0 +1,110 @@
+//! M57: the trigger editor reads, words and writes back the new variable operations,
+//! conditions, events and actions.
+
+use coursecraft_course::{Course, Trigger};
+use serde_json::{Value as Json, json};
+
+use crate::triggers::{TriggerFormState, describe_with_course};
+
+pub(crate) fn course() -> Course {
+    let frame = json!({ "x": 10.0, "y": 10.0, "w": 100.0, "h": 40.0 });
+    let raw = json!({
+        "schema_version": 1,
+        "id": "m57",
+        "title": "M57",
+        "variables": [
+            { "name": "score", "value": 5 },
+            { "name": "word", "value": "a" }
+        ],
+        "scenes": [{
+            "id": "sc",
+            "title": "Scene",
+            "slides": [{
+                "id": "s1",
+                "title": "Slide",
+                "duration_ms": 5000,
+                "objects": [
+                    { "id": "go", "name": "Go", "kind": { "type": "button", "label": "Go" }, "frame": frame },
+                    { "id": "level", "name": "Level", "kind": { "type": "slider", "variable": "score", "min": 0, "max": 10 }, "frame": frame },
+                    { "id": "sound", "name": "Sound", "kind": { "type": "audio", "src": "a.mp3" }, "frame": frame }
+                ],
+                "layers": [{ "id": "l1", "name": "Help", "duration_ms": 5000 }]
+            }]
+        }]
+    });
+    Course::from_json(&raw.to_string()).expect("course")
+}
+
+/// The sentence of `trigger`, after checking that opening and saving it changes nothing.
+pub(crate) fn round_trip(trigger: Json) -> String {
+    let course = course();
+    let slide = course.slide("s1").expect("slide");
+    let trigger: Trigger = serde_json::from_value(trigger).expect("trigger");
+    let form = TriggerFormState::from_existing(0, &trigger, slide, None, &course);
+    assert_eq!(form.build_trigger(&course).as_ref(), Ok(&trigger));
+    describe_with_course(&trigger, slide, &course)
+}
+
+#[test]
+fn variable_operations_round_trip_and_read_well() {
+    for (action, expected) in [
+        (
+            json!({ "variable": "word", "op": "append", "value": "!" }),
+            "Append \"!\" to word",
+        ),
+        (
+            json!({ "variable": "score", "op": "modulo", "value": 3 }),
+            "remainder after dividing by 3",
+        ),
+        (
+            json!({ "variable": "score", "op": "min", "value": 3 }),
+            "the smaller of itself and 3",
+        ),
+        (
+            json!({ "variable": "score", "op": "max", "value": 3 }),
+            "the larger of itself and 3",
+        ),
+        (
+            json!({ "variable": "score", "op": "round", "value": 2 }),
+            "Round score to 2 decimals",
+        ),
+        (
+            json!({ "variable": "score", "op": "absolute" }),
+            "Remove the sign of score",
+        ),
+        (
+            json!({
+                "variable": "score", "op": "assign",
+                "value": { "random": { "min": 1, "max": { "variable": "score" } } }
+            }),
+            "a random number from 1 to score",
+        ),
+    ] {
+        let mut action = action;
+        action["action"] = json!("set_variable");
+        let text = round_trip(json!({
+            "when": { "event": "click", "object": "go" },
+            "action": action
+        }));
+        assert!(text.contains(expected), "{text}");
+    }
+}
+
+#[test]
+fn text_conditions_round_trip_and_read_well() {
+    for (op, expected) in [
+        ("starts_with", "word starts with \"a\""),
+        ("starts_with_ignore_case", "word starts with (ignore case)"),
+        ("ends_with", "word ends with \"a\""),
+        ("ends_with_ignore_case", "word ends with (ignore case)"),
+        ("is_empty", "word is empty"),
+    ] {
+        let value = if op == "is_empty" { "" } else { "a" };
+        let text = round_trip(json!({
+            "when": { "event": "click", "object": "go" },
+            "action": { "action": "submit_results" },
+            "condition": { "compare": { "variable": "word", "op": op, "value": value } }
+        }));
+        assert!(text.contains(expected), "{text}");
+    }
+}

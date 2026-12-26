@@ -517,6 +517,30 @@ fn check_set_variable(
                 ));
             }
         }
+        VarOp::Append => {
+            if kind != ValueKind::Text {
+                cx.err(format!(
+                    "append needs a text variable; {variable:?} is {kind:?}"
+                ));
+            }
+            match value {
+                None => cx.err("append needs a value"),
+                Some(ValueSource::Constant(_)) => {}
+                Some(ValueSource::Variable { variable: src }) => {
+                    if resolve_var_kind(course, slide, src).is_none() {
+                        cx.err(format!("variable {src:?} does not exist"));
+                    }
+                }
+                Some(ValueSource::Random { random }) => check_random(course, cx, slide, random),
+            }
+        }
+        VarOp::Absolute => {
+            if kind != ValueKind::Number {
+                cx.err(format!(
+                    "{op:?} needs a number variable; {variable:?} is {kind:?}"
+                ));
+            }
+        }
         VarOp::Assign => match value {
             None => cx.err("assign needs a value"),
             Some(ValueSource::Constant(v)) => {
@@ -539,10 +563,17 @@ fn check_set_variable(
                         "a random value needs a number variable; {variable:?} is {kind:?}"
                     ));
                 }
-                check_random(cx, random);
+                check_random(course, cx, slide, random);
             }
         },
-        VarOp::Add | VarOp::Subtract | VarOp::Multiply | VarOp::Divide => {
+        VarOp::Add
+        | VarOp::Subtract
+        | VarOp::Multiply
+        | VarOp::Divide
+        | VarOp::Modulo
+        | VarOp::Min
+        | VarOp::Max
+        | VarOp::Round => {
             if kind != ValueKind::Number {
                 cx.err(format!(
                     "{op:?} needs a number variable; {variable:?} is {kind:?}"
@@ -550,8 +581,17 @@ fn check_set_variable(
             }
             match value {
                 Some(ValueSource::Constant(crate::Value::Number(n))) if n.is_finite() => {
-                    if op == VarOp::Divide && *n == 0.0 {
+                    if op.divides() && *n == 0.0 {
                         cx.err("divide by zero");
+                    }
+                    if op == VarOp::Round
+                        && (n.fract() != 0.0
+                            || !(0.0..=f64::from(crate::MAX_ROUND_DECIMALS)).contains(n))
+                    {
+                        cx.err(format!(
+                            "round needs a whole number of decimals from 0 to {}",
+                            crate::MAX_ROUND_DECIMALS
+                        ));
                     }
                 }
                 Some(ValueSource::Variable { variable: src }) => {
@@ -564,8 +604,8 @@ fn check_set_variable(
                     }
                 }
                 Some(ValueSource::Random { random }) => {
-                    check_random(cx, random);
-                    if op == VarOp::Divide
+                    check_random(course, cx, slide, random);
+                    if op.divides()
                         && random
                             .whole_bounds()
                             .is_some_and(|(lo, hi)| lo <= 0 && hi >= 0)
@@ -573,14 +613,28 @@ fn check_set_variable(
                         cx.warn("the random range includes 0; dividing by 0 leaves the variable unchanged");
                     }
                 }
+                None if op == VarOp::Round => {}
                 _ => cx.err(format!("{op:?} needs a finite number value")),
             }
         }
     }
 }
 
-fn check_random(cx: &mut Ctx<'_>, random: &crate::RandomRange) {
-    if random.whole_bounds().is_none() {
+fn check_random(course: &Course, cx: &mut Ctx<'_>, slide: &Slide, random: &crate::RandomRange) {
+    for name in [&random.min, &random.max]
+        .into_iter()
+        .filter_map(crate::RandomBound::as_variable)
+    {
+        match resolve_var_kind(course, slide, name) {
+            None => cx.err(format!("variable {name:?} does not exist")),
+            Some(ValueKind::Number) => {}
+            Some(kind) => cx.err(format!(
+                "a random range needs number variables; {name:?} is {kind:?}"
+            )),
+        }
+    }
+    // A variable end is only known in play.
+    if random.whole_bounds_with(|_| Some(0.0)).is_none() {
         cx.err(format!(
             "random range bounds must be finite numbers within ±{}",
             crate::RANDOM_BOUND_LIMIT
@@ -628,6 +682,7 @@ pub(super) fn check_condition(
                 None => cx.err(format!("variable {variable:?} does not exist")),
                 Some(kind) => {
                     match value {
+                        _ if *op == crate::CmpOp::IsEmpty => {}
                         ValueSource::Constant(v) => {
                             if v.kind() != kind {
                                 cx.err(format!(
@@ -660,13 +715,7 @@ pub(super) fn check_condition(
                     if ordered && kind != ValueKind::Number {
                         cx.err(format!("{op:?} only compares numbers"));
                     }
-                    if matches!(
-                        op,
-                        crate::CmpOp::Contains
-                            | crate::CmpOp::EqIgnoreCase
-                            | crate::CmpOp::ContainsIgnoreCase
-                    ) && kind != ValueKind::Text
-                    {
+                    if op.text_only() && kind != ValueKind::Text {
                         let msg = if *op == crate::CmpOp::Contains {
                             "contains only applies to text".to_owned()
                         } else {

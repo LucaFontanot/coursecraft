@@ -758,7 +758,10 @@ fn deep_conditions_are_rejected_not_overflowed() {
 fn random_values_need_a_number_variable_finite_bounds_and_no_condition() {
     use crate::{RandomRange, ValueSource};
     let random = |min: f64, max: f64| ValueSource::Random {
-        random: RandomRange { min, max },
+        random: RandomRange {
+            min: min.into(),
+            max: max.into(),
+        },
     };
     let set = |variable: &str, value: ValueSource| crate::Action::SetVariable {
         variable: variable.into(),

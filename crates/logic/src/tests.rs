@@ -11906,7 +11906,10 @@ fn a_random_value_is_a_repeatable_whole_number_in_its_range() {
             variable: "Roll".into(),
             op: VarOp::Assign,
             value: Some(ValueSource::Random {
-                random: RandomRange { min: 6.2, max: 0.9 },
+                random: RandomRange {
+                    min: 6.2.into(),
+                    max: 0.9.into(),
+                },
             }),
         },
         when: Event::Click {
@@ -11959,8 +11962,8 @@ fn a_random_value_with_bad_bounds_warns_and_changes_nothing() {
             op: VarOp::Add,
             value: Some(ValueSource::Random {
                 random: RandomRange {
-                    min: f64::NAN,
-                    max: 3.0,
+                    min: f64::NAN.into(),
+                    max: 3.0.into(),
                 },
             }),
         },

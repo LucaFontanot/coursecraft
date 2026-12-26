@@ -101,6 +101,11 @@ fn cmp_op_symbol(op: CmpOp) -> &'static str {
         CmpOp::Contains => "contains",
         CmpOp::EqIgnoreCase => "== (ignore case)",
         CmpOp::ContainsIgnoreCase => "contains (ignore case)",
+        CmpOp::StartsWith => "starts with",
+        CmpOp::StartsWithIgnoreCase => "starts with (ignore case)",
+        CmpOp::EndsWith => "ends with",
+        CmpOp::EndsWithIgnoreCase => "ends with (ignore case)",
+        CmpOp::IsEmpty => "is empty",
     }
 }
 
@@ -1711,12 +1716,11 @@ impl<'c> Player<'c> {
                     op,
                     value,
                 } => {
-                    let sym = cmp_op_symbol(*op);
-                    let rhs = self.format_value_source(value);
+                    let test = self.compare_words(*op, value);
                     let actual = self
                         .value(variable)
                         .map_or_else(|| "unset".to_string(), |v| crate::format_display_value(&v));
-                    format!("not ({variable} {sym} {rhs}) ({variable} is {actual})")
+                    format!("not ({variable} {test}) ({variable} is {actual})")
                 }
                 Condition::ObjectState { object, state, is } => {
                     let actual = self.object_state(object).unwrap_or("unknown");
@@ -1733,12 +1737,11 @@ impl<'c> Player<'c> {
                 op,
                 value,
             } => {
-                let sym = cmp_op_symbol(*op);
-                let rhs = self.format_value_source(value);
+                let test = self.compare_words(*op, value);
                 let actual = self
                     .value(variable)
                     .map_or_else(|| "unset".to_string(), |v| crate::format_display_value(&v));
-                format!("{variable} {sym} {rhs} ({variable} is {actual})")
+                format!("{variable} {test} ({variable} is {actual})")
             }
             Condition::ObjectState { object, state, is } => {
                 let actual = self.object_state(object).unwrap_or("unknown");
@@ -1748,6 +1751,16 @@ impl<'c> Player<'c> {
                     format!("{object} state is {actual} (expected not {state})")
                 }
             }
+        }
+    }
+
+    /// The operator and the compared value in words; `is_empty` has no value.
+    fn compare_words(&self, op: CmpOp, value: &ValueSource) -> String {
+        let symbol = cmp_op_symbol(op);
+        if op == CmpOp::IsEmpty {
+            symbol.to_owned()
+        } else {
+            format!("{symbol} {}", self.format_value_source(value))
         }
     }
 
@@ -1778,6 +1791,9 @@ impl<'c> Player<'c> {
                 let Some(cur) = self.value(variable) else {
                     return false;
                 };
+                if *op == CmpOp::IsEmpty {
+                    return matches!(cur, Value::Text(text) if text.is_empty());
+                }
                 let rhs = match value {
                     ValueSource::Constant(v) => Some(v.clone()),
                     ValueSource::Variable { variable: rhs_var } => self.value(rhs_var),
@@ -3346,7 +3362,11 @@ impl<'c> Player<'c> {
                 Some(v)
             }
             Some(ValueSource::Random { random }) => {
-                let Some((lo, hi)) = random.whole_bounds() else {
+                let number = |name: &str| match self.value(name) {
+                    Some(Value::Number(n)) => Some(n),
+                    _ => None,
+                };
+                let Some((lo, hi)) = random.whole_bounds_with(number) else {
                     warn(out, format!("random range for {name:?} is not valid"));
                     return;
                 };
@@ -3360,6 +3380,34 @@ impl<'c> Player<'c> {
         let new = match (op, cur, resolved.as_ref()) {
             (VarOp::Assign, cur, Some(v)) if v.kind() == cur.kind() => v.clone(),
             (VarOp::Toggle, Value::Bool(b), _) => Value::Bool(!b),
+            (VarOp::Append, Value::Text(text), Some(v)) => {
+                let added = crate::format_display_value(v);
+                if text.len().saturating_add(added.len())
+                    > coursecraft_course::MAX_APPENDED_TEXT_BYTES
+                {
+                    warn(
+                        out,
+                        format!("variable {name:?} would become too long; unchanged"),
+                    );
+                    return;
+                }
+                Value::Text(format!("{text}{added}"))
+            }
+            (VarOp::Modulo, Value::Number(a), Some(Value::Number(b))) if *b != 0.0 => {
+                Value::Number(a.rem_euclid(*b))
+            }
+            (VarOp::Min, Value::Number(a), Some(Value::Number(b))) => Value::Number(a.min(*b)),
+            (VarOp::Max, Value::Number(a), Some(Value::Number(b))) => Value::Number(a.max(*b)),
+            (VarOp::Round, Value::Number(a), None) => {
+                Value::Number(coursecraft_course::round_decimals(*a, 0))
+            }
+            (VarOp::Round, Value::Number(a), Some(Value::Number(b))) if b.is_finite() => {
+                let most = f64::from(coursecraft_course::MAX_ROUND_DECIMALS);
+                #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+                let decimals = b.round().clamp(0.0, most) as u8;
+                Value::Number(coursecraft_course::round_decimals(*a, decimals))
+            }
+            (VarOp::Absolute, Value::Number(a), _) => Value::Number(a.abs()),
             (VarOp::Add, Value::Number(a), Some(Value::Number(b))) => Value::Number(a + b),
             (VarOp::Subtract, Value::Number(a), Some(Value::Number(b))) => Value::Number(a - b),
             (VarOp::Multiply, Value::Number(a), Some(Value::Number(b))) => Value::Number(a * b),
@@ -6207,7 +6255,14 @@ fn compare(cur: &Value, op: CmpOp, rhs: &Value) -> bool {
             CmpOp::Le => a <= b,
             CmpOp::Gt => a > b,
             CmpOp::Ge => a >= b,
-            CmpOp::Contains | CmpOp::EqIgnoreCase | CmpOp::ContainsIgnoreCase => false,
+            CmpOp::Contains
+            | CmpOp::EqIgnoreCase
+            | CmpOp::ContainsIgnoreCase
+            | CmpOp::StartsWith
+            | CmpOp::StartsWithIgnoreCase
+            | CmpOp::EndsWith
+            | CmpOp::EndsWithIgnoreCase
+            | CmpOp::IsEmpty => false,
         },
         (Value::Text(a), Value::Text(b)) => match op {
             CmpOp::Eq => a == b,
@@ -6215,6 +6270,11 @@ fn compare(cur: &Value, op: CmpOp, rhs: &Value) -> bool {
             CmpOp::Contains => a.contains(b.as_str()),
             CmpOp::EqIgnoreCase => a.to_lowercase() == b.to_lowercase(),
             CmpOp::ContainsIgnoreCase => a.to_lowercase().contains(&b.to_lowercase()),
+            CmpOp::StartsWith => a.starts_with(b.as_str()),
+            CmpOp::StartsWithIgnoreCase => a.to_lowercase().starts_with(&b.to_lowercase()),
+            CmpOp::EndsWith => a.ends_with(b.as_str()),
+            CmpOp::EndsWithIgnoreCase => a.to_lowercase().ends_with(&b.to_lowercase()),
+            CmpOp::IsEmpty => a.is_empty(),
             _ => false,
         },
         (Value::Bool(a), Value::Bool(b)) => match op {

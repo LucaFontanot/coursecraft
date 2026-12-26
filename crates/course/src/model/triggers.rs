@@ -323,6 +323,51 @@ pub enum VarOp {
     Divide,
     /// Flip a boolean; `value` is ignored.
     Toggle,
+    /// Put the value's text after a text variable's.
+    Append,
+    /// The remainder of dividing by the value, never negative.
+    Modulo,
+    /// The smaller of the variable and the value.
+    Min,
+    /// The larger of the variable and the value.
+    Max,
+    /// Round to `value` decimals, 0 when there is no value.
+    Round,
+    /// Drop the sign; `value` is ignored.
+    Absolute,
+}
+
+impl VarOp {
+    /// Whether the operation reads no value at all.
+    #[must_use]
+    pub const fn ignores_value(self) -> bool {
+        matches!(self, Self::Toggle | Self::Absolute)
+    }
+
+    /// Whether a value of 0 is refused.
+    #[must_use]
+    pub const fn divides(self) -> bool {
+        matches!(self, Self::Divide | Self::Modulo)
+    }
+}
+
+/// Most decimals a `round` operation keeps.
+pub const MAX_ROUND_DECIMALS: u8 = 10;
+
+/// Most bytes `append` may grow a text variable to (64 KiB).
+pub const MAX_APPENDED_TEXT_BYTES: usize = 64 * 1024;
+
+/// `n` rounded to `decimals` places, halves away from zero. A number too large to scale
+/// has no decimals left and comes back unchanged.
+#[must_use]
+pub fn round_decimals(n: f64, decimals: u8) -> f64 {
+    let scale = 10f64.powi(i32::from(decimals.min(MAX_ROUND_DECIMALS)));
+    let scaled = n * scale;
+    if scaled.is_finite() {
+        scaled.round() / scale
+    } else {
+        n
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -352,10 +397,43 @@ pub enum ValueSource {
 
 /// Bounds of a [`ValueSource::Random`] value. Both ends are rounded to whole
 /// numbers and included; a reversed range is read the other way round.
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RandomRange {
-    pub min: f64,
-    pub max: f64,
+    pub min: RandomBound,
+    pub max: RandomBound,
+}
+
+/// One end of a [`RandomRange`]: a number, or a number variable read each time the
+/// action runs.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum RandomBound {
+    Number(f64),
+    Variable { variable: String },
+}
+
+impl From<f64> for RandomBound {
+    fn from(n: f64) -> Self {
+        Self::Number(n)
+    }
+}
+
+impl RandomBound {
+    /// The variable this end reads, if it is one.
+    #[must_use]
+    pub fn as_variable(&self) -> Option<&str> {
+        match self {
+            Self::Number(_) => None,
+            Self::Variable { variable } => Some(variable.as_str()),
+        }
+    }
+
+    fn describe(&self) -> String {
+        match self {
+            Self::Number(n) => format!("{}", n.round()),
+            Self::Variable { variable } => variable.clone(),
+        }
+    }
 }
 
 /// Largest absolute bound a random range may have (2^53, the last whole number an
@@ -364,21 +442,40 @@ pub const RANDOM_BOUND_LIMIT: f64 = 9_007_199_254_740_992.0;
 
 impl RandomRange {
     /// The whole-number bounds `(low, high)` with `low <= high`, or `None` when a
-    /// bound is not finite or beyond [`RANDOM_BOUND_LIMIT`].
+    /// bound is a variable, not finite or beyond [`RANDOM_BOUND_LIMIT`].
     #[must_use]
     pub fn whole_bounds(&self) -> Option<(i64, i64)> {
-        let ok = |n: f64| n.is_finite() && n.abs() <= RANDOM_BOUND_LIMIT;
-        if !ok(self.min) || !ok(self.max) {
-            return None;
-        }
+        self.whole_bounds_with(|_| None)
+    }
+
+    /// As [`Self::whole_bounds`], reading a variable end through `number`.
+    #[must_use]
+    pub fn whole_bounds_with(&self, number: impl Fn(&str) -> Option<f64>) -> Option<(i64, i64)> {
+        let read = |bound: &RandomBound| {
+            let n = match bound {
+                RandomBound::Number(n) => *n,
+                RandomBound::Variable { variable } => number(variable)?,
+            };
+            (n.is_finite() && n.abs() <= RANDOM_BOUND_LIMIT).then_some(n)
+        };
+        let (min, max) = (read(&self.min)?, read(&self.max)?);
         #[allow(clippy::cast_possible_truncation)]
-        let (a, b) = (self.min.round() as i64, self.max.round() as i64);
+        let (a, b) = (min.round() as i64, max.round() as i64);
         Some((a.min(b), a.max(b)))
+    }
+
+    /// Whether an end is read from a variable.
+    #[must_use]
+    pub fn uses_variable(&self) -> bool {
+        self.min.as_variable().is_some() || self.max.as_variable().is_some()
     }
 
     /// `random 1–20`, for maps and reports.
     #[must_use]
     pub fn describe(&self) -> String {
+        if self.uses_variable() {
+            return format!("random {}–{}", self.min.describe(), self.max.describe());
+        }
         self.whole_bounds().map_or_else(
             || "random (invalid range)".to_owned(),
             |(lo, hi)| format!("random {lo}–{hi}"),
@@ -402,6 +499,34 @@ impl ValueSource {
             Self::Variable { variable } => Some(variable.as_str()),
         }
     }
+
+    /// Every variable this value reads: the named one, or the ends of a random range.
+    #[must_use]
+    pub fn variables(&self) -> Vec<&str> {
+        match self {
+            Self::Constant(_) => Vec::new(),
+            Self::Variable { variable } => vec![variable.as_str()],
+            Self::Random { random } => [&random.min, &random.max]
+                .into_iter()
+                .filter_map(RandomBound::as_variable)
+                .collect(),
+        }
+    }
+
+    /// The names [`Self::variables`] lists, to rewrite in place.
+    pub fn variables_mut(&mut self) -> Vec<&mut String> {
+        match self {
+            Self::Constant(_) => Vec::new(),
+            Self::Variable { variable } => vec![variable],
+            Self::Random { random } => [&mut random.min, &mut random.max]
+                .into_iter()
+                .filter_map(|bound| match bound {
+                    RandomBound::Number(_) => None,
+                    RandomBound::Variable { variable } => Some(variable),
+                })
+                .collect(),
+        }
+    }
 }
 
 impl From<Value> for ValueSource {
@@ -419,6 +544,8 @@ pub enum Condition {
     Compare {
         variable: String,
         op: CmpOp,
+        /// Ignored by [`CmpOp::IsEmpty`], which may leave it out.
+        #[serde(default = "no_value")]
         value: ValueSource,
     },
     ObjectState {
@@ -445,4 +572,36 @@ pub enum CmpOp {
     EqIgnoreCase,
     /// Text contains (case-insensitive).
     ContainsIgnoreCase,
+    /// Text starts with (case-sensitive).
+    StartsWith,
+    /// Text starts with (case-insensitive).
+    StartsWithIgnoreCase,
+    /// Text ends with (case-sensitive).
+    EndsWith,
+    /// Text ends with (case-insensitive).
+    EndsWithIgnoreCase,
+    /// Text has no characters. The compared value is ignored.
+    IsEmpty,
+}
+
+impl CmpOp {
+    /// Whether the operator only compares text.
+    #[must_use]
+    pub const fn text_only(self) -> bool {
+        matches!(
+            self,
+            Self::Contains
+                | Self::EqIgnoreCase
+                | Self::ContainsIgnoreCase
+                | Self::StartsWith
+                | Self::StartsWithIgnoreCase
+                | Self::EndsWith
+                | Self::EndsWithIgnoreCase
+                | Self::IsEmpty
+        )
+    }
+}
+
+fn no_value() -> ValueSource {
+    ValueSource::Constant(Value::Text(String::new()))
 }

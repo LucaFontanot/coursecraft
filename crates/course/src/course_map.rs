@@ -481,7 +481,7 @@ fn describe_condition_at(condition: &Condition, depth: usize) -> String {
             variable,
             op,
             value,
-        } => format!(
+        } if *op != CmpOp::IsEmpty => format!(
             "{variable} {} {}",
             match op {
                 CmpOp::Eq => "=",
@@ -493,6 +493,11 @@ fn describe_condition_at(condition: &Condition, depth: usize) -> String {
                 CmpOp::Contains => "contains",
                 CmpOp::EqIgnoreCase => "equals (ignore case)",
                 CmpOp::ContainsIgnoreCase => "contains (ignore case)",
+                CmpOp::StartsWith => "starts with",
+                CmpOp::StartsWithIgnoreCase => "starts with (ignore case)",
+                CmpOp::EndsWith => "ends with",
+                CmpOp::EndsWithIgnoreCase => "ends with (ignore case)",
+                CmpOp::IsEmpty => "is empty",
             },
             match value {
                 ValueSource::Constant(v) => describe_value(v),
@@ -500,6 +505,7 @@ fn describe_condition_at(condition: &Condition, depth: usize) -> String {
                 ValueSource::Random { random } => random.describe(),
             }
         ),
+        Condition::Compare { variable, .. } => format!("{variable} is empty"),
         Condition::ObjectState { object, state, is } => {
             if *is {
                 format!("{object} is {state}")

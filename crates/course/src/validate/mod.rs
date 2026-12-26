@@ -2588,7 +2588,7 @@ fn check_text_unknown_variable_refs(
     suffix: Option<&str>,
 ) {
     for span in crate::variable_reference_spans(text) {
-        let Some(name) = text.get(span.start.saturating_add(1)..span.end.saturating_sub(1)) else {
+        let Some(name) = text.get(span).map(crate::variable_reference_name) else {
             continue;
         };
         let known = course.variable(name).is_some()

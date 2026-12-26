@@ -73,8 +73,9 @@ pub use theme::{
     effective_weight, nearest_weight, normalize_weight, run_weight,
 };
 pub use triggers::{
-    Action, CmpOp, CompletionStatus, Condition, Event, MAX_JAVASCRIPT_BYTES, RANDOM_BOUND_LIMIT,
-    RandomRange, SlideTarget, TimelineTarget, Trigger, ValueSource, VarOp,
+    Action, CmpOp, CompletionStatus, Condition, Event, MAX_APPENDED_TEXT_BYTES,
+    MAX_JAVASCRIPT_BYTES, MAX_ROUND_DECIMALS, RANDOM_BOUND_LIMIT, RandomBound, RandomRange,
+    SlideTarget, TimelineTarget, Trigger, ValueSource, VarOp, round_decimals,
 };
 pub use types::{
     AUTO_BUILTIN_STATES, BACKGROUND_AUDIO_ID, BUILTIN_STATES, BackgroundAudio, BankDraw,

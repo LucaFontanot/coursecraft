@@ -242,7 +242,14 @@ struct VarEdge<'a> {
 fn set_keeps_changing(op: VarOp, value: Option<&ValueSource>) -> bool {
     match op {
         VarOp::Assign => matches!(value, Some(ValueSource::Random { .. })),
-        VarOp::Add | VarOp::Subtract | VarOp::Multiply | VarOp::Divide | VarOp::Toggle => true,
+        VarOp::Add
+        | VarOp::Subtract
+        | VarOp::Multiply
+        | VarOp::Divide
+        | VarOp::Toggle
+        | VarOp::Append => true,
+        // Doing these again with the same value changes nothing more.
+        VarOp::Modulo | VarOp::Min | VarOp::Max | VarOp::Round | VarOp::Absolute => false,
     }
 }
 

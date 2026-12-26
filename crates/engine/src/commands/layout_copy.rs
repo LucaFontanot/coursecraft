@@ -89,10 +89,10 @@ fn condition_uses_course_target(master: &Slide, cond: &Condition) -> bool {
             variable, value, ..
         } => {
             is_course_variable(master, variable)
-                || matches!(
-                    value,
-                    ValueSource::Variable { variable } if is_course_variable(master, variable)
-                )
+                || value
+                    .variables()
+                    .into_iter()
+                    .any(|name| is_course_variable(master, name))
         }
         Condition::ObjectState { .. } => false,
     }
@@ -115,11 +115,10 @@ fn trigger_uses_course_target(master: &Slide, trigger: &Trigger) -> bool {
             variable, value, ..
         } => {
             is_course_variable(master, variable)
-                || matches!(
-                    value,
-                    Some(ValueSource::Variable { variable })
-                        if is_course_variable(master, variable)
-                )
+                || value
+                    .iter()
+                    .flat_map(ValueSource::variables)
+                    .any(|name| is_course_variable(master, name))
         }
         _ => false,
     };

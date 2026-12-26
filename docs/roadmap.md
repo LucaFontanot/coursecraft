@@ -1119,15 +1119,16 @@ the trigger language so it covers what other tools do and more.
   object (accessibility); **stop all media**; **pause / resume background audio**; **reset
   object states** on the slide; **show layer** with per-action options (hide others, keep).
 - Set variable: **random number** (whole numbers between two values **built (2026-12-03)**:
-  `{ "random": { "min", "max" } }`, editor and `.story` import; between two variables still
-  to do), **append text**, **round** (to n decimals), **modulo**, **min / max**,
-  **absolute value**, **clamp**; and **format** for `%var%` references (decimals, thousands
-  separator, leading zeros, time `mm:ss` from milliseconds).
+  `{ "random": { "min", "max" } }`, editor and `.story` import; an end may be a
+  variable), **append text**, **round** (to n decimals), **modulo**, **min / max** (one after
+  the other clamp a number), **absolute value**, all **built (2026-12-26)**; and **format** for
+  `%var%` references (decimals, thousands separator, leading zeros, time `mm:ss` from
+  milliseconds), **built (2026-12-26)**.
 - Variables: **random initial value** (`@isRandom`), **empty text when zero**
   (`@defaultEmptyIfZero`), and the remaining built-ins the importer reports (menu, results,
   project and slide fields that have no CourseCraft built-in yet; list them from `story-part.md`).
-- Conditions: native **between** (today two compares), **does not contain**, **starts with**,
-  **ends with**, **is empty**, and an object "has been visited" test.
+- Conditions: native **between** (today two compares), **does not contain** (today `not` around
+  contains), **starts with**, **ends with** and **is empty** (**built (2026-12-26)**), and an object "has been visited" test.
 - Trigger order rules and `actSubType` behaviour checked against published output and written
   into `triggers.md`.
 

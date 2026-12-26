@@ -132,6 +132,8 @@ pub struct InsertTextState {
     pub reference_open: bool,
     pub reference_filter: String,
     pub reference_selected: Option<String>,
+    /// The number format a number variable is inserted with; empty for the plain value.
+    pub reference_format: &'static str,
     /// Text for the in-place editor to put in at the caret on its next pass.
     pending_inline: String,
     pub(crate) symbol_rect: Option<Rect>,
@@ -379,6 +381,32 @@ pub fn reference_entries(course: &Course) -> Vec<ReferenceEntry> {
     own.chain(builtin)
         .filter(|entry| valid_reference_name(&entry.name))
         .collect()
+}
+
+/// The number formats the Reference window offers, with what each one does.
+const REFERENCE_FORMATS: [(&str, &str); 6] = [
+    ("", "Plain"),
+    ("0", "Whole number (3)"),
+    ("0.00", "Two decimals (3.50)"),
+    (",", "Thousands separator (1,234.5)"),
+    ("000", "Leading zeros (007)"),
+    ("mm:ss", "Minutes and seconds, from milliseconds (01:15)"),
+];
+
+fn reference_format_label(format: &str) -> &'static str {
+    REFERENCE_FORMATS
+        .iter()
+        .find(|(id, _)| *id == format)
+        .map_or("Plain", |(_, label)| *label)
+}
+
+/// `%name%`, or `%name:format%` for a number with a format.
+fn formatted_reference(name: &str, kind: Option<ValueKind>, format: &str) -> String {
+    if format.is_empty() || kind != Some(ValueKind::Number) {
+        format!("%{name}%")
+    } else {
+        format!("%{name}:{format}%")
+    }
 }
 
 fn kind_label(kind: ValueKind) -> &'static str {
@@ -684,6 +712,31 @@ pub fn show_reference_window(editor: &mut crate::Editor, ctx: &egui::Context) {
                 if !any {
                     ui.label(tl!("No variable matches the filter."));
                 }
+                let number = state.reference_selected.as_deref().is_some_and(|name| {
+                    entries
+                        .iter()
+                        .any(|e| e.name == name && e.kind == ValueKind::Number)
+                });
+                if number {
+                    ui.add_space(coursecraft_render::SPACE_SM);
+                    Form::new(ui, &[tl!("Number format")]).row(
+                        ui,
+                        tl!("Number format"),
+                        |ui, _| {
+                            egui::ComboBox::from_id_salt("insert_reference_format")
+                                .selected_text(tl!(reference_format_label(state.reference_format)))
+                                .show_ui(ui, |ui| {
+                                    for (id, label) in REFERENCE_FORMATS {
+                                        ui.selectable_value(
+                                            &mut state.reference_format,
+                                            id,
+                                            tl!(label),
+                                        );
+                                    }
+                                });
+                        },
+                    );
+                }
             });
             let selected = editor.ui.insert_text.reference_selected.clone();
             let valid = selected
@@ -705,7 +758,9 @@ pub fn show_reference_window(editor: &mut crate::Editor, ctx: &egui::Context) {
         && can_insert
         && valid_reference_name(&name)
     {
-        insert_text(editor, &format!("%{name}%"));
+        let kind = entries.iter().find(|e| e.name == name).map(|e| e.kind);
+        let reference = formatted_reference(&name, kind, editor.ui.insert_text.reference_format);
+        insert_text(editor, &reference);
     }
     if close || !open {
         editor.ui.insert_text.reference_open = false;

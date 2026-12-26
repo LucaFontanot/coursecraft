@@ -698,7 +698,10 @@ fn set_variable(cx: &mut Ctx<'_>, other: Option<&Other>) -> Res<Value> {
             let (Some(min), Some(max)) = (n(&other.random_min), n(&other.random_max)) else {
                 return skip("set a random value with no range");
             };
-            let range = coursecraft_course::RandomRange { min, max };
+            let range = coursecraft_course::RandomRange {
+                min: min.into(),
+                max: max.into(),
+            };
             if range.whole_bounds().is_none() {
                 return skip("set a random value with an invalid range");
             }

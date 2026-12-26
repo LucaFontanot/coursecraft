@@ -4401,13 +4401,10 @@ fn remap_value_source(
     objects: &BTreeMap<String, String>,
     course: &Course,
 ) -> bool {
-    match value {
-        coursecraft_course::ValueSource::Variable { variable } => {
-            remap_variable_name(variable, objects, course)
-        }
-        coursecraft_course::ValueSource::Constant(_)
-        | coursecraft_course::ValueSource::Random { .. } => true,
-    }
+    value
+        .variables_mut()
+        .into_iter()
+        .all(|variable| remap_variable_name(variable, objects, course))
 }
 
 /// A media target: the course's background audio is not on any slide, so it
@@ -4713,11 +4710,12 @@ fn remap_condition_targets(condition: &mut Condition, targets: &BTreeMap<String,
             {
                 *variable = coursecraft_course::timer_remaining_variable(new_id);
             }
-            if let coursecraft_course::ValueSource::Variable { variable } = value
-                && let Some(new_id) = coursecraft_course::timer_id_for_remaining_variable(variable)
+            for variable in value.variables_mut() {
+                if let Some(new_id) = coursecraft_course::timer_id_for_remaining_variable(variable)
                     .and_then(|timer| targets.get(timer))
-            {
-                *variable = coursecraft_course::timer_remaining_variable(new_id);
+                {
+                    *variable = coursecraft_course::timer_remaining_variable(new_id);
+                }
             }
         }
     }

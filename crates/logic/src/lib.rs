@@ -22,6 +22,7 @@ pub mod animation;
 mod builtins;
 mod draw;
 pub mod effects;
+mod number_format;
 mod run;
 pub mod spotlight;
 pub mod state_tween;
@@ -3025,7 +3026,8 @@ impl<'c> Player<'c> {
         self.st.timers.get(object).is_some_and(|t| t.ended)
     }
 
-    /// Replaces `%Name%` with the current value of the referenced user or built-in variable.
+    /// Replaces `%Name%` with the current value of the referenced user or built-in variable,
+    /// formatted when the reference carries a number format (`%Name:0.00%`).
     #[must_use]
     pub fn display_text(&self, text: &str) -> String {
         const MAX_LEN: usize = 65536;
@@ -3046,10 +3048,13 @@ impl<'c> Player<'c> {
                     continue;
                 }
 
-                if let Some((name, next)) = coursecraft_course::parse_variable_reference_at(text, i)
+                if let Some((name, format, next)) =
+                    coursecraft_course::parse_formatted_reference_at(text, i)
                     && let Some(val) = self.value(name)
                 {
-                    let formatted = format_display_value(&val);
+                    let formatted = format
+                        .and_then(|format| number_format::format_number(&val, format))
+                        .unwrap_or_else(|| format_display_value(&val));
                     if !push_str_capped(&mut out, &formatted, MAX_LEN) {
                         break;
                     }
@@ -4262,6 +4267,8 @@ mod m109_s3_tests;
 mod m41_swipe_tests;
 #[cfg(test)]
 mod m51_trace_tests;
+#[cfg(test)]
+mod m57_variable_tests;
 #[cfg(test)]
 mod m76_master_triggers_tests;
 #[cfg(test)]

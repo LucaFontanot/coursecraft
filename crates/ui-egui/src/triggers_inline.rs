@@ -899,18 +899,28 @@ fn is_set_var_compatible(
             Some(ValueSource::Random { .. }) => target_kind == ValueKind::Number,
             None => false,
         },
-        VarOp::Add | VarOp::Subtract | VarOp::Multiply | VarOp::Divide => {
+        VarOp::Absolute => target_kind == ValueKind::Number,
+        VarOp::Append => target_kind == ValueKind::Text && value.is_some(),
+        VarOp::Add
+        | VarOp::Subtract
+        | VarOp::Multiply
+        | VarOp::Divide
+        | VarOp::Modulo
+        | VarOp::Min
+        | VarOp::Max
+        | VarOp::Round => {
             if target_kind != ValueKind::Number {
                 return false;
             }
             match value {
                 Some(ValueSource::Constant(Value::Number(n))) => {
-                    n.is_finite() && (op != VarOp::Divide || *n != 0.0)
+                    n.is_finite() && (!op.divides() || *n != 0.0)
                 }
                 Some(ValueSource::Variable { variable: src }) => {
                     resolve_known_var_kind(src, slide, course) == Some(ValueKind::Number)
                 }
                 Some(ValueSource::Random { .. }) => true,
+                None => op == VarOp::Round,
                 _ => false,
             }
         }
@@ -1668,8 +1678,16 @@ fn render_value_picker(
                 if ui.button(crate::tl!("Apply")).clicked() || enter {
                     match picker.num_buf.trim().parse::<f64>() {
                         Ok(n) if n.is_finite() => {
-                            if *op == VarOp::Divide && n == 0.0 {
+                            let most = f64::from(coursecraft_course::MAX_ROUND_DECIMALS);
+                            if op.divides() && n == 0.0 {
                                 picker.error = Some(crate::tl!("Cannot divide by zero").to_owned());
+                            } else if *op == VarOp::Round
+                                && (n.fract() != 0.0 || !(0.0..=most).contains(&n))
+                            {
+                                picker.error = Some(
+                                    crate::tl!("Enter a whole number of decimals from 0 to 10")
+                                        .to_owned(),
+                                );
                             } else {
                                 let mut next = trig.clone();
                                 next.action = Action::SetVariable {
