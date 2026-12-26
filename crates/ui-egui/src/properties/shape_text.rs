@@ -4811,6 +4811,57 @@ pub(super) fn effects_hidden_reason(
     }
 }
 
+/// Why a shadow inside `obj` would not be drawn, or `None` when it is. It falls over a fill,
+/// so it needs one that shows, on the object's plain outline.
+pub(crate) fn no_inner_shadow_reason(
+    obj: &coursecraft_course::Object,
+    state: Option<&coursecraft_course::StateDef>,
+) -> Option<&'static str> {
+    let colour_shows = |fill: Option<&Color>| {
+        state
+            .and_then(|s| s.fill.as_ref())
+            .or(fill)
+            .is_some_and(|f| parse_color(f).is_some_and(|c| c.a() > 0))
+    };
+    let filled = |fill: Option<&Color>, style: Option<&coursecraft_course::FillStyle>| {
+        effective_fill_style(style, state).is_some_and(fill_style_visible) || colour_shows(fill)
+    };
+    let (filled, tilted) = match &obj.kind {
+        ObjectKind::Shape {
+            fill,
+            fill_style,
+            effect_3d,
+            ..
+        }
+        | ObjectKind::Button {
+            fill,
+            fill_style,
+            effect_3d,
+            ..
+        } => (filled(Some(fill), fill_style.as_ref()), effect_3d.is_some()),
+        ObjectKind::Path { path } if path.closed => {
+            (filled(path.fill.as_ref(), path.fill_style.as_ref()), false)
+        }
+        ObjectKind::Image { frame: Some(_), .. } => {
+            return Some(tl!("A picture with a frame has no shadow inside"));
+        }
+        ObjectKind::Image { effect_3d, .. } => (true, effect_3d.is_some()),
+        ObjectKind::Table { .. } => (true, false),
+        _ => {
+            return Some(tl!(
+                "Only shapes, buttons, pictures, tables and closed drawings have a shadow inside"
+            ));
+        }
+    };
+    if tilted {
+        Some(tl!("An object with a 3-D look has no shadow inside"))
+    } else if !filled {
+        Some(tl!("Add a fill to see a shadow inside"))
+    } else {
+        None
+    }
+}
+
 /// Shadow and glow toggles with their values.
 #[allow(clippy::too_many_arguments, clippy::too_many_lines)]
 pub(super) fn show_effect_controls(
@@ -4822,6 +4873,7 @@ pub(super) fn show_effect_controls(
     base_shadow_some: bool,
     base_glow_some: bool,
     hidden_reason: EffectsHiddenReason,
+    no_inner: Option<&'static str>,
     actions: &mut Vec<(&'static str, Json)>,
 ) {
     let mut shadow_changed = false;
@@ -4850,9 +4902,8 @@ pub(super) fn show_effect_controls(
         );
         if props.shadow_enabled {
             inspector_row(ui, "Inside", |ui| {
-                if crate::widgets::checkbox(ui, &mut props.shadow.inner, "").changed() {
-                    shadow_changed = true;
-                }
+                shadow_changed |=
+                    super::shadows::inside_checkbox(ui, &mut props.shadow.inner, no_inner);
             });
             inspector_row(ui, "Colour", |ui| {
                 let (response, valid) =
@@ -4924,7 +4975,7 @@ pub(super) fn show_effect_controls(
                     }
                 });
             }
-            let more = super::shadows::show_more_shadows(ui, &mut props.shadow);
+            let more = super::shadows::show_more_shadows(ui, &mut props.shadow, no_inner);
             shadow_changed |= more.changed;
             shadow_preview_id = more.preview.or(shadow_preview_id);
         }
@@ -5325,12 +5376,13 @@ pub(super) fn show_style_more_rows(
         obj.shadow.is_some(),
         obj.glow.is_some(),
         effects_hidden_reason(obj, state_ctx_ref),
+        no_inner_shadow_reason(obj, state_ctx_ref.map(|ctx| ctx.state)),
         actions_to_run,
     );
     style_extra_effects(ui, &slide.id, obj, state_ctx_ref, actions_to_run);
     // Not part of a state either.
     if state_ctx_ref.is_none() {
-        super::backdrop::show_backdrop_rows(ui, &slide.id, obj, actions_to_run);
+        super::backdrop::show_backdrop_rows(ui, slide, obj, actions_to_run);
     }
 }
 
@@ -5599,6 +5651,12 @@ pub(super) fn shape_outline_rows(
                 );
                 props.color_rect = Some(cr.rect);
                 if is_committed(&cr, ui) && valid_color {
+                    let before = state_ctx_ref
+                        .and_then(|ctx| ctx.state.outline.as_ref())
+                        .or(outline.as_ref());
+                    props.shape_outline_extra = props
+                        .shape_outline_extra
+                        .with_colour(&props.shape_outline_color, before.map(|o| &o.color));
                     if let Some(ctx) = state_ctx_ref {
                         actions_to_run.push(patch_state_action(
                             ctx,

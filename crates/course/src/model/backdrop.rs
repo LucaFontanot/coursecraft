@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::objects::ObjectKind;
+use super::objects::{Object, ObjectKind};
 
 /// Widest backdrop blur a file may hold, in slide pixels.
 pub const MAX_BACKDROP_BLUR: f32 = 50.0;
@@ -98,6 +98,15 @@ impl Backdrop {
     #[must_use]
     pub fn is_none(&self) -> bool {
         self.blend.is_normal() && is_zero(&self.blur)
+    }
+
+    /// Whether `object` has a blend mode or a blur that its kind draws.
+    #[must_use]
+    pub fn mixes(object: &Object) -> bool {
+        object.backdrop.is_some_and(|look| {
+            (!look.blend.is_normal() && Self::blends(&object.kind))
+                || (!is_zero(&look.blur) && Self::blurs(&object.kind))
+        })
     }
 
     /// Whether objects of this kind draw a blend mode.

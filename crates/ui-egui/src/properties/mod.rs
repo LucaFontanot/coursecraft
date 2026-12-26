@@ -10,6 +10,7 @@ pub(crate) mod layer;
 pub(crate) mod media;
 mod outline_extra;
 pub use outline_extra::OutlineExtra;
+use outline_extra::{OutlineEdit, outline_edit_commands};
 mod sections;
 mod shadows;
 pub(crate) mod size;
@@ -40,8 +41,8 @@ pub(crate) use inputs::input_patch;
 pub(crate) use media::{format_clip_time, media_compression_param, parse_clip_time};
 pub use shape_text::PendingCaretStyle;
 pub(crate) use shape_text::{
-    effects_tri_for_range, font_for_range, run_at_caret, style_at_cursor, style_for_range,
-    style_tri_for_range, weight_combo, weight_for_range,
+    effects_tri_for_range, font_for_range, no_inner_shadow_reason, run_at_caret, style_at_cursor,
+    style_for_range, style_tri_for_range, weight_combo, weight_for_range,
 };
 #[cfg(test)]
 pub(crate) use slide::{animation_command, animation_unchanged};
@@ -3270,7 +3271,10 @@ fn collect_visual_kind_edits(
                                 props.path_outline_dash,
                                 &props.path_outline_dash_pattern,
                                 props.path_outline_join,
-                                &props.path_outline_extra,
+                                &props.path_outline_extra.with_colour(
+                                    outline_color_trimmed,
+                                    Some(&eff_outline.color),
+                                ),
                             )
                         }),
                         actions,
@@ -3284,6 +3288,7 @@ fn collect_visual_kind_edits(
                 if let ObjectKind::Path { path: ref mut p } = new_kind {
                     if outline_changed {
                         p.outline.color = Color(outline_color_trimmed.to_owned());
+                        p.outline.gradient = None;
                     }
                     if fill_changed {
                         p.fill = Some(Color(fill_trimmed.to_owned()));
@@ -3395,7 +3400,9 @@ fn collect_shape_pending_edits(
                         props.shape_outline_dash,
                         &props.shape_outline_dash_pattern,
                         props.shape_outline_join,
-                        &props.shape_outline_extra,
+                        &props
+                            .shape_outline_extra
+                            .with_colour(outline_color_trimmed, eff_outline.map(|o| &o.color)),
                     )
                 }),
                 actions,
@@ -3421,6 +3428,7 @@ fn collect_shape_pending_edits(
                 }
                 if outline_changed && let Some(out) = ol.as_mut() {
                     out.color = Color(outline_color_trimmed.to_owned());
+                    out.gradient = None;
                 }
             }
             actions.push((
@@ -5459,7 +5467,19 @@ fn show_multi_properties(
             .all(|object| matches!(object.kind, ObjectKind::Shape { .. }));
         if all_shapes {
             inspector_separator(ui);
-            let mut outline_changed = false;
+            let mut outline_edit = None;
+            // The commands that make `edit` with what the panel shows, for the objects it changes.
+            let edit_outlines = |props: &PropertiesState, width: f32, edit: OutlineEdit| {
+                let shown = outline_json(
+                    &props.shape_outline_color,
+                    width,
+                    props.shape_outline_dash,
+                    &props.shape_outline_dash_pattern,
+                    props.shape_outline_join,
+                    &props.shape_outline_extra,
+                );
+                outline_edit_commands(&slide.id, &objects, &shown, edit)
+            };
             inspector_row(ui, "Outline", |ui| {
                 let mut checked = props.multi_outline_enabled == Some(true);
                 let r = crate::widgets::checkbox_indeterminate(
@@ -5471,7 +5491,7 @@ fn show_multi_properties(
                 if r.changed() {
                     props.shape_outline_enabled = checked;
                     props.multi_outline_enabled = Some(checked);
-                    outline_changed = true;
+                    outline_edit = Some(OutlineEdit::Shown(checked));
                 }
             });
             if props.multi_outline_enabled != Some(false) {
@@ -5483,7 +5503,7 @@ fn show_multi_properties(
                         "prop_multi_shape_outline_color",
                     );
                     if is_committed(&cr, ui) && valid_color {
-                        outline_changed = true;
+                        outline_edit = Some(OutlineEdit::Colour);
                     }
                 });
                 inspector_row(ui, "Width", |ui| {
@@ -5507,35 +5527,7 @@ fn show_multi_properties(
                         orig_w,
                         valid,
                         &slide.id,
-                        |w| {
-                            let out_json = outline_json(
-                                &props.shape_outline_color,
-                                w,
-                                props.shape_outline_dash,
-                                &props.shape_outline_dash_pattern,
-                                props.shape_outline_join,
-                                &props.shape_outline_extra,
-                            );
-                            objects
-                                .iter()
-                                .filter_map(|object| {
-                                    let mut kind =
-                                        serde_json::to_value(&object.kind).unwrap_or(Json::Null);
-                                    if kind["outline"] == out_json {
-                                        return None;
-                                    }
-                                    kind["outline"] = out_json.clone();
-                                    Some((
-                                        "object.update",
-                                        serde_json::json!({
-                                            "slide": slide.id,
-                                            "object": object.id,
-                                            "kind": kind,
-                                        }),
-                                    ))
-                                })
-                                .collect()
-                        },
+                        |w| edit_outlines(props, w, OutlineEdit::Width),
                         actions_to_run,
                     );
                     props.shape_outline_width = width_val;
@@ -5550,62 +5542,14 @@ fn show_multi_properties(
                     &mut props.shape_outline_gap,
                     &mut dash_preview_id,
                 ) {
-                    outline_changed = true;
+                    outline_edit = Some(OutlineEdit::Dash);
                 } else if let Some(wid) = dash_preview_id {
-                    let out_json = outline_json(
-                        &props.shape_outline_color,
-                        props.shape_outline_width,
-                        props.shape_outline_dash,
-                        &props.shape_outline_dash_pattern,
-                        props.shape_outline_join,
-                        &props.shape_outline_extra,
-                    );
-                    let cmds: Vec<(&'static str, Json)> = objects
-                        .iter()
-                        .filter_map(|object| {
-                            let mut kind = serde_json::to_value(&object.kind).unwrap_or(Json::Null);
-                            if kind["outline"] == out_json {
-                                return None;
-                            }
-                            kind["outline"] = out_json.clone();
-                            Some((
-                                "object.update",
-                                serde_json::json!({
-                                    "slide": slide.id,
-                                    "object": object.id,
-                                    "kind": kind,
-                                }),
-                            ))
-                        })
-                        .collect();
+                    let cmds = edit_outlines(props, props.shape_outline_width, OutlineEdit::Dash);
                     crate::drag_preview::submit_preview(ui.ctx(), wid, &slide.id, cmds);
                 }
             }
-            if outline_changed {
-                let out_json = if props.shape_outline_enabled {
-                    outline_json(
-                        &props.shape_outline_color,
-                        props.shape_outline_width,
-                        props.shape_outline_dash,
-                        &props.shape_outline_dash_pattern,
-                        props.shape_outline_join,
-                        &props.shape_outline_extra,
-                    )
-                } else {
-                    Json::Null
-                };
-                for object in &objects {
-                    let mut kind = serde_json::to_value(&object.kind).unwrap_or(Json::Null);
-                    kind["outline"] = out_json.clone();
-                    actions_to_run.push((
-                        "object.update",
-                        serde_json::json!({
-                            "slide": slide.id,
-                            "object": object.id,
-                            "kind": kind,
-                        }),
-                    ));
-                }
+            if let Some(edit) = outline_edit {
+                actions_to_run.extend(edit_outlines(props, props.shape_outline_width, edit));
             }
         }
     }
@@ -6381,6 +6325,12 @@ fn show_object_properties(
                         );
                         props.color_rect = Some(cr.rect);
                         if is_committed(&cr, ui) && valid_color {
+                            let before = state_ctx_ref
+                                .and_then(|ctx| ctx.state.outline.as_ref())
+                                .unwrap_or(&path.outline);
+                            props.path_outline_extra = props
+                                .path_outline_extra
+                                .with_colour(&props.path_outline_color, Some(&before.color));
                             if let Some(ctx) = state_ctx_ref {
                                 actions_to_run.push(patch_state_action(
                                     ctx,

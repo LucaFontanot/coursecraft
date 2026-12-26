@@ -27,8 +27,26 @@ fn next_layer() -> ShadowLayer {
     }
 }
 
+/// The Inside box. With a reason why it draws nothing it can only be cleared.
+pub(super) fn inside_checkbox(ui: &mut Ui, inner: &mut bool, no_inner: Option<&str>) -> bool {
+    let enabled = no_inner.is_none() || *inner;
+    let response =
+        crate::widgets::checkbox_enabled(ui, enabled, inner, "", no_inner.unwrap_or_default());
+    let changed = response.changed();
+    if let Some(reason) = no_inner
+        && enabled
+    {
+        response.on_hover_text(reason);
+    }
+    changed
+}
+
 /// The rows of every shadow after the first, and the button that adds one.
-pub(super) fn show_more_shadows(ui: &mut Ui, shadow: &mut Shadow) -> ShadowRows {
+pub(super) fn show_more_shadows(
+    ui: &mut Ui,
+    shadow: &mut Shadow,
+    no_inner: Option<&str>,
+) -> ShadowRows {
     let mut out = ShadowRows::default();
     let mut remove = None;
     for (index, layer) in shadow.more.iter_mut().enumerate() {
@@ -46,7 +64,7 @@ pub(super) fn show_more_shadows(ui: &mut Ui, shadow: &mut Shadow) -> ShadowRows 
                     remove = Some(index);
                 }
             });
-            show_layer(ui, layer, &mut out);
+            show_layer(ui, layer, no_inner, &mut out);
         });
     }
     if let Some(index) = remove
@@ -66,10 +84,10 @@ pub(super) fn show_more_shadows(ui: &mut Ui, shadow: &mut Shadow) -> ShadowRows 
     out
 }
 
-fn show_layer(ui: &mut Ui, layer: &mut ShadowLayer, out: &mut ShadowRows) {
+fn show_layer(ui: &mut Ui, layer: &mut ShadowLayer, no_inner: Option<&str>, out: &mut ShadowRows) {
     let alpha = coursecraft_render::parse_color(&layer.color).map_or(255, |c| c.a());
     inspector_row(ui, "Inside", |ui| {
-        out.changed |= crate::widgets::checkbox(ui, &mut layer.inner, "").changed();
+        out.changed |= inside_checkbox(ui, &mut layer.inner, no_inner);
     });
     inspector_row(ui, "Colour", |ui| {
         let (response, valid) =

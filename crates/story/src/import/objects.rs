@@ -741,6 +741,22 @@ fn drop_triggered_audio_end(obj: &serde_json::Map<String, Value>, timing: &mut O
     }
 }
 
+/// Report a gradient outline of a kind the model does not have, as for a fill.
+fn note_outline_gradient(cx: &mut Ctx<'_>, scx: &SlideCx<'_>, el: &Item, kind: &Value) {
+    let drawn = kind.get("outline").and_then(|o| o.get("gradient"));
+    let note = drawn
+        .and(el.child("bG"))
+        .and_then(|bg| linear_gradient(bg.child("gradLine")?, scx.palette))
+        .and_then(|(_, note)| note);
+    if let Some(note) = note {
+        cx.report.note(
+            Some(scx.slide_no),
+            NoteKind::Object,
+            format!("outline {note}"),
+        );
+    }
+}
+
 /// Storyline stretches a picture or video to its `loc`, whatever the media's
 /// own proportions: set `stretch` on those.
 fn mark_stretch(obj: &mut Map<String, Value>) {
@@ -756,6 +772,7 @@ fn mark_stretch(obj: &mut Map<String, Value>) {
 }
 
 fn finish(cx: &mut Ctx<'_>, scx: &mut SlideCx<'_>, el: &Item, mut kind: Value) -> Value {
+    note_outline_gradient(cx, scx, el, &kind);
     apply_normal_state(scx, el, &mut kind);
     let id = scx.new_id("obj", guid(el, "g"));
     let mut obj = Map::new();

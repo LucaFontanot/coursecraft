@@ -61,6 +61,8 @@ pub(crate) struct Target {
     pub(crate) shape: Option<ShapeKind>,
     pub(crate) outline: Option<Outline>,
     pub(crate) shadow: Option<Shadow>,
+    /// Why none of them would draw a shadow inside.
+    no_inner: Option<&'static str>,
     pub(crate) glow: Option<Glow>,
     pub(crate) reflection: Option<Reflection>,
     pub(crate) soft_edge: Option<f32>,
@@ -77,8 +79,14 @@ pub(crate) fn target(editor: &Editor) -> Option<Target> {
     let mut first_framed: Option<coursecraft_course::PictureFrame> = None;
     let mut any_style = false;
     let mut any_outline = false;
+    let mut no_inner = None;
+    let mut any_inner = false;
     for id in &ids {
         let (object, _) = slide.object(id)?;
+        match crate::properties::no_inner_shadow_reason(object, None) {
+            Some(reason) => no_inner = no_inner.or(Some(reason)),
+            None => any_inner = true,
+        }
         let ObjectKind::Image {
             frame,
             shape,
@@ -126,6 +134,7 @@ pub(crate) fn target(editor: &Editor) -> Option<Target> {
     Some(Target {
         any_style,
         any_outline,
+        no_inner: no_inner.filter(|_| !any_inner),
         any_frame,
         // The first framed picture's frame, so the frame controls act on
         // the selection when only a later picture is framed.
@@ -573,7 +582,16 @@ pub(crate) fn effects_menu(editor: &mut Editor, ui: &mut Ui) {
                     && s.inner == inner
                     && s.more.is_empty()
             });
-            if crate::widgets::radio(ui, on, tl!(name)).clicked() {
+            let reason = t.no_inner.filter(|_| inner);
+            if crate::widgets::radio_enabled(
+                ui,
+                reason.is_none(),
+                on,
+                tl!(name),
+                reason.unwrap_or_default(),
+            )
+            .clicked()
+            {
                 set_style(
                     editor,
                     &t,

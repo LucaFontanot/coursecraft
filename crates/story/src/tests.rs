@@ -1003,6 +1003,24 @@ fn vectors_keep_their_curves_and_colours_keep_their_alpha() {
 }
 
 #[test]
+fn a_gradient_line_of_another_kind_is_drawn_linear_and_noted_once() {
+    let notes = |attrs: &str| {
+        let shapes = format!(
+            r#"<oval g="o" name="Ring"><loc l="0" t="0" r="10" b="10" /><bG><solidFill><clr><srgbClr val="FFFFFF" /></clr></solidFill><gradLine {attrs}><stops><stop pos="0"><clr><srgbClr val="FFEA00" /></clr></stop><stop pos="100"><clr><srgbClr val="FBB544" /></clr></stop></stops></gradLine><lineStyle w="10" /></bG></oval>"#
+        );
+        import_story(&themed_package_with("", "", ["", "", &shapes]), "T")
+            .unwrap()
+            .report
+            .notes
+            .iter()
+            .filter(|n| format!("{n:?}").contains("outline gradient of type"))
+            .count()
+    };
+    assert_eq!(notes(r#"type="path""#), 1);
+    assert_eq!(notes(r#"type="lin""#), 0);
+}
+
+#[test]
 fn a_question_keeps_its_prompt_box_and_reads_choices_from_their_normal_state() {
     let layout = format!(
         r#"<ph g="phg"><loc l="0" t="0" r="100" b="20" /><text>{}</text><defaults font="Montserrat ExtraBold" sz="12"><foreClr><schemeClr val="lt1" /></foreClr></defaults></ph>"#,

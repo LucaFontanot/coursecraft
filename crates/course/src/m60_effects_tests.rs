@@ -223,3 +223,32 @@ fn a_backdrop_is_left_out_when_unset_and_its_blur_is_clamped() {
     assert!(object(&plain).backdrop.expect("backdrop").is_none());
     assert_eq!(saved(&plain)["backdrop"], json!({}));
 }
+
+#[test]
+fn more_backdrops_than_a_slide_draws_are_a_warning() {
+    let warned = |mixing: usize, plain: usize| {
+        let mut course = course_with(json!({}));
+        let first = object(&course).clone();
+        let objects = &mut course.scenes[0].slides[0].objects;
+        objects.clear();
+        for i in 0..mixing + plain {
+            let mut next = first.clone();
+            next.id = format!("o{i}");
+            next.backdrop = Some(crate::Backdrop {
+                blend: if i < mixing {
+                    crate::BlendMode::Multiply
+                } else {
+                    crate::BlendMode::Normal
+                },
+                blur: 0.0,
+            });
+            objects.push(next);
+        }
+        course
+            .validate()
+            .iter()
+            .any(|d| d.severity == Severity::Warning && d.message.contains("backdrop blur"))
+    };
+    assert!(!warned(crate::MAX_BACKDROPS_PER_SLIDE, 2));
+    assert!(warned(crate::MAX_BACKDROPS_PER_SLIDE + 1, 0));
+}
