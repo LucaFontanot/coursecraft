@@ -854,6 +854,7 @@ fn render_sheet_group(spec: &SheetSpec<'_>) {
             hide_from_menu: false,
             hide_master_graphics: false,
             hidden_placeholders: Vec::new(),
+            component_copies: Vec::new(),
             preserve: false,
             cursor: None,
             title_from_slide: None,

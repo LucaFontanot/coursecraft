@@ -3365,6 +3365,7 @@ fn slide_loc_path_prefix(loc: crate::delta::SlideLoc) -> String {
         crate::delta::SlideLoc::Master(idx) => format!("/masters/{idx}"),
         crate::delta::SlideLoc::Template(idx) => format!("/templates/{idx}"),
         crate::delta::SlideLoc::FeedbackLayouts => "/feedback_layouts".to_owned(),
+        crate::delta::SlideLoc::Component(idx) => format!("/components/{idx}"),
         crate::delta::SlideLoc::BankSlide { bank, slide } => {
             format!("/banks/{bank}/slides/{slide}")
         }

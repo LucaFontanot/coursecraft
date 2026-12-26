@@ -125,6 +125,7 @@ pub fn save_template_with_layouts(
         masters: layouts.to_vec(),
         templates: vec![slide],
         feedback_layouts: None,
+        components: Vec::new(),
         banks: Vec::new(),
         start_slide: None,
         quiz: None,

@@ -34,7 +34,8 @@ fn pairs<'a>(
         .chain(banks)
         .chain(&old.masters)
         .chain(&old.templates)
-        .chain(old.feedback_layouts.as_ref());
+        .chain(old.feedback_layouts.as_ref())
+        .chain(&old.components);
     let news = new
         .scenes
         .iter_mut()
@@ -42,7 +43,8 @@ fn pairs<'a>(
         .chain(new.banks.iter_mut().flat_map(|b| &mut b.slides))
         .chain(new.masters.iter_mut())
         .chain(new.templates.iter_mut())
-        .chain(new.feedback_layouts.as_mut());
+        .chain(new.feedback_layouts.as_mut())
+        .chain(new.components.iter_mut());
     olds.zip(news)
 }
 
@@ -1162,7 +1164,8 @@ pub(super) fn fix(old: &Course, new: &mut Course) -> usize {
         .chain(mapped.banks.iter().flat_map(|b| &b.slides))
         .chain(&mapped.masters)
         .chain(&mapped.templates)
-        .chain(mapped.feedback_layouts.as_ref());
+        .chain(mapped.feedback_layouts.as_ref())
+        .chain(&mapped.components);
     for ((old_slide, slide), mapped_slide) in pairs(old, new).zip(mapped_slides) {
         // What lies under an object: the masters, then for a layer object the
         // base objects not hidden by the layer, then the objects before it in its own list.
@@ -1375,6 +1378,7 @@ fn slide_shell(course: &Course, slide: &Slide) -> Course {
         masters: course.slide_masters(slide).into_iter().cloned().collect(),
         templates: Vec::new(),
         feedback_layouts: None,
+        components: Vec::new(),
         banks: Vec::new(),
         start_slide: None,
         quiz: None,

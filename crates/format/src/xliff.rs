@@ -616,12 +616,12 @@ fn collect_units(course: &Course) -> Vec<ExportUnit<'_>> {
             });
         }
         for slide in &scene.slides {
-            collect_slide_units(&mut units, slide);
+            collect_slide_units(&mut units, course, slide);
         }
     }
     for bank in &course.banks {
         for slide in &bank.slides {
-            collect_slide_units(&mut units, slide);
+            collect_slide_units(&mut units, course, slide);
         }
     }
     for master in &course.masters {
@@ -640,7 +640,16 @@ fn collect_units(course: &Course) -> Vec<ExportUnit<'_>> {
             });
         }
         for object in &master.objects {
-            collect_object_units(&mut units, "master", &master.id, object);
+            if !follows_component(course, master, object) {
+                collect_object_units(&mut units, "master", &master.id, object);
+            }
+        }
+    }
+    for component in &course.components {
+        for object in &component.objects {
+            if !follows_component(course, component, object) {
+                collect_object_units(&mut units, "component", &component.id, object);
+            }
         }
     }
     for entry in &course.glossary {
@@ -681,8 +690,30 @@ fn collect_units(course: &Course) -> Vec<ExportUnit<'_>> {
     units
 }
 
+/// Whether `object` is part of a component's copy and reads the same as the component. Its
+/// text is translated once, with the component; importing brings the copies along.
+fn follows_component(course: &Course, slide: &coursecraft_course::Slide, object: &Object) -> bool {
+    use coursecraft_course::ComponentAspect;
+    slide
+        .component_copy_of(&object.id)
+        .is_some_and(|copy| course.component(&copy.component).is_some())
+        && !course
+            .component_differences(slide, &object.id)
+            .iter()
+            .any(|aspect| {
+                matches!(
+                    aspect,
+                    ComponentAspect::Text | ComponentAspect::Picture | ComponentAspect::Other
+                )
+            })
+}
+
 /// Export units for one playable slide (a scene slide or a bank slide).
-fn collect_slide_units<'a>(units: &mut Vec<ExportUnit<'a>>, slide: &'a coursecraft_course::Slide) {
+fn collect_slide_units<'a>(
+    units: &mut Vec<ExportUnit<'a>>,
+    course: &Course,
+    slide: &'a coursecraft_course::Slide,
+) {
     if !slide.title.is_empty() {
         units.push(ExportUnit {
             id: format!("slide/{}/title", slide.id),
@@ -702,7 +733,9 @@ fn collect_slide_units<'a>(units: &mut Vec<ExportUnit<'a>>, slide: &'a coursecra
         .iter()
         .chain(slide.layers.iter().flat_map(|layer| layer.objects.iter()))
     {
-        collect_object_units(units, "slide", &slide.id, object);
+        if !follows_component(course, slide, object) {
+            collect_object_units(units, "slide", &slide.id, object);
+        }
     }
     if let Some(question) = &slide.question {
         let sid = &slide.id;
@@ -1462,6 +1495,9 @@ pub fn apply_xliff(course: &Course, doc: &XliffDocument) -> (Course, ImportRepor
     for unit in &doc.units {
         apply_unit(&mut out, unit, &mut report);
     }
+    // Text a copy shares with its component was translated there. Replacing words cannot grow
+    // the course, so the size limit cannot be met here.
+    let _ = out.sync_components(&course.components, false);
     // target_language stays document metadata. Import has no language opt-in.
     (out, report)
 }
@@ -1633,6 +1669,10 @@ fn current_text(course: &Course, id: &str) -> Option<String> {
             .iter()
             .find(|master| master.id == master_id)?;
         return slide_text(master, field);
+    }
+    if let Some(rest) = id.strip_prefix("component/") {
+        let (component_id, field) = rest.split_once('/')?;
+        return slide_text(course.component(component_id)?, field);
     }
     let rest = id.strip_prefix("slide/")?;
     let (slide_id, field) = rest.split_once('/')?;
@@ -1924,6 +1964,15 @@ fn set_text(course: &mut Course, id: &str, target: &ParsedText) -> bool {
             return false;
         };
         return set_slide_text(master, field, target);
+    }
+    if let Some(rest) = id.strip_prefix("component/") {
+        let Some((component_id, field)) = rest.split_once('/') else {
+            return false;
+        };
+        let Some(component) = course.components.iter_mut().find(|c| c.id == component_id) else {
+            return false;
+        };
+        return set_slide_text(component, field, target);
     }
     let Some(rest) = id.strip_prefix("slide/") else {
         return false;

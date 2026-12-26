@@ -84,6 +84,23 @@ pub fn format_issue_path_with(course: &Course, path: &str, name: ObjectNamer) ->
                 }
             }
         }
+        Some("components") => {
+            if let Some(ci) = segments.get(1).and_then(|s| s.parse::<usize>().ok())
+                && let Some(component) = course.components.get(ci)
+            {
+                parts.push(if component.title.trim().is_empty() {
+                    format!("Component {}", ci.saturating_add(1))
+                } else {
+                    format!("Component ({})", component.title.trim())
+                });
+                if segments.get(2) == Some(&"objects")
+                    && let Some(oi) = segments.get(3).and_then(|s| s.parse::<usize>().ok())
+                    && let Some(obj) = component.objects.get(oi)
+                {
+                    parts.push(name(component, obj));
+                }
+            }
+        }
         Some("masters") => {
             if let Some(mi) = segments.get(1).and_then(|s| s.parse::<usize>().ok())
                 && let Some(master) = course.masters.get(mi)

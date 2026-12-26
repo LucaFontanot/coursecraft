@@ -133,6 +133,9 @@ impl Course {
         if let Some(layouts) = &mut scoped.feedback_layouts {
             clean_slide_refs(layouts, &kept_slide_ids, &kept_scene_ids);
         }
+        for component in &mut scoped.components {
+            clean_slide_refs(component, &kept_slide_ids, &kept_scene_ids);
+        }
 
         // Review comments pinned on slides that are not kept go with them:
         // a copy scoped to one scene or slide must not carry comments (and

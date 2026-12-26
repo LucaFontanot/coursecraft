@@ -54,7 +54,7 @@ Course
 ├─ build_id?        identity of the build being played (omitted when unset; authoring files do not carry it).
 │                   The player sets it from a hash of the package's course.json text; a value in the file pins it.
 ├─ scenes[] {id, title, start_slide?}
-   └─ slides[] {id, uid?, title, title_from_slide?, duration_ms=5000, background?, background_fill?, transition?, notes?, master?, hidden_placeholders?, hide_master_graphics?, preserve? (masters only), cursor?, revisit=auto, draw?, player?}
+   └─ slides[] {id, uid?, title, title_from_slide?, duration_ms=5000, background?, background_fill?, transition?, notes?, master?, hidden_placeholders?, component_copies?, hide_master_graphics?, preserve? (masters only), cursor?, revisit=auto, draw?, player?}
       ├─ objects[]      base layer, bottom → top (timing, states, entrance?, exit?, motion_paths[])
       ├─ groups[]?      {id, name?, interactive?, initial_state?="normal", focus_order?, description?} (omitted when empty)
       ├─ layers[] {id, name, duration_ms, hide_other_layers=true,   (back → front)
@@ -779,6 +779,18 @@ A theme pack (`.cctheme`, [theme-pack.md](theme-pack.md)) carries slide masters,
 `Course.feedback_layouts` (optional, omitted from JSON when absent) is one hidden slide, id `feedback_layouts`, that holds the design of the feedback layers. It has no base objects, triggers, question, `draw`, master, groups or cue points, and its layers are only `correct`, `incorrect` and `try_again` (each at most once); a layer follows the rules of any slide layer. It is not a playable slide: it is never in a scene, the slide lists, menus, the Course Map, the published `course.json` (stripped, like templates) or any LMS data, and its media is not packaged.
 
 New question feedback layers copy the layout of their kind (fresh object and group ids, the layer's own triggers pointed at the copies, layer settings kept) when it exists, and use the built-in default otherwise. Editing or deleting a layout never changes existing slides; `feedback_layouts.apply` replaces matching layers on request, including distinct choice layers for that result. The built-in layout is a centred dialog made of a panel, icon, heading (`dialog_label`), wrapped message (`dialog_description`) and button. Continue hides the dialog and jumps to the next slide in play order when one exists. Try again only hides the dialog. Both use ordinary click triggers. Opening a course leaves existing layers intact.
+
+### Components
+
+`Course.components[]` (omitted when empty, at most 500) holds the originals of reusable groups of objects. Each is a slide of its own whose `title` is the component's name, as a master is, so the ordinary slide and object commands edit it. It holds 1 to 500 objects and their triggers, and nothing else: no layers, question, `draw`, master, cue points, `preserve` or placeholder places. A group record with button behaviour or animation must cover every object. A component is never played, listed in a menu, or published.
+
+`Slide.component_copies[]` (omitted when empty) names the groups on a slide and its layers that follow a component: `{group, component, parts}`. `parts` maps an object id of the original to the object id on the slide; an empty value is a part the author deleted from this copy. **A copy is a group of ordinary objects**, so the player, the renderer, the checks and publishing need to know nothing about components; publishing strips `components` and `component_copies`. Object ids of a copy are written once and never change, so saved learner progress keeps naming the same objects.
+
+- **Expansion.** One function in `coursecraft-course` turns an original into the objects, group record and triggers of a copy. Links between the objects (triggers, drag targets, panels, connectors, spotlights, `Timer.<id>.Remaining`) point inside the copy, and a button set gets a name of its own per copy.
+- **Following.** After an edit of the original, each copy is compared with the original before the edit. A value that was the same follows; a value that was different stays. This holds for each field of an object, for triggers, and for the group's own settings. Frames follow by the distance the part moved, at the size of the copy. New parts are added beside their neighbours, removed parts go. Nothing marks a difference in the file: it is what differs.
+- **Copies in components.** A component can hold copies of other components, whose edits pass through it. It can never contain itself, directly or through others (an error). A copy of the outer component is one flat group.
+- **Limit.** All copies of a course together hold at most 20,000 objects; an edit that would pass it is refused and changes nothing.
+- A record whose component does not exist, or whose group has no objects, is a warning; the objects play as they are.
 
 ### Slide backgrounds
 

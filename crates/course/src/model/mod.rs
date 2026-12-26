@@ -2,6 +2,9 @@
 
 #[cfg(test)]
 mod comments_tests;
+mod components;
+#[cfg(test)]
+mod components_tests;
 #[cfg(test)]
 mod masters_layout_tests;
 mod masters_play;
@@ -15,6 +18,11 @@ mod triggers;
 mod types;
 mod web_url;
 
+pub(crate) use components::whole_group;
+pub use components::{
+    ComponentAspect, ComponentCopy, ComponentError, MAX_COMPONENT_COPY_OBJECTS,
+    MAX_COMPONENT_OBJECTS, MAX_COMPONENTS,
+};
 pub use objects::{
     Align, AnimEffect, Animation, Autofit, BULLET_MAX_BYTES, BULLET_SCALE_MAX, BULLET_SCALE_MIN,
     BUTTON_SET_MAX_NAME, Bevel, BevelProfile, BulletIcon, ButtonIcon, ButtonIconPosition,

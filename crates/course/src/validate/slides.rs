@@ -269,7 +269,7 @@ pub(super) fn check_slide(course: &Course, cx: &mut Ctx<'_>, slide: &Slide) {
                 }
             }
             if !cx.skip_warnings {
-                check_group_members(cx, &slide.objects);
+                check_group_members(cx, slide, &slide.objects);
             }
             check_panel_members(cx, &slide.objects);
             check_spotlight_targets(cx, &slide.objects, slide);
@@ -311,6 +311,10 @@ pub(super) fn check_slide(course: &Course, cx: &mut Ctx<'_>, slide: &Slide) {
         return;
     }
     check_question(course, cx, slide);
+    if cx.should_stop() {
+        return;
+    }
+    check_component_copies(course, cx, slide);
     if cx.should_stop() {
         return;
     }
@@ -625,7 +629,7 @@ fn check_slide_layers<'a>(
                             }
                         }
                         if !cx.skip_warnings {
-                            check_group_members(cx, &layer.objects);
+                            check_group_members(cx, slide, &layer.objects);
                         }
                         check_panel_members(cx, &layer.objects);
                         check_spotlight_targets(cx, &layer.objects, slide);
@@ -945,7 +949,7 @@ pub(super) fn check_master(course: &Course, cx: &mut Ctx<'_>, master: &Slide) {
                 }
             }
             if !cx.skip_warnings {
-                check_group_members(cx, &master.objects);
+                check_group_members(cx, master, &master.objects);
             }
             check_panel_members(cx, &master.objects);
         });
@@ -1096,7 +1100,7 @@ fn check_groups_list<'a>(
 }
 
 /// Warn when a group id has only one member on this layer.
-fn check_group_members(cx: &mut Ctx<'_>, objects: &[Object]) {
+fn check_group_members(cx: &mut Ctx<'_>, slide: &Slide, objects: &[Object]) {
     if cx.skip_warnings {
         return;
     }
@@ -1108,7 +1112,8 @@ fn check_group_members(cx: &mut Ctx<'_>, objects: &[Object]) {
         }
     }
     for (group, (count, index)) in counts {
-        if count == 1 {
+        // A component of one object gives copies of one.
+        if count == 1 && !slide.component_copies.iter().any(|c| c.group == group) {
             cx.with_index(index, |cx| {
                 cx.warn(format!("group {group:?} has only one member on this layer"));
             });
@@ -1331,6 +1336,131 @@ fn check_slide_draggable_objects(cx: &mut Ctx<'_>, slide: &Slide) {
             }
         }
     }
+}
+
+/// Check the records of a slide's component copies. Playing never reads them, so a record
+/// that no longer fits is a warning.
+fn check_component_copies(course: &Course, cx: &mut Ctx<'_>, slide: &Slide) {
+    if slide.component_copies.is_empty() {
+        return;
+    }
+    cx.with_field("component_copies", |cx| {
+        let mut seen = BTreeSet::new();
+        for (i, copy) in slide.component_copies.iter().enumerate() {
+            cx.with_index(i, |cx| {
+                if !valid_name(&copy.group) || !valid_name(&copy.component) {
+                    cx.err("a component copy names its group and component by id");
+                }
+                if !seen.insert(copy.group.as_str()) {
+                    cx.err_at(
+                        "group",
+                        format!("group {:?} is a copy of two components", copy.group),
+                    );
+                }
+                if copy.parts.len() > crate::MAX_COMPONENT_OBJECTS
+                    || copy
+                        .parts
+                        .iter()
+                        .any(|(part, id)| !valid_name(part) || !(id.is_empty() || valid_name(id)))
+                {
+                    cx.err_at(
+                        "parts",
+                        format!(
+                            "a component copy maps at most {} object ids",
+                            crate::MAX_COMPONENT_OBJECTS
+                        ),
+                    );
+                }
+                if cx.skip_warnings {
+                    return;
+                }
+                if course.component(&copy.component).is_none() {
+                    cx.warn_at(
+                        "component",
+                        format!(
+                            "component {:?} does not exist; the copy stays as it is",
+                            copy.component
+                        ),
+                    );
+                }
+                if slide.component_copy_layer(copy).is_none() {
+                    cx.warn_at(
+                        "group",
+                        format!("component copy {:?} has no objects", copy.group),
+                    );
+                }
+            });
+            if cx.should_stop() {
+                return;
+            }
+        }
+    });
+}
+
+/// Check the original of a component: a slide that is nothing but objects, at most one
+/// group with behaviour, and triggers.
+pub(super) fn check_component(course: &Course, cx: &mut Ctx<'_>, slide: &Slide) {
+    let message = if !slide.layers.is_empty() {
+        Some(("layers", "a component must not have layers"))
+    } else if slide.question.is_some() {
+        Some(("question", "a component must not have a question"))
+    } else if slide.draw.is_some() {
+        Some(("draw", "a component must not have draw"))
+    } else if slide.master.is_some() {
+        Some(("master", "a component must not have a master"))
+    } else if !slide.cue_points.is_empty() {
+        Some(("cue_points", "a component must not have cue points"))
+    } else if slide.preserve {
+        Some(("preserve", "a component cannot be preserved"))
+    } else if !slide.hidden_placeholders.is_empty() {
+        Some((
+            "hidden_placeholders",
+            "only play slides can hide placeholders",
+        ))
+    } else if slide.title_from_slide.is_some() {
+        Some((
+            "title_from_slide",
+            "a component must not set title_from_slide",
+        ))
+    } else if slide.objects.is_empty() {
+        Some(("objects", "a component needs at least one object"))
+    } else if slide
+        .groups
+        .iter()
+        .any(|g| g.interactive || g.has_animation())
+        && crate::model::whole_group(slide).is_none()
+    {
+        // A copy is one group, so a second one could keep neither its button nor its animation.
+        Some((
+            "groups",
+            "a group with button behaviour or animation must hold every object of the component",
+        ))
+    } else {
+        None
+    };
+    if let Some((field, message)) = message {
+        cx.err_at(field, message);
+    }
+    if slide.objects.len() > crate::MAX_COMPONENT_OBJECTS {
+        cx.err_at(
+            "objects",
+            format!(
+                "a component holds at most {} objects",
+                crate::MAX_COMPONENT_OBJECTS
+            ),
+        );
+    }
+    if course.component_loops(&slide.id) {
+        cx.err_at("component_copies", "a component cannot contain itself");
+    }
+    if cx.should_stop() {
+        return;
+    }
+    refuse_places(cx, slide.objects.iter(), "in a component");
+    if cx.should_stop() {
+        return;
+    }
+    check_slide(course, cx, slide);
 }
 
 /// Check the hidden feedback layouts slide: the fixed id, only the layers `correct`,

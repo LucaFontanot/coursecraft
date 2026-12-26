@@ -138,22 +138,24 @@ pub use model::{
     BUTTON_SET_MAX_NAME, BackgroundAudio, BankDraw, BaseSlideView, Baseline, Bevel, BevelProfile,
     BuiltinCursor, BulletIcon, ButtonIcon, ButtonIconPosition, CHOICE_PICTURE_MAX_ALT,
     CHROME_STRINGS, CURSOR_MAX_DRAW_PX, CellBorders, Choice, ChoicePicture, ChromeMode, CmpOp,
-    Color, Comment, CommentStatus, CompletionStatus, Condition, ConnectorStyle, Course, CropRect,
-    Cue, DEFAULT_COLUMN_GAP, DEFAULT_MARKER_DOT_SIZE, DEFAULT_SLIDER_HANDLE_SIZE,
-    DEFAULT_TAB_INTERVAL, DEFAULT_TIMER_DURATION_MS, DashStyle, DefaultShapeStyle, Direction,
-    DragItem, DragSpec, Easing, EditorSettings, Effect3d, Emphasis, EmphasisEffect, Event,
-    ExternalLrsSettings, FRAME_THICKNESS_RANGE, FeedbackMode, FillStyle, FontFace, FontStyle,
-    FrameKind, GlossaryEntry, Glow, Glue, GradientStop, Group, Guide, HotspotObjectShape,
-    HotspotRegion, HotspotShape, ICON_MAX_NAME, ICON_MAX_PADDING, ICON_MAX_PATH, ICON_VIEW_BOX,
-    IconBackground, IconBackgroundShape, IconStyle, InOut, InputKind, LIGHT_BAR_COLOR,
-    LIGHT_BAR_TEXT_COLOR, LOTTIE_MAX_SPEED, LOTTIE_MIN_SPEED, Layer, LayerPresentation, LineEnd,
-    LineHeight, LineJoin, Link, ListKind, LmsStatus, MAX_3D_DEPTH, MAX_3D_PERSPECTIVE, MAX_3D_TILT,
-    MAX_BEVEL_SIZE, MAX_CELL_MARGIN, MAX_COLUMN_GAP, MAX_COMMENT_DATE_CHARS, MAX_COMMENT_ID_CHARS,
-    MAX_COMMENT_REVIEWER_BYTES, MAX_COMMENT_TEXT_BYTES, MAX_COMMENTS, MAX_CUES,
-    MAX_EMPHASIS_PER_OBJECT, MAX_EMPHASIS_REPEAT, MAX_FONT_FACES, MAX_FONT_FAMILY_CHARS,
-    MAX_GLOW_SIZE, MAX_GRADIENT_STOPS, MAX_HIDDEN_BASE_OBJECT_ID_BYTES, MAX_HIDDEN_BASE_OBJECTS,
-    MAX_INPUT_CHARS, MAX_JAVASCRIPT_BYTES, MAX_LETTER_SPACING, MAX_MARKER_LABEL_WIDTH,
-    MAX_MEDIA_CUTS, MAX_MEDIA_SPLITS, MAX_OBJECT_FRAME_SIZE, MAX_OUTLINE_WIDTH, MAX_PALETTE_COLORS,
+    Color, Comment, CommentStatus, CompletionStatus, ComponentAspect, ComponentCopy,
+    ComponentError, Condition, ConnectorStyle, Course, CropRect, Cue, DEFAULT_COLUMN_GAP,
+    DEFAULT_MARKER_DOT_SIZE, DEFAULT_SLIDER_HANDLE_SIZE, DEFAULT_TAB_INTERVAL,
+    DEFAULT_TIMER_DURATION_MS, DashStyle, DefaultShapeStyle, Direction, DragItem, DragSpec, Easing,
+    EditorSettings, Effect3d, Emphasis, EmphasisEffect, Event, ExternalLrsSettings,
+    FRAME_THICKNESS_RANGE, FeedbackMode, FillStyle, FontFace, FontStyle, FrameKind, GlossaryEntry,
+    Glow, Glue, GradientStop, Group, Guide, HotspotObjectShape, HotspotRegion, HotspotShape,
+    ICON_MAX_NAME, ICON_MAX_PADDING, ICON_MAX_PATH, ICON_VIEW_BOX, IconBackground,
+    IconBackgroundShape, IconStyle, InOut, InputKind, LIGHT_BAR_COLOR, LIGHT_BAR_TEXT_COLOR,
+    LOTTIE_MAX_SPEED, LOTTIE_MIN_SPEED, Layer, LayerPresentation, LineEnd, LineHeight, LineJoin,
+    Link, ListKind, LmsStatus, MAX_3D_DEPTH, MAX_3D_PERSPECTIVE, MAX_3D_TILT, MAX_BEVEL_SIZE,
+    MAX_CELL_MARGIN, MAX_COLUMN_GAP, MAX_COMMENT_DATE_CHARS, MAX_COMMENT_ID_CHARS,
+    MAX_COMMENT_REVIEWER_BYTES, MAX_COMMENT_TEXT_BYTES, MAX_COMMENTS, MAX_COMPONENT_COPY_OBJECTS,
+    MAX_COMPONENT_OBJECTS, MAX_COMPONENTS, MAX_CUES, MAX_EMPHASIS_PER_OBJECT, MAX_EMPHASIS_REPEAT,
+    MAX_FONT_FACES, MAX_FONT_FAMILY_CHARS, MAX_GLOW_SIZE, MAX_GRADIENT_STOPS,
+    MAX_HIDDEN_BASE_OBJECT_ID_BYTES, MAX_HIDDEN_BASE_OBJECTS, MAX_INPUT_CHARS,
+    MAX_JAVASCRIPT_BYTES, MAX_LETTER_SPACING, MAX_MARKER_LABEL_WIDTH, MAX_MEDIA_CUTS,
+    MAX_MEDIA_SPLITS, MAX_OBJECT_FRAME_SIZE, MAX_OUTLINE_WIDTH, MAX_PALETTE_COLORS,
     MAX_PARAGRAPH_SPACING, MAX_RADIO_OPTIONS, MAX_REFLECTION_BLUR, MAX_REFLECTION_GAP,
     MAX_SCROLL_CONTENT_HEIGHT, MAX_SHADOW_BLUR, MAX_SHADOW_OFFSET, MAX_SLIDER_HANDLE_SIZE,
     MAX_SOFT_EDGE, MAX_STATE_EXTRAS, MAX_STATE_NAME_CHARS, MAX_STATE_SCALE,
@@ -356,6 +358,10 @@ pub fn media_references(course: &Course) -> Vec<MediaReference> {
                     SlideContainer::Master => format!("Master \"{name}\""),
                     SlideContainer::Template => format!("Template \"{name}\""),
                     SlideContainer::FeedbackLayouts => "Feedback layouts".to_owned(),
+                    SlideContainer::Component => {
+                        let name = slide.map_or("", |s| slide_place_name(&s.title, &s.id));
+                        format!("Component \"{name}\"")
+                    }
                     SlideContainer::Bank { bank } => {
                         let bank_name = slide_place_name(&bank.title, &bank.id);
                         format!("Bank \"{bank_name}\" › {name}")
@@ -535,7 +541,8 @@ impl Course {
             )
             .chain(self.masters.iter_mut())
             .chain(self.templates.iter_mut())
-            .chain(self.feedback_layouts.iter_mut());
+            .chain(self.feedback_layouts.iter_mut())
+            .chain(self.components.iter_mut());
         for slide in slides {
             for (idx, layer) in slide.layers.iter_mut().enumerate() {
                 if layer.name.trim().is_empty() {
@@ -1013,6 +1020,7 @@ impl Course {
             .chain(self.masters.iter().map(|s| s.id.as_str()))
             .chain(self.templates.iter().map(|s| s.id.as_str()))
             .chain(self.feedback_layouts.iter().map(|s| s.id.as_str()))
+            .chain(self.components.iter().map(|s| s.id.as_str()))
             .chain(
                 self.banks
                     .iter()
@@ -1049,12 +1057,14 @@ impl Course {
     }
 
     /// Find a slide the editor can edit: a scene slide first, then a bank
-    /// slide, then a master. Templates are never found here.
+    /// slide, then a master, the feedback layouts, then a component. Templates are never
+    /// found here.
     #[must_use]
     pub fn slide(&self, id: &str) -> Option<&Slide> {
         self.play_slide(id)
             .or_else(|| self.master(id))
             .or_else(|| self.feedback_layouts.as_ref().filter(|s| s.id == id))
+            .or_else(|| self.component(id))
     }
 
     #[must_use]
@@ -1084,7 +1094,10 @@ impl Course {
         if let Some(m) = self.masters.iter_mut().find(|s| s.id == id) {
             return Some(m);
         }
-        self.feedback_layouts.as_mut().filter(|s| s.id == id)
+        if let Some(layouts) = self.feedback_layouts.as_mut().filter(|s| s.id == id) {
+            return Some(layouts);
+        }
+        self.components.iter_mut().find(|s| s.id == id)
     }
 
     /// The background a slide draws with: its own, else its master's, else the

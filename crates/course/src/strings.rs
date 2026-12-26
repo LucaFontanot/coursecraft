@@ -4,7 +4,7 @@
 //! definition.
 //!
 //! The walker covers what the XLIFF export covers, plus the layer and question
-//! strings of masters and bank slides. Templates are not included. Chrome strings are not
+//! strings of masters and bank slides, and the strings of components. Templates are not included. Chrome strings are not
 //! course content (they are the player's own text), so they are not included.
 //!
 //! Matching is by simple lowercase folding. `ß` is not folded to `ss`, and a
@@ -411,7 +411,7 @@ impl StringSink for Vec<Location> {
     }
 }
 
-/// Every author-visible string, in play order, then masters and bank slides.
+/// Every author-visible string, in play order, then masters, bank slides and components.
 #[must_use]
 pub fn course_strings(course: &Course) -> Vec<StringItem> {
     let mut out = Vec::new();
@@ -492,6 +492,19 @@ fn walk_course<S: StringSink>(course: &Course, out: &mut S) {
         for slide in &bank.slides {
             walk_slide(out, slide, &place);
         }
+    }
+    for component in &course.components {
+        let place = if S::NEEDS_LABELS {
+            let name = if component.title.is_empty() {
+                component.id.as_str()
+            } else {
+                component.title.as_str()
+            };
+            format!("Component \"{name}\"")
+        } else {
+            String::new()
+        };
+        walk_slide(out, component, &place);
     }
     for entry in &course.glossary {
         out.emit(

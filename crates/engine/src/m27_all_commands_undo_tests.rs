@@ -134,6 +134,7 @@ fn make_empty_slide(id: &str, title: &str) -> Slide {
         hide_from_menu: false,
         hide_master_graphics: false,
         hidden_placeholders: Vec::new(),
+        component_copies: Vec::new(),
         preserve: false,
         cursor: None,
         title_from_slide: None,

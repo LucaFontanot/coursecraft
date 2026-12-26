@@ -258,7 +258,7 @@ fn style_index_or_builtin(c: &mut Course, id: &str) -> Result<usize> {
     Ok(c.text_styles.len().saturating_sub(1))
 }
 
-/// Every slide of the course: scenes, masters, templates and bank slides.
+/// Every slide of the course: scenes, masters, templates, components and bank slides.
 fn all_slides_mut(course: &mut Course) -> impl Iterator<Item = &mut Slide> {
     course
         .scenes
@@ -267,6 +267,7 @@ fn all_slides_mut(course: &mut Course) -> impl Iterator<Item = &mut Slide> {
         .chain(course.masters.iter_mut())
         .chain(course.templates.iter_mut())
         .chain(course.feedback_layouts.iter_mut())
+        .chain(course.components.iter_mut())
         .chain(
             course
                 .banks

@@ -111,6 +111,7 @@ pub fn all_used_font_families(course: &Course) -> std::collections::HashSet<Stri
         .chain(&course.masters)
         .chain(&course.templates)
         .chain(course.feedback_layouts.as_ref())
+        .chain(&course.components)
     {
         if let Some(q) = &slide.question {
             collect_question_faces(&mut out, q);

@@ -231,6 +231,7 @@ fn clear_links_to_slides(course: &mut Course, gone: &BTreeSet<&str>) {
         .chain(course.masters.iter_mut())
         .chain(course.templates.iter_mut())
         .chain(course.feedback_layouts.iter_mut())
+        .chain(course.components.iter_mut())
         .chain(
             course
                 .banks
@@ -372,6 +373,7 @@ fn slide_add_with_master(s: &mut Session, p: &Json, master: Option<&str>) -> Res
         hide_from_menu: false,
         hide_master_graphics: false,
         hidden_placeholders: Vec::new(),
+        component_copies: Vec::new(),
         preserve: false,
         cursor: None,
         title_from_slide: None,
@@ -952,6 +954,7 @@ pub(crate) fn blank_master(id: String, title: String, parent: Option<String>) ->
         hide_from_menu: false,
         hide_master_graphics: false,
         hidden_placeholders: Vec::new(),
+        component_copies: Vec::new(),
         preserve: false,
         cursor: None,
         title_from_slide: None,
@@ -3439,6 +3442,7 @@ pub(super) fn draw_insert(s: &mut Session, p: &Json) -> Result<Json> {
         hide_from_menu: false,
         hide_master_graphics: false,
         hidden_placeholders: Vec::new(),
+        component_copies: Vec::new(),
         preserve: false,
         cursor: None,
         title_from_slide: None,
@@ -4057,6 +4061,7 @@ fn outline_slide(
         hide_from_menu: false,
         hide_master_graphics: false,
         hidden_placeholders: Vec::new(),
+        component_copies: Vec::new(),
         preserve: false,
         cursor: None,
         title_from_slide: None,
@@ -5225,6 +5230,7 @@ fn build_results_slide(id: &str, theme: &Theme, size: Size) -> Slide {
         hide_from_menu: false,
         hide_master_graphics: false,
         hidden_placeholders: Vec::new(),
+        component_copies: Vec::new(),
         preserve: false,
         cursor: None,
         title_from_slide: None,
@@ -5485,6 +5491,7 @@ fn build_certificate_slide(id: &str, theme: &Theme, size: Size) -> Slide {
         hide_from_menu: false,
         hide_master_graphics: false,
         hidden_placeholders: Vec::new(),
+        component_copies: Vec::new(),
         preserve: false,
         cursor: None,
         title_from_slide: None,
