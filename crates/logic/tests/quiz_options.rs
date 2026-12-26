@@ -880,7 +880,7 @@ fn limited(first: u32, second: u32) -> Course {
     })
 }
 
-fn answered(player: &Player<'_>) -> Vec<&str> {
+fn answered<'p>(player: &'p Player<'_>) -> Vec<&'p str> {
     player.state().answers.keys().map(String::as_str).collect()
 }
 
@@ -1383,11 +1383,13 @@ fn a_printed_result_gives_no_answer_away_that_can_still_be_given() {
     let mut player = started(&course);
     answer(&mut player, "q1", "wrong");
     answer(&mut player, "q2", "wrong");
-    let right = |player: &Player<'_>, at: usize| {
-        player.results_report(None).questions[at]
-            .right_answer
-            .clone()
-    };
+    fn right(player: &Player<'_>, at: usize) -> Option<String> {
+        player
+            .results_report(None)
+            .questions
+            .get(at)
+            .and_then(|question| question.right_answer.clone())
+    }
     assert_eq!(right(&player, 0), None, "one attempt is left");
     assert_eq!(right(&player, 1), None, "the review leaves the slide out");
     answer(&mut player, "q1", "wrong");

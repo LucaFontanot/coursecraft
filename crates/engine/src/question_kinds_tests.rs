@@ -122,8 +122,8 @@ fn only_a_sequence_takes_drop_downs() {
         json!({ "slide": "q", "drop_downs": true }),
     );
     assert!(question(&s).drop_downs);
-    // Nothing given, nothing changed.
-    ok(&mut s, "question.set_options", json!({ "slide": "q" }));
+    // Nothing given: refused, and nothing changed.
+    refused(&mut s, "question.set_options", json!({ "slide": "q" }));
     assert!(question(&s).drop_downs);
     ok(
         &mut s,

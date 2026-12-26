@@ -8,7 +8,8 @@ use crate::{Effect, Input, Player};
 fn course(question: Json) -> Course {
     serde_json::from_value(json!({ "schema_version": 1, "id": "c", "title": "C",
         "scenes": [{ "id": "sc", "title": "Sc", "slides": [
-            { "id": "q", "title": "Q", "objects": [], "question": question }] }] }))
+            { "id": "q", "title": "Q", "objects": [], "question": question,
+              "player": { "show_submit": true } }] }] }))
     .expect("course")
 }
 
@@ -145,6 +146,7 @@ fn picks() -> Course {
     };
     serde_json::from_value(json!({ "schema_version": 1, "id": "c", "title": "C",
         "scenes": [{ "id": "sc", "title": "Sc", "slides": [{ "id": "q", "title": "Q",
+            "player": { "show_submit": true },
             "objects": [
                 shape("one", json!([{ "name": "selected" }])),
                 shape("two", json!([])),

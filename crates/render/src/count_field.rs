@@ -79,7 +79,7 @@ pub(crate) fn buttons(
         } else {
             Sense::hover()
         };
-        let response = ui.interact(rect, ui.id().with(("count-step", up)), sense);
+        let response = ui.interact(rect, ui.scope_id().with(("count-step", up)), sense);
         let color = if next.is_some() {
             color
         } else {

@@ -285,13 +285,15 @@ fn show_quiz_set(
     quiz: &QuizSet,
 ) -> Option<(&'static str, Json)> {
     let mut patch: Option<Json> = None;
-    let [passing, time, review] = settings_labels();
+    let [passing, mark, attempts, time, review] = settings_labels();
     let form = Form::new(
         ui,
         &[
             tl!("Name"),
             tl!("Results slide"),
             passing,
+            mark,
+            attempts,
             time,
             review,
             tl!("Questions"),
@@ -469,7 +471,7 @@ pub(crate) fn question_options_ui(
         editor.ui.question.time_limit_s = limited.then_some(NEW_QUESTION_LIMIT_S);
         *committed = true;
     }
-    let limit_id = ui.id().with(("question-limit", &slide.id));
+    let limit_id = ui.scope_id().with(("question-limit", &slide.id));
     if let Some(limit) = editor.ui.question.time_limit_s
         && let Some(total) = limit_fields(ui, limit_id, limit)
     {

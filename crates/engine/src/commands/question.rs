@@ -981,6 +981,13 @@ pub(super) fn question_set_options(s: &mut Session, p: &Json) -> Result<Json> {
     let pick_on_slide: Option<bool> = opt(C, p, "pick_on_slide")?;
     let how_many: Option<bool> = opt(C, p, "how_many")?;
     let time_limit = super::quiz::time_limit(C, super::obj(C, p)?)?;
+    if drop_downs.is_none() && pick_on_slide.is_none() && how_many.is_none() && time_limit.is_none()
+    {
+        return Err(bad(
+            C,
+            "give at least one of drop_downs, pick_on_slide, how_many and time_limit_s",
+        ));
+    }
     if pick_on_slide == Some(false) {
         refuse_picked_objects(C, slide_mut(s, &sid)?)?;
     }

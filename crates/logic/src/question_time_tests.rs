@@ -30,6 +30,15 @@ fn two() -> Course {
     )
 }
 
+/// `course` with a Submit button on every slide.
+fn with_submit(course: &Course) -> Course {
+    let mut value = serde_json::to_value(course).expect("json");
+    for slide in value["scenes"][0]["slides"].as_array_mut().expect("slides") {
+        slide["player"] = json!({ "show_submit": true });
+    }
+    serde_json::from_value(value).expect("course")
+}
+
 fn started(course: &Course) -> Player<'_> {
     let mut player = Player::new(course).expect("player");
     player.handle(&Input::Start);
@@ -106,7 +115,7 @@ fn a_question_nobody_answered_closes_unanswered() {
 
 #[test]
 fn an_answer_stops_the_clock_and_a_pause_holds_it() {
-    let c = two();
+    let c = with_submit(&two());
     let mut player = started(&c);
     player.handle(&Input::PlayerPause);
     wait(&mut player, 20);
@@ -183,6 +192,7 @@ fn a_changed_number_is_graded_when_the_time_of_the_question_ends() {
         })],
         &json!({ "passing_percent": 50 }),
     );
+    let c = with_submit(&c);
     for (then, attempts, correct) in [("7", 2, true), ("5", 1, false)] {
         let mut player = started(&c);
         player.handle(&Input::TextEntered { text: "5".into() });

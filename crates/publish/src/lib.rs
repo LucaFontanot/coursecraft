@@ -4346,10 +4346,10 @@ fn names_the_right_answer(q: &coursecraft_course::Question) -> bool {
     q.ranks_with_lists()
         || matches!(
             q.kind,
-            QuestionKind::FillIn
-                | QuestionKind::Numeric
-                | QuestionKind::Matching
-                | QuestionKind::WordBank
+            coursecraft_course::QuestionKind::FillIn
+                | coursecraft_course::QuestionKind::Numeric
+                | coursecraft_course::QuestionKind::Matching
+                | coursecraft_course::QuestionKind::WordBank
         )
 }
 
