@@ -176,6 +176,8 @@ pub fn show_preferences_window(
     let mut language = editor.language.clone();
     let transcription_available = editor.transcription_available && !cfg!(target_arch = "wasm32");
     let mut prefs_tab = editor.ui.prefs.tab;
+    let dictionary_files = editor.dictionary_files;
+    let mut folder_request = None;
     let mut transcription_requests: Vec<EditorRequest> = Vec::new();
     let mut categories = vec![
         Category::new(PrefsTab::General, Icon::Gear, tl!("General")),
@@ -225,6 +227,7 @@ pub fn show_preferences_window(
                             tl!("Performance"),
                             tl!("Graphics"),
                             tl!("Interface language"),
+                            tl!("Dictionary folder"),
                         ],
                     );
                     let ui_state = &mut editor.ui;
@@ -300,6 +303,31 @@ pub fn show_preferences_window(
                                 &mut ui_state.prefs.spell_check_as_you_type,
                                 tl!("Check spelling as you type"),
                             );
+                            if dictionary_files {
+                                form.row(ui, tl!("Dictionary folder"), |ui, _| {
+                                    ui.vertical(|ui| {
+                                        let folder = &ui_state.dictionary_folder;
+                                        let shown = if folder.is_empty() {
+                                            tl!("Folders of this computer").to_owned()
+                                        } else {
+                                            crate::i18n::ltr(folder).to_string()
+                                        };
+                                        ui.add(egui::Label::new(shown).wrap());
+                                        ui.horizontal(|ui| {
+                                            if ui.button(tl!("Choose folder…")).clicked() {
+                                                folder_request =
+                                                    Some(EditorRequest::PickDictionaryFolder);
+                                            }
+                                            if !folder.is_empty()
+                                                && ui.button(tl!("Clear")).clicked()
+                                            {
+                                                folder_request =
+                                                    Some(EditorRequest::ClearDictionaryFolder);
+                                            }
+                                        });
+                                    });
+                                });
+                            }
                             form.row(ui, tl!("Text size unit"), |ui, _| {
                                 for (unit, label) in [
                                     (crate::text_units::TextUnit::Points, "Points"),
@@ -441,6 +469,7 @@ pub fn show_preferences_window(
             }
         });
     requests.extend(transcription_requests);
+    requests.extend(folder_request);
     editor.ui.prefs.tab = prefs_tab;
     if language != editor.language {
         let next = crate::i18n::normalize(&language);

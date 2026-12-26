@@ -324,6 +324,9 @@ pub struct Prefs {
     /// Words added to the personal dictionary.
     #[serde(default)]
     pub spell_words: Vec<String>,
+    /// Folder of spelling dictionaries the author picked, omitted when unset.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub dictionary_folder: String,
     /// Editor performance mode (`auto` / `standard` / `lite`).
     #[serde(default)]
     pub performance_mode: PerformanceModePref,
@@ -559,6 +562,7 @@ impl Default for Prefs {
             default_slide: DefaultSlideSize::default(),
             spell_check_as_you_type: true,
             spell_words: Vec::new(),
+            dictionary_folder: String::new(),
             language: default_language(),
             ribbon: true,
             docked_panels: true,

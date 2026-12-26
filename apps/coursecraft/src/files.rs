@@ -2,6 +2,7 @@
 
 use coursecraft_course::{Course, media_references};
 use coursecraft_engine::Session;
+use coursecraft_format::translation::TranslationFormat;
 use coursecraft_format::{FolderRecord, is_safe_relative_path};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -1291,6 +1292,13 @@ pub fn pick_video_file() -> Option<PathBuf> {
         .pick_file()
 }
 
+/// Open a native folder picker for spelling dictionaries.
+#[cfg(not(target_arch = "wasm32"))]
+#[must_use]
+pub fn pick_dictionary_folder() -> Option<PathBuf> {
+    rfd::FileDialog::new().pick_folder()
+}
+
 /// Open a native folder picker for a web object's files.
 #[cfg(not(target_arch = "wasm32"))]
 #[must_use]
@@ -1395,8 +1403,8 @@ pub fn pick_document_file() -> Option<PathBuf> {
 pub fn pick_xliff_file() -> Option<PathBuf> {
     rfd::FileDialog::new()
         .add_filter(
-            coursecraft_ui_egui::tl!("XLIFF Translation (*.xlf, *.xliff)"),
-            &["xlf", "xliff"],
+            coursecraft_ui_egui::tl!("Translation files (*.xlf, *.xliff, *.csv)"),
+            &["xlf", "xliff", "csv"],
         )
         .pick_file()
 }
@@ -1423,10 +1431,10 @@ pub fn pick_feedback_csv_files() -> Option<Vec<PathBuf>> {
         .pick_files()
 }
 
-/// Open a native save dialog for an XLIFF translation.
+/// Open a native save dialog for a translation file.
 #[cfg(not(target_arch = "wasm32"))]
 #[must_use]
-pub fn pick_xliff_save_file(default_title: &str) -> Option<PathBuf> {
+pub fn pick_xliff_save_file(default_title: &str, format: TranslationFormat) -> Option<PathBuf> {
     let sanitized_title = default_title
         .replace(['/', '\\', ':', '*', '?', '"', '<', '>', '|'], "_")
         .trim()
@@ -1436,16 +1444,18 @@ pub fn pick_xliff_save_file(default_title: &str) -> Option<PathBuf> {
     } else {
         &sanitized_title
     };
+    let extension = format.extension();
+    let filter = match format {
+        TranslationFormat::Csv => coursecraft_ui_egui::tl!("Translation CSV (*.csv)"),
+        _ => coursecraft_ui_egui::tl!("XLIFF Translation (*.xlf)"),
+    };
     let res = rfd::FileDialog::new()
-        .add_filter(
-            coursecraft_ui_egui::tl!("XLIFF Translation (*.xlf)"),
-            &["xlf"],
-        )
-        .set_file_name(format!("{stem}.xlf"))
+        .add_filter(filter, &[extension])
+        .set_file_name(format!("{stem}.{extension}"))
         .save_file();
     res.map(|mut path| {
         if path.extension().is_none() {
-            path.set_extension("xlf");
+            path.set_extension(extension);
         }
         path
     })

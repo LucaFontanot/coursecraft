@@ -1,4 +1,4 @@
-# Review CSV (`review.csv`, format version 1)
+# Review CSV (`review.csv`, format versions 1 and 2)
 
 The review CSV is the only exchange format for review comments (see
 `docs/testing/m105-plan.md`). A reviewer opens a published `review.html`,
@@ -50,8 +50,8 @@ column wins and later ones are ignored, like unknown columns.
   the decimal point, whole values have no decimal point, and `time_ms` is
   a plain integer.
 - `status` is written exactly as `open`, `fixed`, or `won't fix`.
-- Formula safety: a cell whose first character is `=`, `+`, `-`, `@`, tab,
-  or carriage return is written with a leading `'` (see "Formula cells").
+- Formula safety: a `'` guards each place where a spreadsheet could find a
+  formula (see "Formula cells").
 - A file with no comments is just the BOM and the header row.
 - The writer refuses a cell containing a NUL or another control character
   (C0 and C1 controls, DEL included; tab, CR and LF are allowed), a cell
@@ -102,11 +102,21 @@ column wins and later ones are ignored, like unknown columns.
 ### Formula cells
 
 Spreadsheets run a cell starting with `=`, `+`, `-`, or `@` as a formula.
-Writers therefore write such a cell with a leading `'`; a leading tab or
-CR gets the same treatment. If any number of literal apostrophes precede
-one of those characters, the writer adds one more apostrophe. The reader
-removes exactly one from such a run. Other apostrophes stay unchanged.
-The byte cap includes all framing and guards. Cell limits apply to decoded values.
+Where the list separator is `;`, a spreadsheet also splits a cell at `;`
+(some at tab), whatever the quoting. Writers therefore put a `'` before one
+of those four characters, or of their full-width forms `＝`, `＋`, `－` and `＠`,
+where it starts a cell, or follows `;`, a tab or a line break, with only spaces
+or `"` between. A guard before a full-width form makes the file version 2. A tab or CR that starts a cell
+gets one too. When literal apostrophes already stand right before such a
+character, the writer adds one more.
+
+Version 2: the reader removes exactly one `'` at each of those places.
+Version 1: the reader removes one `'` only from the front of a cell whose
+apostrophes are followed by `=`, `+`, `-`, `@`, tab or CR. Other apostrophes
+stay unchanged in both.
+
+The byte cap includes all framing and guards. Cell limits apply to decoded
+values.
 
 ## Limits
 
@@ -164,6 +174,15 @@ merging is the importer's job. The contract an importer follows:
 Version 1 is the fourteen headers above. `course_version` is the course's
 version, copied verbatim; it is not the format version (the code exposes
 `REVIEW_CSV_FORMAT_VERSION = 1` for the format itself).
+
+Version 2 is version 1 with one more column, `format_version`, holding `2`
+in every row. It differs only in how formula cells are guarded (see
+"Formula cells"). A writer writes version 2 only when some cell needs a
+guard after its start; otherwise it writes version 1. A reader undoes the
+version 2 guards in a row whose `format_version` cell is `2`, and the
+version 1 guard in any other row, so a file written by an earlier version
+reads as it did. A version 1 reader ignores the column and keeps the inner
+`'` characters in the text.
 
 Future writers may append new columns after `course_version` without
 breaking version 1 readers, which ignore unknown columns by header name.

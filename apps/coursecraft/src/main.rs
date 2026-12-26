@@ -39,6 +39,8 @@ mod desktop_app;
 #[cfg(not(target_arch = "wasm32"))]
 mod desktop_window;
 #[cfg(not(target_arch = "wasm32"))]
+mod dictionaries;
+#[cfg(not(target_arch = "wasm32"))]
 pub mod export;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod files;
@@ -234,6 +236,9 @@ pub(crate) struct EditorApp {
             std::sync::Arc<coursecraft_ui_egui::coursecraft_media::system_fonts::SystemFontIndex>,
         >,
     >,
+    /// A spelling dictionary being read, while one is.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) dictionary_rx: Option<dictionaries::Pending>,
     /// A background listing of the computer's installed voices, while one is running.
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) system_voices_rx:
@@ -1137,6 +1142,8 @@ impl EditorApp {
             self.poll_theme_packs(ui.ctx());
             self.poll_system_fonts(ui.ctx());
             self.poll_system_voices();
+            #[cfg(not(target_arch = "wasm32"))]
+            self.poll_dictionary();
             #[cfg(not(target_arch = "wasm32"))]
             self.poll_kokoro(ui.ctx());
             #[cfg(not(target_arch = "wasm32"))]

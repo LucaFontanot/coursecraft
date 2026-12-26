@@ -11,6 +11,7 @@ rust-version = "1.99"
 
 [workspace.dependencies]
 spellbook = "0.4"
+encoding_rs = "0.8"
 # internal
 coursecraft-scorm = { path = "crates/scorm" }
 coursecraft-course = { path = "crates/course" }

@@ -16,6 +16,7 @@ use std::process::ExitCode;
 use clap::{Parser, Subcommand, ValueEnum};
 use coursecraft_course::{AuditReport, AuditSeverity, Course, Issue, ObjectKind, Severity};
 use coursecraft_engine::{Session, registry};
+use coursecraft_format::translation::{TranslationFormat, export_translation, parse_translation};
 use coursecraft_logic::{Effect, Input, Player};
 use coursecraft_publish::{
     CachedTranscoder, MediaTranscoder, PackageFile, PackageInput, PackageStandard, PublishPhase,
@@ -485,7 +486,7 @@ enum Cmd {
         #[command(flatten)]
         extras: ReviewExtras,
     },
-    /// Export every learner-visible string to XLIFF 1.2.
+    /// Export every learner-visible string for translation.
     #[command(name = "export-xliff")]
     ExportXliff {
         /// Path to course.json or .ccraft archive.
@@ -493,16 +494,19 @@ enum Cmd {
         /// BCP 47 language tag to translate into.
         #[arg(long)]
         target_language: String,
-        /// Output .xlf path.
+        /// File format: XLIFF 1.2, XLIFF 2.0 or CSV.
+        #[arg(long, default_value = "xliff", value_parser = ["xliff", "xliff2", "csv"])]
+        format: String,
+        /// Output file path.
         #[arg(short, long)]
         out: PathBuf,
     },
-    /// Apply an XLIFF 1.2 translation, writing a translated copy.
+    /// Apply an XLIFF 1.2, XLIFF 2.0 or CSV translation, writing a translated copy.
     #[command(name = "import-xliff")]
     ImportXliff {
         /// Path to course.json or .ccraft archive.
         course: PathBuf,
-        /// Input .xlf path.
+        /// Input translation file.
         xliff: PathBuf,
         /// Output course.json, .ccraft or directory (never the input).
         #[arg(short, long)]
@@ -3034,11 +3038,17 @@ fn write_course_output<B: AsRef<[u8]> + Sync>(
     Ok(())
 }
 
-fn run_export_xliff(course: PathBuf, target_language: String, out: PathBuf) -> Res<ExitCode> {
+fn run_export_xliff(
+    course: PathBuf,
+    target_language: String,
+    format: &str,
+    out: PathBuf,
+) -> Res<ExitCode> {
+    let format = TranslationFormat::from_id(format).unwrap_or_default();
     refuse_input_as_output(&course, &out)?;
     let loaded = load_project_any(&course)?;
-    let text = coursecraft_format::xliff::export_xliff(&loaded.course, &target_language)
-        .map_err(|e| format!("export xliff error: {e}"))?;
+    let text = export_translation(&loaded.course, &target_language, format)
+        .map_err(|e| format!("export translation error: {e}"))?;
     if let Some(parent) = out.parent()
         && !parent.as_os_str().is_empty()
     {
@@ -3068,8 +3078,7 @@ fn run_import_xliff(course: PathBuf, xliff: PathBuf, out: PathBuf) -> Res<ExitCo
     refuse_input_as_output(&course, &out)?;
     let loaded = load_project_any(&course)?;
     let bytes = std::fs::read(&xliff).map_err(|e| format!("{}: {e}", xliff.display()))?;
-    let doc = coursecraft_format::xliff::parse_xliff(&bytes)
-        .map_err(|e| format!("{}: {e}", xliff.display()))?;
+    let doc = parse_translation(&bytes).map_err(|e| format!("{}: {e}", xliff.display()))?;
     let (translated, report) = coursecraft_format::xliff::apply_xliff(&loaded.course, &doc);
     if let Some(issue) = translated
         .validate()
@@ -5222,8 +5231,9 @@ fn run(cli: Cli) -> Res<ExitCode> {
         Cmd::ExportXliff {
             course,
             target_language,
+            format,
             out,
-        } => run_export_xliff(course, target_language, out),
+        } => run_export_xliff(course, target_language, &format, out),
         Cmd::ImportXliff { course, xliff, out } => run_import_xliff(course, xliff, out),
         Cmd::Render {
             course,

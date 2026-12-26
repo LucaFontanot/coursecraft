@@ -986,6 +986,8 @@ pub struct UiState {
     pub kokoro: crate::kokoro_voice::KokoroState,
     /// Personal dictionary, loaded from preferences at start-up.
     pub spell_words: Vec<String>,
+    /// Folder of spelling dictionaries the author picked, empty for none.
+    pub dictionary_folder: String,
     /// The ribbon (M37), drawn above the toolbar when visible.
     pub ribbon: ribbon::RibbonState,
     /// The panels in a docking workspace (M37), when enabled.
@@ -1037,6 +1039,8 @@ pub struct UiState {
     pub(crate) applied_ctx_profile: Option<coursecraft_render::PerfProfile>,
     /// Target language code for XLIFF export/import (session preference).
     pub translation_target_language: String,
+    /// File format of the next translation export (session preference).
+    pub translation_format: coursecraft_format::translation::TranslationFormat,
     /// Publish dialog state (`standard` persists across courses in the session).
     pub publish: PublishState,
 
@@ -1114,6 +1118,7 @@ impl Default for UiState {
             system_voices: crate::system_voice::SystemVoicesState::default(),
             kokoro: crate::kokoro_voice::KokoroState::default(),
             spell_words: Vec::new(),
+            dictionary_folder: String::new(),
             ribbon: ribbon::RibbonState::default(),
             dock: dock::DockState::default(),
             panels: panels::PanelsState::default(),
@@ -1143,6 +1148,7 @@ impl Default for UiState {
             file_page: file_page::FilePage::default(),
             applied_ctx_profile: None,
             translation_target_language: "fr".to_owned(),
+            translation_format: coursecraft_format::translation::TranslationFormat::default(),
             publish: PublishState::default(),
             anim_preview: anim_preview::PreviewState::default(),
             crop_edit: None,

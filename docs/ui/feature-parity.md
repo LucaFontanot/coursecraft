@@ -42,7 +42,7 @@ Counted from the tables below; recount when a row changes.
 | Open-licence stand-ins for missing fonts on import | `.story` and PowerPoint import on desktop and in the CLI add OFL faces (`coursecraft-open-fonts`: Carlito for Calibri, Liberation for Arial / Times / Courier, Montserrat for Century Gothic, …) under the file's font names, with their `OFL.txt`, published beside the faces; the import report lists what stood in and what has none. The browser build adds none and says so | ✅ | M82 |
 | Import questions (CSV / spreadsheet) | File › Import | ✅ | — |
 | Import review feedback (CSV) | File › Import › Import feedback…, or drop review CSV files on the window (`feedback_import.rs`, `comments.import_csv`): merges many files by comment id as one undo step, warns first about comments from another course, then reports new, changed, replies, duplicates skipped, slide deleted, from another course, from an older version and rejected rows with reasons | ✅ | M105 |
-| Translation export / import (XLIFF) | File › Translation | ✅ | — |
+| Translation export / import (XLIFF 1.2, XLIFF 2.0, CSV) | File › Translation | ✅ | — |
 | Version history, autosave and recovery | `version_history.rs` | ✅ | — |
 | Close project (without quitting) | File › Close and Ctrl+W (desktop): the unsaved-changes prompt, then the start page with no course open (`Editor::close_project`, `EditorRequest::Close`) | ✅ | M88 |
 | Slide size and default size | Slide Size dialog | ✅ | — |
@@ -90,7 +90,7 @@ Counted from the tables below; recount when a row changes.
 | Text styles | `text_style.*` | ✅ | — |
 | Bullets, numbering, indent, line spacing, alignment | `text.set_paragraph(s)` (`number_scheme`, `start_at`, `line_height`); Home › Paragraph through `text_format.rs`; Bullets ▾ gallery with ready styles, symbol-font and icon bullets, size and colour; Bullets and Numbering window with indents; bullets shown while editing; Numbering ▾ with 16 schemes and Start at; Line Spacing ▾ with multiples, Exactly and At least | ✅ | — |
 | Find and replace | `course.find`, `course.replace` | ✅ | — |
-| Spelling | `spell_check.rs` (English dictionary; skips non-English course languages, and text that does not look English when no language is set, with a note) | ✅ | — |
+| Spelling | `spell_check.rs` (course language: English US and UK bundled, others from installed Hunspell dictionaries or a picked folder on the desktop; marks nothing without a dictionary and says so; with no language set, skips text that does not look English, with a note) | ✅ | — |
 | Hyperlinks | `text.set_link`: Insert › Text › Special Text › Hyperlink and Properties › Object › Text. Theme Link supplies the default link colour. Theme Visited link colours links opened in the current learner session. | ✅ | M100 |
 | Format painter | `format_painter.rs` | ✅ | — |
 | Theme fonts (heading + body) | `theme.apply {font, heading_font, heading_font_weight, font_weight}`; layout titles use the heading settings; weight rows in the Create New Theme Fonts window and the Theme Fonts section of font lists; publishing embeds the configured weights | ✅ | M100 |

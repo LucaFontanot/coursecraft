@@ -1,5 +1,6 @@
 //! Desktop shell types, startup/CLI entry points, and desktop-only `EditorApp` methods.
 
+use coursecraft_format::translation::{TranslationFormat, decode_translation_text};
 use std::path::{Path, PathBuf};
 
 use coursecraft_course::Course;
@@ -245,6 +246,8 @@ impl EditorApp {
         editor.set_author_name(&prefs.author_name);
         editor.set_versions_to_keep(prefs.versions_to_keep_clamped());
         editor.set_spell_preferences(prefs.spell_check_as_you_type, prefs.spell_words.clone());
+        editor.enable_dictionary_files();
+        editor.set_dictionary_folder(prefs.dictionary_folder.clone());
         editor.set_performance_mode(prefs.performance_mode.into());
         editor.set_ai_config(prefs.ai.as_ref().map(prefs::AiPrefs::to_config));
         editor.set_ai_source(
@@ -339,6 +342,7 @@ impl EditorApp {
             system_fonts_rx: Some(fonts_rx),
             system_font_index: None,
             system_voices_rx: None,
+            dictionary_rx: None,
             kokoro,
             transcribe,
             published_path: None,
@@ -1651,8 +1655,26 @@ impl EditorApp {
                     }
                 }
             }
-            EditorRequest::ExportTranslation { target_language } => {
-                self.export_translation(&target_language);
+            EditorRequest::ExportTranslation {
+                target_language,
+                format,
+            } => {
+                self.export_translation(&target_language, format);
+            }
+            EditorRequest::LoadDictionary { language } => {
+                self.dictionary_rx = Some(crate::dictionaries::load_in_background(
+                    language,
+                    self.prefs.dictionary_folder.clone(),
+                    ctx.clone(),
+                ));
+            }
+            EditorRequest::PickDictionaryFolder => {
+                if let Some(folder) = files::pick_dictionary_folder() {
+                    self.set_dictionary_folder(folder.to_string_lossy().into_owned());
+                }
+            }
+            EditorRequest::ClearDictionaryFolder => {
+                self.set_dictionary_folder(String::new());
             }
             EditorRequest::ImportTranslation => {
                 self.import_translation();
@@ -2194,9 +2216,29 @@ impl EditorApp {
         self.editor.end_media_drop();
     }
 
-    fn export_translation(&mut self, target_language: &str) {
+    fn set_dictionary_folder(&mut self, folder: String) {
+        self.prefs.dictionary_folder.clone_from(&folder);
+        if let Some(ref dir) = self.config_dir {
+            let _ = prefs::save_prefs(dir, &self.prefs);
+        }
+        self.editor.set_dictionary_folder(folder);
+    }
+
+    /// Hand a dictionary that has been read to the editor.
+    pub(crate) fn poll_dictionary(&mut self) {
+        let Some(rx) = self.dictionary_rx.take() else {
+            return;
+        };
+        match rx.try_recv() {
+            Ok((language, loaded)) => self.editor.set_dictionary(&language, loaded),
+            Err(std::sync::mpsc::TryRecvError::Empty) => self.dictionary_rx = Some(rx),
+            Err(std::sync::mpsc::TryRecvError::Disconnected) => {}
+        }
+    }
+
+    fn export_translation(&mut self, target_language: &str, format: TranslationFormat) {
         let title = self.editor.session.course.title.clone();
-        let Some(path) = files::pick_xliff_save_file(&title) else {
+        let Some(path) = files::pick_xliff_save_file(&title, format) else {
             return;
         };
         if let Some(message) = self.course_output_conflict(&path) {
@@ -2205,7 +2247,7 @@ impl EditorApp {
         }
         let result = self.editor.run(
             "course.export_xliff",
-            serde_json::json!({ "target_language": target_language }),
+            serde_json::json!({ "target_language": target_language, "format": format.id() }),
         );
         if let Some(serde_json::Value::String(text)) = result {
             self.write_translation(&path, &text);
@@ -2214,7 +2256,7 @@ impl EditorApp {
 
     fn save_translation(&mut self, xliff: &str) {
         let title = self.editor.session.course.title.clone();
-        let Some(path) = files::pick_xliff_save_file(&title) else {
+        let Some(path) = files::pick_xliff_save_file(&title, TranslationFormat::Xliff12) else {
             return;
         };
         self.write_translation(&path, xliff);
@@ -2378,11 +2420,12 @@ impl EditorApp {
                 return;
             }
         };
-        let xliff = match String::from_utf8(bytes) {
+        // UTF-8, or the UTF-16 a spreadsheet may save a CSV as.
+        let xliff = match decode_translation_text(&bytes) {
             Ok(text) => text,
             Err(e) => {
                 self.error_modal = Some(coursecraft_ui_egui::i18n::translate_with(
-                    "Translation is not valid UTF-8: {error}",
+                    "Failed to read translation: {error}",
                     &[("error", &e.to_string())],
                 ));
                 return;

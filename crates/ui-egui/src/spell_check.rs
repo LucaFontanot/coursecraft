@@ -11,13 +11,50 @@ use std::collections::{BTreeMap, hash_map::DefaultHasher};
 use std::hash::{Hash, Hasher};
 
 use coursecraft_course::{Hit, course_strings};
-use coursecraft_spell::{Misspelling, Speller};
+pub use coursecraft_spell::Speller;
+pub use coursecraft_spell::dictionaries::{
+    Choice, Installed, MAX_AFF_BYTES, MAX_DIC_BYTES, choose,
+};
+use coursecraft_spell::{Misspelling, SpellError, dictionaries};
 use egui::text::{LayoutJob, TextFormat};
 use egui::{Color32, Galley, Painter, Pos2, Rect, RichText, Stroke, Ui, pos2};
 use serde_json::{Value as Json, json};
 
 use crate::dialog::{Action, Actions, Dialog, Form, section};
 use crate::{Editor, EditorRequest};
+
+/// Where the dictionary for the course language stands.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub enum DictionaryState {
+    /// The speller holds it.
+    #[default]
+    Ready,
+    /// The application is reading it.
+    Loading,
+    /// None was found: nothing is marked.
+    Missing,
+    /// One was found and could not be read: nothing is marked.
+    Failed(String),
+}
+
+/// What the application found for [`EditorRequest::LoadDictionary`].
+pub enum LoadedDictionary {
+    Ready(Box<Speller>),
+    Missing,
+    Failed(String),
+}
+
+/// The speller for a bundled choice.
+///
+/// # Errors
+/// Returns [`SpellError`] when the choice is not bundled or does not parse.
+pub fn bundled_speller(choice: Choice) -> Result<Speller, SpellError> {
+    match choice {
+        Choice::BundledUs => Speller::english(),
+        Choice::BundledGb => Speller::english_gb(),
+        Choice::Installed(_) => Err(SpellError::Dictionary("not bundled".to_owned())),
+    }
+}
 
 /// Theme-aware colour of the wavy line drawn under a misspelled word.
 #[must_use]
@@ -277,25 +314,114 @@ pub fn apply_word_menu(
 // ---------------------------------------------------------------- editor
 
 impl Editor {
-    /// The one speller for this session, built on first use. The bundled
-    /// dictionary takes a moment to parse, so it is never rebuilt per frame.
+    /// The speller for the course language, built on first use and rebuilt
+    /// only when the language or the dictionary folder changes. `None` while
+    /// there is no dictionary: see [`Editor::dictionary_state`].
     pub fn speller(&mut self) -> Option<&mut Speller> {
-        if self.spell.is_none() && !self.spell_tried {
-            self.spell_tried = true;
-            match Speller::english() {
-                Ok(mut speller) => {
-                    for word in &self.ui.spell_words {
-                        speller.add_word(word);
-                    }
-                    self.spell = Some(speller);
-                }
-                Err(error) => self.set_status(crate::i18n::translate_with(
-                    "Spell check unavailable: {error}",
-                    &[("error", &error.to_string())],
-                )),
-            }
-        }
+        self.sync_dictionary();
         self.spell.as_mut()
+    }
+
+    /// Where the course language's dictionary stands.
+    pub fn dictionary_state(&mut self) -> DictionaryState {
+        self.sync_dictionary();
+        self.spell_state.clone()
+    }
+
+    /// Say that the application can read dictionary files: it answers
+    /// [`EditorRequest::LoadDictionary`] with [`Editor::set_dictionary`].
+    /// Without this only the bundled English is used.
+    pub fn enable_dictionary_files(&mut self) {
+        self.dictionary_files = true;
+        self.reset_dictionary();
+    }
+
+    /// The folder the author picked for dictionaries, empty for none.
+    pub fn set_dictionary_folder(&mut self, folder: String) {
+        self.ui.dictionary_folder = folder;
+        self.reset_dictionary();
+    }
+
+    /// Forget the speller, so that the next check looks for one again.
+    fn reset_dictionary(&mut self) {
+        self.spell_language = None;
+        self.spell = None;
+        self.spell_state = DictionaryState::Ready;
+        self.spell_changed();
+    }
+
+    /// Make the speller match the course language.
+    fn sync_dictionary(&mut self) {
+        // One that took too long or failed is let go, and said once. The same
+        // files are not loaded again.
+        if self.spell.as_ref().is_some_and(Speller::stopped) {
+            self.spell = None;
+            self.spell_changed();
+            self.dictionary_failed(crate::tl!("the dictionary stopped responding").to_owned());
+        }
+        let tag = self
+            .session
+            .course
+            .language
+            .as_deref()
+            .map_or("", str::trim);
+        if self.spell_language.as_deref() == Some(tag) {
+            return;
+        }
+        let tag = tag.to_owned();
+        self.reset_dictionary();
+        self.spell_language = Some(tag.clone());
+        let bundled = dictionaries::bundled_for(&tag);
+        // A picked folder is looked at first, even for English.
+        let ask = self.dictionary_files
+            && !(dictionaries::bundled_is_exact(&tag) && self.ui.dictionary_folder.is_empty());
+        if ask {
+            self.spell_state = DictionaryState::Loading;
+            self.pending_requests
+                .push(EditorRequest::LoadDictionary { language: tag });
+            return;
+        }
+        match bundled.map(bundled_speller) {
+            Some(Ok(speller)) => self.install_speller(speller),
+            Some(Err(error)) => self.dictionary_failed(error.to_string()),
+            None => self.dictionary_missing(),
+        }
+    }
+
+    /// The application's answer to [`EditorRequest::LoadDictionary`]. An answer
+    /// for a language the course no longer has is dropped.
+    pub fn set_dictionary(&mut self, language: &str, loaded: LoadedDictionary) {
+        if self.spell_language.as_deref() != Some(language) {
+            return;
+        }
+        self.spell_changed();
+        match loaded {
+            LoadedDictionary::Ready(speller) => self.install_speller(*speller),
+            LoadedDictionary::Missing => self.dictionary_missing(),
+            LoadedDictionary::Failed(error) => self.dictionary_failed(error),
+        }
+    }
+
+    fn install_speller(&mut self, mut speller: Speller) {
+        for word in &self.ui.spell_words {
+            speller.add_word(word);
+        }
+        self.spell = Some(speller);
+        self.spell_state = DictionaryState::Ready;
+    }
+
+    fn dictionary_missing(&mut self) {
+        let tag = self.spell_language.clone().unwrap_or_default();
+        self.spell_state = DictionaryState::Missing;
+        self.set_status(missing_note(&tag));
+    }
+
+    fn dictionary_failed(&mut self, error: String) {
+        self.set_status(crate::i18n::translate_with(
+            "Spell check unavailable: {error}",
+            &[("error", &error)],
+        ));
+        self.spell_state = DictionaryState::Failed(error);
     }
 
     /// Suggestions for one word, best first, worked out once and cached.
@@ -378,10 +504,12 @@ impl Editor {
     /// only when a menu needs them.
     #[must_use]
     pub fn spell_words(&mut self, text: &str) -> Vec<SpelledWord> {
-        if !self.ui.prefs.spell_check_as_you_type
-            || text.is_empty()
-            || unsupported_course_language(self.session.course.language.as_deref()).is_some()
-        {
+        if !self.ui.prefs.spell_check_as_you_type || text.is_empty() {
+            return Vec::new();
+        }
+        // Before the cache: it holds results of the dictionary in use.
+        self.sync_dictionary();
+        if self.spell.is_none() {
             return Vec::new();
         }
         // Short texts were judged with the course as it was: judge them again after an edit.
@@ -436,6 +564,7 @@ impl Editor {
         if let Some(speller) = self.speller() {
             speller.add_word(word);
         }
+        // A dictionary still being read gets the word when it arrives.
         if !self
             .ui
             .spell_words
@@ -562,22 +691,12 @@ pub fn consume_escape(editor: &mut Editor, ctx: &egui::Context) {
     }
 }
 
-/// Returns the trimmed BCP 47 tag when the course language is set to a
-/// non-English tag that the bundled English dictionary does not cover.
-/// Returns `None` when no language is set, empty, or starts with the `en`
-/// primary subtag (case-insensitive, e.g. `en`, `en-GB`, `en-US`).
-#[must_use]
-pub fn unsupported_course_language(language: Option<&str>) -> Option<&str> {
-    let tag = language?.trim();
-    if tag.is_empty() {
-        return None;
-    }
-    let primary = tag.split(['-', '_']).next().unwrap_or(tag);
-    if primary.eq_ignore_ascii_case("en") {
-        None
-    } else {
-        Some(tag)
-    }
+/// What to say when no dictionary covers the course language.
+fn missing_note(language: &str) -> String {
+    craft_i18n::fmt(
+        crate::tl!("No spelling dictionary was found for {lang}, so nothing is marked."),
+        &[("lang", language)],
+    )
 }
 
 /// Whether the author has told the course its language.
@@ -638,7 +757,7 @@ pub fn collect_issues(editor: &mut Editor) -> Vec<SpellingIssue> {
 
 /// [`collect_issues`], and how many texts were left out for not looking English.
 fn collect(editor: &mut Editor) -> (Vec<SpellingIssue>, usize) {
-    if unsupported_course_language(editor.session.course.language.as_deref()).is_some() {
+    if editor.dictionary_state() != DictionaryState::Ready {
         return (Vec::new(), 0);
     }
     let judge = !language_is_set(editor.session.course.language.as_deref());
@@ -687,6 +806,8 @@ fn collect(editor: &mut Editor) -> (Vec<SpellingIssue>, usize) {
 }
 
 fn refresh(editor: &mut Editor) {
+    // A new course language changes the dictionary, and with it the version.
+    editor.sync_dictionary();
     let key = (editor.session.revision, editor.spell_version);
     if editor.ui.spell_check.key == Some(key) {
         return;
@@ -839,8 +960,9 @@ pub fn show_spelling_window(editor: &mut Editor, ctx: &egui::Context) {
         .map(|word| editor.spell_suggestions(word))
         .unwrap_or_default();
 
-    let unsupported_lang =
-        unsupported_course_language(editor.session.course.language.as_deref()).map(str::to_owned);
+    let dictionary = editor.dictionary_state();
+    let language = editor.spell_language.clone().unwrap_or_default();
+    let can_pick = editor.dictionary_files;
     let mut open = true;
     let mut action = WindowAction::None;
     let mut change_to = editor.ui.spell_check.change_to.clone();
@@ -856,13 +978,13 @@ pub fn show_spelling_window(editor: &mut Editor, ctx: &egui::Context) {
             window_body(
                 state,
                 &suggestions,
-                unsupported_lang.as_deref(),
+                (&dictionary, &language, can_pick),
                 ui,
                 &mut change_to,
                 &mut action,
             );
         });
-        if unsupported_lang.is_some() || state.issues.is_empty() {
+        if dictionary != DictionaryState::Ready || state.issues.is_empty() {
             if dialog.actions(Actions::close()).is_some() {
                 action = WindowAction::Close;
             }
@@ -901,23 +1023,35 @@ enum WindowAction {
 fn window_body(
     state: &SpellingState,
     suggestions: &[String],
-    unsupported_lang: Option<&str>,
+    (dictionary, language, can_pick): (&DictionaryState, &str, bool),
     ui: &mut Ui,
     change_to: &mut String,
     action: &mut WindowAction,
 ) {
     let p = coursecraft_render::palette(ui.ctx());
-    if let Some(tag) = unsupported_lang {
-        let note = craft_i18n::fmt(
-            crate::tl!("Spelling is checked in English only. This course's language is {lang}."),
-            &[("lang", tag)],
-        );
+    let note = match dictionary {
+        DictionaryState::Ready => None,
+        DictionaryState::Loading => Some(crate::tl!("Loading the spelling dictionary…").to_owned()),
+        DictionaryState::Missing if can_pick => Some(format!(
+            "{}\n\n{}",
+            missing_note(language),
+            crate::tl!(
+                "Install a Hunspell dictionary, or pick a folder that holds one in Preferences."
+            )
+        )),
+        DictionaryState::Missing => Some(missing_note(language)),
+        DictionaryState::Failed(error) => Some(crate::i18n::translate_with(
+            "Spell check unavailable: {error}",
+            &[("error", error)],
+        )),
+    };
+    if let Some(note) = note {
         ui.add(egui::Label::new(RichText::new(note).color(p.text_secondary)).wrap());
         return;
     }
     if state.skipped > 0 {
         let note = tl!(
-            "Text that does not look English was left out: spelling is checked in English only. If it is English, set the course language in Course Info."
+            "Text that does not look English was left out: with no course language, spelling is checked in English. Set the course language in Course Info to check another language."
         );
         ui.add(egui::Label::new(RichText::new(note).color(p.text_secondary)).wrap());
         ui.add_space(6.0);

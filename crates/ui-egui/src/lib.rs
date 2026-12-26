@@ -936,10 +936,15 @@ pub struct Editor {
     pub timeline_last_revision: u64,
     /// Monotonic timeline clock in milliseconds, from frame deltas.
     pub timeline_mono_ms: u64,
-    /// The one speller, built the first time something needs it.
+    /// The speller of the course language, built the first time something
+    /// needs it.
     pub spell: Option<coursecraft_spell::Speller>,
-    /// Set once an attempt to build the speller has been made.
-    pub spell_tried: bool,
+    /// The course language `spell` and `spell_state` were worked out for.
+    pub(crate) spell_language: Option<String>,
+    /// Whether there is a dictionary for that language.
+    pub(crate) spell_state: spell_check::DictionaryState,
+    /// Set when the application answers dictionary requests.
+    pub(crate) dictionary_files: bool,
     /// Misspellings cached on the hash of the text they came from.
     pub spell_cache: spell_check::SpellCache,
     /// Bumped whenever the dictionary or ignored words change.
@@ -1122,7 +1127,9 @@ impl Editor {
             timeline_last_revision: initial_playback_revision,
             timeline_mono_ms: 0,
             spell: None,
-            spell_tried: false,
+            spell_language: None,
+            spell_state: spell_check::DictionaryState::default(),
+            dictionary_files: false,
             spell_cache: spell_check::SpellCache::default(),
             spell_version: 0,
             system_font_provider: None,
@@ -1631,6 +1638,10 @@ impl Editor {
         self.sync_perf_profile(None);
         self.pending_image_pick = None;
         self.pending_requests.clear();
+        // A dictionary request just dropped is made again.
+        if self.spell_state == spell_check::DictionaryState::Loading {
+            self.spell_language = None;
+        }
 
         self.check_revision();
     }

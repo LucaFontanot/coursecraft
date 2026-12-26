@@ -1,5 +1,6 @@
 //! Course-level, view/guides, resources, glossary, variable, and undo/redo commands.
 
+use coursecraft_format::translation::{TranslationFormat, export_translation, parse_translation};
 use std::collections::{BTreeMap, HashSet};
 
 use coursecraft_course::{
@@ -1089,16 +1090,23 @@ pub(super) fn course_export_xliff(s: &mut Session, p: &Json) -> Result<Json> {
     if !coursecraft_course::is_language_tag_valid(&target_language) {
         return Err(bad(C, "target_language is not a simple BCP 47 tag"));
     }
-    let xliff = coursecraft_format::xliff::export_xliff(&s.course, &target_language)
+    let format = match opt::<String>(C, p, "format")? {
+        Some(id) => TranslationFormat::from_id(&id)
+            .ok_or_else(|| bad(C, "format is \"xliff\", \"xliff2\" or \"csv\""))?,
+        None => TranslationFormat::default(),
+    };
+    let text = export_translation(&s.course, &target_language, format)
         .map_err(|e| EngineError::Invalid(e.to_string()))?;
-    Ok(Json::String(xliff))
+    Ok(Json::String(text))
 }
 
+/// `xliff` holds the text of any translation file [`parse_translation`] reads:
+/// XLIFF 1.2, XLIFF 2.0 or CSV.
 pub(super) fn course_import_xliff(s: &mut Session, p: &Json) -> Result<Json> {
     const C: &str = "course.import_xliff";
     let xliff = req::<String>(C, p, "xliff")?;
-    let doc = coursecraft_format::xliff::parse_xliff(xliff.as_bytes())
-        .map_err(|e| EngineError::Invalid(e.to_string()))?;
+    let doc =
+        parse_translation(xliff.as_bytes()).map_err(|e| EngineError::Invalid(e.to_string()))?;
     let (mut course, report) = coursecraft_format::xliff::apply_xliff(&s.course, &doc);
     for id in s.course.all_slide_ids() {
         let (Some(old), Some(new)) = (s.course.slide(id), course.slide_mut(id)) else {
