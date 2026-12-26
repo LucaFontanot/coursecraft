@@ -28,6 +28,16 @@ tabGlossary	用語集
 tabTranscript	トランスクリプト
 glossarySearch	用語集を検索
 menuSearch	メニューを検索
+nothingFound	見つかりませんでした
+moreButtons	その他
+learnerSettings	アクセシビリティ設定
+textSize	文字サイズ
+highContrast	ハイコントラスト
+lessMotion	動きを減らす
+keyboardShortcuts	キーボードショートカット
+shortcutMove	次の項目へ（Tab）
+shortcutUse	項目を使う（Enter）
+shortcutClose	閉じる（Esc）
 transcriptEmpty	このスライドにはトランスクリプトがありません。
 closeOutlineTooltip	アウトラインを閉じる（Esc）
 courseComplete	コース完了

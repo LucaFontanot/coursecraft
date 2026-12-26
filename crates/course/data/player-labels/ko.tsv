@@ -28,6 +28,16 @@ tabGlossary	용어집
 tabTranscript	스크립트
 glossarySearch	용어집 검색
 menuSearch	메뉴 검색
+nothingFound	찾은 항목 없음
+moreButtons	더 보기
+learnerSettings	접근성 설정
+textSize	글자 크기
+highContrast	고대비
+lessMotion	움직임 줄이기
+keyboardShortcuts	키보드 단축키
+shortcutMove	다음 항목(Tab)
+shortcutUse	항목 사용(Enter)
+shortcutClose	닫기(Esc)
 transcriptEmpty	이 슬라이드에는 스크립트가 없습니다.
 closeOutlineTooltip	목차 닫기(Esc)
 courseComplete	코스 완료

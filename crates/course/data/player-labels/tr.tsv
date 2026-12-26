@@ -28,6 +28,16 @@ tabGlossary	Sözlük
 tabTranscript	Transkript
 glossarySearch	Sözlükte ara
 menuSearch	Menüde ara
+nothingFound	Hiçbir şey bulunamadı
+moreButtons	Diğer
+learnerSettings	Erişilebilirlik ayarları
+textSize	Metin boyutu
+highContrast	Yüksek karşıtlık
+lessMotion	Daha az hareket
+keyboardShortcuts	Klavye kısayolları
+shortcutMove	Sonraki denetim (Tab)
+shortcutUse	Denetimi kullan (Enter)
+shortcutClose	Kapat (Esc)
 transcriptEmpty	Bu slaytın transkripti yok.
 closeOutlineTooltip	Ana hattı kapat (Esc)
 courseComplete	Ders tamamlandı
