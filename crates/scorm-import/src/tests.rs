@@ -1541,7 +1541,7 @@ fn non_qti_xml_falls_back_to_a_kept_file() {
 
 #[test]
 fn qti_without_a_usable_item_falls_back() {
-    let order = r#"<assessmentItem title="O"><itemBody><orderInteraction responseIdentifier="R"/></itemBody></assessmentItem>"#;
+    let order = r#"<assessmentItem title="O"><itemBody><graphicOrderInteraction responseIdentifier="R"/></itemBody></assessmentItem>"#;
     let bytes = qti_package("", &[("q.xml", order.as_bytes())]);
     let imported = import_scorm(&bytes, "T").unwrap();
     assert!(imported.course.slides().all(|s| s.question.is_none()));
@@ -1550,7 +1550,7 @@ fn qti_without_a_usable_item_falls_back() {
             .report
             .notes
             .iter()
-            .any(|n| n.detail.contains("orderInteraction"))
+            .any(|n| n.detail.contains("graphicOrderInteraction"))
     );
 }
 

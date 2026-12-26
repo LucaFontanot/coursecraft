@@ -292,7 +292,13 @@ fn a_new_resource_and_its_later_edits_survive_a_rebase() {
 #[test]
 fn a_logo_added_and_cancelled_leaves_no_file_behind() {
     let mut h = open(PlayerCategory::Features);
-    let add = row(&mut h, "Add…");
+    // The picture around the slide has a button of the same name, further up.
+    let logo = row(&mut h, "Logo");
+    let add = h
+        .find_texts("Add…")
+        .into_iter()
+        .find(|at| (at.y - logo.y).abs() < 14.0)
+        .expect("Add… beside Logo");
     let requests = h.click_at_requests(add);
     assert!(requests.contains(&EditorRequest::PickPlayerImage {
         target: PlayerImage::Logo
