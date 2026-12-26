@@ -3067,11 +3067,9 @@ impl EmbedState {
             .collect();
         let course = self.course.without_unused_masters(&commented).into_owned();
         let mut needed = fallback_groups_needed(&course, media, &self.embedded_files);
-        let own = self.embed_course_faces_for_labels(media);
+        let own = self.embed_course_faces_for_labels(media, &needed, provider);
         for group in &mut needed {
-            // An installed font can still give bold or slanted text its own
-            // face; without one, the course's face is what draws it.
-            if provider.is_none() || group.is_label_group() {
+            if group.shares_face_with_labels(provider) {
                 group.chars.retain(|ch| !own.contains(ch));
             }
         }
@@ -3228,33 +3226,78 @@ impl EmbedState {
 
     /// The player draws its labels with the bundled fonts and the fallback
     /// faces only, so a font the author embedded for the course's text would
-    /// leave them uncovered. Register it as a fallback face as well, cut to the
-    /// label characters. Returns the characters covered that way.
-    fn embed_course_faces_for_labels(&mut self, media: &[(String, Arc<[u8]>)]) -> HashSet<char> {
+    /// leave them uncovered. Register it as a fallback face as well.
+    ///
+    /// The labels share that face with other text (captions, typed labels,
+    /// text in the default font), and a run must not change font between
+    /// characters. So the choice looks at every character of `needed` that the
+    /// face will draw: a course font that has them all, else one installed
+    /// face that does (left to the caller), else what the course's fonts have.
+    /// Returns the characters covered here.
+    fn embed_course_faces_for_labels(
+        &mut self,
+        media: &[(String, Arc<[u8]>)],
+        needed: &[FallbackGroupNeeded],
+        provider: Option<&dyn PublishFontProvider>,
+    ) -> HashSet<char> {
         let mut covered = HashSet::new();
-        let mut wanted = self.missing_label_chars(media);
+        // With installed fonts, a course whose labels are drawn already keeps
+        // the faces it always got. Without them, the course's fonts are all
+        // there is for any text.
+        if provider.is_some() && self.missing_label_chars(media).is_empty() {
+            return covered;
+        }
+        let mut seen = HashSet::new();
+        let mut wanted: Vec<char> = needed
+            .iter()
+            .filter(|group| group.shares_face_with_labels(provider))
+            .flat_map(|group| &group.chars)
+            .copied()
+            .filter(|ch| seen.insert(*ch))
+            .collect();
         if wanted.is_empty() {
             return covered;
         }
-        let mut faces: Vec<(FontFace, Arc<[u8]>)> = self
+        let mut faces: Vec<(FontFace, Arc<[u8]>, u32)> = self
             .course
             .fonts
             .iter()
             .filter(|face| !face.fallback)
             .filter_map(|face| {
                 let (_, bytes) = media.iter().find(|(name, _)| *name == face.src)?;
-                Some((face.clone(), Arc::clone(bytes)))
+                let index = matching_face_index(bytes, face)?;
+                Some((face.clone(), Arc::clone(bytes), index))
             })
             .collect();
         // The labels are upright regular text.
-        faces.sort_by_key(|(face, _)| (face.style.is_italic(), face.weight_value().abs_diff(400)));
-        for (face, bytes) in faces {
+        faces.sort_by_key(|(face, _, _)| {
+            (face.style.is_italic(), face.weight_value().abs_diff(400))
+        });
+        let complete = faces.iter().position(|(_, bytes, index)| {
+            coursecraft_media::font_covers_chars(bytes, *index, &wanted)
+                .into_iter()
+                .all(|ok| ok)
+        });
+        if let Some(at) = complete {
+            faces.swap(0, at);
+        } else if let Some(provider) = provider
+            && let PublishCoveringLookup::Found(face) = provider
+                .lookup_covering_all_weighted_for_lang(
+                    &wanted,
+                    Some("Inter"),
+                    self.course.language.as_deref(),
+                    400,
+                    false,
+                )
+            && skrifa::FontRef::from_index(&face.bytes, face.face_index)
+                .is_ok_and(|font| may_embed(&font))
+        {
+            return covered;
+        }
+        for (face, bytes, index) in faces {
             if wanted.is_empty() || self.course.fonts.len() >= coursecraft_course::MAX_FONT_FACES {
                 break;
             }
-            let Some(index) = matching_face_index(&bytes, &face) else {
-                continue;
-            };
             let flags = coursecraft_media::font_covers_chars(&bytes, index, &wanted);
             let drawn: Vec<char> = wanted
                 .iter()
@@ -3264,9 +3307,11 @@ impl EmbedState {
             if drawn.is_empty() {
                 continue;
             }
-            let subset = (may_subset(&bytes, index) && !needs_whole_font(&bytes, index))
-                .then(|| subset_face(&bytes, index, &drawn))
-                .flatten();
+            let subset = (skrifa::FontRef::from_index(&bytes, index)
+                .is_ok_and(|font| may_subset(&font))
+                && !needs_whole_font(&bytes, index))
+            .then(|| subset_face(&bytes, index, &drawn))
+            .flatten();
             let src = match &subset {
                 Some(subset) => {
                     let extension = if subset.starts_with(b"OTTO") {
@@ -3373,13 +3418,12 @@ impl EmbedState {
             return;
         }
         let bytes: &[u8] = &face.bytes;
-        use skrifa::raw::TableProvider as _;
         let Ok(font) = skrifa::FontRef::from_index(bytes, face.face_index) else {
             push_unique_ci(&mut self.unembedded_families, &family);
             return;
         };
-        let flags = font.os2().map_or(0, |os2| os2.fs_type());
-        if flags & 0x0002 != 0 && flags & 0x000c == 0 {
+        let flags = licence_flags(&font);
+        if !may_embed(&font) {
             push_unique_ci(&mut self.unembedded_families, &family);
             return;
         }
@@ -3627,6 +3671,39 @@ fn built_in_labels(course: &Course) -> Vec<String> {
         .collect()
 }
 
+/// Whether publishing `course` with only its own fonts puts the built-in
+/// labels in English: some label has a character that neither a bundled font
+/// nor a font of the course draws. For a preview that has no installed fonts.
+#[must_use]
+pub fn labels_need_english(course: &Course, media: &[(String, Arc<[u8]>)]) -> bool {
+    let mut seen = HashSet::new();
+    let mut missing: Vec<char> = built_in_labels(course)
+        .iter()
+        .flat_map(|label| label.chars())
+        .filter(|&ch| {
+            seen.insert(ch) && !coursecraft_media::text_metrics::bundled_fonts_can_draw(ch)
+        })
+        .collect();
+    for face in &course.fonts {
+        if missing.is_empty() {
+            return false;
+        }
+        let Some((_, bytes)) = media.iter().find(|(name, _)| *name == face.src) else {
+            continue;
+        };
+        let Some(index) = matching_face_index(bytes, face) else {
+            continue;
+        };
+        let flags = coursecraft_media::font_covers_chars(bytes, index, &missing);
+        missing = missing
+            .into_iter()
+            .zip(flags)
+            .filter_map(|(ch, covered)| (!covered).then_some(ch))
+            .collect();
+    }
+    !missing.is_empty()
+}
+
 fn fallback_chars_needed(
     course: &Course,
     media: &[(String, Arc<[u8]>)],
@@ -3653,11 +3730,23 @@ fn missing_chars(
     chars
 }
 
-/// Whether the licence bits of the face let a subset of it be embedded.
-fn may_subset(bytes: &[u8], face_index: u32) -> bool {
+/// The licence bits of a face (OS/2 `fsType`), none when it has no such table.
+fn licence_flags(font: &skrifa::FontRef<'_>) -> u16 {
     use skrifa::raw::TableProvider as _;
-    skrifa::FontRef::from_index(bytes, face_index)
-        .is_ok_and(|font| font.os2().map_or(0, |os2| os2.fs_type()) & 0x0100 == 0)
+    font.os2().map_or(0, |os2| os2.fs_type())
+}
+
+/// Whether a font of the course may be cut into a new file: its licence bits
+/// are not restricted, no-subsetting or bitmap-only.
+fn may_subset(font: &skrifa::FontRef<'_>) -> bool {
+    licence_flags(font) & 0x0302 == 0
+}
+
+/// Whether the licence bits let the outlines of an installed face be shipped:
+/// not restricted (unless a more permissive bit is set too), not bitmap-only.
+fn may_embed(font: &skrifa::FontRef<'_>) -> bool {
+    let flags = licence_flags(font);
+    (flags & 0x0002 == 0 || flags & 0x000c != 0) && flags & 0x0200 == 0
 }
 
 /// The missing characters grouped by the family, weight and slant of the
@@ -3672,10 +3761,12 @@ struct FallbackGroupNeeded {
 }
 
 impl FallbackGroupNeeded {
-    /// Whether this is the group the player's labels fall in: upright regular
-    /// Inter, as [`visit_missing_styled`] scans them.
-    fn is_label_group(&self) -> bool {
-        self.family.eq_ignore_ascii_case("Inter") && self.weight == 400 && !self.italic
+    /// Whether these characters are drawn by the fallback face the player's
+    /// labels use: upright regular text of every family. An installed font can
+    /// still give bold or slanted text its own face; without one, that face is
+    /// what draws it.
+    fn shares_face_with_labels(&self, provider: Option<&dyn PublishFontProvider>) -> bool {
+        provider.is_none() || (self.weight == 400 && !self.italic)
     }
 }
 
@@ -3886,11 +3977,10 @@ fn author_subset(
     svg_fonts: &[coursecraft_media::SvgFontListUse],
     media: &[(String, Arc<[u8]>)],
 ) -> Result<Option<Vec<u8>>, ()> {
-    use skrifa::raw::TableProvider as _;
     let Ok(font) = skrifa::FontRef::new(bytes) else {
         return Ok(None);
     };
-    if font.os2().is_ok_and(|os| os.fs_type() & 0x0302 != 0)
+    if !may_subset(&font)
         || needs_whole_font(bytes, 0)
         || svg_fonts
             .iter()

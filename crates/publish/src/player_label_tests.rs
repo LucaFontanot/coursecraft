@@ -278,3 +278,131 @@ fn publishing_again_with_a_font_drops_the_english_labels() {
     let again = auto_embed_fonts(&published, Some(&provider)).course;
     assert!(!again.player.english_labels);
 }
+
+/// A caption with a label character and one no label has.
+const CAPTION_ONLY: char = '薔';
+
+fn with_caption(media: &mut Vec<(String, Arc<[u8]>)>) {
+    let text = format!("WEBVTT\n\n00:00.000 --> 00:01.000\n再{CAPTION_ONLY}\n");
+    media.push(("captions.vtt".into(), Arc::from(text.into_bytes())));
+}
+
+/// The family of the only fallback face, which draws all of `chars`.
+fn only_fallback(
+    result: &AutoEmbedResult,
+    media: &[(String, Arc<[u8]>)],
+    chars: &BTreeSet<char>,
+) -> String {
+    let faces: Vec<&FontFace> = result.course.fonts.iter().filter(|f| f.fallback).collect();
+    assert_eq!(faces.len(), 1, "{faces:?}");
+    let bytes = result
+        .fallback_files
+        .iter()
+        .find(|(face, _)| face.src == faces[0].src)
+        .map(|(_, bytes)| bytes.clone())
+        .or_else(|| {
+            media
+                .iter()
+                .find(|(name, _)| *name == faces[0].src)
+                .map(|(_, bytes)| bytes.to_vec())
+        })
+        .unwrap();
+    let chars: Vec<char> = chars.iter().copied().collect();
+    assert!(
+        coursecraft_media::font_covers_chars(&bytes, 0, &chars)
+            .into_iter()
+            .all(|ok| ok)
+    );
+    faces[0].family.clone()
+}
+
+#[test]
+fn captions_and_labels_share_one_face() {
+    let labels = label_chars(&japanese_course());
+    assert!(labels.contains(&'再') && !labels.contains(&CAPTION_ONLY));
+    let mut all = labels.clone();
+    all.insert(CAPTION_ONLY);
+    let installed = OneFont(Arc::from(font_covering(&all)));
+
+    // The course's font lacks a caption character: the installed face that
+    // has everything is used alone.
+    let mut course = japanese_course();
+    let mut media = with_own_font(&mut course, font_covering(&labels));
+    with_caption(&mut media);
+    let result = auto_embed_fonts_with_media(&course, &media, Some(&installed));
+    assert_eq!(only_fallback(&result, &media, &all), "Fake Gothic");
+    assert!(!result.course.player.english_labels);
+
+    // The course's font has everything: it is used alone, also without
+    // installed fonts.
+    let mut course = japanese_course();
+    let mut media = with_own_font(&mut course, font_covering(&all));
+    with_caption(&mut media);
+    for provider in [None, Some(&installed as &dyn PublishFontProvider)] {
+        let result = auto_embed_fonts_with_media(&course, &media, provider);
+        assert_eq!(only_fallback(&result, &media, &all), "Lato");
+        assert!(!result.course.player.english_labels);
+        assert!(
+            !result
+                .warning_details
+                .iter()
+                .any(|w| matches!(w, FontWarning::Uncovered { .. })),
+            "{:?}",
+            result.warnings
+        );
+    }
+}
+
+/// `bytes` with the licence bits of its OS/2 table set to `flags`.
+fn with_licence(mut bytes: Vec<u8>, flags: u16) -> Vec<u8> {
+    let record = bytes[12..]
+        .as_chunks::<16>()
+        .0
+        .iter()
+        .find(|record| &record[..4] == b"OS/2")
+        .unwrap();
+    let at = be_u32(record, 8).unwrap() as usize + 8;
+    bytes[at..at + 2].copy_from_slice(&flags.to_be_bytes());
+    bytes
+}
+
+#[test]
+fn a_font_that_may_not_be_cut_or_shipped_gives_no_new_file() {
+    let labels = label_chars(&japanese_course());
+    for flags in [0x0002, 0x0100, 0x0200] {
+        // The course ships its font already: the same file serves the labels.
+        let mut course = japanese_course();
+        let media = with_own_font(&mut course, with_licence(font_covering(&labels), flags));
+        let result = auto_embed_fonts_with_media(&course, &media, None);
+        assert!(result.fallback_files.is_empty(), "{flags:#x}");
+        assert_eq!(result.course.fonts[0], course.fonts[0]);
+        assert_eq!(result.course.fonts[1].src, course.fonts[0].src);
+        assert!(!result.course.player.english_labels);
+    }
+    for flags in [0x0002, 0x0200] {
+        // An installed font is not shipped for the labels.
+        let installed = OneFont(Arc::from(with_licence(font_covering(&labels), flags)));
+        let result = auto_embed_fonts(&japanese_course(), Some(&installed));
+        assert!(result.fallback_files.is_empty(), "{flags:#x}");
+        assert!(result.course.fonts.is_empty());
+        assert!(result.course.player.english_labels);
+    }
+}
+
+#[test]
+fn a_preview_decides_as_a_publish_without_installed_fonts() {
+    for (language, bytes, english) in [
+        ("ja", None, true),
+        ("vi", None, true),
+        ("vi", Some(lato()), false),
+        ("ja", Some(lato()), true),
+        ("it", None, false),
+    ] {
+        let mut course = crate::tests::minimal_course("Course");
+        course.language = Some(language.into());
+        let media = bytes.map_or_else(Vec::new, |bytes| with_own_font(&mut course, bytes));
+        assert_eq!(labels_need_english(&course, &media), english, "{language}");
+        let published = auto_embed_fonts_with_media(&course, &media, None).course;
+        assert_eq!(published.player.english_labels, english, "{language}");
+    }
+}

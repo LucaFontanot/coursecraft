@@ -4648,6 +4648,16 @@ impl Editor {
         }
     }
 
+    /// Without installed fonts (the web editor) the preview draws with the same
+    /// fonts as the package, so it shows the built-in labels in English where
+    /// the package would.
+    fn match_published_labels(&self, preview: &mut Preview) {
+        if self.system_font_provider.is_none() {
+            preview.course.player.english_labels =
+                coursecraft_publish::labels_need_english(&self.session.course, &self.media);
+        }
+    }
+
     /// Open the in-editor course preview window starting at the selected slide.
     pub fn open_preview(&mut self) {
         let slide = if self.selection.slide.is_empty() {
@@ -4666,6 +4676,7 @@ impl Editor {
         self.exit_edit_state();
         let slide = slide.filter(|id| self.session.course.bank_slide(id).is_none());
         let mut preview = Preview::new(&self.session.course, slide);
+        self.match_published_labels(&mut preview);
         preview.frame.reduced_motion = self.reduced_motion;
         preview.set_initial_size(self.ui.preview_size);
         preview.set_device(self.ui.preview_device);
@@ -4687,6 +4698,7 @@ impl Editor {
         } else {
             Preview::new(&self.session.course, None)
         };
+        self.match_published_labels(&mut preview);
         preview.frame.reduced_motion = self.reduced_motion;
         preview.set_initial_size(self.ui.preview_size);
         preview.set_device(self.ui.preview_device);
@@ -4716,6 +4728,7 @@ impl Editor {
         } else {
             Preview::new_subset_from(&self.session.course, Some(&filtered), start_slide)
         };
+        self.match_published_labels(&mut preview);
         preview.frame.reduced_motion = self.reduced_motion;
         preview.set_initial_size(self.ui.preview_size);
         preview.set_device(self.ui.preview_device);

@@ -35,11 +35,17 @@ pub struct PlayerPreset {
 impl PlayerPreset {
     /// Build a version 1 [`PlayerPreset`] from a course's current player
     /// settings, player chrome theme, and chrome string overrides.
+    ///
+    /// [`PlayerSettings::english_labels`] stays behind: it speaks of the fonts
+    /// in one package.
     #[must_use]
     pub fn from_course(course: &Course) -> Self {
         Self {
             version: PLAYER_PRESET_VERSION,
-            player: course.player.clone(),
+            player: PlayerSettings {
+                english_labels: false,
+                ..course.player.clone()
+            },
             theme: course.theme.player.clone(),
             strings: course.strings.clone(),
         }

@@ -19956,6 +19956,23 @@ fn m43_s3_export_import_player_round_trip_between_courses() {
 }
 
 #[test]
+fn a_player_preset_never_carries_the_english_label_switch() {
+    let mut a = Session::blank("Course A");
+    a.course.player.show_nav = false;
+    a.course.player.english_labels = true;
+    let mut preset = a.execute("course.export_player", &json!({})).unwrap();
+    assert!(preset["player"].get("english_labels").is_none());
+
+    // A preset written by hand or by another tool.
+    preset["player"]["english_labels"] = json!(true);
+    let mut b = Session::blank("Course B");
+    b.execute("course.import_player", &json!({ "json": preset }))
+        .unwrap();
+    assert!(!b.course.player.show_nav);
+    assert!(!b.course.player.english_labels);
+}
+
+#[test]
 fn m43_s3_import_player_reports_skipped_missing_cover_and_variable() {
     let mut a = Session::blank("Source");
     a.execute("variable.add", &json!({ "name": "ready", "value": false }))
