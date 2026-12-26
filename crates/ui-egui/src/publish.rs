@@ -384,6 +384,8 @@ pub struct PublishState {
     pub lms_standard: PublishStandard,
     /// Which part of the course to publish (whole course, one scene, or one slide).
     pub scope: PublishScope,
+    /// The one language to publish; `None` for all of them.
+    pub language: Option<String>,
     /// What the dialog is showing.
     pub phase: PublishPhase,
     /// Optional 0.0..=1.0 progress shown on the progress bar when busy.
@@ -951,6 +953,7 @@ fn publish_form(ui: &egui::Ui) -> Form {
         &[
             tl!("Title"),
             tl!("Publish"),
+            tl!("Language"),
             tl!("Player"),
             tl!("Quality"),
             tl!("Passing score"),
@@ -1021,6 +1024,7 @@ fn show_course_rows(editor: &mut Editor, ui: &mut egui::Ui, form: &Form, busy: b
             .on_disabled_hover_text(tl!("Wait for publishing to finish"));
         });
     });
+    crate::languages::publish_row(editor, ui, form, busy);
     if link_row(ui, form, tl!("Player"), player_summary, busy) {
         // The Player window brings this one back when it closes.
         editor.ui.publish.open = false;

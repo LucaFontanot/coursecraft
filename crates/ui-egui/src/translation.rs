@@ -5,12 +5,14 @@ use coursecraft_format::translation::TranslationFormat;
 use crate::dialog::{self, Action, Actions, Dialog, Form};
 use crate::{Editor, EditorRequest};
 
-/// Show the export language prompt and the import report, when open.
+/// Show the Languages window, the export language prompt and the import report,
+/// when open.
 pub fn show_translation_windows(
     editor: &mut Editor,
     ctx: &egui::Context,
     requests: &mut Vec<EditorRequest>,
 ) {
+    crate::languages::show_languages_window(editor, ctx);
     show_export_prompt(editor, ctx, requests);
     show_report(editor, ctx);
 }

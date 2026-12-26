@@ -161,3 +161,21 @@ fn texts_that_move_to_other_ids_keep_their_translation() {
     let question = italian.scenes[0].slides[0].question.as_ref().unwrap();
     assert_eq!(question.word_bank_distractors, ["uccello"]);
 }
+
+#[test]
+fn a_person_types_plain_words_unless_the_text_has_several_formatted_parts() {
+    assert_eq!(
+        editable_text("Salt &amp; oil", "Sale &amp; olio"),
+        "Sale & olio"
+    );
+    assert_eq!(
+        from_editable("Salt &amp; oil", "Sale & <olio>"),
+        "Sale &amp; &lt;olio&gt;"
+    );
+    let one = "<g id=\"r0\">Salt</g>";
+    assert_eq!(editable_text(one, one), "Salt");
+    assert_eq!(from_editable(one, "Sale"), "<g id=\"r0\">Sale</g>");
+    let two = "<g id=\"r0\">Salt</g><g id=\"r1\"> now</g>";
+    assert_eq!(editable_text(two, two), two);
+    assert_eq!(from_editable(two, two), two);
+}

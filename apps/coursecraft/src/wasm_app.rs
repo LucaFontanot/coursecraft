@@ -737,7 +737,7 @@ impl EditorApp {
         }
         match job {
             WebPublishJob::Preparing { standard, scope } => {
-                let course = match self.editor.session.course.scoped_for_publish(&scope) {
+                let course = match self.editor.course_to_publish(&scope) {
                     Ok(course) => course,
                     Err(err) => {
                         self.editor.set_publish_failure(err);

@@ -519,6 +519,8 @@ pub struct CourseUiState {
     pub show_error_history_window: bool,
     pub pptx_import_report: Option<String>,
     pub show_export_translation: bool,
+    /// The Languages window and the language the canvas shows.
+    pub languages: crate::languages::LanguagesUi,
     pub translation_report: Option<String>,
     /// The merge summary from the last feedback import, while its dialog shows.
     pub feedback_report: Option<crate::feedback_import::FeedbackImportReport>,
@@ -818,6 +820,7 @@ impl Default for CourseUiState {
             show_error_history_window: false,
             pptx_import_report: None,
             show_export_translation: false,
+            languages: crate::languages::LanguagesUi::default(),
             translation_report: None,
             feedback_report: None,
             pending_feedback_import: None,

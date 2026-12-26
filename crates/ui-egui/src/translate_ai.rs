@@ -920,7 +920,7 @@ fn language_may_lack_glyphs(tag: &str) -> bool {
     )
 }
 
-fn unit_location(course: &Course, id: &str) -> String {
+pub(crate) fn unit_location(course: &Course, id: &str) -> String {
     if id == "course/title" {
         return "Course title".to_string();
     }

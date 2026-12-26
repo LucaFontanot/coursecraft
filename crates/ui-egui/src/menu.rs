@@ -1015,6 +1015,11 @@ fn show_menu_bar_items(
             }
         });
 
+        if ui.button(tl!("Languages…")).clicked() {
+            editor.open_languages();
+            ui.close();
+        }
+
         if ui.button(tl!("Manage fonts…")).clicked() {
             editor.ui.show_fonts_window = true;
             ui.close();

@@ -16,9 +16,9 @@ use coursecraft_course::{
 };
 
 use crate::xliff::{
-    ExportUnit, ImportReport, MAX_UNIT_BYTES, ParsedText, XliffDocument, collect_slide_units,
-    collect_units, escape_marker_text, is_earlier_label_default, parse_marked_text,
-    placeholders_match, set_text, xml_safe_text,
+    ExportUnit, ImportReport, MAX_UNIT_BYTES, ParsedText, TextSegment, XliffDocument,
+    collect_slide_units, collect_units, escape_marker_text, is_earlier_label_default,
+    parse_marked_text, placeholders_match, set_text, xml_safe_text,
 };
 
 /// Why a text shows the main language, or that it does not.
@@ -518,6 +518,39 @@ fn marked(text: &ParsedText) -> String {
             }
         })
         .collect()
+}
+
+/// Whether a text (marker form) has more than one formatted part, so a person
+/// who translates it has to see the markers.
+fn shows_markers(source: &str) -> bool {
+    parse_marked_text(source).is_ok_and(|text| text.segments.len() > 1)
+}
+
+/// A text in marker form as a person types it: plain words, except when
+/// `source`, the main text, has several formatted parts.
+#[must_use]
+pub fn editable_text(source: &str, text: &str) -> String {
+    if shows_markers(source) {
+        return text.to_owned();
+    }
+    parse_marked_text(text).map_or_else(|_| text.to_owned(), |text| text.text())
+}
+
+/// What a person typed in the form of [`editable_text`], in marker form.
+#[must_use]
+pub fn from_editable(source: &str, typed: &str) -> String {
+    if shows_markers(source) {
+        return typed.to_owned();
+    }
+    let run = parse_marked_text(source)
+        .ok()
+        .and_then(|text| text.segments.first().and_then(|segment| segment.run));
+    marked(&ParsedText {
+        segments: vec![TextSegment {
+            text: typed.to_owned(),
+            run,
+        }],
+    })
 }
 
 /// Read a translation file into the further language `tag`, by the rules of
