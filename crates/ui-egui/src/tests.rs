@@ -2933,6 +2933,7 @@ fn describe_covers_all_action_and_event_variants() {
         hide_from_menu: false,
         hide_master_graphics: false,
         hidden_placeholders: Vec::new(),
+        component_copies: Vec::new(),
         preserve: false,
         cursor: None,
         title_from_slide: None,

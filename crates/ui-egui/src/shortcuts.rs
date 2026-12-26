@@ -689,6 +689,8 @@ impl Editor {
             || ui.show_export_review
             || ui.show_export_translation
             || ui.show_web_window
+            || ui.components.open
+            || ui.components.delete.is_some()
             || ui.show_cursor_window
             || ui.convert_dialog.is_some()
             || ui.insert_text.any_window_open()

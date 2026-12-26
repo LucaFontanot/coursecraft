@@ -116,6 +116,7 @@ pub fn diff_with_media(
         a.feedback_layouts.as_slice(),
         b.feedback_layouts.as_slice(),
     );
+    d.slide_group(&root, "component", &a.components, &b.components);
     if let Some((ma, mb)) = media {
         d.media(ma, mb);
     }

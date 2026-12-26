@@ -135,6 +135,7 @@ fn make_empty_slide(id: &str, title: &str) -> Slide {
         hide_from_menu: false,
         hide_master_graphics: false,
         hidden_placeholders: Vec::new(),
+        component_copies: Vec::new(),
         preserve: false,
         cursor: None,
         title_from_slide: None,
@@ -313,6 +314,21 @@ fn fixture_for(id: &str) -> Session {
             .expect("a layout to use as a design");
         if let Some(layout) = s.course.masters.iter_mut().find(|m| m.master.is_some()) {
             layout.id = "design1".into();
+        }
+        s = Session::new(s.course.clone());
+    }
+    if id.starts_with("component.") && id != "component.create" {
+        s.execute(
+            "component.create",
+            &json!({ "slide": "slide1", "objects": ["obj_shape"], "name": "Badge" }),
+        )
+        .expect("a component to work on");
+        let slide = &mut s.course.scenes[0].slides[0];
+        slide.component_copies[0].group = "badge_copy".into();
+        if let Some(o) = slide.objects.iter_mut().find(|o| o.id == "obj_shape") {
+            o.group = Some("badge_copy".into());
+            // Something of its own for `component.reset` to undo.
+            o.name = "Own name".into();
         }
         s = Session::new(s.course.clone());
     }
@@ -1559,6 +1575,30 @@ fn command_cases() -> Vec<(&'static str, Json)> {
         ("feedback_layouts.init", json!({})),
         ("feedback_layouts.reset", json!({ "kind": "correct" })),
         ("feedback_layouts.apply", json!({ "kind": "correct" })),
+        (
+            "component.create",
+            json!({ "slide": "slide1", "objects": ["obj_shape"], "name": "Badge" }),
+        ),
+        (
+            "component.insert",
+            json!({ "component": "component1", "slide": "slide2" }),
+        ),
+        (
+            "component.rename",
+            json!({ "component": "component1", "name": "Seal" }),
+        ),
+        (
+            "component.delete",
+            json!({ "component": "component1", "copies": "keep" }),
+        ),
+        (
+            "component.detach",
+            json!({ "slide": "slide1", "group": "badge_copy" }),
+        ),
+        (
+            "component.reset",
+            json!({ "slide": "slide1", "group": "badge_copy" }),
+        ),
         ("master.add", json!({ "title": "Master 2" })),
         (
             "master.add_layout",

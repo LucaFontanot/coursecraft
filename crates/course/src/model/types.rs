@@ -477,6 +477,11 @@ pub struct Course {
     /// stay byte-identical.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub feedback_layouts: Option<Slide>,
+    /// Components: groups of objects drawn once and placed on many slides, each kept as a
+    /// hidden slide whose title is the component's name. Never played, published or listed;
+    /// the copies are ordinary objects (see [`Slide::component_copies`]). Omitted when empty.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub components: Vec<Slide>,
     /// Named banks of question slides, kept outside play order. Omitted when empty.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub banks: Vec<QuestionBank>,
@@ -1984,6 +1989,10 @@ pub struct Slide {
     /// Master placeholder ids suppressed on this play slide only.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub hidden_placeholders: Vec<String>,
+    /// The groups on this slide and its layers that follow a component. Authoring only.
+    /// Omitted when empty.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub component_copies: Vec<super::components::ComponentCopy>,
     /// On a master: keep it when unused masters are deleted (`master.delete_unused`).
     /// Meaningless on other slides. Omitted when false.
     #[serde(default, skip_serializing_if = "is_false")]

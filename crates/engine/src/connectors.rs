@@ -40,6 +40,7 @@ pub fn reroute_connectors(course: &mut Course) {
         .chain(course.masters.iter_mut())
         .chain(course.templates.iter_mut())
         .chain(course.feedback_layouts.iter_mut())
+        .chain(course.components.iter_mut())
         .chain(
             course
                 .banks

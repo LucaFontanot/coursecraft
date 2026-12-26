@@ -4,13 +4,13 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use coursecraft_course::{
-    Action, Autofit, Backdrop, ClipMap, Color, Condition, CropRect, Cue, EditTimeMap, Effect3d,
-    Event, FillStyle, Glow, Glue, Group, HotspotObjectShape, MAX_MEDIA_CUTS, MAX_MEDIA_SPLITS,
-    MAX_TRIM_MS, MIN_MEDIA_CUT_MS, MIN_MEDIA_KEPT_MS, MediaCompression, MediaCut, MediaEdit,
-    Object, ObjectKind, Outline, PATH_MAX_POINTS, PathPoint, PictureAdjust, PictureFrame,
-    PlaceholderKind, RadioOption, Rect, Reflection, Shadow, ShapeKind, Slide, StateDef, TextRun,
-    TextStyle, Timing, Trigger, Trim, VideoControls, WebSource, is_safe_media_path,
-    shape_allows_text, validate_media_edits,
+    Action, Autofit, Backdrop, ClipMap, Color, ComponentCopy, Condition, Course, CropRect, Cue,
+    EditTimeMap, Effect3d, Event, FillStyle, Glow, Glue, Group, HotspotObjectShape, MAX_MEDIA_CUTS,
+    MAX_MEDIA_SPLITS, MAX_TRIM_MS, MIN_MEDIA_CUT_MS, MIN_MEDIA_KEPT_MS, MediaCompression, MediaCut,
+    MediaEdit, Object, ObjectKind, Outline, PATH_MAX_POINTS, PathPoint, PictureAdjust,
+    PictureFrame, PlaceholderKind, RadioOption, Rect, Reflection, Shadow, ShapeKind, Slide,
+    StateDef, TextRun, TextStyle, Timing, Trigger, Trim, VideoControls, WebSource,
+    is_safe_media_path, shape_allows_text, validate_media_edits,
 };
 use serde_json::{Value as Json, json};
 
@@ -1226,6 +1226,7 @@ pub(super) fn all_former_group_ids(slide: &Slide) -> Vec<String> {
 fn dissolve_single_member_groups(
     objects: &mut [Object],
     records: &[Group],
+    copies: &[ComponentCopy],
 ) -> Vec<(String, String)> {
     let mut counts: BTreeMap<String, usize> = BTreeMap::new();
     for g in objects.iter().filter_map(|o| o.group.as_ref()) {
@@ -1234,7 +1235,11 @@ fn dissolve_single_member_groups(
     }
     let mut dissolved = Vec::new();
     for o in objects.iter_mut() {
-        let lone = |g: &String| counts.get(g) == Some(&1) && !records.iter().any(|r| &r.id == g);
+        let lone = |g: &String| {
+            counts.get(g) == Some(&1)
+                && !records.iter().any(|r| &r.id == g)
+                && !copies.iter().any(|c| &c.group == g)
+        };
         if let Some(group) = o.group.take_if(|g| lone(g)) {
             dissolved.push((group, o.id.clone()));
         }
@@ -1246,11 +1251,13 @@ fn dissolve_single_member_groups(
 /// member objects remaining on their owning layer. Returns the removed group
 /// IDs so callers can clean up dangling triggers in the same undo step.
 pub(super) fn remove_empty_group_records(slide: &mut Slide) -> Vec<String> {
-    let mut dissolved = dissolve_single_member_groups(&mut slide.objects, &slide.groups);
+    let mut dissolved =
+        dissolve_single_member_groups(&mut slide.objects, &slide.groups, &slide.component_copies);
     for layer in &mut slide.layers {
         dissolved.extend(dissolve_single_member_groups(
             &mut layer.objects,
             &layer.groups,
+            &slide.component_copies,
         ));
     }
     if !dissolved.is_empty() {
@@ -2029,7 +2036,7 @@ pub(super) fn object_duplicate(s: &mut Session, p: &Json) -> Result<Json> {
         return Err(bad(C, "`objects` is empty"));
     }
 
-    let (sources, mut taken, source_groups) = {
+    let (sources, mut taken, source_groups, copies) = {
         let slide = s
             .course
             .slide(&sid)
@@ -2054,7 +2061,13 @@ pub(super) fn object_duplicate(s: &mut Session, p: &Json) -> Result<Json> {
                 source_groups.insert((Some(layer.id.clone()), g.id.clone()), g.clone());
             }
         }
-        (sources, taken, source_groups)
+        let chosen: BTreeSet<&str> = ids.iter().map(String::as_str).collect();
+        (
+            sources,
+            taken,
+            source_groups,
+            slide.whole_component_copies(&chosen),
+        )
     };
 
     // A master holds at most one title placeholder; duplicating it would
@@ -2098,7 +2111,9 @@ pub(super) fn object_duplicate(s: &mut Session, p: &Json) -> Result<Json> {
         object.place = None;
         if let Some(old_group) = object.group.clone() {
             let key = (layer.clone(), old_group);
-            if member_counts.get(&key).copied().unwrap_or(0) < 2 {
+            if member_counts.get(&key).copied().unwrap_or(0) < 2
+                && !copies.iter().any(|c| c.group == key.1)
+            {
                 object.group = None;
             } else {
                 let new_group = group_map.entry(key).or_insert_with(|| {
@@ -2151,7 +2166,14 @@ pub(super) fn object_duplicate(s: &mut Session, p: &Json) -> Result<Json> {
     for (owner, group) in cloned_groups {
         groups_vec_mut(slide, owner.as_deref())?.push(group);
     }
+    // The copy of a whole component copy follows the component too.
+    let groups: BTreeMap<String, String> = group_map
+        .into_iter()
+        .map(|((_, old), new)| (old, new))
+        .collect();
+    slide.add_component_copies(&copies, &groups, &copy_map);
     super::spotlight::sync_frames(slide);
+    s.course.copy_component_triggers(&sid, &groups, &copy_map);
 
     keep_valid(s, was_valid)?;
     let first = new_ids.first().cloned().unwrap_or_default();
@@ -2308,6 +2330,14 @@ pub(super) fn object_paste(s: &mut Session, p: &Json) -> Result<Json> {
     };
 
     let src_sid = source_slide.as_deref().unwrap_or(&sid);
+    // A whole copy of a component pastes as one more copy of it.
+    let chosen: BTreeSet<&str> = objects.iter().map(|o| o.id.as_str()).collect();
+    let mut arrivals = super::component::Arrivals::read(C, p, &s.course, &objects, || {
+        s.course
+            .slide(src_sid)
+            .map(|source| source.component_copies_with(&chosen, &triggers))
+            .unwrap_or_default()
+    })?;
     let source_groups = collect_paste_source_groups(C, s.course.slide(src_sid), groups_param)?;
 
     let mut object_map: BTreeMap<String, String> = BTreeMap::new();
@@ -2367,7 +2397,9 @@ pub(super) fn object_paste(s: &mut Session, p: &Json) -> Result<Json> {
     for object in &mut pasted {
         object.former_group = None;
         if let Some(old_group) = object.group.clone() {
-            if member_counts.get(&old_group).copied().unwrap_or(0) < 2 {
+            if member_counts.get(&old_group).copied().unwrap_or(0) < 2
+                && !arrivals.copies.iter().any(|c| c.group == old_group)
+            {
                 object.group = None;
                 continue;
             }
@@ -2419,44 +2451,67 @@ pub(super) fn object_paste(s: &mut Session, p: &Json) -> Result<Json> {
         pasted_groups.push(g);
     }
 
-    let mut kept: Vec<Trigger> = Vec::with_capacity(triggers.len());
-    let mut skipped = 0usize;
-    for mut trigger in triggers {
-        let owner = if same_slide { layer.as_deref() } else { None };
-        if remap_trigger(
-            &mut trigger,
-            &trigger_targets,
-            &layers,
-            &s.course,
-            None,
-            owner,
-            false,
-        ) {
-            kept.push(trigger);
-        } else {
-            skipped += 1;
-        }
-    }
+    let owner = layer.as_deref().filter(|_| same_slide);
+    let (kept, places) = paste_triggers(triggers, &trigger_targets, &layers, &s.course, owner);
+    let skipped = places.iter().filter(|place| place.is_none()).count();
 
     let slide = slide_mut(s, &sid)?;
-    match &layer {
+    let base = match &layer {
         Some(lid) => {
             let target = layer_mut(slide, lid)?;
+            let base = target.triggers.len();
             target.objects.extend(pasted);
             target.groups.extend(pasted_groups);
             target.triggers.extend(kept);
+            base
         }
         None => {
+            let base = slide.triggers.len();
             slide.objects.extend(pasted);
             slide.groups.extend(pasted_groups);
             slide.triggers.extend(kept);
+            base
         }
-    }
-    super::spotlight::sync_frames(slide_mut(s, &sid)?);
+    };
+    arrivals.land(&places, base);
+    let slide = slide_mut(s, &sid)?;
+    slide.add_component_copies(&arrivals.copies, &group_map, &object_map);
+    arrivals.settle(&mut s.course, &sid, &group_map)?;
+    let slide = slide_mut(s, &sid)?;
+    // The component may have lost or gained a part since the copy was made.
+    ids.retain(|id| slide.object(id).is_some());
+    super::component::add_new_parts(slide, &group_map, &mut ids);
+    super::spotlight::sync_frames(slide);
 
     keep_valid(s, was_valid)?;
     let first = ids.first().cloned().unwrap_or_default();
-    Ok(json!({ "id": first, "ids": ids, "skipped": skipped }))
+    Ok(json!({
+        "id": first,
+        "ids": ids,
+        "skipped": skipped.saturating_add(arrivals.skipped),
+        "detached": arrivals.detached,
+    }))
+}
+
+/// The pasted triggers with the ids they have here, and for each one given where it is among
+/// them; one that names something that did not come along is left out.
+fn paste_triggers(
+    triggers: Vec<Trigger>,
+    targets: &BTreeMap<String, String>,
+    layers: &BTreeMap<String, String>,
+    course: &Course,
+    owner: Option<&str>,
+) -> (Vec<Trigger>, Vec<Option<usize>>) {
+    let mut kept: Vec<Trigger> = Vec::with_capacity(triggers.len());
+    let mut places = Vec::with_capacity(triggers.len());
+    for mut trigger in triggers {
+        let came = remap_trigger(&mut trigger, targets, layers, course, None, owner, false);
+        places.push(came.then_some(kept.len()));
+        if came {
+            kept.push(trigger);
+        }
+    }
+    (kept, places)
 }
 
 pub(super) fn object_set_frame(s: &mut Session, p: &Json) -> Result<Json> {

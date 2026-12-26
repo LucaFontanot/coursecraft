@@ -1862,3 +1862,54 @@ fn m106_s7_export_refuses_a_unit_over_the_import_limit_naming_it() {
         "the error names the unit: {err}"
     );
 }
+
+/// A component's words are translated once; its copies follow, except where they differ.
+#[test]
+fn a_component_is_translated_once_for_all_its_copies() {
+    let json = r##"{
+        "schema_version": 1, "id": "c", "title": "T",
+        "scenes": [{"id": "sc", "title": "S", "slides": [
+            {"id": "s1", "title": "One"}, {"id": "s2", "title": "Two"}
+        ]}],
+        "components": [{"id": "card", "title": "Card", "objects": [{
+            "id": "words", "kind": {"type": "text", "text": "Hello"},
+            "frame": {"x": 0, "y": 0, "w": 100, "h": 40}
+        }]}]
+    }"##;
+    let mut course = Course::from_json(json).unwrap();
+    let none = std::collections::BTreeSet::new();
+    for slide in ["s1", "s2"] {
+        course
+            .place_component("card", slide, None, "g", (0.0, 0.0), &none)
+            .unwrap();
+    }
+    if let ObjectKind::Text { text, .. } = &mut course.scenes[0].slides[1].objects[0].kind {
+        *text = "Mine".to_owned();
+    }
+    let ids: Vec<String> = translation_units(&course, "it")
+        .into_iter()
+        .map(|u| u.id)
+        .filter(|id| id.contains("/object/"))
+        .collect();
+    assert_eq!(
+        ids,
+        [
+            "slide/s2/object/words/text",
+            "component/card/object/words/text"
+        ]
+    );
+
+    let xliff = export_xliff(&course, "it").unwrap();
+    let xliff = xliff.replace(
+        "<source>Hello</source>",
+        "<source>Hello</source><target>Ciao</target>",
+    );
+    let doc = parse_xliff(xliff.as_bytes()).unwrap();
+    let (translated, _) = apply_xliff(&course, &doc);
+    let words = |slide: usize| match &translated.scenes[0].slides[slide].objects[0].kind {
+        ObjectKind::Text { text, .. } => text.clone(),
+        _ => String::new(),
+    };
+    assert_eq!(words(0), "Ciao");
+    assert_eq!(words(1), "Mine");
+}

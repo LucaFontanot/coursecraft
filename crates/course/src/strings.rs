@@ -4,7 +4,7 @@
 //! definition.
 //!
 //! The walker covers what the XLIFF export covers, plus the layer and question
-//! strings of masters and bank slides. Templates are not included. The player labels the
+//! strings of masters and bank slides, and the strings of components. Templates are not included. The player labels the
 //! author changed come from [`player_label_strings`], which find and replace adds: they are not
 //! slide text, so the other users of the walker do not see them. Captions are files next to
 //! the course, so whoever holds those files searches them.
@@ -415,7 +415,7 @@ impl StringSink for Vec<Location> {
     }
 }
 
-/// Every author-visible string, in play order, then masters and bank slides.
+/// Every author-visible string, in play order, then masters, bank slides and components.
 #[must_use]
 pub fn course_strings(course: &Course) -> Vec<StringItem> {
     let mut out = Vec::new();
@@ -519,6 +519,19 @@ fn walk_course<S: StringSink>(course: &Course, out: &mut S) {
         for slide in &bank.slides {
             walk_slide(out, slide, &place);
         }
+    }
+    for component in &course.components {
+        let place = if S::NEEDS_LABELS {
+            let name = if component.title.is_empty() {
+                component.id.as_str()
+            } else {
+                component.title.as_str()
+            };
+            format!("Component \"{name}\"")
+        } else {
+            String::new()
+        };
+        walk_slide(out, component, &place);
     }
     for entry in &course.glossary {
         out.emit(

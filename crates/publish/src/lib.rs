@@ -2243,6 +2243,7 @@ fn published_view<'c>(
         rest.fonts.clear();
         rest.templates.clear();
         rest.feedback_layouts = None;
+        rest.drop_components();
         rest.comments.clear();
         if let Ok(json) = rest.to_json_compact() {
             let json = json.to_lowercase();
@@ -2332,6 +2333,7 @@ fn prepare_published_course_json(
     if !pruned
         && course.templates.is_empty()
         && course.feedback_layouts.is_none()
+        && !course.has_component_data()
         && (for_review || course.comments.is_empty())
         && !needs_lrs_change
     {
@@ -2340,6 +2342,7 @@ fn prepare_published_course_json(
     let mut published = course.clone();
     published.templates.clear();
     published.feedback_layouts = None;
+    published.drop_components();
     // Review comments are authoring-only and never travel in a package. A
     // review copy is the one exception: it carries them so earlier rounds show.
     if !for_review {

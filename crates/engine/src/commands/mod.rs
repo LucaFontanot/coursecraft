@@ -12,6 +12,7 @@ use crate::{Command, EngineError, Result, Session};
 mod builtin_designs;
 mod chart;
 mod comments;
+mod component;
 mod contrast;
 mod course;
 mod csv_import;
@@ -643,7 +644,7 @@ static REGISTRY: &[Command] = &[
         label: "Paste slide",
         menu: "",
         shortcut: None,
-        params: r#"{"scene"?: id, "after"?: slide id, "slide": Slide, "layouts"?: [Slide], "guides"?: [Guide]}"#,
+        params: r#"{"scene"?: id, "after"?: slide id, "slide": Slide, "layouts"?: [Slide], "components"?: [Slide], "guides"?: [Guide]}"#,
         mutates: true,
         scope: UndoScope::FullCourse,
         slide_validation: false,
@@ -736,6 +737,72 @@ static REGISTRY: &[Command] = &[
         scope: UndoScope::FullCourse,
         slide_validation: false,
         run: feedback_layouts::feedback_layouts_apply,
+    },
+    Command {
+        id: "component.create",
+        label: "Create component",
+        menu: "",
+        shortcut: None,
+        params: r#"{"slide": id, "objects": id[], "name": string}"#,
+        mutates: true,
+        scope: UndoScope::FullCourse,
+        slide_validation: false,
+        run: component::component_create,
+    },
+    Command {
+        id: "component.insert",
+        label: "Insert component",
+        menu: "",
+        shortcut: None,
+        params: r#"{"component": id, "slide": id, "layer"?: id, "x"?: number, "y"?: number}"#,
+        mutates: true,
+        scope: UndoScope::SingleSlide,
+        slide_validation: false,
+        run: component::component_insert,
+    },
+    Command {
+        id: "component.rename",
+        label: "Rename component",
+        menu: "",
+        shortcut: None,
+        params: r#"{"component": id, "name": string}"#,
+        mutates: true,
+        scope: UndoScope::FullCourse,
+        slide_validation: false,
+        run: component::component_rename,
+    },
+    Command {
+        id: "component.delete",
+        label: "Delete component",
+        menu: "",
+        shortcut: None,
+        params: r#"{"component": id, "copies"?: "keep"|"delete"}"#,
+        mutates: true,
+        scope: UndoScope::FullCourse,
+        slide_validation: false,
+        run: component::component_delete,
+    },
+    Command {
+        id: "component.detach",
+        label: "Detach from component",
+        menu: "",
+        shortcut: None,
+        params: r#"{"slide": id, "group": id}"#,
+        mutates: true,
+        scope: UndoScope::SingleSlide,
+        slide_validation: true,
+        run: component::component_detach,
+    },
+    Command {
+        id: "component.reset",
+        label: "Same as the component",
+        menu: "",
+        shortcut: None,
+        params: r#"{"slide": id, "group": id, "object"?: id, "aspects"?: ("text"|"picture"|"fill"|"visibility"|"other")[]}"#,
+        mutates: true,
+        scope: UndoScope::SingleSlide,
+        slide_validation: true,
+        run: component::component_reset,
     },
     Command {
         id: "master.add",
@@ -1149,7 +1216,7 @@ static REGISTRY: &[Command] = &[
         label: "Paste layer",
         menu: "",
         shortcut: None,
-        params: r#"{"slide": id, "layer": Layer, "source_slide"?: id}"#,
+        params: r#"{"slide": id, "layer": Layer, "source_slide"?: id, "component_copies"?: ComponentCopy[], "components"?: [Slide]}"#,
         mutates: true,
         scope: UndoScope::SingleSlide,
         slide_validation: false,
@@ -1336,7 +1403,7 @@ static REGISTRY: &[Command] = &[
         label: "Paste",
         menu: "",
         shortcut: None,
-        params: r#"{"slide": id, "layer"?: id, "objects": Object[], "triggers"?: Trigger[], "offset"?: number, "source_slide"?: id, "clamp"?: bool}"#,
+        params: r#"{"slide": id, "layer"?: id, "objects": Object[], "triggers"?: Trigger[], "offset"?: number, "source_slide"?: id, "clamp"?: bool, "component_copies"?: ComponentCopy[], "components"?: [Slide]}"#,
         mutates: true,
         scope: UndoScope::SingleSlide,
         slide_validation: true,
@@ -3512,6 +3579,7 @@ fn slide_loc_path_prefix(loc: crate::delta::SlideLoc) -> String {
         crate::delta::SlideLoc::Master(idx) => format!("/masters/{idx}"),
         crate::delta::SlideLoc::Template(idx) => format!("/templates/{idx}"),
         crate::delta::SlideLoc::FeedbackLayouts => "/feedback_layouts".to_owned(),
+        crate::delta::SlideLoc::Component(idx) => format!("/components/{idx}"),
         crate::delta::SlideLoc::BankSlide { bank, slide } => {
             format!("/banks/{bank}/slides/{slide}")
         }

@@ -605,6 +605,8 @@ pub struct CourseUiState {
     pub design_gallery: crate::design_gallery::DesignGalleryState,
     /// Card rects painted by the last open interaction gallery (test hook).
     pub interaction_gallery_rects: Vec<(&'static str, egui::Rect)>,
+    /// The Components window and the original being edited.
+    pub components: crate::components_ui::ComponentsUi,
     /// Insert ▸ Web object window and its URL field.
     pub show_web_window: bool,
     /// Insert ▸ Mouse window (per-slide cursor) and its hotspot edit state.
@@ -864,6 +866,7 @@ impl Default for CourseUiState {
             insert_slide_dialog: crate::insert_slide_dialog::InsertSlideDialogState::default(),
             design_gallery: Default::default(),
             interaction_gallery_rects: Vec::new(),
+            components: crate::components_ui::ComponentsUi::default(),
             show_web_window: false,
             show_cursor_window: false,
             convert_dialog: None,
@@ -1312,6 +1315,7 @@ impl UiState {
         self.master_view = false;
         self.feedback_layouts_view = false;
         self.feedback_layout_kind = coursecraft_course::FeedbackKind::Correct;
+        self.components = crate::components_ui::ComponentsUi::default();
         self.path_edit = None;
         self.preview_state = None;
         self.states.clear_hovered_state_preview();

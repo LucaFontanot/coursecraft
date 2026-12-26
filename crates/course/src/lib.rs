@@ -161,7 +161,8 @@ pub use model::{
     Baseline, Bevel, BevelProfile, BlendMode, BuiltinCursor, BulletIcon, ButtonIcon,
     ButtonIconPosition, CHOICE_PICTURE_MAX_ALT, CHROME_STRINGS, CURSOR_MAX_DRAW_PX, CellBorders,
     Choice, ChoicePicture, ChromeMode, CmpOp, Color, Comment, CommentStatus, CompletionStatus,
-    Condition, ConnectorStyle, Course, CropRect, Cue, DEFAULT_COLUMN_GAP, DEFAULT_MARKER_DOT_SIZE,
+    ComponentAspect, ComponentCopy, ComponentError, Condition, ConnectorStyle, CopyMarks,
+    CopyTotals, Course, CropRect, Cue, DEFAULT_COLUMN_GAP, DEFAULT_MARKER_DOT_SIZE,
     DEFAULT_SLIDER_HANDLE_SIZE, DEFAULT_TAB_INTERVAL, DEFAULT_TIMER_DURATION_MS, DashStyle,
     DefaultShapeStyle, Direction, DragItem, DragSpec, Easing, EditorSettings, Effect3d, Emphasis,
     EmphasisEffect, Event, ExternalLrsSettings, FRAME_THICKNESS_RANGE, FeedbackMode, FillStyle,
@@ -173,7 +174,8 @@ pub use model::{
     MAX_3D_DEPTH, MAX_3D_PERSPECTIVE, MAX_3D_TILT, MAX_APPENDED_TEXT_BYTES, MAX_BACKDROP_BLUR,
     MAX_BACKDROPS_PER_SLIDE, MAX_BACKGROUND_LAYERS, MAX_BEVEL_SIZE, MAX_CELL_MARGIN,
     MAX_COLUMN_GAP, MAX_COMMENT_DATE_CHARS, MAX_COMMENT_ID_CHARS, MAX_COMMENT_REVIEWER_BYTES,
-    MAX_COMMENT_TEXT_BYTES, MAX_COMMENTS, MAX_CUES, MAX_EMPHASIS_PER_OBJECT, MAX_EMPHASIS_REPEAT,
+    MAX_COMMENT_TEXT_BYTES, MAX_COMMENTS, MAX_COMPONENT_COPY_OBJECTS, MAX_COMPONENT_COPY_TRIGGERS,
+    MAX_COMPONENT_OBJECTS, MAX_COMPONENTS, MAX_CUES, MAX_EMPHASIS_PER_OBJECT, MAX_EMPHASIS_REPEAT,
     MAX_FONT_FACES, MAX_FONT_FAMILY_CHARS, MAX_GLOW_SIZE, MAX_GRADIENT_STOPS,
     MAX_HIDDEN_BASE_OBJECT_ID_BYTES, MAX_HIDDEN_BASE_OBJECTS, MAX_INPUT_CHARS,
     MAX_JAVASCRIPT_BYTES, MAX_LETTER_SPACING, MAX_MARKER_LABEL_WIDTH, MAX_MEDIA_CUTS,
@@ -390,6 +392,7 @@ pub fn media_references(course: &Course) -> Vec<MediaReference> {
                     SlideContainer::SceneSlide { number } => format!("Slide {number}"),
                     SlideContainer::Master => format!("Master \"{name}\""),
                     SlideContainer::Template => format!("Template \"{name}\""),
+                    SlideContainer::Component => format!("Component \"{name}\""),
                     SlideContainer::FeedbackLayouts => "Feedback layouts".to_owned(),
                     SlideContainer::Bank { bank } => {
                         let bank_name = slide_place_name(&bank.title, &bank.id);
@@ -409,6 +412,7 @@ pub fn media_references(course: &Course) -> Vec<MediaReference> {
                     SlideContainer::SceneSlide { number } => format!("Slide {number}"),
                     SlideContainer::Master => format!("Master \"{name}\""),
                     SlideContainer::Template => format!("Template \"{name}\""),
+                    SlideContainer::Component => format!("Component \"{name}\""),
                     SlideContainer::FeedbackLayouts => "Feedback layouts".to_owned(),
                     SlideContainer::Bank { bank } => {
                         let bank_name = slide_place_name(&bank.title, &bank.id);
@@ -430,6 +434,7 @@ pub fn media_references(course: &Course) -> Vec<MediaReference> {
                     SlideContainer::SceneSlide { number } => format!("Slide {number}"),
                     SlideContainer::Master => format!("Master \"{name}\""),
                     SlideContainer::Template => format!("Template \"{name}\""),
+                    SlideContainer::Component => format!("Component \"{name}\""),
                     SlideContainer::FeedbackLayouts => "Feedback layouts".to_owned(),
                     SlideContainer::Bank { bank } => {
                         let bank_name = slide_place_name(&bank.title, &bank.id);
@@ -459,6 +464,10 @@ pub fn media_references(course: &Course) -> Vec<MediaReference> {
                     SlideContainer::Template => {
                         let name = slide.map_or("", |s| slide_place_name(&s.title, &s.id));
                         format!("Template \"{name}\"")
+                    }
+                    SlideContainer::Component => {
+                        let name = slide.map_or("", |s| slide_place_name(&s.title, &s.id));
+                        format!("Component \"{name}\"")
                     }
                     SlideContainer::FeedbackLayouts => "Feedback layouts".to_owned(),
                     SlideContainer::Bank { bank } => {
@@ -570,7 +579,8 @@ impl Course {
             )
             .chain(self.masters.iter_mut())
             .chain(self.templates.iter_mut())
-            .chain(self.feedback_layouts.iter_mut());
+            .chain(self.feedback_layouts.iter_mut())
+            .chain(self.components.iter_mut());
         for slide in slides {
             for (idx, layer) in slide.layers.iter_mut().enumerate() {
                 if layer.name.trim().is_empty() {
@@ -1048,6 +1058,7 @@ impl Course {
             .chain(self.masters.iter().map(|s| s.id.as_str()))
             .chain(self.templates.iter().map(|s| s.id.as_str()))
             .chain(self.feedback_layouts.iter().map(|s| s.id.as_str()))
+            .chain(self.components.iter().map(|s| s.id.as_str()))
             .chain(
                 self.banks
                     .iter()
@@ -1085,12 +1096,14 @@ impl Course {
     }
 
     /// Find a slide the editor can edit: a scene slide first, then a bank
-    /// slide, then a master. Templates are never found here.
+    /// slide, then a master, the feedback layouts, then a component. Templates are never
+    /// found here.
     #[must_use]
     pub fn slide(&self, id: &str) -> Option<&Slide> {
         self.play_slide(id)
             .or_else(|| self.master(id))
             .or_else(|| self.feedback_layouts.as_ref().filter(|s| s.id == id))
+            .or_else(|| self.component(id))
     }
 
     #[must_use]
@@ -1120,7 +1133,10 @@ impl Course {
         if let Some(m) = self.masters.iter_mut().find(|s| s.id == id) {
             return Some(m);
         }
-        self.feedback_layouts.as_mut().filter(|s| s.id == id)
+        if let Some(layouts) = self.feedback_layouts.as_mut().filter(|s| s.id == id) {
+            return Some(layouts);
+        }
+        self.components.iter_mut().find(|s| s.id == id)
     }
 
     /// The background a slide draws with: its own, else its master's, else the

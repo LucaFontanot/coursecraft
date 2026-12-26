@@ -1119,6 +1119,11 @@ pub fn show_slides_panel(editor: &mut Editor, ui: &mut Ui, panel_rect: Rect) {
         crate::feedback_layouts::show_panel(editor, ui);
         return;
     }
+    if editor.is_component_view() {
+        show_left_panel_header(editor, ui, false);
+        crate::components_ui::show_panel(editor, ui);
+        return;
+    }
     if editor.ui.master_view {
         show_left_panel_header(editor, ui, false);
         show_masters_panel(editor, ui, panel_rect);

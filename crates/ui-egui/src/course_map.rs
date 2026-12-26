@@ -1847,6 +1847,8 @@ fn has_open_modal_or_preview(editor: &Editor) -> bool {
         || ui.show_shape_gallery_window
         || ui.show_interaction_gallery
         || ui.show_web_window
+        || ui.components.open
+        || ui.components.delete.is_some()
         || ui.show_cursor_window
         || ui.trigger_form.is_some()
         || ui.pending_delete_scene.is_some()

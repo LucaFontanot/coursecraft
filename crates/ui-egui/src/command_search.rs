@@ -258,6 +258,7 @@ fn ribbon_covered_command_id(action: UiAction) -> Option<&'static str> {
         UiAction::ResetFeedbackLayout => Some("feedback_layouts.reset"),
         UiAction::ApplyFeedbackLayout => Some("feedback_layouts.apply"),
         UiAction::MouseCursor => Some("slide.update"),
+        UiAction::Components => Some("component.create"),
         UiAction::ConvertToQuestion => Some("question.convert_slide"),
         UiAction::SlideLayer => Some("layer.add"),
         UiAction::Question => Some("question.insert"),

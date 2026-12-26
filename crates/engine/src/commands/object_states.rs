@@ -1136,7 +1136,7 @@ pub(super) fn remove_triggers_naming(s: &mut Session, sid: &str, gone: &GoneRefs
 }
 
 /// [`remove_triggers_naming_in`] on every slide of the course: scenes, banks,
-/// masters, templates and the feedback layouts.
+/// masters, templates, components and the feedback layouts.
 pub(super) fn remove_triggers_naming_everywhere(s: &mut Session, gone: &GoneRefs) -> usize {
     let course = &mut s.course;
     let mut removed = 0;
@@ -1147,6 +1147,7 @@ pub(super) fn remove_triggers_naming_everywhere(s: &mut Session, gone: &GoneRefs
         .chain(course.masters.iter_mut())
         .chain(course.templates.iter_mut())
         .chain(course.feedback_layouts.iter_mut())
+        .chain(course.components.iter_mut())
         .chain(
             course
                 .banks

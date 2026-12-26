@@ -422,6 +422,7 @@ fn insert_shows_the_main_controls_and_names_the_menus_with_the_rest() {
             "Input",
             "Hotspot",
             "Interaction",
+            "Components",
             "Trigger",
             "Sliders & Markers",
             "Slide Layer",

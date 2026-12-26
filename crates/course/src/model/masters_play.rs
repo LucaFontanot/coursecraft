@@ -55,7 +55,7 @@ fn collect_condition<'a>(c: &'a Condition, out: &mut BTreeSet<&'a str>) {
 }
 
 /// Object (or group) ids a trigger names, as event object, action target or condition.
-fn collect_trigger_refs<'a>(t: &'a Trigger, out: &mut BTreeSet<&'a str>) {
+pub(super) fn collect_trigger_refs<'a>(t: &'a Trigger, out: &mut BTreeSet<&'a str>) {
     match &t.when {
         Event::Click { object }
         | Event::DoubleClick { object }
@@ -229,7 +229,7 @@ pub(crate) fn rename_trigger_refs(t: &mut Trigger, map: &BTreeMap<String, String
 
 /// Rewrite the ids a copied master object carries, and those it names (group, panel,
 /// drag targets, connector glue), through `map`.
-fn rename_object(o: &mut Object, map: &BTreeMap<String, String>) {
+pub(super) fn rename_object(o: &mut Object, map: &BTreeMap<String, String>) {
     rename(&mut o.id, map);
     if let Some(g) = &mut o.group {
         rename(g, map);

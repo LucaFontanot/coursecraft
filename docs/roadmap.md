@@ -988,8 +988,10 @@ Already done since the first comparison: local text to speech (Kokoro, `kokoro_v
 
 **Larger, each a milestone:**
 
-- **Components**: reusable object groups with instances, per-instance overrides (text, picture,
+- ✅ **Components**: reusable object groups with instances, per-instance overrides (text, picture,
   fill, visibility) with "same as the component", and editing the original once for every copy.
+  Built: `docs/spec/course-model.md` › Components. Still open: components in saved slide templates
+  and theme packs.
 - **Combined completion rules and video guard**: all or any of slides finished, a share of slides
   viewed, a quiz score and a variable (today `TrackingSettings` is "any" and has no variable
   rule); a `NextRequirement` that holds Next until each video on the slide has played its whole

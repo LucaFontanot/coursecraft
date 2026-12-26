@@ -602,6 +602,7 @@ fn scale_course(course: &mut Course, m: ResizeMap) {
         .iter_mut()
         .chain(course.templates.iter_mut())
         .chain(course.feedback_layouts.iter_mut())
+        .chain(course.components.iter_mut())
     {
         scale_slide(slide, m);
     }
