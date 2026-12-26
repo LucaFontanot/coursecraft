@@ -1904,7 +1904,8 @@ pub(crate) fn show_fill_in(
 
 /// The tolerance of an exact numeric answer; 0 is none. True when it is to be saved.
 fn tolerance_field(ui: &mut Ui, answer: &mut NumericAnswer) -> bool {
-    ui.label(crate::tl!("give or take"));
+    // In one piece: in a narrow panel the row goes on below, not in the middle of the words.
+    ui.add(egui::Label::new(crate::tl!("give or take")).extend());
     let mut tolerance = answer.tolerance.unwrap_or(0.0);
     let response = ui
         .add(

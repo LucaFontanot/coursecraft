@@ -350,7 +350,11 @@ fn t10_3_course_settings_resizable_combos_and_resources_growth() {
     );
 
     // Check Navigation combo exists and is clickable.
-    let nav_pos = h.find_text("Free").expect("Navigation combo");
+    let options = rect_after.left_center() + Vec2::new(300.0, 0.0);
+    for _ in 0..40 {
+        h.scroll_over(options, 400.0);
+    }
+    let nav_pos = h.scroll_to_text("Free", options).expect("Navigation combo");
     assert!(rect_after.contains(nav_pos));
 }
 
