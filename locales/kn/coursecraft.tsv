@@ -1007,7 +1007,6 @@
 	Conditional	ಕಂಡೀಷನ್ ಇರುವ
 	Configure AI in Settings first	ಮೊದಲು ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ AI ಸೆಟಪ್ ಮಾಡಿ
 	Configure an AI provider or local agent connection.	AI ಪ್ರೊವೈಡರ್ ಅಥವಾ ಲೋಕಲ್ ಏಜೆಂಟ್ ಕನೆಕ್ಷನ್ ಸೆಟಪ್ ಮಾಡಿ.
-	Configure playback and volume settings for the selected audio.	ಆಯ್ಕೆಮಾಡಿದ ಆಡಿಯೊದ ಪ್ಲೇಬ್ಯಾಕ್ ಮತ್ತು ವಾಲ್ಯೂಮ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ಹೊಂದಿಸಿ.
 	Confirm	ಖಚಿತಪಡಿಸಿ
 	Connect	ಕನೆಕ್ಟ್ ಮಾಡಿ
 	Connect an AI Agent…	AI ಏಜೆಂಟ್ ಕನೆಕ್ಟ್ ಮಾಡಿ…
@@ -1186,6 +1185,7 @@
 	Create new	ಹೊಸದು ರಚಿಸಿ
 	Create scenes and slides from a structured outline.	ಕ್ರಮಬದ್ಧ ಔಟ್‌ಲೈನ್‌ನಿಂದ ಸೀನ್‌ಗಳು ಮತ್ತು ಸ್ಲೈಡ್‌ಗಳನ್ನು ರಚಿಸಿ.
 	Credits	ಕ್ರೆಡಿಟ್‌ಗಳು
+	Credits and source code	ಕೃತಜ್ಞತೆಗಳು ಮತ್ತು ಮೂಲ ಕೋಡ್
 	Credits, one on each line	ಕ್ರೆಡಿಟ್‌ಗಳು, ಪ್ರತಿ ಸಾಲಿಗೆ ಒಂದು
 	Crop	ಕ್ರಾಪ್ ಮಾಡಿ
 	Crop area preview	ಕ್ರಾಪ್ ಪ್ರದೇಶದ ಪ್ರಿವ್ಯೂ
@@ -3180,6 +3180,7 @@
 	Player settings	ಪ್ಲೇಯರ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳು
 	Player settings…	ಪ್ಲೇಯರ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳು…
 	Player text labels	ಪ್ಲೇಯರ್ ಟೆಕ್ಸ್ಟ್ ಲೇಬಲ್‌ಗಳು
+	Playing in the editor is desktop-only	ಎಡಿಟರ್‌ನಲ್ಲಿ ಪ್ಲೇ ಮಾಡುವುದು ಡೆಸ್ಕ್‌ಟಾಪ್‌ನಲ್ಲಿ ಮಾತ್ರ
 	Plays under every slide.	ಎಲ್ಲಾ ಸ್ಲೈಡ್‌ಗಳ ಹಿನ್ನೆಲೆಯಲ್ಲಿ ಪ್ಲೇ ಆಗುತ್ತದೆ.
 	Plum	ಪ್ಲಮ್
 	Plus	ಪ್ಲಸ್
@@ -3927,6 +3928,7 @@
 	Set table style options	ಟೇಬಲ್ ಸ್ಟೈಲ್ ಆಯ್ಕೆಗಳನ್ನು ಸೆಟ್ ಮಾಡಿ
 	Set text	ಟೆಕ್ಸ್ಟ್ ಸೆಟ್ ಮಾಡಿ
 	Set text box fill	ಟೆಕ್ಸ್ಟ್ ಬಾಕ್ಸ್ ಫಿಲ್ ಸೆಟ್ ಮಾಡಿ
+	Set the background audio that plays across the course.	ಇಡೀ ಕೋರ್ಸ್‌ನಲ್ಲಿ ಪ್ಲೇ ಆಗುವ ಹಿನ್ನೆಲೆ ಆಡಿಯೊ ಹೊಂದಿಸಿ.
 	Set the background fill colour of the selected button.	ಆಯ್ಕೆಮಾಡಿದ ಬಟನ್‌ನ ಹಿನ್ನೆಲೆ ಫಿಲ್ ಬಣ್ಣ ಸೆಟ್ ಮಾಡಿ.
 	Set the background highlight colour behind the selected text.	ಆಯ್ಕೆಮಾಡಿದ ಟೆಕ್ಸ್ಟ್ ಹಿಂದಿನ ಹೈಲೈಟ್ ಬಣ್ಣ ಸೆಟ್ ಮಾಡಿ.
 	Set the border colour and style of the selected shape.	ಆಯ್ಕೆಮಾಡಿದ ಆಕಾರದ ಬಾರ್ಡರ್ ಬಣ್ಣ ಮತ್ತು ಸ್ಟೈಲ್ ಸೆಟ್ ಮಾಡಿ.
@@ -4971,6 +4973,7 @@
 	Version History…	ವರ್ಷನ್ ಹಿಸ್ಟರಿ…
 	Version history	ವರ್ಷನ್ ಹಿಸ್ಟರಿ
 	Version history…	ವರ್ಷನ್ ಹಿಸ್ಟರಿ…
+	Version {version}	ಆವೃತ್ತಿ {version}
 	Versions to keep	ಇಡಬೇಕಾದ ವರ್ಷನ್‌ಗಳು
 	Vert 270	ಲಂಬ 270
 	Vert 90	ಲಂಬ 90
@@ -5191,7 +5194,6 @@
 	a. b. c.	a. b. c.
 	accepted_{idx}	accepted_{idx}
 	all()	all()
-	an About window	“ಕುರಿತು” ವಿಂಡೋ
 	and	ಮತ್ತು
 	and {n} more	ಮತ್ತು ಇನ್ನೂ {n}
 	anim_sequence_{which}	anim_sequence_{which}
@@ -5269,7 +5271,6 @@
 	option{n}	option{n}
 	pair_left_{pair_id}	pair_left_{pair_id}
 	pair_right_{pair_id}	pair_right_{pair_id}
-	playing one media object in the editor	ಎಡಿಟರ್‌ನಲ್ಲಿ ಒಂದೇ ಮೀಡಿಯಾ ಆಬ್ಜೆಕ್ಟ್ ಪ್ಲೇ ಮಾಡುವುದು
 	previous slide	ಹಿಂದಿನ ಸ್ಲೈಡ್
 	progress body	ಪ್ರಗತಿ ವಿವರ
 	question bank	ಪ್ರಶ್ನೆ ಬ್ಯಾಂಕ್
@@ -5297,7 +5298,6 @@
 	text box	ಟೆಕ್ಸ್ಟ್ ಬಾಕ್ಸ್
 	text boxes	ಟೆಕ್ಸ್ಟ್ ಬಾಕ್ಸ್‌ಗಳು
 	text is hard to read on the background	ಹಿನ್ನೆಲೆಯ ಮೇಲೆ ಟೆಕ್ಸ್ಟ್ ಓದಲು ಕಷ್ಟವಾಗಿದೆ
-	the course audio options	ಕೋರ್ಸ್ ಆಡಿಯೊ ಆಯ್ಕೆಗಳು
 	the following	ಕೆಳಗಿನವು
 	the pack has no design with the same name or places	ಪ್ಯಾಕ್‌ನಲ್ಲಿ ಅದೇ ಹೆಸರು ಅಥವಾ ಜಾಗಗಳ ಡಿಸೈನ್ ಇಲ್ಲ
 	the user clicks outside of {object}	ಬಳಕೆದಾರರು {object} ಹೊರಗೆ ಕ್ಲಿಕ್ ಮಾಡಿದಾಗ

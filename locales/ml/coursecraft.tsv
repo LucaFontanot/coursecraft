@@ -1007,7 +1007,6 @@
 	Conditional	കണ്ടീഷണൽ
 	Configure AI in Settings first	ആദ്യം സെറ്റിംഗ്സിൽ AI സജ്ജമാക്കുക
 	Configure an AI provider or local agent connection.	AI പ്രൊവൈഡറോ ലോക്കൽ ഏജന്റ് കണക്ഷനോ സജ്ജമാക്കുക.
-	Configure playback and volume settings for the selected audio.	തിരഞ്ഞെടുത്ത ഓഡിയോയുടെ പ്ലേബാക്ക്, വോളിയം സെറ്റിംഗ്സ് സജ്ജമാക്കുക.
 	Confirm	സ്ഥിരീകരിക്കുക
 	Connect	കണക്റ്റ് ചെയ്യുക
 	Connect an AI Agent…	AI ഏജന്റ് കണക്റ്റ് ചെയ്യുക…
@@ -1186,6 +1185,7 @@
 	Create new	പുതിയത് ഉണ്ടാക്കുക
 	Create scenes and slides from a structured outline.	ക്രമീകരിച്ച ഔട്ട്‌ലൈനിൽ നിന്ന് സീനുകളും സ്ലൈഡുകളും ഉണ്ടാക്കുക.
 	Credits	ക്രെഡിറ്റുകൾ
+	Credits and source code	കടപ്പാടും സോഴ്സ് കോഡും
 	Credits, one on each line	ക്രെഡിറ്റുകൾ, ഓരോ വരിയിലും ഒന്ന്
 	Crop	ക്രോപ്പ് ചെയ്യുക
 	Crop area preview	ക്രോപ്പ് ഭാഗത്തിന്റെ പ്രിവ്യൂ
@@ -3180,6 +3180,7 @@
 	Player settings	പ്ലെയർ സെറ്റിംഗ്സ്
 	Player settings…	പ്ലെയർ സെറ്റിംഗ്സ്…
 	Player text labels	പ്ലെയർ ടെക്‌സ്റ്റ് ലേബലുകൾ
+	Playing in the editor is desktop-only	എഡിറ്ററിൽ പ്ലേ ചെയ്യുന്നത് ഡെസ്ക്ടോപ്പിൽ മാത്രം
 	Plays under every slide.	എല്ലാ സ്ലൈഡിനും പിന്നണിയിൽ പ്ലേ ചെയ്യും.
 	Plum	പ്ലം
 	Plus	പ്ലസ്
@@ -3927,6 +3928,7 @@
 	Set table style options	ടേബിൾ സ്റ്റൈൽ ഓപ്ഷനുകൾ സെറ്റ് ചെയ്യുക
 	Set text	ടെക്‌സ്റ്റ് സെറ്റ് ചെയ്യുക
 	Set text box fill	ടെക്‌സ്റ്റ് ബോക്സ് ഫിൽ സെറ്റ് ചെയ്യുക
+	Set the background audio that plays across the course.	കോഴ്സിലുടനീളം കേൾക്കുന്ന പശ്ചാത്തല ഓഡിയോ സജ്ജമാക്കുക.
 	Set the background fill colour of the selected button.	തിരഞ്ഞെടുത്ത ബട്ടണിന്റെ പശ്ചാത്തല നിറം സെറ്റ് ചെയ്യുക.
 	Set the background highlight colour behind the selected text.	തിരഞ്ഞെടുത്ത ടെക്‌സ്റ്റിന് പിന്നിലെ ഹൈലൈറ്റ് നിറം സെറ്റ് ചെയ്യുക.
 	Set the border colour and style of the selected shape.	തിരഞ്ഞെടുത്ത ആകൃതിയുടെ ബോർഡർ നിറവും സ്റ്റൈലും സെറ്റ് ചെയ്യുക.
@@ -4971,6 +4973,7 @@
 	Version History…	പതിപ്പ് ചരിത്രം…
 	Version history	പതിപ്പ് ചരിത്രം
 	Version history…	പതിപ്പ് ചരിത്രം…
+	Version {version}	പതിപ്പ് {version}
 	Versions to keep	സൂക്ഷിക്കേണ്ട പതിപ്പുകൾ
 	Vert 270	ലംബം 270
 	Vert 90	ലംബം 90
@@ -5191,7 +5194,6 @@
 	a. b. c.	a. b. c.
 	accepted_{idx}	accepted_{idx}
 	all()	ഇവയെല്ലാം()
-	an About window	'ആപ്പിനെക്കുറിച്ച്' വിൻഡോ
 	and	കൂടാതെ
 	and {n} more	{n} എണ്ണം കൂടി
 	anim_sequence_{which}	anim_sequence_{which}
@@ -5269,7 +5271,6 @@
 	option{n}	option{n}
 	pair_left_{pair_id}	pair_left_{pair_id}
 	pair_right_{pair_id}	pair_right_{pair_id}
-	playing one media object in the editor	എഡിറ്ററിൽ ഒരു മീഡിയ ഒബ്ജക്റ്റ് പ്ലേ ചെയ്യുന്നത്
 	previous slide	മുമ്പത്തെ സ്ലൈഡിലേക്ക്
 	progress body	പ്രോഗ്രസ് ബോഡി
 	question bank	ചോദ്യ ബാങ്ക്
@@ -5297,7 +5298,6 @@
 	text box	ടെക്‌സ്റ്റ് ബോക്സ്
 	text boxes	ടെക്‌സ്റ്റ് ബോക്സുകൾ
 	text is hard to read on the background	പശ്ചാത്തലത്തിൽ ടെക്‌സ്റ്റ് വായിക്കാൻ പ്രയാസമാണ്
-	the course audio options	കോഴ്സ് ഓഡിയോ ഓപ്ഷനുകൾ
 	the following	താഴെ പറയുന്നവ
 	the pack has no design with the same name or places	പായ്ക്കിൽ അതേ പേരോ സ്ഥാനങ്ങളോ ഉള്ള ഡിസൈൻ ഇല്ല
 	the user clicks outside of {object}	ഉപയോക്താവ് {object}-ന് പുറത്ത് ക്ലിക്ക് ചെയ്യുമ്പോൾ

@@ -1007,7 +1007,6 @@
 	Conditional	条件付き
 	Configure AI in Settings first	先に「設定」で AI を設定してください
 	Configure an AI provider or local agent connection.	AI プロバイダーやローカルエージェントの接続を設定します。
-	Configure playback and volume settings for the selected audio.	選択したオーディオの再生と音量を設定します。
 	Confirm	確認
 	Connect	接続
 	Connect an AI Agent…	AI エージェントを接続…
@@ -1186,6 +1185,7 @@
 	Create new	新規作成
 	Create scenes and slides from a structured outline.	構造化されたアウトラインからシーンとスライドを作成します。
 	Credits	クレジット
+	Credits and source code	クレジットとソースコード
 	Credits, one on each line	クレジット（1 行に 1 件）
 	Crop	切り抜き
 	Crop area preview	切り抜き範囲のプレビュー
@@ -3180,6 +3180,7 @@
 	Player settings	プレイヤー設定
 	Player settings…	プレイヤー設定…
 	Player text labels	プレイヤーのテキストラベル
+	Playing in the editor is desktop-only	エディターでの再生はデスクトップ版のみです
 	Plays under every slide.	すべてのスライドの背景で再生されます。
 	Plum	プラム
 	Plus	プラス
@@ -3927,6 +3928,7 @@
 	Set table style options	表スタイルのオプションを設定
 	Set text	テキストを設定
 	Set text box fill	テキストボックスの塗りつぶしを設定
+	Set the background audio that plays across the course.	コース全体で流れる BGM を設定します。
 	Set the background fill colour of the selected button.	選択したボタンの背景の塗りつぶし色を設定します。
 	Set the background highlight colour behind the selected text.	選択したテキストの背景にハイライト色を設定します。
 	Set the border colour and style of the selected shape.	選択した図形の枠線の色とスタイルを設定します。
@@ -4971,6 +4973,7 @@
 	Version History…	バージョン履歴…
 	Version history	バージョン履歴
 	Version history…	バージョン履歴…
+	Version {version}	バージョン {version}
 	Versions to keep	保持するバージョン数
 	Vert 270	縦 270°
 	Vert 90	縦 90°
@@ -5191,7 +5194,6 @@
 	a. b. c.	a. b. c.
 	accepted_{idx}	accepted_{idx}
 	all()	all()
-	an About window	バージョン情報ウィンドウ
 	and	〜
 	and {n} more	ほか {n} 件
 	anim_sequence_{which}	anim_sequence_{which}
@@ -5269,7 +5271,6 @@
 	option{n}	option{n}
 	pair_left_{pair_id}	pair_left_{pair_id}
 	pair_right_{pair_id}	pair_right_{pair_id}
-	playing one media object in the editor	エディター内でのメディア単体再生
 	previous slide	前のスライド
 	progress body	進捗データ
 	question bank	問題バンク
@@ -5297,7 +5298,6 @@
 	text box	テキストボックス
 	text boxes	テキストボックス
 	text is hard to read on the background	背景に対して文字が読みにくい状態です
-	the course audio options	コースのオーディオ設定
 	the following	次の内容
 	the pack has no design with the same name or places	パックに同じ名前または配置のデザインがないため
 	the user clicks outside of {object}	「{object}」の外をクリックしたとき

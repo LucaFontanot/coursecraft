@@ -1007,7 +1007,6 @@
 	Conditional	Warunkowe
 	Configure AI in Settings first	Najpierw skonfiguruj AI w Ustawieniach
 	Configure an AI provider or local agent connection.	Skonfiguruj dostawcę AI lub połączenie z lokalnym agentem.
-	Configure playback and volume settings for the selected audio.	Skonfiguruj ustawienia odtwarzania i głośności zaznaczonego dźwięku.
 	Confirm	Potwierdź
 	Connect	Połącz
 	Connect an AI Agent…	Połącz agenta AI…
@@ -1186,6 +1185,7 @@
 	Create new	Utwórz nową
 	Create scenes and slides from a structured outline.	Utwórz sceny i slajdy na podstawie uporządkowanego konspektu.
 	Credits	Podziękowania
+	Credits and source code	Autorzy i kod źródłowy
 	Credits, one on each line	Podziękowania (po jednym w wierszu)
 	Crop	Przytnij
 	Crop area preview	Podgląd obszaru przycięcia
@@ -3180,6 +3180,7 @@
 	Player settings	Ustawienia odtwarzacza
 	Player settings…	Ustawienia odtwarzacza…
 	Player text labels	Etykiety tekstowe odtwarzacza
+	Playing in the editor is desktop-only	Odtwarzanie w edytorze działa tylko w wersji na komputer
 	Plays under every slide.	Odtwarza się w tle na każdym slajdzie.
 	Plum	Śliwka
 	Plus	Plus
@@ -3927,6 +3928,7 @@
 	Set table style options	Ustaw opcje stylu tabeli
 	Set text	Ustaw tekst
 	Set text box fill	Ustaw wypełnienie pola tekstowego
+	Set the background audio that plays across the course.	Ustaw dźwięk w tle odtwarzany w całym kursie.
 	Set the background fill colour of the selected button.	Ustaw kolor wypełnienia tła zaznaczonego przycisku.
 	Set the background highlight colour behind the selected text.	Ustaw kolor wyróżnienia tła za zaznaczonym tekstem.
 	Set the border colour and style of the selected shape.	Ustaw kolor i styl obramowania zaznaczonego kształtu.
@@ -4971,6 +4973,7 @@
 	Version History…	Historia wersji…
 	Version history	Historia wersji
 	Version history…	Historia wersji…
+	Version {version}	Wersja {version}
 	Versions to keep	Liczba zachowanych wersji
 	Vert 270	Pionowo 270°
 	Vert 90	Pionowo 90°
@@ -5191,7 +5194,6 @@
 	a. b. c.	a. b. c.
 	accepted_{idx}	accepted_{idx}
 	all()	wszystkie()
-	an About window	okno O programie
 	and	i
 	and {n} more	i jeszcze {n}
 	anim_sequence_{which}	anim_sequence_{which}
@@ -5269,7 +5271,6 @@
 	option{n}	option{n}
 	pair_left_{pair_id}	pair_left_{pair_id}
 	pair_right_{pair_id}	pair_right_{pair_id}
-	playing one media object in the editor	odtwarzanie pojedynczego obiektu multimedialnego w edytorze
 	previous slide	poprzedniego slajdu
 	progress body	treść postępu
 	question bank	bank pytań
@@ -5297,7 +5298,6 @@
 	text box	pole tekstowe
 	text boxes	pola tekstowe
 	text is hard to read on the background	tekst jest słabo czytelny na tym tle
-	the course audio options	opcje dźwięku kursu
 	the following	następujące
 	the pack has no design with the same name or places	pakiet nie ma projektu o tej samej nazwie ani układzie pól
 	the user clicks outside of {object}	użytkownik kliknie poza obiektem {object}

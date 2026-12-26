@@ -1007,7 +1007,6 @@
 	Conditional	Condicional
 	Configure AI in Settings first	Configure a IA nas Configurações primeiro
 	Configure an AI provider or local agent connection.	Configure um provedor de IA ou um agente local.
-	Configure playback and volume settings for the selected audio.	Configure a reprodução e o volume do áudio selecionado.
 	Confirm	Confirmar
 	Connect	Conectar
 	Connect an AI Agent…	Conectar um agente de IA…
@@ -1186,6 +1185,7 @@
 	Create new	Criar novo
 	Create scenes and slides from a structured outline.	Crie cenas e slides a partir de uma estrutura.
 	Credits	Créditos
+	Credits and source code	Créditos e código-fonte
 	Credits, one on each line	Créditos, um por linha
 	Crop	Cortar
 	Crop area preview	Prévia da área de corte
@@ -3180,6 +3180,7 @@
 	Player settings	Configurações do player
 	Player settings…	Configurações do player…
 	Player text labels	Rótulos de texto do player
+	Playing in the editor is desktop-only	A reprodução no editor é apenas para desktop
 	Plays under every slide.	Toca em todos os slides.
 	Plum	Ameixa
 	Plus	Mais
@@ -3927,6 +3928,7 @@
 	Set table style options	Definir opções de estilo de tabela
 	Set text	Definir texto
 	Set text box fill	Definir preenchimento da caixa de texto
+	Set the background audio that plays across the course.	Defina o áudio de fundo que toca em todo o curso.
 	Set the background fill colour of the selected button.	Defina a cor de fundo do botão selecionado.
 	Set the background highlight colour behind the selected text.	Defina a cor de realce atrás do texto selecionado.
 	Set the border colour and style of the selected shape.	Defina a cor e o estilo da borda da forma selecionada.
@@ -4971,6 +4973,7 @@
 	Version History…	Histórico de versões…
 	Version history	Histórico de versões
 	Version history…	Histórico de versões…
+	Version {version}	Versão {version}
 	Versions to keep	Versões a manter
 	Vert 270	Vert. 270
 	Vert 90	Vert. 90
@@ -5191,7 +5194,6 @@
 	a. b. c.	a. b. c.
 	accepted_{idx}	accepted_{idx}
 	all()	todas()
-	an About window	uma janela Sobre
 	and	e
 	and {n} more	e mais {n}
 	anim_sequence_{which}	anim_sequence_{which}
@@ -5269,7 +5271,6 @@
 	option{n}	option{n}
 	pair_left_{pair_id}	pair_left_{pair_id}
 	pair_right_{pair_id}	pair_right_{pair_id}
-	playing one media object in the editor	reproduzir um objeto de mídia no editor
 	previous slide	o slide anterior
 	progress body	corpo do progresso
 	question bank	banco de perguntas
@@ -5297,7 +5298,6 @@
 	text box	caixa de texto
 	text boxes	caixas de texto
 	text is hard to read on the background	o texto está difícil de ler sobre o fundo
-	the course audio options	opções de áudio do curso
 	the following	o seguinte
 	the pack has no design with the same name or places	o pacote não tem design com o mesmo nome ou espaços
 	the user clicks outside of {object}	o usuário clica fora de {object}

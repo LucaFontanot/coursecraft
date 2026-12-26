@@ -1007,7 +1007,6 @@
 	Conditional	షరతుతో
 	Configure AI in Settings first	ముందు సెట్టింగ్‌లలో AIని సెటప్ చేయండి
 	Configure an AI provider or local agent connection.	AI ప్రొవైడర్ లేదా లోకల్ ఏజెంట్ కనెక్షన్ సెటప్ చేయండి.
-	Configure playback and volume settings for the selected audio.	ఎంచుకున్న ఆడియో ప్లేబ్యాక్, వాల్యూమ్ సెట్టింగ్‌లు మార్చండి.
 	Confirm	నిర్ధారించు
 	Connect	కనెక్ట్ చేయి
 	Connect an AI Agent…	AI ఏజెంట్‌ను కనెక్ట్ చేయి…
@@ -1186,6 +1185,7 @@
 	Create new	కొత్తది తయారు చేయి
 	Create scenes and slides from a structured outline.	సిద్ధం చేసిన అవుట్‌లైన్ నుండి సీన్‌లు, స్లైడ్‌లు తయారు చేయండి.
 	Credits	క్రెడిట్స్
+	Credits and source code	క్రెడిట్స్ మరియు సోర్స్ కోడ్
 	Credits, one on each line	క్రెడిట్స్, లైన్‌కు ఒకటి
 	Crop	క్రాప్ చేయి
 	Crop area preview	క్రాప్ ప్రాంతం ప్రివ్యూ
@@ -3180,6 +3180,7 @@
 	Player settings	ప్లేయర్ సెట్టింగ్‌లు
 	Player settings…	ప్లేయర్ సెట్టింగ్‌లు…
 	Player text labels	ప్లేయర్ టెక్స్ట్ లేబుల్‌లు
+	Playing in the editor is desktop-only	ఎడిటర్‌లో ప్లే చేయడం డెస్క్‌టాప్‌లో మాత్రమే
 	Plays under every slide.	ప్రతి స్లైడ్ కింద ప్లే అవుతుంది.
 	Plum	ప్లమ్
 	Plus	ప్లస్
@@ -3927,6 +3928,7 @@
 	Set table style options	పట్టిక స్టైల్ ఆప్షన్లు సెట్ చేయి
 	Set text	టెక్స్ట్ సెట్ చేయి
 	Set text box fill	టెక్స్ట్ బాక్స్ ఫిల్ సెట్ చేయి
+	Set the background audio that plays across the course.	కోర్సు అంతటా వినిపించే నేపథ్య ఆడియోను సెట్ చేయండి.
 	Set the background fill colour of the selected button.	ఎంచుకున్న బటన్ బ్యాక్‌గ్రౌండ్ ఫిల్ రంగు సెట్ చేయండి.
 	Set the background highlight colour behind the selected text.	ఎంచుకున్న టెక్స్ట్ వెనక హైలైట్ రంగు సెట్ చేయండి.
 	Set the border colour and style of the selected shape.	ఎంచుకున్న ఆకారం అంచు రంగు, స్టైల్ సెట్ చేయండి.
@@ -4971,6 +4973,7 @@
 	Version History…	వెర్షన్ హిస్టరీ…
 	Version history	వెర్షన్ హిస్టరీ
 	Version history…	వెర్షన్ హిస్టరీ…
+	Version {version}	వెర్షన్ {version}
 	Versions to keep	ఉంచాల్సిన వెర్షన్‌లు
 	Vert 270	నిలువు 270
 	Vert 90	నిలువు 90
@@ -5191,7 +5194,6 @@
 	a. b. c.	a. b. c.
 	accepted_{idx}	accepted_{idx}
 	all()	all()
-	an About window	"గురించి" విండో
 	and	మరియు
 	and {n} more	మరో {n}
 	anim_sequence_{which}	anim_sequence_{which}
@@ -5269,7 +5271,6 @@
 	option{n}	option{n}
 	pair_left_{pair_id}	pair_left_{pair_id}
 	pair_right_{pair_id}	pair_right_{pair_id}
-	playing one media object in the editor	ఎడిటర్‌లో ఒక మీడియా ఆబ్జెక్ట్ ప్లే చేయడం
 	previous slide	మునుపటి స్లైడ్
 	progress body	ప్రోగ్రెస్ బాడీ
 	question bank	ప్రశ్నల బ్యాంక్
@@ -5297,7 +5298,6 @@
 	text box	టెక్స్ట్ బాక్స్
 	text boxes	టెక్స్ట్ బాక్స్‌లు
 	text is hard to read on the background	బ్యాక్‌గ్రౌండ్‌పై టెక్స్ట్ చదవడం కష్టంగా ఉంది
-	the course audio options	కోర్సు ఆడియో ఆప్షన్లు
 	the following	కిందివి
 	the pack has no design with the same name or places	ప్యాక్‌లో అదే పేరు లేదా స్థానాలు ఉన్న డిజైన్ లేదు
 	the user clicks outside of {object}	యూజర్ {object} బయట క్లిక్ చేసినప్పుడు

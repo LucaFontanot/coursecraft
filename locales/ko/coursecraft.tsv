@@ -1007,7 +1007,6 @@
 	Conditional	조건부
 	Configure AI in Settings first	먼저 설정에서 AI를 구성하세요
 	Configure an AI provider or local agent connection.	AI 공급자 또는 로컬 에이전트 연결을 설정합니다.
-	Configure playback and volume settings for the selected audio.	선택한 오디오의 재생 및 볼륨 설정을 구성합니다.
 	Confirm	확인
 	Connect	연결
 	Connect an AI Agent…	AI 에이전트 연결…
@@ -1186,6 +1185,7 @@
 	Create new	새로 만들기
 	Create scenes and slides from a structured outline.	구조화된 개요에서 장면과 슬라이드를 만듭니다.
 	Credits	크레딧
+	Credits and source code	만든 사람들 및 소스 코드
 	Credits, one on each line	크레딧(한 줄에 하나씩)
 	Crop	자르기
 	Crop area preview	자르기 영역 미리 보기
@@ -3180,6 +3180,7 @@
 	Player settings	플레이어 설정
 	Player settings…	플레이어 설정…
 	Player text labels	플레이어 텍스트 레이블
+	Playing in the editor is desktop-only	편집기에서의 재생은 데스크톱에서만 가능합니다
 	Plays under every slide.	모든 슬라이드에서 배경으로 재생됩니다.
 	Plum	플럼
 	Plus	더하기
@@ -3927,6 +3928,7 @@
 	Set table style options	표 스타일 옵션 설정
 	Set text	텍스트 설정
 	Set text box fill	텍스트 상자 채우기 설정
+	Set the background audio that plays across the course.	과정 전체에서 재생되는 배경 오디오를 설정합니다.
 	Set the background fill colour of the selected button.	선택한 버튼의 배경 채우기 색상을 설정합니다.
 	Set the background highlight colour behind the selected text.	선택한 텍스트 뒤의 강조 표시 색상을 설정합니다.
 	Set the border colour and style of the selected shape.	선택한 도형의 테두리 색상과 스타일을 설정합니다.
@@ -4971,6 +4973,7 @@
 	Version History…	버전 기록…
 	Version history	버전 기록
 	Version history…	버전 기록…
+	Version {version}	버전 {version}
 	Versions to keep	보관할 버전 수
 	Vert 270	세로 270°
 	Vert 90	세로 90°
@@ -5191,7 +5194,6 @@
 	a. b. c.	a. b. c.
 	accepted_{idx}	accepted_{idx}
 	all()	모두 충족()
-	an About window	정보 창
 	and	그리고
 	and {n} more	외 {n}개
 	anim_sequence_{which}	anim_sequence_{which}
@@ -5269,7 +5271,6 @@
 	option{n}	option{n}
 	pair_left_{pair_id}	pair_left_{pair_id}
 	pair_right_{pair_id}	pair_right_{pair_id}
-	playing one media object in the editor	편집기에서 개별 미디어 개체 재생
 	previous slide	이전 슬라이드
 	progress body	진행률 데이터
 	question bank	문제 은행
@@ -5297,7 +5298,6 @@
 	text box	텍스트 상자
 	text boxes	텍스트 상자
 	text is hard to read on the background	배경 위에서 텍스트를 읽기 어렵습니다
-	the course audio options	과정 오디오 옵션
 	the following	다음 조건
 	the pack has no design with the same name or places	팩에 같은 이름이나 배치를 가진 디자인이 없습니다
 	the user clicks outside of {object}	사용자가 {object} 바깥쪽을 클릭할 때

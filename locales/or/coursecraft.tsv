@@ -1007,7 +1007,6 @@
 	Conditional	ସର୍ତ୍ତମୂଳକ
 	Configure AI in Settings first	ପ୍ରଥମେ ସେଟିଂସରେ AI କନଫିଗର କରନ୍ତୁ
 	Configure an AI provider or local agent connection.	ଏକ AI ପ୍ରଦାତା କିମ୍ବା ଲୋକାଲ ଏଜେଣ୍ଟ ସଂଯୋଗ କନଫିଗର କରନ୍ତୁ।
-	Configure playback and volume settings for the selected audio.	ବଛାଯାଇଥିବା ଅଡିଓ ପାଇଁ ପ୍ଲେବ୍ୟାକ ଓ ଭଲ୍ୟୁମ ସେଟିଂସ କନଫିଗର କରନ୍ତୁ।
 	Confirm	ନିଶ୍ଚିତ କରନ୍ତୁ
 	Connect	ସଂଯୋଗ କରନ୍ତୁ
 	Connect an AI Agent…	AI ଏଜେଣ୍ଟ ସଂଯୋଗ…
@@ -1186,6 +1185,7 @@
 	Create new	ନୂଆ ତିଆରି କରନ୍ତୁ
 	Create scenes and slides from a structured outline.	ଏକ ଗଠିତ ଆଉଟଲାଇନରୁ ସିନ ଓ ସ୍ଲାଇଡ ତିଆରି କରନ୍ତୁ।
 	Credits	କ୍ରେଡିଟ
+	Credits and source code	କୃତଜ୍ଞତା ଓ ସୋର୍ସ କୋଡ୍
 	Credits, one on each line	କ୍ରେଡିଟ, ପ୍ରତି ଧାଡ଼ିରେ ଗୋଟିଏ
 	Crop	କ୍ରପ କରନ୍ତୁ
 	Crop area preview	କ୍ରପ ଅଞ୍ଚଳ ପ୍ରିଭ୍ୟୁ
@@ -3180,6 +3180,7 @@
 	Player settings	ପ୍ଲେୟାର ସେଟିଂସ
 	Player settings…	ପ୍ଲେୟାର ସେଟିଂସ…
 	Player text labels	ପ୍ଲେୟାର ଟେକ୍ସଟ ଲେବଲ
+	Playing in the editor is desktop-only	ଏଡିଟରରେ ଚଲାଇବା କେବଳ ଡେସ୍କଟପରେ ସମ୍ଭବ
 	Plays under every slide.	ପ୍ରତ୍ୟେକ ସ୍ଲାଇଡର ବ୍ୟାକଗ୍ରାଉଣ୍ଡରେ ବାଜେ।
 	Plum	ପ୍ଲମ
 	Plus	ଯୁକ୍ତ
@@ -3927,6 +3928,7 @@
 	Set table style options	ଟେବୁଲ ଶୈଳୀ ବିକଳ୍ପ ସେଟ କରନ୍ତୁ
 	Set text	ଟେକ୍ସଟ ସେଟ କରନ୍ତୁ
 	Set text box fill	ଟେକ୍ସଟ ବକ୍ସ ଫିଲ ସେଟ କରନ୍ତୁ
+	Set the background audio that plays across the course.	ସମଗ୍ର କୋର୍ସରେ ବାଜୁଥିବା ବ୍ୟାକଗ୍ରାଉଣ୍ଡ ଅଡିଓ ସେଟ୍ କରନ୍ତୁ।
 	Set the background fill colour of the selected button.	ବଛାଯାଇଥିବା ବଟନର ବ୍ୟାକଗ୍ରାଉଣ୍ଡ ଫିଲ ରଙ୍ଗ ସେଟ କରନ୍ତୁ।
 	Set the background highlight colour behind the selected text.	ବଛାଯାଇଥିବା ଟେକ୍ସଟ ପଛରେ ଥିବା ବ୍ୟାକଗ୍ରାଉଣ୍ଡ ହାଇଲାଇଟ ରଙ୍ଗ ସେଟ କରନ୍ତୁ।
 	Set the border colour and style of the selected shape.	ବଛାଯାଇଥିବା ଆକୃତିର ବର୍ଡର ରଙ୍ଗ ଓ ଶୈଳୀ ସେଟ କରନ୍ତୁ।
@@ -4971,6 +4973,7 @@
 	Version History…	ସଂସ୍କରଣ ଇତିହାସ…
 	Version history	ସଂସ୍କରଣ ଇତିହାସ
 	Version history…	ସଂସ୍କରଣ ଇତିହାସ…
+	Version {version}	ସଂସ୍କରଣ {version}
 	Versions to keep	ରଖିବାକୁ ଥିବା ସଂସ୍କରଣ
 	Vert 270	ଭର୍ଟିକାଲ 270
 	Vert 90	ଭର୍ଟିକାଲ 90
@@ -5191,7 +5194,6 @@
 	a. b. c.	a. b. c.
 	accepted_{idx}	accepted_{idx}
 	all()	all()
-	an About window	ଏକ 'ବିଷୟରେ' ୱିଣ୍ଡୋ
 	and	ଏବଂ
 	and {n} more	ଏବଂ ଆଉ {n} ଟି
 	anim_sequence_{which}	anim_sequence_{which}
@@ -5269,7 +5271,6 @@
 	option{n}	option{n}
 	pair_left_{pair_id}	pair_left_{pair_id}
 	pair_right_{pair_id}	pair_right_{pair_id}
-	playing one media object in the editor	ଏଡିଟରରେ ଗୋଟିଏ ମିଡିଆ ଅବଜେକ୍ଟ ଚଲାଇବା
 	previous slide	ପୂର୍ବବର୍ତ୍ତୀ ସ୍ଲାଇଡ
 	progress body	ପ୍ରଗତି ବଡି
 	question bank	ପ୍ରଶ୍ନ ବ୍ୟାଙ୍କ
@@ -5297,7 +5298,6 @@
 	text box	ଟେକ୍ସଟ ବକ୍ସ
 	text boxes	ଟେକ୍ସଟ ବକ୍ସଗୁଡ଼ିକ
 	text is hard to read on the background	ବ୍ୟାକଗ୍ରାଉଣ୍ଡ ଉପରେ ଟେକ୍ସଟ ପଢ଼ିବା କଷ୍ଟକର
-	the course audio options	କୋର୍ସ ଅଡିଓ ବିକଳ୍ପ
 	the following	ନିମ୍ନଲିଖିତ
 	the pack has no design with the same name or places	ପ୍ୟାକରେ ସମାନ ନାମ କିମ୍ବା ସ୍ଥାନ ଥିବା କୌଣସି ଡିଜାଇନ ନାହିଁ
 	the user clicks outside of {object}	ବ୍ୟବହାରକାରୀ {object} ବାହାରେ କ୍ଲିକ କଲେ

@@ -1007,7 +1007,6 @@
 	Conditional	شرطي
 	Configure AI in Settings first	اضبط AI في الإعدادات أولاً
 	Configure an AI provider or local agent connection.	إعداد مزوّد AI أو اتصال وكيل محلي.
-	Configure playback and volume settings for the selected audio.	ضبط إعدادات التشغيل ومستوى الصوت للصوت المحدد.
 	Confirm	تأكيد
 	Connect	توصيل
 	Connect an AI Agent…	توصيل وكيل AI…
@@ -1186,6 +1185,7 @@
 	Create new	إنشاء جديد
 	Create scenes and slides from a structured outline.	إنشاء مشاهد وشرائح من مخطط تفصيلي منظّم.
 	Credits	المشاركون
+	Credits and source code	المساهمون والشيفرة المصدرية
 	Credits, one on each line	المشاركون، اسم في كل سطر
 	Crop	اقتصاص
 	Crop area preview	معاينة منطقة الاقتصاص
@@ -3180,6 +3180,7 @@
 	Player settings	إعدادات المشغّل
 	Player settings…	إعدادات المشغّل…
 	Player text labels	التسميات النصية للمشغّل
+	Playing in the editor is desktop-only	التشغيل في المحرر متاح على سطح المكتب فقط
 	Plays under every slide.	يعمل في خلفية كل شريحة.
 	Plum	برقوقي
 	Plus	زائد
@@ -3927,6 +3928,7 @@
 	Set table style options	ضبط خيارات نمط الجدول
 	Set text	ضبط النص
 	Set text box fill	ضبط تعبئة مربع النص
+	Set the background audio that plays across the course.	عيّن الصوت الخلفي الذي يُشغَّل طوال الدورة.
 	Set the background fill colour of the selected button.	ضبط لون تعبئة الخلفية للزر المحدد.
 	Set the background highlight colour behind the selected text.	ضبط لون التمييز الخلفي وراء النص المحدد.
 	Set the border colour and style of the selected shape.	ضبط لون ونمط حدود الشكل المحدد.
@@ -4971,6 +4973,7 @@
 	Version History…	سجل الإصدارات…
 	Version history	سجل الإصدارات
 	Version history…	سجل الإصدارات…
+	Version {version}	الإصدار {version}
 	Versions to keep	الإصدارات المحفوظة
 	Vert 270	عمودي 270
 	Vert 90	عمودي 90
@@ -5191,7 +5194,6 @@
 	a. b. c.	a. b. c.
 	accepted_{idx}	accepted_{idx}
 	all()	الكل()
-	an About window	نافذة «حول»
 	and	و
 	and {n} more	و{n} أخرى
 	anim_sequence_{which}	anim_sequence_{which}
@@ -5269,7 +5271,6 @@
 	option{n}	option{n}
 	pair_left_{pair_id}	pair_left_{pair_id}
 	pair_right_{pair_id}	pair_right_{pair_id}
-	playing one media object in the editor	تشغيل عنصر وسائط واحد في المحرر
 	previous slide	الشريحة السابقة
 	progress body	محتوى التقدم
 	question bank	بنك الأسئلة
@@ -5297,7 +5298,6 @@
 	text box	مربع نص
 	text boxes	مربعات نص
 	text is hard to read on the background	يصعب قراءة النص على الخلفية
-	the course audio options	خيارات صوت الدورة
 	the following	ما يلي
 	the pack has no design with the same name or places	لا تحتوي الحزمة على تصميم بنفس الاسم أو المواضع
 	the user clicks outside of {object}	ينقر المستخدم خارج {object}

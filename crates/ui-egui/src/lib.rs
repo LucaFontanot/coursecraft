@@ -93,10 +93,14 @@ pub use ui_state::{
 };
 #[allow(unused_imports)]
 pub(crate) use ui_state::{CanvasComposeCache, InlineEditTargetRef, NudgeBurst};
+mod about;
 pub mod bullets_dialog;
+pub mod clip_play;
 pub(crate) mod drag_preview;
 pub mod font_picker;
 pub mod format_painter;
+#[cfg(test)]
+mod hidden_controls_tests;
 pub mod history;
 pub(crate) mod hover_preview;
 pub mod icon_ui;
@@ -926,6 +930,8 @@ pub struct Editor {
     pub(crate) field_had_keyboard: bool,
     /// Timeline playback (authoring-only: no runtime, no document writes).
     pub timeline_playback: timeline_playback::TimelinePlayback,
+    /// Video Tools / Audio Tools › Play.
+    pub clip_play: clip_play::ClipPlay,
     /// Playback revision the timeline last saw. A change stops Play.
     pub timeline_last_revision: u64,
     /// Monotonic timeline clock in milliseconds, from frame deltas.
@@ -1112,6 +1118,7 @@ impl Editor {
             reduced_motion: false,
             field_had_keyboard: false,
             timeline_playback: timeline_playback::TimelinePlayback::create_default(),
+            clip_play: clip_play::ClipPlay::default(),
             timeline_last_revision: initial_playback_revision,
             timeline_mono_ms: 0,
             spell: None,
@@ -1550,6 +1557,7 @@ impl Editor {
         if self.timeline_playback.needs_repaint(playhead_ms) {
             ui.ctx().request_repaint();
         }
+        self.update_clip_play(ui.ctx());
     }
 
     /// Replace the current course with a new one, resetting the session, selection,
@@ -1611,6 +1619,7 @@ impl Editor {
         self.spell_version = self.spell_version.wrapping_add(1);
         self.preview = None;
 
+        self.stop_clip_play();
         self.timeline_playback.reset();
         self.timeline_last_revision = self.session.playback_revision;
         self.timeline_mono_ms = 0;
@@ -6508,6 +6517,9 @@ impl Editor {
         // Keyboard shortcuts dialog
         shortcuts::show_shortcuts_dialog(self, ui.ctx());
 
+        // Help › About CourseCraft
+        about::show_about_window(self, ui.ctx(), &mut requests);
+
         // Command Search overlay
         command_search::show_command_search(self, ui.ctx(), &mut requests);
 
@@ -6717,6 +6729,8 @@ pub struct TimelineMediaSource<'a> {
     pub playback: &'a timeline_playback::TimelinePlayback,
     /// The playhead the author sees.
     pub playhead_ms: u32,
+    /// The clip played on its own: its object, player and playhead.
+    pub clip: Option<(&'a str, &'a timeline_playback::TimelinePlayback, u32)>,
 }
 
 impl coursecraft_render::MediaSource for TimelineMediaSource<'_> {
@@ -6725,7 +6739,10 @@ impl coursecraft_render::MediaSource for TimelineMediaSource<'_> {
     }
 
     fn video_frame(&self, object: &str) -> Option<std::sync::Arc<VideoFrame>> {
-        self.playback.video_frame_for(object, self.playhead_ms)
+        match self.clip {
+            Some((clip, player, at_ms)) if clip == object => player.video_frame_for(object, at_ms),
+            _ => self.playback.video_frame_for(object, self.playhead_ms),
+        }
     }
 
     fn video_error(&self, object: &str) -> Option<&str> {

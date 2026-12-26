@@ -662,6 +662,8 @@ pub struct CourseUiState {
     pub last_selected_object: Option<String>,
     pub zoom: canvas::ZoomLevel,
     pub show_shortcuts_dialog: bool,
+    /// Help › About CourseCraft is open.
+    pub show_about: bool,
     pub last_slide_rect: Option<egui::Rect>,
     pub last_canvas_rect: Option<egui::Rect>,
     /// Slide-space bounds used for the canvas work area scroll range.
@@ -891,6 +893,7 @@ impl Default for CourseUiState {
             last_selected_object: None,
             zoom: canvas::ZoomLevel::Fit,
             show_shortcuts_dialog: false,
+            show_about: false,
             last_slide_rect: None,
             last_canvas_rect: None,
             work_area_bounds: None,

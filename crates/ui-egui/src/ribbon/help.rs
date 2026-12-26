@@ -269,7 +269,7 @@ const HELP_ENTRIES: &[(&str, &str)] = &[
     ),
     (
         "audio.options",
-        "Configure playback and volume settings for the selected audio.",
+        "Set the background audio that plays across the course.",
     ),
     (
         "input.text",

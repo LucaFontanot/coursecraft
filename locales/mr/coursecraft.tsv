@@ -1007,7 +1007,6 @@
 	Conditional	अटीनुसार
 	Configure AI in Settings first	आधी सेटिंग्जमध्ये AI सेट करा
 	Configure an AI provider or local agent connection.	AI प्रोव्हायडर किंवा लोकल एजंट कनेक्शन सेट करा.
-	Configure playback and volume settings for the selected audio.	निवडलेल्या ऑडिओसाठी प्लेबॅक आणि व्हॉल्यूम सेटिंग्ज सेट करा.
 	Confirm	खात्री करा
 	Connect	कनेक्ट करा
 	Connect an AI Agent…	AI एजंट कनेक्ट करा…
@@ -1186,6 +1185,7 @@
 	Create new	नवीन तयार करा
 	Create scenes and slides from a structured outline.	रचलेल्या आउटलाइनवरून सीन्स आणि स्लाइड्स तयार करा.
 	Credits	श्रेय
+	Credits and source code	श्रेय आणि सोर्स कोड
 	Credits, one on each line	श्रेय, प्रत्येक ओळीवर एक
 	Crop	क्रॉप करा
 	Crop area preview	क्रॉप भागाचा प्रीव्यू
@@ -3180,6 +3180,7 @@
 	Player settings	प्लेअर सेटिंग्ज
 	Player settings…	प्लेअर सेटिंग्ज…
 	Player text labels	प्लेअर टेक्स्ट लेबल्स
+	Playing in the editor is desktop-only	एडिटरमध्ये प्ले करणे फक्त डेस्कटॉपवर शक्य आहे
 	Plays under every slide.	प्रत्येक स्लाइडच्या बॅकग्राउंडमध्ये प्ले होतो.
 	Plum	प्लम
 	Plus	प्लस
@@ -3927,6 +3928,7 @@
 	Set table style options	टेबल स्टाइल पर्याय सेट करा
 	Set text	मजकूर सेट करा
 	Set text box fill	टेक्स्ट बॉक्स फिल सेट करा
+	Set the background audio that plays across the course.	संपूर्ण कोर्समध्ये वाजणारा पार्श्वभूमी ऑडिओ सेट करा.
 	Set the background fill colour of the selected button.	निवडलेल्या बटणाचा बॅकग्राउंड फिल रंग सेट करा.
 	Set the background highlight colour behind the selected text.	निवडलेल्या मजकुराच्या मागे बॅकग्राउंड हायलाइट रंग सेट करा.
 	Set the border colour and style of the selected shape.	निवडलेल्या आकृतीची किनार रंग आणि स्टाइल सेट करा.
@@ -4971,6 +4973,7 @@
 	Version History…	व्हर्जन हिस्ट्री…
 	Version history	व्हर्जन हिस्ट्री
 	Version history…	व्हर्जन हिस्ट्री…
+	Version {version}	आवृत्ती {version}
 	Versions to keep	ठेवायची व्हर्जन्स
 	Vert 270	उभे 270
 	Vert 90	उभे 90
@@ -5191,7 +5194,6 @@
 	a. b. c.	a. b. c.
 	accepted_{idx}	accepted_{idx}
 	all()	सर्व()
-	an About window	ॲपबद्दल माहिती विंडो
 	and	आणि
 	and {n} more	आणि आणखी {n}
 	anim_sequence_{which}	anim_sequence_{which}
@@ -5269,7 +5271,6 @@
 	option{n}	option{n}
 	pair_left_{pair_id}	pair_left_{pair_id}
 	pair_right_{pair_id}	pair_right_{pair_id}
-	playing one media object in the editor	एडिटरमध्ये एक मीडिया ऑब्जेक्ट प्ले करणे
 	previous slide	मागील स्लाइड
 	progress body	प्रगती डेटा
 	question bank	प्रश्न बँक
@@ -5297,7 +5298,6 @@
 	text box	टेक्स्ट बॉक्स
 	text boxes	टेक्स्ट बॉक्सेस
 	text is hard to read on the background	बॅकग्राउंडवर मजकूर वाचणे कठीण आहे
-	the course audio options	कोर्स ऑडिओ पर्याय
 	the following	खालीलप्रमाणे
 	the pack has no design with the same name or places	पॅकमध्ये समान नाव किंवा जागा असलेले डिझाइन नाही
 	the user clicks outside of {object}	वापरकर्ता {object} च्या बाहेर क्लिक करेल

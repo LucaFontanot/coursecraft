@@ -1007,7 +1007,6 @@
 	Conditional	Condizionale
 	Configure AI in Settings first	Prima configura l'AI nelle Impostazioni
 	Configure an AI provider or local agent connection.	Configura un fornitore AI o il collegamento a un agente locale.
-	Configure playback and volume settings for the selected audio.	Imposta riproduzione e volume dell'audio selezionato.
 	Confirm	Conferma
 	Connect	Collega
 	Connect an AI Agent…	Collega un agente AI…
@@ -1186,6 +1185,7 @@
 	Create new	Crea nuovo
 	Create scenes and slides from a structured outline.	Crea scene e slide da una scaletta strutturata.
 	Credits	Crediti
+	Credits and source code	Riconoscimenti e codice sorgente
 	Credits, one on each line	Crediti, uno per riga
 	Crop	Ritaglia
 	Crop area preview	Anteprima dell'area di ritaglio
@@ -3180,6 +3180,7 @@
 	Player settings	Impostazioni del player
 	Player settings…	Impostazioni del player…
 	Player text labels	Etichette di testo del player
+	Playing in the editor is desktop-only	La riproduzione nell'editor è solo per desktop
 	Plays under every slide.	Si sente sotto tutte le slide.
 	Plum	Prugna
 	Plus	Più
@@ -3927,6 +3928,7 @@
 	Set table style options	Imposta opzioni stile tabella
 	Set text	Imposta testo
 	Set text box fill	Imposta riempimento casella di testo
+	Set the background audio that plays across the course.	Imposta l'audio di sottofondo che si sente in tutto il corso.
 	Set the background fill colour of the selected button.	Imposta il colore di sfondo del pulsante selezionato.
 	Set the background highlight colour behind the selected text.	Imposta il colore di evidenziazione dietro il testo selezionato.
 	Set the border colour and style of the selected shape.	Imposta colore e stile del bordo della forma selezionata.
@@ -4971,6 +4973,7 @@
 	Version History…	Cronologia versioni…
 	Version history	Cronologia delle versioni
 	Version history…	Cronologia versioni…
+	Version {version}	Versione {version}
 	Versions to keep	Versioni da conservare
 	Vert 270	Vert. 270
 	Vert 90	Vert. 90
@@ -5191,7 +5194,6 @@
 	a. b. c.	a. b. c.
 	accepted_{idx}	accepted_{idx}
 	all()	tutte()
-	an About window	una finestra Informazioni
 	and	e
 	and {n} more	e altri {n}
 	anim_sequence_{which}	anim_sequence_{which}
@@ -5269,7 +5271,6 @@
 	option{n}	option{n}
 	pair_left_{pair_id}	pair_left_{pair_id}
 	pair_right_{pair_id}	pair_right_{pair_id}
-	playing one media object in the editor	riprodurre un singolo oggetto multimediale nell'editor
 	previous slide	slide precedente
 	progress body	dati di avanzamento
 	question bank	banca di domande
@@ -5297,7 +5298,6 @@
 	text box	casella di testo
 	text boxes	caselle di testo
 	text is hard to read on the background	il testo è difficile da leggere sullo sfondo
-	the course audio options	le opzioni audio del corso
 	the following	quanto segue
 	the pack has no design with the same name or places	il pacchetto non ha un design con lo stesso nome o gli stessi spazi
 	the user clicks outside of {object}	l'utente fa clic fuori da {object}

@@ -46,6 +46,8 @@ pub trait TimelineMedia {
     fn video_error(&self, _object: &str) -> Option<String> {
         None
     }
+    /// Set one track's own volume (`0.0`-`1.0`). Default is a no-op.
+    fn set_object_volume(&mut self, _object: &str, _volume: f32) {}
     /// Objects that finished since the last call.
     fn take_ended(&mut self) -> Vec<String>;
     /// Stop every track and drop workers.
@@ -95,6 +97,10 @@ impl TimelineMedia for Box<dyn MediaBackend> {
 
     fn video_error(&self, object: &str) -> Option<String> {
         (**self).video_error(object).map(str::to_owned)
+    }
+
+    fn set_object_volume(&mut self, object: &str, volume: f32) {
+        (**self).set_object_volume(object, volume);
     }
 
     fn take_ended(&mut self) -> Vec<String> {
@@ -744,6 +750,43 @@ impl TimelinePlayback {
         effective
     }
 
+    /// Play one clip by itself from the start of its kept part, on its own track
+    /// list and ignoring where it sits on the slide timeline.
+    pub(crate) fn start_clip(
+        &mut self,
+        slide_id: &str,
+        spec: &TrackSpec,
+        bytes: Arc<[u8]>,
+        volume: f32,
+        now_mono: u64,
+    ) {
+        self.reset();
+        self.slide_id = slide_id.to_owned();
+        self.tracks = vec![TimelineTrack {
+            object_id: spec.object_id.clone(),
+            src: spec.src.clone(),
+            kind: spec.kind,
+            start_ms: 0,
+            end_ms: u32::MAX,
+            trim: spec.trim,
+            cuts: spec.cuts.clone(),
+            bytes,
+            started: false,
+            ended: false,
+            media_duration_ms: None,
+            pending_since_mono: None,
+            failed: None,
+            cut_skip_state: None,
+        }];
+        self.backend.set_object_volume(&spec.object_id, volume);
+        self.start_play(0, now_mono, u32::MAX);
+    }
+
+    /// Whether every track reached the end of its media.
+    pub(crate) fn clip_finished(&self) -> bool {
+        self.tracks.iter().all(|track| track.ended)
+    }
+
     /// Pause Play, keeping every track's last frame.
     pub fn pause_play(&mut self) {
         if !self.playing {
@@ -1311,6 +1354,10 @@ pub(crate) mod tests {
                     rgba: vec![0; 16 * 16 * 4],
                 })
             })
+        }
+
+        fn set_object_volume(&mut self, object: &str, volume: f32) {
+            self.calls.push(format!("volume:{object}:{volume}"));
         }
 
         fn take_ended(&mut self) -> Vec<String> {

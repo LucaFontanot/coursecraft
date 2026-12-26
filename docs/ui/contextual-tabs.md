@@ -122,7 +122,7 @@ Mirrors Audio Tools plus video specifics.
 
 | Group | Control | Kind | Action | Status |
 |---|---|---|---|---|
-| Play | Preview | L | `ui:media.preview` | ⛔ not drawn ("playing one media object in the editor") |
+| Play | Preview | L | `ui:video_opt.play` | ✅ desktop: play or stop the selected video from the start of its kept clip, with trim, removed parts and volume; stops on deselect, another slide, an edit, Preview or timeline Play; drawn disabled on the web (`clip_play.rs`) |
 | Video Options ↘ | Volume | LS | `object.set_media` `{volume}` | ✅ wired (main click toggles mute/restore; ▾ picks 0%/25%/50%/75%/100% or opens Properties › Object › Video; dynamic speaker icon) |
 | | Video Editor | L | `ui:videoEditor` | ✅ desktop (`video_editor.rs`); disabled on web ("Video editing needs the desktop app") |
 | | Replace Video | SS | `object.update` `{src}` | ✅ wired |
@@ -138,7 +138,7 @@ Mirrors Audio Tools plus video specifics.
 
 | Group | Control | Kind | Action | Status |
 |---|---|---|---|---|
-| Play | Preview | L | `ui:media.preview` | ⛔ not drawn ("playing one media object in the editor") |
+| Play | Preview | L | `ui:audio_opt.play` | ✅ desktop: play or stop the selected audio from the start of its kept clip, with trim, removed parts and volume; stops on deselect, another slide, an edit, Preview or timeline Play; drawn disabled on the web (`clip_play.rs`) |
 | Audio Options ↘ | Audio Volume | LS | `object.set_media` `{volume}` | ✅ wired (main click toggles mute/restore; ▾ picks 0%/25%/50%/75%/100% or opens Properties › Object › Audio; dynamic speaker icon) |
 | | Audio Editor | L | `ui:audioEditor` | ✅ wired |
 | | Replace Audio | SS | `object.update` `{src}` | ✅ wired, from a file (▾ Record Mic, Text-to-Speech ⛔ here) |

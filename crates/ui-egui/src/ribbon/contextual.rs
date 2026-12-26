@@ -110,7 +110,7 @@ pub fn follow_selection(editor: &mut Editor) {
 }
 
 /// The one selected object of the current slide.
-fn one(editor: &Editor) -> Option<(&Slide, &Object)> {
+pub(crate) fn one(editor: &Editor) -> Option<(&Slide, &Object)> {
     let slide = editor.session.course.slide(&editor.selection.slide)?;
     match editor.selection.ids().as_slice() {
         [id] => slide.object(id).map(|(o, _)| (slide, o)),
