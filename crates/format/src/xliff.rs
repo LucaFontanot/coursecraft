@@ -695,6 +695,10 @@ pub(crate) fn collect_units(course: &Course) -> Vec<ExportUnit<'_>> {
         }
     }
     for (key, _) in CHROME_STRINGS {
+        // Only learners who choose the language see this label.
+        if *key == "courseLanguage" && course.languages.is_empty() {
+            continue;
+        }
         let text = course.chrome_string(key);
         if !text.is_empty() {
             units.push(ExportUnit {

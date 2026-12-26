@@ -2085,6 +2085,7 @@ fn run_publish_in(
         ));
     }
 
+    languages::check(&c, language)?;
     let c = match language {
         Some(tag) => languages::in_language(&c, tag)?,
         None => c,

@@ -2,9 +2,12 @@
 //! translated texts and files. See `docs/spec/course-model.md` › Several
 //! languages.
 
-use coursecraft_course::{Course, CourseLanguage, is_language_tag_valid, media_slot_role};
+use coursecraft_course::{
+    Course, CourseLanguage, MAX_COURSE_LANGUAGES, MAX_LANGUAGE_NAME_CHARS, is_language_tag_valid,
+    media_slot_role,
+};
 use coursecraft_format::languages::{
-    LanguageError, can_add_language, course_in_language, language_media, language_status,
+    LanguageError, can_add_language, language_media, language_problem, language_status,
     language_texts, remove_unused, set_language_file, set_translation,
 };
 use serde_json::{Value as Json, json};
@@ -29,14 +32,22 @@ const MOVES_TEXTS: &[&str] = &[
     "question.convert_slide",
     "question.remove_accepted",
     "question.remove_word_bank_distractor",
+    "question.set",
     "table.delete_column",
     "table.delete_row",
     "table.insert_column",
     "table.insert_row",
 ];
 
-pub(crate) fn moves_translations(course: &Course, command: &str) -> bool {
-    !course.languages.is_empty() && MOVES_TEXTS.contains(&command)
+/// Whether translations may have to move along with what `command` does to one
+/// slide. In a course with components that is any command: a part of a copy
+/// that no longer reads as its component gets texts of its own.
+pub(crate) fn moves_translations(course: &Course, command: &str, params: &Json) -> bool {
+    !course.languages.is_empty()
+        && (MOVES_TEXTS.contains(&command)
+            // A new kind can have the rows of a table in another order.
+            || (command == "object.update" && params.get("kind").is_some())
+            || course.has_component_data())
 }
 
 pub(super) fn refused(error: LanguageError) -> EngineError {
@@ -68,16 +79,12 @@ fn free_tag(s: &Session, cmd: &str, tag: &str) -> Result<()> {
 
 /// A course that plays in its main language must play in `tag` too: a
 /// translation can break a rule a text has (two answers that read the same).
-fn plays_in(s: &Session, was_valid: bool, tag: &str) -> Result<()> {
+pub(super) fn plays_in(s: &Session, was_valid: bool, tag: &str) -> Result<()> {
     if !was_valid {
         return Ok(());
     }
-    let issue = course_in_language(&s.course, tag).and_then(|course| course.first_error());
-    match issue {
-        Some(issue) => Err(EngineError::Invalid(format!(
-            "the course would not play in {tag}: {} ({})",
-            issue.message, issue.path
-        ))),
+    match language_problem(&s.course, tag) {
+        Some(problem) => Err(EngineError::Invalid(problem.to_string())),
         None => Ok(()),
     }
 }
@@ -146,15 +153,35 @@ pub(super) fn language_report(s: &mut Session, p: &Json) -> Result<Json> {
     Ok(report)
 }
 
+/// The name learners see; `None` for the language's own.
+fn name_param(cmd: &str, p: &Json) -> Result<Option<String>> {
+    let name = opt::<String>(cmd, p, "name")?
+        .map(|name| name.trim().to_owned())
+        .filter(|name| !name.is_empty());
+    let too_long = |name: &String| {
+        name.chars().count() > MAX_LANGUAGE_NAME_CHARS || name.chars().any(char::is_control)
+    };
+    if name.as_ref().is_some_and(too_long) {
+        return Err(EngineError::Invalid(format!(
+            "a language name has 1 to {MAX_LANGUAGE_NAME_CHARS} characters and no control characters"
+        )));
+    }
+    Ok(name)
+}
+
 pub(super) fn language_add(s: &mut Session, p: &Json) -> Result<Json> {
     const C: &str = "language.add";
     let was_valid = s.is_playable();
     let tag = req::<String>(C, p, "language")?.trim().to_owned();
     free_tag(s, C, &tag)?;
+    // Checked here too: a course that already had errors is not validated.
+    if s.course.languages.len() >= MAX_COURSE_LANGUAGES {
+        return Err(EngineError::Invalid(format!(
+            "a course holds at most {MAX_COURSE_LANGUAGES} further languages"
+        )));
+    }
     let mut language = CourseLanguage::new(tag.clone());
-    language.name = opt::<String>(C, p, "name")?
-        .map(|name| name.trim().to_owned())
-        .filter(|name| !name.is_empty());
+    language.name = name_param(C, p)?;
     s.course.languages.push(language);
     keep_valid(s, was_valid)?;
     Ok(json!({ "language": tag }))
@@ -186,9 +213,7 @@ pub(super) fn language_update(s: &mut Session, p: &Json) -> Result<Json> {
 fn set_name(s: &mut Session, p: &Json, tag: &str) -> Result<()> {
     const C: &str = "language.update";
     if obj(C, p)?.contains_key("name") {
-        let name = opt::<String>(C, p, "name")?
-            .map(|name| name.trim().to_owned())
-            .filter(|name| !name.is_empty());
+        let name = name_param(C, p)?;
         language_mut(s, tag)?.name = name;
     }
     Ok(())

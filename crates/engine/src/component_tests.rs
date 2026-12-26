@@ -26,7 +26,7 @@ fn add(s: &mut Session, slide: &str, id: &str, kind: Json, x: i32) {
 
 /// `box` and `words` on slide1, made the component `component1`; its first copy is the group
 /// returned.
-fn with_component() -> (Session, String) {
+pub(crate) fn with_component() -> (Session, String) {
     let mut s = Session::blank("Components");
     ok(&mut s, "slide.add", json!({ "id": "two", "title": "Two" }));
     add(

@@ -154,7 +154,9 @@ fn same_slide_batch_loc(course: &Course, steps: &[(String, Json)]) -> Option<Sli
         if !cmd.mutates {
             continue;
         }
-        if cmd.scope() != UndoScope::SingleSlide || commands::moves_translations(course, cmd.id) {
+        if cmd.scope() != UndoScope::SingleSlide
+            || commands::moves_translations(course, cmd.id, params)
+        {
             return None;
         }
         let sid = params.get("slide").and_then(Json::as_str)?;
@@ -621,7 +623,9 @@ impl Session {
         }
         match cmd.scope() {
             // The translations that go with the copies are outside the slide.
-            UndoScope::SingleSlide if commands::moves_translations(&self.course, cmd.id) => {
+            UndoScope::SingleSlide
+                if commands::moves_translations(&self.course, cmd.id, params) =>
+            {
                 self.execute_full_course(cmd, params)
             }
             UndoScope::SingleSlide => {

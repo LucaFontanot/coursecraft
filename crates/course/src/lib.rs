@@ -236,7 +236,7 @@ pub use model::{
     youtube_embed_id,
 };
 pub use model::{
-    CourseLanguage, LanguageFile, MAX_COURSE_LANGUAGES, MAX_LANGUAGE_MEDIA,
+    CourseLanguage, LanguageFile, MAX_COURSE_ID_CHARS, MAX_COURSE_LANGUAGES, MAX_LANGUAGE_MEDIA,
     MAX_LANGUAGE_NAME_CHARS, MAX_LANGUAGE_TEXTS, MAX_LANGUAGES_BYTES, MAX_TRANSLATION_BYTES,
     MAX_UNIT_ID_BYTES, Translation, match_language, same_language_tag,
 };

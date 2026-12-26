@@ -24,6 +24,9 @@ pub const MAX_TRANSLATION_BYTES: usize = 256 * 1024;
 pub const MAX_LANGUAGES_BYTES: usize = 64 * 1024 * 1024;
 /// Longest unit id or media slot, in bytes.
 pub const MAX_UNIT_ID_BYTES: usize = 1024;
+/// Longest course id, in characters. The id of a package in one further
+/// language is cut to it.
+pub const MAX_COURSE_ID_CHARS: usize = 128;
 /// Longest name of a language, in characters.
 pub const MAX_LANGUAGE_NAME_CHARS: usize = 60;
 

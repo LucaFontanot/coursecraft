@@ -5,7 +5,9 @@ use std::borrow::Cow;
 use std::collections::HashMap;
 
 use coursecraft_course::{Course, CourseLanguage, ObjectKind, Slide, visit_language_media};
-use coursecraft_format::languages::{course_in_language, keep_shown_only};
+use coursecraft_format::languages::{
+    course_for_language_package, course_in_language, keep_shown_only,
+};
 
 use crate::{CaptionNames, ClipKey, ClipUse, MediaRole};
 
@@ -16,15 +18,17 @@ pub struct LanguagePackage {
     pub tag: String,
     /// The name learners see.
     pub name: String,
-    /// The course in that language only, with the ids of the whole course.
+    /// The course in that language only. Its slides and objects have the ids
+    /// of the whole course; a further language has a course id of its own.
     pub course: Course,
 }
 
 /// The course as one package per language: the main one first. A course in one
 /// language gives itself.
 ///
-/// Every package keeps the course's ids, its own included: what an LMS gets
-/// does not depend on the language.
+/// The main language keeps the course's id. A further one has the id with its
+/// tag after it, so an LMS that holds several of the packages keeps their
+/// results apart ([`course_for_language_package`]).
 #[must_use]
 pub fn language_packages(course: &Course) -> Vec<LanguagePackage> {
     course
@@ -34,7 +38,7 @@ pub fn language_packages(course: &Course) -> Vec<LanguagePackage> {
             Some(LanguagePackage {
                 tag: tag.to_owned(),
                 name: name.to_owned(),
-                course: course_in_language(course, tag)?,
+                course: course_for_language_package(course, tag)?,
             })
         })
         .collect()
@@ -183,6 +187,10 @@ pub(crate) fn all_texts(course: &Course) -> Cow<'_, Course> {
         all.scenes.extend(shown.scenes);
         all.banks.extend(shown.banks);
         all.masters.extend(shown.masters);
+        all.glossary.extend(shown.glossary);
+        all.resources.extend(shown.resources);
+        all.strings
+            .insert(format!("title@{}", language.tag), shown.title);
         for (key, text) in shown.strings {
             all.strings.insert(format!("{key}@{}", language.tag), text);
         }
@@ -200,7 +208,9 @@ pub(crate) fn shown_labels(course: &Course) -> Vec<Course> {
     labels.banks.clear();
     labels.masters.clear();
     labels.templates.clear();
+    labels.glossary.clear();
     labels.resources.clear();
+    labels.drop_components();
     labels.strings.retain(|key, _| !key.contains('@'));
     for language in &mut labels.languages {
         language.texts.retain(|id, _| id.starts_with("chrome/"));

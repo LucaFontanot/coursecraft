@@ -232,14 +232,80 @@ fn a_file_for_no_language_of_the_course_is_refused() {
         import_target(&c, None, &doc),
         Err(LanguageError::NotOffered(_))
     ));
+    // Choosing a language does not make it a file for that one.
+    for wanted in ["IT", "en"] {
+        let refused = import_target(&c, Some(wanted), &doc)
+            .unwrap_err()
+            .to_string();
+        assert!(
+            refused.contains("de") && refused.contains(wanted),
+            "{refused}"
+        );
+    }
+    doc.target_language = "it-CH".to_owned();
+    assert_eq!(
+        import_target(&c, Some("IT"), &doc),
+        Ok(Some("it".to_owned()))
+    );
+    doc.target_language.clear();
+    assert_eq!(import_target(&c, None, &doc), Err(LanguageError::Unclear));
     assert_eq!(
         import_target(&c, Some("IT"), &doc),
         Ok(Some("it".to_owned()))
     );
     assert_eq!(import_target(&c, Some("en"), &doc), Ok(None));
-    doc.target_language.clear();
-    assert_eq!(import_target(&c, None, &doc), Err(LanguageError::Unclear));
     // A course in one language takes any file, as it always did.
     c.languages.clear();
     assert_eq!(import_target(&c, None, &doc), Ok(None));
+}
+
+#[test]
+fn a_package_in_one_further_language_has_a_course_id_of_its_own() {
+    let mut c = course(json!({ "id": "s1", "title": "Hello" }));
+    c.languages.push(CourseLanguage::new("pt_BR"));
+    let id = |c: &Course, tag: &str| course_for_language_package(c, tag).unwrap().id;
+    assert_eq!(id(&c, "en"), "c");
+    assert_eq!(id(&c, "it"), "c-it");
+    assert_eq!(id(&c, "pt-BR"), "c-pt-br");
+    // It stays an id a course may have.
+    c.id = "x".repeat(coursecraft_course::MAX_COURSE_ID_CHARS);
+    let long = id(&c, "pt-BR");
+    assert_eq!(long.len(), coursecraft_course::MAX_COURSE_ID_CHARS);
+    assert!(long.ends_with("x-pt-br"));
+    assert_eq!(course_in_language(&c, "it").unwrap().id, c.id);
+}
+
+#[test]
+fn only_a_course_with_several_languages_has_the_label_of_the_list_to_translate() {
+    let mut c = course(json!({ "id": "s1", "title": "Hello" }));
+    let has_label = |c: &Course| {
+        translation_units(c, "")
+            .iter()
+            .any(|unit| unit.id == "chrome/courseLanguage")
+    };
+    assert!(has_label(&c));
+    c.languages.clear();
+    assert!(!has_label(&c));
+}
+
+#[test]
+fn a_new_answer_takes_the_translation_of_an_answer_not_of_a_picture() {
+    let mut c = course(json!({
+        "id": "q", "title": "Pick",
+        "question": { "kind": "multiple_choice", "prompt": "Which", "choices": [
+            { "id": "c1", "text": "Bow", "correct": true,
+              "picture": { "src": "bow.png", "alt": "Bow" } },
+            { "id": "c2", "text": "Ship" }
+        ] }
+    }));
+    let prefix = "slide/q/question/choice";
+    set_translation(&mut c, "it", &format!("{prefix}/c1"), Some("Prua")).unwrap();
+    let alt = format!("{prefix}/c1/picture/alt");
+    set_translation(&mut c, "it", &alt, Some("Fiocco")).unwrap();
+    let mut after = c.clone();
+    let question = after.scenes[0].slides[0].question.as_mut().unwrap();
+    question.choices[1].text = "Bow".to_owned();
+    carry_translations(&c, &mut after);
+    let texts = &after.languages[0].texts;
+    assert_eq!(texts[&format!("{prefix}/c2")].text, "Prua");
 }

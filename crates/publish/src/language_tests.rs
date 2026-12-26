@@ -52,7 +52,7 @@ fn a_package_keeps_only_the_translations_it_shows() {
 }
 
 #[test]
-fn each_language_can_be_a_package_of_its_own_with_the_same_ids() {
+fn each_language_can_be_a_package_of_its_own_with_its_own_course_id() {
     let mut course = crate::tests::minimal_course("Course");
     let mut italian = CourseLanguage::new("it");
     italian
@@ -63,7 +63,9 @@ fn each_language_can_be_a_package_of_its_own_with_the_same_ids() {
     let tags: Vec<&str> = packages.iter().map(|p| p.tag.as_str()).collect();
     assert_eq!(tags, ["en", "it"]);
     assert_eq!(packages[1].name, "Italiano");
-    assert_eq!(packages[1].course.id, course.id);
+    assert_eq!(packages[0].course.id, course.id);
+    assert_eq!(packages[1].course.id, format!("{}-it", course.id));
+    assert_eq!(packages[1].course.scenes[0].slides[0].id, "slide1");
     assert_eq!(packages[1].course.language.as_deref(), Some("it"));
     assert_eq!(packages[1].course.scenes[0].slides[0].title, "Uno");
     assert!(packages.iter().all(|p| p.course.languages.is_empty()));
@@ -211,4 +213,39 @@ fn each_language_has_its_labels_in_english_only_when_its_own_are_not_drawn() {
     assert_eq!(uncovered, [&FontWarning::UncoveredLabels("ko".into())]);
     let labels: String = label_chars("ja").into_iter().collect();
     assert!(covered_by(&result, &labels), "the others keep their glyphs");
+}
+
+#[test]
+fn a_package_draws_the_title_glossary_and_resources_of_every_language() {
+    let mut course = crate::tests::minimal_course("Course");
+    course.glossary.push(coursecraft_course::GlossaryEntry {
+        id: "g1".into(),
+        term: "Term".into(),
+        definition: "Meaning".into(),
+    });
+    course.resources.push(coursecraft_course::Resource {
+        id: "r1".into(),
+        title: "Site".into(),
+        target: coursecraft_course::ResourceTarget::Url {
+            url: "https://example.com".into(),
+        },
+    });
+    let mut japanese = CourseLanguage::new("ja");
+    let texts = [
+        ("course/title", "Course", "鯨"),
+        ("glossary/g1/term", "Term", "鷹"),
+        ("glossary/g1/definition", "Meaning", "鰯"),
+        ("resource/r1/title", "Site", "鯖"),
+    ];
+    for (id, source, text) in texts {
+        japanese.texts.insert(id.into(), translation(source, text));
+    }
+    course.languages.push(japanese);
+    let mut chars = label_chars("ja");
+    chars.extend("日本語鯨鷹鰯鯖".chars());
+    let provider = OneFont(Arc::from(font_covering(&chars)));
+    let result = auto_embed_fonts(&course, Some(&provider));
+    for (id, _, text) in texts {
+        assert!(covered_by(&result, text), "{id}");
+    }
 }

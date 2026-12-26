@@ -5,7 +5,9 @@ use std::process::ExitCode;
 use std::sync::Arc;
 
 use coursecraft_course::{Course, Issue};
-use coursecraft_format::languages::course_in_language;
+use coursecraft_format::languages::{
+    course_for_language_package, course_in_language, first_language_problem, language_problem,
+};
 
 use crate::{
     Res, StandardArg, glyph_issues, load_project_any, located_glyph_warnings,
@@ -21,9 +23,10 @@ pub(crate) struct Publish {
     pub standard: StandardArg,
 }
 
-/// The course in one of its languages.
+/// The course in one of its languages, to publish or write by itself: a further
+/// language has a course id of its own.
 pub(crate) fn in_language(course: &Course, tag: &str) -> Res<Course> {
-    course_in_language(course, tag).ok_or_else(|| {
+    course_for_language_package(course, tag).ok_or_else(|| {
         let known: Vec<&str> = course
             .language_choices()
             .into_iter()
@@ -34,6 +37,19 @@ pub(crate) fn in_language(course: &Course, tag: &str) -> Res<Course> {
             known.join(", ")
         )
     })
+}
+
+/// Refuse a course that would not play in a language that goes into the
+/// package: `language`, or every further one.
+pub(crate) fn check(course: &Course, language: Option<&str>) -> Res<()> {
+    let problem = match language {
+        Some(tag) => language_problem(course, tag),
+        None => first_language_problem(course),
+    };
+    match problem {
+        Some(problem) => Err(format!("cannot publish: {problem}")),
+        None => Ok(()),
+    }
 }
 
 /// `course.zip` for Italian is `course.it.zip`.

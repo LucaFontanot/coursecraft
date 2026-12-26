@@ -175,3 +175,117 @@ fn a_course_in_one_language_saves_nothing_new() {
     let s = Session::blank("Plain");
     assert!(!s.course.to_json().unwrap().contains("languages"));
 }
+
+#[test]
+fn the_limits_hold_in_a_course_that_has_errors() {
+    let mut course = Session::blank("Course").course;
+    course.title = String::new();
+    let mut s = Session::new(course.clone());
+    let name = "n".repeat(coursecraft_course::MAX_LANGUAGE_NAME_CHARS + 1);
+    assert!(
+        s.execute("language.add", &json!({ "language": "fr", "name": name }))
+            .is_err()
+    );
+    s.execute("language.add", &json!({ "language": "fr" }))
+        .unwrap();
+    course.languages = (0..coursecraft_course::MAX_COURSE_LANGUAGES)
+        .map(|n| coursecraft_course::CourseLanguage::new(format!("de-{n:03}")))
+        .collect();
+    let mut full = Session::new(course);
+    assert!(
+        full.execute("language.add", &json!({ "language": "fr" }))
+            .is_err()
+    );
+}
+
+fn french_words(course: &Course) -> Vec<String> {
+    let french = course_in_language(course, "fr").unwrap();
+    french
+        .slides()
+        .flat_map(|slide| &slide.objects)
+        .filter_map(|object| match &object.kind {
+            coursecraft_course::ObjectKind::Text { text, .. } => Some(text.clone()),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn copies_show_the_translation_of_their_component_until_they_say_something_else() {
+    let (mut s, _) = crate::component_tests::with_component();
+    s.execute("language.add", &json!({ "language": "fr" }))
+        .unwrap();
+    let inserted = s
+        .execute(
+            "component.insert",
+            &json!({ "slide": "two", "component": "component1" }),
+        )
+        .unwrap();
+    let copy = s
+        .course
+        .slide("two")
+        .unwrap()
+        .objects
+        .iter()
+        .find(|object| matches!(object.kind, coursecraft_course::ObjectKind::Text { .. }))
+        .map(|object| object.id.clone())
+        .unwrap();
+    // What is typed on a copy is the translation of the component.
+    s.execute(
+        "language.set_text",
+        &json!({ "language": "fr", "id": format!("slide/two/object/{copy}/text"),
+                 "text": "Bonjour" }),
+    )
+    .unwrap();
+    let ids: Vec<&String> = s.course.languages[0].texts.keys().collect();
+    assert_eq!(ids.len(), 1);
+    assert!(ids[0].starts_with("component/component1/object/"));
+    assert_eq!(french_words(&s.course), ["Bonjour", "Bonjour"]);
+
+    // A package has no components and reads the same.
+    let mut published = s.course.clone();
+    coursecraft_format::languages::keep_shown_only(&mut published);
+    assert!(!published.has_component_data());
+    assert_eq!(french_words(&published), ["Bonjour", "Bonjour"]);
+
+    // A detached copy keeps the words, and what it says of its own is its own.
+    s.execute(
+        "component.detach",
+        &json!({ "slide": "two", "group": inserted["group"] }),
+    )
+    .unwrap();
+    assert_eq!(french_words(&s.course), ["Bonjour", "Bonjour"]);
+    s.execute(
+        "text.set",
+        &json!({ "slide": "two", "object": copy, "text": "Bye" }),
+    )
+    .unwrap();
+    assert_eq!(french_words(&s.course), ["Bonjour", "Bye"]);
+}
+
+#[test]
+fn a_text_that_becomes_a_component_brings_its_translation() {
+    let mut s = session();
+    s.execute(
+        "object.duplicate",
+        &json!({ "slide": "s1", "object": "t1" }),
+    )
+    .unwrap();
+    let objects: Vec<String> = s
+        .course
+        .slide("s1")
+        .unwrap()
+        .objects
+        .iter()
+        .map(|object| object.id.clone())
+        .collect();
+    s.execute(
+        "component.create",
+        &json!({ "slide": "s1", "objects": objects, "name": "Card" }),
+    )
+    .unwrap();
+    assert_eq!(
+        french_words(&s.course),
+        ["Bonjour %name%", "Bonjour %name%"]
+    );
+}

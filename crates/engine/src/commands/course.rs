@@ -1178,6 +1178,7 @@ fn import_into_language(s: &mut Session, tag: &str, doc: &XliffDocument) -> Resu
     let was_valid = s.is_playable();
     let report = import_language(&mut s.course, tag, doc).map_err(super::language::refused)?;
     keep_valid(s, was_valid)?;
+    super::language::plays_in(s, was_valid, tag)?;
     Ok(import_report(&report, Some(tag)))
 }
 

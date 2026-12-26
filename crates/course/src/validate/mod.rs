@@ -390,7 +390,7 @@ pub(super) fn ends_with_ignore_ascii_case(s: &str, suffix: &str) -> bool {
 
 pub(crate) fn valid_name(s: &str) -> bool {
     !s.is_empty()
-        && s.len() <= 128
+        && s.len() <= crate::MAX_COURSE_ID_CHARS
         && s.chars()
             .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
 }

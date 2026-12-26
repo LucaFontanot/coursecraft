@@ -9,16 +9,17 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 use coursecraft_course::{
-    CHROME_STRINGS, Course, CourseLanguage, LanguageFile, LanguageFileState, MAX_LANGUAGE_MEDIA,
-    MAX_LANGUAGE_TEXTS, MAX_LANGUAGES_BYTES, MediaRole, Slide, Translation, align_paragraph_starts,
-    apply_language_media, is_language_tag_valid, language_file_state, language_media_slots,
-    player_label_language, same_language_tag, slide_media_slots, word_bank_segments,
+    CHROME_STRINGS, Course, CourseLanguage, LanguageFile, LanguageFileState, MAX_COURSE_ID_CHARS,
+    MAX_LANGUAGE_MEDIA, MAX_LANGUAGE_TEXTS, MAX_LANGUAGES_BYTES, MediaRole, Slide, Translation,
+    align_paragraph_starts, apply_language_media, is_language_tag_valid, language_file_state,
+    language_media_slots, player_label_language, same_language_tag, slide_media_slots,
+    word_bank_segments,
 };
 
 use crate::xliff::{
     ExportUnit, ImportReport, MAX_UNIT_BYTES, ParsedText, TextSegment, XliffDocument,
     collect_slide_units, collect_units, escape_marker_text, is_earlier_label_default,
-    parse_marked_text, placeholders_match, set_text, xml_safe_text,
+    parse_marked_text, placeholders_match, set_text, unit_id_for_issue_path, xml_safe_text,
 };
 
 /// Why a text shows the main language, or that it does not.
@@ -106,6 +107,61 @@ pub enum LanguageError {
     Unclear,
     #[error("the course has no language {0:?}: add it first, or say which one the file is for")]
     NotOffered(String),
+    #[error("the file is for {file:?}, not for {wanted:?}")]
+    OtherLanguage { file: String, wanted: String },
+}
+
+/// Why a course that plays in its main language does not play in another.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[error("the course would not play in {language}: {message} ({place})")]
+pub struct LanguageProblem {
+    pub language: String,
+    pub message: String,
+    /// The text's id and how it reads, or the place in the course.
+    pub place: String,
+}
+
+/// Most characters of a text an error quotes.
+const MAX_QUOTED_CHARS: usize = 80;
+
+/// The first error of the course as it reads in `tag`: a translation can break
+/// a rule a text has (two answers that read the same).
+#[must_use]
+pub fn language_problem(course: &Course, tag: &str) -> Option<LanguageProblem> {
+    let shown = course_in_language(course, tag)?;
+    let issue = shown.first_error()?;
+    let text = unit_id_for_issue_path(&shown, &issue.path).map(|id| {
+        let reads = collect_units(&shown)
+            .iter()
+            .find(|unit| unit.id == id)
+            .and_then(|unit| parse_marked_text(&unit.marked()).ok())
+            .map(|text| {
+                text.text()
+                    .chars()
+                    .take(MAX_QUOTED_CHARS)
+                    .collect::<String>()
+            });
+        (id, reads)
+    });
+    Some(LanguageProblem {
+        language: tag.to_owned(),
+        message: issue.message,
+        place: match text {
+            Some((id, Some(reads))) => format!("{id}: {reads:?}"),
+            Some((id, None)) => id,
+            None => issue.path,
+        },
+    })
+}
+
+/// [`language_problem`] of the first further language that has one, for a
+/// package that holds them all.
+#[must_use]
+pub fn first_language_problem(course: &Course) -> Option<LanguageProblem> {
+    course
+        .languages
+        .iter()
+        .find_map(|language| language_problem(course, &language.tag))
 }
 
 /// Whether the player has no built-in labels in this language, so its labels
@@ -267,6 +323,117 @@ pub fn language_status(course: &Course, tag: &str) -> Option<LanguageStatus> {
     Some(status)
 }
 
+/// How deep components may stand inside each other when the text of a part is
+/// looked for. Far more than a course may have.
+const MAX_COMPONENT_DEPTH: usize = 32;
+
+/// A text of a component's copy that reads as the component does. It is not a
+/// text to translate of its own: it shows the component's translation.
+struct FollowingText {
+    id: String,
+    /// The text in marker form.
+    source: String,
+    /// The component's text.
+    from: String,
+}
+
+/// `course` with every part of a copy taken for an object of its own.
+fn without_copies(course: &Course) -> Course {
+    let mut plain = course.clone();
+    for slide in plain.slides_with_copies_mut() {
+        slide.component_copies.clear();
+    }
+    plain
+}
+
+/// The texts of copies that follow their component.
+fn following_texts(course: &Course) -> Vec<FollowingText> {
+    if !course.has_component_data() {
+        return Vec::new();
+    }
+    let listed: HashSet<String> = collect_units(course)
+        .into_iter()
+        .map(|unit| unit.id)
+        .collect();
+    let owners: HashMap<&str, &Slide> = course
+        .slides_with_copies()
+        .filter(|slide| !slide.component_copies.is_empty())
+        .map(|slide| (slide.id.as_str(), slide))
+        .collect();
+    collect_units(&without_copies(course))
+        .iter()
+        .filter(|unit| !listed.contains(&unit.id))
+        .filter_map(|unit| {
+            Some(FollowingText {
+                from: component_text(&owners, &listed, &unit.id)?,
+                source: unit.marked(),
+                id: unit.id.clone(),
+            })
+        })
+        .collect()
+}
+
+/// The text of a component that the part's text `id` is a copy of, through the
+/// components in between when a component holds a copy of another.
+fn component_text(
+    owners: &HashMap<&str, &Slide>,
+    listed: &HashSet<String>,
+    id: &str,
+) -> Option<String> {
+    let mut id = id.to_owned();
+    for _ in 0..MAX_COMPONENT_DEPTH {
+        let next = {
+            let mut parts = id.splitn(5, '/').skip(1);
+            let slide = owners.get(parts.next()?)?;
+            let object = parts.nth(1)?;
+            let rest = parts.next()?;
+            slide.component_copies.iter().find_map(|copy| {
+                let source = copy.source_of(object)?;
+                Some(format!(
+                    "component/{}/object/{source}/{rest}",
+                    copy.component
+                ))
+            })?
+        };
+        if listed.contains(&next) {
+            return Some(next);
+        }
+        id = next;
+    }
+    None
+}
+
+/// The text whose translation the text `id` shows: `id`, or the component's
+/// when it belongs to a copy that reads as its component. `None` when the
+/// course has no such text.
+#[must_use]
+pub fn translated_text_id(course: &Course, id: &str) -> Option<String> {
+    if collect_units(course).iter().any(|unit| unit.id == id) {
+        return Some(id.to_owned());
+    }
+    following_texts(course)
+        .into_iter()
+        .find(|text| text.id == id)
+        .map(|text| text.from)
+}
+
+/// For an object of a copy that reads as its component: what the ids of the
+/// component's texts start with, for `prefix`, what the object's own would
+/// (`slide/s1/object/o1/`).
+#[must_use]
+pub fn component_text_prefix(course: &Course, prefix: &str) -> Option<String> {
+    following_texts(course).iter().find_map(|text| {
+        let rest = text.id.strip_prefix(prefix)?;
+        text.from.strip_suffix(rest).map(ToOwned::to_owned)
+    })
+}
+
+/// The words of a text in marker form, without its formatting.
+#[must_use]
+pub fn plain_text(marked: &str) -> String {
+    parse_marked_text(marked).map_or_else(|_| marked.to_owned(), |text| text.text())
+}
+
 fn unused_ids(course: &Course, language: &CourseLanguage) -> Vec<String> {
     let texts: HashSet<String> = collect_units(course)
         .into_iter()
@@ -303,10 +470,24 @@ pub fn remove_unused(course: &mut Course) -> Vec<String> {
 
 /// Leave only what a published package uses: out-of-date and unused entries
 /// go, and files lose the note of what they replace (publish renames files).
+/// A package has no components, so a copy that follows one gets the
+/// component's translations as its own.
 pub fn keep_shown_only(course: &mut Course) {
     let mut languages = std::mem::take(&mut course.languages);
     if languages.is_empty() {
         return;
+    }
+    if course.has_component_data() {
+        for text in following_texts(course) {
+            for language in &mut languages {
+                if let Some(stored) = language.texts.get(&text.from).cloned() {
+                    language.texts.insert(text.id.clone(), stored);
+                } else {
+                    language.texts.remove(&text.id);
+                }
+            }
+        }
+        course.drop_components();
     }
     {
         let sources: HashMap<String, String> = collect_units(course)
@@ -389,8 +570,45 @@ pub fn course_in_language(course: &Course, tag: &str) -> Option<Course> {
             set_text(&mut out, &unit.id, &text);
         }
     }
+    for part in following_texts(course) {
+        if let (_, Some(text)) = resolve(course, language, &part.from, &part.source) {
+            set_text(&mut out, &part.id, &text);
+        }
+    }
     align_entrances(course, &mut out);
     apply_language_media(&mut out, &language.media);
+    Some(out)
+}
+
+/// The id of a package that holds only the further language `tag`: the
+/// course's id, `-` and the tag, so an LMS or LRS keeps the packages of a
+/// course apart. It is the same at every publish, whatever the capitals of the
+/// tag, and as long as a course id may be.
+fn package_id(id: &str, tag: &str) -> String {
+    let tag: String = tag
+        .chars()
+        .map(|c| {
+            if c == '_' {
+                '-'
+            } else {
+                c.to_ascii_lowercase()
+            }
+        })
+        .collect();
+    let room = MAX_COURSE_ID_CHARS.saturating_sub(tag.chars().count().saturating_add(1));
+    let id: String = id.chars().take(room).collect();
+    format!("{id}-{tag}")
+}
+
+/// The course to publish or write as one that is only in `tag`:
+/// [`course_in_language`], and a further language has a course id of its own.
+/// The main language keeps the course's.
+#[must_use]
+pub fn course_for_language_package(course: &Course, tag: &str) -> Option<Course> {
+    let mut out = course_in_language(course, tag)?;
+    if let Some(language) = course.course_language(tag) {
+        out.id = package_id(&course.id, &language.tag);
+    }
     Some(out)
 }
 
@@ -440,7 +658,8 @@ fn align_entrances(course: &Course, out: &mut Course) {
 }
 
 /// Store the translation of one text, made from what the course says now.
-/// `None` or a blank text removes it.
+/// `None` or a blank text removes it. For a text of a copy that follows its
+/// component this is the component's translation, which every such copy shows.
 ///
 /// # Errors
 /// An unknown language or text, or a translation that loses a placeholder or
@@ -455,6 +674,12 @@ pub fn set_translation(
     if course.course_language(tag).is_none() {
         return Err(no_language());
     }
+    let component = if course.has_component_data() {
+        translated_text_id(course, id)
+    } else {
+        None
+    };
+    let id = component.as_deref().unwrap_or(id);
     let Some(text) = text.filter(|text| !text.trim().is_empty()) else {
         if let Some(language) = course.course_language_mut(tag) {
             language.texts.remove(id);
@@ -615,7 +840,8 @@ pub fn import_language(
 /// The further language a translation file goes into; `None` for the main
 /// texts, which the file then replaces.
 ///
-/// `wanted` decides when it is given, then the file's target language. A course
+/// `wanted` decides when it is given; a file for another base language is refused
+/// then. Without it the file's target language decides. A course
 /// in one language always takes the file as its text. In a course with several,
 /// a file for none of them is refused, or it would replace the main texts.
 ///
@@ -630,6 +856,13 @@ pub fn import_target(
     let is_main = |tag: &str| same_language_tag(course.main_language(), tag);
     let short = |tag: &str| tag.chars().take(64).collect::<String>();
     if let Some(tag) = wanted {
+        let file = doc.target_language.trim();
+        if !file.is_empty() && !same_base_language(file, tag) {
+            return Err(LanguageError::OtherLanguage {
+                file: short(file),
+                wanted: short(tag),
+            });
+        }
         return match known(tag) {
             Some(found) => Ok(Some(found)),
             None if is_main(tag) => Ok(None),
@@ -648,11 +881,26 @@ pub fn import_target(
         .ok_or_else(|| LanguageError::NotOffered(short(tag)))
 }
 
+/// Whether two tags are of one language: `fr` and `fr-CA`.
+fn same_base_language(a: &str, b: &str) -> bool {
+    let base = |tag: &str| {
+        tag.split(['-', '_'])
+            .next()
+            .unwrap_or_default()
+            .to_ascii_lowercase()
+    };
+    base(a) == base(b)
+}
+
 /// What sort of text an id names, without the ids in it: two texts with the
-/// same words are the same text only within one sort.
+/// same words are the same text only within one sort. In a question that is
+/// what stands after the id of the answer (`choice/c1/picture/alt`), or else
+/// the list the answer is in (`choice/c1`, `accepted/0`).
 fn kind_of(id: &str) -> &str {
     if let Some((_, question)) = id.split_once("/question/") {
-        return question.split('/').next().unwrap_or(question);
+        let mut parts = question.splitn(3, '/');
+        let list = parts.next().unwrap_or(question);
+        return parts.nth(1).unwrap_or(list);
     }
     id.rsplit('/')
         .find(|part| !part.chars().all(|c| c.is_ascii_digit()))
@@ -800,9 +1048,12 @@ fn carry_files(
     }
 }
 
-fn slide_ids(slide: &Slide) -> (Vec<(String, String)>, Vec<(String, String)>) {
+/// Every text of a slide, the parts of copies included, and its media slots.
+fn slide_ids(course: &Course, slide: &Slide) -> (Vec<(String, String)>, Vec<(String, String)>) {
+    let mut plain = slide.clone();
+    plain.component_copies.clear();
     let mut units = Vec::new();
-    collect_slide_units(&mut units, slide);
+    collect_slide_units(&mut units, course, &plain);
     (
         units
             .iter()
@@ -815,6 +1066,14 @@ fn slide_ids(slide: &Slide) -> (Vec<(String, String)>, Vec<(String, String)>) {
     )
 }
 
+/// The component's text for each text of a copy that follows it.
+fn following_ids(course: &Course) -> HashMap<String, String> {
+    following_texts(course)
+        .into_iter()
+        .map(|text| (text.id, text.from))
+        .collect()
+}
+
 /// What the further languages hold for one slide, to travel with a copy of
 /// it. Empty when the course is in one language.
 #[must_use]
@@ -822,14 +1081,16 @@ pub fn languages_of_slide(course: &Course, slide: &Slide) -> Vec<CourseLanguage>
     if course.languages.is_empty() {
         return Vec::new();
     }
-    let (texts, slots) = slide_ids(slide);
+    let (texts, slots) = slide_ids(course, slide);
+    let following = following_ids(course);
+    let source = |id: &String| following.get(id).unwrap_or(id).clone();
     course
         .languages
         .iter()
         .map(|language| CourseLanguage {
             texts: texts
                 .iter()
-                .filter_map(|(id, _)| Some((id.clone(), language.texts.get(id)?.clone())))
+                .filter_map(|(id, _)| Some((id.clone(), language.texts.get(&source(id))?.clone())))
                 .collect(),
             media: slots
                 .iter()
@@ -843,7 +1104,8 @@ pub fn languages_of_slide(course: &Course, slide: &Slide) -> Vec<CourseLanguage>
 
 /// Bring the translations of a pasted slide: `source` as it was copied, with
 /// what [`languages_of_slide`] gave, and `pasted_id`, its copy in `course`.
-/// Only the languages both courses have come along.
+/// Only the languages both courses have come along. The translation of a copy
+/// that follows a component goes to the component, unless that has one.
 pub fn paste_slide_languages(
     course: &mut Course,
     source: &Slide,
@@ -854,8 +1116,9 @@ pub fn paste_slide_languages(
         return;
     };
     // The copy has the same texts in the same order under new ids.
-    let (from_texts, from_slots) = slide_ids(source);
-    let (to_texts, to_slots) = slide_ids(pasted);
+    let (from_texts, from_slots) = slide_ids(course, source);
+    let (to_texts, to_slots) = slide_ids(course, pasted);
+    let following = following_ids(course);
     for coming in languages {
         let Some(language) = course.course_language_mut(&coming.tag) else {
             continue;
@@ -865,7 +1128,14 @@ pub fn paste_slide_languages(
                 if was == now
                     && let Some(text) = coming.texts.get(from)
                 {
-                    language.texts.insert(to.clone(), text.clone());
+                    if let Some(component) = following.get(to) {
+                        language
+                            .texts
+                            .entry(component.clone())
+                            .or_insert_with(|| text.clone());
+                    } else {
+                        language.texts.insert(to.clone(), text.clone());
+                    }
                 }
             }
         }
