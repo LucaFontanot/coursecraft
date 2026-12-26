@@ -226,3 +226,114 @@ fn restarting_the_course_keeps_the_language() {
     player.handle(&Input::Click { object: "b".into() });
     assert_eq!(player.state().language.as_deref(), Some("it"));
 }
+
+#[test]
+fn a_time_that_fired_does_not_fire_again_when_the_clip_starts_over() {
+    let mut main = main_course();
+    main.scenes[0].slides[0].triggers.push(
+        serde_json::from_value(json!({
+            "when": { "event": "media_reaches", "object": "clip", "ms": 1500 },
+            "action": { "action": "set_variable", "variable": "hits", "op": "add", "value": 1 }
+        }))
+        .unwrap(),
+    );
+    main.scenes[0].slides[0].triggers.push(
+        serde_json::from_value(json!({
+            "when": { "event": "media_reaches", "object": "clip", "ms": 3000 },
+            "action": { "action": "set_variable", "variable": "hits", "op": "add", "value": 10 }
+        }))
+        .unwrap(),
+    );
+    let other = italian(&main);
+    let mut player = started(&main);
+    let at = |player: &mut Player<'_>, at_ms: f64| {
+        player.handle(&Input::MediaTime {
+            object: "clip".into(),
+            at_ms,
+        });
+        player.value("hits")
+    };
+    assert_eq!(at(&mut player, 1600.0), Some(Value::Number(1.0)));
+    player.change_language(&other).unwrap();
+    assert_eq!(at(&mut player, 100.0), Some(Value::Number(1.0)));
+    assert_eq!(at(&mut player, 1600.0), Some(Value::Number(1.0)));
+    assert_eq!(at(&mut player, 3100.0), Some(Value::Number(11.0)));
+}
+
+#[test]
+fn a_word_two_blanks_share_in_one_language_is_right_in_both() {
+    let main = main_course();
+    let mut other = italian(&main);
+    other.scenes[0].slides[2]
+        .question
+        .as_mut()
+        .unwrap()
+        .word_bank_text = "Un {gatto} e un {gatto}".to_owned();
+    let answer = |shown: &Course, fills: [usize; 2]| {
+        let mut state = started(&main).into_state();
+        state.slide = 2;
+        state.word_bank = fills.iter().copied().map(Some).collect();
+        state.word_bank_order = vec![0, 1, 2];
+        let mut player = Player::resume(&main, state).unwrap();
+        if !std::ptr::eq(shown, &main) {
+            player.change_language(shown).unwrap();
+        }
+        player.handle(&Input::Submit);
+        (
+            player.state().answers["q2"].correct,
+            player.state().last_response.clone(),
+        )
+    };
+    let words = |a: &str, b: &str| Some(LearnerResponse::Words(vec![a.into(), b.into()]));
+    // Each word is in the other's blank: right as it reads, and reported so.
+    assert_eq!(answer(&other, [1, 0]), (true, words("cat", "mat")));
+    assert_eq!(answer(&other, [0, 2]), (false, words("cat", "cup")));
+    assert_eq!(answer(&main, [1, 0]), (false, words("mat", "cat")));
+}
+
+#[test]
+fn a_word_two_blanks_share_in_the_main_language_only_is_reported_as_graded() {
+    let mut main = main_course();
+    main.scenes[0].slides[2]
+        .question
+        .as_mut()
+        .unwrap()
+        .word_bank_text = "A {cat} and a {cat}".to_owned();
+    let other = italian(&main);
+    let mut state = started(&main).into_state();
+    state.slide = 2;
+    state.word_bank = vec![Some(1), Some(0)];
+    state.word_bank_order = vec![0, 1, 2];
+    let mut player = Player::resume(&main, state).unwrap();
+    player.change_language(&other).unwrap();
+    player.handle(&Input::Submit);
+    assert!(!player.state().answers["q2"].correct);
+    assert_eq!(
+        player.state().last_response,
+        Some(LearnerResponse::Words(vec![
+            "gatto".into(),
+            "tappeto".into()
+        ]))
+    );
+}
+
+#[test]
+fn a_failed_change_keeps_the_saved_language_until_the_learner_picks_one() {
+    let main = main_course();
+    let mut broken = italian(&main);
+    broken.scenes[0].slides[1].id = "else".to_owned();
+    let mut state = started(&main).into_state();
+    state.language = Some("it".to_owned());
+    let mut player = Player::resume(&main, state).unwrap();
+    assert!(player.change_language(&broken).is_err());
+    assert_eq!(player.state().language.as_deref(), Some("it"));
+    let effects = player.change_language(&main).unwrap();
+    assert_eq!(player.state().language, None);
+    assert_eq!(
+        effects,
+        [Effect::LanguageChanged {
+            language: "en".into()
+        }]
+    );
+    assert!(player.change_language(&main).unwrap().is_empty());
+}

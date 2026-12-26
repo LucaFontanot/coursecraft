@@ -535,7 +535,7 @@ impl<'c> Player<'c> {
         // stream is unchanged; hosts read it from the player state.
         let reported = self.reported_question(&slide.id, question);
         let entry = self.reported_entry(question, reported);
-        self.st.last_response = Some(learner_response(
+        let response = learner_response(
             reported,
             correct,
             &self.st.selected,
@@ -545,7 +545,8 @@ impl<'c> Player<'c> {
             &self.st.word_bank,
             &self.st.hotspot_markers,
             &self.st.drops,
-        ));
+        );
+        self.st.last_response = Some(self.reported_response(question, reported, response));
         let kind = question.kind;
         let limit = question.attempts;
         let choice_ids: Vec<String> = question.choices.iter().map(|c| c.id.clone()).collect();

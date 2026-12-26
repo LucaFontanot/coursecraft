@@ -8,7 +8,7 @@ use coursecraft_course::{
 };
 
 use super::parse_numeric_entry;
-use crate::{Effect, MediaPlaybackState, Player};
+use crate::{CueProgress, Effect, LearnerResponse, MediaPlaybackState, Player};
 
 /// The file a media object plays.
 fn media_file(object: &Object) -> Option<&str> {
@@ -83,7 +83,7 @@ impl<'c> Player<'c> {
     /// `course` has errors or is not the same course; nothing changes then.
     pub fn change_language(&mut self, course: &'c Course) -> Result<Vec<Effect>, Vec<Issue>> {
         if std::ptr::eq(self.course, course) {
-            return Ok(Vec::new());
+            return Ok(self.language_already_shown());
         }
         Self::refuse_unresolved_masters(course)?;
         if let Some(issue) = course.first_error() {
@@ -107,9 +107,7 @@ impl<'c> Player<'c> {
         self.reach_buf = Vec::new();
         self.course = course;
         self.slides = slides;
-        self.st.language = (!std::ptr::eq(course, self.report))
-            .then(|| course.language.clone())
-            .flatten();
+        self.st.language = self.shown_language();
         self.refresh_slide_cache();
         self.keep_watched_builtins(&seen);
 
@@ -120,6 +118,27 @@ impl<'c> Player<'c> {
             language: course.main_language().to_owned(),
         });
         Ok(out)
+    }
+
+    /// The further language shown; `None` for the main one.
+    fn shown_language(&self) -> Option<String> {
+        (!std::ptr::eq(self.course, self.report))
+            .then(|| self.course.language.clone())
+            .flatten()
+    }
+
+    /// The learner picks the language that is shown. The progress may name
+    /// another one, which could not be shown when it was read: from here on it
+    /// names this one.
+    fn language_already_shown(&mut self) -> Vec<Effect> {
+        let shown = self.shown_language();
+        if self.st.language == shown {
+            return Vec::new();
+        }
+        self.st.language = shown;
+        vec![Effect::LanguageChanged {
+            language: self.course.main_language().to_owned(),
+        }]
     }
 
     /// Titles that read otherwise now are no change a trigger should see; the
@@ -153,12 +172,21 @@ impl<'c> Player<'c> {
     }
 
     /// Stop `objects`; the ones the learner or the author had not paused are
-    /// to start again.
+    /// to start again. The cues and times that fired already do not fire again
+    /// when the new file passes them.
     fn stop_replaced(&mut self, objects: &[String], out: &mut Vec<Effect>) -> Vec<String> {
         let mut playing = Vec::new();
         for object in objects {
             let paused = self.st.media_playback.get(object) == Some(&MediaPlaybackState::Paused);
+            let fired = self.st.cue_progress.remove(object).map(|p| p.fired);
             self.stop_media(object, out);
+            if let Some(fired) = fired.filter(|fired| !fired.is_empty()) {
+                let progress = CueProgress {
+                    fired,
+                    ..CueProgress::default()
+                };
+                self.st.cue_progress.insert(object.clone(), progress);
+            }
             if !paused {
                 playing.push(object.clone());
             }
@@ -204,6 +232,42 @@ impl<'c> Player<'c> {
             .play_slide(slide)
             .and_then(|slide| slide.question.as_ref())
             .unwrap_or(question)
+    }
+
+    /// A word bank answer as it is reported: the main language's words, right
+    /// in the blanks where the shown language's are. Two blanks may take the
+    /// same word in one language only, so the words alone could say another
+    /// thing than the grade; a wrong word that would read as right is reported
+    /// as the learner saw it.
+    pub(super) fn reported_response(
+        &self,
+        shown: &Question,
+        main: &Question,
+        response: LearnerResponse,
+    ) -> LearnerResponse {
+        let LearnerResponse::Words(words) = response else {
+            return response;
+        };
+        if std::ptr::eq(self.course, self.report) {
+            return LearnerResponse::Words(words);
+        }
+        let (blanks, bank) = (shown.word_bank_blanks(), shown.word_bank_words());
+        let right = main.word_bank_blanks();
+        let reported = words.into_iter().enumerate().map(|(i, word)| {
+            let fill = self.st.word_bank.get(i).copied().flatten();
+            let seen = fill.and_then(|index| bank.get(index));
+            let Some(answer) = right.get(i) else {
+                return word;
+            };
+            if seen.is_some() && seen == blanks.get(i) {
+                answer.clone()
+            } else if word == *answer {
+                seen.cloned().unwrap_or(word)
+            } else {
+                word
+            }
+        });
+        LearnerResponse::Words(reported.collect())
     }
 
     /// A typed answer as it is reported. An answer the shown language accepts
