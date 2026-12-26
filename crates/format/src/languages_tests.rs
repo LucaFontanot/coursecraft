@@ -179,3 +179,67 @@ fn a_person_types_plain_words_unless_the_text_has_several_formatted_parts() {
     assert_eq!(editable_text(two, two), two);
     assert_eq!(from_editable(two, two), two);
 }
+
+#[test]
+fn every_translation_file_of_a_language_comes_back_into_it() {
+    use crate::translation::{TranslationFormat, export_translation, parse_translation};
+    let mut c = course(json!({ "id": "s1", "title": "Salt & oil" }));
+    let id = "slide/s1/title";
+    set_translation(
+        &mut c,
+        "it",
+        id,
+        Some(
+            "Sale &amp; <olio>"
+                .replace('<', "&lt;")
+                .replace('>', "&gt;")
+                .as_str(),
+        ),
+    )
+    .unwrap();
+    for format in [
+        TranslationFormat::Xliff12,
+        TranslationFormat::Xliff2,
+        TranslationFormat::Csv,
+    ] {
+        let text = export_translation(&c, "it", format).unwrap();
+        let doc = parse_translation(text.as_bytes()).unwrap();
+        let mut back = c.clone();
+        back.languages[0].texts.clear();
+        let wanted = (format == TranslationFormat::Csv).then_some("it");
+        let tag = import_target(&back, wanted, &doc).unwrap().unwrap();
+        let report = import_language(&mut back, &tag, &doc).unwrap();
+        assert_eq!(report.applied, 1, "{format:?}");
+        assert_eq!(back, c, "{format:?}");
+    }
+}
+
+#[test]
+fn an_out_of_date_translation_is_not_exported() {
+    let mut c = course(json!({ "id": "s1", "title": "Hello" }));
+    set_translation(&mut c, "it", "slide/s1/title", Some("Ciao")).unwrap();
+    c.scenes[0].slides[0].title = "Goodbye".to_owned();
+    let format = crate::translation::TranslationFormat::Xliff12;
+    let text = crate::translation::export_translation(&c, "it", format).unwrap();
+    assert!(!text.contains("Ciao"));
+}
+
+#[test]
+fn a_file_for_no_language_of_the_course_is_refused() {
+    let mut c = course(json!({ "id": "s1", "title": "Hello" }));
+    let mut doc = parse_xliff(crate::xliff::export_xliff(&c, "de").unwrap().as_bytes()).unwrap();
+    assert!(matches!(
+        import_target(&c, None, &doc),
+        Err(LanguageError::NotOffered(_))
+    ));
+    assert_eq!(
+        import_target(&c, Some("IT"), &doc),
+        Ok(Some("it".to_owned()))
+    );
+    assert_eq!(import_target(&c, Some("en"), &doc), Ok(None));
+    doc.target_language.clear();
+    assert_eq!(import_target(&c, None, &doc), Err(LanguageError::Unclear));
+    // A course in one language takes any file, as it always did.
+    c.languages.clear();
+    assert_eq!(import_target(&c, None, &doc), Ok(None));
+}

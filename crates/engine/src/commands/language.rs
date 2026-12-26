@@ -39,7 +39,7 @@ pub(crate) fn moves_translations(course: &Course, command: &str) -> bool {
     !course.languages.is_empty() && MOVES_TEXTS.contains(&command)
 }
 
-fn refused(error: LanguageError) -> EngineError {
+pub(super) fn refused(error: LanguageError) -> EngineError {
     match error {
         LanguageError::NoLanguage(_) | LanguageError::NoText(_) | LanguageError::NoSlot(_) => {
             EngineError::NotFound(error.to_string())

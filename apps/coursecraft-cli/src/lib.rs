@@ -512,6 +512,10 @@ enum Cmd {
         course: PathBuf,
         /// Input translation file.
         xliff: PathBuf,
+        /// Further language of the course the file goes into. Without it, the
+        /// file's own target language, when the course has it.
+        #[arg(long)]
+        language: Option<String>,
         /// Output course.json, .ccraft or directory (never the input).
         #[arg(short, long)]
         out: PathBuf,
@@ -3083,12 +3087,26 @@ fn print_import_report(report: &coursecraft_format::xliff::ImportReport) {
     }
 }
 
-fn run_import_xliff(course: PathBuf, xliff: PathBuf, out: PathBuf) -> Res<ExitCode> {
+fn run_import_xliff(
+    course: PathBuf,
+    xliff: PathBuf,
+    language: Option<&str>,
+    out: PathBuf,
+) -> Res<ExitCode> {
     refuse_input_as_output(&course, &out)?;
     let loaded = load_project_any(&course)?;
     let bytes = std::fs::read(&xliff).map_err(|e| format!("{}: {e}", xliff.display()))?;
     let doc = parse_translation(&bytes).map_err(|e| format!("{}: {e}", xliff.display()))?;
-    let (translated, report) = coursecraft_format::xliff::apply_xliff(&loaded.course, &doc);
+    let target = coursecraft_format::languages::import_target(&loaded.course, language, &doc)
+        .map_err(|e| e.to_string())?;
+    let (translated, report) = if let Some(tag) = &target {
+        let mut course = loaded.course.clone();
+        let report = coursecraft_format::languages::import_language(&mut course, tag, &doc)
+            .map_err(|e| e.to_string())?;
+        (course, report)
+    } else {
+        coursecraft_format::xliff::apply_xliff(&loaded.course, &doc)
+    };
     if let Some(issue) = translated
         .validate()
         .into_iter()
@@ -3102,6 +3120,9 @@ fn run_import_xliff(course: PathBuf, xliff: PathBuf, out: PathBuf) -> Res<ExitCo
         ));
     }
     write_course_output(&out, &translated, &loaded.media)?;
+    if let Some(tag) = &target {
+        println!("Language: {tag}. The main language stays as it was.");
+    }
     print_import_report(&report);
     let skipped = !report.source_changed.is_empty() || !report.placeholder_mismatch.is_empty();
     Ok(if skipped {
@@ -5245,7 +5266,12 @@ fn run(cli: Cli) -> Res<ExitCode> {
             format,
             out,
         } => run_export_xliff(course, target_language, &format, out),
-        Cmd::ImportXliff { course, xliff, out } => run_import_xliff(course, xliff, out),
+        Cmd::ImportXliff {
+            course,
+            xliff,
+            language,
+            out,
+        } => run_import_xliff(course, xliff, language.as_deref(), out),
         Cmd::Render {
             course,
             slide,

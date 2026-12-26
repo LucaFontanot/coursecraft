@@ -12,7 +12,7 @@ pub fn show_translation_windows(
     ctx: &egui::Context,
     requests: &mut Vec<EditorRequest>,
 ) {
-    crate::languages::show_languages_window(editor, ctx);
+    crate::languages::show_languages_window(editor, ctx, requests);
     show_export_prompt(editor, ctx, requests);
     show_report(editor, ctx);
 }
@@ -105,6 +105,14 @@ pub fn import_report_text(report: &serde_json::Value) -> String {
         "Applied {n} unit.",
         "Applied {n} units.",
     );
+    if let Some(tag) = report.get("language").and_then(serde_json::Value::as_str) {
+        let name = coursecraft_course::language_own_name(tag).unwrap_or(tag);
+        text.push('\n');
+        text.push_str(&crate::i18n::translate_with(
+            "The texts went into {language}. The main language stays as it was.",
+            &[("language", name)],
+        ));
+    }
     for (label, key) in [
         ("Missing target", "missing_target"),
         ("Source changed", "source_changed"),

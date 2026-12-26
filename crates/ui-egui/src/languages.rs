@@ -16,9 +16,9 @@ use coursecraft_render::{CONTROL_COMPACT, SlideTransform};
 use egui::{Button, Label, Rect, RichText, ScrollArea, TextEdit, Ui, pos2, vec2};
 use serde_json::json;
 
-use crate::Editor;
 use crate::dialog::{self, Actions, Dialog};
 use crate::i18n::{format_integer, translate_with};
+use crate::{Editor, EditorRequest};
 
 /// Height of one text of the list: its place, the main text and the field.
 const TEXT_ROW: f32 = 76.0;
@@ -487,7 +487,11 @@ fn text_row(
 }
 
 /// The Languages window, when open.
-pub(crate) fn show_languages_window(editor: &mut Editor, ctx: &egui::Context) {
+pub(crate) fn show_languages_window(
+    editor: &mut Editor,
+    ctx: &egui::Context,
+    requests: &mut Vec<EditorRequest>,
+) {
     if !editor.ui.languages.open {
         return;
     }
@@ -505,6 +509,7 @@ pub(crate) fn show_languages_window(editor: &mut Editor, ctx: &egui::Context) {
     let tag = chosen.unwrap_or_default();
     let mut open = true;
     let mut closed = false;
+    let mut import_clicked = false;
     let mut edits = Vec::new();
     Dialog::new(
         crate::tl!("Languages"),
@@ -527,14 +532,17 @@ pub(crate) fn show_languages_window(editor: &mut Editor, ctx: &egui::Context) {
                 texts_list(editor, ui, &tag, &mut edits);
             }
         });
-        let (export, action) = dialog.actions_with(Actions::close(), |ui| {
-            let desktop = editor.file_ops_available;
-            ui.add_enabled(
-                desktop && !tag.is_empty(),
-                Button::new(crate::tl!("Export translation…")),
-            )
-            .clicked()
+        let ((export, import), action) = dialog.actions_with(Actions::close(), |ui| {
+            let ready = editor.file_ops_available && !tag.is_empty();
+            let export = ui
+                .add_enabled(ready, Button::new(crate::tl!("Export translation…")))
+                .clicked();
+            let import = ui
+                .add_enabled(ready, Button::new(crate::tl!("Import translation…")))
+                .clicked();
+            (export, import)
         });
+        import_clicked = import;
         if export {
             editor.ui.translation_target_language.clone_from(&tag);
             editor.ui.show_export_translation = true;
@@ -543,6 +551,12 @@ pub(crate) fn show_languages_window(editor: &mut Editor, ctx: &egui::Context) {
     });
     for edit in edits {
         apply(editor, &tag, edit);
+    }
+    if import_clicked {
+        store_drafts(editor, &tag);
+        requests.push(EditorRequest::ImportTranslation {
+            language: Some(tag.clone()),
+        });
     }
     if closed || !open {
         editor.ui.languages.open = !may_close(editor, &tag);

@@ -725,7 +725,9 @@ fn section_detail(
                 desktop,
                 disabled,
             ) {
-                *pick = Some(Pick::Request(EditorRequest::ImportTranslation));
+                *pick = Some(Pick::Request(EditorRequest::ImportTranslation {
+                    language: None,
+                }));
             }
             if choice(
                 ui,

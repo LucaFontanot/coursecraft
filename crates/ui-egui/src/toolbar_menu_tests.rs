@@ -662,8 +662,10 @@ fn file_import_menu_lists_all_seven_items_in_order_and_triggers_actions() {
         .expect("Translation (XLIFF)…");
     let reqs = h.click_at_requests(pos);
     assert!(
-        reqs.iter()
-            .any(|r| matches!(r, crate::EditorRequest::ImportTranslation)),
+        reqs.iter().any(|r| matches!(
+            r,
+            crate::EditorRequest::ImportTranslation { language: None }
+        )),
         "expected ImportTranslation request, got {reqs:?}"
     );
 

@@ -963,7 +963,7 @@ fn show_menu_bar_items(
                 .on_disabled_hover_text(tl!(FILE_OPS_DISABLED_MSG))
                 .clicked()
             {
-                requests.push(EditorRequest::ImportTranslation);
+                requests.push(EditorRequest::ImportTranslation { language: None });
                 ui.close();
             }
             if ui

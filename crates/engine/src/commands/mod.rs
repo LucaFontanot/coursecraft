@@ -513,7 +513,7 @@ static REGISTRY: &[Command] = &[
         label: "Import translation",
         menu: "",
         shortcut: None,
-        params: r#"{"xliff": string}"#,
+        params: r#"{"xliff": string, "language"?: string}"#,
         mutates: true,
         scope: UndoScope::FullCourse,
         slide_validation: false,

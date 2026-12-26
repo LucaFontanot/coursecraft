@@ -102,6 +102,10 @@ pub enum LanguageError {
     TooLong(String),
     #[error("{0}: {1}")]
     Markers(String, String),
+    #[error("the course has several languages: say which one the file is for")]
+    Unclear,
+    #[error("the course has no language {0:?}: add it first, or say which one the file is for")]
+    NotOffered(String),
 }
 
 /// Whether the player has no built-in labels in this language, so its labels
@@ -606,6 +610,42 @@ pub fn import_language(
         language.texts.extend(found);
     }
     Ok(report)
+}
+
+/// The further language a translation file goes into; `None` for the main
+/// texts, which the file then replaces.
+///
+/// `wanted` decides when it is given, then the file's target language. A course
+/// in one language always takes the file as its text. In a course with several,
+/// a file for none of them is refused, or it would replace the main texts.
+///
+/// # Errors
+/// When the course does not have the language, or it cannot be told.
+pub fn import_target(
+    course: &Course,
+    wanted: Option<&str>,
+    doc: &XliffDocument,
+) -> Result<Option<String>, LanguageError> {
+    let known = |tag: &str| course.course_language(tag).map(|found| found.tag.clone());
+    let is_main = |tag: &str| same_language_tag(course.main_language(), tag);
+    let short = |tag: &str| tag.chars().take(64).collect::<String>();
+    if let Some(tag) = wanted {
+        return match known(tag) {
+            Some(found) => Ok(Some(found)),
+            None if is_main(tag) => Ok(None),
+            None => Err(LanguageError::NoLanguage(short(tag))),
+        };
+    }
+    let tag = doc.target_language.trim();
+    if course.languages.is_empty() || (!tag.is_empty() && is_main(tag)) {
+        return Ok(None);
+    }
+    if tag.is_empty() {
+        return Err(LanguageError::Unclear);
+    }
+    known(tag)
+        .map(Some)
+        .ok_or_else(|| LanguageError::NotOffered(short(tag)))
 }
 
 /// What sort of text an id names, without the ids in it: two texts with the
