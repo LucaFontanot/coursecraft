@@ -15,7 +15,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | Layer options: pause base, block base clicks, hide at end, hide other layers | `@pause`, `@modal`, `@hideEnd`, `@stop` | ✅ | |
 | Layer options: seek | `@seek` | ✅ | → `allow_seek` |
 | Layer shown as a dialog | `@presentAs`, `@labeledBy`, `@describedBy` | 🟡 | → `presentation`, `dialog_label`, `dialog_description`; no sample of a dialog yet |
-| Layer options: always on top | `@top` | — | Its meaning is not settled |
+| Layer options: always on top | `@top` | — | Its meaning is not known; `@stop` is what hides the other layers |
 | Transitions | `trans` + `fade`/`push`/`cover`/`wipe`/`zoom`/`none`, `@dur`, `@dir` | ✅ | |
 | Revisit behaviour | `@resetMode` | ✅ | → `revisit` on slides and layers |
 | Advance mode | `@advMode` | — | |
@@ -84,7 +84,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@stop` | 405 (10) | bool | Hide the other layers when this one shows (published `hideOthers`: `never` when false) → `hide_other_layers` | ✅ | mapped |
 | `@stopInheritable` | 22 (2) | bool |  | ❓ | ignored |
 | `@timeManagerVisibilityLocked` | 405 (10) | bool | Editor timeline panel lock | 🟡 | ignored |
-| `@top` | 405 (10) | bool | Hide other layers when shown | 🟡 | ignored |
+| `@top` | 405 (10) | bool |  | ❓ | ignored |
 | `@typeName` | 405 (10) | empty | Feedback kind | 🟡 | ignored |
 | `@verG` | 405 (10) | guid | Version GUID, changes on every save | ✅ | ignored |
 
@@ -266,7 +266,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@stateG` | 562 (21) | guid | State reference | ❓ | ignored |
 | `@stop` | 562 (21) | bool | Hide the other layers when this one shows (published `hideOthers`: `never` when false) → `hide_other_layers` | ✅ | mapped |
 | `@timeManagerVisibilityLocked` | 562 (21) | bool | Editor timeline panel lock | 🟡 | ignored |
-| `@top` | 562 (21) | bool | Hide other layers when shown | 🟡 | ignored |
+| `@top` | 562 (21) | bool |  | ❓ | ignored |
 | `@typeName` | 562 (21) | empty | Editor type name | ❓ | ignored |
 | `@verG` | 562 (21) | guid | Version GUID, changes on every save | ✅ | ignored |
 

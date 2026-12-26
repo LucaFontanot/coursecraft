@@ -92,6 +92,20 @@ mod tests {
         assert!(check_folder(&root.join("src")).is_err());
     }
 
+    #[cfg(unix)]
+    #[test]
+    fn a_link_into_the_repository_is_refused() {
+        let base = std::env::temp_dir().join(format!("story-inspect-{}", std::process::id()));
+        std::fs::create_dir_all(&base).unwrap();
+        let link = base.join("link");
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        std::os::unix::fs::symlink(root, &link).unwrap();
+        let refused = check_folder(&link.join("new"));
+        let _ = std::fs::remove_file(&link);
+        let _ = std::fs::remove_dir(&base);
+        assert!(refused.is_err_and(|e| e.contains("git repository")));
+    }
+
     #[test]
     fn the_arguments_say_what_to_do() {
         let run = |args: &[&str]| run(args.iter().map(|a| (*a).to_string()));

@@ -250,11 +250,11 @@ token_enum! {
     BtnPhAutoFit {
         /// `def`: Unset: the layout placeholder's applies.
         ///
-        /// 🟡 Import: mapped.
+        /// 🟡 Import: ignored.
         Def = "def",
         /// `none`: Do not autofit.
         ///
-        /// 🟡 Import: mapped.
+        /// 🟡 Import: ignored.
         None = "none",
     }
 }
@@ -392,9 +392,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         acc: Flag = "acc",
-        /// `@autoFit`: What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies)
+        /// `@autoFit`: What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies). A text box that resizes wraps its lines; the rest is reported, since how the saved sizes relate to it depends on project flags not yet known (`UseNewAutofitDefaults`, `autofitUpgraded`)
         ///
-        /// 🟡 Import: mapped. Seen as: token.
+        /// 🟡 Import: reported. Seen as: token.
         auto_fit: BtnPhAutoFit = "autoFit",
         /// `@builtInDefaultTextScaleFactor`: ❓ Not studied yet.
         ///
@@ -1526,19 +1526,19 @@ token_enum! {
     PhAutoFit {
         /// `def`: Unset: the layout placeholder's applies.
         ///
-        /// 🟡 Import: mapped.
+        /// 🟡 Import: ignored.
         Def = "def",
         /// `none`: Do not autofit.
         ///
-        /// 🟡 Import: mapped.
+        /// 🟡 Import: ignored.
         None = "none",
-        /// `resize`: Resize the shape to fit its text → `grow`.
+        /// `resize`: Resize the shape to fit its text.
         ///
-        /// 🟡 Import: mapped.
+        /// 🟡 Import: reported.
         Resize = "resize",
-        /// `shrink`: Shrink the text on overflow → `shrink`.
+        /// `shrink`: Shrink the text on overflow.
         ///
-        /// 🟡 Import: mapped.
+        /// 🟡 Import: reported.
         Shrink = "shrink",
     }
 }
@@ -1720,9 +1720,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         acc: Flag = "acc",
-        /// `@autoFit`: What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies)
+        /// `@autoFit`: What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies). A text box that resizes wraps its lines; the rest is reported, since how the saved sizes relate to it depends on project flags not yet known (`UseNewAutofitDefaults`, `autofitUpgraded`)
         ///
-        /// 🟡 Import: mapped. Seen as: token.
+        /// 🟡 Import: reported. Seen as: token.
         auto_fit: PhAutoFit = "autoFit",
         /// `@builtInDefaultTextScaleFactor`: ❓ Not studied yet.
         ///

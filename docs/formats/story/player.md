@@ -123,7 +123,7 @@ Per target:
 | Chrome strip | `player.show_bar`, `show_nav`, `show_menu`, `show_seekbar`, `show_speed`, `show_fullscreen`, `show_title`, `show_volume`, `show_captions`, `show_transcript`, `logo` | Player › Features |
 | Layout, cover | `player.layout` (classic / sidebar: the menu column stays open at the left), `player.cover` (the course image behind the Play button) | Player › Features, Course Info |
 | Navigation | `player.navigation` (free / restricted / locked), `player.next_requires`, `player.seekbar` (free / locked / until the timeline ends) | Player window |
-| Per slide | `slide.player`: `show_bar`, `show_nav`, `show_seekbar`, `show_menu`, `next_requires` | Slide properties, Use on all slides |
+| Per slide | `slide.player`: `show_bar`, `show_nav`, `show_seekbar`, `show_menu`, `show_submit`, `swipe_prev`, `swipe_next`, `next_requires` | Slide properties, Use on all slides |
 | Chrome colours | `theme.player.bar`, `theme.player.bar_text` | Theme dialog › Player chrome |
 | Theme | `theme.accent`, `background`, `text`, `font`, `heading_font`, `palette` (up to 12 named colours); `text_styles` | Theme dialog |
 | Strings, language | `strings` (overrides for 64 chrome strings), `language` | Course Info › Language; Player › Text labels |
@@ -149,8 +149,9 @@ and no chrome font of its own; the model holds the bar fill and bar text colours
 | `themeKind` | ✅ `light` picks the light preset | `theme.player.mode: light` with the preset's bar colours; the player's own colours (`customColors`, colour schemes) are not imported: CourseCraft's presets set them and the author changes them freely |
 | `playerProps.xml` options | ✅ the ones with a field | `show_bar` (`bottombar_enabled`), `show_volume`, `show_seekbar`, `show_captions`, `show_speed`, `show_fullscreen`, `seekbar` (`readonly`: locked; with `readonlyOnce`: until the timeline ends), `layout: sidebar` (sidebar on, at the left, not closed), `show_menu` (the `outline` tab), `show_transcript` (the `transcript` tab), `navigation` (`flow` restricted or locked) |
 | `navData` per slide | ✅ for Previous and Next (only when both are off), Submit (on slides with a question), menu and the two swipes; `@seek` ❌ (a published package keeps the seekbar where it is `false`) | `slide.player` turns those controls off |
-| Resources, glossary | ❌ | empty |
-| LMS publish settings | ✅ standard and reported status; never server names, accounts or passwords | `editor.last_publish.standard`, `lms_status` |
+| Resources | ✅ an entry with a title and a web or mail address, unless the Resources tab is off; files are reported | `resources` |
+| Glossary | ❌ no sample has a term | empty |
+| LMS publish settings | ✅ standard and reported status, each with a line in the report on what the LMS will be told; never server names, accounts or passwords | `editor.last_publish.standard`, `lms_status` |
 
 An imported course opens with the controls the project's player shows, the side menu when the
 project keeps it open at the left, and the light or dark preset. The course title in the sidebar,

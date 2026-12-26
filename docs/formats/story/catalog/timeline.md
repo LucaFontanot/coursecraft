@@ -16,7 +16,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | Straight motion path | `linePath` | ✅ | Two points, relative or absolute (`relativeStart`), with orient and there and back; a reversed path started by its object becomes the entrance |
 | Curved, turning, freeform, shape paths | `arcPath`, `turnPath`, `customPath`, `shapePath` | 🟡 | Curves through points, freeform polylines, turns and circles, with orient, reverse, there and back and absolute start; arcs, other shapes and rotated paths are reported |
 | Cue points | `markers/marker` | ✅ | → `cue_points` on the slide or layer |
-| Media timing | `sndTmCtx`, `vidTmCtx` | 🟡 | Start and end; `@assetStart` → `trim.start_ms` |
+| Media timing | `sndTmCtx`, `vidTmCtx` | 🟡 | Start and end; an `@assetStart` other than `0` is reported (none seen) |
 
 ## Fields
 
@@ -444,7 +444,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 |---|---|---|---|---|---|
 | (element) | 657 (13) |  | When the object (or paragraph) shows on the timeline | ✅ | mapped |
 | `@alwysShw` | 657 (13) | bool | Always shown | ✅ | mapped |
-| `@assetStart` | 657 (13) | int [0.0 … 0.0] | Where media playback starts in the file, ms → `trim.start_ms` (no sample uses it yet) | 🟡 | mapped |
+| `@assetStart` | 657 (13) | int [0.0 … 0.0] | Named as where playback starts in the file; `0` in every sample, so its unit and effect are not known | ❓ | reported |
 | `@audioStart` | 657 (13) | int [0.0 … 0.0] | Where media playback starts in the file | 🟡 | ignored |
 | `@dur` | 657 (13) | int [130.0 … 94156.0] | How long it shows → `timing.end_ms` unless it stays to the end | ✅ | mapped |
 | `@g` | 657 (13) | guid | Id and version GUID | ✅ | ignored |
@@ -632,7 +632,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 |---|---|---|---|---|---|
 | (element) | 51 (6) |  | When the object (or paragraph) shows on the timeline | ✅ | mapped |
 | `@alwysShw` | 51 (6) | bool | Always shown | ✅ | mapped |
-| `@assetStart` | 51 (6) | int [0.0 … 0.0] | Where media playback starts in the file, ms → `trim.start_ms` (no sample uses it yet) | 🟡 | mapped |
+| `@assetStart` | 51 (6) | int [0.0 … 0.0] | Named as where playback starts in the file; `0` in every sample, so its unit and effect are not known | ❓ | reported |
 | `@dur` | 51 (6) | int [1215.0 … 120750.0] | How long it shows → `timing.end_ms` unless it stays to the end | ✅ | mapped |
 | `@g` | 51 (6) | guid | Id and version GUID | ✅ | ignored |
 | `@hasMax` | 51 (6) | bool | Length bounds of the media or object | 🟡 | ignored |

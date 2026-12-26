@@ -43,6 +43,13 @@ pub(super) fn of_slide(cx: &mut Ctx<'_>, slide_no: usize, root: &Item) -> HashMa
     }
     let mut out: HashMap<String, Value> = HashMap::new();
     let mut reported: Vec<&str> = Vec::new();
+    if items.len() > MAX_LINKS {
+        cx.report.note(
+            Some(slide_no),
+            NoteKind::Trigger,
+            format!("text links after the first {MAX_LINKS}"),
+        );
+    }
     for item in items.into_iter().take(MAX_LINKS) {
         let Some(link) = item.child("txtHlink") else {
             continue;
@@ -50,11 +57,10 @@ pub(super) fn of_slide(cx: &mut Ctx<'_>, slide_no: usize, root: &Item) -> HashMa
         let Some(trigger) = guid(link, "trigG") else {
             continue;
         };
-        if flag(link, "enabled") == Some(false) {
-            continue;
-        }
+        // A link that is turned off has not been seen in a project: it is reported too.
         let target = triggers
             .get(trigger)
+            .filter(|_| flag(link, "enabled") != Some(false))
             .and_then(|t| t.first::<Data>())
             .and_then(|d| target(cx, d));
         let Some(target) = target else {

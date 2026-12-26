@@ -223,9 +223,9 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 |---|---|---|---|---|---|
 | (element) | 1998 (6) |  | Feedback or results button → rounded rectangle `shape` with centred text | ✅ | mapped |
 | `@acc` | 1998 (6) | bool | Object is visible to accessibility tools (screen readers, tab order) | 🟡 | ignored |
-| `@autoFit` | 1998 (6) | token | What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies) | 🟡 | mapped |
-| `@autoFit` = `none` | 1866 (3) |  | Do not autofit | 🟡 | mapped |
-| `@autoFit` = `def` | 132 (3) |  | Unset: the layout placeholder's applies | 🟡 | mapped |
+| `@autoFit` | 1998 (6) | token | What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies). A text box that resizes wraps its lines; the rest is reported, since how the saved sizes relate to it depends on project flags not yet known (`UseNewAutofitDefaults`, `autofitUpgraded`) | 🟡 | reported |
+| `@autoFit` = `none` | 1866 (3) |  | Do not autofit | 🟡 | ignored |
+| `@autoFit` = `def` | 132 (3) |  | Unset: the layout placeholder's applies | 🟡 | ignored |
 | `@defHorzAlign` | 1998 (6) | token | The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes | 🟡 | ignored |
 | `@defHorzAlign` = `c` | 1726 (3) |  | Centre (shapes) | 🟡 | ignored |
 | `@defHorzAlign` = `l` | 272 (4) |  | Left (text boxes, placeholders) | 🟡 | ignored |
@@ -281,9 +281,9 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 |---|---|---|---|---|---|
 | (element) | 594 (5) |  | Feedback text → `text` object. Never moved or resized (`@state` bits `0x100` moved and `0x200` resized clear), it sits where the layer layout's master placeholder of the same `ph@type` sits, else at its own `loc`; it takes that placeholder's look; a title still holding the player's English default ("Correct", "Incorrect", "Thank you") shows the player's string for it | ✅ | mapped |
 | `@acc` | 594 (5) | bool | Object is visible to accessibility tools (screen readers, tab order) | 🟡 | ignored |
-| `@autoFit` | 594 (5) | token | What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies) | 🟡 | mapped |
-| `@autoFit` = `def` | 588 (4) |  | Unset: the layout placeholder's applies | 🟡 | mapped |
-| `@autoFit` = `none` | 6 (1) | with `<fmtText>`, `<resize>@fontNm`, `@newAutofit`, `@scrollbar`, `@typeName` | Do not autofit | 🟡 | mapped |
+| `@autoFit` | 594 (5) | token | What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies). A text box that resizes wraps its lines; the rest is reported, since how the saved sizes relate to it depends on project flags not yet known (`UseNewAutofitDefaults`, `autofitUpgraded`) | 🟡 | reported |
+| `@autoFit` = `def` | 588 (4) |  | Unset: the layout placeholder's applies | 🟡 | ignored |
+| `@autoFit` = `none` | 6 (1) | with `<fmtText>`, `<resize>@fontNm`, `@newAutofit`, `@scrollbar`, `@typeName` | Do not autofit | 🟡 | ignored |
 | `@defHorzAlign` | 594 (5) | token | The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes | 🟡 | ignored |
 | `@editCtx` | 594 (5) | token | The state the editor was showing for the object when the project was saved (`Normal` or a state name); editor-only | 🟡 | ignored |
 | `@g` | 594 (5) | guid | Object id; links triggers, groups, motion paths and states to the object | ✅ | parsed |
@@ -680,9 +680,9 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 |---|---|---|---|---|---|
 | (element) | 50 (4) |  | Feedback or results button → rounded rectangle `shape` with centred text | ✅ | mapped |
 | `@acc` | 50 (4) | bool | Object is visible to accessibility tools (screen readers, tab order) | 🟡 | ignored |
-| `@autoFit` | 50 (4) | token | What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies) | 🟡 | mapped |
-| `@autoFit` = `def` | 47 (4) |  | Unset: the layout placeholder's applies | 🟡 | mapped |
-| `@autoFit` = `resize` | 3 (1) | with `<bG>@clrSchmOvr`, `<bG>@qsG`, `<text>` | Resize the shape to fit its text → `grow` | 🟡 | mapped |
+| `@autoFit` | 50 (4) | token | What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies). A text box that resizes wraps its lines; the rest is reported, since how the saved sizes relate to it depends on project flags not yet known (`UseNewAutofitDefaults`, `autofitUpgraded`) | 🟡 | reported |
+| `@autoFit` = `def` | 47 (4) |  | Unset: the layout placeholder's applies | 🟡 | ignored |
+| `@autoFit` = `resize` | 3 (1) | with `<bG>@clrSchmOvr`, `<bG>@qsG`, `<text>` | Resize the shape to fit its text | 🟡 | reported |
 | `@btnType` | 50 (4) | token |  | ❓ | ignored |
 | `@btnType` = `rvwQuiz` | 35 (4) |  |  | ❓ | ignored |
 | `@btnType` = `retryQuiz` | 15 (3) |  |  | ❓ | ignored |

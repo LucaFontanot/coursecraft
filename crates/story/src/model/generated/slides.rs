@@ -180,9 +180,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         time_manager_visibility_locked: Flag = "timeManagerVisibilityLocked",
-        /// `@top`: Hide other layers when shown.
+        /// `@top`: ❓ Not studied yet.
         ///
-        /// 🟡 Import: ignored. Seen as: bool.
+        /// ❓ Import: ignored. Seen as: bool.
         top: Flag = "top",
         /// `@typeName`: Feedback kind.
         ///
@@ -744,9 +744,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         time_manager_visibility_locked: Flag = "timeManagerVisibilityLocked",
-        /// `@top`: Hide other layers when shown.
+        /// `@top`: ❓ Not studied yet.
         ///
-        /// 🟡 Import: ignored. Seen as: bool.
+        /// ❓ Import: ignored. Seen as: bool.
         top: Flag = "top",
         /// `@typeName`: Editor type name.
         ///

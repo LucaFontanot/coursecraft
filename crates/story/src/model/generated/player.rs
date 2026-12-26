@@ -734,9 +734,9 @@ element! {
 }
 
 element! {
-    /// `<items>`: List of items.
+    /// `<items>`: The entries of `resources` (`item`) and of the top-bar `links` (`link`); only the first are read.
     ///
-    /// 🟡 Import: ignored.
+    /// 🟡 Import: mapped.
     ///
     /// Inside: `links`, `resources`.
     ///
@@ -1204,17 +1204,17 @@ element! {
 }
 
 element! {
-    /// `<resources>`: Player resources.
+    /// `<resources>`: The Resources tab of the player: a description and `items` → `resources`.
     ///
-    /// 🟡 Import: ignored.
+    /// 🟡 Import: mapped.
     ///
     /// Inside: `player`.
     ///
     /// Holds: `BlockGuid`, `items`, `localizedDescription`.
     Resources = "resources" {
-        /// `@description`: ❓ Not studied yet.
+        /// `@description`: The text above the list; CourseCraft has no field for it.
         ///
-        /// ❓ Import: ignored. Seen as: text.
+        /// 🟡 Import: ignored. Seen as: text.
         description: String = "description",
     }
 }

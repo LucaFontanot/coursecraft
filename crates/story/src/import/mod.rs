@@ -19,7 +19,7 @@
 //! | [`text`] | `text.md` | Rich text documents and notes |
 //! | [`links`] | `text.md` | Text hyperlinks |
 //! | [`triggers`] | `triggers.md` | Triggers, events, actions, conditions |
-//! | [`settings`] | `project.md`, `player.md` | Publish standard, LMS status, start slide, logo, language |
+//! | [`settings`] | `project.md`, `player.md` | Publish standard, LMS status, start slide, logo, resources, language |
 //! | [`questions`] | `questions.md` | Multiple choice and multiple response questions |
 //!
 //! [`colors`] resolves the colour model all of them use, [`context`] holds the
@@ -330,6 +330,11 @@ pub(crate) fn run(
     let props = context::soft_part(cx.pkg, "story/playerProps.xml");
     let logo = props.as_ref().and_then(|p| settings::logo(&mut cx, p));
     let last_publish = settings::last_publish(&mut cx, &root);
+    let start_slide = settings::start_slide(&mut cx, &root);
+    let resources = props
+        .as_ref()
+        .map_or_else(Vec::new, |p| settings::resources(&mut cx, p));
+    settings::text_fit(&mut cx, planned.iter().map(|(_, slide)| slide));
     cx.report.media = cx.media.len();
 
     let mut course = json!({
@@ -356,7 +361,10 @@ pub(crate) fn run(
         if let Some(language) = props.as_ref().and_then(settings::language) {
             c.insert("language".into(), json!(language));
         }
-        if let Some(start) = settings::start_slide(&cx, &root) {
+        if !resources.is_empty() {
+            c.insert("resources".into(), Value::Array(resources));
+        }
+        if let Some(start) = start_slide {
             c.insert("start_slide".into(), start);
         }
         if let Some(publish) = last_publish {

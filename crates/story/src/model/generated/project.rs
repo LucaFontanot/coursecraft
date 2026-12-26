@@ -1026,15 +1026,15 @@ element! {
 }
 
 element! {
-    /// `<item>`: Publish state and menu items; see the census for each.
+    /// `<item>`: An entry of a list: of the player's `resources`, of a text's `hLinkLst`, or of the project's `defmgs`.
     ///
-    /// 🟡 Import: ignored.
+    /// 🟡 Import: mapped.
     ///
     /// Inside: `defmgs`, `hLinkLst`, `items`.
     ///
     /// Holds: `AssetGuid`, `Icon`, `localizedOriginalUrl`, `localizedTitle`, `localizedUrl`, `txtHlink`.
     ItemEl = "item" {
-        /// `@guid`: Publish state and menu items; see the census for each.
+        /// `@guid`: In `resources`: the id of the entry.
         ///
         /// 🟡 Import: ignored. Seen as: guid.
         guid: Guid = "guid",
@@ -1042,23 +1042,23 @@ element! {
         ///
         /// 🟡 Import: mapped. Seen as: guid.
         id: Guid = "id",
-        /// `@key`: Publish state and menu items; see the census for each.
+        /// `@key`: In `defmgs`: the role (`Content`, `Feedback`) the entry names the default master of.
         ///
         /// 🟡 Import: ignored. Seen as: token.
         key: String = "key",
-        /// `@originalurl`: Publish state and menu items; see the census for each.
+        /// `@originalurl`: In `resources`: a path or address the entry was made from; may name the author's machine, never read.
         ///
         /// 🟡 Import: ignored. Seen as: path.
         originalurl: String = "originalurl",
-        /// `@title`: Publish state and menu items; see the census for each.
+        /// `@title`: In `resources`: the title of the resource → `resources[].title`.
         ///
-        /// 🟡 Import: ignored. Seen as: text.
+        /// 🟡 Import: mapped. Seen as: text.
         title: String = "title",
-        /// `@url`: Publish state and menu items; see the census for each.
+        /// `@url`: In `resources`: what it opens → `resources[].target` when it is a web or mail address; a file is reported.
         ///
-        /// 🟡 Import: ignored. Seen as: text, token.
+        /// 🟡 Import: mapped. Seen as: text, token.
         url: String = "url",
-        /// `@value`: Publish state and menu items; see the census for each.
+        /// `@value`: In `defmgs`: the stable id (`internalG`) of that master.
         ///
         /// 🟡 Import: ignored. Seen as: guid.
         value: Guid = "value",
@@ -1178,7 +1178,7 @@ token_enum! {
 }
 
 element! {
-    /// `<lms>`: Publish and LMS settings → `editor.last_publish`; only these three attributes are read, never credentials, server names or the encoded LRS password.
+    /// `<lms>`: Publish and LMS settings → `editor.last_publish`; only `@type` and `@reporting` are read, never credentials, server names or the encoded LRS password.
     ///
     /// 🟡 Import: mapped.
     ///

@@ -10,8 +10,11 @@
 //!   document itself;
 //! - what every save changes by itself is gone: `verG`, the save dates and revision, and the
 //!   random name of the core properties part;
-//! - personal data and credentials read [`HIDDEN`]: author and account names, and in the
-//!   publish settings every server, address, account, password and key.
+//! - personal data and credentials read [`HIDDEN`]. In the document properties and the
+//!   publish settings that is every value except the few known to be harmless. Elsewhere it
+//!   is author and account names, passwords, and every file path and file name, of which only
+//!   a known extension is kept: a path names a machine and its user, a file name can name a
+//!   client.
 //!
 //! Like the importer, it reads hostile input with bounded package and XML limits and no
 //! filesystem access: the caller passes the bytes in.
@@ -31,6 +34,31 @@ const MAX_INNER_DEPTH: usize = 3;
 const MAX_XML_PART: u64 = 64 * 1024 * 1024;
 /// Characters of one value shown in a list of changes.
 const MAX_SHOWN: usize = 200;
+/// Characters of one step of an output path (file systems take 255 bytes).
+const MAX_STEP: usize = 100;
+/// Document properties that say nothing about a person, a company or a course.
+const PLAIN_PROPERTIES: [&str; 5] = [
+    "Properties",
+    "coreProperties",
+    "AppVersion",
+    "Application",
+    "version",
+];
+/// Publish settings whose words are the format's own.
+const PLAIN_PUBLISH: [&str; 6] = [
+    "type",
+    "edition",
+    "reporting",
+    "trackingmode",
+    "resumereporting",
+    "encoding",
+];
+/// Extensions kept from a hidden path or file name.
+const EXTENSIONS: [&str; 35] = [
+    "avi", "bmp", "csv", "doc", "docx", "emf", "gif", "htm", "html", "jpeg", "jpg", "js", "json",
+    "m4a", "mov", "mp3", "mp4", "ogg", "otf", "pdf", "png", "ppt", "pptx", "srt", "story", "svg",
+    "ttf", "txt", "vtt", "wav", "webp", "wmf", "wmv", "xls", "xlsx",
+];
 
 /// One part of a package.
 #[derive(Debug, Clone, PartialEq)]
@@ -67,15 +95,18 @@ pub fn parts(bytes: &[u8]) -> Result<BTreeMap<String, Part>, String> {
         let core = key.ends_with(".psmdcp");
         let xml = core || key.ends_with(".xml") || key.ends_with(".rels");
         let limit = if xml { MAX_XML_PART } else { limits.max_part };
-        let name = if core {
+        let name = if core && !out.contains_key(CORE_PART) {
             CORE_PART.to_string()
         } else {
             pkg.canonical(&key).unwrap_or_else(|| key.clone())
         };
+        let place = Place {
+            properties: core || key.starts_with("docprops/"),
+            ..Place::default()
+        };
         let part = match pkg.read_optional_limited(&key, limit) {
-            Ok(Some(data)) if xml => crate::xml::parse(&data).map_or(Part::Unreadable, |root| {
-                Part::Xml(clean(root, Place::default()))
-            }),
+            Ok(Some(data)) if xml => crate::xml::parse(&data)
+                .map_or(Part::Unreadable, |root| Part::Xml(clean(root, place))),
             Ok(Some(data)) => Part::Binary {
                 size: data.len(),
                 hash: crate::hash::sha256_hex(&data),
@@ -88,14 +119,18 @@ pub fn parts(bytes: &[u8]) -> Result<BTreeMap<String, Part>, String> {
 }
 
 /// The files of an unpacked project: a relative path and its text. XML parts are indented, and
-/// `parts.txt` lists the others. A path never climbs out of the folder it is written to.
+/// `parts.txt` lists the others. A path never climbs out of the folder it is written to, and
+/// no two are the same, whatever the letter case.
 #[must_use]
 pub fn files(parts: &BTreeMap<String, Part>) -> Vec<(String, String)> {
     let mut out = Vec::new();
     let mut list = String::new();
+    let mut used = Used::default();
+    // Taken first, so that no part gets the name of the list.
+    let list_name = used.path("parts.txt");
     for (name, part) in parts {
         match part {
-            Part::Xml(root) => out.push((safe_path(name), root.to_xml_pretty("  "))),
+            Part::Xml(root) => out.push((used.path(name), root.to_xml_pretty("  "))),
             Part::Binary { size, hash } => {
                 list.push_str(&format!("{size} bytes  {hash}  {}\n", safe_path(name)));
             }
@@ -103,7 +138,7 @@ pub fn files(parts: &BTreeMap<String, Part>) -> Vec<(String, String)> {
         }
     }
     if !list.is_empty() {
-        out.push(("parts.txt".to_string(), list));
+        out.push((list_name, list));
     }
     out
 }
@@ -111,6 +146,7 @@ pub fn files(parts: &BTreeMap<String, Part>) -> Vec<(String, String)> {
 /// What changed from one save to the next, one line per change: `+` added, `-` removed, `~`
 /// changed. A line names the part and the path of elements to the change; an element is known
 /// by its `g`, `id` or `name` where it has one, so a new sibling before it changes nothing.
+/// A line holds no control character, so it is safe to print.
 #[must_use]
 pub fn changes(before: &BTreeMap<String, Part>, after: &BTreeMap<String, Part>) -> Vec<String> {
     let mut out = Vec::new();
@@ -126,7 +162,7 @@ pub fn changes(before: &BTreeMap<String, Part>, after: &BTreeMap<String, Part>) 
             _ => {}
         }
     }
-    out
+    out.iter().map(|line| printable(line)).collect()
 }
 
 /// Where in the package an element sits, as far as hiding goes.
@@ -138,6 +174,34 @@ struct Place {
     publish: bool,
     /// Inside an element whose content is private as a whole.
     private: bool,
+    /// Inside the document properties.
+    properties: bool,
+    /// Inside a list of the package's own parts, whose names stay as they are.
+    package: bool,
+}
+
+impl Place {
+    /// The value of the attribute `key` (`None`: text) as it may be shown here.
+    fn shown(self, key: Option<&str>, value: &str) -> String {
+        let word = value.trim();
+        if word.is_empty() || matches!(word.to_ascii_lowercase().as_str(), "true" | "false") {
+            return value.to_string();
+        }
+        // `media@source` is a path too, or what is left of one.
+        let private = self.private || key.is_some_and(|k| k == "source" || is_private(k));
+        let publish = self.publish
+            && !key.is_some_and(|k| PLAIN_PUBLISH.contains(&k))
+            && (key.is_some_and(is_account) || word.parse::<f64>().is_err());
+        if private || publish {
+            return HIDDEN.to_string();
+        }
+        if !self.package
+            && let Some(name) = hidden_file_name(word)
+        {
+            return name;
+        }
+        without_paths(value)
+    }
 }
 
 /// `el` with escaped documents opened, the churn of a save removed and private values hidden.
@@ -151,14 +215,24 @@ fn clean(el: El, place: Place) -> El {
         .iter()
         .find(|(k, _)| k == "id")
         .map(|(_, v)| v.as_str());
-    let prop = |wanted: &str| name == "prop" && id == Some(wanted);
+    let outside = attrs
+        .iter()
+        .any(|(k, v)| k == "TargetMode" && v == "External");
     let mut place = Place {
-        publish: place.publish || prop("3"),
+        publish: place.publish || (name == "prop" && id == Some("3")),
+        // The feature list of `docProps` holds the format's own words.
+        properties: place.properties && name != "features",
+        package: (place.package || matches!(name.as_str(), "Relationships" | "Types")) && !outside,
         ..place
     };
-    // The author's name is the text of property 18; its number stays in view.
-    let author = prop("18");
-    place.private |= is_private(&name, place.publish);
+    // A project setting is a number without a name. One holds the author's name and one the
+    // project's version; text in any other is not known, so it is hidden too.
+    let setting = name == "prop" && id.is_some() && id != Some("24");
+    place.private |= is_private(&name)
+        // The files an encoder read and wrote.
+        || matches!(name.as_str(), "input" | "output")
+        || (place.publish && is_account(&name))
+        || (place.properties && !PLAIN_PROPERTIES.contains(&name.as_str()));
     let core_rel = name == "Relationship"
         && attrs
             .iter()
@@ -174,11 +248,10 @@ fn clean(el: El, place: Place) -> El {
         } else if value.trim_start().starts_with('<') {
             out.push(escaped(&format!("@{key}"), &value, place));
         } else {
-            let hide = place.private || is_private(&key, place.publish);
-            out.attrs.push((key, shown(value, hide)));
+            let value = place.shown(Some(&key), &value);
+            out.attrs.push((key, value));
         }
     }
-    place.private |= author;
     let core = out.name == "coreProperties";
     for child in children {
         match child {
@@ -188,7 +261,11 @@ fn clean(el: El, place: Place) -> El {
                 if t.trim_start().starts_with('<') {
                     out.push(escaped("text", &t, place));
                 } else {
-                    out.push(shown(t, place.private));
+                    let text = Place {
+                        private: place.private || (setting && t.trim().parse::<f64>().is_err()),
+                        ..place
+                    };
+                    out.push(text.shown(None, &t));
                 }
             }
             Node::Pi { .. } | Node::Comment(_) => {}
@@ -216,10 +293,10 @@ fn is_save_stamp(name: &str) -> bool {
     matches!(name, "created" | "modified" | "revision" | "lastPrinted")
 }
 
-/// Whether an element or attribute of this name holds a person, an account or a credential.
-/// The publish settings also hold the servers and folders a course is sent to.
-fn is_private(name: &str, publish: bool) -> bool {
-    const ANYWHERE: [&str; 11] = [
+/// Whether an element or attribute of this name holds a person, a credential or a place on
+/// the author's machine, wherever it is.
+fn is_private(name: &str) -> bool {
+    const NAMES: [&str; 17] = [
         "password",
         "passwd",
         "pwd",
@@ -231,53 +308,178 @@ fn is_private(name: &str, publish: bool) -> bool {
         "author",
         "creator",
         "lastmodifiedby",
+        "company",
+        "backuppath",
+        "origfile",
+        "originalurl",
+        "displayname",
+        "reviewer",
     ];
-    const PUBLISH: [&str; 15] = [
-        "user", "pass", "server", "host", "url", "uri", "ftp", "account", "tenant", "token",
-        "auth", "key", "endpoint", "path", "folder",
+    contains_any(name, &NAMES)
+}
+
+/// Whether a publish setting of this name holds an account or an address. There even a
+/// number is hidden.
+fn is_account(name: &str) -> bool {
+    const NAMES: [&str; 16] = [
+        "user",
+        "pass",
+        "server",
+        "host",
+        "url",
+        "uri",
+        "ftp",
+        "account",
+        "tenant",
+        "token",
+        "auth",
+        "key",
+        "endpoint",
+        "path",
+        "folder",
+        "directory",
     ];
+    contains_any(name, &NAMES)
+}
+
+fn contains_any(name: &str, parts: &[&str]) -> bool {
     let name = name.to_ascii_lowercase();
-    ANYWHERE.iter().any(|p| name.contains(p))
-        || (publish && PUBLISH.iter().any(|p| name.contains(p)))
+    parts.iter().any(|p| name.contains(p))
 }
 
-/// A value as it may be shown. Hidden ones keep only whether they are empty or a yes or no.
-fn shown(value: String, hide: bool) -> String {
-    let plain = matches!(
-        value.trim().to_ascii_lowercase().as_str(),
-        "" | "true" | "false"
-    );
-    if hide && !plain {
-        return HIDDEN.to_string();
+/// The extension a hidden path or file name keeps, when it is a known one.
+fn extension(path: &str) -> Option<&'static str> {
+    let (_, end) = path.trim_end().rsplit_once('.')?;
+    EXTENSIONS
+        .iter()
+        .copied()
+        .find(|e| e.eq_ignore_ascii_case(end))
+}
+
+/// A value that is only a file name, or a relative path to one, without the name.
+fn hidden_file_name(value: &str) -> Option<String> {
+    if value.contains("://") || value.contains(['\n', '\r']) {
+        return None;
     }
-    without_account(value)
+    extension(value).map(|e| format!("{HIDDEN}.{e}"))
 }
 
-/// A Windows path without the account name in it (`C:\Users\…\file`).
-fn without_account(value: String) -> String {
-    const USERS: &str = "\\users\\";
-    let Some(at) = value.to_ascii_lowercase().find(USERS) else {
-        return value;
-    };
-    let start = at.saturating_add(USERS.len());
-    let (Some(head), Some(tail)) = (value.get(..start), value.get(start..)) else {
-        return value;
-    };
-    let rest = tail.find('\\').and_then(|i| tail.get(i..)).unwrap_or("");
-    // One value can hold a list of paths.
-    format!("{head}{HIDDEN}{}", without_account(rest.to_string()))
+/// `value` with every file path in it hidden: a drive letter, a network share, a home
+/// folder or a `file:` address. A path may hold spaces, so where it ends in a longer text
+/// is not known, and it is hidden up to a character no file name has.
+fn without_paths(value: &str) -> String {
+    let mut out = String::new();
+    let mut before: Option<char> = None;
+    let mut rest = value;
+    while let Some(c) = rest.chars().next() {
+        let len = if starts_path(before, rest) {
+            let end = rest
+                .find(['\n', '\r', '"', '<', '>', '|'])
+                .unwrap_or(rest.len());
+            let path = rest.get(..end).unwrap_or_default();
+            out.push_str(HIDDEN);
+            if let Some(e) = extension(path) {
+                out.push('.');
+                out.push_str(e);
+            }
+            before = path.chars().next_back();
+            end
+        } else {
+            out.push(c);
+            before = Some(c);
+            c.len_utf8()
+        };
+        rest = rest.get(len..).unwrap_or_default();
+    }
+    out
 }
 
-/// A part name as a relative path: no empty, `.` or `..` step, and only plain characters.
+/// Whether a file path starts at the start of `rest`, which follows `before`.
+fn starts_path(before: Option<char>, rest: &str) -> bool {
+    let at = |p: &str| {
+        rest.get(..p.len())
+            .is_some_and(|s| s.eq_ignore_ascii_case(p))
+    };
+    if ["/home/", "/users/", "\\users\\", "\\home\\"]
+        .into_iter()
+        .any(at)
+    {
+        return true;
+    }
+    // `\\server\share`.
+    if let Some(share) = rest.strip_prefix("\\\\") {
+        return share
+            .split_once('\\')
+            .is_some_and(|(host, _)| !host.is_empty() && !host.contains(char::is_whitespace));
+    }
+    // `http:` has a letter before its `p:`, a drive does not.
+    if before.is_some_and(char::is_alphanumeric) {
+        return false;
+    }
+    let drive = matches!(
+        rest.as_bytes(),
+        [letter, b':', b'\\' | b'/', ..] if letter.is_ascii_alphabetic()
+    );
+    drive || (at("file:") && rest.chars().nth(5).is_some_and(|c| !c.is_whitespace()))
+}
+
+/// The output paths given out so far, in lower case.
+#[derive(Default)]
+struct Used {
+    files: BTreeSet<String>,
+    folders: BTreeSet<String>,
+    /// The last number given to a path that was taken.
+    numbers: BTreeMap<String, usize>,
+}
+
+impl Used {
+    /// A path for the part `name` that no other part has. A second one gets a number; one
+    /// under a path that is already a file is written beside it, not in it.
+    fn path(&mut self, name: &str) -> String {
+        let mut wanted = safe_path(name);
+        if folders(&wanted.to_ascii_lowercase()).any(|f| self.files.contains(f)) {
+            wanted = wanted.replace('/', "_");
+        }
+        let mut path = wanted.clone();
+        while self.taken(&path) {
+            let n = self.numbers.entry(wanted.to_ascii_lowercase()).or_insert(1);
+            *n = n.saturating_add(1);
+            let (stem, end) = match wanted.rsplit_once('.') {
+                Some((stem, end)) if !end.contains('/') => (stem, format!(".{end}")),
+                _ => (wanted.as_str(), String::new()),
+            };
+            path = format!("{stem}-{n}{end}");
+        }
+        let key = path.to_ascii_lowercase();
+        self.folders.extend(folders(&key).map(str::to_string));
+        self.files.insert(key);
+        path
+    }
+
+    fn taken(&self, path: &str) -> bool {
+        let key = path.to_ascii_lowercase();
+        self.files.contains(&key) || self.folders.contains(&key)
+    }
+}
+
+/// The folders above a path: `a` and `a/b` for `a/b/c.xml`.
+fn folders(path: &str) -> impl Iterator<Item = &str> {
+    path.match_indices('/')
+        .filter_map(move |(i, _)| path.get(..i))
+}
+
+/// A part name as a relative path: no empty, `.` or `..` step, only plain characters, and no
+/// step too long for a file system.
 fn safe_path(name: &str) -> String {
     let steps: Vec<String> = name
         .split(['/', '\\'])
         .filter(|s| !s.is_empty())
         .map(|s| {
             if s.chars().all(|c| c == '.') {
-                return "_".repeat(s.len());
+                return "_".to_string();
             }
-            s.chars()
+            let plain: String = s
+                .chars()
                 .map(|c| {
                     if c.is_ascii_alphanumeric() || "._-[]".contains(c) {
                         c
@@ -285,10 +487,31 @@ fn safe_path(name: &str) -> String {
                         '_'
                     }
                 })
-                .collect()
+                .collect();
+            // One byte a character by now; the end holds the extension.
+            let start = plain.len().saturating_sub(MAX_STEP);
+            plain.get(start..).unwrap_or_default().to_string()
         })
         .collect();
+    if steps.is_empty() {
+        return "_".to_string();
+    }
     steps.join("/")
+}
+
+/// A line without characters that move the cursor, colour the terminal or turn the text
+/// around: a part or element name can hold any.
+fn printable(line: &str) -> String {
+    let mut out = String::with_capacity(line.len());
+    for c in line.chars() {
+        let turns = matches!(c, '\u{200b}'..='\u{200f}' | '\u{2028}'..='\u{202e}' | '\u{2060}'..='\u{206f}');
+        if c.is_control() || turns {
+            out.extend(c.escape_unicode());
+        } else {
+            out.push(c);
+        }
+    }
+    out
 }
 
 /// The text an element holds itself, without the space between its children.
@@ -490,34 +713,165 @@ mod tests {
         assert!(xml.contains(r#"<Span FontSize="10"/>"#), "{xml}");
     }
 
+    fn written(list: &[(&str, &str)]) -> String {
+        let list: Vec<(&str, Vec<u8>)> = list
+            .iter()
+            .map(|(name, xml)| (*name, xml.as_bytes().to_vec()))
+            .collect();
+        files(&parts(&zip(&list)).unwrap())
+            .into_iter()
+            .map(|(_, t)| t)
+            .collect()
+    }
+
     #[test]
     fn people_accounts_and_credentials_are_hidden() {
         let state = esc(
-            r#"<state><lms type="Scorm1_2" url="PRIVATE" /><ftp name="PRIVATE"><port>PRIVATE</port></ftp><lrs encodedPassword="PRIVATE" savePassword="true" /></state>"#,
+            r#"<state><lms type="Scorm1_2" url="PRIVATE" lessonId="PRIVATE" /><ftp name="PRIVATE" directory="PRIVATE" account="12345"><port>PRIVATE</port></ftp><lrs encodedPassword="PRIVATE" savePassword="true" /><other text="PRIVATE">PRIVATE</other></state>"#,
         );
         let broken = esc(r#"<state password="PRIVATE">"#);
         let story = format!(
-            r#"<story><propLst><prop id="3">{state}</prop><prop id="18">PRIVATE</prop></propLst><other>{broken}</other><media src="C:\Users\PRIVATE\one.png" /></story>"#
+            r#"<story><propLst><prop id="3">{state}</prop><prop id="18">PRIVATE</prop><prop id="99">PRIVATE</prop><prop id="24">1.2</prop></propLst><other>{broken}</other><media origFile="PRIVATE" source="PRIVATE" displayName="PRIVATE" /><encPkg><input>PRIVATE</input></encPkg></story>"#
         );
-        let core = "<coreProperties><creator>PRIVATE</creator><lastModifiedBy>PRIVATE</lastModifiedBy></coreProperties>";
-        let parts = parts(&zip(&[
-            ("story/story.xml", story.into_bytes()),
-            ("meta/0a.psmdcp", core.as_bytes().to_vec()),
-        ]))
-        .unwrap();
-        let text: String = files(&parts).into_iter().map(|(_, t)| t).collect();
-        assert!(!text.contains("PRIVATE"), "{text}");
+        let text = written(&[("story/story.xml", &story)]);
+        assert!(
+            !text.contains("PRIVATE") && !text.contains("12345"),
+            "{text}"
+        );
         assert!(text.contains(r#"type="Scorm1_2""#), "{text}");
-        assert!(text.contains(r#"<prop id="18">(hidden)</prop>"#), "{text}");
         assert!(text.contains(r#"savePassword="true""#), "{text}");
-        assert!(text.contains("one.png"), "{text}");
+        assert!(text.contains(r#"<prop id="18">(hidden)</prop>"#), "{text}");
+        assert!(text.contains(r#"<prop id="24">1.2</prop>"#), "{text}");
+    }
+
+    #[test]
+    fn document_properties_are_hidden_unless_they_are_known() {
+        let app = "<Properties><Application>Tool</Application><AppVersion>3.1</AppVersion><Company>PRIVATE</Company><BackupPath>PRIVATE</BackupPath><Unknown kind=\"PRIVATE\"><Deeper>PRIVATE</Deeper></Unknown></Properties>";
+        let core = "<coreProperties><title>PRIVATE</title><creator>PRIVATE</creator><lastModifiedBy>PRIVATE</lastModifiedBy></coreProperties>";
+        let features = r#"<features><OneFeature description="Plain words" /></features>"#;
+        let text = written(&[
+            ("docProps/app.xml", app),
+            ("docProps/featureManifest.xml", features),
+            ("meta/0a.psmdcp", core),
+        ]);
+        assert!(!text.contains("PRIVATE"), "{text}");
+        assert!(text.contains("<Application>Tool</Application>"), "{text}");
+        assert!(text.contains("<AppVersion>3.1</AppVersion>"), "{text}");
+        assert!(text.contains("Plain words"), "{text}");
+    }
+
+    #[test]
+    fn a_file_path_keeps_only_its_extension() {
+        for path in [
+            r"C:\Users\someone\a client\one.png",
+            "d:/work/a client/one.PNG",
+            r"\\server\share\one.png",
+            "/home/someone/one.png",
+            "/Users/someone/one.png",
+            r"\Users\someone\one.png",
+            "file:///C:/work/one.png",
+            "FILE:one.png",
+            "a client/one.png",
+            "one.png",
+        ] {
+            let shown = Place::default().shown(Some("src"), path);
+            assert_eq!(shown, "(hidden).png", "{path}");
+        }
+        for (text, shown) in [
+            (r"C:\work\a client", "(hidden)"),
+            (r"C:\work\a client.unknown", "(hidden)"),
+            (
+                "saved to C:\\work\\one.png\nand sent",
+                "saved to (hidden).png\nand sent",
+            ),
+            (r"see \\server\share\a client for more", "see (hidden)"),
+            (
+                r#"open("file:///home/someone/a.b") or "/home/x""#,
+                r#"open("(hidden)") or "(hidden)""#,
+            ),
+        ] {
+            assert_eq!(Place::default().shown(None, text), shown);
+        }
+        for plain in [
+            "https://example.org/a",
+            "Ratio 4:3 and/or 16:9",
+            "profile: open",
+            r"a \ b",
+            "One. Two",
+        ] {
+            assert_eq!(Place::default().shown(None, plain), plain);
+        }
+    }
+
+    #[test]
+    fn a_long_list_of_paths_is_read_in_one_pass() {
+        let value = "C:\\Users\\a\n".repeat(200_000);
+        let shown = Place::default().shown(None, &value);
+        assert_eq!(shown, "(hidden)\n".repeat(200_000));
+        let value = r"\\a ".repeat(200_000);
+        assert_eq!(Place::default().shown(None, &value), value);
+    }
+
+    #[test]
+    fn parts_of_the_package_keep_their_names_but_outside_files_do_not() {
+        let rels = r#"<Relationships><Relationship Id="a" Target="/story/media/one.png" /><Relationship Id="b" Target="PRIVATE.mp4" TargetMode="External" /></Relationships>"#;
+        let text = written(&[("story/_rels/story.xml.rels", rels)]);
+        assert!(text.contains("/story/media/one.png"), "{text}");
+        assert!(!text.contains("PRIVATE"), "{text}");
     }
 
     #[test]
     fn a_part_name_cannot_leave_the_folder() {
-        assert_eq!(safe_path("../../a/b.xml"), "__/__/a/b.xml");
-        assert_eq!(safe_path("/story\\..\\c:d.xml"), "story/__/c_d.xml");
+        assert_eq!(safe_path("../../a/b.xml"), "_/_/a/b.xml");
+        assert_eq!(safe_path("/story\\..\\c:d.xml"), "story/_/c_d.xml");
         assert_eq!(safe_path("[Content_Types].xml"), "[Content_Types].xml");
+    }
+
+    #[test]
+    fn two_parts_never_share_an_output_path() {
+        let mut used = Used::default();
+        let paths: Vec<String> = [
+            "a b.xml",
+            "a_b.xml",
+            "A?b.xml",
+            "a_b-2.xml",
+            "x.xml",
+            "x.xml/y.xml",
+            "d/e.xml",
+            "d",
+        ]
+        .into_iter()
+        .map(|n| used.path(n))
+        .collect();
+        assert_eq!(
+            paths,
+            [
+                "a_b.xml",
+                "a_b-2.xml",
+                "A_b-3.xml",
+                "a_b-2-2.xml",
+                "x.xml",
+                "x.xml_y.xml",
+                "d/e.xml",
+                "d-2",
+            ]
+        );
+        assert!(safe_path(&format!("{}.xml", "é".repeat(300))).len() <= MAX_STEP);
+
+        let both = parts(&zip(&[
+            ("story/a b.xml", b"<one />".to_vec()),
+            ("story/a_b.xml", b"<two />".to_vec()),
+        ]))
+        .unwrap();
+        let text: String = files(&both).into_iter().map(|(_, t)| t).collect();
+        assert!(text.contains("<one/>") && text.contains("<two/>"), "{text}");
+    }
+
+    #[test]
+    fn a_line_never_carries_control_characters() {
+        let odd = BTreeMap::from([("story/\u{1b}[2J\u{202e}.xml".to_string(), Part::Unreadable)]);
+        let lines = changes(&BTreeMap::new(), &odd);
+        assert_eq!(lines, ["+ story/\\u{1b}[2J\\u{202e}.xml"]);
     }
 
     #[test]

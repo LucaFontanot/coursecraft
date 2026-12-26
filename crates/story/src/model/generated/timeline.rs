@@ -1418,9 +1418,9 @@ element! {
         ///
         /// ✅ Import: mapped. Seen as: bool.
         alwys_shw: Flag = "alwysShw",
-        /// `@assetStart`: Where media playback starts in the file, ms → `trim.start_ms` (no sample uses it yet)
+        /// `@assetStart`: Named as where playback starts in the file; `0` in every sample, so its unit and effect are not known.
         ///
-        /// 🟡 Import: mapped. Seen as: int [0.0 … 0.0].
+        /// ❓ Import: reported. Seen as: int [0.0 … 0.0].
         asset_start: Num = "assetStart",
         /// `@audioStart`: Where media playback starts in the file.
         ///
@@ -1986,9 +1986,9 @@ element! {
         ///
         /// ✅ Import: mapped. Seen as: bool.
         alwys_shw: Flag = "alwysShw",
-        /// `@assetStart`: Where media playback starts in the file, ms → `trim.start_ms` (no sample uses it yet)
+        /// `@assetStart`: Named as where playback starts in the file; `0` in every sample, so its unit and effect are not known.
         ///
-        /// 🟡 Import: mapped. Seen as: int [0.0 … 0.0].
+        /// ❓ Import: reported. Seen as: int [0.0 … 0.0].
         asset_start: Num = "assetStart",
         /// `@dur`: How long it shows → `timing.end_ms` unless it stays to the end.
         ///

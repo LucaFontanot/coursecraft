@@ -25,7 +25,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | Colours: RGB, palette, transforms | `srgbClr`, `schemeClr`, `clr` + `alpha`, `lumMod`, … | ✅ | |
 | Pictures and characters | `pic`, `char` + `@assetG`, `crop` | ✅ | EMF/WMF become SVG; a crop of the original picture → `crop`, a negative crop scale mirrors |
 | Alt text | `alt` | ✅ | A file path is dropped |
-| Audio, text to speech, video | `sound`, `tts`, `video` + `sndProps@volume` | ✅ | Autoplay and the linked caption file (`sndProps@ccG`, else `vidProps@ccG`, else `ttsPrps@daccG`, kept when it is WebVTT or converted from SRT); a start inside the file (`@assetStart`) → `trim` |
+| Audio, text to speech, video | `sound`, `tts`, `video` + `sndProps@volume` | ✅ | Autoplay and the linked caption file (`sndProps@ccG`, else `vidProps@ccG`, else `ttsPrps@daccG`, kept when it is WebVTT or converted from SRT); trimming is not known (`@assetStart` is `0` in every sample) |
 | Text entry, slider, dial | `textEntry`, `slider` + `track`, `dial` + `dialData` | ✅ | Bound to their variable |
 | Vector graphics | `importedVector`, `freeForm` + `points`, `types` | ✅ | Bézier curves kept |
 | Tables | `table` › `table` › `columns`, `rows`, `tableCell` + `style` | ✅ | Cell fills, edges, margins and merges kept; edge `weight` taken as pixels 🟡 |
@@ -82,7 +82,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@acc` | 6 (1) | bool | Object is visible to accessibility tools (screen readers, tab order) | 🟡 | ignored |
 | `@angle1` | 6 (1) | float, int [-90.0 … 278.388245] |  | ❓ | ignored |
 | `@angle2` | 6 (1) | float, int [0.0 … 359.7454] |  | ❓ | ignored |
-| `@autoFit` | 6 (1) | token | What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies) | 🟡 | mapped |
+| `@autoFit` | 6 (1) | token | What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies). A text box that resizes wraps its lines; the rest is reported, since how the saved sizes relate to it depends on project flags not yet known (`UseNewAutofitDefaults`, `autofitUpgraded`) | 🟡 | reported |
 | `@defHorzAlign` | 6 (1) | token | The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes | 🟡 | ignored |
 | `@editCtx` | 6 (1) | token | The state the editor was showing for the object when the project was saved (`Normal` or a state name); editor-only | 🟡 | ignored |
 | `@g` | 6 (1) | guid | Object id; links triggers, groups, motion paths and states to the object | ✅ | parsed |
@@ -226,10 +226,10 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 |---|---|---|---|---|---|
 | (element) | 478 (9) |  | Button → rounded rectangle `shape` with centred text | ✅ | mapped |
 | `@acc` | 478 (9) | bool | Object is visible to accessibility tools (screen readers, tab order) | 🟡 | ignored |
-| `@autoFit` | 478 (9) | token | What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies) | 🟡 | mapped |
-| `@autoFit` = `def` | 366 (9) |  | Unset: the layout placeholder's applies | 🟡 | mapped |
-| `@autoFit` = `none` | 100 (4) | with `@scrollOverflow`, `<bG>@penAlign`, `<bG>@shine`, `<issues>`, `<langAltText>` | Do not autofit | 🟡 | mapped |
-| `@autoFit` = `shrink` | 12 (2) | with `<bG>@shine`, `<fmtText>`, `@newAutofit`, `@scrollbar` | Shrink the text on overflow → `shrink` | 🟡 | mapped |
+| `@autoFit` | 478 (9) | token | What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies). A text box that resizes wraps its lines; the rest is reported, since how the saved sizes relate to it depends on project flags not yet known (`UseNewAutofitDefaults`, `autofitUpgraded`) | 🟡 | reported |
+| `@autoFit` = `def` | 366 (9) |  | Unset: the layout placeholder's applies | 🟡 | ignored |
+| `@autoFit` = `none` | 100 (4) | with `@scrollOverflow`, `<bG>@penAlign`, `<bG>@shine`, `<issues>`, `<langAltText>` | Do not autofit | 🟡 | ignored |
+| `@autoFit` = `shrink` | 12 (2) | with `<bG>@shine`, `<fmtText>`, `@newAutofit`, `@scrollbar` | Shrink the text on overflow | 🟡 | reported |
 | `@defHorzAlign` | 478 (9) | token | The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes | 🟡 | ignored |
 | `@defHorzAlign` = `l` | 375 (9) |  | Left (text boxes, placeholders) | 🟡 | ignored |
 | `@defHorzAlign` = `c` | 103 (4) | with `<bG>@shine`, `<propBag>`, `<bG>@penAlign`, `<issues>`, `<langAltText>` | Centre (shapes) | 🟡 | ignored |
@@ -347,10 +347,10 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 |---|---|---|---|---|---|
 | (element) | 444 (3) |  | Check box → a clear `shape` with the label and the states, plus the box beside it as a `shape` whose Selected state draws a check mark, joined in an interactive group | ✅ | mapped |
 | `@acc` | 222 (3) | bool | Object is visible to accessibility tools (screen readers, tab order) | 🟡 | ignored |
-| `@autoFit` | 222 (3) | token | What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies) | 🟡 | mapped |
-| `@autoFit` = `def` | 130 (3) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the layout placeholder's applies | 🟡 | mapped |
-| `@autoFit` = `resize` | 76 (2) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` | Resize the shape to fit its text → `grow` | 🟡 | mapped |
-| `@autoFit` = `none` | 16 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Do not autofit | 🟡 | mapped |
+| `@autoFit` | 222 (3) | token | What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies). A text box that resizes wraps its lines; the rest is reported, since how the saved sizes relate to it depends on project flags not yet known (`UseNewAutofitDefaults`, `autofitUpgraded`) | 🟡 | reported |
+| `@autoFit` = `def` | 130 (3) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the layout placeholder's applies | 🟡 | ignored |
+| `@autoFit` = `resize` | 76 (2) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` | Resize the shape to fit its text | 🟡 | reported |
+| `@autoFit` = `none` | 16 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Do not autofit | 🟡 | ignored |
 | `@builtInDefaultTextScaleFactor` | 108 (2) | float [1.3333334 … 1.3333334] |  | ❓ | ignored |
 | `@defHorzAlign` | 222 (3) | token | The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes | 🟡 | ignored |
 | `@editCtx` | 222 (3) | token | The state the editor was showing for the object when the project was saved (`Normal` or a state name); editor-only | 🟡 | ignored |
@@ -401,7 +401,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 |---|---|---|---|---|---|
 | (element) | 6 (1) |  | Basic shape; the element name names the DrawingML preset → `shape` | ✅ | mapped |
 | `@acc` | 3 (1) | bool | Object is visible to accessibility tools (screen readers, tab order) | 🟡 | ignored |
-| `@autoFit` | 3 (1) | token | What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies) | 🟡 | mapped |
+| `@autoFit` | 3 (1) | token | What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies). A text box that resizes wraps its lines; the rest is reported, since how the saved sizes relate to it depends on project flags not yet known (`UseNewAutofitDefaults`, `autofitUpgraded`) | 🟡 | reported |
 | `@cx` | 3 (1) | float, int [0.0 … 0.212862432] |  | ❓ | ignored |
 | `@cy` | 3 (1) | int [1.0 … 1.0] |  | ❓ | ignored |
 | `@defHorzAlign` | 3 (1) | token | The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes | 🟡 | ignored |
@@ -801,7 +801,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
 | (element) | 18007 (33) |  | Glow effect: size, kind and colour (`clr`) → `glow` | 🟡 | mapped |
-| `@spread` | 18007 (33) | int [0.0 … 24.0] | Size, slide pixels → `glow.size` | 🟡 | mapped |
+| `@spread` | 18007 (33) | int [0.0 … 24.0] | Size in slide pixels → `glow.size`. The sizes seen (7, 11, 15, 24) are the four Office glow presets (5, 8, 11 and 18 pt) at 4/3 px a point, rounded | 🟡 | mapped |
 | `@type` | 18007 (33) | token | `none` is off; otherwise the gallery entry, a scheme colour and a size (the colour and `@spread` say the same) | 🟡 | mapped |
 | `@type` = `none` | 17633 (33) |  | Off | 🟡 | mapped |
 | `@type` = `accent5_7` | 328 (5) |  | On, as `@type` says | 🟡 | mapped |
@@ -1145,9 +1145,9 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 |---|---|---|---|---|---|
 | (element) | 12 (2) |  | Minus sign (`mathMinus`) → `shape` `math_minus` | ✅ | mapped |
 | `@acc` | 6 (2) | bool | Object is visible to accessibility tools (screen readers, tab order) | 🟡 | ignored |
-| `@autoFit` | 6 (2) | token | What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies) | 🟡 | mapped |
-| `@autoFit` = `none` | 4 (2) | with `<animEffect>`, `<bG>`, `<bG>@clrSchmOvr`, `<bG>@qsG`, `<bG>@shine` | Do not autofit | 🟡 | mapped |
-| `@autoFit` = `def` | 2 (2) | with `<animEffect>`, `<bG>`, `<bG>@clrSchmOvr`, `<bG>@qsG`, `<bounds>` | Unset: the layout placeholder's applies | 🟡 | mapped |
+| `@autoFit` | 6 (2) | token | What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies). A text box that resizes wraps its lines; the rest is reported, since how the saved sizes relate to it depends on project flags not yet known (`UseNewAutofitDefaults`, `autofitUpgraded`) | 🟡 | reported |
+| `@autoFit` = `none` | 4 (2) | with `<animEffect>`, `<bG>`, `<bG>@clrSchmOvr`, `<bG>@qsG`, `<bG>@shine` | Do not autofit | 🟡 | ignored |
+| `@autoFit` = `def` | 2 (2) | with `<animEffect>`, `<bG>`, `<bG>@clrSchmOvr`, `<bG>@qsG`, `<bounds>` | Unset: the layout placeholder's applies | 🟡 | ignored |
 | `@cy` | 6 (2) | float [0.25 … 0.25] |  | ❓ | ignored |
 | `@defHorzAlign` | 6 (2) | token | The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes | 🟡 | ignored |
 | `@defHorzAlign` = `c` | 4 (2) | with `<animEffect>`, `<bG>`, `<bG>@clrSchmOvr`, `<bG>@qsG`, `<bG>@shine` | Centre (shapes) | 🟡 | ignored |
@@ -1202,9 +1202,9 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 |---|---|---|---|---|---|
 | (element) | 32 (2) |  | Basic shape; the element name names the DrawingML preset → `shape` | ✅ | mapped |
 | `@acc` | 16 (2) | bool | Object is visible to accessibility tools (screen readers, tab order) | 🟡 | ignored |
-| `@autoFit` | 16 (2) | token | What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies) | 🟡 | mapped |
-| `@autoFit` = `def` | 11 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the layout placeholder's applies | 🟡 | mapped |
-| `@autoFit` = `none` | 5 (1) | with `<animEffect>`, `<bG>`, `<bG>@penAlign`, `<bounds>`, `<bounds>@b` | Do not autofit | 🟡 | mapped |
+| `@autoFit` | 16 (2) | token | What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies). A text box that resizes wraps its lines; the rest is reported, since how the saved sizes relate to it depends on project flags not yet known (`UseNewAutofitDefaults`, `autofitUpgraded`) | 🟡 | reported |
+| `@autoFit` = `def` | 11 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the layout placeholder's applies | 🟡 | ignored |
+| `@autoFit` = `none` | 5 (1) | with `<animEffect>`, `<bG>`, `<bG>@penAlign`, `<bounds>`, `<bounds>@b` | Do not autofit | 🟡 | ignored |
 | `@cy` | 16 (2) | float [0.17525774 … 0.3] |  | ❓ | ignored |
 | `@defHorzAlign` | 16 (2) | token | The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes | 🟡 | ignored |
 | `@defHorzAlign` = `l` | 9 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
@@ -1279,7 +1279,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 |---|---|---|---|---|---|
 | (element) | 14 (1) |  | Basic shape; the element name names the DrawingML preset → `shape` | ✅ | mapped |
 | `@acc` | 14 (1) | bool | Object is visible to accessibility tools (screen readers, tab order) | 🟡 | ignored |
-| `@autoFit` | 14 (1) | token | What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies) | 🟡 | mapped |
+| `@autoFit` | 14 (1) | token | What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies). A text box that resizes wraps its lines; the rest is reported, since how the saved sizes relate to it depends on project flags not yet known (`UseNewAutofitDefaults`, `autofitUpgraded`) | 🟡 | reported |
 | `@defHorzAlign` | 14 (1) | token | The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes | 🟡 | ignored |
 | `@editCtx` | 14 (1) | token | The state the editor was showing for the object when the project was saved (`Normal` or a state name); editor-only | 🟡 | ignored |
 | `@g` | 14 (1) | guid | Object id; links triggers, groups, motion paths and states to the object | ✅ | parsed |
@@ -1308,10 +1308,10 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 |---|---|---|---|---|---|
 | (element) | 2200 (31) |  | Basic shape; the element name names the DrawingML preset → `shape` | ✅ | mapped |
 | `@acc` | 1093 (31) | bool | Object is visible to accessibility tools (screen readers, tab order) | 🟡 | ignored |
-| `@autoFit` | 1093 (31) | token | What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies) | 🟡 | mapped |
-| `@autoFit` = `def` | 644 (14) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the layout placeholder's applies | 🟡 | mapped |
-| `@autoFit` = `none` | 441 (30) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Do not autofit | 🟡 | mapped |
-| `@autoFit` = `resize` | 8 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Resize the shape to fit its text → `grow` | 🟡 | mapped |
+| `@autoFit` | 1093 (31) | token | What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies). A text box that resizes wraps its lines; the rest is reported, since how the saved sizes relate to it depends on project flags not yet known (`UseNewAutofitDefaults`, `autofitUpgraded`) | 🟡 | reported |
+| `@autoFit` = `def` | 644 (14) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the layout placeholder's applies | 🟡 | ignored |
+| `@autoFit` = `none` | 441 (30) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Do not autofit | 🟡 | ignored |
+| `@autoFit` = `resize` | 8 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Resize the shape to fit its text | 🟡 | reported |
 | `@builtInDefaultTextScaleFactor` | 172 (2) | float [1.3333334 … 1.3333334] |  | ❓ | ignored |
 | `@defHorzAlign` | 1093 (31) | token | The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes | 🟡 | ignored |
 | `@defHorzAlign` = `l` | 607 (14) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Left (text boxes, placeholders) | 🟡 | ignored |
@@ -1366,7 +1366,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 |---|---|---|---|---|---|
 | (element) | 4 (1) |  | Basic shape; the element name names the DrawingML preset → `shape` | ✅ | mapped |
 | `@acc` | 2 (1) | bool | Object is visible to accessibility tools (screen readers, tab order) | 🟡 | ignored |
-| `@autoFit` | 2 (1) | token | What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies) | 🟡 | mapped |
+| `@autoFit` | 2 (1) | token | What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies). A text box that resizes wraps its lines; the rest is reported, since how the saved sizes relate to it depends on project flags not yet known (`UseNewAutofitDefaults`, `autofitUpgraded`) | 🟡 | reported |
 | `@defHorzAlign` | 2 (1) | token | The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes | 🟡 | ignored |
 | `@editCtx` | 2 (1) | token | The state the editor was showing for the object when the project was saved (`Normal` or a state name); editor-only | 🟡 | ignored |
 | `@g` | 2 (1) | guid | Object id; links triggers, groups, motion paths and states to the object | ✅ | parsed |
@@ -1408,9 +1408,9 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 |---|---|---|---|---|---|
 | (element) | 5 (2) |  | Basic shape; the element name names the DrawingML preset → `shape` | ✅ | mapped |
 | `@acc` | 5 (2) | bool | Object is visible to accessibility tools (screen readers, tab order) | 🟡 | ignored |
-| `@autoFit` | 5 (2) | token | What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies) | 🟡 | mapped |
-| `@autoFit` = `none` | 4 (2) |  | Do not autofit | 🟡 | mapped |
-| `@autoFit` = `def` | 1 (1) |  | Unset: the layout placeholder's applies | 🟡 | mapped |
+| `@autoFit` | 5 (2) | token | What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies). A text box that resizes wraps its lines; the rest is reported, since how the saved sizes relate to it depends on project flags not yet known (`UseNewAutofitDefaults`, `autofitUpgraded`) | 🟡 | reported |
+| `@autoFit` = `none` | 4 (2) |  | Do not autofit | 🟡 | ignored |
+| `@autoFit` = `def` | 1 (1) |  | Unset: the layout placeholder's applies | 🟡 | ignored |
 | `@defHorzAlign` | 5 (2) | token | The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes | 🟡 | ignored |
 | `@defHorzAlign` = `c` | 4 (2) |  | Centre (shapes) | 🟡 | ignored |
 | `@defHorzAlign` = `l` | 1 (1) |  | Left (text boxes, placeholders) | 🟡 | ignored |
@@ -1536,7 +1536,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@acc` | 2 (1) | bool | Object is visible to accessibility tools (screen readers, tab order) | 🟡 | ignored |
 | `@angle1` | 2 (1) | float, int [269.741333 … 270.0] |  | ❓ | ignored |
 | `@angle2` | 2 (1) | float, int [270.0 … 270.245361] |  | ❓ | ignored |
-| `@autoFit` | 2 (1) | token | What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies) | 🟡 | mapped |
+| `@autoFit` | 2 (1) | token | What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies). A text box that resizes wraps its lines; the rest is reported, since how the saved sizes relate to it depends on project flags not yet known (`UseNewAutofitDefaults`, `autofitUpgraded`) | 🟡 | reported |
 | `@defHorzAlign` | 2 (1) | token | The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes | 🟡 | ignored |
 | `@defHorzAlign` = `c` | 1 (1) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` | Centre (shapes) | 🟡 | ignored |
 | `@defHorzAlign` = `l` | 1 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Left (text boxes, placeholders) | 🟡 | ignored |
@@ -1679,10 +1679,10 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 |---|---|---|---|---|---|
 | (element) | 1760 (33) |  | Basic shape; the element name names the DrawingML preset → `shape` | ✅ | mapped |
 | `@acc` | 1011 (31) | bool | Object is visible to accessibility tools (screen readers, tab order) | 🟡 | ignored |
-| `@autoFit` | 1011 (31) | token | What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies) | 🟡 | mapped |
-| `@autoFit` = `none` | 520 (23) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Do not autofit | 🟡 | mapped |
-| `@autoFit` = `def` | 474 (31) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the layout placeholder's applies | 🟡 | mapped |
-| `@autoFit` = `resize` | 17 (1) | with `<animEffect>`, `<bG>`, `<bG>@clrSchmOvr`, `<bG>@penAlign`, `<bG>@shine` | Resize the shape to fit its text → `grow` | 🟡 | mapped |
+| `@autoFit` | 1011 (31) | token | What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies). A text box that resizes wraps its lines; the rest is reported, since how the saved sizes relate to it depends on project flags not yet known (`UseNewAutofitDefaults`, `autofitUpgraded`) | 🟡 | reported |
+| `@autoFit` = `none` | 520 (23) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Do not autofit | 🟡 | ignored |
+| `@autoFit` = `def` | 474 (31) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the layout placeholder's applies | 🟡 | ignored |
+| `@autoFit` = `resize` | 17 (1) | with `<animEffect>`, `<bG>`, `<bG>@clrSchmOvr`, `<bG>@penAlign`, `<bG>@shine` | Resize the shape to fit its text | 🟡 | reported |
 | `@b` | 749 (33) | float, int [0.0 … 1920.0] | `crop › rect`: crop bottom edge in the original picture's pixels → `crop` (only when the rectangle fits the stored file and is smaller than it) | 🟡 | mapped |
 | `@builtInDefaultTextScaleFactor` | 18 (2) | float [1.3333334 … 1.3333334] |  | ❓ | ignored |
 | `@defHorzAlign` | 1011 (31) | token | The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes | 🟡 | ignored |
@@ -1745,9 +1745,9 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 |---|---|---|---|---|---|
 | (element) | 48 (1) |  | Basic shape; the element name names the DrawingML preset → `shape` | ✅ | mapped |
 | `@acc` | 24 (1) | bool | Object is visible to accessibility tools (screen readers, tab order) | 🟡 | ignored |
-| `@autoFit` | 24 (1) | token | What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies) | 🟡 | mapped |
-| `@autoFit` = `def` | 22 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the layout placeholder's applies | 🟡 | mapped |
-| `@autoFit` = `shrink` | 2 (1) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` | Shrink the text on overflow → `shrink` | 🟡 | mapped |
+| `@autoFit` | 24 (1) | token | What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies). A text box that resizes wraps its lines; the rest is reported, since how the saved sizes relate to it depends on project flags not yet known (`UseNewAutofitDefaults`, `autofitUpgraded`) | 🟡 | reported |
+| `@autoFit` = `def` | 22 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the layout placeholder's applies | 🟡 | ignored |
+| `@autoFit` = `shrink` | 2 (1) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` | Shrink the text on overflow | 🟡 | reported |
 | `@defHorzAlign` | 24 (1) | token | The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes | 🟡 | ignored |
 | `@defHorzAlign` = `l` | 20 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Left (text boxes, placeholders) | 🟡 | ignored |
 | `@defHorzAlign` = `c` | 4 (1) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` | Centre (shapes) | 🟡 | ignored |
@@ -1861,11 +1861,11 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 |---|---|---|---|---|---|
 | (element) | 8145 (32) |  | Basic shape; the element name names the DrawingML preset → `shape` | ✅ | mapped |
 | `@acc` | 4089 (32) | bool | Object is visible to accessibility tools (screen readers, tab order) | 🟡 | ignored |
-| `@autoFit` | 4089 (32) | token | What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies) | 🟡 | mapped |
-| `@autoFit` = `none` | 2322 (11) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Do not autofit | 🟡 | mapped |
-| `@autoFit` = `def` | 1501 (32) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the layout placeholder's applies | 🟡 | mapped |
-| `@autoFit` = `resize` | 265 (3) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Resize the shape to fit its text → `grow` | 🟡 | mapped |
-| `@autoFit` = `shrink` | 1 (1) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` | Shrink the text on overflow → `shrink` | 🟡 | mapped |
+| `@autoFit` | 4089 (32) | token | What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies). A text box that resizes wraps its lines; the rest is reported, since how the saved sizes relate to it depends on project flags not yet known (`UseNewAutofitDefaults`, `autofitUpgraded`) | 🟡 | reported |
+| `@autoFit` = `none` | 2322 (11) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Do not autofit | 🟡 | ignored |
+| `@autoFit` = `def` | 1501 (32) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the layout placeholder's applies | 🟡 | ignored |
+| `@autoFit` = `resize` | 265 (3) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Resize the shape to fit its text | 🟡 | reported |
+| `@autoFit` = `shrink` | 1 (1) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` | Shrink the text on overflow | 🟡 | reported |
 | `@builtInDefaultTextScaleFactor` | 36 (3) | float [1.3333333 … 1.3333334] |  | ❓ | ignored |
 | `@defHorzAlign` | 4089 (32) | token | The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes | 🟡 | ignored |
 | `@defHorzAlign` = `c` | 2909 (11) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Centre (shapes) | 🟡 | ignored |
@@ -1930,11 +1930,11 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 |---|---|---|---|---|---|
 | (element) | 74 (6) |  | Basic shape; the element name names the DrawingML preset → `shape` | ✅ | mapped |
 | `@acc` | 37 (6) | bool | Object is visible to accessibility tools (screen readers, tab order) | 🟡 | ignored |
-| `@autoFit` | 37 (6) | token | What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies) | 🟡 | mapped |
-| `@autoFit` = `def` | 14 (5) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the layout placeholder's applies | 🟡 | mapped |
-| `@autoFit` = `none` | 14 (1) | with `<animEffect>`, `<bG>`, `<bG>@penAlign`, `<bounds>`, `<bounds>@b` | Do not autofit | 🟡 | mapped |
-| `@autoFit` = `shrink` | 8 (3) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` | Shrink the text on overflow → `shrink` | 🟡 | mapped |
-| `@autoFit` = `resize` | 1 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Resize the shape to fit its text → `grow` | 🟡 | mapped |
+| `@autoFit` | 37 (6) | token | What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies). A text box that resizes wraps its lines; the rest is reported, since how the saved sizes relate to it depends on project flags not yet known (`UseNewAutofitDefaults`, `autofitUpgraded`) | 🟡 | reported |
+| `@autoFit` = `def` | 14 (5) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the layout placeholder's applies | 🟡 | ignored |
+| `@autoFit` = `none` | 14 (1) | with `<animEffect>`, `<bG>`, `<bG>@penAlign`, `<bounds>`, `<bounds>@b` | Do not autofit | 🟡 | ignored |
+| `@autoFit` = `shrink` | 8 (3) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` | Shrink the text on overflow | 🟡 | reported |
+| `@autoFit` = `resize` | 1 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Resize the shape to fit its text | 🟡 | reported |
 | `@defHorzAlign` | 37 (6) | token | The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes | 🟡 | ignored |
 | `@defHorzAlign` = `c` | 24 (4) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Centre (shapes) | 🟡 | ignored |
 | `@defHorzAlign` = `l` | 13 (5) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Left (text boxes, placeholders) | 🟡 | ignored |
@@ -2122,10 +2122,10 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 |---|---|---|---|---|---|
 | (element) | 280 (2) |  | Rectangle with two opposite corners cut (`snip2DiagRect`) → `shape` | ✅ | mapped |
 | `@acc` | 140 (2) | bool | Object is visible to accessibility tools (screen readers, tab order) | 🟡 | ignored |
-| `@autoFit` | 140 (2) | token | What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies) | 🟡 | mapped |
-| `@autoFit` = `none` | 104 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Do not autofit | 🟡 | mapped |
-| `@autoFit` = `def` | 34 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the layout placeholder's applies | 🟡 | mapped |
-| `@autoFit` = `resize` | 2 (2) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` | Resize the shape to fit its text → `grow` | 🟡 | mapped |
+| `@autoFit` | 140 (2) | token | What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies). A text box that resizes wraps its lines; the rest is reported, since how the saved sizes relate to it depends on project flags not yet known (`UseNewAutofitDefaults`, `autofitUpgraded`) | 🟡 | reported |
+| `@autoFit` = `none` | 104 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Do not autofit | 🟡 | ignored |
+| `@autoFit` = `def` | 34 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the layout placeholder's applies | 🟡 | ignored |
+| `@autoFit` = `resize` | 2 (2) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` | Resize the shape to fit its text | 🟡 | reported |
 | `@defHorzAlign` | 140 (2) | token | The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes | 🟡 | ignored |
 | `@defHorzAlign` = `c` | 112 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Centre (shapes) | 🟡 | ignored |
 | `@defHorzAlign` = `l` | 28 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Left (text boxes, placeholders) | 🟡 | ignored |
@@ -2178,9 +2178,9 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 |---|---|---|---|---|---|
 | (element) | 208 (3) |  | Rectangle with two corners on one side cut (`snip2SameRect`) → `shape` | ✅ | mapped |
 | `@acc` | 104 (3) | bool | Object is visible to accessibility tools (screen readers, tab order) | 🟡 | ignored |
-| `@autoFit` | 104 (3) | token | What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies) | 🟡 | mapped |
-| `@autoFit` = `none` | 78 (3) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Do not autofit | 🟡 | mapped |
-| `@autoFit` = `def` | 26 (3) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the layout placeholder's applies | 🟡 | mapped |
+| `@autoFit` | 104 (3) | token | What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies). A text box that resizes wraps its lines; the rest is reported, since how the saved sizes relate to it depends on project flags not yet known (`UseNewAutofitDefaults`, `autofitUpgraded`) | 🟡 | reported |
+| `@autoFit` = `none` | 78 (3) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Do not autofit | 🟡 | ignored |
+| `@autoFit` = `def` | 26 (3) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the layout placeholder's applies | 🟡 | ignored |
 | `@defHorzAlign` | 104 (3) | token | The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes | 🟡 | ignored |
 | `@defHorzAlign` = `c` | 101 (3) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
 | `@defHorzAlign` = `l` | 3 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` |  | ❓ | ignored |
@@ -2231,9 +2231,9 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 |---|---|---|---|---|---|
 | (element) | 868 (2) |  | Rectangle with one corner cut (`snip1Rect`) → `shape` | ✅ | mapped |
 | `@acc` | 434 (2) | bool | Object is visible to accessibility tools (screen readers, tab order) | 🟡 | ignored |
-| `@autoFit` | 434 (2) | token | What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies) | 🟡 | mapped |
-| `@autoFit` = `none` | 320 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Do not autofit | 🟡 | mapped |
-| `@autoFit` = `def` | 114 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the layout placeholder's applies | 🟡 | mapped |
+| `@autoFit` | 434 (2) | token | What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies). A text box that resizes wraps its lines; the rest is reported, since how the saved sizes relate to it depends on project flags not yet known (`UseNewAutofitDefaults`, `autofitUpgraded`) | 🟡 | reported |
+| `@autoFit` = `none` | 320 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Do not autofit | 🟡 | ignored |
+| `@autoFit` = `def` | 114 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the layout placeholder's applies | 🟡 | ignored |
 | `@corner` | 434 (2) | float [0.07730658 … 0.32142857] | Cut size, fraction of the shorter side → `adjust` | 🟡 | mapped |
 | `@defHorzAlign` | 434 (2) | token | The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes | 🟡 | ignored |
 | `@defHorzAlign` = `c` | 310 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Centre (shapes) | 🟡 | ignored |
@@ -2284,7 +2284,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
 | (element) | 17291 (33) |  | Soft edge effect: size and kind → `soft_edge` on a drawn shape | 🟡 | mapped |
-| `@spread` | 17291 (33) | int [0.0 … 3.0] | Width, slide pixels → `soft_edge` | 🟡 | mapped |
+| `@spread` | 17291 (33) | int [0.0 … 3.0] | Width in slide pixels → `soft_edge`. The one size seen (3) is the Office soft edge preset of 2.5 pt at 4/3 px a point, rounded | 🟡 | mapped |
 | `@type` | 17291 (33) | token | `none` is off; otherwise the gallery entry | 🟡 | mapped |
 | `@type` = `none` | 17288 (33) |  | Off | 🟡 | mapped |
 | `@type` = `soft3` | 3 (1) |  | On, as `@type` says | 🟡 | mapped |
@@ -2361,9 +2361,9 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 |---|---|---|---|---|---|
 | (element) | 444 (2) |  | Basic shape; the element name names the DrawingML preset → `shape` | ✅ | mapped |
 | `@acc` | 222 (2) | bool | Object is visible to accessibility tools (screen readers, tab order) | 🟡 | ignored |
-| `@autoFit` | 222 (2) | token | What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies) | 🟡 | mapped |
-| `@autoFit` = `none` | 217 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Do not autofit | 🟡 | mapped |
-| `@autoFit` = `def` | 5 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the layout placeholder's applies | 🟡 | mapped |
+| `@autoFit` | 222 (2) | token | What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies). A text box that resizes wraps its lines; the rest is reported, since how the saved sizes relate to it depends on project flags not yet known (`UseNewAutofitDefaults`, `autofitUpgraded`) | 🟡 | reported |
+| `@autoFit` = `none` | 217 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Do not autofit | 🟡 | ignored |
+| `@autoFit` = `def` | 5 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the layout placeholder's applies | 🟡 | ignored |
 | `@defHorzAlign` | 222 (2) | token | The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes | 🟡 | ignored |
 | `@defHorzAlign` = `c` | 217 (1) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Centre (shapes) | 🟡 | ignored |
 | `@defHorzAlign` = `l` | 5 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Left (text boxes, placeholders) | 🟡 | ignored |
@@ -2568,11 +2568,11 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 |---|---|---|---|---|---|
 | (element) | 3066 (33) |  | Text box → `text` object | ✅ | mapped |
 | `@acc` | 3066 (33) | bool | Object is visible to accessibility tools (screen readers, tab order) | 🟡 | ignored |
-| `@autoFit` | 3066 (33) | token | What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies) | 🟡 | mapped |
-| `@autoFit` = `none` | 1637 (11) | with `@typeName`, `<issues>` | Do not autofit | 🟡 | mapped |
-| `@autoFit` = `def` | 927 (31) | with `<resize>@fontNm` | Unset: the layout placeholder's applies | 🟡 | mapped |
-| `@autoFit` = `resize` | 469 (25) | with `<resize>@fontNm`, `<bG>@shine`, `<fmtText>`, `@parentG` | Resize the shape to fit its text → `grow` | 🟡 | mapped |
-| `@autoFit` = `shrink` | 33 (5) | with `<fmtText>`, `<bG>@shine`, `<resize>@fontNm`, `<extTmLst>` | Shrink the text on overflow → `shrink` | 🟡 | mapped |
+| `@autoFit` | 3066 (33) | token | What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies). A text box that resizes wraps its lines; the rest is reported, since how the saved sizes relate to it depends on project flags not yet known (`UseNewAutofitDefaults`, `autofitUpgraded`) | 🟡 | reported |
+| `@autoFit` = `none` | 1637 (11) | with `@typeName`, `<issues>` | Do not autofit | 🟡 | ignored |
+| `@autoFit` = `def` | 927 (31) | with `<resize>@fontNm` | Unset: the layout placeholder's applies | 🟡 | ignored |
+| `@autoFit` = `resize` | 469 (25) | with `<resize>@fontNm`, `<bG>@shine`, `<fmtText>`, `@parentG` | Resize the shape to fit its text | 🟡 | reported |
+| `@autoFit` = `shrink` | 33 (5) | with `<fmtText>`, `<bG>@shine`, `<resize>@fontNm`, `<extTmLst>` | Shrink the text on overflow | 🟡 | reported |
 | `@builtInDefaultTextScaleFactor` | 62 (3) | float [1.3333333 … 1.3333334] |  | ❓ | ignored |
 | `@defHorzAlign` | 3066 (33) | token | The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes | 🟡 | ignored |
 | `@editCtx` | 3066 (33) | token | The state the editor was showing for the object when the project was saved (`Normal` or a state name); editor-only | 🟡 | ignored |
@@ -2741,7 +2741,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 |---|---|---|---|---|---|
 | (element) | 2 (1) |  | Basic shape; the element name names the DrawingML preset → `shape` | ✅ | mapped |
 | `@acc` | 1 (1) | bool | Object is visible to accessibility tools (screen readers, tab order) | 🟡 | ignored |
-| `@autoFit` | 1 (1) | token | What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies) | 🟡 | mapped |
+| `@autoFit` | 1 (1) | token | What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies). A text box that resizes wraps its lines; the rest is reported, since how the saved sizes relate to it depends on project flags not yet known (`UseNewAutofitDefaults`, `autofitUpgraded`) | 🟡 | reported |
 | `@defHorzAlign` | 1 (1) | token | The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes | 🟡 | ignored |
 | `@editCtx` | 1 (1) | token | The state the editor was showing for the object when the project was saved (`Normal` or a state name); editor-only | 🟡 | ignored |
 | `@g` | 1 (1) | guid | Object id; links triggers, groups, motion paths and states to the object | ✅ | parsed |
@@ -2772,9 +2772,9 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 |---|---|---|---|---|---|
 | (element) | 532 (3) |  | Basic shape; the element name names the DrawingML preset → `shape` | ✅ | mapped |
 | `@acc` | 266 (3) | bool | Object is visible to accessibility tools (screen readers, tab order) | 🟡 | ignored |
-| `@autoFit` | 266 (3) | token | What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies) | 🟡 | mapped |
-| `@autoFit` = `none` | 264 (3) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` | Do not autofit | 🟡 | mapped |
-| `@autoFit` = `def` | 2 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the layout placeholder's applies | 🟡 | mapped |
+| `@autoFit` | 266 (3) | token | What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies). A text box that resizes wraps its lines; the rest is reported, since how the saved sizes relate to it depends on project flags not yet known (`UseNewAutofitDefaults`, `autofitUpgraded`) | 🟡 | reported |
+| `@autoFit` = `none` | 264 (3) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` | Do not autofit | 🟡 | ignored |
+| `@autoFit` = `def` | 2 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Unset: the layout placeholder's applies | 🟡 | ignored |
 | `@defHorzAlign` | 266 (3) | token | The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes | 🟡 | ignored |
 | `@defHorzAlign` = `c` | 264 (3) | with `<animEffect>`, `<bG>`, `<bG>@shine`, `<bounds>`, `<bounds>@b` | Centre (shapes) | 🟡 | ignored |
 | `@defHorzAlign` = `l` | 2 (2) | with `<animEffect>`, `<bG>`, `<bounds>`, `<bounds>@b`, `<bounds>@l` | Left (text boxes, placeholders) | 🟡 | ignored |

@@ -1,6 +1,6 @@
 # Player settings
 
-Player settings, stored as an escaped document: which controls show, colours, text labels, menus, resources, glossary and the triggers of the player's own buttons. None of it is imported yet; CourseCraft's player has its own settings.
+Player settings, stored as an escaped document: which controls show, colours, text labels, menus, resources, glossary and the triggers of the player's own buttons. The settings CourseCraft's player has too are imported (see [player.md](../player.md)).
 
 ## Features
 
@@ -13,7 +13,8 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | Menu and navigation | `MenuFlow`, `navigationsettings`, `resumesettings`, `browsersettings` | — | |
 | Text labels | `textlabels@code`, `textlabels/strings/string` | 🟡 | The code → `language` (except `en-US`, the default); the Submit label and the feedback titles; other labels are not read |
 | Logo | `logo@assetguid`, option `logo_enabled` | ✅ | → `player.logo` |
-| Resources, glossary, links | `resources`, `glossary`, `links` | — | |
+| Resources | `resources/items/item@title`, `@url` | 🟡 | → `resources`, for web and mail addresses, unless the tab is off; files are reported |
+| Glossary, links | `glossary`, `links` | — | No sample has a glossary term |
 | Player button triggers | `triggers/trigger/triggerdata` | — | |
 | Accessibility settings | `accessibilitysettings` | — | |
 
@@ -490,7 +491,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 66 (33) |  | List of items | 🟡 | ignored |
+| (element) | 66 (33) |  | The entries of `resources` (`item`) and of the top-bar `links` (`link`); only the first are read | 🟡 | mapped |
 
 ### `light`
 
@@ -710,8 +711,8 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 33 (33) |  | Player resources | 🟡 | ignored |
-| `@description` | 33 (33) | text |  | ❓ | ignored |
+| (element) | 33 (33) |  | The Resources tab of the player: a description and `items` → `resources` | 🟡 | mapped |
+| `@description` | 33 (33) | text | The text above the list; CourseCraft has no field for it | 🟡 | ignored |
 
 ### `resumesettings`
 

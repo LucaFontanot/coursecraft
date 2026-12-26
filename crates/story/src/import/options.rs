@@ -5,8 +5,10 @@
 use coursecraft_course::{MAX_CUES, MAX_TIMELINE_DURATION_MS};
 use serde_json::{Map, Value, json};
 
+use super::context::Ctx;
 use super::objects::{SlideCx, clip};
 use super::values::{guid, ms};
+use crate::NoteKind;
 use crate::model::Item;
 
 /// `@resetMode` → `revisit`: `y` resets, `n` keeps the state and the clock. `auto` is
@@ -31,11 +33,23 @@ pub(super) fn seek(layer: &Item, out: &mut Map<String, Value>) {
 }
 
 /// `tmProps › markers › marker` → `cue_points`: name and time, in time order. A cue
-/// without a name takes its number.
-pub(super) fn cue_points(el: &Item, out: &mut Map<String, Value>) {
+/// without a name takes its number. Cues past the most a timeline holds are reported.
+pub(super) fn cue_points(
+    cx: &mut Ctx<'_>,
+    slide_no: usize,
+    el: &Item,
+    out: &mut Map<String, Value>,
+) {
     let Some(markers) = el.child("tmProps").and_then(|t| t.child("markers")) else {
         return;
     };
+    if markers.children("marker").nth(MAX_CUES).is_some() {
+        cx.report.note(
+            Some(slide_no),
+            NoteKind::Object,
+            format!("cue points after the first {MAX_CUES}"),
+        );
+    }
     let mut cues: Vec<(u32, String)> = markers
         .children("marker")
         .take(MAX_CUES)

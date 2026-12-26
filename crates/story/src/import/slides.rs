@@ -362,7 +362,7 @@ pub(crate) fn convert<'a>(
     s.insert("title".into(), json!(title));
     s.insert("duration_ms".into(), json!(duration(root)));
     options::revisit(root, &mut s);
-    options::cue_points(root, &mut s);
+    options::cue_points(cx, slide_no, root, &mut s);
     if flag(root, "hideToc") == Some(true) {
         s.insert("hide_from_menu".into(), json!(true));
     }
@@ -383,7 +383,7 @@ pub(crate) fn convert<'a>(
         .enumerate()
         .map(|(i, ((l, lid), (objs, trigs)))| {
             let groups = take_used_groups(&mut records, &objs);
-            layer_json(&scx, (i, *l), lid, objs, trigs, groups)
+            layer_json(cx, &scx, (i, *l), lid, objs, trigs, groups)
         })
         .collect();
     if !layers.is_empty() {
@@ -428,6 +428,7 @@ fn take_used_groups(records: &mut Vec<Value>, objects: &[Value]) -> Vec<Value> {
 }
 
 fn layer_json(
+    cx: &mut Ctx<'_>,
     scx: &SlideCx<'_>,
     (index, l): (usize, &Item),
     id: &str,
@@ -461,7 +462,7 @@ fn layer_json(
     m.insert("duration_ms".into(), json!(duration(l)));
     options::revisit(l, &mut m);
     options::seek(l, &mut m);
-    options::cue_points(l, &mut m);
+    options::cue_points(cx, scx.slide_no, l, &mut m);
     options::dialog(scx, l, index, &objects, &mut m);
     if !objects.is_empty() {
         m.insert("objects".into(), Value::Array(objects));

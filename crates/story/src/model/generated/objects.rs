@@ -80,9 +80,9 @@ element! {
         ///
         /// ❓ Import: ignored. Seen as: float, int [0.0 … 359.7454].
         angle2: Num = "angle2",
-        /// `@autoFit`: What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies)
+        /// `@autoFit`: What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies). A text box that resizes wraps its lines; the rest is reported, since how the saved sizes relate to it depends on project flags not yet known (`UseNewAutofitDefaults`, `autofitUpgraded`)
         ///
-        /// 🟡 Import: mapped. Seen as: token.
+        /// 🟡 Import: reported. Seen as: token.
         auto_fit: String = "autoFit",
         /// `@defHorzAlign`: The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes.
         ///
@@ -482,15 +482,15 @@ token_enum! {
     BtnAutoFit {
         /// `def`: Unset: the layout placeholder's applies.
         ///
-        /// 🟡 Import: mapped.
+        /// 🟡 Import: ignored.
         Def = "def",
         /// `none`: Do not autofit.
         ///
-        /// 🟡 Import: mapped.
+        /// 🟡 Import: ignored.
         None = "none",
-        /// `shrink`: Shrink the text on overflow → `shrink`.
+        /// `shrink`: Shrink the text on overflow.
         ///
-        /// 🟡 Import: mapped.
+        /// 🟡 Import: reported.
         Shrink = "shrink",
     }
 }
@@ -662,9 +662,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         acc: Flag = "acc",
-        /// `@autoFit`: What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies)
+        /// `@autoFit`: What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies). A text box that resizes wraps its lines; the rest is reported, since how the saved sizes relate to it depends on project flags not yet known (`UseNewAutofitDefaults`, `autofitUpgraded`)
         ///
-        /// 🟡 Import: mapped. Seen as: token.
+        /// 🟡 Import: reported. Seen as: token.
         auto_fit: BtnAutoFit = "autoFit",
         /// `@defHorzAlign`: The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes.
         ///
@@ -928,15 +928,15 @@ token_enum! {
     CheckBoxAutoFit {
         /// `def`: Unset: the layout placeholder's applies.
         ///
-        /// 🟡 Import: mapped.
+        /// 🟡 Import: ignored.
         Def = "def",
-        /// `resize`: Resize the shape to fit its text → `grow`.
+        /// `resize`: Resize the shape to fit its text.
         ///
-        /// 🟡 Import: mapped.
+        /// 🟡 Import: reported.
         Resize = "resize",
         /// `none`: Do not autofit.
         ///
-        /// 🟡 Import: mapped.
+        /// 🟡 Import: ignored.
         None = "none",
     }
 }
@@ -1070,9 +1070,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         acc: Flag = "acc",
-        /// `@autoFit`: What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies)
+        /// `@autoFit`: What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies). A text box that resizes wraps its lines; the rest is reported, since how the saved sizes relate to it depends on project flags not yet known (`UseNewAutofitDefaults`, `autofitUpgraded`)
         ///
-        /// 🟡 Import: mapped. Seen as: token.
+        /// 🟡 Import: reported. Seen as: token.
         auto_fit: CheckBoxAutoFit = "autoFit",
         /// `@builtInDefaultTextScaleFactor`: ❓ Not studied yet.
         ///
@@ -1186,9 +1186,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         acc: Flag = "acc",
-        /// `@autoFit`: What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies)
+        /// `@autoFit`: What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies). A text box that resizes wraps its lines; the rest is reported, since how the saved sizes relate to it depends on project flags not yet known (`UseNewAutofitDefaults`, `autofitUpgraded`)
         ///
-        /// 🟡 Import: mapped. Seen as: token.
+        /// 🟡 Import: reported. Seen as: token.
         auto_fit: String = "autoFit",
         /// `@cx`: ❓ Not studied yet.
         ///
@@ -2470,7 +2470,7 @@ element! {
     ///
     /// Holds: `clr`.
     Glow = "glow" {
-        /// `@spread`: Size, slide pixels → `glow.size`.
+        /// `@spread`: Size in slide pixels → `glow.size`. The sizes seen (7, 11, 15, 24) are the four Office glow presets (5, 8, 11 and 18 pt) at 4/3 px a point, rounded.
         ///
         /// 🟡 Import: mapped. Seen as: int [0.0 … 24.0].
         spread: Num = "spread",
@@ -3588,11 +3588,11 @@ token_enum! {
     MinusAutoFit {
         /// `none`: Do not autofit.
         ///
-        /// 🟡 Import: mapped.
+        /// 🟡 Import: ignored.
         None = "none",
         /// `def`: Unset: the layout placeholder's applies.
         ///
-        /// 🟡 Import: mapped.
+        /// 🟡 Import: ignored.
         Def = "def",
     }
 }
@@ -3694,9 +3694,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         acc: Flag = "acc",
-        /// `@autoFit`: What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies)
+        /// `@autoFit`: What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies). A text box that resizes wraps its lines; the rest is reported, since how the saved sizes relate to it depends on project flags not yet known (`UseNewAutofitDefaults`, `autofitUpgraded`)
         ///
-        /// 🟡 Import: mapped. Seen as: token.
+        /// 🟡 Import: reported. Seen as: token.
         auto_fit: MinusAutoFit = "autoFit",
         /// `@cy`: ❓ Not studied yet.
         ///
@@ -3818,11 +3818,11 @@ token_enum! {
     MultiplyAutoFit {
         /// `def`: Unset: the layout placeholder's applies.
         ///
-        /// 🟡 Import: mapped.
+        /// 🟡 Import: ignored.
         Def = "def",
         /// `none`: Do not autofit.
         ///
-        /// 🟡 Import: mapped.
+        /// 🟡 Import: ignored.
         None = "none",
     }
 }
@@ -3942,9 +3942,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         acc: Flag = "acc",
-        /// `@autoFit`: What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies)
+        /// `@autoFit`: What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies). A text box that resizes wraps its lines; the rest is reported, since how the saved sizes relate to it depends on project flags not yet known (`UseNewAutofitDefaults`, `autofitUpgraded`)
         ///
-        /// 🟡 Import: mapped. Seen as: token.
+        /// 🟡 Import: reported. Seen as: token.
         auto_fit: MultiplyAutoFit = "autoFit",
         /// `@cy`: ❓ Not studied yet.
         ///
@@ -4096,9 +4096,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         acc: Flag = "acc",
-        /// `@autoFit`: What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies)
+        /// `@autoFit`: What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies). A text box that resizes wraps its lines; the rest is reported, since how the saved sizes relate to it depends on project flags not yet known (`UseNewAutofitDefaults`, `autofitUpgraded`)
         ///
-        /// 🟡 Import: mapped. Seen as: token.
+        /// 🟡 Import: reported. Seen as: token.
         auto_fit: String = "autoFit",
         /// `@defHorzAlign`: The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes.
         ///
@@ -4184,15 +4184,15 @@ token_enum! {
     OvalAutoFit {
         /// `def`: Unset: the layout placeholder's applies.
         ///
-        /// 🟡 Import: mapped.
+        /// 🟡 Import: ignored.
         Def = "def",
         /// `none`: Do not autofit.
         ///
-        /// 🟡 Import: mapped.
+        /// 🟡 Import: ignored.
         None = "none",
-        /// `resize`: Resize the shape to fit its text → `grow`.
+        /// `resize`: Resize the shape to fit its text.
         ///
-        /// 🟡 Import: mapped.
+        /// 🟡 Import: reported.
         Resize = "resize",
     }
 }
@@ -4334,9 +4334,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         acc: Flag = "acc",
-        /// `@autoFit`: What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies)
+        /// `@autoFit`: What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies). A text box that resizes wraps its lines; the rest is reported, since how the saved sizes relate to it depends on project flags not yet known (`UseNewAutofitDefaults`, `autofitUpgraded`)
         ///
-        /// 🟡 Import: mapped. Seen as: token.
+        /// 🟡 Import: reported. Seen as: token.
         auto_fit: OvalAutoFit = "autoFit",
         /// `@builtInDefaultTextScaleFactor`: ❓ Not studied yet.
         ///
@@ -4458,9 +4458,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         acc: Flag = "acc",
-        /// `@autoFit`: What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies)
+        /// `@autoFit`: What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies). A text box that resizes wraps its lines; the rest is reported, since how the saved sizes relate to it depends on project flags not yet known (`UseNewAutofitDefaults`, `autofitUpgraded`)
         ///
-        /// 🟡 Import: mapped. Seen as: token.
+        /// 🟡 Import: reported. Seen as: token.
         auto_fit: String = "autoFit",
         /// `@defHorzAlign`: The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes.
         ///
@@ -4576,11 +4576,11 @@ token_enum! {
     PentagonArrowAutoFit {
         /// `none`: Do not autofit.
         ///
-        /// 🟡 Import: mapped.
+        /// 🟡 Import: ignored.
         None = "none",
         /// `def`: Unset: the layout placeholder's applies.
         ///
-        /// 🟡 Import: mapped.
+        /// 🟡 Import: ignored.
         Def = "def",
     }
 }
@@ -4668,9 +4668,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         acc: Flag = "acc",
-        /// `@autoFit`: What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies)
+        /// `@autoFit`: What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies). A text box that resizes wraps its lines; the rest is reported, since how the saved sizes relate to it depends on project flags not yet known (`UseNewAutofitDefaults`, `autofitUpgraded`)
         ///
-        /// 🟡 Import: mapped. Seen as: token.
+        /// 🟡 Import: reported. Seen as: token.
         auto_fit: PentagonArrowAutoFit = "autoFit",
         /// `@defHorzAlign`: The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes.
         ///
@@ -5036,9 +5036,9 @@ element! {
         ///
         /// ❓ Import: ignored. Seen as: float, int [270.0 … 270.245361].
         angle2: Num = "angle2",
-        /// `@autoFit`: What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies)
+        /// `@autoFit`: What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies). A text box that resizes wraps its lines; the rest is reported, since how the saved sizes relate to it depends on project flags not yet known (`UseNewAutofitDefaults`, `autofitUpgraded`)
         ///
-        /// 🟡 Import: mapped. Seen as: token.
+        /// 🟡 Import: reported. Seen as: token.
         auto_fit: String = "autoFit",
         /// `@defHorzAlign`: The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes.
         ///
@@ -5402,15 +5402,15 @@ token_enum! {
     RectAutoFit {
         /// `none`: Do not autofit.
         ///
-        /// 🟡 Import: mapped.
+        /// 🟡 Import: ignored.
         None = "none",
         /// `def`: Unset: the layout placeholder's applies.
         ///
-        /// 🟡 Import: mapped.
+        /// 🟡 Import: ignored.
         Def = "def",
-        /// `resize`: Resize the shape to fit its text → `grow`.
+        /// `resize`: Resize the shape to fit its text.
         ///
-        /// 🟡 Import: mapped.
+        /// 🟡 Import: reported.
         Resize = "resize",
     }
 }
@@ -5570,9 +5570,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         acc: Flag = "acc",
-        /// `@autoFit`: What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies)
+        /// `@autoFit`: What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies). A text box that resizes wraps its lines; the rest is reported, since how the saved sizes relate to it depends on project flags not yet known (`UseNewAutofitDefaults`, `autofitUpgraded`)
         ///
-        /// 🟡 Import: mapped. Seen as: token.
+        /// 🟡 Import: reported. Seen as: token.
         auto_fit: RectAutoFit = "autoFit",
         /// `@b`: `crop › rect`: crop bottom edge in the original picture's pixels → `crop` (only when the rectangle fits the stored file and is smaller than it)
         ///
@@ -5706,11 +5706,11 @@ token_enum! {
     RectCalloutAutoFit {
         /// `def`: Unset: the layout placeholder's applies.
         ///
-        /// 🟡 Import: mapped.
+        /// 🟡 Import: ignored.
         Def = "def",
-        /// `shrink`: Shrink the text on overflow → `shrink`.
+        /// `shrink`: Shrink the text on overflow.
         ///
-        /// 🟡 Import: mapped.
+        /// 🟡 Import: reported.
         Shrink = "shrink",
     }
 }
@@ -5830,9 +5830,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         acc: Flag = "acc",
-        /// `@autoFit`: What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies)
+        /// `@autoFit`: What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies). A text box that resizes wraps its lines; the rest is reported, since how the saved sizes relate to it depends on project flags not yet known (`UseNewAutofitDefaults`, `autofitUpgraded`)
         ///
-        /// 🟡 Import: mapped. Seen as: token.
+        /// 🟡 Import: reported. Seen as: token.
         auto_fit: RectCalloutAutoFit = "autoFit",
         /// `@defHorzAlign`: The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes.
         ///
@@ -6068,19 +6068,19 @@ token_enum! {
     RoundRectAutoFit {
         /// `none`: Do not autofit.
         ///
-        /// 🟡 Import: mapped.
+        /// 🟡 Import: ignored.
         None = "none",
         /// `def`: Unset: the layout placeholder's applies.
         ///
-        /// 🟡 Import: mapped.
+        /// 🟡 Import: ignored.
         Def = "def",
-        /// `resize`: Resize the shape to fit its text → `grow`.
+        /// `resize`: Resize the shape to fit its text.
         ///
-        /// 🟡 Import: mapped.
+        /// 🟡 Import: reported.
         Resize = "resize",
-        /// `shrink`: Shrink the text on overflow → `shrink`.
+        /// `shrink`: Shrink the text on overflow.
         ///
-        /// 🟡 Import: mapped.
+        /// 🟡 Import: reported.
         Shrink = "shrink",
     }
 }
@@ -6258,9 +6258,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         acc: Flag = "acc",
-        /// `@autoFit`: What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies)
+        /// `@autoFit`: What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies). A text box that resizes wraps its lines; the rest is reported, since how the saved sizes relate to it depends on project flags not yet known (`UseNewAutofitDefaults`, `autofitUpgraded`)
         ///
-        /// 🟡 Import: mapped. Seen as: token.
+        /// 🟡 Import: reported. Seen as: token.
         auto_fit: RoundRectAutoFit = "autoFit",
         /// `@builtInDefaultTextScaleFactor`: ❓ Not studied yet.
         ///
@@ -6390,19 +6390,19 @@ token_enum! {
     RoundRectCalloutAutoFit {
         /// `def`: Unset: the layout placeholder's applies.
         ///
-        /// 🟡 Import: mapped.
+        /// 🟡 Import: ignored.
         Def = "def",
         /// `none`: Do not autofit.
         ///
-        /// 🟡 Import: mapped.
+        /// 🟡 Import: ignored.
         None = "none",
-        /// `shrink`: Shrink the text on overflow → `shrink`.
+        /// `shrink`: Shrink the text on overflow.
         ///
-        /// 🟡 Import: mapped.
+        /// 🟡 Import: reported.
         Shrink = "shrink",
-        /// `resize`: Resize the shape to fit its text → `grow`.
+        /// `resize`: Resize the shape to fit its text.
         ///
-        /// 🟡 Import: mapped.
+        /// 🟡 Import: reported.
         Resize = "resize",
     }
 }
@@ -6522,9 +6522,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         acc: Flag = "acc",
-        /// `@autoFit`: What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies)
+        /// `@autoFit`: What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies). A text box that resizes wraps its lines; the rest is reported, since how the saved sizes relate to it depends on project flags not yet known (`UseNewAutofitDefaults`, `autofitUpgraded`)
         ///
-        /// 🟡 Import: mapped. Seen as: token.
+        /// 🟡 Import: reported. Seen as: token.
         auto_fit: RoundRectCalloutAutoFit = "autoFit",
         /// `@defHorzAlign`: The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes.
         ///
@@ -7020,15 +7020,15 @@ token_enum! {
     SnipDiagCornerAutoFit {
         /// `none`: Do not autofit.
         ///
-        /// 🟡 Import: mapped.
+        /// 🟡 Import: ignored.
         None = "none",
         /// `def`: Unset: the layout placeholder's applies.
         ///
-        /// 🟡 Import: mapped.
+        /// 🟡 Import: ignored.
         Def = "def",
-        /// `resize`: Resize the shape to fit its text → `grow`.
+        /// `resize`: Resize the shape to fit its text.
         ///
-        /// 🟡 Import: mapped.
+        /// 🟡 Import: reported.
         Resize = "resize",
     }
 }
@@ -7170,9 +7170,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         acc: Flag = "acc",
-        /// `@autoFit`: What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies)
+        /// `@autoFit`: What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies). A text box that resizes wraps its lines; the rest is reported, since how the saved sizes relate to it depends on project flags not yet known (`UseNewAutofitDefaults`, `autofitUpgraded`)
         ///
-        /// 🟡 Import: mapped. Seen as: token.
+        /// 🟡 Import: reported. Seen as: token.
         auto_fit: SnipDiagCornerAutoFit = "autoFit",
         /// `@defHorzAlign`: The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes.
         ///
@@ -7278,11 +7278,11 @@ token_enum! {
     SnipSameSideCornerAutoFit {
         /// `none`: Do not autofit.
         ///
-        /// 🟡 Import: mapped.
+        /// 🟡 Import: ignored.
         None = "none",
         /// `def`: Unset: the layout placeholder's applies.
         ///
-        /// 🟡 Import: mapped.
+        /// 🟡 Import: ignored.
         Def = "def",
     }
 }
@@ -7416,9 +7416,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         acc: Flag = "acc",
-        /// `@autoFit`: What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies)
+        /// `@autoFit`: What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies). A text box that resizes wraps its lines; the rest is reported, since how the saved sizes relate to it depends on project flags not yet known (`UseNewAutofitDefaults`, `autofitUpgraded`)
         ///
-        /// 🟡 Import: mapped. Seen as: token.
+        /// 🟡 Import: reported. Seen as: token.
         auto_fit: SnipSameSideCornerAutoFit = "autoFit",
         /// `@defHorzAlign`: The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes.
         ///
@@ -7524,11 +7524,11 @@ token_enum! {
     SnipSingleCornerAutoFit {
         /// `none`: Do not autofit.
         ///
-        /// 🟡 Import: mapped.
+        /// 🟡 Import: ignored.
         None = "none",
         /// `def`: Unset: the layout placeholder's applies.
         ///
-        /// 🟡 Import: mapped.
+        /// 🟡 Import: ignored.
         Def = "def",
     }
 }
@@ -7666,9 +7666,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         acc: Flag = "acc",
-        /// `@autoFit`: What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies)
+        /// `@autoFit`: What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies). A text box that resizes wraps its lines; the rest is reported, since how the saved sizes relate to it depends on project flags not yet known (`UseNewAutofitDefaults`, `autofitUpgraded`)
         ///
-        /// 🟡 Import: mapped. Seen as: token.
+        /// 🟡 Import: reported. Seen as: token.
         auto_fit: SnipSingleCornerAutoFit = "autoFit",
         /// `@corner`: Cut size, fraction of the shorter side → `adjust`.
         ///
@@ -7790,7 +7790,7 @@ element! {
     ///
     /// Inside: `bG`, `bg`, `btnBg`.
     SoftEdge = "softEdge" {
-        /// `@spread`: Width, slide pixels → `soft_edge`.
+        /// `@spread`: Width in slide pixels → `soft_edge`. The one size seen (3) is the Office soft edge preset of 2.5 pt at 4/3 px a point, rounded.
         ///
         /// 🟡 Import: mapped. Seen as: int [0.0 … 3.0].
         spread: Num = "spread",
@@ -7964,11 +7964,11 @@ token_enum! {
     StarAutoFit {
         /// `none`: Do not autofit.
         ///
-        /// 🟡 Import: mapped.
+        /// 🟡 Import: ignored.
         None = "none",
         /// `def`: Unset: the layout placeholder's applies.
         ///
-        /// 🟡 Import: mapped.
+        /// 🟡 Import: ignored.
         Def = "def",
     }
 }
@@ -8056,9 +8056,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         acc: Flag = "acc",
-        /// `@autoFit`: What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies)
+        /// `@autoFit`: What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies). A text box that resizes wraps its lines; the rest is reported, since how the saved sizes relate to it depends on project flags not yet known (`UseNewAutofitDefaults`, `autofitUpgraded`)
         ///
-        /// 🟡 Import: mapped. Seen as: token.
+        /// 🟡 Import: reported. Seen as: token.
         auto_fit: StarAutoFit = "autoFit",
         /// `@defHorzAlign`: The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes.
         ///
@@ -8560,19 +8560,19 @@ token_enum! {
     TextBoxAutoFit {
         /// `none`: Do not autofit.
         ///
-        /// 🟡 Import: mapped.
+        /// 🟡 Import: ignored.
         None = "none",
         /// `def`: Unset: the layout placeholder's applies.
         ///
-        /// 🟡 Import: mapped.
+        /// 🟡 Import: ignored.
         Def = "def",
-        /// `resize`: Resize the shape to fit its text → `grow`.
+        /// `resize`: Resize the shape to fit its text.
         ///
-        /// 🟡 Import: mapped.
+        /// 🟡 Import: reported.
         Resize = "resize",
-        /// `shrink`: Shrink the text on overflow → `shrink`.
+        /// `shrink`: Shrink the text on overflow.
         ///
-        /// 🟡 Import: mapped.
+        /// 🟡 Import: reported.
         Shrink = "shrink",
     }
 }
@@ -8720,9 +8720,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         acc: Flag = "acc",
-        /// `@autoFit`: What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies)
+        /// `@autoFit`: What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies). A text box that resizes wraps its lines; the rest is reported, since how the saved sizes relate to it depends on project flags not yet known (`UseNewAutofitDefaults`, `autofitUpgraded`)
         ///
-        /// 🟡 Import: mapped. Seen as: token.
+        /// 🟡 Import: reported. Seen as: token.
         auto_fit: TextBoxAutoFit = "autoFit",
         /// `@builtInDefaultTextScaleFactor`: ❓ Not studied yet.
         ///
@@ -9130,9 +9130,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         acc: Flag = "acc",
-        /// `@autoFit`: What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies)
+        /// `@autoFit`: What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies). A text box that resizes wraps its lines; the rest is reported, since how the saved sizes relate to it depends on project flags not yet known (`UseNewAutofitDefaults`, `autofitUpgraded`)
         ///
-        /// 🟡 Import: mapped. Seen as: token.
+        /// 🟡 Import: reported. Seen as: token.
         auto_fit: String = "autoFit",
         /// `@defHorzAlign`: The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes.
         ///
@@ -9226,11 +9226,11 @@ token_enum! {
     TriangleAutoFit {
         /// `none`: Do not autofit.
         ///
-        /// 🟡 Import: mapped.
+        /// 🟡 Import: ignored.
         None = "none",
         /// `def`: Unset: the layout placeholder's applies.
         ///
-        /// 🟡 Import: mapped.
+        /// 🟡 Import: ignored.
         Def = "def",
     }
 }
@@ -9332,9 +9332,9 @@ element! {
         ///
         /// 🟡 Import: ignored. Seen as: bool.
         acc: Flag = "acc",
-        /// `@autoFit`: What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies)
+        /// `@autoFit`: What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies). A text box that resizes wraps its lines; the rest is reported, since how the saved sizes relate to it depends on project flags not yet known (`UseNewAutofitDefaults`, `autofitUpgraded`)
         ///
-        /// 🟡 Import: mapped. Seen as: token.
+        /// 🟡 Import: reported. Seen as: token.
         auto_fit: TriangleAutoFit = "autoFit",
         /// `@defHorzAlign`: The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes.
         ///

@@ -18,7 +18,8 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | Placeholder text | `plain` | ✅ | Takes the placeholder's style |
 | Text padding | `bounds` (objects.md) | ✅ | |
 | Hyperlinks | `Style@LinkId`, `hLinkLst`, `txtHlink`, `hlinkTrig` | 🟡 | Links to a slide, a scene or a web or mail address → `link` on the run; other actions are reported |
-| Autofit, direction | object `@autoFit`, `@textDir` | ✅ | → `autofit`, `direction` |
+| Direction | object `@textDir` | ✅ | → `direction` |
+| Autofit | object `@autoFit` | 📝 | Text and boxes keep their saved size; one line in the report counts them |
 | Text scrolling | `autoScroll*` | — | |
 | Translations | `localizedText`, `langText` | — | |
 
@@ -318,6 +319,6 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
 | (element) | 5 (1) |  | Text hyperlink: enabled and its trigger | 🟡 | mapped |
-| `@enabled` | 5 (1) | bool | `false`: the link does nothing and is left out | 🟡 | mapped |
+| `@enabled` | 5 (1) | bool | Whether the link works; `true` in every sample, a `false` one is reported and left out | 🟡 | mapped |
 | `@g` | 5 (1) | guid | The link's own id, matched against `Style@LinkId` too | 🟡 | parsed |
 | `@trigG` | 5 (1) | guid | The `hlinkTrig` that plays | 🟡 | parsed |

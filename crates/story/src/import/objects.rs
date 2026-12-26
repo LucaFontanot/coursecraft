@@ -5,7 +5,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use coursecraft_course::{MAX_GLOW_SIZE, MAX_OBJECT_FRAME_SIZE, MAX_TRIM_MS, shape_kind_for_ooxml};
+use coursecraft_course::{MAX_GLOW_SIZE, MAX_OBJECT_FRAME_SIZE, shape_kind_for_ooxml};
 use craft_drawingml::color::Rgba;
 use serde_json::{Map, Value, json};
 
@@ -18,7 +18,7 @@ use super::timeline::{
     PendingPath, animation, inherit_group_animation, is_motion_path, motion_path, paragraph_start,
     timing,
 };
-use super::values::{first_child, flag, guid, ms, n_f32, num, num_f32};
+use super::values::{first_child, flag, guid, n_f32, num, num_f32};
 use crate::NoteKind;
 use crate::model::{Bounds, Element, Item, Loc, RndC, TrigLst};
 
@@ -1255,11 +1255,6 @@ pub(crate) fn styled(mut t: RichText, el: &Item, ph: Option<&Item>) -> Map<Strin
     if !t.paragraphs.is_empty() {
         m.insert("paragraphs".into(), Value::Array(t.paragraphs));
     }
-    match auto_fit(el, ph) {
-        Some("shrink") => m.insert("autofit".into(), json!("shrink")),
-        Some("resize") => m.insert("autofit".into(), json!("grow")),
-        _ => None,
-    };
     m
 }
 
@@ -2013,15 +2008,18 @@ fn media_kind(cx: &mut Ctx<'_>, scx: &SlideCx<'_>, el: &Item, kind: &str) -> Opt
             m.insert("volume".into(), json!(v));
         }
     }
-    // Playback that starts inside the file (`sndTmCtx`, `vidTmCtx`).
-    if let Some(start) = el
+    // `0` in every project seen, so neither its unit nor its effect is known.
+    if el
         .child("tmCtxLst")
         .and_then(first_child)
-        .and_then(|t| ms(t, "assetStart"))
-        .filter(|s| *s > 0)
+        .and_then(|t| num(t, "assetStart"))
+        .is_some_and(|start| start != 0.0)
     {
-        let start = u64::from(start).min(MAX_TRIM_MS);
-        m.insert("trim".into(), json!({ "start_ms": start }));
+        cx.report.note(
+            Some(scx.slide_no),
+            NoteKind::Setting,
+            "sound or video that may start inside its file: it plays from the beginning",
+        );
     }
     Some(Value::Object(m))
 }

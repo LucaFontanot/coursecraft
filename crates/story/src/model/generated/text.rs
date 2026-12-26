@@ -698,7 +698,7 @@ element! {
     ///
     /// Inside: `item`.
     TxtHlink = "txtHlink" {
-        /// `@enabled`: `false`: the link does nothing and is left out.
+        /// `@enabled`: Whether the link works; `true` in every sample, a `false` one is reported and left out.
         ///
         /// 🟡 Import: mapped. Seen as: bool.
         enabled: Flag = "enabled",

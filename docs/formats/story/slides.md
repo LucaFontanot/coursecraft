@@ -299,9 +299,9 @@ timeline, plus layer properties:
 |---|---|---|
 | `modal` | prevent clicking the base layer | 🟡 |
 | `pause` | pause the base layer's timeline | 🟡 |
-| `stop` | ❓ (seen `true`) | ❓ |
+| `stop` | hide the other layers when this one shows → `hide_other_layers` | ✅ |
 | `hideEnd` | hide the layer when its timeline ends | 🟡 |
-| `top` | ❓ (layer drawn on top?) | ❓ |
+| `top` | not known | ❓ |
 | `seek` | seekbar behaviour (`auto`, `y`, `n`) → `allow_seek` | 🟡 |
 | `presentAs` | `Layer` or `Dialog` | 🟡 |
 | `labeledBy`, `describedBy` | accessibility: objects that label/describe the dialog | 🟡 |

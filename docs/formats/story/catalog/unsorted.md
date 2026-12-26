@@ -363,7 +363,7 @@ Elements the census found that no area page claims yet. Move each block to its a
 |---|---|---|---|---|---|
 | (element) | 2 (2) |  | A question's title box → `text` object, the question's `prompt_object` | ✅ | mapped |
 | `@acc` | 2 (2) | bool | Object is visible to accessibility tools (screen readers, tab order) | 🟡 | ignored |
-| `@autoFit` | 2 (2) | token | What text does when it does not fit → `autofit`: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies) | 🟡 | mapped |
+| `@autoFit` | 2 (2) | token | What text does when it does not fit: `none` nothing, `shrink` shrinks the text, `resize` grows the box, `def` unset (the layout placeholder's applies). A text box that resizes wraps its lines; the rest is reported, since how the saved sizes relate to it depends on project flags not yet known (`UseNewAutofitDefaults`, `autofitUpgraded`) | 🟡 | reported |
 | `@defHorzAlign` | 2 (2) | token | The object's default horizontal text alignment: `l` for text boxes and placeholders, `c` for shapes | 🟡 | ignored |
 | `@editCtx` | 2 (2) | token | The state the editor was showing for the object when the project was saved (`Normal` or a state name); editor-only | 🟡 | ignored |
 | `@g` | 2 (2) | guid | Object id (GUID); triggers and conditions point at it | 🟡 | ignored |

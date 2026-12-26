@@ -69,20 +69,11 @@ pub(super) fn convert(props: &Item) -> PlayerImport {
         if open_left {
             player.insert("layout".into(), json!("sidebar"));
         }
-        // The tabs of the player: `outline` is the menu, `transcript` the slide notes.
-        let tab = |name: &str, value: &str| {
-            sidebar
-                .child("options")
-                .into_iter()
-                .flat_map(|options| options.children("optionlist").take(16))
-                .flat_map(|list| list.children("listitems").take(1))
-                .flat_map(|items| items.children("listitem").take(32))
-                .any(|item| item.attr("name") == Some(name) && item.attr("value") == Some(value))
-        };
-        if tab("outline", "false") {
+        // `outline` is the menu, `transcript` the slide notes.
+        if tab(props, "outline") == Some(false) {
             player.insert("show_menu".into(), json!(false));
         }
-        if tab("transcript", "true") {
+        if tab(props, "transcript") == Some(true) {
             player.insert("show_transcript".into(), json!(true));
         }
     }
@@ -112,6 +103,28 @@ pub(super) fn convert(props: &Item) -> PlayerImport {
     PlayerImport {
         player: (!player.is_empty()).then_some(Value::Object(player)),
         chrome,
+    }
+}
+
+/// Whether a tab of the player is on (`sidebaroptions › options › optionlist › listitems ›
+/// listitem@name, @value`); `None` when the project does not say.
+pub(super) fn tab(props: &Item, name: &str) -> Option<bool> {
+    let item = props
+        .child("control_options")?
+        .child("optiongroups")?
+        .children("optiongroup")
+        .take(64)
+        .find(|g| g.attr("name") == Some("sidebaroptions"))?
+        .child("options")?
+        .children("optionlist")
+        .take(16)
+        .flat_map(|list| list.children("listitems").take(1))
+        .flat_map(|items| items.children("listitem").take(32))
+        .find(|item| item.attr("name") == Some(name))?;
+    match item.attr("value")? {
+        "true" => Some(true),
+        "false" => Some(false),
+        _ => None,
     }
 }
 

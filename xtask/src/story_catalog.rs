@@ -543,17 +543,39 @@ fn code_names(dir: &Path) -> Result<(BTreeSet<String>, BTreeSet<String>), String
                 }
                 continue;
             }
-            let skip = path
-                .file_name()
-                .is_some_and(|n| n == "census.rs" || n == "inspect.rs" || n == "tests.rs");
+            // A name a test spells says nothing about what the importer reads.
+            let skip = path.file_name().and_then(|n| n.to_str()).is_some_and(|n| {
+                matches!(n, "census.rs" | "inspect.rs") || n.ends_with("tests.rs")
+            });
             if skip || path.extension().is_none_or(|x| x != "rs") {
                 continue;
             }
             let text = std::fs::read_to_string(&path).map_err(|e| e.to_string())?;
-            scan(&text, &mut out, &mut idents);
+            scan(&without_tests(&text), &mut out, &mut idents);
         }
     }
     Ok((out, idents))
+}
+
+/// `src` without its test modules (`#[cfg(test)]` on a `mod … {` at the start of a line, up to
+/// the closing brace at the start of a line, as rustfmt writes them).
+fn without_tests(src: &str) -> String {
+    let mut out = String::new();
+    let mut lines = src.lines().peekable();
+    while let Some(line) = lines.next() {
+        let module = |l: &&str| l.starts_with("mod ") && l.ends_with('{');
+        if line == "#[cfg(test)]" && lines.peek().is_some_and(module) {
+            for l in lines.by_ref() {
+                if l == "}" {
+                    break;
+                }
+            }
+            continue;
+        }
+        out.push_str(line);
+        out.push('\n');
+    }
+    out
 }
 
 /// The XML names the importer reaches through the typed model: an element whose type it
@@ -674,8 +696,17 @@ fn scan(src: &str, out: &mut BTreeSet<String>, idents: &mut BTreeSet<String>) {
 
 #[cfg(test)]
 mod tests {
-    use super::{cells, scan};
+    use super::{cells, scan, without_tests};
     use std::collections::BTreeSet;
+
+    #[test]
+    fn test_modules_do_not_count_as_reading() {
+        let src = "fn a() {}\n#[cfg(test)]\nmod tests {\n    fn b() {}\n}\n#[cfg(test)]\nmod more_tests;\nfn c() {}\n";
+        assert_eq!(
+            without_tests(src),
+            "fn a() {}\n#[cfg(test)]\nmod more_tests;\nfn c() {}\n"
+        );
+    }
 
     #[test]
     fn literals_skip_comments_and_quote_chars() {

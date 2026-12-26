@@ -139,6 +139,9 @@ pub enum NoteKind {
     Repaired,
     /// A converted question whose kind is experimental and should be checked by the author.
     Experimental,
+    /// A setting the author should know about: one that changes how the course starts or
+    /// reports, or one whose effect in the project is not known.
+    Setting,
 }
 
 impl NoteKind {
@@ -154,6 +157,7 @@ impl NoteKind {
             Self::Animation => "animations approximated",
             Self::Repaired => "items removed after validation",
             Self::Experimental => "experimental questions to check",
+            Self::Setting => "settings to check",
         }
     }
 }

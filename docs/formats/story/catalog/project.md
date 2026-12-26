@@ -550,14 +550,14 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 71 (32) |  | Publish state and menu items; see the census for each | 🟡 | ignored |
-| `@guid` | 2 (2) | guid | Publish state and menu items; see the census for each | 🟡 | ignored |
+| (element) | 71 (32) |  | An entry of a list: of the player's `resources`, of a text's `hLinkLst`, or of the project's `defmgs` | 🟡 | mapped |
+| `@guid` | 2 (2) | guid | In `resources`: the id of the entry | 🟡 | ignored |
 | `@id` | 5 (1) | guid | In `hLinkLst`: the id a span names the link by (`Style@LinkId`) | 🟡 | mapped |
-| `@key` | 64 (32) | token | Publish state and menu items; see the census for each | 🟡 | ignored |
-| `@originalurl` | 2 (2) | path | Publish state and menu items; see the census for each | 🟡 | ignored |
-| `@title` | 2 (2) | text | Publish state and menu items; see the census for each | 🟡 | ignored |
-| `@url` | 2 (2) | text, token | Publish state and menu items; see the census for each | 🟡 | ignored |
-| `@value` | 64 (32) | guid | Publish state and menu items; see the census for each | 🟡 | ignored |
+| `@key` | 64 (32) | token | In `defmgs`: the role (`Content`, `Feedback`) the entry names the default master of | 🟡 | ignored |
+| `@originalurl` | 2 (2) | path | In `resources`: a path or address the entry was made from; may name the author's machine, never read | 🟡 | ignored |
+| `@title` | 2 (2) | text | In `resources`: the title of the resource → `resources[].title` | 🟡 | mapped |
+| `@url` | 2 (2) | text, token | In `resources`: what it opens → `resources[].target` when it is a web or mail address; a file is reported | 🟡 | mapped |
+| `@value` | 64 (32) | guid | In `defmgs`: the stable id (`internalG`) of that master | 🟡 | ignored |
 
 ### `lang`
 
@@ -602,7 +602,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 
 | Field | Seen | Kinds | Meaning | Mark | Status |
 |---|---|---|---|---|---|
-| (element) | 26 (25) |  | Publish and LMS settings → `editor.last_publish`; only these three attributes are read, never credentials, server names or the encoded LRS password | 🟡 | mapped |
+| (element) | 26 (25) |  | Publish and LMS settings → `editor.last_publish`; only `@type` and `@reporting` are read, never credentials, server names or the encoded LRS password | 🟡 | mapped |
 | `@edition` | 26 (25) | token | Edition of SCORM 2004; CourseCraft writes the 4th for all of them | ✅ | ignored |
 | `@edition` = `Edition2` | 23 (23) |  | Publish and LMS settings; credentials, server names and the encoded LRS password are never read | ✅ | ignored |
 | `@edition` = `Edition4` | 2 (2) | with `<LrsData>`, `<ReportToLms>` |  | ❓ | ignored |
