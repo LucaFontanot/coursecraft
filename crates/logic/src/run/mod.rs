@@ -65,6 +65,22 @@ enum AdvanceOutcome {
     Aborted,
 }
 
+/// A whole number in `[lo, hi]`, always the same for one `seed`: the first SplitMix64
+/// output of the mixed seed, reduced by modulo.
+pub(crate) fn random_whole(seed: u64, lo: i64, hi: i64) -> f64 {
+    let mut rng = questions::SplitMix64(seed.wrapping_mul(0x2545_F491_4F6C_DD1D));
+    let span = hi.abs_diff(lo).saturating_add(1);
+    let offset = if span == u64::MAX {
+        rng.next_u64()
+    } else {
+        rng.next_u64() % span
+    };
+    #[allow(clippy::cast_precision_loss)]
+    let n = (lo as f64) + (offset as f64);
+    #[allow(clippy::cast_precision_loss)]
+    n.clamp(lo as f64, hi as f64)
+}
+
 pub(super) fn warn(out: &mut Vec<Effect>, message: impl Into<String>) {
     out.push(Effect::Warning {
         message: message.into(),
@@ -3395,16 +3411,7 @@ impl<'c> Player<'c> {
     fn pick_random(&mut self, lo: i64, hi: i64) -> f64 {
         let seed = (u64::from(self.st.draw_seed) << 32) ^ self.st.random_picks;
         self.st.random_picks = self.st.random_picks.wrapping_add(1);
-        let mut rng = questions::SplitMix64(seed.wrapping_mul(0x2545_F491_4F6C_DD1D));
-        let span = hi.abs_diff(lo).saturating_add(1);
-        let offset = if span == u64::MAX {
-            rng.next_u64()
-        } else {
-            rng.next_u64() % span
-        };
-        #[allow(clippy::cast_precision_loss)]
-        let n = (lo as f64) + (offset as f64);
-        n.clamp(lo as f64, hi as f64)
+        random_whole(seed, lo, hi)
     }
 
     fn set_variable(

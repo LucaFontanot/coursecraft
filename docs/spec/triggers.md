@@ -607,6 +607,7 @@ A scene may name a start slide (`Scene.start_slide`, a slide in that scene; unse
 ## Variables
 
 - Types are fixed by the initial value: `bool`, `number` or `text`.
+- **Random start value.** A number variable with `random_start {min, max}` starts on a whole number between the two, both included (rounded and read either way round, as a random value is), instead of on `value`. The number is the first SplitMix64 output for the FNV-1a hash of the variable's name and `draw_seed`, so a new attempt picks a new one, one seed always gives the same one, and `restart_course` starts on the same number again. Suspend data holds it like any other changed value, so a resume keeps it.
 - `set_variable`'s `value` may be a literal constant or `{ "variable": "Name" }` to read another variable (including built-ins).
 - `set_variable`'s `value` may also be `{ "random": { "min": a, "max": b } }`: a whole number picked each time the action runs, with both ends included. The bounds are rounded to whole numbers and a reversed range is read the other way round; a bound that is not finite or lies beyond ±2^53 is a validation error and, at play time, a `warning` that leaves the variable unchanged. It needs a number variable and works with every number operation (`assign`, `add`, …; a `divide` whose range includes 0 warns at validation, and a pick of 0 is refused like any divide by zero). A `compare` condition never takes a random value (validation error; at play time it is false).
   - **The pick.** The player keeps a pick counter `random_picks` (runtime-only, never in `suspend_data`, starting at 0). Pick number `k` seeds SplitMix64 with `((draw_seed << 32) XOR k) × 0x2545F4914F6CDD1D` (wrapping), takes its first output `r` and returns `low + r mod (high − low + 1)`; the counter then grows by 1. So a run is repeatable from its draw seed (`simulate` uses seed 0), while the editor preview and the published player seed from the clock and differ from run to run. After a resume the counter starts again at 0.
@@ -690,6 +691,7 @@ The runtime provides pure text reference replacement via `Player::display_text(&
 - **Substitution:** Replaces `%Name%` with the current value of the referenced user variable or built-in variable `Name`.
 - **Formatting:**
   - Numbers: whole numbers print without decimals (`3`, not `3.0`); non-whole numbers format with up to 2 decimal places and trailing zeros trimmed (`2.5`, `0.33`). Non-finite numbers print as `0`.
+  - A number variable with `empty_when_zero` shows as empty text while it is exactly 0, also with a number format. Conditions and actions still read 0.
   - Booleans: `true` or `false`.
   - Strings: inserted as-is.
 - **Number formats:** `%Name:format%` shows a number another way. The format is one of:

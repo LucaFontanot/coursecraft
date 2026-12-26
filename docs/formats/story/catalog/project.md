@@ -12,7 +12,7 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | Slide size | `propLst/prop@id=15/sz` | ✅ | → `slide_size` |
 | Author variables (number, true/false, text) | `varLst/var@type=user` | ✅ | Names made safe; initial value kept |
 | Built-in variables | `var@type=builtIn` / dotted names | 🟡 | Mapped where CourseCraft has one (progress, slide and scene numbers, elapsed time, score); others reported when used |
-| Random initial values, empty-when-zero | `var@isRandom`, `@defaultEmptyIfZero` | — | |
+| Random initial values, empty-when-zero | `var@isRandom`, `@defaultEmptyIfZero` | ✅ | → `random_start`, `empty_when_zero` |
 | Scenes and slide order | `sceneLst/scene/sldIdLst/sldId` | ✅ | → `scenes[].slides` |
 | Media library | `mediaLst/media` + `checksum/stream` | ✅ | Files found by content hash, else by unique size |
 | Player menu | `toc` | — | |
@@ -991,13 +991,13 @@ Import: ✅ imported · 🟡 partly · 📝 reported, left out · — not read.
 | `@dataType` = `num` | 725 (29) |  | Number | ✅ | mapped |
 | `@dataType` = `bool` | 197 (33) |  | True/false | ✅ | mapped |
 | `@dataType` = `text` | 87 (25) |  | Text | ✅ | mapped |
-| `@defaultEmptyIfZero` | 971 (24) | bool | Shown empty when zero | 🟡 | ignored |
+| `@defaultEmptyIfZero` | 971 (24) | bool | Shown empty when zero → `empty_when_zero` | ✅ | mapped |
 | `@g` | 1009 (33) | guid | Variable id, named by triggers and inputs | ✅ | parsed |
-| `@isRandom` | 1001 (31) | bool | Random initial number | 🟡 | ignored |
+| `@isRandom` | 1001 (31) | bool | Random initial number → `random_start` | ✅ | mapped |
 | `@name` | 1009 (33) | token | Name, made safe (`[A-Za-z0-9_-]`, unique); built-ins are dotted | ✅ | mapped |
 | `@propPath` | 1009 (33) | empty, text, token | Binding path in the published runtime | 🟡 | ignored |
-| `@randomMax` | 1001 (31) | int [0.0 … 20.0] | Random initial number | 🟡 | ignored |
-| `@randomMin` | 1001 (31) | int [0.0 … 1.0] | Random initial number | 🟡 | ignored |
+| `@randomMax` | 1001 (31) | int [0.0 … 20.0] | Random initial number → `random_start` | ✅ | mapped |
+| `@randomMin` | 1001 (31) | int [0.0 … 1.0] | Random initial number → `random_start` | ✅ | mapped |
 | `@type` | 1009 (33) | token | Who owns it | ✅ | parsed |
 | `@type` = `builtIn` | 775 (32) |  | Built-in | ✅ | ignored |
 | `@type` = `user` | 210 (24) |  | Author variable | ✅ | parsed |

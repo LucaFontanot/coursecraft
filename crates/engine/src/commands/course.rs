@@ -5,10 +5,10 @@ use std::collections::{BTreeMap, HashSet};
 use coursecraft_course::{
     ALL_THEME_COLOR_SLOTS, Autofit, BackgroundAudio, Color, Course, FontFace, FontStyle, Guide,
     Location, MAX_FONT_FACES, MAX_FONT_FAMILY_CHARS, MAX_PLAYER_PRESET_BYTES, Object, ObjectKind,
-    PLAYER_PRESET_VERSION, Paragraph, PlayerPreset, QuizSettings, QuizTracking, Rect, Slide,
-    SlidesViewedTracking, StateExtraKind, StringTarget, TextRun, TextStyle, Theme, Value,
-    VariableDef, course_string_locations, find_in_course, normalize_hex, replace_in_target,
-    string_mut,
+    PLAYER_PRESET_VERSION, Paragraph, PlayerPreset, QuizSettings, QuizTracking, RandomStart, Rect,
+    Slide, SlidesViewedTracking, StateExtraKind, StringTarget, TextRun, TextStyle, Theme, Value,
+    ValueKind, VariableDef, course_string_locations, find_in_course, normalize_hex,
+    replace_in_target, string_mut,
 };
 use serde_json::{Value as Json, json};
 
@@ -1808,7 +1808,60 @@ pub(super) fn variable_add(s: &mut Session, p: &Json) -> Result<Json> {
             "variable {name:?} already exists"
         )));
     }
-    s.course.variables.push(VariableDef { name, value });
+    s.course.variables.push(VariableDef {
+        name,
+        value,
+        random_start: None,
+        empty_when_zero: false,
+    });
+    keep_valid(s, was_valid)?;
+    Ok(Json::Null)
+}
+
+/// `variable.set_options`: how a number variable starts and shows. A field left out keeps
+/// its setting; `random_start: null` starts on the initial value again.
+pub(super) fn variable_set_options(s: &mut Session, p: &Json) -> Result<Json> {
+    const C: &str = "variable.set_options";
+    let was_valid = s.is_playable();
+    let name: String = req(C, p, "name")?;
+    let random_start: Option<Option<RandomStart>> = match p.get("random_start") {
+        None => None,
+        Some(value) => Some(
+            serde_json::from_value(value.clone())
+                .map_err(|e| bad(C, format!("random_start: {e}")))?,
+        ),
+    };
+    let empty_when_zero: Option<bool> = match p.get("empty_when_zero") {
+        None => None,
+        Some(value) => Some(
+            value
+                .as_bool()
+                .ok_or_else(|| bad(C, "empty_when_zero must be true or false"))?,
+        ),
+    };
+    if random_start
+        .flatten()
+        .is_some_and(|random| random.whole_bounds().is_none())
+    {
+        return Err(bad(C, "random_start must have two finite numbers"));
+    }
+    let var = s
+        .course
+        .variables
+        .iter_mut()
+        .find(|v| v.name == name)
+        .ok_or_else(|| EngineError::NotFound(format!("variable {name:?} does not exist")))?;
+    if var.value.kind() != ValueKind::Number {
+        return Err(EngineError::Invalid(format!(
+            "variable {name:?} is not a number"
+        )));
+    }
+    if let Some(random_start) = random_start {
+        var.random_start = random_start;
+    }
+    if let Some(empty_when_zero) = empty_when_zero {
+        var.empty_when_zero = empty_when_zero;
+    }
     keep_valid(s, was_valid)?;
     Ok(Json::Null)
 }
@@ -1946,12 +1999,15 @@ pub(super) fn variable_change_type(s: &mut Session, p: &Json) -> Result<Json> {
         )));
     } else {
         var.value = value;
+        // Both are for numbers only.
+        var.random_start = None;
+        var.empty_when_zero = false;
     }
     keep_valid(s, was_valid)?;
     Ok(Json::Null)
 }
 
-/// `variable.duplicate`: add a copy of the variable with its default value,
+/// `variable.duplicate`: add a copy of the variable with its default value and options,
 /// named `new_name` or `<name>_copy` (then `_copy2`, ...). Returns the name.
 pub(super) fn variable_duplicate(s: &mut Session, p: &Json) -> Result<Json> {
     const C: &str = "variable.duplicate";
@@ -1961,10 +2017,10 @@ pub(super) fn variable_duplicate(s: &mut Session, p: &Json) -> Result<Json> {
         .get("new_name")
         .and_then(Json::as_str)
         .map(|n| n.trim().to_owned());
-    let value = s
+    let source = s
         .course
         .variable(&name)
-        .map(|v| v.value.clone())
+        .cloned()
         .ok_or_else(|| EngineError::NotFound(format!("variable {name:?} does not exist")))?;
     let new_name = match wanted {
         Some(n) => {
@@ -1984,7 +2040,7 @@ pub(super) fn variable_duplicate(s: &mut Session, p: &Json) -> Result<Json> {
     };
     s.course.variables.push(VariableDef {
         name: new_name.clone(),
-        value,
+        ..source
     });
     keep_valid(s, was_valid)?;
     Ok(serde_json::json!({ "name": new_name }))

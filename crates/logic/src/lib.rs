@@ -25,6 +25,7 @@ pub mod effects;
 mod number_format;
 mod run;
 pub mod spotlight;
+mod start_values;
 pub mod state_tween;
 pub mod suspend;
 pub mod timeline_paths;
@@ -1841,11 +1842,7 @@ impl<'c> Player<'c> {
         let st = PlayerState {
             slide: start_slide,
             draw_seed: seed,
-            variables: course
-                .variables
-                .iter()
-                .map(|v| (v.name.clone(), v.value.clone()))
-                .collect(),
+            variables: start_values::start_values(course, seed),
             ..PlayerState::default()
         };
         let mut p = Self {
@@ -1878,11 +1875,7 @@ impl<'c> Player<'c> {
         let slides = draw::play_order(course, 0);
         let st = PlayerState {
             slide: draw::expanded_start(course, &slides, 0),
-            variables: course
-                .variables
-                .iter()
-                .map(|v| (v.name.clone(), v.value.clone()))
-                .collect(),
+            variables: start_values::start_values(course, 0),
             ..PlayerState::default()
         };
         let mut p = Self {
@@ -3084,9 +3077,18 @@ impl<'c> Player<'c> {
                     coursecraft_course::parse_formatted_reference_at(text, i)
                     && let Some(val) = self.value(name)
                 {
-                    let formatted = format
-                        .and_then(|format| number_format::format_number(&val, format))
-                        .unwrap_or_else(|| format_display_value(&val));
+                    let blank = matches!(val, Value::Number(n) if n == 0.0)
+                        && self
+                            .course
+                            .variable(name)
+                            .is_some_and(|v| v.empty_when_zero);
+                    let formatted = if blank {
+                        String::new()
+                    } else {
+                        format
+                            .and_then(|format| number_format::format_number(&val, format))
+                            .unwrap_or_else(|| format_display_value(&val))
+                    };
                     if !push_str_capped(&mut out, &formatted, MAX_LEN) {
                         break;
                     }
@@ -4303,6 +4305,8 @@ mod m51_trace_tests;
 mod m57_action_tests;
 #[cfg(test)]
 mod m57_event_tests;
+#[cfg(test)]
+mod m57_start_value_tests;
 #[cfg(test)]
 mod m57_variable_tests;
 #[cfg(test)]

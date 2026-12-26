@@ -915,6 +915,17 @@ impl Course {
                         }
                         _ => {}
                     }
+                    let is_number = matches!(v.value, crate::Value::Number(_));
+                    if let Some(random) = &v.random_start {
+                        if !is_number {
+                            cx.err("random_start needs a number variable");
+                        } else if random.whole_bounds().is_none() {
+                            cx.err("random_start must have two finite numbers within ±2^53");
+                        }
+                    }
+                    if v.empty_when_zero && !is_number {
+                        cx.err("empty_when_zero needs a number variable");
+                    }
                 });
                 if cx.should_stop() {
                     return;

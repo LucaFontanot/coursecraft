@@ -5,7 +5,7 @@
 //! Every edit is an engine `variable.*` command. Use counts come from
 //! `coursecraft_course::variable_use_counts`, cached per revision.
 
-use coursecraft_course::{BUILTINS, Builtin, BuiltinGroup, Course, Value, ValueKind};
+use coursecraft_course::{BUILTINS, Builtin, BuiltinGroup, Course, RandomStart, Value, ValueKind};
 use egui::{DragValue, RichText, ScrollArea, TextEdit, Ui};
 use serde_json::Value as Json;
 use std::collections::{BTreeMap, HashMap};
@@ -99,6 +99,8 @@ pub struct VariablesState {
     // In-place edit buffers
     pub edit_num: HashMap<String, f64>,
     pub edit_text: HashMap<String, String>,
+    /// The ends of a random start value while they are edited.
+    pub edit_random: HashMap<String, RandomStart>,
     /// The variable being renamed and the name typed so far.
     pub renaming: Option<(String, String)>,
     /// Give the rename field keyboard focus on its next frame.
@@ -127,6 +129,7 @@ impl Default for VariablesState {
             new_val_text: String::new(),
             edit_num: HashMap::new(),
             edit_text: HashMap::new(),
+            edit_random: HashMap::new(),
             renaming: None,
             rename_focus: false,
             uses: BTreeMap::new(),
@@ -143,7 +146,11 @@ impl VariablesState {
         }
         self.last_synced_revision = revision;
 
+        self.edit_random.clear();
         for v in &course.variables {
+            if let Some(random) = v.random_start {
+                self.edit_random.insert(v.name.clone(), random);
+            }
             match &v.value {
                 Value::Number(n) => {
                     self.edit_num.insert(v.name.clone(), *n);
@@ -971,6 +978,17 @@ fn variable_initial_cell(
                     }
                 }
                 Value::Number(orig_n) => {
+                    ui.spacing_mut().item_spacing.x = 2.0;
+                    number_options_button(state, ui, actions, var);
+                    if let Some((lo, hi)) = var.random_start.and_then(|r| r.whole_bounds()) {
+                        let range = craft_i18n::fmt(
+                            tl!("Random {min} to {max}"),
+                            &[("min", &lo.to_string()), ("max", &hi.to_string())],
+                        );
+                        ui.add(egui::Label::new(range.as_str()).truncate())
+                            .on_hover_text(tl!("A new number is picked for each attempt"));
+                        return;
+                    }
                     let entry = state.edit_num.entry(var.name.clone()).or_insert(*orig_n);
                     let r = ui.add(DragValue::new(entry).speed(1.0));
                     let enter = r.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
@@ -1006,6 +1024,70 @@ fn variable_initial_cell(
             }
         },
     );
+}
+
+/// The menu of a number variable: a random start value, and empty text when zero.
+fn number_options_button(
+    state: &mut VariablesState,
+    ui: &mut Ui,
+    actions: &mut Vec<(&'static str, Json)>,
+    var: &coursecraft_course::VariableDef,
+) {
+    let mut set = |field: &str, value: Json| {
+        let mut params = serde_json::Map::new();
+        params.insert("name".to_owned(), Json::from(var.name.as_str()));
+        params.insert(field.to_owned(), value);
+        actions.push(("variable.set_options", Json::Object(params)));
+    };
+    let button = crate::widgets::icon_button(
+        ui,
+        coursecraft_render::Icon::SlidersHorizontal,
+        tl!("Number options"),
+    );
+    egui::Popup::menu(&button)
+        .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
+        .show(|ui| {
+            let mut random = var.random_start.is_some();
+            if crate::widgets::checkbox(ui, &mut random, tl!("Random start value")).changed() {
+                set(
+                    "random_start",
+                    if random {
+                        serde_json::json!({ "min": 1, "max": 10 })
+                    } else {
+                        Json::Null
+                    },
+                );
+            }
+            if let Some(saved) = var.random_start {
+                let ends = state.edit_random.entry(var.name.clone()).or_insert(saved);
+                let mut done = false;
+                ui.horizontal(|ui| {
+                    ui.label(tl!("From"));
+                    let min = ui.add(DragValue::new(&mut ends.min).speed(1.0).max_decimals(0));
+                    ui.label(tl!("to"));
+                    let max = ui.add(DragValue::new(&mut ends.max).speed(1.0).max_decimals(0));
+                    done = min.drag_stopped()
+                        || min.lost_focus()
+                        || max.drag_stopped()
+                        || max.lost_focus();
+                });
+                if done && *ends != saved && ends.whole_bounds().is_some() {
+                    set(
+                        "random_start",
+                        serde_json::json!({ "min": ends.min, "max": ends.max }),
+                    );
+                }
+            }
+            let mut empty = var.empty_when_zero;
+            if crate::widgets::checkbox(ui, &mut empty, tl!("Empty text when zero"))
+                .on_hover_text(tl!(
+                    "A %reference% in text shows nothing while the value is 0"
+                ))
+                .changed()
+            {
+                set("empty_when_zero", Json::Bool(empty));
+            }
+        });
 }
 
 fn course_variable_uses_cell(ui: &mut Ui, uses: usize, width: f32) {

@@ -420,6 +420,8 @@ pub(super) fn interaction_insert(s: &mut Session, p: &Json) -> Result<Json> {
             s.course.variables.push(VariableDef {
                 name: name.clone(),
                 value: Value::Bool(false),
+                random_start: None,
+                empty_when_zero: false,
             });
             flip_variables.push(name);
         }
@@ -432,6 +434,8 @@ pub(super) fn interaction_insert(s: &mut Session, p: &Json) -> Result<Json> {
         s.course.variables.push(VariableDef {
             name: name.clone(),
             value: Value::Number(1.0),
+            random_start: None,
+            empty_when_zero: false,
         });
         Some(name)
     } else {
@@ -445,6 +449,8 @@ pub(super) fn interaction_insert(s: &mut Session, p: &Json) -> Result<Json> {
         s.course.variables.push(VariableDef {
             name: explored.clone(),
             value: Value::Number(0.0),
+            random_start: None,
+            empty_when_zero: false,
         });
         reveal_variables.push(explored);
         for _ in 0..6 {
@@ -455,6 +461,8 @@ pub(super) fn interaction_insert(s: &mut Session, p: &Json) -> Result<Json> {
             s.course.variables.push(VariableDef {
                 name: name.clone(),
                 value: Value::Bool(false),
+                random_start: None,
+                empty_when_zero: false,
             });
             reveal_variables.push(name);
         }

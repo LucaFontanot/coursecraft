@@ -59,6 +59,8 @@ fn long_names_course() -> Course {
         course.variables.push(VariableDef {
             name: format!("long_variable_name_{i:02}_{}", "V".repeat(95)),
             value: Value::Text(format!("Initial value {i:02} {}", "T".repeat(60))),
+            random_start: None,
+            empty_when_zero: false,
         });
     }
     course

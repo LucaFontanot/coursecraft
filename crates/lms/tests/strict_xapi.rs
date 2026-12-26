@@ -741,6 +741,8 @@ fn m53_b37_cmi5_keepalive_budget_and_order_pass_strict_lrs() {
     course.variables.push(VariableDef {
         name: "pad".to_owned(),
         value: VarValue::Text(String::new()),
+        random_start: None,
+        empty_when_zero: false,
     });
     let mut state = Player::new(&course).expect("player").state().clone();
     state

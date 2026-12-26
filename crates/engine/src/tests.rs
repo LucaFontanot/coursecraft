@@ -14441,6 +14441,7 @@ fn r5_01_registry_golden_lock() {
         ("glossary.sort", true, UndoScope::CourseHeader, false),
         ("variable.add", true, UndoScope::CourseHeader, false),
         ("variable.set_value", true, UndoScope::CourseHeader, false),
+        ("variable.set_options", true, UndoScope::CourseHeader, false),
         ("variable.rename", true, UndoScope::FullCourse, false),
         ("variable.change_type", true, UndoScope::CourseHeader, false),
         ("variable.duplicate", true, UndoScope::CourseHeader, false),

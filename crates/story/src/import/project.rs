@@ -7,9 +7,9 @@ use coursecraft_course::{Builtin, ValueKind};
 use serde_json::{Value, json};
 
 use super::context::{Ctx, MediaDef, Var};
-use super::values::{elements, g, guid};
+use super::values::{elements, g, guid, n};
 use crate::model::{
-    BankLst, Checksum, Element, Item, Md5Checksum, MediaLst, Prop, PropLst, QuizMgr, Scene,
+    BankLst, Checksum, Element, Flag, Item, Md5Checksum, MediaLst, Prop, PropLst, QuizMgr, Scene,
     SceneLst, SldId, SldIdLst, Story, Stream, Sz, Var as VarEl, VarLst, VarType, raw,
 };
 
@@ -134,7 +134,21 @@ pub(crate) fn variables(cx: &mut Ctx<'_>, story: &Story) -> Vec<Value> {
                 ),
                 _ => json!(val.chars().take(10_000).collect::<String>()),
             };
-            out.push(json!({ "name": name, "value": value }));
+            let mut var = json!({ "name": name, "value": value });
+            if kind == "num"
+                && let Some(fields) = var.as_object_mut()
+            {
+                let on = |flag: &Option<Flag>| flag.as_ref().and_then(Flag::get) == Some(true);
+                if on(&v.is_random)
+                    && let (Some(min), Some(max)) = (n(&v.random_min), n(&v.random_max))
+                {
+                    fields.insert("random_start".into(), json!({ "min": min, "max": max }));
+                }
+                if on(&v.default_empty_if_zero) {
+                    fields.insert("empty_when_zero".into(), json!(true));
+                }
+            }
+            out.push(var);
             Some(name)
         } else {
             builtin_equivalent(source).map(|b| {

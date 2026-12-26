@@ -534,6 +534,7 @@ glossary.move        -                        -          {"id": id, "to": usize}
 glossary.sort        -                        -          {}
 variable.add         Project/Variables        -          {"name": string, "value": bool|number|string}
 variable.set_value   -                        -          {"name": string, "value": bool|number|string}
+variable.set_options -                        -          {"name": string, "random_start"?: {"min": number, "max": number}|null, "empty_when_zero"?: bool}
 variable.rename      -                        -          {"name": string, "new_name": string}
 variable.change_type -                        -          {"name": string, "value": bool|number|string}
 variable.duplicate   -                        -          {"name": string, "new_name"?: string}

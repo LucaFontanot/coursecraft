@@ -2538,6 +2538,17 @@ static REGISTRY: &[Command] = &[
         run: course::variable_set_value,
     },
     Command {
+        id: "variable.set_options",
+        label: "Set variable start options",
+        menu: "",
+        shortcut: None,
+        params: r#"{"name": string, "random_start"?: {"min": number, "max": number}|null, "empty_when_zero"?: bool}"#,
+        mutates: true,
+        scope: UndoScope::CourseHeader,
+        slide_validation: false,
+        run: course::variable_set_options,
+    },
+    Command {
         id: "variable.rename",
         label: "Rename variable",
         menu: "",

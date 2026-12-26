@@ -17,7 +17,8 @@ Course
 ├─ schema_version (1), id, title, slide_size {w,h}=1280×720
 ├─ theme?           {accent="#2F6FEB", background="#FFFFFF", text="#1F1F1F", font="Inter",
 │                    player {bar="#1B1B1B", bar_text="#FFFFFF", mode=dark}}
-├─ variables[]      {name, value: bool|number|text}
+├─ variables[]      {name, value: bool|number|text, random_start?: {min, max}, empty_when_zero?: bool}
+│                   (the last two for number variables only; see triggers.md › Variables)
 │                   (User variables use [A-Za-z0-9_-]; read-only built-in variables
 │                    like Course.Progress and Slide.ElapsedMs are computed by logic)
 ├─ quiz?            {passing_percent}

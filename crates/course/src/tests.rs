@@ -780,6 +780,8 @@ fn random_values_need_a_number_variable_finite_bounds_and_no_condition() {
         c.variables.push(crate::VariableDef {
             name: "Word".into(),
             value: crate::Value::Text(String::new()),
+            random_start: None,
+            empty_when_zero: false,
         });
         c.slide_mut("s-tabs").unwrap().triggers[0].action = set("Word", random(1.0, 6.0));
     });
@@ -901,6 +903,8 @@ fn builtin_variables_validation() {
         c.variables.push(crate::VariableDef {
             name: "Course.Progress".into(),
             value: crate::Value::Number(0.0),
+            random_start: None,
+            empty_when_zero: false,
         });
     });
     assert!(
@@ -5365,14 +5369,20 @@ fn input_objects_validate_variable_kinds_and_ranges() {
     c.variables.push(VariableDef {
         name: "input_text".into(),
         value: Value::Text(String::new()),
+        random_start: None,
+        empty_when_zero: false,
     });
     c.variables.push(VariableDef {
         name: "input_number".into(),
         value: Value::Number(0.0),
+        random_start: None,
+        empty_when_zero: false,
     });
     c.variables.push(VariableDef {
         name: "input_bool".into(),
         value: Value::Bool(false),
+        random_start: None,
+        empty_when_zero: false,
     });
     c.scenes[0].slides[0].objects[0].kind = ObjectKind::TextEntry {
         variable: "input_text".into(),
@@ -5418,10 +5428,14 @@ fn slider_dial_and_text_entry_ranges_are_checked() {
     c.variables.push(VariableDef {
         name: "input_number".into(),
         value: Value::Number(0.0),
+        random_start: None,
+        empty_when_zero: false,
     });
     c.variables.push(VariableDef {
         name: "input_text".into(),
         value: Value::Text(String::new()),
+        random_start: None,
+        empty_when_zero: false,
     });
     c.scenes[0].slides[0].objects[0].kind = ObjectKind::Slider {
         variable: "input_number".into(),
@@ -5888,6 +5902,8 @@ fn m97_t2_slider_handle_size_clamps_on_deserialize_and_validates_hostile_values(
         c.variables.push(VariableDef {
             name: "input_number".into(),
             value: Value::Number(0.0),
+            random_start: None,
+            empty_when_zero: false,
         });
         c.scenes[0].slides[0].objects[0].kind = ObjectKind::Slider {
             variable: "input_number".into(),
@@ -7105,10 +7121,14 @@ fn variable_source_and_scene_target_validation() {
     c.variables.push(crate::VariableDef {
         name: "Score".into(),
         value: crate::Value::Number(0.0),
+        random_start: None,
+        empty_when_zero: false,
     });
     c.variables.push(crate::VariableDef {
         name: "Label".into(),
         value: crate::Value::Text("hi".into()),
+        random_start: None,
+        empty_when_zero: false,
     });
 
     // 1. Comparing a number variable to a text variable is a warning (not an error).
@@ -9571,14 +9591,20 @@ fn gb_02_validation_rejects_invalid_groups_and_plain_group_triggers() {
         c.variables.push(crate::VariableDef {
             name: "v_text".into(),
             value: crate::Value::Text(String::new()),
+            random_start: None,
+            empty_when_zero: false,
         });
         c.variables.push(crate::VariableDef {
             name: "v_num".into(),
             value: crate::Value::Number(0.0),
+            random_start: None,
+            empty_when_zero: false,
         });
         c.variables.push(crate::VariableDef {
             name: "v_bool".into(),
             value: crate::Value::Bool(false),
+            random_start: None,
+            empty_when_zero: false,
         });
         let slide = &mut c.scenes[0].slides[0];
         slide

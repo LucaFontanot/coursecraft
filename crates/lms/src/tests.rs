@@ -389,6 +389,8 @@ fn oversized_suspend_data_is_skipped_with_warning() {
     course.variables.push(VariableDef {
         name: "long_text".into(),
         value: Value::Text(String::new()),
+        random_start: None,
+        empty_when_zero: false,
     });
     let mut player = Player::new(&course).expect("player new");
     let _ = player.handle(&Input::Start);
@@ -1229,6 +1231,8 @@ fn scorm2004_accepts_large_suspend_payload_that_12_refuses() {
     course.variables.push(VariableDef {
         name: "long_text".into(),
         value: Value::Text(String::new()),
+        random_start: None,
+        empty_when_zero: false,
     });
     let mut player = Player::new(&course).expect("player new");
     let _ = player.handle(&Input::Start);

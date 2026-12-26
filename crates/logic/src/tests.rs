@@ -43,6 +43,8 @@ fn m100_50_bullet_starts_playback_seek_reduced_motion_and_clamping() {
     course.variables.push(VariableDef {
         name: "completed".into(),
         value: Value::Number(0.0),
+        random_start: None,
+        empty_when_zero: false,
     });
     course.slide_mut("slide").unwrap().triggers.push(Trigger {
         when: Event::AnimationCompletes {
@@ -163,6 +165,8 @@ fn m100_50_late_object_does_not_fire_animation_completes() {
     course.variables.push(VariableDef {
         name: "completed".into(),
         value: Value::Number(0.0),
+        random_start: None,
+        empty_when_zero: false,
     });
     course.slide_mut("slide").unwrap().triggers.push(Trigger {
         when: Event::AnimationCompletes {
@@ -726,6 +730,8 @@ fn trigger_loops_are_cut_off_not_hung() {
     c.variables.push(VariableDef {
         name: "x".into(),
         value: Value::Number(0.0),
+        random_start: None,
+        empty_when_zero: false,
     });
     c.slide_mut("s-intro").unwrap().triggers.push(Trigger {
         action: Action::SetVariable {
@@ -3050,30 +3056,44 @@ fn display_text_substitutions() {
     c.variables.push(VariableDef {
         name: "num_int".into(),
         value: Value::Number(3.0),
+        random_start: None,
+        empty_when_zero: false,
     });
     c.variables.push(VariableDef {
         name: "num_dec".into(),
         value: Value::Number(2.5),
+        random_start: None,
+        empty_when_zero: false,
     });
     c.variables.push(VariableDef {
         name: "num_third".into(),
         value: Value::Number(0.33333),
+        random_start: None,
+        empty_when_zero: false,
     });
     c.variables.push(VariableDef {
         name: "is_cool".into(),
         value: Value::Bool(true),
+        random_start: None,
+        empty_when_zero: false,
     });
     c.variables.push(VariableDef {
         name: "msg".into(),
         value: Value::Text("hello world".into()),
+        random_start: None,
+        empty_when_zero: false,
     });
     c.variables.push(VariableDef {
         name: "a".into(),
         value: Value::Text("1".into()),
+        random_start: None,
+        empty_when_zero: false,
     });
     c.variables.push(VariableDef {
         name: "b".into(),
         value: Value::Text("2".into()),
+        random_start: None,
+        empty_when_zero: false,
     });
 
     let mut p = Player::new(&c).expect("player");
@@ -3703,6 +3723,8 @@ fn entrance_animation_completes_event_fires_once_at_right_tick() {
     c.variables.push(VariableDef {
         name: "completed_count".into(),
         value: Value::Number(0.0),
+        random_start: None,
+        empty_when_zero: false,
     });
     let s = c.slide_mut("s-intro").unwrap();
     let obj = s.objects.iter_mut().find(|o| o.id == "btn-start").unwrap();
@@ -3765,6 +3787,8 @@ fn entrance_trigger_ignores_path_and_exit_completions() {
     c.variables.push(VariableDef {
         name: "entrances".into(),
         value: Value::Number(0.0),
+        random_start: None,
+        empty_when_zero: false,
     });
     let s = c.slide_mut("s-intro").unwrap();
     let obj = s.objects.iter_mut().find(|o| o.id == "btn-start").unwrap();
@@ -7016,18 +7040,26 @@ fn input_course(kind: coursecraft_course::ObjectKind) -> Course {
     c.variables.push(VariableDef {
         name: "input_text".into(),
         value: Value::Text(String::new()),
+        random_start: None,
+        empty_when_zero: false,
     });
     c.variables.push(VariableDef {
         name: "input_number".into(),
         value: Value::Number(0.0),
+        random_start: None,
+        empty_when_zero: false,
     });
     c.variables.push(VariableDef {
         name: "input_bool".into(),
         value: Value::Bool(false),
+        random_start: None,
+        empty_when_zero: false,
     });
     c.variables.push(VariableDef {
         name: "seen".into(),
         value: Value::Bool(false),
+        random_start: None,
+        empty_when_zero: false,
     });
     let slide = c.slide_mut("s-intro").expect("slide");
     slide.objects.push(Object {
@@ -11813,22 +11845,32 @@ fn variable_to_variable_set_and_compare_and_ignore_case_text_ops() {
     c.variables.push(coursecraft_course::VariableDef {
         name: "Score".into(),
         value: Value::Number(10.0),
+        random_start: None,
+        empty_when_zero: false,
     });
     c.variables.push(coursecraft_course::VariableDef {
         name: "BestScore".into(),
         value: Value::Number(25.0),
+        random_start: None,
+        empty_when_zero: false,
     });
     c.variables.push(coursecraft_course::VariableDef {
         name: "Greeting".into(),
         value: Value::Text("Hello World".into()),
+        random_start: None,
+        empty_when_zero: false,
     });
     c.variables.push(coursecraft_course::VariableDef {
         name: "Target".into(),
         value: Value::Text("hello world".into()),
+        random_start: None,
+        empty_when_zero: false,
     });
     c.variables.push(coursecraft_course::VariableDef {
         name: "Matched".into(),
         value: Value::Bool(false),
+        random_start: None,
+        empty_when_zero: false,
     });
 
     // Click btn-start: Score = BestScore (25), then if Score == BestScore && Greeting eq_ignore_case Target && Greeting contains_ignore_case "WORLD", set Matched = true.
@@ -11897,6 +11939,8 @@ fn a_random_value_is_a_repeatable_whole_number_in_its_range() {
     c.variables.push(coursecraft_course::VariableDef {
         name: "Roll".into(),
         value: Value::Number(0.0),
+        random_start: None,
+        empty_when_zero: false,
     });
     let s = c.slide_mut("s-intro").unwrap();
     s.triggers.clear();
@@ -11953,6 +11997,8 @@ fn a_random_value_with_bad_bounds_warns_and_changes_nothing() {
     c.variables.push(coursecraft_course::VariableDef {
         name: "Roll".into(),
         value: Value::Number(5.0),
+        random_start: None,
+        empty_when_zero: false,
     });
     let s = c.slide_mut("s-intro").unwrap();
     s.triggers.clear();
@@ -14031,30 +14077,44 @@ fn gb_03_course() -> Course {
             VariableDef {
                 name: "group_clicks".into(),
                 value: Value::Number(0.0),
+                random_start: None,
+                empty_when_zero: false,
             },
             VariableDef {
                 name: "member_clicks".into(),
                 value: Value::Number(0.0),
+                random_start: None,
+                empty_when_zero: false,
             },
             VariableDef {
                 name: "hover_starts".into(),
                 value: Value::Number(0.0),
+                random_start: None,
+                empty_when_zero: false,
             },
             VariableDef {
                 name: "hover_ends".into(),
                 value: Value::Number(0.0),
+                random_start: None,
+                empty_when_zero: false,
             },
             VariableDef {
                 name: "member_hovers".into(),
                 value: Value::Number(0.0),
+                random_start: None,
+                empty_when_zero: false,
             },
             VariableDef {
                 name: "state_events".into(),
                 value: Value::Number(0.0),
+                random_start: None,
+                empty_when_zero: false,
             },
             VariableDef {
                 name: "cond_hit".into(),
                 value: Value::Bool(false),
+                random_start: None,
+                empty_when_zero: false,
             },
         ],
         scenes: vec![Scene {
@@ -14526,10 +14586,14 @@ fn gb_04_interactive_group_keyboard_objects_and_focus() {
             VariableDef {
                 name: "group_key".into(),
                 value: Value::Number(0.0),
+                random_start: None,
+                empty_when_zero: false,
             },
             VariableDef {
                 name: "space_key".into(),
                 value: Value::Number(0.0),
+                random_start: None,
+                empty_when_zero: false,
             },
         ],
         scenes: vec![Scene {

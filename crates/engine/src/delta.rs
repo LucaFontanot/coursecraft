@@ -4066,6 +4066,8 @@ mod tests {
             c.variables.push(VariableDef {
                 name: "score".to_owned(),
                 value: Value::Number(42.0),
+                random_start: None,
+                empty_when_zero: false,
             });
         });
         // 6. start_slide

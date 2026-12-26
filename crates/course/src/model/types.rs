@@ -1555,6 +1555,35 @@ pub struct VariableDef {
     pub name: String,
     /// Initial value; its JSON type fixes the variable's type for the whole course.
     pub value: Value,
+    /// Start on a whole number picked for each attempt instead of `value`
+    /// (number variables only).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub random_start: Option<RandomStart>,
+    /// A text reference shows nothing while the value is 0 (number variables only).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub empty_when_zero: bool,
+}
+
+/// The ends of [`VariableDef::random_start`], both included. They are rounded to whole
+/// numbers and a reversed range is read the other way round.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RandomStart {
+    pub min: f64,
+    pub max: f64,
+}
+
+impl RandomStart {
+    /// The whole-number ends `(low, high)` with `low <= high`, or `None` when an end is
+    /// not finite or beyond [`super::RANDOM_BOUND_LIMIT`].
+    #[must_use]
+    pub fn whole_bounds(&self) -> Option<(i64, i64)> {
+        super::RandomRange {
+            min: super::RandomBound::Number(self.min),
+            max: super::RandomBound::Number(self.max),
+        }
+        .whole_bounds()
+    }
 }
 
 /// A variable value. JSON `true`/`false`, numbers and strings map directly.

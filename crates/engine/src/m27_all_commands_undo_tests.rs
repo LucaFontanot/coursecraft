@@ -409,14 +409,20 @@ fn fixture_session() -> Session {
         VariableDef {
             name: "var1".into(),
             value: Value::Number(1.0),
+            random_start: None,
+            empty_when_zero: false,
         },
         VariableDef {
             name: "var_text".into(),
             value: Value::Text(String::new()),
+            random_start: None,
+            empty_when_zero: false,
         },
         VariableDef {
             name: "var_unused".into(),
             value: Value::Bool(false),
+            random_start: None,
+            empty_when_zero: false,
         },
     ];
     c.resources = vec![
@@ -2153,6 +2159,10 @@ fn command_cases() -> Vec<(&'static str, Json)> {
             json!({ "name": "score_flag", "value": false }),
         ),
         ("variable.set_value", json!({ "name": "var1", "value": 42 })),
+        (
+            "variable.set_options",
+            json!({ "name": "var1", "random_start": { "min": 1, "max": 6 }, "empty_when_zero": true }),
+        ),
         (
             "variable.rename",
             json!({ "name": "var1", "new_name": "var1_renamed" }),

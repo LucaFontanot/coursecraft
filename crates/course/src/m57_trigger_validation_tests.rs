@@ -272,3 +272,19 @@ fn the_new_actions_check_what_they_name() {
         assert!(!errors(&course).is_empty(), "{action}");
     }
 }
+
+#[test]
+fn start_options_need_a_number_variable() {
+    let with = |index: usize, options: Json| {
+        let mut course = course_with(click(), set("b", "toggle", None), None);
+        let var = &mut course.variables[index];
+        var.random_start = serde_json::from_value(options["random_start"].clone()).expect("range");
+        var.empty_when_zero = options["empty_when_zero"] == json!(true);
+        errors(&course)
+    };
+    let range = json!({ "random_start": { "min": 9, "max": 1 }, "empty_when_zero": true });
+    assert!(with(0, range.clone()).is_empty());
+    assert_eq!(with(1, range).len(), 2, "text");
+    let far = json!({ "random_start": { "min": 0, "max": 1e300 } });
+    assert_eq!(with(0, far).len(), 1);
+}

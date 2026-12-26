@@ -133,9 +133,13 @@ fn package_with(media: &[u8]) -> Vec<u8> {
 
 /// The test project with `media` as the picture's file and `slide` as its first slide.
 fn package_with_slide(media: &[u8], slide: &str) -> Vec<u8> {
-    let hash = md5_hex(media);
+    package_with_story(story_xml(&md5_hex(media), media.len()), media, slide)
+}
+
+/// [`package_with_slide`] with another project part.
+fn package_with_story(story: String, media: &[u8], slide: &str) -> Vec<u8> {
     zip(&[
-        ("story/story.xml", story_xml(&hash, media.len()).into_bytes()),
+        ("story/story.xml", story.into_bytes()),
         (
             "_rels/.rels",
             br#"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Type="main" Target="/story/story.xml" Id="R1" /></Relationships>"#.to_vec(),
@@ -2369,6 +2373,29 @@ fn a_timeline_action_keeps_the_timeline_it_names() {
             &Action::ResumeTimeline { timeline: None },
         ]
     );
+}
+
+#[test]
+fn a_random_start_value_and_empty_when_zero_are_imported() {
+    let story = story_xml(&md5_hex(PNG_1X1), PNG_1X1.len()).replace(
+        r#"dataType="num" val="3" type="user""#,
+        r#"dataType="num" val="3" isRandom="true" randomMin="1" randomMax="20" defaultEmptyIfZero="true" type="user""#,
+    );
+    let bytes = package_with_story(story, PNG_1X1, &slide_a());
+    let course = import_story(&bytes, "T").unwrap().course;
+    let score = course.variable("Score").expect("variable");
+    assert_eq!(
+        score.random_start.and_then(|r| r.whole_bounds()),
+        Some((1, 20))
+    );
+    assert!(score.empty_when_zero);
+    // The other variables have neither.
+    let plain = course
+        .variables
+        .iter()
+        .filter(|v| v.random_start.is_none() && !v.empty_when_zero)
+        .count();
+    assert_eq!(plain, course.variables.len() - 1);
 }
 
 #[test]

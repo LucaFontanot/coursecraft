@@ -1705,6 +1705,8 @@ fn m53_b37_finish_session_keeps_total_keepalive_under_60kb_and_delivers_terminat
     course.variables.push(coursecraft_course::VariableDef {
         name: "pad".to_owned(),
         value: coursecraft_course::Value::Text(String::new()),
+        random_start: None,
+        empty_when_zero: false,
     });
     let mut lrs = cmi5_lrs().with(LrsMethod::Post, "/statements", 500, "busy");
     let mut bridge = XapiBridge::new(cmi5_params(), Flavor::Cmi5, &course);
@@ -1787,6 +1789,8 @@ fn m53_b37_keepalive_skips_progress_when_combined_with_critical_exceeds_cap() {
     course.variables.push(coursecraft_course::VariableDef {
         name: "pad".to_owned(),
         value: coursecraft_course::Value::Text(String::new()),
+        random_start: None,
+        empty_when_zero: false,
     });
     let mut lrs = cmi5_lrs().with(LrsMethod::Post, "/statements", 500, "busy");
     let mut bridge = XapiBridge::new(cmi5_params(), Flavor::Cmi5, &course);
