@@ -220,6 +220,25 @@ fn a_question_out_of_time_does_not_hold_the_learner() {
 }
 
 #[test]
+fn a_button_that_leaves_the_course_is_no_way_on() {
+    let mut c = two();
+    c.player.show_bar = false;
+    let slide = &mut c.scenes[0].slides[0];
+    slide.objects = serde_json::from_value(json!([{ "id": "exit",
+        "kind": { "type": "button", "label": "Exit" },
+        "frame": { "x": 0, "y": 0, "w": 100, "h": 40 } }]))
+    .expect("objects");
+    slide.triggers = serde_json::from_value(json!([{
+        "when": { "event": "click", "object": "exit" },
+        "action": { "action": "exit_course" } }]))
+    .expect("triggers");
+    let mut player = started(&c);
+    wait(&mut player, 30);
+    assert!(player.question_locked());
+    assert!(player.effective_player().nav_available());
+}
+
+#[test]
 fn a_slide_with_its_own_way_on_stays_as_the_author_made_it() {
     let mut c = two();
     c.player.show_bar = false;

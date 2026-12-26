@@ -113,12 +113,11 @@ impl Player<'_> {
         })
     }
 
-    /// Whether `action` ends the course or goes to a slide after the current one.
+    /// Whether `action` goes to a slide after the current one. Leaving the course is no way
+    /// on: the rest of it would stay out of reach.
     fn goes_further(&self, action: &Action) -> bool {
-        let target = match action {
-            Action::ExitCourse => return true,
-            Action::JumpToSlide { target } => target,
-            _ => return false,
+        let Action::JumpToSlide { target } = action else {
+            return false;
         };
         let id = match target {
             SlideTarget::Next => return true,
@@ -154,6 +153,11 @@ impl Player<'_> {
                     && (self.object_is_live(object) || comes_later())
             }
             Event::TimelineEnds { layer: None } => !self.st.base.ended,
+            Event::TimelineEnds { layer: Some(layer) } => self
+                .st
+                .layer_clocks
+                .get(layer)
+                .is_some_and(|clock| !clock.ended && self.st.visible_layers.contains(layer)),
             _ => false,
         }
     }
