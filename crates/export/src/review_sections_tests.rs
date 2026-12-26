@@ -295,3 +295,38 @@ fn the_authors_own_menu_and_buttons_are_listed_once() {
     };
     assert!(player_sections(&course, &plain).is_empty());
 }
+
+#[test]
+fn the_authors_own_words_are_escaped_in_both_documents() {
+    let mut course = course();
+    course.player.buttons = serde_json::from_value(serde_json::json!([
+        { "id": "b", "label": "A <b> & \\ (c)\nd", "steps": [
+            { "action": { "action": "stop_all_media" } }
+        ] }
+    ]))
+    .expect("buttons");
+    let page = ReviewPage {
+        heading: "1. Quiz".to_owned(),
+        jpeg: Vec::new(),
+        width: 0,
+        height: 0,
+        notes: String::new(),
+        text: Vec::new(),
+        sections: player_sections(&course, &all()),
+    };
+    let pdf = crate::pdf::write_pdf(&course, std::slice::from_ref(&page)).expect("pdf");
+    let text = String::from_utf8_lossy(&pdf);
+    assert!(text.contains(r"A <b> & \\ \(c\)"), "one line of the page");
+    let docx = crate::docx::write_docx(&course, &[page]).expect("docx");
+    let mut zip = zip::ZipArchive::new(std::io::Cursor::new(docx)).expect("zip");
+    let mut xml = String::new();
+    std::io::Read::read_to_string(
+        &mut zip.by_name("word/document.xml").expect("part"),
+        &mut xml,
+    )
+    .expect("xml");
+    assert!(
+        xml.contains("A &lt;b&gt; &amp; \\ (c)</w:t><w:br/>"),
+        "{xml}"
+    );
+}
