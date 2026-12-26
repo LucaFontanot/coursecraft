@@ -481,6 +481,16 @@ pub(super) fn check_outline(cx: &mut Ctx<'_>, outline: &crate::Outline) {
     }
     check_dash_pattern(cx, outline.dash_pattern.as_deref());
     check_miter_limit(cx, outline.miter_limit);
+    match &outline.gradient {
+        None => {}
+        Some(gradient @ (crate::FillStyle::Linear { .. } | crate::FillStyle::Radial { .. })) => {
+            check_fill_style_at(cx, "gradient", gradient);
+        }
+        Some(_) => cx.err_at(
+            "gradient",
+            "an outline takes a linear or radial gradient only",
+        ),
+    }
 }
 
 fn check_shape_outline_and_text(

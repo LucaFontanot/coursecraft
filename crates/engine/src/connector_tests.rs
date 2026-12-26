@@ -594,6 +594,8 @@ fn big_slide_reroutes_quickly() {
         dash_pattern: None,
         join: Default::default(),
         miter_limit: None,
+        cap: Default::default(),
+        gradient: None,
     };
     let build_course = |targets: usize| {
         let mut s = Session::blank("Big");

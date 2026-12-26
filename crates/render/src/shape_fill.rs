@@ -597,7 +597,17 @@ pub fn fill_contours_shaded(
     max_edge: f32,
     color_at: impl Fn(Pt) -> Color32,
 ) -> Mesh {
-    let mut mesh = fill_contours(contours, Color32::WHITE, pixels_per_point);
+    shade_mesh(
+        fill_contours(contours, Color32::WHITE, pixels_per_point),
+        max_edge,
+        color_at,
+    )
+}
+
+/// Colour a white mesh from `color_at`, splitting it first as [`fill_contours_shaded`] does.
+/// Each vertex keeps its own coverage.
+#[must_use]
+pub fn shade_mesh(mut mesh: Mesh, max_edge: f32, color_at: impl Fn(Pt) -> Color32) -> Mesh {
     subdivide_mesh(&mut mesh, max_edge);
     for vertex in &mut mesh.vertices {
         let coverage = vertex.color.a();
@@ -706,7 +716,24 @@ pub fn fill_contours_linear_shaded(
     t_at: impl Fn(Pt) -> f32,
     color_at: impl Fn(Pt, f32) -> Color32,
 ) -> Mesh {
-    let mut mesh = fill_contours(contours, Color32::WHITE, pixels_per_point);
+    shade_mesh_linear(
+        fill_contours(contours, Color32::WHITE, pixels_per_point),
+        max_edge,
+        split_ts,
+        t_at,
+        color_at,
+    )
+}
+
+/// Colour a white mesh along a line, as [`fill_contours_linear_shaded`] does.
+#[must_use]
+pub fn shade_mesh_linear(
+    mut mesh: Mesh,
+    max_edge: f32,
+    split_ts: &[f32],
+    t_at: impl Fn(Pt) -> f32,
+    color_at: impl Fn(Pt, f32) -> Color32,
+) -> Mesh {
     subdivide_mesh(&mut mesh, max_edge);
     if !split_ts.is_empty() {
         split_mesh_at_cuts(&mut mesh, split_ts, &t_at);
@@ -842,6 +869,8 @@ const DOT_SEGMENTS: usize = 12;
 pub struct StrokeJoin {
     pub kind: coursecraft_course::LineJoin,
     pub miter_limit: f32,
+    /// How open ends (and the ends of dashes) are finished.
+    pub cap: coursecraft_course::LineCap,
 }
 
 impl Default for StrokeJoin {
@@ -849,6 +878,7 @@ impl Default for StrokeJoin {
         Self {
             kind: coursecraft_course::LineJoin::Miter,
             miter_limit: DEFAULT_MITER_LIMIT,
+            cap: coursecraft_course::LineCap::Flat,
         }
     }
 }
@@ -863,7 +893,15 @@ impl StrokeJoin {
         Self {
             kind,
             miter_limit: limit,
+            cap: coursecraft_course::LineCap::Flat,
         }
+    }
+
+    /// The same joins with `cap` on open ends.
+    #[must_use]
+    pub const fn with_cap(mut self, cap: coursecraft_course::LineCap) -> Self {
+        self.cap = cap;
+        self
     }
 }
 
@@ -1380,6 +1418,13 @@ fn add_band(
     color: Color32,
     join: StrokeJoin,
 ) {
+    let extended;
+    let points = if !closed && join.cap == coursecraft_course::LineCap::Square {
+        extended = extend_ends(points, half);
+        extended.as_slice()
+    } else {
+        points
+    };
     let count = points.len();
     if count < 2 {
         return;
@@ -1455,7 +1500,7 @@ fn add_band(
         }
     }
     if !closed {
-        // Feather the two square ends.
+        // Round the two ends off, or feather them square.
         let ends = [
             (stations.first().copied(), stations.get(1).copied()),
             (
@@ -1470,6 +1515,10 @@ fn add_band(
             let Some(out) = direction(inside.centre, end.centre) else {
                 continue;
             };
+            if join.cap == coursecraft_course::LineCap::Round {
+                add_round_cap(mesh, end, out, half, feather, color);
+                continue;
+            }
             let cap = mesh.vertices.len() as u32;
             let push = mul(out, feather);
             mesh.colored_vertex(pos2(end.plus.0, end.plus.1), color);
@@ -1480,6 +1529,53 @@ fn add_band(
             mesh.add_triangle(cap, cap.saturating_add(1), cap.saturating_add(2));
             mesh.add_triangle(cap, cap.saturating_add(2), cap.saturating_add(3));
         }
+    }
+}
+
+/// The polyline with both ends moved `by` further out, for a square cap.
+fn extend_ends(points: &[Pt], by: f32) -> Vec<Pt> {
+    let mut out = points.to_vec();
+    let start = points.iter().skip(1).find_map(|&p| direction(p, points[0]));
+    if let (Some(first), Some(d)) = (out.first_mut(), start) {
+        *first = add(*first, mul(d, by));
+    }
+    let end = points
+        .split_last()
+        .and_then(|(&last, rest)| rest.iter().rev().find_map(|&p| direction(p, last)));
+    if let (Some(last), Some(d)) = (out.last_mut(), end) {
+        *last = add(*last, mul(d, by));
+    }
+    out
+}
+
+/// A feathered half disc past the end of a band, meeting its square end without overlap.
+fn add_round_cap(mesh: &mut Mesh, end: Station, out: Pt, half: f32, feather: f32, color: Color32) {
+    let Some(across) = direction(end.centre, end.plus) else {
+        return;
+    };
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    let steps = ((half.max(0.0).sqrt() * 4.0).ceil() as u32).clamp(6, 24);
+    let base = mesh.vertices.len() as u32;
+    mesh.colored_vertex(pos2(end.centre.0, end.centre.1), color);
+    for i in 0..=steps {
+        #[allow(clippy::cast_precision_loss)]
+        let angle = std::f32::consts::PI * (i as f32 / steps as f32);
+        let ray = add(mul(across, angle.cos()), mul(out, angle.sin()));
+        let core = add(end.centre, mul(ray, half));
+        let fade = add(end.centre, mul(ray, half + feather));
+        mesh.colored_vertex(pos2(core.0, core.1), color);
+        mesh.colored_vertex(pos2(fade.0, fade.1), Color32::TRANSPARENT);
+    }
+    for i in 0..steps {
+        let core = base.saturating_add(1 + i * 2);
+        let (fade, next, next_fade) = (
+            core.saturating_add(1),
+            core.saturating_add(2),
+            core.saturating_add(3),
+        );
+        mesh.add_triangle(base, core, next);
+        mesh.add_triangle(core, fade, next_fade);
+        mesh.add_triangle(core, next_fade, next);
     }
 }
 
@@ -1737,6 +1833,7 @@ mod tests {
             StrokeJoin {
                 kind: coursecraft_course::LineJoin::Miter,
                 miter_limit: 8.0,
+                cap: Default::default(),
             },
             1.0,
         );

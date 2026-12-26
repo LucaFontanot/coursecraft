@@ -448,7 +448,11 @@ fn edit_outline(editor: &mut Editor, edit: impl Fn(&mut Json)) {
 }
 
 fn set_outline_color(editor: &mut Editor, hex: &str) {
-    edit_outline(editor, |outline| outline["color"] = json!(hex));
+    edit_outline(editor, |outline| {
+        outline["color"] = json!(hex);
+        // A plain colour picked here replaces the outline's gradient.
+        outline["gradient"] = Json::Null;
+    });
 }
 
 /// Shape Fill ▾ and Button Fill ▾.

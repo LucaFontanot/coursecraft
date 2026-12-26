@@ -849,3 +849,39 @@ fn gradient_background_becomes_background_fill() {
         other => panic!("expected a linear background_fill, got {other:?}"),
     }
 }
+
+#[test]
+fn imports_line_caps_and_gradient_lines() {
+    let slide_xml = r#"<?xml version="1.0" encoding="UTF-8"?>
+<p:sld xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">
+  <p:cSld><p:spTree>
+    <p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>
+    <p:sp>
+      <p:nvSpPr><p:cNvPr id="2" name="Gradient"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr>
+      <p:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="100000" cy="100000"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:ln w="25400" cap="rnd"><a:gradFill><a:gsLst><a:gs pos="0"><a:srgbClr val="FF0000"/></a:gs><a:gs pos="100000"><a:srgbClr val="0000FF"/></a:gs></a:gsLst><a:lin ang="5400000"/></a:gradFill></a:ln></p:spPr>
+    </p:sp>
+    <p:sp>
+      <p:nvSpPr><p:cNvPr id="3" name="Plain"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr>
+      <p:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="100000" cy="100000"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:ln w="25400" cap="sq"><a:solidFill><a:srgbClr val="000000"/></a:solidFill></a:ln></p:spPr>
+    </p:sp>
+  </p:spTree></p:cSld>
+</p:sld>"#;
+    let imported = import_pptx(&build_pptx(&[slide_xml], &[]), "Lines").unwrap();
+    let objs = &imported.course.scenes[0].slides[0].objects;
+    let outline_of = |idx: usize| match &objs[idx].kind {
+        ObjectKind::Shape { outline, .. } => outline.as_ref().expect("outline").clone(),
+        _ => panic!("expected shape at {idx}"),
+    };
+    let gradient = outline_of(0);
+    assert_eq!(gradient.cap, coursecraft_course::LineCap::Round);
+    assert_eq!(
+        gradient.color.0, "#FF0000",
+        "the first stop is the plain colour"
+    );
+    assert!(matches!(
+        gradient.gradient,
+        Some(coursecraft_course::FillStyle::Linear { angle, .. }) if angle == 90.0
+    ));
+    assert_eq!(outline_of(1).cap, coursecraft_course::LineCap::Square);
+    assert_eq!(outline_of(1).gradient, None);
+}

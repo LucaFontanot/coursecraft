@@ -9,9 +9,7 @@ use egui::{Color32, CornerRadius, Painter, Pos2, Rect, Stroke, pos2, vec2};
 use crate::compose::{ResolvedFill, ResolvedOutline, ResolvedPath};
 use crate::media::{MediaCache, MediaSource, MediaView};
 use crate::path_geometry::{PathMeshSpec, path_mesh};
-use crate::shape_fill::{
-    StrokeJoin, fill_contours, fill_contours_shaded, fill_contours_uv, stroke_contours_with_join,
-};
+use crate::shape_fill::{StrokeJoin, fill_contours, fill_contours_uv, stroke_contours_with_join};
 pub use crate::shape_geometry::ellipse_segment_count;
 use crate::shape_geometry::shape_contours_with_detail;
 
@@ -58,6 +56,14 @@ fn join_tag(join: LineJoin) -> u8 {
         LineJoin::Miter => 0,
         LineJoin::Round => 1,
         LineJoin::Bevel => 2,
+    }
+}
+
+fn cap_tag(cap: coursecraft_course::LineCap) -> u8 {
+    match cap {
+        coursecraft_course::LineCap::Flat => 0,
+        coursecraft_course::LineCap::Round => 1,
+        coursecraft_course::LineCap::Square => 2,
     }
 }
 
@@ -132,6 +138,7 @@ enum ShapeMeshStyleKey {
         dash: u8,
         dash_pattern: Option<Vec<u32>>,
         join: u8,
+        cap: u8,
         miter_limit_bits: Option<u32>,
     },
 }
@@ -161,6 +168,7 @@ enum BorrowedMeshStyle<'a> {
         dash: u8,
         dash_pattern: Option<&'a [f32]>,
         join: u8,
+        cap: u8,
         miter_limit_bits: Option<u32>,
     },
 }
@@ -208,6 +216,7 @@ impl BorrowedMeshStyle<'_> {
                 dash,
                 dash_pattern,
                 join,
+                cap,
                 miter_limit_bits,
             } => ShapeMeshStyleKey::Outline {
                 color: *color,
@@ -215,6 +224,7 @@ impl BorrowedMeshStyle<'_> {
                 dash: *dash,
                 dash_pattern: dash_pattern.map(|p| p.iter().copied().map(f32_bits).collect()),
                 join: *join,
+                cap: *cap,
                 miter_limit_bits: *miter_limit_bits,
             },
         }
@@ -288,6 +298,7 @@ impl BorrowedMeshStyle<'_> {
                     dash: a_dash,
                     dash_pattern: a_pat,
                     join: a_join,
+                    cap: a_cap,
                     miter_limit_bits: a_miter,
                 },
                 ShapeMeshStyleKey::Outline {
@@ -296,6 +307,7 @@ impl BorrowedMeshStyle<'_> {
                     dash: b_dash,
                     dash_pattern: b_pat,
                     join: b_join,
+                    cap: b_cap,
                     miter_limit_bits: b_miter,
                 },
             ) => {
@@ -303,6 +315,7 @@ impl BorrowedMeshStyle<'_> {
                     && a_w == b_w
                     && a_dash == b_dash
                     && a_join == b_join
+                    && a_cap == b_cap
                     && a_miter == b_miter
                     && match (a_pat, b_pat) {
                         (None, None) => true,
@@ -368,6 +381,7 @@ impl BorrowedMeshStyle<'_> {
                 dash,
                 dash_pattern,
                 join,
+                cap,
                 miter_limit_bits,
             } => {
                 h.write_u8(5);
@@ -375,6 +389,7 @@ impl BorrowedMeshStyle<'_> {
                 h.write_u32(*width_bits);
                 h.write_u8(*dash);
                 h.write_u8(*join);
+                h.write_u8(*cap);
                 if let Some(m) = miter_limit_bits {
                     h.write_u8(1);
                     h.write_u32(*m);
@@ -1157,11 +1172,12 @@ pub(super) fn pattern_tile_texture(
     (handle, n as f32)
 }
 
-fn build_gradient_mesh(
+/// Colour a white mesh with a linear or radial gradient laid over `rect`. `None` for any other
+/// fill.
+fn shade_gradient(
     ctx: &egui::Context,
-    ppp: f32,
     rect: Rect,
-    contours: &[Vec<crate::shape_geometry::Pt>],
+    mesh: egui::Mesh,
     style: &ResolvedFill,
     dimmed: bool,
     opacity: f32,
@@ -1195,9 +1211,8 @@ fn build_gradient_mesh(
                     0.5
                 }
             };
-            crate::shape_fill::fill_contours_linear_shaded(
-                contours,
-                ppp,
+            crate::shape_fill::shade_mesh_linear(
+                mesh,
                 max_edge,
                 &split_ts,
                 t_at,
@@ -1225,7 +1240,7 @@ fn build_gradient_mesh(
                 (dx * dx + dy * dy).sqrt()
             })
             .fold(0.0_f32, f32::max);
-            fill_contours_shaded(contours, ppp, max_edge, |point| {
+            crate::shape_fill::shade_mesh(mesh, max_edge, |point| {
                 let dx = point.0 - origin.x;
                 let dy = point.1 - origin.y;
                 let t = if max_distance > 1e-6 {
@@ -1235,6 +1250,36 @@ fn build_gradient_mesh(
                 };
                 apply_dim(sample_gradient(stops, t), dimmed, opacity)
             })
+        }
+        ResolvedFill::Picture { .. } | ResolvedFill::Pattern { .. } => return None,
+    };
+    Some(mesh)
+}
+
+/// The gradient an outline is drawn with; Lite performance mode keeps its plain colour.
+fn active_outline_gradient<'a>(
+    ctx: &egui::Context,
+    outline: &'a ResolvedOutline,
+) -> Option<&'a ResolvedFill> {
+    outline
+        .gradient
+        .as_ref()
+        .filter(|_| crate::design::paint_quality(ctx).layered_effects)
+}
+
+fn build_gradient_mesh(
+    ctx: &egui::Context,
+    ppp: f32,
+    rect: Rect,
+    contours: &[Vec<crate::shape_geometry::Pt>],
+    style: &ResolvedFill,
+    dimmed: bool,
+    opacity: f32,
+) -> Option<egui::Mesh> {
+    let mesh = match style {
+        ResolvedFill::Linear { .. } | ResolvedFill::Radial { .. } => {
+            let white = fill_contours(contours, Color32::WHITE, ppp);
+            return shade_gradient(ctx, rect, white, style, dimmed, opacity);
         }
         ResolvedFill::Picture { .. } => return None,
         ResolvedFill::Pattern { preset, fg, bg } => {
@@ -1521,6 +1566,27 @@ pub fn paint_outline(
     }
     let stroke_width = outline.width * scale;
     let ppp = painter.pixels_per_point();
+    if let Some(gradient) = active_outline_gradient(painter.ctx(), outline) {
+        let Some(contours) = screen_contours(rect, kind, adjust, ppp) else {
+            return;
+        };
+        let white = stroke_contours_with_join(
+            &contours,
+            Color32::WHITE,
+            stroke_width,
+            outline.dash,
+            outline.dash_pattern.as_deref(),
+            StrokeJoin::from_outline(outline.join, outline.miter_limit).with_cap(outline.cap),
+            ppp,
+        );
+        // The caller has already faded the stops.
+        if let Some(mesh) = shade_gradient(painter.ctx(), rect, white, gradient, false, 1.0)
+            && !mesh.is_empty()
+        {
+            painter.add(egui::Shape::mesh(mesh));
+        }
+        return;
+    }
     let key = BorrowedShapeMeshKey {
         kind,
         width_bits: f32_bits(rect.width()),
@@ -1534,6 +1600,7 @@ pub fn paint_outline(
             dash: dash_tag(outline.dash),
             dash_pattern: outline.dash_pattern.as_deref(),
             join: join_tag(outline.join),
+            cap: cap_tag(outline.cap),
             miter_limit_bits: outline.miter_limit.map(f32_bits),
         },
     };
@@ -1548,7 +1615,7 @@ pub fn paint_outline(
             stroke_width,
             outline.dash,
             outline.dash_pattern.as_deref(),
-            StrokeJoin::from_outline(outline.join, outline.miter_limit),
+            StrokeJoin::from_outline(outline.join, outline.miter_limit).with_cap(outline.cap),
             ppp,
         )
     });
@@ -1576,7 +1643,7 @@ pub(super) fn paint_dashed_polyline(
             width: stroke.width,
             dash: outline.dash,
             dash_pattern: outline.dash_pattern.clone(),
-            join: StrokeJoin::from_outline(outline.join, outline.miter_limit),
+            join: StrokeJoin::from_outline(outline.join, outline.miter_limit).with_cap(outline.cap),
             fill: None,
             pixels_per_point: painter.pixels_per_point(),
             slide_scale: 1.0,
@@ -1631,7 +1698,7 @@ pub(super) fn paint_path(
             outline.width * scale,
             outline.dash,
             outline.dash_pattern.clone(),
-            StrokeJoin::from_outline(outline.join, outline.miter_limit),
+            StrokeJoin::from_outline(outline.join, outline.miter_limit).with_cap(outline.cap),
         ),
         None => (
             Color32::TRANSPARENT,
@@ -1640,6 +1707,27 @@ pub(super) fn paint_path(
             None,
             StrokeJoin::default(),
         ),
+    };
+    // A gradient outline is built white, then coloured over the path's frame.
+    let gradient = path
+        .outline
+        .as_ref()
+        .filter(|_| outline_color.a() > 0)
+        .and_then(|outline| active_outline_gradient(painter.ctx(), outline));
+    let outline_color = if gradient.is_some() {
+        Color32::WHITE
+    } else {
+        outline_color
+    };
+    let add_stroke = |mesh: egui::Mesh| {
+        let mesh = match gradient {
+            Some(style) => shade_gradient(painter.ctx(), screen_rect, mesh, style, dimmed, opacity)
+                .unwrap_or_default(),
+            None => mesh,
+        };
+        if !mesh.is_empty() {
+            painter.add(egui::Shape::mesh(mesh));
+        }
     };
     // A closed path with a solid fill takes the cached route below.
     let solid_closed = path.closed && fill.is_some_and(|color| color.a() > 0);
@@ -1662,9 +1750,7 @@ pub(super) fn paint_path(
                 slide_scale: scale,
             },
         );
-        if !mesh.is_empty() {
-            painter.add(egui::Shape::mesh(mesh));
-        }
+        add_stroke(mesh);
         return;
     }
 
@@ -1799,9 +1885,7 @@ pub(super) fn paint_path(
                 slide_scale: scale,
             },
         );
-        if !mesh.is_empty() {
-            painter.add(egui::Shape::mesh(mesh));
-        }
+        add_stroke(mesh);
         for sub in &path.subpaths {
             let sub_pts = to_screen(&sub.points);
             let sub_mesh = path_mesh(
@@ -1822,9 +1906,7 @@ pub(super) fn paint_path(
                     slide_scale: scale,
                 },
             );
-            if !sub_mesh.is_empty() {
-                painter.add(egui::Shape::mesh(sub_mesh));
-            }
+            add_stroke(sub_mesh);
         }
     }
 }
@@ -1859,7 +1941,7 @@ pub(super) fn paint_path_silhouette(
         (
             outline.dash,
             outline.dash_pattern.clone(),
-            StrokeJoin::from_outline(outline.join, outline.miter_limit),
+            StrokeJoin::from_outline(outline.join, outline.miter_limit).with_cap(outline.cap),
         )
     } else {
         (

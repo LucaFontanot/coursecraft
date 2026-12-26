@@ -9986,6 +9986,8 @@ fn build_test_state_with_all_extras() -> coursecraft_course::StateDef {
         dash_pattern: None,
         join: coursecraft_course::LineJoin::Miter,
         miter_limit: None,
+        cap: Default::default(),
+        gradient: None,
     };
     let base_shadow = coursecraft_course::Shadow {
         color: coursecraft_course::Color("#00000080".to_owned()),
@@ -10272,6 +10274,8 @@ fn populate_missed_base_fields(s: &mut Session, crop: coursecraft_course::CropRe
         dash_pattern: None,
         join: coursecraft_course::LineJoin::Miter,
         miter_limit: None,
+        cap: Default::default(),
+        gradient: None,
     };
     let text_style = coursecraft_course::TextStyle {
         size: 20.0,

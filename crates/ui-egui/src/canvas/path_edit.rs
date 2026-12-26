@@ -523,6 +523,8 @@ fn commit_draw(
             dash_pattern: None,
             join: coursecraft_course::LineJoin::Miter,
             miter_limit: None,
+            cap: Default::default(),
+            gradient: None,
         },
         start_end: LineEnd::None,
         end_end: if tool == DrawTool::Arrow {

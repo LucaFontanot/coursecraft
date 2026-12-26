@@ -281,6 +281,9 @@ pub struct ResolvedOutline {
     pub dash_pattern: Option<Vec<f32>>,
     pub join: coursecraft_course::LineJoin,
     pub miter_limit: Option<f32>,
+    pub cap: coursecraft_course::LineCap,
+    /// A linear or radial gradient drawn instead of `color`.
+    pub gradient: Option<ResolvedFill>,
 }
 
 /// Resolved drawn path. Points stay as fractions of the item's frame.
@@ -1275,6 +1278,15 @@ fn resolve_outline(outline: &coursecraft_course::Outline) -> Option<ResolvedOutl
         dash_pattern: outline.dash_pattern.clone(),
         join: outline.join,
         miter_limit: outline.miter_limit,
+        cap: outline.cap,
+        gradient: outline.gradient.as_ref().and_then(|gradient| {
+            resolve_fill_style(gradient).filter(|fill| {
+                matches!(
+                    fill,
+                    ResolvedFill::Linear { .. } | ResolvedFill::Radial { .. }
+                )
+            })
+        }),
     })
 }
 

@@ -5530,6 +5530,8 @@ fn build_certificate_slide(id: &str, theme: &Theme, size: Size) -> Slide {
                 dash_pattern: None,
                 join: Default::default(),
                 miter_limit: None,
+                cap: Default::default(),
+                gradient: None,
             }),
             text: None,
             adjust: Vec::new(),

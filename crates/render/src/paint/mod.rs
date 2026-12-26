@@ -74,6 +74,20 @@ pub(super) fn apply_dim(color: Color32, dimmed: bool, opacity: f32) -> Color32 {
     c
 }
 
+/// An outline faded with its object: its colour, and every stop of its gradient.
+fn dimmed_outline(outline: &ResolvedOutline, dimmed: bool, opacity: f32) -> ResolvedOutline {
+    let mut out = outline.clone();
+    out.color = apply_dim(outline.color, dimmed, opacity);
+    if let Some(ResolvedFill::Linear { stops, .. } | ResolvedFill::Radial { stops, .. }) =
+        &mut out.gradient
+    {
+        for stop in stops {
+            stop.color = apply_dim(stop.color, dimmed, opacity);
+        }
+    }
+    out
+}
+
 /// Button fill geometry: a rounded rectangle matching the old 6 px radius.
 fn button_shape(rect: Rect, scale: f32) -> (ShapeKind, Vec<f32>) {
     let radius = (6.0 * scale).clamp(0.0, 255.0);
@@ -1521,14 +1535,7 @@ fn paint_single_item(
                 );
             }
             if let Some(outline) = outline {
-                let resolved = ResolvedOutline {
-                    color: apply_dim(outline.color, item.dimmed, op),
-                    width: outline.width,
-                    dash: outline.dash,
-                    dash_pattern: outline.dash_pattern.clone(),
-                    join: outline.join,
-                    miter_limit: outline.miter_limit,
-                };
+                let resolved = dimmed_outline(outline, item.dimmed, op);
                 paint_outline(
                     &item_painter,
                     screen_rect,
@@ -1756,14 +1763,7 @@ fn paint_single_item(
                 );
             }
             if let Some(outline) = button_outline {
-                let resolved = ResolvedOutline {
-                    color: apply_dim(outline.color, item.dimmed, op),
-                    width: outline.width,
-                    dash: outline.dash,
-                    dash_pattern: outline.dash_pattern.clone(),
-                    join: outline.join,
-                    miter_limit: outline.miter_limit,
-                };
+                let resolved = dimmed_outline(outline, item.dimmed, op);
                 paint_outline(
                     &item_painter,
                     screen_rect,
@@ -2042,14 +2042,7 @@ fn paint_single_item(
                 );
             }
             if let Some(outline) = outline {
-                let resolved = ResolvedOutline {
-                    color: apply_dim(outline.color, item.dimmed, op),
-                    width: outline.width,
-                    dash: outline.dash,
-                    dash_pattern: outline.dash_pattern.clone(),
-                    join: outline.join,
-                    miter_limit: outline.miter_limit,
-                };
+                let resolved = dimmed_outline(outline, item.dimmed, op);
                 paint_outline(&item_painter, screen_rect, *shape, adjust, &resolved, scale);
             }
             if let Some(text) = text
@@ -2461,14 +2454,7 @@ fn paint_single_item(
                 Some(&fx),
             );
             if let Some(outline) = outline {
-                let resolved = ResolvedOutline {
-                    color: apply_dim(outline.color, item.dimmed, op),
-                    width: outline.width,
-                    dash: outline.dash,
-                    dash_pattern: outline.dash_pattern.clone(),
-                    join: outline.join,
-                    miter_limit: outline.miter_limit,
-                };
+                let resolved = dimmed_outline(outline, item.dimmed, op);
                 paint_outline(
                     &item_painter,
                     screen_rect,
@@ -3533,14 +3519,7 @@ fn paint_framed_image(
     }
     framer.front(&mask);
     if let Some(outline) = img.outline {
-        let resolved = ResolvedOutline {
-            color: apply_dim(outline.color, img.dimmed, img.opacity),
-            width: outline.width,
-            dash: outline.dash,
-            dash_pattern: outline.dash_pattern.clone(),
-            join: outline.join,
-            miter_limit: outline.miter_limit,
-        };
+        let resolved = dimmed_outline(outline, img.dimmed, img.opacity);
         paint_outline(
             painter,
             content,

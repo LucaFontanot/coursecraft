@@ -8372,6 +8372,8 @@ fn a_diagonal_path_hits_its_line_not_its_bounding_box() {
                     dash_pattern: None,
                     join: coursecraft_course::LineJoin::Miter,
                     miter_limit: None,
+                    cap: Default::default(),
+                    gradient: None,
                 },
                 start_end: coursecraft_course::LineEnd::None,
                 end_end: coursecraft_course::LineEnd::None,
@@ -8456,6 +8458,8 @@ fn a_closed_filled_path_hits_inside_its_outline() {
                     dash_pattern: None,
                     join: coursecraft_course::LineJoin::Miter,
                     miter_limit: None,
+                    cap: Default::default(),
+                    gradient: None,
                 },
                 start_end: coursecraft_course::LineEnd::None,
                 end_end: coursecraft_course::LineEnd::None,
@@ -15591,6 +15595,8 @@ fn m92_t3_render_table_style_flags_light_and_dark_and_cell_override() {
             dash_pattern: None,
             join: LineJoin::Miter,
             miter_limit: None,
+            cap: Default::default(),
+            gradient: None,
         });
         let custom_run: TextRun = serde_json::from_value(serde_json::json!({
             "text": "Custom",

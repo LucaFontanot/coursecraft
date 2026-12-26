@@ -413,6 +413,8 @@ pub(super) fn paint_shape_outline_effect(
             dash_pattern: outline.dash_pattern.clone(),
             join: outline.join,
             miter_limit: outline.miter_limit,
+            cap: outline.cap,
+            gradient: None,
         };
         paint_outline(painter, layer_rect, kind, adjust, &layer_outline, scale);
     }

@@ -4149,6 +4149,34 @@ pub struct Outline {
     /// Optional miter limit as a multiple of half-stroke-width (defaults to 4.0 when `None`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub miter_limit: Option<f32>,
+    /// How open ends are finished: the ends of an open line and of every dash.
+    #[serde(default, skip_serializing_if = "LineCap::is_default")]
+    pub cap: LineCap,
+    /// A linear or radial gradient along the line, laid over the whole frame like a gradient
+    /// fill. `color` stays the plain colour where a gradient cannot be drawn.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gradient: Option<FillStyle>,
+}
+
+/// How the open ends of an outline are finished.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LineCap {
+    /// Cut square at the end point.
+    #[default]
+    Flat,
+    /// A half circle past the end point.
+    Round,
+    /// Half the width further than the end point.
+    Square,
+}
+
+impl LineCap {
+    /// Whether this cap is the default (`Flat`).
+    #[must_use]
+    pub const fn is_default(&self) -> bool {
+        matches!(self, Self::Flat)
+    }
 }
 
 /// How two segments of an outline meet at a corner.

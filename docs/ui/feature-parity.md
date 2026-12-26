@@ -114,7 +114,7 @@ Counted from the tables below; recount when a row changes.
 |---|---|---|---|
 | Shape gallery, edit points | `shape_gallery.rs` | ✅ | — |
 | Shape fill (solid, gradient, picture) | `object.set_fill_style` | ✅ | — |
-| Outline, joins | `object.update` | ✅ | — |
+| Outline, joins, line ends, gradient lines | `object.update`, `object.patch_state`, `button.set_outline` (`outline.cap`, `outline.gradient`); Properties › Object › Style › More… and a line’s Style rows: Line ends (Flat, Round, Square) and Line fill (Solid, Linear gradient, Radial gradient, with angle or centre and stops); PPTX `ln@cap` and `ln/gradFill`, `.story` `gradLine` | ✅ | M60 |
 | Quick styles / shape styles | `object.apply_style` | ✅ | — |
 | Shadow, glow | `object.set_shadow`, `object.set_glow`; inner shadows and up to 4 shadows on one object (`shadow.inner`, `shadow.more`; Properties › Object › Effects: Inside, Add Shadow; two inner presets in Shape Effects ▾ and Picture Effects ▾; PPTX `innerShdw`) | ✅ | M60 |
 | Arrange, group, regroup, interactive button groups, align, distribute, match size | `object.*`, `object.regroup`, `group.set_interactive`, `group.update` (Home › Arrange, contextual Arrange and Align, Properties › Object, Timeline Button pill) | ✅ | — |

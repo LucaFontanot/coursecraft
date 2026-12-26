@@ -167,6 +167,8 @@ fn line(color: (u8, u8, u8), width: f32) -> Outline {
         dash_pattern: None,
         join: LineJoin::Miter,
         miter_limit: None,
+        cap: Default::default(),
+        gradient: None,
     }
 }
 

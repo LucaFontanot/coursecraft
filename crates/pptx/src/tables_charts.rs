@@ -66,6 +66,8 @@ fn parse_table_part_style(node: &XmlNode, theme: &ThemePalette) -> TablePartStyl
                     dash_pattern: None,
                     join,
                     miter_limit,
+                    cap: Default::default(),
+                    gradient: None,
                 })
             })
     });
@@ -167,6 +169,8 @@ fn default_table_grid_outline(layout: SlideLayout) -> Outline {
         dash_pattern: None,
         join: LineJoin::Miter,
         miter_limit: None,
+        cap: Default::default(),
+        gradient: None,
     }
 }
 
@@ -224,6 +228,8 @@ fn builtin_table_style(
         dash_pattern: None,
         join: LineJoin::Miter,
         miter_limit: None,
+        cap: Default::default(),
+        gradient: None,
     });
     Some(TableStyleDef {
         whole: TablePartStyle {
@@ -749,6 +755,8 @@ fn table_side_outline(
         dash_pattern,
         join,
         miter_limit,
+        cap: Default::default(),
+        gradient: None,
     })
 }
 

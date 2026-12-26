@@ -6,6 +6,8 @@ mod colour_picker;
 mod inputs;
 pub(crate) mod layer;
 pub(crate) mod media;
+mod outline_extra;
+pub use outline_extra::OutlineExtra;
 mod sections;
 mod shadows;
 pub(crate) mod size;
@@ -358,6 +360,7 @@ pub struct PropertiesState {
     pub shape_outline_dash_length: f32,
     pub shape_outline_gap: f32,
     pub shape_outline_join: coursecraft_course::LineJoin,
+    pub shape_outline_extra: OutlineExtra,
     /// Search text in the shape gallery popup.
     pub shape_gallery_query: String,
     /// Icon rects painted by the last open gallery (test hook).
@@ -373,6 +376,7 @@ pub struct PropertiesState {
     pub path_outline_dash_length: f32,
     pub path_outline_gap: f32,
     pub path_outline_join: coursecraft_course::LineJoin,
+    pub path_outline_extra: OutlineExtra,
     pub path_start_end: coursecraft_course::LineEnd,
     pub path_end_end: coursecraft_course::LineEnd,
     pub path_style: coursecraft_course::PathStyle,
@@ -674,6 +678,7 @@ impl Default for PropertiesState {
             shape_outline_dash_length: 3.0,
             shape_outline_gap: 2.0,
             shape_outline_join: coursecraft_course::LineJoin::Miter,
+            shape_outline_extra: OutlineExtra::default(),
             shape_gallery_query: String::new(),
             shape_gallery_rects: Vec::new(),
             shape_gallery_search_rect: None,
@@ -684,6 +689,7 @@ impl Default for PropertiesState {
             path_outline_dash_length: 3.0,
             path_outline_gap: 2.0,
             path_outline_join: coursecraft_course::LineJoin::Miter,
+            path_outline_extra: OutlineExtra::default(),
             path_start_end: coursecraft_course::LineEnd::None,
             path_end_end: coursecraft_course::LineEnd::None,
             path_style: coursecraft_course::PathStyle::Straight,
@@ -867,6 +873,7 @@ impl PropertiesState {
                 &mut self.shape_outline_gap,
             );
             self.shape_outline_join = outline.join;
+            self.shape_outline_extra = OutlineExtra::of(outline);
         } else {
             self.shape_outline_color = "#1F1F1F".into();
             self.shape_outline_width = 1.5;
@@ -875,6 +882,7 @@ impl PropertiesState {
             self.shape_outline_dash_length = 3.0;
             self.shape_outline_gap = 2.0;
             self.shape_outline_join = coursecraft_course::LineJoin::Miter;
+            self.shape_outline_extra = OutlineExtra::default();
         }
     }
 
@@ -1201,6 +1209,7 @@ impl PropertiesState {
                         &mut self.path_outline_gap,
                     );
                     self.path_outline_join = eff_outline.join;
+                    self.path_outline_extra = OutlineExtra::of(eff_outline);
                     self.path_start_end = path.start_end;
                     self.path_end_end = path.end_end;
                     self.path_style = path.style;
@@ -1675,6 +1684,7 @@ impl PropertiesState {
                     &mut self.shape_outline_gap,
                 );
                 self.shape_outline_join = outline.join;
+                self.shape_outline_extra = OutlineExtra::of(outline);
             } else {
                 self.shape_outline_color = "#1F1F1F".to_owned();
                 self.shape_outline_width = 1.5;
@@ -1683,6 +1693,7 @@ impl PropertiesState {
                 self.shape_outline_dash_length = 3.0;
                 self.shape_outline_gap = 2.0;
                 self.shape_outline_join = coursecraft_course::LineJoin::Miter;
+                self.shape_outline_extra = OutlineExtra::default();
             }
         }
 
@@ -3254,6 +3265,7 @@ fn collect_visual_kind_edits(
                                 props.path_outline_dash,
                                 &props.path_outline_dash_pattern,
                                 props.path_outline_join,
+                                &props.path_outline_extra,
                             )
                         }),
                         actions,
@@ -3378,6 +3390,7 @@ fn collect_shape_pending_edits(
                         props.shape_outline_dash,
                         &props.shape_outline_dash_pattern,
                         props.shape_outline_join,
+                        &props.shape_outline_extra,
                     )
                 }),
                 actions,
@@ -5496,6 +5509,7 @@ fn show_multi_properties(
                                 props.shape_outline_dash,
                                 &props.shape_outline_dash_pattern,
                                 props.shape_outline_join,
+                                &props.shape_outline_extra,
                             );
                             objects
                                 .iter()
@@ -5539,6 +5553,7 @@ fn show_multi_properties(
                         props.shape_outline_dash,
                         &props.shape_outline_dash_pattern,
                         props.shape_outline_join,
+                        &props.shape_outline_extra,
                     );
                     let cmds: Vec<(&'static str, Json)> = objects
                         .iter()
@@ -5569,6 +5584,7 @@ fn show_multi_properties(
                         props.shape_outline_dash,
                         &props.shape_outline_dash_pattern,
                         props.shape_outline_join,
+                        &props.shape_outline_extra,
                     )
                 } else {
                     Json::Null
@@ -6034,6 +6050,8 @@ fn show_object_properties(
                                     dash_pattern: None,
                                     join: coursecraft_course::LineJoin::Miter,
                                     miter_limit: None,
+                                    cap: Default::default(),
+                                    gradient: None,
                                 });
                         let scope = egui::Id::unique((
                             &slide.id,
@@ -6336,6 +6354,7 @@ fn show_object_properties(
                         props.path_outline_dash,
                         &props.path_outline_dash_pattern,
                         props.path_outline_join,
+                        &props.path_outline_extra,
                     )
                 };
                 let mut row_actions: Vec<(&'static str, Json)> = Vec::new();
@@ -6406,6 +6425,7 @@ fn show_object_properties(
                             p.path_outline_dash,
                             &p.path_outline_dash_pattern,
                             p.path_outline_join,
+                            &p.path_outline_extra,
                         );
                         if let Some(ctx) = state_ctx_ref {
                             patch_state_action(ctx, serde_json::json!({ "outline": out }))
@@ -6473,6 +6493,22 @@ fn show_object_properties(
                 ) {
                     actions_to_run.push(build_path_dash_cmd(props));
                 } else if let Some(wid) = dash_preview_id {
+                    crate::drag_preview::submit_preview(
+                        ui.ctx(),
+                        wid,
+                        &slide.id,
+                        vec![build_path_dash_cmd(props)],
+                    );
+                }
+                let extra = outline_extra::show_outline_extra(
+                    ui,
+                    "prop_path_outline",
+                    &props.path_outline_color,
+                    &mut props.path_outline_extra,
+                );
+                if extra.changed {
+                    actions_to_run.push(build_path_dash_cmd(props));
+                } else if let Some(wid) = extra.preview {
                     crate::drag_preview::submit_preview(
                         ui.ctx(),
                         wid,

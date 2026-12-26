@@ -860,6 +860,8 @@ fn fixture_session() -> Session {
                     dash_pattern: None,
                     join: Default::default(),
                     miter_limit: None,
+                    cap: Default::default(),
+                    gradient: None,
                 },
                 start_end: Default::default(),
                 end_end: Default::default(),

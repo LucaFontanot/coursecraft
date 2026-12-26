@@ -3,6 +3,19 @@
 use crate::{Course, MAX_SHADOWS_PER_OBJECT, Severity};
 use serde_json::{Value, json};
 
+/// A course whose object is an outlined rectangle.
+fn outlined(outline: Value) -> Course {
+    course_with(json!({
+        "kind": {
+            "type": "shape", "shape": "rectangle", "fill": "#336699", "outline": outline
+        }
+    }))
+}
+
+fn outline_json(course: &Course) -> Value {
+    serde_json::to_value(&object(course).kind).expect("saves")["outline"].clone()
+}
+
 fn course_with(extra: Value) -> Course {
     let mut object = json!({
         "id": "o",
@@ -76,6 +89,36 @@ fn a_bad_colour_in_a_further_shadow_is_reported() {
     }));
     assert!(
         errors(&course).iter().any(|m| m.contains("nope")),
+        "{:?}",
+        errors(&course)
+    );
+}
+
+#[test]
+fn line_ends_and_gradients_stay_out_of_a_plain_outline() {
+    let plain = outline_json(&outlined(json!({ "color": "#000000", "width": 2.0 })));
+    assert!(plain.get("cap").is_none() && plain.get("gradient").is_none());
+
+    let styled = outlined(json!({
+        "color": "#000000", "width": 2.0, "cap": "round",
+        "gradient": { "type": "linear", "angle": 45.0, "stops": [
+            { "color": "#FF0000", "position": 0.0 }, { "color": "#0000FF", "position": 1.0 }
+        ] }
+    }));
+    assert_eq!(outline_json(&styled)["cap"], "round");
+    assert!(errors(&styled).is_empty(), "{:?}", errors(&styled));
+    let again = Course::from_json(&styled.to_json().expect("saves")).expect("reloads");
+    assert_eq!(again, styled);
+}
+
+#[test]
+fn an_outline_takes_no_picture() {
+    let course = outlined(json!({
+        "color": "#000000", "width": 2.0,
+        "gradient": { "type": "picture", "src": "media/a.png" }
+    }));
+    assert!(
+        errors(&course).iter().any(|m| m.contains("gradient only")),
         "{:?}",
         errors(&course)
     );

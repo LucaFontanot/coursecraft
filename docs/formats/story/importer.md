@@ -135,7 +135,7 @@ Fonts lines to `summary_text`:
 - Freeform shapes with curves (only straight `pts` are read), and object kinds not yet sampled.
 - A slide, master, layout or theme part that is missing from the package or cannot be read:
   that part is left out (with its objects, for a master or layout), and the report says so.
-- Arc motion paths, shape paths other than a circle, rotated paths; gradient outlines (the first stop is used); cue points; player settings; opacity. The `restartProject` action's confirmation has no option in CourseCraft yet.
+- Arc motion paths, shape paths other than a circle, rotated paths; cue points; player settings; opacity. The `restartProject` action's confirmation has no option in CourseCraft yet.
 - Drag-and-drop questions whose items or targets were not imported (their visible objects stay
   on the slide).
 - Form questions whose parts were not found (their parts are left out with them), numeric

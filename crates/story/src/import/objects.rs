@@ -1438,7 +1438,11 @@ fn thin_stops<T: Copy>(stops: &[T], max: usize) -> Vec<T> {
 /// note to report when its `@type` is not `lin` (drawn linear all the same). `None`
 /// without a gradient or with fewer than two usable stops.
 pub(crate) fn gradient(bg: Option<&Item>, palette: &Palette) -> Option<(Value, Option<String>)> {
-    let grad = bg?.child("gradFill")?;
+    linear_gradient(bg?.child("gradFill")?, palette)
+}
+
+/// The same for the gradient element itself (`gradFill` or `gradLine`).
+fn linear_gradient(grad: &Item, palette: &Palette) -> Option<(Value, Option<String>)> {
     let stops = gradient_stops(grad, palette);
     if stops.len() < 2 {
         return None;
@@ -1473,7 +1477,7 @@ pub(crate) fn outline(bg: Option<&Item>, palette: &Palette) -> Option<Value> {
     }
     let color = match bg.child("solidLine") {
         Some(line) => resolve(line.items(), palette)?,
-        // A gradient outline is approximated by its first stop.
+        // The plain colour under a gradient outline is its first stop.
         None => bg
             .child("gradLine")?
             .child("stops")
@@ -1498,6 +1502,13 @@ pub(crate) fn outline(bg: Option<&Item>, palette: &Palette) -> Option<Value> {
     // `rnd` joins corners round; `mtr` and `def` keep the default miter.
     if style.and_then(|l| l.attr("join")) == Some("rnd") {
         line["join"] = json!("round");
+    }
+    if bg.child("solidLine").is_none()
+        && let Some((gradient, _)) = bg
+            .child("gradLine")
+            .and_then(|grad| linear_gradient(grad, palette))
+    {
+        line["gradient"] = gradient;
     }
     Some(line)
 }

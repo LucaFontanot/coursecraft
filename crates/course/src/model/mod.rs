@@ -23,7 +23,7 @@ pub use objects::{
     Effect3d, Emphasis, EmphasisEffect, FRAME_THICKNESS_RANGE, FillStyle, FrameKind, Glow, Glue,
     GradientStop, HotspotObjectShape, ICON_MAX_NAME, ICON_MAX_PADDING, ICON_MAX_PATH,
     ICON_VIEW_BOX, IconBackground, IconBackgroundShape, IconStyle, InOut, InputKind,
-    LOTTIE_MAX_SPEED, LOTTIE_MIN_SPEED, LineEnd, LineHeight, LineJoin, Link, ListKind,
+    LOTTIE_MAX_SPEED, LOTTIE_MIN_SPEED, LineCap, LineEnd, LineHeight, LineJoin, Link, ListKind,
     MAX_3D_DEPTH, MAX_3D_PERSPECTIVE, MAX_3D_TILT, MAX_BEVEL_SIZE, MAX_CELL_MARGIN, MAX_CUES,
     MAX_EMPHASIS_PER_OBJECT, MAX_EMPHASIS_REPEAT, MAX_GLOW_SIZE, MAX_GRADIENT_STOPS,
     MAX_HIDDEN_BASE_OBJECT_ID_BYTES, MAX_HIDDEN_BASE_OBJECTS, MAX_INPUT_CHARS,

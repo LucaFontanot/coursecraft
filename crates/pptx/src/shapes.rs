@@ -3,9 +3,9 @@
 use std::collections::HashMap;
 
 use coursecraft_course::{
-    Align, Autofit, Color, ConnectorStyle, DashStyle, FillStyle, Glow, Glue, GradientStop, LineEnd,
-    LineJoin, Object, ObjectKind, Outline, Path, PathPoint, PathStyle, Point, Rect, Shadow,
-    ShadowLayer, ShapeKind, ShapeText, TextStyle, Timing, path_frame_and_points,
+    Align, Autofit, Color, ConnectorStyle, DashStyle, FillStyle, Glow, Glue, GradientStop, LineCap,
+    LineEnd, LineJoin, Object, ObjectKind, Outline, Path, PathPoint, PathStyle, Point, Rect,
+    Shadow, ShadowLayer, ShapeKind, ShapeText, TextStyle, Timing, path_frame_and_points,
 };
 
 use crate::master_layout::{GroupTransform, SlideLayout, clamp_object_frame, sp_frame};
@@ -257,6 +257,8 @@ fn path_outline(sp_pr: &XmlNode, layout: SlideLayout, theme: &ThemePalette) -> O
             dash_pattern: None,
             join: LineJoin::Miter,
             miter_limit: None,
+            cap: Default::default(),
+            gradient: None,
         }
     } else {
         Outline {
@@ -266,6 +268,8 @@ fn path_outline(sp_pr: &XmlNode, layout: SlideLayout, theme: &ThemePalette) -> O
             dash_pattern: None,
             join: LineJoin::Miter,
             miter_limit: None,
+            cap: Default::default(),
+            gradient: None,
         }
     }
 }
@@ -780,6 +784,8 @@ fn custom_geometry_paths(
                 dash_pattern: outline.dash_pattern.clone(),
                 join: outline.join,
                 miter_limit: outline.miter_limit,
+                cap: outline.cap,
+                gradient: outline.gradient.clone(),
             }
         } else {
             outline.clone()
@@ -1446,6 +1452,8 @@ fn default_outline(color: Color) -> Outline {
         dash_pattern: None,
         join: LineJoin::Miter,
         miter_limit: None,
+        cap: Default::default(),
+        gradient: None,
     }
 }
 
@@ -1785,10 +1793,20 @@ pub(crate) fn extract_outline(
     if ln.child("noFill").is_some() {
         return None;
     }
-    if ln.child("solidFill").is_none() && ln.attr("w").is_none() {
+    if ln.child("solidFill").is_none() && ln.child("gradFill").is_none() && ln.attr("w").is_none() {
         return None;
     }
-    let color = resolve_solid_fill(ln, theme).unwrap_or_else(|| Color("#000000".to_string()));
+    let gradient = ln
+        .child("gradFill")
+        .and_then(|grad| extract_gradient_fill(grad, theme));
+    let color = resolve_solid_fill(ln, theme)
+        .or_else(|| match &gradient {
+            Some(FillStyle::Linear { stops, .. } | FillStyle::Radial { stops, .. }) => {
+                stops.first().map(|stop| stop.color.clone())
+            }
+            _ => None,
+        })
+        .unwrap_or_else(|| Color("#000000".to_string()));
     // PowerPoint stores line width in EMU; `layout.scale` converts EMU to the
     // 1280x720 slide pixels every other frame measurement uses.
     let width = ln
@@ -1806,6 +1824,12 @@ pub(crate) fn extract_outline(
         dash_pattern,
         join,
         miter_limit,
+        cap: match ln.attr("cap") {
+            Some("rnd") => LineCap::Round,
+            Some("sq") => LineCap::Square,
+            _ => LineCap::Flat,
+        },
+        gradient,
     })
 }
 

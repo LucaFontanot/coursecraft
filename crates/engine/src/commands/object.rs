@@ -4441,7 +4441,7 @@ pub(super) fn object_set_effects(s: &mut Session, p: &Json) -> Result<Json> {
 }
 
 /// `button.set_outline {slide, object|objects, outline}`: the button's border (the shape outline
-/// type: `{color, width, dash?, dash_pattern?, join?, miter_limit?}`), or `null` for none. Every
+/// type: `{color, width, dash?, dash_pattern?, join?, miter_limit?, cap?, gradient?}`), or `null` for none. Every
 /// object must be a button or nothing changes. A per-state border goes through
 /// `object.patch_state` (`outline` / `clear_outline`). One undo step; the same value is no step.
 pub(super) fn button_set_outline(s: &mut Session, p: &Json) -> Result<Json> {

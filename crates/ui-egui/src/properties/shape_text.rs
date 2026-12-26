@@ -1386,6 +1386,8 @@ pub(super) fn show_state_extra_properties(
                                 dash_pattern: None,
                                 join: coursecraft_course::LineJoin::Miter,
                                 miter_limit: None,
+                                cap: Default::default(),
+                                gradient: None,
                             })
                         } else {
                             None
@@ -4527,7 +4529,7 @@ fn gradient_stop_row<R>(ui: &mut Ui, label: &str, add_contents: impl FnOnce(&mut
     .inner
 }
 
-fn show_gradient_stops(
+pub(super) fn show_gradient_stops(
     ui: &mut Ui,
     stops: &mut Vec<coursecraft_course::GradientStop>,
     changed: &mut bool,
@@ -5531,6 +5533,7 @@ pub(super) fn shape_outline_rows(
             props.shape_outline_dash,
             &props.shape_outline_dash_pattern,
             props.shape_outline_join,
+            &props.shape_outline_extra,
         )
     };
     let common = rows == super::SectionRows::Common;
@@ -5694,6 +5697,22 @@ pub(super) fn shape_outline_rows(
                     vec![build_outline_cmd(props)],
                 );
             }
+            let extra = super::outline_extra::show_outline_extra(
+                ui,
+                "prop_shape_outline",
+                &props.shape_outline_color,
+                &mut props.shape_outline_extra,
+            );
+            if extra.changed {
+                actions_to_run.push(build_outline_cmd(props));
+            } else if let Some(wid) = extra.preview {
+                crate::drag_preview::submit_preview(
+                    ui.ctx(),
+                    wid,
+                    &slide.id,
+                    vec![build_outline_cmd(props)],
+                );
+            }
             // `object.set_outline_join` only knows shapes and freeforms; a button's rounded
             // corners are fixed, so the control is for shapes.
             if is_shape
@@ -5740,6 +5759,7 @@ pub(super) fn outline_json(
     dash: coursecraft_course::DashStyle,
     dash_pattern: &Option<Vec<f32>>,
     join: coursecraft_course::LineJoin,
+    extra: &super::OutlineExtra,
 ) -> Json {
     let mut obj = match dash_pattern {
         Some(pattern) => serde_json::json!({
@@ -5756,6 +5776,12 @@ pub(super) fn outline_json(
     };
     if !join.is_default() {
         obj["join"] = serde_json::json!(join);
+    }
+    if !extra.cap.is_default() {
+        obj["cap"] = serde_json::json!(extra.cap);
+    }
+    if let Some(gradient) = &extra.gradient {
+        obj["gradient"] = serde_json::json!(gradient);
     }
     obj
 }

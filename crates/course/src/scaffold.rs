@@ -746,6 +746,8 @@ pub fn make_feedback_card_layer(
                 dash_pattern: None,
                 join: Default::default(),
                 miter_limit: None,
+                cap: Default::default(),
+                gradient: None,
             }),
             text: None,
             adjust: Vec::new(),

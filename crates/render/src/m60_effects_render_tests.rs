@@ -121,3 +121,66 @@ fn hostile_inner_shadows_draw_without_panicking() {
         assert_eq!(img.width, 1280);
     }
 }
+
+/// A horizontal line from x 100 to 300 at y 150, `width` wide.
+fn line(outline: Value) -> Value {
+    json!({
+        "type": "path", "points": [{ "x": 0.0, "y": 0.5 }, { "x": 1.0, "y": 0.5 }],
+        "outline": outline
+    })
+}
+
+#[test]
+fn line_ends_reach_past_the_end_point() {
+    let draw = |cap: &str| {
+        render(&course(
+            line(json!({ "color": "#000000", "width": 20, "cap": cap })),
+            json!({}),
+        ))
+    };
+    let (flat, round, square) = (draw("flat"), draw("round"), draw("square"));
+    // In the middle of the line, 5 px past its end.
+    assert_eq!(px(&flat, 305, 150), [255, 255, 255]);
+    assert_eq!(px(&round, 305, 150), [0, 0, 0]);
+    assert_eq!(px(&square, 305, 150), [0, 0, 0]);
+    // At the corner of the square end.
+    assert_eq!(px(&round, 308, 142), [255, 255, 255]);
+    assert_eq!(px(&square, 308, 142), [0, 0, 0]);
+    assert_eq!(
+        px(&square, 313, 150),
+        [255, 255, 255],
+        "half the width, no more"
+    );
+}
+
+#[test]
+fn a_round_end_does_not_darken_a_translucent_line() {
+    let img = render(&course(
+        line(json!({ "color": "#00000080", "width": 20, "cap": "round" })),
+        json!({}),
+    ));
+    let middle = px(&img, 200, 150)[0];
+    for x in [297, 300, 303] {
+        let at = px(&img, x, 150)[0];
+        assert!(at.abs_diff(middle) <= 3, "x {x}: {at} against {middle}");
+    }
+}
+
+#[test]
+fn a_gradient_outline_runs_across_the_frame() {
+    let gradient = json!({ "type": "linear", "angle": 0, "stops": [
+        { "color": "#FF0000", "position": 0 }, { "color": "#0000FF", "position": 1 }
+    ] });
+    let shape = json!({
+        "type": "shape", "shape": "rectangle", "fill": "#FFFFFF",
+        "outline": { "color": "#00FF00", "width": 10, "gradient": gradient }
+    });
+    let path = line(json!({ "color": "#00FF00", "width": 10, "gradient": gradient }));
+    for (kind, y) in [(shape, 100), (path, 150)] {
+        let img = render(&course(kind.clone(), json!({})));
+        let (left, right) = (px(&img, 104, y), px(&img, 296, y));
+        assert!(left[0] > 230 && left[2] < 30, "red first: {left:?} {kind}");
+        assert!(right[2] > 230 && right[0] < 30, "blue last: {right:?}");
+        assert!(px(&img, 200, y)[1] < 10, "the plain colour is not drawn");
+    }
+}

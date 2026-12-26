@@ -392,6 +392,8 @@ fn outline_text_slide() -> Slide {
                 dash_pattern: None,
                 join: coursecraft_course::LineJoin::Miter,
                 miter_limit: None,
+                cap: Default::default(),
+                gradient: None,
             }),
             label,
             ModelRect {
@@ -651,6 +653,8 @@ fn draw_slide(text_color: Color) -> Slide {
         dash_pattern: None,
         join: coursecraft_course::LineJoin::Miter,
         miter_limit: None,
+        cap: Default::default(),
+        gradient: None,
     };
     let mut objects = Vec::new();
     let specs: Vec<(&str, coursecraft_course::Path)> = vec![
@@ -991,6 +995,8 @@ fn draw_slide(text_color: Color) -> Slide {
                     dash_pattern: None,
                     join: coursecraft_course::LineJoin::Miter,
                     miter_limit: None,
+                    cap: Default::default(),
+                    gradient: None,
                 },
                 start_end: coursecraft_course::LineEnd::None,
                 end_end: coursecraft_course::LineEnd::None,
@@ -1181,6 +1187,8 @@ fn no_fill_is_a_transparent_colour() {
                 dash_pattern: None,
                 join: coursecraft_course::LineJoin::Miter,
                 miter_limit: None,
+                cap: Default::default(),
+                gradient: None,
             }),
             text: Some(coursecraft_course::ShapeText {
                 text: "No fill".to_owned(),

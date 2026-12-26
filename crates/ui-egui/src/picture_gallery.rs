@@ -182,6 +182,8 @@ impl TileStyle {
                         dash_pattern: o.dash_pattern.clone(),
                         join: o.join,
                         miter_limit: o.miter_limit,
+                        cap: o.cap,
+                        gradient: None,
                     })
                 }),
                 shape: self.shape,

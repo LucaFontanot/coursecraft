@@ -263,6 +263,8 @@ fn tri_state_overrides_and_clear_flags_round_trip_json() {
             dash_pattern: None,
             join: crate::LineJoin::Round,
             miter_limit: None,
+            cap: Default::default(),
+            gradient: None,
         }),
         text_style: Some(crate::TextStyle::default()),
         runs: Some(vec![crate::TextRun {
