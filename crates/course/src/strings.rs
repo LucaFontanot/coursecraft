@@ -4,8 +4,10 @@
 //! definition.
 //!
 //! The walker covers what the XLIFF export covers, plus the layer and question
-//! strings of masters and bank slides. Templates are not included. Chrome strings are not
-//! course content (they are the player's own text), so they are not included.
+//! strings of masters and bank slides. Templates are not included. The player labels the
+//! author changed come from [`player_label_strings`], which find and replace adds: they are not
+//! slide text, so the other users of the walker do not see them. Captions are files next to
+//! the course, so whoever holds those files searches them.
 //!
 //! Matching is by simple lowercase folding. `ß` is not folded to `ss`, and a
 //! query that matches only part of a character that folds to several (such as
@@ -19,6 +21,8 @@ use crate::{Course, Object, ObjectKind, Question, Slide, StateExtraKind, TextRun
 
 /// Most hits [`find_in_course`] returns before it reports `truncated`.
 pub const MAX_HITS: usize = 1000;
+/// Start of the `field` of a player label, before the label's key.
+pub const PLAYER_LABEL_PREFIX: &str = "player/";
 /// Characters of context shown on each side of a hit.
 const SNIPPET_CONTEXT: usize = 30;
 
@@ -426,6 +430,29 @@ pub fn course_string_locations(course: &Course) -> Vec<Location> {
     let mut out = Vec::new();
     walk_course(course, &mut out);
     out
+}
+
+/// The player labels the author changed. A label left at its default is the player's own text,
+/// which no replacement should reach.
+#[must_use]
+pub fn player_label_strings(course: &Course) -> Vec<StringItem> {
+    course
+        .strings
+        .iter()
+        .filter_map(|(key, text)| {
+            let default = crate::chrome_string_default(key)?;
+            Some(StringItem {
+                location: Location {
+                    slide: None,
+                    object: None,
+                    layer: None,
+                    field: format!("{PLAYER_LABEL_PREFIX}{key}"),
+                },
+                label: format!("Player labels › {default}"),
+                text: text.clone(),
+            })
+        })
+        .collect()
 }
 
 fn walk_course<S: StringSink>(course: &Course, out: &mut S) {
@@ -993,6 +1020,9 @@ pub fn string_mut<'a>(course: &'a mut Course, location: &Location) -> Option<Str
             if field == "course/title" {
                 return Some(StringTarget::Plain(&mut course.title));
             }
+            if let Some(key) = field.strip_prefix(PLAYER_LABEL_PREFIX) {
+                return course.strings.get_mut(key).map(StringTarget::Plain);
+            }
             if let Some(rest) = field.strip_prefix("glossary/") {
                 if let Some(glossary_id) = rest.strip_suffix("/term") {
                     let entry = course
@@ -1260,7 +1290,7 @@ fn question_target<'a>(question: &'a mut Question, field: &str) -> Option<String
 
 // ---------------------------------------------------------------- search
 
-/// Find every match of `query` in `course`, in walk order. Returns at most
+/// Find every match of `query` in `course`, in walk order, then in the player labels. Returns at most
 /// [`MAX_HITS`] hits and whether there were more.
 #[must_use]
 pub fn find_in_course(
@@ -1273,7 +1303,10 @@ pub fn find_in_course(
     if query.is_empty() {
         return (hits, false);
     }
-    for item in course_strings(course) {
+    for item in course_strings(course)
+        .into_iter()
+        .chain(player_label_strings(course))
+    {
         if item.location.is_question_title_copy(course) {
             continue;
         }

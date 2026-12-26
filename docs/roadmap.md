@@ -1032,7 +1032,8 @@ Already done since the first comparison: local text to speech (Kokoro, `kokoro_v
   (`object.move_to_layer`). Still open: Copy as CSS; a Simple / Advanced interface switch.
 - Named button and shape styles (today text styles only); guides saved per slide (today
   course-wide).
-- Find and replace also in captions, templates and player labels.
+- ✅ Find and replace also in captions (in the window; not the command line) and in the player
+  labels the author changed. Still open: slide templates.
 - Spell check beyond English; a high-contrast editor skin.
 - Published courses that work offline (service worker), and a SCORM queue that resends data lost
   while the connection was down.

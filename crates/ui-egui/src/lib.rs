@@ -62,6 +62,7 @@ pub(crate) mod eyedropper;
 pub mod feedback_import;
 pub mod feedback_layouts;
 pub mod find;
+mod find_captions;
 pub mod fonts;
 #[cfg(test)]
 mod import_resize_tests;
@@ -298,6 +299,8 @@ mod f24_exit_animation_labels_tests;
 mod file_page_tests;
 #[cfg(test)]
 mod fill_style_tests;
+#[cfg(test)]
+mod find_captions_tests;
 #[cfg(test)]
 mod find_tests;
 #[cfg(test)]

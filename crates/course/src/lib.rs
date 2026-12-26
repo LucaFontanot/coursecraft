@@ -215,9 +215,10 @@ pub use shapes::{
     shape_label,
 };
 pub use strings::{
-    Hit, Location, MAX_HITS, ReplaceOutcome, StringItem, StringTarget, course_string_locations,
-    course_strings, find_in_course, find_matches, parse_variable_reference_at, replace_in_target,
-    snippet, string_mut, variable_reference_spans, visit_text_runs,
+    Hit, Location, MAX_HITS, PLAYER_LABEL_PREFIX, ReplaceOutcome, StringItem, StringTarget,
+    course_string_locations, course_strings, find_in_course, find_matches,
+    parse_variable_reference_at, player_label_strings, replace_in_target, snippet, string_mut,
+    variable_reference_spans, visit_text_runs,
 };
 pub use table_style::{CellLook, CellPlace, TABLE_PRESETS, TableStyleOptions, cell_look};
 pub use text::{

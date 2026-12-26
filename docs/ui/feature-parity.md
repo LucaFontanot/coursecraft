@@ -89,7 +89,7 @@ Counted from the tables below; recount when a row changes.
 | Font colour with theme colours and eyedropper | Colour pickers list all 12 theme slots in one row before Palette, with named swatches on hover and for screen readers, then recent colours, hex and opacity; the spectrum folds under More colours. Text and text box outlines also have hex entry in Properties › Object. | ✅ | — |
 | Text styles | `text_style.*` | ✅ | — |
 | Bullets, numbering, indent, line spacing, alignment | `text.set_paragraph(s)` (`number_scheme`, `start_at`, `line_height`); Home › Paragraph through `text_format.rs`; Bullets ▾ gallery with ready styles, symbol-font and icon bullets, size and colour; Bullets and Numbering window with indents; bullets shown while editing; Numbering ▾ with 16 schemes and Start at; Line Spacing ▾ with multiples, Exactly and At least | ✅ | — |
-| Find and replace | `course.find`, `course.replace` | ✅ | — |
+| Find and replace | `course.find`, `course.replace`: slides, layers, questions, masters, glossary, resources and changed player labels; the window also searches captions | ✅ | — |
 | Spelling | `spell_check.rs` (English dictionary; skips non-English course languages, and text that does not look English when no language is set, with a note) | ✅ | — |
 | Hyperlinks | `text.set_link`: Insert › Text › Special Text › Hyperlink and Properties › Object › Text. Theme Link supplies the default link colour. Theme Visited link colours links opened in the current learner session. | ✅ | M100 |
 | Format painter | `format_painter.rs` | ✅ | — |
