@@ -253,6 +253,9 @@ or as the prompt object) plus None; while the slide has nothing to offer, one di
 answers reads "Use text box… (add one first)", with the reason (add a text box or button to the slide) on hover (the docked panel
 is short, so there is no row per answer). Picked handles show the same resize cursors as objects. An
 answer drawn by a text box has no canvas item of its own: the text box is an ordinary object.
+For multiple choice and multiple response, **The learner picks objects on the slide**
+(`question.set_options {pick_on_slide}`) drops the radio buttons and check marks; the pickers then
+also list pictures, icons, shapes and animations.
 
 The Question panel carries a **Form View | Slide View** toggle (wide panel: right of Remove question's row in the Settings column header; narrow panel: beside Remove question).
 

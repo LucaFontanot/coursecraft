@@ -137,3 +137,75 @@ fn only_a_sequence_takes_drop_downs() {
         json!({ "slide": "q", "drop_downs": true }),
     );
 }
+
+/// A slide with three shapes, `one`, `two` and `three`, and no question.
+fn shapes() -> Session {
+    let mut s = session(json!(null));
+    for (index, id) in ["one", "two", "three"].into_iter().enumerate() {
+        ok(
+            &mut s,
+            "object.add",
+            json!({ "slide": "q", "id": id, "name": id,
+                "kind": { "type": "shape", "shape": "rectangle", "fill": "#224488" },
+                "frame": { "x": 100 + 200 * index, "y": 300, "w": 150, "h": 100 } }),
+        );
+    }
+    s
+}
+
+#[test]
+fn shapes_become_answers_without_marks() {
+    let mut s = shapes();
+    ok(
+        &mut s,
+        "question.convert_slide",
+        json!({ "slide": "q", "type": "pick_many", "answers": ["one", "two", "three"],
+            "correct": ["one", "three"] }),
+    );
+    let q = question(&s);
+    assert!(q.pick_on_slide);
+    assert_eq!(q.kind, coursecraft_course::QuestionKind::MultipleResponse);
+    let texts: Vec<&str> = q.choices.iter().map(|c| c.text.as_str()).collect();
+    assert_eq!(texts, ["one", "two", "three"], "named after their objects");
+
+    // Pick one keeps the objects; a kind that cannot pick them lets them go.
+    let set_kind = |s: &mut Session, kind: &str| {
+        ok(
+            s,
+            "question.set_kind",
+            json!({ "slide": "q", "kind": kind }),
+        );
+    };
+    set_kind(&mut s, "multiple_choice");
+    assert!(question(&s).pick_on_slide);
+    assert!(question(&s).choices.iter().all(|c| c.object.is_some()));
+    set_kind(&mut s, "sequence");
+    assert!(!question(&s).pick_on_slide);
+    assert!(question(&s).choices.iter().all(|c| c.object.is_none()));
+}
+
+#[test]
+fn a_shape_is_an_answer_only_of_a_question_picked_on_the_slide() {
+    let mut s = shapes();
+    s.course = {
+        let mut course = serde_json::to_value(&s.course).expect("json");
+        course["scenes"][0]["slides"][0]["question"] = json!({ "kind": "multiple_choice",
+            "prompt": "P", "choices": [
+                { "id": "a", "text": "A", "correct": true }, { "id": "b", "text": "B" }] });
+        serde_json::from_value(course).expect("course")
+    };
+    let give = json!({ "slide": "q", "choice": "a", "object": "one" });
+    refused(&mut s, "question.set_choice_object", give.clone());
+    ok(
+        &mut s,
+        "question.set_options",
+        json!({ "slide": "q", "pick_on_slide": true }),
+    );
+    ok(&mut s, "question.set_choice_object", give);
+    // Not back to marks while a shape is an answer.
+    refused(
+        &mut s,
+        "question.set_options",
+        json!({ "slide": "q", "pick_on_slide": false }),
+    );
+}

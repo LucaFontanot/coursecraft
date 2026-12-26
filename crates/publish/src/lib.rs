@@ -4282,9 +4282,7 @@ fn author_face_chars(
                     }
                     QuestionKind::Sequence => {
                         seen.extend("0123456789.".chars());
-                        if q.drop_downs {
-                            seen.extend(label("choosePlaceholder").chars());
-                        }
+                        seen.extend(list_words(q, &label("choosePlaceholder")));
                     }
                     QuestionKind::Matching => {
                         seen.extend(label("choosePlaceholder").chars());
@@ -4295,20 +4293,9 @@ fn author_face_chars(
                     _ => {}
                 }
             }
-            if is_target(theme_body)
-                && (q.ranks_with_lists()
-                    || matches!(
-                        q.kind,
-                        QuestionKind::FillIn
-                            | QuestionKind::Numeric
-                            | QuestionKind::Matching
-                            | QuestionKind::WordBank
-                    ))
-            {
-                if q.ranks_with_lists() {
-                    seen.extend("0123456789".chars());
-                }
+            if is_target(theme_body) && names_the_right_answer(q) {
                 seen.extend(label("correctAnswer").chars());
+                seen.extend(list_words(q, "0123456789"));
                 if q.kind == QuestionKind::Numeric {
                     for ans in &q.numeric_answers {
                         seen.extend(ans.shown().chars());
@@ -4332,6 +4319,27 @@ fn author_face_chars(
         }
     }
     Some(seen.into_iter().collect())
+}
+
+/// The characters of `words` when `q` is a sequence whose places are picked from lists.
+fn list_words(q: &coursecraft_course::Question, words: &str) -> Vec<char> {
+    if q.ranks_with_lists() {
+        words.chars().collect()
+    } else {
+        Vec::new()
+    }
+}
+
+/// Whether answer review writes the right answer of `q` beside a wrong one.
+fn names_the_right_answer(q: &coursecraft_course::Question) -> bool {
+    q.ranks_with_lists()
+        || matches!(
+            q.kind,
+            QuestionKind::FillIn
+                | QuestionKind::Numeric
+                | QuestionKind::Matching
+                | QuestionKind::WordBank
+        )
 }
 
 fn be_u16(bytes: &[u8], offset: usize) -> Option<u16> {

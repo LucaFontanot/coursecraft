@@ -1443,6 +1443,49 @@ fn numeric_sample(question: &Question, want_correct: bool) -> String {
     "__wrong_answer__".to_owned()
 }
 
+/// A place for every item of a sequence with drop-downs: its own, or the next one's for a
+/// wrong answer.
+fn ranked_places(question: &Question, want_correct: bool) -> Vec<Input> {
+    let step = usize::from(!want_correct);
+    let places = question.choices.iter().cycle().skip(step);
+    question
+        .choices
+        .iter()
+        .zip(places)
+        .map(|(item, place)| Input::MatchSelected {
+            left: item.id.clone(),
+            right: Some(place.id.clone()),
+        })
+        .collect()
+}
+
+/// The learner's moves for a sequence, or the places picked when it has drop-downs.
+fn sequence_inputs(question: &Question, want_correct: bool) -> Vec<Input> {
+    if question.drop_downs {
+        return ranked_places(question, want_correct);
+    }
+    if want_correct {
+        question
+            .choices
+            .iter()
+            .enumerate()
+            .map(|(to, c)| Input::SequenceMoved {
+                choice: c.id.clone(),
+                to,
+            })
+            .collect()
+    } else if let Some(first) = question.choices.first()
+        && question.choices.len() >= 2
+    {
+        vec![Input::SequenceMoved {
+            choice: first.id.clone(),
+            to: 1,
+        }]
+    } else {
+        Vec::new()
+    }
+}
+
 fn build_question_inputs(
     player: &Player<'_>,
     slide: &Slide,
@@ -1524,42 +1567,7 @@ fn build_question_inputs(
         QuestionKind::ShortAnswer | QuestionKind::Essay => vec![Input::TextEntered {
             text: "Sample response".to_owned(),
         }],
-        QuestionKind::Sequence if question.drop_downs => {
-            // Every item gets a place: its own, or the next one's for a wrong answer.
-            let step = usize::from(!want_correct);
-            let places = question.choices.iter().cycle().skip(step);
-            question
-                .choices
-                .iter()
-                .zip(places)
-                .map(|(item, place)| Input::MatchSelected {
-                    left: item.id.clone(),
-                    right: Some(place.id.clone()),
-                })
-                .collect()
-        }
-        QuestionKind::Sequence => {
-            if want_correct {
-                question
-                    .choices
-                    .iter()
-                    .enumerate()
-                    .map(|(to, c)| Input::SequenceMoved {
-                        choice: c.id.clone(),
-                        to,
-                    })
-                    .collect()
-            } else if let Some(first) = question.choices.first()
-                && question.choices.len() >= 2
-            {
-                vec![Input::SequenceMoved {
-                    choice: first.id.clone(),
-                    to: 1,
-                }]
-            } else {
-                Vec::new()
-            }
-        }
+        QuestionKind::Sequence => sequence_inputs(question, want_correct),
         QuestionKind::Matching => {
             if want_correct {
                 question

@@ -106,3 +106,22 @@ fn drop_downs_belong_to_a_sequence_and_are_left_out_when_off() {
             .any(|message| message.contains("drop_downs"))
     );
 }
+
+#[test]
+fn only_pick_one_and_pick_many_are_picked_on_the_slide() {
+    let choices = json!([
+        { "id": "a", "text": "A", "correct": true }, { "id": "b", "text": "B" }]);
+    for (kind, allowed) in [
+        ("multiple_choice", true),
+        ("multiple_response", true),
+        ("true_false", false),
+        ("sequence", false),
+    ] {
+        let found = errors(json!({ "kind": kind, "prompt": "P", "choices": choices,
+            "pick_on_slide": true }));
+        let refused = found
+            .iter()
+            .any(|message| message.contains("pick_on_slide"));
+        assert_eq!(refused, !allowed, "{kind}: {found:?}");
+    }
+}

@@ -500,6 +500,14 @@ fn check_kind_only_fields(cx: &mut Ctx<'_>, q: &crate::Question) {
     if q.kind != QuestionKind::Sequence && q.drop_downs {
         cx.err("drop_downs is only allowed on sequence questions");
     }
+    if q.pick_on_slide
+        && !matches!(
+            q.kind,
+            QuestionKind::MultipleChoice | QuestionKind::MultipleResponse
+        )
+    {
+        cx.err("pick_on_slide is only allowed on multiple_choice and multiple_response questions");
+    }
 }
 
 pub(super) fn check_question(course: &Course, cx: &mut Ctx<'_>, slide: &Slide) {
@@ -659,6 +667,37 @@ fn check_choice_pictures(cx: &mut Ctx<'_>, q: &crate::Question, placeable: bool)
 }
 
 /// Placed prompt, answer frames and answer objects (`docs/spec/course-model.md` › Question layout).
+/// The object of an answer is of a kind that can be one.
+fn check_answer_object(
+    cx: &mut Ctx<'_>,
+    q: &crate::Question,
+    choice: &crate::Choice,
+    object: &crate::Object,
+) {
+    if q.takes_answer_object(&object.kind) {
+        return;
+    }
+    let kinds = if q.pick_on_slide {
+        "a text, button, picture, icon, shape or animation"
+    } else {
+        "a text or button"
+    };
+    cx.err(format!(
+        "choice {:?} object {:?} must be {kinds} object",
+        choice.id, object.id
+    ));
+}
+
+/// An answer picked on the slide names the object to pick.
+fn check_missing_pick(cx: &mut Ctx<'_>, q: &crate::Question, choice: &crate::Choice) {
+    if q.pick_on_slide && !cx.skip_warnings {
+        cx.warn(format!(
+            "choice {:?} has no object to pick on the slide, so it is drawn as a row",
+            choice.id
+        ));
+    }
+}
+
 fn check_question_layout(course: &Course, cx: &mut Ctx<'_>, slide: &Slide, q: &crate::Question) {
     use crate::Rect;
     use crate::question_layout::{kind_has_placeable_choices, question_layout};
@@ -717,6 +756,7 @@ fn check_question_layout(course: &Course, cx: &mut Ctx<'_>, slide: &Slide, q: &c
             ));
         }
         let Some(id) = choice.object.as_deref() else {
+            check_missing_pick(cx, q, choice);
             continue;
         };
         match base_object(slide, id) {
@@ -725,15 +765,7 @@ fn check_question_layout(course: &Course, cx: &mut Ctx<'_>, slide: &Slide, q: &c
                 choice.id, slide.id
             )),
             Some(object) => {
-                if !matches!(
-                    object.kind,
-                    ObjectKind::Text { .. } | ObjectKind::Button { .. }
-                ) {
-                    cx.err(format!(
-                        "choice {:?} object {id:?} must be a text or button object",
-                        choice.id
-                    ));
-                }
+                check_answer_object(cx, q, choice, object);
                 if object.drag.is_some() {
                     cx.err(format!(
                         "choice {:?} object {id:?} cannot also be draggable",

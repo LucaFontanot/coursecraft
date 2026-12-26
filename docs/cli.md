@@ -641,7 +641,7 @@ question.add_word_bank_distractor -                        -          {"slide": 
 question.update_word_bank_distractor -                        -          {"slide": id, "index": number, "word": string}
 question.remove_word_bank_distractor -                        -          {"slide": id, "index": number}
 question.set_word_bank_reuse -                        -          {"slide": id, "reuse": bool}
-question.set_options -                        -          {"slide": id, "drop_downs"?: bool}
+question.set_options -                        -          {"slide": id, "drop_downs"?: bool, "pick_on_slide"?: bool}
 question.add_pair    -                        -          {"slide": id, "left"?: string, "right"?: string}
 question.remove_pair -                        -          {"slide": id, "id": string}
 question.update_pair -                        -          {"slide": id, "id": string, "left"?: string, "right"?: string}

@@ -139,6 +139,7 @@ fn shown_text(object: &Object) -> String {
         }
         ObjectKind::Text { text, .. } => text.as_str(),
         ObjectKind::Button { label, .. } => label.as_str(),
+        ObjectKind::Image { alt, .. } => alt.as_str(),
         _ => "",
     };
     let one_line = raw.split_whitespace().collect::<Vec<_>>().join(" ");
@@ -195,6 +196,9 @@ struct Mapping {
     prompt_object: Option<String>,
     answers: Option<Vec<String>>,
     correct: Option<Vec<String>>,
+    /// Draw a radio button or check mark on each answer. Unset: only when every answer is
+    /// a text or button object, which can hold one.
+    marks: Option<bool>,
     items: Option<Vec<DragPair>>,
     targets: Option<Vec<String>>,
     picture: Option<String>,
@@ -227,6 +231,7 @@ fn parse_mapping(p: &Json) -> Result<Mapping> {
         prompt_object: opt(C, p, "prompt_object")?,
         answers: list_param(p, "answers")?,
         correct: list_param(p, "correct")?,
+        marks: opt(C, p, "marks")?,
         items,
         targets: list_param(p, "targets")?,
         picture: opt(C, p, "picture")?,
@@ -287,7 +292,8 @@ fn build(course: &Course, slide: &Slide, m: &Mapping) -> Result<Question> {
     Ok(q)
 }
 
-/// Pick one / pick many: the answers are the picked text or button objects.
+/// Pick one / pick many: the answers are the picked objects. Text and buttons can hold a
+/// radio button or check mark; other objects are picked where they stand, without one.
 fn pick_answers(slide: &Slide, m: &Mapping, roles: &mut Roles, q: &mut Question) -> Result<()> {
     let answers = m
         .answers
@@ -306,16 +312,25 @@ fn pick_answers(slide: &Slide, m: &Mapping, roles: &mut Roles, q: &mut Question)
             ),
         ));
     }
+    q.pick_on_slide = !m.marks.unwrap_or_else(|| {
+        answers.iter().all(|id| {
+            slide
+                .object(id)
+                .is_none_or(|(object, _)| q.takes_answer_object(&object.kind))
+        })
+    });
     let mut choices = Vec::with_capacity(answers.len());
     for (i, id) in answers.iter().enumerate() {
         let object = pick(slide, id, "answer")?;
         roles.claim(id, "an answer")?;
-        if !matches!(
-            object.kind,
-            ObjectKind::Text { .. } | ObjectKind::Button { .. }
-        ) {
+        if !q.takes_answer_object(&object.kind) {
+            let kinds = if q.pick_on_slide {
+                "a text, button, picture, icon, shape or animation"
+            } else {
+                "a text or button"
+            };
             return Err(EngineError::Invalid(format!(
-                "answer {id:?} must be a text or button object"
+                "answer {id:?} must be {kinds} object"
             )));
         }
         if object.drag.is_some() {

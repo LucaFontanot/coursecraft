@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::objects::{Animation, Timing};
+use super::objects::{Animation, ObjectKind, Timing};
 use super::triggers::Condition;
 use super::types::{Rect, is_false, is_true, yes};
 
@@ -72,6 +72,10 @@ pub struct Question {
     /// instead of moving the items. Omitted when false.
     #[serde(default, skip_serializing_if = "is_false")]
     pub drop_downs: bool,
+    /// Multiple choice and multiple response: the answers are objects on the slide, picked
+    /// where they stand, with no radio button or check mark. Omitted when false.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub pick_on_slide: bool,
     /// Left/right pairs for a matching question. Omitted when empty.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub pairs: Vec<MatchPair>,
@@ -648,6 +652,22 @@ impl Question {
         )
     }
 
+    /// Whether an answer of this question can be drawn by an object of `kind`: text and
+    /// buttons, and when the answers are picked on the slide also pictures and shapes.
+    #[must_use]
+    pub fn takes_answer_object(&self, kind: &ObjectKind) -> bool {
+        matches!(kind, ObjectKind::Text { .. } | ObjectKind::Button { .. })
+            || (self.pick_on_slide && kind.can_be_picked())
+    }
+
+    /// The answer drawn by the object `id`.
+    #[must_use]
+    pub fn choice_of_object(&self, id: &str) -> Option<&Choice> {
+        self.choices
+            .iter()
+            .find(|choice| choice.object.as_deref() == Some(id))
+    }
+
     /// Whether the learner answers a sequence by picking each item's place from a list.
     #[must_use]
     pub fn ranks_with_lists(&self) -> bool {
@@ -786,8 +806,8 @@ pub struct Choice {
     /// unset.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub frame: Option<Rect>,
-    /// Id of a base-layer text or button object that draws this answer's text in its
-    /// own style. The player draws only the radio or check mark, at the left inside the
+    /// Id of a base-layer text or button object (any drawn object with
+    /// [`Question::pick_on_slide`]) that draws this answer's text in its own style. The player draws only the radio or check mark, at the left inside the
     /// object's frame, and a click on the object picks the answer. Same kinds as
     /// `frame`; wins over `frame`. Omitted when unset.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -802,6 +822,23 @@ pub struct Choice {
     /// is drawn by an `object`. Omitted when unset.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub picture: Option<ChoicePicture>,
+}
+
+impl ObjectKind {
+    /// Whether an object of this kind can be an answer picked on the slide.
+    #[must_use]
+    pub fn can_be_picked(&self) -> bool {
+        matches!(
+            self,
+            Self::Text { .. }
+                | Self::Button { .. }
+                | Self::Shape { .. }
+                | Self::Image { .. }
+                | Self::Path { .. }
+                | Self::Icon { .. }
+                | Self::Lottie { .. }
+        )
+    }
 }
 
 /// Longest `alt` text of a [`ChoicePicture`], in bytes.

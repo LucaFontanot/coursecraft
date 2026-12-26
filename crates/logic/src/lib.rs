@@ -3186,10 +3186,28 @@ impl<'c> Player<'c> {
         });
     }
 
+    /// Whether `object` is an answer picked on the slide and shows it by its own `selected`
+    /// state. A state a trigger gave it (`stored`), such as `hidden`, stays.
+    fn is_picked_on_slide(&self, slide: &Slide, object: &str, stored: Option<&String>) -> bool {
+        let Some(question) = slide.question.as_ref().filter(|q| q.pick_on_slide) else {
+            return false;
+        };
+        question
+            .choice_of_object(object)
+            .is_some_and(|choice| self.st.selected.contains(&choice.id))
+            && slide.object(object).is_some_and(|(object, _)| {
+                object.has_state("selected")
+                    && stored.is_none_or(|state| state.as_str() == object.start_state())
+            })
+    }
+
     #[must_use]
     pub fn object_state(&self, object: &str) -> Option<&str> {
         let slide = self.current_slide()?;
         let states = self.st.object_states.get(&slide.id)?;
+        if self.is_picked_on_slide(slide, object, states.get(object)) {
+            return Some("selected");
+        }
         if let Some((group, _)) = slide
             .interactive_group(object)
             .or_else(|| slide.interactive_group_of_object(object))

@@ -185,6 +185,7 @@ fn make_empty_question(kind: QuestionKind, prompt: &str) -> Question {
         word_bank_distractors: Vec::new(),
         word_bank_reuse: false,
         drop_downs: false,
+        pick_on_slide: false,
         pairs: Vec::new(),
         hotspot_image: None,
         regions: Vec::new(),

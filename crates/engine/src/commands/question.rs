@@ -938,11 +938,24 @@ pub(super) fn question_set_options(s: &mut Session, p: &Json) -> Result<Json> {
     let was_valid = s.is_playable();
     let sid: String = req(C, p, "slide")?;
     let drop_downs: Option<bool> = opt(C, p, "drop_downs")?;
+    let pick_on_slide: Option<bool> = opt(C, p, "pick_on_slide")?;
     {
         let q = question_of(s, &sid)?;
         if let Some(on) = drop_downs {
             require_kind(q, QuestionKind::Sequence, C)?;
             q.drop_downs = on;
+        }
+        if let Some(on) = pick_on_slide {
+            if !matches!(
+                q.kind,
+                QuestionKind::MultipleChoice | QuestionKind::MultipleResponse
+            ) {
+                return Err(bad(
+                    C,
+                    "pick_on_slide only applies to multiple choice and multiple response questions",
+                ));
+            }
+            q.pick_on_slide = on;
         }
     }
     keep_valid(s, was_valid)?;
@@ -1183,9 +1196,12 @@ pub(super) fn question_set_choice_object(s: &mut Session, p: &Json) -> Result<Js
     {
         let slide = slide_mut(s, &sid)?;
         if let Some(object) = &object {
+            let takes = |kind: &ObjectKind| match &slide.question {
+                Some(question) => question.takes_answer_object(kind),
+                None => true,
+            };
             match slide.object(object) {
-                Some((o, None))
-                    if matches!(o.kind, ObjectKind::Text { .. } | ObjectKind::Button { .. }) => {}
+                Some((o, None)) if takes(&o.kind) => {}
                 Some(_) => {
                     return Err(bad(
                         C,

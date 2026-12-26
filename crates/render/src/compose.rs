@@ -733,6 +733,10 @@ pub enum Visual {
         picture_inset: f32,
         /// Answer review mark, or `None` when not reviewing.
         mark: Option<ReviewMark>,
+        /// The answer is an object picked on the slide: no radio or check mark is drawn,
+        /// and `Some(true)` rings the object while it is picked (it has no `selected`
+        /// state of its own to show it). `None` for a row.
+        ring: Option<bool>,
     },
     Prompt {
         style: Option<coursecraft_course::TextStyle>,
@@ -4195,10 +4199,11 @@ fn compose_question(view: &QuestionCompose<'_>, items: &mut Vec<DrawItem>) {
         | QuestionKind::Likert => {
             let multiple = question.kind == QuestionKind::MultipleResponse;
             let likert = question.kind == QuestionKind::Likert;
-            for slot in &layout.choices {
+            for slot in choice_slots(view, &layout) {
                 let Some(choice) = question.choices.iter().find(|c| c.id == slot.id) else {
                     continue;
                 };
+                let ring = pick_ring(view, slot);
                 let selected = view.selected.contains(&choice.id);
                 let row_rect = to_egui_rect(slot.rect);
                 let picture = choice
@@ -4258,6 +4263,7 @@ fn compose_question(view: &QuestionCompose<'_>, items: &mut Vec<DrawItem>) {
                         selected,
                         picture_inset,
                         mark,
+                        ring,
                     },
                     view.dimmed,
                 );
@@ -4453,67 +4459,103 @@ fn compose_question(view: &QuestionCompose<'_>, items: &mut Vec<DrawItem>) {
                 );
             }
         }
-        QuestionKind::Matching | QuestionKind::Sequence => {
-            let rows = question.list_rows();
-            let mut shown: Vec<&coursecraft_course::MatchPair> = rows.iter().collect();
-            if question.drop_downs && view.sequence.len() == shown.len() {
-                // The items stand in the player's order, never the right one.
-                shown.sort_by_key(|row| view.sequence.iter().position(|id| *id == row.id));
-            }
-            let (row_h, stride) = row_metrics(&grid, shown.len());
-            for (i, pair) in shown.into_iter().enumerate() {
-                let value = view
-                    .matches
-                    .get(&pair.id)
-                    .and_then(|right| rows.iter().find(|p| p.id == *right))
-                    .map(|p| p.right.clone())
-                    .unwrap_or_else(|| view.match_placeholder.to_owned());
-                let mark = view.reviewing.then(|| {
-                    if view.matches.get(&pair.id) == Some(&pair.id) {
-                        ReviewMark::Correct
-                    } else {
-                        ReviewMark::Incorrect
-                    }
-                });
-                let rect = row_rect(&grid, i, row_h, stride);
-                push_item(
-                    items,
-                    Hit::QuestionChrome(pair.id.clone()),
-                    rect,
-                    Visual::MatchRow {
-                        state: RowState {
-                            locked: view.locked,
-                            selected: view.matches.contains_key(&pair.id) && !value.is_empty(),
-                            ..RowState::default()
-                        },
-                        answer_style: question.answer_style.clone(),
-                        id: pair.id.clone(),
-                        left: pair.left.clone(),
-                        value,
-                        mark,
-                    },
-                    view.dimmed,
-                );
-                if mark == Some(ReviewMark::Incorrect) {
-                    let text = coursecraft_course::fill(
-                        view.correct_answer,
-                        &[("answer", pair.right.as_str())],
-                    );
-                    push_item(
-                        items,
-                        Hit::None,
-                        correct_answer_rect(rect, row_h),
-                        Visual::CorrectAnswer { text },
-                        view.dimmed,
-                    );
-                }
-            }
-        }
+        QuestionKind::Matching | QuestionKind::Sequence => push_list_rows(view, items, &grid),
         QuestionKind::WordBank => push_word_bank(view, items, &grid),
         QuestionKind::Hotspot => push_hotspot_outlines(view, items),
         QuestionKind::DragDrop => mark_drag_items(view, items),
         QuestionKind::Freeform => {}
     }
+}
+
+/// The rows answered from a list: the pairs of a matching question, or the items of a
+/// sequence with drop-downs.
+fn push_list_rows(
+    view: &QuestionCompose<'_>,
+    items: &mut Vec<DrawItem>,
+    grid: &coursecraft_course::question_layout::QuestionGrid,
+) {
+    let question = view.question;
+    let rows = question.list_rows();
+    let mut shown: Vec<&coursecraft_course::MatchPair> = rows.iter().collect();
+    if question.drop_downs && view.sequence.len() == shown.len() {
+        // The items stand in the player's order, never the right one.
+        shown.sort_by_key(|row| view.sequence.iter().position(|id| *id == row.id));
+    }
+    let (row_h, stride) = row_metrics(grid, shown.len());
+    for (i, pair) in shown.into_iter().enumerate() {
+        let value = view
+            .matches
+            .get(&pair.id)
+            .and_then(|right| rows.iter().find(|p| p.id == *right))
+            .map(|p| p.right.clone())
+            .unwrap_or_else(|| view.match_placeholder.to_owned());
+        let mark = view.reviewing.then(|| {
+            if view.matches.get(&pair.id) == Some(&pair.id) {
+                ReviewMark::Correct
+            } else {
+                ReviewMark::Incorrect
+            }
+        });
+        let rect = row_rect(grid, i, row_h, stride);
+        push_item(
+            items,
+            Hit::QuestionChrome(pair.id.clone()),
+            rect,
+            Visual::MatchRow {
+                state: RowState {
+                    locked: view.locked,
+                    selected: view.matches.contains_key(&pair.id) && !value.is_empty(),
+                    ..RowState::default()
+                },
+                answer_style: question.answer_style.clone(),
+                id: pair.id.clone(),
+                left: pair.left.clone(),
+                value,
+                mark,
+            },
+            view.dimmed,
+        );
+        if mark == Some(ReviewMark::Incorrect) {
+            let text =
+                coursecraft_course::fill(view.correct_answer, &[("answer", pair.right.as_str())]);
+            push_item(
+                items,
+                Hit::None,
+                correct_answer_rect(rect, row_h),
+                Visual::CorrectAnswer { text },
+                view.dimmed,
+            );
+        }
+    }
+}
+
+/// The answers in the order they are drawn: the display order, except that objects picked
+/// on the slide keep their own, so where two overlap a click picks the one on top.
+fn choice_slots<'a>(
+    view: &QuestionCompose<'_>,
+    layout: &'a coursecraft_course::question_layout::QuestionLayout,
+) -> Vec<&'a coursecraft_course::question_layout::ChoiceSlot> {
+    let mut slots: Vec<_> = layout.choices.iter().collect();
+    if view.question.pick_on_slide {
+        slots.sort_by_key(|slot| {
+            let object = slot.object.as_deref()?;
+            view.slide.objects.iter().position(|o| o.id == object)
+        });
+    }
+    slots
+}
+
+/// [`Visual::ChoiceRow::ring`] of one answer.
+fn pick_ring(
+    view: &QuestionCompose<'_>,
+    slot: &coursecraft_course::question_layout::ChoiceSlot,
+) -> Option<bool> {
+    let id = slot.object.as_deref()?;
+    view.question.pick_on_slide.then(|| {
+        view.slide
+            .object(id)
+            .is_none_or(|(object, _)| !object.has_state("selected"))
+    })
 }
 
 /// One flow token of a word bank sentence: a word of plain text, a break, or

@@ -136,3 +136,48 @@ fn a_wrong_ranking_keeps_its_rows_and_gives_points_by_place() {
     placed(&mut player, "a", "nowhere");
     assert_eq!(player.match_for("a"), Some("a"));
 }
+
+/// Three objects are the answers; `one` has a `selected` state of its own.
+fn picks() -> Course {
+    let shape = |id: &str, states: Json| {
+        json!({ "id": id, "frame": { "x": 0, "y": 0, "w": 50, "h": 50 }, "states": states,
+            "kind": { "type": "shape", "shape": "rectangle", "fill": "#224488" } })
+    };
+    serde_json::from_value(json!({ "schema_version": 1, "id": "c", "title": "C",
+        "scenes": [{ "id": "sc", "title": "Sc", "slides": [{ "id": "q", "title": "Q",
+            "objects": [
+                shape("one", json!([{ "name": "selected" }])),
+                shape("two", json!([])),
+                shape("three", json!([]))],
+            "question": { "kind": "multiple_response", "prompt": "", "pick_on_slide": true,
+                "points": 10, "choices": [
+                    { "id": "a", "text": "A", "object": "one", "correct": true },
+                    { "id": "b", "text": "B", "object": "two" },
+                    { "id": "c", "text": "C", "object": "three", "correct": true }] } }] }] }))
+    .expect("course")
+}
+
+#[test]
+fn a_picked_object_shows_its_selected_state_and_grades_like_a_choice() {
+    let c = picks();
+    let mut player = started(&c);
+    let pick = |player: &mut Player<'_>, choice: &str| {
+        player.handle(&Input::SelectChoice {
+            choice: choice.into(),
+        });
+    };
+    pick(&mut player, "a");
+    pick(&mut player, "b");
+    assert_eq!(player.object_state("one"), Some("selected"));
+    assert_ne!(player.object_state("two"), Some("selected"), "it has none");
+    pick(&mut player, "b");
+    pick(&mut player, "c");
+    assert_eq!(graded(&player.handle(&Input::Submit)), Some((true, 10)));
+    assert_eq!(
+        player.state().last_response,
+        Some(crate::LearnerResponse::Choices(vec![
+            "a".into(),
+            "c".into()
+        ]))
+    );
+}

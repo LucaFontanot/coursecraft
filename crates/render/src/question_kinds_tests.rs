@@ -69,3 +69,45 @@ fn a_ranking_is_drawn_and_read_as_one_list_per_item() {
         .collect();
     assert_eq!(labels, ["1", "2", "3"]);
 }
+
+#[test]
+fn an_answer_picked_on_the_slide_has_no_mark_and_the_top_object_wins() {
+    let shape = |id: &str, x: u32| {
+        json!({ "id": id, "frame": { "x": x, "y": 200, "w": 200, "h": 200 },
+            "kind": { "type": "shape", "shape": "rectangle", "fill": "#224488" } })
+    };
+    let mut c = course(
+        json!({ "kind": "multiple_choice", "prompt": "", "pick_on_slide": true, "choices": [
+        { "id": "a", "text": "Left", "object": "top", "correct": true },
+        { "id": "b", "text": "Right", "object": "under" }] }),
+    );
+    c.scenes[0].slides[0].objects =
+        serde_json::from_value(json!([shape("under", 100), shape("top", 200)])).expect("objects");
+    let mut player = started(&c);
+    player.handle(&Input::SelectChoice { choice: "a".into() });
+    let items = compose(&player);
+    let rows: Vec<(Option<bool>, bool)> = items
+        .iter()
+        .filter_map(|item| match &item.visual {
+            Visual::ChoiceRow { ring, selected, .. } => Some((*ring, *selected)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        rows,
+        [(Some(true), false), (Some(true), true)],
+        "drawn from the bottom object to the top one"
+    );
+
+    let mut frame = PlayerFrame::new();
+    frame.focus_mut().rebuild(&player, false, false, false);
+    let tree = build_access_tree(&player, &frame, &items, false, false);
+    let node = tree
+        .nodes
+        .iter()
+        .find(|node| node.target == Some(FocusTarget::Choice("a".into())))
+        .expect("the answer");
+    assert_eq!(node.role, AccessRole::Radio);
+    assert_eq!(node.label, "Left");
+    assert_eq!(node.checked, Some(true));
+}

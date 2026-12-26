@@ -411,7 +411,7 @@ fn hostile_and_wrong_input_is_refused_without_changing_anything() {
     let cases = [
         json!({ "type": "pick_one", "answers": [a, "ghost"], "correct": [a] }),
         json!({ "type": "pick_one", "answers": [a, on_layer], "correct": [a] }),
-        json!({ "type": "pick_one", "answers": [a, shape], "correct": [a] }),
+        json!({ "type": "pick_one", "answers": [a, shape], "correct": [a], "marks": true }),
         json!({ "type": "pick_one", "answers": [a, btn], "correct": [a] }),
         json!({ "type": "pick_one", "answers": [a, a], "correct": [a] }),
         json!({ "type": "pick_one", "answers": [a, b], "correct": [a, b] }),

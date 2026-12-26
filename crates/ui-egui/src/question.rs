@@ -110,6 +110,8 @@ pub struct QuestionState {
     pub word_bank_reuse: bool,
     /// Sequence: places picked from a list beside each item.
     pub drop_downs: bool,
+    /// Pick one or many: the answers are objects on the slide, without marks.
+    pub pick_on_slide: bool,
     pub pairs: Vec<MatchPair>,
     pub hotspot_image: Option<String>,
     pub regions: Vec<HotspotRegion>,
@@ -191,6 +193,7 @@ impl Default for QuestionState {
             word_bank_distractors: Vec::new(),
             word_bank_reuse: false,
             drop_downs: false,
+            pick_on_slide: false,
             pairs: Vec::new(),
             hotspot_image: None,
             regions: Vec::new(),
@@ -275,6 +278,7 @@ impl QuestionState {
             self.word_bank_distractors = q.word_bank_distractors.clone();
             self.word_bank_reuse = q.word_bank_reuse;
             self.drop_downs = q.drop_downs;
+            self.pick_on_slide = q.pick_on_slide;
             self.pairs = q.pairs.clone();
             self.hotspot_image = q.hotspot_image.clone();
             self.regions = q.regions.clone();
@@ -332,6 +336,7 @@ impl QuestionState {
             self.word_bank_distractors.clear();
             self.word_bank_reuse = false;
             self.drop_downs = false;
+            self.pick_on_slide = false;
             self.pairs.clear();
             self.hotspot_image = None;
             self.regions.clear();
@@ -384,6 +389,7 @@ impl QuestionState {
             word_bank_distractors: self.word_bank_distractors.clone(),
             word_bank_reuse: self.word_bank_reuse,
             drop_downs: self.drop_downs,
+            pick_on_slide: self.pick_on_slide,
             pairs: self.pairs.clone(),
             hotspot_image: self.hotspot_image.clone(),
             regions: self.regions.clone(),
@@ -1569,6 +1575,7 @@ fn show_choice_rows(
     if narrow_panel {
         show_choice_text_boxes(editor, ui, slide, structural);
     }
+    show_pick_on_slide(editor, ui, slide, structural, marks && list_edit);
     // With nothing to offer, one disabled line says the feature exists and what it needs.
     if let Some(first) = editor.ui.question.choices.first()
         && editor
@@ -1607,6 +1614,40 @@ fn show_choice_rows(
             first.correct = true;
         }
         *committed = true;
+    }
+}
+
+/// "Answers are objects on the slide" for pick one and pick many, when the slide holds an
+/// object that can be one.
+fn show_pick_on_slide(
+    editor: &mut crate::Editor,
+    ui: &mut Ui,
+    slide: &Slide,
+    structural: &mut Vec<(&'static str, Json)>,
+    picks: bool,
+) {
+    let offered = picks && slide.objects.iter().any(|o| o.kind.can_be_picked());
+    if !offered && !editor.ui.question.pick_on_slide {
+        return;
+    }
+    ui.add_space(4.0);
+    if crate::widgets::checkbox(
+        ui,
+        &mut editor.ui.question.pick_on_slide,
+        crate::tl!("The learner picks objects on the slide"),
+    )
+    .on_hover_text(crate::tl!(
+        "Choose the object of each answer below. It is picked where it stands, with no radio button or check mark"
+    ))
+    .changed()
+    {
+        structural.push((
+            "question.set_options",
+            serde_json::json!({
+                "slide": slide.id,
+                "pick_on_slide": editor.ui.question.pick_on_slide,
+            }),
+        ));
     }
 }
 
@@ -1672,11 +1713,8 @@ pub(crate) fn choice_object_candidates(slide: &Slide, choice: &str) -> Vec<(Stri
         .objects
         .iter()
         .filter(|o| {
-            matches!(
-                o.kind,
-                coursecraft_course::ObjectKind::Text { .. }
-                    | coursecraft_course::ObjectKind::Button { .. }
-            ) && o.drag.is_none()
+            question.takes_answer_object(&o.kind)
+                && o.drag.is_none()
                 && question.prompt_object.as_deref() != Some(o.id.as_str())
                 && !clicked(&o.id)
                 && !question
