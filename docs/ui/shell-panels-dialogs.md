@@ -133,6 +133,7 @@ timeline rows (`menu/object_menu.rs`).
 | Edit Text | `inline_edit::start_inline_edit` | one text box, button or shape that holds text | ✅ |
 | Edit points | `canvas::start_path_edit` | one drawing | ✅ |
 | Arrange ▸ Bring to front, Bring forward, Send backward, Send to back | `object.reorder` | always | ✅ |
+| Arrange ▸ Move to layer ▸ (the slide's layers, Base layer) | `object.move_to_layer` | a slide with layers | ✅ |
 | Arrange ▸ Align and distribute ▸ | `object.align`, `object.distribute`, `object.match_size` | always | ✅ |
 | Arrange ▸ Size and Position… | `UiAction::PanelAt(Properties, ObjectSize)` | always | ✅ |
 | Group ▸ Group / Ungroup / Regroup / Make button from group | `object.group`, `object.ungroup`, `object.regroup`, `group.set_interactive` | several objects, or one that is or was in a group | ✅ |

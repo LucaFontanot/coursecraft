@@ -1649,6 +1649,10 @@ fn command_cases() -> Vec<(&'static str, Json)> {
             json!({ "slide": "slide1", "object": "obj_shape", "name": "Renamed Shape" }),
         ),
         (
+            "object.move_to_layer",
+            json!({ "slide": "slide1", "object": "obj_shape", "layer": "layer1" }),
+        ),
+        (
             "object.reorder",
             json!({ "slide": "slide1", "object": "obj_shape", "index": 2 }),
         ),

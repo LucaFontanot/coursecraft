@@ -7,6 +7,8 @@ use egui::{Button, Key, KeyboardShortcut, MenuBar, Modifiers, Ui};
 use serde_json::Value as Json;
 
 mod object_menu;
+#[cfg(test)]
+pub(crate) use object_menu::move_selection_to_layer;
 pub(crate) use object_menu::{show_object_menu_after_timing, show_object_row_menu};
 
 /// Check if the proportional font has the given glyph.

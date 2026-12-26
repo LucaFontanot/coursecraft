@@ -1028,8 +1028,8 @@ Already done since the first comparison: local text to speech (Kokoro, `kokoro_v
 - Several questions on one slide; question look (header band, answer border, picked colour, Submit
   label) owned by the theme; a points penalty for a wrong answer; a "Back to the question" button
   after a remediation jump.
-- Move objects between the base slide and a layer, keeping their triggers and effects; Copy as
-  CSS; a Simple / Advanced interface switch.
+- ✅ Move objects between the base slide and a layer, keeping their triggers and effects
+  (`object.move_to_layer`). Still open: Copy as CSS; a Simple / Advanced interface switch.
 - Named button and shape styles (today text styles only); guides saved per slide (today
   course-wide).
 - Find and replace also in captions, templates and player labels.

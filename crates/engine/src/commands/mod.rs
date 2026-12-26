@@ -30,6 +30,7 @@ mod object;
 use object::{
     all_former_group_ids, all_group_ids, find_object_mut, objects_param, remove_empty_group_records,
 };
+mod object_layer;
 mod object_states;
 mod pack;
 use object_states::remove_dangling_triggers;
@@ -1140,6 +1141,17 @@ static REGISTRY: &[Command] = &[
         scope: UndoScope::SingleSlide,
         slide_validation: true,
         run: object::object_update,
+    },
+    Command {
+        id: "object.move_to_layer",
+        label: "Move to layer",
+        menu: "",
+        shortcut: None,
+        params: r#"{"slide": id, "object": id, "layer"?: id} | {"slide": id, "objects": [id], "layer"?: id}"#,
+        mutates: true,
+        scope: UndoScope::SingleSlide,
+        slide_validation: true,
+        run: object_layer::object_move_to_layer,
     },
     Command {
         id: "object.reorder",

@@ -455,6 +455,8 @@ mod m89_t2_tests;
 #[cfg(test)]
 mod m91_hotspot_tests;
 #[cfg(test)]
+mod object_layer_tests;
+#[cfg(test)]
 mod rel0190_f4_tests;
 #[cfg(test)]
 mod rel0190_f5_tests;
