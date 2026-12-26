@@ -1844,6 +1844,26 @@ pub(crate) fn show_fill_in(
     }
 }
 
+/// The tolerance of an exact numeric answer; 0 is none. True when it is to be saved.
+fn tolerance_field(ui: &mut Ui, answer: &mut NumericAnswer) -> bool {
+    ui.label(crate::tl!("give or take"));
+    let mut tolerance = answer.tolerance.unwrap_or(0.0);
+    let response = ui
+        .add(
+            DragValue::new(&mut tolerance)
+                .speed(0.01)
+                .range(0.0..=1_000_000_000.0),
+        )
+        .on_hover_text(crate::tl!(
+            "How far from the number an answer may be and still be right. 0 takes only the number itself."
+        ));
+    if response.changed() {
+        answer.tolerance = (tolerance > 0.0).then_some(tolerance);
+    }
+    let enter = response.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+    response.drag_stopped() || response.lost_focus() || enter
+}
+
 pub(crate) fn show_numeric(
     editor: &mut crate::Editor,
     ui: &mut Ui,
@@ -1918,6 +1938,9 @@ pub(crate) fn show_numeric(
                         } else {
                             answer.upper = None;
                         }
+                        if condition != NumericCondition::EqualTo {
+                            answer.tolerance = None;
+                        }
                         changed = true;
                     }
                 }
@@ -1956,6 +1979,9 @@ pub(crate) fn show_numeric(
                 if upper_response.drag_stopped() || upper_response.lost_focus() || enter {
                     changed = true;
                 }
+            }
+            if answer.condition == NumericCondition::EqualTo {
+                changed |= tolerance_field(ui, answer);
             }
             let remove_response = icon_button_danger_reason(
                 ui,

@@ -402,7 +402,8 @@ fn fill_in(q: &mut ParsedQuestion, correct: &str, row: usize, problems: &mut Vec
 }
 
 /// One `correct` part of a numeric row: a plain number is an exact answer,
-/// `10:20` a range (both ends included), and `>`, `>=`, `<`, `<=`, `!=` (or
+/// `10:20` a range (both ends included), `5±0.1` (or `5+-0.1`) a number with a
+/// tolerance, and `>`, `>=`, `<`, `<=`, `!=` (or
 /// `=`) prefix the compared number. Numbers are plain decimals with a
 /// point; a comma would be a CSV column separator outside quotes.
 fn numeric_part(raw: &str, row: usize, problems: &mut Vec<String>) -> Option<NumericAnswer> {
@@ -448,14 +449,33 @@ fn numeric_part(raw: &str, row: usize, problems: &mut Vec<String>) -> Option<Num
             condition: NumericCondition::Between,
             value: low,
             upper: Some(high),
+            tolerance: None,
         });
     }
-    let value = number(rest)?;
-    Some(NumericAnswer {
+    let near = (condition == NumericCondition::EqualTo)
+        .then(|| {
+            ["\u{b1}", "+/-", "+-"]
+                .iter()
+                .find_map(|sign| rest.split_once(sign))
+        })
+        .flatten();
+    let (value, tolerance) = match near {
+        Some((value, tolerance)) => (number(value)?, Some(number(tolerance)?)),
+        None => (number(rest)?, None),
+    };
+    let answer = NumericAnswer {
         condition,
         value,
         upper: None,
-    })
+        tolerance: tolerance.filter(|t| *t != 0.0),
+    };
+    if answer.tolerance.is_some() && answer.tolerance_range().is_none() {
+        problems.push(format!(
+            "row {row}: numeric answer {raw:?} needs a tolerance above 0"
+        ));
+        return None;
+    }
+    Some(answer)
 }
 
 fn numeric(q: &mut ParsedQuestion, correct: &str, row: usize, problems: &mut Vec<String>) {

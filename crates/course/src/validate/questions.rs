@@ -287,10 +287,24 @@ fn check_numeric(cx: &mut Ctx<'_>, q: &crate::Question) {
                     }
                 }
             }
+            check_tolerance(cx, answer);
         });
         if cx.should_stop() {
             return;
         }
+    }
+}
+
+fn check_tolerance(cx: &mut Ctx<'_>, answer: &crate::NumericAnswer) {
+    let Some(tolerance) = answer.tolerance else {
+        return;
+    };
+    if answer.condition != NumericCondition::EqualTo {
+        cx.err("only an equal_to answer may have a tolerance");
+    } else if !tolerance.is_finite() || tolerance <= 0.0 {
+        cx.err("numeric answer tolerance must be a finite number above 0");
+    } else if answer.value.is_finite() && answer.tolerance_range().is_none() {
+        cx.err("numeric answer value and tolerance are too large");
     }
 }
 

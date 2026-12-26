@@ -4303,6 +4303,7 @@ fn author_face_chars(
                 if q.kind == QuestionKind::Numeric {
                     for ans in &q.numeric_answers {
                         seen.extend(ans.shown().chars());
+                        seen.extend(ans.shown_in(true).chars());
                     }
                 }
             }

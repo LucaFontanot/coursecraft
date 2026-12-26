@@ -4079,6 +4079,8 @@ struct QuestionCompose<'a> {
     /// Word bank: the bank indices in display order.
     word_bank_order: &'a [usize],
     fill_placeholder: &'a str,
+    /// The shown language writes numbers with a decimal comma.
+    decimal_comma: bool,
     match_placeholder: &'a str,
     /// Whether the answer review marks apply to this question.
     reviewing: bool,
@@ -4335,7 +4337,10 @@ fn compose_question(view: &QuestionCompose<'_>, items: &mut Vec<DrawItem>) {
                 );
             }
             let shown_answer = if question.kind == QuestionKind::Numeric {
-                question.numeric_answers.first().map(|a| a.shown())
+                question
+                    .numeric_answers
+                    .first()
+                    .map(|a| a.shown_in(view.decimal_comma))
             } else {
                 question.accepted.first().cloned()
             };
@@ -5785,6 +5790,9 @@ fn push_question_items(
             word_bank_fills: &player.state().word_bank,
             word_bank_order: player.word_bank_order(),
             fill_placeholder: player.course().chrome_string("fillInPlaceholder"),
+            decimal_comma: coursecraft_course::language_uses_decimal_comma(
+                player.course().language.as_deref(),
+            ),
             match_placeholder: player.course().chrome_string("choosePlaceholder"),
             reviewing,
             locked: player.question_locked(),
@@ -6944,6 +6952,9 @@ pub fn compose_authoring_layers_with_override(
                 word_bank_fills: &no_word_bank,
                 word_bank_order: &no_word_bank_order,
                 fill_placeholder: course.chrome_string("fillInPlaceholder"),
+                decimal_comma: coursecraft_course::language_uses_decimal_comma(
+                    course.language.as_deref(),
+                ),
                 match_placeholder: course.chrome_string("choosePlaceholder"),
                 reviewing: false,
                 locked: false,

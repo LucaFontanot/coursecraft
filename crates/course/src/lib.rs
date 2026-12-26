@@ -1949,6 +1949,8 @@ mod m98_validation_tests;
 #[cfg(test)]
 mod outline_tests;
 #[cfg(test)]
+mod question_kinds_tests;
+#[cfg(test)]
 mod quiz_options_tests;
 #[cfg(test)]
 mod spotlight_tests;

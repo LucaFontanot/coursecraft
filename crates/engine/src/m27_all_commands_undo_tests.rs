@@ -1192,11 +1192,13 @@ fn fixture_session() -> Session {
             condition: NumericCondition::EqualTo,
             value: 42.0,
             upper: None,
+            tolerance: None,
         },
         NumericAnswer {
             condition: NumericCondition::Between,
             value: 1.0,
             upper: Some(3.0),
+            tolerance: None,
         },
     ];
     slide_q_num.question = Some(q_num);

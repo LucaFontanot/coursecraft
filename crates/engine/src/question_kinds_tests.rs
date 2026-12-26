@@ -1,0 +1,109 @@
+//! Commands for the later question kinds and their options.
+
+use serde_json::{Value as Json, json};
+
+use crate::Session;
+
+fn session(question: Json) -> Session {
+    let course = json!({ "schema_version": 1, "id": "c", "title": "C",
+        "scenes": [{ "id": "sc", "title": "Sc", "slides": [
+            { "id": "q", "title": "Q", "objects": [], "question": question }] }] });
+    let mut session = Session::blank("C");
+    session.course = serde_json::from_value(course).expect("course");
+    session
+}
+
+fn question(s: &Session) -> &coursecraft_course::Question {
+    s.course
+        .slide("q")
+        .and_then(|slide| slide.question.as_ref())
+        .expect("question")
+}
+
+#[track_caller]
+fn ok(s: &mut Session, id: &str, params: Json) -> Json {
+    s.execute(id, &params)
+        .unwrap_or_else(|error| panic!("{id}: {error}"))
+}
+
+#[track_caller]
+fn refused(s: &mut Session, id: &str, params: Json) {
+    let before = s.course.clone();
+    assert!(s.execute(id, &params).is_err(), "{id} {params}");
+    assert_eq!(s.course, before, "{id} left a change behind");
+}
+
+#[test]
+fn a_numeric_answer_takes_and_loses_a_tolerance() {
+    let mut s = session(json!({ "kind": "numeric", "prompt": "P", "choices": [],
+        "numeric_answers": [{ "condition": "equal_to", "value": 5 }] }));
+    let update = "question.update_numeric_answer";
+    let tolerance = |s: &Session| question(s).numeric_answers[0].tolerance;
+    ok(
+        &mut s,
+        update,
+        json!({ "slide": "q", "index": 0, "tolerance": 0.5 }),
+    );
+    assert_eq!(tolerance(&s), Some(0.5));
+    // Another change keeps it.
+    ok(
+        &mut s,
+        update,
+        json!({ "slide": "q", "index": 0, "value": 6 }),
+    );
+    assert_eq!(tolerance(&s), Some(0.5));
+    refused(
+        &mut s,
+        update,
+        json!({ "slide": "q", "index": 0, "tolerance": -1 }),
+    );
+    refused(
+        &mut s,
+        update,
+        json!({ "slide": "q", "index": 0, "condition": "less_than", "tolerance": 1 }),
+    );
+    ok(
+        &mut s,
+        update,
+        json!({ "slide": "q", "index": 0, "condition": "less_than" }),
+    );
+    assert_eq!(tolerance(&s), None);
+    ok(&mut s, "edit.undo", json!({}));
+    assert_eq!(tolerance(&s), Some(0.5));
+    ok(
+        &mut s,
+        update,
+        json!({ "slide": "q", "index": 0, "tolerance": null }),
+    );
+    assert_eq!(tolerance(&s), None);
+    ok(
+        &mut s,
+        "question.add_numeric_answer",
+        json!({ "slide": "q", "value": 1, "tolerance": 0.25 }),
+    );
+    assert_eq!(question(&s).numeric_answers[1].tolerance, Some(0.25));
+}
+
+#[test]
+fn a_spreadsheet_row_gives_a_numeric_answer_a_tolerance() {
+    let mut s = Session::blank("C");
+    let import = "bank.import_csv";
+    refused(
+        &mut s,
+        import,
+        json!({ "csv": "type,question,correct\nnumeric,How long?,5\u{b1}-1\n" }),
+    );
+    ok(
+        &mut s,
+        import,
+        json!({ "csv": "type,question,correct\nnumeric,How long?,5\u{b1}0.1;7+-1\n" }),
+    );
+    let bank = s.course.banks.last().expect("bank");
+    let answers = &bank.slides[0]
+        .question
+        .as_ref()
+        .expect("question")
+        .numeric_answers;
+    let tolerances: Vec<Option<f64>> = answers.iter().map(|answer| answer.tolerance).collect();
+    assert_eq!(tolerances, [Some(0.1), Some(1.0)]);
+}

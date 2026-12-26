@@ -248,9 +248,28 @@ pub struct NumericAnswer {
         skip_serializing_if = "Option::is_none"
     )]
     pub upper: Option<f64>,
+    /// How far from `value` an `equal_to` answer may be and still count.
+    /// Omitted when absent: the number must then equal `value`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tolerance: Option<f64>,
 }
 
 impl NumericAnswer {
+    /// The lowest and highest number an `equal_to` answer with a tolerance
+    /// takes, rounded to twelve digits so `5 ± 0.1` ends at `5.1`. `None`
+    /// for every other answer and for a tolerance that is not a finite
+    /// number above 0.
+    #[must_use]
+    pub fn tolerance_range(&self) -> Option<(f64, f64)> {
+        let tolerance = self.tolerance.filter(|t| t.is_finite() && *t > 0.0)?;
+        if self.condition != NumericCondition::EqualTo || !self.value.is_finite() {
+            return None;
+        }
+        let low = round_to_twelve_digits(self.value - tolerance);
+        let high = round_to_twelve_digits(self.value + tolerance);
+        (low.is_finite() && high.is_finite()).then_some((low, high))
+    }
+
     /// Whether the finite number `value` satisfies this accepted answer.
     /// A non-finite number or bound never matches.
     #[must_use]
@@ -259,7 +278,13 @@ impl NumericAnswer {
             return false;
         }
         match self.condition {
-            NumericCondition::EqualTo => value == self.value,
+            NumericCondition::EqualTo => {
+                value == self.value
+                    || self.tolerance_range().is_some_and(|(low, high)| {
+                        let value = round_to_twelve_digits(value);
+                        value >= low && value <= high
+                    })
+            }
             NumericCondition::Between => self
                 .upper
                 .is_some_and(|upper| upper.is_finite() && value >= self.value && value <= upper),
@@ -282,6 +307,13 @@ impl NumericAnswer {
     pub fn pattern(&self) -> Option<String> {
         if !self.value.is_finite() {
             return None;
+        }
+        if let Some((low, high)) = self.tolerance_range() {
+            return Some(format!(
+                "{}[:]{}",
+                format_numeric_value(low),
+                format_numeric_value(high)
+            ));
         }
         let value = format_numeric_value(self.value);
         match self.condition {
@@ -306,14 +338,32 @@ impl NumericAnswer {
     }
 
     /// How this answer reads in answer review (for example `= 42`, `10–20`,
-    /// `> 5`). Numbers use plain decimal notation.
+    /// `> 5`, `= 5 ± 0.1`). Numbers use plain decimal notation with a point.
     #[must_use]
     pub fn shown(&self) -> String {
-        let value = format_numeric_value(self.value);
+        self.shown_in(false)
+    }
+
+    /// [`Self::shown`] with a decimal comma when the course's language writes
+    /// numbers with one ([`language_uses_decimal_comma`]).
+    #[must_use]
+    pub fn shown_in(&self, decimal_comma: bool) -> String {
+        let number = |value: f64| {
+            let text = format_numeric_value(value);
+            if decimal_comma {
+                text.replace('.', ",")
+            } else {
+                text
+            }
+        };
+        let value = number(self.value);
         match self.condition {
-            NumericCondition::EqualTo => format!("= {value}"),
+            NumericCondition::EqualTo => match self.tolerance.filter(|t| *t > 0.0) {
+                Some(tolerance) => format!("= {value} \u{b1} {}", number(tolerance)),
+                None => format!("= {value}"),
+            },
             NumericCondition::Between => match self.upper {
-                Some(upper) => format!("{value}\u{2013}{}", format_numeric_value(upper)),
+                Some(upper) => format!("{value}\u{2013}{}", number(upper)),
                 None => value,
             },
             NumericCondition::GreaterThan => format!("> {value}"),
@@ -400,6 +450,12 @@ pub fn format_numeric_value(value: f64) -> String {
         return "0".to_owned();
     }
     format!("{value}")
+}
+
+/// `value` kept to twelve significant digits, so sums of decimals such as
+/// `0.1 + 0.2` compare as they are written.
+fn round_to_twelve_digits(value: f64) -> f64 {
+    format!("{value:.11e}").parse().unwrap_or(value)
 }
 
 /// Whether courses in `language` (a BCP-47 tag such as `de-DE`, or `None`)

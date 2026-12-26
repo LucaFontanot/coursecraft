@@ -274,16 +274,19 @@ fn a_numeric_question_keeps_its_equal_and_between_answers() {
                 condition: coursecraft_course::NumericCondition::EqualTo,
                 value: 42.0,
                 upper: None,
+                tolerance: None,
             },
             coursecraft_course::NumericAnswer {
                 condition: coursecraft_course::NumericCondition::EqualTo,
                 value: 2.5,
                 upper: None,
+                tolerance: None,
             },
             coursecraft_course::NumericAnswer {
                 condition: coursecraft_course::NumericCondition::Between,
                 value: 1.0,
                 upper: Some(3.0),
+                tolerance: None,
             },
         ]
     );

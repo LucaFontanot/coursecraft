@@ -1110,6 +1110,7 @@ pub fn apply_question_kind(
                 condition: NumericCondition::EqualTo,
                 value: 0.0,
                 upper: None,
+                tolerance: None,
             }];
             q.shuffle = false;
         }

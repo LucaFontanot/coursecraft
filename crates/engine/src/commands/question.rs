@@ -596,6 +596,7 @@ fn numeric_answer_from(
     condition: NumericCondition,
     value: f64,
     upper: Option<f64>,
+    tolerance: Option<f64>,
 ) -> Result<NumericAnswer> {
     if !value.is_finite() {
         return Err(bad(cmd, "`value` must be a finite number"));
@@ -621,11 +622,36 @@ fn numeric_answer_from(
             None
         }
     };
-    Ok(NumericAnswer {
+    if let Some(tolerance) = tolerance {
+        if condition != NumericCondition::EqualTo {
+            return Err(bad(
+                cmd,
+                "`tolerance` is only allowed for an equal_to answer",
+            ));
+        }
+        if !tolerance.is_finite() || tolerance <= 0.0 {
+            return Err(bad(cmd, "`tolerance` must be a finite number above 0"));
+        }
+    }
+    let answer = NumericAnswer {
         condition,
         value,
         upper,
-    })
+        tolerance,
+    };
+    if tolerance.is_some() && answer.tolerance_range().is_none() {
+        return Err(bad(cmd, "`value` and `tolerance` are too large"));
+    }
+    Ok(answer)
+}
+
+/// `tolerance` from command params: absent keeps `current`, `null` or 0 takes it off.
+fn tolerance_param(cmd: &str, p: &Json, current: Option<f64>) -> Result<Option<f64>> {
+    if p.get("tolerance").is_none() {
+        return Ok(current);
+    }
+    let given: Option<f64> = opt(cmd, p, "tolerance")?;
+    Ok(given.filter(|t| *t != 0.0))
 }
 
 pub(super) fn question_add_numeric_answer(s: &mut Session, p: &Json) -> Result<Json> {
@@ -635,7 +661,8 @@ pub(super) fn question_add_numeric_answer(s: &mut Session, p: &Json) -> Result<J
     let condition: NumericCondition = opt(C, p, "condition")?.unwrap_or(NumericCondition::EqualTo);
     let value: f64 = opt(C, p, "value")?.unwrap_or(0.0);
     let upper: Option<f64> = opt(C, p, "upper")?;
-    let answer = numeric_answer_from(C, condition, value, upper)?;
+    let tolerance = tolerance_param(C, p, None)?;
+    let answer = numeric_answer_from(C, condition, value, upper, tolerance)?;
     {
         let q = question_of(s, &sid)?;
         require_kind(q, QuestionKind::Numeric, C)?;
@@ -672,10 +699,11 @@ pub(super) fn question_update_numeric_answer(s: &mut Session, p: &Json) -> Resul
     let condition: Option<NumericCondition> = opt(C, p, "condition")?;
     let value: Option<f64> = opt(C, p, "value")?;
     let upper: Option<f64> = opt(C, p, "upper")?;
-    if condition.is_none() && value.is_none() && upper.is_none() {
+    let tolerance_given = p.get("tolerance").is_some();
+    if condition.is_none() && value.is_none() && upper.is_none() && !tolerance_given {
         return Err(bad(
             C,
-            "give `condition`, `value`, `upper`, or some of them",
+            "give `condition`, `value`, `upper`, `tolerance`, or some of them",
         ));
     }
     {
@@ -697,7 +725,13 @@ pub(super) fn question_update_numeric_answer(s: &mut Session, p: &Json) -> Resul
             // `between` without one (`upper` is `None`) still clears it.
             upper
         };
-        let answer = numeric_answer_from(C, merged_condition, merged_value, merged_upper)?;
+        // Changing away from `equal_to` drops the tolerance, unless one is given.
+        let kept = current
+            .tolerance
+            .filter(|_| merged_condition == NumericCondition::EqualTo);
+        let tolerance = tolerance_param(C, p, kept)?;
+        let answer =
+            numeric_answer_from(C, merged_condition, merged_value, merged_upper, tolerance)?;
         if let Some(slot) = q.numeric_answers.get_mut(idx) {
             *slot = answer;
         }

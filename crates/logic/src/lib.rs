@@ -4649,6 +4649,8 @@ mod next_waits_for_videos_tests;
 #[cfg(test)]
 mod preview_subset_tests;
 #[cfg(test)]
+mod question_kinds_tests;
+#[cfg(test)]
 mod quiz_draw_tests;
 #[cfg(test)]
 mod s6_tests;

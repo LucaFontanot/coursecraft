@@ -1,0 +1,79 @@
+//! Question options of the later kinds: what a file may hold, what validation refuses and
+//! what an older course looks like when saved again.
+
+use serde_json::{Value as Json, json};
+
+use crate::{NumericAnswer, Question, Severity};
+
+fn load(question: Json) -> Question {
+    serde_json::from_value(question).expect("question")
+}
+
+/// The errors of a course whose one slide asks `question`.
+fn errors(question: Json) -> Vec<String> {
+    let course: crate::Course = serde_json::from_value(json!({
+        "schema_version": 1, "id": "c", "title": "C",
+        "scenes": [{ "id": "sc", "title": "Sc", "slides": [
+            { "id": "q", "title": "Q", "objects": [], "question": question }] }] }))
+    .expect("course");
+    course
+        .validate()
+        .into_iter()
+        .filter(|issue| issue.severity == Severity::Error)
+        .map(|issue| issue.message)
+        .collect()
+}
+
+fn near(value: f64, tolerance: f64) -> NumericAnswer {
+    serde_json::from_value(
+        json!({ "condition": "equal_to", "value": value, "tolerance": tolerance }),
+    )
+    .expect("answer")
+}
+
+#[test]
+fn a_tolerance_takes_both_of_its_ends() {
+    let answer = near(5.0, 0.1);
+    for right in [4.9, 5.0, 5.1, 5.05] {
+        assert!(answer.matches(right), "{right}");
+    }
+    for wrong in [4.89, 5.11, f64::NAN, f64::INFINITY] {
+        assert!(!answer.matches(wrong), "{wrong}");
+    }
+    // 0.3 + 0.1 is not 0.4 in binary, yet the learner types 0.4.
+    assert!(near(0.3, 0.1).matches(0.4));
+    assert_eq!(answer.pattern().as_deref(), Some("4.9[:]5.1"));
+    assert_eq!(answer.shown(), "= 5 \u{b1} 0.1");
+    assert_eq!(answer.shown_in(true), "= 5 \u{b1} 0,1");
+}
+
+#[test]
+fn a_tolerance_from_a_file_is_checked() {
+    let asked = |answer: Json| {
+        errors(json!({ "kind": "numeric", "prompt": "P", "choices": [],
+            "numeric_answers": [answer] }))
+    };
+    assert_eq!(
+        asked(json!({ "condition": "equal_to", "value": 5, "tolerance": 0.5 })),
+        Vec::<String>::new()
+    );
+    for bad in [
+        json!({ "condition": "equal_to", "value": 5, "tolerance": 0 }),
+        json!({ "condition": "equal_to", "value": 5, "tolerance": -1 }),
+        json!({ "condition": "equal_to", "value": 1e308, "tolerance": 1.7e308 }),
+        json!({ "condition": "greater_than", "value": 5, "tolerance": 1 }),
+    ] {
+        assert!(
+            asked(bad.clone()).iter().any(|e| e.contains("tolerance")),
+            "{bad}"
+        );
+    }
+}
+
+#[test]
+fn an_answer_without_a_tolerance_is_saved_without_one() {
+    let question = load(json!({ "kind": "numeric", "prompt": "P", "choices": [],
+        "numeric_answers": [{ "condition": "equal_to", "value": 5.0 }] }));
+    let saved = serde_json::to_string(&question).expect("json");
+    assert!(!saved.contains("tolerance"), "{saved}");
+}
