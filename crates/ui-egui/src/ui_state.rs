@@ -108,10 +108,12 @@ pub enum DrawTool {
     Curve,
     Freeform,
     Scribble,
+    /// Animations › Add Motion Path ▾ › Draw Path: not an object, a path of the selected one.
+    MotionPath,
 }
 
 impl DrawTool {
-    /// Every draw tool, in gallery order.
+    /// Every tool that draws an object, in gallery order.
     pub const ALL: &'static [Self] = &[
         Self::Line,
         Self::Arrow,
@@ -133,6 +135,7 @@ impl DrawTool {
             Self::Curve => "Curve",
             Self::Freeform => "Freeform",
             Self::Scribble => "Scribble",
+            Self::MotionPath => "Motion path",
         }
     }
 

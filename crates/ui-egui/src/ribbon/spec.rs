@@ -713,6 +713,8 @@ pub enum UiMenu {
     /// Effect Options ▾ of the Transitions, Entrance or Exit gallery, built from the registries
     /// (`gallery::effect_options_menu`).
     EffectOptions(Motion),
+    /// Animations › Add Motion Path ▾: path shapes and Draw Path (`motion_presets::menu`).
+    MotionPresets,
     /// Animations › Path Options ▾ (`path_options::menu`).
     PathOptions,
     /// Table Tools › Shading ▾: colours and No Fill.
@@ -2681,14 +2683,15 @@ const ANIMATIONS: &[Group] = &[
         ))),
         items: &[
             helped(
-                item(
+                split(
                     "animations.motion_path",
                     "Add Motion Path",
                     Icon::Path,
-                    Large,
+                    LargeSplit,
                     Ui(UiAction::AddMotionPath),
+                    Menu::Ui(UiMenu::MotionPresets),
                 ),
-                "Move the selected object along a path.",
+                "Move the selected object along a path. The arrow lists shapes and Draw Path.",
             ),
             helped(
                 split(

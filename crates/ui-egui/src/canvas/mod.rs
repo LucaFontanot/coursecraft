@@ -3,6 +3,7 @@
 mod drag_handles;
 mod hit_test;
 mod inline_edit;
+pub(crate) mod motion_draw;
 pub(crate) mod motion_handles;
 mod overlays;
 mod path_edit;

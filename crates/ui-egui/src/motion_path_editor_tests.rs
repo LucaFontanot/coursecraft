@@ -180,3 +180,70 @@ fn bend_handles_keep_clear_of_the_frame_and_of_tiny_segments() {
     assert_eq!(found[0].handle, BendHandle::On { t: 0.35 });
     assert!(handles(obj, &obj.motion_paths[1], path_origin(obj, 1), &t).is_empty());
 }
+
+// ---------------------------------------------------------------- shapes and Draw Path
+
+#[test]
+fn a_shape_from_the_menu_starts_at_the_playhead() {
+    let mut h = harness();
+    h.editor.ui.timeline.playhead_ms = 700;
+    crate::ribbon::motion_presets::add(&mut h.editor, json!({ "preset": "circle" }));
+    let path = paths(&h).remove(0);
+    assert_eq!(path.points.len(), 5);
+    assert_eq!(path.controls.len(), 4);
+    assert_eq!(path.start_ms, Some(700));
+}
+
+#[test]
+fn drawing_on_the_slide_adds_a_smooth_path_once() {
+    use crate::{DrawTool, PlacementTool};
+    let mut h = harness();
+    crate::toolbar::insert_draw(&mut h.editor, DrawTool::MotionPath);
+    let undo = h.editor.session.undo_len();
+    let line: Vec<Pos2> = (0..=60)
+        .map(|i| {
+            let x = i as f32 * 8.0;
+            at(&h, 230.0 + x, 330.0 + (x / 80.0).sin() * 90.0)
+        })
+        .collect();
+    stroke(&mut h, &line);
+    assert_eq!(h.editor.session.undo_len(), undo + 1);
+    let path = paths(&h).remove(0);
+    assert!(path.relative);
+    assert_eq!(path.points[0], Point { x: 0.0, y: 0.0 });
+    assert!(path.points.len() <= 12, "{} points", path.points.len());
+    assert!(path.controls.iter().any(Option::is_some));
+    let end = path.points.last().expect("end");
+    assert!((end.x - 480.0).abs() < 2.0, "{end:?}");
+    assert_eq!(h.editor.ui.placement_tool, None, "one path per pick");
+    assert_eq!(h.editor.selection.object.as_deref(), Some("mover"));
+    // A click draws nothing and keeps the tool.
+    crate::toolbar::insert_draw(&mut h.editor, DrawTool::MotionPath);
+    let p = at(&h, 700.0, 500.0);
+    stroke(&mut h, &[p]);
+    assert_eq!(paths(&h).len(), 1);
+    assert_eq!(
+        h.editor.ui.placement_tool,
+        Some(PlacementTool::Draw(DrawTool::MotionPath))
+    );
+}
+
+#[test]
+fn a_line_that_ends_near_its_start_closes() {
+    use crate::canvas::motion_draw::drawn_shape;
+    let ring: Vec<Pos2> = (0..=71)
+        .map(|i| {
+            let a = (i as f32 * 5.0).to_radians();
+            pos2(400.0 + 60.0 * a.cos(), 300.0 + 60.0 * a.sin())
+        })
+        .collect();
+    let shape = drawn_shape(&ring, 1.0).expect("shape");
+    assert_eq!(shape.points.first(), shape.points.last());
+    // Slips and hostile positions are no path.
+    assert_eq!(drawn_shape(&[], 1.0), None);
+    assert_eq!(drawn_shape(&[pos2(1.0, 1.0), pos2(3.0, 1.0)], 1.0), None);
+    assert_eq!(
+        drawn_shape(&[pos2(1.0, 1.0), pos2(f32::NAN, 1.0)], f32::NAN),
+        None
+    );
+}

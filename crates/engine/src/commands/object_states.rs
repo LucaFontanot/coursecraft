@@ -3,7 +3,8 @@
 use std::collections::BTreeSet;
 
 use coursecraft_course::{
-    Action, Animation, Condition, Easing, Event, MotionPath, MotionPathRestart, ObjectKind, Point,
+    Action, Animation, Condition, Easing, Event, MOTION_PRESET_SIZE, MOTION_PRESET_SIZE_RANGE,
+    MotionControls, MotionPath, MotionPathRestart, MotionPreset, MotionShape, ObjectKind, Point,
     Slide, SlideTarget, StateDef, TimelineTarget, Trigger, ValueSource,
 };
 use serde_json::{Value as Json, json};
@@ -1806,10 +1807,6 @@ pub(super) fn object_copy_animation(s: &mut Session, p: &Json) -> Result<Json> {
     Ok(json!({ "copied": copied }))
 }
 
-/// A motion path's Bézier controls as commands take them: one entry per
-/// segment, `null` for a straight one.
-type MotionControls = Vec<Option<[Point; 2]>>;
-
 const MOTION_COORD_LIMIT: f32 = 100000.0;
 
 fn motion_coord_ok(pt: &Point) -> bool {
@@ -1850,6 +1847,32 @@ fn check_motion_controls(cmd: &str, controls: &[Option<[Point; 2]>], points: usi
     Ok(())
 }
 
+/// The shape a `preset` (with its optional `size`) asks for. It replaces the points and the
+/// controls, so it cannot come with either, nor with `relative: false`: a preset's points are
+/// offsets.
+fn motion_preset_shape(cmd: &str, p: &Json) -> Result<Option<MotionShape>> {
+    let preset: Option<MotionPreset> = opt(cmd, p, "preset")?;
+    let size: Option<f32> = opt(cmd, p, "size")?;
+    let Some(preset) = preset else {
+        return if size.is_some() {
+            Err(bad(cmd, "size only goes with a preset"))
+        } else {
+            Ok(None)
+        };
+    };
+    if ["points", "controls"].iter().any(|k| p.get(*k).is_some()) {
+        return Err(bad(cmd, "give either a preset or points, not both"));
+    }
+    if p.get("relative").and_then(Json::as_bool) == Some(false) {
+        return Err(bad(cmd, "a preset path is relative to the object"));
+    }
+    let size = size.unwrap_or(MOTION_PRESET_SIZE);
+    if !(MOTION_PRESET_SIZE_RANGE.0..=MOTION_PRESET_SIZE_RANGE.1).contains(&size) {
+        return Err(bad(cmd, "preset size must be 1..=10000"));
+    }
+    Ok(Some(preset.shape(size)))
+}
+
 /// A motion path's timeline start: at most the longest timeline.
 fn check_motion_start(cmd: &str, start_ms: Option<u32>) -> Result<()> {
     if start_ms.is_some_and(|ms| ms > coursecraft_course::MAX_TIMELINE_DURATION_MS) {
@@ -1877,6 +1900,10 @@ pub(super) fn object_add_motion_path(s: &mut Session, p: &Json) -> Result<Json> 
     let start_ms: Option<u32> = opt(C, p, "start_ms")?;
     let restart: Option<MotionPathRestart> = opt(C, p, "restart")?;
     check_motion_start(C, start_ms)?;
+    let (points, controls) = match motion_preset_shape(C, p)? {
+        Some(shape) => (Some(shape.points), Some(shape.controls)),
+        None => (points, controls),
+    };
 
     let points =
         points.unwrap_or_else(|| vec![Point { x: 0.0, y: 0.0 }, Point { x: 200.0, y: 0.0 }]);
@@ -1944,6 +1971,10 @@ pub(super) fn object_update_motion_path(s: &mut Session, p: &Json) -> Result<Jso
     if let Some(start) = start_ms {
         check_motion_start(C, start)?;
     }
+    let (points, controls, relative) = match motion_preset_shape(C, p)? {
+        Some(shape) => (Some(shape.points), Some(shape.controls), Some(true)),
+        None => (points, controls, relative),
+    };
 
     if let Some(ref pts) = points {
         check_motion_points(C, pts)?;

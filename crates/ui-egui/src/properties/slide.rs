@@ -1683,6 +1683,34 @@ pub fn show_animations_section(
                         });
                     });
 
+                    // Shape: a ready-made shape replaces the path's points.
+                    inspector_row(ui, "Shape", |ui| {
+                        crate::widgets::styled_combo(
+                            ui,
+                            format!("mp_shape_{}", path.id),
+                            ui.available_width().max(30.0),
+                        )
+                        .selected_text(crate::tl!("Change shape\u{2026}"))
+                        .show_ui(ui, |ui| {
+                            for preset in coursecraft_course::MotionPreset::ALL {
+                                if ui
+                                    .selectable_label(false, crate::tl!(preset.label()))
+                                    .clicked()
+                                {
+                                    action_to_run = Some((
+                                        "object.update_motion_path",
+                                        serde_json::json!({
+                                            "slide": slide.id,
+                                            "object": obj.id,
+                                            "path": path.id,
+                                            "preset": preset,
+                                        }),
+                                    ));
+                                }
+                            }
+                        });
+                    });
+
                     // On timeline: the path starts by itself at Start; otherwise only a
                     // "Move on path" trigger starts it.
                     inspector_row(ui, "On timeline", |ui| {
