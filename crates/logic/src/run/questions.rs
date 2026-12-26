@@ -676,7 +676,7 @@ impl<'c> Player<'c> {
             }
         }
         if let Some(layer) = feedback.filter(|_| by_learner) {
-            self.show_layer(&layer, q, out);
+            self.show_layer(&layer, None, q, out);
         }
     }
 

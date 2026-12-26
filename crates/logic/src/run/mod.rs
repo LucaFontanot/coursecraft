@@ -1929,7 +1929,7 @@ impl<'c> Player<'c> {
         }
         match a {
             Action::JumpToSlide { target } => self.jump(target, q, out),
-            Action::ShowLayer { layer } => self.show_layer(layer, q, out),
+            Action::ShowLayer { layer, others } => self.show_layer(layer, *others, q, out),
             Action::HideLayer { layer } => match layer.as_deref().or(owner) {
                 Some(l) => self.hide_layer(l, out),
                 None => warn(out, "hide_layer on the base layer has nothing to hide"),

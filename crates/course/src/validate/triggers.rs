@@ -498,7 +498,7 @@ fn check_action(
                 cx.err(format!("slide {target:?} does not exist"));
             }
         }
-        Action::ShowLayer { layer } => check_layer_ref(cx, slide, layer),
+        Action::ShowLayer { layer, .. } => check_layer_ref(cx, slide, layer),
         Action::PauseTimeline {
             timeline: Some(TimelineTarget::Layer(l)),
         }

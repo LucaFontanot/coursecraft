@@ -3072,6 +3072,7 @@ fn describe_covers_all_action_and_event_variants() {
         (
             Action::ShowLayer {
                 layer: "layer1".into(),
+                others: None,
             },
             "Show layer layer1",
         ),
@@ -3425,6 +3426,7 @@ fn create_hello_course_about_trigger_through_form_state_and_ok() {
     let expected = Trigger {
         action: Action::ShowLayer {
             layer: "about".to_owned(),
+            others: None,
         },
         when: CourseEvent::Click {
             object: "btn-about".to_owned(),
@@ -3761,6 +3763,7 @@ fn clicking_validation_issue_selects_right_slide() {
     slide1.triggers.push(Trigger {
         action: Action::ShowLayer {
             layer: "non-existent-layer".to_owned(),
+            others: None,
         },
         when: CourseEvent::Click {
             object: "tab1".to_owned(),
@@ -4557,7 +4560,10 @@ fn trigger_labels_use_names_not_ids() {
     let slide = course.slide("s-tabs").expect("slide").clone();
     // l1 is named "Slips" in the example course.
     let trig = Trigger {
-        action: Action::ShowLayer { layer: "l1".into() },
+        action: Action::ShowLayer {
+            layer: "l1".into(),
+            others: None,
+        },
         when: CourseEvent::TimelineStarts {
             layer: Some("l2".into()),
         },
@@ -9165,6 +9171,7 @@ fn publish_validation_error_disables_publish_and_shows_count() {
     slide.triggers.push(Trigger {
         action: Action::ShowLayer {
             layer: "non-existent-layer".to_owned(),
+            others: None,
         },
         when: CourseEvent::Click {
             object: "tab1".to_owned(),

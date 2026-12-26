@@ -82,7 +82,10 @@ fn t7_1_triggers_empty_state_and_broken_reference_contrast() {
                     "layer1".to_owned()
                 };
                 coursecraft_course::Trigger {
-                    action: coursecraft_course::Action::ShowLayer { layer },
+                    action: coursecraft_course::Action::ShowLayer {
+                        layer,
+                        others: None,
+                    },
                     when: coursecraft_course::Event::Click {
                         object: "obj2".to_owned(),
                     },
@@ -287,6 +290,7 @@ fn t7_6_trigger_row_disabled_actions_explain_why_on_hover() {
         coursecraft_course::Trigger {
             action: coursecraft_course::Action::ShowLayer {
                 layer: "layer1".to_owned(),
+                others: None,
             },
             when: coursecraft_course::Event::Click {
                 object: "obj1".to_owned(),

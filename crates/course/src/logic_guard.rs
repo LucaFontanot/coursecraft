@@ -6,7 +6,7 @@ use std::hash::{Hash, Hasher};
 
 use crate::{
     Action, Condition, Course, Event, Issue, Layer, Link, MAX_CONDITION_DEPTH, NextRequirement,
-    Object, ObjectKind, Severity, Slide, SlideTarget, Trigger, ValueSource, VarOp,
+    Object, ObjectKind, OtherLayers, Severity, Slide, SlideTarget, Trigger, ValueSource, VarOp,
     builtin_variable_kind, course_map,
 };
 
@@ -60,7 +60,10 @@ pub fn suggest_logic_fix(course: &Course, path: &str, message: &str) -> Option<L
                 });
             }
             if message.contains("hides layer")
-                && let Action::ShowLayer { layer: shown } = &trigger.action
+                && let Action::ShowLayer {
+                    layer: shown,
+                    others: None,
+                } = &trigger.action
                 && slide
                     .layers
                     .iter()
@@ -357,10 +360,13 @@ fn check_trigger_list(
             left_on_event.insert(key);
         }
 
-        if let Action::ShowLayer { layer: l2_id } = &trigger.action
+        if let Action::ShowLayer {
+            layer: l2_id,
+            others,
+        } = &trigger.action
             && let Some(l2) = layer_map.get(l2_id.as_str())
         {
-            if l2.hide_other_layers
+            if OtherLayers::hidden_by(*others, l2)
                 && let Some(earlier) = shown_on_event.get(&key)
             {
                 for &(l1_id, c1) in earlier.iter().rev() {
@@ -434,7 +440,7 @@ fn check_unshown_layers(slide: &Slide, prefix: &str, issues: &mut Vec<Issue>) {
         .chain(slide.layers.iter().flat_map(|l| l.triggers.iter()))
     {
         if !trigger.disabled
-            && let Action::ShowLayer { layer } = &trigger.action
+            && let Action::ShowLayer { layer, .. } = &trigger.action
         {
             shown.insert(layer.as_str());
         }
@@ -577,11 +583,14 @@ fn action_escapes_modal(
         | Action::CloseLightbox
         | Action::RetryQuiz
         | Action::ReviewQuiz => true,
-        Action::ShowLayer { layer: other } => {
+        Action::ShowLayer {
+            layer: other,
+            others,
+        } => {
             other != layer_id
                 && layer_map
                     .get(other.as_str())
-                    .is_some_and(|l| l.hide_other_layers)
+                    .is_some_and(|l| OtherLayers::hidden_by(*others, l))
         }
         _ => false,
     }

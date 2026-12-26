@@ -563,7 +563,7 @@ The target is chosen by taking visible layers **front to back** (the topmost fir
 
 ## Layers
 
-- `show_layer` on a visible layer does nothing. Otherwise, if the layer has `hide_other_layers` (default true), every other visible layer is hidden first. The layer's clock is chosen by `revisit` (see below) and `timeline_starts {layer}` is queued only when that clock is 0.
+- `show_layer {layer, others?}` on a visible layer does nothing, whatever `others` says. Otherwise every other visible layer is hidden first when `others` is `hide`, or when the action has no `others` and the layer has `hide_other_layers` (default true). `others: "keep"` leaves them open. `others` counts for this action only: the layer's own setting stays, and it decides when a question or another part of the player shows the layer. The layer's clock is chosen by `revisit` (see below) and `timeline_starts {layer}` is queued only when that clock is 0.
 - `slide.layers` runs back to front and `visible_layers` stays in that authored order, not the order layers were shown. A new visible id is inserted at its `slide.layers` position. Resuming a saved state reorders `visible_layers` the same way and drops nothing.
 - **`prevent_base_clicks`.** While any visible layer has it, the base layer takes no clicks, hover (`hover_start` / `hover_end` triggers do not fire, and the player view emits no base `HoverStart`), input values, drops, marker toggles or question inputs (see Questions), and its controls leave keyboard focus and the accessibility tree. Static master objects stay; playing master objects are base-layer objects (see Slide masters).
 - `hide_layer` with no `layer` hides the owner. On the base layer that is a validation error.

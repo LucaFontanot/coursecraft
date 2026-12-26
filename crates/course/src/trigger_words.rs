@@ -9,8 +9,8 @@
 
 use crate::object_words::{self, state_words};
 use crate::{
-    Action, BACKGROUND_AUDIO_ID, CmpOp, CompletionStatus, Condition, Course, Event, RandomBound,
-    Slide, SlideCue, SlideTarget, TimelineTarget, Trigger, Value, ValueSource, VarOp,
+    Action, BACKGROUND_AUDIO_ID, CmpOp, CompletionStatus, Condition, Course, Event, OtherLayers,
+    RandomBound, Slide, SlideCue, SlideTarget, TimelineTarget, Trigger, Value, ValueSource, VarOp,
 };
 
 /// Longest name an id is replaced with: many references to one long name must
@@ -166,7 +166,14 @@ fn action_words(course: &Course, slide: &Slide, action: &Action) -> String {
                 format!("Jump to scene {title}")
             }
         },
-        Action::ShowLayer { layer } => format!("Show layer {}", layer_words(slide, layer)),
+        Action::ShowLayer { layer, others } => {
+            let name = layer_words(slide, layer);
+            match others {
+                None => format!("Show layer {name}"),
+                Some(OtherLayers::Hide) => format!("Show layer {name} and hide the other layers"),
+                Some(OtherLayers::Keep) => format!("Show layer {name} and keep the other layers"),
+            }
+        }
         Action::HideLayer { layer } => layer.as_deref().map_or_else(
             || "Hide this layer".to_owned(),
             |id| format!("Hide layer {}", layer_words(slide, id)),

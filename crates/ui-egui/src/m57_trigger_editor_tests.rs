@@ -188,6 +188,14 @@ fn the_new_actions_round_trip_and_read_well() {
             json!({ "action": "seek_timeline", "ms": 0, "end": true, "timeline": { "layer": "l1" } }),
             "Move the timeline of layer Help to its end",
         ),
+        (
+            json!({ "action": "show_layer", "layer": "l1", "others": "hide" }),
+            "Show layer Help and hide the other layers",
+        ),
+        (
+            json!({ "action": "show_layer", "layer": "l1", "others": "keep" }),
+            "Show layer Help and keep the other layers",
+        ),
         (json!({ "action": "stop_all_media" }), "Stop all media"),
         (
             json!({ "action": "set_focus", "object": "go" }),

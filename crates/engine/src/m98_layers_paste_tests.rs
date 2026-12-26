@@ -520,7 +520,7 @@ fn m98_m14_layer_paste_clears_cross_slide_hidden_base_and_dedupes_same_slide() {
             "slide": slide2,
             "trigger": {
                 "when": Event::TimelineStarts { layer: None },
-                "action": Action::ShowLayer { layer: cross_id.clone() },
+                "action": Action::ShowLayer { layer: cross_id.clone(), others: None },
             },
         }),
     );

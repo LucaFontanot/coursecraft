@@ -18,7 +18,7 @@ struct Edge<'a> {
 /// The layer change a trigger without a condition always leads to.
 fn change_of<'a>(action: &'a Action, owner: Option<&'a str>) -> Option<Change<'a>> {
     match action {
-        Action::ShowLayer { layer } => Some((layer.as_str(), true)),
+        Action::ShowLayer { layer, .. } => Some((layer.as_str(), true)),
         Action::HideLayer { layer: Some(layer) } => Some((layer.as_str(), false)),
         Action::HideLayer { layer: None } => owner.map(|layer| (layer, false)),
         _ => None,

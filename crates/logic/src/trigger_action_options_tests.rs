@@ -95,3 +95,28 @@ fn a_seek_finds_the_cue_of_a_layer() {
     assert_eq!(p.state().layer_clocks.get("l1").map(|c| c.ms), Some(700));
     assert_eq!(p.state().base.ms, 0);
 }
+
+#[test]
+fn show_layer_hides_or_keeps_the_others_over_the_layers_own_setting() {
+    // `l2` hides the others by itself, `l3` keeps them.
+    for (layer, others, open) in [
+        ("l2", None, vec!["l2"]),
+        ("l2", Some("keep"), vec!["l1", "l2"]),
+        ("l2", Some("hide"), vec!["l2"]),
+        ("l3", None, vec!["l1", "l3"]),
+        ("l3", Some("hide"), vec!["l3"]),
+        ("l3", Some("keep"), vec!["l1", "l3"]),
+    ] {
+        let mut second = json!({ "action": "show_layer", "layer": layer });
+        if let Some(others) = others {
+            second["others"] = json!(others);
+        }
+        let c = course(&[
+            on_click(json!({ "action": "show_layer", "layer": "l1" })),
+            on_click(second),
+        ]);
+        let mut p = started(&c);
+        click(&mut p);
+        assert_eq!(p.state().visible_layers, open, "{layer} {others:?}");
+    }
+}

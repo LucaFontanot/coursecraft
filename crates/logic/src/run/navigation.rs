@@ -536,7 +536,7 @@ impl<'c> Player<'c> {
             if let Some(layer) = outcome
                 && !self.st.visible_layers.contains(&layer)
             {
-                self.show_layer(&layer, q, out);
+                self.show_layer(&layer, None, q, out);
             }
         }
     }

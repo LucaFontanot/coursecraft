@@ -300,6 +300,7 @@ fn triggers_added_removed_and_changed() {
     let mut edited = s.triggers[0].clone();
     edited.action = crate::Action::ShowLayer {
         layer: "other".into(),
+        others: None,
     };
     s.triggers[0] = edited;
     let mut added = removed.clone();

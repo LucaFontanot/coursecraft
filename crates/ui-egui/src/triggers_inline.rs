@@ -1348,7 +1348,7 @@ fn render_action_layer_picker(
     updated_trigger: &mut Option<Trigger>,
 ) {
     match &trig.action {
-        Action::ShowLayer { layer } => {
+        Action::ShowLayer { layer, others } => {
             if slide.layer(layer).is_none() {
                 missing_header(ui, &layer_name(slide, layer), p);
             }
@@ -1366,6 +1366,7 @@ fn render_action_layer_picker(
                     let mut next = trig.clone();
                     next.action = Action::ShowLayer {
                         layer: l.id.clone(),
+                        others: *others,
                     };
                     *updated_trigger = Some(next);
                 }

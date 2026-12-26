@@ -2120,6 +2120,7 @@ fn compose_authoring_invalid_course_still_composes() {
         slide.triggers.push(coursecraft_course::Trigger {
             action: coursecraft_course::Action::ShowLayer {
                 layer: "missing_layer_id".to_owned(),
+                others: None,
             },
             when: coursecraft_course::Event::Click {
                 object: "btn-start".to_owned(),

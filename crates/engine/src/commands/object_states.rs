@@ -1068,7 +1068,7 @@ impl GoneRefs {
                 target: SlideTarget::Scene(id),
             } => self.scenes.contains(id),
             Action::LightboxSlide { slide } => self.slides.contains(slide),
-            Action::ShowLayer { layer } | Action::HideLayer { layer: Some(layer) } => {
+            Action::ShowLayer { layer, .. } | Action::HideLayer { layer: Some(layer) } => {
                 self.id(layer)
             }
             Action::PauseTimeline {

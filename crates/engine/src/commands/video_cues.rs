@@ -401,6 +401,7 @@ pub(super) fn video_add_question_cue(s: &mut Session, p: &Json) -> Result<Json> 
     slide.triggers.push(interaction_trigger(
         Action::ShowLayer {
             layer: layer_id.clone(),
+            others: None,
         },
         Event::CueReached {
             object: oid.clone(),

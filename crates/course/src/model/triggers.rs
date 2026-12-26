@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::types::{Slide, SlideCue, Value, is_false, yes};
+use super::types::{Layer, Slide, SlideCue, Value, is_false, yes};
 
 // ---------------------------------------------------------------- triggers
 
@@ -356,6 +356,9 @@ pub enum Action {
     },
     ShowLayer {
         layer: String,
+        /// What happens to the other layers; `None` is as the layer's own setting says.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        others: Option<OtherLayers>,
     },
     /// `layer: None` = the layer that owns this trigger.
     HideLayer {
@@ -488,6 +491,23 @@ pub enum Action {
 
 /// Most bytes a `run_javascript` action may carry (64 KiB).
 pub const MAX_JAVASCRIPT_BYTES: usize = 64 * 1024;
+
+/// What a `show_layer` action does with the layers that are already open, whatever
+/// `hide_other_layers` says on the layer it shows.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum OtherLayers {
+    Hide,
+    Keep,
+}
+
+impl OtherLayers {
+    /// Whether showing `layer` with this option closes the others.
+    #[must_use]
+    pub fn hidden_by(option: Option<Self>, layer: &Layer) -> bool {
+        option.map_or(layer.hide_other_layers, |others| others == Self::Hide)
+    }
+}
 
 /// The timeline a `pause_timeline` or `resume_timeline` action names: `"slide"` for the
 /// base slide's, or `{"layer": id}` for a layer's on the same slide.

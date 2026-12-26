@@ -4616,7 +4616,7 @@ fn remap_action(action: &mut Action, r: &Remap<'_>) -> bool {
                 r.allow_missing_jump || r.course.scenes.iter().any(|s| s.id == *id)
             }
         },
-        Action::ShowLayer { layer } => remap_layer(layer, r),
+        Action::ShowLayer { layer, .. } => remap_layer(layer, r),
         Action::HideLayer { layer } => match layer {
             Some(id) => remap_layer(id, r),
             None => r.owner_layer.is_some(),
@@ -5528,6 +5528,7 @@ fn build_results_slide(id: &str, theme: &Theme, size: Size) -> Slide {
     slide.triggers.push(Trigger {
         action: Action::ShowLayer {
             layer: "passed".to_owned(),
+            others: None,
         },
         when: Event::TimelineStarts { layer: None },
         condition: Some(Condition::Compare {
@@ -5540,6 +5541,7 @@ fn build_results_slide(id: &str, theme: &Theme, size: Size) -> Slide {
     slide.triggers.push(Trigger {
         action: Action::ShowLayer {
             layer: "failed".to_owned(),
+            others: None,
         },
         when: Event::TimelineStarts { layer: None },
         condition: Some(Condition::Compare {

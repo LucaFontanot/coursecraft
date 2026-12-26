@@ -2116,6 +2116,7 @@ fn m67_s8_timed_advance_warns_on_auto_jump_and_timer_end_skips_paused_and_next_r
         },
         action: crate::Action::ShowLayer {
             layer: "hint".to_owned(),
+            others: None,
         },
         condition: None,
         disabled: false,

@@ -830,7 +830,9 @@ fn remap_pasted_layer_trigger(
     }
 
     match &mut trigger.action {
-        Action::ShowLayer { layer } => remap_layer_id_in_place(layer, old_layer_id, new_layer_id),
+        Action::ShowLayer { layer, .. } => {
+            remap_layer_id_in_place(layer, old_layer_id, new_layer_id)
+        }
         Action::HideLayer { layer: Some(id) } => {
             remap_layer_id_in_place(id, old_layer_id, new_layer_id);
         }

@@ -312,7 +312,7 @@ fn triggers_map_targets_conditions_and_layers() {
         matches!(&triggers[1].action, Action::SetVariable { variable, .. } if variable == "Score")
     );
     let layer = &slide.layers[0];
-    assert!(matches!(&triggers[2].action, Action::ShowLayer { layer: l } if l == &layer.id));
+    assert!(matches!(&triggers[2].action, Action::ShowLayer { layer: l, .. } if l == &layer.id));
     assert_eq!(layer.name, "Details");
     assert!(layer.prevent_base_clicks && layer.pause_base_timeline);
     assert!(matches!(

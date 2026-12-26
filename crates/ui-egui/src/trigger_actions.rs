@@ -1,7 +1,7 @@
 //! The words and the fields of trigger actions with options of their own: where a seek
-//! goes. The rest of the trigger editor is in `triggers.rs`.
+//! goes, what showing a layer does with the others. The rest of the trigger editor is in `triggers.rs`.
 
-use coursecraft_course::{Slide, SlideCue, TimelineTarget};
+use coursecraft_course::{OtherLayers, Slide, SlideCue, TimelineTarget};
 use egui::{DragValue, Ui};
 
 use crate::triggers::{
@@ -140,4 +140,47 @@ fn opened_with_this_cue(form: &TriggerFormState) -> bool {
                 if *cue == form.seek_cue && *timeline == form.timeline_target
         )
     })
+}
+
+pub(crate) fn render_show_layer(
+    slide: &Slide,
+    layer: &str,
+    others: Option<OtherLayers>,
+) -> RenderedText {
+    let name = layer_name(slide, layer);
+    let args = [(
+        "layer",
+        RenderedArg::Slot {
+            text: &name,
+            kind: InlineSlotKind::ActionLayer,
+            missing: slide.layer(layer).is_none(),
+        },
+    )];
+    match others {
+        None => fmt_rendered("Show layer {layer}", &args),
+        Some(OtherLayers::Hide) => {
+            fmt_rendered("Show layer {layer} and hide the other layers", &args)
+        }
+        Some(OtherLayers::Keep) => {
+            fmt_rendered("Show layer {layer} and keep the other layers", &args)
+        }
+    }
+}
+
+/// What showing the layer does with the layers that are open.
+pub(crate) fn other_layers_field(form: &mut TriggerFormState, ui: &mut Ui) {
+    let name = |others| match others {
+        None => tl!("As the layer is set"),
+        Some(OtherLayers::Hide) => tl!("Hide them"),
+        Some(OtherLayers::Keep) => tl!("Keep them open"),
+    };
+    trigger_row(ui, "Other layers", |ui| {
+        field_combo(ui, "action_show_layer_others_combo")
+            .selected_text(name(form.show_layer_others))
+            .show_ui(ui, |ui| {
+                for others in [None, Some(OtherLayers::Hide), Some(OtherLayers::Keep)] {
+                    ui.selectable_value(&mut form.show_layer_others, others, name(others));
+                }
+            });
+    });
 }

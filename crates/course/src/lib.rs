@@ -179,6 +179,7 @@ pub use language_media::{
 pub use language_names::{known_languages, language_own_name};
 pub use logic_guard::{LogicFix, suggest_logic_fix};
 pub use model::MAX_LANGUAGE_TAG_BYTES;
+pub use model::OtherLayers;
 pub use model::{
     ALL_THEME_COLOR_SLOTS, AUTO_BUILTIN_STATES, Action, Align, AnimEffect, Animation, Autofit,
     BACKGROUND_AUDIO_ID, BUILTIN_STATES, BULLET_MAX_BYTES, BULLET_SCALE_MAX, BULLET_SCALE_MIN,

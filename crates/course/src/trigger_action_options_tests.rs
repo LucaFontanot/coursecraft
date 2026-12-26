@@ -112,3 +112,24 @@ fn a_seek_says_the_cue_by_name() {
         assert!(text.starts_with(expected), "{text}");
     }
 }
+
+#[test]
+fn show_layer_says_what_happens_to_the_others() {
+    let plain = json!({ "action": "show_layer", "layer": "l1" });
+    let trigger: Trigger = serde_json::from_value(on_click(plain.clone())).expect("trigger");
+    assert_eq!(
+        serde_json::to_value(&trigger).expect("json")["action"],
+        plain
+    );
+    for (others, expected) in [
+        ("hide", "Show layer Help and hide the other layers"),
+        ("keep", "Show layer Help and keep the other layers"),
+    ] {
+        let action = json!({ "action": "show_layer", "layer": "l1", "others": others });
+        let course = course(&[on_click(action)], &[]);
+        assert!(errors(&course).is_empty());
+        let slide = course.slide("s1").expect("slide");
+        let text = trigger_sentence(&course, slide, &slide.triggers[0]);
+        assert!(text.starts_with(expected), "{text}");
+    }
+}

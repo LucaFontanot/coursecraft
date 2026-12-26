@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use coursecraft_course::{Event, ObjectKind, QuestionKind, RevisitMode, Slide};
+use coursecraft_course::{Event, ObjectKind, OtherLayers, QuestionKind, RevisitMode, Slide};
 
 use super::{Queue, object_in_timing_window, warn};
 use crate::{Clock, Effect, Player};
@@ -99,7 +99,15 @@ impl<'c> Player<'c> {
         }
     }
 
-    pub(super) fn show_layer(&mut self, id: &str, q: &mut Queue, out: &mut Vec<Effect>) {
+    /// `others` is what the action says about the layers that are open; `None` leaves it to
+    /// the layer's own setting.
+    pub(super) fn show_layer(
+        &mut self,
+        id: &str,
+        others: Option<OtherLayers>,
+        q: &mut Queue,
+        out: &mut Vec<Effect>,
+    ) {
         let Some(layer) = self.layer(id) else {
             warn(out, format!("layer {id:?} is not on this slide"));
             return;
@@ -113,7 +121,7 @@ impl<'c> Player<'c> {
             .and_then(|saved| saved.layer_clocks.get(id))
             .copied();
         let was_base_paused = self.base_timeline_is_paused();
-        if layer.hide_other_layers {
+        if OtherLayers::hidden_by(others, layer) {
             for other in std::mem::take(&mut self.st.visible_layers) {
                 self.save_layer_clock(&other);
                 self.st.layer_clocks.remove(&other);

@@ -660,19 +660,8 @@ pub(crate) fn render_action(
                 )
             }
         },
-        Action::ShowLayer { layer } => {
-            let name = layer_name(slide, layer);
-            fmt_rendered(
-                "Show layer {layer}",
-                &[(
-                    "layer",
-                    RenderedArg::Slot {
-                        text: &name,
-                        kind: InlineSlotKind::ActionLayer,
-                        missing: slide.layer(layer).is_none(),
-                    },
-                )],
-            )
+        Action::ShowLayer { layer, others } => {
+            crate::trigger_actions::render_show_layer(slide, layer, *others)
         }
         Action::HideLayer { layer } => match layer {
             Some(l) => {
@@ -2629,6 +2618,8 @@ pub struct TriggerFormState {
     pub jump_slide_id: String,
     pub jump_scene_id: String,
     pub show_layer_id: String,
+    /// What the action does with the other layers; `None` is as the layer is set.
+    pub show_layer_others: Option<coursecraft_course::OtherLayers>,
     pub hide_layer_id: Option<String>,
     pub change_state_object: String,
     pub change_state_state: String,
@@ -2756,6 +2747,7 @@ impl TriggerFormState {
             jump_slide_id: first_slide_id,
             jump_scene_id: first_scene_id,
             show_layer_id: first_layer,
+            show_layer_others: None,
             hide_layer_id: None,
             change_state_object: String::new(),
             change_state_state: "normal".to_owned(),
@@ -2894,8 +2886,9 @@ impl TriggerFormState {
                     }
                 }
             }
-            Action::ShowLayer { layer } => {
+            Action::ShowLayer { layer, others } => {
                 s.action_tag = ActionTag::ShowLayer;
+                s.show_layer_others = *others;
                 s.show_layer_id = layer.clone();
             }
             Action::HideLayer { layer } => {
@@ -3246,6 +3239,7 @@ impl TriggerFormState {
                 }
                 Action::ShowLayer {
                     layer: self.show_layer_id.clone(),
+                    others: self.show_layer_others,
                 }
             }
             ActionTag::HideLayer => Action::HideLayer {
@@ -6441,6 +6435,7 @@ const TRIGGER_ROW_LABELS: &[&str] = &[
     "Timeline",
     "Time (ms)",
     "At",
+    "Other layers",
     "To state",
     "Video",
     "Cue",
@@ -6579,6 +6574,7 @@ pub(crate) fn render_action_fields(
                         }
                     });
             });
+            crate::trigger_actions::other_layers_field(form, ui);
         }
         ActionTag::HideLayer => {
             trigger_row(ui, "Layer", |ui| {

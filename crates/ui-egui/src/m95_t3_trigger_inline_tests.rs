@@ -185,7 +185,8 @@ fn m95_t3_inline_edit_layer_and_slide() {
     assert_eq!(
         h.editor.session.course.slide("s1").unwrap().triggers[0].action,
         Action::ShowLayer {
-            layer: "lay2".into()
+            layer: "lay2".into(),
+            others: None
         }
     );
 
@@ -215,7 +216,8 @@ fn m95_t3_inline_edit_layer_and_slide() {
     assert_eq!(
         h.editor.session.course.slide("s1").unwrap().triggers[0].action,
         Action::ShowLayer {
-            layer: "lay1".into()
+            layer: "lay1".into(),
+            others: None
         }
     );
 }
@@ -409,7 +411,8 @@ fn m95_t3_missing_target_shown_as_missing_and_never_crashes() {
     assert_eq!(
         h.editor.session.course.slide("s1").unwrap().triggers[0].action,
         Action::ShowLayer {
-            layer: "lay1".into()
+            layer: "lay1".into(),
+            others: None
         }
     );
 }
@@ -481,7 +484,8 @@ fn m95_t3_picker_closes_on_revision_change_and_tab_switch() {
     assert_eq!(
         h.editor.session.course.slide("s1").unwrap().triggers[0].action,
         Action::ShowLayer {
-            layer: "lay2".into()
+            layer: "lay2".into(),
+            others: None
         }
     );
 
@@ -497,7 +501,8 @@ fn m95_t3_picker_closes_on_revision_change_and_tab_switch() {
     assert_eq!(
         h.editor.session.course.slide("s1").unwrap().triggers[0].action,
         Action::ShowLayer {
-            layer: "lay1".into()
+            layer: "lay1".into(),
+            others: None
         }
     );
 
@@ -599,6 +604,7 @@ fn m95_t3_extract_spans_handles_when_if_and_prose_overlapping_names() {
         },
         action: Action::ShowLayer {
             layer: "lay1".into(),
+            others: None,
         },
         condition: None,
         disabled: false,
@@ -620,6 +626,7 @@ fn m95_t3_extract_spans_handles_when_if_and_prose_overlapping_names() {
         },
         action: Action::ShowLayer {
             layer: "lay1".into(),
+            others: None,
         },
         condition: None,
         disabled: false,

@@ -674,6 +674,7 @@ fn d1_4_bug_d1_move_up_down_with_filter_and_selected_object_sort() {
             },
             Action::ShowLayer {
                 layer: "l1".to_owned(),
+                others: None,
             },
         ),
         make_trig(
@@ -825,6 +826,7 @@ fn d1_6_copy_and_paste_triggers_across_slides_and_layers_with_partial_skip() {
             CourseEvent::TimelineEnds { layer: None },
             Action::ShowLayer {
                 layer: "l1".to_owned(),
+                others: None,
             },
         ),
     ];

@@ -535,6 +535,7 @@ fn catches_broken_references() {
         let s = c.slide_mut("s-intro").unwrap();
         s.triggers[1].action = crate::Action::ShowLayer {
             layer: "ghost".into(),
+            others: None,
         };
     });
     assert!(e.iter().any(|m| m.contains("layer \"ghost\"")), "{e:?}");
@@ -10219,6 +10220,7 @@ fn gb_02_validation_accepts_valid_interactive_group_and_triggers() {
             },
             action: crate::Action::ShowLayer {
                 layer: "layer-nav".into(),
+                others: None,
             },
             condition: Some(crate::Condition::ObjectState {
                 object: "g-btn".into(),
