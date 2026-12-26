@@ -448,6 +448,20 @@ fn reach(object: &Object) -> Option<Area> {
     Some(all)
 }
 
+/// Whether `object` never comes onto the slide, such as a text parked beside it for a screen
+/// reader.
+#[must_use]
+pub fn phone_beside_slide(course: &Course, object: &Object) -> bool {
+    let maker = Maker::new(course);
+    let window = Area {
+        x0: 0.0,
+        y0: 0.0,
+        x1: maker.slide_size.0,
+        y1: maker.slide_size.1,
+    };
+    reach(object).is_some_and(|area| area.common(window) <= 0.0)
+}
+
 struct Groups(Vec<usize>);
 
 impl Groups {

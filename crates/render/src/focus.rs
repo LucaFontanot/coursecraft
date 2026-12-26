@@ -3923,6 +3923,20 @@ impl FocusManager {
         draw_ring(ui.painter(), rect.shrink(1.0), accent, contrast, 1.0);
     }
 
+    /// Whether the keyboard focus, kept by the host's own page, is on a field to type in.
+    pub(crate) fn host_types(&self, player: &Player<'_>) -> bool {
+        self.dom_focus_owner
+            && self.keyboard_mode
+            && match &self.focused {
+                Some(FocusTarget::FillIn) => true,
+                Some(FocusTarget::Object(id)) => player
+                    .current_slide()
+                    .and_then(|slide| slide.object(id))
+                    .is_some_and(|(object, _)| matches!(object.kind, ObjectKind::TextEntry { .. })),
+                _ => false,
+            }
+    }
+
     /// Say how the slide was drawn: as a column, or whole (`None`).
     pub(crate) fn set_column(&mut self, column: Option<Arc<PhoneStage>>) {
         if column.is_none() {
@@ -3986,7 +4000,11 @@ impl FocusManager {
             // The column knows the members of a group, not the group.
             FocusTarget::Object(id) if player.is_interactive_group(id) => player
                 .current_slide()
-                .and_then(|slide| crate::phone_order::members(slide, id).next())
+                .and_then(|slide| {
+                    let column = self.column.as_ref()?;
+                    crate::phone_order::members(slide, id)
+                        .find(|member| column.block_of(&member.id).is_some())
+                })
                 .map(|member| member.id.clone()),
             FocusTarget::Object(id) | FocusTarget::DragItem(id) => Some(id.clone()),
             FocusTarget::Link { object, .. } | FocusTarget::VideoControl { object, .. } => {

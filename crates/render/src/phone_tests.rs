@@ -668,6 +668,20 @@ fn a_screen_reader_does_not_read_a_text_hidden_on_a_phone() {
 }
 
 #[test]
+fn a_screen_reader_still_reads_a_text_beside_the_slide() {
+    let mut slide = two_texts();
+    slide["objects"][0]["frame"] = json!({ "x": -900, "y": 0, "w": 300, "h": 80 });
+    let course = course(slide);
+    let mut player = started(&course);
+    let mut phone = Phone::new();
+    phone.run(&mut player, vec![]);
+    let nodes = tree(&phone, &player).nodes;
+    let place = |key: &str| nodes.iter().position(|node| node.key == key);
+    let (left, right) = (place("object:s:left"), place("object:s:right"));
+    assert!(left.is_some() && left > right, "{left:?} {right:?}");
+}
+
+#[test]
 fn scrolling_keeps_the_word_picked_for_a_blank() {
     let mut slide = long_slide();
     slide["question"] = json!({

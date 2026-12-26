@@ -934,7 +934,7 @@ impl PlayerFrame {
             .layout_size
             .filter(|s| s.x.is_finite() && s.y.is_finite() && s.x > 0.0 && s.y > 0.0);
         let logical = logical_opt.unwrap_or(full.size());
-        let typing = ui.ctx().text_edit_focused();
+        let typing = ui.ctx().text_edit_focused() || self.focus.host_types(player);
         let column = self.column.decide(player, logical, typing) && !self.whole_slides;
         self.focus.set_in_column(column);
         let docked = layout_docks_sidebar(settings.layout, logical)

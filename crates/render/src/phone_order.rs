@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 use coursecraft_course::{
     Object, ObjectKind, PhoneBlock, PhoneBlockKind, PhoneLayout, PhonePlan, Slide, is_phone_window,
-    phone_fallback, phone_plan,
+    phone_beside_slide, phone_fallback, phone_plan,
 };
 use coursecraft_logic::Player;
 use egui::Vec2;
@@ -81,6 +81,8 @@ pub(crate) struct PhoneOrder {
     question: Option<usize>,
     /// The master's objects that are drawn.
     masters: HashSet<String>,
+    /// Objects parked beside the slide: they have no place, and are read all the same.
+    beside: HashSet<String>,
 }
 
 impl PhoneOrder {
@@ -124,7 +126,7 @@ impl PhoneOrder {
             // A sound has no place, and is heard all the same.
             let heard = matches!(object.kind, ObjectKind::Audio { .. })
                 && !object.phone.is_some_and(|phone| phone.hide);
-            return heard.then_some(usize::MAX);
+            return (heard || self.beside.contains(id)).then_some(usize::MAX);
         }
         members(slide, id)
             .filter_map(|object| self.objects.get(&object.id))
@@ -431,10 +433,19 @@ impl Plans {
         let plan = phone_plan(player.course(), slide, &layers, &|object| {
             takes_room(player, object)
         });
-        let planned = Arc::new(Planned {
-            order: PhoneOrder::of(&plan),
-            plan,
-        });
+        let mut order = PhoneOrder::of(&plan);
+        order.beside = slide
+            .objects
+            .iter()
+            .chain(slide.layers.iter().flat_map(|layer| &layer.objects))
+            .filter(|object| {
+                takes_room(player, object)
+                    && !object.phone.is_some_and(|phone| phone.hide)
+                    && phone_beside_slide(player.course(), object)
+            })
+            .map(|object| object.id.clone())
+            .collect();
+        let planned = Arc::new(Planned { order, plan });
         self.0 = Some((shown, planned.clone()));
         Some(planned)
     }
