@@ -996,9 +996,10 @@ Already done since the first comparison: local text to speech (Kokoro, `kokoro_v
   viewed, a quiz score and a variable (today `TrackingSettings` is "any" and has no variable
   rule); a `NextRequirement` that holds Next until each video on the slide has played its whole
   length. Runtime change: specify in `docs/spec/triggers.md` first.
-- **Rise 360 import**: rebuild a Rise SCORM package as an editable course (text, lists, media,
-  quizzes, tabs and accordions as layers) instead of one `web` object. SCORMCraft's Rise reader is
-  reusable.
+- **Rise 360 import** ✅ built: a Rise SCORM package becomes an editable course (text, lists, media,
+  quizzes, tabs and accordions as layers) instead of one `web` object. Contract:
+  `docs/formats/scorm/importer.md` › Packages published from Rise. Not checked against a real
+  package yet; fonts, other block kinds and other question kinds are left for later.
 - **Offline review copy**: a copy of the course a reviewer opens in a browser, comments on slides
   (or a spot on one) and sends back as a small file that the editor puts on the right slides.
   Today "review/comment workflow" is under "Not planned for now".

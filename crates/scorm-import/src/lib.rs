@@ -27,6 +27,7 @@ mod published;
 mod qti;
 mod report;
 mod restore;
+mod rise;
 mod slides;
 mod storyline;
 #[cfg(test)]

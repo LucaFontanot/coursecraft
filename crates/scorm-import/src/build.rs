@@ -467,7 +467,7 @@ impl Ctx<'_> {
 }
 
 /// `title` cut to [`crate::manifest::MAX_TITLE_CHARS`] characters, with `…` when it was cut.
-fn cut_title(title: &str) -> String {
+pub(crate) fn cut_title(title: &str) -> String {
     let max = crate::manifest::MAX_TITLE_CHARS;
     match title.char_indices().nth(max) {
         Some((at, _)) => format!("{}…", title.get(..at).unwrap_or("")),
@@ -567,6 +567,10 @@ pub(crate) fn build(
             Ok(imported) => return Ok(imported),
             Err(notes) => carried = notes,
         }
+    } else if let Some(imported) =
+        crate::rise::import(pkg, manifest, limits, &title, version, &carried)
+    {
+        return Ok(imported);
     }
     let size = Size::default();
     let mut ctx = Ctx::new(pkg, manifest, limits, carried);

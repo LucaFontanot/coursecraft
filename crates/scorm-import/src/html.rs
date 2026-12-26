@@ -309,6 +309,25 @@ pub(crate) fn read_page(bytes: &[u8]) -> Page {
     Page::Static(reader.finish())
 }
 
+/// Read a piece of HTML held as data (not a page) into pieces. Scripts and styles give nothing,
+/// and controls or event attributes in it are ignored: only the text, pictures and media stay.
+pub(crate) fn read_fragment(html: &str) -> Vec<Piece> {
+    let text = decode(html.as_bytes());
+    let opts = Options {
+        drop: &["script", "style", "noscript", "template", "title"],
+        ..Options::default()
+    };
+    let mut reader = Reader::default();
+    for token in Lexer::with(&text, opts) {
+        match token {
+            Token::Text(t) => reader.text(&unescape(t)),
+            Token::End(name) => reader.end(&name),
+            Token::Start(tag) => reader.start(&tag),
+        }
+    }
+    reader.finish()
+}
+
 /// What an open element does while it is open.
 #[derive(Default)]
 struct Frame {
@@ -626,14 +645,14 @@ fn max_lines(size: Size) -> usize {
     ((FULL_HEIGHT * f64::from(size.h) / 540.0 / LINE_HEIGHT).floor() as usize).max(1)
 }
 
-fn runs_of(piece: &Piece) -> &[Run] {
+pub(crate) fn runs_of(piece: &Piece) -> &[Run] {
     match piece {
         Piece::Heading { runs, .. } | Piece::Paragraph { runs, .. } => runs,
         _ => &[],
     }
 }
 
-fn run_chars(runs: &[Run]) -> usize {
+pub(crate) fn run_chars(runs: &[Run]) -> usize {
     runs.iter().map(|r| r.text.chars().count()).sum()
 }
 
@@ -654,7 +673,7 @@ pub(crate) fn text_height(pieces: &[Piece], size: Size) -> f64 {
 }
 
 /// Cut `runs` into chunks of at most `limit` characters, at spaces where there are any.
-fn split_runs(runs: &[Run], limit: usize) -> Vec<Vec<Run>> {
+pub(crate) fn split_runs(runs: &[Run], limit: usize) -> Vec<Vec<Run>> {
     let mut chunks: Vec<Vec<Run>> = Vec::new();
     let mut current: Vec<Run> = Vec::new();
     let mut count = 0usize;
@@ -718,7 +737,7 @@ fn plain(runs: &[Run]) -> String {
     }
 }
 
-fn numbered(base: &str, n: usize) -> String {
+pub(crate) fn numbered(base: &str, n: usize) -> String {
     if n <= 1 {
         base.to_owned()
     } else {
@@ -863,7 +882,7 @@ pub(crate) fn layout_with(
 }
 
 /// A piece of the same kind as `like`, holding `runs`.
-fn as_like(like: &Piece, runs: Vec<Run>) -> Piece {
+pub(crate) fn as_like(like: &Piece, runs: Vec<Run>) -> Piece {
     match like {
         Piece::Heading { level, .. } => Piece::Heading {
             level: *level,
@@ -1068,7 +1087,7 @@ impl Ctx<'_> {
 
     /// Keep the file a page's picture or media piece names; `what` is the piece's kind. The
     /// bytes decide: a file whose bytes are another kind of file is left out.
-    fn package_media(
+    pub(crate) fn package_media(
         &mut self,
         launch: &str,
         src: &str,
@@ -1116,7 +1135,7 @@ impl Ctx<'_> {
     }
 }
 
-fn shorten(src: &str, max: usize) -> String {
+pub(crate) fn shorten(src: &str, max: usize) -> String {
     let src: String = src.chars().filter(|c| !c.is_control()).collect();
     if src.chars().count() > max {
         format!("{}…", src.chars().take(max).collect::<String>())

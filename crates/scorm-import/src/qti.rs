@@ -4,7 +4,7 @@
 
 use std::collections::HashMap;
 
-use coursecraft_course::{Choice, MatchPair, Question, QuestionKind, Size, Theme, scaffold};
+use coursecraft_course::{Choice, MatchPair, Question, QuestionKind, Size, Slide, Theme, scaffold};
 use craft_xml::{El, Local, Names, Node, Options};
 use serde_json::Value;
 
@@ -195,6 +195,17 @@ pub(crate) fn question_slide(
     fallback_title: &str,
     size: Size,
 ) -> Result<Value, String> {
+    let slide = question_slide_with(item, fallback_title, size, &Theme::default())?;
+    serde_json::to_value(&slide).map_err(|e| e.to_string())
+}
+
+/// [`question_slide`] in the colours of `theme`, before it becomes JSON.
+pub(crate) fn question_slide_with(
+    item: &QtiItem,
+    fallback_title: &str,
+    size: Size,
+    theme: &Theme,
+) -> Result<Slide, String> {
     let title = if item.title.is_empty() {
         fallback_title.to_owned()
     } else {
@@ -240,15 +251,7 @@ pub(crate) fn question_slide(
             }
         }
     };
-    let slide = scaffold::question_slide(
-        &Theme::default(),
-        size,
-        String::new(),
-        item.kind,
-        title,
-        &fill,
-    )?;
-    serde_json::to_value(&slide).map_err(|e| e.to_string())
+    scaffold::question_slide(theme, size, String::new(), item.kind, title, &fill)
 }
 
 fn choice(id: &str, text: &str, correct: bool) -> Choice {
@@ -587,6 +590,41 @@ fn choice_question(
         choices: marked,
         accepted: Vec::new(),
         pairs: Vec::new(),
+    })
+}
+
+/// A choice question asked outside QTI: `choices` are the texts in order and whether each is
+/// correct. The same rules as for a QTI item: 2 to [`MAX_CHOICES`] choices with text, at least
+/// one correct. `None` when they are not met or a text is longer than a question holds.
+pub(crate) fn choice_item(
+    prompt: &str,
+    choices: &[(String, bool)],
+    single: bool,
+) -> Option<QtiItem> {
+    let fits = |t: &str| t.chars().nth(MAX_TEXT).is_none();
+    if prompt.is_empty() || !fits(prompt) || !choices.iter().all(|(t, _)| fits(t)) {
+        return None;
+    }
+    let id = |i: usize| i.to_string();
+    let correct: Vec<String> = choices
+        .iter()
+        .enumerate()
+        .filter(|(_, (_, ok))| *ok)
+        .map(|(i, _)| id(i))
+        .collect();
+    let named = choices
+        .iter()
+        .enumerate()
+        .map(|(i, (t, _))| (id(i), t.clone()))
+        .collect();
+    let made = choice_question("", &correct, named, single).ok()?;
+    Some(QtiItem {
+        title: String::new(),
+        kind: made.kind,
+        prompt: prompt.to_owned(),
+        choices: made.choices,
+        accepted: made.accepted,
+        pairs: made.pairs,
     })
 }
 
