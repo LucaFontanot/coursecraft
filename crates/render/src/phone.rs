@@ -123,6 +123,8 @@ pub struct PhoneStage {
     master_background: HashSet<String>,
     /// Master objects drawn behind blocks.
     grounds: Vec<(String, Rect)>,
+    /// Objects parked beside the slide: kept out of the window, for a screen reader.
+    beside: HashSet<String>,
     plans: Plans,
 }
 
@@ -182,6 +184,7 @@ impl PhoneStage {
             usable: plan.usable.iter().cloned().collect(),
             master_background: plan.master_background.iter().cloned().collect(),
             grounds: Vec::new(),
+            beside: planned.order.beside.clone(),
             plans: plans.clone(),
         };
         let at = |y: f32| (metrics.margin, y, metrics.column());
@@ -448,6 +451,12 @@ impl PhoneStage {
                 ItemOwner::Object(id) => {
                     if let Some(place) = self.places.get(id).copied() {
                         self.place(ctx, &mut item, place, &mut groups);
+                        over.push(item);
+                    } else if self.beside.contains(id) {
+                        // Left of the window: not seen, and still read.
+                        let corner = pos2(-item.rect.width() - window.width(), 0.0);
+                        item.rect = Rect::from_min_size(corner, item.rect.size());
+                        item.group_anim = None;
                         over.push(item);
                     }
                 }

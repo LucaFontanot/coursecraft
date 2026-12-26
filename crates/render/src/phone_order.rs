@@ -82,7 +82,7 @@ pub(crate) struct PhoneOrder {
     /// The master's objects that are drawn.
     masters: HashSet<String>,
     /// Objects parked beside the slide: they have no place, and are read all the same.
-    beside: HashSet<String>,
+    pub(crate) beside: HashSet<String>,
 }
 
 impl PhoneOrder {
