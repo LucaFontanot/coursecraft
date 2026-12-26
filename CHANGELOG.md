@@ -4,6 +4,8 @@ What changed in each release, newest first. Versions follow [semantic versioning
 
 ## Unreleased
 
+- **Bend motion paths:** drag the dot on any segment of a motion path to curve it, and the small squares to fine-tune the curve.
+
 ## 0.21.0
 
 CourseCraft now speaks your language, 26 besides English, and the whole editor has a calmer, redesigned interface: what authors use every day is in view, the rest is one clear step away, and every setting has one place. Thanks to Luca for the redesign.

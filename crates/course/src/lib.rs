@@ -33,6 +33,7 @@ pub mod logic_guard;
 mod media;
 mod media_edit;
 mod model;
+mod motion_shapes;
 mod named_styles;
 mod off_slide;
 pub mod outline;
@@ -196,6 +197,10 @@ pub use model::{
     timer_id_for_remaining_variable, timer_remaining_seconds, timer_remaining_variable, video_host,
     video_watch_url, web_folder_within_caps, word_bank_blanks_of, word_bank_segments,
     youtube_embed_id,
+};
+pub use motion_shapes::{
+    BendHandle, MOTION_MAX_POINTS, MOTION_PRESET_SIZE, MOTION_PRESET_SIZE_RANGE, MotionControls,
+    MotionPreset, MotionShape, simplify_to_curves,
 };
 pub use off_slide::{OffSlideObject, off_slide_summary, off_slide_unreachable_objects};
 pub use outline::{

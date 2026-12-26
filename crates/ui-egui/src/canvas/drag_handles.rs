@@ -63,6 +63,15 @@ pub enum DragOp {
         obj_origin: Pos2,
         press_offset: egui::Vec2,
     },
+    /// Bending one segment of a motion path (`motion_handles`). `origin` is the slide position
+    /// of the path's `{0, 0}`.
+    MotionPathBend {
+        path_id: String,
+        segment: usize,
+        handle: coursecraft_course::BendHandle,
+        origin: Pos2,
+        press_offset: egui::Vec2,
+    },
     Adjust {
         index: usize,
         original: Vec<f32>,
@@ -267,6 +276,7 @@ pub(super) fn compute_drag_frame(
         DragOp::Rotate { .. }
         | DragOp::StateExtraRotate { .. }
         | DragOp::MotionPathPoint { .. }
+        | DragOp::MotionPathBend { .. }
         | DragOp::Adjust { .. }
         | DragOp::PathPoint { .. }
         | DragOp::TableBorder { .. }
@@ -1639,6 +1649,16 @@ pub(super) fn start_drag_if_pressed(
         }
     }
 
+    // The frame's own handles win over a bend handle under them.
+    if path_handle_hit.is_none()
+        && adjust_handle_hit.is_none()
+        && rotate_hit.is_none()
+        && handle_hit.is_none()
+        && super::motion_handles::start_bend(editor, t, start_pos)
+    {
+        return;
+    }
+
     let mut region_handle_hit = None;
     let mut region_hit = None;
 
@@ -1903,6 +1923,7 @@ pub(crate) fn active_drag_cursor(op: &DragOp, alt_duplicate: bool) -> Option<Cur
         | DragOp::Rotate { .. }
         | DragOp::StateExtraRotate { .. }
         | DragOp::MotionPathPoint { .. }
+        | DragOp::MotionPathBend { .. }
         | DragOp::Adjust { .. }
         | DragOp::PathPoint { .. } => CursorIcon::Grabbing,
         DragOp::Resize { handle, rotation } | DragOp::StateExtraResize { handle, rotation } => {
@@ -2176,6 +2197,14 @@ pub(super) fn process_active_drag(
                     );
                 }
             }
+        }
+        return;
+    }
+
+    if matches!(drag.op, DragOp::MotionPathBend { .. }) {
+        if primary_released || !primary_down {
+            editor.ui.canvas_drag = None;
+            super::motion_handles::finish_bend(editor, &drag, t, curr_screen);
         }
         return;
     }
