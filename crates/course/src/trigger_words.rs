@@ -10,6 +10,19 @@ use crate::{
     Trigger, Value, ValueSource, VarOp,
 };
 
+/// Longest name an id is replaced with: many references to one long name must
+/// not multiply it.
+const MAX_NAME_CHARS: usize = 200;
+
+/// Past this, the parts of a condition are not spelled out further.
+const MAX_CONDITION_BYTES: usize = 20_000;
+
+fn short(name: &str) -> &str {
+    name.char_indices()
+        .nth(MAX_NAME_CHARS)
+        .map_or(name, |(at, _)| &name[..at])
+}
+
 /// `"{action} when {when}"`, with `" if {condition}"` when the trigger has one
 /// and `" (disabled)"` when it never fires. `slide` is the slide that owns the
 /// trigger, on its base or on a layer.
@@ -40,10 +53,10 @@ fn object_words(slide: &Slide, id: &str) -> String {
     if let Some((object, _)) = slide.object(id)
         && !object.name.trim().is_empty()
     {
-        return object.name.trim().to_owned();
+        return short(object.name.trim()).to_owned();
     }
     match slide.interactive_group(id) {
-        Some((group, _)) if !group.name.trim().is_empty() => group.name.trim().to_owned(),
+        Some((group, _)) if !group.name.trim().is_empty() => short(group.name.trim()).to_owned(),
         _ => id.to_owned(),
     }
 }
@@ -53,7 +66,7 @@ fn layer_words(slide: &Slide, id: &str) -> String {
         .layer(id)
         .map(|layer| layer.name.trim())
         .filter(|name| !name.is_empty())
-        .unwrap_or(id)
+        .map_or(id, short)
         .to_owned()
 }
 
@@ -62,7 +75,7 @@ fn slide_words(course: &Course, id: &str) -> String {
         .play_slide(id)
         .map(|slide| slide.title.trim())
         .filter(|title| !title.is_empty())
-        .unwrap_or(id)
+        .map_or(id, short)
         .to_owned()
 }
 
@@ -125,7 +138,7 @@ fn action_words(course: &Course, slide: &Slide, action: &Action) -> String {
                     .scenes
                     .iter()
                     .find(|scene| scene.id == *id)
-                    .map_or(id.as_str(), |scene| scene.title.as_str());
+                    .map_or(id.as_str(), |scene| short(&scene.title));
                 format!("Jump to scene {title}")
             }
         },
@@ -231,7 +244,7 @@ fn event_words(slide: &Slide, event: &Event) -> String {
                     };
                     cues.iter()
                         .find(|c| c.id == id)
-                        .map_or_else(|| id.to_owned(), |c| format!("cue \"{}\"", c.name))
+                        .map_or_else(|| id.to_owned(), |c| format!("cue \"{}\"", short(&c.name)))
                 },
             );
             match layer.as_deref() {
@@ -268,7 +281,7 @@ fn event_words(slide: &Slide, event: &Event) -> String {
                     _ => None,
                 })
                 .filter(|c| !c.name.trim().is_empty())
-                .map_or_else(|| cue.clone(), |c| format!("\"{}\"", c.name));
+                .map_or_else(|| cue.clone(), |c| format!("\"{}\"", short(&c.name)));
             format!("cue {name} is reached on {}", object(id))
         }
         Event::KeyPressed { key, object: id } => id.as_deref().map_or_else(
@@ -288,7 +301,7 @@ fn event_words(slide: &Slide, event: &Event) -> String {
             .and_then(|id| slide.question.as_ref()?.choices.iter().find(|c| c.id == id))
             .map_or_else(
                 || "the user selects a choice".to_owned(),
-                |c| format!("the user selects the choice \"{}\"", c.text),
+                |c| format!("the user selects the choice \"{}\"", short(&c.text)),
             ),
         Event::AnimationCompletes { object: id, path } => path.as_deref().map_or_else(
             || format!("{}'s entrance finishes", object(id)),
@@ -316,11 +329,18 @@ fn condition_words(slide: &Slide, condition: &Condition, depth: usize) -> String
         if parts.is_empty() {
             return empty.to_owned();
         }
-        parts
-            .iter()
-            .map(|part| condition_words(slide, part, depth.saturating_add(1)))
-            .collect::<Vec<_>>()
-            .join(glue)
+        let mut out = String::new();
+        for part in parts {
+            if !out.is_empty() {
+                out.push_str(glue);
+            }
+            if out.len() > MAX_CONDITION_BYTES {
+                out.push_str("...");
+                break;
+            }
+            out.push_str(&condition_words(slide, part, depth.saturating_add(1)));
+        }
+        out
     };
     match condition {
         Condition::All(parts) => join(parts, " and ", "all()"),

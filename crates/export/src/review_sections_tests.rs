@@ -3,12 +3,13 @@
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use coursecraft_course::Course;
 use coursecraft_render::{MediaFetch, MediaSource};
 
 use crate::pages::{ReviewOptions, ReviewPage};
-use crate::review_sections::{ReviewSection, review_sections};
+use crate::review_sections::{LEFT_OUT, ReviewSection, review_sections};
 
 struct Captions;
 
@@ -65,7 +66,14 @@ fn section(title: &str, lines: &[&str]) -> ReviewSection {
 fn nothing_is_added_by_default() {
     let course = course();
     let slide = course.slide("q").expect("slide");
-    let sections = review_sections(&course, &Captions, slide, None, &ReviewOptions::default());
+    let sections = review_sections(
+        &course,
+        &Captions,
+        slide,
+        None,
+        &ReviewOptions::default(),
+        usize::MAX,
+    );
     assert!(sections.is_empty(), "{sections:?}");
 }
 
@@ -74,7 +82,7 @@ fn each_option_adds_its_block() {
     let course = course();
     let slide = course.slide("q").expect("slide");
     assert_eq!(
-        review_sections(&course, &Captions, slide, None, &all()),
+        review_sections(&course, &Captions, slide, None, &all(), usize::MAX),
         [
             section("Triggers", &["Submit question when the user clicks Send"]),
             section(
@@ -103,7 +111,7 @@ fn both_documents_carry_the_blocks() {
         height: 0,
         notes: String::new(),
         text: Vec::new(),
-        sections: review_sections(&course, &Captions, slide, None, &all()),
+        sections: review_sections(&course, &Captions, slide, None, &all(), usize::MAX),
     };
     let pdf = crate::pdf::write_pdf(&course, std::slice::from_ref(&page)).expect("pdf");
     let text = String::from_utf8_lossy(&pdf);
@@ -120,4 +128,77 @@ fn both_documents_carry_the_blocks() {
     .expect("xml");
     assert!(xml.contains(">Answers</w:t>"));
     assert!(xml.contains("Кепт words 中文"));
+}
+
+/// One long caption file, counting how often it is asked for.
+struct LongCaptions(AtomicUsize);
+
+impl MediaSource for LongCaptions {
+    fn get(&self, src: &str) -> MediaFetch {
+        if src != "media/long.vtt" {
+            return MediaFetch::Missing;
+        }
+        self.0.fetch_add(1, Ordering::Relaxed);
+        let vtt = format!(
+            "WEBVTT\n\n00:00.000 --> 00:01.000\n{}\n",
+            "word ".repeat(700)
+        );
+        MediaFetch::Ready(Arc::from(vtt.into_bytes()))
+    }
+}
+
+#[test]
+fn many_references_to_one_long_text_build_no_more_than_the_budget() {
+    let audio: Vec<String> = (0..500)
+        .map(|i| {
+            format!(
+                r#"{{"id":"a{i}","kind":{{"type":"audio","src":"media/a.mp3","captions":"media/long.vtt"}},"frame":{{"x":0,"y":0,"w":1,"h":1}}}}"#
+            )
+        })
+        .collect();
+    let choices: Vec<String> = (0..10)
+        .map(|i| format!(r#"{{"id":"c{i}","text":"C","feedback_layer":"l"}}"#))
+        .collect();
+    let course = Course::from_json(&format!(
+        r#"{{"schema_version":1,"id":"c","title":"C","scenes":[{{"id":"sc","title":"S","slides":[
+        {{"id":"q","title":"Q","objects":[{}],
+        "question":{{"kind":"multiple_choice","prompt":"P","choices":[{}]}},
+        "layers":[{{"id":"l","name":"L","objects":[
+          {{"id":"t","kind":{{"type":"text","text":"{}"}},"frame":{{"x":0,"y":0,"w":1,"h":1}}}}
+        ]}}]}}]}}]}}"#,
+        audio.join(","),
+        choices.join(","),
+        "long ".repeat(2000),
+    ))
+    .expect("course");
+    let slide = course.slide("q").expect("slide");
+    let media = LongCaptions(AtomicUsize::new(0));
+    let budget = 30_000;
+    let answers_only = ReviewOptions {
+        include_answers: true,
+        ..ReviewOptions::default()
+    };
+    let narration_only = ReviewOptions {
+        include_narration: true,
+        ..ReviewOptions::default()
+    };
+    for options in [answers_only, narration_only] {
+        let sections = review_sections(&course, &media, slide, None, &options, budget);
+        let lines: Vec<&str> = sections
+            .iter()
+            .flat_map(|s| s.lines.iter().map(String::as_str))
+            .collect();
+        assert_eq!(lines.last(), Some(&LEFT_OUT));
+        let built: usize = lines
+            .iter()
+            .filter(|l| **l != LEFT_OUT)
+            .map(|l| l.chars().count())
+            .sum();
+        assert_eq!(built, budget);
+    }
+    assert_eq!(
+        media.0.load(Ordering::Relaxed),
+        1,
+        "one clip is read once, however many objects play it"
+    );
 }

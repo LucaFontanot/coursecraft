@@ -236,14 +236,8 @@ fn build_page(
         .chars()
         .count()
         .saturating_add(text.iter().map(|t| t.chars().count()).sum());
-    let mut budget = MAX_TEXT_CHARS.saturating_sub(used);
-    let mut sections = review_sections(course, media, slide, layer, options);
-    for section in &mut sections {
-        let left = budget;
-        cap_texts(&mut section.lines, left);
-        budget = left.saturating_sub(section.lines.iter().map(|l| l.chars().count()).sum());
-    }
-    sections.retain(|section| !section.lines.is_empty());
+    let budget = MAX_TEXT_CHARS.saturating_sub(used);
+    let sections = review_sections(course, media, slide, layer, options, budget);
 
     Ok(ReviewPage {
         heading,
