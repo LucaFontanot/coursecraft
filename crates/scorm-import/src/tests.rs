@@ -168,7 +168,7 @@ fn labels_a_package_shows_in_english_are_not_the_authors() {
     let mut course = coursecraft_course::Course::from_json(HELLO).unwrap();
     course.language = Some("ja".into());
     let source = course.clone();
-    course.player.english_labels = vec!["submit".into()];
+    course.player.english_labels = true;
     let imported = import_scorm(&published(&course.to_json().unwrap()), "T").unwrap();
     assert_eq!(imported.report.kind, ImportKind::Restored);
     assert_eq!(

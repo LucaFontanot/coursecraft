@@ -194,14 +194,15 @@ mod tests {
     }
 
     #[test]
-    fn a_published_label_without_a_font_shows_english_and_a_typed_one_wins() {
+    fn a_package_without_a_font_shows_english_and_a_typed_label_wins() {
         let mut course = course(Some("it"));
         assert!(!course.to_json().unwrap().contains("english_labels"));
-        course.player.english_labels = vec!["submit".into(), "pause".into()];
+        course.player.english_labels = true;
         course.strings.insert("pause".into(), "Ferma".into());
         assert_eq!(course.chrome_string("submit"), "Submit");
         assert_eq!(course.chrome_string("pause"), "Ferma");
-        assert_eq!(course.chrome_string("play"), "Riproduci");
+        assert_eq!(course.chrome_string("play"), "Play");
+        assert_eq!(course.chrome_string("unknown"), "");
         assert_eq!(course.chrome_default("submit"), Some("Invia"));
         let read = Course::from_json(&course.to_json().unwrap()).unwrap();
         assert_eq!(read.chrome_string("submit"), "Submit");

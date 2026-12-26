@@ -970,8 +970,8 @@ Already done since the first comparison: local text to speech (Kokoro, `kokoro_v
 
 - **Player labels in the course's language: built (2026-12-26).** Next, Submit, Correct, results,
   menus and screen-reader labels in 14 languages, chosen by the course language; author overrides
-  still win (`crates/course/src/player_labels.rs`). Labels no
-  font draws are published in English. Open: a native speaker's review of each catalog,
+  still win (`crates/course/src/player_labels.rs`). All are
+  in English when no font draws them. Open: a native speaker's review of each catalog,
   Traditional Chinese, and the loading page's texts for a browser without JavaScript or WebGL and
   for a course that takes too long to load, which are English only.
 - **All triggers in the course in one list**: search, show only those with a problem or of one

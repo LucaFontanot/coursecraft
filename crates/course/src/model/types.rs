@@ -1376,11 +1376,11 @@ pub struct PlayerSettings {
     /// every field is at its default.
     #[serde(default, skip_serializing_if = "crate::CaptionStyle::is_default")]
     pub caption_style: crate::CaptionStyle,
-    /// Keys of the built-in labels this package shows in English, because no
-    /// font in it draws them in the course's language. Publishing writes the
-    /// list and importing the package drops it: an author never sets it.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub english_labels: Vec<String>,
+    /// Show the built-in labels in English, because the fonts in this package
+    /// do not draw all of them in the course's language. Publishing sets it and
+    /// importing the package clears it: an author never does. Omitted when false.
+    #[serde(default, skip_serializing_if = "is_false_bool")]
+    pub english_labels: bool,
 }
 
 impl Default for PlayerSettings {
@@ -1406,7 +1406,7 @@ impl Default for PlayerSettings {
             swipe_prev: true,
             swipe_next: true,
             caption_style: crate::CaptionStyle::default(),
-            english_labels: Vec::new(),
+            english_labels: false,
         }
     }
 }

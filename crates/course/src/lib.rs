@@ -1201,7 +1201,7 @@ impl Course {
     }
 
     /// The player's own text for `key`: the course override, else the English
-    /// text for a label the package has no font for
+    /// text in a package whose fonts do not draw the course's language
     /// ([`PlayerSettings::english_labels`]), else [`Self::chrome_default`]. An
     /// unknown key is the empty string.
     #[must_use]
@@ -1210,7 +1210,7 @@ impl Course {
             .get(key)
             .map(String::as_str)
             .or_else(|| {
-                if self.player.english_labels.iter().any(|k| k == key) {
+                if self.player.english_labels {
                     chrome_string_default(key)
                 } else {
                     self.chrome_default(key)

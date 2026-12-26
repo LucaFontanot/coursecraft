@@ -52,7 +52,7 @@ pub(crate) fn restore(pkg: &mut Package, limits: &Limits) -> Restore {
 
     // Written by publish for that package's fonts only: the author's labels
     // are the ones in `strings`.
-    course.player.english_labels.clear();
+    course.player.english_labels = false;
 
     let mut media: Vec<(String, Vec<u8>)> = Vec::new();
     let mut notes = Vec::new();

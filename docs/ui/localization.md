@@ -192,9 +192,10 @@ What learners read in the player follows the **course** language, not the editor
   no native speaker has reviewed them yet.
 - **To correct one**, edit its text in the catalog and send the change. Keep the key and every
   `{name}` placeholder. For one course only, type the text in Player › Text labels instead.
-- **Fonts.** Where no font in the package draws a label, that label is published in English with a
-  warning. The bundled fonts draw every catalog but `ja`, `ko`, `th`, `zh-Hans` and most of `vi`;
-  the web editor cannot read installed fonts, so there the course needs a font of its own.
+- **Fonts.** When the fonts in the package do not draw every built-in label, all of them are
+  published in English, with a warning. The bundled fonts draw every catalog but `ja`, `ko`, `th`,
+  `zh-Hans` and `vi`; the web editor cannot read installed fonts, so there the course needs a font
+  of its own.
 - **A new key** in `CHROME_STRINGS` needs a row in every catalog, and **a new language** a file
   with every key and its tag in `CATALOGS` (`crates/course/src/player_labels.rs`). A test there
   compares keys and placeholders.

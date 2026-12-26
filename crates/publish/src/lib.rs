@@ -2719,10 +2719,10 @@ pub enum FontWarning {
         "no bundled font can draw U+{code:04X} ({ch}); it shows as an empty box unless the font is embedded"
     )]
     Uncovered { code: u32, ch: char },
-    /// Built-in player labels published in English, by the tag of the
+    /// The built-in player labels are published in English, by the tag of the
     /// language they would be in.
     #[error(
-        "no available font can draw all of the player's own labels in {0}; those labels are published in English. Add a font for that language to the course, or type the labels in Player > Text labels"
+        "no available font can draw all of the player's own labels in {0}, so the player's labels are published in English. Add a font for that language to the course, or type the labels in Player > Text labels"
     )]
     UncoveredLabels(String),
     #[error("Font licences are your responsibility.")]
@@ -2906,7 +2906,12 @@ impl EmbedState {
             .map(|f| f.src.to_ascii_lowercase())
             .collect();
         Self {
-            course: course.clone(),
+            course: {
+                let mut course = course.clone();
+                // Worked out again for the fonts of this publish.
+                course.player.english_labels = false;
+                course
+            },
             used_paths,
             embedded_files: Vec::new(),
             embedded_families: Vec::new(),
@@ -3016,6 +3021,36 @@ impl EmbedState {
 }
 
 impl EmbedState {
+    /// Embed the fallback faces, with the player's built-in labels in the
+    /// course's language when the fonts draw every one of them. A player in two
+    /// languages reads worse than one in English, so a single label that is not
+    /// covered gives them all in English, and no face is shipped for them.
+    fn embed_fallback_faces_and_labels(
+        &mut self,
+        media: &[(String, Arc<[u8]>)],
+        provider: Option<&dyn PublishFontProvider>,
+    ) {
+        let fonts = self.course.fonts.len();
+        let files = self.fallback_files.len();
+        let warnings = self.fallback_warnings.len();
+        let families = self.unembedded_families.len();
+        let used_paths = self.used_paths.clone();
+        self.embed_fallback_faces(media, provider);
+        if self.missing_label_chars(media).is_empty() {
+            return;
+        }
+        self.course.fonts.truncate(fonts);
+        self.fallback_files.truncate(files);
+        self.fallback_warnings.truncate(warnings);
+        self.unembedded_families.truncate(families);
+        self.used_paths = used_paths;
+        self.course.player.english_labels = true;
+        self.embed_fallback_faces(media, provider);
+        let language = coursecraft_course::player_label_language(self.course.language.as_deref());
+        self.fallback_warnings
+            .push(FontWarning::UncoveredLabels(language.to_owned()));
+    }
+
     /// Embed covering faces for characters no bundled or course font draws,
     /// subset to the glyphs those characters need where that keeps shaping
     /// intact, and register them as `fallback: true` faces (M104 s5).
@@ -3167,7 +3202,7 @@ impl EmbedState {
     }
 
     /// One warning per character of the course's own text. Characters only the
-    /// player's built-in labels need are left to [`Self::publish_uncovered_labels_in_english`]:
+    /// player's built-in labels need are left to [`Self::embed_fallback_faces_and_labels`]:
     /// the author did not type those, so a list of them would say nothing.
     fn warn_uncovered(
         &mut self,
@@ -3264,10 +3299,7 @@ impl EmbedState {
     /// The characters of the built-in labels that neither a bundled font nor a
     /// fallback face registered so far draws.
     fn missing_label_chars(&mut self, media: &[(String, Arc<[u8]>)]) -> Vec<char> {
-        let labels: Vec<String> = built_in_labels(&self.course)
-            .into_iter()
-            .map(|(_, text)| text.to_owned())
-            .collect();
+        let labels = built_in_labels(&self.course);
         if labels.is_empty() {
             return Vec::new();
         }
@@ -3278,24 +3310,6 @@ impl EmbedState {
         // The scan reports the course's own text as well.
         missing.retain(|ch| labels.iter().any(|label| label.contains(*ch)));
         missing
-    }
-
-    /// A label with a character no font in the package draws would show an
-    /// empty box: the published course shows its English text instead.
-    fn publish_uncovered_labels_in_english(&mut self, media: &[(String, Arc<[u8]>)]) {
-        self.course.player.english_labels.clear();
-        let missing = self.missing_label_chars(media);
-        if missing.is_empty() {
-            return;
-        }
-        self.course.player.english_labels = built_in_labels(&self.course)
-            .into_iter()
-            .filter(|(_, text)| text.chars().any(|ch| missing.contains(&ch)))
-            .map(|(key, _)| key.to_owned())
-            .collect();
-        let language = coursecraft_course::player_label_language(self.course.language.as_deref());
-        self.fallback_warnings
-            .push(FontWarning::UncoveredLabels(language.to_owned()));
     }
 
     /// A free path for a fallback face of `family`, marked as used.
@@ -3469,10 +3483,11 @@ impl EmbedState {
 /// no course font (embedded, auto-embedded, or already-registered fallback)
 /// in `media` / `embedded` draws, in first-use order. Includes the player's
 /// labels, built in or set by the course, and the text of caption (`.vtt`)
-/// media. Whitespace and controls need no glyph.
+/// media. Whitespace and controls need no glyph. A package whose labels were
+/// published in English needs the font step again: a font may cover them now.
 #[must_use]
 pub fn course_needs_fallback_fonts(course: &Course, media: &[(String, Arc<[u8]>)]) -> bool {
-    !fallback_chars_needed(course, media, &[]).is_empty()
+    course.player.english_labels || !fallback_chars_needed(course, media, &[]).is_empty()
 }
 
 fn collect_marker_and_variable_text(course: &Course, texts: &mut Vec<String>) {
@@ -3596,16 +3611,19 @@ fn fallback_texts(course: &Course, media: &[(String, Arc<[u8]>)]) -> Vec<String>
     texts
 }
 
-/// The built-in player labels the course shows, by key. The English ones need
-/// no entry: the bundled fonts draw them.
-fn built_in_labels(course: &Course) -> Vec<(&'static str, &'static str)> {
-    if coursecraft_course::player_label_language(course.language.as_deref()) == "en" {
+/// The built-in player labels the course shows. The English ones need no
+/// entry: the bundled fonts draw them.
+fn built_in_labels(course: &Course) -> Vec<String> {
+    if course.player.english_labels
+        || coursecraft_course::player_label_language(course.language.as_deref()) == "en"
+    {
         return Vec::new();
     }
     coursecraft_course::CHROME_STRINGS
         .iter()
         .filter(|(key, _)| !course.strings.contains_key(*key))
-        .filter_map(|&(key, _)| Some((key, course.chrome_default(key)?)))
+        .filter_map(|(key, _)| course.chrome_default(key))
+        .map(ToOwned::to_owned)
         .collect()
 }
 
@@ -3615,11 +3633,7 @@ fn fallback_chars_needed(
     embedded: &[(FontFace, Vec<u8>)],
 ) -> Vec<char> {
     let mut texts = fallback_texts(course, media);
-    texts.extend(
-        built_in_labels(course)
-            .into_iter()
-            .map(|(_, text)| text.to_owned()),
-    );
+    texts.extend(built_in_labels(course));
     missing_chars(course, media, embedded, &texts)
 }
 
@@ -3671,11 +3685,7 @@ fn fallback_groups_needed(
     embedded: &[(FontFace, Vec<u8>)],
 ) -> Vec<FallbackGroupNeeded> {
     let mut texts = fallback_texts(course, media);
-    texts.extend(
-        built_in_labels(course)
-            .into_iter()
-            .map(|(_, text)| text.to_owned()),
-    );
+    texts.extend(built_in_labels(course));
     let mut groups: Vec<FallbackGroupNeeded> = Vec::new();
     visit_missing_styled(
         course,
@@ -4413,8 +4423,7 @@ pub fn auto_embed_fonts_with_media(
         }
     }
 
-    state.embed_fallback_faces(media, provider);
-    state.publish_uncovered_labels_in_english(media);
+    state.embed_fallback_faces_and_labels(media, provider);
 
     let mut warnings: Vec<_> = state
         .unembedded_families

@@ -1,9 +1,5 @@
 //! The course's labels in the player files that show text before the course
 //! loads: the launch page and the scripts that report a failed start.
-//!
-//! The browser draws these with its own fonts, so they are in the course's
-//! language even where the player falls back to English
-//! ([`PlayerSettings::english_labels`](coursecraft_course::PlayerSettings::english_labels)).
 
 use coursecraft_course::{Course, chrome_string_default};
 
@@ -16,11 +12,7 @@ const FAILURE_LITERAL: &str =
 /// The course's text for `key`. `None` when it is the English default (the
 /// player files already read well then) or blank.
 fn label<'c>(course: &'c Course, key: &str) -> Option<&'c str> {
-    let text = course
-        .strings
-        .get(key)
-        .map(String::as_str)
-        .or_else(|| course.chrome_default(key))?;
+    let text = course.chrome_string(key);
     (!text.trim().is_empty() && Some(text) != chrome_string_default(key)).then_some(text)
 }
 
@@ -137,11 +129,11 @@ mod tests {
     }
 
     #[test]
-    fn a_label_published_in_english_is_still_local_here() {
+    fn a_package_with_english_labels_starts_in_english_too() {
         let mut course = course(Some("ja"));
-        course.player.english_labels = vec!["reloadPage".into()];
-        let page = String::from_utf8(in_page(PAGE.as_bytes(), &course).unwrap()).unwrap();
-        let local = course.chrome_default("reloadPage").unwrap();
-        assert!(page.contains(&format!(">{local}</button>")));
+        assert!(in_page(PAGE.as_bytes(), &course).is_some());
+        course.player.english_labels = true;
+        assert!(in_page(PAGE.as_bytes(), &course).is_none());
+        assert!(in_script(GUARD.as_bytes(), &course).is_none());
     }
 }
