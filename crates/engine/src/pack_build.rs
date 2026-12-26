@@ -1092,6 +1092,7 @@ pub fn build_theme_pack<'a>(
         background_audio: None,
         text_styles: course.text_styles.clone(),
         comments: Vec::new(),
+        languages: Vec::new(),
         resources: Vec::new(),
         glossary: Vec::new(),
         quizzes: Vec::new(),

@@ -14,6 +14,8 @@
 //! run stays open from the one to the other. A unit whose pairs do not match
 //! counts as missing its target.
 
+use std::collections::BTreeMap;
+
 use coursecraft_course::Course;
 use quick_xml::events::{BytesStart, Event};
 use quick_xml::reader::Reader;
@@ -21,8 +23,8 @@ use quick_xml::reader::Reader;
 use crate::xliff::{
     MAX_DEPTH, MAX_UNITS, MAX_XLIFF_BYTES, ParsedText, Section, UnitBuilder, XliffDocument,
     XliffError, XliffUnit, attribute, check_export_unit_size, collect_units, export_unit_bytes,
-    local_name, reject_control_chars, reject_declarations, resolve_reference, run_index,
-    xml_safe_text,
+    local_name, parse_marked_text, reject_control_chars, reject_declarations, resolve_reference,
+    run_index, xml_safe_text,
 };
 
 /// XLIFF 2.0 namespace.
@@ -34,6 +36,20 @@ pub const XLIFF2_NS: &str = "urn:oasis:names:tc:xliff:document:2.0";
 /// Returns [`XliffError::ExportUnitTooLarge`] naming a unit the importer would
 /// refuse.
 pub fn export_xliff2(course: &Course, target_language: &str) -> Result<String, XliffError> {
+    fill_xliff2(course, target_language, &BTreeMap::new())
+}
+
+/// [`export_xliff2`] with the targets in `targets` (unit id to text in marker
+/// form) filled in; the other units have none.
+///
+/// # Errors
+/// As [`export_xliff2`], and [`XliffError::Xml`] for a target whose markers do
+/// not parse.
+pub fn fill_xliff2(
+    course: &Course,
+    target_language: &str,
+    targets: &BTreeMap<String, String>,
+) -> Result<String, XliffError> {
     let source_language = escape(course.language.as_deref().unwrap_or("en"));
     let target_language = escape(target_language);
     let units = collect_units(course);
@@ -43,7 +59,12 @@ pub fn export_xliff2(course: &Course, target_language: &str) -> Result<String, X
          <file id=\"f1\" original=\"course.json\">\n"
     );
     for (index, unit) in units.iter().enumerate() {
-        check_export_unit_size(&unit.id, export_unit_bytes(unit, None))?;
+        let target = targets
+            .get(&unit.id)
+            .filter(|text| !text.trim().is_empty())
+            .map(|text| parse_marked_text(text))
+            .transpose()?;
+        check_export_unit_size(&unit.id, export_unit_bytes(unit, target.as_ref()))?;
         let number = index.saturating_add(1);
         // Written by hand: white space inside <source> is part of the text, so
         // nothing may be indented there.
@@ -55,14 +76,30 @@ pub fn export_xliff2(course: &Course, target_language: &str) -> Result<String, X
                 .collect(),
             None => escape(unit.text),
         };
+        let target = target.map_or_else(String::new, |target| {
+            format!(
+                "\n        <target xml:space=\"preserve\">{}</target>",
+                marked_as_pc(&target)
+            )
+        });
         out.push_str(&format!(
             "    <unit id=\"u{number}\" name=\"{}\">\n      <segment>\n        \
-             <source xml:space=\"preserve\">{source}</source>\n      </segment>\n    </unit>\n",
+             <source xml:space=\"preserve\">{source}</source>{target}\n      </segment>\n    </unit>\n",
             escape(&unit.id)
         ));
     }
     out.push_str("  </file>\n</xliff>\n");
     Ok(out)
+}
+
+fn marked_as_pc(text: &ParsedText) -> String {
+    text.segments
+        .iter()
+        .map(|segment| match segment.run {
+            Some(run) => format!("<pc id=\"r{run}\">{}</pc>", escape(&segment.text)),
+            None => escape(&segment.text),
+        })
+        .collect()
 }
 
 fn escape(text: &str) -> String {

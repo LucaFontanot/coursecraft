@@ -805,6 +805,22 @@ pub fn show_canvas_and_layers(editor: &mut Editor, ui: &mut Ui) {
             media_fp,
         )
     });
+    // The canvas in another language of the course draws that course.
+    let translated = if themed.is_none() {
+        editor
+            .ui
+            .course
+            .languages
+            .canvas_course(&editor.session.course, editor.session.revision)
+    } else {
+        None
+    };
+    let dragged_translated = translated
+        .as_deref()
+        .filter(|_| drag_preview_seq.is_some())
+        .and_then(|course| course.slide(&editor.selection.slide))
+        .map(|shown| crate::languages::dragged_with_texts(slide, shown));
+    let themed = themed.or(translated);
     let hover_preview_key = active_hover.as_ref().and_then(|target| match target {
         crate::hover_preview::HoverTarget::Transition(_) => None,
         other => Some(other.key()),
@@ -869,6 +885,7 @@ pub fn show_canvas_and_layers(editor: &mut Editor, ui: &mut Ui) {
             .as_deref()
             .and_then(|c| c.slide(&editor.selection.slide).map(|s| (c, s)));
         let (drawn_course, drawn_slide) = themed_slide.unwrap_or((&editor.session.course, slide));
+        let drawn_slide = dragged_translated.as_ref().unwrap_or(drawn_slide);
         let mut composed = coursecraft_render::compose_authoring_layers_with_override(
             drawn_course,
             drawn_slide,
@@ -1758,6 +1775,7 @@ pub fn show_canvas_and_layers(editor: &mut Editor, ui: &mut Ui) {
         }
 
         draw_inline_edit(editor, ui, &t);
+        crate::languages::show_on_canvas(editor, ui, &t);
     });
     if let Some(comment_id) = clicked_comment_pin
         && let Some(comment) = editor.session.course.comment(&comment_id).cloned()

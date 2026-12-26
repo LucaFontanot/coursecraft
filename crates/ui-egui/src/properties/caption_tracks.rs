@@ -38,7 +38,8 @@ pub(super) fn show_caption_track_rows(
 ) {
     let tracks = obj.kind.caption_tracks();
     for track in tracks {
-        inspector_row(ui, language_own_name(&track.language), |ui| {
+        let language = language_own_name(&track.language).unwrap_or(&track.language);
+        inspector_row(ui, language, |ui| {
             show_track(ui, &mut props.caption_tracks, slide_id, obj, track, actions);
         });
     }
@@ -59,7 +60,7 @@ pub(super) fn show_caption_track_rows(
                 .selected_text(crate::tl!("Common languages"))
                 .show_ui(ui, |ui| {
                     for (_, tag) in COMMON_LANGUAGES {
-                        let name = format!("{} ({tag})", language_own_name(tag));
+                        let name = format!("{} ({tag})", language_own_name(tag).unwrap_or(tag));
                         if ui
                             .selectable_label(rows.new_language == *tag, name)
                             .clicked()
@@ -115,7 +116,7 @@ fn show_track(
                 .id_salt(("caption_track_name", track.language.as_str()))
                 .char_limit(MAX_CAPTION_TRACK_NAME_CHARS)
                 .desired_width(110.0)
-                .hint_text(language_own_name(&track.language)),
+                .hint_text(language_own_name(&track.language).unwrap_or(&track.language)),
         )
         .on_hover_text(crate::tl!("The name the learner sees in the player"));
         let set = |src: Json, name: &str| {

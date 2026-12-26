@@ -697,6 +697,8 @@ fn test_cli_showcase_publish_includes_media_and_manifest() {
             out: Some(zip_out.clone()),
             out_dir: Some(out_dir.clone()),
             standard: StandardArg::Scorm12,
+            language: None,
+            each_language: false,
         },
     })
     .expect("run publish cmd");
@@ -763,6 +765,8 @@ fn m109_s5_cli_publish_of_unencodable_cut_video_names_clip_slide_and_fix() {
             out: Some(zip_out.clone()),
             out_dir: None,
             standard: StandardArg::Scorm12,
+            language: None,
+            each_language: false,
         },
     })
     .expect_err("publish stops instead of shipping the original clip");
@@ -795,6 +799,8 @@ fn test_cli_publish_lti_has_marker_and_no_manifest() {
             out: Some(zip_out.clone()),
             out_dir: Some(out_dir.clone()),
             standard: StandardArg::Lti,
+            language: None,
+            each_language: false,
         },
     })
     .expect("run publish lti");
@@ -1062,6 +1068,8 @@ fn m105_b1_publish_cli(
             out: None,
             out_dir: Some(out_dir.to_path_buf()),
             standard,
+            language: None,
+            each_language: false,
         },
     })
 }
@@ -1665,6 +1673,7 @@ fn cli_import_xliff_writes_a_copy_and_preserves_the_language() {
         cmd: Cmd::ImportXliff {
             course: course.clone(),
             xliff,
+            language: None,
             out: out.clone(),
         },
     })
@@ -1717,7 +1726,12 @@ fn cli_import_xliff_exits_one_when_a_source_changed() {
     .expect("write xlf");
     let out = dir.join("translated.json");
     let code = run(Cli {
-        cmd: Cmd::ImportXliff { course, xliff, out },
+        cmd: Cmd::ImportXliff {
+            course,
+            xliff,
+            language: None,
+            out,
+        },
     })
     .expect("import runs");
     assert_eq!(code, ExitCode::from(1));
@@ -1751,6 +1765,7 @@ fn cli_import_xliff_error_names_the_unit() {
         cmd: Cmd::ImportXliff {
             course: course_path,
             xliff,
+            language: None,
             out: out.clone(),
         },
     })
@@ -1777,6 +1792,7 @@ fn cli_import_xliff_keeps_media_in_a_ccraft() {
         cmd: Cmd::ImportXliff {
             course: input.clone(),
             xliff,
+            language: None,
             out: out.clone(),
         },
     })
@@ -2634,6 +2650,8 @@ fn test_cli_publish_missing_player_mentions_build_player() {
             out: Some(out_zip),
             out_dir: None,
             standard: StandardArg::Scorm12,
+            language: None,
+            each_language: false,
         },
     });
     if !crate::is_valid_player_dir(Path::new("target/player-dist")) {
@@ -3556,6 +3574,8 @@ fn m54_i11_publish_out_dir_removes_stale_files_across_standard_switch() {
                 out: None,
                 out_dir: Some(target_dir.to_path_buf()),
                 standard,
+                language: None,
+                each_language: false,
             },
         })
         .expect("run publish");
@@ -3645,6 +3665,8 @@ fn m54_i11_publish_zip_writes_atomically_without_leaving_temp_files() {
             out: Some(zip_out.clone()),
             out_dir: None,
             standard: StandardArg::Web,
+            language: None,
+            each_language: false,
         },
     })
     .expect("run publish zip");

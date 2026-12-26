@@ -861,7 +861,7 @@ pub fn show_captions_editor_window(editor: &mut Editor, ctx: &egui::Context) {
             let state = &mut editor.ui.captions_editor;
 
             if let Some(language) = &state.language {
-                ui.label(coursecraft_course::language_own_name(language));
+                ui.label(coursecraft_course::language_own_name(language).unwrap_or(language));
             }
             ui.horizontal_wrapped(|ui| {
                 if state.playing {

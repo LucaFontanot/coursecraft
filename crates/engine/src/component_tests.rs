@@ -26,7 +26,7 @@ fn add(s: &mut Session, slide: &str, id: &str, kind: Json, x: i32) {
 
 /// `box` and `words` on slide1, made the component `component1`; its first copy is the group
 /// returned.
-fn with_component() -> (Session, String) {
+pub(crate) fn with_component() -> (Session, String) {
     let mut s = Session::blank("Components");
     ok(&mut s, "slide.add", json!({ "id": "two", "title": "Two" }));
     add(
@@ -516,6 +516,31 @@ fn a_copy_that_does_not_fit_its_component_is_detached() {
     assert_eq!(pasted["detached"], 1);
     assert!(slide(&s, "two").component_copies.is_empty());
     assert_eq!(slide(&s, "two").objects.len(), 2);
+}
+
+#[test]
+fn a_pasted_layer_keeps_its_copies_linked() {
+    let (mut s, _) = with_component();
+    let here = slide(&s, "slide1").clone();
+    let components = s.course.components.clone();
+    let pasted = ok(
+        &mut s,
+        "layer.paste",
+        json!({
+            "slide": "two",
+            "layer": { "id": "layer", "name": "Layer", "objects": here.objects },
+            "component_copies": here.component_copies,
+            "components": components,
+        }),
+    );
+    assert_eq!(pasted["detached"], 0);
+    let two = slide(&s, "two");
+    assert_eq!(two.component_copies.len(), 1);
+    let parts: Vec<&String> = two.component_copies[0].parts.values().collect();
+    let layer = &two.layers[0];
+    assert_eq!(parts.len(), layer.objects.len());
+    assert!(layer.objects.iter().all(|o| parts.contains(&&o.id)));
+    assert_eq!(two.objects.len(), 0);
 }
 
 #[test]

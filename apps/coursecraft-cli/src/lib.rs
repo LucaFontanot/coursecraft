@@ -33,6 +33,7 @@ mod batch_tests;
 pub(crate) mod bench_speech;
 #[cfg(test)]
 mod bench_speech_tests;
+mod languages;
 #[cfg(test)]
 mod m104_s9_tests;
 #[cfg(test)]
@@ -400,6 +401,28 @@ enum Cmd {
         /// Standard to publish for.
         #[arg(long, value_enum, default_value = "scorm12")]
         standard: StandardArg,
+        /// Publish one language of the course alone, the main one or a further
+        /// one. Without it, a course in several languages goes into one
+        /// package, and learners choose.
+        #[arg(long, conflicts_with = "each_language")]
+        language: Option<String>,
+        /// Publish one package per language: the language's tag goes into the
+        /// zip's name, and names a folder in `--out-dir`.
+        #[arg(long)]
+        each_language: bool,
+    },
+    /// Write a copy of a course in one of its languages, to check, render,
+    /// test or export it as a course in one language.
+    #[command(name = "one-language")]
+    OneLanguage {
+        /// Path to course.json or .ccraft archive.
+        course: PathBuf,
+        /// The language: the main one or a further one.
+        #[arg(long)]
+        language: String,
+        /// Output course.json, .ccraft or directory (never the input).
+        #[arg(short, long)]
+        out: PathBuf,
     },
     /// Import a Storyline (.story) project into a .ccraft project or a folder
     /// (experimental: partial support).
@@ -512,6 +535,10 @@ enum Cmd {
         course: PathBuf,
         /// Input translation file.
         xliff: PathBuf,
+        /// Further language of the course the file goes into. Without it, the
+        /// file's own target language, when the course has it.
+        #[arg(long)]
+        language: Option<String>,
         /// Output course.json, .ccraft or directory (never the input).
         #[arg(short, long)]
         out: PathBuf,
@@ -2007,6 +2034,19 @@ fn run_publish(
     standard: StandardArg,
     index: Option<&coursecraft_media::system_fonts::SystemFontIndex>,
 ) -> Res<ExitCode> {
+    run_publish_in(None, course, player, out, out_dir, standard, index)
+}
+
+/// [`run_publish`] of one language of the course alone, when one is given.
+fn run_publish_in(
+    language: Option<&str>,
+    course: PathBuf,
+    player: Option<PathBuf>,
+    out: Option<PathBuf>,
+    out_dir: Option<PathBuf>,
+    standard: StandardArg,
+    index: Option<&coursecraft_media::system_fonts::SystemFontIndex>,
+) -> Res<ExitCode> {
     if out.is_none() && out_dir.is_none() {
         return Err("at least one of -o/--out or --out-dir is required".to_string());
     }
@@ -2044,6 +2084,12 @@ fn run_publish(
             "cannot publish: course has {errors} validation error(s)"
         ));
     }
+
+    languages::check(&c, language)?;
+    let c = match language {
+        Some(tag) => languages::in_language(&c, tag)?,
+        None => c,
+    };
 
     let player_files = collect_player_files(&player)?;
 
@@ -3083,12 +3129,26 @@ fn print_import_report(report: &coursecraft_format::xliff::ImportReport) {
     }
 }
 
-fn run_import_xliff(course: PathBuf, xliff: PathBuf, out: PathBuf) -> Res<ExitCode> {
+fn run_import_xliff(
+    course: PathBuf,
+    xliff: PathBuf,
+    language: Option<&str>,
+    out: PathBuf,
+) -> Res<ExitCode> {
     refuse_input_as_output(&course, &out)?;
     let loaded = load_project_any(&course)?;
     let bytes = std::fs::read(&xliff).map_err(|e| format!("{}: {e}", xliff.display()))?;
     let doc = parse_translation(&bytes).map_err(|e| format!("{}: {e}", xliff.display()))?;
-    let (translated, report) = coursecraft_format::xliff::apply_xliff(&loaded.course, &doc);
+    let target = coursecraft_format::languages::import_target(&loaded.course, language, &doc)
+        .map_err(|e| e.to_string())?;
+    let (translated, report) = if let Some(tag) = &target {
+        let mut course = loaded.course.clone();
+        let report = coursecraft_format::languages::import_language(&mut course, tag, &doc)
+            .map_err(|e| e.to_string())?;
+        (course, report)
+    } else {
+        coursecraft_format::xliff::apply_xliff(&loaded.course, &doc)
+    };
     if let Some(issue) = translated
         .validate()
         .into_iter()
@@ -3102,6 +3162,9 @@ fn run_import_xliff(course: PathBuf, xliff: PathBuf, out: PathBuf) -> Res<ExitCo
         ));
     }
     write_course_output(&out, &translated, &loaded.media)?;
+    if let Some(tag) = &target {
+        println!("Language: {tag}. The main language stays as it was.");
+    }
     print_import_report(&report);
     let skipped = !report.source_changed.is_empty() || !report.placeholder_mismatch.is_empty();
     Ok(if skipped {
@@ -4401,6 +4464,9 @@ fn validate_issues(course: &Path) -> Res<Vec<Issue>> {
             .map(|w| issue(Severity::Warning, "/fonts", w)),
     );
     issues.extend(glyph_issues(&located));
+    let provider = provider.map(|p| p as &dyn coursecraft_render::SystemFontProvider);
+    let more = languages::issues(&c, &scan_media, provider, &issues);
+    issues.extend(more);
     Ok(issues)
 }
 
@@ -5194,7 +5260,24 @@ fn run(cli: Cli) -> Res<ExitCode> {
             out,
             out_dir,
             standard,
-        } => run_publish(course, player, out, out_dir, standard, None),
+            language,
+            each_language,
+        } => languages::publish(
+            &languages::Publish {
+                course,
+                player,
+                out,
+                out_dir,
+                standard,
+            },
+            language.as_deref(),
+            each_language,
+        ),
+        Cmd::OneLanguage {
+            course,
+            language,
+            out,
+        } => languages::one_language(&course, &language, &out),
         Cmd::ImportPptx { deck, out } => run_import_pptx(deck, out),
         Cmd::ImportStory { project, out } => run_import_story(project, out),
         Cmd::ImportScorm { package, out } => run_import_scorm(package, out),
@@ -5245,7 +5328,12 @@ fn run(cli: Cli) -> Res<ExitCode> {
             format,
             out,
         } => run_export_xliff(course, target_language, &format, out),
-        Cmd::ImportXliff { course, xliff, out } => run_import_xliff(course, xliff, out),
+        Cmd::ImportXliff {
+            course,
+            xliff,
+            language,
+            out,
+        } => run_import_xliff(course, xliff, language.as_deref(), out),
         Cmd::Render {
             course,
             slide,

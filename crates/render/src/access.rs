@@ -403,9 +403,11 @@ pub fn dom_key_action(
         && (slide_arrow
             || matches!(key, Key::Home | Key::End | Key::Escape)
             || LETTER_KEYS.contains(&key));
-    // The caption menu's rows are walked with Up and Down from its button.
-    let caption_menu_key = matches!(target, FocusTarget::Chrome(ChromeButton::CaptionStyle))
-        && matches!(key, Key::ArrowUp | Key::ArrowDown);
+    // A menu's rows are walked with Up and Down from its button.
+    let caption_menu_key = matches!(
+        target,
+        FocusTarget::Chrome(ChromeButton::CaptionStyle | ChromeButton::Language)
+    ) && matches!(key, Key::ArrowUp | Key::ArrowDown);
     let text_key = role == AccessRole::TextBox && key == Key::Enter;
     let input_key = matches!(
         role,
@@ -3427,6 +3429,17 @@ fn target_node(
                     None,
                     None,
                 ),
+                ChromeButton::Language => (
+                    course.chrome_string("courseLanguage").to_owned(),
+                    frame
+                        .chrome_rect(button)
+                        .or_else(|| frame.strip_rect())
+                        .unwrap_or(Rect::NOTHING),
+                    AccessRole::Button,
+                    Some(frame.languages.announced_name().to_owned()),
+                    None,
+                    None,
+                ),
                 ChromeButton::Outline => (
                     course.chrome_string("courseOutline").to_owned(),
                     frame
@@ -3652,8 +3665,11 @@ fn target_node(
                 options,
                 checked: None,
                 pressed,
-                expanded: matches!(button, ChromeButton::CaptionStyle)
-                    .then(|| frame.caption_menu_open()),
+                expanded: match button {
+                    ChromeButton::CaptionStyle => Some(frame.caption_menu_open()),
+                    ChromeButton::Language => Some(frame.languages.is_open()),
+                    _ => None,
+                },
                 hint,
                 parent: None,
                 labelled_by: None,
@@ -3680,6 +3696,7 @@ fn chrome_key(button: &ChromeButton) -> String {
         ChromeButton::Volume => "volume".to_owned(),
         ChromeButton::Captions => "captions".to_owned(),
         ChromeButton::CaptionStyle => "caption-style".to_owned(),
+        ChromeButton::Language => "language".to_owned(),
         ChromeButton::Outline => "outline".to_owned(),
         ChromeButton::Previous => "previous".to_owned(),
         ChromeButton::Next => "next".to_owned(),

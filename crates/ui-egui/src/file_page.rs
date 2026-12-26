@@ -702,6 +702,15 @@ fn section_detail(
         FileSection::Translation => {
             if choice(
                 ui,
+                "Languages…",
+                "Translations inside the course, for learners to choose from.",
+                true,
+                "",
+            ) {
+                *pick = Some(Pick::Run(Editor::open_languages));
+            }
+            if choice(
+                ui,
                 "Export Translation…",
                 "The course text as XLIFF or CSV for a translator.",
                 desktop,
@@ -716,7 +725,9 @@ fn section_detail(
                 desktop,
                 disabled,
             ) {
-                *pick = Some(Pick::Request(EditorRequest::ImportTranslation));
+                *pick = Some(Pick::Request(EditorRequest::ImportTranslation {
+                    language: None,
+                }));
             }
             if choice(
                 ui,

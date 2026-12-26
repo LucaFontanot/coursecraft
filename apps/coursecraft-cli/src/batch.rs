@@ -587,6 +587,7 @@ fn build_publish(
             "cannot publish: course has {errors} validation error(s)"
         ));
     }
+    crate::languages::check(&edited.course, None)?;
     let (published_course, embedded_map): (Cow<'_, Course>, HashMap<String, Arc<[u8]>>) =
         if needs_system_font_scan_with_media(&edited.course, &edited.media) {
             let index = job.font_index.get_or_init(SystemFontIndex::scan_default);

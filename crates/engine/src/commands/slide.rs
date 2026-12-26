@@ -10,6 +10,7 @@ use coursecraft_course::{
     SlideTarget, TextRun, TextStyle, Theme, TimelineTarget, Timing, Transition, Trigger, VAlign,
     Value,
 };
+use coursecraft_format::languages::{languages_of_slide, paste_slide_languages};
 use serde_json::{Value as Json, json};
 
 use super::{
@@ -697,7 +698,12 @@ pub(super) fn slide_duplicate(s: &mut Session, p: &Json) -> Result<Json> {
     }
     let new_id = copy.slide.id.clone();
     let after = after.as_deref().or(Some(sid.as_str()));
+    let original = s.course.slide(&sid).cloned();
     insert_slide_after(s, copy.slide, None, after)?;
+    if let Some(original) = original {
+        let languages = languages_of_slide(&s.course, &original);
+        paste_slide_languages(&mut s.course, &original, &new_id, &languages);
+    }
     if let Some(guides) = s.course.editor.slide_guides.get(&sid).cloned() {
         s.course.editor.slide_guides.insert(new_id.clone(), guides);
     }
@@ -712,6 +718,10 @@ pub(super) fn slide_paste(s: &mut Session, p: &Json) -> Result<Json> {
     let after: Option<String> = opt(C, p, "after")?;
     let mut source: Slide = req(C, p, "slide")?;
     let old_id = source.id.clone();
+    // Its translations and files in the languages of the course it came from.
+    let languages: Vec<coursecraft_course::CourseLanguage> =
+        opt(C, p, "languages")?.unwrap_or_default();
+    let copied = (!languages.is_empty()).then(|| source.clone());
     // The layout the slide used where it came from, and that layout's slide master.
     let layouts: Vec<Slide> = opt(C, p, "layouts")?.unwrap_or_default();
     // The guides that were on this slide alone.
@@ -772,6 +782,9 @@ pub(super) fn slide_paste(s: &mut Session, p: &Json) -> Result<Json> {
     }
     let new_id = copy.slide.id.clone();
     insert_slide_after(s, copy.slide, scene.as_deref(), after.as_deref())?;
+    if let Some(copied) = copied {
+        paste_slide_languages(&mut s.course, &copied, &new_id, &languages);
+    }
     let room = super::course::MAX_GUIDES.saturating_sub(s.course.editor.guides.len());
     guides.truncate(room);
     if !guides.is_empty() {

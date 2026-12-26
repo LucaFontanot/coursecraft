@@ -15,6 +15,8 @@
 //! The file starts with a byte order mark so that spreadsheets read it as
 //! UTF-8. Import also takes `;` and tab as separators.
 
+use std::collections::BTreeMap;
+
 use coursecraft_course::Course;
 
 use crate::review_csv::{
@@ -34,6 +36,19 @@ const RUNS: &str = "runs";
 /// Returns [`XliffError::ExportUnitTooLarge`] naming a unit the importer would
 /// refuse.
 pub fn export_translation_csv(course: &Course) -> Result<String, XliffError> {
+    fill_translation_csv(course, &BTreeMap::new())
+}
+
+/// [`export_translation_csv`] with the targets in `targets` (unit id to text in
+/// marker form) filled in.
+///
+/// # Errors
+/// As [`export_translation_csv`], and [`XliffError::Xml`] for a target whose
+/// markers do not parse.
+pub fn fill_translation_csv(
+    course: &Course,
+    targets: &BTreeMap<String, String>,
+) -> Result<String, XliffError> {
     let mut out = String::from('\u{feff}');
     append_row(
         &mut out,
@@ -46,12 +61,14 @@ pub fn export_translation_csv(course: &Course) -> Result<String, XliffError> {
         } else {
             ("", xml_safe_text(unit.text))
         };
+        let target = match targets.get(&unit.id) {
+            Some(target) if unit.runs.is_some() => target.clone(),
+            Some(target) => parse_marked_text(target)?.text(),
+            None => String::new(),
+        };
         // The markers count: import measures the cell as written.
-        check_export_unit_size(&unit.id, source.len())?;
-        append_row(
-            &mut out,
-            &[marked.id, format.to_owned(), source, String::new()],
-        );
+        check_export_unit_size(&unit.id, source.len().saturating_add(target.len()))?;
+        append_row(&mut out, &[marked.id, format.to_owned(), source, target]);
     }
     Ok(out)
 }

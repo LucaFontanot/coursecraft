@@ -1363,6 +1363,7 @@ fn show_status_right_strip(editor: &mut Editor, ui: &mut Ui, p: &coursecraft_ren
     if draw_status_pill(ui, &size_text, &size_a11y, &size_hover, 96.0, p) {
         editor.open_slide_size_dialog();
     }
+    crate::languages::show_status(editor, ui);
 
     let theme_name = tl!(crate::ribbon::gallery::active_theme_name(
         &editor.session.course.theme

@@ -171,7 +171,10 @@ pub enum EditorRequest {
         target_language: String,
         format: coursecraft_format::translation::TranslationFormat,
     },
-    ImportTranslation,
+    ImportTranslation {
+        /// The further language it goes into; `None` lets the file say.
+        language: Option<String>,
+    },
     /// Find and read the spelling dictionary for a course language, away from
     /// the interface thread, and answer with `Editor::set_dictionary` (desktop
     /// only; sent only after `Editor::enable_dictionary_files`).

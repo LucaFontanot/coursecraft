@@ -17,7 +17,7 @@ use std::collections::{BTreeSet, HashMap};
 use std::sync::Arc;
 
 use base64::Engine as _;
-use coursecraft_course::{MediaRole, Object, Slide};
+use coursecraft_course::{CourseLanguage, MediaRole, Object, Slide};
 
 use crate::Editor;
 
@@ -35,6 +35,9 @@ pub trait ClipboardMediaStash: Send + Sync {
     /// The bytes kept under `key`, refusing anything longer than `max_len`.
     fn get(&self, key: &str, max_len: usize) -> Option<Vec<u8>>;
 }
+
+/// What the further languages hold for the copied slides, by slide id.
+pub type SlideLanguages = std::collections::BTreeMap<String, Vec<CourseLanguage>>;
 
 /// Most media bytes written inline into the clipboard text, in total.
 pub const MAX_INLINE_MEDIA_BYTES: usize = 8 * 1024 * 1024;
@@ -171,10 +174,13 @@ pub fn for_objects(editor: &Editor, objects: &[Object]) -> Vec<ClipMedia> {
 
 /// The media files `slides` use, with their bytes.
 #[must_use]
-pub fn for_slides(editor: &Editor, slides: &[Slide]) -> Vec<ClipMedia> {
+pub fn for_slides(editor: &Editor, slides: &[Slide], languages: &SlideLanguages) -> Vec<ClipMedia> {
     collect(editor, |visit| {
         for slide in slides {
             coursecraft_course::visit_slide_media(slide, visit);
+        }
+        for language in languages.values().flatten() {
+            coursecraft_course::visit_language_media(language, visit);
         }
     })
 }
@@ -417,10 +423,18 @@ pub fn bring_in_for_objects(
 }
 
 /// Add the media files referenced by `slides` that this project lacks.
-pub fn bring_in_for_slides(editor: &mut Editor, media: &[ClipMedia], slides: &[Slide]) -> Imported {
+pub fn bring_in_for_slides(
+    editor: &mut Editor,
+    media: &[ClipMedia],
+    slides: &[Slide],
+    languages: &SlideLanguages,
+) -> Imported {
     let (used_keys, used_folders, recordings) = collect_refs(|visit| {
         for slide in slides {
             coursecraft_course::visit_slide_media(slide, visit);
+        }
+        for language in languages.values().flatten() {
+            coursecraft_course::visit_language_media(language, visit);
         }
     });
     bring_in_used(editor, media, &used_keys, &used_folders, &recordings)
@@ -657,6 +671,21 @@ pub fn rename_in_slides(slides: &mut [Slide], renames: &HashMap<String, String>)
     }
     for slide in slides {
         crate::rewrite_slide_media_srcs(slide, renames);
+    }
+}
+
+/// Point the files of the languages at the names [`bring_in_for_slides`] gave.
+pub fn rename_in_languages(languages: &mut SlideLanguages, renames: &HashMap<String, String>) {
+    let files = languages
+        .values_mut()
+        .flatten()
+        .flat_map(|language| language.media.values_mut());
+    for file in files {
+        for src in std::iter::once(&mut file.src).chain(&mut file.source) {
+            if let Some(new) = renames.get(src.as_str()) {
+                src.clone_from(new);
+            }
+        }
     }
 }
 

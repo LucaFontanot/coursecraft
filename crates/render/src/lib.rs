@@ -328,8 +328,9 @@ pub use path_geometry::{
 };
 pub use player_frame::{
     CAPTION_LANGUAGE_HEADER_KEY, CaptionMenuView, ChromePalette, FrameOutput, FrameOverlays,
-    PlayerFrame, caption_menu_choice_keys, caption_menu_header_keys, is_choice_index_selected,
-    layout_docks_sidebar, show_loading, show_loading_text,
+    LanguageChoice, LanguagePicker, PlayerFrame, caption_menu_choice_keys,
+    caption_menu_header_keys, is_choice_index_selected, layout_docks_sidebar, show_loading,
+    show_loading_text,
 };
 pub use shape_fill::{
     StrokeJoin, even_odd_area, fill_contours, stroke_contours, stroke_contours_pattern,

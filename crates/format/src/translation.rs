@@ -4,16 +4,19 @@
 //! [`apply_xliff`](crate::xliff::apply_xliff) applies them all with one set of
 //! rules. The format of a file is found from its content, never its name.
 
+use std::collections::BTreeMap;
+
 use coursecraft_course::Course;
 use quick_xml::events::Event;
 use quick_xml::reader::Reader;
 
+use crate::languages::{TextState, language_texts};
 use crate::review_csv::decode_text;
-use crate::translation_csv::{export_translation_csv, parse_translation_csv};
+use crate::translation_csv::{fill_translation_csv, parse_translation_csv};
 use crate::xliff::{
-    MAX_XLIFF_BYTES, XliffDocument, XliffError, attribute, export_xliff, local_name, parse_xliff,
+    MAX_XLIFF_BYTES, XliffDocument, XliffError, attribute, fill_xliff, local_name, parse_xliff,
 };
-use crate::xliff2::{export_xliff2, parse_xliff2};
+use crate::xliff2::{fill_xliff2, parse_xliff2};
 
 #[cfg(test)]
 mod tests;
@@ -59,17 +62,26 @@ impl TranslationFormat {
 /// Every learner-visible string of `course` in `format`. CSV carries no
 /// language, so `target_language` is not written there.
 ///
+/// When `target_language` is a further language of the course, the texts that
+/// are translated, and not out of date, have their translation as the target.
+///
 /// # Errors
-/// As [`export_xliff`].
+/// As [`fill_xliff`].
 pub fn export_translation(
     course: &Course,
     target_language: &str,
     format: TranslationFormat,
 ) -> Result<String, XliffError> {
+    let done: BTreeMap<String, String> = language_texts(course, target_language)
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|text| text.state == TextState::Translated)
+        .filter_map(|text| Some((text.id, text.text?)))
+        .collect();
     match format {
-        TranslationFormat::Xliff12 => export_xliff(course, target_language),
-        TranslationFormat::Xliff2 => export_xliff2(course, target_language),
-        TranslationFormat::Csv => export_translation_csv(course),
+        TranslationFormat::Xliff12 => fill_xliff(course, target_language, &done),
+        TranslationFormat::Xliff2 => fill_xliff2(course, target_language, &done),
+        TranslationFormat::Csv => fill_translation_csv(course, &done),
     }
 }
 

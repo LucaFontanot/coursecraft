@@ -119,6 +119,9 @@ pub mod insert_slide_dialog;
 pub mod insert_text;
 pub mod interaction_gallery;
 pub mod interaction_insert;
+pub mod languages;
+#[cfg(test)]
+mod languages_tests;
 pub mod layers;
 #[cfg(test)]
 mod m83b_bullet_ui_tests;
@@ -4708,7 +4711,7 @@ impl Editor {
     fn match_published_labels(&self, preview: &mut Preview) {
         if self.system_font_provider.is_none() {
             preview.course.player.english_labels =
-                coursecraft_publish::labels_need_english(&self.session.course, &self.media);
+                coursecraft_publish::labels_need_english(&preview.course, &self.media);
         }
     }
 
@@ -4734,7 +4737,7 @@ impl Editor {
     pub fn open_preview_at(&mut self, slide: Option<&str>) {
         self.exit_edit_state();
         let slide = slide.filter(|id| self.session.course.bank_slide(id).is_none());
-        let mut preview = Preview::new(&self.session.course, slide);
+        let mut preview = Preview::new(&self.shown_course(), slide);
         self.match_published_labels(&mut preview);
         preview.frame.reduced_motion = self.reduced_motion;
         preview.set_initial_size(self.ui.preview_size);
@@ -4754,9 +4757,9 @@ impl Editor {
             && self.session.course.bank_slide(slide_id).is_none()
             && self.session.course.play_slide(slide_id).is_some();
         let mut preview = if is_scene_slide {
-            Preview::new_from_slide(&self.session.course, slide_id)
+            Preview::new_from_slide(&self.shown_course(), slide_id)
         } else {
-            Preview::new(&self.session.course, None)
+            Preview::new(&self.shown_course(), None)
         };
         self.match_published_labels(&mut preview);
         preview.frame.reduced_motion = self.reduced_motion;
@@ -4785,9 +4788,9 @@ impl Editor {
             .cloned()
             .collect();
         let mut preview = if filtered.is_empty() {
-            Preview::new(&self.session.course, None)
+            Preview::new(&self.shown_course(), None)
         } else {
-            Preview::new_subset_from(&self.session.course, Some(&filtered), start_slide)
+            Preview::new_subset_from(&self.shown_course(), Some(&filtered), start_slide)
         };
         self.match_published_labels(&mut preview);
         preview.frame.reduced_motion = self.reduced_motion;

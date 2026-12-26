@@ -22,6 +22,19 @@
 
 5. If a text box overflows, fix it with `object.set_autofit` (`"autofit": "shrink"`) or widen it with `object.update`, run the script, and render again.
 
+## Keep the languages in one course
+
+Add the language to the course first, then import into it: the main texts stay, and learners choose the language in the player.
+
+```sh
+coursecraft-cli import-xliff course.ccraft course.fr.xlf --language fr -o course2.ccraft
+coursecraft-cli validate course2.ccraft
+coursecraft-cli one-language course2.ccraft --language fr -o course.fr.ccraft
+coursecraft-cli render course.fr.ccraft --slide s-intro -o fr-s-intro.png
+```
+
+Add a language with `language.add` (`{"language": "fr"}`) in a script. `language.report` lists what is not translated or out of date. `publish` writes one package with every language, `publish --each-language` one package each.
+
 ## Sample courses in other scripts
 
 Three small safety courses show text in Arabic, Hindi and Japanese (each in the same format as `examples/hello-course`, with a `pass.inputs.json` that answers its question correctly):

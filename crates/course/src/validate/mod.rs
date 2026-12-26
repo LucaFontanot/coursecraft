@@ -11,6 +11,7 @@ use crate::{
     StateExtraKind, ValueKind,
 };
 
+mod languages;
 mod objects;
 mod questions;
 mod quiz;
@@ -389,7 +390,7 @@ pub(super) fn ends_with_ignore_ascii_case(s: &str, suffix: &str) -> bool {
 
 pub(crate) fn valid_name(s: &str) -> bool {
     !s.is_empty()
-        && s.len() <= 128
+        && s.len() <= crate::MAX_COURSE_ID_CHARS
         && s.chars()
             .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
 }
@@ -810,6 +811,7 @@ impl Course {
         }
         cx.set_phase(Phase::Comments);
         check_comments(self, cx);
+        languages::check_languages(self, cx);
     }
 
     fn check_header<'a>(&'a self, cx: &mut Ctx<'a>) {

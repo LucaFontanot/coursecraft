@@ -70,6 +70,7 @@ pub const CHROME_STRINGS: &[(&str, &str)] = &[
     ("captionBackgroundSolid", "Solid"),
     ("captionBackgroundNone", "None"),
     ("captionLanguage", "Caption language"),
+    ("courseLanguage", "Language"),
     ("courseOutline", "Course outline"),
     ("previousSlide", "Previous slide"),
     ("nextSlide", "Next slide"),
@@ -548,6 +549,10 @@ pub struct Course {
     /// when empty, so existing courses stay byte-identical.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub comments: Vec<Comment>,
+    /// The course's further languages; [`Course::language`] names the main one.
+    /// Omitted when empty, so a course in one language stays byte-identical.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub languages: Vec<super::languages::CourseLanguage>,
 }
 
 /// Most review comments a course may hold.

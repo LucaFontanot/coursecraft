@@ -34,6 +34,8 @@ mod m104_s8_tests;
 
 mod caption_menu;
 pub(crate) use caption_menu::paint_caption;
+mod language_menu;
+pub use language_menu::{LanguageChoice, LanguagePicker};
 mod resume_gate;
 pub use caption_menu::{
     CAPTION_LANGUAGE_HEADER_KEY, CaptionMenuView, caption_menu_choice_keys,
@@ -189,6 +191,8 @@ pub struct FrameOutput {
     /// The learner turned the saved progress down on the start gate
     /// ([`PlayerFrame::ask_resume`]). The host starts a fresh player instead.
     pub start_fresh: bool,
+    /// The learner picked this language (its tag). The host shows the course in it.
+    pub language: Option<String>,
 }
 
 impl Default for FrameOutput {
@@ -201,6 +205,7 @@ impl Default for FrameOutput {
             restart: false,
             start: false,
             start_fresh: false,
+            language: None,
         }
     }
 }
@@ -250,6 +255,9 @@ pub struct PlayerFrame {
     /// back after each frame and saves it when [`PlayerFrame::caption_prefs`]
     /// changed.
     caption_prefs: CaptionPrefs,
+    /// The languages of a course in several, set by the host, with the menu to
+    /// pick one from.
+    pub languages: LanguagePicker,
     caption_menu_open: bool,
     /// The highlighted row of the open caption menu (index into [`caption_choices`]).
     caption_menu_cursor: usize,
@@ -335,6 +343,7 @@ impl Default for PlayerFrame {
             ask_resume: false,
             captions_on: false,
             caption_prefs: CaptionPrefs::default(),
+            languages: LanguagePicker::default(),
             caption_menu_open: false,
             caption_menu_cursor: 0,
             caption_languages: Vec::new(),
@@ -717,6 +726,7 @@ impl PlayerFrame {
         self.ended = false;
         self.caption = None;
         self.caption_menu_open = false;
+        self.languages.close();
         self.last_activity = 0.0;
         self.last_time = 0.0;
         self.initialized = false;
@@ -862,8 +872,14 @@ impl PlayerFrame {
         // Enter or Space on the gate starts the course; take the keys before
         // anything else can read them.
         // With two buttons a DOM layer that owns focus knows which one the key is for.
+        if gated
+            && self.languages.is_open()
+            && let Some(key) = take_menu_key(ui)
+        {
+            self.languages.key(key);
+        }
         let start_key = gated
-            && !(self.ask_resume && self.focus.dom_focus_owner())
+            && !((self.ask_resume || self.languages.offered()) && self.focus.dom_focus_owner())
             && ui.input_mut(|i| {
                 i.consume_key(egui::Modifiers::NONE, egui::Key::Enter)
                     || i.consume_key(egui::Modifiers::NONE, egui::Key::Space)
@@ -890,6 +906,7 @@ impl PlayerFrame {
                     show_nav,
                     can_speed: self.can_speed,
                     can_fullscreen: self.can_fullscreen,
+                    languages: self.languages.offered(),
                     logo_size: logo.as_ref().map(|(_, size)| *size),
                 },
             )
@@ -919,6 +936,7 @@ impl PlayerFrame {
                     layout.caption_style,
                 ),
                 (crate::focus::ChromeButton::Captions, layout.captions),
+                (crate::focus::ChromeButton::Language, layout.language),
                 (crate::focus::ChromeButton::Speed, layout.speed),
                 (crate::focus::ChromeButton::Outline, layout.outline),
                 (crate::focus::ChromeButton::Previous, layout.previous),
@@ -980,6 +998,9 @@ impl PlayerFrame {
                     crate::focus::ChromeRequest::FocusGlossarySearch => {
                         self.focus_glossary_search = true;
                     }
+                    crate::focus::ChromeRequest::ToggleLanguageMenu => {
+                        self.languages.activate();
+                    }
                     crate::focus::ChromeRequest::ToggleCaptionMenu => {
                         if self.caption_menu_open {
                             // Activating the button again (a screen reader's click) picks.
@@ -1009,6 +1030,17 @@ impl PlayerFrame {
             )
         {
             self.caption_menu_open = false;
+        }
+        if !gated
+            && self.focus.keyboard_mode()
+            && !matches!(
+                self.focus.focused(),
+                Some(crate::focus::FocusTarget::Chrome(
+                    crate::focus::ChromeButton::Language
+                ))
+            )
+        {
+            self.languages.close();
         }
         // Object focus only matters while the learner is working by keyboard.
         // Report what the runtime does not already know, including clearing it
@@ -1123,6 +1155,7 @@ impl PlayerFrame {
         if player.quiz_question_covered() {
             covered.push(slide_area);
         }
+        covered.extend(self.languages.popup);
         view.set_reduced_motion(self.reduced_motion);
         let slide_inputs = show_slide(ui, player, view, media, slide_rect, &covered);
         self.focus.set_video_bars(view.last_video_bars().to_vec());
@@ -1289,6 +1322,11 @@ impl PlayerFrame {
         } else {
             self.last_start_button = None;
         }
+        if gated {
+            language_menu::draw_gate_button(ui, full, player.course(), &mut self.languages);
+        } else {
+            self.languages.gate_button = None;
+        }
         if self.drawer_progress > 0.01 && show_menu {
             draw_scrim(ui, full, drawer, self.drawer_progress, rtl);
         }
@@ -1320,6 +1358,7 @@ impl PlayerFrame {
                     &mut self.caption_prefs,
                     &self.caption_languages,
                     &mut self.last_caption_menu_view,
+                    &mut self.languages,
                 );
             } else {
                 self.last_strip_rect = None;
@@ -1498,6 +1537,9 @@ impl PlayerFrame {
         };
         let fullscreen_toggle = std::mem::take(&mut self.fullscreen_toggle);
         let restart = std::mem::take(&mut self.restart);
+        if !gated && (layout.is_none() || self.strip_opacity <= 0.01) {
+            self.languages.close();
+        }
         FrameOutput {
             inputs,
             slide_rect,
@@ -1506,6 +1548,7 @@ impl PlayerFrame {
             restart,
             start,
             start_fresh,
+            language: self.languages.take_picked(),
         }
     }
 
@@ -1830,29 +1873,7 @@ impl PlayerFrame {
             return Vec::new();
         }
         if self.caption_menu_open {
-            // The caption menu is modal for the keys it uses.
-            let key = ui.input_mut(|i| {
-                let none = egui::Modifiers::NONE;
-                // Left, Right and M must not turn slides or open the drawer under the menu.
-                let swallowed = i.consume_key(none, egui::Key::ArrowLeft)
-                    | i.consume_key(none, egui::Key::ArrowRight)
-                    | i.consume_key(none, egui::Key::M);
-                if swallowed {
-                    Some(caption_menu::MenuKey::Swallow)
-                } else if i.consume_key(none, egui::Key::ArrowUp) {
-                    Some(caption_menu::MenuKey::Up)
-                } else if i.consume_key(none, egui::Key::ArrowDown) {
-                    Some(caption_menu::MenuKey::Down)
-                } else if i.consume_key(none, egui::Key::Enter)
-                    || i.consume_key(none, egui::Key::Space)
-                {
-                    Some(caption_menu::MenuKey::Pick)
-                } else if i.consume_key(none, egui::Key::Escape) {
-                    Some(caption_menu::MenuKey::Close)
-                } else {
-                    None
-                }
-            });
+            let key = take_menu_key(ui);
             if let Some(key) = key {
                 caption_menu::menu_key(
                     key,
@@ -1863,6 +1884,12 @@ impl PlayerFrame {
                 );
                 return Vec::new();
             }
+        }
+        if self.languages.is_open()
+            && let Some(key) = take_menu_key(ui)
+        {
+            self.languages.key(key);
+            return Vec::new();
         }
         // Menu and caption keys are consumed here so a trigger's key forwarding
         // cannot also see them. Escape is left unconsumed when it closes
@@ -2103,6 +2130,31 @@ fn strip_has_focus(ui: &Ui) -> bool {
             .iter()
             .any(|name| id == strip_id(name))
         })
+    })
+}
+
+/// The key for an open menu of the strip, which is modal for the keys it uses.
+fn take_menu_key(ui: &mut Ui) -> Option<caption_menu::MenuKey> {
+    use caption_menu::MenuKey;
+    ui.input_mut(|i| {
+        let none = egui::Modifiers::NONE;
+        // Left, Right and M must not turn slides or open the drawer under the menu.
+        let swallowed = i.consume_key(none, egui::Key::ArrowLeft)
+            | i.consume_key(none, egui::Key::ArrowRight)
+            | i.consume_key(none, egui::Key::M);
+        if swallowed {
+            Some(MenuKey::Swallow)
+        } else if i.consume_key(none, egui::Key::ArrowUp) {
+            Some(MenuKey::Up)
+        } else if i.consume_key(none, egui::Key::ArrowDown) {
+            Some(MenuKey::Down)
+        } else if i.consume_key(none, egui::Key::Enter) || i.consume_key(none, egui::Key::Space) {
+            Some(MenuKey::Pick)
+        } else if i.consume_key(none, egui::Key::Escape) {
+            Some(MenuKey::Close)
+        } else {
+            None
+        }
     })
 }
 
@@ -2465,6 +2517,7 @@ struct StripLayout {
     volume_slider: Option<Rect>,
     captions: Option<Rect>,
     caption_style: Option<Rect>,
+    language: Option<Rect>,
     outline: Option<Rect>,
     title: Option<Rect>,
     counter: Option<Rect>,
@@ -2501,6 +2554,7 @@ fn strip_width(
     show_seekbox: bool,
     show_captions: bool,
     show_caption_style: bool,
+    show_language: bool,
     show_menu: bool,
     show_nav: bool,
     show_title: bool,
@@ -2546,6 +2600,9 @@ fn strip_width(
     if show_captions {
         widths.push(STRIP_BUTTON);
     }
+    if show_language {
+        widths.push(STRIP_BUTTON);
+    }
     if show_menu {
         widths.push(STRIP_BUTTON);
     }
@@ -2578,6 +2635,8 @@ struct StripOptions {
     show_nav: bool,
     can_speed: bool,
     can_fullscreen: bool,
+    /// The course is in several languages.
+    languages: bool,
     /// The drawn size of the player logo, once its picture has loaded.
     logo_size: Option<Vec2>,
 }
@@ -2593,6 +2652,7 @@ fn strip_layout(
         mut show_nav,
         can_speed,
         can_fullscreen,
+        languages: mut show_language,
         mut logo_size,
     } = *options;
     let settings = player.effective_player();
@@ -2657,6 +2717,7 @@ fn strip_layout(
             show_seekbox,
             show_captions,
             show_caption_style,
+            show_language,
             show_menu,
             show_nav,
             show_title,
@@ -2689,6 +2750,7 @@ fn strip_layout(
             &mut show_captions,
             &mut show_volume,
             &mut show_seekbox,
+            &mut show_language,
             &mut show_menu,
             &mut show_nav,
         ]
@@ -2709,6 +2771,7 @@ fn strip_layout(
         true,
         show_captions,
         show_caption_style,
+        show_language,
         show_menu,
         show_nav,
         show_title,
@@ -2736,6 +2799,7 @@ fn strip_layout(
         show_seekbox,
         show_captions,
         show_caption_style,
+        show_language,
         show_menu,
         show_nav,
         show_title,
@@ -2782,6 +2846,7 @@ fn strip_layout(
     let volume_slider = (started && show_volume_slider).then(|| place(VOLUME_SLIDER_WIDTH));
     let caption_style = (show_captions && show_caption_style).then(|| place(STRIP_BUTTON));
     let captions = show_captions.then(|| place(STRIP_BUTTON));
+    let language = show_language.then(|| place(STRIP_BUTTON));
     let speed = show_speed.then(|| place(SPEED_BUTTON));
     let outline = show_menu.then(|| place(STRIP_BUTTON));
     let title = show_title.then(|| place(title_width));
@@ -2795,6 +2860,7 @@ fn strip_layout(
     // left of Previous, and the seek bar's start edge is its right edge.
     // Keyboard meanings do not change (see draw_secondary_controls).
     let rtl = player_is_rtl(player);
+    let language = language.map(|item| if rtl { mirror_rect_x(item, rect) } else { item });
     let (
         logo,
         play,
@@ -2864,6 +2930,7 @@ fn strip_layout(
         volume_slider: volume_slider.is_some(),
         captions: captions.is_some(),
         caption_style: caption_style.is_some(),
+        language: language.is_some(),
         outline: outline.is_some(),
         previous: previous.is_some(),
         next: next.is_some(),
@@ -2885,6 +2952,7 @@ fn strip_layout(
         volume_slider,
         captions,
         caption_style,
+        language,
         outline,
         title,
         counter,
@@ -3209,6 +3277,7 @@ fn draw_strip(
     caption_prefs: &mut CaptionPrefs,
     caption_languages: &[coursecraft_course::CaptionLanguageOption],
     last_caption_menu_view: &mut Option<CaptionMenuView>,
+    languages: &mut LanguagePicker,
 ) {
     let (bar, text, accent) = bar_colors(player);
     let mut child = ui.new_child(
@@ -3438,6 +3507,15 @@ fn draw_strip(
             text,
             accent,
             bar,
+        );
+        language_menu::draw_strip_button(
+            &child,
+            player,
+            full,
+            layout.language,
+            focus,
+            languages,
+            language_menu::Colors { text, accent, bar },
         );
     }
 }
@@ -5406,5 +5484,7 @@ pub fn show_loading_text(ui: &mut Ui, title: &str, loading: &str) {
     ui.ctx().request_repaint();
 }
 
+#[cfg(test)]
+mod language_menu_tests;
 #[cfg(test)]
 mod tests;

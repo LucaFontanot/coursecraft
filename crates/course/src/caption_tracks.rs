@@ -3,7 +3,10 @@
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
-use crate::{Course, MAX_LANGUAGE_TAG_BYTES, Object, ObjectKind, Slide, is_language_tag_valid};
+use crate::{
+    Course, MAX_LANGUAGE_TAG_BYTES, Object, ObjectKind, Slide, is_language_tag_valid,
+    language_own_name, same_language_tag,
+};
 
 /// The most caption tracks a clip may have beside its first one.
 pub const MAX_CAPTION_TRACKS: usize = 15;
@@ -162,7 +165,7 @@ pub fn caption_languages(course: &Course, slide: &Slide) -> Vec<CaptionLanguageO
         });
         if !known && options.len() < MAX_CAPTION_TRACKS {
             let name = match track.name.trim() {
-                "" => language_own_name(&track.language),
+                "" => language_own_name(&track.language).unwrap_or(&track.language),
                 name => name,
             };
             options.push(CaptionLanguageOption {
@@ -173,7 +176,7 @@ pub fn caption_languages(course: &Course, slide: &Slide) -> Vec<CaptionLanguageO
     }
     if !options.is_empty() && objects(slide).any(|object| object.kind.captions().is_some()) {
         let name = match course.language.as_deref() {
-            Some(tag) if !tag.trim().is_empty() => language_own_name(tag),
+            Some(tag) if !tag.trim().is_empty() => language_own_name(tag).unwrap_or(tag),
             _ => course.chrome_string("captionBackgroundAuthor"),
         };
         options.insert(
@@ -211,49 +214,59 @@ pub fn caption_language_index(
         .unwrap_or(0)
 }
 
-/// The name a language has in that language, or the tag when CourseCraft knows none.
-#[must_use]
-pub fn language_own_name(tag: &str) -> &str {
-    const NAMES: [(&str, &str); 34] = [
-        ("ar", "العربية"),
-        ("bg", "Български"),
-        ("ca", "Català"),
-        ("cs", "Čeština"),
-        ("da", "Dansk"),
-        ("de", "Deutsch"),
-        ("el", "Ελληνικά"),
-        ("en", "English"),
-        ("es", "Español"),
-        ("et", "Eesti"),
-        ("fi", "Suomi"),
-        ("fr", "Français"),
-        ("he", "עברית"),
-        ("hi", "हिन्दी"),
-        ("hr", "Hrvatski"),
-        ("hu", "Magyar"),
-        ("id", "Bahasa Indonesia"),
-        ("it", "Italiano"),
-        ("ja", "日本語"),
-        ("ko", "한국어"),
-        ("lt", "Lietuvių"),
-        ("lv", "Latviešu"),
-        ("nl", "Nederlands"),
-        ("no", "Norsk"),
-        ("pl", "Polski"),
-        ("pt", "Português"),
-        ("ro", "Română"),
-        ("ru", "Русский"),
-        ("sk", "Slovenčina"),
-        ("sv", "Svenska"),
-        ("th", "ไทย"),
-        ("tr", "Türkçe"),
-        ("uk", "Українська"),
-        ("zh", "中文"),
-    ];
-    NAMES
-        .iter()
-        .find(|(code, _)| *code == primary(tag).to_ascii_lowercase())
-        .map_or(tag, |(_, name)| name)
+/// How a clip's captions change when the course is shown in a further language.
+#[derive(Clone, Copy)]
+pub(crate) struct CaptionsShown<'a> {
+    /// The language of the course itself, which the clip's first file is in.
+    pub(crate) main: &'a str,
+    /// The language it is shown in.
+    pub(crate) language: &'a str,
+    /// That language has its own recording, so the times of the clip's captions do not fit.
+    pub(crate) own_recording: bool,
+}
+
+impl CaptionsShown<'_> {
+    /// Make the captions in the shown language the first ones and the main language's one of
+    /// the further ones. `before` is the clip's first file in the main language; `captions`
+    /// already holds the file the shown language gives the clip, if it `gives` one. A clip
+    /// with one caption file is left as it is.
+    pub(crate) fn apply(
+        self,
+        before: Option<String>,
+        gives: bool,
+        captions: &mut Option<String>,
+        tracks: &mut Vec<CaptionTrack>,
+    ) {
+        if tracks.is_empty() {
+            return;
+        }
+        let own = track_in(tracks, self.language).cloned();
+        if let Some(own) = &own {
+            tracks.retain(|track| track.language != own.language);
+        }
+        if !gives && let Some(own) = own {
+            *captions = Some(own.src);
+        } else if !gives && !self.own_recording && is_language_tag_valid(self.main) {
+            // Its words are the main language's: they are listed as such, below.
+            *captions = None;
+        }
+        if self.own_recording {
+            tracks.clear();
+        } else if let Some(src) = before
+            && is_language_tag_valid(self.main)
+        {
+            tracks.retain(|track| !same_language_tag(&track.language, self.main));
+            tracks.insert(
+                0,
+                CaptionTrack {
+                    src,
+                    language: self.main.to_owned(),
+                    name: String::new(),
+                },
+            );
+            tracks.truncate(MAX_CAPTION_TRACKS);
+        }
+    }
 }
 
 #[cfg(test)]

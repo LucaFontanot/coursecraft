@@ -154,6 +154,8 @@ pub struct Playing {
     pub ended: bool,
     /// Whether to log each effect to stdout on desktop.
     pub log_effects: bool,
+    /// The other languages of a course in several.
+    pub(crate) languages: Option<crate::languages::Languages>,
     /// LMS bridge and API connection (wasm only).
     #[cfg(target_arch = "wasm32")]
     pub lms: Option<crate::lms::LmsHandle>,
@@ -319,6 +321,7 @@ impl Playing {
             review: None,
             ended: false,
             log_effects,
+            languages: None,
             caption_prefs_saved: caption_prefs,
             player_prefs_saved,
             chrome_cutouts: Vec::new(),
@@ -410,6 +413,7 @@ impl Playing {
             review: None,
             ended: false,
             log_effects,
+            languages: None,
             lms,
             xapi,
             external_lrs: None,
@@ -586,6 +590,8 @@ impl Playing {
     ) {
         // The speed is the learner's choice for the course, not progress.
         player.set_speed(self.player.speed());
+        // So is the language.
+        let language = self.player.state().language.clone();
         self.player = player;
         self.ended = false;
         self.review_pause_owned = false;
@@ -595,6 +601,9 @@ impl Playing {
         self.last_frame_time = None;
         self.view = SlideView::new();
         self.frame.restart();
+        if let Some(language) = language {
+            self.show_language(&language, None);
+        }
         #[cfg(target_arch = "wasm32")]
         {
             self.last_slide_id = None;
@@ -685,19 +694,24 @@ impl Playing {
                     if let Some(lms) = lms {
                         crate::lms::after_input(
                             lms,
-                            player.course(),
+                            player.report_course(),
                             player.state(),
                             effects,
                             start_ms,
                         );
                     }
                     if let Some(xapi) = xapi {
-                        crate::lrs::after_input(xapi, player.course(), player.state(), effects);
+                        crate::lrs::after_input(
+                            xapi,
+                            player.report_course(),
+                            player.state(),
+                            effects,
+                        );
                     }
                     if let Some(external_lrs) = external_lrs {
                         crate::lrs::after_input_external(
                             external_lrs,
-                            player.course(),
+                            player.report_course(),
                             player.state(),
                             effects,
                         );
@@ -708,7 +722,7 @@ impl Playing {
                     if let Some(web_resume) = web_resume {
                         crate::web_resume::after_input(
                             web_resume,
-                            player.course(),
+                            player.report_course(),
                             player.state(),
                             effects,
                         );
@@ -1168,6 +1182,9 @@ pub struct PlayerApp {
     log_effects: bool,
     #[cfg(target_arch = "wasm32")]
     loading_overlay_removed: bool,
+    /// The course as written, until play begins, when it is in several languages.
+    #[cfg(target_arch = "wasm32")]
+    authored: Option<Course>,
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -1182,7 +1199,7 @@ impl PlayerApp {
                 };
             }
         };
-        let course = match crate::load::load_course_sync(&config.course_path) {
+        let loaded = match crate::load::load_course_sync(&config.course_path) {
             Ok(c) => c,
             Err(err) => {
                 return Self {
@@ -1190,8 +1207,11 @@ impl PlayerApp {
                 };
             }
         };
-        match Playing::from_course_with_path(course, config.log_effects, &config.course_path) {
+        match Playing::from_course_with_path(loaded.play, config.log_effects, &config.course_path) {
             Ok(mut playing) => {
+                if let Some(authored) = loaded.authored {
+                    playing.offer_languages(authored, &crate::languages::session_languages());
+                }
                 playing.handle_input(&Input::Start, None);
                 Self {
                     state: State::Playing(Box::new(playing)),
@@ -1301,7 +1321,17 @@ impl PlayerApp {
             ctx: cc.egui_ctx.clone(),
             log_effects: crate::load::web_log_effects(),
             loading_overlay_removed: false,
+            authored: None,
         }
+    }
+
+    /// Show the finished player, in the learner's language when the course has it.
+    fn begin(&mut self, mut playing: Playing) {
+        if let Some(authored) = self.authored.take() {
+            let wanted = playing.wanted_languages();
+            playing.offer_languages(authored, &wanted);
+        }
+        self.state = State::Playing(Box::new(playing));
     }
 
     fn poll_web_loader(&mut self) {
@@ -1323,8 +1353,10 @@ impl PlayerApp {
                     if let Some(warning) = warning {
                         crate::lms::log_warn(&warning);
                     }
-                    match crate::load::parse_course(&web.course_json, "course.json") {
-                        Ok(course) => {
+                    match crate::load::parse_for_play(&web.course_json, "course.json") {
+                        Ok(loaded) => {
+                            let course = loaded.play;
+                            self.authored = loaded.authored;
                             crate::errors::set_strings(&course);
                             // A review page (Publish › For review) plays
                             // standalone with commenting and no reporting;
@@ -1372,7 +1404,7 @@ impl PlayerApp {
                     playing.post_tracking_off();
                 }
                 maybe_start_external_lrs(&mut playing, &self.ctx);
-                self.state = State::Playing(Box::new(playing));
+                self.begin(playing);
             }
             Err(err) => {
                 self.state = State::Failed(err);
@@ -1388,7 +1420,7 @@ impl PlayerApp {
                 playing.frame.reduced_motion = prefers_reduced_motion();
                 playing.show_start_gate();
                 maybe_start_external_lrs(&mut playing, &self.ctx);
-                self.state = State::Playing(Box::new(playing));
+                self.begin(playing);
             }
             Err(err) => {
                 self.state = State::Failed(err);
@@ -1416,7 +1448,7 @@ impl PlayerApp {
                     crate::review::probe_storage(),
                     crate::review::load_saved_text,
                 ));
-                self.state = State::Playing(Box::new(playing));
+                self.begin(playing);
             }
             Err(err) => {
                 self.state = State::Failed(err);
@@ -1440,7 +1472,7 @@ impl PlayerApp {
                 );
                 playing.frame.reduced_motion = prefers_reduced_motion();
                 playing.frame.awaiting_start = true;
-                self.state = State::Playing(Box::new(playing));
+                self.begin(playing);
             }
             Err(err) => {
                 self.state = State::Failed(err);
@@ -1465,7 +1497,7 @@ impl PlayerApp {
                         playing.frame.awaiting_start = true;
                         // An xAPI or cmi5 package opened without a launch records nothing.
                         playing.post_tracking_off();
-                        self.state = State::Playing(Box::new(playing));
+                        self.begin(playing);
                     }
                     Err(err) => {
                         self.state = State::Failed(err);
@@ -1563,7 +1595,7 @@ impl PlayerApp {
         );
         playing.frame.reduced_motion = reduced_motion;
         playing.show_start_gate();
-        self.state = State::Playing(Box::new(playing));
+        self.begin(playing);
     }
 }
 
@@ -1803,7 +1835,7 @@ impl Playing {
         }
 
         if let Some(ref xapi) = self.xapi {
-            crate::lrs::update(xapi, self.player.course());
+            crate::lrs::update(xapi, self.player.report_course());
             // A refreshed cmi5 course can't reuse its single-use launch;
             // tell the learner their work isn't being recorded.
             if crate::lrs::reporting_lost(xapi) && self.frame.notice.is_none() {
@@ -3238,6 +3270,7 @@ impl Playing {
         #[cfg(target_arch = "wasm32")]
         if let Some(layer) = playing.a11y.as_ref() {
             layer.before_frame(playing.frame.focus_mut());
+            playing.frame.languages.gate_focused = layer.gate_language_focused();
         }
         #[cfg(target_arch = "wasm32")]
         while let Some(index) = crate::caption_menu_dom::take_picked() {
@@ -3482,6 +3515,18 @@ impl Playing {
 
         if let Some(volume) = frame_output.volume {
             playing.media.set_volume(volume);
+        }
+        #[cfg(target_arch = "wasm32")]
+        if let Some(tag) = playing
+            .a11y
+            .as_ref()
+            .and_then(crate::a11y::AccessLayer::take_gate_language)
+        {
+            frame_output.language = Some(tag);
+        }
+        if let Some(tag) = frame_output.language.take() {
+            playing.show_language(&tag, Some(ui.ctx()));
+            post_paint_dispatched = true;
         }
         if frame_output.fullscreen_toggle {
             toggle_fullscreen(ui.ctx(), is_fullscreen(ui.ctx()));

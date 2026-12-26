@@ -1263,9 +1263,12 @@ and several kinds and quiz options have no place in the model yet.
   keyboard and screen reader (Autofit › Scroll text on overflow).
 - ✅ Built: a master's text by list level (font, size, colour, bullet and indent), which slide text
   follows until it is changed; tab stops, columns, caps and underline styles.
-- **Several languages in one course** (`localizedText`, `langText`, `languages`): one course
-  with translated text, media and captions per language, a language picker in the player, and
-  XLIFF per language; publish one package per language or one with all.
+- **Several languages in one course** (`localizedText`, `langText`, `languages`): built. One
+  course with translated text, media and captions per language, a language picker in the player,
+  and XLIFF and CSV per language; publish one package per language or one with all. What stays
+  here: the learner's language from an xAPI or cmi5 launch, a language picker in the
+  editor's Preview, which plays the language the canvas shows, and a file per language for the
+  background audio, slide backgrounds, the extra pictures of states, cursors and Lottie files.
 - **Open fonts for imports**: built in M82 (`coursecraft-open-fonts`; a set of OFL families in
   the desktop app and the CLI, stand-ins under the author's names, report lines, licences in
   `ATTRIBUTION.md`). What stays here: more families, and Open Sans and Roboto once an OFL static

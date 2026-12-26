@@ -368,6 +368,7 @@ fn check_extra_content(course: &Course, out: &mut Vec<Issue>) {
         editor,
         build_id,
         comments,
+        languages,
     } = course;
     let extra = [
         ("scenes", !scenes.is_empty()),
@@ -388,6 +389,7 @@ fn check_extra_content(course: &Course, out: &mut Vec<Issue>) {
         ("editor", !editor.is_default()),
         ("build_id", build_id.is_some()),
         ("comments", !comments.is_empty()),
+        ("languages", !languages.is_empty()),
     ];
     for (name, present) in extra {
         if present {

@@ -187,10 +187,20 @@ where
 /// # Errors
 /// Returns an error if the file cannot be read or fails to parse as valid JSON.
 #[cfg(not(target_arch = "wasm32"))]
-pub fn load_course_sync(path: &Path) -> Result<coursecraft_course::Course, String> {
+pub fn load_course_sync(path: &Path) -> Result<LoadedCourse, String> {
     let content = std::fs::read_to_string(path)
         .map_err(|e| format!("failed to read course file '{}': {e}", path.display()))?;
-    parse_course(&content, &path.display().to_string())
+    parse_for_play(&content, &path.display().to_string())
+}
+
+/// A course ready for play.
+#[derive(Debug, Clone, PartialEq)]
+pub struct LoadedCourse {
+    /// The course in its main language, resolved for play.
+    pub play: coursecraft_course::Course,
+    /// The course as written, when it is in several languages: the others are
+    /// made from it.
+    pub authored: Option<coursecraft_course::Course>,
 }
 
 /// Parse course JSON text; `source` names where the text came from (for errors).
@@ -201,7 +211,16 @@ pub fn load_course_sync(path: &Path) -> Result<coursecraft_course::Course, Strin
 ///
 /// # Errors
 /// Returns a message mentioning `source` if the text is not a valid course.
+#[cfg(test)]
 pub fn parse_course(text: &str, source: &str) -> Result<coursecraft_course::Course, String> {
+    parse_for_play(text, source).map(|course| course.play)
+}
+
+/// [`parse_course`], with the course as written when it is in several languages.
+///
+/// # Errors
+/// Returns a message mentioning `source` if the text is not a valid course.
+pub fn parse_for_play(text: &str, source: &str) -> Result<LoadedCourse, String> {
     let mut course = coursecraft_course::Course::from_json(text)
         .map_err(|e| format!("failed to parse course JSON from '{source}': {e}"))?;
     // The build is the exact course text this package plays: any republish that
@@ -209,10 +228,14 @@ pub fn parse_course(text: &str, source: &str) -> Result<coursecraft_course::Cour
     if course.build_id.is_none() {
         course.build_id = Some(coursecraft_course::Course::derive_build_id(text, ""));
     }
+    let authored = (!course.languages.is_empty()).then(|| course.clone());
     if course.masters_need_play() {
         course = course.for_play().into_owned();
     }
-    Ok(course)
+    Ok(LoadedCourse {
+        play: course,
+        authored,
+    })
 }
 
 /// Course text plus the optional package-standard marker.

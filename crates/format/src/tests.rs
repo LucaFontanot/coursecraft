@@ -69,6 +69,7 @@ fn minimal_course(title: &str) -> Course {
         resources: Vec::new(),
         text_styles: Vec::new(),
         comments: Vec::new(),
+        languages: Vec::new(),
     }
 }
 

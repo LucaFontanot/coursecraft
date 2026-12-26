@@ -1398,6 +1398,7 @@ fn slide_shell(course: &Course, slide: &Slide) -> Course {
         question_defaults: crate::QuestionDefaults::default(),
         editor: Default::default(),
         comments: Vec::new(),
+        languages: Vec::new(),
     }
 }
 

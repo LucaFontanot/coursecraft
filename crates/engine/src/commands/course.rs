@@ -1,6 +1,8 @@
 //! Course-level, view/guides, resources, glossary, variable, and undo/redo commands.
 
+use coursecraft_format::languages::{import_language, import_target};
 use coursecraft_format::translation::{TranslationFormat, export_translation, parse_translation};
+use coursecraft_format::xliff::{ImportReport, XliffDocument};
 use std::collections::{BTreeMap, HashSet};
 
 use coursecraft_course::{
@@ -1136,12 +1138,19 @@ pub(super) fn course_export_xliff(s: &mut Session, p: &Json) -> Result<Json> {
 }
 
 /// `xliff` holds the text of any translation file [`parse_translation`] reads:
-/// XLIFF 1.2, XLIFF 2.0 or CSV.
+/// XLIFF 1.2, XLIFF 2.0 or CSV. The file goes into `language`, or into the
+/// further language it says it is for, or else replaces the main texts.
 pub(super) fn course_import_xliff(s: &mut Session, p: &Json) -> Result<Json> {
     const C: &str = "course.import_xliff";
     let xliff = req::<String>(C, p, "xliff")?;
     let doc =
         parse_translation(xliff.as_bytes()).map_err(|e| EngineError::Invalid(e.to_string()))?;
+    let wanted = opt::<String>(C, p, "language")?;
+    if let Some(tag) =
+        import_target(&s.course, wanted.as_deref(), &doc).map_err(super::language::refused)?
+    {
+        return import_into_language(s, &tag, &doc);
+    }
     let (mut course, report) = coursecraft_format::xliff::apply_xliff(&s.course, &doc);
     for id in s.course.all_slide_ids() {
         let (Some(old), Some(new)) = (s.course.slide(id), course.slide_mut(id)) else {
@@ -1179,14 +1188,28 @@ pub(super) fn course_import_xliff(s: &mut Session, p: &Json) -> Result<Json> {
         )));
     }
     s.course = course;
-    Ok(json!({
+    Ok(import_report(&report, None))
+}
+
+/// Put a translation file into a further language; the main texts stay.
+fn import_into_language(s: &mut Session, tag: &str, doc: &XliffDocument) -> Result<Json> {
+    let was_valid = s.is_playable();
+    let report = import_language(&mut s.course, tag, doc).map_err(super::language::refused)?;
+    keep_valid(s, was_valid)?;
+    super::language::plays_in(s, was_valid, tag)?;
+    Ok(import_report(&report, Some(tag)))
+}
+
+fn import_report(report: &ImportReport, language: Option<&str>) -> Json {
+    json!({
+        "language": language,
         "applied": report.applied,
         "missing_target": report.missing_target,
         "source_changed": report.source_changed,
         "unknown_ids": report.unknown_ids,
         "placeholder_mismatch": report.placeholder_mismatch,
         "unsupported_script": report.unsupported_script,
-    }))
+    })
 }
 
 /// Read-only search over every author-visible string.

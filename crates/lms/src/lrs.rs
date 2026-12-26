@@ -359,6 +359,7 @@ impl XapiBridge {
                 | Effect::QuizTime { .. }
                 | Effect::QuizResult { .. }
                 | Effect::VideoWatched { .. }
+                | Effect::LanguageChanged { .. }
                 | Effect::Restarted => {
                     durable_changed = true;
                 }
