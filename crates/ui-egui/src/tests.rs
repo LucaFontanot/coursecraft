@@ -4528,7 +4528,7 @@ fn combo_popup_height_fits_every_action() {
     let mut measured = (0.0, 0.0);
     let output = ctx.run_ui(
         RawInput {
-            screen_rect: Some(Rect::from_min_size(pos2(0.0, 0.0), vec2(1280.0, 800.0))),
+            screen_rect: Some(Rect::from_min_size(pos2(0.0, 0.0), vec2(1280.0, 1000.0))),
             ..Default::default()
         },
         |ui| {

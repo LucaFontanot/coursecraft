@@ -14107,7 +14107,7 @@ fn r5_01_registry_golden_lock() {
     use crate::delta::UndoScope;
 
     let reg = registry();
-    assert_eq!(reg.len(), 287);
+    assert_eq!(reg.len(), 300);
 
     const EXPECTED: &[(&str, bool, UndoScope, bool)] = &[
         ("course.info", false, UndoScope::FullCourse, false),
@@ -14134,6 +14134,15 @@ fn r5_01_registry_golden_lock() {
         ("course.export_player", false, UndoScope::FullCourse, false),
         ("course.import_player", true, UndoScope::CourseHeader, false),
         ("course.set_quiz", true, UndoScope::CourseHeader, false),
+        (
+            "course.set_question_defaults",
+            true,
+            UndoScope::CourseHeader,
+            false,
+        ),
+        ("quiz.insert", true, UndoScope::CourseHeader, false),
+        ("quiz.update", true, UndoScope::CourseHeader, false),
+        ("quiz.delete", true, UndoScope::CourseHeader, false),
         (
             "course.set_publish_settings",
             true,

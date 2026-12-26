@@ -176,6 +176,7 @@ fn quiz() -> Course {
         "scenes": [{ "id": "sc", "title": "Scene", "slides": [
             {
                 "id": "q", "title": "Question", "duration_ms": 5000,
+                "player": { "show_submit": true },
                 "question": {
                     "kind": "multiple_choice",
                     "prompt": "Which?",
@@ -219,8 +220,8 @@ fn at_the_end(course: &Course) -> Player<'_> {
 fn the_way_out_of_a_review_leaves_no_slide() {
     let c = quiz();
     let mut p = at_the_end(&c);
-    click(&mut p);
-    assert!(p.is_reviewing());
+    let effects = click(&mut p);
+    assert!(p.is_reviewing(), "{effects:?} {:?}", p.state().answers);
     p.handle(&Input::Next);
     assert!(!p.is_reviewing());
     assert_eq!(p.current_slide().map(|s| s.id.as_str()), Some("end"));

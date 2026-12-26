@@ -456,12 +456,12 @@ fn cmp_ops_for(kind: ValueKind) -> &'static [CmpOp] {
 /// One end of a random range: a number, or a number variable of the course.
 fn random_end_field(
     ui: &mut Ui,
-    salt: &str,
+    end: usize,
     number: &mut f64,
     variable: &mut Option<String>,
     course: &Course,
 ) {
-    field_combo(ui, salt)
+    field_combo(ui, ("action_set_var_rand_combo", end))
         .selected_text(variable.as_deref().unwrap_or_else(|| tl!("A number")))
         .show_ui(ui, |ui| {
             ui.selectable_value(variable, None, tl!("A number"));
@@ -4514,11 +4514,35 @@ fn show_triggers(editor: &mut crate::Editor, ui: &mut Ui, actions: &mut Vec<(&'s
                 needed_w += text_w(tl!("+ Add trigger"), btn_font) + btn_extra;
             }
             let wide = ui.available_width() >= needed_w;
+            // Narrower still, the words of the last button go too, so that the header stays whole.
+            let icon_w = coursecraft_render::CONTROL_COMPACT + ui.spacing().item_spacing.x;
+            let without_words = needed_w
+                - text_w(
+                    tl!("Variables"),
+                    egui::TextStyle::Button.resolve(ui.style()),
+                )
+                - btn_extra
+                + icon_w;
+            let roomy = ui.available_width() >= without_words;
             ui.with_layout(crate::i18n::trailing_layout(), |ui| {
-                if !triggers.is_empty()
-                    && crate::quiet_button(ui, tl!("+ Add trigger"), crate::QuietTone::Accent, true)
+                let add_clicked = !triggers.is_empty()
+                    && if roomy {
+                        crate::quiet_button(
+                            ui,
+                            tl!("+ Add trigger"),
+                            crate::QuietTone::Accent,
+                            true,
+                        )
                         .clicked()
-                {
+                    } else {
+                        crate::widgets::icon_button(
+                            ui,
+                            coursecraft_render::Icon::Plus,
+                            tl!("+ Add trigger"),
+                        )
+                        .clicked()
+                    };
+                if add_clicked {
                     let default_target = default_trigger_target(selection, &session.course, slide);
                     editor_ui.trigger_form = Some(
                         TriggerFormState::new_for_owner(
@@ -6726,7 +6750,7 @@ pub(crate) fn render_action_fields(
                     trigger_row(ui, "Between", |ui| {
                         random_end_field(
                             ui,
-                            "action_set_var_rand_min_combo",
+                            0,
                             &mut form.set_var_rand_min,
                             &mut form.set_var_rand_min_var,
                             course,
@@ -6734,7 +6758,7 @@ pub(crate) fn render_action_fields(
                         ui.label(tl!("and"));
                         random_end_field(
                             ui,
-                            "action_set_var_rand_max_combo",
+                            1,
                             &mut form.set_var_rand_max,
                             &mut form.set_var_rand_max_var,
                             course,
