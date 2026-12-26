@@ -39,7 +39,10 @@ pub use animation::{
 };
 pub use builtins::TimeSpent;
 pub use run::watches_media_time;
-pub use run::{MenuRow, MenuTarget, QuizResult, TrackingReports, VideoRuns, parse_numeric_entry};
+pub use run::{
+    MenuRow, MenuTarget, QuizResult, ReportedQuestion, ResultsReport, TrackingReports, VideoRuns,
+    parse_numeric_entry,
+};
 pub use spotlight::{
     AT_REST as SPOTLIGHT_AT_REST, HoleOutline, SpotlightEffectSample, SpotlightHoleSample,
     SpotlightPhase, SpotlightSample, TargetedHole, hole_scale_to_cover, sample_spotlight_effect,
@@ -1076,6 +1079,11 @@ pub enum Effect {
         quiz: Option<String>,
         remaining_s: u64,
     },
+    /// Print the result of a quiz (`None` for the course-wide one). Hosts build the page
+    /// from [`Player::results_report`].
+    PrintResults {
+        quiz: Option<String>,
+    },
     /// The clock of a question started, passed a whole minute or ran out (0).
     QuestionTime {
         slide: String,
@@ -1475,6 +1483,10 @@ pub struct PlayerState {
     /// Saved in suspend data.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub question_clocks: BTreeMap<String, QuestionClock>,
+    /// How often each quiz with a limit of attempts was taken again: quiz id (empty for
+    /// the course-wide quiz) to the number of retries. Saved in suspend data.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub quiz_retries: BTreeMap<String, u32>,
     /// Runtime-only: slide id review started from, while reviewing. Never in
     /// suspend data.
     #[serde(default, skip_serializing_if = "Option::is_none")]

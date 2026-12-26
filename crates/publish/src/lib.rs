@@ -430,7 +430,17 @@ fn scorm_mastery_score(course: &Course, standard: Standard) -> Option<u8> {
     if unscored || completion_status_mode {
         None
     } else {
-        course.reporting_quiz().map(|q| q.passing_percent)
+        course.reporting_quiz().and_then(|q| q.package_percent())
+    }
+}
+
+/// What satisfies the activity of a course whose settings leave it open: passing its quiz,
+/// else completing it. A pass mark in points is in no package file, so the quiz decides.
+fn pass_or_complete(course: &Course) -> MoveOn {
+    if course.reporting_quiz().is_some() {
+        MoveOn::Passed
+    } else {
+        MoveOn::Completed
     }
 }
 
@@ -2134,8 +2144,8 @@ fn build_package_entries(
             });
             let (move_on, mastery_score) = if course.tracking.is_default() {
                 (
-                    MoveOn::Auto,
-                    course.reporting_quiz().map(|q| q.passing_percent),
+                    pass_or_complete(course),
+                    course.reporting_quiz().and_then(|q| q.package_percent()),
                 )
             } else {
                 // A result that waits for the other conditions is only sent once
@@ -2145,16 +2155,16 @@ fn build_package_entries(
                 match (either, &course.tracking.quiz) {
                     (true, None) => (MoveOn::Completed, None),
                     (false, Some(_)) => match course.reporting_quiz() {
-                        Some(q) => (MoveOn::Passed, Some(q.passing_percent)),
+                        Some(q) => (MoveOn::Passed, q.package_percent()),
                         None => (MoveOn::Completed, None),
                     },
                     (true, Some(_)) => (
                         MoveOn::CompletedOrPassed,
-                        course.reporting_quiz().map(|q| q.passing_percent),
+                        course.reporting_quiz().and_then(|q| q.package_percent()),
                     ),
                     (false, None) => (
-                        MoveOn::Auto,
-                        course.reporting_quiz().map(|q| q.passing_percent),
+                        pass_or_complete(course),
+                        course.reporting_quiz().and_then(|q| q.package_percent()),
                     ),
                 }
             };

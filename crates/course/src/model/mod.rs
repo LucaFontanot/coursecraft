@@ -92,8 +92,9 @@ pub use questions::{
     word_bank_blanks_of, word_bank_segments,
 };
 pub use quiz::{
-    MAX_QUESTION_PENALTY, MAX_QUIZ_SETS, MAX_QUIZ_TIME_LIMIT_S, MIN_QUIZ_TIME_LIMIT_S,
-    QuestionDefaults, QuizSet, best_draw_total, draw_units,
+    MAX_PASSING_POINTS, MAX_QUESTION_PENALTY, MAX_QUIZ_ATTEMPTS, MAX_QUIZ_SETS,
+    MAX_QUIZ_TIME_LIMIT_S, MIN_QUIZ_TIME_LIMIT_S, QuestionDefaults, QuizSet, best_draw_total,
+    draw_units,
 };
 pub use scope::PublishScope;
 pub use theme::{

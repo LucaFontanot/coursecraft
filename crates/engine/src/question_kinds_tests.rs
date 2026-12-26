@@ -274,3 +274,31 @@ fn a_question_gets_and_loses_its_time_limit() {
     set(&mut s, Json::Null);
     assert_eq!(question(&s).time_limit_s, None);
 }
+
+#[test]
+fn a_quiz_takes_a_pass_mark_in_points_and_a_number_of_attempts() {
+    let mut s = Session::blank("C");
+    ok(
+        &mut s,
+        "course.set_quiz",
+        json!({ "passing_percent": 70, "passing_points": 12, "attempts": 3 }),
+    );
+    let quiz = s.course.quiz.expect("quiz");
+    assert_eq!((quiz.passing_points, quiz.attempts), (Some(12), 3));
+    assert_eq!(quiz.package_percent(), None);
+    for bad in [json!({ "passing_points": 0 }), json!({ "attempts": 101 })] {
+        refused(&mut s, "course.set_quiz", bad);
+    }
+    ok(
+        &mut s,
+        "course.set_quiz",
+        json!({ "passing_points": null, "attempts": 0 }),
+    );
+    let quiz = s.course.quiz.expect("quiz");
+    assert_eq!(quiz.package_percent(), Some(70));
+    assert_eq!(
+        serde_json::to_value(quiz).expect("json"),
+        json!({ "passing_percent": 70 }),
+        "nothing more in the file at the defaults"
+    );
+}

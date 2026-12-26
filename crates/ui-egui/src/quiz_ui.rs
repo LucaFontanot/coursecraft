@@ -4,8 +4,8 @@
 //! Slide of a draw slide).
 
 use coursecraft_course::{
-    BankDraw, Course, MAX_QUESTION_PENALTY, MAX_QUIZ_TIME_LIMIT_S, MIN_QUIZ_TIME_LIMIT_S, QuizSet,
-    QuizSettings, Slide,
+    BankDraw, Course, MAX_PASSING_POINTS, MAX_QUESTION_PENALTY, MAX_QUIZ_ATTEMPTS,
+    MAX_QUIZ_TIME_LIMIT_S, MIN_QUIZ_TIME_LIMIT_S, QuizSet, QuizSettings, Slide,
 };
 use egui::{Id, TextEdit, Ui};
 use serde_json::{Value as Json, json};
@@ -16,6 +16,8 @@ use crate::grid_panel::committed_drag;
 
 /// The time a new limit starts with: ten minutes.
 const NEW_TIME_LIMIT_S: u32 = 600;
+/// The pass mark in points a quiz starts with.
+const NEW_PASSING_POINTS: u32 = 10;
 /// The limit a question starts with.
 const NEW_QUESTION_LIMIT_S: u32 = 60;
 
@@ -41,8 +43,14 @@ fn committed_text(ui: &mut Ui, id: Id, current: &str, width: f32) -> Option<Stri
 }
 
 /// The labels of the rows of [`settings_rows`], for a [`Form`].
-fn settings_labels() -> [&'static str; 3] {
-    [tl!("Passing score"), tl!("Time limit"), tl!("Review")]
+fn settings_labels() -> [&'static str; 5] {
+    [
+        tl!("Passing score"),
+        tl!("Pass mark"),
+        tl!("Attempts"),
+        tl!("Time limit"),
+        tl!("Review"),
+    ]
 }
 
 /// Minutes and seconds of a time limit. Returns the new limit once it is set.
@@ -66,9 +74,43 @@ fn limit_fields(ui: &mut Ui, id: Id, limit: u32) -> Option<u32> {
     (total != limit).then_some(total)
 }
 
-/// The time limit and review rows of a quiz. Returns the parameters to change.
-fn settings_rows(ui: &mut Ui, form: &Form, id: Id, settings: QuizSettings) -> Option<Json> {
+/// The pass mark in points and the attempts of a quiz. Returns the parameters to change.
+fn mark_rows(ui: &mut Ui, form: &Form, id: Id, settings: QuizSettings) -> Option<Json> {
     let mut patch = None;
+    form.row(ui, tl!("Pass mark"), |ui, _| {
+        let mut in_points = settings.passing_points.is_some();
+        if crate::widgets::checkbox(ui, &mut in_points, tl!("Pass by points"))
+            .on_hover_text(tl!(
+                "The learner passes with this many points. The passing score in percent is then not used."
+            ))
+            .changed()
+        {
+            patch = Some(json!({ "passing_points": in_points.then_some(NEW_PASSING_POINTS) }));
+        }
+        if let Some(points) = settings.passing_points {
+            let (_, set) = committed_drag(ui, id.with("points"), points, |d| {
+                d.speed(1.0).range(1..=MAX_PASSING_POINTS)
+            });
+            if let Some(set) = set {
+                patch = Some(json!({ "passing_points": set }));
+            }
+        }
+    });
+    form.row(ui, tl!("Attempts"), |ui, _| {
+        let (response, set) = committed_drag(ui, id.with("attempts"), settings.attempts, |d| {
+            d.speed(0.1).range(0..=MAX_QUIZ_ATTEMPTS)
+        });
+        response.on_hover_text(tl!("How many times the quiz can be taken. 0 = unlimited."));
+        if let Some(set) = set {
+            patch = Some(json!({ "attempts": set }));
+        }
+    });
+    patch
+}
+
+/// The pass mark, attempts, time limit and review rows of a quiz. Returns the parameters to change.
+fn settings_rows(ui: &mut Ui, form: &Form, id: Id, settings: QuizSettings) -> Option<Json> {
+    let mut patch = mark_rows(ui, form, id, settings);
     form.row(ui, tl!("Time limit"), |ui, _| {
         let mut limited = settings.time_limit_s.is_some();
         if crate::widgets::checkbox(ui, &mut limited, tl!("Limit the time to answer"))

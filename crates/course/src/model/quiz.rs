@@ -6,6 +6,12 @@ use serde::{Deserialize, Serialize};
 use super::questions::Question;
 use super::types::{Course, QuizSettings, QuizTracking, Slide};
 
+/// The largest pass mark in points.
+pub const MAX_PASSING_POINTS: u32 = 1_000_000;
+
+/// The most times a quiz can be allowed to be taken.
+pub const MAX_QUIZ_ATTEMPTS: u32 = 100;
+
 /// Longest time limit of a quiz, in seconds (one day).
 pub const MAX_QUIZ_TIME_LIMIT_S: u32 = 86_400;
 /// Shortest time limit of a quiz, in seconds.

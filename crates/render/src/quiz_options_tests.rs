@@ -239,3 +239,27 @@ fn a_retry_that_would_be_refused_says_why() {
     );
     assert!(painted(&player).answer_required_rect().is_some());
 }
+
+#[test]
+fn the_page_of_a_printed_result_escapes_what_the_course_says() {
+    let mut course = course(&json!({ "passing_percent": 50 }));
+    course.title = "A <b>bold</b> & title".into();
+    let mut player = started(&course);
+    for choice in ["a", "c"] {
+        player.handle(&Input::SelectChoice {
+            choice: choice.into(),
+        });
+    }
+    click(&mut player, "send");
+    let page = crate::results_page(&player, None, "1 May");
+    assert!(page.contains("<h1>A &lt;b&gt;bold&lt;/b&gt; &amp; title</h1>"));
+    for text in [
+        "Score: 100% (10 of 10 points)",
+        "Passed",
+        "1 May",
+        "Your answer: Right A, Right C",
+    ] {
+        assert!(page.contains(text), "{text}: {page}");
+    }
+    assert!(!page.contains("Correct answer:"), "the answer was right");
+}

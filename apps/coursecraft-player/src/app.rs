@@ -816,6 +816,23 @@ impl Playing {
                                 }
                             }
                         }
+                        Effect::PrintResults { quiz } => {
+                            #[cfg(not(target_arch = "wasm32"))]
+                            let _ = quiz;
+                            #[cfg(target_arch = "wasm32")]
+                            crate::print::print_results(player, frame, quiz.as_deref());
+                            #[cfg(not(target_arch = "wasm32"))]
+                            {
+                                let line = "Printing the results works in the published course."
+                                    .to_owned();
+                                if log_effects {
+                                    println!("{line}");
+                                }
+                                if want_log {
+                                    push_log_entry(log, line);
+                                }
+                            }
+                        }
                         Effect::SlideEntered { .. } => {
                             slide_entered = true;
                         }

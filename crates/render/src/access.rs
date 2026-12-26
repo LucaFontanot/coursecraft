@@ -1665,6 +1665,15 @@ fn notice_nodes(
     }
 }
 
+/// Which text says why the quiz can not be taken again.
+fn refused_retry(player: &Player<'_>) -> &'static str {
+    if player.no_quiz_attempts_left() {
+        "noQuizAttempts"
+    } else {
+        "retryRefused"
+    }
+}
+
 /// The text shown over the slide for what the learner just tried in vain: Submit without an
 /// answer, or a retry that would leave the questions closed.
 pub(crate) fn slide_notice(player: &Player<'_>) -> Option<&'static str> {
@@ -1673,7 +1682,7 @@ pub(crate) fn slide_notice(player: &Player<'_>) -> Option<&'static str> {
     } else if player.answer_required() {
         Some("answerRequired")
     } else if player.retry_refused() {
-        Some("retryRefused")
+        Some(refused_retry(player))
     } else {
         None
     }
@@ -2820,7 +2829,12 @@ fn target_node(
             let hint = if object.drag.is_some() {
                 Some(player.course().chrome_string("dragHint").to_owned())
             } else if retry_unavailable {
-                Some(player.course().chrome_string("retryRefused").to_owned())
+                Some(
+                    player
+                        .course()
+                        .chrome_string(refused_retry(player))
+                        .to_owned(),
+                )
             } else {
                 None
             };

@@ -22,7 +22,7 @@ Course
 │                   (the last two for number variables only; see triggers.md › Variables)
 │                   (User variables use [A-Za-z0-9_-]; read-only built-in variables
 │                    like Course.Progress and Slide.ElapsedMs are computed by logic)
-├─ quiz?            {passing_percent, time_limit_s?, review_hide_correct?, review_only_wrong?}
+├─ quiz?            {passing_percent, passing_points?, attempts?, time_limit_s?, review_hide_correct?, review_only_wrong?}
 ├─ quizzes?         [{id, title, slide, questions[], settings}] (see Quiz options)
 ├─ question_defaults? {points?, penalty?, attempts?, shuffle?} (see Quiz options)
 ├─ tracking?        {slides_viewed?: {mode:"all"} | {mode:"at_least", count},
@@ -1388,6 +1388,8 @@ Unset `output` (and no legacy `image_quality`) means Original, so a course saved
 `course.quiz` holds the settings of the course-wide quiz, which covers every question. All but the pass mark are optional and omitted at their default:
 
 - `passing_percent` (0..=100): the pass mark.
+- `passing_points` (1..=1000000, omitted when unset): the pass mark in points. `passing_percent` is then not used, and packages name no pass mark: the course itself reports passed or failed.
+- `attempts` (0..=100, omitted at 0, which is no limit): how many times the quiz can be taken.
 - `time_limit_s` (10..=86400, omitted without a limit): seconds the learner has, from the first question.
 - `review_hide_correct` (default false): answer review marks the learner's answers but does not show the correct ones.
 - `review_only_wrong` (default false): answer review visits only the questions answered wrong.

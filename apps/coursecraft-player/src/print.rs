@@ -89,15 +89,6 @@ pub fn print_slide(
         return;
     };
 
-    let Ok(Some(print_window)) = window.open_with_url_and_target("", "_blank") else {
-        show_blocked(player, frame);
-        return;
-    };
-    let Some(document) = print_window.document() else {
-        show_blocked(player, frame);
-        return;
-    };
-
     let title = escape_html(player.course().chrome_string("printTitle"));
     let html = format!(
         "<!doctype html><html><head><meta charset=\"utf-8\"><title>{title}</title>\
@@ -105,7 +96,43 @@ pub fn print_slide(
          <body style=\"margin:0\"><img alt=\"\" src=\"data:image/png;base64,{base64}\" \
          onload=\"window.print()\"></body></html>"
     );
-    if !write_document(&document, &html) {
+    open_page(player, frame, &html);
+}
+
+/// Open `html` in a new window, whose page starts the print dialog itself.
+fn open_page(player: &Player<'_>, frame: &mut PlayerFrame, html: &str) {
+    let Some(document) = web_sys::window()
+        .and_then(|window| window.open_with_url_and_target("", "_blank").ok().flatten())
+        .and_then(|opened| opened.document())
+    else {
+        show_blocked(player, frame);
+        return;
+    };
+    if !write_document(&document, html) {
         show_blocked(player, frame);
     }
+}
+
+/// The language and country of a tag, for the browser to write a date in. A browser throws
+/// on a tag it can not read, so anything else than plain letters becomes English.
+fn date_language(tag: Option<&str>) -> String {
+    let mut parts = tag.unwrap_or("en").split('-');
+    let letters = |part: &&str, sizes: &[usize]| {
+        sizes.contains(&part.len()) && part.bytes().all(|b| b.is_ascii_alphabetic())
+    };
+    let Some(language) = parts.next().filter(|part| letters(part, &[2, 3])) else {
+        return "en".to_owned();
+    };
+    match parts.next().filter(|part| letters(part, &[2, 4])) {
+        Some(next) => format!("{language}-{next}"),
+        None => language.to_owned(),
+    }
+}
+
+/// Open the printable result of `quiz` (`None` for the course-wide quiz).
+pub fn print_results(player: &Player<'_>, frame: &mut PlayerFrame, quiz: Option<&str>) {
+    let language = date_language(player.course().language.as_deref());
+    let date = js_sys::Date::new_0().to_locale_date_string(&language, &JsValue::UNDEFINED);
+    let html = coursecraft_render::results_page(player, quiz, &String::from(date));
+    open_page(player, frame, &html);
 }

@@ -782,3 +782,68 @@ fn the_end_of_the_time_never_leads_to_a_question() {
     tick(&mut player, 60_000);
     assert_eq!(current(&player), "r1");
 }
+
+#[test]
+fn a_pass_mark_in_points_takes_the_place_of_the_percentage() {
+    for (mark, passed) in [(10, true), (11, false)] {
+        let course = course(|value| {
+            value["quiz"]["passing_percent"] = json!(100);
+            value["quiz"]["passing_points"] = json!(mark);
+        });
+        let mut player = started(&course);
+        answer(&mut player, "q1", "right");
+        assert_eq!(
+            player.results_report(None).passed,
+            Some(passed),
+            "10 points against {mark}"
+        );
+        assert_eq!(number(&player, "Quiz.PassingPoints"), f64::from(mark));
+    }
+}
+
+#[test]
+fn a_quiz_is_taken_again_only_as_often_as_it_allows() {
+    let course = course(|value| {
+        value["quizzes"] = json!([{ "id": "first", "title": "First", "slide": "r1",
+            "questions": ["q1", "q2"], "settings": { "passing_percent": 50, "attempts": 2 } }]);
+    });
+    let mut player = started(&course);
+    let untouched = encode_suspend(&course, player.state());
+    answer(&mut player, "q1", "wrong");
+    go(&mut player, "r1");
+    // Seeing the results again is no attempt.
+    go(&mut player, "intro");
+    go(&mut player, "r1");
+    assert!(!player.retry_unavailable("retry_quiz"));
+    click(&mut player, "retry_quiz");
+    assert!(player.state().answers.is_empty());
+
+    answer(&mut player, "q1", "wrong");
+    go(&mut player, "r1");
+    let mut player = saved_and_resumed(&course, player.state());
+    assert!(player.retry_unavailable("retry_quiz"));
+    click(&mut player, "retry_quiz");
+    assert!(player.retry_refused());
+    assert!(player.no_quiz_attempts_left());
+    assert!(player.state().answers.contains_key("q1"));
+    assert!(encode_suspend(&course, player.state()).len() < untouched.len() + 60);
+}
+
+#[test]
+fn a_printed_result_lists_the_questions_and_keeps_hidden_answers_hidden() {
+    for hide in [false, true] {
+        let course = course(|value| value["quiz"]["review_hide_correct"] = json!(hide));
+        let mut player = started(&course);
+        answer(&mut player, "q1", "wrong");
+        answer(&mut player, "q2", "right");
+        let report = player.results_report(None);
+        assert_eq!((report.points, report.max), (10, 30));
+        let [first, second, third] = report.questions.as_slice() else {
+            panic!("three questions: {report:?}");
+        };
+        assert_eq!(first.answer.as_deref(), Some("B"));
+        assert_eq!(first.right_answer.as_deref(), (!hide).then_some("A"));
+        assert_eq!((second.correct, &second.right_answer), (Some(true), &None));
+        assert!(!third.answered);
+    }
+}

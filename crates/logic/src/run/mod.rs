@@ -12,6 +12,7 @@ mod question_time;
 mod questions;
 mod quiz;
 mod restart;
+mod results_report;
 mod slide_actions;
 mod slide_rules;
 mod tracking;
@@ -26,6 +27,7 @@ pub use questions::parse_numeric_entry;
 pub(crate) use questions::sequence_order;
 pub(crate) use questions::{seed_for, shuffled_ids};
 use quiz::acts_on_slide;
+pub use results_report::{ReportedQuestion, ResultsReport};
 pub(crate) use slide_actions::PendingSeek;
 pub use tracking::{QuizResult, TrackingReports};
 pub use video_watch::VideoRuns;
@@ -1994,6 +1996,9 @@ impl<'c> Player<'c> {
                     exclude,
                 });
             }
+            Action::PrintResults => out.push(Effect::PrintResults {
+                quiz: self.results_quiz().map(|quiz| quiz.id.clone()),
+            }),
             Action::CompleteCourse { status } => {
                 out.push(Effect::Completion { status: *status });
                 if self.preview_subset.is_some() {

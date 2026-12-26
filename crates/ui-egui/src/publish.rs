@@ -1039,11 +1039,15 @@ fn show_course_rows(editor: &mut Editor, ui: &mut egui::Ui, form: &Form, busy: b
     if editor.ui.publish.destination == PublishDestination::Lms {
         let score = editor.session.course.reporting_quiz().map_or_else(
             || tl!("Not graded").to_owned(),
-            |quiz| {
-                crate::i18n::translate_with(
+            |quiz| match quiz.passing_points {
+                Some(points) => crate::i18n::translate_with(
+                    "{points} points",
+                    &[("points", &points.to_string())],
+                ),
+                None => crate::i18n::translate_with(
                     "{percent}%",
                     &[("percent", &quiz.passing_percent.to_string())],
-                )
+                ),
             },
         );
         if link_row(ui, form, tl!("Passing score"), score, busy) {

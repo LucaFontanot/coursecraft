@@ -883,6 +883,7 @@ impl LmsBridge {
                 | Effect::MediaMute { .. }
                 | Effect::ReviewChanged { .. }
                 | Effect::Print { .. }
+                | Effect::PrintResults { .. }
                 | Effect::RestartAsked
                 | Effect::Warning { .. } => {}
             }

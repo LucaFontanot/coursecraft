@@ -671,6 +671,7 @@ fn check_template_trigger(
         | Action::ResetObjectStates
         | Action::SubmitQuestion
         | Action::PrintSlide
+        | Action::PrintResults
         | Action::CloseLightbox
         | Action::StartTimer { .. }
         | Action::PauseTimer { .. }

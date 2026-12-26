@@ -176,7 +176,7 @@ impl<'c> Player<'c> {
             max: clamp(max),
             percent,
             status: match self.quiz_settings(quiz) {
-                Some(qz) if percent >= qz.passing_percent => CompletionStatus::Passed,
+                Some(qz) if qz.passes(raw, u64::from(percent)) => CompletionStatus::Passed,
                 Some(_) => CompletionStatus::Failed,
                 None => CompletionStatus::Completed,
             },
@@ -539,12 +539,44 @@ impl<'c> Player<'c> {
             })
     }
 
+    /// Whether `quiz` was taken as many times as its settings allow.
+    pub(super) fn quiz_attempts_used_up(&self, quiz: Option<&QuizSet>) -> bool {
+        self.quiz_settings(quiz).is_some_and(|settings| {
+            let retries = self.st.quiz_retries.get(clock_key(quiz)).copied();
+            settings.attempts != 0 && retries.unwrap_or(0).saturating_add(1) >= settings.attempts
+        })
+    }
+
+    /// Whether the quiz of the results slide on screen can not be taken again because its
+    /// attempts are used up.
+    #[must_use]
+    pub fn no_quiz_attempts_left(&self) -> bool {
+        self.quiz_attempts_used_up(self.results_quiz())
+    }
+
+    /// Count a retry of `quiz`, when its attempts are limited.
+    pub(super) fn count_quiz_retry(&mut self, quiz: Option<&QuizSet>) {
+        if self
+            .quiz_settings(quiz)
+            .is_some_and(|settings| settings.attempts != 0)
+        {
+            let retries = self
+                .st
+                .quiz_retries
+                .entry(clock_key(quiz).to_owned())
+                .or_default();
+            *retries = retries.saturating_add(1);
+        }
+    }
+
     /// Whether `object` is a button that takes the quiz again and that would be refused
     /// now. Hosts show it as unavailable.
     #[must_use]
     pub fn retry_unavailable(&self, object: &str) -> bool {
-        self.st.quiz_clocks.values().any(|clock| clock.expired)
-            && self.retry_stays_closed(self.results_quiz())
+        let quiz = self.results_quiz();
+        (self.quiz_attempts_used_up(quiz)
+            || (self.st.quiz_clocks.values().any(|clock| clock.expired)
+                && self.retry_stays_closed(quiz)))
             && self.current_slide().is_some_and(|slide| {
                 slide
                     .triggers

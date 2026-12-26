@@ -809,6 +809,11 @@ impl<'c> Player<'c> {
         // On the results slide of a quiz, only that quiz is taken again. In a lightbox
         // the slide inside decides, so ask before it closes.
         let quiz = self.results_quiz();
+        if self.quiz_attempts_used_up(quiz) {
+            self.st.retry_refused = true;
+            warn(out, "retry_quiz: the attempts of the quiz are used up");
+            return;
+        }
         if self.retry_stays_closed(quiz) {
             self.st.retry_refused = true;
             warn(
@@ -832,6 +837,7 @@ impl<'c> Player<'c> {
             out,
         );
         self.reset_quiz_clocks(quiz);
+        self.count_quiz_retry(quiz);
         let course = self.course;
         // Answers to questions outside the quiz (practice) are kept.
         let keep = |id: &String| {

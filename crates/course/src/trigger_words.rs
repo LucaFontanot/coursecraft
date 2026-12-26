@@ -294,6 +294,7 @@ fn action_words(course: &Course, slide: &Slide, action: &Action) -> String {
         Action::ReviewQuiz => "Review quiz".to_owned(),
         Action::ExitReview => "Exit review".to_owned(),
         Action::PrintSlide => "Print slide".to_owned(),
+        Action::PrintResults => "Print results".to_owned(),
         Action::CompleteCourse { status } => {
             let status = match status {
                 CompletionStatus::Passed => "passed",

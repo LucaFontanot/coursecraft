@@ -1243,8 +1243,8 @@ Effects the importer reports, and the M40 picture list, as one effect stack.
   of questions together, and the questions of a bank in a new order for each learner (✅ built).
 - Quiz options: a **time limit** per quiz, **several results slides** each with its own question
   set and pass mark in percent, points off for a wrong answer, and review options (show or hide
-  the correct answers, show only the wrong ones) and a **time limit per question** (✅ built). Left: a
-  pass mark in points, **print results**, attempts per quiz.
+  the correct answers, show only the wrong ones), a **time limit per question**, a pass mark in
+  points, a number of attempts per quiz and **print results** (✅ built).
 - Feedback: feedback layouts (M41), feedback and points per choice (M41), media in feedback,
   quiz defaults per course (✅ built: `course.set_question_defaults`).
 - Import: `freePickOneIntr`, `freePickManyIntr`, `dragDropIntr`, the quiz defaults, every

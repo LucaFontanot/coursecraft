@@ -5,8 +5,9 @@ use std::collections::BTreeSet;
 
 use super::{Ctx, valid_name};
 use crate::{
-    BankDraw, Course, MAX_QUESTION_PENALTY, MAX_QUIZ_SETS, MAX_QUIZ_TIME_LIMIT_S,
-    MIN_QUIZ_TIME_LIMIT_S, Question, QuizSettings, best_draw_total, draw_units,
+    BankDraw, Course, MAX_PASSING_POINTS, MAX_QUESTION_PENALTY, MAX_QUIZ_ATTEMPTS, MAX_QUIZ_SETS,
+    MAX_QUIZ_TIME_LIMIT_S, MIN_QUIZ_TIME_LIMIT_S, Question, QuizSettings, best_draw_total,
+    draw_units,
 };
 
 /// Longest `draw_group` name, in characters.
@@ -42,6 +43,25 @@ fn check_settings(cx: &mut Ctx<'_>, settings: &QuizSettings) {
         cx.err_at("passing_percent", "passing_percent must be 0..=100");
     }
     check_time_limit(cx, settings.time_limit_s);
+    check_mark_and_attempts(cx, settings);
+}
+
+fn check_mark_and_attempts(cx: &mut Ctx<'_>, settings: &QuizSettings) {
+    if settings
+        .passing_points
+        .is_some_and(|points| !(1..=MAX_PASSING_POINTS).contains(&points))
+    {
+        cx.err_at(
+            "passing_points",
+            format!("the pass mark in points must be 1..={MAX_PASSING_POINTS}"),
+        );
+    }
+    if settings.attempts > MAX_QUIZ_ATTEMPTS {
+        cx.err_at(
+            "attempts",
+            format!("a quiz can be taken at most {MAX_QUIZ_ATTEMPTS} times; 0 is no limit"),
+        );
+    }
 }
 
 fn check_time_limit(cx: &mut Ctx<'_>, seconds: Option<u32>) {
@@ -60,7 +80,10 @@ fn check_time_limit(cx: &mut Ctx<'_>, seconds: Option<u32>) {
 pub(super) fn check_quizzes(course: &Course, cx: &mut Ctx<'_>) {
     if let Some(quiz) = &course.quiz {
         // `passing_percent` is checked with the course header.
-        cx.with_field("quiz", |cx| check_time_limit(cx, quiz.time_limit_s));
+        cx.with_field("quiz", |cx| {
+            check_time_limit(cx, quiz.time_limit_s);
+            check_mark_and_attempts(cx, quiz);
+        });
     }
     if let Some(penalty) = course.question_defaults.penalty {
         cx.with_field("question_defaults", |cx| {

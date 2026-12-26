@@ -46,10 +46,12 @@
 //!     length and the language tag. The sections 11 to 14 are then always there. A tag the
 //!     course does not offer is dropped. The length is 0 only when section 19 follows.
 //! 16. to 18. Kept for later: one zero byte each, only when section 19 follows.
-//! 19. `question_clocks`, only when there are any: varint count, then per question with a
+//! 19. `question_clocks` and `quiz_retries`, only when there are any: varint count, then per question with a
 //!     time limit that is still open or closed by its time: slide index (varint),
 //!     [`question_key`] (u16 LE), the milliseconds left (varint) and a byte (1 when the
-//!     time is up). The sections 11 to 18 are then always there.
+//!     time is up); then a varint count of quizzes with a limit of attempts taken again,
+//!     and per quiz [`name_key`] of its id (u32 LE, of the empty name for the course-wide
+//!     quiz) and the retries (varint). The sections 11 to 18 are then always there.
 //!
 //! # Reading
 //!
@@ -433,7 +435,8 @@ pub(super) fn encode(course: &Course, st: &PlayerState) -> String {
     let visited = visited_objects(&slides, st);
     let timed = question_clocks(&slides, st);
     // Whether anything follows the visited objects.
-    let later = language.is_some() || !timed.is_empty();
+    let last = !timed.is_empty() || !st.quiz_retries.is_empty();
+    let later = language.is_some() || last;
     // The later sections can only be told from section 13 when that is there too.
     let reports = settled || !visited.is_empty() || later;
     let more = reports || !videos.is_empty();
@@ -460,8 +463,11 @@ pub(super) fn encode(course: &Course, st: &PlayerState) -> String {
         push_reports(&mut buf, st);
     }
     push_visited_objects(&visited, later, &mut buf);
-    push_language(language, !timed.is_empty(), &mut buf);
-    push_question_clocks(&timed, &mut buf);
+    push_language(language, last, &mut buf);
+    if last {
+        push_question_clocks(&timed, &mut buf);
+        push_quiz_retries(&st.quiz_retries, &mut buf);
+    }
 
     format!("{SUSPEND_PREFIX}{}", encode_base64url(&buf))
 }
@@ -527,9 +533,6 @@ fn question_clocks(slides: &[&Slide], st: &PlayerState) -> Vec<SavedClock> {
 }
 
 fn push_question_clocks(saved: &[SavedClock], buf: &mut Vec<u8>) {
-    if saved.is_empty() {
-        return;
-    }
     buf.extend_from_slice(&[0; KEPT_SECTIONS]);
     encode_varint(saved.len() as u64, buf);
     for (slide, key, clock) in saved {
@@ -547,9 +550,6 @@ fn read_question_clocks(c: &mut Cursor<'_>, n: usize) -> Result<Vec<SavedClock>,
         return Err(SuspendError::CorruptData);
     }
     let count = c.read_bounded_count()?;
-    if count == 0 {
-        return Err(SuspendError::TrailingBytes);
-    }
     let mut out = Vec::with_capacity(count);
     for _ in 0..count {
         let slide = c.read_index(n)?;
@@ -570,6 +570,54 @@ fn read_question_clocks(c: &mut Cursor<'_>, n: usize) -> Result<Vec<SavedClock>,
         ));
     }
     Ok(out)
+}
+
+fn push_quiz_retries(retries: &BTreeMap<String, u32>, buf: &mut Vec<u8>) {
+    encode_varint(retries.len() as u64, buf);
+    for (quiz, count) in retries {
+        buf.extend_from_slice(&name_key(quiz).to_le_bytes());
+        encode_varint(u64::from(*count), buf);
+    }
+}
+
+/// Reads what [`push_quiz_retries`] wrote.
+fn read_quiz_retries(c: &mut Cursor<'_>) -> Result<Vec<(u32, u32)>, SuspendError> {
+    let count = c.read_bounded_count()?;
+    let mut out = Vec::with_capacity(count);
+    for _ in 0..count {
+        out.push((c.read_u32()?, c.read_u32_varint()?));
+    }
+    Ok(out)
+}
+
+/// Puts the saved retries into `st`. Those of a quiz that is gone or has no limit any more
+/// are dropped, or are corrupt data with `strict` (the same build).
+fn apply_quiz_retries(
+    course: &Course,
+    saved: &[(u32, u32)],
+    strict: bool,
+    st: &mut PlayerState,
+) -> Result<(), SuspendError> {
+    for (key, retries) in saved {
+        let quiz = std::iter::once(("", course.quiz))
+            .chain(
+                course
+                    .quizzes
+                    .iter()
+                    .map(|quiz| (quiz.id.as_str(), Some(quiz.settings))),
+            )
+            .find(|(id, settings)| {
+                name_key(id) == *key && settings.is_some_and(|settings| settings.attempts != 0)
+            });
+        match quiz {
+            Some((id, _)) => {
+                st.quiz_retries.insert(id.to_owned(), *retries);
+            }
+            None if strict => return Err(SuspendError::CorruptData),
+            None => {}
+        }
+    }
+    Ok(())
 }
 
 /// Puts the saved question clocks into `st`. One whose question changed or lost its limit
@@ -755,6 +803,7 @@ struct Saved {
     answers: Vec<(usize, u16, Answer)>,
     quiz_clocks: Vec<(u32, QuizClock)>,
     question_clocks: Vec<SavedClock>,
+    quiz_retries: Vec<(u32, u32)>,
     videos: Vec<(usize, Vec<u16>)>,
     /// Whether the slides-viewed option reported, and the other reports.
     reports: Option<(bool, TrackingReports)>,
@@ -945,10 +994,15 @@ fn read_saved(raw: &[u8]) -> Result<Saved, SuspendError> {
     } else {
         read_language(&mut c)?
     };
-    let question_clocks = if c.is_empty() {
-        Vec::new()
+    let (question_clocks, quiz_retries) = if c.is_empty() {
+        (Vec::new(), Vec::new())
     } else {
-        read_question_clocks(&mut c, n)?
+        let clocks = read_question_clocks(&mut c, n)?;
+        let retries = read_quiz_retries(&mut c)?;
+        if clocks.is_empty() && retries.is_empty() {
+            return Err(SuspendError::TrailingBytes);
+        }
+        (clocks, retries)
     };
     if !c.is_empty() {
         return Err(SuspendError::TrailingBytes);
@@ -965,6 +1019,7 @@ fn read_saved(raw: &[u8]) -> Result<Saved, SuspendError> {
         answers,
         quiz_clocks,
         question_clocks,
+        quiz_retries,
         videos,
         reports,
         language,
@@ -1134,6 +1189,7 @@ pub(super) fn decode(
         .map(|language| language.tag.clone());
     apply_visited_objects(&slides, mapped, &saved.visited_objects, strict, &mut st)?;
     apply_question_clocks(&slides, mapped, &saved.question_clocks, strict, &mut st)?;
+    apply_quiz_retries(course, &saved.quiz_retries, strict, &mut st)?;
 
     super::normalize_button_sets(&slides, &mut st);
 

@@ -2,8 +2,8 @@
 //! new question starts with. See `docs/spec/course-model.md`, "Quiz options".
 
 use coursecraft_course::{
-    Course, MAX_QUESTION_PENALTY, MAX_QUIZ_SETS, MAX_QUIZ_TIME_LIMIT_S, MIN_QUIZ_TIME_LIMIT_S,
-    QuizSet, QuizSettings,
+    Course, MAX_PASSING_POINTS, MAX_QUESTION_PENALTY, MAX_QUIZ_ATTEMPTS, MAX_QUIZ_SETS,
+    MAX_QUIZ_TIME_LIMIT_S, MIN_QUIZ_TIME_LIMIT_S, QuizSet, QuizSettings,
 };
 use serde_json::{Value as Json, json};
 
@@ -37,6 +37,24 @@ pub(super) fn time_limit(
         })
 }
 
+/// A pass mark in points; null goes back to the percentage.
+fn passing_points(cmd: &str, value: &Json) -> Result<Option<u32>> {
+    if value.is_null() {
+        return Ok(None);
+    }
+    value
+        .as_u64()
+        .and_then(|points| u32::try_from(points).ok())
+        .filter(|points| (1..=MAX_PASSING_POINTS).contains(points))
+        .map(Some)
+        .ok_or_else(|| {
+            bad(
+                cmd,
+                format!("`passing_points` must be 1..={MAX_PASSING_POINTS} or null"),
+            )
+        })
+}
+
 /// `base` with the quiz settings `p` names. A key that is not there keeps its value.
 fn merged_settings(cmd: &str, p: &Json, mut base: QuizSettings) -> Result<QuizSettings> {
     let map = obj(cmd, p)?;
@@ -49,6 +67,18 @@ fn merged_settings(cmd: &str, p: &Json, mut base: QuizSettings) -> Result<QuizSe
     }
     if let Some(limit) = time_limit(cmd, map)? {
         base.time_limit_s = limit;
+    }
+    if let Some(value) = map.get("passing_points") {
+        base.passing_points = passing_points(cmd, value)?;
+    }
+    if let Some(attempts) = opt::<u32>(cmd, p, "attempts")? {
+        if attempts > MAX_QUIZ_ATTEMPTS {
+            return Err(bad(
+                cmd,
+                format!("`attempts` must be 0..={MAX_QUIZ_ATTEMPTS}; 0 is no limit"),
+            ));
+        }
+        base.attempts = attempts;
     }
     if let Some(on) = opt(cmd, p, "review_hide_correct")? {
         base.review_hide_correct = on;
