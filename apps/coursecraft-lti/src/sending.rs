@@ -8,9 +8,8 @@ use serde::Deserialize;
 
 use crate::http::{Request, Response};
 use crate::server::{
-    SCORE_SCOPE, Session, Shared, body_text, check_origin, forget_token, http_post,
-    is_json_content_type, iso_from_unix_ms, platform_token, unix_now, unix_now_ms,
-    validate_lineitem_url,
+    SCORE_SCOPE, Session, Shared, check_origin, forget_token, http_post, is_json_content_type,
+    iso_from_unix_ms, platform_token, unix_now, unix_now_ms, validate_lineitem_url,
 };
 use crate::state::{HandIn, NotTaken, Postponed, WaitingGrade};
 
@@ -112,7 +111,7 @@ fn deliver(shared: &Shared, grade: WaitingGrade) -> Response {
         }
         Err(failure) => failure,
     };
-    // The player gets a fixed text; what the LMS said is for the log only.
+    // The player gets a fixed text; the status is for the log.
     log_failure("the LMS did not take a score", &grade, &failure);
     if failure.why == NotTaken::Refused {
         if waited {
@@ -145,17 +144,6 @@ fn log_failure(what: &str, grade: &WaitingGrade, failure: &Failure) {
     );
 }
 
-/// What the LMS answered, on one line. Scores never go to the log, so an
-/// answer that repeats the posted one is left out.
-fn answer_for_log(status: u16, answer: &[u8]) -> String {
-    let text = body_text(answer);
-    if text.contains("scoreGiven") {
-        format!("status {status}, with an answer that repeats the score")
-    } else {
-        format!("status {status}: {text:?}")
-    }
-}
-
 fn send(shared: &Shared, grade: &WaitingGrade) -> Result<(), Failure> {
     let body = grade_payload(
         &grade.user_id,
@@ -171,7 +159,7 @@ fn send(shared: &Shared, grade: &WaitingGrade) -> Result<(), Failure> {
         why: NotTaken::Later,
         reason,
     })?;
-    let (status, answer) = http_post(
+    let (status, _) = http_post(
         &lineitem_score_url(&grade.lineitem),
         SCORE_CONTENT_TYPE,
         body.as_bytes(),
@@ -202,7 +190,8 @@ fn send(shared: &Shared, grade: &WaitingGrade) -> Result<(), Failure> {
             401 | 408 | 429 | 500..=599 => NotTaken::Later,
             _ => NotTaken::Refused,
         },
-        reason: answer_for_log(status, &answer),
+        // Never the answer itself: it can name the learner or repeat the score.
+        reason: format!("status {status}"),
     })
 }
 
