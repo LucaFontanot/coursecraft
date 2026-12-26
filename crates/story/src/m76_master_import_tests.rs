@@ -695,6 +695,37 @@ fn m76_scene_relative_button_with_state_icons_moves_whole() {
 }
 
 #[test]
+fn triggers_over_the_limit_of_a_surface_are_left_out_and_reported() {
+    const EXIT: &str =
+        r#"<trig type="user"><data event="OnNextButtonClick" action="exitProject" /></trig>"#;
+    let limits = Limits {
+        max_triggers: 3,
+        ..Limits::default()
+    };
+    let left_out = |report: &crate::ImportReport| {
+        report
+            .notes
+            .iter()
+            .filter(|n| n.detail.contains("of a slide, layer or master"))
+            .map(|n| (n.slide, n.detail.ends_with(": 6 left out")))
+            .collect::<Vec<_>>()
+    };
+    // The master and its layout have nine with those of their buttons, slide 2 has six.
+    let bytes = build_with(1, &EXIT.repeat(5), "", &[2], "", &EXIT.repeat(5));
+    let imported = import_story_with_limits(&bytes, "T", limits).unwrap();
+    let c = &imported.course;
+    assert_eq!(c.masters[0].triggers.len(), 3);
+    assert_eq!(slide(c, "slide2").triggers.len(), 3);
+    let mut notes = left_out(&imported.report);
+    notes.sort_unstable();
+    assert_eq!(notes, [(Some(1), true), (Some(2), false)]);
+    // Under the limit nothing is left out, nor said.
+    let imported = import_story(&bytes, "T").unwrap();
+    assert_eq!(slide(&imported.course, "slide2").triggers.len(), 6);
+    assert!(left_out(&imported.report).is_empty());
+}
+
+#[test]
 fn next_goes_on_when_the_slide_or_its_layout_has_the_plain_jump() {
     const EXIT: &str =
         r#"<trig type="user"><data event="OnNextButtonClick" action="exitProject" /></trig>"#;

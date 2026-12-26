@@ -218,7 +218,20 @@ pub(crate) fn next_use<'a>(
     slide_no: usize,
     triggers: impl Iterator<Item = TrigEl<'a>>,
 ) -> NextUse {
-    let next_scene = cx.next_scene.get(&slide_no).is_some_and(|n| n.1);
+    next_use_where(next_is_next_scene(cx, slide_no), triggers)
+}
+
+/// Whether the player's own Next opens the next scene from slide `slide_no`.
+pub(crate) fn next_is_next_scene(cx: &Ctx<'_>, slide_no: usize) -> bool {
+    cx.next_scene.get(&slide_no).is_some_and(|n| n.1)
+}
+
+/// [`next_use`] on the slides where [`next_is_next_scene`] is `next_scene`: the only
+/// thing of a slide it depends on.
+pub(crate) fn next_use_where<'a>(
+    next_scene: bool,
+    triggers: impl Iterator<Item = TrigEl<'a>>,
+) -> NextUse {
     let mut used = NextUse::default();
     for trig in triggers {
         let Some(data) = trig

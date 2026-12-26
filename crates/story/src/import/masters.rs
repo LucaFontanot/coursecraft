@@ -335,6 +335,18 @@ pub(crate) fn convert(
     let first_slide = slide_nos.first().copied().unwrap_or(1);
     let mut scx = SlideCx::new(first_slide, palette, fonts);
     scx.in_master = true;
+    scx.max_triggers = cx.limits.max_triggers;
+    // The master's and the layout's own triggers come before those of their objects,
+    // for the limit too; the motion paths below look only at the objects'.
+    for trig in [master, layout].into_iter().flat_map(objects::trigger_list) {
+        scx.push_trigger(PendingTrigger {
+            layer: None,
+            owner: None,
+            choice: None,
+            trig,
+        });
+    }
+    let own = std::mem::take(&mut scx.triggers);
     let mut objs = objects::surface(cx, &mut scx, master.child("shapeLst"), None);
     objs.extend(objects::surface(
         cx,
@@ -343,17 +355,8 @@ pub(crate) fn convert(
         None,
     ));
     timeline::attach_paths(cx, &mut scx, &mut [&mut objs]);
-    let own: Vec<PendingTrigger<'_>> = [master, layout]
-        .into_iter()
-        .flat_map(objects::trigger_list)
-        .map(|trig| PendingTrigger {
-            layer: None,
-            owner: None,
-            choice: None,
-            trig,
-        })
-        .collect();
     scx.triggers.splice(0..0, own);
+    scx.note_triggers_left_out(cx);
     let pending: Vec<PendingTrigger<'_>> = std::mem::take(&mut scx.triggers)
         .into_iter()
         .filter(|p| p.layer.is_none() && p.choice.is_none())
@@ -379,15 +382,28 @@ pub(crate) fn convert(
     owners.extend(owner_groups);
     // Whether Next goes on by the slide's own triggers, or by those here, on each slide.
     // Where slides differ, the triggers on the button go on each slide.
-    let next_goes_on = |cx: &Ctx<'_>, n: usize| {
-        cx.next_goes_on.contains(&n)
-            || triggers::next_use(cx, n, pending.iter().map(|p| p.trig)).goes_on
+    // What the triggers here do is worked out once for each kind of slide, not for each
+    // slide.
+    let [inside_scene, before_scene] = [false, true]
+        .map(|next_scene| triggers::next_use_where(next_scene, pending.iter().map(|p| p.trig)));
+    let next_use_on = |cx: &Ctx<'_>, n: usize| {
+        if triggers::next_is_next_scene(cx, n) {
+            before_scene
+        } else {
+            inside_scene
+        }
     };
+    let next_goes_on =
+        |cx: &Ctx<'_>, n: usize| cx.next_goes_on.contains(&n) || next_use_on(cx, n).goes_on;
     let first_goes_on = next_goes_on(cx, first_slide);
+    let goes_on_by_slide: Vec<(usize, bool)> = slide_nos
+        .iter()
+        .map(|&n| (n, next_goes_on(cx, n)))
+        .collect();
     let next_differs = pending.iter().any(triggers::is_next)
-        && slide_nos
+        && goes_on_by_slide
             .iter()
-            .any(|n| next_goes_on(cx, *n) != first_goes_on);
+            .any(|(_, goes_on)| *goes_on != first_goes_on);
     let on_each = |p: &PendingTrigger<'_>| {
         triggers::scene_relative(p) || (next_differs && triggers::is_next(p))
     };
@@ -448,9 +464,7 @@ pub(crate) fn convert(
         // it is dead on none of them.
         next_goes_on: first_goes_on || next_differs,
     };
-    if triggers::next_use(cx, first_slide, pending.iter().map(|p| p.trig)).only_conditional()
-        && !info.next_goes_on
-    {
+    if next_use_on(cx, first_slide).only_conditional() && !info.next_goes_on {
         cx.report.note(
             Some(first_slide),
             NoteKind::Condition,
@@ -476,10 +490,10 @@ pub(crate) fn convert(
         }
         if on_each(p) && !over {
             // Converted as on each slide, so its notes name every slide too.
-            for &n in slide_nos {
+            for &(n, next_goes_on) in &goes_on_by_slide {
                 scx.slide_no = n;
                 let info = SlideInfo {
-                    next_goes_on: next_goes_on(cx, n),
+                    next_goes_on,
                     ..info
                 };
                 for t in triggers::convert(cx, &scx, &info, p) {

@@ -20,7 +20,8 @@ It is built on the Craft suite's file-format crates: `craft-opc` (bounded ZIP/OP
 
 The file is hostile input. The package is opened with entry, part-size and total-size limits
 (oversized parts are skipped, not inflated), every XML part and every escaped inner document is
-parsed with craft-xml's depth, node and attribute limits, slides and objects per surface are
+parsed with craft-xml's depth, node and attribute limits, slides, objects per surface
+and triggers per surface (4,000, with those of its objects; what is left out is reported) are
 capped, and no input-derived index is used without a bounds check. Paths from the author's
 machine, user names and publish credentials stored in the project are never read into the course.
 

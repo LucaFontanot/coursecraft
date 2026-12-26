@@ -242,6 +242,7 @@ pub(crate) fn convert<'a>(
     fonts: &'a Fonts,
 ) -> Value {
     let mut scx = SlideCx::new(slide_no, palette, fonts);
+    scx.max_triggers = cx.limits.max_triggers;
     scx.present = guids_in(root);
     scx.links = links::of_slide(cx, slide_no, root);
     if let Some((_, layout)) = parts {
@@ -307,7 +308,7 @@ pub(crate) fn convert<'a>(
         scx.snapshot_scope(Some(i));
         layer_objects.push(objs);
         for trig in own_triggers(l) {
-            scx.triggers.push(PendingTrigger {
+            scx.push_trigger(PendingTrigger {
                 layer: Some(i),
                 owner: None,
                 choice: None,
@@ -320,7 +321,7 @@ pub(crate) fn convert<'a>(
     // scene-relative ones are converted for each slide there and added by
     // `masters::place_on_slide`.
     for trig in own_triggers(root) {
-        scx.triggers.push(PendingTrigger {
+        scx.push_trigger(PendingTrigger {
             layer: None,
             owner: None,
             choice: None,
@@ -339,10 +340,13 @@ pub(crate) fn convert<'a>(
         choices.clear();
     }
     wrap_prompt(question.as_ref(), &mut base);
+    scx.note_triggers_left_out(cx);
     let pending = std::mem::take(&mut scx.triggers);
     let own_next = triggers::next_use(cx, slide_no, pending.iter().map(|p| p.trig));
     let shared_next = parts.map_or_else(triggers::NextUse::default, |(master, layout)| {
-        let shared = own_triggers(master).chain(own_triggers(layout));
+        let shared = own_triggers(master)
+            .chain(own_triggers(layout))
+            .take(cx.limits.max_triggers);
         triggers::next_use(cx, slide_no, shared)
     });
     let info = SlideInfo {
@@ -350,7 +354,10 @@ pub(crate) fn convert<'a>(
         slide_g: guid(root, "g"),
         has_question: question.is_some(),
         choices: &choices,
-        next_goes_on: own_next.goes_on || shared_next.goes_on,
+        // The slide's own plain jump counts even where it is over the trigger limit.
+        next_goes_on: own_next.goes_on
+            || shared_next.goes_on
+            || cx.next_goes_on.contains(&slide_no),
     };
     let mut base_triggers = Vec::new();
     let mut layer_triggers: Vec<Vec<Value>> = vec![Vec::new(); layer_els.len()];
