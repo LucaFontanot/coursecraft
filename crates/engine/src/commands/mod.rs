@@ -441,7 +441,7 @@ static REGISTRY: &[Command] = &[
         label: "Export translation",
         menu: "",
         shortcut: None,
-        params: r#"{"target_language": string}"#,
+        params: r#"{"target_language": string, "format"?: "xliff"|"xliff2"|"csv"}"#,
         mutates: false,
         scope: UndoScope::FullCourse,
         slide_validation: false,

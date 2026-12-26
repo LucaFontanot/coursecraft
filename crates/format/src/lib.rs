@@ -29,7 +29,10 @@ pub use pack::{
 };
 pub use pack_svg::{check_pack_svg_entry, is_safe_pack_svg_entry};
 pub mod review_csv;
+pub mod translation;
+pub mod translation_csv;
 pub mod xliff;
+pub mod xliff2;
 
 #[cfg(not(target_arch = "wasm32"))]
 mod folder;

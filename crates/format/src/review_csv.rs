@@ -369,7 +369,7 @@ fn validate_text_cell(
 }
 
 /// Append one CRLF-terminated record, escaping and quoting each cell.
-fn append_row(out: &mut String, cells: &[String]) {
+pub(crate) fn append_row(out: &mut String, cells: &[String]) {
     for (index, cell) in cells.iter().enumerate() {
         if index > 0 {
             out.push(',');
@@ -545,7 +545,7 @@ pub fn read_feedback_text(reader: impl Read, remaining: usize) -> Result<String,
     Ok(text)
 }
 
-fn decode_text(bytes: &[u8]) -> Result<String, ReviewCsvError> {
+pub(crate) fn decode_text(bytes: &[u8]) -> Result<String, ReviewCsvError> {
     if let Some(rest) = bytes.strip_prefix(&[0xef, 0xbb, 0xbf]) {
         return utf8_text(rest);
     }
@@ -608,7 +608,7 @@ fn looks_like_utf16(bytes: &[u8], little_endian: bool) -> bool {
 /// Count commas and semicolons outside quotes in the first record and
 /// return the more frequent one; a tie (including a one-column header)
 /// reads as comma-separated.
-fn detect_delimiter(text: &str) -> char {
+pub(crate) fn detect_delimiter(text: &str) -> char {
     let (mut commas, mut semicolons) = (0usize, 0usize);
     let mut chars = text.chars().peekable();
     let mut tabs = 0usize;
@@ -641,13 +641,13 @@ fn detect_delimiter(text: &str) -> char {
 /// quoting was broken, why. A broken record is still returned so the
 /// caller can name its row number.
 #[derive(Debug)]
-struct RawRecord {
-    fields: Vec<String>,
-    broken: Option<String>,
+pub(crate) struct RawRecord {
+    pub(crate) fields: Vec<String>,
+    pub(crate) broken: Option<String>,
 }
 
 impl RawRecord {
-    fn is_blank(&self) -> bool {
+    pub(crate) fn is_blank(&self) -> bool {
         self.fields.iter().all(|field| field.trim().is_empty())
     }
 }
@@ -660,7 +660,7 @@ enum FieldState {
     AfterQuote,
 }
 
-struct RecordParser {
+pub(crate) struct RecordParser {
     delimiter: char,
     fields: Vec<String>,
     field: String,
@@ -672,7 +672,7 @@ struct RecordParser {
 }
 
 impl RecordParser {
-    fn parse(
+    pub(crate) fn parse(
         text: &str,
         delimiter: char,
         limits: &ReviewCsvLimits,
@@ -941,7 +941,7 @@ fn record_to_row(
 
 /// Undo the writer's formula escape: drop a leading `'` only when the
 /// character after it is one the writer escapes.
-fn strip_formula_guard(raw: &str) -> &str {
+pub(crate) fn strip_formula_guard(raw: &str) -> &str {
     match raw.strip_prefix('\'') {
         Some(rest) if needs_guard(rest) => rest,
         _ => raw,

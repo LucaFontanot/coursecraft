@@ -1,5 +1,6 @@
 //! Desktop shell types, startup/CLI entry points, and desktop-only `EditorApp` methods.
 
+use coursecraft_format::translation::{TranslationFormat, decode_translation_text};
 use std::path::{Path, PathBuf};
 
 use coursecraft_course::Course;
@@ -1649,8 +1650,11 @@ impl EditorApp {
                     }
                 }
             }
-            EditorRequest::ExportTranslation { target_language } => {
-                self.export_translation(&target_language);
+            EditorRequest::ExportTranslation {
+                target_language,
+                format,
+            } => {
+                self.export_translation(&target_language, format);
             }
             EditorRequest::ImportTranslation => {
                 self.import_translation();
@@ -2187,9 +2191,9 @@ impl EditorApp {
         self.editor.end_media_drop();
     }
 
-    fn export_translation(&mut self, target_language: &str) {
+    fn export_translation(&mut self, target_language: &str, format: TranslationFormat) {
         let title = self.editor.session.course.title.clone();
-        let Some(path) = files::pick_xliff_save_file(&title) else {
+        let Some(path) = files::pick_xliff_save_file(&title, format) else {
             return;
         };
         if let Some(message) = self.course_output_conflict(&path) {
@@ -2198,7 +2202,7 @@ impl EditorApp {
         }
         let result = self.editor.run(
             "course.export_xliff",
-            serde_json::json!({ "target_language": target_language }),
+            serde_json::json!({ "target_language": target_language, "format": format.id() }),
         );
         if let Some(serde_json::Value::String(text)) = result {
             self.write_translation(&path, &text);
@@ -2207,7 +2211,7 @@ impl EditorApp {
 
     fn save_translation(&mut self, xliff: &str) {
         let title = self.editor.session.course.title.clone();
-        let Some(path) = files::pick_xliff_save_file(&title) else {
+        let Some(path) = files::pick_xliff_save_file(&title, TranslationFormat::Xliff12) else {
             return;
         };
         self.write_translation(&path, xliff);
@@ -2371,11 +2375,12 @@ impl EditorApp {
                 return;
             }
         };
-        let xliff = match String::from_utf8(bytes) {
+        // UTF-8, or the UTF-16 a spreadsheet may save a CSV as.
+        let xliff = match decode_translation_text(&bytes) {
             Ok(text) => text,
             Err(e) => {
                 self.error_modal = Some(coursecraft_ui_egui::i18n::translate_with(
-                    "Translation is not valid UTF-8: {error}",
+                    "Failed to read translation: {error}",
                     &[("error", &e.to_string())],
                 ));
                 return;

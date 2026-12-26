@@ -1032,6 +1032,8 @@ pub struct UiState {
     pub(crate) applied_ctx_profile: Option<coursecraft_render::PerfProfile>,
     /// Target language code for XLIFF export/import (session preference).
     pub translation_target_language: String,
+    /// File format of the next translation export (session preference).
+    pub translation_format: coursecraft_format::translation::TranslationFormat,
     /// Publish dialog state (`standard` persists across courses in the session).
     pub publish: PublishState,
 
@@ -1137,6 +1139,7 @@ impl Default for UiState {
             file_page: file_page::FilePage::default(),
             applied_ctx_profile: None,
             translation_target_language: "fr".to_owned(),
+            translation_format: coursecraft_format::translation::TranslationFormat::default(),
             publish: PublishState::default(),
             anim_preview: anim_preview::PreviewState::default(),
             crop_edit: None,

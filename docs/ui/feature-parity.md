@@ -42,7 +42,7 @@ Counted from the tables below; recount when a row changes.
 | Open-licence stand-ins for missing fonts on import | `.story` and PowerPoint import on desktop and in the CLI add OFL faces (`coursecraft-open-fonts`: Carlito for Calibri, Liberation for Arial / Times / Courier, Montserrat for Century Gothic, …) under the file's font names, with their `OFL.txt`, published beside the faces; the import report lists what stood in and what has none. The browser build adds none and says so | ✅ | M82 |
 | Import questions (CSV / spreadsheet) | File › Import | ✅ | — |
 | Import review feedback (CSV) | File › Import › Import feedback…, or drop review CSV files on the window (`feedback_import.rs`, `comments.import_csv`): merges many files by comment id as one undo step, warns first about comments from another course, then reports new, changed, replies, duplicates skipped, slide deleted, from another course, from an older version and rejected rows with reasons | ✅ | M105 |
-| Translation export / import (XLIFF) | File › Translation | ✅ | — |
+| Translation export / import (XLIFF 1.2, XLIFF 2.0, CSV) | File › Translation | ✅ | — |
 | Version history, autosave and recovery | `version_history.rs` | ✅ | — |
 | Close project (without quitting) | File › Close and Ctrl+W (desktop): the unsaved-changes prompt, then the start page with no course open (`Editor::close_project`, `EditorRequest::Close`) | ✅ | M88 |
 | Slide size and default size | Slide Size dialog | ✅ | — |

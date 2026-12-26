@@ -164,6 +164,7 @@ pub enum EditorRequest {
     PickDocument,
     ExportTranslation {
         target_language: String,
+        format: coursecraft_format::translation::TranslationFormat,
     },
     ImportTranslation,
     /// Choose a CSV file of quiz questions to import into a question bank.

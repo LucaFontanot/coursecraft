@@ -38,16 +38,16 @@ pub const MAX_UNIT_BYTES: usize = 256 * 1024;
 #[derive(Debug, thiserror::Error, PartialEq, Eq)]
 pub enum XliffError {
     /// The file is larger than [`MAX_XLIFF_BYTES`].
-    #[error("XLIFF file is too large")]
+    #[error("translation file is too large")]
     TooLarge,
     /// The file has more than [`MAX_UNITS`] translation units.
-    #[error("XLIFF file has too many trans-units")]
+    #[error("translation file has too many units")]
     TooManyUnits,
     /// XML nesting is deeper than [`MAX_DEPTH`].
     #[error("XLIFF XML is nested too deeply")]
     TooDeep,
     /// One unit's text exceeds [`MAX_UNIT_BYTES`].
-    #[error("XLIFF trans-unit is too large")]
+    #[error("translation unit is too large")]
     UnitTooLarge,
     /// A unit about to be exported exceeds [`MAX_UNIT_BYTES`], so the file
     /// could not be read back. Names the unit, by its stable id.
@@ -68,6 +68,9 @@ pub enum XliffError {
     /// The document has no `<xliff>` root or no `<body>`.
     #[error("XLIFF document is missing its xliff/body elements")]
     MissingStructure,
+    /// A translation CSV that cannot be read.
+    #[error("invalid translation CSV: {0}")]
+    Csv(String),
     /// A `<trans-unit>` has no `id`.
     #[error("XLIFF trans-unit is missing its id")]
     MissingId,
@@ -113,7 +116,7 @@ impl ParsedText {
     ///
     /// Only whitespace that holds a line break counts as indentation. A plain
     /// space between two `<g>` elements is text the translator typed, so it stays.
-    fn drop_gutter(&mut self) {
+    pub(crate) fn drop_gutter(&mut self) {
         if !self.segments.iter().any(|segment| segment.run.is_some()) {
             return;
         }
@@ -124,7 +127,7 @@ impl ParsedText {
         });
     }
 
-    fn push(&mut self, text: &str, run: Option<usize>) {
+    pub(crate) fn push(&mut self, text: &str, run: Option<usize>) {
         if text.is_empty() {
             return;
         }
@@ -182,10 +185,10 @@ pub struct ImportReport {
     pub unsupported_script: Vec<String>,
 }
 
-struct ExportUnit<'a> {
-    id: String,
-    text: &'a str,
-    runs: Option<&'a [TextRun]>,
+pub(crate) struct ExportUnit<'a> {
+    pub(crate) id: String,
+    pub(crate) text: &'a str,
+    pub(crate) runs: Option<&'a [TextRun]>,
 }
 
 /// Export every learner-visible string to XLIFF 1.2.
@@ -335,7 +338,7 @@ pub fn fill_xliff(
     String::from_utf8(writer.into_inner()).map_err(|e| XliffError::Xml(e.to_string()))
 }
 
-fn escape_marker_text(text: &str) -> String {
+pub(crate) fn escape_marker_text(text: &str) -> String {
     xml_safe_text(text)
         .replace('&', "&amp;")
         .replace('<', "&lt;")
@@ -347,7 +350,7 @@ fn escape_marker_text(text: &str) -> String {
 /// and course text may contain), plus U+FFFE and U+FFFF. This is the same
 /// set [`reject_control_chars`] refuses on import, so an export never
 /// writes a file its own importer rejects.
-fn xml_safe_text(text: &str) -> String {
+pub(crate) fn xml_safe_text(text: &str) -> String {
     text.chars()
         .filter(|c| {
             !matches!(
@@ -365,7 +368,7 @@ fn xml_safe_text(text: &str) -> String {
 
 /// The byte length the importer will measure for `unit` (source plus target,
 /// after dropping XML-invalid characters, exactly as written).
-fn export_unit_bytes(unit: &ExportUnit<'_>, target: Option<&ParsedText>) -> usize {
+pub(crate) fn export_unit_bytes(unit: &ExportUnit<'_>, target: Option<&ParsedText>) -> usize {
     let mut bytes = match unit.runs {
         Some(runs) => runs
             .iter()
@@ -386,7 +389,7 @@ fn export_unit_bytes(unit: &ExportUnit<'_>, target: Option<&ParsedText>) -> usiz
 }
 
 /// Refuse a unit the importer would refuse, naming it.
-fn check_export_unit_size(id: &str, bytes: usize) -> Result<(), XliffError> {
+pub(crate) fn check_export_unit_size(id: &str, bytes: usize) -> Result<(), XliffError> {
     if bytes > MAX_UNIT_BYTES {
         return Err(XliffError::ExportUnitTooLarge(id.to_owned()));
     }
@@ -394,7 +397,7 @@ fn check_export_unit_size(id: &str, bytes: usize) -> Result<(), XliffError> {
 }
 
 /// Parse the marker form used by [`TranslationUnit`] back into run segments.
-fn parse_marked_text(text: &str) -> Result<ParsedText, XliffError> {
+pub(crate) fn parse_marked_text(text: &str) -> Result<ParsedText, XliffError> {
     let mut parsed = ParsedText::default();
     let mut plain = String::new();
     let mut rest = text;
@@ -598,7 +601,7 @@ fn write_segments(writer: &mut Writer<Vec<u8>>, text: &ParsedText) -> std::io::R
     Ok(())
 }
 
-fn collect_units(course: &Course) -> Vec<ExportUnit<'_>> {
+pub(crate) fn collect_units(course: &Course) -> Vec<ExportUnit<'_>> {
     let mut units = Vec::new();
     if !course.title.is_empty() {
         units.push(ExportUnit {
@@ -1051,22 +1054,22 @@ fn xml_error(error: std::io::Error) -> XliffError {
 // ---------------------------------------------------------------- parsing
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Section {
+pub(crate) enum Section {
     None,
     Source,
     Target,
 }
 
-struct UnitBuilder {
-    id: String,
-    source: ParsedText,
+pub(crate) struct UnitBuilder {
+    pub(crate) id: String,
+    pub(crate) source: ParsedText,
     target: Option<ParsedText>,
     target_state: Option<String>,
     bytes: usize,
 }
 
 impl UnitBuilder {
-    fn new(id: String) -> Self {
+    pub(crate) fn new(id: String) -> Self {
         Self {
             id,
             source: ParsedText::default(),
@@ -1076,7 +1079,7 @@ impl UnitBuilder {
         }
     }
 
-    fn push(&mut self, text: &str) -> Result<(), XliffError> {
+    pub(crate) fn push(&mut self, text: &str) -> Result<(), XliffError> {
         self.bytes = self
             .bytes
             .checked_add(text.len())
@@ -1302,7 +1305,9 @@ fn append_text(
     Ok(())
 }
 
-fn resolve_reference(reference: &quick_xml::events::BytesRef<'_>) -> Result<String, XliffError> {
+pub(crate) fn resolve_reference(
+    reference: &quick_xml::events::BytesRef<'_>,
+) -> Result<String, XliffError> {
     if let Some(c) = reference
         .resolve_char_ref()
         .map_err(|e| XliffError::Xml(e.to_string()))?
@@ -1335,7 +1340,7 @@ fn language_attribute<B: std::io::BufRead>(
     Ok(None)
 }
 
-fn attribute<B: std::io::BufRead>(
+pub(crate) fn attribute<B: std::io::BufRead>(
     reader: &Reader<B>,
     start: &BytesStart<'_>,
     want: &str,
@@ -1353,12 +1358,12 @@ fn attribute<B: std::io::BufRead>(
     Ok(None)
 }
 
-fn local_name(name: &[u8]) -> &str {
+pub(crate) fn local_name(name: &[u8]) -> &str {
     let name = std::str::from_utf8(name).unwrap_or_default();
     name.rsplit(':').next().unwrap_or(name)
 }
 
-fn run_index(id: &str) -> Option<usize> {
+pub(crate) fn run_index(id: &str) -> Option<usize> {
     id.strip_prefix('r')?.parse::<usize>().ok()
 }
 
@@ -1407,7 +1412,7 @@ fn is_untranslated_target_state(state: &str) -> bool {
     )
 }
 
-fn reject_declarations(text: &str) -> Result<(), XliffError> {
+pub(crate) fn reject_declarations(text: &str) -> Result<(), XliffError> {
     let lower = text.to_ascii_lowercase();
     if lower.contains("<!doctype") || lower.contains("<!entity") {
         return Err(XliffError::Doctype);
@@ -1436,7 +1441,7 @@ fn outside_cdata(text: &str) -> String {
     out
 }
 
-fn reject_control_chars(text: &str) -> Result<(), XliffError> {
+pub(crate) fn reject_control_chars(text: &str) -> Result<(), XliffError> {
     if text
         .chars()
         .any(|c| matches!(c, '\u{0}'..='\u{8}' | '\u{B}' | '\u{C}' | '\u{E}'..='\u{1F}' | '\u{FFFE}' | '\u{FFFF}'))
