@@ -282,7 +282,17 @@ pub(super) fn layer_duplicate(s: &mut Session, p: &Json) -> Result<Json> {
 
     // Build the copy against the slide as it is now, then insert it directly in
     // front of its source (a higher index is closer to the front).
-    let (mut copy, insert_at, name, object_map, copied_map, layer_map, slide_id) = {
+    let (
+        mut copy,
+        insert_at,
+        name,
+        object_map,
+        copied_map,
+        layer_map,
+        slide_id,
+        group_map,
+        component_copies,
+    ) = {
         let slide = s
             .course
             .slide(&sid)
@@ -368,6 +378,8 @@ pub(super) fn layer_duplicate(s: &mut Session, p: &Json) -> Result<Json> {
             copied_map,
             layer_map,
             slide.id.clone(),
+            group_map,
+            slide.component_copies.clone(),
         )
     };
 
@@ -403,6 +415,7 @@ pub(super) fn layer_duplicate(s: &mut Session, p: &Json) -> Result<Json> {
     let slide = slide_mut(s, &slide_id)?;
     let at = insert_at.min(slide.layers.len());
     slide.layers.insert(at, copy);
+    slide.add_component_copies(&component_copies, &group_map, &copied_map);
     keep_valid(s, was_valid)?;
     Ok(json!({ "id": new_id }))
 }
@@ -542,7 +555,17 @@ pub(super) fn layer_paste(s: &mut Session, p: &Json) -> Result<Json> {
         (new_layer_id, name, copied_map, group_map, internal_objects)
     };
 
-    let _ = &group_map;
+    // Copies of components stay copies when the course has their component.
+    let component_copies: Vec<coursecraft_course::ComponentCopy> =
+        opt::<Vec<coursecraft_course::ComponentCopy>>(C, p, "component_copies")?
+            .or_else(|| {
+                let source = s.course.slide(source_slide.as_deref().unwrap_or(&sid))?;
+                Some(source.component_copies.clone())
+            })
+            .unwrap_or_default()
+            .into_iter()
+            .filter(|c| s.course.component(&c.component).is_some())
+            .collect();
     remap_layer_object_refs(&mut copy.objects, &copied_map);
     let old_layer_id = copy.id.clone();
     for trigger in &mut copy.triggers {
@@ -560,6 +583,7 @@ pub(super) fn layer_paste(s: &mut Session, p: &Json) -> Result<Json> {
     let new_layer_index = {
         let slide = slide_mut(s, &sid)?;
         slide.layers.push(copy);
+        slide.add_component_copies(&component_copies, &group_map, &copied_map);
         slide.layers.len().saturating_sub(1)
     };
 

@@ -751,6 +751,8 @@ pub(super) fn slide_paste(s: &mut Session, p: &Json) -> Result<Json> {
             }
         }
     }
+    let components: Vec<Slide> = opt(C, p, "components")?.unwrap_or_default();
+    super::component::bring_components(&mut s.course, &mut source, &components);
     let source_followed = s.course.master(&old_id).is_none()
         && s.course.slide_has_title_source(&source)
         && s.course.slide_follows_title_box(&source);
@@ -5004,6 +5006,20 @@ fn copy_slide(
             remap_condition_targets(condition, &trigger_targets);
         }
     }
+
+    // Copies of components stay copies, under the ids their groups and objects got here.
+    let copies: Vec<_> = std::mem::take(&mut slide.component_copies)
+        .into_iter()
+        .filter(|c| course.component(&c.component).is_some())
+        .collect();
+    let copy_groups: BTreeMap<String, String> = copies
+        .iter()
+        .map(|c| {
+            let group = group_map.get(&c.group).unwrap_or(&c.group);
+            (c.group.clone(), group.clone())
+        })
+        .collect();
+    slide.add_component_copies(&copies, &copy_groups, &object_map);
 
     slide.id = new_slide_id;
     slide.title = format!("{} copy", slide.title);

@@ -791,6 +791,9 @@ New question feedback layers copy the layout of their kind (fresh object and gro
 - **Copies in components.** A component can hold copies of other components, whose edits pass through it. It can never contain itself, directly or through others (an error). A copy of the outer component is one flat group.
 - **Limit.** All copies of a course together hold at most 20,000 objects; an edit that would pass it is refused and changes nothing.
 - A record whose component does not exist, or whose group has no objects, is a warning; the objects play as they are.
+- **Commands.** `component.create` saves the chosen objects of one layer, whole groups included, and leaves them as the first copy; only triggers that name nothing else go along. `component.insert` places a copy, `component.reset` makes a copy or one object the same as the component again (`aspects`: `text`, `picture`, `fill`, `visibility`, `other`; all of them also brings back deleted parts and triggers), `component.detach` makes it ordinary objects, `component.rename` and `component.delete` act on the original (`copies`: `keep` or `delete`; copies on saved slide templates are always kept). Each is one undo step, and so is an edit of the original with everything that follows it. Ungrouping a copy, or grouping it with other objects, detaches it.
+- **Copying.** Duplicating or pasting a whole copy, its layer or its slide gives one more copy; part of a copy gives ordinary objects. `slide.paste` takes the originals in `components`, so a slide brought from another course brings the components its copies follow, with those they hold, once: `uid` tells whether the course already has one.
+- **Text.** Find and replace lists the strings of components. Translation exports a component's text under `component/{id}/object/...` and leaves out the parts of copies that are the same as the component; import brings those along.
 
 ### Slide backgrounds
 

@@ -630,6 +630,42 @@ fn drop_missing_links(o: &mut Object, present: &BTreeSet<String>) {
     }
 }
 
+/// Drop everything on `slide` that names an object in `gone`: triggers, drop targets, glue,
+/// spotlight targets and the layers' own lists.
+fn forget_objects(slide: &mut Slide, gone: &BTreeSet<String>) {
+    let keeps = |t: &Trigger| {
+        let mut refs = BTreeSet::new();
+        collect_trigger_refs(t, &mut refs);
+        !refs.iter().any(|r| gone.contains(*r))
+    };
+    slide.triggers.retain(keeps);
+    for layer in &mut slide.layers {
+        layer.triggers.retain(keeps);
+        layer.hidden_base_objects.retain(|id| !gone.contains(id));
+        for label in [&mut layer.dialog_label, &mut layer.dialog_description] {
+            label.take_if(|id| gone.contains(&*id));
+        }
+    }
+    for o in slide
+        .objects
+        .iter_mut()
+        .chain(slide.layers.iter_mut().flat_map(|l| l.objects.iter_mut()))
+    {
+        if let Some(drag) = &mut o.drag {
+            drag.targets.retain(|t| !gone.contains(t));
+        }
+        match &mut o.kind {
+            ObjectKind::Path { path } => {
+                for glue in [&mut path.start_glue, &mut path.end_glue] {
+                    glue.take_if(|g| gone.contains(&g.object));
+                }
+            }
+            ObjectKind::Spotlight { targets, .. } => targets.retain(|t| !gone.contains(t)),
+            _ => {}
+        }
+    }
+}
+
 fn names_only(trigger: &Trigger, present: &BTreeSet<String>) -> bool {
     let mut refs = BTreeSet::new();
     collect_trigger_refs(trigger, &mut refs);
@@ -854,19 +890,15 @@ fn sync_copy(slide: &mut Slide, index: usize, old: &Slide, new: &Slide, keep_fra
             drop_missing_links(o, &present);
         }
         sync_triggers(triggers, &before.triggers, &after.triggers, &present);
-        if !gone.is_empty() {
-            let left: BTreeSet<&str> = gone
-                .iter()
-                .filter_map(|id| copy.parts.get(id))
-                .map(String::as_str)
-                .filter(|id| !id.is_empty() && !present.contains(*id))
-                .collect();
-            triggers.retain(|t| {
-                let mut refs = BTreeSet::new();
-                collect_trigger_refs(t, &mut refs);
-                refs.iter().all(|r| !left.contains(r))
-            });
-        }
+    }
+    let left: BTreeSet<String> = gone
+        .iter()
+        .filter_map(|id| copy.parts.get(id))
+        .filter(|id| !id.is_empty() && !present.contains(*id))
+        .cloned()
+        .collect();
+    if !left.is_empty() {
+        forget_objects(slide, &left);
     }
     copy.parts.retain(|source, _| !gone.contains(source));
     if let Some(slot) = slide.component_copies.get_mut(index) {
@@ -957,6 +989,22 @@ impl Slide {
             copy.parts.values().any(|id| !id.is_empty()) && seen.insert(copy.group.clone())
         });
         self.component_copies = copies;
+    }
+
+    /// The copies `chosen` holds whole: every part the copy still has.
+    #[must_use]
+    pub fn whole_component_copies(&self, chosen: &BTreeSet<&str>) -> Vec<ComponentCopy> {
+        self.component_copies
+            .iter()
+            .filter(|copy| {
+                copy.parts.values().any(|id| !id.is_empty())
+                    && copy
+                        .parts
+                        .values()
+                        .all(|id| id.is_empty() || chosen.contains(id.as_str()))
+            })
+            .cloned()
+            .collect()
     }
 
     /// Records for copies duplicated or pasted here, given what the new groups and objects
@@ -1236,6 +1284,155 @@ impl Course {
         triggers.extend(content.triggers);
         slide.component_copies.push(copy);
         Ok(ids)
+    }
+
+    /// The original for a component made of `members`, objects of one layer of `slide`, in
+    /// their z order. It takes the triggers that work on those objects alone; one that also
+    /// names something else stays behind, as do links to other objects.
+    #[must_use]
+    pub fn component_from(
+        &self,
+        slide: &Slide,
+        members: &BTreeSet<String>,
+        id: &str,
+        title: &str,
+    ) -> Option<Slide> {
+        let first = members.iter().next()?;
+        let layer = slide.object(first)?.1.map(str::to_owned);
+        let (objects, groups, triggers, duration_ms) = match layer.as_deref() {
+            None => (
+                &slide.objects,
+                &slide.groups,
+                &slide.triggers,
+                slide.duration_ms,
+            ),
+            Some(id) => {
+                let layer = slide.layer(id)?;
+                (
+                    &layer.objects,
+                    &layer.groups,
+                    &layer.triggers,
+                    layer.duration_ms,
+                )
+            }
+        };
+        let shared_set = |set: &str| {
+            objects
+                .iter()
+                .any(|o| !members.contains(&o.id) && o.button_set.as_deref() == Some(set))
+        };
+        let mut out: Slide = serde_json::from_value(serde_json::json!({
+            "id": id, "title": title, "duration_ms": duration_ms,
+        }))
+        .ok()?;
+        out.objects = objects
+            .iter()
+            .filter(|o| members.contains(&o.id))
+            .cloned()
+            .map(|mut o| {
+                o.former_group = None;
+                o.place = None;
+                o.button_set.take_if(|set| shared_set(set));
+                if let ObjectKind::Spotlight { targets, .. } = &mut o.kind {
+                    targets.retain(|t| members.contains(t));
+                }
+                o
+            })
+            .collect();
+        let used: BTreeSet<&str> = out
+            .objects
+            .iter()
+            .filter_map(|o| o.group.as_deref())
+            .collect();
+        out.groups = groups
+            .iter()
+            .filter(|g| used.contains(g.id.as_str()))
+            .cloned()
+            .collect();
+        if whole_group(&out).is_none() {
+            // A copy is one group: a button made of some of its objects cannot live in it.
+            out.groups.clear();
+        }
+        let mut present = members.clone();
+        present.extend(out.groups.iter().map(|g| g.id.clone()));
+        for o in &mut out.objects {
+            drop_missing_links(o, &present);
+        }
+        out.component_copies = slide
+            .component_copies
+            .iter()
+            .filter(|copy| {
+                copy.parts
+                    .values()
+                    .any(|id| out.object(id).is_some_and(|(o, _)| is_part(o, copy, id)))
+            })
+            .cloned()
+            .collect();
+        let taken: Vec<Trigger> = triggers
+            .iter()
+            .filter(|t| {
+                let mut refs = BTreeSet::new();
+                collect_trigger_refs(t, &mut refs);
+                !refs.is_empty() && refs.iter().all(|r| present.contains(*r))
+            })
+            .cloned()
+            .map(|mut t| {
+                if let Event::TimelineStarts { layer: slot }
+                | Event::TimelineEnds { layer: slot }
+                | Event::TimelineReaches { layer: slot, .. } = &mut t.when
+                    && *slot == layer
+                {
+                    *slot = None;
+                }
+                t
+            })
+            .collect();
+        // A trigger that needs the slide's layers, cue points or question stays on the slide.
+        out.triggers = taken
+            .into_iter()
+            .filter(|t| self.validate_trigger_errors(&out, None, t, false).is_none())
+            .collect();
+        Some(out)
+    }
+
+    /// Record that group `group` on a slide is a copy of `component`, whose parts have the
+    /// ids of the group's objects: the group the component was made from.
+    pub fn follow_component(&mut self, slide_id: &str, group: &str, component: &str) -> bool {
+        let Some(source) = self.component(component).cloned() else {
+            return false;
+        };
+        let Some(slide) = self.slide_mut(slide_id) else {
+            return false;
+        };
+        let copy = ComponentCopy {
+            group: group.to_owned(),
+            component: component.to_owned(),
+            parts: source
+                .objects
+                .iter()
+                .map(|o| (o.id.clone(), o.id.clone()))
+                .collect(),
+        };
+        let Some(layer) = slide.component_copy_layer(&copy) else {
+            return false;
+        };
+        let sets: BTreeMap<String, Option<String>> = expand(&source, &copy, layer.as_deref())
+            .objects
+            .into_iter()
+            .map(|(_, o)| (o.id, o.button_set))
+            .collect();
+        for o in slide
+            .objects
+            .iter_mut()
+            .chain(slide.layers.iter_mut().flat_map(|l| l.objects.iter_mut()))
+        {
+            if let Some(Some(set)) = sets.get(&o.id) {
+                o.button_set = Some(set.clone());
+            }
+        }
+        slide.component_copies.retain(|c| c.group != group);
+        slide.component_copies.push(copy);
+        true
     }
 
     /// The component's version of `object` and the placement of the copy it is part of.
