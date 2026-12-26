@@ -2048,6 +2048,7 @@ fn is_question_control(target: &FocusTarget) -> bool {
         FocusTarget::Choice(_)
             | FocusTarget::SequenceMove { .. }
             | FocusTarget::FillIn
+            | FocusTarget::CountStep { .. }
             | FocusTarget::MatchRow(_)
             | FocusTarget::WordBankBlank(_)
             | FocusTarget::WordBankWord(_)
@@ -3016,6 +3017,38 @@ fn target_node(
                 current: false,
                 target: Some(target.clone()),
                 rect: item.map_or(Rect::NOTHING, |i| i.rect),
+                screen: false,
+            })
+        }
+        FocusTarget::CountStep { up } => {
+            let field = crate::focus::fill_in_rect(items)?;
+            let rect = crate::count_field::button_rect(field, *up)?;
+            let end = crate::count_field::step(player.text_entry(), *up).is_none();
+            Some(AccessNode {
+                key: format!(
+                    "count-step:{}:{}",
+                    slide.id,
+                    if *up { "more" } else { "fewer" }
+                ),
+                role: AccessRole::Button,
+                label: player
+                    .course()
+                    .chrome_string(if *up { "countMore" } else { "countFewer" })
+                    .to_owned(),
+                value: None,
+                options: Vec::new(),
+                checked: None,
+                pressed: None,
+                expanded: None,
+                hint: None,
+                parent: None,
+                labelled_by: None,
+                described_by: None,
+                radio_group: None,
+                disabled: player.question_locked() || end,
+                current: false,
+                target: Some(target.clone()),
+                rect,
                 screen: false,
             })
         }

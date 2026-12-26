@@ -143,8 +143,21 @@ pub(crate) fn nodes(player: &Player<'_>, rect: Option<Rect>) -> Vec<AccessNode> 
         .collect()
 }
 
-/// Paint an opaque card over `area` while a quiz with a time limit is paused, so its
-/// question cannot be read while the clock stands still.
+/// What the card says: that the quiz is paused while the clock of one runs, or only that the
+/// player is, for a question with a time limit of its own.
+fn paused_text<'a>(player: &'a Player<'_>) -> &'a str {
+    let quiz = player
+        .state()
+        .quiz_clocks
+        .values()
+        .any(|clock| clock.running);
+    player
+        .course()
+        .chrome_string(if quiz { "quizPaused" } else { "questionPaused" })
+}
+
+/// Paint an opaque card over `area` while a quiz or a question with a time limit is paused,
+/// so it cannot be read while the clock stands still.
 pub(crate) fn cover(ui: &Ui, player: &Player<'_>, area: Rect) {
     if !area.is_finite() || !area.is_positive() {
         return;
@@ -155,7 +168,7 @@ pub(crate) fn cover(ui: &Ui, player: &Player<'_>, area: Rect) {
     painter.rect_filled(area, CornerRadius::ZERO, Color32::from_rgb(r, g, b));
     let galley = crate::text_layout::layout_with_text_language(
         ui.painter(),
-        player.course().chrome_string("quizPaused").to_owned(),
+        paused_text(player).to_owned(),
         crate::player_frame::look::font(ui.ctx(), SIZE_BODY, false),
         text_color,
         (area.width() - 2.0 * MARGIN).max(1.0),
@@ -168,7 +181,7 @@ pub(crate) fn paused_node(player: &Player<'_>, rect: Option<Rect>) -> AccessNode
     AccessNode {
         key: PAUSED_KEY.to_owned(),
         role: AccessRole::Text,
-        label: player.course().chrome_string("quizPaused").to_owned(),
+        label: paused_text(player).to_owned(),
         value: None,
         options: Vec::new(),
         checked: None,

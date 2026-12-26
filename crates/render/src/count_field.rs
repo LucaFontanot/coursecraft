@@ -42,6 +42,20 @@ pub(crate) fn keys(ui: &Ui, player: &Player<'_>, inputs: &mut Vec<Input>) {
     }
 }
 
+/// Where the minus (`up` false) or plus button stands in `field`. `None` in a field too
+/// narrow for both buttons and a few digits, which is only typed in.
+pub(crate) fn button_rect(field: Rect, up: bool) -> Option<Rect> {
+    let side = field.height();
+    if side * 3.5 > field.width() {
+        return None;
+    }
+    let from_end = if up { side } else { side * 2.0 };
+    Some(Rect::from_min_size(
+        egui::pos2(field.max.x - from_end, field.min.y),
+        vec2(side, side),
+    ))
+}
+
 /// Draw the minus and plus buttons at the end of `field` and return the room left for the
 /// typed number; the whole field for any other question.
 pub(crate) fn buttons(
@@ -52,16 +66,13 @@ pub(crate) fn buttons(
     inputs: &mut Vec<Input>,
 ) -> Rect {
     let side = field.height();
-    // A field too narrow for both buttons and a few digits is only typed in.
-    if !asks(player) || side * 3.5 > field.width() {
+    if !asks(player) {
         return field;
     }
     for up in [true, false] {
-        let from_end = if up { side } else { side * 2.0 };
-        let rect = Rect::from_min_size(
-            egui::pos2(field.max.x - from_end, field.min.y),
-            vec2(side, side),
-        );
+        let Some(rect) = button_rect(field, up) else {
+            return field;
+        };
         let next = step(player.text_entry(), up).filter(|_| !player.question_locked());
         let sense = if next.is_some() {
             Sense::click()

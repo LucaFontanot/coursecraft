@@ -188,6 +188,9 @@ pub const CHROME_STRINGS: &[(&str, &str)] = &[
     ("questionTime", "Time for this question"),
     ("questionTimeUp", "Time is up for this question."),
     ("quizPaused", "The quiz is paused. Press Play to go on."),
+    ("questionPaused", "Paused. Press Play to go on."),
+    ("countMore", "One more"),
+    ("countFewer", "One fewer"),
     (
         "retryRefused",
         "You cannot take this quiz again: the time for its questions is up. Your answers are kept.",

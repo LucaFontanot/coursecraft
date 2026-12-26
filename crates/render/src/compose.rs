@@ -734,8 +734,8 @@ pub enum Visual {
         /// Answer review mark, or `None` when not reviewing.
         mark: Option<ReviewMark>,
         /// The answer is an object picked on the slide: no radio or check mark is drawn,
-        /// and `Some(true)` rings the object while it is picked (it has no `selected`
-        /// state of its own to show it). `None` for a row.
+        /// and `Some(true)` rings the object while it is picked (it does not show a
+        /// `selected` state of its own). `None` for a row.
         ring: Option<bool>,
     },
     Prompt {
@@ -4036,6 +4036,15 @@ fn row_rect(grid: &QuestionGrid, index: usize, row_h: f32, stride: f32) -> egui:
     ))
 }
 
+/// The field of a single-line typed answer on `slide`, where [`compose`] puts it.
+pub(crate) fn typed_field_rect(player: &Player<'_>, slide: &Slide) -> Option<egui::Rect> {
+    let size = player.course().slide_size;
+    let (slide_w, slide_h) = finite_slide(size.w as f32, size.h as f32);
+    let grid = question_layout(slide, slide_w, slide_h, &[])?.grid;
+    let (row_h, stride) = row_metrics(&grid, 1);
+    Some(row_rect(&grid, 0, row_h, stride))
+}
+
 /// The rect the question prompt occupies, honouring the question's own frame.
 ///
 /// Like [`question_prompt_rect`], this is the one layout function for the prompt. A question
@@ -4073,6 +4082,9 @@ struct QuestionCompose<'a> {
     slide_h: f32,
     question: &'a Question,
     selected: &'a BTreeSet<String>,
+    /// Objects of answers that need no ring while picked: they show their `selected` state,
+    /// or are hidden.
+    no_ring: &'a BTreeSet<String>,
     /// Display order of the choice rows (see `Player::choice_order`).
     choice_order: &'a [String],
     sequence: &'a [String],
@@ -4205,7 +4217,10 @@ fn compose_question(view: &QuestionCompose<'_>, items: &mut Vec<DrawItem>) {
                 };
                 let ring = pick_ring(view, slot);
                 let selected = view.selected.contains(&choice.id);
-                let row_rect = to_egui_rect(slot.rect);
+                let (row_rect, rotation) = ring
+                    .and(slot.object.as_deref())
+                    .and_then(|id| drawn_place(items, id))
+                    .unwrap_or((to_egui_rect(slot.rect), 0.0));
                 let picture = choice
                     .picture
                     .as_ref()
@@ -4244,7 +4259,7 @@ fn compose_question(view: &QuestionCompose<'_>, items: &mut Vec<DrawItem>) {
                     } else {
                         Hit::Choice(choice.id.clone())
                     },
-                    to_egui_rect(slot.rect),
+                    row_rect,
                     Visual::ChoiceRow {
                         state: RowState {
                             locked: view.locked,
@@ -4267,6 +4282,9 @@ fn compose_question(view: &QuestionCompose<'_>, items: &mut Vec<DrawItem>) {
                     },
                     view.dimmed,
                 );
+                if let Some(item) = items.last_mut() {
+                    item.rotation = rotation;
+                }
                 if let Some((picture, rect)) = picture {
                     // `Hit::None`: a click on the picture falls through to the row.
                     push_item(
@@ -4551,11 +4569,18 @@ fn pick_ring(
     slot: &coursecraft_course::question_layout::ChoiceSlot,
 ) -> Option<bool> {
     let id = slot.object.as_deref()?;
-    view.question.pick_on_slide.then(|| {
-        view.slide
-            .object(id)
-            .is_none_or(|(object, _)| !object.has_state("selected"))
-    })
+    view.question
+        .pick_on_slide
+        .then(|| !view.no_ring.contains(id))
+}
+
+/// Where the object `id` is drawn, with its rotation: a motion path or a drag may have moved
+/// it away from its frame. `None` when it is not among `items`.
+fn drawn_place(items: &[DrawItem], id: &str) -> Option<(egui::Rect, f32)> {
+    items
+        .iter()
+        .find(|item| !item.is_state_extra && matches!(&item.hit, Hit::Object(hit) if hit == id))
+        .map(|item| (item.rect, item.rotation))
 }
 
 /// One flow token of a word bank sentence: a word of plain text, a break, or
@@ -5824,6 +5849,13 @@ fn push_question_items(
     let first = items.len();
     let reviewing = player.is_reviewing() && player.state().answers.contains_key(&slide.id);
     let choice_order = player.choice_order();
+    let no_ring: BTreeSet<String> = question
+        .choices
+        .iter()
+        .filter_map(|choice| choice.object.as_ref())
+        .filter(|id| matches!(player.object_state(id), Some("selected" | "hidden")))
+        .cloned()
+        .collect();
     compose_question(
         &QuestionCompose {
             slide,
@@ -5831,6 +5863,7 @@ fn push_question_items(
             slide_h: player.course().slide_size.h as f32,
             question,
             selected: &player.state().selected,
+            no_ring: &no_ring,
             choice_order: &choice_order,
             sequence: player.sequence_order(),
             text_entry: player.text_entry(),
@@ -6993,6 +7026,7 @@ pub fn compose_authoring_layers_with_override(
                 slide_h: course.slide_size.h as f32,
                 question: q,
                 selected: &no_selection,
+                no_ring: &no_selection,
                 choice_order: &authored,
                 sequence: &authored,
                 text_entry: "",

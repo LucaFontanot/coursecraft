@@ -3880,7 +3880,9 @@ fn show_fill_in(
     } else {
         ((screen.height() - font_size * 1.3) * 0.5).clamp(0.0, 127.0) as i8
     };
-    let screen = crate::count_field::buttons(ui, player, screen, text_color, inputs);
+    // The outline of the focus goes round the whole field, buttons included.
+    let field = screen;
+    let screen = crate::count_field::buttons(ui, player, field, text_color, inputs);
     let hint = egui::RichText::new(player.course().chrome_string("fillInPlaceholder"))
         .font(style.font.clone())
         .color(if active {
@@ -3912,7 +3914,7 @@ fn show_fill_in(
     if response.has_focus() {
         let radius = (6.0 * scale).clamp(0.0, 255.0).round() as u8;
         ui.painter().rect_stroke(
-            screen,
+            field,
             CornerRadius::same(radius),
             egui::Stroke::new(
                 (2.0 * scale).max(1.0),
