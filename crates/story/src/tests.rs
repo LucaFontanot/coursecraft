@@ -348,6 +348,38 @@ fn a_random_value_imports_as_a_random_range() {
 }
 
 #[test]
+fn a_between_condition_keeps_both_ends() {
+    use coursecraft_course::{CmpOp, Condition};
+    let slide = slide_a().replace(
+        &format!(r#"op="gte" varG="{VAR_SCORE}" floatVal1="2""#),
+        &format!(r#"op="btw" varG="{VAR_SCORE}" floatVal1="2" floatVal2="7""#),
+    );
+    assert_ne!(slide, slide_a(), "the test markup was found");
+    let imported = import_story(&package_with_slide(PNG_1X1, &slide), "T").unwrap();
+    let ends: Vec<(CmpOp, String)> = imported.course.scenes[0].slides[0]
+        .triggers
+        .iter()
+        .find_map(|t| match &t.condition {
+            Some(Condition::All(parts)) => Some(parts),
+            _ => None,
+        })
+        .expect("both ends are asked")
+        .iter()
+        .map(|part| match part {
+            Condition::Compare { variable, op, .. } => (*op, variable.clone()),
+            other => panic!("not a comparison: {other:?}"),
+        })
+        .collect();
+    assert_eq!(
+        ends,
+        [
+            (CmpOp::Ge, "Score".to_owned()),
+            (CmpOp::Le, "Score".to_owned())
+        ]
+    );
+}
+
+#[test]
 fn emphasize_plays_the_emphasis_stored_on_its_target() {
     const PULSE: &str = "22222222-0000-0000-0000-00000000e001";
     const FLASH: &str = "22222222-0000-0000-0000-00000000e002";
