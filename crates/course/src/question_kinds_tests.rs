@@ -125,3 +125,27 @@ fn only_pick_one_and_pick_many_are_picked_on_the_slide() {
         assert_eq!(refused, !allowed, "{kind}: {found:?}");
     }
 }
+
+#[test]
+fn how_many_belongs_to_a_numeric_question_and_warns_about_an_answer_nobody_can_give() {
+    let ask = |kind: &str, value: f64| {
+        json!({ "schema_version": 1, "id": "c", "title": "C",
+            "scenes": [{ "id": "sc", "title": "Sc", "slides": [
+                { "id": "q", "title": "Q", "objects": [], "question": {
+                    "kind": kind, "prompt": "P", "choices": [], "how_many": true,
+                    "numeric_answers": [{ "condition": "equal_to", "value": value }] } }] }] })
+    };
+    let messages = |course: Json| -> Vec<String> {
+        let course: crate::Course = serde_json::from_value(course).expect("course");
+        course
+            .validate()
+            .into_iter()
+            .map(|issue| issue.message)
+            .collect()
+    };
+    let has = |found: &[String], word: &str| found.iter().any(|m| m.contains(word));
+    assert!(!has(&messages(ask("numeric", 3.0)), "count"));
+    assert!(has(&messages(ask("numeric", 2.5)), "not a count"));
+    assert!(has(&messages(ask("numeric", -1.0)), "not a count"));
+    assert!(has(&messages(ask("essay", 3.0)), "how_many"));
+}

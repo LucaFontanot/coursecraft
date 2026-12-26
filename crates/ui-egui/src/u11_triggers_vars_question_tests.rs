@@ -665,6 +665,7 @@ fn t8_5_drag_drop_combos_fit_long_names_and_twelve_item_popup() {
         word_bank_reuse: false,
         drop_downs: false,
         pick_on_slide: false,
+        how_many: false,
         pairs: vec![],
         hotspot_image: None,
         regions: vec![],

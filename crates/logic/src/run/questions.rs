@@ -117,7 +117,11 @@ impl<'c> Player<'c> {
         } else {
             TEXT_CAP
         };
-        let text = cap_chars(text, cap);
+        let text = if question.asks_how_many() {
+            count_entry(text)
+        } else {
+            cap_chars(text, cap)
+        };
         self.st.answer_required = false;
         self.st.text_entry.clone_from(&text);
         // A fill-in bound to a text entry grades that object's variable, so
@@ -1291,6 +1295,18 @@ fn ranked_items(
         })
         .map(|item| item.id.clone())
         .collect()
+}
+
+/// What is kept of an entry in a "how many" question: its digits, without leading zeros
+/// and never above [`coursecraft_course::MAX_COUNT`].
+fn count_entry(text: &str) -> String {
+    let digits: String = text.chars().filter(char::is_ascii_digit).take(12).collect();
+    match digits.parse::<u64>() {
+        Ok(count) => count
+            .min(u64::from(coursecraft_course::MAX_COUNT))
+            .to_string(),
+        Err(_) => String::new(),
+    }
 }
 
 /// Snapshot what the learner submitted, in the course's authored order where

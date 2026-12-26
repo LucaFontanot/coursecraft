@@ -76,6 +76,10 @@ pub struct Question {
     /// where they stand, with no radio button or check mark. Omitted when false.
     #[serde(default, skip_serializing_if = "is_false")]
     pub pick_on_slide: bool,
+    /// Numeric: the learner gives a whole number of things, from 0 to [`MAX_COUNT`], typed
+    /// or stepped with buttons. Omitted when false.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub how_many: bool,
     /// Left/right pairs for a matching question. Omitted when empty.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub pairs: Vec<MatchPair>,
@@ -652,6 +656,12 @@ impl Question {
         )
     }
 
+    /// Whether the learner answers with a count of things.
+    #[must_use]
+    pub fn asks_how_many(&self) -> bool {
+        self.kind == QuestionKind::Numeric && self.how_many
+    }
+
     /// Whether an answer of this question can be drawn by an object of `kind`: text and
     /// buttons, and when the answers are picked on the slide also pictures and shapes.
     #[must_use]
@@ -840,6 +850,9 @@ impl ObjectKind {
         )
     }
 }
+
+/// The largest count a "how many" question takes.
+pub const MAX_COUNT: u32 = 999_999;
 
 /// Longest `alt` text of a [`ChoicePicture`], in bytes.
 pub const CHOICE_PICTURE_MAX_ALT: usize = 500;

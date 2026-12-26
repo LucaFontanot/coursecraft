@@ -1237,9 +1237,8 @@ Effects the importer reports, and the M40 picture list, as one effect stack.
 - ✅ Built: **numeric** (exact with a tolerance, range, greater/less than, several accepted
   answers), **word bank** (words dragged or picked into gaps, extra words, reuse), **ranking with
   drop-downs** (`drop_downs` on a sequence), **pick one and pick many on the slide**
-  (`pick_on_slide`: pictures, shapes and any other drawn object are the answers).
-- Left: **how many** (count objects) with grading, review, `cmi.interactions` reporting and a
-  player widget.
+  (`pick_on_slide`: pictures, shapes and any other drawn object are the answers), **how many**
+  (`how_many` on a numeric question: a count, typed or stepped).
 - Banks: **always include** and **never include** questions in a draw and draws that keep groups
   of questions together, and the questions of a bank in a new order for each learner (✅ built).
 - Quiz options: a **time limit** per quiz, **several results slides** each with its own question

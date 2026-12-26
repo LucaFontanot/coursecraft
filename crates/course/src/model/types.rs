@@ -58,6 +58,10 @@ pub const CHROME_STRINGS: &[(&str, &str)] = &[
     ("loading", "Loading"),
     ("startCourse", "Play"),
     ("fillInPlaceholder", "Type your answer"),
+    (
+        "countHint",
+        "Whole number. The up and down arrow keys change it.",
+    ),
     ("choosePlaceholder", "Choose…"),
     ("captions", "Captions on/off"),
     ("captionStyle", "Caption text size"),

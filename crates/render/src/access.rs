@@ -282,6 +282,9 @@ pub enum DomKeyAction {
     Swallow,
 }
 
+/// How the key of a "how many" field starts; Up and Down change its number.
+const COUNT_KEY: &str = "count:";
+
 const LETTER_KEYS: [egui::Key; 36] = [
     egui::Key::A,
     egui::Key::B,
@@ -418,7 +421,8 @@ pub fn dom_key_action(
         target,
         FocusTarget::Chrome(ChromeButton::CaptionStyle | ChromeButton::Language)
     ) && matches!(key, Key::ArrowUp | Key::ArrowDown);
-    let text_key = role == AccessRole::TextBox && key == Key::Enter;
+    let text_key = role == AccessRole::TextBox && key == Key::Enter
+        || (node_key.starts_with(COUNT_KEY) && matches!(key, Key::ArrowUp | Key::ArrowDown));
     let input_key = matches!(
         role,
         AccessRole::Slider | AccessRole::Checkbox | AccessRole::RadioGroup
@@ -2970,7 +2974,11 @@ fn target_node(
                 _ => None,
             });
             Some(AccessNode {
-                key: format!("fill-in:{}", slide.id),
+                key: if question.asks_how_many() {
+                    format!("{COUNT_KEY}{}", slide.id)
+                } else {
+                    format!("fill-in:{}", slide.id)
+                },
                 role: if question.kind == QuestionKind::Essay {
                     AccessRole::TextArea
                 } else {
@@ -2983,7 +2991,11 @@ fn target_node(
                 checked: None,
                 pressed: None,
                 expanded: None,
-                hint: mark_value(player, mark),
+                hint: mark_value(player, mark).or_else(|| {
+                    question
+                        .asks_how_many()
+                        .then(|| player.course().chrome_string("countHint").to_owned())
+                }),
                 parent: None,
                 labelled_by: None,
                 described_by: None,

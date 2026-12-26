@@ -3880,6 +3880,7 @@ fn show_fill_in(
     } else {
         ((screen.height() - font_size * 1.3) * 0.5).clamp(0.0, 127.0) as i8
     };
+    let screen = crate::count_field::buttons(ui, player, screen, text_color, inputs);
     let hint = egui::RichText::new(player.course().chrome_string("fillInPlaceholder"))
         .font(style.font.clone())
         .color(if active {

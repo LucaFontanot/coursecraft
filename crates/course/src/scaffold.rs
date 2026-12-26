@@ -66,6 +66,7 @@ pub fn default_multiple_choice_question() -> Question {
         word_bank_reuse: false,
         drop_downs: false,
         pick_on_slide: false,
+        how_many: false,
         pairs: Vec::new(),
         hotspot_image: None,
         regions: Vec::new(),
@@ -1026,6 +1027,7 @@ fn clear_kind_payload(q: &mut Question) {
     q.word_bank_reuse = false;
     q.drop_downs = false;
     q.pick_on_slide = false;
+    q.how_many = false;
     q.pairs.clear();
     q.case_sensitive = false;
     q.hotspot_image = None;

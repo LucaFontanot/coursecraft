@@ -112,6 +112,8 @@ pub struct QuestionState {
     pub drop_downs: bool,
     /// Pick one or many: the answers are objects on the slide, without marks.
     pub pick_on_slide: bool,
+    /// Numeric: the answer is a count.
+    pub how_many: bool,
     pub pairs: Vec<MatchPair>,
     pub hotspot_image: Option<String>,
     pub regions: Vec<HotspotRegion>,
@@ -194,6 +196,7 @@ impl Default for QuestionState {
             word_bank_reuse: false,
             drop_downs: false,
             pick_on_slide: false,
+            how_many: false,
             pairs: Vec::new(),
             hotspot_image: None,
             regions: Vec::new(),
@@ -279,6 +282,7 @@ impl QuestionState {
             self.word_bank_reuse = q.word_bank_reuse;
             self.drop_downs = q.drop_downs;
             self.pick_on_slide = q.pick_on_slide;
+            self.how_many = q.how_many;
             self.pairs = q.pairs.clone();
             self.hotspot_image = q.hotspot_image.clone();
             self.regions = q.regions.clone();
@@ -337,6 +341,7 @@ impl QuestionState {
             self.word_bank_reuse = false;
             self.drop_downs = false;
             self.pick_on_slide = false;
+            self.how_many = false;
             self.pairs.clear();
             self.hotspot_image = None;
             self.regions.clear();
@@ -390,6 +395,7 @@ impl QuestionState {
             word_bank_reuse: self.word_bank_reuse,
             drop_downs: self.drop_downs,
             pick_on_slide: self.pick_on_slide,
+            how_many: self.how_many,
             pairs: self.pairs.clone(),
             hotspot_image: self.hotspot_image.clone(),
             regions: self.regions.clone(),
@@ -2059,6 +2065,21 @@ pub(crate) fn show_numeric(
         structural.push((
             "question.remove_numeric_answer",
             serde_json::json!({ "slide": sid, "index": index }),
+        ));
+    }
+    if crate::widgets::checkbox(
+        ui,
+        &mut editor.ui.question.how_many,
+        crate::tl!("How many: the answer is a count"),
+    )
+    .on_hover_text(crate::tl!(
+        "The learner gives a whole number from 0, typed or changed with plus and minus buttons"
+    ))
+    .changed()
+    {
+        structural.push((
+            "question.set_options",
+            serde_json::json!({ "slide": sid, "how_many": editor.ui.question.how_many }),
         ));
     }
 }

@@ -181,3 +181,27 @@ fn a_picked_object_shows_its_selected_state_and_grades_like_a_choice() {
         ]))
     );
 }
+
+#[test]
+fn a_count_keeps_digits_only_and_is_graded_as_a_number() {
+    let c = course(
+        json!({ "kind": "numeric", "prompt": "P", "choices": [], "how_many": true,
+        "attempts": 0, "numeric_answers": [{ "condition": "equal_to", "value": 7 }] }),
+    );
+    let mut player = started(&c);
+    for (typed, kept) in [
+        ("-7.5", "75"),
+        ("007", "7"),
+        ("0", "0"),
+        ("many", ""),
+        ("99999999999999999999", "999999"),
+    ] {
+        player.handle(&Input::TextEntered { text: typed.into() });
+        assert_eq!(player.text_entry(), kept, "{typed}");
+    }
+    player.handle(&Input::TextEntered { text: "7".into() });
+    assert_eq!(
+        graded(&player.handle(&Input::Submit)).map(|(right, _)| right),
+        Some(true)
+    );
+}

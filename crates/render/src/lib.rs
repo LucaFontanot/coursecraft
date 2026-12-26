@@ -20,6 +20,7 @@ pub mod chart_layout;
 pub mod chrome;
 pub mod color;
 pub mod compose;
+mod count_field;
 pub mod cursor;
 pub mod design;
 pub mod drawer;

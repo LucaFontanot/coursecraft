@@ -288,10 +288,22 @@ fn check_numeric(cx: &mut Ctx<'_>, q: &crate::Question) {
                 }
             }
             check_tolerance(cx, answer);
+            if q.how_many {
+                check_count(cx, answer);
+            }
         });
         if cx.should_stop() {
             return;
         }
+    }
+}
+
+/// Whether a learner who can only give a count from 0 up can give this answer.
+fn check_count(cx: &mut Ctx<'_>, answer: &crate::NumericAnswer) {
+    let whole = answer.value.fract() == 0.0 && answer.value >= 0.0;
+    let exact = answer.condition == NumericCondition::EqualTo && answer.tolerance.is_none();
+    if exact && !whole && answer.value.is_finite() && !cx.skip_warnings {
+        cx.warn("the answer is not a count, so no learner can give it; use a whole number from 0");
     }
 }
 
@@ -499,6 +511,9 @@ fn check_kind_only_fields(cx: &mut Ctx<'_>, q: &crate::Question) {
     }
     if q.kind != QuestionKind::Sequence && q.drop_downs {
         cx.err("drop_downs is only allowed on sequence questions");
+    }
+    if q.kind != QuestionKind::Numeric && q.how_many {
+        cx.err("how_many is only allowed on numeric questions");
     }
     if q.pick_on_slide
         && !matches!(

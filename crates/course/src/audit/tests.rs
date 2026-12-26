@@ -246,6 +246,7 @@ fn question(kind: QuestionKind, prompt: &str, choices: Vec<Choice>) -> Question 
         word_bank_reuse: false,
         drop_downs: false,
         pick_on_slide: false,
+        how_many: false,
         pairs: Vec::new(),
         hotspot_image: None,
         regions: Vec::new(),

@@ -2352,6 +2352,7 @@ impl FocusManager {
             || ui.memory(|m| m.has_focus(fill_in_id())))
             && self.list.contains(&FocusTarget::FillIn);
         if fill_in_focused {
+            crate::count_field::keys(ui, player, inputs);
             // Enter does nothing in the fill-in field; Space is typing, so leave it.
             // In an essay, Enter adds a new line: leave it for the text box.
             // In a numeric field, Enter submits the question.

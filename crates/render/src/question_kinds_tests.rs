@@ -111,3 +111,46 @@ fn an_answer_picked_on_the_slide_has_no_mark_and_the_top_object_wins() {
     assert_eq!(node.label, "Left");
     assert_eq!(node.checked, Some(true));
 }
+
+#[test]
+fn a_count_steps_between_its_ends() {
+    use crate::count_field::step;
+    assert_eq!(step("", true).as_deref(), Some("1"));
+    assert_eq!(step("", false).as_deref(), Some("0"));
+    assert_eq!(step("9", true).as_deref(), Some("10"));
+    assert_eq!(step("0", false), None);
+    assert_eq!(step("999999", true), None);
+}
+
+#[test]
+fn a_count_field_says_how_to_change_it_and_takes_the_arrow_keys() {
+    let c = course(
+        json!({ "kind": "numeric", "prompt": "Count", "choices": [], "how_many": true,
+        "numeric_answers": [{ "condition": "equal_to", "value": 3 }] }),
+    );
+    let player = started(&c);
+    let items = compose(&player);
+    let mut frame = PlayerFrame::new();
+    frame.focus_mut().rebuild(&player, false, false, false);
+    let tree = build_access_tree(&player, &frame, &items, false, false);
+    let node = tree
+        .nodes
+        .iter()
+        .find(|node| node.target == Some(FocusTarget::FillIn))
+        .expect("the field");
+    assert_eq!(node.role, AccessRole::TextBox);
+    assert_eq!(node.hint.as_deref(), Some(c.chrome_string("countHint")));
+    let action = |key: &str| {
+        crate::access::dom_key_action(
+            AccessRole::TextBox,
+            key,
+            &FocusTarget::FillIn,
+            egui::Key::ArrowUp,
+            false,
+            false,
+            false,
+        )
+    };
+    assert_eq!(action(&node.key), crate::access::DomKeyAction::Forward);
+    assert_eq!(action("fill-in:q"), crate::access::DomKeyAction::Ignore);
+}

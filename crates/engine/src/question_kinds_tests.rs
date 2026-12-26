@@ -209,3 +209,44 @@ fn a_shape_is_an_answer_only_of_a_question_picked_on_the_slide() {
         json!({ "slide": "q", "pick_on_slide": false }),
     );
 }
+
+#[test]
+fn a_spreadsheet_brings_rankings_and_counts() {
+    use coursecraft_course::QuestionKind::{Numeric, Sequence};
+
+    let mut s = session(json!(null));
+    let csv = "type,question,choice1,choice2,choice3,correct\n\
+        ranking,Order them,First,Second,Third,\n\
+        sequence,Move them,One,Two,,\n\
+        how many,Count them,,,,7\n";
+    ok(
+        &mut s,
+        "bank.import_csv",
+        json!({ "csv": csv, "bank": "New" }),
+    );
+    let questions: Vec<_> = s
+        .course
+        .banks
+        .iter()
+        .flat_map(|bank| &bank.slides)
+        .filter_map(|slide| slide.question.as_ref())
+        .collect();
+    let seen: Vec<_> = questions
+        .iter()
+        .map(|q| (q.kind, q.drop_downs, q.how_many, q.choices.len()))
+        .collect();
+    assert_eq!(
+        seen,
+        [
+            (Sequence, true, false, 3),
+            (Sequence, false, false, 2),
+            (Numeric, false, true, 0)
+        ]
+    );
+    refused(
+        &mut s,
+        "bank.import_csv",
+        json!({ "csv": "type,question,choice1,choice2,correct\nranking,Q,A,B,1\n",
+            "bank": "Other" }),
+    );
+}
