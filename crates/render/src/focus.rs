@@ -1030,6 +1030,8 @@ pub struct FocusManager {
     chrome_request: Option<ChromeRequest>,
     /// Input objects whose arrow keys belong to the control, not slide nav.
     input_arrows: BTreeSet<String>,
+    /// Scrolling texts: only Up and Down belong to them.
+    text_arrows: BTreeSet<String>,
     /// The link that had the focus last, so that a scrolling text moves to it only once.
     last_link: Option<(String, usize)>,
     /// DOM text-entry buffers, committed on Enter or when focus leaves.
@@ -1504,6 +1506,11 @@ impl FocusManager {
                 key,
                 Key::ArrowUp | Key::ArrowDown | Key::ArrowLeft | Key::ArrowRight
             );
+        }
+        if let Some(FocusTarget::Object(id)) = &self.focused
+            && self.text_arrows.contains(id)
+        {
+            return matches!(key, Key::ArrowUp | Key::ArrowDown);
         }
         match self.focused {
             Some(FocusTarget::Hotspot | FocusTarget::FillIn) => matches!(
@@ -2027,27 +2034,31 @@ impl FocusManager {
         }
 
         let mut input_arrows = BTreeSet::new();
+        let mut text_arrows = BTreeSet::new();
         if let Some(slide) = player.current_slide() {
             for target in &new_list {
                 let FocusTarget::Object(id) = target else {
                     continue;
                 };
-                if slide.object(id).is_some_and(|(obj, _)| {
-                    obj.scrolls_text()
-                        || matches!(
-                            obj.kind,
-                            ObjectKind::TextEntry { .. }
-                                | ObjectKind::Slider { .. }
-                                | ObjectKind::Dial { .. }
-                                | ObjectKind::RadioGroup { .. }
-                                | ObjectKind::ScrollPanel { .. }
-                        )
-                }) {
+                let Some((obj, _)) = slide.object(id) else {
+                    continue;
+                };
+                if obj.scrolls_text() {
+                    text_arrows.insert(id.clone());
+                } else if matches!(
+                    obj.kind,
+                    ObjectKind::TextEntry { .. }
+                        | ObjectKind::Slider { .. }
+                        | ObjectKind::Dial { .. }
+                        | ObjectKind::RadioGroup { .. }
+                        | ObjectKind::ScrollPanel { .. }
+                ) {
                     input_arrows.insert(id.clone());
                 }
             }
         }
         self.input_arrows = input_arrows;
+        self.text_arrows = text_arrows;
         self.list = new_list;
         self.prev_slide = slide_id;
         self.prev_slide_entry_seq = player.slide_entry_seq();

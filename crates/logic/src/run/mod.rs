@@ -1439,7 +1439,9 @@ impl<'c> Player<'c> {
             ObjectKind::RadioGroup { .. } => arrow,
             ObjectKind::Marker { .. } => activate,
             ObjectKind::ScrollPanel { .. } => arrow || lower == "space",
-            ObjectKind::Text { .. } if object.scrolls_text() => arrow,
+            ObjectKind::Text { .. } if object.scrolls_text() => {
+                matches!(lower.as_str(), "arrow_up" | "arrow_down")
+            }
             ObjectKind::Button { .. } | ObjectKind::Hotspot { .. } => activate,
             _ => object.drag.is_some() && activate,
         }

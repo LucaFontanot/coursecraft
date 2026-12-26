@@ -1119,6 +1119,7 @@ Like named text styles, the levels are for the author: each text carries its own
 
 - `master.set_text_levels {master, levels}` replaces the levels and, in the same undo step, moves that text to the new look. It goes field by field and level by level: a value that is still the one the old levels gave moves, and one the author changed stays. The result counts the texts (`{master, texts}`).
 - `text.set_paragraphs` with a `level` gives the paragraphs the look of the new level in the same way.
+- **Another layout or master.** `slide.set_design`, and a slide pasted under a slide master with other levels, move the text from the levels it had to those it finds: what the author changed stays. `slide.set_master` gives the text the formatting of its new place, as it does without levels, and then the look of each level; a list the author changed stays. `slide.reset_to_master` gives every paragraph the whole look of its level, its list included.
 - A level taken away again leaves the first level's text as it is, because its place has that look by then.
 
 ## States

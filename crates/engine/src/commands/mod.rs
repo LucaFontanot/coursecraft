@@ -67,6 +67,7 @@ mod styles;
 mod table;
 mod text;
 mod text_levels;
+mod text_levels_follow;
 mod transcript;
 mod trigger;
 mod video_cues;

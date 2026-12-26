@@ -477,7 +477,7 @@ A text box with `autofit: scroll` (see [course-model.md](course-model.md#paragra
 - It uses `panel_scrolled {object, offset}` and `Player::panel_offset`, with the same warnings and the same life: reset on slide entry, never written to `suspend_data`. How tall the text is depends on the fonts, so the runtime clamps to `0..=20000 - frame.height` and the renderer to the text it laid out.
 - The scrollbar is always drawn while there is more text than fits. The text is laid out beside it.
 - The renderer sends the input for a mouse wheel over the box, dragging the thumb, dragging the text (mouse or touch) and the keys of a scrolling panel. A touch that starts on it is not a swipe to another slide.
-- It is a stop in the keyboard focus order, also when its text fits, unless it is decorative. Up and Down belong to it and fire no `key_pressed` trigger; Enter and Space do what they do on any other object.
+- It is a stop in the keyboard focus order, also when its text fits, unless it is decorative. Up and Down belong to it and fire no `key_pressed` trigger. Left and Right do not: they fire their triggers and go to the previous and the next slide as elsewhere. Enter and Space do what they do on any other object.
 - A link in the text can be clicked only where it shows. Keyboard focus on a link that does not show scrolls the text just enough to show it.
 - On paper nobody scrolls: printing a slide draws the text smaller, as `shrink` does. Review pages (PDF, Word) show the start of the text in the picture and always list the whole text below it, also when the slide text is left out.
 

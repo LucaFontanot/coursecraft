@@ -107,3 +107,90 @@ fn bad_levels_are_refused() {
         );
     }
 }
+
+/// The slide on layout `la` of master `m`, with a second master `n` and its layout `lb`.
+fn two_masters() -> Session {
+    let mut course = session().course.clone();
+    let mut other = course.masters[0].clone();
+    other.id = "n".into();
+    other.uid.clear();
+    other.text_levels = serde_json::from_value(
+        json!([{ "size": 40 }, { "size": 24, "list": "bullet", "bullet": "-" }]),
+    )
+    .expect("levels");
+    for (layout, master) in [("la", "m"), ("lb", "n")] {
+        let mut copy = course.masters[0].clone();
+        copy.id = layout.into();
+        copy.uid.clear();
+        copy.master = Some(master.into());
+        course.masters.push(copy);
+    }
+    course.masters.insert(1, other);
+    course.scenes[0].slides[0].master = Some("la".into());
+    let mut s = Session::new(course);
+    set(&mut s, json!([{ "size": 30 }, { "size": 20 }]));
+    s
+}
+
+fn second_list(s: &Session) -> coursecraft_course::ListKind {
+    let slide = s.course.slide("s1").expect("slide");
+    let ObjectKind::Text { paragraphs, .. } = &slide.object("body").expect("body").0.kind else {
+        panic!("not text");
+    };
+    paragraphs.get(1).map(|p| p.list).unwrap_or_default()
+}
+
+fn runs(first: Option<f32>, second: f32) -> Vec<(String, Option<f32>)> {
+    vec![
+        ("First\n".to_owned(), first),
+        ("Second".to_owned(), Some(second)),
+    ]
+}
+
+#[test]
+fn another_master_gives_the_text_its_levels_and_a_reset_all_of_them() {
+    use coursecraft_course::ListKind;
+    let mut s = two_masters();
+    let go = |s: &mut Session, master: &str| {
+        s.execute(
+            "slide.set_master",
+            &json!({ "slides": ["s1"], "master": master }),
+        )
+        .expect("master");
+    };
+    go(&mut s, "lb");
+    assert_eq!(sizes(&s, "s1"), (40.0, runs(None, 24.0)));
+    assert_eq!(second_list(&s), ListKind::Bullet);
+    go(&mut s, "la");
+    assert_eq!(sizes(&s, "s1"), (30.0, runs(None, 20.0)));
+    assert_eq!(second_list(&s), ListKind::None);
+
+    // A list of the author's own stays, until the slide is reset.
+    s.execute(
+        "text.set_paragraphs",
+        &json!({ "slide": "s1", "object": "body", "start": 1, "end": 2, "list": "number" }),
+    )
+    .expect("list");
+    go(&mut s, "lb");
+    assert_eq!(second_list(&s), ListKind::Number);
+    s.execute("slide.reset_to_master", &json!({ "slide": "s1" }))
+        .expect("reset");
+    assert_eq!(second_list(&s), ListKind::Bullet);
+    assert_eq!(sizes(&s, "s1"), (40.0, runs(None, 24.0)));
+}
+
+#[test]
+fn another_design_keeps_what_the_author_changed() {
+    let mut s = two_masters();
+    s.execute(
+        "text.style_range",
+        &json!({ "slide": "s1", "object": "body", "start": 0, "end": 6, "size": 44 }),
+    )
+    .expect("own size");
+    s.execute(
+        "slide.set_design",
+        &json!({ "slides": ["s1"], "design": "lb" }),
+    )
+    .expect("design");
+    assert_eq!(sizes(&s, "s1"), (40.0, runs(Some(44.0), 24.0)));
+}

@@ -13,6 +13,7 @@ use coursecraft_course::{
 use coursecraft_format::languages::{languages_of_slide, paste_slide_languages};
 use serde_json::{Value as Json, json};
 
+use super::text_levels_follow::Followed;
 use super::{
     MAX_DURATION_MS, add_feedback_layers, add_submit_button, bad, builtin_designs, course,
     default_multiple_choice_question, fresh_id, keep_valid, obj, opt, question_insert, req,
@@ -729,6 +730,7 @@ pub(super) fn slide_paste(s: &mut Session, p: &Json) -> Result<Json> {
     for guide in &guides {
         super::course::check_guide_pos(C, guide.at)?;
     }
+    let followed = Followed::brought(&source, &layouts);
     if let Some(mid) = source.master.clone() {
         let same_builtin = super::builtin_designs::design_of(&mid).filter(|design| {
             layouts.iter().find(|m| m.id == mid).is_some_and(|wanted| {
@@ -772,6 +774,9 @@ pub(super) fn slide_paste(s: &mut Session, p: &Json) -> Result<Json> {
             }
         }
     }
+    // The layout it found here can belong to a slide master with other text levels.
+    let levels_here = Followed::on(&s.course, &source);
+    super::text_levels_follow::go_to(&mut source, &followed, None, &levels_here)?;
     let brought = super::component::bring_components(C, p, &mut s.course, &mut source)?;
     let source_followed = s.course.master(&old_id).is_none()
         && s.course.slide_has_title_source(&source)
@@ -2358,6 +2363,13 @@ pub(super) fn slide_set_master(s: &mut Session, p: &Json) -> Result<Json> {
             out
         })
         .unwrap_or_default();
+    let followed: Vec<(String, Followed)> = slides
+        .iter()
+        .filter_map(|id| {
+            let slide = s.course.play_slide(id)?;
+            Some((id.clone(), Followed::on(&s.course, slide)))
+        })
+        .collect();
     let banks = s
         .course
         .banks
@@ -2414,6 +2426,7 @@ pub(super) fn slide_set_master(s: &mut Session, p: &Json) -> Result<Json> {
             }
         }
     }
+    super::text_levels_follow::after_new_master(&mut s.course, &followed)?;
     for id in slides {
         apply_layout_to_question(&mut s.course, &id, false, false);
         let lost_title = s.course.play_slide(&id).is_some_and(|slide| {
@@ -3253,6 +3266,10 @@ pub(super) fn slide_reset_to_master(s: &mut Session, p: &Json) -> Result<Json> {
             super::design::keep_proportions_after_reset(object, &before, slide_size);
             reset = reset.saturating_add(1);
         }
+    }
+    if let Some(slide) = s.course.play_slide(&sid) {
+        let after = Followed::on(&s.course, slide);
+        super::text_levels_follow::after_reset(slide_mut(s, &sid)?, None, &after)?;
     }
     apply_layout_to_question(&mut s.course, &sid, true, false);
     keep_valid(s, was_valid)?;

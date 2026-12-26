@@ -4585,3 +4585,5 @@ mod s6_tests;
 mod spotlight_tests;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod text_scroll_keys_tests;

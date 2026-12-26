@@ -147,7 +147,7 @@ fn a_clip_that_could_not_be_loaded_does_not_hold_it_down() {
     fail(&mut player, "film");
     assert!((player.background_level() - 1.0).abs() < 0.001);
 
-    player.handle(&Input::Key { key: "a".into() });
+    player.handle(&Input::KeyPressed { key: "a".into() });
     assert!(player.lightbox_open() && player.is_media_playing("late"));
     wait(&mut player, 1000);
     assert!((player.background_level() - 0.25).abs() < 0.001);

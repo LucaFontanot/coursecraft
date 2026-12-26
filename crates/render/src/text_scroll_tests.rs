@@ -99,6 +99,8 @@ fn the_end_key_scrolls_focused_text_to_its_last_line() {
     step(&mut focus, Vec::new());
     step(&mut focus, vec![key(Key::Tab)]);
     assert_eq!(focus.focused(), Some(&FocusTarget::Object("t".into())));
+    assert!(focus.captures_arrow(Key::ArrowUp) && focus.captures_arrow(Key::ArrowDown));
+    assert!(!focus.captures_arrow(Key::ArrowLeft) && !focus.captures_arrow(Key::ArrowRight));
     let inputs = step(&mut focus, vec![key(Key::End)]);
     assert!(
         inputs.iter().any(|input| matches!(
