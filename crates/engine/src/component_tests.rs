@@ -1049,9 +1049,8 @@ fn records_without_an_object_free_no_room() {
     };
     // Empty records and repeated ones, before each real one.
     let mut copies = Vec::new();
-    for i in 0..60 {
-        copies.extend([empty(i), empty(i), many.component_copies[i].clone()]);
-        copies.push(many.component_copies[i].clone());
+    for (i, copy) in many.component_copies.iter().enumerate() {
+        copies.extend([empty(i), empty(i), copy.clone(), copy.clone()]);
     }
     for (id, p) in pastes(&many, &copies, &small) {
         let error = refused(&mut here, id, &p);

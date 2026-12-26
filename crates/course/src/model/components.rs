@@ -1022,6 +1022,9 @@ fn forget_objects(slide: &mut Slide, gone: &BTreeSet<String>) -> usize {
     dropped
 }
 
+/// Objects with the id each has in the component.
+type Parts = Vec<(String, Object)>;
+
 // ---------------------------------------------------------------- states in triggers
 
 /// An object or group of a slide and a name of one of its states → another name for it.
@@ -1062,7 +1065,7 @@ fn each_condition_state(c: &mut Condition, f: &mut dyn FnMut(&str, &mut String))
         }
         Condition::Not(c) => each_condition_state(c, f),
         Condition::ObjectState { object, state, .. } => f(object, state),
-        Condition::Compare { .. } => {}
+        Condition::Compare { .. } | Condition::ObjectVisited { .. } => {}
     }
 }
 
@@ -2624,11 +2627,7 @@ impl Course {
     }
 
     /// The component's version of every part of `copy`, and the placement of the copy.
-    fn component_parts(
-        &self,
-        slide: &Slide,
-        copy: &ComponentCopy,
-    ) -> Option<(Vec<(String, Object)>, Option<Fit>)> {
+    fn component_parts(&self, slide: &Slide, copy: &ComponentCopy) -> Option<(Parts, Option<Fit>)> {
         let component = self.component(&copy.component)?;
         let layer = slide.component_copy_layer(copy)?;
         let content = expand(component, copy, layer.as_deref());

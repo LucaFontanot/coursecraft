@@ -233,7 +233,7 @@ impl Section {
     }
 
     /// The Properties panel's own sections, tab by tab, top to bottom.
-    pub const PROPERTIES: [Section; 25] = [
+    pub const PROPERTIES: [Section; 26] = [
         Section::ObjectStyle,
         Section::ObjectText,
         Section::ObjectSize,
