@@ -377,6 +377,13 @@ course.add_font      -                        -          {"src": "fonts/<file>.t
 course.remove_font   -                        -          {"family": string, "style"?: style} or {"src": "fonts/<file>.ttf"}
 course.export_xliff  -                        -          {"target_language": string, "format"?: "xliff"|"xliff2"|"csv"}
 course.import_xliff  -                        -          {"xliff": string}
+language.report      -                        -          {"language"?: tag}  (how far each further language is; with `language`, also every text with its `state` (translated, missing, out_of_date, broken) and every media slot)
+language.add         -                        -          {"language": tag, "name"?: string}
+language.update      -                        -          {"language": tag, "tag"?: tag, "name"?: string|null}
+language.remove      -                        -          {"language": tag}
+language.set_text    -                        -          {"language": tag, "id": text id, "text": string|null}  (`text` in the form the report gives: `<g id="r0">…</g>` around each formatted part, and &amp; &lt; &gt;; null removes the translation)
+language.set_file    -                        -          {"language": tag, "slot": media slot, "src": string|null}  (another picture, sound, video, caption or poster file for that language; null goes back to the main one)
+language.remove_unused -                      -          {}  (drops translations and files of things the course no longer has)
 comment.add          -                        -          {"id"?: string, "slide_id": id, "layer_id"?: id|null, "x"?: number|null, "y"?: number|null, "time_ms"?: u64|null, "reviewer"?: string, "date"?: string, "text": string, "status"?: "open"|"fixed"|"won't fix", "round"?: u32, "course_id"?: string, "course_version"?: string}
 comment.update       -                        -          {"id": string, "text"?: string, "reviewer"?: string, "date"?: string, "slide_id"?: id, "layer_id"?: id|null, "x"?: number|null, "y"?: number|null, "time_ms"?: u64|null, "status"?: "open"|"fixed"|"won't fix", "round"?: u32}
 comment.set_status   -                        -          {"id": string, "status": "open"|"fixed"|"won't fix"}
@@ -395,7 +402,7 @@ slide.update         -                        -          {"slide": id, "title"?:
 slide.delete         Edit/Delete slide        -          {"slide": id}
 slide.move           -                        -          {"slide": id, "scene"?: id, "index": usize}
 slide.duplicate      -                        -          {"slide": id, "after"?: slide id}
-slide.paste          -                        -          {"scene"?: id, "after"?: slide id, "slide": Slide, "layouts"?: [Slide], "guides"?: [Guide]}  (the layout the slide used and its slide master, brought along when the course lacks them; `guides` are the guides of that slide alone)
+slide.paste          -                        -          {"scene"?: id, "after"?: slide id, "slide": Slide, "layouts"?: [Slide], "guides"?: [Guide], "languages"?: [CourseLanguage]}  (the layout the slide used and its slide master, brought along when the course lacks them; `guides` are the guides of that slide alone; `languages` are its translations, of which the languages the course has come along)
 slide.set_duration   -                        -          {"slide": id, "ms": u32}
 slide.set_background -                        -          {"slide": id, "background"?: color|null, "fill_style"?: FillStyle|null, "layers"?: [BackgroundLayer]|null}
 slide.set_transition -                        -          {"slide": id, "transition": Transition|null}

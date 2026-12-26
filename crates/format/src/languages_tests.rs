@@ -1,0 +1,163 @@
+use coursecraft_course::{Course, CourseLanguage, LanguageFile, Translation};
+use serde_json::json;
+
+use crate::languages::*;
+use crate::xliff::{parse_xliff, translation_units};
+
+fn course(slide: serde_json::Value) -> Course {
+    let mut course: Course = serde_json::from_value(json!({
+        "schema_version": coursecraft_course::SCHEMA_VERSION,
+        "id": "c",
+        "title": "Course",
+        "scenes": [{ "id": "sc", "title": "Scene", "slides": [slide] }],
+    }))
+    .unwrap();
+    course.languages.push(CourseLanguage::new("it"));
+    course
+}
+
+fn word_bank() -> Course {
+    course(json!({
+        "id": "q",
+        "title": "Blanks",
+        "question": {
+            "kind": "word_bank",
+            "prompt": "Fill in",
+            "choices": [],
+            "word_bank_text": "The {cat} sat on the {mat}",
+            "word_bank_distractors": ["dog"],
+        },
+    }))
+}
+
+#[test]
+fn untranslated_texts_show_the_main_language() {
+    let mut c = course(json!({ "id": "s1", "title": "Hello" }));
+    set_translation(&mut c, "it", "slide/s1/title", Some("Ciao")).unwrap();
+    let italian = course_in_language(&c, "it").unwrap();
+    assert_eq!(italian.slide("s1").unwrap().title, "Ciao");
+    assert_eq!(italian.title, "Course");
+    assert_eq!(italian.language.as_deref(), Some("it"));
+    assert!(italian.languages.is_empty());
+    assert!(course_in_language(&c, "de").is_none());
+
+    let main = course_in_language(&c, "en").unwrap();
+    assert_eq!(main.slide("s1").unwrap().title, "Hello");
+}
+
+#[test]
+fn an_unknown_id_is_listed_and_never_used() {
+    let mut c = course(json!({ "id": "s1", "title": "Hello" }));
+    let stored = Translation {
+        source: "Hello".to_owned(),
+        text: "Ciao".to_owned(),
+    };
+    c.languages[0]
+        .texts
+        .insert("slide/old/title".to_owned(), stored);
+    c.languages[0].media.insert(
+        "slide/old/object/o/image".to_owned(),
+        LanguageFile {
+            source: None,
+            src: "images/it.png".to_owned(),
+        },
+    );
+    let status = language_status(&c, "it").unwrap();
+    assert_eq!(
+        status.unused,
+        ["slide/old/title", "slide/old/object/o/image"]
+    );
+    assert_eq!(
+        course_in_language(&c, "it")
+            .unwrap()
+            .slide("s1")
+            .unwrap()
+            .title,
+        "Hello"
+    );
+    assert_eq!(remove_unused(&mut c).len(), 2);
+    assert!(c.languages[0].texts.is_empty() && c.languages[0].media.is_empty());
+}
+
+#[test]
+fn a_word_bank_translation_needs_the_same_number_of_blanks() {
+    let mut c = word_bank();
+    let id = "slide/q/question/word_bank_text";
+    assert_eq!(
+        set_translation(&mut c, "it", id, Some("Il {gatto} dorme")),
+        Err(LanguageError::Blanks(id.to_owned()))
+    );
+    set_translation(&mut c, "it", id, Some("Sul {tappeto} sta il {gatto}")).unwrap();
+}
+
+#[test]
+fn author_labels_need_a_translation_and_built_in_ones_do_not() {
+    let mut c = course(json!({ "id": "s1", "title": "Hello" }));
+    let is_label = |text: &LanguageText| text.id.starts_with("chrome/");
+    assert!(!language_texts(&c, "it").unwrap().iter().any(is_label));
+    let key = coursecraft_course::CHROME_STRINGS[0].0;
+    c.strings.insert(key.to_owned(), "My own words".to_owned());
+    assert_eq!(
+        language_texts(&c, "it")
+            .unwrap()
+            .iter()
+            .filter(|text| is_label(text))
+            .count(),
+        1
+    );
+    // Until it is translated, the language shows its own built-in label.
+    let italian = course_in_language(&c, "it").unwrap();
+    assert_ne!(italian.chrome_string(key), "My own words");
+}
+
+#[test]
+fn a_translation_file_goes_into_its_language_only() {
+    let mut c = course(json!({ "id": "s1", "title": "Hello" }));
+    let before = translation_units(&c, "");
+    let file = r#"<?xml version="1.0"?><xliff version="1.2"><file source-language="en" target-language="it" datatype="plaintext" original="course"><body>
+<trans-unit id="slide/s1/title"><source>Hello</source><target>Ciao</target></trans-unit>
+<trans-unit id="slide/s9/title"><source>Hello</source><target>Ciao</target></trans-unit>
+<trans-unit id="course/title"><source>Old title</source><target>Corso</target></trans-unit>
+</body></file></xliff>"#;
+    let report = import_language(&mut c, "it", &parse_xliff(file.as_bytes()).unwrap()).unwrap();
+    assert_eq!(report.applied, 1);
+    assert_eq!(report.unknown_ids, ["slide/s9/title"]);
+    assert_eq!(report.source_changed, ["course/title"]);
+    assert_eq!(translation_units(&c, ""), before);
+    assert_eq!(c.languages[0].texts.len(), 1);
+}
+
+#[test]
+fn publishing_keeps_only_what_is_shown() {
+    let mut c = course(json!({ "id": "s1", "title": "Hello" }));
+    set_translation(&mut c, "it", "slide/s1/title", Some("Ciao")).unwrap();
+    set_translation(&mut c, "it", "course/title", Some("Corso")).unwrap();
+    c.title = "Another title".to_owned();
+    keep_shown_only(&mut c);
+    assert_eq!(
+        c.languages[0].texts.keys().collect::<Vec<_>>(),
+        ["slide/s1/title"]
+    );
+}
+
+#[test]
+fn texts_that_move_to_other_ids_keep_their_translation() {
+    let c = {
+        let mut c = word_bank();
+        if let Some(question) = &mut c.scenes[0].slides[0].question {
+            question.word_bank_distractors = vec!["dog".to_owned(), "bird".to_owned()];
+        }
+        let id = "slide/q/question/word_bank_distractors";
+        set_translation(&mut c, "it", &format!("{id}/0"), Some("cane")).unwrap();
+        set_translation(&mut c, "it", &format!("{id}/1"), Some("uccello")).unwrap();
+        c
+    };
+    let mut after = c.clone();
+    if let Some(question) = &mut after.scenes[0].slides[0].question {
+        question.word_bank_distractors.remove(0);
+    }
+    carry_translations(&c, &mut after);
+    let italian = course_in_language(&after, "it").unwrap();
+    let question = italian.scenes[0].slides[0].question.as_ref().unwrap();
+    assert_eq!(question.word_bank_distractors, ["uccello"]);
+}

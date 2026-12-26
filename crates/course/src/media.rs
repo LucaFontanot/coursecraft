@@ -174,6 +174,23 @@ pub struct MediaRef<'a> {
     pub web_entry: Option<&'a str>,
 }
 
+/// Visit the files one further language has of its own.
+pub fn visit_language_media<'a>(
+    language: &'a crate::CourseLanguage,
+    visit: &mut dyn FnMut(MediaRef<'a>),
+) {
+    for (slot, file) in &language.media {
+        if let Some(role) = crate::media_slot_role(slot) {
+            visit(MediaRef {
+                src: &file.src,
+                role,
+                owner: MediaOwner::Language { language, slot },
+                web_entry: None,
+            });
+        }
+    }
+}
+
 /// Visit every media reference in `course` in canonical order:
 /// `fonts`, `background_audio`, `player.logo`, `player.cover`, file `resources`, the files of
 /// further `languages`, `scenes`
@@ -243,16 +260,7 @@ pub fn visit_course_media<'a>(
         });
     }
     for language in &course.languages {
-        for (slot, file) in &language.media {
-            if let Some(role) = crate::media_slot_role(slot) {
-                visit(MediaRef {
-                    src: &file.src,
-                    role,
-                    owner: MediaOwner::Language { language, slot },
-                    web_entry: None,
-                });
-            }
-        }
+        visit_language_media(language, visit);
     }
     let mut number = 0usize;
     for scene in &course.scenes {

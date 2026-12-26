@@ -634,6 +634,7 @@ fn m98_l1_ctrl_v_pastes_triggers_in_master_view() {
         slides: Vec::new(),
         layouts: Vec::new(),
         guides: std::collections::BTreeMap::new(),
+        languages: std::collections::BTreeMap::new(),
         theme: None,
         media: Vec::new(),
     });

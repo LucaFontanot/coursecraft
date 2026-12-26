@@ -1,0 +1,252 @@
+//! Further languages of a course: add, rename and remove them, and set their
+//! translated texts and files. See `docs/spec/course-model.md` › Several
+//! languages.
+
+use coursecraft_course::{Course, CourseLanguage, is_language_tag_valid, media_slot_role};
+use coursecraft_format::languages::{
+    LanguageError, can_add_language, course_in_language, language_media, language_status,
+    language_texts, remove_unused, set_language_file, set_translation,
+};
+use serde_json::{Value as Json, json};
+
+use super::{bad, keep_valid, obj, opt, req};
+use crate::{EngineError, Result, Session};
+
+/// Commands on one slide that give texts new ids: copies, and lists whose
+/// ids are positions. In a course with further languages their translations
+/// move along, so these commands take in the whole course.
+const MOVES_TEXTS: &[&str] = &[
+    "chart.paste",
+    "chart.set_data",
+    "chart.set_series",
+    "layer.duplicate",
+    "layer.paste",
+    "object.duplicate",
+    "object.duplicate_state",
+    "object.paste",
+    "object.rename_state",
+    "object.set_input",
+    "question.convert_slide",
+    "question.remove_accepted",
+    "question.remove_word_bank_distractor",
+    "table.delete_column",
+    "table.delete_row",
+    "table.insert_column",
+    "table.insert_row",
+];
+
+pub(crate) fn moves_translations(course: &Course, command: &str) -> bool {
+    !course.languages.is_empty() && MOVES_TEXTS.contains(&command)
+}
+
+fn refused(error: LanguageError) -> EngineError {
+    match error {
+        LanguageError::NoLanguage(_) | LanguageError::NoText(_) | LanguageError::NoSlot(_) => {
+            EngineError::NotFound(error.to_string())
+        }
+        _ => EngineError::Invalid(error.to_string()),
+    }
+}
+
+fn language_mut<'a>(s: &'a mut Session, tag: &str) -> Result<&'a mut CourseLanguage> {
+    s.course
+        .course_language_mut(tag)
+        .ok_or_else(|| refused(LanguageError::NoLanguage(tag.chars().take(64).collect())))
+}
+
+fn free_tag(s: &Session, cmd: &str, tag: &str) -> Result<()> {
+    if !is_language_tag_valid(tag) {
+        return Err(bad(cmd, "a language is a tag such as fr or fr-CA"));
+    }
+    if !can_add_language(&s.course, tag) {
+        return Err(EngineError::Invalid(format!(
+            "the course already has the language {tag}"
+        )));
+    }
+    Ok(())
+}
+
+/// A course that plays in its main language must play in `tag` too: a
+/// translation can break a rule a text has (two answers that read the same).
+fn plays_in(s: &Session, was_valid: bool, tag: &str) -> Result<()> {
+    if !was_valid {
+        return Ok(());
+    }
+    let issue = course_in_language(&s.course, tag).and_then(|course| course.first_error());
+    match issue {
+        Some(issue) => Err(EngineError::Invalid(format!(
+            "the course would not play in {tag}: {} ({})",
+            issue.message, issue.path
+        ))),
+        None => Ok(()),
+    }
+}
+
+fn status_json(course: &Course, language: &CourseLanguage) -> Json {
+    let status = language_status(course, &language.tag).unwrap_or_default();
+    json!({
+        "language": language.tag,
+        "name": language.display_name(),
+        "texts": status.texts,
+        "translated": status.translated,
+        "missing": status.missing,
+        "out_of_date": status.out_of_date,
+        "broken": status.broken,
+        "files": status.files,
+        "files_out_of_date": status.files_out_of_date,
+        "unused": status.unused,
+    })
+}
+
+/// Without `language`: how far every language is. With it: every text and
+/// media slot of that language too.
+pub(super) fn language_report(s: &mut Session, p: &Json) -> Result<Json> {
+    const C: &str = "language.report";
+    let course = &s.course;
+    let Some(tag) = opt::<String>(C, p, "language")? else {
+        let languages: Vec<Json> = course
+            .languages
+            .iter()
+            .map(|language| status_json(course, language))
+            .collect();
+        return Ok(json!({ "main": course.main_language(), "languages": languages }));
+    };
+    let language = course
+        .course_language(&tag)
+        .ok_or_else(|| refused(LanguageError::NoLanguage(tag.chars().take(64).collect())))?;
+    let mut report = status_json(course, language);
+    let texts: Vec<Json> = language_texts(course, &tag)
+        .unwrap_or_default()
+        .into_iter()
+        .map(|text| {
+            json!({
+                "id": text.id,
+                "source": text.source,
+                "text": text.text,
+                "state": text.state.id(),
+            })
+        })
+        .collect();
+    let files: Vec<Json> = language_media(course, &tag)
+        .unwrap_or_default()
+        .into_iter()
+        .map(|file| {
+            json!({
+                "slot": file.slot,
+                "source": file.source,
+                "src": file.src,
+                "out_of_date": file.out_of_date,
+            })
+        })
+        .collect();
+    if let Some(map) = report.as_object_mut() {
+        map.insert("text_list".to_owned(), Json::Array(texts));
+        map.insert("file_list".to_owned(), Json::Array(files));
+    }
+    Ok(report)
+}
+
+pub(super) fn language_add(s: &mut Session, p: &Json) -> Result<Json> {
+    const C: &str = "language.add";
+    let was_valid = s.is_playable();
+    let tag = req::<String>(C, p, "language")?.trim().to_owned();
+    free_tag(s, C, &tag)?;
+    let mut language = CourseLanguage::new(tag.clone());
+    language.name = opt::<String>(C, p, "name")?
+        .map(|name| name.trim().to_owned())
+        .filter(|name| !name.is_empty());
+    s.course.languages.push(language);
+    keep_valid(s, was_valid)?;
+    Ok(json!({ "language": tag }))
+}
+
+pub(super) fn language_update(s: &mut Session, p: &Json) -> Result<Json> {
+    const C: &str = "language.update";
+    let was_valid = s.is_playable();
+    let tag: String = req(C, p, "language")?;
+    language_mut(s, &tag)?;
+    if let Some(new_tag) = opt::<String>(C, p, "tag")? {
+        let new_tag = new_tag.trim().to_owned();
+        // Its own tag in another spelling (`fr-ca` for `fr-CA`) is free.
+        if !coursecraft_course::same_language_tag(&tag, &new_tag) {
+            free_tag(s, C, &new_tag)?;
+        } else if !is_language_tag_valid(&new_tag) {
+            return Err(bad(C, "a language is a tag such as fr or fr-CA"));
+        }
+        language_mut(s, &tag)?.tag.clone_from(&new_tag);
+        set_name(s, p, &new_tag)?;
+        plays_in(s, was_valid, &new_tag)?;
+    } else {
+        set_name(s, p, &tag)?;
+    }
+    keep_valid(s, was_valid)?;
+    Ok(Json::Null)
+}
+
+fn set_name(s: &mut Session, p: &Json, tag: &str) -> Result<()> {
+    const C: &str = "language.update";
+    if obj(C, p)?.contains_key("name") {
+        let name = opt::<String>(C, p, "name")?
+            .map(|name| name.trim().to_owned())
+            .filter(|name| !name.is_empty());
+        language_mut(s, tag)?.name = name;
+    }
+    Ok(())
+}
+
+pub(super) fn language_remove(s: &mut Session, p: &Json) -> Result<Json> {
+    const C: &str = "language.remove";
+    let tag: String = req(C, p, "language")?;
+    language_mut(s, &tag)?;
+    s.course
+        .languages
+        .retain(|language| !coursecraft_course::same_language_tag(&language.tag, &tag));
+    Ok(Json::Null)
+}
+
+/// The text is in the form the report gives: `<g id="r0">…</g>` around each
+/// formatted part, with `&amp;`, `&lt;` and `&gt;`.
+pub(super) fn language_set_text(s: &mut Session, p: &Json) -> Result<Json> {
+    const C: &str = "language.set_text";
+    let was_valid = s.is_playable();
+    let tag: String = req(C, p, "language")?;
+    let id: String = req(C, p, "id")?;
+    if !obj(C, p)?.contains_key("text") {
+        return Err(bad(C, "missing `text` (null removes the translation)"));
+    }
+    let text: Option<String> = opt(C, p, "text")?;
+    set_translation(&mut s.course, &tag, &id, text.as_deref()).map_err(refused)?;
+    keep_valid(s, was_valid)?;
+    plays_in(s, was_valid, &tag)?;
+    Ok(Json::Null)
+}
+
+pub(super) fn language_set_file(s: &mut Session, p: &Json) -> Result<Json> {
+    const C: &str = "language.set_file";
+    let was_valid = s.is_playable();
+    let tag: String = req(C, p, "language")?;
+    let slot: String = req(C, p, "slot")?;
+    if !obj(C, p)?.contains_key("src") {
+        return Err(bad(C, "missing `src` (null goes back to the main file)"));
+    }
+    if media_slot_role(&slot).is_none() {
+        return Err(bad(
+            C,
+            "a slot is a name such as slide/<slide>/object/<object>/image",
+        ));
+    }
+    let src: Option<String> = opt(C, p, "src")?;
+    set_language_file(&mut s.course, &tag, &slot, src.as_deref()).map_err(refused)?;
+    keep_valid(s, was_valid)?;
+    plays_in(s, was_valid, &tag)?;
+    Ok(Json::Null)
+}
+
+/// Drop texts and files of things the course does not have any more.
+pub(super) fn language_remove_unused(s: &mut Session, _p: &Json) -> Result<Json> {
+    let removed = remove_unused(&mut s.course);
+    if removed.is_empty() {
+        s.skip_undo = true;
+    }
+    Ok(json!({ "removed": removed }))
+}

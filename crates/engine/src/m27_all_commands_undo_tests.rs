@@ -283,6 +283,18 @@ fn fixture_for(id: &str) -> Session {
         );
         s = Session::new(s.course.clone());
     }
+    if id.starts_with("language.") {
+        let mut french = coursecraft_course::CourseLanguage::new("fr");
+        french.texts.insert(
+            "slide/gone/title".into(),
+            coursecraft_course::Translation {
+                source: "Gone".into(),
+                text: "Parti".into(),
+            },
+        );
+        s.course.languages.push(french);
+        s = Session::new(s.course.clone());
+    }
     if id == "slide.restore_placeholders" {
         s.course.scenes[0].slides[0]
             .hidden_placeholders
@@ -2458,6 +2470,21 @@ fn command_cases() -> Vec<(&'static str, Json)> {
             json!({ "id": "fixture_reply", "reply_to": "fixture_comment", "text": "A reply" }),
         ),
         ("comment.delete", json!({ "id": "fixture_comment" })),
+        ("language.add", json!({ "language": "it" })),
+        (
+            "language.update",
+            json!({ "language": "fr", "tag": "fr-CA", "name": "Quebec" }),
+        ),
+        ("language.remove", json!({ "language": "fr" })),
+        (
+            "language.set_text",
+            json!({ "language": "fr", "id": "course/title", "text": "Titre" }),
+        ),
+        (
+            "language.set_file",
+            json!({ "language": "fr", "slot": "slide/slide1/object/obj_pic/image", "src": "images/fr.png" }),
+        ),
+        ("language.remove_unused", json!({})),
         (
             "comments.import_csv",
             json!({ "csv": "comment_id,reply_to,slide_id,slide,layer,x,y,time_ms,reviewer,date,comment,status,course_id,course_version\nc9,,slide1,,,,,,,2026-01-01T09:00:00Z,Imported note,open,course,1\n" }),

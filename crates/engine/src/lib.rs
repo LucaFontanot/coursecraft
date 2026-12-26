@@ -148,7 +148,7 @@ fn same_slide_batch_loc(course: &Course, steps: &[(String, Json)]) -> Option<Sli
         if !cmd.mutates {
             continue;
         }
-        if cmd.scope() != UndoScope::SingleSlide {
+        if cmd.scope() != UndoScope::SingleSlide || commands::moves_translations(course, cmd.id) {
             return None;
         }
         let sid = params.get("slide").and_then(Json::as_str)?;
@@ -592,6 +592,10 @@ impl Session {
             return (cmd.run)(self, params);
         }
         match cmd.scope() {
+            // The translations that go with the copies are outside the slide.
+            UndoScope::SingleSlide if commands::moves_translations(&self.course, cmd.id) => {
+                self.execute_full_course(cmd, params)
+            }
             UndoScope::SingleSlide => {
                 if let Some(loc) = params
                     .get("slide")
@@ -731,6 +735,7 @@ impl Session {
                     commands::propagate_master_placeholder_edits(&snapshot, &mut self.course);
                 }
                 reroute_connectors(&mut self.course);
+                coursecraft_format::languages::carry_translations(&snapshot, &mut self.course);
                 self.course.assign_new_slide_uids(&identities);
                 if let Some(delta) = CourseDelta::diff(snapshot, &self.course) {
                     self.commit_delta(delta, cmd.label.to_owned());
@@ -865,6 +870,7 @@ impl Session {
         if any_changed && self.course != snapshot {
             commands::propagate_master_placeholder_edits(&snapshot, &mut self.course);
             reroute_connectors(&mut self.course);
+            coursecraft_format::languages::carry_translations(&snapshot, &mut self.course);
             let label = name
                 .map(str::to_owned)
                 .or_else(|| first_label.map(str::to_owned))
@@ -1212,6 +1218,8 @@ mod huntm109_b_tests;
 mod icon_tests;
 #[cfg(test)]
 mod issue46_placeholder_style_tests;
+#[cfg(test)]
+mod language_command_tests;
 #[cfg(test)]
 mod m100_52_theme_slot_tests;
 #[cfg(test)]

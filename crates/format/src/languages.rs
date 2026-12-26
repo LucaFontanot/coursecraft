@@ -1,0 +1,817 @@
+//! A course in one of its languages (`docs/spec/course-model.md` › Several
+//! languages).
+//!
+//! Translations are stored by the unit ids of [`crate::xliff`], the one list
+//! of translatable texts. [`course_in_language`] resolves them into an
+//! ordinary course in one language, which every player, renderer, check and
+//! publisher takes as it is.
+
+use std::collections::{BTreeMap, HashMap, HashSet};
+
+use coursecraft_course::{
+    CHROME_STRINGS, Course, CourseLanguage, LanguageFile, LanguageFileState, MAX_LANGUAGE_MEDIA,
+    MAX_LANGUAGE_TEXTS, MAX_LANGUAGES_BYTES, MediaRole, Slide, Translation, align_paragraph_starts,
+    apply_language_media, is_language_tag_valid, language_file_state, language_media_slots,
+    player_label_language, same_language_tag, slide_media_slots, word_bank_segments,
+};
+
+use crate::xliff::{
+    ExportUnit, ImportReport, MAX_UNIT_BYTES, ParsedText, XliffDocument, collect_slide_units,
+    collect_units, escape_marker_text, is_earlier_label_default, parse_marked_text,
+    placeholders_match, set_text, xml_safe_text,
+};
+
+/// Why a text shows the main language, or that it does not.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum TextState {
+    Translated,
+    /// No translation yet.
+    Missing,
+    /// The main language's text changed since it was translated.
+    OutOfDate,
+    /// The translation lost a `%name%`, a `{name}` or a word bank blank.
+    Broken,
+}
+
+impl TextState {
+    /// The id commands and the command line use.
+    #[must_use]
+    pub fn id(self) -> &'static str {
+        match self {
+            Self::Translated => "translated",
+            Self::Missing => "missing",
+            Self::OutOfDate => "out_of_date",
+            Self::Broken => "broken",
+        }
+    }
+}
+
+/// One translatable text of a course and where it stands in one language.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LanguageText {
+    pub id: String,
+    /// The main language's text now, in marker form.
+    pub source: String,
+    /// The stored translation in marker form, also when it is not shown.
+    pub text: Option<String>,
+    pub state: TextState,
+}
+
+/// One media slot of a course and its file in one language.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LanguageMedia {
+    pub slot: String,
+    pub role: MediaRole,
+    /// The main language's file now; empty for none.
+    pub source: String,
+    /// The language's own file, also when it is not used.
+    pub src: Option<String>,
+    pub out_of_date: bool,
+}
+
+/// How far one language is.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct LanguageStatus {
+    pub texts: usize,
+    pub translated: usize,
+    pub missing: usize,
+    pub out_of_date: usize,
+    pub broken: usize,
+    /// Media slots with a file of their own.
+    pub files: usize,
+    pub files_out_of_date: usize,
+    /// Stored ids and slots the course does not have any more. They are never
+    /// used.
+    pub unused: Vec<String>,
+}
+
+/// Why a translation cannot be stored.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum LanguageError {
+    #[error("the course has no further language {0:?}")]
+    NoLanguage(String),
+    #[error("the course has no text {0:?}")]
+    NoText(String),
+    #[error("the course has no media slot {0:?}")]
+    NoSlot(String),
+    #[error("{0}: the translation must keep every %name% and {{name}}")]
+    Placeholders(String),
+    #[error("{0}: the translation must have as many {{blanks}} as the sentence it translates")]
+    Blanks(String),
+    #[error("{0}: the translation is too long")]
+    TooLong(String),
+    #[error("{0}: {1}")]
+    Markers(String, String),
+}
+
+/// Whether the player has no built-in labels in this language, so its labels
+/// are texts to translate like any other.
+fn labels_need_translation(tag: &str) -> bool {
+    let base = tag.split(['-', '_']).next().unwrap_or_default();
+    player_label_language(Some(tag)) == "en" && !base.eq_ignore_ascii_case("en")
+}
+
+/// The texts of `course` to translate into `tag`. A player label counts only
+/// when the author typed it or the language has no built-in labels.
+fn units_for<'a>(course: &'a Course, tag: &str) -> Vec<ExportUnit<'a>> {
+    let all_labels = labels_need_translation(tag);
+    let mut units = collect_units(course);
+    units.retain(|unit| {
+        unit.id
+            .strip_prefix("chrome/")
+            .is_none_or(|key| all_labels || course.strings.contains_key(key))
+    });
+    units
+}
+
+/// Whether a translation made from `source` still belongs to the text. A
+/// built-in label changes with the course's language, not its meaning.
+fn is_current(course: &Course, id: &str, source: &str, now: &str) -> bool {
+    source == now
+        || id
+            .strip_prefix("chrome/")
+            .is_some_and(|key| !course.strings.contains_key(key))
+}
+
+/// Check a translation (marker form) of one text.
+fn check_translation(id: &str, source: &str, text: &str) -> Result<ParsedText, LanguageError> {
+    if text.len() > MAX_UNIT_BYTES {
+        return Err(LanguageError::TooLong(id.to_owned()));
+    }
+    let parse = |marked: &str| {
+        parse_marked_text(marked).map_err(|e| LanguageError::Markers(id.to_owned(), e.to_string()))
+    };
+    let (from, to) = (parse(source)?.text(), parse(text)?);
+    if !placeholders_match(&from, &to.text(), id.starts_with("chrome/")) {
+        return Err(LanguageError::Placeholders(id.to_owned()));
+    }
+    if id.ends_with("/question/word_bank_text") && !same_blanks(&from, &to.text()) {
+        return Err(LanguageError::Blanks(id.to_owned()));
+    }
+    Ok(to)
+}
+
+/// Answers are kept by blank and word number, so a translated sentence needs
+/// the same number of blanks.
+fn same_blanks(source: &str, text: &str) -> bool {
+    let count = |sentence: &str| {
+        word_bank_segments(sentence).ok().map(|segments| {
+            segments
+                .iter()
+                .filter(|s| matches!(s, coursecraft_course::WordBankSegment::Blank(_)))
+                .count()
+        })
+    };
+    count(source) == count(text)
+}
+
+/// Where one text stands, with the parsed translation when it is shown.
+fn resolve(
+    course: &Course,
+    language: &CourseLanguage,
+    id: &str,
+    now: &str,
+) -> (TextState, Option<ParsedText>) {
+    let Some(stored) = language.texts.get(id) else {
+        return (TextState::Missing, None);
+    };
+    if stored.text.trim().is_empty() {
+        return (TextState::Missing, None);
+    }
+    if !is_current(course, id, &stored.source, now) {
+        return (TextState::OutOfDate, None);
+    }
+    match check_translation(id, now, &stored.text) {
+        Ok(text) if text.is_blank() => (TextState::Missing, None),
+        Ok(text) => (TextState::Translated, Some(text)),
+        Err(_) => (TextState::Broken, None),
+    }
+}
+
+/// Every text to translate into `tag`, in course order. `None` when the
+/// course has no such further language.
+#[must_use]
+pub fn language_texts(course: &Course, tag: &str) -> Option<Vec<LanguageText>> {
+    let language = course.course_language(tag)?;
+    Some(
+        units_for(course, &language.tag)
+            .into_iter()
+            .map(|unit| {
+                let source = unit.marked();
+                let (state, _) = resolve(course, language, &unit.id, &source);
+                LanguageText {
+                    text: language
+                        .texts
+                        .get(&unit.id)
+                        .map(|stored| stored.text.clone())
+                        .filter(|text| !text.trim().is_empty()),
+                    id: unit.id,
+                    source,
+                    state,
+                }
+            })
+            .collect(),
+    )
+}
+
+/// Every media slot of the course with its file in `tag`. `None` when the
+/// course has no such further language.
+#[must_use]
+pub fn language_media(course: &Course, tag: &str) -> Option<Vec<LanguageMedia>> {
+    let language = course.course_language(tag)?;
+    Some(
+        language_media_slots(course)
+            .into_iter()
+            .map(|slot| {
+                let file = language.media.get(&slot.id);
+                LanguageMedia {
+                    role: slot.role,
+                    source: slot.src.to_owned(),
+                    src: file.map(|file| file.src.clone()),
+                    out_of_date: file.is_some_and(|file| {
+                        language_file_state(file, slot.src) == LanguageFileState::OutOfDate
+                    }),
+                    slot: slot.id,
+                }
+            })
+            .collect(),
+    )
+}
+
+/// How far `tag` is. `None` when the course has no such further language.
+#[must_use]
+pub fn language_status(course: &Course, tag: &str) -> Option<LanguageStatus> {
+    let language = course.course_language(tag)?;
+    let texts = language_texts(course, tag)?;
+    let media = language_media(course, tag)?;
+    let mut status = LanguageStatus {
+        texts: texts.len(),
+        ..LanguageStatus::default()
+    };
+    for text in &texts {
+        let count = match text.state {
+            TextState::Translated => &mut status.translated,
+            TextState::Missing => &mut status.missing,
+            TextState::OutOfDate => &mut status.out_of_date,
+            TextState::Broken => &mut status.broken,
+        };
+        *count = count.saturating_add(1);
+    }
+    status.files = media.iter().filter(|file| file.src.is_some()).count();
+    status.files_out_of_date = media.iter().filter(|file| file.out_of_date).count();
+    status.unused = unused_ids(course, language);
+    Some(status)
+}
+
+fn unused_ids(course: &Course, language: &CourseLanguage) -> Vec<String> {
+    let texts: HashSet<String> = collect_units(course)
+        .into_iter()
+        .map(|unit| unit.id)
+        .collect();
+    let slots: HashSet<String> = language_media_slots(course)
+        .into_iter()
+        .map(|slot| slot.id)
+        .collect();
+    language
+        .texts
+        .keys()
+        .filter(|id| !texts.contains(*id))
+        .chain(language.media.keys().filter(|id| !slots.contains(*id)))
+        .cloned()
+        .collect()
+}
+
+/// Drop what [`LanguageStatus::unused`] lists, in every language. Returns the
+/// dropped ids.
+pub fn remove_unused(course: &mut Course) -> Vec<String> {
+    let mut languages = std::mem::take(&mut course.languages);
+    let mut dropped = Vec::new();
+    for language in &mut languages {
+        for id in unused_ids(course, language) {
+            language.texts.remove(&id);
+            language.media.remove(&id);
+            dropped.push(id);
+        }
+    }
+    course.languages = languages;
+    dropped
+}
+
+/// Leave only what a published package uses: out-of-date and unused entries
+/// go, and files lose the note of what they replace (publish renames files).
+pub fn keep_shown_only(course: &mut Course) {
+    let mut languages = std::mem::take(&mut course.languages);
+    if languages.is_empty() {
+        return;
+    }
+    {
+        let sources: HashMap<String, String> = collect_units(course)
+            .iter()
+            .map(|unit| (unit.id.clone(), unit.marked()))
+            .collect();
+        let slots: HashMap<String, String> = language_media_slots(course)
+            .into_iter()
+            .map(|slot| (slot.id, slot.src.to_owned()))
+            .collect();
+        for language in &mut languages {
+            let shown: HashSet<String> = language
+                .texts
+                .keys()
+                .filter(|id| {
+                    sources.get(*id).is_some_and(|now| {
+                        resolve(course, language, id, now).0 == TextState::Translated
+                    })
+                })
+                .cloned()
+                .collect();
+            language.texts.retain(|id, _| shown.contains(id));
+            language.media.retain(|slot, file| {
+                slots
+                    .get(slot)
+                    .is_some_and(|now| language_file_state(file, now) == LanguageFileState::Used)
+            });
+            for file in language.media.values_mut() {
+                file.source = None;
+            }
+        }
+    }
+    course.languages = languages;
+}
+
+/// The player labels a language starts with, before its own translations. A
+/// language with built-in labels uses those; another shows the main
+/// language's, as every text that is not translated does.
+fn starting_labels(course: &Course, tag: &str) -> BTreeMap<String, String> {
+    if !labels_need_translation(tag) {
+        return BTreeMap::new();
+    }
+    CHROME_STRINGS
+        .iter()
+        .map(|(key, english)| (*key, *english, course.chrome_string(key)))
+        .filter(|(_, english, shown)| english != shown)
+        .map(|(key, _, shown)| (key.to_owned(), shown.to_owned()))
+        .collect()
+}
+
+/// The course as it reads in `tag`: an ordinary course in one language, with
+/// the same ids and structure. The main language gives the course without its
+/// further languages. `None` when the course has no such language.
+///
+/// The caller validates the result before it plays or publishes it: the texts
+/// come from the file.
+#[must_use]
+pub fn course_in_language(course: &Course, tag: &str) -> Option<Course> {
+    let Some(language) = course.course_language(tag) else {
+        return same_language_tag(course.main_language(), tag).then(|| {
+            let mut out = course.clone();
+            out.languages = Vec::new();
+            out
+        });
+    };
+    let mut out = course.clone();
+    out.languages = Vec::new();
+    out.language = Some(language.tag.clone());
+    out.player.english_labels = language.english_labels;
+    out.strings = starting_labels(course, &language.tag);
+    // Going through the course's own list, not the stored ids, means an id
+    // that no longer exists is never looked up.
+    for unit in collect_units(course) {
+        let (_, Some(text)) = resolve(course, language, &unit.id, &unit.marked()) else {
+            continue;
+        };
+        if let Some(key) = unit.id.strip_prefix("chrome/") {
+            out.strings.insert(key.to_owned(), text.text());
+        } else {
+            set_text(&mut out, &unit.id, &text);
+        }
+    }
+    align_entrances(course, &mut out);
+    apply_language_media(&mut out, &language.media);
+    Some(out)
+}
+
+fn slides_mut(course: &mut Course) -> impl Iterator<Item = &mut Slide> {
+    course
+        .scenes
+        .iter_mut()
+        .flat_map(|scene| scene.slides.iter_mut())
+        .chain(
+            course
+                .banks
+                .iter_mut()
+                .flat_map(|bank| bank.slides.iter_mut()),
+        )
+        .chain(course.masters.iter_mut())
+}
+
+/// A translation may have another number of paragraphs; the start times of a
+/// text that comes in by paragraph follow it.
+fn align_entrances(course: &Course, out: &mut Course) {
+    let before = course
+        .slides()
+        .chain(course.banks.iter().flat_map(|bank| bank.slides.iter()))
+        .chain(course.masters.iter());
+    for (old, new) in before.zip(slides_mut(out)) {
+        let old_objects = old
+            .objects
+            .iter()
+            .chain(old.layers.iter().flat_map(|layer| layer.objects.iter()));
+        let new_objects = new.objects.iter_mut().chain(
+            new.layers
+                .iter_mut()
+                .flat_map(|layer| layer.objects.iter_mut()),
+        );
+        for (old, new) in old_objects.zip(new_objects) {
+            if let Some(anim) = &mut new.entrance
+                && let Some(starts) = &mut anim.paragraph_starts_ms
+                && !starts.is_empty()
+                && let Some(was) = old.kind.paragraph_animation_text()
+                && let Some(is) = new.kind.paragraph_animation_text()
+                && was != is
+            {
+                *starts = align_paragraph_starts(&was, &is, starts, anim.duration_ms);
+            }
+        }
+    }
+}
+
+/// Store the translation of one text, made from what the course says now.
+/// `None` or a blank text removes it.
+///
+/// # Errors
+/// An unknown language or text, or a translation that loses a placeholder or
+/// a blank.
+pub fn set_translation(
+    course: &mut Course,
+    tag: &str,
+    id: &str,
+    text: Option<&str>,
+) -> Result<(), LanguageError> {
+    let no_language = || LanguageError::NoLanguage(tag.chars().take(64).collect());
+    if course.course_language(tag).is_none() {
+        return Err(no_language());
+    }
+    let Some(text) = text.filter(|text| !text.trim().is_empty()) else {
+        if let Some(language) = course.course_language_mut(tag) {
+            language.texts.remove(id);
+        }
+        return Ok(());
+    };
+    let source = collect_units(course)
+        .iter()
+        .find(|unit| unit.id == id)
+        .map(ExportUnit::marked)
+        .ok_or_else(|| LanguageError::NoText(id.chars().take(200).collect()))?;
+    check_translation(id, &source, text)?;
+    let language = course.course_language_mut(tag).ok_or_else(no_language)?;
+    language.texts.insert(
+        id.to_owned(),
+        Translation {
+            source,
+            text: text.to_owned(),
+        },
+    );
+    Ok(())
+}
+
+/// Give one media slot its own file in `tag`; `None` removes it.
+///
+/// # Errors
+/// An unknown language or slot.
+pub fn set_language_file(
+    course: &mut Course,
+    tag: &str,
+    slot: &str,
+    src: Option<&str>,
+) -> Result<(), LanguageError> {
+    let source = language_media_slots(course)
+        .into_iter()
+        .find(|known| known.id == slot)
+        .map(|known| known.src.to_owned());
+    let language = course
+        .course_language_mut(tag)
+        .ok_or_else(|| LanguageError::NoLanguage(tag.chars().take(64).collect()))?;
+    let Some(src) = src else {
+        language.media.remove(slot);
+        return Ok(());
+    };
+    let source = source.ok_or_else(|| LanguageError::NoSlot(slot.chars().take(200).collect()))?;
+    language.media.insert(
+        slot.to_owned(),
+        LanguageFile {
+            source: Some(source),
+            src: src.to_owned(),
+        },
+    );
+    Ok(())
+}
+
+/// A parsed text in marker form.
+fn marked(text: &ParsedText) -> String {
+    text.segments
+        .iter()
+        .map(|segment| {
+            let escaped = escape_marker_text(&segment.text);
+            match segment.run {
+                Some(run) => format!("<g id=\"r{run}\">{escaped}</g>"),
+                None => escaped,
+            }
+        })
+        .collect()
+}
+
+/// Read a translation file into the further language `tag`, by the rules of
+/// [`crate::xliff::apply_xliff`]. The course's own texts do not change.
+///
+/// # Errors
+/// [`LanguageError::NoLanguage`] when the course does not have the language.
+pub fn import_language(
+    course: &mut Course,
+    tag: &str,
+    doc: &XliffDocument,
+) -> Result<ImportReport, LanguageError> {
+    let mut report = ImportReport::default();
+    let mut found: Vec<(String, Translation)> = Vec::new();
+    if course.course_language(tag).is_none() {
+        return Err(LanguageError::NoLanguage(tag.chars().take(64).collect()));
+    }
+    {
+        let units: HashMap<String, ExportUnit<'_>> = collect_units(course)
+            .into_iter()
+            .map(|unit| (unit.id.clone(), unit))
+            .collect();
+        for unit in &doc.units {
+            let Some(now) = units.get(&unit.id) else {
+                report.unknown_ids.push(unit.id.clone());
+                continue;
+            };
+            let source = unit.source.text();
+            let now_plain = now.runs.map_or_else(
+                || now.text.to_owned(),
+                |runs| runs.iter().map(|run| run.text.as_str()).collect(),
+            );
+            if source != xml_safe_text(&now_plain)
+                && !is_earlier_label_default(course, &unit.id, &source, &doc.source_language)
+            {
+                report.source_changed.push(unit.id.clone());
+                continue;
+            }
+            let Some(target) = unit.target.as_ref().filter(|target| !target.is_blank()) else {
+                report.missing_target.push(unit.id.clone());
+                continue;
+            };
+            let (source, text) = (now.marked(), marked(target));
+            if check_translation(&unit.id, &source, &text).is_err() {
+                report.placeholder_mismatch.push(unit.id.clone());
+                continue;
+            }
+            found.push((unit.id.clone(), Translation { source, text }));
+        }
+    }
+    report.applied = found.len();
+    if let Some(language) = course.course_language_mut(tag) {
+        language.texts.extend(found);
+    }
+    Ok(report)
+}
+
+/// What sort of text an id names, without the ids in it: two texts with the
+/// same words are the same text only within one sort.
+fn kind_of(id: &str) -> &str {
+    if let Some((_, question)) = id.split_once("/question/") {
+        return question.split('/').next().unwrap_or(question);
+    }
+    id.rsplit('/')
+        .find(|part| !part.chars().all(|c| c.is_ascii_digit()))
+        .unwrap_or(id)
+}
+
+/// Give new texts and slots the translation of what they are a copy of.
+///
+/// A copy (a duplicated slide, a pasted object, a renamed state) has new ids
+/// and the same words; a removed answer moves the ones after it to other ids.
+/// A text that is new under its id takes the translation that every text of
+/// the same sort with the same words had in `before`. When those differ, or
+/// there is none, it stays untranslated. What no longer fits the bounds of a
+/// course is left out.
+pub fn carry_translations(before: &Course, after: &mut Course) {
+    if after.languages.is_empty() || before.languages.is_empty() {
+        return;
+    }
+    let old: HashMap<String, String> = collect_units(before)
+        .iter()
+        .map(|unit| (unit.id.clone(), unit.marked()))
+        .collect();
+    let new: Vec<(String, String)> = collect_units(after)
+        .iter()
+        .map(|unit| (unit.id.clone(), unit.marked()))
+        .filter(|(id, source)| old.get(id) != Some(source))
+        .collect();
+    let old_slots: HashMap<String, String> = language_media_slots(before)
+        .into_iter()
+        .map(|slot| (slot.id, slot.src.to_owned()))
+        .collect();
+    let new_slots: Vec<(String, String)> = language_media_slots(after)
+        .into_iter()
+        .filter(|slot| !old_slots.contains_key(&slot.id))
+        .map(|slot| (slot.id, slot.src.to_owned()))
+        .collect();
+    if new.is_empty() && new_slots.is_empty() {
+        return;
+    }
+    let used = after
+        .languages
+        .iter()
+        .map(CourseLanguage::content_bytes)
+        .fold(0, usize::saturating_add);
+    let mut room = MAX_LANGUAGES_BYTES.saturating_sub(used);
+    for language in &mut after.languages {
+        carry_texts(language, &old, &new, &mut room);
+        carry_files(language, &old_slots, &new_slots, &mut room);
+    }
+}
+
+/// The one value every place agrees on, by `(sort, main text)`.
+type Agreed = HashMap<(String, String), Option<String>>;
+
+fn agree(agreed: &mut Agreed, key: (String, String), value: &str) {
+    agreed
+        .entry(key)
+        .and_modify(|held| {
+            if held.as_deref() != Some(value) {
+                *held = None;
+            }
+        })
+        .or_insert_with(|| Some(value.to_owned()));
+}
+
+/// Take `bytes` of the room left for translations, or say there is not enough.
+fn take_room(room: &mut usize, bytes: usize) -> bool {
+    let Some(left) = room.checked_sub(bytes) else {
+        return false;
+    };
+    *room = left;
+    true
+}
+
+fn carry_texts(
+    language: &mut CourseLanguage,
+    old: &HashMap<String, String>,
+    new: &[(String, String)],
+    room: &mut usize,
+) {
+    let mut agreed = Agreed::new();
+    for (id, stored) in &language.texts {
+        if old.get(id) == Some(&stored.source) {
+            let key = (kind_of(id).to_owned(), stored.source.clone());
+            agree(&mut agreed, key, &stored.text);
+        }
+    }
+    for (id, source) in new {
+        if language.texts.get(id).is_some_and(|t| t.source == *source) {
+            continue;
+        }
+        let key = (kind_of(id).to_owned(), source.clone());
+        let bytes = id.len().saturating_add(source.len());
+        if let Some(Some(text)) = agreed.get(&key)
+            && language.texts.len() < MAX_LANGUAGE_TEXTS
+            && take_room(room, bytes.saturating_add(text.len()))
+        {
+            language.texts.insert(
+                id.clone(),
+                Translation {
+                    source: source.clone(),
+                    text: text.clone(),
+                },
+            );
+        }
+    }
+}
+
+fn carry_files(
+    language: &mut CourseLanguage,
+    old: &HashMap<String, String>,
+    new: &[(String, String)],
+    room: &mut usize,
+) {
+    let mut agreed = Agreed::new();
+    for (slot, file) in &language.media {
+        if let Some(now) = old.get(slot)
+            && language_file_state(file, now) == LanguageFileState::Used
+        {
+            agree(
+                &mut agreed,
+                (kind_of(slot).to_owned(), now.clone()),
+                &file.src,
+            );
+        }
+    }
+    for (slot, source) in new {
+        // An empty slot says nothing about which clip it belongs to.
+        if source.is_empty() || language.media.contains_key(slot) {
+            continue;
+        }
+        let bytes = slot.len().saturating_add(source.len());
+        if let Some(Some(src)) = agreed.get(&(kind_of(slot).to_owned(), source.clone()))
+            && language.media.len() < MAX_LANGUAGE_MEDIA
+            && take_room(room, bytes.saturating_add(src.len()))
+        {
+            language.media.insert(
+                slot.clone(),
+                LanguageFile {
+                    source: Some(source.clone()),
+                    src: src.clone(),
+                },
+            );
+        }
+    }
+}
+
+fn slide_ids(slide: &Slide) -> (Vec<(String, String)>, Vec<(String, String)>) {
+    let mut units = Vec::new();
+    collect_slide_units(&mut units, slide);
+    (
+        units
+            .iter()
+            .map(|unit| (unit.id.clone(), unit.marked()))
+            .collect(),
+        slide_media_slots(slide)
+            .into_iter()
+            .map(|slot| (slot.id, slot.src.to_owned()))
+            .collect(),
+    )
+}
+
+/// What the further languages hold for one slide, to travel with a copy of
+/// it. Empty when the course is in one language.
+#[must_use]
+pub fn languages_of_slide(course: &Course, slide: &Slide) -> Vec<CourseLanguage> {
+    if course.languages.is_empty() {
+        return Vec::new();
+    }
+    let (texts, slots) = slide_ids(slide);
+    course
+        .languages
+        .iter()
+        .map(|language| CourseLanguage {
+            texts: texts
+                .iter()
+                .filter_map(|(id, _)| Some((id.clone(), language.texts.get(id)?.clone())))
+                .collect(),
+            media: slots
+                .iter()
+                .filter_map(|(id, _)| Some((id.clone(), language.media.get(id)?.clone())))
+                .collect(),
+            ..CourseLanguage::new(language.tag.clone())
+        })
+        .filter(|language| !language.texts.is_empty() || !language.media.is_empty())
+        .collect()
+}
+
+/// Bring the translations of a pasted slide: `source` as it was copied, with
+/// what [`languages_of_slide`] gave, and `pasted_id`, its copy in `course`.
+/// Only the languages both courses have come along.
+pub fn paste_slide_languages(
+    course: &mut Course,
+    source: &Slide,
+    pasted_id: &str,
+    languages: &[CourseLanguage],
+) {
+    let Some(pasted) = course.slide(pasted_id) else {
+        return;
+    };
+    // The copy has the same texts in the same order under new ids.
+    let (from_texts, from_slots) = slide_ids(source);
+    let (to_texts, to_slots) = slide_ids(pasted);
+    for coming in languages {
+        let Some(language) = course.course_language_mut(&coming.tag) else {
+            continue;
+        };
+        if from_texts.len() == to_texts.len() {
+            for ((from, was), (to, now)) in from_texts.iter().zip(&to_texts) {
+                if was == now
+                    && let Some(text) = coming.texts.get(from)
+                {
+                    language.texts.insert(to.clone(), text.clone());
+                }
+            }
+        }
+        if from_slots.len() == to_slots.len() {
+            for ((from, was), (to, now)) in from_slots.iter().zip(&to_slots) {
+                if was == now
+                    && let Some(file) = coming.media.get(from)
+                {
+                    language.media.insert(to.clone(), file.clone());
+                }
+            }
+        }
+    }
+}
+
+/// Whether `tag` can be added to `course` as a further language.
+#[must_use]
+pub fn can_add_language(course: &Course, tag: &str) -> bool {
+    is_language_tag_valid(tag)
+        && !same_language_tag(course.main_language(), tag)
+        && course.course_language(tag).is_none()
+}

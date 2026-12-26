@@ -112,7 +112,7 @@ pub use fonts_used::{all_used_font_families, used_font_weights};
 pub use media::{
     MediaOwner, MediaRef, MediaRole, MediaScope, SlideContainer, font_licence_keys, media_url,
     percent_encode_url_path, referenced_media_keys, transcript_sidecar_keys, visit_course_media,
-    visit_object_media, visit_slide_media,
+    visit_language_media, visit_object_media, visit_slide_media,
 };
 pub use media_edit::{
     EditSegment, EditTimeMap, MAX_GAIN, MAX_MEDIA_EDIT_DURATION_MS, MAX_MEDIA_EDITS,

@@ -194,6 +194,22 @@ pub(crate) struct ExportUnit<'a> {
     pub(crate) runs: Option<&'a [TextRun]>,
 }
 
+impl ExportUnit<'_> {
+    /// The text in marker form (see [`TranslationUnit`]).
+    pub(crate) fn marked(&self) -> String {
+        match self.runs {
+            Some(runs) => runs
+                .iter()
+                .enumerate()
+                .map(|(index, run)| {
+                    format!("<g id=\"r{index}\">{}</g>", escape_marker_text(&run.text))
+                })
+                .collect(),
+            None => escape_marker_text(self.text),
+        }
+    }
+}
+
 /// Export every learner-visible string to XLIFF 1.2.
 ///
 /// # Errors
@@ -262,17 +278,8 @@ pub fn translation_units(course: &Course, _target_language: &str) -> Vec<Transla
     collect_units(course)
         .into_iter()
         .map(|unit| TranslationUnit {
+            source: unit.marked(),
             id: unit.id,
-            source: match unit.runs {
-                Some(runs) => runs
-                    .iter()
-                    .enumerate()
-                    .map(|(index, run)| {
-                        format!("<g id=\"r{index}\">{}</g>", escape_marker_text(&run.text))
-                    })
-                    .collect(),
-                None => escape_marker_text(unit.text),
-            },
         })
         .collect()
 }
@@ -688,7 +695,10 @@ pub(crate) fn collect_units(course: &Course) -> Vec<ExportUnit<'_>> {
 }
 
 /// Export units for one playable slide (a scene slide or a bank slide).
-fn collect_slide_units<'a>(units: &mut Vec<ExportUnit<'a>>, slide: &'a coursecraft_course::Slide) {
+pub(crate) fn collect_slide_units<'a>(
+    units: &mut Vec<ExportUnit<'a>>,
+    slide: &'a coursecraft_course::Slide,
+) {
     if !slide.title.is_empty() {
         units.push(ExportUnit {
             id: format!("slide/{}/title", slide.id),
@@ -1595,7 +1605,7 @@ fn word_bank_distractor_unit(slide_id: &str, index: &str) -> Option<String> {
 /// file was exported: the English text, or the label in the file's source
 /// language. The course may show another one now, because its language was
 /// changed or the label was translated since.
-fn is_earlier_label_default(
+pub(crate) fn is_earlier_label_default(
     course: &Course,
     id: &str,
     source: &str,
@@ -1939,7 +1949,7 @@ fn runs_or_plain_text(text: &str, runs: &[TextRun]) -> String {
     }
 }
 
-fn set_text(course: &mut Course, id: &str, target: &ParsedText) -> bool {
+pub(crate) fn set_text(course: &mut Course, id: &str, target: &ParsedText) -> bool {
     if id == "course/title" {
         course.title = target.text();
         return true;
@@ -2412,7 +2422,7 @@ fn rebuild_runs(formatting: &[TextRun], target: &ParsedText) -> Vec<TextRun> {
     new_runs
 }
 
-fn placeholders_match(source: &str, target: &str, braces: bool) -> bool {
+pub(crate) fn placeholders_match(source: &str, target: &str, braces: bool) -> bool {
     if percent_placeholders(source) != percent_placeholders(target) {
         return false;
     }
