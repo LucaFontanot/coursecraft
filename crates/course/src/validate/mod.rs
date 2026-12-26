@@ -12,7 +12,9 @@ use crate::{
 };
 
 mod languages;
+mod menu;
 mod objects;
+pub(crate) mod player_buttons;
 mod questions;
 mod quiz;
 mod slides;
@@ -685,6 +687,10 @@ impl Course {
         if cx.should_stop() {
             return;
         }
+        menu::check_menu(self, cx);
+        if cx.should_stop() {
+            return;
+        }
         check_logo(self, cx);
         if cx.should_stop() {
             return;
@@ -894,6 +900,7 @@ impl Course {
                 );
             }
         }
+        check_player_theme(self, cx);
         for slot in crate::OPTIONAL_THEME_COLOR_SLOTS {
             if let Some(color) = self.theme.slot(slot)
                 && !color.is_valid()
@@ -1155,6 +1162,36 @@ pub(super) fn check_font_name(course: &Course, cx: &mut Ctx<'_>, name: &str, suf
             name,
             format!("font {name:?} is not Inter or a course font; Inter is used instead"),
         );
+    }
+}
+
+/// The player's own colours, corners and font.
+fn check_player_theme(course: &Course, cx: &mut Ctx<'_>) {
+    let player = &course.theme.player;
+    for (name, color) in player.optional_colors() {
+        if let Some(color) = color.filter(|color| !color.is_valid()) {
+            cx.err_at(
+                &format!("theme/player/{name}"),
+                format!("color {:?} is not #RRGGBB or #RRGGBBAA", color.0),
+            );
+        }
+    }
+    if player
+        .radius
+        .is_some_and(|radius| radius > crate::MAX_PLAYER_RADIUS)
+    {
+        cx.err_at(
+            "theme/player/radius",
+            format!(
+                "the player's corners must be from 0 to {} points",
+                crate::MAX_PLAYER_RADIUS
+            ),
+        );
+    }
+    if !player.theme_font
+        && let Some(font) = &player.font
+    {
+        check_font_name(course, cx, font, "theme/player/font");
     }
 }
 
@@ -2293,8 +2330,19 @@ fn check_logo(course: &Course, cx: &mut Ctx<'_>) {
     }
 }
 
-/// Warn on any non-last slide whose player bar is off and that has no Next,
-/// Jump, or Exit trigger on the slide, its layers or its master.
+fn warn_dead_end(course: &Course, cx: &mut Ctx<'_>, slide: &Slide, si: usize, li: usize) {
+    let Some((field, message)) = player_buttons::dead_end(course, slide) else {
+        return;
+    };
+    cx.set_phase(Phase::BarOffDeadEnd(si, li));
+    cx.with_field_index("scenes", si, |cx| {
+        cx.with_field_index("slides", li, |cx| cx.warn_at(field, message));
+    });
+}
+
+/// Warn on any non-last slide the learner cannot go on from: its player bar or its
+/// Previous and Next are off, or its Next is replaced, and the slide, its layers and its master have no Next,
+/// Jump, or Exit trigger.
 fn check_bar_off_dead_ends(course: &Course, cx: &mut Ctx<'_>) {
     if cx.skip_warnings {
         return;
@@ -2307,32 +2355,13 @@ fn check_bar_off_dead_ends(course: &Course, cx: &mut Ctx<'_>) {
             if seen == total_slides {
                 continue;
             }
-            let show_bar = course.player_for(slide).show_bar;
-            if show_bar || slide_has_forward_trigger(course, slide) {
-                continue;
-            }
-            let name = if slide.title.is_empty() {
-                slide.id.as_str()
-            } else {
-                slide.title.as_str()
-            };
-            cx.set_phase(Phase::BarOffDeadEnd(si, li));
-            cx.with_field_index("scenes", si, |cx| {
-                cx.with_field_index("slides", li, |cx| {
-                    cx.warn_at(
-                        "player/show_bar",
-                        format!(
-                            "Slide \u{201C}{name}\u{201D} has the player bar turned off and no Next, Jump, or Exit trigger to move forward."
-                        ),
-                    );
-                });
-            });
+            warn_dead_end(course, cx, slide, si, li);
         }
     }
 }
 
 /// Its own, its layers' and its master's triggers (master triggers play on the slide).
-fn slide_has_forward_trigger(course: &Course, slide: &Slide) -> bool {
+pub(crate) fn slide_has_forward_trigger(course: &Course, slide: &Slide) -> bool {
     slide
         .triggers
         .iter()
@@ -2962,25 +2991,7 @@ fn collect_scene_slide_issues(course: &Course, cx: &mut Ctx<'_>, si: usize, li: 
     let seen_before: usize = course.scenes.iter().take(si).map(|s| s.slides.len()).sum();
     let seen = seen_before.saturating_add(li).saturating_add(1);
     if seen != total_slides {
-        let show_bar = course.player_for(slide).show_bar;
-        if !show_bar && !slide_has_forward_trigger(course, slide) {
-            let name = if slide.title.is_empty() {
-                slide.id.as_str()
-            } else {
-                slide.title.as_str()
-            };
-            cx.set_phase(Phase::BarOffDeadEnd(si, li));
-            cx.with_field_index("scenes", si, |cx| {
-                cx.with_field_index("slides", li, |cx| {
-                    cx.warn_at(
-                        "player/show_bar",
-                        format!(
-                            "Slide \u{201C}{name}\u{201D} has the player bar turned off and no Next, Jump, or Exit trigger to move forward."
-                        ),
-                    );
-                });
-            });
-        }
+        warn_dead_end(course, cx, slide, si, li);
     }
 
     cx.set_phase(Phase::Scene(si, ContainerPhase::Slide(li)));

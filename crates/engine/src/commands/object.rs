@@ -1307,6 +1307,11 @@ fn cleanup_empty_groups_and_triggers(s: &mut Session, sid: &str) -> Result<usize
                 .object_feedback
                 .retain(|entry| !removed.contains(&entry.object));
         }
+        slide.drop_lock_conditions(|_, condition| {
+            removed
+                .iter()
+                .any(|group| condition_references_target(condition, group))
+        });
         removed
     };
     if removed_groups.is_empty() {
@@ -1355,6 +1360,7 @@ fn event_references_target(event: &Event, target_id: &str) -> bool {
         | Event::TimelineReaches { .. }
         | Event::Submit
         | Event::SlideLeft
+        | Event::PlayerButtonPressed { .. }
         | Event::LayerShown { .. }
         | Event::LayerHidden { .. }
         | Event::ChoiceSelected { .. } => false,
@@ -1400,7 +1406,7 @@ fn action_references_target(action: &Action, target_id: &str) -> bool {
     }
 }
 
-fn condition_references_target(condition: &Condition, target_id: &str) -> bool {
+pub(super) fn condition_references_target(condition: &Condition, target_id: &str) -> bool {
     match condition {
         Condition::All(list) | Condition::Any(list) => list
             .iter()
@@ -1856,7 +1862,10 @@ pub(super) fn group_set_interactive(s: &mut Session, p: &Json) -> Result<Json> {
                         .question
                         .as_ref()
                         .and_then(|q| q.correct_when.as_ref())
-                        .is_some_and(|c| condition_references_target(c, &group_id));
+                        .is_some_and(|c| condition_references_target(c, &group_id))
+                    || slide
+                        .lock_conditions()
+                        .any(|c| condition_references_target(c, &group_id));
                 if has_trigger {
                     return Err(EngineError::Invalid(
                         "Cannot remove button behaviour while triggers reference this group; delete or retarget those triggers first".to_owned(),

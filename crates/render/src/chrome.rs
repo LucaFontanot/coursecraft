@@ -192,20 +192,48 @@ pub fn format_ms(ms: u32) -> String {
     format!("{mins}:{secs:02}")
 }
 
-/// `(is_first, is_last)` for the current slide as the player controls see it.
+/// The tooltip of a player button. The course's tooltips name the button's key, so
+/// while the player's own keys are off the button shows its plain name.
+#[must_use]
+pub fn chrome_tooltip<'p>(player: &'p Player<'_>, key: &str) -> &'p str {
+    let course = player.course();
+    if course.player.keyboard_shortcuts {
+        return course.chrome_string(key);
+    }
+    course.chrome_string(match key {
+        "playTooltip" => "play",
+        "pauseTooltip" => "pause",
+        "captionsTooltip" => "captions",
+        "outlineTooltip" => "courseOutline",
+        "previousTooltip" => "previousSlide",
+        "nextTooltip" => "nextSlide",
+        other => other,
+    })
+}
+
+/// `(is_first, is_last)` for the current slide as the player controls see it. A
+/// Previous that the slide locks counts as the first.
 ///
 /// A partial preview never disables navigation. During answer review the last
 /// answered question is not the end: Next still works there and exits the review.
 #[must_use]
 pub fn player_nav_limits(player: &Player<'_>, current_id: &str) -> (bool, bool) {
     if player.is_partial_preview() {
-        return (false, false);
+        return (!player.can_previous(), false);
     }
     let (is_first, is_last) = nav_limits(
         player.play_order().iter().map(|s| s.id.as_str()),
         current_id,
     );
-    (is_first, is_last && !player.is_reviewing())
+    // A trigger on the button gives it something to do where it leads nowhere.
+    let first =
+        is_first && !player.player_button_listens(coursecraft_course::PlayerButton::Previous);
+    (
+        first || !player.can_previous(),
+        is_last
+            && !player.is_reviewing()
+            && !player.player_button_listens(coursecraft_course::PlayerButton::Next),
+    )
 }
 
 /// Returns `(is_first, is_last)` for `current_id` among `slides`.

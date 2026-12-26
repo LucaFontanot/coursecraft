@@ -162,6 +162,7 @@ pub(super) fn as_held(course: &Course, master: &Slide, unlink: bool) -> Slide {
         {
             overrides.next_requires = None;
         }
+        out.drop_lock_conditions(condition_uses_course_target);
         let triggers = std::mem::take(&mut out.triggers);
         out.triggers = triggers
             .into_iter()

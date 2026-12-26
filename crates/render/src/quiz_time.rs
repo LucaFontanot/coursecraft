@@ -2,7 +2,7 @@
 //! corner, the node screen readers find it at, and when it is spoken.
 
 use coursecraft_logic::Player;
-use egui::{Color32, CornerRadius, FontFamily, FontId, Pos2, Rect, Ui, Vec2, vec2};
+use egui::{Color32, CornerRadius, Pos2, Rect, Ui, Vec2, vec2};
 
 use crate::access::{AccessNode, AccessRole, AccessTree};
 use crate::design::SIZE_BODY;
@@ -47,7 +47,7 @@ pub(crate) fn draw(ui: &Ui, player: &Player<'_>, area: Rect, top: f32) -> Option
     let galley = crate::text_layout::layout_with_text_language(
         ui.painter(),
         text,
-        FontId::new(SIZE_BODY, FontFamily::Name("inter".into())),
+        crate::player_frame::look::font(ui.ctx(), SIZE_BODY, false),
         text_color,
         width,
     );
@@ -62,7 +62,7 @@ pub(crate) fn draw(ui: &Ui, player: &Player<'_>, area: Rect, top: f32) -> Option
         return None;
     }
     let painter = ui.painter_at(area);
-    painter.rect_filled(rect, CornerRadius::same(6), bar);
+    painter.rect_filled(rect, crate::player_frame::look::corner(ui.ctx(), 6), bar);
     painter.galley(rect.min + PADDING, galley, text_color);
     Some(rect)
 }
@@ -117,7 +117,7 @@ pub(crate) fn cover(ui: &Ui, player: &Player<'_>, area: Rect) {
     let galley = crate::text_layout::layout_with_text_language(
         ui.painter(),
         player.course().chrome_string("quizPaused").to_owned(),
-        FontId::new(SIZE_BODY, FontFamily::Name("inter".into())),
+        crate::player_frame::look::font(ui.ctx(), SIZE_BODY, false),
         text_color,
         (area.width() - 2.0 * MARGIN).max(1.0),
     );

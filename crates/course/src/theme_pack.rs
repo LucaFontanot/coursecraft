@@ -357,6 +357,7 @@ fn check_extra_content(course: &Course, out: &mut Vec<Issue>) {
         question_defaults,
         tracking,
         player,
+        menu,
         theme: _,
         language: _,
         strings,
@@ -382,6 +383,7 @@ fn check_extra_content(course: &Course, out: &mut Vec<Issue>) {
         ("question_defaults", !question_defaults.is_default()),
         ("tracking", !tracking.is_default()),
         ("player", *player != PlayerSettings::default()),
+        ("menu", menu.is_some()),
         ("strings", !strings.is_empty()),
         ("background_audio", background_audio.is_some()),
         ("resources", !resources.is_empty()),
@@ -468,6 +470,20 @@ fn check_template_content(course: &Course, index: usize, template: &Slide, out: 
             format!(
                 "template next_requires names variable {name:?}, which does not exist in a pack"
             ),
+        ));
+    }
+    for name in template
+        .lock_conditions()
+        .flat_map(crate::Condition::variables)
+        .filter(|name| {
+            builtin_variable_kind(name).is_none()
+                && !crate::is_timer_remaining_variable_on(template, name)
+        })
+    {
+        out.push(problem(
+            Severity::Error,
+            format!("{base}/player"),
+            format!("template locks a player button by variable {name:?}, which does not exist in a pack"),
         ));
     }
     for (oi, obj) in template.objects.iter().enumerate() {

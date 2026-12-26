@@ -45,6 +45,14 @@ macro_rules! define_walk {
             {
                 f(name);
             }
+            if let Some(player) = & $($m)? slide.player {
+                for condition in [& $($m)? player.next_when, & $($m)? player.previous_when]
+                    .into_iter()
+                    .flatten()
+                {
+                    $condition_fn(condition, f);
+                }
+            }
             for object in & $($m)? slide.objects {
                 $object_fn(object, f);
             }

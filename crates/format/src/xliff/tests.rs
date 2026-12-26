@@ -1212,6 +1212,34 @@ fn glossary_entries_export_and_import() {
     );
 }
 
+#[test]
+fn menu_titles_export_and_import() {
+    let json = serde_json::json!({
+        "schema_version": 1,
+        "id": "menu-xliff",
+        "title": "Menu XLIFF",
+        "scenes": [{ "id": "sc", "title": "Scene", "slides": [
+            { "id": "s1", "title": "Slide", "objects": [] }
+        ] }],
+        "menu": { "entries": [
+            { "id": "m1", "title": "Part one" },
+            { "id": "m2", "slide": "s1", "level": 1 }
+        ] }
+    });
+    let course = Course::from_json(&json.to_string()).expect("valid course");
+    let doc = export_doc(&course, "fr");
+    assert!(doc.units.iter().any(|u| u.id == "menu/m1/title"));
+    assert!(
+        !doc.units.iter().any(|u| u.id == "menu/m2/title"),
+        "an entry that goes by its slide's title has no text of its own"
+    );
+    let (translated, report) = apply_xliff(&course, &pseudo_doc(&doc));
+    assert_eq!(report.applied, doc.units.len());
+    let menu = translated.menu.expect("menu");
+    assert_eq!(menu.entries[0].title, "[xx]Part one[/xx]");
+    assert_eq!(menu.entries[1].title, "");
+}
+
 fn placeholder_doc(source: &str, target: &str) -> (Course, XliffDocument) {
     let mut course = showcase();
     course.title = source.to_owned();

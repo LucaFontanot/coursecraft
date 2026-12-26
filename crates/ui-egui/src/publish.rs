@@ -889,8 +889,11 @@ fn choose_destination(editor: &mut Editor, dest: PublishDestination) {
 
 fn player_summary_label(course: &Course) -> String {
     let layout = match course.player.layout {
+        _ if !course.player.show_bar => tl!("No player bar"),
         PlayerLayout::Classic => tl!("Classic"),
         PlayerLayout::Sidebar => tl!("Fixed side menu"),
+        PlayerLayout::SidebarRight => tl!("Side menu at the right"),
+        PlayerLayout::TopBar => tl!("Top bar with tabs"),
     };
     let mode = match course.theme.player.mode {
         ChromeMode::Dark => tl!("Dark"),

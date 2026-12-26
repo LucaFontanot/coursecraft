@@ -38,7 +38,7 @@ fn collect_value<'a>(v: &'a ValueSource, out: &mut BTreeSet<&'a str>) {
     out.extend(v.variables().into_iter().filter_map(timer_of));
 }
 
-fn collect_condition<'a>(c: &'a Condition, out: &mut BTreeSet<&'a str>) {
+pub(super) fn collect_condition<'a>(c: &'a Condition, out: &mut BTreeSet<&'a str>) {
     match c {
         Condition::All(v) | Condition::Any(v) => v.iter().for_each(|c| collect_condition(c, out)),
         Condition::Not(c) => collect_condition(c, out),

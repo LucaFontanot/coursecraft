@@ -2218,12 +2218,21 @@ fn n114_dom_keys_reach_links_lists_scroll_panels_and_key_triggers() {
             &link,
             Key::Enter,
             false,
+            false,
             false
         ),
         DomKeyAction::Activate
     );
     assert_eq!(
-        dom_key_action(AccessRole::ListItem, "x", &obj, Key::Space, false, false),
+        dom_key_action(
+            AccessRole::ListItem,
+            "x",
+            &obj,
+            Key::Space,
+            false,
+            false,
+            false
+        ),
         DomKeyAction::Activate
     );
     // A scroll panel gets arrows and paging.
@@ -2233,6 +2242,7 @@ fn n114_dom_keys_reach_links_lists_scroll_panels_and_key_triggers() {
             "scroll:s:o",
             &obj,
             Key::PageDown,
+            false,
             false,
             false
         ),
@@ -2244,6 +2254,7 @@ fn n114_dom_keys_reach_links_lists_scroll_panels_and_key_triggers() {
             "object:s:o",
             &obj,
             Key::PageDown,
+            false,
             false,
             false
         ),
@@ -2257,21 +2268,38 @@ fn n114_dom_keys_reach_links_lists_scroll_panels_and_key_triggers() {
             &obj,
             Key::Space,
             false,
+            false,
             false
         ),
         DomKeyAction::Forward
     );
     // Letters reach key triggers, but never while typing or with a shortcut.
     assert_eq!(
-        dom_key_action(AccessRole::Button, "object:s:o", &obj, Key::K, false, false),
+        dom_key_action(
+            AccessRole::Button,
+            "object:s:o",
+            &obj,
+            Key::K,
+            false,
+            false,
+            false
+        ),
         DomKeyAction::Forward
     );
     assert_eq!(
-        dom_key_action(AccessRole::TextBox, "k", &obj, Key::K, false, false),
+        dom_key_action(AccessRole::TextBox, "k", &obj, Key::K, false, false, false),
         DomKeyAction::Ignore
     );
     assert_eq!(
-        dom_key_action(AccessRole::Button, "object:s:o", &obj, Key::K, false, true),
+        dom_key_action(
+            AccessRole::Button,
+            "object:s:o",
+            &obj,
+            Key::K,
+            false,
+            true,
+            false
+        ),
         DomKeyAction::Ignore
     );
 }
@@ -2834,7 +2862,15 @@ fn m67_s4_dom_key_action_ignores_arrows_on_radio_so_slides_do_not_jump() {
         Key::ArrowDown,
     ] {
         assert_eq!(
-            dom_key_action(AccessRole::Radio, "choice:s1:a", &target, key, false, false),
+            dom_key_action(
+                AccessRole::Radio,
+                "choice:s1:a",
+                &target,
+                key,
+                false,
+                false,
+                false
+            ),
             DomKeyAction::Ignore,
             "expected Ignore for {key:?} on Radio"
         );
@@ -2845,6 +2881,7 @@ fn m67_s4_dom_key_action_ignores_arrows_on_radio_so_slides_do_not_jump() {
             "choice:s1:a",
             &target,
             Key::Escape,
+            false,
             false,
             false
         ),
@@ -4433,6 +4470,7 @@ fn up_and_down_reach_the_caption_menu_from_its_dom_button() {
                 &target,
                 key,
                 false,
+                false,
                 false
             ),
             DomKeyAction::Forward,
@@ -4447,6 +4485,7 @@ fn up_and_down_reach_the_caption_menu_from_its_dom_button() {
             "chrome:captions",
             &other,
             Key::ArrowDown,
+            false,
             false,
             false
         ),
@@ -4603,4 +4642,43 @@ fn a_clickable_picture_reads_the_shown_states_alt_text() {
         object: "lamp".to_owned(),
     });
     assert_eq!(label(&player), "A lamp, on");
+}
+
+#[test]
+fn a_held_enter_is_swallowed_on_the_buttons_that_press_once() {
+    use crate::access::{DomKeyAction, dom_key_action};
+    use egui::Key;
+    let action = |button: ChromeButton, key: Key, repeat: bool| {
+        let target = FocusTarget::Chrome(button);
+        dom_key_action(
+            AccessRole::Button,
+            "chrome:x",
+            &target,
+            key,
+            false,
+            false,
+            repeat,
+        )
+    };
+    assert_eq!(
+        action(ChromeButton::Next, Key::Enter, false),
+        DomKeyAction::Ignore
+    );
+    assert_eq!(
+        action(ChromeButton::Next, Key::Enter, true),
+        DomKeyAction::Swallow
+    );
+    assert_eq!(
+        action(ChromeButton::Submit, Key::Enter, true),
+        DomKeyAction::Swallow
+    );
+    assert_eq!(
+        action(ChromeButton::Mute, Key::Enter, true),
+        DomKeyAction::Ignore
+    );
+    assert_eq!(
+        action(ChromeButton::Next, Key::ArrowRight, true),
+        DomKeyAction::Forward,
+        "the arrow goes on with its repeat flag"
+    );
 }

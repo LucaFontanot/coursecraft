@@ -52,6 +52,31 @@ pub fn condition_sentence(slide: &Slide, condition: &Condition) -> String {
     condition_words(slide, condition, 0)
 }
 
+/// How the learner gets on from `slide` where its own rules say so: when Next and
+/// Previous are locked, and that it goes on by itself.
+#[must_use]
+pub fn navigation_sentences(slide: &Slide) -> Vec<String> {
+    let Some(player) = &slide.player else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    if slide.goes_on_by_itself() {
+        out.push("The player goes on to the next slide when the timeline ends".to_owned());
+    }
+    for (button, condition) in [
+        ("Next", &player.next_when),
+        ("Previous", &player.previous_when),
+    ] {
+        if let Some(condition) = condition {
+            out.push(format!(
+                "{button} works only while {}",
+                condition_sentence(slide, condition)
+            ));
+        }
+    }
+    out
+}
+
 fn object_words(slide: &Slide, id: &str) -> String {
     short(&object_words::object_name(slide, id)).to_owned()
 }
@@ -312,6 +337,14 @@ fn event_words(slide: &Slide, event: &Event) -> String {
         Event::LayerShown { layer } => format!("layer {} is shown", layer_words(slide, layer)),
         Event::LayerHidden { layer } => format!("layer {} is hidden", layer_words(slide, layer)),
         Event::SlideLeft => "the learner leaves the slide".to_owned(),
+        Event::PlayerButtonPressed { button, replace } => {
+            let own = if *replace {
+                " (in place of what the button does)"
+            } else {
+                ""
+            };
+            format!("the learner presses {} in the player{own}", button.name())
+        }
         Event::ClickOutside { object: id } => format!("the user clicks outside of {}", target(id)),
         Event::HoverStart {
             object: id,

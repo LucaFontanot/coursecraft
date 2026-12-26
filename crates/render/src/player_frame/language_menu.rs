@@ -6,10 +6,7 @@
 //! pick ([`super::FrameOutput::language`]); the host shows the course in it.
 
 use coursecraft_logic::Player;
-use egui::{
-    Align2, Color32, CornerRadius, FontFamily, FontId, Id, Pos2, Rect, Sense, Stroke, StrokeKind,
-    Ui, Vec2, vec2,
-};
+use egui::{Align2, Color32, Id, Pos2, Rect, Sense, Stroke, StrokeKind, Ui, Vec2, vec2};
 
 use super::{
     SIZE_BODY, caption_menu::MenuKey, contrasting_fg, dim_text_color, paint_truncated_text,
@@ -184,7 +181,7 @@ pub(super) fn draw_strip_button(
         .interact(rect, super::strip_id("language"), Sense::click())
         .on_hover_text(player.course().chrome_string("courseLanguage"))
         .on_hover_cursor(egui::CursorIcon::PointingHand);
-    let corner = CornerRadius::same(8);
+    let corner = super::look::corner(ui.ctx(), 8);
     if was_open {
         ui.painter().rect_filled(rect, corner, colors.accent);
     } else if response.hovered() {
@@ -233,11 +230,10 @@ pub(super) fn draw_gate_button(
     let pal = super::ChromePalette::for_course(course);
     let colors = Colors {
         text: pal.drawer_text,
-        accent: super::parse_color(&course.theme.accent)
-            .unwrap_or(Color32::from_rgb(0x2F, 0x6F, 0xEB)),
+        accent: super::look::accent(course),
         bar: pal.ended_card,
     };
-    let font = FontId::new(SIZE_BODY, FontFamily::Name("inter".into()));
+    let font = super::look::font(ui.ctx(), SIZE_BODY, false);
     let room = full.width() - 2.0 * GATE_MARGIN;
     let width = (super::measure(ui, &name, &font) + 46.0).min(room);
     let size = vec2(width, GATE_HEIGHT);
@@ -261,7 +257,7 @@ pub(super) fn draw_gate_button(
         .on_hover_text(course.chrome_string("courseLanguage"))
         .on_hover_cursor(egui::CursorIcon::PointingHand);
     let painter = ui.painter().with_clip_rect(rect.expand(3.0));
-    let corner = CornerRadius::same(8);
+    let corner = super::look::corner(ui.ctx(), 8);
     painter.rect_filled(rect, corner, colors.bar);
     if response.hovered() {
         painter.rect_filled(rect, corner, Color32::from_white_alpha(0x18));
@@ -343,7 +339,7 @@ fn draw_menu(
     if !picker.open {
         return;
     }
-    let font = FontId::new(SIZE_BODY, FontFamily::Name("inter".into()));
+    let font = super::look::font(ui.ctx(), SIZE_BODY, false);
     let widest = picker
         .choices
         .iter()
@@ -366,10 +362,10 @@ fn draw_menu(
         .show(ui.ctx(), |ui| {
             ui.allocate_rect(popup, Sense::hover());
             ui.painter()
-                .rect_filled(popup, CornerRadius::same(10), opaque(colors.bar));
+                .rect_filled(popup, super::look::corner(ui.ctx(), 10), opaque(colors.bar));
             ui.painter().rect_stroke(
                 popup,
-                CornerRadius::same(10),
+                super::look::corner(ui.ctx(), 10),
                 Stroke::new(1.0, dim_text_color(colors.text, colors.bar)),
                 StrokeKind::Inside,
             );
@@ -417,7 +413,7 @@ fn draw_row(
 ) -> egui::Response {
     let (row, response) = ui.allocate_exact_size(vec2(ui.available_width(), ROW), Sense::click());
     let response = response.on_hover_cursor(egui::CursorIcon::PointingHand);
-    let corner = CornerRadius::same(6);
+    let corner = super::look::corner(ui.ctx(), 6);
     if selected {
         ui.painter().rect_filled(row, corner, colors.accent);
     } else if response.hovered() || focused {
@@ -438,7 +434,7 @@ fn draw_row(
         Align2::CENTER_CENTER,
         coursecraft_course::language_is_right_to_left(&choice.tag),
         &choice.name,
-        FontId::new(SIZE_BODY, FontFamily::Name("inter".into())),
+        super::look::font(ui.ctx(), SIZE_BODY, false),
         if selected {
             contrasting_fg(colors.accent)
         } else {

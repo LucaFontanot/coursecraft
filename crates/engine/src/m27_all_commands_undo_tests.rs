@@ -297,6 +297,19 @@ fn fixture_for(id: &str) -> Session {
         s.course.languages.push(french);
         s = Session::new(s.course.clone());
     }
+    if id.starts_with("menu.") && id != "menu.create" {
+        let mut menu = s.course.menu_from_scenes();
+        menu.entries.truncate(1);
+        for n in 1..=2 {
+            menu.entries.push(coursecraft_course::MenuEntry {
+                id: format!("extra{n}"),
+                title: format!("Part {n}"),
+                ..coursecraft_course::MenuEntry::default()
+            });
+        }
+        s.course.menu = Some(menu);
+        s = Session::new(s.course.clone());
+    }
     if id == "slide.restore_placeholders" {
         s.course.scenes[0].slides[0]
             .hidden_placeholders
@@ -2284,6 +2297,18 @@ fn command_cases() -> Vec<(&'static str, Json)> {
             "trigger.edit_many",
             json!({ "triggers": [{ "slide": "slide1", "index": 0 }], "edit": "delete" }),
         ),
+        ("menu.create", json!({})),
+        ("menu.remove", json!({})),
+        ("menu.set", json!({ "numbered": true })),
+        ("menu.add_missing", json!({})),
+        ("menu.entry_add", json!({ "title": "More" })),
+        (
+            "menu.entry_update",
+            json!({ "id": "extra1", "title": "First part" }),
+        ),
+        ("menu.entry_move", json!({ "id": "extra2", "to": 0 })),
+        ("menu.entry_indent", json!({ "id": "extra2", "by": 1 })),
+        ("menu.entry_remove", json!({ "id": "extra1" })),
         (
             "resource.add",
             json!({ "title": "Doc", "target": { "kind": "url", "url": "https://example.com/doc" } }),

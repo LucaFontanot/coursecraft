@@ -4227,3 +4227,77 @@ fn m108_b7_long_polyline_is_thinned_keeping_its_ends() {
         "the zigzag shape survives the thinning"
     );
 }
+
+#[test]
+fn a_trigger_on_the_player_next_button_runs_before_its_jump_or_in_its_place() {
+    use coursecraft_course::PlayerButton;
+    const JUMP: &str = r#"<trig type="user"><data event="OnNextButtonClick" action="jumpToSlide" actSubType="next" /></trig>"#;
+    const EXIT: &str =
+        r#"<trig type="user"><data event="OnNextButtonClick" action="exitProject" /></trig>"#;
+    for (triggers, replace) in [(format!("{EXIT}{JUMP}"), false), (EXIT.to_owned(), true)] {
+        let trigger_list = format!("<trigLst>{triggers}</trigLst>");
+        let imported = import_story(&one_slide(&trigger_list, ""), "T").unwrap();
+        let whens: Vec<Event> = imported.course.scenes[0].slides[0]
+            .triggers
+            .iter()
+            .map(|t| t.when.clone())
+            .collect();
+        assert_eq!(
+            whens,
+            [Event::PlayerButtonPressed {
+                button: PlayerButton::Next,
+                replace
+            }]
+        );
+    }
+}
+
+#[test]
+fn a_conditional_jump_on_the_player_next_button_locks_next() {
+    use coursecraft_course::PlayerButton;
+    let jump = |condition: &str| {
+        format!(
+            r#"<trig type="user"><data event="OnNextButtonClick" action="jumpToSlide" actSubType="next" /><condLst>{condition}</condLst></trig>"#
+        )
+    };
+    let when = format!(
+        r#"<trigCond dataType="value" op="gte" varG="{VAR_SCORE}" floatVal1="2" andOr="and" />"#
+    );
+    let slide = |triggers: &str| {
+        let list = format!("<trigLst>{triggers}</trigLst>");
+        let imported = import_story(&one_slide(&list, ""), "T").unwrap();
+        imported.course.scenes[0].slides[0].clone()
+    };
+    let alone = slide(&jump(&when));
+    assert_eq!(alone.triggers.len(), 1);
+    assert_eq!(
+        alone.triggers[0].when,
+        Event::PlayerButtonPressed {
+            button: PlayerButton::Next,
+            replace: true
+        }
+    );
+    let rules = alone.player.expect("a lock on Next");
+    assert!(rules.next_when.is_some());
+    assert_eq!(rules.next_when, alone.triggers[0].condition);
+
+    // With the plain jump too, the button always goes on.
+    let both = slide(&format!("{}{}", jump(&when), jump("")));
+    assert!(both.triggers.is_empty());
+    assert!(both.player.is_none_or(|rules| rules.next_when.is_none()));
+
+    // Another conditional action: what the button does otherwise is reported.
+    let exit = format!(
+        r#"<trigLst><trig type="user"><data event="OnNextButtonClick" action="exitProject" /><condLst>{when}</condLst></trig></trigLst>"#
+    );
+    let imported = import_story(&one_slide(&exit, ""), "T").unwrap();
+    assert!(
+        imported
+            .report
+            .notes
+            .iter()
+            .any(|n| n.detail.contains("Next opens the next slide")),
+        "{:?}",
+        imported.report.notes
+    );
+}

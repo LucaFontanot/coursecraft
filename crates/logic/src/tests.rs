@@ -10563,6 +10563,7 @@ fn effective_player_applies_every_slide_override() {
         show_menu: Some(false),
         swipe_prev: Some(false),
         swipe_next: Some(false),
+        ..Default::default()
     });
     let mut p = Player::new(&course).unwrap();
     p.handle(&Input::Start);
@@ -14161,6 +14162,7 @@ fn gb_03_course() -> Course {
         background_audio: None,
         text_styles: Vec::new(),
         comments: Vec::new(),
+        menu: None,
         languages: Vec::new(),
         resources: Vec::new(),
         glossary: Vec::new(),
@@ -14648,6 +14650,7 @@ fn gb_04_interactive_group_keyboard_objects_and_focus() {
         background_audio: None,
         text_styles: Vec::new(),
         comments: Vec::new(),
+        menu: None,
         languages: Vec::new(),
         resources: Vec::new(),
         glossary: Vec::new(),
@@ -14978,6 +14981,7 @@ fn gb_05_suspend_data_interactive_groups_and_golden_compat() {
         background_audio: None,
         text_styles: Vec::new(),
         comments: Vec::new(),
+        menu: None,
         languages: Vec::new(),
         resources: Vec::new(),
         glossary: Vec::new(),

@@ -110,6 +110,11 @@ pub(crate) struct SlideCx<'a> {
     pub(crate) group_of: HashMap<String, String>,
     pub(crate) pending_paths: Vec<PendingPath>,
     pub(crate) triggers: Vec<PendingTrigger<'a>>,
+    /// Triggers taken so far per surface (`None` for the base layer), at most
+    /// `max_triggers` each, and how many were left out over that.
+    pub(crate) trigger_counts: HashMap<Option<usize>, usize>,
+    pub(crate) max_triggers: usize,
+    pub(crate) triggers_left_out: usize,
     /// Radio buttons by layer and button set (`radio@grpId`), as the interactive
     /// group that holds each one's state: selecting one clears the others.
     pub(crate) radio_sets: Vec<(Option<usize>, String, String)>,
@@ -153,6 +158,9 @@ impl<'a> SlideCx<'a> {
             group_of: HashMap::new(),
             pending_paths: Vec::new(),
             triggers: Vec::new(),
+            trigger_counts: HashMap::new(),
+            max_triggers: crate::MAX_TRIGGERS_PER_SURFACE,
+            triggers_left_out: 0,
             radio_sets: Vec::new(),
             in_master: false,
             skip_placeholders: false,
@@ -162,6 +170,31 @@ impl<'a> SlideCx<'a> {
             links: HashMap::new(),
             emphasis: HashMap::new(),
             counter: 0,
+        }
+    }
+
+    /// Keep a trigger to convert, up to the limit of its surface.
+    pub(crate) fn push_trigger(&mut self, trigger: PendingTrigger<'a>) {
+        let count = self.trigger_counts.entry(trigger.layer).or_default();
+        if *count >= self.max_triggers {
+            self.triggers_left_out = self.triggers_left_out.saturating_add(1);
+            return;
+        }
+        *count = count.saturating_add(1);
+        self.triggers.push(trigger);
+    }
+
+    /// Report the triggers left out over the limit.
+    pub(crate) fn note_triggers_left_out(&self, cx: &mut Ctx<'_>) {
+        if self.triggers_left_out > 0 {
+            cx.report.note(
+                Some(self.slide_no),
+                crate::NoteKind::Trigger,
+                format!(
+                    "triggers after the first {} of a slide, layer or master: {} left out",
+                    self.max_triggers, self.triggers_left_out
+                ),
+            );
         }
     }
 
@@ -311,7 +344,7 @@ pub(crate) fn surface<'a>(
         {
             if let Some(g) = guid(el, "g") {
                 for trig in trigger_list(el) {
-                    scx.triggers.push(PendingTrigger {
+                    scx.push_trigger(PendingTrigger {
                         layer,
                         owner: None,
                         choice: Some(g),
@@ -606,7 +639,7 @@ fn collect_triggers<'a>(
     owner: Option<String>,
 ) {
     for trig in trigger_list(el) {
-        scx.triggers.push(PendingTrigger {
+        scx.push_trigger(PendingTrigger {
             layer,
             owner: owner.clone(),
             choice: None,

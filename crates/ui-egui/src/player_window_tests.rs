@@ -468,6 +468,31 @@ fn a_slide_can_be_hidden_from_the_menu() {
 }
 
 #[test]
+fn a_menu_of_ones_own_is_made_edited_and_left_in_the_window() {
+    let mut h = open(PlayerCategory::Menu);
+    click(&mut h, "Make a menu of your own");
+    let made = window(&h).course().menu.clone().expect("a menu");
+    assert_eq!(made, window(&h).course().menu_from_scenes());
+    click(&mut h, "Number the entries");
+    assert!(
+        window(&h)
+            .course()
+            .menu
+            .as_ref()
+            .is_some_and(|m| m.numbered)
+    );
+    click(&mut h, "Add a heading");
+    let menu = window(&h).course().menu.clone().expect("a menu");
+    assert_eq!(menu.entries.len(), made.entries.len() + 1);
+    assert!(menu.entries.last().is_some_and(|e| e.is_heading()));
+    assert!(h.editor.session.course.menu.is_none(), "not applied yet");
+    h.scroll_over(egui::pos2(500.0, 400.0), 5000.0);
+    frames(&mut h, 2);
+    click(&mut h, "Go back to the scenes and slides");
+    assert!(window(&h).course().menu.is_none());
+}
+
+#[test]
 fn text_labels_search_reset_and_unknown_keys() {
     let mut course = hello();
     course
@@ -701,4 +726,85 @@ fn the_resume_choice_sets_the_mode_and_the_question() {
             .is_some(),
         "the default question shows as the hint"
     );
+}
+
+#[test]
+fn each_layout_card_sets_the_player_and_no_bar_is_one_of_them() {
+    let mut h = open(PlayerCategory::Features);
+    click(&mut h, "Side menu at the right");
+    assert_eq!(
+        window(&h).course().player.layout,
+        PlayerLayout::SidebarRight
+    );
+    click(&mut h, "No player bar");
+    let player = &window(&h).course().player;
+    assert!(!player.show_bar);
+    assert_eq!(player.layout, PlayerLayout::SidebarRight, "kept for later");
+    click(&mut h, "Top bar with tabs");
+    let player = &window(&h).course().player;
+    assert!(player.show_bar);
+    assert_eq!(player.layout, PlayerLayout::TopBar);
+}
+
+#[test]
+fn the_player_takes_the_colours_and_the_font_of_the_theme() {
+    let mut h = open(PlayerCategory::Colours);
+    let before = window(&h).course().theme.clone();
+    click(&mut h, "From the theme");
+    let theme = &window(&h).course().theme;
+    assert!(!theme.player.colors.is_own());
+    assert_eq!(theme.player.bar, before.player.bar, "its own are kept");
+    click(&mut h, "Use the theme's font");
+    let theme = &window(&h).course().theme;
+    assert_eq!(theme.player_font(), Some(theme.font.as_str()));
+}
+
+#[test]
+fn an_edited_menu_entry_is_the_same_one_after_a_rebase() {
+    let mut h = open(PlayerCategory::Menu);
+    let window_run = |h: &mut TestHarness, id: &str, params: serde_json::Value| {
+        let window = h.editor.player_window.as_mut().expect("window");
+        window.run(id, params);
+    };
+    window_run(&mut h, "menu.create", json!({}));
+    let menu = window(&h).course().menu.clone().expect("a menu");
+    let last = menu.entries.last().expect("an entry").clone();
+    let slide = last.slide.clone().expect("a slide");
+    window_run(
+        &mut h,
+        "menu.entry_update",
+        json!({ "id": last.id, "title": "The end" }),
+    );
+    // The course gets a slide before it meanwhile, so the entries are numbered anew.
+    let first = h.editor.session.course.scenes[0].slides[0].id.clone();
+    h.editor.run("slide.duplicate", json!({ "slide": first }));
+    frames(&mut h, 2);
+    footer(&mut h, "Apply");
+    let course = &h.editor.session.course;
+    let menu = course.menu.as_ref().expect("a menu");
+    let named: Vec<Option<&str>> = menu
+        .entries
+        .iter()
+        .filter(|entry| entry.title == "The end")
+        .map(|entry| entry.slide.as_deref())
+        .collect();
+    assert_eq!(named, [Some(slide.as_str())]);
+}
+
+#[test]
+fn the_menu_editor_says_why_a_hidden_slide_does_not_show() {
+    let mut course = hello();
+    course.scenes[0].slides[0].hide_from_menu = true;
+    course.menu = Some(course.menu_from_scenes());
+    let mut h = harness(course, (1366.0, 768.0));
+    h.editor.open_player_window_at(PlayerCategory::Menu, false);
+    frames(&mut h, 3);
+    let said = |h: &TestHarness| {
+        h.last_widgets.iter().any(|node| {
+            node.label
+                .as_deref()
+                .is_some_and(|label| label.starts_with("The learner does not see this entry"))
+        })
+    };
+    assert!(said(&h));
 }

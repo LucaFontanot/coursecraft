@@ -7,7 +7,7 @@ use crate::trigger_pickers::{
 use crate::triggers_inline::ObjectFilter;
 use coursecraft_course::{
     Action, BACKGROUND_AUDIO_ID, BUILTIN_STATES, CmpOp, CompletionStatus, Condition, Course, Event,
-    RandomBound, Slide, SlideTarget, Trigger, Value, ValueKind, ValueSource, VarOp,
+    PlayerButton, RandomBound, Slide, SlideTarget, Trigger, Value, ValueKind, ValueSource, VarOp,
 };
 use egui::{DragValue, RichText, ScrollArea, TextEdit, Ui};
 use serde_json::Value as Json;
@@ -576,6 +576,16 @@ pub(crate) fn fmt_rendered_pattern(pat: &str, args: &[(&str, RenderedArg<'_>)]) 
 
 pub(crate) fn fmt_rendered(template: &str, args: &[(&str, RenderedArg<'_>)]) -> RenderedText {
     fmt_rendered_pattern(tl!(template), args)
+}
+
+/// The name of a player button in the interface language.
+fn player_button_label(button: PlayerButton) -> &'static str {
+    match button {
+        PlayerButton::Next => tl!("Next"),
+        PlayerButton::Previous => tl!("Previous"),
+        PlayerButton::Submit => tl!("Submit"),
+        PlayerButton::Menu => tl!("Menu"),
+    }
 }
 
 fn rendered_plain(template: &str) -> RenderedText {
@@ -1467,6 +1477,20 @@ pub(crate) fn render_event(event: &Event, slide: &Slide, course: Option<&Course>
             )
         }
         Event::SlideLeft => rendered_plain("the learner leaves the slide"),
+        Event::PlayerButtonPressed { button, replace } => {
+            let pattern = if *replace {
+                tl!("the learner presses {button} in the player (in place of what the button does)")
+            } else {
+                tl!("the learner presses {button} in the player")
+            };
+            RenderedText {
+                text: coursecraft_course::fill(
+                    pattern,
+                    &[("button", player_button_label(*button))],
+                ),
+                spans: Vec::new(),
+            }
+        }
         Event::ClickOutside { object } => {
             let name = target_display_name(slide, object);
             fmt_rendered(
@@ -2573,6 +2597,7 @@ pub enum EventKindTag {
     MediaStarts,
     MediaPauses,
     MediaReaches,
+    PlayerButton,
 }
 
 impl EventKindTag {
@@ -2611,10 +2636,11 @@ impl EventKindTag {
             Self::MediaStarts => "Media starts",
             Self::MediaPauses => "Media pauses",
             Self::MediaReaches => "Media reaches",
+            Self::PlayerButton => "Player button is pressed",
         }
     }
 
-    pub const ALL: [Self; 32] = [
+    pub const ALL: [Self; 33] = [
         Self::Click,
         Self::DoubleClick,
         Self::ClickOutside,
@@ -2647,6 +2673,7 @@ impl EventKindTag {
         Self::MediaStarts,
         Self::MediaPauses,
         Self::MediaReaches,
+        Self::PlayerButton,
     ];
 }
 
@@ -2720,6 +2747,9 @@ pub struct TriggerFormState {
     pub event_timeline_cue: Option<String>,
     pub event_object: String,
     pub event_hover_restore: bool,
+    pub event_player_button: PlayerButton,
+    /// The trigger runs in place of what the player button does.
+    pub event_button_replace: bool,
     pub event_cue: String,
     pub event_var: String,
     pub event_state_to: Option<String>,
@@ -2838,6 +2868,8 @@ impl TriggerFormState {
             event_timeline_cue: None,
             event_object: String::new(),
             event_hover_restore: false,
+            event_player_button: PlayerButton::Next,
+            event_button_replace: false,
             event_cue: first_cue,
             event_var: first_var,
             event_state_to: None,
@@ -3143,6 +3175,11 @@ impl TriggerFormState {
                 s.event_layer = Some(layer.clone());
             }
             Event::SlideLeft => s.event_tag = EventKindTag::SlideLeft,
+            Event::PlayerButtonPressed { button, replace } => {
+                s.event_tag = EventKindTag::PlayerButton;
+                s.event_player_button = *button;
+                s.event_button_replace = *replace;
+            }
             Event::ClickOutside { object } => {
                 s.event_tag = EventKindTag::ClickOutside;
                 s.event_object = object.clone();
@@ -3526,6 +3563,10 @@ impl TriggerFormState {
                 )?,
             },
             EventKindTag::SlideLeft => Event::SlideLeft,
+            EventKindTag::PlayerButton => Event::PlayerButtonPressed {
+                button: self.event_player_button,
+                replace: self.event_button_replace,
+            },
             EventKindTag::ClickOutside => Event::ClickOutside {
                 object: chosen(&self.event_object, CHOOSE_OBJECT)?,
             },
@@ -7174,9 +7215,43 @@ fn timeline_target_picker(
     });
 }
 
+/// Which player button the trigger answers, and whether the button still does its own job.
+fn render_player_button_fields(form: &mut TriggerFormState, ui: &mut Ui) {
+    trigger_row(ui, "Button", |ui| {
+        field_combo(ui, "event_player_button_combo")
+            .selected_text(player_button_label(form.event_player_button))
+            .show_ui(ui, |ui| {
+                for button in PlayerButton::ALL {
+                    ui.selectable_value(
+                        &mut form.event_player_button,
+                        button,
+                        player_button_label(button),
+                    );
+                }
+            });
+    });
+    trigger_row(ui, "The button", |ui| {
+        ui.vertical(|ui| {
+            crate::widgets::radio_value(
+                ui,
+                &mut form.event_button_replace,
+                false,
+                tl!("Does its own job after the trigger"),
+            );
+            crate::widgets::radio_value(
+                ui,
+                &mut form.event_button_replace,
+                true,
+                tl!("Does only what the trigger says"),
+            );
+        });
+    });
+}
+
 fn render_event_fields(form: &mut TriggerFormState, ui: &mut Ui, slide: &Slide, course: &Course) {
     match form.event_tag {
         EventKindTag::SlideLeft => {}
+        EventKindTag::PlayerButton => render_player_button_fields(form, ui),
         EventKindTag::Click
         | EventKindTag::DoubleClick
         | EventKindTag::RightClick

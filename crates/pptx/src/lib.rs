@@ -1068,6 +1068,7 @@ pub fn import_pptx_with_limits(
         resources: Vec::new(),
         text_styles: Vec::new(),
         comments: Vec::new(),
+        menu: None,
         languages: Vec::new(),
     };
 

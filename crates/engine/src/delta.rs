@@ -14,10 +14,10 @@ use std::mem::size_of;
 use coursecraft_course::{
     BackgroundAudio, BackgroundLayer, BankDraw, Color, Comment, ComponentCopy, Course,
     CourseLanguage, EditorSettings, Event, FillStyle, FontFace, GlossaryEntry, Group, Layer,
-    MotionPath, NamedTextStyle, Object, ObjectKind, PlayerSettings, Question, QuestionBank,
-    QuestionDefaults, QuizSet, QuizSettings, Resource, RevisitMode, Scene, Size, Slide, SlideCue,
-    SlideCursor, SlidePlayerOverrides, StateDef, TextLevel, Theme, TrackingSettings, Transition,
-    Trigger, VariableDef,
+    MotionPath, NamedTextStyle, Object, ObjectKind, PlayerMenu, PlayerSettings, Question,
+    QuestionBank, QuestionDefaults, QuizSet, QuizSettings, Resource, RevisitMode, Scene, Size,
+    Slide, SlideCue, SlideCursor, SlidePlayerOverrides, StateDef, TextLevel, Theme,
+    TrackingSettings, Transition, Trigger, VariableDef,
 };
 
 use crate::{EngineError, Result};
@@ -1123,6 +1123,7 @@ pub(crate) struct CourseHeaderSnapshot {
     pub(crate) question_defaults: QuestionDefaults,
     pub(crate) tracking: TrackingSettings,
     pub(crate) player: PlayerSettings,
+    pub(crate) menu: Option<PlayerMenu>,
     pub(crate) theme: Theme,
     pub(crate) language: Option<String>,
     pub(crate) strings: BTreeMap<String, String>,
@@ -1159,6 +1160,7 @@ impl CourseHeaderSnapshot {
             question_defaults,
             tracking,
             player,
+            menu,
             theme,
             language,
             strings,
@@ -1184,6 +1186,7 @@ impl CourseHeaderSnapshot {
             question_defaults: *question_defaults,
             tracking: tracking.clone(),
             player: player.clone(),
+            menu: menu.clone(),
             theme: theme.clone(),
             language: language.clone(),
             strings: strings.clone(),
@@ -1213,6 +1216,7 @@ impl CourseHeaderSnapshot {
             question_defaults: s_question_defaults,
             tracking: s_tracking,
             player: s_player,
+            menu: s_menu,
             theme: s_theme,
             language: s_language,
             strings: s_strings,
@@ -1244,6 +1248,7 @@ impl CourseHeaderSnapshot {
             question_defaults,
             tracking,
             player,
+            menu,
             theme,
             language,
             strings,
@@ -1268,6 +1273,7 @@ impl CourseHeaderSnapshot {
         *question_defaults = s_question_defaults;
         *tracking = s_tracking;
         *player = s_player;
+        *menu = s_menu;
         *theme = s_theme;
         *language = s_language;
         *strings = s_strings;
@@ -1297,6 +1303,7 @@ pub(crate) struct CourseHeaderPatch {
     pub(crate) question_defaults: Option<QuestionDefaults>,
     pub(crate) tracking: Option<TrackingSettings>,
     pub(crate) player: Option<PlayerSettings>,
+    pub(crate) menu: Option<Option<PlayerMenu>>,
     pub(crate) theme: Option<Theme>,
     pub(crate) language: Option<Option<String>>,
     pub(crate) strings: Option<BTreeMap<String, String>>,
@@ -1328,6 +1335,7 @@ impl CourseHeaderPatch {
             question_defaults: b_question_defaults,
             tracking: b_tracking,
             player: b_player,
+            menu: b_menu,
             theme: b_theme,
             language: b_language,
             strings: b_strings,
@@ -1359,6 +1367,7 @@ impl CourseHeaderPatch {
             question_defaults: a_question_defaults,
             tracking: a_tracking,
             player: a_player,
+            menu: a_menu,
             theme: a_theme,
             language: a_language,
             strings: a_strings,
@@ -1386,6 +1395,7 @@ impl CourseHeaderPatch {
             question_defaults: diff_field(b_question_defaults, a_question_defaults, &mut changed),
             tracking: diff_field(b_tracking, a_tracking, &mut changed),
             player: diff_field(b_player, a_player, &mut changed),
+            menu: diff_field(b_menu, a_menu, &mut changed),
             theme: diff_field(b_theme, a_theme, &mut changed),
             language: diff_field(b_language, a_language, &mut changed),
             strings: diff_field(b_strings, a_strings, &mut changed),
@@ -1416,6 +1426,7 @@ impl CourseHeaderPatch {
             question_defaults: p_question_defaults,
             tracking: p_tracking,
             player: p_player,
+            menu: p_menu,
             theme: p_theme,
             language: p_language,
             strings: p_strings,
@@ -1447,6 +1458,7 @@ impl CourseHeaderPatch {
             question_defaults,
             tracking,
             player,
+            menu,
             theme,
             language,
             strings,
@@ -1471,6 +1483,7 @@ impl CourseHeaderPatch {
         swap_if_some(p_question_defaults, question_defaults);
         swap_if_some(p_tracking, tracking);
         swap_if_some(p_player, player);
+        swap_if_some(p_menu, menu);
         swap_if_some(p_theme, theme);
         swap_if_some(p_language, language);
         swap_if_some(p_strings, strings);
@@ -1513,15 +1526,12 @@ impl CourseHeaderPatch {
                 total = total.saturating_add(size_of::<String>() + id.capacity());
             }
         }
-        if let Some(player) = &self.player
-            && let Some(logo) = &player.logo
+        for picture in self
+            .player
+            .iter()
+            .flat_map(|player| [&player.logo, &player.cover])
         {
-            total = total.saturating_add(logo.capacity());
-        }
-        if let Some(player) = &self.player
-            && let Some(cover) = &player.cover
-        {
-            total = total.saturating_add(cover.capacity());
+            total = total.saturating_add(estimate_opt_string(picture));
         }
         if let Some(theme) = &self.theme {
             total = total.saturating_add(theme.font.capacity());
@@ -1550,6 +1560,9 @@ impl CourseHeaderPatch {
         }
         if let Some(resources) = &self.resources {
             total = total.saturating_add(estimate_vec_plain(resources));
+        }
+        if let Some(Some(menu)) = &self.menu {
+            total = total.saturating_add(estimate_vec_plain(&menu.entries));
         }
         if let Some(glossary) = &self.glossary {
             total = total.saturating_add(estimate_vec_plain(glossary));
@@ -2321,6 +2334,7 @@ impl CourseDelta {
             question_defaults: b_question_defaults,
             tracking: b_tracking,
             player: b_player,
+            menu: b_menu,
             theme: b_theme,
             language: b_language,
             strings: b_strings,
@@ -2347,6 +2361,7 @@ impl CourseDelta {
             question_defaults: b_question_defaults,
             tracking: b_tracking,
             player: b_player,
+            menu: b_menu,
             theme: b_theme,
             language: b_language,
             strings: b_strings,
@@ -3669,6 +3684,9 @@ fn estimate_course(course: &Course) -> usize {
         .saturating_add(estimate_vec_plain(&course.resources))
         .saturating_add(estimate_vec_plain(&course.glossary))
         .saturating_add(estimate_vec_plain(&course.editor.guides));
+    if let Some(menu) = &course.menu {
+        total = total.saturating_add(estimate_vec_plain(&menu.entries));
+    }
     for guides in course.editor.slide_guides.values() {
         total = total.saturating_add(estimate_vec_plain(guides));
     }
@@ -4222,6 +4240,14 @@ mod tests {
                 show_menu: None,
                 swipe_prev: Some(false),
                 swipe_next: None,
+                auto_advance: true,
+                next_when: Some(coursecraft_course::Condition::ObjectVisited {
+                    object: "obj1".to_owned(),
+                    is: true,
+                }),
+                previous_when: None,
+                uncounted: true,
+                skip_in_review: true,
             });
         });
     }
@@ -4352,6 +4378,10 @@ mod tests {
                 term: "LMS".to_owned(),
                 definition: "Learning Management System".to_owned(),
             });
+        });
+        // The player menu.
+        assert_header_field_roundtrip(&base, |c| {
+            c.menu = Some(c.menu_from_scenes());
         });
         // 17. editor
         assert_header_field_roundtrip(&base, |c| {
@@ -4803,6 +4833,7 @@ mod tests {
             question_defaults: None,
             tracking: None,
             player: None,
+            menu: None,
             theme: None,
             language: None,
             strings: None,
@@ -4979,6 +5010,7 @@ mod tests {
                     question_defaults: None,
                     tracking: None,
                     player: None,
+                    menu: None,
                     theme: None,
                     language: None,
                     strings: None,

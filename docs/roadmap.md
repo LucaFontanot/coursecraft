@@ -1120,7 +1120,7 @@ effect registry, background audio, glossary terms, resources that are files, med
 The importer reports events and actions CourseCraft has no word for. Add them, and round out
 the trigger language so it covers what other tools do and more.
 
-- New events, **built (2026-12-26)** except player button pressed: **focus lost** and **focus gained** on any focusable object (text entry, slider,
+- New events, **built (2026-12-26)**: **focus lost** and **focus gained** on any focusable object (text entry, slider,
   button; also for keyboard-only learners); **leaves slide** (fires before the next slide's
   entry, can still change variables and report); **layer shown** and **layer hidden**; **media
   starts**, **media paused** and **media reaches a time** (cue on audio, not only video);
@@ -1157,19 +1157,32 @@ Today the player has navigation modes, Next rules, control toggles and per-slide
 `.story` player settings (`player.md`, 318 fields) are not read at all. This milestone reworks
 the whole player and navigation model so it can hold what those settings say, and goes further.
 
+**Built before this revision:** navigation modes (free, restricted, locked), Next rules (always,
+timeline, videos, a true/false variable) for the course and per slide, the control toggles and
+their per-slide overrides, the two swipe directions, the seekbar modes, the classic and left
+sidebar layouts, light and dark with the bar's colours, `player.resume`, text labels in every
+player language, the caption style, start slides of scenes, and player preset files.
+
 - **Player layouts**: a minimal bar (today), a sidebar (left or right) with the menu, a top bar
   with tabs, and none; colour schemes and custom colours from the theme; fonts; corner radius;
   light and dark. Previewed live in a rebuilt Player Properties window (M38 step 6).
+  **Built (2026-12-26):** `player.layout` `sidebar_right` and `top_bar`, a player without its bar,
+  and the colours, corners and font of `theme.player` (Player › Features and Player › Colours).
+  The project import does not read them yet.
 - **Menu tree**: an outline the author edits (rename, reorder, indent, nest, hide entries, add
   section headings and links), independent of scene order; numbering; restricted and locked
-  modes per entry, not only per course; search in the menu.
+  modes per entry, not only per course; search in the menu. **Built (2026-12-26):** `course.menu`,
+  the `menu.*` commands and Player › Menu › Your own menu. The project import does not read it yet.
 - **Navigation rules**: per slide "advance automatically at the end / wait for the learner"
   (`@advMode`); prev/next locked until a condition (any trigger condition, not only a variable);
   "counted in slide numbers" and "shown in review" per slide (`@includeInSlideCounts`,
   `@showInReview`); swipe and keyboard shortcuts on or off; a start slide (M41's start section).
-- **Player buttons with triggers**: Next, Previous, Submit and Menu raise the new
-  "player button pressed" event (M57), so a slide can replace or extend the default action, and
-  custom player buttons (a tab or a bar button) can run triggers or open a lightbox slide.
+  **Built (2026-12-26):** `slide.player` `auto_advance`, `next_when`, `previous_when`,
+  `uncounted` and `skip_in_review` (Properties › Slide › Player on this slide) and
+  `player.keyboard_shortcuts` (Player › Features). The project import does not read them yet.
+- **Player buttons with triggers**: Next, Previous, Submit and Menu raise the
+  "player button pressed" event (M57), so a slide can replace or extend the default action
+  (**built (2026-12-26)**: `player_button_pressed`), and custom player buttons (a tab or a bar button) can run triggers or open a lightbox slide.
 - **Resume**: always, never or ask the learner, per course; a resume prompt the author can
   word; resume works the same on Web, SCORM, cmi5 and xAPI. **Built:** `player.resume` (Player ›
   Features › When a learner comes back).

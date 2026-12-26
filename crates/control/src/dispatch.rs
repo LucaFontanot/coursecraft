@@ -1057,6 +1057,10 @@ fn course_pointer_value(course: &Course, ptr: &str) -> Result<Option<Json>, serd
         "text_styles" => slice_pointer(&course.text_styles, tail, true),
         "resources" => slice_pointer(&course.resources, tail, true),
         "glossary" => slice_pointer(&course.glossary, tail, true),
+        "menu" => match &course.menu {
+            Some(menu) => serialize_pointer_tail(menu, tail),
+            None => Ok(None),
+        },
         "editor" => {
             if course.editor.is_default() {
                 Ok(None)

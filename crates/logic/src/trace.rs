@@ -113,6 +113,7 @@ pub enum BlockReason {
         object: String,
     },
     NextLocked,
+    PreviousLocked,
     NavDisabled,
     MenuDisabled,
     LightboxBlocksNav,

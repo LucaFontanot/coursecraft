@@ -86,6 +86,7 @@ pub(crate) const EVENT_GROUPS: &[Group<EventKindTag>] = &[
             EventKindTag::KeyPress,
             EventKindTag::DroppedOn,
             EventKindTag::SliderReleased,
+            EventKindTag::PlayerButton,
             EventKindTag::FocusGained,
             EventKindTag::FocusLost,
         ],

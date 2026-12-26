@@ -4,7 +4,7 @@
 //!
 //! It only shows: nothing in it can be clicked or focused, and no media plays.
 
-use coursecraft_course::{Course, NextRequirement, PlayerLayout};
+use coursecraft_course::{Course, NextRequirement};
 use coursecraft_logic::{Input, PlayPlan, Player, PlayerState};
 use coursecraft_playback::MediaKind;
 use coursecraft_render::{
@@ -93,12 +93,12 @@ const SIDE_MENU_WIDTH: f32 = 320.0;
 /// The window the player is drawn for before scaling: wide enough for the side menu,
 /// with room for the bar under a slide of the course's own shape.
 fn logical_size(course: &Course) -> Vec2 {
-    let width = if course.player.layout == PlayerLayout::Sidebar {
+    let width = if course.player.layout.has_side_menu() {
         1120.0
     } else {
         860.0
     };
-    let stage = if course.player.layout == PlayerLayout::Sidebar {
+    let stage = if course.player.layout.has_side_menu() {
         width - SIDE_MENU_WIDTH
     } else {
         width

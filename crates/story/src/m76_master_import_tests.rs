@@ -60,6 +60,18 @@ fn build(
     scenes: &[usize],
     slide_shapes: &str,
 ) -> Vec<u8> {
+    build_with(section, extra, extra_shapes, scenes, slide_shapes, "")
+}
+
+/// [`build`] with `second` after the second slide's own trigger.
+fn build_with(
+    section: u32,
+    extra: &str,
+    extra_shapes: &str,
+    scenes: &[usize],
+    slide_shapes: &str,
+    second: &str,
+) -> Vec<u8> {
     let footer = r#"&lt;Document&gt;&lt;Content&gt;&lt;Block&gt;&lt;Span Text=&quot;Footer&quot; /&gt;&lt;/Block&gt;&lt;/Content&gt;&lt;/Document&gt;"#;
     let master_shapes = format!(
         r#"<textBox g="footer" name="Footer"><loc l="0" t="700" r="200" b="720" /><text>{footer}</text></textBox>"#
@@ -74,7 +86,7 @@ fn build(
         r#"<trigLst><trig type="user"><data event="OnStart" action="adjustVar"><other varG="{VAR_COUNT}" op="add" dblVal="1" /></data><condLst /></trig></trigLst>"#
     );
     let slide2_trigs = format!(
-        r#"<trigLst><trig type="user"><data event="OnStart" action="adjustVar"><other varG="{VAR_TITLE}" op="ass" varVal1="Own" /></data><condLst /></trig></trigLst>"#
+        r#"<trigLst><trig type="user"><data event="OnStart" action="adjustVar"><other varG="{VAR_TITLE}" op="ass" varVal1="Own" /></data><condLst /></trig>{second}</trigLst>"#
     );
     let total: usize = scenes.iter().sum();
     let slide_g = |k: usize| format!("22222222-0000-0000-0000-0000000001{k:02}");
@@ -439,20 +451,26 @@ fn m76_layout_next_scene_trigger_resolves_on_each_slide() {
             .any(|n| n.slide == Some(5) && n.detail.contains("scene")),
         "the last scene's jump is reported: {notes:?}"
     );
-    // The Next-button trigger is the player's own Next on a scene's last slide and is
-    // reported on the others: never dropped silently.
-    for n in [1, 3] {
-        assert!(
-            notes
-                .iter()
-                .any(|x| x.slide == Some(n) && x.detail.contains("OnNextButtonClick")),
-            "slide {n}: {notes:?}"
-        );
+    // The Next-button trigger is the player's own Next on a scene's last slide; on the
+    // others it takes the place of Next.
+    for (id, on_next) in [("slide1", 1), ("slide2", 0), ("slide3", 1), ("slide4", 0)] {
+        let found = slide(c, id)
+            .triggers
+            .iter()
+            .filter(|t| {
+                t.when
+                    == Event::PlayerButtonPressed {
+                        button: coursecraft_course::PlayerButton::Next,
+                        replace: true,
+                    }
+            })
+            .count();
+        assert_eq!(found, on_next, "{id}: {notes:?}");
     }
-    // No slide carries a copy of the master's other triggers: each has its button's
-    // click (and slide2 its own start trigger) only.
+    // No slide carries a copy of the master's other triggers: each has its buttons'
+    // clicks (and slide2 its own start trigger) only.
     for s in c.scenes.iter().flat_map(|s| s.slides.iter()) {
-        let own = usize::from(s.id == "slide2");
+        let own = usize::from(s.id == "slide2") + usize::from(s.id == "slide1" || s.id == "slide3");
         let clicks = usize::from(s.id != "slide5");
         assert_eq!(s.triggers.len(), own + clicks, "{}: {:?}", s.id, s.triggers);
         assert!(s.triggers.iter().all(|t| !matches!(
@@ -674,4 +692,65 @@ fn m76_scene_relative_button_with_state_icons_moves_whole() {
     assert!(errors(&c).is_empty(), "{:#?}", errors(&c));
     let play = c.for_play();
     assert!(Player::new(&play).is_ok());
+}
+
+#[test]
+fn triggers_over_the_limit_of_a_surface_are_left_out_and_reported() {
+    const EXIT: &str =
+        r#"<trig type="user"><data event="OnNextButtonClick" action="exitProject" /></trig>"#;
+    let limits = Limits {
+        max_triggers: 3,
+        ..Limits::default()
+    };
+    let left_out = |report: &crate::ImportReport| {
+        report
+            .notes
+            .iter()
+            .filter(|n| n.detail.contains("of a slide, layer or master"))
+            .map(|n| (n.slide, n.detail.ends_with(": 6 left out")))
+            .collect::<Vec<_>>()
+    };
+    // The master and its layout have nine with those of their buttons, slide 2 has six.
+    let bytes = build_with(1, &EXIT.repeat(5), "", &[2], "", &EXIT.repeat(5));
+    let imported = import_story_with_limits(&bytes, "T", limits).unwrap();
+    let c = &imported.course;
+    assert_eq!(c.masters[0].triggers.len(), 3);
+    assert_eq!(slide(c, "slide2").triggers.len(), 3);
+    let mut notes = left_out(&imported.report);
+    notes.sort_unstable();
+    assert_eq!(notes, [(Some(1), true), (Some(2), false)]);
+    // Under the limit nothing is left out, nor said.
+    let imported = import_story(&bytes, "T").unwrap();
+    assert_eq!(slide(&imported.course, "slide2").triggers.len(), 6);
+    assert!(left_out(&imported.report).is_empty());
+}
+
+#[test]
+fn next_goes_on_when_the_slide_or_its_layout_has_the_plain_jump() {
+    const EXIT: &str =
+        r#"<trig type="user"><data event="OnNextButtonClick" action="exitProject" /></trig>"#;
+    const JUMP: &str = r#"<trig type="user"><data event="OnNextButtonClick" action="jumpToSlide" actSubType="next" /></trig>"#;
+    let replaces = |c: &Course, id: &str| {
+        c.masters
+            .iter()
+            .flat_map(|m| m.triggers.iter())
+            .chain(slide(c, id).triggers.iter())
+            .filter_map(|t| match t.when {
+                Event::PlayerButtonPressed { replace, .. } => Some(replace),
+                _ => None,
+            })
+            .collect::<Vec<_>>()
+    };
+    let import = |master: &str, second: &str| {
+        let bytes = build_with(1, master, "", &[2], "", second);
+        import_story(&bytes, "T").unwrap().course
+    };
+    // The master's trigger, and the plain jump on the second slide only.
+    let c = import(EXIT, JUMP);
+    assert_eq!(replaces(&c, "slide1"), [true]);
+    assert_eq!(replaces(&c, "slide2"), [false]);
+    // The other way round.
+    let c = import(JUMP, EXIT);
+    assert_eq!(replaces(&c, "slide1"), Vec::<bool>::new());
+    assert_eq!(replaces(&c, "slide2"), [false]);
 }

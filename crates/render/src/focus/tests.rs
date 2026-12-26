@@ -455,7 +455,11 @@ fn same_as_key(course: &Course, target: FocusTarget, key: egui::Key) {
     let ctx = egui::Context::default();
     let mut external = FocusManager::new();
     focus_on(&ctx, &mut external, &player, target);
-    external.external(ExternalFocus::Key { key, shift: false });
+    external.external(ExternalFocus::Key {
+        key,
+        shift: false,
+        repeat: false,
+    });
     let external_inputs = update(&ctx, &mut external, &player, Vec::new());
 
     assert_eq!(real_inputs, external_inputs, "key {key:?}");
@@ -542,7 +546,6 @@ fn external_text_and_match_emit_the_same_inputs() {
     let mut focus = FocusManager::new();
     let mut drawer = false;
     focus.rebuild(&player, false, false, false);
-    focus.external(ExternalFocus::Text("typed".into()));
     focus.external(ExternalFocus::Match {
         left: "a".into(),
         right: Some("b".into()),
@@ -551,16 +554,90 @@ fn external_text_and_match_emit_the_same_inputs() {
     focus.process_external(&player, &mut drawer, &mut emitted);
     assert_eq!(
         emitted,
-        vec![
-            Input::TextEntered {
-                text: "typed".into()
-            },
-            Input::MatchSelected {
-                left: "a".into(),
-                right: Some("b".into())
-            },
-        ]
+        vec![Input::MatchSelected {
+            left: "a".into(),
+            right: Some("b".into())
+        }]
     );
+}
+
+#[test]
+fn a_text_from_outside_goes_to_the_field_in_focus_only() {
+    let mut course = course(json!([{
+        "id": "s1",
+        "title": "Slide",
+        "question": {
+            "kind": "fill_in", "prompt": "Fill", "choices": [], "accepted": ["ok"]
+        }
+    }]));
+    course.menu = serde_json::from_value(json!({
+        "search": true, "entries": [{ "id": "m1", "slide": "s1" }]
+    }))
+    .expect("menu");
+    course.glossary = serde_json::from_value(json!([
+        { "id": "g1", "term": "Term", "definition": "What it means" }
+    ]))
+    .expect("glossary");
+    let player = player(&course);
+    let mut drawer = true;
+    let mut typed = |tab: crate::drawer::DrawerTab, open: bool, target: FocusTarget| {
+        let mut focus = FocusManager::new();
+        focus.set_drawer_view(crate::drawer::DrawerView {
+            tab,
+            ..Default::default()
+        });
+        focus.rebuild(&player, true, true, open);
+        assert!(focus.list().contains(&target), "{:?}", focus.list());
+        focus.external(ExternalFocus::Focused(target));
+        focus.external(ExternalFocus::Text("safety".into()));
+        let mut inputs = Vec::new();
+        focus.process_external(&player, &mut drawer, &mut inputs);
+        let view = focus.drawer_view();
+        (view.menu_query.clone(), view.query.clone(), inputs)
+    };
+    use crate::drawer::DrawerTab;
+    let menu = FocusTarget::Chrome(ChromeButton::MenuSearch);
+    assert_eq!(
+        typed(DrawerTab::Menu, true, menu),
+        ("safety".to_owned(), String::new(), Vec::new())
+    );
+    let glossary = FocusTarget::Chrome(ChromeButton::GlossarySearch);
+    assert_eq!(
+        typed(DrawerTab::Glossary, true, glossary),
+        (String::new(), "safety".to_owned(), Vec::new())
+    );
+    let answer = Input::TextEntered {
+        text: "safety".into(),
+    };
+    assert_eq!(
+        typed(DrawerTab::Menu, false, FocusTarget::FillIn),
+        (String::new(), String::new(), vec![answer])
+    );
+    let next = FocusTarget::Chrome(ChromeButton::PlayPause);
+    assert!(typed(DrawerTab::Menu, false, next).2.is_empty());
+}
+
+#[test]
+fn a_key_held_down_outside_the_canvas_presses_next_once() {
+    let course = course(json!([
+        { "id": "s1", "title": "One" },
+        { "id": "s2", "title": "Two" }
+    ]));
+    let player = player(&course);
+    let ctx = egui::Context::default();
+    let mut focus = FocusManager::new();
+    let next = FocusTarget::Chrome(ChromeButton::Next);
+    focus_on(&ctx, &mut focus, &player, next);
+    let mut press = |repeat| {
+        focus.external(ExternalFocus::Key {
+            key: egui::Key::Enter,
+            shift: false,
+            repeat,
+        });
+        update(&ctx, &mut focus, &player, Vec::new())
+    };
+    assert_eq!(press(false), [Input::Next]);
+    assert!(press(true).is_empty());
 }
 
 #[test]
@@ -694,6 +771,7 @@ fn external_space_starts_a_keyboard_drag() {
     focus.external(ExternalFocus::Key {
         key: egui::Key::Space,
         shift: false,
+        repeat: false,
     });
     let _ = update(&ctx, &mut focus, &player, Vec::new());
     assert_eq!(focus.drag_visual().map(|d| d.item), Some("item".to_owned()));

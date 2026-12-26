@@ -555,6 +555,21 @@ fn walk_course<S: StringSink>(course: &Course, out: &mut S) {
             &entry.definition,
         );
     }
+    for entry in course.menu.iter().flat_map(|menu| &menu.entries) {
+        if entry.title.is_empty() {
+            continue;
+        }
+        out.emit(
+            Location {
+                slide: None,
+                object: None,
+                layer: None,
+                field: format!("menu/{}/title", entry.id),
+            },
+            || format!("Menu › {}", entry.title),
+            &entry.title,
+        );
+    }
     for resource in &course.resources {
         out.emit(
             Location {
@@ -1117,6 +1132,18 @@ pub fn string_mut<'a>(course: &'a mut Course, location: &Location) -> Option<Str
                     .iter_mut()
                     .find(|resource| resource.id == resource_id)?;
                 return Some(StringTarget::Plain(&mut resource.title));
+            }
+            if let Some(entry_id) = field
+                .strip_prefix("menu/")
+                .and_then(|rest| rest.strip_suffix("/title"))
+            {
+                let entry = course
+                    .menu
+                    .as_mut()?
+                    .entries
+                    .iter_mut()
+                    .find(|entry| entry.id == entry_id)?;
+                return Some(StringTarget::Plain(&mut entry.title));
             }
             let scene_id = field.strip_prefix("scene/")?.strip_suffix("/title")?;
             let scene = course

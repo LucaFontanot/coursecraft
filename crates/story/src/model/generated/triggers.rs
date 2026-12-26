@@ -410,7 +410,7 @@ token_enum! {
         ///
         /// ✅ Import: mapped.
         OnVariableValueChange = "OnVariableValueChange",
-        /// `OnNextButtonClick`: Player Next button; a plain jump to the next slide is dropped (the player does it), other actions are reported.
+        /// `OnNextButtonClick`: Player Next button; a plain jump to the next slide is dropped (the player does it), another action → `player_button_pressed`, before that jump or, without one, in its place.
         ///
         /// ✅ Import: mapped.
         OnNextButtonClick = "OnNextButtonClick",

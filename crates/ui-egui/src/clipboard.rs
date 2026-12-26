@@ -393,6 +393,7 @@ fn event_object_ref(event: &Event) -> Option<&str> {
         | Event::VariableChanges { .. }
         | Event::Submit
         | Event::SlideLeft
+        | Event::PlayerButtonPressed { .. }
         | Event::LayerShown { .. }
         | Event::LayerHidden { .. }
         | Event::ChoiceSelected { .. } => None,

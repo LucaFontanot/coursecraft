@@ -101,6 +101,7 @@ fn m98_m13_keyboard_drag_skips_hidden_base_drop_target() {
     focus.external(ExternalFocus::Key {
         key: Key::Space,
         shift: false,
+        repeat: false,
     });
     let inputs = update_focus(&ctx, &mut focus, &player, Vec::new());
     assert_eq!(
@@ -121,6 +122,7 @@ fn m98_m13_keyboard_drag_skips_hidden_base_drop_target() {
     focus.external(ExternalFocus::Key {
         key: Key::ArrowRight,
         shift: false,
+        repeat: false,
     });
     let _ = update_focus(&ctx, &mut focus, &player, Vec::new());
     assert_eq!(
@@ -132,6 +134,7 @@ fn m98_m13_keyboard_drag_skips_hidden_base_drop_target() {
     focus.external(ExternalFocus::Key {
         key: Key::ArrowRight,
         shift: false,
+        repeat: false,
     });
     let _ = update_focus(&ctx, &mut focus, &player, Vec::new());
     assert_eq!(

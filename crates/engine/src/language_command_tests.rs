@@ -358,3 +358,29 @@ fn a_text_that_becomes_a_component_brings_its_translation() {
         ["Bonjour %name%", "Bonjour %name%"]
     );
 }
+
+#[test]
+fn a_menu_made_from_the_scenes_keeps_their_translated_titles() {
+    let mut course = session().course;
+    // The scene and the slide have the same title, translated in two ways.
+    course.scenes[0].id = "sc1".to_owned();
+    course.scenes[0].title = "Welcome".to_owned();
+    let mut s = Session::new(course);
+    for (id, text) in [
+        ("scene/sc1/title", "Accueil"),
+        ("slide/s1/title", "Bienvenue"),
+    ] {
+        s.execute(
+            "language.set_text",
+            &json!({ "language": "fr", "id": id, "text": text }),
+        )
+        .unwrap();
+    }
+    let before = s.course.clone();
+    s.execute("menu.create", &json!({})).unwrap();
+    let french = course_in_language(&s.course, "fr").unwrap();
+    let menu = french.menu.as_ref().unwrap();
+    assert_eq!(menu.entries[0].title, "Accueil");
+    s.execute("edit.undo", &json!({})).unwrap();
+    assert_eq!(s.course, before, "one step");
+}

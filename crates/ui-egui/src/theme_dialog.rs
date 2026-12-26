@@ -725,6 +725,14 @@ fn default_theme_params() -> serde_json::Value {
         "bar": def.player.bar.0,
         "bar_text": def.player.bar_text.0,
         "player_mode": def.player.mode,
+        "player_colors": def.player.colors,
+        "player_ground": serde_json::Value::Null,
+        "player_panel": serde_json::Value::Null,
+        "player_panel_text": serde_json::Value::Null,
+        "player_accent": serde_json::Value::Null,
+        "player_radius": serde_json::Value::Null,
+        "player_font": serde_json::Value::Null,
+        "player_theme_font": false,
     });
     for slot in OPTIONAL_THEME_COLOR_SLOTS {
         params[slot.key()] = serde_json::Value::Null;
