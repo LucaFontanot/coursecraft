@@ -4679,11 +4679,11 @@ fn show_gradient_stops(
     }
 }
 
-fn alpha_to_percent(alpha: u8) -> f32 {
+pub(super) fn alpha_to_percent(alpha: u8) -> f32 {
     (f32::from(alpha) / 255.0 * 100.0).round()
 }
 
-fn set_color_alpha_percent(color: &mut Color, percent: f32) -> u8 {
+pub(super) fn set_color_alpha_percent(color: &mut Color, percent: f32) -> u8 {
     let [r, g, b, _] = parse_color(color)
         .unwrap_or(Color32::BLACK)
         .to_srgba_unmultiplied();
@@ -4692,7 +4692,7 @@ fn set_color_alpha_percent(color: &mut Color, percent: f32) -> u8 {
     a
 }
 
-fn apply_color_alpha(color: &mut Color, alpha: u8) {
+pub(super) fn apply_color_alpha(color: &mut Color, alpha: u8) {
     if let Some(c) = parse_color(color) {
         let [r, g, b, _] = c.to_srgba_unmultiplied();
         color.0 = color_to_hex(Color32::from_rgba_unmultiplied(r, g, b, alpha));
@@ -4847,6 +4847,11 @@ pub(super) fn show_effect_controls(
             },
         );
         if props.shadow_enabled {
+            inspector_row(ui, "Inside", |ui| {
+                if crate::widgets::checkbox(ui, &mut props.shadow.inner, "").changed() {
+                    shadow_changed = true;
+                }
+            });
             inspector_row(ui, "Colour", |ui| {
                 let (response, valid) =
                     show_color_field(ui, "", &mut props.shadow.color.0, "prop_shadow_color");
@@ -4917,6 +4922,9 @@ pub(super) fn show_effect_controls(
                     }
                 });
             }
+            let more = super::shadows::show_more_shadows(ui, &mut props.shadow);
+            shadow_changed |= more.changed;
+            shadow_preview_id = more.preview.or(shadow_preview_id);
         }
     };
     let shadow_note = match hidden_reason {

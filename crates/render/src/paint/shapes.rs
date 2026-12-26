@@ -1597,6 +1597,7 @@ pub(super) fn paint_path(
     dimmed: bool,
     opacity: f32,
     media: &mut Option<(&mut MediaCache, &dyn MediaSource)>,
+    inner_shadows: &super::inner_shadow::InnerShadows<'_>,
 ) {
     if !screen_rect.is_positive()
         || !scale.is_finite()
@@ -1757,6 +1758,26 @@ pub(super) fn paint_path(
                 painter.add(egui::Shape::mesh(filled));
             }
         }
+    }
+
+    let has_fill = path.fill_style.is_some() || fill.is_some_and(|color| color.a() > 0);
+    if has_fill && inner_shadows.any(painter.ctx()) {
+        // The fill may have come from the cache, so its contours are built here.
+        let mut contours: Vec<Vec<crate::shape_geometry::Pt>> = Vec::new();
+        if path.closed && points.len() >= 3 {
+            contours.push(crate::path_geometry::flatten_with_detail(
+                &points, path.style, None, true, ppp,
+            ));
+        }
+        for sub in path.subpaths.iter().filter(|sub| sub.closed) {
+            let sub_pts = to_screen(&sub.points);
+            if sub_pts.len() >= 3 {
+                contours.push(crate::path_geometry::flatten_with_detail(
+                    &sub_pts, path.style, None, true, ppp,
+                ));
+            }
+        }
+        super::inner_shadow::paint_in_contours(painter, &contours, inner_shadows, 0.0);
     }
 
     if outline_width > 0.0 && outline_color.a() > 0 {

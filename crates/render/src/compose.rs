@@ -419,13 +419,24 @@ pub enum ResolvedFill {
     },
 }
 
-/// A resolved drop shadow.
+/// A resolved shadow, with the object's further shadows in `more`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ResolvedShadow {
     pub color: egui::Color32,
     pub offset_x: f32,
     pub offset_y: f32,
     pub blur: f32,
+    /// Fall inside the silhouette instead of behind it.
+    pub inner: bool,
+    /// Further shadows, topmost first. Their own `more` is always empty.
+    pub more: Vec<ResolvedShadow>,
+}
+
+impl ResolvedShadow {
+    /// Every shadow, topmost first.
+    pub fn layers(&self) -> impl DoubleEndedIterator<Item = &Self> {
+        std::iter::once(self).chain(self.more.iter())
+    }
 }
 
 /// A resolved outer glow.
@@ -1345,28 +1356,22 @@ fn resolve_fill_style(style: &FillStyle) -> Option<ResolvedFill> {
 }
 
 fn resolve_shadow(shadow: &coursecraft_course::Shadow) -> Option<ResolvedShadow> {
-    let color = parse_color(&shadow.color)?;
-    if color.a() == 0 {
-        return None;
-    }
-    Some(ResolvedShadow {
-        color,
-        offset_x: if shadow.offset_x.is_finite() {
-            shadow.offset_x.clamp(-200.0, 200.0)
-        } else {
-            0.0
-        },
-        offset_y: if shadow.offset_y.is_finite() {
-            shadow.offset_y.clamp(-200.0, 200.0)
-        } else {
-            0.0
-        },
-        blur: if shadow.blur.is_finite() {
-            shadow.blur.clamp(0.0, 100.0)
-        } else {
-            0.0
-        },
-    })
+    let bounded = |v: f32, lo: f32, hi: f32| if v.is_finite() { v.clamp(lo, hi) } else { 0.0 };
+    // A shadow that shows nothing is left out, and the next one takes its place.
+    let mut layers = shadow.layers().into_iter().filter_map(|layer| {
+        let color = parse_color(&layer.color).filter(|c| c.a() > 0)?;
+        Some(ResolvedShadow {
+            color,
+            offset_x: bounded(layer.offset_x, -200.0, 200.0),
+            offset_y: bounded(layer.offset_y, -200.0, 200.0),
+            blur: bounded(layer.blur, 0.0, 100.0),
+            inner: layer.inner,
+            more: Vec::new(),
+        })
+    });
+    let mut first = layers.next()?;
+    first.more = layers.collect();
+    Some(first)
 }
 
 fn resolve_glow(glow: &coursecraft_course::Glow) -> Option<ResolvedGlow> {

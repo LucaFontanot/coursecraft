@@ -51,7 +51,7 @@ fn signed_area(poly: &[Pt]) -> f32 {
     sum * 0.5
 }
 
-fn point_in_polygon(point: Pt, poly: &[Pt]) -> bool {
+pub(crate) fn point_in_polygon(point: Pt, poly: &[Pt]) -> bool {
     if poly.len() < 3 || !finite(point) {
         return false;
     }

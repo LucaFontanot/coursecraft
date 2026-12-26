@@ -9992,6 +9992,8 @@ fn build_test_state_with_all_extras() -> coursecraft_course::StateDef {
         offset_x: 6.0,
         offset_y: -8.0,
         blur: 12.0,
+        inner: false,
+        more: Vec::new(),
     };
     let base_glow = coursecraft_course::Glow {
         color: coursecraft_course::Color("#FFCC00".to_owned()),

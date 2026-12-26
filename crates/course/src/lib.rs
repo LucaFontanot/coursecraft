@@ -155,8 +155,8 @@ pub use model::{
     MAX_INPUT_CHARS, MAX_JAVASCRIPT_BYTES, MAX_LETTER_SPACING, MAX_MARKER_LABEL_WIDTH,
     MAX_MEDIA_CUTS, MAX_MEDIA_SPLITS, MAX_OBJECT_FRAME_SIZE, MAX_OUTLINE_WIDTH, MAX_PALETTE_COLORS,
     MAX_PARAGRAPH_SPACING, MAX_RADIO_OPTIONS, MAX_REFLECTION_BLUR, MAX_REFLECTION_GAP,
-    MAX_SCROLL_CONTENT_HEIGHT, MAX_SHADOW_BLUR, MAX_SHADOW_OFFSET, MAX_SLIDER_HANDLE_SIZE,
-    MAX_SOFT_EDGE, MAX_STATE_EXTRAS, MAX_STATE_NAME_CHARS, MAX_STATE_SCALE,
+    MAX_SCROLL_CONTENT_HEIGHT, MAX_SHADOW_BLUR, MAX_SHADOW_OFFSET, MAX_SHADOWS_PER_OBJECT,
+    MAX_SLIDER_HANDLE_SIZE, MAX_SOFT_EDGE, MAX_STATE_EXTRAS, MAX_STATE_NAME_CHARS, MAX_STATE_SCALE,
     MAX_STATE_TRANSITION_MS, MAX_STATES_PER_OBJECT, MAX_TAB_INTERVAL, MAX_TAB_POS, MAX_TAB_STOPS,
     MAX_TEXT_COLUMNS, MAX_TEXT_SIZE, MAX_TEXT_STYLES, MAX_TIMELINE_DURATION_MS,
     MAX_TIMER_DURATION_MS, MAX_TRIM_MS, MIN_IMAGE_QUALITY, MIN_LETTER_SPACING,
@@ -173,15 +173,15 @@ pub use model::{
     RANDOM_BOUND_LIMIT, REFLECTION_SIZE_RANGE, RadioOption, RandomRange, Recolor, Rect, Reflection,
     Resource, ResourceTarget, RevealShape, RevisitMode, SCHEMA_VERSION, SPOTLIGHT_DEFAULT_OPACITY,
     SPOTLIGHT_DEFAULT_PADDING, SPOTLIGHT_MAX_PADDING, Scene, Scoring, ScrollBar, SeekMode,
-    SeekbarBehaviour, Sequence, Shadow, ShapeKind, ShapeText, Size, Slide, SlideCue, SlideCursor,
-    SlidePlayerOverrides, SlideTarget, SlidesViewedTracking, SpotlightHole, StateDef, StateExtra,
-    StateExtraKind, TABLE_CELL_MARGIN, TABLE_MAX_AXIS, TABLE_MAX_CELLS, TABLE_MIN_FRACTION,
-    TabStop, TabStopKind, TableBorders, TableCell, TablePreset, TableRow, TableStyle, TextCaps,
-    TextDirection, TextInsets, TextRun, TextStyle, Theme, ThemeColorSlot, TimelineTarget,
-    TimerFormat, Timing, TrackingSettings, Transition, TransitionEffect, Trigger, Trim,
-    UnderlineStyle, VALID_TRIGGER_KEYS, VAlign, Value, ValueKind, ValueSource, VarOp, VariableDef,
-    VideoControls, VideoHost, WEB_DEFAULT_ENTRY, WEB_MAX_BYTES, WEB_MAX_FILES, WebSource,
-    WordBankSegment, chrome_string_default, clamp_frame_thickness, clamp_letter_spacing,
+    SeekbarBehaviour, Sequence, Shadow, ShadowLayer, ShapeKind, ShapeText, Size, Slide, SlideCue,
+    SlideCursor, SlidePlayerOverrides, SlideTarget, SlidesViewedTracking, SpotlightHole, StateDef,
+    StateExtra, StateExtraKind, TABLE_CELL_MARGIN, TABLE_MAX_AXIS, TABLE_MAX_CELLS,
+    TABLE_MIN_FRACTION, TabStop, TabStopKind, TableBorders, TableCell, TablePreset, TableRow,
+    TableStyle, TextCaps, TextDirection, TextInsets, TextRun, TextStyle, Theme, ThemeColorSlot,
+    TimelineTarget, TimerFormat, Timing, TrackingSettings, Transition, TransitionEffect, Trigger,
+    Trim, UnderlineStyle, VALID_TRIGGER_KEYS, VAlign, Value, ValueKind, ValueSource, VarOp,
+    VariableDef, VideoControls, VideoHost, WEB_DEFAULT_ENTRY, WEB_MAX_BYTES, WEB_MAX_FILES,
+    WebSource, WordBankSegment, chrome_string_default, clamp_frame_thickness, clamp_letter_spacing,
     clamp_lottie_speed, clamp_opacity, clamp_panel_offset, clamp_slider_handle_size,
     clamp_soft_edge, clamp_state_frame, clamp_state_scale, clamp_state_transition_ms, d500, d1000,
     default_accent_color, default_background_color, default_bar_color, default_bar_text_color,
@@ -1697,6 +1697,8 @@ mod m41_choice_picture_tests;
 mod m41_cursor_tests;
 #[cfg(test)]
 mod m51_logic_guard_tests;
+#[cfg(test)]
+mod m60_effects_tests;
 #[cfg(test)]
 mod m69_media_keys_tests;
 #[cfg(test)]

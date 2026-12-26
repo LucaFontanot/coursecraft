@@ -5,6 +5,7 @@ mod controls;
 pub(crate) use controls::question_row_colors;
 mod effects;
 mod frames;
+mod inner_shadow;
 mod picture_fx;
 mod shapes;
 mod three_d;
@@ -39,9 +40,10 @@ use controls::{
     paint_progress_meter, paint_review_mark, paint_review_outline, paint_scroll_panel, paint_timer,
 };
 use effects::{
-    active_max_effect_layers, effect_copies, expand_clamped, paint_shape_effect,
+    active_max_effect_layers, effect_copies, expand_clamped, outer_shadows, paint_shape_effect,
     paint_shape_outline_effect, paint_text_effect,
 };
+use inner_shadow::{InnerShadows, paint_inner_shadows};
 pub(crate) use shapes::image_target_px;
 use shapes::{
     paint_gradient_fill, paint_path, paint_path_silhouette, paint_picture_fill, paint_shape_fx,
@@ -392,8 +394,12 @@ pub(crate) fn transform_painted_shapes(
 /// Screen-space margin a shadow or glow can paint beyond the item frame.
 fn effect_margin(item: &DrawItem, scale: f32) -> f32 {
     let shadow = item.shadow.as_ref().map_or(0.0, |shadow| {
-        let reach = shadow.offset_x.abs().max(shadow.offset_y.abs()) + shadow.blur;
-        reach * scale
+        shadow
+            .layers()
+            .filter(|layer| !layer.inner)
+            .map(|layer| layer.offset_x.abs().max(layer.offset_y.abs()) + layer.blur)
+            .fold(0.0_f32, f32::max)
+            * scale
     });
     let glow = item
         .glow
@@ -1543,7 +1549,7 @@ fn paint_single_item(
             } else {
                 None
             };
-            if let Some(shadow) = &item.shadow {
+            for shadow in outer_shadows(item_painter.ctx(), item.shadow.as_ref()) {
                 paint_text_effect(
                     &item_painter,
                     screen_rect,
@@ -1650,7 +1656,7 @@ fn paint_single_item(
             let fill_fx = fill_fx.is_active().then_some(fill_fx);
             let has_fill = (!solid_override && fill_style.is_some()) || effective_fill.a() > 0;
             if has_fill {
-                if let Some(shadow) = &item.shadow {
+                for shadow in outer_shadows(item_painter.ctx(), item.shadow.as_ref()) {
                     paint_shape_effect(
                         &item_painter,
                         screen_rect,
@@ -1738,6 +1744,16 @@ fn paint_single_item(
                     let radius = (6.0 * scale).clamp(0.0, 255.0).round() as u8;
                     item_painter.rect_filled(screen_rect, CornerRadius::same(radius), fill_color);
                 }
+            }
+            if has_fill {
+                paint_inner_shadows(
+                    &item_painter,
+                    screen_rect,
+                    button_kind,
+                    &button_adjust,
+                    &InnerShadows::new(item.shadow.as_ref(), scale, item.dimmed, op),
+                    fill_fx.as_ref(),
+                );
             }
             if let Some(outline) = button_outline {
                 let resolved = ResolvedOutline {
@@ -1898,7 +1914,7 @@ fn paint_single_item(
             let visible_outline = outline
                 .as_ref()
                 .filter(|o| o.color.a() > 0 && o.width.is_finite() && o.width > 0.0);
-            if let Some(shadow) = &item.shadow {
+            for shadow in outer_shadows(item_painter.ctx(), item.shadow.as_ref()) {
                 if has_fill {
                     paint_shape_effect(
                         &item_painter,
@@ -2015,6 +2031,16 @@ fn paint_single_item(
                     fill_fx.as_ref(),
                 );
             }
+            if has_fill {
+                paint_inner_shadows(
+                    &item_painter,
+                    screen_rect,
+                    *shape,
+                    adjust,
+                    &InnerShadows::new(item.shadow.as_ref(), scale, item.dimmed, op),
+                    fill_fx.as_ref(),
+                );
+            }
             if let Some(outline) = outline {
                 let resolved = ResolvedOutline {
                     color: apply_dim(outline.color, item.dimmed, op),
@@ -2084,7 +2110,7 @@ fn paint_single_item(
                 .is_some_and(|o| o.color.a() > 0 && o.width.is_finite() && o.width > 0.0);
             if has_fill || has_outline {
                 let max_layers = active_max_effect_layers(item_painter.ctx());
-                if let Some(shadow) = &item.shadow {
+                for shadow in outer_shadows(item_painter.ctx(), item.shadow.as_ref()) {
                     for (dx, dy, expansion, alpha) in effect_copies(
                         (shadow.offset_x * scale, shadow.offset_y * scale),
                         shadow.blur * scale,
@@ -2142,6 +2168,7 @@ fn paint_single_item(
                 item.dimmed,
                 op,
                 &mut media,
+                &InnerShadows::new(item.shadow.as_ref(), scale, item.dimmed, op),
             );
             if let Some(text) = &path.text
                 && !text.runs.is_empty()
@@ -2178,7 +2205,7 @@ fn paint_single_item(
         }
         Visual::Icon(icon) => {
             let max_layers = active_max_effect_layers(item_painter.ctx());
-            if let Some(shadow) = &item.shadow {
+            for shadow in outer_shadows(item_painter.ctx(), item.shadow.as_ref()) {
                 for (dx, dy, expansion, alpha) in effect_copies(
                     (shadow.offset_x * scale, shadow.offset_y * scale),
                     shadow.blur * scale,
@@ -2219,7 +2246,7 @@ fn paint_single_item(
             });
         }
         Visual::Table(table) => {
-            if let Some(shadow) = &item.shadow {
+            for shadow in outer_shadows(item_painter.ctx(), item.shadow.as_ref()) {
                 paint_shape_effect(
                     &item_painter,
                     screen_rect,
@@ -2257,6 +2284,14 @@ fn paint_single_item(
                 theme_text_color,
                 item.show_table_overflow,
             );
+            paint_inner_shadows(
+                &item_painter,
+                screen_rect,
+                ShapeKind::Rectangle,
+                &[],
+                &InnerShadows::new(item.shadow.as_ref(), scale, item.dimmed, op),
+                None,
+            );
         }
         Visual::Image {
             src,
@@ -2288,7 +2323,7 @@ fn paint_single_item(
                     scale,
                     crate::design::paint_quality(painter.ctx()).projected_3d,
                 );
-            if let Some(shadow) = &item.shadow {
+            for shadow in outer_shadows(item_painter.ctx(), item.shadow.as_ref()) {
                 paint_shape_effect(
                     &item_painter,
                     effect_rect,
@@ -2417,6 +2452,14 @@ fn paint_single_item(
 
                 draw_image_placeholder(&item_painter, screen_rect, scale, &label, item.dimmed, op);
             }
+            paint_inner_shadows(
+                &item_painter,
+                effect_rect,
+                shape_kind,
+                &[],
+                &InnerShadows::new(item.shadow.as_ref(), scale, item.dimmed, op),
+                Some(&fx),
+            );
             if let Some(outline) = outline {
                 let resolved = ResolvedOutline {
                     color: apply_dim(outline.color, item.dimmed, op),

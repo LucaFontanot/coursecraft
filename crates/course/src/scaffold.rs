@@ -760,6 +760,8 @@ pub fn make_feedback_card_layer(
         offset_x: 0.0,
         offset_y: 8.0,
         blur: 24.0,
+        inner: false,
+        more: Vec::new(),
     });
     let mut icon = object(
         "feedback_icon",

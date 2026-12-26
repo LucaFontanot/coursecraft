@@ -513,6 +513,19 @@ pub(crate) const SHADOWS: [(&str, &str, f32, f32, f32); 4] = [
     ("Around", "#00000066", 0.0, 0.0, 16.0),
 ];
 
+/// Inner shadow presets, in the same terms as [`SHADOWS`].
+pub(crate) const INNER_SHADOWS: [(&str, &str, f32, f32, f32); 2] = [
+    ("Inside Top", "#00000080", 0.0, 6.0, 12.0),
+    ("Inside Around", "#00000080", 0.0, 0.0, 16.0),
+];
+
+/// Every shadow preset with whether it is an inner one.
+pub(crate) fn shadow_presets()
+-> impl Iterator<Item = ((&'static str, &'static str, f32, f32, f32), bool)> {
+    let drop = SHADOWS.into_iter().map(|preset| (preset, false));
+    drop.chain(INNER_SHADOWS.into_iter().map(|preset| (preset, true)))
+}
+
 /// Glow sizes: name and radius in slide pixels.
 pub(crate) const GLOWS: [(&str, f32); 3] = [
     ("Small glow", 6.0),
@@ -551,18 +564,20 @@ pub(crate) fn effects_menu(editor: &mut Editor, ui: &mut Ui) {
             set_style(editor, &t, json!({ "shadow": null }));
             ui.close();
         }
-        for (name, color, x, y, blur) in SHADOWS {
+        for ((name, color, x, y, blur), inner) in shadow_presets() {
             let on = t.shadow.as_ref().is_some_and(|s| {
                 s.color.0.eq_ignore_ascii_case(color)
                     && (s.offset_x - x).abs() < 0.01
                     && (s.offset_y - y).abs() < 0.01
                     && (s.blur - blur).abs() < 0.01
+                    && s.inner == inner
+                    && s.more.is_empty()
             });
             if crate::widgets::radio(ui, on, tl!(name)).clicked() {
                 set_style(
                     editor,
                     &t,
-                    json!({ "shadow": { "color": color, "offset_x": x, "offset_y": y, "blur": blur } }),
+                    json!({ "shadow": { "color": color, "offset_x": x, "offset_y": y, "blur": blur, "inner": inner } }),
                 );
                 ui.close();
             }

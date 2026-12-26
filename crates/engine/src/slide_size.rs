@@ -272,6 +272,11 @@ fn scale_shadow(shadow: &mut Shadow, m: Map) {
         MAX_SHADOW_OFFSET,
     );
     shadow.blur = clamp_len(m.len(shadow.blur), 0.0, MAX_SHADOW_BLUR);
+    for layer in &mut shadow.more {
+        layer.offset_x = clamp_len(m.len(layer.offset_x), -MAX_SHADOW_OFFSET, MAX_SHADOW_OFFSET);
+        layer.offset_y = clamp_len(m.len(layer.offset_y), -MAX_SHADOW_OFFSET, MAX_SHADOW_OFFSET);
+        layer.blur = clamp_len(m.len(layer.blur), 0.0, MAX_SHADOW_BLUR);
+    }
 }
 
 fn scale_glow(glow: &mut Glow, m: Map) {

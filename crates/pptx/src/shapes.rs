@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use coursecraft_course::{
     Align, Autofit, Color, ConnectorStyle, DashStyle, FillStyle, Glow, Glue, GradientStop, LineEnd,
     LineJoin, Object, ObjectKind, Outline, Path, PathPoint, PathStyle, Point, Rect, Shadow,
-    ShapeKind, ShapeText, TextStyle, Timing, path_frame_and_points,
+    ShadowLayer, ShapeKind, ShapeText, TextStyle, Timing, path_frame_and_points,
 };
 
 use crate::master_layout::{GroupTransform, SlideLayout, clamp_object_frame, sp_frame};
@@ -323,7 +323,7 @@ pub(crate) fn extract_gradient_fill(grad: &XmlNode, theme: &ThemePalette) -> Opt
     Some(FillStyle::Linear { angle: 0.0, stops })
 }
 
-/// `a:effectLst`'s outer shadow and glow, converted to slide pixels.
+/// `a:effectLst`'s outer and inner shadow and its glow, converted to slide pixels.
 pub(crate) fn extract_effects(
     sp_pr: &XmlNode,
     layout: SlideLayout,
@@ -332,19 +332,31 @@ pub(crate) fn extract_effects(
     let Some(effects) = sp_pr.child("effectLst") else {
         return (None, None);
     };
-    let shadow = effects.child("outerShdw").map(|shadow| {
+    let layer = |shadow: &XmlNode, inner: bool| {
         let distance = attr_f64(shadow, "dist").unwrap_or(0.0) * layout.scale;
         let direction = (attr_f64(shadow, "dir").unwrap_or(0.0) / 60_000.0).to_radians();
-        let offset_x = (distance * direction.cos()).clamp(-200.0, 200.0) as f32;
-        let offset_y = (distance * direction.sin()).clamp(-200.0, 200.0) as f32;
-        let blur =
-            (attr_f64(shadow, "blurRad").unwrap_or(0.0) * layout.scale).clamp(0.0, 100.0) as f32;
-        Shadow {
+        ShadowLayer {
             color: node_color(shadow, theme),
-            offset_x,
-            offset_y,
-            blur,
+            offset_x: (distance * direction.cos()).clamp(-200.0, 200.0) as f32,
+            offset_y: (distance * direction.sin()).clamp(-200.0, 200.0) as f32,
+            blur: (attr_f64(shadow, "blurRad").unwrap_or(0.0) * layout.scale).clamp(0.0, 100.0)
+                as f32,
+            inner,
         }
+    };
+    // A shape can have an outer and an inner shadow at once.
+    let mut layers = effects
+        .child("outerShdw")
+        .map(|node| layer(node, false))
+        .into_iter()
+        .chain(effects.child("innerShdw").map(|node| layer(node, true)));
+    let shadow = layers.next().map(|first| Shadow {
+        color: first.color,
+        offset_x: first.offset_x,
+        offset_y: first.offset_y,
+        blur: first.blur,
+        inner: first.inner,
+        more: layers.collect(),
     });
     let glow = effects.child("glow").map(|glow| Glow {
         color: node_color(glow, theme),

@@ -55,3 +55,22 @@ fn a_state_takes_and_loses_its_own_alt_text() {
     s.undo().expect("undo");
     assert_eq!(object(&s).description_in("done"), Some("Finished"));
 }
+
+#[test]
+fn several_shadows_are_set_in_one_step_and_undone_in_one() {
+    let mut s = with_shape();
+    let shadow = json!({
+        "color": "#00000080", "offset_y": 4.0, "blur": 8.0,
+        "more": [{ "color": "#FFFFFF80", "offset_y": 2.0, "blur": 2.0, "inner": true }]
+    });
+    ok(
+        &mut s,
+        "object.set_shadow",
+        json!({ "slide": "slide1", "object": "box", "shadow": shadow }),
+    );
+    let set = object(&s).shadow.clone().expect("shadow");
+    assert_eq!(set.layers().len(), 2);
+    assert!(set.more[0].inner);
+    s.undo().expect("undo");
+    assert!(object(&s).shadow.is_none());
+}

@@ -660,7 +660,7 @@ A shape or button may add `fill_style` instead of drawing its solid `fill`:
 { "type": "picture", "src": "texture.png", "mode": "stretch" }
 ```
 
-Every object may also set `opacity` (`0..=1`, omitted when 1), `shadow` (`color`, `offset_x`, `offset_y`, `blur`) and `glow` (`color`, `size`). Use the `object.set_*` commands rather than writing them inside `kind`. See [course-model.md](spec/course-model.md#opacity-fills-and-effects).
+Every object may also set `opacity` (`0..=1`, omitted when 1), `shadow` (`color`, `offset_x`, `offset_y`, `blur`, `inner`, `more`) and `glow` (`color`, `size`). Use the `object.set_*` commands rather than writing them inside `kind`. See [course-model.md](spec/course-model.md#opacity-fills-and-effects).
 
 ### Spotlights
 

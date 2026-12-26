@@ -510,7 +510,8 @@ where
     Ok(stops)
 }
 
-/// A drop shadow behind an object.
+/// An object's shadow: a drop shadow behind it, or an inner shadow inside its silhouette,
+/// with any further shadows in `more`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Shadow {
@@ -525,6 +526,64 @@ pub struct Shadow {
     /// Blur radius in slide pixels, clamped to `0..=100`.
     #[serde(default, deserialize_with = "deserialize_effect_radius")]
     pub blur: f32,
+    /// Fall inside the silhouette, from its edges, instead of behind it.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub inner: bool,
+    /// Further shadows, each drawn under the one before it. At most
+    /// [`MAX_SHADOWS_PER_OBJECT`] shadows count, this one included; the rest are dropped on load.
+    #[serde(
+        default,
+        skip_serializing_if = "Vec::is_empty",
+        deserialize_with = "deserialize_more_shadows"
+    )]
+    pub more: Vec<ShadowLayer>,
+}
+
+/// One further shadow of an object (see [`Shadow::more`]).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ShadowLayer {
+    /// Shadow colour; its alpha is used.
+    pub color: Color,
+    /// Horizontal offset in slide pixels, clamped to `-200..=200`.
+    #[serde(default, deserialize_with = "deserialize_shadow_offset")]
+    pub offset_x: f32,
+    /// Vertical offset in slide pixels, clamped to `-200..=200`.
+    #[serde(default, deserialize_with = "deserialize_shadow_offset")]
+    pub offset_y: f32,
+    /// Blur radius in slide pixels, clamped to `0..=100`.
+    #[serde(default, deserialize_with = "deserialize_effect_radius")]
+    pub blur: f32,
+    /// Fall inside the silhouette, from its edges, instead of behind it.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub inner: bool,
+}
+
+impl Shadow {
+    /// Every shadow of the object, topmost first, never more than [`MAX_SHADOWS_PER_OBJECT`].
+    #[must_use]
+    pub fn layers(&self) -> Vec<ShadowLayer> {
+        let first = ShadowLayer {
+            color: self.color.clone(),
+            offset_x: self.offset_x,
+            offset_y: self.offset_y,
+            blur: self.blur,
+            inner: self.inner,
+        };
+        std::iter::once(first)
+            .chain(self.more.iter().cloned())
+            .take(MAX_SHADOWS_PER_OBJECT)
+            .collect()
+    }
+}
+
+fn deserialize_more_shadows<'de, D>(deserializer: D) -> Result<Vec<ShadowLayer>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let mut more = Vec::<ShadowLayer>::deserialize(deserializer)?;
+    more.truncate(MAX_SHADOWS_PER_OBJECT - 1);
+    Ok(more)
 }
 
 /// An outer glow behind an object.
@@ -2323,6 +2382,9 @@ pub const MAX_SHADOW_OFFSET: f32 = 200.0;
 
 /// Largest shadow blur a file may hold, in slide pixels.
 pub const MAX_SHADOW_BLUR: f32 = 100.0;
+
+/// The most shadows one object can have, inner and outer together.
+pub const MAX_SHADOWS_PER_OBJECT: usize = 4;
 
 /// Largest glow size a file may hold, in slide pixels.
 pub const MAX_GLOW_SIZE: f32 = 100.0;

@@ -4843,6 +4843,8 @@ fn opacity_and_effects_round_trip_and_old_files_omit_them() {
             offset_x: 8.0,
             offset_y: 6.0,
             blur: 12.0,
+            inner: false,
+            more: Vec::new(),
         });
         object.glow = Some(crate::Glow {
             color: crate::Color("#2F6FEBCC".into()),
@@ -4894,6 +4896,8 @@ fn opacity_effects_and_gradient_stops_are_repaired_on_load() {
             offset_x: 999.0,
             offset_y: -999.0,
             blur: 500.0,
+            inner: false,
+            more: Vec::new(),
         });
         object.glow = Some(crate::Glow {
             color: crate::Color("#FFFFFF".into()),

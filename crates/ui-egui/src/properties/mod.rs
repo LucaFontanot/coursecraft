@@ -7,6 +7,7 @@ mod inputs;
 pub(crate) mod layer;
 pub(crate) mod media;
 mod sections;
+mod shadows;
 pub(crate) mod size;
 pub use sections::{SectionPrefs, SectionRows, show_section};
 pub(crate) use sections::{begin_section, more_link};
@@ -607,6 +608,8 @@ impl Default for PropertiesState {
                 offset_x: 4.0,
                 offset_y: 4.0,
                 blur: 8.0,
+                inner: false,
+                more: Vec::new(),
             },
             shadow_alpha: 0x80,
             glow_enabled: false,
@@ -943,6 +946,11 @@ impl PropertiesState {
         self.shadow_enabled = resolved_shadow.is_some();
         if let Some(shadow) = resolved_shadow {
             self.shadow = shadow.clone();
+        } else {
+            // Turning the shadow on starts from one plain drop shadow, not from the inner or
+            // further shadows of the object shown before.
+            self.shadow.inner = false;
+            self.shadow.more.clear();
         }
         self.shadow_alpha = parse_color(&self.shadow.color).map_or(255, |c| c.a());
         let resolved_glow = match edit_state {

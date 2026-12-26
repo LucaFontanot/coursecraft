@@ -116,7 +116,7 @@ Counted from the tables below; recount when a row changes.
 | Shape fill (solid, gradient, picture) | `object.set_fill_style` | ✅ | — |
 | Outline, joins | `object.update` | ✅ | — |
 | Quick styles / shape styles | `object.apply_style` | ✅ | — |
-| Shadow, glow | `object.set_shadow`, `object.set_glow` | ✅ | — |
+| Shadow, glow | `object.set_shadow`, `object.set_glow`; inner shadows and up to 4 shadows on one object (`shadow.inner`, `shadow.more`; Properties › Object › Effects: Inside, Add Shadow; two inner presets in Shape Effects ▾ and Picture Effects ▾; PPTX `innerShdw`) | ✅ | M60 |
 | Arrange, group, regroup, interactive button groups, align, distribute, match size | `object.*`, `object.regroup`, `group.set_interactive`, `group.update` (Home › Arrange, contextual Arrange and Align, Properties › Object, Timeline Button pill) | ✅ | — |
 | Rotate, flip | `object.set_rotation`, `object.flip` | ✅ | — |
 | X, Y, width, height | `object.update` | ✅ | — |

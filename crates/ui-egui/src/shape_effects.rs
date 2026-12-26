@@ -12,7 +12,7 @@ use egui::Ui;
 use serde_json::json;
 
 use crate::Editor;
-use crate::picture_style::{GLOWS, REFLECTIONS, SHADOWS, SOFT_EDGES};
+use crate::picture_style::{GLOWS, REFLECTIONS, SOFT_EDGES, shadow_presets};
 
 /// What the menu acts on: the selection and the look of its first member.
 struct Targets {
@@ -93,12 +93,14 @@ pub(crate) fn effects_menu(editor: &mut Editor, ui: &mut Ui) {
             run(editor, "object.set_shadow", &t, &t.all, json!({ "shadow": null }));
             ui.close();
         }
-        for (name, color, x, y, blur) in SHADOWS {
+        for ((name, color, x, y, blur), inner) in shadow_presets() {
             let on = t.shadow.as_ref().is_some_and(|s| {
                 s.color.0.eq_ignore_ascii_case(color)
                     && (s.offset_x - x).abs() < 0.01
                     && (s.offset_y - y).abs() < 0.01
                     && (s.blur - blur).abs() < 0.01
+                    && s.inner == inner
+                    && s.more.is_empty()
             });
             if crate::widgets::radio(ui, on, tl!(name)).clicked() {
                 run(
@@ -106,7 +108,7 @@ pub(crate) fn effects_menu(editor: &mut Editor, ui: &mut Ui) {
                     "object.set_shadow",
                     &t,
                     &t.all,
-                    json!({ "shadow": { "color": color, "offset_x": x, "offset_y": y, "blur": blur } }),
+                    json!({ "shadow": { "color": color, "offset_x": x, "offset_y": y, "blur": blur, "inner": inner } }),
                 );
                 ui.close();
             }

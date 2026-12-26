@@ -994,6 +994,21 @@ fn row_heights_sum(rows: &[crate::TableRow]) -> bool {
 }
 
 pub(super) fn check_shadow(cx: &mut Ctx<'_>, shadow: &crate::Shadow) {
+    if shadow.more.len() >= crate::MAX_SHADOWS_PER_OBJECT {
+        cx.err_at(
+            "more",
+            format!(
+                "an object can have at most {} shadows",
+                crate::MAX_SHADOWS_PER_OBJECT
+            ),
+        );
+    }
+    for layer in shadow.layers() {
+        check_shadow_layer(cx, &layer);
+    }
+}
+
+fn check_shadow_layer(cx: &mut Ctx<'_>, shadow: &crate::ShadowLayer) {
     if !shadow.color.is_valid() {
         cx.err_at(
             "color",

@@ -292,6 +292,8 @@ fn tri_state_overrides_and_clear_flags_round_trip_json() {
             offset_x: 2.0,
             offset_y: 4.0,
             blur: 8.0,
+            inner: false,
+            more: Vec::new(),
         }),
         glow: Some(crate::Glow {
             color: crate::Color("#2F6FEB".into()),
