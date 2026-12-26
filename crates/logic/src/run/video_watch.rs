@@ -2,12 +2,12 @@
 //! played their whole length. See "Player navigation modes" in
 //! `docs/spec/triggers.md`.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
-use coursecraft_course::{NextRequirement, Object, ObjectKind, Slide};
+use coursecraft_course::{NextRequirement, Object, ObjectKind, SeekbarBehaviour, Slide};
 
 use super::{clip_map_of, object_visible_end_ms};
-use crate::Player;
+use crate::{Effect, Player};
 
 /// How far ahead of the watched part a seek may land and still count as watching.
 /// It covers a seek back to where the learner was, not a skip.
@@ -32,6 +32,10 @@ struct VideoRun {
 pub struct VideoRuns {
     /// By slide id and object id, so a lightbox does not mix with its base slide.
     runs: BTreeMap<(String, String), VideoRun>,
+    /// Videos the host could not load in this visit, by the same ids.
+    failed: BTreeSet<(String, String)>,
+    /// Videos that became watched during the current input: slide and object id.
+    watched: Vec<(String, String)>,
     /// The learner's own timeline seek is being applied.
     pub(super) seeking: bool,
 }
@@ -39,6 +43,7 @@ pub struct VideoRuns {
 impl VideoRuns {
     pub(super) fn clear(&mut self) {
         self.runs.clear();
+        self.failed.clear();
         self.seeking = false;
     }
 }
@@ -124,13 +129,54 @@ impl<'c> Player<'c> {
         let whole = self
             .tracked_run(object)
             .is_some_and(|(_, run)| !run.skipped);
-        if whole && let Some((slide, _)) = self.base_video(object) {
-            self.st
+        if whole
+            && let Some((slide, _)) = self.base_video(object)
+            && self
+                .st
                 .videos_watched
                 .entry(slide.id.clone())
                 .or_default()
-                .insert(object.to_owned());
+                .insert(object.to_owned())
+        {
+            self.st
+                .video_runs
+                .watched
+                .push((slide.id.clone(), object.to_owned()));
         }
+    }
+
+    /// Report the videos that became watched during this input.
+    pub(super) fn flush_videos_watched(&mut self, out: &mut Vec<Effect>) {
+        for (slide, object) in self.st.video_runs.watched.drain(..) {
+            out.push(Effect::VideoWatched { slide, object });
+        }
+    }
+
+    /// The host could not load the video. It stops holding Next for this visit;
+    /// it has not ended, so nothing else happens. A video on the slide under a
+    /// lightbox can fail too.
+    pub(super) fn video_failed(&mut self, object: &str) {
+        let slide = match self.base_video(object) {
+            Some((slide, _)) => Some(slide.id.clone()),
+            None => self
+                .st
+                .lightbox
+                .as_ref()
+                .and_then(|lb| self.slides.get(lb.base_slide))
+                .filter(|slide| slide.objects.iter().any(|o| o.id == object))
+                .map(|slide| slide.id.clone()),
+        };
+        if let Some(slide) = slide {
+            self.st.video_runs.failed.insert((slide, object.to_owned()));
+        }
+    }
+
+    /// Whether the learner can move the slide back to a video whose time on it is over.
+    fn can_go_back_to_video(&self) -> bool {
+        let settings = self.effective_player();
+        settings.show_bar
+            && settings.show_seekbar
+            && self.course.player.seekbar != SeekbarBehaviour::Locked
     }
 
     /// The learner is about to seek the slide from `old` to `target`: a video
@@ -149,8 +195,9 @@ impl<'c> Player<'c> {
     /// Whether no video on the current slide still has to be watched.
     ///
     /// Only base-layer videos count: the learner may never open a layer. A hidden
-    /// video, and one whose time on the slide passed without a skip, cannot be
-    /// played any more and do not hold Next.
+    /// video, one that could not be loaded, and one whose time on the slide passed
+    /// do not hold Next: they cannot be played any more. A skipped video whose time
+    /// passed still does where the learner can seek the slide back to it.
     pub(crate) fn videos_done(&self) -> bool {
         let Some(slide) = self.current_slide() else {
             return true;
@@ -165,15 +212,19 @@ impl<'c> Player<'c> {
             {
                 return false;
             }
+            let key = (slide.id.clone(), obj.id.clone());
+            if self.st.video_runs.failed.contains(&key) {
+                return false;
+            }
+            let on_slide = object_visible_end_ms(obj, slide.duration_ms)
+                .is_none_or(|end| self.st.base.ms < end);
             let skipped = self
                 .st
                 .video_runs
                 .runs
-                .get(&(slide.id.clone(), obj.id.clone()))
+                .get(&key)
                 .is_some_and(|run| run.skipped);
-            skipped
-                || object_visible_end_ms(obj, slide.duration_ms)
-                    .is_none_or(|end| self.st.base.ms < end)
+            on_slide || (skipped && self.can_go_back_to_video())
         })
     }
 }

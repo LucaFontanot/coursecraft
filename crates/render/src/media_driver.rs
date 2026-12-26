@@ -375,7 +375,9 @@ impl MediaDriver {
     /// is reported as ended right away, so `media_ends` triggers run and a course is
     /// never stuck. On (the web player): a failure is neither ended nor forgotten. It
     /// is kept as an issue (see [`MediaDriver::issue`]), the learner gets a tap-to-play
-    /// or retry control, and `media_ends` fires only when the media really ends.
+    /// or retry control, and `media_ends` fires only when the media really ends. A
+    /// load failure is passed on as [`Input::MediaFailed`], so a video that cannot be
+    /// played stops holding Next; a blocked autoplay is not.
     pub fn set_hold_failures(&mut self, hold: bool) {
         self.hold_failures = hold;
         if !hold {
@@ -553,9 +555,9 @@ impl MediaDriver {
             .into_iter()
             .filter_map(|input| {
                 let token = match &input {
-                    Input::MediaEnded { object } | Input::MediaTime { object, .. } => {
-                        *self.plays.get(object)?
-                    }
+                    Input::MediaEnded { object }
+                    | Input::MediaFailed { object }
+                    | Input::MediaTime { object, .. } => *self.plays.get(object)?,
                     _ => 0,
                 };
                 Some(MediaSignal { input, token })
@@ -565,7 +567,10 @@ impl MediaDriver {
 
     /// Check at dequeue time. An earlier input may have replaced this play.
     pub fn current_input(&mut self, signal: MediaSignal) -> Option<Input> {
-        if let Input::MediaEnded { object } | Input::MediaTime { object, .. } = &signal.input {
+        if let Input::MediaEnded { object }
+        | Input::MediaFailed { object }
+        | Input::MediaTime { object, .. } = &signal.input
+        {
             if self.plays.get(object) != Some(&signal.token) {
                 return None;
             }
@@ -958,6 +963,9 @@ impl MediaDriver {
                 self.live.remove(object);
                 #[cfg(not(target_arch = "wasm32"))]
                 self.simulated_videos.remove(object);
+                out.push(Input::MediaFailed {
+                    object: object.to_owned(),
+                });
             }
         } else {
             self.live.remove(object);

@@ -14,7 +14,7 @@ pub struct QuizResult {
     pub status: CompletionStatus,
 }
 
-/// What the completion options have reported in this session.
+/// What the completion options have reported, in this session and earlier ones.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct TrackingReports {
     /// The variable option has reported completion.
@@ -23,8 +23,9 @@ pub struct TrackingReports {
     pub all: bool,
     /// A submitted quiz result waiting for the other options.
     pub quiz: Option<QuizResult>,
-    /// The fields above are up to date: a saved session was looked at once, or
-    /// this session has handled its first input. Hosts rebuild the player
+    /// The fields above are up to date: they were read from suspend data, an
+    /// older saved session was looked at once, or this session has handled its
+    /// first input. Suspend data holds them only when this is set. Hosts rebuild the player
     /// every frame, and a later rebuild must not guess again.
     pub(crate) settled: bool,
 }
@@ -157,7 +158,8 @@ impl Player<'_> {
     }
 
     /// Work out after a resume what the earlier session already reported, so a
-    /// relaunch does not report it twice.
+    /// relaunch does not report it twice. Only for suspend data written before
+    /// it held the reports themselves.
     pub(crate) fn restore_tracking_reports(&mut self) {
         // Nothing visited: a new player that has not started yet.
         if self.st.tracking_reports.settled || self.st.visited.is_empty() {

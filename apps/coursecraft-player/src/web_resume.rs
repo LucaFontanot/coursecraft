@@ -47,13 +47,11 @@ pub fn storage_key(course: &Course) -> String {
 }
 
 /// Whether the start gate must ask a returning learner to resume or start over:
-/// the course asks, and the restored player is past its first slide or holds an
-/// answer. Ask before the first input.
+/// the course asks, and the restored player has left the slide the course starts
+/// on or holds an answer. Ask before the first input.
 #[must_use]
 pub fn asks_to_resume(player: &Player<'_>) -> bool {
-    let state = player.state();
-    player.course().player.resume == ResumeMode::Ask
-        && (state.slide > 0 || state.visited.len() > 1 || !state.answers.is_empty())
+    player.course().player.resume == ResumeMode::Ask && player.has_progress()
 }
 
 /// In-memory [`SuspendStorage`] implementation for tests.
@@ -469,5 +467,18 @@ mod tests {
         course.player.resume = ResumeMode::Ask;
         let fresh = Player::new(&course).expect("player");
         assert!(!asks_to_resume(&fresh), "a first launch only shows Play");
+
+        // A course that starts on a later slide: neither a first launch nor a
+        // learner still on that slide has anything to resume.
+        let mut later = course.clone();
+        later.start_slide = course.slides().nth(1).map(|s| s.id.clone());
+        assert!(later.start_slide.is_some());
+        let mut player = Player::new(&later).expect("player");
+        assert_eq!(player.state().slide, 1);
+        assert!(!asks_to_resume(&player));
+        player.handle(&Input::Start);
+        assert!(!asks_to_resume(&player));
+        player.handle(&Input::Previous);
+        assert!(asks_to_resume(&player));
     }
 }

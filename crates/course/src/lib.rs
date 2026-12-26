@@ -1773,3 +1773,5 @@ mod tests;
 mod u19_state_src_tests;
 #[cfg(test)]
 mod u21_lms_status_tests;
+#[cfg(test)]
+mod watched_videos_tests;

@@ -511,6 +511,7 @@ impl<'c> Player<'c> {
         let attempts_before = self.st.quiz_attempts;
         let mut sink = trace.map(|trace| TraceSink { input, trace });
         self.handle_into_inner(input, out, sink.as_mut());
+        self.flush_videos_watched(out);
         self.evaluate_tracking(out_start, attempts_before, out);
         // Both hosts may rebuild focus after several inputs. Associate the
         // opener with the dispatch that actually showed this dialog.
@@ -720,6 +721,10 @@ impl<'c> Player<'c> {
                 }
                 self.fire_final_cues_on_media_ended(object, &mut q, out);
                 self.finish_media(object, &mut q);
+            }
+            Input::MediaFailed { object } => {
+                self.video_failed(object);
+                return;
             }
             Input::MediaTime { object, at_ms } => {
                 if !self.media_time(object, *at_ms, &mut q, out) {

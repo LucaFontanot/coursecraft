@@ -207,3 +207,60 @@ fn other_rules_record_nothing() {
     assert!(p.state().videos_watched.is_empty());
     assert_eq!(encode_suspend(&c, p.state()), before);
 }
+
+#[test]
+fn a_video_that_cannot_be_loaded_does_not_hold_next() {
+    let c = course(json!([video("a", true), video("b", true)]));
+    let mut p = started(&c);
+    let fx = p.handle(&Input::MediaFailed { object: "a".into() });
+    assert!(fx.is_empty(), "{fx:?}");
+    assert!(!p.can_next(), "b still has to play");
+    end(&mut p, "b");
+    assert!(p.can_next());
+    assert!(
+        !p.state().videos_watched["s1"].contains("a"),
+        "it was not watched"
+    );
+    // Hosts rebuild the player every frame.
+    let p = Player::resume(&c, p.into_state()).expect("same state");
+    assert!(p.can_next());
+}
+
+#[test]
+fn a_watched_video_is_an_effect_once() {
+    let c = course(json!([video("a", true)]));
+    let mut p = started(&c);
+    let watched = |fx: &[Effect]| {
+        fx.iter()
+            .filter(|e| matches!(e, Effect::VideoWatched { slide, object } if slide == "s1" && object == "a"))
+            .count()
+    };
+    let fx = p.handle(&Input::MediaEnded { object: "a".into() });
+    assert_eq!(watched(&fx), 1);
+    play(&mut p, "a");
+    let fx = p.handle(&Input::MediaEnded { object: "a".into() });
+    assert_eq!(watched(&fx), 0);
+}
+
+#[test]
+fn a_skipped_video_that_cannot_be_played_again_does_not_hold_next() {
+    let mut timed = video("a", true);
+    timed["timing"] = json!({ "start_ms": 0, "end_ms": 6000 });
+    for (locked, bar, free_after) in [
+        (false, true, false),
+        (true, true, true),
+        (false, false, true),
+    ] {
+        let mut c = course(json!([timed.clone()]));
+        if locked {
+            c.player.seekbar = coursecraft_course::SeekbarBehaviour::Locked;
+        }
+        c.player.show_bar = bar;
+        let mut p = started(&c);
+        seek(&mut p, "a", 50_000);
+        p.handle(&Input::Tick { ms: 2000 });
+        assert!(!p.can_next(), "still on the slide");
+        p.handle(&Input::Tick { ms: 5000 });
+        assert_eq!(p.can_next(), free_after, "locked {locked}, bar {bar}");
+    }
+}

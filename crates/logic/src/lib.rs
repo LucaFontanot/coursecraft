@@ -680,6 +680,12 @@ pub enum Input {
     MediaEnded {
         object: String,
     },
+    /// The host could not load the media of `object` and offers a retry instead
+    /// of reporting its end. The video stops holding Next (`next_requires:
+    /// media_ends`); no event fires. Not for a play the browser only blocked.
+    MediaFailed {
+        object: String,
+    },
     /// A video's playback position, in milliseconds from the start of the
     /// clip. Hosts report it each frame while the video is playing.
     MediaTime {
@@ -983,6 +989,12 @@ pub enum Effect {
     },
     /// A zoomable picture opened enlarged over the slide.
     ZoomOpened {
+        object: String,
+    },
+    /// A video that Next waits for (`next_requires: media_ends`) has now been
+    /// watched to its end. The learner's saved progress changed.
+    VideoWatched {
+        slide: String,
         object: String,
     },
     /// The enlarged picture closed.
@@ -1559,13 +1571,13 @@ pub struct PlayerState {
     /// styling. Never written to suspend data; cleared by a course restart.
     #[serde(skip)]
     pub visited_links: std::collections::HashSet<Link>,
-    /// Runtime-only: whether automatic `slides_viewed` tracking has already reported completion.
-    /// Never written to suspend data.
+    /// Whether automatic `slides_viewed` tracking has already reported completion.
+    /// In suspend data; worked out again for data that does not hold it.
     #[serde(default, skip_serializing)]
     pub slides_tracking_reported: bool,
-    /// Runtime-only: what the variable option and the "all options" rule have
-    /// reported, and a quiz result waiting for the other options. Never written
-    /// to suspend data; `finish_resume` works it out again.
+    /// What the variable option and the "all options" rule have reported, and a
+    /// quiz result waiting for the other options. In suspend data;
+    /// `finish_resume` works it out again for data that does not hold it.
     #[serde(skip)]
     pub tracking_reports: TrackingReports,
     /// Runtime-only: `(dialog_layer_id, object_id)` from the click input that
@@ -2072,7 +2084,8 @@ impl<'c> Player<'c> {
                     .collect();
             p.st.timeline_completed.extend(earlier);
         }
-        if let Some(threshold) = p.slides_viewed_threshold()
+        if !p.st.tracking_reports.settled
+            && let Some(threshold) = p.slides_viewed_threshold()
             && p.visited_play_slides() >= threshold
         {
             p.st.slides_tracking_reported = true;
@@ -2080,6 +2093,17 @@ impl<'c> Player<'c> {
         p.restore_tracking_reports();
         p.refresh_slide_cache();
         Ok(p)
+    }
+
+    /// Whether a restored learner has got anywhere: past the slide the course
+    /// starts on, on to a second slide, or to an answer. False for a new player.
+    #[must_use]
+    pub fn has_progress(&self) -> bool {
+        !self.st.visited.is_empty()
+            && (self.st.visited.len() > 1
+                || !self.st.answers.is_empty()
+                || self.st.slide
+                    != crate::draw::expanded_start(self.course, &self.slides, self.st.draw_seed))
     }
 
     pub(crate) fn slides_viewed_threshold(&self) -> Option<usize> {

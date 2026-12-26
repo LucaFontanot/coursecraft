@@ -729,6 +729,13 @@ impl TrackingSettings {
             + usize::from(self.variable.is_some())
     }
 
+    /// Whether what was reported so far is progress to save at once: a quiz result
+    /// can wait for the other options, or a variable reported completion.
+    #[must_use]
+    pub fn reports_are_progress(&self) -> bool {
+        self.rule == TrackingRule::All || self.variable.is_some()
+    }
+
     /// Whether an option that carries no score (slides viewed or a variable) is enabled.
     #[must_use]
     pub fn completes_without_score(&self) -> bool {

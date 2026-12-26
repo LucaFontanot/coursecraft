@@ -26,7 +26,12 @@
 //! 11. `videos_watched`, only when there are any (the data ends after the answers
 //!     otherwise, as it did before this section existed): varint count of slides, then
 //!     for each: slide index (varint), varint count of videos, and [`video_key`] of
-//!     each video's object id (u16 LE).
+//!     each video's object id (u16 LE). The count is 0 only when section 12 follows.
+//! 12. `reports`, only once the course has handled an input: a flags byte (bit 0 the
+//!     slides-viewed option reported, bit 1 the variable option, bit 2 the `all` rule,
+//!     bit 3 a quiz result waits). With bit 3: `raw`, `max` and `percent` (varints) and
+//!     the status byte (0 passed, 1 failed, 2 completed). Data without this section
+//!     has its reports worked out from the rest of the progress on resume.
 //!
 //! # Reading
 //!
@@ -53,7 +58,12 @@ use super::{
     index_to_group_state, index_to_state, rebuild_initial_states, slide_interactive_groups,
     slide_objects, state_to_index,
 };
-use crate::{Answer, PlayerState};
+use crate::{Answer, CompletionStatus, PlayerState, QuizResult, TrackingReports};
+
+const SLIDES_REPORTED: u8 = 1;
+const VARIABLE_REPORTED: u8 = 1 << 1;
+const ALL_REPORTED: u8 = 1 << 2;
+const QUIZ_WAITS: u8 = 1 << 3;
 
 /// What importing progress saved by another build kept and dropped.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -395,7 +405,9 @@ pub(super) fn encode(course: &Course, st: &PlayerState) -> String {
             (!keys.is_empty()).then_some((i, keys))
         })
         .collect();
-    if !videos.is_empty() {
+    // A session that has not started has nothing to say about its reports.
+    let reports = st.tracking_reports.settled;
+    if reports || !videos.is_empty() {
         encode_varint(videos.len() as u64, &mut buf);
         for (i, keys) in videos {
             encode_varint(i as u64, &mut buf);
@@ -406,7 +418,41 @@ pub(super) fn encode(course: &Course, st: &PlayerState) -> String {
         }
     }
 
+    if reports {
+        push_reports(&mut buf, st);
+    }
+
     format!("{SUSPEND_PREFIX}{}", encode_base64url(&buf))
+}
+
+/// What the completion options reported, and the quiz result that waits.
+fn push_reports(buf: &mut Vec<u8>, st: &PlayerState) {
+    let reports = &st.tracking_reports;
+    let status = |held: &QuizResult| match held.status {
+        CompletionStatus::Passed => Some(0),
+        CompletionStatus::Failed => Some(1),
+        CompletionStatus::Completed => Some(2),
+        CompletionStatus::Incomplete => None,
+    };
+    let held = reports.quiz.and_then(|held| Some((held, status(&held)?)));
+    let mut flags = 0;
+    for (set, bit) in [
+        (st.slides_tracking_reported, SLIDES_REPORTED),
+        (reports.variable, VARIABLE_REPORTED),
+        (reports.all, ALL_REPORTED),
+        (held.is_some(), QUIZ_WAITS),
+    ] {
+        if set {
+            flags |= bit;
+        }
+    }
+    buf.push(flags);
+    if let Some((held, status)) = held {
+        encode_varint(u64::from(held.raw), buf);
+        encode_varint(u64::from(held.max), buf);
+        encode_varint(u64::from(held.percent), buf);
+        buf.push(status);
+    }
 }
 
 /// One saved slide's object states: slide index, layout key, (object, state) indices.
@@ -424,6 +470,8 @@ struct Saved {
     variables: Vec<(u32, Value)>,
     answers: Vec<(usize, u16, Answer)>,
     videos: Vec<(usize, Vec<u16>)>,
+    /// Whether the slides-viewed option reported, and the other reports.
+    reports: Option<(bool, TrackingReports)>,
 }
 
 impl Cursor<'_> {
@@ -555,8 +603,8 @@ fn read_saved(raw: &[u8]) -> Result<Saved, SuspendError> {
     let mut videos = Vec::new();
     if !c.is_empty() {
         let count = c.read_bounded_count()?;
-        if count == 0 {
-            // The section is never written empty.
+        if count == 0 && c.is_empty() {
+            // Written empty only in front of the reports.
             return Err(SuspendError::TrailingBytes);
         }
         for _ in 0..count {
@@ -569,6 +617,11 @@ fn read_saved(raw: &[u8]) -> Result<Saved, SuspendError> {
             videos.push((slide, keys));
         }
     }
+    let reports = if c.is_empty() {
+        None
+    } else {
+        Some(read_reports(&mut c)?)
+    };
     if !c.is_empty() {
         return Err(SuspendError::TrailingBytes);
     }
@@ -583,7 +636,44 @@ fn read_saved(raw: &[u8]) -> Result<Saved, SuspendError> {
         variables,
         answers,
         videos,
+        reports,
     })
+}
+
+fn read_reports(c: &mut Cursor<'_>) -> Result<(bool, TrackingReports), SuspendError> {
+    let flags = c.read_byte()?;
+    if flags & !(SLIDES_REPORTED | VARIABLE_REPORTED | ALL_REPORTED | QUIZ_WAITS) != 0 {
+        return Err(SuspendError::CorruptData);
+    }
+    let quiz = if flags & QUIZ_WAITS == 0 {
+        None
+    } else {
+        let raw = c.read_u32_varint()?;
+        let max = c.read_u32_varint()?;
+        let percent = u8::try_from(c.read_u32_varint()?)
+            .ok()
+            .filter(|percent| *percent <= 100)
+            .ok_or(SuspendError::CorruptData)?;
+        let status = match c.read_byte()? {
+            0 => CompletionStatus::Passed,
+            1 => CompletionStatus::Failed,
+            2 => CompletionStatus::Completed,
+            _ => return Err(SuspendError::CorruptData),
+        };
+        Some(QuizResult {
+            raw,
+            max,
+            percent,
+            status,
+        })
+    };
+    let reports = TrackingReports {
+        variable: flags & VARIABLE_REPORTED != 0,
+        all: flags & ALL_REPORTED != 0,
+        quiz,
+        settled: true,
+    };
+    Ok((flags & SLIDES_REPORTED != 0, reports))
 }
 
 /// Pair saved slide keys with the current play order: each saved slide takes the
@@ -746,6 +836,16 @@ pub(super) fn decode(
         if !watched.is_empty() {
             st.videos_watched.insert(slide.id.clone(), watched);
         }
+    }
+
+    if let Some((slides_viewed, mut reports)) = saved.reports {
+        // This build may no longer hold a quiz result back.
+        let tracking = &course.tracking;
+        if tracking.rule != coursecraft_course::TrackingRule::All || tracking.quiz.is_none() {
+            reports.quiz = None;
+        }
+        st.slides_tracking_reported = slides_viewed;
+        st.tracking_reports = reports;
     }
 
     super::clean_resumed_drop_states(&slides, &mut st);

@@ -32,6 +32,8 @@ mod lti_tests;
 #[cfg(test)]
 mod marker_tests;
 #[cfg(test)]
+mod progress_tests;
+#[cfg(test)]
 mod tests;
 
 pub use api::CmiApi;

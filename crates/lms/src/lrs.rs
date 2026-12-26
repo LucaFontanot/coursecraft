@@ -342,8 +342,10 @@ impl XapiBridge {
                     percent, status, ..
                 } => {
                     self.handle_score(api, *percent, *status, &duration);
+                    durable_changed |= course.tracking.reports_are_progress();
                 }
                 Effect::Completion { status } => {
+                    durable_changed |= course.tracking.reports_are_progress();
                     if !matches!(status, CompletionStatus::Incomplete) {
                         self.ensure_completed(api, &duration);
                     }
@@ -353,6 +355,7 @@ impl XapiBridge {
                 | Effect::VariableChanged { .. }
                 | Effect::LightboxOpened { .. }
                 | Effect::LightboxClosed { .. }
+                | Effect::VideoWatched { .. }
                 | Effect::Restarted => {
                     durable_changed = true;
                 }

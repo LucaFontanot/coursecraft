@@ -254,3 +254,107 @@ fn a_held_quiz_result_survives_a_relaunch() {
     let mut p = relaunch(&c, &p);
     assert!(completions(&p.handle(&Input::Start)).is_empty());
 }
+
+#[test]
+fn a_retry_with_partial_answers_does_not_come_back_as_a_result() {
+    let c = course(serde_json::json!({
+        "rule": "all", "slides_viewed": { "mode": "all" }, "quiz": {}
+    }));
+    let mut p = Player::new(&c).expect("player");
+    p.handle(&Input::Start);
+    answer(&mut p, "b");
+    // A failed result, then a retry and an answer that was not submitted as a result.
+    p.st.tracking_reports.forget_unpassed_quiz();
+    p.handle(&Input::Next);
+    let mut p = relaunch(&c, &p);
+    assert!(p.state().tracking_reports.quiz.is_none());
+    p.handle(&Input::Start);
+    assert!(
+        completions(&p.handle(&Input::Next)).is_empty(),
+        "nothing was submitted since the retry"
+    );
+}
+
+#[test]
+fn a_held_pass_survives_a_retry_and_a_relaunch() {
+    let c = course(serde_json::json!({
+        "rule": "all", "slides_viewed": { "mode": "all" }, "quiz": {}
+    }));
+    let mut p = Player::new(&c).expect("player");
+    p.handle(&Input::Start);
+    answer(&mut p, "a");
+    // What a retry leaves: the pass is kept, the answers are gone.
+    p.st.tracking_reports.forget_unpassed_quiz();
+    p.st.answers.clear();
+    p.handle(&Input::Next);
+    let mut p = relaunch(&c, &p);
+    p.handle(&Input::Start);
+    let fx = p.handle(&Input::Next);
+    assert_eq!(completions(&fx), vec![CompletionStatus::Passed]);
+    assert_eq!(scores(&fx), vec![(100, CompletionStatus::Passed)]);
+}
+
+#[test]
+fn data_without_the_reports_is_read_as_before() {
+    let c = course(serde_json::json!({
+        "rule": "all", "slides_viewed": { "mode": "all" }, "quiz": {}
+    }));
+    let mut p = Player::new(&c).expect("player");
+    p.handle(&Input::Start);
+    answer(&mut p, "a");
+    let mut state = p.state().clone();
+    state.tracking_reports = crate::TrackingReports::default();
+    let saved = crate::encode_suspend(&c, &state);
+    assert!(saved.len() < crate::encode_suspend(&c, p.state()).len());
+    let state = crate::decode_suspend(&c, &saved).expect("decode");
+    let p = Player::resume(&c, state).expect("resume");
+    assert_eq!(
+        p.state().tracking_reports.quiz.map(|held| held.status),
+        Some(CompletionStatus::Passed)
+    );
+}
+
+#[test]
+fn a_rule_the_learner_already_meets_reports_on_the_next_start() {
+    let old = course(serde_json::json!({}));
+    let mut p = Player::new(&old).expect("player");
+    p.handle(&Input::Start);
+    p.handle(&Input::Next);
+    p.handle(&click("set"));
+    p.handle(&Input::Next);
+    let saved = crate::encode_suspend(&old, p.state());
+    for tracking in [
+        serde_json::json!({ "slides_viewed": { "mode": "all" } }),
+        serde_json::json!({ "variable": "done" }),
+        serde_json::json!({ "rule": "all", "slides_viewed": { "mode": "all" }, "variable": "done" }),
+    ] {
+        let new = course(tracking);
+        let state = crate::decode_suspend(&new, &saved).expect("decode");
+        let mut p = Player::resume(&new, state).expect("resume");
+        // The host rebuilds the player while its start screen is up.
+        p = next_frame(&new, p);
+        assert_eq!(
+            completions(&p.handle(&Input::Start)),
+            vec![CompletionStatus::Completed]
+        );
+        let mut p = relaunch(&new, &p);
+        assert!(completions(&p.handle(&Input::Start)).is_empty());
+    }
+}
+
+#[test]
+fn a_variable_reported_and_false_at_close_does_not_report_twice() {
+    let c = course(serde_json::json!({ "variable": "done" }));
+    let mut p = Player::new(&c).expect("player");
+    p.handle(&Input::Start);
+    p.handle(&Input::Next);
+    assert_eq!(completions(&p.handle(&click("set"))).len(), 1);
+    let set = |value| Input::SetVariable {
+        variable: "done".into(),
+        value: coursecraft_course::Value::Bool(value),
+    };
+    assert!(completions(&p.handle(&set(false))).is_empty());
+    let mut p = relaunch(&c, &p);
+    assert!(completions(&p.handle(&Input::Start)).is_empty());
+    assert!(completions(&p.handle(&click("set"))).is_empty());
+}

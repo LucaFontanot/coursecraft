@@ -525,6 +525,9 @@ pub struct LmsBridge {
     /// The score the LMS held when the course was started from the beginning
     /// although there was saved progress. A lower one is not written over it.
     held_score: Option<f64>,
+    /// The LMS held a completion when the course was started from the beginning.
+    /// A failed or incomplete result of the new run is not written over it.
+    held_completion: bool,
     /// Next `cmi.interactions.n` index, or `None` when reporting is unavailable.
     interaction_index: Option<u64>,
     /// Interaction IDs already emitted in this session, to prevent collisions.
@@ -685,7 +688,8 @@ impl LmsBridge {
 
         let suspend_data = api.get_value(self.mapping.suspend_key);
         let never = course.player.resume == coursecraft_course::ResumeMode::Never;
-        if never && !suspend_data.is_empty() {
+        if never {
+            // Also without saved progress: a result can outlive it.
             self.start_over(api);
         }
         if never || suspend_data.is_empty() {
@@ -731,11 +735,13 @@ impl LmsBridge {
     /// the course never resumes, or the learner turned it down (call this before
     /// the fresh player's first input). The new attempt replaces the progress,
     /// but the result the LMS holds is not lowered: `start` has read the status,
-    /// and this reads the score.
+    /// and this reads the score. A failed quiz then does not replace a completion,
+    /// which it may do on a launch that resumes.
     pub fn start_over(&mut self, api: &mut impl CmiApi) {
         if !self.active || self.finished {
             return;
         }
+        self.held_completion = self.ever_completed;
         self.held_score = api
             .get_value(self.mapping.score.raw)
             .trim()
@@ -773,10 +779,12 @@ impl LmsBridge {
                     percent, status, ..
                 } => {
                     self.handle_score(api, *percent, *status, &mut last_status, &mut warnings);
+                    durable_changed |= course.tracking.reports_are_progress();
                     needs_commit = true;
                 }
                 Effect::Completion { status } => {
                     self.handle_completion(api, *status, &mut last_status, &mut warnings);
+                    durable_changed |= course.tracking.reports_are_progress();
                     needs_commit = true;
                 }
                 Effect::SlideEntered { slide } => {
@@ -810,6 +818,11 @@ impl LmsBridge {
                 // The fresh progress replaces the saved one at once. A status or score
                 // already reported stays: SCORM cannot take a completion back.
                 Effect::Restarted => {
+                    durable_changed = true;
+                    needs_commit = true;
+                }
+                // Next opens for good on this slide.
+                Effect::VideoWatched { .. } => {
                     durable_changed = true;
                     needs_commit = true;
                 }
@@ -949,7 +962,7 @@ impl LmsBridge {
             }
             Standard::Scorm2004 => !(self.ever_completed && status == CompletionStatus::Incomplete),
         };
-        if allow_status_write {
+        if allow_status_write && !self.lowers_held_completion(status) {
             self.mapping
                 .write_status(api, status, last_status, warnings, self.lms_status);
             self.raise_scorm12_rank(status);
@@ -991,6 +1004,22 @@ impl LmsBridge {
         }
     }
 
+    /// Whether `status` would take back the completion held when the course was
+    /// started from the beginning.
+    fn lowers_held_completion(&self, status: CompletionStatus) -> bool {
+        self.held_completion
+            && match self.mapping.standard {
+                Standard::Scorm12 => matches!(
+                    map_status(status, self.lms_status),
+                    LessonStatus::Failed | LessonStatus::Incomplete
+                ),
+                Standard::Scorm2004 => matches!(
+                    status,
+                    CompletionStatus::Failed | CompletionStatus::Incomplete
+                ),
+            }
+    }
+
     fn raise_scorm12_rank(&mut self, status: CompletionStatus) {
         if self.mapping.standard == Standard::Scorm12 {
             let rank = scorm12_rank(map_status(status, self.lms_status), self.lms_status);
@@ -1026,7 +1055,7 @@ impl LmsBridge {
             }
             Standard::Scorm2004 => self.ever_completed && status == CompletionStatus::Incomplete,
         };
-        if downgrade {
+        if downgrade || self.lowers_held_completion(status) {
             return;
         }
         self.mapping
