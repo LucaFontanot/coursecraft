@@ -16,6 +16,9 @@ coursecraft-media.workspace = true
 coursecraft-open-fonts = { workspace = true, features = ["bundled"] }
 coursecraft-publish.workspace = true
 coursecraft-render.workspace = true
+coursecraft-strict-lms.workspace = true
+egui.workspace = true
+zip.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
@@ -24,3 +27,7 @@ base64.workspace = true
 
 [lints]
 workspace = true
+
+[dev-dependencies]
+coursecraft-scorm.workspace = true
+coursecraft-xapi.workspace = true

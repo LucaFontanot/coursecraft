@@ -5099,3 +5099,27 @@ fn m109_s5_native_transcoder_encodes_cut_video_when_default_cache_dir_is_none() 
     assert_eq!(encoded.ext, "mp4");
     assert!(!encoded.bytes.is_empty());
 }
+
+#[test]
+fn check_package_exits_1_and_prints_the_findings_as_text_or_json() {
+    let dir = scratch_dir("test-check-package");
+    let zip = dir.join("not-a-package.zip");
+    std::fs::write(&zip, b"not a zip").expect("write");
+
+    let mut out = Vec::new();
+    let code = crate::run_check_package(&zip, false, &mut out).expect("run");
+    assert_eq!(code, ExitCode::FAILURE);
+    let text = String::from_utf8(out).expect("utf8");
+    assert!(text.starts_with("not ready"), "{text}");
+    assert!(text.contains("PKG-NOT-ZIP"), "{text}");
+
+    let mut out = Vec::new();
+    crate::run_check_package(&zip, true, &mut out).expect("run json");
+    let report: serde_json::Value = serde_json::from_slice(&out).expect("json");
+    assert_eq!(report["ready"], false);
+    assert_eq!(report["findings"][0]["rule"], "PKG-NOT-ZIP");
+
+    let docs_cli = include_str!("../../../docs/cli.md");
+    assert!(docs_cli.contains("check-package <zip>"));
+    assert!(docs_cli.contains("`package_check`"));
+}

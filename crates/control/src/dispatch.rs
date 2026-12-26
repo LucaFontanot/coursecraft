@@ -415,6 +415,18 @@ pub fn dispatch(host: &mut dyn ControlHost, request: &Json, expected_token: &str
 
         "render.slide" => handle_render_slide(host, p_map, &id),
 
+        "render.contact_sheet" => handle_contact_sheet(host, &id),
+
+        "package.check" => {
+            let Some(path) = p_map.get("path").and_then(Json::as_str) else {
+                return error(id, CODE_INVALID_PARAMS, "missing file path");
+            };
+            match serde_json::to_value(crate::package_check::check_package_file(Path::new(path))) {
+                Ok(v) => success(id, v),
+                Err(e) => error(id, CODE_ENGINE_ERROR, &e.to_string()),
+            }
+        }
+
         _ => error(id, CODE_METHOD_NOT_FOUND, "method not found"),
     }
 }
@@ -700,7 +712,21 @@ fn handle_render_slide(
         .map(|s| s.title.clone())
         .unwrap_or_default();
 
+    let phone = match optional_str_param(p_map, "device", id) {
+        Ok(Some("phone")) => true,
+        Ok(Some("desktop")) | Ok(None) => false,
+        Ok(Some(other)) => {
+            return error(
+                id.clone(),
+                CODE_INVALID_PARAMS,
+                &format!("unknown device '{other}'; expected 'desktop' or 'phone'"),
+            );
+        }
+        Err(e) => return e,
+    };
+
     let width = match p_map.get("width") {
+        None | Some(Json::Null) if phone => coursecraft_render::PHONE_VIEWPORT.0,
         None | Some(Json::Null) => coursecraft_render::DEFAULT_RENDER_WIDTH,
         Some(w_val) => {
             let Some(w) = w_val.as_u64() else {
@@ -750,19 +776,38 @@ fn handle_render_slide(
         Err(e) => return e,
     };
 
-    let opts = coursecraft_render::RenderOptions {
-        width,
-        mode,
-        layers,
-        at_ms,
+    let rendered = if phone {
+        if p_map.get("mode").and_then(Json::as_str) == Some("authoring")
+            || !layers.is_empty()
+            || at_ms.is_some()
+        {
+            return error(
+                id.clone(),
+                CODE_INVALID_PARAMS,
+                "device 'phone' draws the learner player: leave out mode 'authoring', layers and at_ms",
+            );
+        }
+        match phone_picture(host, &slide_id, width) {
+            Some(rendered) => rendered,
+            None => {
+                return error(
+                    id.clone(),
+                    CODE_INVALID_PARAMS,
+                    "width is too large for device 'phone': the picture would be over 4096 high",
+                );
+            }
+        }
+    } else {
+        let opts = coursecraft_render::RenderOptions {
+            width,
+            mode,
+            layers,
+            at_ms,
+        };
+        coursecraft_render::render_slide_rgba(host.course(), &slide_id, &opts, host.media())
     };
 
-    let img = match coursecraft_render::render_slide_rgba(
-        host.course(),
-        &slide_id,
-        &opts,
-        host.media(),
-    ) {
+    let img = match rendered {
         Ok(img) => img,
         Err(coursecraft_render::RenderError::SlideNotFound(msg)) => {
             return error(
@@ -818,6 +863,57 @@ fn handle_render_slide(
             }),
         )
     }
+}
+
+/// The learner player showing `slide_id` on an upright phone, `width` pixels
+/// wide. `None` when the picture would be too high.
+fn phone_picture(
+    host: &dyn ControlHost,
+    slide_id: &str,
+    width: u32,
+) -> Option<Result<coursecraft_render::RgbaImage, coursecraft_render::RenderError>> {
+    let (view_w, view_h) = coursecraft_render::PHONE_VIEWPORT;
+    let scale = width.max(coursecraft_render::MIN_RENDER_WIDTH) as f32 / view_w as f32;
+    if view_h as f32 * scale > coursecraft_render::MAX_RENDER_WIDTH as f32 {
+        return None;
+    }
+    Some(coursecraft_render::snapshot_player(
+        host.course().clone(),
+        Some(slide_id),
+        host.media(),
+        (view_w, view_h),
+        scale,
+        coursecraft_render::PlayerSnapshotSelect::Playing,
+    ))
+}
+
+/// Every slide small on one picture, with the list of what is on it.
+fn handle_contact_sheet(host: &dyn ControlHost, id: &Json) -> Json {
+    let sheet = match crate::contact_sheet::contact_sheet(host.course(), host.media()) {
+        Ok(sheet) => sheet,
+        Err(e) => return error(id.clone(), CODE_ENGINE_ERROR, &e.to_string()),
+    };
+    let png = match coursecraft_render::encode_png(&sheet.image) {
+        Ok(bytes) => bytes,
+        Err(e) => return error(id.clone(), CODE_ENGINE_ERROR, &e.to_string()),
+    };
+    let slides: Vec<Json> = sheet
+        .slides
+        .iter()
+        .map(|(number, slide, title)| {
+            serde_json::json!({ "number": number, "id": slide, "title": title })
+        })
+        .collect();
+    success(
+        id.clone(),
+        serde_json::json!({
+            "width": sheet.image.width,
+            "height": sheet.image.height,
+            "png_base64": encode_base64(&png),
+            "slides": slides,
+            "left_out": sheet.left_out,
+        }),
+    )
 }
 
 /// Standard RFC 4648 base64 encoding.

@@ -288,7 +288,12 @@ pub fn all_tools() -> Vec<ToolDef> {
                     },
                     "width": {
                         "type": "integer",
-                        "description": "Width in pixels (default 960, clamp 16..=4096)"
+                        "description": "Width in pixels (default 960, clamp 16..=4096; on a phone default 390, at most 1892)"
+                    },
+                    "device": {
+                        "type": "string",
+                        "enum": ["desktop", "phone"],
+                        "description": "desktop (default) draws the slide; phone draws the learner player on a 390x844 phone held upright, halfway through the slide, and takes no mode authoring, layers or at_ms"
                     },
                     "mode": {
                         "type": "string",
@@ -305,6 +310,25 @@ pub fn all_tools() -> Vec<ToolDef> {
                         "description": "Timestamp in milliseconds to tick to in player mode (default: slide duration)"
                     }
                 }
+            }),
+        },
+        ToolDef {
+            name: "package_check",
+            description: "Check that a published zip is ready for an LMS: the standard is found by itself, then the manifest, launch page, listed files, media and paths are checked. Returns {ready, standard, files, unpacked_bytes, findings: [{severity, rule, element, message}]}; only an error makes it not ready.",
+            input_schema: serde_json::json!({
+                "type": "object",
+                "properties": {
+                    "path": { "type": "string", "description": "Filesystem path of the zip" }
+                },
+                "required": ["path"]
+            }),
+        },
+        ToolDef {
+            name: "contact_sheet",
+            description: "One picture of the whole course: every slide drawn small in rows, with its number and title, and the list of slide ids. Very long courses are cut off and the count left out is given.",
+            input_schema: serde_json::json!({
+                "type": "object",
+                "properties": {}
             }),
         },
     ]
@@ -536,6 +560,43 @@ pub fn call_tool(
             backend.call("comments.import", params).map(as_text_content)
         }
 
+        "package_check" => {
+            let path = args
+                .get("path")
+                .and_then(Json::as_str)
+                .ok_or_else(|| "missing argument 'path'".to_string())?;
+            backend
+                .call("package.check", serde_json::json!({ "path": path }))
+                .map(as_text_content)
+        }
+
+        "contact_sheet" => {
+            let res = backend.call("render.contact_sheet", serde_json::json!({}))?;
+            let data = res["png_base64"]
+                .as_str()
+                .ok_or_else(|| "missing png_base64 in render response".to_string())?;
+            let mut text = String::new();
+            for slide in res["slides"].as_array().into_iter().flatten() {
+                text.push_str(&format!(
+                    "{}. {} \u{2014} {}\n",
+                    slide["number"],
+                    slide["id"].as_str().unwrap_or_default(),
+                    slide["title"].as_str().unwrap_or_default()
+                ));
+            }
+            if let Some(left_out) = res["left_out"].as_u64().filter(|n| *n > 0) {
+                text.push_str(&format!("{left_out} more slides not shown\n"));
+            }
+            Ok(vec![
+                serde_json::json!({
+                    "type": "image",
+                    "data": data,
+                    "mimeType": "image/png",
+                }),
+                serde_json::json!({ "type": "text", "text": text }),
+            ])
+        }
+
         "render_preview" => {
             let mut params = serde_json::Map::new();
             if let Some(slide) = args.get("slide")
@@ -543,11 +604,20 @@ pub fn call_tool(
             {
                 params.insert("slide".to_string(), slide.clone());
             }
+            let phone = args.get("device").and_then(Json::as_str) == Some("phone");
+            if let Some(device) = args.get("device")
+                && !device.is_null()
+            {
+                params.insert("device".to_string(), device.clone());
+            }
+            // A phone picture has its own size and is always the player.
             let width = if let Some(w) = args.get("width")
                 && !w.is_null()
             {
                 params.insert("width".to_string(), w.clone());
                 w.as_u64().unwrap_or(960)
+            } else if phone {
+                390
             } else {
                 params.insert("width".to_string(), Json::Number(960.into()));
                 960
@@ -558,6 +628,8 @@ pub fn call_tool(
             {
                 params.insert("mode".to_string(), m.clone());
                 m.as_str().unwrap_or("authoring")
+            } else if phone {
+                "phone player"
             } else {
                 params.insert("mode".to_string(), Json::String("authoring".to_string()));
                 "authoring"

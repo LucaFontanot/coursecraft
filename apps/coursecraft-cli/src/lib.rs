@@ -128,6 +128,14 @@ enum Cmd {
         #[arg(long)]
         json: bool,
     },
+    /// Check that a published zip is ready for an LMS: the standard is found by
+    /// itself, then the manifest, launch page, files and paths; exits 1 when not.
+    CheckPackage {
+        zip: PathBuf,
+        /// Print the report as one JSON object.
+        #[arg(long)]
+        json: bool,
+    },
     /// Automatically test pass, fail, resume and LMS reporting for a course; exits 1 on failure.
     Prove {
         course: PathBuf,
@@ -4169,6 +4177,21 @@ fn exit_for(issues: &[Issue]) -> ExitCode {
     }
 }
 
+fn run_check_package(zip: &Path, json: bool, out: &mut impl std::io::Write) -> Res<ExitCode> {
+    let report = coursecraft_control::check_package_file(zip);
+    if json {
+        let text = serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?;
+        let _ = writeln!(out, "{text}");
+    } else {
+        let _ = write!(out, "{}", report.to_text());
+    }
+    Ok(if report.ready {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::FAILURE
+    })
+}
+
 fn run_validate(course: &Path, out: &mut impl std::io::Write) -> Res<ExitCode> {
     Ok(print_issues(&validate_issues(course)?, out))
 }
@@ -4870,6 +4893,9 @@ fn run(cli: Cli) -> Res<ExitCode> {
                 write(&out, &course)?;
             }
             Ok(ExitCode::SUCCESS)
+        }
+        Cmd::CheckPackage { zip, json } => {
+            run_check_package(&zip, json, &mut std::io::stdout().lock())
         }
         Cmd::Validate { course, json } => {
             let mut out = std::io::stdout().lock();

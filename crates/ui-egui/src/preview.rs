@@ -194,6 +194,10 @@ fn default_lms_standard(course: &Course) -> LmsTestStandard {
         .unwrap_or_default()
 }
 
+/// The phone preview's sides, shared with the headless phone picture.
+const PHONE_W: f32 = coursecraft_render::PHONE_VIEWPORT.0 as f32;
+const PHONE_H: f32 = coursecraft_render::PHONE_VIEWPORT.1 as f32;
+
 /// Target device viewport for in-editor preview.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -215,8 +219,8 @@ impl PreviewDevice {
             Self::Desktop => None,
             Self::TabletLandscape => Some(egui::vec2(1024.0, 768.0)),
             Self::TabletPortrait => Some(egui::vec2(768.0, 1024.0)),
-            Self::PhoneLandscape => Some(egui::vec2(844.0, 390.0)),
-            Self::PhonePortrait => Some(egui::vec2(390.0, 844.0)),
+            Self::PhoneLandscape => Some(egui::vec2(PHONE_H, PHONE_W)),
+            Self::PhonePortrait => Some(egui::vec2(PHONE_W, PHONE_H)),
         }
     }
 
