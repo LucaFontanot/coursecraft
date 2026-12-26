@@ -27,6 +27,7 @@ inserted in a row.
 | Video Tools | **Options** | a video |
 | Audio Tools | **Options** | an audio object |
 | Table Tools | **Design**, **Layout** | a table or a table cell |
+| Chart Tools | **Design** | a chart |
 | Icon Tools | **Format** | a library icon |
 | Spotlight Tools | **Format** | a spotlight (also with other objects selected, to link them) |
 | Question Tools | **Design** | the slide is a question slide (any selection) |
@@ -170,6 +171,20 @@ whole table.
 | | Alignment ↘ | Align Top, Center Vertically, Align Bottom; Cell Margins ▾ (Normal 6, None 0, Narrow 3, Wide 12 px); ↘ opens Properties › Object › Table (More… open) | `table.format_cells` `{valign, margins}` | ✅ wired, on the selected cells or the whole table |
 
 A new table starts with the Medium 2 style in the theme accent, a header row and banded rows.
+
+## Chart Tools › Design
+
+Shown for a chart (course-model.md › Charts). Properties › Object has the matching **Chart** section
+(`properties/chart.rs`): Type, Title, Legend, Labels, Text size and Text colour, then **Data**, a grid
+with the series names on top and the category names at the left, and **Series**, each with its colour
+or Automatic. Cells copied from a spreadsheet fill the grid from the field they are pasted into; in
+the empty corner they replace all the data. A field that holds no number is outlined and goes back to
+its value.
+
+| Group | Controls | Action | Status |
+|---|---|---|---|
+| Chart Type | Column, Bar, Line, Pie (L×4, the current one shows as on) | `chart.set_options` `{chart}` | ✅ wired |
+| Data ↘ | Edit Data (L); it and ↘ open Properties › Object › Chart | `chart.set_data`, `chart.paste`, `chart.set_series` | ✅ wired |
 
 ## Icon Tools › Format
 

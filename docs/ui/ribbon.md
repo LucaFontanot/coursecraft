@@ -209,6 +209,7 @@ the canvas says beside the pointer what a click and a drag do, as the status bar
 |---|---|---|---|---|---|
 | Text | Text Box | LS | `object.add` `{text}` | ✅ | `Ctrl+T` / `Cmd+T` inserts a text box at the canvas pointer (or slide centre) and starts typing |
 | | Table | LS | `object.add` `{table}` | ✅ | opens a grid of rows and columns (up to 8 × 10, `ribbon/table_grid.rs`); a click inserts the table at that size |
+| | Chart | LS | `object.add` `{chart}` | ✅ | ▾ Column, Bar, Line, Pie; the button itself adds a column chart. It comes with sample numbers and opens Properties › Object › Chart |
 | | Special Text | S | menu | ✅ | ▾ Caption, Slide Number, Slide Number of Total, Reference, Symbol, Hyperlink |
 | | Caption *(in Special Text)* | LS | `object.add` `{shape: callout}` | ✅ | opens the shape gallery filtered to Callouts (`shape_gallery.rs`) |
 | | Slide Number *(in Special Text)* | LS | `ui:insertSlideNumber` | ✅ | ▾ Slide Number, Slide Number of Total; `%Course.SlideNumber%` at the caret or in a new text box |

@@ -181,6 +181,78 @@ pub fn insert_table_sized(editor: &mut Editor, row_count: usize, column_count: u
     }
 }
 
+/// Insert a chart with sample numbers centred on the slide, and show its data in
+/// Properties.
+pub fn insert_chart(editor: &mut Editor, kind: coursecraft_course::ChartType) {
+    if editor.ui.master_view {
+        editor.set_status(tl!("Not available in slide masters"));
+        return;
+    }
+    let size = editor.session.course.slide_size;
+    let width = (size.w as f32 * 0.6).clamp(120.0, 900.0);
+    let height = (size.h as f32 * 0.55).clamp(90.0, 600.0);
+    let frame = coursecraft_course::Rect {
+        x: ((size.w as f32 - width) * 0.5).max(0.0),
+        y: ((size.h as f32 - height) * 0.5).max(0.0),
+        w: width,
+        h: height,
+    };
+    let text =
+        |template: &str, number: &str| crate::i18n::translate_with(template, &[("number", number)]);
+    let series = |number: &str, values: [f64; 4]| coursecraft_course::ChartSeries {
+        name: text("Series {number}", number),
+        values: values.into_iter().map(Some).collect(),
+        color: None,
+    };
+    let mut all = vec![
+        series("1", [4.0, 2.5, 3.5, 4.5]),
+        series("2", [2.5, 4.5, 2.0, 3.0]),
+    ];
+    if kind == coursecraft_course::ChartType::Pie {
+        all.truncate(1);
+    }
+    let theme = &editor.session.course.theme;
+    let chart = coursecraft_course::Chart {
+        chart: kind,
+        categories: ["1", "2", "3", "4"]
+            .into_iter()
+            .map(|number| text("Category {number}", number))
+            .collect(),
+        series: all,
+        style: coursecraft_course::TextStyle {
+            font: theme.font.clone(),
+            size: coursecraft_course::CHART_DEFAULT_TEXT_SIZE,
+            color: theme.text.clone(),
+            ..coursecraft_course::TextStyle::default()
+        },
+        ..coursecraft_course::Chart::default()
+    };
+    let Ok(kind) = serde_json::to_value(coursecraft_course::ObjectKind::Chart { chart }) else {
+        return;
+    };
+    let result = editor.run(
+        "object.add",
+        serde_json::json!({
+            "slide": editor.selection.slide,
+            "layer": editor.selection.layer,
+            "kind": kind,
+            "frame": frame,
+        }),
+    );
+    if let Some(id) = result
+        .as_ref()
+        .and_then(|value| value.get("id"))
+        .and_then(serde_json::Value::as_str)
+    {
+        editor.selection.set_many([id.to_owned()]);
+        crate::panels::open_at(
+            editor,
+            crate::dock::Panel::Properties,
+            Some(crate::panels::Section::ObjectChart),
+        );
+    }
+}
+
 /// Arm the button placement tool.
 pub fn insert_button(editor: &mut Editor) {
     editor.ui.placement_tool = Some(PlacementTool::Button);
