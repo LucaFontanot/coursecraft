@@ -576,8 +576,9 @@ impl AxisScale {
     }
 }
 
-/// Choose a "nice" rounded positive step near `rough` (1, 2, or 5 times a power of ten).
-fn nice_step(rough: f64, round: bool) -> f64 {
+/// Choose a "nice" rounded positive step near `rough` (1, 2, 2.5, or 5 times a power of ten).
+/// When `allow_25` is false (e.g. small integer axes), only 1, 2, and 5 are used.
+fn nice_step(rough: f64, round: bool, allow_25: bool) -> f64 {
     if !rough.is_finite() || rough <= 0.0 {
         return 1.0;
     }
@@ -588,7 +589,19 @@ fn nice_step(rough: f64, round: bool) -> f64 {
     }
     let frac = rough / pow10;
     let nice_frac = if round {
-        if frac < 1.5 {
+        if allow_25 {
+            if frac < 1.4 {
+                1.0
+            } else if frac < 2.25 {
+                2.0
+            } else if frac < 3.5 {
+                2.5
+            } else if frac < 7.0 {
+                5.0
+            } else {
+                10.0
+            }
+        } else if frac < 1.5 {
             1.0
         } else if frac < 3.0 {
             2.0
@@ -601,6 +614,8 @@ fn nice_step(rough: f64, round: bool) -> f64 {
         1.0
     } else if frac <= 2.0 {
         2.0
+    } else if allow_25 && frac <= 2.5 {
+        2.5
     } else if frac <= 5.0 {
         5.0
     } else {
@@ -879,7 +894,9 @@ pub fn compute_axis_scale(
     let has_user_bounds = umin.is_some() || umax.is_some();
 
     let span = safe_span(raw_min, raw_max);
-    let mut step = nice_step(span / 4.5, false);
+    let rough = span / 5.0;
+    let allow_25 = number_format != ChartNumberFormat::Integer || rough >= 10.0;
+    let mut step = nice_step(rough, true, allow_25);
     if number_format == ChartNumberFormat::Integer && step < 1.0 && !has_user_bounds {
         step = 1.0;
     }
@@ -904,7 +921,9 @@ pub fn compute_axis_scale(
 
     if has_user_bounds {
         let user_span = safe_span(axis_min, axis_max);
-        step = nice_step(user_span / 4.5, false);
+        let user_rough = user_span / 5.0;
+        let user_allow_25 = number_format != ChartNumberFormat::Integer || user_rough >= 10.0;
+        step = nice_step(user_rough, true, user_allow_25);
         if number_format == ChartNumberFormat::Integer && step < 1.0 && user_span >= 4.0 {
             step = 1.0;
         }
@@ -1907,12 +1926,12 @@ pub(super) fn paint_chart(
     let ref_dim = screen_rect.height().min(screen_rect.width() * 0.65);
     let base_size = match chart.text_size {
         Some(sz) if sz.is_finite() && sz > 0.0 => (sz * scale).clamp(6.0, 72.0),
-        _ => (ref_dim * 0.036).clamp(8.5 * scale.clamp(0.55, 1.0), 14.5 * scale.max(1.0)),
+        _ => (ref_dim * 0.047).clamp(8.5 * scale.clamp(0.55, 1.0), 19.0 * scale.max(1.0)),
     };
-    let title_size = (base_size * 1.32).clamp(9.0, 42.0);
+    let title_size = (base_size * 1.30).clamp(9.0, 42.0);
     let label_size = (base_size * 0.90).clamp(7.0, 32.0);
-    let value_size = (base_size * 0.84).clamp(6.5, 28.0);
-    let legend_size = (base_size * 0.88).clamp(7.0, 30.0);
+    let value_size = (base_size * 0.88).clamp(6.5, 28.0);
+    let legend_size = (base_size * 0.90).clamp(7.0, 30.0);
     let axis_title_size = (base_size * 0.96).clamp(7.5, 32.0);
 
     let pad = if is_tiny {
@@ -3278,22 +3297,33 @@ fn paint_pie_or_doughnut(painter: &Painter, area: Rect, chart: &ResolvedChart, s
                 continue;
             }
             let ink = best_contrast_ink(slice_color, st.backdrop);
-            let text = if st.show_value_labels {
+            let lines: Vec<String> = if st.show_value_labels {
                 let v_str = fmt_val(chart, val);
                 let p_str = fmt_pct(pct);
                 if is_doughnut && ring_thickness < dl_size * 2.9 {
-                    p_str
+                    vec![p_str]
                 } else {
-                    format!("{v_str}\n{p_str}")
+                    vec![v_str, p_str]
                 }
             } else {
-                fmt_pct(pct)
+                vec![fmt_pct(pct)]
             };
-            let g = shape_text(painter, &text, val_font.clone(), ink, f32::INFINITY, false);
             let (sin_m, cos_m) = mid.sin_cos();
             let lc = pos2(center.x + label_r * cos_m, center.y + label_r * sin_m);
-            let pos = pos2(lc.x - g.size().x * 0.5, lc.y - g.size().y * 0.5);
-            painter.galley(pos, g, ink);
+            let galleys: Vec<_> = lines
+                .iter()
+                .map(|line| shape_text(painter, line, val_font.clone(), ink, f32::INFINITY, false))
+                .collect();
+            let line_gap = (dl_size * 0.12).max(1.0);
+            let total_h: f32 = galleys.iter().map(|g| g.size().y).sum::<f32>()
+                + line_gap * galleys.len().saturating_sub(1) as f32;
+            let mut y = lc.y - total_h * 0.5;
+            for g in galleys {
+                let h = g.size().y;
+                let pos = pos2(lc.x - g.size().x * 0.5, y);
+                painter.galley(pos, g, ink);
+                y += h + line_gap;
+            }
         }
     }
 }

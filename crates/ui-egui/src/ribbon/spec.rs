@@ -312,6 +312,10 @@ pub enum UiAction {
     /// Insert ▸ Reference: open the variable reference picker.
     InsertReference,
     Table,
+    /// Insert ▸ Chart: insert an editable data chart (Column by default).
+    Chart,
+    /// Insert ▸ Chart ▾: insert a chart of the given kind.
+    ChartKind(coursecraft_course::ChartKind),
     Button,
     HotspotRect,
     HotspotOval,
@@ -514,6 +518,7 @@ pub enum Context {
     Video,
     Audio,
     Table,
+    Chart,
     Icon,
     Spotlight,
     Question,
@@ -530,6 +535,7 @@ impl Context {
             Context::Video => "Video Tools",
             Context::Audio => "Audio Tools",
             Context::Table => "Table Tools",
+            Context::Chart => "Chart Tools",
             Context::Icon => "Icon Tools",
             Context::Spotlight => "Spotlight Tools",
             Context::Question => "Question Tools",
@@ -621,6 +627,24 @@ pub enum ContextOp {
     /// Merge the selected range of cells into one.
     TableMerge,
     TableSplit,
+    /// Chart Tools › Chart Type ▾.
+    ChartTypeMenu,
+    /// Chart Tools › Chart Type › <kind>.
+    ChartType(coursecraft_course::ChartKind),
+    /// Chart Tools › Edit Data….
+    ChartEditData,
+    /// Chart Tools › Legend ▾.
+    ChartLegendMenu,
+    /// Chart Tools › Legend › <position>.
+    ChartLegend(coursecraft_course::ChartLegendPosition),
+    /// Chart Tools › Value Labels (toggle).
+    ChartShowValues,
+    /// Chart Tools › Patterns (toggle).
+    ChartPatterns,
+    /// Chart Tools › Number Format ▾.
+    ChartNumberFormatMenu,
+    /// Chart Tools › Number Format › <format>.
+    ChartNumberFormat(coursecraft_course::ChartNumberFormat),
     /// Open the icon picker to swap the selected icon's glyph.
     IconChange,
     /// Open the icon picker to put an icon in the selected button.
@@ -1768,6 +1792,83 @@ const INPUT_MENU: &[Item] = &[
     ),
 ];
 
+const CHART_INSERT_MENU: &[Item] = &[
+    helped(
+        item(
+            "insert.chart_column",
+            "Column",
+            Icon::Presentation,
+            Small,
+            Ui(UiAction::ChartKind(coursecraft_course::ChartKind::Column)),
+        ),
+        "Insert a vertical clustered column chart.",
+    ),
+    helped(
+        item(
+            "insert.chart_column_stacked",
+            "Stacked column",
+            Icon::Presentation,
+            Small,
+            Ui(UiAction::ChartKind(
+                coursecraft_course::ChartKind::ColumnStacked,
+            )),
+        ),
+        "Insert a vertical stacked column chart.",
+    ),
+    helped(
+        item(
+            "insert.chart_bar",
+            "Bar",
+            Icon::Presentation,
+            Small,
+            Ui(UiAction::ChartKind(coursecraft_course::ChartKind::Bar)),
+        ),
+        "Insert a horizontal clustered bar chart.",
+    ),
+    helped(
+        item(
+            "insert.chart_bar_stacked",
+            "Stacked bar",
+            Icon::Presentation,
+            Small,
+            Ui(UiAction::ChartKind(
+                coursecraft_course::ChartKind::BarStacked,
+            )),
+        ),
+        "Insert a horizontal stacked bar chart.",
+    ),
+    helped(
+        item(
+            "insert.chart_line",
+            "Line",
+            Icon::Presentation,
+            Small,
+            Ui(UiAction::ChartKind(coursecraft_course::ChartKind::Line)),
+        ),
+        "Insert a line chart with markers.",
+    ),
+    helped(
+        item(
+            "insert.chart_pie",
+            "Pie",
+            Icon::Presentation,
+            Small,
+            Ui(UiAction::ChartKind(coursecraft_course::ChartKind::Pie)),
+        ),
+        "Insert a pie chart showing share of a whole.",
+    ),
+    helped(
+        item(
+            "insert.chart_doughnut",
+            "Doughnut",
+            Icon::Presentation,
+            Small,
+            Ui(UiAction::ChartKind(coursecraft_course::ChartKind::Doughnut)),
+        ),
+        "Insert a doughnut chart showing share of a whole.",
+    ),
+];
+
 // The everyday controls are in view; the rest are in a named menu of their group.
 const INSERT: &[Group] = &[
     Group {
@@ -1795,6 +1896,17 @@ const INSERT: &[Group] = &[
                     Menu::Ui(UiMenu::Own(RibbonMenu::TableGrid)),
                 ),
                 "Pick how many rows and columns the table has.",
+            ),
+            helped(
+                split(
+                    "insert.chart",
+                    "Chart",
+                    Icon::Presentation,
+                    LargeSplit,
+                    Ui(UiAction::Chart),
+                    Menu::Items(CHART_INSERT_MENU),
+                ),
+                "Insert an editable data chart onto the slide.",
             ),
             more(
                 "insert.more_text",
@@ -4722,6 +4834,292 @@ const fn context_tab(
     }
 }
 
+const CHART_TYPE_MENU: &[Item] = &[
+    helped(
+        item(
+            "chart_design.type_column",
+            "Column",
+            Icon::Presentation,
+            Small,
+            ctx(ContextOp::ChartType(coursecraft_course::ChartKind::Column)),
+        ),
+        "Display the chart as vertical clustered columns.",
+    ),
+    helped(
+        item(
+            "chart_design.type_column_stacked",
+            "Stacked column",
+            Icon::Presentation,
+            Small,
+            ctx(ContextOp::ChartType(
+                coursecraft_course::ChartKind::ColumnStacked,
+            )),
+        ),
+        "Display the chart as vertical stacked columns.",
+    ),
+    helped(
+        item(
+            "chart_design.type_bar",
+            "Bar",
+            Icon::Presentation,
+            Small,
+            ctx(ContextOp::ChartType(coursecraft_course::ChartKind::Bar)),
+        ),
+        "Display the chart as horizontal clustered bars.",
+    ),
+    helped(
+        item(
+            "chart_design.type_bar_stacked",
+            "Stacked bar",
+            Icon::Presentation,
+            Small,
+            ctx(ContextOp::ChartType(
+                coursecraft_course::ChartKind::BarStacked,
+            )),
+        ),
+        "Display the chart as horizontal stacked bars.",
+    ),
+    helped(
+        item(
+            "chart_design.type_line",
+            "Line",
+            Icon::Presentation,
+            Small,
+            ctx(ContextOp::ChartType(coursecraft_course::ChartKind::Line)),
+        ),
+        "Display the chart as lines with markers.",
+    ),
+    helped(
+        item(
+            "chart_design.type_pie",
+            "Pie",
+            Icon::Presentation,
+            Small,
+            ctx(ContextOp::ChartType(coursecraft_course::ChartKind::Pie)),
+        ),
+        "Display the chart as a pie chart.",
+    ),
+    helped(
+        item(
+            "chart_design.type_doughnut",
+            "Doughnut",
+            Icon::Presentation,
+            Small,
+            ctx(ContextOp::ChartType(
+                coursecraft_course::ChartKind::Doughnut,
+            )),
+        ),
+        "Display the chart as a doughnut chart.",
+    ),
+];
+
+const CHART_LEGEND_MENU: &[Item] = &[
+    helped(
+        item(
+            "chart_design.legend_bottom",
+            "Bottom",
+            Icon::Rows,
+            Small,
+            ctx(ContextOp::ChartLegend(
+                coursecraft_course::ChartLegendPosition::Bottom,
+            )),
+        ),
+        "Place the legend below the plot area.",
+    ),
+    helped(
+        item(
+            "chart_design.legend_top",
+            "Top",
+            Icon::Rows,
+            Small,
+            ctx(ContextOp::ChartLegend(
+                coursecraft_course::ChartLegendPosition::Top,
+            )),
+        ),
+        "Place the legend above the plot area.",
+    ),
+    helped(
+        item(
+            "chart_design.legend_left",
+            "Left",
+            Icon::Rows,
+            Small,
+            ctx(ContextOp::ChartLegend(
+                coursecraft_course::ChartLegendPosition::Left,
+            )),
+        ),
+        "Place the legend on the left of the plot area.",
+    ),
+    helped(
+        item(
+            "chart_design.legend_right",
+            "Right",
+            Icon::Rows,
+            Small,
+            ctx(ContextOp::ChartLegend(
+                coursecraft_course::ChartLegendPosition::Right,
+            )),
+        ),
+        "Place the legend on the right of the plot area.",
+    ),
+    helped(
+        item(
+            "chart_design.legend_none",
+            "None",
+            Icon::X,
+            Small,
+            ctx(ContextOp::ChartLegend(
+                coursecraft_course::ChartLegendPosition::None,
+            )),
+        ),
+        "Hide the chart legend.",
+    ),
+];
+
+const CHART_FORMAT_MENU: &[Item] = &[
+    helped(
+        item(
+            "chart_design.format_auto",
+            "Auto",
+            Icon::TextT,
+            Small,
+            ctx(ContextOp::ChartNumberFormat(
+                coursecraft_course::ChartNumberFormat::Auto,
+            )),
+        ),
+        "Format numbers automatically based on their size.",
+    ),
+    helped(
+        item(
+            "chart_design.format_integer",
+            "Integer",
+            Icon::TextT,
+            Small,
+            ctx(ContextOp::ChartNumberFormat(
+                coursecraft_course::ChartNumberFormat::Integer,
+            )),
+        ),
+        "Round values to whole numbers with thousands separators.",
+    ),
+    helped(
+        item(
+            "chart_design.format_decimal",
+            "Decimal",
+            Icon::TextT,
+            Small,
+            ctx(ContextOp::ChartNumberFormat(
+                coursecraft_course::ChartNumberFormat::Decimal,
+            )),
+        ),
+        "Show two decimal places with thousands separators.",
+    ),
+    helped(
+        item(
+            "chart_design.format_percent",
+            "Percent",
+            Icon::TextT,
+            Small,
+            ctx(ContextOp::ChartNumberFormat(
+                coursecraft_course::ChartNumberFormat::Percent,
+            )),
+        ),
+        "Append a percent sign after each value.",
+    ),
+];
+
+const CHART_DESIGN: &[Group] = &[
+    Group {
+        id: "chart_type",
+        label: "Type",
+        launcher: Some(Ui(UiAction::PanelAt(
+            crate::dock::Panel::Properties,
+            Some(crate::panels::Section::ObjectChart),
+        ))),
+        items: &[helped(
+            split(
+                "chart_design.type",
+                "Chart Type",
+                Icon::Presentation,
+                LargeSplit,
+                ctx(ContextOp::ChartTypeMenu),
+                Menu::Items(CHART_TYPE_MENU),
+            ),
+            "Switch the selected chart between column, bar, line, pie and doughnut.",
+        )],
+    },
+    Group {
+        id: "chart_data",
+        label: "Data",
+        launcher: Some(Ui(UiAction::PanelAt(
+            crate::dock::Panel::Properties,
+            Some(crate::panels::Section::ObjectChart),
+        ))),
+        items: &[helped(
+            item(
+                "chart_design.edit_data",
+                "Edit Data…",
+                Icon::Rows,
+                Large,
+                ctx(ContextOp::ChartEditData),
+            ),
+            "Open the data grid to edit categories, series and values.",
+        )],
+    },
+    Group {
+        id: "chart_elements",
+        label: "Elements",
+        launcher: Some(Ui(UiAction::PanelAt(
+            crate::dock::Panel::Properties,
+            Some(crate::panels::Section::ObjectChart),
+        ))),
+        items: &[
+            helped(
+                split(
+                    "chart_design.legend",
+                    "Legend",
+                    Icon::Rows,
+                    SmallSplit,
+                    ctx(ContextOp::ChartLegendMenu),
+                    Menu::Items(CHART_LEGEND_MENU),
+                ),
+                "Choose where the legend appears, or hide it.",
+            ),
+            helped(
+                item(
+                    "chart_design.show_values",
+                    "Value Labels",
+                    Icon::TextT,
+                    Small,
+                    ctx(ContextOp::ChartShowValues),
+                ),
+                "Show each data value on the chart.",
+            ),
+            helped(
+                item(
+                    "chart_design.patterns",
+                    "Patterns",
+                    Icon::SquaresFour,
+                    Small,
+                    ctx(ContextOp::ChartPatterns),
+                ),
+                "Draw distinct patterns on bars to help people who cannot tell the colours apart.",
+            ),
+            helped(
+                split(
+                    "chart_design.number_format",
+                    "Number Format",
+                    Icon::TextT,
+                    SmallSplit,
+                    ctx(ContextOp::ChartNumberFormatMenu),
+                    Menu::Items(CHART_FORMAT_MENU),
+                ),
+                "Choose how values and axis ticks are formatted.",
+            ),
+        ],
+    },
+    SIZE_AND_POSITION,
+];
+
 /// The contextual tabs, in strip order (contextual-tabs.md).
 pub const CONTEXT_TABS: &[ContextTab] = &[
     context_tab(Context::Drawing, "drawing_format", "Format", DRAWING_FORMAT),
@@ -4731,6 +5129,7 @@ pub const CONTEXT_TABS: &[ContextTab] = &[
     context_tab(Context::Audio, "audio_options", "Options", AUDIO_OPTIONS),
     context_tab(Context::Table, "table_design", "Design", TABLE_DESIGN),
     context_tab(Context::Table, "table_layout", "Layout", TABLE_LAYOUT),
+    context_tab(Context::Chart, "chart_design", "Design", CHART_DESIGN),
     context_tab(Context::Icon, "icon_format", "Format", ICON_FORMAT),
     context_tab(
         Context::Spotlight,

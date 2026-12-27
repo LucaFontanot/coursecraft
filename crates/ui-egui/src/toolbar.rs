@@ -181,6 +181,30 @@ pub fn insert_table_sized(editor: &mut Editor, row_count: usize, column_count: u
     }
 }
 
+/// Insert an editable data chart of `chart_kind` centred on the slide.
+pub fn insert_chart(editor: &mut Editor, chart_kind: coursecraft_course::ChartKind) {
+    if editor.ui.master_view {
+        editor.set_status(tl!("Not available in slide masters"));
+        return;
+    }
+    let result = editor.run(
+        "chart.insert",
+        serde_json::json!({
+            "slide": editor.selection.slide,
+            "layer": editor.selection.layer,
+            "chart_kind": chart_kind,
+        }),
+    );
+    if let Some(id) = result
+        .as_ref()
+        .and_then(|value| value.get("id"))
+        .and_then(serde_json::Value::as_str)
+    {
+        editor.selection.set_many([id.to_owned()]);
+        editor.ui.set_table_cell(None);
+    }
+}
+
 /// Arm the button placement tool.
 pub fn insert_button(editor: &mut Editor) {
     editor.ui.placement_tool = Some(PlacementTool::Button);

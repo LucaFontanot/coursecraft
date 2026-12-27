@@ -66,6 +66,7 @@ pub enum Section {
     ObjectVideo,
     ObjectAudio,
     ObjectTable,
+    ObjectChart,
     ObjectKind,
     ObjectQuestion,
     ObjectStates,
@@ -101,6 +102,7 @@ impl Section {
             Section::ObjectVideo => "Video",
             Section::ObjectAudio => "Audio",
             Section::ObjectTable => "Table",
+            Section::ObjectChart => "Chart",
             Section::ObjectKind => "Behaviour",
             Section::ObjectQuestion => "Question",
             Section::ObjectStates => "States",
@@ -136,6 +138,7 @@ impl Section {
             Section::ObjectVideo => "object_video",
             Section::ObjectAudio => "object_audio",
             Section::ObjectTable => "object_table",
+            Section::ObjectChart => "object_chart",
             Section::ObjectKind => "object_kind",
             Section::ObjectQuestion => "object_question",
             Section::ObjectStates => "object_states",
@@ -165,6 +168,7 @@ impl Section {
             | Section::ObjectVideo
             | Section::ObjectAudio
             | Section::ObjectTable
+            | Section::ObjectChart
             | Section::ObjectKind
             | Section::ObjectQuestion
             | Section::ObjectStates
@@ -198,6 +202,7 @@ impl Section {
             Section::ObjectVideo => "Select a video to change its settings",
             Section::ObjectAudio => "Select an audio clip to change its settings",
             Section::ObjectTable => "Select a table to change its settings",
+            Section::ObjectChart => "Select a chart to change its settings",
             Section::ObjectQuestion => "Select a question's object to change the question",
             Section::ObjectStates => "Select an object to change its states",
             Section::ObjectA11y => "Select an object to change its accessibility",
@@ -223,7 +228,7 @@ impl Section {
     }
 
     /// The Properties panel's own sections, tab by tab, top to bottom.
-    pub const PROPERTIES: [Section; 24] = [
+    pub const PROPERTIES: [Section; 25] = [
         Section::ObjectStyle,
         Section::ObjectText,
         Section::ObjectSize,
@@ -231,6 +236,7 @@ impl Section {
         Section::ObjectVideo,
         Section::ObjectAudio,
         Section::ObjectTable,
+        Section::ObjectChart,
         Section::ObjectKind,
         Section::ObjectQuestion,
         Section::ObjectStates,
@@ -263,6 +269,7 @@ impl Section {
             | Section::ObjectVideo
             | Section::ObjectAudio
             | Section::ObjectTable
+            | Section::ObjectChart
             | Section::ObjectKind
             | Section::ObjectQuestion
             | Section::ObjectStates

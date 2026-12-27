@@ -60,6 +60,9 @@ fn own_text(kind: &ObjectKind) -> Option<&str> {
             ..
         } => &shape_text.text,
         ObjectKind::Marker { title, .. } => title,
+        ObjectKind::Chart {
+            title: Some(title), ..
+        } => title,
         _ => return None,
     };
     text.lines().map(str::trim).find(|line| !line.is_empty())

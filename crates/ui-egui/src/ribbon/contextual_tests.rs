@@ -59,6 +59,7 @@ fn every_context_has_its_tabs() {
         Context::Video,
         Context::Audio,
         Context::Table,
+        Context::Chart,
         Context::Spotlight,
         Context::Question,
     ] {
@@ -453,6 +454,7 @@ fn contextual_caption_colours_reach_aa_contrast_in_both_themes() {
         Context::Video,
         Context::Audio,
         Context::Table,
+        Context::Chart,
         Context::Icon,
         Context::Spotlight,
         Context::Question,

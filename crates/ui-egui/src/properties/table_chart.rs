@@ -2191,3 +2191,836 @@ fn show_borders_section(
         show_table_outer_inner_borders(ui, &mut dummy, "", "", &empty, actions);
     }
 }
+
+// ---------------------------------------------------------------------------
+// Properties › Object › Chart
+// ---------------------------------------------------------------------------
+
+fn chart_kind_label(kind: coursecraft_course::ChartKind) -> &'static str {
+    use coursecraft_course::ChartKind;
+    match kind {
+        ChartKind::Column => crate::tl!("Column"),
+        ChartKind::ColumnStacked => crate::tl!("Stacked column"),
+        ChartKind::Bar => crate::tl!("Bar"),
+        ChartKind::BarStacked => crate::tl!("Stacked bar"),
+        ChartKind::Line => crate::tl!("Line"),
+        ChartKind::Pie => crate::tl!("Pie"),
+        ChartKind::Doughnut => crate::tl!("Doughnut"),
+    }
+}
+
+fn chart_legend_label(pos: coursecraft_course::ChartLegendPosition) -> &'static str {
+    use coursecraft_course::ChartLegendPosition;
+    match pos {
+        ChartLegendPosition::Bottom => crate::tl!("Bottom"),
+        ChartLegendPosition::Top => crate::tl!("Top"),
+        ChartLegendPosition::Left => crate::tl!("Left"),
+        ChartLegendPosition::Right => crate::tl!("Right"),
+        ChartLegendPosition::None => crate::tl!("None"),
+    }
+}
+
+fn chart_format_label(fmt: coursecraft_course::ChartNumberFormat) -> &'static str {
+    use coursecraft_course::ChartNumberFormat;
+    match fmt {
+        ChartNumberFormat::Auto => crate::tl!("Auto"),
+        ChartNumberFormat::Integer => crate::tl!("Integer"),
+        ChartNumberFormat::Decimal => crate::tl!("Decimal"),
+        ChartNumberFormat::Percent => crate::tl!("Percent"),
+    }
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+struct ChartPropDrafts {
+    title: String,
+    cat_axis: String,
+    val_axis: String,
+    prefix: String,
+    suffix: String,
+    min: String,
+    max: String,
+    text_size: String,
+    series_colors: Vec<String>,
+    point_colors: Vec<String>,
+    text_color: String,
+    background: String,
+}
+
+fn format_opt_f64(v: Option<f64>) -> String {
+    v.filter(|n| n.is_finite())
+        .map(|n| {
+            let rounded = n.round();
+            if n.abs() < 1e15 && (n - rounded).abs() <= 1e-9 * n.abs().max(1.0) {
+                format!("{rounded:.0}")
+            } else {
+                format!("{n}")
+            }
+        })
+        .unwrap_or_default()
+}
+
+fn parse_opt_f64(raw: &str) -> Result<Option<f64>, ()> {
+    let t = raw.trim();
+    if t.is_empty() {
+        return Ok(None);
+    }
+    match t.replace(',', "").parse::<f64>() {
+        Ok(v) if v.is_finite() => Ok(Some(v)),
+        _ => Err(()),
+    }
+}
+
+fn format_opt_f32(v: Option<f32>) -> String {
+    v.filter(|n| n.is_finite())
+        .map(|n| {
+            let rounded = n.round();
+            if (n - rounded).abs() <= 1e-3 {
+                format!("{rounded:.0}")
+            } else {
+                format!("{n:.1}")
+            }
+        })
+        .unwrap_or_default()
+}
+
+/// The Properties › Object › Chart section's rows.
+///
+/// Returns `true` when the author clicks "Edit data…" to open the Chart Data Grid modal.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn show_chart_controls(
+    ui: &mut Ui,
+    slide_id: &str,
+    obj: &Object,
+    theme: &coursecraft_course::Theme,
+    font_families: &[String],
+    state_locked: bool,
+    actions: &mut Vec<(&'static str, Json)>,
+) -> bool {
+    use coursecraft_course::{
+        CHART_MAX_AFFIX_CHARS, ChartKind, ChartLegendPosition, ChartNumberFormat, MAX_TEXT_SIZE,
+        chart_default_series_color,
+    };
+
+    let ObjectKind::Chart {
+        chart_kind,
+        title,
+        categories,
+        series,
+        legend,
+        category_axis_title,
+        value_axis_title,
+        show_values,
+        patterns,
+        number_format,
+        prefix,
+        suffix,
+        min,
+        max,
+        font,
+        text_size,
+        text_color,
+        background,
+    } = &obj.kind
+    else {
+        return false;
+    };
+
+    let object_id = obj.id.as_str();
+    let draft_id = egui::Id::unique(("chart_prop_drafts", slide_id, object_id));
+    let mut drafts: ChartPropDrafts = ui
+        .ctx()
+        .data(|d| d.get_temp::<ChartPropDrafts>(draft_id))
+        .unwrap_or_default();
+
+    let model_title = title.clone().unwrap_or_default();
+    let model_cat_axis = category_axis_title.clone().unwrap_or_default();
+    let model_val_axis = value_axis_title.clone().unwrap_or_default();
+    let model_prefix = prefix.clone().unwrap_or_default();
+    let model_suffix = suffix.clone().unwrap_or_default();
+    let model_min = format_opt_f64(*min);
+    let model_max = format_opt_f64(*max);
+    let model_size = format_opt_f32(*text_size);
+    let model_text_color = text_color
+        .as_ref()
+        .map_or_else(|| theme.text.0.clone(), |c| c.0.clone());
+    let model_bg_color = background
+        .as_ref()
+        .map_or_else(String::new, |c| c.0.clone());
+
+    let sync_if_unfocused = |buf: &mut String, model: &str, id: egui::Id| {
+        if ui.ctx().memory(|m| m.has_focus(id)) {
+            return;
+        }
+        if buf != model {
+            *buf = model.to_owned();
+        }
+    };
+
+    let id_title = egui::Id::unique(("chart_title_field", slide_id, object_id));
+    let id_cat_axis = egui::Id::unique(("chart_cat_axis_field", slide_id, object_id));
+    let id_val_axis = egui::Id::unique(("chart_val_axis_field", slide_id, object_id));
+    let id_prefix = egui::Id::unique(("chart_prefix_field", slide_id, object_id));
+    let id_suffix = egui::Id::unique(("chart_suffix_field", slide_id, object_id));
+    let id_min = egui::Id::unique(("chart_min_field", slide_id, object_id));
+    let id_max = egui::Id::unique(("chart_max_field", slide_id, object_id));
+    let id_size = egui::Id::unique(("chart_size_field", slide_id, object_id));
+
+    sync_if_unfocused(&mut drafts.title, &model_title, id_title);
+    sync_if_unfocused(&mut drafts.cat_axis, &model_cat_axis, id_cat_axis);
+    sync_if_unfocused(&mut drafts.val_axis, &model_val_axis, id_val_axis);
+    sync_if_unfocused(&mut drafts.prefix, &model_prefix, id_prefix);
+    sync_if_unfocused(&mut drafts.suffix, &model_suffix, id_suffix);
+    sync_if_unfocused(&mut drafts.min, &model_min, id_min);
+    sync_if_unfocused(&mut drafts.max, &model_max, id_max);
+    sync_if_unfocused(&mut drafts.text_size, &model_size, id_size);
+
+    let model_series_colors: Vec<String> = series.iter().map(|s| s.color.0.clone()).collect();
+    if drafts.series_colors.len() != model_series_colors.len() {
+        drafts.series_colors = model_series_colors.clone();
+    } else {
+        for (i, mc) in model_series_colors.iter().enumerate() {
+            let fid = egui::Id::unique(("chart_ser_color", slide_id, object_id, i));
+            if !ui.ctx().memory(|m| m.has_focus(fid))
+                && let Some(slot) = drafts.series_colors.get_mut(i)
+            {
+                *slot = mc.clone();
+            }
+        }
+    }
+
+    let first_pts = series.first().map(|s| &s.point_colors);
+    let model_point_colors: Vec<String> = (0..categories.len())
+        .map(|i| {
+            first_pts
+                .and_then(|pts| pts.get(i))
+                .map_or_else(|| chart_default_series_color(theme, i).0, |c| c.0.clone())
+        })
+        .collect();
+    if drafts.point_colors.len() != model_point_colors.len() {
+        drafts.point_colors = model_point_colors.clone();
+    } else {
+        for (i, mc) in model_point_colors.iter().enumerate() {
+            let fid = egui::Id::unique(("chart_pt_color", slide_id, object_id, i));
+            if !ui.ctx().memory(|m| m.has_focus(fid))
+                && let Some(slot) = drafts.point_colors.get_mut(i)
+            {
+                *slot = mc.clone();
+            }
+        }
+    }
+
+    if !ui.ctx().memory(|m| {
+        m.has_focus(egui::Id::unique((
+            "chart_text_color_field",
+            slide_id,
+            object_id,
+        )))
+    }) {
+        drafts.text_color = model_text_color.clone();
+    }
+    if !ui.ctx().memory(|m| {
+        m.has_focus(egui::Id::unique((
+            "chart_bg_color_field",
+            slide_id,
+            object_id,
+        )))
+    }) {
+        drafts.background = model_bg_color.clone();
+    }
+
+    if state_locked {
+        ui.label(
+            RichText::new(crate::tl!(crate::STATE_LOCK_TOOLTIP))
+                .color(coursecraft_render::palette(ui.ctx()).text_secondary)
+                .size(coursecraft_render::SIZE_SMALL),
+        );
+    }
+
+    let mut open_grid = false;
+    let p = coursecraft_render::palette(ui.ctx());
+
+    ui.add_enabled_ui(!state_locked, |ui| {
+        // Chart type combo
+        inspector_row(ui, crate::tl!("Chart type"), |ui| {
+            egui::ComboBox::from_id_salt(("chart_kind_combo", object_id))
+                .width(ui.available_width().max(80.0))
+                .selected_text(chart_kind_label(*chart_kind))
+                .show_ui(ui, |ui| {
+                    for kind in [
+                        ChartKind::Column,
+                        ChartKind::ColumnStacked,
+                        ChartKind::Bar,
+                        ChartKind::BarStacked,
+                        ChartKind::Line,
+                        ChartKind::Pie,
+                        ChartKind::Doughnut,
+                    ] {
+                        if ui
+                            .selectable_label(*chart_kind == kind, chart_kind_label(kind))
+                            .clicked()
+                            && *chart_kind != kind
+                        {
+                            actions.push((
+                                "chart.set_options",
+                                json!({
+                                    "slide": slide_id,
+                                    "object": object_id,
+                                    "chart_kind": kind,
+                                }),
+                            ));
+                        }
+                    }
+                });
+        });
+
+        // Edit data button
+        inspector_row(ui, "", |ui| {
+            if ui.button(crate::tl!("Edit data…")).clicked() {
+                open_grid = true;
+            }
+        });
+
+        // Title
+        inspector_row(ui, crate::tl!("Title"), |ui| {
+            let r = crate::widgets::text_field_sized(
+                ui,
+                vec2(
+                    ui.available_width().max(40.0),
+                    coursecraft_render::CONTROL_COMPACT,
+                ),
+                egui::TextEdit::singleline(&mut drafts.title)
+                    .id(id_title)
+                    .hint_text(crate::widgets::hint_text(ui, crate::tl!("No title")))
+                    .desired_width(f32::INFINITY),
+            );
+            if is_committed(&r, ui) && drafts.title != model_title {
+                let next = if drafts.title.trim().is_empty() {
+                    Json::Null
+                } else {
+                    json!(drafts.title.trim())
+                };
+                actions.push((
+                    "chart.set_options",
+                    json!({ "slide": slide_id, "object": object_id, "title": next }),
+                ));
+            }
+        });
+
+        // Legend position
+        inspector_row(ui, crate::tl!("Legend"), |ui| {
+            egui::ComboBox::from_id_salt(("chart_legend_combo", object_id))
+                .width(ui.available_width().max(80.0))
+                .selected_text(chart_legend_label(*legend))
+                .show_ui(ui, |ui| {
+                    for pos in [
+                        ChartLegendPosition::Bottom,
+                        ChartLegendPosition::Top,
+                        ChartLegendPosition::Left,
+                        ChartLegendPosition::Right,
+                        ChartLegendPosition::None,
+                    ] {
+                        if ui
+                            .selectable_label(*legend == pos, chart_legend_label(pos))
+                            .clicked()
+                            && *legend != pos
+                        {
+                            actions.push((
+                                "chart.set_options",
+                                json!({
+                                    "slide": slide_id,
+                                    "object": object_id,
+                                    "legend": pos,
+                                }),
+                            ));
+                        }
+                    }
+                });
+        });
+
+        // Value labels & Patterns
+        inspector_row(ui, crate::tl!("Value labels"), |ui| {
+            let mut show = *show_values;
+            if crate::widgets::checkbox(ui, &mut show, "").changed() {
+                actions.push((
+                    "chart.set_options",
+                    json!({
+                        "slide": slide_id,
+                        "object": object_id,
+                        "show_values": show,
+                    }),
+                ));
+            }
+        });
+        inspector_row(ui, crate::tl!("Patterns"), |ui| {
+            let mut pat = *patterns;
+            if crate::widgets::checkbox(ui, &mut pat, "")
+                .on_hover_text(crate::tl!("Helps people who cannot tell the colours apart"))
+                .changed()
+            {
+                actions.push((
+                    "chart.set_options",
+                    json!({
+                        "slide": slide_id,
+                        "object": object_id,
+                        "patterns": pat,
+                    }),
+                ));
+            }
+        });
+
+        // Number format (Auto | Integer | Decimal | Percent — no Currency)
+        inspector_row(ui, crate::tl!("Number format"), |ui| {
+            egui::ComboBox::from_id_salt(("chart_fmt_combo", object_id))
+                .width(ui.available_width().max(80.0))
+                .selected_text(chart_format_label(*number_format))
+                .show_ui(ui, |ui| {
+                    for fmt in [
+                        ChartNumberFormat::Auto,
+                        ChartNumberFormat::Integer,
+                        ChartNumberFormat::Decimal,
+                        ChartNumberFormat::Percent,
+                    ] {
+                        if ui
+                            .selectable_label(*number_format == fmt, chart_format_label(fmt))
+                            .clicked()
+                            && *number_format != fmt
+                        {
+                            actions.push((
+                                "chart.set_options",
+                                json!({
+                                    "slide": slide_id,
+                                    "object": object_id,
+                                    "number_format": fmt,
+                                }),
+                            ));
+                        }
+                    }
+                });
+        });
+
+        // Prefix & Suffix (at most 8 chars each, omitted when empty)
+        inspector_row(ui, crate::tl!("Prefix"), |ui| {
+            let r = crate::widgets::text_field_sized(
+                ui,
+                vec2(
+                    ui.available_width().max(40.0),
+                    coursecraft_render::CONTROL_COMPACT,
+                ),
+                egui::TextEdit::singleline(&mut drafts.prefix)
+                    .id(id_prefix)
+                    .char_limit(CHART_MAX_AFFIX_CHARS)
+                    .hint_text(crate::widgets::hint_text(ui, "₹"))
+                    .desired_width(f32::INFINITY),
+            );
+            if is_committed(&r, ui) && drafts.prefix != model_prefix {
+                let next = if drafts.prefix.is_empty() {
+                    Json::Null
+                } else {
+                    json!(drafts.prefix)
+                };
+                actions.push((
+                    "chart.set_options",
+                    json!({ "slide": slide_id, "object": object_id, "prefix": next }),
+                ));
+            }
+        });
+        inspector_row(ui, crate::tl!("Suffix"), |ui| {
+            let r = crate::widgets::text_field_sized(
+                ui,
+                vec2(
+                    ui.available_width().max(40.0),
+                    coursecraft_render::CONTROL_COMPACT,
+                ),
+                egui::TextEdit::singleline(&mut drafts.suffix)
+                    .id(id_suffix)
+                    .char_limit(CHART_MAX_AFFIX_CHARS)
+                    .hint_text(crate::widgets::hint_text(ui, crate::tl!(" kg")))
+                    .desired_width(f32::INFINITY),
+            );
+            if is_committed(&r, ui) && drafts.suffix != model_suffix {
+                let next = if drafts.suffix.is_empty() {
+                    Json::Null
+                } else {
+                    json!(drafts.suffix)
+                };
+                actions.push((
+                    "chart.set_options",
+                    json!({ "slide": slide_id, "object": object_id, "suffix": next }),
+                ));
+            }
+        });
+
+        // Axes (disabled with reason for Pie and Doughnut)
+        inspector_separator(ui);
+        inspector_section_header(ui, crate::tl!("Axes"));
+        let has_axes = !chart_kind.is_pie_like();
+        let no_axes_reason = crate::tl!("Pie and doughnut charts have no axes");
+        if !has_axes {
+            ui.label(
+                RichText::new(no_axes_reason)
+                    .size(coursecraft_render::SIZE_SMALL)
+                    .color(p.text_secondary),
+            );
+        }
+        ui.add_enabled_ui(has_axes, |ui| {
+            inspector_row(ui, crate::tl!("Category axis"), |ui| {
+                let r = crate::widgets::text_field_sized(
+                    ui,
+                    vec2(
+                        ui.available_width().max(40.0),
+                        coursecraft_render::CONTROL_COMPACT,
+                    ),
+                    egui::TextEdit::singleline(&mut drafts.cat_axis)
+                        .id(id_cat_axis)
+                        .desired_width(f32::INFINITY),
+                )
+                .on_disabled_hover_text(no_axes_reason);
+                if has_axes && is_committed(&r, ui) && drafts.cat_axis != model_cat_axis {
+                    let next = if drafts.cat_axis.trim().is_empty() {
+                        Json::Null
+                    } else {
+                        json!(drafts.cat_axis.trim())
+                    };
+                    actions.push((
+                        "chart.set_options",
+                        json!({
+                            "slide": slide_id,
+                            "object": object_id,
+                            "category_axis_title": next,
+                        }),
+                    ));
+                }
+            });
+            inspector_row(ui, crate::tl!("Value axis"), |ui| {
+                let r = crate::widgets::text_field_sized(
+                    ui,
+                    vec2(
+                        ui.available_width().max(40.0),
+                        coursecraft_render::CONTROL_COMPACT,
+                    ),
+                    egui::TextEdit::singleline(&mut drafts.val_axis)
+                        .id(id_val_axis)
+                        .desired_width(f32::INFINITY),
+                )
+                .on_disabled_hover_text(no_axes_reason);
+                if has_axes && is_committed(&r, ui) && drafts.val_axis != model_val_axis {
+                    let next = if drafts.val_axis.trim().is_empty() {
+                        Json::Null
+                    } else {
+                        json!(drafts.val_axis.trim())
+                    };
+                    actions.push((
+                        "chart.set_options",
+                        json!({
+                            "slide": slide_id,
+                            "object": object_id,
+                            "value_axis_title": next,
+                        }),
+                    ));
+                }
+            });
+
+            let parsed_min = parse_opt_f64(&drafts.min);
+            let parsed_max = parse_opt_f64(&drafts.max);
+            let order_err = matches!(
+                (parsed_min, parsed_max),
+                (Ok(Some(lo)), Ok(Some(hi))) if lo >= hi
+            );
+            inspector_row(ui, crate::tl!("Min"), |ui| {
+                let r = crate::widgets::text_field_sized(
+                    ui,
+                    vec2(
+                        ui.available_width().max(40.0),
+                        coursecraft_render::CONTROL_COMPACT,
+                    ),
+                    egui::TextEdit::singleline(&mut drafts.min)
+                        .id(id_min)
+                        .hint_text(crate::widgets::hint_text(ui, crate::tl!("Auto")))
+                        .desired_width(f32::INFINITY),
+                )
+                .on_disabled_hover_text(no_axes_reason);
+                if has_axes
+                    && is_committed(&r, ui)
+                    && let Ok(v) = parsed_min
+                    && !order_err
+                    && drafts.min != model_min
+                {
+                    actions.push((
+                        "chart.set_options",
+                        json!({
+                            "slide": slide_id,
+                            "object": object_id,
+                            "min": v,
+                        }),
+                    ));
+                }
+            });
+            inspector_row(ui, crate::tl!("Max"), |ui| {
+                let r = crate::widgets::text_field_sized(
+                    ui,
+                    vec2(
+                        ui.available_width().max(40.0),
+                        coursecraft_render::CONTROL_COMPACT,
+                    ),
+                    egui::TextEdit::singleline(&mut drafts.max)
+                        .id(id_max)
+                        .hint_text(crate::widgets::hint_text(ui, crate::tl!("Auto")))
+                        .desired_width(f32::INFINITY),
+                )
+                .on_disabled_hover_text(no_axes_reason);
+                if has_axes
+                    && is_committed(&r, ui)
+                    && let Ok(v) = parsed_max
+                    && !order_err
+                    && drafts.max != model_max
+                {
+                    actions.push((
+                        "chart.set_options",
+                        json!({
+                            "slide": slide_id,
+                            "object": object_id,
+                            "max": v,
+                        }),
+                    ));
+                }
+            });
+            if has_axes && (parsed_min.is_err() || parsed_max.is_err()) {
+                ui.label(
+                    RichText::new(crate::tl!("Enter a finite number or leave blank for Auto"))
+                        .size(coursecraft_render::SIZE_SMALL)
+                        .color(p.danger),
+                );
+            } else if has_axes && order_err {
+                ui.label(
+                    RichText::new(crate::tl!("Min must be smaller than Max"))
+                        .size(coursecraft_render::SIZE_SMALL)
+                        .color(p.danger),
+                );
+            }
+        });
+
+        // Series colours (or slice colours for pie/doughnut)
+        inspector_separator(ui);
+        if chart_kind.is_pie_like() {
+            inspector_section_header(ui, crate::tl!("Slice colours"));
+            for (i, cat_name) in categories.iter().enumerate() {
+                if let Some(hex) = drafts.point_colors.get_mut(i) {
+                    let row_label = if cat_name.trim().is_empty() {
+                        crate::i18n::translate_with("Slice {n}", &[("n", &(i + 1).to_string())])
+                    } else {
+                        cat_name.clone()
+                    };
+                    let salt = match i {
+                        0 => "chart_pt_c0",
+                        1 => "chart_pt_c1",
+                        2 => "chart_pt_c2",
+                        3 => "chart_pt_c3",
+                        4 => "chart_pt_c4",
+                        5 => "chart_pt_c5",
+                        _ => "chart_pt_cn",
+                    };
+                    let (resp, valid) = ui
+                        .push_id(("chart_pt_color_row", i), |ui| {
+                            show_color_field(ui, &row_label, hex, salt)
+                        })
+                        .inner;
+                    let model_hex = model_point_colors.get(i).map(String::as_str).unwrap_or("");
+                    if valid && is_committed(&resp, ui) && hex.trim() != model_hex {
+                        super::remember_color(ui.ctx(), hex);
+                        actions.push((
+                            "chart.set_series_color",
+                            json!({
+                                "slide": slide_id,
+                                "object": object_id,
+                                "series": 0,
+                                "point": i,
+                                "color": hex.trim(),
+                            }),
+                        ));
+                    }
+                }
+            }
+        } else {
+            inspector_section_header(ui, crate::tl!("Series colours"));
+            for (i, ser) in series.iter().enumerate() {
+                if let Some(hex) = drafts.series_colors.get_mut(i) {
+                    let row_label = if ser.name.trim().is_empty() {
+                        crate::i18n::translate_with("Series {n}", &[("n", &(i + 1).to_string())])
+                    } else {
+                        ser.name.clone()
+                    };
+                    let salt = match i {
+                        0 => "chart_ser_c0",
+                        1 => "chart_ser_c1",
+                        2 => "chart_ser_c2",
+                        3 => "chart_ser_c3",
+                        4 => "chart_ser_c4",
+                        5 => "chart_ser_c5",
+                        _ => "chart_ser_cn",
+                    };
+                    let (resp, valid) = ui
+                        .push_id(("chart_ser_color_row", i), |ui| {
+                            show_color_field(ui, &row_label, hex, salt)
+                        })
+                        .inner;
+                    let model_hex = model_series_colors.get(i).map(String::as_str).unwrap_or("");
+                    if valid && is_committed(&resp, ui) && hex.trim() != model_hex {
+                        super::remember_color(ui.ctx(), hex);
+                        actions.push((
+                            "chart.set_series_color",
+                            json!({
+                                "slide": slide_id,
+                                "object": object_id,
+                                "series": i,
+                                "color": hex.trim(),
+                            }),
+                        ));
+                    }
+                }
+            }
+        }
+
+        // Appearance
+        inspector_separator(ui);
+        inspector_section_header(ui, crate::tl!("Appearance"));
+        inspector_row(ui, crate::tl!("Font"), |ui| {
+            let selected_font = font.as_deref().unwrap_or(crate::tl!("Theme default"));
+            egui::ComboBox::from_id_salt(("chart_font_combo", object_id))
+                .width(ui.available_width().max(80.0))
+                .selected_text(selected_font)
+                .show_ui(ui, |ui| {
+                    if ui
+                        .selectable_label(font.is_none(), crate::tl!("Theme default"))
+                        .clicked()
+                        && font.is_some()
+                    {
+                        actions.push((
+                            "chart.set_options",
+                            json!({ "slide": slide_id, "object": object_id, "font": Json::Null }),
+                        ));
+                    }
+                    for fam in font_families {
+                        if ui
+                            .selectable_label(font.as_deref() == Some(fam.as_str()), fam)
+                            .clicked()
+                            && font.as_deref() != Some(fam.as_str())
+                        {
+                            actions.push((
+                                "chart.set_options",
+                                json!({ "slide": slide_id, "object": object_id, "font": fam }),
+                            ));
+                        }
+                    }
+                });
+        });
+
+        inspector_row(ui, crate::tl!("Text size"), |ui| {
+            let r = crate::widgets::text_field_sized(
+                ui,
+                vec2(
+                    ui.available_width().max(40.0),
+                    coursecraft_render::CONTROL_COMPACT,
+                ),
+                egui::TextEdit::singleline(&mut drafts.text_size)
+                    .id(id_size)
+                    .hint_text(crate::widgets::hint_text(ui, crate::tl!("Auto")))
+                    .desired_width(f32::INFINITY),
+            );
+            let parsed_size = if drafts.text_size.trim().is_empty() {
+                Ok(None)
+            } else {
+                match drafts.text_size.trim().parse::<f32>() {
+                    Ok(v) if v.is_finite() && (6.0..=MAX_TEXT_SIZE).contains(&v) => Ok(Some(v)),
+                    _ => Err(()),
+                }
+            };
+            if parsed_size.is_err() {
+                ui.painter().rect_stroke(
+                    r.rect,
+                    egui::CornerRadius::same(4),
+                    Stroke::new(1.5, p.danger),
+                    egui::StrokeKind::Outside,
+                );
+            } else if is_committed(&r, ui)
+                && let Ok(v) = parsed_size
+                && drafts.text_size != model_size
+            {
+                actions.push((
+                    "chart.set_options",
+                    json!({ "slide": slide_id, "object": object_id, "text_size": v }),
+                ));
+            }
+        });
+
+        let (tc_resp, tc_valid) = show_color_field(
+            ui,
+            crate::tl!("Text colour"),
+            &mut drafts.text_color,
+            "chart_text_color",
+        );
+        if tc_valid && is_committed(&tc_resp, ui) && drafts.text_color.trim() != model_text_color {
+            super::remember_color(ui.ctx(), &drafts.text_color);
+            actions.push((
+                "chart.set_options",
+                json!({
+                    "slide": slide_id,
+                    "object": object_id,
+                    "text_color": drafts.text_color.trim(),
+                }),
+            ));
+        }
+        if text_color.is_some() {
+            inspector_row(ui, "", |ui| {
+                if ui.button(crate::tl!("Reset text colour")).clicked() {
+                    actions.push((
+                        "chart.set_options",
+                        json!({
+                            "slide": slide_id,
+                            "object": object_id,
+                            "text_color": Json::Null,
+                        }),
+                    ));
+                }
+            });
+        }
+
+        let (bg_resp, bg_valid) = show_color_field(
+            ui,
+            crate::tl!("Background"),
+            &mut drafts.background,
+            "chart_bg_color",
+        );
+        if bg_valid
+            && !drafts.background.trim().is_empty()
+            && is_committed(&bg_resp, ui)
+            && drafts.background.trim() != model_bg_color
+        {
+            super::remember_color(ui.ctx(), &drafts.background);
+            actions.push((
+                "chart.set_options",
+                json!({
+                    "slide": slide_id,
+                    "object": object_id,
+                    "background": drafts.background.trim(),
+                }),
+            ));
+        }
+        if background.is_some() {
+            inspector_row(ui, "", |ui| {
+                if ui.button(crate::tl!("Clear background")).clicked() {
+                    actions.push((
+                        "chart.set_options",
+                        json!({
+                            "slide": slide_id,
+                            "object": object_id,
+                            "background": Json::Null,
+                        }),
+                    ));
+                }
+            });
+        }
+    });
+
+    ui.ctx().data_mut(|d| d.insert_temp(draft_id, drafts));
+    open_grid
+}

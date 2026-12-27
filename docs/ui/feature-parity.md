@@ -18,14 +18,14 @@
 | Text | 25 | 2 | 0 | 0 |
 | Shapes, pictures and buttons | 35 | 0 | 0 | 0 |
 | Media | 20 | 0 | 1 | 1 |
-| Interactivity | 22 | 0 | 0 | 0 |
+| Interactivity | 23 | 0 | 0 | 0 |
 | Animation, transitions, timeline | 32 | 1 | 1 | 0 |
 | Questions and quizzes | 17 | 0 | 0 | 0 |
 | Player, preview, publish | 31 | 0 | 0 | 1 |
 | Editor shell and panels | 31 | 1 | 0 | 0 |
 | AI | 8 | 1 | 1 | 0 |
 | Assets and services | 1 | 0 | 0 | 7 |
-| **Total** | **255** | **7** | **3** | **11** |
+| **Total** | **256** | **7** | **3** | **11** |
 
 Counted from the tables below; recount when a row changes.
 
@@ -191,6 +191,7 @@ Counted from the tables below; recount when a row changes.
 | Scrolling panel | `object.set_scroll_panel` | ✅ | — |
 | Spotlight (veil with holes around linked objects) | `spotlight.set_targets`, `spotlight.set_style`; Spotlight Tools › Format: Link Selected, Unlink, Linked Objects, veil colour, opacity and padding, hole outline or Change Shape, Reveal and Hide galleries drawn by `sample_spotlight_effect` with Duration, Easing and Preview. Insert › Spotlight links the selection or draws a standalone spotlight from the shape gallery; the canvas draws the veil only on the timeline, inside its timing (never hit) and outlines a selected spotlight's holes, a click on an outline outside the target picking it; a linked spotlight has no move or resize handles (its frame follows its targets) | ✅ | M75 |
 | Tables | `table.*`; Table Tools › Design: Header Row, Banded Rows, Table Styles gallery (9 presets in the theme colours), Shading (theme and recent colours, colour bar on the button), Borders with painted set icons, the last set repeated, and pen weight, style (solid, dash, dot, dash-dot) and colour; Properties › Object › Table › More… › Style: Header row, Plain header (keeps the header row for screen readers without the default bold and accent wash), Total row, First column, Last column, Banded rows, Banded columns (with contrast check and PPTX import); › Layout: rows and columns, Split, Height and Width, Distribute Rows and Columns, vertical alignment (per cell, or the whole table with no cell selected), Cell Margins; › Borders: clickable cell border diagram, All / Outside / Inside / None, pen colour, width and dash (the same pen as Table Tools); per-cell fills, edges and margins; a range of cells selected on the canvas (Shift+click, drag, Shift+Arrow) that Table Tools and the Table section format, merge (Merge Cells), insert and delete on | ✅ | — |
+| Charts | `chart.*`; Insert › Chart (7 kinds: Column, Stacked column, Bar, Stacked bar, Line, Pie, Doughnut); Chart Tools › Design (Chart Type, Edit Data…, Legend, Value Labels, Patterns, Number Format, Size and Position); Properties › Object › Chart (`properties/table_chart.rs`: type, title, legend, value labels, patterns, number format, prefix/suffix, axes disabled for pie/doughnut, series or slice colours, font, text size, text colour, background); Chart Data Grid modal (`chart_data.rs`: plain labels and numbers, TSV/CSV paste with blank/`#N/A` gaps, add/delete/reorder carrying slice colours, RTL layout, single undo step on Apply); canvas double-click opens the grid; rendered identically across canvas, Preview, players, thumbnails, PDF and MP4 with a semantic HTML `<table>` for screen readers | ✅ | M112 |
 | Interactions gallery (tabs, process, flip cards…) | `interaction.insert` | ✅ (CourseCraft extra) | — |
 | Timer, meter, motion path | `object.set_timer`, `object.set_meter`, `object.add_motion_path` | ✅ | — |
 | Glossary, resources | `glossary.*`, `resource.*` | ✅ | — |
@@ -323,7 +324,7 @@ All question types with answer rows have built-in, theme-derived states for hove
 | Right-click menus complete (canvas, timeline, scenes) | `menu.rs`, `timeline_menu.rs`, `slides.rs`, `course_map.rs`, `media_library.rs` (including empty-canvas Insert Picture… at pointer, Edit Text, and `Shift+F10` keyboard access) | ✅ | M90, M100 |
 | Collapse panels | `dock.rs`, `slides.rs`, `properties/mod.rs`, `timeline.rs`: bottom panel collapses to a one-line bar with tab chips; left (Scenes) and right (Properties) panels collapse to slim rails in both docked and fixed modes, persisted in preferences | ✅ | M90 |
 | Slide Properties in the Course Map | `course_map.rs`, `doc_tabs.rs`, `properties/slide.rs`: entering Course Map or selecting a slide focuses `PropertiesTab::Slide` | ✅ | M90 |
-| **Tabbed ribbon** with contextual tabs | on by default (`ribbon/`): every main tab and the File page, replacing the menu bar, and the contextual tabs (Drawing, Button, Picture, Video, Audio, Table, Icon, Spotlight, Question Tools; `ribbon/contextual.rs`) and the theme, transition and animation galleries (`ribbon/gallery.rs`), and the Slide Master tab in Master View; the other modes' tab strips to come | 🟡 | M38 |
+| **Tabbed ribbon** with contextual tabs | on by default (`ribbon/`): every main tab and the File page, replacing the menu bar, and the contextual tabs (Drawing, Button, Picture, Video, Audio, Table, Chart, Icon, Spotlight, Question Tools; `ribbon/contextual.rs`) and the theme, transition and animation galleries (`ribbon/gallery.rs`), and the Slide Master tab in Master View; the other modes' tab strips to come | 🟡 | M38 |
 | Settings panels from the ↘ launchers, opening by themselves for the work in hand | `panels.rs` (`docs/ui/panels.md`): Grid and Guides, AI, plus Triggers, Variables, Question and States launchers/auto-reveal | ✅ | M38–M91 |
 | Quick access toolbar | `ribbon/mod.rs`: Save, Undo, Redo, Undo History, pinned ribbon buttons (right-click ribbon buttons to Add/Remove, right-click QAT buttons to Remove), Customize ▾ menu with Reset, persisted in prefs | ✅ | M90 |
 | Collapse ribbon | double-click the open tab, Ctrl+F1 (not while a dialog or text field has focus); a click opens a tab and never collapses | ✅ | — |

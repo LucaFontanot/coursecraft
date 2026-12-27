@@ -9,6 +9,7 @@ What changed in each release, newest first. Versions follow [semantic versioning
 - Added the `videos_watched` Next rule in the course model, validation, runtime (tracking contiguous playthrough across trims, cuts, speed, stalls, and revisits while unlocking on failed or unreachable videos), `cc3:` suspend data, and LMS suspend flushing.
 - Added the `chart` object model (`column`, `column_stacked`, `bar`, `bar_stacked`, `line`, `pie`, `doughnut`), validation, localization/string/theme/contrast/audit/export support, and `chart.insert`, `chart.set_data`, `chart.set_options`, and `chart.set_series_color` engine commands.
 - Charts now render through one shared painter across the canvas, Preview, players, thumbnails, PDF, Word, and MP4 export (with `f64` axis scaling, optional patterns, line markers, direct pie/doughnut labels, high-contrast ink, RTL mirroring, and thinned labels), and expose a semantic HTML `<table>` with summary or alt text for screen readers.
+- Added chart authoring UI: Insert › Chart (all 7 kinds), the Chart Tools contextual tab, Properties › Object › Chart (with prefix/suffix, patterns toggle, text size, and per-slice colours for pie/doughnut), the Chart Data Grid modal (spreadsheet paste, add/delete/reorder, right-to-left layout, single undo step), and double-click to edit data.
 
 ## 0.21.0
 
