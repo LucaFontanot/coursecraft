@@ -101,6 +101,7 @@ trackingOff	El progreso no se está registrando. Puedes seguir, pero tus resulta
 reloadToRecord	Esta página se restauró después de terminar su sesión, así que el progreso no se está registrando. Vuelve a cargar la página para continuar.
 progressNotSaved	Tu progreso aún no se ha guardado. Mantén esta página abierta: se volverá a enviar.
 progressOffline	Se perdió la conexión, así que tu progreso aún no se ha guardado. Mantén esta página abierta: se volverá a enviar cuando vuelva la conexión.
+progressTooLong	Este curso es demasiado largo para que tu plataforma de aprendizaje guarde todo tu progreso. Termínalo antes de cerrarlo o quizá tengas que repetir una parte.
 progressSaved	Tu progreso se ha guardado.
 playerError	Se produjo un error en este curso. Vuelve a cargar la página para intentarlo de nuevo.
 reloadPage	Volver a cargar

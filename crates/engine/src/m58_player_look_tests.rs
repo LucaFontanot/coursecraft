@@ -166,7 +166,8 @@ fn a_preset_brings_no_javascript() {
         "player.button_add",
         &json!({ "label": "Help", "steps": [
             { "action": { "action": "run_javascript", "code": "alert(1)" } },
-            { "action": { "action": "print_slide" } }
+            { "action": { "action": "print_slide" } },
+            { "action": { "action": "open_url", "url": "https://example.com/help" } }
         ] }),
     )
     .unwrap();
@@ -177,7 +178,8 @@ fn a_preset_brings_no_javascript() {
         .unwrap();
     assert!(done["skipped"].to_string().contains("no JavaScript"));
     let steps = &to.course.player.buttons[0].steps;
-    assert_eq!(steps.len(), 1);
+    assert_eq!(steps.len(), 2);
+    assert_eq!(done["addresses"], json!(["https://example.com/help"]));
     assert_eq!(steps[0].action, coursecraft_course::Action::PrintSlide);
 }
 

@@ -101,6 +101,7 @@ trackingOff	当前没有记录进度。您可以继续学习，但成绩不会�
 reloadToRecord	此页面是在会话结束后恢复的，因此没有记录进度。请重新加载页面以继续。
 progressNotSaved	您的进度尚未保存。请保持此页面打开：系统将重新发送。
 progressOffline	连接已断开，因此您的进度尚未保存。请保持此页面打开：连接恢复后将重新发送。
+progressTooLong	本课程过长，您的学习平台无法保存全部进度。请在关闭前学完，否则您可能需要重学一部分。
 progressSaved	您的进度已保存。
 playerError	此课程出现问题。请重新加载页面后再试。
 reloadPage	重新加载

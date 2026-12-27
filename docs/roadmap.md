@@ -1135,7 +1135,7 @@ the trigger language so it covers what other tools do and more.
   media actions):
   **seek timeline** to a time, a cue point or the end, on the base or a layer
   timeline; **restart course** (built in M82: clears progress, variables, question results and
-  suspend data; the confirmation option stays here); **open file** (a course resource) and window options for Open URL
+  suspend data; asking first **built (2026-12-26)**); **open file** (a course resource) and window options for Open URL
   (same window, new tab, popup with a size; browser controls on or off); **set focus** to an
   object (accessibility); **stop all media**; **pause / resume background audio**; **reset
   object states** on the slide; **show layer** with per-action options (hide others, keep).
@@ -1146,8 +1146,7 @@ the trigger language so it covers what other tools do and more.
   the other clamp a number), **absolute value**, all **built (2026-12-26)**; and **format** for
   `%var%` references (decimals, thousands separator, leading zeros, time `mm:ss` from
   milliseconds), **built (2026-12-26)**.
-- Variables: **random initial value** (`@isRandom`), **empty text when zero**
-  (`@defaultEmptyIfZero`), and the remaining built-ins the importer reports (menu, results,
+- Variables: the remaining built-ins the importer reports (menu, results,
   project and slide fields that have no CourseCraft built-in yet; list them from `story-part.md`).
 - Conditions: native **between** (today two compares), **does not contain** (today `not` around
   contains), **starts with**, **ends with** and **is empty** (**built (2026-12-26)**), and an object "has been visited" test (**built (2026-12-26)**).

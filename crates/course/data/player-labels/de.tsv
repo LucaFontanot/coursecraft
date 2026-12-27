@@ -101,6 +101,7 @@ trackingOff	Der Fortschritt wird nicht aufgezeichnet. Sie können weitermachen, 
 reloadToRecord	Diese Seite wurde nach dem Ende ihrer Sitzung wiederhergestellt, daher wird der Fortschritt nicht aufgezeichnet. Laden Sie die Seite neu, um weiterzumachen.
 progressNotSaved	Ihr Fortschritt ist noch nicht gespeichert. Lassen Sie diese Seite geöffnet: Er wird erneut gesendet.
 progressOffline	Die Verbindung wurde unterbrochen, daher ist Ihr Fortschritt noch nicht gespeichert. Lassen Sie diese Seite geöffnet: Er wird erneut gesendet, sobald die Verbindung wieder da ist.
+progressTooLong	Dieser Kurs ist zu lang, als dass Ihre Lernplattform den ganzen Fortschritt speichern könnte. Schließen Sie ihn ab, bevor Sie ihn verlassen, sonst müssen Sie möglicherweise einen Teil wiederholen.
 progressSaved	Ihr Fortschritt ist gespeichert.
 playerError	In diesem Kurs ist ein Fehler aufgetreten. Laden Sie die Seite neu, um es noch einmal zu versuchen.
 reloadPage	Neu laden

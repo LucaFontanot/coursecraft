@@ -101,6 +101,7 @@ trackingOff	Je voortgang wordt niet vastgelegd. Je kunt doorgaan, maar je result
 reloadToRecord	Deze pagina is hersteld nadat de sessie was beëindigd, dus je voortgang wordt niet vastgelegd. Laad de pagina opnieuw om door te gaan.
 progressNotSaved	Je voortgang is nog niet opgeslagen. Houd deze pagina open: hij wordt opnieuw verzonden.
 progressOffline	De verbinding is verbroken, dus je voortgang is nog niet opgeslagen. Houd deze pagina open: hij wordt opnieuw verzonden zodra de verbinding terug is.
+progressTooLong	Deze cursus is te lang om al je voortgang in je leerplatform te bewaren. Maak hem af voordat je hem sluit, anders moet je misschien een deel opnieuw doen.
 progressSaved	Je voortgang is opgeslagen.
 playerError	Er is iets misgegaan met deze cursus. Laad de pagina opnieuw om het nog eens te proberen.
 reloadPage	Opnieuw laden
