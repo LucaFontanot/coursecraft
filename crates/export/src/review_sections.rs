@@ -271,11 +271,12 @@ pub(crate) fn review_sections(
         close("Alternative text", &mut sink);
     }
     if options.include_narration {
+        let language = course.captions_language();
         // The same clip on many objects is read once.
         let mut clips: HashMap<String, Option<String>> = HashMap::new();
         for scope in &scopes {
             for object in &scope.objects {
-                let Some(key) = clip_key(object) else {
+                let Some(key) = clip_key(object, language) else {
                     continue;
                 };
                 if !sink.room() {
@@ -288,7 +289,7 @@ pub(crate) fn review_sections(
                 let left = sink.left;
                 let words = clips
                     .entry(key)
-                    .or_insert_with(|| narration(object, media, left));
+                    .or_insert_with(|| narration(object, language, media, left));
                 if let Some(words) = words {
                     scope.add(&mut sink, &[name_of(object), ": ", words]);
                 }
@@ -330,28 +331,31 @@ fn alt_text(object: &Object) -> Option<&str> {
     }
 }
 
-/// The caption file a learner reads who chose no language: the first one the clip has.
-fn shown_captions(object: &Object) -> Option<&str> {
-    object.kind.caption_files().next()
-}
-
 /// What makes two clips say the same words; `None` for anything but audio and
 /// video.
-fn clip_key(object: &Object) -> Option<String> {
+fn clip_key(object: &Object, language: Option<&str>) -> Option<String> {
     match &object.kind {
         ObjectKind::Audio {
             src, trim, cuts, ..
         }
         | ObjectKind::Video {
             src, trim, cuts, ..
-        } => Some(format!("{:?}", (src, shown_captions(object), trim, cuts))),
+        } => Some(format!(
+            "{:?}",
+            (src, object.kind.file_captions(language), trim, cuts)
+        )),
         _ => None,
     }
 }
 
 /// The words of an audio or video clip as the learner hears them, at most `max`
 /// characters: its captions, else its transcript, with removed parts left out.
-fn narration(object: &Object, media: &dyn MediaSource, max: usize) -> Option<String> {
+fn narration(
+    object: &Object,
+    language: Option<&str>,
+    media: &dyn MediaSource,
+    max: usize,
+) -> Option<String> {
     let (src, trim, cuts) = match &object.kind {
         ObjectKind::Audio {
             src, trim, cuts, ..
@@ -368,7 +372,8 @@ fn narration(object: &Object, media: &dyn MediaSource, max: usize) -> Option<Str
     };
     // One character more than fits, so a cut is noticed.
     let max = max.saturating_add(1);
-    let from_captions = shown_captions(object).and_then(ready).and_then(|bytes| {
+    let captions = object.kind.file_captions(language);
+    let from_captions = captions.and_then(ready).and_then(|bytes| {
         if bytes.len() > coursecraft_media::webvtt::MAX_INPUT_BYTES {
             return None;
         }

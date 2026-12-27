@@ -2668,3 +2668,30 @@ fn m58_mp4_goes_on_past_a_slide_whose_next_is_replaced() {
         "no trigger of the button ran"
     );
 }
+
+#[test]
+fn a_video_takes_only_captions_of_its_own_language() {
+    let shown = |language: &str, track: &str| {
+        let json = format!(
+            r#"{{"schema_version":1,"id":"c","title":"C"{language},"scenes":[{{"id":"sc","title":"S","slides":[
+            {{"id":"s1","title":"One","duration_ms":4000,"objects":[
+              {{"id":"voice","kind":{{"type":"audio","src":"a.wav","autoplay":true,
+                "caption_tracks":[{{"src":"a.vtt","language":"{track}"}}]}},
+               "frame":{{"x":0,"y":0,"w":10,"h":10}}}}
+            ]}}]}}]}}"#
+        );
+        let course = Course::from_json(&json).expect("course");
+        let mut exporter = captioned_exporter(&course);
+        (0..30u64).any(|step| {
+            let t = step * 100;
+            let caption = exporter.caption_at(t, &CaptionedAudio);
+            exporter.step_for_test(t, t + 100, &CaptionedAudio);
+            caption.is_some()
+        })
+    };
+    // The main language, then a further one: another language's track is not theirs.
+    assert!(!shown(r#","language":"en""#, "fr"));
+    assert!(!shown(r#","language":"fr-CA""#, "de"));
+    assert!(shown(r#","language":"fr-CA""#, "fr"));
+    assert!(shown("", "de"));
+}

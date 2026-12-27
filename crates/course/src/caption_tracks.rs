@@ -125,6 +125,32 @@ impl ObjectKind {
             .map(|track| track.src.as_str())
             .or_else(|| self.caption_files().next())
     }
+
+    /// The caption file a video or a document in `language` takes
+    /// ([`Course::captions_language`]): the clip's own, else the track in that
+    /// language (or in another form of it), else none. It has no captions menu,
+    /// so another language's track is never put in its place. A course that
+    /// names no language takes the first one the clip has.
+    #[must_use]
+    pub fn file_captions(&self, language: Option<&str>) -> Option<&str> {
+        let Some(language) = language else {
+            return self.caption_files().next();
+        };
+        let base = |tag: &str| tag.split(['-', '_']).next().unwrap_or_default().to_owned();
+        let tracks = self.caption_tracks();
+        let track = || {
+            tracks
+                .iter()
+                .find(|track| same_language_tag(&track.language, language))
+                .or_else(|| {
+                    tracks
+                        .iter()
+                        .find(|track| base(&track.language).eq_ignore_ascii_case(&base(language)))
+                })
+        };
+        self.captions()
+            .or_else(|| track().map(|track| track.src.as_str()))
+    }
 }
 
 fn primary(tag: &str) -> &str {
@@ -496,6 +522,23 @@ mod tests {
         assert_eq!(tracks(&file), ["pt-BR"]);
         apply_caption_parts(&mut course);
         assert_eq!(tracks(&course), ["pt-BR", "fr"]);
+    }
+
+    #[test]
+    fn a_file_shows_the_captions_of_its_language_or_none() {
+        let own = course(TWO);
+        let kind = &own.scenes[0].slides[0].objects[0].kind;
+        assert_eq!(kind.file_captions(Some("it")), Some("voice.vtt"));
+        let mut bare = own.clone();
+        if let ObjectKind::Audio { captions, .. } = &mut bare.scenes[0].slides[0].objects[0].kind {
+            *captions = None;
+        }
+        let kind = &bare.scenes[0].slides[0].objects[0].kind;
+        assert_eq!(kind.file_captions(Some("IT")), Some("it.vtt"));
+        assert_eq!(kind.file_captions(Some("pt-PT")), Some("br.vtt"));
+        assert_eq!(kind.file_captions(Some("pt_br")), Some("br.vtt"));
+        assert_eq!(kind.file_captions(Some("fr")), None);
+        assert_eq!(kind.file_captions(None), Some("it.vtt"));
     }
 
     #[test]

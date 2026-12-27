@@ -713,7 +713,10 @@ impl<'a> Exporter<'a> {
             .chain(slide.layers.iter().flat_map(|layer| layer.objects.iter()))
         {
             let is_video = matches!(object.kind, ObjectKind::Video { .. });
-            let Some(path) = object.kind.captions_in(None) else {
+            let Some(path) = object
+                .kind
+                .file_captions(self.player.course().captions_language())
+            else {
                 continue;
             };
             let id = object.id.as_str();
