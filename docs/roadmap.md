@@ -1430,3 +1430,14 @@ Plan: `docs/testing/m111-plan.md`. The editor interface in 26 languages besides 
 ## M112 Completion rules and charts ✅
 
 Plan: `docs/testing/m112-plan.md`. Combine completion rules with ANY or ALL (slides viewed by all, count or percentage, quiz result, and a course-level variable condition), hold quiz outcomes under ALL until all remaining rules are met across SCORM 1.2, SCORM 2004, cmi5 (`CompletedAndPassed`), xAPI, LTI 1.3 and `cc3:` suspend/resume, lock Next until slide videos have been watched contiguously (across trims, cuts, speed and revisits, unlocking on broken or unreachable videos), and add editable data charts (seven kinds) rendered identically across canvas, Preview, players, thumbnails, PDF, Word and MP4 with a semantic screen-reader `<table>`, Chart Tools, a spreadsheet-style data grid, PowerPoint cached-value import, CLI/MCP commands, and the `examples/completion-and-charts/` sample course. Released in 0.22.0.
+
+## M113 Translations, captions and player per language
+
+Design: `docs/superpowers/specs/2026-12-27-lingue-sottotitoli-player-design.md`.
+
+1. ✅ **Translations window.** One window from the Slides tab for the languages of the course; each language chooses what is translated (slide texts, media, player, captions); a globe at the bottom right changes the language shown. Built, pending release.
+2. **Texts and media on the slide.** With another language shown, a text or a clip changed on the slide changes that language only. Texts work now with a double-click; media and Properties do not yet.
+3. **Captions window.** One place to make, translate and manage captions, for a clip or for a slide.
+4. **Player per language.** Appearance, pictures and settings of the player for one language.
+
+Idea, not approved: a layout of its own (positions, sizes, masters) for a language.
