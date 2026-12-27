@@ -1,15 +1,15 @@
 //! Chart Data Grid modal editor.
 //!
 //! Opens from Chart Tools › Edit Data…, Properties › Object › Chart › Edit data…,
-//! or double-clicking a chart on the canvas. Holds editable plain labels and
-//! numbers (empty cell = gap, never `0`) and commits in one `chart.set_data`
-//! undo step when the author clicks Apply.
+//! right-clicking a chart, or double-clicking a chart on the canvas. Holds editable
+//! plain labels and numbers (empty cell = gap, never `0`) and commits in one
+//! `chart.set_data` undo step when the author clicks Apply.
 
 use crate::Editor;
 use crate::dialog::{Action, Actions, Dialog};
 use coursecraft_course::{
-    CHART_MAX_CATEGORIES, CHART_MAX_SERIES, ChartKind, ChartNumberFormat, ChartSeries, Color,
-    ObjectKind, Theme, chart_default_series_color,
+    CHART_MAX_CATEGORIES, CHART_MAX_LABEL_BYTES, CHART_MAX_SERIES, ChartKind, ChartNumberFormat,
+    ChartSeries, Color, ObjectKind, Theme, chart_default_series_color,
 };
 use coursecraft_render::{CONTROL_COMPACT, Icon, RADIUS_SM, SIZE_SMALL, palette};
 use egui::{CornerRadius, ScrollArea, Stroke, StrokeKind, TextEdit, vec2};
@@ -31,7 +31,7 @@ pub struct EditableSeries {
     pub cells: Vec<String>,
 }
 
-/// Result of parsing spreadsheet TSV or CSV text.
+/// Result of parsing spreadsheet TSV, CSV, or semicolon-separated text.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ParsedGrid {
     pub has_header: bool,
@@ -46,6 +46,14 @@ pub struct ParsedGrid {
 /// Open Chart Data Grid modal state stored on [`crate::ui_state::UiState`].
 #[derive(Debug, Clone, PartialEq)]
 pub struct ChartDataEditor {
+    /// Open-course generation when this grid was opened ([`Editor::course_epoch`]).
+    pub course_epoch: u64,
+    /// Session revision this grid was last synced against.
+    pub last_revision: u64,
+    /// Whether the author has edited labels, cells, or layout since opening or syncing.
+    pub dirty: bool,
+    /// Course theme used to fill default colours when adding/moving/deleting categories.
+    pub theme: Theme,
     pub slide_id: String,
     pub object_id: String,
     pub chart_kind: ChartKind,
@@ -63,20 +71,470 @@ pub struct ChartDataEditor {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct InvalidNumber;
 
-/// Parse one editable cell string into an optional finite `f64`.
+fn is_group_space(ch: char) -> bool {
+    matches!(ch, ' ' | '\u{00A0}' | '\u{2009}' | '\u{202F}' | '\u{2007}')
+}
+
+fn trim_num_ws(s: &str) -> &str {
+    s.trim_matches(|c: char| c.is_whitespace() || is_group_space(c))
+}
+
+fn is_currency_symbol(ch: char) -> bool {
+    matches!(
+        u32::from(ch),
+        0x0024 // $
+            | 0x00A2 // cent
+            | 0x00A3 // pound
+            | 0x00A5 // yen
+            | 0x0E3F // baht
+            | 0x20A1 // colon
+            | 0x20A6 // naira
+            | 0x20A9 // won
+            | 0x20AA // shekel
+            | 0x20AB // dong
+            | 0x20AC // euro
+            | 0x20B1 // peso
+            | 0x20B2 // guarani
+            | 0x20B4 // hryvnia
+            | 0x20B5 // cedi
+            | 0x20B8 // tenge
+            | 0x20B9 // rupee
+            | 0x20BA // lira
+            | 0x20BB // nordic mark
+            | 0x20BC // manat
+            | 0x20BD // ruble
+            | 0x20BE // lari
+            | 0x20BF // bitcoin
+    )
+}
+
+fn is_sign_char(ch: char) -> Option<bool> {
+    match ch {
+        '+' => Some(false),
+        '-' | '\u{2212}' => Some(true),
+        _ => None,
+    }
+}
+
+/// Strip surrounding accounting parentheses, one optional sign, one optional leading
+/// or trailing currency symbol, and one optional trailing `%`.
+fn strip_number_affixes(raw: &str) -> Result<(bool, &str), InvalidNumber> {
+    let mut s = trim_num_ws(raw);
+    if s.is_empty() || s.starts_with('=') {
+        return Err(InvalidNumber);
+    }
+
+    let mut negative = false;
+    let mut had_sign = false;
+    let mut had_currency = false;
+    let mut had_percent = false;
+    let mut had_parens = false;
+
+    // Optional trailing `%` before checking outer accounting parens (e.g. "(50)%").
+    if let Some(rest) = s.strip_suffix('%') {
+        had_percent = true;
+        s = trim_num_ws(rest);
+        if s.ends_with('%') {
+            return Err(InvalidNumber);
+        }
+    }
+
+    // Optional leading currency before accounting parens (e.g. "$(50)").
+    if let Some(ch) = s.chars().next()
+        && is_currency_symbol(ch)
+    {
+        had_currency = true;
+        s = trim_num_ws(s.get(ch.len_utf8()..).unwrap_or(""));
+    }
+
+    // Optional leading sign before accounting parens is invalid (e.g. "-(50)").
+    if let Some(ch) = s.chars().next()
+        && let Some(is_neg) = is_sign_char(ch)
+    {
+        had_sign = true;
+        negative = is_neg;
+        s = trim_num_ws(s.get(ch.len_utf8()..).unwrap_or(""));
+    }
+
+    // Accounting negative: `(50)`, `($50)`, `(50%)`.
+    if let Some(inner) = s.strip_prefix('(').and_then(|rest| rest.strip_suffix(')')) {
+        if had_sign {
+            return Err(InvalidNumber);
+        }
+        had_parens = true;
+        negative = true;
+        s = trim_num_ws(inner);
+    }
+    if s.contains('(') || s.contains(')') {
+        return Err(InvalidNumber);
+    }
+
+    // Optional trailing `%` inside parens (e.g. "(50%)").
+    if !had_percent && let Some(rest) = s.strip_suffix('%') {
+        had_percent = true;
+        s = trim_num_ws(rest);
+    }
+    if s.ends_with('%') || s.contains('%') {
+        return Err(InvalidNumber);
+    }
+
+    // Optional sign inside parens is rejected (unclear double negation like "(-50)").
+    if let Some(ch) = s.chars().next()
+        && let Some(is_neg) = is_sign_char(ch)
+    {
+        if had_sign || had_parens {
+            return Err(InvalidNumber);
+        }
+        had_sign = true;
+        negative = is_neg;
+        s = trim_num_ws(s.get(ch.len_utf8()..).unwrap_or(""));
+    }
+
+    // Optional leading currency (e.g. "-$50", "($50)").
+    if let Some(ch) = s.chars().next()
+        && is_currency_symbol(ch)
+    {
+        if had_currency {
+            return Err(InvalidNumber);
+        }
+        had_currency = true;
+        s = trim_num_ws(s.get(ch.len_utf8()..).unwrap_or(""));
+        // Allow sign directly after leading currency (e.g. "$-50").
+        if let Some(sc) = s.chars().next()
+            && let Some(is_neg) = is_sign_char(sc)
+        {
+            if had_sign || had_parens {
+                return Err(InvalidNumber);
+            }
+            negative = is_neg;
+            s = trim_num_ws(s.get(sc.len_utf8()..).unwrap_or(""));
+        }
+    }
+
+    // Optional trailing currency (e.g. "50 €", "-12,5 €").
+    if let Some(ch) = s.chars().next_back()
+        && is_currency_symbol(ch)
+    {
+        if had_currency {
+            return Err(InvalidNumber);
+        }
+        let end = s.len().saturating_sub(ch.len_utf8());
+        s = trim_num_ws(s.get(..end).unwrap_or(""));
+    }
+
+    let _ = had_percent;
+    if s.is_empty() || s.chars().any(is_currency_symbol) {
+        return Err(InvalidNumber);
+    }
+    // Reject extra signs inside the core (exponent signs are split later).
+    Ok((negative, s))
+}
+
+fn is_valid_grouped_int(s: &str, sep: impl Fn(char) -> bool) -> bool {
+    let mut parts = s.split(sep);
+    let Some(first) = parts.next() else {
+        return false;
+    };
+    if first.is_empty()
+        || first.len() > 3
+        || first.starts_with('0')
+        || !first.chars().all(|c| c.is_ascii_digit())
+    {
+        return false;
+    }
+    let mut count = 1usize;
+    for part in parts {
+        if part.len() != 3 || !part.chars().all(|c| c.is_ascii_digit()) {
+            return false;
+        }
+        count += 1;
+    }
+    count >= 2
+}
+
+fn is_valid_plain_int(s: &str) -> bool {
+    if s.is_empty() {
+        return true;
+    }
+    if !s.chars().all(|c| c.is_ascii_digit()) {
+        return false;
+    }
+    // Reject leading zeros on multi-digit integers ("01", "007", "00").
+    !(s.len() > 1 && s.starts_with('0'))
+}
+
+fn split_exponent(core: &str) -> Result<(&str, Option<&str>), InvalidNumber> {
+    let mut e_pos = None;
+    for (i, ch) in core.char_indices() {
+        if ch == 'e' || ch == 'E' {
+            if e_pos.is_some() {
+                return Err(InvalidNumber);
+            }
+            e_pos = Some(i);
+        }
+    }
+    let Some(idx) = e_pos else {
+        return Ok((core, None));
+    };
+    let mantissa = core.get(..idx).ok_or(InvalidNumber)?;
+    let exp = core.get(idx + 1..).ok_or(InvalidNumber)?;
+    if mantissa.is_empty() || exp.is_empty() {
+        return Err(InvalidNumber);
+    }
+    let exp_digits = exp
+        .strip_prefix('+')
+        .or_else(|| exp.strip_prefix('-'))
+        .or_else(|| exp.strip_prefix('\u{2212}'))
+        .unwrap_or(exp);
+    if exp_digits.is_empty() || !exp_digits.chars().all(|c| c.is_ascii_digit()) {
+        return Err(InvalidNumber);
+    }
+    Ok((mantissa, Some(exp)))
+}
+
+fn parse_unsigned_mantissa(
+    mantissa: &str,
+    decimal_comma_mode: bool,
+) -> Result<String, InvalidNumber> {
+    if mantissa.is_empty() {
+        return Err(InvalidNumber);
+    }
+    if !mantissa
+        .chars()
+        .all(|c| c.is_ascii_digit() || c == '.' || c == ',' || is_group_space(c))
+    {
+        return Err(InvalidNumber);
+    }
+
+    let dot_count = mantissa.chars().filter(|&c| c == '.').count();
+    let comma_count = mantissa.chars().filter(|&c| c == ',').count();
+    let has_space = mantissa.chars().any(is_group_space);
+
+    let (int_part, frac_part, group_kind) = match (dot_count, comma_count) {
+        // Both comma and point present: the last one is the decimal sign.
+        (d, c) if d > 0 && c > 0 => {
+            if has_space {
+                return Err(InvalidNumber);
+            }
+            let last_dot = mantissa.rfind('.').unwrap_or(0);
+            let last_comma = mantissa.rfind(',').unwrap_or(0);
+            let (dec_ch, dec_pos, grp_ch) = if last_comma > last_dot {
+                (',', last_comma, '.')
+            } else {
+                ('.', last_dot, ',')
+            };
+            if decimal_comma_mode && dec_ch != ',' {
+                return Err(InvalidNumber);
+            }
+            let int_s = mantissa.get(..dec_pos).ok_or(InvalidNumber)?;
+            let frac_s = mantissa.get(dec_pos + 1..).ok_or(InvalidNumber)?;
+            if frac_s.is_empty() || !frac_s.chars().all(|ch| ch.is_ascii_digit()) {
+                return Err(InvalidNumber);
+            }
+            if int_s.contains(dec_ch) {
+                return Err(InvalidNumber);
+            }
+            if !is_valid_grouped_int(int_s, |ch| ch == grp_ch) {
+                return Err(InvalidNumber);
+            }
+            (int_s, frac_s, Some(grp_ch))
+        }
+        // Only comma(s).
+        (0, c) if c > 0 => {
+            if decimal_comma_mode {
+                if c > 1 {
+                    return Err(InvalidNumber);
+                }
+                let (int_s, frac_s) = mantissa.split_once(',').ok_or(InvalidNumber)?;
+                if frac_s.is_empty() || !frac_s.chars().all(|ch| ch.is_ascii_digit()) {
+                    return Err(InvalidNumber);
+                }
+                if has_space {
+                    if !is_valid_grouped_int(int_s, is_group_space) {
+                        return Err(InvalidNumber);
+                    }
+                    (int_s, frac_s, Some(' '))
+                } else if is_valid_plain_int(int_s) {
+                    (int_s, frac_s, None)
+                } else {
+                    return Err(InvalidNumber);
+                }
+            } else if c > 1 {
+                if has_space || !is_valid_grouped_int(mantissa, |ch| ch == ',') {
+                    return Err(InvalidNumber);
+                }
+                (mantissa, "", Some(','))
+            } else {
+                // Single comma, no point:
+                // - if spaces already group thousands, comma is decimal.
+                // - else if comma followed by exactly 3 digits:
+                //     1..=3 non-zero int digits -> thousands grouping;
+                //     "0" or "" int digits -> decimal;
+                //     >= 4 int digits -> unclear (invalid).
+                // - otherwise comma is the decimal sign.
+                let (int_s, frac_s) = mantissa.split_once(',').ok_or(InvalidNumber)?;
+                if frac_s.is_empty() || !frac_s.chars().all(|ch| ch.is_ascii_digit()) {
+                    return Err(InvalidNumber);
+                }
+                if has_space {
+                    if !is_valid_grouped_int(int_s, is_group_space) {
+                        return Err(InvalidNumber);
+                    }
+                    (int_s, frac_s, Some(' '))
+                } else if frac_s.len() == 3 {
+                    if is_valid_grouped_int(mantissa, |ch| ch == ',') {
+                        (mantissa, "", Some(','))
+                    } else if int_s.is_empty() || int_s == "0" {
+                        (int_s, frac_s, None)
+                    } else {
+                        return Err(InvalidNumber);
+                    }
+                } else if is_valid_plain_int(int_s) {
+                    (int_s, frac_s, None)
+                } else {
+                    return Err(InvalidNumber);
+                }
+            }
+        }
+        // Only point(s).
+        (d, 0) if d > 0 => {
+            if d == 1 {
+                // A single point is always decimal.
+                let (int_s, frac_s) = mantissa.split_once('.').ok_or(InvalidNumber)?;
+                if frac_s.is_empty() || !frac_s.chars().all(|ch| ch.is_ascii_digit()) {
+                    return Err(InvalidNumber);
+                }
+                if has_space {
+                    if !is_valid_grouped_int(int_s, is_group_space) {
+                        return Err(InvalidNumber);
+                    }
+                    (int_s, frac_s, Some(' '))
+                } else if is_valid_plain_int(int_s) {
+                    (int_s, frac_s, None)
+                } else {
+                    return Err(InvalidNumber);
+                }
+            } else {
+                // Multiple points: only valid as strict thousands grouping.
+                if has_space || !is_valid_grouped_int(mantissa, |ch| ch == '.') {
+                    return Err(InvalidNumber);
+                }
+                (mantissa, "", Some('.'))
+            }
+        }
+        // No point or comma.
+        _ => {
+            if has_space {
+                if !is_valid_grouped_int(mantissa, is_group_space) {
+                    return Err(InvalidNumber);
+                }
+                (mantissa, "", Some(' '))
+            } else if is_valid_plain_int(mantissa) {
+                (mantissa, "", None)
+            } else {
+                return Err(InvalidNumber);
+            }
+        }
+    };
+
+    let int_digits: String = match group_kind {
+        Some(' ') => int_part.chars().filter(|c| !is_group_space(*c)).collect(),
+        Some(sep) => int_part.chars().filter(|c| *c != sep).collect(),
+        None => int_part.to_owned(),
+    };
+    if int_digits.is_empty() && frac_part.is_empty() {
+        return Err(InvalidNumber);
+    }
+    let mut out = if int_digits.is_empty() {
+        "0".to_owned()
+    } else {
+        int_digits
+    };
+    if !frac_part.is_empty() {
+        out.push('.');
+        out.push_str(frac_part);
+    }
+    Ok(out)
+}
+
+/// Parse one chart number string using explicit decimal-comma mode.
 ///
-/// Blank/whitespace returns `Ok(None)` (gap, never `0`). Non-finite values and
-/// non-numeric strings return `Err(InvalidNumber)`.
-pub fn parse_cell(raw: &str) -> Result<Option<f64>, InvalidNumber> {
-    let trimmed = raw.trim();
-    if trimmed.is_empty() {
+/// Blank/whitespace returns `Ok(None)` (gap, never `0`). Formulas (`=...`),
+/// leading-zero identifiers (`007`), dates, non-finite values, and ambiguous
+/// strings return `Err(InvalidNumber)`.
+pub fn parse_chart_number_with_mode(
+    raw: &str,
+    decimal_comma_mode: bool,
+) -> Result<Option<f64>, InvalidNumber> {
+    if trim_num_ws(raw).is_empty() {
         return Ok(None);
     }
-    let normalized = trimmed.replace(',', "");
-    match normalized.parse::<f64>() {
-        Ok(v) if v.is_finite() => Ok(Some(v)),
-        _ => Err(InvalidNumber),
+    let (negative, core) = strip_number_affixes(raw)?;
+    let (mantissa, exp) = split_exponent(core)?;
+    let mut normalized = parse_unsigned_mantissa(mantissa, decimal_comma_mode)?;
+    if let Some(e) = exp {
+        normalized.push('e');
+        for ch in e.chars() {
+            normalized.push(if ch == '\u{2212}' { '-' } else { ch });
+        }
     }
+    let parsed = normalized.parse::<f64>().map_err(|_| InvalidNumber)?;
+    if !parsed.is_finite() {
+        return Err(InvalidNumber);
+    }
+    let value = if negative && parsed != 0.0 {
+        -parsed
+    } else {
+        parsed
+    };
+    Ok(Some(value))
+}
+
+/// Parse one editable cell string (or Min/Max bound) into an optional finite `f64`.
+///
+/// Blank/whitespace returns `Ok(None)` (gap, never `0`). Non-finite values,
+/// formulas, leading-zero identifiers, dates, and unclear strings return
+/// `Err(InvalidNumber)`.
+pub fn parse_cell(raw: &str) -> Result<Option<f64>, InvalidNumber> {
+    parse_chart_number_with_mode(raw, false)
+}
+
+/// True when a cell clearly uses a comma as its decimal separator.
+fn has_clear_decimal_comma(raw: &str) -> bool {
+    let Ok((_, core)) = strip_number_affixes(raw) else {
+        return false;
+    };
+    let Ok((mantissa, _)) = split_exponent(core) else {
+        return false;
+    };
+    if !mantissa
+        .chars()
+        .all(|c| c.is_ascii_digit() || c == '.' || c == ',' || is_group_space(c))
+    {
+        return false;
+    }
+    let dot_count = mantissa.chars().filter(|&c| c == '.').count();
+    let comma_count = mantissa.chars().filter(|&c| c == ',').count();
+    if comma_count == 0 {
+        return false;
+    }
+    if dot_count > 0 {
+        let last_dot = mantissa.rfind('.').unwrap_or(0);
+        let last_comma = mantissa.rfind(',').unwrap_or(0);
+        return comma_count == 1
+            && last_comma > last_dot
+            && parse_unsigned_mantissa(mantissa, true).is_ok();
+    }
+    if comma_count != 1 {
+        return false;
+    }
+    if parse_unsigned_mantissa(mantissa, true).is_err() {
+        return false;
+    }
+    let Some((int_s, frac_s)) = mantissa.split_once(',') else {
+        return false;
+    };
+    int_s.chars().any(is_group_space) || frac_s.len() != 3 || int_s == "0"
 }
 
 fn is_gap_token(raw: &str) -> bool {
@@ -84,49 +542,207 @@ fn is_gap_token(raw: &str) -> bool {
     t.is_empty() || t == "-" || t.eq_ignore_ascii_case("N/A") || t.eq_ignore_ascii_case("#N/A")
 }
 
-fn split_csv_line(line: &str) -> Vec<String> {
-    let mut fields = Vec::new();
-    let mut cur = String::new();
-    let mut chars = line.chars().peekable();
+/// Detect the delimiter (`\t`, `;`, or `,`) outside quoted fields.
+fn detect_delimiter(text: &str) -> Option<char> {
     let mut in_quotes = false;
+    let mut field_start = true;
+    let mut tabs = 0usize;
+    let mut commas = 0usize;
+    let mut semis = 0usize;
+    let mut chars = text.chars().peekable();
     while let Some(ch) = chars.next() {
         if in_quotes {
             if ch == '"' {
                 if chars.peek() == Some(&'"') {
                     let _ = chars.next();
-                    cur.push('"');
                 } else {
                     in_quotes = false;
                 }
-            } else {
-                cur.push(ch);
             }
-        } else if ch == '"' && cur.is_empty() {
+            continue;
+        }
+        if field_start && ch == ' ' {
+            continue;
+        }
+        if field_start && ch == '"' {
             in_quotes = true;
-        } else if ch == ',' {
-            fields.push(cur.trim().to_owned());
-            cur.clear();
-        } else {
-            cur.push(ch);
+            field_start = false;
+            continue;
+        }
+        match ch {
+            '\t' => {
+                tabs += 1;
+                field_start = true;
+            }
+            ',' => {
+                commas += 1;
+                field_start = true;
+            }
+            ';' => {
+                semis += 1;
+                field_start = true;
+            }
+            '\n' => {
+                field_start = true;
+            }
+            _ => {
+                field_start = false;
+            }
         }
     }
-    fields.push(cur.trim().to_owned());
-    fields
+    if tabs > 0 {
+        Some('\t')
+    } else if semis > 0 && (commas == 0 || semis >= commas) {
+        Some(';')
+    } else if commas > 0 {
+        Some(',')
+    } else {
+        None
+    }
 }
 
-/// Parse pasted TSV (Excel, Google Sheets, Calc) or CSV text into a bounded grid.
+/// Parse RFC-4180 records with support for quoted newlines, escaped quotes (`""`),
+/// tabs/commas/semicolons, and spaces before opening quotes.
+fn parse_delimited_records(text: &str, delim: Option<char>) -> Vec<Vec<String>> {
+    #[derive(Clone, Copy, PartialEq, Eq)]
+    enum State {
+        FieldStart,
+        InQuoted,
+        AfterQuote,
+        InUnquoted,
+    }
+
+    let mut rows: Vec<Vec<String>> = Vec::new();
+    let mut row: Vec<String> = Vec::new();
+    let mut cur = String::new();
+    let mut pending_ws = String::new();
+    let mut state = State::FieldStart;
+    let mut was_quoted = false;
+
+    let mut chars = text.chars().peekable();
+    while let Some(ch) = chars.next() {
+        match state {
+            State::FieldStart => {
+                if ch == ' ' || (ch == '\t' && delim != Some('\t')) {
+                    pending_ws.push(ch);
+                } else if ch == '"' {
+                    pending_ws.clear();
+                    was_quoted = true;
+                    state = State::InQuoted;
+                } else if delim == Some(ch) {
+                    pending_ws.clear();
+                    row.push(String::new());
+                    was_quoted = false;
+                } else if ch == '\n' {
+                    pending_ws.clear();
+                    if !row.is_empty() {
+                        row.push(String::new());
+                        rows.push(std::mem::take(&mut row));
+                    }
+                    was_quoted = false;
+                } else {
+                    cur.push_str(&pending_ws);
+                    pending_ws.clear();
+                    cur.push(ch);
+                    state = State::InUnquoted;
+                }
+            }
+            State::InQuoted => {
+                if ch == '"' {
+                    if chars.peek() == Some(&'"') {
+                        let _ = chars.next();
+                        cur.push('"');
+                    } else {
+                        state = State::AfterQuote;
+                    }
+                } else {
+                    cur.push(ch);
+                }
+            }
+            State::AfterQuote => {
+                if ch == ' ' || (ch == '\t' && delim != Some('\t')) {
+                    // Ignore trailing spaces after closing quote.
+                } else if delim == Some(ch) {
+                    row.push(std::mem::take(&mut cur));
+                    was_quoted = false;
+                    state = State::FieldStart;
+                } else if ch == '\n' {
+                    row.push(std::mem::take(&mut cur));
+                    rows.push(std::mem::take(&mut row));
+                    was_quoted = false;
+                    state = State::FieldStart;
+                } else {
+                    cur.push(ch);
+                    state = State::InUnquoted;
+                }
+            }
+            State::InUnquoted => {
+                if delim == Some(ch) {
+                    row.push(if was_quoted {
+                        std::mem::take(&mut cur)
+                    } else {
+                        cur.trim().to_owned()
+                    });
+                    cur.clear();
+                    was_quoted = false;
+                    state = State::FieldStart;
+                } else if ch == '\n' {
+                    row.push(if was_quoted {
+                        std::mem::take(&mut cur)
+                    } else {
+                        cur.trim().to_owned()
+                    });
+                    cur.clear();
+                    rows.push(std::mem::take(&mut row));
+                    was_quoted = false;
+                    state = State::FieldStart;
+                } else {
+                    cur.push(ch);
+                }
+            }
+        }
+    }
+
+    if !cur.is_empty() || was_quoted || !row.is_empty() {
+        row.push(if was_quoted {
+            cur
+        } else {
+            cur.trim().to_owned()
+        });
+        rows.push(row);
+    }
+
+    // Drop completely blank rows (e.g. trailing newlines).
+    rows.retain(|r| r.iter().any(|c| !c.trim().is_empty()));
+    rows
+}
+
+fn default_series_name(index_zero_based: usize) -> String {
+    crate::i18n::translate_with("Series {n}", &[("n", &(index_zero_based + 1).to_string())])
+}
+
+fn default_category_name(index_zero_based: usize) -> String {
+    crate::i18n::translate_with(
+        "Category {n}",
+        &[("n", &(index_zero_based + 1).to_string())],
+    )
+}
+
+/// Parse pasted TSV (Excel, Google Sheets, Calc), CSV, or semicolon-separated text
+/// into a bounded grid.
 ///
 /// Automatically detects a header row when row 0's value columns are non-numeric
-/// labels. Blank cells and `"-"`, `"N/A"`, `"#N/A"` become `""` (`None` gap).
+/// labels (formulas starting with `=` are kept as invalid data cells, not headers).
+/// Blank cells and `"-"`, `"N/A"`, `"#N/A"` become `""` (`None` gap).
 /// Clamps to [`CHART_MAX_CATEGORIES`] rows and [`CHART_MAX_SERIES`] series.
 #[must_use]
 pub fn parse_spreadsheet_paste(text: &str) -> ParsedGrid {
-    let cleaned = text.replace("\r\n", "\n").replace('\r', "\n");
-    let raw_lines: Vec<&str> = cleaned
-        .lines()
-        .filter(|line| !line.trim().is_empty())
-        .collect();
-    if raw_lines.is_empty() {
+    let without_bom = match text.chars().next() {
+        Some(ch) if u32::from(ch) == 0xFEFF => text.get(ch.len_utf8()..).unwrap_or(text),
+        _ => text,
+    };
+    let cleaned = without_bom.replace("\r\n", "\n").replace('\r', "\n");
+    if cleaned.trim().is_empty() {
         return ParsedGrid {
             has_header: false,
             series_names: Vec::new(),
@@ -137,22 +753,10 @@ pub fn parse_spreadsheet_paste(text: &str) -> ParsedGrid {
         };
     }
 
-    let use_tabs = raw_lines.iter().any(|l| l.contains('\t'));
-    let rows: Vec<Vec<String>> = raw_lines
-        .iter()
-        .map(|line| {
-            if use_tabs {
-                line.split('\t').map(|s| s.trim().to_owned()).collect()
-            } else if line.contains(',') {
-                split_csv_line(line)
-            } else {
-                vec![line.trim().to_owned()]
-            }
-        })
-        .collect();
-
+    let delim = detect_delimiter(&cleaned);
+    let rows = parse_delimited_records(&cleaned, delim);
     let max_cols = rows.iter().map(Vec::len).max().unwrap_or(0);
-    if max_cols == 0 {
+    if rows.is_empty() || max_cols == 0 {
         return ParsedGrid {
             has_header: false,
             series_names: Vec::new(),
@@ -163,7 +767,15 @@ pub fn parse_spreadsheet_paste(text: &str) -> ParsedGrid {
         };
     }
 
-    // Header row: row 0 has value columns and none of its non-gap value cells parse as numbers.
+    // Paste-wide decimal-comma mode: if any value cell clearly uses decimal comma,
+    // every comma in numeric cells of this paste is decimal.
+    let decimal_comma_mode = rows
+        .iter()
+        .flat_map(|r| r.iter().skip(1))
+        .any(|c| has_clear_decimal_comma(c));
+
+    // Header row: row 0 has value columns, none of its non-gap value cells parse as
+    // numbers under these rules, and none are formulas (`=...`).
     let has_header = rows.first().is_some_and(|r| {
         if r.len() < 2 {
             return false;
@@ -171,9 +783,11 @@ pub fn parse_spreadsheet_paste(text: &str) -> ParsedGrid {
         let val_cells: Vec<&str> = r.iter().skip(1).map(String::as_str).collect();
         let any_non_gap = val_cells.iter().any(|c| !is_gap_token(c));
         any_non_gap
-            && val_cells
-                .iter()
-                .all(|c| is_gap_token(c) || parse_cell(c).is_err())
+            && val_cells.iter().all(|c| {
+                is_gap_token(c)
+                    || (!trim_num_ws(c).starts_with('=')
+                        && parse_chart_number_with_mode(c, decimal_comma_mode).is_err())
+            })
     });
 
     let total_val_cols = max_cols.saturating_sub(1).max(1);
@@ -192,9 +806,9 @@ pub fn parse_spreadsheet_paste(text: &str) -> ParsedGrid {
                 .and_then(|r| r.get(s + 1))
                 .map(|v| v.trim().to_owned())
                 .filter(|v| !v.is_empty())
-                .unwrap_or_else(|| format!("Series {}", s + 1))
+                .unwrap_or_else(|| default_series_name(s))
         } else {
-            format!("Series {}", s + 1)
+            default_series_name(s)
         };
         series_names.push(name);
     }
@@ -215,6 +829,16 @@ pub fn parse_spreadsheet_paste(text: &str) -> ParsedGrid {
                 .unwrap_or("");
             let cell = if is_gap_token(raw) {
                 String::new()
+            } else if decimal_comma_mode && raw.contains(',') {
+                if let Ok(Some(v)) = parse_chart_number_with_mode(raw, true) {
+                    // Normalize decimal-comma cells so `parse_cell` always reads the exact value.
+                    format_num_for_cell(Some(v))
+                } else if raw.contains('.') && !trim_num_ws(raw).starts_with('=') {
+                    // Preserve conflicting mixed-separator cells as invalid (`1.234.56`), never US numbers.
+                    raw.trim().replace(',', ".")
+                } else {
+                    raw.trim().to_owned()
+                }
             } else {
                 raw.trim().to_owned()
             };
@@ -250,6 +874,14 @@ fn format_num_for_cell(value: Option<f64>) -> String {
     }
 }
 
+fn fill_point_colors(point_colors: &mut Vec<Color>, target_len: usize, theme: &Theme) {
+    if point_colors.len() < target_len {
+        for idx in point_colors.len()..target_len {
+            point_colors.push(chart_default_series_color(theme, idx));
+        }
+    }
+}
+
 impl ChartDataEditor {
     /// Build an editor snapshot from a slide chart object.
     #[must_use]
@@ -266,9 +898,10 @@ impl ChartDataEditor {
         else {
             return None;
         };
-        let cat_len = categories.len();
+        let cat_len = categories.len().min(CHART_MAX_CATEGORIES);
         let editable_series = series
             .iter()
+            .take(CHART_MAX_SERIES)
             .map(|s: &ChartSeries| {
                 let mut cells: Vec<String> = s
                     .values
@@ -281,24 +914,54 @@ impl ChartDataEditor {
                 EditableSeries {
                     name: s.name.clone(),
                     color: s.color.clone(),
-                    point_colors: s.point_colors.clone(),
+                    point_colors: s.point_colors.iter().take(cat_len).cloned().collect(),
                     cells,
                 }
             })
             .collect();
         Some(Self {
+            course_epoch: 0,
+            last_revision: 0,
+            dirty: false,
+            theme: Theme::default(),
             slide_id,
             object_id,
             chart_kind: *chart_kind,
             number_format: *number_format,
             prefix: prefix.clone(),
             suffix: suffix.clone(),
-            categories: categories.clone(),
+            categories: categories.iter().take(cat_len).cloned().collect(),
             series: editable_series,
             paste_box_open: false,
             paste_text: String::new(),
             status_note: None,
         })
+    }
+
+    /// True if a category or series label exceeds [`CHART_MAX_LABEL_BYTES`].
+    #[must_use]
+    pub fn label_too_long(label: &str) -> bool {
+        label.len() > CHART_MAX_LABEL_BYTES
+    }
+
+    /// Count of category and series labels exceeding [`CHART_MAX_LABEL_BYTES`].
+    #[must_use]
+    pub fn too_long_label_count(&self) -> usize {
+        self.categories
+            .iter()
+            .filter(|c| Self::label_too_long(c))
+            .count()
+            + self
+                .series
+                .iter()
+                .filter(|s| Self::label_too_long(&s.name))
+                .count()
+    }
+
+    /// True if every category and series label fits within [`CHART_MAX_LABEL_BYTES`].
+    #[must_use]
+    pub fn all_labels_valid(&self) -> bool {
+        self.too_long_label_count() == 0
     }
 
     /// True if every value cell parses as either blank (`None`) or a finite `f64`.
@@ -307,6 +970,12 @@ impl ChartDataEditor {
         self.series
             .iter()
             .all(|s| s.cells.iter().all(|c| parse_cell(c).is_ok()))
+    }
+
+    /// True if both all value cells and all labels are valid for `chart.set_data`.
+    #[must_use]
+    pub fn can_apply(&self) -> bool {
+        self.all_cells_valid() && self.all_labels_valid()
     }
 
     /// Count of invalid numeric cells currently in the grid.
@@ -319,12 +988,47 @@ impl ChartDataEditor {
             .count()
     }
 
+    /// Take updated chart metadata and colours from the model while keeping the
+    /// author's edited categories, series names, and cell values.
+    fn sync_colors_and_meta(&mut self, kind: &ObjectKind, theme: &Theme) {
+        let ObjectKind::Chart {
+            chart_kind,
+            series,
+            number_format,
+            prefix,
+            suffix,
+            ..
+        } = kind
+        else {
+            return;
+        };
+        self.theme = theme.clone();
+        self.chart_kind = *chart_kind;
+        self.number_format = *number_format;
+        self.prefix = prefix.clone();
+        self.suffix = suffix.clone();
+        let cat_len = self.categories.len();
+        for (i, dst) in self.series.iter_mut().enumerate() {
+            if let Some(src) = series.get(i) {
+                dst.color = src.color.clone();
+                if !src.point_colors.is_empty() {
+                    let mut pts: Vec<Color> =
+                        src.point_colors.iter().take(cat_len).cloned().collect();
+                    fill_point_colors(&mut pts, cat_len, theme);
+                    dst.point_colors = pts;
+                }
+            }
+        }
+    }
+
     /// Apply a parsed spreadsheet grid, preserving existing series colours.
     pub fn apply_paste(&mut self, parsed: ParsedGrid, theme: &Theme) -> bool {
         if parsed.categories.is_empty() || parsed.series_names.is_empty() {
             self.status_note = Some(tl!("No rows found to paste").to_owned());
             return false;
         }
+        self.theme = theme.clone();
+        self.dirty = true;
         let cat_len = parsed.categories.len();
         let old_colors: Vec<Color> = self.series.iter().map(|s| s.color.clone()).collect();
         let old_points: Vec<Vec<Color>> =
@@ -343,13 +1047,8 @@ impl ChartDataEditor {
                     .unwrap_or_else(|| chart_default_series_color(theme, i));
                 let point_colors = if let Some(mut pts) = old_points.get(i).cloned() {
                     if !pts.is_empty() {
-                        if pts.len() < cat_len {
-                            for idx in pts.len()..cat_len {
-                                pts.push(chart_default_series_color(theme, idx));
-                            }
-                        } else {
-                            pts.truncate(cat_len);
-                        }
+                        fill_point_colors(&mut pts, cat_len, theme);
+                        pts.truncate(cat_len);
                     }
                     pts
                 } else if self.chart_kind.is_pie_like() {
@@ -396,11 +1095,14 @@ impl ChartDataEditor {
         if self.categories.len() >= CHART_MAX_CATEGORIES {
             return false;
         }
+        self.theme = theme.clone();
+        self.dirty = true;
         let next_idx = self.categories.len();
-        self.categories.push(format!("Category {}", next_idx + 1));
+        self.categories.push(default_category_name(next_idx));
         for s in &mut self.series {
             s.cells.push(String::new());
             if !s.point_colors.is_empty() || self.chart_kind.is_pie_like() {
+                fill_point_colors(&mut s.point_colors, next_idx, theme);
                 s.point_colors
                     .push(chart_default_series_color(theme, next_idx));
             }
@@ -410,16 +1112,28 @@ impl ChartDataEditor {
 
     /// Delete category row `idx` (refuses when only 1 category remains).
     pub fn delete_category(&mut self, idx: usize) -> bool {
+        let theme = self.theme.clone();
+        self.delete_category_with_theme(idx, &theme)
+    }
+
+    /// Delete category row `idx`, filling partial slice colour lists with `theme` first.
+    pub fn delete_category_with_theme(&mut self, idx: usize, theme: &Theme) -> bool {
         if self.categories.len() <= 1 || idx >= self.categories.len() {
             return false;
         }
+        let old_len = self.categories.len();
+        self.theme = theme.clone();
+        self.dirty = true;
         self.categories.remove(idx);
         for s in &mut self.series {
             if idx < s.cells.len() {
                 s.cells.remove(idx);
             }
-            if idx < s.point_colors.len() {
-                s.point_colors.remove(idx);
+            if !s.point_colors.is_empty() {
+                fill_point_colors(&mut s.point_colors, old_len, theme);
+                if idx < s.point_colors.len() {
+                    s.point_colors.remove(idx);
+                }
             }
         }
         true
@@ -427,6 +1141,12 @@ impl ChartDataEditor {
 
     /// Move category row `idx` by `delta` (-1 = up, +1 = down), carrying slice colours along.
     pub fn move_category(&mut self, idx: usize, delta: isize) -> bool {
+        let theme = self.theme.clone();
+        self.move_category_with_theme(idx, delta, &theme)
+    }
+
+    /// Move category row `idx` by `delta`, filling partial slice colour lists with `theme` first.
+    pub fn move_category_with_theme(&mut self, idx: usize, delta: isize, theme: &Theme) -> bool {
         let len = self.categories.len();
         let Ok(target) = usize::try_from(idx as isize + delta) else {
             return false;
@@ -434,16 +1154,16 @@ impl ChartDataEditor {
         if idx >= len || target >= len || idx == target {
             return false;
         }
+        self.theme = theme.clone();
+        self.dirty = true;
         self.categories.swap(idx, target);
         for s in &mut self.series {
             if idx < s.cells.len() && target < s.cells.len() {
                 s.cells.swap(idx, target);
             }
             if !s.point_colors.is_empty() {
-                let need = idx.max(target) + 1;
-                if s.point_colors.len() >= need {
-                    s.point_colors.swap(idx, target);
-                }
+                fill_point_colors(&mut s.point_colors, len, theme);
+                s.point_colors.swap(idx, target);
             }
         }
         true
@@ -454,6 +1174,8 @@ impl ChartDataEditor {
         if self.series.len() >= CHART_MAX_SERIES {
             return false;
         }
+        self.theme = theme.clone();
+        self.dirty = true;
         let next_idx = self.series.len();
         let cat_len = self.categories.len();
         let point_colors = if self.chart_kind.is_pie_like() {
@@ -464,7 +1186,7 @@ impl ChartDataEditor {
             Vec::new()
         };
         self.series.push(EditableSeries {
-            name: format!("Series {}", next_idx + 1),
+            name: default_series_name(next_idx),
             color: chart_default_series_color(theme, next_idx),
             point_colors,
             cells: vec![String::new(); cat_len],
@@ -477,6 +1199,7 @@ impl ChartDataEditor {
         if self.series.len() <= 1 || idx >= self.series.len() {
             return false;
         }
+        self.dirty = true;
         self.series.remove(idx);
         true
     }
@@ -490,14 +1213,15 @@ impl ChartDataEditor {
         if idx >= len || target >= len || idx == target {
             return false;
         }
+        self.dirty = true;
         self.series.swap(idx, target);
         true
     }
 
-    /// Build the `chart.set_data` JSON payload if every cell parses cleanly.
+    /// Build the `chart.set_data` JSON payload if every cell and label is valid.
     #[must_use]
     pub fn to_command_params(&self) -> Option<serde_json::Value> {
-        if !self.all_cells_valid() {
+        if !self.can_apply() {
             return None;
         }
         let cat_len = self.categories.len();
@@ -529,9 +1253,35 @@ impl ChartDataEditor {
     }
 }
 
+/// Build an open [`ChartDataEditor`] for `object`, enforcing state-edit and lock gates.
+pub(crate) fn open_state(
+    course_epoch: u64,
+    revision: u64,
+    theme: &Theme,
+    state_edit_locked: bool,
+    slide_id: String,
+    object: &coursecraft_course::Object,
+) -> Result<Option<ChartDataEditor>, &'static str> {
+    if state_edit_locked {
+        return Err(crate::STATE_LOCK_TOOLTIP);
+    }
+    if object.locked {
+        return Err("Unlock the object first");
+    }
+    Ok(
+        ChartDataEditor::from_object(slide_id, object.id.clone(), &object.kind).map(|mut state| {
+            state.course_epoch = course_epoch;
+            state.last_revision = revision;
+            state.theme = theme.clone();
+            state
+        }),
+    )
+}
+
 /// Open the Chart Data Grid modal for a specific chart object.
 pub fn open(editor: &mut Editor, slide_id: &str, object_id: &str) {
-    if editor.editing_custom_state().is_some() {
+    let state_edit_locked = editor.editing_custom_state().is_some();
+    if state_edit_locked {
         editor.set_status(tl!(crate::STATE_LOCK_TOOLTIP));
         return;
     }
@@ -541,10 +1291,17 @@ pub fn open(editor: &mut Editor, slide_id: &str, object_id: &str) {
     let Some((object, _)) = slide.object(object_id) else {
         return;
     };
-    if let Some(state) =
-        ChartDataEditor::from_object(slide_id.to_owned(), object_id.to_owned(), &object.kind)
-    {
-        editor.ui.chart_data = Some(state);
+    match open_state(
+        editor.course_epoch(),
+        editor.session.revision,
+        &editor.session.course.theme,
+        state_edit_locked,
+        slide_id.to_owned(),
+        object,
+    ) {
+        Ok(Some(state)) => editor.ui.chart_data = Some(state),
+        Ok(None) => {}
+        Err(reason) => editor.set_status(tl!(reason)),
     }
 }
 
@@ -574,17 +1331,87 @@ fn format_affix_badge(
     coursecraft_course::format_chart_value(sample, number_format, prefix, suffix)
 }
 
+fn mark_error_stroke(ui: &egui::Ui, rect: egui::Rect, p: &coursecraft_render::Palette) {
+    ui.painter().rect_stroke(
+        rect,
+        CornerRadius::same(RADIUS_SM as u8),
+        Stroke::new(1.5, p.danger),
+        StrokeKind::Outside,
+    );
+}
+
 /// Show the floating Chart Data Grid modal when open.
 pub fn show_window(editor: &mut Editor, ctx: &egui::Context) {
     let Some(mut state) = editor.ui.chart_data.take() else {
         return;
     };
+
+    // The grid belongs to one chart in one open course.
+    if !editor.has_loaded_course() {
+        editor.set_status(tl!(
+            "The chart data grid was closed because the course was closed."
+        ));
+        return;
+    }
+    if state.course_epoch != editor.course_epoch() {
+        editor.set_status(tl!(
+            "The chart data grid was closed because the course changed."
+        ));
+        return;
+    }
+
+    let current_rev = editor.session.revision;
     let theme = editor.session.course.theme.clone();
+    let target_info = editor
+        .session
+        .course
+        .slide(&state.slide_id)
+        .and_then(|slide| slide.object(&state.object_id))
+        .and_then(|(obj, _)| {
+            matches!(obj.kind, ObjectKind::Chart { .. }).then(|| (obj.locked, obj.kind.clone()))
+        });
+
+    let Some((object_locked, model_kind)) = target_info else {
+        editor.set_status(tl!(
+            "The chart data grid was closed because the chart is no longer there."
+        ));
+        return;
+    };
+
+    // Sync when the chart changed elsewhere (including undo/redo).
+    if current_rev != state.last_revision {
+        if !state.dirty {
+            if let Some(mut refreshed) = ChartDataEditor::from_object(
+                state.slide_id.clone(),
+                state.object_id.clone(),
+                &model_kind,
+            ) {
+                refreshed.course_epoch = state.course_epoch;
+                refreshed.last_revision = current_rev;
+                refreshed.theme = theme.clone();
+                refreshed.paste_box_open = state.paste_box_open;
+                refreshed.paste_text = state.paste_text;
+                state = refreshed;
+            }
+        } else {
+            state.sync_colors_and_meta(&model_kind, &theme);
+            state.last_revision = current_rev;
+        }
+    }
+
+    let state_edit_locked = editor.editing_custom_state().is_some();
+    let edit_blocked = object_locked || state_edit_locked;
+    let blocked_reason = if state_edit_locked {
+        tl!(crate::STATE_LOCK_TOOLTIP)
+    } else {
+        tl!("Unlock the object first")
+    };
+
     let mut keep_open = true;
     let mut apply_params: Option<serde_json::Value> = None;
 
     // Paste shortcut when no TextEdit inside the grid is holding focus.
-    if !ctx.egui_wants_keyboard_input() {
+    if !edit_blocked && !ctx.egui_wants_keyboard_input() {
         let pasted = ctx.input(|input| {
             input.events.iter().find_map(|ev| match ev {
                 egui::Event::Paste(text) if !text.trim().is_empty() => Some(text.clone()),
@@ -599,6 +1426,10 @@ pub fn show_window(editor: &mut Editor, ctx: &egui::Context) {
 
     let p = palette(ctx);
     let rtl = crate::i18n::is_rtl();
+    let focus_temp_id = egui::Id::unique("chart_data_pending_focus");
+    let mut pending_focus: Option<egui::Id> =
+        ctx.data_mut(|d| d.remove_temp::<Option<egui::Id>>(focus_temp_id).flatten());
+
     let mut dialog_open = true;
     let _ = Dialog::new(tl!("Chart data"), egui::Id::unique("chart_data_dialog"))
         .open(&mut dialog_open)
@@ -607,341 +1438,472 @@ pub fn show_window(editor: &mut Editor, ctx: &egui::Context) {
         .fills()
         .show_with_footer(ctx, |d| {
             d.body(|ui| {
-                // Toolbar row: add category, add series, paste, format hint.
-                ui.horizontal_wrapped(|ui| {
-                    ui.spacing_mut().item_spacing = vec2(8.0, 6.0);
-                    let can_add_cat = state.categories.len() < CHART_MAX_CATEGORIES;
-                    if ui
-                        .add_enabled(can_add_cat, egui::Button::new(tl!("Add category")))
-                        .on_disabled_hover_text(tl!("Maximum number of categories reached"))
-                        .clicked()
-                    {
-                        state.add_category(&theme);
-                    }
-                    let can_add_series = state.series.len() < CHART_MAX_SERIES;
-                    if ui
-                        .add_enabled(can_add_series, egui::Button::new(tl!("Add series")))
-                        .on_disabled_hover_text(tl!("Maximum number of series reached"))
-                        .clicked()
-                    {
-                        state.add_series(&theme);
-                    }
-                    if ui
-                        .button(tl!("Paste from spreadsheet"))
-                        .on_hover_text(tl!("Paste tab- or comma-separated data from a spreadsheet"))
-                        .clicked()
-                    {
-                        state.paste_box_open = !state.paste_box_open;
-                    }
-                    let badge = format_affix_badge(
-                        state.number_format,
-                        state.prefix.as_deref(),
-                        state.suffix.as_deref(),
-                    );
+                if edit_blocked {
                     ui.label(
-                        egui::RichText::new(badge)
+                        egui::RichText::new(blocked_reason)
                             .size(SIZE_SMALL)
                             .color(p.text_secondary),
-                    )
-                    .on_hover_text(tl!("How values appear on the chart"));
-                });
+                    );
+                    ui.add_space(4.0);
+                }
 
-                if state.paste_box_open {
-                    ui.add_space(6.0);
-                    ui.vertical(|ui| {
-                        ui.label(
-                            egui::RichText::new(tl!(
-                                "Paste tab-separated or CSV rows below, then choose Replace grid"
+                ui.add_enabled_ui(!edit_blocked, |ui| {
+                    // Toolbar row: add category, add series, paste, format hint.
+                    ui.horizontal_wrapped(|ui| {
+                        ui.spacing_mut().item_spacing = vec2(8.0, 6.0);
+                        let can_add_cat = state.categories.len() < CHART_MAX_CATEGORIES;
+                        if ui
+                            .add_enabled(can_add_cat, egui::Button::new(tl!("Add category")))
+                            .on_disabled_hover_text(if edit_blocked {
+                                blocked_reason
+                            } else {
+                                tl!("Maximum number of categories reached")
+                            })
+                            .clicked()
+                        {
+                            state.add_category(&theme);
+                        }
+                        let can_add_series = state.series.len() < CHART_MAX_SERIES;
+                        if ui
+                            .add_enabled(can_add_series, egui::Button::new(tl!("Add series")))
+                            .on_disabled_hover_text(if edit_blocked {
+                                blocked_reason
+                            } else {
+                                tl!("Maximum number of series reached")
+                            })
+                            .clicked()
+                        {
+                            state.add_series(&theme);
+                        }
+                        if ui
+                            .button(tl!("Paste from spreadsheet"))
+                            .on_hover_text(tl!(
+                                "Paste tab- or comma-separated data from a spreadsheet"
                             ))
-                            .size(SIZE_SMALL)
-                            .color(p.text_secondary),
+                            .clicked()
+                        {
+                            state.paste_box_open = !state.paste_box_open;
+                        }
+                        let badge = format_affix_badge(
+                            state.number_format,
+                            state.prefix.as_deref(),
+                            state.suffix.as_deref(),
                         );
-                        crate::widgets::text_field(
-                            ui,
-                            TextEdit::multiline(&mut state.paste_text)
-                                .desired_rows(4)
-                                .desired_width(f32::INFINITY)
-                                .id_salt("chart_data_paste_input"),
-                        );
-                        ui.horizontal(|ui| {
-                            let can_replace = !state.paste_text.trim().is_empty();
-                            if ui
-                                .add_enabled(can_replace, egui::Button::new(tl!("Replace grid")))
-                                .on_disabled_hover_text(tl!("Paste spreadsheet data first"))
-                                .clicked()
-                            {
-                                let parsed = parse_spreadsheet_paste(&state.paste_text);
-                                if state.apply_paste(parsed, &theme) {
-                                    state.paste_text.clear();
+                        ui.label(
+                            egui::RichText::new(badge)
+                                .size(SIZE_SMALL)
+                                .color(p.text_secondary),
+                        )
+                        .on_hover_text(tl!("How values appear on the chart"));
+                    });
+
+                    if state.paste_box_open {
+                        ui.add_space(6.0);
+                        ui.vertical(|ui| {
+                            ui.label(
+                                egui::RichText::new(tl!(
+                                    "Paste tab-separated or CSV rows below, then choose Replace grid"
+                                ))
+                                .size(SIZE_SMALL)
+                                .color(p.text_secondary),
+                            );
+                            crate::widgets::text_field(
+                                ui,
+                                TextEdit::multiline(&mut state.paste_text)
+                                    .desired_rows(4)
+                                    .desired_width(f32::INFINITY)
+                                    .id_salt("chart_data_paste_input"),
+                            );
+                            ui.horizontal(|ui| {
+                                let can_replace = !state.paste_text.trim().is_empty();
+                                if ui
+                                    .add_enabled(
+                                        can_replace,
+                                        egui::Button::new(tl!("Replace grid")),
+                                    )
+                                    .on_disabled_hover_text(tl!("Paste spreadsheet data first"))
+                                    .clicked()
+                                {
+                                    let parsed = parse_spreadsheet_paste(&state.paste_text);
+                                    if state.apply_paste(parsed, &theme) {
+                                        state.paste_text.clear();
+                                        state.paste_box_open = false;
+                                    }
+                                }
+                                if ui.button(tl!("Close")).clicked() {
                                     state.paste_box_open = false;
                                 }
-                            }
-                            if ui.button(tl!("Close")).clicked() {
-                                state.paste_box_open = false;
-                            }
+                            });
                         });
-                    });
-                }
+                    }
 
-                ui.add_space(8.0);
+                    ui.add_space(8.0);
 
-                // Grid rows (plain horizontal rows avoid egui::Grid's RTL panic).
-                let mut move_cat: Option<(usize, isize)> = None;
-                let mut del_cat: Option<usize> = None;
-                let mut move_ser: Option<(usize, isize)> = None;
-                let mut del_ser: Option<usize> = None;
-                let can_del_cat = state.categories.len() > 1;
-                let can_del_ser = state.series.len() > 1;
-                let series_count = state.series.len();
-                let cat_count = state.categories.len();
-                let arrow_prev = crate::i18n::mirror_icon(Icon::ArrowLeft);
-                let arrow_next = crate::i18n::mirror_icon(Icon::ArrowRight);
+                    // Grid rows (plain horizontal rows avoid egui::Grid's RTL panic).
+                    let mut move_cat: Option<(usize, isize)> = None;
+                    let mut del_cat: Option<usize> = None;
+                    let mut move_ser: Option<(usize, isize)> = None;
+                    let mut del_ser: Option<usize> = None;
+                    let mut next_focus: Option<egui::Id> = None;
+                    let can_del_cat = state.categories.len() > 1;
+                    let can_del_ser = state.series.len() > 1;
+                    let series_count = state.series.len();
+                    let cat_count = state.categories.len();
+                    let arrow_prev = crate::i18n::mirror_icon(Icon::ArrowLeft);
+                    let arrow_next = crate::i18n::mirror_icon(Icon::ArrowRight);
+                    let too_long_tip = tl!("This label is too long");
 
-                ScrollArea::both()
-                    .id_salt("chart_data_grid_scroll")
-                    .auto_shrink([false, false])
-                    .show(ui, |ui| {
-                        let row_h = CONTROL_COMPACT;
-                        let total_w = ROW_CTRL_W
-                            + COL_GAP
-                            + MIN_CAT_COL_W
-                            + series_count as f32 * (COL_GAP + MIN_VAL_COL_W);
-
-                        // Place cell rect `col` (0 = row controls, 1 = category, 2.. = series),
-                        // mirrored horizontally when the UI language is right-to-left.
-                        let cell_rect = |row_rect: egui::Rect, col_x: f32, col_w: f32| {
-                            let x = if rtl {
-                                row_rect.right() - col_x - col_w
-                            } else {
-                                row_rect.left() + col_x
-                            };
-                            egui::Rect::from_min_size(
-                                egui::pos2(x, row_rect.top()),
-                                vec2(col_w, row_h),
-                            )
-                        };
-                        let series_x = |s_idx: usize| {
-                            ROW_CTRL_W
+                    ScrollArea::both()
+                        .id_salt("chart_data_grid_scroll")
+                        .auto_shrink([false, false])
+                        .show(ui, |ui| {
+                            let row_h = CONTROL_COMPACT;
+                            let total_w = ROW_CTRL_W
                                 + COL_GAP
                                 + MIN_CAT_COL_W
-                                + COL_GAP
-                                + s_idx as f32 * (MIN_VAL_COL_W + COL_GAP)
-                        };
-                        let cat_x = ROW_CTRL_W + COL_GAP;
-                        let ctrl_x = 0.0_f32;
+                                + series_count as f32 * (COL_GAP + MIN_VAL_COL_W);
 
-                        // Series column control row (move earlier/later, delete).
-                        let (ctrl_row, _) =
-                            ui.allocate_exact_size(vec2(total_w, row_h), egui::Sense::hover());
-                        for s_idx in 0..series_count {
-                            let rect = cell_rect(ctrl_row, series_x(s_idx), MIN_VAL_COL_W);
-                            ui.scope_builder(
-                                egui::UiBuilder::new()
-                                    .max_rect(rect)
-                                    .layout(crate::i18n::row_layout()),
-                                |ui| {
-                                    ui.spacing_mut().item_spacing.x = 4.0;
-                                    if crate::widgets::icon_button_enabled(
-                                        ui,
-                                        arrow_prev,
-                                        s_idx > 0,
-                                        tl!("Move series earlier"),
-                                    )
-                                    .clicked()
-                                    {
-                                        move_ser = Some((s_idx, -1));
-                                    }
-                                    if crate::widgets::icon_button_enabled(
-                                        ui,
-                                        arrow_next,
-                                        s_idx + 1 < series_count,
-                                        tl!("Move series later"),
-                                    )
-                                    .clicked()
-                                    {
-                                        move_ser = Some((s_idx, 1));
-                                    }
-                                    if crate::widgets::icon_button_enabled_reason(
-                                        ui,
-                                        Icon::Trash,
-                                        can_del_ser,
-                                        tl!("Delete series"),
-                                        tl!("A chart must have at least one series"),
-                                    )
-                                    .clicked()
-                                    {
-                                        del_ser = Some(s_idx);
-                                    }
-                                },
-                            );
-                        }
+                            let cell_rect = |row_rect: egui::Rect, col_x: f32, col_w: f32| {
+                                let x = if rtl {
+                                    row_rect.right() - col_x - col_w
+                                } else {
+                                    row_rect.left() + col_x
+                                };
+                                egui::Rect::from_min_size(
+                                    egui::pos2(x, row_rect.top()),
+                                    vec2(col_w, row_h),
+                                )
+                            };
+                            let series_x = |s_idx: usize| {
+                                ROW_CTRL_W
+                                    + COL_GAP
+                                    + MIN_CAT_COL_W
+                                    + COL_GAP
+                                    + s_idx as f32 * (MIN_VAL_COL_W + COL_GAP)
+                            };
+                            let cat_x = ROW_CTRL_W + COL_GAP;
+                            let ctrl_x = 0.0_f32;
 
-                        ui.add_space(4.0);
-
-                        // Header row: Category label + series colour swatch & name editors.
-                        let (hdr_row, _) =
-                            ui.allocate_exact_size(vec2(total_w, row_h), egui::Sense::hover());
-                        let cat_hdr_rect = cell_rect(hdr_row, cat_x, MIN_CAT_COL_W);
-                        ui.scope_builder(
-                            egui::UiBuilder::new()
-                                .max_rect(cat_hdr_rect)
-                                .layout(crate::i18n::row_layout()),
-                            |ui| {
-                                ui.label(
-                                    egui::RichText::new(tl!("Category"))
-                                        .strong()
-                                        .color(p.text_secondary),
-                                );
-                            },
-                        );
-                        for (s_idx, ser) in state.series.iter_mut().enumerate() {
-                            let rect = cell_rect(hdr_row, series_x(s_idx), MIN_VAL_COL_W);
-                            ui.scope_builder(
-                                egui::UiBuilder::new()
-                                    .max_rect(rect)
-                                    .layout(crate::i18n::row_layout()),
-                                |ui| {
-                                    ui.spacing_mut().item_spacing.x = 6.0;
-                                    let swatch = coursecraft_render::parse_color(&ser.color)
-                                        .unwrap_or(p.accent);
-                                    let (sr, _) = ui.allocate_exact_size(
-                                        vec2(10.0, 10.0),
-                                        egui::Sense::hover(),
-                                    );
-                                    ui.painter().rect_filled(sr, CornerRadius::same(2), swatch);
-                                    let w = ui.available_width().max(40.0);
-                                    crate::widgets::text_field_sized(
-                                        ui,
-                                        vec2(w, row_h),
-                                        TextEdit::singleline(&mut ser.name)
-                                            .id_salt(("chart_ser_name", s_idx))
-                                            .desired_width(w),
-                                    );
-                                },
-                            );
-                        }
-
-                        ui.add_space(4.0);
-
-                        // Data rows.
-                        for r_idx in 0..cat_count {
-                            let (data_row, _) =
+                            // Pre-allocate all row rects so Tab visits all cells FIRST,
+                            // and series/row action buttons come AFTER the cells.
+                            let (ctrl_row, _) =
                                 ui.allocate_exact_size(vec2(total_w, row_h), egui::Sense::hover());
-                            let r_ctrl_rect = cell_rect(data_row, ctrl_x, ROW_CTRL_W);
-                            ui.scope_builder(
-                                egui::UiBuilder::new()
-                                    .max_rect(r_ctrl_rect)
-                                    .layout(crate::i18n::row_layout()),
-                                |ui| {
-                                    ui.spacing_mut().item_spacing.x = 4.0;
-                                    if crate::widgets::icon_button_enabled(
-                                        ui,
-                                        Icon::ArrowUp,
-                                        r_idx > 0,
-                                        tl!("Move category up"),
-                                    )
-                                    .clicked()
-                                    {
-                                        move_cat = Some((r_idx, -1));
-                                    }
-                                    if crate::widgets::icon_button_enabled(
-                                        ui,
-                                        Icon::ArrowDown,
-                                        r_idx + 1 < cat_count,
-                                        tl!("Move category down"),
-                                    )
-                                    .clicked()
-                                    {
-                                        move_cat = Some((r_idx, 1));
-                                    }
-                                    if crate::widgets::icon_button_enabled_reason(
-                                        ui,
-                                        Icon::Trash,
-                                        can_del_cat,
-                                        tl!("Delete category"),
-                                        tl!("A chart must have at least one category"),
-                                    )
-                                    .clicked()
-                                    {
-                                        del_cat = Some(r_idx);
-                                    }
-                                },
-                            );
-
-                            if let Some(cat) = state.categories.get_mut(r_idx) {
-                                let rect = cell_rect(data_row, cat_x, MIN_CAT_COL_W);
-                                ui.scope_builder(egui::UiBuilder::new().max_rect(rect), |ui| {
-                                    crate::widgets::text_field_sized(
-                                        ui,
-                                        vec2(MIN_CAT_COL_W, row_h),
-                                        TextEdit::singleline(cat)
-                                            .id_salt(("chart_cat_name", r_idx))
-                                            .desired_width(MIN_CAT_COL_W),
-                                    );
-                                });
+                            ui.add_space(4.0);
+                            let (hdr_row, _) =
+                                ui.allocate_exact_size(vec2(total_w, row_h), egui::Sense::hover());
+                            ui.add_space(4.0);
+                            let mut data_rows = Vec::with_capacity(cat_count);
+                            for _ in 0..cat_count {
+                                let (data_row, _) = ui.allocate_exact_size(
+                                    vec2(total_w, row_h),
+                                    egui::Sense::hover(),
+                                );
+                                data_rows.push(data_row);
+                                ui.add_space(4.0);
                             }
 
+                            // 1. Series header name cells (first in Tab order).
+                            let cat_hdr_rect = cell_rect(hdr_row, cat_x, MIN_CAT_COL_W);
+                            ui.scope_builder(
+                                egui::UiBuilder::new()
+                                    .max_rect(cat_hdr_rect)
+                                    .layout(crate::i18n::row_layout()),
+                                |ui| {
+                                    ui.label(
+                                        egui::RichText::new(tl!("Category"))
+                                            .strong()
+                                            .color(p.text_secondary),
+                                    );
+                                },
+                            );
                             for (s_idx, ser) in state.series.iter_mut().enumerate() {
-                                if let Some(cell) = ser.cells.get_mut(r_idx) {
-                                    let rect = cell_rect(data_row, series_x(s_idx), MIN_VAL_COL_W);
-                                    let valid = parse_cell(cell.as_str()).is_ok();
-                                    let align = if rtl {
-                                        egui::Align2::LEFT_CENTER
-                                    } else {
-                                        egui::Align2::RIGHT_CENTER
-                                    };
-                                    ui.scope_builder(egui::UiBuilder::new().max_rect(rect), |ui| {
+                                let rect = cell_rect(hdr_row, series_x(s_idx), MIN_VAL_COL_W);
+                                let too_long = ChartDataEditor::label_too_long(&ser.name);
+                                let field_id = egui::Id::unique(("chart_ser_name", s_idx));
+                                ui.scope_builder(
+                                    egui::UiBuilder::new()
+                                        .max_rect(rect)
+                                        .layout(crate::i18n::row_layout()),
+                                    |ui| {
+                                        ui.spacing_mut().item_spacing.x = 6.0;
+                                        let swatch = coursecraft_render::parse_color(&ser.color)
+                                            .unwrap_or(p.accent);
+                                        let (sr, _) = ui.allocate_exact_size(
+                                            vec2(10.0, 10.0),
+                                            egui::Sense::hover(),
+                                        );
+                                        ui.painter()
+                                            .rect_filled(sr, CornerRadius::same(2), swatch);
+                                        let w = ui.available_width().max(40.0);
                                         let resp = crate::widgets::text_field_sized(
                                             ui,
-                                            vec2(MIN_VAL_COL_W, row_h),
-                                            TextEdit::singleline(cell)
-                                                .align(align)
-                                                .hint_text(crate::widgets::hint_text(ui, "—"))
-                                                .id_salt(("chart_cell", r_idx, s_idx))
-                                                .desired_width(MIN_VAL_COL_W),
+                                            vec2(w, row_h),
+                                            TextEdit::singleline(&mut ser.name)
+                                                .id(field_id)
+                                                .desired_width(w),
                                         );
-                                        if !valid {
-                                            ui.painter().rect_stroke(
-                                                resp.rect,
-                                                CornerRadius::same(RADIUS_SM as u8),
-                                                Stroke::new(1.5, p.danger),
-                                                StrokeKind::Outside,
-                                            );
-                                            resp.on_hover_text(tl!(
-                                                "Enter a finite number or leave blank for a gap"
-                                            ));
+                                        if resp.changed() {
+                                            state.dirty = true;
                                         }
-                                    });
+                                        if resp.gained_focus() {
+                                            resp.scroll_to_me(None);
+                                        }
+                                        if too_long {
+                                            mark_error_stroke(ui, resp.rect, &p);
+                                            resp.on_hover_text(too_long_tip);
+                                        }
+                                    },
+                                );
+                            }
+
+                            // 2. Category name and value cells (next in Tab order).
+                            for (r_idx, data_row) in data_rows.iter().copied().enumerate() {
+                                if let Some(cat) = state.categories.get_mut(r_idx) {
+                                    let rect = cell_rect(data_row, cat_x, MIN_CAT_COL_W);
+                                    let too_long = ChartDataEditor::label_too_long(cat);
+                                    let field_id = egui::Id::unique(("chart_cat_name", r_idx));
+                                    ui.scope_builder(
+                                        egui::UiBuilder::new().max_rect(rect),
+                                        |ui| {
+                                            let resp = crate::widgets::text_field_sized(
+                                                ui,
+                                                vec2(MIN_CAT_COL_W, row_h),
+                                                TextEdit::singleline(cat)
+                                                    .id(field_id)
+                                                    .desired_width(MIN_CAT_COL_W),
+                                            );
+                                            if resp.changed() {
+                                                state.dirty = true;
+                                            }
+                                            if pending_focus == Some(field_id) {
+                                                resp.request_focus();
+                                                resp.scroll_to_me(None);
+                                                pending_focus = None;
+                                            } else if resp.gained_focus() {
+                                                resp.scroll_to_me(None);
+                                            }
+                                            if resp.lost_focus()
+                                                && ui.input(|i| i.key_pressed(egui::Key::Enter))
+                                            {
+                                                let shift = ui.input(|i| i.modifiers.shift);
+                                                if shift && r_idx > 0 {
+                                                    next_focus = Some(egui::Id::unique((
+                                                        "chart_cat_name",
+                                                        r_idx - 1,
+                                                    )));
+                                                } else if !shift && r_idx + 1 < cat_count {
+                                                    next_focus = Some(egui::Id::unique((
+                                                        "chart_cat_name",
+                                                        r_idx + 1,
+                                                    )));
+                                                }
+                                            }
+                                            if too_long {
+                                                mark_error_stroke(ui, resp.rect, &p);
+                                                resp.on_hover_text(too_long_tip);
+                                            }
+                                        },
+                                    );
+                                }
+
+                                for (s_idx, ser) in state.series.iter_mut().enumerate() {
+                                    if let Some(cell) = ser.cells.get_mut(r_idx) {
+                                        let rect =
+                                            cell_rect(data_row, series_x(s_idx), MIN_VAL_COL_W);
+                                        let valid = parse_cell(cell.as_str()).is_ok();
+                                        let align = if rtl {
+                                            egui::Align2::LEFT_CENTER
+                                        } else {
+                                            egui::Align2::RIGHT_CENTER
+                                        };
+                                        let field_id =
+                                            egui::Id::unique(("chart_cell", r_idx, s_idx));
+                                        ui.scope_builder(
+                                            egui::UiBuilder::new().max_rect(rect),
+                                            |ui| {
+                                                let resp = crate::widgets::text_field_sized(
+                                                    ui,
+                                                    vec2(MIN_VAL_COL_W, row_h),
+                                                    TextEdit::singleline(cell)
+                                                        .align(align)
+                                                        .hint_text(crate::widgets::hint_text(
+                                                            ui, "—",
+                                                        ))
+                                                        .id(field_id)
+                                                        .desired_width(MIN_VAL_COL_W),
+                                                );
+                                                if resp.changed() {
+                                                    state.dirty = true;
+                                                }
+                                                if pending_focus == Some(field_id) {
+                                                    resp.request_focus();
+                                                    resp.scroll_to_me(None);
+                                                    pending_focus = None;
+                                                } else if resp.gained_focus() {
+                                                    resp.scroll_to_me(None);
+                                                }
+                                                if resp.lost_focus()
+                                                    && ui.input(|i| {
+                                                        i.key_pressed(egui::Key::Enter)
+                                                    })
+                                                {
+                                                    let shift = ui.input(|i| i.modifiers.shift);
+                                                    if shift && r_idx > 0 {
+                                                        next_focus = Some(egui::Id::unique((
+                                                            "chart_cell",
+                                                            r_idx - 1,
+                                                            s_idx,
+                                                        )));
+                                                    } else if !shift && r_idx + 1 < cat_count {
+                                                        next_focus = Some(egui::Id::unique((
+                                                            "chart_cell",
+                                                            r_idx + 1,
+                                                            s_idx,
+                                                        )));
+                                                    }
+                                                }
+                                                if !valid {
+                                                    mark_error_stroke(ui, resp.rect, &p);
+                                                    resp.on_hover_text(tl!(
+                                                        "Enter a number or leave blank for a gap"
+                                                    ));
+                                                }
+                                            },
+                                        );
+                                    }
                                 }
                             }
 
-                            ui.add_space(4.0);
-                        }
-                    });
+                            // 3. Series column buttons (visually above headers, after cells in Tab order).
+                            for s_idx in 0..series_count {
+                                let rect = cell_rect(ctrl_row, series_x(s_idx), MIN_VAL_COL_W);
+                                ui.scope_builder(
+                                    egui::UiBuilder::new()
+                                        .max_rect(rect)
+                                        .layout(crate::i18n::row_layout()),
+                                    |ui| {
+                                        ui.spacing_mut().item_spacing.x = 4.0;
+                                        if crate::widgets::icon_button_enabled(
+                                            ui,
+                                            arrow_prev,
+                                            s_idx > 0,
+                                            tl!("Move series earlier"),
+                                        )
+                                        .clicked()
+                                        {
+                                            move_ser = Some((s_idx, -1));
+                                        }
+                                        if crate::widgets::icon_button_enabled(
+                                            ui,
+                                            arrow_next,
+                                            s_idx + 1 < series_count,
+                                            tl!("Move series later"),
+                                        )
+                                        .clicked()
+                                        {
+                                            move_ser = Some((s_idx, 1));
+                                        }
+                                        if crate::widgets::icon_button_enabled_reason(
+                                            ui,
+                                            Icon::Trash,
+                                            can_del_ser,
+                                            tl!("Delete series"),
+                                            tl!("A chart must have at least one series"),
+                                        )
+                                        .clicked()
+                                        {
+                                            del_ser = Some(s_idx);
+                                        }
+                                    },
+                                );
+                            }
 
-                if let Some((idx, delta)) = move_cat {
-                    state.move_category(idx, delta);
-                } else if let Some(idx) = del_cat {
-                    state.delete_category(idx);
-                } else if let Some((idx, delta)) = move_ser {
-                    state.move_series(idx, delta);
-                } else if let Some(idx) = del_ser {
-                    state.delete_series(idx);
-                }
+                            // 4. Category row buttons (visually beside each row, last in Tab order).
+                            for (r_idx, data_row) in data_rows.iter().copied().enumerate() {
+                                let r_ctrl_rect = cell_rect(data_row, ctrl_x, ROW_CTRL_W);
+                                ui.scope_builder(
+                                    egui::UiBuilder::new()
+                                        .max_rect(r_ctrl_rect)
+                                        .layout(crate::i18n::row_layout()),
+                                    |ui| {
+                                        ui.spacing_mut().item_spacing.x = 4.0;
+                                        if crate::widgets::icon_button_enabled(
+                                            ui,
+                                            Icon::ArrowUp,
+                                            r_idx > 0,
+                                            tl!("Move category up"),
+                                        )
+                                        .clicked()
+                                        {
+                                            move_cat = Some((r_idx, -1));
+                                        }
+                                        if crate::widgets::icon_button_enabled(
+                                            ui,
+                                            Icon::ArrowDown,
+                                            r_idx + 1 < cat_count,
+                                            tl!("Move category down"),
+                                        )
+                                        .clicked()
+                                        {
+                                            move_cat = Some((r_idx, 1));
+                                        }
+                                        if crate::widgets::icon_button_enabled_reason(
+                                            ui,
+                                            Icon::Trash,
+                                            can_del_cat,
+                                            tl!("Delete category"),
+                                            tl!("A chart must have at least one category"),
+                                        )
+                                        .clicked()
+                                        {
+                                            del_cat = Some(r_idx);
+                                        }
+                                    },
+                                );
+                            }
+                        });
+
+                    if let Some(target_id) = next_focus {
+                        ctx.memory_mut(|m| m.request_focus(target_id));
+                        ctx.data_mut(|d| d.insert_temp(focus_temp_id, Some(target_id)));
+                    }
+
+                    if let Some((idx, delta)) = move_cat {
+                        state.move_category_with_theme(idx, delta, &theme);
+                    } else if let Some(idx) = del_cat {
+                        state.delete_category_with_theme(idx, &theme);
+                    } else if let Some((idx, delta)) = move_ser {
+                        state.move_series(idx, delta);
+                    } else if let Some(idx) = del_ser {
+                        state.delete_series(idx);
+                    }
+                });
 
                 // Inline error / status line.
                 let invalid = state.invalid_cell_count();
+                let too_long = state.too_long_label_count();
                 if invalid > 0 {
                     ui.add_space(6.0);
                     ui.label(
-                        egui::RichText::new(crate::i18n::translate_with(
-                            "{n} cell(s) have invalid numbers. Leave a cell blank for a gap.",
-                            &[("n", &invalid.to_string())],
+                        egui::RichText::new(tl!("The cells marked in red are not numbers. Leave a cell blank for a gap."))
+                        .size(SIZE_SMALL)
+                        .color(p.danger),
+                    );
+                }
+                if too_long > 0 {
+                    ui.add_space(6.0);
+                    ui.label(
+                        egui::RichText::new(tl!(
+                            "The labels marked in red are too long. Shorten them before applying."
                         ))
                         .size(SIZE_SMALL)
                         .color(p.danger),
                     );
-                } else if let Some(note) = &state.status_note {
+                }
+                if invalid == 0
+                    && too_long == 0
+                    && let Some(note) = &state.status_note
+                {
                     ui.add_space(6.0);
                     ui.label(
                         egui::RichText::new(note)
@@ -951,15 +1913,23 @@ pub fn show_window(editor: &mut Editor, ctx: &egui::Context) {
                 }
             });
 
-            let valid = state.all_cells_valid();
+            let valid_cells = state.all_cells_valid();
+            let valid_labels = state.all_labels_valid();
+            let can_apply = !edit_blocked && valid_cells && valid_labels;
+            let disabled_reason = if edit_blocked {
+                blocked_reason
+            } else if !valid_cells {
+                tl!("Fix invalid numbers before applying")
+            } else {
+                tl!("Shorten labels that are too long before applying")
+            };
             match d.actions(Actions::new().cancel(tl!("Cancel")).primary_enabled(
                 tl!("Apply"),
-                valid,
-                tl!("Fix invalid numbers before applying"),
+                can_apply,
+                disabled_reason,
             )) {
-                Some(Action::Primary) if valid => {
+                Some(Action::Primary) if can_apply => {
                     apply_params = state.to_command_params();
-                    keep_open = false;
                 }
                 Some(Action::Cancel) => keep_open = false,
                 _ => {}
@@ -970,8 +1940,19 @@ pub fn show_window(editor: &mut Editor, ctx: &egui::Context) {
         keep_open = false;
     }
     if let Some(params) = apply_params {
-        editor.run("chart.set_data", params);
-        editor.ui.chart_data = None;
+        if editor.run("chart.set_data", params).is_some() {
+            editor.ui.chart_data = None;
+        } else {
+            state.status_note = Some(
+                editor
+                    .ui
+                    .last_error
+                    .as_ref()
+                    .map(|(msg, _)| msg.clone())
+                    .unwrap_or_else(|| tl!("Could not apply chart data.").to_owned()),
+            );
+            editor.ui.chart_data = Some(state);
+        }
     } else if keep_open {
         editor.ui.chart_data = Some(state);
     } else {

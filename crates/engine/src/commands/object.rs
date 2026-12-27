@@ -2559,6 +2559,9 @@ pub(super) fn object_flip(s: &mut Session, p: &Json) -> Result<Json> {
         let slide = slide_mut(s, &sid)?;
         for id in &ids {
             let object = find_object_mut(slide, id)?;
+            if matches!(object.kind, ObjectKind::Chart { .. }) {
+                continue;
+            }
             if horizontal {
                 object.flip_h = !object.flip_h;
                 changed += 1;
@@ -2639,6 +2642,22 @@ struct Look {
     button_outline: Option<Option<Outline>>,
     /// The highlight and shadow the source's text has all through.
     run_extras: RunExtras,
+    /// Display settings copied between charts (never data, titles, affixes, or min/max).
+    chart_look: Option<ChartLook>,
+}
+
+/// Chart display settings carried by the format painter.
+#[derive(Clone)]
+struct ChartLook {
+    legend: coursecraft_course::ChartLegendPosition,
+    show_values: bool,
+    patterns: bool,
+    number_format: coursecraft_course::ChartNumberFormat,
+    font: Option<String>,
+    text_size: Option<f32>,
+    text_color: Option<Color>,
+    background: Option<Color>,
+    series_colors: Vec<Color>,
 }
 
 /// The M88 effects the format painter carries between shapes, buttons and pictures.
@@ -2702,6 +2721,7 @@ fn look_of(object: &Object) -> Look {
         effects: None,
         button_outline: None,
         run_extras: RunExtras::default(),
+        chart_look: None,
     };
     match &object.kind {
         ObjectKind::Text { style, runs, .. } => {
@@ -2775,9 +2795,91 @@ fn look_of(object: &Object) -> Look {
                 look.run_extras = run_extras_of(&t.runs);
             }
         }
+        ObjectKind::Chart {
+            legend,
+            show_values,
+            patterns,
+            number_format,
+            font,
+            text_size,
+            text_color,
+            background,
+            series,
+            ..
+        } => {
+            look.chart_look = Some(ChartLook {
+                legend: *legend,
+                show_values: *show_values,
+                patterns: *patterns,
+                number_format: *number_format,
+                font: font.clone(),
+                text_size: *text_size,
+                text_color: text_color.clone(),
+                background: background.clone(),
+                series_colors: series.iter().map(|s| s.color.clone()).collect(),
+            });
+        }
         _ => {}
     }
     look
+}
+
+fn apply_chart_look_to_text(
+    text: &str,
+    style: &mut TextStyle,
+    runs: &mut Vec<TextRun>,
+    chart: &ChartLook,
+) {
+    if let Some(font) = &chart.font
+        && !font.is_empty()
+    {
+        style.font.clone_from(font);
+    }
+    if let Some(color) = &chart.text_color {
+        style.color.clone_from(color);
+    }
+    let patch = coursecraft_course::TextRunPatch {
+        font: chart.font.as_ref().filter(|f| !f.is_empty()).cloned(),
+        color: chart.text_color.clone(),
+        ..coursecraft_course::TextRunPatch::default()
+    };
+    if patch.font.is_some() || patch.color.is_some() {
+        *runs = coursecraft_course::apply_style_to_range(runs, text, (0, 0), &patch);
+    }
+}
+
+fn apply_look_to_chart(kind: &mut ObjectKind, look: &Look) {
+    let ObjectKind::Chart {
+        legend,
+        show_values,
+        patterns,
+        number_format,
+        font,
+        text_size,
+        text_color,
+        background,
+        series,
+        ..
+    } = kind
+    else {
+        return;
+    };
+    if let Some(chart) = &look.chart_look {
+        *legend = chart.legend;
+        *show_values = chart.show_values;
+        *patterns = chart.patterns;
+        *number_format = chart.number_format;
+        font.clone_from(&chart.font);
+        *text_size = chart.text_size;
+        text_color.clone_from(&chart.text_color);
+        background.clone_from(&chart.background);
+        for (dst, src_color) in series.iter_mut().zip(&chart.series_colors) {
+            dst.color.clone_from(src_color);
+        }
+    } else if let Some(src) = &look.text_style {
+        *font = (!src.font.is_empty()).then(|| src.font.clone());
+        *text_color = Some(src.color.clone());
+    }
 }
 
 /// Returns true when anything changed.
@@ -2801,6 +2903,8 @@ fn apply_look(object: &mut Object, look: &Look) -> bool {
                 if was_point_text {
                     style.wrap = false;
                 }
+            } else if let Some(chart) = &look.chart_look {
+                apply_chart_look_to_text(text, style, runs, chart);
             }
         }
         ObjectKind::Shape {
@@ -2896,9 +3000,17 @@ fn apply_look(object: &mut Object, look: &Look) -> bool {
                 paint_runs(&t.text, &mut t.runs, &look.run_extras);
             }
         }
+        ObjectKind::Chart { .. } => {
+            apply_look_to_chart(&mut object.kind, look);
+        }
         _ => {}
     }
-    if look.text_style.is_some() {
+    if look.text_style.is_some()
+        || look
+            .chart_look
+            .as_ref()
+            .is_some_and(|c| c.font.as_ref().is_some_and(|f| !f.is_empty()))
+    {
         super::text::refit_text_frame(object);
     }
     *object != before

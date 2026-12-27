@@ -226,6 +226,10 @@ fn assert_pie_reordered(h: &TestHarness, chart_id: &str, c1: &Color, c0: &Color)
 
 fn single_cell_editor(object_id: String) -> ChartDataEditor {
     ChartDataEditor {
+        course_epoch: 0,
+        last_revision: 0,
+        dirty: false,
+        theme: Theme::default(),
         slide_id: "sl1".to_owned(),
         object_id,
         chart_kind: ChartKind::Column,

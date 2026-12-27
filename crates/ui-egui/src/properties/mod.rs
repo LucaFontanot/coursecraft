@@ -5840,6 +5840,7 @@ fn show_object_properties(
         _ => None,
     };
 
+    let course_epoch = editor.course_epoch();
     let props = &mut editor.ui.properties;
     let lists = &editor.ui.properties_lists;
     let system_fonts = editor.ui.system_fonts.as_deref();
@@ -7635,15 +7636,16 @@ fn show_object_properties(
             state_edit_locked,
             actions_to_run,
         )
+        && let Ok(Some(state)) = crate::chart_data::open_state(
+            course_epoch,
+            editor.session.revision,
+            &editor.session.course.theme,
+            state_edit_locked,
+            slide.id.clone(),
+            obj,
+        )
     {
-        let sid = slide.id.clone();
-        let oid = obj.id.clone();
-        editor.ui.chart_data = Some(
-            match crate::chart_data::ChartDataEditor::from_object(sid, oid, &obj.kind) {
-                Some(state) => state,
-                None => return,
-            },
-        );
+        editor.ui.chart_data = Some(state);
     }
 
     // Behaviour: what the object's kind does, its panel and dragging.

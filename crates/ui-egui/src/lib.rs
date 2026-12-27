@@ -63,6 +63,8 @@ mod import_resize_tests;
 mod issue47_slide_size_typing_tests;
 pub mod kokoro_voice;
 #[cfg(test)]
+mod m112_f4_chart_ui_tests;
+#[cfg(test)]
 mod m112_s7_chart_ui_tests;
 pub mod slide_flow;
 pub mod system_voice;
@@ -1588,7 +1590,13 @@ impl Editor {
         self.ui.course.last_known_slides = selection::slide_layout(&self.session.course);
         self.ui.reset_properties_bound_fields();
 
+        let had_chart_data = self.ui.chart_data.take().is_some();
         self.ui.rulers.drag = None;
+        if had_chart_data {
+            self.set_status(tl!(
+                "The chart data grid was closed because the course changed."
+            ));
+        }
         // A course really loaded: the start page and the File page have done their job.
         self.ui.show_welcome = false;
         self.ui.file_page.open = false;
@@ -1653,7 +1661,13 @@ impl Editor {
     /// open, as on first start (the File page Start section; the entries that need a course
     /// are drawn disabled).
     pub fn close_project(&mut self, blank: Course) {
+        let had_chart_data = self.ui.chart_data.is_some();
         self.replace_course(blank);
+        if had_chart_data {
+            self.set_status(tl!(
+                "The chart data grid was closed because the course was closed."
+            ));
+        }
         self.set_media(Vec::new());
         self.ui.show_welcome = true;
         self.ui.has_loaded_course = false;

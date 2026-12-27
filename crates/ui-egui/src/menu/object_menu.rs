@@ -226,6 +226,24 @@ fn show_content_items(editor: &mut Editor, ui: &mut Ui) {
         crate::canvas::start_path_edit(editor, &object.id);
         ui.close();
     }
+    if matches!(&object.kind, ObjectKind::Chart { .. })
+        && menu_button(
+            ui,
+            tl!("Edit data…"),
+            None,
+            !object.locked && !editor.is_editing_custom_state(),
+            Some(if editor.is_editing_custom_state() {
+                tl!(crate::STATE_LOCK_TOOLTIP)
+            } else {
+                tl!("Unlock the object first")
+            }),
+        )
+        .clicked()
+    {
+        let slide_id = editor.selection.slide.clone();
+        crate::chart_data::open(editor, &slide_id, &object.id);
+        ui.close();
+    }
 }
 
 fn show_arrange_menu(editor: &mut Editor, ui: &mut Ui) {

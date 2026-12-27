@@ -312,6 +312,11 @@ pub fn available(editor: &Editor, op: ContextOp) -> Result<(), &'static str> {
         | ContextOp::ChartNumberFormat(_) => {
             if editor.editing_custom_state().is_some() {
                 Err(crate::STATE_LOCK_TOOLTIP)
+            } else if let Some((_, o)) = one(editor)
+                && matches!(o.kind, ObjectKind::Chart { .. })
+                && o.locked
+            {
+                Err("Unlock the object first")
             } else {
                 need(selected_chart(editor).is_some(), "Select one chart")
             }
@@ -1806,6 +1811,12 @@ fn selected_chart(editor: &Editor) -> Option<SelectedChart> {
 }
 
 fn run_chart(editor: &mut Editor, op: ContextOp) {
+    if let Some((_, o)) = one(editor)
+        && o.locked
+    {
+        editor.set_status(tl!("Unlock the object first"));
+        return;
+    }
     if op == ContextOp::ChartEditData {
         crate::chart_data::open_selected(editor);
         return;

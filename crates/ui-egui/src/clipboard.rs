@@ -89,6 +89,8 @@ impl SourceTheme {
         let slot = |s: coursecraft_course::ThemeColorSlot| {
             course.theme.slot(s).map(|color| color.0.clone())
         };
+        let accent_slot =
+            |s: coursecraft_course::ThemeColorSlot| Some(course.theme.effective_slot(s).0);
         use coursecraft_course::ThemeColorSlot as S;
         Self {
             font: course.theme.font.clone(),
@@ -98,11 +100,11 @@ impl SourceTheme {
             background: course.theme.background.0.clone(),
             text_2: slot(S::Text2),
             background_2: slot(S::Background2),
-            accent_2: slot(S::Accent2),
-            accent_3: slot(S::Accent3),
-            accent_4: slot(S::Accent4),
-            accent_5: slot(S::Accent5),
-            accent_6: slot(S::Accent6),
+            accent_2: accent_slot(S::Accent2),
+            accent_3: accent_slot(S::Accent3),
+            accent_4: accent_slot(S::Accent4),
+            accent_5: accent_slot(S::Accent5),
+            accent_6: accent_slot(S::Accent6),
             link: slot(S::Link),
             visited_link: slot(S::VisitedLink),
         }
@@ -869,6 +871,11 @@ const TEXT_KEYS: &[&str] = &[
     "alt",
     "value",
     "caption",
+    "category_axis_title",
+    "value_axis_title",
+    "prefix",
+    "suffix",
+    "categories",
 ];
 
 /// Swap a colour for the destination's when it is the source theme's accent,
@@ -921,7 +928,19 @@ fn adapt_value(value: &mut serde_json::Value, source: &SourceTheme, dest: &Sourc
                     {
                         *text = mapped;
                     }
+                } else if key == "point_colors"
+                    && let serde_json::Value::Array(items) = child
+                {
+                    for item in items {
+                        if let serde_json::Value::String(text) = item
+                            && let Some(mapped) = map_color(text, source, dest)
+                        {
+                            *text = mapped;
+                        }
+                    }
                 } else {
+                    // `text` can also be a shape's text block, which holds colours; a
+                    // list of plain strings has none, so labels stay as they are.
                     adapt_value(child, source, dest);
                 }
             }

@@ -2260,14 +2260,7 @@ fn format_opt_f64(v: Option<f64>) -> String {
 }
 
 fn parse_opt_f64(raw: &str) -> Result<Option<f64>, ()> {
-    let t = raw.trim();
-    if t.is_empty() {
-        return Ok(None);
-    }
-    match t.replace(',', "").parse::<f64>() {
-        Ok(v) if v.is_finite() => Ok(Some(v)),
-        _ => Err(()),
-    }
+    crate::chart_data::parse_cell(raw).map_err(|_| ())
 }
 
 fn format_opt_f32(v: Option<f32>) -> String {
@@ -2377,15 +2370,6 @@ pub(super) fn show_chart_controls(
     let model_series_colors: Vec<String> = series.iter().map(|s| s.color.0.clone()).collect();
     if drafts.series_colors.len() != model_series_colors.len() {
         drafts.series_colors = model_series_colors.clone();
-    } else {
-        for (i, mc) in model_series_colors.iter().enumerate() {
-            let fid = egui::Id::unique(("chart_ser_color", slide_id, object_id, i));
-            if !ui.ctx().memory(|m| m.has_focus(fid))
-                && let Some(slot) = drafts.series_colors.get_mut(i)
-            {
-                *slot = mc.clone();
-            }
-        }
     }
 
     let first_pts = series.first().map(|s| &s.point_colors);
@@ -2398,39 +2382,21 @@ pub(super) fn show_chart_controls(
         .collect();
     if drafts.point_colors.len() != model_point_colors.len() {
         drafts.point_colors = model_point_colors.clone();
-    } else {
-        for (i, mc) in model_point_colors.iter().enumerate() {
-            let fid = egui::Id::unique(("chart_pt_color", slide_id, object_id, i));
-            if !ui.ctx().memory(|m| m.has_focus(fid))
-                && let Some(slot) = drafts.point_colors.get_mut(i)
-            {
-                *slot = mc.clone();
-            }
-        }
     }
 
-    if !ui.ctx().memory(|m| {
-        m.has_focus(egui::Id::unique((
-            "chart_text_color_field",
-            slide_id,
-            object_id,
-        )))
-    }) {
+    if drafts.text_color.is_empty() {
         drafts.text_color = model_text_color.clone();
     }
-    if !ui.ctx().memory(|m| {
-        m.has_focus(egui::Id::unique((
-            "chart_bg_color_field",
-            slide_id,
-            object_id,
-        )))
-    }) {
-        drafts.background = model_bg_color.clone();
-    }
 
-    if state_locked {
+    let edit_blocked = state_locked || obj.locked;
+    let blocked_reason = if state_locked {
+        crate::tl!(crate::STATE_LOCK_TOOLTIP)
+    } else {
+        crate::tl!("Unlock the object first")
+    };
+    if edit_blocked {
         ui.label(
-            RichText::new(crate::tl!(crate::STATE_LOCK_TOOLTIP))
+            RichText::new(blocked_reason)
                 .color(coursecraft_render::palette(ui.ctx()).text_secondary)
                 .size(coursecraft_render::SIZE_SMALL),
         );
@@ -2439,7 +2405,7 @@ pub(super) fn show_chart_controls(
     let mut open_grid = false;
     let p = coursecraft_render::palette(ui.ctx());
 
-    ui.add_enabled_ui(!state_locked, |ui| {
+    ui.add_enabled_ui(!edit_blocked, |ui| {
         // Chart type combo
         inspector_row(ui, crate::tl!("Chart type"), |ui| {
             egui::ComboBox::from_id_salt(("chart_kind_combo", object_id))
@@ -2793,7 +2759,7 @@ pub(super) fn show_chart_controls(
             });
             if has_axes && (parsed_min.is_err() || parsed_max.is_err()) {
                 ui.label(
-                    RichText::new(crate::tl!("Enter a finite number or leave blank for Auto"))
+                    RichText::new(crate::tl!("Enter a number or leave blank for Auto"))
                         .size(coursecraft_render::SIZE_SMALL)
                         .color(p.danger),
                 );
@@ -2832,7 +2798,8 @@ pub(super) fn show_chart_controls(
                         })
                         .inner;
                     let model_hex = model_point_colors.get(i).map(String::as_str).unwrap_or("");
-                    if valid && is_committed(&resp, ui) && hex.trim() != model_hex {
+                    let committed = valid && is_committed(&resp, ui) && hex.trim() != model_hex;
+                    if committed {
                         super::remember_color(ui.ctx(), hex);
                         actions.push((
                             "chart.set_series_color",
@@ -2844,6 +2811,8 @@ pub(super) fn show_chart_controls(
                                 "color": hex.trim(),
                             }),
                         ));
+                    } else if !resp.has_focus() && *hex != model_hex {
+                        *hex = model_hex.to_owned();
                     }
                 }
             }
@@ -2871,7 +2840,8 @@ pub(super) fn show_chart_controls(
                         })
                         .inner;
                     let model_hex = model_series_colors.get(i).map(String::as_str).unwrap_or("");
-                    if valid && is_committed(&resp, ui) && hex.trim() != model_hex {
+                    let committed = valid && is_committed(&resp, ui) && hex.trim() != model_hex;
+                    if committed {
                         super::remember_color(ui.ctx(), hex);
                         actions.push((
                             "chart.set_series_color",
@@ -2882,6 +2852,8 @@ pub(super) fn show_chart_controls(
                                 "color": hex.trim(),
                             }),
                         ));
+                    } else if !resp.has_focus() && *hex != model_hex {
+                        *hex = model_hex.to_owned();
                     }
                 }
             }
@@ -2938,7 +2910,7 @@ pub(super) fn show_chart_controls(
                 Ok(None)
             } else {
                 match drafts.text_size.trim().parse::<f32>() {
-                    Ok(v) if v.is_finite() && (6.0..=MAX_TEXT_SIZE).contains(&v) => Ok(Some(v)),
+                    Ok(v) if v.is_finite() && v > 0.0 && v <= MAX_TEXT_SIZE => Ok(Some(v)),
                     _ => Err(()),
                 }
             };
@@ -2966,7 +2938,9 @@ pub(super) fn show_chart_controls(
             &mut drafts.text_color,
             "chart_text_color",
         );
-        if tc_valid && is_committed(&tc_resp, ui) && drafts.text_color.trim() != model_text_color {
+        let tc_committed =
+            tc_valid && is_committed(&tc_resp, ui) && drafts.text_color.trim() != model_text_color;
+        if tc_committed {
             super::remember_color(ui.ctx(), &drafts.text_color);
             actions.push((
                 "chart.set_options",
@@ -2976,6 +2950,8 @@ pub(super) fn show_chart_controls(
                     "text_color": drafts.text_color.trim(),
                 }),
             ));
+        } else if !tc_resp.has_focus() && drafts.text_color != model_text_color {
+            drafts.text_color = model_text_color.clone();
         }
         if text_color.is_some() {
             inspector_row(ui, "", |ui| {
@@ -2998,11 +2974,11 @@ pub(super) fn show_chart_controls(
             &mut drafts.background,
             "chart_bg_color",
         );
-        if bg_valid
+        let bg_committed = bg_valid
             && !drafts.background.trim().is_empty()
             && is_committed(&bg_resp, ui)
-            && drafts.background.trim() != model_bg_color
-        {
+            && drafts.background.trim() != model_bg_color;
+        if bg_committed {
             super::remember_color(ui.ctx(), &drafts.background);
             actions.push((
                 "chart.set_options",
@@ -3012,6 +2988,8 @@ pub(super) fn show_chart_controls(
                     "background": drafts.background.trim(),
                 }),
             ));
+        } else if !bg_resp.has_focus() && drafts.background != model_bg_color {
+            drafts.background = model_bg_color.clone();
         }
         if background.is_some() {
             inspector_row(ui, "", |ui| {

@@ -3077,6 +3077,7 @@ fn reset_object_to_master(object: &mut Object, master: &Object) -> bool {
             path.start_end = m.start_end;
             path.end_end = m.end_end;
         }
+        // Charts cannot be placed on slide masters (enforced by chart commands and validation).
         _ => {}
     }
     true
