@@ -679,6 +679,10 @@ pub enum Input {
     },
     MediaEnded {
         object: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        since_ms: Option<u64>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        duration_ms: Option<u64>,
     },
     /// A video's playback position, in milliseconds from the start of the
     /// file. Hosts report it each frame while the video is playing.
@@ -1257,6 +1261,12 @@ pub struct VideoWatchProgress {
     pub known_clip_len_ms: Option<f64>,
     pub at_frontier: bool,
     pub wall_since_report_ms: f64,
+    /// Unused earned clip-time budget from real elapsed playback.
+    pub budget_ms: f64,
+    /// Remaining one-time session jitter slack for this video (starts at 1,500 ms).
+    pub slack_left_ms: f64,
+    /// Highest playback speed active since the last report for this video.
+    pub max_speed_since_report: f64,
 }
 
 /// Why the Next button is currently locked on the slide.
@@ -2929,6 +2939,7 @@ impl<'c> Player<'c> {
         if !self.course.player.show_speed {
             return;
         }
+        let old_speed = f64::from(self.speed());
         let quarters: u8 = if rate.is_finite() {
             let mut best = 4u8;
             let mut best_gap = f32::MAX;
@@ -2945,6 +2956,18 @@ impl<'c> Player<'c> {
         };
         self.st.speed_quarters = if quarters == 4 { 0 } else { quarters };
         self.st.speed_carry = 0;
+        let peak_speed = old_speed.max(f64::from(self.speed()));
+        if let Some(slide_id) = self.current_slide().map(|s| s.id.clone())
+            && let Some(progress) = self.st.video_watch_progress.get_mut(&slide_id)
+        {
+            for (id, state) in &self.st.media_playback {
+                if *state == MediaPlaybackState::Playing
+                    && let Some(entry) = progress.get_mut(id)
+                {
+                    entry.max_speed_since_report = entry.max_speed_since_report.max(peak_speed);
+                }
+            }
+        }
     }
 
     /// The playback speed in effect (always 1 when `show_speed` is off).
@@ -3034,7 +3057,15 @@ impl<'c> Player<'c> {
     fn has_unwatched_guard_video(&self, slide: &Slide) -> bool {
         let watched = self.st.videos_watched.get(&slide.id);
         let failed = self.st.video_guard_failed.get(&slide.id);
-        let holds = |obj: &coursecraft_course::Object, clock_ms: u32, duration_ms: u32| {
+        let seek_unlocked = !self.seekbar_locked()
+            && !self.is_reviewing()
+            && self.effective_player().seekbar_available();
+        let seek_target = self.seek_target();
+        let holds = |obj: &coursecraft_course::Object,
+                     clock_ms: u32,
+                     duration_ms: u32,
+                     is_base: bool,
+                     layer_id: Option<&str>| {
             if !matches!(obj.kind, ObjectKind::Video { .. }) {
                 return false;
             }
@@ -3053,33 +3084,48 @@ impl<'c> Player<'c> {
             if self.st.video_window.as_deref() == Some(obj.id.as_str()) {
                 return true;
             }
-            // Never trap: if the video's timing window is empty, starts after the
-            // timeline ends, has passed (`clock_ms >= end_ms`), or its exit/group exit
-            // has completed (matching composition's drawn check), stop holding Next.
+            // A base video hidden by a visible layer is not drawn or reachable.
+            if is_base && self.base_object_hidden(&obj.id) {
+                return false;
+            }
+            // Empty timing windows or windows starting past the timeline end never hold Next.
             if obj
                 .timing
                 .end_ms
                 .is_some_and(|end| end <= obj.timing.start_ms)
                 || obj.timing.start_ms > duration_ms
-                || obj.timing.end_ms.is_some_and(|end| clock_ms >= end)
             {
                 return false;
             }
-            let end_ms = obj.timing.end_ms.unwrap_or(duration_ms);
-            if obj.exit.is_some() && (clock_ms >= end_ms || clock_ms >= duration_ms) {
-                return false;
-            }
-            if let Some((group, group_layer)) = slide.group_of_object(&obj.id)
-                && run::group_finished_exit(slide, group, group_layer, clock_ms, duration_ms)
-            {
-                return false;
+            let can_seek_back = if !seek_unlocked {
+                false
+            } else if is_base {
+                true
+            } else {
+                matches!(&seek_target, SeekTarget::Layer(tid) if Some(tid.as_str()) == layer_id)
+            };
+            // A passed timing window or finished exit releases Next only when
+            // the learner cannot seek back to the video.
+            if !can_seek_back {
+                if obj.timing.end_ms.is_some_and(|end| clock_ms >= end) {
+                    return false;
+                }
+                let end_ms = obj.timing.end_ms.unwrap_or(duration_ms);
+                if obj.exit.is_some() && (clock_ms >= end_ms || clock_ms >= duration_ms) {
+                    return false;
+                }
+                if let Some((group, group_layer)) = slide.group_of_object(&obj.id)
+                    && run::group_finished_exit(slide, group, group_layer, clock_ms, duration_ms)
+                {
+                    return false;
+                }
             }
             true
         };
         if slide
             .objects
             .iter()
-            .any(|obj| holds(obj, self.st.base.ms, slide.duration_ms))
+            .any(|obj| holds(obj, self.st.base.ms, slide.duration_ms, true, None))
         {
             return true;
         }
@@ -3091,7 +3137,7 @@ impl<'c> Player<'c> {
             if layer
                 .objects
                 .iter()
-                .any(|obj| holds(obj, clock_ms, layer.duration_ms))
+                .any(|obj| holds(obj, clock_ms, layer.duration_ms, false, Some(lid.as_str())))
             {
                 return true;
             }

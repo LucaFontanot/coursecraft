@@ -3917,9 +3917,8 @@ fn m67_s8_locked_next_and_drawer_row_use_disabled_and_current_flags() {
     assert!(next.disabled, "locked Next must set disabled=true");
     assert!(!next.is_disabled_input(), "locked Next must stay tabbable");
     assert_eq!(
-        next.value.as_deref(),
-        Some("locked"),
-        "locked Next must expose 'locked' in value"
+        next.value, None,
+        "locked Next keeps value=None (aria-disabled already announces unavailable)"
     );
     assert_eq!(
         next.hint.as_deref(),
@@ -4509,7 +4508,7 @@ fn m112_s3b_next_button_tooltip_and_access_value_when_video_locked() {
     let tree = tree_for(&p, true, true);
     let next = find(&tree, |n| n.key == "chrome:next").expect("next button");
     assert!(next.disabled);
-    assert_eq!(next.value.as_deref(), Some("locked"));
+    assert_eq!(next.value, None);
     assert_eq!(
         next.hint.as_deref(),
         Some("Watch all videos on this slide to continue")
@@ -4546,7 +4545,7 @@ fn m112_s3b_next_button_tooltip_and_access_value_when_video_locked() {
     let tl_tree = tree_for(&tl_p, true, true);
     let tl_next = find(&tl_tree, |n| n.key == "chrome:next").expect("next button");
     assert!(tl_next.disabled);
-    assert_eq!(tl_next.value.as_deref(), Some("locked"));
+    assert_eq!(tl_next.value, None);
     assert_eq!(
         tl_next.hint.as_deref(),
         Some("Complete this slide to continue")

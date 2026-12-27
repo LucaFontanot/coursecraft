@@ -3798,7 +3798,7 @@ fn m112_s3_lms_flushes_videos_watched_immediately() {
             object: "v1".into(),
             at_ms: t,
             duration_ms: Some(5000),
-            since_ms: None,
+            since_ms: Some(1000),
         });
         bridge.after_input(&mut api, &course, player.state(), &fx, t as u64);
     }
@@ -3806,7 +3806,7 @@ fn m112_s3_lms_flushes_videos_watched_immediately() {
         object: "v1".into(),
         at_ms: 4800.0,
         duration_ms: Some(5000),
-        since_ms: None,
+        since_ms: Some(800),
     });
     assert!(
         last_fx.is_empty(),

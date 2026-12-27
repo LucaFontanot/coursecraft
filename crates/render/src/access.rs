@@ -3370,10 +3370,7 @@ fn target_node(
                             }
                             _ => "nextLockedTooltip",
                         };
-                        (
-                            Some(course.chrome_string("locked").to_owned()),
-                            Some(course.chrome_string(tooltip_key).to_owned()),
-                        )
+                        (None, Some(course.chrome_string(tooltip_key).to_owned()))
                     } else {
                         (None, None)
                     };

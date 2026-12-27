@@ -2430,6 +2430,24 @@ fn slide_has_play_media_trigger(course: &Course, slide: &Slide, video_id: &str) 
         })
 }
 
+/// Whether any enabled trigger on the slide, its layers, or its kept master
+/// triggers changes `video_id`'s state away from `"disabled"`.
+fn slide_has_enable_trigger(course: &Course, slide: &Slide, video_id: &str) -> bool {
+    slide
+        .triggers
+        .iter()
+        .chain(slide.layers.iter().flat_map(|l| l.triggers.iter()))
+        .chain(course.kept_master_triggers(slide))
+        .any(|t| {
+            !t.disabled
+                && matches!(
+                    &t.action,
+                    crate::Action::ChangeState { object, state }
+                        if object == video_id && state != "disabled"
+                )
+        })
+}
+
 /// Warnings for slides guarded by `NextRequirement::VideosWatched`.
 fn check_slide_video_guard(course: &Course, cx: &mut Ctx<'_>, slide: &Slide) {
     if course.player_for(slide).next_requires != crate::NextRequirement::VideosWatched {
@@ -2461,15 +2479,20 @@ fn check_slide_video_guard(course: &Course, cx: &mut Ctx<'_>, slide: &Slide) {
                 ..
             } => {
                 *video_count += 1;
+                let starts_disabled = obj.start_state() == "disabled";
                 if !obj.editor_hidden
                     && !autoplay
-                    && !new_window
-                    && controls.is_none()
                     && !slide_has_play_media_trigger(course, slide, &obj.id)
                 {
-                    cx.warn(format!(
-                        "Video \u{201C}{name}\u{201D} cannot be started on this guarded slide: it has no autoplay, no learner controls, and no Play Media trigger."
-                    ));
+                    if starts_disabled && !slide_has_enable_trigger(course, slide, &obj.id) {
+                        cx.warn(format!(
+                            "Video \u{201C}{name}\u{201D} starts disabled on this guarded slide and has no autoplay, Play Media trigger, or trigger that enables it."
+                        ));
+                    } else if !starts_disabled && !new_window && controls.is_none() {
+                        cx.warn(format!(
+                            "Video \u{201C}{name}\u{201D} cannot be started on this guarded slide: it has no autoplay, no learner controls, and no Play Media trigger."
+                        ));
+                    }
                 }
             }
             _ => {}

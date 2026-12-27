@@ -324,6 +324,8 @@ fn m92_t4_video_seek_to_end_fires_media_ends_exactly_once() {
     });
     p.handle(&Input::MediaEnded {
         object: "vid".into(),
+        since_ms: None,
+        duration_ms: None,
     });
     assert_eq!(hits(&p), 1);
 

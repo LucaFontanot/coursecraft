@@ -14305,3 +14305,95 @@ fn m112_f1_10_cmi5_all_zero_rules_keeps_mastery_score() {
     assert_eq!(c.tracking.enabled_rule_count(), 0);
     assert_eq!(c.cmi5_move_on_and_mastery(), ("Auto", Some(80)));
 }
+
+#[test]
+fn m112_f2_5_disabled_video_without_enable_or_play_warns() {
+    use crate::{Action, Event, NextRequirement, Severity, Trigger};
+
+    let make_video = |extra: serde_json::Value| -> crate::Object {
+        let mut v = serde_json::json!({
+            "id": "v1",
+            "name": "Locked Video",
+            "initial_state": "disabled",
+            "kind": {
+                "type": "video",
+                "src": "assets/locked.mp4",
+                "controls": "always"
+            },
+            "frame": { "x": 0.0, "y": 0.0, "w": 320.0, "h": 180.0 }
+        });
+        if let Some(obj) = extra.as_object() {
+            for (k, val) in obj {
+                if let Some(kind) = v.get_mut("kind").and_then(|k| k.as_object_mut()) {
+                    kind.insert(k.clone(), val.clone());
+                }
+            }
+        }
+        serde_json::from_value(v).expect("video")
+    };
+
+    let mut c = Course::from_json(HELLO).expect("hello");
+    c.player.next_requires = NextRequirement::VideosWatched;
+    c.scenes[0].slides[0]
+        .objects
+        .push(make_video(serde_json::json!({})));
+    let issues = c.validate();
+    assert!(
+        issues.iter().any(|i| {
+            i.severity == Severity::Warning
+                && i.message.contains("Locked Video")
+                && i.message.contains("starts disabled")
+        }),
+        "expected disabled video warning, got: {issues:?}"
+    );
+
+    // An enabled ChangeState trigger that enables it suppresses the warning.
+    let mut with_enable = c.clone();
+    with_enable.scenes[0].slides[0].triggers.push(Trigger {
+        when: Event::TimelineStarts { layer: None },
+        condition: None,
+        action: Action::ChangeState {
+            object: "v1".into(),
+            state: "normal".into(),
+        },
+        disabled: false,
+    });
+    assert!(
+        !with_enable
+            .validate()
+            .iter()
+            .any(|i| i.message.contains("starts disabled")),
+        "enabled ChangeState trigger must suppress warning"
+    );
+
+    // An enabled ChangeState trigger that sets it back to disabled still warns.
+    let mut still_disabled = c.clone();
+    still_disabled.scenes[0].slides[0].triggers.push(Trigger {
+        when: Event::TimelineStarts { layer: None },
+        condition: None,
+        action: Action::ChangeState {
+            object: "v1".into(),
+            state: "disabled".into(),
+        },
+        disabled: false,
+    });
+    assert!(
+        still_disabled
+            .validate()
+            .iter()
+            .any(|i| i.message.contains("starts disabled"))
+    );
+
+    // Autoplay suppresses the warning.
+    let mut with_auto = Course::from_json(HELLO).expect("hello");
+    with_auto.player.next_requires = NextRequirement::VideosWatched;
+    with_auto.scenes[0].slides[0]
+        .objects
+        .push(make_video(serde_json::json!({ "autoplay": true })));
+    assert!(
+        !with_auto
+            .validate()
+            .iter()
+            .any(|i| i.message.contains("starts disabled"))
+    );
+}

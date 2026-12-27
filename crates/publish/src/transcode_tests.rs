@@ -1464,6 +1464,8 @@ fn m109_s6_published_course_matches_original_in_the_runtime() {
     });
     published_player.handle(&Input::MediaEnded {
         object: "vid".into(),
+        since_ms: None,
+        duration_ms: None,
     });
     assert_eq!(
         published_player.state().variables.get("ended"),
@@ -2429,6 +2431,8 @@ fn huntm109_d_published_cue_at_cut_clip_end_is_lost() {
     });
     published.handle(&Input::MediaEnded {
         object: "vid".into(),
+        since_ms: None,
+        duration_ms: None,
     });
     assert_eq!(
         published.state().variables.get("end_cue"),
@@ -2528,6 +2532,8 @@ fn huntm109_d_published_late_start_past_cut_clip_end_drops_every_cue() {
     // report.
     published.handle(&Input::MediaEnded {
         object: "vid".into(),
+        since_ms: None,
+        duration_ms: None,
     });
     assert_eq!(
         published.state().variables.get("hits"),

@@ -294,14 +294,82 @@ impl<'c> Player<'c> {
         self.seed_word_bank(slide);
         // Starting at a restored clock already past 0 must not replay the
         // start cue or autoplay cues that are behind the learner.
+        let lock_videos = self.next_rule() == coursecraft_course::NextRequirement::VideosWatched;
         if self.st.base.ms == 0 {
             self.push_timeline_starts(q, None);
+        } else if lock_videos && !self.st.base.ended {
+            let watched = self.st.videos_watched.get(&slide.id);
+            let due: Vec<(String, u64)> = slide
+                .objects
+                .iter()
+                .filter_map(|obj| {
+                    let auto = matches!(
+                        obj.kind,
+                        coursecraft_course::ObjectKind::Video {
+                            autoplay: true,
+                            new_window: false,
+                            ..
+                        }
+                    );
+                    let already = watched.is_some_and(|s| s.contains(&obj.id));
+                    (auto
+                        && !already
+                        && super::object_in_timing_window(obj, self.st.base.ms, slide.duration_ms))
+                    .then(|| {
+                        let furthest = self
+                            .st
+                            .video_watch_progress
+                            .get(&slide.id)
+                            .and_then(|m| m.get(&obj.id))
+                            .map_or(0, |e| e.furthest_clip_ms.round().max(0.0) as u64);
+                        (obj.id.clone(), furthest)
+                    })
+                })
+                .collect();
+            for (object, furthest_ms) in due {
+                self.start_autoplay(&object, furthest_ms, out);
+            }
         }
         for id in restored_layers {
             out.push(Effect::LayerShown { layer: id.clone() });
             let clock = self.st.layer_clocks.get(&id).copied().unwrap_or_default();
             if clock.ms == 0 && slide.layer(&id).is_some() {
                 self.push_timeline_starts(q, Some(id));
+            } else if lock_videos
+                && !clock.ended
+                && let Some(layer) = slide.layer(&id)
+            {
+                let watched = self.st.videos_watched.get(&slide.id);
+                let due: Vec<(String, u64)> = layer
+                    .objects
+                    .iter()
+                    .filter_map(|obj| {
+                        let auto = matches!(
+                            obj.kind,
+                            coursecraft_course::ObjectKind::Video {
+                                autoplay: true,
+                                new_window: false,
+                                ..
+                            }
+                        );
+                        let already = watched.is_some_and(|s| s.contains(&obj.id));
+                        (auto
+                            && !already
+                            && super::object_in_timing_window(obj, clock.ms, layer.duration_ms))
+                        .then(|| {
+                            let furthest = self
+                                .st
+                                .video_watch_progress
+                                .get(&slide.id)
+                                .and_then(|m| m.get(&obj.id))
+                                .map_or(0, |e| e.furthest_clip_ms.round().max(0.0) as u64);
+                            (obj.id.clone(), furthest)
+                        })
+                    })
+                    .collect();
+                for (object, furthest_ms) in due {
+                    self.start_autoplay(&object, furthest_ms, out);
+                }
             }
         }
         self.show_locked_question_outcome_layer(slide, q, out);

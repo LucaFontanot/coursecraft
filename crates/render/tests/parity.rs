@@ -480,6 +480,8 @@ fn keyboard_showcase_effects(course: &Course) -> Vec<String> {
     h.press(egui::Key::Enter);
     h.feed(&Input::MediaEnded {
         object: "obj-media-video".into(),
+        since_ms: None,
+        duration_ms: None,
     });
     h.tab_until(&FocusTarget::Object("btn-next-media".into()));
     h.press(egui::Key::Enter);

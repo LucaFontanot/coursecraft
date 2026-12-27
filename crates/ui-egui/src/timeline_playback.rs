@@ -18,7 +18,7 @@
 //! state machine still compiles and runs, but no media sounds.
 
 use coursecraft_course::{ClipMap, Course, MediaCut, ObjectKind, Timing};
-use coursecraft_playback::{MediaBackend, MediaKind, VideoFrame};
+use coursecraft_playback::{MediaBackend, MediaFailure, MediaKind, VideoFrame};
 use std::sync::Arc;
 
 /// How far the media clock may sit from `target + elapsed` and still count as
@@ -48,6 +48,10 @@ pub trait TimelineMedia {
     }
     /// Objects that finished since the last call.
     fn take_ended(&mut self) -> Vec<String>;
+    /// Objects whose play failed since the last call.
+    fn take_failures(&mut self) -> Vec<(String, MediaFailure)> {
+        Vec::new()
+    }
     /// Stop every track and drop workers.
     fn stop_all(&mut self);
     /// Simulate real time passing (fakes only; the real backend's
@@ -99,6 +103,10 @@ impl TimelineMedia for Box<dyn MediaBackend> {
 
     fn take_ended(&mut self) -> Vec<String> {
         (**self).take_ended()
+    }
+
+    fn take_failures(&mut self) -> Vec<(String, MediaFailure)> {
+        (**self).take_failures()
     }
 
     fn stop_all(&mut self) {
@@ -633,6 +641,26 @@ impl TimelinePlayback {
                 track.pending_since_mono = None;
             }
         }
+        self.drain_failures();
+    }
+
+    fn drain_failures(&mut self) {
+        for (object, _failure) in self.backend.take_failures() {
+            let backend_err = self.backend.video_error(&object);
+            if let Some(track) = self
+                .tracks
+                .iter_mut()
+                .find(|track| track.object_id == object)
+            {
+                if track.kind == MediaKind::Video {
+                    track.failed =
+                        Some(backend_err.unwrap_or_else(|| "Could not decode video".to_owned()));
+                }
+                track.started = false;
+                track.ended = true;
+                track.pending_since_mono = None;
+            }
+        }
     }
 
     /// Check whether any pending video decode has completed, errored, or timed out.
@@ -997,6 +1025,7 @@ impl TimelinePlayback {
                 track.pending_since_mono = None;
             }
         }
+        self.drain_failures();
         self.skip_removed_parts();
         let mut master: Option<u32> = None;
         // Audio objects first: they are pure sound clocks.
@@ -1262,6 +1291,7 @@ pub(crate) mod tests {
         positions: HashMap<String, u64>,
         frames: HashMap<String, u64>,
         ended: Vec<String>,
+        failures: Vec<(String, MediaFailure)>,
         lag: bool,
     }
 
@@ -1315,6 +1345,10 @@ pub(crate) mod tests {
 
         fn take_ended(&mut self) -> Vec<String> {
             std::mem::take(&mut self.ended)
+        }
+
+        fn take_failures(&mut self) -> Vec<(String, MediaFailure)> {
+            std::mem::take(&mut self.failures)
         }
 
         fn stop_all(&mut self) {
@@ -2384,5 +2418,38 @@ pub(crate) mod tests {
             .video_frame_for("vid", at)
             .expect("held frame after pausing at exact end");
         assert_eq!(frame.pts_ms, 4999);
+    }
+
+    #[test]
+    fn m112_f2_12_timeline_playback_drains_take_failures() {
+        let course = trailing_cut_course();
+        let clip_media = vec![(
+            "clip.mp4".to_owned(),
+            Arc::from(vec![7u8; 32].into_boxed_slice()),
+        )];
+        let mut playback = fake_playback();
+        playback.sync_slide(&course, "s1", 10_000, &clip_media, 0);
+        let at = playback.start_play(0, 100, 10_000);
+        assert!(playback.tracks()[0].started);
+        assert!(!playback.tracks()[0].ended);
+        playback.tracks[0].pending_since_mono = Some(100);
+        let mut fake = FakeTimelineMedia::new();
+        fake.failures
+            .push(("vid".to_owned(), MediaFailure::LoadFailed));
+        playback.backend = Box::new(fake);
+        let _ = playback.tick(at, 150, 10_000);
+        assert!(
+            !playback.tracks()[0].started,
+            "failed video must clear started"
+        );
+        assert!(playback.tracks()[0].ended, "failed video must set ended");
+        assert!(
+            playback.tracks()[0].failed.is_some(),
+            "failed video must record a failure message"
+        );
+        assert!(
+            playback.tracks()[0].pending_since_mono.is_none(),
+            "failed video must clear pending_since_mono"
+        );
     }
 }

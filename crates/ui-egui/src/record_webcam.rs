@@ -926,11 +926,15 @@ fn sync_webcam_textures(editor: &mut Editor, ctx: &egui::Context) {
         }
         WebcamPhase::Review => {
             if let Some(player) = state.player.as_mut() {
-                if player
+                let ended = player
                     .take_ended()
                     .iter()
-                    .any(|object| object == PREVIEW_OBJECT)
-                {
+                    .any(|object| object == PREVIEW_OBJECT);
+                let failed = player
+                    .take_failures()
+                    .iter()
+                    .any(|(object, _)| object == PREVIEW_OBJECT);
+                if ended || failed {
                     state.playing = false;
                 } else if state.playing
                     && let Some(frame) = player.video_frame(PREVIEW_OBJECT)

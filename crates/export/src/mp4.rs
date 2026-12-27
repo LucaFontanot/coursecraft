@@ -510,6 +510,8 @@ impl<'a> Exporter<'a> {
             }
             let effects = self.player.handle(&Input::MediaEnded {
                 object: object.clone(),
+                since_ms: None,
+                duration_ms: None,
             });
             self.apply(&effects, media, t);
             if !self.player.is_media_playing(&object) {

@@ -1385,3 +1385,104 @@ fn m112_f1_3_cmi5_and_xapi_republish_no_duplicate_or_lower_status() {
         "already-completed xAPI must not emit failed: {verbs_xapi:?}"
     );
 }
+
+#[test]
+fn m112_f2_16_xapi_bridge_flushes_videos_watched_immediately() {
+    use coursecraft_logic::{Input, Player};
+
+    let pump_plan = |bridge: &mut XapiBridge,
+                     api: &mut StrictLrsAdapter,
+                     course: &Course|
+     -> coursecraft_lms::StartPlan {
+        bridge.start(api);
+        for step in 1..=5 {
+            let tick = bridge.tick(api, course, step * 100);
+            if let Some(plan) = tick.plan {
+                return plan;
+            }
+        }
+        panic!("bridge never became ready");
+    };
+
+    let json = serde_json::json!({
+        "schema_version": 1,
+        "id": "m112-f2-16-xapi-flush",
+        "title": "xAPI Video Flush",
+        "player": { "next_requires": { "kind": "videos_watched" } },
+        "scenes": [{
+            "id": "sc1",
+            "title": "Main",
+            "slides": [{
+                "id": "s1",
+                "title": "Watch",
+                "duration_ms": 5000,
+                "objects": [{
+                    "id": "v1",
+                    "kind": { "type": "video", "src": "assets/v1.mp4", "autoplay": true },
+                    "frame": { "x": 0.0, "y": 0.0, "w": 320.0, "h": 180.0 }
+                }]
+            }]
+        }]
+    });
+    let course = Course::from_json(&json.to_string()).expect("course");
+    let mut lrs = StrictLrs::new();
+    let activity_id = "https://lms.example/activities/video-flush";
+    let params = LaunchParams::parse(
+        "endpoint=https://lrs.example/xapi&auth=Basic+tok&actor=%7B%22objectType%22%3A%22Agent%22%2C%22account%22%3A%7B%22homePage%22%3A%22https%3A%2F%2Flms.example%22%2C%22name%22%3A%22alice%22%7D%2C%22name%22%3A%22Alice%22%7D&registration=22222222-2222-4222-8222-222222222222&activity_id=https%3A%2F%2Flms.example%2Factivities%2Fvideo-flush",
+        coursecraft_xapi::Flavor::Xapi,
+    )
+    .expect("xapi params");
+    lrs.register_launch(
+        LaunchSpec {
+            flavor: Flavor::Xapi,
+            activity_id: activity_id.to_owned(),
+            actor: cmi5_actor(),
+            registration: Some("22222222-2222-4222-8222-222222222222".to_owned()),
+            launch_mode: "Normal".to_owned(),
+            mastery_score: None,
+            session_id: "sess-vf-1".to_owned(),
+            grouping_ids: vec![activity_id.to_owned()],
+            fetch_id: None,
+            auth_token: Some("Basic tok".to_owned()),
+        },
+        None,
+    );
+    let mut api = make_lrs_adapter(lrs);
+    let mut bridge = XapiBridge::new(params.clone(), coursecraft_xapi::Flavor::Xapi, &course);
+    let _ = pump_plan(&mut bridge, &mut api, &course);
+
+    let mut player = Player::new(&course).expect("player");
+    let fx = player.handle(&Input::Start);
+    let _ = bridge.after_input(&mut api, &course, player.state(), &fx, 100, 1_000);
+    let _ = bridge.tick(&mut api, &course, 10_000);
+
+    // Watch through via MediaTime (no SlideEntered effect).
+    for (step, t) in (1000..=5000).step_by(1000).enumerate() {
+        let fx = player.handle(&Input::MediaTime {
+            object: "v1".into(),
+            at_ms: t as f64,
+            duration_ms: Some(5000),
+            since_ms: Some(1000),
+        });
+        let _ = bridge.after_input(
+            &mut api,
+            &course,
+            player.state(),
+            &fx,
+            200 + step as u64 * 1_000,
+            2_000 + step as u64 * 1_000,
+        );
+    }
+    let _ = bridge.tick(&mut api, &course, 20_000);
+
+    // A fresh bridge resuming from the LRS must see the watched video.
+    let mut bridge2 = XapiBridge::new(params, coursecraft_xapi::Flavor::Xapi, &course);
+    let plan = pump_plan(&mut bridge2, &mut api, &course);
+    let resumed = plan.resume.expect("resume state saved");
+    let mut p2 = Player::resume(&course, resumed).expect("resume player");
+    p2.handle(&Input::Start);
+    assert!(
+        p2.can_next(),
+        "XapiBridge must flush videos_watched immediately"
+    );
+}

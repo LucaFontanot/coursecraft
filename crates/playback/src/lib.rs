@@ -1457,6 +1457,10 @@ pub trait MediaBackend {
     fn supports_rate(&self) -> bool {
         false
     }
+    /// Tell the backend whether the current slide holds Next until its videos are watched.
+    /// On the web, guarded video elements disable Picture-in-Picture and enforce the
+    /// player's playback rate when changed from outside.
+    fn set_video_guard_active(&mut self, _active: bool) {}
     /// Objects whose media finished since the last call (the app turns them into Input::MediaEnded).
     fn take_ended(&mut self) -> Vec<String>;
     /// Objects whose play failed since the last call, and why. A failure is not an
@@ -3034,6 +3038,7 @@ struct WebTrack {
     loadedmetadata_closure: wasm_bindgen::closure::Closure<dyn FnMut(web_sys::Event)>,
     loadeddata_closure: Option<wasm_bindgen::closure::Closure<dyn FnMut(web_sys::Event)>>,
     seeked_closure: Option<wasm_bindgen::closure::Closure<dyn FnMut(web_sys::Event)>>,
+    ratechange_closure: Option<wasm_bindgen::closure::Closure<dyn FnMut(web_sys::Event)>>,
     /// Number of unsettled `play()` promises referencing the shared handlers.
     pending_plays: std::rc::Rc<std::cell::Cell<usize>>,
     /// Shared fulfillment handler reused across `play()` calls on this track.
@@ -3116,6 +3121,12 @@ impl Drop for WebTrack {
                 .element
                 .remove_event_listener_with_callback("seeked", closure.as_ref().unchecked_ref());
         }
+        if let Some(closure) = &self.ratechange_closure {
+            let _ = self.element.remove_event_listener_with_callback(
+                "ratechange",
+                closure.as_ref().unchecked_ref(),
+            );
+        }
         if self.is_video
             && let Some(parent) = self.element.parent_node()
         {
@@ -3182,6 +3193,8 @@ pub struct WebBackend {
     audio_ctx: Option<web_sys::AudioContext>,
     /// Playback rate applied to every element.
     rate: f32,
+    /// Whether the current slide holds Next until its videos are watched.
+    video_guard_active: bool,
     /// The resolved caption look applied on every layout pass.
     caption_look: CaptionLook,
     /// Optional host callback woken on asynchronous DOM media events.
@@ -3215,6 +3228,7 @@ impl WebBackend {
             clip_seeks: std::collections::HashMap::new(),
             audio_ctx: None,
             rate: 1.0,
+            video_guard_active: false,
             caption_look: CaptionLook::default(),
             repaint_cb: None,
             still_canvas: None,
@@ -3571,6 +3585,9 @@ impl WebBackend {
             video.set_preload("auto");
             video.set_controls(false);
             let _ = video.set_attribute("playsinline", "");
+            if self.video_guard_active {
+                let _ = video.set_attribute("disablePictureInPicture", "");
+            }
             let style = video.style();
             let _ = style.set_property("position", "absolute");
             let _ = style.set_property("z-index", "10");
@@ -3750,6 +3767,32 @@ impl WebBackend {
             (None, None)
         };
 
+        let ratechange_closure = if is_video && self.video_guard_active {
+            let elem_rate = element.clone();
+            let ratechange = wasm_bindgen::closure::Closure::<dyn FnMut(web_sys::Event)>::new(
+                move |_e: web_sys::Event| {
+                    if !elem_rate.has_attribute("disablePictureInPicture") {
+                        return;
+                    }
+                    let expected = elem_rate.default_playback_rate();
+                    let current = elem_rate.playback_rate();
+                    if expected.is_finite()
+                        && expected > 0.0
+                        && (!current.is_finite() || (current - expected).abs() > 0.001)
+                    {
+                        elem_rate.set_playback_rate(expected);
+                    }
+                },
+            );
+            let _ = element.add_event_listener_with_callback(
+                "ratechange",
+                Self::closure_as_function(&ratechange),
+            );
+            Some(ratechange)
+        } else {
+            None
+        };
+
         element.set_src(&media_url);
         if blob_url.is_none() {
             element.load();
@@ -3870,6 +3913,7 @@ impl WebBackend {
             loadedmetadata_closure,
             loadeddata_closure,
             seeked_closure,
+            ratechange_closure,
             pending_plays,
             resolve_closure: Some(resolve_closure),
             reject_closure: Some(reject_closure),
@@ -4146,6 +4190,19 @@ impl MediaBackend for WebBackend {
 
     fn supports_rate(&self) -> bool {
         true
+    }
+
+    fn set_video_guard_active(&mut self, active: bool) {
+        self.video_guard_active = active;
+        for track in self.tracks.values() {
+            if track.is_video {
+                if active {
+                    let _ = track.element.set_attribute("disablePictureInPicture", "");
+                } else {
+                    let _ = track.element.remove_attribute("disablePictureInPicture");
+                }
+            }
+        }
     }
 
     fn set_object_volume(&mut self, object: &str, volume: f32) {

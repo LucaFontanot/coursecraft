@@ -56,7 +56,7 @@ courses and exports. Follows M111 (0.21.0).
   watched mark. New `Input::MediaFailed` unlocks a video that fails to load/decode without firing
   `media_ends` on the web; desktop/preview emit `MediaFailed` then `MediaEnded`. Web videos
   (YouTube/Vimeo) never hold Next and validation warns. Next shows `nextLockedVideosTooltip` and
-  exposes `value = locked` + `hint = tooltip` to screen readers.
+  exposes `value = None` + `hint = tooltip` to screen readers (`aria-disabled="true"` already marks it unavailable).
 
 ### Charts
 

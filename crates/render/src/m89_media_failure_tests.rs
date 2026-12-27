@@ -206,6 +206,8 @@ fn m89_load_failure_from_the_backend_is_kept_apart_and_stop_clears_it() {
             },
             Input::MediaEnded {
                 object: "aud1".into(),
+                since_ms: None,
+                duration_ms: None,
             },
         ]
     );

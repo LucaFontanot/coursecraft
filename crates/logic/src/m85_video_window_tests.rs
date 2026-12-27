@@ -743,6 +743,8 @@ fn m85_s7_exit_course_stops_background_audio_paused_by_video_window() {
 
     let fx = p.handle(&Input::MediaEnded {
         object: "vid".into(),
+        since_ms: None,
+        duration_ms: None,
     });
     let stop_pos = fx.iter().position(|e| {
         matches!(

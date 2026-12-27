@@ -5896,7 +5896,7 @@ fn m112_s3b_player_app_video_guard_unlocks_on_media_failed_and_exposes_locked_ac
         .find(|n| n.key == "chrome:next")
         .expect("next button");
     assert!(next.disabled);
-    assert_eq!(next.value.as_deref(), Some("locked"));
+    assert_eq!(next.value, None);
     assert_eq!(
         next.hint.as_deref(),
         Some("Watch all videos on this slide to continue")

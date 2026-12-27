@@ -171,6 +171,8 @@ fn run_first_visit_to_end(player: &mut Player<'_>) {
     assert_eq!(player.object_state("v_row_twist"), Some("active"));
     let _ = player.handle(&Input::MediaEnded {
         object: "v_video".to_owned(),
+        since_ms: None,
+        duration_ms: None,
     });
     assert_eq!(player.object_state("v_row_twist"), Some("done"));
 
@@ -238,6 +240,8 @@ fn healthy_habits_video_slide_revisit_reset_keeps_cues_in_order_and_auto_shows_t
 
     let _ = reset_player.handle(&Input::MediaEnded {
         object: "v_video".to_owned(),
+        since_ms: None,
+        duration_ms: None,
     });
     assert_eq!(reset_player.object_state("v_row_neck"), Some("done"));
     assert_eq!(reset_player.object_state("v_row_shoulder"), Some("done"));

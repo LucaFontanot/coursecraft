@@ -1179,6 +1179,8 @@ impl MediaCache {
             if self.lottie_failed(src) {
                 ended.push(Input::MediaEnded {
                     object: object.id.clone(),
+                    since_ms: None,
+                    duration_ms: None,
                 });
                 continue;
             }
@@ -1196,6 +1198,8 @@ impl MediaCache {
             if played_ms >= info.duration_ms as f64 {
                 ended.push(Input::MediaEnded {
                     object: object.id.clone(),
+                    since_ms: None,
+                    duration_ms: None,
                 });
             }
         }

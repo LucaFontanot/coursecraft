@@ -177,7 +177,11 @@ fn video_layout_key(slide: &Slide) -> u16 {
             src, trim, cuts, ..
         } = &obj.kind
         {
-            h.bytes(b"v").bytes(obj.id.as_bytes()).bytes(src.as_bytes());
+            h.bytes(b"v")
+                .bytes(obj.id.as_bytes())
+                .bytes(&[0])
+                .bytes(src.as_bytes())
+                .bytes(&[0]);
             match trim {
                 None => {
                     h.bytes(&[0]);
@@ -659,8 +663,12 @@ fn read_saved(raw: &[u8], is_v3: bool) -> Result<Saved, SuspendError> {
         // Section 12: videos_watched (slide_idx, video_layout_key, byte_len, bitmask).
         let videos_count = c.read_bounded_count()?;
         let mut videos = Vec::with_capacity(videos_count);
+        let mut seen_slides = std::collections::BTreeSet::new();
         for _ in 0..videos_count {
             let slide = c.read_index(n)?;
+            if !seen_slides.insert(slide) {
+                return Err(SuspendError::CorruptData);
+            }
             let key = c.read_u16()?;
             let byte_len = c.read_bounded_count()?;
             let mask = c.read_exact(byte_len)?.to_vec();

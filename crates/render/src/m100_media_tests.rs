@@ -673,7 +673,11 @@ fn m100_s16e_missing_cued_desktop_video_ends_and_advances_slide() {
             followups,
             vec![
                 Input::MediaFailed { object: "v".into() },
-                Input::MediaEnded { object: "v".into() },
+                Input::MediaEnded {
+                    object: "v".into(),
+                    since_ms: None,
+                    duration_ms: None
+                },
             ]
         );
         assert!(driver.poll(Some(&Missing)).is_empty());
@@ -777,7 +781,11 @@ fn m100_s16e_simulated_cued_video_ends_at_duration_or_trim_and_fails_without_eit
                 followups,
                 vec![
                     Input::MediaFailed { object: "v".into() },
-                    Input::MediaEnded { object: "v".into() },
+                    Input::MediaEnded {
+                        object: "v".into(),
+                        since_ms: None,
+                        duration_ms: None
+                    },
                 ]
             );
             for input in followups {
@@ -848,7 +856,9 @@ fn m109_s4_simulated_clock_skips_the_removed_part() {
     let reports = driver.media_time_inputs(&player, 2500);
     assert!(
         reports.contains(&Input::MediaEnded {
-            object: "v".to_owned()
+            object: "v".to_owned(),
+            since_ms: None,
+            duration_ms: None,
         }),
         "simulated clock ends at the effective end: {reports:?}"
     );
@@ -1143,7 +1153,14 @@ fn m100_s16e_pending_cued_video_ends_on_natural_end_and_async_decode_failure() {
         .into_iter()
         .filter_map(|s| driver.current_input(s))
         .collect();
-    assert_eq!(inputs, vec![Input::MediaEnded { object: "v".into() }]);
+    assert_eq!(
+        inputs,
+        vec![Input::MediaEnded {
+            object: "v".into(),
+            since_ms: None,
+            duration_ms: None
+        }]
+    );
     assert!(driver.media_time_inputs(&player, 5000).is_empty());
 
     // Case B: pending cued video without trim.end_ms or duration_ms fails asynchronously on worker.
@@ -1185,7 +1202,14 @@ fn m100_s16e_pending_cued_video_ends_on_natural_end_and_async_decode_failure() {
         .into_iter()
         .filter_map(|s| driver_b.current_input(s))
         .collect();
-    assert_eq!(inputs_b, vec![Input::MediaEnded { object: "v".into() }]);
+    assert_eq!(
+        inputs_b,
+        vec![Input::MediaEnded {
+            object: "v".into(),
+            since_ms: None,
+            duration_ms: None
+        }]
+    );
     assert!(driver_b.media_time_inputs(&player_b, 5000).is_empty());
 }
 
@@ -1249,7 +1273,14 @@ fn m100_s16e_stale_cued_sim_ends_does_not_hang_next_slide_and_preserves_seek() {
         .into_iter()
         .filter_map(|s| driver.current_input(s))
         .collect();
-    assert_eq!(inputs, vec![Input::MediaEnded { object: "v".into() }]);
+    assert_eq!(
+        inputs,
+        vec![Input::MediaEnded {
+            object: "v".into(),
+            since_ms: None,
+            duration_ms: None
+        }]
+    );
 
     // Part 2: async decode fallback preserves a learner seek applied while live.
     let mut data_2 = fixture();
@@ -1371,7 +1402,7 @@ fn huntm109_d_simulated_trailing_cut_replay_does_not_start_at_end() {
     assert!(
         !reports
             .iter()
-            .any(|i| matches!(i, Input::MediaEnded { object } if object == "v")),
+            .any(|i| matches!(i, Input::MediaEnded { object, .. } if object == "v")),
         "replay started at the end of the clip: {reports:?}"
     );
     let at = reports.iter().find_map(|i| match i {

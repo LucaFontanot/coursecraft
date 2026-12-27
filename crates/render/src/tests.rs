@@ -3298,7 +3298,9 @@ mod media_driver {
                     object: "audio1".to_owned()
                 },
                 Input::MediaEnded {
-                    object: "audio1".to_owned()
+                    object: "audio1".to_owned(),
+                    since_ms: None,
+                    duration_ms: None,
                 }
             ]
         );
@@ -7793,6 +7795,8 @@ mod caption_tests {
 
         let effects = player.handle(&Input::MediaEnded {
             object: "audio1".to_owned(),
+            since_ms: None,
+            duration_ms: None,
         });
         driver.apply(&player, &effects, Some(&CaptionSource));
         assert!(
@@ -12976,9 +12980,13 @@ fn m53_b54_failed_lottie_emits_media_ended_and_stops_spinning() {
     let ended = cache.lottie_ended(&player);
     assert!(ended.contains(&Input::MediaEnded {
         object: "once_missing".into(),
+        since_ms: None,
+        duration_ms: None,
     }));
     assert!(ended.contains(&Input::MediaEnded {
         object: "loop_corrupt".into(),
+        since_ms: None,
+        duration_ms: None,
     }));
 
     for input in ended {
