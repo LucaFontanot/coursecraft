@@ -25,6 +25,7 @@
 	"{family}" is used by text in this course. Removing it leaves that text in Inter. Remove it anyway?	「{family}」はこのコースのテキストで使用されています。削除すると、該当箇所は Inter フォントに置き換わります。本当に削除しますか？
 	"{t}"	"{t}"
 	# Safety\n## Welcome\n- Keep exits clear\n- Know the alarm sound\n> Point at the nearest exit.\n## Quiz\n? What do you do when the alarm sounds?\n[x] Leave by the nearest exit\n[ ] Wait for an email	# 安全管理\n## はじめに\n- 非常口付近に物を置かない\n- 警報音を確認しておく\n> 最寄りの非常口を指し示す。\n## クイズ\n? 警報が鳴ったらどうしますか？\n[x] 最寄りの非常口から避難する\n[ ] メールの指示を待つ
+	% of slides	% のスライド
 	%Course.SlideNumber%	%Course.SlideNumber%
 	%Course.SlideNumber% / %Course.TotalSlides%	%Course.SlideNumber% / %Course.TotalSlides%
 	%name% references are read aloud literally, because speech is made once.	音声は 1 回だけ生成されるため、%name% のような変数参照はそのままの文字として読み上げられます。
@@ -37,6 +38,7 @@
 	(a) (b) (c)	(a) (b) (c)
 	(i) (ii) (iii)	(i) (ii) (iii)
 	(none)	（なし）
+	({needed} of {total} slides)	（{total} 枚中 {needed} 枚）
 	+ Add	+ 追加
 	+ Add answer	+ 回答を追加
 	+ Add choice	+ 選択肢を追加
@@ -124,6 +126,8 @@
 	A calm corporate look: deep blue green, a slim side rail and quiet panels.	落ち着いたビジネス向けデザイン。深い青緑、スリムなサイドバー、控えめなパネルが特徴です。
 	A calm look for long courses. 	長いコース向けの落ち着いたデザイン。
 	A calm look for short courses.	短いコース向けの落ち着いた外観。
+	A chart must have at least one category	グラフにはカテゴリが 1 つ以上必要です
+	A chart must have at least one series	グラフには系列が 1 つ以上必要です
 	A click trigger on a video turns off its built-in click-to-pause. Use Play/pause media to keep it.	ビデオにクリック時のトリガーを設定すると、内蔵のクリック一時停止がオフになります。維持するには「メディアを再生/一時停止」を使ってください。
 	A countdown that fires triggers.	トリガーを実行するカウントダウン。
 	A course from a SCORM 1.2 or 2004 .zip package.	SCORM 1.2 または 2004 の .zip パッケージからコースを作成します。
@@ -269,6 +273,7 @@
 	Add at least one slide to the outline	アウトラインにスライドを 1 枚以上追加してください
 	Add at least two terms to sort	並び替えるには用語を 2 つ以上追加してください
 	Add captions from a WebVTT or SRT file.	WebVTT または SRT ファイルからキャプションを追加します。
+	Add category	カテゴリを追加
 	Add colour	色を追加
 	Add comment	コメントを追加
 	Add cue	キューを追加
@@ -300,6 +305,7 @@
 	Add question at cue	キュー位置に問題を追加
 	Add question here	ここに問題を追加
 	Add resource	リソースを追加
+	Add series	系列を追加
 	Add slides	スライドを追加
 	Add something to this layer	このレイヤーに何かを追加しましょう
 	Add something to this slide	このスライドに何かを追加しましょう
@@ -389,6 +395,7 @@
 	All or nothing	完全正解のみ
 	All reviewers	すべてのレビュアー
 	All rounds	すべてのラウンド
+	All rules required	すべてのルールが必要
 	All shapes	すべての図形
 	All slides ({total})	すべてのスライド（{total}）
 	All statuses	すべてのステータス
@@ -435,6 +442,7 @@
 	An API endpoint	API エンドポイント
 	An editorial look: serif headings, warm paper, fine rules and wide margins.	雑誌のような端正なデザイン。明朝体の見出し、温かみのある紙色、細い罫線、ゆとりある余白が特徴です。
 	An empty slide with no placeholders.	プレースホルダーのない空のスライド。
+	An explicit Complete course trigger still reports immediately and overrides these rules.	明示的な「コースを完了」トリガーは、これらのルールに関係なく即座に報告されます。
 	An https:// address, a YouTube, Vimeo, or Google Drive link, or <iframe> embed code. Plays only in the published course (not on the editor canvas or in Preview).	https:// アドレス、YouTube・Vimeo・Google ドライブのリンク、または <iframe> 埋め込みコード。公開したコースでのみ再生されます（編集キャンバスやプレビューでは再生されません）。
 	An object inside a scrolling panel cannot be linked	スクロールパネル内のオブジェクトはリンクできません
 	Angle	角度
@@ -453,11 +461,13 @@
 	Any	いずれか
 	Any choice	いずれかの選択肢
 	Any of	いずれか一致
+	Any rule completes	いずれかのルールで完了
 	Any state	いずれかの状態
 	Any state change	いずれかの状態変化
 	Anywhere on slide	スライド上のどこか
 	Appear	表示
 	Appearance	外観
+	Append a percent sign after each value.	各値の後ろにパーセント記号（%）を付けます。
 	Applies to the selected object.	選択したオブジェクトに適用されます。
 	Applies to the transcription models below and the Kokoro voice. Takes effect the next time a model is loaded.	下の文字起こしモデルと Kokoro 音声に適用されます。次回モデルを読み込むときから有効になります。
 	Applies to {count} selected objects. A field left empty keeps each object's own value.	選択した {count} 個のオブジェクトに適用されます。空欄にした項目は各オブジェクトの現在の値が保持されます。
@@ -562,6 +572,7 @@
 	Autostart	自動開始
 	Available in the desktop app	デスクトップアプリで利用可能
 	Awards a printable completion certificate.	印刷可能な修了証明書を発行します。
+	Axes	軸
 	B	B
 	BCP 47, for example fr or pt-BR	BCP 47 形式（例: fr、pt-BR）
 	BRIDGE-WARNING	BRIDGE-WARNING
@@ -582,6 +593,7 @@
 	Bank	バンク
 	Bank slides	問題バンクのスライド
 	Bar	バー
+	Bar chart	横棒グラフ
 	Base	ベース
 	Base URL	ベース URL
 	Base layer	ベースレイヤー
@@ -729,6 +741,9 @@
 	Capture a screenshot and insert it onto the slide.	スクリーンショットを撮影してスライドに挿入します。
 	Card	カード
 	Case sensitive	大文字・小文字を区別
+	Category	カテゴリ
+	Category axis	カテゴリ軸
+	Category {n}	カテゴリ {n}
 	Cell	セル
 	Cell Margins	セルの余白
 	Cell Size	セルの大きさ
@@ -777,6 +792,12 @@
 	Character Spacing	文字間隔
 	Character code (hex)	文字コード（16 進）
 	Characters	キャラクター
+	Chart	グラフ
+	Chart Tools	グラフツール
+	Chart Type	グラフの種類
+	Chart data	グラフデータ
+	Chart type	グラフの種類
+	Charts can't be flipped.	グラフは反転できません。
 	Chat only — this panel never edits your course. Use Connect an AI Agent… for automated edits.	チャット専用です。このパネルはコースを直接編集しません。自動編集を行うには「AI エージェントを接続…」を使用してください。
 	Check "Include technical details" above to preview or share them	技術情報をプレビューまたは共有するには、上の「技術情報を含める」にチェックを入れてください
 	Check Course	コースをチェック
@@ -843,6 +864,7 @@
 	Choose at most 20 drop targets.	ドロップ先は 20 個以下にしてください。
 	Choose file…	ファイルを選択…
 	Choose folder…	フォルダーを選択…
+	Choose how values and axis ticks are formatted.	値や軸の目盛りの表示形式を選びます。
 	Choose image…	画像を選択…
 	Choose or create heading and body font pairs for this theme.	このテーマの見出しと本文のフォントの組み合わせを選択または作成します。
 	Choose or customise the colour palette for this theme.	このテーマのカラーパレットを選択またはカスタマイズします。
@@ -862,6 +884,7 @@
 	Choose the object to drag	ドラッグするオブジェクトを選択
 	Choose when the learner sees playback controls on this video.	このビデオで受講者に再生コントロールを表示するタイミングを選びます。
 	Choose where each drag item belongs.	各ドラッグ項目のドロップ先を選んでください。
+	Choose where the legend appears, or hide it.	凡例の表示位置を選ぶか、非表示にします。
 	Choose whether points are awarded by question or by choice.	配点を問題ごとにするか、選択肢ごとにするかを選びます。
 	Choose whether the question shows feedback by question, choice, or none.	問題のフィードバックを問題ごと・選択肢ごと・なしのいずれで表示するかを選びます。
 	Choose whether the video plays automatically or when clicked.	ビデオを自動再生するか、クリック時に再生するかを選びます。
@@ -878,6 +901,7 @@
 	Claude Desktop	Claude Desktop
 	Clear	クリア
 	Clear Formatting	書式をクリア
+	Clear background	背景をクリア
 	Clear filter	絞り込みを解除
 	Clear filters	絞り込みを解除
 	Clear text formatting	テキスト書式をクリア
@@ -904,6 +928,7 @@
 	Click to select referenced slide/object	クリックして参照先のスライド・オブジェクトを選択
 	Click to select the referenced slide and object	クリックして参照先のスライドとオブジェクトを選択
 	Click to view error history	クリックしてエラー履歴を表示
+	Clicked Next: Next is locked until all videos on this slide are watched.	「次へ」をクリック: このスライドのビデオをすべて視聴するまで「次へ」はロックされています。
 	Clicked Next: Next is locked.	「次へ」をクリック: 「次へ」はロックされています。
 	Clip	クリップ
 	Clipboard	クリップボード
@@ -966,6 +991,7 @@
 	Colours and fonts only	色とフォントのみ
 	Colours and fonts only brings no templates	「色とフォントのみ」ではテンプレートは含まれません
 	Column	列
+	Column chart	縦棒グラフ
 	Column gap	段の間隔
 	Column width	列の幅
 	Columns	列
@@ -999,8 +1025,8 @@
 	Completed	完了
 	Completed / Failed	完了 / 不合格
 	Completed / Incomplete	完了 / 未完了
-	CompletedOrPassed	CompletedOrPassed
 	Completion	完了
+	Completion rules	完了ルール
 	Completion triggers are always active	完了トリガーは常に有効です
 	Compression	圧縮
 	Condition	条件
@@ -1072,6 +1098,7 @@
 	Correct1	正解1
 	Could not add the recording to the slide.	スライドに録音を追加できませんでした。
 	Could not allocate temporary video file.	一時ビデオファイルを確保できませんでした。
+	Could not apply chart data.	グラフデータを適用できませんでした。
 	Could not apply edit: {reason}	編集を適用できませんでした: {reason}
 	Could not apply the bullets. Check the values.	箇条書きを適用できませんでした。値を確認してください。
 	Could not clear captions.	キャプションをクリアできませんでした。
@@ -1257,6 +1284,7 @@
 	Dashed	破線
 	Dashed border	破線枠
 	Dashes	線種
+	Data	データ
 	Decagon	十角形
 	Decimal	小数点揃え
 	Decision	判断
@@ -1280,6 +1308,7 @@
 	Delete Captions	キャプションを削除
 	Delete Column	列を削除
 	Delete Row	行を削除
+	Delete category	カテゴリを削除
 	Delete column	列を削除
 	Delete comment	コメントを削除
 	Delete cue	キューを削除
@@ -1299,6 +1328,7 @@
 	Delete scene	シーンを削除
 	Delete selected objects or the selected part of a clip	選択したオブジェクトまたはクリップの選択部分を削除
 	Delete selection	選択範囲を削除
+	Delete series	系列を削除
 	Delete slide	スライドを削除
 	Delete state	状態を削除
 	Delete state item	状態項目を削除
@@ -1365,6 +1395,13 @@
 	Dismiss	閉じる
 	Display	表示
 	Display and scoring	表示と採点
+	Display the chart as a doughnut chart.	ドーナツグラフとして表示します。
+	Display the chart as a pie chart.	円グラフとして表示します。
+	Display the chart as horizontal clustered bars.	集合横棒グラフとして表示します。
+	Display the chart as horizontal stacked bars.	積み上げ横棒グラフとして表示します。
+	Display the chart as lines with markers.	マーカー付き折れ線グラフとして表示します。
+	Display the chart as vertical clustered columns.	集合縦棒グラフとして表示します。
+	Display the chart as vertical stacked columns.	積み上げ縦棒グラフとして表示します。
 	Displays quiz score, pass/fail status, and review controls.	クイズのスコア、合否ステータス、復習コントロールを表示します。
 	Dissolve	ディゾルブ
 	Dissolve in	ディゾルブイン
@@ -1404,6 +1441,7 @@
 	Double vertical line arrow	上下両方向線矢印
 	Double wave	大波
 	Double-bent line callout	二重折れ線吹き出し
+	Doughnut chart	ドーナツグラフ
 	Down	押下
 	Down arrow	下矢印
 	Down arrow callout	下矢印吹き出し
@@ -1445,6 +1483,7 @@
 	Draw an invisible clickable area on the slide.	スライド上に見えないクリック可能な領域を描画します。
 	Draw an oval invisible clickable hotspot.	楕円形の見えないクリック可能なホットスポットを描画します。
 	Draw borders	罫線を引く
+	Draw distinct patterns on bars to help people who cannot tell the colours apart.	色を区別しにくい方のために、棒に異なるパターンを描画します。
 	Draw edges on the selected cell, or on the whole table, with the pen.	ペンで選択したセルまたは表全体に罫線を引きます。
 	Draw from this bank	このバンクから出題
 	Draw properties	出題のプロパティ
@@ -1486,6 +1525,7 @@
 	Ease out	イーズアウト
 	Easing	イージング
 	Edit	編集
+	Edit Data…	データを編集…
 	Edit Layout	レイアウトを編集
 	Edit Master	マスターを編集
 	Edit Points	頂点を編集
@@ -1496,6 +1536,7 @@
 	Edit Theme	テーマを編集
 	Edit audio…	オーディオを編集…
 	Edit cue point	キューポイントを編集
+	Edit data…	データを編集…
 	Edit glossary entry	用語集の項目を編集
 	Edit hotspot	ホットスポットを編集
 	Edit parent	親を編集
@@ -1528,6 +1569,7 @@
 	Elastic	エラスティック
 	Elbow	カギ線
 	Elbow connector	カギ線コネクター
+	Elements	要素
 	ElevenLabs	ElevenLabs
 	Ellipse	楕円形
 	Ellipsis	省略記号
@@ -1556,6 +1598,8 @@
 	Endpoint URL	エンドポイント URL
 	Enter a duration from 0.1 to 86400 seconds	継続時間は 0.1〜86400 秒で入力してください
 	Enter a layer name	レイヤー名を入力してください
+	Enter a number or leave blank for Auto	数値を入力（空欄で自動）
+	Enter a number or leave blank for a gap	数値を入力（空欄でデータなし）
 	Enter a prompt first	先にプロンプトを入力してください
 	Enter a state name	状態名を入力してください
 	Enter a unique variable name	重複しない変数名を入力してください
@@ -1623,7 +1667,7 @@
 	Expand scenes	シーンを展開
 	Expand section	セクションを展開
 	Expand weights for {family}	{family} のウェイトを展開
-	Expected slide '{expected_slide}', got '{restored_slide}' (variables match: {variables_match}, answers match: {answers_match}).	スライド「{expected_slide}」を想定していましたが、「{restored_slide}」が開かれました（変数一致: {variables_match}、回答一致: {answers_match}）。
+	Expected slide '{expected_slide}', got '{restored_slide}' (variables match: {variables_match}, answers match: {answers_match}, held quiz match: {held_quiz_match}, all reported match: {all_reported_match}).	期待したスライド '{expected_slide}'、実際のスライド '{restored_slide}'（変数一致: {variables_match}、回答一致: {answers_match}、保留中のクイズ一致: {held_quiz_match}、全報告一致: {all_reported_match}）。
 	Explore an example	サンプルを試す
 	Explore built-in sample courses	内蔵のサンプルコースを試す
 	Explosion 1	爆発 1
@@ -1745,6 +1789,7 @@
 	Fits width to text. Turn on wrap or drag a side handle for fixed width.	幅をテキストに合わせます。幅を固定するには折り返しをオンにするか、左右のハンドルをドラッグしてください。
 	Five dated points open details.	日付付きの 5 つのポイントで詳細を開きます。
 	Fix Spelling and Grammar	スペルと文法を修正
+	Fix invalid numbers before applying	適用する前に無効な数値を修正してください
 	Fix the first one	最初の項目を修正
 	Fix the problems above first	先に上の問題を修正してください
 	Fix the problems listed above first	先に上に挙げた問題を修正してください
@@ -1802,6 +1847,7 @@
 	Format Painter	書式のコピー/貼り付け
 	Format button icon	ボタンアイコンの書式設定
 	Format icon	アイコンの書式設定
+	Format numbers automatically based on their size.	数値の大きさに応じて自動的に形式を整えます。
 	Format painter	書式のコピー/貼り付け
 	Format table cells	表のセルを書式設定
 	Format the first row as a header.	先頭行を見出し行として書式設定します。
@@ -1931,6 +1977,7 @@
 	Height	高さ
 	Help	ヘルプ
 	Help action button	ヘルプアクションボタン
+	Helps people who cannot tell the colours apart	色を区別しにくい方の見やすさを助けます
 	Heptagon	七角形
 	Hex	Hex
 	Hexagon	六角形
@@ -1952,6 +1999,7 @@
 	Hide objects on the base layer	ベースレイヤーのオブジェクトを非表示
 	Hide other layers	他のレイヤーを非表示
 	Hide placeholder	プレースホルダーを非表示
+	Hide the chart legend.	グラフの凡例を非表示にします。
 	Hide this layer	このレイヤーを非表示
 	Hide while this layer shows	このレイヤーの表示中は非表示
 	Hide {layer}	{layer}を非表示にする
@@ -1989,6 +2037,7 @@
 	How this slide comes in.	このスライドの切り替え方法を設定します。
 	How to install	インストール方法
 	How to rewrite the selected text	選択したテキストの書き換え方法
+	How values appear on the chart	グラフ上の値の表示方法
 	Hue	色相
 	Hyperlink	ハイパーリンク
 	Hyperlink…	ハイパーリンク…
@@ -2101,14 +2150,19 @@
 	Insert a checkbox control for learner selections.	受講者が選択するためのチェックボックスを挿入します。
 	Insert a completion certificate slide for learners.	受講者向けの修了証明書スライドを挿入します。
 	Insert a content placeholder onto the selected layout.	選択したレイアウトにコンテンツプレースホルダーを挿入します。
+	Insert a doughnut chart showing share of a whole.	全体に対する割合を示すドーナツグラフを挿入します。
 	Insert a general content placeholder onto the master layout.	マスターレイアウトに汎用コンテンツプレースホルダーを挿入します。
+	Insert a horizontal clustered bar chart.	集合横棒グラフを挿入します。
+	Insert a horizontal stacked bar chart.	積み上げ横棒グラフを挿入します。
 	Insert a learner input control such as text entry, checkbox, or radio.	テキスト入力、チェックボックス、ラジオボタンなどの受講者向け入力コントロールを挿入します。
+	Insert a line chart with markers.	マーカー付き折れ線グラフを挿入します。
 	Insert a new column to the left of the selected cell.	選択したセルの左に新しい列を挿入します。
 	Insert a new column to the right of the selected cell.	選択したセルの右に新しい列を挿入します。
 	Insert a new row above the selected cell.	選択したセルの上に新しい行を挿入します。
 	Insert a new row below the selected cell.	選択したセルの下に新しい行を挿入します。
 	Insert a picture from a file.	ファイルから画像を挿入します。
 	Insert a picture placeholder onto the master layout.	マスターレイアウトに画像プレースホルダーを挿入します。
+	Insert a pie chart showing share of a whole.	全体に対する割合を示す円グラフを挿入します。
 	Insert a results slide to score and report quiz performance.	クイズの成績を集計・報告する結果スライドを挿入します。
 	Insert a rotary dial bound to a numeric variable.	数値変数に連動するダイヤルを挿入します。
 	Insert a scrollable container for tall content.	縦に長いコンテンツ用のスクロールパネルを挿入します。
@@ -2120,6 +2174,8 @@
 	Insert a text placeholder onto the master layout.	マスターレイアウトにテキストプレースホルダーを挿入します。
 	Insert a variable reference. It shows the variable's value in the preview and the player.	変数参照を挿入します。プレビューとプレイヤーで変数の値が表示されます。
 	Insert a vector icon from the Material Design icon library.	Material Design アイコンライブラリからベクターアイコンを挿入します。
+	Insert a vertical clustered column chart.	集合縦棒グラフを挿入します。
+	Insert a vertical stacked column chart.	積み上げ縦棒グラフを挿入します。
 	Insert a video file from your computer onto the slide.	コンピューターからビデオファイルをスライドに挿入します。
 	Insert a video from a file, website, or the media library.	ファイル、Web サイト、またはメディアライブラリからビデオを挿入します。
 	Insert a video from the course media library.	コースのメディアライブラリからビデオを挿入します。
@@ -2130,6 +2186,7 @@
 	Insert an audio clip from the course media library.	コースのメディアライブラリからオーディオクリップを挿入します。
 	Insert an audio file from your computer onto the slide.	コンピューターからオーディオファイルをスライドに挿入します。
 	Insert an audio or video clip on this slide first	先にこのスライドにオーディオまたはビデオクリップを挿入してください
+	Insert an editable data chart onto the slide.	編集可能なデータグラフをスライドに挿入します。
 	Insert an image file from your computer onto the slide.	コンピューターから画像ファイルをスライドに挿入します。
 	Insert an image from the course media library.	コースのメディアライブラリから画像を挿入します。
 	Insert an interactive callout marker with a pop-up label.	ポップアップラベル付きの吹き出しマーカーを挿入します。
@@ -2140,6 +2197,7 @@
 	Insert below	下に挿入
 	Insert blank	空欄を挿入
 	Insert button	ボタンを挿入
+	Insert chart	グラフを挿入
 	Insert dynamic tokens showing the current slide and total count.	現在のスライド番号と総枚数を自動表示する項目を挿入します。
 	Insert icon	アイコンを挿入
 	Insert image	画像を挿入
@@ -2184,6 +2242,7 @@
 	Installed, not connected	インストール済み（未接続）
 	Instant	瞬時
 	Instant print	インスタント写真
+	Integer	整数
 	Inter	Inter
 	Inter is always available. Add a .ttf or .otf to use its family in the course.	Inter は常に利用できます。コースで別のフォントファミリーを使うには .ttf または .otf を追加してください。
 	Interact with the preview to see why triggers run or skip.	プレビューを操作すると、トリガーが実行・スキップされた理由が表示されます。
@@ -2333,6 +2392,7 @@
 	Left-right-up arrow	三方向矢印
 	Left-up arrow	左上二方向矢印
 	Legacy course setting; choose Stay at the end or Start over to replace it.	旧コースの設定です。置き換えるには「末尾で維持」または「最初からやり直す」を選んでください。
+	Legend	凡例
 	Less	少なく表示
 	Less than	より小さい
 	Less than or equal to	以下
@@ -2357,6 +2417,7 @@
 	Line	直線
 	Line Spacing	行間
 	Line callout	線吹き出し
+	Line chart	折れ線グラフ
 	Linear	リニア
 	Linear Lesson	基本レッスン
 	Linear gradient	線形グラデーション
@@ -2476,7 +2537,9 @@
 	Maximum 40 bank words reached	上限の 40 語に達しました
 	Maximum 50 answers reached	上限の 50 回答に達しました
 	Maximum cue limit reached	キューの上限に達しました
+	Maximum number of categories reached	カテゴリ数の上限に達しました
 	Maximum number of options reached	選択肢の上限に達しました
+	Maximum number of series reached	系列数の上限に達しました
 	Maximum of {max} cues reached.	キューの上限（最大 {max} 件）に達しました。
 	Meadow	メドウ
 	Medal	メダル
@@ -2517,6 +2580,7 @@
 	Milliseconds the learner has spent in the current scene this session.	このセッションで受講者が現在のシーンに滞在した時間（ミリ秒）。
 	Milliseconds the learner has spent on the current slide this session, over all visits.	このセッションで受講者が現在のスライドに滞在した累計時間（ミリ秒）。
 	Min	最小
+	Min must be smaller than Max	最小値は最大値より小さくしてください
 	Minus	マイナス
 	Missing column: {column}	列が不足しています: {column}
 	Missing fonts, not replaced by others: {fonts}	見つからないフォント（他で代替しません）: {fonts}
@@ -2559,6 +2623,8 @@
 	Move back to start	開始位置へ戻す
 	Move backward	背面へ移動
 	Move before the jump	ジャンプの前に移動
+	Move category down	カテゴリを下へ移動
+	Move category up	カテゴリを上へ移動
 	Move colour down	色を下へ移動
 	Move colour up	色を上へ移動
 	Move down	下へ移動
@@ -2570,6 +2636,8 @@
 	Move on path	パスに沿って移動
 	Move resource	リソースを移動
 	Move right	右へ移動
+	Move series earlier	系列を前へ移動
+	Move series later	系列を後ろへ移動
 	Move slide	スライドを移動
 	Move slide to bank	スライドをバンクへ移動
 	Move the playhead inside the clip, not at its end	再生ヘッドをクリップの末尾ではなく内側に移動してください
@@ -2749,6 +2817,8 @@
 	No recent files	最近のファイルがありません
 	No recolour	色の変更なし
 	No removed parts. Use Split at playhead on the timeline, then Remove, to cut this clip.	削除された部分はありません。クリップをカットするには、タイムラインで「再生ヘッド位置で分割」してから削除してください。
+	No rows found to paste	貼り付ける行が見つかりませんでした
+	No rules selected.	ルールが選択されていません。
 	No saved templates yet.	保存済みのテンプレートはまだありません。
 	No scenes yet.	シーンがまだありません。
 	No selection groups on this layer yet	このレイヤーに選択グループはまだありません
@@ -2763,6 +2833,7 @@
 	No target (distractor)	ドロップ先なし（ダミー）
 	No text found to summarize.	要約できるテキストが見つかりませんでした。
 	No text on this slide to sync.	このスライドに同期できるテキストがありません。
+	No title	タイトルなし
 	No transcript is available for this clip.	このクリップには文字起こしがありません。
 	No transcription model is installed yet.	文字起こしモデルがまだインストールされていません。
 	No triggers match the filter.	条件に一致するトリガーがありません。
@@ -2829,6 +2900,8 @@
 	Now	現在
 	Nudge / move clip parts (Shift: larger)	微調整 / クリップ部分を移動（Shift: 大きく移動）
 	Number	数値
+	Number Format	数値形式
+	Number format	数値形式
 	Number of questions	問題数
 	Number value	数値
 	Numbered	番号付き
@@ -2924,6 +2997,7 @@
 	Open the AI chat panel to work with a connected agent.	AI チャットパネルを開いて接続中のエージェントと作業します。
 	Open the CourseCraft repository on GitHub.	GitHub で CourseCraft のリポジトリを開きます。
 	Open the CourseCraft user guide.	CourseCraft のユーザーガイドを開きます。
+	Open the data grid to edit categories, series and values.	データグリッドを開いて、カテゴリ・系列・値を編集します。
 	Open the question's choices, feedback and scoring.	問題の選択肢、フィードバック、採点設定を開きます。
 	Open the slide's notes in the Notes panel	ノートパネルでスライドのノートを開きます
 	Open the start screen and recent projects.	スタート画面と最近のプロジェクトを開きます。
@@ -3029,10 +3103,14 @@
 	Paste clipboard items using the destination theme formatting.	貼り付け先のテーマの書式を使ってクリップボードの項目を貼り付けます。
 	Paste clipboard items while keeping their original formatting.	元の書式を保ったままクリップボードの項目を貼り付けます。
 	Paste copied slides into the selected scene.	コピーしたスライドを選択したシーンに貼り付けます。
+	Paste from spreadsheet	スプレッドシートから貼り付け
 	Paste layer	レイヤーを貼り付け
 	Paste only in the browser.	ブラウザ版では貼り付けのみ対応しています。
 	Paste only the plain text from the clipboard without formatting.	書式を省き、クリップボードからプレーンテキストのみを貼り付けます。
 	Paste slide	スライドを貼り付け
+	Paste spreadsheet data first	先にスプレッドシートのデータを貼り付けてください
+	Paste tab- or comma-separated data from a spreadsheet	タブ区切りまたはカンマ区切りのデータをスプレッドシートから貼り付けます
+	Paste tab-separated or CSV rows below, then choose Replace grid	下にタブ区切りまたは CSV の行を貼り付けて、「グリッドを置換」を選んでください
 	Paste the contents of the clipboard onto the current slide.	クリップボードの内容を現在のスライドに貼り付けます。
 	Paste the document, or choose a .docx, .txt or .md file. You'll review the outline before anything is added to the course.	ドキュメントを貼り付けるか、.docx・.txt・.md ファイルを選択してください。コースに追加する前にアウトラインを確認できます。
 	Paste triggers	トリガーを貼り付け
@@ -3044,6 +3122,9 @@
 	Pasted 1 trigger onto {objects} objects	{objects} 個のオブジェクトに 1 件のトリガーを貼り付けました
 	Pasted 1 trigger onto {objects} objects; skipped {skipped} that do not fit here	{objects} 個のオブジェクトに 1 件のトリガーを貼り付けました（貼り付けられない {skipped} 件をスキップ）
 	Pasted as a text box	テキストボックスとして貼り付けました
+	Pasted grid was trimmed to {cols} series.	貼り付けたグリッドは {cols} 系列までに調整されました。
+	Pasted grid was trimmed to {rows} categories and {cols} series.	貼り付けたグリッドは {rows} カテゴリ・{cols} 系列までに調整されました。
+	Pasted grid was trimmed to {rows} categories.	貼り付けたグリッドは {rows} カテゴリまでに調整されました。
 	Pasted layer	レイヤーを貼り付けました
 	Pasted {n} layers	{n} 個のレイヤーを貼り付けました
 	Pasted {pasted} trigger; skipped {skipped} that do not fit here	{pasted} 件のトリガーを貼り付けました（貼り付けられない {skipped} 件をスキップ）
@@ -3055,6 +3136,7 @@
 	Path	パス
 	Path Options	パスオプション
 	Pattern	パターン
+	Patterns	パターン
 	Pause	一時停止
 	Pause circle	一時停止丸
 	Pause media	メディアを一時停止
@@ -3134,12 +3216,18 @@
 	Pictures with transparency never become JPEG	透過のある画像は JPEG に変換されません
 	Picture…	画像…
 	Pie	扇形
+	Pie and doughnut charts have no axes	円グラフとドーナツグラフには軸がありません
+	Pie chart	円グラフ
 	Pin	ピン
 	Pink	ピンク
 	Pixels	ピクセル
 	Place a question answer	問題の回答を配置
 	Place a question prompt	問題文を配置
 	Place the button icon to the left or right of its label.	ボタンのアイコンをラベルの左または右に配置します。
+	Place the legend above the plot area.	凡例をグラフエリアの上に配置します。
+	Place the legend below the plot area.	凡例をグラフエリアの下に配置します。
+	Place the legend on the left of the plot area.	凡例をグラフエリアの左に配置します。
+	Place the legend on the right of the plot area.	凡例をグラフエリアの右に配置します。
 	Place the selected icon inside a circular badge.	選択したアイコンを円形のバッジ内に配置します。
 	Place the selected icon inside a rounded square badge.	選択したアイコンを角丸四角形のバッジ内に配置します。
 	Place the selected icon inside a square badge.	選択したアイコンを四角形のバッジ内に配置します。
@@ -3203,6 +3291,7 @@
 	Predefined process	定義済み処理
 	Preferences	環境設定
 	Preferences…	環境設定…
+	Prefix	接頭辞
 	Preparation	準備
 	Preparing…	準備中…
 	Preserve	保護
@@ -3293,6 +3382,10 @@
 	Quit is desktop-only — close the browser tab to quit	終了はデスクトップ版のみ対応しています。終了するにはブラウザのタブを閉じてください
 	Quiz	クイズ
 	Quiz result	クイズ結果
+	Quiz result: held ({status})	クイズ結果: 保留（{status}）
+	Quiz result: waiting	クイズ結果: 待機中
+	Quiz result: {status}	クイズ結果: {status}
+	Quiz score reports right away; pass or fail waits until all rules are met.	クイズのスコアはすぐに報告されますが、合否はすべてのルールを満たすまで待機します。
 	Quiz settings	クイズ設定
 	Quiz settings…	クイズ設定…
 	Quote	引用
@@ -3445,6 +3538,7 @@
 	Replace captions	キャプションを置換
 	Replace colour	色を置換
 	Replace file…	ファイルを置換…
+	Replace grid	グリッドを置換
 	Replace image…	画像を置換…
 	Replace it	置換する
 	Replace layers	レイヤーを置換
@@ -3455,6 +3549,7 @@
 	Replace video…	ビデオを置換…
 	Replace with Picture…	画像に置換…
 	Replace with picture	画像に置換
+	Replace with single condition	単一条件に置き換える
 	Replace {layers} with this layout? Their current content is replaced. You can undo this.	{layers}をこのレイアウトで置換しますか？現在の内容は上書きされますが、取り消しできます。
 	Replaced with picture; custom state text or fill formatting could not be kept.	画像に置換しました。カスタム状態のテキストまたは塗りつぶし書式は保持できませんでした。
 	Replaced with picture; text and custom state formatting could not be kept.	画像に置換しました。テキストとカスタム状態の書式は保持できませんでした。
@@ -3480,6 +3575,7 @@
 	Report a bug or problem with CourseCraft.	CourseCraft のバグや不具合を報告します。
 	Report a problem	問題を報告
 	Report a problem…	不具合を報告…
+	Report completion to the LMS only when every selected option is met.	選択したすべての条件を満たしたときにのみ LMS へ完了を報告します。
 	Report completion to the LMS when any selected option is met.	選択した条件のいずれかを満たしたときに LMS へ完了を報告します。
 	Report status as	報告するステータス
 	Reporting to an LMS	LMS への報告
@@ -3506,6 +3602,7 @@
 	Reset size and position	サイズと位置をリセット
 	Reset slide	スライドをリセット
 	Reset slide to master	スライドをマスターにリセット
+	Reset text colour	文字色をリセット
 	Reset the default shape.	既定の図形をリセットしました。
 	Reset the slide canvas zoom to 100%.	スライドキャンバスの拡大率を 100% にリセットします。
 	Reset the theme colours, fonts and player bar to the defaults?	テーマカラー、フォント、プレイヤーバーを既定に戻しますか？
@@ -3602,6 +3699,7 @@
 	Round diagonal	対角を丸めた四角形
 	Round same side	同じ側の角を丸めた四角形
 	Round single corner	1 つの角を丸めた四角形
+	Round values to whole numbers with thousands separators.	桁区切り付きの整数に四捨五入して表示します。
 	Round {round}	ラウンド {round}
 	Rounded	角丸
 	Rounded Rectangle	角丸長方形
@@ -3742,6 +3840,7 @@
 	Select a button to give it a border	枠線を設定するボタンを選択してください
 	Select a cell in a table with at least two columns	2 列以上ある表のセルを選択してください
 	Select a cell in a table with at least two rows	2 行以上ある表のセルを選択してください
+	Select a chart to change its settings	設定を変更するグラフを選択してください
 	Select a clip first	先にクリップを選択してください
 	Select a clip on this timeline first	先にこのタイムライン上のクリップを選択してください
 	Select a draw slide to change its bank and count	バンクと出題数を変更する出題スライドを選択してください
@@ -3829,6 +3928,7 @@
 	Select one audio clip that has its file	ファイルのあるオーディオクリップを 1 つ選択してください
 	Select one button	ボタンを 1 つ選択してください
 	Select one button with an icon	アイコン付きのボタンを 1 つ選択してください
+	Select one chart	グラフを 1 つ選択してください
 	Select one clip	クリップを 1 つ選択してください
 	Select one freeform shape	フリーフォーム図形を 1 つ選択してください
 	Select one icon	アイコンを 1 つ選択してください
@@ -3874,6 +3974,8 @@
 	Sepia	セピア
 	Sequence	シーケンス
 	Sequential access	順次アクセス記憶
+	Series colours	系列の色
+	Series {n}	系列 {n}
 	Set Lottie playback	Lottie の再生を設定
 	Set Markers to at least {n}, or the learner can never mark every correct area.	マーカー数を {n} 以上にしないと、受講者がすべての正解領域に印を付けられません。
 	Set an answer picture	回答画像を設定
@@ -3886,6 +3988,9 @@
 	Set button border	ボタンの枠線を設定
 	Set captions	キャプションを設定
 	Set case sensitive	大文字・小文字の区別を設定
+	Set chart data	グラフデータを設定
+	Set chart options	グラフオプションを設定
+	Set chart series color	グラフ系列の色を設定
 	Set comment status	コメントのステータスを設定
 	Set default shape	既定の図形を設定
 	Set drag	ドラッグを設定
@@ -4014,6 +4119,7 @@
 	Shift	Shift
 	Short answer	短答式
 	Short reflection	短い反射
+	Shorten labels that are too long before applying	適用する前に長すぎるラベルを短くしてください
 	Shorten the text to fit the character limit	文字数上限に収まるようにテキストを短くしてください
 	Shorter	短くする
 	Show	表示
@@ -4028,6 +4134,7 @@
 	Show all lines	すべての線を表示
 	Show as	表示形式
 	Show comments	コメントを表示
+	Show each data value on the chart.	各データの値をグラフに表示します。
 	Show findings	検出項目を表示
 	Show grid	グリッドを表示
 	Show group (editor and player)	グループを表示（エディターとプレイヤー）
@@ -4058,6 +4165,7 @@
 	Show slide {slide} in a lightbox	スライド「{slide}」をライトボックスで表示
 	Show the choices in a new order each time.	表示するたびに選択肢の順番をシャッフルします。
 	Show the player bar	プレイヤーバーを表示
+	Show two decimal places with thousands separators.	桁区切り付きで小数点以下 2 桁まで表示します。
 	Show value	値を表示
 	Show warnings	警告を表示
 	Show while this layer shows	このレイヤーの表示中は表示
@@ -4092,6 +4200,8 @@
 	Skipped {n} images that changed or no longer exist.	変更されたか存在しなくなった {n} 枚の画像をスキップしました。
 	Skipped {skipped} files (reached the {max} state limit).	{skipped} 個のファイルをスキップしました（状態の上限 {max} に達しました）。
 	Slate	スレート
+	Slice colours	スライスの色
+	Slice {n}	スライス {n}
 	Slide	スライド
 	Slide Base	スライドベース
 	Slide Layer	スライドレイヤー
@@ -4153,6 +4263,7 @@
 	Slides in the menu	メニューに表示するスライド
 	Slides panel	スライドパネル
 	Slides viewed	閲覧したスライド
+	Slides viewed: {visited} of {needed}	閲覧したスライド: {needed} 枚中 {visited} 枚
 	Small caps	小型英大文字
 	Small changes to the course's theme.	コースのテーマに対する小さな変更。
 	Small download; rough word times that the helper then sharpens.	ダウンロードサイズが小さめ。大まかな単語タイミングを単語タイミング補助で補正します。
@@ -4234,6 +4345,8 @@
 	Square	四角形
 	Src	ソース
 	Stack	スタック
+	Stacked bar chart	積み上げ横棒グラフ
+	Stacked column chart	積み上げ縦棒グラフ
 	Standard	標準
 	Standard colours	標準の色
 	Standard layer	通常レイヤー
@@ -4312,6 +4425,7 @@
 	Subscript	下付き
 	Subtle	控えめ
 	Subtract (-)	減算 (-)
+	Suffix	接尾辞
 	Suggest	候補を提案
 	Suggest Alt Text	代替テキストを提案
 	Suggest a Feature…	機能を提案…
@@ -4338,6 +4452,7 @@
 	Swipe navigation is turned off.	スワイプ移動はオフになっています。
 	Swipe to navigate	スワイプで移動
 	Switch between three panels.	3 つのパネルを切り替えます。
+	Switch the selected chart between column, bar, line, pie and doughnut.	選択したグラフを縦棒・横棒・折れ線・円・ドーナツに切り替えます。
 	Switch to Feedback Layouts view to edit feedback layer layouts.	フィードバックレイアウト表示に切り替えてフィードバックレイヤーのレイアウトを編集します。
 	Switch to Feedback Layouts view to edit question feedback layers.	フィードバックレイアウト表示に切り替えて問題のフィードバックレイヤーを編集します。
 	Switch to Feedback Layouts view to edit quiz feedback layers.	フィードバックレイアウト表示に切り替えてクイズのフィードバックレイヤーを編集します。
@@ -4421,6 +4536,7 @@
 	Text panel	テキストパネル
 	Text placeholder	テキストプレースホルダー
 	Text shadow	テキストの影
+	Text size	文字サイズ
 	Text size unit	文字サイズの単位
 	Text starts at	テキストの開始位置
 	Text style	テキストスタイル
@@ -4457,6 +4573,10 @@
 	The bundled player is missing its index.html. Run `cargo xtask build-player` and rebuild the editor.	内蔵プレイヤーの index.html が見つかりません。`cargo xtask build-player` を実行してエディターを再ビルドしてください。
 	The button has no border	ボタンに枠線がありません
 	The caption file for this clip is missing.	このクリップのキャプションファイルが見つかりません。
+	The cells marked in red are not numbers. Leave a cell blank for a gap.	赤く表示されたセルは数値ではありません。データなしにする場合は空欄にしてください。
+	The chart data grid was closed because the chart is no longer there.	グラフが削除されたため、データグリッドを閉じました。
+	The chart data grid was closed because the course changed.	コースが変更されたため、データグリッドを閉じました。
+	The chart data grid was closed because the course was closed.	コースが閉じられたため、データグリッドを閉じました。
 	The clipboard has nothing of this kind	クリップボードにこの種類のデータがありません
 	The clipboard holds text only, so it has no formatting	クリップボードにはテキストのみが含まれているため、書式はありません
 	The comment exceeds {n} bytes	コメントが {n} バイトを超えています
@@ -4503,6 +4623,7 @@
 	The image couldn't be prepared.	画像を準備できませんでした。
 	The image couldn't be read.	画像を読み込めませんでした。
 	The image file is missing.	画像ファイルが見つかりません。
+	The labels marked in red are too long. Shorten them before applying.	赤く表示されたラベルは長すぎます。適用する前に短くしてください。
 	The learner's name from the LMS (empty when unknown).	LMS から取得した受講者名（不明な場合は空欄）。
 	The learner's score as a percentage (0 to 100).	受講者のスコア（パーセント、0〜100）。
 	The learner's score in points.	受講者のスコア（点数）。
@@ -4569,6 +4690,7 @@
 	Theme colour	テーマカラー
 	Theme colours	テーマカラー
 	Theme colours…	テーマカラー…
+	Theme default	テーマの既定
 	Theme pack	テーマパック
 	Theme pack (*.cctheme)	テーマパック (*.cctheme)
 	Theme pack applied: {name}	テーマパックを適用しました: {name}
@@ -4624,6 +4746,7 @@
 	This is a theme pack, not a course. Open it from Design, Themes, Open theme pack.	これはコースではなくテーマパックです。「デザイン › テーマ › テーマパックを開く」から開いてください。
 	This is everything that would be shared besides your text.	入力したテキスト以外に共有されるすべての情報です。
 	This is the end of the preview	プレビューの最後まで到達しました
+	This label is too long	このラベルは長すぎます
 	This language uses a script the bundled font may not draw. The translation will still be saved.	この言語の文字は内蔵フォントで正しく表示されない場合があります。翻訳自体は問題なく保存されます。
 	This layer	このレイヤー
 	This layer (owner)	このレイヤー（自身）
@@ -4665,6 +4788,7 @@
 	This slide has no text entry to use.	このスライドには使用できるテキスト入力がありません。
 	This slide has no text to generate a question from.	このスライドには問題を生成できるテキストがありません。
 	This slide is already the start slide of its scene	このスライドはすでにシーンの開始スライドです
+	This slide requires videos to be watched before Next, but has no video objects; Next will be unlocked immediately.	このスライドでは「次へ」に進む前にビデオの視聴が必要ですが、ビデオオブジェクトがないため「次へ」はすぐに解除されます。
 	This slide's master does not exist	このスライドのマスターが存在しません
 	This slot already uses its automatic colour	このスロットはすでに自動の色を使用しています
 	This slot requires a colour	このスロットには色が必要です
@@ -4955,8 +5079,14 @@
 	VAlign	縦揃え
 	VP9 (WebM)	VP9（WebM）
 	Value	値
+	Value Labels	値ラベル
+	Value axis	数値軸
+	Value labels	値ラベル
 	Variable	変数
 	Variable changes	変数が変化したとき
+	Variable condition	変数条件
+	Variable condition: met	変数条件: 達成
+	Variable condition: not met	変数条件: 未達成
 	Variable name cannot be empty	変数名は空にできません
 	Variable name must be 128 characters or fewer	変数名は 128 文字以内にしてください
 	Variable {name}	変数 {name}
@@ -5048,6 +5178,7 @@
 	Web objects on “{name}”	「{name}」上の Web オブジェクト
 	Web object…	Web オブジェクト…
 	Web packages do not report completion to an LMS.	Web パッケージは LMS に完了状況を報告しません。
+	Web videos (YouTube or Vimeo) cannot be tracked by When videos are watched and will not hold Next.	Web ビデオ（YouTube や Vimeo）は「ビデオを視聴したとき」では追跡できないため、「次へ」をロックしません。
 	WebP	WebP
 	WebP keeps transparency	WebP は透過を保持します
 	Webcam recording needs the desktop app	Web カメラ録画にはデスクトップアプリが必要です
@@ -5065,6 +5196,8 @@
 	Wheel	ホイール
 	When	タイミング
 	When a variable is true	変数が true のとき
+	When all rules are met	すべてのルールを満たしたとき
+	When any rule is met	いずれかのルールを満たしたとき
 	When clicked or triggered	クリックまたはトリガー時
 	When its timeline ends	タイムライン終了時
 	When off, any marker inside a correct area counts as correct.	オフの場合、正解領域内にマーカーが 1 つでもあれば正解になります。
@@ -5073,6 +5206,7 @@
 	When started again	再表示時の動作
 	When the course counts as complete is set where you publish it.	コースが完了とみなされる条件は、公開画面で設定します。
 	When the timeline ends	タイムライン終了時
+	When videos are watched	ビデオを視聴したとき
 	When {event}	{event}
 	When {event}.	{event} のとき。
 	Where the course goes when this feedback has finished	このフィードバックの終了後に移動する先
@@ -5206,6 +5340,7 @@
 	choice_text_box_{choice}	choice_text_box_{choice}
 	choice_text_{cid}	choice_text_{cid}
 	comment status	コメントのステータス
+	completed	完了
 	completion status	完了ステータス
 	condition join	条件の結合
 	contains	次を含む
@@ -5227,6 +5362,7 @@
 	equals (ignore case)	次と一致（大文字・小文字を区別しない）
 	exceeds limit	上限を超えています
 	f-{launch_seq}	f-{launch_seq}
+	failed	不合格
 	false	false
 	font weight	フォントの太さ
 	from the neighbouring cell	隣のセルから
@@ -5241,6 +5377,7 @@
 	i. ii. iii.	i. ii. iii.
 	in progress	進行中
 	in use	使用中
+	incomplete	未完了
 	is	次と一致
 	is not	次と一致しない
 	it uses a slide master of its own	独自のスライドマスターを使用しているため
@@ -5261,6 +5398,7 @@
 	not ({condition})	［{condition}］ではない
 	not attempted	未着手
 	not decided	未判定
+	not met	未達成
 	not reported	未報告
 	numeric_condition_{idx}	numeric_condition_{idx}
 	object position	オブジェクトの位置
@@ -5269,6 +5407,7 @@
 	option{n}	option{n}
 	pair_left_{pair_id}	pair_left_{pair_id}
 	pair_right_{pair_id}	pair_right_{pair_id}
+	passed	合格
 	playing one media object in the editor	エディター内でのメディア単体再生
 	previous slide	前のスライド
 	progress body	進捗データ
@@ -5325,6 +5464,7 @@
 	true	true
 	video_editor_thumb_{idx}_{ms}	video_editor_thumb_{idx}_{ms}
 	visited	訪問済み
+	waiting	待機中
 	web/<name>	web/<name>
 	word_bank_distractor_{idx}	word_bank_distractor_{idx}
 	xAPI (Tin Can)	xAPI (Tin Can)
@@ -5544,6 +5684,7 @@
 	{variable} does not equal {value}	{variable} が {value} と等しくない
 	{variable} equals (ignore case) {value}	{variable} が {value} と一致［大文字・小文字を区別しない］
 	{variable} equals {value}	{variable} が {value} と等しい
+	{visited}/{required} slides	{visited}/{required} 枚
 	{weight} px	{weight} px
 	{what}; clip length unknown	{what}（クリップの長さ不明）
 	{what}; clip length {length}	{what}（クリップの長さ {length}）
@@ -5570,6 +5711,10 @@
 @id	button.set_icon	ボタンアイコンの書式設定
 @id	button.set_outline	ボタンの枠線を設定
 @id	certificate.insert	証明書スライド
+@id	chart.insert	グラフを挿入
+@id	chart.set_data	グラフデータを設定
+@id	chart.set_options	グラフオプションを設定
+@id	chart.set_series_color	グラフ系列の色を設定
 @id	comment.add	コメントを追加
 @id	comment.delete	コメントを削除
 @id	comment.reply	コメントに返信
@@ -5850,6 +5995,7 @@
 @msg	"{category}" is not an icon category	「{category}」はアイコンカテゴリではありません
 @msg	"{layout}" is not a layout	「{layout}」はレイアウトではありません
 @msg	"{name}" is not in the icon library	「{name}」はアイコンライブラリに見つかりません
+@msg	Charts can't be placed on a slide master.	グラフはスライドマスターに配置できません。
 @msg	`{key}` is too long	`{key}` が長すぎます
 @msg	`{key}` must be a colour like #RRGGBB	`{key}` は #RRGGBB のようなカラーコードで指定してください
 @msg	`{key}` must be a finite number	`{key}` には有限の数値を指定してください
@@ -6029,4 +6175,4 @@ timeline target	this layer	このレイヤーのタイムライン
 timeline target	timeline	タイムライン
 verb	Format	書式
 verb	Open…	開く…
-# end-of-catalog 6017
+# end-of-catalog 6163

@@ -11,6 +11,7 @@ What changed in each release, newest first. Versions follow [semantic versioning
 - **Consistent charts and screen-reader tables:** charts draw the same in the editor, Preview, published courses, thumbnails, PDF, Word and video exports, with optional bar patterns, value labels, custom prefixes and suffixes, readable contrast, and a real data table for screen readers.
 - **PowerPoint chart import:** imports column, stacked column, bar, stacked bar, line, pie and doughnut charts from the values saved inside a presentation, keeping missing points as gaps and listing unsupported or combined charts by name.
 - **Screen readers in published courses:** table rows and cells are marked at their real place on the slide, and the slide position, volume and video position sliders have names. Before, a screen reader could highlight the wrong spot and called every slider just "slider".
+- **In your language:** all new menus, settings and messages are translated into the 26 interface languages.
 - **Command line and agents:** scripts and AI agents can configure completion rules, the video watch lock, and charts using the same commands as the editor.
 
 ## 0.21.0

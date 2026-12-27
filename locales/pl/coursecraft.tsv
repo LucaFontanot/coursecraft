@@ -25,6 +25,7 @@
 	"{family}" is used by text in this course. Removing it leaves that text in Inter. Remove it anyway?	Czcionka „{family}” jest używana w tekście tego kursu. Po jej usunięciu ten tekst wyświetli się w czcionce Inter. Usunąć mimo to?
 	"{t}"	„{t}”
 	# Safety\n## Welcome\n- Keep exits clear\n- Know the alarm sound\n> Point at the nearest exit.\n## Quiz\n? What do you do when the alarm sounds?\n[x] Leave by the nearest exit\n[ ] Wait for an email	# Bezpieczeństwo\n## Powitanie\n- Nie zastawiaj wyjść ewakuacyjnych\n- Poznaj dźwięk alarmu\n> Wskaż najbliższe wyjście.\n## Quiz\n? Co robisz, gdy rozlegnie się alarm?\n[x] Wychodzisz najbliższym wyjściem\n[ ] Czekasz na wiadomość e-mail
+	% of slides	% slajdów
 	%Course.SlideNumber%	%Course.SlideNumber%
 	%Course.SlideNumber% / %Course.TotalSlides%	%Course.SlideNumber% / %Course.TotalSlides%
 	%name% references are read aloud literally, because speech is made once.	Odwołania typu %name% są czytane dosłownie, ponieważ mowa jest generowana jednorazowo.
@@ -37,6 +38,7 @@
 	(a) (b) (c)	(a) (b) (c)
 	(i) (ii) (iii)	(i) (ii) (iii)
 	(none)	(brak)
+	({needed} of {total} slides)	({needed} z {total} slajdów)
 	+ Add	+ Dodaj
 	+ Add answer	+ Dodaj odpowiedź
 	+ Add choice	+ Dodaj odpowiedź
@@ -124,6 +126,8 @@
 	A calm corporate look: deep blue green, a slim side rail and quiet panels.	Spokojny styl biznesowy: głęboki morski kolor, wąski pasek boczny i stonowane panele.
 	A calm look for long courses. 	Spokojny wygląd do długich kursów. 
 	A calm look for short courses.	Spokojny wygląd do krótkich kursów.
+	A chart must have at least one category	Wykres musi mieć co najmniej jedną kategorię
+	A chart must have at least one series	Wykres musi mieć co najmniej jedną serię
 	A click trigger on a video turns off its built-in click-to-pause. Use Play/pause media to keep it.	Wyzwalacz kliknięcia na wideo wyłącza wbudowane wstrzymywanie po kliknięciu. Użyj „Odtwórz/wstrzymaj multimedia”, aby je zachować.
 	A countdown that fires triggers.	Odliczanie uruchamiające wyzwalacze.
 	A course from a SCORM 1.2 or 2004 .zip package.	Kurs z pakietu SCORM 1.2 lub 2004 (.zip).
@@ -269,6 +273,7 @@
 	Add at least one slide to the outline	Dodaj co najmniej jeden slajd do konspektu
 	Add at least two terms to sort	Dodaj co najmniej dwa pojęcia, aby sortować
 	Add captions from a WebVTT or SRT file.	Dodaj napisy z pliku WebVTT lub SRT.
+	Add category	Dodaj kategorię
 	Add colour	Dodaj kolor
 	Add comment	Dodaj komentarz
 	Add cue	Dodaj napis
@@ -300,6 +305,7 @@
 	Add question at cue	Dodaj pytanie w punkcie czasu
 	Add question here	Dodaj pytanie tutaj
 	Add resource	Dodaj materiał
+	Add series	Dodaj serię
 	Add slides	Dodaj slajdy
 	Add something to this layer	Dodaj coś do tej warstwy
 	Add something to this slide	Dodaj coś na ten slajd
@@ -389,6 +395,7 @@
 	All or nothing	Wszystko albo nic
 	All reviewers	Wszyscy recenzenci
 	All rounds	Wszystkie tury
+	All rules required	Wymagane wszystkie reguły
 	All shapes	Wszystkie kształty
 	All slides ({total})	Wszystkie slajdy ({total})
 	All statuses	Wszystkie statusy
@@ -435,6 +442,7 @@
 	An API endpoint	Punkt końcowy API
 	An editorial look: serif headings, warm paper, fine rules and wide margins.	Styl redakcyjny: szeryfowe nagłówki, ciepły odcień papieru, cienkie linie i szerokie marginesy.
 	An empty slide with no placeholders.	Pusty slajd bez pól zastępczych.
+	An explicit Complete course trigger still reports immediately and overrides these rules.	Osobny wyzwalacz „Ukończ kurs” nadal raportuje od razu i ma pierwszeństwo przed tymi regułami.
 	An https:// address, a YouTube, Vimeo, or Google Drive link, or <iframe> embed code. Plays only in the published course (not on the editor canvas or in Preview).	Adres https://, link z YouTube, Vimeo lub Google Drive albo kod osadzania <iframe>. Działa tylko w opublikowanym kursie (nie na płótnie edytora ani w podglądzie).
 	An object inside a scrolling panel cannot be linked	Obiektu wewnątrz panelu przewijanego nie można powiązać
 	Angle	Kąt
@@ -453,11 +461,13 @@
 	Any	Dowolne
 	Any choice	Dowolna opcja
 	Any of	Dowolne z
+	Any rule completes	Dowolna reguła kończy kurs
 	Any state	Dowolny stan
 	Any state change	Dowolna zmiana stanu
 	Anywhere on slide	Dowolne miejsce na slajdzie
 	Appear	Pojawienie się
 	Appearance	Wygląd
+	Append a percent sign after each value.	Dodaj znak procentu po każdej wartości.
 	Applies to the selected object.	Dotyczy zaznaczonego obiektu.
 	Applies to the transcription models below and the Kokoro voice. Takes effect the next time a model is loaded.	Dotyczy poniższych modeli transkrypcji oraz głosu Kokoro. Zacznie działać przy kolejnym wczytaniu modelu.
 	Applies to {count} selected objects. A field left empty keeps each object's own value.	Dotyczy zaznaczonych obiektów ({count}). Puste pole zachowuje własną wartość każdego obiektu.
@@ -562,6 +572,7 @@
 	Autostart	Autostart
 	Available in the desktop app	Dostępne w aplikacji desktopowej
 	Awards a printable completion certificate.	Przyznaje certyfikat ukończenia do wydruku.
+	Axes	Osie
 	B	B
 	BCP 47, for example fr or pt-BR	BCP 47, na przykład pl, fr lub pt-BR
 	BRIDGE-WARNING	BRIDGE-WARNING
@@ -582,6 +593,7 @@
 	Bank	Bank
 	Bank slides	Slajdy z banku pytań
 	Bar	Pasek
+	Bar chart	Wykres słupkowy
 	Base	Baza
 	Base URL	Bazowy URL
 	Base layer	Warstwa bazowa
@@ -729,6 +741,9 @@
 	Capture a screenshot and insert it onto the slide.	Zrób zrzut ekranu i wstaw go na slajd.
 	Card	Karta
 	Case sensitive	Uwzględniaj wielkość liter
+	Category	Kategoria
+	Category axis	Oś kategorii
+	Category {n}	Kategoria {n}
 	Cell	Komórka
 	Cell Margins	Marginesy komórki
 	Cell Size	Rozmiar komórki
@@ -777,6 +792,12 @@
 	Character Spacing	Odstępy między znakami
 	Character code (hex)	Kod znaku (szesnastkowy)
 	Characters	Postacie
+	Chart	Wykres
+	Chart Tools	Narzędzia wykresów
+	Chart Type	Typ wykresu
+	Chart data	Dane wykresu
+	Chart type	Typ wykresu
+	Charts can't be flipped.	Wykresów nie można odbijać.
 	Chat only — this panel never edits your course. Use Connect an AI Agent… for automated edits.	Tylko czat — ten panel nigdy nie edytuje kursu. Do automatycznych zmian wybierz „Połącz agenta AI…”.
 	Check "Include technical details" above to preview or share them	Zaznacz „Dołącz dane techniczne” powyżej, aby je podejrzeć lub udostępnić
 	Check Course	Sprawdź kurs
@@ -843,6 +864,7 @@
 	Choose at most 20 drop targets.	Wybierz maksymalnie 20 pól docelowych.
 	Choose file…	Wybierz plik…
 	Choose folder…	Wybierz folder…
+	Choose how values and axis ticks are formatted.	Wybierz sposób formatowania wartości i podziałki osi.
 	Choose image…	Wybierz obraz…
 	Choose or create heading and body font pairs for this theme.	Wybierz lub utwórz pary czcionek dla nagłówków i treści w tym motywie.
 	Choose or customise the colour palette for this theme.	Wybierz lub dostosuj paletę kolorów tego motywu.
@@ -862,6 +884,7 @@
 	Choose the object to drag	Wybierz obiekt do przeciągania
 	Choose when the learner sees playback controls on this video.	Wybierz, kiedy uczestnik widzi sterowanie odtwarzaniem tego wideo.
 	Choose where each drag item belongs.	Wybierz, gdzie pasuje każdy przeciągany element.
+	Choose where the legend appears, or hide it.	Wybierz miejsce wyświetlania legendy lub ją ukryj.
 	Choose whether points are awarded by question or by choice.	Wybierz, czy punkty są przyznawane za pytanie, czy za każdą odpowiedź.
 	Choose whether the question shows feedback by question, choice, or none.	Wybierz, czy pytanie pokazuje informację zwrotną dla całego pytania, dla każdej odpowiedzi, czy wcale.
 	Choose whether the video plays automatically or when clicked.	Wybierz, czy wideo odtwarza się automatycznie, czy po kliknięciu.
@@ -878,6 +901,7 @@
 	Claude Desktop	Claude Desktop
 	Clear	Wyczyść
 	Clear Formatting	Wyczyść formatowanie
+	Clear background	Wyczyść tło
 	Clear filter	Wyczyść filtr
 	Clear filters	Wyczyść filtry
 	Clear text formatting	Wyczyść formatowanie tekstu
@@ -904,6 +928,7 @@
 	Click to select referenced slide/object	Kliknij, aby zaznaczyć wskazany slajd/obiekt
 	Click to select the referenced slide and object	Kliknij, aby zaznaczyć wskazany slajd i obiekt
 	Click to view error history	Kliknij, aby zobaczyć historię błędów
+	Clicked Next: Next is locked until all videos on this slide are watched.	Kliknięto Dalej: przycisk Dalej jest zablokowany do czasu obejrzenia wszystkich klipów wideo na tym slajdzie.
 	Clicked Next: Next is locked.	Kliknięto Dalej: przycisk Dalej jest zablokowany.
 	Clip	Klip
 	Clipboard	Schowek
@@ -966,6 +991,7 @@
 	Colours and fonts only	Tylko kolory i czcionki
 	Colours and fonts only brings no templates	Opcja „Tylko kolory i czcionki” nie dodaje szablonów
 	Column	Kolumna
+	Column chart	Wykres kolumnowy
 	Column gap	Odstęp kolumn
 	Column width	Szerokość kolumny
 	Columns	Kolumny
@@ -999,8 +1025,8 @@
 	Completed	Ukończone
 	Completed / Failed	Ukończony / Niezaliczony
 	Completed / Incomplete	Ukończony / Nieukończony
-	CompletedOrPassed	CompletedOrPassed
 	Completion	Ukończenie
+	Completion rules	Reguły ukończenia
 	Completion triggers are always active	Wyzwalacze ukończenia są zawsze aktywne
 	Compression	Kompresja
 	Condition	Warunek
@@ -1072,6 +1098,7 @@
 	Correct1	Poprawna1
 	Could not add the recording to the slide.	Nie udało się dodać nagrania do slajdu.
 	Could not allocate temporary video file.	Nie udało się utworzyć tymczasowego pliku wideo.
+	Could not apply chart data.	Nie udało się zastosować danych wykresu.
 	Could not apply edit: {reason}	Nie udało się zastosować zmiany: {reason}
 	Could not apply the bullets. Check the values.	Nie udało się zastosować punktorów. Sprawdź wartości.
 	Could not clear captions.	Nie udało się usunąć napisów.
@@ -1257,6 +1284,7 @@
 	Dashed	Kreskowany
 	Dashed border	Kreskowana ramka
 	Dashes	Kreski
+	Data	Dane
 	Decagon	Dziesięciokąt
 	Decimal	Dziesiętny
 	Decision	Decyzja
@@ -1280,6 +1308,7 @@
 	Delete Captions	Usuń napisy
 	Delete Column	Usuń kolumnę
 	Delete Row	Usuń wiersz
+	Delete category	Usuń kategorię
 	Delete column	Usuń kolumnę
 	Delete comment	Usuń komentarz
 	Delete cue	Usuń punkt czasu
@@ -1299,6 +1328,7 @@
 	Delete scene	Usuń scenę
 	Delete selected objects or the selected part of a clip	Usuń zaznaczone obiekty lub zaznaczony fragment klipu
 	Delete selection	Usuń zaznaczenie
+	Delete series	Usuń serię
 	Delete slide	Usuń slajd
 	Delete state	Usuń stan
 	Delete state item	Usuń element stanu
@@ -1365,6 +1395,13 @@
 	Dismiss	Zamknij
 	Display	Wyświetlanie
 	Display and scoring	Wyświetlanie i punktacja
+	Display the chart as a doughnut chart.	Wyświetl jako wykres pierścieniowy.
+	Display the chart as a pie chart.	Wyświetl jako wykres kołowy.
+	Display the chart as horizontal clustered bars.	Wyświetl wykres jako poziome słupki grupowane.
+	Display the chart as horizontal stacked bars.	Wyświetl wykres jako poziome słupki skumulowane.
+	Display the chart as lines with markers.	Wyświetl wykres jako linie ze znacznikami.
+	Display the chart as vertical clustered columns.	Wyświetl wykres jako pionowe kolumny grupowane.
+	Display the chart as vertical stacked columns.	Wyświetl wykres jako pionowe kolumny skumulowane.
 	Displays quiz score, pass/fail status, and review controls.	Wyświetla wynik quizu, status zaliczenia oraz przyciski przeglądu.
 	Dissolve	Rozpuszczenie
 	Dissolve in	Rozpuszczenie (wejście)
@@ -1404,6 +1441,7 @@
 	Double vertical line arrow	Podwójna strzałka pionowa
 	Double wave	Podwójna fala
 	Double-bent line callout	Dymek z podwójnie łamaną linią
+	Doughnut chart	Wykres pierścieniowy
 	Down	Wciśnięty
 	Down arrow	Strzałka w dół
 	Down arrow callout	Dymek ze strzałką w dół
@@ -1445,6 +1483,7 @@
 	Draw an invisible clickable area on the slide.	Narysuj niewidoczny, klikalny obszar na slajdzie.
 	Draw an oval invisible clickable hotspot.	Narysuj owalny, niewidoczny obszar aktywny.
 	Draw borders	Rysuj obramowanie
+	Draw distinct patterns on bars to help people who cannot tell the colours apart.	Rysuj na słupkach różne wzory, aby ułatwić odczyt osobom nierozróżniającym kolorów.
 	Draw edges on the selected cell, or on the whole table, with the pen.	Rysuj piórem krawędzie zaznaczonej komórki lub całej tabeli.
 	Draw from this bank	Losuj z tego banku
 	Draw properties	Właściwości losowania
@@ -1486,6 +1525,7 @@
 	Ease out	Łagodny koniec
 	Easing	Łagodzenie
 	Edit	Edycja
+	Edit Data…	Edytuj dane…
 	Edit Layout	Edytuj układ
 	Edit Master	Edytuj wzorzec
 	Edit Points	Edytuj punkty
@@ -1496,6 +1536,7 @@
 	Edit Theme	Edytuj motyw
 	Edit audio…	Edytuj dźwięk…
 	Edit cue point	Edytuj punkt czasu
+	Edit data…	Edytuj dane…
 	Edit glossary entry	Edytuj wpis słownika pojęć
 	Edit hotspot	Edytuj obszar aktywny
 	Edit parent	Edytuj nadrzędny
@@ -1528,6 +1569,7 @@
 	Elastic	Sprężyste
 	Elbow	Łamany
 	Elbow connector	Łącznik łamany
+	Elements	Elementy
 	ElevenLabs	ElevenLabs
 	Ellipse	Elipsa
 	Ellipsis	Wielokropek
@@ -1556,6 +1598,8 @@
 	Endpoint URL	Adres URL punktu końcowego
 	Enter a duration from 0.1 to 86400 seconds	Podaj czas trwania od 0,1 do 86400 sekund
 	Enter a layer name	Wpisz nazwę warstwy
+	Enter a number or leave blank for Auto	Wpisz liczbę lub zostaw puste (Automatycznie)
+	Enter a number or leave blank for a gap	Wpisz liczbę lub zostaw puste, aby wstawić przerwę
 	Enter a prompt first	Najpierw wpisz polecenie
 	Enter a state name	Wpisz nazwę stanu
 	Enter a unique variable name	Wpisz unikalną nazwę zmiennej
@@ -1623,7 +1667,7 @@
 	Expand scenes	Rozwiń sceny
 	Expand section	Rozwiń sekcję
 	Expand weights for {family}	Rozwiń grubości dla {family}
-	Expected slide '{expected_slide}', got '{restored_slide}' (variables match: {variables_match}, answers match: {answers_match}).	Oczekiwano slajdu „{expected_slide}”, otrzymano „{restored_slide}” (zgodność zmiennych: {variables_match}, zgodność odpowiedzi: {answers_match}).
+	Expected slide '{expected_slide}', got '{restored_slide}' (variables match: {variables_match}, answers match: {answers_match}, held quiz match: {held_quiz_match}, all reported match: {all_reported_match}).	Oczekiwano slajdu „{expected_slide}”, otrzymano „{restored_slide}” (zgodność zmiennych: {variables_match}, zgodność odpowiedzi: {answers_match}, zgodność wstrzymanego quizu: {held_quiz_match}, zgodność wszystkich raportowanych danych: {all_reported_match}).
 	Explore an example	Zobacz przykład
 	Explore built-in sample courses	Poznaj wbudowane przykładowe kursy
 	Explosion 1	Eksplozja 1
@@ -1745,6 +1789,7 @@
 	Fits width to text. Turn on wrap or drag a side handle for fixed width.	Dopasowuje szerokość do tekstu. Włącz zawijanie albo przeciągnij uchwyt boczny, aby ustawić stałą szerokość.
 	Five dated points open details.	Pięć punktów z datami otwiera szczegóły.
 	Fix Spelling and Grammar	Popraw pisownię i gramatykę
+	Fix invalid numbers before applying	Popraw nieprawidłowe liczby przed zastosowaniem
 	Fix the first one	Napraw pierwszy
 	Fix the problems above first	Najpierw popraw powyższe problemy
 	Fix the problems listed above first	Najpierw popraw powyższe problemy
@@ -1802,6 +1847,7 @@
 	Format Painter	Pędzel formatowania
 	Format button icon	Formatuj ikonę przycisku
 	Format icon	Formatuj ikonę
+	Format numbers automatically based on their size.	Formatuj liczby automatycznie według ich wielkości.
 	Format painter	Pędzel formatowania
 	Format table cells	Formatuj komórki tabeli
 	Format the first row as a header.	Sformatuj pierwszy wiersz jako nagłówek.
@@ -1931,6 +1977,7 @@
 	Height	Wysokość
 	Help	Pomoc
 	Help action button	Przycisk akcji: Pomoc
+	Helps people who cannot tell the colours apart	Pomaga osobom nierozróżniającym kolorów
 	Heptagon	Siedmiokąt
 	Hex	Hex
 	Hexagon	Sześciokąt
@@ -1952,6 +1999,7 @@
 	Hide objects on the base layer	Ukryj obiekty na warstwie bazowej
 	Hide other layers	Ukryj inne warstwy
 	Hide placeholder	Ukryj pole zastępcze
+	Hide the chart legend.	Ukryj legendę wykresu.
 	Hide this layer	Ukryj tę warstwę
 	Hide while this layer shows	Ukryj, gdy ta warstwa jest widoczna
 	Hide {layer}	Ukryj {layer}
@@ -1989,6 +2037,7 @@
 	How this slide comes in.	Sposób wejścia tego slajdu.
 	How to install	Jak zainstalować
 	How to rewrite the selected text	Jak przeredagować zaznaczony tekst
+	How values appear on the chart	Sposób wyświetlania wartości na wykresie
 	Hue	Odcień
 	Hyperlink	Hiperłącze
 	Hyperlink…	Hiperłącze…
@@ -2101,14 +2150,19 @@
 	Insert a checkbox control for learner selections.	Wstaw pole wyboru do zaznaczania przez uczestnika.
 	Insert a completion certificate slide for learners.	Wstaw slajd z certyfikatem ukończenia dla uczestników.
 	Insert a content placeholder onto the selected layout.	Wstaw pole zastępcze treści do wybranego układu.
+	Insert a doughnut chart showing share of a whole.	Wstaw wykres pierścieniowy pokazujący udział w całości.
 	Insert a general content placeholder onto the master layout.	Wstaw ogólne pole zastępcze treści do układu wzorca.
+	Insert a horizontal clustered bar chart.	Wstaw poziomy grupowany wykres słupkowy.
+	Insert a horizontal stacked bar chart.	Wstaw poziomy skumulowany wykres słupkowy.
 	Insert a learner input control such as text entry, checkbox, or radio.	Wstaw pole dla uczestnika, np. pole wprowadzania, pole wyboru lub przyciski opcji.
+	Insert a line chart with markers.	Wstaw wykres liniowy ze znacznikami.
 	Insert a new column to the left of the selected cell.	Wstaw nową kolumnę po lewej stronie zaznaczonej komórki.
 	Insert a new column to the right of the selected cell.	Wstaw nową kolumnę po prawej stronie zaznaczonej komórki.
 	Insert a new row above the selected cell.	Wstaw nowy wiersz powyżej zaznaczonej komórki.
 	Insert a new row below the selected cell.	Wstaw nowy wiersz poniżej zaznaczonej komórki.
 	Insert a picture from a file.	Wstaw obraz z pliku.
 	Insert a picture placeholder onto the master layout.	Wstaw pole zastępcze obrazu do układu wzorca.
+	Insert a pie chart showing share of a whole.	Wstaw wykres kołowy pokazujący udział w całości.
 	Insert a results slide to score and report quiz performance.	Wstaw slajd wyników, aby zliczać i raportować wyniki quizu.
 	Insert a rotary dial bound to a numeric variable.	Wstaw pokrętło powiązane ze zmienną liczbową.
 	Insert a scrollable container for tall content.	Wstaw przewijany kontener na wysoką zawartość.
@@ -2120,6 +2174,8 @@
 	Insert a text placeholder onto the master layout.	Wstaw pole zastępcze tekstu do układu wzorca.
 	Insert a variable reference. It shows the variable's value in the preview and the player.	Wstaw odwołanie do zmiennej. Wyświetla wartość zmiennej w podglądzie i w odtwarzaczu.
 	Insert a vector icon from the Material Design icon library.	Wstaw ikonę wektorową z biblioteki ikon Material Design.
+	Insert a vertical clustered column chart.	Wstaw pionowy grupowany wykres kolumnowy.
+	Insert a vertical stacked column chart.	Wstaw pionowy skumulowany wykres kolumnowy.
 	Insert a video file from your computer onto the slide.	Wstaw na slajd plik wideo ze swojego komputera.
 	Insert a video from a file, website, or the media library.	Wstaw wideo z pliku, strony internetowej lub biblioteki multimediów.
 	Insert a video from the course media library.	Wstaw wideo z biblioteki multimediów kursu.
@@ -2130,6 +2186,7 @@
 	Insert an audio clip from the course media library.	Wstaw klip dźwiękowy z biblioteki multimediów kursu.
 	Insert an audio file from your computer onto the slide.	Wstaw na slajd plik dźwiękowy ze swojego komputera.
 	Insert an audio or video clip on this slide first	Najpierw wstaw na ten slajd klip audio lub wideo
+	Insert an editable data chart onto the slide.	Wstaw na slajd edytowalny wykres danych.
 	Insert an image file from your computer onto the slide.	Wstaw na slajd plik obrazu ze swojego komputera.
 	Insert an image from the course media library.	Wstaw obraz z biblioteki multimediów kursu.
 	Insert an interactive callout marker with a pop-up label.	Wstaw interaktywny znacznik z wyskakującą etykietą.
@@ -2140,6 +2197,7 @@
 	Insert below	Wstaw poniżej
 	Insert blank	Wstaw lukę
 	Insert button	Wstaw przycisk
+	Insert chart	Wstaw wykres
 	Insert dynamic tokens showing the current slide and total count.	Wstaw dynamiczne pola pokazujące numer bieżącego slajdu i łączną liczbę slajdów.
 	Insert icon	Wstaw ikonę
 	Insert image	Wstaw obraz
@@ -2184,6 +2242,7 @@
 	Installed, not connected	Zainstalowano, nie połączono
 	Instant	Natychmiastowe
 	Instant print	Zdjęcie natychmiastowe
+	Integer	Liczba całkowita
 	Inter	Inter
 	Inter is always available. Add a .ttf or .otf to use its family in the course.	Inter jest zawsze dostępna. Dodaj plik .ttf lub .otf, aby używać tej rodziny czcionek w kursie.
 	Interact with the preview to see why triggers run or skip.	Klikaj w podglądzie, aby zobaczyć, dlaczego wyzwalacze się uruchamiają lub są pomijane.
@@ -2333,6 +2392,7 @@
 	Left-right-up arrow	Strzałka w lewo, w prawo i w górę
 	Left-up arrow	Strzałka w lewo i w górę
 	Legacy course setting; choose Stay at the end or Start over to replace it.	Starsze ustawienie kursu; wybierz „Zostań na końcu” lub „Zacznij od nowa”, aby je zastąpić.
+	Legend	Legenda
 	Less	Mniej
 	Less than	Mniejsze niż
 	Less than or equal to	Mniejsze lub równe
@@ -2357,6 +2417,7 @@
 	Line	Linia
 	Line Spacing	Interlinia
 	Line callout	Dymek z linią
+	Line chart	Wykres liniowy
 	Linear	Liniowe
 	Linear Lesson	Lekcja liniowa
 	Linear gradient	Gradient liniowy
@@ -2476,7 +2537,9 @@
 	Maximum 40 bank words reached	Osiągnięto limit 40 słów w banku
 	Maximum 50 answers reached	Osiągnięto limit 50 odpowiedzi
 	Maximum cue limit reached	Osiągnięto maksymalny limit napisów
+	Maximum number of categories reached	Osiągnięto maksymalną liczbę kategorii
 	Maximum number of options reached	Osiągnięto maksymalną liczbę opcji
+	Maximum number of series reached	Osiągnięto maksymalną liczbę serii
 	Maximum of {max} cues reached.	Osiągnięto limit {max} napisów.
 	Meadow	Łąka
 	Medal	Medal
@@ -2517,6 +2580,7 @@
 	Milliseconds the learner has spent in the current scene this session.	Czas w milisekundach spędzony przez uczestnika w bieżącej scenie podczas tej sesji.
 	Milliseconds the learner has spent on the current slide this session, over all visits.	Czas w milisekundach spędzony przez uczestnika na bieżącym slajdzie podczas tej sesji (łącznie we wszystkich odwiedzinach).
 	Min	Min.
+	Min must be smaller than Max	Minimum musi być mniejsze niż maksimum
 	Minus	Minus
 	Missing column: {column}	Brakująca kolumna: {column}
 	Missing fonts, not replaced by others: {fonts}	Brakujące czcionki, niezastąpione innymi: {fonts}
@@ -2559,6 +2623,8 @@
 	Move back to start	Wróć do punktu startowego
 	Move backward	Przesuń do tyłu
 	Move before the jump	Przesuń przed przeskok
+	Move category down	Przesuń kategorię w dół
+	Move category up	Przesuń kategorię w górę
 	Move colour down	Przesuń kolor w dół
 	Move colour up	Przesuń kolor w górę
 	Move down	Przenieś w dół
@@ -2570,6 +2636,8 @@
 	Move on path	Przesuń po ścieżce
 	Move resource	Przenieś materiał
 	Move right	Przesuń w prawo
+	Move series earlier	Przesuń serię na wcześniejszą pozycję
+	Move series later	Przesuń serię na późniejszą pozycję
 	Move slide	Przenieś slajd
 	Move slide to bank	Przenieś slajd do banku
 	Move the playhead inside the clip, not at its end	Przesuń głowicę odtwarzania do wnętrza klipu, nie na jego koniec
@@ -2749,6 +2817,8 @@
 	No recent files	Brak ostatnich plików
 	No recolour	Bez kolorowania
 	No removed parts. Use Split at playhead on the timeline, then Remove, to cut this clip.	Brak usuniętych fragmentów. Użyj „Podziel przy głowicy” na osi czasu, a potem „Usuń”, aby wyciąć fragment klipu.
+	No rows found to paste	Nie znaleziono wierszy do wklejenia
+	No rules selected.	Nie wybrano żadnych reguł.
 	No saved templates yet.	Brak zapisanych szablonów.
 	No scenes yet.	Brak scen.
 	No selection groups on this layer yet	Brak grup zaznaczenia na tej warstwie
@@ -2763,6 +2833,7 @@
 	No target (distractor)	Bez pola docelowego (dystraktor)
 	No text found to summarize.	Nie znaleziono tekstu do podsumowania.
 	No text on this slide to sync.	Na tym slajdzie nie ma tekstu do synchronizacji.
+	No title	Brak tytułu
 	No transcript is available for this clip.	Brak transkrypcji dla tego klipu.
 	No transcription model is installed yet.	Nie zainstalowano jeszcze żadnego modelu transkrypcji.
 	No triggers match the filter.	Żadne wyzwalacze nie pasują do filtra.
@@ -2829,6 +2900,8 @@
 	Now	Teraz
 	Nudge / move clip parts (Shift: larger)	Przesuń delikatnie / przesuń części klipu (Shift: większy skok)
 	Number	Liczba
+	Number Format	Format liczb
+	Number format	Format liczb
 	Number of questions	Liczba pytań
 	Number value	Wartość liczbowa
 	Numbered	Numerowana
@@ -2924,6 +2997,7 @@
 	Open the AI chat panel to work with a connected agent.	Otwórz panel czatu AI, aby pracować z połączonym agentem.
 	Open the CourseCraft repository on GitHub.	Otwórz repozytorium CourseCraft na GitHubie.
 	Open the CourseCraft user guide.	Otwórz poradnik użytkownika CourseCraft.
+	Open the data grid to edit categories, series and values.	Otwórz siatkę danych, aby edytować kategorie, serie i wartości.
 	Open the question's choices, feedback and scoring.	Otwórz odpowiedzi, informację zwrotną i punktację pytania.
 	Open the slide's notes in the Notes panel	Otwórz notatki slajdu w panelu Notatki
 	Open the start screen and recent projects.	Otwórz ekran startowy i ostatnie projekty.
@@ -3029,10 +3103,14 @@
 	Paste clipboard items using the destination theme formatting.	Wklej elementy ze schowka z formatowaniem motywu docelowego.
 	Paste clipboard items while keeping their original formatting.	Wklej elementy ze schowka z zachowaniem oryginalnego formatowania.
 	Paste copied slides into the selected scene.	Wklej skopiowane slajdy do wybranej sceny.
+	Paste from spreadsheet	Wklej z arkusza
 	Paste layer	Wklej warstwę
 	Paste only in the browser.	W przeglądarce dostępne jest tylko wklejanie.
 	Paste only the plain text from the clipboard without formatting.	Wklej ze schowka sam zwykły tekst bez formatowania.
 	Paste slide	Wklej slajd
+	Paste spreadsheet data first	Najpierw wklej dane z arkusza
+	Paste tab- or comma-separated data from a spreadsheet	Wklej dane z arkusza kalkulacyjnego rozdzielone tabulatorami lub przecinkami
+	Paste tab-separated or CSV rows below, then choose Replace grid	Wklej poniżej wiersze rozdzielone tabulatorami lub w formacie CSV, a następnie wybierz „Zastąp siatkę”
 	Paste the contents of the clipboard onto the current slide.	Wklej zawartość schowka na bieżący slajd.
 	Paste the document, or choose a .docx, .txt or .md file. You'll review the outline before anything is added to the course.	Wklej dokument lub wybierz plik .docx, .txt albo .md. Zanim cokolwiek trafi do kursu, przejrzysz konspekt.
 	Paste triggers	Wklej wyzwalacze
@@ -3044,6 +3122,9 @@
 	Pasted 1 trigger onto {objects} objects	Wklejono 1 wyzwalacz na obiekty ({objects})
 	Pasted 1 trigger onto {objects} objects; skipped {skipped} that do not fit here	Wklejono 1 wyzwalacz na obiekty ({objects}); pominięto niepasujące tutaj ({skipped})
 	Pasted as a text box	Wklejono jako pole tekstowe
+	Pasted grid was trimmed to {cols} series.	Wklejoną siatkę przycięto do {cols} serii.
+	Pasted grid was trimmed to {rows} categories and {cols} series.	Wklejoną siatkę przycięto do {rows} kategorii i {cols} serii.
+	Pasted grid was trimmed to {rows} categories.	Wklejoną siatkę przycięto do {rows} kategorii.
 	Pasted layer	Wklejono warstwę
 	Pasted {n} layers	Wklejono warstwy ({n})
 	Pasted {pasted} trigger; skipped {skipped} that do not fit here	Wklejono {pasted} wyzwalacz; pominięto niepasujące tutaj ({skipped})
@@ -3055,6 +3136,7 @@
 	Path	Ścieżka
 	Path Options	Opcje ścieżki
 	Pattern	Wzór
+	Patterns	Wzory
 	Pause	Pauza
 	Pause circle	Wstrzymaj w kółku
 	Pause media	Wstrzymaj multimedia
@@ -3134,12 +3216,18 @@
 	Pictures with transparency never become JPEG	Obrazy z przezroczystością nigdy nie są konwertowane na JPEG
 	Picture…	Obraz…
 	Pie	Wycinek koła
+	Pie and doughnut charts have no axes	Wykresy kołowe i pierścieniowe nie mają osi
+	Pie chart	Wykres kołowy
 	Pin	Pinezka
 	Pink	Różowy
 	Pixels	Piksele
 	Place a question answer	Umieść odpowiedź na pytanie
 	Place a question prompt	Umieść treść pytania
 	Place the button icon to the left or right of its label.	Umieść ikonę przycisku po lewej lub prawej stronie etykiety.
+	Place the legend above the plot area.	Umieść legendę nad obszarem wykresu.
+	Place the legend below the plot area.	Umieść legendę pod obszarem wykresu.
+	Place the legend on the left of the plot area.	Umieść legendę po lewej stronie obszaru wykresu.
+	Place the legend on the right of the plot area.	Umieść legendę po prawej stronie obszaru wykresu.
 	Place the selected icon inside a circular badge.	Umieść zaznaczoną ikonę w okrągłej odznace.
 	Place the selected icon inside a rounded square badge.	Umieść zaznaczoną ikonę w zaokrąglonej kwadratowej odznace.
 	Place the selected icon inside a square badge.	Umieść zaznaczoną ikonę w kwadratowej odznace.
@@ -3203,6 +3291,7 @@
 	Predefined process	Proces zdefiniowany
 	Preferences	Preferencje
 	Preferences…	Preferencje…
+	Prefix	Prefiks
 	Preparation	Przygotowanie
 	Preparing…	Przygotowywanie…
 	Preserve	Zachowaj
@@ -3293,6 +3382,10 @@
 	Quit is desktop-only — close the browser tab to quit	Zakończ działa tylko w aplikacji desktopowej — zamknij kartę przeglądarki, aby wyjść
 	Quiz	Quiz
 	Quiz result	Wynik quizu
+	Quiz result: held ({status})	Wynik quizu: wstrzymany ({status})
+	Quiz result: waiting	Wynik quizu: oczekuje
+	Quiz result: {status}	Wynik quizu: {status}
+	Quiz score reports right away; pass or fail waits until all rules are met.	Wynik quizu jest raportowany od razu; status zaliczenia lub niezaliczenia czeka na spełnienie wszystkich reguł.
 	Quiz settings	Ustawienia quizu
 	Quiz settings…	Ustawienia quizu…
 	Quote	Cytat
@@ -3445,6 +3538,7 @@
 	Replace captions	Zastąp napisy
 	Replace colour	Zastąp kolor
 	Replace file…	Zastąp plik…
+	Replace grid	Zastąp siatkę
 	Replace image…	Zastąp obraz…
 	Replace it	Zastąp go
 	Replace layers	Zastąp warstwy
@@ -3455,6 +3549,7 @@
 	Replace video…	Zastąp wideo…
 	Replace with Picture…	Zastąp obrazem…
 	Replace with picture	Zastąp obrazem
+	Replace with single condition	Zastąp pojedynczym warunkiem
 	Replace {layers} with this layout? Their current content is replaced. You can undo this.	Zastąpić {layers} tym układem? Bieżąca zawartość zostanie zastąpiona. Możesz to cofnąć.
 	Replaced with picture; custom state text or fill formatting could not be kept.	Zastąpiono obrazem; nie udało się zachować tekstu ani wypełnienia niestandardowych stanów.
 	Replaced with picture; text and custom state formatting could not be kept.	Zastąpiono obrazem; nie udało się zachować tekstu ani niestandardowego formatowania stanów.
@@ -3480,6 +3575,7 @@
 	Report a bug or problem with CourseCraft.	Zgłoś błąd lub problem z CourseCraft.
 	Report a problem	Zgłoś problem
 	Report a problem…	Zgłoś problem…
+	Report completion to the LMS only when every selected option is met.	Raportuj ukończenie do LMS tylko wtedy, gdy spełnione są wszystkie wybrane opcje.
 	Report completion to the LMS when any selected option is met.	Raportuj ukończenie do LMS, gdy spełniona jest dowolna wybrana opcja.
 	Report status as	Raportuj status jako
 	Reporting to an LMS	Raportowanie do LMS
@@ -3506,6 +3602,7 @@
 	Reset size and position	Resetuj rozmiar i położenie
 	Reset slide	Resetuj slajd
 	Reset slide to master	Przywróć slajd do wzorca
+	Reset text colour	Resetuj kolor tekstu
 	Reset the default shape.	Zresetowano domyślny kształt.
 	Reset the slide canvas zoom to 100%.	Przywróć powiększenie płótna slajdu do 100%.
 	Reset the theme colours, fonts and player bar to the defaults?	Zresetować kolory motywu, czcionki i pasek odtwarzacza do wartości domyślnych?
@@ -3602,6 +3699,7 @@
 	Round diagonal	Zaokrąglone rogi po przekątnej
 	Round same side	Zaokrąglone rogi po jednej stronie
 	Round single corner	Zaokrąglony jeden róg
+	Round values to whole numbers with thousands separators.	Zaokrąglaj wartości do liczb całkowitych z separatorami tysięcy.
 	Round {round}	Tura {round}
 	Rounded	Zaokrąglony
 	Rounded Rectangle	Zaokrąglony prostokąt
@@ -3742,6 +3840,7 @@
 	Select a button to give it a border	Zaznacz przycisk, aby nadać mu obramowanie
 	Select a cell in a table with at least two columns	Zaznacz komórkę w tabeli z co najmniej dwiema kolumnami
 	Select a cell in a table with at least two rows	Zaznacz komórkę w tabeli z co najmniej dwoma wierszami
+	Select a chart to change its settings	Zaznacz wykres, aby zmienić jego ustawienia
 	Select a clip first	Najpierw zaznacz klip
 	Select a clip on this timeline first	Najpierw zaznacz klip na tej osi czasu
 	Select a draw slide to change its bank and count	Wybierz slajd losujący, aby zmienić jego bank i liczbę
@@ -3829,6 +3928,7 @@
 	Select one audio clip that has its file	Zaznacz jeden klip dźwiękowy, który ma swój plik
 	Select one button	Zaznacz jeden przycisk
 	Select one button with an icon	Zaznacz jeden przycisk z ikoną
+	Select one chart	Zaznacz jeden wykres
 	Select one clip	Zaznacz jeden klip
 	Select one freeform shape	Zaznacz jeden kształt dowolny
 	Select one icon	Zaznacz jedną ikonę
@@ -3874,6 +3974,8 @@
 	Sepia	Sepia
 	Sequence	Sekwencja
 	Sequential access	Dostęp sekwencyjny
+	Series colours	Kolory serii
+	Series {n}	Seria {n}
 	Set Lottie playback	Ustaw odtwarzanie Lottie
 	Set Markers to at least {n}, or the learner can never mark every correct area.	Ustaw liczbę znaczników na co najmniej {n}, inaczej uczestnik nie oznaczy wszystkich poprawnych obszarów.
 	Set an answer picture	Ustaw obraz odpowiedzi
@@ -3886,6 +3988,9 @@
 	Set button border	Ustaw obramowanie przycisku
 	Set captions	Ustaw napisy
 	Set case sensitive	Ustaw uwzględnianie wielkości liter
+	Set chart data	Ustaw dane wykresu
+	Set chart options	Ustaw opcje wykresu
+	Set chart series color	Ustaw kolor serii wykresu
 	Set comment status	Ustaw status komentarza
 	Set default shape	Ustaw domyślny kształt
 	Set drag	Ustaw przeciąganie
@@ -4014,6 +4119,7 @@
 	Shift	Shift
 	Short answer	Krótka odpowiedź
 	Short reflection	Krótkie odbicie
+	Shorten labels that are too long before applying	Skróć zbyt długie etykiety przed zastosowaniem
 	Shorten the text to fit the character limit	Skróć tekst, aby zmieścił się w limicie znaków
 	Shorter	Krócej
 	Show	Pokaż
@@ -4028,6 +4134,7 @@
 	Show all lines	Pokaż wszystkie linie
 	Show as	Pokaż jako
 	Show comments	Pokaż komentarze
+	Show each data value on the chart.	Pokaż każdą wartość na wykresie.
 	Show findings	Pokaż uwagi
 	Show grid	Pokaż siatkę
 	Show group (editor and player)	Pokaż grupę (edytor i odtwarzacz)
@@ -4058,6 +4165,7 @@
 	Show slide {slide} in a lightbox	Pokaż slajd {slide} w oknie nakładkowym
 	Show the choices in a new order each time.	Wyświetlaj odpowiedzi w nowej kolejności za każdym razem.
 	Show the player bar	Pokaż pasek odtwarzacza
+	Show two decimal places with thousands separators.	Pokaż dwa miejsca po przecinku z separatorami tysięcy.
 	Show value	Pokaż wartość
 	Show warnings	Pokaż ostrzeżenia
 	Show while this layer shows	Pokaż, gdy ta warstwa jest widoczna
@@ -4092,6 +4200,8 @@
 	Skipped {n} images that changed or no longer exist.	Pominięto {n} obrazów, które się zmieniły lub już nie istnieją.
 	Skipped {skipped} files (reached the {max} state limit).	Pominięto pliki ({skipped}) — osiągnięto limit {max} stanów.
 	Slate	Łupek
+	Slice colours	Kolory wycinków
+	Slice {n}	Wycinek {n}
 	Slide	Slajd
 	Slide Base	Warstwa bazowa slajdu
 	Slide Layer	Warstwa slajdu
@@ -4153,6 +4263,7 @@
 	Slides in the menu	Slajdy w menu
 	Slides panel	Panel slajdów
 	Slides viewed	Obejrzane slajdy
+	Slides viewed: {visited} of {needed}	Obejrzane slajdy: {visited} z {needed}
 	Small caps	Kapitaliki
 	Small changes to the course's theme.	Drobne zmiany w motywie kursu.
 	Small download; rough word times that the helper then sharpens.	Mały plik do pobrania; przybliżone czasy słów, które potem doprecyzowuje moduł dopasowania słów.
@@ -4234,6 +4345,8 @@
 	Square	Kwadrat
 	Src	Źródło
 	Stack	Stos
+	Stacked bar chart	Wykres słupkowy skumulowany
+	Stacked column chart	Wykres kolumnowy skumulowany
 	Standard	Standardowe
 	Standard colours	Standardowe kolory
 	Standard layer	Standardowa warstwa
@@ -4312,6 +4425,7 @@
 	Subscript	Indeks dolny
 	Subtle	Subtelne
 	Subtract (-)	Odejmij (-)
+	Suffix	Sufiks
 	Suggest	Zaproponuj
 	Suggest Alt Text	Zaproponuj tekst alternatywny
 	Suggest a Feature…	Zaproponuj funkcję…
@@ -4338,6 +4452,7 @@
 	Swipe navigation is turned off.	Nawigacja gestem przesunięcia jest wyłączona.
 	Swipe to navigate	Przesuwaj, aby nawigować
 	Switch between three panels.	Przełączaj się między trzema panelami.
+	Switch the selected chart between column, bar, line, pie and doughnut.	Przełącz zaznaczony wykres między typem kolumnowym, słupkowym, liniowym, kołowym i pierścieniowym.
 	Switch to Feedback Layouts view to edit feedback layer layouts.	Przełącz na widok Układów informacji zwrotnej, aby edytować układy warstw informacji zwrotnej.
 	Switch to Feedback Layouts view to edit question feedback layers.	Przełącz na widok Układów informacji zwrotnej, aby edytować warstwy informacji zwrotnej pytań.
 	Switch to Feedback Layouts view to edit quiz feedback layers.	Przełącz na widok Układów informacji zwrotnej, aby edytować warstwy informacji zwrotnej quizu.
@@ -4421,6 +4536,7 @@
 	Text panel	Panel tekstowy
 	Text placeholder	Pole zastępcze tekstu
 	Text shadow	Cień tekstu
+	Text size	Rozmiar tekstu
 	Text size unit	Jednostka rozmiaru tekstu
 	Text starts at	Początek tekstu
 	Text style	Styl tekstu
@@ -4457,6 +4573,10 @@
 	The bundled player is missing its index.html. Run `cargo xtask build-player` and rebuild the editor.	W dołączonym odtwarzaczu brakuje pliku index.html. Uruchom `cargo xtask build-player` i przebuduj edytor.
 	The button has no border	Przycisk nie ma obramowania
 	The caption file for this clip is missing.	Brakuje pliku napisów dla tego klipu.
+	The cells marked in red are not numbers. Leave a cell blank for a gap.	Komórki zaznaczone na czerwono nie zawierają liczb. Zostaw komórkę pustą, aby wstawić przerwę.
+	The chart data grid was closed because the chart is no longer there.	Siatka danych wykresu została zamknięta, ponieważ wykres już nie istnieje.
+	The chart data grid was closed because the course changed.	Siatka danych wykresu została zamknięta, ponieważ kurs się zmienił.
+	The chart data grid was closed because the course was closed.	Siatka danych wykresu została zamknięta, ponieważ zamknięto kurs.
 	The clipboard has nothing of this kind	Schowek nie zawiera danych tego typu
 	The clipboard holds text only, so it has no formatting	Schowek zawiera tylko tekst, więc nie ma formatowania
 	The comment exceeds {n} bytes	Komentarz przekracza limit {n} bajtów
@@ -4503,6 +4623,7 @@
 	The image couldn't be prepared.	Nie udało się przygotować obrazu.
 	The image couldn't be read.	Nie udało się odczytać obrazu.
 	The image file is missing.	Brakuje pliku obrazu.
+	The labels marked in red are too long. Shorten them before applying.	Etykiety zaznaczone na czerwono są za długie. Skróć je przed zastosowaniem.
 	The learner's name from the LMS (empty when unknown).	Imię i nazwisko uczestnika z LMS (puste, gdy nieznane).
 	The learner's score as a percentage (0 to 100).	Wynik uczestnika w procentach (od 0 do 100).
 	The learner's score in points.	Wynik uczestnika w punktach.
@@ -4569,6 +4690,7 @@
 	Theme colour	Kolor motywu
 	Theme colours	Kolory motywu
 	Theme colours…	Kolory motywu…
+	Theme default	Domyślne motywu
 	Theme pack	Pakiet motywów
 	Theme pack (*.cctheme)	Pakiet motywów (*.cctheme)
 	Theme pack applied: {name}	Zastosowano pakiet motywów: {name}
@@ -4624,6 +4746,7 @@
 	This is a theme pack, not a course. Open it from Design, Themes, Open theme pack.	To jest pakiet motywów, a nie kurs. Otwórz go przez Projektowanie, Motywy, Otwórz pakiet motywów.
 	This is everything that would be shared besides your text.	To wszystko, co zostanie udostępnione oprócz Twojego tekstu.
 	This is the end of the preview	To już koniec podglądu
+	This label is too long	Ta etykieta jest za długa
 	This language uses a script the bundled font may not draw. The translation will still be saved.	Ten język używa pisma, którego dołączona czcionka może nie wyświetlać. Tłumaczenie i tak zostanie zapisane.
 	This layer	Ta warstwa
 	This layer (owner)	Ta warstwa (właściciel)
@@ -4665,6 +4788,7 @@
 	This slide has no text entry to use.	Na tym slajdzie nie ma pola wprowadzania do użycia.
 	This slide has no text to generate a question from.	Na tym slajdzie nie ma tekstu, z którego można utworzyć pytanie.
 	This slide is already the start slide of its scene	Ten slajd jest już slajdem początkowym tej sceny
+	This slide requires videos to be watched before Next, but has no video objects; Next will be unlocked immediately.	Ten slajd wymaga obejrzenia wideo przed kliknięciem Dalej, ale nie zawiera obiektów wideo — przycisk Dalej zostanie odblokowany od razu.
 	This slide's master does not exist	Wzorzec tego slajdu nie istnieje
 	This slot already uses its automatic colour	Ta pozycja używa już automatycznego koloru
 	This slot requires a colour	Ta pozycja wymaga koloru
@@ -4955,8 +5079,14 @@
 	VAlign	Wyr. pion.
 	VP9 (WebM)	VP9 (WebM)
 	Value	Wartość
+	Value Labels	Etykiety wartości
+	Value axis	Oś wartości
+	Value labels	Etykiety wartości
 	Variable	Zmienna
 	Variable changes	Zmienna się zmienia
+	Variable condition	Warunek zmiennej
+	Variable condition: met	Warunek zmiennej: spełniony
+	Variable condition: not met	Warunek zmiennej: niespełniony
 	Variable name cannot be empty	Nazwa zmiennej nie może być pusta
 	Variable name must be 128 characters or fewer	Nazwa zmiennej może mieć maksymalnie 128 znaków
 	Variable {name}	Zmienna {name}
@@ -5048,6 +5178,7 @@
 	Web objects on “{name}”	Obiekty internetowe na „{name}”
 	Web object…	Obiekt internetowy…
 	Web packages do not report completion to an LMS.	Pakiety internetowe nie przekazują ukończenia do LMS.
+	Web videos (YouTube or Vimeo) cannot be tracked by When videos are watched and will not hold Next.	Wideo z internetu (YouTube lub Vimeo) nie może być śledzone przez opcję „Po obejrzeniu wideo” i nie zablokuje przycisku Dalej.
 	WebP	WebP
 	WebP keeps transparency	WebP zachowuje przezroczystość
 	Webcam recording needs the desktop app	Nagrywanie z kamery wymaga aplikacji desktopowej
@@ -5065,6 +5196,8 @@
 	Wheel	Koło
 	When	Kiedy
 	When a variable is true	Gdy zmienna ma wartość prawda
+	When all rules are met	Gdy spełnione są wszystkie reguły
+	When any rule is met	Gdy spełniona jest dowolna reguła
 	When clicked or triggered	Po kliknięciu lub z wyzwalacza
 	When its timeline ends	Po zakończeniu jej osi czasu
 	When off, any marker inside a correct area counts as correct.	Gdy wyłączone, dowolny znacznik w poprawnym obszarze liczy się jako poprawny.
@@ -5073,6 +5206,7 @@
 	When started again	Przy ponownym uruchomieniu
 	When the course counts as complete is set where you publish it.	Warunek ukończenia kursu ustawia się w oknie publikacji.
 	When the timeline ends	Po zakończeniu osi czasu
+	When videos are watched	Po obejrzeniu wideo
 	When {event}	Gdy {event}
 	When {event}.	Gdy: {event}.
 	Where the course goes when this feedback has finished	Dokąd przechodzi kurs po zakończeniu tej informacji zwrotnej
@@ -5206,6 +5340,7 @@
 	choice_text_box_{choice}	choice_text_box_{choice}
 	choice_text_{cid}	choice_text_{cid}
 	comment status	status komentarza
+	completed	ukończony
 	completion status	status ukończenia
 	condition join	łączenie warunków
 	contains	zawiera
@@ -5227,6 +5362,7 @@
 	equals (ignore case)	równa się (bez wielkości liter)
 	exceeds limit	przekracza limit
 	f-{launch_seq}	f-{launch_seq}
+	failed	niezaliczony
 	false	fałsz
 	font weight	grubość czcionki
 	from the neighbouring cell	z sąsiedniej komórki
@@ -5241,6 +5377,7 @@
 	i. ii. iii.	i. ii. iii.
 	in progress	w toku
 	in use	w użyciu
+	incomplete	nieukończony
 	is	jest
 	is not	nie jest
 	it uses a slide master of its own	używa własnego wzorca slajdów
@@ -5261,6 +5398,7 @@
 	not ({condition})	nie ({condition})
 	not attempted	nierozpoczęty
 	not decided	nierozstrzygnięty
+	not met	niespełniony
 	not reported	niezgłoszony
 	numeric_condition_{idx}	numeric_condition_{idx}
 	object position	położenie obiektu
@@ -5269,6 +5407,7 @@
 	option{n}	option{n}
 	pair_left_{pair_id}	pair_left_{pair_id}
 	pair_right_{pair_id}	pair_right_{pair_id}
+	passed	zaliczony
 	playing one media object in the editor	odtwarzanie pojedynczego obiektu multimedialnego w edytorze
 	previous slide	poprzedniego slajdu
 	progress body	treść postępu
@@ -5325,6 +5464,7 @@
 	true	prawda
 	video_editor_thumb_{idx}_{ms}	video_editor_thumb_{idx}_{ms}
 	visited	odwiedzony
+	waiting	oczekuje
 	web/<name>	web/<name>
 	word_bank_distractor_{idx}	word_bank_distractor_{idx}
 	xAPI (Tin Can)	xAPI (Tin Can)
@@ -5544,6 +5684,7 @@
 	{variable} does not equal {value}	{variable} nie równa się {value}
 	{variable} equals (ignore case) {value}	{variable} równa się {value} (bez rozróżniania wielkości liter)
 	{variable} equals {value}	{variable} równa się {value}
+	{visited}/{required} slides	Slajdy: {visited}/{required}
 	{weight} px	{weight} px
 	{what}; clip length unknown	{what}; długość klipu nieznana
 	{what}; clip length {length}	{what}; długość klipu {length}
@@ -5570,6 +5711,10 @@
 @id	button.set_icon	Formatuj ikonę przycisku
 @id	button.set_outline	Ustaw obramowanie przycisku
 @id	certificate.insert	Slajd certyfikatu
+@id	chart.insert	Wstaw wykres
+@id	chart.set_data	Ustaw dane wykresu
+@id	chart.set_options	Ustaw opcje wykresu
+@id	chart.set_series_color	Ustaw kolor serii wykresu
 @id	comment.add	Dodaj komentarz
 @id	comment.delete	Usuń komentarz
 @id	comment.reply	Odpowiedz na komentarz
@@ -5850,6 +5995,7 @@
 @msg	"{category}" is not an icon category	„{category}” nie jest kategorią ikon
 @msg	"{layout}" is not a layout	„{layout}” nie jest układem
 @msg	"{name}" is not in the icon library	Ikony „{name}” nie ma w bibliotece ikon
+@msg	Charts can't be placed on a slide master.	Wykresów nie można umieszczać na wzorcu slajdów.
 @msg	`{key}` is too long	Pole „{key}” jest za długie
 @msg	`{key}` must be a colour like #RRGGBB	Pole „{key}” musi być kolorem w formacie #RRGGBB
 @msg	`{key}` must be a finite number	Pole „{key}” musi być skończoną liczbą
@@ -6029,4 +6175,4 @@ timeline target	this layer	oś czasu tej warstwy
 timeline target	timeline	oś czasu
 verb	Format	Formatuj
 verb	Open…	Otwórz…
-# end-of-catalog 6017
+# end-of-catalog 6163

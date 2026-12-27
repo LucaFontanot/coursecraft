@@ -25,6 +25,7 @@
 	"{family}" is used by text in this course. Removing it leaves that text in Inter. Remove it anyway?	Шрифт «{family}» используется в тексте этого курса. После удаления этот текст переключится на Inter. Всё равно удалить?
 	"{t}"	«{t}»
 	# Safety\n## Welcome\n- Keep exits clear\n- Know the alarm sound\n> Point at the nearest exit.\n## Quiz\n? What do you do when the alarm sounds?\n[x] Leave by the nearest exit\n[ ] Wait for an email	# Безопасность\n## Добро пожаловать\n- Не загромождайте выходы\n- Знайте звук тревоги\n> Укажите на ближайший выход.\n## Тест\n? Что делать при звуке тревоги?\n[x] Выйти через ближайший выход\n[ ] Ждать электронного письма
+	% of slides	% слайдов
 	%Course.SlideNumber%	%Course.SlideNumber%
 	%Course.SlideNumber% / %Course.TotalSlides%	%Course.SlideNumber% / %Course.TotalSlides%
 	%name% references are read aloud literally, because speech is made once.	Ссылки вида %name% читаются вслух буквально, так как речь генерируется один раз.
@@ -37,6 +38,7 @@
 	(a) (b) (c)	(a) (b) (c)
 	(i) (ii) (iii)	(i) (ii) (iii)
 	(none)	(нет)
+	({needed} of {total} slides)	({needed} из {total} слайдов)
 	+ Add	+ Добавить
 	+ Add answer	+ Добавить ответ
 	+ Add choice	+ Добавить вариант
@@ -124,6 +126,8 @@
 	A calm corporate look: deep blue green, a slim side rail and quiet panels.	Спокойный деловой стиль: глубокий сине-зелёный, узкая боковая полоса и сдержанные панели.
 	A calm look for long courses. 	Спокойное оформление для длинных курсов. 
 	A calm look for short courses.	Спокойный стиль для коротких курсов.
+	A chart must have at least one category	В диаграмме должна быть хотя бы одна категория
+	A chart must have at least one series	В диаграмме должен быть хотя бы один ряд
 	A click trigger on a video turns off its built-in click-to-pause. Use Play/pause media to keep it.	Триггер нажатия на видео отключает встроенную паузу по нажатию. Используйте «Воспроизвести / пауза медиа», чтобы сохранить её.
 	A countdown that fires triggers.	Таймер обратного отсчёта, запускающий триггеры.
 	A course from a SCORM 1.2 or 2004 .zip package.	Курс из пакета SCORM 1.2 или 2004 (.zip).
@@ -269,6 +273,7 @@
 	Add at least one slide to the outline	Добавьте в структуру хотя бы один слайд
 	Add at least two terms to sort	Добавьте хотя бы два термина для сортировки
 	Add captions from a WebVTT or SRT file.	Добавить субтитры из файла WebVTT или SRT.
+	Add category	Добавить категорию
 	Add colour	Добавить цвет
 	Add comment	Добавить комментарий
 	Add cue	Добавить реплику
@@ -300,6 +305,7 @@
 	Add question at cue	Добавить вопрос на метке времени
 	Add question here	Добавить вопрос здесь
 	Add resource	Добавить ресурс
+	Add series	Добавить ряд
 	Add slides	Добавить слайды
 	Add something to this layer	Добавьте что-нибудь на этот слой
 	Add something to this slide	Добавьте что-нибудь на этот слайд
@@ -389,6 +395,7 @@
 	All or nothing	Всё или ничего
 	All reviewers	Все рецензенты
 	All rounds	Все раунды
+	All rules required	Нужны все правила
 	All shapes	Все фигуры
 	All slides ({total})	Все слайды ({total})
 	All statuses	Все статусы
@@ -435,6 +442,7 @@
 	An API endpoint	Адрес API
 	An editorial look: serif headings, warm paper, fine rules and wide margins.	Журнальный стиль: заголовки с засечками, тёплая бумага, тонкие линии и широкие поля.
 	An empty slide with no placeholders.	Пустой слайд без заполнителей.
+	An explicit Complete course trigger still reports immediately and overrides these rules.	Явный триггер «Завершить курс» всё равно сразу отправляет статус и имеет приоритет над этими правилами.
 	An https:// address, a YouTube, Vimeo, or Google Drive link, or <iframe> embed code. Plays only in the published course (not on the editor canvas or in Preview).	Адрес https://, ссылка на YouTube, Vimeo, Google Drive или код вставки <iframe>. Работает только в опубликованном курсе (не на холсте редактора и не в предпросмотре).
 	An object inside a scrolling panel cannot be linked	Объект внутри панели прокрутки нельзя связать
 	Angle	Угол
@@ -453,11 +461,13 @@
 	Any	Любое
 	Any choice	Любой вариант
 	Any of	Любое из
+	Any rule completes	Достаточно любого правила
 	Any state	Любое состояние
 	Any state change	Любое изменение состояния
 	Anywhere on slide	В любом месте слайда
 	Appear	Появление
 	Appearance	Внешний вид
+	Append a percent sign after each value.	Добавлять знак процента после каждого значения.
 	Applies to the selected object.	Применяется к выбранному объекту.
 	Applies to the transcription models below and the Kokoro voice. Takes effect the next time a model is loaded.	Применяется к моделям расшифровки ниже и голосу Kokoro. Вступит в силу при следующей загрузке модели.
 	Applies to {count} selected objects. A field left empty keeps each object's own value.	Применяется к выбранным объектам ({count}). Пустое поле сохраняет собственное значение каждого объекта.
@@ -562,6 +572,7 @@
 	Autostart	Автозапуск
 	Available in the desktop app	Доступно в настольном приложении
 	Awards a printable completion certificate.	Выдаёт сертификат о прохождении, который можно распечатать.
+	Axes	Оси
 	B	Ж
 	BCP 47, for example fr or pt-BR	Код BCP 47, например ru, fr или pt-BR
 	BRIDGE-WARNING	BRIDGE-WARNING
@@ -582,6 +593,7 @@
 	Bank	Банк
 	Bank slides	Слайды банка
 	Bar	Полоса
+	Bar chart	Линейчатая диаграмма
 	Base	Базовый
 	Base URL	Базовый URL
 	Base layer	Базовый слой
@@ -729,6 +741,9 @@
 	Capture a screenshot and insert it onto the slide.	Сделать снимок экрана и вставить его на слайд.
 	Card	Карточка
 	Case sensitive	Учитывать регистр
+	Category	Категория
+	Category axis	Ось категорий
+	Category {n}	Категория {n}
 	Cell	Ячейка
 	Cell Margins	Поля ячеек
 	Cell Size	Размер ячейки
@@ -777,6 +792,12 @@
 	Character Spacing	Межзнаковый интервал
 	Character code (hex)	Код символа (hex)
 	Characters	Персонажи
+	Chart	Диаграмма
+	Chart Tools	Инструменты диаграммы
+	Chart Type	Тип диаграммы
+	Chart data	Данные диаграммы
+	Chart type	Тип диаграммы
+	Charts can't be flipped.	Диаграммы нельзя отражать.
 	Chat only — this panel never edits your course. Use Connect an AI Agent… for automated edits.	Только чат — эта панель не меняет ваш курс. Для автоматического редактирования используйте «Подключить AI-агента…».
 	Check "Include technical details" above to preview or share them	Отметьте «Включить технические сведения» выше, чтобы посмотреть или отправить их
 	Check Course	Проверить курс
@@ -843,6 +864,7 @@
 	Choose at most 20 drop targets.	Выберите не более 20 целевых областей.
 	Choose file…	Выбрать файл…
 	Choose folder…	Выбрать папку…
+	Choose how values and axis ticks are formatted.	Выбрать формат значений и делений осей.
 	Choose image…	Выбрать изображение…
 	Choose or create heading and body font pairs for this theme.	Выбрать или создать пары шрифтов для заголовков и основного текста темы.
 	Choose or customise the colour palette for this theme.	Выбрать или настроить цветовую палитру для этой темы.
@@ -862,6 +884,7 @@
 	Choose the object to drag	Выберите перетаскиваемый объект
 	Choose when the learner sees playback controls on this video.	Выбрать, когда учащийся видит элементы управления на этом видео.
 	Choose where each drag item belongs.	Укажите, куда относится каждый перетаскиваемый элемент.
+	Choose where the legend appears, or hide it.	Выбрать расположение легенды или скрыть её.
 	Choose whether points are awarded by question or by choice.	Выбрать, начисляются ли баллы за вопрос целиком или по вариантам.
 	Choose whether the question shows feedback by question, choice, or none.	Выбрать, показывать ли обратную связь по вопросу, по вариантам или не показывать.
 	Choose whether the video plays automatically or when clicked.	Выбрать, запускается ли видео автоматически или по нажатию.
@@ -878,6 +901,7 @@
 	Claude Desktop	Claude Desktop
 	Clear	Очистить
 	Clear Formatting	Очистить форматирование
+	Clear background	Очистить фон
 	Clear filter	Очистить фильтр
 	Clear filters	Сбросить фильтры
 	Clear text formatting	Очистить форматирование текста
@@ -904,6 +928,7 @@
 	Click to select referenced slide/object	Нажмите, чтобы выбрать связанный слайд/объект
 	Click to select the referenced slide and object	Нажмите, чтобы выбрать связанный слайд и объект
 	Click to view error history	Нажмите, чтобы открыть журнал ошибок
+	Clicked Next: Next is locked until all videos on this slide are watched.	Нажато «Далее»: кнопка «Далее» заблокирована, пока не будут просмотрены все видео на этом слайде.
 	Clicked Next: Next is locked.	Нажато «Далее»: кнопка «Далее» заблокирована.
 	Clip	Клип
 	Clipboard	Буфер обмена
@@ -966,6 +991,7 @@
 	Colours and fonts only	Только цвета и шрифты
 	Colours and fonts only brings no templates	Режим «Только цвета и шрифты» не добавляет шаблоны
 	Column	Столбец
+	Column chart	Столбчатая диаграмма
 	Column gap	Промежуток столбцов
 	Column width	Ширина столбца
 	Columns	Столбцы
@@ -999,8 +1025,8 @@
 	Completed	Завершено
 	Completed / Failed	Завершено / Не пройдено
 	Completed / Incomplete	Завершено / Не завершено
-	CompletedOrPassed	CompletedOrPassed
 	Completion	Завершение
+	Completion rules	Правила завершения
 	Completion triggers are always active	Триггеры завершения активны всегда
 	Compression	Сжатие
 	Condition	Условие
@@ -1072,6 +1098,7 @@
 	Correct1	Правильно1
 	Could not add the recording to the slide.	Не удалось добавить запись на слайд.
 	Could not allocate temporary video file.	Не удалось создать временный видеофайл.
+	Could not apply chart data.	Не удалось применить данные диаграммы.
 	Could not apply edit: {reason}	Не удалось применить правку: {reason}
 	Could not apply the bullets. Check the values.	Не удалось применить маркеры. Проверьте значения.
 	Could not clear captions.	Не удалось очистить субтитры.
@@ -1257,6 +1284,7 @@
 	Dashed	Штриховая
 	Dashed border	Штриховая рамка
 	Dashes	Штрихи
+	Data	Данные
 	Decagon	Десятиугольник
 	Decimal	По разделителю
 	Decision	Решение
@@ -1280,6 +1308,7 @@
 	Delete Captions	Удалить субтитры
 	Delete Column	Удалить столбец
 	Delete Row	Удалить строку
+	Delete category	Удалить категорию
 	Delete column	Удалить столбец
 	Delete comment	Удалить комментарий
 	Delete cue	Удалить метку
@@ -1299,6 +1328,7 @@
 	Delete scene	Удалить сцену
 	Delete selected objects or the selected part of a clip	Удалить выбранные объекты или выделенную часть клипа
 	Delete selection	Удалить выделенное
+	Delete series	Удалить ряд
 	Delete slide	Удалить слайд
 	Delete state	Удалить состояние
 	Delete state item	Удалить элемент состояния
@@ -1365,6 +1395,13 @@
 	Dismiss	Закрыть
 	Display	Отображение
 	Display and scoring	Отображение и оценка
+	Display the chart as a doughnut chart.	Отображать как кольцевую диаграмму.
+	Display the chart as a pie chart.	Отображать как круговую диаграмму.
+	Display the chart as horizontal clustered bars.	Отображать как горизонтальную линейчатую диаграмму с группировкой.
+	Display the chart as horizontal stacked bars.	Отображать как горизонтальную линейчатую диаграмму с накоплением.
+	Display the chart as lines with markers.	Отображать как график с маркерами.
+	Display the chart as vertical clustered columns.	Отображать как вертикальную столбчатую диаграмму с группировкой.
+	Display the chart as vertical stacked columns.	Отображать как вертикальную столбчатую диаграмму с накоплением.
 	Displays quiz score, pass/fail status, and review controls.	Показывает баллы теста, статус прохождения и кнопки просмотра ответов.
 	Dissolve	Растворение
 	Dissolve in	Растворение (вход)
@@ -1404,6 +1441,7 @@
 	Double vertical line arrow	Вертикальная двусторонняя стрелка
 	Double wave	Двойная волна
 	Double-bent line callout	Выноска с двойным изгибом
+	Doughnut chart	Кольцевая диаграмма
 	Down	Нажатие
 	Down arrow	Стрелка вниз
 	Down arrow callout	Выноска со стрелкой вниз
@@ -1445,6 +1483,7 @@
 	Draw an invisible clickable area on the slide.	Нарисовать невидимую кликабельную область на слайде.
 	Draw an oval invisible clickable hotspot.	Нарисовать невидимую овальную область для нажатия.
 	Draw borders	Нарисовать границы
+	Draw distinct patterns on bars to help people who cannot tell the colours apart.	Наносить разные узоры на столбцы и полосы, чтобы помочь людям, не различающим цвета.
 	Draw edges on the selected cell, or on the whole table, with the pen.	Нарисовать границы пером у выбранной ячейки или у всей таблицы.
 	Draw from this bank	Выборка из этого банка
 	Draw properties	Свойства выборки
@@ -1486,6 +1525,7 @@
 	Ease out	Плавное завершение
 	Easing	Плавность
 	Edit	Редактирование
+	Edit Data…	Изменить данные…
 	Edit Layout	Изменить макет
 	Edit Master	Изменить образец
 	Edit Points	Изменить узлы
@@ -1496,6 +1536,7 @@
 	Edit Theme	Редактировать тему
 	Edit audio…	Редактировать аудио…
 	Edit cue point	Изменить метку времени
+	Edit data…	Изменить данные…
 	Edit glossary entry	Изменить запись глоссария
 	Edit hotspot	Изменить активную область
 	Edit parent	Изменить родительский
@@ -1528,6 +1569,7 @@
 	Elastic	Пружина
 	Elbow	Ломаная
 	Elbow connector	Ломаный соединитель
+	Elements	Элементы
 	ElevenLabs	ElevenLabs
 	Ellipse	Эллипс
 	Ellipsis	Многоточие
@@ -1556,6 +1598,8 @@
 	Endpoint URL	Адрес сервера API
 	Enter a duration from 0.1 to 86400 seconds	Введите длительность от 0.1 до 86400 секунд
 	Enter a layer name	Введите название слоя
+	Enter a number or leave blank for Auto	Введите число или оставьте пустым для «Авто»
+	Enter a number or leave blank for a gap	Введите число или оставьте пустым для пропуска
 	Enter a prompt first	Сначала введите запрос
 	Enter a state name	Введите имя состояния
 	Enter a unique variable name	Введите уникальное имя переменной
@@ -1623,7 +1667,7 @@
 	Expand scenes	Развернуть сцены
 	Expand section	Развернуть раздел
 	Expand weights for {family}	Развернуть начертания {family}
-	Expected slide '{expected_slide}', got '{restored_slide}' (variables match: {variables_match}, answers match: {answers_match}).	Ожидался слайд «{expected_slide}», получен «{restored_slide}» (переменные совпадают: {variables_match}, ответы совпадают: {answers_match}).
+	Expected slide '{expected_slide}', got '{restored_slide}' (variables match: {variables_match}, answers match: {answers_match}, held quiz match: {held_quiz_match}, all reported match: {all_reported_match}).	Ожидался слайд «{expected_slide}», получен «{restored_slide}» (переменные совпадают: {variables_match}, ответы совпадают: {answers_match}, отложенный результат теста совпадает: {held_quiz_match}, все отправленные совпадают: {all_reported_match}).
 	Explore an example	Посмотреть пример
 	Explore built-in sample courses	Изучить встроенные примеры курсов
 	Explosion 1	Взрыв 1
@@ -1745,6 +1789,7 @@
 	Fits width to text. Turn on wrap or drag a side handle for fixed width.	Подгоняет ширину под текст. Включите перенос или потяните боковой маркер для фиксированной ширины.
 	Five dated points open details.	Пять точек с датами открывают подробности.
 	Fix Spelling and Grammar	Исправить орфографию и грамматику
+	Fix invalid numbers before applying	Исправьте неверные числа перед применением
 	Fix the first one	Исправить первый
 	Fix the problems above first	Сначала исправьте проблемы выше
 	Fix the problems listed above first	Сначала исправьте перечисленные выше проблемы
@@ -1802,6 +1847,7 @@
 	Format Painter	Формат по образцу
 	Format button icon	Оформить значок кнопки
 	Format icon	Оформить значок
+	Format numbers automatically based on their size.	Форматировать числа автоматически в зависимости от их величины.
 	Format painter	Формат по образцу
 	Format table cells	Форматировать ячейки таблицы
 	Format the first row as a header.	Оформить первую строку как заголовок.
@@ -1931,6 +1977,7 @@
 	Height	Высота
 	Help	Справка
 	Help action button	Кнопка «Справка»
+	Helps people who cannot tell the colours apart	Помогает тем, кто не различает цвета
 	Heptagon	Семиугольник
 	Hex	Hex
 	Hexagon	Шестиугольник
@@ -1952,6 +1999,7 @@
 	Hide objects on the base layer	Скрывать объекты на базовом слое
 	Hide other layers	Скрывать другие слои
 	Hide placeholder	Скрыть заполнитель
+	Hide the chart legend.	Скрыть легенду диаграммы.
 	Hide this layer	Скрыть этот слой
 	Hide while this layer shows	Скрыть, пока показан этот слой
 	Hide {layer}	Скрыть {layer}
@@ -1989,6 +2037,7 @@
 	How this slide comes in.	Как появляется этот слайд.
 	How to install	Как установить
 	How to rewrite the selected text	Как переписать выделенный текст
+	How values appear on the chart	Как отображаются значения на диаграмме
 	Hue	Оттенок
 	Hyperlink	Гиперссылка
 	Hyperlink…	Гиперссылка…
@@ -2101,14 +2150,19 @@
 	Insert a checkbox control for learner selections.	Вставить флажок для выбора вариантов учащимся.
 	Insert a completion certificate slide for learners.	Вставить слайд с сертификатом о прохождении для учащихся.
 	Insert a content placeholder onto the selected layout.	Вставить заполнитель содержимого на выбранный макет.
+	Insert a doughnut chart showing share of a whole.	Вставить кольцевую диаграмму, показывающую доли от целого.
 	Insert a general content placeholder onto the master layout.	Вставить общий заполнитель содержимого на макет образца.
+	Insert a horizontal clustered bar chart.	Вставить горизонтальную линейчатую диаграмму с группировкой.
+	Insert a horizontal stacked bar chart.	Вставить горизонтальную линейчатую диаграмму с накоплением.
 	Insert a learner input control such as text entry, checkbox, or radio.	Вставить элемент ввода для учащегося: поле ввода, флажок или переключатель.
+	Insert a line chart with markers.	Вставить график с маркерами.
 	Insert a new column to the left of the selected cell.	Вставить новый столбец слева от выбранной ячейки.
 	Insert a new column to the right of the selected cell.	Вставить новый столбец справа от выбранной ячейки.
 	Insert a new row above the selected cell.	Вставить новую строку выше выбранной ячейки.
 	Insert a new row below the selected cell.	Вставить новую строку ниже выбранной ячейки.
 	Insert a picture from a file.	Вставить рисунок из файла.
 	Insert a picture placeholder onto the master layout.	Вставить заполнитель рисунка на макет образца.
+	Insert a pie chart showing share of a whole.	Вставить круговую диаграмму, показывающую доли от целого.
 	Insert a results slide to score and report quiz performance.	Вставить слайд результатов для подсчёта и показа итогов теста.
 	Insert a rotary dial bound to a numeric variable.	Вставить поворотный регулятор, связанный с числовой переменной.
 	Insert a scrollable container for tall content.	Вставить прокручиваемый контейнер для длинного содержимого.
@@ -2120,6 +2174,8 @@
 	Insert a text placeholder onto the master layout.	Вставить текстовый заполнитель на макет образца.
 	Insert a variable reference. It shows the variable's value in the preview and the player.	Вставить ссылку на переменную. Значение переменной отобразится в предпросмотре и плеере.
 	Insert a vector icon from the Material Design icon library.	Вставить векторный значок из библиотеки Material Design.
+	Insert a vertical clustered column chart.	Вставить вертикальную столбчатую диаграмму с группировкой.
+	Insert a vertical stacked column chart.	Вставить вертикальную столбчатую диаграмму с накоплением.
 	Insert a video file from your computer onto the slide.	Вставить видеофайл с компьютера на слайд.
 	Insert a video from a file, website, or the media library.	Вставить видео из файла, с сайта или из медиатеки.
 	Insert a video from the course media library.	Вставить видео из медиатеки курса.
@@ -2130,6 +2186,7 @@
 	Insert an audio clip from the course media library.	Вставить аудиоклип из медиатеки курса.
 	Insert an audio file from your computer onto the slide.	Вставить аудиофайл с компьютера на слайд.
 	Insert an audio or video clip on this slide first	Сначала добавьте на этот слайд аудио- или видеоклип
+	Insert an editable data chart onto the slide.	Вставить на слайд редактируемую диаграмму с данными.
 	Insert an image file from your computer onto the slide.	Вставить файл изображения с компьютера на слайд.
 	Insert an image from the course media library.	Вставить изображение из медиатеки курса.
 	Insert an interactive callout marker with a pop-up label.	Вставить интерактивный маркер со всплывающей подписью.
@@ -2140,6 +2197,7 @@
 	Insert below	Вставить снизу
 	Insert blank	Вставить пропуск
 	Insert button	Вставить кнопку
+	Insert chart	Вставить диаграмму
 	Insert dynamic tokens showing the current slide and total count.	Вставить динамические поля с номером текущего слайда и общим числом слайдов.
 	Insert icon	Вставить значок
 	Insert image	Вставить изображение
@@ -2184,6 +2242,7 @@
 	Installed, not connected	Установлено, не подключено
 	Instant	Мгновенно
 	Instant print	Мгновенное фото
+	Integer	Целое число
 	Inter	Inter
 	Inter is always available. Add a .ttf or .otf to use its family in the course.	Шрифт Inter доступен всегда. Добавьте файл .ttf или .otf, чтобы использовать этот шрифт в курсе.
 	Interact with the preview to see why triggers run or skip.	Взаимодействуйте с предпросмотром, чтобы увидеть, почему триггеры срабатывают или пропускаются.
@@ -2333,6 +2392,7 @@
 	Left-right-up arrow	Тройная стрелка
 	Left-up arrow	Стрелка влево и вверх
 	Legacy course setting; choose Stay at the end or Start over to replace it.	Устаревшая настройка курса; выберите «Остаться в конце» или «Начать заново».
+	Legend	Легенда
 	Less	Меньше
 	Less than	Меньше
 	Less than or equal to	Меньше или равно
@@ -2357,6 +2417,7 @@
 	Line	Линия
 	Line Spacing	Межстрочный интервал
 	Line callout	Выноска с линией
+	Line chart	График
 	Linear	Линейная
 	Linear Lesson	Линейный урок
 	Linear gradient	Линейный градиент
@@ -2476,7 +2537,9 @@
 	Maximum 40 bank words reached	Достигнут максимум: 40 слов в банке
 	Maximum 50 answers reached	Достигнут максимум: 50 ответов
 	Maximum cue limit reached	Достигнут лимит реплик
+	Maximum number of categories reached	Достигнуто максимальное число категорий
 	Maximum number of options reached	Достигнуто максимальное число вариантов
+	Maximum number of series reached	Достигнуто максимальное число рядов
 	Maximum of {max} cues reached.	Достигнут максимум реплик ({max}).
 	Meadow	Луг
 	Medal	Медаль
@@ -2517,6 +2580,7 @@
 	Milliseconds the learner has spent in the current scene this session.	Сколько миллисекунд учащийся провёл в текущей сцене за эту сессию.
 	Milliseconds the learner has spent on the current slide this session, over all visits.	Сколько миллисекунд учащийся провёл на текущем слайде за эту сессию (за все посещения).
 	Min	Мин.
+	Min must be smaller than Max	Минимум должен быть меньше максимума
 	Minus	Минус
 	Missing column: {column}	Отсутствует столбец: {column}
 	Missing fonts, not replaced by others: {fonts}	Отсутствующие шрифты, не заменённые другими: {fonts}
@@ -2559,6 +2623,8 @@
 	Move back to start	Вернуть в начало
 	Move backward	Переместить назад
 	Move before the jump	Переместить до перехода
+	Move category down	Опустить категорию
+	Move category up	Поднять категорию
 	Move colour down	Опустить цвет
 	Move colour up	Поднять цвет
 	Move down	Переместить вниз
@@ -2570,6 +2636,8 @@
 	Move on path	Двигать по пути
 	Move resource	Переместить ресурс
 	Move right	Вправо
+	Move series earlier	Переместить ряд ближе к началу
+	Move series later	Переместить ряд ближе к концу
 	Move slide	Переместить слайд
 	Move slide to bank	Переместить слайд в банк
 	Move the playhead inside the clip, not at its end	Переведите указатель времени внутрь клипа, а не в его конец
@@ -2749,6 +2817,8 @@
 	No recent files	Нет недавних файлов
 	No recolour	Без перекраски
 	No removed parts. Use Split at playhead on the timeline, then Remove, to cut this clip.	Удалённых фрагментов нет. Используйте «Разделить на указателе времени» на шкале времени, а затем «Удалить», чтобы вырезать часть клипа.
+	No rows found to paste	Строки для вставки не найдены
+	No rules selected.	Правила не выбраны.
 	No saved templates yet.	Сохранённых шаблонов пока нет.
 	No scenes yet.	Сцен пока нет.
 	No selection groups on this layer yet	На этом слое пока нет групп выбора
@@ -2763,6 +2833,7 @@
 	No target (distractor)	Без цели (лишний элемент)
 	No text found to summarize.	Не найден текст для создания сводки.
 	No text on this slide to sync.	На этом слайде нет текста для синхронизации.
+	No title	Без заголовка
 	No transcript is available for this clip.	Для этого клипа нет расшифровки.
 	No transcription model is installed yet.	Ни одна модель расшифровки пока не установлена.
 	No triggers match the filter.	Подходящие триггеры не найдены.
@@ -2829,6 +2900,8 @@
 	Now	Сейчас
 	Nudge / move clip parts (Shift: larger)	Сдвиг / перемещение частей клипа (с Shift — больше)
 	Number	Число
+	Number Format	Формат чисел
+	Number format	Формат чисел
 	Number of questions	Количество вопросов
 	Number value	Числовое значение
 	Numbered	Нумерованный
@@ -2924,6 +2997,7 @@
 	Open the AI chat panel to work with a connected agent.	Открыть панель чата с AI для работы с подключённым агентом.
 	Open the CourseCraft repository on GitHub.	Открыть репозиторий CourseCraft на GitHub.
 	Open the CourseCraft user guide.	Открыть руководство пользователя CourseCraft.
+	Open the data grid to edit categories, series and values.	Открыть таблицу данных для правки категорий, рядов и значений.
 	Open the question's choices, feedback and scoring.	Открыть варианты, обратную связь и оценивание вопроса.
 	Open the slide's notes in the Notes panel	Открыть заметки слайда на панели «Заметки»
 	Open the start screen and recent projects.	Открыть стартовый экран и недавние проекты.
@@ -3029,10 +3103,14 @@
 	Paste clipboard items using the destination theme formatting.	Вставить элементы из буфера обмена с форматированием целевой темы.
 	Paste clipboard items while keeping their original formatting.	Вставить элементы из буфера обмена с сохранением их исходного форматирования.
 	Paste copied slides into the selected scene.	Вставить скопированные слайды в выбранную сцену.
+	Paste from spreadsheet	Вставить из таблицы
 	Paste layer	Вставить слой
 	Paste only in the browser.	В браузере доступна только вставка текста.
 	Paste only the plain text from the clipboard without formatting.	Вставить из буфера обмена только обычный текст без форматирования.
 	Paste slide	Вставить слайд
+	Paste spreadsheet data first	Сначала вставьте данные из таблицы
+	Paste tab- or comma-separated data from a spreadsheet	Вставьте данные из таблицы, разделённые табуляцией или запятыми
+	Paste tab-separated or CSV rows below, then choose Replace grid	Вставьте ниже строки, разделённые табуляцией, или CSV, затем нажмите «Заменить таблицу»
 	Paste the contents of the clipboard onto the current slide.	Вставить содержимое буфера обмена на текущий слайд.
 	Paste the document, or choose a .docx, .txt or .md file. You'll review the outline before anything is added to the course.	Вставьте текст документа или выберите файл .docx, .txt или .md. Вы сможете проверить структуру курса, прежде чем что-либо будет добавлено.
 	Paste triggers	Вставить триггеры
@@ -3044,6 +3122,9 @@
 	Pasted 1 trigger onto {objects} objects	Вставлен 1 триггер на объекты ({objects})
 	Pasted 1 trigger onto {objects} objects; skipped {skipped} that do not fit here	Вставлен 1 триггер на объекты ({objects}); пропущено неподходящих: {skipped}
 	Pasted as a text box	Вставлено как текстовое поле
+	Pasted grid was trimmed to {cols} series.	Вставленная таблица обрезана до {cols} рядов.
+	Pasted grid was trimmed to {rows} categories and {cols} series.	Вставленная таблица обрезана до {rows} категорий и {cols} рядов.
+	Pasted grid was trimmed to {rows} categories.	Вставленная таблица обрезана до {rows} категорий.
 	Pasted layer	Слой вставлен
 	Pasted {n} layers	Вставлено слоёв: {n}
 	Pasted {pasted} trigger; skipped {skipped} that do not fit here	Вставлен {pasted} триггер; пропущено неподходящих: {skipped}
@@ -3055,6 +3136,7 @@
 	Path	Контур
 	Path Options	Параметры пути
 	Pattern	Узор
+	Patterns	Узоры
 	Pause	Пауза
 	Pause circle	Пауза в круге
 	Pause media	Приостановить медиа
@@ -3134,12 +3216,18 @@
 	Pictures with transparency never become JPEG	Рисунки с прозрачностью никогда не конвертируются в JPEG
 	Picture…	Рисунок…
 	Pie	Сектор
+	Pie and doughnut charts have no axes	У круговых и кольцевых диаграмм нет осей
+	Pie chart	Круговая диаграмма
 	Pin	Булавка
 	Pink	Розовый
 	Pixels	Пиксели
 	Place a question answer	Разместить ответ на вопрос
 	Place a question prompt	Разместить текст вопроса
 	Place the button icon to the left or right of its label.	Разместить значок кнопки слева или справа от подписи.
+	Place the legend above the plot area.	Разместить легенду над областью построения.
+	Place the legend below the plot area.	Разместить легенду под областью построения.
+	Place the legend on the left of the plot area.	Разместить легенду слева от области построения.
+	Place the legend on the right of the plot area.	Разместить легенду справа от области построения.
 	Place the selected icon inside a circular badge.	Поместить выбранный значок в круглую подложку.
 	Place the selected icon inside a rounded square badge.	Поместить выбранный значок в скруглённую квадратную подложку.
 	Place the selected icon inside a square badge.	Поместить выбранный значок в квадратную подложку.
@@ -3203,6 +3291,7 @@
 	Predefined process	Предопределённый процесс
 	Preferences	Настройки
 	Preferences…	Настройки…
+	Prefix	Префикс
 	Preparation	Подготовка
 	Preparing…	Подготовка…
 	Preserve	Сохранять
@@ -3293,6 +3382,10 @@
 	Quit is desktop-only — close the browser tab to quit	Выход доступен только в настольном приложении — просто закройте вкладку браузера
 	Quiz	Тест
 	Quiz result	Результат теста
+	Quiz result: held ({status})	Результат теста: отложен ({status})
+	Quiz result: waiting	Результат теста: ожидание
+	Quiz result: {status}	Результат теста: {status}
+	Quiz score reports right away; pass or fail waits until all rules are met.	Баллы теста передаются сразу; статус «пройдено» или «не пройдено» ждёт выполнения всех правил.
 	Quiz settings	Настройки теста
 	Quiz settings…	Настройки теста…
 	Quote	Цитата
@@ -3445,6 +3538,7 @@
 	Replace captions	Заменить субтитры
 	Replace colour	Заменить цвет
 	Replace file…	Заменить файл…
+	Replace grid	Заменить таблицу
 	Replace image…	Заменить изображение…
 	Replace it	Заменить
 	Replace layers	Заменить слои
@@ -3455,6 +3549,7 @@
 	Replace video…	Заменить видео…
 	Replace with Picture…	Заменить на рисунок…
 	Replace with picture	Заменить на рисунок
+	Replace with single condition	Заменить на одно условие
 	Replace {layers} with this layout? Their current content is replaced. You can undo this.	Заменить {layers} этим макетом? Текущее содержимое будет заменено. Это действие можно отменить.
 	Replaced with picture; custom state text or fill formatting could not be kept.	Заменено на рисунок; оформление текста или заливки пользовательских состояний сохранить не удалось.
 	Replaced with picture; text and custom state formatting could not be kept.	Заменено на рисунок; текст и оформление пользовательских состояний сохранить не удалось.
@@ -3480,6 +3575,7 @@
 	Report a bug or problem with CourseCraft.	Сообщить об ошибке или проблеме в CourseCraft.
 	Report a problem	Сообщить о проблеме
 	Report a problem…	Сообщить о проблеме…
+	Report completion to the LMS only when every selected option is met.	Передавать завершение в LMS только при выполнении всех выбранных условий.
 	Report completion to the LMS when any selected option is met.	Передавать завершение в LMS при выполнении любого из выбранных условий.
 	Report status as	Передавать статус как
 	Reporting to an LMS	Отчёты в LMS
@@ -3506,6 +3602,7 @@
 	Reset size and position	Сбросить размер и положение
 	Reset slide	Сбросить слайд
 	Reset slide to master	Сбросить слайд к образцу
+	Reset text colour	Сбросить цвет текста
 	Reset the default shape.	Сбросить фигуру по умолчанию.
 	Reset the slide canvas zoom to 100%.	Сбросить масштаб холста слайда до 100%.
 	Reset the theme colours, fonts and player bar to the defaults?	Сбросить цвета темы, шрифты и панель плеера к значениям по умолчанию?
@@ -3602,6 +3699,7 @@
 	Round diagonal	Скруглённые углы по диагонали
 	Round same side	Скруглённые углы на одной стороне
 	Round single corner	Скруглённый один угол
+	Round values to whole numbers with thousands separators.	Округлять значения до целых чисел с разделителями разрядов.
 	Round {round}	Раунд {round}
 	Rounded	Скруглённый
 	Rounded Rectangle	Скруглённый прямоугольник
@@ -3742,6 +3840,7 @@
 	Select a button to give it a border	Выберите кнопку, чтобы задать границу
 	Select a cell in a table with at least two columns	Выберите ячейку в таблице, где не менее двух столбцов
 	Select a cell in a table with at least two rows	Выберите ячейку в таблице, где не менее двух строк
+	Select a chart to change its settings	Выберите диаграмму, чтобы изменить её настройки
 	Select a clip first	Сначала выберите клип
 	Select a clip on this timeline first	Сначала выберите клип на этой шкале времени
 	Select a draw slide to change its bank and count	Выберите слайд выборки, чтобы изменить банк и число вопросов
@@ -3829,6 +3928,7 @@
 	Select one audio clip that has its file	Выберите один аудиоклип, у которого есть файл
 	Select one button	Выберите одну кнопку
 	Select one button with an icon	Выберите одну кнопку со значком
+	Select one chart	Выберите одну диаграмму
 	Select one clip	Выберите один клип
 	Select one freeform shape	Выберите одну произвольную фигуру
 	Select one icon	Выберите один значок
@@ -3874,6 +3974,8 @@
 	Sepia	Сепия
 	Sequence	Последовательность
 	Sequential access	Последовательный доступ
+	Series colours	Цвета рядов
+	Series {n}	Ряд {n}
 	Set Lottie playback	Настроить воспроизведение Lottie
 	Set Markers to at least {n}, or the learner can never mark every correct area.	Задайте количество маркеров не меньше {n}, иначе учащийся не сможет отметить все правильные области.
 	Set an answer picture	Задать рисунок ответа
@@ -3886,6 +3988,9 @@
 	Set button border	Задать границу кнопки
 	Set captions	Задать субтитры
 	Set case sensitive	Задать учёт регистра
+	Set chart data	Задать данные диаграммы
+	Set chart options	Задать параметры диаграммы
+	Set chart series color	Задать цвет ряда диаграммы
 	Set comment status	Задать статус комментария
 	Set default shape	Задать фигуру по умолчанию
 	Set drag	Настроить перетаскивание
@@ -4014,6 +4119,7 @@
 	Shift	Shift
 	Short answer	Краткий ответ
 	Short reflection	Короткое отражение
+	Shorten labels that are too long before applying	Сократите слишком длинные подписи перед применением
 	Shorten the text to fit the character limit	Сократите текст, чтобы уложиться в лимит символов
 	Shorter	Короче
 	Show	Показать
@@ -4028,6 +4134,7 @@
 	Show all lines	Показать все линии
 	Show as	Показывать как
 	Show comments	Показать комментарии
+	Show each data value on the chart.	Показывать каждое значение данных на диаграмме.
 	Show findings	Показать замечания
 	Show grid	Показать сетку
 	Show group (editor and player)	Показать группу (в редакторе и плеере)
@@ -4058,6 +4165,7 @@
 	Show slide {slide} in a lightbox	Показать слайд «{slide}» в лайтбоксе
 	Show the choices in a new order each time.	Показывать варианты в новом порядке каждый раз.
 	Show the player bar	Показывать панель плеера
+	Show two decimal places with thousands separators.	Показывать два знака после запятой и разделители разрядов.
 	Show value	Показывать значение
 	Show warnings	Показать предупреждения
 	Show while this layer shows	Показать, пока показан этот слой
@@ -4092,6 +4200,8 @@
 	Skipped {n} images that changed or no longer exist.	Пропущено изображений, которые изменились или были удалены: {n}.
 	Skipped {skipped} files (reached the {max} state limit).	Пропущено файлов: {skipped} (достигнут лимит состояний: {max}).
 	Slate	Сланец
+	Slice colours	Цвета секторов
+	Slice {n}	Сектор {n}
 	Slide	Слайд
 	Slide Base	Базовый слой слайда
 	Slide Layer	Слой слайда
@@ -4153,6 +4263,7 @@
 	Slides in the menu	Слайды в меню
 	Slides panel	Панель «Слайды»
 	Slides viewed	Просмотрено слайдов
+	Slides viewed: {visited} of {needed}	Просмотрено слайдов: {visited} из {needed}
 	Small caps	Малые прописные
 	Small changes to the course's theme.	Небольшие изменения темы курса.
 	Small download; rough word times that the helper then sharpens.	Небольшой размер загрузки; грубые тайминги слов, которые затем уточняет помощник.
@@ -4234,6 +4345,8 @@
 	Square	Квадрат
 	Src	Файл
 	Stack	Стопка
+	Stacked bar chart	Линейчатая диаграмма с накоплением
+	Stacked column chart	Столбчатая диаграмма с накоплением
 	Standard	Стандартный
 	Standard colours	Стандартные цвета
 	Standard layer	Обычный слой
@@ -4312,6 +4425,7 @@
 	Subscript	Подстрочный
 	Subtle	Простые
 	Subtract (-)	Вычесть (-)
+	Suffix	Суффикс
 	Suggest	Предложить
 	Suggest Alt Text	Предложить замещающий текст
 	Suggest a Feature…	Предложить функцию…
@@ -4338,6 +4452,7 @@
 	Swipe navigation is turned off.	Навигация свайпами отключена.
 	Swipe to navigate	Навигация свайпами
 	Switch between three panels.	Переключение между тремя панелями.
+	Switch the selected chart between column, bar, line, pie and doughnut.	Переключить выбранную диаграмму между столбчатой, линейчатой, графиком, круговой и кольцевой.
 	Switch to Feedback Layouts view to edit feedback layer layouts.	Переключиться в режим макетов обратной связи для правки макетов слоёв обратной связи.
 	Switch to Feedback Layouts view to edit question feedback layers.	Переключиться в режим макетов обратной связи для правки слоёв обратной связи вопросов.
 	Switch to Feedback Layouts view to edit quiz feedback layers.	Переключиться в режим макетов обратной связи для правки слоёв обратной связи теста.
@@ -4421,6 +4536,7 @@
 	Text panel	Текстовая панель
 	Text placeholder	Заполнитель текста
 	Text shadow	Тень текста
+	Text size	Размер текста
 	Text size unit	Единицы размера текста
 	Text starts at	Текст начинается с
 	Text style	Стиль текста
@@ -4457,6 +4573,10 @@
 	The bundled player is missing its index.html. Run `cargo xtask build-player` and rebuild the editor.	Во встроенном плеере отсутствует файл index.html. Запустите `cargo xtask build-player` и пересоберите редактор.
 	The button has no border	У кнопки нет границы
 	The caption file for this clip is missing.	Файл субтитров для этого клипа отсутствует.
+	The cells marked in red are not numbers. Leave a cell blank for a gap.	В ячейках, выделенных красным, не числа. Оставьте ячейку пустой для пропуска.
+	The chart data grid was closed because the chart is no longer there.	Таблица данных диаграммы закрыта, так как диаграммы больше нет.
+	The chart data grid was closed because the course changed.	Таблица данных диаграммы закрыта, так как курс изменился.
+	The chart data grid was closed because the course was closed.	Таблица данных диаграммы закрыта, так как курс закрыт.
 	The clipboard has nothing of this kind	В буфере обмена нет ничего подходящего
 	The clipboard holds text only, so it has no formatting	В буфере обмена только текст без форматирования
 	The comment exceeds {n} bytes	Комментарий превышает {n} байт
@@ -4503,6 +4623,7 @@
 	The image couldn't be prepared.	Не удалось подготовить изображение.
 	The image couldn't be read.	Не удалось прочитать изображение.
 	The image file is missing.	Файл изображения отсутствует.
+	The labels marked in red are too long. Shorten them before applying.	Подписи, выделенные красным, слишком длинные. Сократите их перед применением.
 	The learner's name from the LMS (empty when unknown).	Имя учащегося из LMS (пусто, если неизвестно).
 	The learner's score as a percentage (0 to 100).	Баллы учащегося в процентах (от 0 до 100).
 	The learner's score in points.	Баллы учащегося.
@@ -4569,6 +4690,7 @@
 	Theme colour	Цвет темы
 	Theme colours	Цвета темы
 	Theme colours…	Цвета темы…
+	Theme default	По умолчанию в теме
 	Theme pack	Набор тем
 	Theme pack (*.cctheme)	Набор тем (*.cctheme)
 	Theme pack applied: {name}	Применён набор тем: {name}
@@ -4624,6 +4746,7 @@
 	This is a theme pack, not a course. Open it from Design, Themes, Open theme pack.	Это набор тем, а не курс. Откройте его через «Дизайн» — «Темы» — «Открыть набор тем».
 	This is everything that would be shared besides your text.	Это всё, что будет отправлено помимо вашего текста.
 	This is the end of the preview	Конец предпросмотра
+	This label is too long	Эта подпись слишком длинная
 	This language uses a script the bundled font may not draw. The translation will still be saved.	В этом языке используется письменность, которую встроенный шрифт может не отображать. Перевод всё равно будет сохранён.
 	This layer	Этот слой
 	This layer (owner)	Этот слой (владелец)
@@ -4665,6 +4788,7 @@
 	This slide has no text entry to use.	На этом слайде нет поля ввода.
 	This slide has no text to generate a question from.	На этом слайде нет текста, по которому можно создать вопрос.
 	This slide is already the start slide of its scene	Этот слайд уже является начальным слайдом сцены
+	This slide requires videos to be watched before Next, but has no video objects; Next will be unlocked immediately.	На этом слайде перед нажатием «Далее» нужно посмотреть видео, но видеообъектов нет; кнопка «Далее» будет разблокирована сразу.
 	This slide's master does not exist	Образец этого слайда не существует
 	This slot already uses its automatic colour	Этот слот уже использует автоматический цвет
 	This slot requires a colour	Для этого слота нужен цвет
@@ -4955,8 +5079,14 @@
 	VAlign	Верт. выравн.
 	VP9 (WebM)	VP9 (WebM)
 	Value	Значение
+	Value Labels	Подписи значений
+	Value axis	Ось значений
+	Value labels	Подписи значений
 	Variable	Переменная
 	Variable changes	Переменная меняется
+	Variable condition	Условие по переменной
+	Variable condition: met	Условие по переменной: выполнено
+	Variable condition: not met	Условие по переменной: не выполнено
 	Variable name cannot be empty	Имя переменной не может быть пустым
 	Variable name must be 128 characters or fewer	Имя переменной должно содержать не более 128 символов
 	Variable {name}	Переменная {name}
@@ -5048,6 +5178,7 @@
 	Web objects on “{name}”	Веб-объекты на «{name}»
 	Web object…	Веб-объект…
 	Web packages do not report completion to an LMS.	Веб-пакеты не передают сведения о завершении в LMS.
+	Web videos (YouTube or Vimeo) cannot be tracked by When videos are watched and will not hold Next.	Веб-видео (YouTube или Vimeo) нельзя отследить с помощью «После просмотра видео», и они не будут блокировать кнопку «Далее».
 	WebP	WebP
 	WebP keeps transparency	WebP сохраняет прозрачность
 	Webcam recording needs the desktop app	Запись с веб-камеры доступна только в настольном приложении
@@ -5065,6 +5196,8 @@
 	Wheel	Колесо
 	When	Когда
 	When a variable is true	Когда переменная истинна
+	When all rules are met	Когда выполнены все правила
+	When any rule is met	Когда выполнено любое правило
 	When clicked or triggered	По нажатию или триггеру
 	When its timeline ends	По окончании шкалы времени
 	When off, any marker inside a correct area counts as correct.	Если выключено, любой маркер внутри правильной области засчитывается как верный.
@@ -5073,6 +5206,7 @@
 	When started again	При повторном запуске
 	When the course counts as complete is set where you publish it.	Условие завершения курса задаётся при его публикации.
 	When the timeline ends	По окончании шкалы времени
+	When videos are watched	После просмотра видео
 	When {event}	Когда {event}
 	When {event}.	Событие: {event}.
 	Where the course goes when this feedback has finished	Куда переходит курс после показа этой обратной связи
@@ -5206,6 +5340,7 @@
 	choice_text_box_{choice}	choice_text_box_{choice}
 	choice_text_{cid}	choice_text_{cid}
 	comment status	статус комментария
+	completed	завершено
 	completion status	статус завершения
 	condition join	связка условий
 	contains	содержит
@@ -5227,6 +5362,7 @@
 	equals (ignore case)	равно (без учёта регистра)
 	exceeds limit	превышает лимит
 	f-{launch_seq}	f-{launch_seq}
+	failed	не пройдено
 	false	ложь
 	font weight	насыщенность шрифта
 	from the neighbouring cell	из соседней ячейки
@@ -5241,6 +5377,7 @@
 	i. ii. iii.	i. ii. iii.
 	in progress	в процессе
 	in use	используется
+	incomplete	не завершено
 	is	равно
 	is not	не равно
 	it uses a slide master of its own	он использует собственный образец слайдов
@@ -5261,6 +5398,7 @@
 	not ({condition})	не ({condition})
 	not attempted	не начато
 	not decided	не определено
+	not met	не выполнено
 	not reported	не передано
 	numeric_condition_{idx}	numeric_condition_{idx}
 	object position	положение объекта
@@ -5269,6 +5407,7 @@
 	option{n}	option{n}
 	pair_left_{pair_id}	pair_left_{pair_id}
 	pair_right_{pair_id}	pair_right_{pair_id}
+	passed	пройдено
 	playing one media object in the editor	воспроизведение одного медиаобъекта в редакторе
 	previous slide	предыдущему слайду
 	progress body	данные прогресса
@@ -5325,6 +5464,7 @@
 	true	истина
 	video_editor_thumb_{idx}_{ms}	video_editor_thumb_{idx}_{ms}
 	visited	посещено
+	waiting	ожидание
 	web/<name>	web/<name>
 	word_bank_distractor_{idx}	word_bank_distractor_{idx}
 	xAPI (Tin Can)	xAPI (Tin Can)
@@ -5544,6 +5684,7 @@
 	{variable} does not equal {value}	{variable} не равно {value}
 	{variable} equals (ignore case) {value}	{variable} равно {value} (без учёта регистра)
 	{variable} equals {value}	{variable} равно {value}
+	{visited}/{required} slides	{visited}/{required} слайдов
 	{weight} px	{weight} px
 	{what}; clip length unknown	{what}; длина клипа неизвестна
 	{what}; clip length {length}	{what}; длина клипа {length}
@@ -5570,6 +5711,10 @@
 @id	button.set_icon	Оформить значок кнопки
 @id	button.set_outline	Задать границу кнопки
 @id	certificate.insert	Слайд с сертификатом
+@id	chart.insert	Вставить диаграмму
+@id	chart.set_data	Задать данные диаграммы
+@id	chart.set_options	Задать параметры диаграммы
+@id	chart.set_series_color	Задать цвет ряда диаграммы
 @id	comment.add	Добавить комментарий
 @id	comment.delete	Удалить комментарий
 @id	comment.reply	Ответить на комментарий
@@ -5850,6 +5995,7 @@
 @msg	"{category}" is not an icon category	«{category}» — не категория значков
 @msg	"{layout}" is not a layout	«{layout}» — не макет
 @msg	"{name}" is not in the icon library	«{name}» нет в библиотеке значков
+@msg	Charts can't be placed on a slide master.	Диаграммы нельзя размещать на образце слайдов.
 @msg	`{key}` is too long	Значение `{key}` слишком длинное
 @msg	`{key}` must be a colour like #RRGGBB	Значение `{key}` должно быть цветом в формате #RRGGBB
 @msg	`{key}` must be a finite number	Значение `{key}` должно быть конечным числом
@@ -6029,4 +6175,4 @@ timeline target	this layer	шкала времени этого слоя
 timeline target	timeline	шкала времени
 verb	Format	Форматировать
 verb	Open…	Открыть…
-# end-of-catalog 6017
+# end-of-catalog 6163

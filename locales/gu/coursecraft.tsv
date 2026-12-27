@@ -25,6 +25,7 @@
 	"{family}" is used by text in this course. Removing it leaves that text in Inter. Remove it anyway?	આ કોર્સમાં લખાણ માટે “{family}” વપરાયેલ છે. તેને દૂર કરવાથી તે લખાણ Inter માં દેખાશે. તેમ છતાં દૂર કરવો છે?
 	"{t}"	"{t}"
 	# Safety\n## Welcome\n- Keep exits clear\n- Know the alarm sound\n> Point at the nearest exit.\n## Quiz\n? What do you do when the alarm sounds?\n[x] Leave by the nearest exit\n[ ] Wait for an email	# સુરક્ષા\n## સ્વાગત\n- બહાર નીકળવાના રસ્તા ખુલ્લા રાખો\n- અલાર્મનો અવાજ ઓળખો\n> સૌથી નજીકના બહાર નીકળવાના રસ્તા તરફ ઇશારો કરો.\n## ક્વિઝ\n? અલાર્મ વાગે ત્યારે તમે શું કરો?\n[x] સૌથી નજીકના રસ્તાથી બહાર નીકળો\n[ ] ઇમેઇલની રાહ જુઓ
+	% of slides	% સ્લાઇડ
 	%Course.SlideNumber%	%Course.SlideNumber%
 	%Course.SlideNumber% / %Course.TotalSlides%	%Course.SlideNumber% / %Course.TotalSlides%
 	%name% references are read aloud literally, because speech is made once.	%name% રેફરન્સ જેમ લખ્યા છે તેમ જ મોટેથી વંચાશે, કારણ કે અવાજ એક જ વાર બને છે.
@@ -37,6 +38,7 @@
 	(a) (b) (c)	(a) (b) (c)
 	(i) (ii) (iii)	(i) (ii) (iii)
 	(none)	(કંઈ નહીં)
+	({needed} of {total} slides)	({total} માંથી {needed} સ્લાઇડ)
 	+ Add	+ ઉમેરો
 	+ Add answer	+ જવાબ ઉમેરો
 	+ Add choice	+ વિકલ્પ ઉમેરો
@@ -124,6 +126,8 @@
 	A calm corporate look: deep blue green, a slim side rail and quiet panels.	શાંત કોર્પોરેટ દેખાવ: ઘેરો વાદળી-લીલો રંગ, પાતળી સાઇડ રેલ અને સાદી પૅનલો.
 	A calm look for long courses. 	લાંબા કોર્સ માટે શાંત દેખાવ. 
 	A calm look for short courses.	ટૂંકા કોર્સ માટે શાંત દેખાવ.
+	A chart must have at least one category	ચાર્ટમાં ઓછામાં ઓછી એક કૅટેગરી હોવી જોઈએ
+	A chart must have at least one series	ચાર્ટમાં ઓછામાં ઓછી એક સિરીઝ હોવી જોઈએ
 	A click trigger on a video turns off its built-in click-to-pause. Use Play/pause media to keep it.	વિડિયો પર ક્લિક ટ્રિગર મૂકવાથી તેનું ક્લિક કરીને થોભાવવાનું બંધ થાય છે. તે રાખવા “મીડિયા ચલાવો/થોભાવો” વાપરો.
 	A countdown that fires triggers.	ટ્રિગર ચલાવતું કાઉન્ટડાઉન.
 	A course from a SCORM 1.2 or 2004 .zip package.	SCORM 1.2 કે 2004 .zip પૅકેજમાંથી કોર્સ.
@@ -269,6 +273,7 @@
 	Add at least one slide to the outline	રૂપરેખામાં ઓછામાં ઓછી એક સ્લાઇડ ઉમેરો
 	Add at least two terms to sort	ગોઠવવા ઓછામાં ઓછા બે શબ્દ ઉમેરો
 	Add captions from a WebVTT or SRT file.	WebVTT કે SRT ફાઇલમાંથી કૅપ્શન ઉમેરો.
+	Add category	કૅટેગરી ઉમેરો
 	Add colour	રંગ ઉમેરો
 	Add comment	ટિપ્પણી ઉમેરો
 	Add cue	ક્યૂ ઉમેરો
@@ -300,6 +305,7 @@
 	Add question at cue	ક્યૂ પર સવાલ ઉમેરો
 	Add question here	અહીં સવાલ ઉમેરો
 	Add resource	રિસોર્સ ઉમેરો
+	Add series	સિરીઝ ઉમેરો
 	Add slides	સ્લાઇડ ઉમેરો
 	Add something to this layer	આ લેયર પર કંઈક ઉમેરો
 	Add something to this slide	આ સ્લાઇડમાં કંઈક ઉમેરો
@@ -389,6 +395,7 @@
 	All or nothing	બધું અથવા કંઈ નહીં
 	All reviewers	બધા રિવ્યૂઅર
 	All rounds	બધા રાઉન્ડ
+	All rules required	બધા નિયમો જરૂરી
 	All shapes	બધા આકારો
 	All slides ({total})	બધી સ્લાઇડ ({total})
 	All statuses	બધી સ્થિતિ
@@ -435,6 +442,7 @@
 	An API endpoint	API એન્ડપોઇન્ટ
 	An editorial look: serif headings, warm paper, fine rules and wide margins.	એડિટોરિયલ દેખાવ: સેરિફ મથાળાં, હૂંફાળો કાગળ જેવો રંગ, પાતળી લીટીઓ અને પહોળા માર્જિન.
 	An empty slide with no placeholders.	પ્લેસહોલ્ડર વિનાની ખાલી સ્લાઇડ.
+	An explicit Complete course trigger still reports immediately and overrides these rules.	સીધું “કોર્સ પૂરો કરો” ટ્રિગર હજી પણ તરત જ રિપોર્ટ મોકલે છે અને આ નિયમોથી ઉપર રહે છે.
 	An https:// address, a YouTube, Vimeo, or Google Drive link, or <iframe> embed code. Plays only in the published course (not on the editor canvas or in Preview).	https:// સરનામું, YouTube, Vimeo કે Google Drive લિંક, અથવા <iframe> એમ્બેડ કોડ. ફક્ત પબ્લિશ કરેલા કોર્સમાં જ ચાલે છે (એડિટર કૅનવાસ કે પ્રીવ્યૂમાં નહીં).
 	An object inside a scrolling panel cannot be linked	સ્ક્રોલિંગ પૅનલની અંદરનો ઑબ્જેક્ટ લિંક કરી શકાતો નથી
 	Angle	ખૂણો
@@ -453,11 +461,13 @@
 	Any	કોઈ પણ
 	Any choice	કોઈ પણ વિકલ્પ
 	Any of	આમાંથી કોઈ
+	Any rule completes	કોઈ પણ એક નિયમ પૂરતો છે
 	Any state	કોઈ પણ સ્ટેટ
 	Any state change	સ્ટેટમાં કોઈ પણ ફેરફાર
 	Anywhere on slide	સ્લાઇડ પર ગમે ત્યાં
 	Appear	દેખાય
 	Appearance	દેખાવ
+	Append a percent sign after each value.	દરેક કિંમત પછી ટકાનું ચિહ્ન (%) ઉમેરો.
 	Applies to the selected object.	પસંદ કરેલા ઑબ્જેક્ટ પર લાગુ થાય છે.
 	Applies to the transcription models below and the Kokoro voice. Takes effect the next time a model is loaded.	નીચેના ટ્રાન્સક્રિપ્શન મૉડલ અને Kokoro અવાજ પર લાગુ થાય છે. આગલી વાર મૉડલ લોડ થાય ત્યારે અસર થશે.
 	Applies to {count} selected objects. A field left empty keeps each object's own value.	પસંદ કરેલા {count} ઑબ્જેક્ટ પર લાગુ થાય છે. ખાલી રાખેલા ફીલ્ડમાં દરેક ઑબ્જેક્ટની પોતાની કિંમત રહે છે.
@@ -562,6 +572,7 @@
 	Autostart	ઑટોસ્ટાર્ટ
 	Available in the desktop app	ડેસ્કટૉપ ઍપમાં ઉપલબ્ધ
 	Awards a printable completion certificate.	છાપી શકાય તેવું પૂર્ણતાનું સર્ટિફિકેટ આપે છે.
+	Axes	ઍક્સિસ
 	B	B
 	BCP 47, for example fr or pt-BR	BCP 47, જેમ કે fr કે pt-BR
 	BRIDGE-WARNING	BRIDGE-WARNING
@@ -582,6 +593,7 @@
 	Bank	બેંક
 	Bank slides	બેંકની સ્લાઇડ
 	Bar	બાર
+	Bar chart	બાર ચાર્ટ
 	Base	બેઝ
 	Base URL	બેઝ URL
 	Base layer	બેઝ લેયર
@@ -729,6 +741,9 @@
 	Capture a screenshot and insert it onto the slide.	સ્ક્રીનશૉટ લઈને સ્લાઇડ પર દાખલ કરો.
 	Card	કાર્ડ
 	Case sensitive	કૅપિટલ-નાના અક્ષર જુદા ગણો
+	Category	કૅટેગરી
+	Category axis	કૅટેગરી ઍક્સિસ
+	Category {n}	કૅટેગરી {n}
 	Cell	સેલ
 	Cell Margins	સેલના માર્જિન
 	Cell Size	સેલનું કદ
@@ -777,6 +792,12 @@
 	Character Spacing	અક્ષર-અંતર
 	Character code (hex)	અક્ષર કોડ (hex)
 	Characters	કૅરેક્ટર
+	Chart	ચાર્ટ
+	Chart Tools	ચાર્ટ ટૂલ્સ
+	Chart Type	ચાર્ટનો પ્રકાર
+	Chart data	ચાર્ટ ડેટા
+	Chart type	ચાર્ટનો પ્રકાર
+	Charts can't be flipped.	ચાર્ટ પલટાવી શકાતા નથી.
 	Chat only — this panel never edits your course. Use Connect an AI Agent… for automated edits.	માત્ર ચૅટ — આ પૅનલ તમારા કોર્સમાં કોઈ ફેરફાર કરતું નથી. ઑટોમેટિક ફેરફાર માટે “AI એજન્ટ કનેક્ટ કરો…” વાપરો.
 	Check "Include technical details" above to preview or share them	પ્રીવ્યૂ કે શેર કરવા ઉપર “ટેક્નિકલ વિગતો સામેલ કરો” ટિક કરો
 	Check Course	કોર્સ તપાસો
@@ -843,6 +864,7 @@
 	Choose at most 20 drop targets.	વધુમાં વધુ 20 ડ્રૉપ ટાર્ગેટ પસંદ કરો.
 	Choose file…	ફાઇલ પસંદ કરો…
 	Choose folder…	ફોલ્ડર પસંદ કરો…
+	Choose how values and axis ticks are formatted.	કિંમત અને ઍક્સિસના આંકડા કેવી રીતે દેખાય તે પસંદ કરો.
 	Choose image…	ઇમેજ પસંદ કરો…
 	Choose or create heading and body font pairs for this theme.	આ થીમ માટે મથાળાં અને મુખ્ય લખાણની ફૉન્ટ જોડી પસંદ કરો કે બનાવો.
 	Choose or customise the colour palette for this theme.	આ થીમની કલર પૅલેટ પસંદ કરો કે બદલો.
@@ -862,6 +884,7 @@
 	Choose the object to drag	ખેંચવાનો ઑબ્જેક્ટ પસંદ કરો
 	Choose when the learner sees playback controls on this video.	શીખનારને આ વિડિયો પર પ્લેબૅક કંટ્રોલ ક્યારે દેખાય તે પસંદ કરો.
 	Choose where each drag item belongs.	દરેક ડ્રૅગ આઇટમ ક્યાં મૂકવાની છે તે પસંદ કરો.
+	Choose where the legend appears, or hide it.	લેજન્ડ ક્યાં દેખાય તે પસંદ કરો અથવા છુપાવો.
 	Choose whether points are awarded by question or by choice.	પૉઇન્ટ સવાલ દીઠ મળે કે વિકલ્પ દીઠ, તે પસંદ કરો.
 	Choose whether the question shows feedback by question, choice, or none.	સવાલમાં ફીડબેક સવાલ દીઠ, વિકલ્પ દીઠ કે બિલકુલ નહીં, તે પસંદ કરો.
 	Choose whether the video plays automatically or when clicked.	વિડિયો આપોઆપ ચાલે કે ક્લિક કરવાથી, તે પસંદ કરો.
@@ -878,6 +901,7 @@
 	Claude Desktop	Claude Desktop
 	Clear	સાફ કરો
 	Clear Formatting	ફૉર્મેટિંગ સાફ કરો
+	Clear background	બૅકગ્રાઉન્ડ સાફ કરો
 	Clear filter	ફિલ્ટર સાફ કરો
 	Clear filters	ફિલ્ટર સાફ કરો
 	Clear text formatting	લખાણ ફૉર્મેટિંગ સાફ કરો
@@ -904,6 +928,7 @@
 	Click to select referenced slide/object	ઉલ્લેખિત સ્લાઇડ/ઑબ્જેક્ટ પસંદ કરવા ક્લિક કરો
 	Click to select the referenced slide and object	ઉલ્લેખિત સ્લાઇડ અને ઑબ્જેક્ટ પસંદ કરવા ક્લિક કરો
 	Click to view error history	ભૂલનો ઇતિહાસ જોવા ક્લિક કરો
+	Clicked Next: Next is locked until all videos on this slide are watched.	આગળ પર ક્લિક કર્યું: આ સ્લાઇડના બધા વિડિયો જોવાઈ જાય ત્યાં સુધી આગળ લૉક રહેશે.
 	Clicked Next: Next is locked.	આગળ પર ક્લિક કર્યું: આગળ લૉક છે.
 	Clip	ક્લિપ
 	Clipboard	ક્લિપબોર્ડ
@@ -966,6 +991,7 @@
 	Colours and fonts only	માત્ર રંગ અને ફૉન્ટ
 	Colours and fonts only brings no templates	માત્ર રંગ અને ફૉન્ટમાં ટેમ્પ્લેટ આવતાં નથી
 	Column	કૉલમ
+	Column chart	કૉલમ ચાર્ટ
 	Column gap	કૉલમ વચ્ચેની જગ્યા
 	Column width	કૉલમની પહોળાઈ
 	Columns	કૉલમ
@@ -999,8 +1025,8 @@
 	Completed	પૂરું
 	Completed / Failed	પૂરું / ફેલ
 	Completed / Incomplete	પૂરું / અધૂરું
-	CompletedOrPassed	CompletedOrPassed
 	Completion	પૂર્ણતા
+	Completion rules	પૂર્ણતાના નિયમો
 	Completion triggers are always active	પૂર્ણતા ટ્રિગર હંમેશાં ચાલુ રહે છે
 	Compression	કમ્પ્રેશન
 	Condition	શરત
@@ -1072,6 +1098,7 @@
 	Correct1	સાચું1
 	Could not add the recording to the slide.	રેકોર્ડિંગ સ્લાઇડમાં ઉમેરી શકાયું નહીં.
 	Could not allocate temporary video file.	કામચલાઉ વિડિયો ફાઇલ ફાળવી શકાઈ નહીં.
+	Could not apply chart data.	ચાર્ટ ડેટા લાગુ કરી શકાયો નહીં.
 	Could not apply edit: {reason}	ફેરફાર લાગુ કરી શકાયો નહીં: {reason}
 	Could not apply the bullets. Check the values.	બુલેટ લાગુ કરી શકાયા નહીં. વિગતો તપાસો.
 	Could not clear captions.	કૅપ્શન સાફ કરી શકાયા નહીં.
@@ -1257,6 +1284,7 @@
 	Dashed	ડૅશવાળી
 	Dashed border	ડૅશવાળી બોર્ડર
 	Dashes	ડૅશ
+	Data	ડેટા
 	Decagon	દશકોણ
 	Decimal	દશાંશ
 	Decision	નિર્ણય
@@ -1280,6 +1308,7 @@
 	Delete Captions	કૅપ્શન કાઢી નાખો
 	Delete Column	કૉલમ કાઢી નાખો
 	Delete Row	હરોળ કાઢી નાખો
+	Delete category	કૅટેગરી કાઢી નાખો
 	Delete column	કૉલમ કાઢી નાખો
 	Delete comment	ટિપ્પણી કાઢી નાખો
 	Delete cue	ક્યૂ કાઢી નાખો
@@ -1299,6 +1328,7 @@
 	Delete scene	સીન કાઢી નાખો
 	Delete selected objects or the selected part of a clip	પસંદ કરેલા ઑબ્જેક્ટ કે ક્લિપનો પસંદ કરેલો ભાગ કાઢી નાખો
 	Delete selection	પસંદ કરેલો ભાગ કાઢી નાખો
+	Delete series	સિરીઝ કાઢી નાખો
 	Delete slide	સ્લાઇડ કાઢી નાખો
 	Delete state	સ્ટેટ કાઢી નાખો
 	Delete state item	સ્ટેટ આઇટમ કાઢી નાખો
@@ -1365,6 +1395,13 @@
 	Dismiss	હટાવો
 	Display	ડિસ્પ્લે
 	Display and scoring	ડિસ્પ્લે અને સ્કોરિંગ
+	Display the chart as a doughnut chart.	ચાર્ટને ડોનટ ચાર્ટ તરીકે બતાવો.
+	Display the chart as a pie chart.	ચાર્ટને પાઇ ચાર્ટ તરીકે બતાવો.
+	Display the chart as horizontal clustered bars.	ચાર્ટને આડા ક્લસ્ટર્ડ બાર તરીકે બતાવો.
+	Display the chart as horizontal stacked bars.	ચાર્ટને આડા સ્ટૅક્ડ બાર તરીકે બતાવો.
+	Display the chart as lines with markers.	ચાર્ટને માર્કરવાળી લાઇન તરીકે બતાવો.
+	Display the chart as vertical clustered columns.	ચાર્ટને ઊભા ક્લસ્ટર્ડ કૉલમ તરીકે બતાવો.
+	Display the chart as vertical stacked columns.	ચાર્ટને ઊભા સ્ટૅક્ડ કૉલમ તરીકે બતાવો.
 	Displays quiz score, pass/fail status, and review controls.	ક્વિઝ સ્કોર, પાસ/ફેલ સ્થિતિ અને રિવ્યૂ કંટ્રોલ બતાવે છે.
 	Dissolve	ડિઝૉલ્વ
 	Dissolve in	ધીમે ધીમે દેખાય
@@ -1404,6 +1441,7 @@
 	Double vertical line arrow	ઉપર-નીચેનું લીટી તીર
 	Double wave	બેવડી લહેર
 	Double-bent line callout	બેવડી વળેલી લીટી કૉલઆઉટ
+	Doughnut chart	ડોનટ ચાર્ટ
 	Down	દબાવેલું
 	Down arrow	નીચે તીર
 	Down arrow callout	નીચે તીર કૉલઆઉટ
@@ -1445,6 +1483,7 @@
 	Draw an invisible clickable area on the slide.	સ્લાઇડ પર ન દેખાતો ક્લિક કરી શકાય તેવો વિસ્તાર દોરો.
 	Draw an oval invisible clickable hotspot.	અંડાકાર, ન દેખાતો ક્લિક કરી શકાય તેવો હૉટસ્પૉટ દોરો.
 	Draw borders	બોર્ડર દોરો
+	Draw distinct patterns on bars to help people who cannot tell the colours apart.	જે લોકો રંગો વચ્ચેનો તફાવત પારખી શકતા નથી તેમની મદદ માટે બાર પર અલગ પૅટર્ન દોરો.
 	Draw edges on the selected cell, or on the whole table, with the pen.	પેનથી પસંદ કરેલા સેલ કે આખા ટેબલની કિનારી દોરો.
 	Draw from this bank	આ બેંકમાંથી ડ્રૉ કરો
 	Draw properties	ડ્રૉ પ્રોપર્ટીઝ
@@ -1486,6 +1525,7 @@
 	Ease out	ઇઝ આઉટ
 	Easing	ઇઝિંગ
 	Edit	એડિટ
+	Edit Data…	ડેટા એડિટ કરો…
 	Edit Layout	લેઆઉટ એડિટ કરો
 	Edit Master	માસ્ટર એડિટ કરો
 	Edit Points	પૉઇન્ટ એડિટ કરો
@@ -1496,6 +1536,7 @@
 	Edit Theme	થીમ એડિટ કરો
 	Edit audio…	ઑડિયો એડિટ કરો…
 	Edit cue point	ક્યૂ પૉઇન્ટ એડિટ કરો
+	Edit data…	ડેટા એડિટ કરો…
 	Edit glossary entry	શબ્દાવલિની એન્ટ્રી એડિટ કરો
 	Edit hotspot	હૉટસ્પૉટ એડિટ કરો
 	Edit parent	પેરન્ટ એડિટ કરો
@@ -1528,6 +1569,7 @@
 	Elastic	ઇલાસ્ટિક
 	Elbow	કોણીવાળું
 	Elbow connector	કોણીવાળું કનેક્ટર
+	Elements	ભાગો
 	ElevenLabs	ElevenLabs
 	Ellipse	લંબગોળ
 	Ellipsis	એલિપ્સિસ
@@ -1556,6 +1598,8 @@
 	Endpoint URL	એન્ડપોઇન્ટ URL
 	Enter a duration from 0.1 to 86400 seconds	0.1 થી 86400 સેકન્ડ વચ્ચેનો સમયગાળો લખો
 	Enter a layer name	લેયરનું નામ લખો
+	Enter a number or leave blank for Auto	નંબર લખો અથવા ઑટો માટે ખાલી છોડો
+	Enter a number or leave blank for a gap	નંબર લખો અથવા ગૅપ માટે ખાલી છોડો
 	Enter a prompt first	પહેલાં પ્રૉમ્પ્ટ લખો
 	Enter a state name	સ્ટેટનું નામ લખો
 	Enter a unique variable name	અલગ વેરિએબલ નામ લખો
@@ -1623,7 +1667,7 @@
 	Expand scenes	સીન ખોલો
 	Expand section	સેક્શન ખોલો
 	Expand weights for {family}	{family} ના વેઇટ ખોલો
-	Expected slide '{expected_slide}', got '{restored_slide}' (variables match: {variables_match}, answers match: {answers_match}).	'{expected_slide}' સ્લાઇડની અપેક્ષા હતી, '{restored_slide}' મળી (વેરિએબલ મેળ: {variables_match}, જવાબ મેળ: {answers_match}).
+	Expected slide '{expected_slide}', got '{restored_slide}' (variables match: {variables_match}, answers match: {answers_match}, held quiz match: {held_quiz_match}, all reported match: {all_reported_match}).	'{expected_slide}' સ્લાઇડની અપેક્ષા હતી, '{restored_slide}' મળી (વેરિએબલ મેળ: {variables_match}, જવાબ મેળ: {answers_match}, અટકાવેલ ક્વિઝ મેળ: {held_quiz_match}, બધા રિપોર્ટ મેળ: {all_reported_match}).
 	Explore an example	ઉદાહરણ જુઓ
 	Explore built-in sample courses	બિલ્ટ-ઇન નમૂના કોર્સ જુઓ
 	Explosion 1	ધડાકો 1
@@ -1745,6 +1789,7 @@
 	Fits width to text. Turn on wrap or drag a side handle for fixed width.	પહોળાઈ લખાણ પ્રમાણે થાય છે. સ્થિર પહોળાઈ માટે રૅપ ચાલુ કરો કે બાજુનું હૅન્ડલ ખેંચો.
 	Five dated points open details.	પાંચ તારીખવાળા પૉઇન્ટ વિગતો ખોલે છે.
 	Fix Spelling and Grammar	જોડણી અને વ્યાકરણ સુધારો
+	Fix invalid numbers before applying	લાગુ કરતાં પહેલાં ખોટા નંબર સુધારો
 	Fix the first one	પહેલી સુધારો
 	Fix the problems above first	પહેલાં ઉપરની સમસ્યાઓ સુધારો
 	Fix the problems listed above first	પહેલાં ઉપરની સમસ્યાઓ સુધારો
@@ -1802,6 +1847,7 @@
 	Format Painter	ફૉર્મેટ પેઇન્ટર
 	Format button icon	બટન આઇકન ફૉર્મેટ કરો
 	Format icon	આઇકન ફૉર્મેટ કરો
+	Format numbers automatically based on their size.	નંબરની કિંમત પ્રમાણે તેને આપોઆપ ફૉર્મેટ કરો.
 	Format painter	ફૉર્મેટ પેઇન્ટર
 	Format table cells	ટેબલ સેલ ફૉર્મેટ કરો
 	Format the first row as a header.	પહેલી હરોળને હેડર તરીકે ફૉર્મેટ કરો.
@@ -1931,6 +1977,7 @@
 	Height	ઊંચાઈ
 	Help	મદદ
 	Help action button	મદદ ઍક્શન બટન
+	Helps people who cannot tell the colours apart	જે લોકો રંગો વચ્ચેનો તફાવત પારખી શકતા નથી તેમની મદદ કરે છે
 	Heptagon	સપ્તકોણ
 	Hex	હેક્સ
 	Hexagon	ષટ્કોણ
@@ -1952,6 +1999,7 @@
 	Hide objects on the base layer	બેઝ લેયરના ઑબ્જેક્ટ છુપાવો
 	Hide other layers	બીજાં લેયર છુપાવો
 	Hide placeholder	પ્લેસહોલ્ડર છુપાવો
+	Hide the chart legend.	ચાર્ટનું લેજન્ડ છુપાવો.
 	Hide this layer	આ લેયર છુપાવો
 	Hide while this layer shows	આ લેયર દેખાય ત્યારે છુપાવો
 	Hide {layer}	{layer} છુપાવો
@@ -1989,6 +2037,7 @@
 	How this slide comes in.	આ સ્લાઇડ કેવી રીતે આવે.
 	How to install	ઇન્સ્ટૉલ કેવી રીતે કરવું
 	How to rewrite the selected text	પસંદ કરેલું લખાણ કેવી રીતે ફરીથી લખવું
+	How values appear on the chart	ચાર્ટ પર કિંમત કેવી રીતે દેખાય
 	Hue	રંગછટા
 	Hyperlink	હાઇપરલિંક
 	Hyperlink…	હાઇપરલિંક…
@@ -2101,14 +2150,19 @@
 	Insert a checkbox control for learner selections.	શીખનારની પસંદગી માટે ચેકબૉક્સ દાખલ કરો.
 	Insert a completion certificate slide for learners.	શીખનાર માટે પૂર્ણતાના સર્ટિફિકેટની સ્લાઇડ દાખલ કરો.
 	Insert a content placeholder onto the selected layout.	પસંદ કરેલા લેઆઉટ પર સામગ્રી પ્લેસહોલ્ડર દાખલ કરો.
+	Insert a doughnut chart showing share of a whole.	કુલનો ભાગ બતાવતો ડોનટ ચાર્ટ દાખલ કરો.
 	Insert a general content placeholder onto the master layout.	માસ્ટર લેઆઉટ પર સામાન્ય સામગ્રી પ્લેસહોલ્ડર દાખલ કરો.
+	Insert a horizontal clustered bar chart.	આડો ક્લસ્ટર્ડ બાર ચાર્ટ દાખલ કરો.
+	Insert a horizontal stacked bar chart.	આડો સ્ટૅક્ડ બાર ચાર્ટ દાખલ કરો.
 	Insert a learner input control such as text entry, checkbox, or radio.	શીખનારના ઇનપુટ માટે લખાણ એન્ટ્રી, ચેકબૉક્સ કે રેડિયો જેવું કંટ્રોલ દાખલ કરો.
+	Insert a line chart with markers.	માર્કરવાળો લાઇન ચાર્ટ દાખલ કરો.
 	Insert a new column to the left of the selected cell.	પસંદ કરેલા સેલની ડાબે નવી કૉલમ દાખલ કરો.
 	Insert a new column to the right of the selected cell.	પસંદ કરેલા સેલની જમણે નવી કૉલમ દાખલ કરો.
 	Insert a new row above the selected cell.	પસંદ કરેલા સેલની ઉપર નવી હરોળ દાખલ કરો.
 	Insert a new row below the selected cell.	પસંદ કરેલા સેલની નીચે નવી હરોળ દાખલ કરો.
 	Insert a picture from a file.	ફાઇલમાંથી ચિત્ર દાખલ કરો.
 	Insert a picture placeholder onto the master layout.	માસ્ટર લેઆઉટ પર ચિત્ર પ્લેસહોલ્ડર દાખલ કરો.
+	Insert a pie chart showing share of a whole.	કુલનો ભાગ બતાવતો પાઇ ચાર્ટ દાખલ કરો.
 	Insert a results slide to score and report quiz performance.	ક્વિઝનો સ્કોર અને પરિણામ બતાવવા પરિણામ સ્લાઇડ દાખલ કરો.
 	Insert a rotary dial bound to a numeric variable.	નંબર વેરિએબલ સાથે જોડાયેલું ફેરવવાનું ડાયલ દાખલ કરો.
 	Insert a scrollable container for tall content.	ઊંચી સામગ્રી માટે સ્ક્રોલ થતું કન્ટેનર દાખલ કરો.
@@ -2120,6 +2174,8 @@
 	Insert a text placeholder onto the master layout.	માસ્ટર લેઆઉટ પર લખાણ પ્લેસહોલ્ડર દાખલ કરો.
 	Insert a variable reference. It shows the variable's value in the preview and the player.	વેરિએબલ રેફરન્સ દાખલ કરો. તે પ્રીવ્યૂ અને પ્લેયરમાં વેરિએબલની કિંમત બતાવે છે.
 	Insert a vector icon from the Material Design icon library.	Material Design આઇકન લાઇબ્રેરીમાંથી વેક્ટર આઇકન દાખલ કરો.
+	Insert a vertical clustered column chart.	ઊભો ક્લસ્ટર્ડ કૉલમ ચાર્ટ દાખલ કરો.
+	Insert a vertical stacked column chart.	ઊભો સ્ટૅક્ડ કૉલમ ચાર્ટ દાખલ કરો.
 	Insert a video file from your computer onto the slide.	તમારા કમ્પ્યુટરમાંથી વિડિયો ફાઇલ સ્લાઇડ પર દાખલ કરો.
 	Insert a video from a file, website, or the media library.	ફાઇલ, વેબસાઇટ કે મીડિયા લાઇબ્રેરીમાંથી વિડિયો દાખલ કરો.
 	Insert a video from the course media library.	કોર્સની મીડિયા લાઇબ્રેરીમાંથી વિડિયો દાખલ કરો.
@@ -2130,6 +2186,7 @@
 	Insert an audio clip from the course media library.	કોર્સની મીડિયા લાઇબ્રેરીમાંથી ઑડિયો ક્લિપ દાખલ કરો.
 	Insert an audio file from your computer onto the slide.	તમારા કમ્પ્યુટરમાંથી ઑડિયો ફાઇલ સ્લાઇડ પર દાખલ કરો.
 	Insert an audio or video clip on this slide first	પહેલાં આ સ્લાઇડ પર ઑડિયો કે વિડિયો ક્લિપ દાખલ કરો
+	Insert an editable data chart onto the slide.	સ્લાઇડ પર એડિટ કરી શકાય એવો ડેટા ચાર્ટ દાખલ કરો.
 	Insert an image file from your computer onto the slide.	તમારા કમ્પ્યુટરમાંથી ઇમેજ ફાઇલ સ્લાઇડ પર દાખલ કરો.
 	Insert an image from the course media library.	કોર્સની મીડિયા લાઇબ્રેરીમાંથી ઇમેજ દાખલ કરો.
 	Insert an interactive callout marker with a pop-up label.	પૉપ-અપ લેબલવાળું ઇન્ટરૅક્ટિવ કૉલઆઉટ માર્કર દાખલ કરો.
@@ -2140,6 +2197,7 @@
 	Insert below	નીચે દાખલ કરો
 	Insert blank	ખાલી જગ્યા દાખલ કરો
 	Insert button	બટન દાખલ કરો
+	Insert chart	ચાર્ટ દાખલ કરો
 	Insert dynamic tokens showing the current slide and total count.	હાલની સ્લાઇડ અને કુલ સંખ્યા બતાવતા ડાયનેમિક ટોકન દાખલ કરો.
 	Insert icon	આઇકન દાખલ કરો
 	Insert image	ઇમેજ દાખલ કરો
@@ -2184,6 +2242,7 @@
 	Installed, not connected	ઇન્સ્ટૉલ છે, કનેક્ટ નથી
 	Instant	તરત
 	Instant print	ઇન્સ્ટન્ટ પ્રિન્ટ
+	Integer	પૂર્ણ સંખ્યા
 	Inter	Inter
 	Inter is always available. Add a .ttf or .otf to use its family in the course.	Inter હંમેશાં ઉપલબ્ધ છે. કોર્સમાં બીજું ફૉન્ટ ફૅમિલી વાપરવા .ttf કે .otf ઉમેરો.
 	Interact with the preview to see why triggers run or skip.	ટ્રિગર કેમ ચાલે છે કે છૂટી જાય છે તે જોવા પ્રીવ્યૂ સાથે કંઈક કરો.
@@ -2333,6 +2392,7 @@
 	Left-right-up arrow	ડાબે-જમણે-ઉપર તીર
 	Left-up arrow	ડાબે-ઉપર તીર
 	Legacy course setting; choose Stay at the end or Start over to replace it.	જૂનું કોર્સ સેટિંગ; બદલવા “અંતે જ રહો” કે “શરૂઆતથી” પસંદ કરો.
+	Legend	લેજન્ડ
 	Less	ઓછું
 	Less than	થી નાનું
 	Less than or equal to	થી ઓછું કે બરાબર
@@ -2357,6 +2417,7 @@
 	Line	લીટી
 	Line Spacing	લીટી-અંતર
 	Line callout	લીટી કૉલઆઉટ
+	Line chart	લાઇન ચાર્ટ
 	Linear	લિનિયર
 	Linear Lesson	લિનિયર લેસન
 	Linear gradient	લિનિયર ગ્રેડિયન્ટ
@@ -2476,7 +2537,9 @@
 	Maximum 40 bank words reached	વધુમાં વધુ 40 બેંક શબ્દો થઈ ગયા
 	Maximum 50 answers reached	વધુમાં વધુ 50 જવાબ થઈ ગયા
 	Maximum cue limit reached	વધુમાં વધુ ક્યૂ થઈ ગયા
+	Maximum number of categories reached	કૅટેગરીની મહત્તમ સંખ્યા થઈ ગઈ છે
 	Maximum number of options reached	વધુમાં વધુ વિકલ્પો થઈ ગયા
+	Maximum number of series reached	સિરીઝની મહત્તમ સંખ્યા થઈ ગઈ છે
 	Maximum of {max} cues reached.	વધુમાં વધુ {max} ક્યૂ થઈ ગયા.
 	Meadow	ઘાસનું મેદાન
 	Medal	મેડલ
@@ -2517,6 +2580,7 @@
 	Milliseconds the learner has spent in the current scene this session.	આ સેશનમાં શીખનારે હાલના સીનમાં કેટલા મિલીસેકન્ડ વિતાવ્યા છે.
 	Milliseconds the learner has spent on the current slide this session, over all visits.	આ સેશનમાં બધી વખત મળીને શીખનારે હાલની સ્લાઇડ પર કેટલા મિલીસેકન્ડ વિતાવ્યા છે.
 	Min	ન્યૂનતમ
+	Min must be smaller than Max	ન્યૂનતમ, મહત્તમ કરતાં નાનું હોવું જોઈએ
 	Minus	ઓછાની નિશાની
 	Missing column: {column}	ખૂટતી કૉલમ: {column}
 	Missing fonts, not replaced by others: {fonts}	ખૂટતા ફૉન્ટ, બીજાથી બદલ્યા નથી: {fonts}
@@ -2559,6 +2623,8 @@
 	Move back to start	શરૂઆતમાં પાછું ખસેડો
 	Move backward	એક પાછળ મોકલો
 	Move before the jump	જમ્પ પહેલાં ખસેડો
+	Move category down	કૅટેગરી નીચે ખસેડો
+	Move category up	કૅટેગરી ઉપર ખસેડો
 	Move colour down	રંગ નીચે ખસેડો
 	Move colour up	રંગ ઉપર ખસેડો
 	Move down	નીચે ખસેડો
@@ -2570,6 +2636,8 @@
 	Move on path	પાથ પર ખસેડો
 	Move resource	રિસોર્સ ખસેડો
 	Move right	જમણે ખસેડો
+	Move series earlier	સિરીઝ ક્રમમાં આગળ ખસેડો
+	Move series later	સિરીઝ ક્રમમાં પાછળ ખસેડો
 	Move slide	સ્લાઇડ ખસેડો
 	Move slide to bank	સ્લાઇડ બેંકમાં ખસેડો
 	Move the playhead inside the clip, not at its end	પ્લેહેડને ક્લિપની અંદર ખસેડો, તેના અંત પર નહીં
@@ -2749,6 +2817,8 @@
 	No recent files	કોઈ તાજેતરની ફાઇલ નથી
 	No recolour	ફરી રંગવું નહીં
 	No removed parts. Use Split at playhead on the timeline, then Remove, to cut this clip.	કોઈ કાઢેલા ભાગ નથી. આ ક્લિપ કાપવા ટાઇમલાઇન પર “પ્લેહેડ પર સ્પ્લિટ કરો”, પછી “દૂર કરો” વાપરો.
+	No rows found to paste	પેસ્ટ કરવા માટે કોઈ હરોળ મળી નહીં
+	No rules selected.	કોઈ નિયમ પસંદ કર્યો નથી.
 	No saved templates yet.	હજી કોઈ સેવ કરેલાં ટેમ્પ્લેટ નથી.
 	No scenes yet.	હજી કોઈ સીન નથી.
 	No selection groups on this layer yet	આ લેયર પર હજી કોઈ પસંદગી ગ્રૂપ નથી
@@ -2763,6 +2833,7 @@
 	No target (distractor)	કોઈ ટાર્ગેટ નહીં (ભટકાવનાર)
 	No text found to summarize.	સારાંશ કરવા માટે કોઈ લખાણ મળ્યું નહીં.
 	No text on this slide to sync.	આ સ્લાઇડ પર સિંક કરવા જેવું કોઈ લખાણ નથી.
+	No title	શીર્ષક નથી
 	No transcript is available for this clip.	આ ક્લિપનું કોઈ ટ્રાન્સક્રિપ્ટ નથી.
 	No transcription model is installed yet.	હજી કોઈ ટ્રાન્સક્રિપ્શન મૉડલ ઇન્સ્ટૉલ નથી.
 	No triggers match the filter.	ફિલ્ટર સાથે કોઈ ટ્રિગર મેળ ખાતું નથી.
@@ -2829,6 +2900,8 @@
 	Now	હમણાં
 	Nudge / move clip parts (Shift: larger)	ક્લિપ ભાગ થોડો ખસેડો (Shift: વધુ)
 	Number	નંબર
+	Number Format	નંબર ફૉર્મેટ
+	Number format	નંબર ફૉર્મેટ
 	Number of questions	સવાલોની સંખ્યા
 	Number value	નંબર કિંમત
 	Numbered	નંબરવાળું
@@ -2924,6 +2997,7 @@
 	Open the AI chat panel to work with a connected agent.	કનેક્ટ કરેલા એજન્ટ સાથે કામ કરવા AI ચૅટ પૅનલ ખોલો.
 	Open the CourseCraft repository on GitHub.	GitHub પર CourseCraft ની રિપોઝિટરી ખોલો.
 	Open the CourseCraft user guide.	CourseCraft ની યુઝર ગાઇડ ખોલો.
+	Open the data grid to edit categories, series and values.	કૅટેગરી, સિરીઝ અને કિંમતો એડિટ કરવા માટે ડેટા ગ્રિડ ખોલો.
 	Open the question's choices, feedback and scoring.	સવાલના વિકલ્પો, ફીડબેક અને સ્કોરિંગ ખોલો.
 	Open the slide's notes in the Notes panel	નોટ્સ પૅનલમાં સ્લાઇડની નોટ્સ ખોલો
 	Open the start screen and recent projects.	સ્ટાર્ટ સ્ક્રીન અને તાજેતરના પ્રોજેક્ટ ખોલો.
@@ -3029,10 +3103,14 @@
 	Paste clipboard items using the destination theme formatting.	અહીંની થીમના ફૉર્મેટિંગ સાથે ક્લિપબોર્ડની વસ્તુ પેસ્ટ કરો.
 	Paste clipboard items while keeping their original formatting.	મૂળ ફૉર્મેટિંગ રાખીને ક્લિપબોર્ડની વસ્તુ પેસ્ટ કરો.
 	Paste copied slides into the selected scene.	કૉપિ કરેલી સ્લાઇડ પસંદ કરેલા સીનમાં પેસ્ટ કરો.
+	Paste from spreadsheet	સ્પ્રેડશીટમાંથી પેસ્ટ કરો
 	Paste layer	લેયર પેસ્ટ કરો
 	Paste only in the browser.	માત્ર બ્રાઉઝરમાં પેસ્ટ કરો.
 	Paste only the plain text from the clipboard without formatting.	ફૉર્મેટિંગ વિના ક્લિપબોર્ડનું માત્ર સાદું લખાણ પેસ્ટ કરો.
 	Paste slide	સ્લાઇડ પેસ્ટ કરો
+	Paste spreadsheet data first	પહેલાં સ્પ્રેડશીટ ડેટા પેસ્ટ કરો
+	Paste tab- or comma-separated data from a spreadsheet	સ્પ્રેડશીટમાંથી ટૅબ અથવા કૉમાથી અલગ કરેલો ડેટા પેસ્ટ કરો
+	Paste tab-separated or CSV rows below, then choose Replace grid	નીચે ટૅબથી અલગ કરેલી અથવા CSV હરોળ પેસ્ટ કરો, પછી “ગ્રિડ બદલો” પસંદ કરો
 	Paste the contents of the clipboard onto the current slide.	ક્લિપબોર્ડની સામગ્રી હાલની સ્લાઇડ પર પેસ્ટ કરો.
 	Paste the document, or choose a .docx, .txt or .md file. You'll review the outline before anything is added to the course.	ડોક્યુમેન્ટ પેસ્ટ કરો, અથવા .docx, .txt કે .md ફાઇલ પસંદ કરો. કોર્સમાં કંઈ પણ ઉમેરાય તે પહેલાં તમે રૂપરેખા તપાસી શકશો.
 	Paste triggers	ટ્રિગર પેસ્ટ કરો
@@ -3044,6 +3122,9 @@
 	Pasted 1 trigger onto {objects} objects	{objects} ઑબ્જેક્ટ પર 1 ટ્રિગર પેસ્ટ કર્યું
 	Pasted 1 trigger onto {objects} objects; skipped {skipped} that do not fit here	{objects} ઑબ્જેક્ટ પર 1 ટ્રિગર પેસ્ટ કર્યું; અહીં બંધબેસતા ન હોય તેવા {skipped} છોડી દીધા
 	Pasted as a text box	ટેક્સ્ટ બૉક્સ તરીકે પેસ્ટ કર્યું
+	Pasted grid was trimmed to {cols} series.	પેસ્ટ કરેલી ગ્રિડ {cols} સિરીઝ સુધી કાપી દેવાઈ.
+	Pasted grid was trimmed to {rows} categories and {cols} series.	પેસ્ટ કરેલી ગ્રિડ {rows} કૅટેગરી અને {cols} સિરીઝ સુધી કાપી દેવાઈ.
+	Pasted grid was trimmed to {rows} categories.	પેસ્ટ કરેલી ગ્રિડ {rows} કૅટેગરી સુધી કાપી દેવાઈ.
 	Pasted layer	લેયર પેસ્ટ કર્યું
 	Pasted {n} layers	{n} લેયર પેસ્ટ કર્યા
 	Pasted {pasted} trigger; skipped {skipped} that do not fit here	{pasted} ટ્રિગર પેસ્ટ કર્યું; અહીં બંધબેસતા ન હોય તેવા {skipped} છોડી દીધા
@@ -3055,6 +3136,7 @@
 	Path	પાથ
 	Path Options	પાથના વિકલ્પો
 	Pattern	પૅટર્ન
+	Patterns	પૅટર્ન
 	Pause	થોભાવો
 	Pause circle	પૉઝ વર્તુળ
 	Pause media	મીડિયા થોભાવો
@@ -3134,12 +3216,18 @@
 	Pictures with transparency never become JPEG	પારદર્શકતાવાળાં ચિત્રો ક્યારેય JPEG બનતાં નથી
 	Picture…	ચિત્ર…
 	Pie	પાઇ
+	Pie and doughnut charts have no axes	પાઇ અને ડોનટ ચાર્ટમાં ઍક્સિસ હોતા નથી
+	Pie chart	પાઇ ચાર્ટ
 	Pin	પિન
 	Pink	ગુલાબી
 	Pixels	પિક્સેલ
 	Place a question answer	સવાલનો જવાબ મૂકો
 	Place a question prompt	સવાલનું લખાણ મૂકો
 	Place the button icon to the left or right of its label.	બટનનું આઇકન તેના લેબલની ડાબે કે જમણે મૂકો.
+	Place the legend above the plot area.	લેજન્ડને પ્લોટ એરિયાની ઉપર રાખો.
+	Place the legend below the plot area.	લેજન્ડને પ્લોટ એરિયાની નીચે રાખો.
+	Place the legend on the left of the plot area.	લેજન્ડને પ્લોટ એરિયાની ડાબે રાખો.
+	Place the legend on the right of the plot area.	લેજન્ડને પ્લોટ એરિયાની જમણે રાખો.
 	Place the selected icon inside a circular badge.	પસંદ કરેલા આઇકનને ગોળ બૅજની અંદર મૂકો.
 	Place the selected icon inside a rounded square badge.	પસંદ કરેલા આઇકનને ગોળ ખૂણાવાળા ચોરસ બૅજમાં મૂકો.
 	Place the selected icon inside a square badge.	પસંદ કરેલા આઇકનને ચોરસ બૅજની અંદર મૂકો.
@@ -3203,6 +3291,7 @@
 	Predefined process	પહેલેથી નક્કી પ્રક્રિયા
 	Preferences	પસંદગીઓ
 	Preferences…	પસંદગીઓ…
+	Prefix	પ્રીફિક્સ
 	Preparation	તૈયારી
 	Preparing…	તૈયાર થાય છે…
 	Preserve	જાળવી રાખો
@@ -3293,6 +3382,10 @@
 	Quit is desktop-only — close the browser tab to quit	“બહાર નીકળો” માત્ર ડેસ્કટૉપ પર છે — બહાર નીકળવા બ્રાઉઝર ટૅબ બંધ કરો
 	Quiz	ક્વિઝ
 	Quiz result	ક્વિઝ પરિણામ
+	Quiz result: held ({status})	ક્વિઝ પરિણામ: અટકાવેલું ({status})
+	Quiz result: waiting	ક્વિઝ પરિણામ: રાહ જુએ છે
+	Quiz result: {status}	ક્વિઝ પરિણામ: {status}
+	Quiz score reports right away; pass or fail waits until all rules are met.	ક્વિઝનો સ્કોર તરત મોકલાય છે; પાસ કે ફેલ બધા નિયમો પૂરા થાય ત્યાં સુધી રાહ જુએ છે.
 	Quiz settings	ક્વિઝ સેટિંગ્સ
 	Quiz settings…	ક્વિઝ સેટિંગ્સ…
 	Quote	ક્વોટ
@@ -3445,6 +3538,7 @@
 	Replace captions	કૅપ્શન બદલો
 	Replace colour	રંગ બદલો
 	Replace file…	ફાઇલ બદલો…
+	Replace grid	ગ્રિડ બદલો
 	Replace image…	ઇમેજ બદલો…
 	Replace it	તેની જગ્યાએ મૂકો
 	Replace layers	લેયર બદલો
@@ -3455,6 +3549,7 @@
 	Replace video…	વિડિયો બદલો…
 	Replace with Picture…	ચિત્રથી બદલો…
 	Replace with picture	ચિત્રથી બદલો
+	Replace with single condition	એક જ શરતથી બદલો
 	Replace {layers} with this layout? Their current content is replaced. You can undo this.	{layers} ની જગ્યાએ આ લેઆઉટ મૂકવો છે? તેની હાલની સામગ્રી બદલાઈ જશે. તમે આને અન્ડૂ કરી શકો છો.
 	Replaced with picture; custom state text or fill formatting could not be kept.	ચિત્રથી બદલ્યું; કસ્ટમ સ્ટેટનું લખાણ કે ફિલ ફૉર્મેટિંગ રાખી શકાયું નહીં.
 	Replaced with picture; text and custom state formatting could not be kept.	ચિત્રથી બદલ્યું; લખાણ અને કસ્ટમ સ્ટેટ ફૉર્મેટિંગ રાખી શકાયાં નહીં.
@@ -3480,6 +3575,7 @@
 	Report a bug or problem with CourseCraft.	CourseCraft ની કોઈ ભૂલ કે સમસ્યા જણાવો.
 	Report a problem	સમસ્યાની જાણ કરો
 	Report a problem…	સમસ્યા જણાવો…
+	Report completion to the LMS only when every selected option is met.	બધા પસંદ કરેલા વિકલ્પો પૂરા થાય ત્યારે જ LMS ને પૂર્ણતા મોકલો.
 	Report completion to the LMS when any selected option is met.	કોઈ પણ પસંદ કરેલો વિકલ્પ પૂરો થાય ત્યારે LMS ને પૂર્ણતા મોકલો.
 	Report status as	સ્થિતિ આ રીતે મોકલો
 	Reporting to an LMS	LMS ને રિપોર્ટિંગ
@@ -3506,6 +3602,7 @@
 	Reset size and position	કદ અને સ્થાન રીસેટ કરો
 	Reset slide	સ્લાઇડ રીસેટ કરો
 	Reset slide to master	સ્લાઇડ માસ્ટર પ્રમાણે રીસેટ કરો
+	Reset text colour	લખાણનો રંગ રીસેટ કરો
 	Reset the default shape.	ડિફૉલ્ટ આકાર રીસેટ કરો.
 	Reset the slide canvas zoom to 100%.	સ્લાઇડ કૅનવાસનો ઝૂમ 100% પર રીસેટ કરો.
 	Reset the theme colours, fonts and player bar to the defaults?	થીમના રંગો, ફૉન્ટ અને પ્લેયર બાર ડિફૉલ્ટ પર રીસેટ કરવા છે?
@@ -3602,6 +3699,7 @@
 	Round diagonal	સામસામેના ખૂણા ગોળ
 	Round same side	એક બાજુના ખૂણા ગોળ
 	Round single corner	એક ખૂણો ગોળ
+	Round values to whole numbers with thousands separators.	હજારના કૉમા સાથે પૂર્ણ સંખ્યામાં રાઉન્ડ કરો.
 	Round {round}	રાઉન્ડ {round}
 	Rounded	ગોળ ખૂણાવાળું
 	Rounded Rectangle	ગોળ ખૂણાવાળો લંબચોરસ
@@ -3742,6 +3840,7 @@
 	Select a button to give it a border	બટનને બોર્ડર આપવા માટે તે પસંદ કરો
 	Select a cell in a table with at least two columns	ઓછામાં ઓછી બે કૉલમવાળા ટેબલમાં સેલ પસંદ કરો
 	Select a cell in a table with at least two rows	ઓછામાં ઓછી બે હરોળવાળા ટેબલમાં સેલ પસંદ કરો
+	Select a chart to change its settings	સેટિંગ્સ બદલવા કોઈ ચાર્ટ પસંદ કરો
 	Select a clip first	પહેલાં કોઈ ક્લિપ પસંદ કરો
 	Select a clip on this timeline first	પહેલાં આ ટાઇમલાઇન પરની ક્લિપ પસંદ કરો
 	Select a draw slide to change its bank and count	બેંક અને સંખ્યા બદલવા કોઈ ડ્રૉ સ્લાઇડ પસંદ કરો
@@ -3829,6 +3928,7 @@
 	Select one audio clip that has its file	જેની ફાઇલ હોય એવી એક ઑડિયો ક્લિપ પસંદ કરો
 	Select one button	એક બટન પસંદ કરો
 	Select one button with an icon	આઇકનવાળું એક બટન પસંદ કરો
+	Select one chart	એક ચાર્ટ પસંદ કરો
 	Select one clip	એક ક્લિપ પસંદ કરો
 	Select one freeform shape	એક ફ્રીફૉર્મ આકાર પસંદ કરો
 	Select one icon	એક આઇકન પસંદ કરો
@@ -3874,6 +3974,8 @@
 	Sepia	સેપિયા
 	Sequence	ક્રમ
 	Sequential access	ક્રમિક ઍક્સેસ
+	Series colours	સિરીઝના રંગ
+	Series {n}	સિરીઝ {n}
 	Set Lottie playback	Lottie પ્લેબૅક સેટ કરો
 	Set Markers to at least {n}, or the learner can never mark every correct area.	માર્કર ઓછામાં ઓછા {n} પર સેટ કરો, નહીં તો શીખનાર દરેક સાચો વિસ્તાર ક્યારેય માર્ક કરી શકશે નહીં.
 	Set an answer picture	જવાબનું ચિત્ર સેટ કરો
@@ -3886,6 +3988,9 @@
 	Set button border	બટનની બોર્ડર સેટ કરો
 	Set captions	કૅપ્શન સેટ કરો
 	Set case sensitive	કૅપિટલ-નાના અક્ષરનો ભેદ સેટ કરો
+	Set chart data	ચાર્ટ ડેટા સેટ કરો
+	Set chart options	ચાર્ટ વિકલ્પો સેટ કરો
+	Set chart series color	ચાર્ટ સિરીઝનો રંગ સેટ કરો
 	Set comment status	ટિપ્પણીની સ્થિતિ સેટ કરો
 	Set default shape	ડિફૉલ્ટ આકાર સેટ કરો
 	Set drag	ડ્રૅગ સેટ કરો
@@ -4014,6 +4119,7 @@
 	Shift	Shift
 	Short answer	ટૂંકો જવાબ
 	Short reflection	ટૂંકું પ્રતિબિંબ
+	Shorten labels that are too long before applying	લાગુ કરતાં પહેલાં બહુ લાંબા લેબલ ટૂંકા કરો
 	Shorten the text to fit the character limit	અક્ષર મર્યાદામાં સમાય તે માટે લખાણ ટૂંકું કરો
 	Shorter	વધુ ટૂંકું
 	Show	બતાવો
@@ -4028,6 +4134,7 @@
 	Show all lines	બધી લાઇન બતાવો
 	Show as	આ રીતે બતાવો
 	Show comments	ટિપ્પણીઓ બતાવો
+	Show each data value on the chart.	ચાર્ટ પર દરેક ડેટા કિંમત બતાવો.
 	Show findings	તારણો બતાવો
 	Show grid	ગ્રિડ બતાવો
 	Show group (editor and player)	ગ્રૂપ બતાવો (એડિટર અને પ્લેયર)
@@ -4058,6 +4165,7 @@
 	Show slide {slide} in a lightbox	સ્લાઇડ {slide} લાઇટબૉક્સમાં બતાવો
 	Show the choices in a new order each time.	વિકલ્પો દરેક વખતે નવા ક્રમમાં બતાવો.
 	Show the player bar	પ્લેયર બાર બતાવો
+	Show two decimal places with thousands separators.	હજારના કૉમા સાથે બે દશાંશ સ્થાન બતાવો.
 	Show value	કિંમત બતાવો
 	Show warnings	ચેતવણીઓ બતાવો
 	Show while this layer shows	આ લેયર દેખાય ત્યારે બતાવો
@@ -4092,6 +4200,8 @@
 	Skipped {n} images that changed or no longer exist.	બદલાયેલી કે હવે ન મળતી {n} ઇમેજ છોડી દીધી.
 	Skipped {skipped} files (reached the {max} state limit).	{skipped} ફાઇલો છોડી દીધી ({max} સ્ટેટની મર્યાદા પૂરી થઈ).
 	Slate	સ્લેટ
+	Slice colours	સ્લાઇસના રંગ
+	Slice {n}	સ્લાઇસ {n}
 	Slide	સ્લાઇડ
 	Slide Base	સ્લાઇડ બેઝ
 	Slide Layer	સ્લાઇડ લેયર
@@ -4153,6 +4263,7 @@
 	Slides in the menu	મેનૂમાં સ્લાઇડ
 	Slides panel	સ્લાઇડ પૅનલ
 	Slides viewed	જોયેલી સ્લાઇડ
+	Slides viewed: {visited} of {needed}	જોયેલી સ્લાઇડ: {needed} માંથી {visited}
 	Small caps	નાના કૅપિટલ
 	Small changes to the course's theme.	કોર્સની થીમમાં નાના ફેરફાર.
 	Small download; rough word times that the helper then sharpens.	નાનું ડાઉનલોડ; અંદાજિત શબ્દ સમય આપે છે, જેને પછી હેલ્પર વધુ સચોટ બનાવે છે.
@@ -4234,6 +4345,8 @@
 	Square	ચોરસ
 	Src	સોર્સ
 	Stack	સ્ટૅક
+	Stacked bar chart	સ્ટૅક્ડ બાર ચાર્ટ
+	Stacked column chart	સ્ટૅક્ડ કૉલમ ચાર્ટ
 	Standard	સ્ટાન્ડર્ડ
 	Standard colours	સ્ટાન્ડર્ડ રંગો
 	Standard layer	સ્ટાન્ડર્ડ લેયર
@@ -4312,6 +4425,7 @@
 	Subscript	સબસ્ક્રિપ્ટ
 	Subtle	હળવું
 	Subtract (-)	બાદબાકી (-)
+	Suffix	સફિક્સ
 	Suggest	સૂચવો
 	Suggest Alt Text	ઑલ્ટ ટેક્સ્ટ સૂચવો
 	Suggest a Feature…	ફીચર સૂચવો…
@@ -4338,6 +4452,7 @@
 	Swipe navigation is turned off.	સ્વાઇપ નેવિગેશન બંધ છે.
 	Swipe to navigate	સ્વાઇપ કરીને આગળ-પાછળ જાઓ
 	Switch between three panels.	ત્રણ પૅનલ વચ્ચે બદલો.
+	Switch the selected chart between column, bar, line, pie and doughnut.	પસંદ કરેલો ચાર્ટ કૉલમ, બાર, લાઇન, પાઇ અને ડોનટ વચ્ચે બદલો.
 	Switch to Feedback Layouts view to edit feedback layer layouts.	ફીડબેક લેયરના લેઆઉટ એડિટ કરવા ફીડબેક લેઆઉટ વ્યૂ પર જાઓ.
 	Switch to Feedback Layouts view to edit question feedback layers.	સવાલના ફીડબેક લેયર એડિટ કરવા ફીડબેક લેઆઉટ વ્યૂ પર જાઓ.
 	Switch to Feedback Layouts view to edit quiz feedback layers.	ક્વિઝ ફીડબેક લેયર એડિટ કરવા ફીડબેક લેઆઉટ વ્યૂ પર જાઓ.
@@ -4421,6 +4536,7 @@
 	Text panel	લખાણ પૅનલ
 	Text placeholder	લખાણ પ્લેસહોલ્ડર
 	Text shadow	લખાણનો પડછાયો
+	Text size	લખાણનું કદ
 	Text size unit	લખાણ કદનો યુનિટ
 	Text starts at	લખાણ અહીંથી શરૂ
 	Text style	લખાણ સ્ટાઇલ
@@ -4457,6 +4573,10 @@
 	The bundled player is missing its index.html. Run `cargo xtask build-player` and rebuild the editor.	બંડલ કરેલા પ્લેયરમાં તેની index.html ફાઇલ નથી. `cargo xtask build-player` ચલાવો અને એડિટર ફરી બિલ્ડ કરો.
 	The button has no border	બટનને કોઈ બોર્ડર નથી
 	The caption file for this clip is missing.	આ ક્લિપની કૅપ્શન ફાઇલ મળતી નથી.
+	The cells marked in red are not numbers. Leave a cell blank for a gap.	લાલ રંગે બતાવેલા સેલ નંબર નથી. ગૅપ માટે સેલ ખાલી છોડો.
+	The chart data grid was closed because the chart is no longer there.	ચાર્ટ હવે ન હોવાથી ચાર્ટ ડેટા ગ્રિડ બંધ કરી દેવાઈ.
+	The chart data grid was closed because the course changed.	કોર્સ બદલાઈ જવાથી ચાર્ટ ડેટા ગ્રિડ બંધ કરી દેવાઈ.
+	The chart data grid was closed because the course was closed.	કોર્સ બંધ થઈ જવાથી ચાર્ટ ડેટા ગ્રિડ બંધ કરી દેવાઈ.
 	The clipboard has nothing of this kind	ક્લિપબોર્ડમાં આ પ્રકારનું કંઈ નથી
 	The clipboard holds text only, so it has no formatting	ક્લિપબોર્ડમાં માત્ર લખાણ છે, એટલે તેમાં કોઈ ફૉર્મેટિંગ નથી
 	The comment exceeds {n} bytes	ટિપ્પણી {n} bytes કરતાં વધી જાય છે
@@ -4503,6 +4623,7 @@
 	The image couldn't be prepared.	ઇમેજ તૈયાર કરી શકાઈ નહીં.
 	The image couldn't be read.	ઇમેજ વાંચી શકાઈ નહીં.
 	The image file is missing.	ઇમેજ ફાઇલ મળતી નથી.
+	The labels marked in red are too long. Shorten them before applying.	લાલ રંગે બતાવેલા લેબલ બહુ લાંબા છે. લાગુ કરતાં પહેલાં તેને ટૂંકા કરો.
 	The learner's name from the LMS (empty when unknown).	LMS માંથી આવેલું શીખનારનું નામ (ખબર ન હોય ત્યારે ખાલી).
 	The learner's score as a percentage (0 to 100).	શીખનારનો સ્કોર ટકાવારીમાં (0 થી 100).
 	The learner's score in points.	શીખનારનો સ્કોર પૉઇન્ટમાં.
@@ -4569,6 +4690,7 @@
 	Theme colour	થીમનો રંગ
 	Theme colours	થીમના રંગ
 	Theme colours…	થીમના રંગો…
+	Theme default	થીમ ડિફૉલ્ટ
 	Theme pack	થીમ પૅક
 	Theme pack (*.cctheme)	થીમ પૅક (*.cctheme)
 	Theme pack applied: {name}	થીમ પૅક લાગુ કર્યું: {name}
@@ -4624,6 +4746,7 @@
 	This is a theme pack, not a course. Open it from Design, Themes, Open theme pack.	આ થીમ પૅક છે, કોર્સ નહીં. તેને ડિઝાઇન, થીમ, “થીમ પૅક ખોલો…” માંથી ખોલો.
 	This is everything that would be shared besides your text.	તમારા લખાણ સિવાય જે કંઈ શેર થશે તે આ જ છે.
 	This is the end of the preview	પ્રીવ્યૂ અહીં પૂરું થાય છે
+	This label is too long	આ લેબલ બહુ લાંબું છે
 	This language uses a script the bundled font may not draw. The translation will still be saved.	આ ભાષા એવી લિપિ વાપરે છે જે બંડલ કરેલો ફૉન્ટ કદાચ ન બતાવી શકે. તેમ છતાં અનુવાદ સેવ થશે.
 	This layer	આ લેયર
 	This layer (owner)	આ લેયર (પોતાનું)
@@ -4665,6 +4788,7 @@
 	This slide has no text entry to use.	આ સ્લાઇડમાં વાપરવા જેવી કોઈ લખાણ એન્ટ્રી નથી.
 	This slide has no text to generate a question from.	આ સ્લાઇડમાં સવાલ બનાવવા માટે કોઈ લખાણ નથી.
 	This slide is already the start slide of its scene	આ સ્લાઇડ પહેલેથી તેના સીનની શરૂઆતની સ્લાઇડ છે
+	This slide requires videos to be watched before Next, but has no video objects; Next will be unlocked immediately.	આગળ બટન પહેલાં આ સ્લાઇડના વિડિયો જોવા જરૂરી છે, પણ તેમાં કોઈ વિડિયો ઑબ્જેક્ટ નથી; આગળ તરત જ અનલૉક થઈ જશે.
 	This slide's master does not exist	આ સ્લાઇડનો માસ્ટર હાજર નથી
 	This slot already uses its automatic colour	આ સ્લૉટ પહેલેથી તેનો ઑટોમેટિક રંગ વાપરે છે
 	This slot requires a colour	આ સ્લૉટને રંગ જોઈએ જ
@@ -4955,8 +5079,14 @@
 	VAlign	ઊભી ગોઠવણ
 	VP9 (WebM)	VP9 (WebM)
 	Value	કિંમત
+	Value Labels	વૅલ્યૂ લેબલ
+	Value axis	વૅલ્યૂ ઍક્સિસ
+	Value labels	વૅલ્યૂ લેબલ
 	Variable	વેરિએબલ
 	Variable changes	વેરિએબલ બદલાય
+	Variable condition	વેરિએબલ શરત
+	Variable condition: met	વેરિએબલ શરત: પૂરી થઈ
+	Variable condition: not met	વેરિએબલ શરત: પૂરી થઈ નથી
 	Variable name cannot be empty	વેરિએબલનું નામ ખાલી ન હોઈ શકે
 	Variable name must be 128 characters or fewer	વેરિએબલનું નામ 128 અક્ષર કે ઓછું હોવું જોઈએ
 	Variable {name}	વેરિએબલ {name}
@@ -5048,6 +5178,7 @@
 	Web objects on “{name}”	“{name}” પરના વેબ ઑબ્જેક્ટ
 	Web object…	વેબ ઑબ્જેક્ટ…
 	Web packages do not report completion to an LMS.	વેબ પૅકેજ LMS ને પૂર્ણતા મોકલતાં નથી.
+	Web videos (YouTube or Vimeo) cannot be tracked by When videos are watched and will not hold Next.	વેબ વિડિયો (YouTube અથવા Vimeo) “વિડિયો જોવાઈ જાય ત્યારે” થી ટ્રૅક કરી શકાતા નથી અને આગળ બટનને અટકાવશે નહીં.
 	WebP	WebP
 	WebP keeps transparency	WebP પારદર્શકતા જાળવે છે
 	Webcam recording needs the desktop app	વેબકૅમ રેકોર્ડિંગ માટે ડેસ્કટૉપ ઍપ જોઈએ
@@ -5065,6 +5196,8 @@
 	Wheel	ચક્ર
 	When	ક્યારે
 	When a variable is true	વેરિએબલ સાચો હોય ત્યારે
+	When all rules are met	બધા નિયમો પૂરા થાય ત્યારે
+	When any rule is met	કોઈ પણ નિયમ પૂરો થાય ત્યારે
 	When clicked or triggered	ક્લિક કે ટ્રિગર થાય ત્યારે
 	When its timeline ends	તેની ટાઇમલાઇન પૂરી થાય ત્યારે
 	When off, any marker inside a correct area counts as correct.	બંધ હોય ત્યારે સાચા વિસ્તારની અંદરનું કોઈ પણ માર્કર સાચું ગણાય.
@@ -5073,6 +5206,7 @@
 	When started again	ફરી શરૂ થાય ત્યારે
 	When the course counts as complete is set where you publish it.	કોર્સ ક્યારે પૂરો ગણાય તે તમે તેને પબ્લિશ કરો ત્યાં સેટ થાય છે.
 	When the timeline ends	ટાઇમલાઇન પૂરી થાય ત્યારે
+	When videos are watched	વિડિયો જોવાઈ જાય ત્યારે
 	When {event}	{event} ત્યારે
 	When {event}.	{event} ત્યારે.
 	Where the course goes when this feedback has finished	આ ફીડબેક પૂરો થાય પછી કોર્સ ક્યાં જાય
@@ -5206,6 +5340,7 @@
 	choice_text_box_{choice}	choice_text_box_{choice}
 	choice_text_{cid}	choice_text_{cid}
 	comment status	ટિપ્પણીની સ્થિતિ
+	completed	પૂરું
 	completion status	પૂર્ણતાની સ્થિતિ
 	condition join	શરત જોડાણ
 	contains	સામેલ હોય
@@ -5227,6 +5362,7 @@
 	equals (ignore case)	બરાબર (કૅપિટલ-નાના ગણ્યા વિના)
 	exceeds limit	મર્યાદા કરતાં વધુ છે
 	f-{launch_seq}	f-{launch_seq}
+	failed	ફેલ
 	false	ખોટું
 	font weight	ફૉન્ટ જાડાઈ
 	from the neighbouring cell	બાજુના સેલમાંથી
@@ -5241,6 +5377,7 @@
 	i. ii. iii.	i. ii. iii.
 	in progress	ચાલુ છે
 	in use	વપરાય છે
+	incomplete	અધૂરું
 	is	હોય
 	is not	ન હોય
 	it uses a slide master of its own	તે પોતાનો સ્લાઇડ માસ્ટર વાપરે છે
@@ -5261,6 +5398,7 @@
 	not ({condition})	({condition}) એવું ન હોય
 	not attempted	પ્રયાસ નથી કર્યો
 	not decided	નક્કી નથી
+	not met	પૂરી થઈ નથી
 	not reported	રિપોર્ટ નથી થયું
 	numeric_condition_{idx}	numeric_condition_{idx}
 	object position	ઑબ્જેક્ટનું સ્થાન
@@ -5269,6 +5407,7 @@
 	option{n}	option{n}
 	pair_left_{pair_id}	pair_left_{pair_id}
 	pair_right_{pair_id}	pair_right_{pair_id}
+	passed	પાસ
 	playing one media object in the editor	એડિટરમાં એક મીડિયા ઑબ્જેક્ટ ચલાવવું
 	previous slide	પાછલી સ્લાઇડ
 	progress body	પ્રોગ્રેસ બૉડી
@@ -5325,6 +5464,7 @@
 	true	સાચું
 	video_editor_thumb_{idx}_{ms}	video_editor_thumb_{idx}_{ms}
 	visited	જોયેલું
+	waiting	રાહ જુએ છે
 	web/<name>	web/<name>
 	word_bank_distractor_{idx}	word_bank_distractor_{idx}
 	xAPI (Tin Can)	xAPI (Tin Can)
@@ -5544,6 +5684,7 @@
 	{variable} does not equal {value}	{variable} બરાબર {value} ન હોય
 	{variable} equals (ignore case) {value}	{variable} બરાબર {value} હોય (કૅપિટલ-નાના ગણ્યા વિના)
 	{variable} equals {value}	{variable} બરાબર {value} હોય
+	{visited}/{required} slides	{visited}/{required} સ્લાઇડ
 	{weight} px	{weight} px
 	{what}; clip length unknown	{what}; ક્લિપની લંબાઈ ખબર નથી
 	{what}; clip length {length}	{what}; ક્લિપની લંબાઈ {length}
@@ -5570,6 +5711,10 @@
 @id	button.set_icon	બટન આઇકન ફૉર્મેટ કરો
 @id	button.set_outline	બટનની બોર્ડર સેટ કરો
 @id	certificate.insert	સર્ટિફિકેટ સ્લાઇડ
+@id	chart.insert	ચાર્ટ દાખલ કરો
+@id	chart.set_data	ચાર્ટ ડેટા સેટ કરો
+@id	chart.set_options	ચાર્ટ વિકલ્પો સેટ કરો
+@id	chart.set_series_color	ચાર્ટ સિરીઝનો રંગ સેટ કરો
 @id	comment.add	ટિપ્પણી ઉમેરો
 @id	comment.delete	ટિપ્પણી કાઢી નાખો
 @id	comment.reply	ટિપ્પણીનો જવાબ આપો
@@ -5850,6 +5995,7 @@
 @msg	"{category}" is not an icon category	"{category}" આઇકન કેટેગરી નથી
 @msg	"{layout}" is not a layout	"{layout}" લેઆઉટ નથી
 @msg	"{name}" is not in the icon library	"{name}" આઇકન લાઇબ્રેરીમાં નથી
+@msg	Charts can't be placed on a slide master.	સ્લાઇડ માસ્ટર પર ચાર્ટ મૂકી શકાતા નથી.
 @msg	`{key}` is too long	`{key}` ઘણું લાંબું છે
 @msg	`{key}` must be a colour like #RRGGBB	`{key}` #RRGGBB જેવો રંગ હોવો જોઈએ
 @msg	`{key}` must be a finite number	`{key}` મર્યાદિત નંબર હોવો જોઈએ
@@ -6029,4 +6175,4 @@ timeline target	this layer	આ લેયરની ટાઇમલાઇન
 timeline target	timeline	ટાઇમલાઇન
 verb	Format	ફૉર્મેટ કરો
 verb	Open…	ખોલો…
-# end-of-catalog 6017
+# end-of-catalog 6163

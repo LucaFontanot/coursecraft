@@ -25,6 +25,7 @@
 	"{family}" is used by text in this course. Removing it leaves that text in Inter. Remove it anyway?	"{family}" ഈ കോഴ്സിലെ ടെക്‌സ്റ്റിൽ ഉപയോഗിക്കുന്നുണ്ട്. ഇത് നീക്കം ചെയ്താൽ ആ ടെക്‌സ്റ്റ് Inter ഫോണ്ടിലേക്ക് മാറും. എന്നാലും നീക്കം ചെയ്യണോ?
 	"{t}"	"{t}"
 	# Safety\n## Welcome\n- Keep exits clear\n- Know the alarm sound\n> Point at the nearest exit.\n## Quiz\n? What do you do when the alarm sounds?\n[x] Leave by the nearest exit\n[ ] Wait for an email	# സുരക്ഷ\n## സ്വാഗതം\n- പുറത്തേക്കുള്ള വഴികൾ തടസ്സമില്ലാതെ സൂക്ഷിക്കുക\n- അലാറത്തിന്റെ ശബ്ദം തിരിച്ചറിയുക\n> ഏറ്റവും അടുത്തുള്ള എക്സിറ്റ് ചൂണ്ടിക്കാണിക്കുക.\n## ക്വിസ്\n? അലാറം മുഴങ്ങുമ്പോൾ നിങ്ങൾ എന്തു ചെയ്യണം?\n[x] ഏറ്റവും അടുത്തുള്ള എക്സിറ്റിലൂടെ പുറത്തുകടക്കുക\n[ ] ഇമെയിലിനായി കാത്തിരിക്കുക
+	% of slides	സ്ലൈഡുകളുടെ %
 	%Course.SlideNumber%	%Course.SlideNumber%
 	%Course.SlideNumber% / %Course.TotalSlides%	%Course.SlideNumber% / %Course.TotalSlides%
 	%name% references are read aloud literally, because speech is made once.	ശബ്ദം ഒരിക്കൽ മാത്രമേ ഉണ്ടാക്കൂ എന്നതിനാൽ %name% റെഫറൻസുകൾ അതേപടി വായിക്കും.
@@ -37,6 +38,7 @@
 	(a) (b) (c)	(a) (b) (c)
 	(i) (ii) (iii)	(i) (ii) (iii)
 	(none)	(ഒന്നുമില്ല)
+	({needed} of {total} slides)	({total} സ്ലൈഡുകളിൽ {needed})
 	+ Add	+ ചേർക്കുക
 	+ Add answer	+ ഉത്തരം ചേർക്കുക
 	+ Add choice	+ ഓപ്ഷൻ ചേർക്കുക
@@ -124,6 +126,8 @@
 	A calm corporate look: deep blue green, a slim side rail and quiet panels.	ശാന്തമായ കോർപ്പറേറ്റ് ശൈലി: കടുത്ത നീല-പച്ച നിറം, നേർത്ത സൈഡ് റെയിൽ, ലളിതമായ പാനലുകൾ.
 	A calm look for long courses. 	നീണ്ട കോഴ്സുകൾക്ക് ശാന്തമായ ഒരു ലുക്ക്. 
 	A calm look for short courses.	ചെറിയ കോഴ്സുകൾക്ക് ശാന്തമായ ഒരു ലുക്ക്.
+	A chart must have at least one category	ചാർട്ടിൽ കുറഞ്ഞത് ഒരു കാറ്റഗറി വേണം
+	A chart must have at least one series	ചാർട്ടിൽ കുറഞ്ഞത് ഒരു സീരീസ് വേണം
 	A click trigger on a video turns off its built-in click-to-pause. Use Play/pause media to keep it.	വീഡിയോയിലുള്ള ഒരു ക്ലിക്ക് ട്രിഗർ അതിന്റെ ബിൽറ്റ്-ഇൻ ക്ലിക്ക്-ടു-പോസ് ഓഫാക്കും. അത് നിലനിർത്താൻ 'മീഡിയ പ്ലേ/പോസ് ചെയ്യുക' ഉപയോഗിക്കുക.
 	A countdown that fires triggers.	ട്രിഗറുകൾ പ്രവർത്തിപ്പിക്കുന്ന കൗണ്ട്ഡൗൺ.
 	A course from a SCORM 1.2 or 2004 .zip package.	SCORM 1.2 അല്ലെങ്കിൽ 2004 .zip പാക്കേജിൽ നിന്ന് ഒരു കോഴ്സ്.
@@ -269,6 +273,7 @@
 	Add at least one slide to the outline	ഔട്ട്‌ലൈനിൽ കുറഞ്ഞത് ഒരു സ്ലൈഡ് ചേർക്കുക
 	Add at least two terms to sort	ക്രമപ്പെടുത്താൻ കുറഞ്ഞത് രണ്ട് പദങ്ങൾ ചേർക്കുക
 	Add captions from a WebVTT or SRT file.	WebVTT അല്ലെങ്കിൽ SRT ഫയലിൽ നിന്ന് ക്യാപ്ഷനുകൾ ചേർക്കുക.
+	Add category	കാറ്റഗറി ചേർക്കുക
 	Add colour	നിറം ചേർക്കുക
 	Add comment	കമന്റ് ചേർക്കുക
 	Add cue	ക്യൂ ചേർക്കുക
@@ -300,6 +305,7 @@
 	Add question at cue	ക്യൂവിൽ ചോദ്യം ചേർക്കുക
 	Add question here	ഇവിടെ ചോദ്യം ചേർക്കുക
 	Add resource	റിസോഴ്സ് ചേർക്കുക
+	Add series	സീരീസ് ചേർക്കുക
 	Add slides	സ്ലൈഡുകൾ ചേർക്കുക
 	Add something to this layer	ഈ ലെയറിൽ എന്തെങ്കിലും ചേർക്കൂ
 	Add something to this slide	ഈ സ്ലൈഡിൽ എന്തെങ്കിലും ചേർക്കൂ
@@ -389,6 +395,7 @@
 	All or nothing	എല്ലാം അല്ലെങ്കിൽ ഒന്നുമില്ല
 	All reviewers	എല്ലാ റിവ്യൂവർമാരും
 	All rounds	എല്ലാ റൗണ്ടുകളും
+	All rules required	എല്ലാ നിയമങ്ങളും നിർബന്ധം
 	All shapes	എല്ലാ ആകൃതികളും
 	All slides ({total})	എല്ലാ സ്ലൈഡുകളും ({total})
 	All statuses	എല്ലാ സ്റ്റാറ്റസുകളും
@@ -435,6 +442,7 @@
 	An API endpoint	ഒരു API എൻഡ്‌പോയിന്റ്
 	An editorial look: serif headings, warm paper, fine rules and wide margins.	എഡിറ്റോറിയൽ ശൈലി: സെറിഫ് ഹെഡിംഗുകൾ, വോം പേപ്പർ, നേർത്ത വരകൾ, വിശാലമായ മാർജിനുകൾ.
 	An empty slide with no placeholders.	പ്ലേസ്ഹോൾഡറുകൾ ഇല്ലാത്ത ശൂന്യ സ്ലൈഡ്.
+	An explicit Complete course trigger still reports immediately and overrides these rules.	നേരിട്ടുള്ള 'കോഴ്സ് പൂർത്തിയാക്കുക' ട്രിഗർ ഇപ്പോഴും ഉടൻ റിപ്പോർട്ട് ചെയ്യും; അത് ഈ നിയമങ്ങളെ മറികടക്കും.
 	An https:// address, a YouTube, Vimeo, or Google Drive link, or <iframe> embed code. Plays only in the published course (not on the editor canvas or in Preview).	ഒരു https:// വിലാസം, YouTube, Vimeo അല്ലെങ്കിൽ Google Drive ലിങ്ക്, അല്ലെങ്കിൽ <iframe> എംബെഡ് കോഡ്. പബ്ലിഷ് ചെയ്ത കോഴ്സിൽ മാത്രമേ ഇത് പ്ലേ ആകൂ (എഡിറ്റർ ക്യാൻവാസിലോ പ്രിവ്യൂവിലോ അല്ല).
 	An object inside a scrolling panel cannot be linked	സ്ക്രോൾ പാനലിനുള്ളിലെ ഒബ്ജക്റ്റ് ലിങ്ക് ചെയ്യാനാവില്ല
 	Angle	കോൺ
@@ -453,11 +461,13 @@
 	Any	ഏതെങ്കിലും
 	Any choice	ഏതെങ്കിലും ഓപ്ഷൻ
 	Any of	ഇതിലേതെങ്കിലും
+	Any rule completes	ഏതെങ്കിലും ഒരു നിയമം പൂർത്തിയായാൽ മതി
 	Any state	ഏത് സ്റ്റേറ്റും
 	Any state change	ഏതെങ്കിലും സ്റ്റേറ്റ് മാറ്റം
 	Anywhere on slide	സ്ലൈഡിൽ എവിടെയും
 	Appear	പ്രത്യക്ഷമാകൽ
 	Appearance	രൂപഭാവം
+	Append a percent sign after each value.	ഓരോ മൂല്യത്തിനും ശേഷം ശതമാന ചിഹ്നം (%) ചേർക്കുക.
 	Applies to the selected object.	തിരഞ്ഞെടുത്ത ഒബ്ജക്റ്റിന് ബാധകമാകും.
 	Applies to the transcription models below and the Kokoro voice. Takes effect the next time a model is loaded.	താഴെയുള്ള ട്രാൻസ്ക്രിപ്ഷൻ മോഡലുകൾക്കും Kokoro വോയ്സിനും ഇത് ബാധകമാണ്. അടുത്ത തവണ മോഡൽ ലോഡ് ചെയ്യുമ്പോൾ പ്രാബല്യത്തിൽ വരും.
 	Applies to {count} selected objects. A field left empty keeps each object's own value.	തിരഞ്ഞെടുത്ത {count} ഒബ്ജക്റ്റുകൾക്ക് ബാധകമാകും. ശൂന്യമായി വിടുന്ന ഫീൽഡിൽ ഓരോ ഒബ്ജക്റ്റിന്റെയും സ്വന്തം മൂല്യം നിലനിൽക്കും.
@@ -562,6 +572,7 @@
 	Autostart	ഓട്ടോസ്റ്റാർട്ട്
 	Available in the desktop app	ഡെസ്ക്ടോപ്പ് ആപ്പിൽ ലഭ്യമാണ്
 	Awards a printable completion certificate.	പ്രിന്റ് ചെയ്യാവുന്ന പൂർത്തീകരണ സർട്ടിഫിക്കറ്റ് നൽകും.
+	Axes	ആക്സിസുകൾ
 	B	B
 	BCP 47, for example fr or pt-BR	BCP 47, ഉദാഹരണത്തിന് fr അല്ലെങ്കിൽ pt-BR
 	BRIDGE-WARNING	BRIDGE-WARNING
@@ -582,6 +593,7 @@
 	Bank	ബാങ്ക്
 	Bank slides	ബാങ്ക് സ്ലൈഡുകൾ
 	Bar	ബാർ
+	Bar chart	ബാർ ചാർട്ട്
 	Base	ബേസ്
 	Base URL	ബേസ് URL
 	Base layer	ബേസ് ലെയർ
@@ -729,6 +741,9 @@
 	Capture a screenshot and insert it onto the slide.	സ്ക്രീൻഷോട്ട് എടുത്ത് സ്ലൈഡിൽ ചേർക്കുക.
 	Card	കാർഡ്
 	Case sensitive	വലിയ-ചെറിയ അക്ഷര വ്യത്യാസം നോക്കും
+	Category	കാറ്റഗറി
+	Category axis	കാറ്റഗറി ആക്സിസ്
+	Category {n}	കാറ്റഗറി {n}
 	Cell	സെൽ
 	Cell Margins	സെൽ മാർജിനുകൾ
 	Cell Size	സെൽ വലുപ്പം
@@ -777,6 +792,12 @@
 	Character Spacing	അക്ഷര അകലം
 	Character code (hex)	അക്ഷര കോഡ് (hex)
 	Characters	ക്യാരക്ടറുകൾ
+	Chart	ചാർട്ട്
+	Chart Tools	ചാർട്ട് ടൂളുകൾ
+	Chart Type	ചാർട്ട് തരം
+	Chart data	ചാർട്ട് ഡാറ്റ
+	Chart type	ചാർട്ട് തരം
+	Charts can't be flipped.	ചാർട്ടുകൾ മറിച്ചിടാൻ കഴിയില്ല.
 	Chat only — this panel never edits your course. Use Connect an AI Agent… for automated edits.	ചാറ്റ് മാത്രം — ഈ പാനൽ നിങ്ങളുടെ കോഴ്സിൽ മാറ്റം വരുത്തില്ല. ഓട്ടോമേറ്റഡ് എഡിറ്റുകൾക്ക് 'AI ഏജന്റ് കണക്റ്റ് ചെയ്യുക…' ഉപയോഗിക്കുക.
 	Check "Include technical details" above to preview or share them	പ്രിവ്യൂ ചെയ്യാനോ പങ്കിടാനോ മുകളിലെ "സാങ്കേതിക വിവരങ്ങൾ ഉൾപ്പെടുത്തുക" ടിക്ക് ചെയ്യുക
 	Check Course	കോഴ്സ് പരിശോധിക്കുക
@@ -843,6 +864,7 @@
 	Choose at most 20 drop targets.	പരമാവധി 20 ഡ്രോപ്പ് ടാർഗെറ്റുകൾ തിരഞ്ഞെടുക്കുക.
 	Choose file…	ഫയൽ തിരഞ്ഞെടുക്കുക…
 	Choose folder…	ഫോൾഡർ തിരഞ്ഞെടുക്കുക…
+	Choose how values and axis ticks are formatted.	മൂല്യങ്ങളും ആക്സിസ് സംഖ്യകളും എങ്ങനെ കാണിക്കണമെന്ന് തിരഞ്ഞെടുക്കുക.
 	Choose image…	ചിത്രം തിരഞ്ഞെടുക്കുക…
 	Choose or create heading and body font pairs for this theme.	ഈ തീമിനുള്ള തലക്കെട്ട്, ബോഡി ഫോണ്ട് ജോഡികൾ തിരഞ്ഞെടുക്കുകയോ ഉണ്ടാക്കുകയോ ചെയ്യുക.
 	Choose or customise the colour palette for this theme.	ഈ തീമിന്റെ കളർ പാലറ്റ് തിരഞ്ഞെടുക്കുകയോ കസ്റ്റമൈസ് ചെയ്യുകയോ ചെയ്യുക.
@@ -862,6 +884,7 @@
 	Choose the object to drag	വലിച്ചുനീക്കേണ്ട ഒബ്ജക്റ്റ് തിരഞ്ഞെടുക്കുക
 	Choose when the learner sees playback controls on this video.	ഈ വീഡിയോയിലെ പ്ലേബാക്ക് കൺട്രോളുകൾ പഠിതാവ് എപ്പോൾ കാണണമെന്ന് തിരഞ്ഞെടുക്കുക.
 	Choose where each drag item belongs.	ഓരോ ഡ്രാഗ് ഇനവും എവിടെ വരണമെന്ന് തിരഞ്ഞെടുക്കുക.
+	Choose where the legend appears, or hide it.	ലെജൻഡ് എവിടെ കാണിക്കണമെന്ന് തിരഞ്ഞെടുക്കുക, അല്ലെങ്കിൽ മറയ്ക്കുക.
 	Choose whether points are awarded by question or by choice.	പോയിന്റ് ചോദ്യം അനുസരിച്ചോ ഓപ്ഷൻ അനുസരിച്ചോ നൽകണമെന്ന് തിരഞ്ഞെടുക്കുക.
 	Choose whether the question shows feedback by question, choice, or none.	ചോദ്യത്തിൽ ഫീഡ്ബാക്ക് ചോദ്യം അനുസരിച്ചോ ഓപ്ഷൻ അനുസരിച്ചോ കാണിക്കണോ, വേണ്ടയോ എന്ന് തിരഞ്ഞെടുക്കുക.
 	Choose whether the video plays automatically or when clicked.	വീഡിയോ സ്വയം പ്ലേ ചെയ്യണോ ക്ലിക്ക് ചെയ്യുമ്പോൾ വേണോ എന്ന് തിരഞ്ഞെടുക്കുക.
@@ -878,6 +901,7 @@
 	Claude Desktop	Claude Desktop
 	Clear	മായ്ക്കുക
 	Clear Formatting	ഫോർമാറ്റിംഗ് മായ്ക്കുക
+	Clear background	പശ്ചാത്തലം മായ്ക്കുക
 	Clear filter	ഫിൽട്ടർ മായ്ക്കുക
 	Clear filters	ഫിൽട്ടറുകൾ മായ്ക്കുക
 	Clear text formatting	ടെക്‌സ്റ്റ് ഫോർമാറ്റിംഗ് മായ്ക്കുക
@@ -904,6 +928,7 @@
 	Click to select referenced slide/object	റഫർ ചെയ്ത സ്ലൈഡ്/ഒബ്ജക്റ്റ് തിരഞ്ഞെടുക്കാൻ ക്ലിക്ക് ചെയ്യുക
 	Click to select the referenced slide and object	റഫർ ചെയ്ത സ്ലൈഡും ഒബ്ജക്റ്റും തിരഞ്ഞെടുക്കാൻ ക്ലിക്ക് ചെയ്യുക
 	Click to view error history	പിശക് ചരിത്രം കാണാൻ ക്ലിക്ക് ചെയ്യുക
+	Clicked Next: Next is locked until all videos on this slide are watched.	'അടുത്തത്' ക്ലിക്ക് ചെയ്തു: ഈ സ്ലൈഡിലെ എല്ലാ വീഡിയോകളും കണ്ടുതീരുന്നതുവരെ 'അടുത്തത്' ലോക്ക് ആണ്.
 	Clicked Next: Next is locked.	'അടുത്തത്' ക്ലിക്ക് ചെയ്തു: 'അടുത്തത്' ലോക്ക് ആണ്.
 	Clip	ക്ലിപ്പ്
 	Clipboard	ക്ലിപ്പ്ബോർഡ്
@@ -966,6 +991,7 @@
 	Colours and fonts only	നിറങ്ങളും ഫോണ്ടുകളും മാത്രം
 	Colours and fonts only brings no templates	നിറങ്ങളും ഫോണ്ടുകളും മാത്രം തിരഞ്ഞെടുത്താൽ ടെംപ്ലേറ്റുകൾ വരില്ല
 	Column	കോളം
+	Column chart	കോളം ചാർട്ട്
 	Column gap	കോളങ്ങൾ തമ്മിലുള്ള അകലം
 	Column width	കോളത്തിന്റെ വീതി
 	Columns	കോളങ്ങൾ
@@ -999,8 +1025,8 @@
 	Completed	പൂർത്തിയായി
 	Completed / Failed	പൂർത്തിയായി / തോറ്റു
 	Completed / Incomplete	പൂർത്തിയായി / അപൂർണ്ണം
-	CompletedOrPassed	CompletedOrPassed
 	Completion	പൂർത്തീകരണം
+	Completion rules	പൂർത്തീകരണ നിയമങ്ങൾ
 	Completion triggers are always active	പൂർത്തിയാക്കൽ ട്രിഗറുകൾ എപ്പോഴും സജീവമാണ്
 	Compression	കംപ്രഷൻ
 	Condition	കണ്ടീഷൻ
@@ -1072,6 +1098,7 @@
 	Correct1	ശരി1
 	Could not add the recording to the slide.	റെക്കോർഡിംഗ് സ്ലൈഡിൽ ചേർക്കാനായില്ല.
 	Could not allocate temporary video file.	താൽക്കാലിക വീഡിയോ ഫയൽ ഉണ്ടാക്കാനായില്ല.
+	Could not apply chart data.	ചാർട്ട് ഡാറ്റ ബാധകമാക്കാനായില്ല.
 	Could not apply edit: {reason}	എഡിറ്റ് ബാധകമാക്കാനായില്ല: {reason}
 	Could not apply the bullets. Check the values.	ബുള്ളറ്റുകൾ ബാധകമാക്കാനായില്ല. മൂല്യങ്ങൾ പരിശോധിക്കുക.
 	Could not clear captions.	ക്യാപ്ഷനുകൾ മായ്ക്കാനായില്ല.
@@ -1257,6 +1284,7 @@
 	Dashed	വരയിട്ടത്
 	Dashed border	വരയിട്ട ബോർഡർ
 	Dashes	ഡാഷുകൾ
+	Data	ഡാറ്റ
 	Decagon	ദശഭുജം
 	Decimal	ദശാംശം
 	Decision	തീരുമാനം
@@ -1280,6 +1308,7 @@
 	Delete Captions	ക്യാപ്ഷനുകൾ ഡിലീറ്റ് ചെയ്യുക
 	Delete Column	കോളം ഡിലീറ്റ് ചെയ്യുക
 	Delete Row	വരി ഡിലീറ്റ് ചെയ്യുക
+	Delete category	കാറ്റഗറി ഡിലീറ്റ് ചെയ്യുക
 	Delete column	കോളം ഡിലീറ്റ് ചെയ്യുക
 	Delete comment	കമന്റ് ഡിലീറ്റ് ചെയ്യുക
 	Delete cue	ക്യൂ ഡിലീറ്റ് ചെയ്യുക
@@ -1299,6 +1328,7 @@
 	Delete scene	സീൻ ഡിലീറ്റ് ചെയ്യുക
 	Delete selected objects or the selected part of a clip	തിരഞ്ഞെടുത്ത ഒബ്ജക്റ്റുകളോ ക്ലിപ്പിന്റെ തിരഞ്ഞെടുത്ത ഭാഗമോ ഡിലീറ്റ് ചെയ്യുക
 	Delete selection	തിരഞ്ഞെടുത്തത് ഡിലീറ്റ് ചെയ്യുക
+	Delete series	സീരീസ് ഡിലീറ്റ് ചെയ്യുക
 	Delete slide	സ്ലൈഡ് ഡിലീറ്റ് ചെയ്യുക
 	Delete state	സ്റ്റേറ്റ് ഡിലീറ്റ് ചെയ്യുക
 	Delete state item	സ്റ്റേറ്റ് ഇനം ഡിലീറ്റ് ചെയ്യുക
@@ -1365,6 +1395,13 @@
 	Dismiss	ഒഴിവാക്കുക
 	Display	ഡിസ്‌പ്ലേ
 	Display and scoring	ഡിസ്‌പ്ലേയും സ്കോറിംഗും
+	Display the chart as a doughnut chart.	ചാർട്ട് ഡോനട്ട് ചാർട്ടായി കാണിക്കുക.
+	Display the chart as a pie chart.	ചാർട്ട് പൈ ചാർട്ടായി കാണിക്കുക.
+	Display the chart as horizontal clustered bars.	ചാർട്ട് തിരശ്ചീന ക്ലസ്റ്റേർഡ് ബാറുകളായി കാണിക്കുക.
+	Display the chart as horizontal stacked bars.	ചാർട്ട് തിരശ്ചീന സ്റ്റാക്ക്ഡ് ബാറുകളായി കാണിക്കുക.
+	Display the chart as lines with markers.	ചാർട്ട് മാർക്കറുകളുള്ള ലൈനുകളായി കാണിക്കുക.
+	Display the chart as vertical clustered columns.	ചാർട്ട് ലംബ ക്ലസ്റ്റേർഡ് കോളങ്ങളായി കാണിക്കുക.
+	Display the chart as vertical stacked columns.	ചാർട്ട് ലംബ സ്റ്റാക്ക്ഡ് കോളങ്ങളായി കാണിക്കുക.
 	Displays quiz score, pass/fail status, and review controls.	ക്വിസ് സ്കോർ, ജയം/തോൽവി, റിവ്യൂ കൺട്രോളുകൾ എന്നിവ കാണിക്കും.
 	Dissolve	ഡിസോൾവ്
 	Dissolve in	അലിഞ്ഞുവരിക
@@ -1404,6 +1441,7 @@
 	Double vertical line arrow	ഇരട്ട ലംബ ലൈൻ അമ്പടയാളം
 	Double wave	ഇരട്ട തിരമാല
 	Double-bent line callout	രണ്ടായി വളഞ്ഞ ലൈൻ കോൾഔട്ട്
+	Doughnut chart	ഡോനട്ട് ചാർട്ട്
 	Down	ഡൗൺ
 	Down arrow	താഴേക്കുള്ള അമ്പ്
 	Down arrow callout	താഴേക്കുള്ള അമ്പടയാള കോൾഔട്ട്
@@ -1445,6 +1483,7 @@
 	Draw an invisible clickable area on the slide.	സ്ലൈഡിൽ കാണാത്ത ക്ലിക്ക് ചെയ്യാവുന്ന ഭാഗം വരയ്ക്കുക.
 	Draw an oval invisible clickable hotspot.	ഓവൽ ആകൃതിയിലുള്ള കാണാത്ത ക്ലിക്ക് ഹോട്ട്സ്പോട്ട് വരയ്ക്കുക.
 	Draw borders	ബോർഡറുകൾ വരയ്ക്കുക
+	Draw distinct patterns on bars to help people who cannot tell the colours apart.	നിറങ്ങൾ തമ്മിൽ തിരിച്ചറിയാൻ പ്രയാസമുള്ളവർക്ക് സഹായമാകാൻ ബാറുകളിൽ വ്യത്യസ്ത പാറ്റേണുകൾ വരയ്ക്കുക.
 	Draw edges on the selected cell, or on the whole table, with the pen.	പേന ഉപയോഗിച്ച് തിരഞ്ഞെടുത്ത സെല്ലിലോ മുഴുവൻ ടേബിളിലോ അരികുകൾ വരയ്ക്കുക.
 	Draw from this bank	ഈ ബാങ്കിൽ നിന്ന് എടുക്കുക
 	Draw properties	ഡ്രോ പ്രോപ്പർട്ടികൾ
@@ -1486,6 +1525,7 @@
 	Ease out	ഈസ് ഔട്ട്
 	Easing	ഈസിംഗ്
 	Edit	എഡിറ്റ് ചെയ്യുക
+	Edit Data…	ഡാറ്റ എഡിറ്റ് ചെയ്യുക…
 	Edit Layout	ലേഔട്ട് എഡിറ്റ് ചെയ്യുക
 	Edit Master	മാസ്റ്റർ എഡിറ്റ് ചെയ്യുക
 	Edit Points	പോയിന്റുകൾ എഡിറ്റ് ചെയ്യുക
@@ -1496,6 +1536,7 @@
 	Edit Theme	തീം എഡിറ്റ് ചെയ്യുക
 	Edit audio…	ഓഡിയോ എഡിറ്റ് ചെയ്യുക…
 	Edit cue point	ക്യൂ പോയിന്റ് എഡിറ്റ് ചെയ്യുക
+	Edit data…	ഡാറ്റ എഡിറ്റ് ചെയ്യുക…
 	Edit glossary entry	ഗ്ലോസറി എൻട്രി എഡിറ്റ് ചെയ്യുക
 	Edit hotspot	ഹോട്ട്സ്പോട്ട് എഡിറ്റ് ചെയ്യുക
 	Edit parent	പേരന്റ് എഡിറ്റ് ചെയ്യുക
@@ -1528,6 +1569,7 @@
 	Elastic	ഇലാസ്റ്റിക്
 	Elbow	എൽബോ
 	Elbow connector	എൽബോ കണക്റ്റർ
+	Elements	ഘടകങ്ങൾ
 	ElevenLabs	ElevenLabs
 	Ellipse	ദീർഘവൃത്തം
 	Ellipsis	എലിപ്സിസ്
@@ -1556,6 +1598,8 @@
 	Endpoint URL	എൻഡ്‌പോയിന്റ് URL
 	Enter a duration from 0.1 to 86400 seconds	0.1 മുതൽ 86400 സെക്കൻഡ് വരെയുള്ള ദൈർഘ്യം നൽകുക
 	Enter a layer name	ഒരു ലെയർ പേര് നൽകുക
+	Enter a number or leave blank for Auto	ഒരു സംഖ്യ നൽകുക അല്ലെങ്കിൽ ഓട്ടോയ്ക്ക് ശൂന്യമായി വിടുക
+	Enter a number or leave blank for a gap	ഒരു സംഖ്യ നൽകുക അല്ലെങ്കിൽ വിടവിന് ശൂന്യമായി വിടുക
 	Enter a prompt first	ആദ്യം ഒരു പ്രോംപ്റ്റ് നൽകുക
 	Enter a state name	ഒരു സ്റ്റേറ്റ് പേര് നൽകുക
 	Enter a unique variable name	വേറിട്ടൊരു വേരിയബിൾ പേര് നൽകുക
@@ -1623,7 +1667,7 @@
 	Expand scenes	സീനുകൾ വികസിപ്പിക്കുക
 	Expand section	വിഭാഗം വികസിപ്പിക്കുക
 	Expand weights for {family}	{family}-ന്റെ വെയ്റ്റുകൾ വികസിപ്പിക്കുക
-	Expected slide '{expected_slide}', got '{restored_slide}' (variables match: {variables_match}, answers match: {answers_match}).	പ്രതീക്ഷിച്ചത് '{expected_slide}' സ്ലൈഡ്, ലഭിച്ചത് '{restored_slide}' (വേരിയബിളുകൾ ചേരുന്നു: {variables_match}, ഉത്തരങ്ങൾ ചേരുന്നു: {answers_match}).
+	Expected slide '{expected_slide}', got '{restored_slide}' (variables match: {variables_match}, answers match: {answers_match}, held quiz match: {held_quiz_match}, all reported match: {all_reported_match}).	പ്രതീക്ഷിച്ചത് '{expected_slide}' സ്ലൈഡ്, ലഭിച്ചത് '{restored_slide}' (വേരിയബിളുകൾ ചേരുന്നു: {variables_match}, ഉത്തരങ്ങൾ ചേരുന്നു: {answers_match}, പിടിച്ചുവച്ച ക്വിസ് ചേരുന്നു: {held_quiz_match}, റിപ്പോർട്ട് ചെയ്തവയെല്ലാം ചേരുന്നു: {all_reported_match}).
 	Explore an example	ഒരു ഉദാഹരണം കാണുക
 	Explore built-in sample courses	ബിൽറ്റ്-ഇൻ മാതൃകാ കോഴ്സുകൾ കാണുക
 	Explosion 1	പൊട്ടിത്തെറി 1
@@ -1745,6 +1789,7 @@
 	Fits width to text. Turn on wrap or drag a side handle for fixed width.	ടെക്‌സ്റ്റിനനുസരിച്ച് വീതി ക്രമീകരിക്കും. സ്ഥിര വീതിക്ക് റാപ്പ് ഓണാക്കുകയോ വശത്തെ ഹാൻഡിൽ വലിക്കുകയോ ചെയ്യുക.
 	Five dated points open details.	തീയതിയുള്ള അഞ്ച് പോയിന്റുകൾ വിവരങ്ങൾ തുറക്കും.
 	Fix Spelling and Grammar	അക്ഷരത്തെറ്റും വ്യാകരണവും ശരിയാക്കുക
+	Fix invalid numbers before applying	ബാധകമാക്കുന്നതിന് മുമ്പ് തെറ്റായ സംഖ്യകൾ ശരിയാക്കുക
 	Fix the first one	ആദ്യത്തേത് ശരിയാക്കുക
 	Fix the problems above first	ആദ്യം മുകളിലെ പ്രശ്നങ്ങൾ പരിഹരിക്കുക
 	Fix the problems listed above first	ആദ്യം മുകളിൽ കൊടുത്ത പ്രശ്നങ്ങൾ പരിഹരിക്കുക
@@ -1802,6 +1847,7 @@
 	Format Painter	ഫോർമാറ്റ് പെയിന്റർ
 	Format button icon	ബട്ടൺ ഐക്കൺ ഫോർമാറ്റ് ചെയ്യുക
 	Format icon	ഐക്കൺ ഫോർമാറ്റ് ചെയ്യുക
+	Format numbers automatically based on their size.	സംഖ്യകളുടെ വലുപ്പം അനുസരിച്ച് തനിയെ ഫോർമാറ്റ് ചെയ്യുക.
 	Format painter	ഫോർമാറ്റ് പെയിന്റർ
 	Format table cells	ടേബിൾ സെല്ലുകൾ ഫോർമാറ്റ് ചെയ്യുക
 	Format the first row as a header.	ആദ്യ വരി ഹെഡറായി ഫോർമാറ്റ് ചെയ്യുക.
@@ -1931,6 +1977,7 @@
 	Height	ഉയരം
 	Help	സഹായം
 	Help action button	സഹായ ആക്ഷൻ ബട്ടൺ
+	Helps people who cannot tell the colours apart	നിറങ്ങൾ തമ്മിൽ തിരിച്ചറിയാൻ പ്രയാസമുള്ളവർക്ക് സഹായകമാണ്
 	Heptagon	സപ്തഭുജം
 	Hex	ഹെക്സ്
 	Hexagon	ഷഡ്ഭുജം
@@ -1952,6 +1999,7 @@
 	Hide objects on the base layer	ബേസ് ലെയറിലെ ഒബ്ജക്റ്റുകൾ മറയ്ക്കുക
 	Hide other layers	മറ്റ് ലെയറുകൾ മറയ്ക്കുക
 	Hide placeholder	പ്ലേസ്ഹോൾഡർ മറയ്ക്കുക
+	Hide the chart legend.	ചാർട്ട് ലെജൻഡ് മറയ്ക്കുക.
 	Hide this layer	ഈ ലെയർ മറയ്ക്കുക
 	Hide while this layer shows	ഈ ലെയർ കാണിക്കുമ്പോൾ മറയ്ക്കുക
 	Hide {layer}	{layer} മറയ്ക്കുക
@@ -1989,6 +2037,7 @@
 	How this slide comes in.	ഈ സ്ലൈഡ് എങ്ങനെ വരും.
 	How to install	എങ്ങനെ ഇൻസ്റ്റാൾ ചെയ്യാം
 	How to rewrite the selected text	തിരഞ്ഞെടുത്ത ടെക്സ്റ്റ് എങ്ങനെ മാറ്റിയെഴുതണം
+	How values appear on the chart	ചാർട്ടിൽ മൂല്യങ്ങൾ എങ്ങനെ കാണുന്നു
 	Hue	ഹ്യൂ
 	Hyperlink	ഹൈപ്പർലിങ്ക്
 	Hyperlink…	ഹൈപ്പർലിങ്ക്…
@@ -2101,14 +2150,19 @@
 	Insert a checkbox control for learner selections.	പഠിതാക്കൾക്ക് തിരഞ്ഞെടുക്കാൻ ഒരു ചെക്ക്ബോക്സ് ചേർക്കുക.
 	Insert a completion certificate slide for learners.	പഠിതാക്കൾക്ക് പൂർത്തീകരണ സർട്ടിഫിക്കറ്റ് സ്ലൈഡ് ചേർക്കുക.
 	Insert a content placeholder onto the selected layout.	തിരഞ്ഞെടുത്ത ലേഔട്ടിൽ ഒരു ഉള്ളടക്ക പ്ലേസ്ഹോൾഡർ ചേർക്കുക.
+	Insert a doughnut chart showing share of a whole.	മൊത്തത്തിലുള്ള പങ്ക് കാണിക്കുന്ന ഡോനട്ട് ചാർട്ട് ചേർക്കുക.
 	Insert a general content placeholder onto the master layout.	മാസ്റ്റർ ലേഔട്ടിൽ ഒരു പൊതു ഉള്ളടക്ക പ്ലേസ്ഹോൾഡർ ചേർക്കുക.
+	Insert a horizontal clustered bar chart.	തിരശ്ചീന ക്ലസ്റ്റേർഡ് ബാർ ചാർട്ട് ചേർക്കുക.
+	Insert a horizontal stacked bar chart.	തിരശ്ചീന സ്റ്റാക്ക്ഡ് ബാർ ചാർട്ട് ചേർക്കുക.
 	Insert a learner input control such as text entry, checkbox, or radio.	ടെക്‌സ്റ്റ് എൻട്രി, ചെക്ക്ബോക്സ്, റേഡിയോ പോലുള്ള പഠിതാവിന്റെ ഇൻപുട്ട് കൺട്രോൾ ചേർക്കുക.
+	Insert a line chart with markers.	മാർക്കറുകളുള്ള ലൈൻ ചാർട്ട് ചേർക്കുക.
 	Insert a new column to the left of the selected cell.	തിരഞ്ഞെടുത്ത സെല്ലിന് ഇടത്ത് പുതിയ കോളം ചേർക്കുക.
 	Insert a new column to the right of the selected cell.	തിരഞ്ഞെടുത്ത സെല്ലിന് വലത്ത് പുതിയ കോളം ചേർക്കുക.
 	Insert a new row above the selected cell.	തിരഞ്ഞെടുത്ത സെല്ലിന് മുകളിൽ പുതിയ വരി ചേർക്കുക.
 	Insert a new row below the selected cell.	തിരഞ്ഞെടുത്ത സെല്ലിന് താഴെ പുതിയ വരി ചേർക്കുക.
 	Insert a picture from a file.	ഒരു ഫയലിൽ നിന്ന് ചിത്രം ചേർക്കുക.
 	Insert a picture placeholder onto the master layout.	മാസ്റ്റർ ലേഔട്ടിൽ ഒരു ചിത്ര പ്ലേസ്ഹോൾഡർ ചേർക്കുക.
+	Insert a pie chart showing share of a whole.	മൊത്തത്തിലുള്ള പങ്ക് കാണിക്കുന്ന പൈ ചാർട്ട് ചേർക്കുക.
 	Insert a results slide to score and report quiz performance.	ക്വിസ് പ്രകടനം സ്കോർ ചെയ്ത് അറിയിക്കാൻ ഒരു റിസൾട്ട് സ്ലൈഡ് ചേർക്കുക.
 	Insert a rotary dial bound to a numeric variable.	ഒരു സംഖ്യാ വേരിയബിളുമായി ബന്ധിപ്പിച്ച കറങ്ങുന്ന ഡയൽ ചേർക്കുക.
 	Insert a scrollable container for tall content.	നീണ്ട ഉള്ളടക്കത്തിന് സ്ക്രോൾ ചെയ്യാവുന്ന ഒരു കണ്ടെയ്നർ ചേർക്കുക.
@@ -2120,6 +2174,8 @@
 	Insert a text placeholder onto the master layout.	മാസ്റ്റർ ലേഔട്ടിൽ ഒരു ടെക്‌സ്റ്റ് പ്ലേസ്ഹോൾഡർ ചേർക്കുക.
 	Insert a variable reference. It shows the variable's value in the preview and the player.	ഒരു വേരിയബിൾ റഫറൻസ് ചേർക്കുക. പ്രിവ്യൂവിലും പ്ലെയറിലും അത് വേരിയബിളിന്റെ മൂല്യം കാണിക്കും.
 	Insert a vector icon from the Material Design icon library.	Material Design ഐക്കൺ ലൈബ്രറിയിൽ നിന്ന് ഒരു വെക്ടർ ഐക്കൺ ചേർക്കുക.
+	Insert a vertical clustered column chart.	ലംബ ക്ലസ്റ്റേർഡ് കോളം ചാർട്ട് ചേർക്കുക.
+	Insert a vertical stacked column chart.	ലംബ സ്റ്റാക്ക്ഡ് കോളം ചാർട്ട് ചേർക്കുക.
 	Insert a video file from your computer onto the slide.	നിങ്ങളുടെ കമ്പ്യൂട്ടറിൽ നിന്ന് ഒരു വീഡിയോ ഫയൽ സ്ലൈഡിൽ ചേർക്കുക.
 	Insert a video from a file, website, or the media library.	ഫയൽ, വെബ്സൈറ്റ്, അല്ലെങ്കിൽ മീഡിയ ലൈബ്രറിയിൽ നിന്ന് വീഡിയോ ചേർക്കുക.
 	Insert a video from the course media library.	കോഴ്സ് മീഡിയ ലൈബ്രറിയിൽ നിന്ന് ഒരു വീഡിയോ ചേർക്കുക.
@@ -2130,6 +2186,7 @@
 	Insert an audio clip from the course media library.	കോഴ്സ് മീഡിയ ലൈബ്രറിയിൽ നിന്ന് ഒരു ഓഡിയോ ക്ലിപ്പ് ചേർക്കുക.
 	Insert an audio file from your computer onto the slide.	നിങ്ങളുടെ കമ്പ്യൂട്ടറിൽ നിന്ന് ഒരു ഓഡിയോ ഫയൽ സ്ലൈഡിൽ ചേർക്കുക.
 	Insert an audio or video clip on this slide first	ആദ്യം ഈ സ്ലൈഡിൽ ഒരു ഓഡിയോയോ വീഡിയോയോ ക്ലിപ്പ് ചേർക്കുക
+	Insert an editable data chart onto the slide.	സ്ലൈഡിൽ എഡിറ്റ് ചെയ്യാവുന്ന ഡാറ്റ ചാർട്ട് ചേർക്കുക.
 	Insert an image file from your computer onto the slide.	നിങ്ങളുടെ കമ്പ്യൂട്ടറിൽ നിന്ന് ഒരു ചിത്ര ഫയൽ സ്ലൈഡിൽ ചേർക്കുക.
 	Insert an image from the course media library.	കോഴ്സ് മീഡിയ ലൈബ്രറിയിൽ നിന്ന് ഒരു ചിത്രം ചേർക്കുക.
 	Insert an interactive callout marker with a pop-up label.	പോപ്പ്-അപ്പ് ലേബലുള്ള ഒരു ഇന്ററാക്ടീവ് മാർക്കർ ചേർക്കുക.
@@ -2140,6 +2197,7 @@
 	Insert below	താഴെ ചേർക്കുക
 	Insert blank	ശൂന്യസ്ഥലം ചേർക്കുക
 	Insert button	ബട്ടൺ ചേർക്കുക
+	Insert chart	ചാർട്ട് ചേർക്കുക
 	Insert dynamic tokens showing the current slide and total count.	നിലവിലെ സ്ലൈഡും ആകെ എണ്ണവും കാണിക്കുന്ന ഡൈനാമിക് ടോക്കണുകൾ ചേർക്കുക.
 	Insert icon	ഐക്കൺ ചേർക്കുക
 	Insert image	ചിത്രം ചേർക്കുക
@@ -2184,6 +2242,7 @@
 	Installed, not connected	ഇൻസ്റ്റാൾ ചെയ്തിട്ടുണ്ട്, കണക്റ്റ് ചെയ്തിട്ടില്ല
 	Instant	ഉടനടി
 	Instant print	ഇൻസ്റ്റന്റ് പ്രിന്റ്
+	Integer	പൂർണ്ണസംഖ്യ
 	Inter	Inter
 	Inter is always available. Add a .ttf or .otf to use its family in the course.	Inter എപ്പോഴും ലഭ്യമാണ്. കോഴ്സിൽ ഒരു ഫോണ്ട് ഫാമിലി ഉപയോഗിക്കാൻ .ttf അല്ലെങ്കിൽ .otf ചേർക്കുക.
 	Interact with the preview to see why triggers run or skip.	ട്രിഗറുകൾ എന്തുകൊണ്ട് പ്രവർത്തിക്കുന്നു, ഒഴിവാകുന്നു എന്നറിയാൻ പ്രിവ്യൂവിൽ ക്ലിക്ക് ചെയ്ത് നോക്കൂ.
@@ -2333,6 +2392,7 @@
 	Left-right-up arrow	ഇടത്-വലത്-മുകൾ അമ്പടയാളം
 	Left-up arrow	ഇടത്-മുകൾ അമ്പടയാളം
 	Legacy course setting; choose Stay at the end or Start over to replace it.	പഴയ കോഴ്സ് സെറ്റിംഗ്; മാറ്റാൻ 'അവസാനത്തിൽ തുടരുക' അല്ലെങ്കിൽ 'ആദ്യം മുതൽ തുടങ്ങുക' തിരഞ്ഞെടുക്കുക.
+	Legend	ലെജൻഡ്
 	Less	കുറവ്
 	Less than	ഇതിലും ചെറുത്
 	Less than or equal to	ഇതിലും കുറവോ തുല്യമോ
@@ -2357,6 +2417,7 @@
 	Line	ലൈൻ
 	Line Spacing	വരി അകലം
 	Line callout	ലൈൻ കോൾഔട്ട്
+	Line chart	ലൈൻ ചാർട്ട്
 	Linear	ലീനിയർ
 	Linear Lesson	ലീനിയർ പാഠം
 	Linear gradient	ലീനിയർ ഗ്രേഡിയന്റ്
@@ -2476,7 +2537,9 @@
 	Maximum 40 bank words reached	പരമാവധി 40 ബാങ്ക് വാക്കുകൾ ആയി
 	Maximum 50 answers reached	പരമാവധി 50 ഉത്തരങ്ങൾ ആയി
 	Maximum cue limit reached	ക്യൂകളുടെ പരമാവധി പരിധി എത്തി
+	Maximum number of categories reached	കാറ്റഗറികളുടെ പരമാവധി എണ്ണം എത്തിക്കഴിഞ്ഞു
 	Maximum number of options reached	ഓപ്ഷനുകളുടെ പരമാവധി എണ്ണം എത്തി
+	Maximum number of series reached	സീരീസുകളുടെ പരമാവധി എണ്ണം എത്തിക്കഴിഞ്ഞു
 	Maximum of {max} cues reached.	പരമാവധി {max} ക്യൂകൾ ആയി.
 	Meadow	മെഡോ
 	Medal	മെഡൽ
@@ -2517,6 +2580,7 @@
 	Milliseconds the learner has spent in the current scene this session.	ഈ സെഷനിൽ പഠിതാവ് നിലവിലെ സീനിൽ ചെലവഴിച്ച സമയം (മില്ലിസെക്കൻഡിൽ).
 	Milliseconds the learner has spent on the current slide this session, over all visits.	ഈ സെഷനിൽ എല്ലാ സന്ദർശനങ്ങളിലുമായി പഠിതാവ് നിലവിലെ സ്ലൈഡിൽ ചെലവഴിച്ച സമയം (മില്ലിസെക്കൻഡിൽ).
 	Min	കുറഞ്ഞത്
+	Min must be smaller than Max	'കുറഞ്ഞത്' എന്നത് 'പരമാവധി'യേക്കാൾ ചെറുതായിരിക്കണം
 	Minus	മൈനസ്
 	Missing column: {column}	കോളം കാണാനില്ല: {column}
 	Missing fonts, not replaced by others: {fonts}	കാണാനില്ലാത്ത ഫോണ്ടുകൾ, മറ്റുള്ളവ വച്ച് മാറ്റിയിട്ടില്ല: {fonts}
@@ -2559,6 +2623,8 @@
 	Move back to start	തുടക്കത്തിലേക്ക് തിരികെ നീക്കുക
 	Move backward	പിന്നോട്ട് നീക്കുക
 	Move before the jump	ജമ്പിന് മുമ്പ് നീക്കുക
+	Move category down	കാറ്റഗറി താഴേക്ക് നീക്കുക
+	Move category up	കാറ്റഗറി മുകളിലേക്ക് നീക്കുക
 	Move colour down	നിറം താഴേക്ക് നീക്കുക
 	Move colour up	നിറം മുകളിലേക്ക് നീക്കുക
 	Move down	താഴേക്ക് നീക്കുക
@@ -2570,6 +2636,8 @@
 	Move on path	പാത്തിലൂടെ നീക്കുക
 	Move resource	റിസോഴ്സ് നീക്കുക
 	Move right	വലത്തേക്ക് നീക്കുക
+	Move series earlier	സീരീസ് മുന്നിലേക്ക് നീക്കുക
+	Move series later	സീരീസ് പിന്നിലേക്ക് നീക്കുക
 	Move slide	സ്ലൈഡ് നീക്കുക
 	Move slide to bank	സ്ലൈഡ് ബാങ്കിലേക്ക് നീക്കുക
 	Move the playhead inside the clip, not at its end	പ്ലേഹെഡ് ക്ലിപ്പിന്റെ അവസാനത്തല്ല, ഉള്ളിലേക്ക് നീക്കുക
@@ -2749,6 +2817,8 @@
 	No recent files	അടുത്തിടെ തുറന്ന ഫയലുകളില്ല
 	No recolour	നിറം മാറ്റമില്ല
 	No removed parts. Use Split at playhead on the timeline, then Remove, to cut this clip.	നീക്കം ചെയ്ത ഭാഗങ്ങളില്ല. ഈ ക്ലിപ്പ് കട്ട് ചെയ്യാൻ ടൈംലൈനിൽ 'പ്ലേഹെഡിൽ വിഭജിക്കുക', എന്നിട്ട് 'നീക്കം ചെയ്യുക' ഉപയോഗിക്കുക.
+	No rows found to paste	പേസ്റ്റ് ചെയ്യാൻ വരികളൊന്നും കണ്ടെത്തിയില്ല
+	No rules selected.	നിയമങ്ങളൊന്നും തിരഞ്ഞെടുത്തിട്ടില്ല.
 	No saved templates yet.	ഇതുവരെ സേവ് ചെയ്ത ടെംപ്ലേറ്റുകളില്ല.
 	No scenes yet.	ഇതുവരെ സീനുകളില്ല.
 	No selection groups on this layer yet	ഈ ലെയറിൽ ഇതുവരെ സെലക്ഷൻ ഗ്രൂപ്പുകളില്ല
@@ -2763,6 +2833,7 @@
 	No target (distractor)	ടാർഗെറ്റ് ഇല്ല (കുഴയ്ക്കുന്നത്)
 	No text found to summarize.	സംഗ്രഹിക്കാൻ ടെക്‌സ്റ്റ് ഒന്നും കണ്ടില്ല.
 	No text on this slide to sync.	ഈ സ്ലൈഡിൽ സിങ്ക് ചെയ്യാൻ ടെക്‌സ്റ്റ് ഒന്നുമില്ല.
+	No title	ടൈറ്റിൽ ഇല്ല
 	No transcript is available for this clip.	ഈ ക്ലിപ്പിന് ട്രാൻസ്ക്രിപ്റ്റ് ലഭ്യമല്ല.
 	No transcription model is installed yet.	ട്രാൻസ്ക്രിപ്ഷൻ മോഡലുകളൊന്നും ഇതുവരെ ഇൻസ്റ്റാൾ ചെയ്തിട്ടില്ല.
 	No triggers match the filter.	ഫിൽട്ടറുമായി പൊരുത്തപ്പെടുന്ന ട്രിഗറുകളില്ല.
@@ -2829,6 +2900,8 @@
 	Now	ഇപ്പോൾ
 	Nudge / move clip parts (Shift: larger)	ക്ലിപ്പ് ഭാഗങ്ങൾ അൽപം നീക്കുക (Shift: കൂടുതൽ)
 	Number	സംഖ്യ
+	Number Format	നമ്പർ ഫോർമാറ്റ്
+	Number format	നമ്പർ ഫോർമാറ്റ്
 	Number of questions	ചോദ്യങ്ങളുടെ എണ്ണം
 	Number value	സംഖ്യാ മൂല്യം
 	Numbered	നമ്പർ ഉള്ളത്
@@ -2924,6 +2997,7 @@
 	Open the AI chat panel to work with a connected agent.	കണക്റ്റ് ചെയ്ത ഏജന്റിനൊപ്പം പ്രവർത്തിക്കാൻ AI ചാറ്റ് പാനൽ തുറക്കുക.
 	Open the CourseCraft repository on GitHub.	GitHub-ലെ CourseCraft റിപ്പോസിറ്ററി തുറക്കുക.
 	Open the CourseCraft user guide.	CourseCraft യൂസർ ഗൈഡ് തുറക്കുക.
+	Open the data grid to edit categories, series and values.	കാറ്റഗറികൾ, സീരീസ്, മൂല്യങ്ങൾ എന്നിവ എഡിറ്റ് ചെയ്യാൻ ഡാറ്റ ഗ്രിഡ് തുറക്കുക.
 	Open the question's choices, feedback and scoring.	ചോദ്യത്തിന്റെ ഓപ്ഷനുകൾ, ഫീഡ്ബാക്ക്, സ്കോറിംഗ് എന്നിവ തുറക്കുക.
 	Open the slide's notes in the Notes panel	സ്ലൈഡിന്റെ നോട്ടുകൾ 'നോട്ട്സ്' പാനലിൽ തുറക്കുക
 	Open the start screen and recent projects.	സ്റ്റാർട്ട് സ്ക്രീനും അടുത്തിടെയുള്ള പ്രോജക്റ്റുകളും തുറക്കുക.
@@ -3029,10 +3103,14 @@
 	Paste clipboard items using the destination theme formatting.	ഡെസ്റ്റിനേഷൻ തീമിന്റെ ഫോർമാറ്റിംഗ് ഉപയോഗിച്ച് ക്ലിപ്പ്ബോർഡ് ഇനങ്ങൾ പേസ്റ്റ് ചെയ്യുക.
 	Paste clipboard items while keeping their original formatting.	ക്ലിപ്പ്ബോർഡ് ഇനങ്ങൾ അവയുടെ യഥാർത്ഥ ഫോർമാറ്റിംഗ് നിലനിർത്തി പേസ്റ്റ് ചെയ്യുക.
 	Paste copied slides into the selected scene.	കോപ്പി ചെയ്ത സ്ലൈഡുകൾ തിരഞ്ഞെടുത്ത സീനിൽ പേസ്റ്റ് ചെയ്യുക.
+	Paste from spreadsheet	സ്പ്രെഡ്ഷീറ്റിൽ നിന്ന് പേസ്റ്റ് ചെയ്യുക
 	Paste layer	ലെയർ പേസ്റ്റ് ചെയ്യുക
 	Paste only in the browser.	ബ്രൗസറിൽ പേസ്റ്റ് മാത്രം.
 	Paste only the plain text from the clipboard without formatting.	ക്ലിപ്പ്ബോർഡിലെ ടെക്‌സ്റ്റ് മാത്രം ഫോർമാറ്റിംഗ് ഇല്ലാതെ പേസ്റ്റ് ചെയ്യുക.
 	Paste slide	സ്ലൈഡ് പേസ്റ്റ് ചെയ്യുക
+	Paste spreadsheet data first	ആദ്യം സ്പ്രെഡ്ഷീറ്റ് ഡാറ്റ പേസ്റ്റ് ചെയ്യുക
+	Paste tab- or comma-separated data from a spreadsheet	സ്പ്രെഡ്ഷീറ്റിൽ നിന്ന് ടാബ് അല്ലെങ്കിൽ കോമ കൊണ്ട് വേർതിരിച്ച ഡാറ്റ പേസ്റ്റ് ചെയ്യുക
+	Paste tab-separated or CSV rows below, then choose Replace grid	താഴെ ടാബ് കൊണ്ട് വേർതിരിച്ച വരികളോ CSV വരികളോ പേസ്റ്റ് ചെയ്ത് 'ഗ്രിഡ് മാറ്റിസ്ഥാപിക്കുക' തിരഞ്ഞെടുക്കുക
 	Paste the contents of the clipboard onto the current slide.	ക്ലിപ്പ്ബോർഡിലുള്ളത് നിലവിലെ സ്ലൈഡിൽ പേസ്റ്റ് ചെയ്യുക.
 	Paste the document, or choose a .docx, .txt or .md file. You'll review the outline before anything is added to the course.	ഡോക്യുമെന്റ് പേസ്റ്റ് ചെയ്യുക, അല്ലെങ്കിൽ ഒരു .docx, .txt അല്ലെങ്കിൽ .md ഫയൽ തിരഞ്ഞെടുക്കുക. കോഴ്സിൽ ഒന്നും ചേർക്കുന്നതിന് മുമ്പ് നിങ്ങൾക്ക് ഔട്ട്‌ലൈൻ റിവ്യൂ ചെയ്യാം.
 	Paste triggers	ട്രിഗറുകൾ പേസ്റ്റ് ചെയ്യുക
@@ -3044,6 +3122,9 @@
 	Pasted 1 trigger onto {objects} objects	{objects} ഒബ്ജക്റ്റുകളിൽ 1 ട്രിഗർ പേസ്റ്റ് ചെയ്തു
 	Pasted 1 trigger onto {objects} objects; skipped {skipped} that do not fit here	{objects} ഒബ്ജക്റ്റുകളിൽ 1 ട്രിഗർ പേസ്റ്റ് ചെയ്തു; ഇവിടെ ചേരാത്ത {skipped} എണ്ണം ഒഴിവാക്കി
 	Pasted as a text box	ടെക്‌സ്റ്റ് ബോക്സായി പേസ്റ്റ് ചെയ്തു
+	Pasted grid was trimmed to {cols} series.	പേസ്റ്റ് ചെയ്ത ഗ്രിഡ് {cols} സീരീസുകളിലേക്ക് ചുരുക്കി.
+	Pasted grid was trimmed to {rows} categories and {cols} series.	പേസ്റ്റ് ചെയ്ത ഗ്രിഡ് {rows} കാറ്റഗറികളിലേക്കും {cols} സീരീസുകളിലേക്കും ചുരുക്കി.
+	Pasted grid was trimmed to {rows} categories.	പേസ്റ്റ് ചെയ്ത ഗ്രിഡ് {rows} കാറ്റഗറികളിലേക്ക് ചുരുക്കി.
 	Pasted layer	ലെയർ പേസ്റ്റ് ചെയ്തു
 	Pasted {n} layers	{n} ലെയറുകൾ പേസ്റ്റ് ചെയ്തു
 	Pasted {pasted} trigger; skipped {skipped} that do not fit here	{pasted} ട്രിഗർ പേസ്റ്റ് ചെയ്തു; ഇവിടെ ചേരാത്ത {skipped} എണ്ണം ഒഴിവാക്കി
@@ -3055,6 +3136,7 @@
 	Path	പാത്ത്
 	Path Options	പാത്ത് ഓപ്ഷനുകൾ
 	Pattern	പാറ്റേൺ
+	Patterns	പാറ്റേണുകൾ
 	Pause	താൽക്കാലികമായി നിർത്തുക
 	Pause circle	പോസ് വൃത്തം
 	Pause media	മീഡിയ പോസ് ചെയ്യുക
@@ -3134,12 +3216,18 @@
 	Pictures with transparency never become JPEG	സുതാര്യതയുള്ള ചിത്രങ്ങൾ JPEG ആക്കില്ല
 	Picture…	ചിത്രം…
 	Pie	പൈ
+	Pie and doughnut charts have no axes	പൈ, ഡോനട്ട് ചാർട്ടുകൾക്ക് ആക്സിസുകൾ ഇല്ല
+	Pie chart	പൈ ചാർട്ട്
 	Pin	പിൻ
 	Pink	പിങ്ക്
 	Pixels	പിക്സലുകൾ
 	Place a question answer	ചോദ്യത്തിന്റെ ഉത്തരം വയ്ക്കുക
 	Place a question prompt	ചോദ്യ ടെക്‌സ്റ്റ് വയ്ക്കുക
 	Place the button icon to the left or right of its label.	ബട്ടൺ ഐക്കൺ അതിന്റെ ലേബലിന്റെ ഇടത്തോ വലത്തോ വയ്ക്കുക.
+	Place the legend above the plot area.	ലെജൻഡ് പ്ലോട്ട് ഭാഗത്തിന് മുകളിൽ വയ്ക്കുക.
+	Place the legend below the plot area.	ലെജൻഡ് പ്ലോട്ട് ഭാഗത്തിന് താഴെ വയ്ക്കുക.
+	Place the legend on the left of the plot area.	ലെജൻഡ് പ്ലോട്ട് ഭാഗത്തിന്റെ ഇടതുവശത്ത് വയ്ക്കുക.
+	Place the legend on the right of the plot area.	ലെജൻഡ് പ്ലോട്ട് ഭാഗത്തിന്റെ വലതുവശത്ത് വയ്ക്കുക.
 	Place the selected icon inside a circular badge.	തിരഞ്ഞെടുത്ത ഐക്കൺ ഒരു വൃത്താകാര ബാഡ്ജിനുള്ളിൽ വയ്ക്കുക.
 	Place the selected icon inside a rounded square badge.	തിരഞ്ഞെടുത്ത ഐക്കൺ ഉരുണ്ട മൂലകളുള്ള സമചതുര ബാഡ്ജിനുള്ളിൽ വയ്ക്കുക.
 	Place the selected icon inside a square badge.	തിരഞ്ഞെടുത്ത ഐക്കൺ ഒരു സമചതുര ബാഡ്ജിനുള്ളിൽ വയ്ക്കുക.
@@ -3203,6 +3291,7 @@
 	Predefined process	മുൻകൂട്ടി നിശ്ചയിച്ച പ്രോസസ്
 	Preferences	പ്രിഫറൻസുകൾ
 	Preferences…	പ്രിഫറൻസുകൾ…
+	Prefix	പ്രിഫിക്സ്
 	Preparation	തയ്യാറെടുപ്പ്
 	Preparing…	തയ്യാറാക്കുന്നു…
 	Preserve	നിലനിർത്തുക
@@ -3293,6 +3382,10 @@
 	Quit is desktop-only — close the browser tab to quit	'പുറത്തുകടക്കുക' ഡെസ്ക്ടോപ്പിൽ മാത്രം — പുറത്തുകടക്കാൻ ബ്രൗസർ ടാബ് അടയ്ക്കുക
 	Quiz	ക്വിസ്
 	Quiz result	ക്വിസ് ഫലം
+	Quiz result: held ({status})	ക്വിസ് ഫലം: പിടിച്ചുവച്ചിരിക്കുന്നു ({status})
+	Quiz result: waiting	ക്വിസ് ഫലം: കാത്തിരിക്കുന്നു
+	Quiz result: {status}	ക്വിസ് ഫലം: {status}
+	Quiz score reports right away; pass or fail waits until all rules are met.	ക്വിസ് സ്കോർ ഉടൻ റിപ്പോർട്ട് ചെയ്യും; ജയിച്ചോ പരാജയപ്പെട്ടോ എന്നത് എല്ലാ നിയമങ്ങളും പൂർത്തിയാകുന്നതുവരെ കാത്തിരിക്കും.
 	Quiz settings	ക്വിസ് സെറ്റിംഗ്സ്
 	Quiz settings…	ക്വിസ് സെറ്റിംഗ്സ്…
 	Quote	ഉദ്ധരണി
@@ -3445,6 +3538,7 @@
 	Replace captions	ക്യാപ്ഷനുകൾ മാറ്റിസ്ഥാപിക്കുക
 	Replace colour	നിറം മാറ്റുക
 	Replace file…	ഫയൽ മാറ്റുക…
+	Replace grid	ഗ്രിഡ് മാറ്റിസ്ഥാപിക്കുക
 	Replace image…	ചിത്രം മാറ്റുക…
 	Replace it	മാറ്റിസ്ഥാപിക്കുക
 	Replace layers	ലെയറുകൾ മാറ്റുക
@@ -3455,6 +3549,7 @@
 	Replace video…	വീഡിയോ മാറ്റുക…
 	Replace with Picture…	ചിത്രം കൊണ്ട് മാറ്റുക…
 	Replace with picture	ചിത്രം കൊണ്ട് മാറ്റുക
+	Replace with single condition	ഒരൊറ്റ കണ്ടീഷൻ കൊണ്ട് മാറ്റിസ്ഥാപിക്കുക
 	Replace {layers} with this layout? Their current content is replaced. You can undo this.	{layers} ഈ ലേഔട്ട് ഉപയോഗിച്ച് മാറ്റണോ? നിലവിലെ ഉള്ളടക്കം മാറും. ഇത് പഴയപടിയാക്കാം.
 	Replaced with picture; custom state text or fill formatting could not be kept.	ചിത്രം കൊണ്ട് മാറ്റി; കസ്റ്റം സ്റ്റേറ്റ് ടെക്‌സ്റ്റ് അല്ലെങ്കിൽ ഫിൽ ഫോർമാറ്റിംഗ് നിലനിർത്താനായില്ല.
 	Replaced with picture; text and custom state formatting could not be kept.	ചിത്രം കൊണ്ട് മാറ്റി; ടെക്‌സ്റ്റും കസ്റ്റം സ്റ്റേറ്റ് ഫോർമാറ്റിംഗും നിലനിർത്താനായില്ല.
@@ -3480,6 +3575,7 @@
 	Report a bug or problem with CourseCraft.	CourseCraft-ലെ ബഗോ പ്രശ്നമോ റിപ്പോർട്ട് ചെയ്യുക.
 	Report a problem	ഒരു പ്രശ്നം റിപ്പോർട്ട് ചെയ്യുക
 	Report a problem…	ഒരു പ്രശ്നം റിപ്പോർട്ട് ചെയ്യുക…
+	Report completion to the LMS only when every selected option is met.	തിരഞ്ഞെടുത്ത എല്ലാ ഓപ്ഷനുകളും പൂർത്തിയായാൽ മാത്രം LMS-ലേക്ക് പൂർത്തീകരണം അറിയിക്കുക.
 	Report completion to the LMS when any selected option is met.	തിരഞ്ഞെടുത്ത ഏതെങ്കിലും ഓപ്ഷൻ പൂർത്തിയായാൽ LMS-ലേക്ക് പൂർത്തീകരണം അറിയിക്കുക.
 	Report status as	സ്റ്റാറ്റസ് ഇങ്ങനെ അറിയിക്കുക
 	Reporting to an LMS	LMS-ലേക്ക് റിപ്പോർട്ട് ചെയ്യൽ
@@ -3506,6 +3602,7 @@
 	Reset size and position	വലുപ്പവും സ്ഥാനവും റീസെറ്റ് ചെയ്യുക
 	Reset slide	സ്ലൈഡ് റീസെറ്റ് ചെയ്യുക
 	Reset slide to master	സ്ലൈഡ് മാസ്റ്ററിലേക്ക് റീസെറ്റ് ചെയ്യുക
+	Reset text colour	ടെക്‌സ്റ്റ് നിറം റീസെറ്റ് ചെയ്യുക
 	Reset the default shape.	ഡിഫോൾട്ട് ആകൃതി റീസെറ്റ് ചെയ്യുക.
 	Reset the slide canvas zoom to 100%.	സ്ലൈഡ് ക്യാൻവാസ് സൂം 100%-ലേക്ക് റീസെറ്റ് ചെയ്യുക.
 	Reset the theme colours, fonts and player bar to the defaults?	തീം നിറങ്ങൾ, ഫോണ്ടുകൾ, പ്ലെയർ ബാർ എന്നിവ ഡിഫോൾട്ടിലേക്ക് റീസെറ്റ് ചെയ്യണോ?
@@ -3602,6 +3699,7 @@
 	Round diagonal	കോണോടുകോൺ മൂലകൾ ഉരുണ്ടത്
 	Round same side	ഒരേ വശത്തെ മൂലകൾ ഉരുണ്ടത്
 	Round single corner	ഒരു മൂല ഉരുണ്ട ദീർഘചതുരം
+	Round values to whole numbers with thousands separators.	ആയിരത്തിന്റെ കോമകളോടെ പൂർണ്ണസംഖ്യയിലേക്ക് റൗണ്ട് ചെയ്യുക.
 	Round {round}	റൗണ്ട് {round}
 	Rounded	ഉരുണ്ട മൂലകളുള്ളത്
 	Rounded Rectangle	ഉരുണ്ട മൂലകളുള്ള ദീർഘചതുരം
@@ -3742,6 +3840,7 @@
 	Select a button to give it a border	ബോർഡർ നൽകാൻ ഒരു ബട്ടൺ തിരഞ്ഞെടുക്കുക
 	Select a cell in a table with at least two columns	കുറഞ്ഞത് രണ്ട് കോളങ്ങളെങ്കിലുമുള്ള ടേബിളിലെ ഒരു സെൽ തിരഞ്ഞെടുക്കുക
 	Select a cell in a table with at least two rows	കുറഞ്ഞത് രണ്ട് വരികളെങ്കിലുമുള്ള ടേബിളിലെ ഒരു സെൽ തിരഞ്ഞെടുക്കുക
+	Select a chart to change its settings	സെറ്റിംഗ്സ് മാറ്റാൻ ഒരു ചാർട്ട് തിരഞ്ഞെടുക്കുക
 	Select a clip first	ആദ്യം ഒരു ക്ലിപ്പ് തിരഞ്ഞെടുക്കുക
 	Select a clip on this timeline first	ആദ്യം ഈ ടൈംലൈനിലെ ഒരു ക്ലിപ്പ് തിരഞ്ഞെടുക്കുക
 	Select a draw slide to change its bank and count	ബാങ്കും എണ്ണവും മാറ്റാൻ ഒരു ഡ്രോ സ്ലൈഡ് തിരഞ്ഞെടുക്കുക
@@ -3829,6 +3928,7 @@
 	Select one audio clip that has its file	ഫയൽ ഉള്ള ഒരു ഓഡിയോ ക്ലിപ്പ് തിരഞ്ഞെടുക്കുക
 	Select one button	ഒരു ബട്ടൺ തിരഞ്ഞെടുക്കുക
 	Select one button with an icon	ഐക്കണുള്ള ഒരു ബട്ടൺ തിരഞ്ഞെടുക്കുക
+	Select one chart	ഒരു ചാർട്ട് തിരഞ്ഞെടുക്കുക
 	Select one clip	ഒരു ക്ലിപ്പ് തിരഞ്ഞെടുക്കുക
 	Select one freeform shape	ഒരു ഫ്രീഫോം ആകൃതി തിരഞ്ഞെടുക്കുക
 	Select one icon	ഒരു ഐക്കൺ മാത്രം തിരഞ്ഞെടുക്കുക
@@ -3874,6 +3974,8 @@
 	Sepia	സെപിയ
 	Sequence	ക്രമം
 	Sequential access	സീക്വൻഷ്യൽ ആക്സസ്
+	Series colours	സീരീസ് നിറങ്ങൾ
+	Series {n}	സീരീസ് {n}
 	Set Lottie playback	Lottie പ്ലേബാക്ക് സെറ്റ് ചെയ്യുക
 	Set Markers to at least {n}, or the learner can never mark every correct area.	മാർക്കറുകൾ കുറഞ്ഞത് {n} ആക്കുക, അല്ലെങ്കിൽ പഠിതാവിന് ശരിയായ എല്ലാ ഭാഗവും ഒരിക്കലും അടയാളപ്പെടുത്താനാവില്ല.
 	Set an answer picture	ഉത്തര ചിത്രം സെറ്റ് ചെയ്യുക
@@ -3886,6 +3988,9 @@
 	Set button border	ബട്ടൺ ബോർഡർ സെറ്റ് ചെയ്യുക
 	Set captions	ക്യാപ്ഷനുകൾ സെറ്റ് ചെയ്യുക
 	Set case sensitive	വലിയ-ചെറിയ അക്ഷര വ്യത്യാസം സെറ്റ് ചെയ്യുക
+	Set chart data	ചാർട്ട് ഡാറ്റ സെറ്റ് ചെയ്യുക
+	Set chart options	ചാർട്ട് ഓപ്ഷനുകൾ സെറ്റ് ചെയ്യുക
+	Set chart series color	ചാർട്ട് സീരീസ് നിറം സെറ്റ് ചെയ്യുക
 	Set comment status	കമന്റ് സ്റ്റാറ്റസ് സെറ്റ് ചെയ്യുക
 	Set default shape	ഡിഫോൾട്ട് ആകൃതി സെറ്റ് ചെയ്യുക
 	Set drag	ഡ്രാഗ് സെറ്റ് ചെയ്യുക
@@ -4014,6 +4119,7 @@
 	Shift	Shift
 	Short answer	ചെറു ഉത്തരം
 	Short reflection	ചെറിയ പ്രതിഫലനം
+	Shorten labels that are too long before applying	ബാധകമാക്കുന്നതിന് മുമ്പ് വളരെ നീളമുള്ള ലേബലുകൾ ചെറുതാക്കുക
 	Shorten the text to fit the character limit	അക്ഷര പരിധിക്കുള്ളിലാകാൻ ടെക്‌സ്റ്റ് ചുരുക്കുക
 	Shorter	ചെറുതാക്കുക
 	Show	കാണിക്കുക
@@ -4028,6 +4134,7 @@
 	Show all lines	എല്ലാ വരകളും കാണിക്കുക
 	Show as	ഇങ്ങനെ കാണിക്കുക
 	Show comments	കമന്റുകൾ കാണിക്കുക
+	Show each data value on the chart.	ചാർട്ടിൽ ഓരോ ഡാറ്റ മൂല്യവും കാണിക്കുക.
 	Show findings	കണ്ടെത്തലുകൾ കാണിക്കുക
 	Show grid	ഗ്രിഡ് കാണിക്കുക
 	Show group (editor and player)	ഗ്രൂപ്പ് കാണിക്കുക (എഡിറ്ററും പ്ലെയറും)
@@ -4058,6 +4165,7 @@
 	Show slide {slide} in a lightbox	{slide} സ്ലൈഡ് ലൈറ്റ്ബോക്സിൽ കാണിക്കുക
 	Show the choices in a new order each time.	ഓരോ തവണയും ഓപ്ഷനുകൾ പുതിയ ക്രമത്തിൽ കാണിക്കുക.
 	Show the player bar	പ്ലെയർ ബാർ കാണിക്കുക
+	Show two decimal places with thousands separators.	ആയിരത്തിന്റെ കോമകളോടെ രണ്ട് ദശാംശ സ്ഥാനങ്ങൾ കാണിക്കുക.
 	Show value	മൂല്യം കാണിക്കുക
 	Show warnings	മുന്നറിയിപ്പുകൾ കാണിക്കുക
 	Show while this layer shows	ഈ ലെയർ കാണിക്കുമ്പോൾ കാണിക്കുക
@@ -4092,6 +4200,8 @@
 	Skipped {n} images that changed or no longer exist.	മാറ്റം വന്നതോ ഇല്ലാതായതോ ആയ {n} ചിത്രങ്ങൾ ഒഴിവാക്കി.
 	Skipped {skipped} files (reached the {max} state limit).	{skipped} ഫയലുകൾ ഒഴിവാക്കി ({max} സ്റ്റേറ്റ് പരിധി എത്തി).
 	Slate	സ്ലേറ്റ്
+	Slice colours	സ്ലൈസ് നിറങ്ങൾ
+	Slice {n}	സ്ലൈസ് {n}
 	Slide	സ്ലൈഡ്
 	Slide Base	സ്ലൈഡ് ബേസ്
 	Slide Layer	സ്ലൈഡ് ലെയർ
@@ -4153,6 +4263,7 @@
 	Slides in the menu	മെനുവിലെ സ്ലൈഡുകൾ
 	Slides panel	സ്ലൈഡ് പാനൽ
 	Slides viewed	കണ്ട സ്ലൈഡുകൾ
+	Slides viewed: {visited} of {needed}	കണ്ട സ്ലൈഡുകൾ: {needed} എണ്ണത്തിൽ {visited}
 	Small caps	സ്മോൾ ക്യാപ്സ്
 	Small changes to the course's theme.	കോഴ്സിന്റെ തീമിൽ ചെറിയ മാറ്റങ്ങൾ.
 	Small download; rough word times that the helper then sharpens.	ചെറിയ ഡൗൺലോഡ്; ഏകദേശ വേഡ് ടൈമിംഗ് നൽകും, അത് പിന്നീട് ഹെൽപ്പർ കൃത്യമാക്കും.
@@ -4234,6 +4345,8 @@
 	Square	സമചതുരം
 	Src	Src
 	Stack	സ്റ്റാക്ക്
+	Stacked bar chart	സ്റ്റാക്ക്ഡ് ബാർ ചാർട്ട്
+	Stacked column chart	സ്റ്റാക്ക്ഡ് കോളം ചാർട്ട്
 	Standard	സ്റ്റാൻഡേർഡ്
 	Standard colours	സ്റ്റാൻഡേർഡ് നിറങ്ങൾ
 	Standard layer	സാധാരണ ലെയർ
@@ -4312,6 +4425,7 @@
 	Subscript	സബ്സ്ക്രിപ്റ്റ്
 	Subtle	നേരിയത്
 	Subtract (-)	കുറയ്ക്കുക (-)
+	Suffix	സഫിക്സ്
 	Suggest	നിർദ്ദേശിക്കുക
 	Suggest Alt Text	ആൾട്ട് ടെക്‌സ്റ്റ് നിർദ്ദേശിക്കുക
 	Suggest a Feature…	ഒരു ഫീച്ചർ നിർദ്ദേശിക്കുക…
@@ -4338,6 +4452,7 @@
 	Swipe navigation is turned off.	സ്വൈപ്പ് നാവിഗേഷൻ ഓഫ് ആണ്.
 	Swipe to navigate	നാവിഗേറ്റ് ചെയ്യാൻ സ്വൈപ്പ്
 	Switch between three panels.	മൂന്ന് പാനലുകൾക്കിടയിൽ മാറുക.
+	Switch the selected chart between column, bar, line, pie and doughnut.	തിരഞ്ഞെടുത്ത ചാർട്ട് കോളം, ബാർ, ലൈൻ, പൈ, ഡോനട്ട് എന്നിവയ്ക്കിടയിൽ മാറ്റുക.
 	Switch to Feedback Layouts view to edit feedback layer layouts.	ഫീഡ്ബാക്ക് ലെയർ ലേഔട്ടുകൾ എഡിറ്റ് ചെയ്യാൻ ഫീഡ്ബാക്ക് ലേഔട്ട് വ്യൂവിലേക്ക് മാറുക.
 	Switch to Feedback Layouts view to edit question feedback layers.	ചോദ്യ ഫീഡ്ബാക്ക് ലെയറുകൾ എഡിറ്റ് ചെയ്യാൻ ഫീഡ്ബാക്ക് ലേഔട്ട് വ്യൂവിലേക്ക് മാറുക.
 	Switch to Feedback Layouts view to edit quiz feedback layers.	ക്വിസ് ഫീഡ്ബാക്ക് ലെയറുകൾ എഡിറ്റ് ചെയ്യാൻ ഫീഡ്ബാക്ക് ലേഔട്ട് വ്യൂവിലേക്ക് മാറുക.
@@ -4421,6 +4536,7 @@
 	Text panel	ടെക്‌സ്റ്റ് പാനൽ
 	Text placeholder	ടെക്‌സ്റ്റ് പ്ലേസ്ഹോൾഡർ
 	Text shadow	ടെക്‌സ്റ്റ് ഷാഡോ
+	Text size	ടെക്‌സ്റ്റ് വലുപ്പം
 	Text size unit	ടെക്‌സ്റ്റ് വലുപ്പ യൂണിറ്റ്
 	Text starts at	ടെക്‌സ്റ്റ് തുടങ്ങുന്ന സ്ഥാനം
 	Text style	ടെക്‌സ്റ്റ് സ്റ്റൈൽ
@@ -4457,6 +4573,10 @@
 	The bundled player is missing its index.html. Run `cargo xtask build-player` and rebuild the editor.	ബണ്ടിൽ ചെയ്ത പ്ലെയറിൽ index.html കാണാനില്ല. `cargo xtask build-player` പ്രവർത്തിപ്പിച്ച് എഡിറ്റർ വീണ്ടും ബിൽഡ് ചെയ്യുക.
 	The button has no border	ബട്ടണിന് ബോർഡർ ഇല്ല
 	The caption file for this clip is missing.	ഈ ക്ലിപ്പിന്റെ ക്യാപ്ഷൻ ഫയൽ കാണാനില്ല.
+	The cells marked in red are not numbers. Leave a cell blank for a gap.	ചുവപ്പിൽ അടയാളപ്പെടുത്തിയ സെല്ലുകൾ സംഖ്യകളല്ല. വിടവിനായി സെൽ ശൂന്യമായി വിടുക.
+	The chart data grid was closed because the chart is no longer there.	ചാർട്ട് ഇനി ഇല്ലാത്തതിനാൽ ചാർട്ട് ഡാറ്റ ഗ്രിഡ് അടച്ചു.
+	The chart data grid was closed because the course changed.	കോഴ്സ് മാറിയതിനാൽ ചാർട്ട് ഡാറ്റ ഗ്രിഡ് അടച്ചു.
+	The chart data grid was closed because the course was closed.	കോഴ്സ് അടച്ചതിനാൽ ചാർട്ട് ഡാറ്റ ഗ്രിഡ് അടച്ചു.
 	The clipboard has nothing of this kind	ക്ലിപ്പ്ബോർഡിൽ ഇത്തരത്തിലുള്ള ഒന്നുമില്ല
 	The clipboard holds text only, so it has no formatting	ക്ലിപ്പ്ബോർഡിൽ ടെക്‌സ്റ്റ് മാത്രമേ ഉള്ളൂ, അതിനാൽ ഫോർമാറ്റിംഗ് ഇല്ല
 	The comment exceeds {n} bytes	കമന്റ് {n} ബൈറ്റിലും കൂടുതലാണ്
@@ -4503,6 +4623,7 @@
 	The image couldn't be prepared.	ചിത്രം തയ്യാറാക്കാനായില്ല.
 	The image couldn't be read.	ചിത്രം വായിക്കാനായില്ല.
 	The image file is missing.	ചിത്ര ഫയൽ കാണാനില്ല.
+	The labels marked in red are too long. Shorten them before applying.	ചുവപ്പിൽ അടയാളപ്പെടുത്തിയ ലേബലുകൾ വളരെ നീളമുള്ളതാണ്. ബാധകമാക്കുന്നതിന് മുമ്പ് ചെറുതാക്കുക.
 	The learner's name from the LMS (empty when unknown).	LMS-ൽ നിന്ന് ലഭിക്കുന്ന പഠിതാവിന്റെ പേര് (അറിയില്ലെങ്കിൽ ശൂന്യമായിരിക്കും).
 	The learner's score as a percentage (0 to 100).	പഠിതാവിന്റെ സ്കോർ ശതമാനത്തിൽ (0 മുതൽ 100 വരെ).
 	The learner's score in points.	പഠിതാവിന്റെ സ്കോർ പോയിന്റുകളിൽ.
@@ -4569,6 +4690,7 @@
 	Theme colour	തീം നിറം
 	Theme colours	തീം നിറങ്ങൾ
 	Theme colours…	തീം നിറങ്ങൾ…
+	Theme default	തീം ഡിഫോൾട്ട്
 	Theme pack	തീം പായ്ക്ക്
 	Theme pack (*.cctheme)	തീം പായ്ക്ക് (*.cctheme)
 	Theme pack applied: {name}	തീം പായ്ക്ക് ബാധകമാക്കി: {name}
@@ -4624,6 +4746,7 @@
 	This is a theme pack, not a course. Open it from Design, Themes, Open theme pack.	ഇത് ഒരു തീം പായ്ക്കാണ്, കോഴ്സല്ല. 'ഡിസൈൻ, തീമുകൾ, തീം പായ്ക്ക് തുറക്കുക' വഴി തുറക്കുക.
 	This is everything that would be shared besides your text.	നിങ്ങളുടെ ടെക്സ്റ്റിന് പുറമേ പങ്കിടുന്നത് ഇത്രയുമാണ്.
 	This is the end of the preview	പ്രിവ്യൂ ഇവിടെ അവസാനിക്കുന്നു
+	This label is too long	ഈ ലേബൽ വളരെ നീളമുള്ളതാണ്
 	This language uses a script the bundled font may not draw. The translation will still be saved.	കൂടെയുള്ള ഫോണ്ടിൽ ഈ ഭാഷയുടെ ലിപി ശരിയായി കാണിക്കണമെന്നില്ല. എന്നാലും വിവർത്തനം സേവ് ചെയ്യും.
 	This layer	ഈ ലെയർ
 	This layer (owner)	ഈ ലെയർ (സ്വന്തം)
@@ -4665,6 +4788,7 @@
 	This slide has no text entry to use.	ഈ സ്ലൈഡിൽ ഉപയോഗിക്കാൻ ടെക്‌സ്റ്റ് എൻട്രി ഇല്ല.
 	This slide has no text to generate a question from.	ഈ സ്ലൈഡിൽ ചോദ്യം ഉണ്ടാക്കാനുള്ള ടെക്‌സ്റ്റ് ഇല്ല.
 	This slide is already the start slide of its scene	ഈ സ്ലൈഡ് ഇതിനകം സീനിന്റെ തുടക്ക സ്ലൈഡാണ്
+	This slide requires videos to be watched before Next, but has no video objects; Next will be unlocked immediately.	'അടുത്തത്'-ന് മുമ്പ് ഈ സ്ലൈഡിലെ വീഡിയോകൾ കാണേണ്ടതുണ്ട്, പക്ഷേ വീഡിയോ ഒബ്ജക്റ്റുകളൊന്നുമില്ല; 'അടുത്തത്' ഉടൻ അൺലോക്ക് ആകും.
 	This slide's master does not exist	ഈ സ്ലൈഡിന്റെ മാസ്റ്റർ നിലവിലില്ല
 	This slot already uses its automatic colour	ഈ സ്ലോട്ട് ഇതിനകം അതിന്റെ ഓട്ടോമാറ്റിക് നിറമാണ് ഉപയോഗിക്കുന്നത്
 	This slot requires a colour	ഈ സ്ലോട്ടിന് ഒരു നിറം ആവശ്യമാണ്
@@ -4955,8 +5079,14 @@
 	VAlign	ലംബ അലൈൻ
 	VP9 (WebM)	VP9 (WebM)
 	Value	മൂല്യം
+	Value Labels	മൂല്യ ലേബലുകൾ
+	Value axis	മൂല്യ ആക്സിസ്
+	Value labels	മൂല്യ ലേബലുകൾ
 	Variable	വേരിയബിൾ
 	Variable changes	വേരിയബിൾ മാറുമ്പോൾ
+	Variable condition	വേരിയബിൾ കണ്ടീഷൻ
+	Variable condition: met	വേരിയബിൾ കണ്ടീഷൻ: പൂർത്തിയായി
+	Variable condition: not met	വേരിയബിൾ കണ്ടീഷൻ: പൂർത്തിയായില്ല
 	Variable name cannot be empty	വേരിയബിളിന്റെ പേര് ശൂന്യമായിരിക്കാൻ പാടില്ല
 	Variable name must be 128 characters or fewer	വേരിയബിളിന്റെ പേര് 128 അക്ഷരമോ അതിൽ കുറവോ ആയിരിക്കണം
 	Variable {name}	വേരിയബിൾ {name}
@@ -5048,6 +5178,7 @@
 	Web objects on “{name}”	“{name}”-ലെ വെബ് ഒബ്ജക്റ്റുകൾ
 	Web object…	വെബ് ഒബ്ജക്റ്റ്…
 	Web packages do not report completion to an LMS.	വെബ് പാക്കേജുകൾ LMS-ന് പൂർത്തീകരണം അറിയിക്കില്ല.
+	Web videos (YouTube or Vimeo) cannot be tracked by When videos are watched and will not hold Next.	വെബ് വീഡിയോകൾ (YouTube അല്ലെങ്കിൽ Vimeo) 'വീഡിയോകൾ കണ്ടുതീരുമ്പോൾ' വഴി ട്രാക്ക് ചെയ്യാൻ കഴിയില്ല; അവ 'അടുത്തത്' തടയുകയുമില്ല.
 	WebP	WebP
 	WebP keeps transparency	WebP സുതാര്യത നിലനിർത്തും
 	Webcam recording needs the desktop app	വെബ്ക്യാം റെക്കോർഡിംഗിന് ഡെസ്ക്ടോപ്പ് ആപ്പ് വേണം
@@ -5065,6 +5196,8 @@
 	Wheel	ചക്രം
 	When	എപ്പോൾ
 	When a variable is true	ഒരു വേരിയബിൾ true ആകുമ്പോൾ
+	When all rules are met	എല്ലാ നിയമങ്ങളും പൂർത്തിയാകുമ്പോൾ
+	When any rule is met	ഏതെങ്കിലും നിയമം പൂർത്തിയാകുമ്പോൾ
 	When clicked or triggered	ക്ലിക്ക് ചെയ്യുമ്പോഴോ ട്രിഗർ ചെയ്യുമ്പോഴോ
 	When its timeline ends	അതിന്റെ ടൈംലൈൻ തീരുമ്പോൾ
 	When off, any marker inside a correct area counts as correct.	ഓഫ് ആണെങ്കിൽ ശരിയായ ഭാഗത്തിനുള്ളിലെ ഏത് മാർക്കറും ശരിയായി കണക്കാക്കും.
@@ -5073,6 +5206,7 @@
 	When started again	വീണ്ടും തുടങ്ങുമ്പോൾ
 	When the course counts as complete is set where you publish it.	കോഴ്സ് എപ്പോൾ പൂർത്തിയായതായി കണക്കാക്കണം എന്നത് പബ്ലിഷ് ചെയ്യുന്നിടത്താണ് സെറ്റ് ചെയ്യുന്നത്.
 	When the timeline ends	ടൈംലൈൻ തീരുമ്പോൾ
+	When videos are watched	വീഡിയോകൾ കണ്ടുതീരുമ്പോൾ
 	When {event}	{event}
 	When {event}.	{event} ആയപ്പോൾ.
 	Where the course goes when this feedback has finished	ഈ ഫീഡ്ബാക്ക് കഴിഞ്ഞാൽ കോഴ്സ് എങ്ങോട്ട് പോകും
@@ -5206,6 +5340,7 @@
 	choice_text_box_{choice}	choice_text_box_{choice}
 	choice_text_{cid}	choice_text_{cid}
 	comment status	കമന്റ് സ്റ്റാറ്റസ്
+	completed	പൂർത്തിയായി
 	completion status	പൂർത്തിയാക്കൽ സ്റ്റാറ്റസ്
 	condition join	കണ്ടീഷൻ ജോയിൻ
 	contains	ഉൾക്കൊള്ളുന്നു
@@ -5227,6 +5362,7 @@
 	equals (ignore case)	തുല്യം (ക്യാപിറ്റൽ/സ്മോൾ വ്യത്യാസമില്ലാതെ)
 	exceeds limit	പരിധി കവിയുന്നു
 	f-{launch_seq}	f-{launch_seq}
+	failed	പരാജയപ്പെട്ടു
 	false	false
 	font weight	ഫോണ്ട് വെയ്റ്റ്
 	from the neighbouring cell	അടുത്തുള്ള സെല്ലിൽ നിന്ന്
@@ -5241,6 +5377,7 @@
 	i. ii. iii.	i. ii. iii.
 	in progress	പുരോഗമിക്കുന്നു
 	in use	ഉപയോഗത്തിലാണ്
+	incomplete	അപൂർണ്ണം
 	is	ആണ്
 	is not	അല്ല
 	it uses a slide master of its own	ഇതിന് അതിന്റേതായ ഒരു സ്ലൈഡ് മാസ്റ്റർ ഉണ്ട്
@@ -5261,6 +5398,7 @@
 	not ({condition})	({condition}) ശരിയല്ല
 	not attempted	ശ്രമിച്ചിട്ടില്ല
 	not decided	തീരുമാനിച്ചിട്ടില്ല
+	not met	പൂർത്തിയായില്ല
 	not reported	റിപ്പോർട്ട് ചെയ്തിട്ടില്ല
 	numeric_condition_{idx}	numeric_condition_{idx}
 	object position	ഒബ്ജക്റ്റ് സ്ഥാനം
@@ -5269,6 +5407,7 @@
 	option{n}	option{n}
 	pair_left_{pair_id}	pair_left_{pair_id}
 	pair_right_{pair_id}	pair_right_{pair_id}
+	passed	ജയിച്ചു
 	playing one media object in the editor	എഡിറ്ററിൽ ഒരു മീഡിയ ഒബ്ജക്റ്റ് പ്ലേ ചെയ്യുന്നത്
 	previous slide	മുമ്പത്തെ സ്ലൈഡിലേക്ക്
 	progress body	പ്രോഗ്രസ് ബോഡി
@@ -5325,6 +5464,7 @@
 	true	true
 	video_editor_thumb_{idx}_{ms}	video_editor_thumb_{idx}_{ms}
 	visited	സന്ദർശിച്ചത്
+	waiting	കാത്തിരിക്കുന്നു
 	web/<name>	web/<name>
 	word_bank_distractor_{idx}	word_bank_distractor_{idx}
 	xAPI (Tin Can)	xAPI (Tin Can)
@@ -5544,6 +5684,7 @@
 	{variable} does not equal {value}	{variable} എന്നത് {value}-ന് തുല്യമല്ല
 	{variable} equals (ignore case) {value}	{variable} എന്നത് {value}-ന് തുല്യമാണ് (ക്യാപിറ്റൽ/സ്മോൾ വ്യത്യാസമില്ലാതെ)
 	{variable} equals {value}	{variable} എന്നത് {value}-ന് തുല്യമാണ്
+	{visited}/{required} slides	{visited}/{required} സ്ലൈഡുകൾ
 	{weight} px	{weight} px
 	{what}; clip length unknown	{what}; ക്ലിപ്പ് ദൈർഘ്യം അജ്ഞാതം
 	{what}; clip length {length}	{what}; ക്ലിപ്പ് ദൈർഘ്യം {length}
@@ -5570,6 +5711,10 @@
 @id	button.set_icon	ബട്ടൺ ഐക്കൺ ഫോർമാറ്റ് ചെയ്യുക
 @id	button.set_outline	ബട്ടൺ ബോർഡർ സെറ്റ് ചെയ്യുക
 @id	certificate.insert	സർട്ടിഫിക്കറ്റ് സ്ലൈഡ്
+@id	chart.insert	ചാർട്ട് ചേർക്കുക
+@id	chart.set_data	ചാർട്ട് ഡാറ്റ സെറ്റ് ചെയ്യുക
+@id	chart.set_options	ചാർട്ട് ഓപ്ഷനുകൾ സെറ്റ് ചെയ്യുക
+@id	chart.set_series_color	ചാർട്ട് സീരീസ് നിറം സെറ്റ് ചെയ്യുക
 @id	comment.add	കമന്റ് ചേർക്കുക
 @id	comment.delete	കമന്റ് ഡിലീറ്റ് ചെയ്യുക
 @id	comment.reply	കമന്റിന് മറുപടി നൽകുക
@@ -5850,6 +5995,7 @@
 @msg	"{category}" is not an icon category	"{category}" ഒരു ഐക്കൺ വിഭാഗമല്ല
 @msg	"{layout}" is not a layout	"{layout}" ഒരു ലേഔട്ട് അല്ല
 @msg	"{name}" is not in the icon library	"{name}" ഐക്കൺ ലൈബ്രറിയിൽ ഇല്ല
+@msg	Charts can't be placed on a slide master.	സ്ലൈഡ് മാസ്റ്ററിൽ ചാർട്ടുകൾ വയ്ക്കാൻ കഴിയില്ല.
 @msg	`{key}` is too long	`{key}` വളരെ നീളമുള്ളതാണ്
 @msg	`{key}` must be a colour like #RRGGBB	`{key}` #RRGGBB പോലുള്ള ഒരു നിറമായിരിക്കണം
 @msg	`{key}` must be a finite number	`{key}` ഒരു സാധാരണ സംഖ്യയായിരിക്കണം
@@ -6029,4 +6175,4 @@ timeline target	this layer	ഈ ലെയറിന്റെ ടൈംലൈൻ
 timeline target	timeline	ടൈംലൈൻ
 verb	Format	ഫോർമാറ്റ് ചെയ്യുക
 verb	Open…	തുറക്കുക…
-# end-of-catalog 6017
+# end-of-catalog 6163

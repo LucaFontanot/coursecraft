@@ -25,6 +25,7 @@
 	"{family}" is used by text in this course. Removing it leaves that text in Inter. Remove it anyway?	本课程中的文字正在使用“{family}”。移除后，这些文字将改用 Inter 字体。仍要移除吗？
 	"{t}"	“{t}”
 	# Safety\n## Welcome\n- Keep exits clear\n- Know the alarm sound\n> Point at the nearest exit.\n## Quiz\n? What do you do when the alarm sounds?\n[x] Leave by the nearest exit\n[ ] Wait for an email	# 安全须知\n## 欢迎\n- 保持出口畅通\n- 熟记警报声\n> 指出最近的出口。\n## 测验\n? 警报响起时应该怎么做？\n[x] 从最近的出口撤离\n[ ] 等待邮件通知
+	% of slides	% 的幻灯片
 	%Course.SlideNumber%	%Course.SlideNumber%
 	%Course.SlideNumber% / %Course.TotalSlides%	%Course.SlideNumber% / %Course.TotalSlides%
 	%name% references are read aloud literally, because speech is made once.	语音为一次性生成，%name% 变量引用会直接按字面朗读。
@@ -37,6 +38,7 @@
 	(a) (b) (c)	(a) (b) (c)
 	(i) (ii) (iii)	(i) (ii) (iii)
 	(none)	（无）
+	({needed} of {total} slides)	（{needed}/{total} 张幻灯片）
 	+ Add	+ 添加
 	+ Add answer	+ 添加答案
 	+ Add choice	+ 添加选项
@@ -124,6 +126,8 @@
 	A calm corporate look: deep blue green, a slim side rail and quiet panels.	沉稳商务风格：深蓝绿色调、纤细侧边栏与克制的面板设计。
 	A calm look for long courses. 	适合长课程的沉稳风格。
 	A calm look for short courses.	适合简短课程的沉静风格。
+	A chart must have at least one category	图表至少需要包含一个分类
+	A chart must have at least one series	图表至少需要包含一个系列
 	A click trigger on a video turns off its built-in click-to-pause. Use Play/pause media to keep it.	为视频添加点击触发器会关闭其内置的点击暂停功能。如需保留，请改用“播放/暂停媒体”。
 	A countdown that fires triggers.	可运行触发器的倒计时器。
 	A course from a SCORM 1.2 or 2004 .zip package.	从 SCORM 1.2 或 2004 的 .zip 包导入课程。
@@ -269,6 +273,7 @@
 	Add at least one slide to the outline	请至少向大纲中添加一张幻灯片
 	Add at least two terms to sort	请至少添加两个词条再排序
 	Add captions from a WebVTT or SRT file.	从 WebVTT 或 SRT 文件添加字幕。
+	Add category	添加分类
 	Add colour	添加颜色
 	Add comment	添加批注
 	Add cue	添加字幕
@@ -300,6 +305,7 @@
 	Add question at cue	在提示点添加题目
 	Add question here	在此添加题目
 	Add resource	添加资源
+	Add series	添加系列
 	Add slides	添加幻灯片
 	Add something to this layer	向此图层添加内容
 	Add something to this slide	向此幻灯片添加内容
@@ -389,6 +395,7 @@
 	All or nothing	全对得分
 	All reviewers	全部审阅人
 	All rounds	全部轮次
+	All rules required	需满足全部规则
 	All shapes	所有形状
 	All slides ({total})	全部幻灯片（{total}）
 	All statuses	全部状态
@@ -435,6 +442,7 @@
 	An API endpoint	API 端点
 	An editorial look: serif headings, warm paper, fine rules and wide margins.	杂志排版风格：衬线标题、暖色纸底、细腻线条与宽敞留白。
 	An empty slide with no placeholders.	没有任何占位符的空白幻灯片。
+	An explicit Complete course trigger still reports immediately and overrides these rules.	直接设置的“完成课程”触发器仍会立即上报，并覆盖这些规则。
 	An https:// address, a YouTube, Vimeo, or Google Drive link, or <iframe> embed code. Plays only in the published course (not on the editor canvas or in Preview).	https:// 网址、YouTube、Vimeo 或 Google Drive 链接，或 <iframe> 嵌入代码。仅在发布的课程中播放（编辑画布和预览中不播放）。
 	An object inside a scrolling panel cannot be linked	滚动面板内的对象无法关联
 	Angle	角度
@@ -453,11 +461,13 @@
 	Any	任意
 	Any choice	任意选项
 	Any of	任一满足
+	Any rule completes	满足任一规则即可完成
 	Any state	任意状态
 	Any state change	任意状态变化
 	Anywhere on slide	幻灯片任意位置
 	Appear	出现
 	Appearance	外观
+	Append a percent sign after each value.	在每个数值后添加百分号（%）。
 	Applies to the selected object.	应用于所选对象。
 	Applies to the transcription models below and the Kokoro voice. Takes effect the next time a model is loaded.	适用于下方的转录模型和 Kokoro 语音，将在下次加载模型时生效。
 	Applies to {count} selected objects. A field left empty keeps each object's own value.	应用于所选的 {count} 个对象。留空的字段将保留各对象原有值。
@@ -562,6 +572,7 @@
 	Autostart	自动开始
 	Available in the desktop app	在桌面版应用中可用
 	Awards a printable completion certificate.	颁发可打印的结业证书。
+	Axes	坐标轴
 	B	B
 	BCP 47, for example fr or pt-BR	BCP 47 代码，例如 fr 或 pt-BR
 	BRIDGE-WARNING	BRIDGE-WARNING
@@ -582,6 +593,7 @@
 	Bank	题库
 	Bank slides	题库幻灯片
 	Bar	条形
+	Bar chart	条形图
 	Base	基础图层
 	Base URL	基础 URL
 	Base layer	基础图层
@@ -729,6 +741,9 @@
 	Capture a screenshot and insert it onto the slide.	截取屏幕截图并插入到幻灯片上。
 	Card	卡片
 	Case sensitive	区分大小写
+	Category	分类
+	Category axis	分类轴
+	Category {n}	分类 {n}
 	Cell	单元格
 	Cell Margins	单元格边距
 	Cell Size	单元格大小
@@ -777,6 +792,12 @@
 	Character Spacing	字符间距
 	Character code (hex)	字符编码（十六进制）
 	Characters	人物
+	Chart	图表
+	Chart Tools	图表工具
+	Chart Type	图表类型
+	Chart data	图表数据
+	Chart type	图表类型
+	Charts can't be flipped.	图表无法翻转。
 	Chat only — this panel never edits your course. Use Connect an AI Agent… for automated edits.	仅供对话——此面板不会直接修改您的课程。如需自动编辑，请使用“连接 AI 智能体…”。
 	Check "Include technical details" above to preview or share them	勾选上方的“包含技术详情”即可预览或分享这些信息
 	Check Course	检查课程
@@ -843,6 +864,7 @@
 	Choose at most 20 drop targets.	最多可选择 20 个放置目标。
 	Choose file…	选择文件…
 	Choose folder…	选择文件夹…
+	Choose how values and axis ticks are formatted.	选择数值和坐标轴刻度的显示格式。
 	Choose image…	选择图像…
 	Choose or create heading and body font pairs for this theme.	为此主题选择或创建标题与正文字体搭配。
 	Choose or customise the colour palette for this theme.	选择或自定义此主题的配色方案。
@@ -862,6 +884,7 @@
 	Choose the object to drag	选择要拖动的对象
 	Choose when the learner sees playback controls on this video.	选择学员何时在此视频上看到播放控制栏。
 	Choose where each drag item belongs.	为每个拖动项选择对应目标。
+	Choose where the legend appears, or hide it.	选择图例的显示位置，或将其隐藏。
 	Choose whether points are awarded by question or by choice.	选择按整题计分还是按选项计分。
 	Choose whether the question shows feedback by question, choice, or none.	选择题目是按题显示反馈、按选项显示反馈，还是不显示反馈。
 	Choose whether the video plays automatically or when clicked.	选择视频是自动播放还是点击后播放。
@@ -878,6 +901,7 @@
 	Claude Desktop	Claude Desktop
 	Clear	清除
 	Clear Formatting	清除格式
+	Clear background	清除背景
 	Clear filter	清除筛选
 	Clear filters	清除筛选条件
 	Clear text formatting	清除文字格式
@@ -904,6 +928,7 @@
 	Click to select referenced slide/object	点击选中所引用的幻灯片/对象
 	Click to select the referenced slide and object	点击选中所引用的幻灯片和对象
 	Click to view error history	点击查看错误历史
+	Clicked Next: Next is locked until all videos on this slide are watched.	点击了“下一页”：看完本页所有视频后，“下一页”才会解锁。
 	Clicked Next: Next is locked.	点击了“下一页”：但“下一页”已锁定。
 	Clip	片段
 	Clipboard	剪贴板
@@ -966,6 +991,7 @@
 	Colours and fonts only	仅配色和字体
 	Colours and fonts only brings no templates	“仅配色和字体”不会带入模板
 	Column	列
+	Column chart	柱形图
 	Column gap	栏间距
 	Column width	列宽
 	Columns	列
@@ -999,8 +1025,8 @@
 	Completed	已完成
 	Completed / Failed	已完成 / 未通过
 	Completed / Incomplete	已完成 / 未完成
-	CompletedOrPassed	CompletedOrPassed
 	Completion	完成情况
+	Completion rules	完成规则
 	Completion triggers are always active	完成触发器始终有效
 	Compression	压缩
 	Condition	条件
@@ -1072,6 +1098,7 @@
 	Correct1	正确1
 	Could not add the recording to the slide.	无法将录音添加到幻灯片。
 	Could not allocate temporary video file.	无法创建临时视频文件。
+	Could not apply chart data.	无法应用图表数据。
 	Could not apply edit: {reason}	无法应用编辑：{reason}
 	Could not apply the bullets. Check the values.	无法应用项目符号，请检查输入的值。
 	Could not clear captions.	无法清除字幕。
@@ -1257,6 +1284,7 @@
 	Dashed	虚线
 	Dashed border	虚线边框
 	Dashes	虚线样式
+	Data	数据
 	Decagon	十边形
 	Decimal	小数点对齐
 	Decision	决策
@@ -1280,6 +1308,7 @@
 	Delete Captions	删除字幕
 	Delete Column	删除列
 	Delete Row	删除行
+	Delete category	删除分类
 	Delete column	删除列
 	Delete comment	删除批注
 	Delete cue	删除提示点
@@ -1299,6 +1328,7 @@
 	Delete scene	删除场景
 	Delete selected objects or the selected part of a clip	删除所选对象或片段的选中部分
 	Delete selection	删除选中部分
+	Delete series	删除系列
 	Delete slide	删除幻灯片
 	Delete state	删除状态
 	Delete state item	删除状态项
@@ -1365,6 +1395,13 @@
 	Dismiss	关闭
 	Display	显示
 	Display and scoring	显示与计分
+	Display the chart as a doughnut chart.	将图表显示为圆环图。
+	Display the chart as a pie chart.	将图表显示为饼图。
+	Display the chart as horizontal clustered bars.	将图表显示为簇状条形图（水平）。
+	Display the chart as horizontal stacked bars.	将图表显示为堆积条形图（水平）。
+	Display the chart as lines with markers.	将图表显示为带标记的折线图。
+	Display the chart as vertical clustered columns.	将图表显示为簇状柱形图（垂直）。
+	Display the chart as vertical stacked columns.	将图表显示为堆积柱形图（垂直）。
 	Displays quiz score, pass/fail status, and review controls.	显示测验分数、通过/未通过状态以及查看控制按钮。
 	Dissolve	溶解
 	Dissolve in	溶解进入
@@ -1404,6 +1441,7 @@
 	Double vertical line arrow	垂直双箭头线
 	Double wave	双波形
 	Double-bent line callout	双折线标注
+	Doughnut chart	圆环图
 	Down	按下
 	Down arrow	向下箭头
 	Down arrow callout	下箭头标注
@@ -1445,6 +1483,7 @@
 	Draw an invisible clickable area on the slide.	在幻灯片上绘制不可见的可点击区域。
 	Draw an oval invisible clickable hotspot.	绘制椭圆形不可见可点击热区。
 	Draw borders	绘制框线
+	Draw distinct patterns on bars to help people who cannot tell the colours apart.	在柱条上绘制不同图案，方便难以区分颜色的人辨认。
 	Draw edges on the selected cell, or on the whole table, with the pen.	用画笔在所选单元格或整个表格上绘制边框线。
 	Draw from this bank	从此题库抽题
 	Draw properties	抽题属性
@@ -1486,6 +1525,7 @@
 	Ease out	缓出
 	Easing	缓动
 	Edit	编辑
+	Edit Data…	编辑数据…
 	Edit Layout	编辑布局
 	Edit Master	编辑母版
 	Edit Points	编辑顶点
@@ -1496,6 +1536,7 @@
 	Edit Theme	编辑主题
 	Edit audio…	编辑音频…
 	Edit cue point	编辑提示点
+	Edit data…	编辑数据…
 	Edit glossary entry	编辑术语表词条
 	Edit hotspot	编辑热区
 	Edit parent	编辑父级
@@ -1528,6 +1569,7 @@
 	Elastic	弹性
 	Elbow	折线
 	Elbow connector	折线连接线
+	Elements	元素
 	ElevenLabs	ElevenLabs
 	Ellipse	椭圆
 	Ellipsis	省略号
@@ -1556,6 +1598,8 @@
 	Endpoint URL	端点 URL
 	Enter a duration from 0.1 to 86400 seconds	请输入 0.1 到 86400 秒之间的时长
 	Enter a layer name	请输入图层名称
+	Enter a number or leave blank for Auto	输入数字，留空则为自动
+	Enter a number or leave blank for a gap	输入数字，留空则表示空缺
 	Enter a prompt first	请先输入提示词
 	Enter a state name	请输入状态名称
 	Enter a unique variable name	请输入唯一的变量名称
@@ -1623,7 +1667,7 @@
 	Expand scenes	展开场景
 	Expand section	展开区域
 	Expand weights for {family}	展开 {family} 的字重
-	Expected slide '{expected_slide}', got '{restored_slide}' (variables match: {variables_match}, answers match: {answers_match}).	预期恢复到幻灯片“{expected_slide}”，实际为“{restored_slide}”（变量匹配：{variables_match}，答案匹配：{answers_match}）。
+	Expected slide '{expected_slide}', got '{restored_slide}' (variables match: {variables_match}, answers match: {answers_match}, held quiz match: {held_quiz_match}, all reported match: {all_reported_match}).	预期幻灯片 '{expected_slide}'，实际为 '{restored_slide}'（变量匹配：{variables_match}，答案匹配：{answers_match}，暂缓的测验匹配：{held_quiz_match}，全部上报匹配：{all_reported_match}）。
 	Explore an example	体验示例课程
 	Explore built-in sample courses	体验内置示例课程
 	Explosion 1	爆炸形 1
@@ -1745,6 +1789,7 @@
 	Fits width to text. Turn on wrap or drag a side handle for fixed width.	根据文字自动调整宽度。开启自动换行或拖动侧边手柄可设为固定宽度。
 	Five dated points open details.	五个日期节点点击后展开详情。
 	Fix Spelling and Grammar	修正拼写和语法
+	Fix invalid numbers before applying	请先修正无效数字再应用
 	Fix the first one	修复第一项
 	Fix the problems above first	请先修复上述问题
 	Fix the problems listed above first	请先修复上方列出的问题
@@ -1802,6 +1847,7 @@
 	Format Painter	格式刷
 	Format button icon	设置按钮图标格式
 	Format icon	设置图标格式
+	Format numbers automatically based on their size.	根据数值大小自动设置格式。
 	Format painter	格式刷
 	Format table cells	设置表格单元格格式
 	Format the first row as a header.	将第一行设为标题行格式。
@@ -1931,6 +1977,7 @@
 	Height	高度
 	Help	帮助
 	Help action button	帮助动作按钮
+	Helps people who cannot tell the colours apart	帮助难以区分颜色的人辨认
 	Heptagon	七边形
 	Hex	十六进制
 	Hexagon	六边形
@@ -1952,6 +1999,7 @@
 	Hide objects on the base layer	隐藏基础图层上的对象
 	Hide other layers	隐藏其他图层
 	Hide placeholder	隐藏占位符
+	Hide the chart legend.	隐藏图表图例。
 	Hide this layer	隐藏此图层
 	Hide while this layer shows	此图层显示期间隐藏
 	Hide {layer}	隐藏{layer}
@@ -1989,6 +2037,7 @@
 	How this slide comes in.	此幻灯片的进入方式。
 	How to install	安装方法
 	How to rewrite the selected text	如何改写所选文字
+	How values appear on the chart	数值在图表上的显示方式
 	Hue	色相
 	Hyperlink	超链接
 	Hyperlink…	超链接…
@@ -2101,14 +2150,19 @@
 	Insert a checkbox control for learner selections.	插入供学员勾选的复选框控件。
 	Insert a completion certificate slide for learners.	为学员插入结业证书幻灯片。
 	Insert a content placeholder onto the selected layout.	在所选布局上插入内容占位符。
+	Insert a doughnut chart showing share of a whole.	插入圆环图以展示各部分占整体的比例。
 	Insert a general content placeholder onto the master layout.	在母版布局上插入通用内容占位符。
+	Insert a horizontal clustered bar chart.	插入水平簇状条形图。
+	Insert a horizontal stacked bar chart.	插入水平堆积条形图。
 	Insert a learner input control such as text entry, checkbox, or radio.	插入学员输入控件，如文本输入框、复选框或单选按钮。
+	Insert a line chart with markers.	插入带标记的折线图。
 	Insert a new column to the left of the selected cell.	在所选单元格左侧插入新列。
 	Insert a new column to the right of the selected cell.	在所选单元格右侧插入新列。
 	Insert a new row above the selected cell.	在所选单元格上方插入新行。
 	Insert a new row below the selected cell.	在所选单元格下方插入新行。
 	Insert a picture from a file.	从文件插入图片。
 	Insert a picture placeholder onto the master layout.	在母版布局上插入图片占位符。
+	Insert a pie chart showing share of a whole.	插入饼图以展示各部分占整体的比例。
 	Insert a results slide to score and report quiz performance.	插入结果幻灯片以统计并上报测验成绩。
 	Insert a rotary dial bound to a numeric variable.	插入绑定到数字变量的旋钮控件。
 	Insert a scrollable container for tall content.	为较长内容插入可滚动容器。
@@ -2120,6 +2174,8 @@
 	Insert a text placeholder onto the master layout.	在母版布局上插入文本占位符。
 	Insert a variable reference. It shows the variable's value in the preview and the player.	插入变量引用，在预览和播放器中显示变量的当前值。
 	Insert a vector icon from the Material Design icon library.	从 Material Design 图标库插入矢量图标。
+	Insert a vertical clustered column chart.	插入垂直簇状柱形图。
+	Insert a vertical stacked column chart.	插入垂直堆积柱形图。
 	Insert a video file from your computer onto the slide.	从本机插入视频文件到幻灯片上。
 	Insert a video from a file, website, or the media library.	从文件、网站或媒体库插入视频。
 	Insert a video from the course media library.	从课程媒体库插入视频。
@@ -2130,6 +2186,7 @@
 	Insert an audio clip from the course media library.	从课程媒体库插入音频片段。
 	Insert an audio file from your computer onto the slide.	从本机插入音频文件到幻灯片上。
 	Insert an audio or video clip on this slide first	请先在此幻灯片中插入音频或视频片段
+	Insert an editable data chart onto the slide.	在幻灯片中插入可编辑的数据图表。
 	Insert an image file from your computer onto the slide.	从本机插入图片文件到幻灯片上。
 	Insert an image from the course media library.	从课程媒体库插入图片。
 	Insert an interactive callout marker with a pop-up label.	插入带有弹出气泡标签的交互式标记。
@@ -2140,6 +2197,7 @@
 	Insert below	在下方插入
 	Insert blank	插入填空
 	Insert button	插入按钮
+	Insert chart	插入图表
 	Insert dynamic tokens showing the current slide and total count.	插入显示当前页码与总页数的动态字段。
 	Insert icon	插入图标
 	Insert image	插入图片
@@ -2184,6 +2242,7 @@
 	Installed, not connected	已安装，未连接
 	Instant	立即切换
 	Instant print	拍立得
+	Integer	整数
 	Inter	Inter
 	Inter is always available. Add a .ttf or .otf to use its family in the course.	Inter 始终可用。添加 .ttf 或 .otf 文件即可在课程中使用该字体族。
 	Interact with the preview to see why triggers run or skip.	在预览中操作，即可查看触发器运行或跳过的原因。
@@ -2333,6 +2392,7 @@
 	Left-right-up arrow	左右上箭头
 	Left-up arrow	左上双箭头
 	Legacy course setting; choose Stay at the end or Start over to replace it.	旧版课程设置；请选择“停留在末尾”或“重新开始”以替换。
+	Legend	图例
 	Less	更少
 	Less than	小于
 	Less than or equal to	小于或等于
@@ -2357,6 +2417,7 @@
 	Line	直线
 	Line Spacing	行距
 	Line callout	线形标注
+	Line chart	折线图
 	Linear	线性
 	Linear Lesson	线性课程
 	Linear gradient	线性渐变
@@ -2476,7 +2537,9 @@
 	Maximum 40 bank words reached	词库最多包含 40 个词
 	Maximum 50 answers reached	已达 50 个答案上限
 	Maximum cue limit reached	已达字幕条数上限
+	Maximum number of categories reached	已达到分类数量上限
 	Maximum number of options reached	已达选项数量上限
+	Maximum number of series reached	已达到系列数量上限
 	Maximum of {max} cues reached.	已达到 {max} 条字幕上限。
 	Meadow	草甸
 	Medal	奖章
@@ -2517,6 +2580,7 @@
 	Milliseconds the learner has spent in the current scene this session.	学员本次学习在当前场景中停留的毫秒数。
 	Milliseconds the learner has spent on the current slide this session, over all visits.	学员本次学习在当前幻灯片上累计停留的毫秒数（含多次访问）。
 	Min	最小值
+	Min must be smaller than Max	最小值必须小于最大值
 	Minus	减号
 	Missing column: {column}	缺少列：{column}
 	Missing fonts, not replaced by others: {fonts}	缺少字体，且未以其他字体替代：{fonts}
@@ -2559,6 +2623,8 @@
 	Move back to start	返回起点
 	Move backward	向后移一层
 	Move before the jump	移至跳转动作之前
+	Move category down	下移分类
+	Move category up	上移分类
 	Move colour down	下移颜色
 	Move colour up	上移颜色
 	Move down	下移
@@ -2570,6 +2636,8 @@
 	Move on path	沿路径移动
 	Move resource	移动资源
 	Move right	右移
+	Move series earlier	前移系列
+	Move series later	后移系列
 	Move slide	移动幻灯片
 	Move slide to bank	将幻灯片移至题库
 	Move the playhead inside the clip, not at its end	请将播放头移到片段内部，而非末尾
@@ -2749,6 +2817,8 @@
 	No recent files	没有最近的文件
 	No recolour	不重新着色
 	No removed parts. Use Split at playhead on the timeline, then Remove, to cut this clip.	暂无已删除部分。请在时间轴上使用“在播放头处拆分”，然后点击“移除”来剪辑此片段。
+	No rows found to paste	没有找到可粘贴的行
+	No rules selected.	尚未选择任何规则。
 	No saved templates yet.	暂无已保存模板。
 	No scenes yet.	暂无场景。
 	No selection groups on this layer yet	此图层上暂无单选组
@@ -2763,6 +2833,7 @@
 	No target (distractor)	无目标（干扰项）
 	No text found to summarize.	未找到可生成摘要的文字。
 	No text on this slide to sync.	此幻灯片上没有可同步的文字。
+	No title	无标题
 	No transcript is available for this clip.	此片段没有可用的文字稿。
 	No transcription model is installed yet.	尚未安装任何转录模型。
 	No triggers match the filter.	没有符合筛选条件的触发器。
@@ -2829,6 +2900,8 @@
 	Now	当前
 	Nudge / move clip parts (Shift: larger)	微调 / 移动片段部分（按住 Shift 步幅更大）
 	Number	数字
+	Number Format	数字格式
+	Number format	数字格式
 	Number of questions	题目数量
 	Number value	数值
 	Numbered	编号
@@ -2924,6 +2997,7 @@
 	Open the AI chat panel to work with a connected agent.	打开 AI 对话面板以与已连接的智能体协作。
 	Open the CourseCraft repository on GitHub.	在 GitHub 上打开 CourseCraft 仓库。
 	Open the CourseCraft user guide.	打开 CourseCraft 用户指南。
+	Open the data grid to edit categories, series and values.	打开数据表以编辑分类、系列和数值。
 	Open the question's choices, feedback and scoring.	打开题目的选项、反馈和计分设置。
 	Open the slide's notes in the Notes panel	在“备注”面板中打开此幻灯片的备注
 	Open the start screen and recent projects.	打开开始界面和最近打开的项目。
@@ -3029,10 +3103,14 @@
 	Paste clipboard items using the destination theme formatting.	使用目标主题格式粘贴剪贴板中的项目。
 	Paste clipboard items while keeping their original formatting.	粘贴剪贴板中的项目并保留其原有格式。
 	Paste copied slides into the selected scene.	将复制的幻灯片粘贴到所选场景中。
+	Paste from spreadsheet	从电子表格粘贴
 	Paste layer	粘贴图层
 	Paste only in the browser.	在浏览器中仅支持粘贴。
 	Paste only the plain text from the clipboard without formatting.	仅粘贴剪贴板中的纯文本，不保留格式。
 	Paste slide	粘贴幻灯片
+	Paste spreadsheet data first	请先粘贴电子表格数据
+	Paste tab- or comma-separated data from a spreadsheet	从电子表格粘贴制表符或逗号分隔的数据
+	Paste tab-separated or CSV rows below, then choose Replace grid	在下方粘贴制表符分隔或 CSV 行，然后选择“替换数据表”
 	Paste the contents of the clipboard onto the current slide.	将剪贴板内容粘贴到当前幻灯片上。
 	Paste the document, or choose a .docx, .txt or .md file. You'll review the outline before anything is added to the course.	粘贴文档内容，或选择 .docx、.txt 或 .md 文件。在向课程添加任何内容前，您都可以先审阅大纲。
 	Paste triggers	粘贴触发器
@@ -3044,6 +3122,9 @@
 	Pasted 1 trigger onto {objects} objects	已将 1 个触发器粘贴到 {objects} 个对象
 	Pasted 1 trigger onto {objects} objects; skipped {skipped} that do not fit here	已将 1 个触发器粘贴到 {objects} 个对象；跳过 {skipped} 个不适用的触发器
 	Pasted as a text box	已作为文本框粘贴
+	Pasted grid was trimmed to {cols} series.	粘贴的数据表已截取为 {cols} 个系列。
+	Pasted grid was trimmed to {rows} categories and {cols} series.	粘贴的数据表已截取为 {rows} 个分类和 {cols} 个系列。
+	Pasted grid was trimmed to {rows} categories.	粘贴的数据表已截取为 {rows} 个分类。
 	Pasted layer	已粘贴图层
 	Pasted {n} layers	已粘贴 {n} 个图层
 	Pasted {pasted} trigger; skipped {skipped} that do not fit here	已粘贴 {pasted} 个触发器；跳过 {skipped} 个不适用的触发器
@@ -3055,6 +3136,7 @@
 	Path	路径
 	Path Options	路径选项
 	Pattern	图案
+	Patterns	图案
 	Pause	暂停
 	Pause circle	暂停圆标
 	Pause media	暂停媒体
@@ -3134,12 +3216,18 @@
 	Pictures with transparency never become JPEG	带透明背景的图片不会转为 JPEG
 	Picture…	图片…
 	Pie	饼形
+	Pie and doughnut charts have no axes	饼图和圆环图没有坐标轴
+	Pie chart	饼图
 	Pin	图钉
 	Pink	粉色
 	Pixels	像素
 	Place a question answer	放置题目选项
 	Place a question prompt	放置题干
 	Place the button icon to the left or right of its label.	将按钮图标放在标签文字左侧或右侧。
+	Place the legend above the plot area.	将图例放在绘图区上方。
+	Place the legend below the plot area.	将图例放在绘图区下方。
+	Place the legend on the left of the plot area.	将图例放在绘图区左侧。
+	Place the legend on the right of the plot area.	将图例放在绘图区右侧。
 	Place the selected icon inside a circular badge.	将所选图标放入圆形徽章内。
 	Place the selected icon inside a rounded square badge.	将所选图标放入圆角正方形徽章内。
 	Place the selected icon inside a square badge.	将所选图标放入正方形徽章内。
@@ -3203,6 +3291,7 @@
 	Predefined process	预定义过程
 	Preferences	首选项
 	Preferences…	首选项…
+	Prefix	前缀
 	Preparation	准备
 	Preparing…	正在准备…
 	Preserve	保留
@@ -3293,6 +3382,10 @@
 	Quit is desktop-only — close the browser tab to quit	退出仅在桌面版可用——请关闭浏览器标签页退出
 	Quiz	测验
 	Quiz result	测验结果
+	Quiz result: held ({status})	测验结果：暂缓（{status}）
+	Quiz result: waiting	测验结果：等待中
+	Quiz result: {status}	测验结果：{status}
+	Quiz score reports right away; pass or fail waits until all rules are met.	测验分数会立即上报；通过或未通过需等所有规则都满足后才上报。
 	Quiz settings	测验设置
 	Quiz settings…	测验设置…
 	Quote	引语
@@ -3445,6 +3538,7 @@
 	Replace captions	替换字幕
 	Replace colour	替换颜色
 	Replace file…	替换文件…
+	Replace grid	替换数据表
 	Replace image…	替换图像…
 	Replace it	替换它
 	Replace layers	替换图层
@@ -3455,6 +3549,7 @@
 	Replace video…	替换视频…
 	Replace with Picture…	替换为图片…
 	Replace with picture	替换为图片
+	Replace with single condition	替换为单个条件
 	Replace {layers} with this layout? Their current content is replaced. You can undo this.	要用此布局替换 {layers}吗？原有内容将被覆盖，此操作可撤销。
 	Replaced with picture; custom state text or fill formatting could not be kept.	已替换为图片，自定义状态的文字或填充格式无法保留。
 	Replaced with picture; text and custom state formatting could not be kept.	已替换为图片，文字和自定义状态格式无法保留。
@@ -3480,6 +3575,7 @@
 	Report a bug or problem with CourseCraft.	报告 CourseCraft 的错误或问题。
 	Report a problem	报告问题
 	Report a problem…	报告问题…
+	Report completion to the LMS only when every selected option is met.	仅当所有选定条件都满足时，才向 LMS 上报完成。
 	Report completion to the LMS when any selected option is met.	满足任意选定条件时，即向 LMS 上报完成。
 	Report status as	状态上报方式
 	Reporting to an LMS	向 LMS 上报
@@ -3506,6 +3602,7 @@
 	Reset size and position	重置大小和位置
 	Reset slide	重置幻灯片
 	Reset slide to master	将幻灯片重置为母版
+	Reset text colour	重置文字颜色
 	Reset the default shape.	已重置默认形状。
 	Reset the slide canvas zoom to 100%.	将幻灯片画布缩放重置为 100%。
 	Reset the theme colours, fonts and player bar to the defaults?	确定要将主题颜色、字体和播放器控制栏重置为默认值吗？
@@ -3602,6 +3699,7 @@
 	Round diagonal	对角圆角矩形
 	Round same side	同侧圆角矩形
 	Round single corner	单圆角矩形
+	Round values to whole numbers with thousands separators.	将数值四舍五入为带千位分隔符的整数。
 	Round {round}	第 {round} 轮
 	Rounded	圆角
 	Rounded Rectangle	圆角矩形
@@ -3742,6 +3840,7 @@
 	Select a button to give it a border	选择一个按钮以添加边框
 	Select a cell in a table with at least two columns	请在至少包含两列的表格中选择单元格
 	Select a cell in a table with at least two rows	请在至少包含两行的表格中选择单元格
+	Select a chart to change its settings	选择一个图表以更改其设置
 	Select a clip first	请先选择一个片段
 	Select a clip on this timeline first	请先在此时间轴上选择一个片段
 	Select a draw slide to change its bank and count	选择一张抽题幻灯片以更改其题库和数量
@@ -3829,6 +3928,7 @@
 	Select one audio clip that has its file	请选择单个包含文件的音频片段
 	Select one button	请选择单个按钮
 	Select one button with an icon	请选择单个带图标的按钮
+	Select one chart	请选择一个图表
 	Select one clip	请选择单个片段
 	Select one freeform shape	请选择单个自由形状
 	Select one icon	请选择单个图标
@@ -3874,6 +3974,8 @@
 	Sepia	棕褐色
 	Sequence	序列
 	Sequential access	顺序访问存储器
+	Series colours	系列颜色
+	Series {n}	系列 {n}
 	Set Lottie playback	设置 Lottie 播放
 	Set Markers to at least {n}, or the learner can never mark every correct area.	请将标记数至少设为 {n}，否则学员无法标出所有正确区域。
 	Set an answer picture	设置选项图片
@@ -3886,6 +3988,9 @@
 	Set button border	设置按钮边框
 	Set captions	设置字幕
 	Set case sensitive	设置区分大小写
+	Set chart data	设置图表数据
+	Set chart options	设置图表选项
+	Set chart series color	设置图表系列颜色
 	Set comment status	设置批注状态
 	Set default shape	设置默认形状
 	Set drag	设置拖动
@@ -4014,6 +4119,7 @@
 	Shift	Shift
 	Short answer	简答题
 	Short reflection	短倒影
+	Shorten labels that are too long before applying	请先缩短过长的标签再应用
 	Shorten the text to fit the character limit	请缩短文字以符合字符数上限
 	Shorter	更简短
 	Show	显示
@@ -4028,6 +4134,7 @@
 	Show all lines	显示所有连线
 	Show as	显示方式
 	Show comments	显示批注
+	Show each data value on the chart.	在图表上显示每个数据值。
 	Show findings	显示检查结果
 	Show grid	显示网格
 	Show group (editor and player)	显示编组（编辑器和播放器）
@@ -4058,6 +4165,7 @@
 	Show slide {slide} in a lightbox	在灯箱中显示幻灯片“{slide}”
 	Show the choices in a new order each time.	每次显示时以不同顺序排列选项。
 	Show the player bar	显示播放器控制栏
+	Show two decimal places with thousands separators.	显示两位小数及千位分隔符。
 	Show value	显示数值
 	Show warnings	显示警告
 	Show while this layer shows	此图层显示期间显示
@@ -4092,6 +4200,8 @@
 	Skipped {n} images that changed or no longer exist.	已跳过 {n} 张已变动或已不存在的图片。
 	Skipped {skipped} files (reached the {max} state limit).	已跳过 {skipped} 个文件（已达 {max} 个状态上限）。
 	Slate	石板灰
+	Slice colours	扇区颜色
+	Slice {n}	扇区 {n}
 	Slide	幻灯片
 	Slide Base	幻灯片基础图层
 	Slide Layer	幻灯片图层
@@ -4153,6 +4263,7 @@
 	Slides in the menu	菜单中的幻灯片
 	Slides panel	幻灯片面板
 	Slides viewed	已浏览幻灯片
+	Slides viewed: {visited} of {needed}	已浏览幻灯片：{visited}/{needed}
 	Small caps	小型大写字母
 	Small changes to the course's theme.	对课程主题的细微调整。
 	Small download; rough word times that the helper then sharpens.	下载体积小；词语时间戳较粗略，会由辅助模型进一步校准。
@@ -4234,6 +4345,8 @@
 	Square	正方形
 	Src	来源
 	Stack	堆叠
+	Stacked bar chart	堆积条形图
+	Stacked column chart	堆积柱形图
 	Standard	标准
 	Standard colours	标准颜色
 	Standard layer	标准图层
@@ -4312,6 +4425,7 @@
 	Subscript	下标
 	Subtle	柔和
 	Subtract (-)	减 (-)
+	Suffix	后缀
 	Suggest	建议
 	Suggest Alt Text	建议替代文字
 	Suggest a Feature…	提交功能建议…
@@ -4338,6 +4452,7 @@
 	Swipe navigation is turned off.	滑动导航已关闭。
 	Swipe to navigate	滑动导航
 	Switch between three panels.	在三个面板之间切换。
+	Switch the selected chart between column, bar, line, pie and doughnut.	在柱形图、条形图、折线图、饼图和圆环图之间切换所选图表。
 	Switch to Feedback Layouts view to edit feedback layer layouts.	切换至反馈布局视图以编辑反馈图层布局。
 	Switch to Feedback Layouts view to edit question feedback layers.	切换至反馈布局视图以编辑题目反馈图层。
 	Switch to Feedback Layouts view to edit quiz feedback layers.	切换至反馈布局视图以编辑测验反馈图层。
@@ -4421,6 +4536,7 @@
 	Text panel	文字面板
 	Text placeholder	文本占位符
 	Text shadow	文字阴影
+	Text size	字号
 	Text size unit	字号单位
 	Text starts at	文字起始位置
 	Text style	文字样式
@@ -4457,6 +4573,10 @@
 	The bundled player is missing its index.html. Run `cargo xtask build-player` and rebuild the editor.	内置播放器缺少 index.html。请运行 `cargo xtask build-player` 后重新构建编辑器。
 	The button has no border	该按钮没有边框
 	The caption file for this clip is missing.	此片段的字幕文件缺失。
+	The cells marked in red are not numbers. Leave a cell blank for a gap.	标红的单元格不是数字。留空可表示空缺。
+	The chart data grid was closed because the chart is no longer there.	图表已不存在，数据表已关闭。
+	The chart data grid was closed because the course changed.	课程已更改，数据表已关闭。
+	The chart data grid was closed because the course was closed.	课程已关闭，数据表已关闭。
 	The clipboard has nothing of this kind	剪贴板上没有此类内容
 	The clipboard holds text only, so it has no formatting	剪贴板仅包含纯文本，因此没有格式
 	The comment exceeds {n} bytes	批注长度超过 {n} 字节
@@ -4503,6 +4623,7 @@
 	The image couldn't be prepared.	无法处理该图片。
 	The image couldn't be read.	无法读取该图片。
 	The image file is missing.	图片文件缺失。
+	The labels marked in red are too long. Shorten them before applying.	标红的标签过长，请先缩短再应用。
 	The learner's name from the LMS (empty when unknown).	来自 LMS 的学员姓名（未知时为空）。
 	The learner's score as a percentage (0 to 100).	学员得分的百分比（0 到 100）。
 	The learner's score in points.	学员的得分（分值）。
@@ -4569,6 +4690,7 @@
 	Theme colour	主题颜色
 	Theme colours	主题颜色
 	Theme colours…	主题颜色…
+	Theme default	主题默认
 	Theme pack	主题包
 	Theme pack (*.cctheme)	主题包 (*.cctheme)
 	Theme pack applied: {name}	已应用主题包：{name}
@@ -4624,6 +4746,7 @@
 	This is a theme pack, not a course. Open it from Design, Themes, Open theme pack.	这是一个主题包，而非课程。请在“设计 › 主题 › 打开主题包”中打开。
 	This is everything that would be shared besides your text.	除您填写的文字外，这些是将会被共享的全部信息。
 	This is the end of the preview	预览已结束
+	This label is too long	此标签过长
 	This language uses a script the bundled font may not draw. The translation will still be saved.	内置字体可能无法正常显示此语言的文字，但翻译内容仍会保存。
 	This layer	当前图层
 	This layer (owner)	当前图层（所属图层）
@@ -4665,6 +4788,7 @@
 	This slide has no text entry to use.	此幻灯片上没有可用的文本输入框。
 	This slide has no text to generate a question from.	这张幻灯片没有可用于生成题目的文字。
 	This slide is already the start slide of its scene	此幻灯片已是所在场景的起始幻灯片
+	This slide requires videos to be watched before Next, but has no video objects; Next will be unlocked immediately.	本页要求看完视频后才能点击“下一页”，但页面上没有视频对象；“下一页”将立即解锁。
 	This slide's master does not exist	此幻灯片的母版不存在
 	This slot already uses its automatic colour	此槽位已使用自动颜色
 	This slot requires a colour	此槽位必须设置颜色
@@ -4955,8 +5079,14 @@
 	VAlign	垂直对齐
 	VP9 (WebM)	VP9 (WebM)
 	Value	值
+	Value Labels	数值标签
+	Value axis	数值轴
+	Value labels	数值标签
 	Variable	变量
 	Variable changes	变量变化
+	Variable condition	变量条件
+	Variable condition: met	变量条件：已满足
+	Variable condition: not met	变量条件：未满足
 	Variable name cannot be empty	变量名称不能为空
 	Variable name must be 128 characters or fewer	变量名称不能超过 128 个字符
 	Variable {name}	变量 {name}
@@ -5048,6 +5178,7 @@
 	Web objects on “{name}”	“{name}”上的网页对象
 	Web object…	网页对象…
 	Web packages do not report completion to an LMS.	Web 课程包不会向 LMS 上报完成情况。
+	Web videos (YouTube or Vimeo) cannot be tracked by When videos are watched and will not hold Next.	“看完视频时”无法跟踪网页视频（YouTube 或 Vimeo），因此不会锁定“下一页”。
 	WebP	WebP
 	WebP keeps transparency	WebP 支持保留透明背景
 	Webcam recording needs the desktop app	摄像头录制需要使用桌面版应用
@@ -5065,6 +5196,8 @@
 	Wheel	轮子
 	When	触发时机
 	When a variable is true	变量为真时
+	When all rules are met	满足全部规则时
+	When any rule is met	满足任一规则时
 	When clicked or triggered	点击或触发时
 	When its timeline ends	自身时间轴结束时
 	When off, any marker inside a correct area counts as correct.	关闭时，落在任意正确区域内的标记均判为正确。
@@ -5073,6 +5206,7 @@
 	When started again	再次开始时
 	When the course counts as complete is set where you publish it.	课程何时计为完成，请在发布界面中设置。
 	When the timeline ends	时间轴结束时
+	When videos are watched	看完视频时
 	When {event}	当{event}时
 	When {event}.	当{event}时。
 	Where the course goes when this feedback has finished	此反馈播放完毕后课程的跳转目标
@@ -5206,6 +5340,7 @@
 	choice_text_box_{choice}	choice_text_box_{choice}
 	choice_text_{cid}	choice_text_{cid}
 	comment status	批注状态
+	completed	已完成
 	completion status	完成状态
 	condition join	条件连接词
 	contains	包含
@@ -5227,6 +5362,7 @@
 	equals (ignore case)	等于（不区分大小写）
 	exceeds limit	exceeds limit
 	f-{launch_seq}	f-{launch_seq}
+	failed	未通过
 	false	假
 	font weight	字重
 	from the neighbouring cell	来自相邻单元格
@@ -5241,6 +5377,7 @@
 	i. ii. iii.	i. ii. iii.
 	in progress	进行中
 	in use	使用中
+	incomplete	未完成
 	is	是
 	is not	不是
 	it uses a slide master of its own	它使用单独的幻灯片母版
@@ -5261,6 +5398,7 @@
 	not ({condition})	不满足（{condition}）
 	not attempted	未尝试
 	not decided	未判定
+	not met	未满足
 	not reported	未上报
 	numeric_condition_{idx}	numeric_condition_{idx}
 	object position	对象位置
@@ -5269,6 +5407,7 @@
 	option{n}	option{n}
 	pair_left_{pair_id}	pair_left_{pair_id}
 	pair_right_{pair_id}	pair_right_{pair_id}
+	passed	通过
 	playing one media object in the editor	在编辑器中播放单个媒体对象
 	previous slide	上一张幻灯片
 	progress body	progress body
@@ -5325,6 +5464,7 @@
 	true	真
 	video_editor_thumb_{idx}_{ms}	video_editor_thumb_{idx}_{ms}
 	visited	已访问
+	waiting	等待中
 	web/<name>	web/<name>
 	word_bank_distractor_{idx}	word_bank_distractor_{idx}
 	xAPI (Tin Can)	xAPI (Tin Can)
@@ -5544,6 +5684,7 @@
 	{variable} does not equal {value}	{variable} 不等于 {value}
 	{variable} equals (ignore case) {value}	{variable} 等于（不区分大小写）{value}
 	{variable} equals {value}	{variable} 等于 {value}
+	{visited}/{required} slides	{visited}/{required} 张幻灯片
 	{weight} px	{weight} px
 	{what}; clip length unknown	{what}；片段时长未知
 	{what}; clip length {length}	{what}；片段时长 {length}
@@ -5570,6 +5711,10 @@
 @id	button.set_icon	设置按钮图标格式
 @id	button.set_outline	设置按钮边框
 @id	certificate.insert	证书幻灯片
+@id	chart.insert	插入图表
+@id	chart.set_data	设置图表数据
+@id	chart.set_options	设置图表选项
+@id	chart.set_series_color	设置图表系列颜色
 @id	comment.add	添加批注
 @id	comment.delete	删除批注
 @id	comment.reply	回复批注
@@ -5850,6 +5995,7 @@
 @msg	"{category}" is not an icon category	“{category}”不是有效的图标分类
 @msg	"{layout}" is not a layout	“{layout}”不是有效的布局
 @msg	"{name}" is not in the icon library	图标库中没有“{name}”
+@msg	Charts can't be placed on a slide master.	图表无法放在幻灯片母版上。
 @msg	`{key}` is too long	`{key}` 过长
 @msg	`{key}` must be a colour like #RRGGBB	`{key}` 必须是 #RRGGBB 格式的颜色值
 @msg	`{key}` must be a finite number	`{key}` 必须是有限数字
@@ -6029,4 +6175,4 @@ timeline target	this layer	当前图层时间轴
 timeline target	timeline	时间轴
 verb	Format	设置格式
 verb	Open…	打开…
-# end-of-catalog 6017
+# end-of-catalog 6163

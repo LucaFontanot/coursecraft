@@ -25,6 +25,7 @@
 	"{family}" is used by text in this course. Removing it leaves that text in Inter. Remove it anyway?	"{family}" bu kurstaki metinlerde kullanılıyor. Kaldırıldığında bu metinler Inter ile görünür. Yine de kaldırılsın mı?
 	"{t}"	"{t}"
 	# Safety\n## Welcome\n- Keep exits clear\n- Know the alarm sound\n> Point at the nearest exit.\n## Quiz\n? What do you do when the alarm sounds?\n[x] Leave by the nearest exit\n[ ] Wait for an email	# Güvenlik\n## Hoş geldiniz\n- Çıkışları açık tutun\n- Alarm sesini tanıyın\n> En yakın çıkışı gösterin.\n## Sınav\n? Alarm çaldığında ne yaparsınız?\n[x] En yakın çıkıştan çıkın\n[ ] E-posta bekleyin
+	% of slides	slayt oranı (%)
 	%Course.SlideNumber%	%Course.SlideNumber%
 	%Course.SlideNumber% / %Course.TotalSlides%	%Course.SlideNumber% / %Course.TotalSlides%
 	%name% references are read aloud literally, because speech is made once.	Konuşma tek seferde üretildiği için %ad% referansları olduğu gibi okunur.
@@ -37,6 +38,7 @@
 	(a) (b) (c)	(a) (b) (c)
 	(i) (ii) (iii)	(i) (ii) (iii)
 	(none)	(yok)
+	({needed} of {total} slides)	({needed} / {total} slayt)
 	+ Add	+ Ekle
 	+ Add answer	+ Yanıt ekle
 	+ Add choice	+ Seçenek ekle
@@ -124,6 +126,8 @@
 	A calm corporate look: deep blue green, a slim side rail and quiet panels.	Sakin bir kurumsal görünüm: koyu mavi-yeşil, ince yan şerit ve sade paneller.
 	A calm look for long courses. 	Uzun kurslar için sakin bir görünüm. 
 	A calm look for short courses.	Kısa kurslar için sakin bir görünüm.
+	A chart must have at least one category	Grafikte en az bir kategori olmalıdır
+	A chart must have at least one series	Grafikte en az bir seri olmalıdır
 	A click trigger on a video turns off its built-in click-to-pause. Use Play/pause media to keep it.	Bir videodaki tıklama tetikleyicisi, yerleşik tıklayıp duraklatma özelliğini kapatır. Bunu korumak için Medyayı oynat/duraklat eylemini kullanın.
 	A countdown that fires triggers.	Tetikleyicileri çalıştıran bir geri sayım.
 	A course from a SCORM 1.2 or 2004 .zip package.	SCORM 1.2 veya 2004 .zip paketinden bir kurs.
@@ -269,6 +273,7 @@
 	Add at least one slide to the outline	Ana hatta en az bir slayt ekleyin
 	Add at least two terms to sort	Sıralamak için en az iki terim ekleyin
 	Add captions from a WebVTT or SRT file.	Bir WebVTT veya SRT dosyasından altyazı ekleyin.
+	Add category	Kategori ekle
 	Add colour	Renk ekle
 	Add comment	Yorum ekle
 	Add cue	Satır ekle
@@ -300,6 +305,7 @@
 	Add question at cue	İşaret noktasında soru ekle
 	Add question here	Buraya soru ekle
 	Add resource	Kaynak ekle
+	Add series	Seri ekle
 	Add slides	Slayt ekle
 	Add something to this layer	Bu katmana bir şeyler ekleyin
 	Add something to this slide	Bu slayta bir şeyler ekleyin
@@ -389,6 +395,7 @@
 	All or nothing	Ya hep ya hiç
 	All reviewers	Tüm inceleyenler
 	All rounds	Tüm turlar
+	All rules required	Tüm kurallar gerekli
 	All shapes	Tüm şekiller
 	All slides ({total})	Tüm slaytlar ({total})
 	All statuses	Tüm durumlar
@@ -435,6 +442,7 @@
 	An API endpoint	Bir API uç noktası
 	An editorial look: serif headings, warm paper, fine rules and wide margins.	Editoryal bir görünüm: tırnaklı başlıklar, sıcak kâğıt tonu, ince çizgiler ve geniş kenar boşlukları.
 	An empty slide with no placeholders.	Yer tutucusu olmayan boş bir slayt.
+	An explicit Complete course trigger still reports immediately and overrides these rules.	Doğrudan bir Kursu tamamla tetikleyicisi yine de anında bildirir ve bu kuralları geçersiz kılar.
 	An https:// address, a YouTube, Vimeo, or Google Drive link, or <iframe> embed code. Plays only in the published course (not on the editor canvas or in Preview).	Bir https:// adresi, YouTube, Vimeo veya Google Drive bağlantısı ya da <iframe> yerleştirme kodu. Yalnızca yayınlanmış kursta oynatılır (düzenleyici tuvalinde veya Önizleme'de değil).
 	An object inside a scrolling panel cannot be linked	Kaydırma paneli içindeki bir nesne bağlanamaz
 	Angle	Açı
@@ -453,11 +461,13 @@
 	Any	Herhangi biri
 	Any choice	Herhangi bir seçenek
 	Any of	Herhangi biri
+	Any rule completes	Herhangi bir kural tamamlar
 	Any state	Herhangi bir durum
 	Any state change	Herhangi bir durum değişikliği
 	Anywhere on slide	Slaytın herhangi bir yerinde
 	Appear	Görün
 	Appearance	Görünüm
+	Append a percent sign after each value.	Her değerin sonuna yüzde işareti ekleyin.
 	Applies to the selected object.	Seçili nesneye uygulanır.
 	Applies to the transcription models below and the Kokoro voice. Takes effect the next time a model is loaded.	Aşağıdaki metne dönüştürme modelleri ve Kokoro sesi için geçerlidir. Bir model bir dahaki sefere yüklendiğinde geçerli olur.
 	Applies to {count} selected objects. A field left empty keeps each object's own value.	Seçili {count} nesneye uygulanır. Boş bırakılan alan her nesnenin kendi değerini korur.
@@ -562,6 +572,7 @@
 	Autostart	Otomatik başlat
 	Available in the desktop app	Masaüstü uygulamasında kullanılabilir
 	Awards a printable completion certificate.	Yazdırılabilir bir tamamlama sertifikası verir.
+	Axes	Eksenler
 	B	K
 	BCP 47, for example fr or pt-BR	BCP 47, örneğin tr, fr veya pt-BR
 	BRIDGE-WARNING	BRIDGE-WARNING
@@ -582,6 +593,7 @@
 	Bank	Banka
 	Bank slides	Banka slaytları
 	Bar	Çubuk
+	Bar chart	Çubuk grafik
 	Base	Temel
 	Base URL	Temel URL
 	Base layer	Temel katman
@@ -729,6 +741,9 @@
 	Capture a screenshot and insert it onto the slide.	Ekran görüntüsü yakalayıp slayta ekleyin.
 	Card	Kart
 	Case sensitive	Büyük/küçük harfe duyarlı
+	Category	Kategori
+	Category axis	Kategori ekseni
+	Category {n}	Kategori {n}
 	Cell	Hücre
 	Cell Margins	Hücre Kenar Boşlukları
 	Cell Size	Hücre Boyutu
@@ -777,6 +792,12 @@
 	Character Spacing	Karakter Aralığı
 	Character code (hex)	Karakter kodu (hex)
 	Characters	Karakterler
+	Chart	Grafik
+	Chart Tools	Grafik Araçları
+	Chart Type	Grafik Türü
+	Chart data	Grafik verileri
+	Chart type	Grafik türü
+	Charts can't be flipped.	Grafikler çevrilemez.
 	Chat only — this panel never edits your course. Use Connect an AI Agent… for automated edits.	Yalnızca sohbet — bu panel kursunuzu asla düzenlemez. Otomatik düzenlemeler için Bir AI Ajanı Bağla… seçeneğini kullanın.
 	Check "Include technical details" above to preview or share them	Önizlemek veya paylaşmak için yukarıdaki "Teknik ayrıntıları dahil et" seçeneğini işaretleyin
 	Check Course	Kursu Denetle
@@ -843,6 +864,7 @@
 	Choose at most 20 drop targets.	En fazla 20 bırakma hedefi seçin.
 	Choose file…	Dosya seç…
 	Choose folder…	Klasör seç…
+	Choose how values and axis ticks are formatted.	Değerlerin ve eksen işaretlerinin nasıl biçimlendirileceğini seçin.
 	Choose image…	Resim seç…
 	Choose or create heading and body font pairs for this theme.	Bu tema için başlık ve gövde yazı tipi çiftleri seçin veya oluşturun.
 	Choose or customise the colour palette for this theme.	Bu tema için renk paletini seçin veya özelleştirin.
@@ -862,6 +884,7 @@
 	Choose the object to drag	Sürüklenecek nesneyi seçin
 	Choose when the learner sees playback controls on this video.	Öğrencinin bu videoda oynatma denetimlerini ne zaman göreceğini seçin.
 	Choose where each drag item belongs.	Her sürüklenen öğenin nereye ait olduğunu seçin.
+	Choose where the legend appears, or hide it.	Göstergenin nerede görüneceğini seçin veya göstergeyi gizleyin.
 	Choose whether points are awarded by question or by choice.	Puanların soruya göre mi yoksa seçeneğe göre mi verileceğini seçin.
 	Choose whether the question shows feedback by question, choice, or none.	Sorunun soruya göre mi, seçeneğe göre mi geri bildirim göstereceğini yoksa hiç göstermeyeceğini seçin.
 	Choose whether the video plays automatically or when clicked.	Videonun otomatik olarak mı yoksa tıklandığında mı oynatılacağını seçin.
@@ -878,6 +901,7 @@
 	Claude Desktop	Claude Desktop
 	Clear	Temizle
 	Clear Formatting	Biçimlendirmeyi Temizle
+	Clear background	Arka planı temizle
 	Clear filter	Filtreyi temizle
 	Clear filters	Filtreleri temizle
 	Clear text formatting	Metin biçimlendirmesini temizle
@@ -904,6 +928,7 @@
 	Click to select referenced slide/object	Referans verilen slayt/nesneyi seçmek için tıklayın
 	Click to select the referenced slide and object	Referans verilen slaytı ve nesneyi seçmek için tıklayın
 	Click to view error history	Hata geçmişini görmek için tıklayın
+	Clicked Next: Next is locked until all videos on this slide are watched.	Sonraki'ye tıklandı: Bu slayttaki tüm videolar izlenene kadar Sonraki kilitli.
 	Clicked Next: Next is locked.	Sonraki'ye tıklandı: Sonraki kilitli.
 	Clip	Klip
 	Clipboard	Pano
@@ -966,6 +991,7 @@
 	Colours and fonts only	Yalnızca renkler ve yazı tipleri
 	Colours and fonts only brings no templates	Yalnızca renkler ve yazı tipleri şablon eklemez
 	Column	Sütun
+	Column chart	Sütun grafik
 	Column gap	Sütun boşluğu
 	Column width	Sütun genişliği
 	Columns	Sütunlar
@@ -999,8 +1025,8 @@
 	Completed	Tamamlandı
 	Completed / Failed	Tamamlandı / Başarısız
 	Completed / Incomplete	Tamamlandı / Tamamlanmadı
-	CompletedOrPassed	CompletedOrPassed
 	Completion	Tamamlama
+	Completion rules	Tamamlama kuralları
 	Completion triggers are always active	Tamamlama tetikleyicileri her zaman etkindir
 	Compression	Sıkıştırma
 	Condition	Koşul
@@ -1072,6 +1098,7 @@
 	Correct1	Doğru1
 	Could not add the recording to the slide.	Kayıt slayta eklenemedi.
 	Could not allocate temporary video file.	Geçici video dosyası oluşturulamadı.
+	Could not apply chart data.	Grafik verileri uygulanamadı.
 	Could not apply edit: {reason}	Düzenleme uygulanamadı: {reason}
 	Could not apply the bullets. Check the values.	Madde işaretleri uygulanamadı. Değerleri kontrol edin.
 	Could not clear captions.	Altyazılar temizlenemedi.
@@ -1257,6 +1284,7 @@
 	Dashed	Kesikli
 	Dashed border	Kesikli kenarlık
 	Dashes	Kesik stili
+	Data	Veri
 	Decagon	Ongen
 	Decimal	Ondalık
 	Decision	Karar
@@ -1280,6 +1308,7 @@
 	Delete Captions	Altyazıları Sil
 	Delete Column	Sütunu Sil
 	Delete Row	Satırı Sil
+	Delete category	Kategoriyi sil
 	Delete column	Sütunu sil
 	Delete comment	Yorumu sil
 	Delete cue	İşaret noktasını sil
@@ -1299,6 +1328,7 @@
 	Delete scene	Sahneyi sil
 	Delete selected objects or the selected part of a clip	Seçili nesneleri veya klibin seçili bölümünü sil
 	Delete selection	Seçimi sil
+	Delete series	Seriyi sil
 	Delete slide	Slaytı sil
 	Delete state	Durumu sil
 	Delete state item	Durum öğesini sil
@@ -1365,6 +1395,13 @@
 	Dismiss	Kapat
 	Display	Görünüm
 	Display and scoring	Görünüm ve puanlama
+	Display the chart as a doughnut chart.	Grafiği halka grafik olarak görüntüleyin.
+	Display the chart as a pie chart.	Grafiği pasta grafik olarak görüntüleyin.
+	Display the chart as horizontal clustered bars.	Grafiği yatay kümelenmiş çubuklar olarak görüntüleyin.
+	Display the chart as horizontal stacked bars.	Grafiği yatay yığılmış çubuklar olarak görüntüleyin.
+	Display the chart as lines with markers.	Grafiği işaretçili çizgiler olarak görüntüleyin.
+	Display the chart as vertical clustered columns.	Grafiği dikey kümelenmiş sütunlar olarak görüntüleyin.
+	Display the chart as vertical stacked columns.	Grafiği dikey yığılmış sütunlar olarak görüntüleyin.
 	Displays quiz score, pass/fail status, and review controls.	Sınav puanını, geçme/kalma durumunu ve inceleme denetimlerini gösterir.
 	Dissolve	Erime
 	Dissolve in	Eriyerek gir
@@ -1404,6 +1441,7 @@
 	Double vertical line arrow	Dikey çift yönlü ok çizgisi
 	Double wave	Çift dalga
 	Double-bent line callout	Çift kıvrık çizgili açıklama balonu
+	Doughnut chart	Halka grafik
 	Down	Basılı
 	Down arrow	Aşağı ok
 	Down arrow callout	Aşağı ok balonu
@@ -1445,6 +1483,7 @@
 	Draw an invisible clickable area on the slide.	Slaytta görünmez ve tıklanabilir bir alan çizin.
 	Draw an oval invisible clickable hotspot.	Oval, görünmez ve tıklanabilir bir etkin alan çizin.
 	Draw borders	Kenarlık çiz
+	Draw distinct patterns on bars to help people who cannot tell the colours apart.	Renkleri ayırt edemeyen kişilere yardımcı olmak için çubuklara farklı desenler çizin.
 	Draw edges on the selected cell, or on the whole table, with the pen.	Kalemle seçili hücrenin veya tüm tablonun kenarlarını çizin.
 	Draw from this bank	Bu bankadan soru çek
 	Draw properties	Soru çekimi özellikleri
@@ -1486,6 +1525,7 @@
 	Ease out	Yavaş bitir
 	Easing	Yumuşatma
 	Edit	Düzen
+	Edit Data…	Verileri Düzenle…
 	Edit Layout	Düzeni Düzenle
 	Edit Master	Ana Slaytı Düzenle
 	Edit Points	Noktaları Düzenle
@@ -1496,6 +1536,7 @@
 	Edit Theme	Temayı Düzenle
 	Edit audio…	Sesi düzenle…
 	Edit cue point	İşaret noktasını düzenle
+	Edit data…	Verileri düzenle…
 	Edit glossary entry	Sözlük girdisini düzenle
 	Edit hotspot	Etkin alanı düzenle
 	Edit parent	Üst öğeyi düzenle
@@ -1528,6 +1569,7 @@
 	Elastic	Esnek
 	Elbow	Dirsek
 	Elbow connector	Dirsekli bağlayıcı
+	Elements	Öğeler
 	ElevenLabs	ElevenLabs
 	Ellipse	Elips
 	Ellipsis	Üç Nokta
@@ -1556,6 +1598,8 @@
 	Endpoint URL	Uç nokta URL'si
 	Enter a duration from 0.1 to 86400 seconds	0.1 ile 86400 saniye arasında bir süre girin
 	Enter a layer name	Bir katman adı girin
+	Enter a number or leave blank for Auto	Bir sayı girin veya Otomatik için boş bırakın
+	Enter a number or leave blank for a gap	Bir sayı girin; veri boşluğu için boş bırakın
 	Enter a prompt first	Önce bir istem girin
 	Enter a state name	Bir durum adı girin
 	Enter a unique variable name	Benzersiz bir değişken adı girin
@@ -1623,7 +1667,7 @@
 	Expand scenes	Sahneleri genişlet
 	Expand section	Bölümü genişlet
 	Expand weights for {family}	{family} kalınlıklarını genişlet
-	Expected slide '{expected_slide}', got '{restored_slide}' (variables match: {variables_match}, answers match: {answers_match}).	'{expected_slide}' slaytı bekleniyordu, '{restored_slide}' geldi (değişkenler eşleşiyor: {variables_match}, yanıtlar eşleşiyor: {answers_match}).
+	Expected slide '{expected_slide}', got '{restored_slide}' (variables match: {variables_match}, answers match: {answers_match}, held quiz match: {held_quiz_match}, all reported match: {all_reported_match}).	'{expected_slide}' slaytı bekleniyordu, '{restored_slide}' geldi (değişkenler eşleşiyor: {variables_match}, yanıtlar eşleşiyor: {answers_match}, bekletilen sınav eşleşiyor: {held_quiz_match}, bildirilenlerin tümü eşleşiyor: {all_reported_match}).
 	Explore an example	Bir örnek keşfedin
 	Explore built-in sample courses	Yerleşik örnek kursları keşfedin
 	Explosion 1	Patlama 1
@@ -1745,6 +1789,7 @@
 	Fits width to text. Turn on wrap or drag a side handle for fixed width.	Genişliği metne uydurur. Sabit genişlik için metin kaydırmayı açın veya bir yan tutamacı sürükleyin.
 	Five dated points open details.	Tarihli beş nokta ayrıntıları açar.
 	Fix Spelling and Grammar	Yazım ve Dil Bilgisini Düzelt
+	Fix invalid numbers before applying	Uygulamadan önce geçersiz sayıları düzeltin
 	Fix the first one	İlkini düzelt
 	Fix the problems above first	Önce yukarıdaki sorunları düzeltin
 	Fix the problems listed above first	Önce yukarıda listelenen sorunları düzeltin
@@ -1802,6 +1847,7 @@
 	Format Painter	Biçim Fırçası
 	Format button icon	Düğme simgesini biçimlendir
 	Format icon	Simgeyi biçimlendir
+	Format numbers automatically based on their size.	Sayıları büyüklüklerine göre otomatik olarak biçimlendirin.
 	Format painter	Biçim fırçası
 	Format table cells	Tablo hücrelerini biçimlendir
 	Format the first row as a header.	İlk satırı başlık olarak biçimlendirin.
@@ -1931,6 +1977,7 @@
 	Height	Yükseklik
 	Help	Yardım
 	Help action button	Yardım eylem düğmesi
+	Helps people who cannot tell the colours apart	Renkleri ayırt edemeyen kişilere yardımcı olur
 	Heptagon	Yedigen
 	Hex	Hex
 	Hexagon	Altıgen
@@ -1952,6 +1999,7 @@
 	Hide objects on the base layer	Temel katmandaki nesneleri gizle
 	Hide other layers	Diğer katmanları gizle
 	Hide placeholder	Yer tutucuyu gizle
+	Hide the chart legend.	Grafik göstergesini gizleyin.
 	Hide this layer	Bu katmanı gizle
 	Hide while this layer shows	Bu katman gösterilirken gizle
 	Hide {layer}	{layer} gizle
@@ -1989,6 +2037,7 @@
 	How this slide comes in.	Bu slaytın nasıl geleceği.
 	How to install	Nasıl kurulur
 	How to rewrite the selected text	Seçili metin nasıl yeniden yazılsın?
+	How values appear on the chart	Değerlerin grafikte nasıl görüneceği
 	Hue	Renk tonu
 	Hyperlink	Bağlantı
 	Hyperlink…	Bağlantı…
@@ -2101,14 +2150,19 @@
 	Insert a checkbox control for learner selections.	Öğrenci seçimleri için bir onay kutusu denetimi ekleyin.
 	Insert a completion certificate slide for learners.	Öğrenciler için bir tamamlama sertifikası slaytı ekleyin.
 	Insert a content placeholder onto the selected layout.	Seçili düzene bir içerik yer tutucusu ekleyin.
+	Insert a doughnut chart showing share of a whole.	Bir bütünün paylarını gösteren halka grafik ekleyin.
 	Insert a general content placeholder onto the master layout.	Ana düzene genel bir içerik yer tutucusu ekleyin.
+	Insert a horizontal clustered bar chart.	Yatay kümelenmiş çubuk grafik ekleyin.
+	Insert a horizontal stacked bar chart.	Yatay yığılmış çubuk grafik ekleyin.
 	Insert a learner input control such as text entry, checkbox, or radio.	Metin girişi, onay kutusu veya seçenek düğmesi gibi bir öğrenci giriş denetimi ekleyin.
+	Insert a line chart with markers.	İşaretçili çizgi grafik ekleyin.
 	Insert a new column to the left of the selected cell.	Seçili hücrenin soluna yeni bir sütun ekleyin.
 	Insert a new column to the right of the selected cell.	Seçili hücrenin sağına yeni bir sütun ekleyin.
 	Insert a new row above the selected cell.	Seçili hücrenin üstüne yeni bir satır ekleyin.
 	Insert a new row below the selected cell.	Seçili hücrenin altına yeni bir satır ekleyin.
 	Insert a picture from a file.	Bir dosyadan resim ekleyin.
 	Insert a picture placeholder onto the master layout.	Ana düzene bir resim yer tutucusu ekleyin.
+	Insert a pie chart showing share of a whole.	Bir bütünün paylarını gösteren pasta grafik ekleyin.
 	Insert a results slide to score and report quiz performance.	Sınav performansını puanlamak ve raporlamak için bir sonuç slaytı ekleyin.
 	Insert a rotary dial bound to a numeric variable.	Sayısal bir değişkene bağlı döner bir kadran ekleyin.
 	Insert a scrollable container for tall content.	Uzun içerikler için kaydırılabilir bir kapsayıcı ekleyin.
@@ -2120,6 +2174,8 @@
 	Insert a text placeholder onto the master layout.	Ana düzene bir metin yer tutucusu ekleyin.
 	Insert a variable reference. It shows the variable's value in the preview and the player.	Bir değişken referansı ekleyin. Önizlemede ve oynatıcıda değişkenin değerini gösterir.
 	Insert a vector icon from the Material Design icon library.	Material Design simge kütüphanesinden vektör simge ekleyin.
+	Insert a vertical clustered column chart.	Dikey kümelenmiş sütun grafik ekleyin.
+	Insert a vertical stacked column chart.	Dikey yığılmış sütun grafik ekleyin.
 	Insert a video file from your computer onto the slide.	Bilgisayarınızdan slayta bir video dosyası ekleyin.
 	Insert a video from a file, website, or the media library.	Dosyadan, web sitesinden veya medya kütüphanesinden video ekleyin.
 	Insert a video from the course media library.	Kurs medya kütüphanesinden bir video ekleyin.
@@ -2130,6 +2186,7 @@
 	Insert an audio clip from the course media library.	Kurs medya kütüphanesinden bir ses klibi ekleyin.
 	Insert an audio file from your computer onto the slide.	Bilgisayarınızdan slayta bir ses dosyası ekleyin.
 	Insert an audio or video clip on this slide first	Önce bu slayta bir ses veya video klibi ekleyin
+	Insert an editable data chart onto the slide.	Slayta düzenlenebilir bir veri grafiği ekleyin.
 	Insert an image file from your computer onto the slide.	Bilgisayarınızdan slayta bir resim dosyası ekleyin.
 	Insert an image from the course media library.	Kurs medya kütüphanesinden bir resim ekleyin.
 	Insert an interactive callout marker with a pop-up label.	Açılır etiketli etkileşimli bir açıklama işaretçisi ekleyin.
@@ -2140,6 +2197,7 @@
 	Insert below	Alta ekle
 	Insert blank	Boşluk ekle
 	Insert button	Düğme ekle
+	Insert chart	Grafik ekle
 	Insert dynamic tokens showing the current slide and total count.	Geçerli slaytı ve toplam sayıyı gösteren dinamik belirteçler ekleyin.
 	Insert icon	Simge ekle
 	Insert image	Resim ekle
@@ -2184,6 +2242,7 @@
 	Installed, not connected	Kurulu, bağlı değil
 	Instant	Anında
 	Instant print	Şipşak baskı
+	Integer	Tam sayı
 	Inter	Inter
 	Inter is always available. Add a .ttf or .otf to use its family in the course.	Inter her zaman kullanılabilir. Bir yazı tipi ailesini kursta kullanmak için .ttf veya .otf dosyası ekleyin.
 	Interact with the preview to see why triggers run or skip.	Tetikleyicilerin neden çalıştığını veya atlandığını görmek için önizlemeyle etkileşime geçin.
@@ -2333,6 +2392,7 @@
 	Left-right-up arrow	Sol-sağ-yukarı ok
 	Left-up arrow	Sol-yukarı ok
 	Legacy course setting; choose Stay at the end or Start over to replace it.	Eski kurs ayarı; değiştirmek için Sonda kal veya Baştan başla seçeneğini seçin.
+	Legend	Gösterge
 	Less	Daha az
 	Less than	Küçüktür
 	Less than or equal to	Küçük veya eşittir
@@ -2357,6 +2417,7 @@
 	Line	Çizgi
 	Line Spacing	Satır Aralığı
 	Line callout	Çizgili açıklama balonu
+	Line chart	Çizgi grafik
 	Linear	Doğrusal
 	Linear Lesson	Doğrusal Ders
 	Linear gradient	Doğrusal gradyan
@@ -2476,7 +2537,9 @@
 	Maximum 40 bank words reached	40 banka sözcüğü sınırına ulaşıldı
 	Maximum 50 answers reached	50 yanıt sınırına ulaşıldı
 	Maximum cue limit reached	Maksimum satır sınırına ulaşıldı
+	Maximum number of categories reached	Maksimum kategori sayısına ulaşıldı
 	Maximum number of options reached	Maksimum seçenek sayısına ulaşıldı
+	Maximum number of series reached	Maksimum seri sayısına ulaşıldı
 	Maximum of {max} cues reached.	{max} satır sınırına ulaşıldı.
 	Meadow	Çayır
 	Medal	Madalya
@@ -2517,6 +2580,7 @@
 	Milliseconds the learner has spent in the current scene this session.	Öğrencinin bu oturumda mevcut sahnede geçirdiği süre (milisaniye).
 	Milliseconds the learner has spent on the current slide this session, over all visits.	Öğrencinin bu oturumda tüm ziyaretlerde mevcut slaytta geçirdiği süre (milisaniye).
 	Min	En düşük
+	Min must be smaller than Max	En düşük değer En yüksek değerden küçük olmalıdır
 	Minus	Eksi
 	Missing column: {column}	Eksik sütun: {column}
 	Missing fonts, not replaced by others: {fonts}	Başkalarıyla değiştirilmeyen eksik yazı tipleri: {fonts}
@@ -2559,6 +2623,8 @@
 	Move back to start	Başlangıca geri taşı
 	Move backward	Geri taşı
 	Move before the jump	Atlamadan önceye taşı
+	Move category down	Kategoriyi aşağı taşı
+	Move category up	Kategoriyi yukarı taşı
 	Move colour down	Rengi aşağı taşı
 	Move colour up	Rengi yukarı taşı
 	Move down	Aşağı taşı
@@ -2570,6 +2636,8 @@
 	Move on path	Yol boyunca taşı
 	Move resource	Kaynağı taşı
 	Move right	Sağa taşı
+	Move series earlier	Seriyi öne taşı
+	Move series later	Seriyi arkaya taşı
 	Move slide	Slaytı taşı
 	Move slide to bank	Slaytı bankaya taşı
 	Move the playhead inside the clip, not at its end	Oynatma imlecini klibin sonuna değil, içine taşıyın
@@ -2749,6 +2817,8 @@
 	No recent files	Son kullanılan dosya yok
 	No recolour	Renklendirme yok
 	No removed parts. Use Split at playhead on the timeline, then Remove, to cut this clip.	Kaldırılan bölüm yok. Bu klibi kesmek için zaman çizelgesinde Oynatma imlecinde böl, ardından Kaldır'ı kullanın.
+	No rows found to paste	Yapıştırılacak satır bulunamadı
+	No rules selected.	Hiçbir kural seçilmedi.
 	No saved templates yet.	Henüz kayıtlı şablon yok.
 	No scenes yet.	Henüz sahne yok.
 	No selection groups on this layer yet	Bu katmanda henüz seçim grubu yok
@@ -2763,6 +2833,7 @@
 	No target (distractor)	Hedef yok (çeldirici)
 	No text found to summarize.	Özetlenecek metin bulunamadı.
 	No text on this slide to sync.	Bu slaytta eşitlenecek metin yok.
+	No title	Başlık yok
 	No transcript is available for this clip.	Bu klip için metin dökümü yok.
 	No transcription model is installed yet.	Henüz kurulu bir metne dönüştürme modeli yok.
 	No triggers match the filter.	Filtreyle eşleşen tetikleyici yok.
@@ -2829,6 +2900,8 @@
 	Now	Şimdi
 	Nudge / move clip parts (Shift: larger)	Hafifçe kaydır / klip parçalarını taşı (Shift: daha büyük adım)
 	Number	Sayı
+	Number Format	Sayı Biçimi
+	Number format	Sayı biçimi
 	Number of questions	Soru sayısı
 	Number value	Sayı değeri
 	Numbered	Numaralı
@@ -2924,6 +2997,7 @@
 	Open the AI chat panel to work with a connected agent.	Bağlı bir ajanla çalışmak için AI sohbet panelini açın.
 	Open the CourseCraft repository on GitHub.	CourseCraft deposunu GitHub'da açın.
 	Open the CourseCraft user guide.	CourseCraft kullanım kılavuzunu açın.
+	Open the data grid to edit categories, series and values.	Kategorileri, serileri ve değerleri düzenlemek için veri tablosunu açın.
 	Open the question's choices, feedback and scoring.	Sorunun seçeneklerini, geri bildirimini ve puanlamasını açın.
 	Open the slide's notes in the Notes panel	Slaytın notlarını Notlar panelinde açın
 	Open the start screen and recent projects.	Başlangıç ekranını ve son projeleri açın.
@@ -3029,10 +3103,14 @@
 	Paste clipboard items using the destination theme formatting.	Pano öğelerini hedef tema biçimlendirmesini kullanarak yapıştırın.
 	Paste clipboard items while keeping their original formatting.	Pano öğelerini orijinal biçimlendirmelerini koruyarak yapıştırın.
 	Paste copied slides into the selected scene.	Kopyalanan slaytları seçili sahneye yapıştırın.
+	Paste from spreadsheet	Elektronik tablodan yapıştır
 	Paste layer	Katmanı yapıştır
 	Paste only in the browser.	Tarayıcıda yalnızca yapıştırma desteklenir.
 	Paste only the plain text from the clipboard without formatting.	Panodan yalnızca düz metni biçimlendirme olmadan yapıştırın.
 	Paste slide	Slaytı yapıştır
+	Paste spreadsheet data first	Önce elektronik tablo verilerini yapıştırın
+	Paste tab- or comma-separated data from a spreadsheet	Elektronik tablodan sekme veya virgülle ayrılmış verileri yapıştırın
+	Paste tab-separated or CSV rows below, then choose Replace grid	Sekmeyle ayrılmış veya CSV satırlarını aşağıya yapıştırın, ardından Tabloyu değiştir'i seçin
 	Paste the contents of the clipboard onto the current slide.	Pano içeriğini geçerli slayta yapıştırın.
 	Paste the document, or choose a .docx, .txt or .md file. You'll review the outline before anything is added to the course.	Belgeyi yapıştırın veya bir .docx, .txt ya da .md dosyası seçin. Kursa hiçbir şey eklenmeden önce ana hattı gözden geçirebilirsiniz.
 	Paste triggers	Tetikleyicileri yapıştır
@@ -3044,6 +3122,9 @@
 	Pasted 1 trigger onto {objects} objects	{objects} nesneye 1 tetikleyici yapıştırıldı
 	Pasted 1 trigger onto {objects} objects; skipped {skipped} that do not fit here	{objects} nesneye 1 tetikleyici yapıştırıldı; buraya uymayan {skipped} tanesi atlandı
 	Pasted as a text box	Metin kutusu olarak yapıştırıldı
+	Pasted grid was trimmed to {cols} series.	Yapıştırılan tablo {cols} seriyle sınırlandırıldı.
+	Pasted grid was trimmed to {rows} categories and {cols} series.	Yapıştırılan tablo {rows} kategori ve {cols} seriyle sınırlandırıldı.
+	Pasted grid was trimmed to {rows} categories.	Yapıştırılan tablo {rows} kategoriyle sınırlandırıldı.
 	Pasted layer	Katman yapıştırıldı
 	Pasted {n} layers	{n} katman yapıştırıldı
 	Pasted {pasted} trigger; skipped {skipped} that do not fit here	{pasted} tetikleyici yapıştırıldı; buraya uymayan {skipped} tanesi atlandı
@@ -3055,6 +3136,7 @@
 	Path	Yol
 	Path Options	Yol Seçenekleri
 	Pattern	Desen
+	Patterns	Desenler
 	Pause	Duraklat
 	Pause circle	Duraklat dairesi
 	Pause media	Medyayı duraklat
@@ -3134,12 +3216,18 @@
 	Pictures with transparency never become JPEG	Şeffaflık içeren resimler asla JPEG olmaz
 	Picture…	Resim…
 	Pie	Pasta dilimi
+	Pie and doughnut charts have no axes	Pasta ve halka grafiklerde eksen yoktur
+	Pie chart	Pasta grafik
 	Pin	İğne
 	Pink	Pembe
 	Pixels	Piksel
 	Place a question answer	Bir soru yanıtı yerleştir
 	Place a question prompt	Bir soru metni yerleştir
 	Place the button icon to the left or right of its label.	Düğme simgesini etiketinin soluna veya sağına yerleştirin.
+	Place the legend above the plot area.	Göstergeyi çizim alanının üstüne yerleştirin.
+	Place the legend below the plot area.	Göstergeyi çizim alanının altına yerleştirin.
+	Place the legend on the left of the plot area.	Göstergeyi çizim alanının soluna yerleştirin.
+	Place the legend on the right of the plot area.	Göstergeyi çizim alanının sağına yerleştirin.
 	Place the selected icon inside a circular badge.	Seçili simgeyi dairesel bir rozetin içine yerleştirin.
 	Place the selected icon inside a rounded square badge.	Seçili simgeyi yuvarlatılmış kare bir rozetin içine yerleştirin.
 	Place the selected icon inside a square badge.	Seçili simgeyi kare bir rozetin içine yerleştirin.
@@ -3203,6 +3291,7 @@
 	Predefined process	Önceden tanımlı işlem
 	Preferences	Tercihler
 	Preferences…	Tercihler…
+	Prefix	Önek
 	Preparation	Hazırlık
 	Preparing…	Hazırlanıyor…
 	Preserve	Koru
@@ -3293,6 +3382,10 @@
 	Quit is desktop-only — close the browser tab to quit	Çıkış yalnızca masaüstünde kullanılabilir — çıkmak için tarayıcı sekmesini kapatın
 	Quiz	Sınav
 	Quiz result	Sınav sonucu
+	Quiz result: held ({status})	Sınav sonucu: bekletildi ({status})
+	Quiz result: waiting	Sınav sonucu: bekliyor
+	Quiz result: {status}	Sınav sonucu: {status}
+	Quiz score reports right away; pass or fail waits until all rules are met.	Sınav puanı hemen bildirilir; geçti veya başarısız durumu tüm kurallar karşılanana kadar bekler.
 	Quiz settings	Sınav ayarları
 	Quiz settings…	Sınav ayarları…
 	Quote	Alıntı
@@ -3445,6 +3538,7 @@
 	Replace captions	Altyazıları değiştir
 	Replace colour	Rengi değiştir
 	Replace file…	Dosyayı değiştir…
+	Replace grid	Tabloyu değiştir
 	Replace image…	Resmi değiştir…
 	Replace it	Değiştir
 	Replace layers	Katmanları değiştir
@@ -3455,6 +3549,7 @@
 	Replace video…	Videoyu değiştir…
 	Replace with Picture…	Resimle Değiştir…
 	Replace with picture	Resimle değiştir
+	Replace with single condition	Tek koşulla değiştir
 	Replace {layers} with this layout? Their current content is replaced. You can undo this.	{layers} bu düzenle değiştirilsin mi? Şu anki içerikleri değiştirilir. Bu işlemi geri alabilirsiniz.
 	Replaced with picture; custom state text or fill formatting could not be kept.	Resimle değiştirildi; özel durum metin veya dolgu biçimlendirmesi korunamadı.
 	Replaced with picture; text and custom state formatting could not be kept.	Resimle değiştirildi; metin ve özel durum biçimlendirmesi korunamadı.
@@ -3480,6 +3575,7 @@
 	Report a bug or problem with CourseCraft.	CourseCraft ile ilgili bir hata veya sorun bildirin.
 	Report a problem	Sorun bildir
 	Report a problem…	Sorun bildir…
+	Report completion to the LMS only when every selected option is met.	Yalnızca seçili seçeneklerin tümü karşılandığında LMS'ye tamamlama bildirin.
 	Report completion to the LMS when any selected option is met.	Seçili seçeneklerden herhangi biri karşılandığında LMS'ye tamamlama bildir.
 	Report status as	Durumu şöyle bildir
 	Reporting to an LMS	LMS'ye raporlama
@@ -3506,6 +3602,7 @@
 	Reset size and position	Boyut ve konumu sıfırla
 	Reset slide	Slaytı sıfırla
 	Reset slide to master	Slaytı ana slayta sıfırla
+	Reset text colour	Metin rengini sıfırla
 	Reset the default shape.	Varsayılan şekli sıfırlayın.
 	Reset the slide canvas zoom to 100%.	Slayt kanvası yakınlaştırmasını %100'e sıfırlayın.
 	Reset the theme colours, fonts and player bar to the defaults?	Tema renkleri, yazı tipleri ve oynatıcı çubuğu varsayılanlara sıfırlansın mı?
@@ -3602,6 +3699,7 @@
 	Round diagonal	Çapraz köşeleri yuvarlatılmış
 	Round same side	Aynı kenarı yuvarlatılmış
 	Round single corner	Tek köşesi yuvarlatılmış
+	Round values to whole numbers with thousands separators.	Değerleri binlik ayırıcılarla tam sayılara yuvarlayın.
 	Round {round}	Tur {round}
 	Rounded	Yuvarlatılmış
 	Rounded Rectangle	Yuvarlatılmış Dikdörtgen
@@ -3742,6 +3840,7 @@
 	Select a button to give it a border	Kenarlık eklemek için bir düğme seçin
 	Select a cell in a table with at least two columns	En az iki sütunu olan bir tabloda bir hücre seçin
 	Select a cell in a table with at least two rows	En az iki satırı olan bir tabloda bir hücre seçin
+	Select a chart to change its settings	Ayarlarını değiştirmek için bir grafik seçin
 	Select a clip first	Önce bir klip seçin
 	Select a clip on this timeline first	Önce bu zaman çizelgesinde bir klip seçin
 	Select a draw slide to change its bank and count	Bankasını ve sayısını değiştirmek için bir soru çekimi slaytı seçin
@@ -3829,6 +3928,7 @@
 	Select one audio clip that has its file	Dosyası olan tek bir ses klibi seçin
 	Select one button	Tek bir düğme seçin
 	Select one button with an icon	Simgeli tek bir düğme seçin
+	Select one chart	Tek bir grafik seçin
 	Select one clip	Tek bir klip seçin
 	Select one freeform shape	Tek bir serbest şekil seçin
 	Select one icon	Tek bir simge seçin
@@ -3874,6 +3974,8 @@
 	Sepia	Sepya
 	Sequence	Sıra
 	Sequential access	Sıralı erişim
+	Series colours	Seri renkleri
+	Series {n}	Seri {n}
 	Set Lottie playback	Lottie oynatmayı ayarla
 	Set Markers to at least {n}, or the learner can never mark every correct area.	İşaretçi sayısını en az {n} yapın; yoksa öğrenci tüm doğru alanları asla işaretleyemez.
 	Set an answer picture	Bir yanıt resmi ayarla
@@ -3886,6 +3988,9 @@
 	Set button border	Düğme kenarlığını ayarla
 	Set captions	Altyazıları ayarla
 	Set case sensitive	Büyük/küçük harfe duyarlılığı ayarla
+	Set chart data	Grafik verilerini ayarla
+	Set chart options	Grafik seçeneklerini ayarla
+	Set chart series color	Grafik seri rengini ayarla
 	Set comment status	Yorum durumunu ayarla
 	Set default shape	Varsayılan şekli ayarla
 	Set drag	Sürükleme ayarla
@@ -4014,6 +4119,7 @@
 	Shift	Shift
 	Short answer	Kısa yanıt
 	Short reflection	Kısa yansıma
+	Shorten labels that are too long before applying	Uygulamadan önce çok uzun etiketleri kısaltın
 	Shorten the text to fit the character limit	Karakter sınırına sığması için metni kısaltın
 	Shorter	Daha kısa
 	Show	Göster
@@ -4028,6 +4134,7 @@
 	Show all lines	Tüm çizgileri göster
 	Show as	Görünüm biçimi
 	Show comments	Yorumları göster
+	Show each data value on the chart.	Grafikte her veri değerini gösterin.
 	Show findings	Bulguları göster
 	Show grid	Izgarayı göster
 	Show group (editor and player)	Grubu göster (düzenleyici ve oynatıcı)
@@ -4058,6 +4165,7 @@
 	Show slide {slide} in a lightbox	{slide} slaytını açılır pencerede göster
 	Show the choices in a new order each time.	Seçenekleri her seferinde yeni bir sırada gösterin.
 	Show the player bar	Oynatıcı çubuğunu göster
+	Show two decimal places with thousands separators.	Binlik ayırıcılarla iki ondalık basamak gösterin.
 	Show value	Değeri göster
 	Show warnings	Uyarıları göster
 	Show while this layer shows	Bu katman gösterilirken göster
@@ -4092,6 +4200,8 @@
 	Skipped {n} images that changed or no longer exist.	Değişen veya artık var olmayan {n} resim atlandı.
 	Skipped {skipped} files (reached the {max} state limit).	{skipped} dosya atlandı ({max} durum sınırına ulaşıldı).
 	Slate	Arduvaz
+	Slice colours	Dilim renkleri
+	Slice {n}	Dilim {n}
 	Slide	Slayt
 	Slide Base	Slayt Temel Katmanı
 	Slide Layer	Slayt Katmanı
@@ -4153,6 +4263,7 @@
 	Slides in the menu	Menüdeki slaytlar
 	Slides panel	Slaytlar paneli
 	Slides viewed	Görüntülenen slaytlar
+	Slides viewed: {visited} of {needed}	Görüntülenen slaytlar: {visited} / {needed}
 	Small caps	Küçük büyük harf
 	Small changes to the course's theme.	Kursun temasında küçük değişiklikler.
 	Small download; rough word times that the helper then sharpens.	Küçük indirme; kaba sözcük zamanlamaları verir, yardımcı bunlara ince ayar yapar.
@@ -4234,6 +4345,8 @@
 	Square	Kare
 	Src	Kaynak
 	Stack	Yığın
+	Stacked bar chart	Yığılmış çubuk grafik
+	Stacked column chart	Yığılmış sütun grafik
 	Standard	Standart
 	Standard colours	Standart renkler
 	Standard layer	Standart katman
@@ -4312,6 +4425,7 @@
 	Subscript	Alt simge
 	Subtle	Hafif
 	Subtract (-)	Çıkar (-)
+	Suffix	Sonek
 	Suggest	Öner
 	Suggest Alt Text	Alternatif Metin Öner
 	Suggest a Feature…	Özellik Öner…
@@ -4338,6 +4452,7 @@
 	Swipe navigation is turned off.	Kaydırarak gezinme kapalı.
 	Swipe to navigate	Gezinmek için kaydır
 	Switch between three panels.	Üç panel arasında geçiş yapın.
+	Switch the selected chart between column, bar, line, pie and doughnut.	Seçili grafiğin türünü sütun, çubuk, çizgi, pasta veya halka olarak değiştirin.
 	Switch to Feedback Layouts view to edit feedback layer layouts.	Geri bildirim katmanı düzenlerini düzenlemek için Geri Bildirim Düzenleri görünümüne geçin.
 	Switch to Feedback Layouts view to edit question feedback layers.	Soru geri bildirim katmanlarını düzenlemek için Geri Bildirim Düzenleri görünümüne geçin.
 	Switch to Feedback Layouts view to edit quiz feedback layers.	Sınav geri bildirim katmanlarını düzenlemek için Geri Bildirim Düzenleri görünümüne geçin.
@@ -4421,6 +4536,7 @@
 	Text panel	Metin paneli
 	Text placeholder	Metin yer tutucusu
 	Text shadow	Metin gölgesi
+	Text size	Metin boyutu
 	Text size unit	Metin boyutu birimi
 	Text starts at	Metin başlangıcı
 	Text style	Metin stili
@@ -4457,6 +4573,10 @@
 	The bundled player is missing its index.html. Run `cargo xtask build-player` and rebuild the editor.	Yerleşik oynatıcıda index.html eksik. `cargo xtask build-player` komutunu çalıştırıp düzenleyiciyi yeniden derleyin.
 	The button has no border	Düğmenin kenarlığı yok
 	The caption file for this clip is missing.	Bu klibin altyazı dosyası eksik.
+	The cells marked in red are not numbers. Leave a cell blank for a gap.	Kırmızıyla işaretlenen hücreler sayı değil. Veri boşluğu için bir hücreyi boş bırakın.
+	The chart data grid was closed because the chart is no longer there.	Grafik artık bulunmadığı için grafik veri tablosu kapatıldı.
+	The chart data grid was closed because the course changed.	Kurs değiştiği için grafik veri tablosu kapatıldı.
+	The chart data grid was closed because the course was closed.	Kurs kapatıldığı için grafik veri tablosu kapatıldı.
 	The clipboard has nothing of this kind	Panoda bu türden bir öğe yok
 	The clipboard holds text only, so it has no formatting	Panoda yalnızca metin olduğu için biçimlendirme yok
 	The comment exceeds {n} bytes	Yorum {n} baytı aşıyor
@@ -4503,6 +4623,7 @@
 	The image couldn't be prepared.	Resim hazırlanamadı.
 	The image couldn't be read.	Resim okunamadı.
 	The image file is missing.	Resim dosyası eksik.
+	The labels marked in red are too long. Shorten them before applying.	Kırmızıyla işaretlenen etiketler çok uzun. Uygulamadan önce kısaltın.
 	The learner's name from the LMS (empty when unknown).	LMS'den gelen öğrenci adı (bilinmiyorsa boş).
 	The learner's score as a percentage (0 to 100).	Öğrencinin yüzde cinsinden puanı (0 ile 100 arası).
 	The learner's score in points.	Öğrencinin aldığı puan.
@@ -4569,6 +4690,7 @@
 	Theme colour	Tema rengi
 	Theme colours	Tema renkleri
 	Theme colours…	Tema renkleri…
+	Theme default	Tema varsayılanı
 	Theme pack	Tema paketi
 	Theme pack (*.cctheme)	Tema paketi (*.cctheme)
 	Theme pack applied: {name}	Tema paketi uygulandı: {name}
@@ -4624,6 +4746,7 @@
 	This is a theme pack, not a course. Open it from Design, Themes, Open theme pack.	Bu bir kurs değil, tema paketidir. Tasarım, Temalar, Tema paketi aç yolundan açın.
 	This is everything that would be shared besides your text.	Metniniz dışında paylaşılacakların tamamı budur.
 	This is the end of the preview	Önizlemenin sonu
+	This label is too long	Bu etiket çok uzun
 	This language uses a script the bundled font may not draw. The translation will still be saved.	Bu dil, yerleşik yazı tipinin gösteremeyebileceği bir yazı sistemi kullanıyor. Çeviri yine de kaydedilir.
 	This layer	Bu katman
 	This layer (owner)	Bu katman (sahip)
@@ -4665,6 +4788,7 @@
 	This slide has no text entry to use.	Bu slaytta kullanılacak metin girişi yok.
 	This slide has no text to generate a question from.	Bu slaytta soru oluşturulacak metin yok.
 	This slide is already the start slide of its scene	Bu slayt zaten sahnesinin başlangıç slaytı
+	This slide requires videos to be watched before Next, but has no video objects; Next will be unlocked immediately.	Bu slayt, Sonraki'den önce videoların izlenmesini gerektiriyor ancak slaytta video nesnesi yok; Sonraki'nin kilidi hemen açılacak.
 	This slide's master does not exist	Bu slaytın ana slaytı mevcut değil
 	This slot already uses its automatic colour	Bu yuva zaten otomatik rengini kullanıyor
 	This slot requires a colour	Bu yuva için bir renk gerekir
@@ -4955,8 +5079,14 @@
 	VAlign	Dikey hizalama
 	VP9 (WebM)	VP9 (WebM)
 	Value	Değer
+	Value Labels	Değer Etiketleri
+	Value axis	Değer ekseni
+	Value labels	Değer etiketleri
 	Variable	Değişken
 	Variable changes	Değişken değiştiğinde
+	Variable condition	Değişken koşulu
+	Variable condition: met	Değişken koşulu: karşılandı
+	Variable condition: not met	Değişken koşulu: karşılanmadı
 	Variable name cannot be empty	Değişken adı boş olamaz
 	Variable name must be 128 characters or fewer	Değişken adı en fazla 128 karakter olabilir
 	Variable {name}	Değişken {name}
@@ -5048,6 +5178,7 @@
 	Web objects on “{name}”	“{name}” üzerindeki web nesneleri
 	Web object…	Web nesnesi…
 	Web packages do not report completion to an LMS.	Web paketleri bir LMS'ye tamamlama bildirmez.
+	Web videos (YouTube or Vimeo) cannot be tracked by When videos are watched and will not hold Next.	Web videoları (YouTube veya Vimeo), "Videolar izlendiğinde" seçeneğiyle takip edilemez ve Sonraki'yi kilitlemez.
 	WebP	WebP
 	WebP keeps transparency	WebP şeffaflığı korur
 	Webcam recording needs the desktop app	Web kamerası kaydı için masaüstü uygulaması gerekir
@@ -5065,6 +5196,8 @@
 	Wheel	Tekerlek
 	When	Ne zaman
 	When a variable is true	Bir değişken doğru olduğunda
+	When all rules are met	Tüm kurallar karşılandığında
+	When any rule is met	Herhangi bir kural karşılandığında
 	When clicked or triggered	Tıklandığında veya tetiklendiğinde
 	When its timeline ends	Zaman çizelgesi bittiğinde
 	When off, any marker inside a correct area counts as correct.	Kapalıyken, doğru bir alan içindeki herhangi bir işaretçi doğru sayılır.
@@ -5073,6 +5206,7 @@
 	When started again	Tekrar başladığında
 	When the course counts as complete is set where you publish it.	Kursun ne zaman tamamlanmış sayılacağı yayınlama penceresinde ayarlanır.
 	When the timeline ends	Zaman çizelgesi bittiğinde
+	When videos are watched	Videolar izlendiğinde
 	When {event}	{event}
 	When {event}.	Olay: {event}.
 	Where the course goes when this feedback has finished	Bu geri bildirim bittiğinde kursun nereye gideceği
@@ -5206,6 +5340,7 @@
 	choice_text_box_{choice}	choice_text_box_{choice}
 	choice_text_{cid}	choice_text_{cid}
 	comment status	yorum durumu
+	completed	tamamlandı
 	completion status	tamamlanma durumu
 	condition join	koşul bağlacı
 	contains	içerir
@@ -5227,6 +5362,7 @@
 	equals (ignore case)	eşittir (büyük/küçük harf duyarsız)
 	exceeds limit	sınırı aşıyor
 	f-{launch_seq}	f-{launch_seq}
+	failed	başarısız
 	false	yanlış
 	font weight	yazı tipi kalınlığı
 	from the neighbouring cell	komşu hücreden
@@ -5241,6 +5377,7 @@
 	i. ii. iii.	i. ii. iii.
 	in progress	devam ediyor
 	in use	kullanımda
+	incomplete	tamamlanmadı
 	is	eşittir
 	is not	değildir
 	it uses a slide master of its own	kendi ana slaytını kullanıyor
@@ -5261,6 +5398,7 @@
 	not ({condition})	({condition}) değil
 	not attempted	denenmedi
 	not decided	karar verilmedi
+	not met	karşılanmadı
 	not reported	bildirilmedi
 	numeric_condition_{idx}	numeric_condition_{idx}
 	object position	nesne konumu
@@ -5269,6 +5407,7 @@
 	option{n}	option{n}
 	pair_left_{pair_id}	pair_left_{pair_id}
 	pair_right_{pair_id}	pair_right_{pair_id}
+	passed	geçti
 	playing one media object in the editor	düzenleyicide tek bir medya nesnesini oynatma
 	previous slide	Önceki slayta
 	progress body	ilerleme gövdesi
@@ -5325,6 +5464,7 @@
 	true	doğru
 	video_editor_thumb_{idx}_{ms}	video_editor_thumb_{idx}_{ms}
 	visited	ziyaret edildi
+	waiting	bekliyor
 	web/<name>	web/<name>
 	word_bank_distractor_{idx}	word_bank_distractor_{idx}
 	xAPI (Tin Can)	xAPI (Tin Can)
@@ -5544,6 +5684,7 @@
 	{variable} does not equal {value}	{variable} ≠ {value}
 	{variable} equals (ignore case) {value}	{variable} = {value} (büyük/küçük harf duyarsız)
 	{variable} equals {value}	{variable} = {value}
+	{visited}/{required} slides	{visited}/{required} slayt
 	{weight} px	{weight} px
 	{what}; clip length unknown	{what}; klip uzunluğu bilinmiyor
 	{what}; clip length {length}	{what}; klip uzunluğu {length}
@@ -5570,6 +5711,10 @@
 @id	button.set_icon	Düğme simgesini biçimlendir
 @id	button.set_outline	Düğme kenarlığını ayarla
 @id	certificate.insert	Sertifika slaytı
+@id	chart.insert	Grafik ekle
+@id	chart.set_data	Grafik verilerini ayarla
+@id	chart.set_options	Grafik seçeneklerini ayarla
+@id	chart.set_series_color	Grafik seri rengini ayarla
 @id	comment.add	Yorum ekle
 @id	comment.delete	Yorumu sil
 @id	comment.reply	Yoruma yanıt ver
@@ -5850,6 +5995,7 @@
 @msg	"{category}" is not an icon category	"{category}" bir simge kategorisi değil
 @msg	"{layout}" is not a layout	"{layout}" bir düzen değil
 @msg	"{name}" is not in the icon library	"{name}" simge kütüphanesinde yok
+@msg	Charts can't be placed on a slide master.	Grafikler ana slayta yerleştirilemez.
 @msg	`{key}` is too long	`{key}` çok uzun
 @msg	`{key}` must be a colour like #RRGGBB	`{key}` değeri #RRGGBB gibi bir renk olmalıdır
 @msg	`{key}` must be a finite number	`{key}` sonlu bir sayı olmalıdır
@@ -6029,4 +6175,4 @@ timeline target	this layer	Bu katman
 timeline target	timeline	Zaman çizelgesi
 verb	Format	Biçimlendir
 verb	Open…	Aç…
-# end-of-catalog 6017
+# end-of-catalog 6163

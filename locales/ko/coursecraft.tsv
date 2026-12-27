@@ -25,6 +25,7 @@
 	"{family}" is used by text in this course. Removing it leaves that text in Inter. Remove it anyway?	"{family}" 글꼴이 이 과정의 텍스트에 사용되고 있습니다. 제거하면 해당 텍스트는 Inter로 표시됩니다. 그래도 제거할까요?
 	"{t}"	"{t}"
 	# Safety\n## Welcome\n- Keep exits clear\n- Know the alarm sound\n> Point at the nearest exit.\n## Quiz\n? What do you do when the alarm sounds?\n[x] Leave by the nearest exit\n[ ] Wait for an email	# 안전 수칙\n## 환영합니다\n- 비상구 통로를 비워 두세요\n- 경보음을 미리 익혀 두세요\n> 가장 가까운 비상구를 가리키세요.\n## 퀴즈\n? 경보음이 울리면 어떻게 해야 하나요?\n[x] 가장 가까운 비상구로 대피한다\n[ ] 이메일 안내를 기다린다
+	% of slides	% 슬라이드
 	%Course.SlideNumber%	%Course.SlideNumber%
 	%Course.SlideNumber% / %Course.TotalSlides%	%Course.SlideNumber% / %Course.TotalSlides%
 	%name% references are read aloud literally, because speech is made once.	음성은 한 번만 생성되므로 %name% 변수 참조는 글자 그대로 읽힙니다.
@@ -37,6 +38,7 @@
 	(a) (b) (c)	(a) (b) (c)
 	(i) (ii) (iii)	(i) (ii) (iii)
 	(none)	(없음)
+	({needed} of {total} slides)	({total}개 중 {needed}개 슬라이드)
 	+ Add	+ 추가
 	+ Add answer	+ 답안 추가
 	+ Add choice	+ 보기 추가
@@ -124,6 +126,8 @@
 	A calm corporate look: deep blue green, a slim side rail and quiet panels.	차분한 비즈니스 스타일: 짙은 청록색, 슬림한 측면 바, 정돈된 패널이 특징입니다.
 	A calm look for long courses. 	긴 과정에 어울리는 차분한 디자인입니다. 
 	A calm look for short courses.	짧은 과정에 어울리는 차분한 디자인입니다.
+	A chart must have at least one category	차트에는 항목이 하나 이상 있어야 합니다
+	A chart must have at least one series	차트에는 계열이 하나 이상 있어야 합니다
 	A click trigger on a video turns off its built-in click-to-pause. Use Play/pause media to keep it.	비디오에 클릭 트리거를 추가하면 기본 클릭 일시 정지 기능이 꺼집니다. 유지하려면 미디어 재생/일시 정지를 사용하세요.
 	A countdown that fires triggers.	트리거를 실행하는 카운트다운입니다.
 	A course from a SCORM 1.2 or 2004 .zip package.	SCORM 1.2 또는 2004 .zip 패키지에서 과정을 가져옵니다.
@@ -269,6 +273,7 @@
 	Add at least one slide to the outline	개요에 슬라이드를 하나 이상 추가하세요
 	Add at least two terms to sort	정렬하려면 용어를 두 개 이상 추가하세요
 	Add captions from a WebVTT or SRT file.	WebVTT 또는 SRT 파일에서 자막을 추가합니다.
+	Add category	항목 추가
 	Add colour	색상 추가
 	Add comment	댓글 추가
 	Add cue	큐 추가
@@ -300,6 +305,7 @@
 	Add question at cue	큐에 문제 추가
 	Add question here	여기에 문제 추가
 	Add resource	리소스 추가
+	Add series	계열 추가
 	Add slides	슬라이드 추가
 	Add something to this layer	이 레이어에 항목을 추가하세요
 	Add something to this slide	이 슬라이드에 항목을 추가하세요
@@ -389,6 +395,7 @@
 	All or nothing	전부 맞혀야 인정
 	All reviewers	모든 검토자
 	All rounds	모든 라운드
+	All rules required	모든 규칙 필요
 	All shapes	모든 도형
 	All slides ({total})	모든 슬라이드({total}개)
 	All statuses	모든 상태
@@ -435,6 +442,7 @@
 	An API endpoint	API 엔드포인트
 	An editorial look: serif headings, warm paper, fine rules and wide margins.	편집 매거진 스타일: 세리프 제목, 따뜻한 종이 배경, 가는 구분선과 넉넉한 여백이 특징입니다.
 	An empty slide with no placeholders.	자리 표시자가 없는 빈 슬라이드입니다.
+	An explicit Complete course trigger still reports immediately and overrides these rules.	"과정 완료" 트리거를 직접 실행하면 이 규칙과 관계없이 즉시 보고됩니다.
 	An https:// address, a YouTube, Vimeo, or Google Drive link, or <iframe> embed code. Plays only in the published course (not on the editor canvas or in Preview).	https:// 주소, YouTube·Vimeo·Google Drive 링크 또는 <iframe> 삽입 코드. 게시된 과정에서만 재생됩니다(편집 캔버스나 미리 보기에서는 재생되지 않음).
 	An object inside a scrolling panel cannot be linked	스크롤 패널 안의 개체는 연결할 수 없습니다
 	Angle	각도
@@ -453,11 +461,13 @@
 	Any	제한 없음
 	Any choice	아무 보기나
 	Any of	하나 이상 충족
+	Any rule completes	규칙 하나만 충족해도 완료
 	Any state	아무 상태나
 	Any state change	아무 상태로나 변경
 	Anywhere on slide	슬라이드 아무 곳이나
 	Appear	나타나기
 	Appearance	모양
+	Append a percent sign after each value.	각 값 뒤에 퍼센트 기호(%)를 붙입니다.
 	Applies to the selected object.	선택한 개체에 적용됩니다.
 	Applies to the transcription models below and the Kokoro voice. Takes effect the next time a model is loaded.	아래 텍스트 변환 모델과 Kokoro 음성에 적용됩니다. 다음에 모델을 불러올 때 반영됩니다.
 	Applies to {count} selected objects. A field left empty keeps each object's own value.	선택한 개체 {count}개에 적용됩니다. 비워 둔 필드는 각 개체의 기존 값을 유지합니다.
@@ -562,6 +572,7 @@
 	Autostart	자동 시작
 	Available in the desktop app	데스크톱 앱에서 사용 가능
 	Awards a printable completion certificate.	인쇄 가능한 수료증을 수여합니다.
+	Axes	축
 	B	B
 	BCP 47, for example fr or pt-BR	BCP 47 형식(예: fr 또는 pt-BR)
 	BRIDGE-WARNING	BRIDGE-WARNING
@@ -582,6 +593,7 @@
 	Bank	문제 은행
 	Bank slides	문제 은행 슬라이드
 	Bar	막대
+	Bar chart	가로 막대형 차트
 	Base	기본
 	Base URL	기본 URL
 	Base layer	기본 레이어
@@ -729,6 +741,9 @@
 	Capture a screenshot and insert it onto the slide.	스크린샷을 캡처해 슬라이드에 삽입합니다.
 	Card	카드
 	Case sensitive	대/소문자 구분
+	Category	항목
+	Category axis	항목 축
+	Category {n}	항목 {n}
 	Cell	셀
 	Cell Margins	셀 여백
 	Cell Size	셀 크기
@@ -777,6 +792,12 @@
 	Character Spacing	문자 간격
 	Character code (hex)	문자 코드(16진수)
 	Characters	캐릭터
+	Chart	차트
+	Chart Tools	차트 도구
+	Chart Type	차트 종류
+	Chart data	차트 데이터
+	Chart type	차트 종류
+	Charts can't be flipped.	차트는 뒤집을 수 없습니다.
 	Chat only — this panel never edits your course. Use Connect an AI Agent… for automated edits.	채팅 전용입니다. 이 패널은 과정을 직접 편집하지 않습니다. 자동 편집을 사용하려면 AI 에이전트 연결…을 이용하세요.
 	Check "Include technical details" above to preview or share them	미리 보거나 공유하려면 위의 "기술 정보 포함"을 선택하세요
 	Check Course	과정 검사
@@ -843,6 +864,7 @@
 	Choose at most 20 drop targets.	드롭 대상은 최대 20개까지 선택하세요.
 	Choose file…	파일 선택…
 	Choose folder…	폴더 선택…
+	Choose how values and axis ticks are formatted.	값과 축 눈금의 표시 형식을 선택합니다.
 	Choose image…	이미지 선택…
 	Choose or create heading and body font pairs for this theme.	이 테마의 제목 및 본문 글꼴 조합을 선택하거나 만듭니다.
 	Choose or customise the colour palette for this theme.	이 테마의 색상표를 선택하거나 사용자 지정합니다.
@@ -862,6 +884,7 @@
 	Choose the object to drag	드래그할 개체를 선택하세요
 	Choose when the learner sees playback controls on this video.	이 비디오에서 학습자에게 재생 컨트롤을 표시할 시점을 선택합니다.
 	Choose where each drag item belongs.	각 드래그 항목이 속할 대상을 선택하세요.
+	Choose where the legend appears, or hide it.	범례가 표시될 위치를 선택하거나 숨깁니다.
 	Choose whether points are awarded by question or by choice.	점수를 문제별로 부여할지 보기별로 부여할지 선택합니다.
 	Choose whether the question shows feedback by question, choice, or none.	문제 피드백을 문제별, 보기별 또는 없음 중 어떻게 표시할지 선택합니다.
 	Choose whether the video plays automatically or when clicked.	비디오가 자동으로 재생될지 클릭할 때 재생될지 선택합니다.
@@ -878,6 +901,7 @@
 	Claude Desktop	Claude Desktop
 	Clear	지우기
 	Clear Formatting	서식 지우기
+	Clear background	배경 지우기
 	Clear filter	필터 지우기
 	Clear filters	필터 지우기
 	Clear text formatting	텍스트 서식 지우기
@@ -904,6 +928,7 @@
 	Click to select referenced slide/object	클릭하여 참조된 슬라이드/개체 선택
 	Click to select the referenced slide and object	클릭하여 참조된 슬라이드와 개체 선택
 	Click to view error history	클릭하여 오류 기록 보기
+	Clicked Next: Next is locked until all videos on this slide are watched.	다음 클릭됨: 이 슬라이드의 비디오를 모두 시청할 때까지 다음 버튼이 잠겨 있습니다.
 	Clicked Next: Next is locked.	다음 클릭됨: 다음 버튼이 잠겨 있습니다.
 	Clip	클립
 	Clipboard	클립보드
@@ -966,6 +991,7 @@
 	Colours and fonts only	색상 및 글꼴만
 	Colours and fonts only brings no templates	색상 및 글꼴만 적용하면 템플릿은 가져오지 않습니다
 	Column	열
+	Column chart	세로 막대형 차트
 	Column gap	열 간격
 	Column width	열 너비
 	Columns	열
@@ -999,8 +1025,8 @@
 	Completed	완료됨
 	Completed / Failed	완료 / 불합격
 	Completed / Incomplete	완료 / 미완료
-	CompletedOrPassed	CompletedOrPassed
 	Completion	완료 상태
+	Completion rules	완료 규칙
 	Completion triggers are always active	완료 트리거는 항상 활성화되어 있습니다
 	Compression	압축
 	Condition	조건
@@ -1072,6 +1098,7 @@
 	Correct1	정답1
 	Could not add the recording to the slide.	슬라이드에 녹음을 추가하지 못했습니다.
 	Could not allocate temporary video file.	임시 비디오 파일을 할당하지 못했습니다.
+	Could not apply chart data.	차트 데이터를 적용할 수 없습니다.
 	Could not apply edit: {reason}	편집을 적용하지 못했습니다: {reason}
 	Could not apply the bullets. Check the values.	글머리 기호를 적용하지 못했습니다. 입력 값을 확인하세요.
 	Could not clear captions.	자막을 지우지 못했습니다.
@@ -1257,6 +1284,7 @@
 	Dashed	파선
 	Dashed border	파선 테두리
 	Dashes	선 종류
+	Data	데이터
 	Decagon	십각형
 	Decimal	소수점
 	Decision	판단
@@ -1280,6 +1308,7 @@
 	Delete Captions	자막 삭제
 	Delete Column	열 삭제
 	Delete Row	행 삭제
+	Delete category	항목 삭제
 	Delete column	열 삭제
 	Delete comment	댓글 삭제
 	Delete cue	큐 삭제
@@ -1299,6 +1328,7 @@
 	Delete scene	장면 삭제
 	Delete selected objects or the selected part of a clip	선택한 개체 또는 클립의 선택된 구간 삭제
 	Delete selection	선택 영역 삭제
+	Delete series	계열 삭제
 	Delete slide	슬라이드 삭제
 	Delete state	상태 삭제
 	Delete state item	상태 항목 삭제
@@ -1365,6 +1395,13 @@
 	Dismiss	닫기
 	Display	표시
 	Display and scoring	표시 및 채점
+	Display the chart as a doughnut chart.	차트를 도넛형 차트로 표시합니다.
+	Display the chart as a pie chart.	차트를 원형 차트로 표시합니다.
+	Display the chart as horizontal clustered bars.	차트를 묶은 가로 막대형으로 표시합니다.
+	Display the chart as horizontal stacked bars.	차트를 누적 가로 막대형으로 표시합니다.
+	Display the chart as lines with markers.	차트를 표식이 있는 꺾은선형으로 표시합니다.
+	Display the chart as vertical clustered columns.	차트를 묶은 세로 막대형으로 표시합니다.
+	Display the chart as vertical stacked columns.	차트를 누적 세로 막대형으로 표시합니다.
 	Displays quiz score, pass/fail status, and review controls.	퀴즈 점수, 합격/불합격 상태, 검토 컨트롤을 표시합니다.
 	Dissolve	디졸브
 	Dissolve in	디졸브(등장)
@@ -1404,6 +1441,7 @@
 	Double vertical line arrow	위아래 선 화살표
 	Double wave	이중 물결
 	Double-bent line callout	이중 꺾인 선 설명선
+	Doughnut chart	도넛형 차트
 	Down	누름
 	Down arrow	아래쪽 화살표
 	Down arrow callout	아래쪽 화살표 설명선
@@ -1445,6 +1483,7 @@
 	Draw an invisible clickable area on the slide.	슬라이드에 보이지 않는 클릭 가능 영역을 그립니다.
 	Draw an oval invisible clickable hotspot.	타원형의 보이지 않는 클릭 가능 핫스폿을 그립니다.
 	Draw borders	테두리 그리기
+	Draw distinct patterns on bars to help people who cannot tell the colours apart.	색상을 구분하기 어려운 사용자를 위해 막대에 서로 다른 패턴을 그립니다.
 	Draw edges on the selected cell, or on the whole table, with the pen.	펜으로 선택한 셀이나 표 전체의 가장자리를 그립니다.
 	Draw from this bank	이 문제 은행에서 추출
 	Draw properties	문제 추출 속성
@@ -1486,6 +1525,7 @@
 	Ease out	천천히 끝내기
 	Easing	이징
 	Edit	편집
+	Edit Data…	데이터 편집…
 	Edit Layout	레이아웃 편집
 	Edit Master	마스터 편집
 	Edit Points	점 편집
@@ -1496,6 +1536,7 @@
 	Edit Theme	테마 편집
 	Edit audio…	오디오 편집…
 	Edit cue point	큐 포인트 편집
+	Edit data…	데이터 편집…
 	Edit glossary entry	용어집 항목 편집
 	Edit hotspot	핫스폿 편집
 	Edit parent	상위 스타일 편집
@@ -1528,6 +1569,7 @@
 	Elastic	탄성
 	Elbow	꺾인선
 	Elbow connector	꺾인 연결선
+	Elements	요소
 	ElevenLabs	ElevenLabs
 	Ellipse	타원
 	Ellipsis	줄임표
@@ -1556,6 +1598,8 @@
 	Endpoint URL	엔드포인트 URL
 	Enter a duration from 0.1 to 86400 seconds	0.1초에서 86400초 사이의 길이를 입력하세요
 	Enter a layer name	레이어 이름을 입력하세요
+	Enter a number or leave blank for Auto	숫자를 입력하거나 자동으로 두려면 비워 두세요
+	Enter a number or leave blank for a gap	숫자를 입력하거나 빈 값으로 두려면 비워 두세요
 	Enter a prompt first	먼저 프롬프트를 입력하세요
 	Enter a state name	상태 이름을 입력하세요
 	Enter a unique variable name	고유한 변수 이름을 입력하세요
@@ -1623,7 +1667,7 @@
 	Expand scenes	장면 펼치기
 	Expand section	구역 펼치기
 	Expand weights for {family}	{family}의 굵기 펼치기
-	Expected slide '{expected_slide}', got '{restored_slide}' (variables match: {variables_match}, answers match: {answers_match}).	예상 슬라이드는 '{expected_slide}'이지만 '{restored_slide}'이(가) 열렸습니다(변수 일치: {variables_match}, 답안 일치: {answers_match}).
+	Expected slide '{expected_slide}', got '{restored_slide}' (variables match: {variables_match}, answers match: {answers_match}, held quiz match: {held_quiz_match}, all reported match: {all_reported_match}).	예상 슬라이드 '{expected_slide}', 실제 슬라이드 '{restored_slide}' (변수 일치: {variables_match}, 답안 일치: {answers_match}, 보류된 퀴즈 일치: {held_quiz_match}, 전체 보고 일치: {all_reported_match}).
 	Explore an example	예제 살펴보기
 	Explore built-in sample courses	기본 제공 샘플 과정 살펴보기
 	Explosion 1	폭발 1
@@ -1745,6 +1789,7 @@
 	Fits width to text. Turn on wrap or drag a side handle for fixed width.	너비를 텍스트에 맞춥니다. 너비를 고정하려면 줄 바꿈을 켜거나 옆쪽 핸들을 드래그하세요.
 	Five dated points open details.	날짜가 표시된 다섯 지점에서 세부 정보를 엽니다.
 	Fix Spelling and Grammar	맞춤법 및 문법 수정
+	Fix invalid numbers before applying	적용하기 전에 잘못된 숫자를 수정하세요
 	Fix the first one	첫 번째 항목 수정
 	Fix the problems above first	먼저 위의 문제를 해결하세요
 	Fix the problems listed above first	먼저 위에 표시된 문제를 해결하세요
@@ -1802,6 +1847,7 @@
 	Format Painter	서식 복사
 	Format button icon	버튼 아이콘 서식
 	Format icon	아이콘 서식
+	Format numbers automatically based on their size.	숫자의 크기에 따라 자동으로 서식을 지정합니다.
 	Format painter	서식 복사
 	Format table cells	표 셀 서식
 	Format the first row as a header.	첫 번째 행을 머리글 서식으로 지정합니다.
@@ -1931,6 +1977,7 @@
 	Height	높이
 	Help	도움말
 	Help action button	도움말 실행 버튼
+	Helps people who cannot tell the colours apart	색상을 구분하기 어려운 사용자에게 도움이 됩니다
 	Heptagon	칠각형
 	Hex	Hex
 	Hexagon	육각형
@@ -1952,6 +1999,7 @@
 	Hide objects on the base layer	기본 레이어의 개체 숨기기
 	Hide other layers	다른 레이어 숨기기
 	Hide placeholder	자리 표시자 숨기기
+	Hide the chart legend.	차트 범례를 숨깁니다.
 	Hide this layer	이 레이어 숨기기
 	Hide while this layer shows	이 레이어가 표시되는 동안 숨기기
 	Hide {layer}	{layer} 숨기기
@@ -1989,6 +2037,7 @@
 	How this slide comes in.	이 슬라이드가 나타나는 방식입니다.
 	How to install	설치 방법
 	How to rewrite the selected text	선택한 텍스트를 다시 쓰는 방법
+	How values appear on the chart	차트에서 값이 표시되는 방식
 	Hue	색조
 	Hyperlink	하이퍼링크
 	Hyperlink…	하이퍼링크…
@@ -2101,14 +2150,19 @@
 	Insert a checkbox control for learner selections.	학습자가 선택할 수 있는 확인란 컨트롤을 삽입합니다.
 	Insert a completion certificate slide for learners.	학습자용 수료증 슬라이드를 삽입합니다.
 	Insert a content placeholder onto the selected layout.	선택한 레이아웃에 콘텐츠 자리 표시자를 삽입합니다.
+	Insert a doughnut chart showing share of a whole.	전체에서 각 부분이 차지하는 비율을 보여 주는 도넛형 차트를 삽입합니다.
 	Insert a general content placeholder onto the master layout.	마스터 레이아웃에 일반 콘텐츠 자리 표시자를 삽입합니다.
+	Insert a horizontal clustered bar chart.	묶은 가로 막대형 차트를 삽입합니다.
+	Insert a horizontal stacked bar chart.	누적 가로 막대형 차트를 삽입합니다.
 	Insert a learner input control such as text entry, checkbox, or radio.	텍스트 입력, 확인란, 라디오 버튼 같은 학습자 입력 컨트롤을 삽입합니다.
+	Insert a line chart with markers.	표식이 있는 꺾은선형 차트를 삽입합니다.
 	Insert a new column to the left of the selected cell.	선택한 셀 왼쪽에 새 열을 삽입합니다.
 	Insert a new column to the right of the selected cell.	선택한 셀 오른쪽에 새 열을 삽입합니다.
 	Insert a new row above the selected cell.	선택한 셀 위에 새 행을 삽입합니다.
 	Insert a new row below the selected cell.	선택한 셀 아래에 새 행을 삽입합니다.
 	Insert a picture from a file.	파일에서 그림을 삽입합니다.
 	Insert a picture placeholder onto the master layout.	마스터 레이아웃에 그림 자리 표시자를 삽입합니다.
+	Insert a pie chart showing share of a whole.	전체에서 각 부분이 차지하는 비율을 보여 주는 원형 차트를 삽입합니다.
 	Insert a results slide to score and report quiz performance.	퀴즈 결과를 채점하고 보고할 결과 슬라이드를 삽입합니다.
 	Insert a rotary dial bound to a numeric variable.	숫자 변수에 연결된 회전 다이얼을 삽입합니다.
 	Insert a scrollable container for tall content.	높이가 긴 콘텐츠를 담는 스크롤 컨테이너를 삽입합니다.
@@ -2120,6 +2174,8 @@
 	Insert a text placeholder onto the master layout.	마스터 레이아웃에 텍스트 자리 표시자를 삽입합니다.
 	Insert a variable reference. It shows the variable's value in the preview and the player.	변수 참조를 삽입합니다. 미리 보기와 플레이어에 변수 값이 표시됩니다.
 	Insert a vector icon from the Material Design icon library.	Material Design 아이콘 라이브러리에서 벡터 아이콘을 삽입합니다.
+	Insert a vertical clustered column chart.	묶은 세로 막대형 차트를 삽입합니다.
+	Insert a vertical stacked column chart.	누적 세로 막대형 차트를 삽입합니다.
 	Insert a video file from your computer onto the slide.	컴퓨터의 비디오 파일을 슬라이드에 삽입합니다.
 	Insert a video from a file, website, or the media library.	파일, 웹사이트 또는 미디어 라이브러리에서 비디오를 삽입합니다.
 	Insert a video from the course media library.	과정 미디어 라이브러리에서 비디오를 삽입합니다.
@@ -2130,6 +2186,7 @@
 	Insert an audio clip from the course media library.	과정 미디어 라이브러리에서 오디오 클립을 삽입합니다.
 	Insert an audio file from your computer onto the slide.	컴퓨터의 오디오 파일을 슬라이드에 삽입합니다.
 	Insert an audio or video clip on this slide first	먼저 이 슬라이드에 오디오 또는 비디오 클립을 삽입하세요
+	Insert an editable data chart onto the slide.	슬라이드에 편집할 수 있는 데이터 차트를 삽입합니다.
 	Insert an image file from your computer onto the slide.	컴퓨터의 이미지 파일을 슬라이드에 삽입합니다.
 	Insert an image from the course media library.	과정 미디어 라이브러리에서 이미지를 삽입합니다.
 	Insert an interactive callout marker with a pop-up label.	팝업 레이블이 있는 대화형 설명선 마커를 삽입합니다.
@@ -2140,6 +2197,7 @@
 	Insert below	아래에 삽입
 	Insert blank	빈칸 삽입
 	Insert button	버튼 삽입
+	Insert chart	차트 삽입
 	Insert dynamic tokens showing the current slide and total count.	현재 슬라이드 번호와 전체 개수를 표시하는 동적 토큰을 삽입합니다.
 	Insert icon	아이콘 삽입
 	Insert image	이미지 삽입
@@ -2184,6 +2242,7 @@
 	Installed, not connected	설치됨, 연결 안 됨
 	Instant	즉시
 	Instant print	즉석 사진
+	Integer	정수
 	Inter	Inter
 	Inter is always available. Add a .ttf or .otf to use its family in the course.	Inter는 항상 사용할 수 있습니다. 과정에서 다른 글꼴을 사용하려면 .ttf 또는 .otf 파일을 추가하세요.
 	Interact with the preview to see why triggers run or skip.	미리 보기에서 조작해 보면 트리거가 왜 실행되거나 건너뛰었는지 확인할 수 있습니다.
@@ -2333,6 +2392,7 @@
 	Left-right-up arrow	좌우·위 화살표
 	Left-up arrow	왼쪽·위 화살표
 	Legacy course setting; choose Stay at the end or Start over to replace it.	기존 과정 설정입니다. 대신 마지막 상태 유지 또는 처음부터 다시 시작을 선택하세요.
+	Legend	범례
 	Less	간단히
 	Less than	보다 작음
 	Less than or equal to	작거나 같음
@@ -2357,6 +2417,7 @@
 	Line	선
 	Line Spacing	줄 간격
 	Line callout	선 설명선
+	Line chart	꺾은선형 차트
 	Linear	일정하게
 	Linear Lesson	순차형 강의
 	Linear gradient	선형 그라데이션
@@ -2476,7 +2537,9 @@
 	Maximum 40 bank words reached	단어 은행의 최대 단어 수(40개)에 도달했습니다
 	Maximum 50 answers reached	최대 50개 답안에 도달했습니다
 	Maximum cue limit reached	최대 큐 개수에 도달했습니다
+	Maximum number of categories reached	항목 최대 개수에 도달했습니다
 	Maximum number of options reached	최대 옵션 개수에 도달했습니다
+	Maximum number of series reached	계열 최대 개수에 도달했습니다
 	Maximum of {max} cues reached.	최대 큐 개수({max}개)에 도달했습니다.
 	Meadow	메도우
 	Medal	메달
@@ -2517,6 +2580,7 @@
 	Milliseconds the learner has spent in the current scene this session.	학습자가 이번 세션에서 현재 장면에 머문 시간(밀리초)입니다.
 	Milliseconds the learner has spent on the current slide this session, over all visits.	학습자가 이번 세션에서 현재 슬라이드에 머문 총 시간(밀리초)입니다.
 	Min	최소
+	Min must be smaller than Max	최솟값은 최댓값보다 작아야 합니다
 	Minus	빼기
 	Missing column: {column}	누락된 열: {column}
 	Missing fonts, not replaced by others: {fonts}	누락되어 다른 글꼴로 대체되지 않은 글꼴: {fonts}
@@ -2559,6 +2623,8 @@
 	Move back to start	시작점으로 되돌리기
 	Move backward	뒤로 이동
 	Move before the jump	이동 전으로 옮기기
+	Move category down	항목 아래로 이동
+	Move category up	항목 위로 이동
 	Move colour down	색상 아래로 이동
 	Move colour up	색상 위로 이동
 	Move down	아래로 이동
@@ -2570,6 +2636,8 @@
 	Move on path	경로를 따라 이동
 	Move resource	리소스 이동
 	Move right	오른쪽으로 이동
+	Move series earlier	계열 앞으로 이동
+	Move series later	계열 뒤로 이동
 	Move slide	슬라이드 이동
 	Move slide to bank	슬라이드를 문제 은행으로 이동
 	Move the playhead inside the clip, not at its end	재생 헤드를 클립 끝이 아닌 안쪽으로 옮기세요
@@ -2749,6 +2817,8 @@
 	No recent files	최근 파일 없음
 	No recolour	색조 변경 없음
 	No removed parts. Use Split at playhead on the timeline, then Remove, to cut this clip.	제거된 구간이 없습니다. 이 클립을 잘라내려면 타임라인의 재생 헤드에서 나누기를 사용한 뒤 제거하세요.
+	No rows found to paste	붙여넣을 행이 없습니다
+	No rules selected.	선택된 규칙이 없습니다.
 	No saved templates yet.	아직 저장된 템플릿이 없습니다.
 	No scenes yet.	아직 장면이 없습니다.
 	No selection groups on this layer yet	이 레이어에 아직 선택 그룹이 없습니다
@@ -2763,6 +2833,7 @@
 	No target (distractor)	대상 없음(오답 보기)
 	No text found to summarize.	요약할 텍스트를 찾지 못했습니다.
 	No text on this slide to sync.	이 슬라이드에 동기화할 텍스트가 없습니다.
+	No title	제목 없음
 	No transcript is available for this clip.	이 클립에 사용할 수 있는 대본이 없습니다.
 	No transcription model is installed yet.	아직 설치된 텍스트 변환 모델이 없습니다.
 	No triggers match the filter.	필터와 일치하는 트리거가 없습니다.
@@ -2829,6 +2900,8 @@
 	Now	현재
 	Nudge / move clip parts (Shift: larger)	미세 이동 / 클립 구간 이동(Shift: 크게 이동)
 	Number	숫자
+	Number Format	숫자 형식
+	Number format	숫자 형식
 	Number of questions	문제 수
 	Number value	숫자 값
 	Numbered	번호 매기기
@@ -2924,6 +2997,7 @@
 	Open the AI chat panel to work with a connected agent.	연결된 에이전트와 함께 작업할 AI 채팅 패널을 엽니다.
 	Open the CourseCraft repository on GitHub.	GitHub에서 CourseCraft 저장소를 엽니다.
 	Open the CourseCraft user guide.	CourseCraft 사용자 가이드를 엽니다.
+	Open the data grid to edit categories, series and values.	데이터 격자를 열어 항목, 계열, 값을 편집합니다.
 	Open the question's choices, feedback and scoring.	문제의 보기, 피드백, 채점 설정을 엽니다.
 	Open the slide's notes in the Notes panel	메모 패널에서 슬라이드 메모를 엽니다
 	Open the start screen and recent projects.	시작 화면과 최근 프로젝트 목록을 엽니다.
@@ -3029,10 +3103,14 @@
 	Paste clipboard items using the destination theme formatting.	대상 테마 서식을 사용해 클립보드 항목을 붙여넣습니다.
 	Paste clipboard items while keeping their original formatting.	원본 서식을 유지한 채 클립보드 항목을 붙여넣습니다.
 	Paste copied slides into the selected scene.	복사한 슬라이드를 선택한 장면에 붙여넣습니다.
+	Paste from spreadsheet	스프레드시트에서 붙여넣기
 	Paste layer	레이어 붙여넣기
 	Paste only in the browser.	브라우저에서는 붙여넣기만 사용할 수 있습니다.
 	Paste only the plain text from the clipboard without formatting.	클립보드에서 서식 없이 일반 텍스트만 붙여넣습니다.
 	Paste slide	슬라이드 붙여넣기
+	Paste spreadsheet data first	먼저 스프레드시트 데이터를 붙여넣으세요
+	Paste tab- or comma-separated data from a spreadsheet	스프레드시트에서 탭 또는 쉼표로 구분된 데이터를 붙여넣으세요
+	Paste tab-separated or CSV rows below, then choose Replace grid	아래에 탭 구분 또는 CSV 행을 붙여넣은 뒤 "격자 바꾸기"를 선택하세요
 	Paste the contents of the clipboard onto the current slide.	클립보드 내용을 현재 슬라이드에 붙여넣습니다.
 	Paste the document, or choose a .docx, .txt or .md file. You'll review the outline before anything is added to the course.	문서를 붙여넣거나 .docx, .txt, .md 파일을 선택하세요. 과정에 추가하기 전에 개요를 검토할 수 있습니다.
 	Paste triggers	트리거 붙여넣기
@@ -3044,6 +3122,9 @@
 	Pasted 1 trigger onto {objects} objects	개체 {objects}개에 트리거 1개를 붙여넣었습니다
 	Pasted 1 trigger onto {objects} objects; skipped {skipped} that do not fit here	개체 {objects}개에 트리거 1개를 붙여넣었습니다(여기에 맞지 않는 {skipped}개 건너뜀)
 	Pasted as a text box	텍스트 상자로 붙여넣음
+	Pasted grid was trimmed to {cols} series.	붙여넣은 격자가 계열 {cols}개로 잘렸습니다.
+	Pasted grid was trimmed to {rows} categories and {cols} series.	붙여넣은 격자가 항목 {rows}개, 계열 {cols}개로 잘렸습니다.
+	Pasted grid was trimmed to {rows} categories.	붙여넣은 격자가 항목 {rows}개로 잘렸습니다.
 	Pasted layer	레이어 붙여넣음
 	Pasted {n} layers	레이어 {n}개 붙여넣음
 	Pasted {pasted} trigger; skipped {skipped} that do not fit here	트리거 {pasted}개를 붙여넣었습니다(여기에 맞지 않는 {skipped}개 건너뜀)
@@ -3055,6 +3136,7 @@
 	Path	패스
 	Path Options	경로 옵션
 	Pattern	패턴
+	Patterns	패턴
 	Pause	일시 정지
 	Pause circle	원형 일시 정지
 	Pause media	미디어 일시 정지
@@ -3134,12 +3216,18 @@
 	Pictures with transparency never become JPEG	투명도가 있는 그림은 JPEG로 변환되지 않습니다
 	Picture…	그림…
 	Pie	부채꼴
+	Pie and doughnut charts have no axes	원형 및 도넛형 차트에는 축이 없습니다
+	Pie chart	원형 차트
 	Pin	핀
 	Pink	분홍
 	Pixels	픽셀
 	Place a question answer	문제 답안 배치
 	Place a question prompt	문제 문구 배치
 	Place the button icon to the left or right of its label.	버튼 아이콘을 레이블의 왼쪽이나 오른쪽에 배치합니다.
+	Place the legend above the plot area.	범례를 차트 영역 위쪽에 배치합니다.
+	Place the legend below the plot area.	범례를 차트 영역 아래쪽에 배치합니다.
+	Place the legend on the left of the plot area.	범례를 차트 영역 왼쪽에 배치합니다.
+	Place the legend on the right of the plot area.	범례를 차트 영역 오른쪽에 배치합니다.
 	Place the selected icon inside a circular badge.	선택한 아이콘을 원형 배지 안에 배치합니다.
 	Place the selected icon inside a rounded square badge.	선택한 아이콘을 둥근 정사각형 배지 안에 배치합니다.
 	Place the selected icon inside a square badge.	선택한 아이콘을 정사각형 배지 안에 배치합니다.
@@ -3203,6 +3291,7 @@
 	Predefined process	미리 정의된 처리
 	Preferences	환경 설정
 	Preferences…	환경 설정…
+	Prefix	접두사
 	Preparation	준비
 	Preparing…	준비 중…
 	Preserve	유지
@@ -3293,6 +3382,10 @@
 	Quit is desktop-only — close the browser tab to quit	종료는 데스크톱 전용입니다. 종료하려면 브라우저 탭을 닫으세요
 	Quiz	퀴즈
 	Quiz result	퀴즈 결과
+	Quiz result: held ({status})	퀴즈 결과: 보류됨({status})
+	Quiz result: waiting	퀴즈 결과: 대기 중
+	Quiz result: {status}	퀴즈 결과: {status}
+	Quiz score reports right away; pass or fail waits until all rules are met.	퀴즈 점수는 바로 보고되며, 합격 여부는 모든 규칙이 충족될 때까지 대기합니다.
 	Quiz settings	퀴즈 설정
 	Quiz settings…	퀴즈 설정…
 	Quote	인용
@@ -3445,6 +3538,7 @@
 	Replace captions	자막 바꾸기
 	Replace colour	색상 바꾸기
 	Replace file…	파일 바꾸기…
+	Replace grid	격자 바꾸기
 	Replace image…	이미지 바꾸기…
 	Replace it	바꾸기
 	Replace layers	레이어 교체
@@ -3455,6 +3549,7 @@
 	Replace video…	비디오 바꾸기…
 	Replace with Picture…	그림으로 바꾸기…
 	Replace with picture	그림으로 바꾸기
+	Replace with single condition	단일 조건으로 바꾸기
 	Replace {layers} with this layout? Their current content is replaced. You can undo this.	{layers}를 이 레이아웃으로 바꿀까요? 기존 내용이 대체되며, 이 작업은 실행 취소할 수 있습니다.
 	Replaced with picture; custom state text or fill formatting could not be kept.	그림으로 바꿨습니다. 사용자 지정 상태 텍스트 또는 채우기 서식은 유지하지 못했습니다.
 	Replaced with picture; text and custom state formatting could not be kept.	그림으로 바꿨습니다. 텍스트 및 사용자 지정 상태 서식은 유지하지 못했습니다.
@@ -3480,6 +3575,7 @@
 	Report a bug or problem with CourseCraft.	CourseCraft의 버그나 문제를 신고합니다.
 	Report a problem	문제 보고
 	Report a problem…	문제 신고…
+	Report completion to the LMS only when every selected option is met.	선택한 모든 옵션이 충족될 때만 LMS에 완료를 보고합니다.
 	Report completion to the LMS when any selected option is met.	선택한 옵션 중 하나라도 충족되면 LMS에 완료를 보고합니다.
 	Report status as	보고할 상태
 	Reporting to an LMS	LMS에 보고
@@ -3506,6 +3602,7 @@
 	Reset size and position	크기 및 위치 재설정
 	Reset slide	슬라이드 재설정
 	Reset slide to master	슬라이드를 마스터로 재설정
+	Reset text colour	텍스트 색상 재설정
 	Reset the default shape.	기본 도형을 재설정했습니다.
 	Reset the slide canvas zoom to 100%.	슬라이드 캔버스 확대/축소를 100%로 재설정합니다.
 	Reset the theme colours, fonts and player bar to the defaults?	테마 색상, 글꼴, 플레이어 바를 기본값으로 재설정할까요?
@@ -3602,6 +3699,7 @@
 	Round diagonal	대각선 모서리가 둥근 사각형
 	Round same side	같은 쪽 모서리가 둥근 사각형
 	Round single corner	한쪽 모서리가 둥근 사각형
+	Round values to whole numbers with thousands separators.	천 단위 구분 기호가 있는 정수로 반올림합니다.
 	Round {round}	라운드 {round}
 	Rounded	둥글게
 	Rounded Rectangle	둥근 사각형
@@ -3742,6 +3840,7 @@
 	Select a button to give it a border	테두리를 지정할 버튼을 선택하세요
 	Select a cell in a table with at least two columns	열이 두 개 이상 있는 표의 셀을 선택하세요
 	Select a cell in a table with at least two rows	행이 두 개 이상 있는 표의 셀을 선택하세요
+	Select a chart to change its settings	설정을 변경할 차트를 선택하세요
 	Select a clip first	먼저 클립을 선택하세요
 	Select a clip on this timeline first	먼저 이 타임라인에서 클립을 선택하세요
 	Select a draw slide to change its bank and count	문제 은행과 개수를 변경할 추출 슬라이드를 선택하세요
@@ -3829,6 +3928,7 @@
 	Select one audio clip that has its file	파일이 있는 오디오 클립을 하나 선택하세요
 	Select one button	버튼을 하나 선택하세요
 	Select one button with an icon	아이콘이 있는 버튼을 하나 선택하세요
+	Select one chart	차트를 하나 선택하세요
 	Select one clip	클립을 하나 선택하세요
 	Select one freeform shape	자유형 도형을 하나 선택하세요
 	Select one icon	아이콘을 하나 선택하세요
@@ -3874,6 +3974,8 @@
 	Sepia	세피아
 	Sequence	시퀀스
 	Sequential access	순차 접근 저장소
+	Series colours	계열 색상
+	Series {n}	계열 {n}
 	Set Lottie playback	Lottie 재생 설정
 	Set Markers to at least {n}, or the learner can never mark every correct area.	마커 수를 최소 {n}개로 설정하지 않으면 학습자가 모든 정답 영역을 표시할 수 없습니다.
 	Set an answer picture	답안 그림 설정
@@ -3886,6 +3988,9 @@
 	Set button border	버튼 테두리 설정
 	Set captions	자막 설정
 	Set case sensitive	대/소문자 구분 설정
+	Set chart data	차트 데이터 설정
+	Set chart options	차트 옵션 설정
+	Set chart series color	차트 계열 색상 설정
 	Set comment status	댓글 상태 설정
 	Set default shape	기본 도형 설정
 	Set drag	드래그 설정
@@ -4014,6 +4119,7 @@
 	Shift	Shift
 	Short answer	단답형
 	Short reflection	짧은 반사
+	Shorten labels that are too long before applying	적용하기 전에 너무 긴 레이블을 줄이세요
 	Shorten the text to fit the character limit	글자 수 제한에 맞게 텍스트를 줄이세요
 	Shorter	더 짧게
 	Show	표시
@@ -4028,6 +4134,7 @@
 	Show all lines	모든 선 표시
 	Show as	표시 방식
 	Show comments	댓글 표시
+	Show each data value on the chart.	차트에 각 데이터 값을 표시합니다.
 	Show findings	결과 표시
 	Show grid	격자 표시
 	Show group (editor and player)	그룹 표시(편집기 및 플레이어)
@@ -4058,6 +4165,7 @@
 	Show slide {slide} in a lightbox	{slide} 슬라이드를 라이트박스로 표시
 	Show the choices in a new order each time.	매번 보기를 새로운 순서로 표시합니다.
 	Show the player bar	플레이어 바 표시
+	Show two decimal places with thousands separators.	천 단위 구분 기호와 함께 소수점 둘째 자리까지 표시합니다.
 	Show value	값 표시
 	Show warnings	경고 표시
 	Show while this layer shows	이 레이어가 표시되는 동안 표시
@@ -4092,6 +4200,8 @@
 	Skipped {n} images that changed or no longer exist.	변경되었거나 더 이상 존재하지 않는 이미지 {n}개를 건너뛰었습니다.
 	Skipped {skipped} files (reached the {max} state limit).	파일 {skipped}개를 건너뛰었습니다(상태 최대 개수 {max}개 도달).
 	Slate	슬레이트
+	Slice colours	조각 색상
+	Slice {n}	조각 {n}
 	Slide	슬라이드
 	Slide Base	슬라이드 기본
 	Slide Layer	슬라이드 레이어
@@ -4153,6 +4263,7 @@
 	Slides in the menu	메뉴에 표시할 슬라이드
 	Slides panel	슬라이드 패널
 	Slides viewed	본 슬라이드 수
+	Slides viewed: {visited} of {needed}	본 슬라이드 수: {needed}개 중 {visited}개
 	Small caps	작은 대문자
 	Small changes to the course's theme.	과정 테마의 소규모 변경 사항입니다.
 	Small download; rough word times that the helper then sharpens.	다운로드 용량이 작으며, 대략적인 단어 시간을 보조 도구가 정밀하게 보정합니다.
@@ -4234,6 +4345,8 @@
 	Square	정사각형
 	Src	소스
 	Stack	쌓기
+	Stacked bar chart	누적 가로 막대형 차트
+	Stacked column chart	누적 세로 막대형 차트
 	Standard	표준
 	Standard colours	표준 색상
 	Standard layer	일반 레이어
@@ -4312,6 +4425,7 @@
 	Subscript	아래 첨자
 	Subtle	은은함
 	Subtract (-)	빼기(-)
+	Suffix	접미사
 	Suggest	제안
 	Suggest Alt Text	대체 텍스트 제안
 	Suggest a Feature…	기능 제안…
@@ -4338,6 +4452,7 @@
 	Swipe navigation is turned off.	스와이프 탐색이 꺼져 있습니다.
 	Swipe to navigate	스와이프로 탐색
 	Switch between three panels.	세 개의 패널 사이를 전환합니다.
+	Switch the selected chart between column, bar, line, pie and doughnut.	선택한 차트를 세로 막대형, 가로 막대형, 꺾은선형, 원형, 도넛형으로 전환합니다.
 	Switch to Feedback Layouts view to edit feedback layer layouts.	피드백 레이어 레이아웃을 편집하기 위해 피드백 레이아웃 보기로 전환합니다.
 	Switch to Feedback Layouts view to edit question feedback layers.	문제 피드백 레이어를 편집하기 위해 피드백 레이아웃 보기로 전환합니다.
 	Switch to Feedback Layouts view to edit quiz feedback layers.	퀴즈 피드백 레이어를 편집하기 위해 피드백 레이아웃 보기로 전환합니다.
@@ -4421,6 +4536,7 @@
 	Text panel	텍스트 패널
 	Text placeholder	텍스트 자리 표시자
 	Text shadow	텍스트 그림자
+	Text size	텍스트 크기
 	Text size unit	텍스트 크기 단위
 	Text starts at	텍스트 시작 위치
 	Text style	텍스트 스타일
@@ -4457,6 +4573,10 @@
 	The bundled player is missing its index.html. Run `cargo xtask build-player` and rebuild the editor.	내장 플레이어에 index.html이 없습니다. `cargo xtask build-player`를 실행한 뒤 편집기를 다시 빌드하세요.
 	The button has no border	버튼에 테두리가 없습니다
 	The caption file for this clip is missing.	이 클립의 자막 파일이 없습니다.
+	The cells marked in red are not numbers. Leave a cell blank for a gap.	빨간색으로 표시된 셀은 숫자가 아닙니다. 빈 값으로 두려면 셀을 비워 두세요.
+	The chart data grid was closed because the chart is no longer there.	차트가 삭제되어 차트 데이터 격자가 닫혔습니다.
+	The chart data grid was closed because the course changed.	과정이 변경되어 차트 데이터 격자가 닫혔습니다.
+	The chart data grid was closed because the course was closed.	과정이 닫혀 차트 데이터 격자가 닫혔습니다.
 	The clipboard has nothing of this kind	클립보드에 이 유형의 항목이 없습니다
 	The clipboard holds text only, so it has no formatting	클립보드에 텍스트만 들어 있어 서식이 없습니다
 	The comment exceeds {n} bytes	댓글이 {n}바이트를 초과합니다
@@ -4503,6 +4623,7 @@
 	The image couldn't be prepared.	이미지를 준비하지 못했습니다.
 	The image couldn't be read.	이미지를 읽지 못했습니다.
 	The image file is missing.	이미지 파일이 없습니다.
+	The labels marked in red are too long. Shorten them before applying.	빨간색으로 표시된 레이블이 너무 깁니다. 적용하기 전에 줄이세요.
 	The learner's name from the LMS (empty when unknown).	LMS에서 가져온 학습자 이름입니다(알 수 없으면 비어 있음).
 	The learner's score as a percentage (0 to 100).	백분율로 나타낸 학습자 점수입니다(0~100).
 	The learner's score in points.	점 단위로 나타낸 학습자 점수입니다.
@@ -4569,6 +4690,7 @@
 	Theme colour	테마 색상
 	Theme colours	테마 색상
 	Theme colours…	테마 색상…
+	Theme default	테마 기본값
 	Theme pack	테마 팩
 	Theme pack (*.cctheme)	테마 팩 (*.cctheme)
 	Theme pack applied: {name}	테마 팩 적용됨: {name}
@@ -4624,6 +4746,7 @@
 	This is a theme pack, not a course. Open it from Design, Themes, Open theme pack.	이 파일은 과정이 아니라 테마 팩입니다. 디자인, 테마, 테마 팩 열기에서 여세요.
 	This is everything that would be shared besides your text.	입력한 텍스트 외에 공유되는 모든 정보입니다.
 	This is the end of the preview	미리 보기의 끝입니다
+	This label is too long	레이블이 너무 깁니다
 	This language uses a script the bundled font may not draw. The translation will still be saved.	이 언어는 내장 글꼴에서 표시하지 못할 수 있는 문자를 사용합니다. 번역은 그대로 저장됩니다.
 	This layer	이 레이어
 	This layer (owner)	이 레이어(현재)
@@ -4665,6 +4788,7 @@
 	This slide has no text entry to use.	이 슬라이드에는 사용할 텍스트 입력 개체가 없습니다.
 	This slide has no text to generate a question from.	이 슬라이드에는 문제를 생성할 텍스트가 없습니다.
 	This slide is already the start slide of its scene	이 슬라이드가 이미 이 장면의 시작 슬라이드입니다
+	This slide requires videos to be watched before Next, but has no video objects; Next will be unlocked immediately.	이 슬라이드는 다음 버튼을 누르기 전에 비디오를 시청해야 하지만 비디오 개체가 없습니다. 다음 버튼이 즉시 잠금 해제됩니다.
 	This slide's master does not exist	이 슬라이드의 마스터가 존재하지 않습니다
 	This slot already uses its automatic colour	이 슬롯은 이미 자동 색상을 사용 중입니다
 	This slot requires a colour	이 슬롯에는 색상이 필요합니다
@@ -4955,8 +5079,14 @@
 	VAlign	세로 맞춤
 	VP9 (WebM)	VP9 (WebM)
 	Value	값
+	Value Labels	값 레이블
+	Value axis	값 축
+	Value labels	값 레이블
 	Variable	변수
 	Variable changes	변수가 변경될 때
+	Variable condition	변수 조건
+	Variable condition: met	변수 조건: 충족
+	Variable condition: not met	변수 조건: 미충족
 	Variable name cannot be empty	변수 이름은 비워 둘 수 없습니다
 	Variable name must be 128 characters or fewer	변수 이름은 128자 이하여야 합니다
 	Variable {name}	변수 {name}
@@ -5048,6 +5178,7 @@
 	Web objects on “{name}”	“{name}”의 웹 개체
 	Web object…	웹 개체…
 	Web packages do not report completion to an LMS.	웹 패키지는 LMS에 완료 상태를 보고하지 않습니다.
+	Web videos (YouTube or Vimeo) cannot be tracked by When videos are watched and will not hold Next.	웹 비디오(YouTube 또는 Vimeo)는 "비디오를 모두 시청했을 때"로 추적할 수 없어 다음 버튼을 잠그지 않습니다.
 	WebP	WebP
 	WebP keeps transparency	WebP는 투명도를 유지합니다
 	Webcam recording needs the desktop app	웹캠 녹화에는 데스크톱 앱이 필요합니다
@@ -5065,6 +5196,8 @@
 	Wheel	바퀴
 	When	실행 시점
 	When a variable is true	변수가 참일 때
+	When all rules are met	모든 규칙이 충족될 때
+	When any rule is met	규칙 중 하나라도 충족될 때
 	When clicked or triggered	클릭하거나 트리거될 때
 	When its timeline ends	레이어 타임라인이 끝날 때
 	When off, any marker inside a correct area counts as correct.	끄면 정답 영역 안의 마커가 하나라도 있으면 정답으로 인정됩니다.
@@ -5073,6 +5206,7 @@
 	When started again	다시 시작할 때
 	When the course counts as complete is set where you publish it.	과정이 완료로 처리되는 기준은 게시 화면에서 설정합니다.
 	When the timeline ends	타임라인이 끝날 때
+	When videos are watched	비디오를 모두 시청했을 때
 	When {event}	{event}
 	When {event}.	{event} 발생 시.
 	Where the course goes when this feedback has finished	이 피드백이 끝난 뒤 과정이 이동할 위치
@@ -5206,6 +5340,7 @@
 	choice_text_box_{choice}	choice_text_box_{choice}
 	choice_text_{cid}	choice_text_{cid}
 	comment status	댓글 상태
+	completed	완료
 	completion status	완료 상태
 	condition join	조건 연결
 	contains	포함함
@@ -5227,6 +5362,7 @@
 	equals (ignore case)	같음(대/소문자 무시)
 	exceeds limit	제한 초과
 	f-{launch_seq}	f-{launch_seq}
+	failed	불합격
 	false	거짓
 	font weight	글꼴 굵기
 	from the neighbouring cell	인접한 셀에서 가져옴
@@ -5241,6 +5377,7 @@
 	i. ii. iii.	i. ii. iii.
 	in progress	진행 중
 	in use	사용 중
+	incomplete	미완료
 	is	같음
 	is not	같지 않음
 	it uses a slide master of its own	고유한 슬라이드 마스터를 사용 중입니다
@@ -5261,6 +5398,7 @@
 	not ({condition})	({condition}) 아님
 	not attempted	시도 안 함
 	not decided	미결정
+	not met	미충족
 	not reported	보고 안 됨
 	numeric_condition_{idx}	numeric_condition_{idx}
 	object position	개체 위치
@@ -5269,6 +5407,7 @@
 	option{n}	option{n}
 	pair_left_{pair_id}	pair_left_{pair_id}
 	pair_right_{pair_id}	pair_right_{pair_id}
+	passed	합격
 	playing one media object in the editor	편집기에서 개별 미디어 개체 재생
 	previous slide	이전 슬라이드
 	progress body	진행률 데이터
@@ -5325,6 +5464,7 @@
 	true	참
 	video_editor_thumb_{idx}_{ms}	video_editor_thumb_{idx}_{ms}
 	visited	방문함
+	waiting	대기 중
 	web/<name>	web/<name>
 	word_bank_distractor_{idx}	word_bank_distractor_{idx}
 	xAPI (Tin Can)	xAPI (Tin Can)
@@ -5544,6 +5684,7 @@
 	{variable} does not equal {value}	{variable} 값이 {value}과(와) 다름
 	{variable} equals (ignore case) {value}	{variable} 값이 {value}과(와) 같음(대/소문자 무시)
 	{variable} equals {value}	{variable} 값이 {value}과(와) 같음
+	{visited}/{required} slides	{visited}/{required}개 슬라이드
 	{weight} px	{weight} px
 	{what}; clip length unknown	{what}; 클립 길이 알 수 없음
 	{what}; clip length {length}	{what}; 클립 길이 {length}
@@ -5570,6 +5711,10 @@
 @id	button.set_icon	버튼 아이콘 서식
 @id	button.set_outline	버튼 테두리 설정
 @id	certificate.insert	수료증 슬라이드
+@id	chart.insert	차트 삽입
+@id	chart.set_data	차트 데이터 설정
+@id	chart.set_options	차트 옵션 설정
+@id	chart.set_series_color	차트 계열 색상 설정
 @id	comment.add	댓글 추가
 @id	comment.delete	댓글 삭제
 @id	comment.reply	댓글에 답글 달기
@@ -5850,6 +5995,7 @@
 @msg	"{category}" is not an icon category	"{category}"은(는) 아이콘 카테고리가 아닙니다
 @msg	"{layout}" is not a layout	"{layout}"은(는) 레이아웃이 아닙니다
 @msg	"{name}" is not in the icon library	"{name}"은(는) 아이콘 라이브러리에 없습니다
+@msg	Charts can't be placed on a slide master.	슬라이드 마스터에는 차트를 배치할 수 없습니다.
 @msg	`{key}` is too long	`{key}` 값이 너무 깁니다
 @msg	`{key}` must be a colour like #RRGGBB	`{key}` 값은 #RRGGBB 형식의 색상이어야 합니다
 @msg	`{key}` must be a finite number	`{key}` 값은 유한한 숫자여야 합니다
@@ -6029,4 +6175,4 @@ timeline target	this layer	이 레이어의 타임라인
 timeline target	timeline	타임라인
 verb	Format	서식
 verb	Open…	열기…
-# end-of-catalog 6017
+# end-of-catalog 6163
