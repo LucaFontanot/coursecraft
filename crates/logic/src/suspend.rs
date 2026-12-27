@@ -538,7 +538,7 @@ pub(crate) fn decode_base64url_for_test(s: &str) -> Vec<u8> {
 }
 
 /// Encode durable player state into a compact `cc2:` suspend string, or `cc3:`
-/// when `cc3:`-only fields (`held_quiz`, `all_tracking_reported`) are set.
+/// when `cc3:`-only fields (`held_quiz`, `all_tracking_reported`, or `videos_watched`) are set.
 #[must_use]
 pub fn encode_suspend(course: &Course, st: &PlayerState) -> String {
     v2::encode(course, st)

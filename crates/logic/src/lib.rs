@@ -681,10 +681,17 @@ pub enum Input {
         object: String,
     },
     /// A video's playback position, in milliseconds from the start of the
-    /// clip. Hosts report it each frame while the video is playing.
+    /// file. Hosts report it each frame while the video is playing.
     MediaTime {
         object: String,
         at_ms: f64,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        duration_ms: Option<u64>,
+    },
+    /// A media element failed to load or decode in the host.
+    #[serde(rename = "media_failed")]
+    MediaFailed {
+        object: String,
     },
     /// Toggle play/pause from a video's per-video control bar.
     VideoPlayPause {
@@ -1234,6 +1241,27 @@ pub struct Lightbox {
     pub base_held_media_ends: BTreeSet<String>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub base_media_cut_seek: BTreeMap<String, CutSeekState>,
+    #[serde(skip)]
+    pub base_video_watch_progress: BTreeMap<String, VideoWatchProgress>,
+}
+
+/// Runtime-only contiguous playthrough progress for one video on the current slide.
+/// Never written to `suspend_data`.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct VideoWatchProgress {
+    pub furthest_clip_ms: f64,
+    pub last_clip_ms: Option<f64>,
+    pub known_clip_len_ms: Option<f64>,
+    pub at_frontier: bool,
+    pub wall_since_report_ms: f64,
+}
+
+/// Why the Next button is currently locked on the slide.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NextLockedReason {
+    TimelineEnds,
+    Variable,
+    VideosWatched,
 }
 
 /// Runtime-only record of the last seek sent to skip a removed part of a
@@ -1576,6 +1604,15 @@ pub struct PlayerState {
     /// it until focus rebuilds; never written to suspend data.
     #[serde(skip)]
     pub dialog_click: Option<(String, String)>,
+    /// Durable: `slide_id -> set of watched video object ids` (persisted in `cc3:` section 12).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub videos_watched: BTreeMap<String, BTreeSet<String>>,
+    /// Runtime-only: contiguous watch progress for videos on the current slide.
+    #[serde(skip)]
+    pub video_watch_progress: BTreeMap<String, VideoWatchProgress>,
+    /// Runtime-only: `slide_id -> set of video object ids that failed to load/decode`.
+    #[serde(skip)]
+    pub video_guard_failed: BTreeMap<String, BTreeSet<String>>,
 }
 
 /// A quiz result waiting for other `tracking.mode = all` rules to be met.
@@ -2948,24 +2985,116 @@ impl<'c> Player<'c> {
         self.effective_player().next_requires
     }
 
+    /// Why the Next button is locked right now, or `None` when it works.
+    #[must_use]
+    pub fn next_locked_reason(&self) -> Option<NextLockedReason> {
+        let slide = self.current_slide()?;
+        if !self.st.started || self.st.reviewing_from.is_some() {
+            return None;
+        }
+        match self.next_rule() {
+            NextRequirement::Nothing => None,
+            NextRequirement::TimelineEnds => {
+                if self.st.timeline_completed.contains(&slide.id)
+                    || self.st.base.ms >= slide.duration_ms
+                {
+                    None
+                } else {
+                    Some(NextLockedReason::TimelineEnds)
+                }
+            }
+            NextRequirement::Variable { name } => {
+                if self.value(&name) == Some(Value::Bool(true)) {
+                    None
+                } else {
+                    Some(NextLockedReason::Variable)
+                }
+            }
+            NextRequirement::VideosWatched => {
+                if self.has_unwatched_guard_video(slide) {
+                    Some(NextLockedReason::VideosWatched)
+                } else {
+                    None
+                }
+            }
+        }
+    }
+
     /// Whether the Next button works right now. False while the slide's "Next
     /// unlocks" rule is unmet. Author navigation (jump actions) is never gated.
     #[must_use]
     pub fn can_next(&self) -> bool {
-        let Some(slide) = self.current_slide() else {
-            return true;
-        };
-        if !self.st.started || self.st.reviewing_from.is_some() {
-            return true;
-        }
-        match self.next_rule() {
-            NextRequirement::Nothing => true,
-            NextRequirement::TimelineEnds => {
-                self.st.timeline_completed.contains(&slide.id)
-                    || self.st.base.ms >= slide.duration_ms
+        self.next_locked_reason().is_none()
+    }
+
+    /// Whether any reachable, non-hidden, unwatched, non-failed `ObjectKind::Video`
+    /// on the current slide's base layer or currently visible layers holds Next.
+    fn has_unwatched_guard_video(&self, slide: &Slide) -> bool {
+        let watched = self.st.videos_watched.get(&slide.id);
+        let failed = self.st.video_guard_failed.get(&slide.id);
+        let holds = |obj: &coursecraft_course::Object, clock_ms: u32, duration_ms: u32| {
+            if !matches!(obj.kind, ObjectKind::Video { .. }) {
+                return false;
             }
-            NextRequirement::Variable { name } => self.value(&name) == Some(Value::Bool(true)),
+            if obj.is_placeholder() || obj.editor_hidden {
+                return false;
+            }
+            if watched.is_some_and(|set| set.contains(&obj.id))
+                || failed.is_some_and(|set| set.contains(&obj.id))
+            {
+                return false;
+            }
+            if self.object_state(&obj.id) == Some("hidden") {
+                return false;
+            }
+            // A video currently open in the modal video window is drawn and reachable.
+            if self.st.video_window.as_deref() == Some(obj.id.as_str()) {
+                return true;
+            }
+            // Never trap: if the video's timing window is empty, starts after the
+            // timeline ends, has passed (`clock_ms >= end_ms`), or its exit/group exit
+            // has completed (matching composition's drawn check), stop holding Next.
+            if obj
+                .timing
+                .end_ms
+                .is_some_and(|end| end <= obj.timing.start_ms)
+                || obj.timing.start_ms > duration_ms
+                || obj.timing.end_ms.is_some_and(|end| clock_ms >= end)
+            {
+                return false;
+            }
+            let end_ms = obj.timing.end_ms.unwrap_or(duration_ms);
+            if obj.exit.is_some() && (clock_ms >= end_ms || clock_ms >= duration_ms) {
+                return false;
+            }
+            if let Some((group, group_layer)) = slide.group_of_object(&obj.id)
+                && run::group_finished_exit(slide, group, group_layer, clock_ms, duration_ms)
+            {
+                return false;
+            }
+            true
+        };
+        if slide
+            .objects
+            .iter()
+            .any(|obj| holds(obj, self.st.base.ms, slide.duration_ms))
+        {
+            return true;
         }
+        for lid in &self.st.visible_layers {
+            let Some(layer) = slide.layer(lid) else {
+                continue;
+            };
+            let clock_ms = self.st.layer_clocks.get(lid).map_or(0, |c| c.ms);
+            if layer
+                .objects
+                .iter()
+                .any(|obj| holds(obj, clock_ms, layer.duration_ms))
+            {
+                return true;
+            }
+        }
+        false
     }
 
     /// Whether a swipe to the next slide works right now: the course has

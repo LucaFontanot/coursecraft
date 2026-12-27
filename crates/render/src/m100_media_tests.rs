@@ -821,6 +821,7 @@ fn m109_s4_simulated_clock_skips_the_removed_part() {
         vec![Input::MediaTime {
             object: "v".to_owned(),
             at_ms: 3500.0,
+            duration_ms: None,
         }],
         "the simulated clock jumps over the removed part"
     );
@@ -1257,6 +1258,7 @@ fn m100_s16e_stale_cued_sim_ends_does_not_hang_next_slide_and_preserves_seek() {
         vec![Input::MediaTime {
             object: "v".into(),
             at_ms: 3500.0,
+            duration_ms: None,
         }]
     );
 }
@@ -1331,7 +1333,7 @@ fn huntm109_d_simulated_trailing_cut_replay_does_not_start_at_end() {
         "replay started at the end of the clip: {reports:?}"
     );
     let at = reports.iter().find_map(|i| match i {
-        Input::MediaTime { object, at_ms } if object == "v" => Some(*at_ms),
+        Input::MediaTime { object, at_ms, .. } if object == "v" => Some(*at_ms),
         _ => None,
     });
     assert!(

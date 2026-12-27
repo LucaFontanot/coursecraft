@@ -14088,3 +14088,204 @@ fn m112_s1_variable_refs_rename_and_logic_guard_cover_tracking_variable() {
             .any(|i| i.severity == Severity::Error && i.path == "/tracking")
     );
 }
+
+#[test]
+fn m112_s3_videos_watched_warns_on_web_video_and_explicit_empty_slide() {
+    use crate::{
+        NextRequirement, ObjectKind, Severity, SlidePlayerOverrides, WebSource,
+        chrome_string_default,
+    };
+
+    // Chrome string and JSON round-trip.
+    assert_eq!(
+        chrome_string_default("nextLockedVideosTooltip"),
+        Some("Watch all videos on this slide to continue")
+    );
+    let encoded = serde_json::to_string(&NextRequirement::VideosWatched).expect("serialize");
+    assert_eq!(encoded, r#"{"kind":"videos_watched"}"#);
+    let decoded: NextRequirement = serde_json::from_str(&encoded).expect("deserialize");
+    assert_eq!(decoded, NextRequirement::VideosWatched);
+
+    // Course-wide VideosWatched on a text-only slide must NOT warn.
+    let mut c = Course::from_json(HELLO).expect("hello");
+    c.player.next_requires = NextRequirement::VideosWatched;
+    let issues = c.validate();
+    assert!(
+        !issues
+            .iter()
+            .any(|i| i.message.contains("has no video objects")),
+        "course-wide videos_watched must not warn on text-only slides: {issues:?}"
+    );
+
+    // Explicit slide override with 0 video objects MUST warn at player/next_requires.
+    c.player.next_requires = NextRequirement::Nothing;
+    c.scenes[0].slides[0].player = Some(SlidePlayerOverrides {
+        next_requires: Some(NextRequirement::VideosWatched),
+        ..SlidePlayerOverrides::default()
+    });
+    let issues = c.validate();
+    assert!(
+        issues.iter().any(|i| {
+            i.severity == Severity::Warning
+                && i.path.ends_with("/player/next_requires")
+                && i.message.contains("has no video objects")
+        }),
+        "expected empty-slide warning, got: {issues:?}"
+    );
+
+    // Incremental slide validation emits the same warning.
+    let mut inc = Course::from_json(HELLO).expect("hello");
+    let mut cache = inc.validate_cached();
+    inc.scenes[0].slides[0].player = Some(SlidePlayerOverrides {
+        next_requires: Some(NextRequirement::VideosWatched),
+        ..SlidePlayerOverrides::default()
+    });
+    let slide_id = inc.scenes[0].slides[0].id.clone();
+    assert!(inc.revalidate_slide(&slide_id, &mut cache));
+    assert!(
+        cache.issues().iter().any(|i| {
+            i.severity == Severity::Warning
+                && i.path.ends_with("/player/next_requires")
+                && i.message.contains("has no video objects")
+        }),
+        "incremental revalidate_slide should report warning on empty guarded slide: {:?}",
+        cache.issues()
+    );
+
+    // YouTube and Vimeo web objects warn naming the object.
+    for (id, url) in [
+        ("yt_obj", "https://www.youtube.com/embed/dQw4w9WgXcQ"),
+        ("vm_obj", "https://player.vimeo.com/video/123456"),
+    ] {
+        let mut wc = Course::from_json(HELLO).expect("hello");
+        wc.player.next_requires = NextRequirement::VideosWatched;
+        let obj: crate::Object = serde_json::from_value(serde_json::json!({
+            "id": id,
+            "name": id,
+            "kind": {
+                "type": "web",
+                "source": { "type": "url", "url": url }
+            },
+            "frame": { "x": 0.0, "y": 0.0, "w": 320.0, "h": 180.0 }
+        }))
+        .expect("web object");
+        assert!(matches!(
+            obj.kind,
+            ObjectKind::Web {
+                source: WebSource::Url { .. },
+                ..
+            }
+        ));
+        wc.scenes[0].slides[0].objects.push(obj);
+        let issues = wc.validate();
+        assert!(
+            issues.iter().any(|i| {
+                i.severity == Severity::Warning
+                    && i.message.contains(id)
+                    && i.message.contains(
+                        "Web videos (YouTube or Vimeo) cannot be tracked by 'When videos are watched' and will not hold Next."
+                    )
+            }),
+            "expected web video warning for {id}, got: {issues:?}"
+        );
+    }
+}
+
+#[test]
+fn m112_s3_videos_watched_warns_on_unstartable_video() {
+    use crate::{Action, Event, NextRequirement, Severity, Trigger};
+
+    let make_video = |extra: serde_json::Value| -> crate::Object {
+        let mut v = serde_json::json!({
+            "id": "v1",
+            "name": "Intro Video",
+            "kind": {
+                "type": "video",
+                "src": "assets/intro.mp4"
+            },
+            "frame": { "x": 0.0, "y": 0.0, "w": 320.0, "h": 180.0 }
+        });
+        if let Some(obj) = extra.as_object() {
+            for (k, val) in obj {
+                if k == "editor_hidden" {
+                    v[k] = val.clone();
+                } else if let Some(kind) = v.get_mut("kind").and_then(|k| k.as_object_mut()) {
+                    kind.insert(k.clone(), val.clone());
+                }
+            }
+        }
+        serde_json::from_value(v).expect("video object")
+    };
+
+    // Unstartable: no autoplay, no controls, no new_window, no play_media trigger -> warns.
+    let mut c = Course::from_json(HELLO).expect("hello");
+    c.player.next_requires = NextRequirement::VideosWatched;
+    c.scenes[0].slides[0]
+        .objects
+        .push(make_video(serde_json::json!({})));
+    let issues = c.validate();
+    assert!(
+        issues.iter().any(|i| {
+            i.severity == Severity::Warning
+                && i.message.contains("Intro Video")
+                && i.message.contains("cannot be started")
+        }),
+        "expected unstartable video warning, got: {issues:?}"
+    );
+
+    // Disabled play_media trigger still warns.
+    let mut disabled_trig = c.clone();
+    disabled_trig.scenes[0].slides[0].triggers.push(Trigger {
+        when: Event::TimelineStarts { layer: None },
+        condition: None,
+        action: Action::PlayMedia {
+            object: "v1".into(),
+        },
+        disabled: true,
+    });
+    assert!(
+        disabled_trig
+            .validate()
+            .iter()
+            .any(|i| i.severity == Severity::Warning && i.message.contains("cannot be started"))
+    );
+
+    // Any start mechanism suppresses the warning.
+    for extra in [
+        serde_json::json!({ "autoplay": true }),
+        serde_json::json!({ "controls": "always" }),
+        serde_json::json!({ "controls": "on_hover" }),
+        serde_json::json!({ "new_window": true }),
+        serde_json::json!({ "editor_hidden": true }),
+    ] {
+        let mut ok = Course::from_json(HELLO).expect("hello");
+        ok.player.next_requires = NextRequirement::VideosWatched;
+        ok.scenes[0].slides[0]
+            .objects
+            .push(make_video(extra.clone()));
+        let issues = ok.validate();
+        assert!(
+            !issues
+                .iter()
+                .any(|i| i.message.contains("cannot be started")),
+            "did not expect warning for {extra}: {issues:?}"
+        );
+    }
+
+    // Enabled play_media trigger suppresses the warning.
+    let mut with_trig = c.clone();
+    with_trig.scenes[0].slides[0].triggers.push(Trigger {
+        when: Event::TimelineStarts { layer: None },
+        condition: None,
+        action: Action::PlayMedia {
+            object: "v1".into(),
+        },
+        disabled: false,
+    });
+    assert!(
+        !with_trig
+            .validate()
+            .iter()
+            .any(|i| i.message.contains("cannot be started"))
+    );
+}

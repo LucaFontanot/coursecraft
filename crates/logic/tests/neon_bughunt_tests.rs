@@ -651,10 +651,12 @@ fn media_time_skips_cue_when_update_reaches_trim_end() {
     let _ = player.handle(&Input::MediaTime {
         object: "vid".to_owned(),
         at_ms: 4800.0,
+        duration_ms: None,
     });
     let _ = player.handle(&Input::MediaTime {
         object: "vid".to_owned(),
         at_ms: 5050.0,
+        duration_ms: None,
     });
 
     assert_eq!(

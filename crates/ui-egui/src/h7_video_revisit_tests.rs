@@ -127,6 +127,7 @@ fn preview_video_click_plays_pauses_fires_cues_keyboard_starts_and_no_placeholde
         let _ = player.handle(&coursecraft_logic::Input::MediaTime {
             object: "vid".to_owned(),
             at_ms: 600.0,
+            duration_ms: None,
         });
         assert_eq!(player.object_state("row1"), Some("active"));
         preview.state = Some(player.state().clone());

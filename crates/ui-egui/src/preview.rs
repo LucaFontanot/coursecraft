@@ -3185,7 +3185,7 @@ mod tests {
             preview.media.media_time_inputs(&player, 0).iter().any(|i| {
                 matches!(
                     i,
-                    Input::MediaTime { object, at_ms }
+                    Input::MediaTime { object, at_ms , ..}
                         if object == "vid1" && (*at_ms - 7_000.0).abs() < 1.0
                 )
             }),

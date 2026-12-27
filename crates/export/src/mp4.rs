@@ -549,6 +549,7 @@ impl<'a> Exporter<'a> {
             let effects = self.player.handle(&Input::MediaTime {
                 object,
                 at_ms: ms as f64,
+                duration_ms: None,
             });
             self.apply(&effects, media, t);
             if self.exit {

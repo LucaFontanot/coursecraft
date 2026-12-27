@@ -71,6 +71,7 @@ fn click_on_video_plays_pauses_and_fires_cues() {
     let cue_fx = player.handle(&Input::MediaTime {
         object: "vid".to_owned(),
         at_ms: 600.0,
+        duration_ms: None,
     });
     assert!(
         cue_fx.contains(&Effect::CueReached {
@@ -147,17 +148,20 @@ fn run_first_visit_to_end(player: &mut Player<'_>) {
     let _ = player.handle(&Input::MediaTime {
         object: "v_video".to_owned(),
         at_ms: 400.0,
+        duration_ms: None,
     });
     assert_eq!(player.object_state("v_row_neck"), Some("active"));
     let _ = player.handle(&Input::MediaTime {
         object: "v_video".to_owned(),
         at_ms: 4800.0,
+        duration_ms: None,
     });
     assert_eq!(player.object_state("v_row_neck"), Some("done"));
     assert_eq!(player.object_state("v_row_shoulder"), Some("active"));
     let _ = player.handle(&Input::MediaTime {
         object: "v_video".to_owned(),
         at_ms: 9200.0,
+        duration_ms: None,
     });
     assert_eq!(player.object_state("v_row_shoulder"), Some("done"));
     assert_eq!(player.object_state("v_row_twist"), Some("active"));
@@ -202,6 +206,7 @@ fn healthy_habits_video_slide_revisit_reset_keeps_cues_in_order_and_auto_shows_t
     let _ = reset_player.handle(&Input::MediaTime {
         object: "v_video".to_owned(),
         at_ms: 400.0,
+        duration_ms: None,
     });
     assert_eq!(reset_player.object_state("v_row_neck"), Some("active"));
     assert_eq!(reset_player.object_state("v_row_shoulder"), Some("normal"));
@@ -210,6 +215,7 @@ fn healthy_habits_video_slide_revisit_reset_keeps_cues_in_order_and_auto_shows_t
     let _ = reset_player.handle(&Input::MediaTime {
         object: "v_video".to_owned(),
         at_ms: 4800.0,
+        duration_ms: None,
     });
     assert_eq!(reset_player.object_state("v_row_neck"), Some("done"));
     assert_eq!(reset_player.object_state("v_row_shoulder"), Some("active"));
@@ -218,6 +224,7 @@ fn healthy_habits_video_slide_revisit_reset_keeps_cues_in_order_and_auto_shows_t
     let _ = reset_player.handle(&Input::MediaTime {
         object: "v_video".to_owned(),
         at_ms: 9200.0,
+        duration_ms: None,
     });
     assert_eq!(reset_player.object_state("v_row_shoulder"), Some("done"));
     assert_eq!(reset_player.object_state("v_row_twist"), Some("active"));

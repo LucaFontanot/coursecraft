@@ -1057,6 +1057,7 @@ fn player_click_and_keyboard_on_video_plays_pauses_and_fires_cues_without_placeh
         &coursecraft_logic::Input::MediaTime {
             object: "vid".to_owned(),
             at_ms: 600.0,
+            duration_ms: None,
         },
         None,
     );
@@ -4524,7 +4525,9 @@ fn m92_t4_player_video_controls_parity_play_seek_mute_and_dom_mirror() {
         .media_time_inputs(&playing.player, 0)
         .into_iter()
         .find_map(|i| match i {
-            Input::MediaTime { object, at_ms } if object == "vid1" => Some(at_ms.round() as u64),
+            Input::MediaTime { object, at_ms, .. } if object == "vid1" => {
+                Some(at_ms.round() as u64)
+            }
             _ => None,
         })
         .expect("expected MediaTime(7000) after VideoSeek");

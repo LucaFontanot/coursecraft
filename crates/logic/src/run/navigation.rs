@@ -151,6 +151,7 @@ impl<'c> Player<'c> {
         self.st.cue_layers.clear();
         self.st.muted_videos.clear();
         self.st.video_ended_once.clear();
+        self.st.video_watch_progress.clear();
         let bg_epoch = self.st.epoch;
         self.resume_background_paused_by_video_window(out);
         if self.st.exited || self.st.epoch != bg_epoch {
@@ -403,6 +404,7 @@ impl<'c> Player<'c> {
                 base_cue_layers: self.st.cue_layers.clone(),
                 base_muted_videos: self.st.muted_videos.clone(),
                 base_video_ended_once: self.st.video_ended_once.clone(),
+                base_video_watch_progress: self.st.video_watch_progress.clone(),
             };
             self.st.lightbox = Some(lb);
         } else {
@@ -568,6 +570,7 @@ impl<'c> Player<'c> {
         self.st.cue_layers.clear();
         self.st.muted_videos.clear();
         self.st.video_ended_once.clear();
+        self.st.video_watch_progress.clear();
         self.seed_cues(
             slide
                 .objects
@@ -661,6 +664,7 @@ impl<'c> Player<'c> {
         self.st.cue_layers = lb.base_cue_layers;
         self.st.muted_videos = lb.base_muted_videos;
         self.st.video_ended_once = lb.base_video_ended_once;
+        self.st.video_watch_progress = lb.base_video_watch_progress;
         self.check_intersections(&mut Queue::new());
         if resume_media {
             let epoch = self.st.epoch;

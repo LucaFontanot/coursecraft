@@ -4218,6 +4218,7 @@ mod tests {
         playing.player.handle(&Input::MediaTime {
             object: "vid".into(),
             at_ms: 600.0,
+            duration_ms: None,
         });
         assert_eq!(
             playing.player.media_state("vid"),

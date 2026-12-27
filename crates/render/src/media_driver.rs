@@ -1245,6 +1245,7 @@ impl MediaDriver {
                     inputs.push(Input::MediaTime {
                         object: object.clone(),
                         at_ms: report_pos as f64,
+                        duration_ms: None,
                     });
                 }
                 if sim_ended || trailing_end.is_some() {
@@ -2207,6 +2208,7 @@ mod tests {
             vec![Input::MediaTime {
                 object: "cut".to_owned(),
                 at_ms: 3100.0,
+                duration_ms: None,
             }],
             "a clip with cuts reports time even without a trim end or cues"
         );
@@ -2439,6 +2441,7 @@ mod tests {
                 Input::MediaTime {
                     object: "vid".to_owned(),
                     at_ms: 8000.0,
+                    duration_ms: None,
                 },
                 Input::MediaEnded {
                     object: "vid".to_owned(),

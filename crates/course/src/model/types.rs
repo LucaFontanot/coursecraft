@@ -38,6 +38,10 @@ pub const CHROME_STRINGS: &[(&str, &str)] = &[
     ("previousTooltip", "Previous (←)"),
     ("nextTooltip", "Next (→)"),
     ("nextLockedTooltip", "Complete this slide to continue"),
+    (
+        "nextLockedVideosTooltip",
+        "Watch all videos on this slide to continue",
+    ),
     ("submit", "Submit"),
     ("submitTooltip", "Submit your answer"),
     ("locked", "locked"),
@@ -1562,6 +1566,8 @@ pub enum NextRequirement {
     TimelineEnds,
     /// Next unlocks while the named true/false variable is true.
     Variable { name: String },
+    /// Next unlocks once every reachable video on the slide has been watched (or failed to load).
+    VideosWatched,
 }
 
 /// Per-slide player settings. Omitted from JSON when unset.

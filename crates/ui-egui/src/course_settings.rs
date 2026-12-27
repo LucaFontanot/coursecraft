@@ -123,6 +123,7 @@ pub fn next_rule_editor(
         Some(NextRequirement::Nothing) => crate::tl!("Always"),
         Some(NextRequirement::TimelineEnds) => crate::tl!("When the timeline ends"),
         Some(NextRequirement::Variable { .. }) => crate::tl!("When a variable is true"),
+        Some(NextRequirement::VideosWatched) => crate::tl!("When videos are watched"),
     };
     let first_variable = variables.first().cloned().unwrap_or_default();
     let mut chosen: Option<Option<NextRequirement>> = None;

@@ -3756,3 +3756,72 @@ fn m89_checkpoint_commits_without_finishing_and_finish_still_runs_once() {
         assert_eq!(api.calls.len(), before);
     }
 }
+
+#[test]
+fn m112_s3_lms_flushes_videos_watched_immediately() {
+    let json = serde_json::json!({
+        "schema_version": 1,
+        "id": "vg-lms",
+        "title": "Video Guard LMS",
+        "player": { "next_requires": { "kind": "videos_watched" } },
+        "scenes": [{
+            "id": "sc1",
+            "title": "Main",
+            "slides": [{
+                "id": "s1",
+                "title": "Watch",
+                "duration_ms": 5000,
+                "objects": [{
+                    "id": "v1",
+                    "kind": { "type": "video", "src": "assets/v1.mp4", "autoplay": true },
+                    "frame": { "x": 0.0, "y": 0.0, "w": 320.0, "h": 180.0 }
+                }]
+            }]
+        }]
+    });
+    let course = Course::from_json(&json.to_string()).expect("course");
+    let mut api = FakeApi::new();
+    let mut bridge = LmsBridge::new();
+    let _ = bridge.start(&mut api, &course);
+
+    let mut player = Player::new(&course).expect("player");
+    let start_fx = player.handle(&Input::Start);
+    bridge.after_input(&mut api, &course, player.state(), &start_fx, 0);
+    assert!(
+        api.get_value("cmi.suspend_data").starts_with("cc2:"),
+        "before watching any video, suspend_data stays cc2:"
+    );
+
+    // Watch through to completion using MediaTime (emits NO effects).
+    for t in [1000.0, 2000.0, 3000.0, 4000.0] {
+        let fx = player.handle(&Input::MediaTime {
+            object: "v1".into(),
+            at_ms: t,
+            duration_ms: Some(5000),
+        });
+        bridge.after_input(&mut api, &course, player.state(), &fx, t as u64);
+    }
+    let last_fx = player.handle(&Input::MediaTime {
+        object: "v1".into(),
+        at_ms: 4800.0,
+        duration_ms: Some(5000),
+    });
+    assert!(
+        last_fx.is_empty(),
+        "MediaTime completing watch emits no effects"
+    );
+    bridge.after_input(&mut api, &course, player.state(), &last_fx, 4800);
+
+    let suspend = api.get_value("cmi.suspend_data");
+    assert!(
+        suspend.starts_with("cc3:"),
+        "expected cc3: flushed immediately on watched mark, got: {suspend}"
+    );
+    let restored = coursecraft_logic::decode_suspend(&course, &suspend).expect("decode");
+    assert!(
+        restored
+            .videos_watched
+            .get("s1")
+            .is_some_and(|s| s.contains("v1"))
+    );
+}

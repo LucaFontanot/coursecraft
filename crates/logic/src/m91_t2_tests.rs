@@ -154,6 +154,7 @@ fn m91_t2_looping_audio_restarts_at_trim_start_without_media_ends() {
     let fx = player.handle(&Input::MediaTime {
         object: "aud1".into(),
         at_ms: 4000.0,
+        duration_ms: None,
     });
     assert!(fx.contains(&Effect::MediaSeek {
         object: "aud1".into(),

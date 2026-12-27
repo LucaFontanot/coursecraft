@@ -90,6 +90,11 @@ impl TraceSink<'_> {
     }
 }
 
+const VIDEO_FRONTIER_SLOP_MS: f64 = 250.0;
+const VIDEO_BASE_STEP_ALLOWANCE_MS: f64 = 1500.0;
+const VIDEO_END_TOLERANCE_MS: f64 = 500.0;
+const VIDEO_WALL_MARGIN_FACTOR: f64 = 1.1;
+
 fn cmp_op_symbol(op: CmpOp) -> &'static str {
     match op {
         CmpOp::Eq => "==",
@@ -595,6 +600,7 @@ impl<'c> Player<'c> {
                 self.start_background(out);
             }
             Input::Tick { ms } => {
+                self.advance_video_watch_wall(*ms);
                 let scaled = self.scale_tick(*ms);
                 self.tick(scaled, &mut q, out, trace.as_deref_mut(), &mut budget);
             }
@@ -715,12 +721,21 @@ impl<'c> Player<'c> {
                     return;
                 }
                 self.fire_final_cues_on_media_ended(object, &mut q, out);
+                self.record_video_watch_ended(object);
                 self.finish_media(object, &mut q);
             }
-            Input::MediaTime { object, at_ms } => {
-                if !self.media_time(object, *at_ms, &mut q, out) {
+            Input::MediaTime {
+                object,
+                at_ms,
+                duration_ms,
+            } => {
+                if !self.media_time(object, *at_ms, *duration_ms, &mut q, out) {
                     return;
                 }
+            }
+            Input::MediaFailed { object } => {
+                self.media_failed(object, out);
+                return;
             }
             Input::VideoPlayPause { object } => {
                 self.video_play_pause(object, out);
@@ -876,9 +891,18 @@ impl<'c> Player<'c> {
                     warn(out, "player navigation is turned off on this slide");
                     return;
                 }
-                if forward && !self.can_next() {
+                if forward && let Some(reason) = self.next_locked_reason() {
                     self.trace_block(&mut trace, None, crate::BlockReason::NextLocked);
-                    warn(out, "Next is locked until this slide is complete");
+                    let msg = match reason {
+                        crate::NextLockedReason::VideosWatched => {
+                            "Next is locked until all videos on this slide are watched"
+                        }
+                        crate::NextLockedReason::TimelineEnds
+                        | crate::NextLockedReason::Variable => {
+                            "Next is locked until this slide is complete"
+                        }
+                    };
+                    warn(out, msg);
                     return;
                 }
                 let target = if forward {
@@ -2211,10 +2235,11 @@ impl<'c> Player<'c> {
         &mut self,
         object: &str,
         at_ms: f64,
+        duration_ms: Option<u64>,
         q: &mut Queue,
         out: &mut Vec<Effect>,
     ) -> bool {
-        let (cues, loops, map): (&'c [Cue], bool, ClipMap) = {
+        let (cues, is_video, loops, map): (&'c [Cue], bool, bool, ClipMap) = {
             let Some(slide) = self.slide() else {
                 return false;
             };
@@ -2223,9 +2248,11 @@ impl<'c> Player<'c> {
                 return false;
             };
             match &obj.kind {
-                ObjectKind::Video { cues, .. } => (cues.as_slice(), false, clip_map_of(obj, None)),
+                ObjectKind::Video { cues, .. } => {
+                    (cues.as_slice(), true, false, clip_map_of(obj, duration_ms))
+                }
                 ObjectKind::Audio { loop_playback, .. } => {
-                    (&[], *loop_playback, clip_map_of(obj, None))
+                    (&[], false, *loop_playback, clip_map_of(obj, duration_ms))
                 }
                 _ => {
                     warn(out, format!("object {object:?} is not audio or video"));
@@ -2242,6 +2269,9 @@ impl<'c> Player<'c> {
         }
         if self.st.media_playback.get(object) != Some(&MediaPlaybackState::Playing) {
             return false;
+        }
+        if is_video {
+            self.record_video_watch_time(object, at_ms, &map);
         }
         // The effective end ends the clip exactly like a natural end, but
         // cues up to it fire first, even when this one report steps over
@@ -2583,6 +2613,7 @@ impl<'c> Player<'c> {
             return true;
         }
         let mut q = Queue::new();
+        self.record_video_watch_ended(object);
         self.finish_media(object, &mut q);
         self.process(&mut q, out, None);
         true
@@ -2689,6 +2720,11 @@ impl<'c> Player<'c> {
         self.st
             .media_playback
             .insert(object.to_owned(), MediaPlaybackState::Playing);
+        if held_cue.is_none() && fresh {
+            self.init_video_watch_fresh(object);
+        } else {
+            self.reset_video_watch_wall(object);
+        }
         out.push(Effect::Media {
             object: object.to_owned(),
             op: MediaOp::Play,
@@ -2792,6 +2828,20 @@ impl<'c> Player<'c> {
             None => clamped,
         };
         self.st.media_cut_seek.remove(object);
+        let clip_len = map.clip_length_ms().map(|len| len as f64);
+        let already_at_end = clip_len.is_some_and(|len| {
+            self.st
+                .video_watch_progress
+                .get(object)
+                .is_some_and(|entry| entry.furthest_clip_ms + VIDEO_END_TOLERANCE_MS >= len)
+        });
+        let target_clip_ms = map
+            .file_to_clip_snapped_ms(snapped)
+            .map(|ms| ms as f64)
+            .or(clip_len);
+        if let Some(target_clip) = target_clip_ms {
+            self.record_video_watch_seek(object, target_clip, clip_len);
+        }
         self.seek_cue_position(object, snapped as f64);
         if self.st.media_playback.get(object) == Some(&MediaPlaybackState::PausedAtCue) {
             self.st
@@ -2809,6 +2859,13 @@ impl<'c> Player<'c> {
         });
         let at_effective_end = map.effective_end_ms().is_some_and(|end| snapped >= end);
         if at_effective_end {
+            if already_at_end && let Some(slide_id) = self.slide().map(|s| s.id.clone()) {
+                self.st
+                    .videos_watched
+                    .entry(slide_id)
+                    .or_default()
+                    .insert(object.to_owned());
+            }
             if self.st.video_ended_once.insert(object.to_owned()) {
                 if self.st.media_playback.get(object) == Some(&MediaPlaybackState::Playing) {
                     out.push(Effect::Media {
@@ -4311,6 +4368,7 @@ impl<'c> Player<'c> {
         self.st
             .media_playback
             .insert(id.to_owned(), MediaPlaybackState::Playing);
+        self.init_video_watch_fresh(id);
         out.push(Effect::Media {
             object: id.to_owned(),
             op: MediaOp::Play,
@@ -5781,6 +5839,7 @@ impl<'c> Player<'c> {
         self.st
             .media_playback
             .insert(object.to_owned(), MediaPlaybackState::Playing);
+        self.init_video_watch_fresh(object);
         out.push(Effect::Media {
             object: object.to_owned(),
             op: MediaOp::Play,
@@ -6203,6 +6262,204 @@ impl<'c> Player<'c> {
             }
             if is_lottie {
                 self.st.media_clocks.insert(obj.id.clone(), offset);
+            }
+        }
+        // Any slide-timeline seek on a video updates its contiguous watch
+        // frontier so scrubbing the slide seekbar forward never bypasses
+        // `NextRequirement::VideosWatched`.
+        for obj in objects {
+            if !matches!(obj.kind, ObjectKind::Video { .. }) {
+                continue;
+            }
+            let tracked = self.st.media_playback.contains_key(&obj.id)
+                || self.st.video_watch_progress.contains_key(&obj.id);
+            let past_start = position > obj.timing.start_ms;
+            if tracked || past_start {
+                let map = clip_map_of(obj, None);
+                let clip_len = map.clip_length_ms().map(|len| len as f64);
+                let clip_elapsed = u64::from(position.saturating_sub(obj.timing.start_ms)) as f64;
+                self.record_video_watch_seek(&obj.id, clip_elapsed, clip_len);
+            }
+        }
+    }
+
+    fn advance_video_watch_wall(&mut self, wall_ms: u32) {
+        if wall_ms == 0 || self.st.reviewing_from.is_some() {
+            return;
+        }
+        let dt = f64::from(wall_ms);
+        for (id, state) in &self.st.media_playback {
+            if *state == MediaPlaybackState::Playing
+                && let Some(entry) = self.st.video_watch_progress.get_mut(id)
+            {
+                entry.wall_since_report_ms += dt;
+            }
+        }
+    }
+
+    fn reset_video_watch_wall(&mut self, object: &str) {
+        if let Some(entry) = self.st.video_watch_progress.get_mut(object) {
+            entry.wall_since_report_ms = 0.0;
+        }
+    }
+
+    fn init_video_watch_fresh(&mut self, object: &str) {
+        let is_video = self
+            .slide()
+            .and_then(|s| s.object(object))
+            .is_some_and(|(obj, _)| matches!(obj.kind, ObjectKind::Video { .. }));
+        if !is_video {
+            return;
+        }
+        let entry = self
+            .st
+            .video_watch_progress
+            .entry(object.to_owned())
+            .or_default();
+        entry.at_frontier = true;
+        entry.last_clip_ms = None;
+        entry.wall_since_report_ms = 0.0;
+    }
+
+    fn record_video_watch_seek(
+        &mut self,
+        object: &str,
+        target_clip_ms: f64,
+        clip_len_ms: Option<f64>,
+    ) {
+        let entry = self
+            .st
+            .video_watch_progress
+            .entry(object.to_owned())
+            .or_insert_with(|| crate::VideoWatchProgress {
+                at_frontier: true,
+                ..crate::VideoWatchProgress::default()
+            });
+        if let Some(len) = clip_len_ms {
+            entry.known_clip_len_ms = Some(len);
+        }
+        if target_clip_ms.is_finite() && target_clip_ms >= 0.0 {
+            entry.at_frontier = target_clip_ms <= entry.furthest_clip_ms + VIDEO_FRONTIER_SLOP_MS;
+            entry.last_clip_ms = Some(target_clip_ms);
+        }
+        entry.wall_since_report_ms = 0.0;
+    }
+
+    fn record_video_watch_time(&mut self, object: &str, at_ms: f64, map: &ClipMap) {
+        let Some(slide_id) = self.slide().map(|s| s.id.clone()) else {
+            return;
+        };
+        let clip_len = map.clip_length_ms().map(|len| len as f64);
+        let clip_ms = match map.file_to_clip_f64(at_ms) {
+            Some(c) => c,
+            None => {
+                if map
+                    .effective_end_ms()
+                    .is_some_and(|end| at_ms >= end as f64)
+                {
+                    let Some(len) = clip_len else {
+                        return;
+                    };
+                    len
+                } else {
+                    // Inside a removed cut or before trim start; do not break frontier.
+                    return;
+                }
+            }
+        };
+        let raw_speed = f64::from(self.speed());
+        let fixed_allowance = VIDEO_BASE_STEP_ALLOWANCE_MS * raw_speed.max(1.0);
+        let entry = self
+            .st
+            .video_watch_progress
+            .entry(object.to_owned())
+            .or_insert_with(|| crate::VideoWatchProgress {
+                at_frontier: true,
+                ..crate::VideoWatchProgress::default()
+            });
+        if let Some(len) = clip_len {
+            entry.known_clip_len_ms = Some(len);
+        }
+        let wall_allowance = entry.wall_since_report_ms * raw_speed * VIDEO_WALL_MARGIN_FACTOR
+            + VIDEO_FRONTIER_SLOP_MS;
+        let step_allowance = fixed_allowance.max(wall_allowance);
+        if clip_ms <= entry.furthest_clip_ms + VIDEO_FRONTIER_SLOP_MS {
+            entry.at_frontier = true;
+            if clip_ms > entry.furthest_clip_ms {
+                entry.furthest_clip_ms = clip_ms;
+            }
+        } else if entry.at_frontier && (clip_ms - entry.furthest_clip_ms) <= step_allowance {
+            entry.furthest_clip_ms = clip_ms;
+        } else {
+            entry.at_frontier = false;
+        }
+        entry.last_clip_ms = Some(clip_ms);
+        entry.wall_since_report_ms = 0.0;
+        let watched = entry.known_clip_len_ms.is_some_and(|len| {
+            len == 0.0 || entry.furthest_clip_ms + VIDEO_END_TOLERANCE_MS >= len
+        });
+        if watched {
+            self.st
+                .videos_watched
+                .entry(slide_id)
+                .or_default()
+                .insert(object.to_owned());
+        }
+    }
+
+    fn record_video_watch_ended(&mut self, object: &str) {
+        let Some(slide_id) = self.slide().and_then(|s| {
+            let (obj, _) = s.object(object)?;
+            matches!(obj.kind, ObjectKind::Video { .. }).then(|| s.id.clone())
+        }) else {
+            return;
+        };
+        let raw_speed = f64::from(self.speed());
+        let fixed_allowance = VIDEO_BASE_STEP_ALLOWANCE_MS * raw_speed.max(1.0);
+        let watched = self
+            .st
+            .video_watch_progress
+            .get(object)
+            .is_some_and(|entry| {
+                if !entry.at_frontier {
+                    return false;
+                }
+                let wall_allowance =
+                    entry.wall_since_report_ms * raw_speed * VIDEO_WALL_MARGIN_FACTOR
+                        + VIDEO_FRONTIER_SLOP_MS;
+                let step_allowance = fixed_allowance.max(wall_allowance);
+                entry
+                    .known_clip_len_ms
+                    .is_none_or(|len| entry.furthest_clip_ms + step_allowance >= len)
+            });
+        if watched {
+            self.st
+                .videos_watched
+                .entry(slide_id)
+                .or_default()
+                .insert(object.to_owned());
+        }
+    }
+
+    fn media_failed(&mut self, object: &str, out: &mut Vec<Effect>) {
+        if object == BACKGROUND_AUDIO_ID {
+            return;
+        }
+        let Some(slide) = self.slide() else {
+            return;
+        };
+        match slide.object(object) {
+            Some((obj, _)) if matches!(obj.kind, ObjectKind::Video { .. }) => {
+                let slide_id = slide.id.clone();
+                self.st
+                    .video_guard_failed
+                    .entry(slide_id)
+                    .or_default()
+                    .insert(object.to_owned());
+            }
+            Some(_) => {}
+            None => {
+                warn(out, format!("media object {object:?} does not exist"));
             }
         }
     }

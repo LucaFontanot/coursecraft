@@ -3267,6 +3267,7 @@ mod media_driver {
             vec![Input::MediaTime {
                 object: "trimmed".to_owned(),
                 at_ms: 1500.0,
+                duration_ms: None,
             }],
             "only the object with a trim end is reported"
         );
@@ -9840,12 +9841,13 @@ fn desktop_cue_simulation_uses_the_same_media_time_input_as_the_web() {
         assert!(!inputs.is_empty(), "the simulated clock keeps reporting");
         for input in inputs {
             let at_ms = match &input {
-                Input::MediaTime { object, at_ms } if object == "vid" => *at_ms,
+                Input::MediaTime { object, at_ms, .. } if object == "vid" => *at_ms,
                 other => panic!("unexpected input {other:?}"),
             };
             let web_effects = web.handle(&Input::MediaTime {
                 object: "vid".into(),
                 at_ms,
+                duration_ms: None,
             });
             let preview_effects = preview.handle(&input);
             assert_eq!(web_effects, preview_effects);
@@ -10131,7 +10133,7 @@ fn desktop_fallback_when_decoding_fails_still_drives_cues() {
         assert!(!inputs.is_empty(), "the fallback clock keeps reporting");
         for input in inputs {
             let at_ms = match &input {
-                Input::MediaTime { object, at_ms } if object == "vid" => *at_ms,
+                Input::MediaTime { object, at_ms, .. } if object == "vid" => *at_ms,
                 other => panic!("unexpected input {other:?}"),
             };
             let _ = at_ms;

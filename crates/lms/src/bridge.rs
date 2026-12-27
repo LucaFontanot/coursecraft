@@ -515,6 +515,7 @@ pub struct LmsBridge {
     lms_status_override: Option<LmsStatus>,
     active: bool,
     last_suspend: Option<String>,
+    last_watched_count: usize,
     finished: bool,
     completed: bool,
     ever_completed: bool,
@@ -530,6 +531,14 @@ pub struct LmsBridge {
     slide_entered_ms: Option<u64>,
     /// The learner's clock, for the time of each answer; set by the host.
     clock: Option<WallClock>,
+}
+
+fn watched_count(state: &PlayerState) -> usize {
+    state
+        .videos_watched
+        .values()
+        .map(std::collections::BTreeSet::len)
+        .sum()
 }
 
 /// When an answer was given, for its interaction record.
@@ -683,6 +692,7 @@ impl LmsBridge {
         let suspend_data = api.get_value(self.mapping.suspend_key);
         if suspend_data.is_empty() {
             self.last_suspend = None;
+            self.last_watched_count = 0;
             (
                 StartPlan {
                     resume: None,
@@ -697,6 +707,7 @@ impl LmsBridge {
                         warnings.push(report.to_string());
                     }
                     self.last_suspend = Some(suspend_data);
+                    self.last_watched_count = watched_count(&state);
                     (
                         StartPlan {
                             resume: Some(state),
@@ -707,6 +718,7 @@ impl LmsBridge {
                 }
                 Err(err) => {
                     self.last_suspend = None;
+                    self.last_watched_count = 0;
                     warnings.push(format!("failed to decode suspend_data: {err}"));
                     (
                         StartPlan {
@@ -843,8 +855,13 @@ impl LmsBridge {
             }
         }
 
+        let current_watched = watched_count(state);
+        if current_watched != self.last_watched_count {
+            durable_changed = true;
+        }
         if durable_changed {
             self.write_suspend_data(api, course, state, &mut warnings);
+            self.last_watched_count = current_watched;
         }
 
         if should_finish {
