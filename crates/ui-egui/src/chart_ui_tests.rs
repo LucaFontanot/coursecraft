@@ -446,3 +446,37 @@ fn the_data_window_and_the_paste_command_read_the_same() {
         assert_eq!(stored, shown, "{text:?}");
     }
 }
+
+#[test]
+fn a_slice_given_back_to_the_theme_stays_so_after_the_open_data_window_applies() {
+    let mut h = with_chart();
+    let id = h.editor.selection.object.clone().expect("chart");
+    let slide = h.editor.selection.slide.clone();
+    let at = |more: serde_json::Value| {
+        let mut params = serde_json::json!({ "slide": slide, "object": id });
+        for (key, value) in more.as_object().expect("params") {
+            params[key] = value.clone();
+        }
+        params
+    };
+    let all_automatic = at(serde_json::json!({ "series": 0, "color": "auto" }));
+    let slice = |color: &str| at(serde_json::json!({ "series": 0, "point": 1, "color": color }));
+    h.editor.run(
+        "chart.set_options",
+        at(serde_json::json!({ "chart_kind": "pie" })),
+    );
+    h.editor.run("chart.set_series_color", all_automatic);
+    h.editor.run("chart.set_series_color", slice("#AA0000"));
+    crate::chart_data::open(&mut h.editor, &slide, &id);
+    frames(&mut h, 2);
+    grid(&h);
+    // Something typed keeps the window from being read anew.
+    let state = h.editor.ui.chart_data.as_mut().expect("window");
+    state.dirty = true;
+    h.editor.run("chart.set_series_color", slice("auto"));
+    frames(&mut h, 2);
+    let params = grid(&h).to_command_params().expect("valid");
+    assert_eq!(params["series"][0]["point_colors"], serde_json::json!([]));
+    h.editor.run("chart.set_data", params);
+    assert!(chart(&h).2[0].point_colors.is_empty());
+}

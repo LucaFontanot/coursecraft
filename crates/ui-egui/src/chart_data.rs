@@ -383,12 +383,13 @@ impl ChartDataEditor {
         for (i, dst) in self.series.iter_mut().enumerate() {
             if let Some(src) = series.get(i) {
                 dst.color = src.color.clone();
-                if !src.point_colors.is_empty() {
-                    let mut pts: Vec<Option<Color>> =
-                        src.point_colors.iter().take(cat_len).cloned().collect();
+                // Also when the list is empty now, so that no old colour comes back.
+                let mut pts: Vec<Option<Color>> =
+                    src.point_colors.iter().take(cat_len).cloned().collect();
+                if !pts.is_empty() {
                     fill_point_colors(&mut pts, src.color.as_ref(), cat_len, theme);
-                    dst.point_colors = pts;
                 }
+                dst.point_colors = pts;
             }
         }
     }
@@ -687,11 +688,10 @@ impl ChartDataEditor {
             obj.insert("name".to_owned(), json!(s.name));
             obj.insert("values".to_owned(), json!(values));
             obj.insert("color".to_owned(), json!(color_param(s.color.as_ref())));
-            if !s.point_colors.is_empty() {
-                let mut pts = s.point_colors.clone();
-                pts.truncate(cat_len);
-                obj.insert("point_colors".to_owned(), json!(pts));
-            }
+            // Sent when empty too: a list left out keeps the one the course has.
+            let mut pts = s.point_colors.clone();
+            pts.truncate(cat_len);
+            obj.insert("point_colors".to_owned(), json!(pts));
             series_json.push(serde_json::Value::Object(obj));
         }
         Some(json!({

@@ -1309,16 +1309,46 @@ fn extract_chart_values(
     (values, format_code)
 }
 
-/// The theme slot Office gives series or slice `index` when nobody chooses a colour.
-fn is_default_color(holder: &XmlNode, index: usize) -> bool {
-    let slot = holder
+/// How Office changes the six accents each time it goes round them again, in thousandths
+/// of a percent.
+const ACCENT_ROUNDS: [&[(&str, u32)]; 9] = [
+    &[],
+    &[("lumMod", 60_000)],
+    &[("lumMod", 80_000), ("lumOff", 20_000)],
+    &[("lumMod", 80_000)],
+    &[("lumMod", 60_000), ("lumOff", 40_000)],
+    &[("lumMod", 50_000)],
+    &[("lumMod", 70_000), ("lumOff", 30_000)],
+    &[("lumMod", 70_000)],
+    &[("lumMod", 50_000), ("lumOff", 50_000)],
+];
+
+/// Whether series or slice `index` has the theme colour Office gives it when nobody
+/// chooses one. Any other shade of the same accent is the author's.
+pub(crate) fn is_default_color(holder: &XmlNode, index: usize) -> bool {
+    let Some(color) = holder
         .child("solidFill")
         .and_then(|fill| fill.child("schemeClr"))
-        .and_then(|color| color.attr("val"));
-    // Past the sixth the same accents come back, lighter or darker.
-    slot.and_then(|slot| slot.strip_prefix("accent"))
-        .and_then(|number| number.parse::<usize>().ok())
-        == Some((index % 6).saturating_add(1))
+    else {
+        return false;
+    };
+    let accent = color
+        .attr("val")
+        .and_then(|slot| slot.strip_prefix("accent"))
+        .and_then(|number| number.parse::<usize>().ok());
+    let round = ACCENT_ROUNDS
+        .get((index / 6) % ACCENT_ROUNDS.len())
+        .copied()
+        .unwrap_or_default();
+    accent == Some((index % 6).saturating_add(1))
+        && color.children.len() == round.len()
+        && round.iter().all(|(name, amount)| {
+            color
+                .child(name)
+                .and_then(|change| change.attr("val"))
+                .and_then(|value| value.trim().parse::<u32>().ok())
+                == Some(*amount)
+        })
 }
 
 /// The colour an author gave a series or slice. None when the file has none, or only the

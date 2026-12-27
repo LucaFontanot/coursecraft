@@ -165,18 +165,18 @@ fn a_point_language_reads_commas_as_thousands_only_when_all_are() {
     let data = parse_chart_cells("2024,500\n2025,600", false).expect("data");
     assert_eq!(data.categories, ["2024", "2025"]);
     assert_eq!(data.series[0].values, [Some(500.0), Some(600.0)]);
-    for text in ["1,2\n3,4", "1,234\n5,67", "1,234\n5,678\n9,10,11"] {
+    for text in ["1,2\n5,4", "1,234\n5,67", "1,234\n5,678\n9,10,11"] {
         let data = parse_chart_cells(text, false).expect("data");
-        assert!(data.series.len() > 1, "{text:?}");
+        assert_eq!(data.categories[..2], ["1", "5"], "{text:?}");
     }
 }
 
 #[test]
 fn values_the_size_of_a_year_stay_values() {
     // Neither rising nor falling.
-    let data = parse_chart_cells("A\tB\n1950\t5\n2010\t6\n1990\t7", false).expect("data");
-    assert_eq!(data.series.len(), 2);
-    assert_eq!(data.categories, ["1", "2", "3"]);
+    let data = parse_chart_cells("A\t1950\t2010\t1990\nB\t5\t6\t7", false).expect("data");
+    assert_eq!(data.series[1].values, [Some(2010.0), Some(6.0)]);
+    assert_eq!(data.categories, ["A", "B"]);
     let data = parse_chart_cells("North\t2010\t1990\t2050\nSouth\t3\t4\t5", false).expect("data");
     assert_eq!(data.categories, ["North", "South"]);
     // One alone is no run of years.
@@ -670,17 +670,67 @@ fn a_legend_without_room_is_a_warning() {
 }
 
 #[test]
-fn numbers_down_the_side_name_the_rows_only_as_years_or_steps() {
-    for (text, categories, series) in [
-        ("1\t5\n2\t7", ["1", "2"], 1),
-        ("Age\tCount\n10\t5\n20\t7\n30\t9", ["10", "20"], 1),
-        ("10\t5\n30\t7", ["1", "2"], 2),
-        ("4\t5\n4\t7\n4\t9", ["1", "2"], 2),
+fn the_first_of_two_columns_names_the_rows_also_when_it_holds_numbers() {
+    for (text, categories) in [
+        ("1\t5\n2\t7", ["1", "2"]),
+        ("Age\tCount\n18\t5\n25\t7\n31\t9", ["18", "25"]),
+        ("10\t5\n30\t7", ["10", "30"]),
+        ("A\tB\n1950\t5\n2010\t6\n1990\t7", ["1950", "2010"]),
     ] {
         let data = parse_chart_cells(text, false).expect("data");
         assert_eq!(data.categories[..2], categories, "{text:?}");
-        assert_eq!(data.series.len(), series, "{text:?}");
+        assert_eq!(data.series.len(), 1, "{text:?}");
     }
+}
+
+#[test]
+fn names_parted_by_commas_make_a_table_in_every_language() {
+    for (text, categories, name, values) in [
+        (
+            "Month,Sales\n1,100\n2,200\n3,300",
+            ["1", "2"],
+            "Sales",
+            [100.0, 200.0],
+        ),
+        (
+            "Year,Sales\n2023,100\n2024,120",
+            ["2023", "2024"],
+            "Sales",
+            [100.0, 120.0],
+        ),
+        (
+            "Year,Sales\r\n2023,\"1,5\"\r\n2024,2\r\n",
+            ["2023", "2024"],
+            "Sales",
+            [1.5, 2.0],
+        ),
+    ] {
+        for comma in [false, true] {
+            if !comma && text.contains('"') {
+                continue;
+            }
+            let data = parse_chart_cells(text, comma).expect("data");
+            assert_eq!(data.series.len(), 1, "{text:?}");
+            assert_eq!(data.categories[..2], categories, "{text:?}");
+            assert_eq!(data.series[0].name, name);
+            assert_eq!(data.series[0].values[..2], values.map(Some), "{text:?}");
+        }
+    }
+}
+
+#[test]
+fn a_quoted_name_with_a_line_break_stays_over_its_column() {
+    let data = parse_chart_cells("\"Sales\nEU\"\n12,5\n13,7", true).expect("data");
+    assert_eq!(data.series.len(), 1);
+    assert_eq!(data.series[0].name, "Sales EU");
+    assert_eq!(data.series[0].values, [Some(12.5), Some(13.7)]);
+}
+
+#[test]
+fn blank_rows_of_a_block_keep_their_place_beside_a_quoted_cell() {
+    let block = crate::read_chart_block("1\n\n\"2\"\n\n", false, false, false);
+    let cells: Vec<&str> = block.iter().map(|row| row[0].0.as_str()).collect();
+    assert_eq!(cells, ["1", "", "2"]);
 }
 
 #[test]

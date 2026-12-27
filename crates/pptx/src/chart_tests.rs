@@ -562,3 +562,56 @@ fn bold_and_italic_come_from_the_text_of_the_whole_chart() {
     assert_eq!(look(r#"b="1""#), (true, false));
     assert_eq!(look(r#"b="0" i="1""#), (false, true));
 }
+
+#[test]
+fn only_the_shade_office_picks_itself_is_an_automatic_colour() {
+    let fill = |accent: usize, changes: &str| {
+        crate::xml_tree::parse_xml_tree(&format!(
+            r#"<c:spPr xmlns:c="c" xmlns:a="a"><a:solidFill><a:schemeClr val="accent{accent}">{changes}</a:schemeClr></a:solidFill></c:spPr>"#
+        ), "fill", 16)
+        .expect("a fill")
+    };
+    let half = r#"<a:lumMod val="50000"/>"#;
+    let seventh = r#"<a:lumMod val="60000"/>"#;
+    let thirteenth = r#"<a:lumMod val="80000"/><a:lumOff val="20000"/>"#;
+    for (index, accent, changes, automatic) in [
+        (0, 1, "", true),
+        (5, 6, "", true),
+        (0, 1, half, false),
+        (1, 1, "", false),
+        (0, 1, seventh, false),
+        (6, 1, seventh, true),
+        (6, 1, half, false),
+        (12, 1, thirteenth, true),
+        (12, 1, seventh, false),
+    ] {
+        assert_eq!(
+            crate::charts::is_default_color(&fill(accent, changes), index),
+            automatic,
+            "{index} accent{accent} {changes}"
+        );
+    }
+}
+
+#[test]
+fn a_darker_accent_an_author_chose_stays_on_series_and_slices() {
+    let darker = r#"<a:solidFill><a:schemeClr val="accent1"><a:lumMod val="50000"/></a:schemeClr></a:solidFill>"#;
+    let on_series = format!("<c:spPr>{darker}</c:spPr>");
+    let on_slice = format!(r#"<c:dPt><c:idx val="0"/><c:spPr>{darker}</c:spPr></c:dPt>"#);
+    let bars = import(&part(
+        &format!(
+            r#"<c:barChart><c:barDir val="col"/>{}</c:barChart>"#,
+            series("A", &["1", "2", "3"], &on_series)
+        ),
+        "",
+    ));
+    assert!(chart(&bars).series[0].color.is_some());
+    let pie = import(&part(
+        &format!(
+            "<c:pieChart>{}</c:pieChart>",
+            series("A", &["1", "2", "3"], &on_slice)
+        ),
+        "",
+    ));
+    assert!(chart(&pie).series[0].point_colors[0].is_some());
+}

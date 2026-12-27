@@ -605,6 +605,14 @@ fn detect_delimiter(text: &str) -> Option<char> {
 /// Parse RFC-4180 records with support for quoted newlines, escaped quotes (`""`),
 /// tabs/commas/semicolons, and spaces before opening quotes.
 fn parse_delimited_records(text: &str, delim: Option<char>) -> Vec<Vec<String>> {
+    let mut rows = delimited_records(text, delim);
+    // Drop completely blank rows (e.g. trailing newlines).
+    rows.retain(|r| r.iter().any(|c| !c.trim().is_empty()));
+    rows
+}
+
+/// The records of [`parse_delimited_records`] with the blank ones in their places.
+fn delimited_records(text: &str, delim: Option<char>) -> Vec<Vec<String>> {
     #[derive(Clone, Copy, PartialEq, Eq)]
     enum State {
         FieldStart,
@@ -640,10 +648,8 @@ fn parse_delimited_records(text: &str, delim: Option<char>) -> Vec<Vec<String>> 
                     was_quoted = false;
                 } else if ch == '\n' {
                     pending_ws.clear();
-                    if !row.is_empty() {
-                        row.push(String::new());
-                        rows.push(std::mem::take(&mut row));
-                    }
+                    row.push(String::new());
+                    rows.push(std::mem::take(&mut row));
                     was_quoted = false;
                 } else {
                     cur.push_str(&pending_ws);
@@ -717,8 +723,6 @@ fn parse_delimited_records(text: &str, delim: Option<char>) -> Vec<Vec<String>> 
         rows.push(row);
     }
 
-    // Drop completely blank rows (e.g. trailing newlines).
-    rows.retain(|r| r.iter().any(|c| !c.trim().is_empty()));
     rows
 }
 
@@ -732,6 +736,10 @@ fn single_column(text: &str, decimal_comma: bool) -> Option<Vec<Vec<String>>> {
         return None;
     }
     let number = |text: &str| parse_chart_number(text, decimal_comma).is_some();
+    let text = &name_on_one_line(text);
+    if commas_name_columns(text) && text.lines().next().is_some_and(|line| !number(line)) {
+        return None;
+    }
     // One row for the name, and one more to notice that the paste is too long.
     let lines: Vec<&str> = text
         .lines()
@@ -761,6 +769,50 @@ fn single_column(text: &str, decimal_comma: bool) -> Option<Vec<Vec<String>>> {
         }
     }
     (numbers > others).then(|| lines.iter().map(|line| vec![(*line).to_owned()]).collect())
+}
+
+/// Copied text whose first cell, when quoted, has no line break left in it.
+fn name_on_one_line(text: &str) -> std::borrow::Cow<'_, str> {
+    let text = text.trim_start();
+    let mut inside = false;
+    // A doubled quote closes the cell and opens it again.
+    let end = text.char_indices().find_map(|(at, c)| {
+        inside ^= c == '"';
+        (!inside).then_some(at)
+    });
+    match end.map(|end| text.split_at(end)) {
+        Some((name, rest)) if name.contains('\n') => (name.replace('\n', " ") + rest).into(),
+        _ => text.into(),
+    }
+}
+
+/// Whether the first line names columns: commas part it into two cells or more, and
+/// every other line into as many. A quoted cell, or a comma before a space, belongs to
+/// one name.
+fn commas_name_columns(text: &str) -> bool {
+    let cells = |line: &str| {
+        let mut quoted = false;
+        line.chars()
+            .filter(|c| {
+                quoted ^= *c == '"';
+                *c == ',' && !quoted
+            })
+            .count()
+    };
+    let mut lines = text
+        .lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty())
+        .take(CHART_MAX_CATEGORIES.saturating_add(2));
+    let Some(first) = lines.next() else {
+        return false;
+    };
+    let parted = cells(first);
+    let mut lines = lines.peekable();
+    parted > 0
+        && !first.contains(", ")
+        && lines.peek().is_some()
+        && lines.all(|line| cells(line) == parted)
 }
 
 /// A copied line without the quotes around it, when it is one quoted cell.
@@ -848,30 +900,15 @@ fn are_years<'a>(cells: impl Iterator<Item = &'a String>) -> bool {
             || cells.windows(2).all(|pair| pair.first() > pair.last()))
 }
 
-/// Whether cells are the steps of a scale, such as 1, 2, 3 or 10, 20, 30: whole numbers
-/// that rise evenly. Of two cells alone only neighbours such as 1 and 2 are.
-fn are_steps<'a>(cells: impl Iterator<Item = &'a String>) -> bool {
-    let cells: Option<Vec<u32>> = cells.map(|cell| cell.trim().parse().ok()).collect();
-    let steps: Vec<Option<u32>> = cells
-        .unwrap_or_default()
-        .windows(2)
-        .map(|pair| pair.last()?.checked_sub(*pair.first()?))
-        .collect();
-    let Some(Some(first)) = steps.first().copied() else {
-        return false;
-    };
-    first > 0 && steps.iter().all(|step| *step == Some(first)) && (first == 1 || steps.len() > 1)
-}
-
 /// Read copied cells (TSV, CSV or text parted by semicolons) as the data window shows
 /// them. The first row names the series when it holds words, or years over other numbers.
-/// The first column names the categories, unless it holds numbers that are neither years
-/// nor the steps of a scale: then it is a series too, and nothing names the rows.
+/// The first of two or more columns names the categories, also when it holds numbers. One
+/// column alone is a series, and nothing names the rows.
 #[must_use]
 pub fn read_chart_cells(text: &str, decimal_comma: bool) -> ChartCells {
     let cleaned = clean_lines(text);
     let column = single_column(&cleaned, decimal_comma);
-    let single = column.is_some();
+    let names_column = column.is_none();
     let rows =
         column.unwrap_or_else(|| parse_delimited_records(&cleaned, detect_delimiter(&cleaned)));
     let Some(width) = rows.iter().map(Vec::len).max().filter(|width| *width > 0) else {
@@ -886,21 +923,11 @@ pub fn read_chart_cells(text: &str, decimal_comma: bool) -> ChartCells {
             .chain(rows.first().filter(|_| rows.len() == 1))
             .filter_map(|row| row.first())
     };
-    // The first cell of the first row may be a number too, or a word over the others.
-    let side = || {
-        rows.first()
-            .and_then(|row| row.first())
-            .filter(|cell| rows.len() > 1 && is_number(cell))
-            .into_iter()
-            .chain(below())
-    };
     let corner_empty = rows
         .first()
         .and_then(|row| row.first())
         .is_some_and(|cell| cell.trim().is_empty());
     let words_below = below().any(|cell| !cell.trim().is_empty() && !is_number(cell));
-    let names_column = !single
-        && (width == 1 || corner_empty || words_below || are_years(side()) || are_steps(side()));
     let first_value = usize::from(names_column);
 
     let decimal_comma_mode = reads_decimal_comma(
@@ -1005,7 +1032,7 @@ pub fn read_chart_block(
 ) -> Vec<Vec<(String, bool)>> {
     let cleaned = clean_lines(text);
     let lines: Vec<Vec<String>> = if cleaned.contains('"') {
-        parse_delimited_records(&cleaned, Some('\t'))
+        delimited_records(cleaned.trim_end_matches('\n'), Some('\t'))
     } else {
         // Blank rows keep their place, so only the line ends at the bottom go.
         cleaned
