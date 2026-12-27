@@ -154,8 +154,8 @@ pub use retheme::{
 };
 pub use theme_pack::{
     MAX_PACK_MASTERS, MAX_PACK_TEMPLATES, MAX_PACK_VARIANTS, PACK_FORMAT_VERSION, PackColors,
-    PackDescription, PackVariant, pack_variant_issues, theme_pack_course_issues,
-    theme_pack_media_keys,
+    PackDescription, PackVariant, is_plain_link_url, pack_variant_issues, shown_plainly,
+    theme_pack_course_issues, theme_pack_media_keys,
 };
 pub use transcript::{
     MAX_TRANSCRIPT_BYTES, MAX_TRANSCRIPT_WORDS, MAX_WORD_CHARS, SentenceSpan,
