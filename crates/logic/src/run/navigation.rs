@@ -214,6 +214,8 @@ impl<'c> Player<'c> {
             });
         if slide.revisit == RevisitMode::Reset {
             seed_slide_states(slide, states);
+            let slide_id = slide.id.clone();
+            self.clear_slide_video_first_clickable(&slide_id);
         }
 
         // `resume` restores the base clock, visible layers and layer clocks
@@ -656,6 +658,8 @@ impl<'c> Player<'c> {
             });
         if slide.revisit == RevisitMode::Reset {
             seed_slide_states(slide, states);
+            let slide_id = slide.id.clone();
+            self.clear_slide_video_first_clickable(&slide_id);
         }
         self.seed_sequence(slide);
         self.seed_word_bank(slide);

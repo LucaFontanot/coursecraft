@@ -15,8 +15,8 @@ use std::collections::{BTreeMap, VecDeque};
 
 use coursecraft_course::{
     Action, BACKGROUND_AUDIO_ID, ClipMap, CmpOp, CompletionStatus, Condition, Cue, Event, Layer,
-    Link, MAX_CONDITION_DEPTH, ObjectKind, SeekMode, Slide, SlideTarget, TimelineTarget,
-    TrackingMode, Trigger, Value, ValueSource, VarOp, clamp_panel_offset, is_valid_link_url,
+    Link, MAX_CONDITION_DEPTH, ObjectKind, Slide, SlideTarget, TimelineTarget, TrackingMode,
+    Trigger, Value, ValueSource, VarOp, clamp_panel_offset, is_valid_link_url,
 };
 
 use crate::{
@@ -1140,18 +1140,7 @@ impl<'c> Player<'c> {
         )
     }
 
-    fn draw_placeholder_all_questions_locked(&self, target_id: &str, slice: &[Effect]) -> bool {
-        let drawn_answered = slice.iter().any(|e| {
-            matches!(
-                e,
-                Effect::QuestionAnswered { slide, .. }
-                    if crate::draw::draw_origin(self.course, self.st.draw_seed, slide)
-                        .is_some_and(|o| o.id == target_id)
-            )
-        });
-        if !drawn_answered {
-            return false;
-        }
+    fn draw_placeholder_questions_locked(&self, target_id: &str) -> bool {
         let mut has_graded = false;
         let mut all_graded_locked = true;
         let mut has_any = false;
@@ -1181,6 +1170,57 @@ impl<'c> Player<'c> {
             all_graded_locked
         } else {
             has_any && all_any_locked
+        }
+    }
+
+    fn draw_placeholder_all_questions_locked(&self, target_id: &str, slice: &[Effect]) -> bool {
+        let drawn_answered = slice.iter().any(|e| {
+            matches!(
+                e,
+                Effect::QuestionAnswered { slide, .. }
+                    if crate::draw::draw_origin(self.course, self.st.draw_seed, slide)
+                        .is_some_and(|o| o.id == target_id)
+            )
+        });
+        drawn_answered && self.draw_placeholder_questions_locked(target_id)
+    }
+
+    fn all_graded_questions_locked(&self) -> bool {
+        if self.preview_subset_omits_graded_question() {
+            return false;
+        }
+        let mut has_graded = false;
+        for s in &self.slides {
+            if s.question
+                .as_ref()
+                .is_some_and(coursecraft_course::Question::counts_toward_score)
+            {
+                has_graded = true;
+                if !self.question_locked_on_slide(s) {
+                    return false;
+                }
+            }
+        }
+        has_graded
+    }
+
+    fn quiz_tracking_all_questions_locked(&self) -> bool {
+        let Some(qt) = &self.course.tracking.quiz else {
+            return false;
+        };
+        if let Some(target_id) = qt.slide.as_deref() {
+            if let Some(target_slide) = self.slides.iter().find(|s| s.id == target_id) {
+                !target_slide.has_submit_results_trigger()
+                    && target_slide.question.is_some()
+                    && self.question_locked_on_slide(target_slide)
+            } else {
+                self.course
+                    .play_slide(target_id)
+                    .is_some_and(|s| s.draw.is_some())
+                    && self.draw_placeholder_questions_locked(target_id)
+            }
+        } else {
+            self.all_graded_questions_locked()
         }
     }
 
@@ -1242,24 +1282,8 @@ impl<'c> Player<'c> {
                             })
                     )
                 });
-                if graded_answered && !self.preview_subset_omits_graded_question() {
-                    let mut has_graded = false;
-                    let mut all_locked = true;
-                    for s in &self.slides {
-                        if s.question
-                            .as_ref()
-                            .is_some_and(coursecraft_course::Question::counts_toward_score)
-                        {
-                            has_graded = true;
-                            if !self.question_locked_on_slide(s) {
-                                all_locked = false;
-                                break;
-                            }
-                        }
-                    }
-                    if has_graded && all_locked {
-                        self.results(out);
-                    }
+                if graded_answered && self.all_graded_questions_locked() {
+                    self.results(out);
                 }
             }
         }
@@ -1307,6 +1331,15 @@ impl<'c> Player<'c> {
             TrackingMode::All => {
                 if self.non_quiz_all_rules_met() {
                     completed_now |= self.release_held_quiz(out);
+                    if self.course.tracking.quiz.is_some()
+                        && !completed_now
+                        && !already_submitted
+                        && self.st.held_quiz.is_none()
+                        && !self.st.all_tracking_reported
+                        && self.quiz_tracking_all_questions_locked()
+                    {
+                        self.results(out);
+                    }
                     if self.course.tracking.quiz.is_none()
                         && self.course.tracking.has_non_quiz_rule()
                         && !self.st.all_tracking_reported
@@ -3468,10 +3501,8 @@ impl<'c> Player<'c> {
         let Some(slide) = self.slide() else {
             return false;
         };
-        self.st
-            .visible_layers
-            .iter()
-            .any(|id| slide.layer(id).is_some_and(|l| l.pauses_base_timeline()))
+        let visible: Vec<&str> = self.st.visible_layers.iter().map(String::as_str).collect();
+        Self::base_held_in(slide, &visible)
     }
 
     pub(super) fn update_base_media_pause_state(
@@ -6107,26 +6138,15 @@ impl<'c> Player<'c> {
 
     /// What `player_seek` and `seek_info` act on. See "Learner pause, resume and seek".
     pub(crate) fn seek_target(&self) -> SeekTarget {
-        if self.dialog_layer_open() {
-            return SeekTarget::Refused;
-        }
         let Some(slide) = self.slide() else {
             return SeekTarget::Refused;
         };
-        for id in self.st.visible_layers.iter().rev() {
-            let Some(layer) = slide.layer(id) else {
-                continue;
-            };
-            match layer.allow_seek {
-                SeekMode::No => return SeekTarget::Refused,
-                SeekMode::Yes => return SeekTarget::Layer(id.clone()),
-                SeekMode::Auto if layer.pause_base_timeline => {
-                    return SeekTarget::Layer(id.clone());
-                }
-                SeekMode::Auto => {}
-            }
+        let visible: Vec<&str> = self.st.visible_layers.iter().map(String::as_str).collect();
+        match Self::seek_target_in(slide, &visible) {
+            crate::SeekTargetRef::Base => SeekTarget::Base,
+            crate::SeekTargetRef::Layer(id) => SeekTarget::Layer(id.to_owned()),
+            crate::SeekTargetRef::Refused => SeekTarget::Refused,
         }
-        SeekTarget::Base
     }
 
     /// Move the clock the seekbar targets, clamped to that timeline's duration.
@@ -6493,6 +6513,14 @@ impl<'c> Player<'c> {
         }
     }
 
+    pub(crate) fn clear_slide_video_first_clickable(&mut self, slide_id: &str) {
+        if let Some(progress) = self.st.video_watch_progress.get_mut(slide_id) {
+            for entry in progress.values_mut() {
+                entry.first_clickable_ms = None;
+            }
+        }
+    }
+
     fn reset_video_watch_wall(&mut self, object: &str) {
         let speed = f64::from(self.speed());
         let Some(slide_id) = self.slide().map(|s| s.id.as_str()) else {
@@ -6545,7 +6573,9 @@ impl<'c> Player<'c> {
         entry.pass_start_timeline_ms = match start {
             VideoPassStart::Auto { start_ms } => Some(start_ms),
             VideoPassStart::Manual => {
-                let first = entry.first_clickable_ms.unwrap_or(obj_start_ms);
+                let first = entry
+                    .first_clickable_ms
+                    .map_or(obj_start_ms, |ms| ms.max(obj_start_ms));
                 (clock_ms <= first.saturating_add(VIDEO_EARLY_CLICK_MS)).then_some(clock_ms)
             }
         };

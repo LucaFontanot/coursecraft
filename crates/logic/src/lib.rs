@@ -1761,15 +1761,11 @@ pub(crate) struct HoverRestore {
     pub(crate) after: String,
 }
 
-/// How many layers one "can this layer still close?" search may look at.
-const MAX_CLOSE_SEARCH_STEPS: u32 = 64;
-
-/// State of one "can this layer still close?" search: the layers on the way, and the
-/// work done so far.
-#[derive(Default)]
-struct CloseSearch {
-    path: Vec<String>,
-    steps: u32,
+/// Target of the seekbar computed for an explicit list of visible layers.
+pub(crate) enum SeekTargetRef<'a> {
+    Base,
+    Layer(&'a str),
+    Refused,
 }
 
 /// A running course.
@@ -3112,131 +3108,50 @@ impl<'c> Player<'c> {
         }
     }
 
+    pub(crate) fn seek_target_in<'a>(slide: &Slide, visible: &[&'a str]) -> SeekTargetRef<'a> {
+        if visible
+            .iter()
+            .any(|id| slide.layer(id).is_some_and(|l| l.is_dialog()))
+        {
+            return SeekTargetRef::Refused;
+        }
+        for id in visible.iter().rev() {
+            let Some(layer) = slide.layer(id) else {
+                continue;
+            };
+            match layer.allow_seek {
+                coursecraft_course::SeekMode::No => return SeekTargetRef::Refused,
+                coursecraft_course::SeekMode::Yes => return SeekTargetRef::Layer(id),
+                coursecraft_course::SeekMode::Auto if layer.pause_base_timeline => {
+                    return SeekTargetRef::Layer(id);
+                }
+                coursecraft_course::SeekMode::Auto => {}
+            }
+        }
+        SeekTargetRef::Base
+    }
+
+    pub(crate) fn base_held_in(slide: &Slide, visible: &[&str]) -> bool {
+        visible
+            .iter()
+            .any(|id| slide.layer(id).is_some_and(|l| l.pauses_base_timeline()))
+    }
+
+    fn can_seek_timeline_in(slide: &Slide, visible: &[&str], wanted: Option<&str>) -> bool {
+        match (Self::seek_target_in(slide, visible), wanted) {
+            (SeekTargetRef::Base, None) => !Self::base_held_in(slide, visible),
+            (SeekTargetRef::Layer(id), Some(w)) => id == w,
+            _ => false,
+        }
+    }
+
     fn layer_blocks_base_seeking(layer: &coursecraft_course::Layer) -> bool {
         layer.is_dialog()
             || layer.pause_base_timeline
             || layer.allow_seek != coursecraft_course::SeekMode::Auto
     }
 
-    fn layer_auto_closes(&self, slide: &Slide, layer_id: &str) -> bool {
-        let Some(layer) = slide.layer(layer_id) else {
-            return false;
-        };
-        if !layer.hide_when_timeline_ends {
-            return false;
-        }
-        let clock = self
-            .st
-            .layer_clocks
-            .get(layer_id)
-            .copied()
-            .unwrap_or_default();
-        !clock.paused && !clock.ended
-    }
-
-    fn unshown_layer_can_close(&self, slide: &Slide, layer_id: &str) -> bool {
-        let Some(layer) = slide.layer(layer_id) else {
-            return false;
-        };
-        if !Self::layer_blocks_base_seeking(layer) {
-            return true;
-        }
-        let paused_on_start = layer.triggers.iter().any(|t| {
-            !t.disabled
-                && t.condition.is_none()
-                && matches!(
-                    (&t.when, &t.action),
-                    (
-                        coursecraft_course::Event::TimelineStarts { layer: ev_layer },
-                        coursecraft_course::Action::PauseTimeline {
-                            timeline: Some(coursecraft_course::TimelineTarget::Layer(target))
-                        }
-                    ) if ev_layer.as_deref() == Some(layer_id) && target == layer_id
-                )
-        });
-        if layer.hide_when_timeline_ends && !paused_on_start {
-            return true;
-        }
-        layer.triggers.iter().any(|t| {
-            if t.disabled {
-                return false;
-            }
-            if let Some(cond) = &t.condition
-                && !self.eval(cond, 0)
-            {
-                return false;
-            }
-            let hides_self = matches!(
-                &t.action,
-                coursecraft_course::Action::HideLayer { layer: target }
-                    if target.is_none() || target.as_deref() == Some(layer_id)
-            );
-            if !hides_self {
-                return false;
-            }
-            match &t.when {
-                coursecraft_course::Event::Click { object }
-                | coursecraft_course::Event::DoubleClick { object } => {
-                    layer.objects.iter().any(|obj| {
-                        obj.id == *object
-                            && !obj.editor_hidden
-                            && !matches!(obj.start_state(), "hidden" | "disabled")
-                            && obj
-                                .timing
-                                .end_ms
-                                .is_none_or(|end| end > obj.timing.start_ms)
-                            && obj.timing.start_ms <= layer.duration_ms
-                    })
-                }
-                coursecraft_course::Event::TimelineStarts { layer: ev_layer }
-                | coursecraft_course::Event::TimelineEnds { layer: ev_layer }
-                | coursecraft_course::Event::TimelineReaches {
-                    layer: ev_layer, ..
-                } => ev_layer.as_deref() == Some(layer_id) && !paused_on_start,
-                _ => false,
-            }
-        })
-    }
-
-    fn pointer_input_permanently_blocked(
-        &self,
-        slide: &Slide,
-        owner_layer: Option<&str>,
-        visiting: &mut CloseSearch,
-    ) -> bool {
-        match owner_layer {
-            None => self.st.visible_layers.iter().any(|lid| {
-                slide.layer(lid).is_some_and(|l| l.prevents_base_clicks())
-                    && !self.layer_can_close_inner(slide, lid, visiting)
-            }),
-            Some(tl) => self.st.visible_layers.iter().any(|lid| {
-                lid != tl
-                    && slide.layer(lid).is_some_and(|l| l.is_dialog())
-                    && !self.layer_can_close_inner(slide, lid, visiting)
-            }),
-        }
-    }
-
-    fn base_object_permanently_hidden(
-        &self,
-        slide: &Slide,
-        object_id: &str,
-        visiting: &mut CloseSearch,
-    ) -> bool {
-        self.st.visible_layers.iter().any(|lid| {
-            slide
-                .layer(lid)
-                .is_some_and(|l| l.hides_base_object(object_id))
-                && !self.layer_can_close_inner(slide, lid, visiting)
-        })
-    }
-
-    fn object_is_clickable_now_or_seekable(
-        &self,
-        slide: &Slide,
-        object_id: &str,
-        visiting: &mut CloseSearch,
-    ) -> bool {
+    fn object_can_click_in(&self, slide: &Slide, visible: &[&str], object_id: &str) -> bool {
         let Some((obj, obj_layer)) = slide.object(object_id) else {
             return false;
         };
@@ -3250,14 +3165,27 @@ impl<'c> Player<'c> {
             return false;
         }
         if let Some(lid) = obj_layer
-            && !self.st.visible_layers.iter().any(|v| v == lid)
+            && !visible.contains(&lid)
         {
             return false;
         }
-        if obj_layer.is_none() && self.base_object_permanently_hidden(slide, &obj.id, visiting) {
+        let active_dialog = visible
+            .iter()
+            .rev()
+            .copied()
+            .find(|lid| slide.layer(lid).is_some_and(|l| l.is_dialog()));
+        if let Some(dialog_id) = active_dialog
+            && obj_layer != Some(dialog_id)
+        {
             return false;
         }
-        if self.pointer_input_permanently_blocked(slide, obj_layer, visiting) {
+        if obj_layer.is_none()
+            && visible.iter().any(|lid| {
+                slide
+                    .layer(lid)
+                    .is_some_and(|l| l.hides_base_object(&obj.id) || l.prevents_base_clicks())
+            })
+        {
             return false;
         }
         let clock = self.timeline_clock(obj_layer);
@@ -3275,105 +3203,34 @@ impl<'c> Player<'c> {
         let group_exited = slide
             .group_of_object(&obj.id)
             .is_some_and(|(g, gl)| run::group_finished_exit(slide, g, gl, clock.ms, duration));
-        let passed = obj.timing.end_ms.is_some_and(|end| clock.ms >= end) || exited || group_exited;
-        if passed {
-            return self.timeline_can_seek_back(slide, obj_layer, visiting);
+        if obj.timing.end_ms.is_some_and(|end| clock.ms >= end) || exited || group_exited {
+            return false;
         }
-        if clock.ms < obj.timing.start_ms && clock.paused {
-            return self.timeline_can_seek_back(slide, obj_layer, visiting);
+        if clock.ms < obj.timing.start_ms {
+            let base_held = obj_layer.is_none() && Self::base_held_in(slide, visible);
+            return !clock.paused && !clock.ended && !base_held;
         }
         true
     }
 
-    fn timeline_event_can_fire(
+    fn trigger_hides_layer_in(
         &self,
         slide: &Slide,
-        event: &coursecraft_course::Event,
-        visiting: &mut CloseSearch,
-    ) -> bool {
-        match event {
-            coursecraft_course::Event::TimelineStarts { layer } => {
-                let tl = layer.as_deref();
-                let clock = self.timeline_clock(tl);
-                if clock.ms == 0 && !clock.paused {
-                    true
-                } else {
-                    self.timeline_can_seek_back(slide, tl, visiting)
-                }
-            }
-            coursecraft_course::Event::TimelineReaches { ms, layer, cue } => {
-                let tl = layer.as_deref();
-                let at_ms = match cue {
-                    Some(cue_id) => {
-                        let cues = match tl {
-                            Some(lid) => slide
-                                .layer(lid)
-                                .map_or(&[][..], |l| l.cue_points.as_slice()),
-                            None => slide.cue_points.as_slice(),
-                        };
-                        let Some(c) = cues.iter().find(|c| c.id == *cue_id) else {
-                            return false;
-                        };
-                        c.at_ms
-                    }
-                    None => *ms,
-                };
-                let clock = self.timeline_clock(tl);
-                if at_ms <= clock.ms {
-                    self.timeline_can_seek_back(slide, tl, visiting)
-                } else {
-                    !clock.paused
-                }
-            }
-            coursecraft_course::Event::TimelineEnds { layer } => {
-                let tl = layer.as_deref();
-                let clock = self.timeline_clock(tl);
-                if clock.ended {
-                    self.timeline_can_seek_back(slide, tl, visiting)
-                } else {
-                    !clock.paused
-                }
-            }
-            _ => false,
-        }
-    }
-
-    fn trigger_can_close_layer(
-        &self,
-        slide: &Slide,
+        visible: &[&str],
         trigger: &coursecraft_course::Trigger,
         owner_layer: Option<&str>,
         target_layer_id: &str,
-        visiting: &mut CloseSearch,
     ) -> bool {
         if trigger.disabled {
             return false;
         }
-        let closes_target = match &trigger.action {
-            coursecraft_course::Action::HideLayer { layer: target } => {
-                target.as_deref() == Some(target_layer_id)
+        let hides_target = matches!(
+            &trigger.action,
+            coursecraft_course::Action::HideLayer { layer: target }
+                if target.as_deref() == Some(target_layer_id)
                     || (target.is_none() && owner_layer == Some(target_layer_id))
-            }
-            coursecraft_course::Action::ShowLayer { layer: other_id }
-                if other_id != target_layer_id =>
-            {
-                let Some(other) = slide.layer(other_id) else {
-                    return false;
-                };
-                if !other.hide_other_layers {
-                    return false;
-                }
-                if !Self::layer_blocks_base_seeking(other) {
-                    true
-                } else if self.st.visible_layers.iter().any(|v| v == other_id) {
-                    self.layer_can_close_inner(slide, other_id, visiting)
-                } else {
-                    self.unshown_layer_can_close(slide, other_id)
-                }
-            }
-            _ => false,
-        };
-        if !closes_target {
+        );
+        if !hides_target {
             return false;
         }
         if let Some(cond) = &trigger.condition
@@ -3381,132 +3238,114 @@ impl<'c> Player<'c> {
         {
             return false;
         }
-        match &trigger.when {
+        matches!(
+            &trigger.when,
             coursecraft_course::Event::Click { object }
-            | coursecraft_course::Event::DoubleClick { object }
-            | coursecraft_course::Event::HoverStart { object, .. }
-            | coursecraft_course::Event::HoverEnd { object }
-            | coursecraft_course::Event::DroppedOn { object, .. } => {
-                self.object_is_clickable_now_or_seekable(slide, object, visiting)
-            }
-            coursecraft_course::Event::ClickOutside { .. } => {
-                !self.pointer_input_permanently_blocked(slide, owner_layer, visiting)
-            }
-            coursecraft_course::Event::TimelineStarts { .. }
-            | coursecraft_course::Event::TimelineReaches { .. }
-            | coursecraft_course::Event::TimelineEnds { .. } => {
-                self.timeline_event_can_fire(slide, &trigger.when, visiting)
-            }
-            coursecraft_course::Event::KeyPressed { .. } => {
-                !self.pointer_input_permanently_blocked(slide, owner_layer, visiting)
-            }
-            // When the runtime cannot tell whether a trigger can still fire, Next opens.
-            _ => false,
-        }
+                if self.object_can_click_in(slide, visible, object)
+        )
     }
 
-    /// Whether a visible layer can close by itself (`hide_when_timeline_ends`)
-    /// or be closed by a live, enabled trigger reachable while it is open.
-    /// Doubt resolves to `false` so a learner is never trapped for good.
-    fn layer_can_close_inner(
+    fn trigger_shows_clear_layer_in(
         &self,
         slide: &Slide,
-        layer_id: &str,
-        visiting: &mut CloseSearch,
+        visible: &[&str],
+        trigger: &coursecraft_course::Trigger,
     ) -> bool {
-        if visiting.path.iter().any(|v| v == layer_id) {
+        if trigger.disabled {
             return false;
         }
-        // Many layers that can close each other have no end of routes: stop looking.
-        visiting.steps += 1;
-        if visiting.steps > MAX_CLOSE_SEARCH_STEPS {
-            return false;
-        }
-        let Some(layer) = slide.layer(layer_id) else {
+        let coursecraft_course::Action::ShowLayer { layer: other_id } = &trigger.action else {
             return false;
         };
-        visiting.path.push(layer_id.to_owned());
-        let can_close = self.layer_auto_closes(slide, layer_id)
-            || layer.triggers.iter().any(|t| {
-                self.trigger_can_close_layer(slide, t, Some(layer_id), layer_id, visiting)
-            })
-            || slide
-                .triggers
-                .iter()
-                .any(|t| self.trigger_can_close_layer(slide, t, None, layer_id, visiting))
-            || self.st.visible_layers.iter().any(|lid| {
-                if lid == layer_id {
-                    return false;
-                }
-                slide.layer(lid).is_some_and(|other| {
-                    other.triggers.iter().any(|t| {
-                        self.trigger_can_close_layer(slide, t, Some(lid), layer_id, visiting)
-                    })
-                })
-            });
-        visiting.path.pop();
-        can_close
+        if self.st.visible_layers.iter().any(|v| v == other_id) {
+            return false;
+        }
+        let Some(other) = slide.layer(other_id) else {
+            return false;
+        };
+        if !other.hide_other_layers || Self::layer_blocks_base_seeking(other) {
+            return false;
+        }
+        if let Some(cond) = &trigger.condition
+            && !self.eval(cond, 0)
+        {
+            return false;
+        }
+        matches!(
+            &trigger.when,
+            coursecraft_course::Event::Click { object }
+                if self.object_can_click_in(slide, visible, object)
+        )
     }
 
-    /// Whether the learner can seek back on `owner_layer` (base when `None`,
-    /// or a visible layer when `Some`), including once any blocking layers
-    /// that can close are closed.
-    fn timeline_can_seek_back(
-        &self,
-        slide: &Slide,
-        owner_layer: Option<&str>,
-        visiting: &mut CloseSearch,
-    ) -> bool {
+    /// Whether the learner can get the seekbar back to `wanted` (the base slide
+    /// when `None`, or a visible layer when `Some`) by peeling layers that can
+    /// close now. At most one round per visible layer; no recursion.
+    fn can_seek_back_to_timeline(&self, slide: &Slide, wanted: Option<&str>) -> bool {
         let seek_bar_ok = !self.seekbar_locked()
             && !self.is_reviewing()
             && self.effective_player().seekbar_available();
         if !seek_bar_ok {
             return false;
         }
-        match owner_layer {
-            None => self.st.visible_layers.iter().all(|lid| {
-                let blocks = slide
-                    .layer(lid)
-                    .is_some_and(Self::layer_blocks_base_seeking);
-                !blocks || self.layer_can_close_inner(slide, lid, visiting)
-            }),
-            Some(target_lid) => {
-                let Some(target) = slide.layer(target_lid) else {
-                    return false;
-                };
-                let target_seekable = match target.allow_seek {
-                    coursecraft_course::SeekMode::Yes => true,
-                    coursecraft_course::SeekMode::No => false,
-                    coursecraft_course::SeekMode::Auto => target.pause_base_timeline,
-                };
-                if !target_seekable {
-                    return false;
-                }
-                let Some(target_pos) = self
-                    .st
-                    .visible_layers
-                    .iter()
-                    .position(|id| id == target_lid)
-                else {
-                    return false;
-                };
-                for (i, lid) in self.st.visible_layers.iter().enumerate() {
-                    if lid == target_lid {
-                        continue;
-                    }
-                    let Some(other) = slide.layer(lid) else {
-                        continue;
-                    };
-                    let blocks_target = other.is_dialog()
-                        || (i > target_pos
-                            && other.allow_seek != coursecraft_course::SeekMode::Auto);
-                    if blocks_target && !self.layer_can_close_inner(slide, lid, visiting) {
-                        return false;
-                    }
-                }
-                true
-            }
+        let mut visible: Vec<&str> = self.st.visible_layers.iter().map(String::as_str).collect();
+        if let Some(target_lid) = wanted
+            && !visible.contains(&target_lid)
+        {
+            return false;
         }
+        let max_rounds = visible.len();
+        for _ in 0..=max_rounds {
+            if Self::can_seek_timeline_in(slide, &visible, wanted) {
+                return true;
+            }
+            let peel_idx = visible.iter().position(|&lid| {
+                if wanted == Some(lid) {
+                    return false;
+                }
+                let Some(layer) = slide.layer(lid) else {
+                    return false;
+                };
+                let clock = self.st.layer_clocks.get(lid).copied().unwrap_or_default();
+                if layer.hide_when_timeline_ends && !clock.paused && !clock.ended {
+                    return true;
+                }
+                slide
+                    .triggers
+                    .iter()
+                    .any(|t| self.trigger_hides_layer_in(slide, &visible, t, None, lid))
+                    || visible.iter().any(|&owner| {
+                        slide.layer(owner).is_some_and(|ol| {
+                            ol.triggers.iter().any(|t| {
+                                self.trigger_hides_layer_in(slide, &visible, t, Some(owner), lid)
+                            })
+                        })
+                    })
+            });
+            if let Some(idx) = peel_idx {
+                visible.remove(idx);
+                continue;
+            }
+            if wanted.is_none() {
+                let shows_clear = slide
+                    .triggers
+                    .iter()
+                    .any(|t| self.trigger_shows_clear_layer_in(slide, &visible, t))
+                    || visible.iter().any(|&owner| {
+                        slide.layer(owner).is_some_and(|ol| {
+                            ol.triggers
+                                .iter()
+                                .any(|t| self.trigger_shows_clear_layer_in(slide, &visible, t))
+                        })
+                    });
+                if shows_clear {
+                    visible.clear();
+                    continue;
+                }
+            }
+            return false;
+        }
+        false
     }
 
     /// Whether any reachable, non-hidden, unwatched, non-failed `ObjectKind::Video`
@@ -3514,8 +3353,7 @@ impl<'c> Player<'c> {
     fn has_unwatched_guard_video(&self, slide: &Slide) -> bool {
         let watched = self.st.videos_watched.get(&slide.id);
         let failed = self.st.video_guard_failed.get(&slide.id);
-        let base_can_seek_back =
-            self.timeline_can_seek_back(slide, None, &mut CloseSearch::default());
+        let base_can_seek_back = self.can_seek_back_to_timeline(slide, None);
         let holds = |obj: &coursecraft_course::Object,
                      clock_ms: u32,
                      duration_ms: u32,
@@ -3586,8 +3424,7 @@ impl<'c> Player<'c> {
                 continue;
             };
             let clock_ms = self.st.layer_clocks.get(lid).map_or(0, |c| c.ms);
-            let layer_can_seek_back =
-                self.timeline_can_seek_back(slide, Some(lid.as_str()), &mut CloseSearch::default());
+            let layer_can_seek_back = self.can_seek_back_to_timeline(slide, Some(lid.as_str()));
             if layer
                 .objects
                 .iter()
