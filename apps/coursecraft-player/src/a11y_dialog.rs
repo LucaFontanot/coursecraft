@@ -153,6 +153,7 @@ mod tests {
             target,
             rect: egui::Rect::NOTHING,
             screen: false,
+            lang: None,
         }
     }
 

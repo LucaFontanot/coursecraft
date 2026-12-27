@@ -225,6 +225,34 @@ fn a_slide_becomes_a_page_with_what_it_says() {
 }
 
 #[test]
+fn a_page_says_which_language_its_parts_are_in() {
+    let mut json = busy();
+    merge(&mut json, json!({ "language": "it" }));
+    let mut course = course(json);
+    let one = made(&course);
+    let marked = |files: &HashMap<String, String>| {
+        files
+            .iter()
+            .filter(|(path, _)| path.starts_with("pages/"))
+            .any(|(_, page)| page.contains("<div lang="))
+    };
+    assert!(!marked(&one));
+    course.shown = Some(coursecraft_course::ShownLanguage {
+        tag: "de".to_owned(),
+        slides: "ar".to_owned(),
+        captions: "de".to_owned(),
+    });
+    let two = made(&course);
+    let page = two
+        .values()
+        .find(|page| page.contains("srclang"))
+        .expect("a page with captions");
+    assert!(page.contains("<html lang=\"it\" dir=\"ltr\">"), "{page}");
+    assert!(page.contains("<div lang=\"ar\" dir=\"rtl\">"), "{page}");
+    assert!(page.contains("srclang=\"de\""), "{page}");
+}
+
+#[test]
 fn the_manifest_names_every_file_once_and_only_what_is_there() {
     let list = try_build(&course(busy())).expect("cartridge");
     assert_eq!(list[0].path, "imsmanifest.xml", "first in the zip");

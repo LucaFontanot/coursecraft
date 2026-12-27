@@ -138,6 +138,7 @@ mod tests {
             target: target.then(|| FocusTarget::Object("rg".to_owned())),
             rect: egui::Rect::NOTHING,
             screen: false,
+            lang: None,
         }
     }
 

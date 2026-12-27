@@ -12,9 +12,12 @@ use coursecraft_logic::{Input, Player};
 /// the runtime exposes as the `Player.RightToLeft` variable.
 #[must_use]
 pub fn course_is_rtl(course: &coursecraft_course::Course) -> bool {
-    course
-        .language
-        .as_deref()
+    language_is_rtl(course.language.as_deref())
+}
+
+/// Whether text in `language` reads right to left.
+pub(crate) fn language_is_rtl(language: Option<&str>) -> bool {
+    language
         .and_then(coursecraft_course::normalize_language_tag)
         .as_deref()
         .is_some_and(coursecraft_course::language_is_right_to_left)

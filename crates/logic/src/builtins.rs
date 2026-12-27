@@ -330,9 +330,10 @@ impl Player<'_> {
             Builtin::LearnerName => {
                 Value::Text(self.st.host.learner_name.clone().unwrap_or_default())
             }
-            Builtin::PlayerLanguage => {
-                Value::Text(self.course.language.clone().unwrap_or_default())
-            }
+            Builtin::PlayerLanguage => Value::Text(match &self.course.shown {
+                Some(shown) => shown.tag.clone(),
+                None => self.course.language.clone().unwrap_or_default(),
+            }),
             Builtin::PlayerRightToLeft => Value::Bool(
                 self.course
                     .language

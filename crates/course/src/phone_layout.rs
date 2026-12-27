@@ -495,8 +495,7 @@ impl<'a> Maker<'a> {
         Self {
             slide_size: (size.w.max(1) as f32, size.h.max(1) as f32),
             right_to_left: course
-                .language
-                .as_deref()
+                .slides_language()
                 .and_then(crate::normalize_language_tag)
                 .as_deref()
                 .is_some_and(language_is_right_to_left),

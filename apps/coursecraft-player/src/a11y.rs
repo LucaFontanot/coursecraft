@@ -14,10 +14,10 @@ use crate::a11y_dialog;
 use crate::a11y_radio::{radio_children, radio_children_need_rebuild, radio_key_stays_native};
 use coursecraft_logic::Player;
 use coursecraft_render::{
-    AccessNode, AccessRole, AccessTree, DrawItem, ExternalFocus, FocusManager, FocusTarget,
-    LanguagePicker, PlayerFrame, SlideTransform, access_aria_description, access_aria_pressed,
-    announcement, build_access_tree, dom_description_id, dom_element_id, dom_parent_key,
-    is_range_slider,
+    AccessNode, AccessRole, AccessTree, AnnouncementPiece, DrawItem, ExternalFocus, FocusManager,
+    FocusTarget, LanguagePicker, PlayerFrame, SlideTransform, access_aria_description,
+    access_aria_pressed, announcement_pieces, build_access_tree, dom_description_id,
+    dom_element_id, dom_parent_key, is_range_slider,
 };
 use coursecraft_render::{DomKeyAction, dom_key_action, drag_is_held, map_dom_key};
 use eframe::wasm_bindgen::{JsCast as _, JsValue, closure::Closure};
@@ -532,8 +532,9 @@ impl AccessLayer {
         }
         let mut announced = false;
         if changed {
-            if let Some(text) = announcement(self.previous.as_ref(), &tree, player) {
-                self.set_live(&text);
+            let pieces = announcement_pieces(self.previous.as_ref(), &tree, player);
+            if !pieces.is_empty() {
+                self.set_live_pieces(&pieces);
                 announced = true;
             }
             self.previous = Some(tree);
@@ -596,6 +597,23 @@ impl AccessLayer {
     fn set_live(&self, text: &str) {
         self.live.set_text_content(None);
         self.live.set_text_content(Some(text));
+    }
+
+    /// Say `pieces` one after the other, each in its language.
+    fn set_live_pieces(&self, pieces: &[AnnouncementPiece]) {
+        if pieces.iter().all(|piece| piece.lang.is_none()) {
+            let text: String = pieces.iter().map(|piece| piece.text.as_str()).collect();
+            self.set_live(&text);
+            return;
+        }
+        self.live.set_text_content(None);
+        for piece in pieces {
+            if let Ok(span) = self.document.create_element("span") {
+                set_lang(&span, piece.lang.as_deref());
+                span.set_text_content(Some(&piece.text));
+                let _ = self.live.append_child(&span);
+            }
+        }
     }
 
     // Review buttons and fields are siblings of the course tree. Delegate
@@ -1588,6 +1606,18 @@ impl AccessLayer {
                 }
             }
         }
+        // The words are the slide's, but "Choose…" is the player's, which the page is in.
+        let page = node.lang.as_ref().and_then(|_| {
+            self.document
+                .document_element()
+                .and_then(|html| html.get_attribute("lang"))
+        });
+        let options = select.children();
+        for (index, (value, _)) in node.options.iter().enumerate() {
+            if let Some(option) = u32::try_from(index).ok().and_then(|i| options.item(i)) {
+                set_lang(&option, page.as_deref().filter(|_| value.is_empty()));
+            }
+        }
         let value = node.value.as_deref().unwrap_or_default();
         if select.value() != value {
             select.set_value(value);
@@ -1734,7 +1764,18 @@ fn apply_dialog_attrs(element: &Element, node: &AccessNode) {
     }
 }
 
+fn set_lang(element: &Element, lang: Option<&str>) {
+    if element.get_attribute("lang").as_deref() == lang {
+        return;
+    }
+    let _ = match lang {
+        Some(lang) => element.set_attribute("lang", lang),
+        None => element.remove_attribute("lang"),
+    };
+}
+
 fn update_common_attributes(element: &Element, node: &AccessNode) {
+    set_lang(element, node.lang.as_deref());
     match dom_element_id(&node.key) {
         Some(id) => {
             let _ = element.set_attribute("id", &id);

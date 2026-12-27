@@ -22,8 +22,8 @@ use coursecraft_course::{
     ObjectKind, Paragraph, Question, QuestionKind, ResourceTarget, Scoring, Slide, TextRun,
     Trigger, Value, WebSource, WordBankSegment, format_numeric_value, is_valid_link_url,
     language_is_right_to_left, language_uses_decimal_comma, media_url, normalize_language_tag,
-    parse_transcript, parse_variable_reference_at, table_cell_owners, transcript_sidecar_src,
-    video_watch_url, word_bank_segments,
+    parse_transcript, parse_variable_reference_at, same_language_tag, table_cell_owners,
+    transcript_sidecar_src, video_watch_url, word_bank_segments,
 };
 
 use crate::progress::Tracker;
@@ -704,6 +704,19 @@ impl Html {
     }
 }
 
+/// `html` marked as being in the language `tag`.
+fn in_language(html: &str, tag: &str) -> String {
+    let dir = if language_is_right_to_left(tag) {
+        "rtl"
+    } else {
+        "ltr"
+    };
+    format!(
+        "<div lang=\"{}\" dir=\"{dir}\">\n{html}</div>\n",
+        escape(tag)
+    )
+}
+
 #[derive(Default)]
 struct Quiz {
     items: Vec<Item>,
@@ -869,18 +882,38 @@ impl<'a> Cartridge<'a> {
                 html.append(inside);
             }
         }
+        let slides = self
+            .course
+            .slides_language()
+            .and_then(normalize_language_tag);
+        if let Some(tag) = slides.filter(|tag| !same_language_tag(tag, &self.language))
+            && !html.out.is_empty()
+        {
+            // The page is the player's, as the title of the slide is.
+            html.out = in_language(&html.out, &tag);
+        }
         self.notes(&mut html, slide);
         self.write_page(&title, &html)
     }
 
-    /// The transcript the player shows for the slide: its notes.
+    fn captions_language(&self) -> Option<String> {
+        self.course
+            .captions_language()
+            .and_then(normalize_language_tag)
+    }
+
     fn notes(&self, html: &mut Html, slide: &Slide) {
         self.transcript(html, &slide.notes);
     }
 
     fn transcript(&self, html: &mut Html, words: &str) {
-        let words = paragraphs(words);
+        let mut words = paragraphs(words);
         if !words.is_empty() {
+            if self.course.shown.is_some()
+                && let Some(tag) = self.captions_language()
+            {
+                words = in_language(&words, &tag);
+            }
             let _ = write!(
                 html.out,
                 "<details><summary>{}</summary>\n{words}</details>\n",
@@ -1212,7 +1245,9 @@ impl<'a> Cartridge<'a> {
                     .unwrap_or_default(),
                 captions
                     .map(|c| {
-                        let lang = escape(&self.language);
+                        let lang = escape(
+                            &self.captions_language().unwrap_or_else(|| "en".to_owned()),
+                        );
                         format!(
                             "<track kind=\"captions\" src=\"{}\" srclang=\"{lang}\" label=\"{lang}\">",
                             escape(c)
@@ -1459,7 +1494,7 @@ impl<'a> Cartridge<'a> {
                 for answer in &q.numeric_answers {
                     let value = format_numeric_value(answer.value);
                     if value.contains('.')
-                        && language_uses_decimal_comma(self.course.language.as_deref())
+                        && language_uses_decimal_comma(self.course.slides_language())
                     {
                         one.accepted.push(value.replace('.', ","));
                     }

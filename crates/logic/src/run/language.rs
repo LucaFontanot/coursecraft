@@ -328,9 +328,7 @@ impl<'c> Player<'c> {
                 .filter(|index| shown.accepted.get(*index) != main.accepted.get(*index))
                 .and_then(|index| main.accepted.get(index))
                 .map_or_else(|| entry.to_owned(), |answer| answer.trim().to_owned()),
-            QuestionKind::Numeric
-                if language_uses_decimal_comma(self.course.language.as_deref()) =>
-            {
+            QuestionKind::Numeric if language_uses_decimal_comma(self.course.slides_language()) => {
                 parse_numeric_entry(entry, true)
                     .map_or_else(|| entry.to_owned(), format_numeric_value)
             }

@@ -521,7 +521,7 @@ impl<'c> Player<'c> {
             )
         } else {
             let decimal_comma =
-                coursecraft_course::language_uses_decimal_comma(self.course.language.as_deref());
+                coursecraft_course::language_uses_decimal_comma(self.course.slides_language());
             grade_answer(
                 question,
                 &self.st.selected,

@@ -20,7 +20,10 @@ pub struct ResultsReport {
 /// One question of a [`ResultsReport`], in play order.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ReportedQuestion {
+    /// What the question asks, or the title of its slide when it says nothing.
     pub prompt: String,
+    /// `prompt` is the title of the slide, which is in the player's language.
+    pub prompt_is_title: bool,
     pub answered: bool,
     /// `None` for a survey question.
     pub correct: Option<bool>,
@@ -62,12 +65,14 @@ impl Player<'_> {
                 let answer = self.st.answers.get(&slide.id);
                 let right = answer.is_some_and(|answer| answer.correct);
                 let prompt = self.display_text(&question.prompt);
+                let prompt_is_title = prompt.trim().is_empty();
                 Some(ReportedQuestion {
-                    prompt: if prompt.trim().is_empty() {
+                    prompt: if prompt_is_title {
                         self.display_text(&slide.title)
                     } else {
                         prompt
                     },
+                    prompt_is_title,
                     answered: answer.is_some(),
                     correct: (!question.is_survey()).then_some(right),
                     points: answer.map_or(0, |answer| answer.points),
@@ -192,9 +197,8 @@ impl Player<'_> {
             ),
             QuestionKind::FillIn => joined(question.accepted.iter().take(1).cloned().collect()),
             QuestionKind::Numeric => {
-                let comma = coursecraft_course::language_uses_decimal_comma(
-                    self.course.language.as_deref(),
-                );
+                let comma =
+                    coursecraft_course::language_uses_decimal_comma(self.course.slides_language());
                 joined(
                     question
                         .numeric_answers

@@ -100,7 +100,8 @@ impl ObjectKind {
         }
     }
 
-    /// The first caption file of a sound or video, in the course's language.
+    /// The first caption file of a sound or video, in the course's language
+    /// ([`Course::captions_language`]).
     #[must_use]
     pub fn captions(&self) -> Option<&str> {
         match self {
@@ -176,7 +177,8 @@ fn objects(slide: &Slide) -> impl Iterator<Item = &Object> {
 }
 
 /// The languages a learner can choose for the captions on `slide`: the clips' first
-/// tracks, then every other language once, in slide order. Empty when there is no choice.
+/// tracks ([`Course::captions_language`]), then every other language once, in slide order.
+/// Empty when there is no choice.
 #[must_use]
 pub fn caption_languages(course: &Course, slide: &Slide) -> Vec<CaptionLanguageOption> {
     let mut options: Vec<CaptionLanguageOption> = Vec::new();
@@ -201,7 +203,7 @@ pub fn caption_languages(course: &Course, slide: &Slide) -> Vec<CaptionLanguageO
         }
     }
     if !options.is_empty() && objects(slide).any(|object| object.kind.captions().is_some()) {
-        let name = match course.language.as_deref() {
+        let name = match course.captions_language() {
             Some(tag) if !tag.trim().is_empty() => language_own_name(tag).unwrap_or(tag),
             _ => course.chrome_string("captionBackgroundAuthor"),
         };
@@ -552,6 +554,23 @@ mod tests {
             Some("voice.vtt")
         );
         assert!(!course.to_json().expect("json").contains("caption_tracks"));
+    }
+
+    #[test]
+    fn the_first_captions_are_named_after_their_language() {
+        let mut course = course(TWO);
+        let first = |course: &Course| {
+            caption_languages(course, &course.scenes[0].slides[0])[0]
+                .name
+                .clone()
+        };
+        assert_eq!(first(&course), "English");
+        course.shown = Some(crate::ShownLanguage {
+            tag: "de".to_owned(),
+            slides: "en".to_owned(),
+            captions: "de".to_owned(),
+        });
+        assert_eq!(first(&course), "Deutsch");
     }
 
     #[test]

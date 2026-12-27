@@ -131,7 +131,7 @@ fn date_language(tag: Option<&str>) -> String {
 
 /// Open the printable result of `quiz` (`None` for the course-wide quiz).
 pub fn print_results(player: &Player<'_>, frame: &mut PlayerFrame, quiz: Option<&str>) {
-    let language = date_language(player.course().language.as_deref());
+    let language = date_language(player.course().slides_language());
     let date = js_sys::Date::new_0().to_locale_date_string(&language, &JsValue::UNDEFINED);
     let html = coursecraft_render::results_page(player, quiz, &String::from(date));
     open_page(player, frame, &html);

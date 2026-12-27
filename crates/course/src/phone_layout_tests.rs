@@ -103,6 +103,15 @@ fn separate_objects_follow_the_rows_of_the_slide() {
     arabic.language = Some("ar".to_owned());
     let plan = plan_of(&arabic, &[]);
     assert_eq!(ids(&plan.blocks), [["title"], ["right"], ["left"]]);
+
+    // The slides decide, not a player in another language.
+    arabic.shown = Some(crate::ShownLanguage {
+        tag: "ar".to_owned(),
+        slides: "en".to_owned(),
+        captions: "en".to_owned(),
+    });
+    let plan = plan_of(&arabic, &[]);
+    assert_eq!(ids(&plan.blocks), [["title"], ["left"], ["right"]]);
 }
 
 #[test]

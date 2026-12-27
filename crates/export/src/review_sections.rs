@@ -213,7 +213,7 @@ pub(crate) fn review_sections(
         lines: Vec::new(),
         left: budget,
         cut: false,
-        comma: coursecraft_course::language_uses_decimal_comma(course.language.as_deref()),
+        comma: coursecraft_course::language_uses_decimal_comma(course.slides_language()),
     };
     let mut out: Vec<ReviewSection> = Vec::new();
     let mut close = |title: &str, sink: &mut Sink| {

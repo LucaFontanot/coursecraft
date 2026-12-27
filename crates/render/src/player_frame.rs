@@ -885,8 +885,26 @@ impl PlayerFrame {
     }
 
     /// Present the player chrome inside `ui`.
-    #[allow(clippy::cognitive_complexity)]
     pub fn show(
+        &mut self,
+        ui: &mut Ui,
+        player: &Player<'_>,
+        view: &mut SlideView,
+        media: Option<(&mut MediaCache, &dyn MediaSource)>,
+    ) -> FrameOutput {
+        let course = player.course();
+        if course.shown.is_none() {
+            return self.show_frame(ui, player, view, media);
+        }
+        // The slide and the captions take their own languages where they are drawn.
+        let ctx = ui.ctx().clone();
+        crate::text_layout::with_text_language(&ctx, course.language.as_deref(), || {
+            self.show_frame(ui, player, view, media)
+        })
+    }
+
+    #[allow(clippy::cognitive_complexity)]
+    fn show_frame(
         &mut self,
         ui: &mut Ui,
         player: &Player<'_>,
@@ -2483,7 +2501,24 @@ impl PlayerFrame {
         if let Some((_, point)) = whole {
             look.font_px = look.font_px.max(COLUMN_CAPTION_POINTS * point);
         }
-        caption_menu::draw_caption(ui, &caption.text, slide_rect, strip_top, &look)
+        let draw = || caption_menu::draw_caption(ui, &caption.text, slide_rect, strip_top, &look);
+        if player.course().shown.is_none() {
+            return draw();
+        }
+        crate::text_layout::with_text_language(ui.ctx(), self.shown_captions(player), draw)
+    }
+
+    /// The language of the captions the learner reads.
+    fn shown_captions<'a>(&'a self, player: &'a Player<'_>) -> Option<&'a str> {
+        let index = coursecraft_course::caption_language_index(
+            &self.caption_languages,
+            self.caption_prefs.language,
+        );
+        self.caption_languages
+            .get(index)
+            .and_then(|option| option.language.as_ref())
+            .map(coursecraft_course::CaptionLanguage::as_str)
+            .or_else(|| player.course().captions_language())
     }
 
     fn update_visibility(
@@ -6065,11 +6100,16 @@ fn draw_content_tab(
                 .current_slide()
                 .map(|slide| slide.notes.trim().to_owned())
                 .unwrap_or_default();
-            let text = if notes.is_empty() {
-                course.chrome_string("transcriptEmpty").to_owned()
+            // The notes are what is said, in the language of the captions.
+            let (text, language) = if notes.is_empty() {
+                (
+                    course.chrome_string("transcriptEmpty").to_owned(),
+                    course.language.as_deref(),
+                )
             } else {
-                notes
+                (notes, course.captions_language())
             };
+            let rtl = crate::chrome::language_is_rtl(language);
             let area = ui.available_rect_before_wrap();
             chrome.push((crate::focus::ChromeButton::TranscriptText, area));
             focus.paint_chrome(
@@ -6083,7 +6123,21 @@ fn draw_content_tab(
                 .id_salt("drawer-transcript")
                 .auto_shrink([false, false])
                 .show(ui, |ui| {
-                    paint_wrapped_panel_text(ui, &text, body_font.clone(), pal.drawer_text, rtl);
+                    let ctx = ui.ctx().clone();
+                    let mut draw = || {
+                        paint_wrapped_panel_text(
+                            ui,
+                            &text,
+                            body_font.clone(),
+                            pal.drawer_text,
+                            rtl,
+                        );
+                    };
+                    if course.shown.is_none() {
+                        draw();
+                    } else {
+                        crate::text_layout::with_text_language(&ctx, language, draw);
+                    }
                 });
         }
     }

@@ -38,6 +38,7 @@ pub(super) fn row_node(player: &Player<'_>, frame: &PlayerFrame, row: &MenuRow<'
             .unwrap_or(Rect::NOTHING),
         target: (!heading).then_some(FocusTarget::Chrome(button)),
         screen: true,
+        lang: None,
     }
 }
 
@@ -80,6 +81,7 @@ pub(super) fn nothing_found_node(player: &Player<'_>, frame: &PlayerFrame) -> Ac
         rect: frame.drawer_rect().unwrap_or(Rect::NOTHING),
         target: None,
         screen: true,
+        lang: None,
     }
 }
 

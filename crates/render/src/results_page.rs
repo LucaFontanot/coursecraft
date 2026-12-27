@@ -3,7 +3,7 @@
 
 use std::fmt::Write as _;
 
-use coursecraft_course::fill;
+use coursecraft_course::{fill, normalize_language_tag, same_language_tag};
 use coursecraft_logic::{Player, ReportedQuestion};
 
 const STYLE: &str = "body{font:11pt/1.45 system-ui,sans-serif;color:#000;background:#fff;\
@@ -27,8 +27,25 @@ fn escape(text: &str) -> String {
 }
 
 fn line(html: &mut String, text: &str) {
+    line_in(html, text, "");
+}
+
+/// A line whose words are in the language `lang` names, as [`lang_attribute`] gives it.
+fn line_in(html: &mut String, text: &str, lang: &str) {
     if !text.trim().is_empty() {
-        let _ = write!(html, "<p>{}</p>", escape(text));
+        let _ = write!(html, "<p{lang}>{}</p>", escape(text));
+    }
+}
+
+/// ` lang="…"` for the words of the slides when the page, which is the player's, is in
+/// another language, else nothing.
+fn lang_attribute(player: &Player<'_>) -> String {
+    let course = player.course();
+    match course.slides_language().and_then(normalize_language_tag) {
+        Some(tag) if course.shown.is_some() && !same_language_tag(&tag, course.main_language()) => {
+            format!(" lang=\"{}\"", escape(&tag))
+        }
+        _ => String::new(),
     }
 }
 
@@ -37,9 +54,14 @@ fn learner_name(player: &Player<'_>) -> String {
     player.display_text("%Learner.Name%")
 }
 
-fn question(html: &mut String, player: &Player<'_>, question: &ReportedQuestion) {
+fn question(html: &mut String, player: &Player<'_>, question: &ReportedQuestion, lang: &str) {
     let words = |key: &str| player.course().chrome_string(key);
-    let _ = write!(html, "<li><p class=\"q\">{}</p>", escape(&question.prompt));
+    let _ = write!(
+        html,
+        "<li><p class=\"q\"{}>{}</p>",
+        if question.prompt_is_title { "" } else { lang },
+        escape(&question.prompt)
+    );
     let verdict = match (question.answered, question.correct) {
         (false, _) => words("notAnswered").to_owned(),
         (true, None) => String::new(),
@@ -65,14 +87,24 @@ fn question(html: &mut String, player: &Player<'_>, question: &ReportedQuestion)
         ("correctAnswer", &question.right_answer),
     ] {
         if let Some(answer) = answer {
-            line(html, &fill(words(key), &[("answer", answer)]));
+            if lang.is_empty() {
+                line(html, &fill(words(key), &[("answer", answer)]));
+                continue;
+            }
+            // The answer is the slide's, in a sentence of the player's.
+            let answer = format!("<span{lang}>{}</span>", escape(answer));
+            let _ = write!(
+                html,
+                "<p>{}</p>",
+                fill(&escape(words(key)), &[("answer", &answer)])
+            );
         }
     }
     html.push_str("</li>");
 }
 
 /// The page for the result of `quiz` (`None` for the course-wide quiz). `date` is the day
-/// as the browser writes it. The page opens the print dialog once it is loaded.
+/// as the browser writes it in the language of the slides. The page opens the print dialog once it is loaded.
 #[must_use]
 pub fn results_page(player: &Player<'_>, quiz: Option<&str>, date: &str) -> String {
     let report = player.results_report(quiz);
@@ -84,17 +116,21 @@ pub fn results_page(player: &Player<'_>, quiz: Option<&str>, date: &str) -> Stri
         "ltr"
     };
     let title = escape(&report.title);
+    let lang = lang_attribute(player);
+    // The title of a quiz is the slides', that of the course the player's.
+    let own_title = quiz.is_some_and(|id| course.quizzes.iter().any(|quiz| quiz.id == id));
+    let title_lang = if own_title { lang.as_str() } else { "" };
     let mut html = format!(
         "<!doctype html><html lang=\"{}\" dir=\"{dir}\"><head><meta charset=\"utf-8\">\
          <title>{title}</title><style>{STYLE}</style></head>\
-         <body onload=\"window.print()\"><h1>{title}</h1>",
+         <body onload=\"window.print()\"><h1{title_lang}>{title}</h1>",
         escape(language)
     );
     if report.title != course.title {
         line(&mut html, &course.title);
     }
     line(&mut html, &learner_name(player));
-    line(&mut html, date);
+    line_in(&mut html, date, &lang);
     line(
         &mut html,
         &fill(
@@ -116,7 +152,7 @@ pub fn results_page(player: &Player<'_>, quiz: Option<&str>, date: &str) -> Stri
     }
     html.push_str("<ol>");
     for reported in &report.questions {
-        question(&mut html, player, reported);
+        question(&mut html, player, reported, &lang);
     }
     html.push_str("</ol></body></html>");
     html

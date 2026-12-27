@@ -466,3 +466,93 @@ fn progress_in_a_language_no_longer_offered_opens_in_the_main_one() {
         assert!(Player::resume(&now, state).is_ok());
     }
 }
+
+/// `course` as resolving a language gives it when a part of it is off.
+fn in_two_languages(course: &mut Course, player: &str, picked: &str, slides: &str) {
+    course.language = Some(player.to_owned());
+    course.shown = Some(ShownLanguage {
+        tag: picked.to_owned(),
+        slides: slides.to_owned(),
+        captions: slides.to_owned(),
+    });
+}
+
+fn numeric_course() -> Course {
+    serde_json::from_value(json!({
+        "schema_version": coursecraft_course::SCHEMA_VERSION, "id": "n", "title": "N",
+        "language": "it",
+        "scenes": [{ "id": "sc", "title": "Scene", "slides": [
+            { "id": "q", "title": "Number", "player": { "show_submit": true },
+              "question": { "kind": "numeric", "prompt": "P", "choices": [], "attempts": 1,
+                "numeric_answers": [{ "condition": "equal_to", "value": 2.5 }] } }
+        ] }]
+    }))
+    .unwrap()
+}
+
+#[test]
+fn typed_numbers_follow_the_language_of_the_slides() {
+    let right = |course: &Course, typed: &str| {
+        let mut player = started(course);
+        player.handle(&Input::TextEntered { text: typed.into() });
+        player.handle(&Input::Submit);
+        player.state().answers["q"].correct
+    };
+    let one = numeric_course();
+    assert!(right(&one, "2,5"), "both in Italian");
+    let mut two = numeric_course();
+    in_two_languages(&mut two, "it", "it", "en");
+    assert!(right(&two, "2.5"));
+    assert!(!right(&two, "2,5"));
+    in_two_languages(&mut two, "en", "it", "it");
+    assert!(right(&two, "2,5"));
+}
+
+#[test]
+fn numbers_are_reported_and_printed_by_the_language_of_the_slides() {
+    let mut main = numeric_course();
+    main.language = Some("en".to_owned());
+    main.languages.push(CourseLanguage::new("it"));
+    let mut shown = main.clone();
+    shown.languages.clear();
+    in_two_languages(&mut shown, "en", "it", "it");
+    let mut player = started(&main);
+    player.change_language(&shown).unwrap();
+    player.handle(&Input::TextEntered { text: "3,5".into() });
+    player.handle(&Input::Submit);
+    assert_eq!(
+        player.state().last_response,
+        Some(LearnerResponse::Text("3.5".into()))
+    );
+    let report = player.results_report(None);
+    assert_eq!(report.questions[0].right_answer.as_deref(), Some("= 2,5"));
+}
+
+#[test]
+fn player_language_is_the_picked_one_and_direction_the_players() {
+    let mut course = main_course();
+    course.languages.clear();
+    let values = |course: &Course| {
+        let player = Player::new(course).unwrap();
+        (
+            player.value("Player.Language").unwrap(),
+            player.value("Player.RightToLeft").unwrap(),
+        )
+    };
+    in_two_languages(&mut course, "en", "ar", "ar");
+    assert_eq!(
+        values(&course),
+        (Value::Text("ar".into()), Value::Bool(false))
+    );
+    in_two_languages(&mut course, "ar", "ar", "en");
+    assert_eq!(
+        values(&course),
+        (Value::Text("ar".into()), Value::Bool(true))
+    );
+    course.shown = None;
+    course.language = None;
+    assert_eq!(
+        values(&course),
+        (Value::Text(String::new()), Value::Bool(false))
+    );
+}

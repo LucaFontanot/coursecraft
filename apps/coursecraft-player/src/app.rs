@@ -1791,7 +1791,9 @@ impl Playing {
             );
             let recomposed = match self.view.phone_stage() {
                 Some(stage) => coursecraft_render::compose_as_drawn(ctx, &self.player, Some(stage)),
-                None => recompose_for_a11y(ctx, &self.player),
+                None => coursecraft_render::in_slides_language(ctx, self.player.course(), || {
+                    recompose_for_a11y(ctx, &self.player)
+                }),
             };
             layer.after_frame(
                 &self.player,

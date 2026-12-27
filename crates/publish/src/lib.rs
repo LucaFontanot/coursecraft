@@ -3313,7 +3313,7 @@ impl EmbedState {
                 .lookup_covering_all_weighted_for_lang(
                     chars,
                     prefer,
-                    self.course.language.as_deref(),
+                    self.course.slides_language(),
                     needed_group.weight,
                     needed_group.italic,
                 )

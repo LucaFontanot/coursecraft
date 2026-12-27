@@ -52,6 +52,28 @@ pub fn text_language(ctx: &Context) -> Option<String> {
     })
 }
 
+/// Run `draw` with `language` as the text language of `ctx`, then put the one before back.
+pub fn with_text_language<R>(ctx: &Context, language: Option<&str>, draw: impl FnOnce() -> R) -> R {
+    let before = text_language(ctx);
+    set_text_language(ctx, language);
+    let drawn = draw();
+    set_text_language(ctx, before.as_deref());
+    drawn
+}
+
+/// Run `draw` with the language of the slides as the text language of `ctx`. The host has
+/// already set the only language of a course that is shown in one.
+pub fn in_slides_language<R>(
+    ctx: &Context,
+    course: &coursecraft_course::Course,
+    draw: impl FnOnce() -> R,
+) -> R {
+    if course.shown.is_none() {
+        return draw();
+    }
+    with_text_language(ctx, course.slides_language(), draw)
+}
+
 pub(crate) fn apply_text_language(ctx: &Context, job: &mut LayoutJob) {
     job.language = text_language(ctx);
 }

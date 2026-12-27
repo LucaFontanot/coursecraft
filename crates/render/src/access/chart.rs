@@ -76,7 +76,7 @@ pub(super) fn push_chart_nodes(
     };
     let series = chart.series.len().min(drawn);
     let categories = chart.categories.len().min(CHART_MAX_CATEGORIES);
-    let comma = language_uses_decimal_comma(player.course().language.as_deref());
+    let comma = language_uses_decimal_comma(player.course().slides_language());
     let rows = std::iter::once((String::new(), AccessRole::ColumnHeader)).chain(
         chart
             .categories
@@ -154,5 +154,6 @@ fn node(key: String, role: AccessRole, label: String, rect: Rect) -> AccessNode 
         target: None,
         rect,
         screen: false,
+        lang: None,
     }
 }

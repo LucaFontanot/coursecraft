@@ -2190,8 +2190,21 @@ impl SlideView {
     ///
     /// Clicks and hovers inside a covered rect do not reach slide objects. The
     /// player frame uses this for its floating strip and outline drawer.
-    #[allow(clippy::cognitive_complexity)]
     pub fn show_covered(
+        &mut self,
+        ui: &mut Ui,
+        player: &Player<'_>,
+        media: Option<(&mut MediaCache, &dyn MediaSource)>,
+        covered_rects: &[Rect],
+    ) -> Vec<Input> {
+        let ctx = ui.ctx().clone();
+        crate::text_layout::in_slides_language(&ctx, player.course(), || {
+            self.show_slide(ui, player, media, covered_rects)
+        })
+    }
+
+    #[allow(clippy::cognitive_complexity)]
+    fn show_slide(
         &mut self,
         ui: &mut Ui,
         player: &Player<'_>,
@@ -3136,10 +3149,12 @@ pub fn compose_as_drawn(
     player: &Player<'_>,
     stage: Option<&PhoneStage>,
 ) -> Vec<DrawItem> {
-    let stage = stage.and_then(|stage| stage.again(ctx, player));
-    let mut items = crate::compose::compose(player);
-    settle_items(ctx, player, stage.as_ref(), &mut items);
-    items
+    crate::text_layout::in_slides_language(ctx, player.course(), || {
+        let stage = stage.and_then(|stage| stage.again(ctx, player));
+        let mut items = crate::compose::compose(player);
+        settle_items(ctx, player, stage.as_ref(), &mut items);
+        items
+    })
 }
 
 fn is_object_disabled_or_hidden(player: &Player<'_>, id: &str) -> bool {

@@ -6,6 +6,7 @@
 //! pure so the reading order and announcements can be tested without a browser.
 
 mod chart;
+mod lang;
 mod menu;
 
 use std::collections::{BTreeSet, HashMap};
@@ -112,6 +113,23 @@ pub struct AccessNode {
     /// Slide coordinates, or screen coordinates when [`AccessNode::screen`].
     pub rect: Rect,
     pub screen: bool,
+    /// The language of the node's words (a BCP 47 tag) when it is not the player's, which is
+    /// the page's. A node of the player inside one that has a language names the player's.
+    pub lang: Option<String>,
+}
+
+/// A part of what the live region says.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AnnouncementPiece {
+    pub text: String,
+    /// As [`AccessNode::lang`].
+    pub lang: Option<String>,
+}
+
+impl AnnouncementPiece {
+    fn players(text: String) -> Self {
+        Self { text, lang: None }
+    }
 }
 
 /// Summary of the current graded question's latest submission, used by
@@ -508,6 +526,7 @@ pub fn build_access_tree(
         planned.order.arrange_nodes(player, &mut tree.nodes);
         place_in_column(column, slide, items, &mut tree.nodes);
     }
+    lang::mark(player, frame, &mut tree.nodes);
     tree
 }
 
@@ -624,6 +643,7 @@ fn build_tree_on_slide(
                 target: None,
                 rect: Rect::NOTHING,
                 screen: false,
+                lang: None,
             });
         }
         if frame.can_restart {
@@ -648,6 +668,7 @@ fn build_tree_on_slide(
                     .chrome_rect(&ChromeButton::StartOver)
                     .unwrap_or(Rect::NOTHING),
                 screen: true,
+                lang: None,
             });
         }
         return AccessTree {
@@ -701,6 +722,7 @@ fn build_tree_on_slide(
             target: None,
             rect: Rect::NOTHING,
             screen: false,
+            lang: None,
         });
     }
 
@@ -737,6 +759,7 @@ fn build_tree_on_slide(
         target: None,
         rect,
         screen: false,
+        lang: None,
     });
 
     // The question whether to restart is a modal dialog named by the question.
@@ -760,6 +783,7 @@ fn build_tree_on_slide(
             target: None,
             rect: Rect::NOTHING,
             screen: false,
+            lang: None,
         });
         push_chrome_nodes(player, frame, items, slide, &list, &mut nodes);
         return AccessTree {
@@ -792,6 +816,7 @@ fn build_tree_on_slide(
             target: None,
             rect: Rect::NOTHING,
             screen: false,
+            lang: None,
         });
         push_chrome_nodes(player, frame, items, slide, &list, &mut nodes);
         return AccessTree {
@@ -824,6 +849,7 @@ fn build_tree_on_slide(
             target: None,
             rect: Rect::NOTHING,
             screen: false,
+            lang: None,
         });
         push_video_control_nodes(player, frame, items, slide, &list, vid, &mut nodes);
         push_chrome_nodes(player, frame, items, slide, &list, &mut nodes);
@@ -883,6 +909,7 @@ fn build_tree_on_slide(
             target,
             rect: Rect::from_min_size(Pos2::ZERO, vec2(slide_size.w as f32, slide_size.h as f32)),
             screen: false,
+            lang: None,
         });
         nodes.extend(dialog_nodes);
         return AccessTree {
@@ -1096,6 +1123,7 @@ fn push_chrome_nodes(
                         target: None,
                         rect: frame.drawer_rect().unwrap_or(Rect::NOTHING),
                         screen: true,
+                        lang: None,
                     });
                 }
                 node.parent = Some("chrome:drawer-tablist".to_owned());
@@ -1162,6 +1190,7 @@ fn push_question_nodes(
             target: None,
             rect: question_prompt_rect(player, slide, question, items),
             screen: false,
+            lang: None,
         });
     }
     let grouped_choice = matches!(
@@ -1206,6 +1235,7 @@ fn push_question_nodes(
             target: None,
             rect: Rect::NOTHING,
             screen: false,
+            lang: None,
         });
     }
     // A word bank's sentence is read as text interleaved with its blanks,
@@ -1340,6 +1370,7 @@ fn push_word_bank_sentence_nodes(
                 target: None,
                 rect: rect.unwrap_or(Rect::NOTHING),
                 screen: false,
+                lang: None,
             });
             text_index = text_index.saturating_add(1);
         }
@@ -1674,6 +1705,7 @@ fn notice_nodes(
             target: None,
             rect: frame.notice_rect().unwrap_or(Rect::NOTHING),
             screen: true,
+            lang: None,
         });
         if let Some(target) = list.first()
             && target == &FocusTarget::Chrome(ChromeButton::DismissNotice)
@@ -1708,6 +1740,7 @@ fn notice_nodes(
                 target: None,
                 rect: frame.answer_required_rect().unwrap_or(Rect::NOTHING),
                 screen: true,
+                lang: None,
             });
         }
     }
@@ -1732,6 +1765,7 @@ fn notice_nodes(
             target: None,
             rect: frame.review_rect().unwrap_or(Rect::NOTHING),
             screen: true,
+            lang: None,
         });
         if let Some(target) = list
             .iter()
@@ -1773,12 +1807,35 @@ pub fn announcement(
     current: &AccessTree,
     player: &Player<'_>,
 ) -> Option<String> {
+    let pieces = announcement_pieces(previous, current, player);
+    (!pieces.is_empty()).then(|| pieces.into_iter().map(|piece| piece.text).collect())
+}
+
+/// [`announcement`] in the parts that are in one language each, in the order they are said.
+/// Empty when nothing is said.
+#[must_use]
+pub fn announcement_pieces(
+    previous: Option<&AccessTree>,
+    current: &AccessTree,
+    player: &Player<'_>,
+) -> Vec<AnnouncementPiece> {
     let time = crate::quiz_time::announcement(previous, current);
     let event = event_announcement(previous, current, player);
-    match (time, event) {
-        (Some(time), Some(event)) => Some(crate::quiz_time::sentences(&time, &event)),
-        (time, event) => time.or(event),
+    match time {
+        Some(time) if event.is_empty() => vec![AnnouncementPiece::players(time)],
+        Some(time) => after_sentence(&time, event),
+        None => event,
     }
+}
+
+/// `pieces` after a sentence of the player's.
+fn after_sentence(first: &str, mut pieces: Vec<AnnouncementPiece>) -> Vec<AnnouncementPiece> {
+    if let Some(next) = pieces.first_mut() {
+        next.text = next.text.trim_start().to_owned();
+    }
+    let first = AnnouncementPiece::players(crate::quiz_time::sentence_before(first));
+    pieces.insert(0, first);
+    pieces
 }
 
 /// What to announce for the change itself, apart from the time left in a quiz.
@@ -1786,37 +1843,43 @@ fn event_announcement(
     previous: Option<&AccessTree>,
     current: &AccessTree,
     player: &Player<'_>,
-) -> Option<String> {
+) -> Vec<AnnouncementPiece> {
+    let players = |text: String| vec![AnnouncementPiece::players(text)];
     if let Some(node) = current
         .nodes
         .iter()
         .find(|n| crate::quiz_time::is_paused(n))
     {
         let known = previous.is_some_and(|tree| tree.nodes.iter().any(crate::quiz_time::is_paused));
-        return (!known && !node.label.is_empty()).then(|| node.label.clone());
+        return if known || node.label.is_empty() {
+            Vec::new()
+        } else {
+            players(node.label.clone())
+        };
     }
     if let Some(text) = review_announcement(previous, current, player) {
-        return Some(text);
+        return players(text);
     }
     if let Some(text) = notice_announcement(previous, current) {
-        return Some(text);
+        return players(text);
     }
-    if previous.is_none_or(|p| heading_key(p) != heading_key(current)) {
-        return Some(slide_announcement(current, player));
+    let Some(previous) = previous.filter(|p| heading_key(p) == heading_key(current)) else {
+        return players(slide_announcement(current, player));
+    };
+    if let Some(pieces) = question_result_announcement(previous, current, player) {
+        return pieces;
     }
-    let previous = previous?;
-    if let Some(text) = question_result_announcement(previous, current, player) {
-        return Some(text);
-    }
-    if let Some(text) = newly_visible_layer(previous, current, player, None)
-        && !text.is_empty()
+    if let Some(piece) = newly_visible_layer(previous, current, player, None)
+        && !piece.text.is_empty()
     {
-        return Some(text);
+        return vec![piece];
     }
-    if let Some(text) = menu::nothing_found_announcement(previous, current) {
-        return Some(text);
+    if let Some(text) = menu::nothing_found_announcement(previous, current)
+        .or_else(|| drag_announcement(previous, current, player))
+    {
+        return players(text);
     }
-    drag_announcement(previous, current, player).or_else(|| timer_announcement(previous, current))
+    timer_announcement(previous, current).into_iter().collect()
 }
 
 /// Announce the result of a newly graded question submission, merged with any
@@ -1825,7 +1888,7 @@ fn question_result_announcement(
     previous: &AccessTree,
     current: &AccessTree,
     player: &Player<'_>,
-) -> Option<String> {
+) -> Option<Vec<AnnouncementPiece>> {
     let ans = current.question_answer.as_ref()?;
     let prev_attempts = previous
         .question_answer
@@ -1851,19 +1914,14 @@ fn question_result_announcement(
             .then(|| format!("layer:{}:{}:{}", ans.slide_id, layer.id, label))
     });
     let layer_text = newly_visible_layer(previous, current, player, heading.as_deref())
-        .filter(|text| !text.trim().is_empty());
-    let Some(text) = layer_text else {
-        return Some(result.to_owned());
+        .filter(|piece| !piece.text.trim().is_empty());
+    let Some(piece) = layer_text else {
+        return Some(vec![AnnouncementPiece::players(result.to_owned())]);
     };
-    if starts_with_result_prefix(&text, result) {
-        return Some(text);
+    if starts_with_result_prefix(&piece.text, result) {
+        return Some(vec![piece]);
     }
-    let result_trimmed = result.trim_end();
-    if result_trimmed.ends_with(['.', '!', '?']) {
-        Some(format!("{result_trimmed} {}", text.trim_start()))
-    } else {
-        Some(format!("{result_trimmed}. {}", text.trim_start()))
-    }
+    Some(after_sentence(result, vec![piece]))
 }
 
 fn starts_with_result_prefix(text: &str, result: &str) -> bool {
@@ -1940,7 +1998,7 @@ pub fn returned_item_announcement(
 
 /// Announce a timer's value only at each whole minute and in the last 10
 /// seconds, not on every tick.
-fn timer_announcement(previous: &AccessTree, current: &AccessTree) -> Option<String> {
+fn timer_announcement(previous: &AccessTree, current: &AccessTree) -> Option<AnnouncementPiece> {
     for node in &current.nodes {
         if node.role != AccessRole::Timer || crate::quiz_time::is_node(node) {
             continue;
@@ -1961,7 +2019,10 @@ fn timer_announcement(previous: &AccessTree, current: &AccessTree) -> Option<Str
             if value.is_empty() {
                 continue;
             }
-            return Some(format!("{}: {}", node.label, value));
+            return Some(AnnouncementPiece {
+                text: format!("{}: {}", node.label, value),
+                lang: node.lang.clone(),
+            });
         }
     }
     None
@@ -2024,8 +2085,9 @@ fn newly_visible_layer(
     current: &AccessTree,
     player: &Player<'_>,
     skip_key: Option<&str>,
-) -> Option<String> {
+) -> Option<AnnouncementPiece> {
     let mut lines = Vec::new();
+    let mut lang = None;
     let slide_id = player
         .current_slide()
         .map(|slide| slide.id.as_str())
@@ -2043,10 +2105,14 @@ fn newly_visible_layer(
                 && !node.label.is_empty()
             {
                 lines.push(node.label.clone());
+                lang = lang.or_else(|| node.lang.clone());
             }
         }
     }
-    (!lines.is_empty()).then(|| lines.join("\n"))
+    (!lines.is_empty()).then(|| AnnouncementPiece {
+        text: lines.join("\n"),
+        lang,
+    })
 }
 
 fn drag_announcement(
@@ -2209,6 +2275,7 @@ fn content_node(
             target: None,
             rect: object_rect(player, object),
             screen: false,
+            lang: None,
         });
     }
     let item = object_item(items, object).or_else(|| {
@@ -2406,6 +2473,7 @@ fn content_node(
         target: None,
         rect: item.rect,
         screen: false,
+        lang: None,
     })
 }
 
@@ -2454,6 +2522,7 @@ fn push_table_nodes(
         target: None,
         rect: item.rect,
         screen: false,
+        lang: None,
     });
     let col_offsets = coursecraft_course::table_fraction_offsets(columns);
     let heights: Vec<f32> = rows.iter().map(|row| row.height).collect();
@@ -2479,6 +2548,7 @@ fn push_table_nodes(
             target: None,
             rect: row_rect(item.rect, &row_offsets, row_index),
             screen: false,
+            lang: None,
         });
         for (column, cell) in row.cells.iter().enumerate() {
             let owner = owners
@@ -2526,6 +2596,7 @@ fn push_table_nodes(
                     usize::from(cell.col_span.max(1)),
                 ),
                 screen: false,
+                lang: None,
             });
         }
     }
@@ -2620,6 +2691,7 @@ fn input_access_node(
         target: Some(target.clone()),
         rect,
         screen: false,
+        lang: None,
     };
     append_extra_labels(player, items, object, &mut node.label);
     match &object.kind {
@@ -2740,6 +2812,7 @@ fn push_marker_card(
         target: None,
         rect: card_rect.unwrap_or_else(|| object_rect(player, object)),
         screen: false,
+        lang: None,
     });
 }
 
@@ -2791,6 +2864,7 @@ fn target_node(
                 target: Some(target.clone()),
                 rect,
                 screen: false,
+                lang: None,
             })
         }
         FocusTarget::Object(id) => {
@@ -2825,6 +2899,7 @@ fn target_node(
                     rect: interactive_group_rect(player, items, slide, &group.id)
                         .unwrap_or(Rect::NOTHING),
                     screen: false,
+                    lang: None,
                 });
             }
             let (object, _) = slide.object(id)?;
@@ -2858,6 +2933,7 @@ fn target_node(
                     target: Some(target.clone()),
                     rect: item.map_or_else(|| object_rect(player, object), |i| i.rect),
                     screen: false,
+                    lang: None,
                 });
             }
             let item = object_item(items, object);
@@ -2956,6 +3032,7 @@ fn target_node(
                 target: Some(target.clone()),
                 rect: item.map_or_else(|| object_rect(player, object), |i| i.rect),
                 screen: false,
+                lang: None,
             })
         }
         FocusTarget::Choice(id) => {
@@ -2993,6 +3070,7 @@ fn target_node(
                 target: Some(target.clone()),
                 rect: item.map_or(Rect::NOTHING, |i| i.rect),
                 screen: false,
+                lang: None,
             })
         }
         FocusTarget::SequenceMove { choice, up } => {
@@ -3055,6 +3133,7 @@ fn target_node(
                 target: Some(target.clone()),
                 rect: item.map_or(Rect::NOTHING, |i| i.rect),
                 screen: false,
+                lang: None,
             })
         }
         FocusTarget::FillIn => {
@@ -3099,6 +3178,7 @@ fn target_node(
                 target: Some(target.clone()),
                 rect: item.map_or(Rect::NOTHING, |i| i.rect),
                 screen: false,
+                lang: None,
             })
         }
         FocusTarget::CountStep { up } => {
@@ -3131,6 +3211,7 @@ fn target_node(
                 target: Some(target.clone()),
                 rect,
                 screen: false,
+                lang: None,
             })
         }
         FocusTarget::MatchRow(left) => {
@@ -3179,6 +3260,7 @@ fn target_node(
                 target: Some(target.clone()),
                 rect: item.map_or(Rect::NOTHING, |i| i.rect),
                 screen: false,
+                lang: None,
             })
         }
         FocusTarget::WordBankBlank(blank) => {
@@ -3227,6 +3309,7 @@ fn target_node(
                 target: Some(target.clone()),
                 rect: item.map_or(Rect::NOTHING, |i| i.rect),
                 screen: false,
+                lang: None,
             })
         }
         FocusTarget::WordBankWord(bank) => {
@@ -3261,6 +3344,7 @@ fn target_node(
                 target: Some(target.clone()),
                 rect: item.map_or(Rect::NOTHING, |i| i.rect),
                 screen: false,
+                lang: None,
             })
         }
         FocusTarget::VideoControl { object, control } => {
@@ -3294,6 +3378,7 @@ fn target_node(
                         target: Some(target.clone()),
                         rect,
                         screen: true,
+                        lang: None,
                     })
                 }
                 VideoControlKind::Seek => {
@@ -3323,6 +3408,7 @@ fn target_node(
                         target: Some(target.clone()),
                         rect,
                         screen: true,
+                        lang: None,
                     })
                 }
                 VideoControlKind::Mute => {
@@ -3348,6 +3434,7 @@ fn target_node(
                         target: Some(target.clone()),
                         rect,
                         screen: true,
+                        lang: None,
                     })
                 }
             }
@@ -3380,6 +3467,7 @@ fn target_node(
                 target: Some(target.clone()),
                 rect: item.map_or(Rect::NOTHING, |i| i.rect),
                 screen: false,
+                lang: None,
             })
         }
         FocusTarget::HotspotChoice(region_id) => {
@@ -3431,6 +3519,7 @@ fn target_node(
                 target: Some(target.clone()),
                 rect: item.map_or(Rect::NOTHING, |i| i.rect),
                 screen: false,
+                lang: None,
             })
         }
         FocusTarget::DragItem(id) => {
@@ -3482,6 +3571,7 @@ fn target_node(
                 target: Some(target.clone()),
                 rect: item.map_or_else(|| object_rect(player, object), |i| i.rect),
                 screen: false,
+                lang: None,
             })
         }
         FocusTarget::DialogLayer(_) => None,
@@ -3988,6 +4078,7 @@ fn target_node(
                 target: Some(target.clone()),
                 rect,
                 screen: true,
+                lang: None,
             })
         }
     }
@@ -4333,6 +4424,7 @@ fn push_link_nodes(
             }),
             rect,
             screen: false,
+            lang: None,
         });
     }
 }
@@ -4460,6 +4552,7 @@ fn master_content_node(player: &Player<'_>, master: &Slide, object: &Object) -> 
         target: None,
         rect: object_rect(player, object),
         screen: false,
+        lang: None,
     })
 }
 

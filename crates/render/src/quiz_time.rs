@@ -160,6 +160,7 @@ pub(crate) fn nodes(player: &Player<'_>, rect: Option<Rect>) -> Vec<AccessNode> 
             target: None,
             rect: rect.unwrap_or(Rect::NOTHING),
             screen: true,
+            lang: None,
         })
         .collect()
 }
@@ -218,6 +219,7 @@ pub(crate) fn paused_node(player: &Player<'_>, rect: Option<Rect>) -> AccessNode
         target: None,
         rect: rect.unwrap_or(Rect::NOTHING),
         screen: true,
+        lang: None,
     }
 }
 
@@ -281,14 +283,19 @@ fn announce(before: Option<&AccessNode>, now: &AccessNode) -> Option<String> {
     })
 }
 
-/// `first` and `second` as two sentences.
-pub(crate) fn sentences(first: &str, second: &str) -> String {
+/// `first` as a sentence another one follows.
+pub(crate) fn sentence_before(first: &str) -> String {
     let first = first.trim_end();
     if first.ends_with(['.', '!', '?']) {
-        format!("{first} {}", second.trim_start())
+        format!("{first} ")
     } else {
-        format!("{first}. {}", second.trim_start())
+        format!("{first}. ")
     }
+}
+
+/// `first` and `second` as two sentences.
+fn sentences(first: &str, second: &str) -> String {
+    sentence_before(first) + second.trim_start()
 }
 
 #[cfg(test)]

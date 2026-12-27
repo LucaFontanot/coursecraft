@@ -226,7 +226,7 @@ fn build_page(
     } else {
         String::new()
     };
-    let comma = coursecraft_course::language_uses_decimal_comma(course.language.as_deref());
+    let comma = coursecraft_course::language_uses_decimal_comma(course.slides_language());
     let text = if options.include_text {
         let mut texts = match layer {
             Some(id) => slide

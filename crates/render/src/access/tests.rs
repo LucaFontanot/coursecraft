@@ -797,6 +797,7 @@ fn drag_node(label: &str, pressed: Option<bool>) -> AccessNode {
         target: Some(FocusTarget::DragItem("item".to_owned())),
         rect: egui::Rect::NOTHING,
         screen: false,
+        lang: None,
     }
 }
 
@@ -2181,6 +2182,7 @@ fn n114_drag_held_ignores_toggle_buttons_that_use_pressed() {
         target: None,
         rect: egui::Rect::NOTHING,
         screen: false,
+        lang: None,
     };
     let tree = |nodes| AccessTree {
         title: String::new(),
@@ -4680,4 +4682,130 @@ fn a_held_enter_is_swallowed_on_the_buttons_that_press_once() {
         DomKeyAction::Forward,
         "the arrow goes on with its repeat flag"
     );
+}
+
+/// `course` as resolving a language gives it when a part of it is off.
+fn in_languages(course: &mut Course, player: &str, slides: &str, captions: &str) {
+    course.language = Some(player.to_owned());
+    course.shown = Some(coursecraft_course::ShownLanguage {
+        tag: "it".to_owned(),
+        slides: slides.to_owned(),
+        captions: captions.to_owned(),
+    });
+}
+
+fn lang_of<'a>(tree: &'a AccessTree, key: &str) -> Option<&'a str> {
+    let node = tree.nodes.iter().find(|node| node.key == key);
+    let keys: Vec<&str> = tree.nodes.iter().map(|node| node.key.as_str()).collect();
+    node.unwrap_or_else(|| panic!("no {key} in {keys:?}"))
+        .lang
+        .as_deref()
+}
+
+#[test]
+fn slide_nodes_name_their_language_when_it_is_not_the_players() {
+    let unnamed = json!({
+        "id": "clip",
+        "kind": { "type": "video", "src": "clip.mp4" },
+        "frame": { "x": 0.0, "y": 100.0, "w": 200.0, "h": 100.0 }
+    });
+    let mut course = course(json!([{
+        "id": "s1", "title": "Slide title",
+        "player": { "show_submit": true },
+        "objects": [text_object("t1", "Words"), unnamed],
+        "question": { "kind": "multiple_choice", "prompt": "Which one?",
+            "choices": [{ "id": "a", "text": "This", "correct": true },
+                        { "id": "b", "text": "That" }] }
+    }]));
+    in_languages(&mut course, "it-IT", "en", "en");
+    let tree = tree_for(&player(&course), true, true);
+    for key in ["object:s1:t1", "prompt:s1", "choice:s1:a", "choice:s1:b"] {
+        assert_eq!(lang_of(&tree, key), Some("en"), "{key}");
+    }
+    // The title is the player's, and so are a word of its own on the slide and its buttons.
+    for key in ["heading:s1", "object:s1:clip", "chrome:submit"] {
+        assert_eq!(lang_of(&tree, key), None, "{key}");
+    }
+
+    // One language, or two names of it: no node says anything.
+    for (player_tag, slides) in [("it", "it"), ("en-US", "en-us")] {
+        in_languages(&mut course, player_tag, slides, slides);
+        let tree = tree_for(&player(&course), true, true);
+        assert!(tree.nodes.iter().all(|node| node.lang.is_none()));
+    }
+    course.shown = None;
+    let tree = tree_for(&player(&course), true, true);
+    assert!(tree.nodes.iter().all(|node| node.lang.is_none()));
+}
+
+#[test]
+fn a_sentence_the_player_makes_with_a_word_of_the_slide_is_the_players() {
+    let mut course = course(json!([{
+        "id": "s1", "title": "Order", "player": { "show_submit": true },
+        "question": { "kind": "sequence", "prompt": "Sort", "choices": [
+            { "id": "a", "text": "First" }, { "id": "b", "text": "Second" }] }
+    }]));
+    in_languages(&mut course, "it", "en", "en");
+    let player = player(&course);
+    let tree = tree_for(&player, true, true);
+    let moves: Vec<_> = tree
+        .nodes
+        .iter()
+        .filter(|node| node.key.starts_with("sequence:"))
+        .collect();
+    assert!(!moves.is_empty());
+    assert!(moves.iter().all(|node| node.lang.is_none()));
+    assert_eq!(lang_of(&tree, "prompt:s1"), Some("en"));
+}
+
+/// What stands inside an element with a language says its own, or it would be read in that one.
+#[test]
+fn the_players_words_inside_a_dialog_of_the_slide_name_their_own_language() {
+    let mut course = course(json!([{
+        "id": "s1", "title": "Slide",
+        "objects": [{
+            "id": "pic",
+            "kind": { "type": "image", "src": "a.png", "alt": "A bridge", "zoomable": true },
+            "frame": { "x": 0.0, "y": 0.0, "w": 100.0, "h": 100.0 }
+        }]
+    }]));
+    in_languages(&mut course, "it", "en", "en");
+    let mut player = player(&course);
+    player.handle(&Input::Click {
+        object: "pic".into(),
+    });
+    assert_eq!(player.zoomed_object(), Some("pic"));
+    let tree = tree_for(&player, true, true);
+    assert_eq!(lang_of(&tree, "dialog:zoom:pic"), Some("en"));
+    let close = tree
+        .nodes
+        .iter()
+        .find(|node| node.key == "chrome:close-zoom")
+        .expect("close button");
+    assert_eq!(dom_parent_key(&tree, close), Some("dialog:zoom:pic"));
+    assert_eq!(close.lang.as_deref(), Some("it"));
+}
+
+#[test]
+fn feedback_is_spoken_in_the_language_of_the_slides_after_the_players_result() {
+    let mut course = course(json!([{
+        "id": "s1", "title": "Slide", "player": { "show_submit": true },
+        "layers": [{ "id": "yes", "name": "Yes", "objects": [text_object("fb", "Well done")] }],
+        "question": { "kind": "multiple_choice", "prompt": "Which one?", "points": 1,
+            "correct_layer": "yes",
+            "choices": [{ "id": "a", "text": "This", "correct": true },
+                        { "id": "b", "text": "That" }] }
+    }]));
+    in_languages(&mut course, "it", "en", "en");
+    let mut player = player(&course);
+    let before = tree_for(&player, true, true);
+    player.handle(&Input::SelectChoice { choice: "a".into() });
+    player.handle(&Input::Submit);
+    let after = tree_for(&player, true, true);
+    let spoken = super::announcement_pieces(Some(&before), &after, &player);
+    let languages: Vec<Option<&str>> = spoken.iter().map(|piece| piece.lang.as_deref()).collect();
+    assert_eq!(languages, [None, Some("en")], "{spoken:?}");
+    assert_eq!(spoken[1].text, "Well done");
+    let whole: String = spoken.iter().map(|piece| piece.text.as_str()).collect();
+    assert_eq!(announcement(Some(&before), &after, &player), Some(whole));
 }

@@ -3873,8 +3873,14 @@ impl FocusManager {
                     let font = egui::FontId::proportional((13.0 * scale).clamp(10.0, 18.0));
                     let pad = vec2(8.0 * scale, 4.0 * scale);
                     let max_text_w = (slide_rect.width() - pad.x * 2.0).max(40.0);
-                    let galley = crate::text_layout::layout_with_text_language(
-                        &painter, label, font, pill_fg, max_text_w,
+                    let galley = crate::text_layout::in_slides_language(
+                        painter.ctx(),
+                        player.course(),
+                        || {
+                            crate::text_layout::layout_with_text_language(
+                                &painter, label, font, pill_fg, max_text_w,
+                            )
+                        },
                     );
                     let size = galley.size() + pad * 2.0;
                     let gap = 6.0 * scale;

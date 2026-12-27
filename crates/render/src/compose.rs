@@ -5964,7 +5964,7 @@ fn push_resting_question_items(
             word_bank_order: player.word_bank_order(),
             fill_placeholder: player.course().chrome_string("fillInPlaceholder"),
             decimal_comma: coursecraft_course::language_uses_decimal_comma(
-                player.course().language.as_deref(),
+                player.course().slides_language(),
             ),
             match_placeholder: player.course().chrome_string("choosePlaceholder"),
             reviewing,
@@ -7169,7 +7169,7 @@ pub fn compose_authoring_layers_with_override(
                 word_bank_order: &no_word_bank_order,
                 fill_placeholder: course.chrome_string("fillInPlaceholder"),
                 decimal_comma: coursecraft_course::language_uses_decimal_comma(
-                    course.language.as_deref(),
+                    course.slides_language(),
                 ),
                 match_placeholder: course.chrome_string("choosePlaceholder"),
                 reviewing: false,

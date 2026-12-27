@@ -634,14 +634,15 @@ impl TextLineRasterizer {
         }
         let missing = MissingTextMedia;
         if let Some(course) = course {
-            crate::text_layout::set_text_language(&ctx, course.language.as_deref());
+            crate::text_layout::set_text_language(&ctx, course.slides_language());
             crate::font::note_course_fonts(course);
             install_course_fonts(&ctx, course, media.unwrap_or(&missing));
         }
         let mut rasterizer = Self {
             ctx,
             textures: HashMap::new(),
-            course_rtl: course.is_some_and(crate::chrome::course_is_rtl),
+            course_rtl: course
+                .is_some_and(|course| crate::chrome::language_is_rtl(course.slides_language())),
             measure_cache: HashMap::new(),
         };
         // Fonts are not available until the context has run a pass, and the
@@ -1160,7 +1161,8 @@ struct FrameCacheKey {
     theme: coursecraft_course::Theme,
     items: Vec<crate::compose::DrawItem>,
     video_frames: Vec<VideoFrameKey>,
-    caption: Option<String>,
+    /// The caption with its language.
+    caption: Option<(String, Option<String>)>,
 }
 
 /// Persistent offscreen CPU slide renderer.
@@ -1186,6 +1188,12 @@ impl Default for OffscreenRenderer {
 }
 
 impl OffscreenRenderer {
+    /// The language texts were laid out in last.
+    #[cfg(test)]
+    pub(crate) fn text_language(&self) -> Option<String> {
+        crate::text_layout::text_language(&self.ctx)
+    }
+
     /// Create a persistent offscreen renderer with base fonts installed.
     #[must_use]
     pub fn new() -> Self {
@@ -1321,8 +1329,7 @@ impl OffscreenRenderer {
 
         let key = FrameCacheKey {
             language: course
-                .language
-                .as_deref()
+                .slides_language()
                 .and_then(coursecraft_course::normalize_language_tag),
             width,
             height,
@@ -1331,7 +1338,10 @@ impl OffscreenRenderer {
             theme: course.theme.clone(),
             items,
             video_frames,
-            caption: caption.map(str::to_owned),
+            caption: caption.map(|text| {
+                let language = course.captions_language();
+                (text.to_owned(), language.map(str::to_owned))
+            }),
         };
 
         let cache_hit = self.last_key.as_ref() == Some(&key) && self.last_image.is_some();
@@ -1346,7 +1356,7 @@ impl OffscreenRenderer {
                 &key.items,
                 source,
                 time,
-                key.caption.as_deref(),
+                caption,
             )?;
             self.last_key = Some(key);
             self.last_image = Some(image);
@@ -1378,7 +1388,7 @@ impl OffscreenRenderer {
             install_course_fonts(&self.ctx, course, source);
             self.course_fonts_installed = true;
         }
-        crate::text_layout::set_text_language(&self.ctx, course.language.as_deref());
+        crate::text_layout::set_text_language(&self.ctx, course.slides_language());
         self.media_cache.begin_frame();
 
         let mut raw_input = egui::RawInput {
@@ -1431,7 +1441,9 @@ impl OffscreenRenderer {
                         coursecraft_course::CaptionPrefs::default(),
                         slide_rect.height(),
                     );
-                    crate::player_frame::paint_caption(&painter, text, slide_rect, None, &look);
+                    crate::text_layout::with_text_language(ctx, course.captions_language(), || {
+                        crate::player_frame::paint_caption(&painter, text, slide_rect, None, &look);
+                    });
                 }
                 pending_fonts = crate::font::fonts_pending_apply(ctx);
             });
@@ -1688,7 +1700,7 @@ fn render_items_rgba_with_provider(
             if provider.is_some() {
                 crate::font::set_system_font_provider(ctx, provider.clone());
             }
-            crate::text_layout::set_text_language(ctx, course.language.as_deref());
+            crate::text_layout::set_text_language(ctx, course.slides_language());
             install_course_fonts(ctx, course, media);
         },
         |ctx| {
@@ -1971,7 +1983,7 @@ pub fn render_slide_picture_png_with_provider(
             if provider.is_some() {
                 crate::font::set_system_font_provider(ctx, provider.clone());
             }
-            crate::text_layout::set_text_language(ctx, course.language.as_deref());
+            crate::text_layout::set_text_language(ctx, course.slides_language());
             install_course_fonts(ctx, course, media);
         },
         |ctx| {
@@ -2130,7 +2142,7 @@ pub fn render_objects_picture_png_with_provider(
                     egui::Color32::TRANSPARENT,
                 );
             });
-            crate::text_layout::set_text_language(ctx, course.language.as_deref());
+            crate::text_layout::set_text_language(ctx, course.slides_language());
             install_course_fonts(ctx, course, media);
         },
         |ctx| {

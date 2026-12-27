@@ -3720,9 +3720,9 @@ pub fn is_legacy_default_font(name: &str) -> bool {
 pub fn install_course_fonts(ctx: &egui::Context, course: &Course, media: &dyn MediaSource) {
     install_line_breaker(ctx);
     note_course_fonts(course);
+    // It picks the faces for characters no font of the course has, which are the slides'.
     let lang = course
-        .language
-        .as_deref()
+        .slides_language()
         .map(str::trim)
         .filter(|s| !s.is_empty())
         .map(str::to_owned);
