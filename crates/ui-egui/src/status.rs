@@ -634,6 +634,7 @@ pub fn show_status_bar(
     _requests: &mut Vec<crate::EditorRequest>,
 ) {
     let p = coursecraft_render::palette(ui.ctx());
+    let bar = ui.max_rect();
     ui.with_layout(crate::i18n::row_layout(), |ui| {
         // Placement mode prompt
         if let Some(ref tool) = editor.ui.placement_tool {
@@ -676,7 +677,7 @@ pub fn show_status_bar(
         // theme name, and slide n of m, each guarded by available_width so
         // narrow windows degrade cleanly without clipping start-side items.
         ui.with_layout(crate::i18n::trailing_layout(), |ui| {
-            show_status_right_strip(editor, ui, &p);
+            show_status_right_strip(editor, ui, &p, bar);
         });
     });
 
@@ -1322,7 +1323,14 @@ fn show_status_zoom_controls(editor: &mut Editor, ui: &mut Ui, p: &coursecraft_r
     }
 }
 
-fn show_status_right_strip(editor: &mut Editor, ui: &mut Ui, p: &coursecraft_render::Palette) {
+fn show_status_right_strip(
+    editor: &mut Editor,
+    ui: &mut Ui,
+    p: &coursecraft_render::Palette,
+    bar: egui::Rect,
+) {
+    // First, so it is the last thing in the corner.
+    crate::languages::show_status(editor, ui, bar);
     show_status_zoom_controls(editor, ui, p);
 
     let slide_size = editor.session.course.slide_size;
@@ -1336,7 +1344,6 @@ fn show_status_right_strip(editor: &mut Editor, ui: &mut Ui, p: &coursecraft_ren
     if draw_status_pill(ui, &size_text, &size_a11y, &size_hover, 96.0, p) {
         editor.open_slide_size_dialog();
     }
-    crate::languages::show_status(editor, ui);
 
     let theme_name = tl!(crate::ribbon::gallery::active_theme_name(
         &editor.session.course.theme

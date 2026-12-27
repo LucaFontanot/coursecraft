@@ -1122,3 +1122,246 @@ fn texts_and_media_name_every_part_that_is_off() {
         assert_eq!(h.editor.undo_len_for_test(), undo + 1, "one undo step");
     }
 }
+
+/// The status bar's globe: the accessible name and where it is.
+fn globe(h: &mut TestHarness) -> Option<(String, egui::Rect)> {
+    h.idle_frame();
+    h.last_widgets.iter().find_map(|w| {
+        let label = w.label.clone()?;
+        label
+            .starts_with("Language shown:")
+            .then_some((label, w.bounds))
+    })
+}
+
+fn open_globe(h: &mut TestHarness) {
+    let (_, rect) = globe(h).expect("the globe");
+    h.click_at(rect.center());
+    h.idle_frame();
+}
+
+/// The main text of an object of the selected slide.
+fn main_text(h: &TestHarness, object: &str) -> serde_json::Value {
+    let course = &h.editor.session.course;
+    let slide = course.slide(&h.editor.selection.slide).unwrap();
+    let (object, _) = slide.object(object).unwrap();
+    serde_json::to_value(&object.kind).unwrap()["text"].clone()
+}
+
+#[test]
+fn the_globe_is_at_the_right_end_and_changes_the_canvas() {
+    let (mut h, words) = harness();
+    let id = text_id(&h, &words);
+    h.editor
+        .run(
+            "language.set_text",
+            json!({ "language": "it", "id": id, "text": "Buongiorno" }),
+        )
+        .expect("stores");
+    let (label, rect) = globe(&mut h).expect("the globe");
+    assert_eq!(label, "Language shown: English");
+    assert!(h.screen_rect.max.x - rect.max.x < 16.0, "{rect:?}");
+    let fit = h.find_text_last("Fit").expect("zoom");
+    assert!(fit.x < rect.min.x, "the zoom controls are before it");
+    open_globe(&mut h);
+    assert!(h.find_text("Translations…").is_some());
+    click(&mut h, "Italiano");
+    assert_eq!(globe(&mut h).unwrap().0, "Language shown: Italiano");
+    assert!(h.find_text("Buongiorno").is_some());
+    assert!(h.find_text("Translations…").is_none(), "the menu closed");
+    open_globe(&mut h);
+    click(&mut h, "Translations…");
+    assert!(h.editor.ui.languages.open);
+}
+
+#[test]
+fn the_globe_menu_marks_the_language_and_works_with_the_keyboard() {
+    let (mut h, _) = harness();
+    h.editor.show_canvas_language(Some("it"));
+    open_globe(&mut h);
+    let marked: Vec<String> = h
+        .last_widgets
+        .iter()
+        .filter(|w| {
+            w.role == egui::accesskit::Role::RadioButton
+                && w.toggled == Some(egui::accesskit::Toggled::True)
+        })
+        .filter_map(|w| w.label.clone())
+        .collect();
+    assert_eq!(marked, ["Italiano"]);
+    h.press(egui::Key::Escape, egui::Modifiers::NONE);
+    h.idle_frame();
+    assert!(h.find_text("Translations…").is_none(), "Escape closes");
+    // From the keyboard: Enter opens with the marked language focused.
+    let globe_id = egui::Id::unique("language_globe");
+    h.ctx.memory_mut(|m| m.request_focus(globe_id));
+    h.idle_frame();
+    h.press(egui::Key::Enter, egui::Modifiers::NONE);
+    h.idle_frame();
+    assert!(h.find_text("Translations…").is_some(), "Enter opens");
+    h.press(egui::Key::Escape, egui::Modifiers::NONE);
+    h.idle_frame();
+    assert!(h.find_text("Translations…").is_none());
+    assert!(h.ctx.memory(|m| m.has_focus(globe_id)), "back on the globe");
+    h.press(egui::Key::Enter, egui::Modifiers::NONE);
+    h.idle_frame();
+    h.press(egui::Key::Tab, egui::Modifiers::SHIFT);
+    h.press(egui::Key::Enter, egui::Modifiers::NONE);
+    h.idle_frame();
+    assert_eq!(globe(&mut h).unwrap().0, "Language shown: English");
+    assert!(h.find_text("Translations…").is_none(), "the menu closed");
+}
+
+#[test]
+fn captions_only_draws_no_globe() {
+    let (mut h, _) = harness();
+    assert!(globe(&mut h).is_some());
+    h.editor
+        .run(
+            "language.update",
+            json!({ "language": "it", "parts": ["captions"] }),
+        )
+        .expect("updates");
+    assert!(globe(&mut h).is_none());
+}
+
+#[test]
+fn a_language_no_longer_offered_leaves_the_canvas() {
+    let (mut h, words) = harness();
+    let captions = json!({ "language": "it", "parts": ["captions"] });
+    h.editor.show_canvas_language(Some("it"));
+    h.idle_frame();
+    h.editor.run("language.update", captions).expect("updates");
+    h.idle_frame();
+    assert_eq!(h.editor.ui.languages.canvas, None);
+    assert_ne!(h.editor.shown_course().language.as_deref(), Some("it"));
+    crate::canvas::start_inline_edit(&mut h.editor, &words);
+    assert!(h.editor.ui.inline_edit.is_some(), "the main text");
+    h.editor.ui.inline_edit = None;
+    // Undo offers it again; the canvas stays where it was put.
+    h.editor.run("edit.undo", json!({})).expect("undo");
+    h.idle_frame();
+    assert_eq!(h.editor.ui.languages.canvas, None);
+    // Nor can it be shown while it is not offered.
+    h.editor.run("edit.redo", json!({})).expect("redo");
+    h.editor.show_canvas_language(Some("it"));
+    assert_eq!(h.editor.ui.languages.canvas, None);
+    // Undoing the language itself does the same.
+    h.editor.run("edit.undo", json!({})).expect("undo");
+    h.editor.show_canvas_language(Some("it"));
+    h.editor.run("edit.undo", json!({})).expect("undo the add");
+    h.idle_frame();
+    assert_eq!(h.editor.ui.languages.canvas, None);
+}
+
+#[test]
+fn with_slide_texts_off_a_double_click_edits_the_main_text() {
+    let (mut h, words) = harness();
+    h.editor
+        .run(
+            "language.update",
+            json!({ "language": "it", "parts": ["player"] }),
+        )
+        .expect("updates");
+    h.editor.show_canvas_language(Some("it"));
+    h.idle_frame();
+    let at = h.find_text_last("Good morning").expect("the main text");
+    h.double_click_at(at);
+    h.idle_frame();
+    assert!(h.editor.ui.languages.translating.is_none());
+    let edit = h.editor.ui.inline_edit.as_ref().expect("the main text");
+    assert_eq!(edit.buffer, "Good morning");
+    h.press(egui::Key::A, egui::Modifiers::COMMAND);
+    h.type_text("Good evening");
+    h.click_at(egui::pos2(at.x, at.y + 200.0));
+    h.idle_frame();
+    assert_eq!(main_text(&h, &words), "Good evening");
+    assert_eq!(stored(&h, &words), None);
+    h.editor.run("edit.undo", json!({})).expect("undo");
+    assert_eq!(main_text(&h, &words), "Good morning");
+}
+
+/// Translate the title box of a new slide on the canvas, with these parts on,
+/// and give back the translation of the box and of the slide's title.
+fn translate_a_title_box(parts: &[&str]) -> (Option<String>, Option<String>) {
+    let (mut h, _) = harness();
+    let master = h
+        .editor
+        .run("master.add", json!({ "title": "Base" }))
+        .expect("adds a master");
+    let base = master["id"].as_str().expect("id").to_owned();
+    h.editor
+        .run(
+            "master.add_placeholder",
+            json!({ "master": base, "kind": "title", "id": "base-title",
+                    "frame": { "x": 80, "y": 40, "w": 900, "h": 90 } }),
+        )
+        .unwrap_or_else(|| panic!("{:?}", h.editor.ui.last_error));
+    let added = h
+        .editor
+        .run("slide.add", json!({ "title": "Safety first" }))
+        .expect("adds a slide");
+    let slide = added["id"].as_str().expect("id").to_owned();
+    h.editor.selection.slide.clone_from(&slide);
+    let scenes = &mut h.editor.session.course.scenes;
+    for new in scenes.iter_mut().flat_map(|scene| &mut scene.slides) {
+        if new.id == slide {
+            new.master = Some(base.clone());
+        }
+    }
+    let course = &h.editor.session.course;
+    let shown = course.slide(&slide).unwrap();
+    let words = course
+        .slide_title_placeholder(shown)
+        .expect("a title")
+        .id
+        .clone();
+    h.editor
+        .run(
+            "object.add",
+            json!({
+                "slide": slide, "id": words,
+                "kind": { "type": "text", "text": "Safety first" },
+                "frame": { "x": 80, "y": 40, "w": 900, "h": 90 }
+            }),
+        )
+        .expect("adds the title box");
+    let course = &h.editor.session.course;
+    let shown = course.slide(&slide).unwrap();
+    assert_eq!(
+        course.slide_title_box_text(shown),
+        Some("Safety first".to_owned())
+    );
+    h.editor
+        .run(
+            "language.update",
+            json!({ "language": "it", "parts": parts }),
+        )
+        .expect("updates");
+    h.editor.show_canvas_language(Some("it"));
+    h.idle_frame();
+    crate::canvas::start_inline_edit(&mut h.editor, &words);
+    h.idle_frame();
+    h.idle_frame();
+    let field = h.find_text("Translation").expect("the empty field");
+    h.click_at(field);
+    h.type_text("Prima la sicurezza");
+    h.click_at(egui::pos2(field.x, 880.0));
+    h.idle_frame();
+    let texts = &h.editor.session.course.languages[0].texts;
+    let of = |id: String| texts.get(&id).map(|text| text.text.clone());
+    (
+        of(format!("slide/{slide}/object/{words}/text")),
+        of(format!("slide/{slide}/title")),
+    )
+}
+
+#[test]
+fn a_title_box_leaves_the_slide_title_alone_while_the_player_is_off() {
+    let typed = Some("Prima la sicurezza".to_owned());
+    assert_eq!(
+        translate_a_title_box(&["slides", "player"]),
+        (typed.clone(), typed.clone())
+    );
+    assert_eq!(translate_a_title_box(&["slides"]), (typed, None));
+}

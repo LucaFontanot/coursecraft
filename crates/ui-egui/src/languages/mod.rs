@@ -135,7 +135,7 @@ pub struct LanguagesUi {
     /// Which texts the window lists.
     pub list: LanguagesList,
     /// The further language the canvas shows; `None` for the main one.
-    canvas: Option<String>,
+    pub(crate) canvas: Option<String>,
     pub(crate) translating: Option<CanvasTranslation>,
     /// The language being added or changed, in place of the list of languages.
     form: Option<LanguageForm>,
@@ -163,11 +163,11 @@ pub struct LanguagesUi {
 }
 
 impl LanguagesUi {
-    /// The further language the canvas shows, while the course has it.
+    /// The further language the canvas shows, while learners can pick it.
     #[must_use]
     pub fn canvas_language<'a>(&self, course: &'a Course) -> Option<&'a str> {
         let language = course.course_language(self.canvas.as_deref()?)?;
-        Some(&language.tag)
+        language.is_offered().then_some(language.tag.as_str())
     }
 
     /// The course as the canvas draws it, when that is not the main language.
@@ -371,12 +371,13 @@ impl Editor {
         state.closing = None;
     }
 
-    /// Show the canvas, and Preview, in one of the course's further languages;
-    /// `None` for the main one.
+    /// Show the canvas, and Preview, in one of the further languages learners
+    /// can pick; `None`, or any other tag, for the main one.
     pub fn show_canvas_language(&mut self, tag: Option<&str>) {
         self.flush_pending_edits();
         let tag = tag
             .and_then(|tag| self.session.course.course_language(tag))
+            .filter(|language| language.is_offered())
             .map(|language| language.tag.clone());
         if self.ui.languages.canvas == tag {
             return;
@@ -1194,9 +1195,24 @@ pub(crate) fn show_on_canvas(editor: &mut Editor, ui: &Ui, t: &SlideTransform) {
     }
 }
 
-/// The status bar's language button. A course in one language has none.
-pub(crate) fn show_status(editor: &mut Editor, ui: &mut Ui) {
-    if !editor.session.course.several_languages() || ui.available_width() < 140.0 {
+/// Put the canvas back on the main language once the one it shows is no longer
+/// offered: the globe would not list it, and after an undo or a part switched
+/// on again it must not come back by itself.
+pub(crate) fn leave_hidden_language(editor: &mut Editor) {
+    let state = &editor.ui.languages;
+    if state.canvas.is_some() && state.canvas_language(&editor.session.course).is_none() {
+        editor.show_canvas_language(None);
+    }
+}
+
+/// The longest language name the status bar writes out before it is cut.
+const GLOBE_NAME_WIDTH: f32 = 160.0;
+
+/// The status bar's globe: the language shown, at the far end of `bar`. With
+/// less than 140 px of room it is the globe alone, and it is never left out. A
+/// course in one language has none.
+pub(crate) fn show_status(editor: &mut Editor, ui: &mut Ui, bar: Rect) {
+    if !editor.session.course.several_languages() {
         return;
     }
     let choices: Vec<(String, String)> = editor
@@ -1216,12 +1232,23 @@ pub(crate) fn show_status(editor: &mut Editor, ui: &mut Ui) {
         .iter()
         .find(|(tag, _)| *tag == current)
         .map_or(current.as_str(), |(_, name)| name.as_str());
+    let response = globe_button(ui, name, bar);
+    let by_keyboard = response.clicked() && !response.clicked_by(egui::PointerButton::Primary);
+    let was_open = egui::Popup::is_id_open(ui.ctx(), egui::Popup::default_response_id(&response));
     let mut picked = None;
+    let mut picked_by_keyboard = false;
     let mut window = false;
-    ui.menu_button(coursecraft_render::small(name), |ui| {
+    let shown = egui::Popup::menu(&response).show(|ui| {
         for (index, (tag, name)) in choices.iter().enumerate() {
-            if crate::widgets::radio(ui, *tag == current, name.as_str()).clicked() {
+            let marked = *tag == current;
+            let item = crate::widgets::radio(ui, marked, name.as_str());
+            // Opened from the keyboard, the menu takes it.
+            if marked && by_keyboard {
+                item.request_focus();
+            }
+            if item.clicked() {
                 picked = Some((index > 0).then(|| tag.clone()));
+                picked_by_keyboard = !item.clicked_by(egui::PointerButton::Primary);
                 ui.close();
             }
         }
@@ -1230,13 +1257,109 @@ pub(crate) fn show_status(editor: &mut Editor, ui: &mut Ui) {
             window = true;
             ui.close();
         }
-    })
-    .response
-    .on_hover_text(crate::tl!("The language the canvas and Preview show"));
+    });
+    // Closed from the keyboard, the keyboard is back on the globe.
+    let escaped = was_open && ui.input(|i| i.key_pressed(egui::Key::Escape));
+    if picked_by_keyboard || escaped && shown.is_some() {
+        response.request_focus();
+    }
+    response.on_hover_text(crate::tl!("The language the canvas and Preview show"));
     if let Some(tag) = picked {
         editor.show_canvas_language(tag.as_deref());
     }
     if window {
         editor.open_translations();
     }
+}
+
+/// A pill with the globe, the language's name and a caret, or the globe alone.
+fn globe_button(ui: &mut Ui, name: &str, bar: Rect) -> egui::Response {
+    const PAD: f32 = 8.0;
+    const GLOBE: f32 = 14.0;
+    const GAP: f32 = 5.0;
+    let p = coursecraft_render::palette(ui.ctx());
+    let galley = |ui: &Ui, text: RichText, width: f32| {
+        egui::WidgetText::from(text).into_galley(
+            ui,
+            Some(egui::TextWrapMode::Truncate),
+            width,
+            egui::TextStyle::Small,
+        )
+    };
+    let room = ui.available_width();
+    let words = (room >= 140.0).then(|| {
+        let text = coursecraft_render::small(name).color(p.text_secondary);
+        let caret = coursecraft_render::icon(coursecraft_render::Icon::CaretDown, 10.0);
+        (
+            galley(ui, text, GLOBE_NAME_WIDTH.min(room - 60.0)),
+            galley(ui, caret.color(p.text_secondary), GLOBE_NAME_WIDTH),
+        )
+    });
+    let width = words.as_ref().map_or(PAD * 2.0 + GLOBE, |(name, caret)| {
+        PAD * 2.0 + GLOBE + GAP + name.size().x + GAP + caret.size().x
+    });
+    let size = vec2(width, 24.0);
+    let rect = if room >= width {
+        ui.allocate_exact_size(size, egui::Sense::hover()).0
+    } else {
+        // What stands before it has taken the bar: it goes over that.
+        let trailing = ui.layout().main_dir() == egui::Direction::RightToLeft;
+        let x = if trailing {
+            bar.right() - width
+        } else {
+            bar.left()
+        };
+        Rect::from_min_size(pos2(x, bar.center().y - size.y / 2.0), size)
+    };
+    let id = egui::Id::unique("language_globe");
+    let response = ui.interact(rect, id, egui::Sense::click());
+    let label = crate::i18n::translate_with("Language shown: {language}", &[("language", name)]);
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label.clone()));
+    let bg = if response.is_pointer_button_down_on() {
+        p.pressed
+    } else if response.hovered() {
+        p.hover
+    } else {
+        p.input
+    };
+    let border = if response.hovered() {
+        p.border_strong
+    } else {
+        p.border
+    };
+    ui.painter().rect(
+        rect,
+        egui::CornerRadius::same(12),
+        bg,
+        egui::Stroke::new(1.0, border),
+        egui::StrokeKind::Inside,
+    );
+    crate::widgets::paint_focus_ring(ui, rect, 12, &response);
+    // The globe leads, on the side the interface language starts at.
+    let rtl = crate::i18n::is_rtl();
+    let mut used = PAD;
+    let mut place = |width: f32| {
+        let x = if rtl {
+            rect.right() - used - width
+        } else {
+            rect.left() + used
+        };
+        used += width + GAP;
+        x
+    };
+    let globe = Rect::from_min_size(
+        pos2(place(GLOBE), rect.center().y - GLOBE / 2.0),
+        vec2(GLOBE, GLOBE),
+    );
+    crate::welcome::paint_globe(ui.painter(), globe, p.text_secondary);
+    if let Some((name, caret)) = words {
+        for galley in [name, caret] {
+            let at = pos2(
+                place(galley.size().x),
+                rect.center().y - galley.size().y / 2.0,
+            );
+            ui.painter().galley(at, galley, p.text_secondary);
+        }
+    }
+    crate::widgets::with_pointer(response, true)
 }

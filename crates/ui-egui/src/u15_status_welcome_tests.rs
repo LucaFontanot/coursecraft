@@ -907,3 +907,37 @@ fn m90_t6_course_map_shows_slide_properties_in_right_panel() {
         "Slide Properties should show hint when no valid slide is selected in Course Map"
     );
 }
+
+#[test]
+fn a_narrow_status_bar_keeps_the_globe() {
+    // At 360 the items before it take more than the whole bar.
+    for width in [900.0_f32, 640.0, 420.0, 360.0] {
+        let mut h = TestHarness::new_with_size(three_slide_course(), (width, 700.0));
+        h.editor
+            .run("language.add", serde_json::json!({ "language": "it" }))
+            .expect("adds");
+        h.editor.session.course.title = "A very long course title ".repeat(6);
+        h.editor
+            .set_status("A message long enough to take the room of the bar".to_owned());
+        h.editor.ui.last_error = Some(("An error as long as the message".to_owned(), 0.0));
+        h.idle_frame();
+        h.idle_frame();
+        let globe = h
+            .last_widgets
+            .iter()
+            .find(|w| {
+                w.label
+                    .as_deref()
+                    .is_some_and(|label| label.starts_with("Language shown:"))
+            })
+            .unwrap_or_else(|| panic!("no globe at {width}"))
+            .bounds;
+        assert!(
+            h.screen_rect.contains_rect(globe) && h.screen_rect.max.x - globe.max.x < 16.0,
+            "at {width}: {globe:?}"
+        );
+        if width < 500.0 {
+            assert!(globe.width() < 40.0, "only the globe at {width}: {globe:?}");
+        }
+    }
+}
