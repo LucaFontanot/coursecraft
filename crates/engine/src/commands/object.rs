@@ -2783,7 +2783,7 @@ struct ChartLook {
     text_size: Option<f32>,
     text_color: Option<Color>,
     background: Option<Color>,
-    series_colors: Vec<Color>,
+    series_colors: Vec<Option<Color>>,
 }
 
 /// The M88 effects the format painter carries between shapes, buttons and pictures.

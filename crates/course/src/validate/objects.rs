@@ -2468,10 +2468,10 @@ fn check_object_kind(course: &Course, cx: &mut Ctx<'_>, o: &Object, timeline_ms:
                                 ),
                             );
                         }
-                        if !item.color.is_valid() {
+                        if let Some(color) = item.color.as_ref().filter(|c| !c.is_valid()) {
                             cx.err_at(
                                 "color",
-                                format!("color {:?} is not #RRGGBB or #RRGGBBAA", item.color.0),
+                                format!("color {:?} is not #RRGGBB or #RRGGBBAA", color.0),
                             );
                         }
                         if item.values.len() != categories.len() {
@@ -2520,7 +2520,7 @@ fn check_object_kind(course: &Course, cx: &mut Ctx<'_>, o: &Object, timeline_ms:
                             if cx.should_stop() {
                                 return;
                             }
-                            if !pc.is_valid() {
+                            if let Some(pc) = pc.as_ref().filter(|pc| !pc.is_valid()) {
                                 cx.with_field_index("point_colors", pi, |cx| {
                                     cx.err(format!("color {:?} is not #RRGGBB or #RRGGBBAA", pc.0));
                                 });

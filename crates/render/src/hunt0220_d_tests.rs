@@ -43,7 +43,7 @@ fn rtl_chart_course() -> Course {
         series: vec![ChartSeries {
             name: "S".to_owned(),
             values: vec![Some(-7.0)],
-            color: coursecraft_course::chart_default_series_color(&theme, 0),
+            color: Some(coursecraft_course::chart_default_series_color(&theme, 0)),
             point_colors: Vec::new(),
         }],
         legend: ChartLegendPosition::None,

@@ -210,7 +210,7 @@ fn m112_s5_chart_validation_caps_finiteness_and_pie_warnings() {
             .map(|i| ChartSeries {
                 name: format!("S{i}"),
                 values: vec![Some(1.0); 4],
-                color: Color("#2F6FEB".into()),
+                color: Some(Color("#2F6FEB".into())),
                 point_colors: Vec::new(),
             })
             .collect();
@@ -276,7 +276,7 @@ fn m112_s5_chart_validation_caps_finiteness_and_pie_warnings() {
         *text_size = Some(-4.0);
         *text_color = Some(Color("not-a-color".into()));
         *background = Some(Color("#ZZZ".into()));
-        series[0].point_colors = vec![Color("#112233".into()); 5];
+        series[0].point_colors = vec![Some(Color("#112233".into())); 5];
     }
     let issues = bad.validate();
     for needle in [
@@ -328,10 +328,10 @@ fn m112_s5_chart_retheme_contrast_strings_fonts_and_audit() {
     } = &mut obj.kind
     {
         let theme = Theme::default();
-        series[0].color = chart_default_series_color(&theme, 0);
+        series[0].color = Some(chart_default_series_color(&theme, 0));
         series[0].point_colors = vec![
-            chart_default_series_color(&theme, 0),
-            chart_default_series_color(&theme, 1),
+            Some(chart_default_series_color(&theme, 0)),
+            Some(chart_default_series_color(&theme, 1)),
         ];
         *font = Some("ChartCustomSans".into());
         *text_color = Some(theme.effective_slot(ThemeColorSlot::Text));
@@ -398,9 +398,9 @@ fn m112_s5_chart_retheme_contrast_strings_fonts_and_audit() {
     assert_eq!(categories[0], "Jan");
     assert_eq!(series[0].name, "East");
     assert_eq!(suffix.as_deref(), Some(" pts"));
-    assert_eq!(series[0].color.0, "#FF6B00");
-    assert_eq!(series[0].point_colors[0].0, "#FF6B00");
-    assert_eq!(series[0].point_colors[1].0, "#00A896");
+    assert_eq!(series[0].color.as_ref().unwrap().0, "#FF6B00");
+    assert_eq!(series[0].point_colors[0].as_ref().unwrap().0, "#FF6B00");
+    assert_eq!(series[0].point_colors[1].as_ref().unwrap().0, "#00A896");
     // White background on chart forces dark ink back for readability.
     assert_ne!(
         text_color.as_ref().map(|c| c.0.as_str()),
@@ -612,8 +612,8 @@ fn m112_f3_3_1_hostile_chart_validation_stops_at_limit() {
             .map(|i| ChartSeries {
                 name: format!("S{i}"),
                 values: vec![Some(f64::NAN); 200],
-                color: Color("bad".into()),
-                point_colors: vec![Color("bad".into()); 10],
+                color: Some(Color("bad".into())),
+                point_colors: vec![Some(Color("bad".into())); 10],
             })
             .collect();
     }

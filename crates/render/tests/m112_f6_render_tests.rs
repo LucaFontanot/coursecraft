@@ -41,7 +41,7 @@ fn make_chart_obj(
         series: vec![ChartSeries {
             name: "سلسلة ١".to_owned(),
             values: vals,
-            color: chart_default_series_color(&theme, 0),
+            color: Some(chart_default_series_color(&theme, 0)),
             point_colors: Vec::new(),
         }],
         legend: ChartLegendPosition::Bottom,

@@ -9,7 +9,7 @@ fn series(name: &str, values: &[f64]) -> ChartSeries {
     ChartSeries {
         name: name.into(),
         values: values.iter().copied().map(Some).collect(),
-        color: Color("#2F6FEB".into()),
+        color: Some(Color("#2F6FEB".into())),
         point_colors: Vec::new(),
     }
 }
@@ -465,4 +465,86 @@ fn a_pass_mark_in_points_is_no_percentage_in_a_package() {
             .iter()
             .all(|i| i.path != "/tracking" || i.severity != Severity::Error)
     );
+}
+
+fn stored_series(json: Json) -> ChartSeries {
+    serde_json::from_value(json).unwrap()
+}
+
+#[test]
+fn a_colour_left_out_stays_out_and_a_stored_one_is_written_as_before() {
+    let released = json!({ "name": "A", "values": [1.0, null], "color": "#2F6FEB" });
+    assert_eq!(
+        serde_json::to_value(stored_series(released.clone())).unwrap(),
+        released
+    );
+    let slices = json!({
+        "name": "A", "values": [1.0, 2.0], "color": "#2F6FEB",
+        "point_colors": ["#112233", "#445566"]
+    });
+    assert_eq!(
+        serde_json::to_value(stored_series(slices.clone())).unwrap(),
+        slices
+    );
+
+    let automatic = json!({ "name": "A", "values": [1.0, 2.0] });
+    let read = stored_series(automatic.clone());
+    assert_eq!(read.color, None);
+    assert_eq!(serde_json::to_value(read).unwrap(), automatic);
+    let mixed = json!({ "name": "A", "values": [1.0, 2.0], "point_colors": [null, "#445566"] });
+    let read = stored_series(mixed.clone());
+    assert_eq!(read.point_colors, [None, Some(Color("#445566".to_owned()))]);
+    assert_eq!(serde_json::to_value(read).unwrap(), mixed);
+}
+
+#[test]
+fn a_released_pie_keeps_the_colours_it_is_drawn_with() {
+    let theme = Theme::default();
+    // No colours for its slices: the first has that of the series, the others go round
+    // the accents.
+    let one = stored_series(json!({ "name": "A", "values": [1, 2, 3], "color": "#123456" }));
+    let drawn = crate::chart_fill_colors(crate::ChartKind::Pie, &[one], 3, &theme, None);
+    assert_eq!(
+        drawn,
+        [
+            Color("#123456".to_owned()),
+            crate::chart_default_series_color(&theme, 1),
+            crate::chart_default_series_color(&theme, 2),
+        ]
+    );
+}
+
+#[test]
+fn automatic_slices_and_series_stay_apart_from_stored_colours() {
+    let theme = Theme::default();
+    let pie = stored_series(json!({
+        "name": "A", "values": [1, 2, 3], "point_colors": [null, "#D55E00", null]
+    }));
+    let bars = [
+        stored_series(json!({ "name": "A", "values": [1] })),
+        stored_series(json!({ "name": "B", "values": [1], "color": "#D55E00" })),
+        stored_series(json!({ "name": "C", "values": [1] })),
+    ];
+    for drawn in [
+        crate::chart_fill_colors(crate::ChartKind::Doughnut, &[pie], 3, &theme, None),
+        crate::chart_fill_colors(crate::ChartKind::Line, &bars, 1, &theme, None),
+    ] {
+        assert_eq!(drawn[1].0, "#D55E00");
+        for (a, b) in [(0, 1), (0, 2), (1, 2)] {
+            let distance = chart_color_distance(&drawn[a], &drawn[b]).unwrap();
+            assert!(distance >= CHART_MIN_COLOR_DISTANCE, "{drawn:?}");
+        }
+    }
+}
+
+#[test]
+fn colours_of_a_damaged_chart_are_safe() {
+    let theme = Theme::default();
+    assert!(crate::chart_fill_colors(crate::ChartKind::Column, &[], 3, &theme, None).is_empty());
+    let many = crate::chart_fill_colors(crate::ChartKind::Pie, &[], usize::MAX, &theme, None);
+    assert_eq!(many.len(), CHART_MAX_CATEGORIES);
+    let bad = stored_series(json!({ "name": "", "values": [], "color": "red" }));
+    let ground = Color("nothing".to_owned());
+    let drawn = crate::chart_fill_colors(crate::ChartKind::Bar, &[bad], 0, &theme, Some(&ground));
+    assert!(drawn[0].is_valid());
 }

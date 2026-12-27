@@ -361,8 +361,8 @@ fn m112_s8_imports_column_bar_stacked_line_pie_doughnut_from_cached_xml() {
             assert_eq!(title.as_deref(), Some("Sales Summary"));
             assert_eq!(categories, &vec!["Q1".to_owned(), "Q2".to_owned()]);
             assert_eq!(series.len(), 2);
-            assert_eq!(series[0].color.0, "#2255AA"); // theme accent1
-            assert_eq!(series[1].color.0, "#FF5500"); // explicit srgbClr
+            assert_eq!(series[0].color, None); // accent1, which the first series gets anyway
+            assert_eq!(series[1].color.as_ref().unwrap().0, "#FF5500"); // explicit srgbClr
             assert_eq!(*legend, ChartLegendPosition::Top);
             assert_eq!(category_axis_title.as_deref(), Some("Quarter"));
             assert_eq!(value_axis_title.as_deref(), Some("Units"));
@@ -387,13 +387,13 @@ fn m112_s8_imports_column_bar_stacked_line_pie_doughnut_from_cached_xml() {
 
     // Line picks up <a:ln><a:solidFill><a:schemeClr val="accent3"/>
     if let ObjectKind::Chart { series, .. } = &objs[4].kind {
-        assert_eq!(series[0].color.0, "#228855");
+        assert_eq!(series[0].color.as_ref().unwrap().0, "#228855");
     }
     // Pie reads <c:dPt> slice fills and resolves scheme colours.
     if let ObjectKind::Chart { series, .. } = &objs[5].kind {
         assert_eq!(series[0].point_colors.len(), 2);
-        assert_eq!(series[0].point_colors[0].0, "#123456");
-        assert_eq!(series[0].point_colors[1].0, "#AA7722");
+        assert_eq!(series[0].point_colors[0].as_ref().unwrap().0, "#123456");
+        assert_eq!(series[0].point_colors[1].as_ref().unwrap().0, "#AA7722");
     }
 }
 

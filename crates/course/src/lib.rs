@@ -92,7 +92,8 @@ pub use caption_tracks::{
 };
 pub use chart::{
     CHART_MIN_COLOR_DISTANCE, ChartData, ChartDataSeries, chart_color_distance, chart_colors,
-    chart_colors_on, chart_data_to_tsv, parse_chart_cells, parse_chart_number,
+    chart_colors_on, chart_data_to_tsv, chart_fill_colors, chart_own_colors, parse_chart_cells,
+    parse_chart_number,
 };
 pub use clip_map::{ClipMap, MediaRange};
 pub use connector_route::{

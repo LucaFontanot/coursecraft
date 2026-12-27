@@ -3,8 +3,8 @@
 use coursecraft_course::{
     CHART_MAX_AFFIX_CHARS, CHART_MAX_AXIS_BOUND, CHART_MAX_CATEGORIES, CHART_MAX_LABEL_BYTES,
     CHART_MAX_SERIES, ChartKind, ChartLegendPosition, ChartNumberFormat, ChartSeries, Color,
-    MAX_TEXT_SIZE, Object, ObjectKind, Rect, Theme, chart_default_series_color,
-    language_uses_decimal_comma, parse_chart_cells,
+    MAX_TEXT_SIZE, Object, ObjectKind, Rect, chart_own_colors, language_uses_decimal_comma,
+    parse_chart_cells,
 };
 use serde::Deserialize;
 use serde_json::{Value as Json, json};
@@ -20,15 +20,28 @@ use crate::{EngineError, Result, Session};
 /// to spare for formatting.
 const MAX_CELLS_TEXT: usize = 256 * 1024;
 
+/// The word a command takes in place of a colour that the chart picks from the theme.
+const AUTO: &str = "auto";
+
+/// A colour of a command: [`AUTO`] is none of its own.
+fn own_color(cmd: &'static str, color: Color) -> Result<Option<Color>> {
+    if color.0 == AUTO {
+        return Ok(None);
+    }
+    validate_color(cmd, &color)?;
+    Ok(Some(color))
+}
+
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct SeriesInput {
     name: String,
     values: Vec<Option<f64>>,
+    /// Left out, the series keeps the colour it has.
     #[serde(default)]
     color: Option<Color>,
     #[serde(default)]
-    point_colors: Option<Vec<Color>>,
+    point_colors: Option<Vec<Option<Color>>>,
 }
 
 struct ChartMut<'a> {
@@ -178,11 +191,10 @@ fn normalize_opt_string(v: Option<String>) -> Option<String> {
 
 fn build_series(
     cmd: &'static str,
-    theme: &Theme,
     categories_len: usize,
     inputs: Vec<SeriesInput>,
     existing: Option<&[ChartSeries]>,
-    fill_pie_points: bool,
+    pie_like: bool,
 ) -> Result<Vec<ChartSeries>> {
     if inputs.is_empty() || inputs.len() > CHART_MAX_SERIES {
         return Err(bad(
@@ -211,11 +223,8 @@ fn build_series(
         }
         let prev = existing.and_then(|list| list.get(i));
         let color = match item.color {
-            Some(c) => {
-                validate_color(cmd, &c)?;
-                c
-            }
-            None => prev.map_or_else(|| chart_default_series_color(theme, i), |p| p.color.clone()),
+            Some(c) => own_color(cmd, c)?,
+            None => prev.and_then(|p| p.color.clone()),
         };
         let point_colors = match item.point_colors {
             Some(pcs) => {
@@ -228,20 +237,18 @@ fn build_series(
                         ),
                     ));
                 }
-                for pc in &pcs {
-                    validate_color(cmd, pc)?;
-                }
-                pcs
+                pcs.into_iter()
+                    .map(|pc| pc.map_or(Ok(None), |pc| own_color(cmd, pc)))
+                    .collect::<Result<_>>()?
             }
             None => {
                 if let Some(prev_s) = prev {
                     let mut kept = prev_s.point_colors.clone();
                     kept.truncate(categories_len);
                     kept
-                } else if fill_pie_points && i == 0 {
-                    (0..categories_len)
-                        .map(|idx| chart_default_series_color(theme, idx))
-                        .collect()
+                } else if pie_like && i == 0 && color.is_some() {
+                    // The colour of the series is not that of its slices.
+                    vec![None; categories_len]
                 } else {
                     Vec::new()
                 }
@@ -324,35 +331,25 @@ pub(super) fn chart_insert(s: &mut Session, p: &Json) -> Result<Json> {
     };
     check_categories(C, &categories)?;
 
-    let theme = s.course.theme.clone();
     let series = match opt::<Vec<SeriesInput>>(C, p, "series")? {
-        Some(inputs) => build_series(
-            C,
-            &theme,
-            categories.len(),
-            inputs,
-            None,
-            chart_kind.is_pie_like(),
-        )?,
+        Some(inputs) => build_series(C, categories.len(), inputs, None, chart_kind.is_pie_like())?,
         None if chart_kind.is_pie_like() => vec![ChartSeries {
             name: "Share".to_owned(),
             values: default_sample_values(&[40.0, 30.0, 20.0, 10.0], categories.len()),
-            color: chart_default_series_color(&theme, 0),
-            point_colors: (0..categories.len())
-                .map(|i| chart_default_series_color(&theme, i))
-                .collect(),
+            color: None,
+            point_colors: Vec::new(),
         }],
         None => vec![
             ChartSeries {
                 name: "Series 1".to_owned(),
                 values: default_sample_values(&[40.0, 65.0, 50.0, 80.0], categories.len()),
-                color: chart_default_series_color(&theme, 0),
+                color: None,
                 point_colors: Vec::new(),
             },
             ChartSeries {
                 name: "Series 2".to_owned(),
                 values: default_sample_values(&[30.0, 45.0, 70.0, 60.0], categories.len()),
-                color: chart_default_series_color(&theme, 1),
+                color: None,
                 point_colors: Vec::new(),
             },
         ],
@@ -480,11 +477,9 @@ pub(super) fn chart_set_data(s: &mut Session, p: &Json) -> Result<Json> {
     let inputs: Vec<SeriesInput> = req(C, p, "series")?;
     check_categories(C, &categories)?;
 
-    let theme = s.course.theme.clone();
     let chart = chart_mut(s, &sid, &oid, C)?;
     let new_series = build_series(
         C,
-        &theme,
         categories.len(),
         inputs,
         Some(chart.series.as_slice()),
@@ -514,7 +509,6 @@ pub(super) fn chart_paste(s: &mut Session, p: &Json) -> Result<Json> {
         ));
     }
     let comma = language_uses_decimal_comma(s.course.slides_language());
-    let theme = s.course.theme.clone();
     let chart = chart_mut(s, &sid, &oid, C)?;
     let data = parse_chart_cells(&cells, comma)
         .ok_or_else(|| bad(C, "`text` has no numbers to put in the chart"))?;
@@ -541,7 +535,6 @@ pub(super) fn chart_paste(s: &mut Session, p: &Json) -> Result<Json> {
         .collect();
     let new_series = build_series(
         C,
-        &theme,
         data.categories.len(),
         inputs,
         Some(chart.series.as_slice()),
@@ -766,12 +759,16 @@ pub(super) fn chart_set_series_color(s: &mut Session, p: &Json) -> Result<Json> 
     let oid: String = req(C, p, "object")?;
     let series_idx: usize = req(C, p, "series")?;
     let point_idx: Option<usize> = opt(C, p, "point")?;
-    let color: Color = req(C, p, "color")?;
-    validate_color(C, &color)?;
+    // `null` clears the colour, as in the other commands.
+    let color = match obj(C, p)?.get("color") {
+        Some(Json::Null) => None,
+        _ => own_color(C, req(C, p, "color")?)?,
+    };
 
     let theme = s.course.theme.clone();
     let chart = chart_mut(s, &sid, &oid, C)?;
     let cat_len = chart.categories.len();
+    let drawn = chart_own_colors(*chart.chart_kind, chart.series, cat_len, &theme);
     let item = chart
         .series
         .get_mut(series_idx)
@@ -788,21 +785,24 @@ pub(super) fn chart_set_series_color(s: &mut Session, p: &Json) -> Result<Json> 
             if pi >= cat_len {
                 return Err(EngineError::NotFound(format!("no chart category {pi}")));
             }
-            if item.point_colors.len() <= pi {
-                let start = item.point_colors.len();
-                for idx in start..=pi {
-                    item.point_colors
-                        .push(chart_default_series_color(&theme, idx));
-                }
+            // The slices before this one keep the colour they are drawn with.
+            for idx in item.point_colors.len()..=pi {
+                let kept = if chart.chart_kind.is_pie_like() && series_idx == 0 {
+                    drawn.get(idx).cloned().flatten()
+                } else {
+                    None
+                };
+                item.point_colors.push(kept);
             }
             let slot = item
                 .point_colors
                 .get_mut(pi)
                 .ok_or_else(|| EngineError::NotFound(format!("no chart category {pi}")))?;
-            if *slot == color {
-                return Ok(Json::Null);
-            }
             *slot = color;
+            // A series without a colour of its own has automatic slices anyway.
+            if item.color.is_none() && item.point_colors.iter().all(Option::is_none) {
+                item.point_colors.clear();
+            }
         }
     }
     keep_valid(s, was_valid)?;

@@ -4,7 +4,7 @@
 use coursecraft_course::{
     CHART_MAX_AFFIX_CHARS, CHART_MAX_AXIS_BOUND, CHART_MAX_CATEGORIES, CHART_MAX_LABEL_BYTES,
     CHART_MAX_SERIES, ChartKind, ChartLegendPosition, ChartNumberFormat, ChartSeries, Color,
-    MAX_TEXT_SIZE, Object, ObjectKind, Rect, Theme, Timing, chart_default_series_color,
+    MAX_TEXT_SIZE, Object, ObjectKind, Rect, Timing,
 };
 
 use crate::SkipKind;
@@ -423,7 +423,12 @@ fn chart_from_part(
                 .filter(|name| !name.is_empty())
                 .unwrap_or_else(|| format!("Series {}", index.saturating_add(1))),
             values,
-            color: extract_chart_series_color(ser, plot.kind, index, theme),
+            // The slices of a pie have the colours; its series has none to show.
+            color: if pie_like {
+                None
+            } else {
+                extract_chart_series_color(ser, plot.kind, index, theme)
+            },
             point_colors: if pie_like {
                 extract_chart_point_colors(ser, categories.len(), theme)
             } else {
@@ -1289,20 +1294,25 @@ fn extract_chart_values(
     (values, format_code)
 }
 
-fn theme_accent_color(theme: &ThemePalette, index: usize) -> Color {
-    let slot = match index % 6 {
-        0 => "accent1",
-        1 => "accent2",
-        2 => "accent3",
-        3 => "accent4",
-        4 => "accent5",
-        _ => "accent6",
-    };
-    if let Some((r, g, b)) = theme.slot_rgb(slot) {
-        Color(format!("#{r:02X}{g:02X}{b:02X}"))
-    } else {
-        chart_default_series_color(&Theme::default(), index)
+/// The theme slot Office gives series or slice `index` when nobody chooses a colour.
+fn is_default_color(holder: &XmlNode, index: usize) -> bool {
+    let slot = holder
+        .child("solidFill")
+        .and_then(|fill| fill.child("schemeClr"))
+        .and_then(|color| color.attr("val"));
+    // Past the sixth the same accents come back, lighter or darker.
+    slot.and_then(|slot| slot.strip_prefix("accent"))
+        .and_then(|number| number.parse::<usize>().ok())
+        == Some((index % 6).saturating_add(1))
+}
+
+/// The colour an author gave a series or slice. None when the file has none, or only the
+/// theme colour its place gets by default: the chart then picks one.
+fn chosen_color(holder: &XmlNode, index: usize, theme: &ThemePalette) -> Option<Color> {
+    if is_default_color(holder, index) {
+        return None;
     }
+    resolve_solid_fill(holder, theme)
 }
 
 fn extract_chart_series_color(
@@ -1310,43 +1320,31 @@ fn extract_chart_series_color(
     chart_kind: ChartKind,
     index: usize,
     theme: &ThemePalette,
-) -> Color {
-    if let Some(sp_pr) = ser.child("spPr") {
-        let found = if chart_kind == ChartKind::Line {
-            sp_pr
-                .child("ln")
-                .and_then(|ln| resolve_solid_fill(ln, theme))
-                .or_else(|| resolve_solid_fill(sp_pr, theme))
-        } else {
-            resolve_solid_fill(sp_pr, theme).or_else(|| {
-                sp_pr
-                    .child("ln")
-                    .and_then(|ln| resolve_solid_fill(ln, theme))
-            })
-        };
-        if let Some(color) = found {
-            return color;
-        }
-    }
-    if chart_kind == ChartKind::Line
-        && let Some(marker_color) = ser
-            .child("marker")
-            .and_then(|m| m.child("spPr"))
-            .and_then(|sp| resolve_solid_fill(sp, theme))
-    {
-        return marker_color;
-    }
-    theme_accent_color(theme, index)
+) -> Option<Color> {
+    let line = |props: &XmlNode| props.child("ln").cloned();
+    let props = ser.child("spPr");
+    let own_line = props.and_then(line);
+    let marker = ser.child("marker").and_then(|marker| marker.child("spPr"));
+    // The first fill decides, also when it is the default one.
+    let holders = if chart_kind == ChartKind::Line {
+        [own_line.as_ref(), props, marker]
+    } else {
+        [props, own_line.as_ref(), None]
+    };
+    holders
+        .into_iter()
+        .flatten()
+        .find(|holder| resolve_solid_fill(holder, theme).is_some())
+        .and_then(|holder| chosen_color(holder, index, theme))
 }
 
+/// The slices an author coloured; the others stay automatic.
 fn extract_chart_point_colors(
     ser: &XmlNode,
     num_categories: usize,
     theme: &ThemePalette,
-) -> Vec<Color> {
-    let mut colors: Vec<Color> = (0..num_categories)
-        .map(|i| theme_accent_color(theme, i))
-        .collect();
+) -> Vec<Option<Color>> {
+    let mut colors: Vec<Option<Color>> = vec![None; num_categories];
     for dpt in ser.children_named("dPt") {
         let Some(idx) = dpt
             .child("idx")
@@ -1357,10 +1355,12 @@ fn extract_chart_point_colors(
         };
         if let Some(slot) = colors.get_mut(idx)
             && let Some(sp_pr) = dpt.child("spPr")
-            && let Some(color) = resolve_solid_fill(sp_pr, theme)
         {
-            *slot = color;
+            *slot = chosen_color(sp_pr, idx, theme);
         }
+    }
+    if colors.iter().all(Option::is_none) {
+        colors.clear();
     }
     colors
 }

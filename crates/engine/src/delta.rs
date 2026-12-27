@@ -3516,7 +3516,7 @@ fn estimate_object_kind_heap(kind: &ObjectKind) -> usize {
             let series_bytes = series.iter().fold(estimate_vec_plain(series), |acc, s| {
                 acc.saturating_add(s.name.capacity())
                     .saturating_add(estimate_vec_plain(&s.values))
-                    .saturating_add(s.color.0.capacity())
+                    .saturating_add(s.color.as_ref().map_or(0, |c| c.0.capacity()))
                     .saturating_add(estimate_vec_plain(&s.point_colors))
             });
             cat_bytes

@@ -488,7 +488,7 @@ mod tests {
                 series: vec![ChartSeries {
                     name: "North".to_owned(),
                     values: vec![Some(40.0), None],
-                    color: Color("#2F6FEB".to_owned()),
+                    color: Some(Color("#2F6FEB".to_owned())),
                     point_colors: Vec::new(),
                 }],
                 legend: ChartLegendPosition::Bottom,
@@ -573,13 +573,13 @@ mod tests {
                     coursecraft_course::ChartSeries {
                         name: "First".to_owned(),
                         values: vec![Some(1e308), Some(-10.0), Some(0.0), Some(1e308)],
-                        color: coursecraft_course::Color("#2F6FEB".to_owned()),
+                        color: Some(coursecraft_course::Color("#2F6FEB".to_owned())),
                         point_colors: Vec::new(),
                     },
                     coursecraft_course::ChartSeries {
                         name: "SecondIgnored".to_owned(),
                         values: vec![Some(99.0), Some(99.0), Some(99.0), Some(99.0)],
-                        color: coursecraft_course::Color("#E11D48".to_owned()),
+                        color: Some(coursecraft_course::Color("#E11D48".to_owned())),
                         point_colors: Vec::new(),
                     },
                 ],

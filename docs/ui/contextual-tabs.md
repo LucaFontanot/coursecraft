@@ -176,7 +176,7 @@ A new table starts with the Medium 2 style in the theme accent, a header row and
 
 Shown when a single chart is selected. Double-clicking a chart on the canvas opens the Chart Data
 Grid (`chart_data.rs`). Properties › Object › Chart (`properties/table_chart.rs`) holds the full
-options, axes, series or slice colours, font, text size, text colour and background. While the canvas
+options, axes, series or slice colours (each with **Auto**: the theme picks it), font, text size, text colour and background. While the canvas
 shows a further language, double-clicking opens the translations of the chart's texts instead.
 
 | Group | Control | Kind | Action | Status | Notes |

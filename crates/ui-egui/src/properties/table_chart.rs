@@ -2350,6 +2350,36 @@ fn format_opt_f32(v: Option<f32>) -> String {
         .unwrap_or_default()
 }
 
+/// The colour of one series or slice, with the switch that leaves it to the theme.
+/// Returns the answer of the colour field and whether the switch was clicked.
+fn show_chart_color_row(
+    ui: &mut Ui,
+    label: &str,
+    hex: &mut String,
+    salt: &'static str,
+    automatic: bool,
+) -> ((egui::Response, bool), bool) {
+    inspector_row(ui, label, |ui| {
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            ui.spacing_mut().item_spacing.x = 6.0;
+            let name = crate::tl!("Automatic colour");
+            let toggle = ui
+                .selectable_label(automatic, crate::tl!("Auto"))
+                .on_hover_text(crate::tl!(
+                    "The colour comes from the theme, stands out from the background and differs from the others"
+                ));
+            crate::chart_data::name_field(ui, &toggle, format!("{label}, {name}"));
+            let field = ui
+                .with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                    show_color_field(ui, "", hex, salt)
+                })
+                .inner;
+            (field, toggle.clicked())
+        })
+        .inner
+    })
+}
+
 /// The Properties › Object › Chart section's rows.
 ///
 /// Returns `true` when the author clicks "Edit data…" to open the Chart Data Grid modal.
@@ -2357,17 +2387,17 @@ fn format_opt_f32(v: Option<f32>) -> String {
 pub(super) fn show_chart_controls(
     ui: &mut Ui,
     drafts: &mut ChartPropDrafts,
-    slide_id: &str,
+    course: &coursecraft_course::Course,
+    slide: &coursecraft_course::Slide,
     obj: &Object,
-    theme: &coursecraft_course::Theme,
     font_families: &[String],
     state_locked: bool,
     actions: &mut Vec<(&'static str, Json)>,
 ) -> bool {
     use coursecraft_course::{
         CHART_MAX_AFFIX_CHARS, ChartKind, ChartLegendPosition, ChartNumberFormat,
-        chart_default_series_color,
     };
+    let (theme, slide_id) = (&course.theme, slide.id.as_str());
 
     let ObjectKind::Chart {
         chart_kind,
@@ -2447,19 +2477,30 @@ pub(super) fn show_chart_controls(
     sync_if_unfocused(&mut drafts.max, &model_max, id_max);
     sync_if_unfocused(&mut drafts.text_size, &model_size, id_size);
 
-    let model_series_colors: Vec<String> = series.iter().map(|s| s.color.0.clone()).collect();
+    // What the canvas shows, for automatic colours too.
+    let drawn: Vec<String> = coursecraft_render::chart_drawn_colors(course, slide, &obj.kind)
+        .into_iter()
+        .map(|color| color.0)
+        .collect();
+    let model_series_colors = if chart_kind.is_pie_like() {
+        Vec::new()
+    } else {
+        drawn.clone()
+    };
     if drafts.series_colors.len() != model_series_colors.len() {
         drafts.series_colors = model_series_colors.clone();
     }
 
     let first_pts = series.first().map(|s| &s.point_colors);
-    let model_point_colors: Vec<String> = (0..categories.len())
-        .map(|i| {
-            first_pts
-                .and_then(|pts| pts.get(i))
-                .map_or_else(|| chart_default_series_color(theme, i).0, |c| c.0.clone())
-        })
-        .collect();
+    let model_point_colors = if chart_kind.is_pie_like() {
+        drawn
+    } else {
+        Vec::new()
+    };
+    let automatic_slice = |index: usize| match first_pts.and_then(|pts| pts.get(index)) {
+        Some(own) => own.is_none(),
+        None => series.first().is_none_or(|first| first.color.is_none()),
+    };
     if drafts.point_colors.len() != model_point_colors.len() {
         drafts.point_colors = model_point_colors.clone();
     }
@@ -2885,9 +2926,10 @@ pub(super) fn show_chart_controls(
                         5 => "chart_pt_c5",
                         _ => "chart_pt_cn",
                     };
-                    let (resp, valid) = ui
+                    let automatic = automatic_slice(i);
+                    let ((resp, valid), toggled) = ui
                         .push_id(("chart_pt_color_row", i), |ui| {
-                            show_color_field(ui, &row_label, hex, salt)
+                            show_chart_color_row(ui, &row_label, hex, salt, automatic)
                         })
                         .inner;
                     let model_hex = model_point_colors.get(i).map(String::as_str).unwrap_or("");
@@ -2902,6 +2944,19 @@ pub(super) fn show_chart_controls(
                                 "series": 0,
                                 "point": i,
                                 "color": hex.trim(),
+                            }),
+                        ));
+                    } else if toggled {
+                        // Off keeps the colour on the slide as the author's own.
+                        let color = if automatic { model_hex } else { "auto" };
+                        actions.push((
+                            "chart.set_series_color",
+                            json!({
+                                "slide": slide_id,
+                                "object": object_id,
+                                "series": 0,
+                                "point": i,
+                                "color": color,
                             }),
                         ));
                     } else if !resp.has_focus() && *hex != model_hex {
@@ -2927,9 +2982,10 @@ pub(super) fn show_chart_controls(
                         5 => "chart_ser_c5",
                         _ => "chart_ser_cn",
                     };
-                    let (resp, valid) = ui
+                    let automatic = ser.color.is_none();
+                    let ((resp, valid), toggled) = ui
                         .push_id(("chart_ser_color_row", i), |ui| {
-                            show_color_field(ui, &row_label, hex, salt)
+                            show_chart_color_row(ui, &row_label, hex, salt, automatic)
                         })
                         .inner;
                     let model_hex = model_series_colors.get(i).map(String::as_str).unwrap_or("");
@@ -2943,6 +2999,18 @@ pub(super) fn show_chart_controls(
                                 "object": object_id,
                                 "series": i,
                                 "color": hex.trim(),
+                            }),
+                        ));
+                    } else if toggled {
+                        // Off keeps the colour on the slide as the author's own.
+                        let color = if automatic { model_hex } else { "auto" };
+                        actions.push((
+                            "chart.set_series_color",
+                            json!({
+                                "slide": slide_id,
+                                "object": object_id,
+                                "series": i,
+                                "color": color,
                             }),
                         ));
                     } else if !resp.has_focus() && *hex != model_hex {

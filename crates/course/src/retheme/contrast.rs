@@ -1689,7 +1689,7 @@ mod contrast_coverage_tests {
                     series: vec![crate::ChartSeries {
                         name: "North".to_owned(),
                         values: vec![Some(10.0)],
-                        color: Color("#2F6FEB".to_owned()),
+                        color: Some(Color("#2F6FEB".to_owned())),
                         point_colors: Vec::new(),
                     }],
                     legend: crate::ChartLegendPosition::Bottom,

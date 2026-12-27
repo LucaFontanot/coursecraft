@@ -169,7 +169,7 @@ For freeform dragging, validation warns at each `drag.targets` entry that names 
 | `icon` | `name`, `style?` (`filled` default, `outlined`, `round`, `sharp`), `path`, `even_odd?`, `fill?` (default `#1F1F1F`), `outline? {color, width, dash?}`, `background? {shape?, fill, outline?, padding?}` (see [Icons](#icons)) |
 | `chart` | `chart` (`column`, `bar`, `line` or `pie`), `title?`, `categories [string]`, `series [{name, values [number\|null], color?}]`, `legend?`, `labels?`, `style?` |
 | `table` | `columns [number]`, `rows [{height, cells [{text, style?, runs?, paragraphs?, fill?, row_span?, col_span?, valign?, borders?, margins?}]}]`, `borders?`, `header_row?`, `plain_header?`, `total_row?`, `first_column?`, `last_column?`, `banded_rows?`, `banded_columns?`, `style?` |
-| `chart` | `chart_kind` (`column`, `column_stacked`, `bar`, `bar_stacked`, `line`, `pie`, `doughnut`), `title?`, `categories [string]`, `series [{name, values [number\|null], color, point_colors?}]`, `legend?` (`bottom` default, `top`, `left`, `right`, `none`), `category_axis_title?`, `value_axis_title?`, `show_values?`, `patterns?`, `number_format?` (`auto` default, `integer`, `decimal`, `percent`), `prefix?`, `suffix?`, `min?`, `max?`, `font?`, `text_size?`, `text_color?`, `background?` (see [Charts](#charts)) |
+| `chart` | `chart_kind` (`column`, `column_stacked`, `bar`, `bar_stacked`, `line`, `pie`, `doughnut`), `title?`, `categories [string]`, `series [{name, values [number\|null], color?, point_colors?}]`, `legend?` (`bottom` default, `top`, `left`, `right`, `none`), `category_axis_title?`, `value_axis_title?`, `show_values?`, `patterns?`, `number_format?` (`auto` default, `integer`, `decimal`, `percent`), `prefix?`, `suffix?`, `min?`, `max?`, `font?`, `text_size?`, `text_color?`, `background?` (see [Charts](#charts)) |
 | `hotspot` | `shape?` (`rect` default, `oval`, `freeform`), `points? [{x,y}]` (`0..=1` fractions, `freeform` only), `label?` (accessible name) (see [Hotspots](#hotspots)) |
 
 `style.direction` is `horizontal` (the default, omitted), `vertical` (all text turned 90° clockwise), `vertical270` or `stacked`: upright letters one under the other, each paragraph in its own column, columns from left to right. With `wrap`, a column higher than the box goes on in the next one. As for turned text, `align` places the letters along their own direction (`left` at the top, `right` at the bottom) and `valign` across it (`top` at the left edge, `bottom` at the right). Bullets, indents, tab stops and `columns` do not apply to stacked text, and a box with `autofit: grow` keeps its size. Stacked text shows its first 4,000 letters; validation warns about more.
@@ -642,8 +642,20 @@ A `chart` object stores editable series data and display options (`chart_kind`: 
 - `categories`: 1..=64 category labels, each at most 256 bytes.
 - `series`: 1..=12 series. Each series has a `name` (at most 256 bytes), `values` (matching
   `categories.len()`, where `null` is a gap and never `0`, and every present number is finite),
-  `color` (`#RRGGBB` or `#RRGGBBAA`), and optional `point_colors` (at most one per category,
-  each `#RRGGBB` or `#RRGGBBAA`, used by pie and doughnut slices; omitted when empty).
+  optional `color` (`#RRGGBB` or `#RRGGBBAA`; omitted when automatic), and optional
+  `point_colors` (at most one per category, each `#RRGGBB`, `#RRGGBBAA` or `null` for automatic,
+  used by pie and doughnut slices; omitted when empty).
+- **Automatic colours** start from the theme's six accents and are worked out when the chart is
+  drawn, so they follow a theme change. A colour is made lighter or darker, or replaced by another
+  shade of the theme, until it has 3:1 contrast with what is behind the chart (its own
+  `background` when that is not mostly clear, else the slide's plain background, else the
+  theme's, also when a gradient, picture or pattern covers the slide) and stays apart from every
+  other colour in the chart, stored ones included, in normal sight and in simulated red, green and
+  blue blindness. A theme with too few hues (a grey one) is filled up from a fixed set of safe
+  hues. Past twelve automatic colours they repeat. New charts start this way.
+- A slice past the end of `point_colors` is automatic when the series has no `color`. With one, the
+  first slice has the colour of the series and the others go round the theme's accents. `null`
+  makes a slice automatic either way.
 - `legend`: `bottom` (default, omitted), `top`, `left`, `right`, or `none`.
 - `number_format`: `auto` (default, omitted), `integer`, `decimal`, or `percent` (`75` displays
   as `75%`). Optional `prefix` and `suffix` (at most 8 characters each, omitted when empty) wrap

@@ -982,7 +982,7 @@ fn fixture_session() -> Session {
             series: vec![coursecraft_course::ChartSeries {
                 name: "North".into(),
                 values: vec![Some(40.0), Some(60.0)],
-                color: Color("#2F6FEB".into()),
+                color: Some(Color("#2F6FEB".into())),
                 point_colors: Vec::new(),
             }],
             legend: coursecraft_course::ChartLegendPosition::Bottom,

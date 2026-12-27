@@ -7707,9 +7707,9 @@ fn show_object_properties(
         && table_chart::show_chart_controls(
             ui,
             &mut props.chart,
-            &slide.id,
+            &editor.session.course,
+            slide,
             obj,
-            &editor.session.course.theme,
             &lists.font_families,
             state_edit_locked,
             actions_to_run,

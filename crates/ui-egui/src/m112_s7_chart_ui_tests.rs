@@ -158,6 +158,16 @@ fn oversized_tsv(rows: usize, cols: usize) -> String {
 fn m112_s7_chart_data_grid_add_delete_reorder_apply_one_undo() {
     let (mut h, chart_id) = harness_with_chart(ChartKind::Pie);
     let theme = Theme::default();
+    // The author's own colours; a new pie has none.
+    for point in 0..4 {
+        let params = serde_json::json!({
+            "slide": "sl1", "object": chart_id, "series": 0, "point": point,
+            "color": coursecraft_course::chart_default_series_color(&theme, point),
+        });
+        h.editor
+            .run("chart.set_series_color", params)
+            .expect("own colour");
+    }
     crate::chart_data::open(&mut h.editor, "sl1", &chart_id);
     let mut state = h.editor.ui.chart_data.take().expect("chart data open");
     assert_eq!(state.categories.len(), 4);
@@ -208,7 +218,7 @@ fn m112_s7_chart_data_grid_add_delete_reorder_apply_one_undo() {
     assert!(!single.delete_series(0));
 }
 
-fn assert_pie_reordered(h: &TestHarness, chart_id: &str, c1: &Color, c0: &Color) {
+fn assert_pie_reordered(h: &TestHarness, chart_id: &str, c1: &Option<Color>, c0: &Option<Color>) {
     let slide = h.editor.session.course.slide("sl1").expect("slide");
     let (obj, _) = slide.object(chart_id).expect("chart");
     if let ObjectKind::Chart {
@@ -239,7 +249,7 @@ fn single_cell_editor(object_id: String) -> ChartDataEditor {
         categories: vec!["Only".to_owned()],
         series: vec![crate::chart_data::EditableSeries {
             name: "S1".to_owned(),
-            color: Color("#112233".to_owned()),
+            color: Some(Color("#112233".to_owned())),
             point_colors: Vec::new(),
             cells: vec!["10".to_owned()],
             rejected: Vec::new(),
@@ -338,8 +348,8 @@ fn m112_s7_properties_chart_section_edits_options_and_series_color() {
         assert_eq!(prefix.as_deref(), Some("₹"));
         assert_eq!(suffix.as_deref(), Some(" kg"));
         assert_eq!(*text_size, Some(18.0));
-        assert_eq!(series[0].color.0, "#1155AA");
-        assert_eq!(series[0].point_colors[1].0, "#CC4422");
+        assert_eq!(series[0].color.as_ref().unwrap().0, "#1155AA");
+        assert_eq!(series[0].point_colors[1].as_ref().unwrap().0, "#CC4422");
     } else {
         panic!("expected chart");
     }

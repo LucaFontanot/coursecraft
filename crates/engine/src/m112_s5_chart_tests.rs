@@ -1,6 +1,5 @@
 use coursecraft_course::{
-    ChartKind, ChartLegendPosition, ChartNumberFormat, Color, Course, ObjectKind, ThemeColorSlot,
-    chart_default_series_color,
+    ChartKind, ChartLegendPosition, ChartNumberFormat, Color, Course, ObjectKind,
 };
 use serde_json::json;
 
@@ -97,7 +96,6 @@ fn check_insert_and_undo(s: &mut Session) -> String {
         .expect("insert column chart");
     let cid = res["id"].as_str().expect("id").to_owned();
     assert_eq!(cid, "chart1");
-    let theme = s.course.theme.clone();
     let ObjectKind::Chart {
         chart_kind,
         categories,
@@ -110,8 +108,8 @@ fn check_insert_and_undo(s: &mut Session) -> String {
     assert_eq!(*chart_kind, ChartKind::Column);
     assert_eq!(categories, &["Q1", "Q2", "Q3", "Q4"]);
     assert_eq!(series.len(), 2);
-    assert_eq!(series[0].color, chart_default_series_color(&theme, 0));
-    assert_eq!(series[1].color, chart_default_series_color(&theme, 1));
+    // A new chart takes its colours from the theme when it is drawn.
+    assert!(series.iter().all(|one| one.color.is_none()));
 
     s.execute("edit.undo", &json!({})).expect("undo insert");
     assert!(s.course.scenes[0].slides[0].object(&cid).is_none());
@@ -121,7 +119,6 @@ fn check_insert_and_undo(s: &mut Session) -> String {
 }
 
 fn check_pie_data_and_colors(s: &mut Session, cid: &str) -> String {
-    let theme = s.course.theme.clone();
     let pie_res = s
         .execute(
             "chart.insert",
@@ -133,11 +130,8 @@ fn check_pie_data_and_colors(s: &mut Session, cid: &str) -> String {
         panic!("expected pie chart");
     };
     assert_eq!(series.len(), 1);
-    assert_eq!(series[0].point_colors.len(), 4);
-    assert_eq!(
-        series[0].point_colors[0],
-        theme.effective_slot(ThemeColorSlot::Accent)
-    );
+    assert_eq!(series[0].color, None);
+    assert!(series[0].point_colors.is_empty());
 
     s.execute(
         "chart.set_data",
@@ -161,7 +155,7 @@ fn check_pie_data_and_colors(s: &mut Session, cid: &str) -> String {
     };
     assert_eq!(categories, &["Alpha", "Beta", "Gamma"]);
     assert_eq!(series[0].values, vec![Some(50.0), None, Some(25.0)]);
-    assert_eq!(series[0].point_colors[2], Color("#778899".into()));
+    assert_eq!(series[0].point_colors[2], Some(Color("#778899".into())));
 
     s.execute(
         "chart.set_series_color",
@@ -176,7 +170,7 @@ fn check_pie_data_and_colors(s: &mut Session, cid: &str) -> String {
     let ObjectKind::Chart { series, .. } = chart_kind_of(s, &pie_id) else {
         panic!("expected chart");
     };
-    assert_eq!(series[0].point_colors[1], Color("#00AA33".into()));
+    assert_eq!(series[0].point_colors[1], Some(Color("#00AA33".into())));
     pie_id
 }
 

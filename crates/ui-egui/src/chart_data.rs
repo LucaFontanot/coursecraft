@@ -24,9 +24,9 @@ const COL_GAP: f32 = 8.0;
 #[derive(Debug, Clone, PartialEq)]
 pub struct EditableSeries {
     pub name: String,
-    pub color: Color,
+    pub color: Option<Color>,
     /// Per-category slice colours preserved across reorder/delete/add (pie/doughnut).
-    pub point_colors: Vec<Color>,
+    pub point_colors: Vec<Option<Color>>,
     /// Cell text per category; empty string represents `None` (a gap, never `0`).
     pub cells: Vec<String>,
     /// Per-cell paste rejection flag (kept verbatim until the author edits the cell).
@@ -1023,11 +1023,22 @@ fn format_num_for_cell(value: Option<f64>) -> String {
     format_chart_f64(v)
 }
 
-fn fill_point_colors(point_colors: &mut Vec<Color>, target_len: usize, theme: &Theme) {
-    if point_colors.len() < target_len {
-        for idx in point_colors.len()..target_len {
-            point_colors.push(chart_default_series_color(theme, idx));
-        }
+/// Write out the colours of the slices up to `target_len` before they move: those of a
+/// series with a colour of its own go on round the accents, the others are automatic.
+fn fill_point_colors(
+    point_colors: &mut Vec<Option<Color>>,
+    color: Option<&Color>,
+    target_len: usize,
+    theme: &Theme,
+) {
+    for idx in point_colors.len()..target_len {
+        point_colors.push(color.map(|own| {
+            if idx == 0 {
+                own.clone()
+            } else {
+                chart_default_series_color(theme, idx)
+            }
+        }));
     }
 }
 
@@ -1202,9 +1213,9 @@ impl ChartDataEditor {
             if let Some(src) = series.get(i) {
                 dst.color = src.color.clone();
                 if !src.point_colors.is_empty() {
-                    let mut pts: Vec<Color> =
+                    let mut pts: Vec<Option<Color>> =
                         src.point_colors.iter().take(cat_len).cloned().collect();
-                    fill_point_colors(&mut pts, cat_len, theme);
+                    fill_point_colors(&mut pts, src.color.as_ref(), cat_len, theme);
                     dst.point_colors = pts;
                 }
             }
@@ -1220,8 +1231,8 @@ impl ChartDataEditor {
         self.theme = theme.clone();
         self.dirty = true;
         let cat_len = parsed.categories.len();
-        let old_colors: Vec<Color> = self.series.iter().map(|s| s.color.clone()).collect();
-        let old_points: Vec<Vec<Color>> =
+        let old_colors: Vec<Option<Color>> = self.series.iter().map(|s| s.color.clone()).collect();
+        let old_points: Vec<Vec<Option<Color>>> =
             self.series.iter().map(|s| s.point_colors.clone()).collect();
         self.categories = parsed.categories;
         self.series = parsed
@@ -1233,23 +1244,13 @@ impl ChartDataEditor {
                 cells.resize(cat_len, String::new());
                 let mut rejected = parsed.rejected.get(i).cloned().unwrap_or_default();
                 rejected.resize(cat_len, false);
-                let color = old_colors
-                    .get(i)
-                    .cloned()
-                    .unwrap_or_else(|| chart_default_series_color(theme, i));
-                let point_colors = if let Some(mut pts) = old_points.get(i).cloned() {
-                    if !pts.is_empty() {
-                        fill_point_colors(&mut pts, cat_len, theme);
-                        pts.truncate(cat_len);
-                    }
-                    pts
-                } else if self.chart_kind.is_pie_like() {
-                    (0..cat_len)
-                        .map(|idx| chart_default_series_color(theme, idx))
-                        .collect()
-                } else {
-                    Vec::new()
-                };
+                // A new series takes its colour from the theme.
+                let color = old_colors.get(i).cloned().flatten();
+                let mut point_colors = old_points.get(i).cloned().unwrap_or_default();
+                if !point_colors.is_empty() {
+                    fill_point_colors(&mut point_colors, color.as_ref(), cat_len, theme);
+                    point_colors.truncate(cat_len);
+                }
                 EditableSeries {
                     name,
                     color,
@@ -1387,10 +1388,9 @@ impl ChartDataEditor {
             s.cells.push(String::new());
             s.rejected.resize(next_idx, false);
             s.rejected.push(false);
-            if !s.point_colors.is_empty() || self.chart_kind.is_pie_like() {
-                fill_point_colors(&mut s.point_colors, next_idx, theme);
-                s.point_colors
-                    .push(chart_default_series_color(theme, next_idx));
+            if !s.point_colors.is_empty() || (s.color.is_some() && self.chart_kind.is_pie_like()) {
+                fill_point_colors(&mut s.point_colors, s.color.as_ref(), next_idx, theme);
+                s.point_colors.push(None);
             }
         }
         true
@@ -1420,7 +1420,7 @@ impl ChartDataEditor {
                 s.rejected.remove(idx);
             }
             if !s.point_colors.is_empty() {
-                fill_point_colors(&mut s.point_colors, old_len, theme);
+                fill_point_colors(&mut s.point_colors, s.color.as_ref(), old_len, theme);
                 if idx < s.point_colors.len() {
                     s.point_colors.remove(idx);
                 }
@@ -1456,7 +1456,7 @@ impl ChartDataEditor {
                 s.rejected.swap(idx, target);
             }
             if !s.point_colors.is_empty() {
-                fill_point_colors(&mut s.point_colors, len, theme);
+                fill_point_colors(&mut s.point_colors, s.color.as_ref(), len, theme);
                 s.point_colors.swap(idx, target);
             }
         }
@@ -1472,17 +1472,10 @@ impl ChartDataEditor {
         self.dirty = true;
         let next_idx = self.series.len();
         let cat_len = self.categories.len();
-        let point_colors = if self.chart_kind.is_pie_like() {
-            (0..cat_len)
-                .map(|i| chart_default_series_color(theme, i))
-                .collect()
-        } else {
-            Vec::new()
-        };
         self.series.push(EditableSeries {
             name: default_series_name(next_idx),
-            color: chart_default_series_color(theme, next_idx),
-            point_colors,
+            color: None,
+            point_colors: Vec::new(),
             cells: vec![String::new(); cat_len],
             rejected: vec![false; cat_len],
         });
@@ -1531,7 +1524,7 @@ impl ChartDataEditor {
             let mut obj = serde_json::Map::new();
             obj.insert("name".to_owned(), json!(s.name));
             obj.insert("values".to_owned(), json!(values));
-            obj.insert("color".to_owned(), json!(s.color));
+            obj.insert("color".to_owned(), json!(color_param(s.color.as_ref())));
             if !s.point_colors.is_empty() {
                 let mut pts = s.point_colors.clone();
                 pts.truncate(cat_len);
@@ -1627,7 +1620,7 @@ fn format_affix_badge(
 }
 
 /// The name screen readers say for a field of the grid.
-fn name_field(ui: &egui::Ui, field: &egui::Response, name: String) {
+pub(crate) fn name_field(ui: &egui::Ui, field: &egui::Response, name: String) {
     ui.ctx()
         .accesskit_node_builder(field.id, |node| node.set_label(name));
 }
@@ -1745,6 +1738,18 @@ pub fn show_window(editor: &mut Editor, ctx: &egui::Context) {
             state.apply_paste(parsed, &theme);
         }
     }
+
+    // The colours on the slide, for automatic ones too.
+    let own_colors: Vec<Option<Color>> = state.series.iter().map(|s| s.color.clone()).collect();
+    let background = match &model_kind {
+        ObjectKind::Chart { background, .. } => background.as_ref(),
+        _ => None,
+    };
+    let course = &editor.session.course;
+    let ground = course
+        .slide(&state.slide_id)
+        .and_then(|slide| coursecraft_render::chart_ground(course, slide, background));
+    let swatches = coursecraft_course::chart_colors_on(&theme, &own_colors, ground);
 
     let p = palette(ctx);
     let rtl = crate::i18n::is_rtl();
@@ -2017,7 +2022,9 @@ pub fn show_window(editor: &mut Editor, ctx: &egui::Context) {
                                         .layout(crate::i18n::row_layout()),
                                     |ui| {
                                         ui.spacing_mut().item_spacing.x = 6.0;
-                                        let swatch = coursecraft_render::parse_color(&ser.color)
+                                        let swatch = swatches
+                                            .get(s_idx)
+                                            .and_then(coursecraft_render::parse_color)
                                             .unwrap_or(p.accent);
                                         let (sr, _) = ui.allocate_exact_size(
                                             vec2(10.0, 10.0),
@@ -2358,6 +2365,11 @@ pub fn show_window(editor: &mut Editor, ctx: &egui::Context) {
     }
 }
 
+/// The colour of a series as `chart.set_data` takes it.
+fn color_param(color: Option<&Color>) -> &str {
+    color.map_or("auto", |color| color.0.as_str())
+}
+
 fn chart_data_matches_object(kind: &ObjectKind, params: &serde_json::Value) -> bool {
     let ObjectKind::Chart {
         categories, series, ..
@@ -2389,7 +2401,9 @@ fn chart_data_matches_object(kind: &ObjectKind, params: &serde_json::Value) -> b
         if ps.get("name").and_then(serde_json::Value::as_str) != Some(s.name.as_str()) {
             return false;
         }
-        if ps.get("color").and_then(serde_json::Value::as_str) != Some(s.color.0.as_str()) {
+        if ps.get("color").and_then(serde_json::Value::as_str)
+            != Some(color_param(s.color.as_ref()))
+        {
             return false;
         }
         let Some(p_vals) = ps.get("values").and_then(serde_json::Value::as_array) else {
@@ -2406,16 +2420,16 @@ fn chart_data_matches_object(kind: &ObjectKind, params: &serde_json::Value) -> b
                 _ => return false,
             }
         }
-        let p_pts: Vec<&str> = ps
+        let p_pts: Vec<Option<&str>> = ps
             .get("point_colors")
             .and_then(serde_json::Value::as_array)
-            .map(|arr| arr.iter().filter_map(serde_json::Value::as_str).collect())
+            .map(|arr| arr.iter().map(serde_json::Value::as_str).collect())
             .unwrap_or_default();
         if p_pts.len() != s.point_colors.len()
             || p_pts
                 .iter()
                 .zip(&s.point_colors)
-                .any(|(a, b)| *a != b.0.as_str())
+                .any(|(a, b)| *a != b.as_ref().map(|c| c.0.as_str()))
         {
             return false;
         }

@@ -318,7 +318,7 @@ fn m112_f4_2_2_grid_syncs_when_untouched_and_keeps_edits_taking_new_colors_when_
     let grid = h.editor.ui.chart_data.as_ref().expect("grid open");
     assert_eq!(grid.categories, vec!["X", "Y"]);
     assert_eq!(grid.series[0].name, "Ext");
-    assert_eq!(grid.series[0].color, Color("#112233".to_owned()));
+    assert_eq!(grid.series[0].color, Some(Color("#112233".to_owned())));
 
     h.editor.run("edit.undo", serde_json::json!({}));
     h.idle_frame();
@@ -341,7 +341,7 @@ fn m112_f4_2_2_grid_syncs_when_untouched_and_keeps_edits_taking_new_colors_when_
     h.idle_frame();
     let grid = h.editor.ui.chart_data.as_ref().expect("grid open");
     assert_eq!(grid.series[0].cells[0], "999");
-    assert_eq!(grid.series[0].color, Color("#EE5500".to_owned()));
+    assert_eq!(grid.series[0].color, Some(Color("#EE5500".to_owned())));
 }
 
 #[test]
@@ -399,6 +399,13 @@ fn m112_f4_2_2_grid_marks_too_long_labels_and_keeps_open_on_failed_apply() {
 #[test]
 fn m112_f4_2_3_partial_point_colors_stay_with_category() {
     let (mut h, chart_id) = harness_with_chart(ChartKind::Column);
+    // With a colour of its own the series is one of a chart without automatic colours.
+    h.editor.run(
+        "chart.set_series_color",
+        serde_json::json!({
+            "slide": "sl1", "object": chart_id, "series": 0, "color": "#2F6FEB"
+        }),
+    );
     h.editor.run(
         "chart.set_options",
         serde_json::json!({
@@ -428,18 +435,27 @@ fn m112_f4_2_3_partial_point_colors_stay_with_category() {
     assert!(state.move_category(1, 1));
     assert_eq!(state.categories[2], "Q2");
     assert_eq!(state.series[0].point_colors.len(), 4);
-    assert_eq!(state.series[0].point_colors[1], def2);
-    assert_eq!(state.series[0].point_colors[2], Color("#FF0000".to_owned()));
+    assert_eq!(state.series[0].point_colors[1], Some(def2));
+    assert_eq!(
+        state.series[0].point_colors[2],
+        Some(Color("#FF0000".to_owned()))
+    );
 
     // Delete category 0 -> red shifts to index 1 with Q2.
     assert!(state.delete_category(0));
     assert_eq!(state.categories[1], "Q2");
-    assert_eq!(state.series[0].point_colors[1], Color("#FF0000".to_owned()));
+    assert_eq!(
+        state.series[0].point_colors[1],
+        Some(Color("#FF0000".to_owned()))
+    );
 
     // Add category -> existing slice colours stay intact and new one is appended at end.
     assert!(state.add_category(&theme));
     assert_eq!(state.series[0].point_colors.len(), 4);
-    assert_eq!(state.series[0].point_colors[1], Color("#FF0000".to_owned()));
+    assert_eq!(
+        state.series[0].point_colors[1],
+        Some(Color("#FF0000".to_owned()))
+    );
 }
 
 /// A shape's text lives in an object under the key `text`: its colours follow
@@ -534,10 +550,10 @@ fn m112_f4_2_5_paste_between_courses_maps_series_and_slice_colors_not_text() {
     };
 
     // Colours mapped (including derived Accent2 and point_colors).
-    assert_eq!(series[0].color, Color("#AA0000".to_owned()));
-    assert_eq!(series[1].color, derived_b2);
-    assert_eq!(series[0].point_colors[0], Color("#AA0000".to_owned()));
-    assert_eq!(series[0].point_colors[1], derived_b2);
+    assert_eq!(series[0].color, Some(Color("#AA0000".to_owned())));
+    assert_eq!(series[1].color, Some(derived_b2.clone()));
+    assert_eq!(series[0].point_colors[0], Some(Color("#AA0000".to_owned())));
+    assert_eq!(series[0].point_colors[1], Some(derived_b2));
 
     // Author texts never modified even when literally matching source theme hex.
     assert_eq!(title.as_deref(), Some("#2F6FEB"));
@@ -712,7 +728,7 @@ fn m112_f4_6_1_typing_hex_in_all_four_chart_color_fields() {
         ..
     } = &obj.kind
     {
-        assert_eq!(series[0].color, Color("#112233".to_owned()));
+        assert_eq!(series[0].color, Some(Color("#112233".to_owned())));
         assert_eq!(*text_color, Some(Color("#445566".to_owned())));
         assert_eq!(*background, Some(Color("#AABBCC".to_owned())));
     } else {
@@ -735,7 +751,7 @@ fn m112_f4_6_1_typing_hex_in_all_four_chart_color_fields() {
         .object(&chart_id)
         .unwrap();
     if let ObjectKind::Chart { series, .. } = &obj.kind {
-        assert_eq!(series[0].point_colors[0], Color("#778899".to_owned()));
+        assert_eq!(series[0].point_colors[0], Some(Color("#778899".to_owned())));
     } else {
         panic!("expected chart");
     }
@@ -826,7 +842,7 @@ fn m112_f4_6_3_default_names_use_translate_with() {
         categories: vec!["Q1".to_owned()],
         series: vec![crate::chart_data::EditableSeries {
             name: "S1".to_owned(),
-            color: Color("#112233".to_owned()),
+            color: Some(Color("#112233".to_owned())),
             point_colors: Vec::new(),
             cells: vec!["10".to_owned()],
             rejected: Vec::new(),

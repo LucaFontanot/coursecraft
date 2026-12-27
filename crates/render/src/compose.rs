@@ -410,6 +410,10 @@ pub struct ResolvedChart {
     pub no_positive_label: String,
     /// Theme accent fallback colours for pie/doughnut slices lacking `point_colors[i]`.
     pub slice_palette: Vec<egui::Color32>,
+    /// The stored colours of the slices or series, when the chart picks at least one from
+    /// the theme (`None` here). The colours above are then those of
+    /// [`coursecraft_course::chart_colors_on`].
+    pub own_colors: Option<Vec<Option<coursecraft_course::Color>>>,
 }
 
 /// A resolved table ready for drawing.
@@ -1554,14 +1558,14 @@ fn resolve_chart(
                     .take(coursecraft_course::CHART_MAX_CATEGORIES)
                     .copied()
                     .collect(),
-                color: parse_color(&s.color).unwrap_or(fallback),
+                color: s.color.as_ref().and_then(parse_color).unwrap_or(fallback),
                 point_colors: s
                     .point_colors
                     .iter()
                     .take(coursecraft_course::CHART_MAX_CATEGORIES)
                     .enumerate()
                     .map(|(pi, c)| {
-                        parse_color(c).unwrap_or_else(|| {
+                        c.as_ref().and_then(parse_color).unwrap_or_else(|| {
                             let d =
                                 coursecraft_course::chart_default_series_color(effective_theme, pi);
                             parse_color(&d).unwrap_or(FALLBACK_GREY)
@@ -1580,7 +1584,14 @@ fn resolve_chart(
         .clone()
         .filter(|s| !s.trim().is_empty())
         .or_else(|| theme.map(|t| t.font.clone()));
-    ResolvedChart {
+    let own_colors = Some(coursecraft_course::chart_own_colors(
+        chart_kind,
+        series,
+        categories.len(),
+        effective_theme,
+    ))
+    .filter(|own| own.iter().any(Option::is_none));
+    let mut chart = ResolvedChart {
         chart_kind,
         title: title
             .as_deref()
@@ -1614,6 +1625,128 @@ fn resolve_chart(
             .unwrap_or("No positive values")
             .to_owned(),
         slice_palette,
+        own_colors,
+    };
+    let ground = background
+        .as_ref()
+        .filter(|_| chart_covers_slide(&chart))
+        .cloned();
+    pick_chart_colors(&mut chart, effective_theme, ground.as_ref());
+    chart
+}
+
+/// Whether the chart's own background hides what is behind it, as `paint_chart` sees it.
+fn chart_covers_slide(chart: &ResolvedChart) -> bool {
+    chart.background.is_some_and(|color| color.a() >= 180)
+}
+
+/// Give the slices or series without a colour of their own one from `theme` that stands
+/// out from `ground` and from the others.
+fn pick_chart_colors(
+    chart: &mut ResolvedChart,
+    theme: &coursecraft_course::Theme,
+    ground: Option<&coursecraft_course::Color>,
+) {
+    let Some(own) = &chart.own_colors else {
+        return;
+    };
+    let picked: Vec<egui::Color32> = coursecraft_course::chart_colors_on(theme, own, ground)
+        .iter()
+        .map(|color| parse_color(color).unwrap_or(FALLBACK_GREY))
+        .collect();
+    if chart.chart_kind.is_pie_like() {
+        if let Some(first) = chart.series.first_mut() {
+            first.point_colors = picked;
+        }
+    } else {
+        for (series, color) in chart.series.iter_mut().zip(picked) {
+            series.color = color;
+        }
+    }
+}
+
+/// The slide's own plain background colour, when it has one other than the theme's and
+/// no gradient, picture or pattern covers it.
+fn plain_ground<'a>(
+    course: &'a Course,
+    slide: &'a Slide,
+    ov: &AuthoringPreviewOverride<'a>,
+) -> Option<&'a coursecraft_course::Color> {
+    let theme = ov.theme.unwrap_or(&course.theme);
+    let ground = slide_background_with_override(course, slide, ov);
+    let master = ov.master.unwrap_or(slide.master.as_deref());
+    (*ground != theme.background
+        && ground.is_valid()
+        && course
+            .slide_background_fill_with_master(slide, master)
+            .is_none())
+    .then_some(ground)
+}
+
+/// The plain colour behind a chart on `slide`, whose own background is `background`:
+/// what its automatic colours stand out from. `None` is the theme's background.
+#[must_use]
+pub fn chart_ground<'a>(
+    course: &'a Course,
+    slide: &'a Slide,
+    background: Option<&'a coursecraft_course::Color>,
+) -> Option<&'a coursecraft_course::Color> {
+    background
+        .filter(|own| parse_color(own).is_some_and(|color| color.a() >= 180))
+        .or_else(|| plain_ground(course, slide, &AuthoringPreviewOverride::default()))
+}
+
+/// The colours the slices or series of a chart on `slide` are drawn with, for the
+/// editor. Empty for other objects.
+#[must_use]
+pub fn chart_drawn_colors(
+    course: &Course,
+    slide: &Slide,
+    kind: &ObjectKind,
+) -> Vec<coursecraft_course::Color> {
+    let ObjectKind::Chart {
+        chart_kind,
+        categories,
+        series,
+        background,
+        ..
+    } = kind
+    else {
+        return Vec::new();
+    };
+    coursecraft_course::chart_fill_colors(
+        *chart_kind,
+        series,
+        categories.len(),
+        &course.theme,
+        chart_ground(course, slide, background.as_ref()),
+    )
+}
+
+/// Measure the automatic colours of the charts among `items` against the slide's own
+/// plain background. A gradient, picture or pattern has no one colour to measure
+/// against: there the theme's background stays the measure, and a chart with a
+/// background of its own is measured against that.
+fn ground_charts(
+    course: &Course,
+    slide: &Slide,
+    ov: &AuthoringPreviewOverride<'_>,
+    items: &mut [DrawItem],
+) {
+    let picks = |item: &DrawItem| matches!(&item.visual, Visual::Chart(chart) if chart.own_colors.is_some());
+    if !items.iter().any(picks) {
+        return;
+    }
+    let theme = ov.theme.unwrap_or(&course.theme);
+    let Some(ground) = plain_ground(course, slide, ov) else {
+        return;
+    };
+    for item in items {
+        if let Visual::Chart(chart) = &mut item.visual
+            && !chart_covers_slide(chart)
+        {
+            pick_chart_colors(chart, theme, Some(ground));
+        }
     }
 }
 
@@ -6524,6 +6657,12 @@ fn compose_inner(
     raise_dropped_drag_items(player, slide, base_hidden, layers_start, &mut items);
     apply_panels(player, slide, &mut items, layers_start);
     remap_interactive_group_hits(player, &mut items);
+    ground_charts(
+        player.course(),
+        slide,
+        &AuthoringPreviewOverride::default(),
+        &mut items,
+    );
     items
 }
 
@@ -7450,6 +7589,7 @@ pub fn compose_authoring_layers_with_override(
         }
     }
 
+    ground_charts(course, slide, ov, &mut items);
     mirror_video_bars(course, &mut items);
     items
 }

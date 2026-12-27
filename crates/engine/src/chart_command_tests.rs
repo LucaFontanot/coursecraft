@@ -110,7 +110,7 @@ fn paste_reads_cells_keeps_colours_and_reports_what_it_dropped() {
     assert_eq!(categories, ["North", "South"]);
     assert_eq!(series[0].name, "2025");
     assert_eq!(series[0].values, [Some(1250.5), Some(3.0)]);
-    assert_eq!(series[0].color, Color("#0B7F72".into()));
+    assert_eq!(series[0].color, Some(Color("#0B7F72".into())));
     assert_eq!(series[1].values, [None, Some(4.0)]);
     assert_ne!(series[1].color, series[0].color);
     s.undo().unwrap();
@@ -265,4 +265,72 @@ fn the_format_painter_carries_a_chart_s_text_look_to_a_freeform_shape() {
     let style = &path.text.as_ref().unwrap().style;
     assert_eq!(style.font, "Georgia");
     assert_eq!(style.color.0, "#CC3344");
+}
+
+#[test]
+fn a_colour_goes_back_to_automatic_and_undo_brings_it_back() {
+    for automatic in [json!("auto"), json!(null)] {
+        let mut s = session();
+        let before = data(&s);
+        run(
+            &mut s,
+            "chart.set_series_color",
+            json!({ "series": 0, "color": automatic }),
+        )
+        .unwrap();
+        assert_eq!(data(&s).1[0].color, None);
+        s.undo().unwrap();
+        assert_eq!(data(&s), before);
+    }
+}
+
+#[test]
+fn one_slice_of_an_automatic_pie_takes_a_colour_and_gives_it_back() {
+    let mut s = session();
+    run(&mut s, "chart.set_options", json!({ "chart_kind": "pie" })).unwrap();
+    let color = |s: &mut Session, extra: Json| {
+        run(s, "chart.set_series_color", extra).unwrap();
+        data(s).1[0].point_colors.clone()
+    };
+    // The colour of the series is that of its first slice, and stays when another
+    // slice gets one.
+    let red = Some(Color("#C02020".into()));
+    let points = color(
+        &mut s,
+        json!({ "series": 0, "point": 1, "color": "#C02020" }),
+    );
+    assert_eq!(points, [Some(Color("#0B7F72".into())), red.clone()]);
+
+    color(&mut s, json!({ "series": 0, "color": "auto" }));
+    color(&mut s, json!({ "series": 0, "point": 0, "color": "auto" }));
+    assert_eq!(data(&s).1[0].point_colors, [None, red]);
+    let points = color(&mut s, json!({ "series": 0, "point": 1, "color": null }));
+    assert!(points.is_empty());
+    assert!(run(&mut s, "chart.set_series_color", json!({ "series": 0 })).is_err());
+}
+
+#[test]
+fn new_data_keeps_colours_that_are_not_named() {
+    let mut s = session();
+    let two = |first: Json| {
+        let mut first = first;
+        first["name"] = json!("A");
+        first["values"] = json!([1, 2]);
+        json!({
+            "categories": ["A", "B"],
+            "series": [first, { "name": "B", "values": [3, 4] }]
+        })
+    };
+    run(&mut s, "chart.set_data", two(json!({}))).unwrap();
+    let series = data(&s).1;
+    assert_eq!(series[0].color, Some(Color("#0B7F72".into())));
+    assert_eq!(series[1].color, None);
+    let automatic = json!({ "color": "auto", "point_colors": [null, "#112233"] });
+    run(&mut s, "chart.set_data", two(automatic)).unwrap();
+    let series = data(&s).1;
+    assert_eq!(series[0].color, None);
+    assert_eq!(
+        series[0].point_colors,
+        [None, Some(Color("#112233".into()))]
+    );
 }

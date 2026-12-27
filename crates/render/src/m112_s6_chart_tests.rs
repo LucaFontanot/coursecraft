@@ -24,7 +24,7 @@ fn series(name: &str, values: Vec<Option<f64>>, hex: &str) -> ChartSeries {
     ChartSeries {
         name: name.to_owned(),
         values,
-        color: Color(hex.to_owned()),
+        color: Some(Color(hex.to_owned())),
         point_colors: Vec::new(),
     }
 }
@@ -422,7 +422,7 @@ fn m112_s6_render_all_seven_chart_kinds_produce_distinct_nonempty_pixels() {
         );
         if kind.is_pie_like() {
             s0.point_colors = (0..3)
-                .map(|i| chart_default_series_color(&theme, i))
+                .map(|i| Some(chart_default_series_color(&theme, i)))
                 .collect();
         }
         let s1 = series(
@@ -1215,7 +1215,7 @@ fn m112_s6_write_review_pngs() {
         &c(&light, 0),
     );
     pie_s.point_colors = (0..5)
-        .map(|i| chart_default_series_color(&light, i))
+        .map(|i| Some(chart_default_series_color(&light, i)))
         .collect();
     let pie_obj = make_chart_object(
         "c10",
@@ -1242,7 +1242,7 @@ fn m112_s6_write_review_pngs() {
         &c(&dark, 0),
     );
     dn_s.point_colors = (0..4)
-        .map(|i| chart_default_series_color(&dark, i))
+        .map(|i| Some(chart_default_series_color(&dark, i)))
         .collect();
     save(
         "11_doughnut_dark.png",
@@ -1512,9 +1512,9 @@ fn m112_s6_write_review_pngs() {
         vec![ChartSeries {
             name: "Share".to_owned(),
             values: (0..16).map(|i| Some((16 - i) as f64)).collect(),
-            color: Color(c(&light, 0)),
+            color: Some(Color(c(&light, 0))),
             point_colors: (0..16)
-                .map(|i| chart_default_series_color(&light, i))
+                .map(|i| Some(chart_default_series_color(&light, i)))
                 .collect(),
         }],
         ChartLegendPosition::Right,
@@ -1655,9 +1655,9 @@ fn m112_s6_write_review_pngs() {
                 vec![ChartSeries {
                     name: "Share".to_owned(),
                     values: vec![Some(25.0), Some(25.0), Some(25.0), Some(25.0)],
-                    color: Color(c(&Theme::default(), 0)),
+                    color: Some(Color(c(&Theme::default(), 0))),
                     point_colors: (0..4)
-                        .map(|i| chart_default_series_color(&Theme::default(), i))
+                        .map(|i| Some(chart_default_series_color(&Theme::default(), i)))
                         .collect(),
                 }],
                 ChartLegendPosition::Right,

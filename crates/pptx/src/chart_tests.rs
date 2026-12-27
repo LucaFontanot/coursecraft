@@ -159,7 +159,7 @@ fn a_column_chart_keeps_its_data_and_words() {
     assert_eq!(chart.series[0].name, "2025");
     assert_eq!(chart.series[0].values, [Some(1.5), None, Some(-3.0)]);
     assert_eq!(chart.series[1].values, [Some(2.0), None, Some(400.0)]);
-    assert_eq!(chart.series[0].color.0, "#AA2211");
+    assert_eq!(chart.series[0].color.as_ref().unwrap().0, "#AA2211");
     assert_eq!(chart.legend, ChartLegendPosition::Top);
     assert!(chart.show_values);
     let object = object(&imported);
@@ -397,7 +397,7 @@ fn the_series_of_a_combined_chart_keep_their_order_colours_and_numbers() {
         "a line is no part of a stack"
     );
     assert_eq!(chart.series[0].name, "Rate");
-    assert_eq!(chart.series[0].color.0, "#225588");
+    assert_eq!(chart.series[0].color.as_ref().unwrap().0, "#225588");
     assert_eq!(
         chart.series[0].values,
         [Some(10.0), Some(20.0), Some(30.0)],

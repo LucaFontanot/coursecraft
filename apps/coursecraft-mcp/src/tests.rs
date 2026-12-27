@@ -1576,7 +1576,7 @@ fn m112_s10_mcp_runs_tracking_all_video_guard_and_chart_commands() {
             assert_eq!(*chart_kind, coursecraft_course::ChartKind::Doughnut);
             assert_eq!(categories, &vec!["Q1", "Q2", "Q3"]);
             assert_eq!(series[0].values, vec![Some(12.0), Some(18.0), None]);
-            assert_eq!(series[0].point_colors[1].0, "#118855");
+            assert_eq!(series[0].point_colors[1].as_ref().unwrap().0, "#118855");
             assert!(*show_values);
             assert!(*patterns);
             assert_eq!(

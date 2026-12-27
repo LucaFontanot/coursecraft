@@ -81,7 +81,7 @@ fn hunt0220_d_chart_grid_rounds_large_decimal_values() {
         series: vec![ChartSeries {
             name: "Revenue".to_owned(),
             values: vec![Some(1234567890.5)],
-            color: chart_default_series_color(&theme, 0),
+            color: Some(chart_default_series_color(&theme, 0)),
             point_colors: Vec::new(),
         }],
         legend: ChartLegendPosition::Bottom,

@@ -28,7 +28,7 @@ fn make_max_chart(id: &str, kind: ChartKind, x: f32, y: f32) -> Object {
             values: (0..64)
                 .map(|ci| Some(((si * 17 + ci * 13) % 97) as f64 + 1.0))
                 .collect(),
-            color: chart_default_series_color(&theme, si),
+            color: Some(chart_default_series_color(&theme, si)),
             point_colors: Vec::new(),
         })
         .collect();
@@ -306,7 +306,7 @@ fn m112_f3_1_1_axis_ticks_integer_and_decimal_distinct() {
         vec![ChartSeries {
             name: "S".to_owned(),
             values: vec![Some(0.001), Some(0.004)],
-            color: coursecraft_course::Color("#2F6FEB".into()),
+            color: Some(coursecraft_course::Color("#2F6FEB".into())),
             point_colors: Vec::new(),
         }],
     );
@@ -377,7 +377,7 @@ fn m112_f3_1_2_extreme_values_no_nan_or_inf_all_seven_kinds() {
                 vec![ChartSeries {
                     name: "S1".to_owned(),
                     values: vals.clone(),
-                    color: coursecraft_course::Color("#2F6FEB".into()),
+                    color: Some(coursecraft_course::Color("#2F6FEB".into())),
                     point_colors: Vec::new(),
                 }],
             );
@@ -412,7 +412,7 @@ fn m112_f3_1_3_pie_large_values_equal_shares_painter_and_access() {
         vec![ChartSeries {
             name: "Share".to_owned(),
             values: vec![Some(1e308), Some(1e308)],
-            color: coursecraft_course::Color("#2F6FEB".into()),
+            color: Some(coursecraft_course::Color("#2F6FEB".into())),
             point_colors: Vec::new(),
         }],
     );
@@ -454,7 +454,7 @@ fn m112_f3_1_4_clipped_to_frame_and_negative_column_labels_below_bars() {
         vec![ChartSeries {
             name: "S1".to_owned(),
             values: vec![Some(-100.0), Some(50.0)],
-            color: coursecraft_course::Color("#2F6FEB".into()),
+            color: Some(coursecraft_course::Color("#2F6FEB".into())),
             point_colors: Vec::new(),
         }],
     );
@@ -483,7 +483,7 @@ fn m112_f3_1_4_clipped_to_frame_and_negative_column_labels_below_bars() {
         vec![ChartSeries {
             name: "S".to_owned(),
             values: vec![Some(1_250_000.0), Some(-500_000.0)],
-            color: coursecraft_course::Color("#2F6FEB".into()),
+            color: Some(coursecraft_course::Color("#2F6FEB".into())),
             point_colors: Vec::new(),
         }],
     );
@@ -515,7 +515,7 @@ fn m112_f3_1_5_flipped_chart_never_mirrored() {
         vec![ChartSeries {
             name: "Sales".to_owned(),
             values: vec![Some(10.0), Some(20.0)],
-            color: coursecraft_course::Color("#2F6FEB".into()),
+            color: Some(coursecraft_course::Color("#2F6FEB".into())),
             point_colors: Vec::new(),
         }],
     );
@@ -545,10 +545,10 @@ fn m112_f3_1_6_opacity_and_dimmed_apply_uniformly() {
         vec![ChartSeries {
             name: "Share".to_owned(),
             values: vec![Some(60.0), Some(40.0)],
-            color: coursecraft_course::Color("#2F6FEB".into()),
+            color: Some(coursecraft_course::Color("#2F6FEB".into())),
             point_colors: vec![
-                coursecraft_course::Color("#2F6FEB".into()),
-                coursecraft_course::Color("#10B981".into()),
+                Some(coursecraft_course::Color("#2F6FEB".into())),
+                Some(coursecraft_course::Color("#10B981".into())),
             ],
         }],
     );
@@ -610,7 +610,7 @@ fn m112_f3_1_8_pie_percent_format_no_duplicate_and_rtl() {
         vec![ChartSeries {
             name: "Share".to_owned(),
             values: vec![Some(25.0), Some(25.0), Some(25.0), Some(25.0)],
-            color: coursecraft_course::Color("#2F6FEB".into()),
+            color: Some(coursecraft_course::Color("#2F6FEB".into())),
             point_colors: Vec::new(),
         }],
     );
@@ -637,7 +637,7 @@ fn m112_f3_1_9_zero_value_bar_label_vs_gap() {
         vec![ChartSeries {
             name: "S".to_owned(),
             values: vec![Some(0.0), None, Some(10.0)],
-            color: coursecraft_course::Color("#2F6FEB".into()),
+            color: Some(coursecraft_course::Color("#2F6FEB".into())),
             point_colors: Vec::new(),
         }],
     );
@@ -694,7 +694,7 @@ fn m112_f3_1_11_overflow_legend_shows_plus_n_and_phone_keeps_legend() {
         vec![ChartSeries {
             name: "Share".to_owned(),
             values: (0..16).map(|i| Some((16 - i) as f64)).collect(),
-            color: coursecraft_course::Color("#2F6FEB".into()),
+            color: Some(coursecraft_course::Color("#2F6FEB".into())),
             point_colors: Vec::new(),
         }],
     );
@@ -721,13 +721,13 @@ fn m112_f3_1_11_overflow_legend_shows_plus_n_and_phone_keeps_legend() {
             ChartSeries {
                 name: "North".to_owned(),
                 values: vec![Some(10.0), Some(20.0)],
-                color: coursecraft_course::Color("#2F6FEB".into()),
+                color: Some(coursecraft_course::Color("#2F6FEB".into())),
                 point_colors: Vec::new(),
             },
             ChartSeries {
                 name: "South".to_owned(),
                 values: vec![Some(15.0), Some(25.0)],
-                color: coursecraft_course::Color("#10B981".into()),
+                color: Some(coursecraft_course::Color("#10B981".into())),
                 point_colors: Vec::new(),
             },
         ],
@@ -754,7 +754,7 @@ fn m112_f3_1_12_muted_text_keeps_45_contrast_and_layer_export_rtl() {
         vec![ChartSeries {
             name: "SeriesA".to_owned(),
             values: vec![Some(10.0), Some(20.0)],
-            color: coursecraft_course::Color("#2F6FEB".into()),
+            color: Some(coursecraft_course::Color("#2F6FEB".into())),
             point_colors: Vec::new(),
         }],
     );
@@ -803,7 +803,7 @@ fn m112_f3_3_2_hostile_500x100_chart_capped() {
         .map(|i| ChartSeries {
             name: format!("S{i}-{}", "X".repeat(400)),
             values: vec![Some(10.0); 100],
-            color: coursecraft_course::Color("#2F6FEB".into()),
+            color: Some(coursecraft_course::Color("#2F6FEB".into())),
             point_colors: Vec::new(),
         })
         .collect();
@@ -835,7 +835,7 @@ fn m112_f3_4_1_interactive_chart_keeps_table() {
         vec![ChartSeries {
             name: "Sales".to_owned(),
             values: vec![Some(10.0), Some(20.0)],
-            color: coursecraft_course::Color("#2F6FEB".into()),
+            color: Some(coursecraft_course::Color("#2F6FEB".into())),
             point_colors: Vec::new(),
         }],
     ));
@@ -883,13 +883,13 @@ fn m112_f3_4_2_localized_kind_summary_pie_series_one_unique_share_header() {
             ChartSeries {
                 name: "Share".to_owned(),
                 values: vec![Some(40.0), Some(60.0)],
-                color: coursecraft_course::Color("#2F6FEB".into()),
+                color: Some(coursecraft_course::Color("#2F6FEB".into())),
                 point_colors: Vec::new(),
             },
             ChartSeries {
                 name: "Ignored".to_owned(),
                 values: vec![Some(10.0), Some(20.0)],
-                color: coursecraft_course::Color("#10B981".into()),
+                color: Some(coursecraft_course::Color("#10B981".into())),
                 point_colors: Vec::new(),
             },
         ],
@@ -933,7 +933,7 @@ fn m112_f3_4_3_pie_excluded_values_em_dash_and_empty_summary() {
         vec![ChartSeries {
             name: "Vals".to_owned(),
             values: vec![Some(50.0), Some(-10.0), None],
-            color: coursecraft_course::Color("#2F6FEB".into()),
+            color: Some(coursecraft_course::Color("#2F6FEB".into())),
             point_colors: Vec::new(),
         }],
     ));
@@ -962,7 +962,7 @@ fn m112_f3_4_3_pie_excluded_values_em_dash_and_empty_summary() {
         vec![ChartSeries {
             name: "Vals".to_owned(),
             values: vec![Some(-5.0), Some(0.0)],
-            color: coursecraft_course::Color("#2F6FEB".into()),
+            color: Some(coursecraft_course::Color("#2F6FEB".into())),
             point_colors: Vec::new(),
         }],
     ));
@@ -988,7 +988,7 @@ fn m112_f3_5_4_master_chart_still_draws_without_crash() {
         vec![ChartSeries {
             name: "S".to_owned(),
             values: vec![Some(10.0), Some(20.0)],
-            color: coursecraft_course::Color("#2F6FEB".into()),
+            color: Some(coursecraft_course::Color("#2F6FEB".into())),
             point_colors: Vec::new(),
         }],
     );
@@ -1016,19 +1016,19 @@ fn m112_f5_g1_auto_billion_grouped_and_stacked_labels_do_not_overlap() {
                 ChartSeries {
                     name: "S1".to_owned(),
                     values: vec![Some(1_234_567_890.0)],
-                    color: coursecraft_course::Color("#2F6FEB".into()),
+                    color: Some(coursecraft_course::Color("#2F6FEB".into())),
                     point_colors: Vec::new(),
                 },
                 ChartSeries {
                     name: "S2".to_owned(),
                     values: vec![Some(1_234_567_890.0)],
-                    color: coursecraft_course::Color("#E05D44".into()),
+                    color: Some(coursecraft_course::Color("#E05D44".into())),
                     point_colors: Vec::new(),
                 },
                 ChartSeries {
                     name: "S3".to_owned(),
                     values: vec![Some(1_234_567_890.0)],
-                    color: coursecraft_course::Color("#2EA043".into()),
+                    color: Some(coursecraft_course::Color("#2EA043".into())),
                     point_colors: Vec::new(),
                 },
             ],

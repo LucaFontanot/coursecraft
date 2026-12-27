@@ -68,7 +68,7 @@ fn assert_chart_preserved_and_styled(obj: &coursecraft_course::Object) {
     assert_eq!(*text_size, Some(16.0));
     assert_eq!(*text_color, Some(Color("#112233".to_owned())));
     assert_eq!(*background, Some(Color("#F0F4F8".to_owned())));
-    assert_eq!(series[0].color, Color("#AA1122".to_owned()));
+    assert_eq!(series[0].color, Some(Color("#AA1122".to_owned())));
 
     assert_eq!(*chart_kind, coursecraft_course::ChartKind::Pie);
     assert_eq!(title.as_deref(), Some("Target Title"));

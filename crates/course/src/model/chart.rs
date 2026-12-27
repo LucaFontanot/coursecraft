@@ -92,10 +92,14 @@ impl ChartNumberFormat {
 pub struct ChartSeries {
     pub name: String,
     pub values: Vec<Option<f64>>,
-    pub color: Color,
-    /// Optional per-category slice colours (pie and doughnut charts). Omitted when empty.
+    /// The author's colour. Omitted when the chart takes one from the theme each time it
+    /// is drawn; see [`chart_fill_colors`](crate::chart_fill_colors).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub color: Option<Color>,
+    /// Optional per-category slice colours (pie and doughnut charts), `null` for a slice
+    /// that takes its colour from the theme. Omitted when empty.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub point_colors: Vec<Color>,
+    pub point_colors: Vec<Option<Color>>,
 }
 
 /// Default colour for series (or pie slice) `index`, cycling the theme accents.

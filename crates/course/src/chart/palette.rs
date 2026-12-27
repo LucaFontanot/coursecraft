@@ -4,7 +4,64 @@
 
 use std::cell::LazyCell;
 
-use crate::{ALL_THEME_COLOR_SLOTS, CHART_MAX_SERIES, Color, Theme, ThemeColorSlot};
+use crate::{
+    ALL_THEME_COLOR_SLOTS, CHART_MAX_CATEGORIES, CHART_MAX_SERIES, ChartKind, ChartSeries, Color,
+    Theme, ThemeColorSlot, chart_default_series_color,
+};
+
+/// The colours a chart is drawn with: one per category for a pie or doughnut chart,
+/// else one per series. A stored colour is taken as it is; one left out is picked from
+/// the theme so that it stands out from `ground`, the plain colour behind the chart
+/// (`None` is the theme's background), and stays apart from all the others.
+#[must_use]
+pub fn chart_fill_colors(
+    kind: ChartKind,
+    series: &[ChartSeries],
+    categories: usize,
+    theme: &Theme,
+    ground: Option<&Color>,
+) -> Vec<Color> {
+    chart_colors_on(
+        theme,
+        &chart_own_colors(kind, series, categories, theme),
+        ground,
+    )
+}
+
+/// The colours of [`chart_fill_colors`] the course stores, `None` where the chart picks
+/// one.
+///
+/// A pie whose series has a colour of its own but no colour for some slices is one
+/// without automatic colours: its first slice has the colour of the series and the
+/// others go round the theme's accents.
+#[must_use]
+pub fn chart_own_colors(
+    kind: ChartKind,
+    series: &[ChartSeries],
+    categories: usize,
+    theme: &Theme,
+) -> Vec<Option<Color>> {
+    if !kind.is_pie_like() {
+        return series
+            .iter()
+            .take(CHART_MAX_SERIES)
+            .map(|one| one.color.clone())
+            .collect();
+    }
+    let Some(first) = series.first() else {
+        return vec![None; categories.min(CHART_MAX_CATEGORIES)];
+    };
+    (0..categories.min(CHART_MAX_CATEGORIES))
+        .map(
+            |index| match (first.point_colors.get(index), &first.color) {
+                (Some(own), _) => own.clone(),
+                (None, None) => None,
+                (None, Some(color)) if index == 0 => Some(color.clone()),
+                (None, Some(_)) => Some(chart_default_series_color(theme, index)),
+            },
+        )
+        .collect()
+}
 
 /// The distance the palette asks for between any two colours, in OKLab, in normal
 /// sight and in simulated red, green and blue blindness.
