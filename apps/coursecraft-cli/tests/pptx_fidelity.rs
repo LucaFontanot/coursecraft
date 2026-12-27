@@ -16,6 +16,7 @@ use coursecraft_course::{
 };
 use coursecraft_logic::{Input, Player};
 use coursecraft_pptx::{SkipKind, import_pptx};
+use coursecraft_render::picture_compare::{resize_rgba, rgb_similarity};
 use coursecraft_render::{
     MediaFetch, MediaSource, RenderMode, RenderOptions, RgbaImage, decode_png, render_player_rgba,
     render_slide_rgba,
@@ -34,65 +35,6 @@ impl MediaSource for InMemoryMedia {
 
 fn fidelity_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../crates/pptx/tests/fidelity")
-}
-
-/// Bilinearly resize an RGBA image to `(dst_w, dst_h)`.
-fn resize_rgba(src: &RgbaImage, dst_w: u32, dst_h: u32) -> RgbaImage {
-    if src.width == dst_w && src.height == dst_h {
-        return src.clone();
-    }
-    let mut out = vec![0u8; (dst_w * dst_h * 4) as usize];
-    let x_scale = src.width as f64 / dst_w as f64;
-    let y_scale = src.height as f64 / dst_h as f64;
-
-    for dy in 0..dst_h {
-        let sy = ((dy as f64 + 0.5) * y_scale - 0.5).clamp(0.0, (src.height - 1) as f64);
-        let y0 = sy.floor() as u32;
-        let y1 = (y0 + 1).min(src.height - 1);
-        let fy = sy - y0 as f64;
-
-        for dx in 0..dst_w {
-            let sx = ((dx as f64 + 0.5) * x_scale - 0.5).clamp(0.0, (src.width - 1) as f64);
-            let x0 = sx.floor() as u32;
-            let x1 = (x0 + 1).min(src.width - 1);
-            let fx = sx - x0 as f64;
-
-            let dst_idx = ((dy * dst_w + dx) * 4) as usize;
-            for c in 0..4 {
-                let p00 = src.pixels[((y0 * src.width + x0) * 4) as usize + c] as f64;
-                let p10 = src.pixels[((y0 * src.width + x1) * 4) as usize + c] as f64;
-                let p01 = src.pixels[((y1 * src.width + x0) * 4) as usize + c] as f64;
-                let p11 = src.pixels[((y1 * src.width + x1) * 4) as usize + c] as f64;
-                let top = p00 * (1.0 - fx) + p10 * fx;
-                let bot = p01 * (1.0 - fx) + p11 * fx;
-                let val = top * (1.0 - fy) + bot * fy;
-                out[dst_idx + c] = val.round().clamp(0.0, 255.0) as u8;
-            }
-        }
-    }
-
-    RgbaImage {
-        width: dst_w,
-        height: dst_h,
-        pixels: out,
-    }
-}
-
-/// Similarity score in `0.0..=1.0` (1.0 = identical), based on mean absolute
-/// difference per RGB channel.
-fn rgb_similarity(a: &RgbaImage, b: &RgbaImage) -> f64 {
-    assert_eq!(a.width, b.width, "image widths must match");
-    assert_eq!(a.height, b.height, "image heights must match");
-    let mut sum_abs_diff: u64 = 0;
-    let pixel_count = (a.width as usize) * (a.height as usize);
-    for i in 0..pixel_count {
-        let base = i * 4;
-        for c in 0..3 {
-            sum_abs_diff += a.pixels[base + c].abs_diff(b.pixels[base + c]) as u64;
-        }
-    }
-    let max_diff = (pixel_count as f64) * 3.0 * 255.0;
-    1.0 - (sum_abs_diff as f64 / max_diff)
 }
 
 /// Per-slide minimum similarity thresholds (measured baseline minus 0.03).
@@ -156,9 +98,10 @@ fn pptx_fidelity_pixel_similarity() {
             std::fs::read(&ref_path).unwrap_or_else(|e| panic!("read {}: {e}", ref_path.display()));
         let ref_raw =
             decode_png(&ref_bytes).unwrap_or_else(|e| panic!("decode {}: {e}", ref_path.display()));
-        let ref_img = resize_rgba(&ref_raw, rendered.width, rendered.height);
+        let ref_img = resize_rgba(&ref_raw, rendered.width, rendered.height)
+            .unwrap_or_else(|| panic!("resize {}", ref_path.display()));
 
-        let score = rgb_similarity(&rendered, &ref_img);
+        let score = rgb_similarity(&rendered, &ref_img).expect("pictures of one size");
         println!("slide {slide_num:02}: score={score:.4} (min={min_score:.4})");
         if score < *min_score {
             failures.push(format!(
