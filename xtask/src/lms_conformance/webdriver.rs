@@ -80,6 +80,9 @@ impl Session {
                     "--window-size=1280,900",
                     "--autoplay-policy=no-user-gesture-required",
                     "--mute-audio",
+                    // Leaving a page is how a run closes the course. A page kept in the
+                    // back/forward cache is not closed, so its session would stay open.
+                    "--disable-features=BackForwardCache",
                     // No GPU in the container: WebGL through SwiftShader.
                     "--enable-unsafe-swiftshader",
                     "--use-angle=swiftshader",
