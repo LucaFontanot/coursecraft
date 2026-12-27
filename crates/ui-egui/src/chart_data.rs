@@ -565,19 +565,13 @@ fn format_affix_badge(
     prefix: Option<&str>,
     suffix: Option<&str>,
 ) -> String {
-    let fmt_name = match number_format {
-        ChartNumberFormat::Auto => tl!("Auto"),
-        ChartNumberFormat::Integer => tl!("Integer"),
-        ChartNumberFormat::Decimal => tl!("Decimal"),
-        ChartNumberFormat::Percent => tl!("Percent"),
+    let sample = match number_format {
+        ChartNumberFormat::Auto => 1234.5,
+        ChartNumberFormat::Integer => 1234.0,
+        ChartNumberFormat::Decimal => 1234.5,
+        ChartNumberFormat::Percent => 75.0,
     };
-    let pre = prefix.unwrap_or("").trim();
-    let suf = suffix.unwrap_or("").trim();
-    if pre.is_empty() && suf.is_empty() {
-        fmt_name.to_owned()
-    } else {
-        format!("{fmt_name} · {pre}…{suf}")
-    }
+    coursecraft_course::format_chart_value(sample, number_format, prefix, suffix)
 }
 
 /// Show the floating Chart Data Grid modal when open.
@@ -648,7 +642,8 @@ pub fn show_window(editor: &mut Editor, ctx: &egui::Context) {
                         egui::RichText::new(badge)
                             .size(SIZE_SMALL)
                             .color(p.text_secondary),
-                    );
+                    )
+                    .on_hover_text(tl!("How values appear on the chart"));
                 });
 
                 if state.paste_box_open {

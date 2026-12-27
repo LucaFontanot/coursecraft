@@ -2489,6 +2489,7 @@ pub(super) fn show_chart_controls(
                     coursecraft_render::CONTROL_COMPACT,
                 ),
                 egui::TextEdit::singleline(&mut drafts.title)
+                    .align(egui::Align2::LEFT_CENTER)
                     .id(id_title)
                     .hint_text(crate::widgets::hint_text(ui, crate::tl!("No title")))
                     .desired_width(f32::INFINITY),
@@ -2607,6 +2608,7 @@ pub(super) fn show_chart_controls(
                     coursecraft_render::CONTROL_COMPACT,
                 ),
                 egui::TextEdit::singleline(&mut drafts.prefix)
+                    .align(egui::Align2::LEFT_CENTER)
                     .id(id_prefix)
                     .char_limit(CHART_MAX_AFFIX_CHARS)
                     .hint_text(crate::widgets::hint_text(ui, "₹"))
@@ -2632,6 +2634,7 @@ pub(super) fn show_chart_controls(
                     coursecraft_render::CONTROL_COMPACT,
                 ),
                 egui::TextEdit::singleline(&mut drafts.suffix)
+                    .align(egui::Align2::LEFT_CENTER)
                     .id(id_suffix)
                     .char_limit(CHART_MAX_AFFIX_CHARS)
                     .hint_text(crate::widgets::hint_text(ui, crate::tl!(" kg")))
@@ -2671,6 +2674,7 @@ pub(super) fn show_chart_controls(
                         coursecraft_render::CONTROL_COMPACT,
                     ),
                     egui::TextEdit::singleline(&mut drafts.cat_axis)
+                        .align(egui::Align2::LEFT_CENTER)
                         .id(id_cat_axis)
                         .desired_width(f32::INFINITY),
                 )
@@ -2699,6 +2703,7 @@ pub(super) fn show_chart_controls(
                         coursecraft_render::CONTROL_COMPACT,
                     ),
                     egui::TextEdit::singleline(&mut drafts.val_axis)
+                        .align(egui::Align2::LEFT_CENTER)
                         .id(id_val_axis)
                         .desired_width(f32::INFINITY),
                 )
@@ -2734,6 +2739,7 @@ pub(super) fn show_chart_controls(
                         coursecraft_render::CONTROL_COMPACT,
                     ),
                     egui::TextEdit::singleline(&mut drafts.min)
+                        .align(egui::Align2::LEFT_CENTER)
                         .id(id_min)
                         .hint_text(crate::widgets::hint_text(ui, crate::tl!("Auto")))
                         .desired_width(f32::INFINITY),
@@ -2763,6 +2769,7 @@ pub(super) fn show_chart_controls(
                         coursecraft_render::CONTROL_COMPACT,
                     ),
                     egui::TextEdit::singleline(&mut drafts.max)
+                        .align(egui::Align2::LEFT_CENTER)
                         .id(id_max)
                         .hint_text(crate::widgets::hint_text(ui, crate::tl!("Auto")))
                         .desired_width(f32::INFINITY),
@@ -2922,6 +2929,7 @@ pub(super) fn show_chart_controls(
                     coursecraft_render::CONTROL_COMPACT,
                 ),
                 egui::TextEdit::singleline(&mut drafts.text_size)
+                    .align(egui::Align2::LEFT_CENTER)
                     .id(id_size)
                     .hint_text(crate::widgets::hint_text(ui, crate::tl!("Auto")))
                     .desired_width(f32::INFINITY),

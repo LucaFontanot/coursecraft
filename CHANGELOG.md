@@ -10,6 +10,7 @@ What changed in each release, newest first. Versions follow [semantic versioning
 - Added the `chart` object model (`column`, `column_stacked`, `bar`, `bar_stacked`, `line`, `pie`, `doughnut`), validation, localization/string/theme/contrast/audit/export support, and `chart.insert`, `chart.set_data`, `chart.set_options`, and `chart.set_series_color` engine commands.
 - Charts now render through one shared painter across the canvas, Preview, players, thumbnails, PDF, Word, and MP4 export (with `f64` axis scaling, optional patterns, line markers, direct pie/doughnut labels, high-contrast ink, RTL mirroring, and thinned labels), and expose a semantic HTML `<table>` with summary or alt text for screen readers.
 - Added chart authoring UI: Insert › Chart (all 7 kinds), the Chart Tools contextual tab, Properties › Object › Chart (with prefix/suffix, patterns toggle, text size, and per-slice colours for pie/doughnut), the Chart Data Grid modal (spreadsheet paste, add/delete/reorder, right-to-left layout, single undo step), and double-click to edit data.
+- PowerPoint import now brings in column, stacked column, bar, stacked bar, line, pie, and doughnut charts from their cached XML values (preserving missing points as gaps, scaling percent caches, mapping currency and unit format codes to prefix/suffix, and reading slice colours) without opening embedded workbooks; unsupported and combined charts continue to be skipped by name.
 
 ## 0.21.0
 

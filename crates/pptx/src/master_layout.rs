@@ -9,7 +9,7 @@ use crate::pictures::{extract_picture_fill, process_picture};
 use crate::shapes::{
     extract_gradient_fill, process_connector, process_shape, xfrm_flips, xfrm_rotation,
 };
-use crate::tables_charts::{TableStyleSet, process_table};
+use crate::tables_charts::{TableStyleSet, process_chart, process_table};
 use crate::text::TextInheritance;
 use crate::theme::{ThemePalette, resolve_first_color_child, resolve_solid_fill};
 use crate::xml_tree::{XmlNode, parse_emu, parse_emu_offset, parse_xml_tree};
@@ -935,8 +935,12 @@ pub(crate) fn process_group_children(
                     } else {
                         record_pptx_id(child, before, cx);
                     }
-                } else if child.find_descendant("chart").is_some() {
-                    cx.tracker.report_skip(SkipKind::Chart, "Chart skipped");
+                } else if let Some(chart_el) = child.find_descendant("chart") {
+                    let before = cx.objects.len();
+                    process_chart(child, chart_el, transform, cx);
+                    if cx.objects.len() > before {
+                        record_pptx_id(child, before, cx);
+                    }
                 } else if child.find_descendant("dgm").is_some()
                     || child.find_descendant("diagram").is_some()
                     || child

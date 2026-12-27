@@ -3,13 +3,15 @@
 use std::collections::{BTreeMap, HashMap};
 
 use coursecraft_course::{
-    Color, DashStyle, LineJoin, Object, ObjectKind, Outline, TableBorders, TableCell, TableRow,
-    Timing, VAlign, normalize_table_fractions,
+    CHART_MAX_AFFIX_CHARS, CHART_MAX_CATEGORIES, CHART_MAX_LABEL_BYTES, CHART_MAX_SERIES,
+    ChartKind, ChartLegendPosition, ChartNumberFormat, ChartSeries, Color, DashStyle, LineJoin,
+    Object, ObjectKind, Outline, TableBorders, TableCell, TableRow, Theme, Timing, VAlign,
+    chart_default_series_color, normalize_table_fractions,
 };
 
 use crate::SkipKind;
 use crate::SlideContext;
-use crate::archive::Entries;
+use crate::archive::{Entries, is_safe_relative_path};
 use crate::master_layout::{GroupTransform, SlideLayout, clamp_object_frame};
 use crate::shapes::{
     extract_dash_from_ln, extract_join_from_ln, normalized_pptx_rotation, xfrm_flips, xfrm_rotation,
@@ -766,4 +768,976 @@ fn dominant_outline(candidates: &[Outline]) -> Option<Outline> {
         .into_values()
         .max_by_key(|(count, _)| *count)
         .map(|(_, outline)| outline)
+}
+
+// ── Chart import (c:chart cached values only, never embedded xlsx) ──────────
+
+const SUPPORTED_CHART_ELEMENTS: &[&str] = &["barChart", "lineChart", "pieChart", "doughnutChart"];
+
+const UNSUPPORTED_CHART_ELEMENTS: &[(&str, &str)] = &[
+    ("bar3DChart", "3D bar chart"),
+    ("line3DChart", "3D line chart"),
+    ("pie3DChart", "3D pie chart"),
+    ("areaChart", "area chart"),
+    ("area3DChart", "3D area chart"),
+    ("scatterChart", "scatter chart"),
+    ("bubbleChart", "bubble chart"),
+    ("radarChart", "radar chart"),
+    ("surfaceChart", "surface chart"),
+    ("surface3DChart", "3D surface chart"),
+    ("stockChart", "stock chart"),
+    ("ofPieChart", "pie-of-pie or bar-of-pie chart"),
+];
+
+/// Import one `p:graphicFrame` holding a `<c:chart>` element by reading cached
+/// values from its referenced chart XML part. Never reads `c:externalData` or
+/// embedded Excel workbooks.
+pub(crate) fn process_chart(
+    frame_node: &XmlNode,
+    chart_el: &XmlNode,
+    transform: GroupTransform,
+    cx: &mut SlideContext<'_, '_>,
+) {
+    let raw_name = frame_node
+        .child("nvGraphicFramePr")
+        .and_then(|nv| nv.child("cNvPr"))
+        .and_then(|c| c.attr("name"))
+        .unwrap_or("")
+        .trim();
+    let fallback_name = format!("Chart {}", cx.tracker.chart_count.saturating_add(1));
+    let chart_name = if raw_name.is_empty() {
+        fallback_name.as_str()
+    } else {
+        raw_name
+    };
+
+    let skip = |cx: &mut SlideContext<'_, '_>, reason: &str| {
+        cx.tracker
+            .report_chart(format!("Chart '{chart_name}' skipped: {reason}"));
+    };
+
+    // 1. Resolve chart XML part safely (never follow external or unsafe paths).
+    let Some(root) = load_chart_root(chart_el, cx, chart_name) else {
+        return;
+    };
+
+    // 2. Extract graphic frame geometry.
+    let Some(xfrm) = frame_node.child("xfrm") else {
+        skip(cx, "missing chart position");
+        return;
+    };
+    let (Some(off), Some(ext)) = (xfrm.child("off"), xfrm.child("ext")) else {
+        skip(cx, "missing chart position");
+        return;
+    };
+    let (Some(x), Some(y), Some(w), Some(h)) = (
+        off.attr("x").and_then(parse_emu_offset),
+        off.attr("y").and_then(parse_emu_offset),
+        ext.attr("cx").and_then(parse_emu),
+        ext.attr("cy").and_then(parse_emu),
+    ) else {
+        skip(cx, "invalid chart geometry");
+        return;
+    };
+    let own_rotation = xfrm_rotation(Some(xfrm));
+    let (own_flip_h, own_flip_v) = xfrm_flips(Some(xfrm));
+    let (root_x, root_y, root_w, root_h) = transform.apply(x, y, w, h);
+    let frame = clamp_object_frame(
+        cx.layout.to_slide_px(root_x, root_y, root_w, root_h),
+        cx.tracker,
+    );
+
+    // 3. Inspect <c:plotArea> for chart type(s).
+    let chart_node = root
+        .child("chart")
+        .or_else(|| (root.name == "chart").then_some(&root));
+    let Some(chart_node) = chart_node else {
+        skip(cx, "unreadable chart data");
+        return;
+    };
+    let Some(plot_area) = chart_node.child("plotArea") else {
+        skip(cx, "unreadable chart data");
+        return;
+    };
+
+    let Some((plot_node, chart_kind)) = classify_chart_kind(plot_area, cx, chart_name) else {
+        return;
+    };
+
+    // 4. Title & legend.
+    let title = chart_node
+        .child("title")
+        .and_then(extract_chart_title_text)
+        .map(|s| truncate_utf8_bytes(&s, CHART_MAX_LABEL_BYTES))
+        .filter(|s| !s.is_empty());
+
+    let legend = match chart_node.child("legend") {
+        None => ChartLegendPosition::None,
+        Some(legend_node) => match legend_node
+            .child("legendPos")
+            .and_then(|p| p.attr("val"))
+            .unwrap_or("r")
+        {
+            "b" => ChartLegendPosition::Bottom,
+            "t" | "tr" => ChartLegendPosition::Top,
+            "l" => ChartLegendPosition::Left,
+            _ => ChartLegendPosition::Right,
+        },
+    };
+
+    // 5. Axes: titles, number format, scaling bounds.
+    let cat_ax = plot_area
+        .child("catAx")
+        .or_else(|| plot_area.child("dateAx"));
+    let val_ax = plot_area.child("valAx");
+
+    let category_axis_title = if chart_kind.is_pie_like() {
+        None
+    } else {
+        cat_ax
+            .and_then(|ax| ax.child("title"))
+            .and_then(extract_chart_title_text)
+            .map(|s| truncate_utf8_bytes(&s, CHART_MAX_LABEL_BYTES))
+            .filter(|s| !s.is_empty())
+    };
+    let value_axis_title = if chart_kind.is_pie_like() {
+        None
+    } else {
+        val_ax
+            .and_then(|ax| ax.child("title"))
+            .and_then(extract_chart_title_text)
+            .map(|s| truncate_utf8_bytes(&s, CHART_MAX_LABEL_BYTES))
+            .filter(|s| !s.is_empty())
+    };
+
+    let (min, max) = if chart_kind.is_pie_like() {
+        (None, None)
+    } else {
+        val_ax
+            .and_then(|ax| ax.child("scaling"))
+            .map(parse_chart_scaling_bounds)
+            .unwrap_or((None, None))
+    };
+
+    let val_ax_num_fmt_node = val_ax.and_then(|ax| ax.child("numFmt"));
+    let val_ax_source_unlinked = val_ax_num_fmt_node
+        .and_then(|n| n.attr("sourceLinked"))
+        .is_some_and(|v| v == "0" || v == "false");
+    let val_ax_format_code = val_ax_num_fmt_node
+        .and_then(|n| n.attr("formatCode"))
+        .map(str::trim)
+        .filter(|s| !s.is_empty());
+
+    // 6. Collect series sorted by <c:order/@val>.
+    let mut ser_entries: Vec<(usize, usize, &XmlNode)> = plot_node
+        .children_named("ser")
+        .enumerate()
+        .map(|(dom_idx, ser)| {
+            let order = ser
+                .child("order")
+                .and_then(|o| o.attr("val"))
+                .and_then(|v| v.trim().parse::<usize>().ok())
+                .unwrap_or(dom_idx);
+            (order, dom_idx, ser)
+        })
+        .collect();
+    ser_entries.sort_by_key(|(order, dom_idx, _)| (*order, *dom_idx));
+
+    if ser_entries.is_empty() {
+        skip(cx, "no cached data");
+        return;
+    }
+
+    let truncated_series = ser_entries.len() > CHART_MAX_SERIES;
+    ser_entries.truncate(CHART_MAX_SERIES);
+
+    // 7. Categories (from first series with <c:cat>, expanding to max ptCount or value count).
+    let Some((categories, truncated_categories)) = collect_chart_categories(&ser_entries) else {
+        skip(cx, "no cached data");
+        return;
+    };
+    let num_categories = categories.len();
+
+    // 8. Parse series values, format codes, value labels, and colours.
+    let (series, mut show_values, chart_fmt) = parse_chart_series_list(
+        &ser_entries,
+        num_categories,
+        chart_kind,
+        val_ax_format_code,
+        val_ax_source_unlinked,
+        cx.theme,
+    );
+    if plot_node
+        .child("dLbls")
+        .and_then(|d| d.child("showVal"))
+        .is_some_and(chart_bool_val)
+    {
+        show_values = true;
+    }
+
+    if series.is_empty() || categories.is_empty() {
+        skip(cx, "no cached data");
+        return;
+    }
+
+    let (number_format, prefix, suffix) = chart_fmt
+        .or_else(|| val_ax_format_code.map(parse_ooxml_num_fmt))
+        .unwrap_or((ChartNumberFormat::Auto, None, None));
+
+    if truncated_series || truncated_categories {
+        let mut parts = Vec::new();
+        if truncated_series {
+            parts.push(format!("series trimmed to {CHART_MAX_SERIES}"));
+        }
+        if truncated_categories {
+            parts.push(format!("categories trimmed to {CHART_MAX_CATEGORIES}"));
+        }
+        cx.tracker.report_chart(format!(
+            "Chart '{chart_name}' partly imported: {}",
+            parts.join(", ")
+        ));
+    }
+
+    cx.tracker.chart_count = cx.tracker.chart_count.saturating_add(1);
+    let id = format!("chart{}", cx.tracker.chart_count);
+    let obj_name = if raw_name.is_empty() {
+        format!("Chart {}", cx.tracker.chart_count)
+    } else {
+        raw_name.to_owned()
+    };
+
+    cx.objects.push(Object {
+        former_group: None,
+        place: None,
+        button_set: None,
+        id,
+        name: obj_name,
+        kind: ObjectKind::Chart {
+            chart_kind,
+            title,
+            categories,
+            series,
+            legend,
+            category_axis_title,
+            value_axis_title,
+            show_values,
+            patterns: false,
+            number_format,
+            prefix,
+            suffix,
+            min,
+            max,
+            font: None,
+            text_size: None,
+            text_color: None,
+            background: None,
+        },
+        frame,
+        timing: Timing::default(),
+        states: Vec::new(),
+        initial_state: "normal".to_string(),
+        state_transition_ms: 0,
+        entrance: None,
+        exit: None,
+        motion_paths: Vec::new(),
+        emphasis: Vec::new(),
+        focus_order: None,
+        decorative: false,
+        description: None,
+        group: None,
+        panel: None,
+        rotation: normalized_pptx_rotation(transform.rotation + own_rotation),
+        flip_h: transform.flip_h ^ own_flip_h,
+        flip_v: transform.flip_v ^ own_flip_v,
+        opacity: 1.0,
+        shadow: None,
+        glow: None,
+        drag: None,
+        locked: false,
+        editor_hidden: false,
+        placeholder: None,
+        stretch: false,
+    });
+}
+
+fn load_chart_root(
+    chart_el: &XmlNode,
+    cx: &mut SlideContext<'_, '_>,
+    chart_name: &str,
+) -> Option<XmlNode> {
+    let skip = |cx: &mut SlideContext<'_, '_>, reason: &str| {
+        cx.tracker
+            .report_chart(format!("Chart '{chart_name}' skipped: {reason}"));
+    };
+    let Some(r_id) = chart_el.attr("r:id").or_else(|| chart_el.attr("id")) else {
+        skip(cx, "unreadable chart data");
+        return None;
+    };
+    let Some(rel) = cx.slide_rels.get(r_id) else {
+        skip(cx, "unreadable chart data");
+        return None;
+    };
+    if rel.is_external {
+        skip(cx, "external chart target");
+        return None;
+    }
+    let Some(target) = rel.target.as_deref() else {
+        skip(cx, "unreadable chart data");
+        return None;
+    };
+    if !is_safe_relative_path(target) {
+        skip(cx, "unsafe chart target");
+        return None;
+    }
+    let bytes = match cx.entries.get_checked(target) {
+        Ok(Some(b)) => b,
+        _ => {
+            skip(cx, "unreadable chart data");
+            return None;
+        }
+    };
+    let Ok(xml_str) = std::str::from_utf8(&bytes) else {
+        skip(cx, "unreadable chart data");
+        return None;
+    };
+    match parse_xml_tree(xml_str, target, cx.limits.max_xml_depth) {
+        Ok(root) => Some(root),
+        Err(_) => {
+            skip(cx, "unreadable chart data");
+            None
+        }
+    }
+}
+
+fn classify_chart_kind<'a>(
+    plot_area: &'a XmlNode,
+    cx: &mut SlideContext<'_, '_>,
+    chart_name: &str,
+) -> Option<(&'a XmlNode, ChartKind)> {
+    let skip = |cx: &mut SlideContext<'_, '_>, reason: &str| {
+        cx.tracker
+            .report_chart(format!("Chart '{chart_name}' skipped: {reason}"));
+    };
+    let chart_type_nodes: Vec<&XmlNode> = plot_area
+        .children
+        .iter()
+        .filter(|child| {
+            SUPPORTED_CHART_ELEMENTS.contains(&child.name.as_str())
+                || UNSUPPORTED_CHART_ELEMENTS
+                    .iter()
+                    .any(|(tag, _)| *tag == child.name.as_str())
+        })
+        .collect();
+    if chart_type_nodes.len() > 1 {
+        skip(cx, "combined chart");
+        return None;
+    }
+    let Some(plot_node) = chart_type_nodes.first().copied() else {
+        skip(cx, "unsupported chart type");
+        return None;
+    };
+    if let Some((_, label)) = UNSUPPORTED_CHART_ELEMENTS
+        .iter()
+        .find(|(tag, _)| *tag == plot_node.name.as_str())
+    {
+        skip(cx, label);
+        return None;
+    }
+    let chart_kind = match plot_node.name.as_str() {
+        "barChart" => {
+            let is_horizontal = plot_node
+                .child("barDir")
+                .and_then(|n| n.attr("val"))
+                .is_some_and(|v| v == "bar");
+            let grouping = plot_node
+                .child("grouping")
+                .and_then(|n| n.attr("val"))
+                .unwrap_or("clustered");
+            match (is_horizontal, grouping) {
+                (false, "stacked") => ChartKind::ColumnStacked,
+                (true, "stacked") => ChartKind::BarStacked,
+                (_, "percentStacked") => {
+                    skip(cx, "100% stacked chart");
+                    return None;
+                }
+                (false, _) => ChartKind::Column,
+                (true, _) => ChartKind::Bar,
+            }
+        }
+        "lineChart" => {
+            let grouping = plot_node
+                .child("grouping")
+                .and_then(|n| n.attr("val"))
+                .unwrap_or("standard");
+            match grouping {
+                "stacked" | "percentStacked" => {
+                    skip(cx, "stacked line chart");
+                    return None;
+                }
+                _ => ChartKind::Line,
+            }
+        }
+        "pieChart" => ChartKind::Pie,
+        "doughnutChart" => ChartKind::Doughnut,
+        _ => {
+            skip(cx, "unsupported chart type");
+            return None;
+        }
+    };
+    Some((plot_node, chart_kind))
+}
+
+type ChartNumberSpec = (ChartNumberFormat, Option<String>, Option<String>);
+
+fn collect_chart_categories(
+    ser_entries: &[(usize, usize, &XmlNode)],
+) -> Option<(Vec<String>, bool)> {
+    let mut raw_categories: Option<Vec<String>> = None;
+    let mut max_pt_count: usize = 0;
+    for (_, _, ser) in ser_entries {
+        if let Some(cat_node) = ser.child("cat") {
+            let cats = extract_chart_categories(cat_node);
+            if !cats.is_empty() {
+                max_pt_count = max_pt_count.max(cats.len());
+                if raw_categories.is_none() {
+                    raw_categories = Some(cats);
+                }
+            }
+        }
+        if let Some(val_node) = ser.child("val") {
+            max_pt_count = max_pt_count.max(chart_val_len(val_node));
+        }
+    }
+    let mut categories = match raw_categories {
+        Some(mut cats) if !cats.is_empty() => {
+            if max_pt_count > cats.len() {
+                for idx in cats.len()..max_pt_count {
+                    cats.push((idx.saturating_add(1)).to_string());
+                }
+            }
+            cats
+        }
+        _ if max_pt_count > 0 => (1..=max_pt_count).map(|i| i.to_string()).collect(),
+        _ => return None,
+    };
+    let truncated = categories.len() > CHART_MAX_CATEGORIES;
+    categories.truncate(CHART_MAX_CATEGORIES);
+    let categories = categories
+        .into_iter()
+        .map(|s| truncate_utf8_bytes(&s, CHART_MAX_LABEL_BYTES))
+        .collect();
+    Some((categories, truncated))
+}
+
+fn parse_chart_series_list(
+    ser_entries: &[(usize, usize, &XmlNode)],
+    num_categories: usize,
+    chart_kind: ChartKind,
+    val_ax_format_code: Option<&str>,
+    val_ax_source_unlinked: bool,
+    theme: &ThemePalette,
+) -> (Vec<ChartSeries>, bool, Option<ChartNumberSpec>) {
+    let mut show_values = false;
+    let mut chart_fmt: Option<ChartNumberSpec> = None;
+    let mut series: Vec<ChartSeries> = Vec::with_capacity(ser_entries.len());
+    for (ser_idx, (_, _, ser)) in ser_entries.iter().enumerate() {
+        if ser
+            .child("dLbls")
+            .and_then(|d| d.child("showVal"))
+            .is_some_and(chart_bool_val)
+        {
+            show_values = true;
+        }
+        let name = extract_chart_series_name(ser)
+            .map(|s| truncate_utf8_bytes(&s, CHART_MAX_LABEL_BYTES))
+            .filter(|s| !s.is_empty())
+            .unwrap_or_else(|| format!("Series {}", ser_idx.saturating_add(1)));
+        let (mut values, cache_format_code) = ser
+            .child("val")
+            .map(|v| extract_chart_values(v, num_categories))
+            .unwrap_or_else(|| (vec![None; num_categories], None));
+        values.resize(num_categories, None);
+
+        let chosen_code = if val_ax_source_unlinked {
+            val_ax_format_code.or(cache_format_code.as_deref())
+        } else {
+            cache_format_code
+                .as_deref()
+                .filter(|c| !c.eq_ignore_ascii_case("General"))
+                .or(val_ax_format_code)
+        };
+        let parsed_fmt =
+            chosen_code
+                .map(parse_ooxml_num_fmt)
+                .unwrap_or((ChartNumberFormat::Auto, None, None));
+        if parsed_fmt.0 == ChartNumberFormat::Percent {
+            for slot in &mut values {
+                if let Some(v) = *slot {
+                    let scaled = v * 100.0;
+                    *slot = scaled.is_finite().then_some(scaled);
+                }
+            }
+        }
+        if chart_fmt.is_none() && chosen_code.is_some() {
+            chart_fmt = Some(parsed_fmt);
+        }
+        let color = extract_chart_series_color(ser, chart_kind, ser_idx, theme);
+        let point_colors = if chart_kind.is_pie_like() {
+            extract_chart_point_colors(ser, num_categories, theme)
+        } else {
+            Vec::new()
+        };
+        series.push(ChartSeries {
+            name,
+            values,
+            color,
+            point_colors,
+        });
+    }
+    (series, show_values, chart_fmt)
+}
+
+fn chart_bool_val(node: &XmlNode) -> bool {
+    node.attr("val")
+        .is_none_or(|v| v == "1" || v.eq_ignore_ascii_case("true"))
+}
+
+fn truncate_utf8_bytes(s: &str, max_bytes: usize) -> String {
+    if s.len() <= max_bytes {
+        return s.to_owned();
+    }
+    let mut end = max_bytes;
+    while end > 0 && !s.is_char_boundary(end) {
+        end -= 1;
+    }
+    s.get(..end).unwrap_or("").to_owned()
+}
+
+fn truncate_chars(s: &str, max_chars: usize) -> String {
+    s.chars().take(max_chars).collect()
+}
+
+fn extract_chart_title_text(title_node: &XmlNode) -> Option<String> {
+    let tx = title_node.child("tx")?;
+    if let Some(rich) = tx.child("rich") {
+        let mut lines = Vec::new();
+        for para in rich.children_named("p") {
+            let mut line = String::new();
+            collect_drawing_text(para, &mut line);
+            let trimmed = line.trim();
+            if !trimmed.is_empty() {
+                lines.push(trimmed.to_owned());
+            }
+        }
+        let joined = lines.join(" ");
+        return (!joined.trim().is_empty()).then_some(joined);
+    }
+    if let Some(cache) = tx.child("strRef").and_then(|r| r.child("strCache")) {
+        return first_cache_point_text(cache);
+    }
+    tx.child("v")
+        .map(|v| v.text.trim().to_owned())
+        .filter(|s| !s.is_empty())
+}
+
+fn collect_drawing_text(node: &XmlNode, out: &mut String) {
+    if node.name == "t" {
+        out.push_str(&node.text);
+        return;
+    }
+    if node.name == "br" {
+        out.push(' ');
+        return;
+    }
+    for child in &node.children {
+        collect_drawing_text(child, out);
+    }
+}
+
+fn first_cache_point_text(cache: &XmlNode) -> Option<String> {
+    let pt = cache
+        .children_named("pt")
+        .find(|p| p.attr("idx").is_none_or(|i| i.trim() == "0"))
+        .or_else(|| cache.child("pt"))?;
+    pt.child("v")
+        .map(|v| v.text.trim().to_owned())
+        .filter(|s| !s.is_empty())
+}
+
+fn extract_chart_series_name(ser: &XmlNode) -> Option<String> {
+    let tx = ser.child("tx")?;
+    if let Some(cache) = tx.child("strRef").and_then(|r| r.child("strCache"))
+        && let Some(text) = first_cache_point_text(cache)
+    {
+        return Some(text);
+    }
+    tx.child("v")
+        .map(|v| v.text.trim().to_owned())
+        .filter(|s| !s.is_empty())
+}
+
+fn parse_chart_pt_count(cache: &XmlNode) -> usize {
+    cache
+        .child("ptCount")
+        .and_then(|n| n.attr("val"))
+        .and_then(|v| v.trim().parse::<usize>().ok())
+        .unwrap_or(0)
+}
+
+fn parse_chart_pt_idx(pt: &XmlNode) -> Option<usize> {
+    pt.attr("idx")?.trim().parse::<usize>().ok()
+}
+
+fn extract_string_cache_labels(cache: &XmlNode) -> Vec<String> {
+    let declared = parse_chart_pt_count(cache);
+    let max_idx = cache
+        .children_named("pt")
+        .filter_map(parse_chart_pt_idx)
+        .max()
+        .map_or(0, |m| m.saturating_add(1));
+    let len = declared
+        .max(max_idx)
+        .min(CHART_MAX_CATEGORIES.saturating_add(1));
+    if len == 0 {
+        return Vec::new();
+    }
+    let mut out = vec![String::new(); len];
+    for pt in cache.children_named("pt") {
+        let Some(idx) = parse_chart_pt_idx(pt) else {
+            continue;
+        };
+        if let Some(slot) = out.get_mut(idx)
+            && let Some(v) = pt.child("v")
+        {
+            *slot = v.text.trim().to_owned();
+        }
+    }
+    out
+}
+
+fn extract_chart_categories(cat_node: &XmlNode) -> Vec<String> {
+    if let Some(cache) = cat_node
+        .child("strRef")
+        .and_then(|r| r.child("strCache"))
+        .or_else(|| cat_node.child("strLit"))
+        .or_else(|| cat_node.child("numRef").and_then(|r| r.child("numCache")))
+        .or_else(|| cat_node.child("numLit"))
+    {
+        return extract_string_cache_labels(cache);
+    }
+    if let Some(multi) = cat_node
+        .child("multiLvlStrRef")
+        .and_then(|r| r.child("multiLvlStrCache"))
+    {
+        let declared = parse_chart_pt_count(multi);
+        let max_idx = multi
+            .children_named("lvl")
+            .flat_map(|lvl| lvl.children_named("pt"))
+            .filter_map(parse_chart_pt_idx)
+            .max()
+            .map_or(0, |m| m.saturating_add(1));
+        let len = declared
+            .max(max_idx)
+            .min(CHART_MAX_CATEGORIES.saturating_add(1));
+        if len == 0 {
+            return Vec::new();
+        }
+        let mut parts: Vec<Vec<String>> = vec![Vec::new(); len];
+        for lvl in multi.children_named("lvl") {
+            for pt in lvl.children_named("pt") {
+                let Some(idx) = parse_chart_pt_idx(pt) else {
+                    continue;
+                };
+                if let Some(slot) = parts.get_mut(idx)
+                    && let Some(v) = pt.child("v")
+                {
+                    let trimmed = v.text.trim();
+                    if !trimmed.is_empty() {
+                        slot.push(trimmed.to_owned());
+                    }
+                }
+            }
+        }
+        return parts.into_iter().map(|p| p.join(" ")).collect();
+    }
+    Vec::new()
+}
+
+fn chart_val_len(val_node: &XmlNode) -> usize {
+    let Some(cache) = val_node
+        .child("numRef")
+        .and_then(|r| r.child("numCache"))
+        .or_else(|| val_node.child("numLit"))
+    else {
+        return 0;
+    };
+    let declared = parse_chart_pt_count(cache);
+    let max_idx = cache
+        .children_named("pt")
+        .filter_map(parse_chart_pt_idx)
+        .max()
+        .map_or(0, |m| m.saturating_add(1));
+    declared
+        .max(max_idx)
+        .min(CHART_MAX_CATEGORIES.saturating_add(1))
+}
+
+fn extract_chart_values(
+    val_node: &XmlNode,
+    num_categories: usize,
+) -> (Vec<Option<f64>>, Option<String>) {
+    let Some(cache) = val_node
+        .child("numRef")
+        .and_then(|r| r.child("numCache"))
+        .or_else(|| val_node.child("numLit"))
+    else {
+        return (vec![None; num_categories], None);
+    };
+    let format_code = cache
+        .child("formatCode")
+        .map(|n| n.text.trim().to_owned())
+        .filter(|s| !s.is_empty());
+    let mut values = vec![None; num_categories];
+    for pt in cache.children_named("pt") {
+        let Some(idx) = parse_chart_pt_idx(pt) else {
+            continue;
+        };
+        let Some(slot) = values.get_mut(idx) else {
+            continue;
+        };
+        let raw = pt.child("v").map(|v| v.text.trim()).unwrap_or("");
+        if let Ok(v) = raw.parse::<f64>()
+            && v.is_finite()
+        {
+            *slot = Some(v);
+        }
+    }
+    (values, format_code)
+}
+
+fn parse_chart_scaling_bounds(scaling: &XmlNode) -> (Option<f64>, Option<f64>) {
+    let parse_bound = |tag: &str| {
+        scaling
+            .child(tag)
+            .and_then(|n| n.attr("val"))
+            .and_then(|v| v.trim().parse::<f64>().ok())
+            .filter(|v| v.is_finite())
+    };
+    let min = parse_bound("min");
+    let max = parse_bound("max");
+    if let (Some(lo), Some(hi)) = (min, max)
+        && lo >= hi
+    {
+        return (None, None);
+    }
+    (min, max)
+}
+
+fn theme_accent_color(theme: &ThemePalette, index: usize) -> Color {
+    let slot = match index % 6 {
+        0 => "accent1",
+        1 => "accent2",
+        2 => "accent3",
+        3 => "accent4",
+        4 => "accent5",
+        _ => "accent6",
+    };
+    if let Some((r, g, b)) = theme.slot_rgb(slot) {
+        Color(format!("#{r:02X}{g:02X}{b:02X}"))
+    } else {
+        chart_default_series_color(&Theme::default(), index)
+    }
+}
+
+fn extract_chart_series_color(
+    ser: &XmlNode,
+    chart_kind: ChartKind,
+    index: usize,
+    theme: &ThemePalette,
+) -> Color {
+    if let Some(sp_pr) = ser.child("spPr") {
+        let found = if chart_kind == ChartKind::Line {
+            sp_pr
+                .child("ln")
+                .and_then(|ln| resolve_solid_fill(ln, theme))
+                .or_else(|| resolve_solid_fill(sp_pr, theme))
+        } else {
+            resolve_solid_fill(sp_pr, theme).or_else(|| {
+                sp_pr
+                    .child("ln")
+                    .and_then(|ln| resolve_solid_fill(ln, theme))
+            })
+        };
+        if let Some(color) = found {
+            return color;
+        }
+    }
+    if chart_kind == ChartKind::Line
+        && let Some(marker_color) = ser
+            .child("marker")
+            .and_then(|m| m.child("spPr"))
+            .and_then(|sp| resolve_solid_fill(sp, theme))
+    {
+        return marker_color;
+    }
+    theme_accent_color(theme, index)
+}
+
+fn extract_chart_point_colors(
+    ser: &XmlNode,
+    num_categories: usize,
+    theme: &ThemePalette,
+) -> Vec<Color> {
+    let mut colors: Vec<Color> = (0..num_categories)
+        .map(|i| theme_accent_color(theme, i))
+        .collect();
+    for dpt in ser.children_named("dPt") {
+        let Some(idx) = dpt
+            .child("idx")
+            .and_then(|n| n.attr("val"))
+            .and_then(|v| v.trim().parse::<usize>().ok())
+        else {
+            continue;
+        };
+        if let Some(slot) = colors.get_mut(idx)
+            && let Some(sp_pr) = dpt.child("spPr")
+            && let Some(color) = resolve_solid_fill(sp_pr, theme)
+        {
+            *slot = color;
+        }
+    }
+    colors
+}
+
+/// Parse an OOXML numeric `formatCode` into CourseCraft's
+/// `(ChartNumberFormat, prefix, suffix)`. Currency signs and quoted units are
+/// preserved verbatim as `prefix`/`suffix` (at most `CHART_MAX_AFFIX_CHARS`
+/// chars each), never converted into another currency.
+fn parse_ooxml_num_fmt(code: &str) -> (ChartNumberFormat, Option<String>, Option<String>) {
+    let section = code.split(';').next().unwrap_or("").trim();
+    if section.is_empty() || section.eq_ignore_ascii_case("General") {
+        return (ChartNumberFormat::Auto, None, None);
+    }
+
+    // Tokenize positive format section into literals vs numeric core markers.
+    #[derive(Clone)]
+    enum Tok {
+        Literal(String),
+        Digit,
+        Dot,
+        Percent,
+        Sep,
+    }
+
+    let mut toks: Vec<Tok> = Vec::new();
+    let mut chars = section.chars().peekable();
+    while let Some(ch) = chars.next() {
+        match ch {
+            '"' => {
+                let mut lit = String::new();
+                for inner in chars.by_ref() {
+                    if inner == '"' {
+                        break;
+                    }
+                    lit.push(inner);
+                }
+                if !lit.is_empty() {
+                    toks.push(Tok::Literal(lit));
+                }
+            }
+            '\\' => {
+                if let Some(escaped) = chars.next() {
+                    toks.push(Tok::Literal(escaped.to_string()));
+                }
+            }
+            '_' | '*' => {
+                // Layout spacing / fill width marker: consume the following char.
+                let _ = chars.next();
+            }
+            '[' => {
+                let mut inside = String::new();
+                for inner in chars.by_ref() {
+                    if inner == ']' {
+                        break;
+                    }
+                    inside.push(inner);
+                }
+                // Locale currency tag like [$€-407] or [$₹-4009] or [$$-409].
+                if let Some(rest) = inside.strip_prefix('$') {
+                    let sym = rest.split('-').next().unwrap_or("").trim();
+                    if !sym.is_empty() {
+                        toks.push(Tok::Literal(sym.to_owned()));
+                    }
+                }
+            }
+            '%' => toks.push(Tok::Percent),
+            '0' | '#' | '?' => toks.push(Tok::Digit),
+            '.' => toks.push(Tok::Dot),
+            ',' => toks.push(Tok::Sep),
+            other => toks.push(Tok::Literal(other.to_string())),
+        }
+    }
+
+    let first_digit = toks.iter().position(|t| matches!(t, Tok::Digit));
+    let last_digit = toks.iter().rposition(|t| matches!(t, Tok::Digit));
+    let has_percent = toks.iter().any(|t| matches!(t, Tok::Percent));
+
+    let (Some(start), Some(end)) = (first_digit, last_digit) else {
+        let fmt = if has_percent {
+            ChartNumberFormat::Percent
+        } else {
+            ChartNumberFormat::Auto
+        };
+        return (fmt, None, None);
+    };
+
+    let mut has_decimal_digits = false;
+    let mut saw_dot = false;
+    for tok in toks.get(start..=end).into_iter().flatten() {
+        match tok {
+            Tok::Dot => saw_dot = true,
+            Tok::Digit if saw_dot => has_decimal_digits = true,
+            _ => {}
+        }
+    }
+
+    let fmt = if has_percent {
+        ChartNumberFormat::Percent
+    } else if has_decimal_digits {
+        ChartNumberFormat::Decimal
+    } else {
+        ChartNumberFormat::Integer
+    };
+
+    let mut prefix = String::new();
+    for tok in toks.get(..start).into_iter().flatten() {
+        if let Tok::Literal(s) = tok {
+            prefix.push_str(s);
+        }
+    }
+    let prefix = {
+        let trimmed = prefix.trim_start();
+        if trimmed.trim().is_empty() {
+            None
+        } else {
+            Some(truncate_chars(trimmed, CHART_MAX_AFFIX_CHARS))
+        }
+    };
+
+    let mut suffix = String::new();
+    for tok in toks.get(end.saturating_add(1)..).into_iter().flatten() {
+        if let Tok::Literal(s) = tok {
+            suffix.push_str(s);
+        }
+    }
+    let suffix = {
+        let trimmed = suffix.trim_end();
+        if trimmed.trim().is_empty() {
+            None
+        } else {
+            Some(truncate_chars(trimmed, CHART_MAX_AFFIX_CHARS))
+        }
+    };
+
+    (fmt, prefix, suffix)
 }

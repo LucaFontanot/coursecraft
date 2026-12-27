@@ -434,6 +434,9 @@ pub(crate) fn resolve_theme_font_tokens(
                 }
             }
         }
+        ObjectKind::Chart { font, .. } => {
+            resolve(font);
+        }
         _ => {}
     };
     for slide in slides {
@@ -493,6 +496,11 @@ pub(crate) fn collect_slide_fonts(slide: &Slide, fonts: &mut HashSet<String>) {
                     }
                 }
             }
+        }
+        ObjectKind::Chart {
+            font: Some(font), ..
+        } => {
+            push_name(font);
         }
         _ => {}
     };
