@@ -1565,6 +1565,7 @@ pub fn render_slide_rgba_with_provider(
             }
         }
     }
+    crate::compose::mirror_video_bars(course, &mut items);
     render_items_rgba_with_provider(course, slide, opts.width, items, media, None, provider)
 }
 

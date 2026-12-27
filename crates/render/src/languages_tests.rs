@@ -218,25 +218,68 @@ fn the_notes_are_read_in_the_language_of_the_captions() {
     assert_eq!(transcript(&course).1, None);
 }
 
+/// Where a video of the authoring render stands.
+#[derive(Clone, Copy, Debug)]
+enum VideoOn {
+    Slide,
+    Master,
+    Layer,
+}
+
 #[test]
 fn the_bar_of_a_video_on_the_canvas_mirrors_with_the_player() {
-    let picture = |player: &str, slides: &str| {
-        let mut course = course(player, slides, slides);
-        course.scenes[0].slides[0].objects = serde_json::from_value(json!([{
+    let picture = |on: VideoOn, player: &str, slides: Option<&str>| {
+        let mut course = course(player, slides.unwrap_or(player), "en");
+        if slides.is_none() {
+            course.shown = None;
+        }
+        let video = json!([{
             "id": "v", "frame": { "x": 0, "y": 0, "w": 1280, "h": 720 },
             "kind": { "type": "video", "src": "clip.mp4", "controls": "always" }
-        }]))
-        .unwrap();
+        }]);
+        let slide = &mut course.scenes[0].slides[0];
+        slide.objects.clear();
+        let mut layers = Vec::new();
+        match on {
+            VideoOn::Slide => slide.objects = serde_json::from_value(video).unwrap(),
+            VideoOn::Master => {
+                slide.master = Some("m".to_owned());
+                course.masters = serde_json::from_value(json!([
+                    { "id": "m", "title": "Master", "objects": video }
+                ]))
+                .unwrap();
+            }
+            VideoOn::Layer => {
+                slide.layers = serde_json::from_value(json!([
+                    { "id": "l", "name": "Layer", "objects": video }
+                ]))
+                .unwrap();
+                layers.push("l".to_owned());
+            }
+        }
         let options = crate::RenderOptions {
             width: 640,
             mode: crate::RenderMode::Authoring,
+            layers,
             ..Default::default()
         };
         crate::render_slide_rgba(&course, "s1", &options, &NoMedia)
             .unwrap()
             .pixels
     };
-    let plain = picture("en", "en");
-    assert!(picture("ar", "en") != plain, "the player's bar is mirrored");
-    assert!(picture("en", "ar") == plain, "the slides do not mirror it");
+    let mut wrong = Vec::new();
+    for on in [VideoOn::Slide, VideoOn::Master, VideoOn::Layer] {
+        let plain = picture(on, "en", Some("en"));
+        for (player, slides, mirrored) in [
+            ("ar", Some("en"), true),
+            ("en", Some("ar"), false),
+            ("ar", None, true),
+            ("en", None, false),
+        ] {
+            if (picture(on, player, slides) != plain) != mirrored {
+                wrong.push((on, player, slides));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:?}");
 }

@@ -7054,9 +7054,7 @@ fn compose_authoring_object(
         coursecraft_course::apply_named_style(&mut temp.kind, style, false);
         return compose_object_items(&temp, state, theme, course_input_value(course, &temp));
     }
-    let mut items = compose_object_items(obj, state, theme, course_input_value(course, obj));
-    mirror_video_bars(course, &mut items);
-    items
+    compose_object_items(obj, state, theme, course_input_value(course, obj))
 }
 
 /// Turn the control bars drawn on videos of the canvas the way the player's controls read,
@@ -7296,6 +7294,7 @@ pub fn compose_authoring_layers_with_override(
     }
 
     ground_charts(course, slide, ov, &mut items);
+    mirror_video_bars(course, &mut items);
     items
 }
 
