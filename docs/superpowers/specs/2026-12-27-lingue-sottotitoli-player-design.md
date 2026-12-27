@@ -241,3 +241,12 @@ le lingue; nessun pacchetto separato per una lingua con i soli Sottotitoli.
 
 Il numero di versione del formato: anche questi campi nuovi sarebbero rifiutati dalla 0.21.0. È la
 decisione già aperta e riguarda tutto il ramo.
+
+## Richieste arrivate durante lo sviluppo (da progettare)
+
+- **Tradurre tutto dalla slide.** Con il globo su un'altra lingua, l'autore cambia testi e media
+  direttamente sulla slide e la modifica vale solo per quella lingua. Oggi vale per i testi (doppio
+  clic); immagini, audio, video e i campi del pannello Properties cambiano ancora la lingua principale.
+- **Layout diverso per lingua.** Posizione e dimensione degli oggetti, visibilità e slide master
+  diversi per lingua. Prima era fuori da questo documento; l'utente lo indica come idea avanzata,
+  non ancora come lavoro approvato.
