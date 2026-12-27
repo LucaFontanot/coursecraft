@@ -824,3 +824,79 @@ fn a_hidden_video_of_a_drawn_question_is_named_once_on_the_question() {
     };
     assert!(stuck_videos(&c).is_empty());
 }
+
+#[test]
+fn a_video_in_a_window_of_its_own_never_starts_by_itself() {
+    let mut c = waits_for_a_hidden_video();
+    if let ObjectKind::Video {
+        autoplay,
+        new_window,
+        ..
+    } = &mut c.scenes[0].slides[0].objects[1].kind
+    {
+        *autoplay = true;
+        *new_window = true;
+    }
+    assert_eq!(stuck_videos(&c).len(), 1);
+}
+
+#[test]
+fn next_comes_back_on_a_question_that_submit_hid_it_from() {
+    let mut c = waits_for_a_hidden_video();
+    c.player.show_submit = true;
+    c.scenes[0].slides[0].player =
+        serde_json::from_value(json!({ "show_nav": false, "show_submit": true })).unwrap();
+    assert!(stuck_videos(&c).is_empty(), "no question, no Next");
+    c.scenes[0].slides[0].question = Some(
+        serde_json::from_value(json!({
+            "kind": "multiple_choice", "prompt": "Pick one",
+            "choices": [{ "id": "x", "text": "X", "correct": true }, { "id": "y", "text": "Y" }]
+        }))
+        .unwrap(),
+    );
+    assert_eq!(stuck_videos(&c).len(), 1);
+    // The course shows no Next, so none comes back.
+    c.player.show_nav = false;
+    assert!(stuck_videos(&c).is_empty());
+}
+
+#[test]
+fn hidden_videos_on_a_layer_a_master_and_in_a_copy_of_a_component_are_found() {
+    let one = [("s".to_owned(), vec!["film".to_owned()])];
+    let without_film = || {
+        let mut c = waits_for_a_hidden_video();
+        let film = c.scenes[0].slides[0].objects.remove(1);
+        (c, film)
+    };
+
+    let (mut c, film) = without_film();
+    let mut layer: crate::Layer =
+        serde_json::from_value(json!({ "id": "more", "name": "More" })).unwrap();
+    layer.objects.push(film);
+    c.scenes[0].slides[0].layers.push(layer);
+    assert_eq!(stuck_videos(&c), one);
+
+    // A trigger of the master names the video, so it plays on the slide.
+    let (mut c, film) = without_film();
+    let mut master: Slide = serde_json::from_value(json!({
+        "id": "m", "title": "M",
+        "triggers": [{ "when": { "event": "timeline_starts" },
+            "action": { "action": "stop_media", "object": "film" } }]
+    }))
+    .unwrap();
+    master.objects.push(film);
+    c.masters.push(master);
+    c.scenes[0].slides[0].master = Some("m".to_owned());
+    assert_eq!(stuck_videos(&c), one);
+
+    let (mut c, mut film) = without_film();
+    film.group = Some("g".to_owned());
+    let film = serde_json::to_value(film).unwrap();
+    c.components = vec![
+        serde_json::from_value(json!({ "id": "card", "title": "Card", "objects": [film] }))
+            .unwrap(),
+    ];
+    c.place_component("card", "s", None, "copy", (0.0, 0.0), &Default::default())
+        .unwrap();
+    assert_eq!(stuck_videos(&c), one);
+}

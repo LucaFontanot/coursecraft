@@ -9,7 +9,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use coursecraft_course::{
     Action, CompletionStatus, Event, ObjectKind, Question, QuestionKind, QuizSet, QuizSettings,
-    Slide, SlideTarget, Value,
+    Slide, SlideTarget, TrackingMode, Value,
 };
 
 use super::Queue;
@@ -247,8 +247,9 @@ impl<'c> Player<'c> {
 
     /// Whether `quiz`, the one that reports, has a submitted result in restored state.
     /// `quiz_attempts` counts the submissions of all quizzes, so in a course with several
-    /// it is not enough. The attempts of the quiz and the end of its time tell for sure;
-    /// without them its questions must all be closed and its results slide visited.
+    /// it is not enough. The attempts of the quiz and the end of its time tell for sure, and
+    /// so does a report under `mode: all` on the same build: it includes the quiz. Without
+    /// them its questions must all be closed and its results slide visited.
     pub(crate) fn quiz_was_submitted(&self, quiz: Option<&QuizSet>) -> bool {
         if self.st.quiz_attempts == 0 {
             return false;
@@ -258,6 +259,21 @@ impl<'c> Player<'c> {
         }
         if let Some(tries) = self.st.quiz_tries.get(clock_key(quiz)) {
             return tries.taken;
+        }
+        let scope = self.quiz_scope(quiz);
+        let tracking = &self.course.tracking;
+        if self.st.all_tracking_reported
+            && !self.st.suspend_imported
+            && tracking.mode == TrackingMode::All
+            && tracking.quiz.is_some()
+            // A passed quiz that was taken again keeps the flag. Without an answer yet it
+            // would count as failed.
+            && self
+                .slides
+                .iter()
+                .any(|slide| scope.has(slide) && self.st.answers.contains_key(&slide.id))
+        {
+            return true;
         }
         if self.quiz_attempt_limit(quiz) != 0 && !self.st.suspend_imported {
             return false;
@@ -276,7 +292,6 @@ impl<'c> Player<'c> {
         }) {
             return false;
         }
-        let scope = self.quiz_scope(quiz);
         let mut questions = self
             .slides
             .iter()

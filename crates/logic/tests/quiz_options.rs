@@ -1530,6 +1530,8 @@ fn a_quiz_that_was_not_submitted_is_not_reported_after_a_resume() {
         go(&mut player, "r2");
         let failed = Some(QuizRuleStatus::Reported(CompletionStatus::Failed));
         assert_eq!(quiz_status(&player), failed);
+        // Coming back to the results slide would submit again.
+        go(&mut player, "intro");
         let player = saved_and_resumed(&course, player.state());
         assert_eq!(quiz_status(&player), failed, "{attempts}");
     }
@@ -1545,6 +1547,7 @@ fn the_attempts_of_a_quiz_tell_that_it_was_submitted_with_open_questions() {
     let mut player = started(&course);
     answer(&mut player, "q1", "right");
     go(&mut player, "r1");
+    go(&mut player, "intro");
     let player = saved_and_resumed(&course, player.state());
     assert_eq!(
         quiz_status(&player),
@@ -1563,6 +1566,7 @@ fn a_passed_result_stays_and_a_failed_one_reopens_after_a_resume() {
     done(&mut player);
     answer(&mut player, "q3", "right");
     go(&mut player, "r2");
+    go(&mut player, "intro");
     let mut player = saved_and_resumed(&course, player.state());
     let passed = Some(QuizRuleStatus::Reported(CompletionStatus::Passed));
     assert_eq!(quiz_status(&player), passed);
@@ -1575,6 +1579,7 @@ fn a_passed_result_stays_and_a_failed_one_reopens_after_a_resume() {
     done(&mut player);
     answer(&mut player, "q3", "wrong");
     go(&mut player, "r2");
+    go(&mut player, "intro");
     let mut player = saved_and_resumed(&course, player.state());
     assert!(player.state().all_tracking_reported);
     go(&mut player, "r1");
@@ -1588,4 +1593,49 @@ fn a_passed_result_stays_and_a_failed_one_reopens_after_a_resume() {
         completions(&go(&mut player, "r2")),
         [CompletionStatus::Passed]
     );
+}
+
+#[test]
+fn a_reported_rule_tells_that_a_quiz_was_submitted_with_open_questions() {
+    let course = course(|value| {
+        second_reports(value);
+        all_rules(value, "r1");
+        again_buttons(value);
+        value["build_id"] = json!("11111111-1111-4111-8111-111111111111");
+    });
+    let mut player = started(&course);
+    done(&mut player);
+    answer(&mut player, "q1", "wrong");
+    assert_eq!(
+        completions(&go(&mut player, "r1")),
+        [CompletionStatus::Failed]
+    );
+    go(&mut player, "intro");
+    let failed = Some(QuizRuleStatus::Reported(CompletionStatus::Failed));
+    let mut restarted = saved_and_resumed(&course, player.state());
+    assert_eq!(quiz_status(&restarted), failed);
+    click(&mut restarted, "restart_course");
+    assert!(!restarted.state().all_tracking_reported);
+    let mut player = saved_and_resumed(&course, player.state());
+    go(&mut player, "r2");
+    click(&mut player, "retry_quiz");
+    assert!(player.state().all_tracking_reported, "the other quiz");
+    // The button on the intro takes every quiz again.
+    go(&mut player, "intro");
+    click(&mut player, "retry_quiz");
+    assert!(!player.state().all_tracking_reported);
+    let player = saved_and_resumed(&course, player.state());
+    assert_eq!(quiz_status(&player), Some(QuizRuleStatus::Pending));
+
+    // Progress of another build: the flag may be of other rules.
+    let mut player = started(&course);
+    done(&mut player);
+    answer(&mut player, "q1", "wrong");
+    go(&mut player, "r1");
+    let mut new = course.clone();
+    new.build_id = Some("22222222-2222-4222-8222-222222222222".into());
+    let text = encode_suspend(&course, player.state());
+    let state = decode_suspend(&new, &text).expect("decode");
+    let player = Player::resume(&new, state).expect("resume");
+    assert_eq!(quiz_status(&player), Some(QuizRuleStatus::Pending));
 }

@@ -200,10 +200,19 @@ pub fn phone_hidden_videos<'a>(
     for guard in course.guard_videos_for_slide(slide) {
         let video = guard.object;
         let on = guard.trigger_owner;
-        let ObjectKind::Video { autoplay, .. } = &video.kind else {
+        let ObjectKind::Video {
+            autoplay,
+            new_window,
+            ..
+        } = &video.kind
+        else {
             continue;
         };
-        if *autoplay || video.editor_hidden || !video.phone.is_some_and(|phone| phone.hide) {
+        // One that opens in a window of its own never starts by itself.
+        if (*autoplay && !new_window)
+            || video.editor_hidden
+            || !video.phone.is_some_and(|phone| phone.hide)
+        {
             continue;
         }
         let mut player = course.player_for(slide);
@@ -211,8 +220,12 @@ pub fn phone_hidden_videos<'a>(
             // The question's own settings go over those of the slide that draws it.
             player = player.for_slide(Some(on));
         }
+        // Submit takes the place of Next until the question is closed; then the course's
+        // setting decides.
+        let next_comes =
+            on.question.is_some() && player.submit_available() && course.player.show_nav;
         if player.next_requires != crate::NextRequirement::VideosWatched
-            || !player.nav_available()
+            || !(player.nav_available() || next_comes)
             || player.phone_layout != crate::PhoneLayout::Column
             || super::phone_fallback(course, on).is_some()
             || started_on_phones(course, on, &video.id)

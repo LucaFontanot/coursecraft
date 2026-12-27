@@ -1028,6 +1028,7 @@ Already done since the first comparison: local text to speech (Kokoro, `kokoro_v
 
 **Small gaps, each a few steps:**
 
+- The checker's warning for a video hidden on phones that Next waits for is also given when the learner is not stuck: the video is on a layer that can be closed, or stays in the `hidden` state.
 - Glossary terms marked in slide text, with a tooltip on point, press or Tab.
 - Learner caption colours and position. (**Built:** volume, mute, speed and the caption choices are
   remembered across visits.)
