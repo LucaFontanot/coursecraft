@@ -1173,6 +1173,52 @@ fn show_slide_player_chrome_controls(
             ));
         }
     });
+    if slide
+        .player
+        .as_ref()
+        .and_then(|overrides| overrides.next_requires.as_ref())
+        == Some(&coursecraft_course::NextRequirement::VideosWatched)
+    {
+        let p = coursecraft_render::palette(ui.ctx());
+        let all_objects = slide
+            .objects
+            .iter()
+            .chain(slide.layers.iter().flat_map(|layer| layer.objects.iter()));
+        let mut video_count = 0usize;
+        let mut has_web_video = false;
+        for obj in all_objects {
+            match &obj.kind {
+                coursecraft_course::ObjectKind::Video { .. } => {
+                    video_count += 1;
+                }
+                coursecraft_course::ObjectKind::Web {
+                    source: coursecraft_course::WebSource::Url { url },
+                    ..
+                } if coursecraft_course::video_host(url).is_some() => {
+                    has_web_video = true;
+                }
+                _ => {}
+            }
+        }
+        if has_web_video {
+            ui.label(
+                RichText::new(crate::tl!(
+                    "Web videos (YouTube or Vimeo) cannot be tracked by When videos are watched and will not hold Next."
+                ))
+                .size(coursecraft_render::SIZE_SMALL)
+                .color(p.warning),
+            );
+        }
+        if video_count == 0 {
+            ui.label(
+                RichText::new(crate::tl!(
+                    "This slide requires videos to be watched before Next, but has no video objects; Next will be unlocked immediately."
+                ))
+                .size(coursecraft_render::SIZE_SMALL)
+                .color(p.warning),
+            );
+        }
+    }
     let overrides = slide.player.clone().unwrap_or_default();
     ui.label(RichText::new(crate::tl!("Player on this slide")).strong());
     for (key, label, value, on_label, off_label) in [

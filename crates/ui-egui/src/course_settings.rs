@@ -155,6 +155,15 @@ pub fn next_rule_editor(
             {
                 chosen = Some(Some(NextRequirement::TimelineEnds));
             }
+            if ui
+                .selectable_label(
+                    current == Some(&NextRequirement::VideosWatched),
+                    crate::tl!("When videos are watched"),
+                )
+                .clicked()
+            {
+                chosen = Some(Some(NextRequirement::VideosWatched));
+            }
             let is_variable = matches!(current, Some(NextRequirement::Variable { .. }));
             if !first_variable.is_empty()
                 && ui

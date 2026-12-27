@@ -8,7 +8,8 @@ use crate::i18n::translate_with;
 use crate::triggers::describe_action_with_course;
 use coursecraft_course::{Course, Event, Slide};
 use coursecraft_logic::{
-    BlockReason, Input, SkipReason, Trace, TraceEntry, TraceOutcome, TriggerStatus, TriggerTrace,
+    BlockReason, Input, NextLockedReason, SkipReason, Trace, TraceEntry, TraceOutcome,
+    TriggerStatus, TriggerTrace,
 };
 use coursecraft_render::palette;
 use egui::{RichText, ScrollArea, Ui};
@@ -156,7 +157,12 @@ fn blocked_object_lead(input: &Input, name: &str) -> String {
     }
 }
 
-fn format_block_reason(slide: Option<&Slide>, input: &Input, reason: &BlockReason) -> String {
+fn format_block_reason(
+    slide: Option<&Slide>,
+    input: &Input,
+    reason: &BlockReason,
+    next_locked_reason: Option<NextLockedReason>,
+) -> String {
     match reason {
         BlockReason::NoTriggers { object } => {
             let lead = blocked_object_lead(input, &display_object_name(slide, object));
@@ -231,6 +237,10 @@ fn format_block_reason(slide: Option<&Slide>, input: &Input, reason: &BlockReaso
                     &[("key", key), ("name", &name)],
                 )
             }
+        }
+        BlockReason::NextLocked if next_locked_reason == Some(NextLockedReason::VideosWatched) => {
+            tl!("Clicked Next: Next is locked until all videos on this slide are watched.")
+                .to_owned()
         }
         BlockReason::NextLocked => tl!("Clicked Next: Next is locked.").to_owned(),
         BlockReason::NavDisabled => tl!("Navigation is disabled on this slide.").to_owned(),
@@ -371,7 +381,11 @@ fn format_trigger_line(course: &Course, event: &Event, tr: &TriggerTrace) -> Why
     }
 }
 
-fn format_trace_entry(course: &Course, entry: &TraceEntry) -> Option<WhyEntry> {
+fn format_trace_entry(
+    course: &Course,
+    entry: &TraceEntry,
+    next_locked_reason: Option<NextLockedReason>,
+) -> Option<WhyEntry> {
     if matches!(entry.input, Input::Tick { .. } | Input::MediaTime { .. }) {
         match &entry.outcome {
             TraceOutcome::EventProcessed { triggers, .. } if triggers.is_empty() => return None,
@@ -386,7 +400,7 @@ fn format_trace_entry(course: &Course, entry: &TraceEntry) -> Option<WhyEntry> {
     let slide = course.slide(&entry.slide_id);
     match &entry.outcome {
         TraceOutcome::InputBlocked { reason, .. } => Some(WhyEntry {
-            heading: format_block_reason(slide, &entry.input, reason),
+            heading: format_block_reason(slide, &entry.input, reason, next_locked_reason),
             lines: Vec::new(),
         }),
         TraceOutcome::EventProcessed { event, triggers } => {
@@ -406,8 +420,19 @@ fn format_trace_entry(course: &Course, entry: &TraceEntry) -> Option<WhyEntry> {
 /// Convert a [`Trace`] into plain-language [`WhyEntry`] cards and append them,
 /// capping the stored history at [`MAX_WHY_ENTRIES`].
 pub fn record_trace(course: &Course, trace: &Trace, entries: &mut Vec<WhyEntry>) {
+    record_trace_with_reason(course, trace, None, entries);
+}
+
+/// Like [`record_trace`], with the player's [`NextLockedReason`] so blocked
+/// Next clicks explain video-watched locks specifically.
+pub fn record_trace_with_reason(
+    course: &Course,
+    trace: &Trace,
+    next_locked_reason: Option<NextLockedReason>,
+    entries: &mut Vec<WhyEntry>,
+) {
     for entry in &trace.entries {
-        if let Some(formatted) = format_trace_entry(course, entry) {
+        if let Some(formatted) = format_trace_entry(course, entry, next_locked_reason) {
             entries.push(formatted);
         }
     }

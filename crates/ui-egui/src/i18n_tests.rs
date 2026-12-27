@@ -222,6 +222,94 @@ fn tr_16_tracking_ui_draws_every_string_through_tl() {
         );
         assert!(h.find_text(text).is_none(), "{text:?} is drawn without tl!");
     }
+
+    // 5. M112 s4: All mode, Percent slides viewed, quiz hold note, and Variable condition
+    h.editor.ui.publish.open = false;
+    h.editor.run(
+        "course.set_tracking",
+        serde_json::json!({
+            "mode": "all",
+            "slides_viewed": { "mode": "percent", "percent": 75 },
+            "quiz": {},
+            "variable": {
+                "compare": { "variable": "Course.Progress", "op": "ge", "value": 100.0 }
+            }
+        }),
+    );
+    h.editor.open_publish_dialog();
+    h.editor.ui.publish.destination = crate::publish::PublishDestination::Lms;
+    h.editor.ui.publish.standard = crate::publish::PublishStandard::Scorm12;
+    for _ in 0..3 {
+        h.idle_frame();
+    }
+    if let Some(pos) = h.find_text_last("⟦When all rules are met⟧") {
+        h.scroll_over(pos, -300.0);
+        h.idle_frame();
+    }
+    for text in [
+        "When any rule is met",
+        "When all rules are met",
+        "Report completion to the LMS only when every selected option is met.",
+        "% of slides",
+        "(1 of 1 slides)",
+        "Quiz score reports right away; pass or fail waits until all rules are met.",
+        "Variable condition",
+        "A value",
+    ] {
+        assert!(
+            h.find_text(&format!("⟦{text}⟧")).is_some(),
+            "{text:?} is not drawn through tl! in M112 tracking UI"
+        );
+        assert!(
+            h.find_text(text).is_none(),
+            "{text:?} is drawn without tl! in M112 tracking UI"
+        );
+    }
+
+    // Compound condition renders through tl! with Replace button.
+    h.editor.run(
+        "course.set_tracking",
+        serde_json::json!({
+            "variable": {
+                "all": [
+                    { "compare": { "variable": "Course.Progress", "op": "ge", "value": 50.0 } }
+                ]
+            }
+        }),
+    );
+    h.idle_frame();
+    assert!(
+        h.find_text("⟦Replace with single condition⟧").is_some(),
+        "Replace with single condition is not drawn through tl!"
+    );
+    assert!(
+        h.find_text("Replace with single condition").is_none(),
+        "Replace with single condition is drawn without tl!"
+    );
+
+    // CompleteCourse trigger warning under All mode.
+    let s1 = h.editor.session.course.scenes[0].slides[0].id.clone();
+    h.editor.run(
+        "trigger.add",
+        serde_json::json!({
+            "slide": s1,
+            "trigger": {
+                "when": { "event": "timeline_starts" },
+                "action": { "action": "complete_course", "status": "completed" }
+            }
+        }),
+    );
+    h.idle_frame();
+    let warn_note =
+        "An explicit Complete course trigger still reports immediately and overrides these rules.";
+    assert!(
+        h.find_text(&format!("⟦{warn_note}⟧")).is_some(),
+        "{warn_note:?} is not drawn through tl!"
+    );
+    assert!(
+        h.find_text(warn_note).is_none(),
+        "{warn_note:?} is drawn without tl!"
+    );
 }
 
 // ---------------------------------------------------------------------------
