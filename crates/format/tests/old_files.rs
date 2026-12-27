@@ -3,6 +3,7 @@
 use std::io::Write;
 
 use coursecraft_course::{Course, NextRequirement, ObjectKind, TrackingMode};
+use coursecraft_format::languages::course_in_language;
 use coursecraft_format::xliff::{apply_xliff, parse_xliff};
 
 const OLD: &str = r#"{
@@ -46,18 +47,22 @@ fn every_way_to_open_a_project_reads_it_and_saves_the_present_form() {
 }
 
 #[test]
-fn an_older_translation_file_finds_the_words_of_a_chart() {
+fn an_older_translation_file_finds_the_words_of_an_older_chart() {
     let mut json: serde_json::Value = serde_json::from_str(OLD).expect("json");
     json["scenes"][0]["slides"][0]["objects"] = serde_json::json!([{
         "id": "o1",
         "frame": { "x": 0.0, "y": 0.0, "w": 400.0, "h": 300.0 },
         "kind": {
             "type": "chart",
-            "chart_kind": "column",
+            "chart": "column",
             "categories": ["North", "South"],
-            "series": [{ "name": "First", "values": [1.0, 2.0], "color": "#2F6FEB" }],
+            "series": [{ "name": "First", "values": [1.0] }],
         },
     }]);
+    json["languages"] = serde_json::json!([{ "tag": "de", "texts": {
+        "slide/s1/object/o1/chart/category/0": { "source": "North", "text": "Norden" },
+        "slide/s1/object/o1/chart/series/0": { "source": "First", "text": "Erste" },
+    }}]);
     let course = Course::from_json(&json.to_string()).expect("the course reads");
     let file = r#"<?xml version="1.0" encoding="UTF-8"?>
 <xliff version="1.2"><file source-language="en" target-language="fr"><body>
@@ -67,13 +72,24 @@ fn an_older_translation_file_finds_the_words_of_a_chart() {
     let doc = parse_xliff(file.as_bytes()).expect("the file reads");
     let (french, report) = apply_xliff(&course, &doc);
     assert_eq!(report.applied, 2, "{report:?}");
-    let object = french.slides().flat_map(|slide| &slide.objects).next();
+    assert_eq!(chart_words(&french), ["North", "Sud", "Premier"]);
+    let german = course_in_language(&course, "de").expect("the language");
+    assert_eq!(chart_words(&german), ["Norden", "South", "Erste"]);
+}
+
+/// The names in the only chart.
+fn chart_words(course: &Course) -> Vec<&str> {
+    let object = course.slides().flat_map(|slide| &slide.objects).next();
     let Some(ObjectKind::Chart {
         categories, series, ..
     }) = object.map(|object| &object.kind)
     else {
         panic!("a chart");
     };
-    assert_eq!(categories, &["North", "Sud"]);
-    assert_eq!(series[0].name, "Premier");
+    let series = series.iter().map(|one| &one.name);
+    categories
+        .iter()
+        .chain(series)
+        .map(String::as_str)
+        .collect()
 }
