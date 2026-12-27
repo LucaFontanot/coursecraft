@@ -15,6 +15,7 @@ outlineTooltip	Kerangka (M)
 previousTooltip	Sebelumnya (←)
 nextTooltip	Berikutnya (→)
 nextLockedTooltip	Selesaikan slide ini untuk melanjutkan
+nextLockedVideosTooltip	Tonton semua video di slide ini untuk melanjutkan
 submit	Kirim
 submitTooltip	Kirim jawaban Anda
 locked	terkunci
@@ -133,6 +134,20 @@ image	Gambar
 shape	Bentuk
 button	Tombol
 table	Tabel
+chart	Bagan
+chartCategory	Kategori
+chartShare	Porsi
+chartSharePercent	Porsi (%)
+chartNoData	Tidak ada data
+chartNoPositiveData	Tidak ada nilai positif
+chartKindColumn	Kolom
+chartKindColumnStacked	Kolom bertumpuk
+chartKindBar	Batang
+chartKindBarStacked	Batang bertumpuk
+chartKindLine	Garis
+chartKindPie	Lingkaran
+chartKindDoughnut	Donat
+chartSummary	Bagan: {kind}, seri: {series}, kategori: {categories}
 textField	Kolom teks
 slider	Penggeser
 checkbox	Kotak centang

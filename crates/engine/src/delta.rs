@@ -3495,22 +3495,41 @@ fn estimate_object_kind_heap(kind: &ObjectKind) -> usize {
             });
             estimate_vec_plain(columns).saturating_add(row_bytes)
         }
-        ObjectKind::Chart { chart } => chart
-            .series
-            .iter()
-            .fold(estimate_vec_plain(&chart.series), |acc, series| {
-                acc.saturating_add(series.name.capacity())
-                    .saturating_add(estimate_vec_plain(&series.values))
-            })
-            .saturating_add(chart.title.capacity())
-            .saturating_add(
-                chart
-                    .categories
-                    .iter()
-                    .fold(estimate_vec_plain(&chart.categories), |acc, text| {
-                        acc.saturating_add(text.capacity())
-                    }),
-            ),
+        ObjectKind::Chart {
+            title,
+            categories,
+            series,
+            category_axis_title,
+            value_axis_title,
+            prefix,
+            suffix,
+            font,
+            text_color,
+            background,
+            ..
+        } => {
+            let cat_bytes = categories
+                .iter()
+                .fold(estimate_vec_plain(categories), |acc, c| {
+                    acc.saturating_add(c.capacity())
+                });
+            let series_bytes = series.iter().fold(estimate_vec_plain(series), |acc, s| {
+                acc.saturating_add(s.name.capacity())
+                    .saturating_add(estimate_vec_plain(&s.values))
+                    .saturating_add(s.color.0.capacity())
+                    .saturating_add(estimate_vec_plain(&s.point_colors))
+            });
+            cat_bytes
+                .saturating_add(series_bytes)
+                .saturating_add(estimate_opt_string(title))
+                .saturating_add(estimate_opt_string(category_axis_title))
+                .saturating_add(estimate_opt_string(value_axis_title))
+                .saturating_add(estimate_opt_string(prefix))
+                .saturating_add(estimate_opt_string(suffix))
+                .saturating_add(estimate_opt_string(font))
+                .saturating_add(text_color.as_ref().map_or(0, |c| c.0.capacity()))
+                .saturating_add(background.as_ref().map_or(0, |c| c.0.capacity()))
+        }
         ObjectKind::Path { path } => {
             estimate_vec_plain(&path.points).saturating_add(estimate_vec_plain(&path.subpaths))
         }

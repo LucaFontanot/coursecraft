@@ -4,7 +4,7 @@ What changed in each release, newest first. Versions follow [semantic versioning
 
 ## Unreleased
 
-- **Finished SCORM courses stay finished:** a learner who completed a course and opens it again keeps the result, also on an LMS that starts a new attempt after a normal exit.
+- **Finished SCORM courses stay finished:** a learner who completed a course and opens it again keeps the result, also on an LMS that starts a new attempt after a normal exit. A finished course is now always closed with "suspend", so the LMS keeps the place and the answers.
 - **Bend motion paths:** drag the dot on any segment of a motion path to curve it, and the small squares to fine-tune the curve.
 - **Motion path shapes:** Add Motion Path has a menu with Arc, Turn, Circle, Square, Triangle, Star, Figure eight, Wave and Spiral, and **Draw Path** to draw your own on the slide.
 - **Motion path timing:** a path can **Repeat** up to 1000 times, run at a **Speed** in pixels per second instead of a duration, and, when started again, **Move on from there** instead of starting over. PowerPoint motion paths keep their repeats.
@@ -20,18 +20,31 @@ What changed in each release, newest first. Versions follow [semantic versioning
 - **Player labels in the course's language:** Next, Submit, results, menus and screen-reader labels in 14 languages. Your own labels still win.
 - **Translation files:** export and import XLIFF 2.0 and CSV besides XLIFF 1.2, and spelling is checked in the course's language with the dictionaries of your computer.
 - **Components:** save a group of objects once and use it on many slides. Change the original and every copy follows, while each copy can keep its own text, picture, colour or visibility.
-- **Charts:** column, bar, line and pie, with data pasted from a spreadsheet, colours that stay apart for colour-blind readers, and a table for screen readers.
 - **Phones:** on a phone held upright a slide can become one column that scrolls, with text of a readable size, for the course or slide by slide.
 - **Your own player:** a menu in your own order with headings and links, side menu, top bar or no bar, up to 8 buttons of your own, colours from the theme, a picture around the slide, and settings for the learner (text size, high contrast, less motion).
 - **Triggers:** right-click, focus, slider, layer and media events; open a file, go to a time on the timeline, stop all media, set focus, reset states; more ways to calculate, compare and show variables; 44 built-in variables. **All triggers** of the course are in one list, to search and change together.
 - **Quizzes:** several quizzes in one course, each with its own results slide, passing score, attempts and time limit; points off for a wrong answer, bank questions always or never drawn, answers placed on the slide as objects, and printed results.
-- **Completion and resume:** complete by slides, quiz or a variable, any or all of them; hold Next until the videos have played or a variable is true; ask learners whether to resume.
+- **Next and resume:** hold Next on a slide until any condition you write is met, and ask learners whether to resume.
 - **Look of objects:** blend modes and backdrop blur, inner shadows and several shadows on one object, line ends, gradient lines, stacked text, text that scrolls, several slide backgrounds and text by list level on masters.
 - **Media:** captions in several languages for one clip, background sound that goes down under a voice, playback speed and fades, screenshots, and narration made again when its text has changed.
 - **Hard-to-read colours:** one window lists every text that is hard to read, with the nearest readable shade, and fixes them in one step.
 - **Imports:** a report by area leads to each slide and object that changed. PowerPoint and Storyline projects keep more of their look, variables, triggers and player settings.
 - **Review documents and video:** PDF and Word can list triggers, answers, alternative text and narration; a video can carry its captions as a file or in the picture.
 - **For scripts and agents:** `check-package` says whether a published zip is ready for an LMS, `render.contact_sheet` draws the whole course on one picture, and slides can be rendered at the phone size.
+
+## 0.22.0
+
+Show your numbers in charts you can edit, or bring them in from PowerPoint, and decide exactly when a course counts as complete: any or all of slides viewed, a quiz result and a variable. Next can wait until the videos on a slide have been watched. A deliberate attempt to break it all found 22 bugs before release, and all of them are handled.
+
+- **Combined completion rules:** require either any or all enabled rules to complete a course — all slides, a count or percentage of slides viewed, a quiz result, and a course variable condition. Under "all", a quiz result waits until the remaining rules are met, every learning platform package respects it without finishing early, and progress survives closing and reopening.
+- **Lock Next until videos are watched:** hold the Next button until every video on the slide has been played through. Skipping ahead does not unlock it, broken or unreachable videos never trap a learner, and learners see a clear tooltip and screen-reader hint while Next is locked.
+- **Preview rule checklist:** the Preview LMS panel now lists each completion rule and its current status, and the Preview explanation panel says when Next is waiting on videos.
+- **Editable data charts:** Insert › Chart adds column, stacked column, bar, stacked bar, line, pie and doughnut charts, with a Chart Tools tab, chart settings in Properties, and a data grid that takes a paste from a spreadsheet (decimal commas, currency signs and percentages included) and lets you add, delete and reorder rows and columns. Format Painter copies a chart's look to another chart.
+- **Consistent charts and screen-reader tables:** charts draw the same in the editor, Preview, published courses, thumbnails, PDF, Word and video exports, with optional bar patterns, value labels, custom prefixes and suffixes, readable contrast, and a real data table for screen readers.
+- **PowerPoint chart import:** imports column, stacked column, bar, stacked bar, line, pie and doughnut charts from the values saved inside a presentation, keeping missing points as gaps and listing unsupported or combined charts by name.
+- **Screen readers in published courses:** table rows and cells are marked at their real place on the slide, and the slide position, volume and video position sliders have names. Before, a screen reader could highlight the wrong spot and called every slider just "slider".
+- **In your language:** all new menus, settings and messages are translated into the 26 interface languages.
+- **Command line and agents:** scripts and AI agents can configure completion rules, the video watch lock, and charts using the same commands as the editor.
 
 ## 0.21.0
 

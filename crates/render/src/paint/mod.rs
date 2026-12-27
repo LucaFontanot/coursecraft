@@ -3,7 +3,6 @@
 mod backdrop;
 #[cfg(test)]
 pub(crate) use backdrop::backdrop_work;
-mod chart;
 mod charts_tables;
 mod controls;
 pub(crate) use controls::question_row_colors;
@@ -14,6 +13,7 @@ mod picture_fx;
 mod shapes;
 mod three_d;
 
+pub use charts_tables::{AxisScale, compute_axis_scale};
 pub(crate) use charts_tables::{cell_text_rect, fraction_rect, table_owner_grid};
 pub use controls::{MarkerCardLayout, fill_marker_card_rects, layout_marker_card};
 pub use controls::{
@@ -38,7 +38,9 @@ use crate::layout::SlideTransform;
 use crate::media::{MediaCache, MediaFetch, MediaSource, MediaView};
 use crate::shape_geometry::shape_text_rect;
 
-use charts_tables::{draw_draw_card, draw_image_placeholder, draw_web_placeholder, paint_table};
+use charts_tables::{
+    draw_draw_card, draw_image_placeholder, draw_web_placeholder, paint_chart, paint_table,
+};
 use controls::{
     paint_answer_visual, paint_drag_mark, paint_input_visual, paint_marker_card, paint_marker_dot,
     paint_progress_meter, paint_review_mark, paint_review_outline, paint_scroll_panel, paint_timer,
@@ -1465,6 +1467,11 @@ fn paint_single_item(
     } else {
         0.0
     };
+    let (flip_h, flip_v) = if matches!(item.visual, Visual::Chart(_)) {
+        (false, false)
+    } else {
+        (item.flip_h, item.flip_v)
+    };
     let slide_effect = matches!(
         item.visual,
         Visual::Spotlight { .. } | Visual::DialogScrim { .. }
@@ -1481,18 +1488,13 @@ fn paint_single_item(
     let margin = effect_margin(item, scale) + outline_margin(item, scale) + 2.0;
     if !slide_effect
         && !matches!(item.visual, Visual::Marker { open: true, .. })
-        && !transformed_bounds(
-            visual_rect.expand(margin),
-            rotation,
-            item.flip_h,
-            item.flip_v,
-        )
-        .intersects(effective_clip)
+        && !transformed_bounds(visual_rect.expand(margin), rotation, flip_h, flip_v)
+            .intersects(effective_clip)
     {
         return;
     }
     let animated = !look.is_identity();
-    let transformed = rotation != 0.0 || item.flip_h || item.flip_v || animated;
+    let transformed = rotation != 0.0 || flip_h || flip_v || animated;
     let mut mask_polys: Option<Vec<Vec<egui::Pos2>>> = look.mask.as_ref().map(|m| {
         m.slide_polys(vec2(offset.0, offset.1))
             .into_iter()
@@ -1510,7 +1512,7 @@ fn paint_single_item(
         let sub_h = (frac.max_y - frac.min_y) * shifted_item_rect.height();
         t.to_screen_rect(Rect::from_min_size(pos2(sub_x, sub_y), vec2(sub_w, sub_h)))
     });
-    let turned = rotation != 0.0 || item.flip_h || item.flip_v;
+    let turned = rotation != 0.0 || flip_h || flip_v;
     if let Some(sub) = sub_screen
         && turned
     {
@@ -1526,8 +1528,8 @@ fn paint_single_item(
             crate::compose::flip_point(
                 crate::compose::rotate_point(corner, centre, rotation),
                 centre,
-                item.flip_h,
-                item.flip_v,
+                flip_h,
+                flip_v,
             )
         })
         .collect();
@@ -1544,8 +1546,8 @@ fn paint_single_item(
         centre: screen_rect.center(),
         scale: look.scale,
         rotation,
-        flip_h: item.flip_h,
-        flip_v: item.flip_v,
+        flip_h,
+        flip_v,
         offset: egui::Vec2::ZERO,
         mask: mask_polys.as_deref(),
         tint: look.tint,
@@ -1555,12 +1557,8 @@ fn paint_single_item(
     let mut item_painter = if let Some(screen_sub) = sub_screen {
         let clip = if transformed {
             let effect_margin = effect_margin(item, scale);
-            let bounds = transformed_bounds(
-                visual_rect.expand(effect_margin),
-                rotation,
-                item.flip_h,
-                item.flip_v,
-            );
+            let bounds =
+                transformed_bounds(visual_rect.expand(effect_margin), rotation, flip_h, flip_v);
             let bounds = bounds.intersect(effective_clip);
             if turned {
                 // The quad in the mask does the cutting.
@@ -2339,9 +2337,6 @@ fn paint_single_item(
                 apply_dim(color, item.dimmed, op)
             });
         }
-        Visual::Chart(chart) => {
-            chart::paint_chart(&item_painter, screen_rect, scale, chart, item.dimmed, op)
-        }
         Visual::Table(table) => {
             for shadow in outer_shadows(item_painter.ctx(), item.shadow.as_ref()) {
                 paint_shape_effect(
@@ -2388,6 +2383,47 @@ fn paint_single_item(
                 &[],
                 &InnerShadows::new(item.shadow.as_ref(), scale, item.dimmed, op),
                 None,
+            );
+        }
+        Visual::Chart(chart) => {
+            if let Some(shadow) = &item.shadow {
+                paint_shape_effect(
+                    &item_painter,
+                    screen_rect,
+                    ShapeKind::Rectangle,
+                    &[],
+                    shadow.color,
+                    (shadow.offset_x * scale, shadow.offset_y * scale),
+                    shadow.blur * scale,
+                    false,
+                    item.dimmed,
+                    op,
+                );
+            }
+            if let Some(glow) = &item.glow {
+                paint_shape_effect(
+                    &item_painter,
+                    screen_rect,
+                    ShapeKind::Rectangle,
+                    &[],
+                    glow.color,
+                    (0.0, 0.0),
+                    glow.size * scale,
+                    true,
+                    item.dimmed,
+                    op,
+                );
+            }
+            let slide_bg =
+                slide_bg_rgba.map(|c| Color32::from_rgba_unmultiplied(c.r, c.g, c.b, c.a));
+            paint_chart(
+                &item_painter,
+                screen_rect,
+                scale,
+                chart,
+                slide_bg,
+                item.dimmed,
+                op,
             );
         }
         Visual::Image {

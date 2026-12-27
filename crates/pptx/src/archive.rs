@@ -434,12 +434,8 @@ pub(crate) fn resolve_theme_font_tokens(
                 }
             }
         }
-        ObjectKind::Chart { chart } => {
-            if let Some(replacement) = resolve_str(&chart.style.font) {
-                chart.style.font = replacement;
-            } else if chart.style.font.starts_with('+') {
-                chart.style.font = "Inter".to_string();
-            }
+        ObjectKind::Chart { font, .. } => {
+            resolve(font);
         }
         _ => {}
     };
@@ -501,7 +497,11 @@ pub(crate) fn collect_slide_fonts(slide: &Slide, fonts: &mut HashSet<String>) {
                 }
             }
         }
-        ObjectKind::Chart { chart } => push_name(&chart.style.font),
+        ObjectKind::Chart {
+            font: Some(font), ..
+        } => {
+            push_name(font);
+        }
         _ => {}
     };
     for object in &slide.objects {

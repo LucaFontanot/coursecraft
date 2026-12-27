@@ -25,6 +25,7 @@
 	"{family}" is used by text in this course. Removing it leaves that text in Inter. Remove it anyway?	"{family}" اس کورس کے ٹیکسٹ میں استعمال ہو رہا ہے۔ اسے ہٹانے پر وہ ٹیکسٹ Inter میں بدل جائے گا۔ کیا پھر بھی ہٹائیں؟
 	"{t}"	"{t}"
 	# Safety\n## Welcome\n- Keep exits clear\n- Know the alarm sound\n> Point at the nearest exit.\n## Quiz\n? What do you do when the alarm sounds?\n[x] Leave by the nearest exit\n[ ] Wait for an email	# سیفٹی\n## خوش آمدید\n- باہر نکلنے کے راستے کھلے رکھیں\n- الارم کی آواز پہچانیں\n> قریب ترین ایگزٹ کی طرف اشارہ کریں۔\n## کوئز\n? الارم بجنے پر آپ کیا کرتے ہیں؟\n[x] قریب ترین ایگزٹ سے باہر نکلیں\n[ ] ای میل کا انتظار کریں
+	% of slides	% سلائیڈز
 	%Course.SlideNumber%	%Course.SlideNumber%
 	%Course.SlideNumber% / %Course.TotalSlides%	%Course.SlideNumber% / %Course.TotalSlides%
 	%name% references are read aloud literally, because speech is made once.	%name% ریفرنسز کو جوں کا توں بلند آواز میں پڑھا جاتا ہے، کیونکہ آواز ایک ہی بار بنائی جاتی ہے۔
@@ -38,6 +39,7 @@
 	(a) (b) (c)	(a) (b) (c)
 	(i) (ii) (iii)	(i) (ii) (iii)
 	(none)	(کوئی نہیں)
+	({needed} of {total} slides)	({total} میں سے {needed} سلائیڈز)
 	+ Add	+ شامل کریں
 	+ Add answer	+ جواب شامل کریں
 	+ Add choice	+ آپشن شامل کریں
@@ -127,11 +129,11 @@
 	A calm look for long courses. 	لمبے کورسز کے لیے پرسکون انداز۔ 
 	A calm look for short courses.	مختصر کورسز کے لیے پرسکون انداز۔
 	A caption file with this name is already beside the video. Exporting replaces it.	ویڈیو کے ساتھ اس نام کی کیپشن فائل پہلے سے موجود ہے۔ ایکسپورٹ کرنے سے وہ بدل جائے گی۔
-	A chart can have at most 100 categories	ایک چارٹ میں زیادہ سے زیادہ 100 زمرے ہو سکتے ہیں
-	A chart can have at most 12 series	ایک چارٹ میں زیادہ سے زیادہ 12 سیریز ہو سکتی ہیں
 	A chart draws no glow.	چارٹ چمک نہیں بناتا۔
 	A chart draws no shadow or glow	چارٹ سایہ یا چمک نہیں بناتا
 	A chart draws no shadow.	چارٹ سایہ نہیں بناتا۔
+	A chart must have at least one category	چارٹ میں کم از کم ایک کیٹیگری ہونی چاہیے
+	A chart must have at least one series	چارٹ میں کم از کم ایک سیریز ہونی چاہیے
 	A click trigger on a video turns off its built-in click-to-pause. Use Play/pause media to keep it.	ویڈیو پر کلک ٹرگر اس کا بلٹ ان کلک ٹو پاز بند کر دیتا ہے۔ اسے برقرار رکھنے کے لیے میڈیا چلائیں/پاز کریں استعمال کریں۔
 	A colour, gradient or picture over the background and under every object	پس منظر کے اوپر اور ہر آبجیکٹ کے نیچے رنگ، گریڈینٹ یا تصویر
 	A component cannot be placed in itself	کمپوننٹ کو خود اس کے اندر نہیں رکھا جا سکتا
@@ -169,7 +171,6 @@
 	A picture area paired with a text column.	ٹیکسٹ کالم کے ساتھ تصویر کا حصہ۔
 	A picture is not shown for an answer drawn by an object on the slide. Reset the layout to add one.	سلائیڈ پر موجود آبجیکٹ سے دکھائے جانے والے جواب کے لیے تصویر نہیں دکھتی۔ تصویر شامل کرنے کے لیے لے آؤٹ ری سیٹ کریں۔
 	A picture with a frame has no shadow inside	فریم والی تصویر پر اندرونی سایہ نہیں ہوتا
-	A pie shows the first series. Its slices take theme colours.	پائی چارٹ پہلی سیریز دکھاتا ہے۔ اس کے ٹکڑے تھیم کے رنگ لیتے ہیں۔
 	A playful look: triangles and slanted fields in three bright colours on white.	شوخ اور دلچسپ انداز: سفید بیک گراؤنڈ پر تین چمکدار رنگوں میں تکونیں اور ترچھی پٹیاں۔
 	A pre-styled multiple-choice question slide.	پہلے سے اسٹائل شدہ ملٹی پل چوائس سوال کی سلائیڈ۔
 	A quiz	ایک کوئز
@@ -189,7 +190,6 @@
 	A title bar above two side-by-side content areas.	آمنے سامنے دو مواد والے حصوں کے اوپر عنوان بار۔
 	A tour of media, layers, motion and six question types	میڈیا، لیئرز، موشن اور چھ اقسام کے سوالات کا ٹور
 	A value	ایک ویلیو
-	A variable is true	ایک ویری ایبل true ہے
 	A vector graphic is moved and resized by its frame	ویکٹر گرافک اپنے فریم سے منتقل اور ری سائز ہوتا ہے
 	A whole number, both ends included, picked each time the trigger runs	ایک پورا نمبر، دونوں کنارے شامل، جو ہر بار ٹرگر چلنے پر چنا جاتا ہے
 	A window with a size	مقررہ سائز کی ونڈو
@@ -261,10 +261,7 @@
 	Add Try Again layer	دوبارہ کوشش کریں لیئر شامل کریں
 	Add a button	بٹن شامل کریں
 	Add a button to the last slide that completes the course	آخری سلائیڈ پر ایک بٹن شامل کریں جو کورس مکمل کرے
-	Add a chart with horizontal bars, for long category names.	لمبے زمرہ ناموں کے لیے افقی بارز والا چارٹ شامل کریں۔
-	Add a chart with upright bars to compare categories.	زمروں کا موازنہ کرنے کے لیے عمودی بارز والا چارٹ شامل کریں۔
 	Add a clickable link to open a web address or jump to a slide.	ویب ایڈریس کھولنے یا کسی سلائیڈ پر جمپ کرنے کے لیے کلک ہونے والا لنک شامل کریں۔
-	Add a column, bar, line or pie chart. Its numbers are in Properties.	کالم، بار، لائن یا پائی چارٹ شامل کریں۔ اس کے نمبر پراپرٹیز میں ہیں۔
 	Add a cue at the playhead that doesn't pause (for triggers)	پلے ہیڈ پر ایسا کیو شامل کریں جو پاز نہ کرے (ٹرگرز کے لیے)
 	Add a cue at the playhead that pauses the video there	پلے ہیڈ پر ایک کیو شامل کریں جو وہاں ویڈیو پاز کر دے
 	Add a fill or outline to see the glow.	چمک دیکھنے کے لیے فل یا آؤٹ لائن شامل کریں۔
@@ -273,10 +270,8 @@
 	Add a fill to see the glow.	چمک دیکھنے کے لیے فل شامل کریں۔
 	Add a fill to see the shadow.	سایہ دیکھنے کے لیے فل شامل کریں۔
 	Add a heading	سرخی شامل کریں
-	Add a language first	پہلے کوئی زبان شامل کریں
 	Add a layer to the current slide.	موجودہ سلائیڈ میں ایک لیئر شامل کریں۔
 	Add a layout under the selected master: it draws on top of the master and holds its own placeholders.	منتخب ماسٹر کے تحت ایک لے آؤٹ شامل کریں: یہ ماسٹر کے اوپر بنتا ہے اور اس کے اپنے پلیس ہولڈرز ہوتے ہیں۔
-	Add a line chart to show how values change.	قدروں کی تبدیلی دکھانے کے لیے لائن چارٹ شامل کریں۔
 	Add a link	لنک شامل کریں
 	Add a menu entry	مینو اندراج شامل کریں
 	Add a motion path on the Animations tab.	اینیمیشنز ٹیب پر موشن پاتھ شامل کریں۔
@@ -284,7 +279,6 @@
 	Add a picture or a video to the question slide	سوال کی سلائیڈ پر تصویر یا ویڈیو شامل کریں
 	Add a picture or an audio clip to this feedback layer	اس فیڈبیک لیئر میں تصویر یا آڈیو کلپ شامل کریں
 	Add a picture to the course first	پہلے کورس میں کوئی تصویر شامل کریں
-	Add a pie chart to show the parts of a whole.	کل کے حصے دکھانے کے لیے پائی چارٹ شامل کریں۔
 	Add a player button	پلیئر بٹن شامل کریں
 	Add a question	سوال شامل کریں
 	Add a question bank, or draw questions from one.	کوئسچن بینک شامل کریں، یا کسی بینک سے سوال نکالیں۔
@@ -315,7 +309,7 @@
 	Add at least one slide to the outline	آؤٹ لائن میں کم از کم ایک سلائیڈ شامل کریں
 	Add at least two terms to sort	ترتیب دینے کے لیے کم از کم دو اصطلاحات شامل کریں
 	Add captions from a WebVTT or SRT file.	WebVTT یا SRT فائل سے کیپشنز شامل کریں۔
-	Add category	زمرہ شامل کریں
+	Add category	کیٹیگری شامل کریں
 	Add colour	رنگ شامل کریں
 	Add comment	تبصرہ شامل کریں
 	Add cue	کیو شامل کریں
@@ -444,7 +438,7 @@
 	All or nothing	سب یا کچھ نہیں
 	All reviewers	تمام جائزہ لینے والے
 	All rounds	تمام راؤنڈز
-	All selected options are met	تمام منتخب آپشنز پورے ہو گئے
+	All rules required	تمام اصول ضروری ہیں
 	All shapes	تمام شکلیں
 	All slides ({total})	تمام سلائیڈز ({total})
 	All statuses	تمام حالتیں
@@ -501,6 +495,7 @@
 	An API endpoint	کوئی API اینڈ پوائنٹ
 	An editorial look: serif headings, warm paper, fine rules and wide margins.	ایڈیٹوریل انداز: سیرف ہیڈنگز، ہلکا گرم کاغذی رنگ، باریک لکیریں اور کھلے حاشیے۔
 	An empty slide with no placeholders.	بغیر کسی پلیس ہولڈر کے خالی سلائیڈ۔
+	An explicit Complete course trigger still reports immediately and overrides these rules.	براہ راست "کورس مکمل کریں" ٹرگر پھر بھی فوراً رپورٹ بھیجتا ہے اور ان اصولوں کو اوور رائیڈ کر دیتا ہے۔
 	An https:// address, a YouTube, Vimeo, or Google Drive link, or <iframe> embed code. Plays only in the published course (not on the editor canvas or in Preview).	کوئی https:// ایڈریس، YouTube، Vimeo یا Google Drive لنک، یا <iframe> ایمبیڈ کوڈ۔ یہ صرف پبلش شدہ کورس میں چلتا ہے (ایڈیٹر کینوس یا پری ویو میں نہیں)۔
 	An object inside a scrolling panel cannot be linked	اسکرولنگ پینل کے اندر موجود آبجیکٹ کو لنک نہیں کیا جا سکتا
 	An object with a 3-D look has no shadow inside	3-D لُک والے آبجیکٹ پر اندرونی سایہ نہیں ہوتا
@@ -523,12 +518,13 @@
 	Any	کوئی بھی
 	Any choice	کوئی بھی آپشن
 	Any of	ان میں سے کوئی
-	Any selected option is met	کوئی ایک منتخب آپشن پورا ہو گیا
+	Any rule completes	کوئی بھی ایک اصول کافی ہے
 	Any state	کوئی بھی اسٹیٹ
 	Any state change	کوئی بھی اسٹیٹ تبدیلی
 	Anywhere on slide	سلائیڈ پر کہیں بھی
 	Appear	ظاہر ہونا
 	Appearance	ظاہری شکل
+	Append a percent sign after each value.	ہر ویلیو کے بعد فیصد کا نشان (%) لگائیں۔
 	Append text	ٹیکسٹ آخر میں جوڑیں
 	Append {value} to {variable}	{value} کو {variable} کے آخر میں جوڑیں
 	Applies to the selected object.	منتخب آبجیکٹ پر لاگو ہوتا ہے۔
@@ -643,6 +639,7 @@
 	Autostart	آٹو اسٹارٹ
 	Available in the desktop app	ڈیسک ٹاپ ایپ میں دستیاب ہے
 	Awards a printable completion certificate.	پرنٹ ہونے والا تکمیل سرٹیفکیٹ دیتا ہے۔
+	Axes	ایکسس
 	B	B
 	BCP 47, for example fr or pt-BR	BCP 47، مثلاً ur، fr یا pt-BR
 	BRIDGE-WARNING	BRIDGE-WARNING
@@ -664,9 +661,9 @@
 	Bank	بینک
 	Bank slides	بینک سلائیڈز
 	Bar	بار
+	Bar chart	بار چارٹ
 	Bar fill	بار کا فل
 	Bar text	بار کا ٹیکسٹ
-	Bars from left to right, with room for long names.	بائیں سے دائیں بارز، لمبے ناموں کے لیے جگہ کے ساتھ۔
 	Base	بیس
 	Base URL	بیس URL
 	Base layer	بیس لیئر
@@ -818,11 +815,12 @@
 	Captions…	کیپشنز…
 	Card	کارڈ
 	Case sensitive	بڑے چھوٹے حروف کا فرق
-	Category {number}	زمرہ {number}
+	Category	کیٹیگری
+	Category axis	کیٹیگری ایکسس
+	Category {n}	کیٹیگری {n}
 	Cell	سیل
 	Cell Margins	سیل حاشیے
 	Cell Size	سیل سائز
-	Cells past 100 categories or 12 series were left out.	100 زمروں یا 12 سیریز سے آگے کے سیل چھوڑ دیے گئے۔
 	Cent	سینٹ
 	Center	مرکز
 	Center Vertically	عمودی درمیان کریں
@@ -873,6 +871,9 @@
 	Chart	چارٹ
 	Chart Tools	چارٹ ٹولز
 	Chart Type	چارٹ کی قسم
+	Chart data	چارٹ ڈیٹا
+	Chart type	چارٹ کی قسم
+	Charts can't be flipped.	چارٹ کو پلٹا نہیں جا سکتا۔
 	Chat only — this panel never edits your course. Use Connect an AI Agent… for automated edits.	صرف چیٹ — یہ پینل آپ کے کورس میں کوئی تبدیلی نہیں کرتا۔ خودکار ایڈیٹنگ کے لیے AI ایجنٹ کنیکٹ کریں… استعمال کریں۔
 	Check "Include technical details" above to preview or share them	پری ویو یا شیئر کرنے کے لیے اوپر "تکنیکی تفصیلات شامل کریں" پر ٹک لگائیں
 	Check Course	کورس چیک کریں
@@ -949,6 +950,7 @@
 	Choose each place from a list	ہر جگہ فہرست سے منتخب کریں
 	Choose file…	فائل چنیں…
 	Choose folder…	فولڈر چنیں…
+	Choose how values and axis ticks are formatted.	منتخب کریں کہ ویلیوز اور ایکسس کے نمبر کیسے دکھیں۔
 	Choose image…	تصویر منتخب کریں…
 	Choose or create heading and body font pairs for this theme.	اس تھیم کے لیے ہیڈنگ اور باڈی فونٹ کے جوڑے چنیں یا بنائیں۔
 	Choose or customise the colour palette for this theme.	اس تھیم کا کلر پیلیٹ چنیں یا کسٹمائز کریں۔
@@ -969,6 +971,7 @@
 	Choose the object to drag	ڈریگ کرنے کے لیے آبجیکٹ چنیں
 	Choose when the learner sees playback controls on this video.	چنیں کہ لرنر کو اس ویڈیو پر پلے بیک کنٹرولز کب نظر آئیں۔
 	Choose where each drag item belongs.	چنیں کہ ہر ڈریگ آئٹم کہاں جائے گا۔
+	Choose where the legend appears, or hide it.	منتخب کریں کہ لیجنڈ کہاں دکھے، یا اسے چھپا دیں۔
 	Choose whether points are awarded by question or by choice.	چنیں کہ پوائنٹس سوال کے حساب سے ملیں گے یا آپشن کے حساب سے۔
 	Choose whether the question shows feedback by question, choice, or none.	چنیں کہ سوال کا فیڈبیک سوال کے حساب سے، آپشن کے حساب سے دکھے یا بالکل نہ دکھے۔
 	Choose whether the video plays automatically or when clicked.	چنیں کہ ویڈیو خودکار چلے یا کلک کرنے پر۔
@@ -985,6 +988,7 @@
 	Claude Desktop	Claude Desktop
 	Clear	کلیئر کریں
 	Clear Formatting	فارمیٹنگ کلیئر کریں
+	Clear background	بیک گراؤنڈ کلیئر کریں
 	Clear filter	فلٹر کلیئر کریں
 	Clear filters	فلٹرز کلیئر کریں
 	Clear text formatting	ٹیکسٹ فارمیٹنگ کلیئر کریں
@@ -1012,6 +1016,7 @@
 	Click to select the referenced slide and object	متعلقہ سلائیڈ اور آبجیکٹ منتخب کرنے کے لیے کلک کریں
 	Click to show it, double-click to edit it	دکھانے کے لیے کلک کریں، ایڈٹ کرنے کے لیے ڈبل کلک کریں
 	Click to view error history	خرابی کی ہسٹری دیکھنے کے لیے کلک کریں
+	Clicked Next: Next is locked until all videos on this slide are watched.	اگلا پر کلک کیا: اس سلائیڈ کی تمام ویڈیوز دیکھے جانے تک اگلا لاک ہے۔
 	Clicked Next: Next is locked.	اگلا پر کلک کیا: اگلا لاک ہے۔
 	Clicked Previous: Previous is locked.	پچھلا پر کلک کیا: پچھلا لاک ہے۔
 	Clip	کلپ
@@ -1077,6 +1082,7 @@
 	Colours and fonts only	صرف رنگ اور فونٹس
 	Colours and fonts only brings no templates	صرف رنگ اور فونٹس میں کوئی ٹیمپلیٹس نہیں آتے
 	Column	کالم
+	Column chart	کالم چارٹ
 	Column gap	کالم کا فاصلہ
 	Column width	کالم کی چوڑائی
 	Columns	کالم
@@ -1109,12 +1115,11 @@
 	Complete course and Submit results triggers always report to the LMS.	"کورس مکمل کریں" اور "نتائج جمع کرائیں" ٹرگرز ہمیشہ LMS کو رپورٹ کرتے ہیں۔
 	Complete course with status {status}	کورس کو "{status}" کی حالت کے ساتھ مکمل کریں
 	Complete it when all slides are viewed	تمام سلائیڈز دیکھنے پر مکمل کریں
-	Complete the course when	کورس مکمل کریں جب
 	Completed	مکمل
 	Completed / Failed	مکمل / فیل
 	Completed / Incomplete	مکمل / نامکمل
-	CompletedOrPassed	CompletedOrPassed
 	Completion	تکمیل
+	Completion rules	تکمیل کے اصول
 	Completion triggers are always active	تکمیل کے ٹرگرز ہمیشہ فعال رہتے ہیں
 	Component	کمپوننٹ
 	Component saved	کمپوننٹ سیو ہو گیا
@@ -1194,6 +1199,7 @@
 	Correct1	درست1
 	Could not add the recording to the slide.	ریکارڈنگ سلائیڈ پر شامل نہیں ہو سکی۔
 	Could not allocate temporary video file.	عارضی ویڈیو فائل کے لیے جگہ نہیں مل سکی۔
+	Could not apply chart data.	چارٹ ڈیٹا لاگو نہیں ہو سکا۔
 	Could not apply edit: {reason}	تبدیلی لاگو نہیں ہو سکی: {reason}
 	Could not apply the bullets. Check the values.	بلٹس لاگو نہیں ہو سکے۔ ویلیوز چیک کریں۔
 	Could not clear captions.	کیپشنز کلیئر نہیں ہو سکے۔
@@ -1287,7 +1293,6 @@
 	CourseCraft could not read your saved settings, so it kept what it could and set the rest to their defaults. Automation is turned off.	CourseCraft آپ کی سیو کی گئی سیٹنگز نہیں پڑھ سکا، اس لیے جو ممکن تھا وہ برقرار رکھا اور باقی ڈیفالٹ پر سیٹ کر دیے۔ آٹومیشن بند کر دی گئی ہے۔
 	CourseCraft could not read your saved settings, so it kept what it could and set the rest to their defaults. Automation is turned off. The damaged file was kept as {path}.	CourseCraft آپ کی سیو کی گئی سیٹنگز نہیں پڑھ سکا، اس لیے جو ممکن تھا وہ برقرار رکھا اور باقی ڈیفالٹ پر سیٹ کر دیے۔ آٹومیشن بند کر دی گئی ہے۔ خراب فائل {path} کے طور پر محفوظ رکھی گئی۔
 	CourseCraft could not use this theme pack. Nothing was changed.	CourseCraft یہ تھیم پیک استعمال نہیں کر سکا۔ کوئی تبدیلی نہیں کی گئی۔
-	CourseCraft fills the exported XLIFF for you. Nothing changes until Apply, and Apply is the normal translation import.	CourseCraft آپ کے لیے ایکسپورٹ کی گئی XLIFF فائل بھر دیتا ہے۔ "لاگو کریں" دبانے تک کچھ نہیں بدلتا، اور لاگو کرنا عام ترجمہ امپورٹ جیسا ہی ہے۔
 	CourseCraft included the full {family} font because it could not create a subset.	CourseCraft نے پورا {family} فونٹ شامل کیا کیونکہ سب سیٹ نہیں بن سکا۔
 	CourseCraft included the full {family} font to preserve text shaping.	CourseCraft نے ٹیکسٹ کی بناوٹ برقرار رکھنے کے لیے پورا {family} فونٹ شامل کیا۔
 	CourseCraft objects	CourseCraft آبجیکٹس
@@ -1413,6 +1418,7 @@
 	Delete Captions	کیپشنز ڈیلیٹ کریں
 	Delete Column	کالم ڈیلیٹ کریں
 	Delete Row	قطار ڈیلیٹ کریں
+	Delete category	کیٹیگری ڈیلیٹ کریں
 	Delete column	کالم ڈیلیٹ کریں
 	Delete comment	تبصرہ ڈیلیٹ کریں
 	Delete component	کمپوننٹ ڈیلیٹ کریں
@@ -1435,6 +1441,7 @@
 	Delete scene	سین ڈیلیٹ کریں
 	Delete selected objects or the selected part of a clip	منتخب آبجیکٹس یا کلپ کا منتخب حصہ ڈیلیٹ کریں
 	Delete selection	سلیکشن ڈیلیٹ کریں
+	Delete series	سیریز ڈیلیٹ کریں
 	Delete slide	سلائیڈ ڈیلیٹ کریں
 	Delete state	اسٹیٹ ڈیلیٹ کریں
 	Delete state item	اسٹیٹ آئٹم ڈیلیٹ کریں
@@ -1512,6 +1519,13 @@
 	Dismiss	بند کریں
 	Display	ڈسپلے
 	Display and scoring	ڈسپلے اور اسکورنگ
+	Display the chart as a doughnut chart.	چارٹ کو ڈونٹ چارٹ کے طور پر دکھائیں۔
+	Display the chart as a pie chart.	چارٹ کو پائی چارٹ کے طور پر دکھائیں۔
+	Display the chart as horizontal clustered bars.	چارٹ کو افقی کلسٹرڈ بارز کے طور پر دکھائیں۔
+	Display the chart as horizontal stacked bars.	چارٹ کو افقی اسٹیکڈ بارز کے طور پر دکھائیں۔
+	Display the chart as lines with markers.	چارٹ کو مارکرز والی لائن کے طور پر دکھائیں۔
+	Display the chart as vertical clustered columns.	چارٹ کو عمودی کلسٹرڈ کالمز کے طور پر دکھائیں۔
+	Display the chart as vertical stacked columns.	چارٹ کو عمودی اسٹیکڈ کالمز کے طور پر دکھائیں۔
 	Displays quiz score, pass/fail status, and review controls.	کوئز کا اسکور، پاس/فیل حالت اور جائزے کے کنٹرولز دکھاتا ہے۔
 	Dissolve	ڈیزالو
 	Dissolve in	ڈیزالو ان
@@ -1553,6 +1567,7 @@
 	Double vertical line arrow	عمودی دو طرفہ لائن تیر
 	Double wave	دوہری لہر
 	Double-bent line callout	دوہری مڑی لائن کال آؤٹ
+	Doughnut chart	ڈونٹ چارٹ
 	Down	ڈاؤن
 	Down arrow	نیچے تیر
 	Down arrow callout	نیچے تیر کال آؤٹ
@@ -1597,6 +1612,7 @@
 	Draw an invisible clickable area on the slide.	سلائیڈ پر چھپا ہوا، کلک ہونے والا حصہ بنائیں۔
 	Draw an oval invisible clickable hotspot.	اوول شکل کا چھپا ہوا، کلک ہونے والا ہاٹ اسپاٹ بنائیں۔
 	Draw borders	بارڈرز بنائیں
+	Draw distinct patterns on bars to help people who cannot tell the colours apart.	بارز پر الگ الگ پیٹرن بنائیں تاکہ جنہیں رنگ پہچاننے میں مشکل ہو انہیں آسانی رہے۔
 	Draw edges on the selected cell, or on the whole table, with the pen.	پین سے منتخب سیل یا پورے ٹیبل پر کنارے بنائیں۔
 	Draw from this bank	اس بینک سے ڈرا کریں
 	Draw group	قرعہ اندازی گروپ
@@ -1642,7 +1658,7 @@
 	Ease out	ایز آؤٹ
 	Easing	ایزنگ
 	Edit	ایڈٹ
-	Edit Data	ڈیٹا ایڈٹ کریں
+	Edit Data…	ڈیٹا ایڈٹ کریں…
 	Edit Layout	لے آؤٹ ایڈٹ کریں
 	Edit Master	ماسٹر ایڈٹ کریں
 	Edit Points	پوائنٹس ایڈٹ کریں
@@ -1655,6 +1671,7 @@
 	Edit a player button	پلیئر بٹن ایڈٹ کریں
 	Edit audio…	آڈیو ایڈٹ کریں…
 	Edit cue point	کیو پوائنٹ ایڈٹ کریں
+	Edit data…	ڈیٹا ایڈٹ کریں…
 	Edit glossary entry	گلاسری انٹری ایڈٹ کریں
 	Edit hotspot	ہاٹ اسپاٹ ایڈٹ کریں
 	Edit original	اصل ایڈٹ کریں
@@ -1689,6 +1706,7 @@
 	Elastic	ایلاسٹک
 	Elbow	ایلبو
 	Elbow connector	ایلبو کنیکٹر
+	Elements	اجزاء
 	ElevenLabs	ElevenLabs
 	Ellipse	بیضوی
 	Ellipsis	تین نقطے
@@ -1718,6 +1736,8 @@
 	Endpoint URL	اینڈ پوائنٹ URL
 	Enter a duration from 0.1 to 86400 seconds	0.1 سے 86400 سیکنڈز کے درمیان دورانیہ لکھیں
 	Enter a layer name	لیئر کا نام لکھیں
+	Enter a number or leave blank for Auto	نمبر لکھیں یا "خودکار" کے لیے خالی چھوڑ دیں
+	Enter a number or leave blank for a gap	نمبر لکھیں یا گیپ کے لیے خالی چھوڑ دیں
 	Enter a prompt first	پہلے کوئی پرامپٹ لکھیں
 	Enter a state name	اسٹیٹ کا نام لکھیں
 	Enter a unique variable name	کوئی منفرد ویری ایبل نام لکھیں
@@ -1795,7 +1815,7 @@
 	Expand scenes	سینز کھولیں
 	Expand section	سیکشن پھیلائیں
 	Expand weights for {family}	{family} کے ویٹس پھیلائیں
-	Expected slide '{expected_slide}', got '{restored_slide}' (variables match: {variables_match}, answers match: {answers_match}).	متوقع سلائیڈ '{expected_slide}' تھی، لیکن '{restored_slide}' ملی (ویری ایبلز ملتے ہیں: {variables_match}، جوابات ملتے ہیں: {answers_match})۔
+	Expected slide '{expected_slide}', got '{restored_slide}' (variables match: {variables_match}, answers match: {answers_match}, held quiz match: {held_quiz_match}, all reported match: {all_reported_match}).	متوقع سلائیڈ '{expected_slide}'، ملی '{restored_slide}' (ویری ایبلز میچ: {variables_match}، جوابات میچ: {answers_match}، روکا گیا کوئز میچ: {held_quiz_match}، تمام رپورٹ میچ: {all_reported_match})۔
 	Explore an example	ایک مثال دیکھیں
 	Explore built-in sample courses	بلٹ ان نمونہ کورسز دیکھیں
 	Explosion 1	دھماکہ 1
@@ -1804,7 +1824,6 @@
 	Export Audio	آڈیو ایکسپورٹ کریں
 	Export Captions	کیپشنز ایکسپورٹ کریں
 	Export Picture…	تصویر ایکسپورٹ کریں…
-	Export Translation…	ترجمہ ایکسپورٹ کریں…
 	Export Video	ویڈیو ایکسپورٹ کریں
 	Export as SRT (.srt)	SRT (.srt) کے طور پر ایکسپورٹ کریں
 	Export as WebVTT (.vtt)	WebVTT (.vtt) کے طور پر ایکسپورٹ کریں
@@ -1814,7 +1833,6 @@
 	Export player settings	پلیئر سیٹنگز ایکسپورٹ کریں
 	Export review comments	جائزے کے تبصرے ایکسپورٹ کریں
 	Export translation	ترجمہ ایکسپورٹ کریں
-	Export translation…	ترجمہ ایکسپورٹ کریں…
 	Export video	ویڈیو ایکسپورٹ کریں
 	Exporting video: slide {current} of {total}	ویڈیو ایکسپورٹ ہو رہی ہے: {total} میں سے سلائیڈ {current}
 	Export…	ایکسپورٹ…
@@ -1928,6 +1946,7 @@
 	Fix colours…	رنگ درست کریں…
 	Fix hard-to-read colours	مشکل سے پڑھے جانے والے رنگ درست کریں
 	Fix hard-to-read colours…	مشکل سے پڑھے جانے والے رنگ درست کریں…
+	Fix invalid numbers before applying	لاگو کرنے سے پہلے غلط نمبر درست کریں
 	Fix the first one	پہلا والا ٹھیک کریں
 	Fix the problems above first	پہلے اوپر والے مسائل حل کریں
 	Fix the problems listed above first	پہلے اوپر دیے گئے مسائل حل کریں
@@ -1989,6 +2008,7 @@
 	Format Painter	فارمیٹ پینٹر
 	Format button icon	بٹن آئیکن فارمیٹ کریں
 	Format icon	آئیکن فارمیٹ کریں
+	Format numbers automatically based on their size.	نمبر کی مقدار کے مطابق خودکار فارمیٹ کریں۔
 	Format painter	فارمیٹ پینٹر
 	Format table cells	ٹیبل سیلز فارمیٹ کریں
 	Format the first row as a header.	پہلی قطار کو ہیڈر کے طور پر فارمیٹ کریں۔
@@ -2128,6 +2148,7 @@
 	Height	اونچائی
 	Help	مدد
 	Help action button	مدد ایکشن بٹن
+	Helps people who cannot tell the colours apart	جنہیں رنگ پہچاننے میں مشکل ہو ان کی مدد کرتا ہے
 	Heptagon	ہیپٹاگون
 	Hex	Hex
 	Hexagon	ہیکساگون
@@ -2150,6 +2171,7 @@
 	Hide on phones	فونز پر چھپائیں
 	Hide other layers	دوسری لیئرز چھپائیں
 	Hide placeholder	پلیس ہولڈر چھپائیں
+	Hide the chart legend.	چارٹ کا لیجنڈ چھپائیں۔
 	Hide them	انہیں چھپائیں
 	Hide this layer	یہ لیئر چھپائیں
 	Hide while this layer shows	یہ لیئر دکھتے وقت چھپائیں
@@ -2192,6 +2214,7 @@
 	How this slide comes in.	یہ سلائیڈ کیسے آتی ہے۔
 	How to install	انسٹال کرنے کا طریقہ
 	How to rewrite the selected text	منتخب ٹیکسٹ کو کیسے دوبارہ لکھنا ہے
+	How values appear on the chart	چارٹ پر ویلیوز کیسے دکھیں
 	Hue	ہیو
 	Hyperlink	ہائپر لنک
 	Hyperlink…	ہائپر لنک…
@@ -2225,7 +2248,6 @@
 	Import Player…	پلیئر امپورٹ کریں…
 	Import PowerPoint (.pptx) file	PowerPoint (.pptx) فائل امپورٹ کریں
 	Import PowerPoint…	PowerPoint امپورٹ کریں…
-	Import Translation…	ترجمہ امپورٹ کریں…
 	Import an existing SCORM package as a new project.	موجودہ SCORM پیکج کو نئے پروجیکٹ کے طور پر امپورٹ کریں۔
 	Import anyway	پھر بھی امپورٹ کریں
 	Import feedback…	فیڈبیک امپورٹ کریں…
@@ -2241,7 +2263,6 @@
 	Import slides, questions, or packages from another source.	کسی دوسرے سورس سے سلائیڈز، سوالات یا پیکجز امپورٹ کریں۔
 	Import this file into a course in your LMS, as a Common Cartridge.	اس فائل کو اپنے LMS کے کسی کورس میں Common Cartridge کے طور پر امپورٹ کریں۔
 	Import translation	ترجمہ امپورٹ کریں
-	Import translation…	ترجمہ امپورٹ کریں…
 	Import/	امپورٹ/
 	Imported player settings (player, theme, labels)	پلیئر سیٹنگز امپورٹ ہو گئیں (پلیئر، تھیم، لیبلز)
 	Imported player settings; skipped: {items}	پلیئر سیٹنگز امپورٹ ہو گئیں؛ چھوڑ دیے گئے: {items}
@@ -2312,14 +2333,19 @@
 	Insert a checkbox control for learner selections.	لرنر کے انتخاب کے لیے چیک باکس کنٹرول انسرٹ کریں۔
 	Insert a completion certificate slide for learners.	لرنرز کے لیے تکمیل سرٹیفکیٹ سلائیڈ انسرٹ کریں۔
 	Insert a content placeholder onto the selected layout.	منتخب لے آؤٹ پر مواد پلیس ہولڈر انسرٹ کریں۔
+	Insert a doughnut chart showing share of a whole.	مکمل میں ہر حصے کا تناسب دکھانے کے لیے ڈونٹ چارٹ انسرٹ کریں۔
 	Insert a general content placeholder onto the master layout.	ماسٹر لے آؤٹ پر عام مواد پلیس ہولڈر انسرٹ کریں۔
+	Insert a horizontal clustered bar chart.	افقی کلسٹرڈ بار چارٹ انسرٹ کریں۔
+	Insert a horizontal stacked bar chart.	افقی اسٹیکڈ بار چارٹ انسرٹ کریں۔
 	Insert a learner input control such as text entry, checkbox, or radio.	لرنر ان پٹ کنٹرول انسرٹ کریں جیسے ٹیکسٹ انٹری، چیک باکس یا ریڈیو۔
+	Insert a line chart with markers.	مارکرز والا لائن چارٹ انسرٹ کریں۔
 	Insert a new column to the left of the selected cell.	منتخب سیل کے بائیں طرف نیا کالم انسرٹ کریں۔
 	Insert a new column to the right of the selected cell.	منتخب سیل کے دائیں طرف نیا کالم انسرٹ کریں۔
 	Insert a new row above the selected cell.	منتخب سیل کے اوپر نئی قطار انسرٹ کریں۔
 	Insert a new row below the selected cell.	منتخب سیل کے نیچے نئی قطار انسرٹ کریں۔
 	Insert a picture from a file.	فائل سے تصویر انسرٹ کریں۔
 	Insert a picture placeholder onto the master layout.	ماسٹر لے آؤٹ پر تصویر پلیس ہولڈر انسرٹ کریں۔
+	Insert a pie chart showing share of a whole.	مکمل میں ہر حصے کا تناسب دکھانے کے لیے پائی چارٹ انسرٹ کریں۔
 	Insert a results slide to score and report quiz performance.	کوئز کی کارکردگی کا اسکور اور رپورٹ دینے کے لیے نتائج کی سلائیڈ انسرٹ کریں۔
 	Insert a rotary dial bound to a numeric variable.	نمبر ویری ایبل سے جڑا ہوا گھومنے والا ڈائل انسرٹ کریں۔
 	Insert a scrollable container for tall content.	لمبے مواد کے لیے اسکرول ہونے والا کنٹینر انسرٹ کریں۔
@@ -2332,6 +2358,8 @@
 	Insert a text placeholder onto the master layout.	ماسٹر لے آؤٹ پر ٹیکسٹ پلیس ہولڈر انسرٹ کریں۔
 	Insert a variable reference. It shows the variable's value in the preview and the player.	ویری ایبل ریفرنس انسرٹ کریں۔ یہ پری ویو اور پلیئر میں ویری ایبل کی ویلیو دکھاتا ہے۔
 	Insert a vector icon from the Material Design icon library.	Material Design آئیکن لائبریری سے ویکٹر آئیکن انسرٹ کریں۔
+	Insert a vertical clustered column chart.	عمودی کلسٹرڈ کالم چارٹ انسرٹ کریں۔
+	Insert a vertical stacked column chart.	عمودی اسٹیکڈ کالم چارٹ انسرٹ کریں۔
 	Insert a video file from your computer onto the slide.	اپنے کمپیوٹر سے ویڈیو فائل سلائیڈ پر انسرٹ کریں۔
 	Insert a video from a file, website, or the media library.	فائل، ویب سائٹ یا میڈیا لائبریری سے ویڈیو انسرٹ کریں۔
 	Insert a video from the course media library.	کورس میڈیا لائبریری سے ویڈیو انسرٹ کریں۔
@@ -2342,6 +2370,7 @@
 	Insert an audio clip from the course media library.	کورس میڈیا لائبریری سے آڈیو کلپ انسرٹ کریں۔
 	Insert an audio file from your computer onto the slide.	اپنے کمپیوٹر سے آڈیو فائل سلائیڈ پر انسرٹ کریں۔
 	Insert an audio or video clip on this slide first	پہلے اس سلائیڈ پر کوئی آڈیو یا ویڈیو کلپ شامل کریں
+	Insert an editable data chart onto the slide.	سلائیڈ پر ایڈٹ کیا جا سکنے والا ڈیٹا چارٹ انسرٹ کریں۔
 	Insert an image file from your computer onto the slide.	اپنے کمپیوٹر سے تصویر فائل سلائیڈ پر انسرٹ کریں۔
 	Insert an image from the course media library.	کورس میڈیا لائبریری سے تصویر انسرٹ کریں۔
 	Insert an interactive callout marker with a pop-up label.	پاپ اپ لیبل کے ساتھ انٹرایکٹو کال آؤٹ مارکر انسرٹ کریں۔
@@ -2352,6 +2381,7 @@
 	Insert below	نیچے انسرٹ کریں
 	Insert blank	خالی جگہ انسرٹ کریں
 	Insert button	بٹن انسرٹ کریں
+	Insert chart	چارٹ انسرٹ کریں
 	Insert component	کمپوننٹ انسرٹ کریں
 	Insert copy	کاپی انسرٹ کریں
 	Insert dynamic tokens showing the current slide and total count.	موجودہ سلائیڈ اور کل تعداد دکھانے والے ڈائنامک ٹوکنز انسرٹ کریں۔
@@ -2402,6 +2432,7 @@
 	Installed, not connected	انسٹال ہے، کنیکٹ نہیں
 	Instant	فوری
 	Instant print	فوری پرنٹ
+	Integer	مکمل نمبر
 	Inter	Inter
 	Inter is always available. Add a .ttf or .otf to use its family in the course.	Inter ہمیشہ دستیاب ہے۔ کورس میں اس کی فونٹ فیملی استعمال کرنے کے لیے .ttf یا .otf فائل شامل کریں۔
 	Interact with the preview to see why triggers run or skip.	ٹرگرز کیوں چلتے یا چھوٹتے ہیں یہ دیکھنے کے لیے پری ویو استعمال کریں۔
@@ -2484,11 +2515,9 @@
 	Label	لیبل
 	Label position	لیبل کی پوزیشن
 	Label width	لیبل کی چوڑائی
-	Labels	لیبلز
 	Lagoon	لگون
 	Language	زبان
 	Languages	زبانیں
-	Languages…	زبانیں…
 	Laptop	لیپ ٹاپ
 	Large download and slower; rough word times that the helper then sharpens.	بڑا ڈاؤن لوڈ اور قدرے سست؛ الفاظ کی اندازاً ٹائمنگ دیتا ہے جسے ہیلپر مزید درست کرتا ہے۔
 	Large download; fast for its size, with rough word times the helper sharpens.	بڑا ڈاؤن لوڈ؛ اپنے سائز کے لحاظ سے تیز، الفاظ کی اندازاً ٹائمنگ کے ساتھ جسے ہیلپر درست کرتا ہے۔
@@ -2539,6 +2568,7 @@
 	Learners can open any slide from the menu.	لرنرز مینو سے کوئی بھی سلائیڈ کھول سکتے ہیں۔
 	Learners can open the slides they have already seen.	لرنرز صرف وہی سلائیڈز کھول سکتے ہیں جو وہ پہلے دیکھ چکے ہیں۔
 	Learners can play the slide slower or faster.	لرنرز سلائیڈ کو سست یا تیز چلا سکتے ہیں۔
+	Learners can still pick another slide in the menu. Set navigation to Restricted to prevent this.	لرنرز اب بھی مینو سے کوئی دوسری سلائیڈ چن سکتے ہیں۔ اسے روکنے کے لیے نیویگیشن کو "محدود" پر سیٹ کریں۔
 	Learners click {picture}; edit the regions in the Question panel.	لرنرز {picture} پر کلک کرتے ہیں؛ حصوں کو سوال پینل میں ایڈٹ کریں۔
 	Learners type their own answer. It is not graded.	لرنرز اپنا جواب خود لکھتے ہیں۔ اس کی گریڈنگ نہیں ہوتی۔
 	Learners without {family} will see Inter.	جن لرنرز کے پاس {family} نہیں ہو گا انہیں Inter نظر آئے گا۔
@@ -2597,13 +2627,13 @@
 	Line	لائن
 	Line Spacing	لائن اسپیسنگ
 	Line callout	لائن کال آؤٹ
+	Line chart	لائن چارٹ
 	Line ends	لائن کے سرے
 	Line fill	لائن کا فل
 	Linear	لینیئر
 	Linear Lesson	ترتیب وار سبق
 	Linear gradient	لینیئر گریڈینٹ
 	Lines	لائنیں
-	Lines, to show change over time.	لائنیں، وقت کے ساتھ تبدیلی دکھانے کے لیے۔
 	Link	لنک
 	Link Selected	منتخب لنک کریں
 	Link in “{name}”	“{name}” میں لنک
@@ -2738,7 +2768,9 @@
 	Maximum 40 bank words reached	زیادہ سے زیادہ 40 بینک الفاظ پورے ہو گئے
 	Maximum 50 answers reached	زیادہ سے زیادہ 50 جوابات پورے ہو گئے
 	Maximum cue limit reached	کیوز کی زیادہ سے زیادہ حد پوری ہو گئی
+	Maximum number of categories reached	کیٹیگریز کی زیادہ سے زیادہ حد پوری ہو گئی
 	Maximum number of options reached	آپشنز کی زیادہ سے زیادہ تعداد پوری ہو گئی
+	Maximum number of series reached	سیریز کی زیادہ سے زیادہ حد پوری ہو گئی
 	Maximum of {max} cues reached.	زیادہ سے زیادہ {max} کیوز کی حد پوری ہو گئی۔
 	Meadow	میڈو
 	Medal	میڈل
@@ -2783,6 +2815,7 @@
 	Milliseconds the learner has spent in the current scene this session.	اس سیشن میں لرنر نے موجودہ سین میں کتنے ملی سیکنڈز گزارے ہیں۔
 	Milliseconds the learner has spent on the current slide this session, over all visits.	اس سیشن میں لرنر نے موجودہ سلائیڈ پر تمام وزٹس ملا کر کتنے ملی سیکنڈز گزارے ہیں۔
 	Min	کم سے کم
+	Min must be smaller than Max	کم سے کم ویلیو زیادہ سے زیادہ سے چھوٹی ہونی چاہیے
 	Minus	منفی
 	Minutes and seconds, from milliseconds (01:15)	منٹ اور سیکنڈ، ملی سیکنڈ سے (01:15)
 	Missing column: {column}	غائب کالم: {column}
@@ -2790,6 +2823,7 @@
 	Missing media: {src}	غائب میڈیا: {src}
 	Missing object	غائب آبجیکٹ
 	Missing slide ({id})	غائب سلائیڈ ({id})
+	Missing target	ترجمہ موجود نہیں
 	Missing target — click to choose a valid one	ٹارگٹ غائب ہے — درست چننے کے لیے کلک کریں
 	Mixed	مکسڈ
 	Mixed values	ملی جلی ویلیوز
@@ -2828,6 +2862,8 @@
 	Move back to start	شروع پر واپس جائیں
 	Move backward	پیچھے منتقل کریں
 	Move before the jump	جمپ سے پہلے منتقل کریں
+	Move category down	کیٹیگری نیچے منتقل کریں
+	Move category up	کیٹیگری اوپر منتقل کریں
 	Move colour down	رنگ نیچے منتقل کریں
 	Move colour up	رنگ اوپر منتقل کریں
 	Move down	نیچے منتقل کریں
@@ -2844,6 +2880,8 @@
 	Move out a level	ایک درجہ باہر لے جائیں
 	Move resource	ریسورس منتقل کریں
 	Move right	دائیں منتقل کریں
+	Move series earlier	سیریز پہلے منتقل کریں
+	Move series later	سیریز بعد میں منتقل کریں
 	Move slide	سلائیڈ منتقل کریں
 	Move slide to bank	سلائیڈ بینک میں منتقل کریں
 	Move the playhead inside the clip, not at its end	پلے ہیڈ کو کلپ کے اندر لائیں، اس کے آخر پر نہیں
@@ -3047,6 +3085,8 @@
 	No recolour	کوئی ری کلر نہیں
 	No removed parts. Use Split at playhead on the timeline, then Remove, to cut this clip.	کوئی ہٹایا گیا حصہ نہیں۔ اس کلپ کو کاٹنے کے لیے ٹائم لائن پر "پلے ہیڈ پر اسپلٹ کریں"، پھر "ہٹائیں" استعمال کریں۔
 	No row matches the filter.	کوئی قطار فلٹر سے میل نہیں کھاتی۔
+	No rows found to paste	پیسٹ کرنے کے لیے کوئی قطار نہیں ملی
+	No rules selected.	کوئی اصول منتخب نہیں ہے۔
 	No saved templates yet.	ابھی کوئی سیو کیے گئے ٹیمپلیٹس نہیں ہیں۔
 	No scenes yet.	ابھی کوئی سین نہیں ہے۔
 	No selection groups on this layer yet	اس لیئر پر ابھی کوئی سلیکشن گروپ نہیں ہے
@@ -3062,6 +3102,7 @@
 	No target (distractor)	کوئی ٹارگٹ نہیں (غلط آپشن)
 	No text found to summarize.	خلاصہ بنانے کے لیے کوئی ٹیکسٹ نہیں ملا۔
 	No text on this slide to sync.	اس سلائیڈ پر سنک کرنے کے لیے کوئی ٹیکسٹ نہیں ہے۔
+	No title	بغیر عنوان
 	No transcript is available for this clip.	اس کلپ کے لیے کوئی ٹرانسکرپٹ دستیاب نہیں ہے۔
 	No transcription model is installed yet.	ابھی کوئی ٹرانسکرپشن ماڈل انسٹال نہیں ہے۔
 	No triggers match the filter.	فلٹر سے کوئی ٹرگر نہیں ملا۔
@@ -3086,7 +3127,6 @@
 	Normal arrow	نارمل تیر
 	Not	نہیں (Not)
 	Not a mistake?	غلطی نہیں ہے؟
-	Not a number	نمبر نہیں
 	Not allowed	اجازت نہیں
 	Not available here	یہاں دستیاب نہیں
 	Not available in Feedback Layouts	فیڈبیک لے آؤٹس میں دستیاب نہیں
@@ -3131,6 +3171,7 @@
 	Now	ابھی
 	Nudge / move clip parts (Shift: larger)	کلپ کے حصے ہلکا سرکائیں / منتقل کریں (Shift: زیادہ)
 	Number	نمبر
+	Number Format	نمبر فارمیٹ
 	Number format	نمبر فارمیٹ
 	Number of questions	سوالات کی تعداد
 	Number options	نمبر آپشنز
@@ -3252,6 +3293,7 @@
 	Open the AI chat panel to work with a connected agent.	کنیکٹ شدہ ایجنٹ کے ساتھ کام کرنے کے لیے AI چیٹ پینل کھولیں۔
 	Open the CourseCraft repository on GitHub.	GitHub پر CourseCraft ریپوزٹری کھولیں۔
 	Open the CourseCraft user guide.	CourseCraft یوزر گائیڈ کھولیں۔
+	Open the data grid to edit categories, series and values.	کیٹیگریز، سیریز اور ویلیوز ایڈٹ کرنے کے لیے ڈیٹا گرڈ کھولیں۔
 	Open the question's choices, feedback and scoring.	سوال کے آپشنز، فیڈبیک اور اسکورنگ کھولیں۔
 	Open the side panels used last time	پچھلی بار استعمال ہوئے سائیڈ پینلز کھولیں
 	Open the slide's notes in the Notes panel	نوٹس پینل میں سلائیڈ کے نوٹس کھولیں
@@ -3374,16 +3416,18 @@
 	Paste a document first	پہلے کوئی ڈاکومنٹ پیسٹ کریں
 	Paste an outline: `#` starts a scene, `##` a slide, `-` a body line, `>` speaker notes, `?` a question and `[x]` / `[ ]` its choices.	آؤٹ لائن پیسٹ کریں: `#` سے سین شروع ہوتا ہے، `##` سے سلائیڈ، `-` سے باڈی لائن، `>` سے اسپیکر نوٹس، `?` سے سوال اور `[x]` / `[ ]` سے اس کے آپشنز۔
 	Paste as	پیسٹ بطور
-	Paste cells	سیل پیسٹ کریں
-	Paste cells from a spreadsheet into any field. In the empty corner they replace all the data.	اسپریڈشیٹ کے سیل کسی بھی خانے میں پیسٹ کریں۔ خالی کونے میں وہ تمام ڈیٹا بدل دیتے ہیں۔
 	Paste chart data	چارٹ ڈیٹا پیسٹ کریں
 	Paste clipboard items using the destination theme formatting.	موجودہ تھیم کی فارمیٹنگ استعمال کر کے کلپ بورڈ آئٹمز پیسٹ کریں۔
 	Paste clipboard items while keeping their original formatting.	کلپ بورڈ آئٹمز ان کی اصل فارمیٹنگ برقرار رکھتے ہوئے پیسٹ کریں۔
 	Paste copied slides into the selected scene.	کاپی کی گئی سلائیڈز منتخب سین میں پیسٹ کریں۔
+	Paste from spreadsheet	اسپریڈشیٹ سے پیسٹ کریں
 	Paste layer	لیئر پیسٹ کریں
 	Paste only in the browser.	براؤزر میں صرف پیسٹ کی سہولت ہے۔
 	Paste only the plain text from the clipboard without formatting.	کلپ بورڈ سے بغیر فارمیٹنگ کے صرف سادہ ٹیکسٹ پیسٹ کریں۔
 	Paste slide	سلائیڈ پیسٹ کریں
+	Paste spreadsheet data first	پہلے اسپریڈشیٹ کا ڈیٹا پیسٹ کریں
+	Paste tab- or comma-separated data from a spreadsheet	اسپریڈشیٹ سے ٹیب یا کوما سے الگ ڈیٹا پیسٹ کریں
+	Paste tab-separated or CSV rows below, then choose Replace grid	نیچے ٹیب سے الگ یا CSV قطاریں پیسٹ کریں، پھر "گرڈ ری پلیس کریں" منتخب کریں
 	Paste the contents of the clipboard onto the current slide.	کلپ بورڈ کا مواد موجودہ سلائیڈ پر پیسٹ کریں۔
 	Paste the document, or choose a .docx, .txt or .md file. You'll review the outline before anything is added to the course.	ڈاکومنٹ پیسٹ کریں، یا کوئی .docx، .txt یا .md فائل چنیں۔ کورس میں کچھ بھی شامل ہونے سے پہلے آپ آؤٹ لائن کا جائزہ لیں گے۔
 	Paste triggers	ٹرگرز پیسٹ کریں
@@ -3395,7 +3439,9 @@
 	Pasted 1 trigger onto {objects} objects	1 ٹرگر {objects} آبجیکٹس پر پیسٹ ہو گیا
 	Pasted 1 trigger onto {objects} objects; skipped {skipped} that do not fit here	1 ٹرگر {objects} آبجیکٹس پر پیسٹ ہو گیا؛ {skipped} چھوڑ دیے گئے جو یہاں فٹ نہیں ہوتے
 	Pasted as a text box	ٹیکسٹ باکس کے طور پر پیسٹ ہو گیا
-	Pasted cells that are not numbers, now empty: {count}	پیسٹ کیے گئے غیر عددی سیل، اب خالی: {count}
+	Pasted grid was trimmed to {cols} series.	پیسٹ کیے گئے گرڈ کو {cols} سیریز تک محدود کر دیا گیا۔
+	Pasted grid was trimmed to {rows} categories and {cols} series.	پیسٹ کیے گئے گرڈ کو {rows} کیٹیگریز اور {cols} سیریز تک محدود کر دیا گیا۔
+	Pasted grid was trimmed to {rows} categories.	پیسٹ کیے گئے گرڈ کو {rows} کیٹیگریز تک محدود کر دیا گیا۔
 	Pasted layer	لیئر پیسٹ ہو گئی
 	Pasted {n} layers	{n} لیئرز پیسٹ ہو گئیں
 	Pasted {pasted} trigger; skipped {skipped} that do not fit here	{pasted} ٹرگر پیسٹ ہو گیا؛ {skipped} چھوڑ دیے گئے جو یہاں فٹ نہیں ہوتے
@@ -3407,6 +3453,7 @@
 	Path	پاتھ
 	Path Options	پاتھ آپشنز
 	Pattern	پیٹرن
+	Patterns	پیٹرنز
 	Pause	پاز کریں
 	Pause circle	پاز دائرہ
 	Pause media	میڈیا پاز کریں
@@ -3489,6 +3536,8 @@
 	Pictures, sound and video	تصاویر، آواز اور ویڈیو
 	Picture…	تصویر…
 	Pie	پائی
+	Pie and doughnut charts have no axes	پائی اور ڈونٹ چارٹس میں ایکسس نہیں ہوتے
+	Pie chart	پائی چارٹ
 	Pin	پن
 	Pink	گلابی
 	Pixels	پکسلز
@@ -3496,10 +3545,15 @@
 	Place a question prompt	سوال کا ٹیکسٹ رکھیں
 	Place on phones	فونز پر جگہ
 	Place the button icon to the left or right of its label.	بٹن کے آئیکن کو اس کے لیبل کے بائیں یا دائیں رکھیں۔
+	Place the legend above the plot area.	لیجنڈ کو پلاٹ ایریا کے اوپر رکھیں۔
+	Place the legend below the plot area.	لیجنڈ کو پلاٹ ایریا کے نیچے رکھیں۔
+	Place the legend on the left of the plot area.	لیجنڈ کو پلاٹ ایریا کے بائیں طرف رکھیں۔
+	Place the legend on the right of the plot area.	لیجنڈ کو پلاٹ ایریا کے دائیں طرف رکھیں۔
 	Place the selected icon inside a circular badge.	منتخب آئیکن کو گول بیج کے اندر رکھیں۔
 	Place the selected icon inside a rounded square badge.	منتخب آئیکن کو گول کونوں والے مربع بیج کے اندر رکھیں۔
 	Place the selected icon inside a square badge.	منتخب آئیکن کو مربع بیج کے اندر رکھیں۔
 	Placeholder	پلیس ہولڈر
+	Placeholder mismatch	پلیس ہولڈرز میل نہیں کھاتے
 	Places	مقامات
 	Places using this file	یہ فائل استعمال کرنے والی جگہیں
 	Plain	بغیر فارمیٹ
@@ -3564,6 +3618,7 @@
 	Predefined process	پہلے سے طے شدہ پروسیس
 	Preferences	پریفرنسز
 	Preferences…	پریفرنسز…
+	Prefix	پریفکس
 	Preparation	تیاری
 	Preparing…	تیاری ہو رہی ہے…
 	Preserve	محفوظ رکھیں
@@ -3620,7 +3675,6 @@
 	Pulse	پلس
 	Punched tape	پنچڈ ٹیپ
 	Push	پش
-	Put a translated XLIFF or CSV file back.	ترجمہ شدہ XLIFF یا CSV فائل واپس ڈالیں۔
 	Put every panel back where it starts.	ہر پینل کو واپس اس کی ابتدائی جگہ پر رکھیں۔
 	Put the question text and the answers back in their places	سوال کا ٹیکسٹ اور جوابات کو واپس ان کی جگہوں پر رکھیں
 	Put the selected layout back to the built-in design.	منتخب لے آؤٹ کو واپس بلٹ ان ڈیزائن پر رکھیں۔
@@ -3660,6 +3714,10 @@
 	Quiz	کوئز
 	Quiz of a results slide	نتائج کی سلائیڈ کا کوئز
 	Quiz result	کوئز کا نتیجہ
+	Quiz result: held ({status})	کوئز کا نتیجہ: روکا گیا ({status})
+	Quiz result: waiting	کوئز کا نتیجہ: انتظار میں
+	Quiz result: {status}	کوئز کا نتیجہ: {status}
+	Quiz score reports right away; pass or fail waits until all rules are met.	کوئز اسکور فوراً رپورٹ ہوتا ہے؛ پاس یا فیل تمام اصول پورے ہونے کا انتظار کرتا ہے۔
 	Quiz settings	کوئز سیٹنگز
 	Quiz settings…	کوئز سیٹنگز…
 	Quizzes with their own results slide	اپنی نتائج کی سلائیڈ والے کوئزز
@@ -3741,7 +3799,6 @@
 	Remove answer	جواب ہٹائیں
 	Remove bank slide	بینک سلائیڈ ہٹائیں
 	Remove button behaviour	بٹن کا عمل ہٹائیں
-	Remove category	زمرہ ہٹائیں
 	Remove character formatting from the selected text while keeping links.	لنکس برقرار رکھتے ہوئے منتخب ٹیکسٹ سے حروف کی فارمیٹنگ ہٹائیں۔
 	Remove choice	آپشن ہٹائیں
 	Remove closed captions from this clip.	اس کلپ سے کلوزڈ کیپشنز ہٹائیں۔
@@ -3770,7 +3827,6 @@
 	Remove question	سوال ہٹائیں
 	Remove region	حصہ ہٹائیں
 	Remove resource	ریسورس ہٹائیں
-	Remove series	سیریز ہٹائیں
 	Remove split point	اسپلٹ پوائنٹ ہٹائیں
 	Remove style	اسٹائل ہٹائیں
 	Remove tab stop	ٹیب اسٹاپ ہٹائیں
@@ -3786,7 +3842,6 @@
 	Remove this colour	یہ رنگ ہٹائیں
 	Remove this emphasis	یہ ایمفیسس ہٹائیں
 	Remove this guide	یہ گائیڈ ہٹائیں
-	Remove this language and its translations?	یہ زبان اور اس کے ترجمے ہٹائیں؟
 	Remove unused translations	غیر استعمال شدہ ترجمے ہٹائیں
 	Remove voice files	آواز کی فائلیں ہٹائیں
 	Remove word	لفظ ہٹائیں
@@ -3832,6 +3887,7 @@
 	Replace captions	کیپشنز ری پلیس کریں
 	Replace colour	رنگ ری پلیس کریں
 	Replace file…	فائل ری پلیس کریں…
+	Replace grid	گرڈ ری پلیس کریں
 	Replace image…	تصویر ری پلیس کریں…
 	Replace it	اسے ری پلیس کریں
 	Replace layers	لیئرز ری پلیس کریں
@@ -3843,6 +3899,7 @@
 	Replace video…	ویڈیو ری پلیس کریں…
 	Replace with Picture…	تصویر سے ری پلیس کریں…
 	Replace with picture	تصویر سے ری پلیس کریں
+	Replace with single condition	ایک شرط سے ری پلیس کریں
 	Replace {layers} with this layout? Their current content is replaced. You can undo this.	کیا {layers} کو اس لے آؤٹ سے ری پلیس کریں؟ ان کا موجودہ مواد بدل جائے گا۔ آپ اسے ان ڈو کر سکتے ہیں۔
 	Replace {name}?	{name} کو ری پلیس کریں؟
 	Replaced with picture; custom state text or fill formatting could not be kept.	تصویر سے ری پلیس کر دیا گیا؛ کسٹم اسٹیٹ کا ٹیکسٹ یا فل فارمیٹنگ برقرار نہیں رکھی جا سکی۔
@@ -3869,7 +3926,7 @@
 	Report a bug or problem with CourseCraft.	CourseCraft میں کسی بگ یا مسئلے کی رپورٹ کریں۔
 	Report a problem	مسئلہ رپورٹ کریں
 	Report a problem…	مسئلے کی رپورٹ کریں…
-	Report completion to the LMS when all selected options are met.	تمام منتخب آپشنز پورے ہونے پر LMS کو تکمیل رپورٹ کریں۔
+	Report completion to the LMS only when every selected option is met.	صرف تب LMS کو تکمیل کی رپورٹ بھیجیں جب ہر منتخب آپشن پورا ہو جائے۔
 	Report completion to the LMS when any selected option is met.	کوئی بھی منتخب آپشن پورا ہونے پر LMS کو تکمیل کی رپورٹ بھیجیں۔
 	Report status as	حالت رپورٹ کریں بطور
 	Reporting to an LMS	LMS کو رپورٹنگ
@@ -3897,6 +3954,7 @@
 	Reset size and position	سائز اور پوزیشن ری سیٹ کریں
 	Reset slide	سلائیڈ ری سیٹ کریں
 	Reset slide to master	سلائیڈ کو ماسٹر پر ری سیٹ کریں
+	Reset text colour	ٹیکسٹ کا رنگ ری سیٹ کریں
 	Reset the default shape.	ڈیفالٹ شکل ری سیٹ کر دی گئی۔
 	Reset the slide canvas zoom to 100%.	سلائیڈ کینوس کا زوم 100% پر ری سیٹ کریں۔
 	Reset the theme colours, fonts and player bar to the defaults?	کیا تھیم کے رنگ، فونٹس اور پلیئر بار کو ڈیفالٹس پر ری سیٹ کریں؟
@@ -3997,6 +4055,7 @@
 	Round same side	ایک طرف کے گول کونے
 	Round single corner	ایک گول کونا
 	Round to decimals	اعشاریوں تک راؤنڈ کریں
+	Round values to whole numbers with thousands separators.	ہزاروں کے کومے کے ساتھ ویلیوز کو مکمل نمبر میں راؤنڈ کریں۔
 	Round {round}	راؤنڈ {round}
 	Round {variable} to a whole number	{variable} کو مکمل عدد تک راؤنڈ کریں
 	Round {variable} to {value} decimals	{variable} کو {value} اعشاریوں تک راؤنڈ کریں
@@ -4151,7 +4210,7 @@
 	Select a button to give it a border	بارڈر لگانے کے لیے کوئی بٹن منتخب کریں
 	Select a cell in a table with at least two columns	کم از کم دو کالموں والے ٹیبل میں کوئی سیل منتخب کریں
 	Select a cell in a table with at least two rows	کم از کم دو قطاروں والے ٹیبل میں کوئی سیل منتخب کریں
-	Select a chart to change its data and look	ڈیٹا اور لُک بدلنے کے لیے چارٹ منتخب کریں
+	Select a chart to change its settings	سیٹنگز بدلنے کے لیے کوئی چارٹ منتخب کریں
 	Select a clip first	پہلے کوئی کلپ منتخب کریں
 	Select a clip on this timeline first	پہلے اس ٹائم لائن پر کوئی کلپ منتخب کریں
 	Select a copy of a component to see what it follows	یہ دیکھنے کے لیے کہ وہ کس کی پیروی کرتی ہے، کمپوننٹ کی کوئی کاپی منتخب کریں
@@ -4291,7 +4350,8 @@
 	Sepia	سیپیا
 	Sequence	ترتیب
 	Sequential access	سیکوئنشل ایکسیس
-	Series {number}	سیریز {number}
+	Series colours	سیریز کے رنگ
+	Series {n}	سیریز {n}
 	Set Lottie playback	Lottie پلے بیک سیٹ کریں
 	Set Markers to at least {n}, or the learner can never mark every correct area.	مارکرز کو کم از کم {n} پر سیٹ کریں، ورنہ لرنر کبھی بھی ہر درست حصے پر نشان نہیں لگا سکے گا۔
 	Set an answer picture	جواب کی تصویر سیٹ کریں
@@ -4307,7 +4367,7 @@
 	Set case sensitive	بڑے چھوٹے حروف کا فرق سیٹ کریں
 	Set chart data	چارٹ ڈیٹا سیٹ کریں
 	Set chart options	چارٹ آپشنز سیٹ کریں
-	Set chart series	چارٹ سیریز سیٹ کریں
+	Set chart series color	چارٹ سیریز کا رنگ سیٹ کریں
 	Set comment status	تبصرے کی حالت سیٹ کریں
 	Set default shape	ڈیفالٹ شکل سیٹ کریں
 	Set drag	ڈریگ سیٹ کریں
@@ -4448,6 +4508,7 @@
 	Shift	Shift
 	Short answer	مختصر جواب
 	Short reflection	چھوٹا عکس
+	Shorten labels that are too long before applying	لاگو کرنے سے پہلے بہت لمبے لیبلز چھوٹے کریں
 	Shorten the text to fit the character limit	حروف کی حد میں فٹ کرنے کے لیے ٹیکسٹ مختصر کریں
 	Shorter	مختصر
 	Show	دکھائیں
@@ -4463,6 +4524,7 @@
 	Show all lines	تمام لائنیں دکھائیں
 	Show as	دکھائیں بطور
 	Show comments	تبصرے دکھائیں
+	Show each data value on the chart.	چارٹ پر ہر ڈیٹا ویلیو دکھائیں۔
 	Show findings	نتائج دکھائیں
 	Show grid	گرڈ دکھائیں
 	Show group (editor and player)	گروپ دکھائیں (ایڈیٹر اور پلیئر)
@@ -4477,7 +4539,6 @@
 	Show layer {layer} and hide the other layers	لیئر {layer} دکھائیں اور دوسری لیئرز چھپائیں
 	Show layer {layer} and keep the other layers	لیئر {layer} دکھائیں اور دوسری لیئرز رہنے دیں
 	Show objects off the slide	سلائیڈ کے باہر موجود آبجیکٹس دکھائیں
-	Show on the canvas	کینوس پر دکھائیں
 	Show only the wrong answers	صرف غلط جوابات دکھائیں
 	Show only those needing attention	صرف توجہ طلب آئٹمز دکھائیں
 	Show or hide draggable alignment guides.	ڈریگ ہونے والی الائنمنٹ گائیڈز دکھائیں یا چھپائیں۔
@@ -4500,6 +4561,7 @@
 	Show the correct answers	درست جوابات دکھائیں
 	Show the player bar	پلیئر بار دکھائیں
 	Show the slide in the source file, then import it again.	ماخذ فائل میں سلائیڈ دکھائیں، پھر اسے دوبارہ امپورٹ کریں۔
+	Show two decimal places with thousands separators.	ہزاروں کے کومے کے ساتھ اعشاریہ کے دو ہندسے دکھائیں۔
 	Show value	ویلیو دکھائیں
 	Show warnings	وارننگز دکھائیں
 	Show while this layer shows	یہ لیئر دکھتے وقت دکھائیں
@@ -4536,7 +4598,8 @@
 	Skipped {n} images that changed or no longer exist.	{n} تصاویر چھوڑ دی گئیں جو بدل چکی ہیں یا اب موجود نہیں ہیں۔
 	Skipped {skipped} files (reached the {max} state limit).	{skipped} فائلیں چھوڑ دی گئیں ({max} اسٹیٹس کی حد پوری ہو گئی)۔
 	Slate	سلیٹ
-	Slices of the first series, to show parts of a whole.	پہلی سیریز کے ٹکڑے، کل کے حصے دکھانے کے لیے۔
+	Slice colours	سلائس کے رنگ
+	Slice {n}	سلائس {n}
 	Slide	سلائیڈ
 	Slide Base	سلائیڈ بیس
 	Slide Layer	سلائیڈ لیئر
@@ -4603,6 +4666,8 @@
 	Slides panel	سلائیڈز پینل
 	Slides that are not in the menu: {n}	مینو میں غیر موجود سلائیڈز: {n}
 	Slides viewed	دیکھی گئی سلائیڈز
+	Slides viewed: not counted in this preview	دیکھی گئی سلائیڈز: اس پری ویو میں نہیں گنی جاتیں
+	Slides viewed: {visited} of {needed}	دیکھی گئی سلائیڈز: {needed} میں سے {visited}
 	Small caps	اسمال کیپس
 	Small changes to the course's theme.	کورس کی تھیم میں چھوٹی تبدیلیاں۔
 	Small download; rough word times that the helper then sharpens.	چھوٹا ڈاؤن لوڈ؛ الفاظ کی اندازاً ٹائمنگ دیتا ہے جسے ہیلپر مزید درست کرتا ہے۔
@@ -4649,6 +4714,7 @@
 	Sound action button	آواز ایکشن بٹن
 	Sounds whose channels carry the same signal become mono	جن آوازوں کے چینلز میں ایک جیسا سگنل ہو وہ مونو بن جاتی ہیں
 	Source	سورس
+	Source changed	اصل ٹیکسٹ بدل گیا ہے
 	Source document	ماخذ دستاویز
 	Source scenes	سورس سینز
 	Source variable cannot be empty	سورس ویری ایبل خالی نہیں ہو سکتا
@@ -4691,6 +4757,8 @@
 	Src	سورس
 	Stack	اسٹیک
 	Stacked	تہہ بہ تہہ
+	Stacked bar chart	اسٹیکڈ بار چارٹ
+	Stacked column chart	اسٹیکڈ کالم چارٹ
 	Standard	معیاری
 	Standard colours	معیاری رنگ
 	Standard layer	معیاری لیئر
@@ -4777,6 +4845,7 @@
 	Subscript	سب اسکرپٹ
 	Subtle	ہلکا
 	Subtract (-)	منفی (-)
+	Suffix	سفکس
 	Suggest	تجویز کریں
 	Suggest Alt Text	آلٹ ٹیکسٹ تجویز کریں
 	Suggest a Feature…	فیچر تجویز کریں…
@@ -4803,6 +4872,7 @@
 	Swipe navigation is turned off.	سوائپ نیویگیشن بند ہے۔
 	Swipe to navigate	نیویگیٹ کرنے کے لیے سوائپ کریں
 	Switch between three panels.	تین پینلز کے درمیان سوئچ کریں۔
+	Switch the selected chart between column, bar, line, pie and doughnut.	منتخب چارٹ کو کالم، بار، لائن، پائی اور ڈونٹ میں بدلیں۔
 	Switch to Feedback Layouts view to edit feedback layer layouts.	فیڈبیک لیئر لے آؤٹس ایڈٹ کرنے کے لیے فیڈبیک لے آؤٹس ویو پر جائیں۔
 	Switch to Feedback Layouts view to edit question feedback layers.	سوال کی فیڈبیک لیئرز ایڈٹ کرنے کے لیے فیڈبیک لے آؤٹس ویو پر جائیں۔
 	Switch to Feedback Layouts view to edit quiz feedback layers.	کوئز فیڈبیک لیئرز ایڈٹ کرنے کے لیے فیڈبیک لے آؤٹس ویو پر جائیں۔
@@ -4837,7 +4907,6 @@
 	Tablet (Portrait)	ٹیبلٹ (عمودی)
 	Tabs	ٹیبز
 	Tabs, accordions, flip cards and more, built from layers and triggers.	لیئرز اور ٹرگرز سے بنے ٹیبز، ایکارڈینز، فلپ کارڈز اور مزید۔
-	Take a colour from the theme	تھیم سے رنگ لیں
 	Take: {time}	ٹیک: {time}
 	Taken off the quiz score for a wrong answer. The score never goes below zero.	غلط جواب پر کوئز اسکور سے کاٹا جاتا ہے۔ اسکور کبھی صفر سے نیچے نہیں جاتا۔
 	Takes effect the next time CourseCraft starts. Try OpenGL if the window flickers.	اگلی بار CourseCraft شروع ہونے پر لاگو ہو گا۔ اگر ونڈو جھلملائے تو OpenGL آزمائیں۔
@@ -4935,6 +5004,10 @@
 	The button	بٹن
 	The button has no border	بٹن کا کوئی بارڈر نہیں ہے
 	The caption file for this clip is missing.	اس کلپ کی کیپشن فائل غائب ہے۔
+	The cells marked in red are not numbers. Leave a cell blank for a gap.	سرخ نشان والے سیل نمبر نہیں ہیں۔ گیپ کے لیے سیل خالی چھوڑ دیں۔
+	The chart data grid was closed because the chart is no longer there.	چارٹ اب موجود نہیں رہا، اس لیے چارٹ ڈیٹا گرڈ بند ہو گیا۔
+	The chart data grid was closed because the course changed.	کورس بدل گیا، اس لیے چارٹ ڈیٹا گرڈ بند ہو گیا۔
+	The chart data grid was closed because the course was closed.	کورس بند ہو گیا، اس لیے چارٹ ڈیٹا گرڈ بند ہو گیا۔
 	The clip's first captions are in this language, the course's own.	کلپ کے پہلے کیپشنز اسی زبان میں ہیں، جو کورس کی اپنی زبان ہے۔
 	The clipboard has nothing of this kind	کلپ بورڈ میں اس قسم کی کوئی چیز نہیں ہے
 	The clipboard holds text only, so it has no formatting	کلپ بورڈ میں صرف ٹیکسٹ ہے، اس لیے اس میں کوئی فارمیٹنگ نہیں ہے
@@ -4958,7 +5031,6 @@
 	The course itself is not changed.	خود کورس میں کوئی تبدیلی نہیں ہوتی۔
 	The course language code, such as en or it-IT.	کورس کا لینگویج کوڈ، جیسے en یا it-IT۔
 	The course opens on the slide they were on.	کورس اسی سلائیڈ پر کھلتا ہے جس پر وہ تھے۔
-	The course text as XLIFF or CSV for a translator.	مترجم کے لیے کورس کا ٹیکسٹ XLIFF یا CSV کے طور پر۔
 	The course title.	کورس کا عنوان۔
 	The course's colours are the pack's own. A variant keeps the colours the course has when you add it.	کورس کے رنگ خود پیک کے ہیں۔ ویرینٹ وہ رنگ رکھتا ہے جو آپ کے شامل کرتے وقت کورس میں ہوں۔
 	The course's embedded fonts.	کورس کے ایمبیڈ شدہ فونٹس۔
@@ -4992,6 +5064,7 @@
 	The image couldn't be prepared.	تصویر تیار نہیں کی جا سکی۔
 	The image couldn't be read.	تصویر پڑھی نہیں جا سکی۔
 	The image file is missing.	تصویر کی فائل غائب ہے۔
+	The labels marked in red are too long. Shorten them before applying.	سرخ نشان والے لیبلز بہت لمبے ہیں۔ لاگو کرنے سے پہلے انہیں چھوٹا کریں۔
 	The language the canvas and Preview show	وہ زبان جو کینوس اور پری ویو دکھاتے ہیں
 	The learner gives a whole number from 0, typed or changed with plus and minus buttons	لرنر 0 سے شروع ہونے والا مکمل عدد دیتا ہے، ٹائپ کر کے یا جمع اور تفریق کے بٹنوں سے بدل کر
 	The learner passes with this many points. The passing score in percent is then not used.	لرنر اتنے پوائنٹس سے پاس ہوتا ہے۔ پھر فیصد والا پاسنگ اسکور استعمال نہیں ہوتا۔
@@ -5006,7 +5079,6 @@
 	The licence for {family} requires the full font.	{family} کے لائسنس کے لیے پورا فونٹ ضروری ہے۔
 	The list of slides, with Resources and Glossary beside it.	سلائیڈز کی فہرست، اور اس کے ساتھ ریسورسز اور گلاسری۔
 	The main file changed	مرکزی فائل بدل گئی
-	The main language is {language}. Learners choose among the languages of the course. A text without a translation shows the main language.	مرکزی زبان {language} ہے۔ لرنرز کورس کی زبانوں میں سے چنتے ہیں۔ بغیر ترجمے والا ٹیکسٹ مرکزی زبان دکھاتا ہے۔
 	The menu shows the slides, but none can be opened from it.	مینو سلائیڈز دکھاتا ہے، لیکن اس سے کوئی سلائیڈ کھولی نہیں جا سکتی۔
 	The menu shows these entries in this order. The slides still play in the order of the scenes.	مینو یہ اندراجات اسی ترتیب میں دکھاتا ہے۔ سلائیڈز پھر بھی سینز کی ترتیب میں چلتی ہیں۔
 	The menu stays open at the left and the slide sits beside it. The bar has no menu button. Phones and small windows use the classic layout.	مینو بائیں طرف کھلا رہتا ہے اور سلائیڈ اس کے برابر میں دکھائی دیتی ہے۔ بار میں مینو بٹن نہیں ہوتا۔ فون اور چھوٹی ونڈوز کلاسک لے آؤٹ استعمال کرتی ہیں۔
@@ -5093,6 +5165,7 @@
 	Theme colour	تھیم کا رنگ
 	Theme colours	تھیم کے رنگ
 	Theme colours…	تھیم کے رنگ…
+	Theme default	تھیم ڈیفالٹ
 	Theme pack	تھیم پیک
 	Theme pack (*.cctheme)	تھیم پیک (*.cctheme)
 	Theme pack applied: {name}	تھیم پیک لاگو ہو گیا: {name}
@@ -5133,10 +5206,8 @@
 	This course cannot be previewed because it has validation errors:	اس کورس کا پری ویو نہیں دکھایا جا سکتا کیونکہ اس میں جانچ کی خرابیاں ہیں:
 	This course has no graded questions or results slide.	اس کورس میں کوئی گریڈڈ سوال یا نتائج کی سلائیڈ نہیں ہے۔
 	This course has no masters	اس کورس میں کوئی ماسٹرز نہیں ہیں
-	This course has no text to translate	اس کورس میں ترجمہ کرنے کے لیے کوئی ٹیکسٹ نہیں
 	This course has no text to translate.	اس کورس میں ترجمہ کرنے کے لیے کوئی ٹیکسٹ نہیں ہے۔
 	This course has no triggers yet.	اس کورس میں ابھی کوئی ٹرگر نہیں۔
-	This course has no true/false variable.	اس کورس میں کوئی true/false ویری ایبل نہیں۔
 	This course has {n} problem to fix before publishing.	پبلش کرنے سے پہلے اس کورس کا {n} مسئلہ حل کرنا ضروری ہے۔
 	This course has {n} problems to fix before publishing.	پبلش کرنے سے پہلے اس کورس کے {n} مسائل حل کرنا ضروری ہے۔
 	This course is too large to autosave in the browser. Save to download a copy.	یہ کورس براؤزر میں آٹو سیو کرنے کے لیے بہت بڑا ہے۔ کاپی ڈاؤن لوڈ کرنے کے لیے سیو کریں۔
@@ -5155,6 +5226,7 @@
 	This is a theme pack, not a course. Open it from Design, Themes, Open theme pack.	یہ تھیم پیک ہے، کورس نہیں۔ اسے ڈیزائن، تھیمز، تھیم پیک کھولیں سے کھولیں۔
 	This is everything that would be shared besides your text.	آپ کے ٹیکسٹ کے علاوہ صرف یہی سب شیئر کیا جائے گا۔
 	This is the end of the preview	یہ پری ویو کا اختتام ہے
+	This label is too long	یہ لیبل بہت لمبا ہے
 	This language uses a script the bundled font may not draw. The translation will still be saved.	یہ زبان ایسا اسکرپٹ استعمال کرتی ہے جسے شامل فونٹ شاید نہ دکھا سکے۔ ترجمہ پھر بھی سیو ہو جائے گا۔
 	This layer	یہ لیئر
 	This layer (owner)	یہ لیئر (اصل)
@@ -5198,6 +5270,7 @@
 	This slide has no text to generate a question from.	اس سلائیڈ پر سوال جنریٹ کرنے کے لیے کوئی ٹیکسٹ نہیں ہے۔
 	This slide is already the start slide of its scene	یہ سلائیڈ پہلے سے اپنے سین کی ابتدائی سلائیڈ ہے
 	This slide only	صرف یہ سلائیڈ
+	This slide requires videos to be watched before Next, but has no video objects; Next will be unlocked immediately.	اس سلائیڈ پر اگلا دبانے سے پہلے ویڈیوز دیکھنا ضروری ہے، لیکن اس میں کوئی ویڈیو آبجیکٹ نہیں ہے؛ اگلا فوراً ان لاک ہو جائے گا۔
 	This slide's master does not exist	اس سلائیڈ کا ماسٹر موجود نہیں ہے
 	This slot already uses its automatic colour	یہ سلاٹ پہلے سے اپنا خودکار رنگ استعمال کر رہا ہے
 	This slot requires a colour	اس سلاٹ کے لیے رنگ ضروری ہے
@@ -5220,7 +5293,6 @@
 	Three quarters	تین چوتھائی
 	Three sample courses to explore	دیکھنے کے لیے تین نمونہ کورسز
 	Three steps	تین اسٹیپس
-	Through your AI settings.	آپ کی AI سیٹنگز کے ذریعے۔
 	Thumbs up	تھمبز اپ
 	Tick at least one drag item.	کم از کم ایک ڈریگ آئٹم پر ٹک لگائیں۔
 	Tick at least one row with a suggestion	تجویز والی کم از کم ایک قطار پر ٹک لگائیں
@@ -5265,6 +5337,7 @@
 	Toggle italic formatting on the selected text.	منتخب ٹیکسٹ پر اٹالک فارمیٹنگ آن یا بند کریں۔
 	Toggle {variable}	{variable} ٹوگل کریں
 	Too large to send.	بھیجنے کے لیے بہت بڑی ہے۔
+	Too long	بہت لمبا
 	Too many bullets to sync.	سنک کرنے کے لیے بہت زیادہ بلٹس ہیں۔
 	Too many cues (maximum {max}).	بہت زیادہ کیوز ہیں (زیادہ سے زیادہ {max})۔
 	Too many feedback files: at most {n} at once	بہت زیادہ فیڈبیک فائلیں: ایک وقت میں زیادہ سے زیادہ {n}
@@ -5306,12 +5379,10 @@
 	Translate with AI	AI سے ترجمہ کریں
 	Translate with AI…	AI سے ترجمہ کریں…
 	Translation	ترجمہ
-	Translation (XLIFF)…	ترجمہ (XLIFF)…
 	Translation CSV (*.csv)	ترجمہ CSV (*.csv)
 	Translation file saved	ترجمے کی فائل سیو ہو گئی
 	Translation files (*.xlf, *.xliff, *.csv)	ترجمہ فائلیں (*.xlf, *.xliff, *.csv)
 	Translation import report	ترجمہ امپورٹ رپورٹ
-	Translations inside the course, for learners to choose from.	کورس کے اندر ترجمے، جن میں سے لرنرز چن سکیں۔
 	Transparency	شفافیت
 	Trapezoid	ٹراپیزائڈ
 	Triangle	تکون
@@ -5382,7 +5453,6 @@
 	Type at most 50 accepted answers.	زیادہ سے زیادہ 50 قابل قبول جوابات لکھیں۔
 	Type cover	ٹائپ کور
 	Type here	یہاں ٹائپ کریں
-	Type or paste the chart's names and numbers in Properties.	چارٹ کے نام اور نمبر پراپرٹیز میں ٹائپ یا پیسٹ کریں۔
 	Type some text first.	پہلے کچھ ٹیکسٹ لکھیں۔
 	Type the words to speak	بولنے کے لیے الفاظ لکھیں
 	Type the words to speak first	پہلے بولنے کے لیے الفاظ لکھیں
@@ -5407,6 +5477,7 @@
 	Units	یونٹس
 	Unknown	نامعلوم
 	Unknown effect	نامعلوم ایفیکٹ
+	Unknown id	نامعلوم ID
 	Unknown reviewer	نامعلوم جائزہ لینے والا
 	Unlimited	لامحدود
 	Unlink	ان لنک کریں
@@ -5422,6 +5493,7 @@
 	Unlock the object to delete it	ڈیلیٹ کرنے کے لیے آبجیکٹ کو ان لاک کریں
 	Unreachable: nothing leads to this slide	پہنچ سے باہر: کوئی راستہ اس سلائیڈ تک نہیں جاتا
 	Unsaved courses are kept in this browser, on this computer, until you save them or delete them here.	غیر سیو شدہ کورسز اس براؤزر میں، اس کمپیوٹر پر، محفوظ رہتے ہیں جب تک آپ انہیں سیو نہ کریں یا یہاں ڈیلیٹ نہ کریں۔
+	Unsupported script	رسم الخط سپورٹڈ نہیں
 	Until end of slide	سلائیڈ کے آخر تک
 	Until slide end	سلائیڈ کے آخر تک
 	Untitled slide	بغیر عنوان سلائیڈ
@@ -5453,7 +5525,6 @@
 	Upload the folder to any web server. Results are not reported to an LMS.	فولڈر کو کسی بھی ویب سرور پر اپ لوڈ کریں۔ نتائج LMS کو رپورٹ نہیں ہوتے۔
 	Upload this zip to your LMS as a new course.	اس zip کو اپنے LMS پر نئے کورس کے طور پر اپ لوڈ کریں۔
 	Upload this zip to your LMS, or host it and launch it with your LRS details.	اس zip کو اپنے LMS پر اپ لوڈ کریں، یا اسے ہوسٹ کر کے اپنی LRS تفصیلات کے ساتھ لانچ کریں۔
-	Upright bars, to compare amounts.	عمودی بارز، مقداروں کے موازنے کے لیے۔
 	Use	استعمال کریں
 	Use #RRGGBB	#RRGGBB استعمال کریں
 	Use CPU for speech models	اسپیچ ماڈلز کے لیے CPU استعمال کریں
@@ -5508,9 +5579,15 @@
 	VAlign	عمودی الائن
 	VP9 (WebM)	VP9 (WebM)
 	Value	ویلیو
+	Value Labels	ویلیو لیبلز
+	Value axis	ویلیو ایکسس
+	Value labels	ویلیو لیبلز
 	Value of category {category}, series {series}	زمرہ {category}، سیریز {series} کی قدر
 	Variable	ویری ایبل
 	Variable changes	ویری ایبل بدلے
+	Variable condition	ویری ایبل شرط
+	Variable condition: met	ویری ایبل شرط: پوری
+	Variable condition: not met	ویری ایبل شرط: پوری نہیں
 	Variable name cannot be empty	ویری ایبل کا نام خالی نہیں ہو سکتا
 	Variable name must be 128 characters or fewer	ویری ایبل کا نام 128 حروف یا اس سے کم ہونا چاہیے
 	Variable {name}	ویری ایبل {name}
@@ -5603,6 +5680,7 @@
 	Web objects on “{name}”	“{name}” پر ویب آبجیکٹس
 	Web object…	ویب آبجیکٹ…
 	Web packages do not report completion to an LMS.	ویب پیکجز LMS کو تکمیل کی رپورٹ نہیں بھیجتے۔
+	Web videos (YouTube or Vimeo) cannot be tracked by When videos are watched and will not hold Next.	ویب ویڈیوز (YouTube یا Vimeo) کو "جب ویڈیوز دیکھ لی جائیں" کے ذریعے ٹریک نہیں کیا جا سکتا اور وہ اگلا کو نہیں روکیں گی۔
 	WebP	WebP
 	WebP keeps transparency	WebP شفافیت برقرار رکھتا ہے
 	Webcam recording needs the desktop app	ویب کیم ریکارڈنگ کے لیے ڈیسک ٹاپ ایپ ضروری ہے
@@ -5624,6 +5702,8 @@
 	When	جب
 	When a learner comes back	جب لرنر واپس آئے
 	When a variable is true	جب کوئی ویری ایبل درست ہو
+	When all rules are met	جب تمام اصول پورے ہوں
+	When any rule is met	جب کوئی بھی اصول پورا ہو
 	When clicked or triggered	کلک یا ٹرگر ہونے پر
 	When its timeline ends	جب اس کی ٹائم لائن ختم ہو
 	When off, any marker inside a correct area counts as correct.	بند ہونے پر، درست حصے کے اندر کوئی بھی مارکر درست مانا جاتا ہے۔
@@ -5633,7 +5713,7 @@
 	When the course counts as complete is set where you publish it.	کورس کب مکمل مانا جائے، یہ پبلش کرتے وقت سیٹ کیا جاتا ہے۔
 	When the preview opens	جب پری ویو کھلے
 	When the timeline ends	جب ٹائم لائن ختم ہو
-	When the videos have played	جب ویڈیوز چل چکیں
+	When videos are watched	جب ویڈیوز دیکھ لی جائیں
 	When {event}	جب {event}
 	When {event}.	جب {event}۔
 	Where the course goes when this feedback has finished	یہ فیڈبیک ختم ہونے پر کورس کہاں جائے گا
@@ -5780,6 +5860,7 @@
 	choice_text_box_{choice}	choice_text_box_{choice}
 	choice_text_{cid}	choice_text_{cid}
 	comment status	تبصرے کی حالت
+	completed	مکمل
 	completion status	تکمیل کی حالت
 	condition join	شرط کا جوڑ
 	contains	شامل ہے
@@ -5803,6 +5884,7 @@
 	equals (ignore case)	برابر ہے (کیس نظرانداز)
 	exceeds limit	حد سے زیادہ ہے
 	f-{launch_seq}	f-{launch_seq}
+	failed	فیل
 	false	غلط
 	font weight	فونٹ ویٹ
 	from the neighbouring cell	ساتھ والے سیل سے
@@ -5820,6 +5902,7 @@
 	i. ii. iii.	i. ii. iii.
 	in progress	جاری ہے
 	in use	استعمال میں
+	incomplete	نامکمل
 	is	ہے
 	is empty	خالی ہے
 	is not	نہیں ہے
@@ -5845,6 +5928,7 @@
 	not ({condition})	ایسا نہ ہو کہ ({condition})
 	not attempted	کوشش نہیں کی گئی
 	not decided	طے نہیں ہوا
+	not met	پوری نہیں
 	not reported	رپورٹ نہیں ہوا
 	numeric_condition_{idx}	numeric_condition_{idx}
 	object position	آبجیکٹ پوزیشن
@@ -5853,6 +5937,7 @@
 	option{n}	option{n}
 	pair_left_{pair_id}	pair_left_{pair_id}
 	pair_right_{pair_id}	pair_right_{pair_id}
+	passed	پاس
 	previous slide	پچھلی سلائیڈ
 	progress body	پروگریس باڈی
 	question bank	کوئسچن بینک
@@ -5918,6 +6003,7 @@
 	true	صحیح
 	video_editor_thumb_{idx}_{ms}	video_editor_thumb_{idx}_{ms}
 	visited	دیکھا گیا
+	waiting	انتظار میں
 	web/<name>	web/<name>
 	word_bank_distractor_{idx}	word_bank_distractor_{idx}
 	xAPI (Tin Can)	xAPI (Tin Can)
@@ -6169,6 +6255,7 @@
 	{variable} is empty	{variable} خالی ہے
 	{variable} starts with (ignore case) {value}	{variable} {value} سے شروع ہوتا ہے (بڑے چھوٹے حروف نظرانداز)
 	{variable} starts with {value}	{variable} {value} سے شروع ہوتا ہے
+	{visited}/{required} slides	{visited}/{required} سلائیڈز
 	{weight} px	{weight} px
 	{what}; clip length unknown	{what}؛ کلپ کی لمبائی نامعلوم
 	{what}; clip length {length}	{what}؛ کلپ کی لمبائی {length}
@@ -6197,10 +6284,11 @@
 @id	button.set_icon	بٹن آئیکن فارمیٹ کریں
 @id	button.set_outline	بٹن بارڈر سیٹ کریں
 @id	certificate.insert	سرٹیفکیٹ سلائیڈ
+@id	chart.insert	چارٹ انسرٹ کریں
 @id	chart.paste	چارٹ ڈیٹا پیسٹ کریں
 @id	chart.set_data	چارٹ ڈیٹا سیٹ کریں
 @id	chart.set_options	چارٹ آپشنز سیٹ کریں
-@id	chart.set_series	چارٹ سیریز سیٹ کریں
+@id	chart.set_series_color	چارٹ سیریز کا رنگ سیٹ کریں
 @id	comment.add	تبصرہ شامل کریں
 @id	comment.delete	تبصرہ ڈیلیٹ کریں
 @id	comment.reply	تبصرے کا جواب دیں
@@ -6531,6 +6619,7 @@
 @msg	"{category}" is not an icon category	"{category}" کوئی آئیکن کیٹیگری نہیں ہے
 @msg	"{layout}" is not a layout	"{layout}" کوئی لے آؤٹ نہیں ہے
 @msg	"{name}" is not in the icon library	"{name}" آئیکن لائبریری میں موجود نہیں
+@msg	Charts can't be placed on a slide master.	سلائیڈ ماسٹر پر چارٹس نہیں رکھے جا سکتے۔
 @msg	`{key}` is too long	`{key}` بہت لمبا ہے
 @msg	`{key}` must be a colour like #RRGGBB	`{key}` کے لیے #RRGGBB جیسا رنگ ہونا چاہیے
 @msg	`{key}` must be a finite number	`{key}` ایک محدود نمبر ہونا چاہیے
@@ -6723,4 +6812,4 @@ timeline target	this layer	اس لیئر کی ٹائم لائن
 timeline target	timeline	ٹائم لائن
 verb	Format	فارمیٹ کریں
 verb	Open…	کھولیں…
-# end-of-catalog 6712
+# end-of-catalog 6801

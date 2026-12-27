@@ -1,53 +1,511 @@
-//! Chart data and look.
+//! Chart insertion, data (typed or pasted), options, and series/slice colour commands.
 
 use coursecraft_course::{
-    Chart, ChartLabels, ChartLegend, ChartSeries, ChartType, Color, ObjectKind,
+    CHART_MAX_AFFIX_CHARS, CHART_MAX_AXIS_BOUND, CHART_MAX_CATEGORIES, CHART_MAX_LABEL_BYTES,
+    CHART_MAX_SERIES, ChartKind, ChartLegendPosition, ChartNumberFormat, ChartSeries, Color,
+    MAX_TEXT_SIZE, Object, ObjectKind, Rect, Theme, chart_default_series_color,
     language_uses_decimal_comma, parse_chart_cells,
 };
+use serde::Deserialize;
 use serde_json::{Value as Json, json};
+use std::collections::BTreeSet;
 
-use super::{bad, find_object_mut, keep_valid, obj, opt, req, slide_mut, text, validate_color};
+use super::{
+    bad, clamp_frame, find_object_mut, fresh_id_in, keep_valid, obj, opt, req, slide_mut,
+    validate_color,
+};
 use crate::{EngineError, Result, Session};
 
-/// The most bytes `chart.paste` reads: the names and numbers of a full chart, 101 rows
-/// of 13 cells, with room to spare for formatting.
+/// The most bytes `chart.paste` reads: the names and numbers of a full chart, with room
+/// to spare for formatting.
 const MAX_CELLS_TEXT: usize = 256 * 1024;
 
-fn chart_mut<'a>(s: &'a mut Session, cmd: &str, p: &Json) -> Result<&'a mut Chart> {
-    let sid: String = req(cmd, p, "slide")?;
-    let oid: String = req(cmd, p, "object")?;
-    let object = find_object_mut(slide_mut(s, &sid)?, &oid)?;
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SeriesInput {
+    name: String,
+    values: Vec<Option<f64>>,
+    #[serde(default)]
+    color: Option<Color>,
+    #[serde(default)]
+    point_colors: Option<Vec<Color>>,
+}
+
+struct ChartMut<'a> {
+    chart_kind: &'a mut ChartKind,
+    title: &'a mut Option<String>,
+    categories: &'a mut Vec<String>,
+    series: &'a mut Vec<ChartSeries>,
+    legend: &'a mut ChartLegendPosition,
+    category_axis_title: &'a mut Option<String>,
+    value_axis_title: &'a mut Option<String>,
+    show_values: &'a mut bool,
+    patterns: &'a mut bool,
+    number_format: &'a mut ChartNumberFormat,
+    prefix: &'a mut Option<String>,
+    suffix: &'a mut Option<String>,
+    min: &'a mut Option<f64>,
+    max: &'a mut Option<f64>,
+    font: &'a mut Option<String>,
+    text_size: &'a mut Option<f32>,
+    text_color: &'a mut Option<Color>,
+    background: &'a mut Option<Color>,
+}
+
+fn chart_mut<'a>(
+    s: &'a mut Session,
+    sid: &str,
+    oid: &str,
+    cmd: &'static str,
+) -> Result<ChartMut<'a>> {
+    let slide = slide_mut(s, sid)?;
+    let object = find_object_mut(slide, oid)?;
     match &mut object.kind {
-        ObjectKind::Chart { chart } => Ok(chart),
+        ObjectKind::Chart {
+            chart_kind,
+            title,
+            categories,
+            series,
+            legend,
+            category_axis_title,
+            value_axis_title,
+            show_values,
+            patterns,
+            number_format,
+            prefix,
+            suffix,
+            min,
+            max,
+            font,
+            text_size,
+            text_color,
+            background,
+        } => Ok(ChartMut {
+            chart_kind,
+            title,
+            categories,
+            series,
+            legend,
+            category_axis_title,
+            value_axis_title,
+            show_values,
+            patterns,
+            number_format,
+            prefix,
+            suffix,
+            min,
+            max,
+            font,
+            text_size,
+            text_color,
+            background,
+        }),
         _ => Err(bad(cmd, format!("object {oid:?} is not a chart"))),
     }
 }
 
-/// Replace the categories and the numbers. Limits are checked with the course.
+fn check_label(cmd: &str, field: &str, value: &str) -> Result<()> {
+    if value.len() > CHART_MAX_LABEL_BYTES {
+        return Err(bad(
+            cmd,
+            format!("`{field}` exceeds {CHART_MAX_LABEL_BYTES} bytes"),
+        ));
+    }
+    Ok(())
+}
+
+fn check_affix(cmd: &str, field: &str, value: &str) -> Result<()> {
+    if value.chars().count() > CHART_MAX_AFFIX_CHARS {
+        return Err(bad(
+            cmd,
+            format!("`{field}` exceeds {CHART_MAX_AFFIX_CHARS} characters"),
+        ));
+    }
+    Ok(())
+}
+
+fn check_categories(cmd: &str, categories: &[String]) -> Result<()> {
+    if categories.is_empty() || categories.len() > CHART_MAX_CATEGORIES {
+        return Err(bad(
+            cmd,
+            format!("`categories` must have 1..={CHART_MAX_CATEGORIES} items"),
+        ));
+    }
+    for label in categories {
+        check_label(cmd, "categories", label)?;
+    }
+    Ok(())
+}
+
+fn check_text_size(cmd: &str, size: f32) -> Result<()> {
+    if !size.is_finite() || size <= 0.0 || size > MAX_TEXT_SIZE {
+        return Err(bad(
+            cmd,
+            format!("`text_size` must be finite and within (0, {MAX_TEXT_SIZE}]"),
+        ));
+    }
+    Ok(())
+}
+
+fn check_bounds(cmd: &str, min: Option<f64>, max: Option<f64>) -> Result<()> {
+    if let Some(v) = min {
+        if !v.is_finite() {
+            return Err(bad(cmd, "`min` must be finite"));
+        }
+        if v.abs() > CHART_MAX_AXIS_BOUND {
+            return Err(bad(cmd, "`min` must be between -1e15 and 1e15"));
+        }
+    }
+    if let Some(v) = max {
+        if !v.is_finite() {
+            return Err(bad(cmd, "`max` must be finite"));
+        }
+        if v.abs() > CHART_MAX_AXIS_BOUND {
+            return Err(bad(cmd, "`max` must be between -1e15 and 1e15"));
+        }
+    }
+    if let (Some(lo), Some(hi)) = (min, max)
+        && lo >= hi
+    {
+        return Err(bad(cmd, "`max` must be greater than `min`"));
+    }
+    Ok(())
+}
+
+fn normalize_opt_string(v: Option<String>) -> Option<String> {
+    v.filter(|s| !s.is_empty())
+}
+
+fn build_series(
+    cmd: &'static str,
+    theme: &Theme,
+    categories_len: usize,
+    inputs: Vec<SeriesInput>,
+    existing: Option<&[ChartSeries]>,
+    fill_pie_points: bool,
+) -> Result<Vec<ChartSeries>> {
+    if inputs.is_empty() || inputs.len() > CHART_MAX_SERIES {
+        return Err(bad(
+            cmd,
+            format!("`series` must have 1..={CHART_MAX_SERIES} items"),
+        ));
+    }
+    let mut out = Vec::with_capacity(inputs.len());
+    for (i, item) in inputs.into_iter().enumerate() {
+        check_label(cmd, "series.name", &item.name)?;
+        if item.values.len() != categories_len {
+            return Err(bad(
+                cmd,
+                format!(
+                    "series {i} has {} values but chart has {categories_len} categories",
+                    item.values.len()
+                ),
+            ));
+        }
+        for value in &item.values {
+            if let Some(v) = value
+                && !v.is_finite()
+            {
+                return Err(bad(cmd, format!("series {i} contains a non-finite value")));
+            }
+        }
+        let prev = existing.and_then(|list| list.get(i));
+        let color = match item.color {
+            Some(c) => {
+                validate_color(cmd, &c)?;
+                c
+            }
+            None => prev.map_or_else(|| chart_default_series_color(theme, i), |p| p.color.clone()),
+        };
+        let point_colors = match item.point_colors {
+            Some(pcs) => {
+                if pcs.len() > categories_len {
+                    return Err(bad(
+                        cmd,
+                        format!(
+                            "series {i} has {} slice colors but chart has {categories_len} categories",
+                            pcs.len()
+                        ),
+                    ));
+                }
+                for pc in &pcs {
+                    validate_color(cmd, pc)?;
+                }
+                pcs
+            }
+            None => {
+                if let Some(prev_s) = prev {
+                    let mut kept = prev_s.point_colors.clone();
+                    kept.truncate(categories_len);
+                    kept
+                } else if fill_pie_points && i == 0 {
+                    (0..categories_len)
+                        .map(|idx| chart_default_series_color(theme, idx))
+                        .collect()
+                } else {
+                    Vec::new()
+                }
+            }
+        };
+        out.push(ChartSeries {
+            name: item.name,
+            values: item.values,
+            color,
+            point_colors,
+        });
+    }
+    Ok(out)
+}
+
+fn default_sample_values(seed: &[f64], len: usize) -> Vec<Option<f64>> {
+    (0..len)
+        .map(|i| Some(seed.get(i % seed.len()).copied().unwrap_or(10.0)))
+        .collect()
+}
+
+pub(super) fn chart_insert(s: &mut Session, p: &Json) -> Result<Json> {
+    const C: &str = "chart.insert";
+    let was_valid = s.is_playable();
+    let sid: String = req(C, p, "slide")?;
+    if s.course.master(&sid).is_some() {
+        return Err(bad(C, "Charts can't be placed on a slide master."));
+    }
+    let layer_id: Option<String> = opt(C, p, "layer")?;
+    let chart_kind: ChartKind = opt(C, p, "chart_kind")?.unwrap_or_default();
+    let title: Option<String> = opt(C, p, "title")?;
+    if let Some(t) = title.as_deref() {
+        check_label(C, "title", t)?;
+    }
+    let category_axis_title: Option<String> = opt(C, p, "category_axis_title")?;
+    if let Some(t) = category_axis_title.as_deref() {
+        check_label(C, "category_axis_title", t)?;
+    }
+    let value_axis_title: Option<String> = opt(C, p, "value_axis_title")?;
+    if let Some(t) = value_axis_title.as_deref() {
+        check_label(C, "value_axis_title", t)?;
+    }
+    let legend: ChartLegendPosition = opt(C, p, "legend")?.unwrap_or_default();
+    let show_values: bool = opt(C, p, "show_values")?.unwrap_or(false);
+    let patterns: bool = opt(C, p, "patterns")?.unwrap_or(false);
+    let number_format: ChartNumberFormat = opt(C, p, "number_format")?.unwrap_or_default();
+    let prefix = normalize_opt_string(opt(C, p, "prefix")?);
+    if let Some(px) = prefix.as_deref() {
+        check_affix(C, "prefix", px)?;
+    }
+    let suffix = normalize_opt_string(opt(C, p, "suffix")?);
+    if let Some(sx) = suffix.as_deref() {
+        check_affix(C, "suffix", sx)?;
+    }
+    let min: Option<f64> = opt(C, p, "min")?;
+    let max: Option<f64> = opt(C, p, "max")?;
+    check_bounds(C, min, max)?;
+    let font: Option<String> = normalize_opt_string(opt(C, p, "font")?);
+    let text_size: Option<f32> = opt(C, p, "text_size")?;
+    if let Some(size) = text_size {
+        check_text_size(C, size)?;
+    }
+    let text_color: Option<Color> = opt(C, p, "text_color")?;
+    if let Some(c) = text_color.as_ref() {
+        validate_color(C, c)?;
+    }
+    let background: Option<Color> = opt(C, p, "background")?;
+    if let Some(c) = background.as_ref() {
+        validate_color(C, c)?;
+    }
+
+    let categories: Vec<String> = match opt::<Vec<String>>(C, p, "categories")? {
+        Some(cats) => cats,
+        None => vec![
+            "Q1".to_owned(),
+            "Q2".to_owned(),
+            "Q3".to_owned(),
+            "Q4".to_owned(),
+        ],
+    };
+    check_categories(C, &categories)?;
+
+    let theme = s.course.theme.clone();
+    let series = match opt::<Vec<SeriesInput>>(C, p, "series")? {
+        Some(inputs) => build_series(
+            C,
+            &theme,
+            categories.len(),
+            inputs,
+            None,
+            chart_kind.is_pie_like(),
+        )?,
+        None if chart_kind.is_pie_like() => vec![ChartSeries {
+            name: "Share".to_owned(),
+            values: default_sample_values(&[40.0, 30.0, 20.0, 10.0], categories.len()),
+            color: chart_default_series_color(&theme, 0),
+            point_colors: (0..categories.len())
+                .map(|i| chart_default_series_color(&theme, i))
+                .collect(),
+        }],
+        None => vec![
+            ChartSeries {
+                name: "Series 1".to_owned(),
+                values: default_sample_values(&[40.0, 65.0, 50.0, 80.0], categories.len()),
+                color: chart_default_series_color(&theme, 0),
+                point_colors: Vec::new(),
+            },
+            ChartSeries {
+                name: "Series 2".to_owned(),
+                values: default_sample_values(&[30.0, 45.0, 70.0, 60.0], categories.len()),
+                color: chart_default_series_color(&theme, 1),
+                point_colors: Vec::new(),
+            },
+        ],
+    };
+
+    let slide_size = s.course.slide_size;
+    let mut frame = match opt::<Rect>(C, p, "frame")? {
+        Some(f) => f,
+        None => {
+            let sw = slide_size.w as f32;
+            let sh = slide_size.h as f32;
+            let w = 640.0_f32.min(sw.max(120.0));
+            let h = 380.0_f32.min(sh.max(100.0));
+            Rect {
+                x: ((sw - w) * 0.5).max(0.0),
+                y: ((sh - h) * 0.5).max(0.0),
+                w,
+                h,
+            }
+        }
+    };
+    clamp_frame(&mut frame, slide_size);
+
+    let requested_id: Option<String> = opt(C, p, "id")?;
+    let linked = super::master_link_ids(&s.course, &sid);
+    let slide = slide_mut(s, &sid)?;
+    let mut taken: BTreeSet<String> = slide.local_ids().map(str::to_owned).collect();
+    let id = match requested_id {
+        Some(custom) => {
+            if custom.trim().is_empty() {
+                return Err(bad(C, "`id` must not be empty"));
+            }
+            if taken.contains(&custom) {
+                return Err(bad(C, format!("id {custom:?} already exists")));
+            }
+            custom
+        }
+        None => {
+            // A master's object can be named on this slide too.
+            taken.extend(linked);
+            fresh_id_in("chart", &taken)
+        }
+    };
+
+    let name = title
+        .clone()
+        .filter(|t| !t.trim().is_empty())
+        .unwrap_or_else(|| "Chart".to_owned());
+    let object = Object {
+        id: id.clone(),
+        name,
+        kind: ObjectKind::Chart {
+            chart_kind,
+            title,
+            categories,
+            series,
+            legend,
+            category_axis_title,
+            value_axis_title,
+            show_values,
+            patterns,
+            number_format,
+            prefix,
+            suffix,
+            min,
+            max,
+            font,
+            text_size,
+            text_color,
+            background,
+        },
+        frame,
+        timing: Default::default(),
+        states: Vec::new(),
+        initial_state: "normal".to_owned(),
+        state_transition_ms: 0,
+        opacity: 1.0,
+        rotation: 0.0,
+        flip_h: false,
+        flip_v: false,
+        shadow: None,
+        glow: None,
+        description: None,
+        decorative: false,
+        focus_order: None,
+        drag: None,
+        locked: false,
+        editor_hidden: false,
+        placeholder: None,
+        stretch: false,
+        place: None,
+        phone: None,
+        backdrop: None,
+        group: None,
+        former_group: None,
+        panel: None,
+        button_set: None,
+        entrance: None,
+        exit: None,
+        emphasis: Vec::new(),
+        motion_paths: Vec::new(),
+    };
+    let target = match layer_id.as_deref() {
+        Some(lid) => {
+            &mut slide
+                .layers
+                .iter_mut()
+                .find(|l| l.id == lid)
+                .ok_or_else(|| EngineError::NotFound(format!("no layer {lid:?}")))?
+                .objects
+        }
+        None => &mut slide.objects,
+    };
+    target.push(object);
+    keep_valid(s, was_valid)?;
+    Ok(json!({ "id": id }))
+}
+
 pub(super) fn chart_set_data(s: &mut Session, p: &Json) -> Result<Json> {
     const C: &str = "chart.set_data";
     let was_valid = s.is_playable();
+    let sid: String = req(C, p, "slide")?;
+    let oid: String = req(C, p, "object")?;
     let categories: Vec<String> = req(C, p, "categories")?;
-    let mut series: Vec<ChartSeries> = req(C, p, "series")?;
-    for one in &mut series {
-        // Numbers past the last category belong to nothing.
-        one.values.truncate(categories.len());
-        if let Some(color) = &one.color {
-            validate_color(C, color)?;
-        }
+    let inputs: Vec<SeriesInput> = req(C, p, "series")?;
+    check_categories(C, &categories)?;
+
+    let theme = s.course.theme.clone();
+    let chart = chart_mut(s, &sid, &oid, C)?;
+    let new_series = build_series(
+        C,
+        &theme,
+        categories.len(),
+        inputs,
+        Some(chart.series.as_slice()),
+        false,
+    )?;
+    if *chart.categories == categories && *chart.series == new_series {
+        return Ok(Json::Null);
     }
-    let chart = chart_mut(s, C, p)?;
-    chart.categories = categories;
-    chart.series = series;
+    *chart.categories = categories;
+    *chart.series = new_series;
     keep_valid(s, was_valid)?;
     Ok(Json::Null)
 }
 
-/// Replace the data with cells copied from a spreadsheet. A series keeps the
-/// colour of the one it replaces.
+/// Replace the data with cells copied from a spreadsheet, or with CSV text. Each series
+/// keeps the colours of the one it replaces, as in `chart.set_data`.
 pub(super) fn chart_paste(s: &mut Session, p: &Json) -> Result<Json> {
     const C: &str = "chart.paste";
     let was_valid = s.is_playable();
+    let sid: String = req(C, p, "slide")?;
+    let oid: String = req(C, p, "object")?;
     let cells: String = req(C, p, "text")?;
     if cells.len() > MAX_CELLS_TEXT {
         return Err(bad(
@@ -56,20 +514,41 @@ pub(super) fn chart_paste(s: &mut Session, p: &Json) -> Result<Json> {
         ));
     }
     let comma = language_uses_decimal_comma(s.course.slides_language());
-    let chart = chart_mut(s, C, p)?;
-    let mut data = parse_chart_cells(&cells, comma)
+    let theme = s.course.theme.clone();
+    let chart = chart_mut(s, &sid, &oid, C)?;
+    let data = parse_chart_cells(&cells, comma)
         .ok_or_else(|| bad(C, "`text` has no numbers to put in the chart"))?;
-    for (new, old) in data.series.iter_mut().zip(&chart.series) {
-        new.color.clone_from(&old.color);
-    }
+    check_categories(C, &data.categories)?;
     let result = json!({
         "categories": data.categories.len(),
         "series": data.series.len(),
         "not_numbers": data.not_numbers,
         "truncated": data.truncated,
     });
-    chart.categories = data.categories;
-    chart.series = data.series;
+    let inputs = data
+        .series
+        .into_iter()
+        .map(|series| {
+            let mut values = series.values;
+            values.resize(data.categories.len(), None);
+            SeriesInput {
+                name: series.name,
+                values,
+                color: None,
+                point_colors: None,
+            }
+        })
+        .collect();
+    let new_series = build_series(
+        C,
+        &theme,
+        data.categories.len(),
+        inputs,
+        Some(chart.series.as_slice()),
+        false,
+    )?;
+    *chart.categories = data.categories;
+    *chart.series = new_series;
     keep_valid(s, was_valid)?;
     Ok(result)
 }
@@ -77,79 +556,254 @@ pub(super) fn chart_paste(s: &mut Session, p: &Json) -> Result<Json> {
 pub(super) fn chart_set_options(s: &mut Session, p: &Json) -> Result<Json> {
     const C: &str = "chart.set_options";
     let was_valid = s.is_playable();
-    let kind: Option<ChartType> = opt(C, p, "chart")?;
-    let title: Option<String> = opt(C, p, "title")?;
-    let legend: Option<ChartLegend> = opt(C, p, "legend")?;
-    let labels: Option<ChartLabels> = opt(C, p, "labels")?;
-    let font: Option<String> = opt(C, p, "font")?;
-    let size: Option<f32> = opt(C, p, "size")?;
-    let color: Option<Color> = opt(C, p, "color")?;
-    let bold: Option<bool> = opt(C, p, "bold")?;
-    let italic: Option<bool> = opt(C, p, "italic")?;
-    if let Some(color) = &color {
-        validate_color(C, color)?;
-    }
-    if size.is_some_and(|size| !size.is_finite() || size <= 0.0) {
-        return Err(bad(C, "`size` must be above zero"));
-    }
-    let title = title.map(|title| text(C, title, "title")).transpose()?;
-    let chart = chart_mut(s, C, p)?;
-    if let Some(kind) = kind {
-        chart.chart = kind;
-    }
-    if let Some(title) = title {
-        chart.title = title;
-    }
-    if let Some(legend) = legend {
-        chart.legend = legend;
-    }
-    if let Some(labels) = labels {
-        chart.labels = labels;
-    }
-    if let Some(font) = font {
-        chart.style.font = font;
-        chart.style.weight = None;
-    }
-    if let Some(size) = size {
-        chart.style.size = size;
-    }
-    if let Some(color) = color {
-        chart.style.color = color;
-    }
-    if let Some(bold) = bold {
-        chart.style.bold = bold;
-        chart.style.weight = None;
-    }
-    if let Some(italic) = italic {
-        chart.style.italic = italic;
-    }
-    keep_valid(s, was_valid)?;
-    Ok(Json::Null)
-}
+    let sid: String = req(C, p, "slide")?;
+    let oid: String = req(C, p, "object")?;
+    let map = obj(C, p)?;
 
-pub(super) fn chart_set_series(s: &mut Session, p: &Json) -> Result<Json> {
-    const C: &str = "chart.set_series";
-    let was_valid = s.is_playable();
-    let index: usize = req(C, p, "index")?;
-    let name: Option<String> = opt(C, p, "name")?;
-    // `null` gives the colour back to the theme.
-    let color: Option<Option<Color>> = if obj(C, p)?.contains_key("color") {
-        Some(opt(C, p, "color")?)
+    let chart_kind: Option<ChartKind> = opt(C, p, "chart_kind")?;
+    let legend: Option<ChartLegendPosition> = opt(C, p, "legend")?;
+    let show_values: Option<bool> = opt(C, p, "show_values")?;
+    let patterns: Option<bool> = opt(C, p, "patterns")?;
+    let number_format: Option<ChartNumberFormat> = opt(C, p, "number_format")?;
+
+    let parse_opt_label = |field: &str| -> Result<Option<Option<String>>> {
+        let Some(v) = map.get(field) else {
+            return Ok(None);
+        };
+        if v.is_null() {
+            return Ok(Some(None));
+        }
+        let s: String =
+            serde_json::from_value(v.clone()).map_err(|e| bad(C, format!("`{field}`: {e}")))?;
+        check_label(C, field, &s)?;
+        Ok(Some(Some(s)))
+    };
+    let parse_opt_affix = |field: &str| -> Result<Option<Option<String>>> {
+        let Some(v) = map.get(field) else {
+            return Ok(None);
+        };
+        if v.is_null() {
+            return Ok(Some(None));
+        }
+        let s: String =
+            serde_json::from_value(v.clone()).map_err(|e| bad(C, format!("`{field}`: {e}")))?;
+        check_affix(C, field, &s)?;
+        Ok(Some(normalize_opt_string(Some(s))))
+    };
+    let parse_opt_f64 = |field: &str| -> Result<Option<Option<f64>>> {
+        let Some(v) = map.get(field) else {
+            return Ok(None);
+        };
+        if v.is_null() {
+            return Ok(Some(None));
+        }
+        let n: f64 =
+            serde_json::from_value(v.clone()).map_err(|e| bad(C, format!("`{field}`: {e}")))?;
+        if !n.is_finite() {
+            return Err(bad(C, format!("`{field}` must be finite")));
+        }
+        Ok(Some(Some(n)))
+    };
+    let parse_opt_color = |field: &str| -> Result<Option<Option<Color>>> {
+        let Some(v) = map.get(field) else {
+            return Ok(None);
+        };
+        if v.is_null() {
+            return Ok(Some(None));
+        }
+        let c: Color =
+            serde_json::from_value(v.clone()).map_err(|e| bad(C, format!("`{field}`: {e}")))?;
+        validate_color(C, &c)?;
+        Ok(Some(Some(c)))
+    };
+
+    let title = parse_opt_label("title")?;
+    let category_axis_title = parse_opt_label("category_axis_title")?;
+    let value_axis_title = parse_opt_label("value_axis_title")?;
+    let prefix = parse_opt_affix("prefix")?;
+    let suffix = parse_opt_affix("suffix")?;
+    let min = parse_opt_f64("min")?;
+    let max = parse_opt_f64("max")?;
+    let font = if let Some(v) = map.get("font") {
+        if v.is_null() {
+            Some(None)
+        } else {
+            let f: String =
+                serde_json::from_value(v.clone()).map_err(|e| bad(C, format!("`font`: {e}")))?;
+            Some(normalize_opt_string(Some(f)))
+        }
     } else {
         None
     };
-    if let Some(Some(color)) = &color {
-        validate_color(C, color)?;
+    let text_size = if let Some(v) = map.get("text_size") {
+        if v.is_null() {
+            Some(None)
+        } else {
+            let sz: f32 = serde_json::from_value(v.clone())
+                .map_err(|e| bad(C, format!("`text_size`: {e}")))?;
+            check_text_size(C, sz)?;
+            Some(Some(sz))
+        }
+    } else {
+        None
+    };
+    let text_color = parse_opt_color("text_color")?;
+    let background = parse_opt_color("background")?;
+
+    let chart = chart_mut(s, &sid, &oid, C)?;
+    let next_min = min.unwrap_or(*chart.min);
+    let next_max = max.unwrap_or(*chart.max);
+    check_bounds(C, next_min, next_max)?;
+
+    let mut changed = false;
+    if let Some(v) = chart_kind
+        && *chart.chart_kind != v
+    {
+        *chart.chart_kind = v;
+        changed = true;
     }
-    let series = chart_mut(s, C, p)?
+    if let Some(v) = title
+        && *chart.title != v
+    {
+        *chart.title = v;
+        changed = true;
+    }
+    if let Some(v) = legend
+        && *chart.legend != v
+    {
+        *chart.legend = v;
+        changed = true;
+    }
+    if let Some(v) = category_axis_title
+        && *chart.category_axis_title != v
+    {
+        *chart.category_axis_title = v;
+        changed = true;
+    }
+    if let Some(v) = value_axis_title
+        && *chart.value_axis_title != v
+    {
+        *chart.value_axis_title = v;
+        changed = true;
+    }
+    if let Some(v) = show_values
+        && *chart.show_values != v
+    {
+        *chart.show_values = v;
+        changed = true;
+    }
+    if let Some(v) = patterns
+        && *chart.patterns != v
+    {
+        *chart.patterns = v;
+        changed = true;
+    }
+    if let Some(v) = number_format
+        && *chart.number_format != v
+    {
+        *chart.number_format = v;
+        changed = true;
+    }
+    if let Some(v) = prefix
+        && *chart.prefix != v
+    {
+        *chart.prefix = v;
+        changed = true;
+    }
+    if let Some(v) = suffix
+        && *chart.suffix != v
+    {
+        *chart.suffix = v;
+        changed = true;
+    }
+    if let Some(v) = min
+        && *chart.min != v
+    {
+        *chart.min = v;
+        changed = true;
+    }
+    if let Some(v) = max
+        && *chart.max != v
+    {
+        *chart.max = v;
+        changed = true;
+    }
+    if let Some(v) = font
+        && *chart.font != v
+    {
+        *chart.font = v;
+        changed = true;
+    }
+    if let Some(v) = text_size
+        && *chart.text_size != v
+    {
+        *chart.text_size = v;
+        changed = true;
+    }
+    if let Some(v) = text_color
+        && *chart.text_color != v
+    {
+        *chart.text_color = v;
+        changed = true;
+    }
+    if let Some(v) = background
+        && *chart.background != v
+    {
+        *chart.background = v;
+        changed = true;
+    }
+
+    if changed {
+        keep_valid(s, was_valid)?;
+    }
+    Ok(Json::Null)
+}
+
+pub(super) fn chart_set_series_color(s: &mut Session, p: &Json) -> Result<Json> {
+    const C: &str = "chart.set_series_color";
+    let was_valid = s.is_playable();
+    let sid: String = req(C, p, "slide")?;
+    let oid: String = req(C, p, "object")?;
+    let series_idx: usize = req(C, p, "series")?;
+    let point_idx: Option<usize> = opt(C, p, "point")?;
+    let color: Color = req(C, p, "color")?;
+    validate_color(C, &color)?;
+
+    let theme = s.course.theme.clone();
+    let chart = chart_mut(s, &sid, &oid, C)?;
+    let cat_len = chart.categories.len();
+    let item = chart
         .series
-        .get_mut(index)
-        .ok_or_else(|| EngineError::NotFound(format!("no chart series {index}")))?;
-    if let Some(name) = name {
-        series.name = name;
-    }
-    if let Some(color) = color {
-        series.color = color;
+        .get_mut(series_idx)
+        .ok_or_else(|| EngineError::NotFound(format!("no chart series {series_idx}")))?;
+
+    match point_idx {
+        None => {
+            if item.color == color {
+                return Ok(Json::Null);
+            }
+            item.color = color;
+        }
+        Some(pi) => {
+            if pi >= cat_len {
+                return Err(EngineError::NotFound(format!("no chart category {pi}")));
+            }
+            if item.point_colors.len() <= pi {
+                let start = item.point_colors.len();
+                for idx in start..=pi {
+                    item.point_colors
+                        .push(chart_default_series_color(&theme, idx));
+                }
+            }
+            let slot = item
+                .point_colors
+                .get_mut(pi)
+                .ok_or_else(|| EngineError::NotFound(format!("no chart category {pi}")))?;
+            if *slot == color {
+                return Ok(Json::Null);
+            }
+            *slot = color;
+        }
     }
     keep_valid(s, was_valid)?;
     Ok(Json::Null)

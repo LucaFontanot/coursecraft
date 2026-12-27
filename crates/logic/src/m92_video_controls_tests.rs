@@ -88,6 +88,8 @@ fn m92_t4_video_play_pause_matches_click_and_resumes_held_cue() {
     let fx = p.handle(&Input::MediaTime {
         object: "vid".into(),
         at_ms: 3100.0,
+        duration_ms: None,
+        since_ms: None,
     });
     assert!(fx.contains(&Effect::CueReached {
         object: "vid".into(),
@@ -227,6 +229,8 @@ fn m92_t4_video_seek_trimmed_clamps_handles_cues_and_never_moves_slide() {
     p.handle(&Input::MediaTime {
         object: "vid".into(),
         at_ms: 4500.0,
+        duration_ms: None,
+        since_ms: None,
     });
     assert_eq!(
         hits(&p),
@@ -236,6 +240,8 @@ fn m92_t4_video_seek_trimmed_clamps_handles_cues_and_never_moves_slide() {
     p.handle(&Input::MediaTime {
         object: "vid".into(),
         at_ms: 5500.0,
+        duration_ms: None,
+        since_ms: None,
     });
     assert_eq!(
         hits(&p),
@@ -251,11 +257,15 @@ fn m92_t4_video_seek_trimmed_clamps_handles_cues_and_never_moves_slide() {
     p.handle(&Input::MediaTime {
         object: "vid".into(),
         at_ms: 3500.0,
+        duration_ms: None,
+        since_ms: None,
     });
     assert_eq!(hits(&p), 11, "backward seek to 2500 must re-arm c1");
     p.handle(&Input::MediaTime {
         object: "vid".into(),
         at_ms: 5500.0,
+        duration_ms: None,
+        since_ms: None,
     });
     assert_eq!(hits(&p), 21, "backward seek to 2500 must re-arm c2");
     assert_eq!(p.state().base.ms, clock_before);
@@ -314,6 +324,8 @@ fn m92_t4_video_seek_to_end_fires_media_ends_exactly_once() {
     });
     p.handle(&Input::MediaEnded {
         object: "vid".into(),
+        since_ms: None,
+        duration_ms: None,
     });
     assert_eq!(hits(&p), 1);
 
@@ -634,6 +646,8 @@ fn m92_t4_video_natural_end_suppresses_duplicate_seek_to_end_until_replayed() {
     p.handle(&Input::MediaTime {
         object: "vid".into(),
         at_ms: 5000.0,
+        duration_ms: None,
+        since_ms: None,
     });
     assert_eq!(hits(&p), 1);
     assert!(!p.is_media_playing("vid"));

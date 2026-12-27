@@ -998,8 +998,8 @@ Already done since the first comparison: local text to speech (Kokoro, `kokoro_v
   viewed, a quiz score and a variable (today `TrackingSettings` is "any" and has no variable
   rule); a `NextRequirement` that holds Next until each video on the slide has played its whole
   length. Runtime change: specify in `docs/spec/triggers.md` first.
-  **Built** except the share of slides viewed: `TrackingSettings.rule` and `.variable`, and
-  `NextRequirement::MediaEnds`.
+  **Built** in M112: `TrackingSettings.mode` and `.variable`, a percentage of slides viewed, and
+  `NextRequirement::VideosWatched`.
 - **Rise 360 import** ✅ built: a Rise SCORM package becomes an editable course (text, lists, media,
   quizzes, tabs and accordions as layers) instead of one `web` object. Contract:
   `docs/formats/scorm/importer.md` › Packages published from Rise. Not checked against a real
@@ -1425,3 +1425,7 @@ Plan: `docs/testing/m110-plan.md`. Themes that recolour the whole course, 20 sli
 ## M111 CourseCraft in your language ✅
 
 Plan: `docs/testing/m111-plan.md`. The editor interface in 26 languages besides English (`locales/<code>/coursecraft.tsv`, built in on desktop and fetched on demand on the web), a language picker with Automatic (system) detection in Preferences and on the start screen, right-to-left layout for Arabic and Urdu, thinner translucent scrollbars in dialogs, layouts and fonts that fit longer and taller scripts (including Indian, Arabic, Cyrillic, Japanese, Chinese and Korean), whole-sentence translations with proper plurals, and a guide for native speakers (`docs/translating.md`) with a GitHub issue form. Released in 0.21.0, with Luca's redesign of the editor interface.
+
+## M112 Completion rules and charts ✅
+
+Plan: `docs/testing/m112-plan.md`. Combine completion rules with ANY or ALL (slides viewed by all, count or percentage, quiz result, and a course-level variable condition), hold quiz outcomes under ALL until all remaining rules are met across SCORM 1.2, SCORM 2004, cmi5 (`CompletedAndPassed`), xAPI, LTI 1.3 and `cc3:` suspend/resume, lock Next until slide videos have been watched contiguously (across trims, cuts, speed and revisits, unlocking on broken or unreachable videos), and add editable data charts (seven kinds) rendered identically across canvas, Preview, players, thumbnails, PDF, Word and MP4 with a semantic screen-reader `<table>`, Chart Tools, a spreadsheet-style data grid, PowerPoint cached-value import, CLI/MCP commands, and the `examples/completion-and-charts/` sample course. Released in 0.22.0.

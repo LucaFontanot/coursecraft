@@ -38,6 +38,10 @@ pub const CHROME_STRINGS: &[(&str, &str)] = &[
     ("previousTooltip", "Previous (←)"),
     ("nextTooltip", "Next (→)"),
     ("nextLockedTooltip", "Complete this slide to continue"),
+    (
+        "nextLockedVideosTooltip",
+        "Watch all videos on this slide to continue",
+    ),
     ("submit", "Submit"),
     ("submitTooltip", "Submit your answer"),
     ("locked", "locked"),
@@ -192,6 +196,23 @@ pub const CHROME_STRINGS: &[(&str, &str)] = &[
     ("shape", "Shape"),
     ("button", "Button"),
     ("table", "Table"),
+    ("chart", "Chart"),
+    ("chartCategory", "Category"),
+    ("chartShare", "Share"),
+    ("chartSharePercent", "Share (%)"),
+    ("chartNoData", "No data"),
+    ("chartNoPositiveData", "No positive values"),
+    ("chartKindColumn", "Column"),
+    ("chartKindColumnStacked", "Stacked column"),
+    ("chartKindBar", "Bar"),
+    ("chartKindBarStacked", "Stacked bar"),
+    ("chartKindLine", "Line"),
+    ("chartKindPie", "Pie"),
+    ("chartKindDoughnut", "Doughnut"),
+    (
+        "chartSummary",
+        "{kind} chart, {series} series, {categories} categories",
+    ),
     ("textField", "Text field"),
     ("slider", "Slider"),
     ("checkbox", "Checkbox"),
@@ -741,6 +762,25 @@ pub struct Guide {
     pub at: f32,
 }
 
+/// How enabled course-level completion rules are combined.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TrackingMode {
+    /// Report completion when any enabled rule is met (default).
+    #[default]
+    Any,
+    /// Report completion only when all enabled rules are met.
+    All,
+}
+
+impl TrackingMode {
+    /// Returns `true` when this is the default (`Any`).
+    #[must_use]
+    pub fn is_any(&self) -> bool {
+        matches!(self, Self::Any)
+    }
+}
+
 /// How slide-viewing completion is measured.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "mode", rename_all = "snake_case", deny_unknown_fields)]
@@ -749,6 +789,8 @@ pub enum SlidesViewedTracking {
     All,
     /// Complete once the learner has entered at least `count` distinct slides in play order (`1..=slide_count`).
     AtLeast { count: u32 },
+    /// Complete once the learner has entered at least `ceil(slide_count * percent / 100)` distinct slides (`1..=100`).
+    Percent { percent: u8 },
 }
 
 /// How quiz-result completion is measured.
@@ -762,80 +804,133 @@ pub struct QuizTracking {
     pub slide: Option<String>,
 }
 
-/// How several enabled completion options combine.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum TrackingRule {
-    /// The first enabled option that is met reports completion.
-    #[default]
-    Any,
-    /// Completion waits until every enabled option is met.
-    All,
-}
-
-impl TrackingRule {
-    /// Returns `true` for the default rule (`Any`).
-    #[must_use]
-    pub fn is_default(&self) -> bool {
-        *self == Self::Any
-    }
-}
-
 /// Course-level LMS completion tracking options.
 ///
-/// `rule` says whether one enabled option is enough or all are needed.
-/// A `complete_course` trigger always reports at once; a submitted quiz result
-/// waits for the other options only when `rule` is `All` and `quiz` is enabled.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+/// The course reports completion to the LMS according to [`TrackingMode`]
+/// (`any` by default, or `all`). A `complete_course` trigger always reports at
+/// once; a submitted quiz result waits for the other rules only when `mode` is
+/// `All` and `quiz` is enabled.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TrackingSettings {
-    /// Complete after viewing all slides or at least N slides. Omitted when disabled.
+    /// How enabled rules combine (`any` by default; omitted when `any`).
+    #[serde(default, skip_serializing_if = "TrackingMode::is_any")]
+    pub mode: TrackingMode,
+    /// Complete after viewing all slides, at least N slides, or a percentage of slides. Omitted when disabled.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub slides_viewed: Option<SlidesViewedTracking>,
     /// Complete (passed or failed) from a quiz / results slide on submit. Omitted when disabled.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub quiz: Option<QuizTracking>,
-    /// Complete once this true/false variable is true. Omitted when disabled.
+    /// Complete when a course-level variable condition evaluates to true. Omitted when disabled.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub variable: Option<String>,
-    /// Whether any enabled option completes the course or all must be met.
-    /// Omitted when `any`.
-    #[serde(default, skip_serializing_if = "TrackingRule::is_default")]
-    pub rule: TrackingRule,
+    pub variable: Option<Condition>,
 }
 
 impl TrackingSettings {
-    /// Returns `true` when every field is at its default, so nothing is saved.
+    /// Returns `true` when mode is `Any` and no completion rule is enabled.
     #[must_use]
     pub fn is_default(&self) -> bool {
-        self.enabled_options() == 0 && self.rule.is_default()
+        self.mode == TrackingMode::Any
+            && self.slides_viewed.is_none()
+            && self.quiz.is_none()
+            && self.variable.is_none()
     }
 
-    /// How many completion options are enabled.
+    /// Returns `true` when either `slides_viewed` or `variable` is enabled.
     #[must_use]
-    pub fn enabled_options(&self) -> usize {
+    pub fn has_non_quiz_rule(&self) -> bool {
+        self.slides_viewed.is_some() || self.variable.is_some()
+    }
+
+    /// Number of enabled completion rules (`slides_viewed`, `quiz`, `variable`).
+    #[must_use]
+    pub fn enabled_rule_count(&self) -> usize {
         usize::from(self.slides_viewed.is_some())
             + usize::from(self.quiz.is_some())
             + usize::from(self.variable.is_some())
     }
 
     /// Whether what was reported so far is progress to save at once: a quiz result
-    /// can wait for the other options, or a variable reported completion.
+    /// can wait for the other rules, or a variable condition reported completion.
     #[must_use]
     pub fn reports_are_progress(&self) -> bool {
-        self.rule == TrackingRule::All || self.variable.is_some()
+        self.mode == TrackingMode::All || self.variable.is_some()
     }
 
-    /// Whether an option that carries no score (slides viewed or a variable) is enabled.
-    #[must_use]
-    pub fn completes_without_score(&self) -> bool {
-        self.slides_viewed.is_some() || self.variable.is_some()
-    }
-
-    /// Whether a submitted quiz result waits for the other enabled options.
+    /// Whether a submitted quiz result waits for the other enabled rules.
     #[must_use]
     pub fn holds_quiz_result(&self) -> bool {
-        self.rule == TrackingRule::All && self.quiz.is_some() && self.completes_without_score()
+        self.mode == TrackingMode::All && self.quiz.is_some() && self.has_non_quiz_rule()
+    }
+}
+
+impl Course {
+    /// The pass mark of the quiz that reports to the LMS, where it is a percentage
+    /// (see [`QuizSettings::package_percent`]).
+    fn reporting_percent(&self) -> Option<u8> {
+        self.reporting_quiz().and_then(|q| q.package_percent())
+    }
+
+    /// The `adlcp:masteryscore` a SCORM 1.2 manifest should declare, if any.
+    ///
+    /// Returns `None` when:
+    /// - the course tracks non-quiz rules only (`tracking.quiz` is `None` and
+    ///   either `slides_viewed` or `variable` is enabled), or
+    /// - `lms_status` is [`LmsStatus::CompletedIncomplete`] or
+    ///   [`LmsStatus::CompletedFailed`] (those modes never report passed or
+    ///   failed), or
+    /// - `tracking.mode` is [`TrackingMode::All`] and any non-quiz rule is
+    ///   active (prevents SCORM 1.2 LMSs from auto-promoting `lesson_status`
+    ///   when a held `score.raw` is written).
+    #[must_use]
+    pub fn scorm12_mastery_score(&self, lms_status: LmsStatus) -> Option<u8> {
+        let non_quiz_only = self.tracking.quiz.is_none() && self.tracking.has_non_quiz_rule();
+        let completion_status_mode = matches!(
+            lms_status,
+            LmsStatus::CompletedIncomplete | LmsStatus::CompletedFailed
+        );
+        let all_with_non_quiz =
+            self.tracking.mode == TrackingMode::All && self.tracking.has_non_quiz_rule();
+        if non_quiz_only || completion_status_mode || all_with_non_quiz {
+            None
+        } else {
+            self.reporting_percent()
+        }
+    }
+
+    /// The cmi5 AU `moveOn` criterion name and optional passing percentage
+    /// (0..=100) derived from `course.tracking` and the quiz that reports
+    /// (see [`Course::reporting_quiz`]).
+    ///
+    /// Shared by package publishing (`cmi5.xml`) and `PretendLmsSession`.
+    /// Returns `"Auto"` when `tracking` is at its default, which callers
+    /// resolve to `"Passed"` when a mastery score is present and `"Completed"`
+    /// otherwise. A pass mark in points is in no package file, so passing is named
+    /// there without a percentage.
+    #[must_use]
+    pub fn cmi5_move_on_and_mastery(&self) -> (&'static str, Option<u8>) {
+        let scored = self.reporting_quiz().is_some();
+        let percent = self.reporting_percent();
+        if self.tracking.enabled_rule_count() == 0 {
+            return match percent {
+                None if scored => ("Passed", None),
+                percent => ("Auto", percent),
+            };
+        }
+        if self.tracking.quiz.is_none() {
+            return ("Completed", None);
+        }
+        match self.tracking.mode {
+            TrackingMode::Any if self.tracking.has_non_quiz_rule() => {
+                ("CompletedOrPassed", percent)
+            }
+            _ if !scored => ("Completed", None),
+            TrackingMode::All if self.tracking.has_non_quiz_rule() => {
+                ("CompletedAndPassed", percent)
+            }
+            _ => ("Passed", percent),
+        }
     }
 }
 
@@ -1717,10 +1812,10 @@ pub enum NextRequirement {
     Nothing,
     /// Next unlocks once the base timeline has reached its end.
     TimelineEnds,
-    /// Next unlocks once every video on the slide has played its whole length.
-    MediaEnds,
     /// Next unlocks while the named true/false variable is true.
     Variable { name: String },
+    /// Next unlocks once every reachable video on the slide has been watched (or failed to load).
+    VideosWatched,
 }
 
 /// Per-slide player settings. Omitted from JSON when unset.

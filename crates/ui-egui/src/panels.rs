@@ -206,7 +206,7 @@ impl Section {
             Section::ObjectVideo => "Select a video to change its settings",
             Section::ObjectAudio => "Select an audio clip to change its settings",
             Section::ObjectTable => "Select a table to change its settings",
-            Section::ObjectChart => "Select a chart to change its data and look",
+            Section::ObjectChart => "Select a chart to change its settings",
             Section::ObjectQuestion => "Select a question's object to change the question",
             Section::ObjectStates => "Select an object to change its states",
             Section::ObjectComponent => "Select a copy of a component to see what it follows",

@@ -3299,6 +3299,8 @@ mod media_driver {
             vec![Input::MediaTime {
                 object: "trimmed".to_owned(),
                 at_ms: 1500.0,
+                duration_ms: None,
+                since_ms: None,
             }],
             "only the object with a trim end is reported"
         );
@@ -3323,9 +3325,16 @@ mod media_driver {
         );
         assert_eq!(
             followups,
-            vec![Input::MediaEnded {
-                object: "audio1".to_owned()
-            }]
+            vec![
+                Input::MediaFailed {
+                    object: "audio1".to_owned()
+                },
+                Input::MediaEnded {
+                    object: "audio1".to_owned(),
+                    since_ms: None,
+                    duration_ms: None,
+                }
+            ]
         );
         let unknown = driver.apply(
             &player,
@@ -7830,6 +7839,8 @@ mod caption_tests {
 
         let effects = player.handle(&Input::MediaEnded {
             object: "audio1".to_owned(),
+            since_ms: None,
+            duration_ms: None,
         });
         driver.apply(&player, &effects, Some(&CaptionSource));
         assert!(
@@ -9894,12 +9905,14 @@ fn desktop_cue_simulation_uses_the_same_media_time_input_as_the_web() {
         assert!(!inputs.is_empty(), "the simulated clock keeps reporting");
         for input in inputs {
             let at_ms = match &input {
-                Input::MediaTime { object, at_ms } if object == "vid" => *at_ms,
+                Input::MediaTime { object, at_ms, .. } if object == "vid" => *at_ms,
                 other => panic!("unexpected input {other:?}"),
             };
             let web_effects = web.handle(&Input::MediaTime {
                 object: "vid".into(),
                 at_ms,
+                duration_ms: None,
+                since_ms: None,
             });
             let preview_effects = preview.handle(&input);
             assert_eq!(web_effects, preview_effects);
@@ -10188,7 +10201,7 @@ fn desktop_fallback_when_decoding_fails_still_drives_cues() {
         assert!(!inputs.is_empty(), "the fallback clock keeps reporting");
         for input in inputs {
             let at_ms = match &input {
-                Input::MediaTime { object, at_ms } if object == "vid" => *at_ms,
+                Input::MediaTime { object, at_ms, .. } if object == "vid" => *at_ms,
                 other => panic!("unexpected input {other:?}"),
             };
             let _ = at_ms;
@@ -13026,9 +13039,13 @@ fn m53_b54_failed_lottie_emits_media_ended_and_stops_spinning() {
     let ended = cache.lottie_ended(&player);
     assert!(ended.contains(&Input::MediaEnded {
         object: "once_missing".into(),
+        since_ms: None,
+        duration_ms: None,
     }));
     assert!(ended.contains(&Input::MediaEnded {
         object: "loop_corrupt".into(),
+        since_ms: None,
+        duration_ms: None,
     }));
 
     for input in ended {

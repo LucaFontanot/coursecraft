@@ -138,6 +138,8 @@ fn m91_t2_looping_audio_restarts_at_trim_start_without_media_ends() {
 
     let fx = player.handle(&Input::MediaEnded {
         object: "aud1".into(),
+        since_ms: None,
+        duration_ms: None,
     });
     assert!(fx.contains(&Effect::Media {
         object: "aud1".into(),
@@ -154,6 +156,8 @@ fn m91_t2_looping_audio_restarts_at_trim_start_without_media_ends() {
     let fx = player.handle(&Input::MediaTime {
         object: "aud1".into(),
         at_ms: 4000.0,
+        duration_ms: None,
+        since_ms: None,
     });
     assert!(fx.contains(&Effect::MediaSeek {
         object: "aud1".into(),
@@ -214,6 +218,8 @@ fn m91_t2_looping_audio_restarts_at_trim_start_without_media_ends() {
     }));
     let fx = untrimmed_player.handle(&Input::MediaEnded {
         object: "aud1".into(),
+        since_ms: None,
+        duration_ms: None,
     });
     assert!(fx.contains(&Effect::Media {
         object: "aud1".into(),
@@ -296,12 +302,16 @@ fn m91_t2_next_wake_wakes_smoothly_for_fading_web_video_and_captioned_audio() {
     assert_eq!(player.next_wake_ms_with(web_opts), Some(150));
     player.handle(&Input::MediaEnded {
         object: "vid-plain".into(),
+        since_ms: None,
+        duration_ms: None,
     });
 
     player.handle(&click("aud-plain"));
     assert_eq!(player.next_wake_ms_with(web_opts), Some(150));
     player.handle(&Input::MediaEnded {
         object: "aud-plain".into(),
+        since_ms: None,
+        duration_ms: None,
     });
 
     // Fading web video wakes smoothly (<= 20 ms) to feed the 15 ms Web Audio ramp.
@@ -312,6 +322,8 @@ fn m91_t2_next_wake_wakes_smoothly_for_fading_web_video_and_captioned_audio() {
     assert!(vid_wake <= 20, "expected <= 20 ms, got {vid_wake}");
     player.handle(&Input::MediaEnded {
         object: "vid-fade".into(),
+        since_ms: None,
+        duration_ms: None,
     });
 
     // Fading captioned audio also wakes smoothly (<= 20 ms).
@@ -322,6 +334,8 @@ fn m91_t2_next_wake_wakes_smoothly_for_fading_web_video_and_captioned_audio() {
     assert!(aud_wake <= 20, "expected <= 20 ms, got {aud_wake}");
     player.handle(&Input::MediaEnded {
         object: "aud-fade".into(),
+        since_ms: None,
+        duration_ms: None,
     });
     assert_eq!(player.next_wake_ms_with(web_opts), None);
 }

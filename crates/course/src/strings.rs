@@ -140,6 +140,22 @@ trait StringSink {
     ) {
     }
 
+    /// A chart's word. A chart draws in its own font, or else the theme's, regular
+    /// and bold.
+    fn emit_chart(
+        &mut self,
+        location: Location,
+        label: impl FnOnce() -> String,
+        text: &str,
+        _font: Option<&str>,
+    ) {
+        self.emit(location, label, text);
+    }
+
+    /// What a chart writes besides its words: the numbers, and the line that takes
+    /// the place of an empty pie. Only font coverage needs it.
+    fn visit_chart_numbers(&mut self, _location: Location, _font: Option<&str>) {}
+
     fn emit_runs(
         &mut self,
         location: Location,
@@ -342,6 +358,26 @@ pub fn visit_text_runs(course: &Course, visit: impl FnMut(&Location, &str, &str,
             heading: bool,
         ) {
             self.emit_themed(loc, String::new, text, style, heading);
+        }
+
+        fn emit_chart(
+            &mut self,
+            loc: Location,
+            _: impl FnOnce() -> String,
+            text: &str,
+            font: Option<&str>,
+        ) {
+            let family = self.env.resolve_family(font.unwrap_or_default(), false);
+            for weight in [400, 700] {
+                (self.visit)(&loc, text, family, weight, false);
+            }
+        }
+
+        fn visit_chart_numbers(&mut self, loc: Location, font: Option<&str>) {
+            let empty = self.env.course.chrome_string("chartNoPositiveData");
+            for text in ["0123456789-.,%e", empty] {
+                self.emit_chart(loc.clone(), String::new, text, font);
+            }
         }
     }
     walk_course(
@@ -645,53 +681,6 @@ fn walk_slide<S: StringSink>(out: &mut S, slide: &Slide, place: &str) {
     }
 }
 
-/// The words of a chart: its title, categories and series.
-fn walk_chart<S: StringSink>(
-    out: &mut S,
-    at: &impl Fn(String) -> Location,
-    object_place: &str,
-    chart: &crate::Chart,
-) {
-    out.styled(
-        at("title".to_owned()),
-        || format!("{object_place} › Chart title"),
-        &chart.title,
-        &[],
-        Some(&chart.style),
-    );
-    for (index, category) in chart.categories.iter().enumerate() {
-        out.styled(
-            at(format!("chart/category/{index}")),
-            || {
-                format!(
-                    "{object_place} › Chart category {}",
-                    index.saturating_add(1)
-                )
-            },
-            category,
-            &[],
-            Some(&chart.style),
-        );
-    }
-    for (index, series) in chart.series.iter().enumerate() {
-        out.styled(
-            at(format!("chart/series/{index}")),
-            || format!("{object_place} › Chart series {}", index.saturating_add(1)),
-            &series.name,
-            &[],
-            Some(&chart.style),
-        );
-    }
-    // The numbers the chart writes on its axis and labels.
-    out.visit_extra_styled(
-        at("chart/numbers".to_owned()),
-        "0123456789-.,%e",
-        &[],
-        Some(&chart.style),
-        false,
-    );
-}
-
 fn walk_object<S: StringSink>(
     out: &mut S,
     slide: &str,
@@ -778,6 +767,7 @@ fn walk_object<S: StringSink>(
                 }
             }
         }
+        ObjectKind::Chart { .. } => walk_chart_strings(out, &object.kind, &object_place, at),
         ObjectKind::TextEntry { placeholder, .. } => out.emit_themed(
             at("placeholder".to_owned()),
             || format!("{object_place} › Placeholder"),
@@ -829,7 +819,6 @@ fn walk_object<S: StringSink>(
                 );
             }
         }
-        ObjectKind::Chart { chart } => walk_chart(out, &at, &object_place, chart),
         ObjectKind::Timer { style, .. } => {
             out.visit_extra_styled(
                 at("timer".to_owned()),
@@ -1290,34 +1279,7 @@ fn object_target<'a>(object: &'a mut Object, field: &str) -> Option<StringTarget
         .strip_prefix("table/")
         .and_then(|rest| rest.strip_suffix("/text"))
     {
-        let (row, column) = rest.split_once('/')?;
-        let row: usize = row.parse().ok()?;
-        let column: usize = column.parse().ok()?;
-        let ObjectKind::Table { rows, .. } = &mut object.kind else {
-            return None;
-        };
-        let cell = rows.get_mut(row)?.cells.get_mut(column)?;
-        return if cell.runs.is_empty() {
-            Some(StringTarget::Plain(&mut cell.text))
-        } else {
-            Some(StringTarget::Runs {
-                text: &mut cell.text,
-                runs: &mut cell.runs,
-            })
-        };
-    }
-    if let Some(rest) = field.strip_prefix("chart/") {
-        let ObjectKind::Chart { chart } = &mut object.kind else {
-            return None;
-        };
-        let (list, index) = rest.split_once('/')?;
-        let index: usize = index.parse().ok()?;
-        return match list {
-            "category" => chart.categories.get_mut(index),
-            "series" => chart.series.get_mut(index).map(|series| &mut series.name),
-            _ => None,
-        }
-        .map(StringTarget::Plain);
+        return table_string_target(&mut object.kind, rest);
     }
     if let Some(rest) = field
         .strip_prefix("options/")
@@ -1329,11 +1291,15 @@ fn object_target<'a>(object: &'a mut Object, field: &str) -> Option<StringTarget
         };
         return Some(StringTarget::Plain(&mut options.get_mut(index)?.label));
     }
+    if field == "description" {
+        return Some(StringTarget::Optional(&mut object.description));
+    }
+    if matches!(object.kind, ObjectKind::Chart { .. }) {
+        return chart_string_target(&mut object.kind, field);
+    }
     match field {
-        "description" => Some(StringTarget::Optional(&mut object.description)),
         "title" => match &mut object.kind {
             ObjectKind::Marker { title, .. } => Some(StringTarget::Plain(title)),
-            ObjectKind::Chart { chart } => Some(StringTarget::Plain(&mut chart.title)),
             _ => None,
         },
         "body" => match &mut object.kind {
@@ -1382,6 +1348,119 @@ fn object_target<'a>(object: &'a mut Object, field: &str) -> Option<StringTarget
             ObjectKind::Image { alt, .. } => Some(StringTarget::Plain(alt)),
             _ => None,
         },
+        _ => None,
+    }
+}
+
+fn walk_chart_strings<S: StringSink>(
+    out: &mut S,
+    kind: &ObjectKind,
+    object_place: &str,
+    at: impl Fn(String) -> Location,
+) {
+    let ObjectKind::Chart {
+        title,
+        category_axis_title,
+        value_axis_title,
+        prefix,
+        suffix,
+        categories,
+        series,
+        font,
+        ..
+    } = kind
+    else {
+        return;
+    };
+    let font = font.as_deref();
+    for (field, label_suffix, opt_text) in [
+        ("title", "Chart title", title),
+        (
+            "category_axis_title",
+            "Category axis title",
+            category_axis_title,
+        ),
+        ("value_axis_title", "Value axis title", value_axis_title),
+        ("prefix", "Value prefix", prefix),
+        ("suffix", "Value suffix", suffix),
+    ] {
+        if let Some(value) = opt_text {
+            out.emit_chart(
+                at(field.to_owned()),
+                || format!("{object_place} › {label_suffix}"),
+                value,
+                font,
+            );
+        }
+    }
+    for (index, label) in categories.iter().enumerate() {
+        out.emit_chart(
+            at(format!("categories/{index}")),
+            || format!("{object_place} › Category {}", index.saturating_add(1)),
+            label,
+            font,
+        );
+    }
+    for (index, item) in series.iter().enumerate() {
+        out.emit_chart(
+            at(format!("series/{index}/name")),
+            || format!("{object_place} › Series {}", index.saturating_add(1)),
+            &item.name,
+            font,
+        );
+    }
+    out.visit_chart_numbers(at("chart/numbers".to_owned()), font);
+}
+
+fn table_string_target<'a>(kind: &'a mut ObjectKind, rest: &str) -> Option<StringTarget<'a>> {
+    let (row, column) = rest.split_once('/')?;
+    let row: usize = row.parse().ok()?;
+    let column: usize = column.parse().ok()?;
+    let ObjectKind::Table { rows, .. } = kind else {
+        return None;
+    };
+    let cell = rows.get_mut(row)?.cells.get_mut(column)?;
+    if cell.runs.is_empty() {
+        Some(StringTarget::Plain(&mut cell.text))
+    } else {
+        Some(StringTarget::Runs {
+            text: &mut cell.text,
+            runs: &mut cell.runs,
+        })
+    }
+}
+
+fn chart_string_target<'a>(kind: &'a mut ObjectKind, field: &str) -> Option<StringTarget<'a>> {
+    let ObjectKind::Chart {
+        title,
+        category_axis_title,
+        value_axis_title,
+        prefix,
+        suffix,
+        categories,
+        series,
+        ..
+    } = kind
+    else {
+        return None;
+    };
+    if let Some(rest) = field.strip_prefix("categories/") {
+        let index: usize = rest.parse().ok()?;
+        return Some(StringTarget::Plain(categories.get_mut(index)?));
+    }
+    if let Some(rest) = field
+        .strip_prefix("series/")
+        .and_then(|rest| rest.strip_suffix("/name"))
+    {
+        let index: usize = rest.parse().ok()?;
+        return Some(StringTarget::Plain(&mut series.get_mut(index)?.name));
+    }
+    match field {
+        "title" => Some(StringTarget::Optional(title)),
+        "category_axis_title" => Some(StringTarget::Optional(category_axis_title)),
+        "value_axis_title" => Some(StringTarget::Optional(value_axis_title)),
+        "prefix" => Some(StringTarget::Optional(prefix)),
+        "suffix" => Some(StringTarget::Optional(suffix)),
         _ => None,
     }
 }
@@ -1698,6 +1777,70 @@ pub fn variable_reference_spans(text: &str) -> Vec<Range<usize>> {
 
 // ---------------------------------------------------------------- replace
 
+/// Optional `(max_bytes, max_chars)` bounds for chart text fields, or `None` for non-chart fields.
+#[must_use]
+pub fn chart_text_limit(course: &Course, location: &Location) -> Option<(usize, Option<usize>)> {
+    let oid = location.object.as_deref()?;
+    let sid = location.slide.as_deref()?;
+    let slide = course
+        .scenes
+        .iter()
+        .flat_map(|s| &s.slides)
+        .chain(&course.masters)
+        .chain(&course.templates)
+        .chain(&course.feedback_layouts)
+        .chain(course.banks.iter().flat_map(|b| &b.slides))
+        .find(|s| s.id == sid)?;
+    let obj = match location.layer.as_deref() {
+        Some(lid) => slide.layer(lid)?.objects.iter().find(|o| o.id == oid)?,
+        None => slide.objects.iter().find(|o| o.id == oid)?,
+    };
+    chart_field_limit(&obj.kind, &location.field)
+}
+
+/// [`chart_text_limit`] for a text of an object at hand: `field` as in
+/// [`Location::field`].
+#[must_use]
+pub fn chart_field_limit(kind: &ObjectKind, field: &str) -> Option<(usize, Option<usize>)> {
+    if !matches!(kind, ObjectKind::Chart { .. }) {
+        return None;
+    }
+    match field {
+        "prefix" | "suffix" => Some((usize::MAX, Some(crate::CHART_MAX_AFFIX_CHARS))),
+        "title" | "category_axis_title" | "value_axis_title" => {
+            Some((crate::CHART_MAX_LABEL_BYTES, None))
+        }
+        f if f.starts_with("categories/") || (f.starts_with("series/") && f.ends_with("/name")) => {
+            Some((crate::CHART_MAX_LABEL_BYTES, None))
+        }
+        _ => None,
+    }
+}
+
+/// [`chart_field_limit`] for a text by its translation unit id, such as
+/// `slide/s1/object/o1/title`. `None` when the id names no text of a chart.
+#[must_use]
+pub fn chart_unit_limit(course: &Course, unit_id: &str) -> Option<(usize, Option<usize>)> {
+    let (owner, rest) = unit_id.split_once('/')?;
+    let (slide, rest) = rest.split_once('/')?;
+    let (object, field) = rest.strip_prefix("object/")?.split_once('/')?;
+    let slide = match owner {
+        "slide" => course.play_slide(slide)?,
+        "master" => course.masters.iter().find(|master| master.id == slide)?,
+        "component" => course.component(slide)?,
+        _ => return None,
+    };
+    let (object, _) = slide.object(object)?;
+    chart_field_limit(&object.kind, field)
+}
+
+/// True when `location` points to a chart's `prefix` or `suffix` (which are never interpolated as variables).
+#[must_use]
+pub fn is_chart_affix_location(course: &Course, location: &Location) -> bool {
+    matches!(location.field.as_str(), "prefix" | "suffix")
+        && chart_text_limit(course, location).is_some()
+}
+
 /// Replace the matches of `query` in one string with `replacement`. Matches
 /// that overlap a `%name%` reference are left alone and counted in `skipped`.
 /// Nothing changes when there is nothing to replace, or when the result would
@@ -1710,6 +1853,27 @@ pub fn replace_in_target(
     whole_word: bool,
     max_bytes: usize,
 ) -> ReplaceOutcome {
+    replace_in_target_limited(
+        target,
+        query,
+        replacement,
+        case_sensitive,
+        whole_word,
+        max_bytes,
+        None,
+    )
+}
+
+/// Like [`replace_in_target`], also enforcing an optional UTF-8 character limit.
+pub fn replace_in_target_limited(
+    target: StringTarget<'_>,
+    query: &str,
+    replacement: &str,
+    case_sensitive: bool,
+    whole_word: bool,
+    max_bytes: usize,
+    max_chars: Option<usize>,
+) -> ReplaceOutcome {
     match target {
         StringTarget::Plain(text) => replace_text(
             text,
@@ -1718,6 +1882,7 @@ pub fn replace_in_target(
             case_sensitive,
             whole_word,
             max_bytes,
+            max_chars,
         ),
         StringTarget::Optional(slot) => match slot.as_mut() {
             Some(text) => replace_text(
@@ -1727,6 +1892,7 @@ pub fn replace_in_target(
                 case_sensitive,
                 whole_word,
                 max_bytes,
+                max_chars,
             ),
             None => ReplaceOutcome::default(),
         },
@@ -1740,7 +1906,9 @@ pub fn replace_in_target(
                     too_long: false,
                 };
             }
-            if grows_past(&plain, &matches, replacement, max_bytes) {
+            if grows_past(&plain, &matches, replacement, max_bytes)
+                || max_chars.is_some_and(|mc| grows_past_chars(&plain, &matches, replacement, mc))
+            {
                 return ReplaceOutcome {
                     replaced: 0,
                     skipped,
@@ -1771,6 +1939,7 @@ fn replace_text(
     case_sensitive: bool,
     whole_word: bool,
     max_bytes: usize,
+    max_chars: Option<usize>,
 ) -> ReplaceOutcome {
     let (matches, skipped) = accepted_matches(text, query, case_sensitive, whole_word);
     if matches.is_empty() {
@@ -1780,7 +1949,9 @@ fn replace_text(
             too_long: false,
         };
     }
-    if grows_past(text, &matches, replacement, max_bytes) {
+    if grows_past(text, &matches, replacement, max_bytes)
+        || max_chars.is_some_and(|mc| grows_past_chars(text, &matches, replacement, mc))
+    {
         return ReplaceOutcome {
             replaced: 0,
             skipped,
@@ -1826,6 +1997,25 @@ fn grows_past(text: &str, matches: &[Range<usize>], replacement: &str, max_bytes
     let added = matches.len().saturating_mul(replacement.len());
     let new_len = text.len().saturating_sub(removed).saturating_add(added);
     new_len > max_bytes && new_len > text.len()
+}
+
+fn grows_past_chars(
+    text: &str,
+    matches: &[Range<usize>],
+    replacement: &str,
+    max_chars: usize,
+) -> bool {
+    let old_chars = text.chars().count();
+    let removed_chars: usize = matches
+        .iter()
+        .filter_map(|r| text.get(r.clone()))
+        .map(|s| s.chars().count())
+        .sum();
+    let added_chars = matches.len().saturating_mul(replacement.chars().count());
+    let new_chars = old_chars
+        .saturating_sub(removed_chars)
+        .saturating_add(added_chars);
+    new_chars > max_chars && new_chars > old_chars
 }
 
 /// `text` with each range replaced. Ranges must be sorted and non-overlapping.

@@ -696,6 +696,7 @@ fn flip_row(
         actions_to_run,
         |ui| {
             let actions_to_run = &mut row_actions;
+            let is_chart = matches!(obj.kind, coursecraft_course::ObjectKind::Chart { .. });
             let eff_flip_h = state_ctx_ref
                 .and_then(|ctx| ctx.state.flip_h)
                 .unwrap_or(obj.flip_h);
@@ -716,7 +717,17 @@ fn flip_row(
                     eff_flip_v,
                 ),
             ] {
-                if crate::widgets::icon_toggle(ui, icon, active, label).clicked() {
+                let enabled = ui.is_enabled() && !is_chart;
+                let reason = if is_chart {
+                    tl!("Charts can't be flipped.")
+                } else {
+                    tl!(LOCKED_TOOLTIP)
+                };
+                if crate::widgets::icon_toggle_enabled_reason(
+                    ui, icon, active, enabled, label, reason,
+                )
+                .clicked()
+                {
                     actions_to_run.push(if let Some(ctx) = state_ctx_ref {
                         let key = if axis == "horizontal" {
                             "flip_h"
@@ -874,8 +885,23 @@ fn draw_multi(
         SectionRows::More => {
             gated(ui, any_locked, LOCKED_TOOLTIP, |ui| {
                 inspector_row(ui, "Flip", |ui| {
-                    let all_flip_h = objects.iter().all(|o| o.flip_h);
-                    let all_flip_v = objects.iter().all(|o| o.flip_v);
+                    let all_charts = objects
+                        .iter()
+                        .all(|o| matches!(o.kind, coursecraft_course::ObjectKind::Chart { .. }));
+                    let all_flip_h = !all_charts
+                        && objects
+                            .iter()
+                            .filter(|o| {
+                                !matches!(o.kind, coursecraft_course::ObjectKind::Chart { .. })
+                            })
+                            .all(|o| o.flip_h);
+                    let all_flip_v = !all_charts
+                        && objects
+                            .iter()
+                            .filter(|o| {
+                                !matches!(o.kind, coursecraft_course::ObjectKind::Chart { .. })
+                            })
+                            .all(|o| o.flip_v);
                     for (icon, label, axis, active) in [
                         (
                             coursecraft_render::Icon::ArrowsOut,
@@ -890,7 +916,17 @@ fn draw_multi(
                             all_flip_v,
                         ),
                     ] {
-                        if crate::widgets::icon_toggle(ui, icon, active, label).clicked() {
+                        let enabled = ui.is_enabled() && !all_charts;
+                        let reason = if all_charts {
+                            tl!("Charts can't be flipped.")
+                        } else {
+                            tl!(LOCKED_TOOLTIP)
+                        };
+                        if crate::widgets::icon_toggle_enabled_reason(
+                            ui, icon, active, enabled, label, reason,
+                        )
+                        .clicked()
+                        {
                             actions_to_run.push((
                                 "object.flip",
                                 json!({ "slide": slide_id, "objects": ids, "axis": axis }),

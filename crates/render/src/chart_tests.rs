@@ -2,7 +2,6 @@
 
 use coursecraft_course::Course;
 
-use crate::compose::{Visual, compose_object_with_theme};
 use crate::media::{MediaFetch, MediaSource};
 use crate::offscreen::{RenderMode, RenderOptions, RgbaImage, render_slide_rgba};
 
@@ -32,13 +31,13 @@ fn course(kind: serde_json::Value) -> Course {
 
 fn chart(kind: &str) -> serde_json::Value {
     serde_json::json!({
-        "type": "chart", "chart": kind, "title": "Visits",
+        "type": "chart", "chart_kind": kind, "title": "Visits",
         "categories": ["North", "South", "East"],
         "series": [
             { "name": "Before", "values": [3, 5, null], "color": "#C02020" },
             { "name": "After", "values": [4, -2, 6], "color": "#2020C0" }
         ],
-        "labels": "value"
+        "show_values": true
     })
 }
 
@@ -75,22 +74,16 @@ fn every_series_is_drawn_in_its_colour() {
 }
 
 #[test]
-fn a_pie_takes_theme_colours_by_the_size_of_its_slices() {
+fn a_pie_colours_its_slices_by_their_size() {
     let course = course(serde_json::json!({
-        "type": "chart", "chart": "pie",
+        "type": "chart", "chart_kind": "pie",
         "categories": ["One", "Two"],
-        "series": [{ "name": "Share", "values": [25, 75] }],
+        "series": [{ "name": "Share", "values": [25, 75],
+            "color": "#C02020", "point_colors": ["#C02020", "#2020C0"] }],
         "legend": "none"
     }));
-    let object = &course.scenes[0].slides[0].objects[0];
-    let item = compose_object_with_theme(object, "normal", Some(&course.theme)).expect("item");
-    let Visual::Chart(resolved) = item.visual else {
-        panic!("chart");
-    };
-    assert_eq!(resolved.colors.len(), 2);
     let img = render(&course);
-    let [small, large] =
-        [0, 1].map(|i| count(&img, [0, 1, 2].map(|c| resolved.colors[i].to_array()[c])));
+    let [small, large] = [[0xC0, 0x20, 0x20], [0x20, 0x20, 0xC0]].map(|rgb| count(&img, rgb));
     #[allow(clippy::cast_precision_loss)]
     let ratio = large as f32 / small.max(1) as f32;
     assert!((2.6..3.4).contains(&ratio), "{small} and {large} pixels");
@@ -99,7 +92,9 @@ fn a_pie_takes_theme_colours_by_the_size_of_its_slices() {
 #[test]
 fn an_empty_chart_draws_without_data() {
     for kind in ["column", "bar", "line", "pie"] {
-        let course = course(serde_json::json!({ "type": "chart", "chart": kind }));
+        let course = course(serde_json::json!({
+            "type": "chart", "chart_kind": kind, "categories": [], "series": []
+        }));
         // Validation keeps it out of the player; the canvas still shows it.
         let opts = RenderOptions {
             width: 640,

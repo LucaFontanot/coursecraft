@@ -15,6 +15,7 @@ outlineTooltip	Esquema (M)
 previousTooltip	Anterior (←)
 nextTooltip	Siguiente (→)
 nextLockedTooltip	Termina esta diapositiva para continuar
+nextLockedVideosTooltip	Mira todos los vídeos de esta diapositiva para continuar
 submit	Enviar
 submitTooltip	Enviar tu respuesta
 locked	bloqueado
@@ -133,6 +134,20 @@ image	Imagen
 shape	Forma
 button	Botón
 table	Tabla
+chart	Gráfico
+chartCategory	Categoría
+chartShare	Proporción
+chartSharePercent	Proporción (%)
+chartNoData	Sin datos
+chartNoPositiveData	Sin valores positivos
+chartKindColumn	Columnas
+chartKindColumnStacked	Columnas apiladas
+chartKindBar	Barras
+chartKindBarStacked	Barras apiladas
+chartKindLine	Líneas
+chartKindPie	Circular
+chartKindDoughnut	Anillo
+chartSummary	Gráfico: {kind}, series: {series}, categorías: {categories}
 textField	Campo de texto
 slider	Control deslizante
 checkbox	Casilla de verificación

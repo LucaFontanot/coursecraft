@@ -855,7 +855,7 @@ impl<'c> Player<'c> {
         if (quiz.is_none() || reporting.is_none() || reporting == quiz.map(|set| &set.id))
             && !kept.has(self.course.reporting_quiz_set())
         {
-            self.st.tracking_reports.forget_unpassed_quiz();
+            self.reopen_quiz_report();
         }
         clear_quizzes(
             &mut self.st,

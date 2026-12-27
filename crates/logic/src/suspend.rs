@@ -75,8 +75,15 @@ use crate::{Answer, AnswerSnapshot, PlayerState};
 /// Prefix of the legacy (positional only) CourseCraft suspend data strings.
 pub const SUSPEND_PREFIX_V1: &str = "cc1:";
 
-/// Prefix of the suspend data strings [`encode_suspend`] writes.
+/// Prefix of the suspend data strings [`encode_suspend`] writes when no `cc3:`-only state is present.
 pub const SUSPEND_PREFIX: &str = "cc2:";
+
+/// Prefix of the suspend data strings [`encode_suspend`] writes when `cc3:`-only state is present.
+pub const SUSPEND_PREFIX_V3: &str = "cc3:";
+
+/// Prefix of the suspend data strings [`encode_suspend`] writes when the state has what
+/// 0.22.0 can not read: clocks and attempts of quizzes, visited objects, a picked language.
+pub const SUSPEND_PREFIX_V4: &str = "cc4:";
 
 mod v2;
 pub use v2::SuspendImport;
@@ -87,7 +94,7 @@ const BASE64URL_TABLE: &[u8; 64] =
 /// Errors that can occur when decoding suspend data.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SuspendError {
-    /// String starts with neither [`SUSPEND_PREFIX`] nor [`SUSPEND_PREFIX_V1`].
+    /// String starts with none of [`SUSPEND_PREFIX_V4`], [`SUSPEND_PREFIX_V3`], [`SUSPEND_PREFIX`] or [`SUSPEND_PREFIX_V1`].
     InvalidPrefix,
     /// Base64url data is malformed, invalid length, or contains invalid characters.
     InvalidBase64,
@@ -118,7 +125,7 @@ impl fmt::Display for SuspendError {
         match self {
             Self::InvalidPrefix => write!(
                 f,
-                "suspend data does not start with {SUSPEND_PREFIX} or {SUSPEND_PREFIX_V1}"
+                "suspend data does not start with {SUSPEND_PREFIX_V4}, {SUSPEND_PREFIX_V3}, {SUSPEND_PREFIX} or {SUSPEND_PREFIX_V1}"
             ),
             Self::InvalidBase64 => write!(f, "invalid base64url data in suspend string"),
             Self::Truncated => write!(f, "unexpected end of suspend data"),
@@ -524,7 +531,19 @@ fn durable_object_state<'a>(
     }
 }
 
-/// Encode durable player state into a compact `cc2:` suspend string.
+#[cfg(test)]
+pub(crate) fn encode_base64url_for_test(bytes: &[u8]) -> String {
+    encode_base64url(bytes)
+}
+
+#[cfg(test)]
+pub(crate) fn decode_base64url_for_test(s: &str) -> Vec<u8> {
+    decode_base64url(s).unwrap_or_default()
+}
+
+/// Encode durable player state into a compact `cc2:` suspend string, `cc3:`
+/// when `cc3:`-only fields (`held_quiz`, `all_tracking_reported`, or `videos_watched`) are
+/// set, or `cc4:` when there are clocks, used attempts, visited objects or a picked language.
 #[must_use]
 pub fn encode_suspend(course: &Course, st: &PlayerState) -> String {
     v2::encode(course, st)
@@ -709,8 +728,14 @@ pub fn decode_suspend_report(
     course: &Course,
     text: &str,
 ) -> Result<(PlayerState, Option<SuspendImport>), SuspendError> {
+    if let Some(payload) = text.strip_prefix(SUSPEND_PREFIX_V4) {
+        return v2::decode(course, payload, v2::Format::V4);
+    }
+    if let Some(payload) = text.strip_prefix(SUSPEND_PREFIX_V3) {
+        return v2::decode(course, payload, v2::Format::V3);
+    }
     if let Some(payload) = text.strip_prefix(SUSPEND_PREFIX) {
-        return v2::decode(course, payload);
+        return v2::decode(course, payload, v2::Format::V2);
     }
     let Some(payload) = text.strip_prefix(SUSPEND_PREFIX_V1) else {
         return Err(SuspendError::InvalidPrefix);

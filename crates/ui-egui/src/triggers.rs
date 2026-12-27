@@ -427,7 +427,7 @@ fn var_ops_for(kind: ValueKind) -> &'static [VarOp] {
 }
 
 /// The comparisons that fit a variable of `kind`, in menu order.
-fn cmp_ops_for(kind: ValueKind) -> &'static [CmpOp] {
+pub(crate) fn cmp_ops_for(kind: ValueKind) -> &'static [CmpOp] {
     match kind {
         ValueKind::Number => &[
             CmpOp::Eq,
@@ -1772,6 +1772,46 @@ pub fn describe_event(event: &Event, slide: &Slide) -> String {
     render_event(event, slide, None).text
 }
 
+/// The sentence of a comparison, to translate with `{variable}` and `{value}` filled in.
+pub(crate) fn compare_template(op: CmpOp) -> &'static str {
+    match op {
+        CmpOp::Eq => "{variable} equals {value}",
+        CmpOp::Ne => "{variable} does not equal {value}",
+        CmpOp::Lt => "{variable} < {value}",
+        CmpOp::Le => "{variable} <= {value}",
+        CmpOp::Gt => "{variable} > {value}",
+        CmpOp::Ge => "{variable} >= {value}",
+        CmpOp::Contains => "{variable} contains {value}",
+        CmpOp::EqIgnoreCase => "{variable} equals (ignore case) {value}",
+        CmpOp::ContainsIgnoreCase => "{variable} contains (ignore case) {value}",
+        CmpOp::StartsWith => "{variable} starts with {value}",
+        CmpOp::StartsWithIgnoreCase => "{variable} starts with (ignore case) {value}",
+        CmpOp::EndsWith => "{variable} ends with {value}",
+        CmpOp::EndsWithIgnoreCase => "{variable} ends with (ignore case) {value}",
+        CmpOp::IsEmpty => "{variable} is empty",
+    }
+}
+
+/// A comparison as the condition editors list it.
+pub(crate) fn cmp_op_label(op: CmpOp) -> &'static str {
+    match op {
+        CmpOp::Eq => "==",
+        CmpOp::Ne => "!=",
+        CmpOp::Lt => "<",
+        CmpOp::Le => "<=",
+        CmpOp::Gt => ">",
+        CmpOp::Ge => ">=",
+        CmpOp::Contains => tl!("contains"),
+        CmpOp::EqIgnoreCase => tl!("equals (ignore case)"),
+        CmpOp::ContainsIgnoreCase => tl!("contains (ignore case)"),
+        CmpOp::StartsWith => tl!("starts with"),
+        CmpOp::StartsWithIgnoreCase => tl!("starts with (ignore case)"),
+        CmpOp::EndsWith => tl!("ends with"),
+        CmpOp::EndsWithIgnoreCase => tl!("ends with (ignore case)"),
+        CmpOp::IsEmpty => tl!("is empty"),
+    }
+}
+
 /// Describe a Condition as a human-readable sentence fragment.
 #[must_use]
 pub fn describe_condition(cond: &Condition, slide: &Slide) -> String {
@@ -1780,31 +1820,13 @@ pub fn describe_condition(cond: &Condition, slide: &Slide) -> String {
             variable,
             op,
             value,
-        } => {
-            let template = match op {
-                CmpOp::Eq => "{variable} equals {value}",
-                CmpOp::Ne => "{variable} does not equal {value}",
-                CmpOp::Lt => "{variable} < {value}",
-                CmpOp::Le => "{variable} <= {value}",
-                CmpOp::Gt => "{variable} > {value}",
-                CmpOp::Ge => "{variable} >= {value}",
-                CmpOp::Contains => "{variable} contains {value}",
-                CmpOp::EqIgnoreCase => "{variable} equals (ignore case) {value}",
-                CmpOp::ContainsIgnoreCase => "{variable} contains (ignore case) {value}",
-                CmpOp::StartsWith => "{variable} starts with {value}",
-                CmpOp::StartsWithIgnoreCase => "{variable} starts with (ignore case) {value}",
-                CmpOp::EndsWith => "{variable} ends with {value}",
-                CmpOp::EndsWithIgnoreCase => "{variable} ends with (ignore case) {value}",
-                CmpOp::IsEmpty => "{variable} is empty",
-            };
-            crate::i18n::translate_with(
-                template,
-                &[
-                    ("variable", variable),
-                    ("value", &describe_value_source(value)),
-                ],
-            )
-        }
+        } => crate::i18n::translate_with(
+            compare_template(*op),
+            &[
+                ("variable", variable),
+                ("value", &describe_value_source(value)),
+            ],
+        ),
         Condition::ObjectState { object, state, is } => {
             let obj = target_display_name(slide, object);
             let state = crate::states::state_label(state);
@@ -7955,23 +7977,6 @@ pub(crate) fn render_condition_editor(
                 if !ops.contains(op) {
                     *op = CmpOp::Eq;
                 }
-
-                let cmp_op_label = |o: CmpOp| match o {
-                    CmpOp::Eq => "==",
-                    CmpOp::Ne => "!=",
-                    CmpOp::Lt => "<",
-                    CmpOp::Le => "<=",
-                    CmpOp::Gt => ">",
-                    CmpOp::Ge => ">=",
-                    CmpOp::Contains => tl!("contains"),
-                    CmpOp::EqIgnoreCase => tl!("equals (ignore case)"),
-                    CmpOp::ContainsIgnoreCase => tl!("contains (ignore case)"),
-                    CmpOp::StartsWith => tl!("starts with"),
-                    CmpOp::StartsWithIgnoreCase => tl!("starts with (ignore case)"),
-                    CmpOp::EndsWith => tl!("ends with"),
-                    CmpOp::EndsWithIgnoreCase => tl!("ends with (ignore case)"),
-                    CmpOp::IsEmpty => tl!("is empty"),
-                };
 
                 tall_combo(ui, ("op_picker", depth))
                     .selected_text(cmp_op_label(*op))

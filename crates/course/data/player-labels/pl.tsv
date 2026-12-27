@@ -15,6 +15,7 @@ outlineTooltip	Spis treści (M)
 previousTooltip	Wstecz (←)
 nextTooltip	Dalej (→)
 nextLockedTooltip	Ukończ ten slajd, aby kontynuować
+nextLockedVideosTooltip	Obejrzyj wszystkie filmy na tym slajdzie, aby kontynuować
 submit	Wyślij
 submitTooltip	Wyślij swoją odpowiedź
 locked	zablokowane
@@ -133,6 +134,20 @@ image	Obraz
 shape	Kształt
 button	Przycisk
 table	Tabela
+chart	Wykres
+chartCategory	Kategoria
+chartShare	Udział
+chartSharePercent	Udział (%)
+chartNoData	Brak danych
+chartNoPositiveData	Brak wartości dodatnich
+chartKindColumn	Kolumnowy
+chartKindColumnStacked	Skumulowany kolumnowy
+chartKindBar	Słupkowy
+chartKindBarStacked	Skumulowany słupkowy
+chartKindLine	Liniowy
+chartKindPie	Kołowy
+chartKindDoughnut	Pierścieniowy
+chartSummary	Wykres: {kind}, serie: {series}, kategorie: {categories}
 textField	Pole tekstowe
 slider	Suwak
 checkbox	Pole wyboru

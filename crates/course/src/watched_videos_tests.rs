@@ -29,7 +29,11 @@ fn warnings_of(video: Json, state: &str, triggers: Json, rule: &str) -> usize {
         .expect("course")
         .validate()
         .iter()
-        .filter(|i| i.severity == Severity::Warning && i.message.contains("nothing plays it"))
+        .filter(|i| {
+            i.severity == Severity::Warning
+                && (i.message.contains("cannot be started")
+                    || i.message.contains("starts disabled"))
+        })
         .count()
 }
 
@@ -40,26 +44,27 @@ fn on_click(action: Json) -> Json {
 #[test]
 fn a_required_video_nobody_can_start_is_a_warning() {
     let pause = on_click(json!({ "action": "pause_media", "object": "v" }));
-    assert_eq!(warnings(json!({}), pause.clone(), "media_ends"), 1);
+    assert_eq!(warnings(json!({}), pause.clone(), "videos_watched"), 1);
     // Another rule, autoplay, the control bar or a play trigger: fine.
     assert_eq!(warnings(json!({}), pause.clone(), "nothing"), 0);
     assert_eq!(
-        warnings(json!({ "autoplay": true }), pause.clone(), "media_ends"),
+        warnings(json!({ "autoplay": true }), pause.clone(), "videos_watched"),
         0
     );
     assert_eq!(
-        warnings(json!({ "controls": "always" }), pause, "media_ends"),
+        warnings(json!({ "controls": "always" }), pause, "videos_watched"),
         0
     );
     let play = on_click(json!({ "action": "play_media", "object": "v" }));
-    assert_eq!(warnings(json!({}), play, "media_ends"), 0);
+    assert_eq!(warnings(json!({}), play, "videos_watched"), 0);
     // A disabled video takes neither a click nor its control bar.
     let disabled = json!({ "controls": "always" });
-    let count = |triggers: Json| warnings_of(disabled.clone(), "disabled", triggers, "media_ends");
+    let count =
+        |triggers: Json| warnings_of(disabled.clone(), "disabled", triggers, "videos_watched");
     assert_eq!(count(json!([])), 1);
     let enable = json!([{ "when": { "event": "timeline_starts" },
         "action": { "action": "change_state", "object": "v", "state": "normal" } }]);
     assert_eq!(count(enable), 0);
     // Without a click trigger of its own, a click on the video starts it.
-    assert_eq!(warnings(json!({}), json!([]), "media_ends"), 0);
+    assert_eq!(warnings(json!({}), json!([]), "videos_watched"), 0);
 }

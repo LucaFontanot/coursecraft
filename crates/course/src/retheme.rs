@@ -213,9 +213,11 @@ impl Walk<'_> {
         let Some(original) = text.strip_prefix(self.mark.as_str()) else {
             return;
         };
-        let is_text = matches!(place.key.as_str(), "underline_color" | "bullet_color")
-            || (place.key == "color"
-                && (place.in_text_style || matches!(place.parent_key.as_str(), "runs" | "icon")));
+        let is_text = matches!(
+            place.key.as_str(),
+            "underline_color" | "bullet_color" | "text_color"
+        ) || (place.key == "color"
+            && (place.in_text_style || matches!(place.parent_key.as_str(), "runs" | "icon")));
         let mapped = if self.colors && !place.in_recolor {
             map_to_new(self.old, self.new, original, is_text)
         } else {
@@ -265,8 +267,10 @@ impl Walk<'_> {
             }
         }
         let text_style = map.contains_key("font") && map.contains_key("size");
+        let is_chart =
+            map.get("type").and_then(Value::as_str) == Some("chart") && map.contains_key("font");
         here.in_text_style = text_style;
-        if text_style || place.key == "runs" || place.key == "caption_style" {
+        if text_style || is_chart || place.key == "runs" || place.key == "caption_style" {
             self.fonts(map, place.family.as_deref(), here.title, text_style);
         }
         let own_family = map

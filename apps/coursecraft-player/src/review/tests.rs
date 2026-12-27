@@ -802,7 +802,11 @@ fn m105_b2_pin_gesture_inputs_never_reach_the_course() {
     }
     let kept: Vec<Input> = vec![
         Input::Tick { ms: 16 },
-        Input::MediaEnded { object: "v".into() },
+        Input::MediaEnded {
+            object: "v".into(),
+            since_ms: None,
+            duration_ms: None,
+        },
         Input::FocusChanged { object: None },
         Input::Next,
     ];

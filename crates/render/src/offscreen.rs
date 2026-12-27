@@ -1559,6 +1559,7 @@ pub fn render_slide_rgba_with_provider(
                 if let Some(mut item) =
                     compose_object_with_theme(obj, &obj.initial_state, Some(&course.theme))
                 {
+                    crate::compose::stamp_authoring_chart_context(course, &mut item);
                     item.dimmed = obj.initial_state == "hidden";
                     items.push(item);
                 }

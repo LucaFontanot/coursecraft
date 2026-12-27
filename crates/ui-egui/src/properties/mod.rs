@@ -5,7 +5,6 @@ mod a11y;
 mod backdrop;
 mod background_layers;
 mod caption_tracks;
-mod chart;
 mod colour_picker;
 mod inputs;
 pub(crate) mod layer;
@@ -491,8 +490,8 @@ pub struct PropertiesState {
     pub panel_target: String,
     pub panel_target_rect: Option<Rect>,
 
-    /// The Chart section's buffers.
-    pub chart: chart::ChartDraft,
+    /// What the author is typing in the Chart section.
+    pub(super) chart: table_chart::ChartPropDrafts,
 
     // Table buffers
     pub table_outer_enabled: bool,
@@ -791,7 +790,7 @@ impl Default for PropertiesState {
             table_inner_width: 1.0,
             table_cell: None,
             table_cell_owner: None,
-            chart: chart::ChartDraft::default(),
+            chart: table_chart::ChartPropDrafts::default(),
             table_cell_fill: "#FFFFFF".into(),
             description: String::new(),
             decorative: false,
@@ -1448,7 +1447,6 @@ impl PropertiesState {
                     self.scroll_content_height = *content_height;
                     self.scroll_bar_visible = *bar == coursecraft_course::ScrollBar::Visible;
                 }
-                ObjectKind::Chart { chart } => self.chart.load(chart, decimal_comma(course)),
                 ObjectKind::Table { borders, .. } => {
                     self.table_outer_enabled = borders.outer.is_some();
                     self.table_inner_enabled = borders.inner.is_some();
@@ -1461,6 +1459,7 @@ impl PropertiesState {
                         self.table_inner_width = inner.width;
                     }
                 }
+                ObjectKind::Chart { .. } => {}
             }
             self.panel_target = obj.panel.clone().unwrap_or_default();
         }
@@ -3741,8 +3740,10 @@ fn collect_interactive_kind_edits(
                 ));
             }
         }
-        ObjectKind::Chart { chart } => props.chart.pending(&slide.id, &obj.id, chart, actions),
         ObjectKind::Timer { .. } | ObjectKind::ScrollPanel { .. } | ObjectKind::Table { .. } => {}
+        ObjectKind::Chart { .. } if state_name.is_none() => {
+            props.chart.pending(&slide.id, obj, actions);
+        }
         _ => {}
     }
 }
@@ -5865,6 +5866,7 @@ fn show_object_properties(
         _ => None,
     };
 
+    let course_epoch = editor.course_epoch();
     let props = &mut editor.ui.properties;
     let lists = &editor.ui.properties_lists;
     let system_fonts = editor.ui.system_fonts.as_deref();
@@ -7700,21 +7702,28 @@ fn show_object_properties(
         );
     }
 
-    if let ObjectKind::Chart { chart } = &obj.kind
+    if matches!(obj.kind, ObjectKind::Chart { .. })
         && begin_section(&mut editor.ui.panels, ui, Section::ObjectChart)
-    {
-        chart::show_chart_controls(
+        && table_chart::show_chart_controls(
             ui,
             &mut props.chart,
             &slide.id,
-            &obj.id,
-            chart,
-            decimal_comma(&editor.session.course),
+            obj,
             &editor.session.course.theme,
-            editor.session.course.plain_slide_background(slide),
+            &lists.font_families,
             state_edit_locked,
             actions_to_run,
-        );
+        )
+        && let Ok(Some(state)) = crate::chart_data::open_state(
+            course_epoch,
+            editor.session.revision,
+            &editor.session.course.theme,
+            state_edit_locked,
+            slide.id.clone(),
+            obj,
+        )
+    {
+        editor.ui.chart_data = Some(state);
     }
 
     // Behaviour: what the object's kind does, its panel and dragging.

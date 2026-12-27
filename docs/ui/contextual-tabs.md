@@ -174,18 +174,20 @@ A new table starts with the Medium 2 style in the theme accent, a header row and
 
 ## Chart Tools › Design
 
-Shown for a chart (course-model.md › Charts). Properties › Object has the matching **Chart** section
-(`properties/chart.rs`): Type, Title, Legend, Labels, Text size and Text colour, then **Data**, a grid
-with the series names on top and the category names at the left, and **Series**, each with its colour
-or Automatic. Cells copied from a spreadsheet fill the grid from the field they are pasted into; in
-the empty corner they replace all the data. A typed field that holds no number is outlined and goes back to
-its value; a pasted cell that holds none becomes a gap, and the grid says how many there were. Shadow
-and glow are disabled for a chart, with the reason.
+Shown when a single chart is selected. Double-clicking a chart on the canvas opens the Chart Data
+Grid (`chart_data.rs`). Properties › Object › Chart (`properties/table_chart.rs`) holds the full
+options, axes, series or slice colours, font, text size, text colour and background. While the canvas
+shows a further language, double-clicking opens the translations of the chart's texts instead.
 
-| Group | Controls | Action | Status |
-|---|---|---|---|
-| Chart Type | Column, Bar, Line, Pie (L×4, the current one shows as on) | `chart.set_options` `{chart}` | ✅ wired |
-| Data ↘ | Edit Data (L); it and ↘ open Properties › Object › Chart | `chart.set_data`, `chart.paste`, `chart.set_series` | ✅ wired |
+| Group | Control | Kind | Action | Status | Notes |
+|---|---|---|---|---|---|
+| Type ↘ | Chart Type ▾ | LS | `chart.set_options` `{chart_kind}` | ✅ | menu only: Column chart, Stacked column chart, Bar chart, Stacked bar chart, Line chart, Pie chart, Doughnut chart |
+| Data ↘ | Edit Data… | L | `ContextOp::ChartEditData` | ✅ | opens the Chart Data Grid modal (plain labels and numbers, paste TSV/CSV, add/delete/reorder, single `chart.set_data` undo step) |
+| Elements ↘ | Legend ▾ | SS | `chart.set_options` `{legend}` | ✅ | menu only: Bottom, Top, Left, Right, None |
+| | Value Labels | T | `chart.set_options` `{show_values}` | ✅ | toggles data values on bars, points and slices |
+| | Patterns | T | `chart.set_options` `{patterns}` | ✅ | draws distinct patterns on bars to help people who cannot tell the colours apart |
+| | Number Format ▾ | SS | `chart.set_options` `{number_format}` | ✅ | menu only: Auto, Integer, Decimal, Percent (optional prefix and suffix live in Properties › Chart) |
+| Size and Position ↘ | Position X/Y, Size W/H | N | `object.set_frame` | ✅ | reuses `SIZE_AND_POSITION`; ↘ opens Properties › Object › Size and Position |
 
 ## Icon Tools › Format
 

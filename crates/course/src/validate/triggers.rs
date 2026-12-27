@@ -707,10 +707,12 @@ fn check_emphasize(cx: &mut Ctx<'_>, slide: &Slide, object: &str, emphasis: &cra
     }
 }
 
-fn resolve_var_kind(course: &Course, slide: &Slide, name: &str) -> Option<ValueKind> {
+fn resolve_var_kind(course: &Course, slide: Option<&Slide>, name: &str) -> Option<ValueKind> {
     crate::builtin_variable_kind(name)
         .or_else(|| {
-            if crate::is_timer_remaining_variable_on(slide, name) {
+            if let Some(slide) = slide
+                && crate::is_timer_remaining_variable_on(slide, name)
+            {
                 Some(ValueKind::Number)
             } else {
                 None
@@ -756,7 +758,7 @@ fn check_set_variable(
                 None => cx.err("append needs a value"),
                 Some(ValueSource::Constant(_)) => {}
                 Some(ValueSource::Variable { variable: src }) => {
-                    if resolve_var_kind(course, slide, src).is_none() {
+                    if resolve_var_kind(course, Some(slide), src).is_none() {
                         cx.err(format!("variable {src:?} does not exist"));
                     }
                 }
@@ -778,7 +780,7 @@ fn check_set_variable(
                 }
             }
             Some(ValueSource::Variable { variable: src }) => {
-                match resolve_var_kind(course, slide, src) {
+                match resolve_var_kind(course, Some(slide), src) {
                     None => cx.err(format!("variable {src:?} does not exist")),
                     Some(src_kind) if src_kind != kind => cx.err(format!(
                         "{variable:?} is {kind:?}, source variable {src:?} is {src_kind:?}"
@@ -824,7 +826,7 @@ fn check_set_variable(
                     }
                 }
                 Some(ValueSource::Variable { variable: src }) => {
-                    match resolve_var_kind(course, slide, src) {
+                    match resolve_var_kind(course, Some(slide), src) {
                         None => cx.err(format!("variable {src:?} does not exist")),
                         Some(src_kind) if src_kind != ValueKind::Number => cx.err(format!(
                             "{op:?} needs a number variable; {src:?} is {src_kind:?}"
@@ -854,7 +856,7 @@ fn check_random(course: &Course, cx: &mut Ctx<'_>, slide: &Slide, random: &crate
         .into_iter()
         .filter_map(crate::RandomBound::as_variable)
     {
-        match resolve_var_kind(course, slide, name) {
+        match resolve_var_kind(course, Some(slide), name) {
             None => cx.err(format!("variable {name:?} does not exist")),
             Some(ValueKind::Number) => {}
             Some(kind) => cx.err(format!(
@@ -868,6 +870,126 @@ fn check_random(course: &Course, cx: &mut Ctx<'_>, slide: &Slide, random: &crate
             "random range bounds must be finite numbers within ±{}",
             crate::RANDOM_BOUND_LIMIT
         ));
+    }
+}
+
+pub(super) fn check_course_condition(
+    course: &Course,
+    cx: &mut Ctx<'_>,
+    c: &Condition,
+    depth: usize,
+) {
+    if depth > MAX_CONDITION_DEPTH {
+        cx.err(format!(
+            "condition nested deeper than {MAX_CONDITION_DEPTH}"
+        ));
+        return;
+    }
+    match c {
+        Condition::All(list) | Condition::Any(list) => {
+            if list.is_empty() {
+                cx.err("empty condition group");
+            }
+            for (i, item) in list.iter().enumerate() {
+                cx.with_index(i, |cx| check_course_condition(course, cx, item, depth + 1));
+                if cx.should_stop() {
+                    return;
+                }
+            }
+        }
+        Condition::Not(inner) => {
+            cx.with_field("not", |cx| {
+                check_course_condition(course, cx, inner, depth + 1)
+            });
+        }
+        Condition::Compare {
+            variable,
+            op,
+            value,
+        } => {
+            check_compare_condition(course, None, cx, variable, *op, value);
+        }
+        Condition::ObjectState { .. } => {
+            cx.err("course-level tracking cannot test object states; use a variable instead");
+        }
+        // The runtime remembers visited objects per slide, and only those a condition
+        // on that slide names, so there is no answer for the course as a whole.
+        Condition::ObjectVisited { .. } => {
+            cx.err("course-level tracking cannot test visited objects; use a variable instead");
+        }
+    }
+}
+
+fn check_compare_condition(
+    course: &Course,
+    slide: Option<&Slide>,
+    cx: &mut Ctx<'_>,
+    variable: &str,
+    op: crate::CmpOp,
+    value: &ValueSource,
+) {
+    if slide.is_none() && crate::timer_id_for_remaining_variable(variable).is_some() {
+        cx.err(format!(
+            "course-level tracking cannot read slide-scoped timer variable {variable:?}"
+        ));
+        return;
+    }
+    if slide.is_none()
+        && let ValueSource::Variable { variable: rhs } = value
+        && crate::timer_id_for_remaining_variable(rhs).is_some()
+    {
+        cx.err(format!(
+            "course-level tracking cannot read slide-scoped timer variable {rhs:?}"
+        ));
+        return;
+    }
+    let kind = resolve_var_kind(course, slide, variable);
+    match kind {
+        None => cx.err(format!("variable {variable:?} does not exist")),
+        Some(kind) => {
+            match value {
+                _ if op == crate::CmpOp::IsEmpty => {}
+                ValueSource::Constant(v) => {
+                    if v.kind() != kind {
+                        cx.err(format!(
+                            "{variable:?} is {kind:?}, compared with {:?}",
+                            v.kind()
+                        ));
+                    }
+                }
+                ValueSource::Variable { variable: rhs } => {
+                    match resolve_var_kind(course, slide, rhs) {
+                        None => cx.err(format!("variable {rhs:?} does not exist")),
+                        Some(rhs_kind) if rhs_kind != kind => {
+                            if !cx.skip_warnings {
+                                cx.warn(format!(
+                                    "{variable:?} is {kind:?}, compared with {rhs:?} ({rhs_kind:?})"
+                                ));
+                            }
+                        }
+                        Some(_) => {}
+                    }
+                }
+                ValueSource::Random { .. } => {
+                    cx.err("a condition cannot compare with a random value");
+                }
+            }
+            let ordered = matches!(
+                op,
+                crate::CmpOp::Lt | crate::CmpOp::Le | crate::CmpOp::Gt | crate::CmpOp::Ge
+            );
+            if ordered && kind != ValueKind::Number {
+                cx.err(format!("{op:?} only compares numbers"));
+            }
+            if op.text_only() && kind != ValueKind::Text {
+                let msg = if op == crate::CmpOp::Contains {
+                    "contains only applies to text".to_owned()
+                } else {
+                    format!("{op:?} only applies to text")
+                };
+                cx.err(msg);
+            }
+        }
     }
 }
 
@@ -906,54 +1028,7 @@ pub(super) fn check_condition(
             op,
             value,
         } => {
-            let kind = resolve_var_kind(course, slide, variable);
-            match kind {
-                None => cx.err(format!("variable {variable:?} does not exist")),
-                Some(kind) => {
-                    match value {
-                        _ if *op == crate::CmpOp::IsEmpty => {}
-                        ValueSource::Constant(v) => {
-                            if v.kind() != kind {
-                                cx.err(format!(
-                                    "{variable:?} is {kind:?}, compared with {:?}",
-                                    v.kind()
-                                ));
-                            }
-                        }
-                        ValueSource::Variable { variable: rhs } => {
-                            match resolve_var_kind(course, slide, rhs) {
-                                None => cx.err(format!("variable {rhs:?} does not exist")),
-                                Some(rhs_kind) if rhs_kind != kind => {
-                                    if !cx.skip_warnings {
-                                        cx.warn(format!(
-                                            "{variable:?} is {kind:?}, compared with {rhs:?} ({rhs_kind:?})"
-                                        ));
-                                    }
-                                }
-                                Some(_) => {}
-                            }
-                        }
-                        ValueSource::Random { .. } => {
-                            cx.err("a condition cannot compare with a random value");
-                        }
-                    }
-                    let ordered = matches!(
-                        op,
-                        crate::CmpOp::Lt | crate::CmpOp::Le | crate::CmpOp::Gt | crate::CmpOp::Ge
-                    );
-                    if ordered && kind != ValueKind::Number {
-                        cx.err(format!("{op:?} only compares numbers"));
-                    }
-                    if op.text_only() && kind != ValueKind::Text {
-                        let msg = if *op == crate::CmpOp::Contains {
-                            "contains only applies to text".to_owned()
-                        } else {
-                            format!("{op:?} only applies to text")
-                        };
-                        cx.err(msg);
-                    }
-                }
-            }
+            check_compare_condition(course, Some(slide), cx, variable, *op, value);
         }
         Condition::ObjectVisited { object, .. } => {
             check_object_or_interactive_group_ref(cx, slide, object);

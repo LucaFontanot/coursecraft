@@ -15,6 +15,7 @@ outlineTooltip	大纲（M）
 previousTooltip	上一张（←）
 nextTooltip	下一张（→）
 nextLockedTooltip	请先完成此幻灯片再继续
+nextLockedVideosTooltip	请先看完此幻灯片上的所有视频再继续
 submit	提交
 submitTooltip	提交您的答案
 locked	已锁定
@@ -133,6 +134,20 @@ image	图像
 shape	形状
 button	按钮
 table	表格
+chart	图表
+chartCategory	类别
+chartShare	占比
+chartSharePercent	占比 (%)
+chartNoData	无数据
+chartNoPositiveData	无正值
+chartKindColumn	柱形图
+chartKindColumnStacked	堆积柱形图
+chartKindBar	条形图
+chartKindBarStacked	堆积条形图
+chartKindLine	折线图
+chartKindPie	饼图
+chartKindDoughnut	圆环图
+chartSummary	图表：{kind}，系列：{series}，类别：{categories}
 textField	文本框
 slider	滑块
 checkbox	复选框

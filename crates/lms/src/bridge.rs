@@ -519,6 +519,7 @@ pub struct LmsBridge {
     last_suspend: Option<String>,
     /// The latest progress is longer than the LMS can keep, so it was not saved.
     too_long: bool,
+    last_watched_count: usize,
     finished: bool,
     completed: bool,
     ever_completed: bool,
@@ -540,6 +541,14 @@ pub struct LmsBridge {
     slide_entered_ms: Option<u64>,
     /// The learner's clock, for the time of each answer; set by the host.
     clock: Option<WallClock>,
+}
+
+fn watched_count(state: &PlayerState) -> usize {
+    state
+        .videos_watched
+        .values()
+        .map(std::collections::BTreeSet::len)
+        .sum()
 }
 
 /// When an answer was given, for its interaction record.
@@ -698,6 +707,7 @@ impl LmsBridge {
         }
         if never || suspend_data.is_empty() {
             self.last_suspend = None;
+            self.last_watched_count = 0;
             (
                 StartPlan {
                     resume: None,
@@ -712,6 +722,7 @@ impl LmsBridge {
                         warnings.push(report.to_string());
                     }
                     self.last_suspend = Some(suspend_data);
+                    self.last_watched_count = watched_count(&state);
                     (
                         StartPlan {
                             resume: Some(state),
@@ -722,6 +733,7 @@ impl LmsBridge {
                 }
                 Err(err) => {
                     self.last_suspend = None;
+                    self.last_watched_count = 0;
                     warnings.push(format!("failed to decode suspend_data: {err}"));
                     (
                         StartPlan {
@@ -789,6 +801,9 @@ impl LmsBridge {
         }
 
         let mut warnings = Vec::new();
+        // A score and a completion are progress too: they carry a waiting quiz result,
+        // which rules were reported and the attempts left. The same text is not
+        // written twice.
         let mut durable_changed = false;
         let mut needs_commit = false;
         let mut should_finish = false;
@@ -800,12 +815,12 @@ impl LmsBridge {
                     percent, status, ..
                 } => {
                     self.handle_score(api, *percent, *status, &mut last_status, &mut warnings);
-                    durable_changed |= course.reports_are_progress();
+                    durable_changed = true;
                     needs_commit = true;
                 }
                 Effect::Completion { status } => {
                     self.handle_completion(api, *status, &mut last_status, &mut warnings);
-                    durable_changed |= course.reports_are_progress();
+                    durable_changed = true;
                     needs_commit = true;
                 }
                 Effect::SlideEntered { slide } => {
@@ -852,8 +867,8 @@ impl LmsBridge {
                     durable_changed = true;
                     needs_commit = true;
                 }
-                // Next opens for good on this slide; the language is remembered.
-                Effect::VideoWatched { .. } | Effect::LanguageChanged { .. } => {
+                // The language is remembered.
+                Effect::LanguageChanged { .. } => {
                     durable_changed = true;
                     needs_commit = true;
                 }
@@ -897,8 +912,16 @@ impl LmsBridge {
             }
         }
 
+        let current_watched = watched_count(state);
+        if current_watched != self.last_watched_count {
+            durable_changed = true;
+            if current_watched > self.last_watched_count {
+                needs_commit = true;
+            }
+        }
         if durable_changed {
             self.write_suspend_data(api, course, state, &mut warnings);
+            self.last_watched_count = current_watched;
         }
 
         if should_finish {
@@ -1075,10 +1098,16 @@ impl LmsBridge {
         }
         let downgrade = match self.mapping.standard {
             Standard::Scorm12 => {
-                scorm12_rank(map_status(status, self.lms_status), self.lms_status)
-                    < self.scorm12_rank
+                let rank = scorm12_rank(map_status(status, self.lms_status), self.lms_status);
+                rank < self.scorm12_rank || (self.completed && rank == self.scorm12_rank)
             }
-            Standard::Scorm2004 => self.ever_completed && status == CompletionStatus::Incomplete,
+            Standard::Scorm2004 => {
+                self.ever_completed
+                    && matches!(
+                        status,
+                        CompletionStatus::Incomplete | CompletionStatus::Completed
+                    )
+            }
         };
         if downgrade || self.lowers_held_completion(status) {
             return;

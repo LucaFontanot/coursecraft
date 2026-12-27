@@ -15,6 +15,7 @@ outlineTooltip	Ana hat (M)
 previousTooltip	Önceki (←)
 nextTooltip	Sonraki (→)
 nextLockedTooltip	Devam etmek için bu slaytı tamamlayın
+nextLockedVideosTooltip	Devam etmek için bu slayttaki tüm videoları izleyin
 submit	Gönder
 submitTooltip	Yanıtınızı gönderin
 locked	kilitli
@@ -133,6 +134,20 @@ image	Resim
 shape	Şekil
 button	Düğme
 table	Tablo
+chart	Grafik
+chartCategory	Kategori
+chartShare	Pay
+chartSharePercent	Pay (%)
+chartNoData	Veri yok
+chartNoPositiveData	Pozitif değer yok
+chartKindColumn	Sütun
+chartKindColumnStacked	Yığılmış sütun
+chartKindBar	Çubuk
+chartKindBarStacked	Yığılmış çubuk
+chartKindLine	Çizgi
+chartKindPie	Pasta
+chartKindDoughnut	Halka
+chartSummary	Grafik: {kind}, seri: {series}, kategori: {categories}
 textField	Metin alanı
 slider	Kaydırıcı
 checkbox	Onay kutusu

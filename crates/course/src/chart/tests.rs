@@ -1,139 +1,17 @@
 use super::*;
-use crate::{Course, Object, ObjectKind, Theme};
-use serde_json::json;
+use crate::{
+    CHART_MAX_CATEGORIES, CHART_MAX_SERIES, ChartSeries, Color, Condition, Course, Severity, Theme,
+    TrackingMode,
+};
+use serde_json::{Value as Json, json};
 
 fn series(name: &str, values: &[f64]) -> ChartSeries {
     ChartSeries {
         name: name.into(),
         values: values.iter().copied().map(Some).collect(),
-        color: None,
+        color: Color("#2F6FEB".into()),
+        point_colors: Vec::new(),
     }
-}
-
-fn chart(kind: ChartType) -> Chart {
-    Chart {
-        chart: kind,
-        title: "Visits".into(),
-        categories: vec!["North".into(), "South".into(), "West".into()],
-        series: vec![series("First", &[4.0, 2.5, 7.0])],
-        ..Chart::default()
-    }
-}
-
-fn course(chart: &Chart) -> Course {
-    let mut course = Course::from_json(include_str!(
-        "../../../../examples/hello-course/course.json"
-    ))
-    .expect("course");
-    course.scenes[0].slides[0].objects[0].kind = ObjectKind::Chart {
-        chart: chart.clone(),
-    };
-    course
-}
-
-fn messages(chart: &Chart) -> Vec<String> {
-    course(chart)
-        .validate()
-        .into_iter()
-        .map(|issue| issue.message)
-        .collect()
-}
-
-#[test]
-fn a_chart_reads_back_as_it_was_written() {
-    let mut chart = chart(ChartType::Line);
-    chart.series[0].values[1] = None;
-    chart.series[0].color = Some(Color("#112233".into()));
-    chart.legend = ChartLegend::Right;
-    chart.labels = ChartLabels::Value;
-    let kind = ObjectKind::Chart { chart };
-    let value = serde_json::to_value(&kind).expect("json");
-    assert_eq!(value["type"], "chart");
-    assert_eq!(value["chart"], "line");
-    assert_eq!(value["series"][0]["values"], json!([4.0, null, 7.0]));
-    let back: ObjectKind = serde_json::from_value(value).expect("kind");
-    assert_eq!(back, kind);
-}
-
-#[test]
-fn defaults_are_left_out_of_the_file() {
-    let value = serde_json::to_value(ObjectKind::Chart {
-        chart: Chart {
-            title: String::new(),
-            ..chart(ChartType::Column)
-        },
-    })
-    .expect("json");
-    for key in ["title", "legend", "labels"] {
-        assert!(value.get(key).is_none(), "{key} is written");
-    }
-    assert!(value["series"][0].get("color").is_none());
-}
-
-#[test]
-fn values_that_cannot_be_drawn_are_gaps_or_clamped() {
-    let mut c = chart(ChartType::Column);
-    c.series[0].values = vec![Some(f64::NAN), Some(f64::INFINITY), Some(1e300)];
-    assert_eq!(c.value(0, 0), None);
-    assert_eq!(c.value(0, 1), None);
-    assert_eq!(c.value(0, 2), Some(CHART_MAX_VALUE));
-    assert_eq!(c.value(0, 3), None);
-    assert_eq!(c.value(5, 0), None);
-}
-
-#[test]
-fn a_pie_ignores_negatives_and_the_check_says_so() {
-    let mut c = chart(ChartType::Pie);
-    c.series = vec![series("First", &[3.0, -2.0, 1.0])];
-    assert_eq!(c.slice(1), None);
-    assert!((c.slice_total() - 4.0).abs() < 1e-9);
-    assert!(messages(&c).iter().any(|m| m.contains("negative")));
-    c.chart = ChartType::Column;
-    assert!(!messages(&c).iter().any(|m| m.contains("negative")));
-}
-
-#[test]
-fn a_pie_with_more_series_warns() {
-    let mut c = chart(ChartType::Pie);
-    c.series.push(series("Second", &[1.0]));
-    assert!(messages(&c).iter().any(|m| m.contains("first series")));
-}
-
-#[test]
-fn the_limits_are_errors() {
-    let sound = chart(ChartType::Column);
-    assert!(course(&sound).is_playable(), "{:?}", messages(&sound));
-    let broken: [fn(&mut Chart); 7] = [
-        |c| c.categories.clear(),
-        |c| c.series.clear(),
-        |c| c.categories = vec!["x".into(); CHART_MAX_CATEGORIES + 1],
-        |c| c.series = vec![ChartSeries::default(); CHART_MAX_SERIES + 1],
-        |c| c.title = "x".repeat(CHART_MAX_LABEL_CHARS + 1),
-        |c| c.series[0].values[0] = Some(1e16),
-        |c| c.series[0].color = Some(Color("red".into())),
-    ];
-    for (index, change) in broken.iter().enumerate() {
-        let mut c = sound.clone();
-        change(&mut c);
-        assert!(!course(&c).is_playable(), "change {index} passed");
-    }
-}
-
-#[test]
-fn numbers_read_as_the_course_language_writes_them() {
-    assert_eq!(format_chart_number(12.0, false), "12");
-    assert_eq!(format_chart_number(12.345_678, false), "12.35");
-    assert_eq!(format_chart_number(-1.5, true), "-1,5");
-    assert_eq!(format_chart_number(0.0, false), "0");
-    assert_eq!(format_chart_number(-0.0, false), "0");
-    assert_eq!(format_chart_number(0.05, false), "0.05");
-    assert_eq!(format_chart_number(f64::NAN, false), "");
-    assert_eq!(format_chart_number(1.234e-12, false), "1.23e-12");
-    assert_eq!(format_chart_number(-2.5e-10, true), "-2,5e-10");
-    assert_eq!(format_chart_number(1e-300, false), "1e-300");
-    assert_eq!(format_chart_number(1200.0, false), "1200");
-    assert_eq!(format_chart_share(1.0, 8.0, true), "12,5%");
-    assert_eq!(format_chart_share(1.0, 0.0, false), "");
 }
 
 #[test]
@@ -219,23 +97,6 @@ fn years_are_names_beside_a_filled_corner_and_down_the_side() {
     assert_eq!(data.categories, ["North", "South"]);
     let data = parse_chart_cells("2024\t5\n2025\t6", false).expect("data");
     assert_eq!(data.categories, ["2024", "2025"]);
-}
-
-#[test]
-fn a_legend_without_room_is_a_warning() {
-    let crowded = |issues: Vec<String>| issues.iter().any(|m| m.contains("legend"));
-    let mut c = chart(ChartType::Pie);
-    assert!(!crowded(messages(&c)));
-    c.categories = (0..100)
-        .map(|i| format!("A rather long name {i}"))
-        .collect();
-    c.series = vec![series("First", &[1.0; 100])];
-    for legend in [ChartLegend::Right, ChartLegend::Bottom] {
-        c.legend = legend;
-        assert!(crowded(messages(&c)), "{legend:?}");
-    }
-    c.legend = ChartLegend::None;
-    assert!(!crowded(messages(&c)));
 }
 
 #[test]
@@ -356,13 +217,28 @@ fn a_huge_paste_is_cut_to_the_limits() {
 
 #[test]
 fn copied_data_pastes_back() {
-    let mut c = chart(ChartType::Column);
-    c.series.push(series("Second", &[0.5, -3.0, 1e6]));
+    let categories = ["North", "South", "West"].map(str::to_owned);
+    let mut all = vec![
+        series("First", &[4.0, 2.5, 7.0]),
+        series("Second", &[0.5, -3.0, 1e6]),
+    ];
+    all[1].values[0] = None;
     for comma in [false, true] {
-        let data = parse_chart_cells(&chart_data_to_tsv(&c, comma), comma).expect("data");
-        assert_eq!(data.categories, c.categories);
-        assert_eq!(data.series, c.series);
+        let text = chart_data_to_tsv(&categories, &all, comma);
+        let data = parse_chart_cells(&text, comma).expect("data");
+        assert_eq!(data.categories, categories);
+        for (read, written) in data.series.iter().zip(&all) {
+            assert_eq!(read.name, written.name);
+            assert_eq!(read.values, written.values);
+        }
+        assert_eq!(data.series.len(), all.len());
     }
+}
+
+#[test]
+fn a_long_name_is_cut_to_what_a_chart_may_hold() {
+    let data = parse_chart_cells(&format!("{}\t1", "\u{e8}".repeat(200)), false).expect("data");
+    assert_eq!(data.categories[0].len(), crate::CHART_MAX_LABEL_BYTES);
 }
 
 fn theme(accent: &str, background: &str) -> Theme {
@@ -438,19 +314,155 @@ fn a_hundred_slices_reuse_the_colours() {
     assert_eq!(colors[CHART_MAX_SERIES], colors[0]);
 }
 
+fn chart_object(id: &str, more: &Json) -> Json {
+    let mut kind = json!({
+        "type": "chart", "chart_kind": "column", "title": "Visits to %site%",
+        "categories": ["North"], "suffix": "%",
+        "series": [{ "name": "First", "values": [4.0], "color": "#2F6FEB" }]
+    });
+    if let (Some(kind), Some(more)) = (kind.as_object_mut(), more.as_object()) {
+        kind.extend(more.clone());
+    }
+    json!({ "id": id, "kind": kind, "frame": { "x": 0, "y": 0, "w": 640, "h": 360 } })
+}
+
+fn course(more: &Json) -> Course {
+    let course = json!({
+        "schema_version": 1, "id": "c", "title": "T",
+        "variables": [{ "name": "site", "value": "Rome" }, { "name": "seen", "value": false }],
+        "components": [{ "id": "card", "title": "Card", "objects": [chart_object("inner", more)] }],
+        "scenes": [{ "id": "sc", "title": "S", "slides": [
+            { "id": "s1", "title": "One", "objects": [chart_object("chart", more)] }
+        ] }]
+    });
+    Course::from_json(&course.to_string()).expect("course")
+}
+
+/// What `visit_text_runs` finds for the chart: text, font, weight.
+fn drawn(course: &Course) -> Vec<(String, String, u16)> {
+    let mut found = Vec::new();
+    crate::strings::visit_text_runs(course, |at, text, family, weight, _| {
+        if at.object.as_deref() == Some("chart") {
+            found.push((text.to_owned(), family.to_owned(), weight));
+        }
+    });
+    found
+}
+
 #[test]
-fn chart_words_are_found_and_replaced() {
-    let mut course = course(&chart(ChartType::Column));
-    let found: Vec<String> = crate::strings::course_strings(&course)
-        .into_iter()
-        .filter(|s| s.location.object.as_deref() == Some("title"))
-        .map(|s| s.text)
-        .collect();
-    assert_eq!(found, ["Visits", "North", "South", "West", "First"]);
-    let object: &mut Object = &mut course.scenes[0].slides[0].objects[0];
-    let ObjectKind::Chart { chart } = &mut object.kind else {
+fn every_word_and_number_of_a_chart_is_looked_up_in_the_font_it_is_drawn_in() {
+    let mut course = course(&json!({ "font": "Chart Sans" }));
+    let empty = course.chrome_string("chartNoPositiveData").to_owned();
+    let found = drawn(&course);
+    for text in ["Visits to %site%", "North", "First", "%", &empty] {
+        for weight in [400, 700] {
+            let wanted = (text.to_owned(), "Chart Sans".to_owned(), weight);
+            assert!(found.contains(&wanted), "{wanted:?} in {found:?}");
+        }
+    }
+    assert!(found.iter().any(|(text, ..)| text.contains("0123456789")));
+    // The numbers are no text to find or translate.
+    let strings = crate::strings::course_strings(&course);
+    assert!(strings.iter().all(|s| !s.text.contains("0123456789")));
+
+    // A chart without a font of its own draws in the theme's.
+    let crate::ObjectKind::Chart { font, .. } = &mut course.scenes[0].slides[0].objects[0].kind
+    else {
         panic!("not a chart");
     };
-    chart.categories[0] = "East".into();
-    assert!(chart.plain_text().contains("East"));
+    *font = None;
+    course.theme.font = "Theme Sans".into();
+    assert!(
+        drawn(&course)
+            .iter()
+            .all(|(_, family, _)| family == "Theme Sans")
+    );
+}
+
+#[test]
+fn a_renamed_variable_follows_into_the_translations_of_a_chart_but_not_its_affixes() {
+    let mut course = course(&json!({ "prefix": "%site%" }));
+    let mut italian = crate::CourseLanguage::new("it");
+    for (id, source, text) in [
+        (
+            "slide/s1/object/chart/title",
+            "Visits to %site%",
+            "Visite a %site%",
+        ),
+        ("slide/s1/object/chart/prefix", "%site%", "%site%!"),
+    ] {
+        let text = crate::Translation {
+            source: source.into(),
+            text: text.into(),
+        };
+        italian.texts.insert(id.into(), text);
+    }
+    course.languages.push(italian);
+    crate::rename_variable(&mut course, "site", "place");
+    let texts = &course.languages[0].texts;
+    let title = &texts["slide/s1/object/chart/title"];
+    assert_eq!(title.source, "Visits to %place%");
+    assert_eq!(title.text, "Visite a %place%");
+    // The chart shows these characters as they are.
+    assert_eq!(texts["slide/s1/object/chart/prefix"].source, "%site%");
+    assert_eq!(texts["slide/s1/object/chart/prefix"].text, "%site%!");
+}
+
+#[test]
+fn a_chart_keeps_its_place_in_the_phone_layout() {
+    for (more, size) in [
+        (json!({ "text_size": 24.0 }), 24.0),
+        // 4.7 percent of the height of the chart, as it is drawn.
+        (json!({}), 360.0 * 0.047),
+    ] {
+        let course = course(&more);
+        let plan = crate::phone_plan(&course, &course.scenes[0].slides[0], &[], &|_| true);
+        let block = plan.blocks.first().expect("a block");
+        let found = block.smallest_text.expect("a text size");
+        assert!((found - size).abs() < 0.01, "{found} for {size}");
+    }
+}
+
+#[test]
+fn a_completion_condition_asks_only_what_the_whole_course_can_answer() {
+    let mut course = course(&json!({}));
+    course.tracking.mode = TrackingMode::All;
+    let mut problem = |condition: Json| {
+        course.tracking.variable =
+            Some(serde_json::from_value::<Condition>(condition).expect("condition"));
+        course.first_error().map(|issue| issue.message)
+    };
+    assert_eq!(
+        problem(json!({ "compare": { "variable": "site", "op": "is_empty", "value": "" } })),
+        None
+    );
+    assert_eq!(
+        problem(json!({ "not":
+            { "compare": { "variable": "site", "op": "starts_with", "value": "R" } } })),
+        None
+    );
+    // Which objects were visited is kept slide by slide.
+    let refused = problem(json!({ "object_visited": { "object": "chart" } })).expect("an error");
+    assert!(refused.contains("visited"), "{refused}");
+}
+
+#[test]
+fn a_pass_mark_in_points_is_no_percentage_in_a_package() {
+    let mut course = course(&json!({}));
+    let quiz = |json: Json| Some(serde_json::from_value(json).expect("quiz"));
+    course.quiz = quiz(json!({ "passing_percent": 70 }));
+    assert_eq!(course.cmi5_move_on_and_mastery(), ("Auto", Some(70)));
+    assert_eq!(
+        course.scorm12_mastery_score(crate::LmsStatus::Auto),
+        Some(70)
+    );
+    course.quiz = quiz(json!({ "passing_percent": 70, "passing_points": 12 }));
+    assert_eq!(course.cmi5_move_on_and_mastery(), ("Passed", None));
+    assert_eq!(course.scorm12_mastery_score(crate::LmsStatus::Auto), None);
+    assert!(
+        course
+            .validate()
+            .iter()
+            .all(|i| i.path != "/tracking" || i.severity != Severity::Error)
+    );
 }

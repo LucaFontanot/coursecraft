@@ -6,15 +6,20 @@ use std::collections::HashSet;
 use coursecraft_course::{normalize_language_tag, same_language_tag};
 use coursecraft_logic::Player;
 
-use super::{AccessNode, AccessRole};
+use super::{AccessNode, AccessRole, chart};
 use crate::focus::{ChromeButton, FocusTarget};
 use crate::player_frame::PlayerFrame;
 
-/// The player's own words that name an object the author gave no name.
-const BUILT_IN_NAMES: [&str; 21] = [
+/// The player's own words that name an object the author gave no name, or a part of a chart.
+const BUILT_IN_NAMES: [&str; 26] = [
     "animation",
     "audio",
     "button",
+    "chart",
+    "chartCategory",
+    "chartNoData",
+    "chartShare",
+    "chartSharePercent",
     "checkbox",
     "dialogUnnamed",
     "image",
@@ -36,8 +41,7 @@ const BUILT_IN_NAMES: [&str; 21] = [
 ];
 
 /// The kinds of node, by the start of their key, that hold the slide's own words.
-const SLIDE_KEYS: [&str; 17] = [
-    "chart",
+const SLIDE_KEYS: [&str; 16] = [
     "choice",
     "choice-group",
     "drag",
@@ -141,7 +145,21 @@ fn is_slide_text(player: &Player<'_>, frame: &PlayerFrame, node: &AccessNode) ->
     }
     // The options of a group of radio buttons are the slide's, whatever names the group.
     node.role == AccessRole::RadioGroup
-        || !(is_built_in_name(player, &node.label) || lies_on_target(player, frame, node))
+        || !(is_built_in_name(player, &node.label)
+            || lies_on_target(player, frame, node)
+            || is_chart_summary(player, node))
+}
+
+/// Whether the node is a chart's table named by what the player says about the chart.
+fn is_chart_summary(player: &Player<'_>, node: &AccessNode) -> bool {
+    node.role == AccessRole::Table
+        && node
+            .key
+            .strip_suffix(":table")
+            .and_then(|key| key.rsplit(':').next())
+            .zip(player.current_slide())
+            .and_then(|(id, slide)| slide.object(id))
+            .is_some_and(|(object, _)| chart::named_by_player(player, object))
 }
 
 fn is_built_in_name(player: &Player<'_>, label: &str) -> bool {

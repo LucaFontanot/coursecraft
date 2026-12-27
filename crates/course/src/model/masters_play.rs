@@ -554,6 +554,135 @@ impl Course {
             .iter()
             .any(|m| !m.triggers.is_empty() || !m.master_playing_objects().is_empty())
     }
+}
+
+/// Where a video or web-video object on a guarded slide comes from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GuardVideoSource {
+    /// Directly on the slide's base layer.
+    Slide,
+    /// On one of the slide's layers (index in `owner.layers`).
+    Layer(usize),
+    /// Inherited from a slide master's playing objects.
+    Master,
+    /// On a question bank slide drawn by this slide's `draw` placeholder
+    /// (or inherited from that bank slide's master).
+    DrawnQuestion,
+}
+
+/// One video (or YouTube/Vimeo web embed) that belongs to a slide for
+/// `NextRequirement::VideosWatched` checks.
+#[derive(Debug, Clone, Copy)]
+pub struct GuardVideo<'a> {
+    pub object: &'a Object,
+    /// The slide owning `object` (the slide itself, a master, or a bank slide).
+    pub owner: &'a Slide,
+    /// The slide whose triggers govern `object` (the slide itself for normal
+    /// and master videos, or the bank slide for drawn-question videos,
+    /// including videos inherited from that bank slide's master).
+    pub trigger_owner: &'a Slide,
+    pub source: GuardVideoSource,
+    /// Index inside `owner.objects` (or `owner.layers[li].objects` for `Layer(li)`).
+    pub object_index: usize,
+}
+
+fn is_guard_video_candidate(obj: &Object) -> bool {
+    match &obj.kind {
+        ObjectKind::Video { .. } => true,
+        ObjectKind::Web {
+            source: crate::WebSource::Url { url },
+            ..
+        } => crate::video_host(url).is_some(),
+        _ => false,
+    }
+}
+
+impl Course {
+    /// All video objects (and YouTube/Vimeo web embeds) that can appear on `slide`
+    /// at play time for `NextRequirement::VideosWatched`, including playing master
+    /// videos and videos on bank questions drawn by `slide.draw`.
+    #[must_use]
+    pub fn guard_videos_for_slide<'a>(&'a self, slide: &'a Slide) -> Vec<GuardVideo<'a>> {
+        let mut out = Vec::new();
+        self.push_slide_guard_videos(slide, false, &mut out);
+        if let Some(draw) = &slide.draw
+            && let Some(bank) = self.bank(&draw.bank)
+        {
+            for bs in &bank.slides {
+                let overridden_away = bs
+                    .player
+                    .as_ref()
+                    .and_then(|p| p.next_requires.as_ref())
+                    .is_some_and(|r| *r != crate::NextRequirement::VideosWatched);
+                if overridden_away {
+                    continue;
+                }
+                self.push_slide_guard_videos(bs, true, &mut out);
+            }
+        }
+        out
+    }
+
+    fn push_slide_guard_videos<'a>(
+        &'a self,
+        slide: &'a Slide,
+        from_draw: bool,
+        out: &mut Vec<GuardVideo<'a>>,
+    ) {
+        for (oi, obj) in slide.objects.iter().enumerate() {
+            if is_guard_video_candidate(obj) {
+                out.push(GuardVideo {
+                    object: obj,
+                    owner: slide,
+                    trigger_owner: slide,
+                    source: if from_draw {
+                        GuardVideoSource::DrawnQuestion
+                    } else {
+                        GuardVideoSource::Slide
+                    },
+                    object_index: oi,
+                });
+            }
+        }
+        for (li, layer) in slide.layers.iter().enumerate() {
+            for (oi, obj) in layer.objects.iter().enumerate() {
+                if is_guard_video_candidate(obj) {
+                    out.push(GuardVideo {
+                        object: obj,
+                        owner: slide,
+                        trigger_owner: slide,
+                        source: if from_draw {
+                            GuardVideoSource::DrawnQuestion
+                        } else {
+                            GuardVideoSource::Layer(li)
+                        },
+                        object_index: oi,
+                    });
+                }
+            }
+        }
+        for (m, hidden) in self.master_layers(slide) {
+            if hidden {
+                continue;
+            }
+            let moving = m.master_playing_objects();
+            for (oi, obj) in m.objects.iter().enumerate() {
+                if moving.contains(obj.id.as_str()) && is_guard_video_candidate(obj) {
+                    out.push(GuardVideo {
+                        object: obj,
+                        owner: m,
+                        trigger_owner: slide,
+                        source: if from_draw {
+                            GuardVideoSource::DrawnQuestion
+                        } else {
+                            GuardVideoSource::Master
+                        },
+                        object_index: oi,
+                    });
+                }
+            }
+        }
+    }
 
     /// The course as the runtime plays it: master triggers and playing objects copied into
     /// each slide (scenes and bank slides) that names the master. Borrowed when no master

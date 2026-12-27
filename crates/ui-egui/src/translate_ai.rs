@@ -1323,6 +1323,28 @@ pub(crate) fn unit_location(course: &Course, id: &str) -> String {
     id.to_string()
 }
 
+/// The place of a chart's text inside its chart.
+fn chart_field_label(field: &str) -> Option<String> {
+    let numbered = |template: &'static str, index: &str| {
+        let number = index.parse::<usize>().ok()?.checked_add(1)?;
+        Some(crate::i18n::translate_with(
+            template,
+            &[("n", &crate::i18n::format_integer(number))],
+        ))
+    };
+    let mut parts = field.rsplit('/');
+    match (parts.next()?, parts.next()?) {
+        ("title", _) if field.contains("object/") => Some(crate::tl!("Title").to_owned()),
+        ("category_axis_title", _) => Some(crate::tl!("Category axis").to_owned()),
+        ("value_axis_title", _) => Some(crate::tl!("Value axis").to_owned()),
+        ("prefix", _) => Some(crate::tl!("Prefix").to_owned()),
+        ("suffix", _) => Some(crate::tl!("Suffix").to_owned()),
+        (index, "categories") => numbered("Category {n}", index),
+        ("name", index) if parts.next() == Some("series") => numbered("Series {n}", index),
+        _ => None,
+    }
+}
+
 fn field_label(field: &str) -> String {
     if field == "title" {
         return crate::tl!("Title").to_string();
@@ -1344,6 +1366,9 @@ fn field_label(field: &str) -> String {
     }
     if field.ends_with("/right") {
         return crate::tl!("Pair right").to_string();
+    }
+    if let Some(label) = chart_field_label(field) {
+        return label;
     }
     let last = field.rsplit('/').next().unwrap_or(field);
     match last {

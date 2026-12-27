@@ -74,11 +74,20 @@ mod import_resize_tests;
 #[cfg(test)]
 mod issue47_slide_size_typing_tests;
 pub mod kokoro_voice;
+#[cfg(test)]
+mod m112_f4_chart_ui_tests;
+#[cfg(test)]
+mod m112_f8_chart_tests;
+#[cfg(test)]
+mod m112_s7_chart_ui_tests;
+#[cfg(test)]
+mod m112_s9_layout_tests;
 pub mod slide_flow;
 pub mod system_voice;
 #[macro_use]
 pub mod i18n;
 pub(crate) mod button_border;
+pub mod chart_data;
 pub mod doc_tabs;
 pub mod dock;
 pub(crate) mod effect_3d_ui;
@@ -373,6 +382,8 @@ mod hunt0191_b_tests;
 mod hunt0210_a_tests;
 #[cfg(test)]
 mod hunt0210_d_tests;
+#[cfg(test)]
+mod hunt0220_d_tests;
 #[cfg(test)]
 mod huntm109_a_tests;
 #[cfg(test)]
@@ -1648,7 +1659,13 @@ impl Editor {
         self.ui.course.last_known_slides = selection::slide_layout(&self.session.course);
         self.ui.reset_properties_bound_fields();
 
+        let had_chart_data = self.ui.chart_data.take().is_some();
         self.ui.rulers.drag = None;
+        if had_chart_data {
+            self.set_status(tl!(
+                "The chart data grid was closed because the course changed."
+            ));
+        }
         // A course really loaded: the start page and the File page have done their job.
         self.ui.show_welcome = false;
         self.ui.file_page.open = false;
@@ -1718,7 +1735,13 @@ impl Editor {
     /// open, as on first start (the File page Start section; the entries that need a course
     /// are drawn disabled).
     pub fn close_project(&mut self, blank: Course) {
+        let had_chart_data = self.ui.chart_data.is_some();
         self.replace_course(blank);
+        if had_chart_data {
+            self.set_status(tl!(
+                "The chart data grid was closed because the course was closed."
+            ));
+        }
         self.set_media(Vec::new());
         self.ui.show_welcome = true;
         self.ui.has_loaded_course = false;
@@ -6524,6 +6547,7 @@ impl Editor {
         timeline_timing::show_timing_dialog(self, ui.ctx());
         timeline_menu::show_clear_cues_confirm(self, ui.ctx());
         states::show_pending_rename_modal(self, ui.ctx());
+        chart_data::show_window(self, ui.ctx());
 
         // Trigger Editor dialog window
         triggers::show_trigger_editor_window(self, ui.ctx());
@@ -7394,6 +7418,8 @@ fn log_failed_for_test(id: &str, params: &Json, msg: &str) {
     }
 }
 
+#[cfg(test)]
+mod m112_s4_tests;
 #[cfg(test)]
 mod ui_polish_map_tests;
 #[cfg(test)]

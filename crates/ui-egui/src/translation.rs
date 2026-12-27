@@ -112,11 +112,12 @@ pub fn import_report_text(report: &serde_json::Value) -> String {
         ));
     }
     for (label, key) in [
-        ("Missing target", "missing_target"),
-        ("Source changed", "source_changed"),
-        ("Unknown id", "unknown_ids"),
-        ("Placeholder mismatch", "placeholder_mismatch"),
-        ("Unsupported script", "unsupported_script"),
+        (crate::tl!("Missing target"), "missing_target"),
+        (crate::tl!("Source changed"), "source_changed"),
+        (crate::tl!("Unknown id"), "unknown_ids"),
+        (crate::tl!("Placeholder mismatch"), "placeholder_mismatch"),
+        (crate::tl!("Too long"), "too_long"),
+        (crate::tl!("Unsupported script"), "unsupported_script"),
     ] {
         let Some(list) = report.get(key).and_then(serde_json::Value::as_array) else {
             continue;
@@ -128,10 +129,7 @@ pub fn import_report_text(report: &serde_json::Value) -> String {
         text.push('\n');
         text.push_str(&crate::i18n::translate_with(
             "{label}: {ids}",
-            &[
-                ("label", crate::tl!(label)),
-                ("ids", &crate::i18n::join_list_str(&ids)),
-            ],
+            &[("label", label), ("ids", &crate::i18n::join_list_str(&ids))],
         ));
     }
     text

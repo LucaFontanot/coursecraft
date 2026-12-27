@@ -25,6 +25,7 @@
 	"{family}" is used by text in this course. Removing it leaves that text in Inter. Remove it anyway?	"{family}" এই কোর্সের টেক্সটে ব্যবহার করা হয়েছে। এটি সরালে সেই টেক্সট Inter ফন্টে দেখাবে। তবুও সরাবেন?
 	"{t}"	"{t}"
 	# Safety\n## Welcome\n- Keep exits clear\n- Know the alarm sound\n> Point at the nearest exit.\n## Quiz\n? What do you do when the alarm sounds?\n[x] Leave by the nearest exit\n[ ] Wait for an email	# নিরাপত্তা\n## স্বাগতম\n- বেরোনোর পথ খোলা রাখুন\n- অ্যালার্মের শব্দ চিনে নিন\n> সবচেয়ে কাছের বেরোনোর পথ দেখিয়ে দিন।\n## কুইজ\n? অ্যালার্ম বাজলে আপনি কী করবেন?\n[x] সবচেয়ে কাছের পথ দিয়ে বেরিয়ে যাবেন\n[ ] একটি ইমেলের জন্য অপেক্ষা করবেন
+	% of slides	% স্লাইড
 	%Course.SlideNumber%	%Course.SlideNumber%
 	%Course.SlideNumber% / %Course.TotalSlides%	%Course.SlideNumber% / %Course.TotalSlides%
 	%name% references are read aloud literally, because speech is made once.	%name% রেফারেন্সগুলো যেভাবে লেখা আছে ঠিক সেভাবেই পড়ে শোনানো হয়, কারণ ভয়েস একবারই তৈরি হয়।
@@ -38,6 +39,7 @@
 	(a) (b) (c)	(a) (b) (c)
 	(i) (ii) (iii)	(i) (ii) (iii)
 	(none)	(কিছুই না)
+	({needed} of {total} slides)	({total}টির মধ্যে {needed}টি স্লাইড)
 	+ Add	+ যোগ
 	+ Add answer	+ উত্তর যোগ করুন
 	+ Add choice	+ বিকল্প যোগ করুন
@@ -127,11 +129,11 @@
 	A calm look for long courses. 	লম্বা কোর্সের জন্য শান্ত চেহারা। 
 	A calm look for short courses.	ছোট কোর্সের জন্য শান্ত চেহারা।
 	A caption file with this name is already beside the video. Exporting replaces it.	এই নামের একটি ক্যাপশন ফাইল ভিডিওর পাশে আগে থেকেই আছে। এক্সপোর্ট করলে সেটি বদলে যাবে।
-	A chart can have at most 100 categories	একটি চার্টে সর্বাধিক 100টি ক্যাটাগরি থাকতে পারে
-	A chart can have at most 12 series	একটি চার্টে সর্বাধিক 12টি সিরিজ থাকতে পারে
 	A chart draws no glow.	চার্টে কোনো গ্লো আঁকা হয় না।
 	A chart draws no shadow or glow	চার্টে কোনো শ্যাডো বা গ্লো আঁকা হয় না
 	A chart draws no shadow.	চার্টে কোনো শ্যাডো আঁকা হয় না।
+	A chart must have at least one category	চার্টে অন্তত একটি ক্যাটাগরি থাকতে হবে
+	A chart must have at least one series	চার্টে অন্তত একটি সিরিজ থাকতে হবে
 	A click trigger on a video turns off its built-in click-to-pause. Use Play/pause media to keep it.	ভিডিওতে ক্লিক ট্রিগার দিলে তার নিজের ক্লিক-করে-পজ বন্ধ হয়। সেটি রাখতে "মিডিয়া প্লে/পজ" ব্যবহার করুন।
 	A colour, gradient or picture over the background and under every object	ব্যাকগ্রাউন্ডের উপরে ও সব অবজেক্টের নিচে একটি রং, গ্রেডিয়েন্ট বা ছবি
 	A component cannot be placed in itself	কম্পোনেন্টকে তার নিজের ভেতরে রাখা যায় না
@@ -169,7 +171,6 @@
 	A picture area paired with a text column.	টেক্সট কলামের পাশে ছবির জায়গা।
 	A picture is not shown for an answer drawn by an object on the slide. Reset the layout to add one.	স্লাইডের অবজেক্ট দিয়ে দেখানো উত্তরে ছবি দেখানো হয় না। ছবি যোগ করতে লেআউট রিসেট করুন।
 	A picture with a frame has no shadow inside	ফ্রেমযুক্ত ছবিতে ভেতরের শ্যাডো হয় না
-	A pie shows the first series. Its slices take theme colours.	পাই চার্ট প্রথম সিরিজটি দেখায়। এর টুকরোগুলি থিমের রং নেয়।
 	A playful look: triangles and slanted fields in three bright colours on white.	প্রাণবন্ত চেহারা: সাদার উপর তিনটি উজ্জ্বল রঙে ত্রিভুজ আর হেলানো অংশ।
 	A pre-styled multiple-choice question slide.	আগে থেকে সাজানো বহু বিকল্প প্রশ্নের স্লাইড।
 	A quiz	একটি কুইজ
@@ -189,7 +190,6 @@
 	A title bar above two side-by-side content areas.	পাশাপাশি দুটি কনটেন্ট এরিয়ার উপরে টাইটেল বার।
 	A tour of media, layers, motion and six question types	মিডিয়া, লেয়ার, মোশন ও ছয় ধরনের প্রশ্নের ট্যুর
 	A value	একটি মান
-	A variable is true	কোনো ভেরিয়েবল সত্য হলে
 	A vector graphic is moved and resized by its frame	ভেক্টর গ্রাফিক তার ফ্রেম দিয়ে সরানো ও সাইজ বদলানো হয়
 	A whole number, both ends included, picked each time the trigger runs	দুই প্রান্তসহ একটি পূর্ণ সংখ্যা, ট্রিগার চললে প্রতিবার বাছা হয়
 	A window with a size	নির্দিষ্ট সাইজের উইন্ডো
@@ -261,10 +261,7 @@
 	Add Try Again layer	"আবার চেষ্টা করুন" লেয়ার যোগ করুন
 	Add a button	বাটন যোগ করুন
 	Add a button to the last slide that completes the course	শেষ স্লাইডে কোর্স শেষ করার জন্য একটি বাটন যোগ করুন
-	Add a chart with horizontal bars, for long category names.	লম্বা ক্যাটাগরি নামের জন্য আড়াআড়ি বারের চার্ট যোগ করুন।
-	Add a chart with upright bars to compare categories.	ক্যাটাগরি তুলনা করতে খাড়া বারের চার্ট যোগ করুন।
 	Add a clickable link to open a web address or jump to a slide.	ওয়েব অ্যাড্রেস খুলতে বা স্লাইডে যেতে ক্লিক করা যায় এমন লিঙ্ক যোগ করুন।
-	Add a column, bar, line or pie chart. Its numbers are in Properties.	কলাম, বার, লাইন বা পাই চার্ট যোগ করুন। এর সংখ্যাগুলি প্রপার্টিতে আছে।
 	Add a cue at the playhead that doesn't pause (for triggers)	প্লেহেডে একটি কিউ যোগ করুন, যা পজ করে না (ট্রিগারের জন্য)
 	Add a cue at the playhead that pauses the video there	প্লেহেডে একটি কিউ যোগ করুন, যা সেখানে ভিডিও পজ করে
 	Add a fill or outline to see the glow.	গ্লো দেখতে ফিল বা আউটলাইন যোগ করুন।
@@ -273,10 +270,8 @@
 	Add a fill to see the glow.	গ্লো দেখতে একটি ফিল যোগ করুন।
 	Add a fill to see the shadow.	শ্যাডো দেখতে একটি ফিল যোগ করুন।
 	Add a heading	হেডিং যোগ করুন
-	Add a language first	আগে একটি ভাষা যোগ করুন
 	Add a layer to the current slide.	এখনকার স্লাইডে একটি লেয়ার যোগ করুন।
 	Add a layout under the selected master: it draws on top of the master and holds its own placeholders.	সিলেক্ট করা মাস্টারের নিচে একটি লেআউট যোগ করুন: এটি মাস্টারের উপরে দেখায় এবং এর নিজস্ব প্লেসহোল্ডার থাকে।
-	Add a line chart to show how values change.	মান কীভাবে বদলায় তা দেখাতে লাইন চার্ট যোগ করুন।
 	Add a link	লিংক যোগ করুন
 	Add a menu entry	মেনু এন্ট্রি যোগ করুন
 	Add a motion path on the Animations tab.	অ্যানিমেশন ট্যাবে একটি মোশন পাথ যোগ করুন।
@@ -284,7 +279,6 @@
 	Add a picture or a video to the question slide	প্রশ্ন স্লাইডে একটি ছবি বা ভিডিও যোগ করুন
 	Add a picture or an audio clip to this feedback layer	এই ফিডব্যাক লেয়ারে একটি ছবি বা অডিও ক্লিপ যোগ করুন
 	Add a picture to the course first	আগে কোর্সে একটি ছবি যোগ করুন
-	Add a pie chart to show the parts of a whole.	সমগ্রের অংশগুলি দেখাতে পাই চার্ট যোগ করুন।
 	Add a player button	প্লেয়ার বাটন যোগ করুন
 	Add a question	প্রশ্ন যোগ করুন
 	Add a question bank, or draw questions from one.	একটি প্রশ্ন ব্যাঙ্ক যোগ করুন, অথবা কোনো ব্যাঙ্ক থেকে প্রশ্ন বেছে নিন।
@@ -444,7 +438,7 @@
 	All or nothing	সব ঠিক হলেই পয়েন্ট
 	All reviewers	সব রিভিউয়ার
 	All rounds	সব রাউন্ড
-	All selected options are met	বেছে নেওয়া সব বিকল্প পূরণ হলে
+	All rules required	সব নিয়ম দরকার
 	All shapes	সব শেপ
 	All slides ({total})	সব স্লাইড ({total})
 	All statuses	সব স্ট্যাটাস
@@ -501,6 +495,7 @@
 	An API endpoint	একটি API এন্ডপয়েন্ট
 	An editorial look: serif headings, warm paper, fine rules and wide margins.	ছাপা পত্রিকার মতো চেহারা: সেরিফ হেডিং, উষ্ণ রঙের কাগজ, সরু রেখা আর চওড়া মার্জিন।
 	An empty slide with no placeholders.	প্লেসহোল্ডার ছাড়া একটি খালি স্লাইড।
+	An explicit Complete course trigger still reports immediately and overrides these rules.	সরাসরি “কোর্স সম্পন্ন করুন” ট্রিগার তখনও সঙ্গে সঙ্গে রিপোর্ট করে এবং এই নিয়মগুলোর চেয়ে অগ্রাধিকার পায়।
 	An https:// address, a YouTube, Vimeo, or Google Drive link, or <iframe> embed code. Plays only in the published course (not on the editor canvas or in Preview).	একটি https:// ঠিকানা, YouTube, Vimeo বা Google Drive লিঙ্ক, অথবা <iframe> এমবেড কোড। শুধু পাবলিশ করা কোর্সেই চলে (এডিটর ক্যানভাস বা প্রিভিউতে নয়)।
 	An object inside a scrolling panel cannot be linked	স্ক্রল প্যানেলের ভেতরের অবজেক্ট লিঙ্ক করা যায় না
 	An object with a 3-D look has no shadow inside	3-D চেহারার অবজেক্টে ভেতরের শ্যাডো হয় না
@@ -523,12 +518,13 @@
 	Any	যেকোনো
 	Any choice	যেকোনো বিকল্প
 	Any of	যেকোনোটি
-	Any selected option is met	বেছে নেওয়া যেকোনো বিকল্প পূরণ হলে
+	Any rule completes	যেকোনো একটি নিয়মেই সম্পন্ন
 	Any state	যেকোনো স্টেট
 	Any state change	যেকোনো স্টেট বদলালে
 	Anywhere on slide	স্লাইডের যেকোনো জায়গায়
 	Appear	দেখা দেওয়া
 	Appearance	চেহারা
+	Append a percent sign after each value.	প্রতিটি ভ্যালুর পর শতাংশ (%) চিহ্ন বসান।
 	Append text	টেক্সট শেষে জুড়ুন
 	Append {value} to {variable}	{variable}-এর শেষে {value} জুড়ুন
 	Applies to the selected object.	সিলেক্ট করা অবজেক্টে খাটে।
@@ -643,6 +639,7 @@
 	Autostart	অটোস্টার্ট
 	Available in the desktop app	ডেস্কটপ অ্যাপে পাওয়া যায়
 	Awards a printable completion certificate.	প্রিন্ট করা যায় এমন কোর্স শেষের সার্টিফিকেট দেয়।
+	Axes	অ্যাক্সিস
 	B	B
 	BCP 47, for example fr or pt-BR	BCP 47, যেমন fr বা pt-BR
 	BRIDGE-WARNING	BRIDGE-WARNING
@@ -664,9 +661,9 @@
 	Bank	ব্যাঙ্ক
 	Bank slides	ব্যাঙ্কের স্লাইড
 	Bar	বার
+	Bar chart	বার চার্ট
 	Bar fill	বারের ফিল
 	Bar text	বারের টেক্সট
-	Bars from left to right, with room for long names.	বাঁ থেকে ডানে বার, লম্বা নামের জন্য জায়গা সহ।
 	Base	বেস
 	Base URL	বেস URL
 	Base layer	বেস লেয়ার
@@ -818,11 +815,12 @@
 	Captions…	ক্যাপশন…
 	Card	কার্ড
 	Case sensitive	বড়-ছোট হাতের অক্ষর আলাদা
-	Category {number}	ক্যাটাগরি {number}
+	Category	ক্যাটাগরি
+	Category axis	ক্যাটাগরি অ্যাক্সিস
+	Category {n}	ক্যাটাগরি {n}
 	Cell	ঘর
 	Cell Margins	ঘরের মার্জিন
 	Cell Size	ঘরের সাইজ
-	Cells past 100 categories or 12 series were left out.	100টি ক্যাটাগরি বা 12টি সিরিজের বাইরের সেলগুলি বাদ দেওয়া হয়েছে।
 	Cent	সেন্ট
 	Center	মাঝে
 	Center Vertically	লম্বালম্বি মাঝে
@@ -873,6 +871,9 @@
 	Chart	চার্ট
 	Chart Tools	চার্ট টুল
 	Chart Type	চার্টের ধরন
+	Chart data	চার্ট ডেটা
+	Chart type	চার্টের ধরন
+	Charts can't be flipped.	চার্ট ফ্লিপ করা যায় না।
 	Chat only — this panel never edits your course. Use Connect an AI Agent… for automated edits.	শুধু চ্যাট — এই প্যানেল আপনার কোর্সে কোনো বদল করে না। অটোমেটিক এডিটের জন্য "AI এজেন্ট কানেক্ট করুন…" ব্যবহার করুন।
 	Check "Include technical details" above to preview or share them	সেগুলো দেখতে বা শেয়ার করতে উপরের "টেকনিক্যাল তথ্য দিন"-এ টিক দিন
 	Check Course	কোর্স চেক করুন
@@ -949,6 +950,7 @@
 	Choose each place from a list	তালিকা থেকে প্রতিটি জায়গা বেছে নিন
 	Choose file…	ফাইল বেছে নিন…
 	Choose folder…	ফোল্ডার বেছে নিন…
+	Choose how values and axis ticks are formatted.	ভ্যালু এবং অ্যাক্সিসের সংখ্যা কীভাবে দেখাবে তা বেছে নিন।
 	Choose image…	ছবি বেছে নিন…
 	Choose or create heading and body font pairs for this theme.	এই থিমের হেডিং ও বডি ফন্টের জোড়া বেছে নিন বা তৈরি করুন।
 	Choose or customise the colour palette for this theme.	এই থিমের রঙের প্যালেট বেছে নিন বা কাস্টমাইজ করুন।
@@ -969,6 +971,7 @@
 	Choose the object to drag	যে অবজেক্ট টানা হবে সেটি বেছে নিন
 	Choose when the learner sees playback controls on this video.	শিক্ষার্থী এই ভিডিওতে প্লেব্যাক কন্ট্রোল কখন দেখবে তা বেছে নিন।
 	Choose where each drag item belongs.	প্রতিটি ড্র্যাগ আইটেম কোথায় যাবে তা বেছে নিন।
+	Choose where the legend appears, or hide it.	লেজেন্ড কোথায় দেখাবে তা বেছে নিন, অথবা লুকিয়ে রাখুন।
 	Choose whether points are awarded by question or by choice.	পয়েন্ট প্রশ্ন অনুযায়ী দেওয়া হবে, না বিকল্প অনুযায়ী, তা বেছে নিন।
 	Choose whether the question shows feedback by question, choice, or none.	প্রশ্নে ফিডব্যাক প্রশ্ন অনুযায়ী, বিকল্প অনুযায়ী, না একদমই দেখাবে না, তা বেছে নিন।
 	Choose whether the video plays automatically or when clicked.	ভিডিও নিজে থেকে চলবে, না ক্লিক করলে, তা বেছে নিন।
@@ -985,6 +988,7 @@
 	Claude Desktop	Claude Desktop
 	Clear	সাফ করুন
 	Clear Formatting	ফরম্যাটিং সাফ
+	Clear background	ব্যাকগ্রাউন্ড সাফ করুন
 	Clear filter	ফিল্টার সাফ করুন
 	Clear filters	ফিল্টার সাফ করুন
 	Clear text formatting	টেক্সট ফরম্যাটিং সাফ করুন
@@ -1012,6 +1016,7 @@
 	Click to select the referenced slide and object	উল্লেখ করা স্লাইড ও অবজেক্ট সিলেক্ট করতে ক্লিক করুন
 	Click to show it, double-click to edit it	দেখাতে ক্লিক করুন, এডিট করতে ডাবল-ক্লিক করুন
 	Click to view error history	এররের হিস্ট্রি দেখতে ক্লিক করুন
+	Clicked Next: Next is locked until all videos on this slide are watched.	“পরেরটি”-তে ক্লিক হয়েছে: এই স্লাইডের সব ভিডিও দেখা না হওয়া পর্যন্ত “পরেরটি” লক করা থাকবে।
 	Clicked Next: Next is locked.	"পরেরটি"-তে ক্লিক হয়েছে: "পরেরটি" লক করা।
 	Clicked Previous: Previous is locked.	আপনি আগের ক্লিক করেছেন: আগের লক আছে।
 	Clip	ক্লিপ
@@ -1077,6 +1082,7 @@
 	Colours and fonts only	শুধু রং ও ফন্ট
 	Colours and fonts only brings no templates	শুধু রং ও ফন্ট নিলে কোনো টেমপ্লেট আসে না
 	Column	কলাম
+	Column chart	কলাম চার্ট
 	Column gap	কলামের ফাঁক
 	Column width	কলামের চওড়া
 	Columns	কলাম
@@ -1109,12 +1115,11 @@
 	Complete course and Submit results triggers always report to the LMS.	"কোর্স সম্পন্ন করুন" আর "ফলাফল জমা দিন" ট্রিগার সবসময় LMS-কে জানায়।
 	Complete course with status {status}	{status} স্ট্যাটাস দিয়ে কোর্স শেষ করুন
 	Complete it when all slides are viewed	সব স্লাইড দেখা হলে সম্পূর্ণ ধরুন
-	Complete the course when	কোর্স কখন সম্পূর্ণ হবে
 	Completed	সম্পন্ন
 	Completed / Failed	সম্পন্ন / ফেল
 	Completed / Incomplete	সম্পন্ন / অসম্পূর্ণ
-	CompletedOrPassed	CompletedOrPassed
 	Completion	সম্পূর্ণতা
+	Completion rules	সম্পন্ন হওয়ার নিয়ম
 	Completion triggers are always active	সম্পন্ন করার ট্রিগার সবসময় চালু
 	Component	কম্পোনেন্ট
 	Component saved	কম্পোনেন্ট সেভ হয়েছে
@@ -1194,6 +1199,7 @@
 	Correct1	সঠিক1
 	Could not add the recording to the slide.	স্লাইডে রেকর্ডিং যোগ করা যায়নি।
 	Could not allocate temporary video file.	অস্থায়ী ভিডিও ফাইলের জায়গা করা যায়নি।
+	Could not apply chart data.	চার্ট ডেটা অ্যাপ্লাই করা যায়নি।
 	Could not apply edit: {reason}	এডিট অ্যাপ্লাই করা যায়নি: {reason}
 	Could not apply the bullets. Check the values.	বুলেট অ্যাপ্লাই করা যায়নি। ভ্যালুগুলো চেক করুন।
 	Could not clear captions.	ক্যাপশন সাফ করা যায়নি।
@@ -1287,7 +1293,6 @@
 	CourseCraft could not read your saved settings, so it kept what it could and set the rest to their defaults. Automation is turned off.	CourseCraft আপনার সেভ করা সেটিংস পড়তে পারেনি, তাই যা পেরেছে রেখেছে আর বাকিগুলো ডিফল্টে সেট করেছে। অটোমেশন বন্ধ করা হয়েছে।
 	CourseCraft could not read your saved settings, so it kept what it could and set the rest to their defaults. Automation is turned off. The damaged file was kept as {path}.	CourseCraft আপনার সেভ করা সেটিংস পড়তে পারেনি, তাই যা পেরেছে রেখেছে আর বাকিগুলো ডিফল্টে সেট করেছে। অটোমেশন বন্ধ করা হয়েছে। নষ্ট ফাইলটি {path} হিসেবে রাখা হয়েছে।
 	CourseCraft could not use this theme pack. Nothing was changed.	CourseCraft এই থিম প্যাক ব্যবহার করতে পারেনি। কিছুই বদলায়নি।
-	CourseCraft fills the exported XLIFF for you. Nothing changes until Apply, and Apply is the normal translation import.	CourseCraft আপনার জন্য এক্সপোর্ট করা XLIFF পূরণ করে দেয়। অ্যাপ্লাই করার আগে কিছুই বদলায় না, আর অ্যাপ্লাই মানে সাধারণ অনুবাদ ইমপোর্ট।
 	CourseCraft included the full {family} font because it could not create a subset.	সাবসেট বানানো যায়নি, তাই CourseCraft পুরো {family} ফন্ট যোগ করেছে।
 	CourseCraft included the full {family} font to preserve text shaping.	টেক্সটের গড়ন ঠিক রাখতে CourseCraft পুরো {family} ফন্ট যোগ করেছে।
 	CourseCraft objects	CourseCraft অবজেক্ট
@@ -1413,6 +1418,7 @@
 	Delete Captions	ক্যাপশন মুছুন
 	Delete Column	কলাম মুছুন
 	Delete Row	সারি মুছুন
+	Delete category	ক্যাটাগরি মুছুন
 	Delete column	কলাম মুছুন
 	Delete comment	মন্তব্য মুছুন
 	Delete component	কম্পোনেন্ট মুছুন
@@ -1435,6 +1441,7 @@
 	Delete scene	সিন মুছুন
 	Delete selected objects or the selected part of a clip	সিলেক্ট করা অবজেক্ট বা ক্লিপের সিলেক্ট করা অংশ মুছুন
 	Delete selection	সিলেক্ট করা অংশ মুছুন
+	Delete series	সিরিজ মুছুন
 	Delete slide	স্লাইড মুছুন
 	Delete state	স্টেট মুছুন
 	Delete state item	স্টেট আইটেম মুছুন
@@ -1512,6 +1519,13 @@
 	Dismiss	সরিয়ে দিন
 	Display	ডিসপ্লে
 	Display and scoring	দেখানো ও স্কোরিং
+	Display the chart as a doughnut chart.	চার্টটিকে ডোনাট চার্ট হিসেবে দেখান।
+	Display the chart as a pie chart.	চার্টটিকে পাই চার্ট হিসেবে দেখান।
+	Display the chart as horizontal clustered bars.	চার্টটিকে আড়াআড়ি ক্লাস্টার্ড বার হিসেবে দেখান।
+	Display the chart as horizontal stacked bars.	চার্টটিকে আড়াআড়ি স্ট্যাকড বার হিসেবে দেখান।
+	Display the chart as lines with markers.	চার্টটিকে মার্কারসহ লাইন হিসেবে দেখান।
+	Display the chart as vertical clustered columns.	চার্টটিকে লম্বালম্বি ক্লাস্টার্ড কলাম হিসেবে দেখান।
+	Display the chart as vertical stacked columns.	চার্টটিকে লম্বালম্বি স্ট্যাকড কলাম হিসেবে দেখান।
 	Displays quiz score, pass/fail status, and review controls.	কুইজের স্কোর, পাস/ফেল আর রিভিউ বাটন দেখায়।
 	Dissolve	মিলিয়ে যাওয়া
 	Dissolve in	আস্তে ফুটে ওঠা
@@ -1553,6 +1567,7 @@
 	Double vertical line arrow	উপর-নিচ দুই দিকের লাইন তীর
 	Double wave	ডাবল ঢেউ
 	Double-bent line callout	দুই ভাঁজের লাইন কলআউট
+	Doughnut chart	ডোনাট চার্ট
 	Down	চেপে ধরা
 	Down arrow	নিচের তীর
 	Down arrow callout	নিচের তীর কলআউট
@@ -1597,6 +1612,7 @@
 	Draw an invisible clickable area on the slide.	স্লাইডে একটি অদৃশ্য ক্লিক করা যায় এমন জায়গা আঁকুন।
 	Draw an oval invisible clickable hotspot.	ডিম্বাকার অদৃশ্য ক্লিক করা যায় এমন হটস্পট আঁকুন।
 	Draw borders	বর্ডার আঁকুন
+	Draw distinct patterns on bars to help people who cannot tell the colours apart.	যারা রঙের পার্থক্য বুঝতে পারেন না তাদের সুবিধার জন্য বারে আলাদা আলাদা প্যাটার্ন আঁকুন।
 	Draw edges on the selected cell, or on the whole table, with the pen.	পেন দিয়ে সিলেক্ট করা ঘর বা পুরো টেবিলে বর্ডার আঁকুন।
 	Draw from this bank	এই ব্যাঙ্ক থেকে প্রশ্ন নিন
 	Draw group	বাছাই গ্রুপ
@@ -1642,7 +1658,7 @@
 	Ease out	ধীরে শেষ
 	Easing	ইজিং
 	Edit	এডিট
-	Edit Data	ডেটা এডিট করুন
+	Edit Data…	ডেটা এডিট করুন…
 	Edit Layout	লেআউট এডিট করুন
 	Edit Master	মাস্টার এডিট
 	Edit Points	পয়েন্ট এডিট
@@ -1655,6 +1671,7 @@
 	Edit a player button	প্লেয়ার বাটন এডিট করুন
 	Edit audio…	অডিও এডিট করুন…
 	Edit cue point	কিউ পয়েন্ট এডিট করুন
+	Edit data…	ডেটা এডিট করুন…
 	Edit glossary entry	গ্লসারির শব্দ এডিট করুন
 	Edit hotspot	হটস্পট এডিট করুন
 	Edit original	মূলটি এডিট করুন
@@ -1689,6 +1706,7 @@
 	Elastic	ইলাস্টিক
 	Elbow	এলবো
 	Elbow connector	এলবো কানেক্টর
+	Elements	উপাদান
 	ElevenLabs	ElevenLabs
 	Ellipse	ওভাল
 	Ellipsis	তিন ফোঁটা (…)
@@ -1718,6 +1736,8 @@
 	Endpoint URL	এন্ডপয়েন্ট URL
 	Enter a duration from 0.1 to 86400 seconds	0.1 থেকে 86400 সেকেন্ডের মধ্যে সময় লিখুন
 	Enter a layer name	লেয়ারের নাম লিখুন
+	Enter a number or leave blank for Auto	একটি সংখ্যা লিখুন বা অটোর জন্য ফাঁকা রাখুন
+	Enter a number or leave blank for a gap	একটি সংখ্যা লিখুন বা গ্যাপের জন্য ফাঁকা রাখুন
 	Enter a prompt first	আগে একটি প্রম্পট লিখুন
 	Enter a state name	স্টেটের নাম লিখুন
 	Enter a unique variable name	আলাদা একটি ভেরিয়েবলের নাম লিখুন
@@ -1795,7 +1815,7 @@
 	Expand scenes	সিন খুলুন
 	Expand section	সেকশন খুলুন
 	Expand weights for {family}	{family}-এর ওয়েট দেখান
-	Expected slide '{expected_slide}', got '{restored_slide}' (variables match: {variables_match}, answers match: {answers_match}).	আশা করা হয়েছিল '{expected_slide}' স্লাইড, পাওয়া গেছে '{restored_slide}' (ভেরিয়েবল মিলেছে: {variables_match}, উত্তর মিলেছে: {answers_match})।
+	Expected slide '{expected_slide}', got '{restored_slide}' (variables match: {variables_match}, answers match: {answers_match}, held quiz match: {held_quiz_match}, all reported match: {all_reported_match}).	আশা করা হয়েছিল '{expected_slide}' স্লাইড, পাওয়া গেছে '{restored_slide}' (ভেরিয়েবল মিলেছে: {variables_match}, উত্তর মিলেছে: {answers_match}, আটকে রাখা কুইজ মিলেছে: {held_quiz_match}, সব রিপোর্ট মিলেছে: {all_reported_match})।
 	Explore an example	একটি উদাহরণ দেখুন
 	Explore built-in sample courses	আগে থেকে থাকা নমুনা কোর্স দেখুন
 	Explosion 1	বিস্ফোরণ 1
@@ -1804,7 +1824,6 @@
 	Export Audio	অডিও এক্সপোর্ট
 	Export Captions	ক্যাপশন এক্সপোর্ট
 	Export Picture…	ছবি এক্সপোর্ট করুন…
-	Export Translation…	অনুবাদ এক্সপোর্ট করুন…
 	Export Video	ভিডিও এক্সপোর্ট
 	Export as SRT (.srt)	SRT (.srt) হিসেবে এক্সপোর্ট
 	Export as WebVTT (.vtt)	WebVTT (.vtt) হিসেবে এক্সপোর্ট
@@ -1814,7 +1833,6 @@
 	Export player settings	প্লেয়ার সেটিংস এক্সপোর্ট করুন
 	Export review comments	রিভিউ মন্তব্য এক্সপোর্ট করুন
 	Export translation	অনুবাদ এক্সপোর্ট করুন
-	Export translation…	অনুবাদ এক্সপোর্ট করুন…
 	Export video	ভিডিও এক্সপোর্ট করুন
 	Exporting video: slide {current} of {total}	ভিডিও এক্সপোর্ট হচ্ছে: {total}টির মধ্যে {current} নম্বর স্লাইড
 	Export…	এক্সপোর্ট…
@@ -1928,6 +1946,7 @@
 	Fix colours…	রং ঠিক করুন…
 	Fix hard-to-read colours	পড়তে কঠিন রং ঠিক করুন
 	Fix hard-to-read colours…	পড়তে কঠিন রং ঠিক করুন…
+	Fix invalid numbers before applying	অ্যাপ্লাই করার আগে ভুল সংখ্যাগুলো ঠিক করুন
 	Fix the first one	প্রথমটি ঠিক করুন
 	Fix the problems above first	আগে উপরের সমস্যাগুলো ঠিক করুন
 	Fix the problems listed above first	আগে উপরে লেখা সমস্যাগুলো ঠিক করুন
@@ -1989,6 +2008,7 @@
 	Format Painter	ফরম্যাট পেইন্টার
 	Format button icon	বাটন আইকনের ফরম্যাট
 	Format icon	আইকনের ফরম্যাট
+	Format numbers automatically based on their size.	সংখ্যার মান অনুযায়ী অটোমেটিক ফরম্যাট করুন।
 	Format painter	ফরম্যাট পেইন্টার
 	Format table cells	টেবিলের ঘরের ফরম্যাট
 	Format the first row as a header.	প্রথম সারিকে হেডার হিসেবে সাজান।
@@ -2128,6 +2148,7 @@
 	Height	উচ্চতা
 	Help	সাহায্য
 	Help action button	সাহায্য অ্যাকশন বাটন
+	Helps people who cannot tell the colours apart	যারা রঙের পার্থক্য বুঝতে পারেন না তাদের সাহায্য করে
 	Heptagon	সপ্তভুজ
 	Hex	হেক্স
 	Hexagon	ষড়ভুজ
@@ -2150,6 +2171,7 @@
 	Hide on phones	ফোনে লুকান
 	Hide other layers	অন্য লেয়ারগুলো লুকান
 	Hide placeholder	প্লেসহোল্ডার লুকান
+	Hide the chart legend.	চার্টের লেজেন্ড লুকান।
 	Hide them	সেগুলি লুকান
 	Hide this layer	এই লেয়ারটি লুকান
 	Hide while this layer shows	এই লেয়ার দেখানোর সময় লুকান
@@ -2192,6 +2214,7 @@
 	How this slide comes in.	এই স্লাইড কীভাবে আসবে।
 	How to install	কীভাবে ইনস্টল করবেন
 	How to rewrite the selected text	সিলেক্ট করা টেক্সট কীভাবে নতুন করে লিখবেন
+	How values appear on the chart	চার্টে ভ্যালু কীভাবে দেখাবে
 	Hue	হিউ
 	Hyperlink	হাইপারলিঙ্ক
 	Hyperlink…	হাইপারলিঙ্ক…
@@ -2225,7 +2248,6 @@
 	Import Player…	প্লেয়ার ইমপোর্ট করুন…
 	Import PowerPoint (.pptx) file	PowerPoint (.pptx) ফাইল ইমপোর্ট করুন
 	Import PowerPoint…	PowerPoint ইমপোর্ট…
-	Import Translation…	অনুবাদ ইমপোর্ট করুন…
 	Import an existing SCORM package as a new project.	একটি SCORM প্যাকেজ নতুন প্রজেক্ট হিসেবে ইমপোর্ট করুন।
 	Import anyway	তবুও ইমপোর্ট করুন
 	Import feedback…	ফিডব্যাক ইমপোর্ট করুন…
@@ -2241,7 +2263,6 @@
 	Import slides, questions, or packages from another source.	অন্য জায়গা থেকে স্লাইড, প্রশ্ন বা প্যাকেজ ইমপোর্ট করুন।
 	Import this file into a course in your LMS, as a Common Cartridge.	এই ফাইলটি আপনার LMS-এর কোনো কোর্সে Common Cartridge হিসেবে ইমপোর্ট করুন।
 	Import translation	অনুবাদ ইমপোর্ট করুন
-	Import translation…	অনুবাদ ইমপোর্ট করুন…
 	Import/	ইমপোর্ট/
 	Imported player settings (player, theme, labels)	প্লেয়ার সেটিংস (প্লেয়ার, থিম, লেবেল) ইমপোর্ট হয়েছে
 	Imported player settings; skipped: {items}	প্লেয়ার সেটিংস ইমপোর্ট হয়েছে; বাদ গেছে: {items}
@@ -2312,14 +2333,19 @@
 	Insert a checkbox control for learner selections.	শিক্ষার্থীদের বাছাইয়ের জন্য চেকবক্স ঢোকান।
 	Insert a completion certificate slide for learners.	শিক্ষার্থীদের জন্য কোর্স শেষের সার্টিফিকেট স্লাইড ঢোকান।
 	Insert a content placeholder onto the selected layout.	সিলেক্ট করা লেআউটে কনটেন্ট প্লেসহোল্ডার ঢোকান।
+	Insert a doughnut chart showing share of a whole.	মোটের অংশ দেখাতে একটি ডোনাট চার্ট ঢোকান।
 	Insert a general content placeholder onto the master layout.	মাস্টার লেআউটে একটি সাধারণ কনটেন্ট প্লেসহোল্ডার ঢোকান।
+	Insert a horizontal clustered bar chart.	একটি আড়াআড়ি ক্লাস্টার্ড বার চার্ট ঢোকান।
+	Insert a horizontal stacked bar chart.	একটি আড়াআড়ি স্ট্যাকড বার চার্ট ঢোকান।
 	Insert a learner input control such as text entry, checkbox, or radio.	টেক্সট এন্ট্রি, চেকবক্স বা রেডিওর মতো শিক্ষার্থীর ইনপুট কন্ট্রোল ঢোকান।
+	Insert a line chart with markers.	মার্কারসহ একটি লাইন চার্ট ঢোকান।
 	Insert a new column to the left of the selected cell.	সিলেক্ট করা ঘরের বাঁ দিকে নতুন কলাম ঢোকান।
 	Insert a new column to the right of the selected cell.	সিলেক্ট করা ঘরের ডান দিকে নতুন কলাম ঢোকান।
 	Insert a new row above the selected cell.	সিলেক্ট করা ঘরের উপরে নতুন সারি ঢোকান।
 	Insert a new row below the selected cell.	সিলেক্ট করা ঘরের নিচে নতুন সারি ঢোকান।
 	Insert a picture from a file.	ফাইল থেকে ছবি ঢোকান।
 	Insert a picture placeholder onto the master layout.	মাস্টার লেআউটে ছবির প্লেসহোল্ডার ঢোকান।
+	Insert a pie chart showing share of a whole.	মোটের অংশ দেখাতে একটি পাই চার্ট ঢোকান।
 	Insert a results slide to score and report quiz performance.	কুইজের স্কোর ও রিপোর্টের জন্য রেজাল্ট স্লাইড ঢোকান।
 	Insert a rotary dial bound to a numeric variable.	সংখ্যার ভেরিয়েবলের সাথে যুক্ত ঘোরানো ডায়াল ঢোকান।
 	Insert a scrollable container for tall content.	লম্বা কনটেন্টের জন্য স্ক্রল করা যায় এমন কনটেনার ঢোকান।
@@ -2332,6 +2358,8 @@
 	Insert a text placeholder onto the master layout.	মাস্টার লেআউটে টেক্সট প্লেসহোল্ডার ঢোকান।
 	Insert a variable reference. It shows the variable's value in the preview and the player.	ভেরিয়েবল রেফারেন্স ঢোকান। প্রিভিউ আর প্লেয়ারে ভেরিয়েবলের ভ্যালু দেখায়।
 	Insert a vector icon from the Material Design icon library.	Material Design আইকন লাইব্রেরি থেকে ভেক্টর আইকন ঢোকান।
+	Insert a vertical clustered column chart.	একটি লম্বালম্বি ক্লাস্টার্ড কলাম চার্ট ঢোকান।
+	Insert a vertical stacked column chart.	একটি লম্বালম্বি স্ট্যাকড কলাম চার্ট ঢোকান।
 	Insert a video file from your computer onto the slide.	আপনার কম্পিউটার থেকে স্লাইডে একটি ভিডিও ফাইল ঢোকান।
 	Insert a video from a file, website, or the media library.	ফাইল, ওয়েবসাইট বা মিডিয়া লাইব্রেরি থেকে ভিডিও ঢোকান।
 	Insert a video from the course media library.	কোর্সের মিডিয়া লাইব্রেরি থেকে ভিডিও ঢোকান।
@@ -2342,6 +2370,7 @@
 	Insert an audio clip from the course media library.	কোর্সের মিডিয়া লাইব্রেরি থেকে অডিও ক্লিপ ঢোকান।
 	Insert an audio file from your computer onto the slide.	আপনার কম্পিউটার থেকে স্লাইডে একটি অডিও ফাইল ঢোকান।
 	Insert an audio or video clip on this slide first	আগে এই স্লাইডে একটি অডিও বা ভিডিও ক্লিপ ঢোকান
+	Insert an editable data chart onto the slide.	স্লাইডে এডিট করা যায় এমন একটি ডেটা চার্ট ঢোকান।
 	Insert an image file from your computer onto the slide.	আপনার কম্পিউটার থেকে স্লাইডে একটি ছবি ফাইল ঢোকান।
 	Insert an image from the course media library.	কোর্সের মিডিয়া লাইব্রেরি থেকে ছবি ঢোকান।
 	Insert an interactive callout marker with a pop-up label.	পপ-আপ লেবেলসহ একটি ইন্টারঅ্যাকটিভ কলআউট মার্কার ঢোকান।
@@ -2352,6 +2381,7 @@
 	Insert below	নিচে ঢোকান
 	Insert blank	ফাঁকা ঘর ঢোকান
 	Insert button	বাটন ঢোকান
+	Insert chart	চার্ট ঢোকান
 	Insert component	কম্পোনেন্ট ঢোকান
 	Insert copy	কপি ঢোকান
 	Insert dynamic tokens showing the current slide and total count.	এখনকার স্লাইড ও মোট সংখ্যা দেখানো ডায়নামিক টোকেন ঢোকান।
@@ -2402,6 +2432,7 @@
 	Installed, not connected	ইনস্টল করা আছে, কানেক্ট করা নেই
 	Instant	সঙ্গে সঙ্গে
 	Instant print	ইনস্ট্যান্ট প্রিন্ট
+	Integer	পূর্ণ সংখ্যা
 	Inter	Inter
 	Inter is always available. Add a .ttf or .otf to use its family in the course.	Inter সবসময় পাওয়া যায়। কোর্সে অন্য ফন্ট ফ্যামিলি ব্যবহার করতে একটি .ttf বা .otf যোগ করুন।
 	Interact with the preview to see why triggers run or skip.	ট্রিগার কেন চলে বা বাদ যায় দেখতে প্রিভিউতে কিছু করুন।
@@ -2484,11 +2515,9 @@
 	Label	লেবেল
 	Label position	লেবেলের পজিশন
 	Label width	লেবেলের চওড়া
-	Labels	লেবেল
 	Lagoon	লেগুন
 	Language	ভাষা
 	Languages	ভাষা
-	Languages…	ভাষা…
 	Laptop	ল্যাপটপ
 	Large download and slower; rough word times that the helper then sharpens.	বড় ডাউনলোড এবং তুলনায় ধীর; আনুমানিক শব্দের সময় দেয় যা পরে হেল্পার নিখুঁত করে।
 	Large download; fast for its size, with rough word times the helper sharpens.	বড় ডাউনলোড; সাইজের তুলনায় দ্রুত, আনুমানিক শব্দের সময় দেয় যা হেল্পার নিখুঁত করে।
@@ -2539,6 +2568,7 @@
 	Learners can open any slide from the menu.	শিক্ষার্থীরা মেনু থেকে যেকোনো স্লাইড খুলতে পারবে।
 	Learners can open the slides they have already seen.	শিক্ষার্থীরা আগে দেখেছে এমন স্লাইডগুলো খুলতে পারবে।
 	Learners can play the slide slower or faster.	শিক্ষার্থীরা স্লাইড ধীরে বা দ্রুত চালাতে পারবে।
+	Learners can still pick another slide in the menu. Set navigation to Restricted to prevent this.	শিক্ষার্থীরা এখনও মেনু থেকে অন্য স্লাইড বেছে নিতে পারবে। এটি আটকাতে নেভিগেশন “সীমিত” করুন।
 	Learners click {picture}; edit the regions in the Question panel.	শিক্ষার্থীরা {picture}-এ ক্লিক করবে; "প্রশ্ন" প্যানেলে জায়গাগুলো এডিট করুন।
 	Learners type their own answer. It is not graded.	শিক্ষার্থীরা নিজেদের উত্তর টাইপ করে। এতে গ্রেড হয় না।
 	Learners without {family} will see Inter.	যে শিক্ষার্থীদের {family} নেই, তারা Inter দেখবে।
@@ -2597,13 +2627,13 @@
 	Line	রেখা
 	Line Spacing	লাইনের ফাঁক
 	Line callout	লাইন কলআউট
+	Line chart	লাইন চার্ট
 	Line ends	রেখার প্রান্ত
 	Line fill	রেখার ফিল
 	Linear	লিনিয়ার
 	Linear Lesson	সোজা ক্রমের লেসন
 	Linear gradient	লিনিয়ার গ্রেডিয়েন্ট
 	Lines	লাইন
-	Lines, to show change over time.	রেখা, সময়ের সাথে পরিবর্তন দেখাতে।
 	Link	লিঙ্ক
 	Link Selected	সিলেক্ট করাগুলো লিঙ্ক
 	Link in “{name}”	“{name}”-এর লিঙ্ক
@@ -2738,7 +2768,9 @@
 	Maximum 40 bank words reached	ব্যাঙ্কের সর্বোচ্চ 40টি শব্দ হয়ে গেছে
 	Maximum 50 answers reached	সর্বোচ্চ 50টি উত্তর হয়ে গেছে
 	Maximum cue limit reached	সর্বোচ্চ কিউ সংখ্যায় পৌঁছে গেছে
+	Maximum number of categories reached	ক্যাটাগরির সর্বোচ্চ সংখ্যা পূর্ণ হয়েছে
 	Maximum number of options reached	সর্বোচ্চ বিকল্প সংখ্যায় পৌঁছে গেছে
+	Maximum number of series reached	সিরিজের সর্বোচ্চ সংখ্যা পূর্ণ হয়েছে
 	Maximum of {max} cues reached.	সর্বোচ্চ {max}টি কিউ হয়ে গেছে।
 	Meadow	মেডো
 	Medal	মেডেল
@@ -2783,6 +2815,7 @@
 	Milliseconds the learner has spent in the current scene this session.	এই সেশনে শিক্ষার্থী বর্তমান সিনে কত মিলিসেকেন্ড কাটিয়েছে।
 	Milliseconds the learner has spent on the current slide this session, over all visits.	এই সেশনে সব মিলিয়ে শিক্ষার্থী বর্তমান স্লাইডে কত মিলিসেকেন্ড কাটিয়েছে।
 	Min	ন্যূনতম
+	Min must be smaller than Max	ন্যূনতম মান সর্বোচ্চ মানের চেয়ে ছোট হতে হবে
 	Minus	মাইনাস
 	Minutes and seconds, from milliseconds (01:15)	মিনিট ও সেকেন্ড, মিলিসেকেন্ড থেকে (01:15)
 	Missing column: {column}	যে কলাম নেই: {column}
@@ -2790,6 +2823,7 @@
 	Missing media: {src}	মিডিয়া নেই: {src}
 	Missing object	অবজেক্ট পাওয়া যাচ্ছে না
 	Missing slide ({id})	স্লাইড পাওয়া যাচ্ছে না ({id})
+	Missing target	অনুবাদ নেই
 	Missing target — click to choose a valid one	টার্গেট নেই — ঠিক একটি বেছে নিতে ক্লিক করুন
 	Mixed	মিশ্র
 	Mixed values	মিশ্র মান
@@ -2828,6 +2862,8 @@
 	Move back to start	শুরুর জায়গায় ফিরিয়ে দিন
 	Move backward	পিছনে সরান
 	Move before the jump	জাম্পের আগে সরান
+	Move category down	ক্যাটাগরি নিচে সরান
+	Move category up	ক্যাটাগরি উপরে সরান
 	Move colour down	রং নিচে সরান
 	Move colour up	রং উপরে সরান
 	Move down	নিচে সরান
@@ -2844,6 +2880,8 @@
 	Move out a level	এক লেভেল বাইরে নিন
 	Move resource	রিসোর্স সরান
 	Move right	ডান দিকে সরান
+	Move series earlier	সিরিজ আগে সরান
+	Move series later	সিরিজ পরে সরান
 	Move slide	স্লাইড সরান
 	Move slide to bank	স্লাইড ব্যাঙ্কে সরান
 	Move the playhead inside the clip, not at its end	প্লেহেড ক্লিপের ভেতরে আনুন, শেষে নয়
@@ -3047,6 +3085,8 @@
 	No recolour	রং বদল ছাড়া
 	No removed parts. Use Split at playhead on the timeline, then Remove, to cut this clip.	কোনো সরানো অংশ নেই। এই ক্লিপ কাটতে টাইমলাইনে "প্লেহেডে ভাগ করুন", তারপর "সরান" ব্যবহার করুন।
 	No row matches the filter.	ফিল্টারের সাথে কোনো সারি মেলে না।
+	No rows found to paste	পেস্ট করার মতো কোনো সারি পাওয়া যায়নি
+	No rules selected.	কোনো নিয়ম বেছে নেওয়া হয়নি।
 	No saved templates yet.	এখনও কোনো সেভ করা টেমপ্লেট নেই।
 	No scenes yet.	এখনও কোনো সিন নেই।
 	No selection groups on this layer yet	এই লেয়ারে এখনও কোনো সিলেকশন গ্রুপ নেই
@@ -3062,6 +3102,7 @@
 	No target (distractor)	কোনো টার্গেট নেই (বিভ্রান্তিকর)
 	No text found to summarize.	সারাংশ করার মতো কোনো টেক্সট পাওয়া যায়নি।
 	No text on this slide to sync.	এই স্লাইডে সিঙ্ক করার মতো কোনো টেক্সট নেই।
+	No title	টাইটেল নেই
 	No transcript is available for this clip.	এই ক্লিপের কোনো ট্রান্সক্রিপ্ট নেই।
 	No transcription model is installed yet.	এখনও কোনো ট্রান্সক্রিপশন মডেল ইনস্টল করা নেই।
 	No triggers match the filter.	ফিল্টারের সাথে কোনো ট্রিগার মেলেনি।
@@ -3086,7 +3127,6 @@
 	Normal arrow	সাধারণ তীর
 	Not	নয়
 	Not a mistake?	ভুল নয়?
-	Not a number	সংখ্যা নয়
 	Not allowed	অনুমোদিত নয়
 	Not available here	এখানে পাওয়া যায় না
 	Not available in Feedback Layouts	ফিডব্যাক লেআউটে পাওয়া যায় না
@@ -3131,7 +3171,8 @@
 	Now	এখন
 	Nudge / move clip parts (Shift: larger)	একটু সরান / ক্লিপের অংশ সরান (Shift: বেশি)
 	Number	সংখ্যা
-	Number format	সংখ্যার ফরম্যাট
+	Number Format	নম্বর ফরম্যাট
+	Number format	নম্বর ফরম্যাট
 	Number of questions	প্রশ্নের সংখ্যা
 	Number options	সংখ্যার বিকল্প
 	Number the entries	এন্ট্রিতে নম্বর দিন
@@ -3252,6 +3293,7 @@
 	Open the AI chat panel to work with a connected agent.	কানেক্ট করা এজেন্টের সাথে কাজ করতে AI চ্যাট প্যানেল খুলুন।
 	Open the CourseCraft repository on GitHub.	GitHub-এ CourseCraft রিপোজিটরি খুলুন।
 	Open the CourseCraft user guide.	CourseCraft ব্যবহারের গাইড খুলুন।
+	Open the data grid to edit categories, series and values.	ক্যাটাগরি, সিরিজ আর ভ্যালু এডিট করতে ডেটা গ্রিড খুলুন।
 	Open the question's choices, feedback and scoring.	প্রশ্নের বিকল্প, ফিডব্যাক ও স্কোরিং খুলুন।
 	Open the side panels used last time	গতবার ব্যবহার করা সাইড প্যানেলগুলি খুলুন
 	Open the slide's notes in the Notes panel	নোট প্যানেলে স্লাইডের নোট খুলুন
@@ -3374,16 +3416,18 @@
 	Paste a document first	আগে একটি ডকুমেন্ট পেস্ট করুন
 	Paste an outline: `#` starts a scene, `##` a slide, `-` a body line, `>` speaker notes, `?` a question and `[x]` / `[ ]` its choices.	একটি আউটলাইন পেস্ট করুন: `#` দিয়ে সিন শুরু হয়, `##` দিয়ে স্লাইড, `-` দিয়ে বডি লাইন, `>` দিয়ে স্পিকার নোট, `?` দিয়ে প্রশ্ন আর `[x]` / `[ ]` দিয়ে তার বিকল্প।
 	Paste as	যেভাবে পেস্ট করবেন
-	Paste cells	সেল পেস্ট করুন
-	Paste cells from a spreadsheet into any field. In the empty corner they replace all the data.	স্প্রেডশিটের সেল যেকোনো ঘরে পেস্ট করুন। ফাঁকা কোণে পেস্ট করলে সব ডেটা বদলে যায়।
 	Paste chart data	চার্ট ডেটা পেস্ট করুন
 	Paste clipboard items using the destination theme formatting.	যেখানে পেস্ট করছেন সেখানকার থিমের ফরম্যাটিং দিয়ে ক্লিপবোর্ডের জিনিস পেস্ট করুন।
 	Paste clipboard items while keeping their original formatting.	আসল ফরম্যাটিং রেখে ক্লিপবোর্ডের জিনিস পেস্ট করুন।
 	Paste copied slides into the selected scene.	কপি করা স্লাইডগুলো সিলেক্ট করা সিনে পেস্ট করুন।
+	Paste from spreadsheet	স্প্রেডশিট থেকে পেস্ট করুন
 	Paste layer	লেয়ার পেস্ট করুন
 	Paste only in the browser.	ব্রাউজারে শুধু পেস্ট করা যায়।
 	Paste only the plain text from the clipboard without formatting.	ফরম্যাটিং ছাড়া ক্লিপবোর্ডের শুধু সাধারণ টেক্সট পেস্ট করুন।
 	Paste slide	স্লাইড পেস্ট করুন
+	Paste spreadsheet data first	আগে স্প্রেডশিট ডেটা পেস্ট করুন
+	Paste tab- or comma-separated data from a spreadsheet	স্প্রেডশিট থেকে ট্যাব বা কমা দিয়ে আলাদা করা ডেটা পেস্ট করুন
+	Paste tab-separated or CSV rows below, then choose Replace grid	নিচে ট্যাব দিয়ে আলাদা করা বা CSV সারি পেস্ট করুন, তারপর “গ্রিড বদলান” বেছে নিন
 	Paste the contents of the clipboard onto the current slide.	ক্লিপবোর্ডে যা আছে তা এখনকার স্লাইডে পেস্ট করুন।
 	Paste the document, or choose a .docx, .txt or .md file. You'll review the outline before anything is added to the course.	ডকুমেন্টটি পেস্ট করুন, অথবা একটি .docx, .txt বা .md ফাইল বেছে নিন। কোর্সে কিছু যোগ হওয়ার আগেই আপনি আউটলাইনটি রিভিউ করতে পারবেন।
 	Paste triggers	ট্রিগার পেস্ট করুন
@@ -3395,7 +3439,9 @@
 	Pasted 1 trigger onto {objects} objects	{objects}টি অবজেক্টে 1টি ট্রিগার পেস্ট হয়েছে
 	Pasted 1 trigger onto {objects} objects; skipped {skipped} that do not fit here	{objects}টি অবজেক্টে 1টি ট্রিগার পেস্ট হয়েছে; এখানে খাটে না এমন {skipped}টি বাদ গেছে
 	Pasted as a text box	টেক্সট বক্স হিসেবে পেস্ট হয়েছে
-	Pasted cells that are not numbers, now empty: {count}	পেস্ট করা যে সেলগুলি সংখ্যা নয়, এখন ফাঁকা: {count}
+	Pasted grid was trimmed to {cols} series.	পেস্ট করা গ্রিড {cols}টি সিরিজ পর্যন্ত ছেঁটে দেওয়া হয়েছে।
+	Pasted grid was trimmed to {rows} categories and {cols} series.	পেস্ট করা গ্রিড {rows}টি ক্যাটাগরি এবং {cols}টি সিরিজ পর্যন্ত ছেঁটে দেওয়া হয়েছে।
+	Pasted grid was trimmed to {rows} categories.	পেস্ট করা গ্রিড {rows}টি ক্যাটাগরি পর্যন্ত ছেঁটে দেওয়া হয়েছে।
 	Pasted layer	লেয়ার পেস্ট হয়েছে
 	Pasted {n} layers	{n}টি লেয়ার পেস্ট হয়েছে
 	Pasted {pasted} trigger; skipped {skipped} that do not fit here	{pasted}টি ট্রিগার পেস্ট হয়েছে; এখানে খাটে না এমন {skipped}টি বাদ গেছে
@@ -3407,6 +3453,7 @@
 	Path	পাথ
 	Path Options	পাথ অপশন
 	Pattern	প্যাটার্ন
+	Patterns	প্যাটার্ন
 	Pause	পজ
 	Pause circle	পজ বৃত্ত
 	Pause media	মিডিয়া পজ করুন
@@ -3489,6 +3536,8 @@
 	Pictures, sound and video	ছবি, শব্দ ও ভিডিও
 	Picture…	ছবি…
 	Pie	পাই
+	Pie and doughnut charts have no axes	পাই ও ডোনাট চার্টে কোনো অ্যাক্সিস থাকে না
+	Pie chart	পাই চার্ট
 	Pin	পিন
 	Pink	গোলাপী
 	Pixels	পিক্সেল
@@ -3496,10 +3545,15 @@
 	Place a question prompt	প্রশ্নের লেখা বসান
 	Place on phones	ফোনে অবস্থান
 	Place the button icon to the left or right of its label.	বাটনের আইকন লেবেলের বাঁ বা ডান দিকে রাখুন।
+	Place the legend above the plot area.	লেজেন্ডটিকে চার্ট এরিয়ার উপরে রাখুন।
+	Place the legend below the plot area.	লেজেন্ডটিকে চার্ট এরিয়ার নিচে রাখুন।
+	Place the legend on the left of the plot area.	লেজেন্ডটিকে চার্ট এরিয়ার বামে রাখুন।
+	Place the legend on the right of the plot area.	লেজেন্ডটিকে চার্ট এরিয়ার ডানে রাখুন।
 	Place the selected icon inside a circular badge.	সিলেক্ট করা আইকনটি একটি গোল ব্যাজের ভেতরে রাখুন।
 	Place the selected icon inside a rounded square badge.	সিলেক্ট করা আইকনটি গোল কোণার বর্গাকার ব্যাজের ভেতরে রাখুন।
 	Place the selected icon inside a square badge.	সিলেক্ট করা আইকনটি একটি বর্গাকার ব্যাজের ভেতরে রাখুন।
 	Placeholder	প্লেসহোল্ডার
+	Placeholder mismatch	প্লেসহোল্ডার মিলছে না
 	Places	জায়গা
 	Places using this file	যেখানে এই ফাইল ব্যবহার হয়
 	Plain	ফরম্যাট ছাড়া
@@ -3564,6 +3618,7 @@
 	Predefined process	আগে থেকে ঠিক করা প্রসেস
 	Preferences	প্রেফারেন্স
 	Preferences…	প্রেফারেন্স…
+	Prefix	প্রিফিক্স
 	Preparation	প্রস্তুতি
 	Preparing…	তৈরি হচ্ছে…
 	Preserve	বজায় রাখুন
@@ -3620,7 +3675,6 @@
 	Pulse	পালস
 	Punched tape	পাঞ্চড টেপ
 	Push	ধাক্কা
-	Put a translated XLIFF or CSV file back.	অনুবাদ করা XLIFF বা CSV ফাইল ফিরিয়ে আনুন।
 	Put every panel back where it starts.	সব প্যানেল শুরুর জায়গায় ফিরিয়ে দিন।
 	Put the question text and the answers back in their places	প্রশ্নের লেখা আর উত্তরগুলো আগের জায়গায় ফিরিয়ে দিন
 	Put the selected layout back to the built-in design.	সিলেক্ট করা লেআউট আগের তৈরি ডিজাইনে ফিরিয়ে দিন।
@@ -3660,6 +3714,10 @@
 	Quiz	কুইজ
 	Quiz of a results slide	রেজাল্ট স্লাইডের কুইজ
 	Quiz result	কুইজের ফল
+	Quiz result: held ({status})	কুইজের ফল: আটকে রাখা ({status})
+	Quiz result: waiting	কুইজের ফল: অপেক্ষায়
+	Quiz result: {status}	কুইজের ফল: {status}
+	Quiz score reports right away; pass or fail waits until all rules are met.	কুইজের স্কোর সঙ্গে সঙ্গেই রিপোর্ট হয়; পাস বা ফেল সব নিয়ম পূরণ না হওয়া পর্যন্ত অপেক্ষা করে।
 	Quiz settings	কুইজ সেটিংস
 	Quiz settings…	কুইজ সেটিংস…
 	Quizzes with their own results slide	নিজস্ব রেজাল্ট স্লাইড সহ কুইজ
@@ -3741,7 +3799,6 @@
 	Remove answer	উত্তর সরান
 	Remove bank slide	ব্যাঙ্কের স্লাইড সরান
 	Remove button behaviour	বাটনের কাজ সরান
-	Remove category	ক্যাটাগরি সরান
 	Remove character formatting from the selected text while keeping links.	লিঙ্ক রেখে সিলেক্ট করা টেক্সট থেকে অক্ষরের ফরম্যাটিং সরান।
 	Remove choice	বিকল্প সরান
 	Remove closed captions from this clip.	এই ক্লিপ থেকে ক্লোজড ক্যাপশন সরান।
@@ -3770,7 +3827,6 @@
 	Remove question	প্রশ্ন সরান
 	Remove region	জায়গা সরান
 	Remove resource	রিসোর্স সরান
-	Remove series	সিরিজ সরান
 	Remove split point	স্প্লিট পয়েন্ট সরান
 	Remove style	স্টাইল সরান
 	Remove tab stop	ট্যাব স্টপ সরান
@@ -3786,7 +3842,6 @@
 	Remove this colour	এই রং সরান
 	Remove this emphasis	এই জোর দেওয়ার ইফেক্ট সরান
 	Remove this guide	এই গাইডটি সরান
-	Remove this language and its translations?	এই ভাষা ও তার অনুবাদ সরাবেন?
 	Remove unused translations	অব্যবহৃত অনুবাদ সরান
 	Remove voice files	ভয়েস ফাইল সরান
 	Remove word	শব্দ সরান
@@ -3832,6 +3887,7 @@
 	Replace captions	ক্যাপশন বদলান
 	Replace colour	রং বদলান
 	Replace file…	ফাইল বদলান…
+	Replace grid	গ্রিড বদলান
 	Replace image…	ছবি বদলান…
 	Replace it	এটি বদলে দিন
 	Replace layers	লেয়ারগুলো বদলান
@@ -3843,6 +3899,7 @@
 	Replace video…	ভিডিও বদলান…
 	Replace with Picture…	ছবি দিয়ে বদলান…
 	Replace with picture	ছবি দিয়ে বদলান
+	Replace with single condition	একটি শর্ত দিয়ে বদলান
 	Replace {layers} with this layout? Their current content is replaced. You can undo this.	{layers} কি এই লেআউট দিয়ে বদলাবেন? বর্তমান কনটেন্ট বদলে যাবে। আপনি এটি আনডু করতে পারবেন।
 	Replace {name}?	{name} বদলাবেন?
 	Replaced with picture; custom state text or fill formatting could not be kept.	ছবি দিয়ে বদলানো হয়েছে; কাস্টম স্টেটের টেক্সট বা ফিল ফরম্যাটিং রাখা যায়নি।
@@ -3869,7 +3926,7 @@
 	Report a bug or problem with CourseCraft.	CourseCraft-এর কোনো বাগ বা সমস্যা জানান।
 	Report a problem	সমস্যা রিপোর্ট করুন
 	Report a problem…	সমস্যা জানান…
-	Report completion to the LMS when all selected options are met.	বেছে নেওয়া সব বিকল্প পূরণ হলে LMS-কে কোর্স সম্পূর্ণ হওয়ার রিপোর্ট দিন।
+	Report completion to the LMS only when every selected option is met.	বেছে নেওয়া সব শর্ত পূরণ হলেই কেবল LMS-কে সম্পন্ন হওয়ার খবর দিন।
 	Report completion to the LMS when any selected option is met.	বেছে নেওয়া যেকোনো একটি শর্ত পূরণ হলে LMS-কে সম্পন্ন হওয়ার খবর দিন।
 	Report status as	যেভাবে স্ট্যাটাস পাঠানো হবে
 	Reporting to an LMS	LMS-এ রিপোর্টিং
@@ -3897,6 +3954,7 @@
 	Reset size and position	সাইজ ও পজিশন রিসেট
 	Reset slide	স্লাইড রিসেট করুন
 	Reset slide to master	স্লাইড মাস্টারের মতো রিসেট করুন
+	Reset text colour	টেক্সটের রং রিসেট করুন
 	Reset the default shape.	ডিফল্ট শেপ রিসেট করুন।
 	Reset the slide canvas zoom to 100%.	স্লাইড ক্যানভাসের জুম 100%-এ রিসেট করুন।
 	Reset the theme colours, fonts and player bar to the defaults?	থিমের রং, ফন্ট ও প্লেয়ার বার ডিফল্টে রিসেট করবেন?
@@ -3997,6 +4055,7 @@
 	Round same side	একই পাশের কোণা গোল
 	Round single corner	এক কোণা গোল
 	Round to decimals	দশমিকে রাউন্ড করুন
+	Round values to whole numbers with thousands separators.	হাজারের কমাসহ পূর্ণ সংখ্যায় রাউন্ড করুন।
 	Round {round}	রাউন্ড {round}
 	Round {variable} to a whole number	{variable} পূর্ণ সংখ্যায় রাউন্ড করুন
 	Round {variable} to {value} decimals	{variable} {value} ঘর দশমিকে রাউন্ড করুন
@@ -4151,7 +4210,7 @@
 	Select a button to give it a border	বর্ডার দিতে একটি বাটন সিলেক্ট করুন
 	Select a cell in a table with at least two columns	অন্তত দুটি কলামের টেবিলের একটি ঘর সিলেক্ট করুন
 	Select a cell in a table with at least two rows	অন্তত দুটি সারির টেবিলের একটি ঘর সিলেক্ট করুন
-	Select a chart to change its data and look	ডেটা ও চেহারা বদলাতে একটি চার্ট সিলেক্ট করুন
+	Select a chart to change its settings	সেটিংস বদলাতে একটি চার্ট সিলেক্ট করুন
 	Select a clip first	আগে একটি ক্লিপ সিলেক্ট করুন
 	Select a clip on this timeline first	আগে এই টাইমলাইনের একটি ক্লিপ সিলেক্ট করুন
 	Select a copy of a component to see what it follows	কী অনুসরণ করে তা দেখতে কম্পোনেন্টের একটি কপি সিলেক্ট করুন
@@ -4241,7 +4300,7 @@
 	Select one audio clip that has its file	ফাইল আছে এমন একটি অডিও ক্লিপ সিলেক্ট করুন
 	Select one button	শুধু একটি বাটন সিলেক্ট করুন
 	Select one button with an icon	আইকনসহ একটি বাটন সিলেক্ট করুন
-	Select one chart	একটি চার্ট সিলেক্ট করুন
+	Select one chart	শুধু একটি চার্ট সিলেক্ট করুন
 	Select one clip	শুধু একটি ক্লিপ সিলেক্ট করুন
 	Select one freeform shape	শুধু একটি ফ্রিফর্ম শেপ সিলেক্ট করুন
 	Select one icon	শুধু একটি আইকন সিলেক্ট করুন
@@ -4291,7 +4350,8 @@
 	Sepia	সেপিয়া
 	Sequence	সিকোয়েন্স
 	Sequential access	ধারাবাহিক অ্যাক্সেস
-	Series {number}	সিরিজ {number}
+	Series colours	সিরিজের রং
+	Series {n}	সিরিজ {n}
 	Set Lottie playback	Lottie প্লেব্যাক সেট করুন
 	Set Markers to at least {n}, or the learner can never mark every correct area.	মার্কার অন্তত {n}টি করুন, নইলে শিক্ষার্থী কখনও সব সঠিক জায়গা মার্ক করতে পারবে না।
 	Set an answer picture	উত্তরের ছবি সেট করুন
@@ -4306,8 +4366,8 @@
 	Set captions	ক্যাপশন সেট করুন
 	Set case sensitive	বড়-ছোট হাতের অক্ষর মেলানো সেট করুন
 	Set chart data	চার্ট ডেটা সেট করুন
-	Set chart options	চার্টের বিকল্প সেট করুন
-	Set chart series	চার্ট সিরিজ সেট করুন
+	Set chart options	চার্টের অপশন সেট করুন
+	Set chart series color	চার্ট সিরিজের রং সেট করুন
 	Set comment status	মন্তব্যের স্ট্যাটাস সেট করুন
 	Set default shape	ডিফল্ট শেপ সেট করুন
 	Set drag	ড্র্যাগ সেট করুন
@@ -4448,6 +4508,7 @@
 	Shift	Shift
 	Short answer	ছোট উত্তর
 	Short reflection	ছোট রিফ্লেকশন
+	Shorten labels that are too long before applying	অ্যাপ্লাই করার আগে বেশি লম্বা লেবেলগুলো ছোট করুন
 	Shorten the text to fit the character limit	অক্ষরের সীমার মধ্যে রাখতে টেক্সট ছোট করুন
 	Shorter	আরও ছোট
 	Show	দেখান
@@ -4463,6 +4524,7 @@
 	Show all lines	সব লাইন দেখান
 	Show as	যেভাবে দেখাবে
 	Show comments	মন্তব্য দেখান
+	Show each data value on the chart.	চার্টে প্রতিটি ডেটা ভ্যালু দেখান।
 	Show findings	যা পাওয়া গেছে দেখান
 	Show grid	গ্রিড দেখান
 	Show group (editor and player)	গ্রুপ দেখান (এডিটর ও প্লেয়ার)
@@ -4477,7 +4539,6 @@
 	Show layer {layer} and hide the other layers	{layer} লেয়ার দেখান ও অন্য লেয়ার লুকান
 	Show layer {layer} and keep the other layers	{layer} লেয়ার দেখান ও অন্য লেয়ার রাখুন
 	Show objects off the slide	স্লাইডের বাইরের অবজেক্ট দেখান
-	Show on the canvas	ক্যানভাসে দেখান
 	Show only the wrong answers	শুধু ভুল উত্তর দেখান
 	Show only those needing attention	যেগুলো দেখা দরকার শুধু সেগুলো দেখান
 	Show or hide draggable alignment guides.	টেনে সরানো যায় এমন অ্যালাইনমেন্ট গাইড দেখান বা লুকান।
@@ -4500,6 +4561,7 @@
 	Show the correct answers	সঠিক উত্তর দেখান
 	Show the player bar	প্লেয়ার বার দেখান
 	Show the slide in the source file, then import it again.	সোর্স ফাইলে স্লাইডটি দৃশ্যমান করুন, তারপর আবার ইমপোর্ট করুন।
+	Show two decimal places with thousands separators.	হাজারের কমাসহ দুই দশমিক ঘর দেখান।
 	Show value	ভ্যালু দেখান
 	Show warnings	সতর্কতা দেখান
 	Show while this layer shows	এই লেয়ার দেখানোর সময় দেখান
@@ -4536,7 +4598,8 @@
 	Skipped {n} images that changed or no longer exist.	{n}টি ছবি বাদ দেওয়া হয়েছে, কারণ সেগুলো বদলে গেছে বা আর নেই।
 	Skipped {skipped} files (reached the {max} state limit).	{skipped}টি ফাইল বাদ দেওয়া হয়েছে ({max}টি স্টেটের সীমায় পৌঁছে গেছে)।
 	Slate	স্লেট
-	Slices of the first series, to show parts of a whole.	সমগ্রের অংশ দেখাতে প্রথম সিরিজের টুকরো।
+	Slice colours	স্লাইসের রং
+	Slice {n}	স্লাইস {n}
 	Slide	স্লাইড
 	Slide Base	স্লাইড বেস
 	Slide Layer	স্লাইড লেয়ার
@@ -4603,6 +4666,8 @@
 	Slides panel	স্লাইড প্যানেল
 	Slides that are not in the menu: {n}	মেনুতে নেই এমন স্লাইড: {n}
 	Slides viewed	দেখা স্লাইড
+	Slides viewed: not counted in this preview	দেখা স্লাইড: এই প্রিভিউতে গোনা হচ্ছে না
+	Slides viewed: {visited} of {needed}	দেখা স্লাইড: {needed}টির মধ্যে {visited}টি
 	Small caps	স্মল ক্যাপস
 	Small changes to the course's theme.	কোর্সের থিমে ছোট বদল।
 	Small download; rough word times that the helper then sharpens.	ছোট ডাউনলোড; আনুমানিক শব্দের সময় দেয় যা পরে হেল্পার নিখুঁত করে।
@@ -4649,6 +4714,7 @@
 	Sound action button	সাউন্ড অ্যাকশন বাটন
 	Sounds whose channels carry the same signal become mono	যে সাউন্ডের সব চ্যানেলে একই সিগন্যাল, সেগুলো মনো হয়ে যায়
 	Source	সোর্স
+	Source changed	আসল টেক্সট বদলে গেছে
 	Source document	উৎস নথি
 	Source scenes	সোর্স সিন
 	Source variable cannot be empty	সোর্স ভেরিয়েবল খালি রাখা যাবে না
@@ -4691,6 +4757,8 @@
 	Src	সোর্স
 	Stack	স্ট্যাক
 	Stacked	একটির উপর একটি
+	Stacked bar chart	স্ট্যাকড বার চার্ট
+	Stacked column chart	স্ট্যাকড কলাম চার্ট
 	Standard	স্ট্যান্ডার্ড
 	Standard colours	স্ট্যান্ডার্ড রং
 	Standard layer	সাধারণ লেয়ার
@@ -4777,6 +4845,7 @@
 	Subscript	সাবস্ক্রিপ্ট
 	Subtle	হালকা
 	Subtract (-)	বিয়োগ (-)
+	Suffix	সাফিক্স
 	Suggest	সাজেস্ট করুন
 	Suggest Alt Text	অল্ট টেক্সট সাজেশন
 	Suggest a Feature…	ফিচারের পরামর্শ…
@@ -4803,6 +4872,7 @@
 	Swipe navigation is turned off.	সোয়াইপ নেভিগেশন বন্ধ আছে।
 	Swipe to navigate	সোয়াইপ করে এগিয়ে-পিছিয়ে যান
 	Switch between three panels.	তিনটি প্যানেলের মধ্যে বদলান।
+	Switch the selected chart between column, bar, line, pie and doughnut.	সিলেক্ট করা চার্টটি কলাম, বার, লাইন, পাই ও ডোনাটের মধ্যে বদলান।
 	Switch to Feedback Layouts view to edit feedback layer layouts.	ফিডব্যাক লেয়ারের লেআউট এডিট করতে ফিডব্যাক লেআউট ভিউতে যান।
 	Switch to Feedback Layouts view to edit question feedback layers.	প্রশ্নের ফিডব্যাক লেয়ার এডিট করতে ফিডব্যাক লেআউট ভিউতে যান।
 	Switch to Feedback Layouts view to edit quiz feedback layers.	কুইজের ফিডব্যাক লেয়ার এডিট করতে ফিডব্যাক লেআউট ভিউতে যান।
@@ -4837,7 +4907,6 @@
 	Tablet (Portrait)	ট্যাবলেট (লম্বালম্বি)
 	Tabs	ট্যাব
 	Tabs, accordions, flip cards and more, built from layers and triggers.	ট্যাব, অ্যাকর্ডিয়ন, ফ্লিপ কার্ড ও আরও অনেক কিছু, লেয়ার আর ট্রিগার দিয়ে তৈরি।
-	Take a colour from the theme	থিম থেকে রং নিন
 	Take: {time}	টেক: {time}
 	Taken off the quiz score for a wrong answer. The score never goes below zero.	ভুল উত্তরের জন্য কুইজ স্কোর থেকে কাটা হয়। স্কোর কখনও শূন্যের নিচে যায় না।
 	Takes effect the next time CourseCraft starts. Try OpenGL if the window flickers.	পরের বার CourseCraft চালু করলে কার্যকর হবে। উইন্ডো কাঁপলে OpenGL চেষ্টা করুন।
@@ -4892,7 +4961,7 @@
 	Text panel	টেক্সট প্যানেল
 	Text placeholder	টেক্সট প্লেসহোল্ডার
 	Text shadow	টেক্সটের শ্যাডো
-	Text size	টেক্সটের সাইজ
+	Text size	টেক্সট সাইজ
 	Text size unit	টেক্সট সাইজের ইউনিট
 	Text starts at	টেক্সট শুরু হবে
 	Text style	টেক্সট স্টাইল
@@ -4935,6 +5004,10 @@
 	The button	বাটন
 	The button has no border	বাটনে কোনো বর্ডার নেই
 	The caption file for this clip is missing.	এই ক্লিপের ক্যাপশন ফাইলটি পাওয়া যাচ্ছে না।
+	The cells marked in red are not numbers. Leave a cell blank for a gap.	লাল দাগ দেওয়া ঘরগুলো সংখ্যা নয়। গ্যাপের জন্য ঘর ফাঁকা রাখুন।
+	The chart data grid was closed because the chart is no longer there.	চার্টটি আর না থাকায় চার্ট ডেটা গ্রিড বন্ধ করা হয়েছে।
+	The chart data grid was closed because the course changed.	কোর্স বদলে যাওয়ায় চার্ট ডেটা গ্রিড বন্ধ করা হয়েছে।
+	The chart data grid was closed because the course was closed.	কোর্স বন্ধ হয়ে যাওয়ায় চার্ট ডেটা গ্রিড বন্ধ করা হয়েছে।
 	The clip's first captions are in this language, the course's own.	ক্লিপের প্রথম ক্যাপশন এই ভাষায়, যা কোর্সের নিজস্ব ভাষা।
 	The clipboard has nothing of this kind	ক্লিপবোর্ডে এই ধরনের কিছু নেই
 	The clipboard holds text only, so it has no formatting	ক্লিপবোর্ডে শুধু টেক্সট আছে, তাই কোনো ফরম্যাটিং নেই
@@ -4958,7 +5031,6 @@
 	The course itself is not changed.	কোর্স নিজে বদলায় না।
 	The course language code, such as en or it-IT.	কোর্সের ভাষা কোড, যেমন en বা it-IT।
 	The course opens on the slide they were on.	তারা যে স্লাইডে ছিল কোর্স সেখানেই খোলে।
-	The course text as XLIFF or CSV for a translator.	অনুবাদকের জন্য XLIFF বা CSV হিসেবে কোর্সের টেক্সট।
 	The course title.	কোর্সের টাইটেল।
 	The course's colours are the pack's own. A variant keeps the colours the course has when you add it.	কোর্সের রংগুলোই প্যাকের নিজস্ব রং। ভ্যারিয়েন্ট যোগ করার সময় কোর্সে যে রং থাকে, সেটি তা রাখে।
 	The course's embedded fonts.	কোর্সে যোগ করা ফন্টগুলো।
@@ -4992,6 +5064,7 @@
 	The image couldn't be prepared.	ছবিটি তৈরি করা যায়নি।
 	The image couldn't be read.	ছবিটি পড়া যায়নি।
 	The image file is missing.	ছবির ফাইলটি পাওয়া যাচ্ছে না।
+	The labels marked in red are too long. Shorten them before applying.	লাল দাগ দেওয়া লেবেলগুলো বেশি লম্বা। অ্যাপ্লাই করার আগে সেগুলো ছোট করুন।
 	The language the canvas and Preview show	ক্যানভাস ও প্রিভিউ যে ভাষা দেখায়
 	The learner gives a whole number from 0, typed or changed with plus and minus buttons	শিক্ষার্থী 0 থেকে শুরু করে একটি পূর্ণ সংখ্যা দেয়, টাইপ করে বা যোগ ও বিয়োগ বাটনে বদলে
 	The learner passes with this many points. The passing score in percent is then not used.	শিক্ষার্থী এত পয়েন্টে পাস করে। তখন শতাংশের পাস স্কোর ব্যবহার হয় না।
@@ -5006,7 +5079,6 @@
 	The licence for {family} requires the full font.	{family}-এর লাইসেন্সে পুরো ফন্ট রাখতে হয়।
 	The list of slides, with Resources and Glossary beside it.	স্লাইডের তালিকা, পাশে রিসোর্স ও গ্লসারি।
 	The main file changed	মূল ফাইল বদলেছে
-	The main language is {language}. Learners choose among the languages of the course. A text without a translation shows the main language.	মূল ভাষা {language}। শিক্ষার্থী কোর্সের ভাষাগুলি থেকে বেছে নেয়। অনুবাদ ছাড়া টেক্সট মূল ভাষায় দেখায়।
 	The menu shows the slides, but none can be opened from it.	মেনুতে স্লাইডগুলো দেখায়, তবে এখান থেকে কোনোটি খোলা যাবে না।
 	The menu shows these entries in this order. The slides still play in the order of the scenes.	মেনু এই ক্রমে এন্ট্রিগুলি দেখায়। স্লাইডগুলি তবু সিনের ক্রমেই চলে।
 	The menu stays open at the left and the slide sits beside it. The bar has no menu button. Phones and small windows use the classic layout.	মেনু বাঁ দিকে খোলা থাকে আর স্লাইড তার পাশে বসে। বারে কোনো মেনু বাটন থাকে না। ফোন আর ছোট উইন্ডোতে ক্লাসিক লেআউট দেখায়।
@@ -5093,6 +5165,7 @@
 	Theme colour	থিমের রং
 	Theme colours	থিমের রং
 	Theme colours…	থিমের রং…
+	Theme default	থিমের ডিফল্ট
 	Theme pack	থিম প্যাক
 	Theme pack (*.cctheme)	থিম প্যাক (*.cctheme)
 	Theme pack applied: {name}	থিম প্যাক অ্যাপ্লাই হয়েছে: {name}
@@ -5133,10 +5206,8 @@
 	This course cannot be previewed because it has validation errors:	যাচাইয়ে এরর থাকায় এই কোর্স প্রিভিউ করা যাচ্ছে না:
 	This course has no graded questions or results slide.	এই কোর্সে কোনো গ্রেডেড প্রশ্ন বা রেজাল্ট স্লাইড নেই।
 	This course has no masters	এই কোর্সে কোনো মাস্টার নেই
-	This course has no text to translate	এই কোর্সে অনুবাদ করার মতো কোনো টেক্সট নেই
 	This course has no text to translate.	এই কোর্সে অনুবাদ করার মতো কোনো টেক্সট নেই।
 	This course has no triggers yet.	এই কোর্সে এখনও কোনো ট্রিগার নেই।
-	This course has no true/false variable.	এই কোর্সে কোনো সত্য/মিথ্যা ভেরিয়েবল নেই।
 	This course has {n} problem to fix before publishing.	পাবলিশ করার আগে এই কোর্সের {n}টি সমস্যা ঠিক করতে হবে।
 	This course has {n} problems to fix before publishing.	পাবলিশ করার আগে এই কোর্সের {n}টি সমস্যা ঠিক করতে হবে।
 	This course is too large to autosave in the browser. Save to download a copy.	এই কোর্স ব্রাউজারে অটোসেভ করার পক্ষে খুব বড়। কপি ডাউনলোড করতে সেভ করুন।
@@ -5155,6 +5226,7 @@
 	This is a theme pack, not a course. Open it from Design, Themes, Open theme pack.	এটি একটি থিম প্যাক, কোর্স নয়। ডিজাইন, থিম, থিম প্যাক খুলুন থেকে এটি খুলুন।
 	This is everything that would be shared besides your text.	আপনার লেখা ছাড়া আর যা কিছু শেয়ার করা হবে তা এখানেই আছে।
 	This is the end of the preview	প্রিভিউ এখানেই শেষ
+	This label is too long	এই লেবেলটি বেশি লম্বা
 	This language uses a script the bundled font may not draw. The translation will still be saved.	এই ভাষার লিপি বান্ডল করা ফন্টে নাও দেখাতে পারে। তবুও অনুবাদ সেভ হবে।
 	This layer	এই লেয়ার
 	This layer (owner)	এই লেয়ার (নিজের)
@@ -5198,6 +5270,7 @@
 	This slide has no text to generate a question from.	এই স্লাইডে প্রশ্ন বানানোর মতো কোনো টেক্সট নেই।
 	This slide is already the start slide of its scene	এই স্লাইড আগে থেকেই তার সিনের শুরুর স্লাইড
 	This slide only	শুধু এই স্লাইড
+	This slide requires videos to be watched before Next, but has no video objects; Next will be unlocked immediately.	“পরেরটি”-র আগে এই স্লাইডের ভিডিও দেখা দরকার, কিন্তু এতে কোনো ভিডিও অবজেক্ট নেই; “পরেরটি” সঙ্গে সঙ্গে আনলক হয়ে যাবে।
 	This slide's master does not exist	এই স্লাইডের মাস্টারটি নেই
 	This slot already uses its automatic colour	এই স্লট আগে থেকেই তার অটোমেটিক রং ব্যবহার করছে
 	This slot requires a colour	এই স্লটে একটি রং দিতেই হবে
@@ -5220,7 +5293,6 @@
 	Three quarters	তিন চতুর্থাংশ
 	Three sample courses to explore	দেখার জন্য তিনটি নমুনা কোর্স
 	Three steps	তিন ধাপ
-	Through your AI settings.	আপনার AI সেটিংসের মাধ্যমে।
 	Thumbs up	থাম্বস আপ
 	Tick at least one drag item.	অন্তত একটি ড্র্যাগ আইটেমে টিক দিন।
 	Tick at least one row with a suggestion	সাজেশন আছে এমন অন্তত একটি সারিতে টিক দিন
@@ -5265,6 +5337,7 @@
 	Toggle italic formatting on the selected text.	সিলেক্ট করা টেক্সটে ইটালিক চালু বা বন্ধ করুন।
 	Toggle {variable}	{variable} টগল করুন
 	Too large to send.	পাঠানোর জন্য অনেক বড়।
+	Too long	বেশি লম্বা
 	Too many bullets to sync.	সিঙ্ক করার জন্য বুলেট অনেক বেশি।
 	Too many cues (maximum {max}).	কিউ অনেক বেশি (সর্বোচ্চ {max})।
 	Too many feedback files: at most {n} at once	অনেক বেশি ফিডব্যাক ফাইল: একবারে সর্বোচ্চ {n}টি
@@ -5306,12 +5379,10 @@
 	Translate with AI	AI দিয়ে অনুবাদ করুন
 	Translate with AI…	AI দিয়ে অনুবাদ…
 	Translation	অনুবাদ
-	Translation (XLIFF)…	অনুবাদ (XLIFF)…
 	Translation CSV (*.csv)	অনুবাদ CSV (*.csv)
 	Translation file saved	অনুবাদের ফাইল সেভ হয়েছে
 	Translation files (*.xlf, *.xliff, *.csv)	অনুবাদ ফাইল (*.xlf, *.xliff, *.csv)
 	Translation import report	অনুবাদ ইমপোর্ট রিপোর্ট
-	Translations inside the course, for learners to choose from.	কোর্সের ভেতরের অনুবাদ, যা থেকে শিক্ষার্থী বেছে নিতে পারে।
 	Transparency	ট্রান্সপারেন্সি
 	Trapezoid	ট্রাপিজিয়াম
 	Triangle	ত্রিভুজ
@@ -5382,7 +5453,6 @@
 	Type at most 50 accepted answers.	সর্বোচ্চ 50টি মেনে নেওয়া উত্তর লিখুন।
 	Type cover	বড় অক্ষরের কভার
 	Type here	এখানে লিখুন
-	Type or paste the chart's names and numbers in Properties.	চার্টের নাম ও সংখ্যা প্রপার্টিতে টাইপ বা পেস্ট করুন।
 	Type some text first.	আগে কিছু টেক্সট টাইপ করুন।
 	Type the words to speak	যা বলাতে চান তা লিখুন
 	Type the words to speak first	আগে যা বলাতে চান তা লিখুন
@@ -5407,6 +5477,7 @@
 	Units	ইউনিট
 	Unknown	অজানা
 	Unknown effect	অজানা ইফেক্ট
+	Unknown id	অজানা ID
 	Unknown reviewer	অজানা রিভিউয়ার
 	Unlimited	যত খুশি
 	Unlink	আনলিঙ্ক
@@ -5422,6 +5493,7 @@
 	Unlock the object to delete it	মুছতে অবজেক্টটি আনলক করুন
 	Unreachable: nothing leads to this slide	পৌঁছানো যাবে না: এই স্লাইডে যাওয়ার কোনো পথ নেই
 	Unsaved courses are kept in this browser, on this computer, until you save them or delete them here.	সেভ না করা কোর্স এই ব্রাউজারে, এই কম্পিউটারে রাখা হয়, যতক্ষণ না আপনি সেভ করেন বা এখান থেকে মোছেন।
+	Unsupported script	লিপি সাপোর্ট করে না
 	Until end of slide	স্লাইড শেষ পর্যন্ত
 	Until slide end	স্লাইড শেষ পর্যন্ত
 	Untitled slide	শিরোনামহীন স্লাইড
@@ -5453,7 +5525,6 @@
 	Upload the folder to any web server. Results are not reported to an LMS.	ফোল্ডারটি যেকোনো ওয়েব সার্ভারে আপলোড করুন। ফলাফল কোনো LMS-এ পাঠানো হয় না।
 	Upload this zip to your LMS as a new course.	এই zip আপনার LMS-এ নতুন কোর্স হিসেবে আপলোড করুন।
 	Upload this zip to your LMS, or host it and launch it with your LRS details.	এই zip আপনার LMS-এ আপলোড করুন, বা হোস্ট করে আপনার LRS তথ্য দিয়ে চালু করুন।
-	Upright bars, to compare amounts.	পরিমাণ তুলনা করতে খাড়া বার।
 	Use	ব্যবহার
 	Use #RRGGBB	#RRGGBB ব্যবহার করুন
 	Use CPU for speech models	স্পিচ মডেলের জন্য CPU ব্যবহার করুন
@@ -5508,9 +5579,15 @@
 	VAlign	উপর-নিচ অ্যালাইন
 	VP9 (WebM)	VP9 (WebM)
 	Value	ভ্যালু
+	Value Labels	ভ্যালু লেবেল
+	Value axis	ভ্যালু অ্যাক্সিস
+	Value labels	ভ্যালু লেবেল
 	Value of category {category}, series {series}	ক্যাটাগরি {category}, সিরিজ {series}-এর মান
 	Variable	ভেরিয়েবল
 	Variable changes	ভেরিয়েবল বদলালে
+	Variable condition	ভেরিয়েবল শর্ত
+	Variable condition: met	ভেরিয়েবল শর্ত: পূরণ হয়েছে
+	Variable condition: not met	ভেরিয়েবল শর্ত: পূরণ হয়নি
 	Variable name cannot be empty	ভেরিয়েবলের নাম খালি রাখা যাবে না
 	Variable name must be 128 characters or fewer	ভেরিয়েবলের নাম 128 অক্ষর বা তার কম হতে হবে
 	Variable {name}	ভেরিয়েবল {name}
@@ -5603,6 +5680,7 @@
 	Web objects on “{name}”	“{name}”-এর ওয়েব অবজেক্ট
 	Web object…	ওয়েব অবজেক্ট…
 	Web packages do not report completion to an LMS.	ওয়েব প্যাকেজ LMS-কে সম্পন্ন হওয়ার খবর পাঠায় না।
+	Web videos (YouTube or Vimeo) cannot be tracked by When videos are watched and will not hold Next.	ওয়েব ভিডিও (YouTube বা Vimeo) “ভিডিও দেখা হলে” দিয়ে ট্র্যাক করা যায় না এবং সেগুলো “পরেরটি” আটকে রাখবে না।
 	WebP	WebP
 	WebP keeps transparency	WebP ট্রান্সপারেন্সি বজায় রাখে
 	Webcam recording needs the desktop app	ওয়েবক্যাম রেকর্ডিংয়ে ডেস্কটপ অ্যাপ লাগে
@@ -5624,6 +5702,8 @@
 	When	কখন
 	When a learner comes back	শিক্ষার্থী ফিরে এলে
 	When a variable is true	কোনো ভেরিয়েবল সত্যি হলে
+	When all rules are met	যখন সব নিয়ম পূরণ হয়
+	When any rule is met	যখন যেকোনো একটি নিয়ম পূরণ হয়
 	When clicked or triggered	ক্লিক বা ট্রিগার করা হলে
 	When its timeline ends	তার টাইমলাইন শেষ হলে
 	When off, any marker inside a correct area counts as correct.	বন্ধ থাকলে, সঠিক জায়গার ভেতরের যেকোনো মার্কার ঠিক ধরা হয়।
@@ -5633,7 +5713,7 @@
 	When the course counts as complete is set where you publish it.	কোর্স কখন সম্পূর্ণ ধরা হবে তা পাবলিশ করার জায়গায় সেট করা হয়।
 	When the preview opens	প্রিভিউ খুললে
 	When the timeline ends	টাইমলাইন শেষ হলে
-	When the videos have played	ভিডিও চলা শেষ হলে
+	When videos are watched	ভিডিও দেখা হলে
 	When {event}	{event}
 	When {event}.	{event} হলে।
 	Where the course goes when this feedback has finished	এই ফিডব্যাক শেষ হলে কোর্স কোথায় যাবে
@@ -5780,6 +5860,7 @@
 	choice_text_box_{choice}	choice_text_box_{choice}
 	choice_text_{cid}	choice_text_{cid}
 	comment status	মন্তব্যের স্ট্যাটাস
+	completed	সম্পন্ন
 	completion status	সম্পন্ন হওয়ার স্ট্যাটাস
 	condition join	শর্তের সংযোগ
 	contains	এতে আছে
@@ -5803,6 +5884,7 @@
 	equals (ignore case)	সমান (বড়-ছোট হাতের অক্ষর বাদে)
 	exceeds limit	সীমা ছাড়িয়ে গেছে
 	f-{launch_seq}	f-{launch_seq}
+	failed	ফেল
 	false	মিথ্যা
 	font weight	ফন্টের পুরুত্ব
 	from the neighbouring cell	পাশের ঘর থেকে
@@ -5820,6 +5902,7 @@
 	i. ii. iii.	i. ii. iii.
 	in progress	চলছে
 	in use	ব্যবহার হচ্ছে
+	incomplete	অসম্পূর্ণ
 	is	হল
 	is empty	ফাঁকা
 	is not	নয়
@@ -5845,6 +5928,7 @@
 	not ({condition})	এমন না হয় যে ({condition})
 	not attempted	চেষ্টা করা হয়নি
 	not decided	সিদ্ধান্ত হয়নি
+	not met	পূরণ হয়নি
 	not reported	রিপোর্ট করা হয়নি
 	numeric_condition_{idx}	numeric_condition_{idx}
 	object position	অবজেক্টের পজিশন
@@ -5853,6 +5937,7 @@
 	option{n}	option{n}
 	pair_left_{pair_id}	pair_left_{pair_id}
 	pair_right_{pair_id}	pair_right_{pair_id}
+	passed	পাস
 	previous slide	আগের স্লাইডে
 	progress body	প্রোগ্রেস বডি
 	question bank	প্রশ্ন ব্যাঙ্ক
@@ -5918,6 +6003,7 @@
 	true	সত্যি
 	video_editor_thumb_{idx}_{ms}	video_editor_thumb_{idx}_{ms}
 	visited	ভিজিট করা
+	waiting	অপেক্ষায়
 	web/<name>	web/<name>
 	word_bank_distractor_{idx}	word_bank_distractor_{idx}
 	xAPI (Tin Can)	xAPI (Tin Can)
@@ -6169,6 +6255,7 @@
 	{variable} is empty	{variable} ফাঁকা হয়
 	{variable} starts with (ignore case) {value}	{variable} {value} দিয়ে শুরু হয় (বড়-ছোট হাতের অক্ষর বাদে)
 	{variable} starts with {value}	{variable} {value} দিয়ে শুরু হয়
+	{visited}/{required} slides	{visited}/{required}টি স্লাইড
 	{weight} px	{weight} px
 	{what}; clip length unknown	{what}; ক্লিপের দৈর্ঘ্য অজানা
 	{what}; clip length {length}	{what}; ক্লিপের দৈর্ঘ্য {length}
@@ -6197,10 +6284,11 @@
 @id	button.set_icon	বাটন আইকনের ফরম্যাট
 @id	button.set_outline	বাটনের বর্ডার সেট করুন
 @id	certificate.insert	সার্টিফিকেট স্লাইড
+@id	chart.insert	চার্ট ঢোকান
 @id	chart.paste	চার্ট ডেটা পেস্ট করুন
 @id	chart.set_data	চার্ট ডেটা সেট করুন
-@id	chart.set_options	চার্টের বিকল্প সেট করুন
-@id	chart.set_series	চার্ট সিরিজ সেট করুন
+@id	chart.set_options	চার্টের অপশন সেট করুন
+@id	chart.set_series_color	চার্ট সিরিজের রং সেট করুন
 @id	comment.add	মন্তব্য যোগ করুন
 @id	comment.delete	মন্তব্য মুছুন
 @id	comment.reply	মন্তব্যের উত্তর দিন
@@ -6531,6 +6619,7 @@
 @msg	"{category}" is not an icon category	"{category}" কোনো আইকন ক্যাটাগরি নয়
 @msg	"{layout}" is not a layout	"{layout}" কোনো লেআউট নয়
 @msg	"{name}" is not in the icon library	"{name}" আইকন লাইব্রেরিতে নেই
+@msg	Charts can't be placed on a slide master.	স্লাইড মাস্টারে চার্ট রাখা যায় না।
 @msg	`{key}` is too long	`{key}` অনেক বড়
 @msg	`{key}` must be a colour like #RRGGBB	`{key}` #RRGGBB-এর মতো একটি রং হতে হবে
 @msg	`{key}` must be a finite number	`{key}` একটি নির্দিষ্ট সংখ্যা হতে হবে
@@ -6723,4 +6812,4 @@ timeline target	this layer	এই লেয়ারের টাইমলাই
 timeline target	timeline	টাইমলাইন
 verb	Format	ফরম্যাট
 verb	Open…	খুলুন…
-# end-of-catalog 6712
+# end-of-catalog 6801

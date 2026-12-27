@@ -25,6 +25,7 @@
 	"{family}" is used by text in this course. Removing it leaves that text in Inter. Remove it anyway?	"{family}" dipakai oleh teks di kursus ini. Jika dihapus, teks tersebut akan memakai Inter. Tetap hapus?
 	"{t}"	"{t}"
 	# Safety\n## Welcome\n- Keep exits clear\n- Know the alarm sound\n> Point at the nearest exit.\n## Quiz\n? What do you do when the alarm sounds?\n[x] Leave by the nearest exit\n[ ] Wait for an email	# Keselamatan\n## Selamat Datang\n- Jaga pintu keluar tetap bebas hambatan\n- Kenali bunyi alarm\n> Tunjuk pintu keluar terdekat.\n## Kuis\n? Apa yang harus Anda lakukan saat alarm berbunyi?\n[x] Keluar melalui pintu keluar terdekat\n[ ] Menunggu email
+	% of slides	% slide
 	%Course.SlideNumber%	%Course.SlideNumber%
 	%Course.SlideNumber% / %Course.TotalSlides%	%Course.SlideNumber% / %Course.TotalSlides%
 	%name% references are read aloud literally, because speech is made once.	Referensi %name% dibacakan apa adanya karena audio dibuat satu kali.
@@ -38,6 +39,7 @@
 	(a) (b) (c)	(a) (b) (c)
 	(i) (ii) (iii)	(i) (ii) (iii)
 	(none)	(tidak ada)
+	({needed} of {total} slides)	({needed} dari {total} slide)
 	+ Add	+ Tambah
 	+ Add answer	+ Tambah jawaban
 	+ Add choice	+ Tambah pilihan
@@ -127,11 +129,11 @@
 	A calm look for long courses. 	Tampilan tenang untuk kursus panjang. 
 	A calm look for short courses.	Tampilan tenang untuk kursus singkat.
 	A caption file with this name is already beside the video. Exporting replaces it.	File keterangan dengan nama ini sudah ada di samping video. Mengekspor akan menggantikannya.
-	A chart can have at most 100 categories	Bagan dapat memiliki maksimal 100 kategori
-	A chart can have at most 12 series	Bagan dapat memiliki maksimal 12 seri
 	A chart draws no glow.	Bagan tidak menggambar pendar.
 	A chart draws no shadow or glow	Bagan tidak menggambar bayangan atau pendar
 	A chart draws no shadow.	Bagan tidak menggambar bayangan.
+	A chart must have at least one category	Bagan harus memiliki minimal satu kategori
+	A chart must have at least one series	Bagan harus memiliki minimal satu seri
 	A click trigger on a video turns off its built-in click-to-pause. Use Play/pause media to keep it.	Trigger klik pada video mematikan fitur klik-untuk-jeda bawaannya. Gunakan Putar/jeda media untuk mempertahankannya.
 	A colour, gradient or picture over the background and under every object	Warna, gradien, atau gambar di atas latar belakang dan di bawah semua objek
 	A component cannot be placed in itself	Komponen tidak dapat ditempatkan di dalam dirinya sendiri
@@ -169,7 +171,6 @@
 	A picture area paired with a text column.	Area gambar dipasangkan dengan kolom teks.
 	A picture is not shown for an answer drawn by an object on the slide. Reset the layout to add one.	Gambar tidak ditampilkan untuk jawaban yang ditampilkan oleh objek di slide. Atur ulang tata letak untuk menambahkannya.
 	A picture with a frame has no shadow inside	Gambar berbingkai tidak memiliki bayangan dalam
-	A pie shows the first series. Its slices take theme colours.	Bagan lingkaran menampilkan seri pertama. Irisannya memakai warna tema.
 	A playful look: triangles and slanted fields in three bright colours on white.	Tampilan ceria: bentuk segitiga dan bidang miring dalam tiga warna cerah di atas putih.
 	A pre-styled multiple-choice question slide.	Slide pertanyaan pilihan ganda yang sudah ditata.
 	A quiz	Kuis
@@ -189,7 +190,6 @@
 	A title bar above two side-by-side content areas.	Bilah judul di atas dua area konten berdampingan.
 	A tour of media, layers, motion and six question types	Tur media, layer, gerakan, dan enam jenis pertanyaan
 	A value	Suatu nilai
-	A variable is true	Variabel bernilai benar
 	A vector graphic is moved and resized by its frame	Grafis vektor dipindah dan diubah ukurannya melalui bingkainya
 	A whole number, both ends included, picked each time the trigger runs	Bilangan bulat, termasuk kedua batasnya, dipilih setiap kali trigger berjalan
 	A window with a size	Jendela dengan ukuran tertentu
@@ -261,10 +261,7 @@
 	Add Try Again layer	Tambah layer Coba Lagi
 	Add a button	Tambah tombol
 	Add a button to the last slide that completes the course	Tambahkan tombol di slide terakhir untuk menyelesaikan kursus
-	Add a chart with horizontal bars, for long category names.	Tambahkan bagan dengan batang horizontal, untuk nama kategori yang panjang.
-	Add a chart with upright bars to compare categories.	Tambahkan bagan dengan batang tegak untuk membandingkan kategori.
 	Add a clickable link to open a web address or jump to a slide.	Tambahkan tautan yang dapat diklik untuk membuka alamat web atau melompat ke slide.
-	Add a column, bar, line or pie chart. Its numbers are in Properties.	Tambahkan bagan kolom, batang, garis, atau lingkaran. Angkanya ada di Properti.
 	Add a cue at the playhead that doesn't pause (for triggers)	Tambah cue di playhead tanpa jeda (untuk trigger)
 	Add a cue at the playhead that pauses the video there	Tambah cue di playhead yang menjeda video di titik tersebut
 	Add a fill or outline to see the glow.	Tambahkan isian atau garis luar untuk melihat pendar.
@@ -273,10 +270,8 @@
 	Add a fill to see the glow.	Tambahkan isian untuk melihat pendar.
 	Add a fill to see the shadow.	Tambahkan isian untuk melihat bayangan.
 	Add a heading	Tambah judul
-	Add a language first	Tambahkan bahasa terlebih dahulu
 	Add a layer to the current slide.	Tambahkan layer ke slide saat ini.
 	Add a layout under the selected master: it draws on top of the master and holds its own placeholders.	Tambahkan tata letak di bawah master yang dipilih: tata letak ditampilkan di atas master dan memiliki placeholder sendiri.
-	Add a line chart to show how values change.	Tambahkan bagan garis untuk menunjukkan perubahan nilai.
 	Add a link	Tambah tautan
 	Add a menu entry	Tambah entri menu
 	Add a motion path on the Animations tab.	Tambahkan jalur gerak di tab Animasi.
@@ -284,7 +279,6 @@
 	Add a picture or a video to the question slide	Tambahkan gambar atau video ke slide pertanyaan
 	Add a picture or an audio clip to this feedback layer	Tambahkan gambar atau klip audio ke layer umpan balik ini
 	Add a picture to the course first	Tambahkan gambar ke kursus terlebih dahulu
-	Add a pie chart to show the parts of a whole.	Tambahkan bagan lingkaran untuk menunjukkan bagian dari keseluruhan.
 	Add a player button	Tambah tombol player
 	Add a question	Tambah pertanyaan
 	Add a question bank, or draw questions from one.	Tambahkan bank soal, atau ambil soal dari bank soal.
@@ -444,7 +438,7 @@
 	All or nothing	Semua atau nol
 	All reviewers	Semua peninjau
 	All rounds	Semua putaran
-	All selected options are met	Semua opsi yang dipilih terpenuhi
+	All rules required	Semua aturan wajib terpenuhi
 	All shapes	Semua bentuk
 	All slides ({total})	Semua slide ({total})
 	All statuses	Semua status
@@ -501,6 +495,7 @@
 	An API endpoint	Endpoint API
 	An editorial look: serif headings, warm paper, fine rules and wide margins.	Tampilan editorial: judul serif, latar kertas hangat, garis tipis, dan margin lebar.
 	An empty slide with no placeholders.	Slide kosong tanpa placeholder.
+	An explicit Complete course trigger still reports immediately and overrides these rules.	Trigger "Selesaikan kursus" yang dipasang langsung tetap segera melapor dan mengabaikan aturan ini.
 	An https:// address, a YouTube, Vimeo, or Google Drive link, or <iframe> embed code. Plays only in the published course (not on the editor canvas or in Preview).	Alamat https://, tautan YouTube, Vimeo, atau Google Drive, atau kode semat <iframe>. Hanya diputar di kursus yang diterbitkan (tidak di kanvas editor atau Pratinjau).
 	An object inside a scrolling panel cannot be linked	Objek di dalam panel gulir tidak dapat ditautkan
 	An object with a 3-D look has no shadow inside	Objek dengan tampilan 3-D tidak memiliki bayangan dalam
@@ -523,12 +518,13 @@
 	Any	Bebas
 	Any choice	Pilihan mana pun
 	Any of	Salah satu dari
-	Any selected option is met	Salah satu opsi yang dipilih terpenuhi
+	Any rule completes	Cukup salah satu aturan
 	Any state	State apa pun
 	Any state change	Perubahan state apa pun
 	Anywhere on slide	Di mana saja di slide
 	Appear	Muncul
 	Appearance	Tampilan
+	Append a percent sign after each value.	Tambahkan tanda persen (%) setelah setiap nilai.
 	Append text	Tambahkan teks di akhir
 	Append {value} to {variable}	Tambahkan {value} ke akhir {variable}
 	Applies to the selected object.	Berlaku untuk objek yang dipilih.
@@ -643,6 +639,7 @@
 	Autostart	Mulai otomatis
 	Available in the desktop app	Tersedia di aplikasi desktop
 	Awards a printable completion certificate.	Memberikan sertifikat kelulusan yang dapat dicetak.
+	Axes	Sumbu
 	B	B
 	BCP 47, for example fr or pt-BR	BCP 47, misalnya fr atau pt-BR
 	BRIDGE-WARNING	BRIDGE-WARNING
@@ -664,9 +661,9 @@
 	Bank	Bank soal
 	Bank slides	Slide bank soal
 	Bar	Batang
+	Bar chart	Bagan batang
 	Bar fill	Isian batang
 	Bar text	Teks batang
-	Bars from left to right, with room for long names.	Batang dari kiri ke kanan, dengan ruang untuk nama panjang.
 	Base	Dasar
 	Base URL	URL dasar
 	Base layer	Layer dasar
@@ -818,11 +815,12 @@
 	Captions…	Subtitel…
 	Card	Kartu
 	Case sensitive	Peka huruf besar-kecil
-	Category {number}	Kategori {number}
+	Category	Kategori
+	Category axis	Sumbu kategori
+	Category {n}	Kategori {n}
 	Cell	Sel
 	Cell Margins	Margin Sel
 	Cell Size	Ukuran sel
-	Cells past 100 categories or 12 series were left out.	Sel di luar 100 kategori atau 12 seri tidak disertakan.
 	Cent	Sen
 	Center	Tengah
 	Center Vertically	Tengahkan Secara Vertikal
@@ -873,6 +871,9 @@
 	Chart	Bagan
 	Chart Tools	Alat Bagan
 	Chart Type	Jenis Bagan
+	Chart data	Data bagan
+	Chart type	Jenis bagan
+	Charts can't be flipped.	Bagan tidak dapat dibalik.
 	Chat only — this panel never edits your course. Use Connect an AI Agent… for automated edits.	Hanya obrolan — panel ini tidak pernah mengedit kursus Anda. Gunakan Hubungkan Agen AI… untuk pengeditan otomatis.
 	Check "Include technical details" above to preview or share them	Centang "Sertakan detail teknis" di atas untuk melihat pratinjau atau membagikannya
 	Check Course	Periksa Kursus
@@ -949,6 +950,7 @@
 	Choose each place from a list	Pilih setiap tempat dari daftar
 	Choose file…	Pilih file…
 	Choose folder…	Pilih folder…
+	Choose how values and axis ticks are formatted.	Pilih cara memformat nilai dan angka pada sumbu.
 	Choose image…	Pilih gambar…
 	Choose or create heading and body font pairs for this theme.	Pilih atau buat pasangan font judul dan isi untuk tema ini.
 	Choose or customise the colour palette for this theme.	Pilih atau sesuaikan palet warna untuk tema ini.
@@ -969,6 +971,7 @@
 	Choose the object to drag	Pilih objek yang diseret
 	Choose when the learner sees playback controls on this video.	Pilih kapan peserta melihat kontrol pemutaran pada video ini.
 	Choose where each drag item belongs.	Pilih lokasi tujuan untuk setiap item seret.
+	Choose where the legend appears, or hide it.	Pilih posisi legenda, atau sembunyikan.
 	Choose whether points are awarded by question or by choice.	Pilih apakah poin diberikan per pertanyaan atau per pilihan.
 	Choose whether the question shows feedback by question, choice, or none.	Pilih apakah pertanyaan menampilkan umpan balik per pertanyaan, per pilihan, atau tidak ada.
 	Choose whether the video plays automatically or when clicked.	Pilih apakah video diputar otomatis atau saat diklik.
@@ -985,6 +988,7 @@
 	Claude Desktop	Claude Desktop
 	Clear	Hapus
 	Clear Formatting	Hapus Format
+	Clear background	Hapus latar belakang
 	Clear filter	Hapus filter
 	Clear filters	Hapus filter
 	Clear text formatting	Hapus format teks
@@ -1012,6 +1016,7 @@
 	Click to select the referenced slide and object	Klik untuk memilih slide dan objek yang dirujuk
 	Click to show it, double-click to edit it	Klik untuk menampilkan, klik ganda untuk mengedit
 	Click to view error history	Klik untuk melihat riwayat error
+	Clicked Next: Next is locked until all videos on this slide are watched.	Mengklik Berikutnya: tombol Berikutnya terkunci sampai semua video di slide ini selesai ditonton.
 	Clicked Next: Next is locked.	Mengklik Berikutnya: tombol Berikutnya terkunci.
 	Clicked Previous: Previous is locked.	Sebelumnya diklik: Sebelumnya terkunci.
 	Clip	Klip
@@ -1077,6 +1082,7 @@
 	Colours and fonts only	Warna dan font saja
 	Colours and fonts only brings no templates	Warna dan font saja tidak membawa templat
 	Column	Kolom
+	Column chart	Bagan kolom
 	Column gap	Jarak kolom
 	Column width	Lebar kolom
 	Columns	Kolom
@@ -1109,12 +1115,11 @@
 	Complete course and Submit results triggers always report to the LMS.	Trigger Selesaikan kursus dan Kirim hasil selalu melapor ke LMS.
 	Complete course with status {status}	Selesaikan kursus dengan status {status}
 	Complete it when all slides are viewed	Tandai selesai saat semua slide sudah dilihat
-	Complete the course when	Selesaikan kursus saat
 	Completed	Selesai
 	Completed / Failed	Selesai / Gagal
 	Completed / Incomplete	Selesai / Belum Selesai
-	CompletedOrPassed	CompletedOrPassed
 	Completion	Penyelesaian
+	Completion rules	Aturan penyelesaian
 	Completion triggers are always active	Trigger penyelesaian selalu aktif
 	Component	Komponen
 	Component saved	Komponen disimpan
@@ -1194,6 +1199,7 @@
 	Correct1	Benar1
 	Could not add the recording to the slide.	Tidak dapat menambahkan rekaman ke slide.
 	Could not allocate temporary video file.	Tidak dapat menyiapkan file video sementara.
+	Could not apply chart data.	Data bagan tidak dapat diterapkan.
 	Could not apply edit: {reason}	Tidak dapat menerapkan editan: {reason}
 	Could not apply the bullets. Check the values.	Tidak dapat menerapkan poin. Periksa nilainya.
 	Could not clear captions.	Tidak dapat menghapus subtitel.
@@ -1287,7 +1293,6 @@
 	CourseCraft could not read your saved settings, so it kept what it could and set the rest to their defaults. Automation is turned off.	CourseCraft tidak dapat membaca pengaturan tersimpan Anda, sehingga hanya mempertahankan bagian yang terbaca dan mengatur sisanya ke bawaan. Otomasi dimatikan.
 	CourseCraft could not read your saved settings, so it kept what it could and set the rest to their defaults. Automation is turned off. The damaged file was kept as {path}.	CourseCraft tidak dapat membaca pengaturan tersimpan Anda, sehingga hanya mempertahankan bagian yang terbaca dan mengatur sisanya ke bawaan. Otomasi dimatikan. File yang rusak disimpan sebagai {path}.
 	CourseCraft could not use this theme pack. Nothing was changed.	CourseCraft tidak dapat menggunakan paket tema ini. Tidak ada yang diubah.
-	CourseCraft fills the exported XLIFF for you. Nothing changes until Apply, and Apply is the normal translation import.	CourseCraft mengisi file XLIFF yang diekspor untuk Anda. Tidak ada yang berubah sebelum Anda klik Terapkan, dan Terapkan adalah impor terjemahan biasa.
 	CourseCraft included the full {family} font because it could not create a subset.	CourseCraft menyertakan font {family} secara utuh karena tidak dapat membuat subset.
 	CourseCraft included the full {family} font to preserve text shaping.	CourseCraft menyertakan font {family} secara utuh untuk menjaga bentuk teks.
 	CourseCraft objects	Objek CourseCraft
@@ -1413,6 +1418,7 @@
 	Delete Captions	Hapus Subtitel
 	Delete Column	Hapus Kolom
 	Delete Row	Hapus Baris
+	Delete category	Hapus kategori
 	Delete column	Hapus kolom
 	Delete comment	Hapus komentar
 	Delete component	Hapus komponen
@@ -1435,6 +1441,7 @@
 	Delete scene	Hapus scene
 	Delete selected objects or the selected part of a clip	Hapus objek terpilih atau bagian klip yang dipilih
 	Delete selection	Hapus seleksi
+	Delete series	Hapus seri
 	Delete slide	Hapus slide
 	Delete state	Hapus state
 	Delete state item	Hapus item state
@@ -1512,6 +1519,13 @@
 	Dismiss	Tutup
 	Display	Tampilan
 	Display and scoring	Tampilan dan penilaian
+	Display the chart as a doughnut chart.	Tampilkan bagan sebagai bagan donat.
+	Display the chart as a pie chart.	Tampilkan bagan sebagai bagan pai.
+	Display the chart as horizontal clustered bars.	Tampilkan bagan sebagai batang horizontal berkelompok.
+	Display the chart as horizontal stacked bars.	Tampilkan bagan sebagai batang horizontal bertumpuk.
+	Display the chart as lines with markers.	Tampilkan bagan sebagai garis dengan penanda.
+	Display the chart as vertical clustered columns.	Tampilkan bagan sebagai kolom vertikal berkelompok.
+	Display the chart as vertical stacked columns.	Tampilkan bagan sebagai kolom vertikal bertumpuk.
 	Displays quiz score, pass/fail status, and review controls.	Menampilkan skor kuis, status lulus/gagal, dan kontrol tinjau.
 	Dissolve	Pudar bintik
 	Dissolve in	Pudar bintik masuk
@@ -1553,6 +1567,7 @@
 	Double vertical line arrow	Garis panah ganda vertikal
 	Double wave	Gelombang ganda
 	Double-bent line callout	Callout garis belok ganda
+	Doughnut chart	Bagan donat
 	Down	Ditekan
 	Down arrow	Panah bawah
 	Down arrow callout	Callout panah bawah
@@ -1597,6 +1612,7 @@
 	Draw an invisible clickable area on the slide.	Gambar area klik tak terlihat di slide.
 	Draw an oval invisible clickable hotspot.	Gambar area hotspot oval tak terlihat yang dapat diklik.
 	Draw borders	Gambar batas
+	Draw distinct patterns on bars to help people who cannot tell the colours apart.	Tampilkan pola berbeda pada batang untuk membantu orang yang sulit membedakan warna.
 	Draw edges on the selected cell, or on the whole table, with the pen.	Gambar tepi pada sel yang dipilih, atau seluruh tabel, menggunakan pena.
 	Draw from this bank	Ambil dari bank soal ini
 	Draw group	Grup acak
@@ -1642,7 +1658,7 @@
 	Ease out	Halus keluar
 	Easing	Easing
 	Edit	Edit
-	Edit Data	Edit Data
+	Edit Data…	Edit Data…
 	Edit Layout	Edit Tata Letak
 	Edit Master	Edit Master
 	Edit Points	Edit Titik
@@ -1655,6 +1671,7 @@
 	Edit a player button	Edit tombol player
 	Edit audio…	Edit audio…
 	Edit cue point	Edit cue point
+	Edit data…	Edit data…
 	Edit glossary entry	Edit entri glosarium
 	Edit hotspot	Edit hotspot
 	Edit original	Edit aslinya
@@ -1689,6 +1706,7 @@
 	Elastic	Elastis
 	Elbow	Siku
 	Elbow connector	Konektor siku
+	Elements	Elemen
 	ElevenLabs	ElevenLabs
 	Ellipse	Elips
 	Ellipsis	Elipsis
@@ -1718,6 +1736,8 @@
 	Endpoint URL	URL endpoint
 	Enter a duration from 0.1 to 86400 seconds	Masukkan durasi antara 0,1 sampai 86400 detik
 	Enter a layer name	Masukkan nama layer
+	Enter a number or leave blank for Auto	Masukkan angka atau biarkan kosong untuk Otomatis
+	Enter a number or leave blank for a gap	Masukkan angka atau biarkan kosong untuk celah
 	Enter a prompt first	Masukkan prompt terlebih dahulu
 	Enter a state name	Masukkan nama state
 	Enter a unique variable name	Masukkan nama variabel yang unik
@@ -1795,7 +1815,7 @@
 	Expand scenes	Bentangkan scene
 	Expand section	Bentangkan bagian
 	Expand weights for {family}	Bentangkan ketebalan untuk {family}
-	Expected slide '{expected_slide}', got '{restored_slide}' (variables match: {variables_match}, answers match: {answers_match}).	Seharusnya di slide '{expected_slide}', tetapi hasilnya '{restored_slide}' (variabel cocok: {variables_match}, jawaban cocok: {answers_match}).
+	Expected slide '{expected_slide}', got '{restored_slide}' (variables match: {variables_match}, answers match: {answers_match}, held quiz match: {held_quiz_match}, all reported match: {all_reported_match}).	Slide yang diharapkan '{expected_slide}', yang didapat '{restored_slide}' (variabel cocok: {variables_match}, jawaban cocok: {answers_match}, kuis tertahan cocok: {held_quiz_match}, semua laporan cocok: {all_reported_match}).
 	Explore an example	Jelajahi contoh
 	Explore built-in sample courses	Jelajahi kursus contoh bawaan
 	Explosion 1	Ledakan 1
@@ -1804,7 +1824,6 @@
 	Export Audio	Ekspor Audio
 	Export Captions	Ekspor Subtitel
 	Export Picture…	Ekspor Gambar…
-	Export Translation…	Ekspor Terjemahan…
 	Export Video	Ekspor Video
 	Export as SRT (.srt)	Ekspor sebagai SRT (.srt)
 	Export as WebVTT (.vtt)	Ekspor sebagai WebVTT (.vtt)
@@ -1814,7 +1833,6 @@
 	Export player settings	Ekspor pengaturan player
 	Export review comments	Ekspor komentar tinjauan
 	Export translation	Ekspor terjemahan
-	Export translation…	Ekspor terjemahan…
 	Export video	Ekspor video
 	Exporting video: slide {current} of {total}	Mengekspor video: slide {current} dari {total}
 	Export…	Ekspor…
@@ -1928,6 +1946,7 @@
 	Fix colours…	Perbaiki warna…
 	Fix hard-to-read colours	Perbaiki warna yang sulit dibaca
 	Fix hard-to-read colours…	Perbaiki warna yang sulit dibaca…
+	Fix invalid numbers before applying	Perbaiki angka yang tidak valid sebelum menerapkan
 	Fix the first one	Perbaiki yang pertama
 	Fix the problems above first	Perbaiki masalah di atas terlebih dahulu
 	Fix the problems listed above first	Perbaiki masalah yang tercantum di atas terlebih dahulu
@@ -1989,6 +2008,7 @@
 	Format Painter	Kuas Format
 	Format button icon	Format ikon tombol
 	Format icon	Format ikon
+	Format numbers automatically based on their size.	Format angka secara otomatis berdasarkan besarnya.
 	Format painter	Kuas format
 	Format table cells	Format sel tabel
 	Format the first row as a header.	Format baris pertama sebagai header.
@@ -2128,6 +2148,7 @@
 	Height	Tinggi
 	Help	Bantuan
 	Help action button	Tombol tindakan bantuan
+	Helps people who cannot tell the colours apart	Membantu orang yang sulit membedakan warna
 	Heptagon	Segi tujuh
 	Hex	Hex
 	Hexagon	Heksagon
@@ -2150,6 +2171,7 @@
 	Hide on phones	Sembunyikan di ponsel
 	Hide other layers	Sembunyikan layer lain
 	Hide placeholder	Sembunyikan placeholder
+	Hide the chart legend.	Sembunyikan legenda bagan.
 	Hide them	Sembunyikan
 	Hide this layer	Sembunyikan layer ini
 	Hide while this layer shows	Sembunyikan saat layer ini tampil
@@ -2192,6 +2214,7 @@
 	How this slide comes in.	Cara slide ini masuk.
 	How to install	Cara memasang
 	How to rewrite the selected text	Cara menulis ulang teks yang dipilih
+	How values appear on the chart	Cara nilai ditampilkan pada bagan
 	Hue	Rona
 	Hyperlink	Tautan
 	Hyperlink…	Tautan…
@@ -2225,7 +2248,6 @@
 	Import Player…	Impor Player…
 	Import PowerPoint (.pptx) file	Impor file PowerPoint (.pptx)
 	Import PowerPoint…	Impor PowerPoint…
-	Import Translation…	Impor Terjemahan…
 	Import an existing SCORM package as a new project.	Impor paket SCORM yang ada sebagai proyek baru.
 	Import anyway	Tetap impor
 	Import feedback…	Impor umpan balik…
@@ -2241,7 +2263,6 @@
 	Import slides, questions, or packages from another source.	Impor slide, pertanyaan, atau paket dari sumber lain.
 	Import this file into a course in your LMS, as a Common Cartridge.	Impor file ini ke sebuah kursus di LMS Anda, sebagai Common Cartridge.
 	Import translation	Impor terjemahan
-	Import translation…	Impor terjemahan…
 	Import/	Impor/
 	Imported player settings (player, theme, labels)	Pengaturan player diimpor (player, tema, label)
 	Imported player settings; skipped: {items}	Pengaturan player diimpor; dilewati: {items}
@@ -2312,14 +2333,19 @@
 	Insert a checkbox control for learner selections.	Sisipkan kotak centang untuk pilihan peserta.
 	Insert a completion certificate slide for learners.	Sisipkan slide sertifikat kelulusan untuk peserta.
 	Insert a content placeholder onto the selected layout.	Sisipkan placeholder konten ke tata letak yang dipilih.
+	Insert a doughnut chart showing share of a whole.	Sisipkan bagan donat untuk menunjukkan bagian dari keseluruhan.
 	Insert a general content placeholder onto the master layout.	Sisipkan placeholder konten umum ke tata letak master.
+	Insert a horizontal clustered bar chart.	Sisipkan bagan batang horizontal berkelompok.
+	Insert a horizontal stacked bar chart.	Sisipkan bagan batang horizontal bertumpuk.
 	Insert a learner input control such as text entry, checkbox, or radio.	Sisipkan kontrol input peserta seperti isian teks, kotak centang, atau tombol radio.
+	Insert a line chart with markers.	Sisipkan bagan garis dengan penanda.
 	Insert a new column to the left of the selected cell.	Sisipkan kolom baru di sebelah kiri sel yang dipilih.
 	Insert a new column to the right of the selected cell.	Sisipkan kolom baru di sebelah kanan sel yang dipilih.
 	Insert a new row above the selected cell.	Sisipkan baris baru di atas sel yang dipilih.
 	Insert a new row below the selected cell.	Sisipkan baris baru di bawah sel yang dipilih.
 	Insert a picture from a file.	Sisipkan gambar dari file.
 	Insert a picture placeholder onto the master layout.	Sisipkan placeholder gambar ke tata letak master.
+	Insert a pie chart showing share of a whole.	Sisipkan bagan pai untuk menunjukkan bagian dari keseluruhan.
 	Insert a results slide to score and report quiz performance.	Sisipkan slide hasil untuk menilai dan melaporkan hasil kuis.
 	Insert a rotary dial bound to a numeric variable.	Sisipkan tombol putar yang terhubung ke variabel angka.
 	Insert a scrollable container for tall content.	Sisipkan wadah yang dapat digulir untuk konten yang tinggi.
@@ -2332,6 +2358,8 @@
 	Insert a text placeholder onto the master layout.	Sisipkan placeholder teks ke tata letak master.
 	Insert a variable reference. It shows the variable's value in the preview and the player.	Sisipkan referensi variabel. Nilainya ditampilkan di pratinjau dan player.
 	Insert a vector icon from the Material Design icon library.	Sisipkan ikon vektor dari pustaka ikon Material Design.
+	Insert a vertical clustered column chart.	Sisipkan bagan kolom vertikal berkelompok.
+	Insert a vertical stacked column chart.	Sisipkan bagan kolom vertikal bertumpuk.
 	Insert a video file from your computer onto the slide.	Sisipkan file video dari komputer Anda ke dalam slide.
 	Insert a video from a file, website, or the media library.	Sisipkan video dari file, situs web, atau pustaka media.
 	Insert a video from the course media library.	Sisipkan video dari pustaka media kursus.
@@ -2342,6 +2370,7 @@
 	Insert an audio clip from the course media library.	Sisipkan klip audio dari pustaka media kursus.
 	Insert an audio file from your computer onto the slide.	Sisipkan file audio dari komputer Anda ke dalam slide.
 	Insert an audio or video clip on this slide first	Sisipkan klip audio atau video di slide ini terlebih dahulu
+	Insert an editable data chart onto the slide.	Sisipkan bagan data yang dapat diedit ke dalam slide.
 	Insert an image file from your computer onto the slide.	Sisipkan file gambar dari komputer Anda ke dalam slide.
 	Insert an image from the course media library.	Sisipkan gambar dari pustaka media kursus.
 	Insert an interactive callout marker with a pop-up label.	Sisipkan penanda callout interaktif dengan label pop-up.
@@ -2352,6 +2381,7 @@
 	Insert below	Sisipkan di bawah
 	Insert blank	Sisipkan isian kosong
 	Insert button	Sisipkan tombol
+	Insert chart	Sisipkan bagan
 	Insert component	Sisipkan komponen
 	Insert copy	Sisipkan salinan
 	Insert dynamic tokens showing the current slide and total count.	Sisipkan token dinamis yang menampilkan nomor slide saat ini dan jumlah total.
@@ -2402,6 +2432,7 @@
 	Installed, not connected	Terpasang, belum terhubung
 	Instant	Instan
 	Instant print	Cetak instan
+	Integer	Bilangan bulat
 	Inter	Inter
 	Inter is always available. Add a .ttf or .otf to use its family in the course.	Inter selalu tersedia. Tambahkan file .ttf atau .otf untuk menggunakan jenis font-nya di kursus.
 	Interact with the preview to see why triggers run or skip.	Coba berinteraksi di pratinjau untuk melihat alasan trigger berjalan atau dilewati.
@@ -2484,11 +2515,9 @@
 	Label	Label
 	Label position	Posisi label
 	Label width	Lebar label
-	Labels	Label
 	Lagoon	Laguna
 	Language	Bahasa
 	Languages	Bahasa
-	Languages…	Bahasa…
 	Laptop	Laptop
 	Large download and slower; rough word times that the helper then sharpens.	Unduhan besar dan lebih lambat; perkiraan waktu kata awal yang kemudian disempurnakan oleh modul waktu kata.
 	Large download; fast for its size, with rough word times the helper sharpens.	Unduhan besar; cepat untuk ukurannya, dengan perkiraan waktu kata awal yang disempurnakan modul waktu kata.
@@ -2539,6 +2568,7 @@
 	Learners can open any slide from the menu.	Peserta dapat membuka slide mana saja dari menu.
 	Learners can open the slides they have already seen.	Peserta hanya dapat membuka slide yang sudah dilihat.
 	Learners can play the slide slower or faster.	Peserta dapat memperlambat atau mempercepat pemutaran slide.
+	Learners can still pick another slide in the menu. Set navigation to Restricted to prevent this.	Peserta masih dapat memilih slide lain dari menu. Atur Navigasi ke Terbatas untuk mencegahnya.
 	Learners click {picture}; edit the regions in the Question panel.	Peserta mengklik {picture}; edit area klik di panel Pertanyaan.
 	Learners type their own answer. It is not graded.	Peserta mengetik jawabannya sendiri. Tidak dinilai.
 	Learners without {family} will see Inter.	Peserta tanpa {family} akan melihat Inter.
@@ -2597,13 +2627,13 @@
 	Line	Garis
 	Line Spacing	Spasi Baris
 	Line callout	Callout garis
+	Line chart	Bagan garis
 	Line ends	Ujung garis
 	Line fill	Isian garis
 	Linear	Linear
 	Linear Lesson	Pelajaran Linear
 	Linear gradient	Gradien linear
 	Lines	Garis
-	Lines, to show change over time.	Garis, untuk menunjukkan perubahan dari waktu ke waktu.
 	Link	Tautan
 	Link Selected	Tautkan Terpilih
 	Link in “{name}”	Tautan di "{name}"
@@ -2738,7 +2768,9 @@
 	Maximum 40 bank words reached	Maksimum 40 kata di bank kata tercapai
 	Maximum 50 answers reached	Maksimum 50 jawaban tercapai
 	Maximum cue limit reached	Batas maksimum cue tercapai
+	Maximum number of categories reached	Jumlah kategori sudah mencapai batas maksimal
 	Maximum number of options reached	Jumlah opsi maksimum tercapai
+	Maximum number of series reached	Jumlah seri sudah mencapai batas maksimal
 	Maximum of {max} cues reached.	Batas maksimum {max} cue tercapai.
 	Meadow	Padang Rumput
 	Medal	Medali
@@ -2783,6 +2815,7 @@
 	Milliseconds the learner has spent in the current scene this session.	Waktu (dalam milidetik) yang dihabiskan peserta di scene saat ini pada sesi ini.
 	Milliseconds the learner has spent on the current slide this session, over all visits.	Waktu (dalam milidetik) yang dihabiskan peserta di slide saat ini pada sesi ini, dari semua kunjungan.
 	Min	Min
+	Min must be smaller than Max	Min harus lebih kecil dari Maks
 	Minus	Minus
 	Minutes and seconds, from milliseconds (01:15)	Menit dan detik, dari milidetik (01:15)
 	Missing column: {column}	Kolom hilang: {column}
@@ -2790,6 +2823,7 @@
 	Missing media: {src}	Media hilang: {src}
 	Missing object	Objek hilang
 	Missing slide ({id})	Slide hilang ({id})
+	Missing target	Tanpa terjemahan
 	Missing target — click to choose a valid one	Target hilang — klik untuk memilih yang valid
 	Mixed	Campuran
 	Mixed values	Nilai campuran
@@ -2828,6 +2862,8 @@
 	Move back to start	Kembali ke awal
 	Move backward	Mundurkan
 	Move before the jump	Pindahkan sebelum lompatan
+	Move category down	Turunkan kategori
+	Move category up	Naikkan kategori
 	Move colour down	Turunkan warna
 	Move colour up	Naikkan warna
 	Move down	Pindahkan ke bawah
@@ -2844,6 +2880,8 @@
 	Move out a level	Naikkan satu tingkat ke luar
 	Move resource	Pindah sumber daya
 	Move right	Geser kanan
+	Move series earlier	Geser seri ke depan
+	Move series later	Geser seri ke belakang
 	Move slide	Pindah slide
 	Move slide to bank	Pindah slide ke bank soal
 	Move the playhead inside the clip, not at its end	Pindahkan playhead ke dalam klip, bukan di akhirnya
@@ -3047,6 +3085,8 @@
 	No recolour	Tanpa pewarnaan ulang
 	No removed parts. Use Split at playhead on the timeline, then Remove, to cut this clip.	Tidak ada bagian dihapus. Gunakan Belah di playhead pada timeline, lalu Hapus, untuk memotong klip ini.
 	No row matches the filter.	Tidak ada baris yang cocok dengan filter.
+	No rows found to paste	Tidak ada baris yang bisa ditempel
+	No rules selected.	Belum ada aturan yang dipilih.
 	No saved templates yet.	Belum ada templat tersimpan.
 	No scenes yet.	Belum ada scene.
 	No selection groups on this layer yet	Belum ada grup pilihan di layer ini
@@ -3062,6 +3102,7 @@
 	No target (distractor)	Tanpa target (pengecoh)
 	No text found to summarize.	Tidak ada teks yang ditemukan untuk diringkas.
 	No text on this slide to sync.	Tidak ada teks di slide ini untuk disinkronkan.
+	No title	Tanpa judul
 	No transcript is available for this clip.	Tidak ada transkrip yang tersedia untuk klip ini.
 	No transcription model is installed yet.	Belum ada model transkripsi yang terpasang.
 	No triggers match the filter.	Tidak ada trigger yang cocok dengan filter.
@@ -3086,7 +3127,6 @@
 	Normal arrow	Panah normal
 	Not	Bukan
 	Not a mistake?	Bukan kesalahan ejaan?
-	Not a number	Bukan angka
 	Not allowed	Tidak diizinkan
 	Not available here	Tidak tersedia di sini
 	Not available in Feedback Layouts	Tidak tersedia di Tata Letak Umpan Balik
@@ -3131,6 +3171,7 @@
 	Now	Sekarang
 	Nudge / move clip parts (Shift: larger)	Geser halus / pindahkan bagian klip (Shift: lebih besar)
 	Number	Angka
+	Number Format	Format Angka
 	Number format	Format angka
 	Number of questions	Jumlah pertanyaan
 	Number options	Opsi angka
@@ -3252,6 +3293,7 @@
 	Open the AI chat panel to work with a connected agent.	Buka panel obrolan AI untuk bekerja dengan agen yang terhubung.
 	Open the CourseCraft repository on GitHub.	Buka repositori CourseCraft di GitHub.
 	Open the CourseCraft user guide.	Buka panduan pengguna CourseCraft.
+	Open the data grid to edit categories, series and values.	Buka kisi data untuk mengedit kategori, seri, dan nilai.
 	Open the question's choices, feedback and scoring.	Buka pilihan, umpan balik, dan penilaian pertanyaan.
 	Open the side panels used last time	Buka panel samping yang terakhir dipakai
 	Open the slide's notes in the Notes panel	Buka catatan slide di panel Catatan
@@ -3374,16 +3416,18 @@
 	Paste a document first	Tempel dokumen terlebih dahulu
 	Paste an outline: `#` starts a scene, `##` a slide, `-` a body line, `>` speaker notes, `?` a question and `[x]` / `[ ]` its choices.	Tempel kerangka: `#` memulai scene, `##` memulai slide, `-` baris isi, `>` catatan pembicara, `?` pertanyaan, dan `[x]` / `[ ]` pilihannya.
 	Paste as	Tempel sebagai
-	Paste cells	Tempel sel
-	Paste cells from a spreadsheet into any field. In the empty corner they replace all the data.	Tempel sel dari spreadsheet ke kolom mana pun. Di sudut kosong, sel menggantikan semua data.
 	Paste chart data	Tempel data bagan
 	Paste clipboard items using the destination theme formatting.	Tempel item papan klip menggunakan format tema tujuan.
 	Paste clipboard items while keeping their original formatting.	Tempel item papan klip dengan tetap mempertahankan format aslinya.
 	Paste copied slides into the selected scene.	Tempel slide yang disalin ke scene yang dipilih.
+	Paste from spreadsheet	Tempel dari spreadsheet
 	Paste layer	Tempel layer
 	Paste only in the browser.	Di browser hanya mendukung tempel teks.
 	Paste only the plain text from the clipboard without formatting.	Tempel teks biasa saja dari papan klip tanpa format.
 	Paste slide	Tempel slide
+	Paste spreadsheet data first	Tempel data spreadsheet terlebih dahulu
+	Paste tab- or comma-separated data from a spreadsheet	Tempel data dari spreadsheet yang dipisahkan tab atau koma
+	Paste tab-separated or CSV rows below, then choose Replace grid	Tempel baris CSV atau data yang dipisahkan tab di bawah, lalu pilih Ganti kisi
 	Paste the contents of the clipboard onto the current slide.	Tempel isi papan klip ke slide saat ini.
 	Paste the document, or choose a .docx, .txt or .md file. You'll review the outline before anything is added to the course.	Tempel dokumen, atau pilih file .docx, .txt, atau .md. Anda akan meninjau kerangkanya sebelum apa pun ditambahkan ke kursus.
 	Paste triggers	Tempel trigger
@@ -3395,7 +3439,9 @@
 	Pasted 1 trigger onto {objects} objects	1 trigger ditempel ke {objects} objek
 	Pasted 1 trigger onto {objects} objects; skipped {skipped} that do not fit here	1 trigger ditempel ke {objects} objek; {skipped} dilewati karena tidak cocok di sini
 	Pasted as a text box	Ditempel sebagai kotak teks
-	Pasted cells that are not numbers, now empty: {count}	Sel tempelan yang bukan angka, kini kosong: {count}
+	Pasted grid was trimmed to {cols} series.	Kisi yang ditempel dipangkas menjadi {cols} seri.
+	Pasted grid was trimmed to {rows} categories and {cols} series.	Kisi yang ditempel dipangkas menjadi {rows} kategori dan {cols} seri.
+	Pasted grid was trimmed to {rows} categories.	Kisi yang ditempel dipangkas menjadi {rows} kategori.
 	Pasted layer	Layer ditempel
 	Pasted {n} layers	{n} layer ditempel
 	Pasted {pasted} trigger; skipped {skipped} that do not fit here	{pasted} trigger ditempel; {skipped} dilewati karena tidak cocok di sini
@@ -3407,6 +3453,7 @@
 	Path	Jalur
 	Path Options	Opsi Jalur
 	Pattern	Pola
+	Patterns	Pola
 	Pause	Jeda
 	Pause circle	Lingkaran jeda
 	Pause media	Jeda media
@@ -3489,6 +3536,8 @@
 	Pictures, sound and video	Gambar, suara, dan video
 	Picture…	Gambar…
 	Pie	Pai
+	Pie and doughnut charts have no axes	Bagan pai dan donat tidak memiliki sumbu
+	Pie chart	Bagan pai
 	Pin	Pin
 	Pink	Merah muda
 	Pixels	Piksel
@@ -3496,10 +3545,15 @@
 	Place a question prompt	Letakkan teks pertanyaan
 	Place on phones	Penempatan di ponsel
 	Place the button icon to the left or right of its label.	Letakkan ikon tombol di sebelah kiri atau kanan labelnya.
+	Place the legend above the plot area.	Letakkan legenda di atas area bagan.
+	Place the legend below the plot area.	Letakkan legenda di bawah area bagan.
+	Place the legend on the left of the plot area.	Letakkan legenda di kiri area bagan.
+	Place the legend on the right of the plot area.	Letakkan legenda di kanan area bagan.
 	Place the selected icon inside a circular badge.	Letakkan ikon yang dipilih di dalam lencana lingkaran.
 	Place the selected icon inside a rounded square badge.	Letakkan ikon yang dipilih di dalam lencana persegi membulat.
 	Place the selected icon inside a square badge.	Letakkan ikon yang dipilih di dalam lencana persegi.
 	Placeholder	Placeholder
+	Placeholder mismatch	Placeholder tidak cocok
 	Places	Tempat
 	Places using this file	Tempat yang memakai file ini
 	Plain	Tanpa format
@@ -3564,6 +3618,7 @@
 	Predefined process	Proses terdefinisi
 	Preferences	Preferensi
 	Preferences…	Preferensi…
+	Prefix	Awalan
 	Preparation	Persiapan
 	Preparing…	Menyiapkan…
 	Preserve	Pertahankan
@@ -3620,7 +3675,6 @@
 	Pulse	Denyut
 	Punched tape	Pita berlubang
 	Push	Dorong
-	Put a translated XLIFF or CSV file back.	Masukkan kembali file XLIFF atau CSV yang sudah diterjemahkan.
 	Put every panel back where it starts.	Kembalikan semua panel ke posisi awalnya.
 	Put the question text and the answers back in their places	Kembalikan teks pertanyaan dan jawaban ke tempat semula
 	Put the selected layout back to the built-in design.	Kembalikan tata letak yang dipilih ke desain bawaan.
@@ -3660,6 +3714,10 @@
 	Quiz	Kuis
 	Quiz of a results slide	Kuis pada slide hasil
 	Quiz result	Hasil kuis
+	Quiz result: held ({status})	Hasil kuis: ditahan ({status})
+	Quiz result: waiting	Hasil kuis: menunggu
+	Quiz result: {status}	Hasil kuis: {status}
+	Quiz score reports right away; pass or fail waits until all rules are met.	Skor kuis langsung dilaporkan; lulus atau gagal menunggu sampai semua aturan terpenuhi.
 	Quiz settings	Pengaturan kuis
 	Quiz settings…	Pengaturan kuis…
 	Quizzes with their own results slide	Kuis dengan slide hasilnya sendiri
@@ -3741,7 +3799,6 @@
 	Remove answer	Hapus jawaban
 	Remove bank slide	Hapus slide bank soal
 	Remove button behaviour	Hapus perilaku tombol
-	Remove category	Hapus kategori
 	Remove character formatting from the selected text while keeping links.	Hapus format karakter dari teks yang dipilih sambil mempertahankan tautan.
 	Remove choice	Hapus pilihan
 	Remove closed captions from this clip.	Hapus subtitel (CC) dari klip ini.
@@ -3770,7 +3827,6 @@
 	Remove question	Hapus pertanyaan
 	Remove region	Hapus area
 	Remove resource	Hapus sumber daya
-	Remove series	Hapus seri
 	Remove split point	Hapus titik belah
 	Remove style	Hapus gaya
 	Remove tab stop	Hapus hentian tab
@@ -3786,7 +3842,6 @@
 	Remove this colour	Hapus warna ini
 	Remove this emphasis	Hapus penekanan ini
 	Remove this guide	Hapus garis bantu ini
-	Remove this language and its translations?	Hapus bahasa ini beserta terjemahannya?
 	Remove unused translations	Hapus terjemahan yang tidak terpakai
 	Remove voice files	Hapus file suara
 	Remove word	Hapus kata
@@ -3832,6 +3887,7 @@
 	Replace captions	Ganti subtitel
 	Replace colour	Ganti warna
 	Replace file…	Ganti file…
+	Replace grid	Ganti kisi
 	Replace image…	Ganti gambar…
 	Replace it	Ganti saja
 	Replace layers	Ganti layer
@@ -3843,6 +3899,7 @@
 	Replace video…	Ganti video…
 	Replace with Picture…	Ganti dengan Gambar…
 	Replace with picture	Ganti dengan gambar
+	Replace with single condition	Ganti dengan satu kondisi
 	Replace {layers} with this layout? Their current content is replaced. You can undo this.	Ganti {layers} dengan tata letak ini? Kontennya saat ini akan diganti. Anda dapat mengurungkannya.
 	Replace {name}?	Ganti {name}?
 	Replaced with picture; custom state text or fill formatting could not be kept.	Diganti dengan gambar; format teks atau isian state kustom tidak dapat dipertahankan.
@@ -3869,7 +3926,7 @@
 	Report a bug or problem with CourseCraft.	Laporkan bug atau masalah di CourseCraft.
 	Report a problem	Laporkan masalah
 	Report a problem…	Laporkan masalah…
-	Report completion to the LMS when all selected options are met.	Laporkan penyelesaian ke LMS saat semua opsi yang dipilih terpenuhi.
+	Report completion to the LMS only when every selected option is met.	Laporkan penyelesaian ke LMS hanya saat semua opsi terpilih terpenuhi.
 	Report completion to the LMS when any selected option is met.	Laporkan penyelesaian ke LMS saat salah satu opsi terpilih terpenuhi.
 	Report status as	Laporkan status sebagai
 	Reporting to an LMS	Pelaporan ke LMS
@@ -3897,6 +3954,7 @@
 	Reset size and position	Atur ulang ukuran dan posisi
 	Reset slide	Atur ulang slide
 	Reset slide to master	Atur ulang slide ke master
+	Reset text colour	Atur ulang warna teks
 	Reset the default shape.	Atur ulang bentuk bawaan.
 	Reset the slide canvas zoom to 100%.	Atur ulang zoom kanvas slide ke 100%.
 	Reset the theme colours, fonts and player bar to the defaults?	Atur ulang warna tema, font, dan bilah player ke bawaan?
@@ -3997,6 +4055,7 @@
 	Round same side	Bulatkan sudut satu sisi
 	Round single corner	Bulatkan satu sudut
 	Round to decimals	Bulatkan ke desimal
+	Round values to whole numbers with thousands separators.	Bulatkan nilai ke bilangan bulat dengan pemisah ribuan.
 	Round {round}	Putaran {round}
 	Round {variable} to a whole number	Bulatkan {variable} ke bilangan bulat
 	Round {variable} to {value} decimals	Bulatkan {variable} ke {value} desimal
@@ -4151,7 +4210,7 @@
 	Select a button to give it a border	Pilih tombol untuk memberinya batas
 	Select a cell in a table with at least two columns	Pilih sel di tabel yang memiliki minimal dua kolom
 	Select a cell in a table with at least two rows	Pilih sel di tabel yang memiliki minimal dua baris
-	Select a chart to change its data and look	Pilih bagan untuk mengubah data dan tampilannya
+	Select a chart to change its settings	Pilih bagan untuk mengubah pengaturannya
 	Select a clip first	Pilih klip terlebih dahulu
 	Select a clip on this timeline first	Pilih klip di timeline ini terlebih dahulu
 	Select a copy of a component to see what it follows	Pilih salinan komponen untuk melihat apa yang diikutinya
@@ -4291,7 +4350,8 @@
 	Sepia	Sepia
 	Sequence	Urutan
 	Sequential access	Akses berurutan
-	Series {number}	Seri {number}
+	Series colours	Warna seri
+	Series {n}	Seri {n}
 	Set Lottie playback	Atur pemutaran Lottie
 	Set Markers to at least {n}, or the learner can never mark every correct area.	Atur Penanda minimal {n}, atau peserta tidak akan pernah bisa menandai semua area benar.
 	Set an answer picture	Atur gambar jawaban
@@ -4307,7 +4367,7 @@
 	Set case sensitive	Atur peka huruf besar-kecil
 	Set chart data	Atur data bagan
 	Set chart options	Atur opsi bagan
-	Set chart series	Atur seri bagan
+	Set chart series color	Atur warna seri bagan
 	Set comment status	Atur status komentar
 	Set default shape	Atur bentuk bawaan
 	Set drag	Atur seret
@@ -4448,6 +4508,7 @@
 	Shift	Shift
 	Short answer	Jawaban singkat
 	Short reflection	Pantulan pendek
+	Shorten labels that are too long before applying	Perpendek label yang terlalu panjang sebelum menerapkan
 	Shorten the text to fit the character limit	Persingkat teks agar sesuai batas karakter
 	Shorter	Lebih singkat
 	Show	Tampilkan
@@ -4463,6 +4524,7 @@
 	Show all lines	Tampilkan semua garis
 	Show as	Tampilkan sebagai
 	Show comments	Tampilkan komentar
+	Show each data value on the chart.	Tampilkan setiap nilai data pada bagan.
 	Show findings	Tampilkan temuan
 	Show grid	Tampilkan kisi
 	Show group (editor and player)	Tampilkan grup (editor dan player)
@@ -4477,7 +4539,6 @@
 	Show layer {layer} and hide the other layers	Tampilkan layer {layer} dan sembunyikan layer lain
 	Show layer {layer} and keep the other layers	Tampilkan layer {layer} dan pertahankan layer lain
 	Show objects off the slide	Tampilkan objek di luar slide
-	Show on the canvas	Tampilkan di kanvas
 	Show only the wrong answers	Tampilkan hanya jawaban yang salah
 	Show only those needing attention	Tampilkan hanya yang perlu perhatian
 	Show or hide draggable alignment guides.	Tampilkan atau sembunyikan garis bantu perataan yang dapat diseret.
@@ -4500,6 +4561,7 @@
 	Show the correct answers	Tampilkan jawaban yang benar
 	Show the player bar	Tampilkan bilah player
 	Show the slide in the source file, then import it again.	Tampilkan slide di file sumber, lalu impor lagi.
+	Show two decimal places with thousands separators.	Tampilkan dua angka desimal dengan pemisah ribuan.
 	Show value	Tampilkan nilai
 	Show warnings	Tampilkan peringatan
 	Show while this layer shows	Tampilkan saat layer ini tampil
@@ -4536,7 +4598,8 @@
 	Skipped {n} images that changed or no longer exist.	Melewati {n} gambar yang berubah atau sudah tidak ada.
 	Skipped {skipped} files (reached the {max} state limit).	Melewati {skipped} file (batas {max} state tercapai).
 	Slate	Batu Tulis
-	Slices of the first series, to show parts of a whole.	Irisan seri pertama, untuk menunjukkan bagian dari keseluruhan.
+	Slice colours	Warna irisan
+	Slice {n}	Irisan {n}
 	Slide	Slide
 	Slide Base	Slide Dasar
 	Slide Layer	Layer Slide
@@ -4603,6 +4666,8 @@
 	Slides panel	Panel Slide
 	Slides that are not in the menu: {n}	Slide yang tidak ada di menu: {n}
 	Slides viewed	Slide yang dilihat
+	Slides viewed: not counted in this preview	Slide yang dilihat: tidak dihitung di pratinjau ini
+	Slides viewed: {visited} of {needed}	Slide yang dilihat: {visited} dari {needed}
 	Small caps	Huruf kapital kecil
 	Small changes to the course's theme.	Perubahan kecil pada tema kursus.
 	Small download; rough word times that the helper then sharpens.	Unduhan kecil; perkiraan waktu kata awal yang kemudian disempurnakan oleh modul waktu kata.
@@ -4649,6 +4714,7 @@
 	Sound action button	Tombol tindakan suara
 	Sounds whose channels carry the same signal become mono	Suara yang kedua kanalnya membawa sinyal sama akan diubah ke mono
 	Source	Sumber
+	Source changed	Teks asli berubah
 	Source document	Dokumen sumber
 	Source scenes	Scene sumber
 	Source variable cannot be empty	Variabel sumber tidak boleh kosong
@@ -4691,6 +4757,8 @@
 	Src	Sumber
 	Stack	Tumpuk
 	Stacked	Bertumpuk
+	Stacked bar chart	Bagan batang bertumpuk
+	Stacked column chart	Bagan kolom bertumpuk
 	Standard	Standar
 	Standard colours	Warna standar
 	Standard layer	Layer standar
@@ -4777,6 +4845,7 @@
 	Subscript	Subskrip
 	Subtle	Halus
 	Subtract (-)	Kurang (-)
+	Suffix	Akhiran
 	Suggest	Sarankan
 	Suggest Alt Text	Sarankan Teks Alt
 	Suggest a Feature…	Sarankan Fitur…
@@ -4803,6 +4872,7 @@
 	Swipe navigation is turned off.	Navigasi geser sedang mati.
 	Swipe to navigate	Geser untuk navigasi
 	Switch between three panels.	Beralih di antara tiga panel.
+	Switch the selected chart between column, bar, line, pie and doughnut.	Ganti bagan yang dipilih antara kolom, batang, garis, pai, dan donat.
 	Switch to Feedback Layouts view to edit feedback layer layouts.	Beralih ke tampilan Tata Letak Umpan Balik untuk mengedit tata letak layer umpan balik.
 	Switch to Feedback Layouts view to edit question feedback layers.	Beralih ke tampilan Tata Letak Umpan Balik untuk mengedit layer umpan balik pertanyaan.
 	Switch to Feedback Layouts view to edit quiz feedback layers.	Beralih ke tampilan Tata Letak Umpan Balik untuk mengedit layer umpan balik kuis.
@@ -4837,7 +4907,6 @@
 	Tablet (Portrait)	Tablet (Potret)
 	Tabs	Tab
 	Tabs, accordions, flip cards and more, built from layers and triggers.	Tab, akordeon, kartu balik, dan lainnya, dibuat dari layer dan trigger.
-	Take a colour from the theme	Ambil warna dari tema
 	Take: {time}	Rekaman: {time}
 	Taken off the quiz score for a wrong answer. The score never goes below zero.	Dikurangkan dari skor kuis untuk jawaban salah. Skor tidak pernah di bawah nol.
 	Takes effect the next time CourseCraft starts. Try OpenGL if the window flickers.	Berlaku saat CourseCraft dibuka berikutnya. Coba OpenGL jika jendela berkedip.
@@ -4935,6 +5004,10 @@
 	The button	Tombol
 	The button has no border	Tombol tidak memiliki batas
 	The caption file for this clip is missing.	File subtitel untuk klip ini tidak ditemukan.
+	The cells marked in red are not numbers. Leave a cell blank for a gap.	Sel yang ditandai merah bukan angka. Biarkan sel kosong untuk membuat celah.
+	The chart data grid was closed because the chart is no longer there.	Kisi data bagan ditutup karena bagannya sudah tidak ada.
+	The chart data grid was closed because the course changed.	Kisi data bagan ditutup karena kursus telah berubah.
+	The chart data grid was closed because the course was closed.	Kisi data bagan ditutup karena kursus telah ditutup.
 	The clip's first captions are in this language, the course's own.	Subtitel pertama klip ini dalam bahasa ini, bahasa kursus itu sendiri.
 	The clipboard has nothing of this kind	Papan klip tidak berisi item jenis ini
 	The clipboard holds text only, so it has no formatting	Papan klip hanya berisi teks, sehingga tidak memiliki format
@@ -4958,7 +5031,6 @@
 	The course itself is not changed.	Kursus itu sendiri tidak diubah.
 	The course language code, such as en or it-IT.	Kode bahasa kursus, misalnya en atau it-IT.
 	The course opens on the slide they were on.	Kursus dibuka pada slide terakhir mereka.
-	The course text as XLIFF or CSV for a translator.	Teks kursus sebagai XLIFF atau CSV untuk penerjemah.
 	The course title.	Judul kursus.
 	The course's colours are the pack's own. A variant keeps the colours the course has when you add it.	Warna kursus adalah warna milik paket. Varian menyimpan warna yang dimiliki kursus saat Anda menambahkannya.
 	The course's embedded fonts.	Font yang tertanam di kursus.
@@ -4992,6 +5064,7 @@
 	The image couldn't be prepared.	Gambar tidak dapat disiapkan.
 	The image couldn't be read.	Gambar tidak dapat dibaca.
 	The image file is missing.	File gambar tidak ditemukan.
+	The labels marked in red are too long. Shorten them before applying.	Label yang ditandai merah terlalu panjang. Perpendek sebelum menerapkan.
 	The language the canvas and Preview show	Bahasa yang ditampilkan kanvas dan Pratinjau
 	The learner gives a whole number from 0, typed or changed with plus and minus buttons	Peserta memberikan bilangan bulat mulai dari 0, diketik atau diubah dengan tombol plus dan minus
 	The learner passes with this many points. The passing score in percent is then not used.	Peserta lulus dengan poin sebanyak ini. Skor lulus dalam persen tidak digunakan.
@@ -5006,7 +5079,6 @@
 	The licence for {family} requires the full font.	Lisensi untuk {family} mewajibkan penyertaan font utuh.
 	The list of slides, with Resources and Glossary beside it.	Daftar slide, dengan Sumber daya dan Glosarium di sebelahnya.
 	The main file changed	File utama berubah
-	The main language is {language}. Learners choose among the languages of the course. A text without a translation shows the main language.	Bahasa utama adalah {language}. Peserta memilih di antara bahasa kursus. Teks tanpa terjemahan menampilkan bahasa utama.
 	The menu shows the slides, but none can be opened from it.	Menu menampilkan daftar slide, tetapi tidak bisa dibuka dari sana.
 	The menu shows these entries in this order. The slides still play in the order of the scenes.	Menu menampilkan entri ini dalam urutan ini. Slide tetap diputar menurut urutan scene.
 	The menu stays open at the left and the slide sits beside it. The bar has no menu button. Phones and small windows use the classic layout.	Menu tetap terbuka di sebelah kiri dan slide berada di sampingnya. Bilah tidak memiliki tombol menu. Ponsel dan jendela kecil menggunakan tata letak klasik.
@@ -5093,6 +5165,7 @@
 	Theme colour	Warna tema
 	Theme colours	Warna tema
 	Theme colours…	Warna tema…
+	Theme default	Bawaan tema
 	Theme pack	Paket tema
 	Theme pack (*.cctheme)	Paket tema (*.cctheme)
 	Theme pack applied: {name}	Paket tema diterapkan: {name}
@@ -5133,10 +5206,8 @@
 	This course cannot be previewed because it has validation errors:	Kursus ini tidak dapat dipratinjau karena memiliki kesalahan validasi:
 	This course has no graded questions or results slide.	Kursus ini belum memiliki pertanyaan dinilai atau slide hasil.
 	This course has no masters	Kursus ini belum memiliki master
-	This course has no text to translate	Kursus ini tidak memiliki teks untuk diterjemahkan
 	This course has no text to translate.	Kursus ini tidak memiliki teks untuk diterjemahkan.
 	This course has no triggers yet.	Kursus ini belum memiliki trigger.
-	This course has no true/false variable.	Kursus ini tidak memiliki variabel benar/salah.
 	This course has {n} problem to fix before publishing.	Kursus ini memiliki {n} masalah yang harus diperbaiki sebelum diterbitkan.
 	This course has {n} problems to fix before publishing.	Kursus ini memiliki {n} masalah yang harus diperbaiki sebelum diterbitkan.
 	This course is too large to autosave in the browser. Save to download a copy.	Kursus ini terlalu besar untuk disimpan otomatis di browser. Simpan untuk mengunduh salinan.
@@ -5155,6 +5226,7 @@
 	This is a theme pack, not a course. Open it from Design, Themes, Open theme pack.	Ini adalah paket tema, bukan kursus. Buka melalui Desain, Tema, Buka paket tema.
 	This is everything that would be shared besides your text.	Ini semua yang akan dibagikan selain teks Anda.
 	This is the end of the preview	Ini adalah akhir pratinjau
+	This label is too long	Label ini terlalu panjang
 	This language uses a script the bundled font may not draw. The translation will still be saved.	Bahasa ini memakai aksara yang mungkin tidak dapat ditampilkan oleh font bawaan. Terjemahan tetap akan disimpan.
 	This layer	Layer ini
 	This layer (owner)	Layer ini (pemilik)
@@ -5198,6 +5270,7 @@
 	This slide has no text to generate a question from.	Slide ini tidak memiliki teks untuk dibuatkan pertanyaan.
 	This slide is already the start slide of its scene	Slide ini sudah menjadi slide awal scene-nya
 	This slide only	Hanya slide ini
+	This slide requires videos to be watched before Next, but has no video objects; Next will be unlocked immediately.	Slide ini mewajibkan video ditonton sebelum tombol Berikutnya, tetapi tidak memiliki objek video; tombol Berikutnya akan langsung terbuka.
 	This slide's master does not exist	Master untuk slide ini sudah tidak ada
 	This slot already uses its automatic colour	Slot ini sudah menggunakan warna otomatisnya
 	This slot requires a colour	Slot ini memerlukan warna
@@ -5220,7 +5293,6 @@
 	Three quarters	Tiga perempat
 	Three sample courses to explore	Tiga kursus contoh untuk dijelajahi
 	Three steps	Tiga langkah
-	Through your AI settings.	Melalui pengaturan AI Anda.
 	Thumbs up	Jempol ke atas
 	Tick at least one drag item.	Centang minimal satu item seret.
 	Tick at least one row with a suggestion	Centang minimal satu baris yang memiliki saran
@@ -5265,6 +5337,7 @@
 	Toggle italic formatting on the selected text.	Aktifkan atau matikan huruf miring pada teks yang dipilih.
 	Toggle {variable}	Toggle {variable}
 	Too large to send.	Terlalu besar untuk dikirim.
+	Too long	Terlalu panjang
 	Too many bullets to sync.	Terlalu banyak poin untuk disinkronkan.
 	Too many cues (maximum {max}).	Terlalu banyak cue (maksimum {max}).
 	Too many feedback files: at most {n} at once	Terlalu banyak file umpan balik: maksimal {n} sekaligus
@@ -5306,12 +5379,10 @@
 	Translate with AI	Terjemahkan dengan AI
 	Translate with AI…	Terjemahkan dengan AI…
 	Translation	Terjemahan
-	Translation (XLIFF)…	Terjemahan (XLIFF)…
 	Translation CSV (*.csv)	CSV terjemahan (*.csv)
 	Translation file saved	File terjemahan disimpan
 	Translation files (*.xlf, *.xliff, *.csv)	File terjemahan (*.xlf, *.xliff, *.csv)
 	Translation import report	Laporan impor terjemahan
-	Translations inside the course, for learners to choose from.	Terjemahan di dalam kursus, untuk dipilih peserta.
 	Transparency	Transparansi
 	Trapezoid	Trapesium
 	Triangle	Segitiga
@@ -5382,7 +5453,6 @@
 	Type at most 50 accepted answers.	Ketik maksimal 50 jawaban yang diterima.
 	Type cover	Sampul tipografi
 	Type here	Ketik di sini
-	Type or paste the chart's names and numbers in Properties.	Ketik atau tempel nama dan angka bagan di Properti.
 	Type some text first.	Ketik teks terlebih dahulu.
 	Type the words to speak	Ketik kata-kata yang ingin diucapkan
 	Type the words to speak first	Ketik kata-kata yang ingin diucapkan terlebih dahulu
@@ -5407,6 +5477,7 @@
 	Units	Satuan
 	Unknown	Tidak diketahui
 	Unknown effect	Efek tidak dikenal
+	Unknown id	ID tidak dikenal
 	Unknown reviewer	Peninjau tidak dikenal
 	Unlimited	Tak terbatas
 	Unlink	Lepas Tautan
@@ -5422,6 +5493,7 @@
 	Unlock the object to delete it	Buka kunci objek untuk menghapusnya
 	Unreachable: nothing leads to this slide	Tidak dapat dijangkau: tidak ada yang mengarah ke slide ini
 	Unsaved courses are kept in this browser, on this computer, until you save them or delete them here.	Kursus yang belum disimpan tersimpan di browser ini, di komputer ini, sampai Anda menyimpannya atau menghapusnya di sini.
+	Unsupported script	Aksara tidak didukung
 	Until end of slide	Sampai akhir slide
 	Until slide end	Sampai akhir slide
 	Untitled slide	Slide tanpa judul
@@ -5453,7 +5525,6 @@
 	Upload the folder to any web server. Results are not reported to an LMS.	Unggah folder ini ke server web mana pun. Hasil tidak dilaporkan ke LMS.
 	Upload this zip to your LMS as a new course.	Unggah file zip ini ke LMS Anda sebagai kursus baru.
 	Upload this zip to your LMS, or host it and launch it with your LRS details.	Unggah zip ini ke LMS Anda, atau hosting sendiri dan jalankan dengan detail LRS Anda.
-	Upright bars, to compare amounts.	Batang tegak, untuk membandingkan jumlah.
 	Use	Gunakan
 	Use #RRGGBB	Gunakan #RRGGBB
 	Use CPU for speech models	Gunakan CPU untuk model suara
@@ -5508,9 +5579,15 @@
 	VAlign	Rata V
 	VP9 (WebM)	VP9 (WebM)
 	Value	Nilai
+	Value Labels	Label Nilai
+	Value axis	Sumbu nilai
+	Value labels	Label nilai
 	Value of category {category}, series {series}	Nilai kategori {category}, seri {series}
 	Variable	Variabel
 	Variable changes	Variabel berubah
+	Variable condition	Kondisi variabel
+	Variable condition: met	Kondisi variabel: terpenuhi
+	Variable condition: not met	Kondisi variabel: tidak terpenuhi
 	Variable name cannot be empty	Nama variabel tidak boleh kosong
 	Variable name must be 128 characters or fewer	Nama variabel maksimal 128 karakter
 	Variable {name}	Variabel {name}
@@ -5603,6 +5680,7 @@
 	Web objects on “{name}”	Objek web pada “{name}”
 	Web object…	Objek web…
 	Web packages do not report completion to an LMS.	Paket web tidak melaporkan penyelesaian ke LMS.
+	Web videos (YouTube or Vimeo) cannot be tracked by When videos are watched and will not hold Next.	Video web (YouTube atau Vimeo) tidak dapat dilacak oleh "Saat video selesai ditonton" dan tidak akan menahan tombol Berikutnya.
 	WebP	WebP
 	WebP keeps transparency	WebP mempertahankan transparansi
 	Webcam recording needs the desktop app	Perekaman webcam memerlukan aplikasi desktop
@@ -5624,6 +5702,8 @@
 	When	Saat
 	When a learner comes back	Saat peserta kembali
 	When a variable is true	Saat variabel bernilai benar
+	When all rules are met	Saat semua aturan terpenuhi
+	When any rule is met	Saat salah satu aturan terpenuhi
 	When clicked or triggered	Saat diklik atau dipicu
 	When its timeline ends	Saat timeline-nya berakhir
 	When off, any marker inside a correct area counts as correct.	Jika mati, penanda mana pun di dalam area benar dihitung benar.
@@ -5633,7 +5713,7 @@
 	When the course counts as complete is set where you publish it.	Kapan kursus dianggap selesai diatur di halaman penerbitan.
 	When the preview opens	Saat pratinjau dibuka
 	When the timeline ends	Saat timeline berakhir
-	When the videos have played	Saat video selesai diputar
+	When videos are watched	Saat video selesai ditonton
 	When {event}	Saat {event}
 	When {event}.	Saat {event}.
 	Where the course goes when this feedback has finished	Tujuan kursus setelah umpan balik ini selesai
@@ -5780,6 +5860,7 @@
 	choice_text_box_{choice}	choice_text_box_{choice}
 	choice_text_{cid}	choice_text_{cid}
 	comment status	status komentar
+	completed	selesai
 	completion status	status penyelesaian
 	condition join	penghubung kondisi
 	contains	berisi
@@ -5803,6 +5884,7 @@
 	equals (ignore case)	sama dengan (abaikan huruf besar/kecil)
 	exceeds limit	melebihi batas
 	f-{launch_seq}	f-{launch_seq}
+	failed	gagal
 	false	salah
 	font weight	ketebalan font
 	from the neighbouring cell	dari sel sebelah
@@ -5820,6 +5902,7 @@
 	i. ii. iii.	i. ii. iii.
 	in progress	sedang berlangsung
 	in use	sedang dipakai
+	incomplete	belum selesai
 	is	adalah
 	is empty	kosong
 	is not	bukan
@@ -5845,6 +5928,7 @@
 	not ({condition})	tidak ({condition})
 	not attempted	belum dicoba
 	not decided	belum ditentukan
+	not met	tidak terpenuhi
 	not reported	tidak dilaporkan
 	numeric_condition_{idx}	numeric_condition_{idx}
 	object position	posisi objek
@@ -5853,6 +5937,7 @@
 	option{n}	option{n}
 	pair_left_{pair_id}	pair_left_{pair_id}
 	pair_right_{pair_id}	pair_right_{pair_id}
+	passed	lulus
 	previous slide	slide sebelumnya
 	progress body	isi progres
 	question bank	bank soal
@@ -5918,6 +6003,7 @@
 	true	benar
 	video_editor_thumb_{idx}_{ms}	video_editor_thumb_{idx}_{ms}
 	visited	dikunjungi
+	waiting	menunggu
 	web/<name>	web/<name>
 	word_bank_distractor_{idx}	word_bank_distractor_{idx}
 	xAPI (Tin Can)	xAPI (Tin Can)
@@ -6169,6 +6255,7 @@
 	{variable} is empty	{variable} kosong
 	{variable} starts with (ignore case) {value}	{variable} diawali dengan (abaikan huruf besar-kecil) {value}
 	{variable} starts with {value}	{variable} diawali dengan {value}
+	{visited}/{required} slides	{visited}/{required} slide
 	{weight} px	{weight} px
 	{what}; clip length unknown	{what}; durasi klip tidak diketahui
 	{what}; clip length {length}	{what}; durasi klip {length}
@@ -6197,10 +6284,11 @@
 @id	button.set_icon	Format ikon tombol
 @id	button.set_outline	Atur batas tombol
 @id	certificate.insert	Slide sertifikat
+@id	chart.insert	Sisipkan bagan
 @id	chart.paste	Tempel data bagan
 @id	chart.set_data	Atur data bagan
 @id	chart.set_options	Atur opsi bagan
-@id	chart.set_series	Atur seri bagan
+@id	chart.set_series_color	Atur warna seri bagan
 @id	comment.add	Tambah komentar
 @id	comment.delete	Hapus komentar
 @id	comment.reply	Balas komentar
@@ -6531,6 +6619,7 @@
 @msg	"{category}" is not an icon category	"{category}" bukan kategori ikon
 @msg	"{layout}" is not a layout	"{layout}" bukan tata letak
 @msg	"{name}" is not in the icon library	"{name}" tidak ada di pustaka ikon
+@msg	Charts can't be placed on a slide master.	Bagan tidak dapat diletakkan di slide master.
 @msg	`{key}` is too long	`{key}` terlalu panjang
 @msg	`{key}` must be a colour like #RRGGBB	`{key}` harus berupa warna seperti #RRGGBB
 @msg	`{key}` must be a finite number	`{key}` harus berupa angka terbatas
@@ -6723,4 +6812,4 @@ timeline target	this layer	timeline layer ini
 timeline target	timeline	timeline
 verb	Format	Format
 verb	Open…	Buka…
-# end-of-catalog 6712
+# end-of-catalog 6801

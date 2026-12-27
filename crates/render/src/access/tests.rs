@@ -1341,28 +1341,30 @@ fn table_content_is_a_table_with_rows_and_header_cells() {
 
 #[test]
 fn a_chart_is_a_table_of_its_data() {
-    let chart = |kind: &str| {
+    let chart = |kind: &str, series: Value| {
         json!({
             "id": "c1",
             "name": "Chart 1",
             "description": "Sales grew",
             "kind": {
                 "type": "chart",
-                "chart": kind,
+                "chart_kind": kind,
                 "title": "Sales",
                 "categories": ["North", "South"],
-                "series": [
-                    { "name": "Then", "values": [1.5, null] },
-                    { "name": "Now", "values": [2, -3] }
-                ]
+                "series": series
             },
             "frame": { "x": 0.0, "y": 0.0, "w": 400.0, "h": 200.0 }
         })
     };
-    let labels = |kind: &str, role: AccessRole| -> Vec<String> {
-        let mut course =
-            course(json!([{ "id": "s1", "title": "Slide", "objects": [chart(kind)] }]));
-        course.language = Some("it".to_owned());
+    let two = json!([
+        { "name": "Then", "values": [1.5, null], "color": "#2F6FEB" },
+        { "name": "Now", "values": [2, -3], "color": "#10B981" }
+    ]);
+    let one = json!([{ "name": "Then", "values": [1, 3], "color": "#2F6FEB" }]);
+    let labels = |kind: &str, series: &Value, role: AccessRole| -> Vec<String> {
+        let course = course(json!([{
+            "id": "s1", "title": "Slide", "objects": [chart(kind, series.clone())]
+        }]));
         let player = player(&course);
         tree_for(&player, false, false)
             .nodes
@@ -1371,18 +1373,24 @@ fn a_chart_is_a_table_of_its_data() {
             .map(|node| node.label.clone())
             .collect()
     };
-    assert_eq!(labels("column", AccessRole::Table), ["Sales, Sales grew"]);
-    assert_eq!(labels("column", AccessRole::Row).len(), 3);
+    assert_eq!(labels("column", &two, AccessRole::Table), ["Sales grew"]);
+    assert_eq!(labels("column", &two, AccessRole::Row).len(), 3);
     assert_eq!(
-        labels("column", AccessRole::ColumnHeader),
-        ["", "Then", "Now"]
+        labels("column", &two, AccessRole::ColumnHeader),
+        ["Category", "Then", "Now"]
     );
-    assert_eq!(labels("column", AccessRole::Cell), ["1,5", "2", "", "-3"]);
-    assert_eq!(labels("column", AccessRole::RowHeader), ["North", "South"]);
     assert_eq!(
-        labels("pie", AccessRole::ColumnHeader),
-        ["", "Then"],
-        "a pie shows its first series"
+        labels("column", &two, AccessRole::Cell),
+        ["1.5", "2", "No data", "-3"]
+    );
+    assert_eq!(
+        labels("column", &two, AccessRole::RowHeader),
+        ["North", "South"]
+    );
+    assert_eq!(
+        labels("pie", &one, AccessRole::ColumnHeader),
+        ["Category", "Then", "Share"],
+        "a pie also gives the share of each slice"
     );
 }
 
@@ -1393,8 +1401,9 @@ fn a_chart_with_a_click_trigger_keeps_its_table() {
         "objects": [{
             "id": "c1", "name": "Chart 1",
             "kind": {
-                "type": "chart", "chart": "column", "title": "Sales",
-                "categories": ["North"], "series": [{ "name": "Now", "values": [2] }]
+                "type": "chart", "chart_kind": "column", "title": "Sales",
+                "categories": ["North"],
+                "series": [{ "name": "Now", "values": [2], "color": "#2F6FEB" }]
             },
             "frame": { "x": 0.0, "y": 0.0, "w": 400.0, "h": 200.0 }
         }],
@@ -4033,7 +4042,12 @@ fn m67_s8_locked_next_and_drawer_row_use_disabled_and_current_flags() {
     assert!(!next.is_disabled_input(), "locked Next must stay tabbable");
     assert_eq!(
         next.value, None,
-        "locked Next must not put 'locked' in value"
+        "locked Next keeps value=None (aria-disabled already announces unavailable)"
+    );
+    assert_eq!(
+        next.hint.as_deref(),
+        Some("Complete this slide to continue"),
+        "locked Next must expose its tooltip in hint"
     );
 
     // Drawer open: current row and locked row.
@@ -4808,4 +4822,81 @@ fn feedback_is_spoken_in_the_language_of_the_slides_after_the_players_result() {
     assert_eq!(spoken[1].text, "Well done");
     let whole: String = spoken.iter().map(|piece| piece.text.as_str()).collect();
     assert_eq!(announcement(Some(&before), &after, &player), Some(whole));
+}
+
+#[test]
+fn m112_s3b_next_button_tooltip_and_access_value_when_video_locked() {
+    let text = json!({
+        "schema_version": 1,
+        "id": "m112-s3b-next-access",
+        "title": "Next Access",
+        "player": { "next_requires": { "kind": "videos_watched" } },
+        "scenes": [{
+            "id": "sc",
+            "title": "Scene",
+            "slides": [
+                {
+                    "id": "s1",
+                    "title": "Video Slide",
+                    "duration_ms": 5000,
+                    "objects": [{
+                        "id": "v1",
+                        "kind": { "type": "video", "src": "v.mp4", "autoplay": true },
+                        "frame": { "x": 0.0, "y": 0.0, "w": 320.0, "h": 180.0 }
+                    }]
+                },
+                { "id": "s2", "title": "After", "objects": [] }
+            ]
+        }]
+    })
+    .to_string();
+    let c = Course::from_json(&text).expect("course");
+    let mut p = player(&c);
+
+    // Locked by video guard.
+    let tree = tree_for(&p, true, true);
+    let next = find(&tree, |n| n.key == "chrome:next").expect("next button");
+    assert!(next.disabled);
+    assert_eq!(next.value, None);
+    assert_eq!(
+        next.hint.as_deref(),
+        Some("Watch all videos on this slide to continue")
+    );
+
+    // Unlocked after video completes (or fails).
+    p.handle(&Input::MediaFailed {
+        object: "v1".into(),
+    });
+    let tree_after = tree_for(&p, true, true);
+    let next_after = find(&tree_after, |n| n.key == "chrome:next").expect("next button");
+    assert!(!next_after.disabled);
+    assert_eq!(next_after.value, None);
+    assert_eq!(next_after.hint, None);
+
+    // Contrast: timeline_ends uses nextLockedTooltip.
+    let tl_text = json!({
+        "schema_version": 1,
+        "id": "m112-s3b-tl-access",
+        "title": "Timeline Access",
+        "player": { "next_requires": { "kind": "timeline_ends" } },
+        "scenes": [{
+            "id": "sc",
+            "title": "Scene",
+            "slides": [
+                { "id": "s1", "title": "First", "duration_ms": 5000, "objects": [] },
+                { "id": "s2", "title": "Second", "objects": [] }
+            ]
+        }]
+    })
+    .to_string();
+    let tl_c = Course::from_json(&tl_text).expect("course");
+    let tl_p = player(&tl_c);
+    let tl_tree = tree_for(&tl_p, true, true);
+    let tl_next = find(&tl_tree, |n| n.key == "chrome:next").expect("next button");
+    assert!(tl_next.disabled);
+    assert_eq!(tl_next.value, None);
+    assert_eq!(
+        tl_next.hint.as_deref(),
+        Some("Complete this slide to continue")
+    );
 }

@@ -888,9 +888,17 @@ fn watch_video_decision(
     let video = player.video_to_watch()?;
     let object = video.id.clone();
     if player.is_media_playing(&object) {
-        return Some(Decision::Inputs(vec![Input::MediaEnded { object }]));
+        // Played from its start to its end. A course does not hold how long its files
+        // are, so no length goes with the end; the runtime needs none here.
+        return Some(Decision::Inputs(vec![Input::MediaEnded {
+            object,
+            since_ms: None,
+            duration_ms: None,
+        }]));
     }
-    if player.base_clicks_prevented()
+    // A layer that keeps clicks from the slide does not keep them from its own video.
+    let on_base = slide.objects.iter().any(|o| o.id == object);
+    if (on_base && player.base_clicks_prevented())
         || !is_object_clickable(player, &slide.objects, player.slide_elapsed_ms(), &object)
     {
         return None;
@@ -2405,7 +2413,7 @@ mod tests {
         let course = |objects: serde_json::Value, triggers: serde_json::Value| -> Course {
             serde_json::from_value(json!({
                 "schema_version": 1, "id": "watch", "title": "Watch",
-                "player": { "next_requires": { "kind": "media_ends" } },
+                "player": { "next_requires": { "kind": "videos_watched" } },
                 "scenes": [{ "id": "sc", "title": "Main", "slides": [
                     { "id": "s1", "title": "One", "duration_ms": 5000,
                       "objects": objects, "triggers": triggers },
@@ -2424,6 +2432,20 @@ mod tests {
             json!([]),
         );
         let report = prove_course(&watched, AutopilotOptions::default()).expect("prove");
+        assert!(report.stuck_slides.is_empty(), "{:?}", report.stuck_slides);
+
+        // One on a layer that keeps clicks from the slide under it.
+        let mut on_layer = course(
+            json!([]),
+            json!([{ "when": { "event": "timeline_starts" },
+                     "action": { "action": "show_layer", "layer": "l" } }]),
+        );
+        on_layer.scenes[0].slides[0].layers = serde_json::from_value(json!([{
+            "id": "l", "name": "Clip", "prevent_base_clicks": true,
+            "objects": [video("inside", json!({}))]
+        }]))
+        .expect("layer");
+        let report = prove_course(&on_layer, AutopilotOptions::default()).expect("prove");
         assert!(report.stuck_slides.is_empty(), "{:?}", report.stuck_slides);
 
         // A video nothing can start is a real dead end.

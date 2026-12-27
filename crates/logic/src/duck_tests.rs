@@ -44,7 +44,11 @@ fn wait(player: &mut Player<'_>, ms: u32) {
 }
 
 fn ended(player: &mut Player<'_>, id: &str) {
-    player.handle(&Input::MediaEnded { object: id.into() });
+    player.handle(&Input::MediaEnded {
+        object: id.into(),
+        since_ms: None,
+        duration_ms: None,
+    });
 }
 
 #[test]
@@ -158,6 +162,8 @@ fn a_clip_that_could_not_be_loaded_does_not_hold_it_down() {
     player.handle(&Input::MediaTime {
         object: "late".into(),
         at_ms: 100.0,
+        since_ms: None,
+        duration_ms: None,
     });
     assert!(!player.media_failed("late"));
     wait(&mut player, 1000);

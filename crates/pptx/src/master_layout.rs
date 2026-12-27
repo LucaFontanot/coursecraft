@@ -936,10 +936,12 @@ pub(crate) fn process_group_children(
                     } else {
                         record_pptx_id(child, before, cx);
                     }
-                } else if child.find_descendant("chart").is_some() {
+                } else if let Some(chart_el) = child.find_descendant("chart") {
                     let before = cx.objects.len();
-                    process_chart(child, transform, cx);
-                    record_pptx_id(child, before, cx);
+                    process_chart(child, chart_el, transform, cx);
+                    if cx.objects.len() > before {
+                        record_pptx_id(child, before, cx);
+                    }
                 } else if child.find_descendant("dgm").is_some()
                     || child.find_descendant("diagram").is_some()
                     || child

@@ -110,6 +110,8 @@ fn media_time(p: &mut Player<'_>, object: &str, at_ms: f64) -> Vec<Effect> {
     p.handle(&Input::MediaTime {
         object: object.into(),
         at_ms,
+        duration_ms: None,
+        since_ms: None,
     })
 }
 
@@ -334,6 +336,8 @@ fn m109_s3_trailing_cut_ends_the_clip_once_at_its_start() {
     assert!(cue_ids(&fx).is_empty());
     let fx = p.handle(&Input::MediaEnded {
         object: "vid".into(),
+        since_ms: None,
+        duration_ms: None,
     });
     assert!(fx.iter().any(|e| matches!(e, Effect::Warning { .. })));
     assert_eq!(var(&p, "ended"), 1.0);
@@ -544,6 +548,8 @@ fn m109_s3_audio_loop_restarts_at_the_first_kept_position() {
     assert!(p.is_media_playing("aud"));
     let fx = p.handle(&Input::MediaEnded {
         object: "aud".into(),
+        since_ms: None,
+        duration_ms: None,
     });
     assert_eq!(seek_ms(&fx, "aud"), vec![1000], "{fx:?}");
     assert_eq!(var(&p, "ended"), 0.0);
@@ -557,6 +563,8 @@ fn m109_s3_audio_loop_restarts_at_the_first_kept_position() {
     let mut p2 = started(&c2);
     let fx = p2.handle(&Input::MediaEnded {
         object: "aud".into(),
+        since_ms: None,
+        duration_ms: None,
     });
     assert_eq!(seek_ms(&fx, "aud"), vec![3000], "{fx:?}");
     assert!(p2.is_media_playing("aud"));
@@ -960,6 +968,8 @@ fn m109_s3_player_seek_to_start_restarts_stopped_untrimmed_cut_clip_with_seek() 
     let mut p = started(&c);
     p.handle(&Input::MediaEnded {
         object: "vid".into(),
+        since_ms: None,
+        duration_ms: None,
     });
     assert!(!p.is_media_playing("vid"));
     p.handle(&Input::Tick { ms: 2000 });
@@ -1079,6 +1089,8 @@ mod huntm109_d_tests {
         p.handle(&Input::MediaTime {
             object: object.into(),
             at_ms,
+            duration_ms: None,
+            since_ms: None,
         })
     }
 
@@ -1110,6 +1122,8 @@ mod huntm109_d_tests {
     fn media_ended(p: &mut Player<'_>, object: &str) -> Vec<Effect> {
         p.handle(&Input::MediaEnded {
             object: object.into(),
+            since_ms: None,
+            duration_ms: None,
         })
     }
 

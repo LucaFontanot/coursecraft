@@ -10439,16 +10439,21 @@ fn tr_01_existing_courses_round_trip_byte_identically_and_tracking_serde() {
 
 #[test]
 fn tracking_rule_and_variable_round_trip_and_are_checked() {
-    use crate::{TrackingRule, TrackingSettings};
+    use crate::{CmpOp, Condition, TrackingMode, TrackingSettings};
+    let finished = |name: &str| Condition::Compare {
+        variable: name.into(),
+        op: CmpOp::Eq,
+        value: crate::Value::Bool(true).into(),
+    };
 
     let mut c = Course::from_json(HELLO).expect("parse hello");
     c.tracking = TrackingSettings::default();
     assert!(!c.to_json().expect("json").contains("\"tracking\""));
 
-    c.tracking.variable = Some("no-such-variable".into());
-    c.tracking.rule = TrackingRule::All;
+    c.tracking.variable = Some(finished("no-such-variable"));
+    c.tracking.mode = TrackingMode::All;
     let json = c.to_json().expect("json");
-    assert!(json.contains("\"rule\": \"all\""), "{json}");
+    assert!(json.contains("\"mode\": \"all\""), "{json}");
     let issue = c.first_error().expect("a missing variable is an error");
     assert_eq!(issue.path, "/tracking/variable");
 
@@ -10458,11 +10463,11 @@ fn tracking_rule_and_variable_round_trip_and_are_checked() {
         random_start: None,
         empty_when_zero: false,
     });
-    c.tracking.variable = Some("finished".into());
+    c.tracking.variable = Some(finished("finished"));
     assert!(c.first_error().is_none());
     let uses = crate::rename_variable(&mut c, "finished", "all-done");
     assert_eq!(uses, 1);
-    assert_eq!(c.tracking.variable.as_deref(), Some("all-done"));
+    assert_eq!(c.tracking.variable, Some(finished("all-done")));
 }
 
 #[test]
@@ -14012,4 +14017,757 @@ fn the_resume_choice_reads_writes_and_is_left_out_when_always() {
         assert_eq!(back.player.resume, mode);
     }
     assert!(!course.chrome_string("resumePrompt").is_empty());
+}
+
+#[test]
+fn m112_s1_default_tracking_saves_byte_identical() {
+    use crate::{
+        CmpOp, Condition, QuizTracking, SlidesViewedTracking, TrackingMode, TrackingSettings,
+        Value, ValueSource,
+    };
+    let mut c = Course::from_json(HELLO).expect("parse hello");
+    c.tracking = TrackingSettings {
+        slides_viewed: Some(SlidesViewedTracking::AtLeast { count: 2 }),
+        quiz: Some(QuizTracking {
+            slide: Some("s-results".into()),
+        }),
+        ..Default::default()
+    };
+    let json = c.to_json().expect("serialize");
+    let parsed: serde_json::Value = serde_json::from_str(&json).expect("json");
+    let tracking = parsed.get("tracking").expect("tracking present");
+    assert!(
+        tracking.get("mode").is_none(),
+        "default mode=any must be omitted: {tracking}"
+    );
+    assert!(
+        tracking.get("variable").is_none(),
+        "default variable=None must be omitted: {tracking}"
+    );
+
+    let mut def = Course::from_json(HELLO).expect("parse hello");
+    def.tracking = TrackingSettings::default();
+    assert!(def.tracking.is_default());
+    assert_eq!(def.tracking.enabled_rule_count(), 0);
+    assert!(!def.tracking.has_non_quiz_rule());
+    let def_json = def.to_json().expect("serialize default");
+    assert!(!def_json.contains("\"tracking\""));
+
+    // All mode with a Percent rule and variable condition round-trips cleanly.
+    let mut full = Course::from_json(HELLO).expect("parse hello");
+    full.variables.push(crate::VariableDef {
+        name: "attested".into(),
+        value: Value::Bool(false),
+        random_start: None,
+        empty_when_zero: false,
+    });
+    full.tracking = TrackingSettings {
+        mode: TrackingMode::All,
+        slides_viewed: Some(SlidesViewedTracking::Percent { percent: 80 }),
+        quiz: Some(QuizTracking {
+            slide: Some("s-results".into()),
+        }),
+        variable: Some(Condition::Compare {
+            variable: "attested".into(),
+            op: CmpOp::Eq,
+            value: ValueSource::Constant(Value::Bool(true)),
+        }),
+    };
+    assert_eq!(full.tracking.enabled_rule_count(), 3);
+    assert!(full.tracking.has_non_quiz_rule());
+    assert!(full.reports_result());
+    let full_json = full.to_json().expect("serialize full");
+    let reparsed = Course::from_json(&full_json).expect("reparse full");
+    assert_eq!(reparsed.tracking, full.tracking);
+}
+
+#[test]
+fn m112_s1_percent_validation_bounds() {
+    let base = Course::from_json(HELLO).expect("parse hello");
+    for bad in [0u8, 101, 255] {
+        let mut c = base.clone();
+        c.tracking.slides_viewed = Some(crate::SlidesViewedTracking::Percent { percent: bad });
+        let issues = c.validate();
+        assert!(
+            issues.iter().any(|i| {
+                i.severity == Severity::Error && i.path == "/tracking/slides_viewed/percent"
+            }),
+            "percent {bad} should error at /tracking/slides_viewed/percent: {issues:?}"
+        );
+    }
+    for good in [1u8, 50, 100] {
+        let mut c = base.clone();
+        c.tracking.slides_viewed = Some(crate::SlidesViewedTracking::Percent { percent: good });
+        let errs: Vec<_> = c
+            .validate()
+            .into_iter()
+            .filter(|i| i.severity == Severity::Error)
+            .collect();
+        assert!(errs.is_empty(), "percent {good} should validate: {errs:?}");
+    }
+}
+
+#[test]
+fn m112_s1_variable_condition_rejects_object_state_timer_random_empty() {
+    use crate::{CmpOp, Condition, Value, ValueSource};
+    let mut base = Course::from_json(HELLO).expect("parse hello");
+    base.variables.push(crate::VariableDef {
+        name: "flag".into(),
+        value: Value::Bool(false),
+        random_start: None,
+        empty_when_zero: false,
+    });
+    base.variables.push(crate::VariableDef {
+        name: "count".into(),
+        value: Value::Number(0.0),
+        random_start: None,
+        empty_when_zero: false,
+    });
+
+    let cases: [(&str, Condition); 6] = [
+        (
+            "object_state",
+            Condition::ObjectState {
+                object: "obj".into(),
+                state: "normal".into(),
+                is: true,
+            },
+        ),
+        (
+            "timer_var",
+            Condition::Compare {
+                variable: "Timer.t1.Remaining".into(),
+                op: CmpOp::Eq,
+                value: ValueSource::Constant(Value::Number(0.0)),
+            },
+        ),
+        (
+            "random_rhs",
+            Condition::Compare {
+                variable: "count".into(),
+                op: CmpOp::Eq,
+                value: ValueSource::Random {
+                    random: crate::RandomRange {
+                        min: 1.0.into(),
+                        max: 5.0.into(),
+                    },
+                },
+            },
+        ),
+        ("empty_all", Condition::All(vec![])),
+        ("empty_any", Condition::Any(vec![])),
+        (
+            "unknown_var",
+            Condition::Compare {
+                variable: "missing_var".into(),
+                op: CmpOp::Eq,
+                value: ValueSource::Constant(Value::Bool(true)),
+            },
+        ),
+    ];
+
+    for (label, cond) in cases {
+        let mut c = base.clone();
+        c.tracking.variable = Some(cond);
+        let issues = c.validate();
+        assert!(
+            issues.iter().any(|i| {
+                i.severity == Severity::Error && i.path.starts_with("/tracking/variable")
+            }),
+            "{label}: expected error at /tracking/variable, got {issues:?}"
+        );
+    }
+
+    // Valid nested depth 32 passes; depth 33 errors.
+    let mut ok_cond = Condition::Compare {
+        variable: "flag".into(),
+        op: CmpOp::Eq,
+        value: ValueSource::Constant(Value::Bool(true)),
+    };
+    for _ in 1..crate::MAX_CONDITION_DEPTH {
+        ok_cond = Condition::Not(Box::new(ok_cond));
+    }
+    let mut ok_c = base.clone();
+    ok_c.tracking.variable = Some(ok_cond.clone());
+    assert!(ok_c.first_error().is_none(), "{:?}", ok_c.first_error());
+
+    let mut too_deep = base.clone();
+    too_deep.tracking.variable = Some(Condition::Not(Box::new(ok_cond)));
+    assert!(
+        too_deep
+            .validate()
+            .iter()
+            .any(|i| { i.severity == Severity::Error && i.path.starts_with("/tracking/variable") })
+    );
+
+    // reports_result() is true when only tracking.variable is set.
+    let mut var_only = Course::from_json(
+        r#"{
+        "schema_version": 1,
+        "id": "var-only",
+        "title": "Var Only",
+        "variables": [{ "name": "done", "value": false }],
+        "tracking": {
+            "variable": { "compare": { "variable": "done", "op": "eq", "value": true } }
+        },
+        "scenes": [{ "id": "sc1", "title": "S", "slides": [{ "id": "s1", "title": "One" }] }]
+    }"#,
+    )
+    .expect("var only course");
+    assert!(var_only.reports_result());
+    var_only.tracking.variable = None;
+    assert!(!var_only.reports_result());
+}
+
+#[test]
+fn m112_s1_all_mode_warns_with_complete_course_trigger() {
+    use crate::{Action, CompletionStatus, Event, Trigger};
+    let mut base = Course::from_json(HELLO).expect("parse hello");
+    base.tracking.mode = crate::TrackingMode::All;
+
+    // No rules enabled under mode=all -> Warning at /tracking.
+    let issues = base.validate();
+    assert!(
+        issues.iter().any(|i| i.severity == Severity::Warning
+            && i.path == "/tracking"
+            && i.message.contains("no completion rules")),
+        "expected no-rules warning: {issues:?}"
+    );
+
+    // Enabled complete_course trigger under mode=all -> Warning at /tracking.
+    base.tracking.slides_viewed = Some(crate::SlidesViewedTracking::All);
+    base.scenes[0].slides[0].triggers.push(Trigger {
+        when: Event::TimelineStarts { layer: None },
+        action: Action::CompleteCourse {
+            status: CompletionStatus::Completed,
+        },
+        condition: None,
+        disabled: false,
+    });
+    let issues = base.validate();
+    assert!(
+        issues.iter().any(|i| {
+            i.severity == Severity::Warning
+                && i.path == "/tracking"
+                && i.message.contains("complete_course")
+        }),
+        "expected complete_course override warning: {issues:?}"
+    );
+}
+
+#[test]
+fn m112_s1_variable_refs_rename_and_logic_guard_cover_tracking_variable() {
+    use crate::{
+        CmpOp, Condition, PublishScope, SlidesViewedTracking, TrackingMode, Value, ValueSource,
+    };
+    let mut c = Course::from_json(
+        r#"{
+        "schema_version": 1,
+        "id": "refs-test",
+        "title": "Refs Test",
+        "variables": [{ "name": "attested", "value": false }],
+        "tracking": {
+            "mode": "all",
+            "slides_viewed": { "mode": "percent", "percent": 50 },
+            "quiz": { "slide": "missing_quiz" },
+            "variable": { "compare": { "variable": "attested", "op": "eq", "value": true } }
+        },
+        "scenes": [{
+            "id": "sc1",
+            "title": "Scene 1",
+            "slides": [
+                { "id": "s1", "title": "One" },
+                { "id": "s2", "title": "Two" }
+            ]
+        }]
+    }"#,
+    )
+    .expect("refs course");
+
+    assert_eq!(crate::variable_use_counts(&c).get("attested"), Some(&1));
+
+    // Logic Guard warns about unchanged user variable in tracking.variable.
+    let guard_issues = c.validate();
+    assert!(
+        guard_issues.iter().any(|i| {
+            i.severity == Severity::Warning
+                && i.path == "/tracking/variable"
+                && i.message.contains("attested")
+        }),
+        "expected Logic Guard unchanged variable warning: {guard_issues:?}"
+    );
+
+    // Rename variable updates tracking.variable.
+    let renamed = crate::rename_variable(&mut c, "attested", "confirmed");
+    assert!(renamed > 0);
+    assert_eq!(
+        c.tracking.variable,
+        Some(Condition::Compare {
+            variable: "confirmed".into(),
+            op: CmpOp::Eq,
+            value: ValueSource::Constant(Value::Bool(true)),
+        })
+    );
+    assert_eq!(crate::variable_use_counts(&c).get("attested"), None);
+    assert_eq!(crate::variable_use_counts(&c).get("confirmed"), Some(&1));
+
+    // scoped_for_publish keeps Percent and variable even when quiz is cleared.
+    let scoped = c
+        .scoped_for_publish(&PublishScope::Slide("s1".into()))
+        .expect("scope");
+    assert_eq!(scoped.tracking.mode, TrackingMode::All);
+    assert_eq!(
+        scoped.tracking.slides_viewed,
+        Some(SlidesViewedTracking::Percent { percent: 50 })
+    );
+    assert!(scoped.tracking.variable.is_some());
+    assert!(scoped.tracking.quiz.is_none());
+
+    // theme_pack rejects non-default mode=all or variable condition at /tracking.
+    let pack_json = r#"{"schema_version":1,"id":"pack-test","title":"Pack","scenes":[]}"#;
+    let mut pack_mode = Course::from_json(pack_json).expect("pack");
+    pack_mode.tracking.mode = TrackingMode::All;
+    assert!(
+        crate::theme_pack_course_issues(&pack_mode, &[], &|_| false)
+            .iter()
+            .any(|i| i.severity == Severity::Error && i.path == "/tracking")
+    );
+    let mut pack_var = Course::from_json(pack_json).expect("pack");
+    pack_var.tracking.variable = Some(Condition::Compare {
+        variable: "confirmed".into(),
+        op: CmpOp::Eq,
+        value: ValueSource::Constant(Value::Bool(true)),
+    });
+    assert!(
+        crate::theme_pack_course_issues(&pack_var, &[], &|_| false)
+            .iter()
+            .any(|i| i.severity == Severity::Error && i.path == "/tracking")
+    );
+}
+
+#[test]
+fn m112_s3_videos_watched_warns_on_web_video_and_explicit_empty_slide() {
+    use crate::{
+        NextRequirement, ObjectKind, Severity, SlidePlayerOverrides, WebSource,
+        chrome_string_default,
+    };
+
+    // Chrome string and JSON round-trip.
+    assert_eq!(
+        chrome_string_default("nextLockedVideosTooltip"),
+        Some("Watch all videos on this slide to continue")
+    );
+    let encoded = serde_json::to_string(&NextRequirement::VideosWatched).expect("serialize");
+    assert_eq!(encoded, r#"{"kind":"videos_watched"}"#);
+    let decoded: NextRequirement = serde_json::from_str(&encoded).expect("deserialize");
+    assert_eq!(decoded, NextRequirement::VideosWatched);
+
+    // Course-wide VideosWatched on a text-only slide must NOT warn.
+    let mut c = Course::from_json(HELLO).expect("hello");
+    c.player.next_requires = NextRequirement::VideosWatched;
+    let issues = c.validate();
+    assert!(
+        !issues
+            .iter()
+            .any(|i| i.message.contains("has no video objects")),
+        "course-wide videos_watched must not warn on text-only slides: {issues:?}"
+    );
+
+    // Explicit slide override with 0 video objects MUST warn at player/next_requires.
+    c.player.next_requires = NextRequirement::Nothing;
+    c.scenes[0].slides[0].player = Some(SlidePlayerOverrides {
+        next_requires: Some(NextRequirement::VideosWatched),
+        ..SlidePlayerOverrides::default()
+    });
+    let issues = c.validate();
+    assert!(
+        issues.iter().any(|i| {
+            i.severity == Severity::Warning
+                && i.path.ends_with("/player/next_requires")
+                && i.message.contains("has no video objects")
+        }),
+        "expected empty-slide warning, got: {issues:?}"
+    );
+
+    // Incremental slide validation emits the same warning.
+    let mut inc = Course::from_json(HELLO).expect("hello");
+    let mut cache = inc.validate_cached();
+    inc.scenes[0].slides[0].player = Some(SlidePlayerOverrides {
+        next_requires: Some(NextRequirement::VideosWatched),
+        ..SlidePlayerOverrides::default()
+    });
+    let slide_id = inc.scenes[0].slides[0].id.clone();
+    assert!(inc.revalidate_slide(&slide_id, &mut cache));
+    assert!(
+        cache.issues().iter().any(|i| {
+            i.severity == Severity::Warning
+                && i.path.ends_with("/player/next_requires")
+                && i.message.contains("has no video objects")
+        }),
+        "incremental revalidate_slide should report warning on empty guarded slide: {:?}",
+        cache.issues()
+    );
+
+    // YouTube and Vimeo web objects warn naming the object.
+    for (id, url) in [
+        ("yt_obj", "https://www.youtube.com/embed/dQw4w9WgXcQ"),
+        ("vm_obj", "https://player.vimeo.com/video/123456"),
+    ] {
+        let mut wc = Course::from_json(HELLO).expect("hello");
+        wc.player.next_requires = NextRequirement::VideosWatched;
+        let obj: crate::Object = serde_json::from_value(serde_json::json!({
+            "id": id,
+            "name": id,
+            "kind": {
+                "type": "web",
+                "source": { "type": "url", "url": url }
+            },
+            "frame": { "x": 0.0, "y": 0.0, "w": 320.0, "h": 180.0 }
+        }))
+        .expect("web object");
+        assert!(matches!(
+            obj.kind,
+            ObjectKind::Web {
+                source: WebSource::Url { .. },
+                ..
+            }
+        ));
+        wc.scenes[0].slides[0].objects.push(obj);
+        let issues = wc.validate();
+        assert!(
+            issues.iter().any(|i| {
+                i.severity == Severity::Warning
+                    && i.message.contains(id)
+                    && i.message.contains(
+                        "Web videos (YouTube or Vimeo) cannot be tracked by 'When videos are watched' and will not hold Next."
+                    )
+            }),
+            "expected web video warning for {id}, got: {issues:?}"
+        );
+    }
+}
+
+#[test]
+fn m112_s3_videos_watched_warns_on_unstartable_video() {
+    use crate::{Action, Event, NextRequirement, Severity, Trigger};
+
+    let make_video = |extra: serde_json::Value| -> crate::Object {
+        let mut v = serde_json::json!({
+            "id": "v1",
+            "name": "Intro Video",
+            "kind": {
+                "type": "video",
+                "src": "assets/intro.mp4"
+            },
+            "frame": { "x": 0.0, "y": 0.0, "w": 320.0, "h": 180.0 }
+        });
+        if let Some(obj) = extra.as_object() {
+            for (k, val) in obj {
+                if k == "editor_hidden" {
+                    v[k] = val.clone();
+                } else if let Some(kind) = v.get_mut("kind").and_then(|k| k.as_object_mut()) {
+                    kind.insert(k.clone(), val.clone());
+                }
+            }
+        }
+        serde_json::from_value(v).expect("video object")
+    };
+
+    // Plain video with no author click trigger is click-to-play -> does NOT warn (B5).
+    let mut c = Course::from_json(HELLO).expect("hello");
+    c.player.next_requires = NextRequirement::VideosWatched;
+    c.scenes[0].slides[0]
+        .objects
+        .push(make_video(serde_json::json!({})));
+    let issues = c.validate();
+    assert!(
+        !issues
+            .iter()
+            .any(|i| i.message.contains("cannot be started")),
+        "click-to-play video must not warn as unstartable, got: {issues:?}"
+    );
+
+    // An enabled author click trigger that does not play/toggle it blocks click-to-play -> warns.
+    let mut intercepted = c.clone();
+    intercepted.scenes[0].slides[0].triggers.push(Trigger {
+        when: Event::Click {
+            object: "v1".into(),
+        },
+        condition: None,
+        action: Action::JumpToSlide {
+            target: crate::SlideTarget::Next,
+        },
+        disabled: false,
+    });
+    assert!(
+        intercepted
+            .validate()
+            .iter()
+            .any(|i| i.severity == Severity::Warning && i.message.contains("cannot be started")),
+        "expected unstartable video warning when click trigger intercepts click"
+    );
+
+    // Disabled play_media trigger on timeline_starts leaves click-to-play working -> no warning.
+    let mut disabled_trig = c.clone();
+    disabled_trig.scenes[0].slides[0].triggers.push(Trigger {
+        when: Event::TimelineStarts { layer: None },
+        condition: None,
+        action: Action::PlayMedia {
+            object: "v1".into(),
+        },
+        disabled: true,
+    });
+    assert!(
+        !disabled_trig
+            .validate()
+            .iter()
+            .any(|i| i.severity == Severity::Warning && i.message.contains("cannot be started"))
+    );
+
+    // Any start mechanism suppresses the warning.
+    for extra in [
+        serde_json::json!({ "autoplay": true }),
+        serde_json::json!({ "controls": "always" }),
+        serde_json::json!({ "controls": "on_hover" }),
+        serde_json::json!({ "new_window": true }),
+        serde_json::json!({ "editor_hidden": true }),
+    ] {
+        let mut ok = Course::from_json(HELLO).expect("hello");
+        ok.player.next_requires = NextRequirement::VideosWatched;
+        ok.scenes[0].slides[0]
+            .objects
+            .push(make_video(extra.clone()));
+        let issues = ok.validate();
+        assert!(
+            !issues
+                .iter()
+                .any(|i| i.message.contains("cannot be started")),
+            "did not expect warning for {extra}: {issues:?}"
+        );
+    }
+
+    // Enabled play_media trigger suppresses the warning.
+    let mut with_trig = c.clone();
+    with_trig.scenes[0].slides[0].triggers.push(Trigger {
+        when: Event::TimelineStarts { layer: None },
+        condition: None,
+        action: Action::PlayMedia {
+            object: "v1".into(),
+        },
+        disabled: false,
+    });
+    assert!(
+        !with_trig
+            .validate()
+            .iter()
+            .any(|i| i.message.contains("cannot be started"))
+    );
+}
+
+#[test]
+fn m112_f1_10_cmi5_all_zero_rules_keeps_mastery_score() {
+    let mut c = Course::from_json(HELLO).expect("hello");
+    c.quiz = Some(crate::QuizSettings {
+        passing_percent: 80,
+        ..Default::default()
+    });
+    c.tracking = crate::TrackingSettings {
+        mode: crate::TrackingMode::All,
+        slides_viewed: None,
+        quiz: None,
+        variable: None,
+    };
+    assert_eq!(c.tracking.enabled_rule_count(), 0);
+    assert_eq!(c.cmi5_move_on_and_mastery(), ("Auto", Some(80)));
+}
+
+#[test]
+fn m112_f2_5_disabled_video_without_enable_or_play_warns() {
+    use crate::{Action, Event, NextRequirement, Severity, Trigger};
+
+    let make_video = |extra: serde_json::Value| -> crate::Object {
+        let mut v = serde_json::json!({
+            "id": "v1",
+            "name": "Locked Video",
+            "initial_state": "disabled",
+            "kind": {
+                "type": "video",
+                "src": "assets/locked.mp4",
+                "controls": "always"
+            },
+            "frame": { "x": 0.0, "y": 0.0, "w": 320.0, "h": 180.0 }
+        });
+        if let Some(obj) = extra.as_object() {
+            for (k, val) in obj {
+                if let Some(kind) = v.get_mut("kind").and_then(|k| k.as_object_mut()) {
+                    kind.insert(k.clone(), val.clone());
+                }
+            }
+        }
+        serde_json::from_value(v).expect("video")
+    };
+
+    let mut c = Course::from_json(HELLO).expect("hello");
+    c.player.next_requires = NextRequirement::VideosWatched;
+    c.scenes[0].slides[0]
+        .objects
+        .push(make_video(serde_json::json!({})));
+    let issues = c.validate();
+    assert!(
+        issues.iter().any(|i| {
+            i.severity == Severity::Warning
+                && i.message.contains("Locked Video")
+                && i.message.contains("starts disabled")
+        }),
+        "expected disabled video warning, got: {issues:?}"
+    );
+
+    // An enabled ChangeState trigger that enables it suppresses the warning.
+    let mut with_enable = c.clone();
+    with_enable.scenes[0].slides[0].triggers.push(Trigger {
+        when: Event::TimelineStarts { layer: None },
+        condition: None,
+        action: Action::ChangeState {
+            object: "v1".into(),
+            state: "normal".into(),
+        },
+        disabled: false,
+    });
+    assert!(
+        !with_enable
+            .validate()
+            .iter()
+            .any(|i| i.message.contains("starts disabled")),
+        "enabled ChangeState trigger must suppress warning"
+    );
+
+    // An enabled ChangeState trigger that sets it back to disabled still warns.
+    let mut still_disabled = c.clone();
+    still_disabled.scenes[0].slides[0].triggers.push(Trigger {
+        when: Event::TimelineStarts { layer: None },
+        condition: None,
+        action: Action::ChangeState {
+            object: "v1".into(),
+            state: "disabled".into(),
+        },
+        disabled: false,
+    });
+    assert!(
+        still_disabled
+            .validate()
+            .iter()
+            .any(|i| i.message.contains("starts disabled"))
+    );
+
+    // Autoplay suppresses the warning.
+    let mut with_auto = Course::from_json(HELLO).expect("hello");
+    with_auto.player.next_requires = NextRequirement::VideosWatched;
+    with_auto.scenes[0].slides[0]
+        .objects
+        .push(make_video(serde_json::json!({ "autoplay": true })));
+    assert!(
+        !with_auto
+            .validate()
+            .iter()
+            .any(|i| i.message.contains("starts disabled"))
+    );
+}
+
+#[test]
+fn m112_f5_b3_free_nav_menu_note_only_when_menu_shown_and_free() {
+    use crate::{NavMode, NextRequirement};
+    let mut c = Course::from_json(HELLO).expect("hello");
+    c.player.next_requires = NextRequirement::VideosWatched;
+    c.player.show_menu = true;
+    c.player.navigation = NavMode::Free;
+    let issues = c.validate();
+    assert!(
+        issues.iter().any(|i| {
+            i.severity == Severity::Note
+                && i.message == "Learners can still pick another slide in the menu. Set navigation to Restricted to prevent this."
+        }),
+        "expected free navigation note, got: {issues:?}"
+    );
+
+    c.player.navigation = NavMode::Restricted;
+    assert!(
+        !c.validate()
+            .iter()
+            .any(|i| i.message.contains("Set navigation to Restricted"))
+    );
+
+    c.player.navigation = NavMode::Free;
+    c.player.show_menu = false;
+    assert!(
+        !c.validate()
+            .iter()
+            .any(|i| i.message.contains("Set navigation to Restricted"))
+    );
+}
+
+#[test]
+fn m112_f5_b4_guard_videos_helper_includes_master_and_drawn_respecting_overrides() {
+    let c = Course::from_json(
+        &serde_json::json!({
+            "schema_version": 1,
+            "id": "m112-f5-b4",
+            "title": "B4",
+            "masters": [{
+                "id": "m1",
+                "title": "Master",
+                "objects": [{
+                    "id": "mv",
+                    "kind": { "type": "video", "src": "assets/m.mp4" },
+                    "frame": { "x": 0.0, "y": 0.0, "w": 320.0, "h": 180.0 }
+                }]
+            }],
+            "banks": [{
+                "id": "b1",
+                "title": "Bank",
+                "slides": [{
+                    "id": "bq1",
+                    "title": "BQ1",
+                    "objects": [{
+                        "id": "bv1",
+                        "kind": { "type": "video", "src": "assets/b1.mp4" },
+                        "frame": { "x": 0.0, "y": 0.0, "w": 320.0, "h": 180.0 }
+                    }]
+                }, {
+                    "id": "bq2",
+                    "title": "BQ2 overridden",
+                    "player": { "next_requires": { "kind": "nothing" } },
+                    "objects": [{
+                        "id": "bv2",
+                        "kind": { "type": "video", "src": "assets/b2.mp4" },
+                        "frame": { "x": 0.0, "y": 0.0, "w": 320.0, "h": 180.0 }
+                    }]
+                }]
+            }],
+            "scenes": [{
+                "id": "sc1",
+                "title": "S",
+                "slides": [{
+                    "id": "s_master",
+                    "title": "Master slide",
+                    "master": "m1"
+                }, {
+                    "id": "s_draw",
+                    "title": "Draw slide",
+                    "draw": { "bank": "b1", "count": 1 }
+                }]
+            }]
+        })
+        .to_string(),
+    )
+    .expect("course");
+
+    let mv = c.guard_videos_for_slide(&c.scenes[0].slides[0]);
+    assert_eq!(mv.len(), 1);
+    assert_eq!(mv[0].object.id, "mv");
+    assert_eq!(mv[0].source, crate::GuardVideoSource::Master);
+
+    let dv = c.guard_videos_for_slide(&c.scenes[0].slides[1]);
+    assert_eq!(dv.len(), 1);
+    assert_eq!(dv[0].object.id, "bv1");
+    assert_eq!(dv[0].source, crate::GuardVideoSource::DrawnQuestion);
 }

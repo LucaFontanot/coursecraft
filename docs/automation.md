@@ -247,7 +247,7 @@ coursecraft-cli export-xliff examples/showcase/course.json --target-language fr 
 coursecraft-cli import-xliff examples/showcase/course.json target/showcase-fr.xlf -o target/showcase-fr.ccraft
 ```
 
-Both commands accept `course.json` or `.ccraft`. A `.ccraft` input writes `.ccraft` output with its media. `import-xliff` prints the report (applied units, missing targets, changed sources, unknown ids, placeholder mismatches, unsupported scripts) and exits `1` when anything was skipped for a changed source or a placeholder mismatch, `0` otherwise, and `2` on failure. The same work is available as the engine commands `course.export_xliff {target_language}` and `course.import_xliff {xliff}`; the import is one command, so one undo reverts it.
+Both commands accept `course.json` or `.ccraft`. A `.ccraft` input writes `.ccraft` output with its media. `import-xliff` prints the report (applied units, missing targets, changed sources, unknown ids, placeholder mismatches, texts that are too long, unsupported scripts) and exits `1` when anything was skipped for a changed source, a placeholder mismatch or its length, `0` otherwise, and `2` on failure. The same work is available as the engine commands `course.export_xliff {target_language}` and `course.import_xliff {xliff}`; the import is one command, so one undo reverts it.
 
 ### 10. Commands added for the M7 editor gaps
 

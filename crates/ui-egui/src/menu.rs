@@ -2736,7 +2736,7 @@ fn render_extra_category_items(
             })
             .clicked()
         {
-            crate::toolbar::insert_chart(editor, coursecraft_course::ChartType::Column);
+            crate::toolbar::insert_chart(editor, coursecraft_course::ChartKind::Column);
             ui.close();
         }
         if ui

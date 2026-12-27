@@ -69,6 +69,8 @@ mod m100_52_theme_slots_tests;
 #[cfg(test)]
 mod m104_s7_tests;
 #[cfg(test)]
+mod m112_s8_chart_tests;
+#[cfg(test)]
 mod m26_fidelity_tests;
 #[cfg(test)]
 mod m27_anim_tests;

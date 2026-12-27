@@ -15,6 +15,7 @@ outlineTooltip	アウトライン（M）
 previousTooltip	前へ（←）
 nextTooltip	次へ（→）
 nextLockedTooltip	続行するには、このスライドを完了してください
+nextLockedVideosTooltip	続行するには、このスライドの動画をすべて視聴してください
 submit	送信
 submitTooltip	回答を送信
 locked	ロック中
@@ -133,6 +134,20 @@ image	画像
 shape	図形
 button	ボタン
 table	表
+chart	グラフ
+chartCategory	カテゴリ
+chartShare	割合
+chartSharePercent	割合 (%)
+chartNoData	データなし
+chartNoPositiveData	正の値がありません
+chartKindColumn	縦棒
+chartKindColumnStacked	積み上げ縦棒
+chartKindBar	横棒
+chartKindBarStacked	積み上げ横棒
+chartKindLine	折れ線
+chartKindPie	円
+chartKindDoughnut	ドーナツ
+chartSummary	グラフ: {kind}、系列: {series}、カテゴリ: {categories}
 textField	テキスト入力欄
 slider	スライダー
 checkbox	チェックボックス

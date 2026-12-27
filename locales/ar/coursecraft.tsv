@@ -25,6 +25,7 @@
 	"{family}" is used by text in this course. Removing it leaves that text in Inter. Remove it anyway?	الخط «{family}» مستخدم في نصوص هذه الدورة. عند إزالته سيعود ذلك النص إلى خط Inter. هل تريد إزالته على أي حال؟
 	"{t}"	"{t}"
 	# Safety\n## Welcome\n- Keep exits clear\n- Know the alarm sound\n> Point at the nearest exit.\n## Quiz\n? What do you do when the alarm sounds?\n[x] Leave by the nearest exit\n[ ] Wait for an email	# السلامة\n## مرحباً\n- أبقِ المخارج خالية\n- تعرّف على صوت الإنذار\n> أشِر إلى أقرب مخرج.\n## اختبار\n? ماذا تفعل عند سماع صوت الإنذار؟\n[x] أغادر من أقرب مخرج\n[ ] أنتظر رسالة بريد إلكتروني
+	% of slides	% من الشرائح
 	%Course.SlideNumber%	%Course.SlideNumber%
 	%Course.SlideNumber% / %Course.TotalSlides%	%Course.SlideNumber% / %Course.TotalSlides%
 	%name% references are read aloud literally, because speech is made once.	تُقرأ مراجع %name% حرفياً بصوت عالٍ، لأن الصوت يُنشأ مرة واحدة.
@@ -38,6 +39,7 @@
 	(a) (b) (c)	(a) (b) (c)
 	(i) (ii) (iii)	(i) (ii) (iii)
 	(none)	(لا شيء)
+	({needed} of {total} slides)	({needed} من {total} شريحة)
 	+ Add	+ إضافة
 	+ Add answer	+ إضافة إجابة
 	+ Add choice	+ إضافة خيار
@@ -127,11 +129,11 @@
 	A calm look for long courses. 	مظهر هادئ للدورات الطويلة. 
 	A calm look for short courses.	مظهر هادئ للدورات القصيرة.
 	A caption file with this name is already beside the video. Exporting replaces it.	يوجد ملف شرح نصي بهذا الاسم بجانب الفيديو. سيحل التصدير محله.
-	A chart can have at most 100 categories	يتسع المخطط لـ 100 فئة كحد أقصى
-	A chart can have at most 12 series	يتسع المخطط لـ 12 سلسلة كحد أقصى
 	A chart draws no glow.	المخطط لا يرسم توهجاً.
 	A chart draws no shadow or glow	المخطط لا يرسم ظلاً ولا توهجاً
 	A chart draws no shadow.	المخطط لا يرسم ظلاً.
+	A chart must have at least one category	يجب أن يحتوي المخطط على فئة واحدة على الأقل
+	A chart must have at least one series	يجب أن يحتوي المخطط على سلسلة واحدة على الأقل
 	A click trigger on a video turns off its built-in click-to-pause. Use Play/pause media to keep it.	إضافة محفّز نقر على الفيديو تعطل ميزة النقر للإيقاف المؤقت المدمجة. استخدم «تشغيل/إيقاف الوسائط مؤقتاً» للإبقاء عليها.
 	A colour, gradient or picture over the background and under every object	لون أو تدرج أو صورة فوق الخلفية وتحت كل العناصر
 	A component cannot be placed in itself	لا يمكن وضع المكوّن داخل نفسه
@@ -169,7 +171,6 @@
 	A picture area paired with a text column.	مساحة صورة بجانب عمود نصي.
 	A picture is not shown for an answer drawn by an object on the slide. Reset the layout to add one.	لا تظهر الصورة لإجابة تُعرض عبر عنصر على الشريحة. أعد تعيين التخطيط لإضافة صورة.
 	A picture with a frame has no shadow inside	الصورة ذات الإطار لا يكون لها ظل داخلي
-	A pie shows the first series. Its slices take theme colours.	يعرض المخطط الدائري السلسلة الأولى. تأخذ شرائحه ألوان السمة.
 	A playful look: triangles and slanted fields in three bright colours on white.	مظهر مرح: مثلثات ومساحات مائلة بثلاثة ألوان مشرقة على خلفية بيضاء.
 	A pre-styled multiple-choice question slide.	شريحة سؤال اختيار من متعدد منسّقة مسبقاً.
 	A quiz	اختبار
@@ -189,7 +190,6 @@
 	A title bar above two side-by-side content areas.	شريط عنوان فوق مساحتي محتوى متجاورتين.
 	A tour of media, layers, motion and six question types	جولة في الوسائط والطبقات والحركة وستة أنواع من الأسئلة
 	A value	قيمة
-	A variable is true	متغير قيمته صواب
 	A vector graphic is moved and resized by its frame	يُحرَّك الرسم المتجه ويُغيَّر حجمه عبر إطاره
 	A whole number, both ends included, picked each time the trigger runs	عدد صحيح، شاملاً الطرفين، يُختار في كل مرة يعمل فيها المحفّز
 	A window with a size	نافذة بحجم محدد
@@ -261,10 +261,7 @@
 	Add Try Again layer	إضافة طبقة «حاول مرة أخرى»
 	Add a button	إضافة زر
 	Add a button to the last slide that completes the course	إضافة زر إلى الشريحة الأخيرة يُكمل الدورة
-	Add a chart with horizontal bars, for long category names.	إضافة مخطط بأشرطة أفقية، لأسماء الفئات الطويلة.
-	Add a chart with upright bars to compare categories.	إضافة مخطط بأعمدة رأسية لمقارنة الفئات.
 	Add a clickable link to open a web address or jump to a slide.	إضافة رابط قابل للنقر لفتح عنوان ويب أو الانتقال إلى شريحة.
-	Add a column, bar, line or pie chart. Its numbers are in Properties.	إضافة مخطط عمودي أو شريطي أو خطي أو دائري. أرقامه في «الخصائص».
 	Add a cue at the playhead that doesn't pause (for triggers)	إضافة نقطة توقيت عند مؤشر التشغيل دون إيقاف مؤقت (للمحفّزات)
 	Add a cue at the playhead that pauses the video there	إضافة نقطة توقيت عند مؤشر التشغيل توقف الفيديو مؤقتاً عندها
 	Add a fill or outline to see the glow.	أضف تعبئة أو حداً خارجياً لرؤية التوهج.
@@ -273,10 +270,8 @@
 	Add a fill to see the glow.	أضف تعبئة لرؤية التوهج.
 	Add a fill to see the shadow.	أضف تعبئة لرؤية الظل.
 	Add a heading	إضافة عنوان
-	Add a language first	أضف لغة أولاً
 	Add a layer to the current slide.	أضف طبقة إلى الشريحة الحالية.
 	Add a layout under the selected master: it draws on top of the master and holds its own placeholders.	إضافة تخطيط تحت الشريحة الرئيسية المحددة: يُرسم فوق الشريحة الرئيسية ويحمل عناصره النائبة الخاصة.
-	Add a line chart to show how values change.	إضافة مخطط خطي لإظهار تغير القيم.
 	Add a link	إضافة رابط
 	Add a menu entry	إضافة إدخال في القائمة
 	Add a motion path on the Animations tab.	أضف مسار حركة من علامة تبويب «الحركات».
@@ -284,7 +279,6 @@
 	Add a picture or a video to the question slide	إضافة صورة أو فيديو إلى شريحة السؤال
 	Add a picture or an audio clip to this feedback layer	إضافة صورة أو مقطع صوت إلى طبقة التغذية الراجعة هذه
 	Add a picture to the course first	أضف صورة إلى الدورة أولاً
-	Add a pie chart to show the parts of a whole.	إضافة مخطط دائري لإظهار أجزاء الكل.
 	Add a player button	إضافة زر للمشغّل
 	Add a question	إضافة سؤال
 	Add a question bank, or draw questions from one.	أضف بنك أسئلة أو اسحب أسئلة من بنك موجود.
@@ -444,7 +438,7 @@
 	All or nothing	الكل أو لا شيء
 	All reviewers	كل المراجعين
 	All rounds	كل الجولات
-	All selected options are met	تحققت كل الخيارات المحددة
+	All rules required	جميع القواعد مطلوبة
 	All shapes	كل الأشكال
 	All slides ({total})	كل الشرائح ({total})
 	All statuses	كل الحالات
@@ -501,6 +495,7 @@
 	An API endpoint	نقطة نهاية API
 	An editorial look: serif headings, warm paper, fine rules and wide margins.	مظهر تحريري أنيق: عناوين بخطوط كلاسيكية، وخلفية ورقية دافئة، وفواصل رفيعة، وهوامش واسعة.
 	An empty slide with no placeholders.	شريحة فارغة بلا عناصر نائبة.
+	An explicit Complete course trigger still reports immediately and overrides these rules.	يظل محفّز «إكمال الدورة» الصريح يبلّغ فوراً ويتجاوز هذه القواعد.
 	An https:// address, a YouTube, Vimeo, or Google Drive link, or <iframe> embed code. Plays only in the published course (not on the editor canvas or in Preview).	عنوان https:// أو رابط YouTube أو Vimeo أو Google Drive أو كود تضمين <iframe>. يعمل فقط في الدورة المنشورة (وليس على مساحة الرسم أو في المعاينة).
 	An object inside a scrolling panel cannot be linked	لا يمكن ربط عنصر داخل لوحة تمرير
 	An object with a 3-D look has no shadow inside	العنصر ذو المظهر ثلاثي الأبعاد لا يكون له ظل داخلي
@@ -523,12 +518,13 @@
 	Any	أي
 	Any choice	أي خيار
 	Any of	أي من
-	Any selected option is met	تحقق أي خيار محدد
+	Any rule completes	أي قاعدة تكفي للإكمال
 	Any state	أي حالة
 	Any state change	أي تغيير في الحالة
 	Anywhere on slide	في أي مكان على الشريحة
 	Appear	ظهور
 	Appearance	المظهر
+	Append a percent sign after each value.	إضافة علامة النسبة المئوية (%) بعد كل قيمة.
 	Append text	إلحاق نص
 	Append {value} to {variable}	إلحاق {value} بـ {variable}
 	Applies to the selected object.	يُطبّق على العنصر المحدد.
@@ -643,6 +639,7 @@
 	Autostart	بدء تلقائي
 	Available in the desktop app	متاح في تطبيق سطح المكتب
 	Awards a printable completion certificate.	تمنح شهادة إكمال قابلة للطباعة.
+	Axes	المحاور
 	B	B
 	BCP 47, for example fr or pt-BR	رمز BCP 47، مثل ar أو fr أو pt-BR
 	BRIDGE-WARNING	BRIDGE-WARNING
@@ -664,9 +661,9 @@
 	Bank	بنك
 	Bank slides	شرائح البنك
 	Bar	شريط
+	Bar chart	مخطط شريطي
 	Bar fill	تعبئة الشريط
 	Bar text	نص الشريط
-	Bars from left to right, with room for long names.	أشرطة من اليسار إلى اليمين، مع متسع للأسماء الطويلة.
 	Base	أساس
 	Base URL	رابط URL الأساسي
 	Base layer	الطبقة الأساسية
@@ -818,11 +815,12 @@
 	Captions…	الشرح النصي…
 	Card	بطاقة
 	Case sensitive	مطابقة حالة الأحرف
-	Category {number}	الفئة {number}
+	Category	الفئة
+	Category axis	محور الفئات
+	Category {n}	الفئة {n}
 	Cell	خلية
 	Cell Margins	هوامش الخلية
 	Cell Size	حجم الخلية
-	Cells past 100 categories or 12 series were left out.	أُغفلت الخلايا التي تتجاوز 100 فئة أو 12 سلسلة.
 	Cent	سنت
 	Center	وسط
 	Center Vertically	توسيط عمودي
@@ -873,6 +871,9 @@
 	Chart	مخطط
 	Chart Tools	أدوات المخطط
 	Chart Type	نوع المخطط
+	Chart data	بيانات المخطط
+	Chart type	نوع المخطط
+	Charts can't be flipped.	لا يمكن قلب المخططات.
 	Chat only — this panel never edits your course. Use Connect an AI Agent… for automated edits.	للمحادثة فقط — هذه اللوحة لا تعدّل دورتك أبداً. استخدم «توصيل وكيل AI…» للتعديلات التلقائية.
 	Check "Include technical details" above to preview or share them	فعّل «تضمين التفاصيل التقنية» أعلاه لمعاينتها أو مشاركتها
 	Check Course	فحص الدورة
@@ -949,6 +950,7 @@
 	Choose each place from a list	اختيار كل موضع من قائمة
 	Choose file…	اختيار ملف…
 	Choose folder…	اختيار مجلد…
+	Choose how values and axis ticks are formatted.	اختر طريقة تنسيق القيم وعلامات المحاور.
 	Choose image…	اختيار صورة…
 	Choose or create heading and body font pairs for this theme.	اختيار أو إنشاء أزواج خطوط للعناوين والنص الأساسي لهذه السمة.
 	Choose or customise the colour palette for this theme.	اختيار لوحة الألوان لهذه السمة أو تخصيصها.
@@ -969,6 +971,7 @@
 	Choose the object to drag	اختر العنصر المراد سحبه
 	Choose when the learner sees playback controls on this video.	اختر متى يرى المتعلّم عناصر تحكم التشغيل في هذا الفيديو.
 	Choose where each drag item belongs.	اختر الهدف الذي ينتمي إليه كل عنصر سحب.
+	Choose where the legend appears, or hide it.	اختر مكان ظهور وسيلة الإيضاح، أو أخفِها.
 	Choose whether points are awarded by question or by choice.	اختيار ما إذا كانت النقاط تُمنح حسب السؤال أو حسب الخيار.
 	Choose whether the question shows feedback by question, choice, or none.	اختيار ما إذا كان السؤال يعرض التغذية الراجعة حسب السؤال أم حسب الخيار أم بدونها.
 	Choose whether the video plays automatically or when clicked.	اختيار ما إذا كان الفيديو يعمل تلقائياً أم عند النقر.
@@ -985,6 +988,7 @@
 	Claude Desktop	Claude Desktop
 	Clear	مسح
 	Clear Formatting	مسح التنسيق
+	Clear background	مسح الخلفية
 	Clear filter	مسح التصفية
 	Clear filters	مسح عوامل التصفية
 	Clear text formatting	مسح تنسيق النص
@@ -1012,6 +1016,7 @@
 	Click to select the referenced slide and object	انقر لتحديد الشريحة والعنصر المشار إليهما
 	Click to show it, double-click to edit it	انقر لإظهاره، وانقر نقراً مزدوجاً لتحريره
 	Click to view error history	انقر لعرض سجل الأخطاء
+	Clicked Next: Next is locked until all videos on this slide are watched.	تم النقر على «التالي»: زر «التالي» مقفل حتى تُشاهد جميع الفيديوهات في هذه الشريحة.
 	Clicked Next: Next is locked.	تم النقر على «التالي»: زر «التالي» مقفل.
 	Clicked Previous: Previous is locked.	نُقر «السابق»: زر «السابق» مقفل.
 	Clip	مقطع
@@ -1077,6 +1082,7 @@
 	Colours and fonts only	الألوان والخطوط فقط
 	Colours and fonts only brings no templates	خيار الألوان والخطوط فقط لا يجلب أي قوالب
 	Column	عمود
+	Column chart	مخطط عمودي
 	Column gap	فجوة الأعمدة
 	Column width	عرض العمود
 	Columns	أعمدة
@@ -1109,12 +1115,11 @@
 	Complete course and Submit results triggers always report to the LMS.	محفّزات «إكمال الدورة» و«إرسال النتائج» تبلّغ LMS دائماً.
 	Complete course with status {status}	إكمال الدورة بحالة {status}
 	Complete it when all slides are viewed	إكمال الدورة عند مشاهدة كل الشرائح
-	Complete the course when	إكمال الدورة عند
 	Completed	مكتمل
 	Completed / Failed	مكتمل / راسب
 	Completed / Incomplete	مكتمل / غير مكتمل
-	CompletedOrPassed	CompletedOrPassed
 	Completion	الإكمال
+	Completion rules	قواعد الإكمال
 	Completion triggers are always active	محفّزات الإكمال نشطة دائماً
 	Component	مكوّن
 	Component saved	حُفظ المكوّن
@@ -1194,6 +1199,7 @@
 	Correct1	إجابة صحيحة 1
 	Could not add the recording to the slide.	تعذّرت إضافة التسجيل إلى الشريحة.
 	Could not allocate temporary video file.	تعذّر إنشاء ملف فيديو مؤقت.
+	Could not apply chart data.	تعذّر تطبيق بيانات المخطط.
 	Could not apply edit: {reason}	تعذّر تطبيق التعديل: {reason}
 	Could not apply the bullets. Check the values.	تعذّر تطبيق التعداد النقطي. تحقق من القيم.
 	Could not clear captions.	تعذّر مسح الشرح النصي.
@@ -1287,7 +1293,6 @@
 	CourseCraft could not read your saved settings, so it kept what it could and set the rest to their defaults. Automation is turned off.	تعذّر على CourseCraft قراءة إعداداتك المحفوظة، لذا احتفظ بما أمكنه وأعاد الباقي إلى الافتراضي. تم إيقاف الأتمتة.
 	CourseCraft could not read your saved settings, so it kept what it could and set the rest to their defaults. Automation is turned off. The damaged file was kept as {path}.	تعذّر على CourseCraft قراءة إعداداتك المحفوظة، لذا احتفظ بما أمكنه وأعاد الباقي إلى الافتراضي. تم إيقاف الأتمتة. تم حفظ الملف التالف في {path}.
 	CourseCraft could not use this theme pack. Nothing was changed.	لم يتمكن CourseCraft من استخدام حزمة السمات هذه. لم يتغير شيء.
-	CourseCraft fills the exported XLIFF for you. Nothing changes until Apply, and Apply is the normal translation import.	يملأ CourseCraft ملف XLIFF المُصدَّر نيابةً عنك. لن يتغيّر شيء حتى تضغط «تطبيق»، و«تطبيق» هو استيراد الترجمة المعتاد.
 	CourseCraft included the full {family} font because it could not create a subset.	ضمّن CourseCraft خط {family} بالكامل لأنه تعذّر إنشاء نسخة مصغّرة منه.
 	CourseCraft included the full {family} font to preserve text shaping.	ضمّن CourseCraft خط {family} بالكامل للحفاظ على ترابط الحروف ورسمها.
 	CourseCraft objects	عناصر CourseCraft
@@ -1413,6 +1418,7 @@
 	Delete Captions	حذف الشرح النصي
 	Delete Column	حذف العمود
 	Delete Row	حذف الصف
+	Delete category	حذف الفئة
 	Delete column	حذف العمود
 	Delete comment	حذف التعليق
 	Delete component	حذف المكوّن
@@ -1435,6 +1441,7 @@
 	Delete scene	حذف المشهد
 	Delete selected objects or the selected part of a clip	حذف العناصر المحددة أو الجزء المحدد من مقطع
 	Delete selection	حذف التحديد
+	Delete series	حذف السلسلة
 	Delete slide	حذف الشريحة
 	Delete state	حذف الحالة
 	Delete state item	حذف عنصر الحالة
@@ -1512,6 +1519,13 @@
 	Dismiss	تجاهل
 	Display	عرض
 	Display and scoring	العرض والدرجات
+	Display the chart as a doughnut chart.	عرض المخطط كمخطط حلقي.
+	Display the chart as a pie chart.	عرض المخطط كمخطط دائري.
+	Display the chart as horizontal clustered bars.	عرض المخطط كأشرطة أفقية مجمّعة.
+	Display the chart as horizontal stacked bars.	عرض المخطط كأشرطة أفقية مكدّسة.
+	Display the chart as lines with markers.	عرض المخطط كخطوط ذات علامات.
+	Display the chart as vertical clustered columns.	عرض المخطط كأعمدة عمودية مجمّعة.
+	Display the chart as vertical stacked columns.	عرض المخطط كأعمدة عمودية مكدّسة.
 	Displays quiz score, pass/fail status, and review controls.	تعرض درجة الاختبار وحالة النجاح/الرسوب وعناصر المراجعة.
 	Dissolve	ذوبان
 	Dissolve in	ذوبان للداخل
@@ -1553,6 +1567,7 @@
 	Double vertical line arrow	سهم خطي عمودي مزدوج
 	Double wave	موجة مزدوجة
 	Double-bent line callout	وسيلة شرح بخط مزدوج الانكسار
+	Doughnut chart	مخطط حلقي
 	Down	عند الضغط
 	Down arrow	سهم لأسفل
 	Down arrow callout	وسيلة شرح بسهم لأسفل
@@ -1597,6 +1612,7 @@
 	Draw an invisible clickable area on the slide.	ارسم منطقة مخفية قابلة للنقر على الشريحة.
 	Draw an oval invisible clickable hotspot.	ارسم نقطة تفاعلية بيضاوية مخفية وقابلة للنقر.
 	Draw borders	رسم الحدود
+	Draw distinct patterns on bars to help people who cannot tell the colours apart.	رسم نقوش مختلفة على الأشرطة لمساعدة من يصعب عليهم التمييز بين الألوان.
 	Draw edges on the selected cell, or on the whole table, with the pen.	ارسم حدوداً على الخلية المحددة أو على الجدول بالكامل باستخدام القلم.
 	Draw from this bank	سحب من هذا البنك
 	Draw group	مجموعة السحب العشوائي
@@ -1642,7 +1658,7 @@
 	Ease out	تباطؤ في النهاية
 	Easing	تخفيف
 	Edit	تحرير
-	Edit Data	تحرير البيانات
+	Edit Data…	تحرير البيانات…
 	Edit Layout	تحرير التخطيط
 	Edit Master	تحرير الشريحة الرئيسية
 	Edit Points	تحرير النقاط
@@ -1655,6 +1671,7 @@
 	Edit a player button	تحرير زر المشغّل
 	Edit audio…	تحرير الصوت…
 	Edit cue point	تحرير نقطة التوقيت
+	Edit data…	تحرير البيانات…
 	Edit glossary entry	تحرير مصطلح المسرد
 	Edit hotspot	تحرير النقطة التفاعلية
 	Edit original	تحرير الأصل
@@ -1689,6 +1706,7 @@
 	Elastic	مرن
 	Elbow	منكسر
 	Elbow connector	موصّل منكسر
+	Elements	العناصر
 	ElevenLabs	ElevenLabs
 	Ellipse	شكل بيضاوي
 	Ellipsis	علامة الحذف
@@ -1718,6 +1736,8 @@
 	Endpoint URL	رابط نقطة النهاية
 	Enter a duration from 0.1 to 86400 seconds	أدخل مدة بين 0.1 و86400 ثانية
 	Enter a layer name	أدخل اسم الطبقة
+	Enter a number or leave blank for Auto	أدخل رقماً أو اتركه فارغاً للتلقائي
+	Enter a number or leave blank for a gap	أدخل رقماً أو اتركه فارغاً لترك فجوة
 	Enter a prompt first	أدخل طلباً أولاً
 	Enter a state name	أدخل اسم الحالة
 	Enter a unique variable name	أدخل اسم متغير فريداً
@@ -1795,7 +1815,7 @@
 	Expand scenes	توسيع المشاهد
 	Expand section	توسيع القسم
 	Expand weights for {family}	توسيع أوزان {family}
-	Expected slide '{expected_slide}', got '{restored_slide}' (variables match: {variables_match}, answers match: {answers_match}).	المتوقع الشريحة '{expected_slide}'، لكن ظهرت '{restored_slide}' (تطابق المتغيرات: {variables_match}، تطابق الإجابات: {answers_match}).
+	Expected slide '{expected_slide}', got '{restored_slide}' (variables match: {variables_match}, answers match: {answers_match}, held quiz match: {held_quiz_match}, all reported match: {all_reported_match}).	الشريحة المتوقعة '{expected_slide}'، لكن تم الحصول على '{restored_slide}' (تطابق المتغيرات: {variables_match}، تطابق الإجابات: {answers_match}، تطابق الاختبار المعلّق: {held_quiz_match}، تطابق كل ما أُبلغ عنه: {all_reported_match}).
 	Explore an example	استكشف مثالاً
 	Explore built-in sample courses	استكشف الدورات التجريبية المدمجة
 	Explosion 1	انفجار 1
@@ -1804,7 +1824,6 @@
 	Export Audio	تصدير الصوت
 	Export Captions	تصدير الشرح النصي
 	Export Picture…	تصدير الصورة…
-	Export Translation…	تصدير الترجمة…
 	Export Video	تصدير الفيديو
 	Export as SRT (.srt)	تصدير بصيغة SRT (.srt)
 	Export as WebVTT (.vtt)	تصدير بصيغة WebVTT (.vtt)
@@ -1814,7 +1833,6 @@
 	Export player settings	تصدير إعدادات المشغّل
 	Export review comments	تصدير تعليقات المراجعة
 	Export translation	تصدير الترجمة
-	Export translation…	تصدير الترجمة…
 	Export video	تصدير الفيديو
 	Exporting video: slide {current} of {total}	جارٍ تصدير الفيديو: الشريحة {current} من {total}
 	Export…	تصدير…
@@ -1928,6 +1946,7 @@
 	Fix colours…	إصلاح الألوان…
 	Fix hard-to-read colours	إصلاح الألوان صعبة القراءة
 	Fix hard-to-read colours…	إصلاح الألوان صعبة القراءة…
+	Fix invalid numbers before applying	صحّح الأرقام غير الصالحة قبل التطبيق
 	Fix the first one	أصلح الأول
 	Fix the problems above first	أصلح المشكلات أعلاه أولاً
 	Fix the problems listed above first	أصلح المشكلات المذكورة أعلاه أولاً
@@ -1989,6 +2008,7 @@
 	Format Painter	نسخ التنسيق
 	Format button icon	تنسيق أيقونة الزر
 	Format icon	تنسيق الأيقونة
+	Format numbers automatically based on their size.	تنسيق الأرقام تلقائياً حسب حجمها.
 	Format painter	نسخ التنسيق
 	Format table cells	تنسيق خلايا الجدول
 	Format the first row as a header.	نسّق الصف الأول كصف رأس.
@@ -2128,6 +2148,7 @@
 	Height	الارتفاع
 	Help	مساعدة
 	Help action button	زر المساعدة
+	Helps people who cannot tell the colours apart	يساعد من يصعب عليهم التمييز بين الألوان
 	Heptagon	سباعي
 	Hex	Hex
 	Hexagon	سداسي
@@ -2150,6 +2171,7 @@
 	Hide on phones	إخفاء على الهواتف
 	Hide other layers	إخفاء الطبقات الأخرى
 	Hide placeholder	إخفاء العنصر النائب
+	Hide the chart legend.	إخفاء وسيلة إيضاح المخطط.
 	Hide them	إخفاؤها
 	Hide this layer	إخفاء هذه الطبقة
 	Hide while this layer shows	إخفاء أثناء عرض هذه الطبقة
@@ -2192,6 +2214,7 @@
 	How this slide comes in.	كيف تظهر هذه الشريحة.
 	How to install	طريقة التثبيت
 	How to rewrite the selected text	كيفية إعادة صياغة النص المحدد
+	How values appear on the chart	طريقة ظهور القيم في المخطط
 	Hue	درجة اللون
 	Hyperlink	رابط تشعبي
 	Hyperlink…	رابط تشعبي…
@@ -2225,7 +2248,6 @@
 	Import Player…	استيراد إعدادات المشغّل…
 	Import PowerPoint (.pptx) file	استيراد ملف PowerPoint (.pptx)
 	Import PowerPoint…	استيراد PowerPoint…
-	Import Translation…	استيراد الترجمة…
 	Import an existing SCORM package as a new project.	استيراد حزمة SCORM حالية كمشروع جديد.
 	Import anyway	استيراد على أي حال
 	Import feedback…	استيراد الملاحظات…
@@ -2241,7 +2263,6 @@
 	Import slides, questions, or packages from another source.	استيراد شرائح أو أسئلة أو حزم من مصدر آخر.
 	Import this file into a course in your LMS, as a Common Cartridge.	استورد هذا الملف في دورة على LMS لديك، بوصفه Common Cartridge.
 	Import translation	استيراد الترجمة
-	Import translation…	استيراد ترجمة…
 	Import/	استيراد/
 	Imported player settings (player, theme, labels)	تم استيراد إعدادات المشغّل (المشغّل، السمة، التسميات)
 	Imported player settings; skipped: {items}	تم استيراد إعدادات المشغّل؛ وتم تخطي: {items}
@@ -2312,14 +2333,19 @@
 	Insert a checkbox control for learner selections.	إدراج خانة اختيار لاختيارات المتعلّم.
 	Insert a completion certificate slide for learners.	إدراج شريحة شهادة إكمال للمتعلّمين.
 	Insert a content placeholder onto the selected layout.	إدراج عنصر نائب للمحتوى على التخطيط المحدد.
+	Insert a doughnut chart showing share of a whole.	إدراج مخطط حلقي يوضح حصة كل جزء من الكل.
 	Insert a general content placeholder onto the master layout.	إدراج عنصر نائب عام للمحتوى على التخطيط الرئيسي.
+	Insert a horizontal clustered bar chart.	إدراج مخطط شريطي أفقي مجمّع.
+	Insert a horizontal stacked bar chart.	إدراج مخطط شريطي أفقي مكدّس.
 	Insert a learner input control such as text entry, checkbox, or radio.	إدراج أداة إدخال للمتعلّم مثل إدخال نص أو خانة اختيار أو زر اختيار.
+	Insert a line chart with markers.	إدراج مخطط خطي بعلامات.
 	Insert a new column to the left of the selected cell.	إدراج عمود جديد إلى يسار الخلية المحددة.
 	Insert a new column to the right of the selected cell.	إدراج عمود جديد إلى يمين الخلية المحددة.
 	Insert a new row above the selected cell.	إدراج صف جديد أعلى الخلية المحددة.
 	Insert a new row below the selected cell.	إدراج صف جديد أسفل الخلية المحددة.
 	Insert a picture from a file.	أدرج صورة من ملف.
 	Insert a picture placeholder onto the master layout.	إدراج عنصر نائب للصورة على التخطيط الرئيسي.
+	Insert a pie chart showing share of a whole.	إدراج مخطط دائري يوضح حصة كل جزء من الكل.
 	Insert a results slide to score and report quiz performance.	إدراج شريحة نتائج لحساب درجات الاختبار وعرض التقرير.
 	Insert a rotary dial bound to a numeric variable.	إدراج قرص دوّار مرتبط بمتغير رقمي.
 	Insert a scrollable container for tall content.	إدراج حاوية قابلة للتمرير للمحتوى الطويل.
@@ -2332,6 +2358,8 @@
 	Insert a text placeholder onto the master layout.	إدراج عنصر نائب للنص على التخطيط الرئيسي.
 	Insert a variable reference. It shows the variable's value in the preview and the player.	أدرج مرجع متغير، لتظهر قيمة المتغير في المعاينة والمشغّل.
 	Insert a vector icon from the Material Design icon library.	أدرج أيقونة متجهة من مكتبة أيقونات Material Design.
+	Insert a vertical clustered column chart.	إدراج مخطط عمودي مجمّع.
+	Insert a vertical stacked column chart.	إدراج مخطط عمودي مكدّس.
 	Insert a video file from your computer onto the slide.	إدراج ملف فيديو من جهازك على الشريحة.
 	Insert a video from a file, website, or the media library.	إدراج فيديو من ملف أو موقع ويب أو مكتبة الوسائط.
 	Insert a video from the course media library.	إدراج فيديو من مكتبة وسائط الدورة.
@@ -2342,6 +2370,7 @@
 	Insert an audio clip from the course media library.	إدراج مقطع صوتي من مكتبة وسائط الدورة.
 	Insert an audio file from your computer onto the slide.	إدراج ملف صوتي من جهازك على الشريحة.
 	Insert an audio or video clip on this slide first	أدرج مقطع صوت أو فيديو في هذه الشريحة أولاً
+	Insert an editable data chart onto the slide.	إدراج مخطط بيانات قابل للتحرير في الشريحة.
 	Insert an image file from your computer onto the slide.	إدراج ملف صورة من جهازك على الشريحة.
 	Insert an image from the course media library.	إدراج صورة من مكتبة وسائط الدورة.
 	Insert an interactive callout marker with a pop-up label.	إدراج علامة تفاعلية مع بطاقة نصية منبثقة.
@@ -2352,6 +2381,7 @@
 	Insert below	إدراج أسفل
 	Insert blank	إدراج فراغ
 	Insert button	إدراج زر
+	Insert chart	إدراج مخطط
 	Insert component	إدراج مكوّن
 	Insert copy	إدراج نسخة
 	Insert dynamic tokens showing the current slide and total count.	إدراج رموز ديناميكية تعرض رقم الشريحة الحالية والعدد الإجمالي.
@@ -2402,6 +2432,7 @@
 	Installed, not connected	مثبّت، غير متصل
 	Instant	فوري
 	Instant print	صورة فورية
+	Integer	عدد صحيح
 	Inter	Inter
 	Inter is always available. Add a .ttf or .otf to use its family in the course.	الخط Inter متاح دائماً. أضف ملف .ttf أو .otf لاستخدام عائلة الخط في الدورة.
 	Interact with the preview to see why triggers run or skip.	تفاعل مع المعاينة لمعرفة سبب تشغيل المحفّزات أو تخطيها.
@@ -2484,11 +2515,9 @@
 	Label	التسمية
 	Label position	موضع التسمية
 	Label width	عرض التسمية
-	Labels	التسميات
 	Lagoon	بحيري
 	Language	اللغة
 	Languages	اللغات
-	Languages…	اللغات…
 	Laptop	لابتوب
 	Large download and slower; rough word times that the helper then sharpens.	تنزيل كبير وأبطأ؛ يعطي أوقات كلمات تقريبية يدقّقها المساعد لاحقاً.
 	Large download; fast for its size, with rough word times the helper sharpens.	تنزيل كبير؛ سريع مقارنة بحجمه، مع أوقات كلمات تقريبية يدقّقها المساعد.
@@ -2539,6 +2568,7 @@
 	Learners can open any slide from the menu.	يمكن للمتعلّمين فتح أي شريحة من القائمة.
 	Learners can open the slides they have already seen.	يمكن للمتعلّمين فتح الشرائح التي شاهدوها من قبل فقط.
 	Learners can play the slide slower or faster.	يمكن للمتعلّمين تشغيل الشريحة بسرعة أبطأ أو أسرع.
+	Learners can still pick another slide in the menu. Set navigation to Restricted to prevent this.	لا يزال بإمكان المتعلّمين اختيار شريحة أخرى من القائمة. اضبط «التنقل» على «مقيّد» لمنع ذلك.
 	Learners click {picture}; edit the regions in the Question panel.	ينقر المتعلّمون على {picture}؛ عدّل المناطق في لوحة «السؤال».
 	Learners type their own answer. It is not graded.	يكتب المتعلّمون إجابتهم بأنفسهم. لا يُقيّم هذا السؤال.
 	Learners without {family} will see Inter.	سيرى المتعلّمون الذين لا يملكون الخط {family} الخط Inter.
@@ -2597,13 +2627,13 @@
 	Line	خط
 	Line Spacing	تباعد الأسطر
 	Line callout	وسيلة شرح بخط
+	Line chart	مخطط خطي
 	Line ends	أطراف الخط
 	Line fill	تعبئة الخط
 	Linear	خطي
 	Linear Lesson	درس خطي
 	Linear gradient	تدرج خطي
 	Lines	خطوط
-	Lines, to show change over time.	خطوط، لإظهار التغير عبر الزمن.
 	Link	رابط
 	Link Selected	ربط المحدد
 	Link in “{name}”	رابط في «{name}»
@@ -2738,7 +2768,9 @@
 	Maximum 40 bank words reached	تم الوصول للحد الأقصى 40 كلمة في البنك
 	Maximum 50 answers reached	تم الوصول للحد الأقصى 50 إجابة
 	Maximum cue limit reached	تم الوصول للحد الأقصى للمقاطع
+	Maximum number of categories reached	تم الوصول إلى الحد الأقصى لعدد الفئات
 	Maximum number of options reached	تم الوصول للحد الأقصى لعدد الخيارات
+	Maximum number of series reached	تم الوصول إلى الحد الأقصى لعدد السلاسل
 	Maximum of {max} cues reached.	تم الوصول للحد الأقصى البالغ {max} مقطع.
 	Meadow	عشبي
 	Medal	ميدالية
@@ -2783,6 +2815,7 @@
 	Milliseconds the learner has spent in the current scene this session.	الوقت بالمللي ثانية الذي قضاه المتعلّم في المشهد الحالي خلال هذه الجلسة.
 	Milliseconds the learner has spent on the current slide this session, over all visits.	الوقت بالمللي ثانية الذي قضاه المتعلّم في الشريحة الحالية خلال هذه الجلسة عبر جميع الزيارات.
 	Min	الحد الأدنى
+	Min must be smaller than Max	يجب أن يكون الحد الأدنى أصغر من الحد الأقصى
 	Minus	ناقص
 	Minutes and seconds, from milliseconds (01:15)	دقائق وثوانٍ، من أجزاء الألف من الثانية (01:15)
 	Missing column: {column}	عمود مفقود: {column}
@@ -2790,6 +2823,7 @@
 	Missing media: {src}	وسائط مفقودة: {src}
 	Missing object	عنصر مفقود
 	Missing slide ({id})	شريحة مفقودة ({id})
+	Missing target	ترجمة مفقودة
 	Missing target — click to choose a valid one	الهدف مفقود — انقر لاختيار هدف صالح
 	Mixed	مختلط
 	Mixed values	قيم مختلطة
@@ -2828,6 +2862,8 @@
 	Move back to start	العودة إلى نقطة البداية
 	Move backward	إرسال للخلف
 	Move before the jump	نقل قبل محفّز الانتقال
+	Move category down	نقل الفئة لأسفل
+	Move category up	نقل الفئة لأعلى
 	Move colour down	نقل اللون لأسفل
 	Move colour up	نقل اللون لأعلى
 	Move down	نقل لأسفل
@@ -2844,6 +2880,8 @@
 	Move out a level	نقل إلى مستوى أعلى
 	Move resource	نقل المورد
 	Move right	نقل لليمين
+	Move series earlier	تقديم السلسلة
+	Move series later	تأخير السلسلة
 	Move slide	نقل الشريحة
 	Move slide to bank	نقل الشريحة إلى البنك
 	Move the playhead inside the clip, not at its end	حرّك مؤشر التشغيل داخل المقطع، وليس عند نهايته
@@ -3047,6 +3085,8 @@
 	No recolour	بلا إعادة تلوين
 	No removed parts. Use Split at playhead on the timeline, then Remove, to cut this clip.	لا توجد أجزاء محذوفة. استخدم «تقسيم عند مؤشر التشغيل» على الخط الزمني ثم «إزالة» لقص هذا المقطع.
 	No row matches the filter.	لا يوجد صف يطابق عامل التصفية.
+	No rows found to paste	لم يُعثر على صفوف للصقها
+	No rules selected.	لم تُختر أي قواعد.
 	No saved templates yet.	لا توجد قوالب محفوظة بعد.
 	No scenes yet.	لا توجد مشاهد بعد.
 	No selection groups on this layer yet	لا توجد مجموعات تحديد في هذه الطبقة بعد
@@ -3062,6 +3102,7 @@
 	No target (distractor)	بلا هدف (مشتّت)
 	No text found to summarize.	لم يُعثر على نص لتلخيصه.
 	No text on this slide to sync.	لا يوجد نص في هذه الشريحة لمزامنته.
+	No title	بدون عنوان
 	No transcript is available for this clip.	لا يتوفر نص منطوق لهذا المقطع.
 	No transcription model is installed yet.	لم يُثبّت أي نموذج تفريغ صوتي بعد.
 	No triggers match the filter.	لا توجد محفّزات تطابق التصفية.
@@ -3086,7 +3127,6 @@
 	Normal arrow	سهم عادي
 	Not	ليس
 	Not a mistake?	ليس خطأً؟
-	Not a number	ليس رقماً
 	Not allowed	غير مسموح
 	Not available here	غير متاح هنا
 	Not available in Feedback Layouts	غير متاح في تخطيطات التغذية الراجعة
@@ -3131,7 +3171,8 @@
 	Now	الآن
 	Nudge / move clip parts (Shift: larger)	تحريك / نقل أجزاء المقطع (Shift: خطوة أكبر)
 	Number	رقم
-	Number format	تنسيق الرقم
+	Number Format	تنسيق الأرقام
+	Number format	تنسيق الأرقام
 	Number of questions	عدد الأسئلة
 	Number options	خيارات الرقم
 	Number the entries	ترقيم الإدخالات
@@ -3252,6 +3293,7 @@
 	Open the AI chat panel to work with a connected agent.	فتح لوحة محادثة AI للعمل مع وكيل متصل.
 	Open the CourseCraft repository on GitHub.	فتح مستودع CourseCraft على GitHub.
 	Open the CourseCraft user guide.	فتح دليل مستخدم CourseCraft.
+	Open the data grid to edit categories, series and values.	افتح شبكة البيانات لتحرير الفئات والسلاسل والقيم.
 	Open the question's choices, feedback and scoring.	افتح خيارات السؤال والتغذية الراجعة والدرجات.
 	Open the side panels used last time	فتح اللوحات الجانبية المستخدمة آخر مرة
 	Open the slide's notes in the Notes panel	فتح ملاحظات الشريحة في لوحة الملاحظات
@@ -3374,16 +3416,18 @@
 	Paste a document first	الصق مستنداً أولاً
 	Paste an outline: `#` starts a scene, `##` a slide, `-` a body line, `>` speaker notes, `?` a question and `[x]` / `[ ]` its choices.	الصق مخططاً تفصيلياً: `#` يبدأ مشهداً، و`##` شريحة، و`-` سطر نص، و`>` ملاحظات المتحدث، و`?` سؤالاً، و`[x]` / `[ ]` خياراته.
 	Paste as	لصق كـ
-	Paste cells	لصق الخلايا
-	Paste cells from a spreadsheet into any field. In the empty corner they replace all the data.	الصق خلايا من جدول بيانات في أي حقل. وفي الزاوية الفارغة تحل محل كل البيانات.
 	Paste chart data	لصق بيانات المخطط
 	Paste clipboard items using the destination theme formatting.	لصق عناصر الحافظة باستخدام تنسيق سمة الوجهة.
 	Paste clipboard items while keeping their original formatting.	لصق عناصر الحافظة مع الاحتفاظ بتنسيقها الأصلي.
 	Paste copied slides into the selected scene.	لصق الشرائح المنسوخة في المشهد المحدد.
+	Paste from spreadsheet	لصق من جدول بيانات
 	Paste layer	لصق طبقة
 	Paste only in the browser.	في المتصفح يتوفر اللصق فقط.
 	Paste only the plain text from the clipboard without formatting.	لصق النص العادي فقط من الحافظة دون تنسيق.
 	Paste slide	لصق الشريحة
+	Paste spreadsheet data first	الصق بيانات جدول البيانات أولاً
+	Paste tab- or comma-separated data from a spreadsheet	الصق بيانات مفصولة بعلامات جدولة أو فواصل من جدول بيانات
+	Paste tab-separated or CSV rows below, then choose Replace grid	الصق صفوفاً مفصولة بعلامات جدولة أو CSV أدناه، ثم اختر «استبدال الشبكة»
 	Paste the contents of the clipboard onto the current slide.	لصق محتويات الحافظة على الشريحة الحالية.
 	Paste the document, or choose a .docx, .txt or .md file. You'll review the outline before anything is added to the course.	الصق المستند، أو اختر ملف .docx أو .txt أو .md. ستراجع المخطط التفصيلي قبل إضافة أي شيء إلى الدورة.
 	Paste triggers	لصق المحفّزات
@@ -3395,7 +3439,9 @@
 	Pasted 1 trigger onto {objects} objects	تم لصق محفّز واحد على {objects} عناصر
 	Pasted 1 trigger onto {objects} objects; skipped {skipped} that do not fit here	تم لصق محفّز واحد على {objects} عناصر؛ وتم تخطي {skipped} لا تناسب هذا الموضع
 	Pasted as a text box	تم اللصق كمربع نص
-	Pasted cells that are not numbers, now empty: {count}	خلايا ملصقة ليست أرقاماً، وهي الآن فارغة: {count}
+	Pasted grid was trimmed to {cols} series.	تم تقليص الشبكة الملصقة إلى {cols} من السلاسل.
+	Pasted grid was trimmed to {rows} categories and {cols} series.	تم تقليص الشبكة الملصقة إلى {rows} من الفئات و{cols} من السلاسل.
+	Pasted grid was trimmed to {rows} categories.	تم تقليص الشبكة الملصقة إلى {rows} من الفئات.
 	Pasted layer	تم لصق الطبقة
 	Pasted {n} layers	تم لصق {n} طبقات
 	Pasted {pasted} trigger; skipped {skipped} that do not fit here	تم لصق {pasted} محفّز؛ وتم تخطي {skipped} لا تناسب هذا الموضع
@@ -3407,6 +3453,7 @@
 	Path	مسار
 	Path Options	خيارات المسار
 	Pattern	نقش
+	Patterns	النقوش
 	Pause	إيقاف مؤقت
 	Pause circle	دائرة إيقاف مؤقت
 	Pause media	إيقاف الوسائط مؤقتاً
@@ -3489,6 +3536,8 @@
 	Pictures, sound and video	الصور والصوت والفيديو
 	Picture…	صورة…
 	Pie	قطاع دائري
+	Pie and doughnut charts have no axes	المخططات الدائرية والحلقية لا تحتوي على محاور
+	Pie chart	مخطط دائري
 	Pin	دبوس
 	Pink	وردي
 	Pixels	بكسل
@@ -3496,10 +3545,15 @@
 	Place a question prompt	وضع نص سؤال
 	Place on phones	الموضع على الهواتف
 	Place the button icon to the left or right of its label.	وضع أيقونة الزر إلى يسار تسميته أو يمينها.
+	Place the legend above the plot area.	وضع وسيلة الإيضاح أعلى منطقة الرسم.
+	Place the legend below the plot area.	وضع وسيلة الإيضاح أسفل منطقة الرسم.
+	Place the legend on the left of the plot area.	وضع وسيلة الإيضاح يسار منطقة الرسم.
+	Place the legend on the right of the plot area.	وضع وسيلة الإيضاح يمين منطقة الرسم.
 	Place the selected icon inside a circular badge.	وضع الأيقونة المحددة داخل شارة دائرية.
 	Place the selected icon inside a rounded square badge.	وضع الأيقونة المحددة داخل شارة مربعة مستديرة الزوايا.
 	Place the selected icon inside a square badge.	وضع الأيقونة المحددة داخل شارة مربعة.
 	Placeholder	نص توضيحي
+	Placeholder mismatch	عناصر نائبة غير متطابقة
 	Places	أماكن
 	Places using this file	الأماكن التي تستخدم هذا الملف
 	Plain	بدون تنسيق
@@ -3564,6 +3618,7 @@
 	Predefined process	عملية معرّفة مسبقاً
 	Preferences	التفضيلات
 	Preferences…	التفضيلات…
+	Prefix	بادئة
 	Preparation	تجهيز
 	Preparing…	جارٍ التجهيز…
 	Preserve	الاحتفاظ
@@ -3620,7 +3675,6 @@
 	Pulse	نبض
 	Punched tape	شريط مثقّب
 	Push	دفع
-	Put a translated XLIFF or CSV file back.	إعادة ملف XLIFF أو CSV مترجم.
 	Put every panel back where it starts.	أعد كل لوحة إلى مكانها الأصلي.
 	Put the question text and the answers back in their places	إعادة نص السؤال والإجابات إلى مواضعها
 	Put the selected layout back to the built-in design.	أعد التخطيط المحدد إلى التصميم المدمج.
@@ -3660,6 +3714,10 @@
 	Quiz	اختبار
 	Quiz of a results slide	اختبار شريحة نتائج
 	Quiz result	نتيجة الاختبار
+	Quiz result: held ({status})	نتيجة الاختبار: معلّقة ({status})
+	Quiz result: waiting	نتيجة الاختبار: قيد الانتظار
+	Quiz result: {status}	نتيجة الاختبار: {status}
+	Quiz score reports right away; pass or fail waits until all rules are met.	تُبلّغ درجة الاختبار فوراً؛ أما النجاح أو الرسوب فينتظر حتى تتحقق جميع القواعد.
 	Quiz settings	إعدادات الاختبار
 	Quiz settings…	إعدادات الاختبار…
 	Quizzes with their own results slide	اختبارات لها شريحة نتائج خاصة
@@ -3741,7 +3799,6 @@
 	Remove answer	إزالة الإجابة
 	Remove bank slide	إزالة شريحة البنك
 	Remove button behaviour	إزالة سلوك الزر
-	Remove category	إزالة الفئة
 	Remove character formatting from the selected text while keeping links.	إزالة تنسيق الأحرف من النص المحدد مع الاحتفاظ بالروابط.
 	Remove choice	إزالة الخيار
 	Remove closed captions from this clip.	أزل الشرح النصي من هذا المقطع.
@@ -3770,7 +3827,6 @@
 	Remove question	إزالة السؤال
 	Remove region	إزالة المنطقة
 	Remove resource	إزالة المورد
-	Remove series	إزالة السلسلة
 	Remove split point	إزالة نقطة التقسيم
 	Remove style	إزالة النمط
 	Remove tab stop	إزالة موضع الجدولة
@@ -3786,7 +3842,6 @@
 	Remove this colour	إزالة هذا اللون
 	Remove this emphasis	إزالة هذا التوكيد
 	Remove this guide	إزالة خط الإرشاد هذا
-	Remove this language and its translations?	أتريد إزالة هذه اللغة وترجماتها؟
 	Remove unused translations	إزالة الترجمات غير المستخدمة
 	Remove voice files	إزالة ملفات الصوت
 	Remove word	إزالة الكلمة
@@ -3832,6 +3887,7 @@
 	Replace captions	استبدال الشرح النصي
 	Replace colour	استبدال اللون
 	Replace file…	استبدال الملف…
+	Replace grid	استبدال الشبكة
 	Replace image…	استبدال الصورة…
 	Replace it	استبدالها
 	Replace layers	استبدال الطبقات
@@ -3843,6 +3899,7 @@
 	Replace video…	استبدال الفيديو…
 	Replace with Picture…	الاستبدال بصورة…
 	Replace with picture	الاستبدال بصورة
+	Replace with single condition	استبدال بشرط واحد
 	Replace {layers} with this layout? Their current content is replaced. You can undo this.	هل تريد استبدال {layers} بهذا التخطيط؟ سيتم استبدال محتواها الحالي. يمكنك التراجع عن ذلك.
 	Replace {name}?	أتريد استبدال {name}؟
 	Replaced with picture; custom state text or fill formatting could not be kept.	تم الاستبدال بصورة؛ لم يُحتفظ بتنسيق النص أو التعبئة للحالات المخصصة.
@@ -3869,7 +3926,7 @@
 	Report a bug or problem with CourseCraft.	الإبلاغ عن خطأ أو مشكلة في CourseCraft.
 	Report a problem	الإبلاغ عن مشكلة
 	Report a problem…	الإبلاغ عن مشكلة…
-	Report completion to the LMS when all selected options are met.	إبلاغ LMS بالإكمال عند تحقق كل الخيارات المحددة.
+	Report completion to the LMS only when every selected option is met.	الإبلاغ عن الإكمال إلى LMS فقط عند تحقق كل خيار محدد.
 	Report completion to the LMS when any selected option is met.	الإبلاغ عن الإكمال إلى LMS عند تحقق أي خيار محدد.
 	Report status as	الإبلاغ عن الحالة كـ
 	Reporting to an LMS	إرسال التقارير إلى LMS
@@ -3897,6 +3954,7 @@
 	Reset size and position	إعادة تعيين الحجم والموضع
 	Reset slide	إعادة تعيين الشريحة
 	Reset slide to master	إعادة تعيين الشريحة إلى الشريحة الرئيسية
+	Reset text colour	إعادة تعيين لون النص
 	Reset the default shape.	تمت إعادة تعيين الشكل الافتراضي.
 	Reset the slide canvas zoom to 100%.	إعادة تكبير مساحة رسم الشريحة إلى 100%.
 	Reset the theme colours, fonts and player bar to the defaults?	هل تريد إعادة تعيين ألوان السمة والخطوط وشريط المشغّل إلى الافتراضيات؟
@@ -3997,6 +4055,7 @@
 	Round same side	مستطيل مستدير من نفس الجانب
 	Round single corner	مستطيل بزاوية مستديرة
 	Round to decimals	تقريب إلى منازل عشرية
+	Round values to whole numbers with thousands separators.	تقريب القيم إلى أعداد صحيحة مع فواصل الآلاف.
 	Round {round}	الجولة {round}
 	Round {variable} to a whole number	تقريب {variable} إلى عدد صحيح
 	Round {variable} to {value} decimals	تقريب {variable} إلى {value} منازل عشرية
@@ -4151,7 +4210,7 @@
 	Select a button to give it a border	اختر زراً لإضافة حدود له
 	Select a cell in a table with at least two columns	اختر خلية في جدول يحتوي على عمودين على الأقل
 	Select a cell in a table with at least two rows	اختر خلية في جدول يحتوي على صفّين على الأقل
-	Select a chart to change its data and look	اختر مخططاً لتغيير بياناته ومظهره
+	Select a chart to change its settings	اختر مخططاً لتغيير إعداداته
 	Select a clip first	اختر مقطعاً أولاً
 	Select a clip on this timeline first	اختر مقطعاً على هذا الخط الزمني أولاً
 	Select a copy of a component to see what it follows	اختر نسخة من مكوّن لترى ما تتبعه
@@ -4291,7 +4350,8 @@
 	Sepia	سيبيا
 	Sequence	تسلسل
 	Sequential access	وصول متسلسل
-	Series {number}	السلسلة {number}
+	Series colours	ألوان السلاسل
+	Series {n}	السلسلة {n}
 	Set Lottie playback	ضبط تشغيل Lottie
 	Set Markers to at least {n}, or the learner can never mark every correct area.	اضبط «العلامات» على {n} على الأقل، وإلا فلن يتمكن المتعلّم من تحديد كل منطقة صحيحة.
 	Set an answer picture	ضبط صورة إجابة
@@ -4305,9 +4365,9 @@
 	Set button border	ضبط حدود الزر
 	Set captions	ضبط الشرح النصي
 	Set case sensitive	ضبط حساسية حالة الأحرف
-	Set chart data	ضبط بيانات المخطط
-	Set chart options	ضبط خيارات المخطط
-	Set chart series	ضبط سلاسل المخطط
+	Set chart data	تعيين بيانات المخطط
+	Set chart options	تعيين خيارات المخطط
+	Set chart series color	تعيين لون سلسلة المخطط
 	Set comment status	ضبط حالة التعليق
 	Set default shape	تعيين الشكل الافتراضي
 	Set drag	ضبط السحب
@@ -4448,6 +4508,7 @@
 	Shift	Shift
 	Short answer	إجابة قصيرة
 	Short reflection	انعكاس قصير
+	Shorten labels that are too long before applying	قصّر التسميات الطويلة جداً قبل التطبيق
 	Shorten the text to fit the character limit	اختصر النص ليناسب الحد الأقصى للأحرف
 	Shorter	أقصر
 	Show	إظهار
@@ -4463,6 +4524,7 @@
 	Show all lines	إظهار كل الخطوط
 	Show as	عرض كـ
 	Show comments	إظهار التعليقات
+	Show each data value on the chart.	إظهار قيمة كل نقطة بيانات في المخطط.
 	Show findings	إظهار الملاحظات
 	Show grid	إظهار الشبكة
 	Show group (editor and player)	إظهار المجموعة (المحرر والمشغّل)
@@ -4477,7 +4539,6 @@
 	Show layer {layer} and hide the other layers	إظهار الطبقة {layer} وإخفاء الطبقات الأخرى
 	Show layer {layer} and keep the other layers	إظهار الطبقة {layer} وإبقاء الطبقات الأخرى
 	Show objects off the slide	إظهار العناصر خارج الشريحة
-	Show on the canvas	الإظهار على مساحة الرسم
 	Show only the wrong answers	إظهار الإجابات الخاطئة فقط
 	Show only those needing attention	إظهار ما يحتاج إلى انتباه فقط
 	Show or hide draggable alignment guides.	إظهار خطوط إرشاد المحاذاة القابلة للسحب أو إخفاؤها.
@@ -4500,6 +4561,7 @@
 	Show the correct answers	إظهار الإجابات الصحيحة
 	Show the player bar	إظهار شريط المشغّل
 	Show the slide in the source file, then import it again.	أظهر الشريحة في الملف المصدر، ثم استوردها مجدداً.
+	Show two decimal places with thousands separators.	إظهار خانتين عشريتين مع فواصل الآلاف.
 	Show value	إظهار القيمة
 	Show warnings	إظهار التحذيرات
 	Show while this layer shows	إظهار أثناء عرض هذه الطبقة
@@ -4536,7 +4598,8 @@
 	Skipped {n} images that changed or no longer exist.	تم تخطي {n} صور تغيّرت أو لم تعد موجودة.
 	Skipped {skipped} files (reached the {max} state limit).	تم تخطي {skipped} ملفات (تم الوصول للحد الأقصى البالغ {max} حالة).
 	Slate	رمادي صخري
-	Slices of the first series, to show parts of a whole.	شرائح السلسلة الأولى، لإظهار أجزاء الكل.
+	Slice colours	ألوان الأجزاء
+	Slice {n}	الجزء {n}
 	Slide	شريحة
 	Slide Base	الطبقة الأساسية للشريحة
 	Slide Layer	طبقة الشريحة
@@ -4603,6 +4666,8 @@
 	Slides panel	لوحة الشرائح
 	Slides that are not in the menu: {n}	الشرائح غير الموجودة في القائمة: {n}
 	Slides viewed	الشرائح المعروضة
+	Slides viewed: not counted in this preview	الشرائح المعروضة: لا تُحتسب في هذه المعاينة
+	Slides viewed: {visited} of {needed}	الشرائح المعروضة: {visited} من {needed}
 	Small caps	أحرف كبيرة مصغّرة
 	Small changes to the course's theme.	تعديلات بسيطة على سمة الدورة.
 	Small download; rough word times that the helper then sharpens.	تنزيل صغير؛ يعطي أوقات كلمات تقريبية يدقّقها المساعد لاحقاً.
@@ -4649,6 +4714,7 @@
 	Sound action button	زر الصوت
 	Sounds whose channels carry the same signal become mono	تتحول الأصوات التي تحمل قنواتها نفس الإشارة إلى صوت أحادي
 	Source	المصدر
+	Source changed	تغيّر النص الأصلي
 	Source document	المستند المصدر
 	Source scenes	المشاهد الأصلية
 	Source variable cannot be empty	لا يمكن أن يكون المتغير المصدر فارغاً
@@ -4691,6 +4757,8 @@
 	Src	المصدر
 	Stack	تكديس
 	Stacked	مكدّس
+	Stacked bar chart	مخطط شريطي مكدّس
+	Stacked column chart	مخطط عمودي مكدّس
 	Standard	قياسي
 	Standard colours	الألوان القياسية
 	Standard layer	طبقة عادية
@@ -4777,6 +4845,7 @@
 	Subscript	نص منخفض
 	Subtle	هادئ
 	Subtract (-)	طرح (-)
+	Suffix	لاحقة
 	Suggest	اقتراح
 	Suggest Alt Text	اقتراح نص بديل
 	Suggest a Feature…	اقتراح ميزة…
@@ -4803,6 +4872,7 @@
 	Swipe navigation is turned off.	التنقل بالسحب متوقف.
 	Swipe to navigate	السحب للتنقل
 	Switch between three panels.	التبديل بين ثلاث لوحات.
+	Switch the selected chart between column, bar, line, pie and doughnut.	التبديل بين المخطط العمودي والشريطي والخطي والدائري والحلقي.
 	Switch to Feedback Layouts view to edit feedback layer layouts.	التبديل إلى عرض تخطيطات التغذية الراجعة لتحرير تخطيطات طبقات التغذية الراجعة.
 	Switch to Feedback Layouts view to edit question feedback layers.	التبديل إلى عرض تخطيطات التغذية الراجعة لتحرير طبقات التغذية الراجعة للأسئلة.
 	Switch to Feedback Layouts view to edit quiz feedback layers.	التبديل إلى عرض تخطيطات التغذية الراجعة لتحرير طبقات التغذية الراجعة للاختبار.
@@ -4837,7 +4907,6 @@
 	Tablet (Portrait)	الجهاز اللوحي (عمودي)
 	Tabs	التبويبات
 	Tabs, accordions, flip cards and more, built from layers and triggers.	تبويبات وقوائم قابلة للطي وبطاقات قابلة للقلب والمزيد، مبنية من الطبقات والمحفّزات.
-	Take a colour from the theme	أخذ لون من السمة
 	Take: {time}	التسجيل: {time}
 	Taken off the quiz score for a wrong answer. The score never goes below zero.	تُخصم من درجة الاختبار عند الإجابة الخاطئة. لا تنزل الدرجة عن الصفر أبداً.
 	Takes effect the next time CourseCraft starts. Try OpenGL if the window flickers.	يسري المفعول في المرة القادمة التي يعمل فيها CourseCraft. جرّب OpenGL إذا ومضت النافذة.
@@ -4935,6 +5004,10 @@
 	The button	الزر
 	The button has no border	الزر بلا حدود
 	The caption file for this clip is missing.	ملف الشرح النصي لهذا المقطع مفقود.
+	The cells marked in red are not numbers. Leave a cell blank for a gap.	الخلايا المعلّمة بالأحمر ليست أرقاماً. اترك الخلية فارغة لترك فجوة.
+	The chart data grid was closed because the chart is no longer there.	أُغلقت شبكة بيانات المخطط لأن المخطط لم يعد موجوداً.
+	The chart data grid was closed because the course changed.	أُغلقت شبكة بيانات المخطط لأن الدورة تغيّرت.
+	The chart data grid was closed because the course was closed.	أُغلقت شبكة بيانات المخطط لأن الدورة أُغلقت.
 	The clip's first captions are in this language, the course's own.	الشرح النصي الأول للمقطع بهذه اللغة، وهي لغة الدورة نفسها.
 	The clipboard has nothing of this kind	لا تحتوي الحافظة على شيء من هذا النوع
 	The clipboard holds text only, so it has no formatting	تحتوي الحافظة على نص فقط، لذا لا يوجد تنسيق
@@ -4958,7 +5031,6 @@
 	The course itself is not changed.	لن تتغير الدورة نفسها.
 	The course language code, such as en or it-IT.	رمز لغة الدورة، مثل ar أو en أو it-IT.
 	The course opens on the slide they were on.	تُفتح الدورة على الشريحة التي كانوا عليها.
-	The course text as XLIFF or CSV for a translator.	نص الدورة بصيغة XLIFF أو CSV لمترجم.
 	The course title.	عنوان الدورة.
 	The course's colours are the pack's own. A variant keeps the colours the course has when you add it.	ألوان الدورة هي ألوان الحزمة نفسها. تحتفظ كل تنويعة بالألوان التي كانت للدورة عند إضافتها.
 	The course's embedded fonts.	الخطوط المضمّنة في الدورة.
@@ -4992,6 +5064,7 @@
 	The image couldn't be prepared.	تعذّر تجهيز الصورة.
 	The image couldn't be read.	تعذّرت قراءة الصورة.
 	The image file is missing.	ملف الصورة مفقود.
+	The labels marked in red are too long. Shorten them before applying.	التسميات المعلّمة بالأحمر طويلة جداً. قصّرها قبل التطبيق.
 	The language the canvas and Preview show	اللغة التي تعرضها مساحة الرسم و«معاينة»
 	The learner gives a whole number from 0, typed or changed with plus and minus buttons	يعطي المتعلّم عدداً صحيحاً بدءاً من 0، يُكتب أو يُغيَّر بزرَّي الزائد والناقص
 	The learner passes with this many points. The passing score in percent is then not used.	ينجح المتعلّم بهذا العدد من النقاط. عندئذ لا تُستخدم درجة النجاح بالنسبة المئوية.
@@ -5006,7 +5079,6 @@
 	The licence for {family} requires the full font.	يتطلب ترخيص {family} تضمين الخط بالكامل.
 	The list of slides, with Resources and Glossary beside it.	قائمة الشرائح، وبجانبها «الموارد» و«المسرد».
 	The main file changed	تغيّر الملف الرئيسي
-	The main language is {language}. Learners choose among the languages of the course. A text without a translation shows the main language.	اللغة الرئيسية هي {language}. يختار المتعلّمون من بين لغات الدورة. النص الذي لا ترجمة له يُعرض باللغة الرئيسية.
 	The menu shows the slides, but none can be opened from it.	تعرض القائمة الشرائح، لكن لا يمكن فتح أي شريحة منها.
 	The menu shows these entries in this order. The slides still play in the order of the scenes.	تعرض القائمة هذه الإدخالات بهذا الترتيب. وتظل الشرائح تُشغَّل بترتيب المشاهد.
 	The menu stays open at the left and the slide sits beside it. The bar has no menu button. Phones and small windows use the classic layout.	تبقى القائمة مفتوحة على اليسار وتظهر الشريحة بجانبها، دون زر قائمة في الشريط. وتستخدم الهواتف والنوافذ الصغيرة التخطيط الكلاسيكي.
@@ -5093,6 +5165,7 @@
 	Theme colour	لون السمة
 	Theme colours	ألوان السمة
 	Theme colours…	ألوان السمة…
+	Theme default	افتراضي السمة
 	Theme pack	حزمة سمات
 	Theme pack (*.cctheme)	حزمة سمات (*.cctheme)
 	Theme pack applied: {name}	تم تطبيق حزمة السمات: {name}
@@ -5133,10 +5206,8 @@
 	This course cannot be previewed because it has validation errors:	لا يمكن معاينة هذه الدورة لأنها تحتوي على أخطاء تحقق:
 	This course has no graded questions or results slide.	لا تحتوي هذه الدورة على أسئلة مُقيّمة أو شريحة نتائج.
 	This course has no masters	لا تحتوي هذه الدورة على شرائح رئيسية
-	This course has no text to translate	لا تحتوي هذه الدورة على نص لترجمته
 	This course has no text to translate.	لا تحتوي هذه الدورة على نص لترجمته.
 	This course has no triggers yet.	ليس في هذه الدورة محفّزات بعد.
-	This course has no true/false variable.	ليس في هذه الدورة متغير صواب/خطأ.
 	This course has {n} problem to fix before publishing.	تحتوي هذه الدورة على {n} مشكلة يجب حلها قبل النشر.
 	This course has {n} problems to fix before publishing.	تحتوي هذه الدورة على {n} مشكلات يجب حلها قبل النشر.
 	This course is too large to autosave in the browser. Save to download a copy.	هذه الدورة أكبر من أن تُحفظ تلقائياً في المتصفح. احفظ لتنزيل نسخة.
@@ -5155,6 +5226,7 @@
 	This is a theme pack, not a course. Open it from Design, Themes, Open theme pack.	هذه حزمة سمات وليست دورة. افتحها من التصميم › السمات › فتح حزمة سمات.
 	This is everything that would be shared besides your text.	هذا كل ما ستتم مشاركته بخلاف نصّك.
 	This is the end of the preview	هذه نهاية المعاينة
+	This label is too long	هذه التسمية طويلة جداً
 	This language uses a script the bundled font may not draw. The translation will still be saved.	تستخدم هذه اللغة نظام كتابة قد لا يعرضه الخط المدمج، لكن الترجمة ستُحفظ على أي حال.
 	This layer	هذه الطبقة
 	This layer (owner)	هذه الطبقة (المالكة)
@@ -5198,6 +5270,7 @@
 	This slide has no text to generate a question from.	لا تحتوي هذه الشريحة على نص لإنشاء سؤال منه.
 	This slide is already the start slide of its scene	هذه الشريحة هي شريحة بداية مشهدها بالفعل
 	This slide only	هذه الشريحة فقط
+	This slide requires videos to be watched before Next, but has no video objects; Next will be unlocked immediately.	تتطلب هذه الشريحة مشاهدة الفيديوهات قبل «التالي»، لكنها لا تحتوي على أي فيديو؛ سيُفتح زر «التالي» فوراً.
 	This slide's master does not exist	الشريحة الرئيسية لهذه الشريحة غير موجودة
 	This slot already uses its automatic colour	تستخدم هذه الخانة لونها التلقائي بالفعل
 	This slot requires a colour	تتطلب هذه الخانة لوناً
@@ -5220,7 +5293,6 @@
 	Three quarters	ثلاثة أرباع
 	Three sample courses to explore	ثلاث دورات تجريبية للاستكشاف
 	Three steps	ثلاث خطوات
-	Through your AI settings.	عبر إعدادات AI الخاصة بك.
 	Thumbs up	إعجاب
 	Tick at least one drag item.	حدّد عنصر سحب واحداً على الأقل.
 	Tick at least one row with a suggestion	حدّد صفاً واحداً على الأقل يحتوي على اقتراح
@@ -5265,6 +5337,7 @@
 	Toggle italic formatting on the selected text.	تفعيل أو إلغاء الخط المائل على النص المحدد.
 	Toggle {variable}	تبديل {variable}
 	Too large to send.	أكبر من اللازم للإرسال.
+	Too long	النص طويل جداً
 	Too many bullets to sync.	عدد النقاط كبير جداً للمزامنة.
 	Too many cues (maximum {max}).	مقاطع كثيرة جداً (الحد الأقصى {max}).
 	Too many feedback files: at most {n} at once	ملفات ملاحظات كثيرة جداً: بحد أقصى {n} دفعة واحدة
@@ -5306,12 +5379,10 @@
 	Translate with AI	الترجمة باستخدام AI
 	Translate with AI…	الترجمة باستخدام AI…
 	Translation	الترجمة
-	Translation (XLIFF)…	الترجمة (XLIFF)…
 	Translation CSV (*.csv)	ملف CSV للترجمة (*.csv)
 	Translation file saved	تم حفظ ملف الترجمة
 	Translation files (*.xlf, *.xliff, *.csv)	ملفات الترجمة (*.xlf, *.xliff, *.csv)
 	Translation import report	تقرير استيراد الترجمة
-	Translations inside the course, for learners to choose from.	ترجمات داخل الدورة، ليختار المتعلّمون من بينها.
 	Transparency	شفافية
 	Trapezoid	شبه منحرف
 	Triangle	مثلث
@@ -5382,7 +5453,6 @@
 	Type at most 50 accepted answers.	اكتب 50 إجابة مقبولة على الأكثر.
 	Type cover	غلاف نصي
 	Type here	اكتب هنا
-	Type or paste the chart's names and numbers in Properties.	اكتب أسماء المخطط وأرقامه أو الصقها في «الخصائص».
 	Type some text first.	اكتب بعض النص أولاً.
 	Type the words to speak	اكتب الكلام المراد نطقه
 	Type the words to speak first	اكتب الكلام المراد نطقه أولاً
@@ -5407,6 +5477,7 @@
 	Units	الوحدات
 	Unknown	غير معروف
 	Unknown effect	تأثير غير معروف
+	Unknown id	معرّف غير معروف
 	Unknown reviewer	مراجع غير معروف
 	Unlimited	غير محدود
 	Unlink	إلغاء الربط
@@ -5422,6 +5493,7 @@
 	Unlock the object to delete it	ألغِ قفل العنصر لحذفه
 	Unreachable: nothing leads to this slide	لا يمكن الوصول إليها: لا يوجد ما يؤدي إلى هذه الشريحة
 	Unsaved courses are kept in this browser, on this computer, until you save them or delete them here.	تُخزَّن الدورات غير المحفوظة في هذا المتصفح، على هذا الحاسوب، إلى أن تحفظها أو تحذفها هنا.
+	Unsupported script	نظام كتابة غير مدعوم
 	Until end of slide	حتى نهاية الشريحة
 	Until slide end	حتى نهاية الشريحة
 	Untitled slide	شريحة بدون عنوان
@@ -5453,7 +5525,6 @@
 	Upload the folder to any web server. Results are not reported to an LMS.	ارفع المجلد إلى أي خادم ويب. لا تُرسل النتائج إلى LMS.
 	Upload this zip to your LMS as a new course.	ارفع ملف zip هذا إلى منصة LMS لديك كدورة جديدة.
 	Upload this zip to your LMS, or host it and launch it with your LRS details.	ارفع ملف zip هذا إلى منصة LMS، أو استضفه وشغّله ببيانات LRS لديك.
-	Upright bars, to compare amounts.	أعمدة رأسية، لمقارنة الكميات.
 	Use	استخدام
 	Use #RRGGBB	استخدم #RRGGBB
 	Use CPU for speech models	استخدام المعالج CPU لنماذج الكلام
@@ -5508,9 +5579,15 @@
 	VAlign	محاذاة عمودية
 	VP9 (WebM)	VP9 (WebM)
 	Value	القيمة
+	Value Labels	تسميات القيم
+	Value axis	محور القيم
+	Value labels	تسميات القيم
 	Value of category {category}, series {series}	قيمة الفئة {category}، السلسلة {series}
 	Variable	متغير
 	Variable changes	يتغير المتغير
+	Variable condition	شرط المتغير
+	Variable condition: met	شرط المتغير: متحقق
+	Variable condition: not met	شرط المتغير: غير متحقق
 	Variable name cannot be empty	لا يمكن أن يكون اسم المتغير فارغاً
 	Variable name must be 128 characters or fewer	يجب أن يكون اسم المتغير 128 حرفاً أو أقل
 	Variable {name}	المتغير {name}
@@ -5603,6 +5680,7 @@
 	Web objects on “{name}”	عناصر الويب في «{name}»
 	Web object…	عنصر ويب…
 	Web packages do not report completion to an LMS.	حزم الويب لا ترسل الإكمال إلى منصة LMS.
+	Web videos (YouTube or Vimeo) cannot be tracked by When videos are watched and will not hold Next.	لا يمكن تتبّع فيديوهات الويب (YouTube أو Vimeo) عبر «عند مشاهدة الفيديوهات» ولن تُبقي زر «التالي» مقفلاً.
 	WebP	WebP
 	WebP keeps transparency	WebP يحافظ على الشفافية
 	Webcam recording needs the desktop app	يتطلب تسجيل كاميرا الويب تطبيق سطح المكتب
@@ -5624,6 +5702,8 @@
 	When	عندما
 	When a learner comes back	عند عودة المتعلّم
 	When a variable is true	عندما يكون متغير صحيحاً
+	When all rules are met	عند تحقق جميع القواعد
+	When any rule is met	عند تحقق أي قاعدة
 	When clicked or triggered	عند النقر أو عبر محفّز
 	When its timeline ends	عند انتهاء خطها الزمني
 	When off, any marker inside a correct area counts as correct.	عند الإيقاف، تُعدّ أي علامة داخل منطقة صحيحة إجابة صحيحة.
@@ -5633,7 +5713,7 @@
 	When the course counts as complete is set where you publish it.	يُضبط شرط إكمال الدورة من نافذة النشر.
 	When the preview opens	عند فتح المعاينة
 	When the timeline ends	عند انتهاء الخط الزمني
-	When the videos have played	عند انتهاء تشغيل مقاطع الفيديو
+	When videos are watched	عند مشاهدة الفيديوهات
 	When {event}	عندما {event}
 	When {event}.	عندما {event}.
 	Where the course goes when this feedback has finished	إلى أين تنتقل الدورة عند انتهاء هذه التغذية الراجعة
@@ -5780,6 +5860,7 @@
 	choice_text_box_{choice}	choice_text_box_{choice}
 	choice_text_{cid}	choice_text_{cid}
 	comment status	حالة التعليق
+	completed	مكتمل
 	completion status	حالة الإكمال
 	condition join	رابط الشرط
 	contains	يحتوي على
@@ -5803,6 +5884,7 @@
 	equals (ignore case)	يساوي (تجاهل حالة الأحرف)
 	exceeds limit	يتجاوز الحد
 	f-{launch_seq}	f-{launch_seq}
+	failed	راسب
 	false	خطأ
 	font weight	سماكة الخط
 	from the neighbouring cell	من الخلية المجاورة
@@ -5820,6 +5902,7 @@
 	i. ii. iii.	i. ii. iii.
 	in progress	قيد التقدم
 	in use	قيد الاستخدام
+	incomplete	غير مكتمل
 	is	يساوي
 	is empty	فارغ
 	is not	لا يساوي
@@ -5845,6 +5928,7 @@
 	not ({condition})	عدم تحقق ({condition})
 	not attempted	دون محاولة
 	not decided	غير محدد
+	not met	غير متحقق
 	not reported	لم يُبلّغ عنه
 	numeric_condition_{idx}	numeric_condition_{idx}
 	object position	موضع العنصر
@@ -5853,6 +5937,7 @@
 	option{n}	option{n}
 	pair_left_{pair_id}	pair_left_{pair_id}
 	pair_right_{pair_id}	pair_right_{pair_id}
+	passed	ناجح
 	previous slide	الشريحة السابقة
 	progress body	محتوى التقدم
 	question bank	بنك الأسئلة
@@ -5918,6 +6003,7 @@
 	true	صح
 	video_editor_thumb_{idx}_{ms}	video_editor_thumb_{idx}_{ms}
 	visited	تمت زيارته
+	waiting	قيد الانتظار
 	web/<name>	web/<name>
 	word_bank_distractor_{idx}	word_bank_distractor_{idx}
 	xAPI (Tin Can)	xAPI (Tin Can)
@@ -6169,6 +6255,7 @@
 	{variable} is empty	{variable} فارغ
 	{variable} starts with (ignore case) {value}	{variable} يبدأ بـ (مع تجاهل حالة الأحرف) {value}
 	{variable} starts with {value}	{variable} يبدأ بـ {value}
+	{visited}/{required} slides	{visited}/{required} شريحة
 	{weight} px	{weight} px
 	{what}; clip length unknown	{what}؛ مدة المقطع غير معروفة
 	{what}; clip length {length}	{what}؛ مدة المقطع {length}
@@ -6197,10 +6284,11 @@
 @id	button.set_icon	تنسيق أيقونة الزر
 @id	button.set_outline	ضبط حدود الزر
 @id	certificate.insert	شريحة شهادة
+@id	chart.insert	إدراج مخطط
 @id	chart.paste	لصق بيانات المخطط
-@id	chart.set_data	ضبط بيانات المخطط
-@id	chart.set_options	ضبط خيارات المخطط
-@id	chart.set_series	ضبط سلاسل المخطط
+@id	chart.set_data	تعيين بيانات المخطط
+@id	chart.set_options	تعيين خيارات المخطط
+@id	chart.set_series_color	تعيين لون سلسلة المخطط
 @id	comment.add	إضافة تعليق
 @id	comment.delete	حذف التعليق
 @id	comment.reply	الرد على التعليق
@@ -6531,6 +6619,7 @@
 @msg	"{category}" is not an icon category	"{category}" ليست فئة أيقونات
 @msg	"{layout}" is not a layout	"{layout}" ليس تخطيطاً
 @msg	"{name}" is not in the icon library	"{name}" غير موجود في مكتبة الأيقونات
+@msg	Charts can't be placed on a slide master.	لا يمكن وضع المخططات على الشريحة الرئيسية.
 @msg	`{key}` is too long	`{key}` طويل جداً
 @msg	`{key}` must be a colour like #RRGGBB	يجب أن يكون `{key}` لوناً بصيغة #RRGGBB
 @msg	`{key}` must be a finite number	يجب أن يكون `{key}` رقماً محدوداً
@@ -6723,4 +6812,4 @@ timeline target	this layer	الخط الزمني لهذه الطبقة
 timeline target	timeline	الخط الزمني
 verb	Format	تنسيق
 verb	Open…	فتح…
-# end-of-catalog 6712
+# end-of-catalog 6801

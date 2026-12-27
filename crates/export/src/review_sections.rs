@@ -38,8 +38,6 @@ struct Sink {
     lines: Vec<String>,
     left: usize,
     cut: bool,
-    /// Chart numbers are written with a decimal comma.
-    comma: bool,
 }
 
 impl Sink {
@@ -213,7 +211,6 @@ pub(crate) fn review_sections(
         lines: Vec::new(),
         left: budget,
         cut: false,
-        comma: coursecraft_course::language_uses_decimal_comma(course.slides_language()),
     };
     let mut out: Vec<ReviewSection> = Vec::new();
     let mut close = |title: &str, sink: &mut Sink| {
@@ -507,7 +504,6 @@ fn numeric_words(answer: &coursecraft_course::NumericAnswer) -> String {
 /// A layer several answers share is read once.
 fn feedback_lines(slide: &Slide, question: &Question, sink: &mut Sink) {
     let mut layers: HashMap<&str, String> = HashMap::new();
-    let comma = sink.comma;
     let mut add = |sink: &mut Sink, label: &[&str], id: &str| {
         if !sink.room() {
             return;
@@ -521,7 +517,7 @@ fn feedback_lines(slide: &Slide, question: &Question, sink: &mut Sink) {
                     .objects
                     .iter()
                     .filter(|o| !matches!(o.kind, ObjectKind::Button { .. }))
-                    .flat_map(|object| crate::pages::object_texts(object, comma)),
+                    .flat_map(crate::pages::object_texts),
                 " / ",
                 sink.left.saturating_add(1),
             )

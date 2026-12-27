@@ -25,6 +25,7 @@
 	"{family}" is used by text in this course. Removing it leaves that text in Inter. Remove it anyway?	"{family}" ఫాంట్‌ను ఈ కోర్సులోని టెక్స్ట్ వాడుతోంది. దీన్ని తీసివేస్తే ఆ టెక్స్ట్ Inter లో కనిపిస్తుంది. అయినా తీసివేయాలా?
 	"{t}"	"{t}"
 	# Safety\n## Welcome\n- Keep exits clear\n- Know the alarm sound\n> Point at the nearest exit.\n## Quiz\n? What do you do when the alarm sounds?\n[x] Leave by the nearest exit\n[ ] Wait for an email	# భద్రత\n## స్వాగతం\n- బయటకు వెళ్లే దారులను ఖాళీగా ఉంచండి\n- అలారం శబ్దాన్ని గుర్తుపట్టండి\n> దగ్గర్లోని ఎగ్జిట్ వైపు చూపించండి.\n## క్విజ్\n? అలారం మోగినప్పుడు ఏం చేయాలి?\n[x] దగ్గర్లోని ఎగ్జిట్ ద్వారా బయటకు వెళ్లండి\n[ ] ఇమెయిల్ కోసం వేచి ఉండండి
+	% of slides	% స్లైడ్‌లు
 	%Course.SlideNumber%	%Course.SlideNumber%
 	%Course.SlideNumber% / %Course.TotalSlides%	%Course.SlideNumber% / %Course.TotalSlides%
 	%name% references are read aloud literally, because speech is made once.	వాయిస్ ఒకేసారి తయారవుతుంది కాబట్టి %name% రిఫరెన్స్‌లను ఉన్నది ఉన్నట్టుగానే చదువుతుంది.
@@ -38,6 +39,7 @@
 	(a) (b) (c)	(a) (b) (c)
 	(i) (ii) (iii)	(i) (ii) (iii)
 	(none)	(ఏదీ లేదు)
+	({needed} of {total} slides)	({total} లో {needed} స్లైడ్‌లు)
 	+ Add	+ జోడించు
 	+ Add answer	+ జవాబు జోడించు
 	+ Add choice	+ ఎంపిక జోడించు
@@ -127,11 +129,11 @@
 	A calm look for long courses. 	పొడవైన కోర్సుల కోసం ప్రశాంతమైన లుక్. 
 	A calm look for short courses.	చిన్న కోర్సులకు ప్రశాంతమైన రూపం.
 	A caption file with this name is already beside the video. Exporting replaces it.	ఈ పేరుతో ఒక క్యాప్షన్ ఫైల్ ఇప్పటికే వీడియో పక్కన ఉంది. ఎక్స్‌పోర్ట్ చేస్తే అది భర్తీ అవుతుంది.
-	A chart can have at most 100 categories	ఒక చార్ట్‌లో గరిష్ఠంగా 100 వర్గాలు ఉండవచ్చు
-	A chart can have at most 12 series	ఒక చార్ట్‌లో గరిష్ఠంగా 12 సిరీస్‌లు ఉండవచ్చు
 	A chart draws no glow.	చార్ట్ మెరుపును గీయదు.
 	A chart draws no shadow or glow	చార్ట్ నీడనూ మెరుపునూ గీయదు
 	A chart draws no shadow.	చార్ట్ నీడను గీయదు.
+	A chart must have at least one category	చార్ట్‌లో కనీసం ఒక కేటగిరీ ఉండాలి
+	A chart must have at least one series	చార్ట్‌లో కనీసం ఒక సిరీస్ ఉండాలి
 	A click trigger on a video turns off its built-in click-to-pause. Use Play/pause media to keep it.	వీడియోపై క్లిక్ ట్రిగ్గర్ పెడితే దాని బిల్ట్-ఇన్ క్లిక్ చేస్తే పాజ్ ఆగిపోతుంది. అది ఉంచడానికి మీడియా ప్లే/పాజ్ చేయి వాడండి.
 	A colour, gradient or picture over the background and under every object	నేపథ్యం పైన, ప్రతి ఆబ్జెక్ట్ కింద ఒక రంగు, గ్రేడియంట్ లేదా చిత్రం
 	A component cannot be placed in itself	ఒక కాంపోనెంట్‌ను దానిలోనే ఉంచలేరు
@@ -169,7 +171,6 @@
 	A picture area paired with a text column.	చిత్రం ప్రాంతంతో పాటు టెక్స్ట్ కాలమ్.
 	A picture is not shown for an answer drawn by an object on the slide. Reset the layout to add one.	స్లైడ్‌లోని ఆబ్జెక్ట్ చూపే జవాబుకు చిత్రం చూపం. చిత్రం జోడించడానికి లేఅవుట్ రీసెట్ చేయండి.
 	A picture with a frame has no shadow inside	ఫ్రేమ్ ఉన్న చిత్రానికి లోపలి నీడ ఉండదు
-	A pie shows the first series. Its slices take theme colours.	పై చార్ట్ మొదటి సిరీస్‌ను చూపుతుంది. దాని ముక్కలు థీమ్ రంగులను తీసుకుంటాయి.
 	A playful look: triangles and slanted fields in three bright colours on white.	ఉల్లాసమైన లుక్: తెలుపుపై మూడు బ్రైట్ రంగుల్లో త్రిభుజాలు, వాలు భాగాలు.
 	A pre-styled multiple-choice question slide.	ముందే స్టైల్ చేసిన మల్టిపుల్ చాయిస్ ప్రశ్న స్లైడ్.
 	A quiz	ఒక క్విజ్
@@ -189,7 +190,6 @@
 	A title bar above two side-by-side content areas.	పైన టైటిల్ బార్, కింద పక్కపక్కన రెండు కంటెంట్ ప్రాంతాలు.
 	A tour of media, layers, motion and six question types	మీడియా, లేయర్‌లు, మోషన్, ఆరు ప్రశ్న రకాల టూర్
 	A value	ఒక విలువ
-	A variable is true	ఒక వేరియబుల్ ట్రూగా ఉంది
 	A vector graphic is moved and resized by its frame	వెక్టర్ గ్రాఫిక్‌ను దాని ఫ్రేమ్‌తో కదిలిస్తారు, సైజ్ మారుస్తారు
 	A whole number, both ends included, picked each time the trigger runs	ట్రిగ్గర్ రన్ అయిన ప్రతిసారీ ఎంచుకునే పూర్ణ సంఖ్య, రెండు చివరలతో సహా
 	A window with a size	ఒక పరిమాణం గల విండో
@@ -261,10 +261,7 @@
 	Add Try Again layer	మళ్లీ ప్రయత్నించండి లేయర్ జోడించు
 	Add a button	బటన్ జోడించు
 	Add a button to the last slide that completes the course	కోర్సు పూర్తి చేసే బటన్‌ను చివరి స్లైడ్‌లో జోడించు
-	Add a chart with horizontal bars, for long category names.	పొడవైన వర్గ పేర్ల కోసం, అడ్డు బార్‌లు గల చార్ట్ జోడించండి.
-	Add a chart with upright bars to compare categories.	వర్గాలను పోల్చడానికి నిలువు బార్‌లు గల చార్ట్ జోడించండి.
 	Add a clickable link to open a web address or jump to a slide.	వెబ్ అడ్రస్ తెరవడానికి లేదా స్లైడ్‌కు జంప్ చేయడానికి క్లిక్ చేయగల లింక్ జోడించండి.
-	Add a column, bar, line or pie chart. Its numbers are in Properties.	కాలమ్, బార్, లైన్ లేదా పై చార్ట్ జోడించండి. దాని సంఖ్యలు ప్రాపర్టీస్‌లో ఉంటాయి.
 	Add a cue at the playhead that doesn't pause (for triggers)	ప్లేహెడ్ దగ్గర పాజ్ చేయని క్యూ జోడించు (ట్రిగ్గర్‌ల కోసం)
 	Add a cue at the playhead that pauses the video there	ప్లేహెడ్ దగ్గర వీడియోను పాజ్ చేసే క్యూ జోడించు
 	Add a fill or outline to see the glow.	మెరుపు కనిపించడానికి ఫిల్ లేదా అవుట్‌లైన్ జోడించండి.
@@ -273,10 +270,8 @@
 	Add a fill to see the glow.	మెరుపు కనిపించడానికి ఫిల్ జోడించండి.
 	Add a fill to see the shadow.	నీడ కనిపించడానికి ఫిల్ జోడించండి.
 	Add a heading	శీర్షిక జోడించు
-	Add a language first	ముందు ఒక భాషను జోడించండి
 	Add a layer to the current slide.	ప్రస్తుత స్లైడ్‌కు లేయర్ జోడించండి.
 	Add a layout under the selected master: it draws on top of the master and holds its own placeholders.	ఎంచుకున్న మాస్టర్ కింద ఒక లేఅవుట్ జోడించండి: అది మాస్టర్ పైన కనిపిస్తుంది, దానికి సొంత ప్లేస్‌హోల్డర్లు ఉంటాయి.
-	Add a line chart to show how values change.	విలువలు ఎలా మారుతాయో చూపడానికి లైన్ చార్ట్ జోడించండి.
 	Add a link	లింక్ జోడించు
 	Add a menu entry	మెనూ ఎంట్రీ జోడించు
 	Add a motion path on the Animations tab.	యానిమేషన్‌లు ట్యాబ్‌లో మోషన్ పాత్ జోడించండి.
@@ -284,7 +279,6 @@
 	Add a picture or a video to the question slide	ప్రశ్న స్లైడ్‌కు చిత్రం లేదా వీడియో జోడించు
 	Add a picture or an audio clip to this feedback layer	ఈ ఫీడ్‌బ్యాక్ లేయర్‌కు చిత్రం లేదా ఆడియో క్లిప్ జోడించు
 	Add a picture to the course first	ముందు కోర్సుకు ఒక చిత్రం జోడించండి
-	Add a pie chart to show the parts of a whole.	మొత్తంలోని భాగాలను చూపడానికి పై చార్ట్ జోడించండి.
 	Add a player button	ప్లేయర్ బటన్ జోడించు
 	Add a question	ప్రశ్న జోడించు
 	Add a question bank, or draw questions from one.	ప్రశ్నల బ్యాంక్ జోడించండి, లేదా ఒక బ్యాంక్ నుండి ప్రశ్నలు తీసుకోండి.
@@ -315,7 +309,7 @@
 	Add at least one slide to the outline	అవుట్‌లైన్‌లో కనీసం ఒక స్లైడ్ జోడించండి
 	Add at least two terms to sort	క్రమంలో పెట్టడానికి కనీసం రెండు పదాలు జోడించండి
 	Add captions from a WebVTT or SRT file.	WebVTT లేదా SRT ఫైల్ నుండి క్యాప్షన్‌లు జోడించండి.
-	Add category	వర్గం జోడించు
+	Add category	కేటగిరీ జోడించు
 	Add colour	రంగు జోడించు
 	Add comment	కామెంట్ జోడించు
 	Add cue	క్యూ జోడించు
@@ -444,7 +438,7 @@
 	All or nothing	అన్నీ సరైతేనే
 	All reviewers	అందరు రివ్యూయర్‌లు
 	All rounds	అన్ని రౌండ్‌లు
-	All selected options are met	ఎంచుకున్న ఎంపికలన్నీ నెరవేరాయి
+	All rules required	అన్ని నియమాలు తప్పనిసరి
 	All shapes	అన్ని ఆకారాలు
 	All slides ({total})	అన్ని స్లైడ్‌లు ({total})
 	All statuses	అన్ని స్టేటస్‌లు
@@ -501,6 +495,7 @@
 	An API endpoint	API ఎండ్‌పాయింట్
 	An editorial look: serif headings, warm paper, fine rules and wide margins.	ఎడిటోరియల్ లుక్: సెరిఫ్ హెడింగ్‌లు, వెచ్చని కాగితపు రంగు, సన్నని గీతలు, విశాలమైన మార్జిన్‌లు.
 	An empty slide with no placeholders.	ప్లేస్‌హోల్డర్‌లు లేని ఖాళీ స్లైడ్.
+	An explicit Complete course trigger still reports immediately and overrides these rules.	నేరుగా పెట్టిన “కోర్సు పూర్తి చేయి” ట్రిగ్గర్ ఇప్పటికీ ఈ నియమాలను పక్కన పెట్టి వెంటనే రిపోర్ట్ చేస్తుంది.
 	An https:// address, a YouTube, Vimeo, or Google Drive link, or <iframe> embed code. Plays only in the published course (not on the editor canvas or in Preview).	ఒక https:// అడ్రస్, YouTube, Vimeo లేదా Google Drive లింక్, లేదా <iframe> ఎంబెడ్ కోడ్. ఇది పబ్లిష్ చేసిన కోర్సులో మాత్రమే ప్లే అవుతుంది (ఎడిటర్ క్యాన్వాస్‌లో లేదా ప్రివ్యూలో కాదు).
 	An object inside a scrolling panel cannot be linked	స్క్రోల్ ప్యానెల్ లోపలి ఆబ్జెక్ట్‌ను లింక్ చేయలేరు
 	An object with a 3-D look has no shadow inside	3-D రూపం గల ఆబ్జెక్ట్‌కు లోపలి నీడ ఉండదు
@@ -523,12 +518,13 @@
 	Any	ఏదైనా
 	Any choice	ఏ ఎంపికైనా
 	Any of	వీటిలో ఏదైనా
-	Any selected option is met	ఎంచుకున్న ఏదైనా ఎంపిక నెరవేరింది
+	Any rule completes	ఏదైనా నియమం పూర్తయితే చాలు
 	Any state	ఏ స్టేటైనా
 	Any state change	ఏ స్టేట్ మార్పైనా
 	Anywhere on slide	స్లైడ్‌పై ఎక్కడైనా
 	Appear	కనిపించు
 	Appearance	రూపం
+	Append a percent sign after each value.	ప్రతి విలువ తర్వాత శాతం (%) గుర్తు జోడించండి.
 	Append text	టెక్స్ట్ చివర చేర్చు
 	Append {value} to {variable}	{variable} చివర {value} చేర్చు
 	Applies to the selected object.	ఎంచుకున్న ఆబ్జెక్ట్‌కు వర్తిస్తుంది.
@@ -643,6 +639,7 @@
 	Autostart	ఆటోస్టార్ట్
 	Available in the desktop app	డెస్క్‌టాప్ యాప్‌లో అందుబాటులో ఉంది
 	Awards a printable completion certificate.	ప్రింట్ చేయగల పూర్తి సర్టిఫికెట్ ఇస్తుంది.
+	Axes	యాక్సిస్‌లు
 	B	B
 	BCP 47, for example fr or pt-BR	BCP 47, ఉదాహరణకు fr లేదా pt-BR
 	BRIDGE-WARNING	BRIDGE-WARNING
@@ -664,9 +661,9 @@
 	Bank	బ్యాంక్
 	Bank slides	బ్యాంక్ స్లైడ్‌లు
 	Bar	బార్
+	Bar chart	బార్ చార్ట్
 	Bar fill	బార్ ఫిల్
 	Bar text	బార్ టెక్స్ట్
-	Bars from left to right, with room for long names.	పొడవైన పేర్లకు చోటు గల, ఎడమ నుండి కుడికి సాగే బార్‌లు.
 	Base	బేస్
 	Base URL	బేస్ URL
 	Base layer	బేస్ లేయర్
@@ -818,11 +815,12 @@
 	Captions…	క్యాప్షన్‌లు…
 	Card	కార్డ్
 	Case sensitive	పెద్ద, చిన్న అక్షరాలు ముఖ్యం
-	Category {number}	వర్గం {number}
+	Category	కేటగిరీ
+	Category axis	కేటగిరీ యాక్సిస్
+	Category {n}	కేటగిరీ {n}
 	Cell	గడి
 	Cell Margins	గడి మార్జిన్‌లు
 	Cell Size	గడి సైజ్
-	Cells past 100 categories or 12 series were left out.	100 వర్గాలు లేదా 12 సిరీస్‌లకు మించిన సెల్‌లు వదిలేయబడ్డాయి.
 	Cent	సెంట్
 	Center	మధ్య
 	Center Vertically	నిలువుగా మధ్యలో
@@ -871,8 +869,11 @@
 	Character code (hex)	అక్షరం కోడ్ (హెక్స్)
 	Characters	క్యారెక్టర్లు
 	Chart	చార్ట్
-	Chart Tools	చార్ట్ సాధనాలు
+	Chart Tools	చార్ట్ టూల్స్
 	Chart Type	చార్ట్ రకం
+	Chart data	చార్ట్ డేటా
+	Chart type	చార్ట్ రకం
+	Charts can't be flipped.	చార్ట్‌లను ఫ్లిప్ చేయలేరు.
 	Chat only — this panel never edits your course. Use Connect an AI Agent… for automated edits.	ఇక్కడ చాట్ మాత్రమే — ఈ ప్యానెల్ మీ కోర్సును ఎప్పుడూ మార్చదు. ఆటోమేటిక్ మార్పుల కోసం AI ఏజెంట్‌ను కనెక్ట్ చేయి… వాడండి.
 	Check "Include technical details" above to preview or share them	వాటిని చూడటానికి లేదా పంచుకోవడానికి పైన ఉన్న "సాంకేతిక వివరాలు చేర్చు" టిక్ పెట్టండి
 	Check Course	కోర్సు చెక్ చేయి
@@ -949,6 +950,7 @@
 	Choose each place from a list	ప్రతి స్థానాన్ని జాబితా నుండి ఎంచుకోండి
 	Choose file…	ఫైల్ ఎంచుకో…
 	Choose folder…	ఫోల్డర్ ఎంచుకో…
+	Choose how values and axis ticks are formatted.	విలువలు మరియు యాక్సిస్ అంకెలు ఎలా కనిపించాలో ఎంచుకోండి.
 	Choose image…	చిత్రాన్ని ఎంచుకో…
 	Choose or create heading and body font pairs for this theme.	ఈ థీమ్‌కు హెడింగ్, బాడీ ఫాంట్ జంటలను ఎంచుకోండి లేదా తయారు చేయండి.
 	Choose or customise the colour palette for this theme.	ఈ థీమ్ రంగుల ప్యాలెట్ ఎంచుకోండి లేదా మార్చుకోండి.
@@ -969,6 +971,7 @@
 	Choose the object to drag	లాగాల్సిన ఆబ్జెక్ట్ ఎంచుకోండి
 	Choose when the learner sees playback controls on this video.	ఈ వీడియోలో లెర్నర్‌కు ప్లేబ్యాక్ కంట్రోల్స్ ఎప్పుడు కనిపించాలో ఎంచుకోండి.
 	Choose where each drag item belongs.	ప్రతి డ్రాగ్ ఐటమ్ ఎక్కడికి చెందుతుందో ఎంచుకోండి.
+	Choose where the legend appears, or hide it.	లెజెండ్ ఎక్కడ కనిపించాలో ఎంచుకోండి, లేదా దాచండి.
 	Choose whether points are awarded by question or by choice.	పాయింట్‌లు ప్రశ్న వారీగా ఇవ్వాలా లేదా ఎంపిక వారీగా ఇవ్వాలా ఎంచుకోండి.
 	Choose whether the question shows feedback by question, choice, or none.	ప్రశ్న ఫీడ్‌బ్యాక్‌ను ప్రశ్న వారీగా, ఎంపిక వారీగా చూపాలా, అసలు చూపకూడదా ఎంచుకోండి.
 	Choose whether the video plays automatically or when clicked.	వీడియో దానంతట అదే ప్లే కావాలా, క్లిక్ చేసినప్పుడా ఎంచుకోండి.
@@ -985,6 +988,7 @@
 	Claude Desktop	Claude Desktop
 	Clear	క్లియర్ చేయి
 	Clear Formatting	ఫార్మాటింగ్ క్లియర్ చేయి
+	Clear background	బ్యాక్‌గ్రౌండ్ క్లియర్ చేయి
 	Clear filter	ఫిల్టర్ క్లియర్ చేయి
 	Clear filters	ఫిల్టర్‌లు క్లియర్ చేయి
 	Clear text formatting	టెక్స్ట్ ఫార్మాటింగ్ క్లియర్ చేయి
@@ -1012,6 +1016,7 @@
 	Click to select the referenced slide and object	ప్రస్తావించిన స్లైడ్, ఆబ్జెక్ట్ ఎంచుకోవడానికి క్లిక్ చేయండి
 	Click to show it, double-click to edit it	చూపడానికి క్లిక్ చేయండి, సవరించడానికి డబుల్ క్లిక్ చేయండి
 	Click to view error history	లోపాల హిస్టరీ చూడటానికి క్లిక్ చేయండి
+	Clicked Next: Next is locked until all videos on this slide are watched.	“తదుపరి” క్లిక్ చేశారు: ఈ స్లైడ్‌లోని అన్ని వీడియోలు చూసే వరకు “తదుపరి” లాక్ అయి ఉంటుంది.
 	Clicked Next: Next is locked.	తదుపరి క్లిక్ చేశారు: తదుపరి లాక్ అయి ఉంది.
 	Clicked Previous: Previous is locked.	మునుపటి క్లిక్ చేశారు: మునుపటి లాక్ అయి ఉంది.
 	Clip	క్లిప్
@@ -1077,6 +1082,7 @@
 	Colours and fonts only	రంగులు, ఫాంట్‌లు మాత్రమే
 	Colours and fonts only brings no templates	రంగులు, ఫాంట్‌లు మాత్రమే అయితే టెంప్లేట్‌లు రావు
 	Column	నిలువు వరుస
+	Column chart	కాలమ్ చార్ట్
 	Column gap	కాలమ్ గ్యాప్
 	Column width	నిలువు వరుస వెడల్పు
 	Columns	కాలమ్‌లు
@@ -1109,12 +1115,11 @@
 	Complete course and Submit results triggers always report to the LMS.	కోర్సు పూర్తి చేయి, ఫలితాలు సబ్మిట్ చేయి ట్రిగ్గర్‌లు ఎప్పుడూ LMSకి రిపోర్ట్ చేస్తాయి.
 	Complete course with status {status}	కోర్సును "{status}" స్టేటస్‌తో పూర్తి చేయి
 	Complete it when all slides are viewed	అన్ని స్లైడ్‌లు చూసినప్పుడు పూర్తయినట్లు పరిగణించు
-	Complete the course when	కోర్సు ఎప్పుడు పూర్తవుతుంది
 	Completed	పూర్తయింది
 	Completed / Failed	పూర్తయింది / ఫెయిల్
 	Completed / Incomplete	పూర్తయింది / అసంపూర్తి
-	CompletedOrPassed	CompletedOrPassed
 	Completion	పూర్తి చేయడం
+	Completion rules	పూర్తి చేసే నియమాలు
 	Completion triggers are always active	పూర్తి చేసే ట్రిగ్గర్‌లు ఎప్పుడూ పని చేస్తాయి
 	Component	కాంపోనెంట్
 	Component saved	కాంపోనెంట్ సేవ్ అయింది
@@ -1194,6 +1199,7 @@
 	Correct1	సరైనది1
 	Could not add the recording to the slide.	రికార్డింగ్‌ను స్లైడ్‌కు జోడించలేకపోయాం.
 	Could not allocate temporary video file.	తాత్కాలిక వీడియో ఫైల్ కేటాయించలేకపోయాం.
+	Could not apply chart data.	చార్ట్ డేటా అప్లై చేయలేకపోయాం.
 	Could not apply edit: {reason}	మార్పు అప్లై చేయలేకపోయాం: {reason}
 	Could not apply the bullets. Check the values.	బుల్లెట్లు అప్లై చేయలేకపోయాం. విలువలు చెక్ చేయండి.
 	Could not clear captions.	క్యాప్షన్‌లను క్లియర్ చేయలేకపోయాం.
@@ -1287,7 +1293,6 @@
 	CourseCraft could not read your saved settings, so it kept what it could and set the rest to their defaults. Automation is turned off.	CourseCraft మీ సేవ్ చేసిన సెట్టింగ్‌లు చదవలేకపోయింది, కాబట్టి వీలైనవి ఉంచి మిగతావి డిఫాల్ట్‌కు పెట్టింది. ఆటోమేషన్ ఆఫ్ చేశాం.
 	CourseCraft could not read your saved settings, so it kept what it could and set the rest to their defaults. Automation is turned off. The damaged file was kept as {path}.	CourseCraft మీ సేవ్ చేసిన సెట్టింగ్‌లు చదవలేకపోయింది, కాబట్టి వీలైనవి ఉంచి మిగతావి డిఫాల్ట్‌కు పెట్టింది. ఆటోమేషన్ ఆఫ్ చేశాం. పాడైన ఫైల్‌ను {path}గా ఉంచాం.
 	CourseCraft could not use this theme pack. Nothing was changed.	CourseCraft ఈ థీమ్ ప్యాక్ వాడలేకపోయింది. ఏదీ మారలేదు.
-	CourseCraft fills the exported XLIFF for you. Nothing changes until Apply, and Apply is the normal translation import.	CourseCraft మీ కోసం ఎక్స్‌పోర్ట్ చేసిన XLIFF ను నింపుతుంది. అప్లై చేయి నొక్కే వరకు ఏమీ మారదు, అలాగే అప్లై చేయి అనేది సాధారణ అనువాదం ఇంపోర్ట్ లాంటిదే.
 	CourseCraft included the full {family} font because it could not create a subset.	సబ్‌సెట్ తయారు చేయలేకపోవడంతో CourseCraft పూర్తి {family} ఫాంట్ చేర్చింది.
 	CourseCraft included the full {family} font to preserve text shaping.	టెక్స్ట్ ఆకారం కాపాడటానికి CourseCraft పూర్తి {family} ఫాంట్ చేర్చింది.
 	CourseCraft objects	CourseCraft ఆబ్జెక్ట్‌లు
@@ -1413,6 +1418,7 @@
 	Delete Captions	క్యాప్షన్‌లు తొలగించు
 	Delete Column	నిలువు వరుస తొలగించు
 	Delete Row	అడ్డు వరుస తొలగించు
+	Delete category	కేటగిరీ తొలగించు
 	Delete column	నిలువు వరుస తొలగించు
 	Delete comment	కామెంట్‌ను తొలగించు
 	Delete component	కాంపోనెంట్ తొలగించు
@@ -1435,6 +1441,7 @@
 	Delete scene	సీన్ తొలగించు
 	Delete selected objects or the selected part of a clip	ఎంచుకున్న ఆబ్జెక్ట్‌లు లేదా క్లిప్‌లో ఎంచుకున్న భాగం తొలగించు
 	Delete selection	ఎంచుకున్నది తొలగించు
+	Delete series	సిరీస్ తొలగించు
 	Delete slide	స్లైడ్ తొలగించు
 	Delete state	స్టేట్ తొలగించు
 	Delete state item	స్టేట్ ఐటమ్ తొలగించు
@@ -1512,6 +1519,13 @@
 	Dismiss	మూసివేయి
 	Display	డిస్‌ప్లే
 	Display and scoring	డిస్‌ప్లే, స్కోరింగ్
+	Display the chart as a doughnut chart.	చార్ట్‌ను డోనట్ చార్ట్‌గా చూపించండి.
+	Display the chart as a pie chart.	చార్ట్‌ను పై చార్ట్‌గా చూపించండి.
+	Display the chart as horizontal clustered bars.	చార్ట్‌ను అడ్డంగా ఉన్న క్లస్టర్డ్ బార్‌లుగా చూపించండి.
+	Display the chart as horizontal stacked bars.	చార్ట్‌ను అడ్డంగా ఉన్న స్టాక్డ్ బార్‌లుగా చూపించండి.
+	Display the chart as lines with markers.	చార్ట్‌ను మార్కర్‌లు ఉన్న లైన్‌లుగా చూపించండి.
+	Display the chart as vertical clustered columns.	చార్ట్‌ను నిలువు క్లస్టర్డ్ కాలమ్‌లుగా చూపించండి.
+	Display the chart as vertical stacked columns.	చార్ట్‌ను నిలువు స్టాక్డ్ కాలమ్‌లుగా చూపించండి.
 	Displays quiz score, pass/fail status, and review controls.	క్విజ్ స్కోర్, పాస్/ఫెయిల్ స్టేటస్, రివ్యూ కంట్రోల్స్ చూపిస్తుంది.
 	Dissolve	డిజాల్వ్
 	Dissolve in	కరిగినట్టు రా
@@ -1553,6 +1567,7 @@
 	Double vertical line arrow	నిలువు రెండు వైపుల బాణం గీత
 	Double wave	రెండు అలలు
 	Double-bent line callout	రెండుసార్లు వంగిన గీత కాలౌట్
+	Doughnut chart	డోనట్ చార్ట్
 	Down	డౌన్
 	Down arrow	కింది బాణం
 	Down arrow callout	కింది బాణం కాలౌట్
@@ -1597,6 +1612,7 @@
 	Draw an invisible clickable area on the slide.	స్లైడ్‌పై కనిపించని క్లిక్ ప్రాంతం గీయండి.
 	Draw an oval invisible clickable hotspot.	కనిపించని ఓవల్ క్లిక్ హాట్‌స్పాట్ గీయండి.
 	Draw borders	అంచులు గీయి
+	Draw distinct patterns on bars to help people who cannot tell the colours apart.	రంగుల తేడాను గుర్తించలేని వారికి సహాయపడటానికి బార్‌లపై వేర్వేరు ప్యాటర్న్‌లు గీయండి.
 	Draw edges on the selected cell, or on the whole table, with the pen.	ఎంచుకున్న గడికి లేదా మొత్తం పట్టికకు పెన్‌తో అంచులు గీయండి.
 	Draw from this bank	ఈ బ్యాంక్ నుండి డ్రా చేయి
 	Draw group	డ్రా గ్రూప్
@@ -1642,7 +1658,7 @@
 	Ease out	ఈజ్ అవుట్
 	Easing	ఈజింగ్
 	Edit	సవరించు
-	Edit Data	డేటా సవరించు
+	Edit Data…	డేటా సవరించు…
 	Edit Layout	లేఅవుట్ సవరించు
 	Edit Master	మాస్టర్ సవరించు
 	Edit Points	పాయింట్‌లు సవరించు
@@ -1655,6 +1671,7 @@
 	Edit a player button	ప్లేయర్ బటన్ సవరించు
 	Edit audio…	ఆడియో సవరించు…
 	Edit cue point	క్యూ పాయింట్ సవరించు
+	Edit data…	డేటా సవరించు…
 	Edit glossary entry	గ్లాసరీ పదం సవరించు
 	Edit hotspot	హాట్‌స్పాట్ సవరించు
 	Edit original	మూలాన్ని సవరించు
@@ -1689,6 +1706,7 @@
 	Elastic	ఎలాస్టిక్
 	Elbow	ఎల్బో
 	Elbow connector	ఎల్బో కనెక్టర్
+	Elements	భాగాలు
 	ElevenLabs	ElevenLabs
 	Ellipse	ఎలిప్స్
 	Ellipsis	మూడు చుక్కలు
@@ -1718,6 +1736,8 @@
 	Endpoint URL	ఎండ్‌పాయింట్ URL
 	Enter a duration from 0.1 to 86400 seconds	0.1 నుండి 86400 సెకన్ల మధ్య డ్యురేషన్ టైప్ చేయండి
 	Enter a layer name	లేయర్ పేరు టైప్ చేయండి
+	Enter a number or leave blank for Auto	సంఖ్య టైప్ చేయండి లేదా ఆటో కోసం ఖాళీగా వదలండి
+	Enter a number or leave blank for a gap	సంఖ్య టైప్ చేయండి లేదా గ్యాప్ కోసం ఖాళీగా వదలండి
 	Enter a prompt first	ముందు ఒక ప్రాంప్ట్ టైప్ చేయండి
 	Enter a state name	స్టేట్ పేరు టైప్ చేయండి
 	Enter a unique variable name	వేరే దేనికీ లేని వేరియబుల్ పేరు టైప్ చేయండి
@@ -1795,7 +1815,7 @@
 	Expand scenes	సీన్‌లను ఎక్స్‌పాండ్ చేయి
 	Expand section	సెక్షన్ ఎక్స్‌పాండ్ చేయి
 	Expand weights for {family}	{family} వెయిట్‌లు ఎక్స్‌పాండ్ చేయి
-	Expected slide '{expected_slide}', got '{restored_slide}' (variables match: {variables_match}, answers match: {answers_match}).	'{expected_slide}' స్లైడ్ రావాలి, కానీ '{restored_slide}' వచ్చింది (వేరియబుల్‌లు సరిపోయాయి: {variables_match}, జవాబులు సరిపోయాయి: {answers_match}).
+	Expected slide '{expected_slide}', got '{restored_slide}' (variables match: {variables_match}, answers match: {answers_match}, held quiz match: {held_quiz_match}, all reported match: {all_reported_match}).	'{expected_slide}' స్లైడ్ రావాలి, కానీ '{restored_slide}' వచ్చింది (వేరియబుల్‌లు సరిపోయాయి: {variables_match}, జవాబులు సరిపోయాయి: {answers_match}, హోల్డ్ చేసిన క్విజ్ సరిపోయింది: {held_quiz_match}, రిపోర్ట్ చేసిన అన్నీ సరిపోయాయి: {all_reported_match}).
 	Explore an example	ఒక ఉదాహరణ చూడండి
 	Explore built-in sample courses	యాప్‌లో ఉన్న నమూనా కోర్సులు చూడండి
 	Explosion 1	ఎక్స్‌ప్లోజన్ 1
@@ -1804,7 +1824,6 @@
 	Export Audio	ఆడియో ఎక్స్‌పోర్ట్ చేయి
 	Export Captions	క్యాప్షన్‌లు ఎక్స్‌పోర్ట్ చేయి
 	Export Picture…	చిత్రం ఎక్స్‌పోర్ట్ చేయి…
-	Export Translation…	అనువాదం ఎక్స్‌పోర్ట్ చేయి…
 	Export Video	వీడియో ఎక్స్‌పోర్ట్ చేయి
 	Export as SRT (.srt)	SRT గా ఎక్స్‌పోర్ట్ చేయి (.srt)
 	Export as WebVTT (.vtt)	WebVTT గా ఎక్స్‌పోర్ట్ చేయి (.vtt)
@@ -1814,7 +1833,6 @@
 	Export player settings	ప్లేయర్ సెట్టింగ్‌లు ఎక్స్‌పోర్ట్ చేయి
 	Export review comments	రివ్యూ కామెంట్‌లు ఎక్స్‌పోర్ట్ చేయి
 	Export translation	అనువాదం ఎక్స్‌పోర్ట్ చేయి
-	Export translation…	అనువాదం ఎక్స్‌పోర్ట్ చేయి…
 	Export video	వీడియో ఎక్స్‌పోర్ట్ చేయి
 	Exporting video: slide {current} of {total}	వీడియో ఎక్స్‌పోర్ట్ చేస్తోంది: {total} లో {current}వ స్లైడ్
 	Export…	ఎక్స్‌పోర్ట్ చేయి…
@@ -1928,6 +1946,7 @@
 	Fix colours…	రంగులు సరిచేయి…
 	Fix hard-to-read colours	చదవడం కష్టమైన రంగులు సరిచేయి
 	Fix hard-to-read colours…	చదవడం కష్టమైన రంగులు సరిచేయి…
+	Fix invalid numbers before applying	అప్లై చేసే ముందు చెల్లని సంఖ్యలను సరిచేయండి
 	Fix the first one	మొదటిదాన్ని సరిచేయి
 	Fix the problems above first	ముందు పైన ఉన్న సమస్యలు సరిచేయండి
 	Fix the problems listed above first	ముందు పైన చూపిన సమస్యలు సరిచేయండి
@@ -1989,6 +2008,7 @@
 	Format Painter	ఫార్మాట్ పెయింటర్
 	Format button icon	బటన్ ఐకాన్ ఫార్మాట్ చేయి
 	Format icon	ఐకాన్ ఫార్మాట్ చేయి
+	Format numbers automatically based on their size.	సంఖ్యల పరిమాణం బట్టి వాటిని ఆటోమేటిక్‌గా ఫార్మాట్ చేయండి.
 	Format painter	ఫార్మాట్ పెయింటర్
 	Format table cells	పట్టిక గడులు ఫార్మాట్ చేయి
 	Format the first row as a header.	మొదటి వరుసను హెడర్‌గా ఫార్మాట్ చేయండి.
@@ -2128,6 +2148,7 @@
 	Height	ఎత్తు
 	Help	సహాయం
 	Help action button	సహాయం యాక్షన్ బటన్
+	Helps people who cannot tell the colours apart	రంగుల తేడాను గుర్తించలేని వారికి సహాయపడుతుంది
 	Heptagon	7 భుజాల ఆకారం
 	Hex	హెక్స్
 	Hexagon	హెక్సగన్
@@ -2150,6 +2171,7 @@
 	Hide on phones	ఫోన్‌లలో దాచు
 	Hide other layers	ఇతర లేయర్‌లను దాచు
 	Hide placeholder	ప్లేస్‌హోల్డర్ దాచు
+	Hide the chart legend.	చార్ట్ లెజెండ్‌ను దాచండి.
 	Hide them	వాటిని దాచు
 	Hide this layer	ఈ లేయర్‌ను దాచు
 	Hide while this layer shows	ఈ లేయర్ కనిపిస్తున్నప్పుడు దాచు
@@ -2192,6 +2214,7 @@
 	How this slide comes in.	ఈ స్లైడ్ ఎలా వస్తుంది.
 	How to install	ఇన్‌స్టాల్ చేయడం ఎలా
 	How to rewrite the selected text	ఎంచుకున్న టెక్స్ట్‌ను ఎలా తిరిగి రాయాలి
+	How values appear on the chart	చార్ట్‌పై విలువలు ఎలా కనిపిస్తాయి
 	Hue	హ్యూ
 	Hyperlink	హైపర్‌లింక్
 	Hyperlink…	హైపర్‌లింక్…
@@ -2225,7 +2248,6 @@
 	Import Player…	ప్లేయర్ ఇంపోర్ట్ చేయి…
 	Import PowerPoint (.pptx) file	PowerPoint (.pptx) ఫైల్ ఇంపోర్ట్ చేయి
 	Import PowerPoint…	PowerPoint ఇంపోర్ట్ చేయి…
-	Import Translation…	అనువాదం ఇంపోర్ట్ చేయి…
 	Import an existing SCORM package as a new project.	ఉన్న SCORM ప్యాకేజ్‌ను కొత్త ప్రాజెక్ట్‌గా ఇంపోర్ట్ చేయండి.
 	Import anyway	అయినా ఇంపోర్ట్ చేయి
 	Import feedback…	ఫీడ్‌బ్యాక్ ఇంపోర్ట్ చేయి…
@@ -2241,7 +2263,6 @@
 	Import slides, questions, or packages from another source.	మరో సోర్స్ నుండి స్లైడ్‌లు, ప్రశ్నలు లేదా ప్యాకేజ్‌లు ఇంపోర్ట్ చేయండి.
 	Import this file into a course in your LMS, as a Common Cartridge.	ఈ ఫైల్‌ను Common Cartridgeగా మీ LMSలోని కోర్సులో ఇంపోర్ట్ చేయండి.
 	Import translation	అనువాదం ఇంపోర్ట్ చేయి
-	Import translation…	అనువాదం ఇంపోర్ట్ చేయి…
 	Import/	ఇంపోర్ట్/
 	Imported player settings (player, theme, labels)	ప్లేయర్ సెట్టింగ్‌లు ఇంపోర్ట్ అయ్యాయి (ప్లేయర్, థీమ్, లేబుల్‌లు)
 	Imported player settings; skipped: {items}	ప్లేయర్ సెట్టింగ్‌లు ఇంపోర్ట్ అయ్యాయి; వదిలేసినవి: {items}
@@ -2312,14 +2333,19 @@
 	Insert a checkbox control for learner selections.	లెర్నర్ ఎంపికల కోసం చెక్‌బాక్స్ ఇన్‌సర్ట్ చేయండి.
 	Insert a completion certificate slide for learners.	లెర్నర్‌ల కోసం పూర్తి చేసిన సర్టిఫికెట్ స్లైడ్ ఇన్‌సర్ట్ చేయండి.
 	Insert a content placeholder onto the selected layout.	ఎంచుకున్న లేఅవుట్‌పై కంటెంట్ ప్లేస్‌హోల్డర్ ఇన్‌సర్ట్ చేయండి.
+	Insert a doughnut chart showing share of a whole.	మొత్తంలో వాటాను చూపే డోనట్ చార్ట్ ఇన్‌సర్ట్ చేయండి.
 	Insert a general content placeholder onto the master layout.	మాస్టర్ లేఅవుట్‌పై సాధారణ కంటెంట్ ప్లేస్‌హోల్డర్ ఇన్‌సర్ట్ చేయండి.
+	Insert a horizontal clustered bar chart.	అడ్డు క్లస్టర్డ్ బార్ చార్ట్ ఇన్‌సర్ట్ చేయండి.
+	Insert a horizontal stacked bar chart.	అడ్డు స్టాక్డ్ బార్ చార్ట్ ఇన్‌సర్ట్ చేయండి.
 	Insert a learner input control such as text entry, checkbox, or radio.	టెక్స్ట్ ఎంట్రీ, చెక్‌బాక్స్, రేడియో లాంటి లెర్నర్ ఇన్‌పుట్ కంట్రోల్ ఇన్‌సర్ట్ చేయండి.
+	Insert a line chart with markers.	మార్కర్‌లు ఉన్న లైన్ చార్ట్ ఇన్‌సర్ట్ చేయండి.
 	Insert a new column to the left of the selected cell.	ఎంచుకున్న గడికి ఎడమ వైపు కొత్త నిలువు వరుస ఇన్‌సర్ట్ చేయండి.
 	Insert a new column to the right of the selected cell.	ఎంచుకున్న గడికి కుడి వైపు కొత్త నిలువు వరుస ఇన్‌సర్ట్ చేయండి.
 	Insert a new row above the selected cell.	ఎంచుకున్న గడి పైన కొత్త అడ్డు వరుస ఇన్‌సర్ట్ చేయండి.
 	Insert a new row below the selected cell.	ఎంచుకున్న గడి కింద కొత్త అడ్డు వరుస ఇన్‌సర్ట్ చేయండి.
 	Insert a picture from a file.	ఫైల్ నుండి చిత్రం ఇన్‌సర్ట్ చేయండి.
 	Insert a picture placeholder onto the master layout.	మాస్టర్ లేఅవుట్‌పై చిత్రం ప్లేస్‌హోల్డర్ ఇన్‌సర్ట్ చేయండి.
+	Insert a pie chart showing share of a whole.	మొత్తంలో వాటాను చూపే పై చార్ట్ ఇన్‌సర్ట్ చేయండి.
 	Insert a results slide to score and report quiz performance.	క్విజ్ ఫలితం లెక్కించి చూపే ఫలితాల స్లైడ్ ఇన్‌సర్ట్ చేయండి.
 	Insert a rotary dial bound to a numeric variable.	సంఖ్య వేరియబుల్‌కు కలిపిన రొటరీ డయల్ ఇన్‌సర్ట్ చేయండి.
 	Insert a scrollable container for tall content.	పొడవైన కంటెంట్ కోసం స్క్రోల్ అయ్యే కంటైనర్ ఇన్‌సర్ట్ చేయండి.
@@ -2332,6 +2358,8 @@
 	Insert a text placeholder onto the master layout.	మాస్టర్ లేఅవుట్‌పై టెక్స్ట్ ప్లేస్‌హోల్డర్ ఇన్‌సర్ట్ చేయండి.
 	Insert a variable reference. It shows the variable's value in the preview and the player.	వేరియబుల్ రిఫరెన్స్ ఇన్‌సర్ట్ చేయండి. ప్రివ్యూలో, ప్లేయర్‌లో దాని విలువ కనిపిస్తుంది.
 	Insert a vector icon from the Material Design icon library.	Material Design ఐకాన్ లైబ్రరీ నుండి వెక్టర్ ఐకాన్ ఇన్‌సర్ట్ చేయండి.
+	Insert a vertical clustered column chart.	నిలువు క్లస్టర్డ్ కాలమ్ చార్ట్ ఇన్‌సర్ట్ చేయండి.
+	Insert a vertical stacked column chart.	నిలువు స్టాక్డ్ కాలమ్ చార్ట్ ఇన్‌సర్ట్ చేయండి.
 	Insert a video file from your computer onto the slide.	మీ కంప్యూటర్ నుండి వీడియో ఫైల్‌ను స్లైడ్‌పై ఇన్‌సర్ట్ చేయండి.
 	Insert a video from a file, website, or the media library.	ఫైల్, వెబ్‌సైట్ లేదా మీడియా లైబ్రరీ నుండి వీడియో ఇన్‌సర్ట్ చేయండి.
 	Insert a video from the course media library.	కోర్సు మీడియా లైబ్రరీ నుండి వీడియో ఇన్‌సర్ట్ చేయండి.
@@ -2342,6 +2370,7 @@
 	Insert an audio clip from the course media library.	కోర్సు మీడియా లైబ్రరీ నుండి ఆడియో క్లిప్ ఇన్‌సర్ట్ చేయండి.
 	Insert an audio file from your computer onto the slide.	మీ కంప్యూటర్ నుండి ఆడియో ఫైల్‌ను స్లైడ్‌పై ఇన్‌సర్ట్ చేయండి.
 	Insert an audio or video clip on this slide first	ముందు ఈ స్లైడ్‌లో ఒక ఆడియో లేదా వీడియో క్లిప్ ఇన్‌సర్ట్ చేయండి
+	Insert an editable data chart onto the slide.	స్లైడ్‌పై సవరించగల డేటా చార్ట్ ఇన్‌సర్ట్ చేయండి.
 	Insert an image file from your computer onto the slide.	మీ కంప్యూటర్ నుండి చిత్రం ఫైల్‌ను స్లైడ్‌పై ఇన్‌సర్ట్ చేయండి.
 	Insert an image from the course media library.	కోర్సు మీడియా లైబ్రరీ నుండి చిత్రం ఇన్‌సర్ట్ చేయండి.
 	Insert an interactive callout marker with a pop-up label.	పాప్-అప్ లేబుల్ ఉన్న ఇంటరాక్టివ్ కాలౌట్ మార్కర్ ఇన్‌సర్ట్ చేయండి.
@@ -2352,6 +2381,7 @@
 	Insert below	కింద ఇన్‌సర్ట్ చేయి
 	Insert blank	ఖాళీ ఇన్‌సర్ట్ చేయి
 	Insert button	బటన్ ఇన్‌సర్ట్ చేయి
+	Insert chart	చార్ట్ ఇన్‌సర్ట్ చేయి
 	Insert component	కాంపోనెంట్ ఇన్‌సర్ట్ చేయి
 	Insert copy	కాపీ ఇన్‌సర్ట్ చేయి
 	Insert dynamic tokens showing the current slide and total count.	ప్రస్తుత స్లైడ్, మొత్తం సంఖ్యను చూపే డైనమిక్ టోకెన్‌లు ఇన్‌సర్ట్ చేయండి.
@@ -2402,6 +2432,7 @@
 	Installed, not connected	ఇన్‌స్టాల్ అయింది, కనెక్ట్ కాలేదు
 	Instant	వెంటనే
 	Instant print	ఇన్‌స్టంట్ ప్రింట్
+	Integer	పూర్ణ సంఖ్య
 	Inter	Inter
 	Inter is always available. Add a .ttf or .otf to use its family in the course.	Inter ఎప్పుడూ ఉంటుంది. కోర్సులో దాని ఫ్యామిలీ వాడటానికి .ttf లేదా .otf జోడించండి.
 	Interact with the preview to see why triggers run or skip.	ట్రిగ్గర్‌లు ఎందుకు రన్ అవుతాయో, ఎందుకు స్కిప్ అవుతాయో చూడటానికి ప్రివ్యూను వాడండి.
@@ -2484,11 +2515,9 @@
 	Label	లేబుల్
 	Label position	లేబుల్ స్థానం
 	Label width	లేబుల్ వెడల్పు
-	Labels	లేబుల్‌లు
 	Lagoon	లగూన్
 	Language	భాష
 	Languages	భాషలు
-	Languages…	భాషలు…
 	Laptop	ల్యాప్‌టాప్
 	Large download and slower; rough word times that the helper then sharpens.	పెద్ద డౌన్‌లోడ్, కొంచెం నెమ్మది; సుమారుగా పదాల టైమింగ్ ఇస్తుంది, ఆ తర్వాత హెల్పర్ దాన్ని కచ్చితంగా సరిచేస్తుంది.
 	Large download; fast for its size, with rough word times the helper sharpens.	పెద్ద డౌన్‌లోడ్; దాని సైజుతో పోలిస్తే వేగంగా పని చేస్తుంది, సుమారుగా ఇచ్చే పదాల టైమింగ్‌ను హెల్పర్ సరిచేస్తుంది.
@@ -2539,6 +2568,7 @@
 	Learners can open any slide from the menu.	లెర్నర్లు మెనూ నుండి ఏ స్లైడ్ అయినా తెరవగలరు.
 	Learners can open the slides they have already seen.	లెర్నర్లు ఇప్పటికే చూసిన స్లైడ్‌లను మాత్రమే తెరవగలరు.
 	Learners can play the slide slower or faster.	లెర్నర్లు స్లైడ్‌ను నెమ్మదిగా లేదా వేగంగా ప్లే చేయగలరు.
+	Learners can still pick another slide in the menu. Set navigation to Restricted to prevent this.	లెర్నర్లు ఇప్పటికీ మెనూ నుండి వేరే స్లైడ్ ఎంచుకోవచ్చు. దీన్ని ఆపడానికి "నావిగేషన్"ను "పరిమితం"గా పెట్టండి.
 	Learners click {picture}; edit the regions in the Question panel.	లెర్నర్‌లు {picture} పై క్లిక్ చేస్తారు; ప్రాంతాలను ప్రశ్న ప్యానెల్‌లో సవరించండి.
 	Learners type their own answer. It is not graded.	లెర్నర్‌లు సొంత జవాబు టైప్ చేస్తారు. దానికి గ్రేడ్ ఇవ్వరు.
 	Learners without {family} will see Inter.	{family} లేని లెర్నర్‌లకు Inter కనిపిస్తుంది.
@@ -2597,13 +2627,13 @@
 	Line	గీత
 	Line Spacing	లైన్ స్పేసింగ్
 	Line callout	గీత కాలౌట్
+	Line chart	లైన్ చార్ట్
 	Line ends	గీత చివరలు
 	Line fill	గీత ఫిల్
 	Linear	లీనియర్
 	Linear Lesson	వరుస పాఠం
 	Linear gradient	లీనియర్ గ్రేడియంట్
 	Lines	గీతలు
-	Lines, to show change over time.	కాలక్రమంలో మార్పును చూపే గీతలు.
 	Link	లింక్
 	Link Selected	ఎంచుకున్నది లింక్ చేయి
 	Link in “{name}”	“{name}” లోని లింక్
@@ -2738,7 +2768,9 @@
 	Maximum 40 bank words reached	గరిష్ఠంగా 40 బ్యాంక్ పదాలు చేరాయి
 	Maximum 50 answers reached	గరిష్ఠంగా 50 జవాబులు చేరాయి
 	Maximum cue limit reached	మ్యాక్స్ క్యూ పరిమితి చేరుకుంది
+	Maximum number of categories reached	గరిష్ఠ కేటగిరీల సంఖ్య చేరుకుంది
 	Maximum number of options reached	గరిష్ఠ ఎంపికల సంఖ్య చేరుకుంది
+	Maximum number of series reached	గరిష్ఠ సిరీస్‌ల సంఖ్య చేరుకుంది
 	Maximum of {max} cues reached.	గరిష్ఠంగా {max} క్యూలు మాత్రమే, ఆ పరిమితి చేరుకుంది.
 	Meadow	మెడో
 	Medal	పతకం
@@ -2783,6 +2815,7 @@
 	Milliseconds the learner has spent in the current scene this session.	ఈ సెషన్‌లో లెర్నర్ ప్రస్తుత సీన్‌లో గడిపిన సమయం (మిల్లీసెకన్లలో).
 	Milliseconds the learner has spent on the current slide this session, over all visits.	ఈ సెషన్‌లో లెర్నర్ ప్రస్తుత స్లైడ్‌లో అన్నిసార్లు కలిపి గడిపిన సమయం (మిల్లీసెకన్లలో).
 	Min	మిన్
+	Min must be smaller than Max	మిన్ విలువ మ్యాక్స్ కంటే తక్కువగా ఉండాలి
 	Minus	మైనస్
 	Minutes and seconds, from milliseconds (01:15)	నిమిషాలు, సెకన్లు, మిల్లీసెకన్ల నుండి (01:15)
 	Missing column: {column}	లేని కాలమ్: {column}
@@ -2790,6 +2823,7 @@
 	Missing media: {src}	మీడియా ఫైల్ లేదు: {src}
 	Missing object	ఆబ్జెక్ట్ లేదు
 	Missing slide ({id})	లేని స్లైడ్ ({id})
+	Missing target	అనువాదం లేదు
 	Missing target — click to choose a valid one	టార్గెట్ లేదు — సరైనది ఎంచుకోవడానికి క్లిక్ చేయండి
 	Mixed	మిక్స్డ్
 	Mixed values	వేర్వేరు విలువలు
@@ -2828,6 +2862,8 @@
 	Move back to start	మొదటికి తిరిగి జరుపు
 	Move backward	వెనక్కి జరుపు
 	Move before the jump	జంప్ కంటే ముందు జరుపు
+	Move category down	కేటగిరీని కిందికి తరలించు
+	Move category up	కేటగిరీని పైకి తరలించు
 	Move colour down	రంగును కిందికి జరుపు
 	Move colour up	రంగును పైకి జరుపు
 	Move down	కిందికి తరలించు
@@ -2844,6 +2880,8 @@
 	Move out a level	ఒక స్థాయి బయటికి తరలించు
 	Move resource	రిసోర్స్ జరుపు
 	Move right	కుడికి జరుపు
+	Move series earlier	సిరీస్‌ను ముందుకు తరలించు
+	Move series later	సిరీస్‌ను వెనక్కి తరలించు
 	Move slide	స్లైడ్ జరుపు
 	Move slide to bank	స్లైడ్‌ను బ్యాంక్‌కు జరుపు
 	Move the playhead inside the clip, not at its end	ప్లేహెడ్‌ను క్లిప్ లోపలికి జరపండి, చివర కాదు
@@ -3047,6 +3085,8 @@
 	No recolour	రంగు మార్పు లేదు
 	No removed parts. Use Split at playhead on the timeline, then Remove, to cut this clip.	తీసేసిన భాగాలు లేవు. ఈ క్లిప్‌ను కట్ చేయడానికి టైమ్‌లైన్‌లో ప్లేహెడ్ దగ్గర విభజించు, ఆపై తీసివేయి వాడండి.
 	No row matches the filter.	ఫిల్టర్‌కు సరిపోయే వరుస ఏదీ లేదు.
+	No rows found to paste	పేస్ట్ చేయడానికి అడ్డు వరుసలు ఏవీ దొరకలేదు
+	No rules selected.	ఏ నియమాలూ ఎంచుకోలేదు.
 	No saved templates yet.	ఇంకా సేవ్ చేసిన టెంప్లేట్‌లు లేవు.
 	No scenes yet.	ఇంకా సీన్‌లు లేవు.
 	No selection groups on this layer yet	ఈ లేయర్‌లో ఇంకా ఎంపిక గ్రూప్‌లు లేవు
@@ -3062,6 +3102,7 @@
 	No target (distractor)	టార్గెట్ లేదు (తప్పుదారి ఎంపిక)
 	No text found to summarize.	సారాంశం చేయడానికి టెక్స్ట్ దొరకలేదు.
 	No text on this slide to sync.	ఈ స్లైడ్‌లో సింక్ చేయడానికి టెక్స్ట్ లేదు.
+	No title	టైటిల్ లేదు
 	No transcript is available for this clip.	ఈ క్లిప్‌కు ట్రాన్‌స్క్రిప్ట్ లేదు.
 	No transcription model is installed yet.	ఇంకా ఏ ట్రాన్‌స్క్రిప్షన్ మోడల్ ఇన్‌స్టాల్ కాలేదు.
 	No triggers match the filter.	ఫిల్టర్‌కు సరిపోలే ట్రిగ్గర్‌లు లేవు.
@@ -3086,7 +3127,6 @@
 	Normal arrow	సాధారణ బాణం
 	Not	కాదు
 	Not a mistake?	తప్పు కాదా?
-	Not a number	సంఖ్య కాదు
 	Not allowed	అనుమతించబడలేదు
 	Not available here	ఇక్కడ అందుబాటులో లేదు
 	Not available in Feedback Layouts	ఫీడ్‌బ్యాక్ లేఅవుట్‌లలో అందుబాటులో లేదు
@@ -3131,6 +3171,7 @@
 	Now	ఇప్పుడు
 	Nudge / move clip parts (Shift: larger)	క్లిప్ భాగాలు కొంచెం జరుపు (Shift: ఎక్కువ)
 	Number	సంఖ్య
+	Number Format	సంఖ్య ఫార్మాట్
 	Number format	సంఖ్య ఫార్మాట్
 	Number of questions	ప్రశ్నల సంఖ్య
 	Number options	సంఖ్య ఎంపికలు
@@ -3252,6 +3293,7 @@
 	Open the AI chat panel to work with a connected agent.	కనెక్ట్ చేసిన ఏజెంట్‌తో పని చేయడానికి AI చాట్ ప్యానెల్ తెరవండి.
 	Open the CourseCraft repository on GitHub.	GitHubలో CourseCraft రిపోజిటరీ తెరవండి.
 	Open the CourseCraft user guide.	CourseCraft యూజర్ గైడ్ తెరవండి.
+	Open the data grid to edit categories, series and values.	కేటగిరీలు, సిరీస్ మరియు విలువలు సవరించడానికి డేటా గ్రిడ్ తెరవండి.
 	Open the question's choices, feedback and scoring.	ప్రశ్న ఎంపికలు, ఫీడ్‌బ్యాక్, స్కోరింగ్ తెరవండి.
 	Open the side panels used last time	చివరిసారి ఉపయోగించిన పక్క ప్యానెల్‌లను తెరువు
 	Open the slide's notes in the Notes panel	నోట్స్ ప్యానెల్‌లో స్లైడ్ నోట్స్ తెరవండి
@@ -3374,16 +3416,18 @@
 	Paste a document first	ముందు ఒక డాక్యుమెంట్ పేస్ట్ చేయండి
 	Paste an outline: `#` starts a scene, `##` a slide, `-` a body line, `>` speaker notes, `?` a question and `[x]` / `[ ]` its choices.	అవుట్‌లైన్ పేస్ట్ చేయండి: `#` కొత్త సీన్, `##` స్లైడ్, `-` బాడీ లైన్, `>` స్పీకర్ నోట్స్, `?` ప్రశ్న, `[x]` / `[ ]` దాని ఎంపికలను సూచిస్తాయి.
 	Paste as	ఇలా పేస్ట్ చేయి
-	Paste cells	సెల్‌లు పేస్ట్ చేయి
-	Paste cells from a spreadsheet into any field. In the empty corner they replace all the data.	స్ప్రెడ్‌షీట్ నుండి సెల్‌లను ఏ ఫీల్డ్‌లోనైనా పేస్ట్ చేయండి. ఖాళీ మూలలో పేస్ట్ చేస్తే మొత్తం డేటా భర్తీ అవుతుంది.
 	Paste chart data	చార్ట్ డేటా పేస్ట్ చేయి
 	Paste clipboard items using the destination theme formatting.	ఇక్కడి థీమ్ ఫార్మాటింగ్‌తో క్లిప్‌బోర్డ్ ఐటమ్‌లు పేస్ట్ చేయండి.
 	Paste clipboard items while keeping their original formatting.	అసలు ఫార్మాటింగ్ అలాగే ఉంచి క్లిప్‌బోర్డ్ ఐటమ్‌లు పేస్ట్ చేయండి.
 	Paste copied slides into the selected scene.	కాపీ చేసిన స్లైడ్‌లను ఎంచుకున్న సీన్‌లో పేస్ట్ చేయండి.
+	Paste from spreadsheet	స్ప్రెడ్‌షీట్ నుండి పేస్ట్ చేయి
 	Paste layer	లేయర్ పేస్ట్ చేయి
 	Paste only in the browser.	బ్రౌజర్‌లో పేస్ట్ మాత్రమే చేయగలరు.
 	Paste only the plain text from the clipboard without formatting.	ఫార్మాటింగ్ లేకుండా క్లిప్‌బోర్డ్‌లోని సాదా టెక్స్ట్ మాత్రమే పేస్ట్ చేయండి.
 	Paste slide	స్లైడ్ పేస్ట్ చేయి
+	Paste spreadsheet data first	ముందుగా స్ప్రెడ్‌షీట్ డేటా పేస్ట్ చేయండి
+	Paste tab- or comma-separated data from a spreadsheet	స్ప్రెడ్‌షీట్ నుండి ట్యాబ్ లేదా కామాతో వేరు చేసిన డేటా పేస్ట్ చేయండి
+	Paste tab-separated or CSV rows below, then choose Replace grid	కింద ట్యాబ్‌తో వేరు చేసిన లేదా CSV అడ్డు వరుసలను పేస్ట్ చేసి, “గ్రిడ్ రీప్లేస్ చేయి” ఎంచుకోండి
 	Paste the contents of the clipboard onto the current slide.	క్లిప్‌బోర్డ్‌లో ఉన్నదాన్ని ప్రస్తుత స్లైడ్‌పై పేస్ట్ చేయండి.
 	Paste the document, or choose a .docx, .txt or .md file. You'll review the outline before anything is added to the course.	డాక్యుమెంట్‌ను పేస్ట్ చేయండి, లేదా .docx, .txt లేదా .md ఫైల్ ఎంచుకోండి. కోర్సులో ఏమీ జోడించే ముందు మీరు అవుట్‌లైన్‌ను రివ్యూ చేయవచ్చు.
 	Paste triggers	ట్రిగ్గర్‌లు పేస్ట్ చేయి
@@ -3395,7 +3439,9 @@
 	Pasted 1 trigger onto {objects} objects	{objects} ఆబ్జెక్ట్‌లపై 1 ట్రిగ్గర్ పేస్ట్ అయింది
 	Pasted 1 trigger onto {objects} objects; skipped {skipped} that do not fit here	{objects} ఆబ్జెక్ట్‌లపై 1 ట్రిగ్గర్ పేస్ట్ అయింది; ఇక్కడ సరిపోని {skipped} వదిలేశాం
 	Pasted as a text box	టెక్స్ట్ బాక్స్‌గా పేస్ట్ అయింది
-	Pasted cells that are not numbers, now empty: {count}	సంఖ్యలు కాని పేస్ట్ చేసిన సెల్‌లు ఇప్పుడు ఖాళీ: {count}
+	Pasted grid was trimmed to {cols} series.	పేస్ట్ చేసిన గ్రిడ్‌ను {cols} సిరీస్‌లకు కుదించాం.
+	Pasted grid was trimmed to {rows} categories and {cols} series.	పేస్ట్ చేసిన గ్రిడ్‌ను {rows} కేటగిరీలు, {cols} సిరీస్‌లకు కుదించాం.
+	Pasted grid was trimmed to {rows} categories.	పేస్ట్ చేసిన గ్రిడ్‌ను {rows} కేటగిరీలకు కుదించాం.
 	Pasted layer	లేయర్ పేస్ట్ చేశాం
 	Pasted {n} layers	{n} లేయర్‌లు పేస్ట్ చేశాం
 	Pasted {pasted} trigger; skipped {skipped} that do not fit here	{pasted} ట్రిగ్గర్ పేస్ట్ అయింది; ఇక్కడ సరిపోని {skipped} వదిలేశాం
@@ -3407,6 +3453,7 @@
 	Path	పాత్
 	Path Options	పాత్ ఆప్షన్లు
 	Pattern	నమూనా
+	Patterns	ప్యాటర్న్‌లు
 	Pause	పాజ్ చేయి
 	Pause circle	పాజ్ వృత్తం
 	Pause media	మీడియా పాజ్ చేయి
@@ -3489,6 +3536,8 @@
 	Pictures, sound and video	చిత్రాలు, ధ్వని, వీడియో
 	Picture…	చిత్రం…
 	Pie	పై ఆకారం
+	Pie and doughnut charts have no axes	పై మరియు డోనట్ చార్ట్‌లకు యాక్సిస్‌లు ఉండవు
+	Pie chart	పై చార్ట్
 	Pin	పిన్
 	Pink	గులాబీ రంగు
 	Pixels	పిక్సెల్‌లు
@@ -3496,10 +3545,15 @@
 	Place a question prompt	ప్రశ్న టెక్స్ట్ పెట్టు
 	Place on phones	ఫోన్‌లలో స్థానం
 	Place the button icon to the left or right of its label.	బటన్ ఐకాన్‌ను దాని లేబుల్‌కు ఎడమ లేదా కుడి వైపు పెట్టండి.
+	Place the legend above the plot area.	లెజెండ్‌ను ప్లాట్ ప్రాంతం పైన ఉంచండి.
+	Place the legend below the plot area.	లెజెండ్‌ను ప్లాట్ ప్రాంతం కింద ఉంచండి.
+	Place the legend on the left of the plot area.	లెజెండ్‌ను ప్లాట్ ప్రాంతం ఎడమ వైపు ఉంచండి.
+	Place the legend on the right of the plot area.	లెజెండ్‌ను ప్లాట్ ప్రాంతం కుడి వైపు ఉంచండి.
 	Place the selected icon inside a circular badge.	ఎంచుకున్న ఐకాన్‌ను గుండ్రని బ్యాడ్జ్‌లో పెట్టండి.
 	Place the selected icon inside a rounded square badge.	ఎంచుకున్న ఐకాన్‌ను రౌండెడ్ స్క్వేర్ బ్యాడ్జ్‌లో పెట్టండి.
 	Place the selected icon inside a square badge.	ఎంచుకున్న ఐకాన్‌ను స్క్వేర్ బ్యాడ్జ్‌లో పెట్టండి.
 	Placeholder	ప్లేస్‌హోల్డర్
+	Placeholder mismatch	ప్లేస్‌హోల్డర్‌లు సరిపోలడం లేదు
 	Places	ప్రదేశాలు
 	Places using this file	ఈ ఫైల్ వాడుతున్న చోట్లు
 	Plain	ఫార్మాట్ లేకుండా
@@ -3564,6 +3618,7 @@
 	Predefined process	ముందే ఉన్న ప్రాసెస్
 	Preferences	ప్రిఫరెన్సెస్
 	Preferences…	ప్రిఫరెన్సెస్…
+	Prefix	ప్రీఫిక్స్
 	Preparation	సిద్ధం చేయడం
 	Preparing…	సిద్ధం చేస్తోంది…
 	Preserve	అలాగే ఉంచు
@@ -3620,7 +3675,6 @@
 	Pulse	పల్స్
 	Punched tape	పంచ్డ్ టేప్
 	Push	పుష్
-	Put a translated XLIFF or CSV file back.	అనువదించిన XLIFF లేదా CSV ఫైల్‌ను తిరిగి ఉంచండి.
 	Put every panel back where it starts.	ప్రతి ప్యానెల్‌ను మొదటి చోటుకు పెట్టండి.
 	Put the question text and the answers back in their places	ప్రశ్న టెక్స్ట్, జవాబులను వాటి స్థానాల్లో తిరిగి పెట్టు
 	Put the selected layout back to the built-in design.	ఎంచుకున్న లేఅవుట్‌ను బిల్ట్-ఇన్ డిజైన్‌కు తిరిగి పెట్టండి.
@@ -3660,6 +3714,10 @@
 	Quiz	క్విజ్
 	Quiz of a results slide	ఫలితాల స్లైడ్ క్విజ్
 	Quiz result	క్విజ్ ఫలితం
+	Quiz result: held ({status})	క్విజ్ ఫలితం: హోల్డ్‌లో ఉంది ({status})
+	Quiz result: waiting	క్విజ్ ఫలితం: వేచి ఉంది
+	Quiz result: {status}	క్విజ్ ఫలితం: {status}
+	Quiz score reports right away; pass or fail waits until all rules are met.	క్విజ్ స్కోర్ వెంటనే రిపోర్ట్ అవుతుంది; పాస్ లేదా ఫెయిల్ అన్ని నియమాలు పూర్తయ్యే వరకు వేచి ఉంటుంది.
 	Quiz settings	క్విజ్ సెట్టింగ్‌లు
 	Quiz settings…	క్విజ్ సెట్టింగ్‌లు…
 	Quizzes with their own results slide	సొంత ఫలితాల స్లైడ్ గల క్విజ్‌లు
@@ -3741,7 +3799,6 @@
 	Remove answer	జవాబు తీసేయి
 	Remove bank slide	బ్యాంక్ స్లైడ్ తీసేయి
 	Remove button behaviour	బటన్ బిహేవియర్ తీసేయి
-	Remove category	వర్గం తీసివేయి
 	Remove character formatting from the selected text while keeping links.	లింక్‌లు ఉంచి ఎంచుకున్న టెక్స్ట్ అక్షరాల ఫార్మాటింగ్ తీసేయండి.
 	Remove choice	ఎంపిక తీసేయి
 	Remove closed captions from this clip.	ఈ క్లిప్ క్లోజ్డ్ క్యాప్షన్‌లు తీసేయండి.
@@ -3770,7 +3827,6 @@
 	Remove question	ప్రశ్న తీసేయి
 	Remove region	ప్రాంతం తీసేయి
 	Remove resource	రిసోర్స్ తీసేయి
-	Remove series	సిరీస్ తీసివేయి
 	Remove split point	స్ప్లిట్ పాయింట్ తీసేయి
 	Remove style	స్టైల్ తీసేయి
 	Remove tab stop	ట్యాబ్ స్టాప్ తీసేయి
@@ -3786,7 +3842,6 @@
 	Remove this colour	ఈ రంగు తీసేయి
 	Remove this emphasis	ఈ ఎంఫసిస్ తీసేయి
 	Remove this guide	ఈ గైడ్ తీసేయి
-	Remove this language and its translations?	ఈ భాషను, దాని అనువాదాలను తీసివేయాలా?
 	Remove unused translations	ఉపయోగించని అనువాదాలు తీసివేయి
 	Remove voice files	వాయిస్ ఫైళ్లు తీసేయి
 	Remove word	పదం తీసేయి
@@ -3832,6 +3887,7 @@
 	Replace captions	క్యాప్షన్‌లను రీప్లేస్ చేయి
 	Replace colour	రంగు రీప్లేస్ చేయి
 	Replace file…	ఫైల్ రీప్లేస్ చేయి…
+	Replace grid	గ్రిడ్ రీప్లేస్ చేయి
 	Replace image…	చిత్రం రీప్లేస్ చేయి…
 	Replace it	దీన్ని రీప్లేస్ చేయి
 	Replace layers	లేయర్లను రీప్లేస్ చేయి
@@ -3843,6 +3899,7 @@
 	Replace video…	వీడియో రీప్లేస్ చేయి…
 	Replace with Picture…	చిత్రంతో రీప్లేస్ చేయి…
 	Replace with picture	చిత్రంతో రీప్లేస్ చేయి
+	Replace with single condition	ఒకే షరతుతో రీప్లేస్ చేయి
 	Replace {layers} with this layout? Their current content is replaced. You can undo this.	{layers} — ఈ లేఅవుట్‌తో రీప్లేస్ చేయాలా? ప్రస్తుత కంటెంట్ మారిపోతుంది. మీరు దీన్ని అన్‌డూ చేయవచ్చు.
 	Replace {name}?	{name}ను భర్తీ చేయాలా?
 	Replaced with picture; custom state text or fill formatting could not be kept.	చిత్రంతో రీప్లేస్ చేశాం; కస్టమ్ స్టేట్ టెక్స్ట్ లేదా ఫిల్ ఫార్మాటింగ్ ఉంచలేకపోయాం.
@@ -3869,7 +3926,7 @@
 	Report a bug or problem with CourseCraft.	CourseCraftలోని బగ్ లేదా సమస్యను తెలియజేయండి.
 	Report a problem	సమస్యను రిపోర్ట్ చేయి
 	Report a problem…	సమస్యను తెలియజేయి…
-	Report completion to the LMS when all selected options are met.	ఎంచుకున్న ఎంపికలన్నీ నెరవేరినప్పుడు పూర్తయినట్లు LMSకు తెలియజేయి.
+	Report completion to the LMS only when every selected option is met.	ఎంచుకున్న అన్ని ఆప్షన్‌లు పూర్తయితేనే LMSకి పూర్తి అయినట్టు రిపోర్ట్ చేయి.
 	Report completion to the LMS when any selected option is met.	ఎంచుకున్న ఏ ఆప్షన్ పూర్తయినా LMSకి పూర్తి అయినట్టు రిపోర్ట్ చేయి.
 	Report status as	స్టేటస్‌ను ఇలా రిపోర్ట్ చేయి
 	Reporting to an LMS	LMS కు రిపోర్ట్ చేయడం
@@ -3897,6 +3954,7 @@
 	Reset size and position	సైజ్, స్థానం రీసెట్ చేయి
 	Reset slide	స్లైడ్ రీసెట్ చేయి
 	Reset slide to master	స్లైడ్‌ను మాస్టర్‌కు రీసెట్ చేయి
+	Reset text colour	టెక్స్ట్ రంగు రీసెట్ చేయి
 	Reset the default shape.	డిఫాల్ట్ ఆకారాన్ని రీసెట్ చేయి.
 	Reset the slide canvas zoom to 100%.	స్లైడ్ కాన్వాస్ జూమ్‌ను 100%కి రీసెట్ చేయండి.
 	Reset the theme colours, fonts and player bar to the defaults?	థీమ్ రంగులు, ఫాంట్లు మరియు ప్లేయర్ బార్‌ను డిఫాల్ట్‌కు రీసెట్ చేయాలా?
@@ -3997,6 +4055,7 @@
 	Round same side	ఒకే వైపు గుండ్రని మూలలు
 	Round single corner	ఒక గుండ్రని మూల
 	Round to decimals	దశాంశ స్థానాలకు రౌండ్ చేయి
+	Round values to whole numbers with thousands separators.	వేల కామాలతో పూర్ణ సంఖ్యలకు రౌండ్ చేయండి.
 	Round {round}	రౌండ్ {round}
 	Round {variable} to a whole number	{variable}ను పూర్ణ సంఖ్యకు రౌండ్ చేయి
 	Round {variable} to {value} decimals	{variable}ను {value} దశాంశ స్థానాలకు రౌండ్ చేయి
@@ -4151,7 +4210,7 @@
 	Select a button to give it a border	అంచు పెట్టడానికి ఒక బటన్ ఎంచుకోండి
 	Select a cell in a table with at least two columns	కనీసం రెండు నిలువు వరుసలున్న పట్టికలో గడిని ఎంచుకోండి
 	Select a cell in a table with at least two rows	కనీసం రెండు అడ్డు వరుసలున్న పట్టికలో గడిని ఎంచుకోండి
-	Select a chart to change its data and look	చార్ట్ డేటా, రూపం మార్చడానికి దాన్ని ఎంచుకోండి
+	Select a chart to change its settings	సెట్టింగ్‌లు మార్చడానికి ఒక చార్ట్ ఎంచుకోండి
 	Select a clip first	ముందు ఒక క్లిప్ ఎంచుకోండి
 	Select a clip on this timeline first	ముందు ఈ టైమ్‌లైన్‌లో ఒక క్లిప్ ఎంచుకోండి
 	Select a copy of a component to see what it follows	కాంపోనెంట్ కాపీ దేన్ని అనుసరిస్తుందో చూడటానికి దాన్ని ఎంచుకోండి
@@ -4241,7 +4300,7 @@
 	Select one audio clip that has its file	ఫైల్ ఉన్న ఒక ఆడియో క్లిప్ ఎంచుకోండి
 	Select one button	ఒక బటన్ మాత్రమే ఎంచుకోండి
 	Select one button with an icon	ఐకాన్ ఉన్న ఒక బటన్ ఎంచుకోండి
-	Select one chart	ఒక చార్ట్ ఎంచుకోండి
+	Select one chart	ఒక చార్ట్ మాత్రమే ఎంచుకోండి
 	Select one clip	ఒక క్లిప్ ఎంచుకోండి
 	Select one freeform shape	ఒక ఫ్రీఫార్మ్ ఆకారం మాత్రమే ఎంచుకోండి
 	Select one icon	ఒక ఐకాన్ మాత్రమే ఎంచుకోండి
@@ -4291,7 +4350,8 @@
 	Sepia	సెపియా
 	Sequence	వరుస క్రమం
 	Sequential access	వరుస యాక్సెస్
-	Series {number}	సిరీస్ {number}
+	Series colours	సిరీస్ రంగులు
+	Series {n}	సిరీస్ {n}
 	Set Lottie playback	Lottie ప్లేబ్యాక్ సెట్ చేయి
 	Set Markers to at least {n}, or the learner can never mark every correct area.	మార్కర్‌లు కనీసం {n}గా పెట్టండి, లేకపోతే లెర్నర్ సరైన ప్రాంతాలన్నీ గుర్తించలేరు.
 	Set an answer picture	జవాబు చిత్రం సెట్ చేయి
@@ -4306,8 +4366,8 @@
 	Set captions	క్యాప్షన్‌లు సెట్ చేయి
 	Set case sensitive	కేస్ సెన్సిటివ్ సెట్ చేయి
 	Set chart data	చార్ట్ డేటా సెట్ చేయి
-	Set chart options	చార్ట్ ఎంపికలు సెట్ చేయి
-	Set chart series	చార్ట్ సిరీస్ సెట్ చేయి
+	Set chart options	చార్ట్ ఆప్షన్‌లు సెట్ చేయి
+	Set chart series color	చార్ట్ సిరీస్ రంగు సెట్ చేయి
 	Set comment status	కామెంట్ స్టేటస్ సెట్ చేయి
 	Set default shape	డిఫాల్ట్ ఆకారం సెట్ చేయి
 	Set drag	డ్రాగ్ సెట్ చేయి
@@ -4448,6 +4508,7 @@
 	Shift	Shift
 	Short answer	చిన్న జవాబు
 	Short reflection	పొట్టి ప్రతిబింబం
+	Shorten labels that are too long before applying	అప్లై చేసే ముందు మరీ పొడవుగా ఉన్న లేబుల్‌లను చిన్నవి చేయండి
 	Shorten the text to fit the character limit	అక్షరాల పరిమితికి సరిపోయేలా టెక్స్ట్ చిన్నది చేయండి
 	Shorter	ఇంకా చిన్నగా
 	Show	చూపించు
@@ -4463,6 +4524,7 @@
 	Show all lines	అన్ని గీతలు చూపు
 	Show as	ఇలా చూపు
 	Show comments	కామెంట్‌లు చూపు
+	Show each data value on the chart.	చార్ట్‌పై ప్రతి డేటా విలువను చూపించండి.
 	Show findings	గుర్తించినవి చూపు
 	Show grid	గ్రిడ్ చూపు
 	Show group (editor and player)	గ్రూప్ చూపు (ఎడిటర్, ప్లేయర్)
@@ -4477,7 +4539,6 @@
 	Show layer {layer} and hide the other layers	{layer} లేయర్ చూపి, ఇతర లేయర్‌లను దాచు
 	Show layer {layer} and keep the other layers	{layer} లేయర్ చూపి, ఇతర లేయర్‌లను ఉంచు
 	Show objects off the slide	స్లైడ్ బయటి ఆబ్జెక్ట్‌లు చూపు
-	Show on the canvas	కాన్వాస్‌పై చూపు
 	Show only the wrong answers	తప్పు జవాబులు మాత్రమే చూపు
 	Show only those needing attention	చూడాల్సినవి మాత్రమే చూపు
 	Show or hide draggable alignment guides.	లాగగల అలైన్‌మెంట్ గైడ్‌లను చూపండి లేదా దాచండి.
@@ -4500,6 +4561,7 @@
 	Show the correct answers	సరైన జవాబులు చూపు
 	Show the player bar	ప్లేయర్ బార్ చూపు
 	Show the slide in the source file, then import it again.	మూల ఫైల్‌లో స్లైడ్‌ను చూపేలా చేసి, మళ్లీ ఇంపోర్ట్ చేయండి.
+	Show two decimal places with thousands separators.	వేల కామాలతో రెండు దశాంశ స్థానాలను చూపించండి.
 	Show value	విలువ చూపు
 	Show warnings	హెచ్చరికలు చూపు
 	Show while this layer shows	ఈ లేయర్ కనిపిస్తున్నప్పుడు చూపు
@@ -4536,7 +4598,8 @@
 	Skipped {n} images that changed or no longer exist.	మారిన లేదా ఇప్పుడు లేని {n} చిత్రాలను వదిలేశాం.
 	Skipped {skipped} files (reached the {max} state limit).	{skipped} ఫైళ్లు వదిలేశాం ({max} స్టేట్‌ల పరిమితి చేరింది).
 	Slate	స్లేట్
-	Slices of the first series, to show parts of a whole.	మొత్తంలోని భాగాలను చూపే, మొదటి సిరీస్ ముక్కలు.
+	Slice colours	స్లైస్ రంగులు
+	Slice {n}	స్లైస్ {n}
 	Slide	స్లైడ్
 	Slide Base	స్లైడ్ బేస్
 	Slide Layer	స్లైడ్ లేయర్
@@ -4603,6 +4666,8 @@
 	Slides panel	స్లైడ్‌ల ప్యానెల్
 	Slides that are not in the menu: {n}	మెనూలో లేని స్లైడ్‌లు: {n}
 	Slides viewed	చూసిన స్లైడ్‌లు
+	Slides viewed: not counted in this preview	చూసిన స్లైడ్‌లు: ఈ ప్రివ్యూలో లెక్కలోకి రావు
+	Slides viewed: {visited} of {needed}	చూసిన స్లైడ్‌లు: {needed} లో {visited}
 	Small caps	చిన్న క్యాపిటల్స్
 	Small changes to the course's theme.	కోర్సు థీమ్‌లో చిన్న మార్పులు.
 	Small download; rough word times that the helper then sharpens.	చిన్న డౌన్‌లోడ్; సుమారుగా పదాల టైమింగ్ ఇస్తుంది, ఆ తర్వాత హెల్పర్ దాన్ని కచ్చితంగా సరిచేస్తుంది.
@@ -4649,6 +4714,7 @@
 	Sound action button	సౌండ్ యాక్షన్ బటన్
 	Sounds whose channels carry the same signal become mono	ఛానెల్‌లలో ఒకే సిగ్నల్ ఉన్న సౌండ్‌లు మోనో అవుతాయి
 	Source	సోర్స్
+	Source changed	అసలు టెక్స్ట్ మారింది
 	Source document	మూల పత్రం
 	Source scenes	సోర్స్ సీన్‌లు
 	Source variable cannot be empty	సోర్స్ వేరియబుల్ ఖాళీగా ఉండకూడదు
@@ -4691,6 +4757,8 @@
 	Src	Src
 	Stack	స్టాక్
 	Stacked	పేర్చినవి
+	Stacked bar chart	స్టాక్డ్ బార్ చార్ట్
+	Stacked column chart	స్టాక్డ్ కాలమ్ చార్ట్
 	Standard	స్టాండర్డ్
 	Standard colours	స్టాండర్డ్ రంగులు
 	Standard layer	సాధారణ లేయర్
@@ -4777,6 +4845,7 @@
 	Subscript	సబ్‌స్క్రిప్ట్
 	Subtle	తేలికపాటి
 	Subtract (-)	తీసివేయి (-)
+	Suffix	సఫిక్స్
 	Suggest	సూచించు
 	Suggest Alt Text	ఆల్ట్ టెక్స్ట్ సూచించు
 	Suggest a Feature…	ఫీచర్ సూచించు…
@@ -4803,6 +4872,7 @@
 	Swipe navigation is turned off.	స్వైప్ నావిగేషన్ ఆఫ్‌లో ఉంది.
 	Swipe to navigate	స్వైప్‌తో వెళ్లడం
 	Switch between three panels.	మూడు ప్యానెల్‌ల మధ్య మారండి.
+	Switch the selected chart between column, bar, line, pie and doughnut.	ఎంచుకున్న చార్ట్‌ను కాలమ్, బార్, లైన్, పై మరియు డోనట్ మధ్య మార్చండి.
 	Switch to Feedback Layouts view to edit feedback layer layouts.	ఫీడ్‌బ్యాక్ లేయర్ లేఅవుట్‌లు సవరించడానికి ఫీడ్‌బ్యాక్ లేఅవుట్‌ల వ్యూకు మారండి.
 	Switch to Feedback Layouts view to edit question feedback layers.	ప్రశ్న ఫీడ్‌బ్యాక్ లేయర్‌లు సవరించడానికి ఫీడ్‌బ్యాక్ లేఅవుట్‌ల వ్యూకు మారండి.
 	Switch to Feedback Layouts view to edit quiz feedback layers.	క్విజ్ ఫీడ్‌బ్యాక్ లేయర్‌లు సవరించడానికి ఫీడ్‌బ్యాక్ లేఅవుట్‌ల వ్యూకు మారండి.
@@ -4837,7 +4907,6 @@
 	Tablet (Portrait)	టాబ్లెట్ (నిలువు)
 	Tabs	ట్యాబ్‌లు
 	Tabs, accordions, flip cards and more, built from layers and triggers.	ట్యాబ్‌లు, అకార్డియన్‌లు, ఫ్లిప్ కార్డ్‌లు ఇంకా మరిన్ని, లేయర్‌లు, ట్రిగ్గర్‌లతో తయారు చేసినవి.
-	Take a colour from the theme	థీమ్ నుండి రంగు తీసుకో
 	Take: {time}	టేక్: {time}
 	Taken off the quiz score for a wrong answer. The score never goes below zero.	తప్పు జవాబుకు క్విజ్ స్కోర్ నుండి తీసివేయబడుతుంది. స్కోర్ సున్నా కంటే కిందికి పోదు.
 	Takes effect the next time CourseCraft starts. Try OpenGL if the window flickers.	CourseCraft మళ్లీ మొదలైనప్పుడు అమలవుతుంది. విండో మినుకుమంటే OpenGL ప్రయత్నించండి.
@@ -4892,7 +4961,7 @@
 	Text panel	టెక్స్ట్ ప్యానెల్
 	Text placeholder	టెక్స్ట్ ప్లేస్‌హోల్డర్
 	Text shadow	టెక్స్ట్ నీడ
-	Text size	టెక్స్ట్ పరిమాణం
+	Text size	టెక్స్ట్ సైజ్
 	Text size unit	టెక్స్ట్ సైజ్ యూనిట్
 	Text starts at	టెక్స్ట్ మొదలయ్యే చోటు
 	Text style	టెక్స్ట్ స్టైల్
@@ -4935,6 +5004,10 @@
 	The button	బటన్
 	The button has no border	ఈ బటన్‌కు అంచు లేదు
 	The caption file for this clip is missing.	ఈ క్లిప్ క్యాప్షన్ ఫైల్ లేదు.
+	The cells marked in red are not numbers. Leave a cell blank for a gap.	ఎరుపు రంగులో గుర్తించిన సెల్‌లు సంఖ్యలు కావు. గ్యాప్ కోసం సెల్‌ను ఖాళీగా వదలండి.
+	The chart data grid was closed because the chart is no longer there.	చార్ట్ ఇప్పుడు లేదు కాబట్టి చార్ట్ డేటా గ్రిడ్ మూసేశాం.
+	The chart data grid was closed because the course changed.	కోర్సు మారింది కాబట్టి చార్ట్ డేటా గ్రిడ్ మూసేశాం.
+	The chart data grid was closed because the course was closed.	కోర్సు మూసివేయడంతో చార్ట్ డేటా గ్రిడ్ మూసేశాం.
 	The clip's first captions are in this language, the course's own.	క్లిప్ మొదటి క్యాప్షన్‌లు ఈ భాషలో ఉన్నాయి, ఇది కోర్సు సొంత భాష.
 	The clipboard has nothing of this kind	క్లిప్‌బోర్డ్‌లో ఈ రకం ఏమీ లేదు
 	The clipboard holds text only, so it has no formatting	క్లిప్‌బోర్డ్‌లో టెక్స్ట్ మాత్రమే ఉంది, కాబట్టి ఫార్మాటింగ్ లేదు
@@ -4958,7 +5031,6 @@
 	The course itself is not changed.	కోర్సు మాత్రం మారదు.
 	The course language code, such as en or it-IT.	కోర్సు భాష కోడ్, ఉదాహరణకు en లేదా it-IT.
 	The course opens on the slide they were on.	వారు ఉన్న స్లైడ్‌పై కోర్సు తెరుచుకుంటుంది.
-	The course text as XLIFF or CSV for a translator.	అనువాదకుడి కోసం XLIFF లేదా CSVగా కోర్సు టెక్స్ట్.
 	The course title.	కోర్సు టైటిల్.
 	The course's colours are the pack's own. A variant keeps the colours the course has when you add it.	కోర్సు రంగులే ప్యాక్ సొంత రంగులు. మీరు జోడించినప్పుడు కోర్సులో ఉన్న రంగులను వేరియంట్ ఉంచుకుంటుంది.
 	The course's embedded fonts.	కోర్సులో ఎంబెడ్ చేసిన ఫాంట్‌లు.
@@ -4992,6 +5064,7 @@
 	The image couldn't be prepared.	చిత్రాన్ని సిద్ధం చేయలేకపోయాం.
 	The image couldn't be read.	చిత్రాన్ని చదవలేకపోయాం.
 	The image file is missing.	చిత్రం ఫైల్ లేదు.
+	The labels marked in red are too long. Shorten them before applying.	ఎరుపు రంగులో గుర్తించిన లేబుల్‌లు మరీ పొడవుగా ఉన్నాయి. అప్లై చేసే ముందు వాటిని చిన్నవి చేయండి.
 	The language the canvas and Preview show	కాన్వాస్, ప్రివ్యూ చూపే భాష
 	The learner gives a whole number from 0, typed or changed with plus and minus buttons	లెర్నర్ 0 నుండి ఒక పూర్ణ సంఖ్య ఇస్తారు, టైప్ చేసి లేదా ప్లస్, మైనస్ బటన్‌లతో మార్చి
 	The learner passes with this many points. The passing score in percent is then not used.	ఇన్ని పాయింట్‌లతో లెర్నర్ పాస్ అవుతారు. అప్పుడు శాతం పాస్ స్కోర్ ఉపయోగించబడదు.
@@ -5006,7 +5079,6 @@
 	The licence for {family} requires the full font.	{family} లైసెన్స్ ప్రకారం పూర్తి ఫాంట్ అవసరం.
 	The list of slides, with Resources and Glossary beside it.	స్లైడ్‌ల జాబితా, దాని పక్కన రిసోర్సెస్ మరియు గ్లాసరీ.
 	The main file changed	ప్రధాన ఫైల్ మారింది
-	The main language is {language}. Learners choose among the languages of the course. A text without a translation shows the main language.	ప్రధాన భాష {language}. లెర్నర్‌లు కోర్సు భాషల నుండి ఎంచుకుంటారు. అనువాదం లేని టెక్స్ట్ ప్రధాన భాషలో కనిపిస్తుంది.
 	The menu shows the slides, but none can be opened from it.	మెనూలో స్లైడ్‌లు కనిపిస్తాయి, కానీ అక్కడి నుండి ఏదీ తెరవలేరు.
 	The menu shows these entries in this order. The slides still play in the order of the scenes.	మెనూ ఈ ఎంట్రీలను ఈ క్రమంలో చూపుతుంది. స్లైడ్‌లు ఇప్పటికీ సీన్‌ల క్రమంలోనే ప్లే అవుతాయి.
 	The menu stays open at the left and the slide sits beside it. The bar has no menu button. Phones and small windows use the classic layout.	మెనూ ఎడమ వైపు తెరిచే ఉంటుంది, స్లైడ్ దాని పక్కన ఉంటుంది. బార్‌లో మెనూ బటన్ ఉండదు. ఫోన్‌లు, చిన్న విండోలు క్లాసిక్ లేఅవుట్ వాడతాయి.
@@ -5093,6 +5165,7 @@
 	Theme colour	థీమ్ రంగు
 	Theme colours	థీమ్ రంగులు
 	Theme colours…	థీమ్ రంగులు…
+	Theme default	థీమ్ డిఫాల్ట్
 	Theme pack	థీమ్ ప్యాక్
 	Theme pack (*.cctheme)	థీమ్ ప్యాక్ (*.cctheme)
 	Theme pack applied: {name}	థీమ్ ప్యాక్ అప్లై చేశాం: {name}
@@ -5133,10 +5206,8 @@
 	This course cannot be previewed because it has validation errors:	ఈ కోర్సులో చెక్ లోపాలు ఉన్నందున ప్రివ్యూ చేయలేం:
 	This course has no graded questions or results slide.	ఈ కోర్సులో గ్రేడ్ ఉన్న ప్రశ్నలు లేదా ఫలితాల స్లైడ్ లేదు.
 	This course has no masters	ఈ కోర్సులో మాస్టర్‌లు లేవు
-	This course has no text to translate	ఈ కోర్సులో అనువదించడానికి టెక్స్ట్ లేదు
 	This course has no text to translate.	ఈ కోర్సులో అనువదించడానికి టెక్స్ట్ లేదు.
 	This course has no triggers yet.	ఈ కోర్సులో ఇంకా ట్రిగ్గర్‌లు లేవు.
-	This course has no true/false variable.	ఈ కోర్సులో ట్రూ/ఫాల్స్ వేరియబుల్ లేదు.
 	This course has {n} problem to fix before publishing.	పబ్లిష్ చేసే ముందు ఈ కోర్సులో సరిచేయాల్సిన {n} సమస్య ఉంది.
 	This course has {n} problems to fix before publishing.	పబ్లిష్ చేసే ముందు ఈ కోర్సులో సరిచేయాల్సిన {n} సమస్యలు ఉన్నాయి.
 	This course is too large to autosave in the browser. Save to download a copy.	బ్రౌజర్‌లో ఆటోసేవ్ చేయడానికి ఈ కోర్సు మరీ పెద్దది. కాపీ డౌన్‌లోడ్ చేయడానికి సేవ్ చేయండి.
@@ -5155,6 +5226,7 @@
 	This is a theme pack, not a course. Open it from Design, Themes, Open theme pack.	ఇది థీమ్ ప్యాక్, కోర్సు కాదు. డిజైన్, థీమ్‌లు, థీమ్ ప్యాక్ తెరువు నుండి తెరవండి.
 	This is everything that would be shared besides your text.	మీ టెక్స్ట్ కాకుండా షేర్ చేయబడేది ఇదంతా మాత్రమే.
 	This is the end of the preview	ఇది ప్రివ్యూ ముగింపు
+	This label is too long	ఈ లేబుల్ మరీ పొడవుగా ఉంది
 	This language uses a script the bundled font may not draw. The translation will still be saved.	ఈ భాష వాడే లిపిని బండిల్ చేసిన ఫాంట్ చూపించలేకపోవచ్చు. అయినా అనువాదం సేవ్ అవుతుంది.
 	This layer	ఈ లేయర్
 	This layer (owner)	ఈ లేయర్ (ఓనర్)
@@ -5198,6 +5270,7 @@
 	This slide has no text to generate a question from.	ప్రశ్న తయారు చేయడానికి ఈ స్లైడ్‌లో టెక్స్ట్ లేదు.
 	This slide is already the start slide of its scene	ఈ స్లైడ్ ఇప్పటికే దాని సీన్ ప్రారంభ స్లైడ్
 	This slide only	ఈ స్లైడ్ మాత్రమే
+	This slide requires videos to be watched before Next, but has no video objects; Next will be unlocked immediately.	“తదుపరి”కి ముందు ఈ స్లైడ్‌లోని వీడియోలు చూడటం తప్పనిసరి, కానీ ఇందులో వీడియో ఆబ్జెక్ట్‌లు లేవు; “తదుపరి” వెంటనే అన్‌లాక్ అవుతుంది.
 	This slide's master does not exist	ఈ స్లైడ్ మాస్టర్ లేదు
 	This slot already uses its automatic colour	ఈ స్లాట్ ఇప్పటికే ఆటోమేటిక్ రంగు వాడుతోంది
 	This slot requires a colour	ఈ స్లాట్‌కు రంగు తప్పనిసరి
@@ -5220,7 +5293,6 @@
 	Three quarters	ముప్పావు
 	Three sample courses to explore	చూడటానికి మూడు నమూనా కోర్సులు
 	Three steps	మూడు దశలు
-	Through your AI settings.	మీ AI సెట్టింగ్‌ల ద్వారా.
 	Thumbs up	థంబ్స్ అప్
 	Tick at least one drag item.	కనీసం ఒక డ్రాగ్ ఐటమ్‌కు టిక్ పెట్టండి.
 	Tick at least one row with a suggestion	సూచన ఉన్న కనీసం ఒక వరుసకు టిక్ పెట్టండి
@@ -5265,6 +5337,7 @@
 	Toggle italic formatting on the selected text.	ఎంచుకున్న టెక్స్ట్‌పై ఇటాలిక్ పెట్టండి లేదా తీసేయండి.
 	Toggle {variable}	{variable} ను టాగుల్ చేయి
 	Too large to send.	పంపడానికి మరీ పెద్దది.
+	Too long	మరీ పొడవుగా ఉంది
 	Too many bullets to sync.	సింక్ చేయడానికి బుల్లెట్లు మరీ ఎక్కువ.
 	Too many cues (maximum {max}).	క్యూలు మరీ ఎక్కువ (గరిష్ఠం {max}).
 	Too many feedback files: at most {n} at once	ఫీడ్‌బ్యాక్ ఫైళ్లు మరీ ఎక్కువ: ఒకేసారి గరిష్ఠంగా {n}
@@ -5306,12 +5379,10 @@
 	Translate with AI	AI తో అనువదించు
 	Translate with AI…	AIతో అనువదించు…
 	Translation	అనువాదం
-	Translation (XLIFF)…	అనువాదం (XLIFF)…
 	Translation CSV (*.csv)	అనువాద CSV (*.csv)
 	Translation file saved	అనువాద ఫైల్ సేవ్ అయింది
 	Translation files (*.xlf, *.xliff, *.csv)	అనువాద ఫైల్‌లు (*.xlf, *.xliff, *.csv)
 	Translation import report	అనువాదం ఇంపోర్ట్ రిపోర్ట్
-	Translations inside the course, for learners to choose from.	లెర్నర్‌లు ఎంచుకోవడానికి, కోర్సులోని అనువాదాలు.
 	Transparency	ట్రాన్స్‌పరెన్సీ
 	Trapezoid	ట్రెపీజియం
 	Triangle	త్రిభుజం
@@ -5382,7 +5453,6 @@
 	Type at most 50 accepted answers.	గరిష్ఠంగా 50 అంగీకరించే జవాబులు టైప్ చేయండి.
 	Type cover	టెక్స్ట్ కవర్
 	Type here	ఇక్కడ టైప్ చేయండి
-	Type or paste the chart's names and numbers in Properties.	చార్ట్ పేర్లు, సంఖ్యలను ప్రాపర్టీస్‌లో టైప్ లేదా పేస్ట్ చేయండి.
 	Type some text first.	ముందు కొంత టెక్స్ట్ టైప్ చేయండి.
 	Type the words to speak	మాట్లాడాల్సిన మాటలు టైప్ చేయండి
 	Type the words to speak first	ముందు మాట్లాడాల్సిన మాటలు టైప్ చేయండి
@@ -5407,6 +5477,7 @@
 	Units	యూనిట్‌లు
 	Unknown	తెలియని
 	Unknown effect	తెలియని ఎఫెక్ట్
+	Unknown id	తెలియని ID
 	Unknown reviewer	తెలియని రివ్యూయర్
 	Unlimited	పరిమితి లేదు
 	Unlink	అన్‌లింక్ చేయి
@@ -5422,6 +5493,7 @@
 	Unlock the object to delete it	తొలగించడానికి ఆబ్జెక్ట్‌ను అన్‌లాక్ చేయండి
 	Unreachable: nothing leads to this slide	చేరలేరు: ఈ స్లైడ్‌కు ఏదీ దారి తీయడం లేదు
 	Unsaved courses are kept in this browser, on this computer, until you save them or delete them here.	సేవ్ చేయని కోర్సులను మీరు సేవ్ చేసే లేదా ఇక్కడ తొలగించే వరకు ఈ కంప్యూటర్‌లో, ఈ బ్రౌజర్‌లో ఉంచుతాం.
+	Unsupported script	సపోర్ట్ లేని లిపి
 	Until end of slide	స్లైడ్ చివరి వరకు
 	Until slide end	స్లైడ్ చివరి వరకు
 	Untitled slide	టైటిల్ లేని స్లైడ్
@@ -5453,7 +5525,6 @@
 	Upload the folder to any web server. Results are not reported to an LMS.	ఫోల్డర్‌ను ఏ వెబ్ సర్వర్‌కైనా అప్‌లోడ్ చేయండి. ఫలితాలు LMSకి పంపం.
 	Upload this zip to your LMS as a new course.	ఈ zip‌ను మీ LMSలో కొత్త కోర్సుగా అప్‌లోడ్ చేయండి.
 	Upload this zip to your LMS, or host it and launch it with your LRS details.	ఈ zip‌ను మీ LMSలో అప్‌లోడ్ చేయండి, లేదా హోస్ట్ చేసి మీ LRS వివరాలతో లాంచ్ చేయండి.
-	Upright bars, to compare amounts.	పరిమాణాలు పోల్చడానికి నిలువు బార్‌లు.
 	Use	వాడు
 	Use #RRGGBB	#RRGGBB వాడండి
 	Use CPU for speech models	స్పీచ్ మోడల్‌లకు CPU వాడు
@@ -5508,9 +5579,15 @@
 	VAlign	నిలువు అమరిక
 	VP9 (WebM)	VP9 (WebM)
 	Value	విలువ
+	Value Labels	విలువ లేబుల్‌లు
+	Value axis	విలువ యాక్సిస్
+	Value labels	విలువ లేబుల్‌లు
 	Value of category {category}, series {series}	వర్గం {category}, సిరీస్ {series} విలువ
 	Variable	వేరియబుల్
 	Variable changes	వేరియబుల్ మారినప్పుడు
+	Variable condition	వేరియబుల్ షరతు
+	Variable condition: met	వేరియబుల్ షరతు: పూర్తయింది
+	Variable condition: not met	వేరియబుల్ షరతు: పూర్తి కాలేదు
 	Variable name cannot be empty	వేరియబుల్ పేరు ఖాళీగా ఉండకూడదు
 	Variable name must be 128 characters or fewer	వేరియబుల్ పేరు 128 అక్షరాలు లేదా తక్కువ ఉండాలి
 	Variable {name}	వేరియబుల్ {name}
@@ -5603,6 +5680,7 @@
 	Web objects on “{name}”	“{name}”లోని వెబ్ ఆబ్జెక్ట్‌లు
 	Web object…	వెబ్ ఆబ్జెక్ట్…
 	Web packages do not report completion to an LMS.	వెబ్ ప్యాకేజ్‌లు LMSకి పూర్తయిన స్టేటస్ పంపవు.
+	Web videos (YouTube or Vimeo) cannot be tracked by When videos are watched and will not hold Next.	వెబ్ వీడియోలు (YouTube లేదా Vimeo) “వీడియోలు చూసినప్పుడు” ద్వారా ట్రాక్ కావు, అవి “తదుపరి”ని ఆపవు.
 	WebP	WebP
 	WebP keeps transparency	WebP ట్రాన్స్‌పరెన్సీని ఉంచుతుంది
 	Webcam recording needs the desktop app	వెబ్‌క్యామ్ రికార్డింగ్‌కు డెస్క్‌టాప్ యాప్ కావాలి
@@ -5624,6 +5702,8 @@
 	When	ఎప్పుడు
 	When a learner comes back	లెర్నర్ తిరిగి వచ్చినప్పుడు
 	When a variable is true	వేరియబుల్ ట్రూ అయినప్పుడు
+	When all rules are met	అన్ని నియమాలు పూర్తయినప్పుడు
+	When any rule is met	ఏదైనా నియమం పూర్తయినప్పుడు
 	When clicked or triggered	క్లిక్ చేసినప్పుడు లేదా ట్రిగ్గర్ అయినప్పుడు
 	When its timeline ends	దాని టైమ్‌లైన్ ముగిసినప్పుడు
 	When off, any marker inside a correct area counts as correct.	ఆఫ్ చేస్తే, సరైన ప్రాంతంలోని ఏ మార్కరైనా సరైనదిగా లెక్కిస్తాం.
@@ -5633,7 +5713,7 @@
 	When the course counts as complete is set where you publish it.	కోర్సు ఎప్పుడు పూర్తయినట్లు పరిగణించాలో పబ్లిష్ చేసే చోట సెట్ చేస్తారు.
 	When the preview opens	ప్రివ్యూ తెరుచుకున్నప్పుడు
 	When the timeline ends	టైమ్‌లైన్ ముగిసినప్పుడు
-	When the videos have played	వీడియోలు ప్లే అయ్యాక
+	When videos are watched	వీడియోలు చూసినప్పుడు
 	When {event}	{event}
 	When {event}.	{event} అయినప్పుడు.
 	Where the course goes when this feedback has finished	ఈ ఫీడ్‌బ్యాక్ పూర్తయ్యాక కోర్సు ఎక్కడికి వెళ్తుంది
@@ -5780,6 +5860,7 @@
 	choice_text_box_{choice}	choice_text_box_{choice}
 	choice_text_{cid}	choice_text_{cid}
 	comment status	కామెంట్ స్టేటస్
+	completed	పూర్తయింది
 	completion status	పూర్తి స్టేటస్
 	condition join	షరతు కలపడం
 	contains	దీన్ని కలిగి ఉంది
@@ -5803,6 +5884,7 @@
 	equals (ignore case)	సమానం (పెద్ద, చిన్న అక్షరాలు పట్టించుకోదు)
 	exceeds limit	పరిమితి మించింది
 	f-{launch_seq}	f-{launch_seq}
+	failed	ఫెయిల్
 	false	ఫాల్స్
 	font weight	ఫాంట్ వెయిట్
 	from the neighbouring cell	పక్క గడి నుండి
@@ -5820,6 +5902,7 @@
 	i. ii. iii.	i. ii. iii.
 	in progress	కొనసాగుతోంది
 	in use	వాడుకలో ఉంది
+	incomplete	అసంపూర్తి
 	is	అయి ఉంది
 	is empty	ఖాళీగా ఉంది
 	is not	కాదు
@@ -5845,6 +5928,7 @@
 	not ({condition})	({condition}) కాదు
 	not attempted	ప్రయత్నించలేదు
 	not decided	నిర్ణయించలేదు
+	not met	పూర్తి కాలేదు
 	not reported	రిపోర్ట్ చేయలేదు
 	numeric_condition_{idx}	numeric_condition_{idx}
 	object position	ఆబ్జెక్ట్ స్థానం
@@ -5853,6 +5937,7 @@
 	option{n}	option{n}
 	pair_left_{pair_id}	pair_left_{pair_id}
 	pair_right_{pair_id}	pair_right_{pair_id}
+	passed	పాస్
 	previous slide	మునుపటి స్లైడ్
 	progress body	ప్రోగ్రెస్ బాడీ
 	question bank	ప్రశ్నల బ్యాంక్
@@ -5918,6 +6003,7 @@
 	true	ట్రూ
 	video_editor_thumb_{idx}_{ms}	video_editor_thumb_{idx}_{ms}
 	visited	విజిటెడ్
+	waiting	వేచి ఉంది
 	web/<name>	web/<name>
 	word_bank_distractor_{idx}	word_bank_distractor_{idx}
 	xAPI (Tin Can)	xAPI (Tin Can)
@@ -6169,6 +6255,7 @@
 	{variable} is empty	{variable} ఖాళీగా ఉంది
 	{variable} starts with (ignore case) {value}	{variable} {value}తో మొదలవుతుంది (అక్షర పరిమాణం విస్మరించు)
 	{variable} starts with {value}	{variable} {value}తో మొదలవుతుంది
+	{visited}/{required} slides	{visited}/{required} స్లైడ్‌లు
 	{weight} px	{weight} px
 	{what}; clip length unknown	{what}; క్లిప్ నిడివి తెలియదు
 	{what}; clip length {length}	{what}; క్లిప్ నిడివి {length}
@@ -6197,10 +6284,11 @@
 @id	button.set_icon	బటన్ ఐకాన్ ఫార్మాట్ చేయి
 @id	button.set_outline	బటన్ అంచు సెట్ చేయి
 @id	certificate.insert	సర్టిఫికెట్ స్లైడ్
+@id	chart.insert	చార్ట్ ఇన్‌సర్ట్ చేయి
 @id	chart.paste	చార్ట్ డేటా పేస్ట్ చేయి
 @id	chart.set_data	చార్ట్ డేటా సెట్ చేయి
-@id	chart.set_options	చార్ట్ ఎంపికలు సెట్ చేయి
-@id	chart.set_series	చార్ట్ సిరీస్ సెట్ చేయి
+@id	chart.set_options	చార్ట్ ఆప్షన్‌లు సెట్ చేయి
+@id	chart.set_series_color	చార్ట్ సిరీస్ రంగు సెట్ చేయి
 @id	comment.add	కామెంట్ జోడించు
 @id	comment.delete	కామెంట్‌ను తొలగించు
 @id	comment.reply	కామెంట్‌కు రిప్లై
@@ -6531,6 +6619,7 @@
 @msg	"{category}" is not an icon category	"{category}" అనేది ఐకాన్ కేటగిరీ కాదు
 @msg	"{layout}" is not a layout	"{layout}" అనేది లేఅవుట్ కాదు
 @msg	"{name}" is not in the icon library	"{name}" ఐకాన్ లైబ్రరీలో లేదు
+@msg	Charts can't be placed on a slide master.	చార్ట్‌లను స్లైడ్ మాస్టర్‌పై పెట్టలేరు.
 @msg	`{key}` is too long	`{key}` మరీ పొడవుగా ఉంది
 @msg	`{key}` must be a colour like #RRGGBB	`{key}` #RRGGBB లాంటి రంగు అయి ఉండాలి
 @msg	`{key}` must be a finite number	`{key}` పరిమిత సంఖ్య అయి ఉండాలి
@@ -6723,4 +6812,4 @@ timeline target	this layer	ఈ లేయర్ టైమ్‌లైన్
 timeline target	timeline	టైమ్‌లైన్
 verb	Format	ఫార్మాట్ చేయి
 verb	Open…	తెరువు…
-# end-of-catalog 6712
+# end-of-catalog 6801

@@ -1663,6 +1663,14 @@ pub(super) fn handle_canvas_double_click(
                     }
                     return;
                 }
+                Some(coursecraft_course::ObjectKind::Chart { .. }) => {
+                    if crate::languages::translate_in_place(editor, &id, None) {
+                        return;
+                    }
+                    let slide_id = editor.selection.slide.clone();
+                    crate::chart_data::open(editor, &slide_id, &id);
+                    return;
+                }
                 Some(coursecraft_course::ObjectKind::Image { .. }) if editor.start_crop(&id) => {
                     // Crop mode opened; a placeholder (missing file) falls
                     // through and stays a plain selection.

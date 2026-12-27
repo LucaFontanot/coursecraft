@@ -163,12 +163,11 @@ fn suspend_data_keeps_the_reports_and_the_visited_objects_apart() {
     let mut p = started(&c);
     click(&mut p, "a");
     let mut state = p.state().clone();
-    for settled in [true, false] {
-        state.tracking_reports.settled = settled;
-        state.tracking_reports.variable = true;
+    for reported in [true, false] {
+        state.all_tracking_reported = reported;
         let saved = crate::encode_suspend(&c, &state);
         let read = crate::decode_suspend(&c, &saved).expect("state");
         assert_eq!(read.visited_objects, state.visited_objects);
-        assert_eq!(read.tracking_reports, state.tracking_reports);
+        assert_eq!(read.all_tracking_reported, reported);
     }
 }

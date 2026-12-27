@@ -195,6 +195,20 @@ impl MasterChain {
                     table_styles: &table_styles,
                 };
                 process_non_placeholder_children(sp_tree, GroupTransform::default(), 0, &mut cx)?;
+                // A chart shows only on a slide: on a master it would make the course invalid.
+                objects.retain(|object| {
+                    let chart = matches!(object.kind, ObjectKind::Chart { .. });
+                    if chart {
+                        tracker.report_chart(
+                            crate::SkipKind::Chart,
+                            format!(
+                                "Chart '{}' skipped: it is on a slide master or layout",
+                                object.name
+                            ),
+                        );
+                    }
+                    !chart
+                });
                 crate::shapes::resolve_connector_glues(&mut objects, &mut tracker);
                 report.append(&mut tracker.items);
             }

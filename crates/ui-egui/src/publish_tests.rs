@@ -285,8 +285,17 @@ fn m89_t3_the_lrs_warning_recommends_a_scoped_write_only_key() {
     let checkbox = harness
         .find_text("Also send xAPI statements to an LRS")
         .expect("External LRS checkbox");
+    // The rows of the server come below it, so bring it up first.
+    harness.scroll_over(checkbox, -400.0);
+    harness.idle_frame();
+    harness.idle_frame();
+    let checkbox = harness
+        .find_text("Also send xAPI statements to an LRS")
+        .expect("External LRS checkbox");
     harness.click_at(checkbox);
     harness.idle_frame();
+    harness.idle_frame();
+    harness.scroll_over(checkbox, -400.0);
     harness.idle_frame();
     assert!(
         harness

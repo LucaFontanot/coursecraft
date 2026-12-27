@@ -25,6 +25,7 @@
 	"{family}" is used by text in this course. Removing it leaves that text in Inter. Remove it anyway?	"{family}" wordt gebruikt door tekst in deze cursus. Als je het verwijdert, schakelt die tekst over op Inter. Toch verwijderen?
 	"{t}"	"{t}"
 	# Safety\n## Welcome\n- Keep exits clear\n- Know the alarm sound\n> Point at the nearest exit.\n## Quiz\n? What do you do when the alarm sounds?\n[x] Leave by the nearest exit\n[ ] Wait for an email	# Veiligheid\n## Welkom\n- Houd nooduitgangen vrij\n- Ken het alarmsignaal\n> Wijs naar de dichtstbijzijnde nooduitgang.\n## Quiz\n? Wat doe je als het alarm afgaat?\n[x] Verlaat het gebouw via de dichtstbijzijnde nooduitgang\n[ ] Wacht op een e-mail
+	% of slides	% van de dia's
 	%Course.SlideNumber%	%Course.SlideNumber%
 	%Course.SlideNumber% / %Course.TotalSlides%	%Course.SlideNumber% / %Course.TotalSlides%
 	%name% references are read aloud literally, because speech is made once.	%name%-verwijzingen worden letterlijk voorgelezen, omdat spraak één keer wordt aangemaakt.
@@ -38,6 +39,7 @@
 	(a) (b) (c)	(a) (b) (c)
 	(i) (ii) (iii)	(i) (ii) (iii)
 	(none)	(geen)
+	({needed} of {total} slides)	({needed} van {total} dia's)
 	+ Add	+ Toevoegen
 	+ Add answer	+ Antwoord toevoegen
 	+ Add choice	+ Antwoordoptie toevoegen
@@ -127,11 +129,11 @@
 	A calm look for long courses. 	Een rustige stijl voor lange cursussen. 
 	A calm look for short courses.	Een rustige stijl voor korte cursussen.
 	A caption file with this name is already beside the video. Exporting replaces it.	Naast de video staat al een ondertitelbestand met deze naam. Exporteren vervangt het.
-	A chart can have at most 100 categories	Een grafiek kan maximaal 100 categorieën hebben
-	A chart can have at most 12 series	Een grafiek kan maximaal 12 reeksen hebben
 	A chart draws no glow.	Een grafiek tekent geen gloed.
 	A chart draws no shadow or glow	Een grafiek tekent geen schaduw of gloed
 	A chart draws no shadow.	Een grafiek tekent geen schaduw.
+	A chart must have at least one category	Een diagram moet minstens één categorie hebben
+	A chart must have at least one series	Een diagram moet minstens één reeks hebben
 	A click trigger on a video turns off its built-in click-to-pause. Use Play/pause media to keep it.	Een kliktrigger op een video schakelt het ingebouwde klik-om-te-pauzeren uit. Gebruik Media afspelen/pauzeren om dit te behouden.
 	A colour, gradient or picture over the background and under every object	Een kleur, verloop of afbeelding boven de achtergrond en onder alle objecten
 	A component cannot be placed in itself	Een component kan niet in zichzelf worden geplaatst
@@ -169,7 +171,6 @@
 	A picture area paired with a text column.	Een afbeeldingsgebied naast een tekstkolom.
 	A picture is not shown for an answer drawn by an object on the slide. Reset the layout to add one.	Bij een antwoord dat door een object op de dia wordt weergegeven wordt geen afbeelding getoond. Herstel de indeling om er een toe te voegen.
 	A picture with a frame has no shadow inside	Een afbeelding met een kader heeft geen schaduw binnenin
-	A pie shows the first series. Its slices take theme colours.	Een cirkeldiagram toont de eerste reeks. De segmenten krijgen themakleuren.
 	A playful look: triangles and slanted fields in three bright colours on white.	Een speelse stijl: driehoeken en schuine vlakken in drie felle kleuren op wit.
 	A pre-styled multiple-choice question slide.	Een vooraf opgemaakte meerkeuzevraagdia.
 	A quiz	Een quiz
@@ -189,7 +190,6 @@
 	A title bar above two side-by-side content areas.	Een titelbalk boven twee inhoudsgebieden naast elkaar.
 	A tour of media, layers, motion and six question types	Een rondleiding langs media, lagen, beweging en zes vraagtypen
 	A value	Een waarde
-	A variable is true	Een variabele is waar
 	A vector graphic is moved and resized by its frame	Een vectorafbeelding wordt via het kader verplaatst en geschaald
 	A whole number, both ends included, picked each time the trigger runs	Een heel getal, inclusief beide uitersten, gekozen telkens wanneer de trigger wordt uitgevoerd
 	A window with a size	Een venster met een formaat
@@ -261,10 +261,7 @@
 	Add Try Again layer	Laag Opnieuw proberen toevoegen
 	Add a button	Knop toevoegen
 	Add a button to the last slide that completes the course	Voegt op de laatste dia een knop toe die de cursus voltooit
-	Add a chart with horizontal bars, for long category names.	Een grafiek met liggende balken toevoegen, voor lange categorienamen.
-	Add a chart with upright bars to compare categories.	Een grafiek met staande kolommen toevoegen om categorieën te vergelijken.
 	Add a clickable link to open a web address or jump to a slide.	Een klikbare koppeling toevoegen om een webadres te openen of naar een dia te springen.
-	Add a column, bar, line or pie chart. Its numbers are in Properties.	Een kolom-, staaf-, lijn- of cirkeldiagram toevoegen. De cijfers staan bij Eigenschappen.
 	Add a cue at the playhead that doesn't pause (for triggers)	Voeg een cue toe bij de afspeelkop die niet pauzeert (voor triggers)
 	Add a cue at the playhead that pauses the video there	Voeg een cue toe bij de afspeelkop die de video daar pauzeert
 	Add a fill or outline to see the glow.	Voeg een vulling of rand toe om de gloed te zien.
@@ -273,10 +270,8 @@
 	Add a fill to see the glow.	Voeg een vulling toe om de gloed te zien.
 	Add a fill to see the shadow.	Voeg een vulling toe om de schaduw te zien.
 	Add a heading	Kop toevoegen
-	Add a language first	Voeg eerst een taal toe
 	Add a layer to the current slide.	Een laag toevoegen aan de huidige dia.
 	Add a layout under the selected master: it draws on top of the master and holds its own placeholders.	Een indeling toevoegen onder het geselecteerde diamodel: deze wordt boven op het diamodel weergegeven en heeft eigen plaatshouders.
-	Add a line chart to show how values change.	Een lijndiagram toevoegen om te tonen hoe waarden veranderen.
 	Add a link	Koppeling toevoegen
 	Add a menu entry	Menu-item toevoegen
 	Add a motion path on the Animations tab.	Voeg op het tabblad Animaties een bewegingspad toe.
@@ -284,7 +279,6 @@
 	Add a picture or a video to the question slide	Een afbeelding of video aan de vraagdia toevoegen
 	Add a picture or an audio clip to this feedback layer	Een afbeelding of audioclip aan deze feedbacklaag toevoegen
 	Add a picture to the course first	Voeg eerst een afbeelding aan de cursus toe
-	Add a pie chart to show the parts of a whole.	Een cirkeldiagram toevoegen om de delen van een geheel te tonen.
 	Add a player button	Spelerknop toevoegen
 	Add a question	Vraag toevoegen
 	Add a question bank, or draw questions from one.	Een vragenbank toevoegen of er vragen uit selecteren.
@@ -444,7 +438,7 @@
 	All or nothing	Alles of niets
 	All reviewers	Alle beoordelaars
 	All rounds	Alle rondes
-	All selected options are met	Aan alle geselecteerde opties is voldaan
+	All rules required	Alle regels vereist
 	All shapes	Alle vormen
 	All slides ({total})	Alle dia's ({total})
 	All statuses	Alle statussen
@@ -501,6 +495,7 @@
 	An API endpoint	Een API-eindpunt
 	An editorial look: serif headings, warm paper, fine rules and wide margins.	Een redactionele stijl: koppen met schreef, warm papier, fijne lijnen en ruime marges.
 	An empty slide with no placeholders.	Een lege dia zonder plaatshouders.
+	An explicit Complete course trigger still reports immediately and overrides these rules.	Een expliciete trigger Cursus voltooien rapporteert nog steeds direct en heeft voorrang op deze regels.
 	An https:// address, a YouTube, Vimeo, or Google Drive link, or <iframe> embed code. Plays only in the published course (not on the editor canvas or in Preview).	Een https://-adres, een YouTube-, Vimeo- of Google Drive-link of <iframe>-insluitcode. Speelt alleen af in de gepubliceerde cursus (niet op het canvas en niet in Voorbeeld).
 	An object inside a scrolling panel cannot be linked	Een object in een scrollpaneel kan niet worden gekoppeld
 	An object with a 3-D look has no shadow inside	Een object met een 3D-uiterlijk heeft geen schaduw binnenin
@@ -523,12 +518,13 @@
 	Any	Alles
 	Any choice	Elke keuze
 	Any of	Een van
-	Any selected option is met	Aan een van de geselecteerde opties is voldaan
+	Any rule completes	Eén regel is voldoende
 	Any state	Elke status
 	Any state change	Elke statuswijziging
 	Anywhere on slide	Overal op dia
 	Appear	Verschijnen
 	Appearance	Uiterlijk
+	Append a percent sign after each value.	Een procentteken achter elke waarde plaatsen.
 	Append text	Tekst achteraan toevoegen
 	Append {value} to {variable}	{value} achter {variable} toevoegen
 	Applies to the selected object.	Geldt voor het geselecteerde object.
@@ -643,6 +639,7 @@
 	Autostart	Automatisch starten
 	Available in the desktop app	Beschikbaar in de desktopapp
 	Awards a printable completion certificate.	Geeft een afdrukbaar certificaat van voltooiing.
+	Axes	Assen
 	B	B
 	BCP 47, for example fr or pt-BR	BCP 47, bijvoorbeeld fr of pt-BR
 	BRIDGE-WARNING	BRIDGE-WARNING
@@ -664,9 +661,9 @@
 	Bank	Bank
 	Bank slides	Vragenbankdia's
 	Bar	Balk
+	Bar chart	Staafdiagram
 	Bar fill	Balkvulling
 	Bar text	Balktekst
-	Bars from left to right, with room for long names.	Balken van links naar rechts, met ruimte voor lange namen.
 	Base	Basis
 	Base URL	Basis-URL
 	Base layer	Basislaag
@@ -818,11 +815,12 @@
 	Captions…	Ondertiteling…
 	Card	Kaart
 	Case sensitive	Hoofdlettergevoelig
-	Category {number}	Categorie {number}
+	Category	Categorie
+	Category axis	Categorie-as
+	Category {n}	Categorie {n}
 	Cell	Cel
 	Cell Margins	Celmarges
 	Cell Size	Celgrootte
-	Cells past 100 categories or 12 series were left out.	Cellen voorbij 100 categorieën of 12 reeksen zijn weggelaten.
 	Cent	Cent
 	Center	Midden
 	Center Vertically	Verticaal centreren
@@ -870,9 +868,12 @@
 	Character Spacing	Tekenafstand
 	Character code (hex)	Tekencode (hex)
 	Characters	Personages
-	Chart	Grafiek
-	Chart Tools	Grafiekhulpmiddelen
-	Chart Type	Grafiektype
+	Chart	Diagram
+	Chart Tools	Diagramgereedschap
+	Chart Type	Diagramtype
+	Chart data	Diagramgegevens
+	Chart type	Diagramtype
+	Charts can't be flipped.	Diagrammen kunnen niet worden gespiegeld.
 	Chat only — this panel never edits your course. Use Connect an AI Agent… for automated edits.	Alleen chat — dit paneel bewerkt je cursus nooit. Gebruik Een AI-agent verbinden… voor automatische bewerkingen.
 	Check "Include technical details" above to preview or share them	Vink hierboven "Technische gegevens meesturen" aan om ze te bekijken of te delen
 	Check Course	Cursus controleren
@@ -949,6 +950,7 @@
 	Choose each place from a list	Elke plek uit een lijst kiezen
 	Choose file…	Bestand kiezen…
 	Choose folder…	Map kiezen…
+	Choose how values and axis ticks are formatted.	Kiezen hoe waarden en asmarkeringen worden opgemaakt.
 	Choose image…	Afbeelding kiezen…
 	Choose or create heading and body font pairs for this theme.	Lettertypeparen voor koppen en hoofdtekst voor dit thema kiezen of maken.
 	Choose or customise the colour palette for this theme.	Het kleurenpalet voor dit thema kiezen of aanpassen.
@@ -969,6 +971,7 @@
 	Choose the object to drag	Kies het object om te slepen
 	Choose when the learner sees playback controls on this video.	Kiezen wanneer de cursist afspeelknoppen op deze video ziet.
 	Choose where each drag item belongs.	Kies waar elk sleepitem bij hoort.
+	Choose where the legend appears, or hide it.	Kiezen waar de legenda staat, of deze verbergen.
 	Choose whether points are awarded by question or by choice.	Kiezen of punten worden toegekend per vraag of per antwoordoptie.
 	Choose whether the question shows feedback by question, choice, or none.	Kiezen of de vraag feedback toont per vraag, per antwoordoptie of helemaal geen feedback.
 	Choose whether the video plays automatically or when clicked.	Kiezen of de video automatisch wordt afgespeeld of pas bij een klik.
@@ -985,6 +988,7 @@
 	Claude Desktop	Claude Desktop
 	Clear	Wissen
 	Clear Formatting	Opmaak wissen
+	Clear background	Achtergrond wissen
 	Clear filter	Filter wissen
 	Clear filters	Filters wissen
 	Clear text formatting	Tekstopmaak wissen
@@ -1012,6 +1016,7 @@
 	Click to select the referenced slide and object	Klik om de genoemde dia en het object te selecteren
 	Click to show it, double-click to edit it	Klik om te tonen, dubbelklik om te bewerken
 	Click to view error history	Klik om de foutgeschiedenis te bekijken
+	Clicked Next: Next is locked until all videos on this slide are watched.	Geklikt op Volgende: Volgende is vergrendeld totdat alle video's op deze dia zijn bekeken.
 	Clicked Next: Next is locked.	Geklikt op Volgende: Volgende is vergrendeld.
 	Clicked Previous: Previous is locked.	Op Vorige geklikt: Vorige is vergrendeld.
 	Clip	Clip
@@ -1077,6 +1082,7 @@
 	Colours and fonts only	Alleen kleuren en lettertypen
 	Colours and fonts only brings no templates	Alleen kleuren en lettertypen neemt geen sjablonen mee
 	Column	Kolom
+	Column chart	Kolomdiagram
 	Column gap	Kolomafstand
 	Column width	Kolombreedte
 	Columns	Kolommen
@@ -1109,12 +1115,11 @@
 	Complete course and Submit results triggers always report to the LMS.	Triggers voor Cursus voltooien en Resultaten indienen rapporteren altijd aan het LMS.
 	Complete course with status {status}	Cursus voltooien met status {status}
 	Complete it when all slides are viewed	Voltooien zodra alle dia's zijn bekeken
-	Complete the course when	Cursus voltooien wanneer
 	Completed	Voltooid
 	Completed / Failed	Voltooid / Gezakt
 	Completed / Incomplete	Voltooid / Onvolledig
-	CompletedOrPassed	CompletedOrPassed
 	Completion	Voltooiing
+	Completion rules	Voltooiingsregels
 	Completion triggers are always active	Voltooiingstriggers zijn altijd actief
 	Component	Component
 	Component saved	Component opgeslagen
@@ -1194,6 +1199,7 @@
 	Correct1	Correct1
 	Could not add the recording to the slide.	Kon de opname niet aan de dia toevoegen.
 	Could not allocate temporary video file.	Kon geen tijdelijk videobestand aanmaken.
+	Could not apply chart data.	Kon de diagramgegevens niet toepassen.
 	Could not apply edit: {reason}	Bewerking kon niet worden toegepast: {reason}
 	Could not apply the bullets. Check the values.	De opsommingstekens konden niet worden toegepast. Controleer de waarden.
 	Could not clear captions.	De ondertiteling kon niet worden gewist.
@@ -1287,7 +1293,6 @@
 	CourseCraft could not read your saved settings, so it kept what it could and set the rest to their defaults. Automation is turned off.	CourseCraft kon je opgeslagen instellingen niet lezen, dus wat mogelijk was is behouden en de rest is op de standaardwaarden gezet. Automatisering staat uit.
 	CourseCraft could not read your saved settings, so it kept what it could and set the rest to their defaults. Automation is turned off. The damaged file was kept as {path}.	CourseCraft kon je opgeslagen instellingen niet lezen, dus wat mogelijk was is behouden en de rest is op de standaardwaarden gezet. Automatisering staat uit. Het beschadigde bestand is bewaard als {path}.
 	CourseCraft could not use this theme pack. Nothing was changed.	CourseCraft kon dit themapakket niet gebruiken. Er is niets gewijzigd.
-	CourseCraft fills the exported XLIFF for you. Nothing changes until Apply, and Apply is the normal translation import.	CourseCraft vult de geëxporteerde XLIFF voor je in. Er verandert niets totdat je op Toepassen klikt, en Toepassen voert de gewone vertaalimport uit.
 	CourseCraft included the full {family} font because it could not create a subset.	CourseCraft heeft het volledige lettertype {family} opgenomen omdat geen subset kon worden gemaakt.
 	CourseCraft included the full {family} font to preserve text shaping.	CourseCraft heeft het volledige lettertype {family} opgenomen om de tekstvormgeving te behouden.
 	CourseCraft objects	CourseCraft-objecten
@@ -1413,6 +1418,7 @@
 	Delete Captions	Ondertiteling verwijderen
 	Delete Column	Kolom verwijderen
 	Delete Row	Rij verwijderen
+	Delete category	Categorie verwijderen
 	Delete column	Kolom verwijderen
 	Delete comment	Opmerking verwijderen
 	Delete component	Component verwijderen
@@ -1435,6 +1441,7 @@
 	Delete scene	Scène verwijderen
 	Delete selected objects or the selected part of a clip	Geselecteerde objecten of het geselecteerde deel van een clip verwijderen
 	Delete selection	Selectie verwijderen
+	Delete series	Reeks verwijderen
 	Delete slide	Dia verwijderen
 	Delete state	Status verwijderen
 	Delete state item	Statusitem verwijderen
@@ -1512,6 +1519,13 @@
 	Dismiss	Sluiten
 	Display	Weergave
 	Display and scoring	Weergave en score
+	Display the chart as a doughnut chart.	Het diagram tonen als een ringdiagram.
+	Display the chart as a pie chart.	Het diagram tonen als een cirkeldiagram.
+	Display the chart as horizontal clustered bars.	Het diagram tonen als gegroepeerde horizontale staven.
+	Display the chart as horizontal stacked bars.	Het diagram tonen als gestapelde horizontale staven.
+	Display the chart as lines with markers.	Het diagram tonen als lijnen met markeringen.
+	Display the chart as vertical clustered columns.	Het diagram tonen als gegroepeerde verticale kolommen.
+	Display the chart as vertical stacked columns.	Het diagram tonen als gestapelde verticale kolommen.
 	Displays quiz score, pass/fail status, and review controls.	Toont de quizscore, geslaagd/gezakt-status en knoppen om antwoorden terug te kijken.
 	Dissolve	Oplossen
 	Dissolve in	Oplossen (in)
@@ -1553,6 +1567,7 @@
 	Double vertical line arrow	Dubbele verticale lijnpijl
 	Double wave	Dubbele golf
 	Double-bent line callout	Dubbel gebogen lijnbijschrift
+	Doughnut chart	Ringdiagram
 	Down	Ingedrukt
 	Down arrow	Pijl omlaag
 	Down arrow callout	Bijschrift met pijl omlaag
@@ -1597,6 +1612,7 @@
 	Draw an invisible clickable area on the slide.	Een onzichtbaar klikbaar gebied op de dia tekenen.
 	Draw an oval invisible clickable hotspot.	Een ovale onzichtbare klikbare hotspot tekenen.
 	Draw borders	Randen tekenen
+	Draw distinct patterns on bars to help people who cannot tell the colours apart.	Duidelijke patronen op staven tekenen voor mensen die kleuren niet uit elkaar kunnen houden.
 	Draw edges on the selected cell, or on the whole table, with the pen.	Met de pen randen tekenen op de geselecteerde cel of op de hele tabel.
 	Draw from this bank	Uit deze bank trekken
 	Draw group	Trekkingsgroep
@@ -1642,7 +1658,7 @@
 	Ease out	Langzaam stoppen
 	Easing	Easing
 	Edit	Bewerken
-	Edit Data	Gegevens bewerken
+	Edit Data…	Gegevens bewerken…
 	Edit Layout	Indeling bewerken
 	Edit Master	Diamodel bewerken
 	Edit Points	Punten bewerken
@@ -1655,6 +1671,7 @@
 	Edit a player button	Spelerknop bewerken
 	Edit audio…	Audio bewerken…
 	Edit cue point	Cuepunt bewerken
+	Edit data…	Gegevens bewerken…
 	Edit glossary entry	Woordenlijstitem bewerken
 	Edit hotspot	Hotspot bewerken
 	Edit original	Origineel bewerken
@@ -1689,6 +1706,7 @@
 	Elastic	Elastisch
 	Elbow	Hoekig
 	Elbow connector	Hoekige verbindingslijn
+	Elements	Elementen
 	ElevenLabs	ElevenLabs
 	Ellipse	Ellips
 	Ellipsis	Beletselteken
@@ -1718,6 +1736,8 @@
 	Endpoint URL	Eindpunt-URL
 	Enter a duration from 0.1 to 86400 seconds	Vul een duur in van 0,1 tot 86400 seconden
 	Enter a layer name	Vul een laagnaam in
+	Enter a number or leave blank for Auto	Voer een getal in of laat leeg voor Automatisch
+	Enter a number or leave blank for a gap	Voer een getal in of laat leeg voor een gat
 	Enter a prompt first	Vul eerst een prompt in
 	Enter a state name	Vul een statusnaam in
 	Enter a unique variable name	Vul een unieke variabelenaam in
@@ -1795,7 +1815,7 @@
 	Expand scenes	Scènes uitklappen
 	Expand section	Sectie uitklappen
 	Expand weights for {family}	Gewichten voor {family} uitklappen
-	Expected slide '{expected_slide}', got '{restored_slide}' (variables match: {variables_match}, answers match: {answers_match}).	Dia '{expected_slide}' verwacht, maar '{restored_slide}' gekregen (variabelen gelijk: {variables_match}, antwoorden gelijk: {answers_match}).
+	Expected slide '{expected_slide}', got '{restored_slide}' (variables match: {variables_match}, answers match: {answers_match}, held quiz match: {held_quiz_match}, all reported match: {all_reported_match}).	Dia '{expected_slide}' verwacht, maar '{restored_slide}' gekregen (variabelen gelijk: {variables_match}, antwoorden gelijk: {answers_match}, ingehouden quiz gelijk: {held_quiz_match}, alles gerapporteerd gelijk: {all_reported_match}).
 	Explore an example	Een voorbeeld bekijken
 	Explore built-in sample courses	Ingebouwde voorbeeldcursussen bekijken
 	Explosion 1	Explosie 1
@@ -1804,7 +1824,6 @@
 	Export Audio	Audio exporteren
 	Export Captions	Ondertiteling exporteren
 	Export Picture…	Afbeelding exporteren…
-	Export Translation…	Vertaling exporteren…
 	Export Video	Video exporteren
 	Export as SRT (.srt)	Exporteren als SRT (.srt)
 	Export as WebVTT (.vtt)	Exporteren als WebVTT (.vtt)
@@ -1814,7 +1833,6 @@
 	Export player settings	Spelerinstellingen exporteren
 	Export review comments	Beoordelingsopmerkingen exporteren
 	Export translation	Vertaling exporteren
-	Export translation…	Vertaling exporteren…
 	Export video	Video exporteren
 	Exporting video: slide {current} of {total}	Video exporteren: dia {current} van {total}
 	Export…	Exporteren…
@@ -1928,6 +1946,7 @@
 	Fix colours…	Kleuren herstellen…
 	Fix hard-to-read colours	Slecht leesbare kleuren herstellen
 	Fix hard-to-read colours…	Slecht leesbare kleuren herstellen…
+	Fix invalid numbers before applying	Corrigeer ongeldige getallen vóór het toepassen
 	Fix the first one	De eerste oplossen
 	Fix the problems above first	Los eerst de bovenstaande problemen op
 	Fix the problems listed above first	Los eerst de bovenstaande problemen op
@@ -1989,6 +2008,7 @@
 	Format Painter	Opmaakkwast
 	Format button icon	Knoppictogram opmaken
 	Format icon	Pictogram opmaken
+	Format numbers automatically based on their size.	Getallen automatisch opmaken op basis van hun grootte.
 	Format painter	Opmaakkwast
 	Format table cells	Tabelcellen opmaken
 	Format the first row as a header.	De eerste rij opmaken als koprij.
@@ -2128,6 +2148,7 @@
 	Height	Hoogte
 	Help	Help
 	Help action button	Actieknop Help
+	Helps people who cannot tell the colours apart	Helpt mensen die kleuren niet uit elkaar kunnen houden
 	Heptagon	Zevenhoek
 	Hex	Hex
 	Hexagon	Zeshoek
@@ -2150,6 +2171,7 @@
 	Hide on phones	Verbergen op telefoons
 	Hide other layers	Andere lagen verbergen
 	Hide placeholder	Plaatshouder verbergen
+	Hide the chart legend.	De diagramlegenda verbergen.
 	Hide them	Verbergen
 	Hide this layer	Deze laag verbergen
 	Hide while this layer shows	Verbergen terwijl deze laag zichtbaar is
@@ -2192,6 +2214,7 @@
 	How this slide comes in.	Hoe deze dia binnenkomt.
 	How to install	Installatie-instructies
 	How to rewrite the selected text	Hoe de geselecteerde tekst moet worden herschreven
+	How values appear on the chart	Hoe waarden in het diagram worden weergegeven
 	Hue	Tint
 	Hyperlink	Hyperlink
 	Hyperlink…	Hyperlink…
@@ -2225,7 +2248,6 @@
 	Import Player…	Speler importeren…
 	Import PowerPoint (.pptx) file	PowerPoint-bestand (.pptx) importeren
 	Import PowerPoint…	PowerPoint importeren…
-	Import Translation…	Vertaling importeren…
 	Import an existing SCORM package as a new project.	Een bestaand SCORM-pakket importeren als nieuw project.
 	Import anyway	Toch importeren
 	Import feedback…	Feedback importeren…
@@ -2241,7 +2263,6 @@
 	Import slides, questions, or packages from another source.	Dia's, vragen of pakketten importeren uit een andere bron.
 	Import this file into a course in your LMS, as a Common Cartridge.	Importeer dit bestand als Common Cartridge in een cursus in je LMS.
 	Import translation	Vertaling importeren
-	Import translation…	Vertaling importeren…
 	Import/	Import/
 	Imported player settings (player, theme, labels)	Spelerinstellingen geïmporteerd (speler, thema, labels)
 	Imported player settings; skipped: {items}	Spelerinstellingen geïmporteerd; overgeslagen: {items}
@@ -2312,14 +2333,19 @@
 	Insert a checkbox control for learner selections.	Een selectievakje invoegen waarmee cursisten opties kunnen kiezen.
 	Insert a completion certificate slide for learners.	Een certificaatdia voor voltooiing invoegen voor cursisten.
 	Insert a content placeholder onto the selected layout.	Een inhoudsplaatshouder invoegen op de geselecteerde indeling.
+	Insert a doughnut chart showing share of a whole.	Een ringdiagram invoegen dat delen van een geheel toont.
 	Insert a general content placeholder onto the master layout.	Een algemene inhoudsplaatshouder invoegen op de modelindeling.
+	Insert a horizontal clustered bar chart.	Een horizontaal gegroepeerd staafdiagram invoegen.
+	Insert a horizontal stacked bar chart.	Een horizontaal gestapeld staafdiagram invoegen.
 	Insert a learner input control such as text entry, checkbox, or radio.	Een invoerelement voor cursisten invoegen, zoals tekstinvoer, selectievakje of keuzerondje.
+	Insert a line chart with markers.	Een lijndiagram met markeringen invoegen.
 	Insert a new column to the left of the selected cell.	Een nieuwe kolom invoegen links van de geselecteerde cel.
 	Insert a new column to the right of the selected cell.	Een nieuwe kolom invoegen rechts van de geselecteerde cel.
 	Insert a new row above the selected cell.	Een nieuwe rij invoegen boven de geselecteerde cel.
 	Insert a new row below the selected cell.	Een nieuwe rij invoegen onder de geselecteerde cel.
 	Insert a picture from a file.	Een afbeelding uit een bestand invoegen.
 	Insert a picture placeholder onto the master layout.	Een afbeeldingsplaatshouder invoegen op de modelindeling.
+	Insert a pie chart showing share of a whole.	Een cirkeldiagram invoegen dat delen van een geheel toont.
 	Insert a results slide to score and report quiz performance.	Een resultaatdia invoegen om quizresultaten te berekenen en te rapporteren.
 	Insert a rotary dial bound to a numeric variable.	Een draaiknop invoegen die gekoppeld is aan een numerieke variabele.
 	Insert a scrollable container for tall content.	Een scrollbaar paneel invoegen voor lange inhoud.
@@ -2332,6 +2358,8 @@
 	Insert a text placeholder onto the master layout.	Een tekstplaatshouder invoegen op de modelindeling.
 	Insert a variable reference. It shows the variable's value in the preview and the player.	Een variabeleverwijzing invoegen. Deze toont de waarde van de variabele in het voorbeeld en in de speler.
 	Insert a vector icon from the Material Design icon library.	Een vectorpictogram invoegen uit de Material Design-pictogrambibliotheek.
+	Insert a vertical clustered column chart.	Een verticaal gegroepeerd kolomdiagram invoegen.
+	Insert a vertical stacked column chart.	Een verticaal gestapeld kolomdiagram invoegen.
 	Insert a video file from your computer onto the slide.	Een videobestand vanaf je computer op de dia invoegen.
 	Insert a video from a file, website, or the media library.	Een video invoegen vanuit een bestand, website of de mediabibliotheek.
 	Insert a video from the course media library.	Een video invoegen uit de mediabibliotheek van de cursus.
@@ -2342,6 +2370,7 @@
 	Insert an audio clip from the course media library.	Een audioclip invoegen uit de mediabibliotheek van de cursus.
 	Insert an audio file from your computer onto the slide.	Een audiobestand vanaf je computer op de dia invoegen.
 	Insert an audio or video clip on this slide first	Voeg eerst een audio- of videoclip toe op deze dia
+	Insert an editable data chart onto the slide.	Een bewerkbaar gegevensdiagram invoegen op de dia.
 	Insert an image file from your computer onto the slide.	Een afbeeldingsbestand vanaf je computer op de dia invoegen.
 	Insert an image from the course media library.	Een afbeelding invoegen uit de mediabibliotheek van de cursus.
 	Insert an interactive callout marker with a pop-up label.	Een interactieve marker met een pop-uplabel invoegen.
@@ -2352,6 +2381,7 @@
 	Insert below	Onder invoegen
 	Insert blank	Invulveld invoegen
 	Insert button	Knop invoegen
+	Insert chart	Diagram invoegen
 	Insert component	Component invoegen
 	Insert copy	Kopie invoegen
 	Insert dynamic tokens showing the current slide and total count.	Dynamische codes invoegen die het huidige dianummer en het totaal aantal tonen.
@@ -2402,6 +2432,7 @@
 	Installed, not connected	Geïnstalleerd, niet verbonden
 	Instant	Direct
 	Instant print	Polaroid
+	Integer	Heel getal
 	Inter	Inter
 	Inter is always available. Add a .ttf or .otf to use its family in the course.	Inter is altijd beschikbaar. Voeg een .ttf- of .otf-bestand toe om dat lettertype in de cursus te gebruiken.
 	Interact with the preview to see why triggers run or skip.	Gebruik het voorbeeld om te zien waarom triggers worden uitgevoerd of overgeslagen.
@@ -2484,11 +2515,9 @@
 	Label	Label
 	Label position	Labelpositie
 	Label width	Labelbreedte
-	Labels	Labels
 	Lagoon	Lagune
 	Language	Taal
 	Languages	Talen
-	Languages…	Talen…
 	Laptop	Laptop
 	Large download and slower; rough word times that the helper then sharpens.	Grote download en langzamer; grove woordtijden die de woordtiminghulp daarna verfijnt.
 	Large download; fast for its size, with rough word times the helper sharpens.	Grote download; snel voor zijn formaat, met grove woordtijden die de woordtiminghulp verfijnt.
@@ -2539,6 +2568,7 @@
 	Learners can open any slide from the menu.	Cursisten kunnen elke dia vanuit het menu openen.
 	Learners can open the slides they have already seen.	Cursisten kunnen alleen dia's openen die ze al hebben gezien.
 	Learners can play the slide slower or faster.	Cursisten kunnen de dia langzamer of sneller afspelen.
+	Learners can still pick another slide in the menu. Set navigation to Restricted to prevent this.	Cursisten kunnen nog steeds een andere dia kiezen in het menu. Stel Navigatie in op Beperkt om dit te voorkomen.
 	Learners click {picture}; edit the regions in the Question panel.	Cursisten klikken op {picture}; bewerk de gebieden in het paneel Vraag.
 	Learners type their own answer. It is not graded.	Cursisten typen hun eigen antwoord. Dit wordt niet beoordeeld.
 	Learners without {family} will see Inter.	Cursisten zonder {family} zien Inter.
@@ -2597,13 +2627,13 @@
 	Line	Lijn
 	Line Spacing	Regelafstand
 	Line callout	Lijnbijschrift
+	Line chart	Lijndiagram
 	Line ends	Lijnuiteinden
 	Line fill	Lijnvulling
 	Linear	Lineair
 	Linear Lesson	Lineaire les
 	Linear gradient	Lineair verloop
 	Lines	Lijnen
-	Lines, to show change over time.	Lijnen, om verandering in de tijd te tonen.
 	Link	Koppeling
 	Link Selected	Selectie koppelen
 	Link in “{name}”	Link in “{name}”
@@ -2738,7 +2768,9 @@
 	Maximum 40 bank words reached	Maximaal 40 woorden in de woordenbank bereikt
 	Maximum 50 answers reached	Maximaal 50 antwoorden bereikt
 	Maximum cue limit reached	Maximumaantal cues bereikt
+	Maximum number of categories reached	Maximumaantal categorieën bereikt
 	Maximum number of options reached	Maximumaantal opties bereikt
+	Maximum number of series reached	Maximumaantal reeksen bereikt
 	Maximum of {max} cues reached.	Maximum van {max} cues bereikt.
 	Meadow	Weide
 	Medal	Medaille
@@ -2783,6 +2815,7 @@
 	Milliseconds the learner has spent in the current scene this session.	Aantal milliseconden dat de cursist in deze sessie in de huidige scène heeft doorgebracht.
 	Milliseconds the learner has spent on the current slide this session, over all visits.	Aantal milliseconden dat de cursist in deze sessie op de huidige dia heeft doorgebracht, over alle bezoeken samen.
 	Min	Min
+	Min must be smaller than Max	Min moet kleiner zijn dan Max
 	Minus	Min
 	Minutes and seconds, from milliseconds (01:15)	Minuten en seconden, uit milliseconden (01:15)
 	Missing column: {column}	Ontbrekende kolom: {column}
@@ -2790,6 +2823,7 @@
 	Missing media: {src}	Ontbrekende media: {src}
 	Missing object	Ontbrekend object
 	Missing slide ({id})	Ontbrekende dia ({id})
+	Missing target	Vertaling ontbreekt
 	Missing target — click to choose a valid one	Ontbrekend doel — klik om een geldig doel te kiezen
 	Mixed	Gemengd
 	Mixed values	Gemengde waarden
@@ -2828,6 +2862,8 @@
 	Move back to start	Terug naar start verplaatsen
 	Move backward	Naar achteren verplaatsen
 	Move before the jump	Verplaatsen vóór de sprong
+	Move category down	Categorie omlaag verplaatsen
+	Move category up	Categorie omhoog verplaatsen
 	Move colour down	Kleur omlaag verplaatsen
 	Move colour up	Kleur omhoog verplaatsen
 	Move down	Omlaag verplaatsen
@@ -2844,6 +2880,8 @@
 	Move out a level	Een niveau uitspringen
 	Move resource	Bron verplaatsen
 	Move right	Naar rechts verplaatsen
+	Move series earlier	Reeks eerder plaatsen
+	Move series later	Reeks later plaatsen
 	Move slide	Dia verplaatsen
 	Move slide to bank	Dia naar vragenbank verplaatsen
 	Move the playhead inside the clip, not at its end	Verplaats de afspeelkop binnen de clip, niet aan het einde
@@ -3047,6 +3085,8 @@
 	No recolour	Niet opnieuw kleuren
 	No removed parts. Use Split at playhead on the timeline, then Remove, to cut this clip.	Geen verwijderde delen. Gebruik Splitsen bij afspeelkop op de tijdlijn en daarna Verwijderen om delen uit deze clip te knippen.
 	No row matches the filter.	Geen rij komt overeen met het filter.
+	No rows found to paste	Geen rijen gevonden om te plakken
+	No rules selected.	Geen regels geselecteerd.
 	No saved templates yet.	Nog geen opgeslagen sjablonen.
 	No scenes yet.	Nog geen scènes.
 	No selection groups on this layer yet	Nog geen selectiegroepen op deze laag
@@ -3062,6 +3102,7 @@
 	No target (distractor)	Geen doelgebied (afleider)
 	No text found to summarize.	Geen tekst gevonden om samen te vatten.
 	No text on this slide to sync.	Geen tekst op deze dia om te synchroniseren.
+	No title	Geen titel
 	No transcript is available for this clip.	Er is geen transcript beschikbaar voor deze clip.
 	No transcription model is installed yet.	Er is nog geen transcriptiemodel geïnstalleerd.
 	No triggers match the filter.	Er voldoen geen triggers aan het filter.
@@ -3086,7 +3127,6 @@
 	Normal arrow	Normale pijl
 	Not	Niet
 	Not a mistake?	Geen fout?
-	Not a number	Geen getal
 	Not allowed	Niet toegestaan
 	Not available here	Hier niet beschikbaar
 	Not available in Feedback Layouts	Niet beschikbaar in feedbackindelingen
@@ -3131,6 +3171,7 @@
 	Now	Nu
 	Nudge / move clip parts (Shift: larger)	Verschuiven / clipdelen verplaatsen (Shift: grotere stappen)
 	Number	Getal
+	Number Format	Getalnotatie
 	Number format	Getalnotatie
 	Number of questions	Aantal vragen
 	Number options	Getalopties
@@ -3252,6 +3293,7 @@
 	Open the AI chat panel to work with a connected agent.	Het AI-chatpaneel openen om samen te werken met een verbonden agent.
 	Open the CourseCraft repository on GitHub.	De CourseCraft-repository op GitHub openen.
 	Open the CourseCraft user guide.	De gebruikershandleiding van CourseCraft openen.
+	Open the data grid to edit categories, series and values.	Het gegevensraster openen om categorieën, reeksen en waarden te bewerken.
 	Open the question's choices, feedback and scoring.	De antwoordopties, feedback en scoreberekening van de vraag openen.
 	Open the side panels used last time	De laatst gebruikte zijpanelen openen
 	Open the slide's notes in the Notes panel	De notities van de dia openen in het paneel Notities
@@ -3374,16 +3416,18 @@
 	Paste a document first	Plak eerst een document
 	Paste an outline: `#` starts a scene, `##` a slide, `-` a body line, `>` speaker notes, `?` a question and `[x]` / `[ ]` its choices.	Plak een opzet: `#` begint een scène, `##` een dia, `-` een tekstregel, `>` sprekersnotities, `?` een vraag en `[x]` / `[ ]` de keuzes.
 	Paste as	Plakken als
-	Paste cells	Cellen plakken
-	Paste cells from a spreadsheet into any field. In the empty corner they replace all the data.	Plak cellen uit een spreadsheet in een willekeurig veld. In de lege hoek vervangen ze alle gegevens.
 	Paste chart data	Grafiekgegevens plakken
 	Paste clipboard items using the destination theme formatting.	Items van het klembord plakken met de opmaak van het doelthema.
 	Paste clipboard items while keeping their original formatting.	Items van het klembord plakken met behoud van de oorspronkelijke opmaak.
 	Paste copied slides into the selected scene.	Gekopieerde dia's plakken in de geselecteerde scène.
+	Paste from spreadsheet	Plakken uit spreadsheet
 	Paste layer	Laag plakken
 	Paste only in the browser.	In de browser alleen plakken.
 	Paste only the plain text from the clipboard without formatting.	Alleen de platte tekst van het klembord plakken zonder opmaak.
 	Paste slide	Dia plakken
+	Paste spreadsheet data first	Plak eerst spreadsheetgegevens
+	Paste tab- or comma-separated data from a spreadsheet	Plak tab- of kommagescheiden gegevens uit een spreadsheet
+	Paste tab-separated or CSV rows below, then choose Replace grid	Plak hieronder tabgescheiden of CSV-rijen en kies Raster vervangen
 	Paste the contents of the clipboard onto the current slide.	De inhoud van het klembord op de huidige dia plakken.
 	Paste the document, or choose a .docx, .txt or .md file. You'll review the outline before anything is added to the course.	Plak het document of kies een .docx-, .txt- of .md-bestand. Je bekijkt eerst de opzet voordat er iets aan de cursus wordt toegevoegd.
 	Paste triggers	Triggers plakken
@@ -3395,7 +3439,9 @@
 	Pasted 1 trigger onto {objects} objects	1 trigger op {objects} objecten geplakt
 	Pasted 1 trigger onto {objects} objects; skipped {skipped} that do not fit here	1 trigger op {objects} objecten geplakt; {skipped} overgeslagen die hier niet passen
 	Pasted as a text box	Geplakt als tekstvak
-	Pasted cells that are not numbers, now empty: {count}	Geplakte cellen die geen getallen zijn, nu leeg: {count}
+	Pasted grid was trimmed to {cols} series.	Het geplakte raster is ingekort tot {cols} reeksen.
+	Pasted grid was trimmed to {rows} categories and {cols} series.	Het geplakte raster is ingekort tot {rows} categorieën en {cols} reeksen.
+	Pasted grid was trimmed to {rows} categories.	Het geplakte raster is ingekort tot {rows} categorieën.
 	Pasted layer	Laag geplakt
 	Pasted {n} layers	{n} lagen geplakt
 	Pasted {pasted} trigger; skipped {skipped} that do not fit here	{pasted} trigger geplakt; {skipped} overgeslagen die hier niet passen
@@ -3407,6 +3453,7 @@
 	Path	Pad
 	Path Options	Padopties
 	Pattern	Patroon
+	Patterns	Patronen
 	Pause	Pauze
 	Pause circle	Pauzeren in cirkel
 	Pause media	Media pauzeren
@@ -3489,6 +3536,8 @@
 	Pictures, sound and video	Afbeeldingen, geluid en video
 	Picture…	Afbeelding…
 	Pie	Taartpunt
+	Pie and doughnut charts have no axes	Cirkel- en ringdiagrammen hebben geen assen
+	Pie chart	Cirkeldiagram
 	Pin	Pin
 	Pink	Roze
 	Pixels	Pixels
@@ -3496,10 +3545,15 @@
 	Place a question prompt	Vraagtekst plaatsen
 	Place on phones	Op telefoons plaatsen
 	Place the button icon to the left or right of its label.	Het knoppictogram links of rechts van het label plaatsen.
+	Place the legend above the plot area.	De legenda boven het tekengebied plaatsen.
+	Place the legend below the plot area.	De legenda onder het tekengebied plaatsen.
+	Place the legend on the left of the plot area.	De legenda links van het tekengebied plaatsen.
+	Place the legend on the right of the plot area.	De legenda rechts van het tekengebied plaatsen.
 	Place the selected icon inside a circular badge.	Het geselecteerde pictogram in een ronde badge plaatsen.
 	Place the selected icon inside a rounded square badge.	Het geselecteerde pictogram in een afgeronde vierkante badge plaatsen.
 	Place the selected icon inside a square badge.	Het geselecteerde pictogram in een vierkante badge plaatsen.
 	Placeholder	Plaatshouder
+	Placeholder mismatch	Plaatshouders komen niet overeen
 	Places	Plaatsen
 	Places using this file	Plekken waar dit bestand wordt gebruikt
 	Plain	Zonder opmaak
@@ -3564,6 +3618,7 @@
 	Predefined process	Vooraf gedefinieerd proces
 	Preferences	Voorkeuren
 	Preferences…	Voorkeuren…
+	Prefix	Voorvoegsel
 	Preparation	Voorbereiding
 	Preparing…	Voorbereiden…
 	Preserve	Behouden
@@ -3620,7 +3675,6 @@
 	Pulse	Pulseren
 	Punched tape	Ponsband
 	Push	Duwen
-	Put a translated XLIFF or CSV file back.	Een vertaald XLIFF- of CSV-bestand terugzetten.
 	Put every panel back where it starts.	Elk paneel terugzetten op zijn beginplek.
 	Put the question text and the answers back in their places	Zet de vraagtekst en antwoorden weer op hun plek
 	Put the selected layout back to the built-in design.	De geselecteerde indeling terugzetten op het ingebouwde ontwerp.
@@ -3660,6 +3714,10 @@
 	Quiz	Quiz
 	Quiz of a results slide	Quiz van een resultaatdia
 	Quiz result	Quizresultaat
+	Quiz result: held ({status})	Quizresultaat: ingehouden ({status})
+	Quiz result: waiting	Quizresultaat: in afwachting
+	Quiz result: {status}	Quizresultaat: {status}
+	Quiz score reports right away; pass or fail waits until all rules are met.	De quizscore wordt direct gerapporteerd; geslaagd of gezakt volgt pas zodra aan alle regels wordt voldaan.
 	Quiz settings	Quizinstellingen
 	Quiz settings…	Quizinstellingen…
 	Quizzes with their own results slide	Quizzen met een eigen resultaatdia
@@ -3741,7 +3799,6 @@
 	Remove answer	Antwoord verwijderen
 	Remove bank slide	Vragenbankdia verwijderen
 	Remove button behaviour	Knopgedrag verwijderen
-	Remove category	Categorie verwijderen
 	Remove character formatting from the selected text while keeping links.	Tekenopmaak verwijderen van de geselecteerde tekst terwijl koppelingen behouden blijven.
 	Remove choice	Antwoordoptie verwijderen
 	Remove closed captions from this clip.	Ondertiteling van deze clip verwijderen.
@@ -3770,7 +3827,6 @@
 	Remove question	Vraag verwijderen
 	Remove region	Gebied verwijderen
 	Remove resource	Bron verwijderen
-	Remove series	Reeks verwijderen
 	Remove split point	Splitspunt verwijderen
 	Remove style	Stijl verwijderen
 	Remove tab stop	Tabstop verwijderen
@@ -3786,7 +3842,6 @@
 	Remove this colour	Deze kleur verwijderen
 	Remove this emphasis	Deze nadruk verwijderen
 	Remove this guide	Deze hulplijn verwijderen
-	Remove this language and its translations?	Deze taal en de vertalingen ervan verwijderen?
 	Remove unused translations	Ongebruikte vertalingen verwijderen
 	Remove voice files	Stembestanden verwijderen
 	Remove word	Woord verwijderen
@@ -3832,6 +3887,7 @@
 	Replace captions	Ondertiteling vervangen
 	Replace colour	Kleur vervangen
 	Replace file…	Bestand vervangen…
+	Replace grid	Raster vervangen
 	Replace image…	Afbeelding vervangen…
 	Replace it	Vervangen
 	Replace layers	Lagen vervangen
@@ -3843,6 +3899,7 @@
 	Replace video…	Video vervangen…
 	Replace with Picture…	Vervangen door afbeelding…
 	Replace with picture	Vervangen door afbeelding
+	Replace with single condition	Vervangen door één voorwaarde
 	Replace {layers} with this layout? Their current content is replaced. You can undo this.	{layers} vervangen door deze indeling? De huidige inhoud wordt vervangen. Je kunt dit ongedaan maken.
 	Replace {name}?	{name} vervangen?
 	Replaced with picture; custom state text or fill formatting could not be kept.	Vervangen door afbeelding; aangepaste tekst- of vulopmaak van statussen kon niet worden behouden.
@@ -3869,7 +3926,7 @@
 	Report a bug or problem with CourseCraft.	Een bug of probleem met CourseCraft melden.
 	Report a problem	Een probleem melden
 	Report a problem…	Een probleem melden…
-	Report completion to the LMS when all selected options are met.	Voltooiing aan het LMS melden wanneer aan alle geselecteerde opties is voldaan.
+	Report completion to the LMS only when every selected option is met.	Voltooiing alleen aan het LMS rapporteren wanneer aan elke geselecteerde optie wordt voldaan.
 	Report completion to the LMS when any selected option is met.	Voltooiing aan het LMS rapporteren zodra aan een geselecteerde optie wordt voldaan.
 	Report status as	Status rapporteren als
 	Reporting to an LMS	Rapporteren aan een LMS
@@ -3897,6 +3954,7 @@
 	Reset size and position	Grootte en positie herstellen
 	Reset slide	Dia herstellen
 	Reset slide to master	Dia herstellen naar diamodel
+	Reset text colour	Tekstkleur herstellen
 	Reset the default shape.	De standaardvorm herstellen.
 	Reset the slide canvas zoom to 100%.	Het zoomniveau van het diacanvas terugzetten op 100%.
 	Reset the theme colours, fonts and player bar to the defaults?	Themakleuren, lettertypen en spelerbalk terugzetten op de standaardwaarden?
@@ -3997,6 +4055,7 @@
 	Round same side	Hoeken aan zelfde zijde afgerond
 	Round single corner	Eén hoek afgerond
 	Round to decimals	Afronden op decimalen
+	Round values to whole numbers with thousands separators.	Waarden afronden op hele getallen met duizendtalscheidingstekens.
 	Round {round}	Ronde {round}
 	Round {variable} to a whole number	{variable} afronden op een geheel getal
 	Round {variable} to {value} decimals	{variable} afronden op {value} decimalen
@@ -4151,7 +4210,7 @@
 	Select a button to give it a border	Selecteer een knop om er een rand aan te geven
 	Select a cell in a table with at least two columns	Selecteer een cel in een tabel met minstens twee kolommen
 	Select a cell in a table with at least two rows	Selecteer een cel in een tabel met minstens twee rijen
-	Select a chart to change its data and look	Selecteer een grafiek om gegevens en uiterlijk te wijzigen
+	Select a chart to change its settings	Selecteer een diagram om de instellingen te wijzigen
 	Select a clip first	Selecteer eerst een clip
 	Select a clip on this timeline first	Selecteer eerst een clip op deze tijdlijn
 	Select a copy of a component to see what it follows	Selecteer een kopie van een component om te zien wat ze volgt
@@ -4241,7 +4300,7 @@
 	Select one audio clip that has its file	Selecteer één audioclip waarvan het bestand aanwezig is
 	Select one button	Selecteer één knop
 	Select one button with an icon	Selecteer één knop met een pictogram
-	Select one chart	Eén grafiek selecteren
+	Select one chart	Selecteer één diagram
 	Select one clip	Selecteer één clip
 	Select one freeform shape	Selecteer één vrije vorm
 	Select one icon	Selecteer één pictogram
@@ -4291,7 +4350,8 @@
 	Sepia	Sepia
 	Sequence	Volgorde
 	Sequential access	Sequentiële toegang
-	Series {number}	Reeks {number}
+	Series colours	Reekskleuren
+	Series {n}	Reeks {n}
 	Set Lottie playback	Lottie-afspelen instellen
 	Set Markers to at least {n}, or the learner can never mark every correct area.	Stel Markers in op minstens {n}, anders kan de cursist nooit elk juist gebied markeren.
 	Set an answer picture	Antwoordafbeelding instellen
@@ -4305,9 +4365,9 @@
 	Set button border	Knoprand instellen
 	Set captions	Ondertiteling instellen
 	Set case sensitive	Hoofdlettergevoeligheid instellen
-	Set chart data	Grafiekgegevens instellen
-	Set chart options	Grafiekopties instellen
-	Set chart series	Grafiekreeksen instellen
+	Set chart data	Diagramgegevens instellen
+	Set chart options	Diagramopties instellen
+	Set chart series color	Kleur van diagramreeks instellen
 	Set comment status	Opmerkingsstatus instellen
 	Set default shape	Standaardvorm instellen
 	Set drag	Slepen instellen
@@ -4448,6 +4508,7 @@
 	Shift	Shift
 	Short answer	Kort antwoord
 	Short reflection	Korte spiegeling
+	Shorten labels that are too long before applying	Kort te lange labels in vóór het toepassen
 	Shorten the text to fit the character limit	Kort de tekst in zodat deze binnen de tekenlimiet past
 	Shorter	Korter
 	Show	Tonen
@@ -4463,6 +4524,7 @@
 	Show all lines	Alle lijnen tonen
 	Show as	Tonen als
 	Show comments	Opmerkingen tonen
+	Show each data value on the chart.	Elke gegevenswaarde in het diagram tonen.
 	Show findings	Bevindingen tonen
 	Show grid	Raster tonen
 	Show group (editor and player)	Groep tonen (editor en speler)
@@ -4477,7 +4539,6 @@
 	Show layer {layer} and hide the other layers	Laag {layer} tonen en de andere lagen verbergen
 	Show layer {layer} and keep the other layers	Laag {layer} tonen en de andere lagen behouden
 	Show objects off the slide	Objecten buiten de dia tonen
-	Show on the canvas	Op het canvas tonen
 	Show only the wrong answers	Alleen de foute antwoorden tonen
 	Show only those needing attention	Alleen items tonen die aandacht nodig hebben
 	Show or hide draggable alignment guides.	Versleepbare hulplijnen voor uitlijning tonen of verbergen.
@@ -4500,6 +4561,7 @@
 	Show the correct answers	De juiste antwoorden tonen
 	Show the player bar	Spelerbalk tonen
 	Show the slide in the source file, then import it again.	Maak de dia zichtbaar in het bronbestand en importeer die opnieuw.
+	Show two decimal places with thousands separators.	Twee decimalen met duizendtalscheidingstekens tonen.
 	Show value	Waarde tonen
 	Show warnings	Waarschuwingen tonen
 	Show while this layer shows	Tonen terwijl deze laag zichtbaar is
@@ -4536,7 +4598,8 @@
 	Skipped {n} images that changed or no longer exist.	{n} afbeeldingen overgeslagen die zijn gewijzigd of niet meer bestaan.
 	Skipped {skipped} files (reached the {max} state limit).	{skipped} bestanden overgeslagen (limiet van {max} statussen bereikt).
 	Slate	Leisteen
-	Slices of the first series, to show parts of a whole.	Segmenten van de eerste reeks, om delen van een geheel te tonen.
+	Slice colours	Segmentkleuren
+	Slice {n}	Segment {n}
 	Slide	Dia
 	Slide Base	Basislaag
 	Slide Layer	Dialaag
@@ -4603,6 +4666,8 @@
 	Slides panel	Paneel Dia's
 	Slides that are not in the menu: {n}	Dia's die niet in het menu staan: {n}
 	Slides viewed	Bekeken dia's
+	Slides viewed: not counted in this preview	Bekeken dia's: worden in dit voorbeeld niet geteld
+	Slides viewed: {visited} of {needed}	Bekeken dia's: {visited} van {needed}
 	Small caps	Kleine hoofdletters
 	Small changes to the course's theme.	Kleine wijzigingen aan het thema van de cursus.
 	Small download; rough word times that the helper then sharpens.	Kleine download; grove woordtijden die de woordtiminghulp daarna verfijnt.
@@ -4649,6 +4714,7 @@
 	Sound action button	Actieknop Geluid
 	Sounds whose channels carry the same signal become mono	Geluiden waarvan de kanalen hetzelfde signaal bevatten worden mono
 	Source	Bron
+	Source changed	Oorspronkelijke tekst gewijzigd
 	Source document	Brondocument
 	Source scenes	Bronscènes
 	Source variable cannot be empty	Bronvariabele mag niet leeg zijn
@@ -4691,6 +4757,8 @@
 	Src	Bron
 	Stack	Stapelen
 	Stacked	Gestapeld
+	Stacked bar chart	Gestapeld staafdiagram
+	Stacked column chart	Gestapeld kolomdiagram
 	Standard	Standaard
 	Standard colours	Standaardkleuren
 	Standard layer	Standaardlaag
@@ -4777,6 +4845,7 @@
 	Subscript	Subscript
 	Subtle	Subtiel
 	Subtract (-)	Aftrekken (-)
+	Suffix	Achtervoegsel
 	Suggest	Voorstellen
 	Suggest Alt Text	Alt-tekst voorstellen
 	Suggest a Feature…	Een functie voorstellen…
@@ -4803,6 +4872,7 @@
 	Swipe navigation is turned off.	Vegen om te navigeren staat uit.
 	Swipe to navigate	Vegen om te navigeren
 	Switch between three panels.	Schakel tussen drie panelen.
+	Switch the selected chart between column, bar, line, pie and doughnut.	Het geselecteerde diagram wisselen tussen kolom-, staaf-, lijn-, cirkel- en ringdiagram.
 	Switch to Feedback Layouts view to edit feedback layer layouts.	Overschakelen naar de weergave Feedbackindelingen om indelingen van feedbacklagen te bewerken.
 	Switch to Feedback Layouts view to edit question feedback layers.	Overschakelen naar de weergave Feedbackindelingen om feedbacklagen van vragen te bewerken.
 	Switch to Feedback Layouts view to edit quiz feedback layers.	Overschakelen naar de weergave Feedbackindelingen om feedbacklagen van quizzen te bewerken.
@@ -4837,7 +4907,6 @@
 	Tablet (Portrait)	Tablet (staand)
 	Tabs	Tabs
 	Tabs, accordions, flip cards and more, built from layers and triggers.	Tabbladen, accordeons, omklapkaarten en meer, opgebouwd uit lagen en triggers.
-	Take a colour from the theme	Een kleur uit het thema nemen
 	Take: {time}	Opname: {time}
 	Taken off the quiz score for a wrong answer. The score never goes below zero.	Wordt bij een fout antwoord van de quizscore afgetrokken. De score komt nooit onder nul.
 	Takes effect the next time CourseCraft starts. Try OpenGL if the window flickers.	Wordt actief wanneer CourseCraft de volgende keer start. Probeer OpenGL als het venster flikkert.
@@ -4935,6 +5004,10 @@
 	The button	De knop
 	The button has no border	De knop heeft geen rand
 	The caption file for this clip is missing.	Het ondertitelbestand voor deze clip ontbreekt.
+	The cells marked in red are not numbers. Leave a cell blank for a gap.	De rood gemarkeerde cellen zijn geen getallen. Laat een cel leeg voor een gat.
+	The chart data grid was closed because the chart is no longer there.	Het gegevensraster van het diagram is gesloten omdat het diagram er niet meer is.
+	The chart data grid was closed because the course changed.	Het gegevensraster van het diagram is gesloten omdat de cursus is gewijzigd.
+	The chart data grid was closed because the course was closed.	Het gegevensraster van het diagram is gesloten omdat de cursus is gesloten.
 	The clip's first captions are in this language, the course's own.	De eerste ondertiteling van de clip is in deze taal, die van de cursus zelf.
 	The clipboard has nothing of this kind	Het klembord bevat niets van dit type
 	The clipboard holds text only, so it has no formatting	Het klembord bevat alleen tekst en heeft dus geen opmaak
@@ -4958,7 +5031,6 @@
 	The course itself is not changed.	De cursus zelf blijft ongewijzigd.
 	The course language code, such as en or it-IT.	De taalcode van de cursus, zoals nl of nl-NL.
 	The course opens on the slide they were on.	De cursus opent op de dia waar ze waren.
-	The course text as XLIFF or CSV for a translator.	De cursustekst als XLIFF of CSV voor een vertaler.
 	The course title.	De titel van de cursus.
 	The course's colours are the pack's own. A variant keeps the colours the course has when you add it.	De kleuren van de cursus zijn de eigen kleuren van het pakket. Een variant bewaart de kleuren die de cursus heeft wanneer je hem toevoegt.
 	The course's embedded fonts.	De ingesloten lettertypen van de cursus.
@@ -4992,6 +5064,7 @@
 	The image couldn't be prepared.	De afbeelding kon niet worden voorbereid.
 	The image couldn't be read.	De afbeelding kon niet worden gelezen.
 	The image file is missing.	Het afbeeldingsbestand ontbreekt.
+	The labels marked in red are too long. Shorten them before applying.	De rood gemarkeerde labels zijn te lang. Kort ze in vóór het toepassen.
 	The language the canvas and Preview show	De taal die canvas en Voorbeeld tonen
 	The learner gives a whole number from 0, typed or changed with plus and minus buttons	De cursist geeft een geheel getal vanaf 0, getypt of gewijzigd met plus- en minknoppen
 	The learner passes with this many points. The passing score in percent is then not used.	De cursist slaagt met dit aantal punten. De slagingsscore in procenten wordt dan niet gebruikt.
@@ -5006,7 +5079,6 @@
 	The licence for {family} requires the full font.	De licentie van {family} vereist het volledige lettertype.
 	The list of slides, with Resources and Glossary beside it.	De lijst met dia's, met Bronnen en Woordenlijst ernaast.
 	The main file changed	Het hoofdbestand is gewijzigd
-	The main language is {language}. Learners choose among the languages of the course. A text without a translation shows the main language.	De hoofdtaal is {language}. Cursisten kiezen uit de talen van de cursus. Een tekst zonder vertaling toont de hoofdtaal.
 	The menu shows the slides, but none can be opened from it.	Het menu toont de dia's, maar cursisten kunnen ze daar niet openen.
 	The menu shows these entries in this order. The slides still play in the order of the scenes.	Het menu toont deze items in deze volgorde. De dia's spelen nog steeds in de volgorde van de scènes.
 	The menu stays open at the left and the slide sits beside it. The bar has no menu button. Phones and small windows use the classic layout.	Het menu blijft links open en de dia staat ernaast. De balk heeft geen menuknop. Telefoons en kleine vensters gebruiken de klassieke indeling.
@@ -5093,6 +5165,7 @@
 	Theme colour	Themakleur
 	Theme colours	Themakleuren
 	Theme colours…	Themakleuren…
+	Theme default	Themastandaard
 	Theme pack	Themapakket
 	Theme pack (*.cctheme)	Themapakket (*.cctheme)
 	Theme pack applied: {name}	Themapakket toegepast: {name}
@@ -5133,10 +5206,8 @@
 	This course cannot be previewed because it has validation errors:	Van deze cursus kan geen voorbeeld worden getoond omdat er validatiefouten zijn:
 	This course has no graded questions or results slide.	Deze cursus heeft geen beoordeelde vragen of resultaatdia.
 	This course has no masters	Deze cursus heeft geen diamodellen
-	This course has no text to translate	Deze cursus bevat geen tekst om te vertalen
 	This course has no text to translate.	Deze cursus bevat geen tekst om te vertalen.
 	This course has no triggers yet.	Deze cursus heeft nog geen triggers.
-	This course has no true/false variable.	Deze cursus heeft geen waar/onwaar-variabele.
 	This course has {n} problem to fix before publishing.	Deze cursus heeft {n} probleem dat je vóór het publiceren moet oplossen.
 	This course has {n} problems to fix before publishing.	Deze cursus heeft {n} problemen die je vóór het publiceren moet oplossen.
 	This course is too large to autosave in the browser. Save to download a copy.	Deze cursus is te groot om in de browser automatisch op te slaan. Sla op om een kopie te downloaden.
@@ -5155,6 +5226,7 @@
 	This is a theme pack, not a course. Open it from Design, Themes, Open theme pack.	Dit is een themapakket, geen cursus. Open het via Ontwerp, Thema's, Themapakket openen.
 	This is everything that would be shared besides your text.	Dit is alles wat naast je tekst zou worden gedeeld.
 	This is the end of the preview	Dit is het einde van het voorbeeld
+	This label is too long	Dit label is te lang
 	This language uses a script the bundled font may not draw. The translation will still be saved.	Deze taal gebruikt een schrift dat het meegeleverde lettertype mogelijk niet kan weergeven. De vertaling wordt toch opgeslagen.
 	This layer	Deze laag
 	This layer (owner)	Deze laag (eigenaar)
@@ -5198,6 +5270,7 @@
 	This slide has no text to generate a question from.	Deze dia bevat geen tekst om een vraag uit te genereren.
 	This slide is already the start slide of its scene	Deze dia is al de startdia van deze scène
 	This slide only	Alleen deze dia
+	This slide requires videos to be watched before Next, but has no video objects; Next will be unlocked immediately.	Voor deze dia moeten video's worden bekeken vóór Volgende, maar er staan geen video-objecten op; Volgende wordt direct ontgrendeld.
 	This slide's master does not exist	Het diamodel van deze dia bestaat niet
 	This slot already uses its automatic colour	Dit kleurvak gebruikt al de automatische kleur
 	This slot requires a colour	Dit kleurvak vereist een kleur
@@ -5220,7 +5293,6 @@
 	Three quarters	Driekwart
 	Three sample courses to explore	Drie voorbeeldcursussen om te verkennen
 	Three steps	Drie stappen
-	Through your AI settings.	Via je AI-instellingen.
 	Thumbs up	Duim omhoog
 	Tick at least one drag item.	Vink minstens één sleepitem aan.
 	Tick at least one row with a suggestion	Vink minstens één rij met een suggestie aan
@@ -5265,6 +5337,7 @@
 	Toggle italic formatting on the selected text.	Cursief voor de geselecteerde tekst in- of uitschakelen.
 	Toggle {variable}	{variable} omschakelen
 	Too large to send.	Te groot om te versturen.
+	Too long	Te lang
 	Too many bullets to sync.	Te veel opsommingspunten om te synchroniseren.
 	Too many cues (maximum {max}).	Te veel cues (maximaal {max}).
 	Too many feedback files: at most {n} at once	Te veel feedbackbestanden: maximaal {n} tegelijk
@@ -5306,12 +5379,10 @@
 	Translate with AI	Vertalen met AI
 	Translate with AI…	Vertalen met AI…
 	Translation	Vertaling
-	Translation (XLIFF)…	Vertaling (XLIFF)…
 	Translation CSV (*.csv)	Vertalings-CSV (*.csv)
 	Translation file saved	Vertaalbestand opgeslagen
 	Translation files (*.xlf, *.xliff, *.csv)	Vertaalbestanden (*.xlf, *.xliff, *.csv)
 	Translation import report	Importrapport vertaling
-	Translations inside the course, for learners to choose from.	Vertalingen in de cursus, waaruit cursisten kunnen kiezen.
 	Transparency	Transparantie
 	Trapezoid	Trapezium
 	Triangle	Driehoek
@@ -5382,7 +5453,6 @@
 	Type at most 50 accepted answers.	Typ maximaal 50 geaccepteerde antwoorden.
 	Type cover	Typografische omslag
 	Type here	Typ hier
-	Type or paste the chart's names and numbers in Properties.	Typ of plak de namen en cijfers van de grafiek bij Eigenschappen.
 	Type some text first.	Typ eerst wat tekst.
 	Type the words to speak	Typ de tekst om voor te lezen
 	Type the words to speak first	Typ eerst de tekst om voor te lezen
@@ -5407,6 +5477,7 @@
 	Units	Eenheden
 	Unknown	Onbekend
 	Unknown effect	Onbekend effect
+	Unknown id	Onbekende ID
 	Unknown reviewer	Onbekende beoordelaar
 	Unlimited	Onbeperkt
 	Unlink	Ontkoppelen
@@ -5422,6 +5493,7 @@
 	Unlock the object to delete it	Ontgrendel het object om het te verwijderen
 	Unreachable: nothing leads to this slide	Onbereikbaar: niets leidt naar deze dia
 	Unsaved courses are kept in this browser, on this computer, until you save them or delete them here.	Niet-opgeslagen cursussen worden in deze browser op deze computer bewaard, totdat je ze opslaat of hier verwijdert.
+	Unsupported script	Niet-ondersteund schrift
 	Until end of slide	Tot einde van dia
 	Until slide end	Tot einde dia
 	Untitled slide	Naamloze dia
@@ -5453,7 +5525,6 @@
 	Upload the folder to any web server. Results are not reported to an LMS.	Upload de map naar een webserver. Resultaten worden niet aan een LMS gerapporteerd.
 	Upload this zip to your LMS as a new course.	Upload deze zip naar je LMS als nieuwe cursus.
 	Upload this zip to your LMS, or host it and launch it with your LRS details.	Upload deze zip naar je LMS, of host hem en start hem met je LRS-gegevens.
-	Upright bars, to compare amounts.	Staande kolommen, om hoeveelheden te vergelijken.
 	Use	Gebruiken
 	Use #RRGGBB	Gebruik #RRGGBB
 	Use CPU for speech models	CPU gebruiken voor spraakmodellen
@@ -5508,9 +5579,15 @@
 	VAlign	V-uitlijning
 	VP9 (WebM)	VP9 (WebM)
 	Value	Waarde
+	Value Labels	Waardelabels
+	Value axis	Waarde-as
+	Value labels	Waardelabels
 	Value of category {category}, series {series}	Waarde van categorie {category}, reeks {series}
 	Variable	Variabele
 	Variable changes	Variabele verandert
+	Variable condition	Variabelevoorwaarde
+	Variable condition: met	Variabelevoorwaarde: voldaan
+	Variable condition: not met	Variabelevoorwaarde: niet voldaan
 	Variable name cannot be empty	Variabelenaam mag niet leeg zijn
 	Variable name must be 128 characters or fewer	Een variabelenaam mag maximaal 128 tekens bevatten
 	Variable {name}	Variabele {name}
@@ -5603,6 +5680,7 @@
 	Web objects on “{name}”	Webobjecten op “{name}”
 	Web object…	Webobject…
 	Web packages do not report completion to an LMS.	Webpakketten rapporteren geen voltooiing aan een LMS.
+	Web videos (YouTube or Vimeo) cannot be tracked by When videos are watched and will not hold Next.	Webvideo's (YouTube of Vimeo) kunnen niet worden bijgehouden door “Wanneer de video's zijn bekeken” en houden Volgende niet tegen.
 	WebP	WebP
 	WebP keeps transparency	WebP behoudt transparantie
 	Webcam recording needs the desktop app	Webcam opnemen vereist de desktopapp
@@ -5624,6 +5702,8 @@
 	When	Wanneer
 	When a learner comes back	Wanneer een cursist terugkomt
 	When a variable is true	Wanneer een variabele waar is
+	When all rules are met	Wanneer aan alle regels wordt voldaan
+	When any rule is met	Wanneer aan een van de regels wordt voldaan
 	When clicked or triggered	Bij klik of trigger
 	When its timeline ends	Wanneer de tijdlijn eindigt
 	When off, any marker inside a correct area counts as correct.	Als dit uit staat, telt elke marker binnen een juist gebied als juist.
@@ -5633,7 +5713,7 @@
 	When the course counts as complete is set where you publish it.	Wanneer de cursus als voltooid telt, stel je in waar je hem publiceert.
 	When the preview opens	Wanneer het voorbeeld opent
 	When the timeline ends	Wanneer de tijdlijn eindigt
-	When the videos have played	Wanneer de video's zijn afgespeeld
+	When videos are watched	Wanneer de video's zijn bekeken
 	When {event}	Wanneer {event}
 	When {event}.	Wanneer {event}.
 	Where the course goes when this feedback has finished	Waar de cursus naartoe gaat zodra deze feedback klaar is
@@ -5780,6 +5860,7 @@
 	choice_text_box_{choice}	choice_text_box_{choice}
 	choice_text_{cid}	choice_text_{cid}
 	comment status	opmerkingsstatus
+	completed	voltooid
 	completion status	voltooiingsstatus
 	condition join	voorwaarde-koppeling
 	contains	bevat
@@ -5803,6 +5884,7 @@
 	equals (ignore case)	is gelijk aan (hoofdletterongevoelig)
 	exceeds limit	overschrijdt de limiet
 	f-{launch_seq}	f-{launch_seq}
+	failed	gezakt
 	false	onwaar
 	font weight	lettergewicht
 	from the neighbouring cell	vanuit de aangrenzende cel
@@ -5820,6 +5902,7 @@
 	i. ii. iii.	i. ii. iii.
 	in progress	bezig
 	in use	in gebruik
+	incomplete	onvolledig
 	is	is
 	is empty	is leeg
 	is not	is niet
@@ -5845,6 +5928,7 @@
 	not ({condition})	niet ({condition})
 	not attempted	niet gestart
 	not decided	niet bepaald
+	not met	niet voldaan
 	not reported	niet gerapporteerd
 	numeric_condition_{idx}	numeric_condition_{idx}
 	object position	objectpositie
@@ -5853,6 +5937,7 @@
 	option{n}	option{n}
 	pair_left_{pair_id}	pair_left_{pair_id}
 	pair_right_{pair_id}	pair_right_{pair_id}
+	passed	geslaagd
 	previous slide	de vorige dia
 	progress body	voortgangsgegevens
 	question bank	vragenbank
@@ -5918,6 +6003,7 @@
 	true	waar
 	video_editor_thumb_{idx}_{ms}	video_editor_thumb_{idx}_{ms}
 	visited	bezocht
+	waiting	in afwachting
 	web/<name>	web/<naam>
 	word_bank_distractor_{idx}	word_bank_distractor_{idx}
 	xAPI (Tin Can)	xAPI (Tin Can)
@@ -6169,6 +6255,7 @@
 	{variable} is empty	{variable} is leeg
 	{variable} starts with (ignore case) {value}	{variable} begint met (hoofdletters negeren) {value}
 	{variable} starts with {value}	{variable} begint met {value}
+	{visited}/{required} slides	{visited}/{required} dia's
 	{weight} px	{weight} px
 	{what}; clip length unknown	{what}; cliplengte onbekend
 	{what}; clip length {length}	{what}; cliplengte {length}
@@ -6197,10 +6284,11 @@
 @id	button.set_icon	Knoppictogram opmaken
 @id	button.set_outline	Knoprand instellen
 @id	certificate.insert	Certificaatdia
+@id	chart.insert	Diagram invoegen
 @id	chart.paste	Grafiekgegevens plakken
-@id	chart.set_data	Grafiekgegevens instellen
-@id	chart.set_options	Grafiekopties instellen
-@id	chart.set_series	Grafiekreeksen instellen
+@id	chart.set_data	Diagramgegevens instellen
+@id	chart.set_options	Diagramopties instellen
+@id	chart.set_series_color	Kleur van diagramreeks instellen
 @id	comment.add	Opmerking toevoegen
 @id	comment.delete	Opmerking verwijderen
 @id	comment.reply	Reageren op opmerking
@@ -6531,6 +6619,7 @@
 @msg	"{category}" is not an icon category	"{category}" is geen pictogramcategorie
 @msg	"{layout}" is not a layout	"{layout}" is geen indeling
 @msg	"{name}" is not in the icon library	"{name}" staat niet in de pictogrambibliotheek
+@msg	Charts can't be placed on a slide master.	Diagrammen kunnen niet op een diamodel worden geplaatst.
 @msg	`{key}` is too long	`{key}` is te lang
 @msg	`{key}` must be a colour like #RRGGBB	`{key}` moet een kleur zijn zoals #RRGGBB
 @msg	`{key}` must be a finite number	`{key}` moet een eindig getal zijn
@@ -6723,4 +6812,4 @@ timeline target	this layer	tijdlijn van deze laag
 timeline target	timeline	tijdlijn
 verb	Format	Opmaak
 verb	Open…	Openen…
-# end-of-catalog 6712
+# end-of-catalog 6801

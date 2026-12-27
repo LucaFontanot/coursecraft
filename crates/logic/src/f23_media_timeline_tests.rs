@@ -66,6 +66,8 @@ fn slide_continues_to_slide_duration_after_shorter_video_ends() {
     let _ = player.handle(&Input::Tick { ms: 3000 });
     let fx_end = player.handle(&Input::MediaEnded {
         object: "vid1".to_owned(),
+        since_ms: None,
+        duration_ms: None,
     });
     assert!(
         !fx_end
@@ -96,6 +98,8 @@ fn looping_video_restarts_on_media_ends_while_slide_still_ends_at_duration() {
     let _ = player.handle(&Input::Tick { ms: 3000 });
     let fx_loop = player.handle(&Input::MediaEnded {
         object: "vid1".to_owned(),
+        since_ms: None,
+        duration_ms: None,
     });
     assert!(
         fx_loop.iter().any(|e| matches!(

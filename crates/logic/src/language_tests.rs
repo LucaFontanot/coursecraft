@@ -250,6 +250,8 @@ fn a_time_that_fired_does_not_fire_again_when_the_clip_starts_over() {
         player.handle(&Input::MediaTime {
             object: "clip".into(),
             at_ms,
+            since_ms: None,
+            duration_ms: None,
         });
         player.value("hits")
     };
@@ -376,6 +378,8 @@ fn a_video_held_at_a_cue_stays_held_with_its_new_file() {
     player.handle(&Input::MediaTime {
         object: "film".into(),
         at_ms: 1050.0,
+        since_ms: None,
+        duration_ms: None,
     });
     assert_eq!(
         film(player.state()),

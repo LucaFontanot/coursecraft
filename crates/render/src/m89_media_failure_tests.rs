@@ -62,16 +62,6 @@ fn ended(inputs: &[Input]) -> usize {
         .count()
 }
 
-/// Whether the next poll reports one failed load and no end.
-fn only_a_failed_load(driver: &mut MediaDriver, source: &dyn MediaSource) -> bool {
-    let signals = driver.poll(Some(source));
-    let inputs: Vec<Input> = signals
-        .into_iter()
-        .filter_map(|signal| driver.current_input(signal))
-        .collect();
-    matches!(inputs.as_slice(), [Input::MediaFailed { .. }])
-}
-
 fn plays(backend: &NullBackend) -> usize {
     backend
         .recorded_calls()
@@ -180,7 +170,17 @@ fn m89_load_failure_from_the_backend_is_kept_apart_and_stop_clears_it() {
     let _ = driver.apply(&player, &effects, Some(&source));
 
     backend.mark_failed("aud1", MediaFailure::LoadFailed);
-    assert!(only_a_failed_load(&mut driver, &source));
+    let polled: Vec<Input> = driver
+        .poll(Some(&source))
+        .into_iter()
+        .filter_map(|s| driver.current_input(s))
+        .collect();
+    assert_eq!(
+        polled,
+        vec![Input::MediaFailed {
+            object: "aud1".into()
+        }]
+    );
     assert_eq!(driver.issue(), Some(("aud1", MediaFailure::LoadFailed)));
 
     // Retry drops the broken track and plays again.
@@ -193,7 +193,24 @@ fn m89_load_failure_from_the_backend_is_kept_apart_and_stop_clears_it() {
     let mut plain = MediaDriver::new().with_backend(Box::new(backend.clone()));
     let _ = plain.apply(&player, &effects, Some(&source));
     backend.mark_failed("aud1", MediaFailure::AutoplayBlocked);
-    assert_eq!(plain.poll(Some(&source)).len(), 1);
+    let plain_polled: Vec<Input> = plain
+        .poll(Some(&source))
+        .into_iter()
+        .filter_map(|s| plain.current_input(s))
+        .collect();
+    assert_eq!(
+        plain_polled,
+        vec![
+            Input::MediaFailed {
+                object: "aud1".into(),
+            },
+            Input::MediaEnded {
+                object: "aud1".into(),
+                since_ms: None,
+                duration_ms: None,
+            },
+        ]
+    );
     assert!(plain.issue().is_none());
 }
 
@@ -498,7 +515,17 @@ fn m90_t2_media_driver_streams_via_play_url_and_keeps_m89_states() {
         .borrow_mut()
         .failures
         .push(("aud1".to_owned(), MediaFailure::LoadFailed));
-    assert!(only_a_failed_load(&mut driver, &source));
+    let polled: Vec<Input> = driver
+        .poll(Some(&source))
+        .into_iter()
+        .filter_map(|s| driver.current_input(s))
+        .collect();
+    assert_eq!(
+        polled,
+        vec![Input::MediaFailed {
+            object: "aud1".into()
+        }]
+    );
     assert_eq!(driver.issue(), Some(("aud1", MediaFailure::LoadFailed)));
     assert_eq!(ended(&driver.retry(&player, "aud1", Some(&source))), 0);
     assert!(driver.issue().is_none());
@@ -559,7 +586,17 @@ fn m90_t2_fresh_play_after_load_failed_stops_errored_track_but_not_autoplay_bloc
         .borrow_mut()
         .failures
         .push(("aud1".to_owned(), MediaFailure::LoadFailed));
-    assert!(only_a_failed_load(&mut driver, &source));
+    let polled: Vec<Input> = driver
+        .poll(Some(&source))
+        .into_iter()
+        .filter_map(|s| driver.current_input(s))
+        .collect();
+    assert_eq!(
+        polled,
+        vec![Input::MediaFailed {
+            object: "aud1".into()
+        }]
+    );
     assert_eq!(driver.issue(), Some(("aud1", MediaFailure::LoadFailed)));
     let replayed = driver.apply(&player, std::slice::from_ref(&fresh_play), Some(&source));
     assert_eq!(ended(&replayed), 0);
@@ -633,7 +670,7 @@ fn a_held_failed_load_stops_holding_next_and_a_blocked_play_does_not() {
         Course::from_json(&format!(
             r#"{{
   "schema_version": 1, "id": "held", "title": "Held",
-  "player": {{ "next_requires": {{ "kind": "media_ends" }} }},
+  "player": {{ "next_requires": {{ "kind": "videos_watched" }} }},
   "variables": [{{ "name": "ended", "value": false }}],
   "scenes": [{{ "id": "sc", "title": "Scene", "slides": [
     {{ "id": "s1", "title": "One", "duration_ms": 5000,

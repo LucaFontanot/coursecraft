@@ -13,7 +13,7 @@
 
 use crate::EditorRequest;
 use crate::preview_lms::{LmsPanelOutput, show_lms_panel};
-use crate::preview_why::{TriggerLink, WhyEntry, record_trace, show_why_panel};
+use crate::preview_why::{TriggerLink, WhyEntry, record_trace_with_reason, show_why_panel};
 use coursecraft_course::{Course, Issue, Object, ObjectKind, Severity, Value};
 use coursecraft_engine::pretend_lms::{LmsTestStandard, PretendLmsSession, ResumeCheckResult};
 use coursecraft_logic::{Effect, HostInfo, Input, PlayPlan, Player, PlayerState, Trace};
@@ -571,9 +571,10 @@ fn handle_player_input(
     why: Option<(&Course, &mut Vec<WhyEntry>)>,
 ) -> Vec<Effect> {
     if let Some((course, entries)) = why {
+        let locked_reason = player.next_locked_reason();
         let mut trace = Trace::new();
         let effects = player.handle_traced(input, &mut trace);
-        record_trace(course, &trace, entries);
+        record_trace_with_reason(course, &trace, locked_reason, entries);
         effects
     } else {
         player.handle(input)
@@ -746,6 +747,30 @@ fn collect_object_percent_vars(obj: &Object, out: &mut HashSet<String>) {
                 for cell in &row.cells {
                     collect_percent_vars(&cell.text, out);
                 }
+            }
+        }
+        ObjectKind::Chart {
+            title,
+            category_axis_title,
+            value_axis_title,
+            categories,
+            series,
+            ..
+        } => {
+            if let Some(t) = title {
+                collect_percent_vars(t, out);
+            }
+            if let Some(t) = category_axis_title {
+                collect_percent_vars(t, out);
+            }
+            if let Some(t) = value_axis_title {
+                collect_percent_vars(t, out);
+            }
+            for cat in categories {
+                collect_percent_vars(cat, out);
+            }
+            for ser in series {
+                collect_percent_vars(&ser.name, out);
             }
         }
         _ => {}
@@ -3300,7 +3325,7 @@ mod tests {
             preview.media.media_time_inputs(&player, 0).iter().any(|i| {
                 matches!(
                     i,
-                    Input::MediaTime { object, at_ms }
+                    Input::MediaTime { object, at_ms , ..}
                         if object == "vid1" && (*at_ms - 7_000.0).abs() < 1.0
                 )
             }),

@@ -15,6 +15,7 @@ outlineTooltip	Dàn bài (M)
 previousTooltip	Trước (←)
 nextTooltip	Tiếp theo (→)
 nextLockedTooltip	Hãy hoàn thành slide này để tiếp tục
+nextLockedVideosTooltip	Hãy xem hết các video trên slide này để tiếp tục
 submit	Gửi
 submitTooltip	Gửi câu trả lời của bạn
 locked	đã khóa
@@ -133,6 +134,20 @@ image	Hình ảnh
 shape	Hình khối
 button	Nút
 table	Bảng
+chart	Biểu đồ
+chartCategory	Danh mục
+chartShare	Tỷ lệ
+chartSharePercent	Tỷ lệ (%)
+chartNoData	Không có dữ liệu
+chartNoPositiveData	Không có giá trị dương
+chartKindColumn	Cột
+chartKindColumnStacked	Cột xếp chồng
+chartKindBar	Thanh ngang
+chartKindBarStacked	Thanh ngang xếp chồng
+chartKindLine	Đường
+chartKindPie	Tròn
+chartKindDoughnut	Vành khuyên
+chartSummary	Biểu đồ: {kind}, chuỗi dữ liệu: {series}, danh mục: {categories}
 textField	Ô văn bản
 slider	Thanh trượt
 checkbox	Hộp kiểm

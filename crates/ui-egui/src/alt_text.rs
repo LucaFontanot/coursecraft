@@ -907,6 +907,11 @@ fn nearby_text(slide: &Slide) -> String {
             ObjectKind::Button { label, .. } if !label.trim().is_empty() => {
                 parts.push(label.clone());
             }
+            ObjectKind::Chart {
+                title: Some(title), ..
+            } if !title.trim().is_empty() => {
+                parts.push(title.clone());
+            }
             _ => {}
         }
     }

@@ -336,7 +336,7 @@ fn node_owners(slide: &Slide) -> HashMap<String, Owner<'_>> {
         .chain(slide.layers.iter().flat_map(|layer| &layer.objects))
     {
         let owner = Owner::Object(&object.id);
-        for kind in ["object", "drag", "scroll", "marker-card", "chart", "link"] {
+        for kind in ["object", "drag", "scroll", "marker-card", "link"] {
             owners.insert(format!("{kind}:{}:{}", slide.id, object.id), owner);
         }
         owners.insert(format!("vidctrl:{}", object.id), owner);

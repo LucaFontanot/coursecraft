@@ -20,8 +20,9 @@ use coursecraft_course::{
 
 use crate::xliff::{
     ExportUnit, ImportReport, MAX_UNIT_BYTES, ParsedText, TextSegment, XliffDocument,
-    collect_slide_units, collect_units, escape_marker_text, is_earlier_label_default,
-    parse_marked_text, placeholders_match, set_text, unit_id_for_issue_path, xml_safe_text,
+    collect_slide_units, collect_units, escape_marker_text, exceeds_chart_limit,
+    is_earlier_label_default, parse_marked_text, placeholders_match, set_text,
+    unit_id_for_issue_path, xml_safe_text,
 };
 
 /// Why a text shows the main language, or that it does not.
@@ -209,7 +210,12 @@ fn is_current(course: &Course, id: &str, source: &str, now: &str) -> bool {
 }
 
 /// Check a translation (marker form) of one text.
-fn check_translation(id: &str, source: &str, text: &str) -> Result<ParsedText, LanguageError> {
+fn check_translation(
+    course: &Course,
+    id: &str,
+    source: &str,
+    text: &str,
+) -> Result<ParsedText, LanguageError> {
     if text.len() > MAX_UNIT_BYTES {
         return Err(LanguageError::TooLong(id.to_owned()));
     }
@@ -222,6 +228,9 @@ fn check_translation(id: &str, source: &str, text: &str) -> Result<ParsedText, L
     }
     if id.ends_with("/question/word_bank_text") && !same_blanks(&from, &to.text()) {
         return Err(LanguageError::Blanks(id.to_owned()));
+    }
+    if exceeds_chart_limit(course, id, &to.text()) {
+        return Err(LanguageError::TooLong(id.to_owned()));
     }
     Ok(to)
 }
@@ -256,7 +265,7 @@ fn resolve(
     if !is_current(course, id, &stored.source, now) {
         return (TextState::OutOfDate, None);
     }
-    match check_translation(id, now, &stored.text) {
+    match check_translation(course, id, now, &stored.text) {
         Ok(text) if text.is_blank() => (TextState::Missing, None),
         Ok(text) => (TextState::Translated, Some(text)),
         Err(_) => (TextState::Broken, None),
@@ -824,7 +833,7 @@ pub fn set_translation(
         .find(|unit| unit.id == id)
         .map(ExportUnit::marked)
         .ok_or_else(|| LanguageError::NoText(id.chars().take(200).collect()))?;
-    check_translation(id, &source, text)?;
+    check_translation(course, id, &source, text)?;
     let language = course.course_language_mut(tag).ok_or_else(no_language)?;
     language.texts.insert(
         id.to_owned(),
@@ -956,8 +965,11 @@ pub fn import_language(
                 continue;
             };
             let (source, text) = (now.marked(), marked(target));
-            if check_translation(&unit.id, &source, &text).is_err() {
-                report.placeholder_mismatch.push(unit.id.clone());
+            if let Err(error) = check_translation(course, &unit.id, &source, &text) {
+                match error {
+                    LanguageError::TooLong(_) => report.too_long.push(unit.id.clone()),
+                    _ => report.placeholder_mismatch.push(unit.id.clone()),
+                }
                 continue;
             }
             found.push((unit.id.clone(), Translation { source, text }));

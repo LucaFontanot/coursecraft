@@ -37,6 +37,8 @@ fn var(p: &Player<'_>, name: &str) -> i64 {
 fn ended(object: &str) -> Input {
     Input::MediaEnded {
         object: object.into(),
+        since_ms: None,
+        duration_ms: None,
     }
 }
 

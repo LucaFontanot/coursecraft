@@ -835,3 +835,657 @@ fn m53_b37_cmi5_keepalive_budget_and_order_pass_strict_lrs() {
         lrs_ref.violations()
     );
 }
+
+#[test]
+fn m112_s2_cmi5_all_uses_completed_and_passed_and_holds_statements() {
+    use coursecraft_course::{
+        QuizSettings, QuizTracking, SlidesViewedTracking, TrackingMode, TrackingSettings,
+    };
+    use coursecraft_logic::{HeldQuiz, decode_suspend};
+    use coursecraft_xapi::{MoveOn, PackageSpec, cmi5_xml};
+
+    let mut course = hello_course();
+    course.quiz = Some(QuizSettings {
+        passing_percent: 80,
+        ..Default::default()
+    });
+    course.tracking = TrackingSettings {
+        mode: TrackingMode::All,
+        slides_viewed: Some(SlidesViewedTracking::All),
+        quiz: Some(QuizTracking {
+            slide: Some("s-results".into()),
+        }),
+        variable: None,
+    };
+    let (move_on_name, mastery) = course.cmi5_move_on_and_mastery();
+    assert_eq!(move_on_name, "CompletedAndPassed");
+    assert_eq!(mastery, Some(80));
+    let xml = cmi5_xml(&PackageSpec {
+        course_id: course.id.clone(),
+        title: course.title.clone(),
+        mastery_score: mastery,
+        move_on: MoveOn::CompletedAndPassed,
+        language: course.language.clone(),
+    });
+    assert!(xml.contains("moveOn=\"CompletedAndPassed\""), "{xml}");
+
+    let mut lrs = StrictLrs::new();
+    let params = register_cmi5(&mut lrs, "Normal", Some(0.8));
+    let mut api = make_lrs_adapter(lrs);
+    let mut bridge = XapiBridge::new(params, coursecraft_xapi::Flavor::Cmi5, &course);
+    let w = pump_ready(&mut bridge, &mut api, &course);
+    assert!(w.is_empty(), "{w:?}");
+
+    let mut state = PlayerState {
+        held_quiz: Some(HeldQuiz {
+            raw: 10,
+            max: 10,
+            percent: 100,
+            status: CompletionStatus::Passed,
+        }),
+        ..PlayerState::default()
+    };
+    let w_hold = bridge.after_input(
+        &mut api,
+        &course,
+        &state,
+        &[Effect::Score {
+            raw: 10,
+            max: 10,
+            percent: 100,
+            status: CompletionStatus::Incomplete,
+        }],
+        100,
+        1_000,
+    );
+    assert!(w_hold.is_empty(), "{w_hold:?}");
+    let _ = bridge.tick(&mut api, &course, 10_000);
+    let _ = bridge.finish_session(&mut api, &course, Some(&state), 200);
+
+    let verbs_held: Vec<String> = api
+        .borrow()
+        .statements()
+        .iter()
+        .filter_map(|s| s["verb"]["id"].as_str())
+        .filter_map(|v| v.rsplit('/').next().map(str::to_owned))
+        .collect();
+    assert!(!verbs_held.contains(&"passed".to_owned()), "{verbs_held:?}");
+    assert!(!verbs_held.contains(&"failed".to_owned()), "{verbs_held:?}");
+    assert!(
+        !verbs_held.contains(&"completed".to_owned()),
+        "{verbs_held:?}"
+    );
+
+    // Check progress document persisted cc3: held_quiz.
+    let progress_bytes = api
+        .borrow()
+        .get_state(
+            "coursecraft.progress",
+            "https://lms.example/activities/hello",
+            &cmi5_actor(),
+            Some("11111111-1111-4111-8111-111111111111"),
+        )
+        .expect("progress state saved")
+        .to_vec();
+    let progress: Value = serde_json::from_slice(&progress_bytes).expect("progress json");
+    let suspend = progress["suspend"].as_str().expect("suspend str");
+    assert!(suspend.starts_with("cc3:"), "{suspend}");
+    assert_eq!(
+        decode_suspend(&course, suspend).expect("decode").held_quiz,
+        state.held_quiz
+    );
+
+    // Release on a new session.
+    let mut lrs2 = StrictLrs::new();
+    let params2 = register_cmi5(&mut lrs2, "Normal", Some(0.8));
+    let mut api2 = make_lrs_adapter(lrs2);
+    let mut bridge2 = XapiBridge::new(params2, coursecraft_xapi::Flavor::Cmi5, &course);
+    let _ = pump_ready(&mut bridge2, &mut api2, &course);
+    state.held_quiz = None;
+    state.all_tracking_reported = true;
+    let _ = bridge2.after_input(
+        &mut api2,
+        &course,
+        &state,
+        &[
+            Effect::Score {
+                raw: 10,
+                max: 10,
+                percent: 100,
+                status: CompletionStatus::Passed,
+            },
+            Effect::Completion {
+                status: CompletionStatus::Passed,
+            },
+        ],
+        300,
+        2_000,
+    );
+    let _ = bridge2.finish_session(&mut api2, &course, Some(&state), 400);
+    let lrs2_ref = api2.borrow();
+    let verbs_rel: Vec<&str> = lrs2_ref
+        .statements()
+        .iter()
+        .filter_map(|s| s["verb"]["id"].as_str())
+        .filter_map(|v| v.rsplit('/').next())
+        .collect();
+    assert!(verbs_rel.contains(&"passed"), "{verbs_rel:?}");
+    assert!(verbs_rel.contains(&"completed"), "{verbs_rel:?}");
+    assert!(
+        lrs2_ref.violations().is_empty(),
+        "{:?}",
+        lrs2_ref.violations()
+    );
+}
+
+#[test]
+fn m112_s2_xapi_all_holds_until_all_rules_met() {
+    use coursecraft_course::{Course, ExternalLrsSettings};
+    use coursecraft_lms::ExternalLrsBridge;
+    use coursecraft_logic::{Input, Player, decode_suspend};
+
+    let course = Course::from_json(
+        r#"{
+            "schema_version": 1,
+            "id": "xapi-all",
+            "title": "xAPI ALL",
+            "slide_size": { "w": 1280, "h": 720 },
+            "quiz": { "passing_percent": 80 },
+            "tracking": {
+                "mode": "all",
+                "slides_viewed": { "mode": "all" },
+                "quiz": {}
+            },
+            "scenes": [{
+                "id": "sc1",
+                "title": "Main",
+                "slides": [
+                    {
+                        "id": "q1",
+                        "title": "Q1",
+                        "duration_ms": 5000,
+                        "question": {
+                            "kind": "multiple_choice",
+                            "prompt": "Pick a",
+                            "choices": [
+                                { "id": "a", "text": "A", "correct": true },
+                                { "id": "b", "text": "B" }
+                            ],
+                            "points": 10,
+                            "attempts": 1
+                        },
+                        "objects": [{
+                            "id": "sub",
+                            "kind": { "type": "button", "label": "Submit" },
+                            "frame": { "x": 10, "y": 10, "w": 100, "h": 40 }
+                        }],
+                        "triggers": [{
+                            "when": { "event": "click", "object": "sub" },
+                            "action": { "action": "submit_question" }
+                        }]
+                    },
+                    { "id": "end", "title": "End", "duration_ms": 5000 }
+                ]
+            }]
+        }"#,
+    )
+    .expect("course");
+
+    // Drive a real Player in ALL mode into XapiBridge.
+    let mut player = Player::new(&course).expect("player");
+    let mut lrs = StrictLrs::new();
+    let activity_id = "https://lms.example/activities/xapi-all";
+    lrs.register_launch(
+        LaunchSpec {
+            flavor: Flavor::Xapi,
+            activity_id: activity_id.to_owned(),
+            actor: cmi5_actor(),
+            registration: Some("11111111-1111-4111-8111-111111111111".to_owned()),
+            launch_mode: "Normal".to_owned(),
+            mastery_score: None,
+            session_id: "sess-x".to_owned(),
+            grouping_ids: vec![activity_id.to_owned()],
+            fetch_id: None,
+            auth_token: Some("Basic tok".to_owned()),
+        },
+        None,
+    );
+    let params = LaunchParams::parse(
+        "endpoint=https://lrs.example/xapi&auth=Basic+tok&actor=%7B%22objectType%22%3A%22Agent%22%2C%22account%22%3A%7B%22homePage%22%3A%22https%3A%2F%2Flms.example%22%2C%22name%22%3A%22alice%22%7D%2C%22name%22%3A%22Alice%22%7D&registration=11111111-1111-4111-8111-111111111111&activity_id=https%3A%2F%2Flms.example%2Factivities%2Fxapi-all",
+        coursecraft_xapi::Flavor::Xapi,
+    )
+    .expect("xapi params");
+    let mut api = make_lrs_adapter(lrs);
+    let mut bridge = XapiBridge::new(params, coursecraft_xapi::Flavor::Xapi, &course);
+    let _ = pump_ready(&mut bridge, &mut api, &course);
+
+    let fx_start = player.handle(&Input::Start);
+    let _ = bridge.after_input(&mut api, &course, player.state(), &fx_start, 50, 500);
+    player.handle(&Input::SelectChoice { choice: "a".into() });
+    let fx_hold = player.handle(&Input::Click {
+        object: "sub".into(),
+    });
+    assert!(fx_hold.iter().any(|e| matches!(
+        e,
+        Effect::Score {
+            status: CompletionStatus::Incomplete,
+            ..
+        }
+    )));
+    let _ = bridge.after_input(&mut api, &course, player.state(), &fx_hold, 100, 1_000);
+    let _ = bridge.tick(&mut api, &course, 10_000);
+    let _ = bridge.finish_session(&mut api, &course, Some(player.state()), 200);
+
+    let xapi_verbs: Vec<String> = api
+        .borrow()
+        .statements()
+        .iter()
+        .filter_map(|s| s["verb"]["id"].as_str())
+        .filter_map(|v| v.rsplit('/').next().map(str::to_owned))
+        .collect();
+    assert!(!xapi_verbs.contains(&"passed".to_owned()), "{xapi_verbs:?}");
+    assert!(
+        !xapi_verbs.contains(&"completed".to_owned()),
+        "{xapi_verbs:?}"
+    );
+    // Verify coursecraft.progress persisted cc3: with held_quiz.
+    let progress_bytes = api
+        .borrow()
+        .get_state(
+            "coursecraft.progress",
+            activity_id,
+            &cmi5_actor(),
+            Some("11111111-1111-4111-8111-111111111111"),
+        )
+        .expect("progress state saved")
+        .to_vec();
+    let progress: Value = serde_json::from_slice(&progress_bytes).expect("progress json");
+    let suspend = progress["suspend"].as_str().expect("suspend str");
+    assert!(suspend.starts_with("cc3:"), "{suspend}");
+    assert_eq!(
+        decode_suspend(&course, suspend).expect("decode").held_quiz,
+        player.state().held_quiz
+    );
+
+    // ExternalLrsBridge driven by the same real Player: ignores Score(Incomplete),
+    // then emits passed + completed when end slide is visited.
+    let mut player2 = Player::new(&course).expect("player2");
+    let mut ext_lrs = StrictLrs::new();
+    ext_lrs.register_launch(
+        LaunchSpec {
+            flavor: Flavor::Xapi,
+            activity_id: activity_id.to_owned(),
+            actor: cmi5_actor(),
+            registration: Some("11111111-1111-4111-8111-111111111111".to_owned()),
+            launch_mode: "Normal".to_owned(),
+            mastery_score: None,
+            session_id: "sess-ext".to_owned(),
+            grouping_ids: vec![activity_id.to_owned()],
+            fetch_id: None,
+            auth_token: Some("Basic a2V5OnNlYw==".to_owned()),
+        },
+        None,
+    );
+    let mut ext_api = make_lrs_adapter(ext_lrs);
+    let cfg = ExternalLrsSettings {
+        enabled: true,
+        endpoint: "https://lrs.example/xapi/".to_owned(),
+        key: "key".to_owned(),
+        secret: "sec".to_owned(),
+        activity_id_base: activity_id.to_owned(),
+    };
+    let mut ext = ExternalLrsBridge::new(&cfg, &course, None, &mut ext_api)
+        .expect("valid external lrs bridge");
+    ext.start(&mut ext_api, 0);
+    let fx2_start = player2.handle(&Input::Start);
+    ext.after_input(&mut ext_api, &course, player2.state(), &fx2_start, 500, 50);
+    player2.handle(&Input::SelectChoice { choice: "a".into() });
+    let fx2_hold = player2.handle(&Input::Click {
+        object: "sub".into(),
+    });
+    ext.after_input(
+        &mut ext_api,
+        &course,
+        player2.state(),
+        &fx2_hold,
+        1_000,
+        100,
+    );
+    let ext_verbs_held: Vec<String> = ext_api
+        .borrow()
+        .statements()
+        .iter()
+        .filter_map(|s| s["verb"]["id"].as_str())
+        .filter_map(|v| v.rsplit('/').next().map(str::to_owned))
+        .collect();
+    assert!(
+        !ext_verbs_held.contains(&"passed".to_owned()),
+        "{ext_verbs_held:?}"
+    );
+    assert!(
+        !ext_verbs_held.contains(&"completed".to_owned()),
+        "{ext_verbs_held:?}"
+    );
+    let fx2_rel = player2.handle(&Input::Next);
+    ext.after_input(&mut ext_api, &course, player2.state(), &fx2_rel, 2_000, 200);
+    ext.finish_session(&mut ext_api, 300);
+    let ext_verbs_rel: Vec<String> = ext_api
+        .borrow()
+        .statements()
+        .iter()
+        .filter_map(|s| s["verb"]["id"].as_str())
+        .filter_map(|v| v.rsplit('/').next().map(str::to_owned))
+        .collect();
+    assert!(
+        ext_verbs_rel.contains(&"passed".to_owned()),
+        "{ext_verbs_rel:?}"
+    );
+    assert!(
+        ext_verbs_rel.contains(&"completed".to_owned()),
+        "{ext_verbs_rel:?}"
+    );
+}
+
+#[test]
+fn m112_f1_3_cmi5_and_xapi_republish_no_duplicate_or_lower_status() {
+    use coursecraft_course::{Course, SlidesViewedTracking, TrackingMode, TrackingSettings};
+    use coursecraft_logic::{Input, Player};
+
+    let pump_plan = |bridge: &mut XapiBridge,
+                     api: &mut StrictLrsAdapter,
+                     course: &Course|
+     -> coursecraft_lms::StartPlan {
+        bridge.start(api);
+        for step in 1..=5 {
+            let tick = bridge.tick(api, course, step * 100);
+            if let Some(plan) = tick.plan {
+                return plan;
+            }
+        }
+        panic!("bridge never became ready");
+    };
+
+    let mut course = Course::from_json(
+        r#"{
+            "schema_version": 1,
+            "id": "xapi-rep",
+            "title": "xAPI Republish",
+            "build_id": "11111111-1111-4111-8111-111111111111",
+            "slide_size": { "w": 1280, "h": 720 },
+            "scenes": [{
+                "id": "sc1",
+                "title": "Main",
+                "slides": [
+                    { "id": "s1", "title": "S1", "duration_ms": 1000 },
+                    { "id": "s2", "title": "S2", "duration_ms": 1000 },
+                    { "id": "s3", "title": "S3", "duration_ms": 1000 }
+                ]
+            }]
+        }"#,
+    )
+    .expect("course");
+    course.tracking = TrackingSettings {
+        mode: TrackingMode::Any,
+        slides_viewed: Some(SlidesViewedTracking::All),
+        quiz: None,
+        variable: None,
+    };
+
+    // Republish removing s3 (new build_id).
+    let mut course_v2 = course.clone();
+    course_v2.build_id = Some("22222222-2222-4222-8222-222222222222".into());
+    course_v2.scenes[0].slides.pop();
+
+    // cmi5: session 1 completes and writes coursecraft.progress; session 2 relaunches on course_v2.
+    let mut lrs_cmi5 = StrictLrs::new();
+    let params_cmi5 = register_cmi5(&mut lrs_cmi5, "Normal", None);
+    let mut api_cmi5 = make_lrs_adapter(lrs_cmi5);
+    let mut b_cmi5_1 = XapiBridge::new(params_cmi5, coursecraft_xapi::Flavor::Cmi5, &course);
+    let _ = pump_plan(&mut b_cmi5_1, &mut api_cmi5, &course);
+    let mut p_cmi5_1 = Player::new(&course).expect("p1");
+    for inp in [Input::Start, Input::Next, Input::Next] {
+        let fx = p_cmi5_1.handle(&inp);
+        let _ = b_cmi5_1.after_input(&mut api_cmi5, &course, p_cmi5_1.state(), &fx, 100, 1_000);
+    }
+    let _ = b_cmi5_1.tick(&mut api_cmi5, &course, 10_000);
+    let _ = b_cmi5_1.finish_session(&mut api_cmi5, &course, Some(p_cmi5_1.state()), 200);
+    let stmts_before_cmi5 = api_cmi5.borrow().statements().len();
+
+    // Relaunch with new session_id on same registration & activity.
+    api_cmi5.borrow_mut().register_launch(
+        LaunchSpec {
+            flavor: Flavor::Cmi5,
+            activity_id: "https://lms.example/activities/hello".into(),
+            actor: cmi5_actor(),
+            registration: Some("11111111-1111-4111-8111-111111111111".into()),
+            launch_mode: "Normal".into(),
+            mastery_score: None,
+            session_id: "sess-cmi5-2".into(),
+            grouping_ids: vec![],
+            fetch_id: Some("fetch-cmi5-2".into()),
+            auth_token: Some("tok-cmi5-2".into()),
+        },
+        Some(json!({
+            "contextTemplate": {
+                "extensions": {
+                    "https://w3id.org/xapi/cmi5/context/extensions/sessionid": "sess-cmi5-2"
+                }
+            }
+        })),
+    );
+    let params_cmi5_2 = LaunchParams::parse(
+        "endpoint=https://lrs.example/xapi&fetch=https://lrs.example/fetch/fetch-cmi5-2&actor=%7B%22objectType%22%3A%22Agent%22%2C%22account%22%3A%7B%22homePage%22%3A%22https%3A%2F%2Flms.example%22%2C%22name%22%3A%22alice%22%7D%2C%22name%22%3A%22Alice%22%7D&registration=11111111-1111-4111-8111-111111111111&activityId=https%3A%2F%2Flms.example%2Factivities%2Fhello",
+        Flavor::Cmi5,
+    )
+    .expect("cmi5 params 2");
+    let mut b_cmi5_2 = XapiBridge::new(params_cmi5_2, coursecraft_xapi::Flavor::Cmi5, &course_v2);
+    let plan_cmi5 = pump_plan(&mut b_cmi5_2, &mut api_cmi5, &course_v2);
+    let mut p_cmi5_2 =
+        Player::resume(&course_v2, plan_cmi5.resume.expect("resume")).expect("p_cmi5_2");
+    let fx_cmi5 = p_cmi5_2.handle(&Input::Start);
+    assert!(fx_cmi5.iter().any(|e| matches!(
+        e,
+        Effect::Completion {
+            status: CompletionStatus::Completed
+        }
+    )));
+    let _ = b_cmi5_2.after_input(
+        &mut api_cmi5,
+        &course_v2,
+        p_cmi5_2.state(),
+        &fx_cmi5,
+        300,
+        2_000,
+    );
+    let _ = b_cmi5_2.finish_session(&mut api_cmi5, &course_v2, Some(p_cmi5_2.state()), 400);
+    let verbs_cmi5: Vec<String> = api_cmi5
+        .borrow()
+        .statements()
+        .iter()
+        .skip(stmts_before_cmi5)
+        .filter_map(|s| s["verb"]["id"].as_str())
+        .filter_map(|v| v.rsplit('/').next().map(str::to_owned))
+        .collect();
+    assert!(
+        !verbs_cmi5.contains(&"completed".to_owned()),
+        "already-completed cmi5 must not emit a second completed statement: {verbs_cmi5:?}"
+    );
+    assert!(
+        !verbs_cmi5.contains(&"failed".to_owned()),
+        "already-completed cmi5 must not emit failed: {verbs_cmi5:?}"
+    );
+
+    // xAPI: session 1 completes and writes coursecraft.progress; session 2 relaunches on course_v2.
+    let mut lrs_xapi = StrictLrs::new();
+    let activity_id = "https://lms.example/activities/xapi-rep";
+    lrs_xapi.register_launch(
+        LaunchSpec {
+            flavor: Flavor::Xapi,
+            activity_id: activity_id.to_owned(),
+            actor: cmi5_actor(),
+            registration: Some("11111111-1111-4111-8111-111111111111".to_owned()),
+            launch_mode: "Normal".to_owned(),
+            mastery_score: None,
+            session_id: "sess-xr-1".to_owned(),
+            grouping_ids: vec![activity_id.to_owned()],
+            fetch_id: None,
+            auth_token: Some("Basic tok".to_owned()),
+        },
+        None,
+    );
+    let params_xapi = LaunchParams::parse(
+        "endpoint=https://lrs.example/xapi&auth=Basic+tok&actor=%7B%22objectType%22%3A%22Agent%22%2C%22account%22%3A%7B%22homePage%22%3A%22https%3A%2F%2Flms.example%22%2C%22name%22%3A%22alice%22%7D%2C%22name%22%3A%22Alice%22%7D&registration=11111111-1111-4111-8111-111111111111&activity_id=https%3A%2F%2Flms.example%2Factivities%2Fxapi-rep",
+        coursecraft_xapi::Flavor::Xapi,
+    )
+    .expect("xapi params");
+    let mut api_xapi = make_lrs_adapter(lrs_xapi);
+    let mut b_xapi_1 =
+        XapiBridge::new(params_xapi.clone(), coursecraft_xapi::Flavor::Xapi, &course);
+    let _ = pump_plan(&mut b_xapi_1, &mut api_xapi, &course);
+    let mut p_xapi_1 = Player::new(&course).expect("px1");
+    for inp in [Input::Start, Input::Next, Input::Next] {
+        let fx = p_xapi_1.handle(&inp);
+        let _ = b_xapi_1.after_input(&mut api_xapi, &course, p_xapi_1.state(), &fx, 100, 1_000);
+    }
+    let _ = b_xapi_1.tick(&mut api_xapi, &course, 10_000);
+    let _ = b_xapi_1.finish_session(&mut api_xapi, &course, Some(p_xapi_1.state()), 200);
+    let stmts_before_xapi = api_xapi.borrow().statements().len();
+
+    let mut b_xapi_2 = XapiBridge::new(params_xapi, coursecraft_xapi::Flavor::Xapi, &course_v2);
+    let plan_xapi = pump_plan(&mut b_xapi_2, &mut api_xapi, &course_v2);
+    let mut p_xapi_2 =
+        Player::resume(&course_v2, plan_xapi.resume.expect("resume")).expect("p_xapi_2");
+    let fx_xapi = p_xapi_2.handle(&Input::Start);
+    assert!(fx_xapi.iter().any(|e| matches!(
+        e,
+        Effect::Completion {
+            status: CompletionStatus::Completed
+        }
+    )));
+    let _ = b_xapi_2.after_input(
+        &mut api_xapi,
+        &course_v2,
+        p_xapi_2.state(),
+        &fx_xapi,
+        300,
+        2_000,
+    );
+    let _ = b_xapi_2.finish_session(&mut api_xapi, &course_v2, Some(p_xapi_2.state()), 400);
+    let verbs_xapi: Vec<String> = api_xapi
+        .borrow()
+        .statements()
+        .iter()
+        .skip(stmts_before_xapi)
+        .filter_map(|s| s["verb"]["id"].as_str())
+        .filter_map(|v| v.rsplit('/').next().map(str::to_owned))
+        .collect();
+    assert!(
+        !verbs_xapi.contains(&"completed".to_owned()),
+        "already-completed xAPI must not emit a second completed statement: {verbs_xapi:?}"
+    );
+    assert!(
+        !verbs_xapi.contains(&"failed".to_owned()),
+        "already-completed xAPI must not emit failed: {verbs_xapi:?}"
+    );
+}
+
+#[test]
+fn m112_f2_16_xapi_bridge_flushes_videos_watched_immediately() {
+    use coursecraft_logic::{Input, Player};
+
+    let pump_plan = |bridge: &mut XapiBridge,
+                     api: &mut StrictLrsAdapter,
+                     course: &Course|
+     -> coursecraft_lms::StartPlan {
+        bridge.start(api);
+        for step in 1..=5 {
+            let tick = bridge.tick(api, course, step * 100);
+            if let Some(plan) = tick.plan {
+                return plan;
+            }
+        }
+        panic!("bridge never became ready");
+    };
+
+    let json = serde_json::json!({
+        "schema_version": 1,
+        "id": "m112-f2-16-xapi-flush",
+        "title": "xAPI Video Flush",
+        "player": { "next_requires": { "kind": "videos_watched" } },
+        "scenes": [{
+            "id": "sc1",
+            "title": "Main",
+            "slides": [{
+                "id": "s1",
+                "title": "Watch",
+                "duration_ms": 5000,
+                "objects": [{
+                    "id": "v1",
+                    "kind": { "type": "video", "src": "assets/v1.mp4", "autoplay": true },
+                    "frame": { "x": 0.0, "y": 0.0, "w": 320.0, "h": 180.0 }
+                }]
+            }]
+        }]
+    });
+    let course = Course::from_json(&json.to_string()).expect("course");
+    let mut lrs = StrictLrs::new();
+    let activity_id = "https://lms.example/activities/video-flush";
+    let params = LaunchParams::parse(
+        "endpoint=https://lrs.example/xapi&auth=Basic+tok&actor=%7B%22objectType%22%3A%22Agent%22%2C%22account%22%3A%7B%22homePage%22%3A%22https%3A%2F%2Flms.example%22%2C%22name%22%3A%22alice%22%7D%2C%22name%22%3A%22Alice%22%7D&registration=22222222-2222-4222-8222-222222222222&activity_id=https%3A%2F%2Flms.example%2Factivities%2Fvideo-flush",
+        coursecraft_xapi::Flavor::Xapi,
+    )
+    .expect("xapi params");
+    lrs.register_launch(
+        LaunchSpec {
+            flavor: Flavor::Xapi,
+            activity_id: activity_id.to_owned(),
+            actor: cmi5_actor(),
+            registration: Some("22222222-2222-4222-8222-222222222222".to_owned()),
+            launch_mode: "Normal".to_owned(),
+            mastery_score: None,
+            session_id: "sess-vf-1".to_owned(),
+            grouping_ids: vec![activity_id.to_owned()],
+            fetch_id: None,
+            auth_token: Some("Basic tok".to_owned()),
+        },
+        None,
+    );
+    let mut api = make_lrs_adapter(lrs);
+    let mut bridge = XapiBridge::new(params.clone(), coursecraft_xapi::Flavor::Xapi, &course);
+    let _ = pump_plan(&mut bridge, &mut api, &course);
+
+    let mut player = Player::new(&course).expect("player");
+    let fx = player.handle(&Input::Start);
+    let _ = bridge.after_input(&mut api, &course, player.state(), &fx, 100, 1_000);
+    let _ = bridge.tick(&mut api, &course, 10_000);
+
+    // Watch through via MediaTime (no SlideEntered effect).
+    for (step, t) in (1000..=5000).step_by(1000).enumerate() {
+        let fx = player.handle(&Input::MediaTime {
+            object: "v1".into(),
+            at_ms: t as f64,
+            duration_ms: Some(5000),
+            since_ms: Some(1000),
+        });
+        let _ = bridge.after_input(
+            &mut api,
+            &course,
+            player.state(),
+            &fx,
+            200 + step as u64 * 1_000,
+            2_000 + step as u64 * 1_000,
+        );
+    }
+    let _ = bridge.tick(&mut api, &course, 20_000);
+
+    // A fresh bridge resuming from the LRS must see the watched video.
+    let mut bridge2 = XapiBridge::new(params, coursecraft_xapi::Flavor::Xapi, &course);
+    let plan = pump_plan(&mut bridge2, &mut api, &course);
+    let resumed = plan.resume.expect("resume state saved");
+    let mut p2 = Player::resume(&course, resumed).expect("resume player");
+    p2.handle(&Input::Start);
+    assert!(
+        p2.can_next(),
+        "XapiBridge must flush videos_watched immediately"
+    );
+}

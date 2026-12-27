@@ -937,6 +937,9 @@ pub fn show_canvas_and_layers(editor: &mut Editor, ui: &mut Ui) {
                 crate::states::course_input_value(&editor.session.course, obj),
             );
             coursecraft_render::mirror_video_bars(drawn_course, &mut composed);
+            for item in &mut composed {
+                coursecraft_render::stamp_authoring_chart_context(drawn_course, item);
+            }
         }
         if let Some(selected) = selected_marker_id
             && let Some((_, layer)) = slide.object(selected)

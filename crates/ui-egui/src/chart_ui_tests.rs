@@ -1,10 +1,11 @@
 //! Insert › Chart, Properties › Object › Chart and Chart Tools.
 
+use crate::chart_data::parse_spreadsheet_paste_in;
 use crate::dock::Panel;
 use crate::panels::{self, Section};
 use crate::ribbon::spec::{Action, ContextOp, UiAction};
 use crate::test_harness::TestHarness;
-use coursecraft_course::{Chart, ChartType, Course, ObjectKind};
+use coursecraft_course::{ChartKind, ChartSeries, Course, ObjectKind};
 
 const HELLO_COURSE: &str = include_str!("../../../examples/hello-course/course.json");
 
@@ -29,26 +30,43 @@ fn with_chart() -> TestHarness {
     frames(&mut h, 3);
     h.inspectors_take_the_right_column();
     h.editor.selection = crate::Selection::new("s-intro");
-    dispatch(&mut h, UiAction::Chart(ChartType::Column));
+    dispatch(&mut h, UiAction::ChartKind(ChartKind::Column));
     h
 }
 
-fn chart(h: &TestHarness) -> Chart {
+/// The chart's type, categories and series.
+fn chart(h: &TestHarness) -> (ChartKind, Vec<String>, Vec<ChartSeries>) {
     let id = h.editor.selection.object.clone().expect("chart selected");
     let slide = h.editor.session.course.slide("s-intro").expect("slide");
     match &slide.object(&id).expect("object").0.kind {
-        ObjectKind::Chart { chart } => chart.clone(),
+        ObjectKind::Chart {
+            chart_kind,
+            categories,
+            series,
+            ..
+        } => (*chart_kind, categories.clone(), series.clone()),
         other => panic!("expected a chart, got {other:?}"),
     }
 }
 
+/// Open the data window and put the focus into one of its fields.
+fn open_grid(h: &mut TestHarness, field: egui::Id) {
+    crate::chart_data::open_selected(&mut h.editor);
+    frames(h, 2);
+    h.ctx.memory_mut(|m| m.request_focus(field));
+    h.idle_frame();
+}
+
+fn grid(h: &TestHarness) -> &crate::chart_data::ChartDataEditor {
+    h.editor.ui.chart_data.as_ref().expect("the data window")
+}
+
 #[test]
-fn insert_adds_a_playable_chart_and_shows_its_data() {
+fn insert_adds_a_playable_chart_and_shows_its_section() {
     let h = with_chart();
-    let chart = chart(&h);
-    assert_eq!(chart.chart, ChartType::Column);
-    assert_eq!((chart.categories.len(), chart.series.len()), (4, 2));
-    assert!(chart.series.iter().all(|series| series.color.is_none()));
+    let (kind, categories, series) = chart(&h);
+    assert_eq!(kind, ChartKind::Column);
+    assert!(!categories.is_empty() && !series.is_empty());
     assert!(h.editor.session.course.is_playable());
     assert!(
         !h.editor
@@ -57,7 +75,6 @@ fn insert_adds_a_playable_chart_and_shows_its_data() {
             .sections
             .is_collapsed(Section::ObjectChart)
     );
-    assert_eq!(h.editor.ui.properties.chart.cells.len(), 5);
 }
 
 #[test]
@@ -65,62 +82,171 @@ fn chart_tools_change_the_type_and_undo_brings_it_back() {
     let mut h = with_chart();
     let tabs = crate::ribbon::contextual::visible_tabs(&h.editor);
     assert!(tabs.iter().any(|tab| tab.tab.id == "chart_design"));
-    let pie = ContextOp::ChartType(ChartType::Pie);
-    dispatch(&mut h, UiAction::Context(pie));
-    assert_eq!(chart(&h).chart, ChartType::Pie);
-    assert!(crate::ribbon::contextual::selected(&h.editor, pie));
+    dispatch(
+        &mut h,
+        UiAction::Context(ContextOp::ChartType(ChartKind::Pie)),
+    );
+    assert_eq!(chart(&h).0, ChartKind::Pie);
     h.editor.session.undo().expect("undo");
-    assert_eq!(chart(&h).chart, ChartType::Column);
+    assert_eq!(chart(&h).0, ChartKind::Column);
 }
 
 #[test]
-fn the_section_draws_its_rows_and_adds_a_category() {
+fn the_section_draws_its_rows_and_opens_the_data_window() {
     let mut h = with_chart();
     panels::open_at(&mut h.editor, Panel::Properties, Some(Section::ObjectChart));
     h.collapse_sections_except(&[Section::ObjectChart]);
-    for label in ["Type", "Legend", "Labels", "Text colour", "Add series"] {
+    for label in ["Chart type", "Legend", "Value labels", "Text size"] {
         assert!(h.scroll_right_panel_to(label).is_some(), "{label}");
     }
-    let add = h.scroll_right_panel_to("Add category").expect("button");
+    h.scroll_right_panel_to("Chart type");
+    let edit = h.find_text_last("Edit data…").expect("button");
+    h.click_at(edit);
+    frames(&mut h, 2);
+    let before = chart(&h).1.len();
+    let add = h.find_text_last("Add category").expect("button");
     h.click_at(add);
     frames(&mut h, 2);
-    let now = chart(&h);
-    assert_eq!(now.categories.len(), 5);
-    assert_eq!(now.categories[4], "Category 5");
-    assert_eq!(now.series[0].values.get(4).copied().flatten(), None);
+    let apply = h.find_text_last("Apply").expect("button");
+    h.click_at(apply);
+    frames(&mut h, 2);
+    let (_, categories, series) = chart(&h);
+    assert_eq!(categories.len(), before + 1);
+    assert_eq!(series[0].values[before], None, "a new row has no numbers");
 }
 
 #[test]
 fn cells_pasted_into_a_field_fill_the_grid_from_there() {
     let mut h = with_chart();
-    h.collapse_sections_except(&[Section::ObjectChart]);
-    let first = h.scroll_right_panel_to("Category 1").expect("first name");
-    h.click_at(first);
-    h.idle_frame();
+    open_grid(&mut h, egui::Id::unique(("chart_cat_name", 0_usize)));
+    let before = grid(&h).clone();
     h.paste_text("North\t10\nSouth\t20\n");
     frames(&mut h, 2);
-    let now = chart(&h);
-    assert_eq!(now.categories[..3], ["North", "South", "Category 3"]);
+    let now = grid(&h);
+    assert_eq!(now.categories[..2], ["North", "South"]);
+    assert_eq!(now.categories[2..], before.categories[2..]);
+    assert_eq!(now.series[0].cells[..2], ["10", "20"]);
+    assert_eq!(now.series[0].cells[2..], before.series[0].cells[2..]);
     assert_eq!(
-        now.series[0].values[..3],
-        [Some(10.0), Some(20.0), Some(3.5)]
+        now.series[1..],
+        before.series[1..],
+        "the next columns stay as they were"
     );
-    assert_eq!(now.series[1].values[0], Some(2.5), "the next column stays");
 }
 
 #[test]
-fn a_whole_table_pasted_into_the_corner_replaces_the_data() {
+fn a_block_grows_the_grid_and_says_what_it_left_out() {
     let mut h = with_chart();
-    h.collapse_sections_except(&[Section::ObjectChart]);
-    let corner = h.scroll_right_panel_to("Paste cells").expect("corner");
-    h.click_at(corner);
-    h.idle_frame();
-    h.paste_text("\t2025\nNorth\t1\nSouth\t2\n");
+    open_grid(&mut h, egui::Id::unique(("chart_cell", 0_usize, 0_usize)));
+    let (rows, columns) = (grid(&h).categories.len(), grid(&h).series.len());
+    let line = vec!["7"; columns + 1].join("\t");
+    h.paste_text(&vec![line.as_str(); rows + 2].join("\n"));
     frames(&mut h, 2);
-    let now = chart(&h);
-    assert_eq!(now.categories, ["North", "South"]);
-    assert_eq!(now.series.len(), 1);
-    assert_eq!(now.series[0].name, "2025");
+    let now = grid(&h);
+    assert_eq!(now.categories.len(), rows + 2);
+    assert_eq!(now.series.len(), columns + 1);
+    assert_eq!(now.series[columns].cells[rows + 1], "7");
+    assert_eq!(now.status_note, None);
+
+    h.paste_text(&vec!["1"; 100].join("\n"));
+    frames(&mut h, 2);
+    let now = grid(&h);
+    assert_eq!(
+        now.categories.len(),
+        coursecraft_course::CHART_MAX_CATEGORIES
+    );
+    assert!(now.status_note.is_some());
+    assert!(now.can_apply());
+}
+
+#[test]
+fn a_pasted_cell_that_is_no_number_stays_and_is_marked() {
+    let mut h = with_chart();
+    open_grid(&mut h, egui::Id::unique(("chart_cell", 0_usize, 0_usize)));
+    h.paste_text("12\nmany\n\n4");
+    frames(&mut h, 2);
+    let now = grid(&h);
+    assert_eq!(now.series[0].cells[..4], ["12", "many", "", "4"]);
+    assert_eq!(now.invalid_cell_count(), 1);
+    assert!(!now.can_apply());
+}
+
+#[test]
+fn one_column_and_years_on_top_are_read_as_people_mean_them() {
+    let read = parse_spreadsheet_paste_in;
+    let one = read("12\n14\n9\n", false);
+    assert_eq!(one.columns, [["12", "14", "9"]]);
+    assert!(!one.has_header);
+    assert!(one.categories.iter().all(|name| !name.is_empty()));
+
+    let named = read("Sales\n12,5\n13,7\n", true);
+    assert_eq!(named.series_names, ["Sales"]);
+    assert_eq!(named.columns, [["12.5", "13.7"]]);
+    // With a decimal point the comma separates the cells.
+    assert_eq!(read("1,10\n2,20\n", false).categories, ["1", "2"]);
+    // A thousands dot is no decimal point where numbers have a decimal comma.
+    assert_eq!(read("A\t1.234\nB\t5\n", true).columns, [["1234", "5"]]);
+    assert_eq!(read("A\t1.5\nB\t5\n", true).columns, [["1.5", "5"]]);
+
+    for (text, names) in [
+        ("\t2025\nNorth\t1\nSouth\t2\n", vec!["2025"]),
+        ("Region\t2024\t2025\nNorth\t1\t2\n", vec!["2024", "2025"]),
+    ] {
+        let parsed = read(text, false);
+        assert!(parsed.has_header, "{text:?}");
+        assert_eq!(parsed.series_names, names);
+        assert_eq!(parsed.categories[0], "North");
+    }
+    assert!(!read("North\t12\t25\nSouth\t1\t2\n", false).has_header);
+}
+
+#[test]
+fn a_chart_shown_in_another_language_opens_its_translations() {
+    let mut h = with_chart();
+    let id = h.editor.selection.object.clone().expect("chart");
+    h.editor
+        .run("language.add", serde_json::json!({ "language": "it" }))
+        .expect("adds");
+    let prefix = format!("slide/s-intro/object/{id}/");
+    let category = format!("{prefix}categories/0");
+    let main = chart(&h).1;
+    h.editor
+        .run(
+            "language.set_text",
+            serde_json::json!({ "language": "it", "id": category, "text": "Primo" }),
+        )
+        .expect("translates");
+    h.editor.show_canvas_language(Some("it"));
+    frames(&mut h, 2);
+
+    let shown = h.editor.shown_course();
+    let (object, _) = shown
+        .slide("s-intro")
+        .and_then(|slide| slide.object(&id))
+        .expect("the chart");
+    assert!(
+        matches!(&object.kind, ObjectKind::Chart { categories, .. } if categories[0] == "Primo")
+    );
+    drop(shown);
+    assert_eq!(chart(&h).1, main, "the main texts stay");
+
+    assert!(crate::languages::translate_in_place(
+        &mut h.editor,
+        &id,
+        None
+    ));
+    frames(&mut h, 2);
+    assert!(h.find_text("Primo").is_some(), "its field is open");
+    assert!(h.editor.ui.chart_data.is_none());
+
+    h.editor
+        .open_translations_at(crate::languages::TranslationsCategory::Texts, Some("it"));
+    frames(&mut h, 2);
+    let listed = coursecraft_format::languages::language_texts(&h.editor.session.course, "it")
+        .expect("the language");
+    assert!(listed.iter().any(|text| text.id == category));
+    let place = crate::translate_ai::unit_location(&h.editor.session.course, &category);
+    assert!(place.ends_with("Category 1"), "{place}");
 }
 
 #[test]
@@ -139,4 +265,40 @@ fn the_canvas_and_the_chart_data_follow_the_language_of_the_slides() {
         coursecraft_render::text_language(&h.ctx).as_deref(),
         Some("it")
     );
+}
+
+#[test]
+fn a_new_chart_names_its_series_in_the_language_of_the_interface() {
+    let course = Course::from_json(HELLO_COURSE).expect("hello course parses");
+    let mut h = TestHarness::new_with_size(course, (1600.0, 900.0));
+    crate::i18n::set_current(crate::i18n::Lang::PSEUDO);
+    h.editor.selection = crate::Selection::new("s-intro");
+    crate::toolbar::insert_chart(&mut h.editor, ChartKind::Column);
+    let expected = crate::i18n::translate_with("Series {n}", &[("n", "1")]);
+    let (_, _, series) = chart(&h);
+    crate::i18n::set_current(crate::i18n::Lang::EN);
+    assert_ne!(expected, "Series 1", "the text is translated");
+    assert_eq!(series[0].name, expected);
+    assert_eq!(series.len(), 2);
+}
+
+#[test]
+fn a_title_being_typed_is_stored_when_the_editor_moves_on() {
+    let mut h = with_chart();
+    panels::open_at(&mut h.editor, Panel::Properties, Some(Section::ObjectChart));
+    h.collapse_sections_except(&[Section::ObjectChart]);
+    let field = h
+        .scroll_right_panel_to("No title")
+        .expect("the title field");
+    h.click_at(field);
+    h.type_text("Sales");
+    let undo = h.editor.session.undo_len();
+    h.editor.flush_pending_edits();
+    assert_eq!(h.editor.session.undo_len(), undo + 1);
+    let id = h.editor.selection.object.clone().expect("chart");
+    let slide = h.editor.session.course.slide("s-intro").expect("slide");
+    let ObjectKind::Chart { title, .. } = &slide.object(&id).expect("object").0.kind else {
+        panic!("a chart");
+    };
+    assert_eq!(title.as_deref(), Some("Sales"));
 }

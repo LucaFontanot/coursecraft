@@ -25,8 +25,9 @@ Course
 ├─ quiz?            {passing_percent, passing_points?, attempts?, time_limit_s?, review_hide_correct?, review_only_wrong?}
 ├─ quizzes?         [{id, title, slide, questions[], settings}] (see Quiz options)
 ├─ question_defaults? {points?, penalty?, attempts?, shuffle?} (see Quiz options)
-├─ tracking?        {slides_viewed?: {mode:"all"} | {mode:"at_least", count},
-│                    quiz?: {slide?}, variable?, rule?: "any"|"all"} (omitted when default / triggers-only)
+├─ tracking?        {mode="any" (any|all; omitted when any),
+│                    slides_viewed?: {mode:"all"} | {mode:"at_least", count} | {mode:"percent", percent},
+│                    quiz?: {slide?}, variable?: Condition} (omitted when default / triggers-only)
 ├─ player           {show_bar, show_nav, show_submit=false (omitted when false), show_menu, show_seekbar, show_speed, show_fullscreen (default true),
 │                    show_transcript=false (notes shown as a transcript tab),
 │                    show_title, show_volume, show_captions (default true),
@@ -37,7 +38,7 @@ Course
 │                    size=fit (fit|actual|fill; omitted when fit),
 │                    layout=classic (classic|sidebar|sidebar_right|top_bar; omitted when classic),
 │                    navigation=free (free|restricted|locked),
-│                    next_requires={"kind":"nothing"} (nothing|timeline_ends|media_ends|variable{name}),
+│                    next_requires={"kind":"nothing"} (nothing|timeline_ends|variable{name}|videos_watched),
 │                    seekbar=free (free|locked|until_timeline_ends; omitted when free),
 │                    resume=always (always|never|ask; what a returning learner finds; omitted when always),
 │                    swipe_prev, swipe_next (default true; touch swipe to previous/next, omitted when true),
@@ -167,6 +168,7 @@ For freeform dragging, validation warns at each `drag.targets` entry that names 
 | `icon` | `name`, `style?` (`filled` default, `outlined`, `round`, `sharp`), `path`, `even_odd?`, `fill?` (default `#1F1F1F`), `outline? {color, width, dash?}`, `background? {shape?, fill, outline?, padding?}` (see [Icons](#icons)) |
 | `chart` | `chart` (`column`, `bar`, `line` or `pie`), `title?`, `categories [string]`, `series [{name, values [number\|null], color?}]`, `legend?`, `labels?`, `style?` |
 | `table` | `columns [number]`, `rows [{height, cells [{text, style?, runs?, paragraphs?, fill?, row_span?, col_span?, valign?, borders?, margins?}]}]`, `borders?`, `header_row?`, `plain_header?`, `total_row?`, `first_column?`, `last_column?`, `banded_rows?`, `banded_columns?`, `style?` |
+| `chart` | `chart_kind` (`column`, `column_stacked`, `bar`, `bar_stacked`, `line`, `pie`, `doughnut`), `title?`, `categories [string]`, `series [{name, values [number\|null], color, point_colors?}]`, `legend?` (`bottom` default, `top`, `left`, `right`, `none`), `category_axis_title?`, `value_axis_title?`, `show_values?`, `patterns?`, `number_format?` (`auto` default, `integer`, `decimal`, `percent`), `prefix?`, `suffix?`, `min?`, `max?`, `font?`, `text_size?`, `text_color?`, `background?` (see [Charts](#charts)) |
 | `hotspot` | `shape?` (`rect` default, `oval`, `freeform`), `points? [{x,y}]` (`0..=1` fractions, `freeform` only), `label?` (accessible name) (see [Hotspots](#hotspots)) |
 
 `style.direction` is `horizontal` (the default, omitted), `vertical` (all text turned 90° clockwise), `vertical270` or `stacked`: upright letters one under the other, each paragraph in its own column, columns from left to right. With `wrap`, a column higher than the box goes on in the next one. As for turned text, `align` places the letters along their own direction (`left` at the top, `right` at the bottom) and `valign` across it (`top` at the left edge, `bottom` at the right). Bullets, indents, tab stops and `columns` do not apply to stacked text, and a box with `autofit: grow` keeps its size. Stacked text shows its first 4,000 letters; validation warns about more.
@@ -615,44 +617,6 @@ A `table` is a grid of rich-text cells with fills and borders.
 
 Non-finite or negative fractions are repaired to 0 and then normalised; an all-zero or empty list becomes equal fractions. Spans must stay inside the grid. Covered cells are kept in the JSON so every row still has one entry per column, but they are empty and are not drawn. Table borders honour the outline `dash` and `dash_pattern`. Text wraps inside the cell with 6 slide pixels of padding; a row keeps its fraction and overflowing text is clipped in the player and marked on the editor canvas. Rotation, flips, opacity, shadow and glow apply to the whole table. On the web the access layer emits a real table, with header-row cells as column headers, and keyboard focus treats the table as one stop. XLIFF and find/replace cover each cell's text.
 
-### Charts
-
-A `chart` draws its own numbers as columns, bars, lines or a pie.
-
-```json
-{
-  "type": "chart",
-  "chart": "column",
-  "title": "Visits by region",
-  "categories": ["North", "South"],
-  "series": [
-    { "name": "2025", "values": [12, 8.5] },
-    { "name": "2026", "values": [15, null], "color": "#0B7F72" }
-  ],
-  "legend": "right",
-  "labels": "value",
-  "style": { "font": "Inter", "size": 16, "color": "#1D1D1F" }
-}
-```
-
-| Field | Meaning |
-|---|---|
-| `chart` | `column` (upright), `bar` (left to right), `line` or `pie` |
-| `title` | text above the chart, bold and a quarter larger than the rest; omitted when empty |
-| `categories` | one name per place on the axis, or per slice; 1 to 100 |
-| `series` | 1 to 12 rows of numbers |
-| `series.values` | one number per category; `null`, or a missing value at the end, is a gap and never a zero |
-| `series.color` | the author's colour; omitted when the chart picks one from the theme. Slices of a pie always take automatic colours |
-| `legend` | `none`, `top`, `bottom` (default, omitted) or `right`; a chart with one series that is not a pie draws none |
-| `labels` | `none` (default, omitted), `value`, or `percent` (a slice's share; other charts write the value) |
-| `style` | font, size, weight, italic and colour of all the text; the axis and grid lines are tints of its colour |
-
-The title and every name hold at most 200 characters. Values must be finite and within ±1e15; drawing clamps or skips anything else. A pie shows the first series only and leaves out values that are zero or below; validation warns when a pie drops negative numbers or further series. Chart text is literal: `%name%` is not replaced.
-
-**Automatic colours** start from the theme's six accents and are worked out when the chart is drawn, so they follow a theme change. A colour is made lighter or darker, or replaced by another shade of the theme, until it has 3:1 contrast with the slide's background (the theme's, when a gradient, picture or pattern covers the slide) and stays apart from every other colour in the chart in normal sight and in simulated red, green and blue blindness. A theme with too few hues (a grey one) is filled up from a fixed set of safe hues. Past twelve slices the colours repeat. Lines also differ by the shape of their points, and slices are separated by a gap, so colour is never the only difference.
-
-**Scale.** Column and bar charts always include zero. A line chart leaves zero out when all its values are close together. Axis steps are 1, 2, 2.5 or 5 times a power of ten. Numbers use a decimal comma when the course language does. Names that do not fit wrap to two lines, then end in `…`; when places are too narrow, only every second, third, … name is written, and a value label that would cover another is left out. A pie label shortens its name only; a number that does not fit is left out whole. A value nearer to zero than 1e-9 is written with an exponent. A legend that does not fit first shrinks its text to 70 % in one column, then uses up to three columns on the right, and then ends in `+3`, the number of entries left out; validation warns when that is likely. Nothing is lost: assistive technology gets the whole data as a table, with the series as column headers and the category names as row headers, named by the title and the object's description. A chart the learner can click or drag is a button followed by that table. A chart draws no `shadow` and no `glow`: both stay in the file, and the editor shows them disabled. XLIFF, find and replace cover the title, categories and series names.
-
 ### Spotlight
 
 A `spotlight` object (`"kind": {"type": "spotlight", …}`) draws a veil over the whole slide with holes cut where its targets are. Its own `frame` is only the editor handle; the veil always covers the slide. It is decorative by default (commands set `decorative` when they create it).
@@ -668,6 +632,33 @@ A `spotlight` object (`"kind": {"type": "spotlight", …}`) draws a veil over th
 | `padding` | `8` (omitted) | Extra room around each hole, slide pixels, 0..=200. |
 
 Validation: a spotlight with no `targets` and no `shape` is an error (`kind/shape`). A target that is itself a spotlight is an error. A target that does not exist, is on another layer, or is inside a scrolling panel is a warning on `kind/targets/<i>`; that target is skipped and the spotlight still draws. A group target with a member inside a scrolling panel is a warning on the same path; that member is left out of the group's hole. An invalid `veil` colour is an error; `opacity` outside 0..=1 and `padding` outside 0..=200 are warnings (the runtime clamps). A spotlight's `entrance` and `exit` take only `appear`, `fade`, `grow` and `shrink` (the spotlight effect registry, `SPOTLIGHT_EFFECTS`) with no effect options (`from`, `shape`, `inout`, `spokes`, `orientation`, `distance`, `turn`), and `sequence` must be `as_one`; anything else is an error. A spotlight on a master is an error (`/masters/<i>/objects/<j>/kind`): a master never plays a veil, so `object.add`, `object.update` and `object.paste` refuse one there.
+
+### Charts
+
+A `chart` object stores editable series data and display options (`chart_kind`: `column`,
+`column_stacked`, `bar`, `bar_stacked`, `line`, `pie`, `doughnut`).
+
+- `categories`: 1..=64 category labels, each at most 256 bytes.
+- `series`: 1..=12 series. Each series has a `name` (at most 256 bytes), `values` (matching
+  `categories.len()`, where `null` is a gap and never `0`, and every present number is finite),
+  `color` (`#RRGGBB` or `#RRGGBBAA`), and optional `point_colors` (at most one per category,
+  each `#RRGGBB` or `#RRGGBBAA`, used by pie and doughnut slices; omitted when empty).
+- `legend`: `bottom` (default, omitted), `top`, `left`, `right`, or `none`.
+- `number_format`: `auto` (default, omitted), `integer`, `decimal`, or `percent` (`75` displays
+  as `75%`). Optional `prefix` and `suffix` (at most 8 characters each, omitted when empty) wrap
+  every formatted value (for example `₹`, `€`, or ` kg`).
+- `title`, `category_axis_title`, and `value_axis_title`: optional strings, each at most 256 bytes.
+- `show_values` (default `false`, omitted) and `patterns` (default `false`, omitted) control
+  value labels and optional bar fill patterns.
+- `min` and `max`: optional finite axis bounds; when both are set, `min < max`.
+- `font`, `text_size` (slide pixels, positive and at most `MAX_TEXT_SIZE`, omitted for automatic
+  sizing from the frame), `text_color` (`#RRGGBB` or `#RRGGBBAA`), and `background`: optional
+  styling overrides.
+- Validation warns when a pie or doughnut chart contains negative values or more than one series.
+- For screen readers, every chart emits a semantic `<table>` whose accessible label is
+  `object.description` (with variable substitution) when non-empty, or a generated summary of the
+  chart title, kind, series count, and category count. Missing values (`null`) read as `"No data"`
+  (`chartNoData`), and pie/doughnut tables include an extra `"Share"` (`chartShare`) column.
 
 ### Hotspots
 
@@ -744,7 +735,7 @@ Layer options beyond the basic flags are omitted from JSON when default, so exis
 - `dialog_description` is an optional id of an object on the same layer, used as the dialog's accessible description; omitted when unset.
 - If `dialog_label` or `dialog_description` does not name an object on the same layer (a missing id, a base-slide object, or an object on another layer), validation reports a warning and the id is ignored at play time; it is never an error and never stops play or publish.
 
-`Slide.player` is an optional struct of per-slide player overrides, omitted when unset. Its `next_requires` (same shape as `player.next_requires`) replaces the course rule on that slide. Its `show_bar`, `show_nav`, `show_submit`, `show_seekbar`, `show_menu`, `swipe_prev` and `swipe_next` (each true, false or unset) replace the course flags of the same name on that slide. `player.swipe_prev` / `player.swipe_next` default to true and are omitted when true, so old files load with swipe navigation on and stay byte-identical; `course.set_player {swipe_to_navigate}` sets both. A swipe still needs the navigation availability and the Next rule, exactly like the buttons (see `triggers.md`). On a draw slide they also apply to every question it draws; a bank slide's own overrides win over them. A `variable` rule must name a true/false variable. It also holds rules that have no course-wide value: `auto_advance`, `uncounted` and `skip_in_review` (each omitted when false) and the conditions `next_when` and `previous_when` (the shape of a trigger's `condition`), see "Navigation rules of one slide" in `triggers.md`. `PlayerSettings::for_slide` is the one resolver of these overrides; `course.clear_slide_player_overrides` removes one (or all) on every slide. See "Player navigation modes" in `triggers.md`. Its `phone_layout` (`scale` or `column`) replaces `player.phone_layout` on that slide.
+`Slide.player` is an optional struct of per-slide player overrides, omitted when unset. Its `next_requires` (same shape as `player.next_requires`) replaces the course rule on that slide. Its `show_bar`, `show_nav`, `show_submit`, `show_seekbar`, `show_menu`, `swipe_prev` and `swipe_next` (each true, false or unset) replace the course flags of the same name on that slide. `player.swipe_prev` / `player.swipe_next` default to true and are omitted when true, so old files load with swipe navigation on and stay byte-identical; `course.set_player {swipe_to_navigate}` sets both. A swipe still needs the navigation availability and the Next rule, exactly like the buttons (see `triggers.md`). On a draw slide they also apply to every question it draws; a bank slide's own overrides win over them. A `variable` rule must name a true/false variable. Under `videos_watched`, validation warns on YouTube/Vimeo `web` objects, on explicit slide overrides with zero video objects, and on non-editor-hidden videos that have no autoplay, no `new_window`, no learner controls, and no enabled `play_media`/`toggle_media` trigger. `CHROME_STRINGS` includes `nextLockedVideosTooltip` (`"Watch all videos on this slide to continue"`). It also holds rules that have no course-wide value: `auto_advance`, `uncounted` and `skip_in_review` (each omitted when false) and the conditions `next_when` and `previous_when` (the shape of a trigger's `condition`), see "Navigation rules of one slide" in `triggers.md`. `PlayerSettings::for_slide` is the one resolver of these overrides; `course.clear_slide_player_overrides` removes one (or all) on every slide. See "Player navigation modes" in `triggers.md`. Its `phone_layout` (`scale` or `column`) replaces `player.phone_layout` on that slide.
 
 `Slide.revisit` uses the same `auto | reset | resume` values and applies when entering an already-visited slide. See `triggers.md` for the runtime rules.
 
@@ -1458,28 +1449,39 @@ Scaling does not round. Positions and sizes are computed in `f64` and stored as 
 
 ## Tracking
 
-`tracking` is optional and omitted from `course.json` when default (no option enabled, `rule: "any"`), so existing courses stay byte-identical and continue using author triggers (`complete_course` and `submit_results`). When enabled, completion reports to the LMS when **any** enabled option is met, or with `"rule": "all"` when **every** enabled option is; author triggers always remain active.
+`tracking` is optional and omitted from `course.json` when default (`mode: "any"`, `slides_viewed: null`, `quiz: null`, `variable: null`), so existing courses stay byte-identical and continue using author triggers (`complete_course` and `submit_results`). When enabled, completion reports to the LMS when **any** (default) or **all** enabled options are met; author triggers always remain active.
 
 ```json
 {
   "tracking": {
-    "slides_viewed": { "mode": "at_least", "count": 4 },
-    "quiz": { "slide": "results-1" }
+    "mode": "all",
+    "slides_viewed": { "mode": "percent", "percent": 80 },
+    "quiz": { "slide": "results-1" },
+    "variable": {
+      "compare": { "variable": "attestation_done", "op": "eq", "value": true }
+    }
   }
 }
 ```
 
+- `mode` (optional, default `"any"`, omitted when `"any"`):
+  - `"any"`: report completion when any enabled rule is met.
+  - `"all"`: report completion only when every enabled rule is met.
 - `slides_viewed` (optional, omitted when `null`):
   - `{"mode": "all"}`: complete once the learner has entered every slide in play order.
   - `{"mode": "at_least", "count": N}`: complete once the learner has entered at least `N` distinct slides in play order (`N >= 1`).
+  - `{"mode": "percent", "percent": P}`: complete once the learner has entered at least `ceil(slide_count * P / 100)` distinct slides in play order (`1..=100`).
   - **Slide counting:** Every slide in `scenes[].slides[]` counts toward the total; a bank-draw placeholder (`draw: { bank, count }`) counts as `count` slides (matching runtime play order). Masters, templates, and undrawn bank slides are never in play order and never count.
 - `quiz` (optional, omitted when `null`):
   - `{ "slide": id }` or `{}` (`slide` omitted when `null`): report quiz pass/fail and score on submit from the named results/question slide, or when all graded questions in play order are locked when `slide` is omitted.
-- `variable` (optional, omitted when `null`): the name of a true/false variable (project or built-in); met once it is true. Renaming the variable updates it.
-- `rule` (optional, omitted when `"any"`): `"any"` or `"all"`. See Tracking in [triggers.md](triggers.md).
+- `variable` (optional, omitted when `null`):
+  - A course-level `Condition` evaluated against `course.variables` and course built-in variables. Slide-scoped object states, `Timer.<id>.Remaining`, random values, and empty `all`/`any` groups are disallowed.
 - **Validation (`Course::validate`):**
   - `variable` naming a missing variable, or one that is not true/false, is an **Error** at `/tracking/variable`; one no trigger ever changes is a **Warning**.
   - `slides_viewed.count == 0` is an **Error** at `/tracking/slides_viewed/count`.
+  - `slides_viewed.percent == 0 || > 100` is an **Error** at `/tracking/slides_viewed/percent`.
   - `slides_viewed.count > play_slide_count()` is a **Warning** (clamped to `play_slide_count()` at runtime).
   - `quiz.slide` pointing outside play order, or to a slide with neither a `submit_results` trigger nor a `question`, is a **Warning**.
   - `quiz` with `slide: null` when the course has no graded questions or results slide, or any `quiz` tracking when the quiz that reports to the LMS has no settings (`course.quiz` unset), is a **Warning**.
+  - `variable` conditions that nest deeper than 32, contain `object_state`, empty `all`/`any` groups, `random`, `Timer.<id>.Remaining`, unknown variables, or type/operator mismatches are **Errors** under `/tracking/variable`.
+  - `mode: "all"` with no enabled rules, or paired with an enabled `complete_course` trigger on play slides, layers, or kept masters, is a **Warning** at `/tracking`.

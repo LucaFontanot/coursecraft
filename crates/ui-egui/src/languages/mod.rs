@@ -318,7 +318,8 @@ pub(crate) fn dragged_with_texts(dragged: &Slide, shown: &Slide) -> Slide {
             (
                 kind @ (ObjectKind::Text { .. }
                 | ObjectKind::Button { .. }
-                | ObjectKind::Table { .. }),
+                | ObjectKind::Table { .. }
+                | ObjectKind::Chart { .. }),
                 new,
             ) => kind.clone_from(new),
             _ => {}
@@ -1032,7 +1033,7 @@ fn state_label(state: TextState) -> Option<&'static str> {
         TextState::Translated => None,
         TextState::Missing => Some("Not translated"),
         TextState::OutOfDate => Some("The main text changed"),
-        TextState::Broken => Some("A placeholder or a blank is missing"),
+        TextState::Broken => Some("A placeholder or a blank is missing, or it is too long"),
     }
 }
 

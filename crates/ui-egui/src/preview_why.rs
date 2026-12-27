@@ -8,7 +8,8 @@ use crate::i18n::translate_with;
 use crate::triggers::describe_action_with_course;
 use coursecraft_course::{Course, Event, Slide};
 use coursecraft_logic::{
-    BlockReason, Input, SkipReason, Trace, TraceEntry, TraceOutcome, TriggerStatus, TriggerTrace,
+    BlockReason, Input, NextLockedReason, SkipReason, Trace, TraceEntry, TraceOutcome,
+    TriggerStatus, TriggerTrace,
 };
 use coursecraft_render::palette;
 use egui::{RichText, ScrollArea, Ui};
@@ -168,7 +169,12 @@ fn blocked_object_lead(input: &Input, name: &str) -> String {
     }
 }
 
-fn format_block_reason(slide: Option<&Slide>, input: &Input, reason: &BlockReason) -> String {
+fn format_block_reason(
+    slide: Option<&Slide>,
+    input: &Input,
+    reason: &BlockReason,
+    next_locked_reason: Option<NextLockedReason>,
+) -> String {
     match reason {
         BlockReason::NoTriggers { object } => {
             let lead = blocked_object_lead(input, &display_object_name(slide, object));
@@ -243,6 +249,10 @@ fn format_block_reason(slide: Option<&Slide>, input: &Input, reason: &BlockReaso
                     &[("key", key), ("name", &name)],
                 )
             }
+        }
+        BlockReason::NextLocked if next_locked_reason == Some(NextLockedReason::VideosWatched) => {
+            tl!("Clicked Next: Next is locked until all videos on this slide are watched.")
+                .to_owned()
         }
         BlockReason::NextLocked => tl!("Clicked Next: Next is locked.").to_owned(),
         BlockReason::PreviousLocked => tl!("Clicked Previous: Previous is locked.").to_owned(),
@@ -422,7 +432,11 @@ fn format_step_line(course: &Course, step: &TriggerTrace) -> WhyLine {
     }
 }
 
-fn format_trace_entry(course: &Course, entry: &TraceEntry) -> Option<WhyEntry> {
+fn format_trace_entry(
+    course: &Course,
+    entry: &TraceEntry,
+    next_locked_reason: Option<NextLockedReason>,
+) -> Option<WhyEntry> {
     if matches!(entry.input, Input::Tick { .. } | Input::MediaTime { .. }) {
         match &entry.outcome {
             TraceOutcome::EventProcessed { triggers, .. } if triggers.is_empty() => return None,
@@ -437,7 +451,7 @@ fn format_trace_entry(course: &Course, entry: &TraceEntry) -> Option<WhyEntry> {
     let slide = course.slide(&entry.slide_id);
     match &entry.outcome {
         TraceOutcome::InputBlocked { reason, .. } => Some(WhyEntry {
-            heading: format_block_reason(slide, &entry.input, reason),
+            heading: format_block_reason(slide, &entry.input, reason, next_locked_reason),
             lines: Vec::new(),
         }),
         TraceOutcome::EventProcessed { event, triggers } => {
@@ -464,8 +478,19 @@ fn format_trace_entry(course: &Course, entry: &TraceEntry) -> Option<WhyEntry> {
 /// Convert a [`Trace`] into plain-language [`WhyEntry`] cards and append them,
 /// capping the stored history at [`MAX_WHY_ENTRIES`].
 pub fn record_trace(course: &Course, trace: &Trace, entries: &mut Vec<WhyEntry>) {
+    record_trace_with_reason(course, trace, None, entries);
+}
+
+/// Like [`record_trace`], with the player's [`NextLockedReason`] so blocked
+/// Next clicks explain video-watched locks specifically.
+pub fn record_trace_with_reason(
+    course: &Course,
+    trace: &Trace,
+    next_locked_reason: Option<NextLockedReason>,
+    entries: &mut Vec<WhyEntry>,
+) {
     for entry in &trace.entries {
-        if let Some(formatted) = format_trace_entry(course, entry) {
+        if let Some(formatted) = format_trace_entry(course, entry, next_locked_reason) {
             entries.push(formatted);
         }
     }
@@ -483,23 +508,33 @@ pub fn show_why_panel(
     clicked_link: &mut Option<TriggerLink>,
 ) {
     let p = palette(ui.ctx());
-    ui.horizontal(|ui| {
-        ui.label(RichText::new(tl!("Why?")).strong());
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            if ui.button(tl!("Clear")).clicked() {
-                *clear_clicked = true;
-            }
-        });
-    });
+    let body_lh = coursecraft_render::ui_line_height(ui.ctx(), coursecraft_render::SIZE_BODY);
+    let small_lh = coursecraft_render::ui_line_height(ui.ctx(), coursecraft_render::SIZE_SMALL);
+    ui.allocate_ui_with_layout(
+        egui::vec2(ui.available_width(), 0.0),
+        crate::i18n::row_layout(),
+        |ui| {
+            ui.label(RichText::new(tl!("Why?")).strong());
+            ui.with_layout(crate::i18n::trailing_layout(), |ui| {
+                if ui.button(tl!("Clear")).clicked() {
+                    *clear_clicked = true;
+                }
+            });
+        },
+    );
     ui.add_space(4.0);
 
     if entries.is_empty() {
-        ui.label(
-            RichText::new(tl!(
-                "Interact with the preview to see why triggers run or skip."
-            ))
-            .small()
-            .color(p.text_secondary),
+        ui.add(
+            egui::Label::new(
+                RichText::new(tl!(
+                    "Interact with the preview to see why triggers run or skip."
+                ))
+                .small()
+                .color(p.text_secondary)
+                .line_height(small_lh),
+            )
+            .wrap(),
         );
         return;
     }
@@ -518,14 +553,27 @@ pub fn show_why_panel(
                     .corner_radius(4.0)
                     .show(ui, |ui| {
                         ui.set_width(ui.available_width());
-                        ui.label(RichText::new(&entry.heading).strong());
+                        ui.add(
+                            egui::Label::new(
+                                RichText::new(&entry.heading).strong().line_height(body_lh),
+                            )
+                            .wrap(),
+                        );
                         for line in &entry.lines {
                             let color = if line.is_skipped {
                                 p.text_secondary
                             } else {
                                 p.text
                             };
-                            ui.label(RichText::new(&line.text).small().color(color));
+                            ui.add(
+                                egui::Label::new(
+                                    RichText::new(&line.text)
+                                        .small()
+                                        .color(color)
+                                        .line_height(small_lh),
+                                )
+                                .wrap(),
+                            );
                             if let Some(link) = &line.link
                                 && ui.small_button(tl!("Open trigger")).clicked()
                             {

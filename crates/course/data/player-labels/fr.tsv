@@ -15,6 +15,7 @@ outlineTooltip	Plan (M)
 previousTooltip	Précédent (←)
 nextTooltip	Suivant (→)
 nextLockedTooltip	Terminez cette diapositive pour continuer
+nextLockedVideosTooltip	Regardez toutes les vidéos de cette diapositive pour continuer
 submit	Envoyer
 submitTooltip	Envoyer votre réponse
 locked	verrouillé
@@ -133,6 +134,20 @@ image	Image
 shape	Forme
 button	Bouton
 table	Tableau
+chart	Graphique
+chartCategory	Catégorie
+chartShare	Part
+chartSharePercent	Part (%)
+chartNoData	Aucune donnée
+chartNoPositiveData	Aucune valeur positive
+chartKindColumn	Colonnes
+chartKindColumnStacked	Colonnes empilées
+chartKindBar	Barres
+chartKindBarStacked	Barres empilées
+chartKindLine	Courbes
+chartKindPie	Secteurs
+chartKindDoughnut	Anneau
+chartSummary	Graphique : {kind}, séries : {series}, catégories : {categories}
 textField	Champ de texte
 slider	Curseur
 checkbox	Case à cocher

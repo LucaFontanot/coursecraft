@@ -960,16 +960,10 @@ fn build_tree_on_slide(
             if let Some(node) = target_node(player, frame, items, slide, target) {
                 nodes.push(node);
             }
+            let key = format!("object:{}:{}", slide.id, id);
+            chart::push_chart_nodes(player, items, object, &key, &mut nodes);
             push_marker_card(player, slide, items, object, &mut nodes);
-            chart::push_chart_data(player, slide, items, object, &mut nodes);
-            push_link_nodes(
-                player,
-                slide,
-                items,
-                id,
-                &format!("object:{}:{}", slide.id, id),
-                &mut nodes,
-            );
+            push_link_nodes(player, slide, items, id, &key, &mut nodes);
             push_video_control_nodes(player, frame, items, slide, &list, id, &mut nodes);
         } else if let Some((group, _)) = slide.interactive_group(id) {
             if group.focus_order.is_none() {
@@ -1282,7 +1276,8 @@ fn push_question_nodes(
             if let FocusTarget::DragItem(id) = target
                 && let Some((object, _)) = slide.object(id)
             {
-                chart::push_chart_data(player, slide, items, object, nodes);
+                let key = format!("object:{}:{}", slide.id, object.id);
+                chart::push_chart_nodes(player, items, object, &key, nodes);
             }
         }
     }
@@ -1437,26 +1432,20 @@ fn push_layer_object_nodes(
             continue;
         }
         if list.contains(&target) {
+            let key = format!("layer:{}:{}:{}", slide.id, layer_id, object.id);
             if let Some(node) = target_node(player, frame, items, slide, &target) {
                 nodes.push(node);
             }
+            chart::push_chart_nodes(player, items, object, &key, nodes);
             push_marker_card(player, slide, items, object, nodes);
-            chart::push_chart_data(player, slide, items, object, nodes);
-            push_link_nodes(
-                player,
-                slide,
-                items,
-                &object.id,
-                &format!("layer:{}:{}:{}", slide.id, layer_id, object.id),
-                nodes,
-            );
+            push_link_nodes(player, slide, items, &object.id, &key, nodes);
             push_video_control_nodes(player, frame, items, slide, list, &object.id, nodes);
         } else if content_object(slide, list, object) {
             let key = format!("layer:{}:{}:{}", slide.id, layer_id, object.id);
             if matches!(object.kind, ObjectKind::Table { .. }) {
                 push_table_nodes(player, slide, items, object, &key, nodes);
-            } else if let ObjectKind::Chart { chart } = &object.kind {
-                chart::push_chart_nodes(player, items, object, chart, &key, nodes);
+            } else if matches!(object.kind, ObjectKind::Chart { .. }) {
+                chart::push_chart_nodes(player, items, object, &key, nodes);
             } else if let Some(node) = content_node(player, slide, items, object, key.clone()) {
                 nodes.push(node);
             }
@@ -1505,19 +1494,13 @@ fn push_dialog_layer_nodes(
             if object.focus_order.is_none() {
                 continue;
             }
+            let key = format!("layer:{}:{}:{}", slide.id, dialog.id, id);
             if let Some(node) = target_node(player, frame, items, slide, target) {
                 nodes.push(node);
             }
+            chart::push_chart_nodes(player, items, object, &key, nodes);
             push_marker_card(player, slide, items, object, nodes);
-            chart::push_chart_data(player, slide, items, object, nodes);
-            push_link_nodes(
-                player,
-                slide,
-                items,
-                id,
-                &format!("layer:{}:{}:{}", slide.id, dialog.id, id),
-                nodes,
-            );
+            push_link_nodes(player, slide, items, id, &key, nodes);
             push_video_control_nodes(player, frame, items, slide, list, id, nodes);
         } else if let Some((group, _)) = slide.interactive_group(id) {
             if group.focus_order.is_none() {
@@ -1604,8 +1587,8 @@ fn push_base_nodes(
             let key = format!("object:{}:{}", slide.id, object.id);
             if matches!(object.kind, ObjectKind::Table { .. }) {
                 push_table_nodes(player, slide, items, object, &key, nodes);
-            } else if let ObjectKind::Chart { chart } = &object.kind {
-                chart::push_chart_nodes(player, items, object, chart, &key, nodes);
+            } else if matches!(object.kind, ObjectKind::Chart { .. }) {
+                chart::push_chart_nodes(player, items, object, &key, nodes);
             } else if let Some(node) = content_node(player, slide, items, object, key.clone()) {
                 nodes.push(node);
             }
@@ -1639,19 +1622,13 @@ fn push_base_nodes(
         if object.focus_order.is_some() || !list.contains(&target) {
             continue;
         }
+        let key = format!("object:{}:{}", slide.id, object.id);
         if let Some(node) = target_node(player, frame, items, slide, &target) {
             nodes.push(node);
         }
+        chart::push_chart_nodes(player, items, object, &key, nodes);
         push_marker_card(player, slide, items, object, nodes);
-        chart::push_chart_data(player, slide, items, object, nodes);
-        push_link_nodes(
-            player,
-            slide,
-            items,
-            &object.id,
-            &format!("object:{}:{}", slide.id, object.id),
-            nodes,
-        );
+        push_link_nodes(player, slide, items, &object.id, &key, nodes);
         push_video_control_nodes(player, frame, items, slide, list, &object.id, nodes);
     }
 }
@@ -2338,9 +2315,6 @@ fn content_node(
                 .unwrap_or_else(|| player.course().chrome_string("table").to_owned());
             (AccessRole::Table, label)
         }
-        ObjectKind::Chart { chart } => {
-            (AccessRole::Table, chart::chart_label(player, object, chart))
-        }
         ObjectKind::TextEntry { .. } => {
             let label =
                 input_node_label(player, object, player.course().chrome_string("textField"));
@@ -2387,7 +2361,8 @@ fn content_node(
         ObjectKind::Hotspot { .. }
         | ObjectKind::Marker { .. }
         | ObjectKind::ScrollPanel { .. }
-        | ObjectKind::Audio { .. } => {
+        | ObjectKind::Audio { .. }
+        | ObjectKind::Chart { .. } => {
             return None;
         }
         ObjectKind::Video { .. } => {
@@ -2937,13 +2912,8 @@ fn target_node(
                 });
             }
             let item = object_item(items, object);
-            // A chart's words follow as a table; the control needs only its name.
-            let chart_name = match &object.kind {
-                ObjectKind::Chart { chart } => Some(chart::chart_label(player, object, chart)),
-                _ => None,
-            };
-            let mut label = chart_name
-                .or_else(|| item.and_then(item_text))
+            let mut label = item
+                .and_then(item_text)
                 .filter(|s| !s.is_empty())
                 .or_else(|| shown_state_description(player, object))
                 .or_else(|| {
@@ -3759,6 +3729,17 @@ fn target_node(
                 ),
                 ChromeButton::Next => {
                     disabled = !player.can_next();
+                    let (value, hint) = if disabled {
+                        let tooltip_key = match player.next_locked_reason() {
+                            Some(coursecraft_logic::NextLockedReason::VideosWatched) => {
+                                "nextLockedVideosTooltip"
+                            }
+                            _ => "nextLockedTooltip",
+                        };
+                        (None, Some(course.chrome_string(tooltip_key).to_owned()))
+                    } else {
+                        (None, None)
+                    };
                     (
                         course.chrome_string("nextSlide").to_owned(),
                         frame
@@ -3766,9 +3747,9 @@ fn target_node(
                             .or_else(|| frame.strip_rect())
                             .unwrap_or(Rect::NOTHING),
                         AccessRole::Button,
+                        value,
                         None,
-                        None,
-                        None,
+                        hint,
                     )
                 }
                 ChromeButton::Submit => {
@@ -4278,10 +4259,12 @@ fn item_text(item: &DrawItem) -> Option<String> {
             }
             (!lines.is_empty()).then(|| lines.join("\n"))
         }
-        Visual::Chart(chart) => {
-            let text = chart.chart.plain_text();
-            (!text.is_empty()).then_some(text)
-        }
+        Visual::Chart(chart) => chart
+            .title
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(str::to_owned),
         Visual::WordBankText { text, .. } => Some(text.clone()),
         Visual::WordBankWord { word, .. } => Some(word.clone()),
         Visual::WordBankBlank { word, .. } => word.clone(),
@@ -4763,12 +4746,6 @@ fn member_text_or_alt(player: &Player<'_>, member: &Object, state_name: &str) ->
             }
             (!cells.is_empty()).then(|| cells.join(" "))
         }
-        ObjectKind::Chart { chart } => member
-            .description
-            .as_deref()
-            .filter(|s| !s.trim().is_empty())
-            .map(str::to_owned)
-            .or_else(|| (!chart.title.trim().is_empty()).then(|| chart.title.clone())),
         ObjectKind::Checkbox { label, .. } => (!label.trim().is_empty()).then(|| label.clone()),
         ObjectKind::Marker { title, .. } => (!title.trim().is_empty()).then(|| title.clone()),
         ObjectKind::TextEntry { placeholder, .. } => {
@@ -4789,6 +4766,11 @@ fn member_text_or_alt(player: &Player<'_>, member: &Object, state_name: &str) ->
         | ObjectKind::Lottie { .. } => member
             .description_in(state_name)
             .filter(|s| !s.trim().is_empty())
+            .map(str::to_owned),
+        ObjectKind::Chart { title, .. } => member
+            .description_in(state_name)
+            .filter(|s| !s.trim().is_empty())
+            .or_else(|| title.as_deref().filter(|s| !s.trim().is_empty()))
             .map(str::to_owned),
     }?;
     let resolved = player.display_text(&raw);
@@ -4844,10 +4826,6 @@ fn object_label(player: &Player<'_>, slide: &Slide, id: &str) -> Option<String> 
             }
             (!lines.is_empty()).then(|| lines.join("\n"))
         }
-        ObjectKind::Chart { chart } => {
-            let text = chart.plain_text();
-            (!text.is_empty()).then_some(text)
-        }
         ObjectKind::TextEntry { placeholder, .. } => {
             (!placeholder.is_empty()).then(|| player.display_text(placeholder))
         }
@@ -4857,6 +4835,10 @@ fn object_label(player: &Player<'_>, slide: &Slide, id: &str) -> Option<String> 
         ObjectKind::RadioGroup { .. } | ObjectKind::Slider { .. } | ObjectKind::Dial { .. } => None,
         ObjectKind::Marker { title, .. } => (!title.is_empty()).then(|| player.display_text(title)),
         ObjectKind::Timer { .. } | ObjectKind::ProgressMeter { .. } => None,
+        ObjectKind::Chart { title, .. } => title
+            .as_deref()
+            .map(|s| player.display_text(s))
+            .filter(|s| !s.trim().is_empty()),
         ObjectKind::Shape { text: None, .. }
         | ObjectKind::Audio { .. }
         | ObjectKind::Video { .. }
@@ -4881,7 +4863,8 @@ fn object_role_word<'a>(course: &'a Course, kind: &ObjectKind) -> &'a str {
         ObjectKind::Image { .. } => "image",
         ObjectKind::Shape { .. } | ObjectKind::Path { .. } | ObjectKind::Icon { .. } => "shape",
         ObjectKind::Button { .. } | ObjectKind::Hotspot { .. } => "button",
-        ObjectKind::Table { .. } | ObjectKind::Chart { .. } => "table",
+        ObjectKind::Table { .. } => "table",
+        ObjectKind::Chart { .. } => "chart",
         ObjectKind::TextEntry { .. } => "textField",
         ObjectKind::Slider { .. } | ObjectKind::Dial { .. } => "slider",
         ObjectKind::Checkbox { .. } => "checkbox",

@@ -918,7 +918,8 @@ pub(crate) fn ui_available(editor: &Editor, action: UiAction) -> Result<(), &'st
             }
         }
         UiAction::Table
-        | UiAction::Chart(_)
+        | UiAction::Chart
+        | UiAction::ChartKind(_)
         | UiAction::Button
         | UiAction::HotspotRect
         | UiAction::HotspotOval
@@ -1272,7 +1273,10 @@ fn run_ui(
         UiAction::InsertSymbol => crate::insert_text::open_symbol_picker(editor),
         UiAction::InsertReference => crate::insert_text::open_reference_picker(editor),
         UiAction::Table => crate::toolbar::insert_table(editor),
-        UiAction::Chart(kind) => crate::toolbar::insert_chart(editor, kind),
+        UiAction::Chart => {
+            crate::toolbar::insert_chart(editor, coursecraft_course::ChartKind::Column)
+        }
+        UiAction::ChartKind(kind) => crate::toolbar::insert_chart(editor, kind),
         UiAction::Hyperlink => text_link::open(editor),
         UiAction::Open(menu) => style_menus::run(editor, menu),
         UiAction::Button => crate::toolbar::insert_button(editor),
@@ -3478,6 +3482,9 @@ fn is_menu_only(item: &Item) -> bool {
                 | UiAction::Effect(spec::EffectOp::Options(_) | spec::EffectOp::PathOptions)
                 | UiAction::Context(
                     spec::ContextOp::TableMargins
+                        | spec::ContextOp::ChartTypeMenu
+                        | spec::ContextOp::ChartLegendMenu
+                        | spec::ContextOp::ChartNumberFormatMenu
                         | spec::ContextOp::QuestionFeedback
                         | spec::ContextOp::QuestionResults
                         | spec::ContextOp::QuestionScore
@@ -4657,7 +4664,7 @@ pub(crate) fn is_default_entry(id: &str) -> bool {
     id == "paste.destination"
 }
 
-fn menu(
+pub(crate) fn menu(
     editor: &mut Editor,
     ui: &mut Ui,
     item: &'static Item,

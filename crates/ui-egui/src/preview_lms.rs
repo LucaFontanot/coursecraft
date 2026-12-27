@@ -5,13 +5,13 @@
 //! resume verification action backed by [`PretendLmsSession`].
 
 use crate::i18n::translate_with;
-use coursecraft_course::Course;
+use coursecraft_course::{Course, TrackingMode};
 use coursecraft_engine::pretend_lms::{
     LmsStatusSnapshot, LmsTestStandard, LmsViolationView, RawLmsCall, ReportedInteraction,
-    ResumeCheckResult,
+    ResumeCheckResult, RuleStatusItem,
 };
-use coursecraft_render::{Palette, palette};
-use egui::{ProgressBar, RichText, ScrollArea, Ui};
+use coursecraft_render::{Icon, Palette, palette};
+use egui::{FontFamily, FontId, ProgressBar, RichText, ScrollArea, Sense, Ui, vec2};
 
 const ALL_STANDARDS: [LmsTestStandard; 4] = [
     LmsTestStandard::Scorm12,
@@ -55,25 +55,29 @@ fn format_with_commas(n: usize) -> String {
 
 fn show_lms_header_and_picker(ui: &mut Ui, current: LmsTestStandard) -> Option<LmsTestStandard> {
     let mut next_standard = None;
-    ui.horizontal(|ui| {
-        ui.label(RichText::new(tl!("LMS")).strong());
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            let mut selected = current;
-            egui::ComboBox::from_id_salt("preview_lms_standard")
-                .selected_text(selected.label())
-                .show_ui(ui, |ui| {
-                    for std_opt in ALL_STANDARDS {
-                        if ui
-                            .selectable_value(&mut selected, std_opt, std_opt.label())
-                            .clicked()
-                            && selected != current
-                        {
-                            next_standard = Some(selected);
+    ui.allocate_ui_with_layout(
+        vec2(ui.available_width(), 0.0),
+        crate::i18n::row_layout(),
+        |ui| {
+            ui.label(RichText::new(tl!("LMS")).strong());
+            ui.with_layout(crate::i18n::trailing_layout(), |ui| {
+                let mut selected = current;
+                egui::ComboBox::from_id_salt("preview_lms_standard")
+                    .selected_text(selected.label())
+                    .show_ui(ui, |ui| {
+                        for std_opt in ALL_STANDARDS {
+                            if ui
+                                .selectable_value(&mut selected, std_opt, std_opt.label())
+                                .clicked()
+                                && selected != current
+                            {
+                                next_standard = Some(selected);
+                            }
                         }
-                    }
-                });
-        });
-    });
+                    });
+            });
+        },
+    );
     next_standard
 }
 
@@ -112,6 +116,174 @@ fn show_lms_status_table(ui: &mut Ui, course: &Course, snapshot: &LmsStatusSnaps
             ui.label(RichText::new(location_text).small());
             ui.end_row();
         });
+}
+
+fn paint_status_glyph(ui: &mut Ui, icon: Icon, color: egui::Color32) {
+    let (rect, _) = ui.allocate_exact_size(vec2(14.0, 14.0), Sense::hover());
+    let font_id = FontId::new(13.0, FontFamily::Name("phosphor".into()));
+    let galley = ui
+        .painter()
+        .layout_no_wrap(icon.codepoint().to_string(), font_id, color);
+    let pos = egui::pos2(
+        rect.center().x - galley.size().x * 0.5,
+        rect.center().y - galley.size().y * 0.5,
+    );
+    ui.painter().galley(pos, galley, color);
+}
+
+fn quiz_status_label(raw: &str) -> &'static str {
+    match raw {
+        "passed" => tl!("passed"),
+        "failed" => tl!("failed"),
+        "completed" => tl!("completed"),
+        "incomplete" => tl!("incomplete"),
+        _ => tl!("waiting"),
+    }
+}
+
+fn quiz_status_glyph(raw: &str, p: &Palette) -> (Icon, egui::Color32) {
+    match raw {
+        "failed" => (Icon::XCircle, p.danger),
+        "passed" | "completed" => (Icon::CheckCircle, p.success),
+        _ => (Icon::Clock, p.text_secondary),
+    }
+}
+
+fn format_rule_status(rule: &RuleStatusItem, p: &Palette) -> (Icon, egui::Color32, String) {
+    match rule.kind {
+        "slides_viewed" => {
+            if rule.detail == "not counted in this preview" {
+                return (
+                    Icon::Clock,
+                    p.text_secondary,
+                    tl!("Slides viewed: not counted in this preview").to_owned(),
+                );
+            }
+            let text = rule
+                .detail
+                .strip_suffix(" slides")
+                .and_then(|pair| pair.split_once('/'))
+                .map_or_else(
+                    || rule.detail.clone(),
+                    |(visited, needed)| {
+                        craft_i18n::fmt(
+                            tl!("Slides viewed: {visited} of {needed}"),
+                            &[("visited", visited), ("needed", needed)],
+                        )
+                    },
+                );
+            if rule.met {
+                (Icon::CheckCircle, p.success, text)
+            } else {
+                (Icon::Clock, p.text_secondary, text)
+            }
+        }
+        "quiz" => {
+            if rule.detail == "pending" {
+                (
+                    Icon::Clock,
+                    p.text_secondary,
+                    tl!("Quiz result: waiting").to_owned(),
+                )
+            } else if let Some(inner) = rule
+                .detail
+                .strip_prefix("held (")
+                .and_then(|s| s.strip_suffix(')'))
+            {
+                let (icon, color) = quiz_status_glyph(inner, p);
+                let text = craft_i18n::fmt(
+                    tl!("Quiz result: held ({status})"),
+                    &[("status", quiz_status_label(inner))],
+                );
+                (icon, color, text)
+            } else if let Some(inner) = rule
+                .detail
+                .strip_prefix("reported (")
+                .and_then(|s| s.strip_suffix(')'))
+            {
+                let (icon, color) = quiz_status_glyph(inner, p);
+                let text = craft_i18n::fmt(
+                    tl!("Quiz result: {status}"),
+                    &[("status", quiz_status_label(inner))],
+                );
+                (icon, color, text)
+            } else if rule.met {
+                (Icon::CheckCircle, p.success, rule.detail.clone())
+            } else {
+                (Icon::Clock, p.text_secondary, rule.detail.clone())
+            }
+        }
+        "variable" => {
+            if rule.met {
+                (
+                    Icon::CheckCircle,
+                    p.success,
+                    tl!("Variable condition: met").to_owned(),
+                )
+            } else {
+                (
+                    Icon::Clock,
+                    p.text_secondary,
+                    tl!("Variable condition: not met").to_owned(),
+                )
+            }
+        }
+        _ => {
+            if rule.met {
+                (Icon::CheckCircle, p.success, rule.detail.clone())
+            } else {
+                (Icon::Clock, p.text_secondary, rule.detail.clone())
+            }
+        }
+    }
+}
+
+fn show_lms_completion_rules(
+    ui: &mut Ui,
+    course: &Course,
+    snapshot: &LmsStatusSnapshot,
+    p: &Palette,
+) {
+    if course.tracking.enabled_rule_count() == 0 && course.tracking.mode != TrackingMode::All {
+        return;
+    }
+    let is_all = snapshot.tracking_status.mode == "all"
+        || (snapshot.tracking_status.rules.is_empty() && course.tracking.mode == TrackingMode::All);
+    let badge = if is_all {
+        tl!("All rules required")
+    } else {
+        tl!("Any rule completes")
+    };
+    ui.allocate_ui_with_layout(
+        vec2(ui.available_width(), 0.0),
+        crate::i18n::row_layout().with_main_wrap(true),
+        |ui| {
+            ui.label(RichText::new(tl!("Completion rules")).small().strong());
+            ui.with_layout(crate::i18n::trailing_layout(), |ui| {
+                ui.label(RichText::new(badge).small().color(p.text_secondary));
+            });
+        },
+    );
+    if snapshot.tracking_status.rules.is_empty() {
+        ui.label(
+            RichText::new(tl!("No rules selected."))
+                .small()
+                .color(p.text_secondary),
+        );
+        return;
+    }
+    let small_lh = coursecraft_render::ui_line_height(ui.ctx(), coursecraft_render::SIZE_SMALL);
+    for rule in &snapshot.tracking_status.rules {
+        let (icon, color, text) = format_rule_status(rule, p);
+        ui.allocate_ui_with_layout(
+            vec2(ui.available_width(), 0.0),
+            crate::i18n::row_layout(),
+            |ui| {
+                paint_status_glyph(ui, icon, color);
+                ui.add(egui::Label::new(RichText::new(text).small().line_height(small_lh)).wrap());
+            },
+        );
+    }
 }
 
 fn truncate_arg(arg: &str, max_chars: usize) -> String {
@@ -288,6 +460,11 @@ pub fn show_lms_panel(
         .auto_shrink([false, false])
         .show(ui, |ui| {
             show_lms_status_table(ui, course, snapshot, &p);
+            if course.tracking.enabled_rule_count() > 0 || course.tracking.mode == TrackingMode::All
+            {
+                ui.add_space(6.0);
+                show_lms_completion_rules(ui, course, snapshot, &p);
+            }
             ui.add_space(6.0);
             show_lms_suspend_bar(ui, snapshot, peak_suspend_len, &p);
             ui.add_space(6.0);

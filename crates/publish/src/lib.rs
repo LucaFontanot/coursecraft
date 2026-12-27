@@ -414,33 +414,16 @@ fn launch_page_bytes(file: &PackageFile, standard: PackageStandard, course: &Cou
 /// passed modes keep it. The mode is read from the course's last publish
 /// settings, the same place the runtime reads it from.
 fn scorm_mastery_score(course: &Course, standard: Standard) -> Option<u8> {
-    let completion_status_mode = matches!(standard, Standard::Scorm12)
-        && course.editor.last_publish.as_ref().is_some_and(|p| {
-            matches!(
-                p.lms_status,
-                coursecraft_course::LmsStatus::CompletedIncomplete
-                    | coursecraft_course::LmsStatus::CompletedFailed
-            )
-        });
-    // Without a quiz condition nothing is scored. A quiz result that waits for other
-    // conditions sends its score early, and a mastery score would let the LMS judge
-    // it before the course reports a status.
-    let unscored = course.tracking.completes_without_score()
-        && (course.tracking.quiz.is_none() || course.tracking.holds_quiz_result());
-    if unscored || completion_status_mode {
-        None
-    } else {
-        course.reporting_quiz().and_then(|q| q.package_percent())
-    }
-}
-
-/// What satisfies the activity of a course whose settings leave it open: passing its quiz,
-/// else completing it. A pass mark in points is in no package file, so the quiz decides.
-fn pass_or_complete(course: &Course) -> MoveOn {
-    if course.reporting_quiz().is_some() {
-        MoveOn::Passed
-    } else {
-        MoveOn::Completed
+    match standard {
+        Standard::Scorm12 => {
+            let lms_status = course
+                .editor
+                .last_publish
+                .as_ref()
+                .map_or(coursecraft_course::LmsStatus::Auto, |p| p.lms_status);
+            course.scorm12_mastery_score(lms_status)
+        }
+        Standard::Scorm2004 => None,
     }
 }
 
@@ -2143,31 +2126,13 @@ fn build_package_entries(
                 path: PACKAGE_MARKER.to_string(),
                 bytes: Arc::from(marker.into_bytes()),
             });
-            let (move_on, mastery_score) = if course.tracking.is_default() {
-                (
-                    pass_or_complete(course),
-                    course.reporting_quiz().and_then(|q| q.package_percent()),
-                )
-            } else {
-                // A result that waits for the other conditions is only sent once
-                // they are met, so a pass then stands for all of them.
-                let either = course.tracking.completes_without_score()
-                    && !course.tracking.holds_quiz_result();
-                match (either, &course.tracking.quiz) {
-                    (true, None) => (MoveOn::Completed, None),
-                    (false, Some(_)) => match course.reporting_quiz() {
-                        Some(q) => (MoveOn::Passed, q.package_percent()),
-                        None => (MoveOn::Completed, None),
-                    },
-                    (true, Some(_)) => (
-                        MoveOn::CompletedOrPassed,
-                        course.reporting_quiz().and_then(|q| q.package_percent()),
-                    ),
-                    (false, None) => (
-                        pass_or_complete(course),
-                        course.reporting_quiz().and_then(|q| q.package_percent()),
-                    ),
-                }
+            let (move_on_str, mastery_score) = course.cmi5_move_on_and_mastery();
+            let move_on = match move_on_str {
+                "Completed" => MoveOn::Completed,
+                "Passed" => MoveOn::Passed,
+                "CompletedOrPassed" => MoveOn::CompletedOrPassed,
+                "CompletedAndPassed" => MoveOn::CompletedAndPassed,
+                _ => MoveOn::Auto,
             };
             let spec = PackageSpec {
                 course_id: course.id.clone(),

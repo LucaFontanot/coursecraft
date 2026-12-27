@@ -1,15 +1,23 @@
 //! Cells copied from a spreadsheet, read as chart data.
 
-use super::{
-    CHART_MAX_CATEGORIES, CHART_MAX_LABEL_CHARS, CHART_MAX_SERIES, CHART_MAX_VALUE, Chart,
+use crate::{
+    CHART_MAX_AXIS_BOUND, CHART_MAX_CATEGORIES, CHART_MAX_LABEL_BYTES, CHART_MAX_SERIES,
     ChartSeries,
 };
+
+/// One series read from pasted cells. It has no colour: who takes the data keeps
+/// those of the chart or picks new ones.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct ChartDataSeries {
+    pub name: String,
+    pub values: Vec<Option<f64>>,
+}
 
 /// Chart data read from pasted cells.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct ChartData {
     pub categories: Vec<String>,
-    pub series: Vec<ChartSeries>,
+    pub series: Vec<ChartDataSeries>,
     /// Cells that hold text where a number belongs. They became gaps.
     pub not_numbers: usize,
     /// Whether rows or columns past the chart limits were left out.
@@ -136,12 +144,9 @@ fn split_cells(text: &str, decimal_comma: bool) -> (Vec<Vec<String>>, bool) {
 }
 
 fn label(text: &str) -> String {
-    text.split_whitespace()
-        .collect::<Vec<_>>()
-        .join(" ")
-        .chars()
-        .take(CHART_MAX_LABEL_CHARS)
-        .collect()
+    let mut text = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    text.truncate(text.floor_char_boundary(CHART_MAX_LABEL_BYTES));
+    text
 }
 
 /// Whether `text` is digits in groups of three parted by `mark`: `1.234.567`. The
@@ -230,7 +235,7 @@ pub fn parse_chart_number(text: &str, decimal_comma: bool) -> Option<f64> {
         .ok()
         .filter(|v| v.is_finite())?;
     let value = if negative { -value } else { value };
-    Some(value.clamp(-CHART_MAX_VALUE, CHART_MAX_VALUE))
+    Some(value.clamp(-CHART_MAX_AXIS_BOUND, CHART_MAX_AXIS_BOUND))
 }
 
 /// Whether a cell holds a year as people write it, `1900` to `2100`.
@@ -344,7 +349,7 @@ pub fn parse_chart_cells(text: &str, decimal_comma: bool) -> Option<ChartData> {
                     value
                 })
                 .collect();
-            ChartSeries {
+            ChartDataSeries {
                 name: if names_row {
                     label(
                         rows.first()
@@ -355,7 +360,6 @@ pub fn parse_chart_cells(text: &str, decimal_comma: bool) -> Option<ChartData> {
                     String::new()
                 },
                 values,
-                color: None,
             }
         })
         .collect();
@@ -369,19 +373,25 @@ pub fn parse_chart_cells(text: &str, decimal_comma: bool) -> Option<ChartData> {
 
 /// A chart's data as tab-separated cells, to paste into a spreadsheet.
 #[must_use]
-pub fn chart_data_to_tsv(chart: &Chart, decimal_comma: bool) -> String {
+pub fn chart_data_to_tsv(
+    categories: &[String],
+    series: &[ChartSeries],
+    decimal_comma: bool,
+) -> String {
     let cell = |text: &str| label(text);
     let mut out = String::new();
-    for series in &chart.series {
+    for item in series {
         out.push('\t');
-        out.push_str(&cell(&series.name));
+        out.push_str(&cell(&item.name));
     }
-    for (index, category) in chart.categories.iter().enumerate() {
+    for (index, category) in categories.iter().enumerate() {
         out.push('\n');
         out.push_str(&cell(category));
-        for series in 0..chart.series.len() {
+        for item in series {
             out.push('\t');
-            if let Some(value) = chart.value(series, index) {
+            if let Some(value) = item.values.get(index).copied().flatten()
+                && value.is_finite()
+            {
                 let text = value.to_string();
                 out.push_str(&if decimal_comma {
                     text.replace('.', ",")

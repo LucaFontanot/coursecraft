@@ -116,6 +116,23 @@ pub fn layout_with_text_language_rtl(
     painter.layout_job(job)
 }
 
+/// Like [`layout_with_text_language`], forcing left-to-right paragraph direction
+/// (for example, formatted chart numbers inside a right-to-left chart).
+#[must_use]
+pub fn layout_with_text_language_ltr(
+    painter: &egui::Painter,
+    text: String,
+    font_id: egui::FontId,
+    color: Color32,
+    wrap_width: f32,
+) -> Arc<egui::Galley> {
+    crate::font::ensure_family_coverage(painter.ctx(), &font_id.family, &text);
+    let mut job = LayoutJob::simple(text, font_id, color, wrap_width);
+    apply_text_language(painter.ctx(), &mut job);
+    job.direction = JobDirection::LeftToRight;
+    painter.layout_job(job)
+}
+
 fn f32_bits(v: f32) -> u32 {
     if v.is_nan() {
         f32::NAN.to_bits()

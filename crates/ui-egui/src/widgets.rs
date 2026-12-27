@@ -229,6 +229,26 @@ pub fn icon_toggle(ui: &mut Ui, icon: Icon, active: bool, tooltip: &str) -> Resp
     )
 }
 
+/// A compact 26×26 icon toggle button that can be disabled with an explicit reason tooltip.
+pub fn icon_toggle_enabled_reason(
+    ui: &mut Ui,
+    icon: Icon,
+    active: bool,
+    enabled: bool,
+    tooltip: &str,
+    disabled_reason: &str,
+) -> Response {
+    icon_button_impl(
+        ui,
+        (icon, None),
+        Some(active),
+        IconTone::Secondary,
+        enabled,
+        tooltip,
+        disabled_reason,
+    )
+}
+
 /// Show the hand pointer over `resp` when the control is enabled.
 ///
 /// Every clickable control uses it, so the pointer tells the user what reacts to a click.

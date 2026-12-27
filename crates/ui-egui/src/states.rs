@@ -1003,6 +1003,9 @@ pub(crate) fn compose_thumbnail_items(
         course_input_value(course, obj),
     );
     coursecraft_render::mirror_video_bars(course, &mut items);
+    for item in &mut items {
+        coursecraft_render::stamp_authoring_chart_context(course, item);
+    }
     items
 }
 

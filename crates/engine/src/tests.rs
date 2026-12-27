@@ -12763,7 +12763,7 @@ fn registry_labels_and_menu_leaves_use_sentence_case() {
     };
 
     let cmds = crate::registry();
-    assert_eq!(cmds.len(), 328, "unexpected registry command count");
+    assert_eq!(cmds.len(), 329, "unexpected registry command count");
 
     for cmd in cmds {
         check_phrase(cmd.label, &format!("label for {}", cmd.id));
@@ -14287,7 +14287,7 @@ fn r5_01_registry_golden_lock() {
     use crate::delta::UndoScope;
 
     let reg = registry();
-    assert_eq!(reg.len(), 328);
+    assert_eq!(reg.len(), 329);
 
     const EXPECTED: &[(&str, bool, UndoScope, bool)] = &[
         ("course.info", false, UndoScope::FullCourse, false),
@@ -14645,10 +14645,11 @@ fn r5_01_registry_golden_lock() {
         ("table.set_options", true, UndoScope::SingleSlide, true),
         ("table.set_style", true, UndoScope::SingleSlide, true),
         ("table.format_cells", true, UndoScope::SingleSlide, true),
+        ("chart.insert", true, UndoScope::SingleSlide, true),
         ("chart.set_data", true, UndoScope::SingleSlide, true),
         ("chart.paste", true, UndoScope::SingleSlide, true),
         ("chart.set_options", true, UndoScope::SingleSlide, true),
-        ("chart.set_series", true, UndoScope::SingleSlide, true),
+        ("chart.set_series_color", true, UndoScope::SingleSlide, true),
         ("trigger.add", true, UndoScope::SingleSlide, false),
         ("trigger.update", true, UndoScope::SingleSlide, false),
         ("trigger.move", true, UndoScope::SingleSlide, false),
@@ -14943,10 +14944,10 @@ fn r5_01_registry_golden_lock() {
             slide_val
         ));
     }
-    assert_eq!(table.len(), 51_945, "registry golden table byte length");
+    assert_eq!(table.len(), 53_030, "registry golden table byte length");
     assert_eq!(
         fnv1a_64(table.as_bytes()),
-        16004322356574922901,
+        13411151705730322513,
         "registry golden table FNV-1a hash"
     );
 }
@@ -18029,7 +18030,13 @@ fn tr_13_course_set_tracking_rejects_invalid_params() {
 
 #[test]
 fn course_set_tracking_combines_options_and_follows_a_renamed_variable() {
-    use coursecraft_course::TrackingRule;
+    use coursecraft_course::{Condition, TrackingMode};
+    let is_true = |name: &str| -> Condition {
+        serde_json::from_value(json!({
+            "compare": { "variable": name, "op": "eq", "value": true }
+        }))
+        .unwrap()
+    };
 
     let mut s = Session::blank("Tracking Rule Test");
     ok(
@@ -18040,10 +18047,10 @@ fn course_set_tracking_combines_options_and_follows_a_renamed_variable() {
     ok(
         &mut s,
         "course.set_tracking",
-        json!({ "slides_viewed": { "mode": "all" }, "variable": "done", "rule": "all" }),
+        json!({ "slides_viewed": { "mode": "all" }, "variable": { "compare": { "variable": "done", "op": "eq", "value": true } }, "mode": "all" }),
     );
-    assert_eq!(s.course.tracking.rule, TrackingRule::All);
-    assert_eq!(s.course.tracking.variable.as_deref(), Some("done"));
+    assert_eq!(s.course.tracking.mode, TrackingMode::All);
+    assert_eq!(s.course.tracking.variable, Some(is_true("done")));
     assert!(s.course.tracking.slides_viewed.is_some());
 
     ok(
@@ -18051,16 +18058,16 @@ fn course_set_tracking_combines_options_and_follows_a_renamed_variable() {
         "variable.rename",
         json!({ "name": "done", "new_name": "finished" }),
     );
-    assert_eq!(s.course.tracking.variable.as_deref(), Some("finished"));
+    assert_eq!(s.course.tracking.variable, Some(is_true("finished")));
 
     // Leaving a key out keeps it; `null` turns the option off.
     ok(
         &mut s,
         "course.set_tracking",
-        json!({ "variable": null, "rule": "any" }),
+        json!({ "variable": null, "mode": "any" }),
     );
     assert_eq!(s.course.tracking.variable, None);
-    assert_eq!(s.course.tracking.rule, TrackingRule::Any);
+    assert_eq!(s.course.tracking.mode, TrackingMode::Any);
     assert!(s.course.tracking.slides_viewed.is_some());
 }
 
@@ -23631,4 +23638,93 @@ fn course_set_player_sets_the_resume_choice_and_undoes() {
     assert_eq!(s.course.player.resume, ResumeMode::Never);
     s.undo().unwrap();
     assert_eq!(s.course.player.resume, ResumeMode::Ask);
+}
+
+#[test]
+fn m112_s1_set_tracking_command_undo_redo() {
+    use coursecraft_course::{QuizTracking, SlidesViewedTracking, TrackingSettings};
+    let mut s = Session::blank("M112 Tracking");
+    ok(
+        &mut s,
+        "variable.add",
+        json!({ "name": "attested", "value": false }),
+    );
+    let initial = s.course.tracking.clone();
+    assert_eq!(initial, TrackingSettings::default());
+
+    let cond = json!({
+        "compare": { "variable": "attested", "op": "eq", "value": true }
+    });
+    let res = ok(
+        &mut s,
+        "course.set_tracking",
+        json!({
+            "mode": "all",
+            "slides_viewed": { "mode": "percent", "percent": 75 },
+            "quiz": {},
+            "variable": cond
+        }),
+    );
+    assert_eq!(
+        s.course.tracking.mode,
+        coursecraft_course::TrackingMode::All
+    );
+    assert_eq!(
+        s.course.tracking.slides_viewed,
+        Some(SlidesViewedTracking::Percent { percent: 75 })
+    );
+    assert_eq!(s.course.tracking.quiz, Some(QuizTracking { slide: None }));
+    assert!(s.course.tracking.variable.is_some());
+    assert_eq!(res["tracking"]["mode"], json!("all"));
+    assert_eq!(
+        res["tracking"]["slides_viewed"],
+        json!({ "mode": "percent", "percent": 75 })
+    );
+
+    let after = s.course.tracking.clone();
+    ok(&mut s, "edit.undo", json!({}));
+    assert_eq!(s.course.tracking, initial);
+    ok(&mut s, "edit.redo", json!({}));
+    assert_eq!(s.course.tracking, after);
+
+    // Reject invalid mode and out-of-range percent without mutating state.
+    for bad in [
+        json!({ "mode": "some" }),
+        json!({ "mode": null }),
+        json!({ "slides_viewed": { "mode": "percent", "percent": 0 } }),
+        json!({ "slides_viewed": { "mode": "percent", "percent": 101 } }),
+    ] {
+        let err = s
+            .execute("course.set_tracking", &bad)
+            .expect_err("expected BadParams");
+        assert!(
+            matches!(err, crate::EngineError::BadParams { .. }),
+            "{err:?}"
+        );
+        assert_eq!(s.course.tracking, after);
+    }
+
+    // Invalid variable condition rejected by keep_valid without mutating state.
+    let err = s
+        .execute(
+            "course.set_tracking",
+            &json!({
+                "variable": { "object_state": { "object": "btn", "state": "normal", "is": true } }
+            }),
+        )
+        .expect_err("expected Invalid");
+    assert!(matches!(err, crate::EngineError::Invalid(_)), "{err:?}");
+    assert_eq!(s.course.tracking, after);
+
+    // Clearing variable and returning mode to any works cleanly.
+    ok(
+        &mut s,
+        "course.set_tracking",
+        json!({ "mode": "any", "variable": null }),
+    );
+    assert_eq!(
+        s.course.tracking.mode,
+        coursecraft_course::TrackingMode::Any
+    );
+    assert!(s.course.tracking.variable.is_none());
 }

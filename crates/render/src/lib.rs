@@ -16,7 +16,6 @@
 
 pub mod access;
 pub mod button_icon;
-pub mod chart_layout;
 pub mod chrome;
 pub mod color;
 pub mod compose;
@@ -80,6 +79,8 @@ mod hunt0180_b_tests;
 #[cfg(test)]
 mod hunt0191_d_tests;
 #[cfg(test)]
+mod hunt0220_d_tests;
+#[cfg(test)]
 mod icon_render_tests;
 #[cfg(test)]
 mod issue45_button_label_tests;
@@ -125,6 +126,10 @@ mod m111_s1_tests;
 mod m111_s1b_tests;
 #[cfg(test)]
 mod m111_s1d_tests;
+#[cfg(test)]
+mod m112_f3_chart_tests;
+#[cfg(test)]
+mod m112_s6_chart_tests;
 #[cfg(test)]
 mod m29_state_extras_tests;
 #[cfg(test)]
@@ -264,7 +269,7 @@ pub use compose::{
     item_bounds, item_corners, item_hit_test, item_hit_test_scaled, item_link_at, item_local_point,
     mirror_video_bars, overlay_screen_geometry, overlay_screen_rect, overlay_visible_clip,
     question_prompt_rect, question_prompt_rect_in, resolve_text_runs, rotate_point,
-    slide_background_with_override,
+    slide_background_with_override, stamp_authoring_chart_context,
 };
 pub use cursor::{
     CursorPictureLayout, ResolvedCursor, builtin_cursor_icon, cursor_natural_size,
@@ -331,11 +336,11 @@ pub use offscreen::{
     render_ui,
 };
 pub use paint::{
-    DEFAULT_BACKGROUND_COLOR, DEFAULT_SHAPE_MESH_CACHE_MAX, Highlight, MarkerCardLayout, PaintClip,
-    clear_shape_mesh_cache, dial_point, fill_marker_card_rects, layout_marker_card, paint,
-    paint_hotspot_shape, paint_items_with_clip, paint_outline, paint_shape, paint_with_clip,
-    set_shape_mesh_cache_limit, slider_fill_rect, slider_handle_radius, slider_thumb_center,
-    slider_track_rect, value_fraction,
+    AxisScale, DEFAULT_BACKGROUND_COLOR, DEFAULT_SHAPE_MESH_CACHE_MAX, Highlight, MarkerCardLayout,
+    PaintClip, clear_shape_mesh_cache, compute_axis_scale, dial_point, fill_marker_card_rects,
+    layout_marker_card, paint, paint_hotspot_shape, paint_items_with_clip, paint_outline,
+    paint_shape, paint_with_clip, set_shape_mesh_cache_limit, slider_fill_rect,
+    slider_handle_radius, slider_thumb_center, slider_track_rect, value_fraction,
 };
 pub use path_geometry::{
     CONNECTOR_MIN_LEAD, PathMeshSpec, arc_points, connector_site, connector_site_direction,

@@ -1,0 +1,1665 @@
+{
+  "schema_version": 1,
+  "id": "completion-and-charts",
+  "title": "Completion and Charts",
+  "slide_size": {
+    "w": 1280,
+    "h": 720
+  },
+  "variables": [
+    {
+      "name": "reviewed_data",
+      "value": false
+    }
+  ],
+  "scenes": [
+    {
+      "id": "scene1",
+      "title": "Scene 1",
+      "slides": [
+        {
+          "id": "intro",
+          "uid": "b4bb254b-d82a-847d-b0d6-0f923e2995fb",
+          "title": "Overview and trends",
+          "duration_ms": 10000,
+          "objects": [
+            {
+              "id": "intro_title",
+              "name": "Heading",
+              "kind": {
+                "type": "text",
+                "text": "Quarterly overview and trends",
+                "style": {
+                  "font": "Open Sans",
+                  "size": 36.0,
+                  "color": "#14213D",
+                  "bold": true
+                }
+              },
+              "frame": {
+                "x": 60.0,
+                "y": 28.0,
+                "w": 1160.0,
+                "h": 52.0
+              },
+              "timing": {
+                "start_ms": 0
+              },
+              "initial_state": "normal"
+            },
+            {
+              "id": "intro_body",
+              "name": "Instructions",
+              "kind": {
+                "type": "text",
+                "text": "Review both charts, then select Mark data reviewed. Completion requires all three rules: 75% of slides viewed, the quiz passed, and data marked reviewed.",
+                "style": {
+                  "font": "Open Sans",
+                  "size": 18.0,
+                  "color": "#334155",
+                  "bold": false
+                }
+              },
+              "frame": {
+                "x": 60.0,
+                "y": 82.0,
+                "w": 1160.0,
+                "h": 44.0
+              },
+              "timing": {
+                "start_ms": 0
+              },
+              "initial_state": "normal"
+            },
+            {
+              "id": "col_chart",
+              "name": "Quarterly output",
+              "kind": {
+                "type": "chart",
+                "chart_kind": "column",
+                "title": "Quarterly output",
+                "categories": [
+                  "Q1",
+                  "Q2",
+                  "Q3",
+                  "Q4"
+                ],
+                "series": [
+                  {
+                    "name": "North",
+                    "values": [
+                      24.0,
+                      null,
+                      38.0,
+                      42.0
+                    ],
+                    "color": "#2F6FEB"
+                  },
+                  {
+                    "name": "South",
+                    "values": [
+                      18.0,
+                      29.0,
+                      31.0,
+                      40.0
+                    ],
+                    "color": "#4D2FEB"
+                  }
+                ],
+                "category_axis_title": "Quarter",
+                "value_axis_title": "Units",
+                "patterns": true
+              },
+              "frame": {
+                "x": 60.0,
+                "y": 140.0,
+                "w": 560.0,
+                "h": 420.0
+              },
+              "timing": {
+                "start_ms": 0
+              },
+              "initial_state": "normal"
+            },
+            {
+              "id": "line_chart",
+              "name": "Net change",
+              "kind": {
+                "type": "chart",
+                "chart_kind": "line",
+                "title": "Net change",
+                "categories": [
+                  "Q1",
+                  "Q2",
+                  "Q3",
+                  "Q4"
+                ],
+                "series": [
+                  {
+                    "name": "Variance",
+                    "values": [
+                      12.0,
+                      -8.0,
+                      -3.0,
+                      15.0
+                    ],
+                    "color": "#2F6FEB"
+                  }
+                ],
+                "category_axis_title": "Quarter",
+                "value_axis_title": "Change"
+              },
+              "frame": {
+                "x": 660.0,
+                "y": 140.0,
+                "w": 560.0,
+                "h": 420.0
+              },
+              "timing": {
+                "start_ms": 0
+              },
+              "initial_state": "normal"
+            },
+            {
+              "id": "btn_reviewed",
+              "name": "Mark data reviewed button",
+              "kind": {
+                "type": "button",
+                "label": "Mark data reviewed",
+                "fill": "#2F6FEB"
+              },
+              "frame": {
+                "x": 60.0,
+                "y": 588.0,
+                "w": 280.0,
+                "h": 54.0
+              },
+              "timing": {
+                "start_ms": 0
+              },
+              "initial_state": "normal"
+            },
+            {
+              "id": "reviewed_status",
+              "name": "Review status",
+              "kind": {
+                "type": "text",
+                "text": "Data reviewed: %reviewed_data%",
+                "style": {
+                  "font": "Open Sans",
+                  "size": 18.0,
+                  "color": "#334155",
+                  "bold": false
+                }
+              },
+              "frame": {
+                "x": 368.0,
+                "y": 598.0,
+                "w": 420.0,
+                "h": 36.0
+              },
+              "timing": {
+                "start_ms": 0
+              },
+              "initial_state": "normal"
+            }
+          ],
+          "triggers": [
+            {
+              "action": {
+                "action": "set_variable",
+                "variable": "reviewed_data",
+                "op": "assign",
+                "value": true
+              },
+              "when": {
+                "event": "click",
+                "object": "btn_reviewed"
+              }
+            }
+          ],
+          "master": "layout1"
+        },
+        {
+          "id": "video",
+          "uid": "72911a98-2e62-8ceb-9e71-5b26138796d1",
+          "title": "Briefing video",
+          "duration_ms": 60000,
+          "objects": [
+            {
+              "id": "video_title",
+              "name": "Heading",
+              "kind": {
+                "type": "text",
+                "text": "Briefing video",
+                "style": {
+                  "font": "Open Sans",
+                  "size": 36.0,
+                  "color": "#14213D",
+                  "bold": true
+                }
+              },
+              "frame": {
+                "x": 80.0,
+                "y": 32.0,
+                "w": 1120.0,
+                "h": 52.0
+              },
+              "timing": {
+                "start_ms": 0
+              },
+              "initial_state": "normal"
+            },
+            {
+              "id": "video_note",
+              "name": "Video instructions",
+              "kind": {
+                "type": "text",
+                "text": "Watch this short video all the way through to unlock the Next button.",
+                "style": {
+                  "font": "Open Sans",
+                  "size": 20.0,
+                  "color": "#334155",
+                  "bold": false
+                }
+              },
+              "frame": {
+                "x": 80.0,
+                "y": 90.0,
+                "w": 1120.0,
+                "h": 40.0
+              },
+              "timing": {
+                "start_ms": 0
+              },
+              "initial_state": "normal"
+            },
+            {
+              "id": "briefing_video",
+              "name": "Briefing clip",
+              "kind": {
+                "type": "video",
+                "src": "clip.mp4",
+                "autoplay": true,
+                "captions": "clip.vtt",
+                "controls": "always"
+              },
+              "frame": {
+                "x": 240.0,
+                "y": 144.0,
+                "w": 800.0,
+                "h": 450.0
+              },
+              "timing": {
+                "start_ms": 0
+              },
+              "initial_state": "normal",
+              "description": "Short test-pattern video demonstrating the video watch lock."
+            },
+            {
+              "id": "btn_pause_video",
+              "name": "Pause video button",
+              "kind": {
+                "type": "button",
+                "label": "Pause video",
+                "fill": "#2F6FEB"
+              },
+              "frame": {
+                "x": 540.0,
+                "y": 612.0,
+                "w": 200.0,
+                "h": 48.0
+              },
+              "timing": {
+                "start_ms": 0
+              },
+              "initial_state": "normal"
+            }
+          ],
+          "triggers": [
+            {
+              "action": {
+                "action": "pause_media",
+                "object": "briefing_video"
+              },
+              "when": {
+                "event": "click",
+                "object": "btn_pause_video"
+              }
+            }
+          ],
+          "master": "layout1",
+          "player": {
+            "next_requires": {
+              "kind": "videos_watched"
+            }
+          }
+        },
+        {
+          "id": "charts_mix",
+          "uid": "ec70b030-2a0f-82df-9513-8f0c1561b691",
+          "title": "Breakdown and share",
+          "duration_ms": 10000,
+          "objects": [
+            {
+              "id": "mix_title",
+              "name": "Heading",
+              "kind": {
+                "type": "text",
+                "text": "Breakdown and share",
+                "style": {
+                  "font": "Open Sans",
+                  "size": 36.0,
+                  "color": "#14213D",
+                  "bold": true
+                }
+              },
+              "frame": {
+                "x": 60.0,
+                "y": 32.0,
+                "w": 1160.0,
+                "h": 52.0
+              },
+              "timing": {
+                "start_ms": 0
+              },
+              "initial_state": "normal"
+            },
+            {
+              "id": "stacked_bar",
+              "name": "Team workload",
+              "kind": {
+                "type": "chart",
+                "chart_kind": "bar_stacked",
+                "title": "Team workload",
+                "categories": [
+                  "Planning",
+                  "Build",
+                  "Review"
+                ],
+                "series": [
+                  {
+                    "name": "Core",
+                    "values": [
+                      14.0,
+                      32.0,
+                      18.0
+                    ],
+                    "color": "#2F6FEB"
+                  },
+                  {
+                    "name": "Support",
+                    "values": [
+                      8.0,
+                      12.0,
+                      10.0
+                    ],
+                    "color": "#4D2FEB"
+                  }
+                ],
+                "category_axis_title": "Phase",
+                "value_axis_title": "Hours",
+                "show_values": true
+              },
+              "frame": {
+                "x": 60.0,
+                "y": 116.0,
+                "w": 560.0,
+                "h": 480.0
+              },
+              "timing": {
+                "start_ms": 0
+              },
+              "initial_state": "normal"
+            },
+            {
+              "id": "doughnut_chart",
+              "name": "Time allocation",
+              "kind": {
+                "type": "chart",
+                "chart_kind": "doughnut",
+                "title": "Time allocation",
+                "categories": [
+                  "Design",
+                  "Delivery",
+                  "Support"
+                ],
+                "series": [
+                  {
+                    "name": "Hours",
+                    "values": [
+                      25.0,
+                      50.0,
+                      25.0
+                    ],
+                    "color": "#2F6FEB",
+                    "point_colors": [
+                      "#2F6FEB",
+                      "#4D2FEB",
+                      "#AB2FEB"
+                    ]
+                  }
+                ],
+                "show_values": true,
+                "number_format": "percent"
+              },
+              "frame": {
+                "x": 660.0,
+                "y": 116.0,
+                "w": 560.0,
+                "h": 480.0
+              },
+              "timing": {
+                "start_ms": 0
+              },
+              "initial_state": "normal",
+              "description": "Time allocation doughnut chart: Design 25%, Delivery 50%, Support 25%."
+            }
+          ],
+          "master": "layout1"
+        },
+        {
+          "id": "quiz",
+          "uid": "5383c905-6d6f-8152-b219-e69d158ac608",
+          "title": "Knowledge check",
+          "duration_ms": 10000,
+          "objects": [
+            {
+              "id": "button1",
+              "name": "Submit",
+              "kind": {
+                "type": "button",
+                "label": "Submit",
+                "fill": "#2F6FEB"
+              },
+              "frame": {
+                "x": 1080.0,
+                "y": 632.0,
+                "w": 160.0,
+                "h": 48.0
+              },
+              "timing": {
+                "start_ms": 0
+              },
+              "initial_state": "normal"
+            }
+          ],
+          "layers": [
+            {
+              "id": "Correct1",
+              "name": "Correct",
+              "duration_ms": 5000,
+              "objects": [
+                {
+                  "id": "feedback_panel1",
+                  "name": "Correct panel",
+                  "kind": {
+                    "type": "shape",
+                    "shape": "rounded_rectangle",
+                    "fill": "#FFFFFF",
+                    "outline": {
+                      "color": "#D7D7D7",
+                      "width": 1.5,
+                      "dash": "solid"
+                    }
+                  },
+                  "frame": {
+                    "x": 360.0,
+                    "y": 200.0,
+                    "w": 560.0,
+                    "h": 320.0
+                  },
+                  "timing": {
+                    "start_ms": 0
+                  },
+                  "initial_state": "normal",
+                  "decorative": true,
+                  "shadow": {
+                    "color": "#00000033",
+                    "offset_x": 0.0,
+                    "offset_y": 8.0,
+                    "blur": 24.0
+                  }
+                },
+                {
+                  "id": "feedback_icon1",
+                  "name": "Correct icon",
+                  "kind": {
+                    "type": "icon",
+                    "name": "check_circle",
+                    "path": "M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z",
+                    "fill": "#1B7A34"
+                  },
+                  "frame": {
+                    "x": 392.0,
+                    "y": 232.0,
+                    "w": 36.0,
+                    "h": 36.0
+                  },
+                  "timing": {
+                    "start_ms": 0
+                  },
+                  "initial_state": "normal",
+                  "decorative": true
+                },
+                {
+                  "id": "feedback_heading1",
+                  "name": "Correct heading",
+                  "kind": {
+                    "type": "text",
+                    "text": "Correct!",
+                    "style": {
+                      "font": "Inter",
+                      "size": 24.0,
+                      "color": "#1B7A34",
+                      "bold": true,
+                      "valign": "middle"
+                    },
+                    "autofit": "shrink"
+                  },
+                  "frame": {
+                    "x": 440.0,
+                    "y": 232.0,
+                    "w": 448.0,
+                    "h": 36.0
+                  },
+                  "timing": {
+                    "start_ms": 0
+                  },
+                  "initial_state": "normal"
+                },
+                {
+                  "id": "feedback_text1",
+                  "name": "Correct feedback",
+                  "kind": {
+                    "type": "text",
+                    "text": "Correct. Every enabled rule must be met.",
+                    "style": {
+                      "font": "Inter",
+                      "size": 18.0,
+                      "color": "#1F1F1F",
+                      "bold": false
+                    },
+                    "autofit": "shrink"
+                  },
+                  "frame": {
+                    "x": 392.0,
+                    "y": 280.0,
+                    "w": 496.0,
+                    "h": 150.0
+                  },
+                  "timing": {
+                    "start_ms": 0
+                  },
+                  "initial_state": "normal"
+                },
+                {
+                  "id": "feedback_button1",
+                  "name": "Correct button",
+                  "kind": {
+                    "type": "button",
+                    "label": "Continue",
+                    "fill": "#2F6FEB"
+                  },
+                  "frame": {
+                    "x": 740.0,
+                    "y": 444.0,
+                    "w": 148.0,
+                    "h": 44.0
+                  },
+                  "timing": {
+                    "start_ms": 0
+                  },
+                  "states": [
+                    {
+                      "name": "hover",
+                      "fill": "#5086EE"
+                    },
+                    {
+                      "name": "down",
+                      "fill": "#275BC1"
+                    },
+                    {
+                      "name": "visited",
+                      "fill": "#2D67D7"
+                    },
+                    {
+                      "name": "disabled",
+                      "fill": "#A1BEF6",
+                      "opacity": 0.55
+                    }
+                  ],
+                  "initial_state": "normal"
+                }
+              ],
+              "triggers": [
+                {
+                  "action": {
+                    "action": "hide_layer"
+                  },
+                  "when": {
+                    "event": "click",
+                    "object": "feedback_button1"
+                  }
+                },
+                {
+                  "action": {
+                    "action": "jump_to_slide",
+                    "target": "next"
+                  },
+                  "when": {
+                    "event": "click",
+                    "object": "feedback_button1"
+                  }
+                }
+              ],
+              "hide_other_layers": true,
+              "pause_base_timeline": true,
+              "prevent_base_clicks": true,
+              "presentation": "dialog",
+              "dialog_label": "feedback_heading1",
+              "dialog_description": "feedback_text1"
+            },
+            {
+              "id": "Incorrect1",
+              "name": "Incorrect",
+              "duration_ms": 5000,
+              "objects": [
+                {
+                  "id": "feedback_panel2",
+                  "name": "Incorrect panel",
+                  "kind": {
+                    "type": "shape",
+                    "shape": "rounded_rectangle",
+                    "fill": "#FFFFFF",
+                    "outline": {
+                      "color": "#D7D7D7",
+                      "width": 1.5,
+                      "dash": "solid"
+                    }
+                  },
+                  "frame": {
+                    "x": 360.0,
+                    "y": 200.0,
+                    "w": 560.0,
+                    "h": 320.0
+                  },
+                  "timing": {
+                    "start_ms": 0
+                  },
+                  "initial_state": "normal",
+                  "decorative": true,
+                  "shadow": {
+                    "color": "#00000033",
+                    "offset_x": 0.0,
+                    "offset_y": 8.0,
+                    "blur": 24.0
+                  }
+                },
+                {
+                  "id": "feedback_icon2",
+                  "name": "Incorrect icon",
+                  "kind": {
+                    "type": "icon",
+                    "name": "cancel",
+                    "path": "M12 2C6.47 2 2 6.47 2 12s4.47 10 10 10 10-4.47 10-10S17.53 2 12 2zm5 13.59L15.59 17 12 13.41 8.41 17 7 15.59 10.59 12 7 8.41 8.41 7 12 10.59 15.59 7 17 8.41 13.41 12 17 15.59z",
+                    "fill": "#AD0012"
+                  },
+                  "frame": {
+                    "x": 392.0,
+                    "y": 232.0,
+                    "w": 36.0,
+                    "h": 36.0
+                  },
+                  "timing": {
+                    "start_ms": 0
+                  },
+                  "initial_state": "normal",
+                  "decorative": true
+                },
+                {
+                  "id": "feedback_heading2",
+                  "name": "Incorrect heading",
+                  "kind": {
+                    "type": "text",
+                    "text": "Not quite",
+                    "style": {
+                      "font": "Inter",
+                      "size": 24.0,
+                      "color": "#AD0012",
+                      "bold": true,
+                      "valign": "middle"
+                    },
+                    "autofit": "shrink"
+                  },
+                  "frame": {
+                    "x": 440.0,
+                    "y": 232.0,
+                    "w": 448.0,
+                    "h": 36.0
+                  },
+                  "timing": {
+                    "start_ms": 0
+                  },
+                  "initial_state": "normal"
+                },
+                {
+                  "id": "feedback_text2",
+                  "name": "Incorrect feedback",
+                  "kind": {
+                    "type": "text",
+                    "text": "Not quite. All enabled rules must be met before completion.",
+                    "style": {
+                      "font": "Inter",
+                      "size": 18.0,
+                      "color": "#1F1F1F",
+                      "bold": false
+                    },
+                    "autofit": "shrink"
+                  },
+                  "frame": {
+                    "x": 392.0,
+                    "y": 280.0,
+                    "w": 496.0,
+                    "h": 150.0
+                  },
+                  "timing": {
+                    "start_ms": 0
+                  },
+                  "initial_state": "normal"
+                },
+                {
+                  "id": "feedback_button2",
+                  "name": "Incorrect button",
+                  "kind": {
+                    "type": "button",
+                    "label": "Continue",
+                    "fill": "#2F6FEB"
+                  },
+                  "frame": {
+                    "x": 740.0,
+                    "y": 444.0,
+                    "w": 148.0,
+                    "h": 44.0
+                  },
+                  "timing": {
+                    "start_ms": 0
+                  },
+                  "states": [
+                    {
+                      "name": "hover",
+                      "fill": "#5086EE"
+                    },
+                    {
+                      "name": "down",
+                      "fill": "#275BC1"
+                    },
+                    {
+                      "name": "visited",
+                      "fill": "#2D67D7"
+                    },
+                    {
+                      "name": "disabled",
+                      "fill": "#A1BEF6",
+                      "opacity": 0.55
+                    }
+                  ],
+                  "initial_state": "normal"
+                }
+              ],
+              "triggers": [
+                {
+                  "action": {
+                    "action": "hide_layer"
+                  },
+                  "when": {
+                    "event": "click",
+                    "object": "feedback_button2"
+                  }
+                },
+                {
+                  "action": {
+                    "action": "jump_to_slide",
+                    "target": "next"
+                  },
+                  "when": {
+                    "event": "click",
+                    "object": "feedback_button2"
+                  }
+                }
+              ],
+              "hide_other_layers": true,
+              "pause_base_timeline": true,
+              "prevent_base_clicks": true,
+              "presentation": "dialog",
+              "dialog_label": "feedback_heading2",
+              "dialog_description": "feedback_text2"
+            }
+          ],
+          "triggers": [
+            {
+              "action": {
+                "action": "submit_question"
+              },
+              "when": {
+                "event": "click",
+                "object": "button1"
+              }
+            }
+          ],
+          "question": {
+            "kind": "multiple_choice",
+            "prompt": "Which condition completes a course set to require all rules?",
+            "choices": [
+              {
+                "id": "a",
+                "text": "Every enabled rule is met",
+                "correct": true
+              },
+              {
+                "id": "b",
+                "text": "Any single rule is met",
+                "correct": false
+              },
+              {
+                "id": "c",
+                "text": "Only the quiz is opened",
+                "correct": false
+              }
+            ],
+            "points": 10,
+            "attempts": 1,
+            "shuffle": false,
+            "correct_layer": "Correct1",
+            "incorrect_layer": "Incorrect1"
+          },
+          "master": "layout1"
+        },
+        {
+          "id": "results",
+          "uid": "3cbc8c10-b5b1-82c1-ac0e-7d58825dd67b",
+          "title": "Results",
+          "duration_ms": 10000,
+          "objects": [
+            {
+              "id": "results_title",
+              "name": "Heading",
+              "kind": {
+                "type": "text",
+                "text": "Course results",
+                "style": {
+                  "font": "Open Sans",
+                  "size": 36.0,
+                  "color": "#14213D",
+                  "bold": true
+                }
+              },
+              "frame": {
+                "x": 80.0,
+                "y": 80.0,
+                "w": 1120.0,
+                "h": 56.0
+              },
+              "timing": {
+                "start_ms": 0
+              },
+              "initial_state": "normal"
+            },
+            {
+              "id": "results_score",
+              "name": "Score summary",
+              "kind": {
+                "type": "text",
+                "text": "Quiz score: %Course.ScorePercent%%",
+                "style": {
+                  "font": "Open Sans",
+                  "size": 28.0,
+                  "color": "#14213D",
+                  "bold": true
+                }
+              },
+              "frame": {
+                "x": 80.0,
+                "y": 172.0,
+                "w": 1120.0,
+                "h": 50.0
+              },
+              "timing": {
+                "start_ms": 0
+              },
+              "initial_state": "normal"
+            },
+            {
+              "id": "results_note",
+              "name": "Completion note",
+              "kind": {
+                "type": "text",
+                "text": "Passing score: 70%. When all rules are required, your final status is held until every enabled rule is met.",
+                "style": {
+                  "font": "Open Sans",
+                  "size": 20.0,
+                  "color": "#334155",
+                  "bold": false
+                }
+              },
+              "frame": {
+                "x": 80.0,
+                "y": 244.0,
+                "w": 1120.0,
+                "h": 64.0
+              },
+              "timing": {
+                "start_ms": 0
+              },
+              "initial_state": "normal"
+            },
+            {
+              "id": "btn_retry",
+              "name": "Retry quiz button",
+              "kind": {
+                "type": "button",
+                "label": "Retry quiz",
+                "fill": "#2F6FEB"
+              },
+              "frame": {
+                "x": 80.0,
+                "y": 360.0,
+                "w": 220.0,
+                "h": 54.0
+              },
+              "timing": {
+                "start_ms": 0
+              },
+              "initial_state": "normal"
+            }
+          ],
+          "triggers": [
+            {
+              "action": {
+                "action": "submit_results"
+              },
+              "when": {
+                "event": "timeline_starts"
+              }
+            },
+            {
+              "action": {
+                "action": "retry_quiz"
+              },
+              "when": {
+                "event": "click",
+                "object": "btn_retry"
+              }
+            },
+            {
+              "action": {
+                "action": "jump_to_slide",
+                "target": {
+                  "id": "quiz"
+                }
+              },
+              "when": {
+                "event": "click",
+                "object": "btn_retry"
+              }
+            }
+          ],
+          "master": "layout1"
+        }
+      ]
+    }
+  ],
+  "masters": [
+    {
+      "id": "master1",
+      "title": "Master 1",
+      "duration_ms": 5000
+    },
+    {
+      "id": "layout1",
+      "title": "Title Slide",
+      "duration_ms": 5000,
+      "objects": [
+        {
+          "id": "title",
+          "name": "Title placeholder",
+          "kind": {
+            "type": "text",
+            "text": "",
+            "style": {
+              "font": "Inter",
+              "size": 44.0,
+              "color": "#1F1F1F",
+              "bold": true,
+              "align": "center"
+            }
+          },
+          "frame": {
+            "x": 102.399994,
+            "y": 201.6,
+            "w": 1075.2,
+            "h": 158.4
+          },
+          "timing": {
+            "start_ms": 0
+          },
+          "initial_state": "normal",
+          "placeholder": "title"
+        },
+        {
+          "id": "subtitle",
+          "name": "Text placeholder",
+          "kind": {
+            "type": "text",
+            "text": "",
+            "style": {
+              "font": "Inter",
+              "size": 22.0,
+              "color": "#1F1F1F",
+              "bold": false,
+              "align": "center"
+            }
+          },
+          "frame": {
+            "x": 153.59999,
+            "y": 388.80002,
+            "w": 972.8,
+            "h": 115.2
+          },
+          "timing": {
+            "start_ms": 0
+          },
+          "initial_state": "normal",
+          "placeholder": "text"
+        }
+      ],
+      "master": "master1"
+    },
+    {
+      "id": "layout2",
+      "title": "Title and Content",
+      "duration_ms": 5000,
+      "objects": [
+        {
+          "id": "title",
+          "name": "Title placeholder",
+          "kind": {
+            "type": "text",
+            "text": "",
+            "style": {
+              "font": "Inter",
+              "size": 36.0,
+              "color": "#1F1F1F",
+              "bold": true
+            }
+          },
+          "frame": {
+            "x": 76.799995,
+            "y": 43.2,
+            "w": 1126.4,
+            "h": 108.00001
+          },
+          "timing": {
+            "start_ms": 0
+          },
+          "initial_state": "normal",
+          "placeholder": "title"
+        },
+        {
+          "id": "content",
+          "name": "Content placeholder",
+          "kind": {
+            "type": "text",
+            "text": "",
+            "style": {
+              "font": "Inter",
+              "size": 20.0,
+              "color": "#1F1F1F",
+              "bold": false
+            }
+          },
+          "frame": {
+            "x": 76.799995,
+            "y": 180.0,
+            "w": 1126.4,
+            "h": 482.40002
+          },
+          "timing": {
+            "start_ms": 0
+          },
+          "initial_state": "normal",
+          "placeholder": "content"
+        }
+      ],
+      "master": "master1"
+    },
+    {
+      "id": "layout3",
+      "title": "Section Header",
+      "duration_ms": 5000,
+      "objects": [
+        {
+          "id": "title",
+          "name": "Title placeholder",
+          "kind": {
+            "type": "text",
+            "text": "",
+            "style": {
+              "font": "Inter",
+              "size": 42.0,
+              "color": "#1F1F1F",
+              "bold": true
+            }
+          },
+          "frame": {
+            "x": 102.399994,
+            "y": 244.8,
+            "w": 1075.2,
+            "h": 144.0
+          },
+          "timing": {
+            "start_ms": 0
+          },
+          "initial_state": "normal",
+          "placeholder": "title"
+        },
+        {
+          "id": "subtitle",
+          "name": "Text placeholder",
+          "kind": {
+            "type": "text",
+            "text": "",
+            "style": {
+              "font": "Inter",
+              "size": 22.0,
+              "color": "#1F1F1F",
+              "bold": false
+            }
+          },
+          "frame": {
+            "x": 102.399994,
+            "y": 410.4,
+            "w": 1075.2,
+            "h": 115.2
+          },
+          "timing": {
+            "start_ms": 0
+          },
+          "initial_state": "normal",
+          "placeholder": "text"
+        }
+      ],
+      "master": "master1"
+    },
+    {
+      "id": "layout4",
+      "title": "Two Content",
+      "duration_ms": 5000,
+      "objects": [
+        {
+          "id": "title",
+          "name": "Title placeholder",
+          "kind": {
+            "type": "text",
+            "text": "",
+            "style": {
+              "font": "Inter",
+              "size": 36.0,
+              "color": "#1F1F1F",
+              "bold": true
+            }
+          },
+          "frame": {
+            "x": 76.799995,
+            "y": 43.2,
+            "w": 1126.4,
+            "h": 108.00001
+          },
+          "timing": {
+            "start_ms": 0
+          },
+          "initial_state": "normal",
+          "placeholder": "title"
+        },
+        {
+          "id": "content",
+          "name": "Content placeholder",
+          "kind": {
+            "type": "text",
+            "text": "",
+            "style": {
+              "font": "Inter",
+              "size": 20.0,
+              "color": "#1F1F1F",
+              "bold": false
+            }
+          },
+          "frame": {
+            "x": 76.799995,
+            "y": 180.0,
+            "w": 537.6,
+            "h": 482.40002
+          },
+          "timing": {
+            "start_ms": 0
+          },
+          "initial_state": "normal",
+          "placeholder": "content"
+        },
+        {
+          "id": "content2",
+          "name": "Content placeholder",
+          "kind": {
+            "type": "text",
+            "text": "",
+            "style": {
+              "font": "Inter",
+              "size": 20.0,
+              "color": "#1F1F1F",
+              "bold": false
+            }
+          },
+          "frame": {
+            "x": 665.6,
+            "y": 180.0,
+            "w": 537.6,
+            "h": 482.40002
+          },
+          "timing": {
+            "start_ms": 0
+          },
+          "initial_state": "normal",
+          "placeholder": "content"
+        }
+      ],
+      "master": "master1"
+    },
+    {
+      "id": "layout5",
+      "title": "Comparison",
+      "duration_ms": 5000,
+      "objects": [
+        {
+          "id": "title",
+          "name": "Title placeholder",
+          "kind": {
+            "type": "text",
+            "text": "",
+            "style": {
+              "font": "Inter",
+              "size": 36.0,
+              "color": "#1F1F1F",
+              "bold": true
+            }
+          },
+          "frame": {
+            "x": 76.799995,
+            "y": 43.2,
+            "w": 1126.4,
+            "h": 108.00001
+          },
+          "timing": {
+            "start_ms": 0
+          },
+          "initial_state": "normal",
+          "placeholder": "title"
+        },
+        {
+          "id": "heading1",
+          "name": "Text placeholder",
+          "kind": {
+            "type": "text",
+            "text": "",
+            "style": {
+              "font": "Inter",
+              "size": 22.0,
+              "color": "#1F1F1F",
+              "bold": true
+            }
+          },
+          "frame": {
+            "x": 76.799995,
+            "y": 172.8,
+            "w": 537.6,
+            "h": 72.0
+          },
+          "timing": {
+            "start_ms": 0
+          },
+          "initial_state": "normal",
+          "placeholder": "text"
+        },
+        {
+          "id": "heading2",
+          "name": "Text placeholder",
+          "kind": {
+            "type": "text",
+            "text": "",
+            "style": {
+              "font": "Inter",
+              "size": 22.0,
+              "color": "#1F1F1F",
+              "bold": true
+            }
+          },
+          "frame": {
+            "x": 665.6,
+            "y": 172.8,
+            "w": 537.6,
+            "h": 72.0
+          },
+          "timing": {
+            "start_ms": 0
+          },
+          "initial_state": "normal",
+          "placeholder": "text"
+        },
+        {
+          "id": "content",
+          "name": "Content placeholder",
+          "kind": {
+            "type": "text",
+            "text": "",
+            "style": {
+              "font": "Inter",
+              "size": 20.0,
+              "color": "#1F1F1F",
+              "bold": false
+            }
+          },
+          "frame": {
+            "x": 76.799995,
+            "y": 259.2,
+            "w": 537.6,
+            "h": 403.2
+          },
+          "timing": {
+            "start_ms": 0
+          },
+          "initial_state": "normal",
+          "placeholder": "content"
+        },
+        {
+          "id": "content2",
+          "name": "Content placeholder",
+          "kind": {
+            "type": "text",
+            "text": "",
+            "style": {
+              "font": "Inter",
+              "size": 20.0,
+              "color": "#1F1F1F",
+              "bold": false
+            }
+          },
+          "frame": {
+            "x": 665.6,
+            "y": 259.2,
+            "w": 537.6,
+            "h": 403.2
+          },
+          "timing": {
+            "start_ms": 0
+          },
+          "initial_state": "normal",
+          "placeholder": "content"
+        }
+      ],
+      "master": "master1"
+    },
+    {
+      "id": "layout6",
+      "title": "Title Only",
+      "duration_ms": 5000,
+      "objects": [
+        {
+          "id": "title",
+          "name": "Title placeholder",
+          "kind": {
+            "type": "text",
+            "text": "",
+            "style": {
+              "font": "Inter",
+              "size": 36.0,
+              "color": "#1F1F1F",
+              "bold": true
+            }
+          },
+          "frame": {
+            "x": 76.799995,
+            "y": 43.2,
+            "w": 1126.4,
+            "h": 108.00001
+          },
+          "timing": {
+            "start_ms": 0
+          },
+          "initial_state": "normal",
+          "placeholder": "title"
+        }
+      ],
+      "master": "master1"
+    },
+    {
+      "id": "layout7",
+      "title": "Blank",
+      "duration_ms": 5000,
+      "master": "master1"
+    },
+    {
+      "id": "layout8",
+      "title": "Content with Caption",
+      "duration_ms": 5000,
+      "objects": [
+        {
+          "id": "title",
+          "name": "Title placeholder",
+          "kind": {
+            "type": "text",
+            "text": "",
+            "style": {
+              "font": "Inter",
+              "size": 30.0,
+              "color": "#1F1F1F",
+              "bold": true
+            }
+          },
+          "frame": {
+            "x": 76.799995,
+            "y": 57.6,
+            "w": 435.2,
+            "h": 129.6
+          },
+          "timing": {
+            "start_ms": 0
+          },
+          "initial_state": "normal",
+          "placeholder": "title"
+        },
+        {
+          "id": "caption",
+          "name": "Text placeholder",
+          "kind": {
+            "type": "text",
+            "text": "",
+            "style": {
+              "font": "Inter",
+              "size": 18.0,
+              "color": "#1F1F1F",
+              "bold": false
+            }
+          },
+          "frame": {
+            "x": 76.799995,
+            "y": 216.00002,
+            "w": 435.2,
+            "h": 432.00003
+          },
+          "timing": {
+            "start_ms": 0
+          },
+          "initial_state": "normal",
+          "placeholder": "text"
+        },
+        {
+          "id": "content",
+          "name": "Content placeholder",
+          "kind": {
+            "type": "text",
+            "text": "",
+            "style": {
+              "font": "Inter",
+              "size": 20.0,
+              "color": "#1F1F1F",
+              "bold": false
+            }
+          },
+          "frame": {
+            "x": 563.2,
+            "y": 57.6,
+            "w": 640.0,
+            "h": 590.4
+          },
+          "timing": {
+            "start_ms": 0
+          },
+          "initial_state": "normal",
+          "placeholder": "content"
+        }
+      ],
+      "master": "master1"
+    },
+    {
+      "id": "layout9",
+      "title": "Picture with Caption",
+      "duration_ms": 5000,
+      "objects": [
+        {
+          "id": "picture",
+          "name": "Picture placeholder",
+          "kind": {
+            "type": "image",
+            "src": "",
+            "alt": ""
+          },
+          "frame": {
+            "x": 76.799995,
+            "y": 43.2,
+            "w": 1126.4,
+            "h": 403.2
+          },
+          "timing": {
+            "start_ms": 0
+          },
+          "initial_state": "normal",
+          "placeholder": "picture"
+        },
+        {
+          "id": "title",
+          "name": "Title placeholder",
+          "kind": {
+            "type": "text",
+            "text": "",
+            "style": {
+              "font": "Inter",
+              "size": 28.0,
+              "color": "#1F1F1F",
+              "bold": true
+            }
+          },
+          "frame": {
+            "x": 76.799995,
+            "y": 467.99997,
+            "w": 1126.4,
+            "h": 86.4
+          },
+          "timing": {
+            "start_ms": 0
+          },
+          "initial_state": "normal",
+          "placeholder": "title"
+        },
+        {
+          "id": "caption",
+          "name": "Text placeholder",
+          "kind": {
+            "type": "text",
+            "text": "",
+            "style": {
+              "font": "Inter",
+              "size": 18.0,
+              "color": "#1F1F1F",
+              "bold": false
+            }
+          },
+          "frame": {
+            "x": 76.799995,
+            "y": 568.8,
+            "w": 1126.4,
+            "h": 108.00001
+          },
+          "timing": {
+            "start_ms": 0
+          },
+          "initial_state": "normal",
+          "placeholder": "text"
+        }
+      ],
+      "master": "master1"
+    }
+  ],
+  "quiz": {
+    "passing_percent": 70
+  },
+  "tracking": {
+    "mode": "all",
+    "slides_viewed": {
+      "mode": "percent",
+      "percent": 75
+    },
+    "quiz": {
+      "slide": "results"
+    },
+    "variable": {
+      "compare": {
+        "variable": "reviewed_data",
+        "op": "eq",
+        "value": true
+      }
+    }
+  },
+  "player": {
+    "show_nav": true,
+    "show_menu": true,
+    "show_seekbar": true
+  },
+  "editor": {
+    "last_publish": {
+      "standard": "scorm12",
+      "output": {
+        "preset": "high",
+        "pictures": {
+          "codec": "jpeg",
+          "quality": 90,
+          "max_side": {
+            "slide_times": 2
+          }
+        },
+        "video": {
+          "codec": "h264",
+          "quality": "high",
+          "max_height": 1080
+        },
+        "audio": {
+          "codec": "aac",
+          "bitrate_kbps": 160,
+          "channels": "keep",
+          "sample_rate": null
+        }
+      }
+    },
+    "retired_ids": [
+      "slide1"
+    ]
+  }
+}

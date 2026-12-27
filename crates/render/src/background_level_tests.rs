@@ -57,6 +57,8 @@ fn the_track_loops_at_the_lowered_level() {
 
     let effects = player.handle(&Input::MediaEnded {
         object: BACKGROUND_AUDIO_ID.to_owned(),
+        since_ms: None,
+        duration_ms: None,
     });
     assert!(!effects.is_empty(), "it plays again");
     driver.apply(&player, &effects, Some(&Files));

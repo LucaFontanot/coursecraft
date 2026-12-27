@@ -1,8 +1,8 @@
-//! Chart commands: data, pasted cells, options and series.
+//! Chart commands: replaced data, pasted cells, and their translations.
 
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
-use coursecraft_course::{Chart, ChartLabels, ChartLegend, ChartType, Color, ObjectKind};
+use coursecraft_course::{CHART_MAX_CATEGORIES, ChartSeries, Color, ObjectKind};
 use serde_json::{Value as Json, json};
 
 use crate::Session;
@@ -10,15 +10,11 @@ use crate::Session;
 fn session() -> Session {
     let mut s = Session::blank("Charts");
     s.execute(
-        "object.add",
+        "chart.insert",
         &json!({
             "slide": "slide1", "id": "c1",
-            "kind": {
-                "type": "chart", "chart": "column",
-                "categories": ["A", "B"],
-                "series": [{ "name": "S", "values": [1, 2], "color": "#0B7F72" }]
-            },
-            "frame": { "x": 100.0, "y": 100.0, "w": 400.0, "h": 300.0 }
+            "categories": ["A", "B"],
+            "series": [{ "name": "S", "values": [1, 2], "color": "#0B7F72" }]
         }),
     )
     .unwrap();
@@ -34,7 +30,7 @@ fn run(s: &mut Session, id: &str, extra: Json) -> crate::Result<Json> {
     s.execute(id, &p)
 }
 
-fn chart(s: &Session) -> &Chart {
+fn data(s: &Session) -> (Vec<String>, Vec<ChartSeries>) {
     match &s
         .course
         .slide("slide1")
@@ -44,7 +40,9 @@ fn chart(s: &Session) -> &Chart {
         .0
         .kind
     {
-        ObjectKind::Chart { chart } => chart,
+        ObjectKind::Chart {
+            categories, series, ..
+        } => (categories.clone(), series.clone()),
         other => panic!("expected a chart, got {other:?}"),
     }
 }
@@ -52,47 +50,52 @@ fn chart(s: &Session) -> &Chart {
 #[test]
 fn set_data_replaces_the_numbers_and_undoes() {
     let mut s = session();
-    let before = chart(&s).clone();
+    let before = data(&s);
     run(
         &mut s,
         "chart.set_data",
         json!({
             "categories": ["X", "Y"],
-            "series": [{ "name": "N", "values": [1.5, null, 9] }]
+            "series": [{ "name": "N", "values": [1.5, null] }]
         }),
     )
     .unwrap();
-    assert_eq!(chart(&s).categories, ["X", "Y"]);
-    assert_eq!(chart(&s).series[0].values, [Some(1.5), None]);
+    let (categories, series) = data(&s);
+    assert_eq!(categories, ["X", "Y"]);
+    assert_eq!(series[0].values, [Some(1.5), None]);
     s.undo().unwrap();
-    assert_eq!(chart(&s), &before);
+    assert_eq!(data(&s), before);
 }
 
 #[test]
 fn data_past_the_limits_is_refused_and_changes_nothing() {
     let mut s = session();
-    let before = chart(&s).clone();
-    let many: Vec<String> = (0..101).map(|i| format!("C{i}")).collect();
+    let before = data(&s);
+    let many: Vec<String> = (0..=CHART_MAX_CATEGORIES)
+        .map(|i| format!("C{i}"))
+        .collect();
+    let values = vec![1; many.len()];
     let series: Vec<Json> = (0..13)
-        .map(|_| json!({ "name": "", "values": [] }))
+        .map(|_| json!({ "name": "", "values": [1] }))
         .collect();
     for extra in [
-        json!({ "categories": many, "series": [] }),
+        json!({ "categories": many, "series": [{ "name": "", "values": values }] }),
         json!({ "categories": ["A"], "series": series }),
-        json!({ "categories": ["A"], "series": [{ "name": "", "values": [1e16] }] }),
+        json!({ "categories": ["A"], "series": [{ "name": "", "values": [1, 2] }] }),
         json!({ "categories": ["A"], "series": [{ "name": "", "values": [1], "color": "red" }] }),
     ] {
         assert!(
             run(&mut s, "chart.set_data", extra.clone()).is_err(),
             "{extra}"
         );
-        assert_eq!(chart(&s), &before);
+        assert_eq!(data(&s), before);
     }
 }
 
 #[test]
 fn paste_reads_cells_keeps_colours_and_reports_what_it_dropped() {
     let mut s = session();
+    let before = data(&s);
     let out = run(
         &mut s,
         "chart.paste",
@@ -103,12 +106,15 @@ fn paste_reads_cells_keeps_colours_and_reports_what_it_dropped() {
         out,
         json!({ "categories": 2, "series": 2, "not_numbers": 1, "truncated": false })
     );
-    let chart_now = chart(&s);
-    assert_eq!(chart_now.categories, ["North", "South"]);
-    assert_eq!(chart_now.series[0].name, "2025");
-    assert_eq!(chart_now.series[0].values, [Some(1250.5), Some(3.0)]);
-    assert_eq!(chart_now.series[0].color, Some(Color("#0B7F72".into())));
-    assert_eq!(chart_now.series[1].values, [None, Some(4.0)]);
+    let (categories, series) = data(&s);
+    assert_eq!(categories, ["North", "South"]);
+    assert_eq!(series[0].name, "2025");
+    assert_eq!(series[0].values, [Some(1250.5), Some(3.0)]);
+    assert_eq!(series[0].color, Color("#0B7F72".into()));
+    assert_eq!(series[1].values, [None, Some(4.0)]);
+    assert_ne!(series[1].color, series[0].color);
+    s.undo().unwrap();
+    assert_eq!(data(&s), before);
     assert!(run(&mut s, "chart.paste", json!({ "text": "no numbers here" })).is_err());
 }
 
@@ -116,62 +122,27 @@ fn paste_reads_cells_keeps_colours_and_reports_what_it_dropped() {
 fn paste_takes_a_full_chart_and_has_a_limit() {
     let mut s = session();
     let row = |name: String| format!("{name}{}\n", "\t1234.567".repeat(12));
-    let text: String = (0..100).map(|i| row(format!("Category {i}"))).collect();
-    let out = run(&mut s, "chart.paste", json!({ "text": text })).unwrap();
-    assert_eq!(out["categories"], 100);
+    let rows =
+        |count: usize| -> String { (0..count).map(|i| row(format!("Category {i}"))).collect() };
+    let out = run(
+        &mut s,
+        "chart.paste",
+        json!({ "text": rows(CHART_MAX_CATEGORIES) }),
+    )
+    .unwrap();
+    assert_eq!(out["categories"], CHART_MAX_CATEGORIES);
     assert_eq!(out["series"], 12);
+    assert_eq!(out["truncated"], false);
+    let out = run(
+        &mut s,
+        "chart.paste",
+        json!({ "text": rows(CHART_MAX_CATEGORIES + 1) }),
+    )
+    .unwrap();
+    assert_eq!(out["categories"], CHART_MAX_CATEGORIES);
+    assert_eq!(out["truncated"], true);
     let text = "1\n".repeat(200_000);
     assert!(run(&mut s, "chart.paste", json!({ "text": text })).is_err());
-}
-
-#[test]
-fn options_and_series_change_only_what_they_name() {
-    let mut s = session();
-    run(
-        &mut s,
-        "chart.set_options",
-        json!({ "chart": "pie", "title": "Share", "legend": "right", "labels": "percent", "size": 20 }),
-    )
-    .unwrap();
-    let now = chart(&s);
-    assert_eq!(now.chart, ChartType::Pie);
-    assert_eq!(now.title, "Share");
-    assert_eq!(now.legend, ChartLegend::Right);
-    assert_eq!(now.labels, ChartLabels::Percent);
-    assert!((now.style.size - 20.0).abs() < f32::EPSILON);
-    assert_eq!(now.series[0].values, [Some(1.0), Some(2.0)]);
-
-    run(
-        &mut s,
-        "chart.set_series",
-        json!({ "index": 0, "name": "T" }),
-    )
-    .unwrap();
-    assert_eq!(chart(&s).series[0].name, "T");
-    assert!(chart(&s).series[0].color.is_some());
-    run(
-        &mut s,
-        "chart.set_series",
-        json!({ "index": 0, "color": null }),
-    )
-    .unwrap();
-    assert_eq!(chart(&s).series[0].color, None);
-    assert!(
-        run(
-            &mut s,
-            "chart.set_series",
-            json!({ "index": 5, "name": "T" })
-        )
-        .is_err()
-    );
-    assert!(run(&mut s, "chart.set_options", json!({ "size": 0 })).is_err());
-    assert!(
-        s.execute(
-            "chart.set_series",
-            &json!({ "slide": "slide1", "object": "none", "index": 0 })
-        )
-        .is_err()
-    );
 }
 
 #[test]
@@ -190,8 +161,108 @@ fn pasted_numbers_are_read_in_the_language_of_the_slides() {
             json!({ "text": "\t2025\nNorth\t1,234" }),
         )
         .unwrap();
-        chart(&s).series[0].values.clone()
+        data(&s).1[0].values.clone()
     };
     assert_eq!(pasted("en", "it"), [Some(1.234)]);
     assert_eq!(pasted("it", "en"), [Some(1234.0)]);
+}
+
+/// The French text of `field` of the chart when it is up to date.
+fn french(s: &Session, field: &str) -> Option<String> {
+    coursecraft_format::languages::language_texts(&s.course, "fr")
+        .unwrap()
+        .into_iter()
+        .find(|text| text.id.ends_with(&format!("c1/{field}")))
+        .filter(|text| text.state == coursecraft_format::languages::TextState::Translated)
+        .and_then(|text| text.text)
+}
+
+#[test]
+fn translations_follow_categories_and_series_that_move() {
+    let moved = json!({
+        "categories": ["New", "B", "A"],
+        "series": [
+            { "name": "Added", "values": [1, 2, 3] },
+            { "name": "S", "values": [4, 5, 6] }
+        ]
+    });
+    for (command, extra) in [
+        ("chart.set_data", moved),
+        (
+            "chart.paste",
+            json!({ "text": "\tAdded\tS\nNew\t1\t4\nB\t2\t5\nA\t3\t6" }),
+        ),
+    ] {
+        let mut s = session();
+        s.execute("language.add", &json!({ "language": "fr" }))
+            .unwrap();
+        for (field, text) in [
+            ("categories/0", "Un"),
+            ("categories/1", "Deux"),
+            ("series/0/name", "Ventes"),
+        ] {
+            let id = coursecraft_format::languages::language_texts(&s.course, "fr")
+                .unwrap()
+                .into_iter()
+                .map(|text| text.id)
+                .find(|id| id.ends_with(&format!("c1/{field}")))
+                .unwrap();
+            s.execute(
+                "language.set_text",
+                &json!({ "language": "fr", "id": id, "text": text }),
+            )
+            .unwrap();
+        }
+        let before = s.course.clone();
+        run(&mut s, command, extra).unwrap();
+        assert_eq!(french(&s, "categories/0"), None, "{command}");
+        assert_eq!(french(&s, "categories/1").as_deref(), Some("Deux"));
+        assert_eq!(french(&s, "categories/2").as_deref(), Some("Un"));
+        assert_eq!(french(&s, "series/0/name"), None);
+        assert_eq!(french(&s, "series/1/name").as_deref(), Some("Ventes"));
+        s.undo().unwrap();
+        assert_eq!(s.course, before, "{command}");
+    }
+}
+
+#[test]
+fn the_format_painter_carries_a_chart_s_text_look_to_a_freeform_shape() {
+    let mut s = session();
+    run(
+        &mut s,
+        "chart.set_options",
+        json!({ "font": "Georgia", "text_color": "#CC3344" }),
+    )
+    .unwrap();
+    let (slide, chart) = ("slide1", "c1");
+    let path = s
+        .execute(
+            "object.add",
+            &json!({
+                "slide": slide,
+                "frame": { "x": 10.0, "y": 10.0, "w": 100.0, "h": 40.0 },
+                "kind": {
+                    "type": "path",
+                    "points": [{ "x": 0.0, "y": 0.0 }, { "x": 1.0, "y": 1.0 }],
+                    "outline": { "color": "#1F1F1F", "width": 2.0 },
+                    "text": { "text": "Go", "style": { "font": "Inter", "color": "#222222" } }
+                }
+            }),
+        )
+        .unwrap()["id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    s.execute(
+        "object.apply_style",
+        &json!({ "slide": slide, "source_slide": slide, "source": chart, "objects": [path] }),
+    )
+    .unwrap();
+    let ObjectKind::Path { path } = &s.course.slide(slide).unwrap().object(&path).unwrap().0.kind
+    else {
+        panic!("a freeform shape")
+    };
+    let style = &path.text.as_ref().unwrap().style;
+    assert_eq!(style.font, "Georgia");
+    assert_eq!(style.color.0, "#CC3344");
 }

@@ -17,6 +17,7 @@ fn course(tracking: serde_json::Value) -> Course {
         "schema_version": 1,
         "id": "rule",
         "title": "Rule",
+        "build_id": "11111111-1111-4111-8111-111111111111",
         "quiz": { "passing_percent": 50 },
         "variables": [{ "name": "done", "value": false }],
         "tracking": tracking,
@@ -81,6 +82,11 @@ fn course(tracking: serde_json::Value) -> Course {
     Course::from_json(&json.to_string()).expect("course")
 }
 
+/// The completion rule on a variable: `done` is true.
+fn done() -> serde_json::Value {
+    serde_json::json!({ "compare": { "variable": "done", "op": "eq", "value": true } })
+}
+
 fn completions(effects: &[Effect]) -> Vec<CompletionStatus> {
     effects
         .iter()
@@ -124,7 +130,7 @@ fn relaunch<'c>(course: &'c Course, p: &Player<'_>) -> Player<'c> {
 
 #[test]
 fn any_reports_once_when_the_variable_becomes_true() {
-    let c = course(serde_json::json!({ "variable": "done" }));
+    let c = course(serde_json::json!({ "variable": done() }));
     let mut p = Player::new(&c).expect("player");
     assert!(completions(&p.handle(&Input::Start)).is_empty());
     p.handle(&Input::Next);
@@ -144,7 +150,7 @@ fn any_reports_once_when_the_variable_becomes_true() {
 
 #[test]
 fn a_variable_that_is_true_from_the_start_reports_on_start() {
-    let mut c = course(serde_json::json!({ "variable": "done" }));
+    let mut c = course(serde_json::json!({ "variable": done() }));
     for variable in &mut c.variables {
         variable.value = coursecraft_course::Value::Bool(true);
     }
@@ -160,10 +166,10 @@ fn a_variable_that_is_true_from_the_start_reports_on_start() {
 #[test]
 fn all_waits_for_each_enabled_condition() {
     let c = course(serde_json::json!({
-        "rule": "all",
+        "mode": "all",
         "slides_viewed": { "mode": "all" },
         "quiz": {},
-        "variable": "done"
+        "variable": done()
     }));
     let mut p = Player::new(&c).expect("player");
     p.handle(&Input::Start);
@@ -188,7 +194,7 @@ fn all_waits_for_each_enabled_condition() {
 #[test]
 fn all_reports_the_failed_quiz_once_the_rest_is_met() {
     let c = course(serde_json::json!({
-        "rule": "all", "slides_viewed": { "mode": "all" }, "quiz": {}
+        "mode": "all", "slides_viewed": { "mode": "all" }, "quiz": {}
     }));
     let mut p = Player::new(&c).expect("player");
     p.handle(&Input::Start);
@@ -203,7 +209,7 @@ fn all_reports_the_failed_quiz_once_the_rest_is_met() {
 #[test]
 fn all_with_one_condition_behaves_like_any() {
     for rule in ["any", "all"] {
-        let c = course(serde_json::json!({ "rule": rule, "quiz": {} }));
+        let c = course(serde_json::json!({ "mode": rule, "quiz": {} }));
         let mut p = Player::new(&c).expect("player");
         p.handle(&Input::Start);
         let fx = answer(&mut p, "a");
@@ -214,7 +220,7 @@ fn all_with_one_condition_behaves_like_any() {
 
 #[test]
 fn all_without_any_condition_never_reports() {
-    let c = course(serde_json::json!({ "rule": "all" }));
+    let c = course(serde_json::json!({ "mode": "all" }));
     let mut p = Player::new(&c).expect("player");
     let mut fx = p.handle(&Input::Start);
     fx.extend(p.handle(&Input::Next));
@@ -225,7 +231,7 @@ fn all_without_any_condition_never_reports() {
 #[test]
 fn a_complete_course_trigger_does_not_wait() {
     let c = course(serde_json::json!({
-        "rule": "all", "slides_viewed": { "mode": "all" }, "variable": "done"
+        "mode": "all", "slides_viewed": { "mode": "all" }, "variable": done()
     }));
     let mut p = Player::new(&c).expect("player");
     p.handle(&Input::Start);
@@ -239,7 +245,7 @@ fn a_complete_course_trigger_does_not_wait() {
 #[test]
 fn a_held_quiz_result_survives_a_relaunch() {
     let c = course(serde_json::json!({
-        "rule": "all", "slides_viewed": { "mode": "all" }, "quiz": {}
+        "mode": "all", "slides_viewed": { "mode": "all" }, "quiz": {}
     }));
     let mut p = Player::new(&c).expect("player");
     p.handle(&Input::Start);
@@ -258,16 +264,17 @@ fn a_held_quiz_result_survives_a_relaunch() {
 #[test]
 fn a_retry_with_partial_answers_does_not_come_back_as_a_result() {
     let c = course(serde_json::json!({
-        "rule": "all", "slides_viewed": { "mode": "all" }, "quiz": {}
+        "mode": "all", "slides_viewed": { "mode": "all" }, "quiz": {}
     }));
     let mut p = Player::new(&c).expect("player");
     p.handle(&Input::Start);
     answer(&mut p, "b");
-    // A failed result, then a retry and an answer that was not submitted as a result.
-    p.st.tracking_reports.forget_unpassed_quiz();
+    // What a retry leaves: the failed result and the answers are gone.
+    p.reopen_quiz_report();
+    p.st.answers.clear();
     p.handle(&Input::Next);
     let mut p = relaunch(&c, &p);
-    assert!(p.state().tracking_reports.quiz.is_none());
+    assert!(p.state().held_quiz.is_none());
     p.handle(&Input::Start);
     assert!(
         completions(&p.handle(&Input::Next)).is_empty(),
@@ -278,13 +285,13 @@ fn a_retry_with_partial_answers_does_not_come_back_as_a_result() {
 #[test]
 fn a_held_pass_survives_a_retry_and_a_relaunch() {
     let c = course(serde_json::json!({
-        "rule": "all", "slides_viewed": { "mode": "all" }, "quiz": {}
+        "mode": "all", "slides_viewed": { "mode": "all" }, "quiz": {}
     }));
     let mut p = Player::new(&c).expect("player");
     p.handle(&Input::Start);
     answer(&mut p, "a");
     // What a retry leaves: the pass is kept, the answers are gone.
-    p.st.tracking_reports.forget_unpassed_quiz();
+    p.reopen_quiz_report();
     p.st.answers.clear();
     p.handle(&Input::Next);
     let mut p = relaunch(&c, &p);
@@ -295,22 +302,23 @@ fn a_held_pass_survives_a_retry_and_a_relaunch() {
 }
 
 #[test]
-fn data_without_the_reports_is_read_as_before() {
-    let c = course(serde_json::json!({
-        "rule": "all", "slides_viewed": { "mode": "all" }, "quiz": {}
-    }));
-    let mut p = Player::new(&c).expect("player");
+fn a_quiz_done_before_the_course_asked_for_all_rules_reports_once_the_rest_is_met() {
+    let old = course(serde_json::json!({ "quiz": {} }));
+    let mut p = Player::new(&old).expect("player");
     p.handle(&Input::Start);
     answer(&mut p, "a");
-    let mut state = p.state().clone();
-    state.tracking_reports = crate::TrackingReports::default();
-    let saved = crate::encode_suspend(&c, &state);
-    assert!(saved.len() < crate::encode_suspend(&c, p.state()).len());
-    let state = crate::decode_suspend(&c, &saved).expect("decode");
-    let p = Player::resume(&c, state).expect("resume");
+    let saved = crate::encode_suspend(&old, p.state());
+    assert!(saved.starts_with(crate::SUSPEND_PREFIX));
+    let new = course(serde_json::json!({
+        "mode": "all", "slides_viewed": { "mode": "all" }, "quiz": {}
+    }));
+    let state = crate::decode_suspend(&new, &saved).expect("decode");
+    let mut p = Player::resume(&new, state).expect("resume");
+    assert!(completions(&p.handle(&Input::Start)).is_empty());
+    p.handle(&Input::Next);
     assert_eq!(
-        p.state().tracking_reports.quiz.map(|held| held.status),
-        Some(CompletionStatus::Passed)
+        completions(&p.handle(&Input::Next)),
+        vec![CompletionStatus::Passed]
     );
 }
 
@@ -322,14 +330,13 @@ fn an_option_met_before_the_reports_were_saved_still_reports_once() {
     p.handle(&Input::Next);
     p.handle(&click("set"));
     p.handle(&Input::Next);
-    let mut state = p.state().clone();
-    state.tracking_reports = crate::TrackingReports::default();
-    let saved = crate::encode_suspend(&old, &state);
+    let saved = crate::encode_suspend(&old, p.state());
     for tracking in [
-        serde_json::json!({ "variable": "done" }),
-        serde_json::json!({ "rule": "all", "slides_viewed": { "mode": "all" }, "variable": "done" }),
+        serde_json::json!({ "variable": done() }),
+        serde_json::json!({ "mode": "all", "slides_viewed": { "mode": "all" }, "variable": done() }),
     ] {
-        let new = course(tracking);
+        let mut new = course(tracking);
+        new.build_id = Some("22222222-2222-4222-8222-222222222222".into());
         let state = crate::decode_suspend(&new, &saved).expect("decode");
         let p = Player::resume(&new, state).expect("resume");
         let mut p = next_frame(&new, p);
@@ -353,10 +360,11 @@ fn a_rule_the_learner_already_meets_reports_on_the_next_start() {
     let saved = crate::encode_suspend(&old, p.state());
     for tracking in [
         serde_json::json!({ "slides_viewed": { "mode": "all" } }),
-        serde_json::json!({ "variable": "done" }),
-        serde_json::json!({ "rule": "all", "slides_viewed": { "mode": "all" }, "variable": "done" }),
+        serde_json::json!({ "variable": done() }),
+        serde_json::json!({ "mode": "all", "slides_viewed": { "mode": "all" }, "variable": done() }),
     ] {
-        let new = course(tracking);
+        let mut new = course(tracking);
+        new.build_id = Some("22222222-2222-4222-8222-222222222222".into());
         let state = crate::decode_suspend(&new, &saved).expect("decode");
         let mut p = Player::resume(&new, state).expect("resume");
         // The host rebuilds the player while its start screen is up.
@@ -372,7 +380,7 @@ fn a_rule_the_learner_already_meets_reports_on_the_next_start() {
 
 #[test]
 fn a_variable_reported_and_false_at_close_does_not_report_twice() {
-    let c = course(serde_json::json!({ "variable": "done" }));
+    let c = course(serde_json::json!({ "variable": done() }));
     let mut p = Player::new(&c).expect("player");
     p.handle(&Input::Start);
     p.handle(&Input::Next);
@@ -385,4 +393,20 @@ fn a_variable_reported_and_false_at_close_does_not_report_twice() {
     let mut p = relaunch(&c, &p);
     assert!(completions(&p.handle(&Input::Start)).is_empty());
     assert!(completions(&p.handle(&click("set"))).is_empty());
+}
+
+#[test]
+fn a_rule_that_asks_for_a_visited_object_is_never_met() {
+    // Refused by validation: what was visited is known per slide, not for the course.
+    for is in [true, false] {
+        let c = course(serde_json::json!({
+            "variable": { "object_visited": { "object": "set", "is": is } }
+        }));
+        let Ok(mut p) = Player::new(&c) else {
+            continue;
+        };
+        p.handle(&Input::Start);
+        p.handle(&Input::Next);
+        assert!(completions(&p.handle(&click("set"))).is_empty(), "{is}");
+    }
 }

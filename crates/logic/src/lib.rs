@@ -40,18 +40,15 @@ pub use animation::{
 };
 pub use builtins::TimeSpent;
 pub use run::watches_media_time;
-pub use run::{
-    MenuRow, MenuTarget, QuizResult, ReportedQuestion, ResultsReport, TrackingReports, VideoRuns,
-    parse_numeric_entry,
-};
+pub use run::{MenuRow, MenuTarget, ReportedQuestion, ResultsReport, parse_numeric_entry};
 pub use spotlight::{
     AT_REST as SPOTLIGHT_AT_REST, HoleOutline, SpotlightEffectSample, SpotlightHoleSample,
     SpotlightPhase, SpotlightSample, TargetedHole, hole_scale_to_cover, sample_spotlight_effect,
     spotlight_preview_sample, spotlight_rest_holes, spotlight_rest_sample, spotlight_timed_sample,
 };
 pub use suspend::{
-    SUSPEND_PREFIX, SUSPEND_PREFIX_V1, SuspendError, SuspendImport, decode_suspend,
-    decode_suspend_report, encode_suspend, encode_suspend_within,
+    SUSPEND_PREFIX, SUSPEND_PREFIX_V1, SUSPEND_PREFIX_V3, SUSPEND_PREFIX_V4, SuspendError,
+    SuspendImport, decode_suspend, decode_suspend_report, encode_suspend, encode_suspend_within,
 };
 pub use timeline_paths::timeline_triggered_paths;
 pub use trace::{
@@ -708,18 +705,30 @@ pub enum Input {
     },
     MediaEnded {
         object: String,
-    },
-    /// The host could not load the media of `object` and offers a retry instead
-    /// of reporting its end. A video stops holding Next (`next_requires:
-    /// media_ends`), and the clip no longer lowers the background audio; no event fires. Not for a play the browser only blocked.
-    MediaFailed {
-        object: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        since_ms: Option<u64>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        duration_ms: Option<u64>,
     },
     /// A video's playback position, in milliseconds from the start of the
-    /// clip. Hosts report it each frame while the video is playing.
+    /// file. Hosts report it each frame while the video is playing.
     MediaTime {
         object: String,
         at_ms: f64,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        duration_ms: Option<u64>,
+        /// Uncapped real time in ms since the host's last report for this
+        /// video while it was playing (so a hidden tab does not look like a
+        /// skip).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        since_ms: Option<u64>,
+    },
+    /// A media element failed to load or decode in the host. A video stops holding
+    /// Next (`next_requires: videos_watched`), and the clip no longer lowers the
+    /// background audio; no event fires. Not for a play the browser only blocked.
+    #[serde(rename = "media_failed")]
+    MediaFailed {
+        object: String,
     },
     /// Toggle play/pause from a video's per-video control bar.
     VideoPlayPause {
@@ -1037,12 +1046,6 @@ pub enum Effect {
     },
     /// A zoomable picture opened enlarged over the slide.
     ZoomOpened {
-        object: String,
-    },
-    /// A video that Next waits for (`next_requires: media_ends`) has now been
-    /// watched to its end. The learner's saved progress changed.
-    VideoWatched {
-        slide: String,
         object: String,
     },
     /// The enlarged picture closed.
@@ -1378,6 +1381,41 @@ pub struct Lightbox {
     pub base_media_cut_seek: BTreeMap<String, CutSeekState>,
 }
 
+/// Runtime-only contiguous playthrough progress for one video on the current slide.
+/// Never written to `suspend_data`.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct VideoWatchProgress {
+    pub furthest_clip_ms: f64,
+    pub last_clip_ms: Option<f64>,
+    pub known_clip_len_ms: Option<f64>,
+    pub at_frontier: bool,
+    pub wall_since_report_ms: f64,
+    /// Unused earned clip-time budget from real elapsed playback.
+    pub budget_ms: f64,
+    /// Remaining one-time session jitter slack for this video (starts at 1,500 ms).
+    pub slack_left_ms: f64,
+    /// Highest playback speed active since the last report for this video.
+    pub max_speed_since_report: f64,
+    /// Timeline clock position when the current eligible pass began (autoplay,
+    /// trigger start, or click within 1 s of first clickable). `None` for a
+    /// late manual click (which keeps the full-window requirement) or between
+    /// passes.
+    pub pass_start_timeline_ms: Option<u32>,
+    /// Timeline clock position when a video that started disabled/hidden
+    /// first became clickable, if recorded.
+    pub first_clickable_ms: Option<u32>,
+}
+
+/// Why the Next button is currently locked on the slide.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NextLockedReason {
+    TimelineEnds,
+    Variable,
+    VideosWatched,
+    /// The slide's own `next_when` condition does not hold.
+    Condition,
+}
+
 /// Runtime-only record of the last seek sent to skip a removed part of a
 /// clip: which part it was for, in file time, and the file position the
 /// host had reported when the seek was sent. Late reports from before
@@ -1584,14 +1622,6 @@ pub struct PlayerState {
     /// never in suspend data.
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub video_ended_once: BTreeSet<String>,
-    /// Slide id to the videos on it that played their whole length, recorded only
-    /// where Next waits for them (`next_requires: media_ends`). In suspend data.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    pub videos_watched: BTreeMap<String, BTreeSet<String>>,
-    /// Runtime-only: how much of each such video has played in this visit.
-    /// Cleared on slide entry; never in suspend data.
-    #[serde(skip)]
-    pub video_runs: VideoRuns,
     /// Runtime-only: media objects whose natural end arrived while a hold
     /// (the learner's pause, a timeline hold, the video window, or the
     /// author's `pause_media`) kept them from playing. The end applies when
@@ -1729,21 +1759,86 @@ pub struct PlayerState {
     /// The language shown, when it is not the main one. In suspend data.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub language: Option<String>,
-    /// Whether automatic `slides_viewed` tracking has already reported completion.
-    /// In suspend data; worked out again for data that does not hold it.
+    /// Runtime-only: whether automatic `slides_viewed` tracking has already reported completion.
+    /// Written to suspend data only in `cc3:` (section 11 flag bit 4).
     #[serde(default, skip_serializing)]
     pub slides_tracking_reported: bool,
-    /// What the variable option and the "all options" rule have reported, and a
-    /// quiz result waiting for the other options. In suspend data;
-    /// `finish_resume` works it out again for data that does not hold it.
-    #[serde(skip)]
-    pub tracking_reports: TrackingReports,
+    /// Runtime-only: whether automatic `tracking.variable` tracking has already reported completion.
+    /// Never written to suspend data.
+    #[serde(default, skip_serializing)]
+    pub variable_tracking_reported: bool,
+    /// Durable: quiz outcome held until all other rules under `tracking.mode = all` are met.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub held_quiz: Option<HeldQuiz>,
+    /// Durable: whether `tracking.mode = all` has already reported completion/result.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub all_tracking_reported: bool,
+    /// Runtime-only: last reported quiz status (`results()` or released held quiz),
+    /// kept so `tracking_status()` does not change while a learner answers again
+    /// after a retry. Never written to suspend data; rebuilt on resume.
+    #[serde(default, skip_serializing)]
+    pub last_reported_quiz_status: Option<CompletionStatus>,
     /// Runtime-only: `(dialog_layer_id, object_id)` from the click input that
     /// showed the active dialog layer. Kept on `PlayerState` so hosts that
     /// rebuild `Player` each frame (`into_state` / `resume_trusted`) preserve
     /// it until focus rebuilds; never written to suspend data.
     #[serde(skip)]
     pub dialog_click: Option<(String, String)>,
+    /// Durable: `slide_id -> set of watched video object ids` (persisted in `cc3:` section 12).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub videos_watched: BTreeMap<String, BTreeSet<String>>,
+    /// Runtime-only: contiguous watch progress per `slide_id -> video_id`,
+    /// kept for the whole session and cleared by restart.
+    #[serde(skip)]
+    pub video_watch_progress: BTreeMap<String, BTreeMap<String, VideoWatchProgress>>,
+    /// Runtime-only: `slide_id -> set of video object ids that failed to load/decode`.
+    #[serde(skip)]
+    pub video_guard_failed: BTreeMap<String, BTreeSet<String>>,
+    /// Runtime-only: slide and object ids of the sounds and videos that could not be loaded
+    /// in this visit and have not played since. They do not lower the background audio.
+    #[serde(skip)]
+    pub media_failures: BTreeSet<(String, String)>,
+    /// Runtime-only: true when this state was decoded by importing suspend data
+    /// from another build of the course (different `build_id`). Never serialized.
+    #[serde(skip)]
+    pub suspend_imported: bool,
+    /// Runtime-only: true when this state was decoded from `cc3:` suspend data
+    /// carrying section 11 tracking flags. Never serialized.
+    #[serde(skip)]
+    pub suspend_has_tracking_flags: bool,
+}
+
+/// A quiz result waiting for other `tracking.mode = all` rules to be met.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct HeldQuiz {
+    pub raw: u32,
+    pub max: u32,
+    pub percent: u8,
+    pub status: CompletionStatus,
+}
+
+/// Status of the quiz completion rule.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum QuizRuleStatus {
+    Pending,
+    Held(CompletionStatus),
+    Reported(CompletionStatus),
+}
+
+/// Read-only status of each configured course-level completion rule.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TrackingRuleStatus {
+    /// `(visited, required, met)` when `tracking.slides_viewed` is enabled.
+    pub slides_viewed: Option<(usize, usize, bool)>,
+    /// True when `tracking.slides_viewed` is enabled in a partial-slide preview
+    /// where the slides rule is not counted.
+    pub slides_viewed_excluded: bool,
+    /// Quiz status when `tracking.quiz` is enabled.
+    pub quiz: Option<QuizRuleStatus>,
+    /// Whether `tracking.variable` is currently met when enabled.
+    pub variable: Option<bool>,
+    /// How enabled rules are combined (`Any` or `All`).
+    pub mode: coursecraft_course::TrackingMode,
 }
 
 /// Read-only view of the current slide's player-clock state for the UI.
@@ -1830,6 +1925,13 @@ pub(crate) struct HoverRestore {
     pub(crate) after: String,
 }
 
+/// Target of the seekbar computed for an explicit list of visible layers.
+pub(crate) enum SeekTargetRef<'a> {
+    Base,
+    Layer(&'a str),
+    Refused,
+}
+
 /// A running course.
 pub struct Player<'c> {
     course: &'c Course,
@@ -1866,6 +1968,11 @@ pub struct Player<'c> {
     actions_left: usize,
     /// Whether the action cap already warned for the current input.
     actions_warned: bool,
+    /// The current input is something the learner did (a click, a key, a seek), not
+    /// time passing or media playing. Decides how a video start is credited.
+    input_by_learner: bool,
+    /// A timeline seek, the learner's or an action's, is being applied.
+    seeking_timeline: bool,
     /// Pending state restores for `HoverStart { restore_on_end: true }` triggers,
     /// keyed by the hovered object/group id. Cleared on slide change and restart.
     hover_restores: BTreeMap<String, Vec<HoverRestore>>,
@@ -2109,6 +2216,8 @@ impl<'c> Player<'c> {
             learner_look: learner_look::LearnerLook::default(),
             actions_left: MAX_ACTIONS_PER_INPUT,
             actions_warned: false,
+            input_by_learner: false,
+            seeking_timeline: false,
             hover_restores: BTreeMap::new(),
             suppress_next_double_click: None,
             leaving: false,
@@ -2154,6 +2263,8 @@ impl<'c> Player<'c> {
             learner_look: learner_look::LearnerLook::default(),
             actions_left: MAX_ACTIONS_PER_INPUT,
             actions_warned: false,
+            input_by_learner: false,
+            seeking_timeline: false,
             hover_restores: BTreeMap::new(),
             suppress_next_double_click: None,
             leaving: false,
@@ -2334,6 +2445,8 @@ impl<'c> Player<'c> {
             learner_look: learner_look::LearnerLook::default(),
             actions_left: MAX_ACTIONS_PER_INPUT,
             actions_warned: false,
+            input_by_learner: false,
+            seeking_timeline: false,
             hover_restores: BTreeMap::new(),
             suppress_next_double_click: None,
             leaving: false,
@@ -2380,13 +2493,32 @@ impl<'c> Player<'c> {
                     .collect();
             p.st.timeline_completed.extend(earlier);
         }
-        if !p.st.tracking_reports.settled
-            && let Some(threshold) = p.slides_viewed_threshold()
-            && p.visited_play_slides() >= threshold
-        {
-            p.st.slides_tracking_reported = true;
+        if !p.st.started && p.st.reviewing_from.is_none() && !p.st.visited.is_empty() {
+            if !p.st.suspend_has_tracking_flags
+                && !p.st.suspend_imported
+                && p.course.tracking.mode == coursecraft_course::TrackingMode::Any
+            {
+                if let Some(threshold) = p.slides_viewed_threshold()
+                    && p.visited_play_slides() >= threshold
+                {
+                    p.st.slides_tracking_reported = true;
+                }
+                if p.course.tracking.variable.is_some() && p.tracking_variable_met() {
+                    p.st.variable_tracking_reported = true;
+                }
+            }
+            let reporting = p.course.reporting_quiz_set();
+            if p.st.held_quiz.is_none()
+                && p.st.quiz_attempts > 0
+                // The count is that of all quizzes: another one may have been submitted.
+                && (reporting.is_none() || p.quiz_was_submitted(reporting))
+                && p.st.last_reported_quiz_status.is_none()
+                && (p.course.tracking.mode != coursecraft_course::TrackingMode::All
+                    || p.st.all_tracking_reported)
+            {
+                p.st.last_reported_quiz_status = Some(p.quiz_result(reporting).status);
+            }
         }
-        p.restore_tracking_reports();
         p.refresh_slide_cache();
         Ok(p)
     }
@@ -2402,17 +2534,133 @@ impl<'c> Player<'c> {
                     != crate::draw::expanded_start(self.course, &self.slides, self.st.draw_seed))
     }
 
-    pub(crate) fn slides_viewed_threshold(&self) -> Option<usize> {
-        if self.preview_subset.is_some() || self.slides.is_empty() {
+    fn slides_viewed_threshold_for_total(&self, total: usize) -> Option<usize> {
+        if total == 0 {
             return None;
         }
         match self.course.tracking.slides_viewed? {
-            coursecraft_course::SlidesViewedTracking::All => Some(self.slides.len()),
-            coursecraft_course::SlidesViewedTracking::AtLeast { count } => Some(
-                usize::try_from(count)
-                    .unwrap_or(usize::MAX)
-                    .clamp(1, self.slides.len()),
+            coursecraft_course::SlidesViewedTracking::All => Some(total),
+            coursecraft_course::SlidesViewedTracking::AtLeast { count } => {
+                Some(usize::try_from(count).unwrap_or(usize::MAX).clamp(1, total))
+            }
+            coursecraft_course::SlidesViewedTracking::Percent { percent } => Some(
+                total
+                    .saturating_mul(usize::from(percent))
+                    .div_ceil(100)
+                    .clamp(1, total),
             ),
+        }
+    }
+
+    pub(crate) fn slides_viewed_threshold(&self) -> Option<usize> {
+        if self.preview_subset.is_some() {
+            return None;
+        }
+        self.slides_viewed_threshold_for_total(self.slides.len())
+    }
+
+    fn is_valid_course_condition(cond: &coursecraft_course::Condition, depth: usize) -> bool {
+        if depth > coursecraft_course::MAX_CONDITION_DEPTH {
+            return false;
+        }
+        match cond {
+            coursecraft_course::Condition::All(list) | coursecraft_course::Condition::Any(list) => {
+                !list.is_empty()
+                    && list
+                        .iter()
+                        .all(|item| Self::is_valid_course_condition(item, depth + 1))
+            }
+            coursecraft_course::Condition::Not(inner) => {
+                Self::is_valid_course_condition(inner, depth + 1)
+            }
+            coursecraft_course::Condition::Compare {
+                variable, value, ..
+            } => {
+                if coursecraft_course::timer_id_for_remaining_variable(variable).is_some() {
+                    return false;
+                }
+                match value {
+                    coursecraft_course::ValueSource::Constant(_) => true,
+                    coursecraft_course::ValueSource::Variable { variable: rhs } => {
+                        coursecraft_course::timer_id_for_remaining_variable(rhs).is_none()
+                    }
+                    coursecraft_course::ValueSource::Random { .. } => false,
+                }
+            }
+            coursecraft_course::Condition::ObjectState { .. }
+            | coursecraft_course::Condition::ObjectVisited { .. } => false,
+        }
+    }
+
+    pub(crate) fn tracking_variable_met(&self) -> bool {
+        if self.preview_subset.is_some() {
+            return false;
+        }
+        let Some(cond) = &self.course.tracking.variable else {
+            return false;
+        };
+        if !Self::is_valid_course_condition(cond, 1) {
+            return false;
+        }
+        self.eval(cond, 1)
+    }
+
+    pub(crate) fn non_quiz_all_rules_met(&self) -> bool {
+        if self.course.tracking.slides_viewed.is_some()
+            && !self
+                .slides_viewed_threshold()
+                .is_some_and(|t| self.visited_play_slides() >= t)
+        {
+            return false;
+        }
+        if self.course.tracking.variable.is_some() && !self.tracking_variable_met() {
+            return false;
+        }
+        true
+    }
+
+    /// Read-only status of each configured course-level completion rule.
+    #[must_use]
+    pub fn tracking_status(&self) -> TrackingRuleStatus {
+        let (slides_viewed, slides_viewed_excluded) =
+            if self.course.tracking.slides_viewed.is_some() {
+                let visited = self.visited_play_slides();
+                if self.preview_subset.is_some() {
+                    let required = self
+                        .slides_viewed_threshold_for_total(self.course.play_slide_count())
+                        .unwrap_or(0);
+                    (Some((visited, required, false)), true)
+                } else {
+                    let required = self.slides_viewed_threshold().unwrap_or(0);
+                    let met = required > 0 && visited >= required;
+                    (Some((visited, required, met)), false)
+                }
+            } else {
+                (None, false)
+            };
+        let quiz = if self.course.tracking.quiz.is_some() {
+            if let Some(held) = self.st.held_quiz {
+                Some(QuizRuleStatus::Held(held.status))
+            } else if let Some(status) = self.st.last_reported_quiz_status {
+                Some(QuizRuleStatus::Reported(status))
+            } else {
+                Some(QuizRuleStatus::Pending)
+            }
+        } else {
+            None
+        };
+        let variable = self
+            .course
+            .tracking
+            .variable
+            .is_some()
+            .then(|| self.tracking_variable_met());
+        TrackingRuleStatus {
+            slides_viewed,
+            slides_viewed_excluded,
+            quiz,
+            variable,
+            mode: self.course.tracking.mode,
         }
     }
 
@@ -3088,6 +3336,7 @@ impl<'c> Player<'c> {
         if !self.course.player.show_speed {
             return;
         }
+        let old_speed = f64::from(self.speed());
         let quarters: u8 = if rate.is_finite() {
             let mut best = 4u8;
             let mut best_gap = f32::MAX;
@@ -3104,6 +3353,18 @@ impl<'c> Player<'c> {
         };
         self.st.speed_quarters = if quarters == 4 { 0 } else { quarters };
         self.st.speed_carry = 0;
+        let peak_speed = old_speed.max(f64::from(self.speed()));
+        if let Some(slide_id) = self.current_slide().map(|s| s.id.clone())
+            && let Some(progress) = self.st.video_watch_progress.get_mut(&slide_id)
+        {
+            for (id, state) in &self.st.media_playback {
+                if *state == MediaPlaybackState::Playing
+                    && let Some(entry) = progress.get_mut(id)
+                {
+                    entry.max_speed_since_report = entry.max_speed_since_report.max(peak_speed);
+                }
+            }
+        }
     }
 
     /// The playback speed in effect (always 1 when `show_speed` is off).
@@ -3141,8 +3402,50 @@ impl<'c> Player<'c> {
     }
 
     /// The rule that decides when Next unlocks on the current slide.
-    fn next_rule(&self) -> NextRequirement {
+    #[must_use]
+    pub fn next_rule(&self) -> NextRequirement {
         self.effective_player().next_requires
+    }
+
+    /// Why the Next button is locked right now, or `None` when it works.
+    #[must_use]
+    pub fn next_locked_reason(&self) -> Option<NextLockedReason> {
+        let slide = self.current_slide()?;
+        if !self.st.started || self.st.reviewing_from.is_some() {
+            return None;
+        }
+        if self.quiz_attempts_over_on(slide) {
+            return None;
+        }
+        if !self.lock_is_open(|rules| rules.next_when.as_ref()) {
+            return Some(NextLockedReason::Condition);
+        }
+        match self.next_rule() {
+            NextRequirement::Nothing => None,
+            NextRequirement::TimelineEnds => {
+                if self.st.timeline_completed.contains(&slide.id)
+                    || self.st.base.ms >= slide.duration_ms
+                {
+                    None
+                } else {
+                    Some(NextLockedReason::TimelineEnds)
+                }
+            }
+            NextRequirement::Variable { name } => {
+                if self.value(&name) == Some(Value::Bool(true)) || self.question_over_on(slide) {
+                    None
+                } else {
+                    Some(NextLockedReason::Variable)
+                }
+            }
+            NextRequirement::VideosWatched => {
+                if self.unwatched_guard_video(slide).is_some() {
+                    Some(NextLockedReason::VideosWatched)
+                } else {
+                    None
+                }
+            }
+        }
     }
 
     /// Whether the Next button works right now. False while the slide's "Next
@@ -3150,29 +3453,419 @@ impl<'c> Player<'c> {
     /// navigation (jump actions) is never gated.
     #[must_use]
     pub fn can_next(&self) -> bool {
-        let Some(slide) = self.current_slide() else {
-            return true;
+        self.next_locked_reason().is_none()
+    }
+
+    fn timeline_clock(&self, layer: Option<&str>) -> Clock {
+        match layer {
+            None => self.st.base,
+            Some(lid) => self.st.layer_clocks.get(lid).copied().unwrap_or_default(),
+        }
+    }
+
+    fn timeline_duration(&self, slide: &Slide, layer: Option<&str>) -> u32 {
+        match layer {
+            None => slide.duration_ms,
+            Some(lid) => slide.layer(lid).map_or(0, |l| l.duration_ms),
+        }
+    }
+
+    pub(crate) fn seek_target_in<'a>(slide: &Slide, visible: &[&'a str]) -> SeekTargetRef<'a> {
+        if visible
+            .iter()
+            .any(|id| slide.layer(id).is_some_and(|l| l.is_dialog()))
+        {
+            return SeekTargetRef::Refused;
+        }
+        for id in visible.iter().rev() {
+            let Some(layer) = slide.layer(id) else {
+                continue;
+            };
+            match layer.allow_seek {
+                coursecraft_course::SeekMode::No => return SeekTargetRef::Refused,
+                coursecraft_course::SeekMode::Yes => return SeekTargetRef::Layer(id),
+                coursecraft_course::SeekMode::Auto if layer.pause_base_timeline => {
+                    return SeekTargetRef::Layer(id);
+                }
+                coursecraft_course::SeekMode::Auto => {}
+            }
+        }
+        SeekTargetRef::Base
+    }
+
+    pub(crate) fn base_held_in(slide: &Slide, visible: &[&str]) -> bool {
+        visible
+            .iter()
+            .any(|id| slide.layer(id).is_some_and(|l| l.pauses_base_timeline()))
+    }
+
+    fn can_seek_timeline_in(slide: &Slide, visible: &[&str], wanted: Option<&str>) -> bool {
+        match (Self::seek_target_in(slide, visible), wanted) {
+            (SeekTargetRef::Base, None) => !Self::base_held_in(slide, visible),
+            (SeekTargetRef::Layer(id), Some(w)) => id == w,
+            _ => false,
+        }
+    }
+
+    fn layer_blocks_base_seeking(layer: &coursecraft_course::Layer) -> bool {
+        layer.is_dialog()
+            || layer.pause_base_timeline
+            || layer.allow_seek != coursecraft_course::SeekMode::Auto
+    }
+
+    fn object_can_click_in(&self, slide: &Slide, visible: &[&str], object_id: &str) -> bool {
+        let Some((obj, obj_layer)) = slide.object(object_id) else {
+            return false;
         };
-        if !self.st.started || self.st.reviewing_from.is_some() {
-            return true;
-        }
-        if self.quiz_attempts_over_on(slide) {
-            return true;
-        }
-        if !self.lock_is_open(|rules| rules.next_when.as_ref()) {
+        if obj.editor_hidden {
             return false;
         }
-        match self.next_rule() {
-            NextRequirement::Nothing => true,
-            NextRequirement::TimelineEnds => {
-                self.st.timeline_completed.contains(&slide.id)
-                    || self.st.base.ms >= slide.duration_ms
+        if matches!(
+            self.object_state(&obj.id),
+            Some("hidden") | Some("disabled")
+        ) {
+            return false;
+        }
+        if let Some(lid) = obj_layer
+            && !visible.contains(&lid)
+        {
+            return false;
+        }
+        let active_dialog = visible
+            .iter()
+            .rev()
+            .copied()
+            .find(|lid| slide.layer(lid).is_some_and(|l| l.is_dialog()));
+        if let Some(dialog_id) = active_dialog
+            && obj_layer != Some(dialog_id)
+        {
+            return false;
+        }
+        if obj_layer.is_none()
+            && visible.iter().any(|lid| {
+                slide
+                    .layer(lid)
+                    .is_some_and(|l| l.hides_base_object(&obj.id) || l.prevents_base_clicks())
+            })
+        {
+            return false;
+        }
+        let clock = self.timeline_clock(obj_layer);
+        let duration = self.timeline_duration(slide, obj_layer);
+        if obj
+            .timing
+            .end_ms
+            .is_some_and(|end| end <= obj.timing.start_ms)
+            || obj.timing.start_ms > duration
+        {
+            return false;
+        }
+        let end_ms = obj.timing.end_ms.unwrap_or(duration);
+        let exited = obj.exit.is_some() && (clock.ms >= end_ms || clock.ms >= duration);
+        let group_exited = slide
+            .group_of_object(&obj.id)
+            .is_some_and(|(g, gl)| run::group_finished_exit(slide, g, gl, clock.ms, duration));
+        if obj.timing.end_ms.is_some_and(|end| clock.ms >= end) || exited || group_exited {
+            return false;
+        }
+        if clock.ms < obj.timing.start_ms {
+            let base_held = obj_layer.is_none() && Self::base_held_in(slide, visible);
+            return !clock.paused && !clock.ended && !base_held;
+        }
+        true
+    }
+
+    fn trigger_hides_layer_in(
+        &self,
+        slide: &Slide,
+        visible: &[&str],
+        trigger: &coursecraft_course::Trigger,
+        owner_layer: Option<&str>,
+        target_layer_id: &str,
+    ) -> bool {
+        if trigger.disabled {
+            return false;
+        }
+        let hides_target = matches!(
+            &trigger.action,
+            coursecraft_course::Action::HideLayer { layer: target }
+                if target.as_deref() == Some(target_layer_id)
+                    || (target.is_none() && owner_layer == Some(target_layer_id))
+        );
+        if !hides_target {
+            return false;
+        }
+        if let Some(cond) = &trigger.condition
+            && !self.eval(cond, 0)
+        {
+            return false;
+        }
+        matches!(
+            &trigger.when,
+            coursecraft_course::Event::Click { object }
+                if self.object_can_click_in(slide, visible, object)
+        )
+    }
+
+    fn trigger_shows_clear_layer_in<'t>(
+        &self,
+        slide: &Slide,
+        visible: &[&str],
+        trigger: &'t coursecraft_course::Trigger,
+    ) -> Option<&'t str> {
+        if trigger.disabled {
+            return None;
+        }
+        let coursecraft_course::Action::ShowLayer {
+            layer: other_id,
+            others,
+        } = &trigger.action
+        else {
+            return None;
+        };
+        if self.st.visible_layers.iter().any(|v| v == other_id) {
+            return None;
+        }
+        let other = slide.layer(other_id)?;
+        if !coursecraft_course::OtherLayers::hidden_by(*others, other)
+            || Self::layer_blocks_base_seeking(other)
+        {
+            return None;
+        }
+        if let Some(cond) = &trigger.condition
+            && !self.eval(cond, 0)
+        {
+            return None;
+        }
+        let coursecraft_course::Event::Click { object } = &trigger.when else {
+            return None;
+        };
+        self.object_can_click_in(slide, visible, object)
+            .then_some(other_id.as_str())
+    }
+
+    /// Whether the learner can get the seekbar back to `wanted` (the base slide
+    /// when `None`, or a visible layer when `Some`) by peeling layers that can
+    /// close now. At most one round per visible layer; no recursion.
+    fn can_seek_back_to_timeline(&self, slide: &Slide, wanted: Option<&str>) -> bool {
+        let seek_bar_ok = !self.seekbar_locked()
+            && !self.is_reviewing()
+            && self.effective_player().seekbar_available();
+        if !seek_bar_ok {
+            return false;
+        }
+        if let Some(target_lid) = wanted
+            && !self.st.visible_layers.iter().any(|lid| lid == target_lid)
+        {
+            return false;
+        }
+        self.peel_layers_until(slide, wanted, |visible| {
+            Self::can_seek_timeline_in(slide, visible, wanted)
+        })
+    }
+
+    /// Whether a base video can still be started: it plays or starts by itself, an author
+    /// trigger can start it, or the learner can click it once layers that can close now
+    /// are out of the way.
+    fn base_video_can_start(&self, slide: &Slide, obj: &coursecraft_course::Object) -> bool {
+        if self.st.media_playback.get(&obj.id) == Some(&MediaPlaybackState::Playing)
+            || matches!(
+                obj.kind,
+                ObjectKind::Video {
+                    autoplay: true,
+                    new_window: false,
+                    ..
+                }
+            )
+        {
+            return true;
+        }
+        let shown: Vec<&str> = self.st.visible_layers.iter().map(String::as_str).collect();
+        let starts_it = |t: &coursecraft_course::Trigger| {
+            !t.disabled
+                && matches!(
+                    &t.action,
+                    coursecraft_course::Action::PlayMedia { object }
+                        | coursecraft_course::Action::ToggleMedia { object } if *object == obj.id
+                )
+                && match &t.when {
+                    coursecraft_course::Event::Click { object } => {
+                        self.object_can_click_in(slide, &shown, object)
+                    }
+                    _ => true,
+                }
+        };
+        slide
+            .triggers
+            .iter()
+            .chain(
+                shown
+                    .iter()
+                    .filter_map(|lid| slide.layer(lid))
+                    .flat_map(|l| l.triggers.iter()),
+            )
+            .any(starts_it)
+            || self.peel_layers_until(slide, None, |visible| {
+                !visible
+                    .iter()
+                    .any(|lid| slide.layer(lid).is_some_and(|l| l.prevents_base_clicks()))
+            })
+    }
+
+    /// Take layers that can close now out of the visible ones, one a round, until `done`
+    /// holds for what is left. `false` when nothing more can close.
+    fn peel_layers_until(
+        &self,
+        slide: &Slide,
+        wanted: Option<&str>,
+        done: impl Fn(&[&str]) -> bool,
+    ) -> bool {
+        let mut visible: Vec<&str> = self.st.visible_layers.iter().map(String::as_str).collect();
+        // One round per layer, and one more for a layer shown in place of the others.
+        let max_rounds = visible.len().saturating_add(1);
+        for _ in 0..=max_rounds {
+            if done(&visible) {
+                return true;
             }
-            NextRequirement::MediaEnds => self.videos_done(),
-            NextRequirement::Variable { name } => {
-                self.value(&name) == Some(Value::Bool(true)) || self.question_over_on(slide)
+            let peel_idx = visible.iter().position(|&lid| {
+                if wanted == Some(lid) {
+                    return false;
+                }
+                let Some(layer) = slide.layer(lid) else {
+                    return false;
+                };
+                let clock = self.st.layer_clocks.get(lid).copied().unwrap_or_default();
+                if layer.hide_when_timeline_ends && !clock.paused && !clock.ended {
+                    return true;
+                }
+                slide
+                    .triggers
+                    .iter()
+                    .any(|t| self.trigger_hides_layer_in(slide, &visible, t, None, lid))
+                    || visible.iter().any(|&owner| {
+                        slide.layer(owner).is_some_and(|ol| {
+                            ol.triggers.iter().any(|t| {
+                                self.trigger_hides_layer_in(slide, &visible, t, Some(owner), lid)
+                            })
+                        })
+                    })
+            });
+            if let Some(idx) = peel_idx {
+                visible.remove(idx);
+                continue;
+            }
+            if wanted.is_none() {
+                let shown_instead = slide
+                    .triggers
+                    .iter()
+                    .chain(
+                        visible
+                            .iter()
+                            .filter_map(|owner| slide.layer(owner))
+                            .flat_map(|l| l.triggers.iter()),
+                    )
+                    .find_map(|t| self.trigger_shows_clear_layer_in(slide, &visible, t));
+                if let Some(other) = shown_instead {
+                    visible = vec![other];
+                    continue;
+                }
+            }
+            return false;
+        }
+        false
+    }
+
+    /// The first reachable, non-hidden, unwatched, non-failed `ObjectKind::Video`
+    /// on the current slide's base layer or currently visible layers that holds Next.
+    fn unwatched_guard_video(&self, slide: &'c Slide) -> Option<&'c coursecraft_course::Object> {
+        let watched = self.st.videos_watched.get(&slide.id);
+        let failed = self.st.video_guard_failed.get(&slide.id);
+        let base_can_seek_back = self.can_seek_back_to_timeline(slide, None);
+        let holds = |obj: &coursecraft_course::Object,
+                     clock_ms: u32,
+                     duration_ms: u32,
+                     is_base: bool,
+                     can_seek_back: bool| {
+            if !matches!(obj.kind, ObjectKind::Video { .. }) {
+                return false;
+            }
+            if obj.is_placeholder() || obj.editor_hidden {
+                return false;
+            }
+            if watched.is_some_and(|set| set.contains(&obj.id))
+                || failed.is_some_and(|set| set.contains(&obj.id))
+            {
+                return false;
+            }
+            if self.object_state(&obj.id) == Some("hidden") {
+                return false;
+            }
+            // A video currently open in the modal video window is drawn and reachable.
+            if self.st.video_window.as_deref() == Some(obj.id.as_str()) {
+                return true;
+            }
+            // A base video hidden by a visible layer is not drawn or reachable.
+            if is_base && self.base_object_hidden(&obj.id) {
+                return false;
+            }
+            // A base video nobody can start any more never holds Next.
+            if is_base && !self.base_video_can_start(slide, obj) {
+                return false;
+            }
+            // Empty timing windows or windows starting past the timeline end never hold Next.
+            if obj
+                .timing
+                .end_ms
+                .is_some_and(|end| end <= obj.timing.start_ms)
+                || obj.timing.start_ms > duration_ms
+            {
+                return false;
+            }
+            // A passed timing window or finished exit releases Next only when
+            // the learner cannot seek back to the video.
+            if !can_seek_back {
+                if obj.timing.end_ms.is_some_and(|end| clock_ms >= end) {
+                    return false;
+                }
+                let end_ms = obj.timing.end_ms.unwrap_or(duration_ms);
+                if obj.exit.is_some() && (clock_ms >= end_ms || clock_ms >= duration_ms) {
+                    return false;
+                }
+                if let Some((group, group_layer)) = slide.group_of_object(&obj.id)
+                    && run::group_finished_exit(slide, group, group_layer, clock_ms, duration_ms)
+                {
+                    return false;
+                }
+            }
+            true
+        };
+        let on_base = slide.objects.iter().find(|obj| {
+            holds(
+                obj,
+                self.st.base.ms,
+                slide.duration_ms,
+                true,
+                base_can_seek_back,
+            )
+        });
+        if on_base.is_some() {
+            return on_base;
+        }
+        for lid in &self.st.visible_layers {
+            let Some(layer) = slide.layer(lid) else {
+                continue;
+            };
+            let clock_ms = self.st.layer_clocks.get(lid).map_or(0, |c| c.ms);
+            let layer_can_seek_back = self.can_seek_back_to_timeline(slide, Some(lid.as_str()));
+            let on_layer = layer
+                .objects
+                .iter()
+                .find(|obj| holds(obj, clock_ms, layer.duration_ms, false, layer_can_seek_back));
+            if on_layer.is_some() {
+                return on_layer;
             }
         }
+        None
     }
 
     /// Whether a swipe to the next slide works right now: the course has

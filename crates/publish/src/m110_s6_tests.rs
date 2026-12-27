@@ -188,7 +188,10 @@ fn m110_s6_progress_saved_before_resumes_the_same_on_the_smaller_course() {
     assert!(!state.answers.is_empty(), "{state:?}");
     let saved = encode_suspend(&old, &state);
     let (on_old, _) = decode_suspend_report(&old, &saved).expect("same build");
-    let (on_new, report) = decode_suspend_report(&new, &saved).expect("new build");
+    let (mut on_new, report) = decode_suspend_report(&new, &saved).expect("new build");
+    // Only the marker of where the data came from may differ.
+    assert!(on_new.suspend_imported && !on_old.suspend_imported);
+    on_new.suspend_imported = false;
     assert_eq!(on_new, on_old);
     assert_eq!(on_new.slide, state.slide);
     assert_eq!(on_new.answers, state.answers);

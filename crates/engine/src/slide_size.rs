@@ -469,9 +469,6 @@ fn scale_object(o: &mut Object, m: Map) {
         ObjectKind::Timer { style, .. } => {
             scale_text_style(style, m);
         }
-        ObjectKind::Chart { chart } => {
-            scale_text_style(&mut chart.style, m);
-        }
         ObjectKind::Marker {
             runs,
             paragraphs,
@@ -532,6 +529,12 @@ fn scale_object(o: &mut Object, m: Map) {
             if let Some(outline) = borders.inner.as_mut() {
                 scale_outline(outline, m);
             }
+        }
+        ObjectKind::Chart {
+            text_size: Some(size),
+            ..
+        } => {
+            *size = clamp_len(m.len(*size), 1.0, MAX_TEXT_SIZE);
         }
         ObjectKind::ScrollPanel { content_height, .. } => {
             *content_height =

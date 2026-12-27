@@ -4,8 +4,7 @@
 
 use std::cell::LazyCell;
 
-use super::CHART_MAX_SERIES;
-use crate::{ALL_THEME_COLOR_SLOTS, Color, Theme, ThemeColorSlot};
+use crate::{ALL_THEME_COLOR_SLOTS, CHART_MAX_SERIES, Color, Theme, ThemeColorSlot};
 
 /// The distance the palette asks for between any two colours, in OKLab, in normal
 /// sight and in simulated red, green and blue blindness.

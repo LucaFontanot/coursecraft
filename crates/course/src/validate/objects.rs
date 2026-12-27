@@ -50,6 +50,20 @@ pub(super) fn check_font_size(cx: &mut Ctx<'_>, path: &str, size: f32) {
     }
 }
 
+fn check_chart_bound(cx: &mut Ctx<'_>, field: &str, value: Option<f64>) {
+    let Some(v) = value else {
+        return;
+    };
+    if !v.is_finite() {
+        cx.err_at(field, format!("chart {field} must be finite"));
+    } else if v.abs() > crate::CHART_MAX_AXIS_BOUND {
+        cx.err_at(
+            field,
+            format!("chart {field} must be between -1e15 and 1e15"),
+        );
+    }
+}
+
 fn check_text_runs(
     course: &Course,
     cx: &mut Ctx<'_>,
@@ -828,107 +842,6 @@ fn check_table_cell(
     }
     if !cx.should_stop() {
         check_paragraphs(cx, &cell.paragraphs);
-    }
-}
-
-/// A chart's data and look. Numbers too large to draw are errors; what the
-/// learner would not see (extra pie series, negative slices, a legend without room)
-/// is a warning.
-fn check_chart(
-    course: &Course,
-    cx: &mut Ctx<'_>,
-    id: &str,
-    chart: &crate::Chart,
-    frame: &crate::Rect,
-) {
-    if chart.categories.is_empty() || chart.categories.len() > crate::CHART_MAX_CATEGORIES {
-        cx.err_at(
-            "categories",
-            format!(
-                "a chart needs 1..={} categories",
-                crate::CHART_MAX_CATEGORIES
-            ),
-        );
-    }
-    if chart.series.is_empty() || chart.series.len() > crate::CHART_MAX_SERIES {
-        cx.err_at(
-            "series",
-            format!("a chart needs 1..={} series", crate::CHART_MAX_SERIES),
-        );
-    }
-    let too_long = |text: &str| text.chars().nth(crate::CHART_MAX_LABEL_CHARS).is_some();
-    let length = format!(
-        "chart text may have at most {} characters",
-        crate::CHART_MAX_LABEL_CHARS
-    );
-    if too_long(&chart.title) {
-        cx.err_at("title", length.clone());
-    }
-    if chart.categories.iter().any(|text| too_long(text)) {
-        cx.err_at("categories", length.clone());
-    }
-    for (index, series) in chart.series.iter().enumerate() {
-        if cx.should_stop() {
-            return;
-        }
-        cx.with_field_index("series", index, |cx| {
-            if too_long(&series.name) {
-                cx.err_at("name", length.clone());
-            }
-            if series.values.len() > chart.categories.len() {
-                cx.err_at(
-                    "values",
-                    "a series has more values than the chart has categories",
-                );
-            }
-            if series
-                .values
-                .iter()
-                .flatten()
-                .any(|v| !v.is_finite() || v.abs() > crate::CHART_MAX_VALUE)
-            {
-                cx.err_at(
-                    "values",
-                    "chart values must be finite and within a million billion of zero",
-                );
-            }
-            if let Some(color) = &series.color
-                && !color.is_valid()
-            {
-                cx.err_at(
-                    "color",
-                    format!("color {:?} is not #RRGGBB or #RRGGBBAA", color.0),
-                );
-            }
-        });
-    }
-    if !chart.style.color.is_valid() {
-        cx.err_at(
-            "style/color",
-            format!(
-                "color {:?} is not #RRGGBB or #RRGGBBAA",
-                chart.style.color.0
-            ),
-        );
-    }
-    check_font_size(cx, "style/size", chart.style.size);
-    check_font_name(course, cx, &chart.style.font, "style/font");
-    check_insets(cx, chart.style.insets.as_ref());
-    check_text_style_extras(cx, "style", &chart.style);
-    if chart.legend_may_overflow(frame.w, frame.h) {
-        cx.warn(format!(
-            "Chart {id:?} may have no room for its whole legend. Make the chart larger, its text smaller or its names shorter."
-        ));
-    }
-    if chart.pie_ignores_negatives() {
-        cx.warn(format!(
-            "Pie chart {id:?} leaves out its negative numbers. Use a column or bar chart to show them."
-        ));
-    }
-    if chart.chart == crate::ChartType::Pie && chart.series.len() > 1 {
-        cx.warn(format!(
-            "Pie chart {id:?} shows only its first series. Use a column, bar or line chart to show the others."
-        ));
     }
 }
 
@@ -2491,8 +2404,213 @@ fn check_object_kind(course: &Course, cx: &mut Ctx<'_>, o: &Object, timeline_ms:
                 );
             }
         }
-        ObjectKind::Chart { chart } => {
-            cx.with_field("kind", |cx| check_chart(course, cx, &o.id, chart, &o.frame));
+        ObjectKind::Chart {
+            chart_kind,
+            title,
+            categories,
+            series,
+            category_axis_title,
+            value_axis_title,
+            prefix,
+            suffix,
+            min,
+            max,
+            font,
+            text_size,
+            text_color,
+            background,
+            ..
+        } => {
+            cx.with_field("kind", |cx| {
+                if categories.is_empty() || categories.len() > crate::CHART_MAX_CATEGORIES {
+                    cx.err_at(
+                        "categories",
+                        format!(
+                            "a chart needs 1..={} categories",
+                            crate::CHART_MAX_CATEGORIES
+                        ),
+                    );
+                }
+                for (i, label) in categories
+                    .iter()
+                    .enumerate()
+                    .take(crate::CHART_MAX_CATEGORIES)
+                {
+                    if cx.should_stop() {
+                        return;
+                    }
+                    if label.len() > crate::CHART_MAX_LABEL_BYTES {
+                        cx.with_field_index("categories", i, |cx| {
+                            cx.err(format!(
+                                "category label exceeds {} bytes",
+                                crate::CHART_MAX_LABEL_BYTES
+                            ));
+                        });
+                    }
+                }
+                if series.is_empty() || series.len() > crate::CHART_MAX_SERIES {
+                    cx.err_at(
+                        "series",
+                        format!("a chart needs 1..={} series", crate::CHART_MAX_SERIES),
+                    );
+                }
+                for (si, item) in series.iter().enumerate().take(crate::CHART_MAX_SERIES) {
+                    if cx.should_stop() {
+                        return;
+                    }
+                    cx.with_field_index("series", si, |cx| {
+                        if item.name.len() > crate::CHART_MAX_LABEL_BYTES {
+                            cx.err_at(
+                                "name",
+                                format!(
+                                    "series name exceeds {} bytes",
+                                    crate::CHART_MAX_LABEL_BYTES
+                                ),
+                            );
+                        }
+                        if !item.color.is_valid() {
+                            cx.err_at(
+                                "color",
+                                format!("color {:?} is not #RRGGBB or #RRGGBBAA", item.color.0),
+                            );
+                        }
+                        if item.values.len() != categories.len() {
+                            cx.err_at(
+                                "values",
+                                format!(
+                                    "series has {} values but chart has {} categories",
+                                    item.values.len(),
+                                    categories.len()
+                                ),
+                            );
+                        }
+                        for (vi, value) in item
+                            .values
+                            .iter()
+                            .enumerate()
+                            .take(crate::CHART_MAX_CATEGORIES)
+                        {
+                            if cx.should_stop() {
+                                return;
+                            }
+                            if let Some(v) = value
+                                && !v.is_finite()
+                            {
+                                cx.with_field_index("values", vi, |cx| {
+                                    cx.err("chart value must be finite");
+                                });
+                            }
+                        }
+                        if item.point_colors.len() > categories.len() {
+                            cx.err_at(
+                                "point_colors",
+                                format!(
+                                    "series has {} slice colors but chart has {} categories",
+                                    item.point_colors.len(),
+                                    categories.len()
+                                ),
+                            );
+                        }
+                        for (pi, pc) in item
+                            .point_colors
+                            .iter()
+                            .enumerate()
+                            .take(crate::CHART_MAX_CATEGORIES)
+                        {
+                            if cx.should_stop() {
+                                return;
+                            }
+                            if !pc.is_valid() {
+                                cx.with_field_index("point_colors", pi, |cx| {
+                                    cx.err(format!("color {:?} is not #RRGGBB or #RRGGBBAA", pc.0));
+                                });
+                            }
+                        }
+                    });
+                }
+                for (field, opt_text) in [
+                    ("title", title.as_deref()),
+                    ("category_axis_title", category_axis_title.as_deref()),
+                    ("value_axis_title", value_axis_title.as_deref()),
+                ] {
+                    if let Some(s) = opt_text
+                        && s.len() > crate::CHART_MAX_LABEL_BYTES
+                    {
+                        cx.err_at(
+                            field,
+                            format!("{field} exceeds {} bytes", crate::CHART_MAX_LABEL_BYTES),
+                        );
+                    }
+                }
+                for (field, opt_affix) in
+                    [("prefix", prefix.as_deref()), ("suffix", suffix.as_deref())]
+                {
+                    if let Some(s) = opt_affix
+                        && s.chars().count() > crate::CHART_MAX_AFFIX_CHARS
+                    {
+                        cx.err_at(
+                            field,
+                            format!(
+                                "{field} exceeds {} characters",
+                                crate::CHART_MAX_AFFIX_CHARS
+                            ),
+                        );
+                    }
+                }
+                check_chart_bound(cx, "min", *min);
+                check_chart_bound(cx, "max", *max);
+                if let (Some(lo), Some(hi)) = (min, max)
+                    && lo.is_finite()
+                    && hi.is_finite()
+                    && lo >= hi
+                {
+                    cx.err_at("max", "chart max must be greater than min");
+                }
+                if let Some(size) = text_size {
+                    check_font_size(cx, "text_size", *size);
+                }
+                if let Some(c) = text_color
+                    && !c.is_valid()
+                {
+                    cx.err_at(
+                        "text_color",
+                        format!("color {:?} is not #RRGGBB or #RRGGBBAA", c.0),
+                    );
+                }
+                if let Some(c) = background
+                    && !c.is_valid()
+                {
+                    cx.err_at(
+                        "background",
+                        format!("color {:?} is not #RRGGBB or #RRGGBBAA", c.0),
+                    );
+                }
+                if let Some(f) = font {
+                    check_font_name(course, cx, f, "font");
+                }
+                if matches!(
+                    chart_kind,
+                    crate::ChartKind::Column
+                        | crate::ChartKind::ColumnStacked
+                        | crate::ChartKind::Bar
+                        | crate::ChartKind::BarStacked
+                ) && (min.is_some_and(|v| v.is_finite() && v > 0.0)
+                    || max.is_some_and(|v| v.is_finite() && v < 0.0))
+                {
+                    cx.warn("Bars that do not start at zero can mislead.");
+                }
+                if chart_kind.is_pie_like() {
+                    if series
+                        .first()
+                        .is_some_and(|s| s.values.iter().any(|v| matches!(v, Some(n) if *n < 0.0)))
+                    {
+                        cx.warn("Pie and doughnut charts ignore negative values.");
+                    }
+                    if series.len() > 1 {
+                        cx.warn("Pie and doughnut charts plot only the first series.");
+                    }
+                }
+            });
         }
         ObjectKind::Spotlight { .. } => check_spotlight_kind(cx, &o.kind),
         ObjectKind::Hotspot { shape, points, .. } => {

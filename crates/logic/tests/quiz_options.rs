@@ -1110,8 +1110,8 @@ fn a_kept_quiz_keeps_its_ended_time_its_typed_answer_and_its_waiting_result() {
         again_buttons(value);
         value["variables"] = json!([{ "name": "typed", "value": "" },
             { "name": "done", "value": false }]);
-        value["tracking"] = json!({ "rule": "all", "quiz": { "slide": "r1" },
-            "variable": "done" });
+        value["tracking"] = json!({ "mode": "all", "quiz": { "slide": "r1" },
+            "variable": { "compare": { "variable": "done", "op": "eq", "value": true } } });
         value["quizzes"][0]["settings"] =
             json!({ "passing_percent": 50, "attempts": 1, "time_limit_s": 60 });
         let slide = &mut value["scenes"][0]["slides"][1];
@@ -1136,12 +1136,12 @@ fn a_kept_quiz_keeps_its_ended_time_its_typed_answer_and_its_waiting_result() {
         scores(&effects),
         [(10, 20, 50, CompletionStatus::Incomplete)]
     );
-    let waiting = player.state().tracking_reports.quiz;
+    let waiting = player.state().held_quiz;
     assert!(waiting.is_some());
     go(&mut player, "intro");
     click(&mut player, "restart_course");
     for mut player in [saved_and_resumed(&course, player.state()), player] {
-        assert_eq!(player.state().tracking_reports.quiz, waiting);
+        assert_eq!(player.state().held_quiz, waiting);
         assert_eq!(player.value("typed"), Some(Value::Text("rust".into())));
         assert!(player.state().quiz_clocks["first"].expired);
         go(&mut player, "q2");
@@ -1394,4 +1394,106 @@ fn a_printed_result_gives_no_answer_away_that_can_still_be_given() {
     assert_eq!(right(&player, 1), None, "the review leaves the slide out");
     answer(&mut player, "q1", "wrong");
     assert_eq!(right(&player, 0).as_deref(), Some("A"));
+}
+
+/// The completion rule `all`: the quiz of `slide`, and the variable `done`.
+fn all_rules(value: &mut Json, slide: &str) {
+    value["variables"] = json!([{ "name": "done", "value": false }]);
+    value["tracking"] = json!({ "mode": "all", "quiz": { "slide": slide },
+        "variable": { "compare": { "variable": "done", "op": "eq", "value": true } } });
+}
+
+fn done(player: &mut Player<'_>) -> Vec<Effect> {
+    player.handle(&Input::SetVariable {
+        variable: "done".into(),
+        value: Value::Bool(true),
+    })
+}
+
+fn completions(effects: &[Effect]) -> Vec<CompletionStatus> {
+    effects
+        .iter()
+        .filter_map(|effect| match effect {
+            Effect::Completion { status } => Some(*status),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn only_the_quiz_that_reports_is_held_under_all_rules() {
+    let course = course(|value| {
+        two_quizzes(value);
+        all_rules(value, "r2");
+    });
+    let mut player = started(&course);
+    answer(&mut player, "q1", "wrong");
+    let effects = go(&mut player, "r1");
+    assert!(scores(&effects).is_empty() && completions(&effects).is_empty());
+    assert!(player.state().held_quiz.is_none());
+    answer(&mut player, "q3", "right");
+    let effects = go(&mut player, "r2");
+    assert_eq!(
+        scores(&effects),
+        [(10, 10, 100, CompletionStatus::Incomplete)]
+    );
+    assert!(completions(&effects).is_empty());
+    // The first quiz submitted again leaves the held result of the second alone.
+    go(&mut player, "r1");
+    for mut player in [saved_and_resumed(&course, player.state()), player] {
+        let effects = done(&mut player);
+        assert_eq!(scores(&effects), [(10, 10, 100, CompletionStatus::Passed)]);
+        assert_eq!(completions(&effects), [CompletionStatus::Passed]);
+        let effects = go(&mut player, "r2");
+        assert_eq!(completions(&effects), [CompletionStatus::Passed]);
+    }
+}
+
+#[test]
+fn a_quiz_out_of_time_completes_a_course_that_now_asks_for_all_rules() {
+    let quizzes = |value: &mut Json| {
+        two_quizzes(value);
+        value["quizzes"][0]["settings"] = json!({ "passing_percent": 50, "time_limit_s": 60 });
+    };
+    let old = course(|value| {
+        quizzes(value);
+        value["variables"] = json!([{ "name": "done", "value": false }]);
+    });
+    let mut player = started(&old);
+    answer(&mut player, "q1", "right");
+    tick(&mut player, 60_000);
+    assert_eq!(current(&player), "r1");
+    let text = encode_suspend(&old, player.state());
+    let new = course(|value| {
+        quizzes(value);
+        all_rules(value, "r1");
+        value["scenes"][0]["slides"][3]["triggers"]
+            .as_array_mut()
+            .expect("triggers")
+            .retain(|trigger| trigger["action"]["action"] != "submit_results");
+    });
+    let state = decode_suspend(&new, &text).expect("state");
+    let mut player = Player::resume(&new, state).expect("resume");
+    let mut effects = player.handle(&Input::Start);
+    effects.extend(done(&mut player));
+    // Whatever closed it, the learner is not left without a result.
+    assert_eq!(completions(&effects), [CompletionStatus::Passed]);
+    assert_eq!(scores(&effects), [(10, 20, 50, CompletionStatus::Passed)]);
+    assert!(completions(&done(&mut player)).is_empty());
+}
+
+#[test]
+fn the_last_attempt_that_failed_is_reported_once_the_other_rules_are_met() {
+    let course = course(|value| {
+        two_quizzes(value);
+        all_rules(value, "r2");
+        value["quizzes"][1]["settings"] = json!({ "passing_percent": 50, "attempts": 1 });
+    });
+    let mut player = started(&course);
+    answer(&mut player, "q3", "wrong");
+    go(&mut player, "r2");
+    click(&mut player, "retry_quiz");
+    let mut player = saved_and_resumed(&course, player.state());
+    player.handle(&Input::Start);
+    assert_eq!(completions(&done(&mut player)), [CompletionStatus::Failed]);
 }

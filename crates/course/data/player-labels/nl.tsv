@@ -15,6 +15,7 @@ outlineTooltip	Overzicht (M)
 previousTooltip	Vorige (←)
 nextTooltip	Volgende (→)
 nextLockedTooltip	Rond deze dia af om door te gaan
+nextLockedVideosTooltip	Bekijk alle video's op deze dia om door te gaan
 submit	Indienen
 submitTooltip	Je antwoord indienen
 locked	vergrendeld
@@ -133,6 +134,20 @@ image	Afbeelding
 shape	Vorm
 button	Knop
 table	Tabel
+chart	Grafiek
+chartCategory	Categorie
+chartShare	Aandeel
+chartSharePercent	Aandeel (%)
+chartNoData	Geen gegevens
+chartNoPositiveData	Geen positieve waarden
+chartKindColumn	Kolommen
+chartKindColumnStacked	Gestapelde kolommen
+chartKindBar	Staven
+chartKindBarStacked	Gestapelde staven
+chartKindLine	Lijn
+chartKindPie	Cirkel
+chartKindDoughnut	Ring
+chartSummary	Grafiek: {kind}, reeksen: {series}, categorieën: {categories}
 textField	Tekstveld
 slider	Schuifregelaar
 checkbox	Selectievakje

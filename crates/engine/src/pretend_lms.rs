@@ -4,7 +4,7 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use coursecraft_course::Course;
+use coursecraft_course::{CompletionStatus, Course, LmsStatus, TrackingMode};
 use coursecraft_lms::strict_adapters::{
     StrictScorm12Adapter, StrictScorm2004Adapter, dispatch_lrs_request, lrs_method_str,
 };
@@ -12,7 +12,9 @@ use coursecraft_lms::{
     LmsBridge, LrsApi, LrsRequest, LrsResponse, PROGRESS_INTERVAL_MS, SUSPEND_LIMIT,
     SUSPEND_LIMIT_2004, StartPlan, XapiBridge,
 };
-use coursecraft_logic::{Effect, Player, PlayerState, decode_suspend, encode_suspend};
+use coursecraft_logic::{
+    Effect, Player, PlayerState, QuizRuleStatus, TrackingRuleStatus, decode_suspend, encode_suspend,
+};
 use coursecraft_scorm::Standard;
 use coursecraft_strict_lms::{
     Flavor as StrictFlavor, LaunchSpec, Scorm12Config, Scorm2004Config, StrictLrs, StrictScorm12,
@@ -111,6 +113,23 @@ pub struct ResumeCheckResult {
     pub detail: String,
 }
 
+/// Status of one enabled completion rule for UI display and reports.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct RuleStatusItem {
+    /// `"slides_viewed"`, `"quiz"`, or `"variable"`.
+    pub kind: &'static str,
+    pub met: bool,
+    pub detail: String,
+}
+
+/// Serializable view of course-level completion rule progress.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize)]
+pub struct TrackingProgressView {
+    /// `"any"` or `"all"`.
+    pub mode: String,
+    pub rules: Vec<RuleStatusItem>,
+}
+
 /// Read-only status snapshot of the simulated LMS/LRS session.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct LmsStatusSnapshot {
@@ -122,6 +141,7 @@ pub struct LmsStatusSnapshot {
     pub suspend_len: usize,
     pub suspend_limit: usize,
     pub suspend_overflow: bool,
+    pub tracking_status: TrackingProgressView,
     pub interactions: Vec<ReportedInteraction>,
     pub violations: Vec<LmsViolationView>,
     pub raw_calls: Vec<RawLmsCall>,
@@ -227,6 +247,7 @@ pub struct PretendLmsSession {
     suspend_overflow: bool,
     peak_suspend_len: usize,
     last_location: String,
+    tracking_status: TrackingProgressView,
     synthetic_now_ms: u64,
     uuid_seq: Rc<Cell<u32>>,
     launch_seq: u32,
@@ -243,11 +264,15 @@ impl PretendLmsSession {
         let mut bridge_warnings = Vec::new();
         let backend = match standard {
             LmsTestStandard::Scorm12 => {
+                let lms_status = course
+                    .editor
+                    .last_publish
+                    .as_ref()
+                    .map_or(LmsStatus::Auto, |p| p.lms_status);
                 let config = Scorm12Config {
                     mastery_score: course
-                        .reporting_quiz()
-                        .and_then(|q| q.package_percent())
-                        .map(|percent| f64::from(percent.min(100))),
+                        .scorm12_mastery_score(lms_status)
+                        .map(|p| f64::from(p.min(100))),
                     clear_on_normal_exit: false,
                     ..Scorm12Config::default()
                 };
@@ -260,10 +285,7 @@ impl PretendLmsSession {
             }
             LmsTestStandard::Scorm2004 => {
                 let config = Scorm2004Config {
-                    scaled_passing_score: course
-                        .reporting_quiz()
-                        .and_then(|q| q.package_percent())
-                        .map(|percent| f64::from(percent.min(100)) / 100.0),
+                    scaled_passing_score: None,
                     clear_on_normal_exit: false,
                     ..Scorm2004Config::default()
                 };
@@ -332,6 +354,7 @@ impl PretendLmsSession {
             }
         };
 
+        let tracking_status = initial_tracking_view(course);
         Self {
             standard,
             backend,
@@ -339,6 +362,7 @@ impl PretendLmsSession {
             suspend_overflow: false,
             peak_suspend_len: 0,
             last_location: String::new(),
+            tracking_status,
             synthetic_now_ms: 100,
             uuid_seq,
             launch_seq: 1,
@@ -358,6 +382,7 @@ impl PretendLmsSession {
                 self.last_location = slide.clone();
             }
         }
+        self.tracking_status = tracking_progress_view(player.tracking_status());
         let encoded_len = encode_suspend(course, player.state()).len();
         self.peak_suspend_len = self.peak_suspend_len.max(encoded_len);
         if encoded_len > self.standard.suspend_limit() {
@@ -425,6 +450,8 @@ impl PretendLmsSession {
             .unwrap_or_default();
         let expected_vars = player.state().variables.clone();
         let expected_answers = player.state().answers.clone();
+        let expected_held_quiz = player.state().held_quiz;
+        let expected_all_reported = player.state().all_tracking_reported;
 
         // Resolving an already resolved course borrows it, so this costs nothing in the preview.
         let course = &*course.for_play();
@@ -441,14 +468,22 @@ impl PretendLmsSession {
             .map(|s| s.id.clone())
             .unwrap_or_default();
         self.last_location = restored_slide.clone();
+        self.tracking_status = tracking_progress_view(resumed_player.tracking_status());
         let variables_match = resumed_player.state().variables == expected_vars;
         let answers_match = resumed_player.state().answers == expected_answers;
-        let ok = restored_slide == expected_slide && variables_match && answers_match;
+        let held_quiz_match = resumed_player.state().held_quiz == expected_held_quiz;
+        let all_reported_match =
+            resumed_player.state().all_tracking_reported == expected_all_reported;
+        let ok = restored_slide == expected_slide
+            && variables_match
+            && answers_match
+            && held_quiz_match
+            && all_reported_match;
         let detail = if ok {
             format!("Resumed on slide {restored_slide} with matching variables and answers.")
         } else {
             format!(
-                "Expected slide '{expected_slide}', got '{restored_slide}' (variables match: {variables_match}, answers match: {answers_match})."
+                "Expected slide '{expected_slide}', got '{restored_slide}' (variables match: {variables_match}, answers match: {answers_match}, held quiz match: {held_quiz_match}, all reported match: {all_reported_match})."
             )
         };
 
@@ -595,6 +630,7 @@ impl PretendLmsSession {
             suspend_len,
             suspend_limit,
             suspend_overflow: self.suspend_overflow || suspend_len > suspend_limit,
+            tracking_status: self.tracking_status.clone(),
             interactions,
             violations,
             raw_calls,
@@ -646,6 +682,7 @@ impl PretendLmsSession {
             suspend_len,
             suspend_limit,
             suspend_overflow: self.suspend_overflow || suspend_len > suspend_limit,
+            tracking_status: self.tracking_status.clone(),
             interactions,
             violations,
             raw_calls,
@@ -736,6 +773,7 @@ impl PretendLmsSession {
             suspend_len,
             suspend_limit,
             suspend_overflow: self.suspend_overflow || suspend_len > suspend_limit,
+            tracking_status: self.tracking_status.clone(),
             interactions,
             violations,
             raw_calls,
@@ -751,38 +789,90 @@ fn default_actor() -> Value {
     })
 }
 
+fn initial_tracking_view(course: &Course) -> TrackingProgressView {
+    let play = course.for_play();
+    Player::new(&play).map_or_else(
+        |_| {
+            let mode = match course.tracking.mode {
+                TrackingMode::Any => "any",
+                TrackingMode::All => "all",
+            }
+            .to_owned();
+            TrackingProgressView {
+                mode,
+                rules: Vec::new(),
+            }
+        },
+        |player| tracking_progress_view(player.tracking_status()),
+    )
+}
+
+fn tracking_progress_view(status: TrackingRuleStatus) -> TrackingProgressView {
+    let mode = match status.mode {
+        TrackingMode::Any => "any",
+        TrackingMode::All => "all",
+    }
+    .to_owned();
+    let mut rules = Vec::new();
+    if let Some((visited, required, met)) = status.slides_viewed {
+        if status.slides_viewed_excluded {
+            rules.push(RuleStatusItem {
+                kind: "slides_viewed",
+                met: false,
+                detail: "not counted in this preview".to_owned(),
+            });
+        } else {
+            rules.push(RuleStatusItem {
+                kind: "slides_viewed",
+                met,
+                detail: format!("{visited}/{required} slides"),
+            });
+        }
+    }
+    if let Some(quiz) = status.quiz {
+        let (met, detail) = match quiz {
+            QuizRuleStatus::Pending => (false, "pending".to_owned()),
+            QuizRuleStatus::Held(s) => (true, format!("held ({})", completion_label(s))),
+            QuizRuleStatus::Reported(s) => (true, format!("reported ({})", completion_label(s))),
+        };
+        rules.push(RuleStatusItem {
+            kind: "quiz",
+            met,
+            detail,
+        });
+    }
+    if let Some(met) = status.variable {
+        rules.push(RuleStatusItem {
+            kind: "variable",
+            met,
+            detail: if met { "met" } else { "not met" }.to_owned(),
+        });
+    }
+    TrackingProgressView { mode, rules }
+}
+
+fn completion_label(status: CompletionStatus) -> &'static str {
+    match status {
+        CompletionStatus::Passed => "passed",
+        CompletionStatus::Failed => "failed",
+        CompletionStatus::Completed => "completed",
+        CompletionStatus::Incomplete => "incomplete",
+    }
+}
+
 fn cmi5_move_on_and_mastery(course: &Course) -> (&'static str, Option<f64>) {
-    let quiz_mastery = || {
-        course
-            .reporting_quiz()
-            .and_then(|q| q.package_percent())
-            .map(|percent| f64::from(percent.min(100)) / 100.0)
-    };
-    if course.tracking.is_default() {
-        let mastery = quiz_mastery();
-        let move_on = if course.reporting_quiz().is_some() {
+    let (raw_move_on, mastery_pct) = course.cmi5_move_on_and_mastery();
+    let mastery = mastery_pct.map(|p| f64::from(p.min(100)) / 100.0);
+    let move_on = if raw_move_on == "Auto" {
+        if mastery.is_some() {
             "Passed"
         } else {
             "Completed"
-        };
-        return (move_on, mastery);
-    }
-    let either = course.tracking.completes_without_score() && !course.tracking.holds_quiz_result();
-    match (either, &course.tracking.quiz) {
-        (true, None) => ("Completed", None),
-        (false, Some(_)) if course.reporting_quiz().is_some() => ("Passed", quiz_mastery()),
-        (false, Some(_)) => ("Completed", None),
-        (true, Some(_)) => ("CompletedOrPassed", quiz_mastery()),
-        (false, None) => {
-            let mastery = quiz_mastery();
-            let move_on = if course.reporting_quiz().is_some() {
-                "Passed"
-            } else {
-                "Completed"
-            };
-            (move_on, mastery)
         }
-    }
+    } else {
+        raw_move_on
+    };
+    (move_on, mastery)
 }
 
 fn start_lrs_bridge(

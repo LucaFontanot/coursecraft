@@ -777,7 +777,13 @@ pub(super) fn show_slide_tab(
             let Some(slide) = editor.session.course.slide(&slide_id) else {
                 return;
             };
-            show_slide_player_chrome_controls(slide, ui, &bool_names, actions_to_run);
+            show_slide_player_chrome_controls(
+                &editor.session.course,
+                slide,
+                ui,
+                &bool_names,
+                actions_to_run,
+            );
             show_slide_swipe_controls(slide, ui, actions_to_run);
             super::slide_navigation::show_slide_navigation_rules(
                 slide,
@@ -1206,6 +1212,7 @@ fn show_slide_background_controls(
 }
 
 fn show_slide_player_chrome_controls(
+    course: &coursecraft_course::Course,
     slide: &coursecraft_course::Slide,
     ui: &mut Ui,
     bool_names: &[String],
@@ -1231,6 +1238,72 @@ fn show_slide_player_chrome_controls(
             ));
         }
     });
+    if slide
+        .player
+        .as_ref()
+        .and_then(|overrides| overrides.next_requires.as_ref())
+        == Some(&coursecraft_course::NextRequirement::VideosWatched)
+    {
+        let p = coursecraft_render::palette(ui.ctx());
+        let mut video_count = 0usize;
+        let mut has_web_video = false;
+        for gv in course.guard_videos_for_slide(slide) {
+            match &gv.object.kind {
+                coursecraft_course::ObjectKind::Video { .. } => {
+                    video_count += 1;
+                }
+                coursecraft_course::ObjectKind::Web {
+                    source: coursecraft_course::WebSource::Url { url },
+                    ..
+                } if coursecraft_course::video_host(url).is_some() => {
+                    has_web_video = true;
+                }
+                _ => {}
+            }
+        }
+        let small_lh = coursecraft_render::ui_line_height(ui.ctx(), coursecraft_render::SIZE_SMALL);
+        if has_web_video {
+            ui.add(
+                egui::Label::new(
+                    RichText::new(crate::tl!(
+                        "Web videos (YouTube or Vimeo) cannot be tracked by When videos are watched and will not hold Next."
+                    ))
+                    .size(coursecraft_render::SIZE_SMALL)
+                    .color(p.warning)
+                    .line_height(small_lh),
+                )
+                .wrap(),
+            );
+        }
+        if video_count == 0 {
+            ui.add(
+                egui::Label::new(
+                    RichText::new(crate::tl!(
+                        "This slide requires videos to be watched before Next, but has no video objects; Next will be unlocked immediately."
+                    ))
+                    .size(coursecraft_render::SIZE_SMALL)
+                    .color(p.warning)
+                    .line_height(small_lh),
+                )
+                .wrap(),
+            );
+        }
+        if course.player_for(slide).menu_available()
+            && course.player.navigation == coursecraft_course::NavMode::Free
+        {
+            ui.add(
+                egui::Label::new(
+                    RichText::new(crate::tl!(
+                        "Learners can still pick another slide in the menu. Set navigation to Restricted to prevent this."
+                    ))
+                    .size(coursecraft_render::SIZE_SMALL)
+                    .color(p.text_secondary)
+                    .line_height(small_lh),
+                )
+                .wrap(),
+            );
+        }
+    }
     let overrides = slide.player.clone().unwrap_or_default();
     ui.label(RichText::new(crate::tl!("Player on this slide")).strong());
     for (key, label, value, on_label, off_label) in [

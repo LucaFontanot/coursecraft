@@ -47,6 +47,8 @@ mod m110_s10_tests;
 #[cfg(test)]
 mod m110_s6_tests;
 #[cfg(test)]
+mod m112_s10_tests;
+#[cfg(test)]
 mod render_layer_tests;
 #[cfg(test)]
 mod tests;
@@ -2008,13 +2010,12 @@ fn build_manifest_xml(course: &Path) -> Res<String> {
     files.sort();
     files.dedup();
 
-    let mastery_score = if c.tracking.completes_without_score()
-        && (c.tracking.quiz.is_none() || c.tracking.holds_quiz_result())
-    {
-        None
-    } else {
-        c.reporting_quiz().and_then(|q| q.package_percent())
-    };
+    let lms_status = c
+        .editor
+        .last_publish
+        .as_ref()
+        .map_or(coursecraft_course::LmsStatus::Auto, |p| p.lms_status);
+    let mastery_score = c.scorm12_mastery_score(lms_status);
 
     let spec = coursecraft_scorm::ManifestSpec {
         identifier: format!("coursecraft.{}", c.id),
@@ -3129,6 +3130,7 @@ fn print_import_report(report: &coursecraft_format::xliff::ImportReport) {
         ("source changed", &report.source_changed),
         ("unknown id", &report.unknown_ids),
         ("placeholder mismatch", &report.placeholder_mismatch),
+        ("too long", &report.too_long),
         ("unsupported script", &report.unsupported_script),
     ] {
         if !ids.is_empty() {
@@ -3174,7 +3176,9 @@ fn run_import_xliff(
         println!("Language: {tag}. The main language stays as it was.");
     }
     print_import_report(&report);
-    let skipped = !report.source_changed.is_empty() || !report.placeholder_mismatch.is_empty();
+    let skipped = !report.source_changed.is_empty()
+        || !report.placeholder_mismatch.is_empty()
+        || !report.too_long.is_empty();
     Ok(if skipped {
         ExitCode::from(1)
     } else {

@@ -908,3 +908,95 @@ fn a_translation_file_names_the_language_the_slides_are_in() {
         assert!(file.contains(&format!("srcLang=\"{source}\"")), "{file}");
     }
 }
+
+fn chart_object(id: &str) -> serde_json::Value {
+    json!({
+        "id": id, "description": "One bar",
+        "frame": { "x": 0, "y": 0, "w": 320, "h": 180 },
+        "kind": {
+            "type": "chart", "chart_kind": "bar", "title": "Weight", "suffix": " lb",
+            "category_axis_title": "Town", "categories": ["North"],
+            "series": [{ "name": "Now", "values": [1], "color": "#2F6FEB" }]
+        }
+    })
+}
+
+#[test]
+fn a_chart_reads_in_the_language_shown() {
+    let mut c = course(json!({ "id": "s1", "title": "Hello", "objects": [chart_object("chart")] }));
+    let at = |field: &str| format!("slide/s1/object/chart/{field}");
+    for (field, text) in [
+        ("title", "Peso"),
+        ("suffix", " kg"),
+        ("category_axis_title", "Città"),
+        ("categories/0", "Nord"),
+        ("series/0/name", "Ora"),
+        ("description", "Una barra"),
+    ] {
+        assert_eq!(
+            coursecraft_course::language_part(&at(field)),
+            LanguagePart::Slides
+        );
+        set_translation(&mut c, "it", &at(field), Some(text)).unwrap();
+    }
+    let italian = course_in_language(&c, "it").unwrap();
+    let object = &italian.scenes[0].slides[0].objects[0];
+    let kind = serde_json::to_value(&object.kind).unwrap();
+    assert_eq!(kind["title"], "Peso");
+    assert_eq!(kind["suffix"], " kg");
+    assert_eq!(kind["category_axis_title"], "Città");
+    assert_eq!(kind["categories"][0], "Nord");
+    assert_eq!(kind["series"][0]["name"], "Ora");
+    assert_eq!(object.description.as_deref(), Some("Una barra"));
+
+    // Without the texts on slides, the chart stays in the main language.
+    c.languages[0].off = [LanguagePart::Slides].into();
+    let italian = course_in_language(&c, "it").unwrap();
+    assert_eq!(
+        italian.scenes[0].slides[0].objects[0].kind,
+        c.scenes[0].slides[0].objects[0].kind
+    );
+}
+
+/// A word a chart may not hold would make the course in that language invalid.
+#[test]
+fn a_chart_translation_past_the_limits_is_refused_and_never_shown() {
+    let mut c = course(json!({ "id": "s1", "title": "Hello", "objects": [chart_object("chart")] }));
+    c.components = serde_json::from_value(
+        json!([{ "id": "card", "title": "Card", "objects": [chart_object("inner")] }]),
+    )
+    .unwrap();
+    let suffix = "slide/s1/object/chart/suffix";
+    let inner = "component/card/object/inner/title";
+    for (id, text) in [(suffix, " kilograms"), (inner, &*"x".repeat(300))] {
+        let refused = set_translation(&mut c, "it", id, Some(text));
+        assert!(matches!(refused, Err(LanguageError::TooLong(_))), "{id}");
+    }
+
+    let xliff = crate::xliff::export_xliff(&c, "it").unwrap();
+    let xliff = xliff.replace(
+        " lb</source>",
+        " lb</source><target xml:space=\"preserve\"> kilograms</target>",
+    );
+    let doc = parse_xliff(xliff.as_bytes()).unwrap();
+    let report = import_language(&mut c, "it", &doc).unwrap();
+    assert!(
+        report.too_long.iter().any(|id| id == suffix),
+        "{:?}",
+        report.too_long
+    );
+
+    // One that is in the file all the same shows the main text.
+    let stored = Translation {
+        source: " lb".to_owned(),
+        text: " kilograms".to_owned(),
+    };
+    c.languages[0].texts.insert(suffix.to_owned(), stored);
+    let italian = course_in_language(&c, "it").unwrap();
+    assert_eq!(italian.first_error(), None);
+    let state = |id: &str| {
+        let texts = language_texts(&c, "it").unwrap();
+        texts.into_iter().find(|text| text.id == id).unwrap().state
+    };
+    assert_eq!(state(suffix), TextState::Broken);
+}

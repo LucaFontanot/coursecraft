@@ -133,28 +133,41 @@ fn xliff_exports_and_imports_chart_words() {
     let mut course = table_course();
     course.scenes[0].slides[0].objects[0].kind = serde_json::from_value(serde_json::json!({
         "type": "chart",
-        "chart": "column",
+        "chart_kind": "column",
         "title": "Visits",
         "categories": ["North", ""],
-        "series": [{ "name": "Now", "values": [1, 2] }]
+        "series": [{ "name": "Now", "values": [1, 2], "color": "#2F6FEB" }]
     }))
     .expect("chart");
+    course.scenes[0].slides[0].objects[0].description = Some("Two bars".to_owned());
     let doc = export_doc(&course, "fr");
     let ids: Vec<&str> = doc
         .units
         .iter()
         .filter_map(|unit| unit.id.strip_prefix("slide/s1/object/table1/"))
         .collect();
-    assert_eq!(ids, ["title", "chart/category/0", "chart/series/0"]);
+    assert_eq!(
+        ids,
+        ["title", "categories/0", "series/0/name", "description"]
+    );
 
     let (translated, report) = apply_xliff(&course, &pseudo_doc(&doc));
     assert_eq!(report.applied, doc.units.len());
-    let ObjectKind::Chart { chart } = &translated.scenes[0].slides[0].objects[0].kind else {
+    let object = &translated.scenes[0].slides[0].objects[0];
+    let ObjectKind::Chart {
+        title,
+        categories,
+        series,
+        ..
+    } = &object.kind
+    else {
         panic!("chart");
     };
-    assert_eq!(chart.title, "[xx]Visits[/xx]");
-    assert_eq!(chart.categories, ["[xx]North[/xx]", ""]);
-    assert_eq!(chart.series[0].name, "[xx]Now[/xx]");
+    assert_eq!(title.as_deref(), Some("[xx]Visits[/xx]"));
+    assert_eq!(categories, &["[xx]North[/xx]", ""]);
+    assert_eq!(series[0].name, "[xx]Now[/xx]");
+    // The description is a text of every object, a chart's too.
+    assert_eq!(object.description.as_deref(), Some("[xx]Two bars[/xx]"));
 }
 
 #[test]
@@ -1940,4 +1953,166 @@ fn a_component_is_translated_once_for_all_its_copies() {
     };
     assert_eq!(words(0), "Ciao");
     assert_eq!(words(1), "Mine");
+}
+
+#[test]
+fn m112_s5_chart_xliff_roundtrip() {
+    let course = Course::from_json(
+        &serde_json::json!({
+            "schema_version": 1,
+            "id": "chart-xliff",
+            "title": "Chart XLIFF",
+            "scenes": [{
+                "id": "sc1",
+                "title": "Scene",
+                "slides": [{
+                    "id": "s1",
+                    "title": "Slide",
+                    "objects": [{
+                        "id": "chart1",
+                        "kind": {
+                            "type": "chart",
+                            "chart_kind": "column",
+                            "title": "Quarterly Sales",
+                            "categories": ["Q1", "Q2"],
+                            "series": [
+                                { "name": "North", "values": [40.0, null], "color": "#2F6FEB" }
+                            ],
+                            "category_axis_title": "Quarter",
+                            "value_axis_title": "Units",
+                            "prefix": "$",
+                            "suffix": "k"
+                        },
+                        "frame": { "x": 100.0, "y": 100.0, "w": 600.0, "h": 360.0 }
+                    }]
+                }]
+            }]
+        })
+        .to_string(),
+    )
+    .expect("valid chart course");
+
+    let doc = export_doc(&course, "fr");
+    for id in [
+        "slide/s1/object/chart1/title",
+        "slide/s1/object/chart1/category_axis_title",
+        "slide/s1/object/chart1/value_axis_title",
+        "slide/s1/object/chart1/prefix",
+        "slide/s1/object/chart1/suffix",
+        "slide/s1/object/chart1/categories/0",
+        "slide/s1/object/chart1/categories/1",
+        "slide/s1/object/chart1/series/0/name",
+    ] {
+        assert!(
+            doc.units.iter().any(|u| u.id == id),
+            "missing xliff unit {id}"
+        );
+    }
+
+    let translated_doc = pseudo_doc(&doc);
+    let (translated, report) = apply_xliff(&course, &translated_doc);
+    assert!(
+        report.unknown_ids.is_empty() && report.missing_target.is_empty(),
+        "unknown: {:?}, missing_target: {:?}",
+        report.unknown_ids,
+        report.missing_target
+    );
+    let ObjectKind::Chart {
+        title,
+        category_axis_title,
+        value_axis_title,
+        prefix,
+        suffix,
+        categories,
+        series,
+        ..
+    } = &translated.scenes[0].slides[0].objects[0].kind
+    else {
+        panic!("expected chart");
+    };
+    assert_eq!(title.as_deref(), Some("[xx]Quarterly Sales[/xx]"));
+    assert_eq!(category_axis_title.as_deref(), Some("[xx]Quarter[/xx]"));
+    assert_eq!(value_axis_title.as_deref(), Some("[xx]Units[/xx]"));
+    // `[xx]$[/xx]` and `[xx]k[/xx]` are 10 chars (> CHART_MAX_AFFIX_CHARS = 8), so they are
+    // skipped and reported in `report.too_long` while the other fields apply cleanly.
+    assert_eq!(prefix.as_deref(), Some("$"));
+    assert_eq!(suffix.as_deref(), Some("k"));
+    assert_eq!(report.too_long.len(), 2, "{report:?}");
+    assert_eq!(categories, &["[xx]Q1[/xx]", "[xx]Q2[/xx]"]);
+    assert_eq!(series[0].name, "[xx]North[/xx]");
+}
+
+#[test]
+fn m112_f3_2_6_xliff_skips_overlong_chart_affix_and_label() {
+    let course = Course::from_json(
+        &serde_json::json!({
+            "schema_version": 1,
+            "id": "xliff-chart-limit",
+            "title": "Chart Limit",
+            "scenes": [{
+                "id": "sc1",
+                "title": "Scene",
+                "slides": [{
+                    "id": "s1",
+                    "title": "Slide",
+                    "objects": [{
+                        "id": "c1",
+                        "kind": {
+                            "type": "chart",
+                            "chart_kind": "column",
+                            "title": "Quarterly Sales",
+                            "categories": ["Q1", "Q2"],
+                            "series": [{ "name": "North", "values": [10.0, 20.0], "color": "#2F6FEB" }],
+                            "prefix": "$",
+                            "suffix": " kg"
+                        },
+                        "frame": { "x": 100.0, "y": 100.0, "w": 600.0, "h": 400.0 }
+                    }]
+                }]
+            }]
+        })
+        .to_string(),
+    )
+    .expect("course");
+    let xml = export_xliff(&course, "fr").expect("export");
+    let mut doc = parse_xliff(xml.as_bytes()).expect("parse");
+    let plain = |s: &str| ParsedText {
+        segments: vec![TextSegment {
+            text: s.to_owned(),
+            run: None,
+        }],
+    };
+    for unit in &mut doc.units {
+        if unit.id.ends_with("/suffix") {
+            unit.target = Some(plain(" kilogrammes"));
+        } else if unit.id.ends_with("/title") {
+            unit.target = Some(plain(&"L".repeat(260)));
+        } else if unit.id.ends_with("/prefix") {
+            unit.target = Some(plain("EUR "));
+        } else if unit.id.ends_with("/categories/0") {
+            unit.target = Some(plain("T1"));
+        }
+    }
+    let (translated, report) = apply_xliff(&course, &doc);
+    assert_eq!(report.too_long.len(), 2, "{report:?}");
+    let ObjectKind::Chart {
+        title,
+        prefix,
+        suffix,
+        categories,
+        ..
+    } = &translated.scenes[0].slides[0].objects[0].kind
+    else {
+        panic!("expected chart");
+    };
+    assert_eq!(title.as_deref(), Some("Quarterly Sales"));
+    assert_eq!(suffix.as_deref(), Some(" kg"));
+    assert_eq!(prefix.as_deref(), Some("EUR "));
+    assert_eq!(categories[0], "T1");
+    assert!(
+        translated
+            .validate()
+            .iter()
+            .all(|i| i.severity != coursecraft_course::Severity::Error)
+    );
 }

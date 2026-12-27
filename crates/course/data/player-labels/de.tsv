@@ -15,6 +15,7 @@ outlineTooltip	Übersicht (M)
 previousTooltip	Zurück (←)
 nextTooltip	Weiter (→)
 nextLockedTooltip	Schließen Sie diese Folie ab, um fortzufahren
+nextLockedVideosTooltip	Sehen Sie sich alle Videos auf dieser Folie an, um fortzufahren
 submit	Senden
 submitTooltip	Antwort senden
 locked	gesperrt
@@ -133,6 +134,20 @@ image	Bild
 shape	Form
 button	Schaltfläche
 table	Tabelle
+chart	Diagramm
+chartCategory	Kategorie
+chartShare	Anteil
+chartSharePercent	Anteil (%)
+chartNoData	Keine Daten
+chartNoPositiveData	Keine positiven Werte
+chartKindColumn	Säulen
+chartKindColumnStacked	Gestapelte Säulen
+chartKindBar	Balken
+chartKindBarStacked	Gestapelte Balken
+chartKindLine	Linie
+chartKindPie	Kreis
+chartKindDoughnut	Ring
+chartSummary	Diagramm: {kind}, Datenreihen: {series}, Kategorien: {categories}
 textField	Textfeld
 slider	Schieberegler
 checkbox	Kontrollkästchen

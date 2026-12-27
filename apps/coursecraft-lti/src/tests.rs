@@ -2316,3 +2316,65 @@ fn m69_s7_origin_ports_must_be_written_validly() {
         assert_eq!(ok(&format!("https://tool.example{bad}")), None, "{bad}");
     }
 }
+
+#[test]
+fn m112_s2_lti_all_sends_in_progress_then_completed() {
+    // Verify the held incomplete scores (40%, updated 90%) and released passed (90%)
+    // JSON bodies produced by LtiReporter pass strict_platform with zero violations.
+    let platform = crate::strict_platform::StrictLtiPlatform::start(CLIENT_ID).expect("platform");
+    let server = start_server(
+        strict_tool_config(&platform, "https://tool.example"),
+        temp_course_dir(),
+    );
+    platform.set_tool_jwks_url(format!("http://{}/.well-known/jwks.json", server.addr));
+    let lineitem = format!("http://{}/ags/lineitems/all", platform.addr());
+    let (state, nonce, state_cookie) =
+        oidc_login(&server, &platform, "https://tool.example/course/index.html");
+    let claims = platform.default_claims(
+        &nonce,
+        unix_now(),
+        "https://tool.example/course/index.html",
+        Some(&lineitem),
+        &[SCORE_SCOPE_URI],
+    );
+    let token = platform.sign_id_token(&claims).expect("sign");
+    let (status, headers, _) = do_launch(&server, &state, &state_cookie, &token);
+    assert_eq!(status, 302);
+    let session_cookie = session_cookie_from_headers(&headers);
+
+    for body in [
+        r#"{"percent":40,"status":"incomplete"}"#,
+        r#"{"percent":90,"status":"incomplete"}"#,
+        r#"{"percent":90,"status":"passed"}"#,
+    ] {
+        let (code, _, _) = request(
+            server.addr,
+            "POST",
+            "/lti/score",
+            &[
+                ("Cookie", &session_cookie),
+                ("Content-Type", "application/json"),
+                ("Origin", "https://tool.example"),
+            ],
+            body,
+        );
+        assert_eq!(code, 204);
+    }
+
+    assert!(
+        platform.violations().is_empty(),
+        "violations: {:?}",
+        platform.violations()
+    );
+    let scores = platform.scores();
+    assert_eq!(scores.len(), 3);
+    assert_eq!(scores[0].payload["activityProgress"], "InProgress");
+    assert_eq!(scores[0].payload["gradingProgress"], "Pending");
+    assert_eq!(scores[0].payload["scoreGiven"], 40);
+    assert_eq!(scores[1].payload["activityProgress"], "InProgress");
+    assert_eq!(scores[1].payload["gradingProgress"], "Pending");
+    assert_eq!(scores[1].payload["scoreGiven"], 90);
+    assert_eq!(scores[2].payload["activityProgress"], "Completed");
+    assert_eq!(scores[2].payload["gradingProgress"], "FullyGraded");
+    assert_eq!(scores[2].payload["scoreGiven"], 90);
+}

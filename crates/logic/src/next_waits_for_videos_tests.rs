@@ -1,6 +1,6 @@
-//! `next_requires: media_ends`: Next is held until the slide's videos have played.
+//! `next_requires: videos_watched`: Next is held until the slide's videos have played.
 
-use coursecraft_course::Course;
+use coursecraft_course::{Course, NextRequirement};
 use serde_json::{Value as Json, json};
 
 use crate::{Effect, Input, Player, decode_suspend, encode_suspend};
@@ -19,7 +19,7 @@ fn course(objects: Json) -> Course {
         "schema_version": 1,
         "id": "watch",
         "title": "Watch",
-        "player": { "next_requires": { "kind": "media_ends" } },
+        "player": { "next_requires": { "kind": "videos_watched" } },
         "scenes": [{ "id": "sc", "title": "Scene", "slides": [
             { "id": "s1", "title": "One", "duration_ms": 10000, "objects": objects },
             { "id": "s2", "title": "Two", "duration_ms": 10000 },
@@ -43,6 +43,8 @@ fn at(p: &mut Player<'_>, id: &str, at_ms: f64) {
     p.handle(&Input::MediaTime {
         object: id.into(),
         at_ms,
+        since_ms: Some(at_ms as u64),
+        duration_ms: Some(60_000),
     });
 }
 
@@ -55,14 +57,18 @@ fn seek(p: &mut Player<'_>, id: &str, ms: u64) {
 }
 
 fn end(p: &mut Player<'_>, id: &str) {
-    p.handle(&Input::MediaEnded { object: id.into() });
+    p.handle(&Input::MediaEnded {
+        object: id.into(),
+        since_ms: None,
+        duration_ms: None,
+    });
 }
 
 #[test]
 fn next_waits_until_every_video_has_ended() {
     let c = course(json!([video("a", true), video("b", false)]));
     let mut p = started(&c);
-    assert!(p.next_waits_for_videos());
+    assert_eq!(p.next_rule(), NextRequirement::VideosWatched);
     assert!(!p.can_next());
     let fx = p.handle(&Input::Next);
     assert!(
@@ -162,8 +168,12 @@ fn seeking_the_slide_past_the_video_does_not_count() {
     // Left alone, the video plays for as long as the slide shows it.
     let mut p = started(&c);
     p.handle(&Input::Tick { ms: 2000 });
+    at(&mut p, "a", 1000.0);
     assert!(!p.can_next());
-    p.handle(&Input::Tick { ms: 5000 });
+    p.handle(&Input::Tick { ms: 3900 });
+    at(&mut p, "a", 4900.0);
+    assert!(!p.can_next());
+    p.handle(&Input::Tick { ms: 1000 });
     assert!(p.can_next());
 }
 
@@ -210,14 +220,14 @@ fn a_watched_video_stays_watched_on_return_and_after_a_resume() {
 }
 
 #[test]
-fn other_rules_record_nothing() {
+fn watching_is_remembered_under_every_rule() {
     let mut c = course(json!([video("a", true)]));
-    c.player.next_requires = coursecraft_course::NextRequirement::Nothing;
+    c.player.next_requires = NextRequirement::Nothing;
     let mut p = started(&c);
     let before = encode_suspend(&c, p.state());
     end(&mut p, "a");
-    assert!(p.state().videos_watched.is_empty());
-    assert_eq!(encode_suspend(&c, p.state()), before);
+    assert!(p.state().videos_watched["s1"].contains("a"));
+    assert_ne!(encode_suspend(&c, p.state()), before);
 }
 
 #[test]
@@ -239,31 +249,13 @@ fn a_video_that_cannot_be_loaded_does_not_hold_next() {
 }
 
 #[test]
-fn a_video_that_plays_after_a_retry_holds_next_again() {
+fn a_video_that_could_not_be_loaded_once_never_holds_next_again() {
     let c = course(json!([video("a", true)]));
     let mut p = started(&c);
     p.handle(&Input::MediaFailed { object: "a".into() });
-    assert!(p.can_next());
+    assert!(p.can_next() && p.media_failed("a"));
     at(&mut p, "a", 200.0);
-    assert!(!p.can_next());
-    end(&mut p, "a");
-    assert!(p.can_next());
-}
-
-#[test]
-fn a_watched_video_is_an_effect_once() {
-    let c = course(json!([video("a", true)]));
-    let mut p = started(&c);
-    let watched = |fx: &[Effect]| {
-        fx.iter()
-            .filter(|e| matches!(e, Effect::VideoWatched { slide, object } if slide == "s1" && object == "a"))
-            .count()
-    };
-    let fx = p.handle(&Input::MediaEnded { object: "a".into() });
-    assert_eq!(watched(&fx), 1);
-    play(&mut p, "a");
-    let fx = p.handle(&Input::MediaEnded { object: "a".into() });
-    assert_eq!(watched(&fx), 0);
+    assert!(p.can_next() && !p.media_failed("a"));
 }
 
 #[test]

@@ -7,7 +7,10 @@
 use std::cmp::Ordering;
 use std::sync::Arc;
 
-use coursecraft_course::{Course, Object, ObjectKind, Slide, TextRun};
+use coursecraft_course::{
+    CHART_MAX_CATEGORIES, CHART_MAX_LABEL_BYTES, CHART_MAX_SERIES, Course, Object, ObjectKind,
+    Slide, TextRun, format_chart_share, format_chart_value, pie_slice_weights,
+};
 use coursecraft_render::{
     MediaSource, RenderMode, RenderOptions, SystemFontProvider, render_slide_rgba_with_provider,
 };
@@ -226,14 +229,10 @@ fn build_page(
     } else {
         String::new()
     };
-    let comma = coursecraft_course::language_uses_decimal_comma(course.slides_language());
     let text = if options.include_text {
         let mut texts = match layer {
-            Some(id) => slide
-                .layer(id)
-                .map(|layer| layer_texts(layer, comma))
-                .unwrap_or_default(),
-            None => slide_texts(slide, comma),
+            Some(id) => slide.layer(id).map(layer_texts).unwrap_or_default(),
+            None => slide_texts(slide),
         };
         let budget = MAX_TEXT_CHARS.saturating_sub(notes.chars().count());
         cap_texts(&mut texts, budget);
@@ -269,10 +268,10 @@ fn encode_jpeg(pixels: &[u8], width: u32, height: u32) -> Result<Vec<u8>, Export
 }
 
 /// The base layer's text, top to bottom, then the question.
-fn slide_texts(slide: &Slide, comma: bool) -> Vec<String> {
+fn slide_texts(slide: &Slide) -> Vec<String> {
     let mut positioned: Vec<(f32, String)> = Vec::new();
     for object in &slide.objects {
-        for text in object_texts(object, comma) {
+        for text in object_texts(object) {
             positioned.push((object.frame.y, text));
         }
     }
@@ -305,15 +304,15 @@ fn scrolling_texts(slide: &Slide, layer: Option<&str>) -> Vec<String> {
     objects
         .iter()
         .filter(|object| object.scrolls_text())
-        .flat_map(|object| object_texts(object, false))
+        .flat_map(object_texts)
         .collect()
 }
 
 /// A layer's text, top to bottom.
-fn layer_texts(layer: &coursecraft_course::Layer, comma: bool) -> Vec<String> {
+fn layer_texts(layer: &coursecraft_course::Layer) -> Vec<String> {
     let mut positioned: Vec<(f32, String)> = Vec::new();
     for object in &layer.objects {
-        for text in object_texts(object, comma) {
+        for text in object_texts(object) {
             positioned.push((object.frame.y, text));
         }
     }
@@ -329,8 +328,8 @@ fn runs_or_plain(text: &str, runs: &[TextRun]) -> String {
     }
 }
 
-/// The object's words; `comma` writes chart numbers with a decimal comma.
-pub(crate) fn object_texts(object: &Object, comma: bool) -> Vec<String> {
+/// The object's words, a chart's numbers included.
+pub(crate) fn object_texts(object: &Object) -> Vec<String> {
     match &object.kind {
         ObjectKind::Text { text, runs, .. } => non_empty(&runs_or_plain(text, runs)),
         ObjectKind::Shape {
@@ -353,37 +352,88 @@ pub(crate) fn object_texts(object: &Object, comma: bool) -> Vec<String> {
             .flat_map(|row| row.cells.iter())
             .flat_map(|cell| non_empty(&runs_or_plain(&cell.text, &cell.runs)))
             .collect(),
-        ObjectKind::Chart { chart } => chart_lines(chart, comma),
+        ObjectKind::Chart { .. } => chart_lines(&object.kind),
         _ => Vec::new(),
     }
 }
 
-/// A chart's title, then one line per category: `North: 12 (2025), 15 (2026)`. A pie
-/// draws its first series only, so only that one is listed.
-fn chart_lines(chart: &coursecraft_course::Chart, comma: bool) -> Vec<String> {
-    let drawn = if chart.chart == coursecraft_course::ChartType::Pie {
-        1
-    } else {
-        coursecraft_course::CHART_MAX_SERIES
+/// A chart's title and axis titles, then one line per category with its numbers as the
+/// chart writes them: `North: 12 (2025), 15 (2026)`. A pie or doughnut draws the
+/// positive values of its first series, so only those are listed, with their share:
+/// `North: 12 (2025), 40%`.
+fn chart_lines(kind: &ObjectKind) -> Vec<String> {
+    let ObjectKind::Chart {
+        chart_kind,
+        title,
+        category_axis_title,
+        value_axis_title,
+        categories,
+        series,
+        number_format,
+        prefix,
+        suffix,
+        ..
+    } = kind
+    else {
+        return Vec::new();
     };
-    let mut lines = non_empty(&chart.title);
-    for (category, name) in chart.categories.iter().enumerate() {
-        let values: Vec<String> = chart
-            .series
+    // A course that does not validate can hold more than a chart draws.
+    let label = |text: &str| -> String {
+        let end = text.floor_char_boundary(CHART_MAX_LABEL_BYTES);
+        text.get(..end).unwrap_or_default().trim().to_owned()
+    };
+    let number = |value: f64, name: &str| {
+        let text = format_chart_value(value, *number_format, prefix.as_deref(), suffix.as_deref());
+        if name.is_empty() {
+            text
+        } else {
+            format!("{text} ({name})")
+        }
+    };
+    let line = |name: &str, values: &[String]| match (name.is_empty(), values.is_empty()) {
+        (_, true) => name.to_owned(),
+        (true, false) => values.join(", "),
+        (false, false) => format!("{name}: {}", values.join(", ")),
+    };
+    let pie = chart_kind.is_pie_like();
+    let axis_titles = [category_axis_title, value_axis_title];
+    let mut lines: Vec<String> = std::iter::once(title)
+        .chain(axis_titles.into_iter().filter(|_| !pie))
+        .flatten()
+        .flat_map(|text| non_empty(&label(text)))
+        .collect();
+    let categories: Vec<String> = categories
+        .iter()
+        .take(CHART_MAX_CATEGORIES)
+        .map(|text| label(text))
+        .collect();
+    if pie {
+        let Some(first) = series.first() else {
+            return lines;
+        };
+        let name = label(&first.name);
+        let (slices, total) = pie_slice_weights(&first.values, categories.len());
+        lines.extend(slices.into_iter().filter_map(|(index, value, weight)| {
+            let values = [number(value, &name), format_chart_share(weight, total)];
+            Some(line(categories.get(index)?, &values))
+        }));
+    } else {
+        let names: Vec<String> = series
             .iter()
-            .enumerate()
-            .take(drawn)
-            .filter_map(|(index, series)| {
-                let value =
-                    coursecraft_course::format_chart_number(chart.value(index, category)?, comma);
-                Some(if series.name.trim().is_empty() {
-                    value
-                } else {
-                    format!("{value} ({})", series.name.trim())
-                })
-            })
+            .take(CHART_MAX_SERIES)
+            .map(|item| label(&item.name))
             .collect();
-        lines.extend(non_empty(&format!("{name}: {}", values.join(", "))));
+        lines.extend(categories.iter().enumerate().flat_map(|(index, category)| {
+            let values: Vec<String> = series
+                .iter()
+                .zip(&names)
+                .filter_map(|(item, name)| {
+                    let value = item.values.get(index).copied().flatten()?;
+                    value.is_finite().then(|| number(value, name))
+                })
+                .collect();
+            non_empty(&line(category, &values))
+        }));
     }
     lines
 }
@@ -420,23 +470,176 @@ fn cap_texts(texts: &mut Vec<String>, budget: usize) {
 }
 
 #[cfg(test)]
-mod chart_text_tests {
-    use super::chart_lines;
+mod tests {
+    use super::*;
+    use coursecraft_course::{
+        ChartKind, ChartLegendPosition, ChartNumberFormat, ChartSeries, Color, Rect, Timing,
+    };
 
     #[test]
-    fn chart_numbers_follow_the_language_and_a_pie_lists_one_series() {
-        let series = |name: &str, value: f64| coursecraft_course::ChartSeries {
-            name: name.to_owned(),
-            values: vec![Some(value)],
-            color: None,
+    fn m112_s5_chart_export_pages_text() {
+        let obj = Object {
+            id: "chart_1".to_owned(),
+            name: "Sales by Quarter".to_owned(),
+            kind: ObjectKind::Chart {
+                chart_kind: ChartKind::Column,
+                title: Some("Sales by Quarter".to_owned()),
+                categories: vec!["Q1".to_owned(), "Q2".to_owned()],
+                series: vec![ChartSeries {
+                    name: "North".to_owned(),
+                    values: vec![Some(40.0), None],
+                    color: Color("#2F6FEB".to_owned()),
+                    point_colors: Vec::new(),
+                }],
+                legend: ChartLegendPosition::Bottom,
+                category_axis_title: Some("Quarter".to_owned()),
+                value_axis_title: Some("Revenue".to_owned()),
+                show_values: false,
+                patterns: false,
+                number_format: ChartNumberFormat::Integer,
+                prefix: Some("₹".to_owned()),
+                suffix: Some("k".to_owned()),
+                min: None,
+                max: None,
+                font: None,
+                text_size: None,
+                text_color: None,
+                background: None,
+            },
+            frame: Rect {
+                x: 100.0,
+                y: 100.0,
+                w: 600.0,
+                h: 360.0,
+            },
+            timing: Timing::default(),
+            states: Vec::new(),
+            initial_state: "normal".to_owned(),
+            state_transition_ms: 0,
+            entrance: None,
+            exit: None,
+            motion_paths: Vec::new(),
+            emphasis: Vec::new(),
+            focus_order: None,
+            decorative: false,
+            description: None,
+            group: None,
+            former_group: None,
+            panel: None,
+            rotation: 0.0,
+            flip_h: false,
+            flip_v: false,
+            opacity: 1.0,
+            shadow: None,
+            glow: None,
+            drag: None,
+            locked: false,
+            editor_hidden: false,
+            button_set: None,
+            placeholder: None,
+            stretch: false,
+            place: None,
+            phone: None,
+            backdrop: None,
         };
-        let mut chart = coursecraft_course::Chart {
-            categories: vec!["North".to_owned()],
-            series: vec![series("A", 1.5), series("B", 2.0)],
-            ..coursecraft_course::Chart::default()
+        let texts = object_texts(&obj);
+        assert_eq!(
+            texts,
+            [
+                "Sales by Quarter",
+                "Quarter",
+                "Revenue",
+                "Q1: ₹40k (North)",
+                "Q2"
+            ]
+        );
+    }
+
+    #[test]
+    fn m112_f3_1_12_pie_export_lists_only_drawn_positive_first_series() {
+        let obj = Object {
+            id: "pie1".to_owned(),
+            name: "Mix".to_owned(),
+            kind: ObjectKind::Chart {
+                chart_kind: coursecraft_course::ChartKind::Pie,
+                title: Some("Mix".to_owned()),
+                categories: vec![
+                    "Keep".to_owned(),
+                    "DropNeg".to_owned(),
+                    "DropZero".to_owned(),
+                    "Keep2".to_owned(),
+                ],
+                series: vec![
+                    coursecraft_course::ChartSeries {
+                        name: "First".to_owned(),
+                        values: vec![Some(1e308), Some(-10.0), Some(0.0), Some(1e308)],
+                        color: coursecraft_course::Color("#2F6FEB".to_owned()),
+                        point_colors: Vec::new(),
+                    },
+                    coursecraft_course::ChartSeries {
+                        name: "SecondIgnored".to_owned(),
+                        values: vec![Some(99.0), Some(99.0), Some(99.0), Some(99.0)],
+                        color: coursecraft_course::Color("#E11D48".to_owned()),
+                        point_colors: Vec::new(),
+                    },
+                ],
+                legend: coursecraft_course::ChartLegendPosition::Bottom,
+                category_axis_title: None,
+                value_axis_title: None,
+                show_values: true,
+                patterns: false,
+                number_format: coursecraft_course::ChartNumberFormat::Auto,
+                prefix: None,
+                suffix: None,
+                min: None,
+                max: None,
+                font: None,
+                text_size: None,
+                text_color: None,
+                background: None,
+            },
+            frame: Rect {
+                x: 100.0,
+                y: 100.0,
+                w: 600.0,
+                h: 360.0,
+            },
+            timing: Timing::default(),
+            states: Vec::new(),
+            initial_state: "normal".to_owned(),
+            state_transition_ms: 0,
+            entrance: None,
+            exit: None,
+            motion_paths: Vec::new(),
+            emphasis: Vec::new(),
+            focus_order: None,
+            decorative: false,
+            description: None,
+            group: None,
+            former_group: None,
+            panel: None,
+            rotation: 0.0,
+            flip_h: false,
+            flip_v: false,
+            opacity: 1.0,
+            shadow: None,
+            glow: None,
+            drag: None,
+            locked: false,
+            editor_hidden: false,
+            button_set: None,
+            placeholder: None,
+            stretch: false,
+            place: None,
+            phone: None,
+            backdrop: None,
         };
-        assert_eq!(chart_lines(&chart, true), ["North: 1,5 (A), 2 (B)"]);
-        chart.chart = coursecraft_course::ChartType::Pie;
-        assert_eq!(chart_lines(&chart, false), ["North: 1.5 (A)"]);
+        let texts = object_texts(&obj);
+        assert_eq!(texts.len(), 3, "{texts:?}");
+        assert_eq!(texts[0], "Mix");
+        for (line, name) in texts[1..].iter().zip(["Keep: ", "Keep2: "]) {
+            assert!(line.starts_with(name), "{line}");
+            assert!(line.ends_with(" (First), 50%"), "{line}");
+        }
     }
 }

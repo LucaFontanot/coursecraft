@@ -727,7 +727,10 @@ fn b1_7_scorm12_suspend_overflow_graceful() {
         }],
         200,
     );
-    assert!(w2.is_empty(), "{w2:?}");
+    // A score saves progress too, and this progress is still too long. The score and
+    // the status reach the LMS all the same.
+    assert_eq!(w2.len(), 1, "expected 1 suspend overflow warning: {w2:?}");
+    assert!(w2[0].contains("4096"), "{w2:?}");
     assert_eq!(
         api.borrow_mut().lms_get_value("cmi.core.lesson_status"),
         "passed"

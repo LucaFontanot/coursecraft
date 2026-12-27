@@ -13,7 +13,7 @@
    coursecraft-cli import-xliff course.json course.fr.xlf -o course.fr.json
    ```
 
-   Exit 1 means some units were skipped (source changed, placeholder mismatch); the report names them. Fix those and import again.
+   Exit 1 means some units were skipped (source changed, placeholder mismatch, a chart text that is too long); the report names them. Fix those and import again.
 4. Render every slide in the translation and look for text that no longer fits (translations are often longer):
 
    ```sh

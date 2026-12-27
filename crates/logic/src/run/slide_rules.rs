@@ -7,7 +7,7 @@ use coursecraft_course::{
 };
 
 use super::{Queue, TraceSink, warn};
-use crate::{BlockReason, Effect, Input, Player};
+use crate::{BlockReason, Effect, Input, NextLockedReason, Player};
 
 impl Player<'_> {
     /// Whether `rule` holds on `slide`, by its own settings or by those of the
@@ -349,10 +349,17 @@ impl Player<'_> {
                 "player navigation is turned off on this slide",
             ));
         }
-        if forward && !self.can_next() {
+        if forward && let Some(reason) = self.next_locked_reason() {
             return Some((
                 Some(BlockReason::NextLocked),
-                "Next is locked until this slide is complete",
+                match reason {
+                    NextLockedReason::VideosWatched => {
+                        "Next is locked until all videos on this slide are watched"
+                    }
+                    NextLockedReason::TimelineEnds
+                    | NextLockedReason::Variable
+                    | NextLockedReason::Condition => "Next is locked until this slide is complete",
+                },
             ));
         }
         (!forward && !self.can_previous()).then_some((

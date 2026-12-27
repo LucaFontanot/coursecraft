@@ -1141,7 +1141,7 @@ fn m109_s4_tracked_media_ids_include_clips_with_cuts_only() {
     )
     .unwrap();
     let slide = &course.scenes[0].slides[0];
-    let tracked = crate::mp4::tracked_media_ids(slide);
+    let tracked = crate::mp4::tracked_media_ids(slide, false);
     assert_eq!(tracked, vec!["cut".to_owned(), "vid".to_owned()]);
 }
 
@@ -2666,5 +2666,64 @@ fn m58_mp4_goes_on_past_a_slide_whose_next_is_replaced() {
     assert!(
         !exporter.player.state().exited,
         "no trigger of the button ran"
+    );
+}
+
+#[test]
+fn m112_s3b_mp4_export_does_not_hang_on_video_guard_or_missing_video() {
+    let course = Course::from_json(
+        r##"{
+            "schema_version": 1,
+            "id": "m112-s3b-export",
+            "title": "Video Guard Export",
+            "slide_size": {"w": 400, "h": 300},
+            "player": { "next_requires": { "kind": "videos_watched" } },
+            "scenes": [{"id": "sc1", "title": "Scene", "slides": [
+                {
+                    "id": "s1", "title": "Broken Video Slide", "duration_ms": 1000,
+                    "objects": [{
+                        "id": "vid",
+                        "kind": { "type": "video", "src": "missing.mp4", "autoplay": true },
+                        "frame": {"x": 0, "y": 0, "w": 200, "h": 150}
+                    }]
+                },
+                {
+                    "id": "s2", "title": "After", "duration_ms": 500,
+                    "objects": []
+                }
+            ]}]
+        }"##,
+    )
+    .expect("course");
+
+    // Plain videos are tracked when watch_guard is true, not when false.
+    let s1 = &course.scenes[0].slides[0];
+    assert_eq!(
+        crate::mp4::tracked_media_ids(s1, true),
+        vec!["vid".to_owned()]
+    );
+    assert!(crate::mp4::tracked_media_ids(s1, false).is_empty());
+
+    let mut exporter = crate::mp4::Exporter::new_with_provider(&course, 400, None).expect("exp");
+    exporter.start_for_test(&NoMedia);
+    assert!(
+        !exporter.player.can_next(),
+        "video guard locks Next before failure report"
+    );
+    exporter.step_for_test(0, 1000, &NoMedia);
+    assert!(
+        exporter.player.can_next(),
+        "missing video emits MediaFailed so Next unlocks"
+    );
+    assert!(
+        exporter.warnings.iter().any(|w| w.contains("missing.mp4")),
+        "missing video warning recorded: {:?}",
+        exporter.warnings
+    );
+    let stopped = exporter.slide_finished(1000, 0, &NoMedia);
+    assert!(!stopped, "export must advance to slide 2");
+    assert_eq!(
+        exporter.player.current_slide().map(|s| s.id.as_str()),
+        Some("s2")
     );
 }

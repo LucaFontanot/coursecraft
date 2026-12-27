@@ -920,6 +920,14 @@ pub(super) fn check_master(course: &Course, cx: &mut Ctx<'_>, master: &Slide) {
                         return;
                     }
                 }
+                if matches!(object.kind, ObjectKind::Chart { .. }) {
+                    cx.with_index(i, |cx| {
+                        cx.err_at("kind", "Charts can't be placed on a slide master.");
+                    });
+                    if cx.should_stop() {
+                        return;
+                    }
+                }
             }
         });
     }

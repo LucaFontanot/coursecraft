@@ -7,8 +7,8 @@ use std::fmt::Write as _;
 use serde::Serialize;
 
 use crate::{
-    Course, Object, ObjectKind, QuizTracking, SCHEMA_VERSION, Slide, SlidesViewedTracking,
-    StateExtraKind, ValueKind,
+    Action, Course, Object, ObjectKind, QuizTracking, SCHEMA_VERSION, Slide, SlidesViewedTracking,
+    StateExtraKind, TrackingMode, ValueKind,
 };
 
 mod custom_buttons;
@@ -20,7 +20,6 @@ mod questions;
 mod quiz;
 mod slides;
 mod triggers;
-mod watched_videos;
 
 pub(crate) use objects::frame_dimensions_allowed;
 use objects::{check_paragraphs, is_safe_relative_path};
@@ -628,6 +627,9 @@ impl Course {
                     cx.with_field("next_requires", |cx| check_next_rule(self, cx, rule));
                 });
             }
+            if !cx.should_stop() {
+                check_slide_video_guard(self, &mut cx, slide);
+            }
             return cx.issues.into_iter().next();
         }
         if let Some(rule) = slide
@@ -638,6 +640,9 @@ impl Course {
             cx.with_field("player", |cx| {
                 cx.with_field("next_requires", |cx| check_next_rule(self, cx, rule));
             });
+        }
+        if !cx.should_stop() {
+            check_slide_video_guard(self, &mut cx, slide);
         }
         if !cx.should_stop() && !valid_name(&slide.id) {
             cx.err(format!(
@@ -2189,7 +2194,13 @@ fn check_tracking(course: &Course, cx: &mut Ctx<'_>) {
                     );
                 }
             }
-            SlidesViewedTracking::All => {}
+            SlidesViewedTracking::Percent { percent } if percent == 0 || percent > 100 => {
+                cx.err_at(
+                    "tracking/slides_viewed/percent",
+                    "slides_viewed percent must be 1..=100",
+                );
+            }
+            SlidesViewedTracking::Percent { .. } | SlidesViewedTracking::All => {}
         }
     }
 
@@ -2202,6 +2213,7 @@ fn check_tracking(course: &Course, cx: &mut Ctx<'_>) {
                         format!("quiz tracking slide {id:?} does not exist in play order"),
                     );
                 } else if let Some(slide) = course.play_slide(id)
+                    && slide.draw.is_none()
                     && !course.slide_submits_results(slide)
                     && slide.question.is_none()
                 {
@@ -2230,19 +2242,34 @@ fn check_tracking(course: &Course, cx: &mut Ctx<'_>) {
         }
     }
 
-    if let Some(name) = &course.tracking.variable {
-        match crate::builtin_variable_kind(name)
-            .or_else(|| course.variable(name).map(|def| def.value.kind()))
-        {
-            None => cx.err_at(
-                "tracking/variable",
-                format!("variable {name:?} does not exist"),
-            ),
-            Some(ValueKind::Bool) => {}
-            Some(other) => cx.err_at(
-                "tracking/variable",
-                format!("variable {name:?} is {other:?}, not true/false"),
-            ),
+    if let Some(var_cond) = &course.tracking.variable {
+        cx.with_field("tracking", |cx| {
+            cx.with_field("variable", |cx| {
+                triggers::check_course_condition(course, cx, var_cond, 1);
+            });
+        });
+    }
+
+    if course.tracking.mode == TrackingMode::All {
+        if course.tracking.enabled_rule_count() == 0 {
+            cx.warn_at(
+                "tracking",
+                "tracking mode is \"all\", but no completion rules are enabled",
+            );
+        }
+        let has_complete_course = course.slides().any(|slide| {
+            slide
+                .triggers
+                .iter()
+                .chain(slide.layers.iter().flat_map(|layer| layer.triggers.iter()))
+                .chain(course.kept_master_triggers(slide))
+                .any(|t| !t.disabled && matches!(t.action, Action::CompleteCourse { .. }))
+        });
+        if has_complete_course {
+            cx.warn_at(
+                "tracking",
+                "tracking mode is \"all\", but an enabled complete_course trigger will override it and report completion immediately",
+            );
         }
     }
 }
@@ -2421,17 +2448,26 @@ fn check_next_rules(course: &Course, cx: &mut Ctx<'_>) {
     }
     for (si, scene) in course.scenes.iter().enumerate() {
         for (li, slide) in scene.slides.iter().enumerate() {
-            if let Some(rule) = slide
+            let has_override = slide
                 .player
                 .as_ref()
-                .and_then(|overrides| overrides.next_requires.as_ref())
-            {
+                .and_then(|overrides| overrides.next_requires.as_ref());
+            let checks_video =
+                course.player_for(slide).next_requires == crate::NextRequirement::VideosWatched;
+            if has_override.is_some() || checks_video {
                 cx.set_phase(Phase::NextRulesSceneSlide(si, li));
                 cx.with_field_index("scenes", si, |cx| {
                     cx.with_field_index("slides", li, |cx| {
-                        cx.with_field("player", |cx| {
-                            cx.with_field("next_requires", |cx| check_next_rule(course, cx, rule));
-                        });
+                        if let Some(rule) = has_override {
+                            cx.with_field("player", |cx| {
+                                cx.with_field("next_requires", |cx| {
+                                    check_next_rule(course, cx, rule)
+                                });
+                            });
+                        }
+                        if checks_video && !cx.should_stop() {
+                            check_slide_video_guard(course, cx, slide);
+                        }
                     });
                 });
                 if cx.should_stop() {
@@ -2442,17 +2478,26 @@ fn check_next_rules(course: &Course, cx: &mut Ctx<'_>) {
     }
     for (bi, bank) in course.banks.iter().enumerate() {
         for (li, slide) in bank.slides.iter().enumerate() {
-            if let Some(rule) = slide
+            let has_override = slide
                 .player
                 .as_ref()
-                .and_then(|overrides| overrides.next_requires.as_ref())
-            {
+                .and_then(|overrides| overrides.next_requires.as_ref());
+            let checks_video =
+                course.player_for(slide).next_requires == crate::NextRequirement::VideosWatched;
+            if has_override.is_some() || checks_video {
                 cx.set_phase(Phase::NextRulesBankSlide(bi, li));
                 cx.with_field_index("banks", bi, |cx| {
                     cx.with_field_index("slides", li, |cx| {
-                        cx.with_field("player", |cx| {
-                            cx.with_field("next_requires", |cx| check_next_rule(course, cx, rule));
-                        });
+                        if let Some(rule) = has_override {
+                            cx.with_field("player", |cx| {
+                                cx.with_field("next_requires", |cx| {
+                                    check_next_rule(course, cx, rule)
+                                });
+                            });
+                        }
+                        if checks_video && !cx.should_stop() {
+                            check_slide_video_guard(course, cx, slide);
+                        }
                     });
                 });
                 if cx.should_stop() {
@@ -2524,6 +2569,158 @@ fn check_next_rule(course: &Course, cx: &mut Ctx<'_>, rule: &crate::NextRequirem
     }
 }
 
+/// Whether any enabled trigger on the slide, its layers, or its kept master
+/// triggers can start `video_id`.
+fn slide_has_play_media_trigger(course: &Course, slide: &Slide, video_id: &str) -> bool {
+    slide
+        .triggers
+        .iter()
+        .chain(slide.layers.iter().flat_map(|l| l.triggers.iter()))
+        .chain(course.kept_master_triggers(slide))
+        .any(|t| {
+            !t.disabled
+                && matches!(
+                    &t.action,
+                    crate::Action::PlayMedia { object } | crate::Action::ToggleMedia { object }
+                        if object == video_id
+                )
+        })
+}
+
+/// Whether any enabled trigger on the slide, its layers, or its kept master
+/// triggers changes `video_id`'s state away from `"disabled"`.
+fn slide_has_enable_trigger(course: &Course, slide: &Slide, video_id: &str) -> bool {
+    slide
+        .triggers
+        .iter()
+        .chain(slide.layers.iter().flat_map(|l| l.triggers.iter()))
+        .chain(course.kept_master_triggers(slide))
+        .any(|t| {
+            !t.disabled
+                && matches!(
+                    &t.action,
+                    crate::Action::ChangeState { object, state }
+                        if object == video_id && state != "disabled"
+                )
+        })
+}
+
+/// Whether any enabled trigger on the slide, its layers, or its kept master
+/// triggers intercepts clicks on `video_id`.
+fn slide_has_click_trigger(course: &Course, slide: &Slide, video_id: &str) -> bool {
+    slide
+        .triggers
+        .iter()
+        .chain(slide.layers.iter().flat_map(|l| l.triggers.iter()))
+        .chain(course.kept_master_triggers(slide))
+        .any(|t| {
+            !t.disabled && matches!(&t.when, crate::Event::Click { object } if object == video_id)
+        })
+}
+
+/// Warnings for slides guarded by `NextRequirement::VideosWatched`.
+fn check_slide_video_guard(course: &Course, cx: &mut Ctx<'_>, slide: &Slide) {
+    let effective = course.player_for(slide);
+    if effective.next_requires != crate::NextRequirement::VideosWatched {
+        return;
+    }
+    let explicit_override = slide.player.as_ref().and_then(|p| p.next_requires.as_ref())
+        == Some(&crate::NextRequirement::VideosWatched);
+
+    let mut video_count = 0usize;
+    let check_obj = |cx: &mut Ctx<'_>,
+                     trigger_slide: &Slide,
+                     obj: &crate::Object,
+                     video_count: &mut usize| {
+        let name = if obj.name.is_empty() {
+            obj.id.as_str()
+        } else {
+            obj.name.as_str()
+        };
+        match &obj.kind {
+            crate::ObjectKind::Web {
+                source: crate::WebSource::Url { url },
+                ..
+            } if crate::video_host(url).is_some() => {
+                cx.warn(format!(
+                    "Object \u{201C}{name}\u{201D}: Web videos (YouTube or Vimeo) cannot be tracked by 'When videos are watched' and will not hold Next."
+                ));
+            }
+            crate::ObjectKind::Video {
+                autoplay,
+                controls,
+                new_window,
+                ..
+            } => {
+                *video_count += 1;
+                let starts_disabled = obj.start_state() == "disabled";
+                if !obj.editor_hidden
+                    && !autoplay
+                    && !slide_has_play_media_trigger(course, trigger_slide, &obj.id)
+                {
+                    if starts_disabled && !slide_has_enable_trigger(course, trigger_slide, &obj.id)
+                    {
+                        cx.warn(format!(
+                            "Video \u{201C}{name}\u{201D} starts disabled on this guarded slide and has no autoplay, Play Media trigger, or trigger that enables it."
+                        ));
+                    } else if !starts_disabled
+                        && !new_window
+                        && controls.is_none()
+                        && slide_has_click_trigger(course, trigger_slide, &obj.id)
+                    {
+                        cx.warn(format!(
+                            "Video \u{201C}{name}\u{201D} cannot be started on this guarded slide: it has no autoplay, no learner controls, and no Play Media trigger."
+                        ));
+                    }
+                }
+            }
+            _ => {}
+        }
+    };
+
+    for gv in course.guard_videos_for_slide(slide) {
+        let trigger_slide = gv.trigger_owner;
+        match gv.source {
+            crate::GuardVideoSource::Slide => {
+                cx.with_field_index("objects", gv.object_index, |cx| {
+                    check_obj(cx, trigger_slide, gv.object, &mut video_count);
+                });
+            }
+            crate::GuardVideoSource::Layer(li) => {
+                cx.with_field_index("layers", li, |cx| {
+                    cx.with_field_index("objects", gv.object_index, |cx| {
+                        check_obj(cx, trigger_slide, gv.object, &mut video_count);
+                    });
+                });
+            }
+            crate::GuardVideoSource::Master | crate::GuardVideoSource::DrawnQuestion => {
+                cx.with_field("player", |cx| {
+                    cx.with_field("next_requires", |cx| {
+                        check_obj(cx, trigger_slide, gv.object, &mut video_count);
+                    });
+                });
+            }
+        }
+        if cx.should_stop() {
+            return;
+        }
+    }
+
+    if explicit_override && video_count == 0 {
+        cx.warn_at(
+            "player/next_requires",
+            "This slide requires videos to be watched before Next, but has no video objects; Next will be unlocked immediately.",
+        );
+    }
+
+    if effective.menu_available() && course.player.navigation == crate::NavMode::Free {
+        cx.note_at(
+            "player/next_requires",
+            "Learners can still pick another slide in the menu. Set navigation to Restricted to prevent this.",
+        );
+    }
+}
+
 fn check_unknown_variable_refs(course: &Course, cx: &mut Ctx<'_>) {
     if cx.skip_warnings || cx.should_stop() {
         return;
@@ -2537,7 +2734,6 @@ fn check_unknown_variable_refs(course: &Course, cx: &mut Ctx<'_>) {
                             cx.set_phase(Phase::UnknownVarSceneSlide(si, li));
                             cx.with_index(li, |cx| {
                                 check_slide_unknown_variable_refs(course, cx, slide);
-                                watched_videos::check_unplayable_videos(course, cx, slide);
                             });
                         }
                     });
@@ -2554,7 +2750,6 @@ fn check_unknown_variable_refs(course: &Course, cx: &mut Ctx<'_>) {
                             cx.set_phase(Phase::UnknownVarBankSlide(bi, si));
                             cx.with_index(si, |cx| {
                                 check_slide_unknown_variable_refs(course, cx, slide);
-                                watched_videos::check_unplayable_videos(course, cx, slide);
                             });
                         }
                     });
@@ -2688,6 +2883,27 @@ fn check_object_unknown_variable_refs(
                         course, cx, slide, &cell.text, &cell.runs,
                     );
                 }
+            }
+        }
+        ObjectKind::Chart {
+            title,
+            category_axis_title,
+            value_axis_title,
+            categories,
+            series,
+            ..
+        } => {
+            for opt_text in [title, category_axis_title, value_axis_title]
+                .into_iter()
+                .flatten()
+            {
+                check_text_unknown_variable_refs(course, cx, slide, opt_text, None);
+            }
+            for label in categories {
+                check_text_unknown_variable_refs(course, cx, slide, label, None);
+            }
+            for item in series {
+                check_text_unknown_variable_refs(course, cx, slide, &item.name, None);
             }
         }
         ObjectKind::Path { path } => {
@@ -2999,17 +3215,24 @@ fn collect_scene_slide_issues(course: &Course, cx: &mut Ctx<'_>, si: usize, li: 
         return;
     };
 
-    if let Some(rule) = slide
+    let has_override = slide
         .player
         .as_ref()
-        .and_then(|overrides| overrides.next_requires.as_ref())
-    {
+        .and_then(|overrides| overrides.next_requires.as_ref());
+    let checks_video =
+        course.player_for(slide).next_requires == crate::NextRequirement::VideosWatched;
+    if has_override.is_some() || checks_video {
         cx.set_phase(Phase::NextRulesSceneSlide(si, li));
         cx.with_field_index("scenes", si, |cx| {
             cx.with_field_index("slides", li, |cx| {
-                cx.with_field("player", |cx| {
-                    cx.with_field("next_requires", |cx| check_next_rule(course, cx, rule));
-                });
+                if let Some(rule) = has_override {
+                    cx.with_field("player", |cx| {
+                        cx.with_field("next_requires", |cx| check_next_rule(course, cx, rule));
+                    });
+                }
+                if checks_video && !cx.should_stop() {
+                    check_slide_video_guard(course, cx, slide);
+                }
             });
         });
     }
@@ -3088,7 +3311,6 @@ fn collect_scene_slide_issues(course: &Course, cx: &mut Ctx<'_>, si: usize, li: 
     cx.with_field_index("scenes", si, |cx| {
         cx.with_field_index("slides", li, |cx| {
             check_slide_unknown_variable_refs(course, cx, slide);
-            watched_videos::check_unplayable_videos(course, cx, slide);
         });
     });
 
@@ -3114,17 +3336,24 @@ fn collect_bank_slide_issues(course: &Course, cx: &mut Ctx<'_>, bi: usize, li: u
         return;
     };
 
-    if let Some(rule) = slide
+    let has_override = slide
         .player
         .as_ref()
-        .and_then(|overrides| overrides.next_requires.as_ref())
-    {
+        .and_then(|overrides| overrides.next_requires.as_ref());
+    let checks_video =
+        course.player_for(slide).next_requires == crate::NextRequirement::VideosWatched;
+    if has_override.is_some() || checks_video {
         cx.set_phase(Phase::NextRulesBankSlide(bi, li));
         cx.with_field_index("banks", bi, |cx| {
             cx.with_field_index("slides", li, |cx| {
-                cx.with_field("player", |cx| {
-                    cx.with_field("next_requires", |cx| check_next_rule(course, cx, rule));
-                });
+                if let Some(rule) = has_override {
+                    cx.with_field("player", |cx| {
+                        cx.with_field("next_requires", |cx| check_next_rule(course, cx, rule));
+                    });
+                }
+                if checks_video && !cx.should_stop() {
+                    check_slide_video_guard(course, cx, slide);
+                }
             });
         });
     }
@@ -3188,7 +3417,6 @@ fn collect_bank_slide_issues(course: &Course, cx: &mut Ctx<'_>, bi: usize, li: u
     cx.with_field_index("banks", bi, |cx| {
         cx.with_field_index("slides", li, |cx| {
             check_slide_unknown_variable_refs(course, cx, slide);
-            watched_videos::check_unplayable_videos(course, cx, slide);
         });
     });
 

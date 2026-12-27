@@ -1463,6 +1463,8 @@ fn m109_s6_published_course_matches_original_in_the_runtime() {
         original_cues.extend(cue_ids(&original_player.handle(&Input::MediaTime {
             object: "vid".into(),
             at_ms,
+            duration_ms: None,
+            since_ms: None,
         })));
     }
     let mut published_player = Player::new(&packaged).expect("published player");
@@ -1472,6 +1474,8 @@ fn m109_s6_published_course_matches_original_in_the_runtime() {
         published_cues.extend(cue_ids(&published_player.handle(&Input::MediaTime {
             object: "vid".into(),
             at_ms,
+            duration_ms: None,
+            since_ms: None,
         })));
     }
     assert_eq!(original_cues, ["before", "at_end", "after"]);
@@ -1485,9 +1489,13 @@ fn m109_s6_published_course_matches_original_in_the_runtime() {
     original_player.handle(&Input::MediaTime {
         object: "vid".into(),
         at_ms: 3500.0,
+        duration_ms: None,
+        since_ms: None,
     });
     published_player.handle(&Input::MediaEnded {
         object: "vid".into(),
+        since_ms: None,
+        duration_ms: None,
     });
     assert_eq!(
         published_player.state().variables.get("ended"),
@@ -2416,6 +2424,8 @@ fn huntm109_d_published_cue_at_cut_clip_end_is_lost() {
     let fx = original.handle(&Input::MediaTime {
         object: "vid".into(),
         at_ms: 5016.0,
+        duration_ms: None,
+        since_ms: None,
     });
     assert_eq!(cue_ids(&fx), vec!["last".to_owned()], "{fx:?}");
     assert_eq!(
@@ -2454,9 +2464,13 @@ fn huntm109_d_published_cue_at_cut_clip_end_is_lost() {
     published.handle(&Input::MediaTime {
         object: "vid".into(),
         at_ms: 2990.0,
+        duration_ms: None,
+        since_ms: None,
     });
     published.handle(&Input::MediaEnded {
         object: "vid".into(),
+        since_ms: None,
+        duration_ms: None,
     });
     assert_eq!(
         published.state().variables.get("end_cue"),
@@ -2538,6 +2552,8 @@ fn huntm109_d_published_late_start_past_cut_clip_end_drops_every_cue() {
     original.handle(&Input::MediaTime {
         object: "vid".into(),
         at_ms: 5016.0,
+        duration_ms: None,
+        since_ms: None,
     });
 
     // Published: same tick, but the rendered trim ends at 3000 ms, so the
@@ -2556,6 +2572,8 @@ fn huntm109_d_published_late_start_past_cut_clip_end_drops_every_cue() {
     // report.
     published.handle(&Input::MediaEnded {
         object: "vid".into(),
+        since_ms: None,
+        duration_ms: None,
     });
     assert_eq!(
         published.state().variables.get("hits"),

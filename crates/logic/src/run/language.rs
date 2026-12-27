@@ -11,7 +11,7 @@ use super::parse_numeric_entry;
 use crate::{CueProgress, Effect, LearnerResponse, MediaPlaybackState, Player};
 
 /// The file a media object plays.
-fn media_file(object: &Object) -> Option<&str> {
+pub(super) fn media_file(object: &Object) -> Option<&str> {
     match &object.kind {
         ObjectKind::Audio { src, .. } | ObjectKind::Video { src, .. } => Some(src),
         _ => None,
@@ -102,6 +102,7 @@ impl<'c> Player<'c> {
         let mut out = Vec::new();
         let replaced = self.media_with_other_files(&slides);
         let playing = self.stop_replaced(&replaced, &mut out);
+        self.forget_replaced_videos(&slides);
 
         let seen = std::mem::take(&mut self.slide_cache.builtins);
         self.reach_buf = Vec::new();

@@ -15,6 +15,7 @@ outlineTooltip	Struttura (M)
 previousTooltip	Indietro (←)
 nextTooltip	Avanti (→)
 nextLockedTooltip	Completa questa diapositiva per continuare
+nextLockedVideosTooltip	Guarda tutti i video di questa diapositiva per continuare
 submit	Invia
 submitTooltip	Invia la tua risposta
 locked	bloccato
@@ -133,6 +134,20 @@ image	Immagine
 shape	Forma
 button	Pulsante
 table	Tabella
+chart	Grafico
+chartCategory	Categoria
+chartShare	Quota
+chartSharePercent	Quota (%)
+chartNoData	Nessun dato
+chartNoPositiveData	Nessun valore positivo
+chartKindColumn	Colonne
+chartKindColumnStacked	Colonne in pila
+chartKindBar	Barre
+chartKindBarStacked	Barre in pila
+chartKindLine	Linee
+chartKindPie	Torta
+chartKindDoughnut	Ciambella
+chartSummary	Grafico: {kind}, serie: {series}, categorie: {categories}
 textField	Campo di testo
 slider	Cursore
 checkbox	Casella di controllo

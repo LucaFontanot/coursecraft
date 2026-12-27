@@ -763,3 +763,230 @@ fn a_finished_course_reopened_keeps_its_result() {
         );
     }
 }
+
+#[test]
+fn m112_s2_scorm2004_all_holds_success_and_completion() {
+    use coursecraft_course::{
+        QuizSettings, QuizTracking, SlidesViewedTracking, TrackingMode, TrackingSettings,
+    };
+    use coursecraft_logic::{HeldQuiz, decode_suspend};
+
+    let mut course = hello_course();
+    course.quiz = Some(QuizSettings {
+        passing_percent: 80,
+        ..Default::default()
+    });
+    course.tracking = TrackingSettings {
+        mode: TrackingMode::All,
+        slides_viewed: Some(SlidesViewedTracking::All),
+        quiz: Some(QuizTracking {
+            slide: Some("s-results".into()),
+        }),
+        variable: None,
+    };
+
+    let cfg = Scorm2004Config {
+        scaled_passing_score: None,
+        clear_on_normal_exit: false,
+        ..Scorm2004Config::default()
+    };
+    let mut api = StrictScorm2004Adapter::from_strict(StrictScorm2004::with_config(cfg));
+    let mut bridge = LmsBridge::for_standard(Standard::Scorm2004);
+    let _ = bridge.start(&mut api, &course);
+
+    let mut state = PlayerState {
+        held_quiz: Some(HeldQuiz {
+            raw: 10,
+            max: 10,
+            percent: 100,
+            status: CompletionStatus::Passed,
+        }),
+        ..PlayerState::default()
+    };
+    let w = bridge.after_input(
+        &mut api,
+        &course,
+        &state,
+        &[Effect::Score {
+            raw: 10,
+            max: 10,
+            percent: 100,
+            status: CompletionStatus::Incomplete,
+        }],
+        100,
+    );
+    assert!(w.is_empty(), "{w:?}");
+    assert_eq!(api.borrow_mut().get_value("cmi.score.raw"), "100");
+    assert_eq!(api.borrow_mut().get_value("cmi.score.scaled"), "1");
+    assert_eq!(
+        api.borrow_mut().get_value("cmi.completion_status"),
+        "incomplete"
+    );
+    assert_eq!(api.borrow_mut().get_value("cmi.success_status"), "unknown");
+    let saved = api.borrow_mut().get_value("cmi.suspend_data");
+    assert!(saved.starts_with("cc3:"), "{saved}");
+
+    // Close and reopen preserves held_quiz and incomplete/unknown.
+    let _ = bridge.finish_session(&mut api, 200);
+    assert_eq!(api.borrow().snapshot()["exit"].as_str(), Some("suspend"));
+    api.borrow_mut().relaunch();
+    let mut bridge2 = LmsBridge::for_standard(Standard::Scorm2004);
+    let (plan, w2) = bridge2.start(&mut api, &course);
+    assert!(w2.is_empty(), "{w2:?}");
+    assert_eq!(
+        plan.resume.and_then(|s| s.held_quiz),
+        decode_suspend(&course, &saved).expect("cc3").held_quiz
+    );
+    assert_eq!(
+        api.borrow_mut().get_value("cmi.completion_status"),
+        "incomplete"
+    );
+    assert_eq!(api.borrow_mut().get_value("cmi.success_status"), "unknown");
+
+    // Release failed then retry passed.
+    state.held_quiz = None;
+    state.all_tracking_reported = true;
+    let _ = bridge2.after_input(
+        &mut api,
+        &course,
+        &state,
+        &[
+            Effect::Score {
+                raw: 4,
+                max: 10,
+                percent: 40,
+                status: CompletionStatus::Failed,
+            },
+            Effect::Completion {
+                status: CompletionStatus::Failed,
+            },
+        ],
+        300,
+    );
+    assert_eq!(
+        api.borrow_mut().get_value("cmi.completion_status"),
+        "completed"
+    );
+    assert_eq!(api.borrow_mut().get_value("cmi.success_status"), "failed");
+    let _ = bridge2.after_input(
+        &mut api,
+        &course,
+        &state,
+        &[
+            Effect::Score {
+                raw: 10,
+                max: 10,
+                percent: 100,
+                status: CompletionStatus::Passed,
+            },
+            Effect::Completion {
+                status: CompletionStatus::Passed,
+            },
+        ],
+        400,
+    );
+    let _ = bridge2.finish_session(&mut api, 500);
+    assert_eq!(
+        api.borrow().snapshot()["completion_status"].as_str(),
+        Some("completed")
+    );
+    assert_eq!(
+        api.borrow().snapshot()["success_status"].as_str(),
+        Some("passed")
+    );
+    assert_eq!(api.borrow().snapshot()["exit"].as_str(), Some("suspend"));
+    assert!(
+        api.borrow().violations().is_empty(),
+        "{:?}",
+        api.borrow().violations()
+    );
+}
+
+#[test]
+fn m112_f1_3_scorm2004_republish_no_duplicate_or_lower_status() {
+    use coursecraft_course::{Course, SlidesViewedTracking, TrackingMode, TrackingSettings};
+    use coursecraft_logic::{Input, Player};
+
+    let mut course = Course::from_json(
+        r#"{
+            "schema_version": 1,
+            "id": "sc2004-rep",
+            "title": "SCORM 2004 Republish",
+            "build_id": "11111111-1111-4111-8111-111111111111",
+            "slide_size": { "w": 1280, "h": 720 },
+            "scenes": [{
+                "id": "sc1",
+                "title": "Main",
+                "slides": [
+                    { "id": "s1", "title": "S1", "duration_ms": 1000 },
+                    { "id": "s2", "title": "S2", "duration_ms": 1000 },
+                    { "id": "s3", "title": "S3", "duration_ms": 1000 }
+                ]
+            }]
+        }"#,
+    )
+    .expect("course");
+    course.tracking = TrackingSettings {
+        mode: TrackingMode::Any,
+        slides_viewed: Some(SlidesViewedTracking::All),
+        quiz: None,
+        variable: None,
+    };
+
+    let cfg = Scorm2004Config {
+        clear_on_normal_exit: false,
+        ..Scorm2004Config::default()
+    };
+    let mut api = StrictScorm2004Adapter::from_strict(StrictScorm2004::with_config(cfg));
+    let mut bridge = LmsBridge::for_standard(Standard::Scorm2004);
+    let _ = bridge.start(&mut api, &course);
+    let mut p = Player::new(&course).expect("player");
+    for inp in [Input::Start, Input::Next, Input::Next] {
+        let fx = p.handle(&inp);
+        let _ = bridge.after_input(&mut api, &course, p.state(), &fx, 100);
+    }
+    let _ = bridge.finish_session(&mut api, 200);
+    assert_eq!(
+        api.borrow().snapshot()["completion_status"].as_str(),
+        Some("completed")
+    );
+
+    // Republish removing s3 (new build_id).
+    let mut course_v2 = course.clone();
+    course_v2.build_id = Some("22222222-2222-4222-8222-222222222222".into());
+    course_v2.scenes[0].slides.pop();
+    api.borrow_mut().relaunch();
+    let calls_before = api.borrow().calls().len();
+    let mut bridge2 = LmsBridge::for_standard(Standard::Scorm2004);
+    let (plan, _) = bridge2.start(&mut api, &course_v2);
+    let mut p2 = Player::resume(&course_v2, plan.resume.expect("resume")).expect("player2");
+    let fx_start = p2.handle(&Input::Start);
+    assert!(
+        fx_start.iter().any(|e| matches!(
+            e,
+            Effect::Completion {
+                status: CompletionStatus::Completed
+            }
+        )),
+        "imported looser ANY build emits Completed on Start"
+    );
+    let _ = bridge2.after_input(&mut api, &course_v2, p2.state(), &fx_start, 300);
+    let status_writes: Vec<(String, String)> = api
+        .borrow()
+        .calls()
+        .iter()
+        .skip(calls_before)
+        .filter(|c| {
+            c.method == "SetValue"
+                && matches!(
+                    c.args.first().map(String::as_str),
+                    Some("cmi.completion_status" | "cmi.success_status")
+                )
+        })
+        .filter_map(|c| Some((c.args.first()?.clone(), c.args.get(1)?.clone())))
+        .collect();
+    assert!(
+        status_writes.is_empty(),
+        "already-completed SCORM 2004 LMS must receive no second or lower status write: {status_writes:?}"
+    );
+}

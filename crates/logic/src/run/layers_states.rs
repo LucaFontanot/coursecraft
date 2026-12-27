@@ -56,8 +56,9 @@ impl<'c> Player<'c> {
                     .map(|g| (g.id.clone(), slide.group_start_state(g).to_owned())),
             )
             .collect();
+        let slide_id = slide.id.clone();
         let mut changed = Vec::new();
-        let states = self.st.object_states.entry(slide.id.clone()).or_default();
+        let states = self.st.object_states.entry(slide_id.clone()).or_default();
         for (id, state) in initial {
             if states.insert(id.clone(), state.clone()).as_deref() != Some(state.as_str()) {
                 changed.push(id);
@@ -65,6 +66,14 @@ impl<'c> Player<'c> {
         }
         for id in changed {
             self.invalidate_hover_restore(&id);
+            if let Some(entry) = self
+                .st
+                .video_watch_progress
+                .get_mut(&slide_id)
+                .and_then(|m| m.get_mut(&id))
+            {
+                entry.first_clickable_ms = None;
+            }
         }
         if let Some(visited) = self.st.visited_objects.get_mut(&slide.id) {
             visited.retain(|id| {
@@ -341,6 +350,44 @@ impl<'c> Player<'c> {
         }
     }
 
+    fn update_video_first_clickable(
+        &mut self,
+        slide_id: &str,
+        object_id: &str,
+        was_clickable: bool,
+        now_clickable: bool,
+    ) {
+        if was_clickable == now_clickable {
+            return;
+        }
+        let is_video = self
+            .slide()
+            .and_then(|s| s.object(object_id))
+            .is_some_and(|(o, _)| matches!(o.kind, ObjectKind::Video { .. }));
+        if !is_video {
+            return;
+        }
+        if now_clickable {
+            let clock_ms = self.object_clock_ms(object_id);
+            let speed = f64::from(self.speed());
+            let entry = self
+                .st
+                .video_watch_progress
+                .entry(slide_id.to_owned())
+                .or_default()
+                .entry(object_id.to_owned())
+                .or_insert_with(|| super::new_video_watch_progress(speed));
+            entry.first_clickable_ms = Some(clock_ms);
+        } else if let Some(entry) = self
+            .st
+            .video_watch_progress
+            .get_mut(slide_id)
+            .and_then(|m| m.get_mut(object_id))
+        {
+            entry.first_clickable_ms = None;
+        }
+    }
+
     pub(super) fn set_state(
         &mut self,
         object: &str,
@@ -358,11 +405,32 @@ impl<'c> Player<'c> {
                 return;
             }
             let group_id = group.id.clone();
-            let states = self.st.object_states.entry(slide.id.clone()).or_default();
-            if states.get(&group_id).map(String::as_str) == Some(state) {
-                return;
+            let member_ids: Vec<String> = slide
+                .group_members(&group_id)
+                .into_iter()
+                .filter(|m| matches!(m.kind, ObjectKind::Video { .. }))
+                .map(|m| m.id.clone())
+                .collect();
+            let slide_id = slide.id.clone();
+            let (was_clickable, now_clickable) = {
+                let states = self.st.object_states.entry(slide_id.clone()).or_default();
+                let prev = states.get(&group_id).map(String::as_str);
+                if prev == Some(state) {
+                    return;
+                }
+                let was = !matches!(prev.unwrap_or("normal"), "hidden" | "disabled");
+                let now = !matches!(state, "hidden" | "disabled");
+                states.insert(group_id.clone(), state.to_owned());
+                (was, now)
+            };
+            for member_id in member_ids {
+                self.update_video_first_clickable(
+                    &slide_id,
+                    &member_id,
+                    was_clickable,
+                    now_clickable,
+                );
             }
-            states.insert(group_id.clone(), state.to_owned());
             if state == "visited" {
                 self.note_visited(slide, &group_id, out);
             }
@@ -389,11 +457,19 @@ impl<'c> Player<'c> {
             warn(out, format!("object {object:?} has no state {state:?}"));
             return;
         }
-        let states = self.st.object_states.entry(slide.id.clone()).or_default();
-        if states.get(object).map(String::as_str) == Some(state) {
-            return;
-        }
-        states.insert(object.to_owned(), state.to_owned());
+        let slide_id = slide.id.clone();
+        let (was_clickable, now_clickable) = {
+            let states = self.st.object_states.entry(slide_id.clone()).or_default();
+            let prev = states.get(object).map(String::as_str);
+            if prev == Some(state) {
+                return;
+            }
+            let was = !matches!(prev.unwrap_or("normal"), "hidden" | "disabled");
+            let now = !matches!(state, "hidden" | "disabled");
+            states.insert(object.to_owned(), state.to_owned());
+            (was, now)
+        };
+        self.update_video_first_clickable(&slide_id, object, was_clickable, now_clickable);
         if state == "visited" {
             self.note_visited(slide, object, out);
         }

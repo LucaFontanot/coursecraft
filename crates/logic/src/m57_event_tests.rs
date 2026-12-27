@@ -241,6 +241,8 @@ fn media_reaches_a_time_once_per_play_for_sound_and_video() {
             let effects = p.handle(&Input::MediaTime {
                 object: object.into(),
                 at_ms: ms,
+                since_ms: None,
+                duration_ms: None,
             });
             assert!(
                 !effects
@@ -325,10 +327,14 @@ fn a_looping_sound_starts_once_but_reaches_its_time_every_round() {
     let time = |ms: f64| Input::MediaTime {
         object: "sound".into(),
         at_ms: ms,
+        since_ms: None,
+        duration_ms: None,
     };
     p.handle(&time(150.0));
     let again = p.handle(&Input::MediaEnded {
         object: "sound".into(),
+        since_ms: None,
+        duration_ms: None,
     });
     assert!(again.contains(&Effect::Media {
         object: "sound".into(),

@@ -15,6 +15,7 @@ outlineTooltip	Estrutura (M)
 previousTooltip	Anterior (←)
 nextTooltip	Próximo (→)
 nextLockedTooltip	Conclua este slide para continuar
+nextLockedVideosTooltip	Assista a todos os vídeos deste slide para continuar
 submit	Enviar
 submitTooltip	Enviar sua resposta
 locked	bloqueado
@@ -133,6 +134,20 @@ image	Imagem
 shape	Forma
 button	Botão
 table	Tabela
+chart	Gráfico
+chartCategory	Categoria
+chartShare	Participação
+chartSharePercent	Participação (%)
+chartNoData	Sem dados
+chartNoPositiveData	Sem valores positivos
+chartKindColumn	Colunas
+chartKindColumnStacked	Colunas empilhadas
+chartKindBar	Barras
+chartKindBarStacked	Barras empilhadas
+chartKindLine	Linhas
+chartKindPie	Pizza
+chartKindDoughnut	Rosca
+chartSummary	Gráfico: {kind}, séries: {series}, categorias: {categories}
 textField	Campo de texto
 slider	Controle deslizante
 checkbox	Caixa de seleção

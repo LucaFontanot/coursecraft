@@ -123,6 +123,7 @@ pub struct WebResume<S: SuspendStorage> {
     key: String,
     last_state: Option<PlayerState>,
     last_saved: Option<String>,
+    last_watched_count: usize,
 }
 
 impl<S: SuspendStorage> WebResume<S> {
@@ -134,6 +135,7 @@ impl<S: SuspendStorage> WebResume<S> {
             key: storage_key(course),
             last_state: None,
             last_saved: None,
+            last_watched_count: 0,
         }
     }
 
@@ -153,8 +155,9 @@ impl<S: SuspendStorage> WebResume<S> {
         Player::with_draw_seed(course, seed)
     }
 
-    /// Update cached state and persist to storage when the slide changes, or when the time
-    /// left in a quiz starts, passes a whole minute or ends.
+    /// Update cached state and persist to storage when the slide, the learner's language or
+    /// the watched video count changes, or when the time left in a quiz starts, passes a
+    /// whole minute or ends.
     pub fn after_input(&mut self, course: &Course, state: &PlayerState, effects: &[Effect]) {
         // Most inputs leave the state alone; copy it only when it changed, and
         // into the old copy so its buffers are reused.
@@ -163,7 +166,9 @@ impl<S: SuspendStorage> WebResume<S> {
             Some(last) => last.clone_from(state),
             None => self.last_state = Some(state.clone()),
         }
-        if effects.iter().any(|effect| {
+        let current_watched: usize = state.videos_watched.values().map(|s| s.len()).sum();
+        let watched_changed = current_watched != self.last_watched_count;
+        let worth_saving = effects.iter().any(|effect| {
             matches!(
                 effect,
                 Effect::SlideEntered { .. }
@@ -171,7 +176,9 @@ impl<S: SuspendStorage> WebResume<S> {
                     | Effect::QuestionTime { .. }
                     | Effect::LanguageChanged { .. }
             )
-        }) {
+        });
+        if worth_saving || watched_changed {
+            self.last_watched_count = current_watched;
             self.save(course, state);
         }
     }
@@ -188,6 +195,7 @@ impl<S: SuspendStorage> WebResume<S> {
         self.storage.remove(&self.key);
         self.last_saved = None;
         self.last_state = None;
+        self.last_watched_count = 0;
     }
 
     fn save(&mut self, course: &Course, state: &PlayerState) {
@@ -513,5 +521,61 @@ mod tests {
         assert!(!asks_to_resume(&player));
         player.handle(&Input::Previous);
         assert!(asks_to_resume(&player));
+    }
+
+    #[test]
+    fn m112_f2_15_web_resume_flushes_on_watched_count_change() {
+        let json = serde_json::json!({
+            "schema_version": 1,
+            "id": "m112-f2-15-web-resume",
+            "title": "Web Resume Guard",
+            "player": { "next_requires": { "kind": "videos_watched" } },
+            "scenes": [{
+                "id": "sc1",
+                "title": "Main",
+                "slides": [{
+                    "id": "s1",
+                    "title": "S1",
+                    "duration_ms": 5000,
+                    "objects": [{
+                        "id": "v1",
+                        "kind": { "type": "video", "src": "assets/v1.mp4", "autoplay": true },
+                        "frame": { "x": 0.0, "y": 0.0, "w": 320.0, "h": 180.0 }
+                    }]
+                }]
+            }]
+        });
+        let course = Course::from_json(&json.to_string()).expect("course");
+        let key = storage_key(&course);
+        let mut resume = WebResume::new(MemoryStorage::default(), &course);
+        let mut player = resume.load_player(&course, 1).expect("load");
+        let fx = player.handle(&Input::Start);
+        resume.after_input(&course, player.state(), &fx);
+        assert!(
+            resume
+                .storage
+                .raw(&key)
+                .is_some_and(|s| s.starts_with("cc2:"))
+        );
+
+        // Watch to completion via MediaTime (no SlideEntered effect).
+        for t in (1000..=5000).step_by(1000) {
+            let fx = player.handle(&Input::MediaTime {
+                object: "v1".into(),
+                at_ms: t as f64,
+                duration_ms: Some(5000),
+                since_ms: Some(1000),
+            });
+            resume.after_input(&course, player.state(), &fx);
+        }
+        let saved = resume.storage.raw(&key).expect("saved immediately");
+        assert!(
+            saved.starts_with("cc3:"),
+            "expected immediate cc3: flush after video watched, got: {saved}"
+        );
+
+        let mut resumed = resume.load_player(&course, 1).expect("resume");
+        resumed.handle(&Input::Start);
+        assert!(resumed.can_next(), "watched video must survive reload");
     }
 }

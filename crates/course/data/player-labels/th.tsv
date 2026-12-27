@@ -15,6 +15,7 @@ outlineTooltip	โครงร่าง (M)
 previousTooltip	ก่อนหน้า (←)
 nextTooltip	ถัดไป (→)
 nextLockedTooltip	ทำสไลด์นี้ให้เสร็จเพื่อไปต่อ
+nextLockedVideosTooltip	ดูวิดีโอทั้งหมดในสไลด์นี้เพื่อไปต่อ
 submit	ส่ง
 submitTooltip	ส่งคำตอบของคุณ
 locked	ล็อกอยู่
@@ -133,6 +134,20 @@ image	รูปภาพ
 shape	รูปร่าง
 button	ปุ่ม
 table	ตาราง
+chart	แผนภูมิ
+chartCategory	หมวดหมู่
+chartShare	สัดส่วน
+chartSharePercent	สัดส่วน (%)
+chartNoData	ไม่มีข้อมูล
+chartNoPositiveData	ไม่มีค่าบวก
+chartKindColumn	คอลัมน์
+chartKindColumnStacked	คอลัมน์แบบเรียงซ้อน
+chartKindBar	แท่ง
+chartKindBarStacked	แท่งแบบเรียงซ้อน
+chartKindLine	เส้น
+chartKindPie	วงกลม
+chartKindDoughnut	โดนัท
+chartSummary	แผนภูมิ: {kind} ชุดข้อมูล: {series} หมวดหมู่: {categories}
 textField	ช่องข้อความ
 slider	แถบเลื่อน
 checkbox	ช่องทำเครื่องหมาย

@@ -12,7 +12,8 @@ use crate::{LmsBridge, Standard};
 fn course(tracking: Json) -> Course {
     let course = json!({
         "schema_version": 1, "id": "p", "title": "Progress",
-        "player": { "next_requires": { "kind": "media_ends" } },
+        "build_id": "11111111-1111-4111-8111-111111111111",
+        "player": { "next_requires": { "kind": "videos_watched" } },
         "quiz": { "passing_percent": 50 },
         "tracking": tracking,
         "scenes": [{ "id": "sc", "title": "Scene", "slides": [
@@ -46,7 +47,10 @@ fn feed(
 fn open<'c>(api: &mut FakeApi, course: &'c Course) -> (LmsBridge, Player<'c>) {
     let mut bridge = LmsBridge::new();
     let (plan, warnings) = bridge.start(api, course);
-    assert!(warnings.is_empty(), "{warnings:?}");
+    assert!(
+        warnings.iter().all(|w| w.contains("another build")),
+        "{warnings:?}"
+    );
     let player = match plan.resume {
         Some(state) => Player::resume(course, state).expect("resume"),
         None => Player::new(course).expect("player"),
@@ -74,7 +78,12 @@ fn a_watched_video_is_saved_at_once() {
     let (mut bridge, mut player) = open(&mut api, &course);
     feed(&mut bridge, &mut api, &course, &mut player, &Input::Start);
     api.calls.clear();
-    let end = Input::MediaEnded { object: "v".into() };
+    // Watched for its whole length, then the end: the state changes, no effect says so.
+    let end = Input::MediaEnded {
+        object: "v".into(),
+        since_ms: Some(5000),
+        duration_ms: Some(5000),
+    };
     feed(&mut bridge, &mut api, &course, &mut player, &end);
     assert_eq!(saves(&api), 1);
     assert_eq!(api.calls.last(), Some(&Call::Commit));
@@ -88,7 +97,7 @@ fn a_watched_video_is_saved_at_once() {
 #[test]
 fn a_result_that_waits_is_saved_with_the_score() {
     let waits = course(json!({
-        "rule": "all", "slides_viewed": { "mode": "all" }, "quiz": {}
+        "mode": "all", "slides_viewed": { "mode": "all" }, "quiz": {}
     }));
     let mut api = FakeApi::new();
     let (mut bridge, mut player) = open(&mut api, &waits);
@@ -97,16 +106,18 @@ fn a_result_that_waits_is_saved_with_the_score() {
     feed(&mut bridge, &mut api, &waits, &mut player, &click("send"));
     assert_eq!(saves(&api), 1);
     let (_, player) = open(&mut api, &waits);
-    assert!(player.state().tracking_reports.quiz.is_some());
+    assert!(player.state().held_quiz.is_some());
 
-    // A course with neither option keeps its calls.
+    // Without the option the number of tries is still saved with the score.
     let plain = course(json!({ "quiz": {} }));
     let mut api = FakeApi::new();
     let (mut bridge, mut player) = open(&mut api, &plain);
     feed(&mut bridge, &mut api, &plain, &mut player, &Input::Start);
     api.calls.clear();
     feed(&mut bridge, &mut api, &plain, &mut player, &click("send"));
-    assert_eq!(saves(&api), 0);
+    assert_eq!(saves(&api), 1);
+    let (_, player) = open(&mut api, &plain);
+    assert_eq!(player.state().quiz_attempts, 1);
 }
 
 #[test]
@@ -115,6 +126,7 @@ fn a_rule_added_later_is_reported_on_the_next_launch() {
     old.player.next_requires = NextRequirement::Nothing;
     let mut new = course(json!({ "slides_viewed": { "mode": "all" } }));
     new.player.next_requires = NextRequirement::Nothing;
+    new.build_id = Some("22222222-2222-4222-8222-222222222222".into());
     for (held, after) in [("incomplete", "completed"), ("passed", "passed")] {
         let mut api = FakeApi::new();
         let (mut bridge, mut player) = open(&mut api, &old);

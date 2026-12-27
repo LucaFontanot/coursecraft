@@ -2,6 +2,7 @@
 
 mod backdrop;
 mod background;
+mod chart;
 #[cfg(test)]
 mod comments_tests;
 mod components;
@@ -29,6 +30,12 @@ mod web_url;
 
 pub use backdrop::{Backdrop, BlendMode, MAX_BACKDROP_BLUR, MAX_BACKDROPS_PER_SLIDE};
 pub use background::{BackgroundLayer, MAX_BACKGROUND_LAYERS};
+pub use chart::{
+    CHART_MAX_AFFIX_CHARS, CHART_MAX_AXIS_BOUND, CHART_MAX_CATEGORIES, CHART_MAX_LABEL_BYTES,
+    CHART_MAX_SERIES, ChartKind, ChartLegendPosition, ChartNumberFormat, ChartSeries,
+    chart_default_series_color, format_chart_share, format_chart_tick, format_chart_value,
+    pie_slice_weights,
+};
 pub(crate) use components::whole_group;
 pub use components::{
     ComponentAspect, ComponentCopy, ComponentError, CopyMarks, CopyTotals,
@@ -44,6 +51,7 @@ pub use languages::{
     MAX_TRANSLATION_BYTES, MAX_UNIT_ID_BYTES, ShownLanguage, Translation, language_part,
     match_language, same_language_tag,
 };
+pub use masters_play::{GuardVideo, GuardVideoSource};
 pub use menu::{
     MAX_MENU_ENTRIES, MAX_MENU_LEVEL, MAX_MENU_TITLE_BYTES, MenuEntry, MenuNumbers, PlayerMenu,
 };
@@ -132,7 +140,7 @@ pub use types::{
     NextRequirement, PlayerLayout, PlayerSettings, PublishSettings, QuestionBank, QuizSettings,
     QuizTracking, RandomStart, Rect, Resource, ResourceTarget, ResumeMode, RevisitMode,
     SCHEMA_VERSION, Scene, SeekMode, SeekbarBehaviour, Size, Slide, SlideCue, SlideCursor,
-    SlidePlayerOverrides, SlidesViewedTracking, TrackingRule, TrackingSettings, Transition,
+    SlidePlayerOverrides, SlidesViewedTracking, TrackingMode, TrackingSettings, Transition,
     TransitionEffect, VALID_TRIGGER_KEYS, Value, ValueKind, VariableDef, chrome_string_default,
     fill, is_auto_builtin_state, is_language_tag_valid, is_valid_trigger_key, placeholders,
 };

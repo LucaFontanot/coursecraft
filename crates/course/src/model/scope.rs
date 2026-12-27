@@ -175,7 +175,7 @@ fn adjust_tracking_for_scope(course: &mut Course, kept_slide_ids: &HashSet<Strin
         }
         if !course.has_graded_questions() && course.results_slides().next().is_none() {
             course.tracking.quiz = None;
-            if !course.tracking.completes_without_score() {
+            if !course.tracking.has_non_quiz_rule() {
                 course.tracking.slides_viewed = Some(SlidesViewedTracking::All);
             }
         }

@@ -23,6 +23,8 @@ fn time(player: &mut Player<'_>, object: &str, at_ms: f64) {
     player.handle(&Input::MediaTime {
         object: object.into(),
         at_ms,
+        since_ms: None,
+        duration_ms: None,
     });
 }
 
@@ -129,6 +131,8 @@ fn media_that_does_not_change_fires_nothing() {
     p.handle(&play);
     p.handle(&Input::MediaEnded {
         object: "sound".into(),
+        since_ms: None,
+        duration_ms: None,
     });
     p.handle(&play);
     assert_eq!(n(&p), 13.0, "a play after the end is a start");
@@ -154,6 +158,8 @@ fn a_time_near_the_end_of_a_round_is_not_lost() {
         assert_eq!(n(&p), round - 1.0);
         p.handle(&Input::MediaEnded {
             object: "sound".into(),
+            since_ms: None,
+            duration_ms: None,
         });
         assert_eq!(n(&p), round);
     }

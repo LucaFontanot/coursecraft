@@ -6,13 +6,13 @@ use coursecraft_format::xliff::{ImportReport, XliffDocument};
 use std::collections::{BTreeMap, HashSet};
 
 use coursecraft_course::{
-    ALL_THEME_COLOR_SLOTS, Autofit, BackgroundAudio, Color, Course, CustomButton, FontFace,
-    FontStyle, Guide, Location, MAX_CUSTOM_BUTTON_STEPS, MAX_FONT_FACES, MAX_FONT_FAMILY_CHARS,
-    MAX_PLAYER_PRESET_BYTES, MAX_PLAYER_RADIUS, Object, ObjectKind, PLAYER_LABEL_PREFIX,
-    PLAYER_PRESET_VERSION, Paragraph, PlayerPreset, PlayerTheme, PresetMenu, QuizTracking,
-    RandomStart, Rect, Slide, SlidesViewedTracking, StateExtraKind, StringTarget, TextRun,
-    TextStyle, Theme, Value, ValueKind, VariableDef, course_string_locations, find_in_course,
-    normalize_hex, replace_in_target, string_mut,
+    ALL_THEME_COLOR_SLOTS, Autofit, BackgroundAudio, Color, Condition, Course, CustomButton,
+    FontFace, FontStyle, Guide, Location, MAX_CUSTOM_BUTTON_STEPS, MAX_FONT_FACES,
+    MAX_FONT_FAMILY_CHARS, MAX_PLAYER_PRESET_BYTES, MAX_PLAYER_RADIUS, Object, ObjectKind,
+    PLAYER_LABEL_PREFIX, PLAYER_PRESET_VERSION, Paragraph, PlayerPreset, PlayerTheme, PresetMenu,
+    QuizTracking, RandomStart, Rect, Slide, SlidesViewedTracking, StateExtraKind, StringTarget,
+    TextRun, TextStyle, Theme, TrackingMode, Value, ValueKind, VariableDef,
+    course_string_locations, find_in_course, normalize_hex, string_mut,
 };
 use serde_json::{Value as Json, json};
 
@@ -824,31 +824,25 @@ pub(super) fn course_set_tracking(s: &mut Session, p: &Json) -> Result<Json> {
     let was_valid = s.is_playable();
     let map = obj(C, p)?;
     for key in map.keys() {
-        if !matches!(key.as_str(), "slides_viewed" | "quiz" | "variable" | "rule") {
+        if key != "mode" && key != "slides_viewed" && key != "quiz" && key != "variable" {
             return Err(bad(C, format!("unknown parameter `{key}`")));
         }
     }
-    if map.is_empty() {
+    let has_mode = map.contains_key("mode");
+    let has_slides = map.contains_key("slides_viewed");
+    let has_quiz = map.contains_key("quiz");
+    let has_variable = map.contains_key("variable");
+    if !has_mode && !has_slides && !has_quiz && !has_variable {
         return Err(bad(
             C,
-            "provide `slides_viewed`, `quiz`, `variable` and/or `rule`",
+            "provide `mode`, `slides_viewed`, `quiz`, and/or `variable`",
         ));
     }
-    // Read before anything is written, so a bad value changes nothing.
-    let rule: Option<coursecraft_course::TrackingRule> = opt(C, p, "rule")?;
-    let variable: Option<Option<String>> = match map.get("variable") {
-        None => None,
-        Some(Json::Null) => Some(None),
-        Some(Json::String(name)) => {
-            check_next_requirement(
-                s,
-                C,
-                &coursecraft_course::NextRequirement::Variable { name: name.clone() },
-            )?;
-            Some(Some(name.clone()))
-        }
-        Some(_) => return Err(bad(C, "`variable`: expected string or null")),
-    };
+    if let Some(val) = map.get("mode") {
+        let mode: TrackingMode =
+            serde_json::from_value(val.clone()).map_err(|e| bad(C, format!("`mode`: {e}")))?;
+        s.course.tracking.mode = mode;
+    }
     if let Some(val) = map.get("slides_viewed") {
         if val.is_null() {
             s.course.tracking.slides_viewed = None;
@@ -867,6 +861,11 @@ pub(super) fn course_set_tracking(s: &mut Session, p: &Json) -> Result<Json> {
             if matches!(sv, SlidesViewedTracking::AtLeast { count: 0 }) {
                 return Err(bad(C, "`slides_viewed.count` must be at least 1"));
             }
+            if let SlidesViewedTracking::Percent { percent } = sv
+                && (percent == 0 || percent > 100)
+            {
+                return Err(bad(C, "`slides_viewed.percent` must be 1..=100"));
+            }
             s.course.tracking.slides_viewed = Some(sv);
         }
     }
@@ -882,11 +881,14 @@ pub(super) fn course_set_tracking(s: &mut Session, p: &Json) -> Result<Json> {
             s.course.tracking.quiz = Some(qz);
         }
     }
-    if let Some(variable) = variable {
-        s.course.tracking.variable = variable;
-    }
-    if let Some(rule) = rule {
-        s.course.tracking.rule = rule;
+    if let Some(val) = map.get("variable") {
+        if val.is_null() {
+            s.course.tracking.variable = None;
+        } else {
+            let cond: Condition = serde_json::from_value(val.clone())
+                .map_err(|e| bad(C, format!("`variable`: {e}")))?;
+            s.course.tracking.variable = Some(cond);
+        }
     }
     keep_valid(s, was_valid)?;
     Ok(json!({ "tracking": s.course.tracking }))
@@ -1396,6 +1398,7 @@ fn import_report(report: &ImportReport, language: Option<&str>) -> Json {
         "source_changed": report.source_changed,
         "unknown_ids": report.unknown_ids,
         "placeholder_mismatch": report.placeholder_mismatch,
+        "too_long": report.too_long,
         "unsupported_script": report.unsupported_script,
     })
 }
@@ -1427,6 +1430,7 @@ pub(super) fn course_replace(s: &mut Session, p: &Json) -> Result<Json> {
     let mut replaced = 0usize;
     let mut skipped = 0usize;
     let mut skipped_empty = 0usize;
+    let mut skipped_too_long = 0usize;
     // Looking up a string can fill in a state's `text` from its runs, so keep
     // the course as it was to restore it when nothing matches.
     let before = s.course.clone();
@@ -1461,24 +1465,32 @@ pub(super) fn course_replace(s: &mut Session, p: &Json) -> Result<Json> {
             }
         }
         for location in &locations {
+            let chart_limit = coursecraft_course::strings::chart_text_limit(&s.course, location);
+            let (max_bytes, max_chars) =
+                chart_limit.unwrap_or(if location.field.starts_with(PLAYER_LABEL_PREFIX) {
+                    (MAX_PLAYER_LABEL_BYTES, None)
+                } else {
+                    (MAX_TEXT, None)
+                });
             let Some(target) = string_mut(&mut s.course, location) else {
                 continue;
             };
             let old_plain = target_plain(&target);
-            let max_bytes = if location.field.starts_with(PLAYER_LABEL_PREFIX) {
-                MAX_PLAYER_LABEL_BYTES
-            } else {
-                MAX_TEXT
-            };
-            let outcome = replace_in_target(
+            let outcome = coursecraft_course::strings::replace_in_target_limited(
                 target,
                 &query,
                 &replacement,
                 case_sensitive,
                 whole_word,
                 max_bytes,
+                max_chars,
             );
             if outcome.too_long {
+                if chart_limit.is_some() {
+                    skipped_too_long = skipped_too_long.saturating_add(1);
+                    skipped = skipped.saturating_add(outcome.skipped);
+                    continue;
+                }
                 return Err(bad(
                     C,
                     format!("the replacement would make a text longer than {max_bytes} bytes"),
@@ -1517,18 +1529,26 @@ pub(super) fn course_replace(s: &mut Session, p: &Json) -> Result<Json> {
     if replaced == 0 {
         s.course = before;
         s.skip_undo = true;
-        return Ok(json!({
+        let mut out = json!({
             "replaced": 0,
             "skipped_variable_refs": skipped,
             "skipped_empty": skipped_empty,
-        }));
+        });
+        if skipped_too_long > 0 {
+            out["skipped_too_long"] = json!(skipped_too_long);
+        }
+        return Ok(out);
     }
     keep_valid(s, was_valid)?;
-    Ok(json!({
+    let mut out = json!({
         "replaced": replaced,
         "skipped_variable_refs": skipped,
         "skipped_empty": skipped_empty,
-    }))
+    });
+    if skipped_too_long > 0 {
+        out["skipped_too_long"] = json!(skipped_too_long);
+    }
+    Ok(out)
 }
 
 /// True for a string that validation rejects when it is blank: the course
@@ -2316,12 +2336,17 @@ pub(super) fn variable_rename(s: &mut Session, p: &Json) -> Result<Json> {
         return Ok(serde_json::json!({ "uses": 0 }));
     }
     require_free_name(s, C, &new_name)?;
-    let uses = coursecraft_course::rename_variable(&mut s.course, &name, &new_name);
+    let (uses, skipped_too_long) =
+        coursecraft_course::rename_variable_reporting_skipped(&mut s.course, &name, &new_name);
     if let Some(v) = s.course.variables.iter_mut().find(|v| v.name == name) {
         v.name = new_name;
     }
     keep_valid(s, was_valid)?;
-    Ok(serde_json::json!({ "uses": uses }))
+    let mut out = serde_json::json!({ "uses": uses });
+    if skipped_too_long > 0 {
+        out["skipped_too_long"] = serde_json::json!(skipped_too_long);
+    }
+    Ok(out)
 }
 
 /// `variable.change_type`: give the variable a value of another kind. Refused

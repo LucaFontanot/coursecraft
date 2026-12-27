@@ -3226,12 +3226,6 @@ fn reset_object_to_master(object: &mut Object, master: &Object) -> bool {
             *banded_columns = *m_banded_cols;
             style.clone_from(m_style);
         }
-        (ObjectKind::Chart { chart }, ObjectKind::Chart { chart: m }) => {
-            chart.chart = m.chart;
-            chart.legend = m.legend;
-            chart.labels = m.labels;
-            chart.style.clone_from(&m.style);
-        }
         (ObjectKind::Path { path }, ObjectKind::Path { path: m }) => {
             path.style.clone_from(&m.style);
             path.closed = m.closed;
@@ -3241,6 +3235,7 @@ fn reset_object_to_master(object: &mut Object, master: &Object) -> bool {
             path.start_end = m.start_end;
             path.end_end = m.end_end;
         }
+        // Charts cannot be placed on slide masters (enforced by chart commands and validation).
         _ => {}
     }
     true

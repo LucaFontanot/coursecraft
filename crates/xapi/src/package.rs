@@ -11,6 +11,7 @@ pub enum MoveOn {
     Completed,
     Passed,
     CompletedOrPassed,
+    CompletedAndPassed,
 }
 
 /// What goes into a cmi5 or xAPI package manifest.
@@ -60,6 +61,7 @@ pub fn cmi5_xml(spec: &PackageSpec) -> String {
         MoveOn::Completed => "Completed",
         MoveOn::Passed => "Passed",
         MoveOn::CompletedOrPassed => "CompletedOrPassed",
+        MoveOn::CompletedAndPassed => "CompletedAndPassed",
     };
 
     let mut x = String::new();

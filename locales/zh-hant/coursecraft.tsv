@@ -25,6 +25,7 @@
 	"{family}" is used by text in this course. Removing it leaves that text in Inter. Remove it anyway?	此課程中有文字使用「{family}」。移除後，這些文字會改用 Inter 顯示。確定仍要移除嗎？
 	"{t}"	「{t}」
 	# Safety\n## Welcome\n- Keep exits clear\n- Know the alarm sound\n> Point at the nearest exit.\n## Quiz\n? What do you do when the alarm sounds?\n[x] Leave by the nearest exit\n[ ] Wait for an email	# 安全須知\n## 歡迎\n- 保持逃生出口暢通\n- 熟悉警報聲響\n> 指向最近的逃生出口。\n## 測驗\n? 聽到警報聲時該怎麼做？\n[x] 從最近的逃生出口離開\n[ ] 等待電子郵件通知
+	% of slides	% 的投影片
 	%Course.SlideNumber%	%Course.SlideNumber%
 	%Course.SlideNumber% / %Course.TotalSlides%	%Course.SlideNumber% / %Course.TotalSlides%
 	%name% references are read aloud literally, because speech is made once.	由於語音是預先一次產生的，%name% 變數參照會照字面唸出。
@@ -38,6 +39,7 @@
 	(a) (b) (c)	(a) (b) (c)
 	(i) (ii) (iii)	(i) (ii) (iii)
 	(none)	（無）
+	({needed} of {total} slides)	（共 {total} 張中的 {needed} 張）
 	+ Add	+ 新增
 	+ Add answer	+ 新增答案
 	+ Add choice	+ 新增選項
@@ -127,11 +129,11 @@
 	A calm look for long courses. 	適合長篇課程的沉穩風格。
 	A calm look for short courses.	適合簡短課程的沉穩風格。
 	A caption file with this name is already beside the video. Exporting replaces it.	影片旁已有同名的字幕檔。匯出會取代它。
-	A chart can have at most 100 categories	一個圖表最多可有 100 個類別
-	A chart can have at most 12 series	一個圖表最多可有 12 個數列
 	A chart draws no glow.	圖表不繪製光暈。
 	A chart draws no shadow or glow	圖表不繪製陰影或光暈
 	A chart draws no shadow.	圖表不繪製陰影。
+	A chart must have at least one category	圖表至少須有一個類別
+	A chart must have at least one series	圖表至少須有一個數列
 	A click trigger on a video turns off its built-in click-to-pause. Use Play/pause media to keep it.	在影片上設定點擊觸發動作會停用內建的點擊暫停功能。若要保留，請使用「播放／暫停媒體」。
 	A colour, gradient or picture over the background and under every object	位於背景之上、所有物件之下的色彩、漸層或圖片
 	A component cannot be placed in itself	元件不能放進它自己裡面
@@ -169,7 +171,6 @@
 	A picture area paired with a text column.	圖片區搭配文字欄。
 	A picture is not shown for an answer drawn by an object on the slide. Reset the layout to add one.	由投影片物件繪製的答案不會顯示圖片。若要新增圖片，請重設版面配置。
 	A picture with a frame has no shadow inside	有邊框的圖片沒有內陰影
-	A pie shows the first series. Its slices take theme colours.	圓形圖顯示第一個數列。各扇區使用佈景主題色彩。
 	A playful look: triangles and slanted fields in three bright colours on white.	活潑俏皮風格：白底搭配三種亮眼色彩的三角形與斜切色塊。
 	A pre-styled multiple-choice question slide.	套用預設樣式的單選題投影片。
 	A quiz	一份測驗
@@ -189,7 +190,6 @@
 	A title bar above two side-by-side content areas.	上方為標題列，下方為左右兩欄內容區。
 	A tour of media, layers, motion and six question types	一次體驗媒體、圖層、動畫與六種題型
 	A value	指定數值
-	A variable is true	某個變數為 true
 	A vector graphic is moved and resized by its frame	向量圖形是透過外框來移動與調整大小
 	A whole number, both ends included, picked each time the trigger runs	整數（含頭尾），每次觸發動作執行時重新隨機抽取
 	A window with a size	指定大小的視窗
@@ -261,10 +261,7 @@
 	Add Try Again layer	新增「再試一次」圖層
 	Add a button	新增按鈕
 	Add a button to the last slide that completes the course	在最後一張投影片新增用於完成課程的按鈕
-	Add a chart with horizontal bars, for long category names.	新增橫條圖，適合較長的類別名稱。
-	Add a chart with upright bars to compare categories.	新增直條圖來比較類別。
 	Add a clickable link to open a web address or jump to a slide.	加入可點擊的連結以開啟網址或跳轉至投影片。
-	Add a column, bar, line or pie chart. Its numbers are in Properties.	新增直條圖、橫條圖、折線圖或圓形圖。數值在「屬性」中。
 	Add a cue at the playhead that doesn't pause (for triggers)	在播放頭位置新增不暫停的提示點（供觸發動作使用）
 	Add a cue at the playhead that pauses the video there	在播放頭位置新增提示點，讓影片播放到此處時暫停
 	Add a fill or outline to see the glow.	請先加入填滿或外框以檢視光暈效果。
@@ -273,10 +270,8 @@
 	Add a fill to see the glow.	請先加入填滿色彩以檢視光暈效果。
 	Add a fill to see the shadow.	請先加入填滿色彩以檢視陰影效果。
 	Add a heading	新增標題
-	Add a language first	請先新增語言
 	Add a layer to the current slide.	在目前投影片上新增圖層。
 	Add a layout under the selected master: it draws on top of the master and holds its own placeholders.	在選取的母片下新增版面配置：版面配置會顯示在母片上方，並擁有自己的預留位置。
-	Add a line chart to show how values change.	新增折線圖來呈現數值的變化。
 	Add a link	新增連結
 	Add a menu entry	新增選單項目
 	Add a motion path on the Animations tab.	請在「動畫」索引標籤新增移動路徑。
@@ -284,7 +279,6 @@
 	Add a picture or a video to the question slide	為題目投影片新增圖片或影片
 	Add a picture or an audio clip to this feedback layer	為這個回饋圖層新增圖片或音訊片段
 	Add a picture to the course first	請先在課程中加入圖片
-	Add a pie chart to show the parts of a whole.	新增圓形圖來呈現整體中的各部分。
 	Add a player button	新增播放器按鈕
 	Add a question	新增題目
 	Add a question bank, or draw questions from one.	新增題庫，或從題庫中抽題。
@@ -444,7 +438,7 @@
 	All or nothing	全對才給分
 	All reviewers	所有審閱者
 	All rounds	所有輪次
-	All selected options are met	符合所有選取的條件
+	All rules required	必須符合所有規則
 	All shapes	所有圖案
 	All slides ({total})	所有投影片（{total}）
 	All statuses	所有狀態
@@ -501,6 +495,7 @@
 	An API endpoint	API 端點
 	An editorial look: serif headings, warm paper, fine rules and wide margins.	雜誌編輯風格：襯線標題、溫潤紙張色調、細緻分隔線與寬敞留白。
 	An empty slide with no placeholders.	沒有任何預留位置的空白投影片。
+	An explicit Complete course trigger still reports immediately and overrides these rules.	明確指定的「完成課程」觸發動作仍會立即回報，並覆寫這些規則。
 	An https:// address, a YouTube, Vimeo, or Google Drive link, or <iframe> embed code. Plays only in the published course (not on the editor canvas or in Preview).	https:// 網址、YouTube、Vimeo 或 Google 雲端硬碟連結，或 <iframe> 嵌入程式碼。只在發布後的課程播放（編輯畫布與預覽中不會播放）。
 	An object inside a scrolling panel cannot be linked	捲動面板內的物件無法連結
 	An object with a 3-D look has no shadow inside	有 3D 外觀的物件沒有內陰影
@@ -523,12 +518,13 @@
 	Any	任何
 	Any choice	任一選項
 	Any of	任一符合
-	Any selected option is met	符合任一選取的條件
+	Any rule completes	符合任一規則即完成
 	Any state	任何狀態
 	Any state change	任何狀態變更
 	Anywhere on slide	投影片任意位置
 	Appear	出現
 	Appearance	外觀
+	Append a percent sign after each value.	在每個數值後加上百分比符號（%）。
 	Append text	附加文字
 	Append {value} to {variable}	將 {value} 附加到 {variable}
 	Applies to the selected object.	套用至選取的物件。
@@ -643,6 +639,7 @@
 	Autostart	自動開始
 	Available in the desktop app	僅適用於桌面版應用程式
 	Awards a printable completion certificate.	頒發可列印的結業證書。
+	Axes	座標軸
 	B	B
 	BCP 47, for example fr or pt-BR	BCP 47 代碼，例如 fr 或 pt-BR
 	BRIDGE-WARNING	BRIDGE-WARNING
@@ -664,9 +661,9 @@
 	Bank	題庫
 	Bank slides	題庫投影片
 	Bar	長條
+	Bar chart	橫條圖
 	Bar fill	控制列填滿
 	Bar text	控制列文字
-	Bars from left to right, with room for long names.	由左到右的橫條，可容納較長的名稱。
 	Base	基本
 	Base URL	基礎 URL
 	Base layer	基本圖層
@@ -818,11 +815,12 @@
 	Captions…	字幕…
 	Card	卡片
 	Case sensitive	區分大小寫
-	Category {number}	類別 {number}
+	Category	類別
+	Category axis	類別軸
+	Category {n}	類別 {n}
 	Cell	儲存格
 	Cell Margins	儲存格邊界
 	Cell Size	儲存格大小
-	Cells past 100 categories or 12 series were left out.	超過 100 個類別或 12 個數列的儲存格已略去。
 	Cent	分幣
 	Center	置中
 	Center Vertically	垂直置中
@@ -873,6 +871,9 @@
 	Chart	圖表
 	Chart Tools	圖表工具
 	Chart Type	圖表類型
+	Chart data	圖表資料
+	Chart type	圖表類型
+	Charts can't be flipped.	圖表無法翻轉。
 	Chat only — this panel never edits your course. Use Connect an AI Agent… for automated edits.	僅供對話——這個面板不會修改您的課程。如需自動編輯，請使用「連接 AI 代理程式…」。
 	Check "Include technical details" above to preview or share them	勾選上方的「包含技術資訊」即可預覽或分享這些內容
 	Check Course	檢查課程
@@ -949,6 +950,7 @@
 	Choose each place from a list	從清單中選擇各個位置
 	Choose file…	選擇檔案…
 	Choose folder…	選擇資料夾…
+	Choose how values and axis ticks are formatted.	選擇數值與座標軸刻度的顯示格式。
 	Choose image…	選擇圖片…
 	Choose or create heading and body font pairs for this theme.	為此佈景主題選擇或建立標題與內文字型組合。
 	Choose or customise the colour palette for this theme.	選擇或自訂此佈景主題的配色。
@@ -969,6 +971,7 @@
 	Choose the object to drag	選擇要拖曳的物件
 	Choose when the learner sees playback controls on this video.	選擇何時在影片上顯示學員播放控制項。
 	Choose where each drag item belongs.	選擇每個拖曳項目對應的目標位置。
+	Choose where the legend appears, or hide it.	選擇圖例顯示的位置，或將其隱藏。
 	Choose whether points are awarded by question or by choice.	選擇依題目計分或依選項計分。
 	Choose whether the question shows feedback by question, choice, or none.	選擇題目要依題目、依選項顯示回饋，或不顯示回饋。
 	Choose whether the video plays automatically or when clicked.	選擇影片要自動播放或於點擊時播放。
@@ -985,6 +988,7 @@
 	Claude Desktop	Claude Desktop
 	Clear	清除
 	Clear Formatting	清除格式
+	Clear background	清除背景
 	Clear filter	清除篩選
 	Clear filters	清除篩選
 	Clear text formatting	清除文字格式
@@ -1012,6 +1016,7 @@
 	Click to select the referenced slide and object	按一下以選取參照的投影片與物件
 	Click to show it, double-click to edit it	按一下顯示，按兩下編輯
 	Click to view error history	按一下以檢視錯誤記錄
+	Clicked Next: Next is locked until all videos on this slide are watched.	已點擊「下一頁」：需看完此投影片上的所有影片，「下一頁」才會解鎖。
 	Clicked Next: Next is locked.	已點擊「下一頁」：但「下一頁」目前處於鎖定狀態。
 	Clicked Previous: Previous is locked.	按了「上一頁」：「上一頁」已鎖定。
 	Clip	片段
@@ -1077,6 +1082,7 @@
 	Colours and fonts only	僅套用色彩與字型
 	Colours and fonts only brings no templates	「僅套用色彩與字型」不會加入範本
 	Column	欄
+	Column chart	直條圖
 	Column gap	欄間距
 	Column width	欄寬
 	Columns	欄
@@ -1109,12 +1115,11 @@
 	Complete course and Submit results triggers always report to the LMS.	「完成課程」與「送出結果」觸發動作一律會向 LMS 回報。
 	Complete course with status {status}	以「{status}」狀態完成課程
 	Complete it when all slides are viewed	瀏覽完所有投影片即視為完成
-	Complete the course when	課程完成條件
 	Completed	已完成
 	Completed / Failed	已完成／未通過
 	Completed / Incomplete	已完成／未完成
-	CompletedOrPassed	CompletedOrPassed
 	Completion	完成狀態
+	Completion rules	完成規則
 	Completion triggers are always active	完成課程的觸發動作一律生效
 	Component	元件
 	Component saved	已儲存元件
@@ -1194,6 +1199,7 @@
 	Correct1	正確1
 	Could not add the recording to the slide.	無法將錄音加入投影片。
 	Could not allocate temporary video file.	無法配置暫存影片檔案。
+	Could not apply chart data.	無法套用圖表資料。
 	Could not apply edit: {reason}	無法套用編輯：{reason}
 	Could not apply the bullets. Check the values.	無法套用項目符號，請檢查數值。
 	Could not clear captions.	無法清除字幕。
@@ -1287,7 +1293,6 @@
 	CourseCraft could not read your saved settings, so it kept what it could and set the rest to their defaults. Automation is turned off.	CourseCraft 無法讀取您儲存的設定，已盡可能保留可用部分，其餘已重設為預設值。自動化功能已關閉。
 	CourseCraft could not read your saved settings, so it kept what it could and set the rest to their defaults. Automation is turned off. The damaged file was kept as {path}.	CourseCraft 無法讀取您儲存的設定，已盡可能保留可用部分，其餘已重設為預設值。自動化功能已關閉，損毀的檔案已另存為 {path}。
 	CourseCraft could not use this theme pack. Nothing was changed.	CourseCraft 無法使用這個佈景主題包，未做任何變更。
-	CourseCraft fills the exported XLIFF for you. Nothing changes until Apply, and Apply is the normal translation import.	CourseCraft 會幫您填入匯出的 XLIFF 內容。按「套用」前不會變更課程，套用方式與一般翻譯匯入相同。
 	CourseCraft included the full {family} font because it could not create a subset.	因為無法建立子集，CourseCraft 已包含完整的 {family} 字型。
 	CourseCraft included the full {family} font to preserve text shaping.	CourseCraft 已包含完整 {family} 字型以保留文字塑形效果。
 	CourseCraft objects	CourseCraft 物件
@@ -1413,6 +1418,7 @@
 	Delete Captions	刪除字幕
 	Delete Column	刪除欄
 	Delete Row	刪除列
+	Delete category	刪除類別
 	Delete column	刪除欄
 	Delete comment	刪除註解
 	Delete component	刪除元件
@@ -1435,6 +1441,7 @@
 	Delete scene	刪除場景
 	Delete selected objects or the selected part of a clip	刪除選取的物件或片段中選取的區段
 	Delete selection	刪除選取範圍
+	Delete series	刪除數列
 	Delete slide	刪除投影片
 	Delete state	刪除狀態
 	Delete state item	刪除狀態項目
@@ -1512,6 +1519,13 @@
 	Dismiss	關閉
 	Display	顯示
 	Display and scoring	顯示與計分
+	Display the chart as a doughnut chart.	將圖表顯示為環圈圖。
+	Display the chart as a pie chart.	將圖表顯示為圓餅圖。
+	Display the chart as horizontal clustered bars.	將圖表顯示為群組橫條圖。
+	Display the chart as horizontal stacked bars.	將圖表顯示為堆疊橫條圖。
+	Display the chart as lines with markers.	將圖表顯示為含標記的折線圖。
+	Display the chart as vertical clustered columns.	將圖表顯示為群組直條圖。
+	Display the chart as vertical stacked columns.	將圖表顯示為堆疊直條圖。
 	Displays quiz score, pass/fail status, and review controls.	顯示測驗分數、及格／不及格狀態與檢視按鈕。
 	Dissolve	溶解
 	Dissolve in	溶解進入
@@ -1553,6 +1567,7 @@
 	Double vertical line arrow	垂直雙箭頭線
 	Double wave	雙波形
 	Double-bent line callout	雙折線圖說
+	Doughnut chart	環圈圖
 	Down	按下
 	Down arrow	向下箭頭
 	Down arrow callout	下箭頭圖說
@@ -1597,6 +1612,7 @@
 	Draw an invisible clickable area on the slide.	在投影片上繪製透明的可點擊區域。
 	Draw an oval invisible clickable hotspot.	繪製橢圓形的透明可點擊熱點。
 	Draw borders	繪製框線
+	Draw distinct patterns on bars to help people who cannot tell the colours apart.	在長條上繪製不同圖樣，協助難以區分顏色的使用者辨識。
 	Draw edges on the selected cell, or on the whole table, with the pen.	用畫筆在選取的儲存格或整個表格上繪製框線。
 	Draw from this bank	從此題庫抽題
 	Draw group	抽題群組
@@ -1642,7 +1658,7 @@
 	Ease out	緩出
 	Easing	緩動
 	Edit	編輯
-	Edit Data	編輯資料
+	Edit Data…	編輯資料…
 	Edit Layout	編輯版面配置
 	Edit Master	編輯母片
 	Edit Points	編輯控制點
@@ -1655,6 +1671,7 @@
 	Edit a player button	編輯播放器按鈕
 	Edit audio…	編輯音訊…
 	Edit cue point	編輯提示點
+	Edit data…	編輯資料…
 	Edit glossary entry	編輯詞彙表項目
 	Edit hotspot	編輯熱點
 	Edit original	編輯原件
@@ -1689,6 +1706,7 @@
 	Elastic	彈性
 	Elbow	折線
 	Elbow connector	折線連接線
+	Elements	元素
 	ElevenLabs	ElevenLabs
 	Ellipse	橢圓形
 	Ellipsis	刪節號
@@ -1718,6 +1736,8 @@
 	Endpoint URL	端點 URL
 	Enter a duration from 0.1 to 86400 seconds	請輸入 0.1 到 86400 秒之間的持續時間
 	Enter a layer name	請輸入圖層名稱
+	Enter a number or leave blank for Auto	輸入數字，或留空以使用自動
+	Enter a number or leave blank for a gap	輸入數字，或留空作為缺漏值
 	Enter a prompt first	請先輸入提示詞
 	Enter a state name	請輸入狀態名稱
 	Enter a unique variable name	請輸入不重複的變數名稱
@@ -1795,7 +1815,7 @@
 	Expand scenes	展開場景
 	Expand section	展開區塊
 	Expand weights for {family}	展開 {family} 的字重
-	Expected slide '{expected_slide}', got '{restored_slide}' (variables match: {variables_match}, answers match: {answers_match}).	預期投影片「{expected_slide}」，實際為「{restored_slide}」（變數相符：{variables_match}，作答相符：{answers_match}）。
+	Expected slide '{expected_slide}', got '{restored_slide}' (variables match: {variables_match}, answers match: {answers_match}, held quiz match: {held_quiz_match}, all reported match: {all_reported_match}).	預期的投影片為 '{expected_slide}'，實際為 '{restored_slide}'（變數相符：{variables_match}，答案相符：{answers_match}，暫緩的測驗相符：{held_quiz_match}，全部回報相符：{all_reported_match}）。
 	Explore an example	探索範例課程
 	Explore built-in sample courses	探索內建範例課程
 	Explosion 1	爆炸 1
@@ -1804,7 +1824,6 @@
 	Export Audio	匯出音訊
 	Export Captions	匯出字幕
 	Export Picture…	匯出圖片…
-	Export Translation…	匯出翻譯檔…
 	Export Video	匯出影片
 	Export as SRT (.srt)	匯出為 SRT (.srt)
 	Export as WebVTT (.vtt)	匯出為 WebVTT (.vtt)
@@ -1814,7 +1833,6 @@
 	Export player settings	匯出播放器設定
 	Export review comments	匯出審閱註解
 	Export translation	匯出翻譯檔
-	Export translation…	匯出翻譯…
 	Export video	匯出影片
 	Exporting video: slide {current} of {total}	正在匯出影片：第 {current} / {total} 張投影片
 	Export…	匯出…
@@ -1928,6 +1946,7 @@
 	Fix colours…	修正色彩…
 	Fix hard-to-read colours	修正難以閱讀的色彩
 	Fix hard-to-read colours…	修正難以閱讀的色彩…
+	Fix invalid numbers before applying	套用前請修正無效的數字
 	Fix the first one	修復第一個問題
 	Fix the problems above first	請先修復上方的問題
 	Fix the problems listed above first	請先修復上方列出的問題
@@ -1989,6 +2008,7 @@
 	Format Painter	複製格式
 	Format button icon	設定按鈕圖示格式
 	Format icon	設定圖示格式
+	Format numbers automatically based on their size.	依數值大小自動調整格式。
 	Format painter	複製格式
 	Format table cells	設定表格儲存格格式
 	Format the first row as a header.	將第一列格式化為標題列。
@@ -2128,6 +2148,7 @@
 	Height	高度
 	Help	說明
 	Help action button	說明動作按鈕
+	Helps people who cannot tell the colours apart	協助難以區分顏色的使用者辨識
 	Heptagon	七邊形
 	Hex	十六進位
 	Hexagon	六邊形
@@ -2150,6 +2171,7 @@
 	Hide on phones	在手機上隱藏
 	Hide other layers	隱藏其他圖層
 	Hide placeholder	隱藏預留位置
+	Hide the chart legend.	隱藏圖表圖例。
 	Hide them	隱藏它們
 	Hide this layer	隱藏此圖層
 	Hide while this layer shows	當此圖層顯示時隱藏
@@ -2192,6 +2214,7 @@
 	How this slide comes in.	這張投影片進入畫面的方式。
 	How to install	安裝方式
 	How to rewrite the selected text	要如何改寫所選文字
+	How values appear on the chart	數值在圖表上的顯示方式
 	Hue	色相
 	Hyperlink	超連結
 	Hyperlink…	超連結…
@@ -2225,7 +2248,6 @@
 	Import Player…	匯入播放器…
 	Import PowerPoint (.pptx) file	匯入 PowerPoint (.pptx) 檔案
 	Import PowerPoint…	匯入 PowerPoint…
-	Import Translation…	匯入翻譯檔…
 	Import an existing SCORM package as a new project.	將現有的 SCORM 套件匯入為新專案。
 	Import anyway	仍要匯入
 	Import feedback…	匯入回饋…
@@ -2241,7 +2263,6 @@
 	Import slides, questions, or packages from another source.	從其他來源匯入投影片、題目或課程套件。
 	Import this file into a course in your LMS, as a Common Cartridge.	請將此檔案以 Common Cartridge 匯入 LMS 中的課程。
 	Import translation	匯入翻譯檔
-	Import translation…	匯入翻譯…
 	Import/	Import/
 	Imported player settings (player, theme, labels)	已匯入播放器設定（播放器、佈景主題、標籤）
 	Imported player settings; skipped: {items}	已匯入播放器設定；略過：{items}
@@ -2312,14 +2333,19 @@
 	Insert a checkbox control for learner selections.	插入核取方塊控制項供學員勾選。
 	Insert a completion certificate slide for learners.	為學員插入結業證書投影片。
 	Insert a content placeholder onto the selected layout.	在選取的版面配置上插入內容預留位置。
+	Insert a doughnut chart showing share of a whole.	插入環圈圖以顯示各部分佔整體的比例。
 	Insert a general content placeholder onto the master layout.	在母片版面配置上插入一般內容預留位置。
+	Insert a horizontal clustered bar chart.	插入群組橫條圖。
+	Insert a horizontal stacked bar chart.	插入堆疊橫條圖。
 	Insert a learner input control such as text entry, checkbox, or radio.	插入學員輸入控制項，例如文字輸入欄、核取方塊或單選按鈕。
+	Insert a line chart with markers.	插入含標記的折線圖。
 	Insert a new column to the left of the selected cell.	在選取的儲存格左側插入新欄。
 	Insert a new column to the right of the selected cell.	在選取的儲存格右側插入新欄。
 	Insert a new row above the selected cell.	在選取的儲存格上方插入新列。
 	Insert a new row below the selected cell.	在選取的儲存格下方插入新列。
 	Insert a picture from a file.	從檔案插入圖片。
 	Insert a picture placeholder onto the master layout.	在母片版面配置上插入圖片預留位置。
+	Insert a pie chart showing share of a whole.	插入圓餅圖以顯示各部分佔整體的比例。
 	Insert a results slide to score and report quiz performance.	插入結果投影片以計算並回報測驗成績。
 	Insert a rotary dial bound to a numeric variable.	插入綁定數值變數的旋鈕控制項。
 	Insert a scrollable container for tall content.	插入可捲動的容器以容納較長內容。
@@ -2332,6 +2358,8 @@
 	Insert a text placeholder onto the master layout.	在母片版面配置上插入文字預留位置。
 	Insert a variable reference. It shows the variable's value in the preview and the player.	插入變數參照，在預覽與播放器中會自動顯示變數的值。
 	Insert a vector icon from the Material Design icon library.	從 Material Design 圖示庫插入向量圖示。
+	Insert a vertical clustered column chart.	插入群組直條圖。
+	Insert a vertical stacked column chart.	插入堆疊直條圖。
 	Insert a video file from your computer onto the slide.	從電腦插入影片檔案至投影片。
 	Insert a video from a file, website, or the media library.	從檔案、網站或媒體庫插入影片。
 	Insert a video from the course media library.	從課程媒體庫插入影片。
@@ -2342,6 +2370,7 @@
 	Insert an audio clip from the course media library.	從課程媒體庫插入音訊片段。
 	Insert an audio file from your computer onto the slide.	從電腦插入音訊檔案至投影片。
 	Insert an audio or video clip on this slide first	請先在這張投影片插入音訊或影片片段
+	Insert an editable data chart onto the slide.	在投影片中插入可編輯的資料圖表。
 	Insert an image file from your computer onto the slide.	從電腦插入圖片檔案至投影片。
 	Insert an image from the course media library.	從課程媒體庫插入圖片。
 	Insert an interactive callout marker with a pop-up label.	插入附彈出式標籤的互動標記。
@@ -2352,6 +2381,7 @@
 	Insert below	插入下方列
 	Insert blank	插入空格
 	Insert button	插入按鈕
+	Insert chart	插入圖表
 	Insert component	插入元件
 	Insert copy	插入複本
 	Insert dynamic tokens showing the current slide and total count.	插入顯示目前投影片編號與總數的動態欄位。
@@ -2402,6 +2432,7 @@
 	Installed, not connected	已安裝，尚未連線
 	Instant	立即
 	Instant print	拍立得
+	Integer	整數
 	Inter	Inter
 	Inter is always available. Add a .ttf or .otf to use its family in the course.	Inter 一律可用。新增 .ttf 或 .otf 檔案即可在課程中使用該字型家族。
 	Interact with the preview to see why triggers run or skip.	在預覽畫面中操作，即可查看觸發動作執行或略過的原因。
@@ -2484,11 +2515,9 @@
 	Label	標籤
 	Label position	標籤位置
 	Label width	標籤寬度
-	Labels	標籤
 	Lagoon	潟湖
 	Language	語言
 	Languages	語言
-	Languages…	語言…
 	Laptop	筆電
 	Large download and slower; rough word times that the helper then sharpens.	下載檔案較大且速度較慢；字詞時間點較粗略，會由輔助模型進一步微調對齊。
 	Large download; fast for its size, with rough word times the helper sharpens.	下載檔案較大；同級模型中速度較快，粗略的字詞時間點會由輔助模型進一步微調對齊。
@@ -2539,6 +2568,7 @@
 	Learners can open any slide from the menu.	學員可從選單開啟任何投影片。
 	Learners can open the slides they have already seen.	學員只能開啟已經瀏覽過的投影片。
 	Learners can play the slide slower or faster.	學員可調慢或加快投影片的播放速度。
+	Learners can still pick another slide in the menu. Set navigation to Restricted to prevent this.	學員仍可從選單選擇其他投影片。若要避免這種情況，請將「導覽」設為「受限」。
 	Learners click {picture}; edit the regions in the Question panel.	學員會點選 {picture}；請在「題目」面板中編輯區域。
 	Learners type their own answer. It is not graded.	由學員自行輸入答案，不計分。
 	Learners without {family} will see Inter.	未安裝 {family} 的學員將會看到 Inter 字型。
@@ -2597,13 +2627,13 @@
 	Line	直線
 	Line Spacing	行距
 	Line callout	直線圖說
+	Line chart	折線圖
 	Line ends	線條端點
 	Line fill	線下填滿
 	Linear	線性
 	Linear Lesson	線性課程
 	Linear gradient	線性漸層
 	Lines	線條
-	Lines, to show change over time.	折線，用於呈現隨時間的變化。
 	Link	連結
 	Link Selected	連結選取項目
 	Link in “{name}”	「{name}」中的連結
@@ -2738,7 +2768,9 @@
 	Maximum 40 bank words reached	已達 40 個字庫詞彙上限
 	Maximum 50 answers reached	已達 50 個答案上限
 	Maximum cue limit reached	已達字幕段數上限
+	Maximum number of categories reached	已達類別數量上限
 	Maximum number of options reached	已達選項數量上限
+	Maximum number of series reached	已達數列數量上限
 	Maximum of {max} cues reached.	已達上限（最多 {max} 段字幕）。
 	Meadow	草地
 	Medal	獎牌
@@ -2783,6 +2815,7 @@
 	Milliseconds the learner has spent in the current scene this session.	學員在本次學習期間停留於目前場景的毫秒數。
 	Milliseconds the learner has spent on the current slide this session, over all visits.	學員在本次學習期間停留於目前投影片的累計毫秒數。
 	Min	最小值
+	Min must be smaller than Max	最小值必須小於最大值
 	Minus	減號
 	Minutes and seconds, from milliseconds (01:15)	分和秒，由毫秒換算 (01:15)
 	Missing column: {column}	缺少欄位：{column}
@@ -2790,6 +2823,7 @@
 	Missing media: {src}	缺少媒體檔案：{src}
 	Missing object	遺失的物件
 	Missing slide ({id})	遺失的投影片（{id}）
+	Missing target	缺少翻譯
 	Missing target — click to choose a valid one	缺少目標——按一下以選擇有效目標
 	Mixed	混合
 	Mixed values	混合數值
@@ -2828,6 +2862,8 @@
 	Move back to start	返回起點
 	Move backward	下移一層
 	Move before the jump	移至跳轉之前
+	Move category down	下移類別
+	Move category up	上移類別
 	Move colour down	下移色彩
 	Move colour up	上移色彩
 	Move down	下移
@@ -2844,6 +2880,8 @@
 	Move out a level	升一層
 	Move resource	移動資源
 	Move right	右移
+	Move series earlier	前移數列
+	Move series later	後移數列
 	Move slide	移動投影片
 	Move slide to bank	將投影片移至題庫
 	Move the playhead inside the clip, not at its end	請將播放頭移至片段內部，而非結尾處
@@ -3047,6 +3085,8 @@
 	No recolour	不重新著色
 	No removed parts. Use Split at playhead on the timeline, then Remove, to cut this clip.	目前沒有已移除區段。請在時間軸上使用「在播放頭位置分割」，再按「移除」來剪除此片段。
 	No row matches the filter.	沒有符合篩選條件的列。
+	No rows found to paste	找不到可貼上的列
+	No rules selected.	尚未選取任何規則。
 	No saved templates yet.	目前沒有已儲存的範本。
 	No scenes yet.	目前還沒有場景。
 	No selection groups on this layer yet	此圖層上還沒有選取群組
@@ -3062,6 +3102,7 @@
 	No target (distractor)	無目標（干擾項）
 	No text found to summarize.	找不到可用來摘要的文字。
 	No text on this slide to sync.	這張投影片上沒有可同步的文字。
+	No title	無標題
 	No transcript is available for this clip.	這個片段沒有可用的逐字稿。
 	No transcription model is installed yet.	尚未安裝任何語音轉錄模型。
 	No triggers match the filter.	沒有符合篩選條件的觸發動作。
@@ -3086,7 +3127,6 @@
 	Normal arrow	一般箭頭
 	Not	非
 	Not a mistake?	不是拼字錯誤？
-	Not a number	不是數字
 	Not allowed	不允許
 	Not available here	此處無法使用
 	Not available in Feedback Layouts	無法在回饋版面配置中使用
@@ -3131,6 +3171,7 @@
 	Now	現在
 	Nudge / move clip parts (Shift: larger)	微調／移動片段區段（按住 Shift 加大幅度）
 	Number	數字
+	Number Format	數字格式
 	Number format	數字格式
 	Number of questions	題目數量
 	Number options	數字選項
@@ -3252,6 +3293,7 @@
 	Open the AI chat panel to work with a connected agent.	開啟 AI 對話面板以與已連接的代理程式協作。
 	Open the CourseCraft repository on GitHub.	在 GitHub 上開啟 CourseCraft 專案庫。
 	Open the CourseCraft user guide.	開啟 CourseCraft 使用手冊。
+	Open the data grid to edit categories, series and values.	開啟資料表以編輯類別、數列與數值。
 	Open the question's choices, feedback and scoring.	開啟題目的選項、回饋與計分設定。
 	Open the side panels used last time	開啟上次使用的側邊面板
 	Open the slide's notes in the Notes panel	在「備忘稿」面板中開啟這張投影片的備忘稿
@@ -3374,16 +3416,18 @@
 	Paste a document first	請先貼上文件內容
 	Paste an outline: `#` starts a scene, `##` a slide, `-` a body line, `>` speaker notes, `?` a question and `[x]` / `[ ]` its choices.	貼上大綱：`#` 開頭為場景、`##` 為投影片、`-` 為內文項目、`>` 為備忘稿、`?` 為題目，`[x]` / `[ ]` 為選項。
 	Paste as	貼上為
-	Paste cells	貼上儲存格
-	Paste cells from a spreadsheet into any field. In the empty corner they replace all the data.	可將試算表的儲存格貼到任何欄位。貼到空白的角落格會取代所有資料。
 	Paste chart data	貼上圖表資料
 	Paste clipboard items using the destination theme formatting.	套用目的佈景主題格式來貼上剪貼簿項目。
 	Paste clipboard items while keeping their original formatting.	保留原始格式設定來貼上剪貼簿項目。
 	Paste copied slides into the selected scene.	將複製的投影片貼上至選取的場景。
+	Paste from spreadsheet	從試算表貼上
 	Paste layer	貼上圖層
 	Paste only in the browser.	在瀏覽器中僅支援貼上。
 	Paste only the plain text from the clipboard without formatting.	只從剪貼簿貼上純文字，不保留格式。
 	Paste slide	貼上投影片
+	Paste spreadsheet data first	請先貼上試算表資料
+	Paste tab- or comma-separated data from a spreadsheet	從試算表貼上以 Tab 或逗號分隔的資料
+	Paste tab-separated or CSV rows below, then choose Replace grid	在下方貼上 Tab 分隔或 CSV 資料列，然後選擇「取代資料表」
 	Paste the contents of the clipboard onto the current slide.	將剪貼簿內容貼上至目前投影片。
 	Paste the document, or choose a .docx, .txt or .md file. You'll review the outline before anything is added to the course.	貼上文件內容，或選擇 .docx、.txt 或 .md 檔案。您會先審閱大綱，確認後才會加入課程。
 	Paste triggers	貼上觸發動作
@@ -3395,7 +3439,9 @@
 	Pasted 1 trigger onto {objects} objects	已將 1 個觸發動作貼上至 {objects} 個物件
 	Pasted 1 trigger onto {objects} objects; skipped {skipped} that do not fit here	已將 1 個觸發動作貼上至 {objects} 個物件；略過 {skipped} 個不適用的項目
 	Pasted as a text box	已貼上為文字方塊
-	Pasted cells that are not numbers, now empty: {count}	貼上的非數字儲存格現在是空的：{count}
+	Pasted grid was trimmed to {cols} series.	貼上的資料表已裁切為 {cols} 個數列。
+	Pasted grid was trimmed to {rows} categories and {cols} series.	貼上的資料表已裁切為 {rows} 個類別與 {cols} 個數列。
+	Pasted grid was trimmed to {rows} categories.	貼上的資料表已裁切為 {rows} 個類別。
 	Pasted layer	已貼上圖層
 	Pasted {n} layers	已貼上 {n} 個圖層
 	Pasted {pasted} trigger; skipped {skipped} that do not fit here	已貼上 {pasted} 個觸發動作；略過 {skipped} 個不適用的項目
@@ -3407,6 +3453,7 @@
 	Path	路徑
 	Path Options	路徑選項
 	Pattern	圖樣
+	Patterns	圖樣
 	Pause	暫停
 	Pause circle	圓形暫停
 	Pause media	暫停媒體
@@ -3489,6 +3536,8 @@
 	Pictures, sound and video	圖片、聲音和影片
 	Picture…	圖片…
 	Pie	扇形
+	Pie and doughnut charts have no axes	圓餅圖與環圈圖沒有座標軸
+	Pie chart	圓餅圖
 	Pin	圖釘
 	Pink	粉紅色
 	Pixels	像素
@@ -3496,10 +3545,15 @@
 	Place a question prompt	放置題目文字
 	Place on phones	手機上的位置
 	Place the button icon to the left or right of its label.	將按鈕圖示放在標籤的左側或右側。
+	Place the legend above the plot area.	將圖例放在繪圖區上方。
+	Place the legend below the plot area.	將圖例放在繪圖區下方。
+	Place the legend on the left of the plot area.	將圖例放在繪圖區左側。
+	Place the legend on the right of the plot area.	將圖例放在繪圖區右側。
 	Place the selected icon inside a circular badge.	將選取的圖示放入圓形徽章中。
 	Place the selected icon inside a rounded square badge.	將選取的圖示放入圓角正方形徽章中。
 	Place the selected icon inside a square badge.	將選取的圖示放入正方形徽章中。
 	Placeholder	預留文字
+	Placeholder mismatch	預留位置不符
 	Places	地點
 	Places using this file	使用此檔案的位置
 	Plain	無格式
@@ -3564,6 +3618,7 @@
 	Predefined process	預先定義程序
 	Preferences	偏好設定
 	Preferences…	偏好設定…
+	Prefix	前置文字
 	Preparation	準備
 	Preparing…	準備中…
 	Preserve	保留
@@ -3620,7 +3675,6 @@
 	Pulse	脈衝
 	Punched tape	打孔帶
 	Push	推入
-	Put a translated XLIFF or CSV file back.	將翻譯好的 XLIFF 或 CSV 檔匯回。
 	Put every panel back where it starts.	將所有面板重設回初始位置。
 	Put the question text and the answers back in their places	將題目文字與選項放回原本的位置
 	Put the selected layout back to the built-in design.	將選取的版面配置還原為內建設計。
@@ -3660,6 +3714,10 @@
 	Quiz	測驗
 	Quiz of a results slide	結果投影片的測驗
 	Quiz result	測驗結果
+	Quiz result: held ({status})	測驗結果：暫緩（{status}）
+	Quiz result: waiting	測驗結果：等待中
+	Quiz result: {status}	測驗結果：{status}
+	Quiz score reports right away; pass or fail waits until all rules are met.	測驗分數會立即回報；通過或未通過須等所有規則都符合後才回報。
 	Quiz settings	測驗設定
 	Quiz settings…	測驗設定…
 	Quizzes with their own results slide	有專屬結果投影片的測驗
@@ -3741,7 +3799,6 @@
 	Remove answer	移除答案
 	Remove bank slide	移除題庫投影片
 	Remove button behaviour	移除按鈕行為
-	Remove category	移除類別
 	Remove character formatting from the selected text while keeping links.	清除選取文字的字元格式，但保留連結。
 	Remove choice	移除選項
 	Remove closed captions from this clip.	移除此片段的字幕。
@@ -3770,7 +3827,6 @@
 	Remove question	移除題目
 	Remove region	移除區域
 	Remove resource	移除資源
-	Remove series	移除數列
 	Remove split point	移除分割點
 	Remove style	移除樣式
 	Remove tab stop	移除定位停駐點
@@ -3786,7 +3842,6 @@
 	Remove this colour	移除此色彩
 	Remove this emphasis	移除此強調動畫
 	Remove this guide	移除此參考線
-	Remove this language and its translations?	要移除此語言及其翻譯嗎？
 	Remove unused translations	移除未使用的翻譯
 	Remove voice files	移除語音檔案
 	Remove word	移除詞彙
@@ -3832,6 +3887,7 @@
 	Replace captions	取代字幕
 	Replace colour	取代色彩
 	Replace file…	取代檔案…
+	Replace grid	取代資料表
 	Replace image…	取代圖片…
 	Replace it	取代原有項目
 	Replace layers	取代圖層
@@ -3843,6 +3899,7 @@
 	Replace video…	取代影片…
 	Replace with Picture…	以圖片取代…
 	Replace with picture	以圖片取代
+	Replace with single condition	取代為單一條件
 	Replace {layers} with this layout? Their current content is replaced. You can undo this.	確定要用這個版面配置取代 {layers}嗎？原有的內容會被覆蓋，但可以復原。
 	Replace {name}?	要取代 {name} 嗎？
 	Replaced with picture; custom state text or fill formatting could not be kept.	已取代為圖片；無法保留自訂狀態的文字或填滿格式。
@@ -3869,7 +3926,7 @@
 	Report a bug or problem with CourseCraft.	回報 CourseCraft 的錯誤或問題。
 	Report a problem	回報問題
 	Report a problem…	回報問題…
-	Report completion to the LMS when all selected options are met.	符合所有選取的條件時，向 LMS 回報完成。
+	Report completion to the LMS only when every selected option is met.	僅在所有勾選條件都符合時，才向 LMS 回報課程完成。
 	Report completion to the LMS when any selected option is met.	符合任一勾選條件時，即向 LMS 回報課程完成。
 	Report status as	回報狀態格式
 	Reporting to an LMS	回報至 LMS
@@ -3897,6 +3954,7 @@
 	Reset size and position	重設大小與位置
 	Reset slide	重設投影片
 	Reset slide to master	將投影片重設為母片
+	Reset text colour	重設文字色彩
 	Reset the default shape.	已重設預設圖案。
 	Reset the slide canvas zoom to 100%.	將投影片畫布縮放重設為 100%。
 	Reset the theme colours, fonts and player bar to the defaults?	確定要將佈景主題色彩、字型與播放器控制列重設為預設值嗎？
@@ -3997,6 +4055,7 @@
 	Round same side	同邊圓角矩形
 	Round single corner	單圓角矩形
 	Round to decimals	四捨五入到小數位
+	Round values to whole numbers with thousands separators.	將數值四捨五入為含千分位符號的整數。
 	Round {round}	第 {round} 輪
 	Round {variable} to a whole number	將 {variable} 四捨五入為整數
 	Round {variable} to {value} decimals	將 {variable} 四捨五入到 {value} 位小數
@@ -4151,7 +4210,7 @@
 	Select a button to give it a border	請先選取按鈕以加上框線
 	Select a cell in a table with at least two columns	請在至少有兩欄的表格中選取儲存格
 	Select a cell in a table with at least two rows	請在至少有兩列的表格中選取儲存格
-	Select a chart to change its data and look	請選取圖表以變更其資料和外觀
+	Select a chart to change its settings	請選取圖表以變更其設定
 	Select a clip first	請先選取片段
 	Select a clip on this timeline first	請先在此時間軸上選取片段
 	Select a copy of a component to see what it follows	請選取元件的複本以查看它跟隨什麼
@@ -4241,7 +4300,7 @@
 	Select one audio clip that has its file	請選取單一具有檔案的音訊片段
 	Select one button	請選取單一按鈕
 	Select one button with an icon	請選取一個含有圖示的按鈕
-	Select one chart	請選取一個圖表
+	Select one chart	請選取一張圖表
 	Select one clip	請選取單一片段
 	Select one freeform shape	請選取單一自由圖案
 	Select one icon	請選取單一圖示
@@ -4291,7 +4350,8 @@
 	Sepia	棕褐色
 	Sequence	順序
 	Sequential access	循序存取
-	Series {number}	數列 {number}
+	Series colours	數列色彩
+	Series {n}	數列 {n}
 	Set Lottie playback	設定 Lottie 播放
 	Set Markers to at least {n}, or the learner can never mark every correct area.	請將「標記點」設為至少 {n} 個，否則學員無法標記所有正確區域。
 	Set an answer picture	設定答案圖片
@@ -4307,7 +4367,7 @@
 	Set case sensitive	設定區分大小寫
 	Set chart data	設定圖表資料
 	Set chart options	設定圖表選項
-	Set chart series	設定圖表數列
+	Set chart series color	設定圖表數列色彩
 	Set comment status	設定註解狀態
 	Set default shape	設定預設圖案
 	Set drag	設定拖曳
@@ -4448,6 +4508,7 @@
 	Shift	Shift
 	Short answer	簡答題
 	Short reflection	短幅反射
+	Shorten labels that are too long before applying	套用前請縮短過長的標籤
 	Shorten the text to fit the character limit	請縮短文字以符合字數上限
 	Shorter	更精簡
 	Show	顯示
@@ -4463,6 +4524,7 @@
 	Show all lines	顯示所有連線
 	Show as	顯示方式
 	Show comments	顯示註解
+	Show each data value on the chart.	在圖表上顯示每筆資料的數值。
 	Show findings	顯示檢查結果
 	Show grid	顯示格點
 	Show group (editor and player)	顯示群組（編輯器與播放器）
@@ -4477,7 +4539,6 @@
 	Show layer {layer} and hide the other layers	顯示圖層 {layer} 並隱藏其他圖層
 	Show layer {layer} and keep the other layers	顯示圖層 {layer} 並保留其他圖層
 	Show objects off the slide	顯示投影片外物件
-	Show on the canvas	在畫布上顯示
 	Show only the wrong answers	只顯示錯誤答案
 	Show only those needing attention	僅顯示需要注意的項目
 	Show or hide draggable alignment guides.	顯示或隱藏可拖曳的對齊參考線。
@@ -4500,6 +4561,7 @@
 	Show the correct answers	顯示正確答案
 	Show the player bar	顯示播放器控制列
 	Show the slide in the source file, then import it again.	請在來源檔案中顯示該投影片，再重新匯入。
+	Show two decimal places with thousands separators.	顯示兩位小數與千分位符號。
 	Show value	顯示數值
 	Show warnings	顯示警告
 	Show while this layer shows	當此圖層顯示時顯示
@@ -4536,7 +4598,8 @@
 	Skipped {n} images that changed or no longer exist.	已略過 {n} 張已變更或已不存在的圖片。
 	Skipped {skipped} files (reached the {max} state limit).	已略過 {skipped} 個檔案（已達 {max} 個狀態上限）。
 	Slate	石板灰
-	Slices of the first series, to show parts of a whole.	第一個數列的扇區，用於呈現整體中的各部分。
+	Slice colours	扇區色彩
+	Slice {n}	扇區 {n}
 	Slide	投影片
 	Slide Base	投影片基本圖層
 	Slide Layer	投影片圖層
@@ -4603,6 +4666,8 @@
 	Slides panel	投影片面板
 	Slides that are not in the menu: {n}	不在選單中的投影片：{n}
 	Slides viewed	已檢視投影片
+	Slides viewed: not counted in this preview	已檢視投影片：此預覽不計入
+	Slides viewed: {visited} of {needed}	已檢視投影片：{visited}/{needed}
 	Small caps	小型大寫字
 	Small changes to the course's theme.	微調課程的佈景主題。
 	Small download; rough word times that the helper then sharpens.	檔案小巧；字詞時間點較粗略，會由輔助模型進一步微調對齊。
@@ -4649,6 +4714,7 @@
 	Sound action button	音效動作按鈕
 	Sounds whose channels carry the same signal become mono	各聲道訊號相同的音訊會轉為單聲道
 	Source	來源
+	Source changed	原始文字已變更
 	Source document	來源文件
 	Source scenes	來源場景
 	Source variable cannot be empty	來源變數不可為空白
@@ -4691,6 +4757,8 @@
 	Src	來源
 	Stack	堆疊
 	Stacked	堆疊
+	Stacked bar chart	堆疊橫條圖
+	Stacked column chart	堆疊直條圖
 	Standard	標準
 	Standard colours	標準色彩
 	Standard layer	一般圖層
@@ -4777,6 +4845,7 @@
 	Subscript	下標
 	Subtle	細微
 	Subtract (-)	減 (-)
+	Suffix	後置文字
 	Suggest	建議
 	Suggest Alt Text	建議替代文字
 	Suggest a Feature…	提出功能建議…
@@ -4803,6 +4872,7 @@
 	Swipe navigation is turned off.	滑動瀏覽功能已關閉。
 	Swipe to navigate	滑動瀏覽
 	Switch between three panels.	在三個面板之間切換。
+	Switch the selected chart between column, bar, line, pie and doughnut.	在直條圖、橫條圖、折線圖、圓餅圖與環圈圖之間切換所選圖表。
 	Switch to Feedback Layouts view to edit feedback layer layouts.	切換至「回饋版面配置」檢視以編輯回饋圖層版面配置。
 	Switch to Feedback Layouts view to edit question feedback layers.	切換至「回饋版面配置」檢視以編輯題目回饋圖層。
 	Switch to Feedback Layouts view to edit quiz feedback layers.	切換至「回饋版面配置」檢視以編輯測驗回饋圖層。
@@ -4837,7 +4907,6 @@
 	Tablet (Portrait)	平板（直向）
 	Tabs	分頁
 	Tabs, accordions, flip cards and more, built from layers and triggers.	由圖層與觸發動作組成的分頁、手風琴、翻轉卡片等互動範本。
-	Take a colour from the theme	從佈景主題取色
 	Take: {time}	錄製長度：{time}
 	Taken off the quiz score for a wrong answer. The score never goes below zero.	答錯時從測驗分數扣除。分數不會低於零。
 	Takes effect the next time CourseCraft starts. Try OpenGL if the window flickers.	將於下次啟動 CourseCraft 時生效。若視窗閃爍，請嘗試改用 OpenGL。
@@ -4935,6 +5004,10 @@
 	The button	按鈕
 	The button has no border	這個按鈕沒有框線
 	The caption file for this clip is missing.	找不到這個片段的字幕檔案。
+	The cells marked in red are not numbers. Leave a cell blank for a gap.	標示為紅色的儲存格不是數字。留空可作為缺漏值。
+	The chart data grid was closed because the chart is no longer there.	圖表已不存在，因此圖表資料表已關閉。
+	The chart data grid was closed because the course changed.	課程已變更，因此圖表資料表已關閉。
+	The chart data grid was closed because the course was closed.	課程已關閉，因此圖表資料表已關閉。
 	The clip's first captions are in this language, the course's own.	此片段的第一批字幕使用此語言，即課程本身的語言。
 	The clipboard has nothing of this kind	剪貼簿裡沒有這類內容
 	The clipboard holds text only, so it has no formatting	剪貼簿中只有純文字，因此沒有格式設定
@@ -4958,7 +5031,6 @@
 	The course itself is not changed.	課程本身不會被修改。
 	The course language code, such as en or it-IT.	課程語言代碼，例如 en 或 zh-Hant。
 	The course opens on the slide they were on.	課程會在學員上次停留的投影片開啟。
-	The course text as XLIFF or CSV for a translator.	供譯者使用的 XLIFF 或 CSV 格式課程文字。
 	The course title.	課程標題。
 	The course's colours are the pack's own. A variant keeps the colours the course has when you add it.	課程目前的色彩會作為主題包的預設色彩。新增配色變化時，會記錄當下課程的色彩。
 	The course's embedded fonts.	管理課程內嵌的字型。
@@ -4992,6 +5064,7 @@
 	The image couldn't be prepared.	無法準備這張圖片。
 	The image couldn't be read.	無法讀取這張圖片。
 	The image file is missing.	找不到圖片檔案。
+	The labels marked in red are too long. Shorten them before applying.	標示為紅色的標籤過長，請在套用前縮短。
 	The language the canvas and Preview show	畫布和預覽顯示的語言
 	The learner gives a whole number from 0, typed or changed with plus and minus buttons	學員填入 0 以上的整數，可直接輸入，或用加減按鈕調整
 	The learner passes with this many points. The passing score in percent is then not used.	學員達到此分數即及格。此時不使用百分比及格分數。
@@ -5006,7 +5079,6 @@
 	The licence for {family} requires the full font.	{family} 的授權要求必須包含完整字型。
 	The list of slides, with Resources and Glossary beside it.	投影片清單，旁邊附帶「資源」與「詞彙表」。
 	The main file changed	主要檔案已變更
-	The main language is {language}. Learners choose among the languages of the course. A text without a translation shows the main language.	主要語言為{language}。學員從課程的語言中選擇。沒有翻譯的文字顯示主要語言。
 	The menu shows the slides, but none can be opened from it.	選單會顯示投影片清單，但無法從選單開啟。
 	The menu shows these entries in this order. The slides still play in the order of the scenes.	選單依此順序顯示項目。投影片仍依場景順序播放。
 	The menu stays open at the left and the slide sits beside it. The bar has no menu button. Phones and small windows use the classic layout.	選單會常駐開啟於左側，投影片顯示在右側，控制列上不會顯示選單按鈕。手機與小視窗仍會使用經典版面。
@@ -5093,6 +5165,7 @@
 	Theme colour	佈景主題色彩
 	Theme colours	佈景主題色彩
 	Theme colours…	佈景主題色彩…
+	Theme default	佈景主題預設
 	Theme pack	佈景主題包
 	Theme pack (*.cctheme)	佈景主題包 (*.cctheme)
 	Theme pack applied: {name}	已套用佈景主題包：{name}
@@ -5133,10 +5206,8 @@
 	This course cannot be previewed because it has validation errors:	此課程有驗證錯誤，無法預覽：
 	This course has no graded questions or results slide.	這個課程沒有計分題目或結果投影片。
 	This course has no masters	此課程沒有母片
-	This course has no text to translate	這個課程沒有可翻譯的文字
 	This course has no text to translate.	這個課程沒有可翻譯的文字。
 	This course has no triggers yet.	本課程尚無觸發動作。
-	This course has no true/false variable.	本課程沒有 true/false 變數。
 	This course has {n} problem to fix before publishing.	發布前，這個課程還有 {n} 個問題需要修正。
 	This course has {n} problems to fix before publishing.	發布前，這個課程還有 {n} 個問題需要修正。
 	This course is too large to autosave in the browser. Save to download a copy.	本課程太大，無法在瀏覽器中自動儲存。請按「儲存」下載複本。
@@ -5155,6 +5226,7 @@
 	This is a theme pack, not a course. Open it from Design, Themes, Open theme pack.	這是佈景主題包，不是課程。請從「設計 › 佈景主題 › 開啟佈景主題包」開啟。
 	This is everything that would be shared besides your text.	除了您的文字以外，這些就是將會分享的全部資訊。
 	This is the end of the preview	預覽已結束
+	This label is too long	此標籤過長
 	This language uses a script the bundled font may not draw. The translation will still be saved.	此語言使用的文字可能無法以內建字型顯示，但翻譯仍會正常儲存。
 	This layer	此圖層
 	This layer (owner)	此圖層（所屬圖層）
@@ -5198,6 +5270,7 @@
 	This slide has no text to generate a question from.	這張投影片沒有可用來產生題目的文字。
 	This slide is already the start slide of its scene	這張投影片已經是此場景的起始投影片
 	This slide only	僅此投影片
+	This slide requires videos to be watched before Next, but has no video objects; Next will be unlocked immediately.	此投影片要求先看完影片才能按「下一頁」，但投影片中沒有影片物件；「下一頁」將立即解鎖。
 	This slide's master does not exist	這張投影片的母片已不存在
 	This slot already uses its automatic colour	此色槽目前已使用自動色彩
 	This slot requires a colour	此色槽需要指定色彩
@@ -5220,7 +5293,6 @@
 	Three quarters	四分之三
 	Three sample courses to explore	三個內建範例課程供您探索
 	Three steps	三步驟
-	Through your AI settings.	透過您的 AI 設定進行翻譯。
 	Thumbs up	讚
 	Tick at least one drag item.	請至少勾選一個拖曳項目。
 	Tick at least one row with a suggestion	請至少勾選一列含有建議的項目
@@ -5265,6 +5337,7 @@
 	Toggle italic formatting on the selected text.	為選取的文字切換斜體格式。
 	Toggle {variable}	切換 {variable}
 	Too large to send.	檔案過大，無法傳送。
+	Too long	內容過長
 	Too many bullets to sync.	項目符號過多，無法同步。
 	Too many cues (maximum {max}).	字幕段數過多（上限 {max} 段）。
 	Too many feedback files: at most {n} at once	回饋檔案過多，一次最多匯入 {n} 個
@@ -5306,12 +5379,10 @@
 	Translate with AI	使用 AI 翻譯
 	Translate with AI…	使用 AI 翻譯…
 	Translation	翻譯
-	Translation (XLIFF)…	翻譯檔 (XLIFF)…
 	Translation CSV (*.csv)	翻譯 CSV (*.csv)
 	Translation file saved	已儲存翻譯檔案
 	Translation files (*.xlf, *.xliff, *.csv)	翻譯檔案 (*.xlf, *.xliff, *.csv)
 	Translation import report	翻譯匯入報告
-	Translations inside the course, for learners to choose from.	課程內含的翻譯，供學員選擇。
 	Transparency	透明度
 	Trapezoid	梯形
 	Triangle	三角形
@@ -5382,7 +5453,6 @@
 	Type at most 50 accepted answers.	最多輸入 50 個可接受的答案。
 	Type cover	文字封面
 	Type here	請在此輸入
-	Type or paste the chart's names and numbers in Properties.	在「屬性」中輸入或貼上圖表的名稱和數字。
 	Type some text first.	請先輸入一些文字。
 	Type the words to speak	輸入要朗讀的文字
 	Type the words to speak first	請先輸入要朗讀的文字
@@ -5407,6 +5477,7 @@
 	Units	單位
 	Unknown	未知
 	Unknown effect	未知效果
+	Unknown id	未知 ID
 	Unknown reviewer	未知審閱者
 	Unlimited	不限次數
 	Unlink	解除連結
@@ -5422,6 +5493,7 @@
 	Unlock the object to delete it	請先解除鎖定再刪除物件
 	Unreachable: nothing leads to this slide	無法到達：沒有任何路徑連往這張投影片
 	Unsaved courses are kept in this browser, on this computer, until you save them or delete them here.	未儲存的課程會保留在這台電腦的此瀏覽器中，直到您在此儲存或刪除。
+	Unsupported script	不支援的文字
 	Until end of slide	直到投影片結束
 	Until slide end	直到投影片結束
 	Untitled slide	未命名投影片
@@ -5453,7 +5525,6 @@
 	Upload the folder to any web server. Results are not reported to an LMS.	將資料夾上傳至任意網頁伺服器。結果不會回報給 LMS。
 	Upload this zip to your LMS as a new course.	將這個 zip 檔案作為新課程上傳至您的 LMS。
 	Upload this zip to your LMS, or host it and launch it with your LRS details.	將這個 zip 檔案上傳至您的 LMS，或自行託管並搭配您的 LRS 設定啟動。
-	Upright bars, to compare amounts.	直立長條，用於比較數量。
 	Use	使用
 	Use #RRGGBB	請使用 #RRGGBB 格式
 	Use CPU for speech models	使用 CPU 執行語音模型
@@ -5508,9 +5579,15 @@
 	VAlign	垂直對齊
 	VP9 (WebM)	VP9 (WebM)
 	Value	值
+	Value Labels	數值標籤
+	Value axis	數值軸
+	Value labels	數值標籤
 	Value of category {category}, series {series}	類別 {category}、數列 {series} 的值
 	Variable	變數
 	Variable changes	變數變更
+	Variable condition	變數條件
+	Variable condition: met	變數條件：已符合
+	Variable condition: not met	變數條件：未符合
 	Variable name cannot be empty	變數名稱不可為空白
 	Variable name must be 128 characters or fewer	變數名稱不可超過 128 個字元
 	Variable {name}	變數 {name}
@@ -5603,6 +5680,7 @@
 	Web objects on “{name}”	「{name}」上的網頁物件
 	Web object…	網頁物件…
 	Web packages do not report completion to an LMS.	網頁套件不會向 LMS 回報完成狀態。
+	Web videos (YouTube or Vimeo) cannot be tracked by When videos are watched and will not hold Next.	「影片觀看完成時」無法追蹤網頁影片（YouTube 或 Vimeo），因此不會鎖定「下一頁」。
 	WebP	WebP
 	WebP keeps transparency	WebP 可保留透明背景
 	Webcam recording needs the desktop app	網路攝影機錄影需要桌面版應用程式
@@ -5624,6 +5702,8 @@
 	When	時機
 	When a learner comes back	學員返回時
 	When a variable is true	當變數為真時
+	When all rules are met	符合所有規則時
+	When any rule is met	符合任一規則時
 	When clicked or triggered	點擊或觸發時
 	When its timeline ends	當此圖層的時間軸結束時
 	When off, any marker inside a correct area counts as correct.	關閉時，只要有任何一個標記點落在正確區域內即算答對。
@@ -5633,7 +5713,7 @@
 	When the course counts as complete is set where you publish it.	課程何時算作完成，是在發布畫面中設定的。
 	When the preview opens	開啟預覽時
 	When the timeline ends	時間軸結束時
-	When the videos have played	影片播放完畢後
+	When videos are watched	影片觀看完成時
 	When {event}	當{event}時
 	When {event}.	當{event}時。
 	Where the course goes when this feedback has finished	設定此回饋顯示完畢後，課程要前往的位置
@@ -5780,6 +5860,7 @@
 	choice_text_box_{choice}	choice_text_box_{choice}
 	choice_text_{cid}	choice_text_{cid}
 	comment status	註解狀態
+	completed	已完成
 	completion status	完成狀態
 	condition join	條件連接詞
 	contains	包含
@@ -5803,6 +5884,7 @@
 	equals (ignore case)	等於（不分大小寫）
 	exceeds limit	exceeds limit
 	f-{launch_seq}	f-{launch_seq}
+	failed	未通過
 	false	假
 	font weight	字重
 	from the neighbouring cell	來自相鄰儲存格
@@ -5820,6 +5902,7 @@
 	i. ii. iii.	i. ii. iii.
 	in progress	進行中
 	in use	使用中
+	incomplete	未完成
 	is	是
 	is empty	為空
 	is not	不是
@@ -5845,6 +5928,7 @@
 	not ({condition})	不符合（{condition}）
 	not attempted	尚未嘗試
 	not decided	尚未判定
+	not met	未符合
 	not reported	尚未回報
 	numeric_condition_{idx}	numeric_condition_{idx}
 	object position	物件位置
@@ -5853,6 +5937,7 @@
 	option{n}	option{n}
 	pair_left_{pair_id}	pair_left_{pair_id}
 	pair_right_{pair_id}	pair_right_{pair_id}
+	passed	通過
 	previous slide	上一張投影片
 	progress body	progress body
 	question bank	題庫
@@ -5918,6 +6003,7 @@
 	true	真
 	video_editor_thumb_{idx}_{ms}	video_editor_thumb_{idx}_{ms}
 	visited	已造訪
+	waiting	等待中
 	web/<name>	web/<name>
 	word_bank_distractor_{idx}	word_bank_distractor_{idx}
 	xAPI (Tin Can)	xAPI (Tin Can)
@@ -6169,6 +6255,7 @@
 	{variable} is empty	{variable} 為空
 	{variable} starts with (ignore case) {value}	{variable} 以 {value} 開頭（不分大小寫）
 	{variable} starts with {value}	{variable} 以 {value} 開頭
+	{visited}/{required} slides	{visited}/{required} 張投影片
 	{weight} px	{weight} px
 	{what}; clip length unknown	{what}；片段長度未知
 	{what}; clip length {length}	{what}；片段長度 {length}
@@ -6197,10 +6284,11 @@
 @id	button.set_icon	設定按鈕圖示格式
 @id	button.set_outline	設定按鈕框線
 @id	certificate.insert	證書投影片
+@id	chart.insert	插入圖表
 @id	chart.paste	貼上圖表資料
 @id	chart.set_data	設定圖表資料
 @id	chart.set_options	設定圖表選項
-@id	chart.set_series	設定圖表數列
+@id	chart.set_series_color	設定圖表數列色彩
 @id	comment.add	新增註解
 @id	comment.delete	刪除註解
 @id	comment.reply	回覆註解
@@ -6531,6 +6619,7 @@
 @msg	"{category}" is not an icon category	「{category}」不是圖示分類
 @msg	"{layout}" is not a layout	「{layout}」不是版面配置
 @msg	"{name}" is not in the icon library	圖示庫中找不到「{name}」
+@msg	Charts can't be placed on a slide master.	圖表無法放置在投影片母片上。
 @msg	`{key}` is too long	「{key}」太長
 @msg	`{key}` must be a colour like #RRGGBB	「{key}」必須是 #RRGGBB 格式的色碼
 @msg	`{key}` must be a finite number	「{key}」必須是有限數字
@@ -6723,4 +6812,4 @@ timeline target	this layer	此圖層時間軸
 timeline target	timeline	時間軸
 verb	Format	格式
 verb	Open…	開啟…
-# end-of-catalog 6712
+# end-of-catalog 6801

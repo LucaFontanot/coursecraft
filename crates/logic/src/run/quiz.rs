@@ -14,7 +14,7 @@ use coursecraft_course::{
 
 use super::Queue;
 use super::questions::{TEXT_CAP, cap_chars, freeform_answer_objects, seed_for, sequence_order};
-use crate::{Effect, Input, Player, PlayerState, QuizClock, QuizTimeLeft};
+use crate::{Effect, HeldQuiz, Input, Player, PlayerState, QuizClock, QuizTimeLeft};
 
 /// The questions a quiz covers.
 pub(super) struct QuizScope {
@@ -189,12 +189,7 @@ impl<'c> Player<'c> {
     /// completion options (see [`Player::report_quiz_result`]). The end of its time
     /// submits a quiz for good: a later submission does nothing until a retry.
     pub(super) fn submit_quiz(&mut self, quiz: Option<&'c QuizSet>, out: &mut Vec<Effect>) {
-        if self
-            .st
-            .quiz_clocks
-            .get(clock_key(quiz))
-            .is_some_and(|clock| clock.expired && !clock.pending_submit)
-        {
+        if self.quiz_closed_by_time(quiz) {
             return;
         }
         self.st.quiz_attempts = self.st.quiz_attempts.saturating_add(1);
@@ -220,8 +215,16 @@ impl<'c> Player<'c> {
         }
     }
 
+    /// Whether the end of its time submitted `quiz` for good.
+    pub(super) fn quiz_closed_by_time(&self, quiz: Option<&QuizSet>) -> bool {
+        self.st
+            .quiz_clocks
+            .get(clock_key(quiz))
+            .is_some_and(|clock| clock.expired && !clock.pending_submit)
+    }
+
     /// The result the answers give `quiz` right now, without submitting it.
-    pub(super) fn quiz_result(&self, quiz: Option<&QuizSet>) -> super::QuizResult {
+    pub(crate) fn quiz_result(&self, quiz: Option<&QuizSet>) -> HeldQuiz {
         let slides = self.quiz_slides(quiz);
         let (raw, max) = self.points_and_max(&slides);
         // `percent_of` is the one percent rule (points share, with the
@@ -230,7 +233,7 @@ impl<'c> Player<'c> {
         // and `Quiz.Passed` read the same value.
         let percent = u8::try_from(self.percent_of(&slides)).unwrap_or(100);
         let clamp = |v: u64| u32::try_from(v).unwrap_or(u32::MAX);
-        super::QuizResult {
+        HeldQuiz {
             raw: clamp(raw),
             max: clamp(max),
             percent,
@@ -244,7 +247,7 @@ impl<'c> Player<'c> {
 
     /// Whether `quiz` has a submitted result in restored state: a quiz was submitted, and
     /// a retry has not cleared the answers of this one since.
-    pub(super) fn quiz_was_submitted(&self, quiz: Option<&QuizSet>) -> bool {
+    pub(crate) fn quiz_was_submitted(&self, quiz: Option<&QuizSet>) -> bool {
         let scope = self.quiz_scope(quiz);
         self.st.quiz_attempts > 0
             && (!scope.graded
@@ -746,7 +749,8 @@ impl<'c> Player<'c> {
             }
         }
         if kept.has(self.course.reporting_quiz_set()) {
-            self.st.tracking_reports.quiz = old.tracking_reports.quiz;
+            self.st.held_quiz = old.held_quiz;
+            self.st.last_reported_quiz_status = old.last_reported_quiz_status;
         }
     }
 

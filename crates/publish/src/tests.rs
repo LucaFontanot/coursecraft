@@ -4861,7 +4861,7 @@ fn tr_12_slides_viewed_and_quiz_uses_completed_or_passed() {
 #[test]
 fn a_quiz_result_that_waits_needs_a_pass_and_declares_no_scorm_mastery_score() {
     use coursecraft_course::{
-        QuizSettings, QuizTracking, SlidesViewedTracking, TrackingRule, TrackingSettings,
+        QuizSettings, QuizTracking, SlidesViewedTracking, TrackingMode, TrackingSettings,
     };
 
     let player_files = fake_player();
@@ -4877,7 +4877,7 @@ fn a_quiz_result_that_waits_needs_a_pass_and_declares_no_scorm_mastery_score() {
     course.tracking = TrackingSettings {
         slides_viewed: Some(SlidesViewedTracking::All),
         quiz: Some(QuizTracking { slide: None }),
-        rule: TrackingRule::All,
+        mode: TrackingMode::All,
         ..Default::default()
     };
     let json = course.to_json_compact().expect("compact");
@@ -4892,7 +4892,7 @@ fn a_quiz_result_that_waits_needs_a_pass_and_declares_no_scorm_mastery_score() {
     };
     let cmi5 = build_package_standard(&input, PackageStandard::Xapi(Flavor::Cmi5)).expect("cmi5");
     let xml = tr_12_find_text(&cmi5, "cmi5.xml");
-    assert!(xml.contains("moveOn=\"Passed\""), "{xml}");
+    assert!(xml.contains("moveOn=\"CompletedAndPassed\""), "{xml}");
     assert!(xml.contains("masteryScore=\"0.8\""), "{xml}");
     let scorm =
         build_package_standard(&input, PackageStandard::Scorm(Standard::Scorm12)).expect("scorm12");
@@ -8549,4 +8549,59 @@ fn hunt0180_d_explicit_latin_script_publishes_ltr() {
             "{tag} names Latin script, must be ltr, got: {text}"
         );
     }
+}
+
+#[test]
+fn m112_s2_scorm12_all_omits_masteryscore_and_cmi5_completed_and_passed() {
+    use coursecraft_course::{
+        QuizSettings, QuizTracking, SlidesViewedTracking, TrackingMode, TrackingSettings,
+    };
+    use coursecraft_strict_lms::{PackageStandardKind, validate_cmi5_xml, validate_package};
+
+    let player_files = fake_player();
+    let no_media = |_src: &str| -> Option<Arc<[u8]>> { None };
+
+    let mut all_course = minimal_course("All Tracking");
+    all_course.quiz = Some(QuizSettings {
+        passing_percent: 80,
+        ..Default::default()
+    });
+    all_course.tracking = TrackingSettings {
+        mode: TrackingMode::All,
+        slides_viewed: Some(SlidesViewedTracking::All),
+        quiz: Some(QuizTracking { slide: None }),
+        variable: None,
+    };
+    let all_json = all_course.to_json_compact().expect("compact");
+    let input = PackageInput {
+        course: &all_course,
+        course_json: &all_json,
+        player_files: &player_files,
+        media: &no_media,
+        transcoder: None,
+        progress: None,
+        cancel: None,
+    };
+
+    let s12 = build_package_standard(&input, PackageStandard::Scorm(Standard::Scorm12))
+        .expect("scorm12 all");
+    let s12_xml = tr_12_find_text(&s12, "imsmanifest.xml");
+    assert!(
+        !s12_xml.contains("masteryscore"),
+        "SCORM 1.2 ALL with non-quiz rule must omit masteryscore: {s12_xml}"
+    );
+    assert!(validate_package(PackageStandardKind::Scorm12, &tr_12_strict_files(&s12)).is_empty());
+
+    let cmi5 = build_package_standard(&input, PackageStandard::Xapi(Flavor::Cmi5)).expect("cmi5");
+    let cmi5_manifest = tr_12_find_text(&cmi5, "cmi5.xml");
+    assert!(
+        cmi5_manifest.contains("moveOn=\"CompletedAndPassed\""),
+        "{cmi5_manifest}"
+    );
+    assert!(
+        cmi5_manifest.contains("masteryScore=\"0.8\""),
+        "{cmi5_manifest}"
+    );
+    assert!(validate_cmi5_xml(cmi5_manifest).is_empty());
+    assert!(validate_package(PackageStandardKind::Cmi5, &tr_12_strict_files(&cmi5)).is_empty());
 }

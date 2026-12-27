@@ -253,18 +253,6 @@ fn collect_object_faces(out: &mut Used<'_>, obj: &Object) {
                 }
             }
         }
-        ObjectKind::Chart { chart } => {
-            collect_runs_faces(out, &chart.style, &[]);
-            // The title is bold whatever the style says.
-            if !chart.title.is_empty() {
-                let title = TextStyle {
-                    bold: true,
-                    weight: None,
-                    ..chart.style.clone()
-                };
-                collect_runs_faces(out, &title, &[]);
-            }
-        }
         ObjectKind::Marker { runs, .. } => {
             collect_runs_faces(out, &TextStyle::default(), runs);
         }
@@ -275,6 +263,12 @@ fn collect_object_faces(out: &mut Used<'_>, obj: &Object) {
             style: Some(style), ..
         } => {
             collect_runs_faces(out, style, &[]);
+        }
+        ObjectKind::Chart {
+            font: Some(family), ..
+        } => {
+            push_used_face(out, family, 400, false);
+            push_used_face(out, family, 700, false);
         }
         _ => {}
     }

@@ -358,7 +358,11 @@ fn smallest_text(object: &Object) -> Option<f32> {
             .filter(|cell| !cell.text.trim().is_empty())
             .map(|cell| least(cell.style.size, &cell.runs))
             .fold(f32::INFINITY, f32::min),
-        ObjectKind::Chart { chart } => chart.style.size,
+        ObjectKind::Chart { text_size, .. } => match text_size {
+            Some(size) if size.is_finite() && *size > 0.0 => *size,
+            // The size a chart takes by itself, as it is drawn.
+            _ => (object.frame.h.min(object.frame.w * 0.65) * 0.047).clamp(8.5, 19.0),
+        },
         ObjectKind::Timer { style, .. } => style.size,
         _ => return None,
     };

@@ -23,7 +23,6 @@ use crate::{EngineError, Result, Session};
 const MOVES_TEXTS: &[&str] = &[
     "chart.paste",
     "chart.set_data",
-    "chart.set_series",
     "layer.duplicate",
     "layer.paste",
     "object.duplicate",

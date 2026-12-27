@@ -150,6 +150,14 @@ struct ProgressDoc {
     exists: Option<bool>,
 }
 
+fn watched_count(state: &PlayerState) -> usize {
+    state
+        .videos_watched
+        .values()
+        .map(std::collections::BTreeSet::len)
+        .sum()
+}
+
 /// Bridges runtime effects to xAPI statements and cmi5 state.
 pub struct XapiBridge {
     flavor: Flavor,
@@ -182,6 +190,7 @@ pub struct XapiBridge {
     backoff_step: usize,
     completed_saved: bool,
     passed_saved: bool,
+    last_watched_count: usize,
     failed_this_session: bool,
     terminated_sent: bool,
     overflow_warned: bool,
@@ -227,6 +236,7 @@ impl XapiBridge {
             backoff_step: 0,
             completed_saved: false,
             passed_saved: false,
+            last_watched_count: 0,
             failed_this_session: false,
             terminated_sent: false,
             overflow_warned: false,
@@ -342,13 +352,13 @@ impl XapiBridge {
                     percent, status, ..
                 } => {
                     self.handle_score(api, *percent, *status, &duration);
-                    durable_changed |= course.reports_are_progress();
+                    durable_changed = true;
                 }
                 Effect::Completion { status } => {
-                    durable_changed |= course.reports_are_progress();
                     if !matches!(status, CompletionStatus::Incomplete) {
                         self.ensure_completed(api, &duration);
                     }
+                    durable_changed = true;
                 }
                 Effect::SlideEntered { .. }
                 | Effect::StateChanged { .. }
@@ -359,7 +369,6 @@ impl XapiBridge {
                 | Effect::QuizTime { .. }
                 | Effect::QuestionTime { .. }
                 | Effect::QuizResult { .. }
-                | Effect::VideoWatched { .. }
                 | Effect::LanguageChanged { .. }
                 | Effect::Restarted => {
                     durable_changed = true;
@@ -371,8 +380,13 @@ impl XapiBridge {
             }
         }
 
+        let current_watched = watched_count(state);
+        if current_watched != self.last_watched_count {
+            durable_changed = true;
+        }
         if durable_changed {
             self.mark_progress_dirty();
+            self.last_watched_count = current_watched;
         }
         // A pass or completion alone also dirties progress, and its flags must be
         // saved even when no durable state changed on this input.
@@ -656,6 +670,7 @@ impl XapiBridge {
                                     if let Some(report) = imported {
                                         warnings.push(report.to_string());
                                     }
+                                    self.last_watched_count = watched_count(&state);
                                     StartPlan {
                                         resume: Some(state),
                                         learner_name,
