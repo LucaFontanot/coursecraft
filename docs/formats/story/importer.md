@@ -278,10 +278,13 @@ cargo xtask story-fidelity /path/to/samples --baseline scores.json
 - **Left out.** A slide without a picture is counted. A picture that is broken, over 4096 pixels
   on a side, or not the shape of the slide is refused with its reason. Neither fails the command.
 - **Baseline.** `--baseline` compares with stored scores and fails when a slide got clearly worse
-  (by more than 0.002), is no longer drawn or is gone from the course; better slides are listed.
+  (by more than 0.0002, less than a small icon that goes missing), is no longer drawn or is gone from the course; better slides are listed.
   `--update-baseline` writes the file and never fails on a score. The file names projects (by
   folder name) and slides (by position) with a hash only. Renaming a project folder makes it a
-  new project.
+  new project. Whoever knows a folder name can find it in the file, so keep baselines of
+  real projects outside the repository.
+- **Layers that open when the timeline starts** are drawn, but the picture does not wait for
+  their entrances: leave such slides out.
 
 A debug build draws slowly. For many slides, run it as
 `cargo run --release -p xtask -- story-fidelity …`.

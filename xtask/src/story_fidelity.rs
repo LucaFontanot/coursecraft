@@ -148,11 +148,12 @@ fn against_baseline(
         println!("worse: {line}");
     }
     println!(
-        "story-fidelity: {} worse, {} better, {} not in the baseline, {} in the baseline without a usable picture now",
+        "story-fidelity: {} worse, {} better, {} not in the baseline, {} in the baseline without a usable picture now, {} projects of the baseline not in this folder",
         verdict.worse.len(),
         verdict.better.len(),
         verdict.new,
-        verdict.not_compared
+        verdict.not_compared,
+        verdict.absent
     );
     if update {
         stored.update(results);
@@ -202,6 +203,10 @@ fn measure_project(
     match import_project(dir) {
         Ok((course, media)) => {
             let reference = dir.join("reference");
+            if reference.is_symlink() {
+                result.error = Some("its reference folder is a link".into());
+                return Ok(result);
+            }
             result.slides = measure_slides(number, &course, &media, &reference, report)?;
             result.unused_pictures = unused_pictures(&reference, &result.slides);
         }
@@ -370,7 +375,8 @@ fn arrival_ms(start_ms: u32, entrance: Option<&Animation>) -> u32 {
 
 /// Read a reference picture: `None` when there is none, an error when it cannot be used.
 fn load_reference(path: &Path, slide: Size) -> Result<Option<RgbaImage>, String> {
-    let meta = match std::fs::metadata(path) {
+    // Not through a link, so a run stays inside the folder.
+    let meta = match std::fs::symlink_metadata(path) {
         Ok(meta) => meta,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(e) => return Err(format!("cannot read it: {e}")),

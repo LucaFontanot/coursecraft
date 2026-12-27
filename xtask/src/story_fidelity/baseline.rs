@@ -11,8 +11,9 @@ use sha2::{Digest, Sha256};
 use super::{Outcome, ProjectResult};
 
 /// A score has to move this far to count as better or worse. Drawing is repeatable, so only
-/// a change in CourseCraft moves a score; this leaves room for text drawn a little differently.
-const CLEAR_CHANGE: f64 = 0.002;
+/// a change in CourseCraft moves a score. A small icon that goes missing moves it by about
+/// 0.001 and a pale card by 0.0005.
+const CLEAR_CHANGE: f64 = 0.0002;
 /// Largest baseline file read.
 const MAX_BYTES: u64 = 16 * 1024 * 1024;
 const VERSION: u64 = 1;
@@ -32,6 +33,8 @@ pub(super) struct Verdict {
     pub(super) new: usize,
     /// Slides the baseline knows whose picture is missing or refused now.
     pub(super) not_compared: usize,
+    /// Projects of the baseline that the run did not see.
+    pub(super) absent: usize,
 }
 
 /// The hash that stands for a project, from its folder name.
@@ -99,13 +102,26 @@ impl Baseline {
         let value = json!({ "version": VERSION, "projects": self.projects });
         let mut text = serde_json::to_string_pretty(&value).map_err(|e| e.to_string())?;
         text.push('\n');
-        std::fs::write(path, text).map_err(|e| format!("cannot write the baseline: {e}"))
+        // Written beside it first: a stopped run leaves the old file whole.
+        let mut beside = path.as_os_str().to_owned();
+        beside.push(".new");
+        std::fs::write(&beside, text)
+            .and_then(|()| std::fs::rename(&beside, path))
+            .map_err(|e| format!("cannot write the baseline: {e}"))
     }
 
     /// Compare a run with the baseline. A slide that is no longer there or no longer drawn
     /// counts as worse; one whose picture is missing or refused is only counted.
     pub(super) fn judge(&self, results: &[ProjectResult]) -> Verdict {
-        let mut verdict = Verdict::default();
+        let seen: BTreeSet<&str> = results.iter().map(|p| p.key.as_str()).collect();
+        let mut verdict = Verdict {
+            absent: self
+                .projects
+                .keys()
+                .filter(|key| !seen.contains(key.as_str()))
+                .count(),
+            ..Verdict::default()
+        };
         for project in results {
             let empty = BTreeMap::new();
             let stored = self.projects.get(&project.key).unwrap_or(&empty);
@@ -146,7 +162,7 @@ impl Baseline {
             for slide in &project.slides {
                 let key = slide_key(&project.key, &slide.position);
                 if let Outcome::Compared(s) = &slide.outcome {
-                    scores.insert(key.clone(), (s.score * 10_000.0).round() / 10_000.0);
+                    scores.insert(key.clone(), (s.score * 1_000_000.0).round() / 1_000_000.0);
                 }
                 present.insert(key);
             }
@@ -160,7 +176,7 @@ impl Verdict {
     fn add(&mut self, name: &str, before: Option<f64>, outcome: &Outcome) {
         match (before, outcome) {
             (Some(before), Outcome::Compared(now)) => {
-                let line = format!("{name}: {before:.4} before, {:.4} now", now.score);
+                let line = format!("{name}: {before:.5} before, {:.5} now", now.score);
                 if now.score > before + CLEAR_CHANGE {
                     self.worse.push(line);
                 } else if now.score < before - CLEAR_CHANGE {

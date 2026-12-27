@@ -265,7 +265,7 @@ fn the_baseline_finds_worse_and_better_slides() {
     let now = [
         ("1.1", scored(0.06)),
         ("1.2", scored(0.04)),
-        ("1.3", scored(0.0505)),
+        ("1.3", scored(0.0501)),
         ("1.4", Outcome::NotDrawn("reason".into())),
         ("1.5", Outcome::NoPicture),
         ("1.6", scored(0.5)),
@@ -285,6 +285,42 @@ fn the_baseline_finds_worse_and_better_slides() {
     let mut failed = project(&[]);
     failed.error = Some("cannot import".into());
     assert_eq!(stored.judge(&[failed]).worse.len(), 1);
+}
+
+/// A white slide of 960 x 540 with a square of `side` pixels in one colour.
+fn with_square(side: usize, rgb: [u8; 3]) -> RgbaImage {
+    let (width, height) = (960_usize, 540_usize);
+    let mut pixels = vec![255_u8; width * height * 4];
+    for y in 200..200 + side {
+        for x in 300..300 + side {
+            let at = (y * width + x) * 4;
+            pixels[at..at + 3].copy_from_slice(&rgb);
+        }
+    }
+    RgbaImage {
+        width: 960,
+        height: 540,
+        pixels,
+    }
+}
+
+#[test]
+fn a_small_icon_or_a_pale_card_that_goes_missing_is_worse() {
+    let empty = with_square(0, [0; 3]);
+    for (side, rgb) in [(24, [20, 60, 200]), (80, [235, 235, 235])] {
+        let missing = compare(&with_square(side, rgb), &empty).expect("same size");
+        let mut stored = Baseline::default();
+        stored.update(&[project(&[("1.1", scored(0.0))])]);
+        let verdict = stored.judge(&[project(&[("1.1", scored(missing.score()))])]);
+        assert_eq!(verdict.worse.len(), 1, "{side} px: {}", missing.score());
+    }
+}
+
+#[test]
+fn a_project_the_run_did_not_see_is_counted() {
+    let mut stored = Baseline::default();
+    stored.update(&[project(&[("1.1", scored(0.1))])]);
+    assert_eq!(stored.judge(&[]).absent, 1);
 }
 
 #[test]
