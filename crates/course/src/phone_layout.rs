@@ -10,7 +10,7 @@ mod uses;
 
 use std::collections::{HashMap, HashSet};
 
-pub use check::{phone_bad_orders, phone_hidden_way_on, phone_tight_labels};
+pub use check::{phone_bad_orders, phone_hidden_videos, phone_hidden_way_on, phone_tight_labels};
 use uses::Uses;
 
 use crate::design::frames_in_reading_order;

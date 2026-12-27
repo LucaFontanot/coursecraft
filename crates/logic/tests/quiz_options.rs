@@ -3,7 +3,7 @@
 
 use coursecraft_course::{CompletionStatus, Course, Severity, Value};
 use coursecraft_logic::{
-    Effect, Input, Player, PlayerState, QuizClock, decode_suspend, encode_suspend,
+    Effect, Input, Player, PlayerState, QuizClock, QuizRuleStatus, decode_suspend, encode_suspend,
 };
 use serde_json::{Value as Json, json};
 
@@ -1496,4 +1496,96 @@ fn the_last_attempt_that_failed_is_reported_once_the_other_rules_are_met() {
     let mut player = saved_and_resumed(&course, player.state());
     player.handle(&Input::Start);
     assert_eq!(completions(&done(&mut player)), [CompletionStatus::Failed]);
+}
+
+/// Two quizzes, the second one reports.
+fn second_reports(value: &mut Json) {
+    two_quizzes(value);
+    value["tracking"] = json!({ "quiz": { "slide": "r2" } });
+}
+
+fn quiz_status(player: &Player<'_>) -> Option<QuizRuleStatus> {
+    player.tracking_status().quiz
+}
+
+#[test]
+fn a_quiz_that_was_not_submitted_is_not_reported_after_a_resume() {
+    for attempts in [0, 2] {
+        let course = course(|value| {
+            second_reports(value);
+            value["quizzes"][1]["settings"]["attempts"] = json!(attempts);
+        });
+        let mut player = started(&course);
+        answer(&mut player, "q1", "right");
+        go(&mut player, "r1");
+        assert_eq!(player.state().quiz_attempts, 1);
+        answer(&mut player, "q3", "wrong");
+        assert_eq!(quiz_status(&player), Some(QuizRuleStatus::Pending));
+        let mut player = saved_and_resumed(&course, player.state());
+        assert_eq!(
+            quiz_status(&player),
+            Some(QuizRuleStatus::Pending),
+            "{attempts}"
+        );
+        go(&mut player, "r2");
+        let failed = Some(QuizRuleStatus::Reported(CompletionStatus::Failed));
+        assert_eq!(quiz_status(&player), failed);
+        let player = saved_and_resumed(&course, player.state());
+        assert_eq!(quiz_status(&player), failed, "{attempts}");
+    }
+}
+
+#[test]
+fn the_attempts_of_a_quiz_tell_that_it_was_submitted_with_open_questions() {
+    let course = course(|value| {
+        second_reports(value);
+        value["tracking"]["quiz"]["slide"] = json!("r1");
+        value["quizzes"][0]["settings"]["attempts"] = json!(3);
+    });
+    let mut player = started(&course);
+    answer(&mut player, "q1", "right");
+    go(&mut player, "r1");
+    let player = saved_and_resumed(&course, player.state());
+    assert_eq!(
+        quiz_status(&player),
+        Some(QuizRuleStatus::Reported(CompletionStatus::Failed))
+    );
+}
+
+#[test]
+fn a_passed_result_stays_and_a_failed_one_reopens_after_a_resume() {
+    let course = course(|value| {
+        second_reports(value);
+        all_rules(value, "r2");
+    });
+    // Passed: another quiz that fails does not lower it.
+    let mut player = started(&course);
+    done(&mut player);
+    answer(&mut player, "q3", "right");
+    go(&mut player, "r2");
+    let mut player = saved_and_resumed(&course, player.state());
+    let passed = Some(QuizRuleStatus::Reported(CompletionStatus::Passed));
+    assert_eq!(quiz_status(&player), passed);
+    answer(&mut player, "q1", "wrong");
+    go(&mut player, "r1");
+    assert_eq!(quiz_status(&player), passed);
+
+    // Failed: taken again, it reports again; the other quiz taken again changes nothing.
+    let mut player = started(&course);
+    done(&mut player);
+    answer(&mut player, "q3", "wrong");
+    go(&mut player, "r2");
+    let mut player = saved_and_resumed(&course, player.state());
+    assert!(player.state().all_tracking_reported);
+    go(&mut player, "r1");
+    click(&mut player, "retry_quiz");
+    assert!(player.state().all_tracking_reported);
+    go(&mut player, "r2");
+    click(&mut player, "retry_quiz");
+    assert!(!player.state().all_tracking_reported);
+    answer(&mut player, "q3", "right");
+    assert_eq!(
+        completions(&go(&mut player, "r2")),
+        [CompletionStatus::Passed]
+    );
 }

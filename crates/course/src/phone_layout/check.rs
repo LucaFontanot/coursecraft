@@ -165,10 +165,8 @@ fn gone<'t>(trigger: &'t Trigger, hidden: &HashSet<&str>) -> Option<&'t str> {
     pointed_at(&trigger.when).filter(|id| hidden.contains(id))
 }
 
-/// The objects hidden on phones that are the slide's only way on. Empty when something else
-/// leads on, or when nothing does on the whole slide either.
-#[must_use]
-pub fn phone_hidden_way_on(course: &Course, slide: &Slide) -> Vec<String> {
+/// The objects of `slide` that are hidden on phones, and the groups all of whose members are.
+fn hidden_on_phones(slide: &Slide) -> HashSet<&str> {
     let mut hidden: HashSet<&str> = HashSet::new();
     // A group is hidden when all its members are.
     let mut groups: HashMap<&str, bool> = HashMap::new();
@@ -187,6 +185,79 @@ pub fn phone_hidden_way_on(course: &Course, slide: &Slide) -> Vec<String> {
         }
     }
     hidden.extend(groups.into_iter().filter(|(_, all)| *all).map(|(id, _)| id));
+    hidden
+}
+
+/// The videos hidden on phones that hold Next on `slide` under `next_requires:
+/// videos_watched` and that nothing starts there, by the slide they play on: `slide`, or a
+/// question it draws. The learner of the column cannot start them, so Next stays locked.
+#[must_use]
+pub fn phone_hidden_videos<'a>(
+    course: &'a Course,
+    slide: &'a Slide,
+) -> Vec<(&'a Slide, Vec<String>)> {
+    let mut out: Vec<(&Slide, Vec<String>)> = Vec::new();
+    for guard in course.guard_videos_for_slide(slide) {
+        let video = guard.object;
+        let on = guard.trigger_owner;
+        let ObjectKind::Video { autoplay, .. } = &video.kind else {
+            continue;
+        };
+        if *autoplay || video.editor_hidden || !video.phone.is_some_and(|phone| phone.hide) {
+            continue;
+        }
+        let mut player = course.player_for(slide);
+        if guard.source == crate::GuardVideoSource::DrawnQuestion {
+            // The question's own settings go over those of the slide that draws it.
+            player = player.for_slide(Some(on));
+        }
+        if player.next_requires != crate::NextRequirement::VideosWatched
+            || !player.nav_available()
+            || player.phone_layout != crate::PhoneLayout::Column
+            || super::phone_fallback(course, on).is_some()
+            || started_on_phones(course, on, &video.id)
+        {
+            continue;
+        }
+        match out.iter_mut().find(|(known, _)| known.id == on.id) {
+            Some((_, videos)) => videos.push(video.id.clone()),
+            None => out.push((on, vec![video.id.clone()])),
+        }
+    }
+    out
+}
+
+/// Whether a trigger plays `video` without an object that is hidden on phones.
+fn started_on_phones(course: &Course, slide: &Slide, video: &str) -> bool {
+    let plays = |trigger: &Trigger| {
+        matches!(
+            &trigger.action,
+            crate::Action::PlayMedia { object } | crate::Action::ToggleMedia { object }
+                if object == video
+        )
+    };
+    let hidden = hidden_on_phones(slide);
+    if super::uses::triggers(slide)
+        .any(|trigger| plays(trigger) && gone(trigger, &hidden).is_none())
+    {
+        return true;
+    }
+    let of_masters: HashSet<&str> = course
+        .master_layers(slide)
+        .into_iter()
+        .flat_map(|(master, _)| hidden_on_phones(master))
+        .collect();
+    course
+        .kept_master_triggers(slide)
+        .into_iter()
+        .any(|trigger| !trigger.disabled && plays(trigger) && gone(trigger, &of_masters).is_none())
+}
+
+/// The objects hidden on phones that are the slide's only way on. Empty when something else
+/// leads on, or when nothing does on the whole slide either.
+#[must_use]
+pub fn phone_hidden_way_on(course: &Course, slide: &Slide) -> Vec<String> {
+    let hidden = hidden_on_phones(slide);
     if hidden.is_empty() {
         return Vec::new();
     }

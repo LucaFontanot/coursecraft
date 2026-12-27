@@ -703,3 +703,124 @@ fn a_control_made_narrower_reports_small_text_and_a_label_without_room() {
     assert_eq!(wide("On", 16.0).0, ["go"]);
     assert_eq!(wide(&"a long label ".repeat(8), 24.0).1, ["go"]);
 }
+
+/// The slides and objects of the checker's finding for videos that cannot be started.
+fn stuck_videos(course: &Course) -> Vec<(String, Vec<String>)> {
+    course
+        .audit()
+        .findings
+        .into_iter()
+        .filter(|f| f.check == "phone-hidden-video")
+        .map(|f| (f.slide.unwrap(), f.objects))
+        .collect()
+}
+
+/// A slide with some text, a button and a video hidden on phones, that Next waits for.
+fn waits_for_a_hidden_video() -> Course {
+    let mut film = object(
+        "film",
+        json!({ "type": "video", "src": "media/a.mp4", "controls": "always" }),
+        (100.0, 200.0, 320.0, 180.0),
+    );
+    film["phone"] = json!({ "hide": true });
+    let mut c = course(json!({ "objects": [
+        words("a", (100.0, 100.0, 400.0, 60.0)),
+        film,
+        object("go", json!({ "type": "button", "label": "On", "style": { "size": 30.0 } }), (100.0, 500.0, 200.0, 60.0)),
+    ]}));
+    c.player.phone_layout = crate::PhoneLayout::Column;
+    c.player.next_requires = crate::NextRequirement::VideosWatched;
+    c
+}
+
+#[test]
+fn the_checker_warns_when_next_waits_for_a_video_hidden_on_phones() {
+    let one = [("s".to_owned(), vec!["film".to_owned()])];
+    let c = waits_for_a_hidden_video();
+    assert_eq!(stuck_videos(&c), one);
+    let finding = c
+        .audit()
+        .findings
+        .into_iter()
+        .find(|f| f.check == "phone-hidden-video")
+        .unwrap();
+    assert_eq!(finding.severity, crate::AuditSeverity::Warning);
+
+    // Nothing to warn about.
+    let without = |change: &dyn Fn(&mut Course)| {
+        let mut c = waits_for_a_hidden_video();
+        change(&mut c);
+        assert!(stuck_videos(&c).is_empty());
+    };
+    without(&|c| c.player.phone_layout = crate::PhoneLayout::Scale);
+    without(&|c| c.player.next_requires = crate::NextRequirement::TimelineEnds);
+    without(&|c| c.player.show_nav = false);
+    without(&|c| c.scenes[0].slides[0].objects[1].phone = None);
+    without(&|c| {
+        if let ObjectKind::Video { autoplay, .. } = &mut c.scenes[0].slides[0].objects[1].kind {
+            *autoplay = true;
+        }
+    });
+
+    // The slide's own setting decides, too.
+    let mut c = waits_for_a_hidden_video();
+    c.player.phone_layout = crate::PhoneLayout::Scale;
+    c.scenes[0].slides[0].player =
+        serde_json::from_value(json!({ "phone_layout": "column" })).unwrap();
+    assert_eq!(stuck_videos(&c), one);
+}
+
+#[test]
+fn a_button_that_shows_on_phones_starts_a_hidden_video() {
+    let mut c = waits_for_a_hidden_video();
+    c.scenes[0].slides[0].triggers.push(
+        serde_json::from_value(json!({
+            "when": { "event": "click", "object": "go" },
+            "action": { "action": "play_media", "object": "film" }
+        }))
+        .unwrap(),
+    );
+    assert!(stuck_videos(&c).is_empty());
+    // The button is hidden as well.
+    c.scenes[0].slides[0].objects[2].phone = Some(crate::PhoneObject {
+        hide: true,
+        ..crate::PhoneObject::default()
+    });
+    assert_eq!(stuck_videos(&c).len(), 1);
+    // The timeline starts it.
+    c.scenes[0].slides[0].triggers[0].when =
+        serde_json::from_value(json!({ "event": "timeline_starts" })).unwrap();
+    assert!(stuck_videos(&c).is_empty());
+}
+
+#[test]
+fn a_hidden_video_of_a_drawn_question_is_named_once_on_the_question() {
+    let mut c = waits_for_a_hidden_video();
+    let mut question = c.scenes[0].slides[0].clone();
+    question.id = "asked".to_owned();
+    let bank = json!({ "id": "b", "title": "Bank", "slides": [question] });
+    c.banks = vec![serde_json::from_value(bank).unwrap()];
+    let slide = &mut c.scenes[0].slides[0];
+    slide.objects.clear();
+    slide.draw = Some(serde_json::from_value(json!({ "bank": "b", "count": 1 })).unwrap());
+    let one = [("asked".to_owned(), vec!["film".to_owned()])];
+    assert_eq!(stuck_videos(&c), one);
+    // Only the slide that draws it asks for the column and the videos.
+    c.player.phone_layout = crate::PhoneLayout::Scale;
+    c.player.next_requires = crate::NextRequirement::Nothing;
+    c.scenes[0].slides[0].player = serde_json::from_value(json!({
+        "phone_layout": "column", "next_requires": { "kind": "videos_watched" }
+    }))
+    .unwrap();
+    assert_eq!(stuck_videos(&c), one);
+    // The course asks for both, and the slide that draws it shows whole.
+    let c = {
+        let mut c = c;
+        c.player.phone_layout = crate::PhoneLayout::Column;
+        c.player.next_requires = crate::NextRequirement::VideosWatched;
+        c.scenes[0].slides[0].player =
+            serde_json::from_value(json!({ "phone_layout": "scale" })).unwrap();
+        c
+    };
+    assert!(stuck_videos(&c).is_empty());
+}

@@ -245,16 +245,44 @@ impl<'c> Player<'c> {
         }
     }
 
-    /// Whether `quiz` has a submitted result in restored state: a quiz was submitted, and
-    /// a retry has not cleared the answers of this one since.
+    /// Whether `quiz`, the one that reports, has a submitted result in restored state.
+    /// `quiz_attempts` counts the submissions of all quizzes, so in a course with several
+    /// it is not enough. The attempts of the quiz and the end of its time tell for sure;
+    /// without them its questions must all be closed and its results slide visited.
     pub(crate) fn quiz_was_submitted(&self, quiz: Option<&QuizSet>) -> bool {
+        if self.st.quiz_attempts == 0 {
+            return false;
+        }
+        if self.course.quizzes.is_empty() || self.quiz_closed_by_time(quiz) {
+            return true;
+        }
+        if let Some(tries) = self.st.quiz_tries.get(clock_key(quiz)) {
+            return tries.taken;
+        }
+        if self.quiz_attempt_limit(quiz) != 0 && !self.st.suspend_imported {
+            return false;
+        }
+        let results = match quiz {
+            Some(quiz) => Some(quiz.slide.as_str()),
+            None => self
+                .course
+                .tracking
+                .quiz
+                .as_ref()
+                .and_then(|tracking| tracking.slide.as_deref()),
+        };
+        if results.is_some_and(|id| {
+            self.slides.iter().any(|slide| slide.id == id) && !self.st.visited.contains(id)
+        }) {
+            return false;
+        }
         let scope = self.quiz_scope(quiz);
-        self.st.quiz_attempts > 0
-            && (!scope.graded
-                || self
-                    .slides
-                    .iter()
-                    .any(|s| scope.has(s) && self.st.answers.contains_key(&s.id)))
+        let mut questions = self
+            .slides
+            .iter()
+            .filter(|slide| scope.has(slide))
+            .peekable();
+        questions.peek().is_some() && questions.all(|slide| self.question_locked_on(slide))
     }
 
     /// Whether review visits `slide`: an answered question of the quiz under review, and

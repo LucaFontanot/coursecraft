@@ -430,6 +430,7 @@ impl Audit<'_> {
         self.check_timed_advance(slide);
         self.check_double_click_keyboard(slide);
         self.check_phone_layout(slide);
+        self.check_phone_videos(slide);
         let off = crate::off_slide_unreachable_objects(self.course, slide);
         if !off.is_empty() {
             let ids: Vec<String> = off.iter().map(|object| object.id.clone()).collect();
@@ -583,6 +584,39 @@ impl Audit<'_> {
                 tight,
                 "On a phone a control on this slide gets narrower, and its label may need more lines than it has room for.",
                 "Make the control higher or its label shorter.",
+            );
+        }
+    }
+
+    /// Videos hidden on phones that Next waits for. A question several slides draw is
+    /// named once.
+    fn check_phone_videos(&mut self, slide: &Slide) {
+        const CHECK: &str = "phone-hidden-video";
+        let course = self.course;
+        // A question that is drawn is judged with the settings of the slide that draws it.
+        let drawn = course.banks.iter().any(|bank| {
+            bank.slides.iter().any(|own| own.id == slide.id)
+                && course
+                    .slides()
+                    .any(|s| s.draw.as_ref().is_some_and(|draw| draw.bank == bank.id))
+        });
+        if drawn || course.master(&slide.id).is_some() {
+            return;
+        }
+        for (on, videos) in crate::phone_hidden_videos(course, slide) {
+            if self
+                .findings
+                .iter()
+                .any(|f| f.check == CHECK && f.slide.as_ref() == Some(&on.id))
+            {
+                continue;
+            }
+            self.push_phone_finding(
+                (AuditSeverity::Warning, CHECK),
+                on,
+                videos,
+                "On a phone Next stays locked on this slide: it waits until a video is watched, but the video is hidden on phones and nothing starts it.",
+                "Show the video on phones, let it start by itself, or change when Next unlocks on this slide.",
             );
         }
     }

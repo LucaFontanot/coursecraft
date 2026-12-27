@@ -2509,9 +2509,7 @@ impl<'c> Player<'c> {
             }
             let reporting = p.course.reporting_quiz_set();
             if p.st.held_quiz.is_none()
-                && p.st.quiz_attempts > 0
-                // The count is that of all quizzes: another one may have been submitted.
-                && (reporting.is_none() || p.quiz_was_submitted(reporting))
+                && p.quiz_was_submitted(reporting)
                 && p.st.last_reported_quiz_status.is_none()
                 && (p.course.tracking.mode != coursecraft_course::TrackingMode::All
                     || p.st.all_tracking_reported)
