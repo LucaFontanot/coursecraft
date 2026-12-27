@@ -160,18 +160,14 @@ fn translate_all_dropping(harness: &mut TestHarness, drop_id: Option<&str>) -> V
 }
 
 #[test]
-fn project_menu_opens_the_window() {
+fn the_project_menu_has_no_second_way_in() {
     let mut h = harness(small_course());
     h.idle_frame();
     let project = h.find_text("Project").expect("Project menu");
     h.click_at(project);
     h.idle_frame();
-    let item = h
-        .find_text_last("Translate with AI…")
-        .expect("Translate with AI menu item");
-    h.click_at(item);
-    h.idle_frame();
-    assert!(h.editor.ui.translate.open);
+    assert!(h.find_text_last("Suggest alt text…").is_some(), "open");
+    assert!(h.find_text_last("Translate with AI…").is_none());
 }
 
 #[test]
@@ -665,4 +661,105 @@ fn another_target_language_after_a_run_starts_over() {
     );
     assert!(h.find_text(&consent).is_some());
     assert!(h.find_text(&format!("Apply {all}")).is_none());
+}
+
+/// Put `text` in the language field, one change of the field at a time.
+fn retype(h: &mut TestHarness, texts: &[&str]) {
+    for text in texts {
+        let now = h.editor.ui.translate.target_language.clone();
+        let field = h.find_text(&now).expect("the language field");
+        h.set_field(field, text);
+    }
+}
+
+#[test]
+fn retyping_the_same_language_keeps_the_translated_rows() {
+    let mut h = harness(small_course());
+    open(&mut h);
+    translate_all(&mut h);
+    let rows = h.editor.ui.translate.rows.clone();
+    assert!(rows.iter().all(|row| row.target.starts_with("[fr] ")));
+    retype(&mut h, &["fr ", "f", "FR"]);
+    assert_eq!(h.editor.ui.translate.rows, rows);
+    assert!(h.find_text(&format!("Apply {}", rows.len())).is_some());
+    retype(&mut h, &["fr-CA"]);
+    assert!(h.editor.ui.translate.rows.is_empty(), "another language");
+}
+
+#[test]
+fn a_run_goes_on_in_its_language_while_the_field_is_retyped() {
+    let mut h = harness(many_slides_course(90));
+    open(&mut h);
+    let requests = click_translate(&mut h);
+    let (purpose, request) = first_chat(&requests).expect("first batch");
+    let text = answer_for(request, None);
+    retype(&mut h, &["f"]);
+    assert!(h.editor.ui.translate.is_running());
+    answer(&mut h, purpose, text);
+    let requests = h.idle_frame();
+    let (_, next) = first_chat(&requests).expect("second batch");
+    let MessageContent::Text(system) = &next.messages[0].content else {
+        panic!("a text message");
+    };
+    assert!(system.contains("fr"), "{system}");
+}
+
+#[test]
+fn a_field_that_is_no_language_disables_apply_and_save() {
+    let mut h = harness(small_course());
+    h.editor.set_file_ops_available(true);
+    open(&mut h);
+    translate_all(&mut h);
+    let count = h.editor.ui.translate.rows.len();
+    retype(&mut h, &["f"]);
+    for label in [format!("Apply {count}"), "Save as XLIFF…".to_owned()] {
+        let button = h.find_text(&label).expect("button");
+        h.advance_time(2.0);
+        h.idle_frame();
+        let why = h.probe_tooltip(button).unwrap_or_default();
+        assert!(why.contains("language tag"), "{label}: {why:?}");
+        let requests = click_for_requests(&mut h, button);
+        assert!(
+            !requests
+                .iter()
+                .any(|r| matches!(r, EditorRequest::SaveTranslation { .. })),
+            "{requests:?}"
+        );
+    }
+    assert_eq!(h.editor.ui.translate.rows.len(), count);
+    assert!(h.editor.ui.translate.open);
+}
+
+#[test]
+fn from_the_translations_window_the_language_is_given_and_apply_goes_back() {
+    use crate::languages::TranslationsCategory;
+    let mut course = small_course();
+    for tag in ["it", "fr"] {
+        course
+            .languages
+            .push(coursecraft_course::CourseLanguage::new(tag));
+    }
+    let mut h = harness(course);
+    h.editor
+        .open_translations_at(TranslationsCategory::Texts, Some("fr"));
+    h.idle_frame();
+    let ai = h.find_text("Translate with AI…").expect("AI");
+    h.click_at(ai);
+    h.idle_frame();
+    assert!(h.editor.ui.translate.open);
+    assert!(!h.editor.ui.languages.open);
+    assert!(h.find_text("Français").is_some());
+    assert!(h.find_text("Common languages").is_none(), "nothing to type");
+
+    translate_all(&mut h);
+    let count = h.editor.ui.translate.rows.len();
+    let apply = h.find_text(&format!("Apply {count}")).expect("Apply");
+    h.click_at(apply);
+    h.idle_frame();
+    assert!(!h.editor.ui.translate.open);
+    assert_eq!(h.editor.session.course.languages[1].texts.len(), count);
+    let languages = &h.editor.ui.languages;
+    assert!(languages.open);
+    assert_eq!(languages.category, TranslationsCategory::Texts);
+    assert_eq!(languages.chosen.as_deref(), Some("fr"));
 }

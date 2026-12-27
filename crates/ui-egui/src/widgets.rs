@@ -10,6 +10,8 @@ use egui::{
     pos2, vec2,
 };
 
+use crate::ribbon::widgets::IconPainter;
+
 /// Tone for icon buttons.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum IconTone {
@@ -124,10 +126,7 @@ pub fn icon_button(ui: &mut Ui, icon: Icon, tooltip: &str) -> Response {
 }
 
 /// An icon, and a drawing that may stand in for its glyph.
-type IconLook<'a> = (
-    Icon,
-    Option<&'a dyn Fn(&egui::Painter, egui::Rect, egui::Color32)>,
-);
+type IconLook<'a> = (Icon, Option<IconPainter<'a>>);
 
 /// A compact 26×26 icon button with explicit enabled state.
 pub fn icon_button_enabled(ui: &mut Ui, icon: Icon, enabled: bool, tooltip: &str) -> Response {
@@ -165,7 +164,7 @@ pub fn icon_button_enabled_reason(
 pub fn icon_button_painted(
     ui: &mut Ui,
     icon: Icon,
-    paint: &dyn Fn(&egui::Painter, egui::Rect, egui::Color32),
+    paint: IconPainter<'_>,
     enabled: bool,
     tooltip: &str,
 ) -> Response {

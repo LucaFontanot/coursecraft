@@ -1,39 +1,50 @@
-//! The languages of a course: the Languages window, the language the canvas
-//! shows, and translating the texts of an object on the canvas.
+//! The languages of a course: what the author changes in them, the language the
+//! canvas shows, and translating the texts of an object on the canvas. The
+//! Translations window is in [`window`].
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use coursecraft_course::{
-    Course, CourseLanguage, MediaRole, ObjectKind, Slide, apply_caption_parts,
-    is_language_tag_valid, known_languages, language_own_name, same_language_tag,
+    Course, CourseLanguage, LanguagePart, ObjectKind, Slide, apply_caption_parts, same_language_tag,
 };
 use coursecraft_format::languages::{
     LanguageText, TextState, component_text_prefix, course_for_language_file,
     course_for_language_package, course_in_language, editable_text, first_language_problem,
-    from_editable, language_media, language_problem, language_texts, plain_text,
+    from_editable, language_problem, language_texts, plain_text,
 };
-use coursecraft_render::{CONTROL_COMPACT, SlideTransform};
-use egui::{Button, Label, Rect, RichText, ScrollArea, TextEdit, Ui, pos2, vec2};
+use coursecraft_render::SlideTransform;
+use egui::{Label, Rect, RichText, ScrollArea, TextEdit, Ui, pos2, vec2};
 use serde_json::json;
 
-use crate::dialog::{self, Actions, Dialog};
-use crate::i18n::{format_integer, translate_with};
-use crate::{Editor, EditorRequest};
+use crate::{Editor, dialog};
 
-/// Height of one text of the list: its place, the main text and the field.
-const TEXT_ROW: f32 = 76.0;
+mod window;
+
+use window::{LanguageForm, LanguageRow, language_rows};
+pub(crate) use window::{export_prompt_closed, show_translations_window};
+
 const FIELD_HEIGHT: f32 = 44.0;
-const FILE_ROW: f32 = 34.0;
 
-/// What the window lists for the chosen language.
+/// The side categories of the Translations window.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum TranslationsCategory {
+    /// The languages of the course and what is translated in each.
+    #[default]
+    Languages,
+    Texts,
+    Media,
+    /// Translation files: export and import.
+    Files,
+}
+
+/// Which texts the window lists for the chosen language.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum LanguagesList {
     /// Texts that show the main language.
     #[default]
     ToTranslate,
     AllTexts,
-    Files,
 }
 
 /// The texts being translated on the canvas.
@@ -61,22 +72,37 @@ struct ShownTexts {
     texts: Arc<Vec<LanguageText>>,
 }
 
+#[derive(Debug)]
+struct ShownRows {
+    revision: u64,
+    rows: Arc<Vec<LanguageRow>>,
+}
+
 /// State of the languages of the open course.
 #[derive(Debug, Default)]
 pub struct LanguagesUi {
-    /// Whether the Languages window is open.
+    /// Whether the Translations window is open.
     pub open: bool,
+    pub category: TranslationsCategory,
     /// The further language chosen in the window.
     pub chosen: Option<String>,
-    /// What the window lists.
+    /// Which texts the window lists.
     pub list: LanguagesList,
     /// The further language the canvas shows; `None` for the main one.
     canvas: Option<String>,
     pub(crate) translating: Option<CanvasTranslation>,
-    adding: bool,
-    new_tag: String,
+    /// The language being added or changed, in place of the list of languages.
+    form: Option<LanguageForm>,
+    /// The name being typed in the form.
     name: Option<String>,
-    confirm_remove: bool,
+    /// The language to remove, while the window asks.
+    removing: Option<String>,
+    /// Why the last change of a language was refused, and the part it was of.
+    refused: Option<(Option<LanguagePart>, String)>,
+    /// Export and import go by the language of the file, not by the chosen one.
+    other_language: bool,
+    /// The export prompt was opened from the window, which comes back after it.
+    exporting: bool,
     /// Typed texts not stored yet, by text id.
     drafts: BTreeMap<String, String>,
     /// Why a typed text could not be stored, by text id.
@@ -85,6 +111,7 @@ pub struct LanguagesUi {
     warned: bool,
     shown_course: Option<ShownCourse>,
     shown_texts: Option<ShownTexts>,
+    shown_rows: Option<ShownRows>,
 }
 
 impl LanguagesUi {
@@ -127,6 +154,34 @@ impl LanguagesUi {
             texts: Arc::clone(&texts),
         });
         texts
+    }
+
+    /// Show the form of a new language.
+    pub(crate) fn show_add_form(&mut self) {
+        self.form = Some(LanguageForm::add());
+        self.refused = None;
+    }
+
+    /// Show the form that changes the chosen language.
+    pub(crate) fn show_change_form(&mut self) {
+        self.form = self.chosen.clone().map(LanguageForm::Change);
+        self.name = None;
+        self.refused = None;
+    }
+
+    /// The further languages as the window lists them.
+    fn rows(&mut self, course: &Course, revision: u64) -> Arc<Vec<LanguageRow>> {
+        if let Some(shown) = &self.shown_rows
+            && shown.revision == revision
+        {
+            return Arc::clone(&shown.rows);
+        }
+        let rows = Arc::new(language_rows(course));
+        self.shown_rows = Some(ShownRows {
+            revision,
+            rows: Arc::clone(&rows),
+        });
+        rows
     }
 }
 
@@ -175,20 +230,69 @@ enum Edit {
     },
     /// Show another language in the window, once what is typed is stored.
     Choose(String),
-    Add(String),
-    Rename(String),
-    Remove,
+    /// Show another category, once what is typed is stored.
+    Show(TranslationsCategory),
+    Add {
+        language: String,
+        parts: BTreeSet<LanguagePart>,
+    },
+    Rename {
+        language: String,
+        name: String,
+    },
+    /// Switch one part of a language on or off.
+    SetPart {
+        language: String,
+        part: LanguagePart,
+        on: bool,
+    },
+    Remove(String),
     ShowOnCanvas(Option<String>),
 }
 
-/// Shown in the empty tag field; a tag is the same in every language.
-const TAG_EXAMPLE: &str = "fr-CA";
+impl Edit {
+    /// Whether it changes what the window shows. What was typed until now is
+    /// of what it showed before, and is stored first.
+    fn moves_on(&self) -> bool {
+        matches!(
+            self,
+            Self::Choose(_) | Self::Show(_) | Self::Add { .. } | Self::SetPart { .. }
+        )
+    }
+}
 
 impl Editor {
-    /// Open the translations window.
+    /// Open the Translations window where the author left it.
     pub fn open_translations(&mut self) {
+        self.open_translations_at(self.ui.languages.category, None);
+    }
+
+    /// Open the Translations window at one category, for one of the course's
+    /// further languages; `None` keeps the one chosen last.
+    pub fn open_translations_at(&mut self, category: TranslationsCategory, tag: Option<&str>) {
         self.flush_pending_edits();
-        self.ui.languages.open = true;
+        close_translation(self);
+        if self.ui.languages.open {
+            // A text that is refused stays in its field.
+            let chosen = self.ui.languages.chosen.clone().unwrap_or_default();
+            if !may_close(self, &chosen) {
+                return;
+            }
+        }
+        let tag = tag
+            .and_then(|tag| self.session.course.course_language(tag))
+            .map(|language| language.tag.clone());
+        let state = &mut self.ui.course.languages;
+        if tag.is_some() {
+            choose(state, tag);
+            state.other_language = false;
+        }
+        state.open = true;
+        state.category = category;
+        state.form = None;
+        state.name = None;
+        state.removing = None;
+        state.refused = None;
     }
 
     /// Show the canvas, and Preview, in one of the course's further languages;
@@ -376,32 +480,30 @@ fn apply(editor: &mut Editor, tag: &str, edit: Edit) {
                 choose(&mut editor.ui.languages, Some(other));
             }
         }
-        Edit::Add(added) => {
-            // A text that is refused stays in its field, with its language.
-            let stay = !may_close(editor, tag);
-            if editor
-                .run("language.add", json!({ "language": added }))
-                .is_some()
-            {
+        Edit::Show(category) => {
+            if may_close(editor, tag) {
                 let state = &mut editor.ui.languages;
-                state.adding = false;
-                state.new_tag.clear();
-                if !stay {
-                    choose(state, Some(added));
-                }
+                state.category = category;
+                state.form = None;
+                state.name = None;
+                state.refused = None;
             }
         }
-        Edit::Rename(name) => {
-            editor.run(
-                "language.update",
-                json!({ "language": tag, "name": name.trim() }),
-            );
-            editor.ui.languages.name = None;
+        Edit::Add { language, parts } => {
+            let params = json!({ "language": language, "parts": parts });
+            if change_language(editor, "language.add", params, None) {
+                let state = &mut editor.ui.languages;
+                state.form = None;
+                choose(state, Some(language));
+            }
         }
-        Edit::Remove => {
+        Edit::Rename { language, name } => rename(editor, &language, &name),
+        Edit::SetPart { language, part, on } => set_part(editor, tag, &language, part, on),
+        Edit::Remove(language) => {
             if editor
-                .run("language.remove", json!({ "language": tag }))
+                .run("language.remove", json!({ "language": language }))
                 .is_some()
+                && same_language_tag(&language, tag)
             {
                 choose(&mut editor.ui.languages, None);
             }
@@ -412,10 +514,92 @@ fn apply(editor: &mut Editor, tag: &str, edit: Edit) {
 
 fn choose(state: &mut LanguagesUi, tag: Option<String>) {
     state.chosen = tag;
-    state.name = None;
-    state.confirm_remove = false;
+    state.refused = None;
     state.drafts.clear();
     state.problems.clear();
+}
+
+/// Run a command on a language of the course, and keep the reason in the
+/// window when it is refused.
+fn change_language(
+    editor: &mut Editor,
+    command: &str,
+    params: serde_json::Value,
+    part: Option<LanguagePart>,
+) -> bool {
+    let done = editor.run(command, params).is_some();
+    let reason = (!done).then(|| (part, last_error(editor)));
+    editor.ui.languages.refused = reason;
+    done
+}
+
+fn last_error(editor: &Editor) -> String {
+    editor
+        .ui
+        .last_error
+        .as_ref()
+        .map(|(message, _)| message.clone())
+        .unwrap_or_default()
+}
+
+/// Give a language the name learners see. A name that says what it said
+/// changes nothing. One known only from caption tracks is added with it.
+fn rename(editor: &mut Editor, language: &str, name: &str) {
+    editor.ui.languages.name = None;
+    let revision = editor.session.revision;
+    let rows = editor
+        .ui
+        .course
+        .languages
+        .rows(&editor.session.course, revision);
+    let Some(row) = rows.iter().find(|row| row.tag == language) else {
+        return;
+    };
+    let name = name.trim();
+    if name == row.name || (name.is_empty() && !row.in_course) {
+        return;
+    }
+    if row.in_course {
+        let params = json!({ "language": language, "name": name });
+        change_language(editor, "language.update", params, None);
+    } else {
+        let params = json!({ "language": language, "name": name, "parts": row.parts });
+        change_language(editor, "language.add", params, None);
+    }
+}
+
+/// Switch a part of a language on or off, once what is typed is stored: a text
+/// of a part that goes off would have no field any more. One known only from
+/// caption tracks is added with what is on now.
+fn set_part(editor: &mut Editor, tag: &str, language: &str, part: LanguagePart, on: bool) {
+    if !may_close(editor, tag) {
+        return;
+    }
+    let revision = editor.session.revision;
+    let rows = editor
+        .ui
+        .course
+        .languages
+        .rows(&editor.session.course, revision);
+    let Some(row) = rows.iter().find(|row| row.tag == language) else {
+        return;
+    };
+    let mut parts = row.parts.clone();
+    if on {
+        parts.insert(part);
+    } else {
+        parts.remove(&part);
+    }
+    if row.in_course {
+        let params = json!({ "language": language, "parts": parts });
+        change_language(editor, "language.update", params, Some(part));
+    } else {
+        let mut params = json!({ "language": language, "parts": parts });
+        if let (Some(name), Some(map)) = (&row.track_name, params.as_object_mut()) {
+            map.insert("name".to_owned(), json!(name));
+        }
+        change_language(editor, "language.add", params, Some(part));
+    }
 }
 
 /// The slide's title and its new translation, when the text is that of a title
@@ -488,12 +672,7 @@ fn store_text(editor: &mut Editor, tag: &str, id: &str, typed: &str) {
         editor.ui.languages.drafts.remove(id);
         editor.ui.languages.problems.remove(id);
     } else {
-        let reason = editor
-            .ui
-            .last_error
-            .as_ref()
-            .map(|(message, _)| message.clone())
-            .unwrap_or_default();
+        let reason = last_error(editor);
         editor.ui.languages.problems.insert(id.to_owned(), reason);
     }
 }
@@ -509,6 +688,11 @@ fn store_drafts(editor: &mut Editor, tag: &str) {
 /// is refused, so the author sees why; closing again drops it.
 fn may_close(editor: &mut Editor, tag: &str) -> bool {
     store_drafts(editor, tag);
+    if let Some(LanguageForm::Change(language)) = editor.ui.languages.form.clone()
+        && let Some(name) = editor.ui.languages.name.take()
+    {
+        rename(editor, &language, &name);
+    }
     let state = &mut editor.ui.languages;
     let refused = !state.problems.is_empty() && !state.warned;
     state.warned = refused;
@@ -592,386 +776,6 @@ fn text_row(
             field.on_hover_text(RichText::new(problem).color(p.danger));
         }
     });
-}
-
-/// The Languages window, when open.
-pub(crate) fn show_languages_window(
-    editor: &mut Editor,
-    ctx: &egui::Context,
-    requests: &mut Vec<EditorRequest>,
-) {
-    if !editor.ui.languages.open {
-        return;
-    }
-    let chosen = editor
-        .ui
-        .languages
-        .chosen
-        .as_deref()
-        .and_then(|tag| editor.session.course.course_language(tag))
-        .or_else(|| editor.session.course.languages.first())
-        .map(|language| language.tag.clone());
-    if chosen != editor.ui.languages.chosen {
-        choose(&mut editor.ui.languages, chosen.clone());
-    }
-    let tag = chosen.unwrap_or_default();
-    let mut open = true;
-    let mut closed = false;
-    let mut import_clicked = false;
-    let mut ai_clicked = false;
-    let mut edits = Vec::new();
-    Dialog::new(
-        crate::tl!("Languages"),
-        egui::Id::unique(("coursecraft_dialog", "Languages")),
-    )
-    .open(&mut open)
-    .width(dialog::DIALOG_LARGE)
-    .height(dialog::DIALOG_LARGE_HEIGHT)
-    .show_with_footer(ctx, |dialog| {
-        dialog.body_unscrolled(|ui| {
-            languages_row(editor, ui, &tag, &mut edits);
-            if tag.is_empty() {
-                return;
-            }
-            language_row(editor, ui, &tag, &mut edits);
-            ui.separator();
-            if editor.ui.languages.list == LanguagesList::Files {
-                files_list(editor, ui, &tag, &mut edits);
-            } else {
-                texts_list(editor, ui, &tag, &mut edits);
-            }
-        });
-        let ((export, import, ai), action) = dialog.actions_with(Actions::close(), |ui| {
-            let ready = editor.file_ops_available;
-            let why = crate::tl!("Opening and saving files is desktop-only in this version");
-            let export = ui
-                .add_enabled(ready, Button::new(crate::tl!("Export translation…")))
-                .on_disabled_hover_text(why)
-                .clicked();
-            let import = ui
-                .add_enabled(ready, Button::new(crate::tl!("Import translation…")))
-                .on_disabled_hover_text(why)
-                .clicked();
-            let ai = ui.button(crate::tl!("Translate with AI…")).clicked();
-            (export, import, ai)
-        });
-        import_clicked = import;
-        ai_clicked = ai;
-        if export {
-            if !tag.is_empty() {
-                editor.ui.translation_target_language.clone_from(&tag);
-            }
-            editor.ui.show_export_translation = true;
-        }
-        closed = export || ai || action.is_some();
-    });
-    // The typed texts and the name are of the language shown until now.
-    edits.sort_by_key(|edit| matches!(edit, Edit::Choose(_)));
-    for edit in edits {
-        apply(editor, &tag, edit);
-    }
-    if import_clicked {
-        store_drafts(editor, &tag);
-        requests.push(EditorRequest::ImportTranslation {
-            language: (!tag.is_empty()).then(|| tag.clone()),
-        });
-    }
-    if ai_clicked {
-        // The window counts the texts of the language it opens with.
-        if !tag.is_empty() && !editor.ui.translate.running {
-            editor.ui.translate.target_language.clone_from(&tag);
-        }
-        editor.open_translate_dialog();
-    }
-    if closed || !open {
-        editor.ui.languages.open = !may_close(editor, &tag);
-    }
-}
-
-/// The languages of the course, and adding one.
-fn languages_row(editor: &mut Editor, ui: &mut Ui, tag: &str, edits: &mut Vec<Edit>) {
-    let course = &editor.session.course;
-    let main = course.main_language();
-    let main_name = language_own_name(main).unwrap_or(main);
-    dialog::help(
-        ui,
-        &translate_with(
-            "The main language is {language}. Learners choose among the languages of the course. A text without a translation shows the main language.",
-            &[("language", main_name)],
-        ),
-    );
-    ui.add_space(6.0);
-    let state = &mut editor.ui.course.languages;
-    ui.horizontal_wrapped(|ui| {
-        for language in &course.languages {
-            let selected = same_language_tag(&language.tag, tag);
-            if ui
-                .selectable_label(selected, language.display_name())
-                .on_hover_text(&language.tag)
-                .clicked()
-                && !selected
-            {
-                edits.push(Edit::Choose(language.tag.clone()));
-            }
-        }
-        let full = course.languages.len() >= coursecraft_course::MAX_COURSE_LANGUAGES;
-        if ui
-            .add_enabled(!full, Button::new(crate::tl!("Add language…")))
-            .on_disabled_hover_text(crate::tl!(
-                "The course has as many languages as it can hold"
-            ))
-            .clicked()
-        {
-            state.adding = !state.adding;
-        }
-    });
-    if state.adding || course.languages.is_empty() {
-        add_row(course, state, ui, edits);
-    }
-}
-
-fn add_row(course: &Course, state: &mut LanguagesUi, ui: &mut Ui, edits: &mut Vec<Edit>) {
-    let taken = |tag: &str| {
-        same_language_tag(course.main_language(), tag) || course.course_language(tag).is_some()
-    };
-    ui.horizontal(|ui| {
-        crate::widgets::styled_combo(ui, "course_language_known", 200.0)
-            .selected_text(language_own_name(&state.new_tag).unwrap_or(crate::tl!("Language")))
-            .show_ui(ui, |ui| {
-                for (tag, name) in known_languages() {
-                    if !taken(tag) {
-                        ui.selectable_value(&mut state.new_tag, tag.to_owned(), name);
-                    }
-                }
-            });
-        crate::widgets::text_field(
-            ui,
-            TextEdit::singleline(&mut state.new_tag)
-                .id_salt("course_language_tag")
-                .desired_width(90.0)
-                .hint_text(TAG_EXAMPLE),
-        );
-        let tag = state.new_tag.trim();
-        let reason = if !is_language_tag_valid(tag) {
-            Some(crate::tl!("Use a tag such as fr, en-GB or pt-BR."))
-        } else if taken(tag) {
-            Some(crate::tl!("The course already has this language"))
-        } else {
-            None
-        };
-        if ui
-            .add_enabled(reason.is_none(), Button::new(crate::tl!("Add")))
-            .on_disabled_hover_text(reason.unwrap_or_default())
-            .clicked()
-        {
-            edits.push(Edit::Add(tag.to_owned()));
-        }
-    });
-}
-
-/// The chosen language: its name, the canvas, removing it, and what is listed.
-fn language_row(editor: &mut Editor, ui: &mut Ui, tag: &str, edits: &mut Vec<Edit>) {
-    let course = &editor.session.course;
-    let Some(language) = course.course_language(tag) else {
-        return;
-    };
-    let state = &mut editor.ui.course.languages;
-    ui.add_space(6.0);
-    ui.horizontal(|ui| {
-        ui.label(crate::tl!("Name learners see"));
-        let mut name = state
-            .name
-            .clone()
-            .unwrap_or_else(|| language.display_name().to_owned());
-        let field = crate::widgets::text_field(
-            ui,
-            TextEdit::singleline(&mut name)
-                .id_salt(("course_language_name", tag))
-                .char_limit(coursecraft_course::MAX_LANGUAGE_NAME_CHARS)
-                .desired_width(180.0),
-        );
-        if field.changed() {
-            state.name = Some(name.clone());
-        }
-        if field.lost_focus() && state.name.is_some() {
-            edits.push(Edit::Rename(name));
-        }
-        let on_canvas = state.canvas_language(course) == Some(tag);
-        let mut show = on_canvas;
-        if crate::widgets::checkbox(ui, &mut show, crate::tl!("Show on the canvas")).clicked() {
-            edits.push(Edit::ShowOnCanvas(show.then(|| tag.to_owned())));
-        }
-        if !state.confirm_remove {
-            if ui.button(crate::tl!("Remove…")).clicked() {
-                state.confirm_remove = true;
-            }
-        } else {
-            ui.label(crate::tl!("Remove this language and its translations?"));
-            if ui.button(crate::tl!("Remove")).clicked() {
-                edits.push(Edit::Remove);
-            }
-            if ui.button(crate::tl!("Keep")).clicked() {
-                state.confirm_remove = false;
-            }
-        }
-    });
-    let texts = state.texts(course, editor.session.revision, tag);
-    let done = texts
-        .iter()
-        .filter(|text| text.state == TextState::Translated)
-        .count();
-    ui.horizontal(|ui| {
-        for (list, label) in [
-            (LanguagesList::ToTranslate, "To translate"),
-            (LanguagesList::AllTexts, "All texts"),
-            (LanguagesList::Files, "Pictures, sound and video"),
-        ] {
-            crate::widgets::radio_value(ui, &mut state.list, list, crate::tl!(label));
-        }
-        ui.label(coursecraft_render::small(translate_with(
-            "{done} of {total} texts translated",
-            &[
-                ("done", &format_integer(done)),
-                ("total", &format_integer(texts.len())),
-            ],
-        )));
-    });
-}
-
-fn texts_list(editor: &mut Editor, ui: &mut Ui, tag: &str, edits: &mut Vec<Edit>) {
-    let course = &editor.session.course;
-    let state = &mut editor.ui.course.languages;
-    let texts = state.texts(course, editor.session.revision, tag);
-    let all = state.list == LanguagesList::AllTexts;
-    let listed: Vec<&LanguageText> = texts
-        .iter()
-        // A text being typed stays in the list until it is stored.
-        .filter(|text| {
-            all || text.state != TextState::Translated || state.drafts.contains_key(&text.id)
-        })
-        .collect();
-    if listed.is_empty() {
-        dialog::help(ui, crate::tl!("Every text is translated."));
-        return;
-    }
-    let height = ui.available_height().max(TEXT_ROW);
-    ScrollArea::vertical()
-        .id_salt("course_language_texts")
-        .max_height(height)
-        .auto_shrink([false, false])
-        .show_rows(ui, TEXT_ROW, listed.len(), |ui, range| {
-            for text in range.filter_map(|index| listed.get(index)) {
-                ui.allocate_ui(vec2(ui.available_width(), TEXT_ROW), |ui| {
-                    ui.set_min_height(TEXT_ROW);
-                    let place = crate::translate_ai::unit_location(course, &text.id);
-                    text_row(ui, state, &place, text, edits);
-                });
-            }
-        });
-}
-
-/// Whether a file of the project can stand in a slot of this kind.
-fn fits(role: MediaRole, name: &str) -> bool {
-    let extension = name
-        .rsplit_once('.')
-        .map(|(_, extension)| extension.to_ascii_lowercase())
-        .unwrap_or_default();
-    match role {
-        MediaRole::Image
-        | MediaRole::StateImage
-        | MediaRole::PictureFill
-        | MediaRole::ChoicePicture
-        | MediaRole::VideoPoster => matches!(
-            extension.as_str(),
-            "png" | "jpg" | "jpeg" | "webp" | "gif" | "svg"
-        ),
-        MediaRole::Audio => matches!(
-            extension.as_str(),
-            "mp3" | "wav" | "m4a" | "ogg" | "oga" | "aac" | "flac"
-        ),
-        MediaRole::Video => crate::is_video_file_name(name),
-        MediaRole::Caption => extension == "vtt",
-        MediaRole::ResourceFile => true,
-        _ => false,
-    }
-}
-
-fn files_list(editor: &mut Editor, ui: &mut Ui, tag: &str, edits: &mut Vec<Edit>) {
-    let course = &editor.session.course;
-    let slots: Vec<_> = language_media(course, tag)
-        .unwrap_or_default()
-        .into_iter()
-        .filter(|slot| {
-            !slot.source.is_empty() || slot.src.is_some() || slot.role == MediaRole::Caption
-        })
-        .collect();
-    if slots.is_empty() {
-        dialog::help(
-            ui,
-            crate::tl!("The course has no pictures, sound, video or files."),
-        );
-        return;
-    }
-    dialog::help(
-        ui,
-        crate::tl!("Choose among the files of the project. Add new ones in the media library."),
-    );
-    let p = coursecraft_render::palette(ui.ctx());
-    let height = ui.available_height().max(FILE_ROW);
-    ScrollArea::vertical()
-        .id_salt("course_language_files")
-        .max_height(height)
-        .auto_shrink([false, false])
-        .show_rows(ui, FILE_ROW, slots.len(), |ui, range| {
-            for slot in range.filter_map(|index| slots.get(index)) {
-                ui.horizontal(|ui| {
-                    ui.set_min_height(FILE_ROW);
-                    let place = crate::translate_ai::unit_location(course, &slot.slot);
-                    let width = (ui.available_width() / 3.0).max(80.0);
-                    ui.add_sized([width, CONTROL_COMPACT], Label::new(place).truncate());
-                    ui.add_sized(
-                        [width, CONTROL_COMPACT],
-                        Label::new(RichText::new(&slot.source).color(p.text_secondary)).truncate(),
-                    );
-                    let current = slot.src.as_deref();
-                    let same = crate::tl!("Same as the main language");
-                    let mut picked = None;
-                    crate::widgets::styled_combo(ui, ("course_language_file", &slot.slot), 160.0)
-                        .selected_text(current.unwrap_or(same))
-                        .show_ui(ui, |ui| {
-                            if ui.selectable_label(current.is_none(), same).clicked() {
-                                picked = Some(None);
-                            }
-                            for (name, _) in editor.media.iter() {
-                                if fits(slot.role, name)
-                                    && ui
-                                        .selectable_label(
-                                            current == Some(name.as_str()),
-                                            name.as_str(),
-                                        )
-                                        .clicked()
-                                {
-                                    picked = Some(Some(name.clone()));
-                                }
-                            }
-                        });
-                    if slot.out_of_date {
-                        ui.label(
-                            coursecraft_render::small(crate::tl!("The main file changed"))
-                                .color(p.warning),
-                        );
-                    }
-                    if let Some(src) = picked
-                        && (src.as_deref() != current || slot.out_of_date)
-                    {
-                        edits.push(Edit::File {
-                            slot: slot.slot.clone(),
-                            src,
-                        });
-                    }
-                });
-            }
-        });
 }
 
 /// While the canvas shows a further language, open the translations of an

@@ -5,6 +5,7 @@ use std::sync::Arc;
 use coursecraft_course::Course;
 use coursecraft_render::{RenderError, RgbaImage, ThemeMode, apply_style, render_ui};
 
+use crate::languages::TranslationsCategory;
 use crate::{BottomTab, Editor, PropertiesTab};
 
 /// Selection options for headless editor snapshot generation.
@@ -204,6 +205,22 @@ fn open_test_course(editor: &mut Editor) {
     editor.ui.publish.autopilot_standard = Some(standard);
 }
 
+/// Open the Translations window. A course in one language gets two more, so
+/// the window has something to list.
+fn open_translations(editor: &mut Editor, category: TranslationsCategory) {
+    editor.file_ops_available = true;
+    if editor.session.course.languages.is_empty() {
+        for (tag, parts) in [
+            ("fr", vec!["slides", "player", "captions"]),
+            ("it", vec!["captions"]),
+        ] {
+            let params = serde_json::json!({ "language": tag, "parts": parts });
+            editor.run("language.add", params);
+        }
+    }
+    editor.open_translations_at(category, None);
+}
+
 /// Every window and dialog the editor can open, by `--window` name.
 pub const WINDOWS: &[WindowSpec] = &[
     window!("course-settings", "Course Info", |e| {
@@ -319,6 +336,28 @@ pub const WINDOWS: &[WindowSpec] = &[
     window!("export-video", "Export video", |e| e.open_export_dialog()),
     window!("export-review", "Export for review", |e| {
         e.open_export_review(crate::ReviewFormat::Pdf);
+    }),
+    window!("translations", "Add language…", |e| {
+        open_translations(e, TranslationsCategory::Languages);
+    }),
+    window!("translations-add", "What do you want to translate?", |e| {
+        open_translations(e, TranslationsCategory::Languages);
+        e.ui.languages.show_add_form();
+    }),
+    window!("translations-edit", "Name learners see", |e| {
+        open_translations(e, TranslationsCategory::Languages);
+        let first = e.session.course.languages.first();
+        e.ui.languages.chosen = first.map(|language| language.tag.clone());
+        e.ui.languages.show_change_form();
+    }),
+    window!("translations-texts", "To translate", |e| {
+        open_translations(e, TranslationsCategory::Texts);
+    }),
+    window!("translations-media", "Translate it", |e| {
+        open_translations(e, TranslationsCategory::Media);
+    }),
+    window!("translations-files", "Import…", |e| {
+        open_translations(e, TranslationsCategory::Files);
     }),
     window!("export-translation", "Export translation", |e| {
         e.ui.show_export_translation = true;

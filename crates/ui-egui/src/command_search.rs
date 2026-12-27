@@ -80,6 +80,8 @@ enum EntryTarget {
         design: String,
     },
     ThemePack(crate::theme_packs::Action),
+    /// The texts of the Translations window, where AI translation is.
+    TranslateWithAi,
     /// A new question of this kind.
     Question(coursecraft_course::QuestionKind),
 }
@@ -971,6 +973,30 @@ fn push_question_entries(editor: &Editor, entries: &mut Vec<SearchEntry>) {
     }
 }
 
+/// Translate with AI, which is in the Translations window.
+fn push_translate_entry(editor: &Editor, entries: &mut Vec<SearchEntry>) {
+    use crate::ribbon::spec::UiAction;
+    let id = "translate:ai".to_owned();
+    let recent_rank = editor.recent_commands().iter().position(|r| r == &id);
+    entries.push(SearchEntry {
+        synonyms: localized_synonyms_for("translate", &id),
+        id,
+        label: tl!("Translate with AI…").to_owned(),
+        english_label: "Translate with AI…".to_owned(),
+        category: format!("{} › {}", tl!("Slides"), tl!("Languages and Captions")),
+        english_category: "Slides › Languages and Captions".to_owned(),
+        help: String::new(),
+        english_help: "",
+        shortcut: None,
+        target: EntryTarget::TranslateWithAi,
+        disabled_reason: crate::ribbon::ui_available(editor, UiAction::Translations)
+            .err()
+            .map(|reason| tl!(reason).to_owned()),
+        recent_rank,
+        is_common: false,
+    });
+}
+
 /// Each slide design by name (Design › Slide designs).
 fn push_design_entries(
     editor: &Editor,
@@ -1071,6 +1097,7 @@ fn build_results(editor: &mut Editor, query: &str) -> Vec<ScoredEntry> {
     push_design_entries(editor, designs, &mut entries);
     push_theme_pack_entries(editor, &mut entries);
     push_question_entries(editor, &mut entries);
+    push_translate_entry(editor, &mut entries);
     let trimmed = crate::i18n::strip_rlm(query.trim());
     let ui_code = crate::i18n::I18N.code(crate::i18n::current());
     let ui_folder = craft_i18n::Folder::new(ui_code);
@@ -1178,6 +1205,9 @@ fn execute_entry(
         }
         EntryTarget::ThemePack(action) => {
             crate::theme_packs::run_action(editor, action, requests);
+        }
+        EntryTarget::TranslateWithAi => {
+            editor.open_translations_at(crate::languages::TranslationsCategory::Texts, None);
         }
         EntryTarget::Question(kind) => crate::toolbar::insert_question(editor, *kind),
         EntryTarget::Design { design } => {

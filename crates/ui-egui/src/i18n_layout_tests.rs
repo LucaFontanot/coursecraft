@@ -3861,6 +3861,9 @@ fn m111_f2_all_dialogs_footer_in_window_at_640x360() {
                     || name.ends_with("text_styles"))
                     && lbl == translated_footer[13]
                     || name.ends_with("player-labels") && lbl == translated_footer[13]
+                    || name.ends_with("translations-add")
+                        && (lbl == translated_footer[1] || lbl == translated_footer[5])
+                    || name.ends_with("translations-edit") && lbl == translated_footer[9]
                     || name.ends_with("theme-pack-save") && lbl == translated_footer[17]
                     || (name.ends_with("media-library") || name.ends_with("delete_files"))
                         && lbl == translated_footer[12];

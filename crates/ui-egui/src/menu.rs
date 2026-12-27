@@ -2644,10 +2644,6 @@ fn render_project_extras(
         editor.open_alt_text_dialog();
         ui.close();
     }
-    if ui.button(tl!("Translate with AI…")).clicked() {
-        editor.open_translate_dialog();
-        ui.close();
-    }
     let template_slide = editor.selection.slide.clone();
     let can_template = editor.session.course.play_slide(&template_slide).is_some();
     if ui

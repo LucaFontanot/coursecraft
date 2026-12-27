@@ -5,14 +5,14 @@ use coursecraft_format::translation::TranslationFormat;
 use crate::dialog::{self, Action, Actions, Dialog, Form};
 use crate::{Editor, EditorRequest};
 
-/// Show the Languages window, the export language prompt and the import report,
+/// Show the Translations window, the export language prompt and the import report,
 /// when open.
 pub fn show_translation_windows(
     editor: &mut Editor,
     ctx: &egui::Context,
     requests: &mut Vec<EditorRequest>,
 ) {
-    crate::languages::show_languages_window(editor, ctx, requests);
+    crate::languages::show_translations_window(editor, ctx, requests);
     show_export_prompt(editor, ctx, requests);
     show_report(editor, ctx);
 }
@@ -70,15 +70,7 @@ fn show_export_prompt(editor: &mut Editor, ctx: &egui::Context, requests: &mut V
             valid,
             crate::tl!("Enter a valid BCP-47 language tag (for example, fr or es-MX)"),
         );
-        let (with_ai, action) = dialog.actions_with(actions, |ui| {
-            ui.button(crate::tl!("Translate with AI…")).clicked()
-        });
-        if with_ai {
-            editor.open_translate_dialog();
-            editor.ui.translate.target_language.clone_from(&target);
-            editor.ui.show_export_translation = false;
-        }
-        if let Some(action) = action {
+        if let Some(action) = dialog.actions(actions) {
             if action == Action::Primary {
                 requests.push(EditorRequest::ExportTranslation {
                     target_language: target,
@@ -90,6 +82,9 @@ fn show_export_prompt(editor: &mut Editor, ctx: &egui::Context, requests: &mut V
     });
     if !open {
         editor.ui.show_export_translation = false;
+    }
+    if !editor.ui.show_export_translation {
+        crate::languages::export_prompt_closed(editor);
     }
 }
 

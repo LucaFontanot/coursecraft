@@ -12,11 +12,12 @@ use coursecraft_ai::{
     AiError, ChatReply, TranslationOutcome, UnitIn, batch_units, parse_translations,
     translate_request, translation_problem,
 };
-use coursecraft_course::{Course, is_language_tag_valid};
+use coursecraft_course::{Course, is_language_tag_valid, language_own_name, same_language_tag};
 use coursecraft_format::xliff::{fill_xliff, translation_units};
 use coursecraft_render::{CONTROL_COMPACT, SIZE_BODY, SIZE_SMALL, palette};
-use egui::{Button, Id, Key, Label, Modifiers, RichText, ScrollArea, TextEdit, vec2};
+use egui::{Button, Id, Key, Label, Modifiers, RichText, ScrollArea, TextEdit, Ui, vec2};
 
+use crate::languages::TranslationsCategory;
 use crate::{AiPurpose, Editor, EditorRequest};
 
 /// Common target languages offered by the dropdown.
@@ -65,8 +66,14 @@ pub struct PendingTranslate {
 pub struct TranslateState {
     /// Whether the window is open.
     pub open: bool,
-    /// Target BCP 47 tag.
+    /// Target BCP 47 tag, as it stands in its field.
     pub target_language: String,
+    /// The language the units and rows are for. The field can hold half a tag
+    /// while it is typed; a run goes on in this one.
+    pub made_for: String,
+    /// Opened from the Translations window, for this language of the course.
+    /// It is not typed, and closing goes back to that window.
+    pub(crate) from_translations: bool,
     /// Units known when the window opened, for the consent count.
     pub units: Vec<UnitIn>,
     /// Review rows, filled when a run starts.
@@ -98,6 +105,8 @@ impl Default for TranslateState {
         Self {
             open: false,
             target_language: "fr".to_string(),
+            made_for: "fr".to_string(),
+            from_translations: false,
             units: Vec::new(),
             rows: Vec::new(),
             queue: Vec::new(),
@@ -137,12 +146,23 @@ impl Editor {
         let units = collect_units(&self.session.course, &target);
         self.ui.translate = TranslateState {
             open: true,
+            made_for: target.clone(),
             target_language: target,
             units,
             revision: self.session.revision,
             course_epoch: self.course_epoch,
             ..TranslateState::default()
         };
+    }
+
+    /// Open Translate with AI for a further language of the course. Closing it
+    /// goes back to the texts of that language in the Translations window.
+    pub(crate) fn translate_language_with_ai(&mut self, tag: &str) {
+        if !self.ui.translate.running {
+            tag.clone_into(&mut self.ui.translate.target_language);
+        }
+        self.open_translate_dialog();
+        self.ui.translate.from_translations = true;
     }
 
     /// Start a translation run for every string in the course.
@@ -177,6 +197,7 @@ impl Editor {
         let total = queue.len();
         let course_epoch = self.course_epoch;
         let state = &mut self.ui.translate;
+        state.made_for.clone_from(&target);
         state.target_language = target;
         state.units = units;
         state.rows = rows;
@@ -284,7 +305,7 @@ fn start_next(editor: &mut Editor) {
     let request = translate_request(
         &batch,
         editor.session.course.language.as_deref(),
-        &editor.ui.translate.target_language,
+        &editor.ui.translate.made_for,
     );
     editor.ui.translate.running = true;
     editor.ui.translate.pending = Some(PendingTranslate {
@@ -303,7 +324,7 @@ fn retry_batch(editor: &mut Editor, mut pending: PendingTranslate) {
     let request = translate_request(
         &pending.units,
         editor.session.course.language.as_deref(),
-        &editor.ui.translate.target_language,
+        &editor.ui.translate.made_for,
     );
     editor.ui.translate.running = true;
     editor.ui.translate.pending = Some(pending.clone());
@@ -375,28 +396,47 @@ fn cancel_run(editor: &mut Editor) {
     editor.ui.translate.running = false;
 }
 
-/// The target language changed. A language may have parts off, so it can have
-/// other texts and another count, and rows made for the old one could be
-/// dropped by Apply or Save without a word: start over.
+/// The field of the target language changed. Another language may have parts
+/// off, so it can have other texts and another count, and rows made for the
+/// old one could be dropped by Apply or Save without a word: start over. Half
+/// a tag, or the same one in other letters, changes nothing.
 fn retarget(editor: &mut Editor) {
+    let target = editor.ui.translate.target_language.trim().to_string();
+    if !is_language_tag_valid(&target) || same_language_tag(&target, &editor.ui.translate.made_for)
+    {
+        return;
+    }
     if editor.ui.translate.running {
         cancel_run(editor);
     }
-    let target = editor.ui.translate.target_language.trim().to_string();
     let units = collect_units(&editor.session.course, &target);
     let state = &mut editor.ui.translate;
+    state.made_for = target;
     state.units = units;
     state.rows.clear();
     state.changed = false;
     state.notice = None;
 }
 
+/// Close the window, back to the Translations window when it came from there.
 fn close(editor: &mut Editor) {
-    let target = editor.ui.translate.target_language.clone();
-    editor.ui.translate = TranslateState {
-        target_language: target,
-        ..TranslateState::default()
-    };
+    let target = std::mem::take(&mut editor.ui.translate.target_language);
+    if reset(editor, target.clone()) {
+        editor.open_translations_at(TranslationsCategory::Texts, Some(&target));
+    }
+}
+
+/// Close the window and keep its language. `true` when it was opened from the
+/// Translations window.
+fn reset(editor: &mut Editor, target_language: String) -> bool {
+    let old = std::mem::replace(
+        &mut editor.ui.translate,
+        TranslateState {
+            target_language,
+            ..TranslateState::default()
+        },
+    );
+    old.from_translations
 }
 
 fn refresh_problems(editor: &mut Editor) {
@@ -444,6 +484,45 @@ fn translated_count(editor: &Editor) -> usize {
         .rows
         .len()
         .saturating_sub(attention_count(editor))
+}
+
+/// The name of the language the Translations window gave.
+fn target_name(editor: &Editor) -> String {
+    let tag = &editor.ui.translate.target_language;
+    match editor.session.course.course_language(tag) {
+        Some(language) => language.display_name().to_owned(),
+        None => language_own_name(tag).unwrap_or(tag).to_owned(),
+    }
+}
+
+/// The language to translate into: its tag, or one of the common ones.
+fn target_field(editor: &mut Editor, ui: &mut Ui) {
+    let before = editor.ui.translate.target_language.clone();
+    crate::widgets::text_field(
+        ui,
+        TextEdit::singleline(&mut editor.ui.translate.target_language)
+            .align(egui::Align2::LEFT_CENTER)
+            .desired_width(80.0)
+            .hint_text("fr"),
+    );
+    crate::widgets::styled_combo(ui, "translate_common_language", 220.0)
+        .selected_text(crate::tl!("Common languages"))
+        .show_ui(ui, |ui| {
+            for (name, tag) in COMMON_LANGUAGES {
+                if ui
+                    .selectable_label(
+                        editor.ui.translate.target_language == *tag,
+                        format!("{name} ({tag})"),
+                    )
+                    .clicked()
+                {
+                    editor.ui.translate.target_language = (*tag).to_string();
+                }
+            }
+        });
+    if before != editor.ui.translate.target_language {
+        retarget(editor);
+    }
 }
 
 /// Draw the Translate with AI window when it is open.
@@ -541,35 +620,15 @@ pub fn show_translate_window(
                 );
                 ui.add_space(6.0);
 
-                let before = editor.ui.translate.target_language.clone();
                 let form = Form::new(ui, &[crate::tl!("Translate to")]);
                 form.row(ui, crate::tl!("Translate to"), |ui, _| {
-                    crate::widgets::text_field(
-                        ui,
-                        TextEdit::singleline(&mut editor.ui.translate.target_language)
-                            .align(egui::Align2::LEFT_CENTER)
-                            .desired_width(80.0)
-                            .hint_text("fr"));
-                    crate::widgets::styled_combo(ui, "translate_common_language", 220.0)
-                        .selected_text(crate::tl!("Common languages"))
-                        .show_ui(ui, |ui| {
-                            for (name, tag) in COMMON_LANGUAGES {
-                                if ui
-                                    .selectable_label(
-                                        editor.ui.translate.target_language == *tag,
-                                        format!("{name} ({tag})"),
-                                    )
-                                    .clicked()
-                                {
-                                    editor.ui.translate.target_language = (*tag).to_string();
-                                }
-                            }
-                        });
+                    if editor.ui.translate.from_translations {
+                        ui.label(target_name(editor));
+                    } else {
+                        target_field(editor, ui);
+                    }
                 });
                 let target = editor.ui.translate.target_language.trim().to_string();
-                if before != editor.ui.translate.target_language {
-                    retarget(editor);
-                }
                 let valid = is_language_tag_valid(&target);
                 if !valid && !target.is_empty() {
                     ui.label(
@@ -784,15 +843,18 @@ pub fn show_translate_window(
                 "Apply {count}",
                 &[("count", &crate::i18n::format_integer(valid_count))],
             );
-            let can_save = editor.file_ops_available;
+            let can_save = editor.file_ops_available && valid;
+            let save_reason = if valid {
+                crate::tl!("Saving files is desktop-only in this version")
+            } else {
+                apply_reason
+            };
             let actions = Actions::new()
                 .cancel(crate::tl!("Close"))
                 .primary_enabled(&apply_label, can_apply, apply_reason);
             let (save_clicked, action) = dialog.actions_with(actions, |ui| {
                 ui.add_enabled(can_save, Button::new(crate::tl!("Save as XLIFF…")))
-                    .on_disabled_hover_text(crate::tl!(
-                        "Saving files is desktop-only in this version"
-                    ))
+                    .on_disabled_hover_text(save_reason)
                     .clicked()
             });
             save = save_clicked;
@@ -808,7 +870,8 @@ pub fn show_translate_window(
     }
 
     if open_settings {
-        close(editor);
+        let target = editor.ui.translate.target_language.clone();
+        reset(editor, target);
         editor.open_ai_settings();
         return;
     }
@@ -942,10 +1005,10 @@ fn language_may_lack_glyphs(tag: &str) -> bool {
 
 pub(crate) fn unit_location(course: &Course, id: &str) -> String {
     if id == "course/title" {
-        return "Course title".to_string();
+        return crate::tl!("Course title").to_string();
     }
     if let Some(key) = id.strip_prefix("chrome/") {
-        return format!("Course text › {key}");
+        return format!("{} › {key}", crate::tl!("Course text"));
     }
     if let Some(rest) = id.strip_prefix("scene/")
         && let Some(scene_id) = rest.strip_suffix("/title")
@@ -957,9 +1020,13 @@ pub(crate) fn unit_location(course: &Course, id: &str) -> String {
             .map(|scene| scene.title.trim().to_string())
             .unwrap_or_default();
         return if title.is_empty() {
-            "Scene › Title".to_string()
+            format!("{} › {}", crate::tl!("Scene"), crate::tl!("Title"))
         } else {
-            format!("Scene › {title} › Title")
+            format!(
+                "{} › {title} › {}",
+                crate::tl!("Scene"),
+                crate::tl!("Title")
+            )
         };
     }
     if let Some(rest) = id.strip_prefix("master/")
@@ -972,9 +1039,9 @@ pub(crate) fn unit_location(course: &Course, id: &str) -> String {
             .map(|master| master.title.trim().to_string())
             .unwrap_or_default();
         let place = if title.is_empty() {
-            "Master".to_string()
+            crate::tl!("Master").to_string()
         } else {
-            format!("Master › {title}")
+            format!("{} › {title}", crate::tl!("Master"))
         };
         return format!("{place} › {}", field_label(field));
     }
@@ -985,9 +1052,9 @@ pub(crate) fn unit_location(course: &Course, id: &str) -> String {
             .component(component_id)
             .map_or("", |component| component.title.trim());
         let place = if title.is_empty() {
-            "Component".to_string()
+            crate::tl!("Component").to_string()
         } else {
-            format!("Component › {title}")
+            format!("{} › {title}", crate::tl!("Component"))
         };
         return format!("{place} › {}", field_label(field));
     }
@@ -1008,13 +1075,19 @@ pub(crate) fn unit_location(course: &Course, id: &str) -> String {
             .find(|bank| bank.slides.iter().any(|slide| slide.id == slide_id))
             .map(|bank| bank.title.trim().to_string())
             .unwrap_or_default();
+        let numbered = |number: usize| {
+            crate::i18n::translate_with(
+                "Slide {number}",
+                &[("number", &crate::i18n::format_integer(number))],
+            )
+        };
         let place = match (index, title.is_empty(), bank_title.is_empty()) {
-            (Some(number), false, _) => format!("Slide {number} › {title}"),
-            (Some(number), true, _) => format!("Slide {number}"),
-            (None, false, false) => format!("Bank › {bank_title} › {title}"),
-            (None, true, false) => format!("Bank › {bank_title}"),
+            (Some(number), false, _) => format!("{} › {title}", numbered(number)),
+            (Some(number), true, _) => numbered(number),
+            (None, false, false) => format!("{} › {bank_title} › {title}", crate::tl!("Bank")),
+            (None, true, false) => format!("{} › {bank_title}", crate::tl!("Bank")),
             (None, false, true) => title,
-            (None, true, true) => "Slide".to_string(),
+            (None, true, true) => crate::tl!("Slide").to_string(),
         };
         return format!("{place} › {}", field_label(field));
     }
@@ -1023,32 +1096,37 @@ pub(crate) fn unit_location(course: &Course, id: &str) -> String {
 
 fn field_label(field: &str) -> String {
     if field == "title" {
-        return "Title".to_string();
+        return crate::tl!("Title").to_string();
     }
     if field == "notes" {
-        return "Notes".to_string();
+        return crate::tl!("Notes").to_string();
     }
     if field == "question/prompt" {
-        return "Question prompt".to_string();
+        return crate::tl!("Question prompt").to_string();
     }
     if field.starts_with("question/choice/") {
-        return "Choice".to_string();
+        return crate::tl!("Choice").to_string();
     }
     if field.starts_with("question/accepted/") {
-        return "Accepted answer".to_string();
+        return crate::tl!("Accepted answer").to_string();
     }
     if field.ends_with("/left") {
-        return "Pair left".to_string();
+        return crate::tl!("Pair left").to_string();
     }
     if field.ends_with("/right") {
-        return "Pair right".to_string();
+        return crate::tl!("Pair right").to_string();
     }
     let last = field.rsplit('/').next().unwrap_or(field);
     match last {
-        "text" => "Text".to_string(),
-        "label" => "Button label".to_string(),
-        "alt" => "Alt text".to_string(),
-        "description" => "Description".to_string(),
+        "text" => crate::tl!("Text").to_string(),
+        "label" => crate::tl!("Button label").to_string(),
+        "alt" => crate::tl!("Alt text").to_string(),
+        "description" => crate::tl!("Description").to_string(),
+        "image" => crate::tl!("Picture").to_string(),
+        "audio" => crate::tl!("Sound").to_string(),
+        "video" => crate::tl!("Video").to_string(),
+        "captions" => crate::tl!("Captions").to_string(),
+        "poster" => crate::tl!("Video cover").to_string(),
         other => other.to_string(),
     }
 }

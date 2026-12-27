@@ -1679,7 +1679,8 @@ fn check_pseudo_surface(surface: &str, texts: &[String], failures: &mut Vec<Stri
             continue;
         }
         // Internal ids and fixture values shown verbatim in inputs/state pickers.
-        if matches!(text.as_str(), "normal" | "course" | "None") {
+        // A language tag is the same in every language.
+        if matches!(text.as_str(), "normal" | "course" | "None" | "fr-CA") {
             continue;
         }
         for seg in unmarked_segments(text) {
