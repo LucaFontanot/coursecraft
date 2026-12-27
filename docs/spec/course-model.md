@@ -639,7 +639,7 @@ Validation: a spotlight with no `targets` and no `shape` is an error (`kind/shap
 A `chart` object stores editable series data and display options (`chart_kind`: `column`,
 `column_stacked`, `bar`, `bar_stacked`, `line`, `pie`, `doughnut`).
 
-- `categories`: 1..=64 category labels, each at most 256 bytes.
+- `categories`: 1..=100 category labels, each at most 256 bytes.
 - `series`: 1..=12 series. Each series has a `name` (at most 256 bytes), `values` (matching
   `categories.len()`, where `null` is a gap and never `0`, and every present number is finite),
   optional `color` (`#RRGGBB` or `#RRGGBBAA`; omitted when automatic), and optional
@@ -658,6 +658,10 @@ A `chart` object stores editable series data and display options (`chart_kind`: 
   first slice has the colour of the series and the others go round the theme's accents. `null`
   makes a slice automatic either way.
 - `legend`: `bottom` (default, omitted), `top`, `left`, `right`, or `none`.
+  A legend whose names do not all have room gets smaller text first, down to 70 % of its size
+  (never below 7 slide pixels unless the text of the chart is smaller), and then, at the left or
+  right, up to three columns. Names that still have no room are counted at its end (`+3`), and
+  validation warns when that is likely.
 - `number_format`: `auto` (default, omitted), `integer`, `decimal`, or `percent` (`75` displays
   as `75%`). Optional `prefix` and `suffix` (at most 8 characters each, omitted when empty) wrap
   every formatted value (for example `₹`, `€`, or ` kg`).

@@ -691,15 +691,15 @@ fn m112_f3_1_10_subnormal_values_treated_as_zero() {
 #[test]
 fn m112_f3_1_11_overflow_legend_shows_plus_n_and_phone_keeps_legend() {
     let mut course = simple_course(None);
-    let cats: Vec<String> = (1..=16).map(|i| format!("Slice {i}")).collect();
+    let cats: Vec<String> = (1..=100).map(|i| format!("Slice {i}")).collect();
     let cats_ref: Vec<&str> = cats.iter().map(String::as_str).collect();
     let mut obj = chart_obj(
-        "pie16",
+        "pie100",
         ChartKind::Pie,
         cats_ref,
         vec![ChartSeries {
             name: "Share".to_owned(),
-            values: (0..16).map(|i| Some((16 - i) as f64)).collect(),
+            values: (0..100).map(|i| Some((100 - i) as f64)).collect(),
             color: Some(coursecraft_course::Color("#2F6FEB".into())),
             point_colors: Vec::new(),
         }],

@@ -297,13 +297,13 @@ fn hostile_sizes_stay_within_the_limits() {
     ));
     let chart = chart(&imported);
     assert_eq!(chart.series.len(), 12);
-    assert_eq!(chart.categories.len(), 64);
+    assert_eq!(chart.categories.len(), 100);
     assert_eq!(chart.categories[0], "North");
-    assert_eq!(chart.categories[63], "64");
+    assert_eq!(chart.categories[99], "100");
     assert_eq!(chart.series[0].values[..3], [None, None, Some(7.0)]);
-    assert!(chart.series.iter().all(|one| one.values.len() == 64));
+    assert!(chart.series.iter().all(|one| one.values.len() == 100));
     let note = notes(&imported, SkipKind::SimplifiedChart)[0];
-    for part in ["series trimmed to 12", "categories trimmed to 64"] {
+    for part in ["series trimmed to 12", "categories trimmed to 100"] {
         assert!(note.contains(part), "{part}: {note}");
     }
     assert!(imported.course.is_playable());

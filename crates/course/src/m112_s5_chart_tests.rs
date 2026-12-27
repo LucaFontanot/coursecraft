@@ -175,15 +175,15 @@ fn m112_s5_chart_validation_caps_finiteness_and_pie_warnings() {
             .any(|i| i.severity == Severity::Error && i.path.contains("categories"))
     );
 
-    // 65 categories
+    // 101 categories
     let mut bad = base.clone();
     if let ObjectKind::Chart {
         categories, series, ..
     } = &mut bad.scenes[0].slides[0].objects[0].kind
     {
-        *categories = (0..65).map(|i| format!("C{i}")).collect();
+        *categories = (0..101).map(|i| format!("C{i}")).collect();
         for s in series {
-            s.values = vec![Some(1.0); 65];
+            s.values = vec![Some(1.0); 101];
         }
     }
     assert!(

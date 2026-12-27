@@ -2588,6 +2588,9 @@ fn check_object_kind(course: &Course, cx: &mut Ctx<'_>, o: &Object, timeline_ms:
                 if let Some(f) = font {
                     check_font_name(course, cx, f, "font");
                 }
+                if crate::chart_legend_may_overflow(&o.kind, o.frame.w, o.frame.h) {
+                    cx.warn("The legend may have no room for every name. Make the chart larger, its text smaller or its names shorter.");
+                }
                 if matches!(
                     chart_kind,
                     crate::ChartKind::Column

@@ -148,7 +148,7 @@ fn a_block_grows_the_grid_and_says_what_it_left_out() {
     assert_eq!(now.series[columns].cells[rows + 1], "7");
     assert_eq!(now.status_note, None);
 
-    h.paste_text(&vec!["1"; 100].join("\n"));
+    h.paste_text(&vec!["1"; 120].join("\n"));
     frames(&mut h, 2);
     let now = grid(&h);
     assert_eq!(
@@ -407,5 +407,42 @@ fn value_labels_of_a_pie_keep_its_shares() {
     for wanted in [Labels::ValuePercent, Labels::Percent] {
         dispatch(&mut h, UiAction::Context(ContextOp::ChartShowValues));
         assert_eq!(labels(&h), wanted);
+    }
+}
+
+#[test]
+fn the_data_window_and_the_paste_command_read_the_same() {
+    for (text, language) in [
+        ("\tA\tB\nNorth\t1.234\t0,5\nSouth\tn/a\t7", "it"),
+        ("Year\tSales\n2024\t5\n2025\t6", "en"),
+        ("4\t5\n9\t7\n1\t2", "en"),
+        ("Sales, EU\n12,5\n13,7", "it"),
+    ] {
+        let mut h = with_chart();
+        h.editor.session.course.language = Some(language.to_owned());
+        let id = h.editor.selection.object.clone().expect("chart");
+        let theme = h.editor.session.course.theme.clone();
+        crate::chart_data::open(&mut h.editor, "s-intro", &id);
+        let mut state = h.editor.ui.chart_data.take().expect("window");
+        assert!(state.apply_paste(parse_spreadsheet_paste_in(text, language == "it"), &theme));
+        let window = state.to_command_params().expect("valid");
+        h.editor
+            .run(
+                "chart.paste",
+                serde_json::json!({ "slide": "s-intro", "object": id, "text": text }),
+            )
+            .expect("pastes");
+        let (_, _, series) = chart(&h);
+        let stored: Vec<_> = series
+            .iter()
+            .map(|series| serde_json::json!(series.values))
+            .collect();
+        let shown: Vec<_> = window["series"]
+            .as_array()
+            .expect("series")
+            .iter()
+            .map(|series| series["values"].clone())
+            .collect();
+        assert_eq!(stored, shown, "{text:?}");
     }
 }

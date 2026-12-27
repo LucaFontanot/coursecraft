@@ -7,7 +7,13 @@ use super::theme::{Color, Theme, ThemeColorSlot};
 /// Maximum number of series allowed in a single chart.
 pub const CHART_MAX_SERIES: usize = 12;
 /// Maximum number of categories allowed in a single chart.
-pub const CHART_MAX_CATEGORIES: usize = 64;
+pub const CHART_MAX_CATEGORIES: usize = 100;
+/// The text sizes a legend tries, as parts of its usual one, before it leaves names out.
+pub const CHART_LEGEND_SIZES: [f32; 3] = [1.0, 0.85, 0.7];
+/// The most columns of a legend at the side. One is tried at every size before two.
+pub const CHART_LEGEND_COLUMNS: usize = 3;
+/// The most of a chart's width a legend of several columns takes, when its names need it.
+pub const CHART_LEGEND_SHARE: f32 = 0.44;
 /// Maximum UTF-8 byte length of any chart label (title, axis title, category, series name).
 pub const CHART_MAX_LABEL_BYTES: usize = 256;
 /// Maximum character length of a chart value `prefix` or `suffix`.

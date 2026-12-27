@@ -654,12 +654,12 @@ fn m112_s8_combined_charts_simplified_and_unsupported_charts_skipped_by_name() {
 
 #[test]
 fn m112_s8_hostile_chart_xml_caps_and_missing_rel_never_panic() {
-    // Build >64 categories and >12 series to verify clamping + validation safety.
+    // Build >100 categories and >12 series to verify clamping + validation safety.
     let mut big_series = String::new();
-    let cats: String = (0..70)
+    let cats: String = (0..110)
         .map(|i| format!(r#"<c:pt idx="{i}"><c:v>C{i}</c:v></c:pt>"#))
         .collect();
-    let vals: String = (0..70)
+    let vals: String = (0..110)
         .map(|i| format!(r#"<c:pt idx="{i}"><c:v>{i}</c:v></c:pt>"#))
         .collect();
     for s in 0..15 {
@@ -667,8 +667,8 @@ fn m112_s8_hostile_chart_xml_caps_and_missing_rel_never_panic() {
             r#"<c:ser>
               <c:idx val="{s}"/><c:order val="{s}"/>
               <c:tx><c:v>S{s}</c:v></c:tx>
-              <c:cat><c:strLit><c:ptCount val="70"/>{cats}</c:strLit></c:cat>
-              <c:val><c:numLit><c:ptCount val="70"/>{vals}</c:numLit></c:val>
+              <c:cat><c:strLit><c:ptCount val="110"/>{cats}</c:strLit></c:cat>
+              <c:val><c:numLit><c:ptCount val="110"/>{vals}</c:numLit></c:val>
             </c:ser>"#
         ));
     }

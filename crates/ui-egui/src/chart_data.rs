@@ -20,6 +20,10 @@ const MIN_VAL_COL_W: f32 = 136.0;
 const ROW_CTRL_W: f32 = 96.0;
 const COL_GAP: f32 = 8.0;
 
+/// Error returned when a chart grid cell contains non-numeric or non-finite text.
+pub use coursecraft_course::InvalidChartNumber as InvalidNumber;
+use coursecraft_course::parse_chart_cell as read_cell;
+
 /// One editable series column in the Chart Data Grid.
 #[derive(Debug, Clone, PartialEq)]
 pub struct EditableSeries {
@@ -74,451 +78,13 @@ pub struct ChartDataEditor {
     pub status_note: Option<String>,
 }
 
-/// Error returned when a chart grid cell contains non-numeric or non-finite text.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct InvalidNumber;
-
-fn is_group_space(ch: char) -> bool {
-    matches!(ch, ' ' | '\u{00A0}' | '\u{2009}' | '\u{202F}' | '\u{2007}')
-}
-
-fn trim_num_ws(s: &str) -> &str {
-    s.trim_matches(|c: char| c.is_whitespace() || is_group_space(c))
-}
-
-fn is_currency_symbol(ch: char) -> bool {
-    matches!(
-        u32::from(ch),
-        0x0024 // $
-            | 0x00A2 // cent
-            | 0x00A3 // pound
-            | 0x00A5 // yen
-            | 0x0E3F // baht
-            | 0x20A1 // colon
-            | 0x20A6 // naira
-            | 0x20A9 // won
-            | 0x20AA // shekel
-            | 0x20AB // dong
-            | 0x20AC // euro
-            | 0x20B1 // peso
-            | 0x20B2 // guarani
-            | 0x20B4 // hryvnia
-            | 0x20B5 // cedi
-            | 0x20B8 // tenge
-            | 0x20B9 // rupee
-            | 0x20BA // lira
-            | 0x20BB // nordic mark
-            | 0x20BC // manat
-            | 0x20BD // ruble
-            | 0x20BE // lari
-            | 0x20BF // bitcoin
-    )
-}
-
-fn is_sign_char(ch: char) -> Option<bool> {
-    match ch {
-        '+' => Some(false),
-        '-' | '\u{2212}' => Some(true),
-        _ => None,
-    }
-}
-
-/// Strip surrounding accounting parentheses, one optional sign, one optional leading
-/// or trailing currency symbol, and one optional trailing `%`.
-fn strip_number_affixes(raw: &str) -> Result<(bool, &str), InvalidNumber> {
-    let mut s = trim_num_ws(raw);
-    if s.is_empty() || s.starts_with('=') {
-        return Err(InvalidNumber);
-    }
-
-    let mut negative = false;
-    let mut had_sign = false;
-    let mut had_currency = false;
-    let mut had_percent = false;
-    let mut had_parens = false;
-
-    // Optional trailing `%` before checking outer accounting parens (e.g. "(50)%").
-    if let Some(rest) = s.strip_suffix('%') {
-        had_percent = true;
-        s = trim_num_ws(rest);
-        if s.ends_with('%') {
-            return Err(InvalidNumber);
-        }
-    }
-
-    // Optional leading currency before accounting parens (e.g. "$(50)").
-    if let Some(ch) = s.chars().next()
-        && is_currency_symbol(ch)
-    {
-        had_currency = true;
-        s = trim_num_ws(s.get(ch.len_utf8()..).unwrap_or(""));
-    }
-
-    // Optional leading sign before accounting parens is invalid (e.g. "-(50)").
-    if let Some(ch) = s.chars().next()
-        && let Some(is_neg) = is_sign_char(ch)
-    {
-        had_sign = true;
-        negative = is_neg;
-        s = trim_num_ws(s.get(ch.len_utf8()..).unwrap_or(""));
-    }
-
-    // Accounting negative: `(50)`, `($50)`, `(50%)`.
-    if let Some(inner) = s.strip_prefix('(').and_then(|rest| rest.strip_suffix(')')) {
-        if had_sign {
-            return Err(InvalidNumber);
-        }
-        had_parens = true;
-        negative = true;
-        s = trim_num_ws(inner);
-    }
-    if s.contains('(') || s.contains(')') {
-        return Err(InvalidNumber);
-    }
-
-    // Optional trailing `%` inside parens (e.g. "(50%)").
-    if !had_percent && let Some(rest) = s.strip_suffix('%') {
-        had_percent = true;
-        s = trim_num_ws(rest);
-    }
-    if s.ends_with('%') || s.contains('%') {
-        return Err(InvalidNumber);
-    }
-
-    // Optional sign inside parens is rejected (unclear double negation like "(-50)").
-    if let Some(ch) = s.chars().next()
-        && let Some(is_neg) = is_sign_char(ch)
-    {
-        if had_sign || had_parens {
-            return Err(InvalidNumber);
-        }
-        had_sign = true;
-        negative = is_neg;
-        s = trim_num_ws(s.get(ch.len_utf8()..).unwrap_or(""));
-    }
-
-    // Optional leading currency (e.g. "-$50", "($50)").
-    if let Some(ch) = s.chars().next()
-        && is_currency_symbol(ch)
-    {
-        if had_currency {
-            return Err(InvalidNumber);
-        }
-        had_currency = true;
-        s = trim_num_ws(s.get(ch.len_utf8()..).unwrap_or(""));
-        // Allow sign directly after leading currency (e.g. "$-50").
-        if let Some(sc) = s.chars().next()
-            && let Some(is_neg) = is_sign_char(sc)
-        {
-            if had_sign || had_parens {
-                return Err(InvalidNumber);
-            }
-            negative = is_neg;
-            s = trim_num_ws(s.get(sc.len_utf8()..).unwrap_or(""));
-        }
-    }
-
-    // Optional trailing currency (e.g. "50 €", "-12,5 €").
-    if let Some(ch) = s.chars().next_back()
-        && is_currency_symbol(ch)
-    {
-        if had_currency {
-            return Err(InvalidNumber);
-        }
-        let end = s.len().saturating_sub(ch.len_utf8());
-        s = trim_num_ws(s.get(..end).unwrap_or(""));
-    }
-
-    let _ = had_percent;
-    if s.is_empty() || s.chars().any(is_currency_symbol) {
-        return Err(InvalidNumber);
-    }
-    // Reject extra signs inside the core (exponent signs are split later).
-    Ok((negative, s))
-}
-
-fn is_valid_grouped_int(s: &str, sep: impl Fn(char) -> bool) -> bool {
-    let mut parts = s.split(sep);
-    let Some(first) = parts.next() else {
-        return false;
-    };
-    if first.is_empty()
-        || first.len() > 3
-        || first.starts_with('0')
-        || !first.chars().all(|c| c.is_ascii_digit())
-    {
-        return false;
-    }
-    let mut count = 1usize;
-    for part in parts {
-        if part.len() != 3 || !part.chars().all(|c| c.is_ascii_digit()) {
-            return false;
-        }
-        count += 1;
-    }
-    count >= 2
-}
-
-fn is_valid_plain_int(s: &str) -> bool {
-    if s.is_empty() {
-        return true;
-    }
-    if !s.chars().all(|c| c.is_ascii_digit()) {
-        return false;
-    }
-    // Reject leading zeros on multi-digit integers ("01", "007", "00").
-    !(s.len() > 1 && s.starts_with('0'))
-}
-
-fn split_exponent(core: &str) -> Result<(&str, Option<&str>), InvalidNumber> {
-    let mut e_pos = None;
-    for (i, ch) in core.char_indices() {
-        if ch == 'e' || ch == 'E' {
-            if e_pos.is_some() {
-                return Err(InvalidNumber);
-            }
-            e_pos = Some(i);
-        }
-    }
-    let Some(idx) = e_pos else {
-        return Ok((core, None));
-    };
-    let mantissa = core.get(..idx).ok_or(InvalidNumber)?;
-    let exp = core.get(idx + 1..).ok_or(InvalidNumber)?;
-    if mantissa.is_empty() || exp.is_empty() {
-        return Err(InvalidNumber);
-    }
-    let exp_digits = exp
-        .strip_prefix('+')
-        .or_else(|| exp.strip_prefix('-'))
-        .or_else(|| exp.strip_prefix('\u{2212}'))
-        .unwrap_or(exp);
-    if exp_digits.is_empty() || !exp_digits.chars().all(|c| c.is_ascii_digit()) {
-        return Err(InvalidNumber);
-    }
-    Ok((mantissa, Some(exp)))
-}
-
-fn parse_unsigned_mantissa(
-    mantissa: &str,
-    decimal_comma_mode: bool,
-) -> Result<String, InvalidNumber> {
-    if mantissa.is_empty() {
-        return Err(InvalidNumber);
-    }
-    if !mantissa
-        .chars()
-        .all(|c| c.is_ascii_digit() || c == '.' || c == ',' || is_group_space(c))
-    {
-        return Err(InvalidNumber);
-    }
-
-    let dot_count = mantissa.chars().filter(|&c| c == '.').count();
-    let comma_count = mantissa.chars().filter(|&c| c == ',').count();
-    let has_space = mantissa.chars().any(is_group_space);
-
-    let (int_part, frac_part, group_kind) = match (dot_count, comma_count) {
-        // Both comma and point present: the last one is the decimal sign.
-        (d, c) if d > 0 && c > 0 => {
-            if has_space {
-                return Err(InvalidNumber);
-            }
-            let last_dot = mantissa.rfind('.').unwrap_or(0);
-            let last_comma = mantissa.rfind(',').unwrap_or(0);
-            let (dec_ch, dec_pos, grp_ch) = if last_comma > last_dot {
-                (',', last_comma, '.')
-            } else {
-                ('.', last_dot, ',')
-            };
-            if decimal_comma_mode && dec_ch != ',' {
-                return Err(InvalidNumber);
-            }
-            let int_s = mantissa.get(..dec_pos).ok_or(InvalidNumber)?;
-            let frac_s = mantissa.get(dec_pos + 1..).ok_or(InvalidNumber)?;
-            if frac_s.is_empty() || !frac_s.chars().all(|ch| ch.is_ascii_digit()) {
-                return Err(InvalidNumber);
-            }
-            if int_s.contains(dec_ch) {
-                return Err(InvalidNumber);
-            }
-            if !is_valid_grouped_int(int_s, |ch| ch == grp_ch) {
-                return Err(InvalidNumber);
-            }
-            (int_s, frac_s, Some(grp_ch))
-        }
-        // Only comma(s).
-        (0, c) if c > 0 => {
-            if decimal_comma_mode {
-                if c > 1 {
-                    return Err(InvalidNumber);
-                }
-                let (int_s, frac_s) = mantissa.split_once(',').ok_or(InvalidNumber)?;
-                if frac_s.is_empty() || !frac_s.chars().all(|ch| ch.is_ascii_digit()) {
-                    return Err(InvalidNumber);
-                }
-                if has_space {
-                    if !is_valid_grouped_int(int_s, is_group_space) {
-                        return Err(InvalidNumber);
-                    }
-                    (int_s, frac_s, Some(' '))
-                } else if is_valid_plain_int(int_s) {
-                    (int_s, frac_s, None)
-                } else {
-                    return Err(InvalidNumber);
-                }
-            } else if c > 1 {
-                if has_space || !is_valid_grouped_int(mantissa, |ch| ch == ',') {
-                    return Err(InvalidNumber);
-                }
-                (mantissa, "", Some(','))
-            } else {
-                // Single comma, no point:
-                // - if spaces already group thousands, comma is decimal.
-                // - else if comma followed by exactly 3 digits:
-                //     1..=3 non-zero int digits -> thousands grouping;
-                //     "0" or "" int digits -> decimal;
-                //     >= 4 int digits -> unclear (invalid).
-                // - otherwise comma is the decimal sign.
-                let (int_s, frac_s) = mantissa.split_once(',').ok_or(InvalidNumber)?;
-                if frac_s.is_empty() || !frac_s.chars().all(|ch| ch.is_ascii_digit()) {
-                    return Err(InvalidNumber);
-                }
-                if has_space {
-                    if !is_valid_grouped_int(int_s, is_group_space) {
-                        return Err(InvalidNumber);
-                    }
-                    (int_s, frac_s, Some(' '))
-                } else if frac_s.len() == 3 {
-                    if is_valid_grouped_int(mantissa, |ch| ch == ',') {
-                        (mantissa, "", Some(','))
-                    } else if int_s.is_empty() || int_s == "0" {
-                        (int_s, frac_s, None)
-                    } else {
-                        return Err(InvalidNumber);
-                    }
-                } else if is_valid_plain_int(int_s) {
-                    (int_s, frac_s, None)
-                } else {
-                    return Err(InvalidNumber);
-                }
-            }
-        }
-        // Only point(s).
-        (d, 0) if d > 0 => {
-            if decimal_comma_mode {
-                // In a decimal-comma paste, points are strictly thousands grouping.
-                if has_space || !is_valid_grouped_int(mantissa, |ch| ch == '.') {
-                    return Err(InvalidNumber);
-                }
-                (mantissa, "", Some('.'))
-            } else if d == 1 {
-                // A single point is always decimal.
-                let (int_s, frac_s) = mantissa.split_once('.').ok_or(InvalidNumber)?;
-                if frac_s.is_empty() || !frac_s.chars().all(|ch| ch.is_ascii_digit()) {
-                    return Err(InvalidNumber);
-                }
-                if has_space {
-                    if !is_valid_grouped_int(int_s, is_group_space) {
-                        return Err(InvalidNumber);
-                    }
-                    (int_s, frac_s, Some(' '))
-                } else if is_valid_plain_int(int_s) {
-                    (int_s, frac_s, None)
-                } else {
-                    return Err(InvalidNumber);
-                }
-            } else {
-                // Multiple points: only valid as strict thousands grouping.
-                if has_space || !is_valid_grouped_int(mantissa, |ch| ch == '.') {
-                    return Err(InvalidNumber);
-                }
-                (mantissa, "", Some('.'))
-            }
-        }
-        // No point or comma.
-        _ => {
-            if has_space {
-                if !is_valid_grouped_int(mantissa, is_group_space) {
-                    return Err(InvalidNumber);
-                }
-                (mantissa, "", Some(' '))
-            } else if is_valid_plain_int(mantissa) {
-                (mantissa, "", None)
-            } else {
-                return Err(InvalidNumber);
-            }
-        }
-    };
-
-    let int_digits: String = match group_kind {
-        Some(' ') => int_part.chars().filter(|c| !is_group_space(*c)).collect(),
-        Some(sep) => int_part.chars().filter(|c| *c != sep).collect(),
-        None => int_part.to_owned(),
-    };
-    if int_digits.is_empty() && frac_part.is_empty() {
-        return Err(InvalidNumber);
-    }
-    let mut out = if int_digits.is_empty() {
-        "0".to_owned()
-    } else {
-        int_digits
-    };
-    if !frac_part.is_empty() {
-        out.push('.');
-        out.push_str(frac_part);
-    }
-    Ok(out)
-}
-
-/// Parse one chart number string using explicit decimal-comma mode.
-///
-/// Blank/whitespace returns `Ok(None)` (gap, never `0`). Formulas (`=...`),
-/// leading-zero identifiers (`007`), dates, non-finite values, and ambiguous
-/// strings return `Err(InvalidNumber)`.
-pub fn parse_chart_number_with_mode(
-    raw: &str,
-    decimal_comma_mode: bool,
-) -> Result<Option<f64>, InvalidNumber> {
-    if trim_num_ws(raw).is_empty() {
-        return Ok(None);
-    }
-    let (negative, core) = strip_number_affixes(raw)?;
-    let (mantissa, exp) = split_exponent(core)?;
-    let mut normalized = parse_unsigned_mantissa(mantissa, decimal_comma_mode)?;
-    if let Some(e) = exp {
-        normalized.push('e');
-        for ch in e.chars() {
-            normalized.push(if ch == '\u{2212}' { '-' } else { ch });
-        }
-    }
-    let parsed = normalized.parse::<f64>().map_err(|_| InvalidNumber)?;
-    if !parsed.is_finite() {
-        return Err(InvalidNumber);
-    }
-    let value = if negative && parsed != 0.0 {
-        -parsed
-    } else {
-        parsed
-    };
-    Ok(Some(value))
-}
-
 /// Parse one editable cell string (or Min/Max bound) into an optional finite `f64`.
 ///
 /// Blank/whitespace returns `Ok(None)` (gap, never `0`). Non-finite values,
 /// formulas, leading-zero identifiers, dates, and unclear strings return
 /// `Err(InvalidNumber)`.
 pub fn parse_cell(raw: &str) -> Result<Option<f64>, InvalidNumber> {
-    parse_chart_number_with_mode(raw, false)
-}
-
-/// [`parse_cell`] for slides that write a decimal comma when `decimal_comma` is set:
-/// `1.234` is then a thousand. A decimal point that cannot part thousands still counts.
-fn read_cell(raw: &str, decimal_comma: bool) -> Result<Option<f64>, InvalidNumber> {
-    if !decimal_comma {
-        return parse_cell(raw);
-    }
-    parse_chart_number_with_mode(raw, true).or_else(|_| parse_cell(raw))
+    read_cell(raw, false)
 }
 
 /// A number as a cell shows it, which [`read_cell`] reads back exactly.
@@ -529,224 +95,6 @@ fn write_cell(value: f64, decimal_comma: bool) -> String {
     } else {
         text
     }
-}
-
-/// True when a cell clearly uses a comma as its decimal separator.
-fn has_clear_decimal_comma(raw: &str) -> bool {
-    let Ok((_, core)) = strip_number_affixes(raw) else {
-        return false;
-    };
-    let Ok((mantissa, _)) = split_exponent(core) else {
-        return false;
-    };
-    if !mantissa
-        .chars()
-        .all(|c| c.is_ascii_digit() || c == '.' || c == ',' || is_group_space(c))
-    {
-        return false;
-    }
-    let dot_count = mantissa.chars().filter(|&c| c == '.').count();
-    let comma_count = mantissa.chars().filter(|&c| c == ',').count();
-    if comma_count == 0 {
-        return false;
-    }
-    if dot_count > 0 {
-        let last_dot = mantissa.rfind('.').unwrap_or(0);
-        let last_comma = mantissa.rfind(',').unwrap_or(0);
-        return comma_count == 1
-            && last_comma > last_dot
-            && parse_unsigned_mantissa(mantissa, true).is_ok();
-    }
-    if comma_count != 1 {
-        return false;
-    }
-    if parse_unsigned_mantissa(mantissa, true).is_err() {
-        return false;
-    }
-    let Some((int_s, frac_s)) = mantissa.split_once(',') else {
-        return false;
-    };
-    int_s.chars().any(is_group_space) || frac_s.len() != 3 || int_s == "0"
-}
-
-fn is_gap_token(raw: &str) -> bool {
-    let t = raw.trim();
-    t.is_empty() || t == "-" || t.eq_ignore_ascii_case("N/A") || t.eq_ignore_ascii_case("#N/A")
-}
-
-/// Detect the delimiter (`\t`, `;`, or `,`) outside quoted fields.
-fn detect_delimiter(text: &str) -> Option<char> {
-    let mut in_quotes = false;
-    let mut field_start = true;
-    let mut tabs = 0usize;
-    let mut commas = 0usize;
-    let mut semis = 0usize;
-    let mut chars = text.chars().peekable();
-    while let Some(ch) = chars.next() {
-        if in_quotes {
-            if ch == '"' {
-                if chars.peek() == Some(&'"') {
-                    let _ = chars.next();
-                } else {
-                    in_quotes = false;
-                }
-            }
-            continue;
-        }
-        if field_start && ch == ' ' {
-            continue;
-        }
-        if field_start && ch == '"' {
-            in_quotes = true;
-            field_start = false;
-            continue;
-        }
-        match ch {
-            '\t' => {
-                tabs += 1;
-                field_start = true;
-            }
-            ',' => {
-                commas += 1;
-                field_start = true;
-            }
-            ';' => {
-                semis += 1;
-                field_start = true;
-            }
-            '\n' => {
-                field_start = true;
-            }
-            _ => {
-                field_start = false;
-            }
-        }
-    }
-    if tabs > 0 {
-        Some('\t')
-    } else if semis > 0 && (commas == 0 || semis >= commas) {
-        Some(';')
-    } else if commas > 0 {
-        Some(',')
-    } else {
-        None
-    }
-}
-
-/// Parse RFC-4180 records with support for quoted newlines, escaped quotes (`""`),
-/// tabs/commas/semicolons, and spaces before opening quotes.
-fn parse_delimited_records(text: &str, delim: Option<char>) -> Vec<Vec<String>> {
-    #[derive(Clone, Copy, PartialEq, Eq)]
-    enum State {
-        FieldStart,
-        InQuoted,
-        AfterQuote,
-        InUnquoted,
-    }
-
-    let mut rows: Vec<Vec<String>> = Vec::new();
-    let mut row: Vec<String> = Vec::new();
-    let mut cur = String::new();
-    let mut pending_ws = String::new();
-    let mut state = State::FieldStart;
-    let mut was_quoted = false;
-
-    let mut chars = text.chars().peekable();
-    while let Some(ch) = chars.next() {
-        match state {
-            State::FieldStart => {
-                if ch == ' ' || (ch == '\t' && delim != Some('\t')) {
-                    pending_ws.push(ch);
-                } else if ch == '"' {
-                    pending_ws.clear();
-                    was_quoted = true;
-                    state = State::InQuoted;
-                } else if delim == Some(ch) {
-                    pending_ws.clear();
-                    row.push(String::new());
-                    was_quoted = false;
-                } else if ch == '\n' {
-                    pending_ws.clear();
-                    if !row.is_empty() {
-                        row.push(String::new());
-                        rows.push(std::mem::take(&mut row));
-                    }
-                    was_quoted = false;
-                } else {
-                    cur.push_str(&pending_ws);
-                    pending_ws.clear();
-                    cur.push(ch);
-                    state = State::InUnquoted;
-                }
-            }
-            State::InQuoted => {
-                if ch == '"' {
-                    if chars.peek() == Some(&'"') {
-                        let _ = chars.next();
-                        cur.push('"');
-                    } else {
-                        state = State::AfterQuote;
-                    }
-                } else {
-                    cur.push(ch);
-                }
-            }
-            State::AfterQuote => {
-                if ch == ' ' || (ch == '\t' && delim != Some('\t')) {
-                    // Ignore trailing spaces after closing quote.
-                } else if delim == Some(ch) {
-                    row.push(std::mem::take(&mut cur));
-                    was_quoted = false;
-                    state = State::FieldStart;
-                } else if ch == '\n' {
-                    row.push(std::mem::take(&mut cur));
-                    rows.push(std::mem::take(&mut row));
-                    was_quoted = false;
-                    state = State::FieldStart;
-                } else {
-                    cur.push(ch);
-                    state = State::InUnquoted;
-                }
-            }
-            State::InUnquoted => {
-                if delim == Some(ch) {
-                    row.push(if was_quoted {
-                        std::mem::take(&mut cur)
-                    } else {
-                        cur.trim().to_owned()
-                    });
-                    cur.clear();
-                    was_quoted = false;
-                    state = State::FieldStart;
-                } else if ch == '\n' {
-                    row.push(if was_quoted {
-                        std::mem::take(&mut cur)
-                    } else {
-                        cur.trim().to_owned()
-                    });
-                    cur.clear();
-                    rows.push(std::mem::take(&mut row));
-                    was_quoted = false;
-                    state = State::FieldStart;
-                } else {
-                    cur.push(ch);
-                }
-            }
-        }
-    }
-
-    if !cur.is_empty() || was_quoted || !row.is_empty() {
-        row.push(if was_quoted {
-            cur
-        } else {
-            cur.trim().to_owned()
-        });
-        rows.push(row);
-    }
-
-    // Drop completely blank rows (e.g. trailing newlines).
-    rows.retain(|r| r.iter().any(|c| !c.trim().is_empty()));
-    rows
 }
 
 fn default_series_name(index_zero_based: usize) -> String {
@@ -760,254 +108,38 @@ fn default_category_name(index_zero_based: usize) -> String {
     )
 }
 
-/// Whether copied text without tabs or semicolons is one column of numbers, with or
-/// without a name on top. A comma belongs to its number when it parts thousands, or
-/// when the slides are in a language with a decimal comma; otherwise it separates cells.
-fn is_number_column(text: &str, decimal_comma: bool) -> bool {
-    if text.contains(['\t', ';']) {
-        return false;
-    }
-    let lines: Vec<&str> = text
-        .lines()
-        .map(|line| {
-            let line = line.trim();
-            line.strip_prefix('"')
-                .and_then(|inner| inner.strip_suffix('"'))
-                .filter(|inner| !inner.contains('"'))
-                .map_or(line, str::trim)
-        })
-        .filter(|line| !line.is_empty())
-        .collect();
-    let number = |line: &str| {
-        let parsed = parse_chart_number_with_mode(line, false).is_ok()
-            || (decimal_comma && parse_chart_number_with_mode(line, true).is_ok());
-        parsed && (decimal_comma || !line.contains(',') || !has_clear_decimal_comma(line))
-    };
-    let named = lines.len() > 1
-        && lines
-            .first()
-            .is_some_and(|line| !number(line) && !line.contains(','));
-    let mut numbers = 0_usize;
-    for line in lines.iter().skip(usize::from(named)) {
-        if is_gap_token(line) {
-            continue;
-        }
-        if !number(line) {
-            return false;
-        }
-        numbers = numbers.saturating_add(1);
-    }
-    numbers > 0
-}
-
-/// Whether the commas of pasted numbers are decimal signs: one of them clearly is, or
-/// the slides are in a language that writes them so and every number can be read so.
-fn reads_decimal_comma<'a>(
-    cells: impl Iterator<Item = &'a String> + Clone,
-    decimal_comma: bool,
-) -> bool {
-    cells.clone().any(|cell| has_clear_decimal_comma(cell))
-        || (decimal_comma
-            && cells.into_iter().all(|cell| {
-                parse_chart_number_with_mode(cell, false).is_err()
-                    || parse_chart_number_with_mode(cell, true).is_ok()
-            }))
-}
-
-/// Whether the first row holds years over the columns: a run of years with numbers
-/// that are no years below, or years beside an empty corner.
-fn names_years(rows: &[Vec<String>]) -> bool {
-    let Some((first, below)) = rows.split_first().filter(|(_, below)| !below.is_empty()) else {
-        return false;
-    };
-    let year = |cell: &str| {
-        let cell = cell.trim();
-        cell.len() == 4
-            && cell
-                .parse::<u16>()
-                .is_ok_and(|year| (1900..=2100).contains(&year))
-    };
-    let corner = first.first().map_or("", |cell| cell.trim());
-    let years: Vec<&str> = first.iter().skip(1).map(|cell| cell.trim()).collect();
-    if years.is_empty() || !years.iter().all(|cell| year(cell)) {
-        return false;
-    }
-    // All have four digits, so their order as text is their order as numbers.
-    let run = years.len() > 1
-        && (years.windows(2).all(|pair| pair.first() < pair.last())
-            || years.windows(2).all(|pair| pair.first() > pair.last()));
-    corner.is_empty()
-        || (run
-            && parse_cell(corner).is_err()
-            && below
-                .iter()
-                .flat_map(|row| row.iter().skip(1))
-                .any(|cell| !cell.trim().is_empty() && !year(cell)))
-}
-
-/// A pasted value as the grid keeps it, and whether it was refused: a refused one stays
-/// as the author wrote it, marked in red until it is edited.
-fn pasted_value(raw: &str, decimal_comma_mode: bool) -> (String, bool) {
-    if is_gap_token(raw) {
-        (String::new(), false)
-    } else if decimal_comma_mode && (raw.contains(',') || raw.contains('.')) {
-        if let Ok(Some(v)) = parse_chart_number_with_mode(raw, true) {
-            // Normalize decimal-comma cells and dot-grouped integers so
-            // `parse_cell` always reads the exact value.
-            (format_num_for_cell(Some(v)), false)
-        } else {
-            // Keep the author's text verbatim and flag it as rejected so it
-            // stays marked invalid and blocks Apply until edited.
-            (raw.trim().to_owned(), !trim_num_ws(raw).starts_with('='))
-        }
-    } else {
-        (raw.trim().to_owned(), false)
-    }
-}
-
 /// Whether pasted text is more than one cell.
 fn is_block(text: &str) -> bool {
     text.trim_end_matches(['\r', '\n']).contains(['\t', '\n'])
 }
 
-/// Parse pasted TSV (Excel, Google Sheets, Calc), CSV, or semicolon-separated text
-/// into a bounded grid.
-///
-/// Automatically detects a header row when row 0's value columns are non-numeric
-/// labels (formulas starting with `=` are kept as invalid data cells, not headers).
-/// Blank cells and `"-"`, `"N/A"`, `"#N/A"` become `""` (`None` gap).
-/// Clamps to [`CHART_MAX_CATEGORIES`] rows and [`CHART_MAX_SERIES`] series.
+/// [`parse_spreadsheet_paste_in`] for slides that write a decimal point.
 #[must_use]
 pub fn parse_spreadsheet_paste(text: &str) -> ParsedGrid {
     parse_spreadsheet_paste_in(text, false)
 }
 
-/// [`parse_spreadsheet_paste`] for a course whose slides write numbers with a decimal
-/// comma when `decimal_comma` is set. One column of numbers is read as values, and
-/// years over the columns as series names.
+/// Read copied cells, CSV or semicolon-separated text into a bounded grid
+/// ([`coursecraft_course::read_chart_cells`]). Series and categories without a name of
+/// their own get the usual ones.
 #[must_use]
 pub fn parse_spreadsheet_paste_in(text: &str, decimal_comma: bool) -> ParsedGrid {
-    let without_bom = match text.chars().next() {
-        Some(ch) if u32::from(ch) == 0xFEFF => text.get(ch.len_utf8()..).unwrap_or(text),
-        _ => text,
+    let read = coursecraft_course::read_chart_cells(text, decimal_comma);
+    let named = |names: Vec<Option<String>>, usual: fn(usize) -> String| {
+        names
+            .into_iter()
+            .enumerate()
+            .map(|(index, name)| name.unwrap_or_else(|| usual(index)))
+            .collect()
     };
-    let cleaned = without_bom.replace("\r\n", "\n").replace('\r', "\n");
-    if cleaned.trim().is_empty() {
-        return ParsedGrid {
-            has_header: false,
-            series_names: Vec::new(),
-            categories: Vec::new(),
-            columns: Vec::new(),
-            rejected: Vec::new(),
-            truncated_rows: false,
-            truncated_cols: false,
-        };
-    }
-
-    let single_column = is_number_column(&cleaned, decimal_comma);
-    let delim = detect_delimiter(&cleaned).filter(|_| !single_column);
-    let mut rows = parse_delimited_records(&cleaned, delim);
-    if single_column {
-        // The numbers have no names beside them: the rows get the usual ones.
-        for row in &mut rows {
-            row.insert(0, String::new());
-        }
-    }
-    let max_cols = rows.iter().map(Vec::len).max().unwrap_or(0);
-    if rows.is_empty() || max_cols == 0 {
-        return ParsedGrid {
-            has_header: false,
-            series_names: Vec::new(),
-            categories: Vec::new(),
-            columns: Vec::new(),
-            rejected: Vec::new(),
-            truncated_rows: false,
-            truncated_cols: false,
-        };
-    }
-
-    // Paste-wide decimal-comma mode: if any value cell clearly uses decimal comma,
-    // every comma in numeric cells of this paste is decimal.
-    let decimal_comma_mode =
-        reads_decimal_comma(rows.iter().flat_map(|r| r.iter().skip(1)), decimal_comma);
-
-    // Header row: row 0 has value columns, none of its non-gap value cells parse as
-    // numbers under these rules, and none are formulas (`=...`).
-    let has_header = rows.first().is_some_and(|r| {
-        if r.len() < 2 {
-            return false;
-        }
-        let val_cells: Vec<&str> = r.iter().skip(1).map(String::as_str).collect();
-        let any_non_gap = val_cells.iter().any(|c| !is_gap_token(c));
-        if !single_column && names_years(&rows) {
-            return true;
-        }
-        any_non_gap
-            && val_cells.iter().all(|c| {
-                is_gap_token(c)
-                    || (!trim_num_ws(c).starts_with('=')
-                        && parse_chart_number_with_mode(c, decimal_comma_mode).is_err())
-            })
-    });
-
-    let total_val_cols = max_cols.saturating_sub(1).max(1);
-    let truncated_cols = total_val_cols > CHART_MAX_SERIES;
-    let series_count = total_val_cols.min(CHART_MAX_SERIES);
-
-    let data_start = usize::from(has_header);
-    let total_data_rows = rows.len().saturating_sub(data_start);
-    let truncated_rows = total_data_rows > CHART_MAX_CATEGORIES;
-    let cat_count = total_data_rows.min(CHART_MAX_CATEGORIES);
-
-    let mut series_names = Vec::with_capacity(series_count);
-    for s in 0..series_count {
-        let name = if has_header {
-            rows.first()
-                .and_then(|r| r.get(s + 1))
-                .map(|v| v.trim().to_owned())
-                .filter(|v| !v.is_empty())
-                .unwrap_or_else(|| default_series_name(s))
-        } else {
-            default_series_name(s)
-        };
-        series_names.push(name);
-    }
-
-    let mut categories = Vec::with_capacity(cat_count);
-    let mut columns: Vec<Vec<String>> = vec![Vec::with_capacity(cat_count); series_count];
-    let mut rejected: Vec<Vec<bool>> = vec![Vec::with_capacity(cat_count); series_count];
-    for r_idx in 0..cat_count {
-        let row = rows.get(data_start + r_idx);
-        let cat = row
-            .and_then(|r| r.first())
-            .map(|s| s.trim().to_owned())
-            .unwrap_or_default();
-        categories.push(if single_column {
-            default_category_name(r_idx)
-        } else {
-            cat
-        });
-        for (s, col) in columns.iter_mut().enumerate() {
-            let raw = row
-                .and_then(|r| r.get(s + 1))
-                .map(String::as_str)
-                .unwrap_or("");
-            let (cell, is_rejected) = pasted_value(raw, decimal_comma_mode);
-            col.push(cell);
-            if let Some(rej_col) = rejected.get_mut(s) {
-                rej_col.push(is_rejected);
-            }
-        }
-    }
-
     ParsedGrid {
-        has_header,
-        series_names,
-        categories,
-        columns,
-        rejected,
-        truncated_rows,
-        truncated_cols,
+        has_header: read.has_header,
+        series_names: named(read.series_names, default_series_name),
+        categories: named(read.categories, default_category_name),
+        columns: read.columns,
+        rejected: read.rejected,
+        truncated_rows: read.truncated_rows,
+        truncated_cols: read.truncated_cols,
     }
 }
 
@@ -1316,31 +448,16 @@ impl ChartDataEditor {
         decimal_comma: bool,
         theme: &Theme,
     ) {
-        let cleaned = text.replace("\r\n", "\n").replace('\r', "\n");
-        // Blank rows keep their place, so only the line ends at the bottom go.
-        let mut lines: Vec<Vec<String>> = Vec::new();
-        if cleaned.contains('"') {
-            lines = parse_delimited_records(&cleaned, Some('\t'));
-        } else {
-            for line in cleaned.trim_end_matches('\n').split('\n') {
-                lines.push(line.split('\t').map(|c| c.trim().to_owned()).collect());
-            }
-        }
+        let lines =
+            coursecraft_course::read_chart_block(text, decimal_comma, row == 0, column == 0);
         let width = lines.iter().map(Vec::len).max().unwrap_or(0);
         let rows_wanted = row.saturating_add(lines.len()).saturating_sub(1);
         let series_wanted = column.saturating_add(width).saturating_sub(1);
         while self.categories.len() < rows_wanted && self.add_category(theme) {}
         while self.series.len() < series_wanted && self.add_series(theme) {}
         self.dirty = true;
-        let values = lines.iter().enumerate().flat_map(|(r, line)| {
-            line.iter()
-                .enumerate()
-                .filter(move |(c, _)| row + r > 0 && column + c > 0)
-                .map(|(_, cell)| cell)
-        });
-        let decimal_comma_mode = reads_decimal_comma(values, decimal_comma);
         for (r, line) in lines.iter().enumerate() {
-            for (c, cell) in line.iter().enumerate() {
+            for (c, (cell, refused)) in line.iter().enumerate() {
                 let at_row = row.saturating_add(r).checked_sub(1);
                 let at_series = column.saturating_add(c).checked_sub(1);
                 match (at_row, at_series) {
@@ -1359,17 +476,16 @@ impl ChartDataEditor {
                         let Some(series) = self.series.get_mut(in_series) else {
                             continue;
                         };
-                        let (value, refused) = pasted_value(cell, decimal_comma_mode);
                         if let Some(slot) = series.cells.get_mut(at) {
-                            *slot = match parse_cell(&value) {
+                            *slot = match parse_cell(cell) {
                                 Ok(Some(number)) if !refused && self.decimal_comma => {
                                     write_cell(number, true)
                                 }
-                                _ => value,
+                                _ => cell.clone(),
                             };
                         }
                         if let Some(flag) = series.rejected.get_mut(at) {
-                            *flag = refused;
+                            *flag = *refused;
                         }
                     }
                 }

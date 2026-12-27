@@ -301,3 +301,58 @@ fn bold_and_italic_change_the_letters() {
     let italic = look(serde_json::json!({ "italic": true }));
     assert!(plain != bold && plain != italic && bold != italic);
 }
+
+/// How many names of `Slice 1`, `Slice 2`… are painted whole, and the text that counts the
+/// rest.
+fn legend_of(count: usize, legend: &str, language: &str) -> (usize, Option<String>) {
+    let mut course = pie(serde_json::json!({
+        "legend": legend, "slice_labels": "none",
+        "categories": (1..=count).map(|i| format!("Slice {i}")).collect::<Vec<_>>(),
+        "series": [{ "name": "Share", "values": vec![1.0; count] }]
+    }));
+    course.language = Some(language.to_owned());
+    let texts = painted(&course);
+    let whole = |text: &&String| {
+        text.strip_prefix("Slice ")
+            .is_some_and(|number| number.parse::<usize>().is_ok())
+    };
+    let names = texts.iter().filter(whole).count();
+    (names, texts.into_iter().find(|text| text.starts_with('+')))
+}
+
+#[test]
+fn a_long_legend_shrinks_takes_columns_and_then_counts_the_rest() {
+    for language in ["en", "ar"] {
+        for legend in ["left", "right"] {
+            for count in [5, 16, 30, 50] {
+                assert_eq!(
+                    legend_of(count, legend, language),
+                    (count, None),
+                    "{legend}"
+                );
+            }
+        }
+        assert_eq!(legend_of(24, "bottom", language), (24, None));
+        for legend in ["left", "right", "top", "bottom"] {
+            let (shown, rest) = legend_of(100, legend, language);
+            assert!(shown > 10 && shown < 100, "{legend} {shown}");
+            assert_eq!(rest, Some(format!("+{}", 100 - shown)), "{legend}");
+        }
+    }
+}
+
+#[test]
+fn a_small_chart_shows_names_whole_before_it_makes_them_large() {
+    let mut course = pie(serde_json::json!({
+        "title": "Fifty", "legend": "right", "slice_labels": "none",
+        "categories": (1..=50).map(|i| format!("Slice {i}")).collect::<Vec<_>>(),
+        "series": [{ "name": "Share", "values": vec![1.0; 50] }]
+    }));
+    let frame = &mut course.scenes[0].slides[0].objects[0].frame;
+    (frame.w, frame.h) = (400.0, 330.0);
+    let texts = painted(&course);
+    for index in 1..=50 {
+        let name = format!("Slice {index}");
+        assert!(texts.contains(&name), "{name}: {texts:?}");
+    }
+}

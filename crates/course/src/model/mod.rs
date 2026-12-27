@@ -31,11 +31,11 @@ mod web_url;
 pub use backdrop::{Backdrop, BlendMode, MAX_BACKDROP_BLUR, MAX_BACKDROPS_PER_SLIDE};
 pub use background::{BackgroundLayer, MAX_BACKGROUND_LAYERS};
 pub use chart::{
-    CHART_MAX_AFFIX_CHARS, CHART_MAX_AXIS_BOUND, CHART_MAX_CATEGORIES, CHART_MAX_LABEL_BYTES,
-    CHART_MAX_SERIES, ChartKind, ChartLegendPosition, ChartNumberFormat, ChartNumberMarks,
-    ChartSeries, ChartSliceLabels, chart_default_series_color, format_chart_share,
-    format_chart_share_in, format_chart_tick, format_chart_tick_in, format_chart_value,
-    format_chart_value_in, pie_slice_weights,
+    CHART_LEGEND_COLUMNS, CHART_LEGEND_SHARE, CHART_LEGEND_SIZES, CHART_MAX_AFFIX_CHARS,
+    CHART_MAX_AXIS_BOUND, CHART_MAX_CATEGORIES, CHART_MAX_LABEL_BYTES, CHART_MAX_SERIES, ChartKind,
+    ChartLegendPosition, ChartNumberFormat, ChartNumberMarks, ChartSeries, ChartSliceLabels,
+    chart_default_series_color, format_chart_share, format_chart_share_in, format_chart_tick,
+    format_chart_tick_in, format_chart_value, format_chart_value_in, pie_slice_weights,
 };
 pub(crate) use components::whole_group;
 pub use components::{

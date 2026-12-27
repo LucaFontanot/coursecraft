@@ -43,7 +43,7 @@ fn cell_numbers_accept_what_spreadsheets_copy() {
         ("1,5E-2", true, Some(0.015)),
         ("01.02.2025", true, None),
         ("1.2.2025", false, None),
-        ("01.234", true, Some(1.234)),
+        ("01.234", true, None),
         ("1.23.456", true, None),
         ("1,234.567,8", false, None),
         ("1 234 567,5", true, Some(1_234_567.5)),
@@ -641,5 +641,87 @@ fn unused_options_are_left_out_of_the_file() {
     let kept = written(&set);
     for key in ["slice_labels", "bold", "italic"] {
         assert_eq!(kept[key], set[key]);
+    }
+}
+
+#[test]
+fn a_legend_without_room_is_a_warning() {
+    let warns = |more: &Json| {
+        let course = course(more);
+        course
+            .validate()
+            .iter()
+            .any(|issue| issue.path.contains("scenes") && issue.message.contains("legend"))
+    };
+    let many: Vec<String> = (0..100)
+        .map(|i| format!("A rather long name {i}"))
+        .collect();
+    let slices = |legend: &str| {
+        json!({
+            "chart_kind": "pie", "legend": legend, "categories": many,
+            "series": [{ "name": "First", "values": vec![1.0; 100] }]
+        })
+    };
+    assert!(!warns(&json!({})));
+    for legend in ["left", "right", "top", "bottom"] {
+        assert!(warns(&slices(legend)), "{legend}");
+    }
+    assert!(!warns(&slices("none")));
+}
+
+#[test]
+fn numbers_down_the_side_name_the_rows_only_as_years_or_steps() {
+    for (text, categories, series) in [
+        ("1\t5\n2\t7", ["1", "2"], 1),
+        ("Age\tCount\n10\t5\n20\t7\n30\t9", ["10", "20"], 1),
+        ("10\t5\n30\t7", ["1", "2"], 2),
+        ("4\t5\n4\t7\n4\t9", ["1", "2"], 2),
+    ] {
+        let data = parse_chart_cells(text, false).expect("data");
+        assert_eq!(data.categories[..2], categories, "{text:?}");
+        assert_eq!(data.series.len(), series, "{text:?}");
+    }
+}
+
+#[test]
+fn what_is_no_number_stays_readable_in_the_cells() {
+    let read =
+        crate::read_chart_cells("\u{feff}\tA\tB\rNorth\t12,5\t=1+2\rSouth\t12.5\tn/a", false);
+    assert!(read.has_header);
+    assert_eq!(read.columns, [["12.5", "12.5"], ["=1+2", ""]]);
+    assert_eq!(read.rejected, [[false, true], [false, false]]);
+    assert_eq!(read.not_numbers, 3);
+    // The same text as chart data: gaps instead.
+    let data = parse_chart_cells("\tA\tB\nNorth\t12,5\t=1+2\nSouth\t12.5\tn/a", false);
+    let data = data.expect("data");
+    assert_eq!(data.series[0].values, [Some(12.5), None]);
+    assert_eq!(data.series[1].values, [None, None]);
+}
+
+#[test]
+fn copied_text_of_any_kind_is_read_without_a_panic() {
+    for text in [
+        "",
+        "\n\n",
+        "\t\t\t",
+        "\"",
+        "\"a\nb",
+        ";;;1",
+        ",,,",
+        "1e",
+        "%",
+        "$",
+        "(",
+        "\u{feff}",
+        "'",
+        "=",
+        "\u{0661}\t\u{0662}",
+        "4294967296\t1\n1\t2",
+    ] {
+        for comma in [false, true] {
+            let _ = parse_chart_cells(text, comma);
+            let _ = crate::read_chart_block(text, comma, true, false);
+            assert!(parse_chart_number(text, comma).is_none_or(f64::is_finite));
+        }
     }
 }

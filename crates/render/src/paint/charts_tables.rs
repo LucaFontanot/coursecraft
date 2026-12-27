@@ -502,9 +502,10 @@ pub(crate) fn cell_text_rect(rect: Rect, margins: [f32; 4], scale: f32) -> Rect 
 // ---------------------------------------------------------------------------
 
 use coursecraft_course::{
-    CHART_MAX_CATEGORIES, CHART_MAX_SERIES, ChartKind, ChartLegendPosition, ChartNumberFormat,
-    ChartSliceLabels, Rgba, button_label_color, contrast_ratio, format_chart_share_in,
-    format_chart_tick_in, format_chart_value_in, pie_slice_weights, relative_luminance,
+    CHART_LEGEND_COLUMNS, CHART_LEGEND_SHARE, CHART_LEGEND_SIZES, CHART_MAX_CATEGORIES,
+    CHART_MAX_SERIES, ChartKind, ChartLegendPosition, ChartNumberFormat, ChartSliceLabels, Rgba,
+    button_label_color, contrast_ratio, format_chart_share_in, format_chart_tick_in,
+    format_chart_value_in, pie_slice_weights, relative_luminance,
 };
 use egui::epaint::{Mesh, Vertex};
 
@@ -1992,6 +1993,15 @@ fn draw_legend_swatch(
 
 type VerticalLegendItem = (LegendEntry, std::sync::Arc<egui::Galley>);
 
+/// A legend at the side of a chart.
+struct VerticalLegend {
+    items: Vec<VerticalLegendItem>,
+    /// How many entries stand in every column but the last, which has the rest.
+    per_column: usize,
+    column_w: f32,
+    column_gap: f32,
+}
+
 struct LegendMetrics {
     font_size: f32,
     swatch_w: f32,
@@ -2008,8 +2018,8 @@ struct LegendMetrics {
 
 enum DeferredLegend {
     None,
-    Horizontal(Vec<HorizontalLegendRow>, Rect),
-    Vertical(Vec<VerticalLegendItem>, Rect),
+    Horizontal(Vec<HorizontalLegendRow>, Rect, LegendMetrics),
+    Vertical(VerticalLegend, Rect, LegendMetrics),
 }
 
 struct HorizontalLegendRow {
@@ -2026,7 +2036,7 @@ fn layout_horizontal_legend(
     max_height: f32,
     text_color: Color32,
     m: &LegendMetrics,
-) -> (Vec<HorizontalLegendRow>, f32) {
+) -> (Vec<HorizontalLegendRow>, f32, bool) {
     let font_id = chart_font_id(painter, chart, false, m.font_size);
     let max_item_text_w = (max_width * 0.45).max(40.0 * m.scale.min(1.0));
     let total_entries = entries.len();
@@ -2151,18 +2161,20 @@ fn layout_horizontal_legend(
         }
     }
 
-    (rows, total_h)
+    (rows, total_h, overflowed)
 }
 
+/// Find room for the legend beside the plot. Names that do not all fit get smaller text
+/// first, then, at the side, up to [`CHART_LEGEND_COLUMNS`] columns; what still has no room
+/// is counted in a final `+3`. `metrics` measures the legend at a part of its usual size.
 fn reserve_legend(
     painter: &Painter,
     inner: &mut Rect,
     chart: &ResolvedChart,
     text_color: Color32,
-    m: &LegendMetrics,
+    metrics: &dyn Fn(f32) -> LegendMetrics,
 ) -> DeferredLegend {
-    let entries = build_legend_entries(chart);
-    if entries.is_empty() {
+    if build_legend_entries(chart).is_empty() {
         return DeferredLegend::None;
     }
     let effective_pos = match (chart.legend, chart.rtl) {
@@ -2170,59 +2182,186 @@ fn reserve_legend(
         (ChartLegendPosition::Right, true) => ChartLegendPosition::Left,
         (pos, _) => pos,
     };
+    let smallest = CHART_LEGEND_SIZES.len().saturating_sub(1);
     match effective_pos {
         ChartLegendPosition::Bottom | ChartLegendPosition::Top => {
-            let max_h = (inner.height() * 0.28).max(m.font_size + 4.0 * m.scale.min(1.0));
-            let (rows, h) = layout_horizontal_legend(
-                painter,
-                chart,
-                entries,
-                inner.width(),
-                max_h,
-                text_color,
-                m,
-            );
-            if rows.is_empty() || h >= inner.height() * 0.45 {
-                return DeferredLegend::None;
+            for (step, part) in CHART_LEGEND_SIZES.iter().enumerate() {
+                let m = metrics(*part);
+                let max_h = (inner.height() * 0.28).max(m.font_size + 4.0 * m.scale.min(1.0));
+                let (rows, h, overflowed) = layout_horizontal_legend(
+                    painter,
+                    chart,
+                    build_legend_entries(chart),
+                    inner.width(),
+                    max_h,
+                    text_color,
+                    &m,
+                );
+                if overflowed && step < smallest {
+                    continue;
+                }
+                if rows.is_empty() || h >= inner.height() * 0.45 {
+                    return DeferredLegend::None;
+                }
+                let area = if effective_pos == ChartLegendPosition::Bottom {
+                    let a = Rect::from_min_max(pos2(inner.left(), inner.bottom() - h), inner.max);
+                    inner.max.y = (inner.max.y - h - m.pad).max(inner.min.y);
+                    a
+                } else {
+                    let a = Rect::from_min_max(inner.min, pos2(inner.right(), inner.top() + h));
+                    inner.min.y = (inner.min.y + h + m.pad).min(inner.max.y);
+                    a
+                };
+                return DeferredLegend::Horizontal(rows, area, m);
             }
-            let area = if effective_pos == ChartLegendPosition::Bottom {
-                let a = Rect::from_min_max(pos2(inner.left(), inner.bottom() - h), inner.max);
-                inner.max.y = (inner.max.y - h - m.pad).max(inner.min.y);
-                a
-            } else {
-                let a = Rect::from_min_max(inner.min, pos2(inner.right(), inner.top() + h));
-                inner.min.y = (inner.min.y + h + m.pad).min(inner.max.y);
-                a
-            };
-            DeferredLegend::Horizontal(rows, area)
+            DeferredLegend::None
         }
         ChartLegendPosition::Left | ChartLegendPosition::Right => {
-            let max_col_w = (inner.width() * 0.26).max(56.0 * m.scale.min(1.0));
-            let text_max_w = (max_col_w - m.swatch_w - m.swatch_gap).max(24.0 * m.scale.min(1.0));
-            let font_id = chart_font_id(painter, chart, false, m.font_size);
-            let mut items = Vec::with_capacity(entries.len());
-            let mut widest = 0.0_f32;
-            for entry in entries {
-                let galley = fit_single_line(
-                    painter,
-                    &entry.label,
-                    &font_id,
-                    text_color,
-                    text_max_w,
-                    chart.rtl,
-                );
-                widest = widest.max(m.swatch_w + m.swatch_gap + galley.size().x);
-                items.push((entry, galley));
+            let mut best: Option<(VerticalLegend, LegendMetrics, LegendFit, usize)> = None;
+            'sizes: for columns in 1..=CHART_LEGEND_COLUMNS {
+                for part in CHART_LEGEND_SIZES {
+                    let m = metrics(part);
+                    let Some((legend, fit)) =
+                        layout_vertical_legend(painter, chart, *inner, text_color, columns, &m)
+                    else {
+                        // So many columns have no room for names of this size.
+                        continue;
+                    };
+                    // One column cuts long names short, as it always did. Several do so
+                    // only when no size shows the names whole.
+                    let done = fit == LegendFit::Whole || (columns == 1 && fit == LegendFit::Cut);
+                    // Smaller text cuts less off, and another column more; but only
+                    // another column makes room for names left out.
+                    let better = best.as_ref().is_none_or(|(_, _, before, with)| {
+                        fit > *before
+                            || (fit == *before && (fit == LegendFit::LeavesOut || columns == *with))
+                    });
+                    if better {
+                        best = Some((legend, m, fit, columns));
+                    }
+                    if done {
+                        break 'sizes;
+                    }
+                }
             }
-            let col_w = widest.min(max_col_w);
-            if col_w >= inner.width() * 0.45 {
-                return DeferredLegend::None;
-            }
-            let area = allocate_side_legend_rect(inner, effective_pos, col_w, chart, m);
-            DeferredLegend::Vertical(items, area)
+            best.map_or(DeferredLegend::None, |(legend, m, ..)| {
+                place_vertical_legend(legend, inner, effective_pos, chart, m)
+            })
         }
         ChartLegendPosition::None => DeferredLegend::None,
     }
+}
+
+/// How high a column of the legend may be.
+fn legend_column_room(height: f32, m: &LegendMetrics) -> f32 {
+    height + 2.0 * m.scale.min(1.0)
+}
+
+/// How well a legend fits, from worst to best.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum LegendFit {
+    /// Some names have no room at all.
+    LeavesOut,
+    /// All have room, some of them cut short.
+    Cut,
+    Whole,
+}
+
+/// The legend in `columns` columns, and how well it fits. `None` when so
+/// many columns have no room for a key and about six letters each.
+fn layout_vertical_legend(
+    painter: &Painter,
+    chart: &ResolvedChart,
+    inner: Rect,
+    text_color: Color32,
+    columns: usize,
+    m: &LegendMetrics,
+) -> Option<(VerticalLegend, LegendFit)> {
+    let key = m.swatch_w + m.swatch_gap;
+    let column_gap = m.item_gap;
+    let max_col_w = if columns <= 1 {
+        (inner.width() * 0.26).max(56.0 * m.scale.min(1.0))
+    } else {
+        #[allow(clippy::cast_precision_loss)]
+        let count = columns as f32;
+        let each = (inner.width() * CHART_LEGEND_SHARE - column_gap * (count - 1.0)) / count;
+        if each < key + m.font_size * 3.0 {
+            return None;
+        }
+        each
+    };
+    let text_max_w = (max_col_w - key).max(24.0 * m.scale.min(1.0));
+    let font_id = chart_font_id(painter, chart, false, m.font_size);
+    let entries = build_legend_entries(chart);
+    let count = entries.len();
+    let mut items = Vec::with_capacity(count);
+    let mut widest = 0.0_f32;
+    let mut row_h = m.swatch_h;
+    let mut total_h = 0.0_f32;
+    let mut whole = true;
+    for entry in entries {
+        let galley = fit_single_line(
+            painter,
+            &entry.label,
+            &font_id,
+            text_color,
+            text_max_w,
+            chart.rtl,
+        );
+        widest = widest.max(key + galley.size().x);
+        row_h = row_h.max(galley.size().y);
+        total_h += galley.size().y.max(m.swatch_h);
+        whole &= entry.label.contains('\u{2026}') || !galley.text().contains('\u{2026}');
+        items.push((entry, galley));
+    }
+    let room = legend_column_room(inner.height(), m);
+    let (per_column, fits) = if columns <= 1 {
+        #[allow(clippy::cast_precision_loss)]
+        let gaps = m.row_gap * count.saturating_sub(1) as f32;
+        (count, total_h + gaps <= room)
+    } else {
+        #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+        let most = ((room + m.row_gap) / (row_h + m.row_gap))
+            .floor()
+            .clamp(1.0, 1000.0) as usize;
+        let even = count.div_ceil(columns);
+        (even.min(most), even <= most)
+    };
+    Some((
+        VerticalLegend {
+            items,
+            per_column: per_column.max(1),
+            column_w: widest.min(max_col_w),
+            column_gap,
+        },
+        match (fits, whole) {
+            (false, _) => LegendFit::LeavesOut,
+            (true, false) => LegendFit::Cut,
+            (true, true) => LegendFit::Whole,
+        },
+    ))
+}
+
+fn place_vertical_legend(
+    legend: VerticalLegend,
+    inner: &mut Rect,
+    effective_pos: ChartLegendPosition,
+    chart: &ResolvedChart,
+    m: LegendMetrics,
+) -> DeferredLegend {
+    let used = legend
+        .items
+        .len()
+        .div_ceil(legend.per_column)
+        .clamp(1, CHART_LEGEND_COLUMNS);
+    #[allow(clippy::cast_precision_loss)]
+    let more = used.saturating_sub(1) as f32;
+    let width = legend.column_w + more * (legend.column_w + legend.column_gap);
+    if width >= inner.width() * 0.45 {
+        return DeferredLegend::None;
+    }
+    let area = allocate_side_legend_rect(inner, effective_pos, width, chart, &m);
+    DeferredLegend::Vertical(legend, area, m)
 }
 
 fn allocate_side_legend_rect(
@@ -2348,13 +2487,56 @@ fn paint_horizontal_legend(
 
 fn paint_vertical_legend(
     painter: &Painter,
-    items: &[VerticalLegendItem],
+    legend: &VerticalLegend,
     area: Rect,
     chart: &ResolvedChart,
     text_color: Color32,
     raw_backdrop: Color32,
     m: &LegendMetrics,
 ) {
+    let mut rest = legend.items.as_slice();
+    let mut left = if chart.rtl {
+        area.right() - legend.column_w
+    } else {
+        area.left()
+    };
+    let mut top = None;
+    for column in 0..CHART_LEGEND_COLUMNS {
+        // The last column has all the names left, and counts those without room.
+        let count = if column + 1 == CHART_LEGEND_COLUMNS {
+            rest.len()
+        } else {
+            rest.len().min(legend.per_column)
+        };
+        let (items, others) = rest.split_at(count);
+        if items.is_empty() {
+            return;
+        }
+        let at = Rect::from_min_max(
+            pos2(left, area.top()),
+            pos2(left + legend.column_w, area.bottom()),
+        );
+        let y = paint_legend_column(painter, items, at, top, chart, text_color, raw_backdrop, m);
+        top = top.or(Some(y));
+        let step = legend.column_w + legend.column_gap;
+        left += if chart.rtl { -step } else { step };
+        rest = others;
+    }
+}
+
+/// Paint one column of the legend from `top` down, or in the middle of `area`. Returns
+/// where it starts.
+#[allow(clippy::too_many_arguments)]
+fn paint_legend_column(
+    painter: &Painter,
+    items: &[VerticalLegendItem],
+    area: Rect,
+    top: Option<f32>,
+    chart: &ResolvedChart,
+    text_color: Color32,
+    raw_backdrop: Color32,
+    m: &LegendMetrics,
+) -> f32 {
     let row_heights: Vec<f32> = items
         .iter()
         .map(|(_, g)| g.size().y.max(m.swatch_h))
@@ -2364,7 +2546,7 @@ fn paint_vertical_legend(
         .enumerate()
         .map(|(i, h)| h + if i > 0 { m.row_gap } else { 0.0 })
         .sum();
-    let avail_h = area.height() + 2.0 * m.scale.min(1.0);
+    let avail_h = legend_column_room(area.height(), m);
     let (visible_count, dropped) = if total_h <= avail_h || items.is_empty() {
         (items.len(), 0usize)
     } else {
@@ -2399,7 +2581,8 @@ fn paint_vertical_legend(
         }
         h
     };
-    let mut y = (area.center().y - drawn_h * 0.5).max(area.top());
+    let start = top.unwrap_or_else(|| (area.center().y - drawn_h * 0.5).max(area.top()));
+    let mut y = start;
     for (entry, galley) in items.iter().take(visible_count) {
         let row_h = galley.size().y.max(m.swatch_h);
         if chart.rtl {
@@ -2466,6 +2649,7 @@ fn paint_vertical_legend(
         };
         painter.galley(text_pos, more_g, text_color);
     }
+    start
 }
 
 /// Paint a vertical rotated axis title centred at `center` without scanning all slide shapes.
@@ -2580,22 +2764,28 @@ pub(super) fn paint_chart(
         return;
     }
 
-    let legend_metrics = LegendMetrics {
-        font_size: legend_size,
-        swatch_w: if chart.chart_kind == ChartKind::Line {
-            (legend_size * 1.7).clamp(14.0 * min_s, 28.0 * max_s)
-        } else {
-            (legend_size * 1.0).clamp(10.0 * min_s, 18.0 * max_s)
-        },
-        swatch_h: (legend_size * 0.92).clamp(9.0 * min_s, 16.0 * max_s),
-        swatch_gap: (legend_size * 0.45).clamp(3.0 * min_s, 8.0 * max_s),
-        item_gap: (legend_size * 1.25).clamp(8.0 * min_s, 22.0 * max_s),
-        row_gap: (legend_size * 0.42).clamp(3.0 * min_s, 8.0 * max_s),
-        pad: (base_size * 1.15).clamp(8.0 * min_s, 20.0 * max_s),
-        base_size,
-        scale,
-        dimmed,
-        opacity: op,
+    let usual_legend_size = legend_size;
+    let legend_metrics = |part: f32| {
+        // Never smaller than the smallest text of a legend.
+        let legend_size =
+            (usual_legend_size * part).max(usual_legend_size.min((7.0 * min_s).max(1.0)));
+        LegendMetrics {
+            font_size: legend_size,
+            swatch_w: if chart.chart_kind == ChartKind::Line {
+                (legend_size * 1.7).clamp(14.0 * min_s, 28.0 * max_s)
+            } else {
+                (legend_size * 1.0).clamp(10.0 * min_s, 18.0 * max_s)
+            },
+            swatch_h: (legend_size * 0.92).clamp(9.0 * min_s, 16.0 * max_s),
+            swatch_gap: (legend_size * 0.45).clamp(3.0 * min_s, 8.0 * max_s),
+            item_gap: (legend_size * 1.25).clamp(8.0 * min_s, 22.0 * max_s),
+            row_gap: (legend_size * 0.42).clamp(3.0 * min_s, 8.0 * max_s),
+            pad: (base_size * 1.15).clamp(8.0 * min_s, 20.0 * max_s),
+            base_size,
+            scale,
+            dimmed,
+            opacity: op,
+        }
     };
 
     let deferred = if chart.legend != ChartLegendPosition::None && !is_tiny && slide_h >= 130.0 {
@@ -2609,7 +2799,7 @@ pub(super) fn paint_chart(
     }
 
     match deferred {
-        DeferredLegend::Horizontal(rows, area) => {
+        DeferredLegend::Horizontal(rows, area, metrics) => {
             paint_horizontal_legend(
                 painter,
                 &rows,
@@ -2617,18 +2807,18 @@ pub(super) fn paint_chart(
                 chart,
                 muted_text,
                 raw_backdrop,
-                &legend_metrics,
+                &metrics,
             );
         }
-        DeferredLegend::Vertical(items, area) => {
+        DeferredLegend::Vertical(legend, area, metrics) => {
             paint_vertical_legend(
                 painter,
-                &items,
+                &legend,
                 area,
                 chart,
                 muted_text,
                 raw_backdrop,
-                &legend_metrics,
+                &metrics,
             );
         }
         DeferredLegend::None => {}

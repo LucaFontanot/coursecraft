@@ -128,8 +128,8 @@ fn m112_s7_chart_data_grid_paste_tsv_csv_with_gaps_and_caps() {
     assert_eq!(parsed_csv.columns[0], vec!["42", ""]);
     assert_eq!(parsed_csv.columns[1], vec!["50", "60"]);
 
-    // Truncation at CHART_MAX_CATEGORIES (64) x CHART_MAX_SERIES (12).
-    let capped = parse_spreadsheet_paste(&oversized_tsv(75, 16));
+    // Truncation at CHART_MAX_CATEGORIES (100) x CHART_MAX_SERIES (12).
+    let capped = parse_spreadsheet_paste(&oversized_tsv(110, 16));
     assert!(capped.truncated_rows);
     assert!(capped.truncated_cols);
     assert_eq!(capped.categories.len(), CHART_MAX_CATEGORIES);
