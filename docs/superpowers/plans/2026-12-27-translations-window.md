@@ -204,9 +204,9 @@ Width `DIALOG_LARGE`, title "Translations", one footer button Close.
 **Interfaces:**
 - Consumes: `several_languages()`, `CourseLanguage::translates`.
 
-Globe and name with ▾ at the right end of the status bar, before the zoom; under 140 px of room only the globe, never nothing. Drawn when `several_languages()`. The menu lists offered languages, then **Translations…**. Accessible name "Language shown: {language}". On the canvas a language with Slides off shows the main texts without untranslated marks, and a double-click edits the main text.
+Globe and name with ▾ at the right end of the status bar, before the zoom; under 140 px of room only the globe, never nothing. Drawn when `several_languages()`. The menu lists offered languages, then **Translations…**. Accessible name "Language shown: {language}". On the canvas a language with Slides off shows the main texts without untranslated marks, and a double-click edits the main text. `title_too` translates a slide's title with its title box only while Slides and Player are both on.
 
-- [ ] **Step 1: Failing tests:** `the_globe_is_at_the_right_end_and_changes_the_canvas`; `a_narrow_status_bar_keeps_the_globe`; `captions_only_draws_no_globe`; `with_slide_texts_off_a_double_click_edits_the_main_text`.
+- [ ] **Step 1: Failing tests:** `the_globe_is_at_the_right_end_and_changes_the_canvas`; `a_narrow_status_bar_keeps_the_globe`; `captions_only_draws_no_globe`; `with_slide_texts_off_a_double_click_edits_the_main_text`; `a_title_box_leaves_the_slide_title_alone_while_the_player_is_off`.
 - [ ] **Step 2–4:** Run → fail, implement, run → pass.
 - [ ] **Step 5:** Commit "Status bar: a globe for the language shown".
 
