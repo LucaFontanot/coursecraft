@@ -1033,7 +1033,8 @@ impl AccessLayer {
             };
             let _ = element.set_attribute("data-cc-key", &node.key);
             self.update_element(&element, node);
-            apply_rect(&element, node, transform);
+            let origin = nested_origin(tree, node, transform);
+            apply_rect(&element, node, transform, origin);
             roles.insert(node.key.clone(), (node.role, node.target.clone()));
         }
 
@@ -1191,11 +1192,8 @@ impl AccessLayer {
             }
             AccessRole::Slider => {
                 let is_range = element.dyn_ref::<HtmlInputElement>().is_some();
-                if is_range {
-                    let _ = element.set_attribute("aria-label", &node.label);
-                } else {
-                    element.set_text_content(Some(&node.label));
-                }
+                // A slider takes no name from its content, so it always needs the label.
+                let _ = element.set_attribute("aria-label", &node.label);
                 if let Some(value) = &node.value {
                     let _ = element.set_attribute("aria-valuetext", value);
                     for (name, number) in &node.options {
@@ -1719,7 +1717,56 @@ fn set_host_inert(element: &Element, inert: bool) {
     }
 }
 
-fn apply_rect(element: &Element, node: &AccessNode, transform: Option<SlideTransform>) {
+/// The corner a nested element (a table row or cell, a tab) is placed from. Its
+/// parent is itself absolutely positioned, so the page counts the child's
+/// `left` and `top` from the parent, not from the canvas.
+fn nested_origin(
+    tree: &AccessTree,
+    node: &AccessNode,
+    transform: Option<SlideTransform>,
+) -> egui::Vec2 {
+    let nested = node.parent.is_some()
+        || matches!(
+            node.role,
+            AccessRole::Row | AccessRole::Cell | AccessRole::ColumnHeader
+        );
+    if !nested {
+        return egui::Vec2::ZERO;
+    }
+    dom_parent_key(tree, node)
+        .and_then(|key| tree.nodes.iter().find(|candidate| candidate.key == key))
+        .filter(|parent| !a11y_dialog::is_overlay_container_role(parent.role))
+        .map_or(egui::Vec2::ZERO, |parent| {
+            placed_rect(parent, transform).min.to_vec2()
+        })
+}
+
+/// Where a node sits over the canvas; a broken rectangle becomes one pixel in the corner.
+fn placed_rect(node: &AccessNode, transform: Option<SlideTransform>) -> egui::Rect {
+    let rect = if node.screen {
+        node.rect
+    } else {
+        transform.map_or(node.rect, |transform| transform.to_screen_rect(node.rect))
+    };
+    if rect.min.x.is_finite()
+        && rect.min.y.is_finite()
+        && rect.width().is_finite()
+        && rect.height().is_finite()
+        && rect.width() >= 0.0
+        && rect.height() >= 0.0
+    {
+        rect
+    } else {
+        egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1.0, 1.0))
+    }
+}
+
+fn apply_rect(
+    element: &Element,
+    node: &AccessNode,
+    transform: Option<SlideTransform>,
+    origin: egui::Vec2,
+) {
     let style = element_style(element);
     let Some(style) = style else {
         return;
@@ -1736,22 +1783,7 @@ fn apply_rect(element: &Element, node: &AccessNode, transform: Option<SlideTrans
         let _ = style.set_property("pointer-events", "none");
         return;
     }
-    let rect = if node.screen {
-        node.rect
-    } else {
-        transform.map_or(node.rect, |transform| transform.to_screen_rect(node.rect))
-    };
-    let rect = if rect.min.x.is_finite()
-        && rect.min.y.is_finite()
-        && rect.width().is_finite()
-        && rect.height().is_finite()
-        && rect.width() >= 0.0
-        && rect.height() >= 0.0
-    {
-        rect
-    } else {
-        egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1.0, 1.0))
-    };
+    let rect = placed_rect(node, transform).translate(-origin);
     let _ = style.set_property("left", &format!("{}px", rect.min.x));
     let _ = style.set_property("top", &format!("{}px", rect.min.y));
     let _ = style.set_property("width", &format!("{}px", rect.width()));
