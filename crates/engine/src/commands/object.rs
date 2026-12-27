@@ -2848,6 +2848,39 @@ fn apply_chart_look_to_text(
     }
 }
 
+fn apply_chart_look_to_button(style: &mut Option<TextStyle>, chart: &ChartLook) {
+    let has_font = chart.font.as_ref().is_some_and(|f| !f.is_empty());
+    if !has_font && chart.text_color.is_none() {
+        return;
+    }
+    let next = style.get_or_insert_with(TextStyle::default);
+    if let Some(font) = &chart.font
+        && !font.is_empty()
+    {
+        next.font.clone_from(font);
+    }
+    if let Some(color) = &chart.text_color {
+        next.color.clone_from(color);
+    }
+}
+
+fn apply_chart_look_to_table(rows: &mut [coursecraft_course::TableRow], chart: &ChartLook) {
+    for row in rows {
+        for cell in &mut row.cells {
+            apply_chart_look_to_text(&cell.text, &mut cell.style, &mut cell.runs, chart);
+        }
+    }
+}
+
+fn apply_look_to_shape_text(t: &mut coursecraft_course::ShapeText, look: &Look) {
+    if let Some(src) = &look.text_style {
+        t.style = src.clone();
+        paint_runs(&t.text, &mut t.runs, &look.run_extras);
+    } else if let Some(chart) = &look.chart_look {
+        apply_chart_look_to_text(&t.text, &mut t.style, &mut t.runs, chart);
+    }
+}
+
 fn apply_look_to_chart(kind: &mut ObjectKind, look: &Look) {
     let ObjectKind::Chart {
         legend,
@@ -2936,9 +2969,8 @@ fn apply_look(object: &mut Object, look: &Look) -> bool {
             {
                 *outline = src.clone();
             }
-            if let (Some(src), Some(t)) = (&look.text_style, text.as_mut()) {
-                t.style = src.clone();
-                paint_runs(&t.text, &mut t.runs, &look.run_extras);
+            if let Some(t) = text.as_mut() {
+                apply_look_to_shape_text(t, look);
             }
         }
         ObjectKind::Button {
@@ -2967,8 +2999,15 @@ fn apply_look(object: &mut Object, look: &Look) -> bool {
             }
             if let Some(src) = &look.text_style {
                 *style = Some(src.clone());
+            } else if let Some(chart) = &look.chart_look {
+                apply_chart_look_to_button(style, chart);
             } else if look.clear_button_style {
                 *style = None;
+            }
+        }
+        ObjectKind::Table { rows, .. } => {
+            if let Some(chart) = &look.chart_look {
+                apply_chart_look_to_table(rows, chart);
             }
         }
         ObjectKind::Image {

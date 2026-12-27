@@ -13,7 +13,7 @@ use crate::Editor;
 /// (or switching between slide-viewed modes) keeps the author's last values.
 #[derive(Clone, Default)]
 struct RememberedTracking {
-    course_id: String,
+    course_epoch: u64,
     slides_viewed: Option<SlidesViewedTracking>,
     last_at_least: Option<u32>,
     last_percent: Option<u8>,
@@ -425,17 +425,16 @@ pub fn show_tracking_controls(
     let passing = editor.session.course.quiz.map(|q| q.passing_percent);
     let has_complete_trigger = course_has_complete_course_trigger(&editor.session.course);
 
+    let course_epoch = editor.course_epoch();
     let mem_id = ui.make_persistent_id((id_prefix, "remembered_tracking"));
     let mut mem = ui
         .ctx()
         .data(|d| d.get_temp::<RememberedTracking>(mem_id))
-        .unwrap_or_default();
-    if mem.course_id != editor.session.course.id {
-        mem = RememberedTracking {
-            course_id: editor.session.course.id.clone(),
+        .filter(|m| m.course_epoch == course_epoch)
+        .unwrap_or_else(|| RememberedTracking {
+            course_epoch,
             ..RememberedTracking::default()
-        };
-    }
+        });
     // Keep the last enabled settings so toggling off and back on restores them.
     if let Some(sv) = tracking.slides_viewed {
         mem.slides_viewed = Some(sv);
@@ -449,6 +448,12 @@ pub fn show_tracking_controls(
     }
     if let Some(ref qt) = tracking.quiz {
         mem.quiz = Some(qt.clone());
+    }
+    if let Some(ref qt) = mem.quiz
+        && let Some(ref sid) = qt.slide
+        && !editor.session.course.slides().any(|s| s.id == *sid)
+    {
+        mem.quiz = None;
     }
     if let Some(ref vc) = tracking.variable {
         mem.variable = Some(vc.clone());

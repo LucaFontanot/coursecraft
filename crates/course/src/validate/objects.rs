@@ -50,6 +50,20 @@ pub(super) fn check_font_size(cx: &mut Ctx<'_>, path: &str, size: f32) {
     }
 }
 
+fn check_chart_bound(cx: &mut Ctx<'_>, field: &str, value: Option<f64>) {
+    let Some(v) = value else {
+        return;
+    };
+    if !v.is_finite() {
+        cx.err_at(field, format!("chart {field} must be finite"));
+    } else if v.abs() > crate::CHART_MAX_AXIS_BOUND {
+        cx.err_at(
+            field,
+            format!("chart {field} must be between -1e15 and 1e15"),
+        );
+    }
+}
+
 fn check_text_runs(
     course: &Course,
     cx: &mut Ctx<'_>,
@@ -2386,16 +2400,8 @@ fn check_object_kind(course: &Course, cx: &mut Ctx<'_>, o: &Object, timeline_ms:
                         );
                     }
                 }
-                if let Some(v) = min
-                    && !v.is_finite()
-                {
-                    cx.err_at("min", "chart min must be finite");
-                }
-                if let Some(v) = max
-                    && !v.is_finite()
-                {
-                    cx.err_at("max", "chart max must be finite");
-                }
+                check_chart_bound(cx, "min", *min);
+                check_chart_bound(cx, "max", *max);
                 if let (Some(lo), Some(hi)) = (min, max)
                     && lo.is_finite()
                     && hi.is_finite()

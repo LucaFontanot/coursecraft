@@ -12,6 +12,8 @@ pub const CHART_MAX_CATEGORIES: usize = 64;
 pub const CHART_MAX_LABEL_BYTES: usize = 256;
 /// Maximum character length of a chart value `prefix` or `suffix`.
 pub const CHART_MAX_AFFIX_CHARS: usize = 8;
+/// Maximum allowed magnitude for an explicit chart axis `min` or `max` limit.
+pub const CHART_MAX_AXIS_BOUND: f64 = 1e15;
 
 const CHART_ACCENT_SLOTS: [ThemeColorSlot; 6] = [
     ThemeColorSlot::Accent,

@@ -398,7 +398,13 @@ fn parse_unsigned_mantissa(
         }
         // Only point(s).
         (d, 0) if d > 0 => {
-            if d == 1 {
+            if decimal_comma_mode {
+                // In a decimal-comma paste, points are strictly thousands grouping.
+                if has_space || !is_valid_grouped_int(mantissa, |ch| ch == '.') {
+                    return Err(InvalidNumber);
+                }
+                (mantissa, "", Some('.'))
+            } else if d == 1 {
                 // A single point is always decimal.
                 let (int_s, frac_s) = mantissa.split_once('.').ok_or(InvalidNumber)?;
                 if frac_s.is_empty() || !frac_s.chars().all(|ch| ch.is_ascii_digit()) {
@@ -829,13 +835,22 @@ pub fn parse_spreadsheet_paste(text: &str) -> ParsedGrid {
                 .unwrap_or("");
             let cell = if is_gap_token(raw) {
                 String::new()
-            } else if decimal_comma_mode && raw.contains(',') {
+            } else if decimal_comma_mode && (raw.contains(',') || raw.contains('.')) {
                 if let Ok(Some(v)) = parse_chart_number_with_mode(raw, true) {
-                    // Normalize decimal-comma cells so `parse_cell` always reads the exact value.
+                    // Normalize decimal-comma cells and dot-grouped integers so
+                    // `parse_cell` always reads the exact value.
                     format_num_for_cell(Some(v))
                 } else if raw.contains('.') && !trim_num_ws(raw).starts_with('=') {
-                    // Preserve conflicting mixed-separator cells as invalid (`1.234.56`), never US numbers.
-                    raw.trim().replace(',', ".")
+                    if raw.contains(',') {
+                        // Preserve conflicting mixed-separator cells as invalid (`1.234.56`), never US numbers.
+                        raw.trim().replace(',', ".")
+                    } else if parse_cell(raw).is_ok() {
+                        // In a decimal-comma paste, a dot-only non-grouped value (`12.5`)
+                        // must stay marked invalid instead of being read as a US decimal.
+                        raw.trim().replacen('.', "..", 1)
+                    } else {
+                        raw.trim().to_owned()
+                    }
                 } else {
                     raw.trim().to_owned()
                 }
@@ -866,12 +881,7 @@ fn format_num_for_cell(value: Option<f64>) -> String {
     if v == 0.0 {
         return "0".to_owned();
     }
-    let rounded = v.round();
-    if v.abs() < 1e15 && (v - rounded).abs() <= 1e-9 * v.abs().max(1.0) {
-        format!("{rounded:.0}")
-    } else {
-        format!("{v}")
-    }
+    format!("{v}")
 }
 
 fn fill_point_colors(point_colors: &mut Vec<Color>, target_len: usize, theme: &Theme) {
@@ -1959,7 +1969,13 @@ pub fn show_window(editor: &mut Editor, ctx: &egui::Context) {
         keep_open = false;
     }
     if let Some(params) = apply_params {
-        if editor.run("chart.set_data", params).is_some() {
+        let unchanged = editor
+            .session
+            .course
+            .slide(&state.slide_id)
+            .and_then(|s| s.object(&state.object_id))
+            .is_some_and(|(obj, _)| chart_data_matches_object(&obj.kind, &params));
+        if unchanged || editor.run("chart.set_data", params).is_some() {
             editor.ui.chart_data = None;
         } else {
             state.status_note = Some(
@@ -1977,4 +1993,69 @@ pub fn show_window(editor: &mut Editor, ctx: &egui::Context) {
     } else {
         editor.ui.chart_data = None;
     }
+}
+
+fn chart_data_matches_object(kind: &ObjectKind, params: &serde_json::Value) -> bool {
+    let ObjectKind::Chart {
+        categories, series, ..
+    } = kind
+    else {
+        return false;
+    };
+    let Some(p_cats) = params
+        .get("categories")
+        .and_then(serde_json::Value::as_array)
+    else {
+        return false;
+    };
+    if p_cats.len() != categories.len()
+        || p_cats
+            .iter()
+            .zip(categories)
+            .any(|(v, c)| v.as_str() != Some(c.as_str()))
+    {
+        return false;
+    }
+    let Some(p_series) = params.get("series").and_then(serde_json::Value::as_array) else {
+        return false;
+    };
+    if p_series.len() != series.len() {
+        return false;
+    }
+    for (ps, s) in p_series.iter().zip(series) {
+        if ps.get("name").and_then(serde_json::Value::as_str) != Some(s.name.as_str()) {
+            return false;
+        }
+        if ps.get("color").and_then(serde_json::Value::as_str) != Some(s.color.0.as_str()) {
+            return false;
+        }
+        let Some(p_vals) = ps.get("values").and_then(serde_json::Value::as_array) else {
+            return false;
+        };
+        if p_vals.len() != s.values.len() {
+            return false;
+        }
+        for (pv, sv) in p_vals.iter().zip(&s.values) {
+            let parsed = if pv.is_null() { None } else { pv.as_f64() };
+            match (parsed, *sv) {
+                (None, None) => {}
+                (Some(a), Some(b)) if a == b => {}
+                _ => return false,
+            }
+        }
+        let p_pts: Vec<&str> = ps
+            .get("point_colors")
+            .and_then(serde_json::Value::as_array)
+            .map(|arr| arr.iter().filter_map(serde_json::Value::as_str).collect())
+            .unwrap_or_default();
+        if p_pts.len() != s.point_colors.len()
+            || p_pts
+                .iter()
+                .zip(&s.point_colors)
+                .any(|(a, b)| *a != b.0.as_str())
+        {
+            return false;
+        }
+    }
+    true
 }

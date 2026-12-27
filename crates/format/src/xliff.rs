@@ -1589,61 +1589,43 @@ fn apply_unit(course: &mut Course, unit: &XliffUnit, report: &mut ImportReport) 
 }
 
 fn exceeds_chart_limit(course: &Course, unit_id: &str, text: &str) -> bool {
-    let Some(rest) = unit_id.strip_prefix("slide/") else {
+    let (slide, sid, rest) = if let Some(after) = unit_id.strip_prefix("master/") {
+        let Some((sid, field)) = after.split_once('/') else {
+            return false;
+        };
+        (course.masters.iter().find(|s| s.id == sid), sid, field)
+    } else if let Some(after) = unit_id.strip_prefix("slide/") {
+        let Some((sid, field)) = after.split_once('/') else {
+            return false;
+        };
+        (course.slide(sid), sid, field)
+    } else {
         return false;
     };
-    let (slide_id, layer_id, object_id, field) =
-        if let Some((sid, after_layer)) = rest.split_once("/layer/") {
-            let Some((lid, tail)) = after_layer.split_once("/object/") else {
-                return false;
-            };
-            let Some((oid, field)) = tail.split_once('/') else {
-                return false;
-            };
-            (sid, Some(lid), oid, field)
-        } else {
-            let Some((sid, tail)) = rest.split_once("/object/") else {
-                return false;
-            };
-            let Some((oid, field)) = tail.split_once('/') else {
-                return false;
-            };
-            (sid, None, oid, field)
-        };
-    let Some(slide) = course
-        .scenes
-        .iter()
-        .flat_map(|s| &s.slides)
-        .chain(&course.masters)
-        .chain(&course.templates)
-        .chain(&course.feedback_layouts)
-        .chain(course.banks.iter().flat_map(|b| &b.slides))
-        .find(|s| s.id == slide_id)
+    let Some(slide) = slide else {
+        return false;
+    };
+    let Some(object_field) = rest.strip_prefix("object/") else {
+        return false;
+    };
+    let Some((oid, field)) = object_field.split_once('/') else {
+        return false;
+    };
+    let Some((_, layer_id)) = slide.object(oid) else {
+        return false;
+    };
+    let location = coursecraft_course::strings::Location {
+        slide: Some(sid.to_owned()),
+        object: Some(oid.to_owned()),
+        layer: layer_id.map(str::to_owned),
+        field: field.to_owned(),
+    };
+    let Some((max_bytes, max_chars)) =
+        coursecraft_course::strings::chart_text_limit(course, &location)
     else {
         return false;
     };
-    let object = match layer_id {
-        Some(lid) => slide
-            .layer(lid)
-            .and_then(|l| l.objects.iter().find(|o| o.id == object_id)),
-        None => slide.objects.iter().find(|o| o.id == object_id),
-    };
-    let Some(object) = object else {
-        return false;
-    };
-    if !matches!(object.kind, ObjectKind::Chart { .. }) {
-        return false;
-    }
-    match field {
-        "prefix" | "suffix" => text.chars().count() > coursecraft_course::CHART_MAX_AFFIX_CHARS,
-        "title" | "category_axis_title" | "value_axis_title" => {
-            text.len() > coursecraft_course::CHART_MAX_LABEL_BYTES
-        }
-        f if f.starts_with("categories/") || (f.starts_with("series/") && f.ends_with("/name")) => {
-            text.len() > coursecraft_course::CHART_MAX_LABEL_BYTES
-        }
-        _ => false,
-    }
+    text.len() > max_bytes || max_chars.is_some_and(|max| text.chars().count() > max)
 }
 
 fn current_text(course: &Course, id: &str) -> Option<String> {

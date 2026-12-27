@@ -2249,9 +2249,8 @@ struct ChartPropDrafts {
 fn format_opt_f64(v: Option<f64>) -> String {
     v.filter(|n| n.is_finite())
         .map(|n| {
-            let rounded = n.round();
-            if n.abs() < 1e15 && (n - rounded).abs() <= 1e-9 * n.abs().max(1.0) {
-                format!("{rounded:.0}")
+            if n == 0.0 {
+                "0".to_owned()
             } else {
                 format!("{n}")
             }
@@ -2266,11 +2265,10 @@ fn parse_opt_f64(raw: &str) -> Result<Option<f64>, ()> {
 fn format_opt_f32(v: Option<f32>) -> String {
     v.filter(|n| n.is_finite())
         .map(|n| {
-            let rounded = n.round();
-            if (n - rounded).abs() <= 1e-3 {
-                format!("{rounded:.0}")
+            if n == 0.0 {
+                "0".to_owned()
             } else {
-                format!("{n:.1}")
+                format!("{n}")
             }
         })
         .unwrap_or_default()

@@ -1166,6 +1166,7 @@ pub(super) fn course_import_xliff(s: &mut Session, p: &Json) -> Result<Json> {
         "source_changed": report.source_changed,
         "unknown_ids": report.unknown_ids,
         "placeholder_mismatch": report.placeholder_mismatch,
+        "too_long": report.too_long,
         "unsupported_script": report.unsupported_script,
     }))
 }
